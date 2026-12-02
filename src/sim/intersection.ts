@@ -3,7 +3,7 @@ import yieldRight from '../content/yield-right.json'
 import junctions from '../content/junctions.json'
 import rules from '../content/junction-rules.json'
 import { gazeTarget } from './observation'
-import { HZ, pedals, type DriveFrame, type Input } from './vehicle'
+import { HZ, followLane, type DriveFrame, type Input } from './vehicle'
 
 export { scenario, yieldRight, junctions, rules as junctionRules }
 export { HZ, neutral, type Input } from './vehicle'
@@ -53,9 +53,7 @@ export function start(seed = scenario.seed, junction: Junction = 'right'): State
 export function step(previous: State, input: Input): State {
   if (previous.outcome !== 'driving') return previous
   const tick = previous.tick + 1
-  const { pedal, brake } = pedals(previous, input)
-  const speed = Math.max(0, Math.min(12, previous.speed + (2.6 * pedal - 7.2 * brake - 0.45) * dt))
-  const z = previous.z - speed * dt
+  const { pedal, brake, speed, z } = followLane(previous, input)
   const frontZ = z - halfLength
   const gaze = gazeTarget(input)
   const approaching = previous.z - halfLength >= 4.1

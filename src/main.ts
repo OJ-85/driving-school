@@ -4,7 +4,7 @@ import { createStreet } from './view/street'
 import { advanceSession, exampleConflict, newRecording, startSession, type Session } from './sim/replay'
 import { course, type PracticeState } from './sim/practice'
 import type { Gear, Signal } from './sim/vehicle'
-import { exercises, exerciseChoices, junctionLesson, departureCue } from './view/exercises'
+import { exercises, exerciseChoices, junctionLesson, departureCue, crossingLesson, crossingCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
 import { checkKeys } from './sim/observation'
 
@@ -48,8 +48,8 @@ function show(next: Mode) {
   last = 0
   dirty = true
   const driving = next === 'drive' || next === 'paused'
-  const lesson = state.world === 'street' ? junctionLesson(state) : exercises[state.world]
-  const manualSteering = state.world !== 'street'
+  const lesson = state.world === 'street' ? junctionLesson(state) : state.world === 'crossing' ? crossingLesson(state.crossing) : exercises[state.world]
+  const manualSteering = 'gear' in state
   el('exercise-picker').hidden = next !== 'ready' && next !== 'result'
   el('leave').hidden = next !== 'paused'
   el('place').textContent = lesson.place
@@ -115,11 +115,11 @@ window.addEventListener('keydown', event => {
       const request = event.code === 'KeyZ' ? 'left' : 'right'
       pendingSignal = (pendingSignal ?? state.signal) === request ? 'off' : request
     }
-  } else if (mode === 'drive' && state.world !== 'street' && gearKeys[event.code]) {
+  } else if (mode === 'drive' && 'gear' in state && gearKeys[event.code]) {
     event.preventDefault()
     if (!event.repeat) pendingGear = { gear: gearKeys[event.code]!, brake: keys.has('ArrowDown') }
   } else if (mode === 'drive' && (event.code.startsWith('Arrow') || checkKeys[event.code] ||
-    (state.world !== 'street' && (event.code === 'KeyA' || event.code === 'KeyD')))) {
+    ('gear' in state && (event.code === 'KeyA' || event.code === 'KeyD')))) {
     event.preventDefault()
     keys.add(event.code)
   }
@@ -143,6 +143,7 @@ function drivingCue(s: Session) {
   if (s.tick < rejectedGearUntil) return 'Pysäytä auto kokonaan ja valitse vaihde uudelleen jarru pohjassa.'
   if (s.world === 'course') return practiceCue(s)
   if (s.world === 'departure') return departureCue(s)
+  if (s.world === 'crossing') return crossingCue(s)
   if (s.junction === 'stop') {
     if (s.stoppedAtLine) return 'Pysähdys kirjattu. Tarkista molemmat suunnat ja jatka, kun risteys on vapaa.'
     const metres = Math.ceil(s.z - 2.2 - lineZ)
@@ -153,10 +154,10 @@ function drivingCue(s: Session) {
 }
 function instruments(frame: Session) {
   speed.textContent = String(Math.round(Math.abs(frame.speed) * 3.6))
-  el('gear').hidden = frame.world === 'street'
+  el('gear').hidden = !('gear' in frame)
   const indicator = el('indicator')
   indicator.hidden = frame.signal === 'off'
-  if (frame.world !== 'street') el('gear').textContent = frame.gear
+  if ('gear' in frame) el('gear').textContent = frame.gear
   indicator.textContent = frame.signal === 'left' ? '◀ Vasen' : 'Oikea ▶'
   indicator.classList.toggle('lit', frame.tick % 40 < 20)
 }
@@ -168,7 +169,7 @@ function frame(time: number) {
       gas: keys.has('ArrowUp'), brake: keys.has('ArrowDown'),
       look: 0,
     }
-    if (state.world !== 'street') input.steer = (Number(keys.has('KeyD')) - Number(keys.has('KeyA'))) as -1 | 0 | 1
+    if ('gear' in state) input.steer = (Number(keys.has('KeyD')) - Number(keys.has('KeyA'))) as -1 | 0 | 1
     // The most recently pressed observation key wins while it is held.
     for (const key of keys) {
       if (checkKeys[key] || key === 'ArrowLeft' || key === 'ArrowRight') {
@@ -183,7 +184,7 @@ function frame(time: number) {
       pendingSignal = undefined
       recording.inputs.push(consumed)
       state = advanceSession(state, consumed)
-      if (state.world !== 'street' && consumed.selectGear) {
+      if ('gear' in state && consumed.selectGear) {
         rejectedGearUntil = state.gear === consumed.selectGear ? 0 : state.tick + HZ * 2
       }
       accumulator -= 1 / HZ

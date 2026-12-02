@@ -23,6 +23,14 @@ export interface DriveFrame extends Pose {
   eventTick: number | null
   outcome: 'driving' | 'finished' | 'collision' | 'timeout' | 'off-route'
 }
+// Lane-following lessons share the same longitudinal dynamics and pedal lag.
+export function followLane(previous: { z: number, speed: number, pedal: number, brake: number }, input: Input) {
+  const { pedal, brake } = pedals(previous, input)
+  const dt = 1 / HZ
+  const speed = Math.max(0, Math.min(12, previous.speed + (2.6 * pedal - 7.2 * brake - 0.45) * dt))
+  return { pedal, brake, speed, z: previous.z - speed * dt }
+}
+
 export interface Vehicle extends Pose {
   speed: number
   gear: Gear

@@ -1,0 +1,40 @@
+// Exercise both crossings through the normal picker, keyboard, report and replay.
+async page => {
+  await page.reload()
+  page.setDefaultTimeout(30000)
+  const button = name => page.getByRole('button', { name, exact: true })
+  const choose = async id => {
+    await page.getByLabel('Valitse harjoitus').selectOption(id)
+    await button('Aloita harjoitus').click()
+  }
+  const finish = async () => {
+    await page.keyboard.down('ArrowUp')
+    await button('Katso uusinta').waitFor()
+    await page.keyboard.up('ArrowUp')
+  }
+  const seek = async title => {
+    await button('Katso uusinta').click()
+    await page.getByRole('button', { name: new RegExp(title) }).click()
+    const tick = Number(await page.locator('#timeline').inputValue())
+    if (tick <= 0) throw new Error('Replay failed to seek to ' + title)
+    await button('Vaihda ohjaamoon').click()
+    await page.getByRole('group', { name: 'Ohjaamon peilit' }).waitFor()
+    await button('Palaa palautteeseen').click()
+    return tick
+  }
+  await choose('koivula-pedestrian')
+  await finish()
+  const contactTick = await seek('Osuma jalankulkijaan')
+  await choose('koivula-stopped-at-crossing')
+  await finish()
+  const passTick = await seek('Pysähtynyt auto ohitettiin')
+  await button('Yritä uudelleen').click()
+  await page.waitForFunction(() => document.getElementById('description').textContent.endsWith('etureunaan 5 m.'))
+  await page.keyboard.down('ArrowDown')
+  await page.locator('#description').filter({ hasText: 'Pysähdys kirjattu' }).waitFor()
+  await page.waitForTimeout(3000)
+  await page.keyboard.up('ArrowDown')
+  await finish()
+  await page.getByRole('heading', { name: 'Turvallinen suojatien ohitus' }).waitFor()
+  return { contactTick, passTick, clean: await page.locator('#feedback-body').innerText() }
+}

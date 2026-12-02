@@ -4,6 +4,7 @@ import { junctions } from '../sim/intersection'
 import { junctionSign } from './junction-sign'
 import { course } from '../sim/practice'
 import { departure } from '../sim/departure'
+import { crossings } from '../sim/crossing'
 import { bodyPoint } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
 import { createMirrors } from './mirrors'
@@ -91,7 +92,7 @@ function tree(world: T.Group, x: number, z: number, size: number, pine: boolean)
   }
 }
 
-function makeWorld(parkingBay = false) {
+function makeWorld(parkingBay = false, passingLane = false) {
   const world = new T.Group()
   box(world, 0x92a775, 0, -0.34, 0, 360, 0.5, 360)
   const asphalt = 0x555f60
@@ -105,6 +106,12 @@ function makeWorld(parkingBay = false) {
       }
       box(world, asphalt, (roadEdge + outerEdge) / 2, -0.05, (nearZ + farZ) / 2, outerEdge - roadEdge, 0.1, farZ - nearZ)
       for (let z = nearZ + 1; z < farZ; z += 3) box(world, 0xeee9cd, roadEdge, 0.025, z, 0.1, 0.02, 1)
+    } else if (passingLane && sx === 1 && sz === 1) {
+      box(world, asphalt, 5.9, -0.05, 54.2, 3.6, 0.1, 100)
+      box(world, 0xbeb9a6, 8.85, 0.045, 54.2, 2.3, 0.13, 100)
+      for (let z = 10; z < 104; z += 9) {
+        if (Math.abs(z - crossings.layout.centerZ) > 3) box(world, 0xeee9cd, 4.1, 0.022, z, 0.11, 0.018, 2.8)
+      }
     } else box(world, 0xbeb9a6, sx * 5.25, 0.045, sz * 54.2, 2.3, 0.13, 100)
     box(world, 0xbeb9a6, sx * 55.4, 0.045, sz * 5.25, 98, 0.13, 2.3)
     for (let i = 0; i < 6; i++) {
@@ -112,11 +119,12 @@ function makeWorld(parkingBay = false) {
       const colors = [0xc28065, 0xe6cc99, 0x9caeaa, 0xb0957f]
       house(world, sx * (15 + (i % 2) * 2), sz * distance, colors[(i + (sx > 0 ? 1 : 0)) % 4], sx * Math.PI / 2)
       if (i > 0) house(world, sx * distance, sz * 16, colors[(i + 2) % 4], sz > 0 ? Math.PI : 0)
-      tree(world, sx * (9 + i % 2), sz * (distance + 6), 0.9 + (i % 3) * 0.14, i % 3 === 1)
+      const vergeShift = passingLane && sx === 1 && sz === 1 ? 3.6 : 0
+      tree(world, sx * (9 + i % 2) + vergeShift, sz * (distance + 6), 0.9 + (i % 3) * 0.14, i % 3 === 1)
       tree(world, sx * (distance + 4), sz * 9.5, 0.88, i % 2 === 0)
       tree(world, sx * (26 + i * 3), sz * distance, 1.25, true)
       if (!(parkingBay && sx === 1 && sz === 1 && distance < departure.bay.farZ)) {
-        box(world, 0x6a885e, sx * 8.1, 0.65, sz * (distance + 0.5), 1.2, 1.35, 7)
+        box(world, 0x6a885e, sx * 8.1 + vergeShift, 0.65, sz * (distance + 0.5), 1.2, 1.35, 7)
       }
     }
   }
@@ -127,12 +135,79 @@ function makeWorld(parkingBay = false) {
     }
     for (let i = 0; i < 4; i++) {
       const z = sign * (10 + i * 24)
-      box(world, 0x889898, sign * 5.9, 3.45, z, 0.16, 6.9, 0.16)
-      box(world, 0x889898, sign * 5.2, 6.85, z, 1.55, 0.13, 0.14)
-      box(world, 0x425057, sign * 4.4, 6.78, z, 0.75, 0.16, 0.34)
+      const offset = passingLane && sign === 1 ? 3.6 : 0
+      box(world, 0x889898, sign * 5.9 + offset, 3.45, z, 0.16, 6.9, 0.16)
+      box(world, 0x889898, sign * 5.2 + offset, 6.85, z, 1.55, 0.13, 0.14)
+      box(world, 0x425057, sign * 4.4 + offset, 6.78, z, 0.75, 0.16, 0.34)
     }
   }
   return batchWorld(world)
+}
+
+function crossingFurniture(screened: boolean) {
+  const group = new T.Group()
+  const { centerZ, depth, vanX, vanZ, vanLength } = crossings.layout
+  const roadEdge = screened ? 7.7 : 4.1
+  // The longitudinal white stripes run across every lane up to the kerbs.
+  for (let x = -3.75; x < roadEdge - 0.2; x += 0.9) {
+    box(group, 0xf6f3e5, x, 0.043, centerZ, 0.46, 0.024, depth)
+  }
+  for (const [x, direction] of [[roadEdge + 0.45, 1], [-4.55, -1]]) {
+    const z = centerZ + direction * depth / 2
+    box(group, 0x899493, x, 1.2, z, 0.08, 2.4, 0.08)
+    box(group, 0x155696, x, 2.55, z, 0.72, 0.72, 0.06)
+    const panel = document.createElement('canvas')
+    panel.width = panel.height = 96
+    const ctx = panel.getContext('2d')!
+    ctx.fillStyle = '#155696'
+    ctx.fillRect(0, 0, 96, 96)
+    ctx.fillStyle = '#fff'
+    ctx.beginPath()
+    ctx.moveTo(48, 7); ctx.lineTo(91, 83); ctx.lineTo(5, 83); ctx.fill()
+    ctx.strokeStyle = ctx.fillStyle = '#202b30'
+    ctx.lineWidth = 5
+    ctx.beginPath()
+    ctx.arc(49, 37, 4, 0, 2 * Math.PI); ctx.fill()
+    for (const [a,b,c,d] of [[48,43,44,55],[46,46,57,51],[47,45,38,51],[44,54,55,66],[44,54,36,66]]) {
+      ctx.beginPath(); ctx.moveTo(a,b); ctx.lineTo(c,d); ctx.stroke()
+    }
+    for (let i = 0; i < 5; i++) ctx.fillRect(19 + i * 12, 72, 7, 4)
+    const map = new T.CanvasTexture(panel)
+    map.colorSpace = T.SRGBColorSpace
+    const face = new T.Mesh(new T.PlaneGeometry(0.7, 0.7), new T.MeshBasicMaterial({ map }))
+    face.position.set(x, 2.55, z + direction * 0.032)
+    if (direction < 0) face.rotation.y = Math.PI
+    group.add(face)
+  }
+  if (screened) {
+    const van = car(0x407b9c)
+    const scale = vanLength / 4.4
+    van.scale.set(1.15, 1, scale)
+    box(van, 0x407b9c, 0, 1.45, 0.55, 1.79, 1.55, 3.15)
+    for (const side of [-1, 1]) box(van, 0xdb5142, side * 0.76, 0.98, 2.14, 0.18, 0.45, 0.1)
+    van.position.set(vanX, 0, vanZ)
+    group.add(van)
+  }
+  return group
+}
+
+function pedestrian() {
+  const person = new T.Group()
+  box(person, 0xab5a32, 0, 1.12, 0, 0.35, 0.57, 0.24)
+  part(person, crown, 0xc49976, 0, 1.57, 0, 0.14, 0.18, 0.13)
+  box(person, 0x42464a, 0, 1.7, 0, 0.26, 0.08, 0.24)
+  const limbs = [-1, 1].map(side => {
+    const hip = new T.Group(), shoulder = new T.Group()
+    hip.position.set(side * 0.096, 0.88, 0)
+    shoulder.position.set(side * 0.21, 1.35, 0)
+    box(hip, 0x354858, 0, -0.415, 0, 0.15, 0.83, 0.15)
+    box(hip, 0x272c31, 0, -0.81, -0.045, 0.16, 0.11, 0.23)
+    box(shoulder, 0xa45b38, 0, -0.24, 0, 0.115, 0.5, 0.15)
+    person.add(hip, shoulder)
+    return { hip, shoulder, side }
+  })
+  person.rotation.y = Math.PI / 2
+  return { person, limbs }
 }
 
 function practiceGround() {
@@ -201,6 +276,10 @@ export function createStreet(canvas: HTMLCanvasElement) {
   const street = makeWorld()
   let curbStreet: T.Group | undefined
   let practice: T.Group | undefined
+  let wideStreet: T.Group | undefined
+  const crossingProps = new Map<string, T.Group>()
+  const { person, limbs } = pedestrian()
+  scene.add(person)
   scene.add(sun, street)
   const player = car(0xdf9a36)
   const lamps = [-1, 1].map(side => {
@@ -224,7 +303,10 @@ export function createStreet(canvas: HTMLCanvasElement) {
       renderer.setSize(width, height, false)
       camera.aspect = width / height
     }
-    street.visible = state.world === 'street'
+    street.visible = state.world === 'street' || (state.world === 'crossing' && state.crossing === 'walking')
+    person.visible = state.world === 'crossing'
+    for (const props of crossingProps.values()) props.visible = false
+    if (wideStreet) wideStreet.visible = false
     for (const model of trafficModels) model.visible = false
     for (const sign of signs.values()) sign.visible = false
     if (state.world === 'street') {
@@ -249,6 +331,25 @@ export function createStreet(canvas: HTMLCanvasElement) {
           }
           sign.visible = true
         }
+      }
+    } else if (state.world === 'crossing') {
+      const screened = state.crossing === 'screened'
+      if (screened) {
+        if (!wideStreet) { wideStreet = makeWorld(false, true); scene.add(wideStreet) }
+        wideStreet.visible = true
+      }
+      let props = crossingProps.get(state.crossing)
+      if (!props) {
+        props = crossingFurniture(screened)
+        crossingProps.set(state.crossing, props)
+        scene.add(props)
+      }
+      props.visible = true
+      person.position.set(state.walkerX, 0, crossings.layout.centerZ)
+      const stride = Math.sin((crossings[state.crossing].startX - state.walkerX) * 5.8)
+      for (const { hip, shoulder, side } of limbs) {
+        hip.rotation.x = side * stride * 0.38
+        shoulder.rotation.x = -side * stride * 0.34
       }
     } else if (state.world === 'departure') {
       if (!curbStreet) {
@@ -283,13 +384,13 @@ export function createStreet(canvas: HTMLCanvasElement) {
     } else if (view === 'above') {
       camera.fov = 51
       camera.up.set(0, 0, -1)
-      const centerZ = state.world === 'departure' ? 30 : 4
+      const centerZ = state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
       camera.position.set(3, Math.max(70, 76 / camera.aspect), centerZ)
       camera.lookAt(3, 0, centerZ)
     } else {
       camera.fov = 44
       const distance = Math.max(1, 1.45 / camera.aspect)
-      const centerZ = state.world === 'departure' ? 34 : 7
+      const centerZ = state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
       camera.position.set(6 + 30 * distance, 34 * distance, centerZ + 37 * distance)
       camera.lookAt(6, 0.6, centerZ)
     }
