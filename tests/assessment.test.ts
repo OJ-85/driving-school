@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { areas, assess, examFailure } from '../src/learning/assessment'
+import { areas, assess, examFailure, skillGoals } from '../src/learning/assessment'
 import { junctionRules, neutral, start, step } from '../src/sim/intersection'
 import { cycleTurn } from '../src/sim/cycle-turn'
 import { crossings } from '../src/sim/crossing'
@@ -9,10 +9,23 @@ import { narrowStreet } from '../src/sim/narrow-street'
 import { roundabout } from '../src/sim/roundabout-road'
 import { schoolZone } from '../src/sim/school-zone'
 import { drills, startPractice, stepPractice } from '../src/sim/practice'
-import { exampleConflict, reconstruct } from '../src/sim/replay'
+import { exampleConflict, reconstruct, startSession } from '../src/sim/replay'
 import { exerciseChoices } from '../src/view/exercises'
 
 describe('practice assessment', () => {
+  it('indexes every selectable exercise by at least one assessed skill', () => {
+    for (const { id } of exerciseChoices) {
+      const goals = Object.keys(skillGoals(startSession(id, 85)))
+      expect(goals.length, id).toBeGreaterThan(0)
+      goals.forEach(area => expect(areas).toContain(area))
+    }
+  })
+  it('offers the STOP task for anticipation while requiring the actual stop for a strength', () => {
+    const stop = start(85, 'stop')
+    expect(skillGoals(stop)).toHaveProperty(areas[2])
+    expect(assess({ ...stop, outcome: 'finished' }).scores[2].grade).toBeNull()
+    expect(assess({ ...stop, stoppedAtLine: true, outcome: 'finished' }).scores[2].grade).toBe(5)
+  })
   it('classifies every published road rule into one of four areas and severities', () => {
     for (const rules of [junctionRules, cycleTurn.rules, crossings.rules, leftTurn.rules, departure.rules,
       narrowStreet.rules, roundabout.rules, schoolZone.rules]) {

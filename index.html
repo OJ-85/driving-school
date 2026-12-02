@@ -35,8 +35,18 @@
       <div id="lesson-picker" hidden><label for="lesson">Valitse oppitunti</label>
         <select id="lesson"></select>
       </div>
-      <div id="exercise-picker"><label for="exercise">Valitse harjoitus</label>
+      <div id="exercise-picker">
+        <details id="exercise-filters">
+          <summary>Suodata harjoituksia</summary>
+          <label for="exercise-topic">Aihe</label>
+          <select id="exercise-topic"></select>
+          <label for="exercise-area">Arvioitava osa-alue</label>
+          <select id="exercise-area"></select>
+          <button type="button" class="secondary" id="clear-filters" hidden>Tyhjennä suodattimet</button>
+        </details>
+        <label for="exercise">Valitse harjoitus</label>
         <select id="exercise"></select>
+        <p id="filter-count" role="status"></p>
       </div>
       <div class="section-label"><b aria-hidden="true"></b><span id="stage">Risteysharjoitus</span></div>
       <h1 id="title">Tasa-arvoinen risteys</h1>

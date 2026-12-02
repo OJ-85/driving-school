@@ -101,6 +101,12 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #storage-notice{font-size:.84rem;color:#76501a}
 #lesson-picker,#exercise-picker{margin-bottom:1.4rem}
 #exercise-picker label{font-size:.875rem;font-weight:650}
+#exercise-filters{margin-bottom:.8rem}
+#exercise-filters summary{cursor:pointer;font-size:.9rem;font-weight:650;color:#315d4a}
+#exercise-filters label{display:block;margin-top:.6rem}
+#clear-filters{margin-top:.65rem;min-height:2rem;padding:.3rem .6rem}
+#filter-count{margin:.35rem 0 0;color:#465a51;font-size:.85rem}
+#filter-count:empty{margin:0}
 #gear{padding:.12rem .45rem;border:1px solid #9db8a9;border-radius:.25rem;color:#f5be5d}
 #indicator{font-size:.875rem;color:#c7dccb}#indicator.lit{color:#92efb4}
 #rule-events{padding:0;list-style:none}#rule-events li{margin:.65rem 0}#rule-events button{min-height:2rem;padding:.3rem .6rem;text-align:left}

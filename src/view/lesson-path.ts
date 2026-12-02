@@ -27,7 +27,7 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
     lesson = item
     index = step
     selector.value = String(item.number)
-    selectExercise(item.tasks[step])
+    selectExercise()
   }
   function openLesson(item: Lesson) {
     const resume = resumeIndex(item, passed)
@@ -68,6 +68,7 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
   return {
     openStandalone,
     get lessonNumber() { return lesson?.number },
+    get taskId() { return lesson?.tasks[index] },
     finish(frame: DriveFrame) {
       if (!lesson || !passedDrive(frame)) return
       const key = taskKey(lesson, index)

@@ -9,6 +9,7 @@ import type { Gear, Signal } from './sim/vehicle'
 import { exercises, exerciseChoices, practiceLesson, junctionLesson, departureCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
 import { createLessonPath } from './view/lesson-path'
+import { createScenarioPicker } from './view/scenario-picker'
 import { driveReport } from './learning/history'
 import { createDriveHistory } from './view/drive-history'
 import { checkKeys } from './sim/observation'
@@ -29,14 +30,12 @@ const keys = new Set<string>()
 const cabinCheck = createCabinCheck()
 let mode: Mode = 'ready'
 const exercise = el('exercise') as HTMLSelectElement
-exercise.replaceChildren(...exerciseChoices.map(item => new Option(item.title, item.id)))
-exercise.value = scenario.id
+const picker = createScenarioPicker(exercise, () => { resetDrive(); show('ready') })
 let state = startSession(exercise.value, scenario.seed)
-let standaloneId = exercise.value
 let exam: ExamStageResult[] | undefined
 const path = createLessonPath(exerciseChoices, id => {
   exam = undefined
-  exercise.value = id ?? standaloneId
+  if (id) picker.reveal(id)
   resetDrive()
   show('ready')
 })
@@ -59,10 +58,7 @@ const history = createDriveHistory((record, report, tick) => {
   el('stage').textContent = 'Tallennettu uusinta'
   primary.textContent = 'Palaa edistymiseen'
   el('play').focus()
-}, id => {
-  standaloneId = id
-  path.openStandalone(id)
-})
+}, path.openStandalone)
 let render: ReturnType<typeof createStreet>
 try {
   render = createStreet(document.querySelector('canvas')!)
@@ -159,27 +155,23 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
 }
 
 function resetDrive() {
-  recording = newRecording(scenario.seed, exam ? examStages[exam.length].id : exercise.value)
+  recording = newRecording(scenario.seed, exam ? examStages[exam.length].id : path.taskId ?? exercise.value)
   state = startSession(recording.scenarioId, recording.seed)
 }
-exercise.addEventListener('change', () => { standaloneId = exercise.value; resetDrive(); show('ready') })
 el('exam-mode').addEventListener('click', () => {
-  path.openStandalone(standaloneId)
+  path.openStandalone()
   exam = []
   resetDrive()
   show('ready')
   primary.focus()
 })
-el('solo-mode').addEventListener('click', () => { if (exam) path.openStandalone(standaloneId) })
+el('solo-mode').addEventListener('click', () => { if (exam) path.openStandalone() })
 el('suggested-practice').addEventListener('click', () => {
   const suggested = el('suggested-practice').dataset.exercise
-  if (mode === 'result' && suggested) {
-    standaloneId = suggested
-    path.openStandalone(suggested)
-  }
+  if (mode === 'result' && suggested) path.openStandalone(suggested)
 })
 el('leave').addEventListener('click', () => {
-  if (exam) { path.openStandalone(standaloneId); return }
+  if (exam) { path.openStandalone(); return }
   resetDrive()
   show('ready')
   if (el('exercise-picker').hidden) el('lesson').focus()
