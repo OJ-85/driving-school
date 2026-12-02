@@ -143,6 +143,7 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #lesson-picker,#exercise-picker{margin-bottom:1.4rem}
 #exercise-picker label{font-size:.875rem;font-weight:650}
 #exercise-filters{margin-bottom:.8rem}
+#traffic-options{margin-top:.65rem}
 #exam-itinerary{margin:1rem 0}#exam-itinerary ol{padding-left:1.6rem;line-height:1.65}
 #exam-itinerary summary,#exercise-filters summary{cursor:pointer;font-size:.9rem;font-weight:650;color:#315d4a}
 #exercise-filters label{display:block;margin-top:.6rem}

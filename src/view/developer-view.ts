@@ -98,7 +98,8 @@ export function createDeveloperView(redraw: () => void) {
     for (const [i,actor] of actors.entries()) {
       const {x,y} = screen(actor.position)
       if (x < -5 || y < -5 || x > w+5 || y > h+5) continue
-      visible.push((i+1) + '. ' + actor.name + ' · ' + actor.action)
+      const number = actor.number ?? i+1
+      visible.push(number + '. ' + actor.name + ' · ' + actor.action)
       const color = actor.waiting ? '#ffbb72' : '#80e5ce'
       path([actor.position, ...actor.path])
       ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke()
@@ -112,7 +113,7 @@ export function createDeveloperView(redraw: () => void) {
       }
       ctx.fillStyle = color
       ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2); ctx.fill()
-      ctx.fillText(String(i+1),x+6,y-5)
+      ctx.fillText(String(number),x+6,y-5)
     }
     const p = screen(s)
     ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(s.heading)

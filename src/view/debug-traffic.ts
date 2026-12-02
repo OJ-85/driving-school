@@ -12,6 +12,7 @@ import type { Point } from './debug-network'
 
 export interface TrafficIntent {
   name: string
+  number?: number
   action: string
   position: Point
   path: Point[] // Direction along the intended route at the frame's current speed.
@@ -44,7 +45,8 @@ export function debugTraffic(s: Session) {
   switch (s.world) {
     case 'street':
       s.traffic.forEach((a,i) => {
-        car('Risteävä auto ' + (i+1), a.x, a.z, a.direction, 0, a.speed, a.yielding || !!a.yieldingAtSign, a.following)
+        car('Risteävä auto ' + ((a.id ?? i)+1), a.x, a.z, a.direction, 0, a.speed, a.yielding || !!a.yieldingAtSign, a.following)
+        if (a.id !== undefined) actors[i].number = a.id+1
         if (a.yieldingAtSign) actors[i].action = 'Väistää etuajo-oikeutettua tietä'
       })
       break

@@ -447,9 +447,10 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const other = car(0x407b9c)
   const trafficModels = [other]
   function showCar(i: number, x: number, z: number, rotation: number) {
-    if (!trafficModels[i]) {
-      trafficModels[i] = car([0x407b9c, 0xa95d4c, 0x698068, 0xe9dbbc][i % 4])
-      scene.add(trafficModels[i])
+    while (trafficModels.length <= i) {
+      const model = car([0x407b9c, 0xa95d4c, 0x698068, 0xe9dbbc][trafficModels.length % 4])
+      trafficModels.push(model)
+      scene.add(model)
     }
     const model = trafficModels[i]
     model.visible = true
@@ -518,7 +519,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       visibleOncoming(state).forEach((point, i) => showCar(i, point.x, point.z, Math.PI - point.heading))
     } else if (state.world === 'street') {
       for (const [i, actor] of state.traffic.entries()) {
-        showCar(i, actor.x, actor.z, -actor.direction * Math.PI / 2)
+        showCar(actor.slot ?? i, actor.x, actor.z, -actor.direction * Math.PI / 2)
       }
       const { control, obstructed } = junctions[state.junction]
       if (control === 'B5' || control === 'B6') {
