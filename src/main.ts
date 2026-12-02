@@ -12,7 +12,9 @@ import { createLessonPath } from './view/lesson-path'
 import { createScenarioPicker } from './view/scenario-picker'
 import { driveReport } from './learning/history'
 import { createDriveHistory } from './view/drive-history'
-import { checkKeys } from './sim/observation'
+import { isCheck } from './sim/observation'
+import type { Action } from './controls/bindings'
+import { createKeySettings } from './view/key-settings'
 import { assess } from './learning/assessment'
 import { roadCue } from './sim/exam-route'
 import { route, streetIndex } from './sim/exam-road'
@@ -26,9 +28,10 @@ const primary = el('primary') as HTMLButtonElement
 const speed = el('speed')
 const cockpit = el('cockpit')
 const instrument = document.querySelector<HTMLElement>('.instrument')!
-const keys = new Set<string>()
-const cabinCheck = createCabinCheck()
+const keys = new Set<Action>()
 let mode: Mode = 'ready'
+const controls = createKeySettings(() => { if (mode === 'drive') show('paused') }, () => show(mode))
+const cabinCheck = createCabinCheck(controls.label)
 const exercise = el('exercise') as HTMLSelectElement
 const picker = createScenarioPicker(exercise, () => { resetDrive(); show('ready') })
 let state = startSession(exercise.value, scenario.seed)
@@ -39,7 +42,7 @@ const path = createLessonPath(exerciseChoices, id => {
   resetDrive()
   show('ready')
 })
-const gearKeys: Readonly<Record<string, Gear | undefined>> = { Digit5: 'P', Digit6: 'R', Digit7: 'N', Digit8: 'D' }
+const gears: Partial<Record<Action, Gear>> = { park: 'P', reverse: 'R', neutral: 'N', drive: 'D' }
 let pendingGear: { gear: Gear, brake: boolean } | undefined
 let pendingSignal: Signal | undefined
 let rejectedGearUntil = 0
@@ -83,6 +86,7 @@ function show(next: Mode) {
   const lesson = visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
     : visible.world === 'course' ? practiceLesson(visible.drill) : visible.world === 'exam-road' ? examRoadLesson : exercises[visible.world]
   el('open-history').hidden = next !== 'ready' && next !== 'result'
+  el('open-settings').hidden = next === 'replay'
   const manualSteering = 'gear' in state
   el('leave').hidden = next !== 'paused'
   el('place').textContent = lesson.place
@@ -208,24 +212,31 @@ function openReview(sample: boolean) {
 el('review').addEventListener('click', () => openReview(false))
 el('sample').addEventListener('click', () => openReview(true))
 window.addEventListener('keydown', event => {
-  if (event.code === 'Escape' && (mode === 'drive' || mode === 'paused')) {
-    if (!event.repeat) show(mode === 'drive' ? 'paused' : 'drive')
-  } else if (mode === 'drive' && (event.code === 'KeyZ' || event.code === 'KeyX')) {
+  if (controls.open || event.ctrlKey || event.metaKey || event.altKey) return
+  const action = controls.action(event.code)
+  if (!action) return
+  if (action === 'pause' && (mode === 'drive' || mode === 'paused')) {
     event.preventDefault()
+    if (!event.repeat) show(mode === 'drive' ? 'paused' : 'drive')
+    return
+  }
+  if (mode !== 'drive') return
+  const gear = gears[action]
+  if (!('gear' in state) && (gear || action === 'steerLeft' || action === 'steerRight')) return
+  event.preventDefault()
+  if (action === 'signalLeft' || action === 'signalRight') {
     if (!event.repeat) {
-      const request = event.code === 'KeyZ' ? 'left' : 'right'
+      const request = action === 'signalLeft' ? 'left' : 'right'
       pendingSignal = (pendingSignal ?? state.signal) === request ? 'off' : request
     }
-  } else if (mode === 'drive' && 'gear' in state && gearKeys[event.code]) {
-    event.preventDefault()
-    if (!event.repeat) pendingGear = { gear: gearKeys[event.code]!, brake: keys.has('ArrowDown') }
-  } else if (mode === 'drive' && (event.code.startsWith('Arrow') || checkKeys[event.code] ||
-    ('gear' in state && (event.code === 'KeyA' || event.code === 'KeyD')))) {
-    event.preventDefault()
-    keys.add(event.code)
-  }
+  } else if (gear) {
+    if (!event.repeat) pendingGear = { gear, brake: keys.has('brake') }
+  } else keys.add(action)
 })
-window.addEventListener('keyup', event => keys.delete(event.code))
+window.addEventListener('keyup', event => {
+  const action = controls.action(event.code)
+  if (action) keys.delete(action)
+})
 window.addEventListener('blur', () => { if (mode === 'drive') show('paused') })
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'drive') show('paused') })
 new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canvas')!)
@@ -233,19 +244,19 @@ el('mirror-quality').addEventListener('change', () => { dirty = true })
 
 function practiceCue(s: PracticeState) {
   if (s.drill === 'inspection') return 'Säädä istuin ensin sopivalle korkeudelle. Tarkista peilit istuimen säädön jälkeen.'
-  if (s.phase === 'forward' && s.gear !== 'D') return 'Pidä jarru pohjassa (↓) ja valitse D (8).'
+  if (s.phase === 'forward' && s.gear !== 'D') return `Pidä jarru pohjassa (${controls.label('brake')}) ja valitse D (${controls.label('drive')}).`
   if (s.drill === 'steering') {
     const target = steeringTarget(s)
     const steer = steeringGuide(s)
-    const direction = steer < 0 ? 'Ohjaa vasemmalle (A).' : steer > 0 ? 'Ohjaa oikealle (D).' : 'Vapauta ohjaus.'
+    const direction = steer < 0 ? `Ohjaa vasemmalle (${controls.label('steerLeft')}).` : steer > 0 ? `Ohjaa oikealle (${controls.label('steerRight')}).` : 'Vapauta ohjaus.'
     const goal = s.gatesPassed < course.steeringGates.length ? (s.gatesPassed + 1) + '. portille' : 'Pysähdy suorassa keltaiseen ruutuun. Ruudun keskelle'
     return direction + ' ' + goal + ' ' + Math.round(Math.hypot(s.x - target.x, s.z - target.z)) + ' m.'
   }
   if (s.drill === 'reverse' && s.eventTick === null && !(s.sawMirror && s.sawShoulder)) {
-    return s.sawMirror ? 'Tarkista tila olan yli (Q tai E) ennen peruutusta.' : 'Tarkista takana oleva tila peilistä (1, 2 tai 3) ennen peruutusta.'
+    return s.sawMirror ? `Tarkista tila olan yli (${controls.label('shoulder-left')} tai ${controls.label('shoulder-right')}) ennen peruutusta.` : `Tarkista takana oleva tila peilistä (${controls.label('mirror-left')}, ${controls.label('mirror-center')} tai ${controls.label('mirror-right')}) ennen peruutusta.`
   }
-  if (s.phase === 'reverse' && s.reverseEntry) return 'Pysähdy siniseen ruutuun ja valitse jarru pohjassa P (5).'
-  if (s.phase === 'reverse' && s.gear !== 'R') return 'Pidä jarru pohjassa (↓) ja valitse R (6). Tarkista tila takana.'
+  if (s.phase === 'reverse' && s.reverseEntry) return `Pysähdy siniseen ruutuun ja valitse jarru pohjassa P (${controls.label('park')}).`
+  if (s.phase === 'reverse' && s.gear !== 'R') return `Pidä jarru pohjassa (${controls.label('brake')}) ja valitse R (${controls.label('reverse')}). Tarkista tila takana.`
   const forward = s.phase === 'forward'
   const target = forward ? course.stopBay : course.reverseBay
   const metres = Math.round(Math.hypot(s.x - target.x, s.z - target.z))
@@ -254,16 +265,16 @@ function practiceCue(s: PracticeState) {
 function drivingCue(s: Session) {
   if (s.tick < rejectedGearUntil) return 'Pysäytä auto kokonaan ja valitse vaihde uudelleen jarru pohjassa.'
   if (s.world === 'exam-road') return roadCue(s)
-  if (s.world === 'cycle-turn' || s.world === 'left-turn') return turnCue(s)
+  if (s.world === 'cycle-turn' || s.world === 'left-turn') return turnCue(s, controls.label)
   if (s.world === 'school') {
     if (s.z - 2.2 > schoolZone.entryZ) return 'Edessä rajoitus 30 km/h. Sovita nopeus ennen merkkiä.'
     if (s.z + 2.2 >= schoolZone.gateZ - 1) return 'Lapsia portin kohdalla. Harjoituksen tavoite lasten lähellä on enintään 20 km/h.'
     return 'Jatka Koulukatua ja seuraa nopeusrajoitusmerkkejä.'
   }
-  if (s.world === 'narrow-street') return narrowStreetCue(s)
-  if (s.world === 'roundabout') return roundaboutCue(s)
+  if (s.world === 'narrow-street') return narrowStreetCue(s, controls.label)
+  if (s.world === 'roundabout') return roundaboutCue(s, controls.label)
   if (s.world === 'course') return practiceCue(s)
-  if (s.world === 'departure') return departureCue(s)
+  if (s.world === 'departure') return departureCue(s, controls.label)
   if (s.world === 'crossing') return crossingCue(s)
   if (s.junction === 'stop') {
     if (s.stoppedAtLine) return 'Pysähdys kirjattu. Tarkista molemmat suunnat ja jatka, kun risteys on vapaa.'
@@ -271,7 +282,7 @@ function drivingCue(s: Session) {
     if (metres > 0) return 'Pysäytä auto viivan kohdalle. Keulasta viivaan ' + metres + ' m.'
   }
   if (s.junction === 'yield') return 'Väistä risteävää liikennettä molemmista suunnista. Jatka sopivassa välissä.'
-  return 'Jatka suoraan risteyksen yli. Tarkkaile sivukatuja vasemmalla ja oikealla nuolella.'
+  return `Jatka suoraan risteyksen yli. Tarkista sivukadut (${controls.label('lookLeft')} ja ${controls.label('lookRight')}).`
 }
 function instruments(frame: Session) {
   const inspecting = frame.world === 'course' && frame.drill === 'inspection'
@@ -300,15 +311,15 @@ function frame(time: number) {
   if (mode === 'drive') {
     accumulator += elapsed
     const input: Input = {
-      gas: keys.has('ArrowUp'), brake: keys.has('ArrowDown'),
+      gas: keys.has('gas'), brake: keys.has('brake'),
       look: 0,
     }
-    if ('gear' in state) input.steer = (Number(keys.has('KeyD')) - Number(keys.has('KeyA'))) as -1 | 0 | 1
+    if ('gear' in state) input.steer = (Number(keys.has('steerRight')) - Number(keys.has('steerLeft'))) as -1 | 0 | 1
     // The most recently pressed observation key wins while it is held.
     for (const key of keys) {
-      if (checkKeys[key] || key === 'ArrowLeft' || key === 'ArrowRight') {
-        input.check = checkKeys[key]
-        input.look = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0
+      if (isCheck(key) || key === 'lookLeft' || key === 'lookRight') {
+        input.check = isCheck(key) ? key : undefined
+        input.look = key === 'lookLeft' ? -1 : key === 'lookRight' ? 1 : 0
       }
     }
     while (accumulator >= 1 / HZ && state.outcome === 'driving') {

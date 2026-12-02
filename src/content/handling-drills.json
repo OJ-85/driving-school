@@ -2,7 +2,7 @@
   "inspection": {
     "number": 1, "id": "course-inspection", "title": "Ajoasento ja lähtötarkastus",
     "goal": "Valmistele ohjaamo lähtöä varten.",
-    "brief": "Sulje ovi, valitse istuinkorkeus ja kiinnitä turvavyö. Tarkista istuimen säädön jälkeen kaikki kolme peiliä näppäimillä 1, 2 ja 3. Päätä tarkastus, kun olet valmis.",
+    "brief": "Sulje ovi, valitse istuinkorkeus ja kiinnitä turvavyö. Tarkista istuimen säädön jälkeen vasen sivupeili, taustapeili ja oikea sivupeili. Päätä tarkastus, kun olet valmis.",
     "summary": "Säädit istuimen, tarkistit peilit, suljit oven ja kiinnitit turvavyön."
   },
   "stop": {

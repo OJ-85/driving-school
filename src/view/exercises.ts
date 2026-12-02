@@ -9,6 +9,7 @@ import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } 
 import { departure, type DepartureState } from '../sim/departure'
 
 import { schoolZone } from '../sim/school-zone'
+import { defaultLabel, type KeyLabel } from '../controls/bindings'
 
 export const examRoadLesson = {
   title: 'Koivulan koereitti', kind: 'Koeajo', place: 'Koivukatu', area: 'Asuntoalue',
@@ -100,54 +101,54 @@ export function junctionLesson(state: State) {
   return state.junction === 'right' ? exercises.street : junctionLessons[state.junction]
 }
 
-export function turnCue(s: CycleTurnState | LeftTurnState) {
+export function turnCue(s: CycleTurnState | LeftTurnState, key: KeyLabel = defaultLabel) {
   const right = s.world === 'cycle-turn'
   const direction = right ? 1 : -1
   const laneZ = direction * 2.05
   const turnStart = 4.65 + laneZ + 0.24 * Math.max(0, s.speed)
   if (s.z > turnStart && !s.turning) {
-    const prepare = right ? 'Tarkista oikea peili (3) ja katve (E). Näytä vilkkua (X).'
-      : 'Tarkista vasen peili (1) ja katve (Q). Näytä vilkkua (Z) ja arvioi vastaantulevien väli.'
+    const prepare = right ? `Tarkista oikea peili (${key('mirror-right')}) ja katve (${key('shoulder-right')}). Näytä vilkkua (${key('signalRight')}).`
+      : `Tarkista vasen peili (${key('mirror-left')}) ja katve (${key('shoulder-left')}). Näytä vilkkua (${key('signalLeft')}) ja arvioi vastaantulevien väli.`
     return prepare + ' Käännökseen ' + Math.ceil(s.z - turnStart) + ' m.'
   }
   const exiting = right ? s.x > 5.5 : s.x < -2.5
   const laneCorrection = exiting ? Math.max(-0.25, Math.min(0.25, (laneZ - s.z) * 0.24)) : 0
   const desired = direction * (Math.PI / 2 + laneCorrection)
   const predicted = s.heading + 0.23 * s.speed * Math.tan(s.steering) / 2.65
-  if (predicted < desired - 0.045) return right ? 'Ohjaa oikealle (D), kun pyörätien jatke on vapaa.' : 'Ohjaa oikealle (D) suoristaaksesi auton kaistalle.'
-  if (predicted > desired + 0.045) return right ? 'Ohjaa vasemmalle (A) suoristaaksesi auton kaistalle.' : 'Ohjaa vasemmalle (A), kun vastaantulevien välissä on tilaa.'
+  if (predicted < desired - 0.045) return right ? `Ohjaa oikealle (${key('steerRight')}), kun pyörätien jatke on vapaa.` : `Ohjaa oikealle (${key('steerRight')}) suoristaaksesi auton kaistalle.`
+  if (predicted > desired + 0.045) return right ? `Ohjaa vasemmalle (${key('steerLeft')}) suoristaaksesi auton kaistalle.` : `Ohjaa vasemmalle (${key('steerLeft')}), kun vastaantulevien välissä on tilaa.`
   return 'Vapauta ohjaus ja jatka Lehmustien oikeaa kaistaa.'
 }
 
-export function roundaboutCue(s: RoundaboutState) {
+export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel) {
   const steer = roundaboutSteering(s)
-  const guide = steer > 0 ? 'Ohjaa oikealle (D).' : steer < 0 ? 'Ohjaa vasemmalle (A).' : 'Vapauta ohjaus.'
+  const guide = steer > 0 ? `Ohjaa oikealle (${key('steerRight')}).` : steer < 0 ? `Ohjaa vasemmalle (${key('steerLeft')}).` : 'Vapauta ohjaus.'
   const instruction = {
     approach: 'Väistä ympyrässä ajavaa ja liity vapaaseen väliin.',
     ring: 'Kierrä saareketta vastapäivään ensimmäisen liittymän ohi.',
-    'past-first': 'Ensimmäinen liittymä ohitettu. Näytä oikeaa vilkkua (X) ja poistu Puistotielle.',
+    'past-first': `Ensimmäinen liittymä ohitettu. Näytä oikeaa vilkkua (${key('signalRight')}) ja poistu Puistotielle.`,
     exit: 'Suorista auto Puistotien oikealle kaistalle.',
   }[s.phase]
   return guide + ' ' + instruction
 }
 
-export function narrowStreetCue(s: NarrowStreetState) {
+export function narrowStreetCue(s: NarrowStreetState, key: KeyLabel = defaultLabel) {
   if (s.x >= narrowStreet.spawn.x - 0.35 && s.z > narrowStreet.parkedZ[0] && shouldWaitForOncoming(s)) {
     return 'Pysy omalla puolellasi ja hidasta. Odota ennen autoriviä, kunnes vastaantuleva on ohittanut sinut.'
   }
   const steer = narrowStreetSteering(s)
-  const guide = steer < 0 ? 'Ohjaa vasemmalle (A).' : steer > 0 ? 'Ohjaa oikealle (D).' : 'Vapauta ohjaus.'
+  const guide = steer < 0 ? `Ohjaa vasemmalle (${key('steerLeft')}).` : steer > 0 ? `Ohjaa oikealle (${key('steerRight')}).` : 'Vapauta ohjaus.'
   if (s.returning) return guide + ' Suorista auto oikealle puolelle katua.'
-  if (behindParkedRow(s)) return guide + ' Autorivi ohitettu. Näytä oikeaa vilkkua (X) ja palaa omalle puolellesi.'
-  if (approachingLastCar(s)) return guide + ' Tarkista oikea peili (3) ja katve (E) ennen paluuta.'
-  if (!s.movedOut) return guide + ' Tie vapaa. Tarkista vasen peili (1) ja katve (Q) ja näytä vasenta vilkkua (Z).'
+  if (behindParkedRow(s)) return guide + ` Autorivi ohitettu. Näytä oikeaa vilkkua (${key('signalRight')}) ja palaa omalle puolellesi.`
+  if (approachingLastCar(s)) return guide + ` Tarkista oikea peili (${key('mirror-right')}) ja katve (${key('shoulder-right')}) ennen paluuta.`
+  if (!s.movedOut) return guide + ` Tie vapaa. Tarkista vasen peili (${key('mirror-left')}) ja katve (${key('shoulder-left')}) ja näytä vasenta vilkkua (${key('signalLeft')}).`
   return guide + ' Pidä sivuvaraa pysäköityihin autoihin.'
 }
 
-export function departureCue(s: DepartureState) {
+export function departureCue(s: DepartureState, key: KeyLabel = defaultLabel) {
   if (s.movingSince === null) return 'Tarkista takaa tulevat ja katve. Näytä vasenta vilkkua ennen lähtöä.'
   const desired = Math.max(-0.3, Math.min(0.3, (departure.traffic.x - s.x) * 0.24))
-  if (s.heading > desired + 0.07) return 'Ohjaa vasemmalle (A) kohti oikean ajokaistan keskiosaa.'
-  if (s.heading < desired - 0.07) return 'Ohjaa oikealle (D) ja suorista auto ajokaistan suuntaiseksi.'
+  if (s.heading > desired + 0.07) return `Ohjaa vasemmalle (${key('steerLeft')}) kohti oikean ajokaistan keskiosaa.`
+  if (s.heading < desired - 0.07) return `Ohjaa oikealle (${key('steerRight')}) ja suorista auto ajokaistan suuntaiseksi.`
   return 'Vapauta ohjausnäppäin ja jatka rauhallisesti eteenpäin.'
 }

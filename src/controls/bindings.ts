@@ -1,0 +1,56 @@
+export const defaultKeys = {
+  gas: 'ArrowUp', brake: 'ArrowDown', steerLeft: 'KeyA', steerRight: 'KeyD',
+  lookLeft: 'ArrowLeft', lookRight: 'ArrowRight',
+  'mirror-left': 'Digit1', 'mirror-center': 'Digit2', 'mirror-right': 'Digit3',
+  'shoulder-left': 'KeyQ', 'shoulder-right': 'KeyE',
+  signalLeft: 'KeyZ', signalRight: 'KeyX',
+  park: 'Digit5', reverse: 'Digit6', neutral: 'Digit7', drive: 'Digit8', pause: 'Escape',
+} as const
+
+export type Action = keyof typeof defaultKeys
+export type Bindings = Record<Action, string>
+export type KeyLabel = (action: Action) => string
+export const actions = Object.keys(defaultKeys) as Action[]
+export const actionNames: Record<Action, string> = {
+  gas: 'Kaasu', brake: 'Jarru', steerLeft: 'Ohjaus vasemmalle', steerRight: 'Ohjaus oikealle',
+  lookLeft: 'Katse vasemmalle', lookRight: 'Katse oikealle',
+  'mirror-left': 'Vasen sivupeili', 'mirror-center': 'Taustapeili', 'mirror-right': 'Oikea sivupeili',
+  'shoulder-left': 'Vasen olkatarkistus', 'shoulder-right': 'Oikea olkatarkistus',
+  signalLeft: 'Vasen vilkku', signalRight: 'Oikea vilkku',
+  park: 'Pysäköintivaihde P', reverse: 'Peruutusvaihde R', neutral: 'Vapaa N', drive: 'Ajovaihde D', pause: 'Tauko',
+}
+
+const specialKeys: Record<string, string> = {
+  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'Välilyönti', Escape: 'Esc',
+}
+export const availableKeys = [...Object.keys(specialKeys),
+  ...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', letter => 'Key' + letter),
+  ...Array.from('0123456789', digit => 'Digit' + digit),
+  ...Array.from('0123456789', digit => 'Numpad' + digit),
+]
+export function keyName(code: string) {
+  return specialKeys[code] ?? code.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ')
+}
+export const defaultLabel: KeyLabel = action => keyName(defaultKeys[action])
+
+export function assignKey(current: Bindings, action: Action, code: string): Bindings {
+  if (!availableKeys.includes(code)) return current
+  const previousOwner = actions.find(other => current[other] === code)
+  const next = { ...current }
+  if (previousOwner) next[previousOwner] = current[action]
+  next[action] = code
+  return next
+}
+
+export function readBindings(raw: string | null): Bindings {
+  try {
+    const saved = JSON.parse(raw ?? 'null')
+    if (saved?.version === 1 && saved.keys && typeof saved.keys === 'object') {
+      const pairs = actions.map(action => [action, saved.keys[action] ?? defaultKeys[action]] as const)
+      const codes = pairs.map(([, code]) => code)
+      if (codes.every(code => availableKeys.includes(code)) && new Set(codes).size === actions.length)
+        return Object.fromEntries(pairs) as Bindings
+    }
+  } catch { /* Older or damaged settings fall back to a complete usable layout. */ }
+  return { ...defaultKeys }
+}

@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Skenaarioiden suodatus (10.1).** Pelaaja voi rajata 12 liikenneskenaariota ja viisi rataharjoitusta aiheen ja arvioitavan osa-alueen mukaan. Suodatus käyttää samoja taitotavoitteita kuin ajopalaute. Opetuspolku ja palautteen harjoitussuositukset avautuvat myös aktiivisten suodattimien kanssa. Seuraava viipale tuo pelaajalle näppäinasetukset (16.2).
+**Näppäinasetukset (osat 16.2 ja 16.10).** Pelaaja voi vaihtaa 18 ajon, havainnoinnin ja tauon näppäintä sekä palauttaa oletukset. Asetusten avaaminen ajon aikana keskeyttää ajon tauolle. Näppäinvalinnat päivittyvät ohjeisiin ja säilyvät selaimessa. Uusinta käyttää tallennettuja ajotoimintoja. Seuraava viipale käsittelee grafiikka- ja ääniasetuksia.
+
+**Skenaarioiden suodatus (10.1).** Pelaaja voi rajata 12 liikenneskenaariota ja viisi rataharjoitusta aiheen ja arvioitavan osa-alueen mukaan. Suodatus käyttää samoja taitotavoitteita kuin ajopalaute. Opetuspolku ja palautteen harjoitussuositukset avautuvat myös aktiivisten suodattimien kanssa.
 
 **Kiinteä lyhyt koereitti (11.1–11.3 ja osat 11.6 ja 11.9).** Lähtötarkastusta seuraa 7,68 km:n ajo kuudella asuinkadulla. Kolme suojatietä, kaksi STOP-risteystä, koulu, vaihtuvat rajoitukset ja peruutus varikolla ovat samassa simulaatiossa. Puhdas vertailuajo pysähtyi molemmille STOP-viivoille ja päättyi P-vaihteelle 55 053 askeleessa (15 min 18 s). Regressiotestin sallima vaihteluväli on 14–16 simulaatiominuuttia. Reitti päättyy pysäköintiin tai keskeytykseen. Uusinnassa voi tarkastella koko reittiä ja pysäköintiä samalta aikajanalta. Chrome ja Edge ajoivat tarkastuksesta pysäköintiin ja avasivat uusinnan. Chromen viiden sekunnin 720p-mittaus lähtöpaikalla antoi Intel UHD -koneella 60 fps kummallakin peiliasetuksella.
 

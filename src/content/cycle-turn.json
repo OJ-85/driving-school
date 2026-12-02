@@ -1,7 +1,7 @@
 {
   "id": "koivula-cycle-turn",
   "title": "Oikea käännös pyörätien jatkeen yli",
-  "brief": "Käänny Koivukadulta oikealle Lehmustielle. Pyöräilijä lähestyy takaoikealta. Tarkista peili ja katve, näytä vilkkua ja valitse turvallinen kääntymishetki. Ohjaat itse A- ja D-näppäimillä.",
+  "brief": "Käänny Koivukadulta oikealle Lehmustielle. Pyöräilijä lähestyy takaoikealta. Tarkista peili ja katve, näytä vilkkua ja valitse turvallinen kääntymishetki. Ohjaat autoa itse.",
   "spawn": { "x": 1.85, "z": 22, "speed": 4.5 },
   "trackX": 5.25, "cyclistStartZ": 26, "cyclistSpeed": 6.1, "finishX": 15,
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
