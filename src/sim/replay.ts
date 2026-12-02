@@ -1,6 +1,7 @@
 import { junctionFile, roadScenarios } from '../content/road-scenarios'
 import { junctions, neutral, scenario, start, step, type Input, type State } from './intersection'
-import { course, drills, startPractice, stepPractice, type Drill, type PracticeState } from './practice'
+import { courseFile } from '../content/course-scenarios'
+import { startPractice, stepPractice, type PracticeState } from './practice'
 import { startDeparture, stepDeparture, type DepartureState } from './departure'
 
 import { crossings, startCrossing, stepCrossing, type CrossingState } from './crossing'
@@ -20,6 +21,7 @@ import { startRoad, stepRoad, type RouteState } from './exam-route'
 
 export type Session = State | PracticeState | DepartureState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState
 function defaultSeed(id: string) {
+  if (roadScenarios.courseById.has(id)) return courseFile.seed
   if (roadScenarios.junctionById.has(id)) return junctionFile.seed
   if (roadScenarios.crossingById.has(id)) return crossings.seed
   if (roadScenarios.schoolById.has(id)) return schoolZone.seed
@@ -42,10 +44,8 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
     case 'roundabout': return startRoundabout(seed, steered.variant)
     case 'narrow-street': return startNarrowStreet(seed, steered.variant)
   }
-  if (id === course.id) return startPractice()
-  for (const key of Object.keys(drills) as Drill[]) {
-    if (drills[key].id === id) return startPractice(key)
-  }
+  const course = roadScenarios.courseById.get(id)
+  if (course) return startPractice(course.key)
   throw new Error('Tuntematon skenaario.')
 }
 export function advanceSession(state: Session, input: Input, version: Recording['version'] = 3): Session {
@@ -68,7 +68,7 @@ export interface Recording {
   inputs: Input[]
 }
 
-const vehicleScenarios = new Set([course.id, drills.steering.id, drills.stop.id, drills.reverse.id,
+const vehicleScenarios = new Set([...Array.from(roadScenarios.courseById).filter(([, entry]) => entry.task !== 'inspection').map(([id]) => id),
   ...roadScenarios.steeredById.keys()])
 const crossingScenarios = new Set([...Object.values(junctions).filter(j => j.traffic.length).map(j => j.id),
   ...roadScenarios.crossingById.keys(), route.id])

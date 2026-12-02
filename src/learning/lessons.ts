@@ -1,13 +1,12 @@
 import residential from '../content/residential-lessons.json'
-import drills from '../content/handling-drills.json'
+import { course, drills } from '../content/course-scenarios'
 import type { DriveFrame } from '../sim/vehicle'
 
 export const lessons = [
-  ...Object.values(drills).map(({ number, title, goal, summary, id }) => ({
-    number, title, goal, summary, tasks: [id], area: 'Harjoitusrata',
-  })),
+  ...Object.values(drills).flatMap(variant => 'lesson' in variant ? [{ ...variant.lesson,
+    title: variant.title, summary: variant.summary, tasks: [variant.id], area: course.street }] : []),
   ...residential.map(item => ({ ...item, area: 'Asuntoalue' })),
-]
+].sort((a, b) => a.number - b.number)
 export type Lesson = typeof lessons[number]
 
 export function taskKey(lesson: Lesson, index: number) {

@@ -59,9 +59,9 @@ npm run dev
 
 Skenaario ja sääntöviite ovat hakemistossa `src/content/`. Ydin `src/sim/intersection.ts` laskee jokaisen 1/60 sekunnin askeleen selaimesta riippumatta. Koeajon puheohjeiden tekstit ovat tiedostossa `src/content/route-voice.json`. Niitä vastaavat MP3-tiedostot hakemistossa `src/audio/fi/` on tuotettu Microsoft Heidi -puheäänellä.
 
-### Katuajon skenaariotiedostot
+### Skenaariotiedostot
 
-Risteykset, suojatiet, liikkeellelähtö, oikea ja vasen käännös, kapea katu, kiertoliittymä ja kouluympäristö käyttävät muotoa `formatVersion: 1`. Tiedostot löytyvät [sisältöhakemistosta](src/content). Kartan harjoitukset jakavat lähtöpaikan ja päättymisehdot. Lisää saman kartan harjoitus uutena kohteena `scenarios`-objektiin. Harjoitusvalikko, taitosuodatin ja simulaatio käyttävät sen tietoja.
+Risteykset, suojatiet, liikkeellelähtö, oikea ja vasen käännös, kapea katu, kiertoliittymä, kouluympäristö ja harjoitusrata käyttävät muotoa `formatVersion: 1`. Tiedostot löytyvät [sisältöhakemistosta](src/content). Kartta määrittää yhteisen lähtöpaikan ja aikarajan. Harjoitusradalla tehtävä voi valita oman lähtöpaikan. Lisää saman kartan harjoitus uutena kohteena `scenarios`-objektiin. Harjoitusvalikko, taitosuodatin ja simulaatio käyttävät sen tietoja.
 
 | Kenttä | Käyttö |
 | --- | --- |
@@ -72,6 +72,8 @@ Risteykset, suojatiet, liikkeellelähtö, oikea ja vasen käännös, kapea katu,
 | `traffic` | Risteyksessä luettelo poikittain ajavista autoista. Lähtöpuoli määräytyy x:n merkistä. Siemen siirtää autoa ulospäin enintään `spawnSpread` metriä. Suojatiellä on yksi jalankulkija, jonka nopeuteen lisätään enintään `speedSpread` m/s. |
 
 Liikkeellelähdössä ja kapealla kadulla yhdelle autolle annetaan `x`, `z` ja `speed`. Kapean kadun `map.parkedZ` luettelee pysäköidyt autot ajosuunnassa. Vasemman käännöksen vastaantulijat käyttävät `map.laneX`-ajolinjaa. Kirjaa lähin auto ensin ja säilytä järjestys myös siemenen siirtäessä lähtöpaikkoja. Oikean käännöksen pyörä käyttää `map.trackX`-linjaa. Kiertoliittymän auton `distance` on etäisyys metreinä ajoreitin alkupisteestä. Liikenteen lähtöpaikan vaihteluväli on `spawnSpread` metreinä ja nopeuden vaihteluväli `speedSpread` metreinä sekunnissa niissä harjoituksissa, joissa kenttä on käytössä.
+
+Suljetun radan kartta ja viisi harjoitusta ovat [practice-course.json](src/content/practice-course.json)-tiedostossa. Kartta sisältää reunat, ruudut, kartiot ja järjestyksessä ajettavat portit. Radan `traffic` on tyhjä lista. Harjoituksen `task` valitsee lähtötarkastuksen (`inspection`), pysäytyksen (`stop`), porttiajon (`steering`), peruutuspysäköinnin (`reverse`) tai pysäytyksen ja peruutuksen yhdistelmän (`combined`). Tehtävä päättyy, kun sen tavoite täyttyy tai kartan aikaraja ylittyy. Auto aloittaa pysäköitynä. Valitse `startAt`-arvoksi kartan lähtöpaikka (`"spawn"`), pysäytysruutu (`"stopBay"`) tai koordinaatit, esimerkiksi `{"x":0,"z":5}`. Harjoitusvalikko näyttää jokaisen variantin. Lisää `lesson`-objekti, jossa on vapaa tuntinumero `number` ja oppimistavoite `goal`, jos harjoitus kuuluu myös opetuspolkuun.
 
 Koulukadulla nopeusrajoitus vaihtuu, kun auton keula saavuttaa kartan `entryZ`- tai `exitZ`-merkin. Lapselle (`kind: "child"`) annetaan lähtöpaikka `x` ja `z`, kävelymatka `walkDistance` kohti reunakiveä, viive `startDelay` sekunteina sekä `speed` ja `speedSpread`. Viive alkaa nopeusrajoitusalueelle saavuttaessa. Koko kävelymatkan pitää mahtua jalkakäytävälle. Harjoituksen tilannenopeustavoite `triggers.cautionSpeed` (km/h) arvioidaan kunkin lapsen kohdalla. `approachDistance` mitataan lähestyvän auton keulasta ja `clearanceDistance` poistuvan auton perästä metreinä. Ohjeessa ja sääntöpalautteessa `{cautionSpeed}` näyttää asetetun tavoitenopeuden.
 

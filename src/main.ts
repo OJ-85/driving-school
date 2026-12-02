@@ -166,7 +166,7 @@ function show(next: Mode, preloadPhysics = true) {
   const driving = next === 'drive' || next === 'paused'
   const visible = next === 'replay' ? review.state : state
   const lesson = visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
-    : visible.world === 'course' ? practiceLesson(visible.drill) : visible.world === 'exam-road' ? examRoadLesson : visible.world === 'school' ? schoolLesson(visible.variant) : steeredLessons.get(visible.scenarioId)!
+    : visible.world === 'course' ? practiceLesson(visible.variant) : visible.world === 'exam-road' ? examRoadLesson : visible.world === 'school' ? schoolLesson(visible.variant) : steeredLessons.get(visible.scenarioId)!
   el('open-history').hidden = next !== 'ready' && next !== 'result'
   el('open-settings').hidden = next === 'replay'
   const manualSteering = 'gear' in state

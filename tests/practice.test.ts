@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { courseContact, prepareCourseCollisions } from '../src/sim/course-collisions'
 import { packReplay, unpackReplay } from '../src/learning/history'
-import { course, startPractice, stepPractice, type PracticeState } from '../src/sim/practice'
+import { course, drills, startPractice, stepPractice, type PracticeState } from '../src/sim/practice'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { HZ, neutral, type Input } from '../src/sim/vehicle'
 
@@ -38,7 +38,7 @@ describe('suljettu harjoitusrata', () => {
   })
 
   it('replays a complete forward stop, reverse entry and final park from the actual spawn', () => {
-    const recording = newRecording(85, course.id)
+    const recording = newRecording(85, drills.combined.id)
     let state = startPractice()
     const frames = [state]
     while (state.outcome === 'driving') {
@@ -85,7 +85,7 @@ describe('suljettu harjoitusrata', () => {
     expect(stepPractice(tangent, neutral, 2).contact).toBe('edge')
     for (const version of [1, 2] as const) {
       for (const drill of ['combined', 'steering'] as const) {
-        const recording = newRecording(42, drill === 'combined' ? course.id : 'course-steering')
+        const recording = newRecording(42, drill === 'combined' ? drills.combined.id : 'course-steering')
         expect(recording.version).toBe(2)
         recording.version = version
         let live = startPractice(drill)
@@ -95,6 +95,7 @@ describe('suljettu harjoitusrata', () => {
           live = stepPractice(live, input, version)
         }
         expect(live.contact).toBe(drill === 'combined' ? 'edge' : 'cone')
+        if (version === 1) expect(live.tick).toBe(drill === 'combined' ? 403 : 178)
         expect(reconstruct(unpackReplay(packReplay(recording))).at(-1)).toEqual(live)
       }
     }
