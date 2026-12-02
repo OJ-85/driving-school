@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Valitse **Ilmoita virheestä** tai ajopalautteessa **Ilmoita palautteen virheestä**. Kohdista ilmoitus ajohetkeen tai tapahtumaan ja kuvaile, mitä odotit. Voit avata luonnoksen projektin GitHub Issues -lomakkeelle tarkistettavaksi ja julkaistavaksi. **Lataa raportti** tallentaa JSON-tiedoston, jonka voit liittää ilmoitukseen. Se sisältää valitun ajon pakatut ohjaussyötteet, simulaation siemenen, peliversion ja ajohetken. Kehittäjä voi toistaa tilanteen kutsuilla `unpackReplay(raportti.replay)` ja `reconstruct(tallenne)[raportti.tick]`.
+
 Avaa **Edistyminen → Koehistoria** nähdäksesi aiemmat koeajosi ja montako olet läpäissyt peräkkäin. Tavoite on kolme hyväksyttyä koeajoa peräkkäin. Valitse koeajo päivämäärän perusteella nähdäksesi ajoajan, tuloksen perusteen sekä omat ja pelin arviot. Jos suljit sivun ennen itsearviointia, voit täydentää sen täällä.
 
 **Asetukset → Opettaja** määrää, mitä ajon aikana näytetään. Oletuksena opettaja kertoo harjoituksessa havaitusta virheestä ja antaa toimintaohjeen. Voit rajata huomautukset vakaviin virheisiin ja vaaratilanteisiin tai kytkeä ne pois. Valinta säilyy selaimessa. Kaikki kirjatut tapahtumat löytyvät ajopalautteesta.
@@ -73,6 +75,7 @@ playwright-cli run-code --filename tests/browser-scenario-filters.js
 playwright-cli run-code --filename tests/browser-key-settings.js
 playwright-cli run-code --filename tests/browser-media-settings.js
 playwright-cli run-code --filename tests/browser-instructor.js
+playwright-cli run-code --filename tests/browser-issue-report.js
 playwright-cli run-code --filename tests/browser-lessons.js
 playwright-cli run-code --filename tests/browser-handling-lessons.js
 playwright-cli run-code --filename tests/browser-assessment.js

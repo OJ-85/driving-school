@@ -174,6 +174,8 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
 
 export function createReview(redraw: () => void) {
   let frames: Session[] = []
+  let recording: Recording
+  let assessment: ReturnType<typeof assess>
   let position = 0
   let playing = false
   let driver = false
@@ -217,6 +219,8 @@ export function createReview(redraw: () => void) {
     open(record: Recording, atTick?: number, savedReport?: ReturnType<typeof assess>) {
       frames = reconstruct(record)
       const end = frames[frames.length - 1]
+      recording = record
+      assessment = savedReport ?? assess(end)
       const checks = observationLog(frames)
       observations.replaceChildren(new Option(checks.length ? 'Siirry havaintoon…' : 'Ei kirjattuja havaintoja', ''))
       for (const { tick, gaze } of checks) {
@@ -232,8 +236,13 @@ export function createReview(redraw: () => void) {
         position = tick
         playing = false
         update()
-      }, savedReport)
+      }, assessment)
       update()
+    },
+    reportContext() {
+      playing = false
+      update()
+      return { record: recording, tick: Math.floor(position), events: assessment.events }
     },
     advance(secondsElapsed: number) {
       if (!playing) return

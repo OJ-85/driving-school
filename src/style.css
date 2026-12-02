@@ -9,9 +9,16 @@ header{height:4.5rem;background:#172d29;color:#f7f7ed;display:flex;align-items:c
 .header-actions{display:flex;gap:.45rem}
 .header-actions button{background:transparent;color:#f5f7ef;border-color:#789787;min-height:2.4rem;padding:.35rem .85rem}
 .header-actions button:hover{background:#315447}
-#settings,#history{width:min(52rem,94vw);max-height:88svh;padding:clamp(1rem,3vw,2.2rem);border:1px solid #9faea1;border-radius:.75rem;background:#f6f7f1;color:#172d29}
-#settings::backdrop,#history::backdrop{background:#10241dcc}
-#settings{width:min(36rem,94vw)}
+#settings,#history,#issue-dialog{width:min(52rem,94vw);max-height:88svh;padding:clamp(1rem,3vw,2.2rem);border:1px solid #9faea1;border-radius:.75rem;background:#f6f7f1;color:#172d29}
+#settings::backdrop,#history::backdrop,#issue-dialog::backdrop{background:#10241dcc}
+#settings,#issue-dialog{width:min(36rem,94vw)}
+#open-issue{align-self:flex-start;margin-block:.6rem;font-size:.88rem}
+#issue-form label{display:block;font-weight:600;margin-top:1rem}
+#issue-form textarea{width:100%;margin-top:.3rem;resize:vertical;font:inherit;border:1px solid #94a89c;border-radius:.35rem;padding:.5rem}
+#issue-form p{font-size:.9rem;color:#42594b}
+#issue-form summary{cursor:pointer;font-weight:600}
+#issue-form button{margin:.25rem .25rem .25rem 0}
+#issue-context{white-space:pre-line;overflow-wrap:anywhere}
 #settings details{border-top:1px solid #c6d1c6;margin-top:.85rem;padding-top:.7rem}
 #settings summary{font-weight:650;cursor:pointer}
 #settings details>label{display:block;margin:.75rem 0 .25rem}
