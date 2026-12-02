@@ -1,4 +1,5 @@
 import { containsLanePoint, yieldsTo } from '../content/road-network'
+import { priorityRoad } from '../content/priority-road'
 import { junctionFile, junctionNetwork } from '../content/road-scenarios'
 import yieldRight from '../content/yield-right.json'
 import rules from '../content/junction-rules.json'
@@ -27,6 +28,7 @@ interface CrossCar {
   direction: -1 | 1
   yielding: boolean
   following: boolean
+  yieldingAtSign?: boolean
 }
 export interface State extends DriveFrame {
   world: 'street'
@@ -43,12 +45,14 @@ export interface State extends DriveFrame {
 
 export function start(seed = junctionFile.seed, junction: Junction = 'right'): State {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
-  const cars = junctions[junction].traffic
+  const definition = junctions[junction]
+  const lanes = definition.control === 'priority-road' ? priorityRoad.crossTraffic : junctionNetwork.crossTraffic
+  const cars = definition.traffic
   return {
     world: 'street', junction, tick: 0, ...junctionFile.spawn, heading: 0,
     pedal: 0, brake: 0, look: 0, gaze: 'forward', signal: 'off',
     traffic: cars.map(car => {
-      const lane = junctionNetwork.crossTraffic.find(path => containsLanePoint(path, car))!
+      const lane = lanes.find(path => containsLanePoint(path, car))!
       const cruiseSpeed = Math.min(car.speed, lane.street.limit / 3.6)
       return { x:car.x - lane.dx*sample*car.spawnSpread, z:car.z, laneFrom:lane.from.id,
         direction:lane.dx < 0 ? -1 : 1, speed:cruiseSpeed, cruiseSpeed, yielding:false, following:false }
@@ -77,6 +81,7 @@ export function step(previous: State, input: Input, useRapier = true): State {
   if (control === 'B6' && !stoppedAtLine && previous.z - halfLength >= lineZ && frontZ < lineZ) record('stop')
   if (definition.checkBothSides && approaching && frontZ < junctionNetwork.entryZ && !(sawLeft && sawRight)) record('scan')
 
+  const route = control === 'priority-road' ? priorityRoad : undefined
   let collision = false
   const traffic = previous.traffic.map((car, index) => {
     const inPath = Math.abs(z - car.z) < halfConflict
@@ -92,11 +97,28 @@ export function step(previous: State, input: Input, useRapier = true): State {
       const closing = car.speed - lead.speed
       return clearance >= 0 && closing > 0 && clearance <= 1.5 + closing + closing ** 2 / (2 * deceleration)
     })
-    const velocity = yielding || following ? Math.max(0, car.speed - deceleration * dt) : Math.min(car.cruiseSpeed, car.speed + 2 * dt)
+    const crossing = route?.byLane.get(car.laneFrom)
+    let velocity = yielding || following ? Math.max(0, car.speed - deceleration * dt) : Math.min(car.cruiseSpeed, car.speed + 2 * dt)
+    let yieldingAtSign = false
+    if (crossing?.code === 'B1') {
+      // Wait before the main carriageway when the arriving priority car needs the crossing.
+      const distance = (crossing.player.to.x - car.x) * car.direction - crossing.sideLine - halfLength
+      const timeToEnter = (z - car.z - halfConflict) / Math.max(0.01,speed)
+      const timeToLeave = (gap + 2*halfConflict) / Math.max(1,car.speed)
+      if (distance >= -0.01 && z >= car.z - halfConflict && timeToEnter <= timeToLeave + 1) {
+        const brakeStep = deceleration * dt
+        const safeSpeed = Math.sqrt(brakeStep ** 2 + 2 * deceleration * Math.max(0,distance)) - brakeStep
+        yieldingAtSign = safeSpeed < velocity || distance < 0.01
+        velocity = Math.min(velocity,safeSpeed)
+      }
+    }
     const x = car.x + car.direction * velocity * dt
     const side = car.direction < 0 ? 'right' : 'left'
-    const lane = junctionNetwork.incoming.get(car.laneFrom)!
-    if (yielding && yieldsTo(junctionNetwork.player, lane, control)) record('yield', side, index)
+    const junction = crossing ?? junctionNetwork
+    const lane = junction.incoming.get(car.laneFrom)!
+    if (yielding && crossing?.code !== 'B1' && yieldsTo(junction.player, lane, crossing ? 'equal' : control)) {
+      record(crossing ? 'priorityEnd' : 'yield', side, index)
+    }
     const contact = useRapier
       ? rapierContact({ x: previous.x, z, heading: previous.heading }, x, car.z, 'car', car.direction * Math.PI / 2)
       : inPath && Math.abs(x - previous.x) < halfConflict
@@ -104,11 +126,11 @@ export function step(previous: State, input: Input, useRapier = true): State {
       record('collision', side, index)
       collision = true
     }
-    return { ...car, speed: velocity, x, yielding, following }
+    return { ...car, speed: velocity, x, yielding, following, ...(crossing?.code === 'B1' && {yieldingAtSign}) }
   })
   let outcome: State['outcome'] = 'driving'
   if (collision) outcome = 'collision'
-  else if (z <= junctionFile.triggers.finishZ) outcome = 'finished'
+  else if (z <= (route?.finishZ ?? junctionFile.triggers.finishZ)) outcome = 'finished'
   else if (tick >= HZ * junctionFile.triggers.timeLimitSeconds) outcome = 'timeout'
   return {
     ...previous, tick, z, speed, pedal, brake, traffic, look: input.look, gaze, outcome,

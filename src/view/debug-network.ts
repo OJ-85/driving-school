@@ -1,6 +1,7 @@
 import type { Session } from '../sim/replay'
 import { bodyPoint, type Pose } from '../sim/vehicle'
 import { approachMarkings } from '../content/road-network'
+import { priorityRoad } from '../content/priority-road'
 import { crossingRoad, departureRoad, schoolRoad, narrowRoad, junctionNetwork, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import { junctions, lineZ } from '../sim/intersection'
 import { crossings } from '../sim/crossing'
@@ -17,6 +18,7 @@ interface MapGeometry {
 }
 export type MapShape = MapGeometry | {kind:'speed-limit', points:[Point], width:0, limit:number}
   | {kind:'meeting-sign', points:[Point], width:0, code:'B3'|'B4'}
+  | {kind:'junction-sign', points:[Point], width:0, code:'B1'|'B2'|'B5'}
 const origin = { x: 0, z: 0, heading: 0 }
 const point = (x: number, z: number) => ({ x, z })
 
@@ -59,7 +61,9 @@ export function debugNetwork(s: Session) {
     yard(false, roadPose(depotOrigin, depotX))
   } else if (s.world === 'street' || s.world === 'cycle-turn' || s.world === 'left-turn' || s.world === 'crossing' || s.world === 'departure') {
     const crossing = s.world === 'crossing' ? (crossings.scenarios[s.crossing].stoppedVan ? crossingRoad.screened : crossingRoad.open) : undefined
-    const ground = s.world === 'departure' ? departureRoad : crossing ?? junctionNetwork
+    const priority = s.world === 'street' && junctions[s.junction].control === 'priority-road'
+    if (priority) for (const {code,x,z} of priorityRoad.signs) shapes.push({kind:'junction-sign',points:[{x,z}],width:0,code})
+    const ground = s.world === 'departure' ? departureRoad : priority ? priorityRoad : crossing ?? junctionNetwork
     street(ground)
     if (s.world === 'cycle-turn') {
       const turn = turnRoads['cycle-turn']

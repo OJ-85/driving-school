@@ -62,6 +62,10 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       : final.stoppedAtLine ? 'Pysähdyit viivan kohdalle ja ylitit risteyksen häiritsemättä liikennettä.'
       : 'Ylitit risteyksen sopivassa välissä. Risteävä liikenne pääsi jatkamaan esteettä.')
       : final.outcome === 'timeout' ? 'Risteyksen ylitys jäi kesken.' : 'Tarkastele tapahtumia ja auton sijaintia uusinnassa.'
+    if (clean && junctions[final.junction].control === 'priority-road') {
+      el('feedback-title').textContent = 'Kaksi risteystä ylitetty turvallisesti'
+      el('feedback-body').textContent = 'Ajoit Lehmustien yli etuajo-oikeutettua tietä ja ylitit Pajukadun häiritsemättä oikealta tulevaa liikennettä.'
+    }
     el('feedback-tip').textContent = ''
     source.href = yieldRight.url
     source.textContent = junctions[final.junction].source

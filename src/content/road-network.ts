@@ -82,6 +82,10 @@ export function containsLanePoint(lane: Lane, p: Point) {
 
 export function importJunction(map: NetworkFile & { junction: string, approach: string, lineZ: number }) {
   const network = importRoadNetwork(map)
+  return {...network,...junctionAt(network,map)}
+}
+
+export function junctionAt(network: ReturnType<typeof importRoadNetwork>, map: {junction:string, approach:string, lineZ:number}) {
   const exits = network.outgoing.get(map.junction)
   const player = network.outgoing.get(map.approach)?.get(map.junction)
   // These four exercises drive north through a right-angle intersection with straight cross traffic.
@@ -93,7 +97,7 @@ export function importJunction(map: NetworkFile & { junction: string, approach: 
     !!through, 'map.junction')
   const entryZ = player.to.z + Math.max(...crossTraffic.map(lane => lane.street.width / 2))
   requireField(Number.isFinite(map.lineZ) && map.lineZ >= entryZ && map.lineZ < player.from.z, 'map.lineZ')
-  return { ...network, player, through, entryZ, lineZ:map.lineZ, crossTraffic,
+  return { player, through, entryZ, lineZ:map.lineZ, crossTraffic,
     incoming:new Map(arrivals.map(lane => [lane.from.id, lane])) }
 }
 

@@ -1,4 +1,5 @@
 {
+  "priorityEnd": { "title": "Oikealta tuleva joutui jarruttamaan etuajo-oikeuden päätyttyä", "tip": "B2 päättää Koivukadun etuajo-oikeuden. Anna Pajukadun tasa-arvoisessa risteyksessä oikealta tulevan jatkaa esteettä.", "severity": "vakava virhe", "area": "Muiden huomioiminen", "section": "24 § 1 mom. ja merkki B2" },
   "stop": { "title": "Pysäytysviiva ylittyi pysähtymättä", "tip": "Pysäytä auto kokonaan viivan kohdalle ennen risteykseen etenemistä.", "severity": "vakava virhe", "area": "Liikennetilanteiden ennakointi ja hallinta", "section": "B6" },
   "yield": { "title": "Risteävä auto joutui jarruttamaan", "tip": "Valitse väli, jossa molemmista suunnista tulevat voivat jatkaa esteettä.", "severity": "vakava virhe", "area": "Muiden huomioiminen", "section": "Väistämisvelvollisuus risteyksessä" },
   "collision": { "title": "Törmäys risteyksessä", "tip": "Tarkista risteävän auton ajolinja ja odota vapaa väli ennen ylitystä.", "severity": "vaaratilanne", "area": "Muiden huomioiminen", "section": "Väistämisvelvollisuus risteyksessä" },

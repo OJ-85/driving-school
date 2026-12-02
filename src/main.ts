@@ -3,6 +3,7 @@ import { createSignLibrary } from './view/sign-library'
 import { signImages } from './view/traffic-sign'
 import { crossingRoad, departureRoad, junctionNetwork, narrowRoad, roundaboutNetwork, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lineZ, type Input } from './sim/intersection'
+import { priorityRoad } from './content/priority-road'
 import { createStreet } from './view/street'
 import { schoolZone } from './sim/school-zone'
 import { advanceSession, exampleConflict, newRecording, startSession, type Session } from './sim/replay'
@@ -389,6 +390,14 @@ function drivingCue(s: Session) {
   if (s.world === 'course') return practiceCue(s)
   if (s.world === 'departure') return departureCue(s, controls.label)
   if (s.world === 'crossing') return crossingCue(s)
+  if (junctions[s.junction].control === 'priority-road') {
+    const front = s.z - 2.2
+    const [first,second] = priorityRoad.approaches
+    if (front > first.signZ) return 'Seuraa Koivukadun etuajo-oikeusmerkkejä.'
+    if (front > first.player.to.z) return 'B1: ajat etuajo-oikeutettua tietä. Varmista, että Lehmustien liikenne väistää.'
+    if (front > second.signZ) return 'Jatka Koivukatua. Tarkista tien merkit ennen Pajukatua.'
+    return 'B2: etuajo-oikeus päättyi. Väistä Pajukadun risteyksessä oikealta tulevaa liikennettä.'
+  }
   if (junctions[s.junction].control === 'B6') {
     if (s.stoppedAtLine) return 'Pysähdys kirjattu. Tarkista molemmat suunnat ja jatka, kun risteys on vapaa.'
     const metres = Math.ceil(s.z - 2.2 - lineZ)
@@ -405,7 +414,9 @@ function streetAtCar(frame: Session) {
     case 'departure': return departureRoad.lane.street
     case 'crossing': return crossingRoad.lane.street
     case 'exam-road': return route.streets[streetIndex(frame.distance + 2.2)]
-    case 'street': return (frame.z - 2.2 > junctionNetwork.player.to.z ? junctionNetwork.player : junctionNetwork.through).street
+    case 'street':
+      if (junctions[frame.junction].control === 'priority-road') return priorityRoad.approaches[0].player.street
+      return (frame.z - 2.2 > junctionNetwork.player.to.z ? junctionNetwork.player : junctionNetwork.through).street
     case 'cycle-turn':
     case 'left-turn': {
       const turn = turnRoads[frame.world]
@@ -474,7 +485,7 @@ function frame(time: number) {
       }
       accumulator -= 1 / HZ
     }
-    if (state.world === 'exam-road' || !exam && (state.world !== 'street' || junctions[state.junction].control === 'B6')) el('description').textContent = drivingCue(state)
+    if (state.world === 'exam-road' || !exam && (state.world !== 'street' || ['B6','priority-road'].includes(junctions[state.junction].control))) el('description').textContent = drivingCue(state)
     dirty = true
     if (state.outcome === 'driving') {
       sound.drive(state)

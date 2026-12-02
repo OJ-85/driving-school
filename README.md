@@ -108,6 +108,8 @@ Kiertoliittymän `map.arms` määrittää neljän haaran kadunnimen, leveyden, p
 
 Pihlajakadun harjoituksessa `meetingControl` valitsee kuljettajan merkin B3 tai B4. Arvo `unsigned` tarkoittaa alkuperäistä merkitöntä harjoitusta. Vastakkaisella tulosuunnalla on parin toinen merkki. `map.meetingSigns.playerZ` ja `oncomingZ` sijoittavat merkit eri puolille kapeikkoa. B4-suunnasta lähestyvä auto antaa tarvittaessa toisen suunnan ajaa ensin. B3-harjoituksessa kannattaa tarkistaa myös, onko vastaantulija jo ehtinyt kapeikkoon. [Tieliikennelaki, liite 3.2](https://www.finlex.fi/fi/lainsaadanto/2018/729)
 
+Koivukadun kahden risteyksen harjoituksessa `control` on `priority-road`. Tiedosto `src/content/priority-road.json` yhdistää risteykset samaan ajokaistaan. `approaches` sijoittaa B1- ja B2-merkit ajoreitille. Lehmustien molemmilla tulosuunnilla on kärkikolmio. Pajukadun tasa-arvoisessa risteyksessä oikealta tulevalla on etuajo-oikeus. [Tieliikennelaki, 24 § ja liite 3.2](https://www.finlex.fi/fi/lainsaadanto/2018/729)
+
 Pihlajakadun ja Koulukadun suorat kadut käyttävät samaa tieverkon tuojaa kuin Koivukadun liittymä. Kartan `southZ` ja `northZ` ovat kadun päät, `roadHalfWidth` on etäisyys keskilinjalta reunakivelle ja `pavementWidth` on jalkakäytävän leveys. Pihlajakadulla `parkedKerbGap` mitataan pysäköidyn auton kyljestä reunakiveen. Ajokaistojen välissä ei ole maalattua keskiviivaa.
 
 Koulukadulla nopeusrajoitus vaihtuu, kun auton keula saavuttaa kartan `entryZ`- tai `exitZ`-merkin. Lapselle (`kind: "child"`) annetaan lähtöpaikka `x` ja `z`, kävelymatka `walkDistance` kohti reunakiveä, viive `startDelay` sekunteina sekä `speed` ja `speedSpread`. Viive alkaa nopeusrajoitusalueelle saavuttaessa. Koko kävelymatkan pitää mahtua jalkakäytävälle. Harjoituksen tilannenopeustavoite `triggers.cautionSpeed` (km/h) arvioidaan kunkin lapsen kohdalla. `approachDistance` mitataan lähestyvän auton keulasta ja `clearanceDistance` poistuvan auton perästä metreinä. Ohjeessa ja sääntöpalautteessa `{cautionSpeed}` näyttää asetetun tavoitenopeuden.
@@ -147,6 +149,7 @@ playwright-cli run-code --filename tests/browser-roundabout-navigation.js
 playwright-cli run-code --filename tests/browser-traffic-signs.js
 playwright-cli run-code --filename tests/browser-narrow-street.js
 playwright-cli run-code --filename tests/browser-signed-meetings.js
+playwright-cli run-code --filename tests/browser-priority-road.js
 playwright-cli run-code --filename tests/browser-school-zone.js
 playwright-cli run-code --filename tests/browser-scenario-filters.js
 playwright-cli run-code --filename tests/browser-key-settings.js
