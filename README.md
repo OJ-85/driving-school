@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Valitse **Suojatie hämärässä** tai **Suojatie pimeässä** ja vertaa samaa Koivukadun ylitystä päivänvalossa ajettavaan harjoitukseen. Katulamput valaisevat tien reunoja ja lähivalot seuraavat autoa. Uusinnassa voit tarkistaa, missä jalankulkija tuli näkyviin.
+
 Harjoituksessa **Kaarreajo polanneurissa** tien jäiset urat näkyvät ohjaamosta. Näyttö kertoo, kuinka monta rengasta on uran pohjalla. Valitse uusinnassa **Näytä urakosketuksen muutos** ja vertaa ajolinjaa samaan kaarteeseen tasaisella lumipinnalla.
 
 Harjoituksessa **Kärkikolmio ja lumivalli** lumen peittämät merkinnät ja vasemman sivukadun lumivalli muuttavat risteyksen lähestymistä. Tarkista näkyvyys kuljettajan paikalta ja anna risteävän liikenteen kulkea. Uusinta näyttää, missä kohdassa havainnointi jäi kesken.
@@ -164,6 +166,7 @@ playwright-cli run-code --filename tests/browser-departure.js
 playwright-cli run-code --filename tests/browser-junctions.js
 playwright-cli run-code --filename tests/browser-winter-junction.js
 playwright-cli run-code --filename tests/browser-crossings.js
+playwright-cli run-code --filename tests/browser-crossing-light.js
 playwright-cli run-code --filename tests/browser-turns.js
 playwright-cli run-code --filename tests/browser-turn-contacts.js
 playwright-cli run-code --filename tests/browser-roundabout.js

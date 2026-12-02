@@ -2,6 +2,13 @@ import type crossingFile from './crossings.json'
 import { containsLanePoint, type importJunction, type Lane, type RoadStrip } from './road-network'
 import { nonnegative, requireField } from './scenario-file'
 
+export function crossingTime(variant: typeof crossingFile.scenarios[keyof typeof crossingFile.scenarios]) {
+  if (!('timeOfDay' in variant)) return 'day'
+  const time = variant.timeOfDay
+  requireField(time === 'dusk' || time === 'night' || time === 'day', variant.id + '.timeOfDay')
+  return time
+}
+
 export function crossingPaint(left: number, right: number, z: number, depth: number) {
   const stripes: RoadStrip[] = []
   for (let x = left + 0.35; x + 0.23 <= right; x += 0.9) {
@@ -50,6 +57,7 @@ export function readCrossingRoad(network: ReturnType<typeof importJunction>, map
     markings:[...markings, ...divider.filter(clearPaint).map(m => ({...m,x:right}))], right:outer, van,
     ...crossingPaint(left,outer,centerZ,map.depth) }
   for (const variant of Object.values(file.scenarios)) {
+    crossingTime(variant)
     const [walker] = variant.traffic ?? []
     requireField(typeof variant.stoppedVan === 'boolean' && variant.traffic?.length === 1 && walker?.kind === 'pedestrian' &&
       nonnegative(walker.pavementOffset) && walker.pavementOffset <= nearWalk.width &&

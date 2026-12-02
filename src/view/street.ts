@@ -17,6 +17,8 @@ import { roundaboutSigns } from './roundabout-signs'
 import { createCycleway } from './cycleway'
 import { course, gateCones } from '../sim/practice'
 import { crossings } from '../sim/crossing'
+import { crossingTime } from '../content/crossing-road'
+import { createStreetLighting, streetLamps } from './street-lighting'
 import { axlePositions, bodyPoint, halfWheelTrack } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
 import { createMirrors } from './mirrors'
@@ -162,14 +164,11 @@ function makeWorld(network: RoadGround, extraLaneWidth = 0, winter?: WinterJunct
       box(world, winter ? 0xc3d0c3 : 0x6a885e, sx * 8.1 + vergeShift, 0.65, sz * (distance + 0.5), 1.2, 1.35, 7)
     }
   }
-  for (const sign of [-1, 1]) {
-    for (let i = 0; i < 4; i++) {
-      const z = sign * (10 + i * 24)
-      const offset = sign === 1 ? vergeWidth(z) : 0
-      box(world, 0x889898, sign * 6.6 + offset, 3.45, z, 0.16, 6.9, 0.16)
-      box(world, 0x889898, sign * 5.5 + offset, 6.85, z, 2.3, 0.13, 0.14)
-      box(world, 0x425057, sign * 4.4 + offset, 6.78, z, 0.75, 0.16, 0.34)
-    }
+  for (const {side,x,z} of streetLamps) {
+    const offset = side === 1 ? vergeWidth(z) : 0
+    box(world, 0x889898, side * 6.6 + offset, 3.45, z, 0.16, 6.9, 0.16)
+    box(world, 0x889898, side * 5.5 + offset, 6.85, z, 2.3, 0.13, 0.14)
+    box(world, 0x425057, x + offset, 6.78, z, 0.75, 0.16, 0.34)
   }
   return batchWorld(world)
 }
@@ -487,10 +486,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene()
-  scene.background = new T.Color(0xbdd9df)
-  scene.fog = new T.FogExp2(0xc8deda, 0.009)
-  scene.add(new T.HemisphereLight(0xfffaf0, 0xa2afa2, 2.0))
-  const sun = new T.DirectionalLight(0xffe8c7, 2.1)
+  const sun = new T.DirectionalLight()
+  const lightStreet = createStreetLighting(scene,sun)
   sun.position.set(-35, 60, -26)
   sun.castShadow = true
   Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, far: 155 })
@@ -559,6 +556,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let width = 0
   let height = 0
   return (state: Session, view: View, replay = false, version = 7) => {
+    lightStreet(state.world === 'crossing' ? crossingTime(crossings.scenarios[state.crossing]) : 'day',state)
     const low = lowQuality()
     const ratio = low ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.5)
     renderer.shadowMap.enabled = !low

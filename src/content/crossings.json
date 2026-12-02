@@ -42,6 +42,24 @@
         "Muiden huomioiminen": "Annoit jalankulkijalle tilaa suojatiellä."
       }
     },
+    "dusk": {
+      "id": "koivula-pedestrian-dusk",
+      "title": "Suojatie hämärässä",
+      "brief": "Ilta hämärtyy Koivukadulla. Seuraa suojatien oikeaa reunaa ja anna jalankulkijalle tilaa.",
+      "timeOfDay": "dusk",
+      "stoppedVan": false,
+      "traffic": [{ "kind": "pedestrian", "pavementOffset": 2, "speed": 1.05, "speedSpread": 0.24 }],
+      "goals": { "Muiden huomioiminen": "Annoit jalankulkijalle tilaa suojatiellä." }
+    },
+    "night": {
+      "id": "koivula-pedestrian-night",
+      "title": "Suojatie pimeässä",
+      "brief": "Lähesty valaistua suojatietä lähivaloilla. Tarkista myös katulamppujen valaisemien alueiden väli.",
+      "timeOfDay": "night",
+      "stoppedVan": false,
+      "traffic": [{ "kind": "pedestrian", "pavementOffset": 2, "speed": 1.05, "speedSpread": 0.24 }],
+      "goals": { "Muiden huomioiminen": "Annoit jalankulkijalle tilaa suojatiellä." }
+    },
     "screened": {
       "id": "koivula-stopped-at-crossing",
       "title": "Pysähtynyt auto suojatien edessä",
