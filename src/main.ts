@@ -3,6 +3,7 @@ import { HZ, scenario, start, step, type Input } from './sim/intersection'
 import { createStreet } from './view/street'
 import { exampleConflict, newRecording } from './sim/replay'
 import { createReview, feedback } from './view/review'
+import { checkKeys } from './sim/observation'
 
 type Mode = 'ready' | 'drive' | 'paused' | 'result' | 'replay'
 const el = (id: string) => document.getElementById(id)!
@@ -80,7 +81,7 @@ el('sample').addEventListener('click', () => openReview(true))
 window.addEventListener('keydown', event => {
   if (event.code === 'Escape' && (mode === 'drive' || mode === 'paused')) {
     if (!event.repeat) show(mode === 'drive' ? 'paused' : 'drive')
-  } else if (mode === 'drive' && event.code.startsWith('Arrow')) {
+  } else if (mode === 'drive' && (event.code.startsWith('Arrow') || checkKeys[event.code])) {
     event.preventDefault()
     keys.add(event.code)
   }
@@ -89,6 +90,7 @@ window.addEventListener('keyup', event => keys.delete(event.code))
 window.addEventListener('blur', () => { if (mode === 'drive') show('paused') })
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'drive') show('paused') })
 new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canvas')!)
+el('mirror-quality').addEventListener('change', () => { dirty = true })
 
 function frame(time: number) {
   const elapsed = last ? Math.min((time - last) / 1000, 0.15) : 0
@@ -96,7 +98,14 @@ function frame(time: number) {
     accumulator += elapsed
     const input: Input = {
       gas: keys.has('ArrowUp'), brake: keys.has('ArrowDown'),
-      look: keys.has('ArrowRight') ? 1 : keys.has('ArrowLeft') ? -1 : 0,
+      look: 0,
+    }
+    // The most recently pressed observation key wins while it is held.
+    for (const key of keys) {
+      if (checkKeys[key] || key === 'ArrowLeft' || key === 'ArrowRight') {
+        input.check = checkKeys[key]
+        input.look = key === 'ArrowLeft' ? -1 : key === 'ArrowRight' ? 1 : 0
+      }
     }
     while (accumulator >= 1 / HZ && state.outcome === 'driving') {
       recording.inputs.push(input)
@@ -112,7 +121,7 @@ function frame(time: number) {
     if (mode === 'replay') {
       cockpit.hidden = instrument.hidden = review.camera !== 'driver'
       speed.textContent = String(Math.round(review.state.speed * 3.6))
-      render(review.state, review.camera)
+      render(review.state, review.camera, true)
     } else {
       render(state, mode === 'ready' ? 'overview' : mode === 'result' ? 'above' : 'driver')
     }

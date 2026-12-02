@@ -1,5 +1,6 @@
 import { HZ, yieldRight, type State } from '../sim/intersection'
 import { reconstruct, type Recording } from '../sim/replay'
+import { gazeLabels, observationLog } from '../sim/observation'
 
 const el = (id: string) => document.getElementById(id)!
 const timeline = el('timeline') as HTMLInputElement
@@ -7,6 +8,7 @@ const play = el('play')
 const camera = el('camera')
 const jump = el('jump')
 const source = el('source') as HTMLAnchorElement
+const observations = el('observations') as HTMLSelectElement
 const seconds = (tick: number) => (tick / HZ).toLocaleString('fi', {
   minimumFractionDigits: 1, maximumFractionDigits: 1,
 }) + ' s'
@@ -56,10 +58,24 @@ export function createReview(redraw: () => void) {
     playing = false
     update()
   })
+  observations.addEventListener('change', () => {
+    if (observations.value === '') return
+    position = Number(observations.value)
+    playing = false
+    driver = true
+    observations.selectedIndex = 0
+    update()
+  })
   return {
     open(record: Recording) {
       frames = reconstruct(record)
       const end = frames[frames.length - 1]
+      const checks = observationLog(frames)
+      observations.replaceChildren(new Option(checks.length ? 'Siirry havaintoon…' : 'Ei kirjattuja havaintoja', ''))
+      for (const { tick, gaze } of checks) {
+        observations.add(new Option(seconds(tick) + ' · ' + gazeLabels[gaze], String(tick)))
+      }
+      observations.disabled = !checks.length
       timeline.max = String(frames.length - 1)
       jump.hidden = end.eventTick === null
       position = Math.max(0, (end.eventTick ?? 0) - 2 * HZ)

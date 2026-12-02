@@ -4,6 +4,8 @@ Suomenkielisen ajoharjoittelupelin ensimmäinen ympäristö on Koivukadun tasa-a
 
 Ajon päätyttyä voit avata oman uusintasi, vaihtaa yläkuvan ja ohjaamon välillä sekä siirtyä suoraan kirjattuun virheeseen. Puhtaan ajon jälkeen voit verrata sitä erilliseen esimerkkivirheeseen. Harjoitus seuraa yhtä väistämistilannetta. [Toteutussuunnitelma](PLAN.md) yhdistää viipaleet alkuperäiseen backlogiin ja sisältää viiden pelaajan kokeen arviointikriteerin.
 
+Ohjaamossa on kolme reaaliaikaista peiliä. Pidä painettuna näppäintä 1, 2 tai 3 tarkistaaksesi vasemman sivupeilin, taustapeilin tai oikean sivupeilin. Q ja E näyttävät näkymän olan yli. Uusinnan katsehavaintovalikko siirtää suoraan tallennettuun tarkistukseen. Peilien kevyt asetus puolittaa kuvien leveyden ja päivitystiheyden.
+
 ## Kehitys
 
 Asenna Node.js 24 ja aja projektihakemistossa:
@@ -22,5 +24,7 @@ Playwright CLI:llä voi toistaa selaintestin kehityspalvelinta vasten. Testi aja
 ```sh
 playwright-cli open http://localhost:5173 --browser=msedge
 playwright-cli run-code --filename tests/browser-flow.js
+playwright-cli run-code --filename tests/browser-mirrors.js
+playwright-cli run-code --filename tests/browser-performance.js
 playwright-cli close
 ```

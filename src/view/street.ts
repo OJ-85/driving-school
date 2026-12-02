@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { scenario, type State } from '../sim/intersection'
+import { createMirrors } from './mirrors'
 
 type View = 'overview' | 'driver' | 'above'
 const paint = new Map<number, T.MeshStandardMaterial>()
@@ -141,6 +142,7 @@ export function createStreet(canvas: HTMLCanvasElement) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
   renderer.shadowMap.enabled = true
+  renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene()
   scene.background = new T.Color(0xbdd9df)
@@ -159,9 +161,10 @@ export function createStreet(canvas: HTMLCanvasElement) {
   other.rotation.y = Math.PI / 2
   scene.add(player, other)
   const camera = new T.PerspectiveCamera(67, 1, 0.1, 350)
+  const mirrors = createMirrors(renderer, scene)
   let width = 0
   let height = 0
-  return (state: State, view: View) => {
+  return (state: State, view: View, replay = false) => {
     if (canvas.clientWidth !== width || canvas.clientHeight !== height) {
       width = Math.max(canvas.clientWidth, 1)
       height = Math.max(canvas.clientHeight, 1)
@@ -175,7 +178,10 @@ export function createStreet(canvas: HTMLCanvasElement) {
     if (view === 'driver') {
       camera.fov = 69
       camera.position.set(scenario.player.x - 0.34, 1.38, state.z - 0.45)
-      const yaw = state.look * Math.PI * 0.42
+      const yaw = Math.PI * ({
+        forward: 0, left: -0.42, right: 0.42, 'shoulder-left': -0.77, 'shoulder-right': 0.77,
+        'mirror-left': 0, 'mirror-center': 0, 'mirror-right': 0,
+      }[state.gaze])
       camera.lookAt(camera.position.x + Math.sin(yaw), 1.31, camera.position.z - Math.cos(yaw))
     } else if (view === 'above') {
       camera.fov = 51
@@ -189,6 +195,9 @@ export function createStreet(canvas: HTMLCanvasElement) {
       camera.lookAt(6, 0.6, 7)
     }
     camera.updateProjectionMatrix()
+    renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
+    if (view === 'driver') mirrors.draw(state, scenario.player.x, replay)
+    else mirrors.hide()
   }
 }
