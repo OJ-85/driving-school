@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Suojatieharjoituksessa opettaja kertoo, jos sivuutat jalankulkijan vaarallisen läheltä. Palautteesta näet mitatun välin ja ajonopeuden. Valitse uusinnassa **Läheltä piti suojatiellä**, niin näet jalankulkijan ja auton sijainnin kyseisellä hetkellä. Koeajossa sama vaaratilanne keskeyttää ajon.
+
 Valitse harjoitusvalikossa aihe **Jarrutusharjoitus**, haluamasi tienpinta ja lähtönopeus 20, 30 tai 50 km/h. Ajopalautteessa **Pysähtymismatka eri keleillä** näyttää, kuinka pitkälle auto ehtii sekunnin reaktioaikana ja sen jälkeisessä jarrutuksessa. Vertailu alkaa omasta jarrutusnopeudestasi. Vaihda vertailunopeutta nähdäksesi vaikutuksen kaikilla neljällä pinnalla.
 
 Avaa harjoitusvalikosta **Liikennemerkit**. Kirjastossa on 44 merkkikuvaa, joita voi selata merkkiryhmittäin. Harjoitusten ja koeajon tienvarsimerkit käyttävät samoja kuvia. Tienvarsilla tarvittavat kuvat toimitetaan pelin mukana, jotta niitä voi näyttää myös verkkoyhteyden katkettua. Muut merkkikuvat ladataan kirjastoa avattaessa. Kuvat ovat Väyläviraston julkaisemaa CC0-aineistoa. Mukana ovat merkkien alkuperäiset vektoripolut ilman piirto-ohjelman metatietoja. [Lähdekokoelma](https://github.com/finnishtransportagency/liikennemerkit/tree/35be7a6593e70c8ed5f4e3ef54372d69a3fef558/collections/new_signs) · [Käyttöehdot](src/art/signs/CC0.txt)

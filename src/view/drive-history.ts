@@ -60,7 +60,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       button.setAttribute('aria-pressed', String(button.dataset.drive === id))
     })
     const { assessment } = report
-    const outcome = { finished: 'Tehtävä päättyi', timeout: 'Aika päättyi', collision: 'Osuma', 'off-route': 'Reitti keskeytyi' }[report.outcome]
+    const outcome = { finished: 'Tehtävä päättyi', timeout: 'Aika päättyi', collision: 'Osuma', danger: 'Vaaratilanne', 'off-route': 'Reitti keskeytyi' }[report.outcome]
     el('history-outcome').textContent = [report.lesson ? 'Tunti ' + report.lesson : 'Skenaario', outcome,
       decimal(report.ticks / HZ) + ' s', assessment.events.length + ' kirjattua tapahtumaa'].join(' · ')
     el('saved-grades').replaceChildren(...assessment.scores.map(row => {

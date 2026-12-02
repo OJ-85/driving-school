@@ -7,6 +7,7 @@ const van = crossingRoad.screened.van
 export const crossings = { ...crossingFile, map:{ ...crossingFile.map, centerZ:crossingRoad.centerZ } }
 export type Crossing = keyof typeof crossings.scenarios
 type Rule = keyof typeof crossings.rules
+export interface ClosePass { gap: number, speedKmh: number }
 export interface CrossingState extends DriveFrame {
   world: 'crossing'
   crossing: Crossing
@@ -16,7 +17,7 @@ export interface CrossingState extends DriveFrame {
   walkSpeed: number
   waitingForCar: boolean
   stoppedBeside: boolean
-  events: { tick: number, rule: Rule }[]
+  events: { tick: number, rule: Rule, closePass?: ClosePass }[]
 }
 
 const halfLength = 2.2
@@ -48,14 +49,25 @@ export function crossingEncounter(ahead: number, carX: number, previousX: number
   return { walkerX, obstructsWalker, contact }
 }
 
-export function stepCrossing(previous: CrossingState, input: Input, useRapier = true): CrossingState {
+// Sample the body-to-body separation as it starts to open. Contact takes precedence at the caller.
+export function crossingClosePass(ahead: number, carX: number, previousX: number, walkerX: number, carSpeed: number): ClosePass | undefined {
+  const { nearMissClearance, nearMissSpeedKmh } = crossings.triggers
+  const speedKmh = carSpeed * 3.6
+  if (speedKmh < nearMissSpeedKmh || Math.abs(ahead) > halfLength + pedestrianRadius + nearMissClearance + carSpeed / HZ) return
+  const clearance = (offset: number, x: number) => Math.hypot(
+    Math.max(0, Math.abs(x - carX) - 0.9), Math.max(0, Math.abs(offset) - halfLength)) - pedestrianRadius
+  const gap = clearance(ahead - carSpeed / HZ, previousX)
+  if (gap > 0 && gap <= nearMissClearance && clearance(ahead, walkerX) > gap) return { gap, speedKmh }
+}
+
+export function stepCrossing(previous: CrossingState, input: Input, useRapier = true, detectClosePass = useRapier): CrossingState {
   if (previous.outcome !== 'driving') return previous
   const motion = followLane(previous, input)
   const tick = previous.tick + 1
   const frontZ = motion.z - halfLength
   let events = previous.events
-  function record(rule: Rule) {
-    if (!events.some(event => event.rule === rule)) events = [...events, { tick, rule }]
+  function record(rule: Rule, closePass?: ClosePass) {
+    if (!events.some(event => event.rule === rule)) events = [...events, { tick, rule, ...(closePass && {closePass}) }]
   }
 
   const besideVan = frontZ >= vanFront && frontZ <= van.z + van.length / 2 + 2
@@ -63,9 +75,14 @@ export function stepCrossing(previous: CrossingState, input: Input, useRapier = 
   const stoppedBeside = previous.stoppedBeside || (screened && motion.speed === 0 && besideVan)
   if (screened && !stoppedBeside && previous.z - halfLength >= vanFront && frontZ < vanFront) record('pass')
 
-  const { walkerX, obstructsWalker, contact } = crossingEncounter(crossingRoad.centerZ - motion.z, previous.x, previous.walkerX, previous.walkSpeed, useRapier, crossingRoad.endX)
+  const ahead = crossingRoad.centerZ - motion.z
+  const { walkerX, obstructsWalker, contact } = crossingEncounter(ahead, previous.x, previous.walkerX, previous.walkSpeed, useRapier, crossingRoad.endX)
   if (obstructsWalker) record('yield')
   if (contact) record('contact')
+  else if (detectClosePass) {
+    const pass = crossingClosePass(ahead, previous.x, previous.walkerX, walkerX, motion.speed)
+    if (pass) record('nearMiss', pass)
+  }
   const outcome = contact ? 'collision' : motion.z <= crossings.triggers.finishZ ? 'finished' : tick >= crossings.triggers.timeLimitSeconds * HZ ? 'timeout' : 'driving'
   return {
     ...previous, ...motion, tick, walkerX, waitingForCar: obstructsWalker, stoppedBeside, events, eventTick: events[0]?.tick ?? null, outcome,

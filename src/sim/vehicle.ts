@@ -23,7 +23,7 @@ export interface DriveFrame extends Pose {
   speed: number
   gaze: Gaze
   eventTick: number | null
-  outcome: 'driving' | 'finished' | 'collision' | 'timeout' | 'off-route'
+  outcome: 'driving' | 'finished' | 'collision' | 'danger' | 'timeout' | 'off-route'
 }
 // Lane-following lessons share the same longitudinal dynamics and pedal lag.
 export function followLane(previous: { z: number, speed: number, pedal: number, brake: number }, input: Input) {
