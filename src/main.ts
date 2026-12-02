@@ -12,6 +12,9 @@ import { createLessonPath } from './view/lesson-path'
 import { driveReport } from './learning/history'
 import { createDriveHistory } from './view/drive-history'
 import { checkKeys } from './sim/observation'
+import { assess } from './learning/assessment'
+import { examStages, examVerdict, type ExamStageResult } from './learning/exam'
+import { showExamReport } from './view/exam'
 
 type Mode = 'ready' | 'drive' | 'paused' | 'result' | 'replay'
 const el = (id: string) => document.getElementById(id)!
@@ -27,7 +30,9 @@ exercise.replaceChildren(...exerciseChoices.map(item => new Option(item.title, i
 exercise.value = scenario.id
 let state = startSession(exercise.value, scenario.seed)
 let standaloneId = exercise.value
+let exam: ExamStageResult[] | undefined
 const path = createLessonPath(exerciseChoices, id => {
+  exam = undefined
   exercise.value = id ?? standaloneId
   resetDrive()
   show('ready')
@@ -110,13 +115,59 @@ function show(next: Mode) {
   }[next]
   for (const [i, id] of ['stage', 'title', 'description', 'primary'].entries()) el(id).textContent = content[i]
   path.render(next, state)
+  el('exam-mode').setAttribute('aria-pressed', String(!!exam))
+  el('exam-report').hidden = !exam || next !== 'result'
+  if (exam) renderExam(next, exam)
+}
+
+function renderExam(next: Mode, stages: ExamStageResult[]) {
+  const stage = examStages[Math.min(stages.length, examStages.length - 1)]
+  el('solo-mode').setAttribute('aria-pressed', 'false')
+  el('open-history').hidden = true
+  el('exercise-picker').hidden = true
+  el('sample').hidden = el('review').hidden = true
+  el('learning-mode').hidden = !(next === 'result' || next === 'ready' && !stages.length)
+  el('leave').hidden = !(next === 'paused' || next === 'ready' && stages.length > 0)
+  if (next === 'replay') {
+    primary.textContent = 'Palaa koeajon palautteeseen'
+    return
+  }
+  el('stage').textContent = 'Koeajon alkuosuus · Tehtävä ' + Math.min(stages.length + 1, examStages.length) + '/' + examStages.length
+  if (next === 'result') {
+    el('feedback').hidden = true
+    el('stage').textContent = 'Koeajon palaute'
+    primary.textContent = 'Uusi koeajo'
+    showExamReport(stages, index => {
+      review.open(stages[index].record)
+      show('replay')
+      el('title').textContent = examStages[index].title
+      el('play').focus()
+    })
+  } else if (next === 'ready' && !stages.length) {
+    el('details').hidden = true
+    el('title').textContent = 'Koeajon alkuosuus'
+    el('description').textContent = 'Tarkasta auto, aja suojatien ja koulun ohi ja lopuksi peruuta ruutuun. Saat ajo-ohjeen ennen jokaista tehtävää ja yhteisen palautteen lopussa. Vaaratilanne keskeyttää ajon.'
+    primary.textContent = 'Aloita koeajo'
+  } else if (next === 'ready' || next === 'drive') {
+    el('title').textContent = stage.title
+    el('description').textContent = stage.instruction
+    if (next === 'ready') primary.textContent = 'Aloita osuus'
+  }
 }
 
 function resetDrive() {
-  recording = newRecording(scenario.seed, exercise.value)
+  recording = newRecording(scenario.seed, exam ? examStages[exam.length].id : exercise.value)
   state = startSession(recording.scenarioId, recording.seed)
 }
 exercise.addEventListener('change', () => { standaloneId = exercise.value; resetDrive(); show('ready') })
+el('exam-mode').addEventListener('click', () => {
+  path.openStandalone(standaloneId)
+  exam = []
+  resetDrive()
+  show('ready')
+  primary.focus()
+})
+el('solo-mode').addEventListener('click', () => { if (exam) path.openStandalone(standaloneId) })
 el('suggested-practice').addEventListener('click', () => {
   const suggested = el('suggested-practice').dataset.exercise
   if (mode === 'result' && suggested) {
@@ -125,6 +176,7 @@ el('suggested-practice').addEventListener('click', () => {
   }
 })
 el('leave').addEventListener('click', () => {
+  if (exam) { path.openStandalone(standaloneId); return }
   resetDrive()
   show('ready')
   if (el('exercise-picker').hidden) el('lesson').focus()
@@ -139,6 +191,12 @@ primary.addEventListener('click', () => {
   } else if (mode === 'replay') show('result')
   else if (mode === 'drive') show('paused')
   else {
+    if (mode === 'result' && exam) {
+      exam = []
+      resetDrive()
+      show('ready')
+      return
+    }
     if (mode !== 'paused') resetDrive()
     show('drive')
   }
@@ -266,13 +324,23 @@ function frame(time: number) {
       }
       accumulator -= 1 / HZ
     }
-    if (state.world !== 'street' || state.junction === 'stop') el('description').textContent = drivingCue(state)
+    if (!exam && (state.world !== 'street' || state.junction === 'stop')) el('description').textContent = drivingCue(state)
     dirty = true
     if (state.outcome !== 'driving') {
-      const task = exerciseChoices.find(item => item.id === recording.scenarioId)!
-      const report = driveReport(state, task.id, task.title, path.lessonNumber)
-      history.record(report, recording, path.finish(state))
-      show('result')
+      if (exam) {
+        exam.push({ assessment: assess(state), outcome: state.outcome, record: recording })
+        if (examVerdict(exam).complete) show('result')
+        else {
+          resetDrive()
+          show('ready')
+          primary.focus()
+        }
+      } else {
+        const task = exerciseChoices.find(item => item.id === recording.scenarioId)!
+        const report = driveReport(state, task.id, task.title, path.lessonNumber)
+        history.record(report, recording, path.finish(state))
+        show('result')
+      }
     }
   } else if (mode === 'replay') review.advance(elapsed)
   last = time

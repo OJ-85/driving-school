@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Koeajon alkuosuus (11.1, 11.3 ja osat 11.6 ja 11.9).** Pelaaja saa alkukeskustelussa tehtävät, valmistelee auton, ylittää suojatien, ohittaa koulun ja peruuttaa ruutuun. Arvio yhdistää tehtävien havainnot ja vaaratilanne keskeyttää ajon. Jokaisen ajetun tehtävän voi toistaa loppupalautteesta. Seuraava viipale yhdistää asuntoalueen tehtävät ajettavilla katuosuuksilla kiinteäksi noin 15 minuutin reitiksi (11.2).
+
 **Paikallinen ajohistoria ja osa-alueiden kehitys (1.6, 15.1 ja 15.2).** Toinen tietokantaversio säilyttää aiemmat oppituntisuoritukset. Uudet ajot tallentuvat palautteineen ja uusintoineen. Osa-alueen viisi viimeistä arvioitua ajoa määräävät kehitysnäkymän keskiarvon ja harjoitussuosituksen. Seuraava viipale aloittaa 15 minuutin koeajon toteutuksen.
 
 **Neljän osa-alueen ajopalaute (7.1, 8.1–8.3 sekä osa 15.2).** Harjoituskohtainen raportti yhdistää kirjattujen tapahtumien vakavuuden, arvosanat, vahvuudet, kehityskohteen ja seuraavan harjoituksen. Uusinta käyttää samaa arviointia. Koeajon hylkäysperusteet on tarkistettu 2.12.2026, lähteenä [Traficomin ajokoeohje, luku 8](https://traficom.fi/files/media/file/Ajokoeohje_1.7.2026.pdf). Arvioinnin kalibrointi ja 15 minuutin koereitti ovat avoimia.
