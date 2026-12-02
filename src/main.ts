@@ -154,7 +154,7 @@ try {
 }
 
 const clips = createHazardClips(() => { dirty = true },() => show(mode),() => controls.label('spotHazard'))
-const theory = createTheoryPractice(() => { dirty = true },() => show(mode),() => !!render)
+const theory = createTheoryPractice(() => { dirty = true },() => show(mode),() => !!render,exerciseTitle,path.openStandalone)
 
 async function preparePhysics() {
   const notice = el('physics-loading')

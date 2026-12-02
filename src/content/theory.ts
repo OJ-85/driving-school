@@ -14,7 +14,7 @@ interface Scene {
   description: string
 }
 export type TheoryQuestion = BaseQuestion & (
-  {kind:'text', choices: readonly string[]} |
+  {kind:'text', choices: readonly string[], driveId:string, driveGoal:string} |
   {kind:'picture', scene:Scene, tick:number} |
   {kind:'risk', scene:Scene, choices: readonly string[]}
 )
@@ -22,12 +22,15 @@ export type TheoryQuestion = BaseQuestion & (
 const school = 'koulukatu-1', junction = 'koivukatu-1', night = 'metsatie-1'
 export const theoryBank: TheoryQuestion[] = [
   {id:'turvavali',kind:'text',prompt:'Miten valitset etäisyyden edellä ajavaan autoon?',
+    driveId:'course-braking-dry',driveGoal:'Vertaa jarrutusmatkaa kahdella lähtönopeudella. Miten nopeus vaikuttaa tarvitsemaasi turvaväliin?',
     choices:['Jätän tilaa niin, että voin välttää peräänajon myös edellä ajavan jarruttaessa.','Pidän kaikilla nopeuksilla yhden auton mitan välin.','Lyhennän väliä, kun tien pinta jäätyy.'],correct:0,
     explanation:'Riittävä väli antaa aikaa havaita jarrutus ja pysäyttää oma auto. Tarvittava väli kasvaa nopeuden noustessa ja pidon heiketessä.',section:'5 ja 20 §'},
   {id:'sumu',kind:'text',prompt:'Sumu tihenee ja näkyvä tieosuus lyhenee. Miten sovitat nopeutesi?',
+    driveId:'metsatie-night-meeting',driveGoal:'Harjoittele näkyvyyden mukaan ajamista pimeässä, kun lähivalot lyhentävät näkyvää tieosuutta.',
     choices:['Pidän nopeusrajoituksen osoittaman nopeuden.','Valitsen nopeuden, josta voin pysähtyä näkyvällä tienosalla.','Seuraan edellä ajavan takavaloja aivan läheltä.'],correct:1,
     explanation:'Kuljettajan on pystyttävä pysäyttämään ajoneuvo näkyvällä tienosalla kaikissa ennalta arvattavissa tilanteissa.',section:'5 §'},
   {id:'suojatie',kind:'text',prompt:'Jalankulkija on astumassa suojatielle. Miten lähestyt?',
+    driveId:'koivula-pedestrian',driveGoal:'Lähesty suojatietä niin, että jalankulkija pääsee ylittämään kadun.',
     choices:['Vilkutan valoja, jotta jalankulkija odottaa.','Jatkan samaa vauhtia, kunnes jalankulkija on omalla kaistallani.','Sovitan nopeuden niin, että voin pysähtyä ja antaa esteettömän kulun.'],correct:2,
     explanation:'Suojatielle astumassa olevalle jalankulkijalle on annettava esteetön kulku. Lähestymisnopeuden pitää mahdollistaa pysähtyminen ennen suojatietä.',section:'27 §'},
   {id:'kuva-koulu',kind:'picture',scene:{clip:school,description:'Päiväsaikaan tien oikealla puolella on lapsia lähellä ajoradan reunaa.'},tick:220,

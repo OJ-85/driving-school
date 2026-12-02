@@ -1,7 +1,7 @@
 import { kindNames, theoryBank, theoryLaw, type TheoryQuestion } from '../content/theory'
 import { clipFrames, hazardClips } from '../learning/hazard-clips'
 import { readProgress, savePassedTask } from '../learning/progress'
-import { answers, submitTheory, theoryKinds, theoryPassKey, theoryRound, type TheoryItem } from '../learning/theory'
+import { answers, recommendedTheoryDrive, submitTheory, theoryKinds, theoryPassKey, theoryRound, type TheoryItem } from '../learning/theory'
 import { prepareCollisions } from '../sim/collisions'
 import { needsCollisionEngine, supportedReplayVersion, type Session } from '../sim/replay'
 import { HZ } from '../sim/vehicle'
@@ -9,13 +9,15 @@ import { HZ } from '../sim/vehicle'
 const el = (id: string) => document.getElementById(id)!
 const button = (id: string) => el(id) as HTMLButtonElement
 
-export function createTheoryPractice(redraw: () => void, restore: () => void, canRender: () => boolean) {
+export function createTheoryPractice(redraw: () => void, restore: () => void, canRender: () => boolean,
+  driveTitle: (id:string) => string, openDrive: (id:string) => void) {
   const panel = el('theory-panel'), heading = el('theory-question'), feedback = el('theory-feedback')
   const description = el('theory-description') as HTMLDetailsElement
   const form = el('theory-form') as HTMLFormElement, options = el('theory-answers') as HTMLFieldSetElement
   const play = button('theory-play'), submit = button('theory-submit'), next = button('theory-next')
   const again = button('theory-new'), repeat = button('theory-repeat'), scores = el('theory-scores')
   const mediaStatus = el('theory-media-status'), passed = new Set<string>()
+  const open = button('open-theory'), drive = button('theory-drive')
   let round: TheoryItem[] = [], index = 0, generation = 0
   let frames: Session[] = [], position = 0, version = 1, playing = false
 
@@ -82,10 +84,17 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     index = 0
     showQuestion()
   }
-  el('open-theory').addEventListener('click',async () => {
+  open.addEventListener('click',async () => {
     panel.hidden = false
     el('drive-panel').hidden = true
     document.body.classList.add('clips-open','theory-text')
+    if (round.length) {
+      // The learner is returning from a suggested drive. Keep the submitted answer and its feedback.
+      const {question} = round[index]
+      if (question.kind !== 'text') void scene(question)
+      el('theory-verdict').focus()
+      return
+    }
     const request = ++generation
     heading.textContent = 'Teoriaharjoitus'
     heading.focus()
@@ -111,6 +120,12 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     const law = el('theory-law') as HTMLAnchorElement
     law.href = theoryLaw
     law.textContent = 'Tieliikennelaki 729/2018, ' + question.section
+    el('theory-recommendation').hidden = correct
+    if (!correct) {
+      const suggestion = recommendedTheoryDrive(question)
+      el('theory-drive-goal').textContent = suggestion.goal
+      drive.textContent = 'Avaa ajoharjoitus · ' + driveTitle(suggestion.id)
+    }
     next.textContent = index+1 === round.length ? 'Näytä kierroksen tulos' : 'Seuraava kysymys'
     el('theory-verdict').focus()
   })
@@ -136,15 +151,27 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   })
   again.addEventListener('click',() => begin(theoryBank))
   repeat.addEventListener('click',() => begin(round.filter(item => item.answer !== item.question.correct).map(item => item.question)))
-  el('theory-leave').addEventListener('click',() => {
+  function hidePanel() {
     stopMedia()
-    panel.hidden = form.hidden = feedback.hidden = next.hidden = repeat.hidden = again.hidden = scores.hidden = true
-    el('theory-counter').textContent = ''
+    panel.hidden = true
     document.body.classList.remove('clips-open','theory-text')
     el('drive-panel').hidden = false
+  }
+  drive.addEventListener('click',() => {
+    const item = round[index]
+    if (!item || item.answer === undefined || item.answer === item.question.correct) return
+    hidePanel()
+    open.textContent = 'Jatka teoriaharjoitusta'
+    openDrive(recommendedTheoryDrive(item.question).id)
+  })
+  el('theory-leave').addEventListener('click',() => {
+    hidePanel()
+    form.hidden = feedback.hidden = next.hidden = repeat.hidden = again.hidden = scores.hidden = true
+    el('theory-counter').textContent = ''
     round = []
+    open.textContent = 'Teoriaharjoitus'
     restore()
-    el('open-theory').focus()
+    open.focus()
   })
   function pause() {
     if (!playing) return
