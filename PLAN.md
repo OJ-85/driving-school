@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Risteävien autojen läheltä piti -tilanne (7.10 ja 7.11).** Risteysharjoitusten palaute näyttää risteävän auton tulosuunnan, korien välisen etäisyyden ja pelaajan nopeuden. Harjoituksen arviointiraja on 0,5 metriä vähintään 15 km/h ajonopeudella. Uusinta vie sivuutuksen kohdalle myös valinnaisella liikennetiheydellä. Ennen versiota 10 tallennetut risteysajot säilyttävät aiemman arviointinsa.
+
 Windowsissa suojatieajo ja tallennetun uusinnan avaus on todennettu Chromella ja Edgellä. Firefoxin ja macOS:n Safarin läpäisy on vielä vahvistamatta.
 
 **Neljän kohdeselaimen julkaisukäännös (16.4).** WebDriver-testi ajaa saman suojatieharjoituksen valitussa selaimessa (Chrome, Edge, Firefox tai macOS:n Safari). Selain avaa 3D-näkymän ja peilit, käyttää kaasua ja näyttää palautteen pysähtyneen auton ohittamisesta. Testi hakee saman tapahtuman uusinnasta myös sivun uudelleenlatauksen jälkeen. Virhetilanteen kuvakaappaus tallentuu test-results-hakemistoon.

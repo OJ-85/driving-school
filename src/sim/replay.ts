@@ -57,7 +57,7 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
   if (course) return startPractice(course.key)
   throw new Error('Tuntematon skenaario.')
 }
-export function advanceSession(state: Session, input: Input, version: Recording['version'] = 9): Session {
+export function advanceSession(state: Session, input: Input, version: Recording['version'] = 10): Session {
   if (state.world === 'exam-road') return stepRoad(state, input, version)
   const vehicleVersion = version === 1 ? 1 : 2
   if (state.world === 'school') return stepSchool(state, input)
@@ -67,11 +67,11 @@ export function advanceSession(state: Session, input: Input, version: Recording[
   if (state.world === 'cycle-turn') return stepCycleTurn(state, input, version)
   if (state.world === 'crossing') return stepCrossing(state, input, version >= 3, version >= 9)
   if (state.world === 'departure') return stepDeparture(state, input, version)
-  return state.world === 'course' ? stepPractice(state, input, vehicleVersion) : step(state, input, version >= 3)
+  return state.world === 'course' ? stepPractice(state, input, vehicleVersion) : step(state, input, version >= 3, version >= 10)
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
   entryKmh?: EntrySpeed
   trafficDensity?: TrafficDensity
   scenarioId: string
@@ -92,15 +92,15 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
   }
   if (density !== undefined) {
     if (!isTrafficDensity(density) || !hasAdjustableTraffic(scenarioId)) throw new Error('Liikennetiheys ei sovi tähän harjoitukseen.')
-    return {version:6,scenarioId,seed:seed ?? defaultSeed(scenarioId),trafficDensity:density,inputs:[]}
+    return {version:10,scenarioId,seed:seed ?? defaultSeed(scenarioId),trafficDensity:density,inputs:[]}
   }
   const world = roadScenarios.steeredById.get(scenarioId)?.world
-  const version = pedestrianScenarios.has(scenarioId) ? 9 : world === 'departure' ? 5 : world === 'cycle-turn' || world === 'left-turn' ? 7 : trafficJunctions.has(scenarioId) ? 3 : vehicleScenarios.has(scenarioId) ? 2 : 1
+  const version = pedestrianScenarios.has(scenarioId) ? 9 : world === 'departure' ? 5 : world === 'cycle-turn' || world === 'left-turn' ? 7 : trafficJunctions.has(scenarioId) ? 10 : vehicleScenarios.has(scenarioId) ? 2 : 1
   return { version, scenarioId, seed: seed ?? defaultSeed(scenarioId), inputs: [] }
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 9
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 10
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown}) {
@@ -113,11 +113,12 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
   }
   if (record.entryKmh !== undefined) throw new Error('Lähtönopeus vaatii uusintaversion 8.')
   const density = record.trafficDensity
-  if (record.version === 6) {
+  if (record.version === 10 && !hasAdjustableTraffic(record.scenarioId)) throw new Error('Uusintaversio 10 vaatii risteävää liikennettä.')
+  if (record.version === 6 || (record.version === 10 && density !== undefined)) {
     if (!isTrafficDensity(density) || !hasAdjustableTraffic(record.scenarioId)) throw new Error('Virheellinen uusinnan liikennetiheys.')
     return start(record.seed,roadScenarios.junctionById.get(record.scenarioId)!,density)
   }
-  if (density !== undefined) throw new Error('Liikennetiheys vaatii uusintaversion 6.')
+  if (density !== undefined) throw new Error('Liikennetiheys vaatii uusintaversion 6 tai 10.')
   return startSession(record.scenarioId,record.seed)
 }
 

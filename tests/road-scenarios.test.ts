@@ -114,7 +114,7 @@ it('rejects unusable geometry, traffic and duplicate IDs on steered maps', () =>
 
 it('runs an authored variant through the picker, assessment and saved replay', () => {
   const record = newRecording(undefined, 'test-junction')
-  expect(record).toMatchObject({ version: 3, seed: 33 })
+  expect(record).toMatchObject({ version: 10, seed: 33 })
   expect(exerciseChoices.filter(s => s.id === record.scenarioId)).toMatchObject([{ title: 'Testiristeys' }])
   const state = startSession(record.scenarioId)
   const sample = ((Math.imul(33, 1664525) + 1013904223) >>> 0) / 2 ** 32

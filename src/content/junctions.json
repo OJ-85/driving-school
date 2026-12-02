@@ -27,6 +27,8 @@
   },
   "triggers": {
     "finishZ": -17,
+    "nearMissClearance": 0.5,
+    "nearMissSpeedKmh": 15,
     "timeLimitSeconds": 90
   },
   "scenarios": {

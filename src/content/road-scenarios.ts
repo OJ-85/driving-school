@@ -104,6 +104,7 @@ export function readRoadScenarios(junctions = junctionFile, crossings = crossing
   }
   requireField(containsLanePoint(network.player, junctions.spawn) && junctions.spawn.z > network.lineZ, 'koivula-junction.spawn')
   requireField(containsLanePoint(network.through, {x:junctions.spawn.x, z:junctions.triggers.finishZ}), 'koivula-junction.triggers.finishZ')
+  requireField([junctions.triggers.nearMissClearance, junctions.triggers.nearMissSpeedKmh].every(n => Number.isFinite(n) && n > 0), 'koivula-junction.triggers.nearMiss')
   for (const variant of Object.values(junctions.scenarios)) {
     requireField(['equal', 'B5', 'B6','priority-road'].includes(variant.control), variant.id + '.control')
     const priority = variant.control === 'priority-road'

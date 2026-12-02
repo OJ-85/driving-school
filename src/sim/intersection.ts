@@ -3,7 +3,7 @@ import { priorityRoad } from '../content/priority-road'
 import { junctionFile, junctionNetwork } from '../content/road-scenarios'
 import yieldRight from '../content/yield-right.json'
 import rules from '../content/junction-rules.json'
-import { rapierContact } from './collisions'
+import { rapierContact, type ClosePass } from './collisions'
 import { gazeTarget } from './observation'
 import { advanceFlow, startFlow, type CrossCar, type TrafficDensity } from './junction-flow'
 import { HZ, followLane, type DriveFrame, type Input } from './vehicle'
@@ -13,7 +13,7 @@ export const scenario = junctions.right
 export { yieldRight, rules as junctionRules }
 export { HZ, neutral, type Input } from './vehicle'
 export type Junction = keyof typeof junctions
-export type JunctionEvent = { tick: number, rule: keyof typeof rules, side?: 'left' | 'right', actor?: number }
+export type JunctionEvent = { tick: number, rule: keyof typeof rules, side?: 'left' | 'right', actor?: number, closePass?: ClosePass }
 export const lineZ = junctionNetwork.lineZ // Approach-side edge of the painted line, in world metres.
 const halfLength = 2.2
 const dt = 1 / HZ
@@ -53,7 +53,12 @@ export function start(seed = junctionFile.seed, junction: Junction = 'right', de
   }
 }
 
-export function step(previous: State, input: Input, useRapier = true): State {
+// The two cars follow perpendicular lanes. Their combined half-extents are equal on both axes.
+function clearance(dx: number, dz: number) {
+  return Math.hypot(Math.max(0, Math.abs(dx) - halfConflict), Math.max(0, Math.abs(dz) - halfConflict))
+}
+
+export function step(previous: State, input: Input, useRapier = true, detectClosePass = useRapier): State {
   if (previous.outcome !== 'driving') return previous
   const tick = previous.tick + 1
   const { pedal, brake, speed, z } = followLane(previous, input)
@@ -67,8 +72,8 @@ export function step(previous: State, input: Input, useRapier = true): State {
   // Two metres of position tolerance for the simulated front bumper. A complete stop has zero speed.
   const stoppedAtLine = previous.stoppedAtLine || (control === 'B6' && speed === 0 && frontZ >= lineZ && frontZ <= lineZ + 2)
   let events = previous.events
-  function record(rule: JunctionEvent['rule'], side?: JunctionEvent['side'], actor?: number) {
-    if (!events.some(event => event.rule === rule && event.actor === actor)) events = [...events, { tick, rule, side, actor }]
+  function record(rule: JunctionEvent['rule'], side?: JunctionEvent['side'], actor?: number, closePass?: ClosePass) {
+    if (!events.some(event => event.rule === rule && event.actor === actor)) events = [...events, { tick, rule, side, actor, ...(closePass && {closePass}) }]
   }
   if (control === 'B6' && !stoppedAtLine && previous.z - halfLength >= lineZ && frontZ < lineZ) record('stop')
   if (definition.checkBothSides && approaching && frontZ < junctionNetwork.entryZ && !(sawLeft && sawRight)) record('scan')
@@ -123,6 +128,11 @@ export function step(previous: State, input: Input, useRapier = true): State {
     if (contact) {
       record('collision', side, car.id ?? index)
       collision = true
+    } else if (detectClosePass && previous.speed * 3.6 >= junctionFile.triggers.nearMissSpeedKmh) {
+      const gap = clearance(previous.x - car.x, previous.z - car.z)
+      if (gap > 0 && gap <= junctionFile.triggers.nearMissClearance && clearance(previous.x - x, z - car.z) > gap) {
+        record('nearMiss', side, car.id ?? index, { gap, speedKmh: previous.speed * 3.6 })
+      }
     }
     return { ...car, speed: velocity, x, yielding, following, ...(crossing?.code === 'B1' && {yieldingAtSign}) }
   })

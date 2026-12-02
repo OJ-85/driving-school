@@ -58,7 +58,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     source.href = schoolZone.url
     return
   }
-  if (final.world === 'street' && final.junction !== 'right') {
+  if (final.world === 'street' && (final.junction !== 'right' || final.events[0]?.rule === 'nearMiss' && final.outcome !== 'collision')) {
     const clean = final.outcome === 'finished' && !final.events.length
     const empty = junctions[final.junction].checkBothSides && !final.traffic.length
     el('feedback-title').textContent = clean ? 'Risteyksen ylitys onnistui' : 'Risteyksen palaute'

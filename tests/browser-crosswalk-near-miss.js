@@ -1,4 +1,4 @@
-// Drive the same non-contact danger in practice and on the first exam crosswalk, then seek feedback.
+// Drive pedestrian and cross-traffic near misses, then seek the matching feedback.
 async root => {
   const context = await root.context().browser().newContext()
   try {
@@ -35,8 +35,8 @@ async root => {
       segment('ArrowDown',brake)
       segment('ArrowUp',after)
     },[before,brake,after])
-    const seek = async expected => {
-      const event = page.locator('#rule-events button').filter({hasText:'Läheltä piti suojatiellä'})
+    const seek = async (expected, title = 'Läheltä piti suojatiellä') => {
+      const event = page.locator('#rule-events button').filter({hasText:title})
       await event.waitFor()
       await event.evaluate(b => b.click())
       if (Number(await page.locator('#timeline').inputValue()) !== expected) throw Error('Wrong near-miss frame')
@@ -50,6 +50,17 @@ async root => {
     await drive(200,0,0)
     await activate('Katso uusinta')
     await seek(295)
+
+    await page.reload()
+    await page.getByLabel('Valitse harjoitus').selectOption('koivula-yield')
+    await page.locator('#traffic-density').selectOption('busy')
+    await start('Aloita harjoitus')
+    await drive(0,23,460)
+    await activate('Katso uusinta')
+    await seek(292, 'Risteävä auto sivuutettiin läheltä')
+    const junctionEvent = page.locator('#rule-events li').filter({hasText:'Risteävä auto sivuutettiin läheltä'})
+    const detail = await junctionEvent.innerText()
+    if (!detail.includes('6 cm') || !detail.includes('auto 4')) throw Error(detail)
     await activate('Palaa palautteeseen')
     await activate('Koeajo')
     await start('Aloita koeajo')
@@ -67,6 +78,6 @@ async root => {
       !(await page.locator('#description').innerText()).includes('välitön vaaratilanne')) throw Error(report)
     await activate('Katso uusinta · Koivulan koereitti')
     await seek(420)
-    return {practiceTick:295,examTick:420,remark}
+    return {practiceTick:295,junctionTick:292,examTick:420,remark}
   } finally {await context.close()}
 }

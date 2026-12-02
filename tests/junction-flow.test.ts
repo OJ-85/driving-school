@@ -76,13 +76,13 @@ it('seeks to a generated car after earlier cars have left, including packed hist
   expect(debugTraffic(at).some(c => c.number === event.actor! + 1)).toBe(true)
   expect(eventsFor(s)[0].title).toContain('auto ' + (event.actor!+1))
   const packed = packReplay(record)
-  expect(packed).toMatchObject({version:6,trafficDensity:'busy'})
+  expect(packed).toMatchObject({version:10,trafficDensity:'busy'})
   expect(reconstruct(unpackReplay(JSON.parse(JSON.stringify(packed))))).toEqual(frames)
   expect((await playRecording({replay:packed},event.tick)).state).toEqual(at)
 })
 
 it('preserves authored recordings and rejects mismatched density metadata', async () => {
-  const old = newRecording(85,junctions.yield.id)
+  const old = { ...newRecording(85,junctions.yield.id), version:3 as const }
   expect(old).toEqual({version:3,scenarioId:junctions.yield.id,seed:85,inputs:[]})
   expect(reconstruct(old)[0]).toEqual(start(85,'yield'))
   expect(packReplay(old)).not.toHaveProperty('trafficDensity')
