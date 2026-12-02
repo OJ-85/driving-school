@@ -4,6 +4,8 @@ async root => {
   try {
     const page = await context.newPage()
     await page.goto(root.url())
+    await page.locator('#exercise-filters summary').click()
+    await page.locator('#exercise-topic').selectOption('Kaarreharjoitus')
     await page.locator('#open-theory').click()
     const answers = {'Miten valitset':0,'Sumu tihenee':1,'Jalankulkija on astumassa':2,
       'Pitääkö sinun':0,'Saatko tässä':1,'Onko jalankulkijalle':0,
@@ -20,6 +22,7 @@ async root => {
       await radio.check()
       await page.locator('#theory-submit').click()
       assert(await radio.isDisabled(),'Answer can change')
+      assert(await page.locator('#theory-drive').isVisible() === wrong,'Unexpected exercise recommendation')
       assert((await page.locator('#theory-law').textContent()).includes('§'),'Missing legal feedback')
       assert((await page.locator('#theory-reason').textContent()).length > 20,'Missing explanation')
     }
@@ -48,6 +51,19 @@ async root => {
         }
       }
       await answer(i === 0)
+      if (!i) {
+        const name = (await page.locator('#theory-drive').innerText()).split(' · ')[1]
+        await page.locator('#theory-drive').click()
+        assert(await page.locator('#title').innerText() === name,'Wrong recommended exercise')
+        assert(await page.locator('#exercise-topic').inputValue() === '','Filter hid the recommended exercise')
+        await page.locator('#primary').click()
+        await page.locator('#stage').filter({hasText:'Harjoitus käynnissä'}).waitFor()
+        await page.keyboard.press('Escape')
+        await page.locator('#leave').click()
+        await page.getByRole('button',{name:'Jatka teoriaharjoitusta'}).click()
+        assert(await prompt.innerText() === first && await page.locator('#theory-drive').isVisible(),'Lost feedback after driving')
+        assert(await page.locator('#theory-answers input:checked').isDisabled(),'Resumed answer was editable')
+      }
       await page.locator('#theory-next').click()
     }
     assert(Object.keys(kinds).length === 3 && Object.values(kinds).every(count => count === 2),'Unbalanced round')

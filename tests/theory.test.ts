@@ -1,7 +1,8 @@
 import { describe,expect,it } from 'vitest'
 import { theoryBank } from '../src/content/theory'
 import { hazardClips } from '../src/learning/hazard-clips'
-import { answers, submitTheory, theoryKinds, theoryPassKey, theoryRound } from '../src/learning/theory'
+import { answers, recommendedTheoryDrive, submitTheory, theoryKinds, theoryPassKey, theoryRound } from '../src/learning/theory'
+import { exerciseChoices } from '../src/view/exercises'
 
 describe('mixed theory practice',() => {
   it('has unique ids, distinct choices, valid answers, explanations and source frames',() => {
@@ -20,6 +21,17 @@ describe('mixed theory practice',() => {
         expect(Number.isInteger(q.tick)).toBe(true)
         expect(q.tick).toBeGreaterThanOrEqual(clip.start)
         expect(q.tick).toBeLessThanOrEqual(clip.runs.reduce((ticks,run) => ticks+run.ticks,0))
+      }
+    }
+  })
+  it('links every question to a selectable drive and every visual question to its original road',() => {
+    const choices = new Set(exerciseChoices.map(exercise => exercise.id))
+    for (const question of theoryBank) {
+      const {id,goal} = recommendedTheoryDrive(question)
+      expect(choices.has(id),question.id).toBe(true)
+      expect(goal.length).toBeGreaterThan(10)
+      if (question.kind !== 'text') {
+        expect(id).toBe(hazardClips.find(clip => clip.id === question.scene.clip)?.scenarioId)
       }
     }
   })

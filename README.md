@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Väärän teoriavastauksen palautteesta voit avata aiheeseen liittyvän ajoharjoituksen. Kun palaat harjoitusvalintaan, **Jatka teoriaharjoitusta** vie takaisin saman kysymyksen palautteeseen. Kierros säilyy ajoharjoituksen ajan samassa välilehdessä.
+
 Avaa **Teoriaharjoitus** ja vastaa kuuteen kysymykseen. Mukana on kaksi monivalintaa, kaksi kyllä/ei-väittämää pelimaailman kuvista ja kaksi toistettavaa riskitilannetta. Jokaisesta vastauksesta saa selityksen ja lakiviitteen. Kierroksen lopussa näet tuloksen kysymystyypeittäin ja voit kerrata väärin vastatut.
 
 Avaa **Liikennemerkit**, valitse merkkiryhmä ja paina **Harjoittele merkkejä**. Kierroksella tunnistat enintään kahdeksan merkkiä. Saat vastauksesta selityksen ja lakiviitteen. Tuloksista pääset kertaamaan väärin vastatut. Selain muistaa oikein tunnistetut merkit, ja seuraava kierros suosii jäljellä olevia.
