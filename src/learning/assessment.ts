@@ -16,7 +16,7 @@ const self = 'Oman toiminnan hallinta'
 export const areas = [handling, others, anticipation, self] as const
 export type Area = typeof areas[number]
 
-const severityGrades = { 'vaaratilanne': 1, 'vakava virhe': 2, 'virhe': 3, 'huomio': 4 } as const
+export const severityGrades = { 'vaaratilanne': 1, 'vakava virhe': 2, 'virhe': 3, 'huomio': 4 } as const
 type Severity = keyof typeof severityGrades
 export type Grade = 1 | 2 | 3 | 4 | 5
 
@@ -35,7 +35,7 @@ function courseEvent(tick: number, title: string, tip: string, area: Area, sever
   return { tick, title, tip, area, severity, section: 'Harjoitusradan tavoite' }
 }
 
-function eventsFor(s: Session): RatedEvent[] {
+export function eventsFor(s: Session): RatedEvent[] {
   switch (s.world) {
     case 'exam-road': {
       const events = s.events.map(e => {

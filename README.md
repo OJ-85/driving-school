@@ -1,5 +1,7 @@
 # Ajovuoro
 
+**Asetukset → Opettaja** määrää, mitä ajon aikana näytetään. Oletuksena opettaja kertoo harjoituksessa havaitusta virheestä ja antaa toimintaohjeen. Voit rajata huomautukset vakaviin virheisiin ja vaaratilanteisiin tai kytkeä ne pois. Valinta säilyy selaimessa. Kaikki kirjatut tapahtumat löytyvät ajopalautteesta.
+
 **Asetukset** tallentaa tähän selaimeen kuvan ja peilien laadun, äänenvoimakkuuden sekä ajonäppäimet. Automaattinen kuvanlaatu keventää näkymää, jos peli jää ajon aikana toistuvasti alle 30 kuvan sekuntinopeuden. Voit kytkeä vilkun äänen ja koeajon puheohjeet erikseen pois päältä. Koeajon reittiohjeet näkyvät myös tekstinä.
 
 Avaa **Skenaariot → Suodata harjoituksia**, kun haluat harjoitella tiettyä aihetta tai arvioitavaa osa-aluetta. Esimerkiksi suojatieharjoituksista ennakointia arvioidaan tehtävässä, jossa pysähtynyt pakettiauto peittää näkyvyyden. **Tyhjennä suodattimet** palauttaa koko valikoiman.
@@ -68,6 +70,7 @@ playwright-cli run-code --filename tests/browser-school-zone.js
 playwright-cli run-code --filename tests/browser-scenario-filters.js
 playwright-cli run-code --filename tests/browser-key-settings.js
 playwright-cli run-code --filename tests/browser-media-settings.js
+playwright-cli run-code --filename tests/browser-instructor.js
 playwright-cli run-code --filename tests/browser-lessons.js
 playwright-cli run-code --filename tests/browser-handling-lessons.js
 playwright-cli run-code --filename tests/browser-assessment.js

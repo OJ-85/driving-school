@@ -15,6 +15,7 @@ import { createDriveHistory } from './view/drive-history'
 import { isCheck } from './sim/observation'
 import type { Action } from './controls/bindings'
 import { createSettings } from './view/settings'
+import { createInstructor } from './view/instructor'
 import { createMediaSettings } from './view/media-settings'
 import { createDriveAudio } from './view/drive-audio'
 import routeVoice from './content/route-voice.json'
@@ -35,6 +36,7 @@ const keys = new Set<Action>()
 let mode: Mode = 'ready'
 const media = createMediaSettings(() => { sound.volume(); dirty = true })
 const sound = createDriveAudio(() => media.value)
+const renderInstructor = createInstructor()
 const controls = createSettings(() => { if (mode === 'drive') show('paused') }, () => {
   el('voice-sample-caption').hidden = true
   show(mode)
@@ -97,6 +99,7 @@ function show(next: Mode) {
   media.resetSample()
   if (next === 'drive' && media.value.volume && (media.value.navigation || media.value.indicators)) sound.activate()
   mode = next
+  renderInstructor(next === 'drive' && !exam ? state : undefined)
   keys.clear()
   cabinCheck.clear()
   pendingGear = undefined
@@ -371,8 +374,10 @@ function frame(time: number) {
     }
     if (state.world === 'exam-road' || !exam && (state.world !== 'street' || state.junction === 'stop')) el('description').textContent = drivingCue(state)
     dirty = true
-    if (state.outcome === 'driving') sound.drive(state)
-    else {
+    if (state.outcome === 'driving') {
+      sound.drive(state)
+      if (!exam) renderInstructor(state)
+    } else {
       if (exam) {
         exam.push({ assessment: assess(state), outcome: state.outcome, record: recording })
         if (examVerdict(exam).complete) show('result')
