@@ -27,12 +27,20 @@
       <div id="scene-error" role="alert" hidden>3D-näkymän avaaminen epäonnistui. Käytä WebGL2:ta tukevaa selainta ja ota laitteistokiihdytys käyttöön.</div>
     </section>
     <aside aria-label="Harjoituksen ohjeet">
+      <nav id="learning-mode" aria-label="Harjoittelutapa">
+        <button id="solo-mode" type="button" aria-pressed="true">Skenaariot</button>
+        <button id="guided-mode" type="button" aria-pressed="false">Opetuspolku</button>
+      </nav>
+      <div id="lesson-picker" hidden><label for="lesson">Valitse oppitunti</label>
+        <select id="lesson"></select>
+      </div>
       <div id="exercise-picker"><label for="exercise">Valitse harjoitus</label>
         <select id="exercise"></select>
       </div>
       <div class="section-label"><b aria-hidden="true"></b><span id="stage">Risteysharjoitus</span></div>
       <h1 id="title">Tasa-arvoinen risteys</h1>
       <p class="lead" id="description">Aja Koivukatua suoraan risteyksen yli. Tarkkaile sivukatuja ja sovita nopeutesi tilanteeseen.</p>
+      <p id="storage-notice" role="status" hidden>Edistyminen säilyy vain tämän sivun aukiolon ajan. Selain ei voinut tallentaa tai lukea suorituksia.</p>
       <div id="details" class="details">
         <div><span>Ympäristö</span><strong id="environment">Asuntoalue</strong></div>
         <div><span>Olosuhteet</span><strong>Kesä · kuiva tie</strong></div>
@@ -58,11 +66,16 @@
         <select id="observations"></select>
       </section>
       <div id="actions">
+        <button id="continue-lesson" type="button" hidden>Seuraava tehtävä</button>
         <button id="review" type="button" hidden>Katso uusinta</button>
         <button id="sample" class="secondary" type="button" hidden>Katso esimerkkivirhe</button>
         <button id="primary" type="button">Aloita harjoitus</button>
         <button id="leave" type="button" class="secondary" hidden>Palaa harjoitusvalintaan</button>
       </div>
+      <section id="lesson-outline" aria-label="Oppitunnin eteneminen" hidden>
+        <h2 id="lesson-progress"></h2>
+        <ol id="lesson-tasks"></ol>
+      </section>
       <section id="controls" aria-labelledby="control-title">
         <h2 id="control-title">Ajohallinta</h2>
         <dl>
