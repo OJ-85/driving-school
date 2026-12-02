@@ -144,19 +144,19 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       const success = final.outcome === 'finished' && final.eventTick === null
       el('feedback-title').textContent = success ? 'Tavoite saavutettu' : 'Harjoittele uudelleen'
       const body = el('feedback-body')
-      body.textContent = success ? drills[final.drill].summary : final.outcome === 'timeout' ? 'Harjoituksen ajoaika päättyi.' :
+      body.textContent = success ? drills[final.variant].summary : final.outcome === 'timeout' ? 'Harjoituksen ajoaika päättyi.' :
         final.contact === 'cone' ? 'Auto osui kartioon.' : final.contact === 'edge' ? 'Auto osui radan reunaan.' :
         final.drill === 'inspection' ? 'Tarkastuksesta puuttui · ' + missingChecks(final.cabin).join(', ') :
         final.drill === 'steering' ? 'Koko auton on mahduttava kartioporttien väliin järjestyksessä.' :
         'Peruutus alkoi ennen peili- ja olkatarkistusta.'
-      el('feedback-tip').textContent = success ? '' : drills[final.drill].brief
+      el('feedback-tip').textContent = success ? '' : drills[final.variant].brief
       return
     }
     el('feedback-title').textContent = final.outcome === 'finished' ? 'Pysäköinti onnistui' : 'Harjoitus jäi kesken'
     el('feedback-body').textContent = final.contact === 'cone' ? 'Auto osui kartioon.' :
       final.contact === 'edge' ? 'Auto osui radan reunaan.' : final.outcome === 'finished'
-      ? 'Pysäytit auton keltaiseen ruutuun, peruutit siniseen ruutuun ja valitsit pysäköintivaihteen.'
-      : 'Harjoituksen kolmen minuutin ajoaika päättyi.'
+      ? drills[final.variant].summary
+      : 'Harjoituksen ajoaika päättyi.'
     el('feedback-tip').textContent = final.contact ? 'Tarkista uusinnasta auton asento. Kokeile samaa kohtaa pienemmällä nopeudella.' : ''
     return
   }

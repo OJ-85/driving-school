@@ -1,0 +1,61 @@
+import courseFile from './practice-course.json'
+import residential from './residential-lessons.json'
+import { indexScenarios, requireField, text } from './scenario-file'
+
+export { courseFile }
+export const { map: course, scenarios: drills } = courseFile
+export type CourseVariant = keyof typeof drills
+const tasks = ['combined', 'inspection', 'stop', 'steering', 'reverse'] as const
+export type Drill = typeof tasks[number]
+
+interface Point { x: number, z: number }
+function startingPoint(startAt: string | Point, file: typeof courseFile) {
+  if (startAt === 'spawn') return file.spawn
+  if (startAt === 'stopBay') return file.map.stopBay
+  if (startAt && typeof startAt === 'object') return startAt
+}
+
+export function steeringCones(map: typeof course) {
+  return map.steeringGates.flatMap(({ x, z }) => [-1, 1].map(side => [x + side * map.gateWidth / 2, z]))
+}
+
+export function readCourseScenarios(file: typeof courseFile, ids: Set<string>) {
+  const keys = indexScenarios(file, 'koivula-practice', ids)
+  const map = file.map
+  const label = map.id + '.map.'
+  const inside = (x: number, z: number, halfWidth = 0, halfLength = 0) =>
+    Number.isFinite(x) && Number.isFinite(z) && Math.abs(x) + halfWidth <= map.width / 2 && Math.abs(z) + halfLength <= map.length / 2
+  requireField([map.width, map.length].every(n => Number.isFinite(n) && n > 0), label + 'width/length')
+  requireField(file.spawn.speed === 0 && inside(file.spawn.x, file.spawn.z, 0.9, 2.2), map.id + '.spawn')
+  for (const name of ['stopBay', 'reverseBay', 'steeringBay'] as const) {
+    const bay = map[name]
+    requireField(bay.width >= 1.8 && bay.length >= 4.4 && inside(bay.x, bay.z, bay.width / 2, bay.length / 2), label + name)
+  }
+  requireField(Array.isArray(map.cones) && map.cones.every(p => Array.isArray(p) && p.length === 2 && inside(p[0], p[1])), label + 'cones')
+  requireField(Number.isFinite(map.gateWidth) && map.gateWidth > 1.8 + 2 * 0.24 && Array.isArray(map.steeringGates) &&
+    map.steeringGates.length > 0 && map.steeringGates.every((g, i, gates) =>
+      inside(g.x, g.z, map.gateWidth / 2) && g.z > map.steeringBay.z && (!i || gates[i - 1].z > g.z)), label + 'steeringGates')
+  const gateCones = steeringCones(map)
+  const lessonNumbers = new Set(residential.map(lesson => lesson.number))
+  return new Map(Array.from(keys, ([id, key]) => {
+    const variant = file.scenarios[key]
+    const task = tasks.find(t => t === variant.task)
+    requireField(!!task, id + '.task')
+    const start = startingPoint(variant.startAt, file)
+    requireField(!!start && Number.isFinite(start.x) && Number.isFinite(start.z) &&
+      Math.abs(start.x) + 0.9 < map.width / 2 && Math.abs(start.z) + 2.2 < map.length / 2 &&
+      (task !== 'steering' || start.z > map.steeringGates[0].z), id + '.startAt')
+    const cones = task === 'steering' ? gateCones : map.cones
+    requireField(cones.every(([x, z]) => Math.hypot(Math.max(0, Math.abs(x - start.x) - 0.9),
+      Math.max(0, Math.abs(z - start.z) - 2.2)) > 0.24), id + '.startAt')
+    requireField(Array.isArray(variant.traffic) && variant.traffic.length === 0, id + '.traffic')
+    requireField(text(variant.summary), id + '.summary')
+    if ('lesson' in variant) {
+      const lesson = variant.lesson
+      requireField(!!lesson && Number.isSafeInteger(lesson.number) && lesson.number > 0 &&
+        !lessonNumbers.has(lesson.number) && text(lesson.goal), id + '.lesson')
+      lessonNumbers.add(lesson.number)
+    }
+    return [id, { key, task, start }] as const
+  }))
+}

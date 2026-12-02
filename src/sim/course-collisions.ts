@@ -1,10 +1,9 @@
-import course from '../content/practice-course.json'
+import { course, steeringCones } from '../content/course-scenarios'
 import { collisionEngine } from './collisions'
 import type { Pose } from './vehicle'
 
 export { prepareCollisions as prepareCourseCollisions } from './collisions'
-export const gateCones = course.steeringGates.flatMap(({ x, z }) =>
-  [-1, 1].map(side => [x + side * course.gateWidth / 2, z]))
+export const gateCones = steeringCones(course)
 
 function layout(cones: number[][]) {
   const { R } = collisionEngine()

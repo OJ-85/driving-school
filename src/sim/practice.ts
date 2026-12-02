@@ -1,11 +1,11 @@
-import course from '../content/practice-course.json'
-import drills from '../content/handling-drills.json'
+import { courseFile, course, drills, type CourseVariant, type Drill } from '../content/course-scenarios'
+import { roadScenarios } from '../content/road-scenarios'
 import { courseContact, gateCones } from './course-collisions'
 import { gazeTarget } from './observation'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Vehicle, type Input, type Pose } from './vehicle'
 
 export { course, drills, gateCones }
-export type Drill = keyof typeof drills
+export type { Drill, CourseVariant }
 const mirrors = ['mirror-left', 'mirror-center', 'mirror-right'] as const
 export interface Cabin {
   door: boolean
@@ -23,7 +23,8 @@ export function missingChecks(cabin: Cabin) {
 }
 export interface PracticeState extends DriveFrame, Vehicle, Indicators {
   world: 'course'
-  drill: Drill | 'combined'
+  variant: CourseVariant
+  drill: Drill
   cabin: Cabin
   gatesPassed: number
   sawMirror: boolean
@@ -33,10 +34,10 @@ export interface PracticeState extends DriveFrame, Vehicle, Indicators {
   reverseEntry: boolean
   contact: 'edge' | 'cone' | null
 }
-export function startPractice(drill: PracticeState['drill'] = 'combined'): PracticeState {
-  const spawn = drill === 'reverse' ? course.stopBay : course.spawn
+export function startPractice(variant: CourseVariant = 'combined'): PracticeState {
+  const { task: drill, start: spawn } = roadScenarios.courseById.get(drills[variant].id)!
   return {
-    world: 'course', drill, x: spawn.x, z: spawn.z, heading: 0, speed: 0, tick: 0, gaze: 'forward',
+    world: 'course', drill, variant, x: spawn.x, z: spawn.z, heading: 0, speed: 0, tick: 0, gaze: 'forward',
     gatesPassed: 0, sawMirror: false, sawShoulder: false, uncheckedReverseTick: null,
     cabin: { door: false, belt: false, seat: null, mirrors: [] },
     gear: 'P', steering: 0, pedal: 0, brake: 0, phase: drill === 'reverse' ? 'reverse' : 'forward', reverseEntry: false,
@@ -81,7 +82,7 @@ function inspect(previous: PracticeState, input: Input): PracticeState {
   }
   const done = action === 'finish'
   return { ...previous, tick, gaze, cabin,
-    outcome: done ? 'finished' : tick >= HZ * course.timeLimitSeconds ? 'timeout' : 'driving',
+    outcome: done ? 'finished' : tick >= HZ * courseFile.triggers.timeLimitSeconds ? 'timeout' : 'driving',
     eventTick: done && missingChecks(cabin).length ? tick : null,
   }
 }
@@ -132,7 +133,7 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
   else if (steeringDrill && gatesPassed === course.steeringGates.length && gear === 'D' && stopped &&
     Math.cos(pose.heading) > Math.cos(0.25) && fits(pose, course.steeringBay)) outcome = 'finished'
   else if (reverseEntry && stopped && gear === 'P') outcome = 'finished'
-  else if (tick >= HZ * course.timeLimitSeconds) outcome = 'timeout'
+  else if (tick >= HZ * courseFile.triggers.timeLimitSeconds) outcome = 'timeout'
   return {
     ...previous, ...pose, ...indicators(previous, input.signal, pose.steering), tick, phase, reverseEntry, contact: hit,
     sawMirror, sawShoulder, gatesPassed, gaze, outcome,

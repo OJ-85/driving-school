@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCourseCollisions } from '../src/sim/course-collisions'
-import { course, drills, missingChecks, startPractice, steeringGuide, stepPractice, type Drill, type PracticeState } from '../src/sim/practice'
+import { courseFile } from '../src/content/course-scenarios'
+import { drills, missingChecks, startPractice, steeringGuide, stepPractice, type Drill, type PracticeState } from '../src/sim/practice'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { neutral, type Input } from '../src/sim/vehicle'
 
@@ -21,7 +22,7 @@ function drive(drill: Drill, inputAt: (s: PracticeState) => Input) {
 describe('guided course tasks', () => {
   it('holds the parked car still and reports omitted checks when the inspection ends', () => {
     const s = drive('inspection', s => ({ ...neutral, selectGear: 'D', brake: !s.tick, gas: true, cabin: s.tick === 120 ? 'finish' : undefined }))
-    expect(s).toMatchObject({ gear: 'P', z: course.spawn.z, speed: 0, eventTick: 121 })
+    expect(s).toMatchObject({ gear: 'P', z: courseFile.spawn.z, speed: 0, eventTick: 121 })
     expect(missingChecks(s.cabin)).toEqual(['ovi', 'istuin', 'turvavyö', 'peilit'])
   })
   it('requires all three mirrors after the last seat adjustment', () => {

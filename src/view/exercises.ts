@@ -1,6 +1,6 @@
 import { junctionFile, roadScenarios, steeredFiles } from '../content/road-scenarios'
 import { junctions, scenario, type State } from '../sim/intersection'
-import { course, drills, type PracticeState } from '../sim/practice'
+import { course, drills, type CourseVariant } from '../sim/practice'
 import { narrowStreet, narrowStreetSteering, behindParkedRow, approachingLastCar, shouldWaitForOncoming, type NarrowStreetState } from '../sim/narrow-street'
 import { roundaboutSteering } from '../sim/roundabout-road'
 import type { RoundaboutState } from '../sim/roundabout'
@@ -36,8 +36,8 @@ export const exercises = {
     review: 'Keltainen auto on sinun. Sininen auto saapuu Koivukadulle oikealta.', other: 'Oikealta tullut',
   },
   course: {
-    id: course.id, title: course.title, kind: 'Käsittelyharjoitus', place: 'Harjoitusrata', area: 'Suljettu harjoitusrata',
-    scene: 'Suljettu harjoitusrata', brief: 'Aja keltaiseen ruutuun ja pysähdy. Peruuta sitten siniseen ruutuun ja valitse P.',
+    id: drills.combined.id, title: drills.combined.title, kind: 'Käsittelyharjoitus', place: course.street, area: 'Suljettu harjoitusrata',
+    scene: 'Suljettu harjoitusrata', brief: drills.combined.brief,
     finished: 'Rata suoritettu', collision: 'Osuma radalla', review: 'Tarkastele ajolinjaa ja auton sijaintia pysäytys- ja peruutusruuduissa.', other: '',
   },
 }
@@ -91,14 +91,14 @@ export function crossingLesson(key: Crossing) {
     other: data.stoppedVan ? 'Pysähtynyt pakettiauto' : '',
   }
 }
-export function practiceLesson(drill: PracticeState['drill']) {
-  if (drill === 'combined') return exercises.course
-  const { id, title, brief } = drills[drill]
+export function practiceLesson(variant: CourseVariant) {
+  const { id, title, brief, task: drill } = drills[variant]
+  if (drill === 'combined') return { ...exercises.course, id, title, brief }
   return { ...exercises.course, id, title, brief, finished: drill === 'inspection' ? 'Lähtötarkastus päättynyt' : 'Rata suoritettu',
     review: drill === 'inspection' ? 'Seuraa ohjaamon säätöjä ja peilien tarkistuksia aikajanalla.' : 'Tarkastele ajolinjaa ja pysähtymispaikkaa radalla.' }
 }
 export const exerciseChoices = [...Array.from(roadScenarios.schoolById.values(), schoolLesson), ...Object.values(exercises), ...steeredLessons.values(), ...Object.values(junctionLessons), ...Object.keys(crossings.scenarios).map(key => crossingLesson(key as Crossing)),
-  ...Object.keys(drills).map(key => practiceLesson(key as keyof typeof drills))]
+  ...Array.from(roadScenarios.courseById.values()).filter(({ key }) => key !== 'combined').map(({ key }) => practiceLesson(key))]
 
 export function crossingCue(s: CrossingState) {
   const screened = crossings.scenarios[s.crossing].stoppedVan

@@ -97,16 +97,7 @@ export function skillGoals(s: Session): Strengths {
   switch (s.world) {
     case 'exam-road': return { [handling]: 'Pysäytit auton varikolle ja peruutit pysäköintiruutuun.', [anticipation]: 'Noudatit liikennemerkkejä koko reitillä.',
       [others]: 'Annoit jalankulkijoille tilaa ja ohitit koulun rauhallisesti.' }
-    case 'course':
-      switch (s.drill) {
-        case 'inspection': return { [self]: 'Teit lähtötarkastuksen loppuun ennen ajoon lähtöä.' }
-        case 'steering': return { [handling]: 'Ohjasit kahden kartioportin läpi ja suoristit auton pysäytysruutuun.' }
-        case 'stop': return { [handling]: 'Pysäytit koko auton tavoiteruutuun.' }
-        case 'reverse': return { [handling]: 'Peruutit auton ruutuun ja valitsit pysäköintivaihteen.',
-          [anticipation]: 'Tarkistit tilan takana ennen peruutuksen alkua.' }
-        case 'combined': return { [handling]: 'Pysähdyit ensimmäiseen ruutuun ja peruutit toiseen.' }
-      }
-      break
+    case 'course': return { ...drills[s.variant].goals }
     case 'street': return { ...junctions[s.junction].goals }
     case 'school': return { ...schoolZone.scenarios[s.variant].goals }
     case 'crossing': return { ...crossings.scenarios[s.crossing].goals }
@@ -129,7 +120,7 @@ function completedSkills(s: Session): Strengths {
 
 function suggestedPractice(s: Session, area: Area) {
   if (s.world === 'school') return schoolZone.scenarios[s.variant].id
-  if (s.world === 'course' && s.drill !== 'combined') return drills[s.drill].id
+  if (s.world === 'course' && s.drill !== 'combined') return drills[s.variant].id
   if (s.world === 'crossing') return crossings.scenarios[s.crossing].id
   if (s.world === 'street' && s.junction !== 'right') return junctions[s.junction].id
   if (area === handling) return drills.steering.id
