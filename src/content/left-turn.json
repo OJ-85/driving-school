@@ -1,20 +1,99 @@
 {
-  "id": "koivula-left-turn",
-  "title": "Vasen käännös vastaantulevan liikenteen yli",
-  "brief": "Käänny Koivukadulta vasemmalle Lehmustielle. Kaksi autoa lähestyy vastakkaisesta suunnasta. Tarkista peili ja vasen katve, näytä vasenta vilkkua ja valitse kääntymiseen riittävä väli.",
-  "spawn": { "x": 1.4, "z": 22, "speed": 4.5 },
-  "laneX": -1.85, "finishX": -15,
-  "oncoming": [{ "z": -31, "speed": 8.0 }, { "z": -81, "speed": 8.3 }],
+  "formatVersion": 1,
+  "map": {
+    "id": "koivula-left-turn",
+    "street": "Koivukatu",
+    "laneX": -1.85
+  },
+  "weather": "summer-dry",
+  "seed": 85,
+  "spawn": {
+    "x": 1.4,
+    "z": 22,
+    "speed": 4.5
+  },
+  "triggers": {
+    "finishX": -15,
+    "timeLimitSeconds": 90
+  },
+  "scenarios": {
+    "standard": {
+      "id": "koivula-left-turn",
+      "title": "Vasen käännös vastaantulevan liikenteen yli",
+      "brief": "Käänny Koivukadulta vasemmalle Lehmustielle. Kaksi autoa lähestyy vastakkaisesta suunnasta. Tarkista peili ja vasen katve, näytä vasenta vilkkua ja valitse kääntymiseen riittävä väli.",
+      "traffic": [
+        {
+          "kind": "car",
+          "z": -31,
+          "speed": 8,
+          "spawnSpread": 2
+        },
+        {
+          "kind": "car",
+          "z": -81,
+          "speed": 8.3,
+          "spawnSpread": 2
+        }
+      ],
+      "goals": {
+        "Ajoneuvon käsittely": "Päädyit käännöksestä oikealle ajokaistalle.",
+        "Muiden huomioiminen": "Osoitit kääntymisaikeesi ja annoit muulle liikenteelle tilaa.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit peilin ja katveen ennen käännöstä."
+      }
+    }
+  },
   "source": "Tieliikennelaki 729/2018, 21, 22, 24 ja 48 §",
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "sourceChecked": "2026-12-02",
   "rules": {
-    "mirror": { "title": "Peili jäi tarkistamatta", "tip": "Tarkista takaa tulevat tausta- tai vasemmasta sivupeilistä ennen kääntymistä.", "severity": "virhe", "area": "Liikennetilanteiden ennakointi ja hallinta", "section": "Harjoituksen havainnointitavoite" },
-    "shoulder": { "title": "Vasen katve jäi tarkistamatta", "tip": "Katso vasemman olan yli ennen kääntymistä.", "severity": "virhe", "area": "Liikennetilanteiden ennakointi ja hallinta", "section": "Harjoituksen havainnointitavoite" },
-    "signal": { "title": "Vasen suuntamerkki puuttui", "tip": "Näytä vasenta vilkkua hyvissä ajoin ja pidä se päällä käännöksen ajan.", "severity": "virhe", "area": "Muiden huomioiminen", "section": "48 §" },
-    "position": { "title": "Ryhmittyminen jäi oikeaan reunaan", "tip": "Lähesty risteystä oman ajokaistasi vasemmassa osassa, keskiviivan oikealla puolella.", "severity": "virhe", "area": "Ajoneuvon käsittely", "section": "21 §" },
-    "yield": { "title": "Vastaantuleva auto joutui jarruttamaan", "tip": "Valitse väli, jossa ehdit ylittää vastaantulevan ajolinjan häiritsemättä sen kulkua.", "severity": "vakava virhe", "area": "Muiden huomioiminen", "section": "24 §, 2 mom., 3 kohta" },
-    "contact": { "title": "Osuma vastaantulevaan autoon", "tip": "Odota omalla puolellasi ja varmista, että myös seuraavaan autoon jää tilaa.", "severity": "vaaratilanne", "area": "Muiden huomioiminen", "section": "24 §, 2 mom., 3 kohta" },
-    "route": { "title": "Vasemman käännöksen ajolinja poikkesi reitiltä", "tip": "Pysy omalla puolellasi ennen risteystä ja suorista auto Lehmustien oikealle kaistalle.", "severity": "vakava virhe", "area": "Ajoneuvon käsittely", "section": "21 ja 22 §" }
+    "mirror": {
+      "title": "Peili jäi tarkistamatta",
+      "tip": "Tarkista takaa tulevat tausta- tai vasemmasta sivupeilistä ennen kääntymistä.",
+      "severity": "virhe",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "section": "Harjoituksen havainnointitavoite"
+    },
+    "shoulder": {
+      "title": "Vasen katve jäi tarkistamatta",
+      "tip": "Katso vasemman olan yli ennen kääntymistä.",
+      "severity": "virhe",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "section": "Harjoituksen havainnointitavoite"
+    },
+    "signal": {
+      "title": "Vasen suuntamerkki puuttui",
+      "tip": "Näytä vasenta vilkkua hyvissä ajoin ja pidä se päällä käännöksen ajan.",
+      "severity": "virhe",
+      "area": "Muiden huomioiminen",
+      "section": "48 §"
+    },
+    "position": {
+      "title": "Ryhmittyminen jäi oikeaan reunaan",
+      "tip": "Lähesty risteystä oman ajokaistasi vasemmassa osassa, keskiviivan oikealla puolella.",
+      "severity": "virhe",
+      "area": "Ajoneuvon käsittely",
+      "section": "21 §"
+    },
+    "yield": {
+      "title": "Vastaantuleva auto joutui jarruttamaan",
+      "tip": "Valitse väli, jossa ehdit ylittää vastaantulevan ajolinjan häiritsemättä sen kulkua.",
+      "severity": "vakava virhe",
+      "area": "Muiden huomioiminen",
+      "section": "24 §, 2 mom., 3 kohta"
+    },
+    "contact": {
+      "title": "Osuma vastaantulevaan autoon",
+      "tip": "Odota omalla puolellasi ja varmista, että myös seuraavaan autoon jää tilaa.",
+      "severity": "vaaratilanne",
+      "area": "Muiden huomioiminen",
+      "section": "24 §, 2 mom., 3 kohta"
+    },
+    "route": {
+      "title": "Vasemman käännöksen ajolinja poikkesi reitiltä",
+      "tip": "Pysy omalla puolellasi ennen risteystä ja suorista auto Lehmustien oikealle kaistalle.",
+      "severity": "vakava virhe",
+      "area": "Ajoneuvon käsittely",
+      "section": "21 ja 22 §"
+    }
   }
 }

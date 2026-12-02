@@ -1,18 +1,87 @@
 {
-  "id": "koivula-cycle-turn",
-  "title": "Oikea käännös pyörätien jatkeen yli",
-  "brief": "Käänny Koivukadulta oikealle Lehmustielle. Pyöräilijä lähestyy takaoikealta. Tarkista peili ja katve, näytä vilkkua ja valitse turvallinen kääntymishetki. Ohjaat autoa itse.",
-  "spawn": { "x": 1.85, "z": 22, "speed": 4.5 },
-  "trackX": 5.25, "cyclistStartZ": 26, "cyclistSpeed": 6.1, "finishX": 15,
-  "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
+  "formatVersion": 1,
+  "map": {
+    "id": "koivula-cycle-turn",
+    "street": "Koivukatu",
+    "trackX": 5.25
+  },
+  "weather": "summer-dry",
+  "seed": 85,
+  "spawn": {
+    "x": 1.85,
+    "z": 22,
+    "speed": 4.5
+  },
+  "triggers": {
+    "finishX": 15,
+    "timeLimitSeconds": 90
+  },
+  "scenarios": {
+    "standard": {
+      "id": "koivula-cycle-turn",
+      "title": "Oikea käännös pyörätien jatkeen yli",
+      "brief": "Käänny Koivukadulta oikealle Lehmustielle. Pyöräilijä lähestyy takaoikealta. Tarkista peili ja katve, näytä vilkkua ja valitse turvallinen kääntymishetki. Ohjaat autoa itse.",
+      "traffic": [
+        {
+          "kind": "bicycle",
+          "z": 26,
+          "speed": 6.1,
+          "spawnSpread": 1,
+          "speedSpread": 0.6
+        }
+      ],
+      "goals": {
+        "Ajoneuvon käsittely": "Päädyit käännöksestä oikealle ajokaistalle.",
+        "Muiden huomioiminen": "Osoitit kääntymisaikeesi ja annoit muulle liikenteelle tilaa.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit peilin ja katveen ennen käännöstä."
+      }
+    }
+  },
   "source": "Tieliikennelaki 729/2018, 21, 22, 24 ja 48 § sekä liite 4.2 (L4)",
+  "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "sourceChecked": "2026-12-02",
   "rules": {
-    "mirror": { "title": "Oikea sivupeili jäi tarkistamatta", "tip": "Katso oikeaan sivupeiliin ennen kääntymistä ja seuraa pyörätietä lähestyvää liikennettä.", "severity": "virhe", "area": "Liikennetilanteiden ennakointi ja hallinta", "section": "Harjoituksen havainnointitavoite" },
-    "shoulder": { "title": "Oikea katve jäi tarkistamatta", "tip": "Katso oikean olan yli ennen kuin käännät auton pyörätien suuntaan.", "severity": "virhe", "area": "Liikennetilanteiden ennakointi ja hallinta", "section": "Harjoituksen havainnointitavoite" },
-    "signal": { "title": "Oikea suuntamerkki puuttui", "tip": "Näytä oikeaa vilkkua hyvissä ajoin ja pidä se päällä käännöksen ajan.", "severity": "virhe", "area": "Muiden huomioiminen", "section": "48 §" },
-    "yield": { "title": "Pyöräilijä joutui jarruttamaan", "tip": "Seuraa pyöräilijän etenemistä ja anna hänen jatkaa suoraan ilman jarrutusta.", "severity": "vakava virhe", "area": "Muiden huomioiminen", "section": "24 §, 2 mom., 1 kohta" },
-    "contact": { "title": "Osuma pyöräilijään", "tip": "Jätä pyöräilijälle tilaa ennen kuin ylität hänen ajolinjansa.", "severity": "vaaratilanne", "area": "Muiden huomioiminen", "section": "24 §, 2 mom., 1 kohta" },
-    "route": { "title": "Käännös poistui ajoreitiltä", "tip": "Aloita oikealta kaistalta ja käänny Lehmustien oikealle kaistalle ajamatta jalkakäytävälle.", "severity": "vakava virhe", "area": "Ajoneuvon käsittely", "section": "21 ja 22 §" }
+    "mirror": {
+      "title": "Oikea sivupeili jäi tarkistamatta",
+      "tip": "Katso oikeaan sivupeiliin ennen kääntymistä ja seuraa pyörätietä lähestyvää liikennettä.",
+      "severity": "virhe",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "section": "Harjoituksen havainnointitavoite"
+    },
+    "shoulder": {
+      "title": "Oikea katve jäi tarkistamatta",
+      "tip": "Katso oikean olan yli ennen kuin käännät auton pyörätien suuntaan.",
+      "severity": "virhe",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "section": "Harjoituksen havainnointitavoite"
+    },
+    "signal": {
+      "title": "Oikea suuntamerkki puuttui",
+      "tip": "Näytä oikeaa vilkkua hyvissä ajoin ja pidä se päällä käännöksen ajan.",
+      "severity": "virhe",
+      "area": "Muiden huomioiminen",
+      "section": "48 §"
+    },
+    "yield": {
+      "title": "Pyöräilijä joutui jarruttamaan",
+      "tip": "Seuraa pyöräilijän etenemistä ja anna hänen jatkaa suoraan ilman jarrutusta.",
+      "severity": "vakava virhe",
+      "area": "Muiden huomioiminen",
+      "section": "24 §, 2 mom., 1 kohta"
+    },
+    "contact": {
+      "title": "Osuma pyöräilijään",
+      "tip": "Jätä pyöräilijälle tilaa ennen kuin ylität hänen ajolinjansa.",
+      "severity": "vaaratilanne",
+      "area": "Muiden huomioiminen",
+      "section": "24 §, 2 mom., 1 kohta"
+    },
+    "route": {
+      "title": "Käännös poistui ajoreitiltä",
+      "tip": "Aloita oikealta kaistalta ja käänny Lehmustien oikealle kaistalle ajamatta jalkakäytävälle.",
+      "severity": "vakava virhe",
+      "area": "Ajoneuvon käsittely",
+      "section": "21 ja 22 §"
+    }
   }
 }

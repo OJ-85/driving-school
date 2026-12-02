@@ -7,7 +7,7 @@ import { course, steeringGuide, steeringTarget, type PracticeState } from './sim
 import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { createCabinCheck } from './view/cabin-check'
 import type { Gear, Signal } from './sim/vehicle'
-import { exercises, exerciseChoices, practiceLesson, junctionLesson, departureCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
+import { exercises, steeredLessons, exerciseChoices, practiceLesson, junctionLesson, departureCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
 import { createIssueReporter } from './view/issue-report'
 import { createLessonPath, type Mode } from './view/lesson-path'
@@ -166,7 +166,7 @@ function show(next: Mode, preloadPhysics = true) {
   const driving = next === 'drive' || next === 'paused'
   const visible = next === 'replay' ? review.state : state
   const lesson = visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
-    : visible.world === 'course' ? practiceLesson(visible.drill) : visible.world === 'exam-road' ? examRoadLesson : exercises[visible.world]
+    : visible.world === 'course' ? practiceLesson(visible.drill) : visible.world === 'exam-road' ? examRoadLesson : visible.world === 'school' ? exercises.school : steeredLessons.get(visible.scenarioId)!
   el('open-history').hidden = next !== 'ready' && next !== 'result'
   el('open-settings').hidden = next === 'replay'
   const manualSteering = 'gear' in state

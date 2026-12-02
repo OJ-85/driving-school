@@ -12,7 +12,7 @@ function mergeInput(s: DepartureState): Input {
   return { ...neutral, gas: true, steer: delta > 0.07 ? 1 : delta < -0.07 ? -1 : 0 }
 }
 function drive(prepare: Input[], cancelEarly = false) {
-  const recording = newRecording(85, departure.id)
+  const recording = newRecording(85, departure.scenarios.standard.id)
   let state = startDeparture()
   const frames = [state]
   function apply(input: Input) {
@@ -65,7 +65,7 @@ describe('departure from the right curb', () => {
     expect(parked.trafficZ).toBeLessThan(parked.z)
   })
   it.each([1, 2] as const)('replays the approaching car collision at tick 228 in version %i', version => {
-    const record = newRecording(85, departure.id)
+    const record = newRecording(85, departure.scenarios.standard.id)
     expect(record.version).toBe(2)
     record.version = version
     let s = startDeparture()
@@ -83,7 +83,7 @@ describe('departure from the right curb', () => {
     expect(stepDeparture({ ...s, x: 2.4, trafficZ: s.z }, neutral)).toMatchObject({
       outcome: 'collision', events: [{ rule: 'collision', tick: 1 }], exit: null,
     })
-    expect(stepDeparture({ ...s, z: departure.bay.nearZ }, neutral)).toMatchObject({ outcome: 'collision', exit: 'kerb', events: [] })
+    expect(stepDeparture({ ...s, z: departure.map.bay.nearZ }, neutral)).toMatchObject({ outcome: 'collision', exit: 'kerb', events: [] })
     expect(stepDeparture({ ...s, x: 0.8 }, neutral)).toMatchObject({ outcome: 'off-route', exit: 'wrong-lane' })
   })
   it('does not auto-cancel the opposite indicator or cancel an unfinished merge', () => {

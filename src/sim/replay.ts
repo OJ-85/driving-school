@@ -1,18 +1,17 @@
 import { junctionFile, roadScenarios } from '../content/road-scenarios'
 import { junctions, neutral, scenario, start, step, type Input, type State } from './intersection'
 import { course, drills, startPractice, stepPractice, type Drill, type PracticeState } from './practice'
-import { departure, startDeparture, stepDeparture, type DepartureState } from './departure'
+import { startDeparture, stepDeparture, type DepartureState } from './departure'
 
 import { crossings, startCrossing, stepCrossing, type CrossingState } from './crossing'
 
-import { cycleTurn, startCycleTurn, stepCycleTurn, type CycleTurnState } from './cycle-turn'
+import { startCycleTurn, stepCycleTurn, type CycleTurnState } from './cycle-turn'
 
-import { leftTurn, startLeftTurn, stepLeftTurn, type LeftTurnState } from './left-turn'
+import { startLeftTurn, stepLeftTurn, type LeftTurnState } from './left-turn'
 
-import { roundabout } from './roundabout-road'
 import { startRoundabout, stepRoundabout, type RoundaboutState } from './roundabout'
 
-import { narrowStreet, startNarrowStreet, stepNarrowStreet, type NarrowStreetState } from './narrow-street'
+import { startNarrowStreet, stepNarrowStreet, type NarrowStreetState } from './narrow-street'
 
 import { schoolZone, startSchool, stepSchool, type SchoolState } from './school-zone'
 
@@ -23,7 +22,7 @@ export type Session = State | PracticeState | DepartureState | CrossingState | C
 function defaultSeed(id: string) {
   if (roadScenarios.junctionById.has(id)) return junctionFile.seed
   if (roadScenarios.crossingById.has(id)) return crossings.seed
-  return 85
+  return roadScenarios.steeredById.get(id)?.seed ?? 85
 }
 
 export function startSession(id: string, seed = defaultSeed(id)): Session {
@@ -33,15 +32,18 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
   const crossing = roadScenarios.crossingById.get(id)
   if (crossing !== undefined) return startCrossing(crossing, seed)
   if (id === schoolZone.id) return startSchool(seed)
-  if (id === narrowStreet.id) return startNarrowStreet(seed)
-  if (id === roundabout.id) return startRoundabout(seed)
-  if (id === leftTurn.id) return startLeftTurn(seed)
-  if (id === cycleTurn.id) return startCycleTurn(seed)
+  const steered = roadScenarios.steeredById.get(id)
+  switch (steered?.world) {
+    case 'departure': return startDeparture(steered.variant)
+    case 'cycle-turn': return startCycleTurn(seed, steered.variant)
+    case 'left-turn': return startLeftTurn(seed, steered.variant)
+    case 'roundabout': return startRoundabout(seed, steered.variant)
+    case 'narrow-street': return startNarrowStreet(seed, steered.variant)
+  }
   if (id === course.id) return startPractice()
   for (const key of Object.keys(drills) as Drill[]) {
     if (drills[key].id === id) return startPractice(key)
   }
-  if (id === departure.id) return startDeparture()
   throw new Error('Tuntematon skenaario.')
 }
 export function advanceSession(state: Session, input: Input, version: Recording['version'] = 3): Session {
@@ -65,7 +67,7 @@ export interface Recording {
 }
 
 const vehicleScenarios = new Set([course.id, drills.steering.id, drills.stop.id, drills.reverse.id,
-  cycleTurn.id, leftTurn.id, departure.id, narrowStreet.id, roundabout.id])
+  ...roadScenarios.steeredById.keys()])
 const crossingScenarios = new Set([...Object.values(junctions).filter(j => j.traffic.length).map(j => j.id),
   ...roadScenarios.crossingById.keys(), route.id])
 

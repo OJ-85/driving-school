@@ -1,3 +1,4 @@
+import { roadScenarios } from '../content/road-scenarios'
 import type { Session } from '../sim/replay'
 import { junctionRules, junctions, scenario } from '../sim/intersection'
 import { crossings } from '../sim/crossing'
@@ -104,15 +105,11 @@ export function skillGoals(s: Session): Strengths {
     case 'street': return { ...junctions[s.junction].goals }
     case 'school': return { [anticipation]: 'Noudatit vaihtuvia nopeusrajoituksia.', [others]: 'Hidastit harjoituksen tavoitevauhtiin lasten kohdalla.' }
     case 'crossing': return { ...crossings.scenarios[s.crossing].goals }
-    case 'departure': return { [handling]: 'Oikaisit auton omaan ajokaistaan.', [others]: 'Näytit suuntamerkin ja jätit takaa tulevalle tilaa.',
-      [anticipation]: 'Tarkistit peilin ja katveen ennen liikkeellelähtöä.' }
+    case 'departure':
     case 'left-turn':
-    case 'cycle-turn': return { [handling]: 'Päädyit käännöksestä oikealle ajokaistalle.', [others]: 'Osoitit kääntymisaikeesi ja annoit muulle liikenteelle tilaa.',
-      [anticipation]: 'Tarkistit peilin ja katveen ennen käännöstä.' }
-    case 'roundabout': return { [handling]: 'Pysyit ajokaistalla kiertoliittymän läpi.', [others]: 'Liityit häiritsemättä liikennettä ja näytit poistumismerkin.',
-      [anticipation]: 'Ajoit kiertoliittymässä oikeaan kiertosuuntaan.', [self]: 'Seurasit reittiohjetta toiseen poistumisliittymään.' }
-    case 'narrow-street': return { [handling]: 'Ohjasit autorivin ohi ja palasit omalle puolellesi.', [others]: 'Annoit vastaantulevalle tilaa ja osoitit sivuttaissiirtymät.',
-      [anticipation]: 'Tarkistit peilit ja katveet ennen sivuttaissiirtymiä.' }
+    case 'cycle-turn':
+    case 'roundabout':
+    case 'narrow-street': return { ...roadScenarios.steeredById.get(s.scenarioId)!.variant.goals }
   }
   return {}
 }
@@ -131,9 +128,9 @@ function suggestedPractice(s: Session, area: Area) {
   if (s.world === 'crossing') return crossings.scenarios[s.crossing].id
   if (s.world === 'street' && s.junction !== 'right') return junctions[s.junction].id
   if (area === handling) return drills.steering.id
-  if (area === self) return s.world === 'roundabout' ? roundabout.id : drills.inspection.id
-  if (area === anticipation) return departure.id
-  if (s.world === 'cycle-turn' || s.world === 'left-turn') return s.world === 'cycle-turn' ? cycleTurn.id : leftTurn.id
+  if (area === self) return s.world === 'roundabout' ? s.scenarioId : drills.inspection.id
+  if (area === anticipation) return s.world === 'departure' ? s.scenarioId : departure.scenarios.standard.id
+  if (s.world === 'cycle-turn' || s.world === 'left-turn') return s.scenarioId
   return scenario.id
 }
 

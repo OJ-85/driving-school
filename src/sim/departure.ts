@@ -1,3 +1,4 @@
+import type { FileVariant } from '../content/road-scenarios'
 import departure from '../content/curb-departure.json'
 import { roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
@@ -7,6 +8,9 @@ export { departure }
 export type DepartureRule = keyof typeof departure.rules
 export interface DepartureState extends DriveFrame, Vehicle, Indicators {
   world: 'departure'
+  scenarioId: string
+  trafficX: number
+  trafficCruise: number
   trafficZ: number
   trafficSpeed: number
   mirrorChecked: boolean
@@ -16,17 +20,18 @@ export interface DepartureState extends DriveFrame, Vehicle, Indicators {
   exit: 'kerb' | 'wrong-lane' | null
 }
 
-export function startDeparture(): DepartureState {
+export function startDeparture(variant: FileVariant<typeof departure> = departure.scenarios.standard): DepartureState {
+  const [actor] = variant.traffic
   return {
-    world: 'departure', ...departure.spawn, heading: 0, speed: 0, tick: 0, gaze: 'forward',
+    world: 'departure', scenarioId: variant.id, ...departure.spawn, heading: 0, tick: 0, gaze: 'forward',
     gear: 'D', steering: 0, pedal: 0, brake: 0, signal: 'off', cancellationArmed: false,
-    trafficZ: departure.traffic.z, trafficSpeed: departure.traffic.speed, mirrorChecked: false, shoulderChecked: false,
+    trafficX: actor.x, trafficCruise: actor.speed, trafficZ: actor.z, trafficSpeed: actor.speed, mirrorChecked: false, shoulderChecked: false,
     movingSince: null, events: [], exit: null, eventTick: null, outcome: 'driving',
   }
 }
 
 function roadExit(pose: Pose): DepartureState['exit'] {
-  const { roadEdge, outerEdge, nearZ, farZ } = departure.bay
+  const { roadEdge, outerEdge, nearZ, farZ } = departure.map.bay
   for (const x of [-0.9, 0.9]) for (const z of [-2.2, 2.2]) {
     const corner = bodyPoint(pose, x, z)
     if (corner.x < 0) return 'wrong-lane'
@@ -44,7 +49,7 @@ export function stepDeparture(prev: DepartureState, input: Input, version: 1 | 2
   const gaze = gazeTarget(input)
   const halfX = 0.9 * Math.abs(Math.cos(car.heading)) + 2.2 * Math.abs(Math.sin(car.heading))
   const halfZ = 2.2 * Math.abs(Math.cos(car.heading)) + 0.9 * Math.abs(Math.sin(car.heading))
-  const inLane = car.x + halfX <= departure.bay.roadEdge && car.x - halfX >= 0
+  const inLane = car.x + halfX <= departure.map.bay.roadEdge && car.x - halfX >= 0
   const aligned = Math.cos(car.heading) >= Math.cos(0.15)
   const lights = indicators(prev, input.signal, car.steering, inLane && aligned)
   let events = prev.events
@@ -63,21 +68,21 @@ export function stepDeparture(prev: DepartureState, input: Input, version: 1 | 2
 
   const gap = prev.trafficZ - car.z - halfZ - 2.2
   const closingSpeed = prev.trafficSpeed - car.speed * Math.cos(car.heading)
-  const inTrafficPath = car.x - halfX < departure.traffic.x + 0.9 && car.x + halfX > departure.traffic.x - 0.9
+  const inTrafficPath = car.x - halfX < prev.trafficX + 0.9 && car.x + halfX > prev.trafficX - 0.9
   const mustBrake = inTrafficPath && gap >= 0 && closingSpeed > 0 && gap <= closingSpeed ** 2 / 10 + closingSpeed * 0.6
-  const trafficSpeed = mustBrake ? Math.max(0, prev.trafficSpeed - 5 / HZ) : Math.min(departure.traffic.speed, prev.trafficSpeed + 2 / HZ)
+  const trafficSpeed = mustBrake ? Math.max(0, prev.trafficSpeed - 5 / HZ) : Math.min(prev.trafficCruise, prev.trafficSpeed + 2 / HZ)
   const trafficZ = prev.trafficZ - trafficSpeed / HZ
   if (mustBrake) record('traffic')
-  const collision = roadUserContact(car, departure.traffic.x, trafficZ, 'car', version)
+  const collision = roadUserContact(car, prev.trafficX, trafficZ, 'car', version)
   if (collision) record('collision')
   const exit = roadExit(car)
   let outcome: DepartureState['outcome'] = 'driving'
   if (collision || exit === 'kerb') outcome = 'collision'
   else if (exit) outcome = 'off-route'
-  else if (car.speed > 0 && inLane && aligned && car.z <= departure.spawn.z - 7) outcome = 'finished'
-  else if (tick >= HZ * departure.timeLimitSeconds) outcome = 'timeout'
+  else if (car.speed > 0 && inLane && aligned && car.z <= departure.triggers.finishZ) outcome = 'finished'
+  else if (tick >= HZ * departure.triggers.timeLimitSeconds) outcome = 'timeout'
   return {
-    world: 'departure', ...car, ...lights, tick, gaze, mirrorChecked, shoulderChecked, movingSince, events,
+    ...prev, ...car, ...lights, tick, gaze, mirrorChecked, shoulderChecked, movingSince, events,
     trafficZ, trafficSpeed, outcome, exit, eventTick: events[0]?.tick ?? (exit ? tick : null),
   }
 }
