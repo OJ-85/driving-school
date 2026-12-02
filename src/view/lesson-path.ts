@@ -101,7 +101,7 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
         item.textContent = titles.get(id) + (passed.has(taskKey(current, i)) ? ' · Suoritettu' : '')
         return item
       }))
-      el('stage').textContent = mode === 'ready' ? 'Asuntoalue · ' + taskLabel : label(current)
+      el('stage').textContent = mode === 'ready' ? current.area + ' · ' + taskLabel : label(current)
       if (mode === 'ready') {
         el('details').hidden = true
         el('description').textContent = current.goal + ' ' + el('description').textContent

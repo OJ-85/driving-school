@@ -8,7 +8,7 @@ import { schoolZone, childrenAt } from '../sim/school-zone'
 import { roundabout, circulatingPose, armWidth } from '../sim/roundabout-road'
 import { roundaboutSigns } from './roundabout-signs'
 import { createCycleway } from './cycleway'
-import { course } from '../sim/practice'
+import { course, gateCones } from '../sim/practice'
 import { departure } from '../sim/departure'
 import { crossings } from '../sim/crossing'
 import { bodyPoint } from '../sim/vehicle'
@@ -346,11 +346,13 @@ function roundaboutGround() {
   return ground
 }
 
-function practiceGround() {
+function practiceGround(steering: boolean) {
   const world = new T.Group()
   box(world, 0x92a775, 0, -0.33, 0, 360, 0.5, 360)
   box(world, 0x555f60, 0, -0.05, 0, course.width, 0.1, course.length)
-  for (const [zone, color] of [[course.stopBay, 0xf3be46], [course.reverseBay, 0x71b9e8]] as const) {
+  const zones: [typeof course.stopBay, number][] = steering ? [[course.steeringBay, 0xf3be46]] :
+    [[course.stopBay, 0xf3be46], [course.reverseBay, 0x71b9e8]]
+  for (const [zone, color] of zones) {
     for (const side of [-1, 1]) {
       box(world, color, zone.x + side * zone.width / 2, 0.018, zone.z, 0.16, 0.028, zone.length)
       box(world, color, zone.x, 0.02, zone.z + side * zone.length / 2, zone.width, 0.03, 0.16)
@@ -358,7 +360,7 @@ function practiceGround() {
     box(world, color, zone.x, 0.024, zone.z, 1.4, 0.035, 0.15)
   }
   const cone = new T.ConeGeometry(0.24, 0.65, 10)
-  for (const [x, z] of course.cones) {
+  for (const [x, z] of steering ? gateCones : course.cones) {
     box(world, 0x353934, x, 0.04, z, 0.48, 0.08, 0.48)
     part(world, cone, 0xe17a32, x, 0.37, z, 1, 1, 1)
     part(world, new T.CylinderGeometry(0.115, 0.15, 0.09, 10), 0xfff0ce, x, 0.34, z, 1, 1, 1)
@@ -411,7 +413,7 @@ export function createStreet(canvas: HTMLCanvasElement) {
   sun.shadow.bias = -0.0004
   const street = makeWorld()
   let curbStreet: T.Group | undefined
-  let practice: T.Group | undefined
+  const practiceLayouts = new Map<boolean, T.Group>()
   let wideStreet: T.Group | undefined
   let roundGround: T.Group | undefined
   let narrowGround: T.Group | undefined
@@ -541,11 +543,15 @@ export function createStreet(canvas: HTMLCanvasElement) {
       other.rotation.y = 0
       other.visible = true
       other.position.set(departure.traffic.x, 0, state.trafficZ)
-    } else if (!practice) {
-      practice = practiceGround()
-      scene.add(practice)
+    } else if (state.world === 'course') {
+      const steering = state.drill === 'steering'
+      if (!practiceLayouts.has(steering)) {
+        const ground = practiceGround(steering)
+        practiceLayouts.set(steering, ground)
+        scene.add(ground)
+      }
     }
-    if (practice) practice.visible = state.world === 'course'
+    for (const [steering, ground] of practiceLayouts) ground.visible = state.world === 'course' && steering === (state.drill === 'steering')
     if (curbStreet) curbStreet.visible = state.world === 'departure'
     const blink = state.tick % 40 < 20
     lamps[0].visible = blink && state.signal === 'left'
@@ -557,12 +563,14 @@ export function createStreet(canvas: HTMLCanvasElement) {
     if (view === 'driver') {
       camera.fov = 69
       const eye = bodyPoint(state, -0.34, -0.45)
-      camera.position.set(eye.x, 1.38, eye.z)
+      const seat = state.world === 'course' ? state.cabin.seat : null
+      const eyeHeight = seat === 'seat-low' ? 1.23 : seat === 'seat-high' ? 1.53 : 1.38
+      camera.position.set(eye.x, eyeHeight, eye.z)
       const yaw = state.heading + Math.PI * ({
         forward: 0, left: -0.42, right: 0.42, 'shoulder-left': -0.77, 'shoulder-right': 0.77,
         'mirror-left': 0, 'mirror-center': 0, 'mirror-right': 0,
       }[state.gaze])
-      camera.lookAt(camera.position.x + Math.sin(yaw), 1.31, camera.position.z - Math.cos(yaw))
+      camera.lookAt(camera.position.x + Math.sin(yaw), eyeHeight - 0.07, camera.position.z - Math.cos(yaw))
     } else if (view === 'above') {
       camera.fov = 51
       camera.up.set(0, 0, -1)

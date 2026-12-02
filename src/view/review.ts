@@ -7,6 +7,7 @@ import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
 import { roundabout } from '../sim/roundabout-road'
 import { narrowStreet } from '../sim/narrow-street'
+import { drills, missingChecks } from '../sim/practice'
 
 import { schoolZone } from '../sim/school-zone'
 
@@ -144,6 +145,18 @@ export function feedback(final: Session, seek?: (tick: number) => void) {
     return
   }
   if (final.world === 'course') {
+    if (final.drill !== 'combined') {
+      const success = final.outcome === 'finished' && final.eventTick === null
+      el('feedback-title').textContent = success ? 'Tavoite saavutettu' : 'Harjoittele uudelleen'
+      const body = el('feedback-body')
+      body.textContent = success ? drills[final.drill].summary : final.outcome === 'timeout' ? 'Harjoituksen ajoaika päättyi.' :
+        final.contact === 'cone' ? 'Auto osui kartioon.' : final.contact === 'edge' ? 'Auto osui radan reunaan.' :
+        final.drill === 'inspection' ? 'Tarkastuksesta puuttui · ' + missingChecks(final.cabin).join(', ') :
+        final.drill === 'steering' ? 'Koko auton on mahduttava kartioporttien väliin järjestyksessä.' :
+        'Peruutus alkoi ennen peili- ja olkatarkistusta.'
+      el('feedback-tip').textContent = success ? '' : drills[final.drill].brief
+      return
+    }
     el('feedback-title').textContent = final.outcome === 'finished' ? 'Pysäköinti onnistui' : 'Harjoitus jäi kesken'
     el('feedback-body').textContent = final.contact === 'cone' ? 'Auto osui kartioon.' :
       final.contact === 'edge' ? 'Auto osui radan reunaan.' : final.outcome === 'finished'

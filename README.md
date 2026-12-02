@@ -4,7 +4,9 @@ Suomenkielisen ajoharjoittelupelin ensimmäinen ympäristö on Koivukadun tasa-a
 
 Ajon päätyttyä voit avata oman uusintasi, vaihtaa yläkuvan ja ohjaamon välillä sekä siirtyä suoraan kirjattuun virheeseen. Puhtaan ajon jälkeen voit verrata sitä erilliseen esimerkkivirheeseen. Harjoitus seuraa yhtä väistämistilannetta. [Toteutussuunnitelma](PLAN.md) yhdistää viipaleet alkuperäiseen backlogiin ja sisältää viiden pelaajan kokeen arviointikriteerin.
 
-**Opetuspolku** kokoaa asuntoalueen tunnit 5–8. Valitse oppitunti, lue tavoite ja aja sen tehtävät järjestyksessä. Loppuun ajettu tehtävä ilman kirjattuja virheitä avaa seuraavan tehtävän. Virheen voi katsoa uusintana ja tehtävän ajaa uudelleen. Peli tallentaa läpäistyt tehtävät tämän selaimen IndexedDB-tietokantaan. Kun palaat opetuspolulle, se avaa ensimmäisen keskeneräisen tunnin. Tuntivalikosta voi myös kerrata jo suoritetun tunnin.
+**Opetuspolku** alkaa harjoitusradalta. Tunnilla 1 säädät istuimen, suljet oven, kiinnität vyön ja tarkistat kolme peiliä. Tunnilla 2 lähdet liikkeelle ja pysäytät auton ruutuun. Tunnilla 3 ohjaat kahden kartioportin läpi ja suoristat auton. Tunnilla 4 tarkistat tilan takana ja peruutat ruutuun. Tunnit 5–8 vievät asuntoalueen risteyksiin, suojateille ja kiertoliittymään.
+
+Valitse oppitunti, lue tavoite ja tee sen tehtävät järjestyksessä. Loppuun tehty suoritus ilman kirjattuja virheitä avaa seuraavan tehtävän. Virheen voi katsoa uusintana ja tehtävän tehdä uudelleen. Peli tallentaa läpäistyt tehtävät tämän selaimen IndexedDB-tietokantaan. Kun palaat opetuspolulle, se avaa ensimmäisen keskeneräisen tunnin. Tuntivalikosta voi myös kerrata jo suoritetun tunnin.
 
 Ohjaamossa on kolme reaaliaikaista peiliä. Pidä painettuna näppäintä 1, 2 tai 3 tarkistaaksesi vasemman sivupeilin, taustapeilin tai oikean sivupeilin. Q ja E näyttävät näkymän olan yli. Uusinnan katsehavaintovalikko siirtää suoraan tallennettuun tarkistukseen. Peilien kevyt asetus puolittaa kuvien leveyden ja päivitystiheyden.
 
@@ -54,6 +56,7 @@ playwright-cli run-code --filename tests/browser-roundabout.js
 playwright-cli run-code --filename tests/browser-narrow-street.js
 playwright-cli run-code --filename tests/browser-school-zone.js
 playwright-cli run-code --filename tests/browser-lessons.js
+playwright-cli run-code --filename tests/browser-handling-lessons.js
 playwright-cli run-code --filename tests/browser-performance.js
 playwright-cli close
 ```

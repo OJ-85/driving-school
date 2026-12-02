@@ -14,6 +14,7 @@ async page => {
       await learner.keyboard.up('ArrowUp')
     }
     await button('Opetuspolku').click()
+    await learner.getByLabel('Valitse oppitunti').selectOption('5')
     await button('Aloita tehtävä').click()
     await finish()
     await heading('Tehtävä 1/2 · Harjoittele uudelleen').waitFor()
@@ -34,6 +35,7 @@ async page => {
     await heading('Tasa-arvoinen risteys').waitFor()
     await learner.reload()
     await button('Opetuspolku').click()
+    await learner.getByLabel('Valitse oppitunti').selectOption('5')
     await heading('Tasa-arvoinen risteys').waitFor()
     await heading('Tunnin tehtävät · 1/2 suoritettu').waitFor()
     await button('Aloita tehtävä').click()
