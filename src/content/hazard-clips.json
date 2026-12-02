@@ -1,0 +1,26 @@
+[
+  {
+    "id": "koulukatu-1", "title": "Koulukatu päivällä",
+    "scenarioId": "koivula-school-zone", "version": 1, "seed": 85,
+    "start": 0, "onset": 142, "deadline": 264,
+    "runs": [{ "ticks": 320, "gas": true }],
+    "explanation": "Oikealla ensimmäinen lapsi lähti kävelemään kohti ajoradan reunaa. Kevennä kaasua ja varaudu pysähtymään ennen lasten kohdalle ajamista.",
+    "source": "Tieliikennelaki 729/2018, 29 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "koivukatu-1", "title": "Koivukadun risteys",
+    "scenarioId": "koivula-right", "version": 10, "seed": 85,
+    "start": 0, "onset": 116, "deadline": 183,
+    "runs": [{ "ticks": 69, "gas": true }, { "ticks": 46, "gas": true, "look": -1 }, { "ticks": 54, "gas": true, "look": 1 }, { "ticks": 70, "gas": true }],
+    "explanation": "Kun katse kääntyi oikealle, sivukadulta lähestyi sininen auto. Ajolinjat kohtasivat tasa-arvoisessa risteyksessä. Hidasta ja anna auton ajaa ensin.",
+    "source": "Tieliikennelaki 729/2018, 24 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "metsatie-1", "title": "Metsätie yöllä",
+    "scenarioId": "metsatie-night-meeting", "version": 11, "seed": 85,
+    "start": 420, "onset": 558, "deadline": 786,
+    "runs": [{ "ticks": 219, "gas": true }, { "ticks": 338, "gas": true, "highBeam": false }, { "ticks": 296, "gas": true, "highBeam": true }],
+    "explanation": "Vastaantulevan auton ohitettua kaukovalot valaisivat heijastimettoman jalankulkijan oikealla pientareella. Sovita nopeus näkyvyyteen ja jätä jalankulkijalle sivutilaa.",
+    "source": "Tieliikennelaki 729/2018, 5 ja 29 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  }
+]

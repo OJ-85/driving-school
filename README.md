@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Avaa harjoitusvalinnasta **Riskiklipit**. Katso liikennetilanne kuljettajan paikalta ja paina **Havaitsin vaaran** tai havaintonäppäintä (oletuksena F). Ensimmäinen painallus ratkaisee. Palautteessa voit verrata oman havaintosi ajankohtaa vaaran alkuun ja tutkia liikennetilannetta kuva kuvalta. Ajoissa havaitut tilanteet merkitään suoritetuiksi selaimeen.
+
 Harjoituksessa **Kohtaaminen pimeällä maantiellä** vaihdat kauko- ja lähivaloja (H) ja ilmoitat pientareen jalankulkijasta (F). Molemmat näppäimet voi vaihtaa asetuksissa. Uusinnan havaintovalikko vie suoraan valojen vaihtoon tai jalankulkijan havaintohetkeen.
 
 Valitse **Suojatie hämärässä** tai **Suojatie pimeässä** ja vertaa samaa Koivukadun ylitystä päivänvalossa ajettavaan harjoitukseen. Katulamput valaisevat tien reunoja ja lähivalot seuraavat autoa. Uusinnassa voit tarkistaa, missä jalankulkija tuli näkyviin.
@@ -170,6 +172,7 @@ playwright-cli run-code --filename tests/browser-winter-junction.js
 playwright-cli run-code --filename tests/browser-crossings.js
 playwright-cli run-code --filename tests/browser-crossing-light.js
 playwright-cli run-code --filename tests/browser-night-road.js
+playwright-cli run-code --filename tests/browser-hazard-clips.js
 playwright-cli run-code --filename tests/browser-turns.js
 playwright-cli run-code --filename tests/browser-turn-contacts.js
 playwright-cli run-code --filename tests/browser-roundabout.js

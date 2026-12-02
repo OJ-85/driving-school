@@ -6,6 +6,7 @@ import { HZ, junctions, lineZ, type Input } from './sim/intersection'
 import { junctionWinter, leftViewBlocked } from './content/winter-junction'
 import { priorityRoad } from './content/priority-road'
 import { createStreet } from './view/street'
+import { createHazardClips } from './view/hazard-clips'
 import { crossingTime } from './content/crossing-road'
 import { crossings } from './sim/crossing'
 import { nightRoad } from './sim/night-road'
@@ -147,8 +148,11 @@ try {
 } catch (error) {
   el('scene-error').hidden = false
   primary.disabled = true
+  el('open-clips').setAttribute('disabled','')
   console.error(error)
 }
+
+const clips = createHazardClips(() => { dirty = true },() => show(mode),() => controls.label('spotHazard'))
 
 async function preparePhysics() {
   const notice = el('physics-loading')
@@ -363,6 +367,16 @@ window.addEventListener('keydown', event => {
   if (controls.open || issueDialog.open || event.ctrlKey || event.metaKey || event.altKey) return
   const action = controls.action(event.code)
   if (!action) return
+  if (clips.active) {
+    if (clips.running && (action === 'spotHazard' || action === 'pause')) {
+      event.preventDefault()
+      if (!event.repeat) {
+        if (action === 'pause') clips.toggle()
+        else clips.mark()
+      }
+    }
+    return
+  }
   if (action === 'pause' && (mode === 'drive' || mode === 'paused')) {
     event.preventDefault()
     if (!event.repeat) show(mode === 'drive' ? 'paused' : 'drive')
@@ -586,10 +600,18 @@ function frame(time: number) {
         show('result')
       }
     }
-  } else if (mode === 'replay') review.advance(elapsed)
+  } else if (clips.active) clips.advance(elapsed)
+  else if (mode === 'replay') review.advance(elapsed)
   last = time
   if (dirty && render) {
-    if (mode === 'replay') {
+    if (clips.active) {
+      if (clips.frame) {
+        cockpit.hidden = instrument.hidden = false
+        instruments(clips.frame)
+        document.querySelector('canvas')!.setAttribute('aria-label','Riskiklipin ohjaamonäkymä')
+        render(clips.frame,'driver',true,clips.version)
+      }
+    } else if (mode === 'replay') {
       cockpit.hidden = instrument.hidden = review.camera !== 'driver'
       instruments(review.state)
       if (!developerView?.visible) render(review.state, review.camera, true,review.recording.version)

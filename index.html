@@ -71,7 +71,7 @@
       </section>
       <div id="scene-error" role="alert" hidden>3D-näkymän avaaminen epäonnistui. Käytä WebGL2:ta tukevaa selainta ja ota laitteistokiihdytys käyttöön.</div>
     </section>
-    <aside aria-label="Harjoituksen ohjeet">
+    <aside id="drive-panel" aria-label="Harjoituksen ohjeet">
       <nav id="learning-mode" aria-label="Harjoittelutapa">
         <button id="solo-mode" type="button" aria-pressed="true">Skenaariot</button>
         <button id="guided-mode" type="button" aria-pressed="false">Opetuspolku</button>
@@ -101,6 +101,7 @@
         </div>
         <p id="filter-count" role="status"></p>
         <button id="open-signs" type="button" class="secondary" aria-haspopup="dialog">Liikennemerkit</button>
+        <button id="open-clips" type="button" class="secondary" aria-controls="clip-panel">Riskiklipit</button>
       </div>
       <div class="section-label"><b aria-hidden="true"></b><span id="stage">Risteysharjoitus</span></div>
       <h1 id="title" tabindex="-1">Tasa-arvoinen risteys</h1>
@@ -210,6 +211,33 @@
       </section>
       <button id="open-issue" class="secondary" type="button" aria-haspopup="dialog">Ilmoita virheestä</button>
       <p class="notice">Peli täydentää ajo-opetusta. Pelitunnit eivät kerrytä lakisääteisiä ajotunteja.</p>
+    </aside>
+    <aside id="clip-panel" aria-labelledby="clip-title" hidden>
+      <h1 id="clip-title">Riskiklipit</h1>
+      <label for="clip-select">Valitse liikennetilanne</label>
+      <select id="clip-select"></select>
+      <p class="lead" id="clip-instructions">Katso tilannetta kuljettajan paikalta. Ilmoita, kun näet vaaran kehittyvän. Ensimmäinen painallus tallentuu.</p>
+      <p id="clip-status" role="status"></p>
+      <div class="clip-buttons">
+        <button id="clip-start" type="button">Käynnistä klippi</button>
+        <button id="clip-react" type="button" hidden>Havaitsin vaaran</button>
+        <button id="clip-pause" type="button" class="secondary" hidden>Tauko</button>
+      </div>
+      <section id="clip-feedback" hidden aria-labelledby="clip-result">
+        <h2 id="clip-result" tabindex="-1"></h2>
+        <p id="clip-explanation"></p>
+        <p><a id="clip-source"></a></p>
+        <label for="clip-seek">Tarkastele klippiä</label>
+        <input id="clip-seek" type="range" min="0" step="1" value="0">
+        <output for="clip-seek" id="clip-time"></output>
+        <div class="clip-buttons">
+          <button type="button" id="clip-cue" class="secondary">Näytä vaaran alku</button>
+          <button type="button" id="clip-response" class="secondary">Näytä oma havainto</button>
+        </div>
+      </section>
+      <p id="clip-progress"></p>
+      <p id="clip-storage" role="status" hidden>Edistymistä ei voitu tallentaa tai lukea selaimesta.</p>
+      <button id="clip-leave" type="button" class="secondary">Palaa harjoitusvalintaan</button>
     </aside>
   </main>
   <dialog id="sign-library" aria-labelledby="sign-heading">

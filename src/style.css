@@ -12,7 +12,19 @@ header{height:4.5rem;background:#172d29;color:#f7f7ed;display:flex;align-items:c
 #settings,#history,#issue-dialog,#sign-library{width:min(52rem,94vw);max-height:88svh;padding:clamp(1rem,3vw,2.2rem);border:1px solid #9faea1;border-radius:.75rem;background:#f6f7f1;color:#172d29}
 #settings::backdrop,#history::backdrop,#issue-dialog::backdrop,#sign-library::backdrop{background:#10241dcc}
 #settings,#issue-dialog{width:min(36rem,94vw)}
-#open-signs{margin-top:.55rem;font-size:.88rem}
+#open-signs,#open-clips{margin-top:.55rem;font-size:.88rem}
+body.clips-open .header-actions,body.clips-open #developer-view{display:none}
+body.clips-open .viewport{width:100%;height:auto;min-height:0;aspect-ratio:4/3;align-self:start}
+body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
+#clip-panel h1{margin-top:0}
+#clip-panel label{font-weight:650}
+#clip-panel p{line-height:1.5}
+.clip-buttons{display:grid;gap:.55rem}
+#clip-feedback{margin-top:1.25rem;border-top:1px solid #cdd5cd;padding-top:1.25rem}
+#clip-feedback h2{font-size:1.25rem}
+#clip-seek{width:100%;accent-color:#315f48}
+#clip-time{display:block;margin-bottom:.75rem;font-variant-numeric:tabular-nums}
+#clip-progress,#clip-storage{font-size:.9rem;color:#465a51}
 #sign-library label{display:block;font-weight:600;margin:1.2rem 0 .35rem}
 #sign-library ul{padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));gap:1rem .85rem}
 #sign-library li{display:flex;flex-direction:column;align-items:flex-start;gap:.22rem;border-top:1px solid #c5d0c6;padding-top:.8rem;font-size:.94rem;overflow-wrap:anywhere}
