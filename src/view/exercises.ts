@@ -8,7 +8,14 @@ import { cycleTurn, type CycleTurnState } from '../sim/cycle-turn'
 import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } from '../sim/crossing'
 import { departure, type DepartureState } from '../sim/departure'
 
+import { schoolZone } from '../sim/school-zone'
+
 export const exercises = {
+  school: {
+    id: schoolZone.id, title: schoolZone.title, kind: 'Nopeusharjoitus', place: 'Koulukatu', area: 'Koulun ympäristö',
+    scene: 'Koulukatu ja koulun portti', brief: schoolZone.brief, finished: 'Koulu ohitettu', collision: '',
+    review: 'Tarkista nopeutesi rajoitusmerkin ja koulun portin kohdalla.', other: '',
+  },
   street: {
     id: scenario.id, title: scenario.title, kind: 'Risteysharjoitus', place: scenario.street, area: 'Asuntoalue',
     scene: 'Koivukadun ja Lehmustien risteys', brief: 'Aja Koivukatua suoraan risteyksen yli. Tarkkaile sivukatuja ja sovita nopeutesi tilanteeseen.',

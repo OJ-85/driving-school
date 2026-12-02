@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Koulun kohta (MVP-skenaario 12, 7.2).** Koulukadulla nopeusrajoitus vaihtuu 40–30–40 km/h ja kaksi lasta lähestyy reunakiveä. Palaute erottaa merkin osoittaman rajoituksen harjoituksen 20 km/h:n tilannenopeustavoitteesta. Kaikki 12 MVP-skenaariota ovat nyt valittavissa. Seuraava viipale kytkee skenaarioita ohjattuihin oppitunteihin. Liikenneopettajan tarkistus ja viiden oppijan koe ovat avoimia.
+
 **Kohtaaminen kapealla kadulla (MVP-skenaario 11).** Pihlajakadulla on kolme pysäköityä autoa pelaajan puolella ja vastaan ajava auto. Pelaaja arvioi kohtaamisvälin, ohjaa autorivin ohi ja palaa omalle puolelleen. Palaute erittelee vastaantulijan jarrutuksen, kohtaamis- ja sivuvaran, osumat, merkinannon ja paluun. Väistämissääntö perustuu tieliikennelain 30 §:n 2 momenttiin. Harjoituksen omat tilatavoitteet ovat 0,8 m pysäköityyn ja 0,5 m vastaantulevaan autoon. Liikenneopettajan tarkistus on avoin.
 
 **Yksikaistainen kiertoliittymä (MVP-skenaario 10, 4.5 ja 7.8).** Puistoympyrässä on neljä haaraa, keskisaareke sekä B5- ja D2-merkit. Pelaaja ohjaa itse, väistää ympyrässä ajavaa autoa ja poistuu toisesta liittymästä Puistotielle. Palaute ja uusinta erottavat väistämisen, osuman, kiertosuunnan, ajolinjan, väärän poistumisliittymän ja suuntamerkin ajoituksen. Liikenneopettajan tarkistus on avoin.

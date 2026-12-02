@@ -4,6 +4,7 @@ import { junctions } from '../sim/intersection'
 import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
 import { narrowStreet } from '../sim/narrow-street'
+import { schoolZone, childrenAt } from '../sim/school-zone'
 import { roundabout, circulatingPose, armWidth } from '../sim/roundabout-road'
 import { roundaboutSigns } from './roundabout-signs'
 import { createCycleway } from './cycleway'
@@ -196,9 +197,9 @@ function crossingFurniture(screened: boolean) {
   return group
 }
 
-function pedestrian() {
+function pedestrian(coat = 0xab5a32, sleeve = 0xa45b38) {
   const person = new T.Group()
-  box(person, 0xab5a32, 0, 1.12, 0, 0.35, 0.57, 0.24)
+  box(person, coat, 0, 1.12, 0, 0.35, 0.57, 0.24)
   part(person, crown, 0xc49976, 0, 1.57, 0, 0.14, 0.18, 0.13)
   box(person, 0x42464a, 0, 1.7, 0, 0.26, 0.08, 0.24)
   const limbs = [-1, 1].map(side => {
@@ -207,12 +208,83 @@ function pedestrian() {
     shoulder.position.set(side * 0.21, 1.35, 0)
     box(hip, 0x354858, 0, -0.415, 0, 0.15, 0.83, 0.15)
     box(hip, 0x272c31, 0, -0.81, -0.045, 0.16, 0.11, 0.23)
-    box(shoulder, 0xa45b38, 0, -0.24, 0, 0.115, 0.5, 0.15)
+    box(shoulder, sleeve, 0, -0.24, 0, 0.115, 0.5, 0.15)
     person.add(hip, shoulder)
     return { hip, shoulder, side }
   })
   person.rotation.y = Math.PI / 2
   return { person, limbs }
+}
+
+function schoolGround() {
+  const ground = new T.Group()
+  const edge = schoolZone.roadHalfWidth
+  box(ground, 0x94ab78, 0, -0.34, 0, 320, 0.5, 320)
+  box(ground, 0x555f60, 0, -0.05, 0, edge * 2, 0.1, 200)
+  for (const side of [-1, 1]) {
+    box(ground, 0xbeb9a6, side * (edge + 1.5), 0.045, 0, 3, 0.13, 195)
+    for (let z = -76; z < 90; z += 19) {
+      if (side > 0 && Math.abs(z) < 30) continue
+      house(ground, side * 16, z, 0xd7c9a7, side * Math.PI / 2)
+      tree(ground, side * 9, z - 7, 1.05, false)
+    }
+  }
+  for (let z = -90; z <= 90; z += 9) box(ground, 0xe9e5d7, 0, 0.009, z, 0.1, 0.018, 3)
+  const gate = schoolZone.gateZ
+  box(ground, 0xbc7256, 18, 3, gate, 13, 6, 29)
+  box(ground, 0x516367, 18, 6.1, gate, 13.5, 0.3, 29.5)
+  for (let i = -3; i <= 3; i++) {
+    for (const y of [1.65, 4.35]) box(ground, 0x7fabb6, 11.46, y, gate + 3.8 * i, 0.12, 1.5, 2.4)
+  }
+  box(ground, 0x39716c, 11.4, 1.2, gate, 0.3, 2.4, 2.3)
+  box(ground, 0xe1b24f, 10.9, 2.75, gate, 1.8, 0.2, 3.4)
+  for (const side of [-1, 1]) {
+    const z = gate + side * 10
+    for (const y of [0.55, 1]) box(ground, 0x62735c, 7.1, y, z, 0.12, 0.11, 16)
+    for (let offset = -8; offset <= 8; offset += 2) box(ground, 0x62735c, 7.1, 0.55, z + offset, 0.13, 1.1, 0.14)
+  }
+
+  const scenery = batchWorld(ground)
+  function label(text: string, circle: boolean, x: number, y: number, z: number, w: number, h: number) {
+    const canvas = document.createElement('canvas')
+    canvas.width = 256
+    canvas.height = circle ? 256 : 80
+    const ctx = canvas.getContext('2d')!
+    if (circle) {
+      for (const [radius, color] of [[126, '#bc2324'], [100, '#ffdc4c']] as const) {
+        ctx.fillStyle = color
+        ctx.beginPath()
+        ctx.arc(128, 128, radius, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    } else {
+      ctx.fillStyle = '#294c46'
+      ctx.fillRect(0, 0, 256, 80)
+    }
+    ctx.fillStyle = circle ? '#171a19' : '#ffffff'
+    ctx.font = circle ? 'bold 138px sans-serif' : 'bold 54px sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(text, 128, canvas.height / 2 + 3)
+    const texture = new T.CanvasTexture(canvas)
+    texture.colorSpace = T.SRGBColorSpace
+    const panel = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: texture, alphaTest: 0.5 }))
+    panel.position.set(x, y, z)
+    scenery.add(panel)
+  }
+  label('KOULU', false, 14, 4.35, gate + 14.55, 4.8, 1.5)
+  for (const [z, limit] of [[schoolZone.startZ - 8, schoolZone.outerLimit], [schoolZone.entryZ, schoolZone.schoolLimit], [schoolZone.exitZ, schoolZone.outerLimit]]) {
+    box(scenery, 0x788385, edge + 0.55, 1.23, z, 0.09, 2.46, 0.09)
+    label(String(limit), true, edge + 0.55, 2.55, z + 0.06, 0.82, 0.82)
+  }
+  const children = [0xe8a33a, 0x458fa2].map((coat, index) => {
+    const child = pedestrian(coat, coat)
+    child.person.scale.setScalar(index ? 0.76 : 0.8)
+    box(child.person, index ? 0xb95445 : 0x384f83, 0, 1.15, 0.18, 0.32, 0.37, 0.18)
+    scenery.add(child.person)
+    return child
+  })
+  return { scenery, children }
 }
 
 function narrowStreetGround() {
@@ -343,6 +415,7 @@ export function createStreet(canvas: HTMLCanvasElement) {
   let wideStreet: T.Group | undefined
   let roundGround: T.Group | undefined
   let narrowGround: T.Group | undefined
+  let school: ReturnType<typeof schoolGround> | undefined
   let cycleway: ReturnType<typeof createCycleway> | undefined
   const crossingProps = new Map<string, T.Group>()
   const { person, limbs } = pedestrian()
@@ -383,6 +456,7 @@ export function createStreet(canvas: HTMLCanvasElement) {
     street.visible = state.world === 'street' || state.world === 'cycle-turn' || state.world === 'left-turn' || (state.world === 'crossing' && state.crossing === 'walking')
     if (roundGround) roundGround.visible = state.world === 'roundabout'
     if (narrowGround) narrowGround.visible = state.world === 'narrow-street'
+    if (school) school.scenery.visible = state.world === 'school'
     if (cycleway) cycleway.group.visible = state.world === 'cycle-turn'
     person.visible = state.world === 'crossing'
     for (const props of crossingProps.values()) props.visible = false
@@ -405,6 +479,20 @@ export function createStreet(canvas: HTMLCanvasElement) {
           sign.visible = true
         }
       }
+    } else if (state.world === 'school') {
+      if (!school) {
+        school = schoolGround()
+        scene.add(school.scenery)
+      }
+      const positions = childrenAt(state.walkingTicks, state.walkingSpeed)
+      school.children.forEach(({ person, limbs }, i) => {
+        const { x, z, stride } = positions[i]
+        person.position.set(x, 0.12, z)
+        for (const { hip, shoulder, side } of limbs) {
+          hip.rotation.x = side * stride * 0.38
+          shoulder.rotation.x = -side * stride * 0.34
+        }
+      })
     } else if (state.world === 'narrow-street') {
       if (!narrowGround) {
         narrowGround = narrowStreetGround()
@@ -478,7 +566,7 @@ export function createStreet(canvas: HTMLCanvasElement) {
     } else if (view === 'above') {
       camera.fov = 51
       camera.up.set(0, 0, -1)
-      const centerZ = state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
+      const centerZ = state.world === 'school' ? state.z - 7 : state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
       camera.position.set(3, Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), centerZ)
       camera.lookAt(3, 0, centerZ)
     } else {
