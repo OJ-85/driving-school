@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Koeajon itsearviointi (8.7).** Kun koeajo päättyy tai keskeytyy vaaratilanteeseen, pelaaja arvioi neljä osa-aluetta ennen tuloksen näyttämistä. Loppuraportti näyttää oman ja pelin arvion rinnakkain myös uusinnan jälkeen. Seuraava viipale tallentaa koehistorian ja näyttää kolmen peräkkäisen hyväksytyn koeajon valmiusmittarin (11.8).
+**Koehistoria ja valmiusmittari (11.8).** Edistymisnäkymä näyttää loppuun ajetut ja vaaratilanteeseen päättyneet koeajot, arvion perusteen, ajoajan ja itsearvioinnin. Tavoite on kolme peräkkäistä hyväksyttyä koeajoa. Hylätty koeajo katkaisee sarjan. Kesken jääneen itsearvioinnin voi täydentää historiassa. Seuraava viipale lisää pelaajan virheraportoinnin (16.6).
+
+**Koeajon itsearviointi (8.7).** Kun koeajo päättyy tai keskeytyy vaaratilanteeseen, pelaaja arvioi neljä osa-aluetta ennen tuloksen näyttämistä. Loppuraportti näyttää oman ja pelin arvion rinnakkain myös uusinnan jälkeen.
 
 **Opettajan huomautukset (8.5 ja 9.2).** Skenaarioissa ja opetuspolulla opettaja näyttää tilanteeseen liittyvän korjausohjeen samasta tapahtumasta, joka kirjataan ajopalautteeseen. Pelaaja voi valita kaikki huomautukset, vain vakavat virheet ja vaaratilanteet tai palautteen vasta ajon lopuksi. Koeajon palaute annetaan ajon jälkeen.
 

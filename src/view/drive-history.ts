@@ -9,7 +9,7 @@ const el = (id: string) => document.getElementById(id)!
 const date = new Intl.DateTimeFormat('fi-FI', { dateStyle: 'short', timeStyle: 'medium' })
 const decimal = (n: number) => n.toLocaleString('fi-FI', { maximumFractionDigits: 1 })
 
-export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number) => void, practice: (id: string) => void) {
+export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number) => void, practice: (id: string) => void, openExams: () => void) {
   const dialog = el('history') as HTMLDialogElement
   const picker = el('history-drive') as HTMLSelectElement
   const status = el('history-status')
@@ -89,7 +89,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     el('history-content').hidden = !rows.length
     if (!rows.length) return
     const { trends, weakest } = progressByArea(rows)
-    const body = dialog.querySelector('tbody')!
+    const body = el('history-trends').querySelector('tbody')!
     body.replaceChildren(...trends.map(trend => {
       const tr = document.createElement('tr'), name = document.createElement('th')
       name.scope = 'row'
@@ -128,6 +128,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
 
   async function open(selectedId?: string) {
     if (!dialog.open) dialog.showModal()
+    openExams()
     const request = ++generation
     status.textContent = 'Luetaan ajohistoriaa…'
     el('history-content').hidden = true

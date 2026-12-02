@@ -12,6 +12,7 @@ import { createLessonPath, type Mode } from './view/lesson-path'
 import { createScenarioPicker } from './view/scenario-picker'
 import { driveReport } from './learning/history'
 import { createDriveHistory } from './view/drive-history'
+import { createExamHistory } from './view/exam-history'
 import { isCheck } from './sim/observation'
 import type { Action } from './controls/bindings'
 import { createSettings } from './view/settings'
@@ -23,8 +24,8 @@ import { assess } from './learning/assessment'
 import { roadCue } from './sim/exam-route'
 import { route, streetIndex } from './sim/exam-road'
 import { examRoadLesson } from './view/exercises'
-import { examStages, examVerdict, type ExamStageResult } from './learning/exam'
-import { createSelfAssessment, showExamReport, type SelfAssessment } from './view/exam'
+import { examAttempt, examStages, examVerdict, type ExamAttempt, type ExamStageResult } from './learning/exam'
+import { createSelfAssessment, showExamReport } from './view/exam'
 
 const el = (id: string) => document.getElementById(id)!
 const primary = el('primary') as HTMLButtonElement
@@ -58,10 +59,12 @@ const exercise = el('exercise') as HTMLSelectElement
 const picker = createScenarioPicker(exercise, () => { resetDrive(); show('ready') })
 let state = startSession(exercise.value, scenario.seed)
 let exam: ExamStageResult[] | undefined
-let selfAssessment: SelfAssessment = new Map()
-const resetSelfAssessment = createSelfAssessment(answers => {
-  if (mode !== 'self-assessment') return
-  selfAssessment = answers
+let currentAttempt: ExamAttempt | undefined
+const examHistory = createExamHistory()
+const resetSelfAssessment = createSelfAssessment('self-assessment', answers => {
+  if (mode !== 'self-assessment' || !currentAttempt) return
+  currentAttempt = { ...currentAttempt, answers }
+  examHistory.record(currentAttempt)
   show('result')
   el('title').focus()
 })
@@ -90,7 +93,7 @@ const history = createDriveHistory((record, report, tick) => {
   el('stage').textContent = 'Tallennettu uusinta'
   primary.textContent = 'Palaa edistymiseen'
   el('play').focus()
-}, path.openStandalone)
+}, path.openStandalone, examHistory.open)
 let render: ReturnType<typeof createStreet>
 try {
   render = createStreet(document.querySelector('canvas')!, () => media.low)
@@ -157,13 +160,13 @@ function show(next: Mode) {
   path.render(next, state)
   el('exam-mode').setAttribute('aria-pressed', String(!!exam))
   el('exam-report').hidden = !exam || next !== 'result'
-  if (exam) renderExam(next, exam)
+  if (exam && !archived) renderExam(next, exam)
 }
 
 function renderExam(next: Mode, stages: ExamStageResult[]) {
   const stage = examStages[Math.min(stages.length, examStages.length - 1)]
   el('solo-mode').setAttribute('aria-pressed', 'false')
-  el('open-history').hidden = true
+  el('open-history').hidden = !(next === 'result' || next === 'ready' && !stages.length)
   el('exercise-picker').hidden = true
   el('sample').hidden = el('review').hidden = true
   el('learning-mode').hidden = !(next === 'result' || next === 'ready' && !stages.length)
@@ -178,7 +181,7 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
     el('feedback').hidden = true
     el('stage').textContent = 'Koeajon palaute'
     primary.textContent = 'Uusi koeajo'
-    showExamReport(stages, selfAssessment, index => {
+    showExamReport(stages, currentAttempt!, index => {
       review.open(stages[index].record)
       show('replay')
       el('title').textContent = examStages[index].title
@@ -392,6 +395,8 @@ function frame(time: number) {
       if (exam) {
         exam.push({ assessment: assess(state), outcome: state.outcome, record: recording })
         if (examVerdict(exam).complete) {
+          currentAttempt = examAttempt(exam)
+          examHistory.record(currentAttempt)
           resetSelfAssessment()
           show('self-assessment')
           el('title').focus()

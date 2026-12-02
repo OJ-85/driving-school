@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { assess } from '../src/learning/assessment'
-import { examStages, examVerdict, type ExamStageResult } from '../src/learning/exam'
+import { examAttempt, examReadiness, examStages, examVerdict, type ExamAttempt, type ExamStageResult } from '../src/learning/exam'
 import { advanceSession, newRecording, reconstruct, startSession, type Session } from '../src/sim/replay'
 import { neutral, type Input } from '../src/sim/vehicle'
 
@@ -49,6 +49,26 @@ describe('fixed residential exam', () => {
     expect(result.complete).toBe(true)
     expect(result.reason).toMatch(/keskeytti/)
     expect(result.scores.map(row => row.grade)).toEqual([null, 1, 3, 3])
+  })
+  it('archives a terminal verdict and rejects attempts still underway', () => {
+    const inspection = drive(0)
+    expect(() => examAttempt([inspection])).toThrow('kesken')
+    const stages = [inspection, drive(1, () => ({ gas: true }))]
+    const saved = examAttempt(stages)
+    expect(saved).toMatchObject({ scores: examVerdict(stages).scores, reason: examVerdict(stages).reason,
+      ticks: stages[0].record.inputs.length + stages[1].record.inputs.length })
+    expect(saved.answers).toBeUndefined()
+  })
+  it('counts consecutive passes by finish time and restarts after a failure', () => {
+    const pass = (endedAt: number): ExamAttempt => ({ id: String(endedAt), endedAt, ticks: 20,
+      scores: [], reason: null, answers: new Map() })
+    const failure = { ...pass(4), reason: 'Keskeytys' }
+    expect(examReadiness([])).toBe(0)
+    expect(examReadiness([pass(2), pass(1)])).toBe(2)
+    expect(examReadiness([pass(3), pass(1), pass(5), pass(2)])).toBe(3)
+    expect(examReadiness([pass(1), failure, pass(3), pass(2)])).toBe(0)
+    expect(examReadiness([pass(1), pass(6), failure, pass(5)])).toBe(2)
+    expect(examReadiness([pass(3), { ...failure, answers: undefined }])).toBeNull()
   })
   it('ends an unfinished task without awarding a pass', () => {
     expect(examVerdict([drive(0, () => ({}))])).toMatchObject({ complete: true, reason: 'Annettu tehtävä jäi kesken.' })

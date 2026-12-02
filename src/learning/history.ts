@@ -13,10 +13,14 @@ export interface DriveReport {
   assessment: ReturnType<typeof assess>
 }
 
+export function newReportId() {
+  // getRandomValues is also available on local-network HTTP previews.
+  return Array.from(crypto.getRandomValues(new Uint32Array(4)), word => word.toString(16).padStart(8, '0')).join('')
+}
+
 export function driveReport(s: Session, scenarioId: string, title: string, lesson?: number): DriveReport {
   if (s.outcome === 'driving') throw new Error('Ajoharjoitus on kesken.')
-  // getRandomValues is also available on local-network HTTP previews.
-  const id = Array.from(crypto.getRandomValues(new Uint32Array(4)), word => word.toString(16).padStart(8, '0')).join('')
+  const id = newReportId()
   return { id, endedAt: Date.now(), scenarioId, title, lesson, ticks: s.tick, outcome: s.outcome, assessment: assess(s) }
 }
 
@@ -45,7 +49,8 @@ export function unpackReplay(saved: SavedReplay): Recording {
     inputs: saved.runs.flatMap(run => Array<Input>(run.ticks).fill(run.input)) }
 }
 
-export function newestFirst(a: DriveReport, b: DriveReport) {
+type DatedReport = Pick<DriveReport, 'endedAt' | 'id'>
+export function newestFirst(a: DatedReport, b: DatedReport) {
   return b.endedAt - a.endedAt || b.id.localeCompare(a.id)
 }
 

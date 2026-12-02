@@ -57,7 +57,7 @@ async page => {
     await button('Päätä tarkastus').click()
     await learner.locator('#history-save-status').waitFor()
     const beforeRetry = await learner.evaluate(() => new Promise((resolve, reject) => {
-      const open = indexedDB.open('ajovuoro', 2)
+      const open = indexedDB.open('ajovuoro')
       open.onerror = () => reject(open.error)
       open.onsuccess = () => {
         const db = open.result
