@@ -89,6 +89,14 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #feedback p{font-size:.94rem;color:#374d42;margin:.5rem 0}
 #assessment{margin:1rem 0;border-block:1px solid #cdd5cd;padding:.7rem 0}
 #assessment summary{cursor:pointer;font-weight:650}
+#self-assessment label{display:block;font-weight:600;margin-top:.85rem}
+#self-assessment button{width:100%;margin-top:1rem}
+.exam-comparison{width:100%;border-collapse:collapse;font-size:.92rem;margin:1.2rem 0}
+.exam-comparison caption{text-align:left;font-size:1rem;font-weight:700;margin-bottom:.5rem}
+.exam-comparison th,.exam-comparison td{padding:.45rem .3rem;text-align:left;border-bottom:1px solid #cdd5cd}
+.exam-comparison thead{font-size:.84rem;color:#465a51}
+.exam-comparison tbody th{width:54%;font-weight:550}
+.exam-comparison td{font-variant-numeric:tabular-nums}
 #area-grades{margin:.5rem 0}
 #area-grades>div{display:block;border-bottom:1px solid #dfe4dc;padding:.45rem 0}
 #area-grades dt{display:flex;align-items:baseline;justify-content:space-between;gap:.55rem}

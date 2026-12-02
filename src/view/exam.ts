@@ -1,17 +1,53 @@
 import { examStages, examVerdict, type ExamStageResult } from '../learning/exam'
+import { areas, type Area, type Grade } from '../learning/assessment'
 import { HZ } from '../sim/vehicle'
 
 const el = (id: string) => document.getElementById(id)!
 
-export function showExamReport(stages: ExamStageResult[], openReplay: (index: number) => void) {
+export type SelfAssessment = ReadonlyMap<Area, Grade | null>
+
+export function createSelfAssessment(submit: (answers: SelfAssessment) => void) {
+  const form = el('self-assessment') as HTMLFormElement
+  const fields = el('self-assessment-fields')
+  const ratings = ['1 · Tarvitsen paljon harjoitusta', '2', '3', '4', '5 · Hallitsen itsenäisesti']
+  const inputs = areas.map((area, index) => {
+    const label = document.createElement('label')
+    label.textContent = area
+    const select = document.createElement('select')
+    select.id = 'self-rating-' + index
+    label.htmlFor = select.id
+    select.required = true
+    select.add(new Option('Valitse arvio', ''))
+    ratings.forEach((text, index) => select.add(new Option(text, String(index + 1))))
+    select.add(new Option('En osaa arvioida', 'unsure'))
+    fields.append(label, select)
+    return select
+  })
+  form.addEventListener('submit', event => {
+    event.preventDefault()
+    const answers = new Map<Area, Grade | null>()
+    inputs.forEach((select, index) => {
+      answers.set(areas[index], select.value === 'unsure' ? null : Number(select.value) as Grade)
+    })
+    submit(answers)
+  })
+  return () => form.reset()
+}
+
+export function showExamReport(stages: ExamStageResult[], answers: SelfAssessment, openReplay: (index: number) => void) {
   const { scores, reason } = examVerdict(stages)
   const seconds = Math.round(stages.reduce((ticks, stage) => ticks + stage.record.inputs.length, 0) / HZ)
   el('title').textContent = reason ? 'Koeajo hylätty' : 'Koeajo hyväksytty'
   el('description').textContent = (reason ?? 'Suoritit koko koeajon.') +
     ' Ajoaika ' + Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' s.'
   el('exam-grades').replaceChildren(...scores.map(({ area, grade }) => {
-    const row = document.createElement('li')
-    row.textContent = area + ' · ' + (grade ?? 'Ei havaintoa')
+    const row = document.createElement('tr')
+    const label = document.createElement('th')
+    label.scope = 'row'
+    label.textContent = area
+    row.append(label)
+    row.insertCell().textContent = String(answers.get(area) ?? 'En osaa arvioida')
+    row.insertCell().textContent = String(grade ?? 'Ei havaintoa')
     return row
   }))
   el('exam-runs').replaceChildren(...stages.map(({ assessment }, index) => {

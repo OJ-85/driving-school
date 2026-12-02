@@ -6,7 +6,7 @@
 
 Avaa **Skenaariot → Suodata harjoituksia**, kun haluat harjoitella tiettyä aihetta tai arvioitavaa osa-aluetta. Esimerkiksi suojatieharjoituksista ennakointia arvioidaan tehtävässä, jossa pysähtynyt pakettiauto peittää näkyvyyden. **Tyhjennä suodattimet** palauttaa koko valikoiman.
 
-**Koeajo** alkaa lähtötarkastuksesta. Aja kuuden asuinkadun kautta varikolle, pysähdy keltaiseen ruutuun ja peruuta siniseen. Kiinteä reitti on 7,68 km ja kestää noin 15 minuuttia ajotavasta riippuen. Kadulla auto seuraa omaa kaistaansa. Varikolla käytät ohjausta ja vaihteita itse. Loppupalautteessa voit tarkistaa neljän osa-alueen arviot ja toistaa koko katuosuuden sekä pysäköinnin samalta aikajanalta.
+**Koeajo** alkaa lähtötarkastuksesta. Aja kuuden asuinkadun kautta varikolle, pysähdy keltaiseen ruutuun ja peruuta siniseen. Kiinteä reitti on 7,68 km ja kestää noin 15 minuuttia ajotavasta riippuen. Kadulla auto seuraa omaa kaistaansa. Varikolla käytät ohjausta ja vaihteita itse. Arvioi ennen tuloksen avaamista oma suoriutumisesi neljällä osa-alueella. Voit valita myös ”En osaa arvioida”. Loppupalautteessa voit verrata omaa arviotasi pelin arvioon ja toistaa koko katuosuuden sekä pysäköinnin samalta aikajanalta.
 
 Suomenkielisen ajoharjoittelupelin ensimmäinen ympäristö on Koivukadun tasa-arvoinen risteys. Aja suoraan risteyksen yli, tarkista sivukadut ja sovita nopeutesi oikealta tulevaan liikenteeseen. Harjoitus käynnistyy selaimen **Aloita harjoitus** -painikkeesta. Oletusasetuksilla ylänuoli käyttää kaasua, alanuoli jarrua ja sivunuolet kääntävät katsetta. Esc keskeyttää ajon tauolle. Voit vaihtaa ajon ja tauon näppäimet yläpalkin **Asetukset**-painikkeesta. Muutos päivittyy ajovihjeisiin ja tallentuu tähän selaimeen.
 

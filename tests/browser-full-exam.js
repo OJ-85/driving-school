@@ -42,7 +42,7 @@ async page => {
         if (up !== gas) {key('ArrowUp',up); gas = up}
         if (down !== brake) {key('ArrowDown',down); brake = down}
       }
-      for (let i=0; i<8800 && byId('exam-report').hidden; i++) {
+      for (let i=0; i<8800 && byId('self-assessment').hidden; i++) {
         const d = Number(byId('trip').textContent.replace(/\D/g,''))
         const speed = Number(byId('speed').textContent)/3.6
         streets.add(byId('place').textContent)
@@ -76,12 +76,16 @@ async page => {
         frame()
         if (i%80 === 0) await new Promise(resolve => setTimeout(resolve,0))
       }
+      if (byId('title').textContent !== 'Arvioi oma ajosi' || !byId('exam-report').hidden) throw new Error('Expected self-assessment before the clean exam result')
+      for (const select of byId('self-assessment').querySelectorAll('select')) select.value = '1'
+      byId('self-assessment').requestSubmit()
+      const grades = Array.from(byId('exam-grades').rows, row => [row.cells[1].textContent, row.cells[2].textContent])
       return { title: byId('title').textContent, duration: byId('description').textContent,
-        grades: byId('exam-grades').textContent, report: byId('exam-runs').textContent,
+        grades, report: byId('exam-runs').textContent,
         streets: [...streets], parkingFrames, distance: byId('trip').textContent }
     })
     if (run.title !== 'Koeajo hyväksytty' || run.streets.length !== 6 || !run.parkingFrames ||
-      (run.grades.match(/· 5/g) || []).length !== 4) throw new Error(JSON.stringify(run))
+      run.grades.length !== 4 || run.grades.some(([own, game]) => own !== '1' || game !== '5')) throw new Error(JSON.stringify(run))
     await learner.evaluate(() => {
       document.querySelector('#exam-runs li:last-child button').click()
       const timeline = document.getElementById('timeline')
