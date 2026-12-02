@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Avaa **Teoriaharjoitus** ja vastaa kuuteen kysymykseen. Mukana on kaksi monivalintaa, kaksi kyllä/ei-väittämää pelimaailman kuvista ja kaksi toistettavaa riskitilannetta. Jokaisesta vastauksesta saa selityksen ja lakiviitteen. Kierroksen lopussa näet tuloksen kysymystyypeittäin ja voit kerrata väärin vastatut.
+
 Avaa **Liikennemerkit**, valitse merkkiryhmä ja paina **Harjoittele merkkejä**. Kierroksella tunnistat enintään kahdeksan merkkiä. Saat vastauksesta selityksen ja lakiviitteen. Tuloksista pääset kertaamaan väärin vastatut. Selain muistaa oikein tunnistetut merkit, ja seuraava kierros suosii jäljellä olevia.
 
 Avaa harjoitusvalinnasta **Riskiklipit**. Katso liikennetilanne kuljettajan paikalta ja paina **Havaitsin vaaran** tai havaintonäppäintä (oletuksena F). Ensimmäinen painallus ratkaisee. Palautteessa voit verrata oman havaintosi ajankohtaa vaaran alkuun ja tutkia liikennetilannetta kuva kuvalta. Ajoissa havaitut tilanteet merkitään suoritetuiksi selaimeen.
@@ -181,6 +183,7 @@ playwright-cli run-code --filename tests/browser-roundabout.js
 playwright-cli run-code --filename tests/browser-roundabout-navigation.js
 playwright-cli run-code --filename tests/browser-traffic-signs.js
 playwright-cli run-code --filename tests/browser-sign-practice.js
+playwright-cli run-code --filename tests/browser-theory.js
 playwright-cli run-code --filename tests/browser-narrow-street.js
 playwright-cli run-code --filename tests/browser-signed-meetings.js
 playwright-cli run-code --filename tests/browser-priority-road.js

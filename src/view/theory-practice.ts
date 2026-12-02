@@ -1,0 +1,174 @@
+import { kindNames, theoryBank, theoryLaw, type TheoryQuestion } from '../content/theory'
+import { clipFrames, hazardClips } from '../learning/hazard-clips'
+import { readProgress, savePassedTask } from '../learning/progress'
+import { answers, submitTheory, theoryKinds, theoryPassKey, theoryRound, type TheoryItem } from '../learning/theory'
+import { prepareCollisions } from '../sim/collisions'
+import { needsCollisionEngine, supportedReplayVersion, type Session } from '../sim/replay'
+import { HZ } from '../sim/vehicle'
+
+const el = (id: string) => document.getElementById(id)!
+const button = (id: string) => el(id) as HTMLButtonElement
+
+export function createTheoryPractice(redraw: () => void, restore: () => void, canRender: () => boolean) {
+  const panel = el('theory-panel'), heading = el('theory-question'), feedback = el('theory-feedback')
+  const description = el('theory-description') as HTMLDetailsElement
+  const form = el('theory-form') as HTMLFormElement, options = el('theory-answers') as HTMLFieldSetElement
+  const play = button('theory-play'), submit = button('theory-submit'), next = button('theory-next')
+  const again = button('theory-new'), repeat = button('theory-repeat'), scores = el('theory-scores')
+  const mediaStatus = el('theory-media-status'), passed = new Set<string>()
+  let round: TheoryItem[] = [], index = 0, generation = 0
+  let frames: Session[] = [], position = 0, version = 1, playing = false
+
+  function stopMedia() {
+    generation++
+    playing = false
+    frames = []
+    position = 0
+    description.open = false
+    description.hidden = play.hidden = mediaStatus.hidden = true
+    document.body.classList.add('theory-text')
+  }
+
+  async function scene(question: Exclude<TheoryQuestion,{kind:'text'}>) {
+    const current = generation
+    description.querySelector('p')!.textContent = question.scene.description
+    description.hidden = mediaStatus.hidden = false
+    mediaStatus.textContent = 'Ladataan liikennetilannetta…'
+    try {
+      const clip = hazardClips.find(entry => entry.id === question.scene.clip)
+      if (!canRender() || !clip || !supportedReplayVersion(clip.version)) throw Error()
+      if (needsCollisionEngine(clip.version)) await prepareCollisions()
+      if (current !== generation) return
+      frames = clipFrames(clip)
+      position = question.kind === 'picture' ? question.tick - clip.start : 0
+      if (!frames[position]) throw Error()
+      version = clip.version
+      document.body.classList.remove('theory-text')
+      mediaStatus.hidden = true
+      play.hidden = question.kind !== 'risk'
+      play.textContent = 'Toista tilanne'
+      redraw()
+    } catch {
+      if (current !== generation) return
+      description.open = true
+      mediaStatus.textContent = '3D-näkymä ei ole käytettävissä. Voit vastata sanallisen kuvauksen avulla.'
+    }
+  }
+
+  function showQuestion() {
+    stopMedia()
+    const {question,order} = round[index]
+    form.hidden = false
+    feedback.hidden = next.hidden = repeat.hidden = again.hidden = scores.hidden = true
+    el('theory-counter').textContent = kindNames[question.kind] + ' · ' + (index+1) + '/' + round.length
+    heading.textContent = question.prompt
+    const legend = options.querySelector('legend')!
+    options.replaceChildren(legend,...order.map(i => {
+      const row = document.createElement('label'), radio = document.createElement('input')
+      radio.type = 'radio'
+      radio.name = 'theory-answer'
+      radio.value = String(i)
+      radio.required = true
+      row.append(radio,document.createTextNode(answers(question)[i]))
+      return row
+    }))
+    options.disabled = submit.hidden = false
+    submit.disabled = true
+    if (question.kind !== 'text') void scene(question)
+    heading.focus()
+  }
+  function begin(pool: TheoryQuestion[]) {
+    round = theoryRound(passed,pool)
+    index = 0
+    showQuestion()
+  }
+  el('open-theory').addEventListener('click',async () => {
+    panel.hidden = false
+    el('drive-panel').hidden = true
+    document.body.classList.add('clips-open','theory-text')
+    const request = ++generation
+    heading.textContent = 'Teoriaharjoitus'
+    heading.focus()
+    try { for (const key of await readProgress()) passed.add(key) }
+    catch { el('theory-storage').hidden = false }
+    if (request === generation) begin(theoryBank)
+  })
+  options.addEventListener('change',() => { submit.disabled = false })
+  form.addEventListener('submit',event => {
+    event.preventDefault()
+    const item = round[index], selected = new FormData(form).get('theory-answer')
+    if (!item || selected === null || !submitTheory(item,Number(selected))) return
+    const {question} = item, correct = item.answer === question.correct
+    if (correct) {
+      const key = theoryPassKey(question.id)
+      passed.add(key)
+      void savePassedTask(key).catch(() => { el('theory-storage').hidden = false })
+    }
+    options.disabled = submit.hidden = true
+    feedback.hidden = next.hidden = false
+    el('theory-verdict').textContent = (correct ? 'Oikein. ' : 'Oikea vastaus on: ') + answers(question)[question.correct]
+    el('theory-reason').textContent = question.explanation
+    const law = el('theory-law') as HTMLAnchorElement
+    law.href = theoryLaw
+    law.textContent = 'Tieliikennelaki 729/2018, ' + question.section
+    next.textContent = index+1 === round.length ? 'Näytä kierroksen tulos' : 'Seuraava kysymys'
+    el('theory-verdict').focus()
+  })
+  next.addEventListener('click',() => {
+    if (round[index]?.answer === undefined) return
+    index++
+    if (index < round.length) { showQuestion(); return }
+    stopMedia()
+    form.hidden = next.hidden = feedback.hidden = true
+    scores.hidden = again.hidden = false
+    const right = (items: TheoryItem[]) => items.filter(item => item.answer === item.question.correct).length
+    scores.replaceChildren(...theoryKinds.flatMap(kind => {
+      const items = round.filter(item => item.question.kind === kind)
+      if (!items.length) return []
+      const li = document.createElement('li')
+      li.textContent = kindNames[kind] + ' · ' + right(items) + '/' + items.length
+      return [li]
+    }))
+    heading.textContent = right(round) + '/' + round.length + ' oikein'
+    el('theory-counter').textContent = 'Kierroksen tulos'
+    repeat.hidden = right(round) === round.length
+    heading.focus()
+  })
+  again.addEventListener('click',() => begin(theoryBank))
+  repeat.addEventListener('click',() => begin(round.filter(item => item.answer !== item.question.correct).map(item => item.question)))
+  el('theory-leave').addEventListener('click',() => {
+    stopMedia()
+    panel.hidden = form.hidden = feedback.hidden = next.hidden = repeat.hidden = again.hidden = scores.hidden = true
+    el('theory-counter').textContent = ''
+    document.body.classList.remove('clips-open','theory-text')
+    el('drive-panel').hidden = false
+    round = []
+    restore()
+    el('open-theory').focus()
+  })
+  function pause() {
+    if (!playing) return
+    playing = false
+    play.textContent = position >= frames.length-1 ? 'Toista uudelleen' : 'Jatka toistoa'
+  }
+  play.addEventListener('click',() => {
+    if (playing) { pause(); return }
+    if (position >= frames.length-1) position = 0
+    playing = true
+    play.textContent = 'Tauko'
+    redraw()
+  })
+  window.addEventListener('blur',pause)
+  document.addEventListener('visibilitychange',() => { if (document.hidden) pause() })
+  return {
+    get active() { return !panel.hidden },
+    get frame() { return frames[Math.floor(position)] },
+    get version() { return version },
+    advance(elapsed: number) {
+      if (!playing) return
+      position = Math.min(position + elapsed*HZ,frames.length-1)
+      if (position >= frames.length-1) pause()
+      redraw()
+    },
+  }
+}

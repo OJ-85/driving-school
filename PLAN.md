@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Teoriaharjoituksen kysymysmoottori (14.1).** Yhdeksän aloituskysymystä kattavat kolme kysymystyyppiä. Kuvakysymyksen lähde on tallennetun ajon määrätty simulaatioaskel, riskikysymys toistaa koko leikkeen. Molemmilla on sanallinen kuvaus. Harjoitus suosii vielä oppimattomia kysymyksiä ja näyttää tulokset erikseen kullekin tyypille. Laajat kysymyspankit, teoriakoe ja sisällön asiantuntijatarkistus ovat erillisiä työvaiheita.
+
 **Liikennemerkkiharjoitus (14.7).** Tunnistuskierros käyttää merkkikirjaston kaikkia 44 kuvaa. Ryhmävalinta rajaa kysyttävät merkit. Kuvan sanallinen kuvaus välittää kuvion myös ruudunlukijalle. Neljän vaihtoehdon kysymyksen palaute näyttää oikean merkityksen, selityksen ja merkkikohtaisen lakiviitteen. Kierroksen lopussa voi kerrata väärin vastatut. IndexedDB:hen tallennetut onnistumiset ohjaavat seuraavien kierrosten valintaa.
 
 **Riskientunnistusklipit (13.3).** Kolme käsikirjoitettua ajoa renderöidään pelin omasta maailmasta kuljettajan paikalta. Oppija ilmoittaa ensimmäisen havaintonsa painikkeella tai asetusten havaintonäppäimellä. Kukin klippi määrittelee havaintoikkunansa alkuperäisen ajon 60 Hz:n aikajanalla. Palaute erottaa ajoissa, varhain ja myöhään tehdyn sekä puuttuvan havainnon. Aikajana avautuu vasta palautteessa. Ajoissa tunnistetut tilanteet säilyvät IndexedDB:ssä.

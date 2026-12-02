@@ -1,0 +1,51 @@
+import { describe,expect,it } from 'vitest'
+import { theoryBank } from '../src/content/theory'
+import { hazardClips } from '../src/learning/hazard-clips'
+import { answers, submitTheory, theoryKinds, theoryPassKey, theoryRound } from '../src/learning/theory'
+
+describe('mixed theory practice',() => {
+  it('has unique ids, distinct choices, valid answers, explanations and source frames',() => {
+    expect(new Set(theoryBank.map(q => q.id)).size).toBe(theoryBank.length)
+    for (const q of theoryBank) {
+      expect(q.prompt.length).toBeGreaterThan(10)
+      expect(q.explanation.length).toBeGreaterThan(20)
+      expect(q.section).toMatch(/\d+ §$/)
+      expect(answers(q)[q.correct]).toBeTruthy()
+      expect(new Set(answers(q)).size).toBe(answers(q).length)
+      if (q.kind === 'text') continue
+      expect(q.scene.description.length).toBeGreaterThan(20)
+      const clip = hazardClips.find(entry => entry.id === q.scene.clip)!
+      expect(clip).toBeDefined()
+      if (q.kind === 'picture') {
+        expect(Number.isInteger(q.tick)).toBe(true)
+        expect(q.tick).toBeGreaterThanOrEqual(clip.start)
+        expect(q.tick).toBeLessThanOrEqual(clip.runs.reduce((ticks,run) => ticks+run.ticks,0))
+      }
+    }
+  })
+  it('mixes two distinct cards per format and prioritizes unlearned material',() => {
+    const pool = theoryBank, passed = new Set(theoryKinds.map(kind => theoryPassKey(pool.find(q => q.kind === kind)!.id)))
+    for (const random of [() => 0,() => 0.99]) {
+      const round = theoryRound(passed,pool,random)
+      expect(new Set(round.map(item => item.question.id)).size).toBe(6)
+      for (const half of [round.slice(0,3),round.slice(3)]) expect(new Set(half.map(item => item.question.kind))).toEqual(new Set(theoryKinds))
+      for (const {order,question} of round) {
+        expect(passed.has(theoryPassKey(question.id))).toBe(false)
+        expect([...order].sort()).toEqual(answers(question).map((_,i) => i))
+        if (question.kind === 'picture') expect(order).toEqual([0,1])
+      }
+    }
+  })
+  it('accepts a valid answer once and starts an unanswered retry on exactly the missed cards',() => {
+    const [item] = theoryRound(new Set())
+    expect(submitTheory(item,-1)).toBe(false)
+    const wrong = item.order.find(i => i !== item.question.correct)!
+    expect(submitTheory(item,wrong)).toBe(true)
+    expect(submitTheory(item,item.question.correct)).toBe(false)
+    expect(item.answer).toBe(wrong)
+    const retry = theoryRound(new Set(),[item.question])
+    expect(retry).toHaveLength(1)
+    expect(retry[0].answer).toBeUndefined()
+    expect(submitTheory(retry[0],item.question.correct)).toBe(true)
+  })
+})

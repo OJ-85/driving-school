@@ -1,3 +1,4 @@
+import { shuffled } from './shuffle'
 import cards from '../content/sign-practice.json'
 import names from '../content/traffic-signs.json'
 import type { SignId } from '../content/traffic-signs'
@@ -22,16 +23,7 @@ const similar: SignId[][] = [
   ['D1.1','D3.1','D2'], ['D4','D5','D6'], ['E22','E23','E24','E25'],
   ['H23.1','H23.2','A18','B7'],
 ]
-function shuffled<T>(items: readonly T[], random: () => number) {
-  const copy = [...items]
-  for (let i=copy.length-1; i>0; i--) {
-    const j = Math.floor(random()*(i+1))
-    const value = copy[i]
-    copy[i] = copy[j]
-    copy[j] = value
-  }
-  return copy
-}
+
 export interface SignQuestion {
   id: SignId
   choices: SignId[]
