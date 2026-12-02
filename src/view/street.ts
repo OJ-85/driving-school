@@ -2,6 +2,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions } from '../sim/intersection'
 import { junctionSign } from './junction-sign'
+import { createCycleway } from './cycleway'
 import { course } from '../sim/practice'
 import { departure } from '../sim/departure'
 import { crossings } from '../sim/crossing'
@@ -136,8 +137,8 @@ function makeWorld(parkingBay = false, passingLane = false) {
     for (let i = 0; i < 4; i++) {
       const z = sign * (10 + i * 24)
       const offset = passingLane && sign === 1 ? 3.6 : 0
-      box(world, 0x889898, sign * 5.9 + offset, 3.45, z, 0.16, 6.9, 0.16)
-      box(world, 0x889898, sign * 5.2 + offset, 6.85, z, 1.55, 0.13, 0.14)
+      box(world, 0x889898, sign * 6.6 + offset, 3.45, z, 0.16, 6.9, 0.16)
+      box(world, 0x889898, sign * 5.5 + offset, 6.85, z, 2.3, 0.13, 0.14)
       box(world, 0x425057, sign * 4.4 + offset, 6.78, z, 0.75, 0.16, 0.34)
     }
   }
@@ -277,6 +278,7 @@ export function createStreet(canvas: HTMLCanvasElement) {
   let curbStreet: T.Group | undefined
   let practice: T.Group | undefined
   let wideStreet: T.Group | undefined
+  let cycleway: ReturnType<typeof createCycleway> | undefined
   const crossingProps = new Map<string, T.Group>()
   const { person, limbs } = pedestrian()
   scene.add(person)
@@ -303,7 +305,8 @@ export function createStreet(canvas: HTMLCanvasElement) {
       renderer.setSize(width, height, false)
       camera.aspect = width / height
     }
-    street.visible = state.world === 'street' || (state.world === 'crossing' && state.crossing === 'walking')
+    street.visible = state.world === 'street' || state.world === 'cycle-turn' || (state.world === 'crossing' && state.crossing === 'walking')
+    if (cycleway) cycleway.group.visible = state.world === 'cycle-turn'
     person.visible = state.world === 'crossing'
     for (const props of crossingProps.values()) props.visible = false
     if (wideStreet) wideStreet.visible = false
@@ -332,6 +335,12 @@ export function createStreet(canvas: HTMLCanvasElement) {
           sign.visible = true
         }
       }
+    } else if (state.world === 'cycle-turn') {
+      if (!cycleway) {
+        cycleway = createCycleway()
+        scene.add(cycleway.group)
+      }
+      cycleway.position(state.cyclistZ)
     } else if (state.world === 'crossing') {
       const screened = state.crossing === 'screened'
       if (screened) {

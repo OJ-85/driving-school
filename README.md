@@ -14,6 +14,8 @@ Risteysharjoituksissa voit myös ylittää tyhjän tasa-arvoisen risteyksen, yli
 
 Koivukadun kahdessa suojatieharjoituksessa jalankulkija lähestyy oikealta. Toisessa näkymää peittää viereiselle kaistalle pysähtynyt pakettiauto. Uusinnassa voit tarkistaa erikseen, missä pysähdyit ja pääsikö jalankulkija jatkamaan.
 
+**Oikea käännös pyörätien jatkeen yli** alkaa Koivukadulta D-vaihteella. Tarkista oikea sivupeili (3) ja oikea katve (E), näytä oikeaa vilkkua (X) ja sovita vauhti takaoikealta lähestyvään pyöräilijään. Ohjaa itse D- ja A-näppäimillä Lehmustien oikealle kaistalle. Uusinnasta näet, missä pyöräilijä oli havaintosi tai mahdollisen virheen hetkellä.
+
 ## Kehitys
 
 Asenna Node.js 24 ja aja projektihakemistossa:

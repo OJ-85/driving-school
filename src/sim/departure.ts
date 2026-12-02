@@ -1,6 +1,6 @@
 import departure from '../content/curb-departure.json'
 import { gazeTarget } from './observation'
-import { HZ, bodyPoint, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Pose, type Vehicle } from './vehicle'
+import { HZ, bodyPoint, indicators, moveVehicle, overlapsRoadUser, type DriveFrame, type Indicators, type Input, type Pose, type Vehicle } from './vehicle'
 
 export { departure }
 export type DepartureRule = keyof typeof departure.rules
@@ -35,15 +35,6 @@ function roadExit(pose: Pose): DepartureState['exit'] {
   return null
 }
 
-// Separating axes of the two car bodies. The approaching car is aligned with the lane.
-function overlapsCar(pose: Pose, trafficZ: number) {
-  const c = Math.cos(pose.heading), s = Math.sin(pose.heading)
-  const dx = departure.traffic.x - pose.x, dz = trafficZ - pose.z
-  const width = 0.9 + 0.9 * Math.abs(c) + 2.2 * Math.abs(s)
-  const length = 2.2 + 0.9 * Math.abs(s) + 2.2 * Math.abs(c)
-  return Math.abs(dx) < width && Math.abs(dz) < length &&
-    Math.abs(dx * c + dz * s) < width && Math.abs(-dx * s + dz * c) < length
-}
 
 export function stepDeparture(prev: DepartureState, input: Input): DepartureState {
   if (prev.outcome !== 'driving') return prev
@@ -76,7 +67,7 @@ export function stepDeparture(prev: DepartureState, input: Input): DepartureStat
   const trafficSpeed = mustBrake ? Math.max(0, prev.trafficSpeed - 5 / HZ) : Math.min(departure.traffic.speed, prev.trafficSpeed + 2 / HZ)
   const trafficZ = prev.trafficZ - trafficSpeed / HZ
   if (mustBrake) record('traffic')
-  const collision = overlapsCar(car, trafficZ)
+  const collision = overlapsRoadUser(car, departure.traffic.x, trafficZ, 0.9, 2.2)
   if (collision) record('collision')
   const exit = roadExit(car)
   let outcome: DepartureState['outcome'] = 'driving'

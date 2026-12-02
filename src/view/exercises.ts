@@ -1,5 +1,6 @@
 import { junctions, scenario, type State } from '../sim/intersection'
 import { course } from '../sim/practice'
+import { cycleTurn, type CycleTurnState } from '../sim/cycle-turn'
 import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } from '../sim/crossing'
 import { departure, type DepartureState } from '../sim/departure'
 
@@ -14,6 +15,12 @@ export const exercises = {
     id: course.id, title: course.title, kind: 'Käsittelyharjoitus', place: 'Harjoitusrata', area: 'Suljettu harjoitusrata',
     scene: 'Suljettu harjoitusrata', brief: 'Aja keltaiseen ruutuun ja pysähdy. Peruuta sitten siniseen ruutuun ja valitse P.',
     finished: 'Rata suoritettu', collision: 'Osuma radalla', review: 'Tarkastele ajolinjaa ja auton sijaintia pysäytys- ja peruutusruuduissa.', other: '',
+  },
+  'cycle-turn': {
+    id: cycleTurn.id, title: cycleTurn.title, kind: 'Kääntymisharjoitus', place: 'Koivukatu', area: 'Asuntoalue',
+    scene: 'Koivukadun pyörätien jatke Lehmustien yli', brief: cycleTurn.brief,
+    finished: 'Käännös Lehmustielle valmis', collision: 'Osuma pyöräilijään',
+    review: 'Seuraa pyöräilijän ja auton ajolinjoja. Katsehavainnot näyttävät, mitä tarkistit ennen käännöstä.', other: 'Pyöräilijä',
   },
   departure: {
     id: departure.id, title: departure.title, kind: 'Liikkeellelähtö', place: 'Koivukatu', area: 'Asuntoalue',
@@ -48,6 +55,19 @@ export function crossingCue(s: CrossingState) {
 }
 export function junctionLesson(state: State) {
   return state.junction === 'right' ? exercises.street : junctionLessons[state.junction]
+}
+
+export function cycleTurnCue(s: CycleTurnState) {
+  const turnStart = 6.7 + 0.24 * Math.max(0, s.speed)
+  if (s.z > turnStart && !s.turning) {
+    return 'Tarkista oikea peili (3) ja katve (E). Näytä vilkkua (X). Käännökseen ' + Math.ceil(s.z - turnStart) + ' m.'
+  }
+  const laneCorrection = s.x > 5.5 ? Math.max(-0.25, Math.min(0.25, (2.05 - s.z) * 0.24)) : 0
+  const desired = Math.PI / 2 + laneCorrection
+  const predicted = s.heading + 0.23 * s.speed * Math.tan(s.steering) / 2.65
+  if (predicted < desired - 0.045) return 'Ohjaa oikealle (D), kun pyörätien jatke on vapaa.'
+  if (predicted > desired + 0.045) return 'Ohjaa vasemmalle (A) suoristaaksesi auton kaistalle.'
+  return 'Vapauta ohjaus ja jatka Lehmustien oikeaa kaistaa.'
 }
 
 export function departureCue(s: DepartureState) {

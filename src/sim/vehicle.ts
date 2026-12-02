@@ -75,6 +75,17 @@ export function bodyPoint(pose: Pose, x: number, z: number) {
   return { x: pose.x + x * c - z * s, z: pose.z + x * s + z * c }
 }
 
+// Separating axes for the player body and another road user facing along the z axis.
+export function overlapsRoadUser(pose: Pose, x: number, z: number, halfWidth: number, halfLength: number) {
+  const c = Math.cos(pose.heading), s = Math.sin(pose.heading)
+  const dx = x - pose.x, dz = z - pose.z
+  const ac = Math.abs(c), as = Math.abs(s)
+  return Math.abs(dx) < halfWidth + 0.9 * ac + 2.2 * as &&
+    Math.abs(dz) < halfLength + 0.9 * as + 2.2 * ac &&
+    Math.abs(dx * c + dz * s) < 0.9 + halfWidth * ac + halfLength * as &&
+    Math.abs(-dx * s + dz * c) < 2.2 + halfWidth * as + halfLength * ac
+}
+
 export function pedals(previous: { pedal: number, brake: number }, input: Input) {
   return {
     pedal: previous.pedal + (Number(input.gas && !input.brake) - previous.pedal) * 0.065,
