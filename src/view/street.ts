@@ -3,7 +3,7 @@ import { priorityRoad } from '../content/priority-road'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions } from '../sim/intersection'
-import { crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork } from '../content/road-scenarios'
+import { crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import type { RoadStrip } from '../content/road-network'
 import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
@@ -145,6 +145,20 @@ function makeWorld(network: RoadGround, extraLaneWidth = 0) {
     }
   }
   return batchWorld(world)
+}
+
+function turnPaint(road: typeof turnRoads[keyof typeof turnRoads]) {
+  const group = new T.Group()
+  const {solid,arrow} = road
+  const white = 0xf6f3e5
+  box(group,white,solid.x,0.022,solid.z,solid.width,0.018,solid.length)
+  const outline = new T.Shape(arrow.map(p => new T.Vector2(p.x,-p.z)))
+  const marking = new T.Mesh(new T.ShapeGeometry(outline),material(white))
+  marking.rotation.x = -Math.PI/2
+  marking.position.y = 0.031
+  marking.receiveShadow = true
+  group.add(marking)
+  return group
 }
 
 function priorityRoadGround() {
@@ -405,6 +419,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.bias = -0.0004
   const street = makeWorld(junctionNetwork)
+  const turnMarkings = new Map<keyof typeof turnRoads,T.Group>()
   let priorityGround: T.Group | undefined
   let curbStreet: T.Group | undefined
   const practiceLayouts = new Map<boolean, T.Group>()
@@ -463,7 +478,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const mirrors = createMirrors(renderer, scene)
   let width = 0
   let height = 0
-  return (state: Session, view: View, replay = false) => {
+  return (state: Session, view: View, replay = false, version = 7) => {
     const low = lowQuality()
     const ratio = low ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.5)
     renderer.shadowMap.enabled = !low
@@ -481,6 +496,12 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       scene.add(priorityGround)
     }
     if (priorityGround) priorityGround.visible = onPriorityRoute
+    if (version >= 7 && (state.world === 'left-turn' || state.world === 'cycle-turn') && !turnMarkings.has(state.world)) {
+      const paint = turnPaint(turnRoads[state.world])
+      turnMarkings.set(state.world,paint)
+      scene.add(paint)
+    }
+    for (const [world,paint] of turnMarkings) paint.visible = version >= 7 && state.world === world
     if (examRoad) examRoad.group.visible = state.world === 'exam-road'
     if (state.world === 'exam-road') {
       sun.target.position.set(state.x, 0, state.z)

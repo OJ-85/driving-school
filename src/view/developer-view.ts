@@ -43,9 +43,10 @@ export function createDeveloperView(redraw: () => void) {
 
   function draw(s: Session, record: Recording, eventPosition: (tick: number) => Point | undefined) {
     if (panel.hidden || !canvas.clientWidth || !canvas.clientHeight) return
-    if (mapId !== record.scenarioId) {
-      mapId = record.scenarioId
-      shapes = debugNetwork(s)
+    const layout = record.scenarioId + '/' + record.version
+    if (mapId !== layout) {
+      mapId = layout
+      shapes = debugNetwork(s,record.version)
       bounds = networkBounds(shapes)
     }
     const w = canvas.clientWidth, h = canvas.clientHeight

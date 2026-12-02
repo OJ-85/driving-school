@@ -7,9 +7,9 @@ import { turnCue } from '../src/view/exercises'
 
 beforeAll(prepareCollisions)
 
-function drive(waitTicks: number, prepare = true, version: 1 | 2 | 3 | 4 = 4) {
+function drive(waitTicks: number, prepare = true, version: 1 | 2 | 3 | 4 | 7 = 7) {
   const record = newRecording(85, leftTurn.scenarios.standard.id)
-  expect(record.version).toBe(4)
+  expect(record.version).toBe(7)
   record.version = version
   let s = startLeftTurn(record.seed)
   let cross: LeftTurnState | undefined
@@ -69,10 +69,12 @@ describe('left turn across oncoming traffic', () => {
     const wide = stepLeftTurn({ ...start, z: 3.2, x: 2.8, heading: -0.13 }, neutral)
     expect(wide.events.map(e => e.rule)).toContain('position')
     expect(wide.outcome).toBe('driving')
-    for (const [x,z] of [[5,2], [-5,2], [-5,-6], [1.4,-7]]) {
-      const wrong = stepLeftTurn({ ...start, x, z }, neutral)
+    for (const [x,z,rule] of [[5,2,'route'],[-5,2,'route'],[-5,-6,'route'],[1.4,-7,'laneArrow']] as const) {
+      const approach = { ...start, x, z }
+      const wrong = stepLeftTurn(approach, neutral)
       expect(wrong.outcome).toBe('off-route')
-      expect(wrong.events.at(-1)?.rule).toBe('route')
+      expect(wrong.events.at(-1)?.rule).toBe(rule)
+      expect(stepLeftTurn(approach, neutral,4).events.at(-1)?.rule).toBe('route')
     }
   })
   it('queues behind the blocked lead car and lets both resume when the player clears', () => {

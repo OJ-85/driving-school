@@ -5,10 +5,11 @@ import { gazeTarget } from './observation'
 import { roadUserContact } from './collisions'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 import type { Recording } from './replay'
-import { insideTurnRoute } from './turn-route'
+import { insideTurnRoute, exitsAgainstArrow, onTurnSolidLine } from './turn-route'
+import markingRules from '../content/turn-marking-rules.json'
 
 const road = turnRoads['cycle-turn']
-export const cycleTurn = { ...cycleFile, map:{ ...cycleFile.map, trackX:road.trackX } }
+export const cycleTurn = { ...cycleFile, rules:{...cycleFile.rules,...markingRules}, map:{ ...cycleFile.map, trackX:road.trackX } }
 type Rule = keyof typeof cycleTurn.rules
 export interface CycleTurnState extends DriveFrame, Vehicle, Indicators {
   world: 'cycle-turn'
@@ -36,7 +37,7 @@ export function startCycleTurn(seed = cycleTurn.seed, variant: FileVariant<typeo
 }
 
 
-export function stepCycleTurn(prev: CycleTurnState, input: Input, version: Recording['version'] = 4): CycleTurnState {
+export function stepCycleTurn(prev: CycleTurnState, input: Input, version: Recording['version'] = 7): CycleTurnState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
@@ -73,7 +74,8 @@ export function stepCycleTurn(prev: CycleTurnState, input: Input, version: Recor
   const contact = roadUserContact(car, trackX, cyclistZ, 'bicycle', version === 1 ? 1 : 2)
   const onRoute = insideTurnRoute(car, road, version >= 4)
   if (contact) record('contact')
-  if (!onRoute) record('route')
+  if (version >= 7 && onTurnSolidLine(car,road)) record('solidLine')
+  if (!onRoute) record(version >= 7 && exitsAgainstArrow(car,road) ? 'laneArrow' : 'route')
   const finished = car.x >= cycleTurn.triggers.finishX && aligned && car.speed > 0
   const outcome = contact ? 'collision' : !onRoute ? 'off-route' : finished ? 'finished' : tick >= cycleTurn.triggers.timeLimitSeconds * HZ ? 'timeout' : 'driving'
   return {

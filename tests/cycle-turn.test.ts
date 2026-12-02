@@ -12,10 +12,10 @@ function steering(s: CycleTurnState) {
   return cue.startsWith('Ohjaa oikealle') ? 1 : cue.startsWith('Ohjaa vasemmalle') ? -1 : 0
 }
 
-function drive(waitTicks: number, prepare: boolean, version: 1 | 2 | 3 | 4 = 4) {
+function drive(waitTicks: number, prepare: boolean, version: 1 | 2 | 3 | 4 | 7 = 7) {
   let s = startCycleTurn(85)
   const record = newRecording(85, cycleTurn.scenarios.standard.id)
-  expect(record.version).toBe(4)
+  expect(record.version).toBe(7)
   record.version = version
   while (s.outcome === 'driving') {
     const wait = s.tick < waitTicks
@@ -101,10 +101,12 @@ describe('right turn across the cycle track', () => {
     expect(clear.events.filter(e => e.rule === 'yield')).toHaveLength(1)
   })
   it('taking the wrong exit or cutting over the kerb ends the exercise', () => {
-    for (const [x,z] of [[1.8,-7],[6,6]]) {
-      const wrong = stepCycleTurn({ ...startCycleTurn(85), x, z }, neutral)
+    for (const [x,z,rule] of [[1.8,-7,'laneArrow'],[6,6,'route']] as const) {
+      const approach = { ...startCycleTurn(85), x, z }
+      const wrong = stepCycleTurn(approach, neutral)
       expect(wrong.outcome).toBe('off-route')
-      expect(wrong.events.at(-1)?.rule).toBe('route')
+      expect(wrong.events.at(-1)?.rule).toBe(rule)
+      expect(stepCycleTurn(approach, neutral,4).events.at(-1)?.rule).toBe('route')
     }
   })
 })

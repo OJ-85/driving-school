@@ -56,7 +56,7 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
   if (course) return startPractice(course.key)
   throw new Error('Tuntematon skenaario.')
 }
-export function advanceSession(state: Session, input: Input, version: Recording['version'] = 5): Session {
+export function advanceSession(state: Session, input: Input, version: Recording['version'] = 7): Session {
   if (state.world === 'exam-road') return stepRoad(state, input, version)
   const vehicleVersion = version === 1 ? 1 : 2
   if (state.world === 'school') return stepSchool(state, input)
@@ -70,7 +70,7 @@ export function advanceSession(state: Session, input: Input, version: Recording[
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7
   trafficDensity?: TrafficDensity
   scenarioId: string
   seed: number
@@ -88,12 +88,12 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
     return {version:6,scenarioId,seed:seed ?? defaultSeed(scenarioId),trafficDensity:density,inputs:[]}
   }
   const world = roadScenarios.steeredById.get(scenarioId)?.world
-  const version = world === 'departure' ? 5 : world === 'cycle-turn' || world === 'left-turn' ? 4 : crossingScenarios.has(scenarioId) ? 3 : vehicleScenarios.has(scenarioId) ? 2 : 1
+  const version = world === 'departure' ? 5 : world === 'cycle-turn' || world === 'left-turn' ? 7 : crossingScenarios.has(scenarioId) ? 3 : vehicleScenarios.has(scenarioId) ? 2 : 1
   return { version, scenarioId, seed: seed ?? defaultSeed(scenarioId), inputs: [] }
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6
+  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown}) {

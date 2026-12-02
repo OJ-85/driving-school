@@ -213,7 +213,8 @@ function show(next: Mode, preloadPhysics = true) {
     drive: ['Harjoitus käynnissä', lesson.place, drivingCue(state), 'Pidä tauko'],
     paused: ['Harjoitus tauolla', 'Tauko', 'Jatka samasta kohdasta, kun olet valmis.', 'Jatka ajoa'],
     result: ['Ajopalaute', state.outcome === 'timeout' ? 'Aika päättyi'
-      : state.outcome === 'off-route' ? (state.world === 'course' ? 'Portti jäi väliin' : state.world === 'roundabout' ? 'Reitti keskeytyi' : 'Oma kaista ylittyi')
+      : state.outcome === 'off-route' ? (state.world === 'course' ? 'Portti jäi väliin' : state.world === 'roundabout' ? 'Reitti keskeytyi'
+        : (state.world === 'cycle-turn' || state.world === 'left-turn') && state.events.some(e => e.rule === 'laneArrow') ? 'Väärä poistumissuunta' : 'Oma kaista ylittyi')
       : state.outcome === 'collision' ? lesson.collision : lesson.finished,
       `Ajo kesti ${(state.tick / HZ).toLocaleString('fi', { maximumFractionDigits: 1 })} sekuntia. Voit tarkastella tilannetta kahdesta kuvakulmasta.`, 'Yritä uudelleen'],
     replay: ['Uusinta', 'Oma ajo', lesson.review, 'Palaa palautteeseen'],
@@ -528,7 +529,7 @@ function frame(time: number) {
     if (mode === 'replay') {
       cockpit.hidden = instrument.hidden = review.camera !== 'driver'
       instruments(review.state)
-      if (!developerView?.visible) render(review.state, review.camera, true)
+      if (!developerView?.visible) render(review.state, review.camera, true,review.recording.version)
       developerView?.draw(review.state, review.recording, review.frameAt)
     } else {
       instruments(state)

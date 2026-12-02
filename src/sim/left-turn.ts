@@ -3,12 +3,13 @@ import leftFile from '../content/left-turn.json'
 import { turnRoads } from '../content/road-scenarios'
 import { gazeTarget } from './observation'
 import type { Recording } from './replay'
-import { insideTurnRoute } from './turn-route'
+import { insideTurnRoute, exitsAgainstArrow, onTurnSolidLine } from './turn-route'
+import markingRules from '../content/turn-marking-rules.json'
 import { roadUserContact } from './collisions'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
 const road = turnRoads['left-turn']
-export const leftTurn = { ...leftFile, map:{ ...leftFile.map, laneX:road.laneX } }
+export const leftTurn = { ...leftFile, rules:{...leftFile.rules,...markingRules}, map:{ ...leftFile.map, laneX:road.laneX } }
 interface OncomingCar {
   z: number
   speed: number
@@ -41,7 +42,7 @@ export function startLeftTurn(seed = leftTurn.seed, variant: FileVariant<typeof 
   }
 }
 
-export function stepLeftTurn(prev: LeftTurnState, input: Input, version: Recording['version'] = 4): LeftTurnState {
+export function stepLeftTurn(prev: LeftTurnState, input: Input, version: Recording['version'] = 7): LeftTurnState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
@@ -93,7 +94,8 @@ export function stepLeftTurn(prev: LeftTurnState, input: Input, version: Recordi
     }
   }
   const onRoute = insideTurnRoute(car, road, version >= 4)
-  if (!onRoute) record('route')
+  if (version >= 7 && onTurnSolidLine(car,road)) record('solidLine')
+  if (!onRoute) record(version >= 7 && exitsAgainstArrow(car,road) ? 'laneArrow' : 'route')
   const finished = car.x <= leftTurn.triggers.finishX && aligned && car.speed > 0
   const outcome = collision ? 'collision' : !onRoute ? 'off-route' : finished ? 'finished' : tick >= HZ * leftTurn.triggers.timeLimitSeconds ? 'timeout' : 'driving'
   return {
