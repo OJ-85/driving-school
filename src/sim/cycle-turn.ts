@@ -1,3 +1,4 @@
+import type { FileVariant } from '../content/road-scenarios'
 import cycleTurn from '../content/cycle-turn.json'
 import { gazeTarget } from './observation'
 import { roadUserContact } from './collisions'
@@ -8,6 +9,7 @@ export { cycleTurn }
 type Rule = keyof typeof cycleTurn.rules
 export interface CycleTurnState extends DriveFrame, Vehicle, Indicators {
   world: 'cycle-turn'
+  scenarioId: string
   cyclistZ: number
   cyclistSpeed: number
   cruise: number
@@ -18,13 +20,14 @@ export interface CycleTurnState extends DriveFrame, Vehicle, Indicators {
   events: { tick: number, rule: Rule }[]
 }
 
-export function startCycleTurn(seed: number): CycleTurnState {
+export function startCycleTurn(seed = cycleTurn.seed, variant: FileVariant<typeof cycleTurn> = cycleTurn.scenarios.standard): CycleTurnState {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
-  const cruise = cycleTurn.cyclistSpeed + sample * 0.6
+  const [cyclist] = variant.traffic
+  const cruise = cyclist.speed + sample * cyclist.speedSpread
   return {
-    world: 'cycle-turn', ...cycleTurn.spawn, heading: 0, tick: 0, gaze: 'forward', gear: 'D',
+    world: 'cycle-turn', scenarioId: variant.id, ...cycleTurn.spawn, heading: 0, tick: 0, gaze: 'forward', gear: 'D',
     signal: 'off', cancellationArmed: false, steering: 0, pedal: 0, brake: 0, outcome: 'driving',
-    cyclistZ: cycleTurn.cyclistStartZ + sample, cyclistSpeed: cruise, cruise, yielding: false, turning: false,
+    cyclistZ: cyclist.z + sample * cyclist.spawnSpread, cyclistSpeed: cruise, cruise, yielding: false, turning: false,
     mirrorChecked: false, shoulderChecked: false, eventTick: null, events: [],
   }
 }
@@ -38,7 +41,7 @@ export function stepCycleTurn(prev: CycleTurnState, input: Input, version: 1 | 2
   const turning = prev.turning || car.heading > 0.12
   const mirrorChecked = prev.mirrorChecked || (!turning && gaze === 'mirror-right')
   const shoulderChecked = prev.shoulderChecked || (!turning && gaze === 'shoulder-right')
-  const aligned = car.x > cycleTurn.trackX && Math.abs(car.heading - Math.PI / 2) < 0.17
+  const aligned = car.x > cycleTurn.map.trackX && Math.abs(car.heading - Math.PI / 2) < 0.17
   const lights = indicators(prev, input.signal, car.steering, aligned)
   let events = prev.events
   function record(rule: Rule) {
@@ -53,7 +56,7 @@ export function stepCycleTurn(prev: CycleTurnState, input: Input, version: 1 | 2
   const sin = Math.sin(car.heading), cos = Math.cos(car.heading)
   const halfX = 0.9 * Math.abs(cos) + 2.2 * Math.abs(sin)
   const halfZ = 0.9 * Math.abs(sin) + 2.2 * Math.abs(cos)
-  const { trackX } = cycleTurn
+  const { trackX } = cycleTurn.map
   const enteringTrack = Math.abs(car.x - trackX) <= halfX + 0.32
   const gap = prev.cyclistZ - 0.9 - (car.z + halfZ)
   const eastSpeed = car.speed * sin
@@ -68,8 +71,8 @@ export function stepCycleTurn(prev: CycleTurnState, input: Input, version: 1 | 2
   const onRoute = insideTurnRoute(car, 1, cycleTurn.spawn.z)
   if (contact) record('contact')
   if (!onRoute) record('route')
-  const finished = car.x >= cycleTurn.finishX && aligned && car.speed > 0
-  const outcome = contact ? 'collision' : !onRoute ? 'off-route' : finished ? 'finished' : tick >= 90 * HZ ? 'timeout' : 'driving'
+  const finished = car.x >= cycleTurn.triggers.finishX && aligned && car.speed > 0
+  const outcome = contact ? 'collision' : !onRoute ? 'off-route' : finished ? 'finished' : tick >= cycleTurn.triggers.timeLimitSeconds * HZ ? 'timeout' : 'driving'
   return {
     ...prev, ...car, ...lights, tick, gaze, turning, mirrorChecked, shoulderChecked, cyclistZ, cyclistSpeed,
     yielding, events, outcome, eventTick: events[0]?.tick ?? null,

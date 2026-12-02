@@ -1,20 +1,91 @@
 {
-  "id": "koivula-departure",
-  "title": "Liikkeellelähtö tien reunasta",
-  "brief": "Liity pysäköintitaskusta Koivukadun oikealle ajokaistalle. Tarkista peili ja vasen katve, näytä vasenta vilkkua ja valitse turvallinen väli. D-vaihde on valittu.",
-  "spawn": { "x": 5.2, "z": 30 },
-  "bay": { "roadEdge": 4.1, "outerEdge": 6.7, "nearZ": 12, "farZ": 39 },
-  "traffic": { "x": 1.8, "z": 54, "speed": 7.5 },
-  "timeLimitSeconds": 90,
+  "formatVersion": 1,
+  "map": {
+    "id": "koivula-departure",
+    "street": "Koivukatu",
+    "bay": {
+      "roadEdge": 4.1,
+      "outerEdge": 6.7,
+      "nearZ": 12,
+      "farZ": 39
+    }
+  },
+  "weather": "summer-dry",
+  "seed": 85,
+  "spawn": {
+    "x": 5.2,
+    "z": 30,
+    "speed": 0
+  },
+  "triggers": {
+    "finishZ": 23,
+    "timeLimitSeconds": 90
+  },
+  "scenarios": {
+    "standard": {
+      "id": "koivula-departure",
+      "title": "Liikkeellelähtö tien reunasta",
+      "brief": "Liity pysäköintitaskusta Koivukadun oikealle ajokaistalle. Tarkista peili ja vasen katve, näytä vasenta vilkkua ja valitse turvallinen väli. D-vaihde on valittu.",
+      "traffic": [
+        {
+          "kind": "car",
+          "x": 1.8,
+          "z": 54,
+          "speed": 7.5
+        }
+      ],
+      "goals": {
+        "Ajoneuvon käsittely": "Oikaisit auton omaan ajokaistaan.",
+        "Muiden huomioiminen": "Näytit suuntamerkin ja jätit takaa tulevalle tilaa.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit peilin ja katveen ennen liikkeellelähtöä."
+      }
+    }
+  },
   "source": "Tieliikennelaki 729/2018, 35 § ja 48 §",
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "sourceChecked": "2026-12-02",
   "rules": {
-    "mirror": { "title": "Peili jäi tarkistamatta", "tip": "Tarkista takaa tuleva liikenne tausta- tai vasemmasta sivupeilistä ennen lähtöä.", "severity": "virhe", "area": "Liikennetilanteiden ennakointi ja hallinta", "section": "35 §" },
-    "shoulder": { "title": "Vasen katve jäi tarkistamatta", "tip": "Katso vasemman olan yli ennen kuin lähdet liikkeelle.", "severity": "virhe", "area": "Liikennetilanteiden ennakointi ja hallinta", "section": "35 §" },
-    "signal": { "title": "Vasen suuntamerkki puuttui lähtiessä", "tip": "Näytä vasenta vilkkua jo ennen lähtöä, jotta muut ehtivät havaita aikeesi.", "severity": "virhe", "area": "Muiden huomioiminen", "section": "48 §" },
-    "earlyCancel": { "title": "Suuntamerkki päättyi kesken siirtymisen", "tip": "Pidä vasen vilkku päällä, kunnes olet siirtynyt ajokaistalle.", "severity": "virhe", "area": "Muiden huomioiminen", "section": "48 §" },
-    "traffic": { "title": "Takaa tuleva joutui jarruttamaan", "tip": "Anna lähestyvän auton ohittaa tasku ennen kuin siirryt sen ajolinjalle.", "severity": "vakava virhe", "area": "Muiden huomioiminen", "section": "35 §" },
-    "collision": { "title": "Autot osuivat toisiinsa", "tip": "Tarkista viereinen tila ja odota vapaa väli ennen siirtymistä.", "severity": "vaaratilanne", "area": "Muiden huomioiminen", "section": "35 §" }
+    "mirror": {
+      "title": "Peili jäi tarkistamatta",
+      "tip": "Tarkista takaa tuleva liikenne tausta- tai vasemmasta sivupeilistä ennen lähtöä.",
+      "severity": "virhe",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "section": "35 §"
+    },
+    "shoulder": {
+      "title": "Vasen katve jäi tarkistamatta",
+      "tip": "Katso vasemman olan yli ennen kuin lähdet liikkeelle.",
+      "severity": "virhe",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "section": "35 §"
+    },
+    "signal": {
+      "title": "Vasen suuntamerkki puuttui lähtiessä",
+      "tip": "Näytä vasenta vilkkua jo ennen lähtöä, jotta muut ehtivät havaita aikeesi.",
+      "severity": "virhe",
+      "area": "Muiden huomioiminen",
+      "section": "48 §"
+    },
+    "earlyCancel": {
+      "title": "Suuntamerkki päättyi kesken siirtymisen",
+      "tip": "Pidä vasen vilkku päällä, kunnes olet siirtynyt ajokaistalle.",
+      "severity": "virhe",
+      "area": "Muiden huomioiminen",
+      "section": "48 §"
+    },
+    "traffic": {
+      "title": "Takaa tuleva joutui jarruttamaan",
+      "tip": "Anna lähestyvän auton ohittaa tasku ennen kuin siirryt sen ajolinjalle.",
+      "severity": "vakava virhe",
+      "area": "Muiden huomioiminen",
+      "section": "35 §"
+    },
+    "collision": {
+      "title": "Autot osuivat toisiinsa",
+      "tip": "Tarkista viereinen tila ja odota vapaa väli ennen siirtymistä.",
+      "severity": "vaaratilanne",
+      "area": "Muiden huomioiminen",
+      "section": "35 §"
+    }
   }
 }

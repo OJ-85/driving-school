@@ -8,7 +8,7 @@ import { turnCue } from '../src/view/exercises'
 beforeAll(prepareCollisions)
 
 function drive(waitTicks: number, prepare = true, version: 1 | 2 = 2) {
-  const record = newRecording(85, leftTurn.id)
+  const record = newRecording(85, leftTurn.scenarios.standard.id)
   expect(record.version).toBe(2)
   record.version = version
   let s = startLeftTurn(record.seed)
@@ -22,7 +22,7 @@ function drive(waitTicks: number, prepare = true, version: 1 | 2 = 2) {
     if (prepare && s.tick === 10) input.check = 'shoulder-left'
     record.inputs.push(input)
     s = stepLeftTurn(s, input, version)
-    if (!cross && s.x <= leftTurn.laneX) cross = s
+    if (!cross && s.x <= leftTurn.map.laneX) cross = s
   }
   return { s, cross, record }
 }
@@ -77,7 +77,7 @@ describe('left turn across oncoming traffic', () => {
   })
   it('queues behind the blocked lead car and lets both resume when the player clears', () => {
     let s = startLeftTurn(85)
-    s = { ...s, x: leftTurn.laneX, z: -1.85, heading: -Math.PI / 2, gear: 'P', speed: 0 }
+    s = { ...s, x: leftTurn.map.laneX, z: -1.85, heading: -Math.PI / 2, gear: 'P', speed: 0 }
     for (let i = 0; i < 1200; i++) {
       s = stepLeftTurn(s, neutral)
       expect(s.traffic[0].z - s.traffic[1].z).toBeGreaterThanOrEqual(5.39)
@@ -92,7 +92,7 @@ describe('left turn across oncoming traffic', () => {
   it('records actual overlap independently of braking and holds the last collision frame', () => {
     const start = startLeftTurn(85)
     const traffic = start.traffic.map((actor,i) => ({ ...actor, z: i === 0 ? 0 : -40 }))
-    const hit = stepLeftTurn({ ...start, x: leftTurn.laneX, z: 0, heading: -Math.PI / 2, traffic }, neutral)
+    const hit = stepLeftTurn({ ...start, x: leftTurn.map.laneX, z: 0, heading: -Math.PI / 2, traffic }, neutral)
     expect(hit.outcome).toBe('collision')
     expect(hit.events).toContainEqual({ rule: 'contact', actor: 0, tick: 1 })
     expect(stepLeftTurn(hit, neutral)).toBe(hit)

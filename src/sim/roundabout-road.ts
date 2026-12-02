@@ -3,7 +3,7 @@ import type { Pose, Vehicle } from './vehicle'
 
 export { roundabout }
 type Point = Pick<Pose, 'x' | 'z'>
-const radius = roundabout.laneRadius
+const radius = roundabout.map.laneRadius
 const quarter = Math.PI / 4
 function ring(angle: number) {
   return { x: radius * Math.sin(angle), z: radius * Math.cos(angle) }
@@ -72,6 +72,6 @@ export function armWidth(distance: number) {
 }
 export function onRoundaboutRoad({x,z}: Point) {
   const r = Math.hypot(x,z)
-  if (r < roundabout.islandRadius) return false
-  return r <= roundabout.outerRadius || Math.abs(x) <= armWidth(Math.abs(z)) || Math.abs(z) <= armWidth(Math.abs(x))
+  if (r < roundabout.map.islandRadius) return false
+  return r <= roundabout.map.outerRadius || Math.abs(x) <= armWidth(Math.abs(z)) || Math.abs(z) <= armWidth(Math.abs(x))
 }

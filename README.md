@@ -59,17 +59,19 @@ npm run dev
 
 Skenaario ja sääntöviite ovat hakemistossa `src/content/`. Ydin `src/sim/intersection.ts` laskee jokaisen 1/60 sekunnin askeleen selaimesta riippumatta. Koeajon puheohjeiden tekstit ovat tiedostossa `src/content/route-voice.json`. Niitä vastaavat MP3-tiedostot hakemistossa `src/audio/fi/` on tuotettu Microsoft Heidi -puheäänellä.
 
-### Risteys- ja suojatieskenaarioiden muoto
+### Katuajon skenaariotiedostot
 
-Tiedostot [junctions.json](src/content/junctions.json) ja [crossings.json](src/content/crossings.json) käyttävät muotoa `formatVersion: 1`. Kartan harjoitukset jakavat lähtöpaikan ja päättymisehdot. Lisää saman kartan harjoitus uutena kohteena `scenarios`-objektiin. Harjoitusvalikko, taitosuodatin ja simulaatio käyttävät sen tietoja.
+Risteykset, suojatiet, liikkeellelähtö, oikea ja vasen käännös, kapea katu ja kiertoliittymä käyttävät muotoa `formatVersion: 1`. Tiedostot löytyvät [sisältöhakemistosta](src/content). Kartan harjoitukset jakavat lähtöpaikan ja päättymisehdot. Lisää saman kartan harjoitus uutena kohteena `scenarios`-objektiin. Harjoitusvalikko, taitosuodatin ja simulaatio käyttävät sen tietoja.
 
 | Kenttä | Käyttö |
 | --- | --- |
-| `map`, `weather` | Kartan tunnus, kadun nimi ja geometria metreinä. Kartat ovat `koivula-junction` ja `koivula-crosswalk`. Keli on kuiva kesä (`summer-dry`). |
-| `seed`, `spawn` | Oletussiemen sekä auton keskipiste (x, z) ja nopeus metreinä sekunnissa. Ajossa z pienenee. Uusinta käyttää tallennettua siementä. |
-| `triggers` | Maali saavutetaan auton keskikohdan ohittaessa `finishZ`-rajan. Aikaraja on `timeLimitSeconds` sekuntia. |
+| `map`, `weather` | Kartan tunnus, kadun nimi ja geometria metreinä. Keli on kuiva kesä (`summer-dry`). |
+| `seed`, `spawn` | Oletussiemen sekä auton keskipiste (x, z) ja nopeus metreinä sekunnissa. Uusinta käyttää tallennettua siementä. |
+| `triggers` | Suoraan ajettavissa harjoituksissa z pienenee kohti `finishZ`-rajaa. Käännöksissä `finishX` on lähdöstä oikealle tai vasemmalle. Kartan ajolinja- ja asentoehdot tarkistetaan maalissa. Aikaraja on `timeLimitSeconds` sekuntia. |
 | `scenarios.<avain>` | Pysyvä yksilöllinen `id`, otsikko `title`, ajo-ohje `brief` ja `goals`. Tavoitteen avain on arvioitava osa-alue ja arvo pelaajalle näytettävä onnistumisen kuvaus. |
 | `traffic` | Risteyksessä luettelo poikittain ajavista autoista. Lähtöpuoli määräytyy x:n merkistä. Siemen siirtää autoa ulospäin enintään `spawnSpread` metriä. Suojatiellä on yksi jalankulkija, jonka nopeuteen lisätään enintään `speedSpread` m/s. |
+
+Liikkeellelähdössä ja kapealla kadulla yhdelle autolle annetaan `x`, `z` ja `speed`. Kapean kadun `map.parkedZ` luettelee pysäköidyt autot ajosuunnassa. Vasemman käännöksen vastaantulijat käyttävät `map.laneX`-ajolinjaa. Kirjaa lähin auto ensin ja säilytä järjestys myös siemenen siirtäessä lähtöpaikkoja. Oikean käännöksen pyörä käyttää `map.trackX`-linjaa. Kiertoliittymän auton `distance` on etäisyys metreinä ajoreitin alkupisteestä. Liikenteen lähtöpaikan vaihteluväli on `spawnSpread` metreinä ja nopeuden vaihteluväli `speedSpread` metreinä sekunnissa niissä harjoituksissa, joissa kenttä on käytössä.
 
 Risteyksen `control` valitsee tasa-arvoisen risteyksen, kolmion tai STOP-merkin. `checkBothSides` käynnistää havaintojen tarkistuksen kartan `entryZ`-rajalla. Suojatien `stoppedVan` tuo kartalle pakettiauton ja arvioi pysähtymisen sen rinnalle. Tallennetut ajot viittaavat harjoituksen tunnukseen. Anna ajon kulkua muuttavalle uudelle variantille oma tunnus ja säilytä vanha määrittely uusintoja varten.
 

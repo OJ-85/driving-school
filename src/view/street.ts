@@ -109,7 +109,7 @@ function makeWorld(parkingBay = false, passingLane = false) {
   box(world, asphalt, 0, -0.04, 0, 245, 0.1, 8.2)
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     if (parkingBay && sx === 1 && sz === 1) {
-      const { nearZ, farZ, roadEdge, outerEdge } = departure.bay
+      const { nearZ, farZ, roadEdge, outerEdge } = departure.map.bay
       for (const [from, to, edge] of [[4.2, nearZ, roadEdge], [nearZ, farZ, outerEdge], [farZ, 104.2, roadEdge]]) {
         box(world, 0xbeb9a6, edge + 1.15, 0.045, (from + to) / 2, 2.3, 0.13, to - from)
       }
@@ -132,7 +132,7 @@ function makeWorld(parkingBay = false, passingLane = false) {
       tree(world, sx * (9 + i % 2) + vergeShift, sz * (distance + 6), 0.9 + (i % 3) * 0.14, i % 3 === 1)
       tree(world, sx * (distance + 4), sz * 9.5, 0.88, i % 2 === 0)
       tree(world, sx * (26 + i * 3), sz * distance, 1.25, true)
-      if (!(parkingBay && sx === 1 && sz === 1 && distance < departure.bay.farZ)) {
+      if (!(parkingBay && sx === 1 && sz === 1 && distance < departure.map.bay.farZ)) {
         box(world, 0x6a885e, sx * 8.1 + vergeShift, 0.65, sz * (distance + 0.5), 1.2, 1.35, 7)
       }
     }
@@ -265,7 +265,7 @@ function schoolGround() {
 
 function narrowStreetGround() {
   const world = new T.Group()
-  const edge = narrowStreet.roadHalfWidth
+  const edge = narrowStreet.map.roadHalfWidth
   box(world, 0x92a775, 0, -0.34, 0, 360, 0.5, 360)
   box(world, 0x555f60, 0, -0.05, 0, 2 * edge, 0.1, 200)
   for (const side of [-1, 1]) {
@@ -278,9 +278,9 @@ function narrowStreetGround() {
       box(world, 0x6a885e, side * 5.8, 0.52, z - 4.5, 0.9, 1.1, 5)
     }
   }
-  narrowStreet.parkedZ.forEach((z, i) => {
+  narrowStreet.map.parkedZ.forEach((z, i) => {
     const parked = car([0xa65e4e, 0xdcd2ba, 0x658071][i])
-    parked.position.set(narrowStreet.parkedX, 0, z)
+    parked.position.set(narrowStreet.map.parkedX, 0, z)
     world.add(parked)
   })
   return batchWorld(world)
@@ -291,9 +291,9 @@ function roundaboutGround() {
   box(world, 0x92a775, 0,-0.34,0,360,0.5,360)
   const asphalt = 0x555f60
   const cylinder = (r: number) => new T.CylinderGeometry(r,r,1,80)
-  part(world,cylinder(roundabout.outerRadius),asphalt,0,-0.045,0,1,0.1,1)
-  part(world,cylinder(roundabout.islandRadius),0xbeb9a6,0,0.08,0,1,0.16,1)
-  part(world,cylinder(roundabout.islandRadius-0.25),0x92a775,0,0.15,0,1,0.08,1)
+  part(world,cylinder(roundabout.map.outerRadius),asphalt,0,-0.045,0,1,0.1,1)
+  part(world,cylinder(roundabout.map.islandRadius),0xbeb9a6,0,0.08,0,1,0.16,1)
+  part(world,cylinder(roundabout.map.islandRadius-0.25),0x92a775,0,0.15,0,1,0.08,1)
   tree(world,-1,0,0.85,false)
   for (let i = 0; i < 4; i++) {
     const arm = new T.Group()
@@ -537,7 +537,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         narrowGround = narrowStreetGround()
         scene.add(narrowGround)
       }
-      showCar(0, narrowStreet.oncoming.x, state.oncomingZ, Math.PI)
+      showCar(0, state.oncomingX, state.oncomingZ, Math.PI)
     } else if (state.world === 'roundabout') {
       if (!roundGround) {
         roundGround = roundaboutGround()
@@ -546,7 +546,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       const actor = circulatingPose(state.trafficDistance)
       showCar(0,actor.x,actor.z,-actor.heading)
     } else if (state.world === 'left-turn') {
-      state.traffic.forEach((actor, i) => showCar(i, leftTurn.laneX, actor.z, Math.PI))
+      state.traffic.forEach((actor, i) => showCar(i, leftTurn.map.laneX, actor.z, Math.PI))
     } else if (state.world === 'cycle-turn') {
       if (!cycleway) {
         cycleway = createCycleway()
@@ -580,7 +580,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       }
       other.rotation.y = 0
       other.visible = true
-      other.position.set(departure.traffic.x, 0, state.trafficZ)
+      other.position.set(state.trafficX, 0, state.trafficZ)
     } else if (state.world === 'course') {
       const steering = state.drill === 'steering'
       if (!practiceLayouts.has(steering)) {

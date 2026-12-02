@@ -1,3 +1,4 @@
+import type { FileVariant } from '../content/road-scenarios'
 import { roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
 import { circulatingPose, onRoundaboutRoad, roundabout } from './roundabout-road'
@@ -5,18 +6,21 @@ import { bodyPoint, HZ, indicators, moveVehicle, type DriveFrame, type Indicator
 
 export interface RoundaboutState extends DriveFrame, Vehicle, Indicators {
   world: 'roundabout'
+  scenarioId: string
   phase: 'approach' | 'ring' | 'past-first' | 'exit'
+  trafficCruise: number
   trafficDistance: number
   trafficSpeed: number
   braking: boolean
   events: { tick: number, rule: keyof typeof roundabout.rules }[]
 }
-export function startRoundabout(seed: number): RoundaboutState {
+export function startRoundabout(seed = roundabout.seed, variant: FileVariant<typeof roundabout> = roundabout.scenarios.standard): RoundaboutState {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
+  const [actor] = variant.traffic
   return {
-    world: 'roundabout', ...roundabout.spawn, heading: 0, tick: 0, gear: 'D', steering: 0, pedal: 0, brake: 0,
-    gaze: 'forward', signal: 'off', cancellationArmed: false, phase: 'approach', trafficDistance: 15 + sample,
-    trafficSpeed: roundabout.trafficSpeed, braking: false, events: [], eventTick: null, outcome: 'driving',
+    world: 'roundabout', scenarioId: variant.id, ...roundabout.spawn, heading: 0, tick: 0, gear: 'D', steering: 0, pedal: 0, brake: 0,
+    gaze: 'forward', signal: 'off', cancellationArmed: false, phase: 'approach', trafficDistance: actor.distance + sample * actor.spawnSpread,
+    trafficSpeed: actor.speed, trafficCruise: actor.speed, braking: false, events: [], eventTick: null, outcome: 'driving',
   }
 }
 
@@ -54,25 +58,25 @@ export function stepRoundabout(prev: RoundaboutState, input: Input, version: 1 |
   }
 
   let phase = prev.phase
-  if (phase === 'approach' && radius <= roundabout.outerRadius) phase = 'ring'
+  if (phase === 'approach' && radius <= roundabout.map.outerRadius) phase = 'ring'
   if (phase === 'ring' && car.z < 0 && car.x > 0) {
     if (prev.signal === 'right' && lights.signal === 'right') record('early')
     phase = 'past-first'
   }
-  if (phase === 'past-first' && car.z < -10 && radius > roundabout.outerRadius) phase = 'exit'
+  if (phase === 'past-first' && car.z < -10 && radius > roundabout.map.outerRadius) phase = 'exit'
   if (phase === 'exit' && !signalFinished && (lights.signal !== 'right' || (prev.phase !== 'exit' && prev.signal !== 'right'))) record('signal')
 
   const corners = [-0.9, 0.9].flatMap(x => [-2.2, 2.2].map(z => bodyPoint(car, x, z)))
-  const occupiesLane = corners.some(p => Math.hypot(p.x,p.z) <= roundabout.laneRadius + 0.9)
+  const occupiesLane = corners.some(p => Math.hypot(p.x,p.z) <= roundabout.map.laneRadius + 0.9)
   const tangentSpeed = car.speed * Math.sin(car.heading + angle)
-  const gap = (angle + Math.PI) * roundabout.laneRadius - prev.trafficDistance - 4.4
+  const gap = (angle + Math.PI) * roundabout.map.laneRadius - prev.trafficDistance - 4.4
   const closing = prev.trafficSpeed - tangentSpeed
   const needsBrake = closing > 0 && gap <= 1.4 + closing * 0.65 + closing ** 2 / 8
   const holdingGap = prev.braking && closing >= -0.1 && gap < 1.5 + prev.trafficSpeed
-  const entering = car.z > 0 && angle < Math.PI/4 && radius < roundabout.outerRadius + 6
+  const entering = car.z > 0 && angle < Math.PI/4 && radius < roundabout.map.outerRadius + 6
   const crossingAhead = entering && gap > -4.4 && predictsMergeConflict(car, prev.trafficDistance, prev.trafficSpeed, version)
   const braking = crossingAhead || (occupiesLane && car.z > 0 && gap > -1 && (holdingGap || needsBrake))
-  const trafficSpeed = braking ? Math.max(0, prev.trafficSpeed - 4 / HZ) : Math.min(roundabout.trafficSpeed, prev.trafficSpeed + 2 / HZ)
+  const trafficSpeed = braking ? Math.max(0, prev.trafficSpeed - 4 / HZ) : Math.min(prev.trafficCruise, prev.trafficSpeed + 2 / HZ)
   const trafficDistance = prev.trafficDistance + trafficSpeed / HZ
   if (braking && (prev.phase === 'approach' || (phase === 'ring' && angle < Math.PI / 4))) record('yield')
 
@@ -82,17 +86,17 @@ export function stepRoundabout(prev: RoundaboutState, input: Input, version: 1 |
   const cos = Math.cos(car.heading), sin = Math.sin(car.heading)
   const lateral = Math.max(0, Math.abs(car.x * cos + car.z * sin) - 0.9)
   const lengthwise = Math.max(0, Math.abs(-car.x * sin + car.z * cos) - 2.2)
-  const cutsIsland = Math.hypot(lateral, lengthwise) < roundabout.islandRadius
+  const cutsIsland = Math.hypot(lateral, lengthwise) < roundabout.map.islandRadius
   const outside = cutsIsland || corners.some(p => !onRoundaboutRoad(p)) ||
     corners.some(p => Math.abs(p.z) > 18 && p.x < 0) || car.z > roundabout.spawn.z + 6
-  const wrongWay = radius < roundabout.outerRadius && tangentSpeed < -0.8
+  const wrongWay = radius < roundabout.map.outerRadius && tangentSpeed < -0.8
   const wrongExit = phase !== 'approach' && (Math.abs(car.x) > 17 || car.z > 18)
   if (outside) record('route')
   if (wrongWay) record('direction')
   if (wrongExit) record('exit')
-  const finished = phase === 'exit' && car.z <= roundabout.finishZ && car.x > 0 && Math.cos(car.heading) > 0.93 && car.speed > 0
+  const finished = phase === 'exit' && car.z <= roundabout.triggers.finishZ && car.x > 0 && Math.cos(car.heading) > 0.93 && car.speed > 0
   const outcome = contact ? 'collision' : outside || wrongWay || wrongExit ? 'off-route'
-    : finished ? 'finished' : tick >= HZ * 90 ? 'timeout' : 'driving'
+    : finished ? 'finished' : tick >= HZ * roundabout.triggers.timeLimitSeconds ? 'timeout' : 'driving'
   return { ...prev, ...car, ...lights, tick, phase, trafficSpeed, trafficDistance, braking,
     gaze: gazeTarget(input), events, eventTick: events[0]?.tick ?? null, outcome }
 }

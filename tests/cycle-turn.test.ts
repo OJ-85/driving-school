@@ -14,7 +14,7 @@ function steering(s: CycleTurnState) {
 
 function drive(waitTicks: number, prepare: boolean, version: 1 | 2 = 2) {
   let s = startCycleTurn(85)
-  const record = newRecording(85, cycleTurn.id)
+  const record = newRecording(85, cycleTurn.scenarios.standard.id)
   expect(record.version).toBe(2)
   record.version = version
   while (s.outcome === 'driving') {
@@ -33,7 +33,7 @@ describe('right turn across the cycle track', () => {
   it('can wait for the cyclist, signal, check and manually turn into the eastbound lane', () => {
     const { s, record } = drive(330, true)
     expect(s, JSON.stringify(s)).toMatchObject({ outcome: 'finished', events: [], signal: 'off' })
-    expect(s.x).toBeGreaterThanOrEqual(cycleTurn.finishX)
+    expect(s.x).toBeGreaterThanOrEqual(cycleTurn.triggers.finishX)
     expect(s.z).toBeGreaterThan(0.9)
     expect(s.z).toBeLessThan(3.2)
     expect(reconstruct(record).at(-1)).toEqual(s)
@@ -52,7 +52,7 @@ describe('right turn across the cycle track', () => {
   })
   it('checks bicycle contact against the rotated car body and freezes after a collision', () => {
     const s = startCycleTurn(35)
-    const onTrack = { ...s, x: cycleTurn.trackX, z: 2, heading: Math.PI / 2, cyclistZ: 2, speed: 0 }
+    const onTrack = { ...s, x: cycleTurn.map.trackX, z: 2, heading: Math.PI / 2, cyclistZ: 2, speed: 0 }
     const hit = stepCycleTurn(onTrack, neutral)
     expect(hit.outcome).toBe('collision')
     expect(hit.events.map(e => e.rule)).toContain('contact')
@@ -68,7 +68,7 @@ describe('right turn across the cycle track', () => {
     expect(frames[221]).toEqual(s)
   })
   it('keeps the legacy overlap calculation at the edge of a rotated body', () => {
-    const s = { ...startCycleTurn(35), heading: Math.PI / 2, x: cycleTurn.trackX + 2.52 + 1e-8,
+    const s = { ...startCycleTurn(35), heading: Math.PI / 2, x: cycleTurn.map.trackX + 2.52 + 1e-8,
       speed: 0, z: 1.85, cyclistZ: 1.85 }
     expect(stepCycleTurn(s, neutral, 1).outcome).toBe('driving')
     expect(stepCycleTurn(s, neutral, 2).outcome).toBe('collision')

@@ -1,13 +1,13 @@
-import { junctionFile } from '../content/road-scenarios'
+import { junctionFile, roadScenarios, steeredFiles } from '../content/road-scenarios'
 import { junctions, scenario, type State } from '../sim/intersection'
 import { course, drills, type PracticeState } from '../sim/practice'
 import { narrowStreet, narrowStreetSteering, behindParkedRow, approachingLastCar, shouldWaitForOncoming, type NarrowStreetState } from '../sim/narrow-street'
-import { roundabout, roundaboutSteering } from '../sim/roundabout-road'
+import { roundaboutSteering } from '../sim/roundabout-road'
 import type { RoundaboutState } from '../sim/roundabout'
-import { leftTurn, type LeftTurnState } from '../sim/left-turn'
-import { cycleTurn, type CycleTurnState } from '../sim/cycle-turn'
+import type { LeftTurnState } from '../sim/left-turn'
+import type { CycleTurnState } from '../sim/cycle-turn'
 import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } from '../sim/crossing'
-import { departure, type DepartureState } from '../sim/departure'
+import type { DepartureState } from '../sim/departure'
 
 import { schoolZone } from '../sim/school-zone'
 import { defaultLabel, type KeyLabel } from '../controls/bindings'
@@ -36,36 +36,42 @@ export const exercises = {
     scene: 'Suljettu harjoitusrata', brief: 'Aja keltaiseen ruutuun ja pysähdy. Peruuta sitten siniseen ruutuun ja valitse P.',
     finished: 'Rata suoritettu', collision: 'Osuma radalla', review: 'Tarkastele ajolinjaa ja auton sijaintia pysäytys- ja peruutusruuduissa.', other: '',
   },
+}
+
+const steeredTemplates = {
   'cycle-turn': {
-    id: cycleTurn.id, title: cycleTurn.title, kind: 'Kääntymisharjoitus', place: 'Koivukatu', area: 'Asuntoalue',
-    scene: 'Koivukadun pyörätien jatke Lehmustien yli', brief: cycleTurn.brief,
+    kind: 'Kääntymisharjoitus', area: 'Asuntoalue',
+    scene: 'Koivukadun pyörätien jatke Lehmustien yli',
     finished: 'Käännös Lehmustielle valmis', collision: 'Osuma pyöräilijään',
     review: 'Seuraa pyöräilijän ja auton ajolinjoja. Katsehavainnot näyttävät, mitä tarkistit ennen käännöstä.', other: 'Pyöräilijä',
   },
   'left-turn': {
-    id: leftTurn.id, title: leftTurn.title, kind: 'Kääntymisharjoitus', place: 'Koivukatu', area: 'Asuntoalue',
-    scene: 'Vasen käännös Koivukadulta Lehmustielle', brief: leftTurn.brief,
+    kind: 'Kääntymisharjoitus', area: 'Asuntoalue',
+    scene: 'Vasen käännös Koivukadulta Lehmustielle',
     finished: 'Käännös Lehmustielle valmis', collision: 'Osuma vastaantulevaan autoon',
-    review: 'Vertaa kääntymishetkeäsi molempien vastaantulevien autojen sijaintiin.', other: 'Vastaantuleva liikenne',
+    review: 'Vertaa kääntymishetkeäsi vastaantulevan liikenteen sijaintiin.', other: 'Vastaantuleva liikenne',
   },
   roundabout: {
-    id: roundabout.id, title: roundabout.title, kind: 'Kiertoliittymäharjoitus', place: 'Puistoympyrä', area: 'Asuntoalue',
-    scene: 'Koivukadun ja Puistotien yksikaistainen kiertoliittymä', brief: roundabout.brief,
+    kind: 'Kiertoliittymäharjoitus', area: 'Asuntoalue',
+    scene: 'Koivukadun ja Puistotien yksikaistainen kiertoliittymä',
     finished: 'Toinen poistumisliittymä saavutettu', collision: 'Osuma kiertoliittymässä',
     review: 'Tarkastele liittymisväliä ja katso, missä kohdassa näytit poistumismerkin.', other: 'Ympyrässä ajava',
   },
   'narrow-street': {
-    id: narrowStreet.id, title: narrowStreet.title, kind: 'Kohtaamisharjoitus', place: 'Pihlajakatu', area: 'Asuntoalue',
-    scene: 'Kapea Pihlajakatu ja kolme pysäköityä autoa', brief: narrowStreet.brief,
+    kind: 'Kohtaamisharjoitus', area: 'Asuntoalue',
+    scene: 'Kapea Pihlajakatu ja kolme pysäköityä autoa',
     finished: 'Esteet sivuutettu', collision: 'Osuma Pihlajakadulla',
     review: 'Vertaa vastaantulevan sijaintia esteeseen ja tarkista oman autosi sivuvara.', other: 'Vastaantuleva auto',
   },
   departure: {
-    id: departure.id, title: departure.title, kind: 'Liikkeellelähtö', place: 'Koivukatu', area: 'Asuntoalue',
-    scene: 'Koivukadun pysäköintitasku', brief: departure.brief, finished: 'Ajokaistalle liitytty', collision: 'Osuma lähdössä',
+    kind: 'Liikkeellelähtö', area: 'Asuntoalue',
+    scene: 'Koivukadun pysäköintitasku', finished: 'Ajokaistalle liitytty', collision: 'Osuma lähdössä',
     review: 'Keltainen auto lähtee taskusta. Sininen auto lähestyy takaa samaa ajokaistaa.', other: 'Takaa tullut',
   },
 }
+
+export const steeredLessons = new Map(Array.from(roadScenarios.steeredById, ([id, { world, variant }]) =>
+  [id, { ...steeredTemplates[world], id, title: variant.title, brief: variant.brief, place: steeredFiles[world].map.street }] as const))
 
 const junctionLessons = Object.fromEntries(Object.entries(junctions).filter(([key]) => key !== 'right').map(([key, data]) => [key, {
   ...exercises.street, id: data.id, title: data.title, brief: data.brief,
@@ -87,7 +93,7 @@ export function practiceLesson(drill: PracticeState['drill']) {
   return { ...exercises.course, id, title, brief, finished: drill === 'inspection' ? 'Lähtötarkastus päättynyt' : 'Rata suoritettu',
     review: drill === 'inspection' ? 'Seuraa ohjaamon säätöjä ja peilien tarkistuksia aikajanalla.' : 'Tarkastele ajolinjaa ja pysähtymispaikkaa radalla.' }
 }
-export const exerciseChoices = [...Object.values(exercises), ...Object.values(junctionLessons), ...Object.keys(crossings.scenarios).map(key => crossingLesson(key as Crossing)),
+export const exerciseChoices = [...Object.values(exercises), ...steeredLessons.values(), ...Object.values(junctionLessons), ...Object.keys(crossings.scenarios).map(key => crossingLesson(key as Crossing)),
   ...Object.keys(drills).map(key => practiceLesson(key as keyof typeof drills))]
 
 export function crossingCue(s: CrossingState) {
@@ -134,7 +140,7 @@ export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel) 
 }
 
 export function narrowStreetCue(s: NarrowStreetState, key: KeyLabel = defaultLabel) {
-  if (s.x >= narrowStreet.spawn.x - 0.35 && s.z > narrowStreet.parkedZ[0] && shouldWaitForOncoming(s)) {
+  if (s.x >= narrowStreet.spawn.x - 0.35 && s.z > narrowStreet.map.parkedZ[0] && shouldWaitForOncoming(s)) {
     return 'Pysy omalla puolellasi ja hidasta. Odota ennen autoriviä, kunnes vastaantuleva on ohittanut sinut.'
   }
   const steer = narrowStreetSteering(s)
@@ -148,7 +154,7 @@ export function narrowStreetCue(s: NarrowStreetState, key: KeyLabel = defaultLab
 
 export function departureCue(s: DepartureState, key: KeyLabel = defaultLabel) {
   if (s.movingSince === null) return 'Tarkista takaa tulevat ja katve. Näytä vasenta vilkkua ennen lähtöä.'
-  const desired = Math.max(-0.3, Math.min(0.3, (departure.traffic.x - s.x) * 0.24))
+  const desired = Math.max(-0.3, Math.min(0.3, (s.trafficX - s.x) * 0.24))
   if (s.heading > desired + 0.07) return `Ohjaa vasemmalle (${key('steerLeft')}) kohti oikean ajokaistan keskiosaa.`
   if (s.heading < desired - 0.07) return `Ohjaa oikealle (${key('steerRight')}) ja suorista auto ajokaistan suuntaiseksi.`
   return 'Vapauta ohjausnäppäin ja jatka rauhallisesti eteenpäin.'

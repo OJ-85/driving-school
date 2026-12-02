@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Risteysten ja suojateiden skenaariotiedostot (osa 1.5).** Neljä risteystä ja kaksi suojatietä jakavat versioidun tiedostomuodon. Kartta ja keli, lähtötila, liikenne, tavoitteet sekä päättymisehdot tarkistetaan ennen käynnistystä ja julkaisukäännöstä. Harjoitusvalikko, simulaatio, arviointi ja uusinta käyttävät samoja määrittelyjä. Seuraava viipale laajentaa muodon ohjattaviin katuajoharjoituksiin.
+**Ohjattavien katuajojen skenaariotiedostot (osa 1.5).** Liikkeellelähtö, molemmat käännökset, kapea katu ja kiertoliittymä käyttävät versioituja karttoja. Uudelle harjoitukselle voi määrittää liikenteen, ohjeen ja arvioitavat tavoitteet JSONissa. Tallenteen harjoitustunnus valitsee saman liikenteen myös uusinnassa. Seuraavaksi muoto laajenee koulun ympäristöön, harjoitusradalle ja koereitille.
+
+**Risteysten ja suojateiden skenaariotiedostot (osa 1.5).** Neljä risteystä ja kaksi suojatietä jakavat versioidun tiedostomuodon. Kartta ja keli, lähtötila, liikenne, tavoitteet sekä päättymisehdot tarkistetaan ennen käynnistystä ja julkaisukäännöstä. Harjoitusvalikko, simulaatio, arviointi ja uusinta käyttävät samoja määrittelyjä.
 
 **Resurssien lataus ja välimuisti (1.4).** Latausnäkymä näkyy ennen ajonäkymän käynnistymistä. Latausvirheestä voi yrittää uudelleen. Tuotantoversio tallentaa käytetyt pelitiedostot, törmäysmoottorin ja puheohjeet julkaisukohtaiseen välimuistiin. Tyhjällä selainprofiililla, välimuistit pois käytöstä ja 20 Mbit/s yhteysnopeudella ensimmäinen ajettava risteys siirsi 1,50 Mt. Chrome saavutti ajotilan 2,96 sekunnissa ja Edge 3,07 sekunnissa.
 

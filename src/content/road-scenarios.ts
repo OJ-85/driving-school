@@ -12,6 +12,8 @@ import exam from './exam-route.json'
 import { areas } from '../learning/areas'
 
 export { junctionFile, crossingFile }
+export const steeredFiles = { departure, 'cycle-turn': cycleTurn, 'left-turn': leftTurn, 'narrow-street': narrowStreet, roundabout }
+export type SteeredWorld = keyof typeof steeredFiles
 
 interface RoadScenario {
   id: string
@@ -19,13 +21,15 @@ interface RoadScenario {
   brief: string
   goals: Partial<Record<string, string>>
 }
+export type FileVariant<F extends { scenarios: Record<string, RoadScenario> }> = F['scenarios'][keyof F['scenarios']]
+
 interface RoadFile<Variants extends Record<string, RoadScenario>> {
   formatVersion: number
   map: { id: string, street: string }
   weather: string
   seed: number
   spawn: { x: number, z: number, speed: number }
-  triggers: { finishZ: number, timeLimitSeconds: number }
+  triggers: ({ finishZ: number } | { finishX: number }) & { timeLimitSeconds: number }
   scenarios: Variants
 }
 
@@ -42,7 +46,12 @@ function indexFile<V extends Record<string, RoadScenario>>(file: RoadFile<V>, ma
   requireField(file.weather === 'summer-dry', mapId + '.weather')
   requireField(Number.isSafeInteger(file.seed), mapId + '.seed')
   requireField(Number.isFinite(spawn.x) && Number.isFinite(spawn.z) && nonnegative(spawn.speed), mapId + '.spawn')
-  requireField(Number.isFinite(triggers.finishZ) && triggers.finishZ < spawn.z, mapId + '.triggers.finishZ')
+  if (mapId === 'koivula-left-turn' || mapId === 'koivula-cycle-turn') {
+    const direction = mapId === 'koivula-left-turn' ? -1 : 1
+    requireField('finishX' in triggers && Number.isFinite(triggers.finishX) && direction * (triggers.finishX - spawn.x) > 0, mapId + '.triggers.finishX')
+  } else {
+    requireField('finishZ' in triggers && Number.isFinite(triggers.finishZ) && triggers.finishZ < spawn.z, mapId + '.triggers.finishZ')
+  }
   requireField(Number.isFinite(triggers.timeLimitSeconds) && triggers.timeLimitSeconds > 0, mapId + '.triggers.timeLimitSeconds')
   const variants = new Map<string, keyof V>()
   for (const key of Object.keys(file.scenarios)) {
@@ -59,9 +68,54 @@ function indexFile<V extends Record<string, RoadScenario>>(file: RoadFile<V>, ma
   return variants
 }
 
-export function readRoadScenarios(junctions = junctionFile, crossings = crossingFile) {
+function steeredEntries<W extends SteeredWorld, V extends RoadScenario & { traffic: { kind: string, speed: number }[] }>(
+  world: W, file: RoadFile<Record<string, V>>, ids: Set<string>, validTraffic: (actors: V['traffic']) => boolean,
+) {
+  indexFile(file, 'koivula-' + world, ids)
+  return Object.values(file.scenarios).map(variant => {
+    requireField(Array.isArray(variant.traffic) && variant.traffic.every(a => nonnegative(a.speed)) && validTraffic(variant.traffic), variant.id + '.traffic')
+    return [variant.id, { world, variant, seed: file.seed }] as const
+  })
+}
+
+function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
+  const { bay } = files.departure.map
+  requireField(bay.outerEdge > bay.roadEdge && bay.roadEdge > 0 && bay.farZ > bay.nearZ &&
+    [bay.roadEdge, bay.outerEdge, bay.nearZ, bay.farZ].every(Number.isFinite), 'koivula-departure.map.bay')
+  requireField(Number.isFinite(files['cycle-turn'].map.trackX), 'koivula-cycle-turn.map.trackX')
+  requireField(Number.isFinite(files['left-turn'].map.laneX), 'koivula-left-turn.map.laneX')
+  const street = files['narrow-street'].map
+  requireField(Number.isFinite(street.roadHalfWidth) && street.roadHalfWidth > 0 &&
+    [street.parkedX, street.passingX].every(Number.isFinite) && [street.clearanceTarget, street.meetingClearance].every(nonnegative),
+    'koivula-narrow-street.map')
+  requireField(street.parkedZ.length > 0 && street.parkedZ.every((z, i, row) => Number.isFinite(z) && (!i || z < row[i - 1])), 'koivula-narrow-street.map.parkedZ')
+  const { islandRadius, laneRadius, outerRadius } = files.roundabout.map
+  requireField([islandRadius, laneRadius, outerRadius].every(Number.isFinite) && islandRadius > 0 && islandRadius < laneRadius && laneRadius < outerRadius, 'koivula-roundabout.map')
+
+  const movingCar = (car: { kind: string, x: number, z: number }) =>
+    car.kind === 'car' && Number.isFinite(car.x) && Number.isFinite(car.z)
+  const entries = [
+    ...steeredEntries('cycle-turn', files['cycle-turn'], ids, ([bike, ...others]) =>
+      !!bike && !others.length && bike.kind === 'bicycle' && Number.isFinite(bike.z) &&
+      nonnegative(bike.spawnSpread) && nonnegative(bike.speedSpread)),
+    ...steeredEntries('left-turn', files['left-turn'], ids, cars => cars.every((car, i) => {
+      if (car.kind !== 'car' || !Number.isFinite(car.z) || !nonnegative(car.spawnSpread)) return false
+      // The following model expects front-to-back order at either end of the seeded spread.
+      const lead = cars[i - 1]
+      return !lead || (car.z < lead.z && car.z - car.spawnSpread < lead.z - lead.spawnSpread)
+    })),
+    ...steeredEntries('roundabout', files.roundabout, ids, ([car, ...others]) =>
+      !!car && !others.length && car.kind === 'car' && nonnegative(car.distance) && nonnegative(car.spawnSpread)),
+    ...steeredEntries('narrow-street', files['narrow-street'], ids, cars =>
+      cars.length === 1 && movingCar(cars[0]) && nonnegative(cars[0].spawnSpread)),
+    ...steeredEntries('departure', files.departure, ids, cars => cars.length === 1 && movingCar(cars[0])),
+  ]
+  return new Map<string, typeof entries[number][1]>(entries)
+}
+
+export function readRoadScenarios(junctions = junctionFile, crossings = crossingFile, steered = steeredFiles) {
   // Archives address every exercise by ID, including those still using their own format.
-  const ids = new Set([course, ...Object.values(drills), departure, cycleTurn, leftTurn, roundabout, narrowStreet, school, exam].map(s => s.id))
+  const ids = new Set([course, ...Object.values(drills), school, exam].map(s => s.id))
   const junctionById = indexFile(junctions, 'koivula-junction', ids)
   const crossingById = indexFile(crossings, 'koivula-crosswalk', ids)
   const { lineZ, entryZ } = junctions.map
@@ -86,7 +140,7 @@ export function readRoadScenarios(junctions = junctionFile, crossings = crossing
       && nonnegative(walker.speed) && nonnegative(walker.speedSpread), variant.id + '.traffic')
     requireField(typeof variant.stoppedVan === 'boolean', variant.id + '.stoppedVan')
   }
-  return { junctionById, crossingById }
+  return { junctionById, crossingById, steeredById: indexSteered(steered, ids) }
 }
 
 export const roadScenarios = readRoadScenarios()

@@ -1,3 +1,4 @@
+import type { FileVariant } from '../content/road-scenarios'
 import narrowStreet from '../content/narrow-street.json'
 import { roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
@@ -7,6 +8,9 @@ export { narrowStreet }
 type Rule = keyof typeof narrowStreet.rules
 export interface NarrowStreetState extends DriveFrame, Vehicle, Indicators {
   world: 'narrow-street'
+  scenarioId: string
+  oncomingX: number
+  oncomingCruise: number
   oncomingZ: number
   oncomingSpeed: number
   braking: boolean
@@ -20,12 +24,14 @@ export interface NarrowStreetState extends DriveFrame, Vehicle, Indicators {
 }
 
 const halfWidth = 0.9, halfLength = 2.2
-const firstZ = narrowStreet.parkedZ[0], lastZ = narrowStreet.parkedZ[narrowStreet.parkedZ.length - 1]
-export function startNarrowStreet(seed: number): NarrowStreetState {
+const firstZ = narrowStreet.map.parkedZ[0], lastZ = narrowStreet.map.parkedZ[narrowStreet.map.parkedZ.length - 1]
+export function startNarrowStreet(seed = narrowStreet.seed, variant: FileVariant<typeof narrowStreet> = narrowStreet.scenarios.standard): NarrowStreetState {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
+  const [actor] = variant.traffic
   return {
-    world: 'narrow-street', ...narrowStreet.spawn, heading: 0, tick: 0, gear: 'D', steering: 0, pedal: 0, brake: 0,
-    oncomingZ: narrowStreet.oncoming.z - 2 * sample, oncomingSpeed: narrowStreet.oncoming.speed, braking: false,
+    world: 'narrow-street', scenarioId: variant.id, ...narrowStreet.spawn, heading: 0, tick: 0, gear: 'D', steering: 0, pedal: 0, brake: 0,
+    oncomingX: actor.x, oncomingCruise: actor.speed,
+    oncomingZ: actor.z - actor.spawnSpread * sample, oncomingSpeed: actor.speed, braking: false,
     gaze: 'forward', signal: 'off', cancellationArmed: false, movedOut: false, returning: false,
     outMirror: false, outShoulder: false, backMirror: false, backShoulder: false,
     events: [], eventTick: null, outcome: 'driving',
@@ -46,7 +52,7 @@ export function shouldWaitForOncoming(s: NarrowStreetState) {
   // Compare arrival at the far end of the row with time to clear it and move back to the right.
   const returnZ = lastZ - 18
   const timeToClear = Math.max(0, s.z - returnZ) / Math.max(4, s.speed) + 1
-  const oncomingTime = (returnZ - s.oncomingZ - halfLength) / narrowStreet.oncoming.speed
+  const oncomingTime = (returnZ - s.oncomingZ - halfLength) / s.oncomingCruise
   return oncomingTime <= timeToClear
 }
 
@@ -58,7 +64,7 @@ export function stepNarrowStreet(prev: NarrowStreetState, input: Input, version:
   const extentX = halfWidth * Math.abs(cos) + halfLength * Math.abs(sin)
   const extentZ = halfLength * Math.abs(cos) + halfWidth * Math.abs(sin)
   const movedOut = prev.movedOut || car.x < narrowStreet.spawn.x - 0.35
-  const returning = prev.returning || (movedOut && car.z < lastZ && car.x > narrowStreet.passingX + 0.4 && sin * car.speed > 0.1)
+  const returning = prev.returning || (movedOut && car.z < lastZ && car.x > narrowStreet.map.passingX + 0.4 && sin * car.speed > 0.1)
   const lights = indicators(prev, input.signal, car.steering)
   let events = prev.events
   function record(rule: Rule, parkedIndex?: number) {
@@ -81,33 +87,32 @@ export function stepNarrowStreet(prev: NarrowStreetState, input: Input, version:
     if (prev.signal !== 'right') record('backSignal')
   }
 
-  const actor = narrowStreet.oncoming
   const gap = car.z - extentZ - (prev.oncomingZ + halfLength)
   const closing = prev.oncomingSpeed + car.speed * cos
-  const inPath = Math.abs(car.x - actor.x) < extentX + halfWidth + 0.2
+  const inPath = Math.abs(car.x - prev.oncomingX) < extentX + halfWidth + 0.2
   const brakingDistance = prev.oncomingSpeed ** 2 / 10 + Math.max(0, closing) * 0.7 + 1
   const braking = inPath && gap >= 0 && (prev.braking || (closing > 0 && gap <= brakingDistance))
-  const oncomingSpeed = braking ? Math.max(0, prev.oncomingSpeed - 5 / HZ) : Math.min(actor.speed, prev.oncomingSpeed + 2 / HZ)
+  const oncomingSpeed = braking ? Math.max(0, prev.oncomingSpeed - 5 / HZ) : Math.min(prev.oncomingCruise, prev.oncomingSpeed + 2 / HZ)
   const oncomingZ = prev.oncomingZ + oncomingSpeed / HZ
   if (braking && oncomingSpeed < prev.oncomingSpeed) record('yield')
-  let contact = roadUserContact(car, actor.x, oncomingZ, 'car', version)
+  let contact = roadUserContact(car, prev.oncomingX, oncomingZ, 'car', version)
   if (contact) record('oncoming')
-  else if (roadUserContact(car, actor.x, oncomingZ, 'meetingSpace', version)) record('meetingSpace')
-  narrowStreet.parkedZ.forEach((z, i) => {
-    if (roadUserContact(car, narrowStreet.parkedX, z, 'car', version)) {
+  else if (roadUserContact(car, prev.oncomingX, oncomingZ, 'meetingSpace', version)) record('meetingSpace')
+  narrowStreet.map.parkedZ.forEach((z, i) => {
+    if (roadUserContact(car, narrowStreet.map.parkedX, z, 'car', version)) {
       record('parked', i)
       contact = true
-    } else if (roadUserContact(car, narrowStreet.parkedX, z, 'parkedSpace', version)) {
+    } else if (roadUserContact(car, narrowStreet.map.parkedX, z, 'parkedSpace', version)) {
       record('clearance', i)
     }
   })
-  const edge = Math.abs(car.x) + extentX > narrowStreet.roadHalfWidth || car.z > narrowStreet.spawn.z + 8
+  const edge = Math.abs(car.x) + extentX > narrowStreet.map.roadHalfWidth || car.z > narrowStreet.spawn.z + 8
   if (edge) record('edge')
-  const atFinish = car.z <= narrowStreet.finishZ
+  const atFinish = car.z <= narrowStreet.triggers.finishZ
   const home = car.x - extentX >= 0 && cos > 0.97 && car.speed > 0
   if (atFinish && !home) record('return')
   const outcome = contact ? 'collision' : edge || (atFinish && !home) ? 'off-route' : atFinish ? 'finished'
-    : tick >= HZ * 90 ? 'timeout' : 'driving'
+    : tick >= HZ * narrowStreet.triggers.timeLimitSeconds ? 'timeout' : 'driving'
   return { ...prev, ...car, ...lights, tick, gaze, oncomingZ, oncomingSpeed, braking, movedOut, returning,
     outMirror, outShoulder, backMirror, backShoulder, events, eventTick: events[0]?.tick ?? null, outcome }
 }
@@ -119,7 +124,7 @@ export function narrowStreetSteering(car: Vehicle) {
   const out = Math.max(0, Math.min(1, (firstZ + 18 - z) / 13))
   const back = Math.max(0, Math.min(1, (lastZ - 6 - z) / 14))
   const smooth = (t: number) => t * t * (3 - 2 * t)
-  const targetX = narrowStreet.spawn.x + (narrowStreet.passingX - narrowStreet.spawn.x) * (smooth(out) - smooth(back))
+  const targetX = narrowStreet.spawn.x + (narrowStreet.map.passingX - narrowStreet.spawn.x) * (smooth(out) - smooth(back))
   const desired = Math.atan2(targetX - car.x, lookahead)
   const predicted = car.heading + 0.22 * car.speed * Math.tan(car.steering) / 2.65
   return desired > predicted + 0.035 ? 1 : desired < predicted - 0.035 ? -1 : 0

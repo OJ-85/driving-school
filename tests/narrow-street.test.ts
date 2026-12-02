@@ -13,7 +13,7 @@ function checkTraffic(s: NarrowStreetState): Input['check'] {
 
 function drive(waitForOncoming: boolean, indicate: boolean, observe = true) {
   let s = startNarrowStreet(85)
-  const record = newRecording(85, narrowStreet.id)
+  const record = newRecording(85, narrowStreet.scenarios.standard.id)
   let started = false, indicatedReturn = false
   while (s.outcome === 'driving') {
     const wait = waitForOncoming && s.oncomingZ - 2.2 < s.z + 2.2 && !started
@@ -65,7 +65,7 @@ describe('meeting on a narrow residential street', () => {
     expect(early.backShoulder).toBe(false)
   })
   it.each([0,1,2])('distinguishes low clearance from hitting parked car %i', i => {
-    const s = { ...startNarrowStreet(85), z: narrowStreet.parkedZ[i], speed: 0 }
+    const s = { ...startNarrowStreet(85), z: narrowStreet.map.parkedZ[i], speed: 0 }
     const close = stepNarrowStreet({ ...s, x: -0.15 }, neutral)
     expect(close.outcome).toBe('driving')
     expect(close.events).toContainEqual({ tick: 1, rule: 'clearance', parkedIndex: i })
@@ -75,7 +75,7 @@ describe('meeting on a narrow residential street', () => {
     expect(stepNarrowStreet(hit, neutral)).toBe(hit)
   })
   it.each([1, 2] as const)('replays the first parked car impact at tick 177 in version %i', version => {
-    const record = newRecording(85, narrowStreet.id)
+    const record = newRecording(85, narrowStreet.scenarios.standard.id)
     expect(record.version).toBe(2)
     record.version = version
     let s = startNarrowStreet(record.seed)
@@ -123,7 +123,7 @@ describe('meeting on a narrow residential street', () => {
   })
   it('distinguishes an oncoming collision, kerb excursion and failure to return', () => {
     const s = startNarrowStreet(85)
-    const hit = stepNarrowStreet({ ...s, x: narrowStreet.oncoming.x, z: s.oncomingZ, speed: 0 }, neutral)
+    const hit = stepNarrowStreet({ ...s, x: s.oncomingX, z: s.oncomingZ, speed: 0 }, neutral)
     expect(hit.outcome).toBe('collision')
     expect(hit.events.map(e => e.rule)).toContain('oncoming')
     for (const [x, z, rule] of [[2.3,25,'edge'],[-1.3,-33,'return']] as const) {

@@ -85,7 +85,7 @@ function cyclePathSign() {
 
 export function createCycleway() {
   const group = new T.Group()
-  const { trackX } = cycleTurn
+  const { trackX } = cycleTurn.map
   function surface(color: number, x: number, y: number, z: number, w: number, d: number) {
     const mesh = new T.Mesh(new T.BoxGeometry(w, 0.012, d), new T.MeshStandardMaterial({ color }))
     mesh.position.set(x, y, z)
