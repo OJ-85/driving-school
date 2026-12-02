@@ -1,12 +1,12 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions } from '../sim/intersection'
-import { crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad } from '../content/road-scenarios'
+import { crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork } from '../content/road-scenarios'
 import type { RoadStrip } from '../content/road-network'
 import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
 import { schoolZone, childrenAt } from '../sim/school-zone'
-import { roundabout, circulatingPose, armWidth } from '../sim/roundabout-road'
+import { roundabout, circulatingPose } from '../sim/roundabout-road'
 import { roundaboutSigns } from './roundabout-signs'
 import { createCycleway } from './cycleway'
 import { course, gateCones } from '../sim/practice'
@@ -206,10 +206,14 @@ function pedestrian(coat = 0xab5a32, sleeve = 0xa45b38) {
   return { person, limbs }
 }
 
-function drawSpeedSigns(group: T.Group, signs: typeof schoolRoad.signs) {
-  for (const {x,z,limit} of signs) {
-    box(group, 0x788385, x, 1.23, z, 0.09, 2.46, 0.09)
-    roadLabel(group, String(limit), true, x, 2.55, z + 0.06, 0.82, 0.82)
+function drawSpeedSigns(group: T.Group, signs: ReadonlyArray<{x:number,z:number,limit:number,yaw?:number}>) {
+  for (const {x,z,limit,yaw=0} of signs) {
+    const sign = new T.Group()
+    sign.position.set(x,0,z)
+    sign.rotation.y = yaw
+    box(sign, 0x788385, 0, 1.23, 0, 0.09, 2.46, 0.09)
+    roadLabel(sign, String(limit), true, 0, 2.55, 0.06, 0.82, 0.82)
+    group.add(sign)
   }
 }
 
@@ -288,23 +292,21 @@ function roundaboutGround() {
   part(world,cylinder(roundabout.map.islandRadius),0xbeb9a6,0,0.08,0,1,0.16,1)
   part(world,cylinder(roundabout.map.islandRadius-0.25),0x92a775,0,0.15,0,1,0.08,1)
   tree(world,-1,0,0.85,false)
-  for (let i = 0; i < 4; i++) {
+  drawRoad(world, roundaboutNetwork)
+  for (const branch of roundaboutNetwork.arms) {
     const arm = new T.Group()
-    arm.rotation.y = i*Math.PI/2
+    arm.rotation.y = branch.index*Math.PI/2
     world.add(arm)
     const shape = new T.Shape()
-    for (const [j, z] of [6,12,18,120].entries()) {
-      if (!j) shape.moveTo(-armWidth(z),-z)
-      else shape.lineTo(-armWidth(z),-z)
-    }
-    for (const z of [120,18,12,6]) shape.lineTo(armWidth(z),-z)
+    branch.throat.forEach((p,i) => {
+      if (i) shape.lineTo(p.x,-p.z)
+      else shape.moveTo(p.x,-p.z)
+    })
     shape.closePath()
     const road = new T.Mesh(new T.ShapeGeometry(shape),material(asphalt))
     road.rotation.x = -Math.PI/2
     road.receiveShadow = true
-    arm.add(road)
-    for (let z=20; z<110; z+=9) box(arm,0xeee9cd,0,0.023,z,0.11,0.018,2.8)
-    for (const side of [-1,1]) box(arm,0xbeb9a6,side*5.25,0.045,64,2.3,0.13,92)
+    world.add(road)
     for (let j=0; j<5; j++) {
       house(arm,14,24+j*16,[0xe6cc99,0x9caeaa,0xc28065][j%3],Math.PI/2)
       tree(arm,-9,24+j*14,0.9+j%2*0.2,j%2===0)
@@ -312,6 +314,7 @@ function roundaboutGround() {
   }
   const ground = batchWorld(world)
   ground.add(roundaboutSigns())
+  drawSpeedSigns(ground, roundaboutNetwork.signs)
   return ground
 }
 

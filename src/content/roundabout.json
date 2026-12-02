@@ -5,7 +5,18 @@
     "street": "Puistoympyrä",
     "laneRadius": 10,
     "islandRadius": 6.7,
-    "outerRadius": 13.3
+    "outerRadius": 13.3,
+    "limit": 30,
+    "flareStart": 18,
+    "flareEnd": 12,
+    "extraWidth": 2,
+    "yieldDistance": 14.5,
+    "arms": {
+      "south": { "street":"Koivukatu", "width":8.2, "length":120, "limit":30 },
+      "east": { "street":"Lehmustie", "width":8.2, "length":120, "limit":40 },
+      "north": { "street":"Puistotie", "width":8.2, "length":120, "limit":30 },
+      "west": { "street":"Lehmustie", "width":8.2, "length":120, "limit":40 }
+    }
   },
   "weather": "summer-dry",
   "seed": 85,

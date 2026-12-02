@@ -7,6 +7,7 @@ async page => {
   await page.getByLabel('Valitse harjoitus').selectOption('koivula-roundabout')
   await button('Aloita harjoitus').click()
   await page.getByRole('button', { name: 'Pidä tauko', exact: true }).waitFor()
+  await page.getByLabel('Nopeusrajoitus 30 km/h', {exact:true}).waitFor()
   async function drive(wait, signal) {
     if (wait) {
       await page.keyboard.down('ArrowDown')

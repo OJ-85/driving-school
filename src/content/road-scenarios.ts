@@ -1,3 +1,4 @@
+import { readRoundaboutNetwork } from './roundabout-network'
 import { readNarrowRoad, readSchoolRoad } from './residential-roads'
 import junctionFile from './junctions.json'
 import crossingFile from './crossings.json'
@@ -17,6 +18,7 @@ import { indexScenarios, nonnegative, requireField, text, type RoadScenario, typ
 export type { FileVariant } from './scenario-file'
 
 export { junctionFile, crossingFile, school as schoolFile }
+export const roundaboutNetwork = readRoundaboutNetwork(roundabout)
 export const schoolRoad = readSchoolRoad(school)
 export const narrowRoad = readNarrowRoad(narrowStreet)
 export const junctionNetwork = importJunction(junctionFile.map)
@@ -54,8 +56,7 @@ function steeredEntries<W extends SteeredWorld, V extends RoadScenario & { traff
 
 function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
   if (files['narrow-street'] !== narrowStreet) readNarrowRoad(files['narrow-street'])
-  const { islandRadius, laneRadius, outerRadius } = files.roundabout.map
-  requireField([islandRadius, laneRadius, outerRadius].every(Number.isFinite) && islandRadius > 0 && islandRadius < laneRadius && laneRadius < outerRadius, 'koivula-roundabout.map')
+  if (files.roundabout !== roundabout) readRoundaboutNetwork(files.roundabout)
 
   const movingCar = (car: { kind: string, x: number, z: number }) =>
     car.kind === 'car' && Number.isFinite(car.x) && Number.isFinite(car.z)

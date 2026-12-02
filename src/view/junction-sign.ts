@@ -3,7 +3,7 @@ import { approachMarkings } from '../content/road-network'
 import { lineZ } from '../sim/intersection'
 
 // Original vector geometry. The coloured face points toward the approach (+z).
-export function junctionSign(control: string, obstructed: boolean, signX = 4.65, laneWidth = 4.1) {
+export function junctionSign(control: string, obstructed: boolean, signX = 4.65, laneWidth = 4.1, at = lineZ) {
   const group = new T.Group()
   function box(color: number, x: number, y: number, z: number, w: number, h: number, d: number) {
     const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshStandardMaterial({ color }))
@@ -13,7 +13,7 @@ export function junctionSign(control: string, obstructed: boolean, signX = 4.65,
   }
 
   const stop = control === 'B6'
-  box(0x849294, signX, 1.24, lineZ, 0.075, 2.48, 0.075)
+  box(0x849294, signX, 1.24, at, 0.075, 2.48, 0.075)
   function face(radius: number, color: number, offset: number) {
     const shape = new T.Shape()
     const n = stop ? 8 : 3
@@ -25,7 +25,7 @@ export function junctionSign(control: string, obstructed: boolean, signX = 4.65,
     }
     shape.closePath()
     const mesh = new T.Mesh(new T.ShapeGeometry(shape), new T.MeshBasicMaterial({ color }))
-    mesh.position.set(signX, 2.52, lineZ + offset)
+    mesh.position.set(signX, 2.52, at + offset)
     group.add(mesh)
   }
   face(0.55, stop ? 0xf9f8ed : 0xba212a, 0.05)
@@ -43,11 +43,11 @@ export function junctionSign(control: string, obstructed: boolean, signX = 4.65,
     const texture = new T.CanvasTexture(canvas)
     texture.colorSpace = T.SRGBColorSpace
     const letters = new T.Mesh(new T.PlaneGeometry(0.87, 0.35), new T.MeshBasicMaterial({ map: texture, transparent: true }))
-    letters.position.set(signX, 2.52, lineZ + 0.062)
+    letters.position.set(signX, 2.52, at + 0.062)
     group.add(letters)
   }
   const vertices: number[] = []
-  for (const polygon of approachMarkings(control, laneWidth, lineZ)) {
+  for (const polygon of approachMarkings(control, laneWidth, at)) {
     for (let i=1; i<polygon.length-1; i++) {
       for (const point of [polygon[0], polygon[i], polygon[i+1]]) vertices.push(point.x, 0.034, point.z)
     }

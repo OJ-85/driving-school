@@ -1,3 +1,4 @@
+import { roundaboutNetwork } from '../content/road-scenarios'
 import roundabout from '../content/roundabout.json'
 import type { Pose, Vehicle } from './vehicle'
 
@@ -7,14 +8,6 @@ const radius = roundabout.map.laneRadius
 const quarter = Math.PI / 4
 function ring(angle: number) {
   return { x: radius * Math.sin(angle), z: radius * Math.cos(angle) }
-}
-function entry(t: number): Point {
-  // Cubic from the south approach to the ring, tangent to each at its end.
-  const end = ring(quarter), u = 1 - t
-  return {
-    x: u ** 3 * 2 + 3*u*u*t*2 + 3*u*t*t*(end.x - 2.5) + t ** 3 * end.x,
-    z: u ** 3 * 18 + 3*u*u*t*14 + 3*u*t*t*(end.z + 2.5) + t ** 3 * end.z,
-  }
 }
 function samples(count: number, at: (t: number) => Point) {
   return Array.from({ length: count }, (_, i) => at((i + 1) / count))
@@ -26,19 +19,18 @@ function measure(points: Point[]) {
     return { ...p, distance }
   })
 }
-const exitPoints = samples(40, t => {
-  const p = entry(1-t)
-  return { x: p.x, z: -p.z }
-})
+const {approach,firstExit,exit} = roundaboutNetwork
+const mouth = roundabout.map.flareStart
+const guideStart = roundabout.spawn.z + 10, guideEnd = -roundabout.triggers.finishZ + 14
 const route = measure([
-  {x: 2, z: 42}, ...samples(40, t => ({x: 2, z: 42 - 24*t})),
-  ...samples(40, entry), ...samples(60, t => ring(quarter + 2*quarter*t)),
-  ...exitPoints, ...samples(40, t => ({x: 2, z: -18 - 24*t})),
+  approach.toWorld(approach.pathX,guideStart), ...samples(40,t => approach.toWorld(approach.pathX,guideStart-(guideStart-mouth)*t)),
+  ...samples(40,approach.entry.pointAt), ...samples(60,approach.ringSegment.pointAt),
+  ...samples(40,exit.exit.pointAt), ...samples(40,t => exit.toWorld(-exit.pathX,mouth+(guideEnd-mouth)*t)),
 ])
-// The circulating car comes from the west and leaves at the first (east) arm.
+// Continue the circulating vehicle beyond the visible east arm for the rest of the exercise.
 const trafficPath = measure([
-  ring(-Math.PI), ...samples(100, t => ring(-Math.PI + t * (Math.PI + quarter))),
-  ...exitPoints.map(p => ({x: -p.z, z: p.x})), {x: 1200, z: 2},
+  ring(-Math.PI), ...samples(100,t => ring(-Math.PI+t*(Math.PI+quarter))),
+  ...samples(40,firstExit.exit.pointAt), firstExit.toWorld(-firstExit.pathX,Math.max(1200,firstExit.outgoing.length)),
 ])
 
 function poseAt(path: typeof route, distance: number): Pose {
@@ -67,11 +59,8 @@ export function roundaboutSteering(car: Vehicle) {
   return difference > 0.045 ? 1 : difference < -0.045 ? -1 : 0
 }
 
-export function armWidth(distance: number) {
-  return 4.1 + 2 * Math.max(0, Math.min(1, (18 - distance) / 6))
-}
 export function onRoundaboutRoad({x,z}: Point) {
   const r = Math.hypot(x,z)
   if (r < roundabout.map.islandRadius) return false
-  return r <= roundabout.map.outerRadius || Math.abs(x) <= armWidth(Math.abs(z)) || Math.abs(z) <= armWidth(Math.abs(x))
+  return r <= roundabout.map.outerRadius || roundaboutNetwork.arms.some(arm => arm.contains(x,z))
 }
