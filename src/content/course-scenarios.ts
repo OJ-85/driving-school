@@ -1,5 +1,6 @@
 import courseFile from './practice-course.json'
 import residential from './residential-lessons.json'
+import { isBrakingSurface } from './braking-surfaces'
 import { indexScenarios, requireField, text } from './scenario-file'
 
 export { courseFile }
@@ -44,8 +45,8 @@ export function readCourseScenarios(file: typeof courseFile, ids: Set<string>) {
     const variant = file.scenarios[key]
     const task = tasks.find(t => t === variant.task)
     requireField(!!task, id + '.task')
-    const surface = 'surface' in variant ? variant.surface : undefined
-    requireField(task === 'braking' ? surface === 'dry' || surface === 'wet' : surface === undefined, id + '.surface')
+    const surface = 'surface' in variant && isBrakingSurface(variant.surface) ? variant.surface : null
+    requireField(task === 'braking' ? surface !== null : !('surface' in variant), id + '.surface')
     const start = startingPoint(variant.startAt, file)
     requireField(!!start && Number.isFinite(start.x) && Number.isFinite(start.z) &&
       Math.abs(start.x) + 0.9 < map.width / 2 && Math.abs(start.z) + 2.2 < map.length / 2 &&
@@ -61,6 +62,6 @@ export function readCourseScenarios(file: typeof courseFile, ids: Set<string>) {
         !lessonNumbers.has(lesson.number) && text(lesson.goal), id + '.lesson')
       lessonNumbers.add(lesson.number)
     }
-    return [id, { key, task, start, surface: surface === 'dry' || surface === 'wet' ? surface : null }] as const
+    return [id, { key, task, start, surface }] as const
   }))
 }

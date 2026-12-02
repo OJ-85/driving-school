@@ -153,6 +153,14 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #gear{padding:.12rem .45rem;border:1px solid #9db8a9;border-radius:.25rem;color:#f5be5d}
 #indicator{font-size:.875rem;color:#c7dccb}#indicator.lit{color:#92efb4}
 #rule-events{padding:0;list-style:none}#rule-events li{margin:.65rem 0}#rule-events button{min-height:2rem;padding:.3rem .6rem;text-align:left}
+#stopping-comparison {margin:1rem 0;padding:1rem;border:1px solid #becdc3;border-radius:.5rem}
+#stopping-comparison figcaption {font-weight:700;margin-bottom:.65rem}
+#stopping-comparison p,#stopping-comparison label {font-size:.875rem}
+#stopping-distances {padding:0;margin:0;list-style:none}
+#stopping-distances li {margin-top:.7rem;font-variant-numeric:tabular-nums}
+.stopping-bar {display:flex;height:.55rem;margin:.2rem 0;background:#e6ebe7}
+.stopping-bar span:first-child {background:#cb9240}
+.stopping-bar span:last-child {background:#366c60}
 .replay-buttons button{flex:1}
 #jump{margin-top:.55rem;width:100%}
 .instrument{z-index:2;bottom:1.25rem;right:1.25rem;align-items:baseline;gap:.5rem;padding:.45rem .95rem;font-variant-numeric:tabular-nums}

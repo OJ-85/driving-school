@@ -178,6 +178,28 @@
       "goals": { "Ajoneuvon käsittely": "Pysäytit auton radalle märällä asfaltilla." },
       "summary": "Pysäytit auton märällä asfaltilla."
     },
+    "brakingSnow": {
+      "id": "course-braking-snow",
+      "title": "Jarrutusmatka lumella",
+      "brief": "Auto liikkuu alussa 30 km/h. Paina jarru pohjaan heti harjoituksen alettua ja pidä se painettuna pysähdykseen asti.",
+      "task": "braking",
+      "surface": "snow",
+      "startAt": "spawn",
+      "traffic": [],
+      "goals": { "Ajoneuvon käsittely": "Pysäytit auton lumella suljetulla radalla." },
+      "summary": "Pysäytit auton lumella."
+    },
+    "brakingIce": {
+      "id": "course-braking-ice",
+      "title": "Jarrutusmatka jäällä",
+      "brief": "Auto liikkuu alussa 30 km/h. Paina jarru pohjaan heti harjoituksen alettua ja pidä se painettuna pysähdykseen asti.",
+      "task": "braking",
+      "surface": "ice",
+      "startAt": "spawn",
+      "traffic": [],
+      "goals": { "Ajoneuvon käsittely": "Pysäytit auton jäällä suljetulla radalla." },
+      "summary": "Pysäytit auton jäällä."
+    },
     "reverse": {
       "id": "course-reverse",
       "title": "Peruutus ruutuun",

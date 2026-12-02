@@ -10,7 +10,8 @@ import { leftTurn } from '../sim/left-turn'
 import { roundabout, roundaboutRoute } from '../sim/roundabout-road'
 import { narrowRoad } from '../content/road-scenarios'
 import { narrowStreet } from '../sim/narrow-street'
-import { drills, missingChecks, surfaceDeceleration } from '../sim/practice'
+import { drills, missingChecks } from '../sim/practice'
+import { showStoppingComparison } from './stopping-comparison'
 
 import { schoolZone } from '../sim/school-zone'
 
@@ -31,6 +32,8 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
   list.hidden = true
   source.hidden = final.world === 'course'
   showAssessment(report, !!seek)
+  const brakingSpeed = final.world === 'course' && final.outcome === 'finished' && final.braking ? final.braking.startSpeed * 3.6 : undefined
+  showStoppingComparison(brakingSpeed)
   for (const entry of report.events) {
     const { tick } = entry
     const item = document.createElement('li')
@@ -166,8 +169,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
         const decimal = (n: number) => n.toLocaleString('fi', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
         const speed = decimal(run.startSpeed * 3.6)
         body.textContent = `${drills[final.variant].summary} Ennen jarrua ${decimal(run.beforeBrake)} m. Jarrutusmatka nopeudesta ${speed} km/h oli ${decimal(run.afterBrake)} m.`
-        const reference = (surface: keyof typeof surfaceDeceleration) => decimal(run.startSpeed ** 2 / (2 * surfaceDeceleration[surface]))
-        el('feedback-tip').textContent = `Vertailu samalla jarrutusnopeudella (${speed} km/h): tasaisella hidastuvuudella kuivalla ${reference('dry')} m ja märällä ${reference('wet')} m. Pelissä jarruvoima kasvaa poljinta painettaessa.`
+        el('feedback-tip').textContent = 'Pelissä jarruvoima kasvaa poljinta painettaessa.'
         source.textContent = 'Liikenneturva · Pysähtymismatka'
         source.href = 'https://extrat.liikenneturva.fi/pysahtymismatka-auto/fi/'
         source.hidden = false

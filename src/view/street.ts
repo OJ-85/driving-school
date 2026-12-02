@@ -1,6 +1,7 @@
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import { priorityRoad } from '../content/priority-road'
 import { brakingMarks } from '../content/course-scenarios'
+import { brakingSurfaces, isBrakingSurface, type BrakingSurface } from '../content/braking-surfaces'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions } from '../sim/intersection'
@@ -349,14 +350,15 @@ function roundaboutGround() {
   return ground
 }
 
-type CourseLayout = 'steering' | 'bays' | 'dry' | 'wet'
+type CourseLayout = 'steering' | 'bays' | BrakingSurface
 
 function courseMarkings(layout: CourseLayout) {
   const world = new T.Group()
   const zones: [typeof course.stopBay, number][] = layout === 'steering' ? [[course.steeringBay, 0xf3be46]] :
     layout === 'bays' ? [[course.stopBay, 0xf3be46], [course.reverseBay, 0x71b9e8]] : []
-  if (layout === 'dry' || layout === 'wet') {
-    for (const mark of brakingMarks) box(world, 0xe7e6d5, mark.x, 0.02, mark.z, mark.width, 0.03, mark.length)
+  if (isBrakingSurface(layout)) {
+    const markColor = layout === 'snow' || layout === 'ice' ? 0x3c5965 : 0xe7e6d5
+    for (const mark of brakingMarks) box(world, markColor, mark.x, 0.02, mark.z, mark.width, 0.03, mark.length)
   }
   for (const [zone, color] of zones) {
     for (const side of [-1, 1]) {
@@ -376,13 +378,15 @@ function courseMarkings(layout: CourseLayout) {
 
 function practiceGround(layout: CourseLayout) {
   const world = new T.Group()
-  box(world, 0x92a775, 0, -0.33, 0, 360, 0.5, 360)
-  box(world, layout === 'wet' ? 0x384c54 : 0x555f60, 0, -0.05, 0, course.width, 0.1, course.length)
+  const winter = layout === 'ice' || layout === 'snow'
+  const asphalt = isBrakingSurface(layout) ? brakingSurfaces[layout].color : brakingSurfaces.dry.color
+  box(world, winter ? 0xe4e9e9 : 0x92a775, 0, -0.33, 0, 360, 0.5, 360)
+  box(world, asphalt, 0, -0.05, 0, course.width, 0.1, course.length)
   world.add(courseMarkings(layout))
   for (const s of [-1, 1]) {
     box(world, 0xb9c4bb, s * (course.width / 2 + 0.1), 0.45, 0, 0.2, 0.7, course.length)
     box(world, 0xb9c4bb, 0, 0.45, s * (course.length / 2 + 0.1), course.width, 0.7, 0.2)
-    for (let i = -4; i <= 4; i++) tree(world, s * (20 + Math.abs(i % 3)), i * 7, 1.1 + (i % 3) * 0.1, i % 2 === 0)
+    for (let i = -4; i <= 4; i++) tree(world, s * (20 + Math.abs(i % 3)), i * 7, 1.1 + (i % 3) * 0.1, winter || i % 2 === 0)
     house(world, s * 10, s * 35, 0xac8972, 0)
   }
   return batchWorld(world)
