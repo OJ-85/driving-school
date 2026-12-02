@@ -1,4 +1,4 @@
-import { scenario } from '../sim/intersection'
+import { junctions, scenario, type State } from '../sim/intersection'
 import { course } from '../sim/practice'
 import { departure, type DepartureState } from '../sim/departure'
 
@@ -19,6 +19,16 @@ export const exercises = {
     scene: 'Koivukadun pysäköintitasku', brief: departure.brief, finished: 'Ajokaistalle liitytty', collision: 'Osuma lähdössä',
     review: 'Keltainen auto lähtee taskusta. Sininen auto lähestyy takaa samaa ajokaistaa.', other: 'Takaa tullut',
   },
+}
+
+const junctionLessons = Object.fromEntries(Object.entries(junctions).map(([key, data]) => [key, {
+  ...exercises.street, id: data.id, title: data.title, brief: data.brief,
+  review: data.traffic.length ? 'Tarkastele lähestymistäsi ja risteävien autojen ajolinjoja.' : 'Tarkastele sivukatujen havaintoja ennen risteykseen ajoa.',
+  other: data.traffic.length ? 'Risteävä liikenne' : '',
+}]))
+export const exerciseChoices = [...Object.values(exercises), ...Object.values(junctionLessons)]
+export function junctionLesson(state: State) {
+  return state.junction === 'right' ? exercises.street : junctionLessons[state.junction]
 }
 
 export function departureCue(s: DepartureState) {

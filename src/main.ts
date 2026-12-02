@@ -1,10 +1,10 @@
 import './style.css'
-import { HZ, scenario, type Input } from './sim/intersection'
+import { HZ, lineZ, scenario, type Input } from './sim/intersection'
 import { createStreet } from './view/street'
 import { advanceSession, exampleConflict, newRecording, startSession, type Session } from './sim/replay'
 import { course, type PracticeState } from './sim/practice'
 import type { Gear, Signal } from './sim/vehicle'
-import { exercises, departureCue } from './view/exercises'
+import { exercises, exerciseChoices, junctionLesson, departureCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
 import { checkKeys } from './sim/observation'
 
@@ -17,7 +17,7 @@ const instrument = document.querySelector<HTMLElement>('.instrument')!
 const keys = new Set<string>()
 let mode: Mode = 'ready'
 const exercise = el('exercise') as HTMLSelectElement
-exercise.replaceChildren(...Object.values(exercises).map(item => new Option(item.title, item.id)))
+exercise.replaceChildren(...exerciseChoices.map(item => new Option(item.title, item.id)))
 exercise.value = scenario.id
 let state = startSession(exercise.value, scenario.seed)
 const gearKeys: Readonly<Record<string, Gear | undefined>> = { Digit5: 'P', Digit6: 'R', Digit7: 'N', Digit8: 'D' }
@@ -48,7 +48,7 @@ function show(next: Mode) {
   last = 0
   dirty = true
   const driving = next === 'drive' || next === 'paused'
-  const lesson = exercises[state.world]
+  const lesson = state.world === 'street' ? junctionLesson(state) : exercises[state.world]
   const manualSteering = state.world !== 'street'
   el('exercise-picker').hidden = next !== 'ready' && next !== 'result'
   el('leave').hidden = next !== 'paused'
@@ -65,7 +65,7 @@ function show(next: Mode) {
   el('feedback').hidden = !report
   el('replay-tools').hidden = next !== 'replay'
   el('review').hidden = next !== 'result'
-  el('sample').hidden = state.world !== 'street' || next !== 'result' || state.eventTick !== null
+  el('sample').hidden = state.world !== 'street' || state.junction !== 'right' || next !== 'result' || state.eventTick !== null
   primary.classList.toggle('secondary', next === 'result')
   if (next === 'result') feedback(state)
   cockpit.hidden = instrument.hidden = !driving
@@ -143,6 +143,12 @@ function drivingCue(s: Session) {
   if (s.tick < rejectedGearUntil) return 'Pysäytä auto kokonaan ja valitse vaihde uudelleen jarru pohjassa.'
   if (s.world === 'course') return practiceCue(s)
   if (s.world === 'departure') return departureCue(s)
+  if (s.junction === 'stop') {
+    if (s.stoppedAtLine) return 'Pysähdys kirjattu. Tarkista molemmat suunnat ja jatka, kun risteys on vapaa.'
+    const metres = Math.ceil(s.z - 2.2 - lineZ)
+    if (metres > 0) return 'Pysäytä auto viivan kohdalle. Keulasta viivaan ' + metres + ' m.'
+  }
+  if (s.junction === 'yield') return 'Väistä risteävää liikennettä molemmista suunnista. Jatka sopivassa välissä.'
   return 'Jatka suoraan risteyksen yli. Tarkkaile sivukatuja vasemmalla ja oikealla nuolella.'
 }
 function instruments(frame: Session) {
@@ -182,7 +188,7 @@ function frame(time: number) {
       }
       accumulator -= 1 / HZ
     }
-    if (state.world !== 'street') el('description').textContent = drivingCue(state)
+    if (state.world !== 'street' || state.junction === 'stop') el('description').textContent = drivingCue(state)
     dirty = true
     if (state.outcome !== 'driving') show('result')
   } else if (mode === 'replay') review.advance(elapsed)

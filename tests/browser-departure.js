@@ -42,5 +42,5 @@ async page => {
   await event.click()
   const tick = Number(await page.locator('#timeline').inputValue())
   if (tick <= 0) throw new Error('Missing departure event timestamp')
-  return { clean: true, mistakes: await page.locator('#departure-events li').count(), eventTick: tick }
+  return { clean: true, mistakes: await page.locator('#rule-events li').count(), eventTick: tick }
 }

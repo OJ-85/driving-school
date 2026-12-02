@@ -1,7 +1,9 @@
 // Playwright CLI. Record these measurements on each target device with all three mirrors visible.
 async page => {
   await page.setViewportSize({ width: 1760, height: 792 })
+  const exercise = await page.locator('#exercise').inputValue()
   await page.reload()
+  await page.getByLabel('Valitse harjoitus').selectOption(exercise)
   const results = []
   for (const quality of ['standard', 'low']) {
     await page.getByLabel('Peilien tarkkuus ja päivitys').selectOption(quality)
@@ -24,6 +26,7 @@ async page => {
       }
       times.sort((a, b) => a - b)
       return {
+        exercise: document.querySelector('#exercise').value,
         quality: document.querySelector('#mirror-quality').value,
         renderer: info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
         pixels: [canvas.width, canvas.height], frames: times.length,

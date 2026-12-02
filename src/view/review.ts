@@ -1,4 +1,4 @@
-import { HZ, yieldRight } from '../sim/intersection'
+import { HZ, junctionRules, junctions, yieldRight } from '../sim/intersection'
 import { reconstruct, type Recording, type Session } from '../sim/replay'
 import { gazeLabels, observationLog } from '../sim/observation'
 import { departure } from '../sim/departure'
@@ -15,10 +15,41 @@ const seconds = (tick: number) => (tick / HZ).toLocaleString('fi', {
 }) + ' s'
 
 export function feedback(final: Session, seek?: (tick: number) => void) {
-  const list = el('departure-events')
+  const list = el('rule-events')
   list.replaceChildren()
   list.hidden = true
   source.hidden = final.world === 'course'
+  function addEvent(tick: number, entry: { title: string, tip: string, section: string }, suffix = '') {
+    const item = document.createElement('li')
+    const title = document.createElement(seek ? 'button' : 'strong')
+    title.textContent = seconds(tick) + ' · ' + entry.title + suffix
+    if (seek) {
+      title.className = 'secondary'
+      title.addEventListener('click', () => seek(tick))
+    }
+    const tip = document.createElement('p')
+    tip.textContent = entry.tip + ' (' + entry.section + ')'
+    item.append(title, tip)
+    list.append(item)
+    list.hidden = false
+  }
+  if (final.world === 'street' && final.junction !== 'right') {
+    const clean = final.outcome === 'finished' && !final.events.length
+    const empty = final.junction === 'empty'
+    el('feedback-title').textContent = clean ? 'Risteyksen ylitys onnistui' : 'Risteyksen palaute'
+    el('feedback-body').textContent = clean ? (empty ? 'Tarkistit molemmat sivukadut ja ylitit vapaan risteyksen.'
+      : final.stoppedAtLine ? 'Pysähdyit viivan kohdalle ja ylitit risteyksen häiritsemättä liikennettä.'
+      : 'Ylitit risteyksen sopivassa välissä. Risteävä liikenne pääsi jatkamaan esteettä.')
+      : final.outcome === 'timeout' ? 'Risteyksen ylitys jäi kesken.' : 'Tarkastele tapahtumia ja auton sijaintia uusinnassa.'
+    el('feedback-tip').textContent = ''
+    for (const { tick, rule, side } of final.events) {
+      const direction = side === 'left' ? ' · vasemmalta' : side === 'right' ? ' · oikealta' : ''
+      addEvent(tick, junctionRules[rule], direction)
+    }
+    source.href = yieldRight.url
+    source.textContent = junctions[final.junction].source
+    return
+  }
   if (final.world === 'departure') {
     const clean = final.outcome === 'finished' && !final.events.length
     el('feedback-title').textContent = clean ? 'Turvallinen liikkeellelähtö' : 'Liikkeellelähdön palaute'
@@ -26,21 +57,7 @@ export function feedback(final: Session, seek?: (tick: number) => void) {
       : final.exit === 'kerb' ? 'Auto osui reunakiveen.' : final.exit === 'wrong-lane' ? 'Siirryit vastaantulevien kaistalle.'
       : final.outcome === 'timeout' ? 'Harjoituksen ajoaika päättyi.' : 'Tarkastele lähdön tapahtumia uusinnassa.'
     el('feedback-tip').textContent = final.exit ? 'Ohjaa loivasti ajokaistan keskelle ja suorista auto.' : ''
-    for (const { tick, rule } of final.events) {
-      const item = document.createElement('li')
-      const entry = departure.rules[rule]
-      const title = document.createElement(seek ? 'button' : 'strong')
-      title.textContent = seconds(tick) + ' · ' + entry.title
-      if (seek) {
-        title.className = 'secondary'
-        title.addEventListener('click', () => seek(tick))
-      }
-      const tip = document.createElement('p')
-      tip.textContent = entry.tip + ' (' + entry.section + ')'
-      item.append(title, tip)
-      list.append(item)
-    }
-    list.hidden = !final.events.length
+    for (const { tick, rule } of final.events) addEvent(tick, departure.rules[rule])
     source.href = departure.url
     source.textContent = departure.source
     return
