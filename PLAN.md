@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Opettajan huomautukset (8.5 ja 9.2).** Skenaarioissa ja opetuspolulla opettaja näyttää tilanteeseen liittyvän korjausohjeen samasta tapahtumasta, joka kirjataan ajopalautteeseen. Pelaaja voi valita kaikki huomautukset, vain vakavat virheet ja vaaratilanteet tai palautteen vasta ajon lopuksi. Koeajon palaute annetaan ajon jälkeen. Seuraava viipale lisää koeajon itsearvioinnin ennen tuloksen näyttämistä (8.7).
+**Koeajon itsearviointi (8.7).** Kun koeajo päättyy tai keskeytyy vaaratilanteeseen, pelaaja arvioi neljä osa-aluetta ennen tuloksen näyttämistä. Loppuraportti näyttää oman ja pelin arvion rinnakkain myös uusinnan jälkeen. Seuraava viipale tallentaa koehistorian ja näyttää kolmen peräkkäisen hyväksytyn koeajon valmiusmittarin (11.8).
+
+**Opettajan huomautukset (8.5 ja 9.2).** Skenaarioissa ja opetuspolulla opettaja näyttää tilanteeseen liittyvän korjausohjeen samasta tapahtumasta, joka kirjataan ajopalautteeseen. Pelaaja voi valita kaikki huomautukset, vain vakavat virheet ja vaaratilanteet tai palautteen vasta ajon lopuksi. Koeajon palaute annetaan ajon jälkeen.
 
 **Grafiikka ja ääni (1.9, 16.2 sekä osa 4.7).** Pelaaja voi valita kuvan ja peilien laadun sekä säätää äänenvoimakkuutta, vilkun ääntä ja koeajon puheohjeita. Automaattiasetus pienentää piirtoresoluutiota ja poistaa varjot kahden peräkkäisen hitaan mittausjakson jälkeen. Kiinteän reitin kahdeksan suomenkielistä puheohjetta latautuvat tarvittaessa, ja vastaava ohje näkyy tekstinä. Yleinen reitinhaku ja muiden reittien puheohjaus ovat avoinna.
 

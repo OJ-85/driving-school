@@ -2,7 +2,7 @@ import { lessons, passedDrive, resumeIndex, taskKey, type Lesson } from '../lear
 import { readProgress } from '../learning/progress'
 import type { DriveFrame } from '../sim/vehicle'
 
-type Mode = 'ready' | 'drive' | 'paused' | 'result' | 'replay'
+export type Mode = 'ready' | 'drive' | 'paused' | 'self-assessment' | 'result' | 'replay'
 const el = (id: string) => document.getElementById(id)!
 
 export function createLessonPath(choices: { id: string, title: string }[], selectExercise: (id?: string) => void) {

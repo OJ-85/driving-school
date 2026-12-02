@@ -52,7 +52,7 @@
         <p id="filter-count" role="status"></p>
       </div>
       <div class="section-label"><b aria-hidden="true"></b><span id="stage">Risteysharjoitus</span></div>
-      <h1 id="title">Tasa-arvoinen risteys</h1>
+      <h1 id="title" tabindex="-1">Tasa-arvoinen risteys</h1>
       <p class="lead" id="description">Aja Koivukatua suoraan risteyksen yli. Tarkkaile sivukatuja ja sovita nopeutesi tilanteeseen.</p>
       <div id="instructor-remark" role="status" aria-atomic="true"></div>
       <p id="storage-notice" role="status" hidden>Selain ei voinut lukea oppituntien aiempia suorituksia.</p>
@@ -74,8 +74,16 @@
         <p id="cabin-mirrors"></p>
         <button data-cabin="finish" type="button">Päätä tarkastus</button>
       </fieldset>
+      <form id="self-assessment" aria-labelledby="title" aria-describedby="description" hidden>
+        <div id="self-assessment-fields"></div>
+        <button type="submit">Näytä koeajon tulos</button>
+      </form>
       <section id="exam-report" hidden>
-        <h2>Osa-alueiden arviot</h2><ul id="exam-grades"></ul>
+        <table class="exam-comparison">
+          <caption>Osa-alueiden arviot</caption>
+          <thead><tr><th scope="col">Osa-alue</th><th scope="col">Oma arvio</th><th scope="col">Pelin arvio</th></tr></thead>
+          <tbody id="exam-grades"></tbody>
+        </table>
         <h2>Ajetut tehtävät</h2><ol id="exam-runs"></ol>
       </section>
       <section id="feedback" hidden>

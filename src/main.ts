@@ -8,7 +8,7 @@ import { createCabinCheck } from './view/cabin-check'
 import type { Gear, Signal } from './sim/vehicle'
 import { exercises, exerciseChoices, practiceLesson, junctionLesson, departureCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
-import { createLessonPath } from './view/lesson-path'
+import { createLessonPath, type Mode } from './view/lesson-path'
 import { createScenarioPicker } from './view/scenario-picker'
 import { driveReport } from './learning/history'
 import { createDriveHistory } from './view/drive-history'
@@ -24,9 +24,8 @@ import { roadCue } from './sim/exam-route'
 import { route, streetIndex } from './sim/exam-road'
 import { examRoadLesson } from './view/exercises'
 import { examStages, examVerdict, type ExamStageResult } from './learning/exam'
-import { showExamReport } from './view/exam'
+import { createSelfAssessment, showExamReport, type SelfAssessment } from './view/exam'
 
-type Mode = 'ready' | 'drive' | 'paused' | 'result' | 'replay'
 const el = (id: string) => document.getElementById(id)!
 const primary = el('primary') as HTMLButtonElement
 const speed = el('speed')
@@ -59,6 +58,13 @@ const exercise = el('exercise') as HTMLSelectElement
 const picker = createScenarioPicker(exercise, () => { resetDrive(); show('ready') })
 let state = startSession(exercise.value, scenario.seed)
 let exam: ExamStageResult[] | undefined
+let selfAssessment: SelfAssessment = new Map()
+const resetSelfAssessment = createSelfAssessment(answers => {
+  if (mode !== 'self-assessment') return
+  selfAssessment = answers
+  show('result')
+  el('title').focus()
+})
 const path = createLessonPath(exerciseChoices, id => {
   exam = undefined
   if (id) picker.reveal(id)
@@ -125,15 +131,19 @@ function show(next: Mode) {
   el('control-note').textContent = manualSteering ? 'Valitse vaihde pysähdyksissä jarru pohjassa. Sammuta vilkku tarvittaessa painamalla samaa näppäintä uudelleen.' : 'Harjoituksessa auto seuraa omaa kaistaansa. Käytä ajamiseen näppäimistöä.'
   el('details').hidden = next !== 'ready'
   const report = next === 'result' || next === 'replay'
-  el('controls').hidden = report
+  const reflecting = next === 'self-assessment'
+  el('self-assessment').hidden = !reflecting
+  primary.hidden = reflecting
+  el('controls').hidden = report || reflecting
   el('feedback').hidden = !report
   el('replay-tools').hidden = next !== 'replay'
   el('review').hidden = next !== 'result'
   el('sample').hidden = state.world !== 'street' || state.junction !== 'right' || next !== 'result' || state.eventTick !== null
   primary.classList.toggle('secondary', next === 'result')
-  if (next === 'result') feedback(state)
+  if (next === 'result' && !exam) feedback(state)
   cockpit.hidden = instrument.hidden = !driving
   const content = {
+    'self-assessment': ['Lyhyt koeajo', 'Arvioi oma ajosi', 'Miten selviydyit ajosta? Arvioi jokainen osa-alue asteikolla 1–5. Voit myös valita ”En osaa arvioida”.', ''],
     ready: [lesson.kind, lesson.title, lesson.brief, 'Aloita harjoitus'],
     drive: ['Harjoitus käynnissä', lesson.place, drivingCue(state), 'Pidä tauko'],
     paused: ['Harjoitus tauolla', 'Tauko', 'Jatka samasta kohdasta, kun olet valmis.', 'Jatka ajoa'],
@@ -158,6 +168,7 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
   el('sample').hidden = el('review').hidden = true
   el('learning-mode').hidden = !(next === 'result' || next === 'ready' && !stages.length)
   el('leave').hidden = !(next === 'paused' || next === 'ready' && stages.length > 0)
+  if (next === 'self-assessment') return
   if (next === 'replay') {
     primary.textContent = 'Palaa koeajon palautteeseen'
     return
@@ -167,7 +178,7 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
     el('feedback').hidden = true
     el('stage').textContent = 'Koeajon palaute'
     primary.textContent = 'Uusi koeajo'
-    showExamReport(stages, index => {
+    showExamReport(stages, selfAssessment, index => {
       review.open(stages[index].record)
       show('replay')
       el('title').textContent = examStages[index].title
@@ -380,8 +391,11 @@ function frame(time: number) {
     } else {
       if (exam) {
         exam.push({ assessment: assess(state), outcome: state.outcome, record: recording })
-        if (examVerdict(exam).complete) show('result')
-        else {
+        if (examVerdict(exam).complete) {
+          resetSelfAssessment()
+          show('self-assessment')
+          el('title').focus()
+        } else {
           resetDrive()
           show('ready')
           primary.focus()
@@ -402,7 +416,7 @@ function frame(time: number) {
       render(review.state, review.camera, true)
     } else {
       instruments(state)
-      render(state, mode === 'ready' ? 'overview' : mode === 'result' ? 'above' : 'driver')
+      render(state, mode === 'ready' ? 'overview' : mode === 'result' || mode === 'self-assessment' ? 'above' : 'driver')
     }
     dirty = false
   }
