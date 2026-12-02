@@ -1,5 +1,6 @@
 import './style.css'
 import { createSignLibrary } from './view/sign-library'
+import { createTheoryPractice } from './view/theory-practice'
 import { signImages } from './view/traffic-sign'
 import { crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, roundaboutNetwork, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lineZ, type Input } from './sim/intersection'
@@ -153,6 +154,7 @@ try {
 }
 
 const clips = createHazardClips(() => { dirty = true },() => show(mode),() => controls.label('spotHazard'))
+const theory = createTheoryPractice(() => { dirty = true },() => show(mode),() => !!render)
 
 async function preparePhysics() {
   const notice = el('physics-loading')
@@ -600,16 +602,18 @@ function frame(time: number) {
         show('result')
       }
     }
-  } else if (clips.active) clips.advance(elapsed)
+  } else if (theory.active) theory.advance(elapsed)
+  else if (clips.active) clips.advance(elapsed)
   else if (mode === 'replay') review.advance(elapsed)
   last = time
   if (dirty && render) {
-    if (clips.active) {
-      if (clips.frame) {
+    const playback = theory.active ? theory : clips
+    if (playback.active) {
+      if (playback.frame) {
         cockpit.hidden = instrument.hidden = false
-        instruments(clips.frame)
-        document.querySelector('canvas')!.setAttribute('aria-label','Riskiklipin ohjaamonäkymä')
-        render(clips.frame,'driver',true,clips.version)
+        instruments(playback.frame)
+        document.querySelector('canvas')!.setAttribute('aria-label',theory.active ? 'Teoriakysymyksen liikennetilanne' : 'Riskiklipin ohjaamonäkymä')
+        render(playback.frame,'driver',true,playback.version)
       }
     } else if (mode === 'replay') {
       cockpit.hidden = instrument.hidden = review.camera !== 'driver'

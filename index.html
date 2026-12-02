@@ -102,6 +102,7 @@
         <p id="filter-count" role="status"></p>
         <button id="open-signs" type="button" class="secondary" aria-haspopup="dialog">Liikennemerkit</button>
         <button id="open-clips" type="button" class="secondary" aria-controls="clip-panel">Riskiklipit</button>
+        <button id="open-theory" type="button" class="secondary" aria-controls="theory-panel">Teoriaharjoitus</button>
       </div>
       <div class="section-label"><b aria-hidden="true"></b><span id="stage">Risteysharjoitus</span></div>
       <h1 id="title" tabindex="-1">Tasa-arvoinen risteys</h1>
@@ -211,6 +212,29 @@
       </section>
       <button id="open-issue" class="secondary" type="button" aria-haspopup="dialog">Ilmoita virheestä</button>
       <p class="notice">Peli täydentää ajo-opetusta. Pelitunnit eivät kerrytä lakisääteisiä ajotunteja.</p>
+    </aside>
+    <aside id="theory-panel" aria-label="Teoriaharjoitus" hidden>
+      <p id="theory-counter"></p>
+      <h1 id="theory-question" tabindex="-1">Teoriaharjoitus</h1>
+      <details id="theory-description" hidden><summary>Tilanteen sanallinen kuvaus</summary><p></p></details>
+      <p id="theory-media-status" role="status" hidden></p>
+      <button id="theory-play" type="button" class="secondary" hidden>Toista tilanne</button>
+      <form id="theory-form" hidden>
+        <fieldset id="theory-answers"><legend>Valitse yksi vastaus</legend></fieldset>
+        <button id="theory-submit" type="submit" disabled>Tarkista vastaus</button>
+      </form>
+      <section id="theory-feedback" hidden>
+        <h2 id="theory-verdict" tabindex="-1"></h2>
+        <p id="theory-reason"></p><a id="theory-law" target="_blank" rel="noopener"></a>
+      </section>
+      <ul id="theory-scores" hidden></ul>
+      <div class="sign-actions">
+        <button id="theory-next" type="button" hidden>Seuraava kysymys</button>
+        <button id="theory-repeat" type="button" hidden>Kertaa väärin vastatut</button>
+        <button id="theory-new" type="button" hidden>Uusi kierros</button>
+        <button id="theory-leave" type="button" class="secondary">Palaa harjoitusvalintaan</button>
+      </div>
+      <p id="theory-storage" role="status" hidden>Edistymistä ei voitu tallentaa tai lukea selaimesta.</p>
     </aside>
     <aside id="clip-panel" aria-labelledby="clip-title" hidden>
       <h1 id="clip-title">Riskiklipit</h1>
