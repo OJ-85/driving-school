@@ -3,7 +3,7 @@ import { packReplay, type SavedReplay } from '../learning/history'
 import { roadScenarios } from '../content/road-scenarios'
 import { prepareCollisions } from './collisions'
 import { isCheck } from './observation'
-import { advanceSession, newRecording, startSession, type Recording, type Session } from './replay'
+import { advanceSession, newRecording, startSession, supportedReplayVersion, type Recording, type Session } from './replay'
 import { neutral, type Input } from './vehicle'
 
 export function scenarioIds() {
@@ -63,7 +63,7 @@ export async function playRecording(data: unknown, tick?: number) {
   const record = isPlainObject(data) && 'replay' in data ? data.replay : data
   if (!isPlainObject(record)) throw new Error('Uusintatiedosto puuttuu.')
   const { version, scenarioId, seed } = record
-  if (version !== 1 && version !== 2 && version !== 3) throw new Error('Uusinnan versio ei ole tuettu.')
+  if (!supportedReplayVersion(version)) throw new Error('Uusinnan versio ei ole tuettu.')
   if (typeof scenarioId !== 'string' || typeof seed !== 'number' || !Number.isSafeInteger(seed)) throw new Error('Tarkista uusinnan skenaario ja siemen.')
   let state = startSession(scenarioId, seed)
   let runs: SavedReplay['runs']

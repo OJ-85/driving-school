@@ -3,7 +3,9 @@
   "map": {
     "id": "koivula-left-turn",
     "street": "Koivukatu",
-    "laneX": -1.85
+    "network": "koivula-junction",
+    "exit": "länsi",
+    "oncomingOffset": 0.2
   },
   "weather": "summer-dry",
   "seed": 85,

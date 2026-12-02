@@ -479,8 +479,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       renderer.setSize(width, height, false)
       camera.aspect = width / height
     }
-    street.visible = state.world === 'street'
-    const usesOtherStreet = state.world === 'cycle-turn' || state.world === 'left-turn' || (state.world === 'crossing' && state.crossing === 'walking')
+    street.visible = state.world === 'street' || state.world === 'cycle-turn' || state.world === 'left-turn'
+    const usesOtherStreet = state.world === 'crossing' && state.crossing === 'walking'
     if (usesOtherStreet && !otherStreet) {
       otherStreet = makeWorld()
       scene.add(otherStreet)

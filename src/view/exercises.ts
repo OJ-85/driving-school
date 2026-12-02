@@ -1,5 +1,5 @@
 import { examFile, examVariants, type ExamVariant } from '../content/exam-scenarios'
-import { junctionNetwork, roadScenarios, steeredFiles } from '../content/road-scenarios'
+import { junctionNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
 import { junctions, scenario, type State } from '../sim/intersection'
 import { course, drills, type CourseVariant } from '../sim/practice'
 import { narrowStreet, narrowStreetSteering, behindParkedRow, approachingLastCar, shouldWaitForOncoming, type NarrowStreetState } from '../sim/narrow-street'
@@ -115,21 +115,22 @@ export function junctionLesson(state: State) {
 
 export function turnCue(s: CycleTurnState | LeftTurnState, key: KeyLabel = defaultLabel) {
   const right = s.world === 'cycle-turn'
-  const direction = right ? 1 : -1
-  const laneZ = direction * 2.05
+  const road = turnRoads[s.world]
+  const { direction } = road
+  const laneZ = road.exit.start.z
   const turnStart = 4.65 + laneZ + 0.24 * Math.max(0, s.speed)
   if (s.z > turnStart && !s.turning) {
     const prepare = right ? `Tarkista oikea peili (${key('mirror-right')}) ja katve (${key('shoulder-right')}). Näytä vilkkua (${key('signalRight')}).`
       : `Tarkista vasen peili (${key('mirror-left')}) ja katve (${key('shoulder-left')}). Näytä vilkkua (${key('signalLeft')}) ja arvioi vastaantulevien väli.`
     return prepare + ' Käännökseen ' + Math.ceil(s.z - turnStart) + ' m.'
   }
-  const exiting = right ? s.x > 5.5 : s.x < -2.5
+  const exiting = right ? s.x > turnRoads['cycle-turn'].trackX + 0.25 : s.x < road.center.x - road.entrySide + 1.6
   const laneCorrection = exiting ? Math.max(-0.25, Math.min(0.25, (laneZ - s.z) * 0.24)) : 0
   const desired = direction * (Math.PI / 2 + laneCorrection)
   const predicted = s.heading + 0.23 * s.speed * Math.tan(s.steering) / 2.65
   if (predicted < desired - 0.045) return right ? `Ohjaa oikealle (${key('steerRight')}), kun pyörätien jatke on vapaa.` : `Ohjaa oikealle (${key('steerRight')}) suoristaaksesi auton kaistalle.`
   if (predicted > desired + 0.045) return right ? `Ohjaa vasemmalle (${key('steerLeft')}) suoristaaksesi auton kaistalle.` : `Ohjaa vasemmalle (${key('steerLeft')}), kun vastaantulevien välissä on tilaa.`
-  return 'Vapauta ohjaus ja jatka Lehmustien oikeaa kaistaa.'
+  return 'Vapauta ohjaus ja jatka oikeaa kaistaa (' + road.exit.street.name + ').'
 }
 
 export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel) {

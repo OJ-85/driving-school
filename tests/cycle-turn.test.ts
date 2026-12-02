@@ -12,10 +12,10 @@ function steering(s: CycleTurnState) {
   return cue.startsWith('Ohjaa oikealle') ? 1 : cue.startsWith('Ohjaa vasemmalle') ? -1 : 0
 }
 
-function drive(waitTicks: number, prepare: boolean, version: 1 | 2 = 2) {
+function drive(waitTicks: number, prepare: boolean, version: 1 | 2 | 3 | 4 = 4) {
   let s = startCycleTurn(85)
   const record = newRecording(85, cycleTurn.scenarios.standard.id)
-  expect(record.version).toBe(2)
+  expect(record.version).toBe(4)
   record.version = version
   while (s.outcome === 'driving') {
     const wait = s.tick < waitTicks
@@ -73,6 +73,23 @@ describe('right turn across the cycle track', () => {
     expect(stepCycleTurn(s, neutral, 1).outcome).toBe('driving')
     expect(stepCycleTurn(s, neutral, 2).outcome).toBe('collision')
     expect(stepCycleTurn({ ...s, x: s.x + 0.001 }, neutral, 2).outcome).toBe('driving')
+  })
+  it('detects a curb between the vehicle corners and preserves the earlier replay boundary', () => {
+    let s = startCycleTurn(85)
+    const record = newRecording(85, cycleTurn.scenarios.standard.id)
+    while (s.tick < 573 && s.outcome === 'driving') {
+      const input: Input = { ...neutral, gas:s.tick >= 330, brake:s.tick < 330, steer:s.tick >= 544 ? 1 : 0 }
+      record.inputs.push(input)
+      s = stepCycleTurn(s, input)
+    }
+    expect(s).toMatchObject({tick:573, outcome:'off-route'})
+    expect(s.events.at(-1)).toEqual({tick:573, rule:'route'})
+    const frames = reconstruct(record)
+    expect(frames[572].outcome).toBe('driving')
+    expect(frames[573]).toEqual(s)
+    for (const version of [1,2,3] as const) {
+      expect(reconstruct({ ...record, version }).at(-1)).toMatchObject({tick:573, outcome:'driving'})
+    }
   })
   it('resumes cycling after the car clears and never requires a priority cyclist to wait for an empty lane', () => {
     const s = startCycleTurn(85)

@@ -1,11 +1,14 @@
 import type { FileVariant } from '../content/road-scenarios'
-import leftTurn from '../content/left-turn.json'
+import leftFile from '../content/left-turn.json'
+import { turnRoads } from '../content/road-scenarios'
 import { gazeTarget } from './observation'
+import type { Recording } from './replay'
 import { insideTurnRoute } from './turn-route'
 import { roadUserContact } from './collisions'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
-export { leftTurn }
+const road = turnRoads['left-turn']
+export const leftTurn = { ...leftFile, map:{ ...leftFile.map, laneX:road.laneX } }
 interface OncomingCar {
   z: number
   speed: number
@@ -31,20 +34,23 @@ export function startLeftTurn(seed = leftTurn.seed, variant: FileVariant<typeof 
     world: 'left-turn', scenarioId: variant.id, ...leftTurn.spawn, heading: 0, tick: 0, gear: 'D', steering: 0, pedal: 0, brake: 0,
     signal: 'off', cancellationArmed: false, gaze: 'forward', turning: false, turnComplete: false,
     mirrorChecked: false, shoulderChecked: false, events: [], eventTick: null, outcome: 'driving',
-    traffic: variant.traffic.map(car => ({ speed: car.speed, z: car.z - sample * car.spawnSpread, cruise: car.speed, brakingForPlayer: false, brakingForLead: false })),
+    traffic: variant.traffic.map(car => {
+      const cruise = Math.min(car.speed, road.oncoming.street.limit / 3.6)
+      return { speed:cruise, z:car.z - sample * car.spawnSpread, cruise, brakingForPlayer:false, brakingForLead:false }
+    }),
   }
 }
 
-export function stepLeftTurn(prev: LeftTurnState, input: Input, version: 1 | 2 = 2): LeftTurnState {
+export function stepLeftTurn(prev: LeftTurnState, input: Input, version: Recording['version'] = 4): LeftTurnState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
   const gaze = gazeTarget(input)
-  const turning = prev.turning || (car.z < 5 && car.heading < -0.12)
+  const turning = prev.turning || (car.z < road.center.z + road.exitSide + 0.9 && car.heading < -0.12)
   const mirrorChecked = prev.mirrorChecked || (!turning && (gaze === 'mirror-left' || gaze === 'mirror-center'))
   const shoulderChecked = prev.shoulderChecked || (!turning && gaze === 'shoulder-left')
   const aligned = Math.abs(car.heading + Math.PI / 2) < 0.17
-  const turnComplete = prev.turnComplete || (aligned && car.x < -4.1)
+  const turnComplete = prev.turnComplete || (aligned && car.x < road.center.x - road.entrySide)
   const lights = indicators(prev, input.signal, car.steering, turnComplete)
   let events = prev.events
   function record(rule: Rule, actor?: number) {
@@ -53,7 +59,7 @@ export function stepLeftTurn(prev: LeftTurnState, input: Input, version: 1 | 2 =
   if (turning && !prev.turning) {
     if (!mirrorChecked) record('mirror')
     if (!shoulderChecked) record('shoulder')
-    if (car.x > 2.25) record('position')
+    if (car.x > road.approach.end.x + 0.2) record('position')
   }
   if (turning && !turnComplete && (lights.signal !== 'left' || (!prev.turning && prev.signal !== 'left'))) record('signal')
 
@@ -81,12 +87,12 @@ export function stepLeftTurn(prev: LeftTurnState, input: Input, version: 1 | 2 =
     const z = actor.z + speed / HZ
     traffic.push({ ...actor, speed, z, brakingForPlayer, brakingForLead: !!brakingForLead })
     if (brakingForPlayer) record('yield', i)
-    if (roadUserContact(car, leftTurn.map.laneX, z, 'car', version)) {
+    if (roadUserContact(car, leftTurn.map.laneX, z, 'car', version === 1 ? 1 : 2)) {
       record('contact', i)
       collision = true
     }
   }
-  const onRoute = insideTurnRoute(car, -1, leftTurn.spawn.z)
+  const onRoute = insideTurnRoute(car, road, version >= 4)
   if (!onRoute) record('route')
   const finished = car.x <= leftTurn.triggers.finishX && aligned && car.speed > 0
   const outcome = collision ? 'collision' : !onRoute ? 'off-route' : finished ? 'finished' : tick >= HZ * leftTurn.triggers.timeLimitSeconds ? 'timeout' : 'driving'

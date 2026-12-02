@@ -27,6 +27,6 @@ it('rejects corrupt controls, repeat counts, versions and out-of-range replay se
   const run = { input: neutral, ticks: 2 }
   for (const corrupt of [{ ...run, ticks: -1 }, { ...run, ticks: 0.5 }, { ...run, input: { ...neutral, look: 3 } }])
     await expect(playRecording({ ...header, runs: [corrupt] })).rejects.toThrow()
-  await expect(playRecording({ ...header, version: 4 })).rejects.toThrow()
+  await expect(playRecording({ ...header, version: 5 })).rejects.toThrow()
   await expect(playRecording({ ...header, runs: [run] }, 3)).rejects.toThrow()
 })

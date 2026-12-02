@@ -1,5 +1,5 @@
 import { areas, assess, type Grade } from './assessment'
-import type { Recording, Session } from '../sim/replay'
+import { supportedReplayVersion, type Recording, type Session } from '../sim/replay'
 import type { Input } from '../sim/vehicle'
 
 export interface DriveReport {
@@ -44,7 +44,7 @@ export function packReplay(record: Recording): SavedReplay {
 }
 
 export function unpackReplay(saved: SavedReplay): Recording {
-  if (saved.version !== 1 && saved.version !== 2 && saved.version !== 3) throw new Error('Uusinnan versio ei ole tuettu.')
+  if (!supportedReplayVersion(saved.version)) throw new Error('Uusinnan versio ei ole tuettu.')
   return { version: saved.version, scenarioId: saved.scenarioId, seed: saved.seed,
     inputs: saved.runs.flatMap(run => Array<Input>(run.ticks).fill(run.input)) }
 }

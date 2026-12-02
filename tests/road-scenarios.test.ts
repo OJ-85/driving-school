@@ -99,6 +99,10 @@ it('rejects unusable geometry, traffic and duplicate IDs on steered maps', () =>
     change(files)
     expect(() => readRoadScenarios(junctionFile, crossingFile, files)).toThrow(field)
   }
+  rejects('left-turn.map.exit', f => { f['left-turn'].map.exit = 'itä' })
+  rejects('left-turn.map.oncomingOffset', f => { f['left-turn'].map.oncomingOffset = -2 })
+  rejects('cycle-turn.map.trackOffset', f => { f['cycle-turn'].map.trackOffset = 0.1 })
+  rejects('cycle-turn.triggers.finishX', f => { f['cycle-turn'].triggers.finishX = 180 })
   rejects('roundabout.map', f => { f.roundabout.map.laneRadius = f.roundabout.map.outerRadius })
   rejects('left-turn.triggers.finishX', f => { f['left-turn'].triggers.finishX = f['left-turn'].spawn.x + 1 })
   rejects('departure.traffic', f => { f.departure.scenarios.standard.traffic.length = 0 })

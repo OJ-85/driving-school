@@ -97,7 +97,7 @@ export function stepRoad(s: RouteState, input: Input, version: Recording['versio
     if (distance < walker.at - triggers.walkStartDistance || walker.x === -5.4) continue
     const encounter = distance > walker.at + triggers.walkClearDistance
       ? { walkerX: -5.4, obstructsWalker: false, contact: false }
-      : crossingEncounter(distance - walker.at, spawn.x, walker.x, walker.speed, version === 3)
+      : crossingEncounter(distance - walker.at, spawn.x, walker.x, walker.speed, version >= 3)
     if (encounter.obstructsWalker) record('yield', walker.at)
     if (encounter.contact) {
       record('contact', walker.at)

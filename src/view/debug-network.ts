@@ -1,14 +1,13 @@
 import type { Session } from '../sim/replay'
 import { bodyPoint, type Pose } from '../sim/vehicle'
 import { approachMarkings } from '../content/road-network'
-import { junctionNetwork } from '../content/road-scenarios'
+import { junctionNetwork, turnRoads } from '../content/road-scenarios'
 import { junctions, lineZ } from '../sim/intersection'
 import { crossings } from '../sim/crossing'
 import { course, gateCones } from '../sim/practice'
 import { roundabout, armWidth } from '../sim/roundabout-road'
 import { narrowStreet } from '../sim/narrow-street'
 import { departure } from '../sim/departure'
-import { cycleTurn } from '../sim/cycle-turn'
 import { schoolZone } from '../sim/school-zone'
 import { route, roadPose } from '../sim/exam-road'
 import { depotOrigin, depotX } from '../sim/exam-route'
@@ -16,7 +15,7 @@ import { depotOrigin, depotX } from '../sim/exam-route'
 export type Point = Pick<Pose, 'x' | 'z'>
 export interface MapShape {
   points: Point[]
-  kind: 'road' | 'island' | 'mark' | 'obstacle'
+  kind: 'road' | 'pavement' | 'cycleway' | 'island' | 'mark' | 'obstacle'
   width: number // Metres. A zero width denotes a filled polygon.
 }
 const origin = { x: 0, z: 0, heading: 0 }
@@ -51,10 +50,19 @@ export function debugNetwork(s: Session) {
     }
     for (const at of route.crosswalks) rect('mark', 0, 0, 8.2, crossings.map.depth, roadPose(at))
     yard(false, roadPose(depotOrigin, depotX))
-  } else if (s.world === 'street') {
+  } else if (s.world === 'street' || s.world === 'cycle-turn' || s.world === 'left-turn') {
     for (const surface of junctionNetwork.surfaces) rect('road', 0, 0, surface.width, surface.length, surface)
+    for (const walk of junctionNetwork.pavements) rect('pavement', 0, 0, walk.width, walk.length, walk)
+    if (s.world === 'cycle-turn') {
+      const turn = turnRoads['cycle-turn']
+      for (const strip of turn.paths) rect('cycleway', 0, 0, strip.width, strip.length, strip)
+      for (const mark of turn.crossingMarks) rect('mark', 0, 0, mark.width, mark.length, mark)
+      for (const polygon of approachMarkings('B5', turn.exitSide, 0)) {
+        shape('mark', polygon.map(p => point(turn.yieldLineX + p.z, turn.center.z - p.x)))
+      }
+    }
     for (const mark of junctionNetwork.markings) rect('mark', 0, 0, mark.width, mark.length, mark)
-    const control = junctions[s.junction].control
+    const control = s.world === 'street' ? junctions[s.junction].control : 'equal'
     const width = junctionNetwork.player.street.width/2
     const x = junctionNetwork.player.to.x
     for (const polygon of approachMarkings(control, width, lineZ)) shape('mark', polygon.map(p => point(x+p.x, p.z)))
@@ -79,7 +87,6 @@ export function debugNetwork(s: Session) {
   } else {
     road([point(0,-122.5),point(0,122.5)], 8.2)
     road([point(-122.5,0),point(122.5,0)], 8.2)
-    if (s.world === 'cycle-turn') road([point(cycleTurn.map.trackX,-100),point(cycleTurn.map.trackX,100)], 2)
     if (s.world === 'departure') {
       const { roadEdge, outerEdge, nearZ, farZ } = departure.map.bay
       rect('road', (roadEdge+outerEdge)/2, (nearZ+farZ)/2, outerEdge-roadEdge, farZ-nearZ)
