@@ -1,4 +1,6 @@
 import './style.css'
+import { createSignLibrary } from './view/sign-library'
+import { signImages } from './view/traffic-sign'
 import { crossingRoad, departureRoad, junctionNetwork, narrowRoad, roundaboutNetwork, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lineZ, type Input } from './sim/intersection'
 import { createStreet } from './view/street'
@@ -84,6 +86,8 @@ let rejectedGearUntil = 0
 let accumulator = 0
 let last = 0
 let dirty = true
+signImages.onLoad = () => { dirty = true }
+createSignLibrary()
 let recording = newRecording()
 let developerView: ReturnType<typeof import('./view/developer-view').createDeveloperView> | undefined
 export async function enableDeveloperView() {

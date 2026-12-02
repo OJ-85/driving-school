@@ -1,0 +1,61 @@
+// Verify the actual WebGL uploads, accessible reference and service-worker copies in the production build.
+async root => {
+  const context = await root.context().browser().newContext({ viewport:{width:1280,height:800} })
+  try {
+    await context.addInitScript(() => {
+      window.signUploads = new Set()
+      for (const method of ['texImage2D','texSubImage2D']) {
+        const original = WebGL2RenderingContext.prototype[method]
+        WebGL2RenderingContext.prototype[method] = function(...args) {
+          const image = args.find(arg => arg instanceof HTMLImageElement)
+          if (image?.src.startsWith('data:image/svg+xml')) window.signUploads.add(image.src)
+          return original.apply(this,args)
+        }
+      }
+    })
+    const page = await context.newPage()
+    const errors = []
+    page.on('pageerror', e => errors.push(e.message))
+    const button = name => page.getByRole('button',{name,exact:true})
+    await page.goto(root.url())
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+    const picker = page.getByLabel('Valitse harjoitus',{exact:true})
+    const before = await page.evaluate(() => performance.getEntriesByType('resource').map(e => e.name))
+    if (before.some(url => /\/E24-[\w-]+\.svg$/.test(url))) throw Error('Unused sign downloaded before opening library')
+    await button('Liikennemerkit').click()
+    const dialog = page.getByRole('dialog',{name:'Liikennemerkit'})
+    const rows = dialog.getByRole('listitem')
+    if (await rows.count() !== 44) throw Error('Incomplete collection')
+    await page.waitForFunction(() => [...document.querySelectorAll('#sign-library img')].every(i => i.complete && i.naturalWidth))
+    const all = await dialog.locator('img').evaluateAll(imgs => imgs.map(i => i.src))
+    const pictures = await rows.evaluateAll(items => Object.fromEntries(items.map(item => {
+      const code = item.querySelector('span').textContent
+      const key = code === 'C32' ? code+'-'+item.textContent.match(/(\d+) km\/h/)[1] : code
+      return [key,item.querySelector('img').src]
+    })))
+    await dialog.getByLabel('Merkkiryhmä').selectOption('B')
+    if (await rows.count() !== 7 || !(await rows.allTextContents()).some(t => t.includes('Pakollinen pysäyttäminen'))) throw Error('Priority category')
+    await page.keyboard.press('Escape')
+    if (await dialog.isVisible() || !(await button('Liikennemerkit').evaluate(el => el === document.activeElement))) throw Error('Dialog focus')
+    const external = all.filter(url => !url.startsWith('data:'))
+    await page.waitForFunction(async urls => (await Promise.all(urls.map(url => caches.match(url)))).every(Boolean),external)
+    const seen = new Set()
+    for (const [scenario, signs] of [
+      ['koivula-stop',['B6']], ['koivula-yield',['B5']], ['koivula-pedestrian',['E1']],
+      ['koivula-roundabout',['D2']], ['koivula-school-zone',['A17','C32-30','C32-40']],
+      ['koivula-cycle-turn',['D5','H23.1','H23.2']],
+    ]) {
+      await picker.selectOption(scenario)
+      await page.waitForFunction(urls => urls.every(url => window.signUploads.has(url)),
+        signs.map(id => pictures[id]),{timeout:10000})
+      signs.forEach(id => seen.add(id))
+    }
+    await context.setOffline(true)
+    const offline = await page.evaluate(async url => {
+      const response = await fetch(url)
+      return response.ok && response.headers.get('Content-Type').includes('image/svg+xml')
+    }, all.find(url => /\/E24-/.test(url)))
+    if (!offline || errors.length) throw Error('Offline sign or browser errors: '+errors.join(', '))
+    return {decoded:all.length,webgl:[...seen],offline}
+  } finally {await context.close()}
+}

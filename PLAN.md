@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Koeajon reitti varikolle (4.7).** Pelaaja voi avata kuuden kadun reittiluettelon ennen lähtötarkastusta. Tieverkosta laskettu reitti määrää katujen järjestyksen, matkan varikolle, puheohjeet, kohtaamispaikat ja pysäytysruudun sijainnin. Lyhyen koeajon pituus on 7,68 km. Seuraava viipale kokoaa asuntoalueen liikennemerkit yhteiseen merkkikirjastoon (5.1).
+**Asuntoalueen merkkikirjasto (5.1).** Harjoitusvalikossa voi selata 44 merkkikuvaa kuudessa ryhmässä. Kiertoliittymän, suojatien, pyörätien, koulun ja risteysten tienvarsimerkit sekä koeajon nopeusrajoitukset käyttävät samoja Väyläviraston CC0-kuvia. Seuraava viipale tuo kohtaamismerkkien B3 ja B4 etuajo-oikeuden osaksi kapean kadun harjoitusta (5.2 ja 6.2).
+
+**Koeajon reitti varikolle (4.7).** Pelaaja voi avata kuuden kadun reittiluettelon ennen lähtötarkastusta. Tieverkosta laskettu reitti määrää katujen järjestyksen, matkan varikolle, puheohjeet, kohtaamispaikat ja pysäytysruudun sijainnin. Lyhyen koeajon pituus on 7,68 km.
 
 **Reitinhaku ja puhutut ohjeet Puistoympyrässä (4.7).** Harjoitusvalikosta voi valita ensimmäisen, toisen tai kolmannen poistumishaaran. Reitinhaku yhdistää tulokaistan valittuun määränpäähän kiertosuunnan mukaisesti. Reitti määrää ohjausohjeen, puhutun poistumisnumeron sekä oikea-aikaisen suuntamerkin ja oikean poistumishaaran arvioinnin. Tallenteen harjoitustunnus säilyttää määränpään.
 

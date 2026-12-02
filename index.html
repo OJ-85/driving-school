@@ -92,6 +92,7 @@
         <label for="exercise">Valitse harjoitus</label>
         <select id="exercise"></select>
         <p id="filter-count" role="status"></p>
+        <button id="open-signs" type="button" class="secondary" aria-haspopup="dialog">Liikennemerkit</button>
       </div>
       <div class="section-label"><b aria-hidden="true"></b><span id="stage">Risteysharjoitus</span></div>
       <h1 id="title" tabindex="-1">Tasa-arvoinen risteys</h1>
@@ -195,6 +196,15 @@
       <p class="notice">Peli täydentää ajo-opetusta. Pelitunnit eivät kerrytä lakisääteisiä ajotunteja.</p>
     </aside>
   </main>
+  <dialog id="sign-library" aria-labelledby="sign-heading">
+    <div class="history-heading"><h2 id="sign-heading">Liikennemerkit</h2>
+      <form method="dialog"><button class="secondary" type="submit">Sulje</button></form>
+    </div>
+    <label for="sign-group">Merkkiryhmä</label>
+    <select id="sign-group"><option value="">Kaikki merkit</option></select>
+    <ul></ul>
+    <p>Merkkikuvat: Väylävirasto · CC0. <a href="https://www.finlex.fi/fi/lainsaadanto/2018/729" target="_blank" rel="noopener">Tieliikennelain liite 3</a></p>
+  </dialog>
   <dialog id="issue-dialog" aria-labelledby="issue-heading">
     <div class="history-heading"><h2 id="issue-heading">Ilmoita virheestä</h2>
       <form method="dialog"><button class="secondary" type="submit">Sulje</button></form>

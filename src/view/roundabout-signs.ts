@@ -1,3 +1,4 @@
+import { signFace } from './traffic-sign'
 import * as T from 'three'
 import { roundaboutNetwork } from '../content/road-scenarios'
 import roundabout from '../content/roundabout.json'
@@ -16,37 +17,13 @@ function panel(width: number, height: number, draw: (ctx: CanvasRenderingContext
 export function roundaboutSigns() {
   const signs = new T.Group()
   const z = roundabout.map.yieldDistance
-  const direction = panel(128,128, ctx => {
-    ctx.fillStyle = '#175e9e'
-    ctx.beginPath()
-    ctx.arc(64,64,62,0,Math.PI*2)
-    ctx.fill()
-    ctx.strokeStyle = ctx.fillStyle = '#fff'
-    ctx.lineWidth = 9
-    for (let i = 0; i < 3; i++) {
-      ctx.save()
-      ctx.translate(64,64)
-      ctx.rotate(i * Math.PI*2/3)
-      ctx.beginPath()
-      ctx.arc(0,0,32,1.35,0,true)
-      ctx.stroke()
-      ctx.beginPath()
-      ctx.moveTo(20,3)
-      ctx.lineTo(32,-16)
-      ctx.lineTo(44,3)
-      ctx.fill()
-      ctx.restore()
-    }
-  },0.72,0.72)
   for (const arm of roundaboutNetwork.arms) {
     const signX = arm.yieldWidth + 0.65
     const approach = new T.Group()
     const yieldSign = junctionSign('B5', false, signX, arm.yieldWidth, z)
-    const blueSign = direction.clone()
+    const blueSign = signFace('D2',0.72)
     blueSign.position.set(signX,1.62,z + 0.055)
-    const backing = new T.Mesh(new T.CircleGeometry(0.35,32), new T.MeshStandardMaterial({ color: 0x879391, side: T.DoubleSide }))
-    backing.position.set(signX,1.62,z + 0.05)
-    approach.add(yieldSign, backing, blueSign)
+    approach.add(yieldSign,blueSign)
     approach.rotation.y = arm.index * Math.PI/2
     signs.add(approach)
   }

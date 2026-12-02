@@ -10,6 +10,7 @@ function usable(response, url) {
   const type = response.headers.get('Content-Type') || ''
   if (url.endsWith('.js')) return /javascript|ecmascript/i.test(type)
   if (url.endsWith('.css')) return type.startsWith('text/css')
+  if (url.endsWith('.svg')) return type.split(';')[0] === 'image/svg+xml'
   return type.startsWith('audio/')
 }
 
