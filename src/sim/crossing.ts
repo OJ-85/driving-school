@@ -1,4 +1,5 @@
 import crossings from '../content/crossings.json'
+import { pedestrianRadius, rapierContact } from './collisions'
 import { gazeTarget } from './observation'
 import { followLane, HZ, type DriveFrame, type Input } from './vehicle'
 
@@ -18,7 +19,7 @@ export interface CrossingState extends DriveFrame {
 
 const layout = crossings.layout
 const halfLength = 2.2
-const bodyClearance = 0.9 + 0.25 // Half car width plus the pedestrian's radius.
+const bodyClearance = 0.9 + pedestrianRadius // Half car width plus the pedestrian's radius.
 export const vanFront = layout.vanZ - layout.vanLength / 2
 export const crossingEdge = layout.centerZ + layout.depth / 2
 
@@ -32,17 +33,20 @@ export function startCrossing(crossing: Crossing, seed: number): CrossingState {
 }
 
 // Car centre is measured ahead of the walking line along the direction of travel.
-export function crossingEncounter(ahead: number, carX: number, previousX: number, speed: number) {
+export function crossingEncounter(ahead: number, carX: number, previousX: number, speed: number, useRapier = true) {
   const nextX = Math.max(-5.4, previousX - speed / HZ)
   const nearSide = carX + bodyClearance
   const blocksWalkingLine = ahead + halfLength >= -0.7 && ahead - halfLength <= 0.25
   const obstructsWalker = blocksWalkingLine && previousX > nearSide && nextX <= nearSide + 0.55
   const walkerX = obstructsWalker ? previousX : nextX
-  const contact = Math.abs(ahead) <= halfLength + 0.25 && Math.abs(walkerX - carX) <= bodyClearance
+  // In the crossing's local frame the pedestrian walks along z = 0.
+  const contact = useRapier
+    ? rapierContact({ x: carX, z: -ahead, heading: 0 }, walkerX, 0, 'pedestrian')
+    : Math.abs(ahead) <= halfLength + 0.25 && Math.abs(walkerX - carX) <= bodyClearance
   return { walkerX, obstructsWalker, contact }
 }
 
-export function stepCrossing(previous: CrossingState, input: Input): CrossingState {
+export function stepCrossing(previous: CrossingState, input: Input, useRapier = true): CrossingState {
   if (previous.outcome !== 'driving') return previous
   const motion = followLane(previous, input)
   const tick = previous.tick + 1
@@ -57,7 +61,7 @@ export function stepCrossing(previous: CrossingState, input: Input): CrossingSta
   const stoppedBeside = previous.stoppedBeside || (screened && motion.speed === 0 && besideVan)
   if (screened && !stoppedBeside && previous.z - halfLength >= vanFront && frontZ < vanFront) record('pass')
 
-  const { walkerX, obstructsWalker, contact } = crossingEncounter(layout.centerZ - motion.z, previous.x, previous.walkerX, previous.walkSpeed)
+  const { walkerX, obstructsWalker, contact } = crossingEncounter(layout.centerZ - motion.z, previous.x, previous.walkerX, previous.walkSpeed, useRapier)
   if (obstructsWalker) record('yield')
   if (contact) record('contact')
   const outcome = contact ? 'collision' : motion.z <= layout.finishZ ? 'finished' : tick >= 90 * HZ ? 'timeout' : 'driving'

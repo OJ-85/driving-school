@@ -2,6 +2,7 @@ import scenario from '../content/intersection.json'
 import yieldRight from '../content/yield-right.json'
 import junctions from '../content/junctions.json'
 import rules from '../content/junction-rules.json'
+import { rapierContact } from './collisions'
 import { gazeTarget } from './observation'
 import { HZ, followLane, type DriveFrame, type Input } from './vehicle'
 
@@ -50,7 +51,7 @@ export function start(seed = scenario.seed, junction: Junction = 'right'): State
   }
 }
 
-export function step(previous: State, input: Input): State {
+export function step(previous: State, input: Input, useRapier = true): State {
   if (previous.outcome !== 'driving') return previous
   const tick = previous.tick + 1
   const { pedal, brake, speed, z } = followLane(previous, input)
@@ -88,7 +89,10 @@ export function step(previous: State, input: Input): State {
     const x = car.x + car.direction * velocity * dt
     const side = car.direction < 0 ? 'right' : 'left'
     if (yielding && (control !== 'equal' || side === 'right')) record('yield', side, index)
-    if (inPath && Math.abs(x - previous.x) < halfConflict) {
+    const contact = useRapier
+      ? rapierContact({ x: previous.x, z, heading: previous.heading }, x, car.z, 'car', car.direction * Math.PI / 2)
+      : inPath && Math.abs(x - previous.x) < halfConflict
+    if (contact) {
       record('collision', side, index)
       collision = true
     }

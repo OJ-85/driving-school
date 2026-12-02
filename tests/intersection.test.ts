@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { prepareCollisions } from '../src/sim/collisions'
 import { HZ, neutral, scenario, start, step } from '../src/sim/intersection'
 import type { Input, State } from '../src/sim/intersection'
+
+beforeAll(prepareCollisions)
 
 function run(drive: (state: State) => Input) {
   let state = start()

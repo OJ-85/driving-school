@@ -1,7 +1,10 @@
-import { expect, it } from 'vitest'
+import { beforeAll, expect, it } from 'vitest'
+import { prepareCollisions } from '../src/sim/collisions'
 import { neutral, type Input } from '../src/sim/intersection'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { gazeTarget, observationLog, type Check } from '../src/sim/observation'
+
+beforeAll(prepareCollisions)
 
 it('reconstructs every mirror and shoulder check, keeping the start tick of each separate glance', () => {
   const record = newRecording()

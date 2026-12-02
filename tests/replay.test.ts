@@ -1,6 +1,10 @@
-import { expect, it } from 'vitest'
-import { HZ, start, step, type Input } from '../src/sim/intersection'
+import { beforeAll, expect, it } from 'vitest'
+import { prepareCollisions } from '../src/sim/collisions'
+import { unpackReplay } from '../src/learning/history'
+import { HZ, neutral, start, step, type Input } from '../src/sim/intersection'
 import { exampleConflict, newRecording, reconstruct } from '../src/sim/replay'
+
+beforeAll(prepareCollisions)
 
 it('reconstructs every tick, including pedal changes and side views, from serialized inputs', () => {
   const record = newRecording(1234)
@@ -23,6 +27,40 @@ it('locates the first conflict in the example and preserves it through the end',
   const event = end.eventTick!
   expect(frames[event - 1].eventTick).toBeNull()
   expect(frames.slice(event).every(frame => frame.eventTick === event)).toBe(true)
+})
+
+it.each([
+  { id: 'koivula-pedestrian', brakeAt: 0, brakeTicks: 24, oldTick: 289, newTick: 290 },
+  { id: 'koivula-stopped-at-crossing', brakeAt: 0, brakeTicks: 34, oldTick: 330, newTick: 331 },
+  { id: 'koivula-exam-route', brakeAt: 100, brakeTicks: 18, oldTick: 414, newTick: 415 },
+])('restores the original pedestrian contact time for each archive version of $id', ({id, brakeAt, brakeTicks, oldTick, newTick}) => {
+  expect(newRecording(85, id).version).toBe(3)
+  const gas = { ...neutral, gas: true }
+  for (const version of [1, 2, 3] as const) {
+    const tick = version === 3 ? newTick : oldTick
+    const runs = [
+      { input: gas, ticks: brakeAt },
+      { input: { ...neutral, brake: true }, ticks: brakeTicks },
+      { input: gas, ticks: tick - brakeAt - brakeTicks },
+    ].filter(run => run.ticks > 0)
+    const frames = reconstruct(unpackReplay({ scenarioId: id, seed: 85, version, runs }))
+    expect(frames[tick - 1].outcome).toBe('driving')
+    expect(frames[tick]).toMatchObject({ outcome: 'collision', events: expect.arrayContaining([{ tick, rule: 'contact',
+      ...(id === 'koivula-exam-route' ? { at: 35 } : {}) }]) })
+  }
+})
+
+it.each([
+  [0, 199, 0, 'left'], [13, 256, 1, 'right'], [130, 473, 2, 'left'], [204, 540, 3, 'right'],
+] as const)('replays the correct cross-traffic vehicle after %i braking ticks', (delay, tick, actor, side) => {
+  const record = newRecording(85, 'koivula-yield')
+  expect(record.version).toBe(3)
+  record.inputs = Array.from({ length: tick }, (_, i) => ({ ...neutral, gas: i >= delay, brake: i < delay }))
+  for (const version of [1, 3] as const) {
+    const frames = reconstruct({ ...record, version })
+    expect(frames[tick - 1].outcome).toBe('driving')
+    expect(frames[tick]).toMatchObject({ outcome: 'collision', events: expect.arrayContaining([{ tick, rule: 'collision', actor, side }]) })
+  }
 })
 
 it('rejects a recording from an unknown scenario', () => {

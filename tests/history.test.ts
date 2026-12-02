@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { prepareCollisions } from '../src/sim/collisions'
 import { driveReport, packReplay, progressByArea, unpackReplay, type DriveReport } from '../src/learning/history'
 import { exampleConflict, newRecording, reconstruct } from '../src/sim/replay'
 import { startPractice, stepPractice } from '../src/sim/practice'
 import { neutral, type CabinAction, type Input } from '../src/sim/vehicle'
+
+beforeAll(prepareCollisions)
 
 function inspection(id: number, complete: boolean): DriveReport {
   let s = startPractice('inspection')

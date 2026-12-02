@@ -41,7 +41,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     try {
       const saved = pending.get(report.id)?.replay ?? await readReplay(report.id)
       if (!saved) throw new Error('Uusintaa ei löydy.')
-      if (saved.version === 2) await prepareCollisions()
+      if (saved.version !== 1) await prepareCollisions()
       if (!dialog.open || request !== generation) return
       play(unpackReplay(saved), report, tick)
       dialog.close()
