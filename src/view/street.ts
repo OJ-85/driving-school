@@ -219,13 +219,15 @@ function pedestrian(coat = 0xab5a32, sleeve = 0xa45b38) {
   return { person, limbs }
 }
 
+const examChildren = schoolZone.scenarios.standard.traffic.map(child => ({ ...child, speed: 0.53 }))
+
 function schoolGround() {
   const ground = new T.Group()
-  const edge = schoolZone.roadHalfWidth
+  const edge = schoolZone.map.roadHalfWidth
   box(ground, 0x94ab78, 0, -0.34, 0, 320, 0.5, 320)
   box(ground, 0x555f60, 0, -0.05, 0, edge * 2, 0.1, 200)
   for (const side of [-1, 1]) {
-    box(ground, 0xbeb9a6, side * (edge + 1.5), 0.045, 0, 3, 0.13, 195)
+    box(ground, 0xbeb9a6, side * (edge + schoolZone.map.pavementWidth / 2), 0.045, 0, schoolZone.map.pavementWidth, 0.13, 195)
     for (let z = -76; z < 90; z += 19) {
       if (side > 0 && Math.abs(z) < 30) continue
       house(ground, side * 16, z, 0xd7c9a7, side * Math.PI / 2)
@@ -233,7 +235,7 @@ function schoolGround() {
     }
   }
   for (let z = -90; z <= 90; z += 9) box(ground, 0xe9e5d7, 0, 0.009, z, 0.1, 0.018, 3)
-  const gate = schoolZone.gateZ
+  const gate = schoolZone.map.gateZ
   box(ground, 0xbc7256, 18, 3, gate, 13, 6, 29)
   box(ground, 0x516367, 18, 6.1, gate, 13.5, 0.3, 29.5)
   for (let i = -3; i <= 3; i++) {
@@ -249,18 +251,22 @@ function schoolGround() {
 
   const scenery = batchWorld(ground)
   roadLabel(scenery, 'KOULU', false, 14, 4.35, gate + 14.55, 4.8, 1.5)
-  for (const [z, limit] of [[schoolZone.startZ - 8, schoolZone.outerLimit], [schoolZone.entryZ, schoolZone.schoolLimit], [schoolZone.exitZ, schoolZone.outerLimit]]) {
+  for (const [z, limit] of [[schoolZone.spawn.z - 8, schoolZone.map.outerLimit], [schoolZone.map.entryZ, schoolZone.map.schoolLimit], [schoolZone.map.exitZ, schoolZone.map.outerLimit]]) {
     box(scenery, 0x788385, edge + 0.55, 1.23, z, 0.09, 2.46, 0.09)
     roadLabel(scenery, String(limit), true, edge + 0.55, 2.55, z + 0.06, 0.82, 0.82)
   }
-  const children = [0xe8a33a, 0x458fa2].map((coat, index) => {
+  const children: ReturnType<typeof pedestrian>[] = []
+  function childAt(index: number) {
+    if (children[index]) return children[index]
+    const coat = index % 2 ? 0x458fa2 : 0xe8a33a
     const child = pedestrian(coat, coat)
     child.person.scale.setScalar(index ? 0.76 : 0.8)
     box(child.person, index ? 0xb95445 : 0x384f83, 0, 1.15, 0.18, 0.32, 0.37, 0.18)
     scenery.add(child.person)
+    children.push(child)
     return child
-  })
-  return { scenery, children }
+  }
+  return { scenery, children, childAt }
 }
 
 function narrowStreetGround() {
@@ -464,7 +470,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       if (!examRoad) {
         examRoad = examScenery(() => crossingFurniture(false), () => batchWorld(courseMarkings(false)))
         scene.add(examRoad.group)
-        pupils = [0xe8a33a, 0x458fa2].map(coat => {
+        pupils = examChildren.map((_, i) => {
+          const coat = i % 2 ? 0x458fa2 : 0xe8a33a
           const child = pedestrian(coat, coat)
           child.person.scale.setScalar(0.78)
           examRoad!.group.add(child.person)
@@ -473,9 +480,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       }
       examRoad.update(state.distance)
       const gate = roadPose(route.schoolGate)
-      childrenAt(state.schoolTicks, 0.53).forEach(({x, z, stride}, i) => {
+      childrenAt(state.schoolTicks, examChildren).forEach(({x, z, stride}, i) => {
         const child = pupils[i]
-        const position = bodyPoint(gate, x + 0.5, z - schoolZone.gateZ)
+        const position = bodyPoint(gate, x + 0.5, z - schoolZone.map.gateZ)
         child.person.position.set(position.x, 0.09, position.z)
         child.person.rotation.y = Math.PI / 2 - gate.heading
         for (const {hip, shoulder, side} of child.limbs) {
@@ -523,9 +530,11 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         school = schoolGround()
         scene.add(school.scenery)
       }
-      const positions = childrenAt(state.walkingTicks, state.walkingSpeed)
-      school.children.forEach(({ person, limbs }, i) => {
-        const { x, z, stride } = positions[i]
+      const ground = school
+      const positions = childrenAt(state.walkingTicks, state.children)
+      ground.children.forEach(({ person }, i) => { person.visible = i < positions.length })
+      positions.forEach(({ x, z, stride }, i) => {
+        const { person, limbs } = ground.childAt(i)
         person.position.set(x, 0.12, z)
         for (const { hip, shoulder, side } of limbs) {
           hip.rotation.x = side * stride * 0.38

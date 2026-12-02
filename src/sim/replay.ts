@@ -22,6 +22,7 @@ export type Session = State | PracticeState | DepartureState | CrossingState | C
 function defaultSeed(id: string) {
   if (roadScenarios.junctionById.has(id)) return junctionFile.seed
   if (roadScenarios.crossingById.has(id)) return crossings.seed
+  if (roadScenarios.schoolById.has(id)) return schoolZone.seed
   return roadScenarios.steeredById.get(id)?.seed ?? 85
 }
 
@@ -31,7 +32,8 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
   if (junction !== undefined) return start(seed, junction)
   const crossing = roadScenarios.crossingById.get(id)
   if (crossing !== undefined) return startCrossing(crossing, seed)
-  if (id === schoolZone.id) return startSchool(seed)
+  const school = roadScenarios.schoolById.get(id)
+  if (school !== undefined) return startSchool(seed, school)
   const steered = roadScenarios.steeredById.get(id)
   switch (steered?.world) {
     case 'departure': return startDeparture(steered.variant)

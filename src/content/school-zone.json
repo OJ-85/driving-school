@@ -1,14 +1,78 @@
 {
-  "id": "koivula-school-zone",
-  "title": "Koulun kohta",
-  "brief": "Aja Koulukatua koulun portin ohi. Seuraa nopeusrajoitusmerkkejä ja jalkakäytävällä liikkuvia lapsia. Tämän harjoituksen tavoitenopeus lasten kohdalla on enintään 20 km/h.",
-  "startZ": 52, "finishZ": -35, "roadHalfWidth": 3.6,
-  "outerLimit": 40, "schoolLimit": 30, "entryZ": 23, "exitZ": -23,
-  "gateZ": -3, "cautionSpeed": 20,
+  "formatVersion": 1,
+  "map": {
+    "id": "koivula-school-zone",
+    "street": "Koulukatu",
+    "roadHalfWidth": 3.6,
+    "pavementWidth": 3,
+    "outerLimit": 40,
+    "schoolLimit": 30,
+    "entryZ": 23,
+    "exitZ": -23,
+    "gateZ": -3
+  },
+  "weather": "summer-dry",
+  "seed": 85,
+  "spawn": {
+    "x": 1.7,
+    "z": 52,
+    "speed": 10
+  },
+  "triggers": {
+    "finishZ": -35,
+    "timeLimitSeconds": 90,
+    "cautionSpeed": 20,
+    "approachDistance": 8,
+    "clearanceDistance": 1
+  },
+  "scenarios": {
+    "standard": {
+      "id": "koivula-school-zone",
+      "title": "Koulun kohta",
+      "brief": "Aja Koulukatua koulun portin ohi. Seuraa nopeusrajoitusmerkkejä ja jalkakäytävällä liikkuvia lapsia. Tämän harjoituksen tavoitenopeus lasten kohdalla on enintään {cautionSpeed} km/h.",
+      "traffic": [
+        {
+          "kind": "child",
+          "x": 5.9,
+          "z": -3,
+          "walkDistance": 1.7,
+          "startDelay": 0,
+          "speed": 0.47,
+          "speedSpread": 0.15
+        },
+        {
+          "kind": "child",
+          "x": 5.9,
+          "z": -1.6,
+          "walkDistance": 1.7,
+          "startDelay": 1.2,
+          "speed": 0.47,
+          "speedSpread": 0.15
+        }
+      ],
+      "goals": {
+        "Liikennetilanteiden ennakointi ja hallinta": "Noudatit vaihtuvia nopeusrajoituksia.",
+        "Muiden huomioiminen": "Hidastit harjoituksen tavoitevauhtiin lasten kohdalla."
+      }
+    }
+  },
   "source": "Tieliikennelaki 729/2018, 5 ja 29 § sekä liitteen 3.3 merkki C32",
-  "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729", "sourceChecked": "2026-12-02",
+  "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
+  "sourceChecked": "2026-12-02",
   "rules": {
-    "limit": { "title": "Nopeusrajoitus ylittyi", "tip": "Kevennä kaasua ajoissa ja jarruta tarvittaessa. Uusi rajoitus alkaa merkin kohdalta.", "severity": "virhe", "area": "Liikennetilanteiden ennakointi ja hallinta", "section": "Liite 3.3, C32" },
-    "children": { "title": "Vauhti lasten lähellä", "tip": "Hidasta jo ennen lasten kohdalle ajamista, jotta ehdit reagoida, jos lapsi astuu tielle. Harjoituksen tavoite tässä tilanteessa on enintään 20 km/h.", "severity": "virhe", "area": "Muiden huomioiminen", "section": "5 ja 29 § sekä harjoituksen tilannenopeustavoite" }
+    "limit": {
+      "title": "Nopeusrajoitus ylittyi",
+      "tip": "Kevennä kaasua ajoissa ja jarruta tarvittaessa. Uusi rajoitus alkaa merkin kohdalta.",
+      "severity": "virhe",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "section": "Liite 3.3, C32"
+    },
+    "children": {
+      "title": "Vauhti lasten lähellä",
+      "tip": "Hidasta jo ennen lasten kohdalle ajamista, jotta ehdit reagoida, jos lapsi astuu tielle. Harjoituksen tavoite tässä tilanteessa on enintään {cautionSpeed} km/h.",
+      "severity": "virhe",
+      "area": "Muiden huomioiminen",
+      "section": "5 ja 29 § sekä harjoituksen tilannenopeustavoite"
+    }
   }
 }

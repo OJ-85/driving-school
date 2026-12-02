@@ -9,7 +9,7 @@ import type { CycleTurnState } from '../sim/cycle-turn'
 import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } from '../sim/crossing'
 import type { DepartureState } from '../sim/departure'
 
-import { schoolZone } from '../sim/school-zone'
+import { schoolText, schoolZone, type SchoolVariant } from '../sim/school-zone'
 import { defaultLabel, type KeyLabel } from '../controls/bindings'
 
 export const examRoadLesson = {
@@ -19,12 +19,16 @@ export const examRoadLesson = {
   review: 'Tarkastele ajonopeuttasi ja tapahtumia reitin varrella.', other: 'Vastaantuleva liikenne',
 }
 
-export const exercises = {
-  school: {
-    id: schoolZone.id, title: schoolZone.title, kind: 'Nopeusharjoitus', place: 'Koulukatu', area: 'Koulun ympäristö',
-    scene: 'Koulukatu ja koulun portti', brief: schoolZone.brief, finished: 'Koulu ohitettu', collision: '',
+export function schoolLesson(key: SchoolVariant) {
+  const { id, title, brief } = schoolZone.scenarios[key]
+  return {
+    id, title, kind: 'Nopeusharjoitus', place: schoolZone.map.street, area: 'Koulun ympäristö',
+    scene: 'Koulukatu ja koulun portti', brief: schoolText(brief), finished: 'Koulu ohitettu', collision: '',
     review: 'Tarkista nopeutesi rajoitusmerkin ja koulun portin kohdalla.', other: '',
-  },
+  }
+}
+
+export const exercises = {
   street: {
     id: scenario.id, title: scenario.title, kind: 'Risteysharjoitus', place: junctionFile.map.street, area: 'Asuntoalue',
     scene: 'Koivukadun ja Lehmustien risteys', brief: scenario.brief,
@@ -93,7 +97,7 @@ export function practiceLesson(drill: PracticeState['drill']) {
   return { ...exercises.course, id, title, brief, finished: drill === 'inspection' ? 'Lähtötarkastus päättynyt' : 'Rata suoritettu',
     review: drill === 'inspection' ? 'Seuraa ohjaamon säätöjä ja peilien tarkistuksia aikajanalla.' : 'Tarkastele ajolinjaa ja pysähtymispaikkaa radalla.' }
 }
-export const exerciseChoices = [...Object.values(exercises), ...steeredLessons.values(), ...Object.values(junctionLessons), ...Object.keys(crossings.scenarios).map(key => crossingLesson(key as Crossing)),
+export const exerciseChoices = [...Array.from(roadScenarios.schoolById.values(), schoolLesson), ...Object.values(exercises), ...steeredLessons.values(), ...Object.values(junctionLessons), ...Object.keys(crossings.scenarios).map(key => crossingLesson(key as Crossing)),
   ...Object.keys(drills).map(key => practiceLesson(key as keyof typeof drills))]
 
 export function crossingCue(s: CrossingState) {
