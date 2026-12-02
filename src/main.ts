@@ -4,7 +4,7 @@ import { createStreet } from './view/street'
 import { postedLimit, schoolZone } from './sim/school-zone'
 import { advanceSession, exampleConflict, newRecording, startSession, type Session } from './sim/replay'
 import { course, steeringGuide, steeringTarget, type PracticeState } from './sim/practice'
-import { courseCollisionsReady, prepareCourseCollisions } from './sim/course-collisions'
+import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { createCabinCheck } from './view/cabin-check'
 import type { Gear, Signal } from './sim/vehicle'
 import { exercises, exerciseChoices, practiceLesson, junctionLesson, departureCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
@@ -123,25 +123,25 @@ try {
   console.error(error)
 }
 
-function prepareCourse() {
-  const notice = el('course-loading')
-  const retry = el('retry-course')
-  const waiting = mode === 'ready' && recording.version === 2 && !courseCollisionsReady() && !!render
+function preparePhysics() {
+  const notice = el('physics-loading')
+  const retry = el('retry-physics')
+  const waiting = mode === 'ready' && recording.version === 2 && !collisionsReady() && !!render
   primary.disabled = !render || waiting
   notice.hidden = !waiting
   retry.hidden = true
   if (!waiting) return
-  notice.textContent = 'Ladataan harjoitusradan törmäystunnistusta…'
-  prepareCourseCollisions().then(() => {
+  notice.textContent = 'Ladataan törmäystunnistusta…'
+  prepareCollisions().then(() => {
     notice.hidden = true
     primary.disabled = !render
   }).catch(() => {
     if (mode !== 'ready' || recording.version !== 2) return
-    notice.textContent = 'Harjoitusradan törmäystunnistuksen lataaminen epäonnistui.'
+    notice.textContent = 'Törmäystunnistuksen lataaminen epäonnistui.'
     retry.hidden = false
   })
 }
-el('retry-course').addEventListener('click', prepareCourse)
+el('retry-physics').addEventListener('click', preparePhysics)
 
 function show(next: Mode) {
   sound.stop()
@@ -202,7 +202,7 @@ function show(next: Mode) {
   el('exam-mode').setAttribute('aria-pressed', String(!!exam))
   el('exam-report').hidden = !exam || next !== 'result'
   if (exam && !archived) renderExam(next, exam)
-  prepareCourse()
+  preparePhysics()
 }
 
 function renderExam(next: Mode, stages: ExamStageResult[]) {

@@ -1,32 +1,37 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { prepareCollisions } from '../src/sim/collisions'
 import { cycleTurn, startCycleTurn, stepCycleTurn, type CycleTurnState } from '../src/sim/cycle-turn'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { neutral, type Input } from '../src/sim/vehicle'
 import { turnCue } from '../src/view/exercises'
+
+beforeAll(prepareCollisions)
 
 function steering(s: CycleTurnState) {
   const cue = turnCue(s)
   return cue.startsWith('Ohjaa oikealle') ? 1 : cue.startsWith('Ohjaa vasemmalle') ? -1 : 0
 }
 
-function drive(yieldFirst: boolean, prepare: boolean) {
+function drive(waitTicks: number, prepare: boolean, version: 1 | 2 = 2) {
   let s = startCycleTurn(85)
   const record = newRecording(85, cycleTurn.id)
+  expect(record.version).toBe(2)
+  record.version = version
   while (s.outcome === 'driving') {
-    const wait = yieldFirst && s.tick < 330
+    const wait = s.tick < waitTicks
     const input: Input = { ...neutral, gas: !wait, brake: wait, steer: steering(s) }
     if (prepare && s.tick === 2) input.signal = 'right'
     if (prepare && s.tick === 5) input.check = 'mirror-right'
     if (prepare && s.tick === 10) input.check = 'shoulder-right'
     record.inputs.push(input)
-    s = stepCycleTurn(s, input)
+    s = stepCycleTurn(s, input, version)
   }
   return { s, record }
 }
 
 describe('right turn across the cycle track', () => {
   it('can wait for the cyclist, signal, check and manually turn into the eastbound lane', () => {
-    const { s, record } = drive(true, true)
+    const { s, record } = drive(330, true)
     expect(s, JSON.stringify(s)).toMatchObject({ outcome: 'finished', events: [], signal: 'off' })
     expect(s.x).toBeGreaterThanOrEqual(cycleTurn.finishX)
     expect(s.z).toBeGreaterThan(0.9)
@@ -34,7 +39,7 @@ describe('right turn across the cycle track', () => {
     expect(reconstruct(record).at(-1)).toEqual(s)
   })
   it('a rushed turn affects the cyclist and replays the conflict at its original tick', () => {
-    const { s, record } = drive(false, true)
+    const { s, record } = drive(0, true)
     const conflict = s.events.find(e => e.rule === 'yield' || e.rule === 'contact')
     expect(conflict, JSON.stringify(s)).toBeDefined()
     const frame = reconstruct(record)[conflict!.tick] as CycleTurnState
@@ -42,7 +47,7 @@ describe('right turn across the cycle track', () => {
     expect(frame.yielding || frame.outcome === 'collision').toBe(true)
   })
   it('scores missing checks and indicator independently of yielding', () => {
-    const { s } = drive(true, false)
+    const { s } = drive(330, false)
     expect(s.events.map(e => e.rule).sort()).toEqual(['mirror','shoulder','signal'])
   })
   it('checks bicycle contact against the rotated car body and freezes after a collision', () => {
@@ -53,6 +58,21 @@ describe('right turn across the cycle track', () => {
     expect(hit.events.map(e => e.rule)).toContain('contact')
     expect(stepCycleTurn(hit, neutral)).toBe(hit)
     expect(stepCycleTurn({ ...onTrack, cyclistZ: -1 }, neutral).outcome).toBe('driving')
+  })
+  it.each([1, 2] as const)('replays the cyclist strike from the spawn at tick 221 for version %i', version => {
+    const { record, s } = drive(9, true, version)
+    expect(s).toMatchObject({ tick: 221, outcome: 'collision' })
+    expect(s.events).toContainEqual({ rule: 'contact', tick: 221 })
+    const frames = reconstruct(record)
+    expect(frames[220].outcome).toBe('driving')
+    expect(frames[221]).toEqual(s)
+  })
+  it('keeps the legacy overlap calculation at the edge of a rotated body', () => {
+    const s = { ...startCycleTurn(35), heading: Math.PI / 2, x: cycleTurn.trackX + 2.52 + 1e-8,
+      speed: 0, z: 1.85, cyclistZ: 1.85 }
+    expect(stepCycleTurn(s, neutral, 1).outcome).toBe('driving')
+    expect(stepCycleTurn(s, neutral, 2).outcome).toBe('collision')
+    expect(stepCycleTurn({ ...s, x: s.x + 0.001 }, neutral, 2).outcome).toBe('driving')
   })
   it('resumes cycling after the car clears and never requires a priority cyclist to wait for an empty lane', () => {
     const s = startCycleTurn(85)

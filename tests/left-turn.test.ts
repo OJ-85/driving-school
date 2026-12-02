@@ -1,11 +1,16 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { prepareCollisions } from '../src/sim/collisions'
 import { leftTurn, startLeftTurn, stepLeftTurn, type LeftTurnState } from '../src/sim/left-turn'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { neutral, type Input } from '../src/sim/vehicle'
 import { turnCue } from '../src/view/exercises'
 
-function drive(waitTicks: number, prepare = true) {
+beforeAll(prepareCollisions)
+
+function drive(waitTicks: number, prepare = true, version: 1 | 2 = 2) {
   const record = newRecording(85, leftTurn.id)
+  expect(record.version).toBe(2)
+  record.version = version
   let s = startLeftTurn(record.seed)
   let cross: LeftTurnState | undefined
   while (s.outcome === 'driving') {
@@ -16,7 +21,7 @@ function drive(waitTicks: number, prepare = true) {
     if (prepare && s.tick === 5) input.check = 'mirror-left'
     if (prepare && s.tick === 10) input.check = 'shoulder-left'
     record.inputs.push(input)
-    s = stepLeftTurn(s, input)
+    s = stepLeftTurn(s, input, version)
     if (!cross && s.x <= leftTurn.laneX) cross = s
   }
   return { s, cross, record }
@@ -45,6 +50,16 @@ describe('left turn across oncoming traffic', () => {
     expect(frame.traffic[actor].brakingForPlayer || frame.outcome === 'collision').toBe(true)
     expect(frame.events.find(e => e.rule === event!.rule && e.actor === actor)).toEqual(event)
     expect(s.events.filter(e => e.rule === event!.rule && e.actor === actor)).toHaveLength(1)
+  })
+  it.each([[0, 0, 198], [240, 1, 560]])('replays contact after a %i-tick wait with actor %i at tick %i', (delay, actor, tick) => {
+    for (const version of [1, 2] as const) {
+      const { record, s } = drive(delay, true, version)
+      expect(s).toMatchObject({ tick, outcome: 'collision' })
+      expect(s.events).toContainEqual({ rule: 'contact', actor, tick })
+      const frames = reconstruct(record)
+      expect(frames[tick - 1].outcome).toBe('driving')
+      expect(frames[tick]).toEqual(s)
+    }
   })
   it('assesses mirror, blind spot and indicator separately on a clear turn', () => {
     expect(drive(100, false).s.events.map(e => e.rule).sort()).toEqual(['mirror','shoulder','signal'])

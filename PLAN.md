@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Harjoitusradan törmäystunnistus (osa 1.3).** Rapier tarkistaa auton kääntyneen korin, kartioiden ja neljän rajan kosketukset sekä koeajon loppupysäköinnin. Moottori latautuu ratoja varten. Uusi ratatallenne käyttää versiota 2, ja versio 1 toistuu alkuperäisillä törmäysrajoilla. Seuraava viipale tuo Rapierin liikkuvien tienkäyttäjien törmäystarkistuksiin kääntymisharjoituksissa.
+**Kääntymisharjoitusten törmäystunnistus (osa 1.3).** Oikeassa käännöksessä Rapier tarkistaa pyöräilijän ja vasemmassa käännöksessä kummankin vastaantulevan auton sijainnin jokaisella simulaatioaskeleella. Uusinta säilyttää kosketushetken ja osuman osapuolen. Vanhat ajot toistetaan alkuperäisellä laskennalla. Seuraava viipale tuo Rapierin tien reunasta lähtöön, kapean kadun kohtaamiseen ja kiertoliittymään.
+
+**Harjoitusradan törmäystunnistus (osa 1.3).** Rapier tarkistaa auton kääntyneen korin, kartioiden ja neljän rajan kosketukset sekä koeajon loppupysäköinnin. Moottori latautuu ratoja varten. Uusi ratatallenne käyttää versiota 2, ja versio 1 toistuu alkuperäisillä törmäysrajoilla.
 
 **Pelaajan virheilmoitus (16.6).** Pelaaja voi kohdistaa ilmoituksen ajohetkeen tai palautteen sääntötapahtumaan ja kertoa, mitä odotti tapahtuvan. Ilmoitus avautuu luonnoksena projektin GitHub Issues -lomakkeelle. Pelaaja voi ladata mukaan valitun ajon toistamiseen tarvittavat syötteet.
 

@@ -1,7 +1,8 @@
 import leftTurn from '../content/left-turn.json'
 import { gazeTarget } from './observation'
 import { insideTurnRoute } from './turn-route'
-import { HZ, indicators, moveVehicle, overlapsRoadUser, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
+import { roadUserContact } from './collisions'
+import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
 export { leftTurn }
 interface OncomingCar {
@@ -31,7 +32,7 @@ export function startLeftTurn(seed: number): LeftTurnState {
   }
 }
 
-export function stepLeftTurn(prev: LeftTurnState, input: Input): LeftTurnState {
+export function stepLeftTurn(prev: LeftTurnState, input: Input, version: 1 | 2 = 2): LeftTurnState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
@@ -77,7 +78,7 @@ export function stepLeftTurn(prev: LeftTurnState, input: Input): LeftTurnState {
     const z = actor.z + speed / HZ
     traffic.push({ ...actor, speed, z, brakingForPlayer })
     if (brakingForPlayer) record('yield', i)
-    if (overlapsRoadUser(car, leftTurn.laneX, z, 0.9, 2.2)) {
+    if (roadUserContact(car, leftTurn.laneX, z, 'car', version)) {
       record('contact', i)
       collision = true
     }
