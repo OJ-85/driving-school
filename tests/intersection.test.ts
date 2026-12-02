@@ -22,6 +22,11 @@ describe('Koivukadun risteys', () => {
   it('allows the player to yield and finish without a rule event', () => {
     expect(run(yieldThenDrive)).toMatchObject({ outcome: 'finished', eventTick: null })
   })
+  it('does not penalize a car already clearing the crossing before cross traffic arrives', () => {
+    let state: State = { ...start(), z: -4.5, speed: 9, trafficX: 9 }
+    while (state.outcome === 'driving') state = step(state, neutral)
+    expect(state).toMatchObject({ outcome: 'finished', eventTick: null })
+  })
   it('reproduces a drive with the same seed and varies traffic by seed', () => {
     expect(run(yieldThenDrive)).toEqual(run(yieldThenDrive))
     expect(start(2000).trafficX).not.toBe(start(0).trafficX)

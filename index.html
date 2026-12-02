@@ -28,7 +28,28 @@
         <div><span>Ympäristö</span><strong>Asuntoalue</strong></div>
         <div><span>Olosuhteet</span><strong>Kesä · kuiva tie</strong></div>
       </div>
-      <div id="actions"><button id="primary" type="button">Aloita harjoitus</button></div>
+      <section id="feedback" hidden>
+        <h2 id="feedback-title"></h2>
+        <p id="feedback-body"></p>
+        <p id="feedback-tip"></p>
+        <a id="source" target="_blank" rel="noopener"></a>
+      </section>
+      <section id="replay-tools" aria-label="Uusinnan hallinta" hidden>
+        <div class="legend"><span><i></i>Oma auto</span><span><i></i>Oikealta tullut</span></div>
+        <label for="timeline">Ajon aikajana</label>
+        <output id="timestamp" for="timeline"></output>
+        <input id="timeline" type="range" min="0" step="1" value="0">
+        <div class="replay-buttons">
+          <button type="button" class="secondary" id="play">Toista</button>
+          <button type="button" class="secondary" id="camera">Vaihda ohjaamoon</button>
+        </div>
+        <button type="button" class="secondary" id="jump" hidden>Näytä virhehetki</button>
+      </section>
+      <div id="actions">
+        <button id="review" type="button" hidden>Katso uusinta</button>
+        <button id="sample" class="secondary" type="button" hidden>Katso esimerkkivirhe</button>
+        <button id="primary" type="button">Aloita harjoitus</button>
+      </div>
       <section id="controls" aria-labelledby="control-title">
         <h2 id="control-title">Ajohallinta</h2>
         <dl>

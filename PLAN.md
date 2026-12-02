@@ -10,6 +10,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 
 ### Vaiheen 0 päätös
 
+Kolmen ensimmäisen viipaleen toteutus kattaa yhden suoraan ajettavan risteyksen. Pelaaja hallitsee nopeutta ja katsetta. Automaattitestit tarkistavat väistämistilanteet ja uusinnan, ja selaintesti kulkee aloituksesta uusintaan. Ihmisillä tehtävän kokeen tulos on vielä avoin.
+
 Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa ja tarkastella virhetilanteen uusintaa. Pyydä omin sanoin kertomaan, mitä tapahtui, kenellä oli väistämisvelvollisuus ja mitä tekisi seuraavaksi. Kirjaa ensimmäinen vastaus ilman ohjausta. Jos osallistuja ajaa puhtaasti, anna hänen tarkastella saman harjoituksen virheajoa. Etenemisehto on, että vähintään kolme viidestä osaa selittää virheen ja sen syyn. Kerää myös ongelmat, korjaa ne ja uusi testi tarvittaessa.
 
 ### MVP:n seuraavat viipaleet

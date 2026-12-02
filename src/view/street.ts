@@ -180,8 +180,8 @@ export function createStreet(canvas: HTMLCanvasElement) {
     } else if (view === 'above') {
       camera.fov = 51
       camera.up.set(0, 0, -1)
-      camera.position.set(1, Math.max(51, 56 / camera.aspect), 3)
-      camera.lookAt(1, 0, 3)
+      camera.position.set(3, Math.max(70, 76 / camera.aspect), 4)
+      camera.lookAt(3, 0, 4)
     } else {
       camera.fov = 44
       const distance = Math.max(1, 1.45 / camera.aspect)
