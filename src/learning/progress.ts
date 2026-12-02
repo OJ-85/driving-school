@@ -1,9 +1,18 @@
-// Each passed task has its own key. Concurrent tabs and repeated passes cannot overwrite another task.
+import type { DriveReport, SavedReplay } from './history'
+
 const store = 'passed-tasks'
+const reports = 'drive-reports'
+const replays = 'drive-replays'
 function openProgress(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('ajovuoro', 1)
-    request.onupgradeneeded = () => request.result.createObjectStore(store)
+    const request = indexedDB.open('ajovuoro', 2)
+    request.onupgradeneeded = event => {
+      if (event.oldVersion < 1) request.result.createObjectStore(store)
+      if (event.oldVersion < 2) {
+        request.result.createObjectStore(reports, { keyPath: 'id' })
+        request.result.createObjectStore(replays)
+      }
+    }
     request.onerror = () => reject(request.error)
     request.onblocked = () => {
       request.onsuccess = () => request.result.close()
@@ -24,14 +33,40 @@ export async function readProgress(): Promise<Set<string>> {
   } finally { db.close() }
 }
 
-export async function savePass(key: string) {
+async function readHistory<T>(name: string, query: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  const db = await openProgress()
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const request = query(db.transaction(name).objectStore(name))
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+  } finally { db.close() }
+}
+
+export function readReports(): Promise<DriveReport[]> {
+  return readHistory(reports, store => store.getAll())
+}
+
+export function readReplay(id: string): Promise<SavedReplay | undefined> {
+  return readHistory(replays, store => store.get(id))
+}
+
+export async function saveDrive(report: DriveReport, replay: SavedReplay, passKey?: string) {
   const db = await openProgress()
   try {
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(store, 'readwrite')
+      const tx = db.transaction([reports, replays, store], 'readwrite')
       tx.oncomplete = () => resolve()
       tx.onabort = () => reject(tx.error)
-      tx.objectStore(store).put(true, key)
+      try {
+        tx.objectStore(reports).put(report)
+        tx.objectStore(replays).put(replay, report.id)
+        if (passKey) tx.objectStore(store).put(true, passKey)
+      } catch (error) {
+        tx.abort()
+        reject(error)
+      }
     })
   } finally { db.close() }
 }

@@ -24,12 +24,11 @@ const seconds = (tick: number) => (tick / HZ).toLocaleString('fi', {
   minimumFractionDigits: 1, maximumFractionDigits: 1,
 }) + ' s'
 
-export function feedback(final: Session, seek?: (tick: number) => void) {
+export function feedback(final: Session, seek?: (tick: number) => void, report = assess(final)) {
   const list = el('rule-events')
   list.replaceChildren()
   list.hidden = true
   source.hidden = final.world === 'course'
-  const report = assess(final)
   showAssessment(report, !!seek)
   for (const entry of report.events) {
     const { tick } = entry
@@ -207,7 +206,7 @@ export function createReview(redraw: () => void) {
     update()
   })
   return {
-    open(record: Recording) {
+    open(record: Recording, atTick?: number, savedReport?: ReturnType<typeof assess>) {
       frames = reconstruct(record)
       const end = frames[frames.length - 1]
       const checks = observationLog(frames)
@@ -218,14 +217,14 @@ export function createReview(redraw: () => void) {
       observations.disabled = !checks.length
       timeline.max = String(frames.length - 1)
       jump.hidden = end.eventTick === null
-      position = Math.max(0, (end.eventTick ?? 0) - 2 * HZ)
+      position = Math.max(0, Math.min(end.tick, atTick ?? (end.eventTick ?? 0) - 2 * HZ))
       driver = false
       playing = false
       feedback(end, tick => {
         position = tick
         playing = false
         update()
-      })
+      }, savedReport)
       update()
     },
     advance(secondsElapsed: number) {

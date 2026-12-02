@@ -9,6 +9,8 @@ import type { Gear, Signal } from './sim/vehicle'
 import { exercises, exerciseChoices, practiceLesson, junctionLesson, departureCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
 import { createLessonPath } from './view/lesson-path'
+import { driveReport } from './learning/history'
+import { createDriveHistory } from './view/drive-history'
 import { checkKeys } from './sim/observation'
 
 type Mode = 'ready' | 'drive' | 'paused' | 'result' | 'replay'
@@ -39,6 +41,20 @@ let last = 0
 let dirty = true
 let recording = newRecording()
 const review = createReview(() => { dirty = true })
+let archived: { id: string, previous: 'ready' | 'result' } | undefined
+const history = createDriveHistory((record, report, tick) => {
+  if (mode !== 'ready' && mode !== 'result') return
+  review.open(record, tick, report.assessment)
+  archived = { id: report.id, previous: mode }
+  show('replay')
+  el('title').textContent = report.title
+  el('stage').textContent = 'Tallennettu uusinta'
+  primary.textContent = 'Palaa edistymiseen'
+  el('play').focus()
+}, id => {
+  standaloneId = id
+  path.openStandalone(id)
+})
 let render: ReturnType<typeof createStreet>
 try {
   render = createStreet(document.querySelector('canvas')!)
@@ -59,8 +75,10 @@ function show(next: Mode) {
   last = 0
   dirty = true
   const driving = next === 'drive' || next === 'paused'
-  const lesson = state.world === 'street' ? junctionLesson(state) : state.world === 'crossing' ? crossingLesson(state.crossing)
-    : state.world === 'course' ? practiceLesson(state.drill) : exercises[state.world]
+  const visible = next === 'replay' ? review.state : state
+  const lesson = visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
+    : visible.world === 'course' ? practiceLesson(visible.drill) : exercises[visible.world]
+  el('open-history').hidden = next !== 'ready' && next !== 'result'
   const manualSteering = 'gear' in state
   el('leave').hidden = next !== 'paused'
   el('place').textContent = lesson.place
@@ -113,7 +131,12 @@ el('leave').addEventListener('click', () => {
   else exercise.focus()
 })
 primary.addEventListener('click', () => {
-  if (mode === 'replay') show('result')
+  if (mode === 'replay' && archived) {
+    const { id, previous } = archived
+    archived = undefined
+    show(previous)
+    void history.open(id)
+  } else if (mode === 'replay') show('result')
   else if (mode === 'drive') show('paused')
   else {
     if (mode !== 'paused') resetDrive()
@@ -246,7 +269,9 @@ function frame(time: number) {
     if (state.world !== 'street' || state.junction === 'stop') el('description').textContent = drivingCue(state)
     dirty = true
     if (state.outcome !== 'driving') {
-      path.finish(state)
+      const task = exerciseChoices.find(item => item.id === recording.scenarioId)!
+      const report = driveReport(state, task.id, task.title, path.lessonNumber)
+      history.record(report, recording, path.finish(state))
       show('result')
     }
   } else if (mode === 'replay') review.advance(elapsed)

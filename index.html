@@ -10,7 +10,7 @@
 <body>
   <header>
     <div class="brand"><i aria-hidden="true"></i>Ajovuoro</div>
-    <span class="header-label">Ajosimulaattori</span>
+    <button id="open-history" type="button" aria-haspopup="dialog">Edistyminen</button>
   </header>
   <main>
     <section class="viewport" aria-label="Harjoituksen 3D-näkymä">
@@ -40,7 +40,8 @@
       <div class="section-label"><b aria-hidden="true"></b><span id="stage">Risteysharjoitus</span></div>
       <h1 id="title">Tasa-arvoinen risteys</h1>
       <p class="lead" id="description">Aja Koivukatua suoraan risteyksen yli. Tarkkaile sivukatuja ja sovita nopeutesi tilanteeseen.</p>
-      <p id="storage-notice" role="status" hidden>Edistyminen säilyy vain tämän sivun aukiolon ajan. Selain ei voinut tallentaa tai lukea suorituksia.</p>
+      <p id="storage-notice" role="status" hidden>Selain ei voinut lukea oppituntien aiempia suorituksia.</p>
+      <p id="history-save-status" role="status" hidden>Ajohistoriaan tallennus epäonnistui. Suoritus on käytössä tässä ikkunassa. Tallennusta yritetään uudelleen, kun avaat edistymisnäkymän.</p>
       <div id="details" class="details">
         <div><span>Ympäristö</span><strong id="environment">Asuntoalue</strong></div>
         <div><span>Olosuhteet</span><strong>Kesä · kuiva tie</strong></div>
@@ -117,6 +118,29 @@
       <p class="notice">Peli täydentää ajo-opetusta. Pelitunnit eivät kerrytä lakisääteisiä ajotunteja.</p>
     </aside>
   </main>
+  <dialog id="history" aria-labelledby="history-title">
+    <div class="history-heading"><h2 id="history-title">Oma edistyminen</h2>
+      <form method="dialog"><button class="secondary" type="submit">Sulje</button></form>
+    </div>
+    <p id="history-status" role="status"></p>
+    <div id="history-content" hidden>
+      <h3>Osa-alueiden kehitys</h3>
+      <p class="history-help">Viisi viimeistä arviota osa-alueittain, vanhin vasemmalla. Avaa suoritus valitsemalla arvosana.</p>
+      <table id="history-trends"><thead><tr><th>Osa-alue</th><th>Arvosanat</th><th>Keskiarvo</th></tr></thead><tbody></tbody></table>
+      <p id="history-weakest" hidden></p>
+      <button id="history-practice" type="button" class="secondary" hidden></button>
+      <section id="history-detail" aria-labelledby="history-drives">
+        <h3 id="history-drives">Ajohistoria</h3>
+        <label for="history-drive">Valitse suoritus</label>
+        <select id="history-drive"></select>
+        <p id="history-outcome"></p>
+        <dl id="saved-grades"></dl>
+        <p id="saved-criterion" hidden></p>
+        <button id="history-replay" type="button">Katso tallennettu uusinta</button>
+        <ul id="saved-events"></ul>
+      </section>
+    </div>
+  </dialog>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
