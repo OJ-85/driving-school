@@ -189,6 +189,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('place').textContent = lesson.place
   document.querySelector('canvas')!.setAttribute('aria-label', lesson.scene)
   el('environment').textContent = lesson.area
+  el('conditions').textContent = visible.world === 'course' && visible.braking?.surface === 'wet' ? 'Kesä · märkä tie' : 'Kesä · kuiva tie'
   el('steer-keys').hidden = el('gear-keys').hidden = !manualSteering
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
@@ -369,6 +370,11 @@ document.addEventListener('visibilitychange', () => {
 new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canvas')!)
 
 function practiceCue(s: PracticeState) {
+  if (s.braking) {
+    const surface = s.braking.surface === 'wet' ? 'Märkä asfaltti' : 'Kuiva asfaltti'
+    return surface + (s.braking.startTick === null ? ` · Paina jarru pohjaan (${controls.label('brake')}).`
+      : ' · Pidä jarru pohjassa. Jarrutusmatka ' + s.braking.afterBrake.toLocaleString('fi', { maximumFractionDigits: 1 }) + ' m.')
+  }
   if (s.drill === 'inspection') return 'Säädä istuin ensin sopivalle korkeudelle. Tarkista peilit istuimen säädön jälkeen.'
   if (s.phase === 'forward' && s.gear !== 'D') return `Pidä jarru pohjassa (${controls.label('brake')}) ja valitse D (${controls.label('drive')}).`
   if (s.drill === 'steering') {

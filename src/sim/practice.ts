@@ -21,7 +21,17 @@ export function missingChecks(cabin: Cabin) {
   if (cabin.mirrors.length < mirrors.length) missing.push('peilit')
   return missing
 }
+// Full-brake deceleration in m/s², including rolling resistance. Source: Liikenneturva's car stopping-distance calculator.
+export const surfaceDeceleration = { dry: 9, wet: 6 }
+interface BrakingRun {
+  surface: keyof typeof surfaceDeceleration
+  startTick: number | null
+  startSpeed: number
+  beforeBrake: number
+  afterBrake: number
+}
 export interface PracticeState extends DriveFrame, Vehicle, Indicators {
+  braking: BrakingRun | null
   world: 'course'
   variant: CourseVariant
   drill: Drill
@@ -35,12 +45,13 @@ export interface PracticeState extends DriveFrame, Vehicle, Indicators {
   contact: 'edge' | 'cone' | null
 }
 export function startPractice(variant: CourseVariant = 'combined'): PracticeState {
-  const { task: drill, start: spawn } = roadScenarios.courseById.get(drills[variant].id)!
+  const { task: drill, start: spawn, surface } = roadScenarios.courseById.get(drills[variant].id)!
+  const braking = surface ? { surface, startTick: null, startSpeed: 0, beforeBrake: 0, afterBrake: 0 } : null
   return {
-    world: 'course', drill, variant, x: spawn.x, z: spawn.z, heading: 0, speed: 0, tick: 0, gaze: 'forward',
+    world: 'course', drill, variant, braking, x: spawn.x, z: spawn.z, heading: 0, speed: braking ? 30 / 3.6 : 0, tick: 0, gaze: 'forward',
     gatesPassed: 0, sawMirror: false, sawShoulder: false, uncheckedReverseTick: null,
     cabin: { door: false, belt: false, seat: null, mirrors: [] },
-    gear: 'P', steering: 0, pedal: 0, brake: 0, phase: drill === 'reverse' ? 'reverse' : 'forward', reverseEntry: false,
+    gear: braking ? 'D' : 'P', steering: 0, pedal: 0, brake: 0, phase: drill === 'reverse' ? 'reverse' : 'forward', reverseEntry: false,
     contact: null, eventTick: null, outcome: 'driving', signal: 'off', cancellationArmed: false,
   }
 }
@@ -103,7 +114,17 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
   if (previous.outcome !== 'driving') return previous
   if (previous.drill === 'inspection') return inspect(previous, input)
   const tick = previous.tick + 1
-  const pose = moveVehicle(previous, input)
+  const run = previous.braking
+  const pose = moveVehicle(previous, input, run ? surfaceDeceleration[run.surface] - 0.45 : undefined)
+  let braking = run
+  if (run) {
+    const distance = Math.hypot(pose.x - previous.x, pose.z - previous.z)
+    const started = run.startTick === null && input.brake && previous.speed > 0
+    const startTick = started ? tick : run.startTick
+    braking = { ...run, startTick, startSpeed: started ? previous.speed : run.startSpeed,
+      beforeBrake: run.beforeBrake + (startTick === null ? distance : 0),
+      afterBrake: run.afterBrake + (startTick !== null ? distance : 0) }
+  }
   const { gear, speed } = pose
   const steeringDrill = previous.drill === 'steering'
   const hit = version === 1 ? legacyContact(pose, steeringDrill ? gateCones : course.cones) : courseContact(pose, steeringDrill)
@@ -129,6 +150,7 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
   let outcome: PracticeState['outcome'] = 'driving'
   if (hit) outcome = 'collision'
   else if (missedGate) outcome = 'off-route'
+  else if (braking && braking.startTick !== null && stopped) outcome = 'finished'
   else if (previous.drill === 'stop' && forwardStop) outcome = 'finished'
   else if (steeringDrill && gatesPassed === course.steeringGates.length && gear === 'D' && stopped &&
     Math.cos(pose.heading) > Math.cos(0.25) && fits(pose, course.steeringBay)) outcome = 'finished'
@@ -136,7 +158,7 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
   else if (tick >= HZ * courseFile.triggers.timeLimitSeconds) outcome = 'timeout'
   return {
     ...previous, ...pose, ...indicators(previous, input.signal, pose.steering), tick, phase, reverseEntry, contact: hit,
-    sawMirror, sawShoulder, gatesPassed, gaze, outcome,
+    sawMirror, sawShoulder, gatesPassed, gaze, outcome, braking,
     uncheckedReverseTick: previous.uncheckedReverseTick ?? (uncheckedReverse ? tick : null),
     eventTick: previous.eventTick ?? (hit || missedGate || uncheckedReverse ? tick : null),
   }

@@ -5,7 +5,7 @@ import { indexScenarios, requireField, text } from './scenario-file'
 export { courseFile }
 export const { map: course, scenarios: drills } = courseFile
 export type CourseVariant = keyof typeof drills
-const tasks = ['combined', 'inspection', 'stop', 'steering', 'reverse'] as const
+const tasks = ['combined', 'inspection', 'stop', 'steering', 'reverse', 'braking'] as const
 export type Drill = typeof tasks[number]
 
 interface Point { x: number, z: number }
@@ -14,6 +14,9 @@ function startingPoint(startAt: string | Point, file: typeof courseFile) {
   if (startAt === 'stopBay') return file.map.stopBay
   if (startAt && typeof startAt === 'object') return startAt
 }
+
+export const brakingMarks = Array.from({ length: 9 }, (_, i) => (i - 4) * 5)
+  .flatMap(z => [-2.4, 2.4].map(x => ({ x, z, width: 0.9, length: 0.15 })))
 
 export function steeringCones(map: typeof course) {
   return map.steeringGates.flatMap(({ x, z }) => [-1, 1].map(side => [x + side * map.gateWidth / 2, z]))
@@ -41,6 +44,8 @@ export function readCourseScenarios(file: typeof courseFile, ids: Set<string>) {
     const variant = file.scenarios[key]
     const task = tasks.find(t => t === variant.task)
     requireField(!!task, id + '.task')
+    const surface = 'surface' in variant ? variant.surface : undefined
+    requireField(task === 'braking' ? surface === 'dry' || surface === 'wet' : surface === undefined, id + '.surface')
     const start = startingPoint(variant.startAt, file)
     requireField(!!start && Number.isFinite(start.x) && Number.isFinite(start.z) &&
       Math.abs(start.x) + 0.9 < map.width / 2 && Math.abs(start.z) + 2.2 < map.length / 2 &&
@@ -56,6 +61,6 @@ export function readCourseScenarios(file: typeof courseFile, ids: Set<string>) {
         !lessonNumbers.has(lesson.number) && text(lesson.goal), id + '.lesson')
       lessonNumbers.add(lesson.number)
     }
-    return [id, { key, task, start }] as const
+    return [id, { key, task, start, surface: surface === 'dry' || surface === 'wet' ? surface : null }] as const
   }))
 }

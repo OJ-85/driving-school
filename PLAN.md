@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Jarrutusmatka kuivalla ja märällä asfaltilla (2.1, osat 2.10 ja 13.4).** Suljetun radan kaksi vertailuajoa alkavat nopeudesta 30 km/h. Peli mittaa erikseen matkan ennen jarrupolkimen painamista ja matkan siitä pysähdykseen. Uusinnassa pääsee ensimmäiseen jarrutussyötteeseen. Palaute vertaa tulosta samalla jarrutuksen alkunopeudella laskettuihin kuivan ja märän pinnan matkoihin. Vertailun hidastuvuudet ovat 9 ja 6 m/s². Lumi, jää ja eri lähtönopeudet kuuluvat myöhempiin viipaleisiin. [Liikenneturvan pysähtymismatkalaskuri](https://extrat.liikenneturva.fi/pysahtymismatka-auto/fi/)
+
 **Sulkuviiva ja ajokaistanuoli (5.3).** Koivukadun kääntymisharjoitusten tulokaistalla on valkoinen sulkuviiva ja poistumissuunnan osoittava nuoli. Auto saa palautteen erikseen renkaan osumisesta viivaan ja väärän poistumishaaran valinnasta. Uusinnassa pääsee ensimmäisen virheen kohdalle. Merkintöjen mitat luetaan kartan `approachPaint`-kentästä. Chrome-selaimessa tarkistettiin molemmat nuolet kuljettajan paikalta ja virhehetket uusinnasta.
 
 **Liikennetiheys risteysharjoituksissa (6.5).** Itsenäisen harjoittelun rauhallinen ja vilkas asetus vaikuttavat lähtöliikenteeseen ja seuraavien autojen saapumisväleihin. Uusia autoja saapuu pelaajan lähellä olevan liittymän tulokaistoilta. Poistuneet autot vapauttavat tilaa uusille. Ajohistoria ja virheraportin uusinta säilyttävät tiheyden sekä autojen tunnukset. Tyhjä havainnointitehtävä, opetuspolku ja koeajo käyttävät alkuperäistä liikennettään.

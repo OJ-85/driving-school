@@ -156,6 +156,28 @@
         "goal": "Sovita ohjaus ja nopeus peräkkäisiin suunnanmuutoksiin."
       }
     },
+    "brakingDry": {
+      "id": "course-braking-dry",
+      "title": "Jarrutusmatka kuivalla asfaltilla",
+      "brief": "Auto liikkuu alussa 30 km/h. Paina jarru pohjaan heti harjoituksen alettua ja pidä se painettuna pysähdykseen asti.",
+      "task": "braking",
+      "surface": "dry",
+      "startAt": "spawn",
+      "traffic": [],
+      "goals": { "Ajoneuvon käsittely": "Pysäytit auton radalle kuivalla asfaltilla." },
+      "summary": "Pysäytit auton kuivalla asfaltilla."
+    },
+    "brakingWet": {
+      "id": "course-braking-wet",
+      "title": "Jarrutusmatka märällä asfaltilla",
+      "brief": "Auto liikkuu alussa 30 km/h. Paina jarru pohjaan heti harjoituksen alettua ja pidä se painettuna pysähdykseen asti.",
+      "task": "braking",
+      "surface": "wet",
+      "startAt": "spawn",
+      "traffic": [],
+      "goals": { "Ajoneuvon käsittely": "Pysäytit auton radalle märällä asfaltilla." },
+      "summary": "Pysäytit auton märällä asfaltilla."
+    },
     "reverse": {
       "id": "course-reverse",
       "title": "Peruutus ruutuun",

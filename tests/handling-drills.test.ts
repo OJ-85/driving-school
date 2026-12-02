@@ -1,15 +1,15 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCourseCollisions } from '../src/sim/course-collisions'
 import { courseFile } from '../src/content/course-scenarios'
-import { drills, missingChecks, startPractice, steeringGuide, stepPractice, type Drill, type PracticeState } from '../src/sim/practice'
+import { drills, missingChecks, startPractice, steeringGuide, stepPractice, type CourseVariant, type PracticeState } from '../src/sim/practice'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { neutral, type Input } from '../src/sim/vehicle'
 
 beforeAll(prepareCourseCollisions)
 
-function drive(drill: Drill, inputAt: (s: PracticeState) => Input) {
-  let s = startPractice(drill)
-  const record = newRecording(85, drills[drill].id)
+function drive(variant: CourseVariant, inputAt: (s: PracticeState) => Input) {
+  let s = startPractice(variant)
+  const record = newRecording(85, drills[variant].id)
   while (s.outcome === 'driving') {
     const input = inputAt(s)
     record.inputs.push(input)
