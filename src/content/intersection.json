@@ -1,0 +1,11 @@
+{
+  "id": "koivula-right",
+  "seed": 85,
+  "weather": "summer-dry",
+  "title": "Tasa-arvoinen risteys",
+  "street": "Koivukatu",
+  "player": { "x": 1.8, "z": 32, "speed": 5.2 },
+  "traffic": { "x": 35, "z": -1.8, "speed": 7.8, "spawnSpread": 2 },
+  "finishZ": -17,
+  "timeLimitSeconds": 90
+}
