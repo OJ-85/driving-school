@@ -89,9 +89,8 @@ function eventsFor(s: Session): RatedEvent[] {
 
 type Strengths = Partial<Record<Area, string>>
 
-// A finished task establishes evidence only in the areas that it actually exercises.
-function completedSkills(s: Session): Strengths {
-  if (s.outcome !== 'finished') return {}
+// These goals also determine which exercises the learner can find for each area.
+export function skillGoals(s: Session): Strengths {
   switch (s.world) {
     case 'exam-road': return { [handling]: 'Pysäytit auton varikolle ja peruutit pysäköintiruutuun.', [anticipation]: 'Noudatit liikennemerkkejä koko reitillä.',
       [others]: 'Annoit jalankulkijoille tilaa ja ohitit koulun rauhallisesti.' }
@@ -108,10 +107,10 @@ function completedSkills(s: Session): Strengths {
     case 'street':
       if (s.junction === 'empty') return { [anticipation]: 'Tarkistit molemmat sivukadut ennen ylitystä.' }
       return { [others]: 'Risteävä liikenne pääsi etenemään esteettä.',
-        ...(s.junction === 'stop' && s.stoppedAtLine ? { [anticipation]: 'Pysähdyit STOP-viivan kohdalla.' } : {}) }
+        ...(s.junction === 'stop' ? { [anticipation]: 'Pysähdyit STOP-viivan kohdalla.' } : {}) }
     case 'school': return { [anticipation]: 'Noudatit vaihtuvia nopeusrajoituksia.', [others]: 'Hidastit harjoituksen tavoitevauhtiin lasten kohdalla.' }
     case 'crossing': return { [others]: 'Annoit jalankulkijalle tilaa suojatiellä.',
-      ...(s.stoppedBeside ? { [anticipation]: 'Pysähdyit näkyvyyttä peittävän auton rinnalle.' } : {}) }
+      ...(s.crossing === 'screened' ? { [anticipation]: 'Pysähdyit näkyvyyttä peittävän auton rinnalle.' } : {}) }
     case 'departure': return { [handling]: 'Oikaisit auton omaan ajokaistaan.', [others]: 'Näytit suuntamerkin ja jätit takaa tulevalle tilaa.',
       [anticipation]: 'Tarkistit peilin ja katveen ennen liikkeellelähtöä.' }
     case 'left-turn':
@@ -123,6 +122,14 @@ function completedSkills(s: Session): Strengths {
       [anticipation]: 'Tarkistit peilit ja katveet ennen sivuttaissiirtymiä.' }
   }
   return {}
+}
+
+function completedSkills(s: Session): Strengths {
+  if (s.outcome !== 'finished') return {}
+  const skills = skillGoals(s)
+  if ((s.world === 'street' && s.junction === 'stop' && !s.stoppedAtLine) ||
+      (s.world === 'crossing' && !s.stoppedBeside)) delete skills[anticipation]
+  return skills
 }
 
 function suggestedPractice(s: Session, area: Area) {
