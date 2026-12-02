@@ -1,5 +1,5 @@
 import './style.css'
-import { crossingRoad, departureRoad, junctionNetwork, narrowRoad, schoolRoad, turnRoads } from './content/road-scenarios'
+import { crossingRoad, departureRoad, junctionNetwork, narrowRoad, roundaboutNetwork, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lineZ, type Input } from './sim/intersection'
 import { createStreet } from './view/street'
 import { schoolZone } from './sim/school-zone'
@@ -388,6 +388,7 @@ function drivingCue(s: Session) {
 }
 function streetAtCar(frame: Session) {
   switch (frame.world) {
+    case 'roundabout': return roundaboutNetwork.streetAt(bodyPoint(frame,0,-2.2))
     case 'narrow-street': return narrowRoad.lane.street
     case 'school': return schoolRoad.lanes[schoolRoad.sectionAt(frame.z - 2.2)].street
     case 'departure': return departureRoad.lane.street

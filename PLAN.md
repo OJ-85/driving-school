@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Pihlajakadun kohtaaminen ja Koulukadun koulualue (osat 4.1 ja 4.2).** Pihlajakadulla pysäköityjen autojen paikat mitataan reunakivestä. Ohjaamo ja kehittäjäkartta käyttävät samoja paikkoja kuin osuma- ja sivuvaratarkistukset. Koulukadun kolmella peräkkäisellä tieosuudella on omat nopeusrajoituksensa. Auton keulan sijainti määrää palautteen ja mittariston rajoituksen. Seuraavana ovat kiertoliittymän tulokaistat, ympyrärata ja poistumishaara.
+**Puistoympyrän kaistat ja liittyminen (4.1, 4.2 ja 4.5).** Neljän haaran tulo- ja lähtökaistat yhdistyvät yksisuuntaiseen kiertoon. Ohjausohje seuraa etelän tulokaistaa, kiertokaistaa ja pohjoista poistumishaaraa. Ympyrässä ajava auto poistuu itään. Jokaisen haaran leveys ja levennys määräävät ajettavan alueen, väistämisviivan ja merkkien sijainnin. Mittaristo kertoo käytössä olevan kadun ja sen rajoituksen. Chromessa kiertoliittymän lähestyminen saavutti Intel UHD -koneella 1280 × 720 pikselin näkymässä ja kolmella peilillä 51 fps tavallisella ja 52 fps kevyellä peiliasetuksella. Mittaus kesti viisi sekuntia asetusta kohden, ja kummankin 95. prosenttipiste oli 33 ms. Seuraava viipale on reitinhaku ja reitin valintaan sidotut ajo-ohjeet (4.7).
+
+**Pihlajakadun kohtaaminen ja Koulukadun koulualue (osat 4.1 ja 4.2).** Pihlajakadulla pysäköityjen autojen paikat mitataan reunakivestä. Ohjaamo ja kehittäjäkartta käyttävät samoja paikkoja kuin osuma- ja sivuvaratarkistukset. Koulukadun kolmella peräkkäisellä tieosuudella on omat nopeusrajoituksensa. Auton keulan sijainti määrää palautteen ja mittariston rajoituksen.
 
 **Liikkeellelähtö Koivukadun pysäköintitaskusta (osat 4.1 ja 4.2).** Kaista, taskun reunaviiva ja jalkakäytävän kolme sivua piirretään samasta geometriasta ohjaamoon ja kehittäjäkartalle. Auton kylki voi osua taskun kulmaan myös silloin, kun korin kaikki kulmat ovat ajoradalla. Tallenneversio 5 toistaa tämän osuman. Aiemmat tallenteet säilyttävät vanhan rajatarkistuksen.
 

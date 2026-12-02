@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { lineZ } from '../sim/intersection'
-import { armWidth } from '../sim/roundabout-road'
+import { roundaboutNetwork } from '../content/road-scenarios'
+import roundabout from '../content/roundabout.json'
 import { junctionSign } from './junction-sign'
 
 function panel(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void, w: number, h: number) {
@@ -15,7 +15,7 @@ function panel(width: number, height: number, draw: (ctx: CanvasRenderingContext
 
 export function roundaboutSigns() {
   const signs = new T.Group()
-  const z = 14.5, signX = armWidth(z) + 0.65
+  const z = roundabout.map.yieldDistance
   const direction = panel(128,128, ctx => {
     ctx.fillStyle = '#175e9e'
     ctx.beginPath()
@@ -38,16 +38,16 @@ export function roundaboutSigns() {
       ctx.restore()
     }
   },0.72,0.72)
-  for (let i = 0; i < 4; i++) {
+  for (const arm of roundaboutNetwork.arms) {
+    const signX = arm.yieldWidth + 0.65
     const approach = new T.Group()
-    const yieldSign = junctionSign('B5', false, signX, armWidth(z))
-    yieldSign.position.z = z - lineZ
+    const yieldSign = junctionSign('B5', false, signX, arm.yieldWidth, z)
     const blueSign = direction.clone()
     blueSign.position.set(signX,1.62,z + 0.055)
     const backing = new T.Mesh(new T.CircleGeometry(0.35,32), new T.MeshStandardMaterial({ color: 0x879391, side: T.DoubleSide }))
     backing.position.set(signX,1.62,z + 0.05)
     approach.add(yieldSign, backing, blueSign)
-    approach.rotation.y = i * Math.PI/2
+    approach.rotation.y = arm.index * Math.PI/2
     signs.add(approach)
   }
   const name = panel(256,64, ctx => {
@@ -56,11 +56,12 @@ export function roundaboutSigns() {
     ctx.fillStyle = '#263436'
     ctx.font = 'bold 43px Arial'
     ctx.textAlign = 'center'
-    ctx.fillText('Puistotie',128,47)
+    ctx.fillText(roundaboutNetwork.exit.outgoing.street.name,128,47,246)
   },1.8,0.45)
-  name.position.set(5.3,2.1,-19)
+  const location = roundaboutNetwork.exit.toWorld(-roundaboutNetwork.exit.outgoing.width-1.2, roundabout.map.flareStart+1)
+  name.position.set(location.x,2.1,location.z)
   const post = new T.Mesh(new T.CylinderGeometry(0.04,0.04,2.1,8),new T.MeshStandardMaterial({ color:0x879391 }))
-  post.position.set(5.3,1.05,-19.05)
+  post.position.set(location.x,1.05,location.z-0.05)
   signs.add(name,post)
   return signs
 }

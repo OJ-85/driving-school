@@ -50,7 +50,7 @@ export function stepRoundabout(prev: RoundaboutState, input: Input, version: 1 |
   const car = moveVehicle(prev, input)
   const radius = Math.hypot(car.x, car.z)
   const angle = Math.atan2(car.x, car.z)
-  const signalFinished = car.z < -17 && Math.cos(car.heading) > 0.96
+  const signalFinished = car.z < -(roundabout.map.flareStart-1) && Math.cos(car.heading) > 0.96
   const lights = indicators(prev, input.signal, car.steering, signalFinished)
   let events = prev.events
   function record(rule: keyof typeof roundabout.rules) {
@@ -63,7 +63,7 @@ export function stepRoundabout(prev: RoundaboutState, input: Input, version: 1 |
     if (prev.signal === 'right' && lights.signal === 'right') record('early')
     phase = 'past-first'
   }
-  if (phase === 'past-first' && car.z < -10 && radius > roundabout.map.outerRadius) phase = 'exit'
+  if (phase === 'past-first' && car.z < -roundabout.map.laneRadius && radius > roundabout.map.outerRadius) phase = 'exit'
   if (phase === 'exit' && !signalFinished && (lights.signal !== 'right' || (prev.phase !== 'exit' && prev.signal !== 'right'))) record('signal')
 
   const corners = [-0.9, 0.9].flatMap(x => [-2.2, 2.2].map(z => bodyPoint(car, x, z)))
@@ -73,7 +73,7 @@ export function stepRoundabout(prev: RoundaboutState, input: Input, version: 1 |
   const closing = prev.trafficSpeed - tangentSpeed
   const needsBrake = closing > 0 && gap <= 1.4 + closing * 0.65 + closing ** 2 / 8
   const holdingGap = prev.braking && closing >= -0.1 && gap < 1.5 + prev.trafficSpeed
-  const entering = car.z > 0 && angle < Math.PI/4 && radius < roundabout.map.outerRadius + 6
+  const entering = car.z > 0 && angle < Math.PI/4 && radius < roundabout.map.outerRadius + (roundabout.map.flareStart - roundabout.map.flareEnd)
   const crossingAhead = entering && gap > -4.4 && predictsMergeConflict(car, prev.trafficDistance, prev.trafficSpeed, version)
   const braking = crossingAhead || (occupiesLane && car.z > 0 && gap > -1 && (holdingGap || needsBrake))
   const trafficSpeed = braking ? Math.max(0, prev.trafficSpeed - 4 / HZ) : Math.min(prev.trafficCruise, prev.trafficSpeed + 2 / HZ)
@@ -88,9 +88,9 @@ export function stepRoundabout(prev: RoundaboutState, input: Input, version: 1 |
   const lengthwise = Math.max(0, Math.abs(-car.x * sin + car.z * cos) - 2.2)
   const cutsIsland = Math.hypot(lateral, lengthwise) < roundabout.map.islandRadius
   const outside = cutsIsland || corners.some(p => !onRoundaboutRoad(p)) ||
-    corners.some(p => Math.abs(p.z) > 18 && p.x < 0) || car.z > roundabout.spawn.z + 6
+    corners.some(p => Math.abs(p.z) > roundabout.map.flareStart && p.x < 0) || car.z > roundabout.spawn.z + 6
   const wrongWay = radius < roundabout.map.outerRadius && tangentSpeed < -0.8
-  const wrongExit = phase !== 'approach' && (Math.abs(car.x) > 17 || car.z > 18)
+  const wrongExit = phase !== 'approach' && (Math.abs(car.x) > roundabout.map.flareStart-1 || car.z > roundabout.map.flareStart)
   if (outside) record('route')
   if (wrongWay) record('direction')
   if (wrongExit) record('exit')

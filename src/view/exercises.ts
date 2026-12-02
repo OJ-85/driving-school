@@ -1,5 +1,5 @@
 import { examFile, examVariants, type ExamVariant } from '../content/exam-scenarios'
-import { crossingRoad, departureRoad, junctionNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
+import { crossingRoad, departureRoad, junctionNetwork, roundaboutNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
 import { junctions, scenario, type State } from '../sim/intersection'
 import { course, drills, type CourseVariant } from '../sim/practice'
 import { narrowStreet, narrowStreetSteering, behindParkedRow, approachingLastCar, shouldWaitForOncoming, type NarrowStreetState } from '../sim/narrow-street'
@@ -58,7 +58,7 @@ const steeredTemplates = {
   },
   roundabout: {
     kind: 'Kiertoliittymäharjoitus', area: 'Asuntoalue',
-    scene: 'Koivukadun ja Puistotien yksikaistainen kiertoliittymä',
+    scene: roundaboutNetwork.ring.name + ' · yksikaistainen kiertoliittymä',
     finished: 'Toinen poistumisliittymä saavutettu', collision: 'Osuma kiertoliittymässä',
     review: 'Tarkastele liittymisväliä ja katso, missä kohdassa näytit poistumismerkin.', other: 'Ympyrässä ajava',
   },
@@ -139,8 +139,8 @@ export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel) 
   const instruction = {
     approach: 'Väistä ympyrässä ajavaa ja liity vapaaseen väliin.',
     ring: 'Kierrä saareketta vastapäivään ensimmäisen liittymän ohi.',
-    'past-first': `Ensimmäinen liittymä ohitettu. Näytä oikeaa vilkkua (${key('signalRight')}) ja poistu Puistotielle.`,
-    exit: 'Suorista auto Puistotien oikealle kaistalle.',
+    'past-first': `Ensimmäinen liittymä ohitettu. Näytä oikeaa vilkkua (${key('signalRight')}) ja poistu toisesta liittymästä (${roundaboutNetwork.exit.outgoing.street.name}).`,
+    exit: `Suorista auto oikealle kaistalle (${roundaboutNetwork.exit.outgoing.street.name}).`,
   }[s.phase]
   return guide + ' ' + instruction
 }
