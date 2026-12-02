@@ -7,7 +7,7 @@ import { departure } from '../sim/departure'
 import { crossings } from '../sim/crossing'
 import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
-import { roundabout } from '../sim/roundabout-road'
+import { roundabout, roundaboutRoute } from '../sim/roundabout-road'
 import { narrowRoad } from '../content/road-scenarios'
 import { narrowStreet } from '../sim/narrow-street'
 import { drills, missingChecks } from '../sim/practice'
@@ -93,8 +93,10 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
   }
   if (final.world === 'roundabout') {
     const clean = final.outcome === 'finished' && !final.events.length
+    const {exitNumber,target} = roundaboutRoute(final.scenarioId)
+    const exit = ['ensimmäisestä','toisesta','kolmannesta'][exitNumber-1]
     el('feedback-title').textContent = clean ? 'Turvallinen ajo kiertoliittymässä' : 'Kiertoliittymän palaute'
-    el('feedback-body').textContent = clean ? 'Liityit sopivaan väliin ja poistuit toisesta liittymästä osoitettuasi aikeesi oikealla vilkulla.'
+    el('feedback-body').textContent = clean ? `Liityit sopivaan väliin, näytit oikeaa vilkkua ja poistuit ${exit} liittymästä (${target.outgoing.street.name}).`
       : final.outcome === 'timeout' ? 'Kiertoliittymäharjoitus jäi kesken.' : 'Tarkastele ajolinjaa, liittymisväliä ja vilkun ajoitusta uusinnassa.'
     el('feedback-tip').textContent = ''
     source.href = roundabout.url
