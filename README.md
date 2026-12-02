@@ -57,12 +57,15 @@ npm run dev
 
 `npm test` ajaa simulaation Vitestillä ilman selainta. `npm run build` tarkistaa TypeScript-tyypit ja tuottaa staattisen sivuston hakemistoon `dist/`.
 
-Skenaario ja sääntöviite ovat hakemistossa `src/content/`. Ydin `src/sim/intersection.ts` laskee jokaisen 1/60 sekunnin askeleen selaimesta riippumatta. Koeajon puheohjeiden tekstit ovat tiedostossa `src/content/route-voice.json`. Niitä vastaavat MP3-tiedostot hakemistossa `public/audio/fi/` on tuotettu Microsoft Heidi -puheäänellä.
+Skenaario ja sääntöviite ovat hakemistossa `src/content/`. Ydin `src/sim/intersection.ts` laskee jokaisen 1/60 sekunnin askeleen selaimesta riippumatta. Koeajon puheohjeiden tekstit ovat tiedostossa `src/content/route-voice.json`. Niitä vastaavat MP3-tiedostot hakemistossa `src/audio/fi/` on tuotettu Microsoft Heidi -puheäänellä.
+
+Tuotantoversio näyttää latausnäkymän heti HTML:n saavuttua. Palvelutyöntekijä tallentaa tarvittaessa ladatut, sisältötiivisteellä nimetyt JS-, CSS- ja äänitiedostot selaimen välimuistiin. Uusi versio siivoaa oman julkaisualueensa vanhat resurssit aktivoituessaan. Peli käynnistyy myös ilman palvelutyöntekijää.
 
 Aja `npm run build` ja käynnistä tuotantoversion paikallinen esikatselu komennolla `npm exec -- vite preview`. Alla olevat Playwright CLI -testit käyttävät tätä versiota. Ratatesti keskeyttää Rapier-paketin ensimmäisen latauksen ja tarkistaa latauksen uusinnan sekä vanhan ja uuden tallennemuodon.
 
 ```sh
 playwright-cli open http://localhost:4173 --browser=msedge
+playwright-cli run-code --filename tests/browser-resource-loading.js
 playwright-cli run-code --filename tests/browser-flow.js
 playwright-cli run-code --filename tests/browser-mirrors.js
 playwright-cli run-code --filename tests/browser-practice.js
