@@ -1,17 +1,17 @@
 import { beforeAll, expect, it } from 'vitest'
-import { corner } from '../src/content/corner-track'
+import { corner, cornerRuts, rutCoverage, ruts } from '../src/content/corner-track'
 import { courseFile, readCourseScenarios } from '../src/content/course-scenarios'
 import { eventsFor } from '../src/learning/assessment'
 import { packReplay, unpackReplay } from '../src/learning/history'
 import { prepareCollisions } from '../src/sim/collisions'
-import { cornerContact } from '../src/sim/corner-course'
+import { cornerContact, rutContact } from '../src/sim/corner-course'
 import { startPractice, stepPractice } from '../src/sim/practice'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { neutral, type Input } from '../src/sim/vehicle'
 
 beforeAll(prepareCollisions)
 
-function drive(variant: 'cornerDry' | 'cornerSnow' | 'cornerIce', control: (tick: number) => Input) {
+function drive(variant: 'cornerDry' | 'cornerSnow' | 'cornerIce' | 'cornerRuts', control: (tick: number) => Input) {
   let s = startPractice(variant)
   const record = newRecording(85, courseFile.scenarios[variant].id)
   while (s.outcome === 'driving' && s.tick < 1200) {
@@ -46,6 +46,43 @@ it('brakes before the icy bend and replays the entry and exit', () => {
   expect(frames.at(-1)).toEqual(s)
 })
 
+it('blends grip across the rendered packed-snow shoulders on the bend and straights', () => {
+  const pose = { x:-corner.radius, z:10, heading:0 }
+  expect(rutContact(pose)).toEqual({onFloor:4,grip:1.5})
+  expect(rutContact({...pose,x:pose.x + 0.6})).toEqual({onFloor:0,grip:3})
+  expect(rutContact({...pose,x:pose.x + (ruts.floorWidth + ruts.shoulderWidth)/2}).grip).toBeCloseTo(2.25)
+  expect(rutContact({x:8,z:-corner.radius,heading:Math.PI/2})).toEqual({onFloor:4,grip:1.5})
+  const {innerFloor,innerLip} = cornerRuts[0]
+  const points = [innerFloor[10],innerFloor[11],innerLip[10],innerLip[11]]
+  expect(rutCoverage({x:points.reduce((s,p)=>s+p.x,0)/4,z:points.reduce((s,p)=>s+p.z,0)/4})).toBeCloseTo(0.5)
+})
+
+it('brakes farther when the four wheels are in the grooves than on adjacent snow', () => {
+  function stopDistance(offset: number) {
+    let s = startPractice('cornerRuts')
+    const startZ = s.z
+    s.x += offset
+    s.cornerRun!.ruts = {...rutContact(s),firstChange:null}
+    while (s.speed > 0 && s.outcome === 'driving') s = stepPractice(s,{...neutral,brake:true})
+    expect(s.speed).toBe(0)
+    return startZ - s.z
+  }
+  expect(stopDistance(0)).toBeGreaterThan(stopDistance(0.6) * 1.8)
+})
+
+it('restores a mixed-grip corner and the first change in wheel contact', () => {
+  const {s,record} = drive('cornerRuts',prepared)
+  expect(s.outcome).toBe('finished')
+  expect(eventsFor(s)).toEqual([])
+  const tick = s.cornerRun!.ruts!.firstChange!
+  const frames = reconstruct(unpackReplay(packReplay(record)))
+  expect(frames[tick-1]).toMatchObject({cornerRun:{ruts:{onFloor:4,firstChange:null}}})
+  expect(frames[tick]).toMatchObject({cornerRun:{ruts:{onFloor:3,firstChange:tick}}})
+  expect(frames.at(-1)).toEqual(s)
+  expect(drive('cornerSnow',prepared).s.outcome).toBe('off-route')
+  expect(drive('cornerIce',prepared).s.tick).not.toBe(s.tick)
+})
+
 it('checks the full car against both sides of the arc', () => {
   const radial = (r: number) => ({x:-r/Math.sqrt(2), z:-r/Math.sqrt(2), heading:Math.PI/4})
   expect(cornerContact(radial(corner.radius))).toBeNull()
@@ -59,4 +96,7 @@ it('keeps a stopped car on the approach and rejects invalid corner geometry', ()
   const invalid = structuredClone(courseFile)
   invalid.map.corner.radius = -5
   expect(() => readCourseScenarios(invalid,new Set())).toThrow('map.corner')
+  const overlapping = structuredClone(courseFile)
+  overlapping.map.ruts.floorWidth = overlapping.map.ruts.spacing
+  expect(() => readCourseScenarios(overlapping,new Set())).toThrow('map.ruts')
 })

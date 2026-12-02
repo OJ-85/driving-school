@@ -50,6 +50,25 @@ async root => {
     await page.getByRole('button',{name:/Kaarteen ulkoreuna ylittyi/}).evaluate(button => button.click())
     const errorTick = Number(await page.locator('#timeline').inputValue())
     if (errorTick !== 296) throw Error('Wrong outside-edge frame: ' + errorTick)
-    return {entrySpeed,entryTick,errorTick}
+    await page.reload()
+    await page.getByLabel('Valitse harjoitus').selectOption('course-corner-ruts')
+    if (!(await page.locator('#conditions').innerText()).includes('polanneurat')) throw Error('Ruts missing from briefing')
+    await drive(true)
+    if (!(await page.locator('#feedback-body').innerText()).includes('polanneurien kaarteen')) throw Error('Rutted bend unfinished')
+    await click('review')
+    await click('rut-change')
+    const rutTick = Number(await page.locator('#timeline').inputValue())
+    if (rutTick !== 494 || !(await page.locator('#timestamp').innerText()).includes('3/4')) throw Error('Wrong rut contact frame')
+    await click('primary')
+    await click('open-history')
+    await page.locator('#history-replay').waitFor()
+    await page.reload()
+    await click('open-history')
+    await page.locator('#history-replay').waitFor()
+    await click('history-replay')
+    await page.locator('#stage').filter({hasText:'Tallennettu uusinta'}).waitFor()
+    await click('rut-change')
+    if (Number(await page.locator('#timeline').inputValue()) !== rutTick) throw Error('Archived rut frame changed')
+    return {entrySpeed,entryTick,errorTick,rutTick}
   } finally {await context.close()}
 }

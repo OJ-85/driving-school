@@ -172,6 +172,8 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       el('feedback-tip').textContent = success ? '' : drills[final.variant].brief
       if (final.cornerRun?.entry) el('feedback-tip').textContent = 'Nopeus kaarteen alussa ' +
         final.cornerRun.entry.speedKmh.toLocaleString('fi', {maximumFractionDigits:1}) + ' km/h.'
+      if (final.cornerRun?.ruts?.firstChange != null) el('feedback-tip').textContent +=
+        ' Urakosketus muuttui ensimmäisen kerran ajassa ' + seconds(final.cornerRun.ruts.firstChange) + '.'
       if (final.drill === 'avoidance') {
         const first = final.avoidanceStart
         el('feedback-tip').textContent = first
@@ -221,7 +223,9 @@ export function createReview(redraw: () => void) {
   function update() {
     const index = Math.floor(position)
     timeline.value = String(index)
-    el('timestamp').textContent = seconds(index) + ' / ' + seconds(frames.length - 1)
+    const frame = frames[index]
+    const ruts = frame.world === 'course' && frame.cornerRun?.ruts
+    el('timestamp').textContent = seconds(index) + ' / ' + seconds(frames.length - 1) + (ruts ? ' · Urapohjalla ' + ruts.onFloor + '/4 rengasta' : '')
     play.textContent = playing ? 'Pysäytä' : 'Toista'
     camera.textContent = driver ? 'Vaihda yläkuvaan' : 'Vaihda ohjaamoon'
     redraw()
@@ -243,6 +247,14 @@ export function createReview(redraw: () => void) {
   jump.addEventListener('click', () => {
     const end = frames[frames.length - 1]
     position = (end.world === 'course' ? end.cornerRun?.entry?.tick ?? end.avoidanceStart?.tick : null) ?? end.eventTick ?? (end.world === 'course' ? end.braking?.startTick : null) ?? 0
+    playing = false
+    update()
+  })
+  el('rut-change').addEventListener('click', () => {
+    const end = frames[frames.length - 1]
+    const tick = end.world === 'course' ? end.cornerRun?.ruts?.firstChange : null
+    if (tick == null) return
+    position = tick
     playing = false
     update()
   })
@@ -269,6 +281,7 @@ export function createReview(redraw: () => void) {
       timeline.max = String(frames.length - 1)
       const brakeJump = end.eventTick === null && end.world === 'course' && end.braking?.startTick != null
       const avoidanceJump = end.world === 'course' && !!end.avoidanceStart
+      el('rut-change').hidden = !(end.world === 'course' && end.cornerRun?.ruts?.firstChange != null)
       const cornerJump = end.world === 'course' && !!end.cornerRun?.entry
       jump.textContent = cornerJump ? 'Näytä kaarteen alku' : avoidanceJump ? 'Näytä väistön alku' : brakeJump ? 'Näytä jarrutuksen alku' : 'Näytä virhehetki'
       jump.hidden = end.eventTick === null && !brakeJump && !avoidanceJump && !cornerJump
