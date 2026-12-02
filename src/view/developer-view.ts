@@ -64,6 +64,17 @@ export function createDeveloperView(redraw: () => void) {
       points.forEach((p,i) => { const {x,y} = screen(p); if (i) ctx.lineTo(x,y); else ctx.moveTo(x,y) })
     }
     for (const shape of shapes) {
+      if (shape.kind === 'speed-limit') {
+        const {x,y} = screen(shape.points[0])
+        ctx.save()
+        ctx.beginPath(); ctx.arc(x,y,9,0,Math.PI*2)
+        ctx.fillStyle = '#ffe27b'; ctx.fill()
+        ctx.lineWidth = 2; ctx.strokeStyle = '#aa342a'; ctx.stroke()
+        ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+        ctx.fillStyle = '#172328'; ctx.fillText(String(shape.limit),x,y)
+        ctx.restore()
+        continue
+      }
       path(shape.points)
       if (shape.width) {
         ctx.lineWidth = Math.max(1.5, shape.width*scale)

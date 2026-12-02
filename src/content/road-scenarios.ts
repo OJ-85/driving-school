@@ -1,3 +1,4 @@
+import { readNarrowRoad, readSchoolRoad } from './residential-roads'
 import junctionFile from './junctions.json'
 import crossingFile from './crossings.json'
 import { readCrossingRoad } from './crossing-road'
@@ -16,6 +17,8 @@ import { indexScenarios, nonnegative, requireField, text, type RoadScenario, typ
 export type { FileVariant } from './scenario-file'
 
 export { junctionFile, crossingFile, school as schoolFile }
+export const schoolRoad = readSchoolRoad(school)
+export const narrowRoad = readNarrowRoad(narrowStreet)
 export const junctionNetwork = importJunction(junctionFile.map)
 export const crossingRoad = readCrossingRoad(junctionNetwork, junctionFile.map.id, crossingFile)
 export const departureRoad = readDepartureRoad(junctionNetwork, junctionFile.map.id, departure)
@@ -50,11 +53,7 @@ function steeredEntries<W extends SteeredWorld, V extends RoadScenario & { traff
 }
 
 function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
-  const street = files['narrow-street'].map
-  requireField(Number.isFinite(street.roadHalfWidth) && street.roadHalfWidth > 0 &&
-    [street.parkedX, street.passingX].every(Number.isFinite) && [street.clearanceTarget, street.meetingClearance].every(nonnegative),
-    'koivula-narrow-street.map')
-  requireField(street.parkedZ.length > 0 && street.parkedZ.every((z, i, row) => Number.isFinite(z) && (!i || z < row[i - 1])), 'koivula-narrow-street.map.parkedZ')
+  if (files['narrow-street'] !== narrowStreet) readNarrowRoad(files['narrow-street'])
   const { islandRadius, laneRadius, outerRadius } = files.roundabout.map
   requireField([islandRadius, laneRadius, outerRadius].every(Number.isFinite) && islandRadius > 0 && islandRadius < laneRadius && laneRadius < outerRadius, 'koivula-roundabout.map')
 
@@ -81,19 +80,10 @@ function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
 
 function indexSchool(file: typeof school, ids: Set<string>) {
   const byId = indexFile(file, 'koivula-school-zone', ids)
-  const { entryZ, gateZ, exitZ, outerLimit, schoolLimit, roadHalfWidth, pavementWidth } = file.map
-  const { finishZ, cautionSpeed, approachDistance, clearanceDistance } = file.triggers
-  requireField([entryZ, gateZ, exitZ, roadHalfWidth, pavementWidth].every(Number.isFinite) && pavementWidth > 0 && file.spawn.z - 2.2 > entryZ &&
-    entryZ > gateZ && gateZ > exitZ && exitZ > finishZ && file.spawn.x > 0 && file.spawn.x < roadHalfWidth, file.map.id + '.map')
-  requireField([outerLimit, schoolLimit].every(n => Number.isSafeInteger(n) && n > 0), file.map.id + '.map.limits')
-  requireField(Number.isFinite(cautionSpeed) && cautionSpeed > 0 && cautionSpeed <= schoolLimit &&
+  const road = file === school ? schoolRoad : readSchoolRoad(file)
+  const {cautionSpeed, approachDistance, clearanceDistance} = file.triggers
+  requireField(Number.isFinite(cautionSpeed) && cautionSpeed > 0 && cautionSpeed <= road.lanes[1].street.limit &&
     [approachDistance, clearanceDistance].every(nonnegative), file.map.id + '.triggers.caution')
-  for (const variant of Object.values(file.scenarios)) {
-    requireField(Array.isArray(variant.traffic) && variant.traffic.length > 0 && variant.traffic.every(child =>
-      child?.kind === 'child' && Number.isFinite(child.x) && child.x <= roadHalfWidth + pavementWidth && child.x - child.walkDistance > roadHalfWidth &&
-      [child.walkDistance, child.startDelay, child.speed, child.speedSpread].every(nonnegative) &&
-      Number.isFinite(child.z) && child.z < entryZ && child.z > exitZ), variant.id + '.traffic')
-  }
   return byId
 }
 

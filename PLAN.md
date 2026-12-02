@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Liikkeellelähtö Koivukadun pysäköintitaskusta (osat 4.1 ja 4.2).** Kaista, taskun reunaviiva ja jalkakäytävän kolme sivua piirretään samasta geometriasta ohjaamoon ja kehittäjäkartalle. Auton kylki voi osua taskun kulmaan myös silloin, kun korin kaikki kulmat ovat ajoradalla. Tallenneversio 5 toistaa tämän osuman. Aiemmat tallenteet säilyttävät vanhan rajatarkistuksen. Seuraavaksi tieverkon tuonti laajenee kapealle kadulle ja kouluympäristöön.
+**Pihlajakadun kohtaaminen ja Koulukadun koulualue (osat 4.1 ja 4.2).** Pihlajakadulla pysäköityjen autojen paikat mitataan reunakivestä. Ohjaamo ja kehittäjäkartta käyttävät samoja paikkoja kuin osuma- ja sivuvaratarkistukset. Koulukadun kolmella peräkkäisellä tieosuudella on omat nopeusrajoituksensa. Auton keulan sijainti määrää palautteen ja mittariston rajoituksen. Seuraavana ovat kiertoliittymän tulokaistat, ympyrärata ja poistumishaara.
+
+**Liikkeellelähtö Koivukadun pysäköintitaskusta (osat 4.1 ja 4.2).** Kaista, taskun reunaviiva ja jalkakäytävän kolme sivua piirretään samasta geometriasta ohjaamoon ja kehittäjäkartalle. Auton kylki voi osua taskun kulmaan myös silloin, kun korin kaikki kulmat ovat ajoradalla. Tallenneversio 5 toistaa tämän osuman. Aiemmat tallenteet säilyttävät vanhan rajatarkistuksen.
 
 **Suojatiet Koivukadun tieverkossa (osat 4.1 ja 4.2).** Suojatien maalaus ja merkit ulottuvat ajokaistojen reunasta reunaan. Jalankulkijan reitti alkaa ja päättyy jalkakäytävälle. Pysähtyneen pakettiauton etureuna määrittää ohitushetken sekä ajossa että palautteessa. Ohjaamo ja kehittäjäkartta näyttävät saman kaistan, suojatien ja pakettiauton.
 

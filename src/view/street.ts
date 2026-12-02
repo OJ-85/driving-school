@@ -1,11 +1,10 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions } from '../sim/intersection'
-import { crossingRoad, departureRoad, junctionNetwork } from '../content/road-scenarios'
+import { crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad } from '../content/road-scenarios'
 import type { RoadStrip } from '../content/road-network'
 import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
-import { narrowStreet } from '../sim/narrow-street'
 import { schoolZone, childrenAt } from '../sim/school-zone'
 import { roundabout, circulatingPose, armWidth } from '../sim/roundabout-road'
 import { roundaboutSigns } from './roundabout-signs'
@@ -104,9 +103,8 @@ function tree(world: T.Group, x: number, z: number, size: number, pine: boolean)
   }
 }
 
-function makeWorld(network: Pick<typeof junctionNetwork, 'surfaces' | 'pavements' | 'markings'>, extraLaneWidth = 0) {
-  const world = new T.Group()
-  box(world, 0x92a775, 0, -0.34, 0, 360, 0.5, 360)
+type RoadGround = Pick<typeof junctionNetwork, 'surfaces' | 'pavements' | 'markings'>
+function drawRoad(world: T.Group, network: RoadGround) {
   const asphalt = 0x555f60
   function draw(strip: RoadStrip, color: number, y: number, height: number) {
     box(world, color, strip.x, y, strip.z, strip.width, height, strip.length).rotation.y = -strip.heading
@@ -114,6 +112,12 @@ function makeWorld(network: Pick<typeof junctionNetwork, 'surfaces' | 'pavements
   for (const surface of network.surfaces) draw(surface, asphalt, -0.05, 0.1)
   for (const walk of network.pavements) draw(walk, 0xbeb9a6, 0.045, 0.13)
   for (const mark of network.markings) draw(mark, 0xeee9cd, 0.022, 0.018)
+}
+
+function makeWorld(network: RoadGround, extraLaneWidth = 0) {
+  const world = new T.Group()
+  box(world, 0x92a775, 0, -0.34, 0, 360, 0.5, 360)
+  drawRoad(world, network)
   const vergeWidth = (z: number) => network === departureRoad && Math.abs(z-departureRoad.bay.z) <= departureRoad.bay.length/2+4
     ? departureRoad.bay.width : extraLaneWidth
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -202,20 +206,25 @@ function pedestrian(coat = 0xab5a32, sleeve = 0xa45b38) {
   return { person, limbs }
 }
 
+function drawSpeedSigns(group: T.Group, signs: typeof schoolRoad.signs) {
+  for (const {x,z,limit} of signs) {
+    box(group, 0x788385, x, 1.23, z, 0.09, 2.46, 0.09)
+    roadLabel(group, String(limit), true, x, 2.55, z + 0.06, 0.82, 0.82)
+  }
+}
+
 function schoolGround() {
   const ground = new T.Group()
-  const edge = schoolZone.map.roadHalfWidth
+  const schoolSide = schoolRoad.pavement.x + schoolRoad.pavement.width/2
   box(ground, 0x94ab78, 0, -0.34, 0, 320, 0.5, 320)
-  box(ground, 0x555f60, 0, -0.05, 0, edge * 2, 0.1, 200)
+  drawRoad(ground, schoolRoad)
   for (const side of [-1, 1]) {
-    box(ground, 0xbeb9a6, side * (edge + schoolZone.map.pavementWidth / 2), 0.045, 0, schoolZone.map.pavementWidth, 0.13, 195)
     for (let z = -76; z < 90; z += 19) {
       if (side > 0 && Math.abs(z) < 30) continue
       house(ground, side * 16, z, 0xd7c9a7, side * Math.PI / 2)
       tree(ground, side * 9, z - 7, 1.05, false)
     }
   }
-  for (let z = -90; z <= 90; z += 9) box(ground, 0xe9e5d7, 0, 0.009, z, 0.1, 0.018, 3)
   const gate = schoolZone.map.gateZ
   box(ground, 0xbc7256, 18, 3, gate, 13, 6, 29)
   box(ground, 0x516367, 18, 6.1, gate, 13.5, 0.3, 29.5)
@@ -226,16 +235,13 @@ function schoolGround() {
   box(ground, 0xe1b24f, 10.9, 2.75, gate, 1.8, 0.2, 3.4)
   for (const side of [-1, 1]) {
     const z = gate + side * 10
-    for (const y of [0.55, 1]) box(ground, 0x62735c, 7.1, y, z, 0.12, 0.11, 16)
-    for (let offset = -8; offset <= 8; offset += 2) box(ground, 0x62735c, 7.1, 0.55, z + offset, 0.13, 1.1, 0.14)
+    for (const y of [0.55, 1]) box(ground, 0x62735c, schoolSide + 0.5, y, z, 0.12, 0.11, 16)
+    for (let offset = -8; offset <= 8; offset += 2) box(ground, 0x62735c, schoolSide + 0.5, 0.55, z + offset, 0.13, 1.1, 0.14)
   }
 
   const scenery = batchWorld(ground)
   roadLabel(scenery, 'KOULU', false, 14, 4.35, gate + 14.55, 4.8, 1.5)
-  for (const [z, limit] of [[schoolZone.spawn.z - 8, schoolZone.map.outerLimit], [schoolZone.map.entryZ, schoolZone.map.schoolLimit], [schoolZone.map.exitZ, schoolZone.map.outerLimit]]) {
-    box(scenery, 0x788385, edge + 0.55, 1.23, z, 0.09, 2.46, 0.09)
-    roadLabel(scenery, String(limit), true, edge + 0.55, 2.55, z + 0.06, 0.82, 0.82)
-  }
+  drawSpeedSigns(scenery, schoolRoad.signs)
   const children: ReturnType<typeof pedestrian>[] = []
   function childAt(index: number) {
     if (children[index]) return children[index]
@@ -252,11 +258,9 @@ function schoolGround() {
 
 function narrowStreetGround() {
   const world = new T.Group()
-  const edge = narrowStreet.map.roadHalfWidth
   box(world, 0x92a775, 0, -0.34, 0, 360, 0.5, 360)
-  box(world, 0x555f60, 0, -0.05, 0, 2 * edge, 0.1, 200)
+  drawRoad(world, narrowRoad)
   for (const side of [-1, 1]) {
-    box(world, 0xbeb9a6, side * (edge + 0.92), 0.045, 0, 1.84, 0.13, 195)
     for (let i = 0; i < 10; i++) {
       const z = -84 + 18 * i + (side > 0 ? 4 : 0)
       house(world, side * 13, z, [0xe6cc99, 0xc28065, 0x9caeaa][i % 3], side * Math.PI / 2)
@@ -265,12 +269,14 @@ function narrowStreetGround() {
       box(world, 0x6a885e, side * 5.8, 0.52, z - 4.5, 0.9, 1.1, 5)
     }
   }
-  narrowStreet.map.parkedZ.forEach((z, i) => {
-    const parked = car([0xa65e4e, 0xdcd2ba, 0x658071][i])
-    parked.position.set(narrowStreet.map.parkedX, 0, z)
+  narrowRoad.parked.forEach(({x,z}, i) => {
+    const parked = car([0xa65e4e, 0xdcd2ba, 0x658071][i % 3])
+    parked.position.set(x, 0, z)
     world.add(parked)
   })
-  return batchWorld(world)
+  const scenery = batchWorld(world)
+  drawSpeedSigns(scenery, narrowRoad.signs)
+  return scenery
 }
 
 function roundaboutGround() {

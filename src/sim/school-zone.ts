@@ -1,3 +1,4 @@
+import { schoolRoad } from '../content/road-scenarios'
 import schoolZone from '../content/school-zone.json'
 import { gazeTarget } from './observation'
 import { followLane, HZ, type DriveFrame, type Input } from './vehicle'
@@ -5,7 +6,7 @@ import { followLane, HZ, type DriveFrame, type Input } from './vehicle'
 export { schoolZone }
 export type SchoolVariant = keyof typeof schoolZone.scenarios
 type SchoolChild = (typeof schoolZone.scenarios)[SchoolVariant]['traffic'][number]
-const { map, triggers, scenarios } = schoolZone
+const { triggers, scenarios } = schoolZone
 type Rule = keyof typeof schoolZone.rules
 export interface SchoolState extends DriveFrame {
   world: 'school'
@@ -21,14 +22,8 @@ export function schoolText(text: string, cautionSpeed = triggers.cautionSpeed) {
   return text.replaceAll('{cautionSpeed}', String(cautionSpeed))
 }
 
-// The three signed sections run northward, in decreasing world z.
-function sectionAt(z: number) {
-  const frontZ = z - 2.2
-  return frontZ > map.entryZ ? 0 : frontZ > map.exitZ ? 1 : 2
-}
-
 export function postedLimit(z: number) {
-  return sectionAt(z) === 1 ? map.schoolLimit : map.outerLimit
+  return schoolRoad.lanes[schoolRoad.sectionAt(z - 2.2)].street.limit
 }
 
 export function childrenAt(tick: number, children: ReadonlyArray<Pick<SchoolChild, 'x' | 'z' | 'walkDistance' | 'startDelay' | 'speed'>>) {
@@ -59,8 +54,8 @@ export function stepSchool(previous: SchoolState, input: Input): SchoolState {
   if (previous.outcome !== 'driving') return previous
   const motion = followLane(previous, input)
   const tick = previous.tick + 1
-  const limit = postedLimit(motion.z)
-  const segment = sectionAt(motion.z)
+  const segment = schoolRoad.sectionAt(motion.z - 2.2)
+  const limit = schoolRoad.lanes[segment].street.limit
   let events = previous.events
   function record(rule: Rule) {
     if (!events.some(event => event.rule === rule && event.segment === segment)) {

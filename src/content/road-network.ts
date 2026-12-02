@@ -2,7 +2,7 @@ import { requireField, text } from './scenario-file'
 
 interface Point { x: number, z: number }
 interface RoadNode extends Point { id: string }
-interface Street { name: string, width: number, limit: number, nodes: string[] }
+interface Street { name: string, width: number, limit: number, nodes: string[], pavementWidth?: number, centerLine?: boolean }
 interface NetworkFile { nodes: RoadNode[], streets: Street[] }
 interface RoadSegment {
   from: RoadNode
@@ -31,6 +31,8 @@ export function importRoadNetwork(file: NetworkFile) {
   for (const street of file.streets) {
     requireField(text(street.name) && Number.isFinite(street.width) && street.width > 0 &&
       Number.isSafeInteger(street.limit) && street.limit > 0 && street.nodes.length >= 2, 'map.streets')
+    requireField(street.pavementWidth === undefined || (Number.isFinite(street.pavementWidth) && street.pavementWidth > 0), street.name + '.pavementWidth')
+    requireField(street.centerLine === undefined || typeof street.centerLine === 'boolean', street.name + '.centerLine')
     for (let i = 1; i < street.nodes.length; i++) {
       const first = nodes.get(street.nodes[i-1]), second = nodes.get(street.nodes[i])
       requireField(!!first && !!second && !outgoing.get(first.id)!.has(second.id), street.name + '.nodes')
@@ -61,10 +63,12 @@ export function importRoadNetwork(file: NetworkFile) {
     }))
     const start = setback(from), end = length - setback(to)
     if (end <= start) continue
+    const walkWidth = street.pavementWidth ?? 2.3
     for (const side of [-1,1]) {
       const lane = side > 0 ? outgoing.get(from.id)!.get(to.id)! : outgoing.get(to.id)!.get(from.id)!
-      pavements.push({ ...strip((start+end)/2, side*(street.width/2+1.15), 2.3, end-start), lane })
+      pavements.push({ ...strip((start+end)/2, side*(street.width/2+walkWidth/2), walkWidth, end-start), lane })
     }
+    if (street.centerLine === false) continue
     for (let at = start + 5.9; at + 1.4 < end; at += 9) markings.push(strip(at, 0, 0.11, 2.8))
   }
   return { nodes, outgoing, segments, surfaces, pavements, markings }

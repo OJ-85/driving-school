@@ -3,8 +3,12 @@
   "map": {
     "id": "koivula-narrow-street",
     "street": "Pihlajakatu",
+    "southZ": 100,
+    "northZ": -100,
     "roadHalfWidth": 3.1,
-    "parkedX": 2.08,
+    "pavementWidth": 1.84,
+    "limit": 30,
+    "parkedKerbGap": 0.12,
     "parkedZ": [
       9,
       1,
