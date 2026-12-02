@@ -48,6 +48,8 @@ Koivukadun kahdessa suojatieharjoituksessa jalankulkija lähestyy oikealta. Tois
 
 Risteysten **Liikennetiheys**-valikossa voit valita rauhallisen tai vilkkaan liikenteen. Sivukaduilta saapuu uusia autoja odottaessasi. Valinta on käytettävissä itsenäisissä harjoituksissa, joissa on risteävää autoliikennettä. Opetuspolku ja koeajo käyttävät tehtävien omia liikennetilanteita. Uusintaversio 6 tallentaa liikennetiheyden ja siemenen, joista samat autot saadaan takaisin ajohistoriaan ja virheraporttiin.
 
+Koivukadun vasemmassa ja oikeassa käännöksessä ajokaistanuoli (M1) osoittaa poistumissuunnan. Sulkuviiva (K3) on kuljettajan puolella katkoviivaa ja päättyy ennen risteystä. Uusintaversio 7 näyttää lähestymiskaistan merkinnät ja tallentaa erikseen sulkuviivan päälle ajon ja nuolen vastaisen poistumisen. Aiemmat käännösuusinnat käyttävät alkuperäistä tiemerkintää ja arviointia. [Tieliikennelaki, liitteet 4.1 ja 4.3](https://www.finlex.fi/fi/lainsaadanto/2018/729)
+
 ## Kehitys
 
 Harjoitusrata, koereitti, kääntymisharjoitukset, tien reunasta lähtö, kapea katu, kiertoliittymä, suojatiet ja risteykset, joissa on muuta liikennettä, käyttävät determinististä Rapier 2D WASM -kirjastoa. Ohjattava auto liikkuu pyörämallin mukaan. Suoraan ajettavissa risteys- ja suojatieharjoituksissa auto seuraa omaa kaistaansa. Rapier testaa auton 1,8 × 4,4 metrin korin radan rajoja, kartioita, pyöräilijää, jalankulkijaa sekä liikkuvia ja pysäköityjä autoja vasten. Kapealla kadulla leveämpi tarkistusalue mittaa myös sivuvaran. Selain lataa kirjaston näitä harjoituksia ja niiden uusintoja varten. Kutsu ennen vastaavaa päätöntä ajoa `await prepareCollisions()` moduulista `src/sim/collisions.ts`. Versio 1 käyttää alkuperäistä laskentaa. Versiossa 2 Rapier tarkistaa radan esteet ja katuajon ajoneuvot. Versio 3 lisää poikittaisliikenteen ja jalankulkijat myös uusintoihin. Käännösten versio 4 tarkistaa koko kääntyneen auton korin osuman tieverkosta muodostettuihin jalkakäytävien reunoihin. Versiot 1–3 käyttävät aikaisempaa ajolinjan rajatarkistusta. Tien reunasta lähdön versio 5 tunnistaa myös auton kyljen osuman pysäköintitaskun kulmaan. Aiemmat lähtötallenteet tarkistavat auton neljä kulmaa. [Rapierin JavaScript-ohje](https://rapier.rs/docs/user_guides/javascript/getting_started_js/)
@@ -154,6 +156,7 @@ playwright-cli run-code --filename tests/browser-narrow-street.js
 playwright-cli run-code --filename tests/browser-signed-meetings.js
 playwright-cli run-code --filename tests/browser-priority-road.js
 playwright-cli run-code --filename tests/browser-junction-flow.js
+playwright-cli run-code --filename tests/browser-turn-markings.js
 playwright-cli run-code --filename tests/browser-school-zone.js
 playwright-cli run-code --filename tests/browser-scenario-filters.js
 playwright-cli run-code --filename tests/browser-key-settings.js

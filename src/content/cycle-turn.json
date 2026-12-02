@@ -5,6 +5,7 @@
     "street": "Koivukatu",
     "network": "koivula-junction",
     "exit": "itä",
+    "approachPaint": {"solidLength":24,"arrowDistance":8},
     "trackOffset": 1.15,
     "trackWidth": 2.15
   },
@@ -23,7 +24,7 @@
     "standard": {
       "id": "koivula-cycle-turn",
       "title": "Oikea käännös pyörätien jatkeen yli",
-      "brief": "Käänny Koivukadulta oikealle Lehmustielle. Pyöräilijä lähestyy takaoikealta. Tarkista peili ja katve, näytä vilkkua ja valitse turvallinen kääntymishetki. Ohjaat autoa itse.",
+      "brief": "Seuraa ajokaistanuolta oikealle Lehmustielle. Pyöräilijä lähestyy takaoikealta. Tarkista peili ja katve, näytä vilkkua ja valitse turvallinen kääntymishetki. Ohjaat autoa itse.",
       "traffic": [
         {
           "kind": "bicycle",
@@ -40,7 +41,7 @@
       }
     }
   },
-  "source": "Tieliikennelaki 729/2018, 21, 22, 24 ja 48 § sekä liite 4.2 (L4)",
+  "source": "Tieliikennelaki 729/2018, 21, 22, 24 ja 48 § sekä merkinnät K3, L4 ja M1",
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "sourceChecked": "2026-12-02",
   "rules": {

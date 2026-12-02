@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Sulkuviiva ja ajokaistanuoli (5.3).** Koivukadun kääntymisharjoitusten tulokaistalla on valkoinen sulkuviiva ja poistumissuunnan osoittava nuoli. Auto saa palautteen erikseen renkaan osumisesta viivaan ja väärän poistumishaaran valinnasta. Uusinnassa pääsee ensimmäisen virheen kohdalle. Merkintöjen mitat luetaan kartan `approachPaint`-kentästä. Chrome-selaimessa tarkistettiin molemmat nuolet kuljettajan paikalta ja virhehetket uusinnasta.
+
 **Liikennetiheys risteysharjoituksissa (6.5).** Itsenäisen harjoittelun rauhallinen ja vilkas asetus vaikuttavat lähtöliikenteeseen ja seuraavien autojen saapumisväleihin. Uusia autoja saapuu pelaajan lähellä olevan liittymän tulokaistoilta. Poistuneet autot vapauttavat tilaa uusille. Ajohistoria ja virheraportin uusinta säilyttävät tiheyden sekä autojen tunnukset. Tyhjä havainnointitehtävä, opetuspolku ja koeajo käyttävät alkuperäistä liikennettään.
 
 **Etuajo-oikeuden päättyminen (4.1, 5.2 ja 6.2).** Koivukadulla ajetaan Lehmustien ja Pajukadun yli samalla ajokerralla. Lehmustien liikenne väistää B1-tietä. Ennen Pajukatua B2 päättää etuajo-oikeuden. Pelaaja arvioi oikealta tulevan auton etäisyyden. Jos se joutuu jarruttamaan, uusinta näyttää tapahtuman. Selaimessa testattiin kaksi alle 30 km/h:n ajoa, joissa vain toisen risteyksen väistämispäätös vaihtui.

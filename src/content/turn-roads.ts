@@ -16,7 +16,20 @@ export function readTurnRoads(network: ReturnType<typeof importJunction>, mapId:
     requireField(containsLanePoint(approach, file.spawn) && file.spawn.z > center.z + exitSide, file.map.id + '.spawn')
     requireField(direction*(file.triggers.finishX-center.x) > entrySide &&
       containsLanePoint(exit, {x:file.triggers.finishX,z:exit.start.z}), file.map.id + '.triggers.finishX')
-    return { approach, exit, center, entrySide, exitSide, direction, startZ:file.spawn.z }
+    const {solidLength,arrowDistance} = file.map.approachPaint ?? {solidLength:24,arrowDistance:8}
+    const endZ = center.z + exitSide + 1
+    requireField(Number.isFinite(solidLength) && solidLength > 0 && endZ + solidLength <= approach.from.z &&
+      Number.isFinite(arrowDistance) && arrowDistance >= 2.5 && arrowDistance+2.5 <= solidLength &&
+      approach.width/2 > 1.32, file.map.id + '.map.approachPaint')
+    // K3 runs beside the broken center line, on the learner's side. Leave the intersection open.
+    const solid: RoadStrip = {x:center.x+0.22,z:endZ+solidLength/2,width:0.12,length:solidLength,heading:0}
+    const arrowZ = endZ+arrowDistance
+    // M1 in lane coordinates. Mirror the outline for the left turn.
+    const arrow = [[-0.18,2.4],[0.18,2.4],[0.18,-0.65],[0.57,-1.03],[0.57,-0.44],
+      [1.32,-1.42],[0.57,-2.4],[0.57,-1.8],[-0.18,-1.06]].map(([x,z]) => ({
+      x:approach.end.x+direction*x, z:arrowZ+z,
+    }))
+    return { approach, exit, center, entrySide, exitSide, direction, startZ:file.spawn.z,solid,arrow }
   }
   const right = route(cycle, 1), leftRoad = route(left, -1)
   const oncoming = network.incoming.get(network.through.to.id)!

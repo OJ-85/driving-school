@@ -17,6 +17,26 @@ function legacyTurnRoute(pose: Pose, direction: -1 | 1, startZ: number) {
 
 const touchesPavement = pavementContact(junctionNetwork.pavements)
 
+// The four tyre centers follow the rendered wheels. A car can overhang the paint before a tyre reaches it.
+export function onTurnSolidLine(pose: Pose, road: TurnRoad) {
+  const {solid} = road
+  for (const x of [-0.86,0.86]) for (const z of [-1.32,1.32]) {
+    const wheel = bodyPoint(pose,x,z)
+    if (Math.abs(wheel.x-solid.x) <= solid.width/2+0.08 && Math.abs(wheel.z-solid.z) <= solid.length/2) return true
+  }
+  return false
+}
+
+export function exitsAgainstArrow(pose: Pose, road: TurnRoad) {
+  for (const side of [-0.9,0.9]) {
+    const front = bodyPoint(pose,side,-2.2)
+    const x = front.x-road.center.x, z = front.z-road.center.z
+    if (z < -road.exitSide && Math.abs(x) < road.entrySide && Math.cos(pose.heading)>0.7) return true
+    if (road.direction*x < -road.entrySide && Math.abs(z)<road.exitSide && road.direction*Math.sin(pose.heading)<-0.7) return true
+  }
+  return false
+}
+
 export function insideTurnRoute(pose: Pose, road: TurnRoad, graphBoundaries: boolean) {
   if (!graphBoundaries) return legacyTurnRoute(pose, road.direction, road.startZ)
   if (touchesPavement(pose)) return false

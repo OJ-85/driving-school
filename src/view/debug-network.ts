@@ -23,7 +23,7 @@ const origin = { x: 0, z: 0, heading: 0 }
 const point = (x: number, z: number) => ({ x, z })
 
 // These shapes use the same world coordinates as the vehicle, collisions and replay frames.
-export function debugNetwork(s: Session) {
+export function debugNetwork(s: Session, version = 7) {
   const shapes: MapShape[] = []
   function shape(kind: MapGeometry['kind'], points: Point[], width = 0) { shapes.push({ kind, points, width }) }
   function rect(kind: MapGeometry['kind'], x: number, z: number, w: number, h: number, pose = origin) {
@@ -65,6 +65,11 @@ export function debugNetwork(s: Session) {
     if (priority) for (const {code,x,z} of priorityRoad.signs) shapes.push({kind:'junction-sign',points:[{x,z}],width:0,code})
     const ground = s.world === 'departure' ? departureRoad : priority ? priorityRoad : crossing ?? junctionNetwork
     street(ground)
+    if (version >= 7 && (s.world === 'cycle-turn' || s.world === 'left-turn')) {
+      const {solid,arrow} = turnRoads[s.world]
+      rect('mark',0,0,solid.width,solid.length,solid)
+      shape('mark',arrow)
+    }
     if (s.world === 'cycle-turn') {
       const turn = turnRoads['cycle-turn']
       for (const strip of turn.paths) rect('cycleway', 0, 0, strip.width, strip.length, strip)

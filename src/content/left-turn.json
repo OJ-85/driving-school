@@ -5,6 +5,7 @@
     "street": "Koivukatu",
     "network": "koivula-junction",
     "exit": "länsi",
+    "approachPaint": {"solidLength":24,"arrowDistance":8},
     "oncomingOffset": 0.2
   },
   "weather": "summer-dry",
@@ -22,7 +23,7 @@
     "standard": {
       "id": "koivula-left-turn",
       "title": "Vasen käännös vastaantulevan liikenteen yli",
-      "brief": "Käänny Koivukadulta vasemmalle Lehmustielle. Kaksi autoa lähestyy vastakkaisesta suunnasta. Tarkista peili ja vasen katve, näytä vasenta vilkkua ja valitse kääntymiseen riittävä väli.",
+      "brief": "Seuraa ajokaistanuolta vasemmalle Lehmustielle. Pysy sulkuviivan oikealla puolella ennen risteystä. Tarkista peili ja vasen katve, näytä vilkkua ja odota sopivaa väliä vastaantulevassa liikenteessä.",
       "traffic": [
         {
           "kind": "car",
@@ -44,7 +45,7 @@
       }
     }
   },
-  "source": "Tieliikennelaki 729/2018, 21, 22, 24 ja 48 §",
+  "source": "Tieliikennelaki 729/2018, 21, 22, 24 ja 48 § sekä merkinnät K3 ja M1",
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "sourceChecked": "2026-12-02",
   "rules": {
