@@ -194,7 +194,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('place').textContent = lesson.place
   document.querySelector('canvas')!.setAttribute('aria-label', lesson.scene)
   el('environment').textContent = lesson.area
-  el('conditions').textContent = brakingSurfaces[visible.world === 'course' && visible.braking ? visible.braking.surface : 'dry'].conditions
+  el('conditions').textContent = brakingSurfaces[visible.world === 'course' ? visible.surface ?? 'dry' : 'dry'].conditions
   el('steer-keys').hidden = el('gear-keys').hidden = !manualSteering
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
@@ -381,6 +381,12 @@ document.addEventListener('visibilitychange', () => {
 new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canvas')!)
 
 function practiceCue(s: PracticeState) {
+  if (s.drill === 'avoidance') {
+    const gate = course.avoidance.gates[s.gatesPassed]
+    if (!gate) return 'Jatka viimeisen portin läpi.'
+    const action = s.gatesPassed === 0 ? 'Väistä kartiorivi oikean portin kautta.' : 'Palaa omalle ajolinjalle toisen portin kautta.'
+    return action + ' Portille ' + Math.max(0, Math.round(s.z - gate.z)) + ' m.'
+  }
   if (s.braking) {
     const surface = brakingSurfaces[s.braking.surface].label
     return surface + (s.braking.startTick === null ? ` · Paina jarru pohjaan (${controls.label('brake')}).`

@@ -97,6 +97,8 @@ export function crossingLesson(key: Crossing) {
 export function practiceLesson(variant: CourseVariant) {
   const { id, title, brief, task: drill } = drills[variant]
   if (drill === 'combined') return { ...exercises.course, id, title, brief }
+  if (drill === 'avoidance') return { ...exercises.course, id, title, brief, kind: 'Väistöharjoitus',
+    finished: 'Väistö onnistui', review: 'Tarkastele väistöä ja paluuta omalle ajolinjalle yläkamerasta.' }
   if (drill === 'braking') return { ...exercises.course, id, title, brief, kind: 'Jarrutusharjoitus',
     finished: 'Auto pysähtyi', review: 'Siirry jarrutuksen alkuun ja seuraa auton matkaa pysähdykseen.' }
   return { ...exercises.course, id, title, brief, finished: drill === 'inspection' ? 'Lähtötarkastus päättynyt' : 'Rata suoritettu',

@@ -36,16 +36,16 @@ export function debugNetwork(s: Session, version = 7) {
     for (const strip of ground.markings) rect('mark', 0, 0, strip.width, strip.length, strip)
   }
   function road(points: Point[], width: number) { shape('road', points, width) }
-  function yard(steering: boolean, pose: Pose, entryKmh?: number) {
-    const track = practiceTrack(entryKmh)
+  function yard(steering: boolean, pose: Pose, entryKmh?: number, avoidance = false) {
+    const track = practiceTrack(entryKmh, avoidance)
     rect('road', 0, 0, course.width, track.length, pose)
-    for (const bay of entryKmh !== undefined ? track.marks : steering ? [course.steeringBay] : [course.stopBay, course.reverseBay]) {
+    for (const bay of entryKmh !== undefined || avoidance ? track.marks : steering ? [course.steeringBay] : [course.stopBay, course.reverseBay]) {
       rect('mark', bay.x, bay.z, bay.width, bay.length, pose)
     }
     for (const [x,z] of steering ? gateCones : track.cones) rect('obstacle', x, z, 0.48, 0.48, pose)
   }
   if (s.world === 'course') {
-    yard(s.drill === 'steering', origin, s.braking?.entryKmh)
+    yard(s.drill === 'steering', origin, s.braking?.entryKmh, s.drill === 'avoidance')
   } else if (s.world === 'exam-road') {
     const end = depotOrigin - course.length / 2
     const spine = []
