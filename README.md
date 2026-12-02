@@ -67,6 +67,8 @@ npm run dev
 
 `npm test` ajaa simulaation Vitestillä ilman selainta. `npm run build` tarkistaa TypeScript-tyypit ja tuottaa staattisen sivuston hakemistoon `dist/`.
 
+Tuotantokäännöksen jälkeen `npm run test:browser -- chrome` avaa selaimen, ajaa suojatieharjoituksen ja tarkistaa palautteen sekä IndexedDB:stä avatun uusinnan. Valitse selaimeksi `chrome`, `edge`, `firefox` tai macOS:ssä `safari`. Salli Safarin automaatio kerran komennolla `safaridriver --enable`. Testi käynnistää ja sulkee paikallisen esikatselupalvelimen.
+
 Skenaario ja sääntöviite ovat hakemistossa `src/content/`. Ydin `src/sim/intersection.ts` laskee jokaisen 1/60 sekunnin askeleen selaimesta riippumatta. Koeajon puheohjeiden tekstit ovat tiedostossa `src/content/route-voice.json` ja kiertoliittymän ohjeet tiedostossa `src/content/roundabout-voice.json`. Niitä vastaavat MP3-tiedostot hakemistossa `src/audio/fi/` on tuotettu Microsoft Heidi -puheäänellä.
 
 ### Päätön ajo ja uusinta
