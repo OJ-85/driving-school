@@ -1,0 +1,10 @@
+{
+  "start": "Aja Koivukatua ja seuraa päätietä varikolle.",
+  "lehmustie": "Seuraa päätien kaarretta oikealle Lehmustielle.",
+  "koulukatu": "Seuraa päätien kaarretta vasemmalle Koulukadulle.",
+  "puistotie": "Seuraa päätien kaarretta vasemmalle Puistotielle.",
+  "rantatie": "Seuraa päätien kaarretta vasemmalle Rantatielle.",
+  "varikkokatu": "Seuraa päätien kaarretta vasemmalle Varikkokadulle.",
+  "arrival": "Pysähdy varikon keltaiseen ruutuun.",
+  "parking": "Peruuta siniseen ruutuun. Pysäytä auto ja valitse pysäköintivaihde P."
+}

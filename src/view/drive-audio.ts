@@ -1,0 +1,89 @@
+import type { MediaPreferences } from '../controls/media-preferences'
+import { routeVoiceCue, type VoiceCue } from '../sim/exam-route'
+import type { Session } from '../sim/replay'
+
+// Audio follows the simulation. It never advances its clock or changes a recording.
+export function createDriveAudio(settings: () => MediaPreferences) {
+  let context: AudioContext | undefined
+  let master: GainNode | undefined
+  let speech: AudioBufferSourceNode | undefined
+  let revision = 0, lastBeat = -1
+  let lastCue: VoiceCue | undefined
+  const clips = new Map<VoiceCue, Promise<AudioBuffer>>()
+  function volume() {
+    if (master && context) master.gain.setTargetAtTime(settings().volume / 100, context.currentTime, 0.015)
+  }
+  function activate() {
+    try {
+      if (!context) {
+        context = new AudioContext()
+        master = context.createGain()
+        master.gain.value = settings().volume / 100
+        master.connect(context.destination)
+      }
+      if (context.state !== 'running') void context.resume().catch(() => {})
+    } catch { /* The same route instructions remain visible without audio output. */ }
+  }
+  function stopSpeech() {
+    revision++
+    speech?.stop()
+    speech = undefined
+  }
+  function stop() {
+    stopSpeech()
+    lastCue = undefined
+    lastBeat = -1
+  }
+  async function speak(cue: VoiceCue) {
+    stopSpeech()
+    const audio = context, target = master, expected = revision
+    if (!audio || !target || !settings().volume) return
+    let clip = clips.get(cue)
+    if (!clip) {
+      clip = fetch(import.meta.env.BASE_URL + 'audio/fi/' + cue + '.mp3').then(async response => {
+        if (!response.ok) throw new Error('Reittiohjetta ei voitu ladata.')
+        return audio.decodeAudioData(await response.arrayBuffer())
+      })
+      clips.set(cue, clip)
+    }
+    try {
+      const buffer = await clip
+      if (expected !== revision) return
+      const source = audio.createBufferSource()
+      source.buffer = buffer
+      source.connect(target)
+      source.onended = () => { source.disconnect(); if (speech === source) speech = undefined }
+      speech = source
+      source.start()
+    } catch { if (clips.get(cue) === clip) clips.delete(cue) }
+  }
+  function click(high: boolean) {
+    if (!context || !master || context.state !== 'running') return
+    const at = context.currentTime
+    const oscillator = context.createOscillator(), envelope = context.createGain()
+    oscillator.type = 'triangle'
+    oscillator.frequency.setValueAtTime(high ? 1050 : 780, at)
+    oscillator.frequency.exponentialRampToValueAtTime(190, at + 0.032)
+    envelope.gain.setValueAtTime(0.13, at)
+    envelope.gain.exponentialRampToValueAtTime(0.0001, at + 0.04)
+    oscillator.connect(envelope).connect(master)
+    oscillator.onended = () => { oscillator.disconnect(); envelope.disconnect() }
+    oscillator.start(at)
+    oscillator.stop(at + 0.045)
+  }
+  return {
+    activate, stop, volume,
+    preview() { activate(); void speak('start') },
+    drive(state: Session) {
+      const prefs = settings()
+      const cue = state.world === 'exam-road' && prefs.navigation && prefs.volume ? routeVoiceCue(state) : undefined
+      if (cue && cue !== lastCue) void speak(cue)
+      // Discard a delayed fetch when the car has already passed the instruction.
+      if (!cue && lastCue && !speech) stopSpeech()
+      lastCue = cue
+      const beat = state.signal !== 'off' && prefs.indicators && prefs.volume ? Math.floor(state.tick / 20) : -1
+      if (beat >= 0 && beat !== lastBeat) click(beat % 2 === 0)
+      lastBeat = beat
+    },
+  }
+}

@@ -14,6 +14,11 @@ async page => {
       }
     })
     const learner = await context.newPage()
+    const clips = []
+    learner.on('response', response => {
+      const match = response.url().match(/\/audio\/fi\/([a-z]+)\.mp3$/)
+      if (match && response.ok()) clips.push(match[1])
+    })
     await learner.goto(page.url())
     const run = await learner.evaluate(async () => {
       const byId = id => document.getElementById(id)
@@ -85,6 +90,8 @@ async page => {
       window.examFrame()
     })
     const replay = await learner.locator('#timestamp').textContent()
-    return { ...run, replay }
+    const expected = ['start','lehmustie','koulukatu','puistotie','rantatie','varikkokatu','arrival','parking']
+    if (clips.join() !== expected.join()) throw new Error('Route audio responses: ' + clips.join())
+    return { ...run, replay, clips }
   } finally { await context.close() }
 }
