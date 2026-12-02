@@ -19,21 +19,27 @@ function measure(points: Point[]) {
     return { ...p, distance }
   })
 }
-const {approach,firstExit,exit} = roundaboutNetwork
+const {approach,firstExit} = roundaboutNetwork
 const mouth = roundabout.map.flareStart
-const guideStart = roundabout.spawn.z + 10, guideEnd = -roundabout.triggers.finishZ + 14
-const route = measure([
-  approach.toWorld(approach.pathX,guideStart), ...samples(40,t => approach.toWorld(approach.pathX,guideStart-(guideStart-mouth)*t)),
-  ...samples(40,approach.entry.pointAt), ...samples(60,approach.ringSegment.pointAt),
-  ...samples(40,exit.exit.pointAt), ...samples(40,t => exit.toWorld(-exit.pathX,mouth+(guideEnd-mouth)*t)),
-])
+const guideStart = roundabout.spawn.z + 10, guideEnd = roundabout.triggers.finishDistance + 14
+const routes = new Map(Array.from(roundaboutNetwork.routes, ([id,{target,segments}]) => {
+  const turns = segments.flatMap((segment,i) => samples(i===0 || i===segments.length-1 ? 40 : 60,segment.pointAt))
+  const guide = measure([
+    approach.toWorld(approach.pathX,guideStart), ...samples(40,t => approach.toWorld(approach.pathX,guideStart-(guideStart-mouth)*t)),
+    ...turns, ...samples(40,t => target.toWorld(-target.pathX,mouth+(guideEnd-mouth)*t)),
+  ])
+  const mapLine = [roundabout.spawn, approach.entry.pointAt(0), ...turns, target.toWorld(-target.pathX,roundabout.triggers.finishDistance)]
+  return [id,{guide,mapLine}] as const
+}))
+export function roundaboutMapLine(id: string) { return routes.get(id)!.mapLine }
+export function roundaboutRoute(id: string) { return roundaboutNetwork.routes.get(id)! }
 // Continue the circulating vehicle beyond the visible east arm for the rest of the exercise.
 const trafficPath = measure([
   ring(-Math.PI), ...samples(100,t => ring(-Math.PI+t*(Math.PI+quarter))),
   ...samples(40,firstExit.exit.pointAt), firstExit.toWorld(-firstExit.pathX,Math.max(1200,firstExit.outgoing.length)),
 ])
 
-function poseAt(path: typeof route, distance: number): Pose {
+function poseAt(path: ReturnType<typeof measure>, distance: number): Pose {
   let lo = 1, hi = path.length - 1
   while (lo < hi) {
     const mid = (lo + hi) >>> 1
@@ -46,7 +52,8 @@ function poseAt(path: typeof route, distance: number): Pose {
 }
 export function circulatingPose(distance: number) { return poseAt(trafficPath, distance) }
 
-export function roundaboutSteering(car: Vehicle) {
+export function roundaboutSteering(car: Vehicle & {scenarioId?:string}) {
+  const route = routes.get(car.scenarioId ?? roundabout.scenarios.standard.id)!.guide
   let nearest = route[0], best = Infinity
   for (const point of route) {
     const error = (point.x-car.x) ** 2 + (point.z-car.z) ** 2

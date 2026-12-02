@@ -33,7 +33,7 @@ describe('single-lane roundabout, second exit', () => {
     expect(s,JSON.stringify(s)).toMatchObject({ outcome: 'finished', events: [] })
     expect(phases).toEqual(['approach','ring','past-first','exit'])
     expect(assess(s).scores.map(row => row.grade)).toEqual([5, 5, 5, 5])
-    expect(s.z).toBeLessThanOrEqual(roundabout.triggers.finishZ)
+    expect(s.z).toBeLessThanOrEqual(-roundabout.triggers.finishDistance)
     expect(s.x).toBeGreaterThan(0.9)
     expect(reconstruct(record).at(-1)).toEqual(s)
   })

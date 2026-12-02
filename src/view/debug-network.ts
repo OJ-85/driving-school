@@ -5,14 +5,14 @@ import { crossingRoad, departureRoad, schoolRoad, narrowRoad, junctionNetwork, r
 import { junctions, lineZ } from '../sim/intersection'
 import { crossings } from '../sim/crossing'
 import { course, gateCones } from '../sim/practice'
-import { roundabout } from '../sim/roundabout-road'
+import { roundabout, roundaboutMapLine } from '../sim/roundabout-road'
 import { examCrosswalk, route, roadPose } from '../sim/exam-road'
 import { depotOrigin, depotX } from '../sim/exam-route'
 
 export type Point = Pick<Pose, 'x' | 'z'>
 interface MapGeometry {
   points: Point[]
-  kind: 'road' | 'pavement' | 'cycleway' | 'island' | 'mark' | 'obstacle'
+  kind: 'road' | 'pavement' | 'cycleway' | 'island' | 'mark' | 'obstacle' | 'route'
   width: number // Metres. A zero width denotes a filled polygon.
 }
 export type MapShape = MapGeometry | {kind:'speed-limit', points:[Point], width:0, limit:number}
@@ -83,6 +83,7 @@ export function debugNetwork(s: Session) {
       shape(kind, Array.from({length:80}, (_,i) => point(r*Math.sin(i*Math.PI/40), r*Math.cos(i*Math.PI/40))))
     }
     for (const arm of roundaboutNetwork.arms) for (const polygon of arm.paint) shape('mark', polygon)
+    shape('route', roundaboutMapLine(s.scenarioId), 0.3)
     for (const {x,z,limit} of roundaboutNetwork.signs) shapes.push({kind:'speed-limit',points:[{x,z}],width:0,limit})
   } else if (s.world === 'school' || s.world === 'narrow-street') {
     const ground = s.world === 'school' ? schoolRoad : narrowRoad

@@ -1,3 +1,4 @@
+import { roundaboutNavigation } from '../sim/roundabout-navigation'
 import { examFile, examVariants } from '../content/exam-scenarios'
 import { roadScenarios } from '../content/road-scenarios'
 import type { Session } from '../sim/replay'
@@ -59,7 +60,14 @@ export function eventsFor(s: Session): RatedEvent[] {
       e.rule === 'limit' ? ' · ' + e.limit + ' km/h' : ''))
     case 'narrow-street': return s.events.map(e => rated(e.tick, narrowStreet.rules[e.rule],
       e.parkedIndex === undefined ? '' : ' · ' + (e.parkedIndex + 1) + '. pysäköity auto'))
-    case 'roundabout': return s.events.map(e => rated(e.tick, roundabout.rules[e.rule]))
+    case 'roundabout': return s.events.map(e => {
+      const rule = roundabout.rules[e.rule]
+      if (e.rule === 'exit') return rated(e.tick,{...rule,tip:roundaboutNavigation(s).destination})
+      if (e.rule === 'early' && roundaboutNavigation(s).exitNumber === 3) {
+        return rated(e.tick,{...rule,title:'Poistumismerkki liian aikaisin',tip:'Näytä oikeaa vilkkua ohitettuasi toisen liittymän.'})
+      }
+      return rated(e.tick,rule)
+    })
     case 'left-turn': return s.events.map(e => rated(e.tick, leftTurn.rules[e.rule],
       e.actor === undefined ? '' : ' · ' + (e.actor + 1) + '. auto'))
     case 'cycle-turn': return s.events.map(e => rated(e.tick, cycleTurn.rules[e.rule]))

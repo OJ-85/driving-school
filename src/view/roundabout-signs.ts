@@ -50,18 +50,25 @@ export function roundaboutSigns() {
     approach.rotation.y = arm.index * Math.PI/2
     signs.add(approach)
   }
-  const name = panel(256,64, ctx => {
-    ctx.fillStyle = '#f6f3e7'
-    ctx.fillRect(0,0,256,64)
-    ctx.fillStyle = '#263436'
-    ctx.font = 'bold 43px Arial'
-    ctx.textAlign = 'center'
-    ctx.fillText(roundaboutNetwork.exit.outgoing.street.name,128,47,246)
-  },1.8,0.45)
-  const location = roundaboutNetwork.exit.toWorld(-roundaboutNetwork.exit.outgoing.width-1.2, roundabout.map.flareStart+1)
-  name.position.set(location.x,2.1,location.z)
-  const post = new T.Mesh(new T.CylinderGeometry(0.04,0.04,2.1,8),new T.MeshStandardMaterial({ color:0x879391 }))
-  post.position.set(location.x,1.05,location.z-0.05)
-  signs.add(name,post)
+  for (const arm of roundaboutNetwork.arms) {
+    if (arm === roundaboutNetwork.approach) continue
+    const name = panel(256,64, ctx => {
+      ctx.fillStyle = '#f6f3e7'
+      ctx.fillRect(0,0,256,64)
+      ctx.fillStyle = '#263436'
+      ctx.font = 'bold 43px Arial'
+      ctx.textAlign = 'center'
+      ctx.fillText(arm.outgoing.street.name,128,47,246)
+    },1.8,0.45)
+    const location = arm.toWorld(-arm.outgoing.width-1.2, roundabout.map.flareStart+1)
+    const sign = new T.Group()
+    sign.position.set(location.x,0,location.z)
+    sign.rotation.y = arm.index*Math.PI/2 + Math.PI
+    name.position.set(0,2.1,0.05)
+    const post = new T.Mesh(new T.CylinderGeometry(0.04,0.04,2.1,8),new T.MeshStandardMaterial({color:0x879391}))
+    post.position.y = 1.05
+    sign.add(name,post)
+    signs.add(sign)
+  }
   return signs
 }

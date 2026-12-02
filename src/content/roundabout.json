@@ -26,12 +26,13 @@
     "speed": 4.5
   },
   "triggers": {
-    "finishZ": -28,
+    "finishDistance": 28,
     "timeLimitSeconds": 90
   },
   "scenarios": {
     "standard": {
       "id": "koivula-roundabout",
+      "destination": "north",
       "title": "Yksikaistainen kiertoliittymä",
       "brief": "Aja Koivukadulta kiertoliittymään ja poistu toisesta liittymästä suoraan Puistotielle. Väistä ympyrässä ajavaa autoa. Näytä oikeaa vilkkua ensimmäisen poistumisliittymän jälkeen.",
       "traffic": [
@@ -47,6 +48,46 @@
         "Muiden huomioiminen": "Liityit häiritsemättä liikennettä ja näytit poistumismerkin.",
         "Liikennetilanteiden ennakointi ja hallinta": "Ajoit kiertoliittymässä oikeaan kiertosuuntaan.",
         "Oman toiminnan hallinta": "Seurasit reittiohjetta toiseen poistumisliittymään."
+      }
+    },
+    "first": {
+      "id": "koivula-roundabout-first",
+      "destination": "east",
+      "title": "Ensimmäinen poistumisliittymä",
+      "brief": "Aja Koivukadulta Puistoympyrään. Poistu ensimmäisestä liittymästä Lehmustien itäiselle haaralle. Väistä ympyrässä ajavaa ja näytä oikeaa vilkkua ennen poistumista.",
+      "traffic": [
+        {
+          "kind": "car",
+          "distance": 15,
+          "spawnSpread": 1,
+          "speed": 6
+        }
+      ],
+      "goals": {
+        "Ajoneuvon käsittely": "Pysyit ajokaistalla kiertoliittymän läpi.",
+        "Muiden huomioiminen": "Liityit häiritsemättä liikennettä ja näytit poistumismerkin.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Ajoit kiertoliittymässä oikeaan kiertosuuntaan.",
+        "Oman toiminnan hallinta": "Seurasit reittiohjetta ensimmäiseen poistumisliittymään."
+      }
+    },
+    "third": {
+      "id": "koivula-roundabout-third",
+      "destination": "west",
+      "title": "Kolmas poistumisliittymä",
+      "brief": "Aja Koivukadulta Puistoympyrään. Poistu kolmannesta liittymästä Lehmustien läntiselle haaralle. Väistä ympyrässä ajavaa ja näytä oikeaa vilkkua ennen poistumista.",
+      "traffic": [
+        {
+          "kind": "car",
+          "distance": 15,
+          "spawnSpread": 1,
+          "speed": 6
+        }
+      ],
+      "goals": {
+        "Ajoneuvon käsittely": "Pysyit ajokaistalla kiertoliittymän läpi.",
+        "Muiden huomioiminen": "Liityit häiritsemättä liikennettä ja näytit poistumismerkin.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Ajoit kiertoliittymässä oikeaan kiertosuuntaan.",
+        "Oman toiminnan hallinta": "Seurasit reittiohjetta kolmanteen poistumisliittymään."
       }
     }
   },
