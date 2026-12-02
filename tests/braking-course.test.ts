@@ -1,5 +1,6 @@
 import { beforeAll, expect, it } from 'vitest'
 import { courseFile, readCourseScenarios } from '../src/content/course-scenarios'
+import { stoppingDistances } from '../src/content/braking-surfaces'
 import { packReplay, unpackReplay } from '../src/learning/history'
 import { prepareCourseCollisions } from '../src/sim/course-collisions'
 import { startPractice, stepPractice } from '../src/sim/practice'
@@ -8,7 +9,7 @@ import { neutral } from '../src/sim/vehicle'
 
 beforeAll(prepareCourseCollisions)
 
-function drive(variant: 'brakingDry' | 'brakingWet', delay = 0, release = false) {
+function drive(variant: 'brakingDry' | 'brakingWet' | 'brakingSnow' | 'brakingIce', delay = 0, release = false) {
   let state = startPractice(variant)
   const record = newRecording(undefined, courseFile.scenarios[variant].id)
   expect(state).toMatchObject({ gear: 'D', speed: 30 / 3.6 })
@@ -23,16 +24,23 @@ function drive(variant: 'brakingDry' | 'brakingWet', delay = 0, release = false)
   return state.braking!
 }
 
-it('compares dry and wet from the same brake-onset speed within a metre of each ideal reference', () => {
-  const dry = drive('brakingDry'), wet = drive('brakingWet')
-  expect(dry.beforeBrake).toBe(0)
-  expect(wet.startSpeed).toBe(dry.startSpeed)
-  for (const [run, deceleration] of [[dry, 9], [wet, 6]] as const) {
-    const ideal = run.startSpeed ** 2 / (2 * deceleration)
-    expect(run.afterBrake).toBeGreaterThan(ideal)
-    expect(run.afterBrake).toBeLessThan(ideal + 1)
+it.each([
+  ['brakingDry', 'dry', 9], ['brakingWet', 'wet', 6], ['brakingSnow', 'snow', 3], ['brakingIce', 'ice', 1.5],
+] as const)('calibrates and replays %s within one metre of its independent full-brake reference', (variant, surface, deceleration) => {
+  const run = drive(variant)
+  expect(run).toMatchObject({ surface, beforeBrake: 0, startSpeed: 30 / 3.6 })
+  const ideal = run.startSpeed ** 2 / (2 * deceleration)
+  expect(run.afterBrake).toBeGreaterThan(ideal)
+  expect(run.afterBrake).toBeLessThan(ideal + 1)
+})
+
+it('compares the same one-second reaction interval and four braking distances at different speeds', () => {
+  const slow = stoppingDistances(36), fast = stoppingDistances(72)
+  expect(slow.map(row => row.label)).toEqual(['Kuiva asfaltti', 'Märkä asfaltti', 'Lumi', 'Jää'])
+  for (const [index, a] of [9, 6, 3, 1.5].entries()) {
+    expect(slow[index]).toMatchObject({ reaction: 10, braking: 50 / a, total: 10 + 50 / a })
+    expect(fast[index]).toMatchObject({ reaction: 20, braking: 200 / a, total: 20 + 200 / a })
   }
-  expect(wet.afterBrake).toBeGreaterThan(dry.afterBrake)
 })
 
 it('separates the approach from braking and measures a released pedal through to rest', () => {

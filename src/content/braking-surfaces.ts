@@ -1,0 +1,22 @@
+// Mean decelerations (m/s²) in Liikenneturva's car stopping-distance calculator.
+export const brakingSurfaces = {
+  dry:  { label: 'Kuiva asfaltti', conditions: 'Kesä · kuiva tie', deceleration: 9, color: 0x555f60 },
+  wet:  { label: 'Märkä asfaltti', conditions: 'Kesä · märkä tie', deceleration: 6, color: 0x384c54 },
+  snow: { label: 'Lumi', conditions: 'Talvi · luminen tie', deceleration: 3, color: 0xcbd6d6 },
+  ice:  { label: 'Jää', conditions: 'Talvi · jäinen tie', deceleration: 1.5, color: 0x91afbd },
+} as const
+
+export type BrakingSurface = keyof typeof brakingSurfaces
+
+export function isBrakingSurface(surface: unknown): surface is BrakingSurface {
+  return typeof surface === 'string' && Object.hasOwn(brakingSurfaces, surface)
+}
+
+export function stoppingDistances(speedKmh: number) {
+  const speed = speedKmh / 3.6
+  // One second to react, followed by braking at constant deceleration.
+  return Object.values(brakingSurfaces).map(({ label, deceleration }) => {
+    const braking = speed ** 2 / (2 * deceleration)
+    return { label, reaction: speed, braking, total: speed + braking }
+  })
+}

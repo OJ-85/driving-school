@@ -9,6 +9,7 @@ import { schoolZone } from './sim/school-zone'
 import { advanceSession, exampleConflict, hasAdjustableTraffic, newRecording, startRecording, startSession, type Session } from './sim/replay'
 import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { course, steeringGuide, steeringTarget, type PracticeState } from './sim/practice'
+import { brakingSurfaces } from './content/braking-surfaces'
 import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { createCabinCheck } from './view/cabin-check'
 import { bodyPoint, type Gear, type Signal } from './sim/vehicle'
@@ -189,7 +190,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('place').textContent = lesson.place
   document.querySelector('canvas')!.setAttribute('aria-label', lesson.scene)
   el('environment').textContent = lesson.area
-  el('conditions').textContent = visible.world === 'course' && visible.braking?.surface === 'wet' ? 'Kesä · märkä tie' : 'Kesä · kuiva tie'
+  el('conditions').textContent = brakingSurfaces[visible.world === 'course' && visible.braking ? visible.braking.surface : 'dry'].conditions
   el('steer-keys').hidden = el('gear-keys').hidden = !manualSteering
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
@@ -371,7 +372,7 @@ new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canva
 
 function practiceCue(s: PracticeState) {
   if (s.braking) {
-    const surface = s.braking.surface === 'wet' ? 'Märkä asfaltti' : 'Kuiva asfaltti'
+    const surface = brakingSurfaces[s.braking.surface].label
     return surface + (s.braking.startTick === null ? ` · Paina jarru pohjaan (${controls.label('brake')}).`
       : ' · Pidä jarru pohjassa. Jarrutusmatka ' + s.braking.afterBrake.toLocaleString('fi', { maximumFractionDigits: 1 }) + ' m.')
   }

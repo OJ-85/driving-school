@@ -1,5 +1,6 @@
 import { courseFile, course, drills, type CourseVariant, type Drill } from '../content/course-scenarios'
 import { roadScenarios } from '../content/road-scenarios'
+import { brakingSurfaces, type BrakingSurface } from '../content/braking-surfaces'
 import { courseContact, gateCones } from './course-collisions'
 import { gazeTarget } from './observation'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Vehicle, type Input, type Pose } from './vehicle'
@@ -21,10 +22,8 @@ export function missingChecks(cabin: Cabin) {
   if (cabin.mirrors.length < mirrors.length) missing.push('peilit')
   return missing
 }
-// Full-brake deceleration in m/s², including rolling resistance. Source: Liikenneturva's car stopping-distance calculator.
-export const surfaceDeceleration = { dry: 9, wet: 6 }
 interface BrakingRun {
-  surface: keyof typeof surfaceDeceleration
+  surface: BrakingSurface
   startTick: number | null
   startSpeed: number
   beforeBrake: number
@@ -115,7 +114,7 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
   if (previous.drill === 'inspection') return inspect(previous, input)
   const tick = previous.tick + 1
   const run = previous.braking
-  const pose = moveVehicle(previous, input, run ? surfaceDeceleration[run.surface] - 0.45 : undefined)
+  const pose = moveVehicle(previous, input, run ? brakingSurfaces[run.surface].deceleration - 0.45 : undefined)
   let braking = run
   if (run) {
     const distance = Math.hypot(pose.x - previous.x, pose.z - previous.z)
