@@ -40,8 +40,8 @@ describe('media preferences', () => {
 
 describe('Finnish exam navigation', () => {
   it('ships a local audio file for each caption', () => {
-    const files = Object.keys(import.meta.glob('/public/audio/fi/*.mp3', { query:'?url' })).sort()
-    expect(files).toEqual(Object.keys(voice).map(cue => '/public/audio/fi/' + cue + '.mp3').sort())
+    const files = Object.keys(import.meta.glob('/src/audio/fi/*.mp3', { query:'?url' })).sort()
+    expect(files).toEqual(Object.keys(voice).map(cue => '/src/audio/fi/' + cue + '.mp3').sort())
   })
   it('presents the transcript for each spoken instruction in route order', () => {
     const road = startRoad(85)

@@ -1,13 +1,43 @@
 <!doctype html>
-<html lang="fi">
+<html lang="fi" data-startup="loading">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#172d29">
   <link rel="icon" href="/ajovuoro.svg" type="image/svg+xml">
   <title>Ajovuoro · Ajoharjoitukset</title>
+  <style>
+    #startup { display: none }
+    html[data-startup] body { margin: 0; background: #f6f7f1 }
+    html[data-startup] body > :is(header,main) { visibility: hidden }
+    html[data-startup] #startup { position: fixed; inset: 0; display: grid; align-content: center;
+      justify-items: center; padding: 1.5rem; gap: .75rem; background: #f6f7f1; color: #172d29;
+      font: 1rem/1.5 "Segoe UI", system-ui, sans-serif; text-align: center }
+    #startup h1, #startup p { margin: 0 }
+    #startup progress { accent-color: #315f48; width: min(14rem, 80vw) }
+    #startup a { color: #204737 }
+    #startup .startup-error, [data-startup="error"] #startup .startup-loading { display: none }
+    [data-startup="error"] #startup .startup-error { display: block }
+  </style>
+  <script>
+    // The entry module can fail before it gets a chance to display its own error.
+    window.addEventListener('error', function (event) {
+      if (event.target instanceof HTMLScriptElement && event.target.type === 'module' &&
+          document.documentElement.hasAttribute('data-startup')) document.documentElement.dataset.startup = 'error'
+    }, true)
+  </script>
 </head>
 <body>
+  <section id="startup" aria-label="Pelin lataus">
+    <h1>Ajovuoro</h1>
+    <div role="status">
+      <p class="startup-loading">Ladataan ajonäkymää…</p>
+      <p class="startup-error">Ajonäkymän lataaminen epäonnistui.</p>
+    </div>
+    <progress class="startup-loading" aria-label="Ladataan ajonäkymää"></progress>
+    <a class="startup-error" href="">Yritä uudelleen</a>
+    <noscript>Pelin käynnistäminen edellyttää JavaScriptiä.</noscript>
+  </section>
   <header>
     <div class="brand"><i aria-hidden="true"></i>Ajovuoro</div>
     <div class="header-actions">
@@ -248,6 +278,6 @@
       </section>
     </div>
   </dialog>
-  <script type="module" src="/src/main.ts"></script>
+  <script type="module" src="/src/startup.ts"></script>
 </body>
 </html>

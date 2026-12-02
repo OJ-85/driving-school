@@ -23,7 +23,7 @@ async page => {
     const learner = await context.newPage()
     const clips = []
     learner.on('response', response => {
-      const match = response.url().match(/\/audio\/fi\/([a-z]+)\.mp3$/)
+      const match = response.url().match(/\/assets\/([a-z]+)-[\w-]+\.mp3$/)
       if (match && response.ok()) clips.push(match[1])
     })
     await learner.goto(page.url())
@@ -95,6 +95,7 @@ async page => {
     const clickButton = name => learner.getByRole('button', { name, exact: true }).evaluate(button => button.click())
     let run
     for (let count = 1; count <= 3; count++) {
+      await learner.locator('#startup').waitFor({ state: 'hidden' })
       run = await drive()
       await clickButton('Edistyminen')
       await learner.locator('#exam-readiness').filter({ hasText: count + '/3' }).waitFor()
@@ -115,6 +116,7 @@ async page => {
     const expected = ['start','lehmustie','koulukatu','puistotie','rantatie','varikkokatu','arrival','parking']
     if (clips.join() !== [...expected, ...expected, ...expected].join()) throw new Error('Route audio responses: ' + clips.join())
     await learner.reload()
+    await learner.locator('#startup').waitFor({ state: 'hidden' })
     await clickButton('Edistyminen')
     await learner.locator('#exam-readiness').filter({ hasText: '3/3 · Tavoite saavutettu' }).waitFor()
     await clickButton('Sulje')

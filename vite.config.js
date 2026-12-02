@@ -1,0 +1,17 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [{
+    name: 'game-resource-cache',
+    apply: 'build',
+    generateBundle(_, bundle) {
+      const files = Object.keys(bundle).filter(file => file.startsWith('assets/') && /\.(js|css|mp3)$/.test(file)).sort()
+      const version = createHash('sha256').update(JSON.stringify(files)).digest('hex').slice(0, 16)
+      const worker = readFileSync(new URL('./scripts/resource-worker.js', import.meta.url), 'utf8')
+      this.emitFile({ type: 'asset', fileName: 'game-cache.js', source:
+        'const build = ' + JSON.stringify({ version, files }) + '\n' + worker })
+    },
+  }],
+})

@@ -2,6 +2,8 @@ import type { MediaPreferences } from '../controls/media-preferences'
 import { routeVoiceCue, type VoiceCue } from '../sim/exam-route'
 import type { Session } from '../sim/replay'
 
+const voiceFiles = import.meta.glob<string>('../audio/fi/*.mp3', { eager: true, import: 'default', query: '?url&no-inline' })
+
 // Audio follows the simulation. It never advances its clock or changes a recording.
 export function createDriveAudio(settings: () => MediaPreferences) {
   let context: AudioContext | undefined
@@ -40,7 +42,7 @@ export function createDriveAudio(settings: () => MediaPreferences) {
     if (!audio || !target || !settings().volume) return
     let clip = clips.get(cue)
     if (!clip) {
-      clip = fetch(import.meta.env.BASE_URL + 'audio/fi/' + cue + '.mp3').then(async response => {
+      clip = fetch(voiceFiles['../audio/fi/' + cue + '.mp3']).then(async response => {
         if (!response.ok) throw new Error('Reittiohjetta ei voitu ladata.')
         return audio.decodeAudioData(await response.arrayBuffer())
       })

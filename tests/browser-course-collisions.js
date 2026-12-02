@@ -1,6 +1,6 @@
 // Exercise the production WASM chunk and its cold-load and retry paths.
 async root => {
-  const context = await root.context().browser().newContext()
+  const context = await root.context().browser().newContext({ serviceWorkers: 'block' })
   try {
     let chunks = 0
     await context.route('**/assets/rapier-*.js', route => {
