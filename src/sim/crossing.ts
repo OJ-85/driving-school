@@ -31,6 +31,17 @@ export function startCrossing(crossing: Crossing, seed: number): CrossingState {
   }
 }
 
+// Car centre is measured ahead of the walking line along the direction of travel.
+export function crossingEncounter(ahead: number, carX: number, previousX: number, speed: number) {
+  const nextX = Math.max(-5.4, previousX - speed / HZ)
+  const nearSide = carX + bodyClearance
+  const blocksWalkingLine = ahead + halfLength >= -0.7 && ahead - halfLength <= 0.25
+  const obstructsWalker = blocksWalkingLine && previousX > nearSide && nextX <= nearSide + 0.55
+  const walkerX = obstructsWalker ? previousX : nextX
+  const contact = Math.abs(ahead) <= halfLength + 0.25 && Math.abs(walkerX - carX) <= bodyClearance
+  return { walkerX, obstructsWalker, contact }
+}
+
 export function stepCrossing(previous: CrossingState, input: Input): CrossingState {
   if (previous.outcome !== 'driving') return previous
   const motion = followLane(previous, input)
@@ -46,16 +57,8 @@ export function stepCrossing(previous: CrossingState, input: Input): CrossingSta
   const stoppedBeside = previous.stoppedBeside || (screened && motion.speed === 0 && besideVan)
   if (screened && !stoppedBeside && previous.z - halfLength >= vanFront && frontZ < vanFront) record('pass')
 
-  // A pedestrian about to enter the player's path waits when the car blocks the crossing.
-  // Once already alongside the car, the pedestrian keeps moving and actual overlap decides contact.
-  const nextX = Math.max(-5.4, previous.walkerX - previous.walkSpeed / HZ)
-  const nearSide = previous.x + bodyClearance
-  // A bumper over the paint can still leave the actual walking line clear.
-  const blocksWalkingLine = frontZ <= layout.centerZ + 0.25 + 0.45 && motion.z + halfLength >= layout.centerZ - 0.25
-  const obstructsWalker = blocksWalkingLine && previous.walkerX > nearSide && nextX <= nearSide + 0.55
+  const { walkerX, obstructsWalker, contact } = crossingEncounter(layout.centerZ - motion.z, previous.x, previous.walkerX, previous.walkSpeed)
   if (obstructsWalker) record('yield')
-  const walkerX = obstructsWalker ? previous.walkerX : nextX
-  const contact = Math.abs(motion.z - layout.centerZ) <= halfLength + 0.25 && Math.abs(walkerX - previous.x) <= bodyClearance
   if (contact) record('contact')
   const outcome = contact ? 'collision' : motion.z <= layout.finishZ ? 'finished' : tick >= 90 * HZ ? 'timeout' : 'driving'
   return {

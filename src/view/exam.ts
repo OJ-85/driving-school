@@ -6,8 +6,8 @@ const el = (id: string) => document.getElementById(id)!
 export function showExamReport(stages: ExamStageResult[], openReplay: (index: number) => void) {
   const { scores, reason } = examVerdict(stages)
   const seconds = Math.round(stages.reduce((ticks, stage) => ticks + stage.record.inputs.length, 0) / HZ)
-  el('title').textContent = reason ? 'Alkuosuus hylätty' : 'Alkuosuus hyväksytty'
-  el('description').textContent = (reason ?? 'Suoritit kaikki alkuosuuden tehtävät.') +
+  el('title').textContent = reason ? 'Koeajo hylätty' : 'Koeajo hyväksytty'
+  el('description').textContent = (reason ?? 'Suoritit koko koeajon.') +
     ' Ajoaika ' + Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' s.'
   el('exam-grades').replaceChildren(...scores.map(({ area, grade }) => {
     const row = document.createElement('li')

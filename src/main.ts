@@ -13,6 +13,9 @@ import { driveReport } from './learning/history'
 import { createDriveHistory } from './view/drive-history'
 import { checkKeys } from './sim/observation'
 import { assess } from './learning/assessment'
+import { roadCue } from './sim/exam-route'
+import { route, streetIndex } from './sim/exam-road'
+import { examRoadLesson } from './view/exercises'
 import { examStages, examVerdict, type ExamStageResult } from './learning/exam'
 import { showExamReport } from './view/exam'
 
@@ -82,7 +85,7 @@ function show(next: Mode) {
   const driving = next === 'drive' || next === 'paused'
   const visible = next === 'replay' ? review.state : state
   const lesson = visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
-    : visible.world === 'course' ? practiceLesson(visible.drill) : exercises[visible.world]
+    : visible.world === 'course' ? practiceLesson(visible.drill) : visible.world === 'exam-road' ? examRoadLesson : exercises[visible.world]
   el('open-history').hidden = next !== 'ready' && next !== 'result'
   const manualSteering = 'gear' in state
   el('leave').hidden = next !== 'paused'
@@ -132,7 +135,7 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
     primary.textContent = 'Palaa koeajon palautteeseen'
     return
   }
-  el('stage').textContent = 'Koeajon alkuosuus · Tehtävä ' + Math.min(stages.length + 1, examStages.length) + '/' + examStages.length
+  el('stage').textContent = 'Lyhyt koeajo · Tehtävä ' + Math.min(stages.length + 1, examStages.length) + '/' + examStages.length
   if (next === 'result') {
     el('feedback').hidden = true
     el('stage').textContent = 'Koeajon palaute'
@@ -145,8 +148,8 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
     })
   } else if (next === 'ready' && !stages.length) {
     el('details').hidden = true
-    el('title').textContent = 'Koeajon alkuosuus'
-    el('description').textContent = 'Tarkasta auto, aja suojatien ja koulun ohi ja lopuksi peruuta ruutuun. Saat ajo-ohjeen ennen jokaista tehtävää ja yhteisen palautteen lopussa. Vaaratilanne keskeyttää ajon.'
+    el('title').textContent = 'Lyhyt koeajo'
+    el('description').textContent = 'Tarkasta auto ja aja Koivulan läpi varikolle. Asuntoalueen reitti on 7,7 km ja kestää noin 15 minuuttia. Lopuksi peruutat ruutuun. Saat yhteisen palautteen ajon jälkeen. Vaaratilanne keskeyttää ajon.'
     primary.textContent = 'Aloita koeajo'
   } else if (next === 'ready' || next === 'drive') {
     el('title').textContent = stage.title
@@ -258,6 +261,7 @@ function practiceCue(s: PracticeState) {
 }
 function drivingCue(s: Session) {
   if (s.tick < rejectedGearUntil) return 'Pysäytä auto kokonaan ja valitse vaihde uudelleen jarru pohjassa.'
+  if (s.world === 'exam-road') return roadCue(s)
   if (s.world === 'cycle-turn' || s.world === 'left-turn') return turnCue(s)
   if (s.world === 'school') {
     if (s.z - 2.2 > schoolZone.entryZ) return 'Edessä rajoitus 30 km/h. Sovita nopeus ennen merkkiä.'
@@ -280,11 +284,16 @@ function drivingCue(s: Session) {
 function instruments(frame: Session) {
   const inspecting = frame.world === 'course' && frame.drill === 'inspection'
   cabinCheck.render(inspecting && (mode === 'drive' || mode === 'replay') ? frame.cabin : undefined, mode !== 'drive')
+  const trip = el('trip')
+  trip.hidden = frame.world !== 'exam-road'
+  if (frame.world === 'exam-road') trip.textContent = Math.round(frame.distance).toLocaleString('fi') + ' m'
   speed.textContent = String(Math.round(Math.abs(frame.speed) * 3.6))
   const limit = el('speed-limit')
-  limit.hidden = frame.world !== 'school'
-  if (frame.world === 'school') {
-    limit.textContent = String(postedLimit(frame.z))
+  limit.hidden = frame.world !== 'school' && frame.world !== 'exam-road'
+  if (frame.world === 'school' || frame.world === 'exam-road') {
+    const street = frame.world === 'exam-road' ? route.streets[streetIndex(frame.distance + 2.2)] : undefined
+    if (street) el('place').textContent = street.name
+    limit.textContent = String(street?.limit ?? postedLimit(frame.z))
     limit.setAttribute('aria-label', 'Nopeusrajoitus ' + limit.textContent + ' km/h')
   }
   el('gear').hidden = !('gear' in frame)
@@ -318,13 +327,18 @@ function frame(time: number) {
       pendingGear = undefined
       pendingSignal = undefined
       recording.inputs.push(consumed)
+      const wasManual = 'gear' in state
       state = advanceSession(state, consumed)
+      if (!wasManual && 'gear' in state) {
+        show('drive')
+        break
+      }
       if ('gear' in state && consumed.selectGear) {
         rejectedGearUntil = state.gear === consumed.selectGear ? 0 : state.tick + HZ * 2
       }
       accumulator -= 1 / HZ
     }
-    if (!exam && (state.world !== 'street' || state.junction === 'stop')) el('description').textContent = drivingCue(state)
+    if (state.world === 'exam-road' || !exam && (state.world !== 'street' || state.junction === 'stop')) el('description').textContent = drivingCue(state)
     dirty = true
     if (state.outcome !== 'driving') {
       if (exam) {

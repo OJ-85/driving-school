@@ -1,14 +1,11 @@
 import { areas, assess, examFailure, type Grade } from './assessment'
 import { drills } from '../sim/practice'
-import { crossings } from '../sim/crossing'
-import { schoolZone } from '../sim/school-zone'
+import { route } from '../sim/exam-road'
 import type { Recording, Session } from '../sim/replay'
 
 export const examStages = [
   { id: drills.inspection.id, title: 'Lähtötarkastus', instruction: 'Valmistele auto ajoon ja päätä lähtötarkastus.' },
-  { id: crossings.walking.id, title: 'Koivukadun suojatie', instruction: 'Aja Koivukatua suoraan suojatien yli.' },
-  { id: schoolZone.id, title: 'Koulukatu', instruction: 'Jatka Koulukatua koulun portin ohi.' },
-  { id: drills.reverse.id, title: 'Pysäköinti', instruction: 'Peruuta siniseen pysäköintiruutuun ja jätä auto pysäköintivaihteelle.' },
+  { id: route.id, title: 'Koivulan koereitti', instruction: 'Aja Koivukadulta varikolle. Seuraa päätietä ja liikennemerkkejä. Pysähdy varikon keltaiseen ruutuun ja peruuta sitten siniseen ruutuun.' },
 ]
 
 export interface ExamStageResult {

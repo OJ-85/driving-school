@@ -1,0 +1,90 @@
+// Playwright CLI. Advance only the animation clock; the normal UI, inputs,
+// simulation, renderer, assessment and replay all run in the production page.
+async page => {
+  const context = await page.context().browser().newContext({viewport:{width:1280,height:720}})
+  try {
+    await context.addInitScript(() => {
+      let pending = [], time = 100
+      window.requestAnimationFrame = fn => { pending.push(fn); return pending.length }
+      window.examFrame = () => {
+        time += 145
+        const work = pending
+        pending = []
+        work.forEach(fn => fn(time))
+      }
+    })
+    const learner = await context.newPage()
+    await learner.goto(page.url())
+    const run = await learner.evaluate(async () => {
+      const byId = id => document.getElementById(id)
+      const frame = () => window.examFrame()
+      const key = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true }))
+      const tap = code => { key(code,true); frame(); key(code,false) }
+      const click = id => { byId(id).click(); frame() }
+      frame()
+      click('exam-mode'); click('primary')
+      for (const action of ['door','seat-middle','belt']) {
+        document.querySelector('[data-cabin="'+action+'"]').click(); frame()
+      }
+      for (const code of ['Digit1','Digit2','Digit3']) tap(code)
+      document.querySelector('[data-cabin="finish"]').click(); frame()
+      click('primary')
+      const streets = new Set()
+      const crosswalks = [35,1850,4890], lines = [2410,6460]
+      const activated = new Map(), waited = new Map()
+      let parkingFrames = 0, gas = false, brake = false
+      function pedals(up,down) {
+        if (up !== gas) {key('ArrowUp',up); gas = up}
+        if (down !== brake) {key('ArrowDown',down); brake = down}
+      }
+      for (let i=0; i<8800 && byId('exam-report').hidden; i++) {
+        const d = Number(byId('trip').textContent.replace(/\D/g,''))
+        const speed = Number(byId('speed').textContent)/3.6
+        streets.add(byId('place').textContent)
+        if (!byId('gear').hidden) {
+          if (parkingFrames === 0) { gas = brake = false; tap('Digit2'); tap('KeyE') }
+          parkingFrames++
+          if (byId('gear').textContent === 'D') {
+            pedals(false,true); tap('Digit6')
+          } else if (d <= 7664 && speed === 0) {
+            pedals(false,true); tap('Digit5')
+          } else pedals(d > 7664 && speed < 1.8, d <= 7664)
+        } else {
+          const limit = Number(byId('speed-limit').textContent)
+          let target = (limit-2)/3.6
+          if ((d > 2690 && d < 2740) || (d > 6710 && d < 6760)) target = 7.7
+          if (Math.abs(d-3140) < 50) target = 4.8
+          const stops = [7680]
+          for (const at of crosswalks) {
+            if (d >= at-31 && !activated.has(at)) activated.set(at,i)
+            if (!activated.has(at) || i-activated.get(at) < 47) stops.push(at-8)
+          }
+          for (const at of lines) {
+            if (d >= at-4 && speed === 0) waited.set(at,(waited.get(at) || 0)+1)
+            if ((waited.get(at) || 0)<12) stops.push(at-3)
+          }
+          for (const stop of stops) if (stop >= d-3) {
+            target = Math.min(target, stop <= d ? 0 : Math.sqrt(3*(stop-d)))
+          }
+          pedals(speed < target, target === 0 || speed > target+0.12)
+        }
+        frame()
+        if (i%80 === 0) await new Promise(resolve => setTimeout(resolve,0))
+      }
+      return { title: byId('title').textContent, duration: byId('description').textContent,
+        grades: byId('exam-grades').textContent, report: byId('exam-runs').textContent,
+        streets: [...streets], parkingFrames, distance: byId('trip').textContent }
+    })
+    if (run.title !== 'Koeajo hyväksytty' || run.streets.length !== 6 || !run.parkingFrames ||
+      (run.grades.match(/· 5/g) || []).length !== 4) throw new Error(JSON.stringify(run))
+    await learner.evaluate(() => {
+      document.querySelector('#exam-runs li:last-child button').click()
+      const timeline = document.getElementById('timeline')
+      timeline.value = String(Number(timeline.max)-1)
+      timeline.dispatchEvent(new Event('input'))
+      window.examFrame()
+    })
+    const replay = await learner.locator('#timestamp').textContent()
+    return { ...run, replay }
+  } finally { await context.close() }
+}
