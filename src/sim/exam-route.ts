@@ -31,7 +31,7 @@ const { spawn, triggers } = examFile
 export function startRoad(seed = examFile.seed, variant: ExamVariant = activeExam): RouteState {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
   const distance = -spawn.z || 0
-  const walkers = examVariants[variant].traffic.pedestrians.map(p => ({ at: p.at, startX: p.x, x: p.x, waitingForCar: false, speed: p.speed + sample * p.speedSpread }))
+  const walkers = examVariants[variant].traffic.pedestrians.map(p => ({ at: route.crosswalkAt.get(p.crosswalk)!, startX: p.x, x: p.x, waitingForCar: false, speed: p.speed + sample * p.speedSpread }))
   return { world: 'exam-road', variant, ...roadPose(distance, spawn.x), distance, speed: spawn.speed, tick: 0,
     pedal: 0, brake: 0, signal: 'off', gaze: 'forward', outcome: 'driving', eventTick: null,
     parking: null, walkers,

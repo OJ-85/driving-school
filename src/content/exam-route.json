@@ -6,104 +6,156 @@
     "street": "Koivukatu",
     "streets": [
       {
-        "at": 0,
+        "from": "koivukatu-start",
+        "to": "lehmustie-turn",
+        "length": 1280,
         "name": "Koivukatu",
         "limit": 30,
-        "cue": "start"
+        "cue": "start",
+        "signAt": 0,
+        "bends": [
+          {
+            "at": 480,
+            "length": 160,
+            "degrees": 34
+          }
+        ],
+        "crosswalks": [
+          {
+            "id": "koivu",
+            "at": 35
+          }
+        ],
+        "stopLines": []
       },
       {
-        "at": 1310,
+        "from": "lehmustie-turn",
+        "to": "koulukatu-turn",
+        "length": 1420,
         "name": "Lehmustie",
         "limit": 40,
-        "cue": "lehmustie"
+        "cue": "lehmustie",
+        "signAt": 30,
+        "bends": [
+          {
+            "at": 0,
+            "length": 58,
+            "degrees": 85
+          },
+          {
+            "at": 760,
+            "length": 170,
+            "degrees": -38
+          }
+        ],
+        "crosswalks": [
+          {
+            "id": "lehmus",
+            "at": 570
+          }
+        ],
+        "stopLines": [
+          1130
+        ]
       },
       {
-        "at": 2740,
+        "from": "koulukatu-turn",
+        "to": "puistotie-turn",
+        "length": 1280,
         "name": "Koulukatu",
         "limit": 30,
-        "cue": "koulukatu"
+        "cue": "koulukatu",
+        "signAt": 40,
+        "bends": [
+          {
+            "at": 0,
+            "length": 80,
+            "degrees": -88
+          }
+        ],
+        "crosswalks": [],
+        "stopLines": [],
+        "schoolGate": 440
       },
       {
-        "at": 4020,
+        "from": "puistotie-turn",
+        "to": "rantatie-turn",
+        "length": 1300,
         "name": "Puistotie",
         "limit": 30,
-        "cue": "puistotie"
+        "cue": "puistotie",
+        "signAt": 40,
+        "bends": [
+          {
+            "at": 0,
+            "length": 80,
+            "degrees": -82
+          },
+          {
+            "at": 470,
+            "length": 210,
+            "degrees": 47
+          }
+        ],
+        "crosswalks": [
+          {
+            "id": "puisto",
+            "at": 910
+          }
+        ],
+        "stopLines": []
       },
       {
-        "at": 5320,
+        "from": "rantatie-turn",
+        "to": "varikkokatu-turn",
+        "length": 1440,
         "name": "Rantatie",
         "limit": 40,
-        "cue": "rantatie"
+        "cue": "rantatie",
+        "signAt": 40,
+        "bends": [
+          {
+            "at": 0,
+            "length": 80,
+            "degrees": -76
+          },
+          {
+            "at": 780,
+            "length": 210,
+            "degrees": -36
+          }
+        ],
+        "crosswalks": [],
+        "stopLines": [
+          1180
+        ]
       },
       {
-        "at": 6760,
+        "from": "varikkokatu-turn",
+        "to": "depot",
+        "length": 960,
         "name": "Varikkokatu",
         "limit": 30,
-        "cue": "varikkokatu"
+        "cue": "varikkokatu",
+        "signAt": 40,
+        "bends": [
+          {
+            "at": 0,
+            "length": 80,
+            "degrees": -88
+          },
+          {
+            "at": 520,
+            "length": 130,
+            "degrees": 40
+          }
+        ],
+        "crosswalks": [],
+        "stopLines": []
       }
     ],
-    "bends": [
-      {
-        "at": 480,
-        "length": 160,
-        "degrees": 34
-      },
-      {
-        "at": 1280,
-        "length": 58,
-        "degrees": 85
-      },
-      {
-        "at": 2040,
-        "length": 170,
-        "degrees": -38
-      },
-      {
-        "at": 2700,
-        "length": 80,
-        "degrees": -88
-      },
-      {
-        "at": 3980,
-        "length": 80,
-        "degrees": -82
-      },
-      {
-        "at": 4450,
-        "length": 210,
-        "degrees": 47
-      },
-      {
-        "at": 5280,
-        "length": 80,
-        "degrees": -76
-      },
-      {
-        "at": 6060,
-        "length": 210,
-        "degrees": -36
-      },
-      {
-        "at": 6720,
-        "length": 80,
-        "degrees": -88
-      },
-      {
-        "at": 7240,
-        "length": 130,
-        "degrees": 40
-      }
-    ],
-    "crosswalks": [
-      35,
-      1850,
-      4890
-    ],
-    "stopLines": [
-      2410,
-      6460
-    ],
-    "schoolGate": 3140
+    "origin": "koivukatu-start",
+    "destination": "depot"
   },
   "weather": "summer-dry",
   "seed": 85,
@@ -113,7 +165,6 @@
     "speed": 0
   },
   "triggers": {
-    "depotAt": 7680,
     "timeLimitSeconds": 2400,
     "walkStartDistance": 32,
     "walkClearDistance": 40,
@@ -127,23 +178,23 @@
       "id": "koivula-exam-route",
       "title": "Koivulan koereitti",
       "brief": "Aja Koivukadulta varikolle. Seuraa päätietä ja liikennemerkkejä. Pysähdy varikon keltaiseen ruutuun ja peruuta sitten siniseen ruutuun.",
-      "overview": "Tarkasta auto ja aja Koivulan läpi varikolle. Asuntoalueen reitti on 7,7 km ja kestää noin 15 minuuttia. Lopuksi peruutat ruutuun. Saat yhteisen palautteen ajon jälkeen. Vaaratilanne keskeyttää ajon.",
+      "overview": "Tarkasta auto ja aja Koivulan läpi varikolle. Asuntoalueen reitti on {distance} km ja kestää noin 15 minuuttia. Lopuksi peruutat ruutuun. Saat yhteisen palautteen ajon jälkeen. Vaaratilanne keskeyttää ajon.",
       "traffic": {
         "pedestrians": [
           {
-            "at": 35,
+            "crosswalk": "koivu",
             "x": 6.1,
             "speed": 1.05,
             "speedSpread": 0.24
           },
           {
-            "at": 1850,
+            "crosswalk": "lehmus",
             "x": 6.1,
             "speed": 1.05,
             "speedSpread": 0.24
           },
           {
-            "at": 4890,
+            "crosswalk": "puisto",
             "x": 6.1,
             "speed": 1.05,
             "speedSpread": 0.24

@@ -1,4 +1,4 @@
-import { examFile, examVariants, type ExamVariant } from '../content/exam-scenarios'
+import { examNetwork, examVariants, type ExamVariant } from '../content/exam-scenarios'
 import { crossingRoad, departureRoad, junctionNetwork, roundaboutNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
 import { junctions, scenario, type State } from '../sim/intersection'
 import { course, drills, type CourseVariant } from '../sim/practice'
@@ -16,7 +16,7 @@ import { defaultLabel, type KeyLabel } from '../controls/bindings'
 
 export function examRoadLesson(variant: ExamVariant) {
   const { title, brief } = examVariants[variant]
-  return { title, brief, kind: 'Koeajo', place: examFile.map.street, area: 'Asuntoalue', scene: title,
+  return { title, brief, kind: 'Koeajo', place: examNetwork.streets[0].name, area: 'Asuntoalue', scene: title,
     finished: 'Varikko saavutettu', collision: 'Koeajo keskeytyi',
     review: 'Tarkastele ajonopeuttasi ja tapahtumia reitin varrella.', other: 'Vastaantuleva liikenne' }
 }
