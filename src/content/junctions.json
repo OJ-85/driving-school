@@ -3,7 +3,19 @@
   "map": {
     "id": "koivula-junction",
     "street": "Koivukatu",
-    "entryZ": 4.1,
+    "junction": "koivukatu-lehmustie",
+    "approach": "etelä",
+    "nodes": [
+      { "id": "etelä", "x": 0, "z": 122.5 },
+      { "id": "pohjoinen", "x": 0, "z": -122.5 },
+      { "id": "itä", "x": 122.5, "z": 0 },
+      { "id": "länsi", "x": -122.5, "z": 0 },
+      { "id": "koivukatu-lehmustie", "x": 0, "z": 0 }
+    ],
+    "streets": [
+      { "name": "Koivukatu", "nodes": ["etelä", "koivukatu-lehmustie", "pohjoinen"], "width": 8.2, "limit": 30 },
+      { "name": "Lehmustie", "nodes": ["länsi", "koivukatu-lehmustie", "itä"], "width": 8.2, "limit": 40 }
+    ],
     "lineZ": 5.5
   },
   "weather": "summer-dry",

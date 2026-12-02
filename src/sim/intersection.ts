@@ -1,4 +1,5 @@
-import { junctionFile } from '../content/road-scenarios'
+import { containsLanePoint, yieldsTo } from '../content/road-network'
+import { junctionFile, junctionNetwork } from '../content/road-scenarios'
 import yieldRight from '../content/yield-right.json'
 import rules from '../content/junction-rules.json'
 import { rapierContact } from './collisions'
@@ -11,7 +12,7 @@ export { yieldRight, rules as junctionRules }
 export { HZ, neutral, type Input } from './vehicle'
 export type Junction = keyof typeof junctions
 export type JunctionEvent = { tick: number, rule: keyof typeof rules, side?: 'left' | 'right', actor?: number }
-export const lineZ = junctionFile.map.lineZ // Approach-side edge of the painted line, in world metres.
+export const lineZ = junctionNetwork.lineZ // Approach-side edge of the painted line, in world metres.
 const halfLength = 2.2
 const dt = 1 / HZ
 const halfConflict = halfLength + 0.9
@@ -22,6 +23,7 @@ interface CrossCar {
   z: number
   speed: number
   cruiseSpeed: number
+  laneFrom: string
   direction: -1 | 1
   yielding: boolean
   following: boolean
@@ -45,10 +47,12 @@ export function start(seed = junctionFile.seed, junction: Junction = 'right'): S
   return {
     world: 'street', junction, tick: 0, ...junctionFile.spawn, heading: 0,
     pedal: 0, brake: 0, look: 0, gaze: 'forward', signal: 'off',
-    traffic: cars.map(car => ({
-      x: car.x + Math.sign(car.x) * sample * car.spawnSpread, z: car.z,
-      direction: car.x > 0 ? -1 : 1, speed: car.speed, cruiseSpeed: car.speed, yielding: false, following: false,
-    })),
+    traffic: cars.map(car => {
+      const lane = junctionNetwork.crossTraffic.find(path => containsLanePoint(path, car))!
+      const cruiseSpeed = Math.min(car.speed, lane.street.limit / 3.6)
+      return { x:car.x - lane.dx*sample*car.spawnSpread, z:car.z, laneFrom:lane.from.id,
+        direction:lane.dx < 0 ? -1 : 1, speed:cruiseSpeed, cruiseSpeed, yielding:false, following:false }
+    }),
     events: [], eventTick: null, stoppedAtLine: false, sawLeft: false, sawRight: false, outcome: 'driving',
   }
 }
@@ -60,7 +64,7 @@ export function step(previous: State, input: Input, useRapier = true): State {
   const frontZ = z - halfLength
   const gaze = gazeTarget(input)
   const definition = junctions[previous.junction]
-  const approaching = previous.z - halfLength >= junctionFile.map.entryZ
+  const approaching = previous.z - halfLength >= junctionNetwork.entryZ
   const sawLeft = previous.sawLeft || (approaching && gaze === 'left')
   const sawRight = previous.sawRight || (approaching && gaze === 'right')
   const control = definition.control
@@ -71,7 +75,7 @@ export function step(previous: State, input: Input, useRapier = true): State {
     if (!events.some(event => event.rule === rule && event.actor === actor)) events = [...events, { tick, rule, side, actor }]
   }
   if (control === 'B6' && !stoppedAtLine && previous.z - halfLength >= lineZ && frontZ < lineZ) record('stop')
-  if (definition.checkBothSides && approaching && frontZ < junctionFile.map.entryZ && !(sawLeft && sawRight)) record('scan')
+  if (definition.checkBothSides && approaching && frontZ < junctionNetwork.entryZ && !(sawLeft && sawRight)) record('scan')
 
   let collision = false
   const traffic = previous.traffic.map((car, index) => {
@@ -91,7 +95,8 @@ export function step(previous: State, input: Input, useRapier = true): State {
     const velocity = yielding || following ? Math.max(0, car.speed - deceleration * dt) : Math.min(car.cruiseSpeed, car.speed + 2 * dt)
     const x = car.x + car.direction * velocity * dt
     const side = car.direction < 0 ? 'right' : 'left'
-    if (yielding && (control !== 'equal' || side === 'right')) record('yield', side, index)
+    const lane = junctionNetwork.incoming.get(car.laneFrom)!
+    if (yielding && yieldsTo(junctionNetwork.player, lane, control)) record('yield', side, index)
     const contact = useRapier
       ? rapierContact({ x: previous.x, z, heading: previous.heading }, x, car.z, 'car', car.direction * Math.PI / 2)
       : inPath && Math.abs(x - previous.x) < halfConflict

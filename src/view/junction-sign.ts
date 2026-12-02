@@ -1,8 +1,9 @@
 import * as T from 'three'
+import { approachMarkings } from '../content/road-network'
 import { lineZ } from '../sim/intersection'
 
 // Original vector geometry. The coloured face points toward the approach (+z).
-export function junctionSign(control: string, obstructed: boolean, signX = 4.65, laneWidth = 4) {
+export function junctionSign(control: string, obstructed: boolean, signX = 4.65, laneWidth = 4.1) {
   const group = new T.Group()
   function box(color: number, x: number, y: number, z: number, w: number, h: number, d: number) {
     const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshStandardMaterial({ color }))
@@ -44,16 +45,16 @@ export function junctionSign(control: string, obstructed: boolean, signX = 4.65,
     const letters = new T.Mesh(new T.PlaneGeometry(0.87, 0.35), new T.MeshBasicMaterial({ map: texture, transparent: true }))
     letters.position.set(signX, 2.52, lineZ + 0.062)
     group.add(letters)
-    box(0xfaf8ef, 2.05, 0.023, lineZ - 0.2, 4.0, 0.018, 0.4)
-  } else {
-    const geometry = new T.BufferGeometry()
-    geometry.setAttribute('position', new T.Float32BufferAttribute([-0.22,0,-0.5, 0,0,0, 0.22,0,-0.5], 3))
-    for (let x = 0.36; x < laneWidth; x += 0.59) {
-      const tooth = new T.Mesh(geometry, new T.MeshBasicMaterial({ color: 0xfaf8ef, side: T.DoubleSide }))
-      tooth.position.set(x, 0.034, lineZ)
-      group.add(tooth)
+  }
+  const vertices: number[] = []
+  for (const polygon of approachMarkings(control, laneWidth, lineZ)) {
+    for (let i=1; i<polygon.length-1; i++) {
+      for (const point of [polygon[0], polygon[i], polygon[i+1]]) vertices.push(point.x, 0.034, point.z)
     }
   }
+  const paint = new T.BufferGeometry()
+  paint.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+  group.add(new T.Mesh(paint, new T.MeshBasicMaterial({color:0xfaf8ef, side:T.DoubleSide})))
   if (obstructed) {
     box(0x806454, -6.9, 1.15, 13.4, 0.25, 2.3, 13.4)
     box(0x806454, -13.1, 1.15, 6.85, 12.5, 2.3, 0.25)

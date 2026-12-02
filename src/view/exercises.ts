@@ -1,5 +1,5 @@
 import { examFile, examVariants, type ExamVariant } from '../content/exam-scenarios'
-import { junctionFile, roadScenarios, steeredFiles } from '../content/road-scenarios'
+import { junctionNetwork, roadScenarios, steeredFiles } from '../content/road-scenarios'
 import { junctions, scenario, type State } from '../sim/intersection'
 import { course, drills, type CourseVariant } from '../sim/practice'
 import { narrowStreet, narrowStreetSteering, behindParkedRow, approachingLastCar, shouldWaitForOncoming, type NarrowStreetState } from '../sim/narrow-street'
@@ -31,7 +31,7 @@ export function schoolLesson(key: SchoolVariant) {
 
 export const exercises = {
   street: {
-    id: scenario.id, title: scenario.title, kind: 'Risteysharjoitus', place: junctionFile.map.street, area: 'Asuntoalue',
+    id: scenario.id, title: scenario.title, kind: 'Risteysharjoitus', place: junctionNetwork.player.street.name, area: 'Asuntoalue',
     scene: 'Koivukadun ja Lehmustien risteys', brief: scenario.brief,
     finished: 'Risteys ylitetty', collision: 'Törmäys risteyksessä',
     review: 'Keltainen auto on sinun. Sininen auto saapuu Koivukadulle oikealta.', other: 'Oikealta tullut',

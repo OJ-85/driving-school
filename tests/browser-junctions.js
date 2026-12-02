@@ -13,6 +13,7 @@ async page => {
     await page.keyboard.up('ArrowUp')
   }
   await choose('Tasa-arvoinen risteys ilman liikennettä')
+  await page.getByLabel('Nopeusrajoitus 30 km/h', {exact:true}).waitFor()
   for (const [key, name] of [['ArrowLeft','Vasemmalle'], ['ArrowRight','Oikealle']]) {
     await page.keyboard.down(key)
     await page.locator('#gaze').filter({ hasText: name }).waitFor()

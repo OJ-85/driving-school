@@ -1,4 +1,5 @@
 import './style.css'
+import { junctionNetwork } from './content/road-scenarios'
 import { HZ, junctions, lineZ, type Input } from './sim/intersection'
 import { createStreet } from './view/street'
 import { postedLimit, schoolZone } from './sim/school-zone'
@@ -393,9 +394,14 @@ function instruments(frame: Session) {
   if (frame.world === 'exam-road') trip.textContent = Math.round(frame.distance).toLocaleString('fi') + ' m'
   speed.textContent = String(Math.round(Math.abs(frame.speed) * 3.6))
   const limit = el('speed-limit')
-  limit.hidden = frame.world !== 'school' && frame.world !== 'exam-road'
-  if (frame.world === 'school' || frame.world === 'exam-road') {
-    const street = frame.world === 'exam-road' ? route.streets[streetIndex(frame.distance + 2.2)] : undefined
+  limit.hidden = frame.world !== 'school' && frame.world !== 'exam-road' && frame.world !== 'street'
+  if (!limit.hidden) {
+    let street
+    if (frame.world === 'exam-road') street = route.streets[streetIndex(frame.distance + 2.2)]
+    if (frame.world === 'street') {
+      const lane = frame.z - 2.2 > junctionNetwork.player.to.z ? junctionNetwork.player : junctionNetwork.through
+      street = lane.street
+    }
     if (street) el('place').textContent = street.name
     limit.textContent = String(street?.limit ?? postedLimit(frame.z))
     limit.setAttribute('aria-label', 'Nopeusrajoitus ' + limit.textContent + ' km/h')

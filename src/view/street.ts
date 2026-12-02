@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions } from '../sim/intersection'
+import { junctionNetwork } from '../content/road-scenarios'
+import type { RoadStrip } from '../content/road-network'
 import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
 import { narrowStreet } from '../sim/narrow-street'
@@ -103,12 +105,21 @@ function tree(world: T.Group, x: number, z: number, size: number, pine: boolean)
   }
 }
 
-function makeWorld(parkingBay = false, passingLane = false) {
+function makeWorld(parkingBay = false, passingLane = false, network?: typeof junctionNetwork) {
   const world = new T.Group()
   box(world, 0x92a775, 0, -0.34, 0, 360, 0.5, 360)
   const asphalt = 0x555f60
-  box(world, asphalt, 0, -0.05, 0, 8.2, 0.1, 245)
-  box(world, asphalt, 0, -0.04, 0, 245, 0.1, 8.2)
+  if (network) {
+    function draw(strip: RoadStrip, color: number, y: number, height: number) {
+      box(world, color, strip.x, y, strip.z, strip.width, height, strip.length).rotation.y = -strip.heading
+    }
+    for (const surface of network.surfaces) draw(surface, asphalt, -0.05, 0.1)
+    for (const walk of network.pavements) draw(walk, 0xbeb9a6, 0.045, 0.13)
+    for (const mark of network.markings) draw(mark, 0xeee9cd, 0.022, 0.018)
+  } else {
+    box(world, asphalt, 0, -0.05, 0, 8.2, 0.1, 245)
+    box(world, asphalt, 0, -0.04, 0, 245, 0.1, 8.2)
+  }
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     if (parkingBay && sx === 1 && sz === 1) {
       const { nearZ, farZ, roadEdge, outerEdge } = departure.map.bay
@@ -123,8 +134,8 @@ function makeWorld(parkingBay = false, passingLane = false) {
       for (let z = 10; z < 104; z += 9) {
         if (Math.abs(z - crossings.map.centerZ) > 3) box(world, 0xeee9cd, 4.1, 0.022, z, 0.11, 0.018, 2.8)
       }
-    } else box(world, 0xbeb9a6, sx * 5.25, 0.045, sz * 54.2, 2.3, 0.13, 100)
-    box(world, 0xbeb9a6, sx * 55.4, 0.045, sz * 5.25, 98, 0.13, 2.3)
+    } else if (!network) box(world, 0xbeb9a6, sx * 5.25, 0.045, sz * 54.2, 2.3, 0.13, 100)
+    if (!network) box(world, 0xbeb9a6, sx * 55.4, 0.045, sz * 5.25, 98, 0.13, 2.3)
     for (let i = 0; i < 6; i++) {
       const distance = 15 + i * 16
       const colors = [0xc28065, 0xe6cc99, 0x9caeaa, 0xb0957f]
@@ -140,7 +151,7 @@ function makeWorld(parkingBay = false, passingLane = false) {
     }
   }
   for (const sign of [-1, 1]) {
-    for (let distance = 10; distance < 115; distance += 9) {
+    if (!network) for (let distance = 10; distance < 115; distance += 9) {
       box(world, 0xeee9cd, 0, 0.022, sign * distance, 0.11, 0.018, 2.8)
       box(world, 0xeee9cd, sign * distance, 0.026, 0, 2.8, 0.018, 0.11)
     }
@@ -398,7 +409,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.bias = -0.0004
-  const street = makeWorld()
+  const street = makeWorld(false, false, junctionNetwork)
+  let otherStreet: T.Group | undefined
   let curbStreet: T.Group | undefined
   const practiceLayouts = new Map<boolean, T.Group>()
   let wideStreet: T.Group | undefined
@@ -467,7 +479,13 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       renderer.setSize(width, height, false)
       camera.aspect = width / height
     }
-    street.visible = state.world === 'street' || state.world === 'cycle-turn' || state.world === 'left-turn' || (state.world === 'crossing' && state.crossing === 'walking')
+    street.visible = state.world === 'street'
+    const usesOtherStreet = state.world === 'cycle-turn' || state.world === 'left-turn' || (state.world === 'crossing' && state.crossing === 'walking')
+    if (usesOtherStreet && !otherStreet) {
+      otherStreet = makeWorld()
+      scene.add(otherStreet)
+    }
+    if (otherStreet) otherStreet.visible = usesOtherStreet
     if (examRoad) examRoad.group.visible = state.world === 'exam-road'
     if (state.world === 'exam-road') {
       sun.target.position.set(state.x, 0, state.z)
@@ -513,7 +531,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       if (control !== 'equal') {
         let sign = signs.get(state.junction)
         if (!sign) {
-          sign = junctionSign(control, obstructed)
+          const width = junctionNetwork.player.street.width/2
+          sign = junctionSign(control, obstructed, width + 0.55, width)
+          sign.position.x = junctionNetwork.player.to.x
           signs.set(state.junction, sign)
           scene.add(sign)
         }
