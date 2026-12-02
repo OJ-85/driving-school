@@ -84,6 +84,11 @@ let accumulator = 0
 let last = 0
 let dirty = true
 let recording = newRecording()
+let developerView: ReturnType<typeof import('./view/developer-view').createDeveloperView> | undefined
+export async function enableDeveloperView() {
+  const { createDeveloperView } = await import('./view/developer-view')
+  developerView = createDeveloperView(() => { dirty = true })
+}
 const review = createReview(() => { dirty = true })
 let archived: { id: string, previous: 'ready' | 'result' } | undefined
 const history = createDriveHistory((record, report, tick) => {
@@ -250,6 +255,7 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
 function resetDrive() {
   recording = newRecording(undefined, exam ? examStages[exam.length].id : path.taskId ?? exercise.value)
   state = startSession(recording.scenarioId, recording.seed)
+  developerView?.reset()
 }
 el('exam-mode').addEventListener('click', () => {
   path.openStandalone()
@@ -428,6 +434,7 @@ function frame(time: number) {
       recording.inputs.push(consumed)
       const wasManual = 'gear' in state
       state = advanceSession(state, consumed, recording.version)
+      developerView?.capture(state)
       if (!wasManual && 'gear' in state) {
         show('drive')
         break
@@ -469,10 +476,12 @@ function frame(time: number) {
     if (mode === 'replay') {
       cockpit.hidden = instrument.hidden = review.camera !== 'driver'
       instruments(review.state)
-      render(review.state, review.camera, true)
+      if (!developerView?.visible) render(review.state, review.camera, true)
+      developerView?.draw(review.state, review.recording, review.frameAt)
     } else {
       instruments(state)
-      render(state, mode === 'ready' ? 'overview' : mode === 'result' || mode === 'self-assessment' ? 'above' : 'driver')
+      if (!developerView?.visible) render(state, mode === 'ready' ? 'overview' : mode === 'result' || mode === 'self-assessment' ? 'above' : 'driver')
+      developerView?.draw(state, recording)
     }
     dirty = false
   }

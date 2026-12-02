@@ -13,6 +13,7 @@ export interface CrossingState extends DriveFrame {
   brake: number
   walkerX: number
   walkSpeed: number
+  waitingForCar: boolean
   stoppedBeside: boolean
   events: { tick: number, rule: Rule }[]
 }
@@ -29,7 +30,7 @@ export function startCrossing(crossing: Crossing, seed: number): CrossingState {
   return {
     world: 'crossing', crossing, tick: 0, ...crossings.spawn, heading: 0,
     pedal: 0, brake: 0, gaze: 'forward', signal: 'off', outcome: 'driving', eventTick: null,
-    walkerX: walker.x, walkSpeed: walker.speed + sample * walker.speedSpread, stoppedBeside: false, events: [],
+    walkerX: walker.x, walkSpeed: walker.speed + sample * walker.speedSpread, waitingForCar: false, stoppedBeside: false, events: [],
   }
 }
 
@@ -67,7 +68,7 @@ export function stepCrossing(previous: CrossingState, input: Input, useRapier = 
   if (contact) record('contact')
   const outcome = contact ? 'collision' : motion.z <= crossings.triggers.finishZ ? 'finished' : tick >= crossings.triggers.timeLimitSeconds * HZ ? 'timeout' : 'driving'
   return {
-    ...previous, ...motion, tick, walkerX, stoppedBeside, events, eventTick: events[0]?.tick ?? null, outcome,
+    ...previous, ...motion, tick, walkerX, waitingForCar: obstructsWalker, stoppedBeside, events, eventTick: events[0]?.tick ?? null, outcome,
     gaze: gazeTarget(input), signal: input.signal ?? previous.signal,
   }
 }

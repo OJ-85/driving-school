@@ -41,6 +41,7 @@
   <header>
     <div class="brand"><i aria-hidden="true"></i>Ajovuoro</div>
     <div class="header-actions">
+      <button id="developer-toggle" type="button" aria-controls="developer-view" aria-pressed="false" hidden>Kehittäjänäkymä</button>
       <button id="open-settings" type="button" aria-haspopup="dialog">Asetukset</button>
       <button id="open-history" type="button" aria-haspopup="dialog">Edistyminen</button>
     </div>
@@ -57,6 +58,17 @@
       <div class="location"><span class="pin" aria-hidden="true"></span> Koivula <span class="divider">/</span> <span id="place">Koivukatu</span><span id="trip" aria-label="Etäisyys lähtöpaikasta" hidden></span></div>
       <div id="cockpit" hidden aria-hidden="true"><div class="wheel"></div></div>
       <div class="instrument" hidden><span id="speed-limit" role="img" hidden></span><span id="indicator" hidden></span><strong id="gear" aria-label="Vaihde" hidden>P</strong><span id="speed">0</span><small>km/h</small></div>
+      <section id="developer-view" aria-label="Kehittäjänäkymä" hidden>
+        <div class="debug-toolbar">
+          <h2>Simulaatiokartta</h2>
+          <label>Rajaus <select id="developer-extent"><option value="local">Auton ympäristö</option><option value="network">Koko tieverkko</option></select></label>
+        </div>
+        <p id="developer-frame"></p>
+        <canvas id="developer-map" role="img" aria-label="Tieverkko, liikkujien suunnat ja sääntötapahtumien sijainnit" aria-describedby="developer-frame developer-legend developer-traffic developer-events"></canvas>
+        <p id="developer-legend"><span>▲ Oma auto</span> <span>→ Liikesuunta</span> <span>● Odottaa tai hidastaa</span> <span>□ Sääntötapahtuma</span></p>
+        <div class="debug-readouts"><section><h3>Liikkujien aikeet</h3><p id="developer-traffic"></p></section>
+          <section><h3>Sääntötapahtumat</h3><p id="developer-events"></p></section></div>
+      </section>
       <div id="scene-error" role="alert" hidden>3D-näkymän avaaminen epäonnistui. Käytä WebGL2:ta tukevaa selainta ja ota laitteistokiihdytys käyttöön.</div>
     </section>
     <aside aria-label="Harjoituksen ohjeet">

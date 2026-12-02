@@ -11,6 +11,7 @@ interface OncomingCar {
   speed: number
   cruise: number
   brakingForPlayer: boolean
+  brakingForLead: boolean
 }
 type Rule = keyof typeof leftTurn.rules
 export interface LeftTurnState extends DriveFrame, Vehicle, Indicators {
@@ -30,7 +31,7 @@ export function startLeftTurn(seed = leftTurn.seed, variant: FileVariant<typeof 
     world: 'left-turn', scenarioId: variant.id, ...leftTurn.spawn, heading: 0, tick: 0, gear: 'D', steering: 0, pedal: 0, brake: 0,
     signal: 'off', cancellationArmed: false, gaze: 'forward', turning: false, turnComplete: false,
     mirrorChecked: false, shoulderChecked: false, events: [], eventTick: null, outcome: 'driving',
-    traffic: variant.traffic.map(car => ({ speed: car.speed, z: car.z - sample * car.spawnSpread, cruise: car.speed, brakingForPlayer: false })),
+    traffic: variant.traffic.map(car => ({ speed: car.speed, z: car.z - sample * car.spawnSpread, cruise: car.speed, brakingForPlayer: false, brakingForLead: false })),
   }
 }
 
@@ -78,7 +79,7 @@ export function stepLeftTurn(prev: LeftTurnState, input: Input, version: 1 | 2 =
     let speed = brakingForPlayer || brakingForLead ? Math.max(0, actor.speed - 5 / HZ) : Math.min(actor.cruise, actor.speed + 2 / HZ)
     speed = Math.min(speed, Math.max(0, (headway - 1) * HZ))
     const z = actor.z + speed / HZ
-    traffic.push({ ...actor, speed, z, brakingForPlayer })
+    traffic.push({ ...actor, speed, z, brakingForPlayer, brakingForLead: !!brakingForLead })
     if (brakingForPlayer) record('yield', i)
     if (roadUserContact(car, leftTurn.map.laneX, z, 'car', version)) {
       record('contact', i)

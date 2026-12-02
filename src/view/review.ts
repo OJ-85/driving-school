@@ -250,6 +250,8 @@ export function createReview(redraw: () => void) {
       if (position >= frames.length - 1) playing = false
       update()
     },
+    frameAt(tick: number) { return frames[tick] },
+    get recording() { return recording },
     get state() { return frames[Math.floor(position)] },
     get camera(): 'above' | 'driver' { return driver ? 'driver' : 'above' },
   }
