@@ -1,5 +1,6 @@
 import { junctions, scenario, type State } from '../sim/intersection'
 import { course } from '../sim/practice'
+import { narrowStreet, narrowStreetSteering, behindParkedRow, approachingLastCar, shouldWaitForOncoming, type NarrowStreetState } from '../sim/narrow-street'
 import { roundabout, roundaboutSteering } from '../sim/roundabout-road'
 import type { RoundaboutState } from '../sim/roundabout'
 import { leftTurn, type LeftTurnState } from '../sim/left-turn'
@@ -36,6 +37,12 @@ export const exercises = {
     scene: 'Koivukadun ja Puistotien yksikaistainen kiertoliittymä', brief: roundabout.brief,
     finished: 'Toinen poistumisliittymä saavutettu', collision: 'Osuma kiertoliittymässä',
     review: 'Tarkastele liittymisväliä ja katso, missä kohdassa näytit poistumismerkin.', other: 'Ympyrässä ajava',
+  },
+  'narrow-street': {
+    id: narrowStreet.id, title: narrowStreet.title, kind: 'Kohtaamisharjoitus', place: 'Pihlajakatu', area: 'Asuntoalue',
+    scene: 'Kapea Pihlajakatu ja kolme pysäköityä autoa', brief: narrowStreet.brief,
+    finished: 'Esteet sivuutettu', collision: 'Osuma Pihlajakadulla',
+    review: 'Vertaa vastaantulevan sijaintia esteeseen ja tarkista oman autosi sivuvara.', other: 'Vastaantuleva auto',
   },
   departure: {
     id: departure.id, title: departure.title, kind: 'Liikkeellelähtö', place: 'Koivukatu', area: 'Asuntoalue',
@@ -101,6 +108,19 @@ export function roundaboutCue(s: RoundaboutState) {
     exit: 'Suorista auto Puistotien oikealle kaistalle.',
   }[s.phase]
   return guide + ' ' + instruction
+}
+
+export function narrowStreetCue(s: NarrowStreetState) {
+  if (s.x >= narrowStreet.spawn.x - 0.35 && s.z > narrowStreet.parkedZ[0] && shouldWaitForOncoming(s)) {
+    return 'Pysy omalla puolellasi ja hidasta. Odota ennen autoriviä, kunnes vastaantuleva on ohittanut sinut.'
+  }
+  const steer = narrowStreetSteering(s)
+  const guide = steer < 0 ? 'Ohjaa vasemmalle (A).' : steer > 0 ? 'Ohjaa oikealle (D).' : 'Vapauta ohjaus.'
+  if (s.returning) return guide + ' Suorista auto oikealle puolelle katua.'
+  if (behindParkedRow(s)) return guide + ' Autorivi ohitettu. Näytä oikeaa vilkkua (X) ja palaa omalle puolellesi.'
+  if (approachingLastCar(s)) return guide + ' Tarkista oikea peili (3) ja katve (E) ennen paluuta.'
+  if (!s.movedOut) return guide + ' Tie vapaa. Tarkista vasen peili (1) ja katve (Q) ja näytä vasenta vilkkua (Z).'
+  return guide + ' Pidä sivuvaraa pysäköityihin autoihin.'
 }
 
 export function departureCue(s: DepartureState) {

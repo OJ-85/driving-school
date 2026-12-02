@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Kohtaaminen kapealla kadulla (MVP-skenaario 11).** Pihlajakadulla on kolme pysäköityä autoa pelaajan puolella ja vastaan ajava auto. Pelaaja arvioi kohtaamisvälin, ohjaa autorivin ohi ja palaa omalle puolelleen. Palaute erittelee vastaantulijan jarrutuksen, kohtaamis- ja sivuvaran, osumat, merkinannon ja paluun. Väistämissääntö perustuu tieliikennelain 30 §:n 2 momenttiin. Harjoituksen omat tilatavoitteet ovat 0,8 m pysäköityyn ja 0,5 m vastaantulevaan autoon. Liikenneopettajan tarkistus on avoin.
+
 **Yksikaistainen kiertoliittymä (MVP-skenaario 10, 4.5 ja 7.8).** Puistoympyrässä on neljä haaraa, keskisaareke sekä B5- ja D2-merkit. Pelaaja ohjaa itse, väistää ympyrässä ajavaa autoa ja poistuu toisesta liittymästä Puistotielle. Palaute ja uusinta erottavat väistämisen, osuman, kiertosuunnan, ajolinjan, väärän poistumisliittymän ja suuntamerkin ajoituksen. Liikenneopettajan tarkistus on avoin.
 
 **Vasen käännös vastaantulevan liikenteen yli (MVP-skenaario 9, osat 6.1, 7.6 ja 7.7).** Pelaaja arvioi kahden suoraan jatkavan auton välin ja ohjaa Lehmustien oikealle kaistalle. Käännöksen palaute erittelee ryhmittymisen, merkinannon, havainnoinnin ja vaikutuksen kumpaankin vastaantulijaan. Uusinnasta voi tarkistaa tapahtumahetken. Väistämissääntö perustuu tieliikennelain 24 §:n 2 momentin 3 kohtaan. Liikenneopettajan tarkistus on avoin.
