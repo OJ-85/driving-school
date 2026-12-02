@@ -1,0 +1,90 @@
+import * as T from 'three'
+import type { State } from '../sim/intersection'
+import { gazeLabels, type Gaze } from '../sim/observation'
+
+// Each mirror looks backwards from its own mounting point. Angles face outward
+// from the longitudinal axis. Flip the sampled image once for mirror handedness.
+const mounts = [
+  { id: 'mirror-left', x: -0.98, y: 1.06, z: -0.6, yaw: -0.36, aspect: 2.55 },
+  { id: 'mirror-center', x: 0, y: 1.4, z: -0.7, yaw: 0, aspect: 3.6 },
+  { id: 'mirror-right', x: 0.98, y: 1.06, z: -0.6, yaw: 0.36, aspect: 2.55 },
+] as const
+
+export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene) {
+  const layer = document.getElementById('mirrors')!
+  const gazeReadout = document.getElementById('gaze')!
+  const quality = document.getElementById('mirror-quality') as HTMLSelectElement
+  const overlay = new T.Scene()
+  const screen = new T.OrthographicCamera(0, 1, 1, 0, 0.1, 10)
+  screen.position.z = 1
+  const mirrors = mounts.map(mount => {
+    const target = new T.WebGLRenderTarget(1, 1)
+    target.texture.repeat.x = -1
+    target.texture.offset.x = 1
+    const camera = new T.PerspectiveCamera(29, mount.aspect, 0.12, 180)
+    const quad = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({
+      map: target.texture, depthTest: false, depthWrite: false, toneMapped: false,
+    }))
+    overlay.add(quad)
+    return { mount, camera, target, quad, frame: document.getElementById(mount.id)! }
+  })
+  let lastLayout = ''
+  let lastTick = -Infinity
+  let lastQuality = ''
+
+  function hide() {
+    layer.hidden = gazeReadout.hidden = true
+    lastLayout = ''
+    lastTick = -Infinity
+  }
+  return {
+    hide,
+    draw(state: State, carX: number, exact: boolean) {
+      const gaze: Gaze = state.gaze
+      const rearView = gaze === 'forward' || gaze.startsWith('mirror-')
+      if (!rearView) hide()
+      gazeReadout.hidden = gaze === 'forward'
+      gazeReadout.textContent = gazeLabels[gaze]
+      if (!rearView) return
+      layer.hidden = false
+      const width = renderer.domElement.clientWidth
+      const height = renderer.domElement.clientHeight
+      const key = [width, height, gaze, quality.value].join(',')
+      const lightweight = quality.value === 'low'
+      if (key !== lastLayout) {
+        const bounds = layer.getBoundingClientRect()
+        screen.right = width
+        screen.top = height
+        screen.updateProjectionMatrix()
+        for (const { mount, frame, quad, target } of mirrors) {
+          frame.classList.toggle('selected', gaze === mount.id)
+          const rect = frame.getBoundingClientRect()
+          quad.scale.set(rect.width, rect.height, 1)
+          quad.position.set(rect.left - bounds.left + rect.width / 2,
+            height - (rect.top - bounds.top + rect.height / 2), 0)
+          if (quality.value !== lastQuality) {
+            const pixels = lightweight ? 160 : 320
+            target.setSize(pixels, Math.round(pixels / mount.aspect))
+          }
+        }
+        lastLayout = key
+        lastQuality = quality.value
+        lastTick = -Infinity
+      }
+      if (exact || state.tick < lastTick || state.tick - lastTick >= (lightweight ? 6 : 3)) {
+        for (const { mount, camera, target } of mirrors) {
+          camera.position.set(carX + mount.x, mount.y, state.z + mount.z)
+          camera.lookAt(camera.position.x + Math.sin(mount.yaw), mount.y - 0.06,
+            camera.position.z + Math.cos(mount.yaw))
+          renderer.setRenderTarget(target)
+          renderer.render(scene, camera)
+        }
+        renderer.setRenderTarget(null)
+        lastTick = state.tick
+      }
+      renderer.autoClear = false
+      renderer.render(overlay, screen)
+      renderer.autoClear = true
+    },
+  }
+}

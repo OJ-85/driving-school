@@ -15,6 +15,12 @@
   <main>
     <section class="viewport" aria-label="Risteyksen 3D-näkymä">
       <canvas aria-label="Koivukadun ja Lehmustien risteys"></canvas>
+      <div id="mirrors" role="group" aria-label="Ohjaamon peilit" hidden>
+        <div class="mirror left" id="mirror-left"><span>Vasen sivupeili</span></div>
+        <div class="mirror center" id="mirror-center"><span>Taustapeili</span></div>
+        <div class="mirror right" id="mirror-right"><span>Oikea sivupeili</span></div>
+      </div>
+      <span id="gaze" hidden></span>
       <div class="location"><span class="pin" aria-hidden="true"></span> Koivula <span class="divider">/</span> Koivukatu</div>
       <div id="cockpit" hidden aria-hidden="true"><div class="wheel"></div></div>
       <div class="instrument" hidden><span id="speed">0</span><small>km/h</small></div>
@@ -44,6 +50,8 @@
           <button type="button" class="secondary" id="camera">Vaihda ohjaamoon</button>
         </div>
         <button type="button" class="secondary" id="jump" hidden>Näytä virhehetki</button>
+        <label for="observations">Katsehavainnot</label>
+        <select id="observations"></select>
       </section>
       <div id="actions">
         <button id="review" type="button" hidden>Katso uusinta</button>
@@ -56,9 +64,13 @@
           <div><dt>Kaasu</dt><dd><kbd>↑</kbd></dd></div>
           <div><dt>Jarru</dt><dd><kbd>↓</kbd></dd></div>
           <div><dt>Katso sivuille</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd></div>
+          <div><dt>Tarkista peilit</dt><dd><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dd></div>
+          <div><dt>Katso olan yli</dt><dd><kbd>Q</kbd> <kbd>E</kbd></dd></div>
           <div><dt>Tauko</dt><dd><kbd>Esc</kbd></dd></div>
         </dl>
         <p>Harjoituksessa auto seuraa omaa kaistaansa. Käytä ajamiseen näppäimistöä.</p>
+        <label for="mirror-quality">Peilien tarkkuus ja päivitys</label>
+        <select id="mirror-quality"><option value="standard">Tavallinen · 20 Hz</option><option value="low">Kevyt · 10 Hz</option></select>
       </section>
       <p class="notice">Peli täydentää ajo-opetusta. Pelitunnit eivät kerrytä lakisääteisiä ajotunteja.</p>
     </aside>

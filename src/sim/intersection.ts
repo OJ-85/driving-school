@@ -1,5 +1,6 @@
 import scenario from '../content/intersection.json'
 import yieldRight from '../content/yield-right.json'
+import { gazeTarget, type Check, type Gaze } from './observation'
 
 export { scenario, yieldRight }
 export const HZ = 60
@@ -12,6 +13,7 @@ export interface Input {
   gas: boolean
   brake: boolean
   look: -1 | 0 | 1
+  check?: Check
 }
 export const neutral: Input = { gas: false, brake: false, look: 0 }
 
@@ -22,6 +24,7 @@ export interface State {
   pedal: number
   brake: number
   look: Input['look']
+  gaze: Gaze
   trafficX: number
   trafficSpeed: number
   eventTick: number | null
@@ -32,7 +35,7 @@ export function start(seed = scenario.seed): State {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
   return {
     tick: 0, z: scenario.player.z, speed: scenario.player.speed,
-    pedal: 0, brake: 0, look: 0,
+    pedal: 0, brake: 0, look: 0, gaze: 'forward',
     trafficX: scenario.traffic.x + sample * scenario.traffic.spawnSpread,
     trafficSpeed: scenario.traffic.speed, eventTick: null, outcome: 'driving',
   }
@@ -64,7 +67,7 @@ export function step(previous: State, input: Input): State {
   else if (z <= scenario.finishZ) outcome = 'finished'
   else if (tick >= HZ * scenario.timeLimitSeconds) outcome = 'timeout'
   return {
-    tick, z, speed, pedal, brake, trafficX, trafficSpeed, look: input.look, outcome,
+    tick, z, speed, pedal, brake, trafficX, trafficSpeed, look: input.look, gaze: gazeTarget(input), outcome,
     eventTick: previous.eventTick ?? (mustBrake || collision ? tick : null),
   }
 }

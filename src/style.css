@@ -54,4 +54,15 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 .wheel{position:absolute;left:35%;width:26%;aspect-ratio:1;border:clamp(.65rem,1.3vw,1.2rem) solid #162321;border-radius:50%;top:-24%}
 #scene-error{position:absolute;top:40%;margin:1.2rem;background:#fff;padding:1rem;border-radius:.5rem}
 [hidden]{display:none!important}
+#mirrors{position:absolute;inset:0;pointer-events:none}
+.mirror{position:absolute;border:.24rem solid #243731;border-radius:.28rem;box-shadow:0 2px 6px #15271d75;width:18%;aspect-ratio:2.55}
+.mirror.center{top:1.2rem;left:50%;transform:translateX(-50%);width:25%;aspect-ratio:3.6}
+.mirror.left,.mirror.right{bottom:19%}.mirror.left{left:1.6%}.mirror.right{right:1.6%}
+.mirror span,#gaze{position:absolute;color:#fff;background:#1a302be8;font-size:.8rem;white-space:nowrap;padding:.16rem .4rem;border-radius:.22rem}
+.mirror span{top:100%;margin-top:.22rem;left:0}.mirror.right span{left:auto;right:0}
+.mirror.selected{border-color:#f5be5d;width:30%}.mirror.center.selected{width:37%}
+#gaze{bottom:13%;left:50%;transform:translateX(-50%)}
+select{display:block;width:100%;margin-top:.28rem;border:1px solid #94a89c;border-radius:.35rem;background:#fff;color:#203e32;font:inherit;padding:.45rem}
+#replay-tools label[for="observations"]{display:block;margin-top:.85rem}
+@media(max-width:980px){.mirror.center{top:3.9rem}}
 @media(max-width:760px){header{height:3.6rem}main{display:flex;flex-direction:column}.viewport{position:relative;height:48svh;min-height:16rem}aside{padding:1.5rem}h1{font-size:2.6rem}#controls{margin:1.2rem 0}.notice{margin-top:1rem}}

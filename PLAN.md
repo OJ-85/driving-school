@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Ohjaamon havainnointi (3.2, 3.3, 3.5).** Kolme erikseen renderöityä peiliä, molemmat olkatarkistukset sekä katseen aikaleimat ovat mukana risteysharjoituksessa ja uusinnassa. Chrome-mittauksessa 2.12.2026 Intel UHD Graphics -koneella 1280 × 720 pikselin pelinäkymä saavutti 60 fps molemmilla peiliasetuksilla (95. prosenttipiste 17 ms). Mittaus kesti viisi sekuntia asetusta kohden pelaajan jarruttaessa ja poikittaisliikenteen jatkaessa ajoa. Chromebookin ja laajemman liikennemaailman mittaukset ovat vielä avoinna.
+
 1. Harjoitusrata ja auton hallinta. Lisää ohjaus, törmäysmalli, P–R–N–D, vilkut, peilit ja havainnoinnin tallennus. Todenna käsittelyharjoitukset, kolme peiliä sekä 720p-suorituskyky kohdekoneella.
 2. Asuntoalue ja tilanteet. Rakenna tieverkosta kaistat, merkit ja merkinnät. Lisää jalankulkijat, pyöräilijät, kiertoliittymä ja loput 12 skenaarion kokonaisuudesta. Liitä jokaiseen sääntöön lähde, tarkistuspäivä sekä rikkova ja puhdas testi.
 3. Opetuspolku ja edistyminen. Kytke tunnit 1–8 tehtäviin, neljän osa-alueen arviointiin, uusintoihin ja versioituun IndexedDB-tallennukseen.
