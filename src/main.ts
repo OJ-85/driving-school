@@ -4,7 +4,7 @@ import { createStreet } from './view/street'
 import { advanceSession, exampleConflict, newRecording, startSession, type Session } from './sim/replay'
 import { course, type PracticeState } from './sim/practice'
 import type { Gear, Signal } from './sim/vehicle'
-import { exercises, exerciseChoices, junctionLesson, departureCue, crossingLesson, crossingCue, turnCue } from './view/exercises'
+import { exercises, exerciseChoices, junctionLesson, departureCue, crossingLesson, crossingCue, turnCue, roundaboutCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
 import { checkKeys } from './sim/observation'
 
@@ -74,7 +74,8 @@ function show(next: Mode) {
     drive: ['Harjoitus käynnissä', lesson.place, drivingCue(state), 'Pidä tauko'],
     paused: ['Harjoitus tauolla', 'Tauko', 'Jatka samasta kohdasta, kun olet valmis.', 'Jatka ajoa'],
     result: ['Ajopalaute', state.outcome === 'timeout' ? 'Aika päättyi'
-      : state.outcome === 'off-route' ? 'Oma kaista ylittyi' : state.outcome === 'collision' ? lesson.collision : lesson.finished,
+      : state.outcome === 'off-route' ? (state.world === 'roundabout' ? 'Reitti keskeytyi' : 'Oma kaista ylittyi')
+      : state.outcome === 'collision' ? lesson.collision : lesson.finished,
       `Ajo kesti ${(state.tick / HZ).toLocaleString('fi', { maximumFractionDigits: 1 })} sekuntia. Voit tarkastella tilannetta kahdesta kuvakulmasta.`, 'Yritä uudelleen'],
     replay: ['Uusinta', 'Oma ajo', lesson.review, 'Palaa palautteeseen'],
   }[next]
@@ -142,6 +143,7 @@ function practiceCue(s: PracticeState) {
 function drivingCue(s: Session) {
   if (s.tick < rejectedGearUntil) return 'Pysäytä auto kokonaan ja valitse vaihde uudelleen jarru pohjassa.'
   if (s.world === 'cycle-turn' || s.world === 'left-turn') return turnCue(s)
+  if (s.world === 'roundabout') return roundaboutCue(s)
   if (s.world === 'course') return practiceCue(s)
   if (s.world === 'departure') return departureCue(s)
   if (s.world === 'crossing') return crossingCue(s)

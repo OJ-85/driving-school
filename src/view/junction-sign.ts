@@ -2,7 +2,7 @@ import * as T from 'three'
 import { lineZ } from '../sim/intersection'
 
 // Original vector geometry. The coloured face points toward the approach (+z).
-export function junctionSign(control: string, obstructed: boolean) {
+export function junctionSign(control: string, obstructed: boolean, signX = 4.65, laneWidth = 4) {
   const group = new T.Group()
   function box(color: number, x: number, y: number, z: number, w: number, h: number, d: number) {
     const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshStandardMaterial({ color }))
@@ -10,7 +10,7 @@ export function junctionSign(control: string, obstructed: boolean) {
     mesh.castShadow = mesh.receiveShadow = true
     group.add(mesh)
   }
-  const signX = 4.65
+
   const stop = control === 'B6'
   box(0x849294, signX, 1.24, lineZ, 0.075, 2.48, 0.075)
   function face(radius: number, color: number, offset: number) {
@@ -48,7 +48,7 @@ export function junctionSign(control: string, obstructed: boolean) {
   } else {
     const geometry = new T.BufferGeometry()
     geometry.setAttribute('position', new T.Float32BufferAttribute([-0.22,0,-0.5, 0,0,0, 0.22,0,-0.5], 3))
-    for (let x = 0.36; x < 4; x += 0.59) {
+    for (let x = 0.36; x < laneWidth; x += 0.59) {
       const tooth = new T.Mesh(geometry, new T.MeshBasicMaterial({ color: 0xfaf8ef, side: T.DoubleSide }))
       tooth.position.set(x, 0.034, lineZ)
       group.add(tooth)
