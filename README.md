@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Avaa **Edistyminen → Koehistoria** nähdäksesi aiemmat koeajosi ja montako olet läpäissyt peräkkäin. Tavoite on kolme hyväksyttyä koeajoa peräkkäin. Valitse koeajo päivämäärän perusteella nähdäksesi ajoajan, tuloksen perusteen sekä omat ja pelin arviot. Jos suljit sivun ennen itsearviointia, voit täydentää sen täällä.
+
 **Asetukset → Opettaja** määrää, mitä ajon aikana näytetään. Oletuksena opettaja kertoo harjoituksessa havaitusta virheestä ja antaa toimintaohjeen. Voit rajata huomautukset vakaviin virheisiin ja vaaratilanteisiin tai kytkeä ne pois. Valinta säilyy selaimessa. Kaikki kirjatut tapahtumat löytyvät ajopalautteesta.
 
 **Asetukset** tallentaa tähän selaimeen kuvan ja peilien laadun, äänenvoimakkuuden sekä ajonäppäimet. Automaattinen kuvanlaatu keventää näkymää, jos peli jää ajon aikana toistuvasti alle 30 kuvan sekuntinopeuden. Voit kytkeä vilkun äänen ja koeajon puheohjeet erikseen pois päältä. Koeajon reittiohjeet näkyvät myös tekstinä.

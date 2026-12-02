@@ -62,8 +62,24 @@ async root => {
       if (await form.getByLabel(area, { exact: true }).inputValue() !== '') throw new Error('New exam reused old choices')
       await form.getByLabel(area, { exact: true }).selectOption('5')
     }
+    await page.evaluate(() => {
+      const original = IDBObjectStore.prototype.put
+      IDBObjectStore.prototype.put = function (value, ...args) {
+        if (this.name === 'exam-attempts' && value.answers) {
+          IDBObjectStore.prototype.put = original
+          this.transaction.abort()
+          return
+        }
+        return original.call(this, value, ...args)
+      }
+    })
     await reveal.click()
     await title('Koeajo hylätty')
+    await page.locator('#exam-save-status').waitFor()
+    await button('Edistyminen').click()
+    await page.locator('#exam-history-status').filter({ hasText: '· 2' }).waitFor()
+    await page.locator('#exam-save-status').waitFor({ state: 'hidden' })
+    await button('Sulje').click()
     await button('Uusi koeajo').click()
     await button('Aloita koeajo').click()
     await page.keyboard.press('Escape')
@@ -71,6 +87,32 @@ async root => {
     await page.locator('#exercise').waitFor()
     await button('Edistyminen').click()
     await page.locator('#history-status').filter({ hasText: 'Ajohistoria on tyhjä' }).waitFor()
-    return 'Interrupted exam, required self-assessment, comparison, replays and fresh retry verified'
+    await page.locator('#exam-history-status').filter({ hasText: '· 2' }).waitFor()
+    await page.locator('#history-exam').selectOption({ index: 1 })
+    const historical = page.locator('#history-exam-grades tr td:first-of-type')
+    if ((await historical.allTextContents()).join() !== expected) throw new Error('History lost submitted answers')
+    await button('Sulje').click()
+    await button('Koeajo').click()
+    await button('Aloita koeajo').click()
+    await button('Päätä tarkastus').click()
+    await button('Aloita osuus').click()
+    await page.keyboard.down('ArrowUp')
+    try { await title('Arvioi oma ajosi') } finally { await page.keyboard.up('ArrowUp') }
+    await page.waitForFunction(async () => {
+      const db = await new Promise(resolve => { const r = indexedDB.open('ajovuoro'); r.onsuccess = () => resolve(r.result) })
+      const count = await new Promise(resolve => { const r = db.transaction('exam-attempts').objectStore('exam-attempts').count(); r.onsuccess = () => resolve(r.result) })
+      db.close()
+      return count === 3
+    })
+    await page.reload()
+    await button('Edistyminen').click()
+    const pending = page.getByRole('form', { name: 'Koeajon itsearviointi' })
+    await pending.waitFor()
+    if (await page.locator('#exam-streak').isVisible() || await page.locator('#history-exam-detail').isVisible()) throw new Error('Premature verdict in history')
+    for (const area of areas) await pending.getByLabel(area, { exact: true }).selectOption('unsure')
+    await pending.getByRole('button', { name: 'Näytä koeajon tulos' }).click()
+    await page.locator('#exam-readiness').filter({ hasText: '0/3' }).waitFor()
+    await page.locator('#history-exam-summary').filter({ hasText: 'keskeytti' }).waitFor()
+    return 'Exam reports, both replays, fresh retry and recovery of pending self-assessment verified'
   } finally { await context.close() }
 }

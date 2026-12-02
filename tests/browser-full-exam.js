@@ -20,7 +20,7 @@ async page => {
       if (match && response.ok()) clips.push(match[1])
     })
     await learner.goto(page.url())
-    const run = await learner.evaluate(async () => {
+    const drive = () => learner.evaluate(async () => {
       const byId = id => document.getElementById(id)
       const frame = () => window.examFrame()
       const key = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true }))
@@ -84,6 +84,16 @@ async page => {
         grades, report: byId('exam-runs').textContent,
         streets: [...streets], parkingFrames, distance: byId('trip').textContent }
     })
+    const clickButton = name => learner.getByRole('button', { name, exact: true }).evaluate(button => button.click())
+    let run
+    for (let count = 1; count <= 3; count++) {
+      run = await drive()
+      await clickButton('Edistyminen')
+      await learner.locator('#exam-readiness').filter({ hasText: count + '/3' }).waitFor()
+      if (await learner.locator('#history-exam option').count() !== count) throw new Error('Exam history count mismatch')
+      await clickButton('Sulje')
+      if (count < 3) await learner.reload()
+    }
     if (run.title !== 'Koeajo hyväksytty' || run.streets.length !== 6 || !run.parkingFrames ||
       run.grades.length !== 4 || run.grades.some(([own, game]) => own !== '1' || game !== '5')) throw new Error(JSON.stringify(run))
     await learner.evaluate(() => {
@@ -95,7 +105,26 @@ async page => {
     })
     const replay = await learner.locator('#timestamp').textContent()
     const expected = ['start','lehmustie','koulukatu','puistotie','rantatie','varikkokatu','arrival','parking']
-    if (clips.join() !== expected.join()) throw new Error('Route audio responses: ' + clips.join())
-    return { ...run, replay, clips }
+    if (clips.join() !== [...expected, ...expected, ...expected].join()) throw new Error('Route audio responses: ' + clips.join())
+    await learner.reload()
+    await clickButton('Edistyminen')
+    await learner.locator('#exam-readiness').filter({ hasText: '3/3 · Tavoite saavutettu' }).waitFor()
+    await clickButton('Sulje')
+    await learner.evaluate(() => {
+      const byId = id => document.getElementById(id)
+      window.examFrame()
+      byId('exam-mode').click(); byId('primary').click(); window.examFrame()
+      document.querySelector('[data-cabin="finish"]').click(); window.examFrame()
+      byId('primary').click(); window.examFrame()
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowUp' }))
+      for (let i = 0; i < 200 && byId('self-assessment').hidden; i++) window.examFrame()
+      if (byId('self-assessment').hidden) throw new Error('Expected interrupted exam')
+      for (const select of byId('self-assessment').querySelectorAll('select')) select.value = '5'
+      byId('self-assessment').requestSubmit()
+    })
+    await clickButton('Edistyminen')
+    await learner.locator('#exam-readiness').filter({ hasText: '0/3' }).waitFor()
+    if (await learner.locator('#history-exam option').count() !== 4) throw new Error('Failed exam not recorded')
+    return { ...run, replay, persistedStreak: 3, afterInterruption: 0 }
   } finally { await context.close() }
 }

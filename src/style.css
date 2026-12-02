@@ -89,8 +89,12 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #feedback p{font-size:.94rem;color:#374d42;margin:.5rem 0}
 #assessment{margin:1rem 0;border-block:1px solid #cdd5cd;padding:.7rem 0}
 #assessment summary{cursor:pointer;font-weight:650}
-#self-assessment label{display:block;font-weight:600;margin-top:.85rem}
-#self-assessment button{width:100%;margin-top:1rem}
+#self-assessment label,#history-reflection label{display:block;font-weight:600;margin-top:.85rem}
+#self-assessment button,#history-reflection button{width:100%;margin-top:1rem}
+#exam-readiness{margin-bottom:0;font-weight:650}
+#exam-streak{accent-color:#29563f;width:min(16rem,100%)}
+#exam-history-picker{margin-top:.8rem}
+#exam-history-status,#history-exam-summary{color:#42594b;font-size:.92rem}
 .exam-comparison{width:100%;border-collapse:collapse;font-size:.92rem;margin:1.2rem 0}
 .exam-comparison caption{text-align:left;font-size:1rem;font-weight:700;margin-bottom:.5rem}
 .exam-comparison th,.exam-comparison td{padding:.45rem .3rem;text-align:left;border-bottom:1px solid #cdd5cd}

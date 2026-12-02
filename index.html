@@ -57,6 +57,7 @@
       <div id="instructor-remark" role="status" aria-atomic="true"></div>
       <p id="storage-notice" role="status" hidden>Selain ei voinut lukea oppituntien aiempia suorituksia.</p>
       <p id="history-save-status" role="status" hidden>Ajohistoriaan tallennus epäonnistui. Suoritus on käytössä tässä ikkunassa. Tallennusta yritetään uudelleen, kun avaat edistymisnäkymän.</p>
+      <p id="exam-save-status" role="status" hidden>Koeajon tallennus on kesken. Pidä sivu auki ja avaa Edistyminen yrittääksesi uudelleen.</p>
       <div id="details" class="details">
         <div><span>Ympäristö</span><strong id="environment">Asuntoalue</strong></div>
         <div><span>Olosuhteet</span><strong>Kesä · kuiva tie</strong></div>
@@ -186,6 +187,29 @@
     <div class="history-heading"><h2 id="history-title">Oma edistyminen</h2>
       <form method="dialog"><button class="secondary" type="submit">Sulje</button></form>
     </div>
+    <section aria-labelledby="exam-history-title">
+      <h3 id="exam-history-title">Koehistoria</h3>
+      <p id="exam-history-status" role="status"></p>
+      <div id="exam-history-content" hidden>
+        <p id="exam-readiness"></p>
+        <progress id="exam-streak" max="3" value="0" aria-labelledby="exam-readiness"></progress>
+        <div id="exam-history-picker" hidden>
+          <label for="history-exam">Valitse koeajo</label><select id="history-exam"></select>
+          <form id="history-reflection" aria-label="Koeajon itsearviointi" hidden>
+            <p>Arvioi jokainen osa-alue asteikolla 1–5 tai valitse ”En osaa arvioida”.</p>
+            <div></div><button type="submit">Näytä koeajon tulos</button>
+          </form>
+          <div id="history-exam-detail" hidden>
+            <p id="history-exam-summary"></p>
+            <table class="exam-comparison">
+              <caption>Koeajon arviot</caption>
+              <thead><tr><th scope="col">Osa-alue</th><th scope="col">Oma arvio</th><th scope="col">Pelin arvio</th></tr></thead>
+              <tbody id="history-exam-grades"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
     <p id="history-status" role="status"></p>
     <div id="history-content" hidden>
       <h3>Osa-alueiden kehitys</h3>

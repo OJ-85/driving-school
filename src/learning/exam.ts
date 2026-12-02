@@ -1,4 +1,5 @@
-import { areas, assess, examFailure, type Grade } from './assessment'
+import { areas, assess, examFailure, type Area, type Grade } from './assessment'
+import { newReportId, newestFirst } from './history'
 import { drills } from '../sim/practice'
 import { route } from '../sim/exam-road'
 import type { Recording, Session } from '../sim/replay'
@@ -28,4 +29,31 @@ export function examVerdict(stages: readonly ExamStageResult[]) {
     ?? (stages.some(stage => stage.outcome !== 'finished') ? 'Annettu tehtävä jäi kesken.' : null)
   const interrupted = danger || stages.some(stage => stage.outcome !== 'finished')
   return { scores, reason, complete: interrupted || stages.length === examStages.length }
+}
+
+export type SelfAssessment = ReadonlyMap<Area, Grade | null>
+export interface ExamAttempt {
+  id: string
+  endedAt: number
+  ticks: number
+  scores: ReturnType<typeof examVerdict>['scores']
+  reason: string | null
+  answers?: SelfAssessment
+}
+
+export function examAttempt(stages: readonly ExamStageResult[]): ExamAttempt {
+  const { scores, reason, complete } = examVerdict(stages)
+  if (!complete) throw new Error('Koeajo on kesken.')
+  return { id: newReportId(), endedAt: Date.now(), scores, reason,
+    ticks: stages.reduce((total, stage) => total + stage.record.inputs.length, 0) }
+}
+
+export function examReadiness(attempts: readonly ExamAttempt[]) {
+  let passed = 0
+  for (const attempt of [...attempts].sort(newestFirst)) {
+    if (!attempt.answers) return null
+    if (attempt.reason !== null) break
+    if (++passed === 3) break
+  }
+  return passed
 }
