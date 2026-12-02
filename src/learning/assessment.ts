@@ -37,6 +37,18 @@ function courseEvent(tick: number, title: string, tip: string, area: Area, sever
 
 function eventsFor(s: Session): RatedEvent[] {
   switch (s.world) {
+    case 'exam-road': {
+      const events = s.events.map(e => {
+        const rule = e.rule === 'stop' ? junctionRules.stop : e.rule === 'yield' || e.rule === 'contact' ? crossings.rules[e.rule] : schoolZone.rules[e.rule]
+        return rated(e.tick, rule, ' · ' + (e.at / 1000).toLocaleString('fi') + ' km')
+      })
+      if (s.parking) {
+        const offset = s.tick - s.parking.tick
+        for (const event of eventsFor(s.parking)) events.push({ ...event, tick: offset + event.tick })
+      }
+      if (s.outcome === 'off-route') events.push(courseEvent(s.tick, 'Saapumisruutu ohitettiin', 'Pysähdy varikon keltaiseen ruutuun.', handling, 'virhe'))
+      return events
+    }
     case 'street': return s.events.map(e => rated(e.tick, junctionRules[e.rule],
       e.side === 'left' ? ' · vasemmalta' : e.side === 'right' ? ' · oikealta' : ''))
     case 'school': return s.events.map(e => rated(e.tick, schoolZone.rules[e.rule],
@@ -81,6 +93,8 @@ type Strengths = Partial<Record<Area, string>>
 function completedSkills(s: Session): Strengths {
   if (s.outcome !== 'finished') return {}
   switch (s.world) {
+    case 'exam-road': return { [handling]: 'Pysäytit auton varikolle ja peruutit pysäköintiruutuun.', [anticipation]: 'Noudatit liikennemerkkejä koko reitillä.',
+      [others]: 'Annoit jalankulkijoille tilaa ja ohitit koulun rauhallisesti.' }
     case 'course':
       switch (s.drill) {
         case 'inspection': return { [self]: 'Teit lähtötarkastuksen loppuun ennen ajoon lähtöä.' }

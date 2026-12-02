@@ -1,6 +1,6 @@
 # Ajovuoro
 
-**Koeajo** avaa neljän tehtävän alkuosuuden. Lähtötarkastusta seuraavat suojatie, koulun ohitus ja peruutus ruutuun. Peli antaa reittiohjeet ja näyttää osa-alueiden arviot sekä tehtävien uusinnat ajon päätyttyä. Koeajon uusinnat ovat katsottavissa saman suorituksen loppupalautteessa. Yhtenäinen 15 minuutin reitti on vielä työn alla.
+**Koeajo** alkaa lähtötarkastuksesta. Aja kuuden asuinkadun kautta varikolle, pysähdy keltaiseen ruutuun ja peruuta siniseen. Kiinteä reitti on 7,68 km ja kestää noin 15 minuuttia ajotavasta riippuen. Kadulla auto seuraa omaa kaistaansa. Varikolla käytät ohjausta ja vaihteita itse. Loppupalautteessa voit tarkistaa neljän osa-alueen arviot ja toistaa koko katuosuuden sekä pysäköinnin samalta aikajanalta.
 
 Suomenkielisen ajoharjoittelupelin ensimmäinen ympäristö on Koivukadun tasa-arvoinen risteys. Aja suoraan risteyksen yli, tarkista sivukadut ja sovita nopeutesi oikealta tulevaan liikenteeseen. Harjoitus käynnistyy selaimen **Aloita harjoitus** -painikkeesta. Ylänuoli käyttää kaasua, alanuoli jarrua ja sivunuolet kääntävät katsetta. Esc keskeyttää ajon tauolle.
 
@@ -65,6 +65,8 @@ playwright-cli run-code --filename tests/browser-lessons.js
 playwright-cli run-code --filename tests/browser-handling-lessons.js
 playwright-cli run-code --filename tests/browser-assessment.js
 playwright-cli run-code --filename tests/browser-history.js
+playwright-cli run-code --filename tests/browser-exam.js
+playwright-cli run-code --filename tests/browser-full-exam.js
 playwright-cli run-code --filename tests/browser-performance.js
 playwright-cli close
 ```

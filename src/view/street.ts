@@ -14,6 +14,9 @@ import { crossings } from '../sim/crossing'
 import { bodyPoint } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
 import { createMirrors } from './mirrors'
+import { roadLabel } from './road-label'
+import { examScenery } from './exam-road'
+import { roadPose, route } from '../sim/exam-road'
 
 type View = 'overview' | 'driver' | 'above'
 const paint = new Map<number, T.MeshStandardMaterial>()
@@ -245,37 +248,10 @@ function schoolGround() {
   }
 
   const scenery = batchWorld(ground)
-  function label(text: string, circle: boolean, x: number, y: number, z: number, w: number, h: number) {
-    const canvas = document.createElement('canvas')
-    canvas.width = 256
-    canvas.height = circle ? 256 : 80
-    const ctx = canvas.getContext('2d')!
-    if (circle) {
-      for (const [radius, color] of [[126, '#bc2324'], [100, '#ffdc4c']] as const) {
-        ctx.fillStyle = color
-        ctx.beginPath()
-        ctx.arc(128, 128, radius, 0, Math.PI * 2)
-        ctx.fill()
-      }
-    } else {
-      ctx.fillStyle = '#294c46'
-      ctx.fillRect(0, 0, 256, 80)
-    }
-    ctx.fillStyle = circle ? '#171a19' : '#ffffff'
-    ctx.font = circle ? 'bold 138px sans-serif' : 'bold 54px sans-serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText(text, 128, canvas.height / 2 + 3)
-    const texture = new T.CanvasTexture(canvas)
-    texture.colorSpace = T.SRGBColorSpace
-    const panel = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: texture, alphaTest: 0.5 }))
-    panel.position.set(x, y, z)
-    scenery.add(panel)
-  }
-  label('KOULU', false, 14, 4.35, gate + 14.55, 4.8, 1.5)
+  roadLabel(scenery, 'KOULU', false, 14, 4.35, gate + 14.55, 4.8, 1.5)
   for (const [z, limit] of [[schoolZone.startZ - 8, schoolZone.outerLimit], [schoolZone.entryZ, schoolZone.schoolLimit], [schoolZone.exitZ, schoolZone.outerLimit]]) {
     box(scenery, 0x788385, edge + 0.55, 1.23, z, 0.09, 2.46, 0.09)
-    label(String(limit), true, edge + 0.55, 2.55, z + 0.06, 0.82, 0.82)
+    roadLabel(scenery, String(limit), true, edge + 0.55, 2.55, z + 0.06, 0.82, 0.82)
   }
   const children = [0xe8a33a, 0x458fa2].map((coat, index) => {
     const child = pedestrian(coat, coat)
@@ -346,10 +322,8 @@ function roundaboutGround() {
   return ground
 }
 
-function practiceGround(steering: boolean) {
+function courseMarkings(steering: boolean) {
   const world = new T.Group()
-  box(world, 0x92a775, 0, -0.33, 0, 360, 0.5, 360)
-  box(world, 0x555f60, 0, -0.05, 0, course.width, 0.1, course.length)
   const zones: [typeof course.stopBay, number][] = steering ? [[course.steeringBay, 0xf3be46]] :
     [[course.stopBay, 0xf3be46], [course.reverseBay, 0x71b9e8]]
   for (const [zone, color] of zones) {
@@ -365,6 +339,14 @@ function practiceGround(steering: boolean) {
     part(world, cone, 0xe17a32, x, 0.37, z, 1, 1, 1)
     part(world, new T.CylinderGeometry(0.115, 0.15, 0.09, 10), 0xfff0ce, x, 0.34, z, 1, 1, 1)
   }
+  return world
+}
+
+function practiceGround(steering: boolean) {
+  const world = new T.Group()
+  box(world, 0x92a775, 0, -0.33, 0, 360, 0.5, 360)
+  box(world, 0x555f60, 0, -0.05, 0, course.width, 0.1, course.length)
+  world.add(courseMarkings(steering))
   for (const s of [-1, 1]) {
     box(world, 0xb9c4bb, s * (course.width / 2 + 0.1), 0.45, 0, 0.2, 0.7, course.length)
     box(world, 0xb9c4bb, 0, 0.45, s * (course.length / 2 + 0.1), course.width, 0.7, 0.2)
@@ -419,10 +401,12 @@ export function createStreet(canvas: HTMLCanvasElement) {
   let narrowGround: T.Group | undefined
   let school: ReturnType<typeof schoolGround> | undefined
   let cycleway: ReturnType<typeof createCycleway> | undefined
+  let examRoad: ReturnType<typeof examScenery> | undefined
+  let pupils: ReturnType<typeof pedestrian>[] = []
   const crossingProps = new Map<string, T.Group>()
   const { person, limbs } = pedestrian()
   scene.add(person)
-  scene.add(sun, street)
+  scene.add(sun, sun.target, street)
   const player = car(0xdf9a36)
   const lamps = [-1, 1].map(side => {
     const pair = new T.Group()
@@ -456,6 +440,14 @@ export function createStreet(canvas: HTMLCanvasElement) {
       camera.aspect = width / height
     }
     street.visible = state.world === 'street' || state.world === 'cycle-turn' || state.world === 'left-turn' || (state.world === 'crossing' && state.crossing === 'walking')
+    if (examRoad) examRoad.group.visible = state.world === 'exam-road'
+    if (state.world === 'exam-road') {
+      sun.target.position.set(state.x, 0, state.z)
+      sun.position.set(state.x - 35, 60, state.z - 26)
+    } else {
+      sun.target.position.set(0, 0, 0)
+      sun.position.set(-35, 60, -26)
+    }
     if (roundGround) roundGround.visible = state.world === 'roundabout'
     if (narrowGround) narrowGround.visible = state.world === 'narrow-street'
     if (school) school.scenery.visible = state.world === 'school'
@@ -465,7 +457,51 @@ export function createStreet(canvas: HTMLCanvasElement) {
     if (wideStreet) wideStreet.visible = false
     for (const model of trafficModels) model.visible = false
     for (const sign of signs.values()) sign.visible = false
-    if (state.world === 'street') {
+    if (state.world === 'exam-road') {
+      if (!examRoad) {
+        examRoad = examScenery(() => crossingFurniture(false), () => batchWorld(courseMarkings(false)))
+        scene.add(examRoad.group)
+        pupils = [0xe8a33a, 0x458fa2].map(coat => {
+          const child = pedestrian(coat, coat)
+          child.person.scale.setScalar(0.78)
+          examRoad!.group.add(child.person)
+          return child
+        })
+      }
+      examRoad.update(state.distance)
+      const gate = roadPose(route.schoolGate)
+      childrenAt(state.schoolTicks, 0.53).forEach(({x, z, stride}, i) => {
+        const child = pupils[i]
+        const position = bodyPoint(gate, x + 0.5, z - schoolZone.gateZ)
+        child.person.position.set(position.x, 0.09, position.z)
+        child.person.rotation.y = Math.PI / 2 - gate.heading
+        for (const {hip, shoulder, side} of child.limbs) {
+          hip.rotation.x = side * stride * 0.38
+          shoulder.rotation.x = -side * stride * 0.34
+        }
+      })
+      const nearest = route.crosswalks.findIndex(at => Math.abs(at-state.distance) < 150)
+      person.visible = nearest >= 0
+      if (person.visible) {
+        const offset = nearest < state.crossing ? -5.4 : nearest === state.crossing ? state.walkerX : crossings.walking.startX
+        const point = roadPose(route.crosswalks[nearest], offset)
+        person.position.set(point.x, 0, point.z)
+        person.rotation.y = Math.PI / 2 - point.heading
+        const stride = Math.sin((crossings.walking.startX - offset) * 5.8)
+        for (const { hip, shoulder, side } of limbs) {
+          hip.rotation.x = side * stride * 0.38
+          shoulder.rotation.x = -side * stride * 0.34
+        }
+      }
+      const travelled = state.tick * 7 / 60
+      const first = Math.ceil((state.distance + travelled - 180 - 320) / 420)
+      for (let n = first; n <= first+1; n++) {
+        const at = n*420 + 180 - travelled
+        if (at < -80 || at > route.finish-65 || Math.abs(state.distance-at) > 320) continue
+        const point = roadPose(at, -1.8)
+        showCar(n-first, point.x, point.z, Math.PI - point.heading)
+      }
+    } else if (state.world === 'street') {
       for (const [i, actor] of state.traffic.entries()) {
         showCar(i, actor.x, actor.z, -actor.direction * Math.PI / 2)
       }
@@ -529,6 +565,7 @@ export function createStreet(canvas: HTMLCanvasElement) {
         scene.add(props)
       }
       props.visible = true
+      person.rotation.y = Math.PI / 2
       person.position.set(state.walkerX, 0, crossings.layout.centerZ)
       const stride = Math.sin((crossings[state.crossing].startX - state.walkerX) * 5.8)
       for (const { hip, shoulder, side } of limbs) {
@@ -575,8 +612,9 @@ export function createStreet(canvas: HTMLCanvasElement) {
       camera.fov = 51
       camera.up.set(0, 0, -1)
       const centerZ = state.world === 'school' ? state.z - 7 : state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
-      camera.position.set(3, Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), centerZ)
-      camera.lookAt(3, 0, centerZ)
+      const point = state.world === 'exam-road' ? state : { x: 3, z: centerZ }
+      camera.position.set(point.x, Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), point.z)
+      camera.lookAt(point.x, 0, point.z)
     } else {
       camera.fov = 44
       const distance = Math.max(1, 1.45 / camera.aspect)

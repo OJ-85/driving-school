@@ -10,6 +10,13 @@ import { departure, type DepartureState } from '../sim/departure'
 
 import { schoolZone } from '../sim/school-zone'
 
+export const examRoadLesson = {
+  title: 'Koivulan koereitti', kind: 'Koeajo', place: 'Koivukatu', area: 'Asuntoalue',
+  scene: 'Koivulan kiinteä koereitti varikolle', brief: 'Aja Koivukadulta varikolle.',
+  finished: 'Varikko saavutettu', collision: 'Koeajo keskeytyi',
+  review: 'Tarkastele ajonopeuttasi ja tapahtumia reitin varrella.', other: 'Vastaantuleva liikenne',
+}
+
 export const exercises = {
   school: {
     id: schoolZone.id, title: schoolZone.title, kind: 'Nopeusharjoitus', place: 'Koulukatu', area: 'Koulun ympäristö',

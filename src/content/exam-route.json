@@ -1,0 +1,27 @@
+{
+  "id": "koivula-exam-route",
+  "streets": [
+    { "at": 0, "name": "Koivukatu", "limit": 30 },
+    { "at": 1310, "name": "Lehmustie", "limit": 40 },
+    { "at": 2740, "name": "Koulukatu", "limit": 30 },
+    { "at": 4020, "name": "Puistotie", "limit": 30 },
+    { "at": 5320, "name": "Rantatie", "limit": 40 },
+    { "at": 6760, "name": "Varikkokatu", "limit": 30 }
+  ],
+  "bends": [
+    { "at": 480, "length": 160, "degrees": 34 },
+    { "at": 1280, "length": 58, "degrees": 85 },
+    { "at": 2040, "length": 170, "degrees": -38 },
+    { "at": 2700, "length": 80, "degrees": -88 },
+    { "at": 3980, "length": 80, "degrees": -82 },
+    { "at": 4450, "length": 210, "degrees": 47 },
+    { "at": 5280, "length": 80, "degrees": -76 },
+    { "at": 6060, "length": 210, "degrees": -36 },
+    { "at": 6720, "length": 80, "degrees": -88 },
+    { "at": 7240, "length": 130, "degrees": 40 }
+  ],
+  "crosswalks": [35, 1850, 4890],
+  "stopLines": [2410, 6460],
+  "schoolGate": 3140,
+  "finish": 7680
+}
