@@ -3,6 +3,7 @@ async page => {
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.reload()
   await page.getByRole('button', { name: 'Aloita harjoitus' }).click()
+  await page.getByRole('button', { name: 'Pidä tauko', exact: true }).waitFor()
   await page.keyboard.down('ArrowDown')
   const mirrors = page.getByRole('group', { name: 'Ohjaamon peilit' })
   await mirrors.waitFor()

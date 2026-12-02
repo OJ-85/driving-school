@@ -44,7 +44,7 @@ export function packReplay(record: Recording): SavedReplay {
 }
 
 export function unpackReplay(saved: SavedReplay): Recording {
-  if (saved.version !== 1 && saved.version !== 2) throw new Error('Uusinnan versio ei ole tuettu.')
+  if (saved.version !== 1 && saved.version !== 2 && saved.version !== 3) throw new Error('Uusinnan versio ei ole tuettu.')
   return { version: saved.version, scenarioId: saved.scenarioId, seed: saved.seed,
     inputs: saved.runs.flatMap(run => Array<Input>(run.ticks).fill(run.input)) }
 }

@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Tien reunasta lähtö, kapea katu ja kiertoliittymä (osa 1.3).** Rapier tarkistaa lähestyvän auton, vastaan tulevan auton, pysäköityjen autojen ja kiertävän auton kosketukset. Kapealla kadulla liian pieni sivuvara tuottaa oman palautteen. Kiertoliittymän ennakoiva jarrutus huomioi kummankin auton asennon. Tallenneversiot 1 ja 2 toistavat harjoitusten osumat alkuperäisillä tapahtumahetkillä. Seuraava viipale kattaa risteävän liikenteen ja suojateiden törmäystarkistukset.
+**Risteävä liikenne ja suojatiet (osa 1.3).** Rapier tarkistaa poikittain ajavan auton korin ja jalankulkijan 25 cm:n säteisen törmäysalueen. Henkilön kosketus auton kulmaan ratkaistaan samalla tavalla avoimella suojatiellä, pysähtyneen auton vieressä ja koereitillä. Uusinta kertoo risteävän auton ja tulosuunnan. Uudet ajot käyttävät näissä tilanteissa tallenneversiota 3. Versiot 1 ja 2 säilyttävät aiemmat osumahetket. Seuraava viipale käsittelee pelin resurssien latausta, välimuistia ja lataustilan näyttämistä (1.4).
+
+**Tien reunasta lähtö, kapea katu ja kiertoliittymä (osa 1.3).** Rapier tarkistaa lähestyvän auton, vastaan tulevan auton, pysäköityjen autojen ja kiertävän auton kosketukset. Kapealla kadulla liian pieni sivuvara tuottaa oman palautteen. Kiertoliittymän ennakoiva jarrutus huomioi kummankin auton asennon. Tallenneversiot 1 ja 2 toistavat harjoitusten osumat alkuperäisillä tapahtumahetkillä.
 
 **Kääntymisharjoitusten törmäystunnistus (osa 1.3).** Oikeassa käännöksessä Rapier tarkistaa pyöräilijän ja vasemmassa käännöksessä kummankin vastaantulevan auton sijainnin jokaisella simulaatioaskeleella. Uusinta säilyttää kosketushetken ja osuman osapuolen. Vanhat ajot toistetaan alkuperäisellä laskennalla.
 

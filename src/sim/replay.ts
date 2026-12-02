@@ -16,7 +16,6 @@ import { narrowStreet, startNarrowStreet, stepNarrowStreet, type NarrowStreetSta
 import { schoolZone, startSchool, stepSchool, type SchoolState } from './school-zone'
 
 import { route } from './exam-road'
-import { usesRapier } from './collisions'
 import { startRoad, stepRoad, type RouteState } from './exam-route'
 
 export type Session = State | PracticeState | DepartureState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState
@@ -40,31 +39,38 @@ export function startSession(id: string, seed: number): Session {
   }
   throw new Error('Tuntematon skenaario.')
 }
-export function advanceSession(state: Session, input: Input, version: Recording['version'] = 2): Session {
+export function advanceSession(state: Session, input: Input, version: Recording['version'] = 3): Session {
   if (state.world === 'exam-road') return stepRoad(state, input, version)
+  const vehicleVersion = version === 1 ? 1 : 2
   if (state.world === 'school') return stepSchool(state, input)
-  if (state.world === 'narrow-street') return stepNarrowStreet(state, input, version)
-  if (state.world === 'roundabout') return stepRoundabout(state, input, version)
-  if (state.world === 'left-turn') return stepLeftTurn(state, input, version)
-  if (state.world === 'cycle-turn') return stepCycleTurn(state, input, version)
-  if (state.world === 'crossing') return stepCrossing(state, input)
-  if (state.world === 'departure') return stepDeparture(state, input, version)
-  return state.world === 'course' ? stepPractice(state, input, version) : step(state, input)
+  if (state.world === 'narrow-street') return stepNarrowStreet(state, input, vehicleVersion)
+  if (state.world === 'roundabout') return stepRoundabout(state, input, vehicleVersion)
+  if (state.world === 'left-turn') return stepLeftTurn(state, input, vehicleVersion)
+  if (state.world === 'cycle-turn') return stepCycleTurn(state, input, vehicleVersion)
+  if (state.world === 'crossing') return stepCrossing(state, input, version === 3)
+  if (state.world === 'departure') return stepDeparture(state, input, vehicleVersion)
+  return state.world === 'course' ? stepPractice(state, input, vehicleVersion) : step(state, input, version === 3)
 }
 
 export interface Recording {
-  version: 1 | 2
+  version: 1 | 2 | 3
   scenarioId: string
   seed: number
   inputs: Input[]
 }
 
+const vehicleScenarios = new Set([course.id, drills.steering.id, drills.stop.id, drills.reverse.id,
+  cycleTurn.id, leftTurn.id, departure.id, narrowStreet.id, roundabout.id])
+const crossingScenarios = new Set([scenario.id, ...Object.values(junctions).filter(j => j.traffic.length).map(j => j.id),
+  crossings.walking.id, crossings.screened.id, route.id])
+
 export function newRecording(seed = scenario.seed, scenarioId = scenario.id): Recording {
-  return { version: usesRapier(scenarioId) ? 2 : 1, scenarioId, seed, inputs: [] }
+  const version = crossingScenarios.has(scenarioId) ? 3 : vehicleScenarios.has(scenarioId) ? 2 : 1
+  return { version, scenarioId, seed, inputs: [] }
 }
 
 export function reconstruct(record: Recording) {
-  if (record.version !== 1 && record.version !== 2) {
+  if (record.version !== 1 && record.version !== 2 && record.version !== 3) {
     throw new Error('Tuntematon uusintaversio tai skenaario.')
   }
   const frames = [startSession(record.scenarioId, record.seed)]

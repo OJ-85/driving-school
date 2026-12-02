@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { prepareCollisions } from '../src/sim/collisions'
 import { crossings, crossingEdge, startCrossing, stepCrossing, vanFront, type Crossing, type CrossingState } from '../src/sim/crossing'
 import { neutral, type Input } from '../src/sim/vehicle'
 import { newRecording, reconstruct } from '../src/sim/replay'
+
+beforeAll(prepareCollisions)
 
 const gas = { ...neutral, gas: true }
 const brake = { ...neutral, brake: true }

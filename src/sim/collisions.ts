@@ -1,16 +1,7 @@
-import course from '../content/practice-course.json'
-import drills from '../content/handling-drills.json'
-import examRoute from '../content/exam-route.json'
-import cycleTurn from '../content/cycle-turn.json'
-import leftTurn from '../content/left-turn.json'
-import departure from '../content/curb-departure.json'
 import narrowStreet from '../content/narrow-street.json'
-import roundabout from '../content/roundabout.json'
 import { overlapsRoadUser, type Pose } from './vehicle'
 
-const scenarios = new Set([course.id, drills.steering.id, drills.stop.id, drills.reverse.id,
-  examRoute.id, cycleTurn.id, leftTurn.id, departure.id, narrowStreet.id, roundabout.id])
-export const usesRapier = (scenarioId: string) => scenarios.has(scenarioId)
+export const pedestrianRadius = 0.25
 
 const car = { x: 0.9, y: 2.2 }
 const footprints = {
@@ -22,7 +13,7 @@ async function initialize() {
   const R = await import('@dimforge/rapier2d-deterministic-compat')
   await R.init()
   const box = ({ x, y }: typeof car) => new R.Cuboid(x, y)
-  return { R, car: box(car), bicycle: box(footprints.bicycle),
+  return { R, car: box(car), bicycle: box(footprints.bicycle), pedestrian: new R.Ball(pedestrianRadius),
     meetingSpace: box(footprints.meetingSpace), parkedSpace: box(footprints.parkedSpace) }
 }
 let engine: Awaited<ReturnType<typeof initialize>> | undefined
@@ -49,6 +40,10 @@ export function roadUserContact(pose: Pose, x: number, z: number, kind: keyof ty
     }
     return overlapsRoadUser(pose, x, z, half.x, half.y)
   }
+  return rapierContact(pose, x, z, kind, heading)
+}
+
+export function rapierContact(pose: Pose, x: number, z: number, kind: keyof typeof footprints | 'pedestrian', heading = 0) {
   const shapes = collisionEngine()
   return shapes.car.intersectsShape({ x: pose.x, y: pose.z }, pose.heading, shapes[kind], { x, y: z }, heading)
 }

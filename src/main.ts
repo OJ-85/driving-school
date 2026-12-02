@@ -123,27 +123,33 @@ try {
   console.error(error)
 }
 
-function preparePhysics() {
+async function preparePhysics() {
   const notice = el('physics-loading')
   const retry = el('retry-physics')
-  const waiting = mode === 'ready' && recording.version === 2 && !collisionsReady() && !!render
+  const waiting = mode === 'ready' && recording.version !== 1 && !collisionsReady() && !!render
   primary.disabled = !render || waiting
   notice.hidden = !waiting
   retry.hidden = true
-  if (!waiting) return
+  if (!waiting) return true
+  const requested = recording
   notice.textContent = 'Ladataan törmäystunnistusta…'
-  prepareCollisions().then(() => {
+  try {
+    await prepareCollisions()
+    if (mode !== 'ready' || recording !== requested) return false
     notice.hidden = true
     primary.disabled = !render
-  }).catch(() => {
-    if (mode !== 'ready' || recording.version !== 2) return
-    notice.textContent = 'Törmäystunnistuksen lataaminen epäonnistui.'
-    retry.hidden = false
-  })
+    return true
+  } catch {
+    if (mode === 'ready' && recording === requested) {
+      notice.textContent = 'Törmäystunnistuksen lataaminen epäonnistui.'
+      retry.hidden = false
+    }
+    return false
+  }
 }
 el('retry-physics').addEventListener('click', preparePhysics)
 
-function show(next: Mode) {
+function show(next: Mode, preloadPhysics = true) {
   sound.stop()
   media.resetSample()
   if (next === 'drive' && media.value.volume && (media.value.navigation || media.value.indicators)) sound.activate()
@@ -202,7 +208,7 @@ function show(next: Mode) {
   el('exam-mode').setAttribute('aria-pressed', String(!!exam))
   el('exam-report').hidden = !exam || next !== 'result'
   if (exam && !archived) renderExam(next, exam)
-  preparePhysics()
+  if (preloadPhysics) void preparePhysics()
 }
 
 function renderExam(next: Mode, stages: ExamStageResult[]) {
@@ -264,7 +270,7 @@ el('leave').addEventListener('click', () => {
   if (el('exercise-picker').hidden) el('lesson').focus()
   else exercise.focus()
 })
-primary.addEventListener('click', () => {
+primary.addEventListener('click', async () => {
   if (mode === 'replay' && archived) {
     const { id, previous } = archived
     archived = undefined
@@ -278,6 +284,9 @@ primary.addEventListener('click', () => {
       resetDrive()
       show('ready')
       return
+    }
+    if (mode === 'ready' && recording.version !== 1 && !collisionsReady()) {
+      if (!await preparePhysics() || document.hidden || document.querySelector('dialog[open]')) return
     }
     if (mode !== 'paused') resetDrive()
     show('drive')
@@ -469,5 +478,6 @@ function frame(time: number) {
   }
   requestAnimationFrame(frame)
 }
-show('ready')
+// The landing screen and legacy archives can be used without the physics download.
+show('ready', false)
 requestAnimationFrame(frame)

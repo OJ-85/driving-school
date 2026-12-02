@@ -2,6 +2,7 @@
 async page => {
   await page.reload()
   await page.getByRole('button', { name: 'Aloita harjoitus' }).click()
+  await page.getByRole('button', { name: 'Pidä tauko', exact: true }).waitFor()
   await page.keyboard.press('Escape')
   await page.getByRole('heading', { name: 'Tauko', exact: true }).waitFor()
   await page.getByRole('button', { name: 'Jatka ajoa' }).click()

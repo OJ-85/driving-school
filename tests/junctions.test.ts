@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { prepareCollisions } from '../src/sim/collisions'
 import { HZ, junctions, lineZ, neutral, start, step, type Input, type State } from '../src/sim/intersection'
 import { newRecording, reconstruct } from '../src/sim/replay'
+
+beforeAll(prepareCollisions)
 
 function drive(key: keyof typeof junctions, control: (s: State) => Input) {
   let state = start(85, key)
