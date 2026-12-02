@@ -1,6 +1,8 @@
 import type { Check, Gaze } from './observation'
 
 export const HZ = 60
+export const halfWheelTrack = 0.86
+export const axlePositions = [-1.32, 1.35] as const
 export type Gear = 'P' | 'R' | 'N' | 'D'
 export type Signal = 'off' | 'left' | 'right'
 export type CabinAction = 'door' | 'belt' | 'seat-low' | 'seat-middle' | 'seat-high' | 'finish'

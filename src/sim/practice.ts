@@ -2,7 +2,7 @@ import { courseFile, course, drills, type CourseVariant, type Drill } from '../c
 import { roadScenarios } from '../content/road-scenarios'
 import { brakingSurfaces, type BrakingSurface, type EntrySpeed } from '../content/braking-surfaces'
 import { courseContact, gateCones } from './course-collisions'
-import { advanceCorner, type CornerRun } from './corner-course'
+import { advanceCorner, rutContact, type CornerRun } from './corner-course'
 import { gazeTarget } from './observation'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Vehicle, type Input, type Pose } from './vehicle'
 
@@ -49,11 +49,12 @@ export interface PracticeState extends DriveFrame, Vehicle, Indicators {
   contact: 'edge' | 'cone' | null
 }
 export function startPractice(variant: CourseVariant = 'combined', entryKmh: EntrySpeed = 30): PracticeState {
-  const { task: drill, start: spawn, surface } = roadScenarios.courseById.get(drills[variant].id)!
+  const { task: drill, start: spawn, surface, rutted } = roadScenarios.courseById.get(drills[variant].id)!
+  const rutStart = rutted ? {ruts: {...rutContact({...spawn,heading:0}), firstChange:null}} : {}
   const braking = drill === 'braking' && surface ? { surface, entryKmh, startTick: null, startSpeed: 0, beforeBrake: 0, afterBrake: 0 } : null
   return {
     world: 'course', drill, variant, surface, braking, x: spawn.x, z: spawn.z, heading: 0, speed: surface ? entryKmh / 3.6 : 0, tick: 0, gaze: 'forward',
-    cornerRun: drill === 'corner' ? {entry:null, edge:null} : null,
+    cornerRun: drill === 'corner' ? {entry:null, edge:null, ...rutStart} : null,
     gatesPassed: 0, avoidanceStart: null, sawMirror: false, sawShoulder: false, uncheckedReverseTick: null,
     cabin: { door: false, belt: false, seat: null, mirrors: [] },
     gear: surface ? 'D' : 'P', steering: 0, pedal: 0, brake: 0, phase: drill === 'reverse' ? 'reverse' : 'forward', reverseEntry: false,
@@ -121,7 +122,7 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
   const tick = previous.tick + 1
   const run = previous.braking
   const avoidance = previous.drill === 'avoidance'
-  const grip = previous.surface ? brakingSurfaces[previous.surface].deceleration : undefined
+  const grip = previous.cornerRun?.ruts?.grip ?? (previous.surface ? brakingSurfaces[previous.surface].deceleration : undefined)
   const pose = moveVehicle(previous, input, grip === undefined ? undefined : grip - 0.45,
     run ? Math.max(9, run.entryKmh / 3.6) : undefined, avoidance || previous.cornerRun ? grip : undefined)
   if (previous.cornerRun) {

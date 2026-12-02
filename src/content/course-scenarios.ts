@@ -67,6 +67,10 @@ export function readCourseScenarios(file: typeof courseFile, ids: Set<string>) {
   const corner = map.corner
   requireField(Object.values(corner).every(n => Number.isFinite(n)) && corner.laneWidth > 2.2 &&
     corner.radius > corner.laneWidth && corner.approach > 5 && corner.finishX > 5, label + 'corner')
+  const ruts = map.ruts
+  requireField(Object.values(ruts).every(n => Number.isFinite(n) && n > 0) && ruts.depth < ruts.shoulderWidth &&
+    ruts.floorWidth + 2 * ruts.shoulderWidth < ruts.spacing &&
+    ruts.spacing + ruts.floorWidth + 2 * ruts.shoulderWidth < corner.laneWidth, label + 'ruts')
   const avoidance = map.avoidance
   requireField(Number.isFinite(avoidance.length) && Number.isFinite(avoidance.gateWidth) && avoidance.gateWidth > 2.28 && avoidance.gates.length === 2 &&
     avoidance.gates.every((g, i) => inside(g.x, g.z, avoidance.gateWidth / 2, 4.4, avoidance.length) && (!i || avoidance.gates[i - 1].z > g.z)) &&
@@ -80,6 +84,8 @@ export function readCourseScenarios(file: typeof courseFile, ids: Set<string>) {
     requireField(!!task, id + '.task')
     const surface = 'surface' in variant && isBrakingSurface(variant.surface) ? variant.surface : null
     requireField(task === 'braking' || task === 'avoidance' || task === 'corner' ? surface !== null : !('surface' in variant), id + '.surface')
+    const rutted = 'rutted' in variant
+    if (rutted) requireField(variant.rutted === true && task === 'corner' && surface === 'snow', id + '.rutted')
     const start = startingPoint(variant.startAt, file)
     requireField(!!start && Number.isFinite(start.x) && Number.isFinite(start.z) &&
       (task === 'corner' ? variant.startAt === 'cornerStart' : Math.abs(start.x) + 0.9 < map.width / 2 &&
@@ -97,6 +103,6 @@ export function readCourseScenarios(file: typeof courseFile, ids: Set<string>) {
         !lessonNumbers.has(lesson.number) && text(lesson.goal), id + '.lesson')
       lessonNumbers.add(lesson.number)
     }
-    return [id, { key, task, start, surface }] as const
+    return [id, { key, task, start, surface, rutted }] as const
   }))
 }

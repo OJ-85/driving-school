@@ -6,6 +6,7 @@
     "width": 30,
     "length": 48,
     "corner": { "radius": 17, "laneWidth": 5.5, "approach": 33, "finishX": 14 },
+    "ruts": { "spacing": 1.72, "floorWidth": 0.38, "shoulderWidth": 0.12, "depth": 0.035 },
     "avoidance": {
       "length": 80,
       "gateWidth": 5.2,
@@ -276,6 +277,18 @@
       "traffic": [],
       "goals": { "Ajoneuvon käsittely": "Ajoit kaarteen reunaviivojen välissä ja suoristit auton poistumissuoralle." },
       "summary": "Ajoit oikean kaarteen loppuun omalla kaistalla ja ylitit maaliviivan."
+    },
+    "cornerRuts": {
+      "id": "course-corner-ruts",
+      "title": "Kaarreajo polanneurissa",
+      "brief": "Kaksi jäistä ajouraa kulkee lumisen kaarteen läpi. Sovita tulonopeus ja pidä auto kaistalla. Pito muuttuu sen mukaan, missä kunkin renkaan kosketuskohta on.",
+      "task": "corner",
+      "surface": "snow",
+      "rutted": true,
+      "startAt": "cornerStart",
+      "traffic": [],
+      "goals": { "Ajoneuvon käsittely": "Sovitit nopeuden ja ohjauksen uraisen kaarteen pitoon." },
+      "summary": "Ajoit polanneurien kaarteen läpi ja ylitit maaliviivan omalla kaistalla."
     },
     "reverse": {
       "id": "course-reverse",

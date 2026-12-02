@@ -196,7 +196,7 @@ function show(next: Mode, preloadPhysics = true) {
   document.querySelector('canvas')!.setAttribute('aria-label', lesson.scene)
   el('environment').textContent = lesson.area
   const surface = visible.world === 'course' ? visible.surface : visible.world === 'street' && junctionWinter(visible.junction) ? 'snow' : 'dry'
-  el('conditions').textContent = brakingSurfaces[surface ?? 'dry'].conditions
+  el('conditions').textContent = visible.world === 'course' && visible.cornerRun?.ruts ? 'Talvi · jäiset polanneurat' : brakingSurfaces[surface ?? 'dry'].conditions
   el('steer-keys').hidden = el('gear-keys').hidden = !manualSteering
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
@@ -384,8 +384,9 @@ new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canva
 
 function practiceCue(s: PracticeState) {
   if (s.cornerRun) {
-    if (!s.cornerRun.entry) return 'Sovita nopeus ennen oikeaa kaarretta. Kaarteeseen ' + Math.max(0, Math.round(s.z)) + ' m.'
-    return s.x < 0 ? 'Seuraa oikeaa kaarretta reunaviivojen välissä.' : 'Suorista auto ja jatka maaliviivan yli.'
+    const contact = s.cornerRun.ruts ? ' Urapohjalla ' + s.cornerRun.ruts.onFloor + '/4 rengasta.' : ''
+    if (!s.cornerRun.entry) return 'Sovita nopeus ennen oikeaa kaarretta. Kaarteeseen ' + Math.max(0, Math.round(s.z)) + ' m.' + contact
+    return (s.x < 0 ? 'Seuraa oikeaa kaarretta reunaviivojen välissä.' : 'Suorista auto ja jatka maaliviivan yli.') + contact
   }
   if (s.drill === 'avoidance') {
     const gate = course.avoidance.gates[s.gatesPassed]

@@ -1,7 +1,7 @@
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import { priorityRoad } from '../content/priority-road'
 import { practiceTrack } from '../content/course-scenarios'
-import { cornerPavement, cornerEdges, cornerFinish } from '../content/corner-track'
+import { cornerPavement, cornerInner, cornerOuter, cornerEdges, cornerFinish, cornerRuts, ruts } from '../content/corner-track'
 import { brakingSurfaces, isBrakingSurface, type BrakingSurface } from '../content/braking-surfaces'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -17,7 +17,7 @@ import { roundaboutSigns } from './roundabout-signs'
 import { createCycleway } from './cycleway'
 import { course, gateCones } from '../sim/practice'
 import { crossings } from '../sim/crossing'
-import { bodyPoint } from '../sim/vehicle'
+import { axlePositions, bodyPoint, halfWheelTrack } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
 import { createMirrors } from './mirrors'
 import { roadLabel } from './road-label'
@@ -59,9 +59,9 @@ function car(color: number) {
     box(group, color, side * 0.742, 1.08, 0.2, 0.04, 0.58, 0.12)
     box(group, 0xffe6ae, side * 0.62, 0.76, -2.21, 0.4, 0.17, 0.04)
     box(group, 0xbc4538, side * 0.65, 0.76, 2.21, 0.35, 0.16, 0.04)
-    for (const z of [-1.32, 1.35]) {
+    for (const z of axlePositions) {
       const wheel = new T.CylinderGeometry(0.35, 0.35, 0.19, 10)
-      part(group, wheel, 0x253037, side * 0.86, 0.35, z, 1, 1, 1).rotation.z = Math.PI / 2
+      part(group, wheel, 0x253037, side * halfWheelTrack, 0.35, z, 1, 1, 1).rotation.z = Math.PI / 2
     }
   }
   return group
@@ -401,12 +401,41 @@ function courseMarkings(layout: CourseLayout, track = practiceTrack()) {
   return world
 }
 
-function cornerGround(surface: BrakingSurface) {
+function ruttedPavement(world: T.Group) {
+  function band(left: typeof cornerInner, right: typeof cornerInner, leftY: number, rightY: number, color: number) {
+    const positions: number[] = [], indices: number[] = []
+    left.forEach((p,i) => {
+      positions.push(p.x,leftY,p.z, right[i].x,rightY,right[i].z)
+      const n = i*2
+      if (i < left.length-1) indices.push(n,n+2,n+1, n+1,n+2,n+3)
+    })
+    const geometry = new T.BufferGeometry()
+    geometry.setAttribute('position', new T.Float32BufferAttribute(positions,3))
+    geometry.setIndex(indices)
+    geometry.computeVertexNormals()
+    part(world,geometry,color,0,0,0,1,1,1)
+  }
+
+  let previous = cornerInner
+  for (const rut of cornerRuts) {
+    band(previous,rut.innerLip,0,0,brakingSurfaces.snow.color)
+    band(rut.innerLip,rut.innerFloor,0,-ruts.depth,0xaabdc1)
+    band(rut.innerFloor,rut.outerFloor,-ruts.depth,-ruts.depth,0x829fae)
+    band(rut.outerFloor,rut.outerLip,-ruts.depth,0,0xaabdc1)
+    previous = rut.outerLip
+  }
+  band(previous,cornerOuter,0,0,brakingSurfaces.snow.color)
+}
+
+function cornerGround(surface: BrakingSurface, rutted: boolean) {
   const world = new T.Group()
   const winter = surface === 'snow' || surface === 'ice'
-  box(world, winter ? 0xe4e9e9 : 0x92a775, 0, -0.3, 0, 360, 0.5, 360)
-  const shape = new T.Shape(cornerPavement.map(p => new T.Vector2(p.x, -p.z)))
-  part(world, new T.ShapeGeometry(shape), brakingSurfaces[surface].color, 0, 0, 0, 1, 1, 1).rotation.x = -Math.PI / 2
+  box(world, winter ? 0xe4e9e9 : 0x92a775, 0, -0.3 - (rutted ? ruts.depth : 0), 0, 360, 0.5, 360)
+  if (rutted) ruttedPavement(world)
+  else {
+    const shape = new T.Shape(cornerPavement.map(p => new T.Vector2(p.x, -p.z)))
+    part(world, new T.ShapeGeometry(shape), brakingSurfaces[surface].color, 0, 0, 0, 1, 1, 1).rotation.x = -Math.PI / 2
+  }
   for (const mark of [...cornerEdges, cornerFinish]) {
     const color = mark === cornerFinish ? 0xe6a923 : winter ? 0x3c5965 : 0xf2eed9
     box(world, color, mark.x, 0.016, mark.z, mark.width, 0.028, mark.length).rotation.y = -mark.heading
@@ -681,9 +710,10 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     const avoidance = state.world === 'course' && state.drill === 'avoidance'
     const track = practiceTrack(state.world === 'course' ? state.braking?.entryKmh : undefined, avoidance)
     const cornering = state.world === 'course' && state.drill === 'corner'
-    const layoutKey = layout + '-' + track.length + (cornering ? '-corner' : avoidance ? '-avoidance' : '')
+    const rutted = state.world === 'course' && !!state.cornerRun?.ruts
+    const layoutKey = layout + '-' + track.length + (rutted ? '-ruts' : cornering ? '-corner' : avoidance ? '-avoidance' : '')
     if (layout && !practiceLayouts.has(layoutKey)) {
-      const ground = cornering && isBrakingSurface(layout) ? cornerGround(layout) : practiceGround(layout, track)
+      const ground = cornering && isBrakingSurface(layout) ? cornerGround(layout, rutted) : practiceGround(layout, track)
       practiceLayouts.set(layoutKey, ground)
       scene.add(ground)
     }
