@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions } from '../sim/intersection'
-import { junctionNetwork } from '../content/road-scenarios'
+import { crossingRoad, junctionNetwork } from '../content/road-scenarios'
 import type { RoadStrip } from '../content/road-network'
 import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
@@ -20,7 +20,7 @@ import { roadLabel } from './road-label'
 import { examScenery } from './exam-road'
 import { examVariants } from '../content/exam-scenarios'
 import { visibleOncoming } from '../sim/exam-route'
-import { roadPose, route } from '../sim/exam-road'
+import { examCrosswalk, roadPose, route } from '../sim/exam-road'
 
 type View = 'overview' | 'driver' | 'above'
 const paint = new Map<number, T.MeshStandardMaterial>()
@@ -105,7 +105,7 @@ function tree(world: T.Group, x: number, z: number, size: number, pine: boolean)
   }
 }
 
-function makeWorld(parkingBay = false, passingLane = false, network?: typeof junctionNetwork) {
+function makeWorld(parkingBay = false, network?: Pick<typeof junctionNetwork, 'surfaces' | 'pavements' | 'markings'>, extraLaneWidth = 0) {
   const world = new T.Group()
   box(world, 0x92a775, 0, -0.34, 0, 360, 0.5, 360)
   const asphalt = 0x555f60
@@ -128,12 +128,6 @@ function makeWorld(parkingBay = false, passingLane = false, network?: typeof jun
       }
       box(world, asphalt, (roadEdge + outerEdge) / 2, -0.05, (nearZ + farZ) / 2, outerEdge - roadEdge, 0.1, farZ - nearZ)
       for (let z = nearZ + 1; z < farZ; z += 3) box(world, 0xeee9cd, roadEdge, 0.025, z, 0.1, 0.02, 1)
-    } else if (passingLane && sx === 1 && sz === 1) {
-      box(world, asphalt, 5.9, -0.05, 54.2, 3.6, 0.1, 100)
-      box(world, 0xbeb9a6, 8.85, 0.045, 54.2, 2.3, 0.13, 100)
-      for (let z = 10; z < 104; z += 9) {
-        if (Math.abs(z - crossings.map.centerZ) > 3) box(world, 0xeee9cd, 4.1, 0.022, z, 0.11, 0.018, 2.8)
-      }
     } else if (!network) box(world, 0xbeb9a6, sx * 5.25, 0.045, sz * 54.2, 2.3, 0.13, 100)
     if (!network) box(world, 0xbeb9a6, sx * 55.4, 0.045, sz * 5.25, 98, 0.13, 2.3)
     for (let i = 0; i < 6; i++) {
@@ -141,7 +135,7 @@ function makeWorld(parkingBay = false, passingLane = false, network?: typeof jun
       const colors = [0xc28065, 0xe6cc99, 0x9caeaa, 0xb0957f]
       house(world, sx * (15 + (i % 2) * 2), sz * distance, colors[(i + (sx > 0 ? 1 : 0)) % 4], sx * Math.PI / 2)
       if (i > 0) house(world, sx * distance, sz * 16, colors[(i + 2) % 4], sz > 0 ? Math.PI : 0)
-      const vergeShift = passingLane && sx === 1 && sz === 1 ? 3.6 : 0
+      const vergeShift = sx === 1 && sz === 1 ? extraLaneWidth : 0
       tree(world, sx * (9 + i % 2) + vergeShift, sz * (distance + 6), 0.9 + (i % 3) * 0.14, i % 3 === 1)
       tree(world, sx * (distance + 4), sz * 9.5, 0.88, i % 2 === 0)
       tree(world, sx * (26 + i * 3), sz * distance, 1.25, true)
@@ -157,7 +151,7 @@ function makeWorld(parkingBay = false, passingLane = false, network?: typeof jun
     }
     for (let i = 0; i < 4; i++) {
       const z = sign * (10 + i * 24)
-      const offset = passingLane && sign === 1 ? 3.6 : 0
+      const offset = sign === 1 ? extraLaneWidth : 0
       box(world, 0x889898, sign * 6.6 + offset, 3.45, z, 0.16, 6.9, 0.16)
       box(world, 0x889898, sign * 5.5 + offset, 6.85, z, 2.3, 0.13, 0.14)
       box(world, 0x425057, sign * 4.4 + offset, 6.78, z, 0.75, 0.16, 0.34)
@@ -166,16 +160,12 @@ function makeWorld(parkingBay = false, passingLane = false, network?: typeof jun
   return batchWorld(world)
 }
 
-function crossingFurniture(screened: boolean) {
+function crossingFurniture(paint: typeof examCrosswalk, parkedVan?: RoadStrip) {
   const group = new T.Group()
-  const { centerZ, depth, vanX, vanZ, vanLength } = crossings.map
-  const roadEdge = screened ? 7.7 : 4.1
-  // The longitudinal white stripes run across every lane up to the kerbs.
-  for (let x = -3.75; x < roadEdge - 0.2; x += 0.9) {
-    box(group, 0xf6f3e5, x, 0.043, centerZ, 0.46, 0.024, depth)
+  for (const stripe of paint.stripes) {
+    box(group, 0xf6f3e5, stripe.x, 0.043, stripe.z, stripe.width, 0.024, stripe.length)
   }
-  for (const [x, direction] of [[roadEdge + 0.45, 1], [-4.55, -1]]) {
-    const z = centerZ + direction * depth / 2
+  for (const {x,z,direction} of paint.signs) {
     box(group, 0x899493, x, 1.2, z, 0.08, 2.4, 0.08)
     box(group, 0x155696, x, 2.55, z, 0.72, 0.72, 0.06)
     const panel = document.createElement('canvas')
@@ -201,13 +191,12 @@ function crossingFurniture(screened: boolean) {
     if (direction < 0) face.rotation.y = Math.PI
     group.add(face)
   }
-  if (screened) {
+  if (parkedVan) {
     const van = car(0x407b9c)
-    const scale = vanLength / 4.4
-    van.scale.set(1.15, 1, scale)
+    van.scale.set(parkedVan.width / 1.8, 1, parkedVan.length / 4.4)
     box(van, 0x407b9c, 0, 1.45, 0.55, 1.79, 1.55, 3.15)
     for (const side of [-1, 1]) box(van, 0xdb5142, side * 0.76, 0.98, 2.14, 0.18, 0.45, 0.1)
-    van.position.set(vanX, 0, vanZ)
+    van.position.set(parkedVan.x, 0, parkedVan.z)
     group.add(van)
   }
   return group
@@ -409,11 +398,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.bias = -0.0004
-  const street = makeWorld(false, false, junctionNetwork)
-  let otherStreet: T.Group | undefined
+  const street = makeWorld(false, junctionNetwork)
   let curbStreet: T.Group | undefined
   const practiceLayouts = new Map<boolean, T.Group>()
-  let wideStreet: T.Group | undefined
   let roundGround: T.Group | undefined
   let narrowGround: T.Group | undefined
   let school: ReturnType<typeof schoolGround> | undefined
@@ -439,7 +426,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       shoulder.rotation.x = -side * stride * 0.34
     }
   }
-  const crossingProps = new Map<string, T.Group>()
+  const crossingWorlds = new Map<boolean, T.Group>()
   const { person, limbs } = pedestrian()
   scene.add(person)
   scene.add(sun, sun.target, street)
@@ -480,12 +467,6 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       camera.aspect = width / height
     }
     street.visible = state.world === 'street' || state.world === 'cycle-turn' || state.world === 'left-turn'
-    const usesOtherStreet = state.world === 'crossing' && state.crossing === 'walking'
-    if (usesOtherStreet && !otherStreet) {
-      otherStreet = makeWorld()
-      scene.add(otherStreet)
-    }
-    if (otherStreet) otherStreet.visible = usesOtherStreet
     if (examRoad) examRoad.group.visible = state.world === 'exam-road'
     if (state.world === 'exam-road') {
       sun.target.position.set(state.x, 0, state.z)
@@ -499,13 +480,12 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (school) school.scenery.visible = state.world === 'school'
     if (cycleway) cycleway.group.visible = state.world === 'cycle-turn'
     person.visible = state.world === 'crossing'
-    for (const props of crossingProps.values()) props.visible = false
-    if (wideStreet) wideStreet.visible = false
+    for (const ground of crossingWorlds.values()) ground.visible = false
     for (const model of trafficModels) model.visible = false
     for (const sign of signs.values()) sign.visible = false
     if (state.world === 'exam-road') {
       if (!examRoad) {
-        examRoad = examScenery(() => crossingFurniture(false), () => batchWorld(courseMarkings(false)))
+        examRoad = examScenery(() => crossingFurniture(examCrosswalk), () => batchWorld(courseMarkings(false)))
         scene.add(examRoad.group)
       }
       examRoad.update(state.distance)
@@ -577,21 +557,19 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       }
       cycleway.position(state.cyclistZ)
     } else if (state.world === 'crossing') {
-      const screened = crossings.scenarios[state.crossing].stoppedVan
-      if (screened) {
-        if (!wideStreet) { wideStreet = makeWorld(false, true); scene.add(wideStreet) }
-        wideStreet.visible = true
+      const variant = crossings.scenarios[state.crossing]
+      let ground = crossingWorlds.get(variant.stoppedVan)
+      if (!ground) {
+        const layout = variant.stoppedVan ? crossingRoad.screened : crossingRoad.open
+        ground = makeWorld(false, layout, variant.stoppedVan ? crossingRoad.adjacentLane.width : 0)
+        ground.add(crossingFurniture(layout, layout.van))
+        crossingWorlds.set(variant.stoppedVan, ground)
+        scene.add(ground)
       }
-      let props = crossingProps.get(state.crossing)
-      if (!props) {
-        props = crossingFurniture(screened)
-        crossingProps.set(state.crossing, props)
-        scene.add(props)
-      }
-      props.visible = true
+      ground.visible = true
       person.rotation.y = Math.PI / 2
-      person.position.set(state.walkerX, 0, crossings.map.centerZ)
-      const stride = Math.sin((crossings.scenarios[state.crossing].traffic[0].x - state.walkerX) * 5.8)
+      person.position.set(state.walkerX, 0, crossingRoad.centerZ)
+      const stride = Math.sin((crossingRoad.startX(variant) - state.walkerX) * 5.8)
       for (const { hip, shoulder, side } of limbs) {
         hip.rotation.x = side * stride * 0.38
         shoulder.rotation.x = -side * stride * 0.34

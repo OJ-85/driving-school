@@ -3,7 +3,7 @@ import { HZ, bodyPoint } from '../sim/vehicle'
 import { circulatingPose } from '../sim/roundabout-road'
 import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
-import { crossings } from '../sim/crossing'
+import { crossingRoad } from '../content/road-scenarios'
 import { childrenAt } from '../sim/school-zone'
 import { examFile, examVariants } from '../content/exam-scenarios'
 import { roadPose, route } from '../sim/exam-road'
@@ -28,10 +28,10 @@ export function debugTraffic(s: Session) {
       following ? 'Säilyttää välin edellä ajavaan' : speed > 0 ? 'Jatkaa ajolinjaa' : 'Paikallaan'
     add(name, action, {x,z}, [{x:x+2*speed*dx, z:z+2*speed*dz}], braking || following || speed === 0)
   }
-  function walker(name: string, at: (x: number) => Point, x: number, speed: number, waiting: boolean, activated: boolean) {
-    const moving = activated && !waiting && x > -5.4 && speed > 0
-    const action = moving ? 'Ylittää suojatietä' : waiting ? 'Odottaa auton väistämistä' : x <= -5.4 ? 'Ylitys päättynyt' : 'Odottaa'
-    add(name, action, at(x), moving ? [at(Math.max(-5.4, x - 2*speed))] : [], !moving)
+  function walker(name: string, at: (x: number) => Point, x: number, speed: number, waiting: boolean, activated: boolean, endX = -5.4) {
+    const moving = activated && !waiting && x > endX && speed > 0
+    const action = moving ? 'Ylittää suojatietä' : waiting ? 'Odottaa auton väistämistä' : x <= endX ? 'Ylitys päättynyt' : 'Odottaa'
+    add(name, action, at(x), moving ? [at(Math.max(endX, x - 2*speed))] : [], !moving)
   }
   function pupils(clock: number, children: Parameters<typeof childrenAt>[1], locate: (p: Point) => Point) {
     const next = childrenAt(clock + 2*HZ, children)
@@ -56,7 +56,7 @@ export function debugTraffic(s: Session) {
         [0.5,1,1.5,2].map(t => circulatingPose(s.trafficDistance + t*s.trafficSpeed)), s.braking)
       break
     case 'crossing':
-      walker('Jalankulkija', x => ({x, z:crossings.map.centerZ}), s.walkerX, s.walkSpeed, s.waitingForCar, true)
+      walker('Jalankulkija', x => ({x, z:crossingRoad.centerZ}), s.walkerX, s.walkSpeed, s.waitingForCar, true, crossingRoad.endX)
       break
     case 'school': pupils(s.walkingTicks, s.children, p => p); break
     case 'exam-road': {

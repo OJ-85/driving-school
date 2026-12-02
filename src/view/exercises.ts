@@ -1,5 +1,5 @@
 import { examFile, examVariants, type ExamVariant } from '../content/exam-scenarios'
-import { junctionNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
+import { crossingRoad, junctionNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
 import { junctions, scenario, type State } from '../sim/intersection'
 import { course, drills, type CourseVariant } from '../sim/practice'
 import { narrowStreet, narrowStreetSteering, behindParkedRow, approachingLastCar, shouldWaitForOncoming, type NarrowStreetState } from '../sim/narrow-street'
@@ -86,7 +86,7 @@ const junctionLessons = Object.fromEntries(Object.entries(junctions).filter(([ke
 export function crossingLesson(key: Crossing) {
   const data = crossings.scenarios[key]
   return {
-    ...exercises.street, id: data.id, title: data.title, brief: data.brief, kind: 'Suojatieharjoitus', place: crossings.map.street,
+    ...exercises.street, id: data.id, title: data.title, brief: data.brief, kind: 'Suojatieharjoitus', place: crossingRoad.lane.street.name,
     scene: 'Koivukadun suojatie', finished: 'Suojatie ohitettu', collision: 'Osuma suojatiellä',
     review: 'Seuraa jalankulkijaa ja vertaa hänen sijaintiaan auton keulaan kummastakin kuvakulmasta.',
     other: data.stoppedVan ? 'Pysähtynyt pakettiauto' : '',

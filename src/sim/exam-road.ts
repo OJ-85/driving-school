@@ -1,6 +1,8 @@
+import { crossingPaint } from '../content/crossing-road'
 import { examFile } from '../content/exam-scenarios'
 import { bodyPoint, type Pose } from './vehicle'
 
+export const examCrosswalk = crossingPaint(-4.1, 4.1, 0, 3)
 export const route = { ...examFile.map, finish: examFile.triggers.depotAt }
 
 // Chainage is measured along the road centre. Each bend is a circular arc

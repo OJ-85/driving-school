@@ -13,6 +13,7 @@ interface RoadSegment {
   dz: number
 }
 export interface Lane extends RoadSegment {
+  width: number
   start: Point
   end: Point
 }
@@ -40,12 +41,13 @@ export function importRoadNetwork(file: NetworkFile) {
         const segment = { from, to, street, length, dx, dz }
         // Right-hand traffic. Shift the lane centre a quarter of the full road width.
         const center = (node: Point) => ({x:node.x - dz*street.width/4, z:node.z + dx*street.width/4})
-        outgoing.get(from.id)!.set(to.id, { ...segment, start:center(from), end:center(to) })
+        outgoing.get(from.id)!.set(to.id, { ...segment, width:street.width/2, start:center(from), end:center(to) })
         if (from === first) segments.push(segment)
       }
     }
   }
-  const surfaces: RoadStrip[] = [], pavements: RoadStrip[] = [], markings: RoadStrip[] = []
+  const surfaces: RoadStrip[] = [], markings: RoadStrip[] = []
+  const pavements: (RoadStrip & { lane: Lane })[] = []
   for (const {from,to,street,length,dx,dz} of segments) {
     function strip(at: number, lateral: number, width: number, size: number) {
       return { x:from.x + dx*at - dz*lateral, z:from.z + dz*at + dx*lateral,
@@ -60,7 +62,8 @@ export function importRoadNetwork(file: NetworkFile) {
     const start = setback(from), end = length - setback(to)
     if (end <= start) continue
     for (const side of [-1,1]) {
-      pavements.push(strip((start+end)/2, side*(street.width/2+1.15), 2.3, end-start))
+      const lane = side > 0 ? outgoing.get(from.id)!.get(to.id)! : outgoing.get(to.id)!.get(from.id)!
+      pavements.push({ ...strip((start+end)/2, side*(street.width/2+1.15), 2.3, end-start), lane })
     }
     for (let at = start + 5.9; at + 1.4 < end; at += 9) markings.push(strip(at, 0, 0.11, 2.8))
   }
@@ -70,7 +73,7 @@ export function importRoadNetwork(file: NetworkFile) {
 export function containsLanePoint(lane: Lane, p: Point) {
   const x = p.x-lane.start.x, z = p.z-lane.start.z
   const along = x*lane.dx + z*lane.dz
-  return along >= 0 && along <= lane.length && Math.abs(z*lane.dx - x*lane.dz) < lane.street.width / 4
+  return along >= 0 && along <= lane.length && Math.abs(z*lane.dx - x*lane.dz) < lane.width / 2
 }
 
 export function importJunction(map: NetworkFile & { junction: string, approach: string, lineZ: number }) {

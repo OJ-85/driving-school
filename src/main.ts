@@ -1,5 +1,5 @@
 import './style.css'
-import { junctionNetwork, turnRoads } from './content/road-scenarios'
+import { crossingRoad, junctionNetwork, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lineZ, type Input } from './sim/intersection'
 import { createStreet } from './view/street'
 import { postedLimit, schoolZone } from './sim/school-zone'
@@ -395,9 +395,10 @@ function instruments(frame: Session) {
   speed.textContent = String(Math.round(Math.abs(frame.speed) * 3.6))
   const limit = el('speed-limit')
   const turn = frame.world === 'cycle-turn' || frame.world === 'left-turn' ? turnRoads[frame.world] : undefined
-  limit.hidden = frame.world !== 'school' && frame.world !== 'exam-road' && frame.world !== 'street' && !turn
+  limit.hidden = frame.world !== 'school' && frame.world !== 'exam-road' && frame.world !== 'street' && frame.world !== 'crossing' && !turn
   if (!limit.hidden) {
     let street
+    if (frame.world === 'crossing') street = crossingRoad.lane.street
     if (frame.world === 'exam-road') street = route.streets[streetIndex(frame.distance + 2.2)]
     if (frame.world === 'street') {
       const lane = frame.z - 2.2 > junctionNetwork.player.to.z ? junctionNetwork.player : junctionNetwork.through
