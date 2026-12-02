@@ -1,7 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { courseContact, prepareCourseCollisions } from '../src/sim/course-collisions'
+import { packReplay, unpackReplay } from '../src/learning/history'
 import { course, startPractice, stepPractice, type PracticeState } from '../src/sim/practice'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { HZ, neutral, type Input } from '../src/sim/vehicle'
+
+beforeAll(prepareCourseCollisions)
 
 describe('suljettu harjoitusrata', () => {
   it('requires a stationary brake-held selection, allows neutral coasting and refuses reverse while moving', () => {
@@ -60,6 +64,40 @@ describe('suljettu harjoitusrata', () => {
     expect(stepPractice({ ...state, x: 0, speed: 2 }, neutral).phase).toBe('forward')
     const shortcut: PracticeState = { ...state, x: 0, z: course.reverseBay.z, phase: 'reverse' }
     expect(stepPractice(shortcut, { ...neutral, brake: true, selectGear: 'P' }).outcome).toBe('driving')
+  })
+
+  it('distinguishes all four walls, cone layouts and clearance beside a rotated body', () => {
+    for (const [x, z] of [[15, 0], [-15, 0], [0, 24], [0, -24]]) {
+      expect(courseContact({ x, z, heading: 0.3 }, false)).toBe('edge')
+    }
+    const pose = { x: -0.65, z: 7, heading: 0 }
+    expect(courseContact(pose, true)).toBe('cone')
+    expect(courseContact(pose, false)).toBeNull()
+    const heading = Math.PI / 4
+    const [x, z] = course.cones[0]
+    const nearCone = (side: number) => ({ x: x + side * Math.cos(heading), z: z + side * Math.sin(heading), heading })
+    expect(courseContact(nearCone(1.13), false)).toBe('cone')
+    expect(courseContact(nearCone(1.15), false)).toBeNull()
+  })
+  it('keeps the original edge rule for version 1 and reproduces collisions from saved inputs in both versions', () => {
+    const tangent = { ...startPractice(), x: course.width / 2 - 0.9, z: 0 }
+    expect(stepPractice(tangent, neutral, 1).contact).toBeNull()
+    expect(stepPractice(tangent, neutral, 2).contact).toBe('edge')
+    for (const version of [1, 2] as const) {
+      for (const drill of ['combined', 'steering'] as const) {
+        const recording = newRecording(42, drill === 'combined' ? course.id : 'course-steering')
+        expect(recording.version).toBe(2)
+        recording.version = version
+        let live = startPractice(drill)
+        while (live.outcome === 'driving') {
+          const input: Input = live.tick === 0 ? { ...neutral, brake: true, selectGear: 'D' } : { ...neutral, gas: true }
+          recording.inputs.push(input)
+          live = stepPractice(live, input, version)
+        }
+        expect(live.contact).toBe(drill === 'combined' ? 'edge' : 'cone')
+        expect(reconstruct(unpackReplay(packReplay(recording))).at(-1)).toEqual(live)
+      }
+    }
   })
 
   it.each([

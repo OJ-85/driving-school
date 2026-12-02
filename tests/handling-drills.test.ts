@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { prepareCourseCollisions } from '../src/sim/course-collisions'
 import { course, drills, missingChecks, startPractice, steeringGuide, stepPractice, type Drill, type PracticeState } from '../src/sim/practice'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { neutral, type Input } from '../src/sim/vehicle'
+
+beforeAll(prepareCourseCollisions)
 
 function drive(drill: Drill, inputAt: (s: PracticeState) => Input) {
   let s = startPractice(drill)

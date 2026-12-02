@@ -2,6 +2,7 @@ import { examFailure } from '../learning/assessment'
 import { newestFirst, packReplay, progressByArea, unpackReplay, type DriveReport, type SavedReplay } from '../learning/history'
 import { readReplay, readReports, saveDrive } from '../learning/progress'
 import type { Recording } from '../sim/replay'
+import { prepareCourseCollisions } from '../sim/course-collisions'
 import { HZ } from '../sim/vehicle'
 import { exerciseChoices } from './exercises'
 
@@ -39,8 +40,9 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     const request = ++generation
     try {
       const saved = pending.get(report.id)?.replay ?? await readReplay(report.id)
-      if (!dialog.open || request !== generation) return
       if (!saved) throw new Error('Uusintaa ei löydy.')
+      if (saved.version === 2) await prepareCourseCollisions()
+      if (!dialog.open || request !== generation) return
       play(unpackReplay(saved), report, tick)
       dialog.close()
       el('play').focus()

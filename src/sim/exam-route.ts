@@ -52,10 +52,10 @@ export function roadCue(s: RouteState) {
   return instruction + ' Varikolle ' + (end / 1000).toLocaleString('fi', { maximumFractionDigits: 1 }) + ' km.'
 }
 
-export function stepRoad(s: RouteState, input: Input): RouteState {
+export function stepRoad(s: RouteState, input: Input, version: 1 | 2 = 2): RouteState {
   if (s.outcome !== 'driving') return s
   if (s.parking) {
-    const parking = stepPractice(s.parking, input)
+    const parking = stepPractice(s.parking, input, version)
     const distance = depotOrigin - parking.z
     const pose = roadPose(distance, 1.8 + parking.x)
     const tick = s.tick + 1

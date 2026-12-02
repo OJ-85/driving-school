@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { prepareCourseCollisions } from '../src/sim/course-collisions'
 import { roadPose, route, streetIndex } from '../src/sim/exam-road'
 import { depotOrigin, startRoad, stepRoad } from '../src/sim/exam-route'
 import { neutral } from '../src/sim/vehicle'
 import { assess } from '../src/learning/assessment'
+
+beforeAll(prepareCourseCollisions)
 
 describe('residential exam road', () => {
   it('joins curves continuously and measures distance in metres along the road', () => {
