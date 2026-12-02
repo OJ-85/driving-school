@@ -15,8 +15,13 @@ async root => {
     const page = await context.newPage()
     await page.goto(root.url())
     const runs = []
-    for (const [surface,condition] of [['dry','kuiva'],['wet','märkä'],['snow','luminen'],['ice','jäinen']]) {
+    const entries = [['dry','kuiva',30],['wet','märkä',30],['snow','luminen',30],['ice','jäinen',30],
+      ['ice','jäinen',20],['ice','jäinen',50]]
+    for (const [surface,condition,entryKmh] of entries) {
       await page.getByLabel('Valitse harjoitus').selectOption('course-braking-' + surface)
+      const entry = page.getByLabel('Lähtönopeus', {exact:true})
+      await entry.selectOption(String(entryKmh))
+      if (!(await page.locator('#description').innerText()).includes(entryKmh + ' km/h')) throw Error('Wrong entry speed in briefing')
       const conditions = await page.locator('#conditions').innerText()
       if (!conditions.includes(condition)) throw Error(conditions)
       await page.waitForFunction(() => !document.getElementById('primary').disabled, null, {polling:25})
@@ -25,7 +30,7 @@ async root => {
       await page.evaluate(() => {
         for (let i=0; i<18; i++) window.advanceFrame()
         window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowDown',bubbles:true}))
-        for (let i=0; i<420 && document.getElementById('review').hidden; i++) window.advanceFrame()
+        for (let i=0; i<700 && document.getElementById('review').hidden; i++) window.advanceFrame()
         window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowDown',bubbles:true}))
       })
       const report = await page.locator('#feedback-body').innerText()
@@ -41,10 +46,21 @@ async root => {
       await page.getByRole('button',{name:'Näytä jarrutuksen alku'}).evaluate(b => b.click())
       const tick = Number(await page.locator('#timeline').inputValue())
       if (tick !== 19) throw Error('Wrong brake-onset replay tick: ' + tick)
-      runs.push({surface, speed:match[1], distance:Number(match[2].replace(',','.')), tick})
+      runs.push({surface, entryKmh, speed:match[1], distance:Number(match[2].replace(',','.')), tick})
       await page.locator('#primary').evaluate(b => b.click())
     }
-    if (runs.some((run,i) => run.speed !== runs[0].speed || (i && run.distance <= runs[i-1].distance))) throw Error(JSON.stringify(runs))
+    if (runs.slice(0,4).some((run,i) => run.speed !== runs[0].speed || (i && run.distance <= runs[i-1].distance))) throw Error(JSON.stringify(runs))
+    if (runs[4].distance >= runs[3].distance || runs[5].distance <= runs[3].distance) throw Error('Starting speed did not change ice braking distance')
+    await page.locator('#primary').evaluate(b => {b.click(); window.advanceFrame()})
+    if (await page.locator('#speed').innerText() !== '50') throw Error('Retry lost the selected speed')
+    await page.reload()
+    await page.getByRole('button',{name:'Edistyminen',exact:true}).evaluate(b => b.click())
+    await page.locator('#history-replay').waitFor()
+    await page.locator('#history-replay').evaluate(b => b.click())
+    await page.locator('#stage').filter({hasText:'Tallennettu uusinta'}).waitFor()
+    if (!(await page.locator('#title').innerText()).includes('50 km/h') ||
+      !(await page.locator('#description').innerText()).includes('50 km/h')) throw Error('Archive lost entry speed')
+    if (!(await page.locator('#feedback-body').innerText()).includes(runs[5].speed + ' km/h')) throw Error('Archive lost brake-onset speed')
     return runs
   } finally {await context.close()}
 }

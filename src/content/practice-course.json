@@ -5,6 +5,10 @@
     "street": "Harjoitusrata",
     "width": 30,
     "length": 48,
+    "fastBrakingTrack": {
+      "length": 160,
+      "coneRowsZ": [-25, -35, -45, -55, -65, -75]
+    },
     "stopBay": {
       "x": 0,
       "z": -10,
@@ -159,7 +163,7 @@
     "brakingDry": {
       "id": "course-braking-dry",
       "title": "Jarrutusmatka kuivalla asfaltilla",
-      "brief": "Auto liikkuu alussa 30 km/h. Paina jarru pohjaan heti harjoituksen alettua ja pidä se painettuna pysähdykseen asti.",
+      "brief": "Paina jarru pohjaan heti harjoituksen alettua ja pidä se painettuna pysähdykseen asti.",
       "task": "braking",
       "surface": "dry",
       "startAt": "spawn",
@@ -170,7 +174,7 @@
     "brakingWet": {
       "id": "course-braking-wet",
       "title": "Jarrutusmatka märällä asfaltilla",
-      "brief": "Auto liikkuu alussa 30 km/h. Paina jarru pohjaan heti harjoituksen alettua ja pidä se painettuna pysähdykseen asti.",
+      "brief": "Paina jarru pohjaan heti harjoituksen alettua ja pidä se painettuna pysähdykseen asti.",
       "task": "braking",
       "surface": "wet",
       "startAt": "spawn",
@@ -181,7 +185,7 @@
     "brakingSnow": {
       "id": "course-braking-snow",
       "title": "Jarrutusmatka lumella",
-      "brief": "Auto liikkuu alussa 30 km/h. Paina jarru pohjaan heti harjoituksen alettua ja pidä se painettuna pysähdykseen asti.",
+      "brief": "Paina jarru pohjaan heti harjoituksen alettua ja pidä se painettuna pysähdykseen asti.",
       "task": "braking",
       "surface": "snow",
       "startAt": "spawn",
@@ -192,7 +196,7 @@
     "brakingIce": {
       "id": "course-braking-ice",
       "title": "Jarrutusmatka jäällä",
-      "brief": "Auto liikkuu alussa 30 km/h. Paina jarru pohjaan heti harjoituksen alettua ja pidä se painettuna pysähdykseen asti.",
+      "brief": "Paina jarru pohjaan heti harjoituksen alettua ja pidä se painettuna pysähdykseen asti.",
       "task": "braking",
       "surface": "ice",
       "startAt": "spawn",

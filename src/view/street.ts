@@ -1,6 +1,6 @@
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import { priorityRoad } from '../content/priority-road'
-import { brakingMarks } from '../content/course-scenarios'
+import { practiceTrack } from '../content/course-scenarios'
 import { brakingSurfaces, isBrakingSurface, type BrakingSurface } from '../content/braking-surfaces'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -352,13 +352,13 @@ function roundaboutGround() {
 
 type CourseLayout = 'steering' | 'bays' | BrakingSurface
 
-function courseMarkings(layout: CourseLayout) {
+function courseMarkings(layout: CourseLayout, track = practiceTrack()) {
   const world = new T.Group()
   const zones: [typeof course.stopBay, number][] = layout === 'steering' ? [[course.steeringBay, 0xf3be46]] :
     layout === 'bays' ? [[course.stopBay, 0xf3be46], [course.reverseBay, 0x71b9e8]] : []
   if (isBrakingSurface(layout)) {
     const markColor = layout === 'snow' || layout === 'ice' ? 0x3c5965 : 0xe7e6d5
-    for (const mark of brakingMarks) box(world, markColor, mark.x, 0.02, mark.z, mark.width, 0.03, mark.length)
+    for (const mark of track.marks) box(world, markColor, mark.x, 0.02, mark.z, mark.width, 0.03, mark.length)
   }
   for (const [zone, color] of zones) {
     for (const side of [-1, 1]) {
@@ -368,7 +368,7 @@ function courseMarkings(layout: CourseLayout) {
     box(world, color, zone.x, 0.024, zone.z, 1.4, 0.035, 0.15)
   }
   const cone = new T.ConeGeometry(0.24, 0.65, 10)
-  for (const [x, z] of layout === 'steering' ? gateCones : course.cones) {
+  for (const [x, z] of layout === 'steering' ? gateCones : track.cones) {
     box(world, 0x353934, x, 0.04, z, 0.48, 0.08, 0.48)
     part(world, cone, 0xe17a32, x, 0.37, z, 1, 1, 1)
     part(world, new T.CylinderGeometry(0.115, 0.15, 0.09, 10), 0xfff0ce, x, 0.34, z, 1, 1, 1)
@@ -376,18 +376,18 @@ function courseMarkings(layout: CourseLayout) {
   return world
 }
 
-function practiceGround(layout: CourseLayout) {
+function practiceGround(layout: CourseLayout, track: ReturnType<typeof practiceTrack>) {
   const world = new T.Group()
   const winter = layout === 'ice' || layout === 'snow'
   const asphalt = isBrakingSurface(layout) ? brakingSurfaces[layout].color : brakingSurfaces.dry.color
   box(world, winter ? 0xe4e9e9 : 0x92a775, 0, -0.33, 0, 360, 0.5, 360)
-  box(world, asphalt, 0, -0.05, 0, course.width, 0.1, course.length)
-  world.add(courseMarkings(layout))
+  box(world, asphalt, 0, -0.05, 0, course.width, 0.1, track.length)
+  world.add(courseMarkings(layout, track))
   for (const s of [-1, 1]) {
-    box(world, 0xb9c4bb, s * (course.width / 2 + 0.1), 0.45, 0, 0.2, 0.7, course.length)
-    box(world, 0xb9c4bb, 0, 0.45, s * (course.length / 2 + 0.1), course.width, 0.7, 0.2)
+    box(world, 0xb9c4bb, s * (course.width / 2 + 0.1), 0.45, 0, 0.2, 0.7, track.length)
+    box(world, 0xb9c4bb, 0, 0.45, s * (track.length / 2 + 0.1), course.width, 0.7, 0.2)
     for (let i = -4; i <= 4; i++) tree(world, s * (20 + Math.abs(i % 3)), i * 7, 1.1 + (i % 3) * 0.1, winter || i % 2 === 0)
-    house(world, s * 10, s * 35, 0xac8972, 0)
+    house(world, s * 10, s * (track.length / 2 + 11), 0xac8972, 0)
   }
   return batchWorld(world)
 }
@@ -432,7 +432,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const turnMarkings = new Map<keyof typeof turnRoads,T.Group>()
   let priorityGround: T.Group | undefined
   let curbStreet: T.Group | undefined
-  const practiceLayouts = new Map<CourseLayout, T.Group>()
+  const practiceLayouts = new Map<string, T.Group>()
   let roundGround: T.Group | undefined
   let narrowGround: ReturnType<typeof narrowStreetGround> | undefined
   let school: ReturnType<typeof schoolGround> | undefined
@@ -630,12 +630,14 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       other.position.set(state.trafficX, 0, state.trafficZ)
     }
     const layout = state.world === 'course' ? state.braking?.surface ?? (state.drill === 'steering' ? 'steering' : 'bays') : null
-    if (layout && !practiceLayouts.has(layout)) {
-      const ground = practiceGround(layout)
-      practiceLayouts.set(layout, ground)
+    const track = practiceTrack(state.world === 'course' ? state.braking?.entryKmh : undefined)
+    const layoutKey = layout + '-' + track.length
+    if (layout && !practiceLayouts.has(layoutKey)) {
+      const ground = practiceGround(layout, track)
+      practiceLayouts.set(layoutKey, ground)
       scene.add(ground)
     }
-    for (const [key, ground] of practiceLayouts) ground.visible = key === layout
+    for (const [key, ground] of practiceLayouts) ground.visible = key === layoutKey
     if (curbStreet) curbStreet.visible = state.world === 'departure'
     const blink = state.tick % 40 < 20
     lamps[0].visible = blink && state.signal === 'left'
@@ -659,7 +661,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       camera.fov = 51
       camera.up.set(0, 0, -1)
       const centerZ = state.world === 'school' ? state.z - 7 : state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
-      const point = state.world === 'exam-road' || onPriorityRoute ? state : { x: 3, z: centerZ }
+      const point = state.world === 'exam-road' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
       camera.position.set(point.x, Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), point.z)
       camera.lookAt(point.x, 0, point.z)
     } else {

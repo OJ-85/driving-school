@@ -7,6 +7,11 @@ export const brakingSurfaces = {
 } as const
 
 export type BrakingSurface = keyof typeof brakingSurfaces
+export const entrySpeeds = [20, 30, 50] as const
+export type EntrySpeed = typeof entrySpeeds[number]
+export function isEntrySpeed(value: unknown): value is EntrySpeed {
+  return entrySpeeds.some(speed => value === speed)
+}
 
 export function isBrakingSurface(surface: unknown): surface is BrakingSurface {
   return typeof surface === 'string' && Object.hasOwn(brakingSurfaces, surface)

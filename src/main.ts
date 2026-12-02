@@ -1,7 +1,7 @@
 import './style.css'
 import { createSignLibrary } from './view/sign-library'
 import { signImages } from './view/traffic-sign'
-import { crossingRoad, departureRoad, junctionNetwork, narrowRoad, roundaboutNetwork, schoolRoad, turnRoads } from './content/road-scenarios'
+import { crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, roundaboutNetwork, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lineZ, type Input } from './sim/intersection'
 import { priorityRoad } from './content/priority-road'
 import { createStreet } from './view/street'
@@ -9,7 +9,7 @@ import { schoolZone } from './sim/school-zone'
 import { advanceSession, exampleConflict, hasAdjustableTraffic, newRecording, startRecording, startSession, type Session } from './sim/replay'
 import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { course, steeringGuide, steeringTarget, type PracticeState } from './sim/practice'
-import { brakingSurfaces } from './content/braking-surfaces'
+import { brakingSurfaces, entrySpeeds, isEntrySpeed } from './content/braking-surfaces'
 import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { createCabinCheck } from './view/cabin-check'
 import { bodyPoint, type Gear, type Signal } from './sim/vehicle'
@@ -64,6 +64,10 @@ el('sample-voice').addEventListener('click', () => {
 })
 const cabinCheck = createCabinCheck(controls.label)
 const exercise = el('exercise') as HTMLSelectElement
+const entryPicker = el('entry-speed') as HTMLSelectElement
+for (const kmh of entrySpeeds) entryPicker.add(new Option(kmh + ' km/h', String(kmh)))
+entryPicker.value = '30'
+entryPicker.addEventListener('change', () => { resetDrive(); show('ready') })
 const densityPicker = el('traffic-density') as HTMLSelectElement
 for (const [value,name] of Object.entries(densityNames)) densityPicker.add(new Option(name,value))
 densityPicker.addEventListener('change', () => { resetDrive(); show('ready') })
@@ -224,6 +228,10 @@ function show(next: Mode, preloadPhysics = true) {
   for (const [i, id] of ['stage', 'title', 'description', 'primary'].entries()) el(id).textContent = content[i]
   path.render(next, state)
   el('traffic-options').hidden = !!exam || !!path.taskId || !hasAdjustableTraffic(exercise.value)
+  el('braking-options').hidden = !!exam || !!path.taskId || visible.world !== 'course' || !visible.braking
+  if (visible.world === 'course' && visible.braking && (next === 'ready' || report)) {
+    el('description').textContent = `Lähtönopeus ${visible.braking.entryKmh} km/h. ` + el('description').textContent
+  }
   if (report && visible.world === 'street' && visible.flow) {
     el('description').textContent += ' Liikennetiheys: ' + densityNames[visible.flow.density].toLocaleLowerCase('fi') + '.'
   }
@@ -280,7 +288,9 @@ function resetDrive() {
   const id = exam ? examStages[exam.length].id : path.taskId ?? exercise.value
   const choice = densityPicker.value
   const density = !exam && !path.taskId && hasAdjustableTraffic(id) && isTrafficDensity(choice) ? choice : undefined
-  recording = newRecording(undefined,id,density)
+  const speed = Number(entryPicker.value)
+  const entryKmh = !exam && !path.taskId && roadScenarios.courseById.get(id)?.task === 'braking' && isEntrySpeed(speed) ? speed : undefined
+  recording = newRecording(undefined, id, density, entryKmh)
   state = startRecording(recording)
   developerView?.reset()
 }
@@ -525,7 +535,8 @@ function frame(time: number) {
         }
       } else {
         const task = exerciseChoices.find(item => item.id === recording.scenarioId)!
-        const report = driveReport(state, task.id, task.title, path.lessonNumber)
+        const title = state.world === 'course' && state.braking ? `${task.title} · ${state.braking.entryKmh} km/h` : task.title
+        const report = driveReport(state, task.id, title, path.lessonNumber)
         history.record(report, recording, path.finish(state))
         show('result')
       }

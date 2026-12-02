@@ -1,6 +1,6 @@
 import { courseFile, course, drills, type CourseVariant, type Drill } from '../content/course-scenarios'
 import { roadScenarios } from '../content/road-scenarios'
-import { brakingSurfaces, type BrakingSurface } from '../content/braking-surfaces'
+import { brakingSurfaces, type BrakingSurface, type EntrySpeed } from '../content/braking-surfaces'
 import { courseContact, gateCones } from './course-collisions'
 import { gazeTarget } from './observation'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Vehicle, type Input, type Pose } from './vehicle'
@@ -24,6 +24,7 @@ export function missingChecks(cabin: Cabin) {
 }
 interface BrakingRun {
   surface: BrakingSurface
+  entryKmh: EntrySpeed
   startTick: number | null
   startSpeed: number
   beforeBrake: number
@@ -43,11 +44,11 @@ export interface PracticeState extends DriveFrame, Vehicle, Indicators {
   reverseEntry: boolean
   contact: 'edge' | 'cone' | null
 }
-export function startPractice(variant: CourseVariant = 'combined'): PracticeState {
+export function startPractice(variant: CourseVariant = 'combined', entryKmh: EntrySpeed = 30): PracticeState {
   const { task: drill, start: spawn, surface } = roadScenarios.courseById.get(drills[variant].id)!
-  const braking = surface ? { surface, startTick: null, startSpeed: 0, beforeBrake: 0, afterBrake: 0 } : null
+  const braking = surface ? { surface, entryKmh, startTick: null, startSpeed: 0, beforeBrake: 0, afterBrake: 0 } : null
   return {
-    world: 'course', drill, variant, braking, x: spawn.x, z: spawn.z, heading: 0, speed: braking ? 30 / 3.6 : 0, tick: 0, gaze: 'forward',
+    world: 'course', drill, variant, braking, x: spawn.x, z: spawn.z, heading: 0, speed: braking ? entryKmh / 3.6 : 0, tick: 0, gaze: 'forward',
     gatesPassed: 0, sawMirror: false, sawShoulder: false, uncheckedReverseTick: null,
     cabin: { door: false, belt: false, seat: null, mirrors: [] },
     gear: braking ? 'D' : 'P', steering: 0, pedal: 0, brake: 0, phase: drill === 'reverse' ? 'reverse' : 'forward', reverseEntry: false,
@@ -114,7 +115,8 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
   if (previous.drill === 'inspection') return inspect(previous, input)
   const tick = previous.tick + 1
   const run = previous.braking
-  const pose = moveVehicle(previous, input, run ? brakingSurfaces[run.surface].deceleration - 0.45 : undefined)
+  const pose = moveVehicle(previous, input, run ? brakingSurfaces[run.surface].deceleration - 0.45 : undefined,
+    run ? Math.max(9, run.entryKmh / 3.6) : undefined)
   let braking = run
   if (run) {
     const distance = Math.hypot(pose.x - previous.x, pose.z - previous.z)
@@ -126,7 +128,7 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
   }
   const { gear, speed } = pose
   const steeringDrill = previous.drill === 'steering'
-  const hit = version === 1 ? legacyContact(pose, steeringDrill ? gateCones : course.cones) : courseContact(pose, steeringDrill)
+  const hit = version === 1 ? legacyContact(pose, steeringDrill ? gateCones : course.cones) : courseContact(pose, steeringDrill, run?.entryKmh)
   let gatesPassed = previous.gatesPassed
   const gate = course.steeringGates[gatesPassed]
   let missedGate = false

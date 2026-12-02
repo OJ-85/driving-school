@@ -16,8 +16,20 @@ function startingPoint(startAt: string | Point, file: typeof courseFile) {
   if (startAt && typeof startAt === 'object') return startAt
 }
 
-export const brakingMarks = Array.from({ length: 9 }, (_, i) => (i - 4) * 5)
-  .flatMap(z => [-2.4, 2.4].map(x => ({ x, z, width: 0.9, length: 0.15 })))
+function distanceMarks(length: number) {
+  const count = Math.floor((length / 2 - 1) / 5)
+  return Array.from({ length: count * 2 + 1 }, (_, i) => (i - count) * 5)
+    .flatMap(z => [-2.4, 2.4].map(x => ({ x, z, width: 0.9, length: 0.15 })))
+}
+
+const shortTrack = { length: course.length, cones: course.cones, marks: distanceMarks(course.length) }
+const fastTrack = course.fastBrakingTrack
+const longTrack = { length: fastTrack.length, cones: [...course.cones,
+  ...fastTrack.coneRowsZ.flatMap(z => [-3.5, 3.5].map(x => [x, z]))], marks: distanceMarks(fastTrack.length) }
+
+export function practiceTrack(entryKmh?: number) {
+  return entryKmh === 50 ? longTrack : shortTrack
+}
 
 export function steeringCones(map: typeof course) {
   return map.steeringGates.flatMap(({ x, z }) => [-1, 1].map(side => [x + side * map.gateWidth / 2, z]))
@@ -30,6 +42,9 @@ export function readCourseScenarios(file: typeof courseFile, ids: Set<string>) {
   const inside = (x: number, z: number, halfWidth = 0, halfLength = 0) =>
     Number.isFinite(x) && Number.isFinite(z) && Math.abs(x) + halfWidth <= map.width / 2 && Math.abs(z) + halfLength <= map.length / 2
   requireField([map.width, map.length].every(n => Number.isFinite(n) && n > 0), label + 'width/length')
+  const fast = map.fastBrakingTrack
+  requireField(Number.isFinite(fast.length) && fast.length > map.length && Array.isArray(fast.coneRowsZ) &&
+    fast.coneRowsZ.every(z => Number.isFinite(z) && z < -map.length / 2 && z > -fast.length / 2), label + 'fastBrakingTrack')
   requireField(file.spawn.speed === 0 && inside(file.spawn.x, file.spawn.z, 0.9, 2.2), map.id + '.spawn')
   for (const name of ['stopBay', 'reverseBay', 'steeringBay'] as const) {
     const bay = map[name]

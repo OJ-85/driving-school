@@ -1,18 +1,19 @@
 import { beforeAll, expect, it } from 'vitest'
 import { courseFile, readCourseScenarios } from '../src/content/course-scenarios'
-import { stoppingDistances } from '../src/content/braking-surfaces'
+import { entrySpeeds, stoppingDistances, type EntrySpeed } from '../src/content/braking-surfaces'
 import { packReplay, unpackReplay } from '../src/learning/history'
 import { prepareCourseCollisions } from '../src/sim/course-collisions'
 import { startPractice, stepPractice } from '../src/sim/practice'
-import { newRecording, reconstruct } from '../src/sim/replay'
+import { newRecording, reconstruct, startRecording } from '../src/sim/replay'
+import { playRecording } from '../src/sim/headless'
 import { neutral } from '../src/sim/vehicle'
 
 beforeAll(prepareCourseCollisions)
 
-function drive(variant: 'brakingDry' | 'brakingWet' | 'brakingSnow' | 'brakingIce', delay = 0, release = false) {
-  let state = startPractice(variant)
-  const record = newRecording(undefined, courseFile.scenarios[variant].id)
-  expect(state).toMatchObject({ gear: 'D', speed: 30 / 3.6 })
+function drive(variant: 'brakingDry' | 'brakingWet' | 'brakingSnow' | 'brakingIce', delay = 0, release = false, entryKmh?: EntrySpeed) {
+  let state = startPractice(variant, entryKmh)
+  const record = newRecording(undefined, courseFile.scenarios[variant].id, undefined, entryKmh)
+  expect(state).toMatchObject({ gear: 'D', speed: (entryKmh ?? 30) / 3.6 })
   while (state.outcome === 'driving' && state.tick < 600) {
     const input = { ...neutral, brake: state.tick >= delay && !(release && state.tick >= delay + 8 && state.tick < delay + 45) }
     record.inputs.push(input)
@@ -27,11 +28,13 @@ function drive(variant: 'brakingDry' | 'brakingWet' | 'brakingSnow' | 'brakingIc
 it.each([
   ['brakingDry', 'dry', 9], ['brakingWet', 'wet', 6], ['brakingSnow', 'snow', 3], ['brakingIce', 'ice', 1.5],
 ] as const)('calibrates and replays %s within one metre of its independent full-brake reference', (variant, surface, deceleration) => {
-  const run = drive(variant)
-  expect(run).toMatchObject({ surface, beforeBrake: 0, startSpeed: 30 / 3.6 })
-  const ideal = run.startSpeed ** 2 / (2 * deceleration)
-  expect(run.afterBrake).toBeGreaterThan(ideal)
-  expect(run.afterBrake).toBeLessThan(ideal + 1)
+  for (const entryKmh of entrySpeeds) {
+    const run = drive(variant, 0, false, entryKmh)
+    expect(run).toMatchObject({ surface, entryKmh, beforeBrake: 0, startSpeed: entryKmh / 3.6 })
+    const ideal = run.startSpeed ** 2 / (2 * deceleration)
+    expect(run.afterBrake).toBeGreaterThan(ideal)
+    expect(run.afterBrake).toBeLessThan(ideal + 1)
+  }
 })
 
 it('compares the same one-second reaction interval and four braking distances at different speeds', () => {
@@ -55,6 +58,42 @@ it('records an unbraked run into the course boundary as a collision', () => {
   let state = startPractice('brakingDry')
   while (state.outcome === 'driving' && state.tick < 600) state = stepPractice(state, neutral)
   expect(state).toMatchObject({ outcome: 'collision', contact: 'edge', braking: { startTick: null, afterBrake: 0 } })
+})
+
+it('retains the original 30 km/h run for archives without a speed', async () => {
+  const legacy = newRecording(undefined, 'course-braking-ice')
+  expect(legacy.version).toBe(2)
+  expect(legacy).not.toHaveProperty('entryKmh')
+  const brake = { ...neutral, brake: true }
+  legacy.inputs = Array(450).fill(brake)
+  const original = reconstruct(legacy)
+  expect(original[0].speed).toBe(30 / 3.6)
+  expect(original.at(-1)).toMatchObject({ outcome: 'finished' })
+  const explicit = newRecording(undefined, legacy.scenarioId, undefined, 30)
+  expect(reconstruct({ ...explicit, inputs: legacy.inputs })).toEqual(original)
+  const fast = newRecording(undefined, legacy.scenarioId, undefined, 50)
+  fast.inputs = Array(600).fill(brake)
+  const packed = packReplay(fast)
+  expect((await playRecording(packed, 0)).state.speed).toBe(50 / 3.6)
+  expect((await playRecording(packed)).state).toEqual(reconstruct(fast).at(-1))
+})
+
+it('rejects incompatible speed metadata on input and playback', () => {
+  const legacy = newRecording(undefined, 'course-braking-snow')
+  const speed = { ...legacy, version: 8, entryKmh: 50 }
+  for (const record of [{...legacy,entryKmh:20}, {...speed,entryKmh:undefined}, {...speed,entryKmh:'50'},
+    {...speed,entryKmh:40}, {...speed,scenarioId:'course-steering'}, {...speed,trafficDensity:'busy'}])
+    expect(() => startRecording(record)).toThrow()
+  expect(() => newRecording(undefined, 'course-steering', undefined, 50)).toThrow()
+  expect(() => newRecording(undefined, legacy.scenarioId, 'busy', 20)).toThrow()
+})
+
+it('keeps the extended track bounded on an unbraked 50 km/h approach', () => {
+  let state = startPractice('brakingIce', 50)
+  while (state.outcome === 'driving' && state.tick < 800) state = stepPractice(state, neutral)
+  expect(state).toMatchObject({ outcome: 'collision', contact: 'edge' })
+  expect(state.z).toBeLessThan(-77)
+  expect(state.z).toBeGreaterThan(-79)
 })
 
 it('rejects unsupported pavement and a surface override on a parking drill', () => {
