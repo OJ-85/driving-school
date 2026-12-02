@@ -221,7 +221,7 @@ function show(next: Mode, preloadPhysics = true) {
     result: ['Ajopalaute', state.outcome === 'timeout' ? 'Aika päättyi'
       : state.outcome === 'off-route' ? (state.world === 'course' ? 'Portti jäi väliin' : state.world === 'roundabout' ? 'Reitti keskeytyi'
         : (state.world === 'cycle-turn' || state.world === 'left-turn') && state.events.some(e => e.rule === 'laneArrow') ? 'Väärä poistumissuunta' : 'Oma kaista ylittyi')
-      : state.outcome === 'collision' ? lesson.collision : lesson.finished,
+      : state.outcome === 'danger' ? 'Vaaratilanne suojatiellä' : state.outcome === 'collision' ? lesson.collision : lesson.finished,
       `Ajo kesti ${(state.tick / HZ).toLocaleString('fi', { maximumFractionDigits: 1 })} sekuntia. Voit tarkastella tilannetta kahdesta kuvakulmasta.`, 'Yritä uudelleen'],
     replay: ['Uusinta', 'Oma ajo', lesson.review, 'Palaa palautteeseen'],
   }[next]

@@ -25,7 +25,7 @@ beforeAll(prepareCourseCollisions)
 it('selects the authored exam and keeps archived variants independently addressable', () => {
   expect(examStages[1]).toEqual({ id: 'alternate-exam', title: 'Porttireitti', instruction: 'Aja sivuportin ohi.' })
   const record = newRecording(undefined, examRoute.id)
-  expect(record).toMatchObject({ version: 3, seed: 39 })
+  expect(record).toMatchObject({ version: 9, seed: 39 })
   const start = startSession(record.scenarioId)
   if (start.world !== 'exam-road') throw new Error('Expected the exam road')
   expect(start).toMatchObject({ variant: 'alternate', distance: 5, walkers: [{ speed: 0.8 }, { speed: 1.2 }] })

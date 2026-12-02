@@ -7,7 +7,7 @@ import { driveScenario, playRecording, scenarioIds } from '../src/sim/headless.t
 const help = `npm run --silent sim -- list
 npm run --silent sim -- run SKENAARIO [--seed N] [--density quiet|busy | --entry-kmh 20|30|50] [--ticks N] [--control coast|gas|brake | --agent TIEDOSTO] [--save TIEDOSTO]
 npm run --silent sim -- replay TIEDOSTO [--tick N]
-Ajon ja uusinnan tarkistus: --expect clean|driving|finished|collision|off-route|timeout`
+Ajon ja uusinnan tarkistus: --expect clean|driving|finished|collision|danger|off-route|timeout`
 
 function integer(value, option, signed = false) {
   if (value === undefined) return undefined
@@ -32,7 +32,7 @@ async function main(args) {
     options: Object.fromEntries(names.map(name => [name, {type:'string'}])) })
   if (positionals.length !== 1) throw new Error(help)
   const expected = values.expect
-  if (expected !== undefined && !['clean','driving','finished','collision','off-route','timeout'].includes(expected)) throw new Error(help)
+  if (expected !== undefined && !['clean','driving','finished','collision','danger','off-route','timeout'].includes(expected)) throw new Error(help)
   const [source] = positionals
   let report
   if (command === 'replay') {

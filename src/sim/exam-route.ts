@@ -2,14 +2,14 @@ import routeVoice from '../content/route-voice.json'
 import type { Recording } from './replay'
 import { examFile, examVariants, isVoiceCue, type ExamVariant, type VoiceCue } from '../content/exam-scenarios'
 import { activeExam } from '../content/road-scenarios'
-import { crossingEncounter } from './crossing'
+import { crossingClosePass, crossingEncounter, type ClosePass } from './crossing'
 import { roadPose, route, streetIndex } from './exam-road'
 import { nearChildren } from './school-zone'
 import { gazeTarget } from './observation'
 import { HZ, followLane, type DriveFrame, type Gear, type Input } from './vehicle'
 import { course, startPractice, stepPractice, type PracticeState } from './practice'
 
-export type RouteRule = 'limit' | 'children' | 'contact' | 'yield' | 'stop'
+export type RouteRule = 'limit' | 'children' | 'contact' | 'nearMiss' | 'yield' | 'stop'
 interface RoadFrame extends DriveFrame {
   world: 'exam-road'
   distance: number
@@ -19,7 +19,7 @@ interface RoadFrame extends DriveFrame {
   walkers: ReadonlyArray<{ at: number, startX: number, x: number, speed: number, waitingForCar: boolean }>
   schoolTicks: number
   stopsMade: readonly number[]
-  events: { tick: number, rule: RouteRule, at: number }[]
+  events: { tick: number, rule: RouteRule, at: number, closePass?: ClosePass }[]
 }
 export type RouteState = RoadFrame & ({ parking: null } | { parking: PracticeState, gear: Gear })
 
@@ -68,7 +68,7 @@ export function roadCue(s: RouteState) {
   return instruction + ' Varikolle ' + (end / 1000).toLocaleString('fi', { maximumFractionDigits: 1 }) + ' km.'
 }
 
-export function stepRoad(s: RouteState, input: Input, version: Recording['version'] = 3): RouteState {
+export function stepRoad(s: RouteState, input: Input, version: Recording['version'] = 9): RouteState {
   if (s.outcome !== 'driving') return s
   if (s.parking) {
     const parking = stepPractice(s.parking, input, version === 1 ? 1 : 2)
@@ -83,16 +83,16 @@ export function stepRoad(s: RouteState, input: Input, version: Recording['versio
   const distance = -motion.z, front = distance + 2.2, tick = s.tick + 1
   const street = route.streets[streetIndex(front)]
   let events = s.events
-  function record(rule: RouteRule, at: number) {
+  function record(rule: RouteRule, at: number, closePass?: ClosePass) {
     if (!events.some(event => event.rule === rule && event.at === at))
-      events = [...events, { tick, rule, at }]
+      events = [...events, { tick, rule, at, ...(closePass && {closePass}) }]
   }
   if (motion.speed * 3.6 > street.limit) record('limit', street.at)
   const traffic = examVariants[s.variant].traffic
   if (nearChildren(route.schoolGate - distance, traffic.children, triggers) && motion.speed * 3.6 > triggers.cautionSpeed) record('children', route.schoolGate)
 
   let changedWalkers: typeof s.walkers[number][] | undefined
-  let contact = false
+  let contact = false, nearMiss = false
   for (const [i, walker] of s.walkers.entries()) {
     if (distance < walker.at - triggers.walkStartDistance || walker.x === -5.4) continue
     const encounter = distance > walker.at + triggers.walkClearDistance
@@ -102,6 +102,9 @@ export function stepRoad(s: RouteState, input: Input, version: Recording['versio
     if (encounter.contact) {
       record('contact', walker.at)
       contact = true
+    } else if (version >= 9) {
+      const pass = crossingClosePass(distance - walker.at, spawn.x, walker.x, encounter.walkerX, motion.speed)
+      if (pass) { record('nearMiss', walker.at, pass); nearMiss = true }
     }
     if (encounter.walkerX !== walker.x || encounter.obstructsWalker !== walker.waitingForCar) {
       changedWalkers ??= [...s.walkers]
@@ -120,7 +123,7 @@ export function stepRoad(s: RouteState, input: Input, version: Recording['versio
     ...s, ...roadPose(distance, spawn.x), distance, speed: motion.speed, pedal: motion.pedal, brake: motion.brake,
     gaze: gazeTarget(input), signal: input.signal ?? s.signal, tick, events, stopsMade, eventTick: events[0]?.tick ?? null,
     walkers: changedWalkers ?? s.walkers, schoolTicks: s.schoolTicks + Number(Math.abs(distance - route.schoolGate) < triggers.schoolWalkDistance),
-    outcome: contact ? 'collision' : distance > route.finish + stopTolerance ? 'off-route'
+    outcome: contact ? 'collision' : nearMiss ? 'danger' : distance > route.finish + stopTolerance ? 'off-route'
       : tick >= triggers.timeLimitSeconds * HZ ? 'timeout' : 'driving',
   }
   if (next.outcome === 'driving' && motion.speed === 0 && Math.abs(distance - route.finish) <= stopTolerance) {

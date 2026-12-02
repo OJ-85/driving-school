@@ -18,6 +18,8 @@ export function readCrossingRoad(network: ReturnType<typeof importJunction>, map
   const nearWalk = network.pavements.find(p => p.lane === lane)
   const farWalk = network.pavements.find(p => p.lane.from === lane.to && p.lane.to === lane.from)
   requireField(!!nearWalk && !!farWalk, file.map.id + '.map.approach')
+  requireField([file.triggers.nearMissClearance, file.triggers.nearMissSpeedKmh].every(n => Number.isFinite(n) && n > 0),
+    file.map.id + '.triggers.nearMiss')
   const centerZ = lane.to.z + map.distanceFromJunction
   const edge = centerZ + map.depth/2
   const endZ = nearWalk.z + nearWalk.length/2, startZ = nearWalk.z - nearWalk.length/2

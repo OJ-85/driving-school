@@ -20,6 +20,8 @@
   },
   "triggers": {
     "finishZ": 7,
+    "nearMissClearance": 0.5,
+    "nearMissSpeedKmh": 15,
     "timeLimitSeconds": 90
   },
   "scenarios": {
@@ -74,6 +76,13 @@
       "title": "Jalankulkijan kulku estyi",
       "tip": "Hidasta ennen suojatietä niin, että jalankulkija voi jatkaa kävelyään esteettä.",
       "severity": "vakava virhe",
+      "area": "Muiden huomioiminen",
+      "section": "27 §, 1 mom."
+    },
+    "nearMiss": {
+      "title": "Läheltä piti suojatiellä",
+      "tip": "Hidasta ennen suojatietä ja jätä jalankulkijalle enemmän tilaa ennen kuin jatkat.",
+      "severity": "vaaratilanne",
       "area": "Muiden huomioiminen",
       "section": "27 §, 1 mom."
     },

@@ -3,7 +3,7 @@ import { examFile, examVariants } from '../content/exam-scenarios'
 import { roadScenarios } from '../content/road-scenarios'
 import type { Session } from '../sim/replay'
 import { junctionRules, junctions, scenario } from '../sim/intersection'
-import { crossings } from '../sim/crossing'
+import { crossings, type ClosePass } from '../sim/crossing'
 import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
 import { departure } from '../sim/departure'
@@ -31,6 +31,13 @@ function rated(tick: number, rule: Rule, suffix = ''): RatedEvent {
   return { ...rule, title: rule.title + suffix, tick, area: area as Area, severity: severity as Severity }
 }
 
+function crossingRule(key: keyof typeof crossings.rules, pass?: ClosePass) {
+  const rule = crossings.rules[key]
+  if (!pass) return rule
+  const gap = pass.gap < 0.01 ? 'alle 1' : String(Math.round(pass.gap * 100))
+  return { ...rule, tip: `Väli oli ${gap} cm ja ajonopeus ${Math.round(pass.speedKmh)} km/h. ${rule.tip}` }
+}
+
 function courseEvent(tick: number, title: string, tip: string, area: Area, severity: Severity): RatedEvent {
   return { tick, title, tip, area, severity, section: 'Harjoitusradan tavoite' }
 }
@@ -44,7 +51,8 @@ export function eventsFor(s: Session): RatedEvent[] {
   switch (s.world) {
     case 'exam-road': {
       const events = s.events.map(e => {
-        const rule = e.rule === 'stop' ? junctionRules.stop : e.rule === 'yield' || e.rule === 'contact' ? crossings.rules[e.rule] : schoolRule(e.rule, examFile.triggers.cautionSpeed)
+        const rule = e.rule === 'stop' ? junctionRules.stop : e.rule === 'yield' || e.rule === 'contact' || e.rule === 'nearMiss'
+          ? crossingRule(e.rule, e.closePass) : schoolRule(e.rule, examFile.triggers.cautionSpeed)
         return rated(e.tick, rule, ' · ' + (e.at / 1000).toLocaleString('fi') + ' km')
       })
       if (s.parking) {
@@ -72,7 +80,7 @@ export function eventsFor(s: Session): RatedEvent[] {
     case 'left-turn': return s.events.map(e => rated(e.tick, leftTurn.rules[e.rule],
       e.actor === undefined ? '' : ' · ' + (e.actor + 1) + '. auto'))
     case 'cycle-turn': return s.events.map(e => rated(e.tick, cycleTurn.rules[e.rule]))
-    case 'crossing': return s.events.map(e => rated(e.tick, crossings.rules[e.rule]))
+    case 'crossing': return s.events.map(e => rated(e.tick, crossingRule(e.rule, e.closePass)))
     case 'departure': {
       const events = s.events.map(e => rated(e.tick, departure.rules[e.rule]))
       if (s.exit) events.push(rated(s.tick, {

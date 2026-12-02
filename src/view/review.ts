@@ -52,7 +52,8 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
   if (final.world === 'exam-road') {
     el('feedback-title').textContent = final.outcome === 'finished' ? 'Saavuit varikolle' : 'Koereitti keskeytyi'
     el('feedback-body').textContent = 'Ajomatka ' + (final.distance / 1000).toLocaleString('fi', { maximumFractionDigits: 2 }) + ' km.'
-    el('feedback-tip').textContent = final.outcome === 'off-route' ? 'Pysäytä auto varikon keltaiseen ruutuun.' : ''
+    el('feedback-tip').textContent = final.outcome === 'danger' ? 'Jalankulkijan läheltä sivuuttaminen keskeytti koeajon.' :
+      final.outcome === 'off-route' ? 'Pysäytä auto varikon keltaiseen ruutuun.' : ''
     source.textContent = 'Tieliikennelaki 729/2018'
     source.href = schoolZone.url
     return
