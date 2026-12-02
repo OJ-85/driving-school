@@ -45,7 +45,7 @@ export function readTurnRoads(network: ReturnType<typeof importJunction>, mapId:
   for (const side of [-1,1]) for (let z=northEdge+0.55; z+0.5<=southEdge; z+=1.65) {
     crossingMarks.push({x:trackX + side*(trackWidth/2 - 0.025), z, heading:0, width:0.25, length:1})
   }
-  return { 'cycle-turn':{ ...right, trackX, paths, crossingMarks, northEdge, southEdge, yieldLineX:trackX + trackWidth/2 + 1.275 },
+  return { 'cycle-turn':{ ...right, trackX, trackWidth, paths, crossingMarks, northEdge, southEdge, yieldLineX:trackX + trackWidth/2 + 1.275 },
     'left-turn':{ ...leftRoad, oncoming, laneX } }
 }
 export type TurnRoad = ReturnType<typeof readTurnRoads>['cycle-turn' | 'left-turn']

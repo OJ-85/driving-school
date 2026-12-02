@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 396.84788 396.84786">
+  <g transform="translate(-14.172426,-14.173109)">
+    <rect x="72.291" y="72.290001" transform="matrix(0.7071,-0.7071,0.7071,0.7071,-88.0608,212.5981)" style="fill:#101820" width="280.617" height="280.616" />
+  </g>
+  <g transform="translate(-14.172426,-14.173109)">
+    <rect x="83.984001" y="83.984001" transform="matrix(0.7071,-0.7071,0.7071,0.7071,-88.0621,212.5978)" style="fill:#ffffff" width="257.23099" height="257.233" />
+  </g>
+  <g transform="translate(-14.172426,-14.173109)">
+    <polygon style="fill:#101820" points="212.599,361.421 361.415,212.599 212.599,63.783 63.779,212.599 " />
+  </g>
+  <g transform="translate(-14.172426,-14.173109)">
+    <rect x="112.045" y="112.045" transform="matrix(0.7071,-0.7071,0.7071,0.7071,-88.0621,212.5984)" style="fill:#ffcd00" width="201.108" height="201.11" />
+  </g>
+</svg>

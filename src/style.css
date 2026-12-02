@@ -9,9 +9,15 @@ header{height:4.5rem;background:#172d29;color:#f7f7ed;display:flex;align-items:c
 .header-actions{display:flex;gap:.45rem}
 .header-actions button{background:transparent;color:#f5f7ef;border-color:#789787;min-height:2.4rem;padding:.35rem .85rem}
 .header-actions button:hover{background:#315447}
-#settings,#history,#issue-dialog{width:min(52rem,94vw);max-height:88svh;padding:clamp(1rem,3vw,2.2rem);border:1px solid #9faea1;border-radius:.75rem;background:#f6f7f1;color:#172d29}
-#settings::backdrop,#history::backdrop,#issue-dialog::backdrop{background:#10241dcc}
+#settings,#history,#issue-dialog,#sign-library{width:min(52rem,94vw);max-height:88svh;padding:clamp(1rem,3vw,2.2rem);border:1px solid #9faea1;border-radius:.75rem;background:#f6f7f1;color:#172d29}
+#settings::backdrop,#history::backdrop,#issue-dialog::backdrop,#sign-library::backdrop{background:#10241dcc}
 #settings,#issue-dialog{width:min(36rem,94vw)}
+#open-signs{margin-top:.55rem;font-size:.88rem}
+#sign-library label{display:block;font-weight:600;margin:1.2rem 0 .35rem}
+#sign-library ul{padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));gap:1rem .85rem}
+#sign-library li{display:flex;flex-direction:column;align-items:flex-start;gap:.22rem;border-top:1px solid #c5d0c6;padding-top:.8rem;font-size:.94rem;overflow-wrap:anywhere}
+#sign-library li img{object-fit:contain;object-position:left center;margin-bottom:.3rem}
+#sign-library li span,#sign-library p{font-size:.82rem;color:#486052}
 #open-issue{align-self:flex-start;margin-block:.6rem;font-size:.88rem}
 #issue-form label{display:block;font-weight:600;margin-top:1rem}
 #issue-form textarea{width:100%;margin-top:.3rem;resize:vertical;font:inherit;border:1px solid #94a89c;border-radius:.35rem;padding:.5rem}

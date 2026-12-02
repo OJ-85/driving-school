@@ -1,8 +1,9 @@
+import { postedSign, signFace } from './traffic-sign'
 import * as T from 'three'
 import { approachMarkings } from '../content/road-network'
 import { lineZ } from '../sim/intersection'
 
-// Original vector geometry. The coloured face points toward the approach (+z).
+// The coloured face points toward the approach (+z).
 export function junctionSign(control: string, obstructed: boolean, signX = 4.65, laneWidth = 4.1, at = lineZ) {
   const group = new T.Group()
   function box(color: number, x: number, y: number, z: number, w: number, h: number, d: number) {
@@ -12,40 +13,10 @@ export function junctionSign(control: string, obstructed: boolean, signX = 4.65,
     group.add(mesh)
   }
 
-  const stop = control === 'B6'
-  box(0x849294, signX, 1.24, at, 0.075, 2.48, 0.075)
-  function face(radius: number, color: number, offset: number) {
-    const shape = new T.Shape()
-    const n = stop ? 8 : 3
-    for (let i = 0; i < n; i++) {
-      const angle = (2 * Math.PI * i) / n + (stop ? Math.PI / 8 : -Math.PI / 2)
-      const x = Math.cos(angle) * radius, y = Math.sin(angle) * radius
-      if (i === 0) shape.moveTo(x, y)
-      else shape.lineTo(x, y)
-    }
-    shape.closePath()
-    const mesh = new T.Mesh(new T.ShapeGeometry(shape), new T.MeshBasicMaterial({ color }))
-    mesh.position.set(signX, 2.52, at + offset)
-    group.add(mesh)
-  }
-  face(0.55, stop ? 0xf9f8ed : 0xba212a, 0.05)
-  face(stop ? 0.51 : 0.41, stop ? 0xb01e27 : 0xffcc34, 0.055)
-  if (stop) {
-    const canvas = document.createElement('canvas')
-    canvas.width = 256
-    canvas.height = 96
-    const ctx = canvas.getContext('2d')!
-    ctx.fillStyle = '#fff'
-    ctx.font = 'bold 84px Arial, sans-serif'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.fillText('STOP', 128, 50)
-    const texture = new T.CanvasTexture(canvas)
-    texture.colorSpace = T.SRGBColorSpace
-    const letters = new T.Mesh(new T.PlaneGeometry(0.87, 0.35), new T.MeshBasicMaterial({ map: texture, transparent: true }))
-    letters.position.set(signX, 2.52, at + 0.062)
-    group.add(letters)
-  }
+  const face = control === 'B6' ? signFace('B6',0.98) : signFace('B5',0.96,0.84)
+  const sign = postedSign(face,2.52)
+  sign.position.set(signX,0,at)
+  group.add(sign)
   const vertices: number[] = []
   for (const polygon of approachMarkings(control, laneWidth, at)) {
     for (let i=1; i<polygon.length-1; i++) {

@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Avaa harjoitusvalikosta **Liikennemerkit**. Kirjastossa on 44 merkkikuvaa, joita voi selata merkkiryhmittäin. Harjoitusten ja koeajon tienvarsimerkit käyttävät samoja kuvia. Tienvarsilla tarvittavat kuvat toimitetaan pelin mukana, jotta niitä voi näyttää myös verkkoyhteyden katkettua. Muut merkkikuvat ladataan kirjastoa avattaessa. Kuvat ovat Väyläviraston julkaisemaa CC0-aineistoa. Mukana ovat merkkien alkuperäiset vektoripolut ilman piirto-ohjelman metatietoja. [Lähdekokoelma](https://github.com/finnishtransportagency/liikennemerkit/tree/35be7a6593e70c8ed5f4e3ef54372d69a3fef558/collections/new_signs) · [Käyttöehdot](src/art/signs/CC0.txt)
+
 Valitse **Ilmoita virheestä** tai ajopalautteessa **Ilmoita palautteen virheestä**. Kohdista ilmoitus ajohetkeen tai tapahtumaan ja kuvaile, mitä odotit. Voit avata luonnoksen projektin GitHub Issues -lomakkeelle tarkistettavaksi ja julkaistavaksi. **Lataa raportti** tallentaa JSON-tiedoston, jonka voit liittää ilmoitukseen. Se sisältää valitun ajon pakatut ohjaussyötteet, simulaation siemenen, peliversion ja ajohetken. Kehittäjä voi toistaa tilanteen kutsuilla `unpackReplay(raportti.replay)` ja `reconstruct(tallenne)[raportti.tick]`.
 
 Avaa **Edistyminen → Koehistoria** nähdäksesi aiemmat koeajosi ja montako olet läpäissyt peräkkäin. Tavoite on kolme hyväksyttyä koeajoa peräkkäin. Valitse koeajo päivämäärän perusteella nähdäksesi ajoajan, tuloksen perusteen sekä omat ja pelin arviot. Jos suljit sivun ennen itsearviointia, voit täydentää sen täällä.
@@ -122,7 +124,7 @@ Risteyksen `control` valitsee tasa-arvoisen risteyksen, kolmion tai STOP-merkin.
 
 ### Resurssit ja selaintestit
 
-Tuotantoversio näyttää latausnäkymän heti HTML:n saavuttua. Palvelutyöntekijä tallentaa tarvittaessa ladatut, sisältötiivisteellä nimetyt JS-, CSS- ja äänitiedostot selaimen välimuistiin. Uusi versio siivoaa oman julkaisualueensa vanhat resurssit aktivoituessaan. Peli käynnistyy myös ilman palvelutyöntekijää.
+Tuotantoversio näyttää latausnäkymän heti HTML:n saavuttua. Palvelutyöntekijä tallentaa tarvittaessa ladatut, sisältötiivisteellä nimetyt JS-, CSS-, SVG- ja äänitiedostot selaimen välimuistiin. Uusi versio siivoaa oman julkaisualueensa vanhat resurssit aktivoituessaan. Peli käynnistyy myös ilman palvelutyöntekijää.
 
 Aja `npm run build` ja käynnistä tuotantoversion paikallinen esikatselu komennolla `npm exec -- vite preview`. Alla olevat Playwright CLI -testit käyttävät tätä versiota. Ratatesti keskeyttää Rapier-paketin ensimmäisen latauksen ja tarkistaa latauksen uusinnan sekä vanhan ja uuden tallennemuodon.
 
@@ -140,6 +142,7 @@ playwright-cli run-code --filename tests/browser-turns.js
 playwright-cli run-code --filename tests/browser-turn-contacts.js
 playwright-cli run-code --filename tests/browser-roundabout.js
 playwright-cli run-code --filename tests/browser-roundabout-navigation.js
+playwright-cli run-code --filename tests/browser-traffic-signs.js
 playwright-cli run-code --filename tests/browser-narrow-street.js
 playwright-cli run-code --filename tests/browser-school-zone.js
 playwright-cli run-code --filename tests/browser-scenario-filters.js

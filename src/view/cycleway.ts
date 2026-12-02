@@ -1,3 +1,4 @@
+import { postedSign, signFace } from './traffic-sign'
 import * as T from 'three'
 import { turnRoads, junctionNetwork } from '../content/road-scenarios'
 import { junctionSign } from './junction-sign'
@@ -49,40 +50,6 @@ function bicycle() {
   return { bike, legs }
 }
 
-function cyclePathSign() {
-  const panel = document.createElement('canvas')
-  panel.width = panel.height = 96
-  const ctx = panel.getContext('2d')!
-  ctx.fillStyle = '#175e9e'
-  ctx.beginPath()
-  ctx.arc(48, 48, 46, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.strokeStyle = '#fff'
-  ctx.lineWidth = 3
-  for (const x of [27, 66]) {
-    ctx.beginPath()
-    ctx.arc(x, 58, 12, 0, Math.PI * 2)
-    ctx.stroke()
-  }
-  ctx.beginPath()
-  ctx.moveTo(27,58)
-  ctx.lineTo(39,37)
-  ctx.lineTo(46,58)
-  ctx.closePath()
-  ctx.moveTo(46,58)
-  ctx.lineTo(60,40)
-  ctx.lineTo(39,40)
-  ctx.moveTo(66,58)
-  ctx.lineTo(58,32)
-  ctx.lineTo(65,32)
-  ctx.moveTo(33,35)
-  ctx.lineTo(43,35)
-  ctx.stroke()
-  const map = new T.CanvasTexture(panel)
-  map.colorSpace = T.SRGBColorSpace
-  return new T.Mesh(new T.PlaneGeometry(0.65, 0.65), new T.MeshBasicMaterial({ map, transparent: true }))
-}
-
 export function createCycleway() {
   const group = new T.Group()
   const road = turnRoads['cycle-turn']
@@ -95,18 +62,21 @@ export function createCycleway() {
   }
   for (const strip of road.paths) surface(0x9d6754, strip.x, 0.123, strip.z, strip.width, strip.length)
   for (const side of [-1, 1]) {
-    const x = trackX + 1.28, z = road.center.z + side * 30
-    tube(group, point(x, 0, z), point(x, 2.55, z), 0.04, 0x879391)
-    const sign = cyclePathSign()
-    sign.position.set(x, 2.55, z + side * 0.05)
+    const x = trackX + side*(road.trackWidth/2+0.2), z = road.center.z + side*30
+    const sign = postedSign(signFace('D5',0.65))
+    const twoWay = signFace('H23.2',0.57,0.44)
+    twoWay.position.set(0,1.96,0.055)
+    sign.add(twoWay)
+    sign.position.set(x,0,z)
     if (side < 0) sign.rotation.y = Math.PI
-    const backing = new T.Mesh(new T.CircleGeometry(0.315, 24), new T.MeshStandardMaterial({ color: 0x879391, side: T.DoubleSide }))
-    backing.position.set(x, 2.55, z)
-    group.add(backing, sign)
+    group.add(sign)
   }
   for (const mark of road.crossingMarks) surface(0xf4f0db, mark.x, 0.055, mark.z, mark.width, mark.length)
   // The side-street approach yields before crossing the cycle track (B5 and L4).
   const sideStreetSign = junctionSign('B5', false, road.exitSide + 0.55, road.exitSide)
+  const crossing = signFace('H23.1',0.65,0.43)
+  crossing.position.set(road.exitSide+0.55,1.76,junctionNetwork.lineZ+0.055)
+  sideStreetSign.add(crossing)
   sideStreetSign.rotation.y = Math.PI / 2
   sideStreetSign.position.set(road.yieldLineX - junctionNetwork.lineZ, 0, road.center.z)
   group.add(sideStreetSign)

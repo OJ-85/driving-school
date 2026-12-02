@@ -1,3 +1,4 @@
+import { postedSign, signFace, speedFace } from './traffic-sign'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions } from '../sim/intersection'
@@ -151,30 +152,10 @@ function crossingFurniture(paint: typeof examCrosswalk, parkedVan?: RoadStrip) {
     box(group, 0xf6f3e5, stripe.x, 0.043, stripe.z, stripe.width, 0.024, stripe.length)
   }
   for (const {x,z,direction} of paint.signs) {
-    box(group, 0x899493, x, 1.2, z, 0.08, 2.4, 0.08)
-    box(group, 0x155696, x, 2.55, z, 0.72, 0.72, 0.06)
-    const panel = document.createElement('canvas')
-    panel.width = panel.height = 96
-    const ctx = panel.getContext('2d')!
-    ctx.fillStyle = '#155696'
-    ctx.fillRect(0, 0, 96, 96)
-    ctx.fillStyle = '#fff'
-    ctx.beginPath()
-    ctx.moveTo(48, 7); ctx.lineTo(91, 83); ctx.lineTo(5, 83); ctx.fill()
-    ctx.strokeStyle = ctx.fillStyle = '#202b30'
-    ctx.lineWidth = 5
-    ctx.beginPath()
-    ctx.arc(49, 37, 4, 0, 2 * Math.PI); ctx.fill()
-    for (const [a,b,c,d] of [[48,43,44,55],[46,46,57,51],[47,45,38,51],[44,54,55,66],[44,54,36,66]]) {
-      ctx.beginPath(); ctx.moveTo(a,b); ctx.lineTo(c,d); ctx.stroke()
-    }
-    for (let i = 0; i < 5; i++) ctx.fillRect(19 + i * 12, 72, 7, 4)
-    const map = new T.CanvasTexture(panel)
-    map.colorSpace = T.SRGBColorSpace
-    const face = new T.Mesh(new T.PlaneGeometry(0.7, 0.7), new T.MeshBasicMaterial({ map }))
-    face.position.set(x, 2.55, z + direction * 0.032)
-    if (direction < 0) face.rotation.y = Math.PI
-    group.add(face)
+    const sign = postedSign(signFace('E1',0.72))
+    sign.position.set(x,0,z)
+    if (direction < 0) sign.rotation.y = Math.PI
+    group.add(sign)
   }
   if (parkedVan) {
     const van = car(0x407b9c)
@@ -208,11 +189,9 @@ function pedestrian(coat = 0xab5a32, sleeve = 0xa45b38) {
 
 function drawSpeedSigns(group: T.Group, signs: ReadonlyArray<{x:number,z:number,limit:number,yaw?:number}>) {
   for (const {x,z,limit,yaw=0} of signs) {
-    const sign = new T.Group()
+    const sign = postedSign(speedFace(limit,0.82))
     sign.position.set(x,0,z)
     sign.rotation.y = yaw
-    box(sign, 0x788385, 0, 1.23, 0, 0.09, 2.46, 0.09)
-    roadLabel(sign, String(limit), true, 0, 2.55, 0.06, 0.82, 0.82)
     group.add(sign)
   }
 }
@@ -244,7 +223,10 @@ function schoolGround() {
   }
 
   const scenery = batchWorld(ground)
-  roadLabel(scenery, 'KOULU', false, 14, 4.35, gate + 14.55, 4.8, 1.5)
+  roadLabel(scenery, 'KOULU', 14, 4.35, gate + 14.55, 4.8, 1.5)
+  const childrenWarning = postedSign(signFace('A17',0.9,0.79))
+  childrenWarning.position.set(schoolSide+0.55,0,schoolRoad.lanes[1].from.z+7)
+  scenery.add(childrenWarning)
   drawSpeedSigns(scenery, schoolRoad.signs)
   const children: ReturnType<typeof pedestrian>[] = []
   function childAt(index: number) {

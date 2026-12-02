@@ -1,3 +1,4 @@
+import { postedSign, signFace, speedFace } from './traffic-sign'
 import * as T from 'three'
 import { roadPose, route } from '../sim/exam-road'
 import { lineZ } from '../sim/intersection'
@@ -139,14 +140,19 @@ export function examScenery(crosswalk: () => T.Group, yard: () => T.Group) {
   for (const { at, name, limit } of route.streets) {
     const sign = anchor(at || 6)
     box(sign, 4.8, 1.55, 0, 0.08, 3.1, 0.08, 0x758281)
-    roadLabel(sign, String(limit), true, 4.8, 2.35, 0.08, 0.82, 0.82)
-    roadLabel(sign, name, false, 4.8, 3.13, 0.08, 2.05, 0.58)
+    const speed = speedFace(limit,0.82)
+    speed.position.set(4.8,2.35,0.08)
+    sign.add(speed)
+    roadLabel(sign, name, 4.8, 3.13, 0.08, 2.05, 0.58)
   }
+  const warning = postedSign(signFace('A17',0.9,0.79))
+  warning.position.x = 4.8
+  anchor(route.schoolGate-50).add(warning)
   const school = anchor(route.schoolGate)
   box(school, 18, 3, 0, 16, 6, 31, 0xbe7755)
   box(school, 18, 6.1, 0, 17, 0.3, 32, 0x505c60)
   for (let z = -12; z <= 12; z += 4) box(school, 9.94, 3.4, z, 0.15, 2.8, 2.6, 0x82a8af)
-  roadLabel(school, 'KOULU', false, 15, 3.3, 15.55, 4.8, 1.5)
+  roadLabel(school, 'KOULU', 15, 3.3, 15.55, 4.8, 1.5)
   const depot = anchor(depotOrigin)
   const markings = yard()
   markings.position.x = depotX
@@ -158,7 +164,7 @@ export function examScenery(crosswalk: () => T.Group, yard: () => T.Group) {
   }
   box(depot, depotX, 0.35, -course.length/2, course.width, 0.7, 0.18, 0xb9c4bb)
   box(depot, 7.5, 1.5, 22, 0.12, 3, 0.12, 0x758281)
-  roadLabel(depot, 'VARIKKO', false, 7.5, 3.1, 22.09, 3.2, 1)
+  roadLabel(depot, 'VARIKKO', 7.5, 3.1, 22.09, 3.2, 1)
 
   // Build nearby blocks on demand. A replay seek can jump directly to any block.
   const chunks = new Map<number, T.Group>()
