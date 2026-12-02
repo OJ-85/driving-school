@@ -3,7 +3,7 @@ import { packReplay, type SavedReplay } from '../learning/history'
 import { roadScenarios } from '../content/road-scenarios'
 import { prepareCollisions } from './collisions'
 import { isCheck } from './observation'
-import { advanceSession, newRecording, startRecording, supportedReplayVersion, type Recording, type Session } from './replay'
+import { advanceSession, needsCollisionEngine, newRecording, startRecording, supportedReplayVersion, type Recording, type Session } from './replay'
 import { neutral, type Input } from './vehicle'
 
 export function scenarioIds() {
@@ -18,6 +18,7 @@ const allowed: Record<Exclude<keyof Input, 'check'>, readonly unknown[]> = {
   gas: [true, false], brake: [true, false], look: [-1,0,1], steer: [-1,0,1],
   selectGear: ['P','R','N','D'], signal: ['off','left','right'],
   cabin: ['door','belt','seat-low','seat-middle','seat-high','finish'],
+  highBeam: [true,false], spotHazard: [true,false],
 }
 
 function validateInput(input: unknown, where: string): asserts input is Input {
@@ -49,7 +50,7 @@ export async function driveScenario(id: string, seed: number | undefined, ticks:
   decide: (frame: Session) => unknown, save: boolean, density?: Recording['trafficDensity'], entryKmh?: Recording['entryKmh']) {
   const record = newRecording(seed, id, density, entryKmh)
   let state = startRecording(record)
-  await prepareCollisions()
+  if (needsCollisionEngine(record.version)) await prepareCollisions()
   while (state.outcome === 'driving' && state.tick < ticks) {
     const input = checkedInput(decide(state), 'Askel ' + (state.tick + 1), true)
     state = advanceSession(state, input, record.version)
@@ -79,7 +80,7 @@ export async function playRecording(data: unknown, tick?: number) {
   const length = runs.reduce((n, run) => n + run.ticks, 0)
   if (!Number.isSafeInteger(length) || (tick !== undefined && (!Number.isSafeInteger(tick) || tick < 0 || tick > length))) throw new Error('Askel on uusinnan ulkopuolella.')
   const until = tick ?? length
-  await prepareCollisions()
+  if (needsCollisionEngine(version)) await prepareCollisions()
   for (const run of runs) {
     if (state.tick >= until || state.outcome !== 'driving') break
     const end = Math.min(state.tick + run.ticks, until)

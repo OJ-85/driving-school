@@ -8,8 +8,10 @@ import { priorityRoad } from './content/priority-road'
 import { createStreet } from './view/street'
 import { crossingTime } from './content/crossing-road'
 import { crossings } from './sim/crossing'
+import { nightRoad } from './sim/night-road'
+import { nightLesson } from './view/exercises'
 import { schoolZone } from './sim/school-zone'
-import { advanceSession, exampleConflict, hasAdjustableTraffic, newRecording, startRecording, startSession, type Session } from './sim/replay'
+import { advanceSession, exampleConflict, hasAdjustableTraffic, needsCollisionEngine, newRecording, startRecording, startSession, type Session } from './sim/replay'
 import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { course, steeringGuide, steeringTarget, type PracticeState } from './sim/practice'
 import { brakingSurfaces, entrySpeeds, isEntrySpeed } from './content/braking-surfaces'
@@ -95,6 +97,8 @@ const path = createLessonPath(exerciseChoices, id => {
 const gears: Partial<Record<Action, Gear>> = { park: 'P', reverse: 'R', neutral: 'N', drive: 'D' }
 let pendingGear: { gear: Gear, brake: boolean } | undefined
 let pendingSignal: Signal | undefined
+let pendingBeam: boolean | undefined
+let pendingSighting = false
 let rejectedGearUntil = 0
 let accumulator = 0
 let last = 0
@@ -149,7 +153,7 @@ try {
 async function preparePhysics() {
   const notice = el('physics-loading')
   const retry = el('retry-physics')
-  const waiting = mode === 'ready' && recording.version !== 1 && !collisionsReady() && !!render
+  const waiting = mode === 'ready' && needsCollisionEngine(recording.version) && !collisionsReady() && !!render
   primary.disabled = !render || waiting
   notice.hidden = !waiting
   retry.hidden = true
@@ -182,13 +186,15 @@ function show(next: Mode, preloadPhysics = true) {
   cabinCheck.clear()
   pendingGear = undefined
   pendingSignal = undefined
+  pendingBeam = undefined
+  pendingSighting = false
   rejectedGearUntil = 0
   accumulator = 0
   last = 0
   dirty = true
   const driving = next === 'drive' || next === 'paused'
   const visible = next === 'replay' ? review.state : state
-  const lesson = visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
+  const lesson = visible.world === 'night-road' ? nightLesson(visible.variant) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
     : visible.world === 'course' ? practiceLesson(visible.variant) : visible.world === 'exam-road' ? examRoadLesson(visible.variant) : visible.world === 'school' ? schoolLesson(visible.variant) : steeredLessons.get(visible.scenarioId)!
   el('open-history').hidden = next !== 'ready' && next !== 'result'
   el('open-settings').hidden = next === 'replay'
@@ -198,13 +204,14 @@ function show(next: Mode, preloadPhysics = true) {
   document.querySelector('canvas')!.setAttribute('aria-label', lesson.scene)
   el('environment').textContent = lesson.area
   const surface = visible.world === 'course' ? visible.surface : visible.world === 'street' && junctionWinter(visible.junction) ? 'snow' : 'dry'
-  const time = visible.world === 'crossing' ? crossingTime(crossings.scenarios[visible.crossing]) : 'day'
+  const time = visible.world === 'night-road' ? 'night' : visible.world === 'crossing' ? crossingTime(crossings.scenarios[visible.crossing]) : 'day'
   el('conditions').textContent = time === 'night' ? 'Kesä · pimeä' : time === 'dusk' ? 'Kesä · hämärä' :
     visible.world === 'course' && visible.cornerRun?.ruts ? 'Talvi · jäiset polanneurat' : brakingSurfaces[surface ?? 'dry'].conditions
   el('steer-keys').hidden = el('gear-keys').hidden = !manualSteering
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
   el('control-note').textContent = manualSteering ? 'Valitse vaihde pysähdyksissä jarru pohjassa. Sammuta vilkku tarvittaessa painamalla samaa näppäintä uudelleen.' : 'Harjoituksessa auto seuraa omaa kaistaansa. Käytä ajamiseen näppäimistöä.'
+  if (visible.world === 'night-road') el('control-note').textContent = nightControls()
   el('details').hidden = next !== 'ready'
   const report = next === 'result' || next === 'replay'
   el('open-issue').textContent = report ? 'Ilmoita palautteen virheestä' : 'Ilmoita virheestä'
@@ -334,7 +341,7 @@ primary.addEventListener('click', async () => {
       show('ready')
       return
     }
-    if (mode === 'ready' && recording.version !== 1 && !collisionsReady()) {
+    if (mode === 'ready' && needsCollisionEngine(recording.version) && !collisionsReady()) {
       if (!await preparePhysics() || document.hidden || document.querySelector('dialog[open]')) return
     }
     if (mode !== 'paused') resetDrive()
@@ -365,7 +372,11 @@ window.addEventListener('keydown', event => {
   const gear = gears[action]
   if (!('gear' in state) && (gear || action === 'steerLeft' || action === 'steerRight')) return
   event.preventDefault()
-  if (action === 'signalLeft' || action === 'signalRight') {
+  if (action === 'headlights' || action === 'spotHazard') {
+    if (state.world !== 'night-road' || event.repeat) return
+    if (action === 'headlights') pendingBeam = !(pendingBeam ?? state.highBeam)
+    else pendingSighting = true
+  } else if (action === 'signalLeft' || action === 'signalRight') {
     if (!event.repeat) {
       const request = action === 'signalLeft' ? 'left' : 'right'
       pendingSignal = (pendingSignal ?? state.signal) === request ? 'off' : request
@@ -424,6 +435,7 @@ function practiceCue(s: PracticeState) {
 }
 function drivingCue(s: Session) {
   if (s.tick < rejectedGearUntil) return 'Pysäytä auto kokonaan ja valitse vaihde uudelleen jarru pohjassa.'
+  if (s.world === 'night-road') return s.spottedTick === null ? nightControls() : 'Jalankulkija havaittu. Jatka Metsätietä.'
   if (s.world === 'exam-road') return roadCue(s)
   if (s.world === 'cycle-turn' || s.world === 'left-turn') return turnCue(s, controls.label)
   if (s.world === 'school') {
@@ -458,12 +470,16 @@ function drivingCue(s: Session) {
   if (s.junction === 'yield') return 'Väistä risteävää liikennettä molemmista suunnista. Jatka sopivassa välissä.'
   return `Jatka suoraan risteyksen yli. Tarkista sivukadut (${controls.label('lookLeft')} ja ${controls.label('lookRight')}).`
 }
+function nightControls() {
+  return `Vaihda kauko- ja lähivaloja (${controls.label('headlights')}). Ilmoita jalankulkijan havainto (${controls.label('spotHazard')}).`
+}
 function streetAtCar(frame: Session) {
   switch (frame.world) {
     case 'roundabout': return roundaboutNetwork.streetAt(bodyPoint(frame,0,-2.2))
     case 'narrow-street': return narrowRoad.lane.street
     case 'school': return schoolRoad.lanes[schoolRoad.sectionAt(frame.z - 2.2)].street
     case 'departure': return departureRoad.lane.street
+    case 'night-road': return {name:nightRoad.map.street,limit:nightRoad.map.limit}
     case 'crossing': return crossingRoad.lane.street
     case 'exam-road': return route.streets[streetIndex(frame.distance + 2.2)]
     case 'street':
@@ -484,6 +500,8 @@ function instruments(frame: Session) {
   const trip = el('trip')
   trip.hidden = frame.world !== 'exam-road'
   if (frame.world === 'exam-road') trip.textContent = Math.round(frame.distance).toLocaleString('fi') + ' m'
+  el('beam').hidden = frame.world !== 'night-road'
+  if (frame.world === 'night-road') el('beam').textContent = frame.highBeam ? 'Kaukovalot' : 'Lähivalot'
   speed.textContent = String(Math.round(Math.abs(frame.speed) * 3.6))
   const limit = el('speed-limit')
   const street = streetAtCar(frame)
@@ -522,6 +540,10 @@ function frame(time: number) {
       const cabin = cabinCheck.next()
       if (cabin) consumed = { ...consumed, cabin }
       if (pendingSignal !== undefined) consumed = { ...consumed, signal: pendingSignal }
+      if (pendingBeam !== undefined) consumed = { ...consumed, highBeam:pendingBeam }
+      if (pendingSighting) consumed = { ...consumed, spotHazard:true }
+      pendingBeam = undefined
+      pendingSighting = false
       pendingGear = undefined
       pendingSignal = undefined
       recording.inputs.push(consumed)

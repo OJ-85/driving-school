@@ -8,6 +8,7 @@ import { crossingRoad, departureRoad, schoolRoad, narrowRoad, junctionNetwork, r
 import { junctions, lineZ } from '../sim/intersection'
 import { junctionWinter } from '../content/winter-junction'
 import { crossings } from '../sim/crossing'
+import { nightRoad } from '../sim/night-road'
 import { course, gateCones } from '../sim/practice'
 import { roundabout, roundaboutMapLine } from '../sim/roundabout-road'
 import { examCrosswalk, route, roadPose } from '../sim/exam-road'
@@ -52,6 +53,10 @@ export function debugNetwork(s: Session, version = 7) {
     for (const mark of [...cornerEdges, cornerFinish]) rect('mark', 0, 0, mark.width, mark.length, mark)
   } else if (s.world === 'course') {
     yard(s.drill === 'steering', origin, s.braking?.entryKmh, s.drill === 'avoidance')
+  } else if (s.world === 'night-road') {
+    rect('road',0,0,nightRoad.map.halfWidth*2,720)
+    shapes.push({kind:'speed-limit',points:[nightRoad.map.sign],width:0,limit:nightRoad.map.limit})
+    for (const side of [-1,1]) rect('mark',side*(nightRoad.map.halfWidth-0.1),0,0.1,720)
   } else if (s.world === 'exam-road') {
     const end = depotOrigin - course.length / 2
     const spine = []

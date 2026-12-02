@@ -3,6 +3,7 @@ import { readRoundaboutNetwork } from './roundabout-network'
 import { readNarrowRoad, readSchoolRoad } from './residential-roads'
 import junctionFile from './junctions.json'
 import crossingFile from './crossings.json'
+import nightRoad from './night-road.json'
 import { readCrossingRoad } from './crossing-road'
 import { readDepartureRoad } from './departure-road'
 import { readTurnRoads } from './turn-roads'
@@ -131,7 +132,8 @@ export function readRoadScenarios(junctions = junctionFile, crossings = crossing
     }
   }
   if (network !== junctionNetwork || crossings !== crossingFile) readCrossingRoad(network, junctions.map.id, crossings)
-  return { examById, courseById, junctionById, crossingById, steeredById: indexSteered(steered, ids), schoolById: indexSchool(schoolMap, ids) }
+  const nightById = indexFile(nightRoad, 'koivula-night-road', ids)
+  return { examById, courseById, junctionById, crossingById, nightById, steeredById: indexSteered(steered, ids), schoolById: indexSchool(schoolMap, ids) }
 }
 
 export const roadScenarios = readRoadScenarios()

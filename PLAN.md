@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Kohtaaminen valaisemattomalla maantiellä (13.2).** Metsätiellä kuljettaja vaihtaa itse kauko- ja lähivalot ja ilmoittaa havaitsemansa heijastimettoman jalankulkijan. Uusinta tallentaa molemmat syötteet. Vastaantulijan häikäisy arvioidaan erikseen jalankulkijan havainnosta. Harjoituksen 82 metrin häikäisyalue sekä havaintoetäisyydet ovat tämän suoran tieosuuden simulaatioarvoja. Lain arviointiperuste on kohtaavan kuljettajan häikäistymisen mahdollisuus. [Tieliikennelaki 729/2018, 49 §](https://www.finlex.fi/fi/lainsaadanto/2018/729)
+
 **Suojatie hämärässä ja pimeässä (12.1 ja 12.5).** Koivukadun suojatien voi ajaa kolmessa valaistuksessa samalla jalankulkijan reitillä. Katulamppujen valo osuu tiehen ja jalankulkijaan. Lähivalot seuraavat auton keulaa myös kuljettajan katsoessa sivulle. Harjoituksen tunniste säilyttää valaistuksen palautteessa ja tallennetussa uusinnassa.
 
 **Polanneurat kaarteessa (12.3).** 17 metrin harjoituskaarteessa on kaksi 3,5 cm syvää uraa. Ajomalli laskee kunkin neljän renkaan keskipisteelle pidon samalla uraprofiililla, josta rakennetaan ohjaamon ja uusinnan rata. Tässä harjoituksessa uran pohjalla käytetään jääpinnan pitoa ja urien ulkopuolella lumipinnan pitoa. Kaltevalla reunalla pito vaihtuu asteittain. Renkaiden keskiarvo ohjaa jarrutusta ja sivuttaispitoa. Uusinnassa voi siirtyä ensimmäiseen hetkeen, jolloin renkaiden määrä urapohjalla muuttui.

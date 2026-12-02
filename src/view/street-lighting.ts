@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { nightRoad } from '../sim/night-road'
 
 // The same coordinates place each light source and its housing along Koivukatu.
 export const streetLamps = [-1, 1].flatMap(side => Array.from({length:4}, (_, i) =>
@@ -30,15 +31,22 @@ export function createStreetLighting(scene: T.Scene, sun: T.DirectionalLight) {
       lamps.add(lamp)
     }
   }
+  const beams: T.SpotLight[] = []
   for (const side of [-1,1]) {
     const beam = new T.SpotLight(0xfff0d7, 450, 49, 0.31, 0.62)
     beam.position.set(side*0.65,0.72,-2.16)
     beam.target.position.set(side*1.35,-0.65,-22)
+    beams.push(beam)
     headlights.add(beam,beam.target)
   }
+  // The near field stays lit while the main beams reach farther down the rural road.
+  const nearBeam = new T.SpotLight(0xfff0d7,95,24,0.65,0.9)
+  nearBeam.position.set(0,0.72,-2.16)
+  nearBeam.target.position.set(0,-0.5,-9)
+  headlights.add(nearBeam,nearBeam.target)
   scene.add(ambient,lamps,headlights)
   let current: TimeOfDay | undefined
-  return (time: TimeOfDay, pose: { x:number, z:number, heading:number }) => {
+  return (time: TimeOfDay, pose: { x:number, z:number, heading:number }, ruralBeam?: boolean) => {
     if (current !== time) {
       const p = profiles[time]
       sky.setHex(p.sky)
@@ -48,10 +56,18 @@ export function createStreetLighting(scene: T.Scene, sun: T.DirectionalLight) {
       ambient.intensity = p.fill
       sun.color.setHex(p.key)
       sun.intensity = p.strength
-      lamps.visible = headlights.visible = time !== 'day'
+      headlights.visible = time !== 'day'
       current = time
     }
+    lamps.visible = headlights.visible && ruralBeam === undefined
+    nearBeam.visible = ruralBeam !== undefined
     if (headlights.visible) {
+      for (const beam of beams) {
+        beam.distance = ruralBeam ? nightRoad.triggers.highSight + 25 : 49
+        beam.intensity = ruralBeam ? 3600 : 450
+        beam.angle = ruralBeam ? 0.19 : 0.31
+        beam.target.position.y = ruralBeam ? 0.65 : -0.65
+      }
       headlights.position.set(pose.x,0,pose.z)
       headlights.rotation.y = -pose.heading
     }

@@ -13,6 +13,13 @@ import type { DepartureState } from '../sim/departure'
 
 import { schoolText, schoolZone, type SchoolVariant } from '../sim/school-zone'
 import { defaultLabel, type KeyLabel } from '../controls/bindings'
+import { nightRoad, type NightVariant } from '../sim/night-road'
+
+export function nightLesson(key: NightVariant) {
+  return { ...nightRoad.scenarios[key], kind:'Pimeän ajon harjoitus', place:nightRoad.map.street,
+    area:'Maantie', scene:'Valaisematon Metsätie', finished:'Maantieosuus ajettu', collision:'',
+    review:'Seuraa valojen vaihtoa ja jalankulkijan havaintohetkeä uusinnassa.', other:'Vastaantuleva auto' }
+}
 
 export function examRoadLesson(variant: ExamVariant) {
   const { title, brief } = examVariants[variant]
@@ -107,7 +114,8 @@ export function practiceLesson(variant: CourseVariant) {
     review: drill === 'inspection' ? 'Seuraa ohjaamon säätöjä ja peilien tarkistuksia aikajanalla.' : 'Tarkastele ajolinjaa ja pysähtymispaikkaa radalla.' }
 }
 export const exerciseChoices = [...Array.from(roadScenarios.schoolById.values(), schoolLesson), ...Object.values(exercises), ...steeredLessons.values(), ...Object.values(junctionLessons), ...Object.keys(crossings.scenarios).map(key => crossingLesson(key as Crossing)),
-  ...Array.from(roadScenarios.courseById.values()).filter(({ key }) => key !== 'combined').map(({ key }) => practiceLesson(key))]
+  ...Array.from(roadScenarios.courseById.values()).filter(({ key }) => key !== 'combined').map(({ key }) => practiceLesson(key)),
+  ...Array.from(roadScenarios.nightById.values(),nightLesson)]
 
 export function crossingCue(s: CrossingState) {
   const screened = crossings.scenarios[s.crossing].stoppedVan

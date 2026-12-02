@@ -17,6 +17,7 @@ import { roundaboutSigns } from './roundabout-signs'
 import { createCycleway } from './cycleway'
 import { course, gateCones } from '../sim/practice'
 import { crossings } from '../sim/crossing'
+import { nightRoad } from '../sim/night-road'
 import { crossingTime } from '../content/crossing-road'
 import { createStreetLighting, streetLamps } from './street-lighting'
 import { axlePositions, bodyPoint, halfWheelTrack } from '../sim/vehicle'
@@ -171,6 +172,57 @@ function makeWorld(network: RoadGround, extraLaneWidth = 0, winter?: WinterJunct
     box(world, 0x425057, x + offset, 6.78, z, 0.75, 0.16, 0.34)
   }
   return batchWorld(world)
+}
+
+function ruralGround() {
+  const ground = new T.Group()
+  const width = nightRoad.map.halfWidth * 2
+  box(ground,0x35402f,0,-0.21,0,700,0.3,800)
+  box(ground,0x7d786b,0,-0.06,0,width+2.4,0.09,720)
+  box(ground,0x44494a,0,-0.025,0,width,0.05,720)
+  for (let z = -348; z <= 348; z += 12) {
+    box(ground,0xcac9be,0,0.009,z,0.1,0.015,3)
+    for (const side of [-1,1]) {
+      const offset = Math.abs(z/12 + side)%7
+      tree(ground,side*(7+offset),z+side*2,0.9+offset*0.1,true)
+      tree(ground,side*(18+offset),z-4,1.3,true)
+    }
+  }
+  for (const side of [-1,1]) box(ground,0xcac9be,side*(width/2-0.1),0.009,0,0.1,0.015,720)
+  const group = batchWorld(ground)
+  drawSpeedSigns(group,[{...nightRoad.map.sign,limit:nightRoad.map.limit}])
+  const walker = pedestrian(0x45454a,0x45454a)
+  walker.person.rotation.y = Math.PI
+  group.add(walker.person)
+  const oncomingLights = new T.Group()
+  const lens = new T.BoxGeometry(0.42,0.18,0.05)
+  const glow = new T.MeshBasicMaterial({color:0xfff5dc,fog:false})
+  const halo = document.createElement('canvas')
+  halo.width = halo.height = 32
+  const ctx = halo.getContext('2d')!
+  const falloff = ctx.createRadialGradient(16,16,0,16,16,16)
+  falloff.addColorStop(0,'rgba(255,249,217,1)')
+  falloff.addColorStop(0.18,'rgba(255,244,204,0.8)')
+  falloff.addColorStop(1,'rgba(255,238,189,0)')
+  ctx.fillStyle = falloff
+  ctx.fillRect(0,0,32,32)
+  const haloShape = new T.PlaneGeometry(1.7,1.7)
+  const haloMaterial = new T.MeshBasicMaterial({map:new T.CanvasTexture(halo),transparent:true,
+    fog:false,depthWrite:false,blending:T.AdditiveBlending})
+  for (const side of [-1,1]) {
+    const bulb = new T.Mesh(lens,glow)
+    bulb.position.set(side*0.62,0.76,2.24)
+    const haloMesh = new T.Mesh(haloShape,haloMaterial)
+    haloMesh.position.copy(bulb.position)
+    haloMesh.position.z += 0.04
+    oncomingLights.add(bulb,haloMesh)
+  }
+  const beam = new T.SpotLight(0xffedd2,620,48,0.34,0.7)
+  beam.position.set(0,0.73,2.24)
+  beam.target.position.set(0,-0.5,26)
+  oncomingLights.add(beam,beam.target)
+  group.add(oncomingLights)
+  return {group,walker,oncomingLights}
 }
 
 function turnPaint(road: typeof turnRoads[keyof typeof turnRoads]) {
@@ -496,6 +548,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   sun.shadow.bias = -0.0004
   const street = makeWorld(junctionNetwork)
   const turnMarkings = new Map<keyof typeof turnRoads,T.Group>()
+  let rural: ReturnType<typeof ruralGround> | undefined
   let priorityGround: T.Group | undefined
   const winterGrounds = new Map<WinterJunction,T.Group>()
   let curbStreet: T.Group | undefined
@@ -556,7 +609,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let width = 0
   let height = 0
   return (state: Session, view: View, replay = false, version = 7) => {
-    lightStreet(state.world === 'crossing' ? crossingTime(crossings.scenarios[state.crossing]) : 'day',state)
+    const time = state.world === 'night-road' ? 'night' : state.world === 'crossing' ? crossingTime(crossings.scenarios[state.crossing]) : 'day'
+    lightStreet(time,state,state.world === 'night-road' ? state.highBeam : undefined)
     const low = lowQuality()
     const ratio = low ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.5)
     renderer.shadowMap.enabled = !low
@@ -595,6 +649,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       sun.target.position.set(0, 0, 0)
       sun.position.set(-35, 60, -26)
     }
+    if (rural) rural.group.visible = state.world === 'night-road'
     if (roundGround) roundGround.visible = state.world === 'roundabout'
     if (narrowGround) narrowGround.scenery.visible = state.world === 'narrow-street'
     if (school) school.scenery.visible = state.world === 'school'
@@ -623,6 +678,20 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         examPerson(walkers, visibleWalkers++, point.x, point.z, Math.PI / 2 - point.heading, Math.sin((walker.startX - walker.x) * 5.8))
       }
       visibleOncoming(state).forEach((point, i) => showCar(i, point.x, point.z, Math.PI - point.heading))
+    } else if (state.world === 'night-road') {
+      if (!rural) {
+        rural = ruralGround()
+        scene.add(rural.group)
+      }
+      const {oncoming,walker} = nightRoad.traffic
+      showCar(0,oncoming.x,state.oncomingZ,Math.PI)
+      rural.oncomingLights.position.set(oncoming.x,0,state.oncomingZ)
+      rural.walker.person.position.set(walker.x,0,state.walkerZ)
+      const stride = Math.sin((state.walkerZ - walker.z)*5.8)
+      for (const {hip,shoulder,side} of rural.walker.limbs) {
+        hip.rotation.x = side*stride*0.38
+        shoulder.rotation.x = -side*stride*0.34
+      }
     } else if (state.world === 'street') {
       for (const [i, actor] of state.traffic.entries()) {
         showCar(actor.slot ?? i, actor.x, actor.z, -actor.direction * Math.PI / 2)
@@ -739,13 +808,14 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       camera.fov = 51
       camera.up.set(0, 0, -1)
       const centerZ = state.world === 'school' ? state.z - 7 : state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
-      const point = state.world === 'exam-road' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
+      const point = state.world === 'night-road' ? {x:state.x,z:state.z-14} :
+        state.world === 'exam-road' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
       camera.position.set(point.x, Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), point.z)
       camera.lookAt(point.x, 0, point.z)
     } else {
       camera.fov = 44
       const distance = Math.max(1, 1.45 / camera.aspect)
-      const centerZ = state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
+      const centerZ = state.world === 'night-road' ? state.z-20 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
       const centerX = cornering ? -5 : 6
       camera.position.set(centerX + 30 * distance, 34 * distance, centerZ + 37 * distance)
       camera.lookAt(centerX, 0.6, centerZ)
