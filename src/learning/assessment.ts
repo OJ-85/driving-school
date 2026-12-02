@@ -1,3 +1,4 @@
+import { examFile, examVariants } from '../content/exam-scenarios'
 import { roadScenarios } from '../content/road-scenarios'
 import type { Session } from '../sim/replay'
 import { junctionRules, junctions, scenario } from '../sim/intersection'
@@ -33,16 +34,16 @@ function courseEvent(tick: number, title: string, tip: string, area: Area, sever
   return { tick, title, tip, area, severity, section: 'Harjoitusradan tavoite' }
 }
 
-function schoolRule(key: keyof typeof schoolZone.rules) {
+function schoolRule(key: keyof typeof schoolZone.rules, cautionSpeed = schoolZone.triggers.cautionSpeed) {
   const rule = schoolZone.rules[key]
-  return { ...rule, tip: schoolText(rule.tip) }
+  return { ...rule, tip: schoolText(rule.tip, cautionSpeed) }
 }
 
 export function eventsFor(s: Session): RatedEvent[] {
   switch (s.world) {
     case 'exam-road': {
       const events = s.events.map(e => {
-        const rule = e.rule === 'stop' ? junctionRules.stop : e.rule === 'yield' || e.rule === 'contact' ? crossings.rules[e.rule] : schoolRule(e.rule)
+        const rule = e.rule === 'stop' ? junctionRules.stop : e.rule === 'yield' || e.rule === 'contact' ? crossings.rules[e.rule] : schoolRule(e.rule, examFile.triggers.cautionSpeed)
         return rated(e.tick, rule, ' · ' + (e.at / 1000).toLocaleString('fi') + ' km')
       })
       if (s.parking) {
@@ -95,8 +96,7 @@ type Strengths = Partial<Record<Area, string>>
 // These goals also determine which exercises the learner can find for each area.
 export function skillGoals(s: Session): Strengths {
   switch (s.world) {
-    case 'exam-road': return { [handling]: 'Pysäytit auton varikolle ja peruutit pysäköintiruutuun.', [anticipation]: 'Noudatit liikennemerkkejä koko reitillä.',
-      [others]: 'Annoit jalankulkijoille tilaa ja ohitit koulun rauhallisesti.' }
+    case 'exam-road': return { ...examVariants[s.variant].goals }
     case 'course': return { ...drills[s.variant].goals }
     case 'street': return { ...junctions[s.junction].goals }
     case 'school': return { ...schoolZone.scenarios[s.variant].goals }

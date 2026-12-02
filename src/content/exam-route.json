@@ -1,27 +1,184 @@
 {
-  "id": "koivula-exam-route",
-  "streets": [
-    { "at": 0, "name": "Koivukatu", "limit": 30 },
-    { "at": 1310, "name": "Lehmustie", "limit": 40 },
-    { "at": 2740, "name": "Koulukatu", "limit": 30 },
-    { "at": 4020, "name": "Puistotie", "limit": 30 },
-    { "at": 5320, "name": "Rantatie", "limit": 40 },
-    { "at": 6760, "name": "Varikkokatu", "limit": 30 }
-  ],
-  "bends": [
-    { "at": 480, "length": 160, "degrees": 34 },
-    { "at": 1280, "length": 58, "degrees": 85 },
-    { "at": 2040, "length": 170, "degrees": -38 },
-    { "at": 2700, "length": 80, "degrees": -88 },
-    { "at": 3980, "length": 80, "degrees": -82 },
-    { "at": 4450, "length": 210, "degrees": 47 },
-    { "at": 5280, "length": 80, "degrees": -76 },
-    { "at": 6060, "length": 210, "degrees": -36 },
-    { "at": 6720, "length": 80, "degrees": -88 },
-    { "at": 7240, "length": 130, "degrees": 40 }
-  ],
-  "crosswalks": [35, 1850, 4890],
-  "stopLines": [2410, 6460],
-  "schoolGate": 3140,
-  "finish": 7680
+  "formatVersion": 1,
+  "activeScenarioId": "koivula-exam-route",
+  "map": {
+    "id": "koivula-exam-route",
+    "street": "Koivukatu",
+    "streets": [
+      {
+        "at": 0,
+        "name": "Koivukatu",
+        "limit": 30,
+        "cue": "start"
+      },
+      {
+        "at": 1310,
+        "name": "Lehmustie",
+        "limit": 40,
+        "cue": "lehmustie"
+      },
+      {
+        "at": 2740,
+        "name": "Koulukatu",
+        "limit": 30,
+        "cue": "koulukatu"
+      },
+      {
+        "at": 4020,
+        "name": "Puistotie",
+        "limit": 30,
+        "cue": "puistotie"
+      },
+      {
+        "at": 5320,
+        "name": "Rantatie",
+        "limit": 40,
+        "cue": "rantatie"
+      },
+      {
+        "at": 6760,
+        "name": "Varikkokatu",
+        "limit": 30,
+        "cue": "varikkokatu"
+      }
+    ],
+    "bends": [
+      {
+        "at": 480,
+        "length": 160,
+        "degrees": 34
+      },
+      {
+        "at": 1280,
+        "length": 58,
+        "degrees": 85
+      },
+      {
+        "at": 2040,
+        "length": 170,
+        "degrees": -38
+      },
+      {
+        "at": 2700,
+        "length": 80,
+        "degrees": -88
+      },
+      {
+        "at": 3980,
+        "length": 80,
+        "degrees": -82
+      },
+      {
+        "at": 4450,
+        "length": 210,
+        "degrees": 47
+      },
+      {
+        "at": 5280,
+        "length": 80,
+        "degrees": -76
+      },
+      {
+        "at": 6060,
+        "length": 210,
+        "degrees": -36
+      },
+      {
+        "at": 6720,
+        "length": 80,
+        "degrees": -88
+      },
+      {
+        "at": 7240,
+        "length": 130,
+        "degrees": 40
+      }
+    ],
+    "crosswalks": [
+      35,
+      1850,
+      4890
+    ],
+    "stopLines": [
+      2410,
+      6460
+    ],
+    "schoolGate": 3140
+  },
+  "weather": "summer-dry",
+  "seed": 85,
+  "spawn": {
+    "x": 1.8,
+    "z": 0,
+    "speed": 0
+  },
+  "triggers": {
+    "depotAt": 7680,
+    "timeLimitSeconds": 2400,
+    "walkStartDistance": 32,
+    "walkClearDistance": 40,
+    "schoolWalkDistance": 70,
+    "cautionSpeed": 20,
+    "approachDistance": 8,
+    "clearanceDistance": 1
+  },
+  "scenarios": {
+    "standard": {
+      "id": "koivula-exam-route",
+      "title": "Koivulan koereitti",
+      "brief": "Aja Koivukadulta varikolle. Seuraa päätietä ja liikennemerkkejä. Pysähdy varikon keltaiseen ruutuun ja peruuta sitten siniseen ruutuun.",
+      "overview": "Tarkasta auto ja aja Koivulan läpi varikolle. Asuntoalueen reitti on 7,7 km ja kestää noin 15 minuuttia. Lopuksi peruutat ruutuun. Saat yhteisen palautteen ajon jälkeen. Vaaratilanne keskeyttää ajon.",
+      "traffic": {
+        "pedestrians": [
+          {
+            "at": 35,
+            "x": 6.1,
+            "speed": 1.05,
+            "speedSpread": 0.24
+          },
+          {
+            "at": 1850,
+            "x": 6.1,
+            "speed": 1.05,
+            "speedSpread": 0.24
+          },
+          {
+            "at": 4890,
+            "x": 6.1,
+            "speed": 1.05,
+            "speedSpread": 0.24
+          }
+        ],
+        "children": [
+          {
+            "x": 6.4,
+            "z": 0,
+            "startDelay": 0,
+            "walkDistance": 1.7,
+            "speed": 0.53
+          },
+          {
+            "x": 6.4,
+            "z": 1.4,
+            "startDelay": 1.2,
+            "walkDistance": 1.7,
+            "speed": 0.53
+          }
+        ],
+        "oncoming": [
+          {
+            "firstAt": 180,
+            "spacing": 420,
+            "x": -1.8,
+            "speed": 7
+          }
+        ]
+      },
+      "goals": {
+        "Ajoneuvon käsittely": "Pysäytit auton varikolle ja peruutit pysäköintiruutuun.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Noudatit liikennemerkkejä koko reitillä.",
+        "Muiden huomioiminen": "Annoit jalankulkijoille tilaa ja ohitit koulun rauhallisesti."
+      }
+    }
+  }
 }

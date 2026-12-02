@@ -2,7 +2,7 @@ import * as T from 'three'
 import { roadPose, route } from '../sim/exam-road'
 import { crossings } from '../sim/crossing'
 import { lineZ } from '../sim/intersection'
-import { depotOrigin } from '../sim/exam-route'
+import { depotOrigin, depotX } from '../sim/exam-route'
 import { course } from '../sim/practice'
 import { junctionSign } from './junction-sign'
 import { roadLabel } from './road-label'
@@ -152,14 +152,14 @@ export function examScenery(crosswalk: () => T.Group, yard: () => T.Group) {
   roadLabel(school, 'KOULU', false, 15, 3.3, 15.55, 4.8, 1.5)
   const depot = anchor(depotOrigin)
   const markings = yard()
-  markings.position.x = 1.8
+  markings.position.x = depotX
   depot.add(markings)
-  box(depot, 1.8, -0.035, 0, course.width, 0.08, course.length, 0x505d60)
+  box(depot, depotX, -0.035, 0, course.width, 0.08, course.length, 0x505d60)
   for (const side of [-1, 1]) {
-    box(depot, 1.8 + side * course.width/2, 0.35, 0, 0.18, 0.7, course.length, 0xb9c4bb)
-    box(depot, 1.8 + side * 9.5, 0.35, course.length/2, 11, 0.7, 0.18, 0xb9c4bb)
+    box(depot, depotX + side * course.width/2, 0.35, 0, 0.18, 0.7, course.length, 0xb9c4bb)
+    box(depot, depotX + side * 9.5, 0.35, course.length/2, 11, 0.7, 0.18, 0xb9c4bb)
   }
-  box(depot, 1.8, 0.35, -course.length/2, course.width, 0.7, 0.18, 0xb9c4bb)
+  box(depot, depotX, 0.35, -course.length/2, course.width, 0.7, 0.18, 0xb9c4bb)
   box(depot, 7.5, 1.5, 22, 0.12, 3, 0.12, 0x758281)
   roadLabel(depot, 'VARIKKO', false, 7.5, 3.1, 22.09, 3.2, 1)
 

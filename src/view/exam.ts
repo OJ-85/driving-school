@@ -1,4 +1,4 @@
-import { examStages, type ExamAttempt, type ExamStageResult, type SelfAssessment } from '../learning/exam'
+import { examStageTitle, type ExamAttempt, type ExamStageResult, type SelfAssessment } from '../learning/exam'
 import { areas, type Area, type Grade } from '../learning/assessment'
 import { HZ } from '../sim/vehicle'
 
@@ -55,11 +55,11 @@ export function showExamReport(stages: ExamStageResult[], attempt: ExamAttempt, 
   el('title').textContent = attempt.reason ? 'Koeajo hylätty' : 'Koeajo hyväksytty'
   el('description').textContent = examSummary(attempt)
   showExamGrades(el('exam-grades'), attempt)
-  el('exam-runs').replaceChildren(...stages.map(({ assessment }, index) => {
+  el('exam-runs').replaceChildren(...stages.map(({ assessment, record }, index) => {
     const row = document.createElement('li')
     const button = document.createElement('button')
     button.className = 'secondary'
-    button.textContent = 'Katso uusinta · ' + examStages[index].title
+    button.textContent = 'Katso uusinta · ' + (examStageTitle(record.scenarioId) ?? record.scenarioId)
     button.onclick = () => openReplay(index)
     row.append(button)
     for (const event of assessment.events) {

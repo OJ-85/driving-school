@@ -16,11 +16,12 @@ import { startNarrowStreet, stepNarrowStreet, type NarrowStreetState } from './n
 
 import { schoolZone, startSchool, stepSchool, type SchoolState } from './school-zone'
 
-import { route } from './exam-road'
+import { examFile } from '../content/exam-scenarios'
 import { startRoad, stepRoad, type RouteState } from './exam-route'
 
 export type Session = State | PracticeState | DepartureState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState
 function defaultSeed(id: string) {
+  if (roadScenarios.examById.has(id)) return examFile.seed
   if (roadScenarios.courseById.has(id)) return courseFile.seed
   if (roadScenarios.junctionById.has(id)) return junctionFile.seed
   if (roadScenarios.crossingById.has(id)) return crossings.seed
@@ -29,7 +30,8 @@ function defaultSeed(id: string) {
 }
 
 export function startSession(id: string, seed = defaultSeed(id)): Session {
-  if (id === route.id) return startRoad(seed)
+  const exam = roadScenarios.examById.get(id)
+  if (exam !== undefined) return startRoad(seed, exam)
   const junction = roadScenarios.junctionById.get(id)
   if (junction !== undefined) return start(seed, junction)
   const crossing = roadScenarios.crossingById.get(id)
@@ -71,7 +73,7 @@ export interface Recording {
 const vehicleScenarios = new Set([...Array.from(roadScenarios.courseById).filter(([, entry]) => entry.task !== 'inspection').map(([id]) => id),
   ...roadScenarios.steeredById.keys()])
 const crossingScenarios = new Set([...Object.values(junctions).filter(j => j.traffic.length).map(j => j.id),
-  ...roadScenarios.crossingById.keys(), route.id])
+  ...roadScenarios.crossingById.keys(), ...roadScenarios.examById.keys()])
 
 export function newRecording(seed?: number, scenarioId = scenario.id): Recording {
   const version = crossingScenarios.has(scenarioId) ? 3 : vehicleScenarios.has(scenarioId) ? 2 : 1

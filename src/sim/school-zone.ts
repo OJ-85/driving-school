@@ -17,8 +17,8 @@ export interface SchoolState extends DriveFrame {
   events: { tick: number, rule: Rule, limit: number, segment: number }[]
 }
 
-export function schoolText(text: string) {
-  return text.replaceAll('{cautionSpeed}', String(triggers.cautionSpeed))
+export function schoolText(text: string, cautionSpeed = triggers.cautionSpeed) {
+  return text.replaceAll('{cautionSpeed}', String(cautionSpeed))
 }
 
 // The three signed sections run northward, in decreasing world z.
@@ -31,7 +31,7 @@ export function postedLimit(z: number) {
   return sectionAt(z) === 1 ? map.schoolLimit : map.outerLimit
 }
 
-export function childrenAt(tick: number, children: SchoolChild[]) {
+export function childrenAt(tick: number, children: ReadonlyArray<Pick<SchoolChild, 'x' | 'z' | 'walkDistance' | 'startDelay' | 'speed'>>) {
   return children.map(child => {
     const distance = Math.min(child.walkDistance, Math.max(0, tick / HZ - child.startDelay) * child.speed)
     return {
@@ -41,8 +41,8 @@ export function childrenAt(tick: number, children: SchoolChild[]) {
   })
 }
 
-export function nearChildren(z: number, children = scenarios.standard.traffic) {
-  return children.some(child => z - 2.2 <= child.z + triggers.approachDistance && z + 2.2 >= child.z - triggers.clearanceDistance)
+export function nearChildren(z: number, children: ReadonlyArray<{ z: number }> = scenarios.standard.traffic, limits: Pick<typeof triggers, 'approachDistance' | 'clearanceDistance'> = triggers) {
+  return children.some(child => z - 2.2 <= child.z + limits.approachDistance && z + 2.2 >= child.z - limits.clearanceDistance)
 }
 
 export function startSchool(seed = schoolZone.seed, variant: SchoolVariant = 'standard'): SchoolState {

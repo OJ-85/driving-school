@@ -16,9 +16,8 @@ export function routeDriver(s: RouteState): Partial<Input> {
   const ahead = route.streets[streetIndex(d + 42)]
   let target = (Math.min(street.limit, ahead.limit) - 1.5) / 3.6
   if (Math.abs(d-route.schoolGate) < 40) target = 5
-  const crossing = route.crosswalks[s.crossing]
   const stops = route.stopLines.filter(at => !s.stopsMade.includes(at)).map(at => at - 3.2)
-  if (crossing !== undefined && s.walkerX > 0.3) stops.push(crossing - 8)
+  for (const walker of s.walkers) if (walker.x > 0.3) stops.push(walker.at - 8)
   stops.push(route.finish)
   for (const stop of stops) {
     if (stop < d - 2) continue

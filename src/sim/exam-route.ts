@@ -1,8 +1,10 @@
 import routeVoice from '../content/route-voice.json'
 import type { Recording } from './replay'
-import { crossingEncounter, walkingPedestrian } from './crossing'
+import { examFile, examVariants, isVoiceCue, type ExamVariant, type VoiceCue } from '../content/exam-scenarios'
+import { activeExam } from '../content/road-scenarios'
+import { crossingEncounter } from './crossing'
 import { roadPose, route, streetIndex } from './exam-road'
-import { nearChildren, schoolZone } from './school-zone'
+import { nearChildren } from './school-zone'
 import { gazeTarget } from './observation'
 import { HZ, followLane, type DriveFrame, type Gear, type Input } from './vehicle'
 import { course, startPractice, stepPractice, type PracticeState } from './practice'
@@ -13,9 +15,8 @@ interface RoadFrame extends DriveFrame {
   distance: number
   pedal: number
   brake: number
-  crossing: number
-  walkerX: number
-  walkSpeed: number
+  variant: ExamVariant
+  walkers: ReadonlyArray<{ at: number, startX: number, x: number, speed: number }>
   schoolTicks: number
   stopsMade: readonly number[]
   events: { tick: number, rule: RouteRule, at: number }[]
@@ -24,23 +25,37 @@ export type RouteState = RoadFrame & ({ parking: null } | { parking: PracticeSta
 
 // The training yard uses local coordinates. Its approach points along the final street.
 export const depotOrigin = route.finish + course.stopBay.z
-export function startRoad(seed: number): RouteState {
+export const depotX = examFile.spawn.x - course.stopBay.x
+const { spawn, triggers } = examFile
+
+export function startRoad(seed = examFile.seed, variant: ExamVariant = activeExam): RouteState {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
-  return { world: 'exam-road', ...roadPose(0, 1.8), distance: 0, speed: 0, tick: 0,
+  const distance = -spawn.z || 0
+  const walkers = examVariants[variant].traffic.pedestrians.map(p => ({ at: p.at, startX: p.x, x: p.x, speed: p.speed + sample * p.speedSpread }))
+  return { world: 'exam-road', variant, ...roadPose(distance, spawn.x), distance, speed: spawn.speed, tick: 0,
     pedal: 0, brake: 0, signal: 'off', gaze: 'forward', outcome: 'driving', eventTick: null,
-    parking: null, crossing: 0, walkerX: walkingPedestrian.x, walkSpeed: walkingPedestrian.speed + sample * walkingPedestrian.speedSpread,
+    parking: null, walkers,
     schoolTicks: 0, stopsMade: [], events: [] }
 }
 
-export type VoiceCue = keyof typeof routeVoice
-const streetCues: readonly VoiceCue[] = ['start','lehmustie','koulukatu','puistotie','rantatie','varikkokatu']
+export type { VoiceCue }
 
 export function routeVoiceCue(s: RouteState): VoiceCue | undefined {
   if (s.parking) return 'parking'
   if (route.finish - s.distance < 100) return 'arrival'
-  if (s.distance < 100) return 'start'
-  const next = streetIndex(s.distance + 2.2) + 1
-  if (route.streets[next] && route.streets[next].at - s.distance < 180) return streetCues[next]
+  const street = s.distance < 100 ? route.streets[0] : route.streets[streetIndex(s.distance + 2.2) + 1]
+  if (street && street.at - s.distance < 180 && isVoiceCue(street.cue)) return street.cue
+}
+
+export function visibleOncoming(s: RouteState) {
+  const cars = []
+  for (const stream of examVariants[s.variant].traffic.oncoming) {
+    const origin = stream.firstAt - s.tick * stream.speed / HZ
+    const from = Math.max(-80, s.distance - 320), to = Math.min(route.finish - 65, s.distance + 320)
+    const offset = ((origin - from) % stream.spacing + stream.spacing) % stream.spacing
+    for (let at = from + offset; at <= to; at += stream.spacing) cars.push(roadPose(at, stream.x))
+  }
+  return cars
 }
 
 export function roadCue(s: RouteState) {
@@ -58,7 +73,7 @@ export function stepRoad(s: RouteState, input: Input, version: Recording['versio
   if (s.parking) {
     const parking = stepPractice(s.parking, input, version === 1 ? 1 : 2)
     const distance = depotOrigin - parking.z
-    const pose = roadPose(distance, 1.8 + parking.x)
+    const pose = roadPose(distance, depotX + parking.x)
     const tick = s.tick + 1
     return { ...s, ...pose, distance, heading: pose.heading + parking.heading, tick, parking, gear: parking.gear,
       speed: parking.speed, gaze: parking.gaze, signal: parking.signal, outcome: parking.outcome,
@@ -73,19 +88,25 @@ export function stepRoad(s: RouteState, input: Input, version: Recording['versio
       events = [...events, { tick, rule, at }]
   }
   if (motion.speed * 3.6 > street.limit) record('limit', street.at)
-  const schoolZ = schoolZone.map.gateZ + route.schoolGate - distance
-  if (nearChildren(schoolZ) && motion.speed * 3.6 > schoolZone.triggers.cautionSpeed) record('children', route.schoolGate)
+  const traffic = examVariants[s.variant].traffic
+  if (nearChildren(route.schoolGate - distance, traffic.children, triggers) && motion.speed * 3.6 > triggers.cautionSpeed) record('children', route.schoolGate)
 
-  let crossing = s.crossing, walkerX = s.walkerX
-  const location = route.crosswalks[crossing]
+  let changedWalkers: typeof s.walkers[number][] | undefined
   let contact = false
-  if (location !== undefined && distance >= location - 32) {
-    const encounter = crossingEncounter(distance - location, 1.8, walkerX, s.walkSpeed, version === 3)
-    walkerX = encounter.walkerX
-    contact = encounter.contact
-    if (encounter.obstructsWalker) record('yield', location)
-    if (contact) record('contact', location)
-    if (distance > location + 40) { crossing++; walkerX = walkingPedestrian.x }
+  for (const [i, walker] of s.walkers.entries()) {
+    if (distance < walker.at - triggers.walkStartDistance || walker.x === -5.4) continue
+    const encounter = distance > walker.at + triggers.walkClearDistance
+      ? { walkerX: -5.4, obstructsWalker: false, contact: false }
+      : crossingEncounter(distance - walker.at, spawn.x, walker.x, walker.speed, version === 3)
+    if (encounter.obstructsWalker) record('yield', walker.at)
+    if (encounter.contact) {
+      record('contact', walker.at)
+      contact = true
+    }
+    if (encounter.walkerX !== walker.x) {
+      changedWalkers ??= [...s.walkers]
+      changedWalkers[i] = { ...walker, x: encounter.walkerX }
+    }
   }
   let stopsMade = s.stopsMade
   for (const line of route.stopLines) {
@@ -96,14 +117,15 @@ export function stepRoad(s: RouteState, input: Input, version: Recording['versio
 
   const stopTolerance = course.stopBay.length / 2 - 2.2
   const next: RouteState = {
-    ...s, ...roadPose(distance, 1.8), distance, speed: motion.speed, pedal: motion.pedal, brake: motion.brake,
+    ...s, ...roadPose(distance, spawn.x), distance, speed: motion.speed, pedal: motion.pedal, brake: motion.brake,
     gaze: gazeTarget(input), signal: input.signal ?? s.signal, tick, events, stopsMade, eventTick: events[0]?.tick ?? null,
-    crossing, walkerX, schoolTicks: s.schoolTicks + Number(Math.abs(distance - route.schoolGate) < 70),
+    walkers: changedWalkers ?? s.walkers, schoolTicks: s.schoolTicks + Number(Math.abs(distance - route.schoolGate) < triggers.schoolWalkDistance),
     outcome: contact ? 'collision' : distance > route.finish + stopTolerance ? 'off-route'
-      : tick >= 40 * 60 * HZ ? 'timeout' : 'driving',
+      : tick >= triggers.timeLimitSeconds * HZ ? 'timeout' : 'driving',
   }
   if (next.outcome === 'driving' && motion.speed === 0 && Math.abs(distance - route.finish) <= stopTolerance) {
     const parking = startPractice('reverse')
+    parking.x = course.stopBay.x
     parking.z = depotOrigin - distance
     parking.gear = 'D'
     return { ...next, parking, gear: parking.gear }

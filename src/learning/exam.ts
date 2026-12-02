@@ -1,13 +1,20 @@
 import { areas, assess, examFailure, type Area, type Grade } from './assessment'
 import { newReportId, newestFirst } from './history'
 import { drills } from '../sim/practice'
-import { route } from '../sim/exam-road'
+import { examVariants } from '../content/exam-scenarios'
+import { activeExam, roadScenarios } from '../content/road-scenarios'
 import type { Recording, Session } from '../sim/replay'
 
+export const examRoute = examVariants[activeExam]
 export const examStages = [
   { id: drills.inspection.id, title: 'Lähtötarkastus', instruction: 'Valmistele auto ajoon ja päätä lähtötarkastus.' },
-  { id: route.id, title: 'Koivulan koereitti', instruction: 'Aja Koivukadulta varikolle. Seuraa päätietä ja liikennemerkkejä. Pysähdy varikon keltaiseen ruutuun ja peruuta sitten siniseen ruutuun.' },
+  { id: examRoute.id, title: examRoute.title, instruction: examRoute.brief },
 ]
+
+export function examStageTitle(id: string) {
+  const variant = roadScenarios.examById.get(id)
+  return variant !== undefined ? examVariants[variant].title : examStages.find(stage => stage.id === id)?.title
+}
 
 export interface ExamStageResult {
   assessment: ReturnType<typeof assess>

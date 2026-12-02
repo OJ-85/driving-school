@@ -39,6 +39,7 @@ describe('fixed residential exam', () => {
       expect(examVerdict(stages).complete).toBe(false)
       stages.push(drive(index))
     }
+    expect(stages[1].record.inputs).toHaveLength(55053)
     const roadMinutes = stages[1].record.inputs.length / (60 * HZ)
     expect(roadMinutes).toBeGreaterThan(14)
     expect(roadMinutes).toBeLessThan(16)
@@ -48,6 +49,10 @@ describe('fixed residential exam', () => {
   })
   it('interrupts a collision at the crossing and retains the earlier inspection error', () => {
     const stages = [drive(0, () => ({ cabin: 'finish' })), drive(1, () => ({ gas: true }))]
+    for (const version of [1, 2] as const) {
+      const final = reconstruct({ ...stages[1].record, version }).at(-1)!
+      expect(final).toMatchObject({ tick: 347, outcome: 'collision', events: [{ tick: 250 }, { tick: 347, rule: 'contact' }] })
+    }
     const result = examVerdict(stages)
     expect(result.complete).toBe(true)
     expect(result.reason).toMatch(/keskeytti/)

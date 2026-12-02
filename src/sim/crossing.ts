@@ -4,7 +4,6 @@ import { gazeTarget } from './observation'
 import { followLane, HZ, type DriveFrame, type Input } from './vehicle'
 
 export { crossings }
-export const walkingPedestrian = crossings.scenarios.walking.traffic[0]
 export type Crossing = keyof typeof crossings.scenarios
 type Rule = keyof typeof crossings.rules
 export interface CrossingState extends DriveFrame {
