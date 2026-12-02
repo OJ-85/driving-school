@@ -2,7 +2,9 @@
 
 Suomenkielisen ajoharjoittelupelin ensimmäinen ympäristö on Koivukadun tasa-arvoinen risteys. Aja suoraan risteyksen yli, tarkista sivukadut ja sovita nopeutesi oikealta tulevaan liikenteeseen. Harjoitus käynnistyy selaimen **Aloita harjoitus** -painikkeesta. Ylänuoli käyttää kaasua, alanuoli jarrua ja sivunuolet kääntävät katsetta. Esc keskeyttää ajon tauolle.
 
-Ajon päätyttyä voit avata oman uusintasi, vaihtaa yläkuvan ja ohjaamon välillä sekä siirtyä suoraan kirjattuun virheeseen. Puhtaan ajon jälkeen voit verrata sitä erilliseen esimerkkivirheeseen. Harjoitus seuraa yhtä väistämistilannetta. [Toteutussuunnitelma](PLAN.md) yhdistää viipaleet alkuperäiseen backlogiin ja sisältää viiden pelaajan kokeen arviointikriteerin.
+Ajon päätyttyä voit avata oman uusintasi, vaihtaa yläkuvan ja ohjaamon välillä sekä siirtyä suoraan kirjattuun virheeseen. Ensimmäisen risteyksen puhtaan ylityksen jälkeen voit tarkastella myös esimerkkivirhettä. [Toteutussuunnitelma](PLAN.md) yhdistää viipaleet alkuperäiseen backlogiin ja sisältää viiden pelaajan kokeen arviointikriteerin.
+
+**Osa-alueiden arviot** näyttävät, mitä harjoituksessa arvioitiin ja mikä havainto vaikutti tulokseen. Pelin harjoitusasteikossa puhtaasti osoitettu taito saa 5, huomio 4, virhe 3, vakava virhe 2 ja vaaratilanne 1. Kunkin osa-alueen arvosanan määrää sen vakavin tapahtuma. Arviointinäytön puuttuessa arvosanan kohdalla näkyy viiva. Kehityskohteen vierestä voi avata siihen liittyvän harjoituksen. Osa-alueet ja koeajon hylkäysperusteet pohjautuvat Traficomin ohjeeseen. Pelin tapahtumapainotusten kalibrointi liikenneopettajan kanssa on avoin. [Ajokoeohje 1.7.2026, luku 8](https://traficom.fi/files/media/file/Ajokoeohje_1.7.2026.pdf)
 
 **Opetuspolku** alkaa harjoitusradalta. Tunnilla 1 säädät istuimen, suljet oven, kiinnität vyön ja tarkistat kolme peiliä. Tunnilla 2 lähdet liikkeelle ja pysäytät auton ruutuun. Tunnilla 3 ohjaat kahden kartioportin läpi ja suoristat auton. Tunnilla 4 tarkistat tilan takana ja peruutat ruutuun. Tunnit 5–8 vievät asuntoalueen risteyksiin, suojateille ja kiertoliittymään.
 
@@ -57,6 +59,7 @@ playwright-cli run-code --filename tests/browser-narrow-street.js
 playwright-cli run-code --filename tests/browser-school-zone.js
 playwright-cli run-code --filename tests/browser-lessons.js
 playwright-cli run-code --filename tests/browser-handling-lessons.js
+playwright-cli run-code --filename tests/browser-assessment.js
 playwright-cli run-code --filename tests/browser-performance.js
 playwright-cli close
 ```

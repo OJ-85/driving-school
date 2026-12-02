@@ -99,6 +99,13 @@ function resetDrive() {
   state = startSession(recording.scenarioId, recording.seed)
 }
 exercise.addEventListener('change', () => { standaloneId = exercise.value; resetDrive(); show('ready') })
+el('suggested-practice').addEventListener('click', () => {
+  const suggested = el('suggested-practice').dataset.exercise
+  if (mode === 'result' && suggested) {
+    standaloneId = suggested
+    path.openStandalone(suggested)
+  }
+})
 el('leave').addEventListener('click', () => {
   resetDrive()
   show('ready')

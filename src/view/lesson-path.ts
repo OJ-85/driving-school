@@ -46,11 +46,13 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
     openLesson(lessons.find(item => resumeIndex(item, passed) >= 0) ?? lessons[0])
     selector.focus()
   })
-  solo.addEventListener('click', () => {
-    if (!lesson) return
+  function openStandalone(id?: string) {
     lesson = undefined
-    selectExercise()
+    selectExercise(id)
     el('exercise').focus()
+  }
+  solo.addEventListener('click', () => {
+    if (lesson) openStandalone()
   })
   selector.addEventListener('change', () => openLesson(lessons[selector.selectedIndex]))
   advance.addEventListener('click', () => {
@@ -64,6 +66,7 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
   })
 
   return {
+    openStandalone,
     finish(frame: DriveFrame) {
       if (!lesson || !passedDrive(frame)) return
       const key = taskKey(lesson, index)

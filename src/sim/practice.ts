@@ -29,6 +29,7 @@ export interface PracticeState extends DriveFrame, Vehicle, Indicators {
   gatesPassed: number
   sawMirror: boolean
   sawShoulder: boolean
+  uncheckedReverseTick: number | null
   phase: 'forward' | 'reverse'
   reverseEntry: boolean
   contact: 'edge' | 'cone' | null
@@ -37,7 +38,7 @@ export function startPractice(drill: PracticeState['drill'] = 'combined'): Pract
   const spawn = drill === 'reverse' ? course.stopBay : course.spawn
   return {
     world: 'course', drill, x: spawn.x, z: spawn.z, heading: 0, speed: 0, tick: 0, gaze: 'forward',
-    gatesPassed: 0, sawMirror: false, sawShoulder: false,
+    gatesPassed: 0, sawMirror: false, sawShoulder: false, uncheckedReverseTick: null,
     cabin: { door: false, belt: false, seat: null, mirrors: [] },
     gear: 'P', steering: 0, pedal: 0, brake: 0, phase: drill === 'reverse' ? 'reverse' : 'forward', reverseEntry: false,
     contact: null, eventTick: null, outcome: 'driving', signal: 'off', cancellationArmed: false,
@@ -135,6 +136,7 @@ export function stepPractice(previous: PracticeState, input: Input): PracticeSta
   return {
     ...previous, ...pose, ...indicators(previous, input.signal, pose.steering), tick, phase, reverseEntry, contact: hit,
     sawMirror, sawShoulder, gatesPassed, gaze, outcome,
+    uncheckedReverseTick: previous.uncheckedReverseTick ?? (uncheckedReverse ? tick : null),
     eventTick: previous.eventTick ?? (hit || missedGate || uncheckedReverse ? tick : null),
   }
 }

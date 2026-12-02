@@ -1,0 +1,148 @@
+import type { Session } from '../sim/replay'
+import { junctionRules, junctions, scenario } from '../sim/intersection'
+import { crossings } from '../sim/crossing'
+import { cycleTurn } from '../sim/cycle-turn'
+import { leftTurn } from '../sim/left-turn'
+import { departure } from '../sim/departure'
+import { narrowStreet } from '../sim/narrow-street'
+import { roundabout } from '../sim/roundabout-road'
+import { schoolZone } from '../sim/school-zone'
+import { drills, missingChecks } from '../sim/practice'
+
+const handling = 'Ajoneuvon käsittely'
+const others = 'Muiden huomioiminen'
+const anticipation = 'Liikennetilanteiden ennakointi ja hallinta'
+const self = 'Oman toiminnan hallinta'
+export const areas = [handling, others, anticipation, self] as const
+export type Area = typeof areas[number]
+
+const severityGrades = { 'vaaratilanne': 1, 'vakava virhe': 2, 'virhe': 3, 'huomio': 4 } as const
+type Severity = keyof typeof severityGrades
+export type Grade = 1 | 2 | 3 | 4 | 5
+
+interface Rule { title: string, tip: string, section: string, area: string, severity: string }
+export interface RatedEvent extends Rule { tick: number, area: Area, severity: Severity }
+
+function rated(tick: number, rule: Rule, suffix = ''): RatedEvent {
+  const { area, severity } = rule
+  if (!areas.some(item => item === area) || !Object.hasOwn(severityGrades, severity)) {
+    throw new Error('Arviointitieto puuttuu säännöltä ' + rule.title)
+  }
+  return { ...rule, title: rule.title + suffix, tick, area: area as Area, severity: severity as Severity }
+}
+
+function courseEvent(tick: number, title: string, tip: string, area: Area, severity: Severity): RatedEvent {
+  return { tick, title, tip, area, severity, section: 'Harjoitusradan tavoite' }
+}
+
+function eventsFor(s: Session): RatedEvent[] {
+  switch (s.world) {
+    case 'street': return s.events.map(e => rated(e.tick, junctionRules[e.rule],
+      e.side === 'left' ? ' · vasemmalta' : e.side === 'right' ? ' · oikealta' : ''))
+    case 'school': return s.events.map(e => rated(e.tick, schoolZone.rules[e.rule],
+      e.rule === 'limit' ? ' · ' + e.limit + ' km/h' : ''))
+    case 'narrow-street': return s.events.map(e => rated(e.tick, narrowStreet.rules[e.rule],
+      e.parkedIndex === undefined ? '' : ' · ' + (e.parkedIndex + 1) + '. pysäköity auto'))
+    case 'roundabout': return s.events.map(e => rated(e.tick, roundabout.rules[e.rule]))
+    case 'left-turn': return s.events.map(e => rated(e.tick, leftTurn.rules[e.rule],
+      e.actor === undefined ? '' : ' · ' + (e.actor + 1) + '. auto'))
+    case 'cycle-turn': return s.events.map(e => rated(e.tick, cycleTurn.rules[e.rule]))
+    case 'crossing': return s.events.map(e => rated(e.tick, crossings.rules[e.rule]))
+    case 'departure': {
+      const events = s.events.map(e => rated(e.tick, departure.rules[e.rule]))
+      if (s.exit) events.push(rated(s.tick, {
+        title: s.exit === 'kerb' ? 'Osuma reunakiveen' : 'Auto siirtyi vastaantulevien kaistalle',
+        tip: 'Sovita ohjaus pysäköintitaskun ja oman kaistan leveyteen.', section: 'Harjoituksen ajolinja',
+        area: handling, severity: 'vakava virhe',
+      }))
+      return events
+    }
+    case 'course': {
+      const events: RatedEvent[] = []
+      if (s.uncheckedReverseTick !== null) events.push(courseEvent(s.uncheckedReverseTick, 'Peruutus alkoi ilman tarkistuksia',
+        'Tarkista peili ja katso olan yli ennen kuin auto liikkuu taaksepäin.', anticipation, 'virhe'))
+      if (s.contact) events.push(courseEvent(s.tick, s.contact === 'cone' ? 'Osuma kartioon' : 'Osuma radan reunaan',
+        'Hidasta ja jätä tilaa myös auton takakulmalle.', handling, 'vakava virhe'))
+      if (s.outcome === 'off-route') events.push(courseEvent(s.tick, 'Kartioportti jäi väliin',
+        'Aja molempien porttien läpi järjestyksessä.', handling, 'virhe'))
+      if (s.drill === 'inspection' && s.outcome === 'finished') {
+        const missing = missingChecks(s.cabin)
+        if (missing.length) events.push(courseEvent(s.tick, 'Lähtötarkastus jäi kesken',
+          'Tarkista ennen lähtöä vielä ' + missing.join(', ') + '.', self, 'virhe'))
+      }
+      return events
+    }
+  }
+}
+
+type Strengths = Partial<Record<Area, string>>
+
+// A finished task establishes evidence only in the areas that it actually exercises.
+function completedSkills(s: Session): Strengths {
+  if (s.outcome !== 'finished') return {}
+  switch (s.world) {
+    case 'course':
+      switch (s.drill) {
+        case 'inspection': return { [self]: 'Teit lähtötarkastuksen loppuun ennen ajoon lähtöä.' }
+        case 'steering': return { [handling]: 'Ohjasit kahden kartioportin läpi ja suoristit auton pysäytysruutuun.' }
+        case 'stop': return { [handling]: 'Pysäytit koko auton tavoiteruutuun.' }
+        case 'reverse': return { [handling]: 'Peruutit auton ruutuun ja valitsit pysäköintivaihteen.',
+          [anticipation]: 'Tarkistit tilan takana ennen peruutuksen alkua.' }
+        case 'combined': return { [handling]: 'Pysähdyit ensimmäiseen ruutuun ja peruutit toiseen.' }
+      }
+      break
+    case 'street':
+      if (s.junction === 'empty') return { [anticipation]: 'Tarkistit molemmat sivukadut ennen ylitystä.' }
+      return { [others]: 'Risteävä liikenne pääsi etenemään esteettä.',
+        ...(s.junction === 'stop' && s.stoppedAtLine ? { [anticipation]: 'Pysähdyit STOP-viivan kohdalla.' } : {}) }
+    case 'school': return { [anticipation]: 'Noudatit vaihtuvia nopeusrajoituksia.', [others]: 'Hidastit harjoituksen tavoitevauhtiin lasten kohdalla.' }
+    case 'crossing': return { [others]: 'Annoit jalankulkijalle tilaa suojatiellä.',
+      ...(s.stoppedBeside ? { [anticipation]: 'Pysähdyit näkyvyyttä peittävän auton rinnalle.' } : {}) }
+    case 'departure': return { [handling]: 'Oikaisit auton omaan ajokaistaan.', [others]: 'Näytit suuntamerkin ja jätit takaa tulevalle tilaa.',
+      [anticipation]: 'Tarkistit peilin ja katveen ennen liikkeellelähtöä.' }
+    case 'left-turn':
+    case 'cycle-turn': return { [handling]: 'Päädyit käännöksestä oikealle ajokaistalle.', [others]: 'Osoitit kääntymisaikeesi ja annoit muulle liikenteelle tilaa.',
+      [anticipation]: 'Tarkistit peilin ja katveen ennen käännöstä.' }
+    case 'roundabout': return { [handling]: 'Pysyit ajokaistalla kiertoliittymän läpi.', [others]: 'Liityit häiritsemättä liikennettä ja näytit poistumismerkin.',
+      [anticipation]: 'Ajoit kiertoliittymässä oikeaan kiertosuuntaan.', [self]: 'Seurasit reittiohjetta toiseen poistumisliittymään.' }
+    case 'narrow-street': return { [handling]: 'Ohjasit autorivin ohi ja palasit omalle puolellesi.', [others]: 'Annoit vastaantulevalle tilaa ja osoitit sivuttaissiirtymät.',
+      [anticipation]: 'Tarkistit peilit ja katveet ennen sivuttaissiirtymiä.' }
+  }
+  return {}
+}
+
+function suggestedPractice(s: Session, area: Area) {
+  if (s.world === 'school') return schoolZone.id
+  if (s.world === 'course' && s.drill !== 'combined') return drills[s.drill].id
+  if (s.world === 'crossing') return crossings[s.crossing].id
+  if (s.world === 'street' && s.junction !== 'right') return junctions[s.junction].id
+  if (area === handling) return drills.steering.id
+  if (area === self) return s.world === 'roundabout' ? roundabout.id : drills.inspection.id
+  if (area === anticipation) return departure.id
+  if (s.world === 'cycle-turn' || s.world === 'left-turn') return s.world === 'cycle-turn' ? cycleTurn.id : leftTurn.id
+  return scenario.id
+}
+
+export function assess(s: Session) {
+  const events = eventsFor(s)
+  const skills = completedSkills(s)
+  const scores = areas.map(area => {
+    const relevant = events.filter(event => event.area === area)
+    // Keep the first event at the worst severity. A single incident can generate several related rules.
+    const worst = relevant.reduce<RatedEvent | undefined>((prior, event) =>
+      !prior || severityGrades[event.severity] < severityGrades[prior.severity] ? event : prior, undefined)
+    const strength = worst ? undefined : skills[area]
+    const grade: Grade | null = worst ? severityGrades[worst.severity] : strength ? 5 : null
+    return { area, grade, strength, worst }
+  })
+  const weakest = scores.filter(row => row.worst).sort((a, b) => a.grade! - b.grade!)[0]
+  return { scores, events, weakest, suggestion: weakest ? suggestedPractice(s, weakest.area) : undefined }
+}
+
+export function examFailure(grades: readonly (Grade | null)[], danger: boolean, interruptedByExaminer: boolean) {
+  if (interruptedByExaminer) return 'Tutkinnon vastaanottaja keskeytti ajon turvallisuussyystä.'
+  if (danger) return 'Ajossa syntyi välitön vaaratilanne.'
+  if (grades.includes(1)) return 'Yhden osa-alueen arvosana oli 1.'
+  if (grades.filter(grade => grade === 2).length > 1) return 'Vähintään kahden osa-alueen arvosana oli 2.'
+  return null
+}
