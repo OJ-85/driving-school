@@ -1,12 +1,17 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { prepareCollisions } from '../src/sim/collisions'
 import { startRoundabout, stepRoundabout, type RoundaboutState } from '../src/sim/roundabout'
 import { circulatingPose, roundabout, roundaboutSteering } from '../src/sim/roundabout-road'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { assess } from '../src/learning/assessment'
 import { neutral, type Input } from '../src/sim/vehicle'
 
-function drive(wait: number, signal: 'early' | 'timely' | 'none') {
+beforeAll(prepareCollisions)
+
+function drive(wait: number, signal: 'early' | 'timely' | 'none', version: 1 | 2 = 2) {
   const record = newRecording(85, roundabout.id)
+  expect(record.version).toBe(2)
+  record.version = version
   let s = startRoundabout(record.seed)
   let startedSignal = false
   const phases = new Set([s.phase])
@@ -17,7 +22,7 @@ function drive(wait: number, signal: 'early' | 'timely' | 'none') {
       startedSignal = true
     }
     record.inputs.push(input)
-    s = stepRoundabout(s,input)
+    s = stepRoundabout(s, input, version)
     phases.add(s.phase)
   }
   return { s, phases: [...phases], record }
@@ -32,8 +37,11 @@ describe('single-lane roundabout, second exit', () => {
     expect(s.x).toBeGreaterThan(0.9)
     expect(reconstruct(record).at(-1)).toEqual(s)
   })
-  it('a rushed merge makes the circulating car brake and replays the precise yield event', () => {
-    const { s, record } = drive(0,'timely')
+  it.each([1, 2] as const)('replays a forced brake and the circulating car contact in version %i', version => {
+    const { s, record } = drive(0, 'timely', version)
+    expect(s).toMatchObject({ outcome: 'collision', tick: 193 })
+    expect(s.events).toContainEqual({ rule: 'contact', tick: 193 })
+    expect(reconstruct(record).at(-1)).toEqual(s)
     const event = s.events.find(e => e.rule === 'yield')
     expect(event,JSON.stringify(s)).toBeDefined()
     const frame = reconstruct(record)[event!.tick] as RoundaboutState

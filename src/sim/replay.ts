@@ -43,12 +43,12 @@ export function startSession(id: string, seed: number): Session {
 export function advanceSession(state: Session, input: Input, version: Recording['version'] = 2): Session {
   if (state.world === 'exam-road') return stepRoad(state, input, version)
   if (state.world === 'school') return stepSchool(state, input)
-  if (state.world === 'narrow-street') return stepNarrowStreet(state, input)
-  if (state.world === 'roundabout') return stepRoundabout(state, input)
+  if (state.world === 'narrow-street') return stepNarrowStreet(state, input, version)
+  if (state.world === 'roundabout') return stepRoundabout(state, input, version)
   if (state.world === 'left-turn') return stepLeftTurn(state, input, version)
   if (state.world === 'cycle-turn') return stepCycleTurn(state, input, version)
   if (state.world === 'crossing') return stepCrossing(state, input)
-  if (state.world === 'departure') return stepDeparture(state, input)
+  if (state.world === 'departure') return stepDeparture(state, input, version)
   return state.world === 'course' ? stepPractice(state, input, version) : step(state, input)
 }
 

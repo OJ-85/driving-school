@@ -4,6 +4,7 @@ async page => {
   await page.reload()
   await page.getByLabel('Valitse harjoitus').selectOption({ label: 'Liikkeellelähtö tien reunasta' })
   await page.getByRole('button', { name: 'Aloita harjoitus' }).click()
+  await page.getByRole('button', { name: 'Pidä tauko', exact: true }).waitFor()
   for (const [key, name] of [['1','Vasen sivupeili'], ['q','Vasemman olan yli']]) {
     await page.keyboard.down(key)
     await page.locator('#gaze').filter({ hasText: name }).waitFor()

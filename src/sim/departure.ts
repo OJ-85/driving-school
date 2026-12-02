@@ -1,6 +1,7 @@
 import departure from '../content/curb-departure.json'
+import { roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
-import { HZ, bodyPoint, indicators, moveVehicle, overlapsRoadUser, type DriveFrame, type Indicators, type Input, type Pose, type Vehicle } from './vehicle'
+import { HZ, bodyPoint, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Pose, type Vehicle } from './vehicle'
 
 export { departure }
 export type DepartureRule = keyof typeof departure.rules
@@ -36,7 +37,7 @@ function roadExit(pose: Pose): DepartureState['exit'] {
 }
 
 
-export function stepDeparture(prev: DepartureState, input: Input): DepartureState {
+export function stepDeparture(prev: DepartureState, input: Input, version: 1 | 2 = 2): DepartureState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
@@ -67,7 +68,7 @@ export function stepDeparture(prev: DepartureState, input: Input): DepartureStat
   const trafficSpeed = mustBrake ? Math.max(0, prev.trafficSpeed - 5 / HZ) : Math.min(departure.traffic.speed, prev.trafficSpeed + 2 / HZ)
   const trafficZ = prev.trafficZ - trafficSpeed / HZ
   if (mustBrake) record('traffic')
-  const collision = overlapsRoadUser(car, departure.traffic.x, trafficZ, 0.9, 2.2)
+  const collision = roadUserContact(car, departure.traffic.x, trafficZ, 'car', version)
   if (collision) record('collision')
   const exit = roadExit(car)
   let outcome: DepartureState['outcome'] = 'driving'

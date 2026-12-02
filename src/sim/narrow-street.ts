@@ -1,6 +1,7 @@
 import narrowStreet from '../content/narrow-street.json'
+import { roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
-import { HZ, indicators, moveVehicle, overlapsRoadUser, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
+import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
 export { narrowStreet }
 type Rule = keyof typeof narrowStreet.rules
@@ -49,7 +50,7 @@ export function shouldWaitForOncoming(s: NarrowStreetState) {
   return oncomingTime <= timeToClear
 }
 
-export function stepNarrowStreet(prev: NarrowStreetState, input: Input): NarrowStreetState {
+export function stepNarrowStreet(prev: NarrowStreetState, input: Input, version: 1 | 2 = 2): NarrowStreetState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
@@ -89,14 +90,14 @@ export function stepNarrowStreet(prev: NarrowStreetState, input: Input): NarrowS
   const oncomingSpeed = braking ? Math.max(0, prev.oncomingSpeed - 5 / HZ) : Math.min(actor.speed, prev.oncomingSpeed + 2 / HZ)
   const oncomingZ = prev.oncomingZ + oncomingSpeed / HZ
   if (braking && oncomingSpeed < prev.oncomingSpeed) record('yield')
-  let contact = overlapsRoadUser(car, actor.x, oncomingZ, halfWidth, halfLength)
+  let contact = roadUserContact(car, actor.x, oncomingZ, 'car', version)
   if (contact) record('oncoming')
-  else if (overlapsRoadUser(car, actor.x, oncomingZ, halfWidth + narrowStreet.meetingClearance, halfLength)) record('meetingSpace')
+  else if (roadUserContact(car, actor.x, oncomingZ, 'meetingSpace', version)) record('meetingSpace')
   narrowStreet.parkedZ.forEach((z, i) => {
-    if (overlapsRoadUser(car, narrowStreet.parkedX, z, halfWidth, halfLength)) {
+    if (roadUserContact(car, narrowStreet.parkedX, z, 'car', version)) {
       record('parked', i)
       contact = true
-    } else if (overlapsRoadUser(car, narrowStreet.parkedX, z, halfWidth + narrowStreet.clearanceTarget, halfLength)) {
+    } else if (roadUserContact(car, narrowStreet.parkedX, z, 'parkedSpace', version)) {
       record('clearance', i)
     }
   })

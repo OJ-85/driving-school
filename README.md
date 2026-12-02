@@ -46,7 +46,7 @@ Koivukadun kahdessa suojatieharjoituksessa jalankulkija lähestyy oikealta. Tois
 
 ## Kehitys
 
-Harjoitusrata, koereitin loppupysäköinti ja kääntymisharjoitukset käyttävät determinististä Rapier 2D WASM -kirjastoa. Auto liikkuu pyörämallin mukaan. Rapier testaa sen 1,8 × 4,4 metrin korin radan rajoja, kartioita, pyöräilijää tai vastaantulevaa autoa vasten. Selain lataa kirjaston näitä harjoituksia ja niiden uusintoja varten. Kutsu ennen vastaavaa päätöntä ajoa `await prepareCollisions()` moduulista `src/sim/collisions.ts`. Tallenneversio 2 käyttää Rapieria, ja versio 1 käyttää alkuperäistä laskentaa. [Rapierin JavaScript-ohje](https://rapier.rs/docs/user_guides/javascript/getting_started_js/)
+Harjoitusrata, koereitin loppupysäköinti, kääntymisharjoitukset, tien reunasta lähtö, kapea katu ja kiertoliittymä käyttävät determinististä Rapier 2D WASM -kirjastoa. Auto liikkuu pyörämallin mukaan. Rapier testaa sen 1,8 × 4,4 metrin korin radan rajoja, kartioita, pyöräilijää sekä liikkuvia ja pysäköityjä autoja vasten. Kapealla kadulla leveämpi tarkistusalue mittaa myös sivuvaran. Selain lataa kirjaston näitä harjoituksia ja niiden uusintoja varten. Kutsu ennen vastaavaa päätöntä ajoa `await prepareCollisions()` moduulista `src/sim/collisions.ts`. Tallenneversio 2 käyttää Rapieria, ja versio 1 käyttää alkuperäistä laskentaa. [Rapierin JavaScript-ohje](https://rapier.rs/docs/user_guides/javascript/getting_started_js/)
 
 Asenna Node.js 24 ja aja projektihakemistossa:
 

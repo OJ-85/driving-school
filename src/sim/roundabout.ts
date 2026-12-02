@@ -1,6 +1,7 @@
+import { roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
 import { circulatingPose, onRoundaboutRoad, roundabout } from './roundabout-road'
-import { bodyPoint, HZ, indicators, moveVehicle, overlapsRoadUser, type DriveFrame, type Indicators, type Input, type Pose, type Vehicle } from './vehicle'
+import { bodyPoint, HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Pose, type Vehicle } from './vehicle'
 
 export interface RoundaboutState extends DriveFrame, Vehicle, Indicators {
   world: 'roundabout'
@@ -19,16 +20,12 @@ export function startRoundabout(seed: number): RoundaboutState {
   }
 }
 
-function touchesTraffic(car: Pose, actor: Pose) {
-  // Rotate the player's body into the circulating car's frame for the rectangle overlap test.
-  const dx = car.x - actor.x, dz = car.z - actor.z
-  const c = Math.cos(actor.heading), s = Math.sin(actor.heading)
-  const relative = { x: c*dx + s*dz, z: -s*dx + c*dz, heading: car.heading - actor.heading }
-  return overlapsRoadUser(relative, 0, 0, 0.9, 2.2)
+function touchesTraffic(car: Pose, actor: Pose, version: 1 | 2) {
+  return roadUserContact(car, actor.x, actor.z, 'car', version, actor.heading)
 }
 
 // At the merge the entering car can cut across the lane before its centre reaches the ring.
-function predictsMergeConflict(car: Vehicle, trafficDistance: number, trafficSpeed: number) {
+function predictsMergeConflict(car: Vehicle, trafficDistance: number, trafficSpeed: number, version: 1 | 2) {
   const yawRate = car.speed * Math.tan(car.steering) / 2.65
   for (const seconds of [0.2, 0.4, 0.6, 0.8]) {
     const turn = seconds * yawRate
@@ -38,12 +35,12 @@ function predictsMergeConflict(car: Vehicle, trafficDistance: number, trafficSpe
       z: car.z - Math.cos(bearing) * car.speed * seconds,
       heading: car.heading + turn,
     }
-    if (touchesTraffic(future, circulatingPose(trafficDistance + trafficSpeed * seconds))) return true
+    if (touchesTraffic(future, circulatingPose(trafficDistance + trafficSpeed * seconds), version)) return true
   }
   return false
 }
 
-export function stepRoundabout(prev: RoundaboutState, input: Input): RoundaboutState {
+export function stepRoundabout(prev: RoundaboutState, input: Input, version: 1 | 2 = 2): RoundaboutState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
@@ -73,13 +70,13 @@ export function stepRoundabout(prev: RoundaboutState, input: Input): RoundaboutS
   const needsBrake = closing > 0 && gap <= 1.4 + closing * 0.65 + closing ** 2 / 8
   const holdingGap = prev.braking && closing >= -0.1 && gap < 1.5 + prev.trafficSpeed
   const entering = car.z > 0 && angle < Math.PI/4 && radius < roundabout.outerRadius + 6
-  const crossingAhead = entering && gap > -4.4 && predictsMergeConflict(car, prev.trafficDistance, prev.trafficSpeed)
+  const crossingAhead = entering && gap > -4.4 && predictsMergeConflict(car, prev.trafficDistance, prev.trafficSpeed, version)
   const braking = crossingAhead || (occupiesLane && car.z > 0 && gap > -1 && (holdingGap || needsBrake))
   const trafficSpeed = braking ? Math.max(0, prev.trafficSpeed - 4 / HZ) : Math.min(roundabout.trafficSpeed, prev.trafficSpeed + 2 / HZ)
   const trafficDistance = prev.trafficDistance + trafficSpeed / HZ
   if (braking && (prev.phase === 'approach' || (phase === 'ring' && angle < Math.PI / 4))) record('yield')
 
-  const contact = touchesTraffic(car, circulatingPose(trafficDistance))
+  const contact = touchesTraffic(car, circulatingPose(trafficDistance), version)
   if (contact) record('contact')
   // The island can touch the middle of a side even when all four corners clear it.
   const cos = Math.cos(car.heading), sin = Math.sin(car.heading)

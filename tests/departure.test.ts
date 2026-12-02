@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { prepareCollisions } from '../src/sim/collisions'
 import { departure, startDeparture, stepDeparture, type DepartureState } from '../src/sim/departure'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { HZ, indicators, neutral, type Input } from '../src/sim/vehicle'
+
+beforeAll(prepareCollisions)
 
 function mergeInput(s: DepartureState): Input {
   const desired = Math.max(-0.3, Math.min(0.3, (1.8 - s.x) * 0.24))
@@ -60,6 +63,20 @@ describe('departure from the right curb', () => {
     for (let i = 0; i < HZ * 6; i++) parked = stepDeparture(parked, neutral)
     expect(parked).toMatchObject({ outcome: 'driving', events: [], movingSince: null })
     expect(parked.trafficZ).toBeLessThan(parked.z)
+  })
+  it.each([1, 2] as const)('replays the approaching car collision at tick 228 in version %i', version => {
+    const record = newRecording(85, departure.id)
+    expect(record.version).toBe(2)
+    record.version = version
+    let s = startDeparture()
+    while (s.outcome === 'driving') {
+      const input = { ...mergeInput(s), gas: s.tick >= 46, brake: s.tick < 46 }
+      record.inputs.push(input)
+      s = stepDeparture(s, input, version)
+    }
+    expect(s).toMatchObject({ outcome: 'collision', tick: 228, exit: null })
+    expect(s.events.at(-1)).toEqual({ rule: 'collision', tick: 228 })
+    expect(reconstruct(record).at(-1)).toEqual(s)
   })
   it('distinguishes vehicle contact from striking the end of the bay and leaving the lane', () => {
     const s = startDeparture()
