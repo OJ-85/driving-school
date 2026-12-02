@@ -14,8 +14,8 @@
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "checked": "2026-12-02",
   "rules": {
-    "pass": { "title": "Pysähtynyt auto ohitettiin pysähtymättä", "tip": "Pysähdy viereisen auton kohdalla, varmista näkyvyys suojatielle ja jatka vasta turvallisessa välissä.", "section": "27 §, 2 mom." },
-    "yield": { "title": "Jalankulkijan kulku estyi", "tip": "Hidasta ennen suojatietä niin, että jalankulkija voi jatkaa kävelyään esteettä.", "section": "27 §, 1 mom." },
-    "contact": { "title": "Osuma jalankulkijaan", "tip": "Jätä suojatielle tilaa ja seuraa jalankulkijan etenemistä ennen kuin lähdet liikkeelle.", "section": "27 §, 1 mom." }
+    "pass": { "title": "Pysähtynyt auto ohitettiin pysähtymättä", "tip": "Pysähdy viereisen auton kohdalla, varmista näkyvyys suojatielle ja jatka vasta turvallisessa välissä.", "severity": "vakava virhe", "area": "Liikennetilanteiden ennakointi ja hallinta", "section": "27 §, 2 mom." },
+    "yield": { "title": "Jalankulkijan kulku estyi", "tip": "Hidasta ennen suojatietä niin, että jalankulkija voi jatkaa kävelyään esteettä.", "severity": "vakava virhe", "area": "Muiden huomioiminen", "section": "27 §, 1 mom." },
+    "contact": { "title": "Osuma jalankulkijaan", "tip": "Jätä suojatielle tilaa ja seuraa jalankulkijan etenemistä ennen kuin lähdet liikkeelle.", "severity": "vaaratilanne", "area": "Muiden huomioiminen", "section": "27 §, 1 mom." }
   }
 }

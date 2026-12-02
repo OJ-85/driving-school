@@ -16,9 +16,11 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Harjoitusradan opetuspolku (9.3 ja osa 3.7).** Tunnit 1–4 arvioivat ohjaamon lähtötarkastuksen, pysäytyksen ruutuun, ajolinjan kahden kartioportin läpi sekä peruutuksen havainnointeineen. Istuimen valinta muuttaa näkökorkeutta. Uusinta toistaa ohjaamon tilan ja tehdyt tarkistukset. Tunti 4 johtaa asuntoalueen ensimmäiseen tuntiin. Seuraava viipale yhdistää tapahtumat neljän osa-alueen arviointiin.
+**Neljän osa-alueen ajopalaute (7.1, 8.1–8.3 sekä osa 15.2).** Harjoituskohtainen raportti yhdistää kirjattujen tapahtumien vakavuuden, arvosanat, vahvuudet, kehityskohteen ja seuraavan harjoituksen. Uusinta käyttää samaa arviointia. Koeajon hylkäysperusteet on tarkistettu 2.12.2026, lähteenä [Traficomin ajokoeohje, luku 8](https://traficom.fi/files/media/file/Ajokoeohje_1.7.2026.pdf). Seuraava viipale tallentaa raportit paikalliseen ajohistoriaan ja näyttää osa-alueiden kehityksen. Arvioinnin kalibrointi ja 15 minuutin koereitti ovat avoimia.
 
-**Asuntoalueen opetuspolku (9.1, 9.4 sekä osat 1.6 ja 9.2).** Tunnit 5–8 yhdistävät kahdeksan skenaariota neljäksi oppitunniksi. Tavoite, ajo-ohje, palaute, uusinta ja eteneminen toimivat yhdessä. Läpäistyt tehtävät tallentuvat selaimen versioituun IndexedDB-tietokantaan. Neljän osa-alueen arvosanat ja laajempi ajohistoria ovat avoimia.
+**Harjoitusradan opetuspolku (9.3 ja osa 3.7).** Tunnit 1–4 arvioivat ohjaamon lähtötarkastuksen, pysäytyksen ruutuun, ajolinjan kahden kartioportin läpi sekä peruutuksen havainnointeineen. Istuimen valinta muuttaa näkökorkeutta. Uusinta toistaa ohjaamon tilan ja tehdyt tarkistukset. Tunti 4 johtaa asuntoalueen ensimmäiseen tuntiin.
+
+**Asuntoalueen opetuspolku (9.1, 9.4 sekä osat 1.6 ja 9.2).** Tunnit 5–8 yhdistävät kahdeksan skenaariota neljäksi oppitunniksi. Tavoite, ajo-ohje, palaute, uusinta ja eteneminen toimivat yhdessä. Läpäistyt tehtävät tallentuvat selaimen versioituun IndexedDB-tietokantaan.
 
 **Koulun kohta (MVP-skenaario 12, 7.2).** Koulukadulla nopeusrajoitus vaihtuu 40–30–40 km/h ja kaksi lasta lähestyy reunakiveä. Palaute erottaa merkin osoittaman rajoituksen harjoituksen 20 km/h:n tilannenopeustavoitteesta. Kaikki 12 MVP-skenaariota ovat valittavissa. Liikenneopettajan tarkistus ja viiden oppijan koe ovat avoimia.
 

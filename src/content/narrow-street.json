@@ -9,18 +9,18 @@
   "source": "Tieliikennelaki 729/2018, 3, 19, 30, 35 ja 48 §",
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729", "sourceChecked": "2026-12-02",
   "rules": {
-    "yield": { "title": "Vastaantuleva joutui jarruttamaan", "tip": "Kun este on omalla puolellasi, jätä vastaantulevalle tilaa. Odota tarvittaessa ennen pysäköityjen autojen riviä.", "section": "30 §, 2 mom." },
-    "oncoming": { "title": "Osuma vastaantulevaan autoon", "tip": "Pysy omalla puolellasi, kunnes vastaantuleva on ohittanut kohtaamispaikan.", "section": "30 §" },
-    "meetingSpace": { "title": "Kohtaamisväli jäi pieneksi", "tip": "Jätä autojen väliin enemmän tilaa tai odota ennen estettä. Tämän harjoituksen kohtaamisvälin tavoite on vähintään 0,5 metriä.", "section": "30 §, 2 mom. ja harjoituksen tilatavoite" },
-    "parked": { "title": "Osuma pysäköityyn autoon", "tip": "Aloita sivuttaissiirtymä riittävän kaukaa ja huomioi myös oman autosi takakulma palatessasi.", "section": "3 ja 35 §" },
-    "clearance": { "title": "Sivuvara jäi pieneksi", "tip": "Jätä pysäköidyn auton viereen tilaa esimerkiksi oven avautumista varten. Tässä harjoituksessa tavoite on 0,8 metriä.", "section": "Harjoituksen sivuvaratavoite" },
-    "outMirror": { "title": "Peili jäi tarkistamatta ennen sivuuttamista", "tip": "Katso tausta- tai vasempaan sivupeiliin ennen siirtymistä vasemmalle.", "section": "Harjoituksen havainnointitavoite" },
-    "outShoulder": { "title": "Vasen katve jäi tarkistamatta", "tip": "Tarkista vasen katve ennen kuin väistät autoriviä.", "section": "Harjoituksen havainnointitavoite" },
-    "backMirror": { "title": "Peili jäi tarkistamatta ennen paluuta", "tip": "Katso tausta- tai oikeaan sivupeiliin, kun lähestyt viimeisen auton sivua.", "section": "Harjoituksen havainnointitavoite" },
-    "backShoulder": { "title": "Oikea katve jäi tarkistamatta", "tip": "Varmista tila oikealla ennen paluuta omalle puolellesi.", "section": "Harjoituksen havainnointitavoite" },
-    "outSignal": { "title": "Vasen suuntamerkki puuttui", "tip": "Näytä vasenta vilkkua ennen siirtymistä sivuuttamaan pysäköityjä autoja.", "section": "48 §" },
-    "backSignal": { "title": "Oikea suuntamerkki puuttui", "tip": "Näytä oikeaa vilkkua ennen paluuta omalle puolellesi.", "section": "48 §" },
-    "edge": { "title": "Auto ylitti kadun reunan", "tip": "Sovita nopeus tilaan ja pidä auton koko leveys ajoradalla.", "section": "Harjoituksen ajolinja" },
-    "return": { "title": "Paluu omalle puolelle jäi kesken", "tip": "Kun viimeinen pysäköity auto on jäänyt taakse, suorista auto oikealle puolelle katua.", "section": "19 §" }
+    "yield": { "title": "Vastaantuleva joutui jarruttamaan", "tip": "Kun este on omalla puolellasi, jätä vastaantulevalle tilaa. Odota tarvittaessa ennen pysäköityjen autojen riviä.", "severity": "vakava virhe", "area": "Muiden huomioiminen", "section": "30 §, 2 mom." },
+    "oncoming": { "title": "Osuma vastaantulevaan autoon", "tip": "Pysy omalla puolellasi, kunnes vastaantuleva on ohittanut kohtaamispaikan.", "severity": "vaaratilanne", "area": "Muiden huomioiminen", "section": "30 §" },
+    "meetingSpace": { "title": "Kohtaamisväli jäi pieneksi", "tip": "Jätä autojen väliin enemmän tilaa tai odota ennen estettä. Tämän harjoituksen kohtaamisvälin tavoite on vähintään 0,5 metriä.", "severity": "virhe", "area": "Muiden huomioiminen", "section": "30 §, 2 mom. ja harjoituksen tilatavoite" },
+    "parked": { "title": "Osuma pysäköityyn autoon", "tip": "Aloita sivuttaissiirtymä riittävän kaukaa ja huomioi myös oman autosi takakulma palatessasi.", "severity": "vaaratilanne", "area": "Ajoneuvon käsittely", "section": "3 ja 35 §" },
+    "clearance": { "title": "Sivuvara jäi pieneksi", "tip": "Jätä pysäköidyn auton viereen tilaa esimerkiksi oven avautumista varten. Tässä harjoituksessa tavoite on 0,8 metriä.", "severity": "huomio", "area": "Ajoneuvon käsittely", "section": "Harjoituksen sivuvaratavoite" },
+    "outMirror": { "title": "Peili jäi tarkistamatta ennen sivuuttamista", "tip": "Katso tausta- tai vasempaan sivupeiliin ennen siirtymistä vasemmalle.", "severity": "virhe", "area": "Liikennetilanteiden ennakointi ja hallinta", "section": "Harjoituksen havainnointitavoite" },
+    "outShoulder": { "title": "Vasen katve jäi tarkistamatta", "tip": "Tarkista vasen katve ennen kuin väistät autoriviä.", "severity": "virhe", "area": "Liikennetilanteiden ennakointi ja hallinta", "section": "Harjoituksen havainnointitavoite" },
+    "backMirror": { "title": "Peili jäi tarkistamatta ennen paluuta", "tip": "Katso tausta- tai oikeaan sivupeiliin, kun lähestyt viimeisen auton sivua.", "severity": "virhe", "area": "Liikennetilanteiden ennakointi ja hallinta", "section": "Harjoituksen havainnointitavoite" },
+    "backShoulder": { "title": "Oikea katve jäi tarkistamatta", "tip": "Varmista tila oikealla ennen paluuta omalle puolellesi.", "severity": "virhe", "area": "Liikennetilanteiden ennakointi ja hallinta", "section": "Harjoituksen havainnointitavoite" },
+    "outSignal": { "title": "Vasen suuntamerkki puuttui", "tip": "Näytä vasenta vilkkua ennen siirtymistä sivuuttamaan pysäköityjä autoja.", "severity": "virhe", "area": "Muiden huomioiminen", "section": "48 §" },
+    "backSignal": { "title": "Oikea suuntamerkki puuttui", "tip": "Näytä oikeaa vilkkua ennen paluuta omalle puolellesi.", "severity": "virhe", "area": "Muiden huomioiminen", "section": "48 §" },
+    "edge": { "title": "Auto ylitti kadun reunan", "tip": "Sovita nopeus tilaan ja pidä auton koko leveys ajoradalla.", "severity": "vakava virhe", "area": "Ajoneuvon käsittely", "section": "Harjoituksen ajolinja" },
+    "return": { "title": "Paluu omalle puolelle jäi kesken", "tip": "Kun viimeinen pysäköity auto on jäänyt taakse, suorista auto oikealle puolelle katua.", "severity": "virhe", "area": "Ajoneuvon käsittely", "section": "19 §" }
   }
 }

@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'vitest'
+import { areas, assess, examFailure } from '../src/learning/assessment'
+import { junctionRules, neutral, start, step } from '../src/sim/intersection'
+import { cycleTurn } from '../src/sim/cycle-turn'
+import { crossings } from '../src/sim/crossing'
+import { leftTurn } from '../src/sim/left-turn'
+import { departure, startDeparture } from '../src/sim/departure'
+import { narrowStreet } from '../src/sim/narrow-street'
+import { roundabout } from '../src/sim/roundabout-road'
+import { schoolZone } from '../src/sim/school-zone'
+import { drills, startPractice, stepPractice } from '../src/sim/practice'
+import { exampleConflict, reconstruct } from '../src/sim/replay'
+import { exerciseChoices } from '../src/view/exercises'
+
+describe('practice assessment', () => {
+  it('classifies every published road rule into one of four areas and severities', () => {
+    for (const rules of [junctionRules, cycleTurn.rules, crossings.rules, leftTurn.rules, departure.rules,
+      narrowStreet.rules, roundabout.rules, schoolZone.rules]) {
+      for (const rule of Object.values(rules)) {
+        expect(areas).toContain(rule.area)
+        expect(['huomio', 'virhe', 'vakava virhe', 'vaaratilanne']).toContain(rule.severity)
+        expect(rule.tip).toBeTruthy()
+        expect(rule.section).toBeTruthy()
+      }
+    }
+  })
+  it('credits the skill demonstrated in a clean drive and leaves untested areas empty', () => {
+    let s = start()
+    while (s.outcome === 'driving') {
+      const wait = s.traffic[0].x >= -4
+      s = step(s, { ...neutral, gas: !wait, brake: wait })
+    }
+    const report = assess(s)
+    expect(report.scores.map(row => row.grade)).toEqual([null, 5, null, null])
+    expect(report.scores[1].strength).toContain('esteettä')
+    expect(report.suggestion).toBeUndefined()
+  })
+  it('ties a collision grade to the actual replay frame and records the danger', () => {
+    const frames = reconstruct(exampleConflict())
+    const { scores, weakest, events, suggestion } = assess(frames.at(-1)!)
+    const crash = events.find(e => e.severity === 'vaaratilanne')!
+    expect(frames[crash.tick].outcome).toBe('collision')
+    expect(weakest?.worst).toBe(crash)
+    expect(scores.map(row => row.grade)).toEqual([null, 1, null, null])
+    expect(exerciseChoices.some(item => item.id === suggestion)).toBe(true)
+  })
+  it('keeps observations, ordinary mistakes and serious mistakes distinct', () => {
+    const empty = assess({ ...start(85, 'empty'), outcome: 'finished', events: [{ tick: 100, rule: 'scan' }] })
+    expect(empty.weakest?.grade).toBe(4)
+    const result = assess({ ...startDeparture(), outcome: 'off-route', tick: 150, exit: 'wrong-lane',
+      events: [{ rule: 'mirror', tick: 40 }, { rule: 'shoulder', tick: 40 }, { rule: 'traffic', tick: 110 }] })
+    expect(result.scores.map(row => row.grade)).toEqual([2, 2, 3, null])
+    expect(result.events.map(event => event.tick)).toEqual([40, 40, 110, 150])
+    expect(examFailure(result.scores.map(row => row.grade), false, false)).toContain('kahden')
+  })
+  it('does not infer positive grades or faults from running out of time', () => {
+    const result = assess({ ...start(), outcome: 'timeout' })
+    expect(result.events).toEqual([])
+    expect(result.scores.every(row => row.grade === null)).toBe(true)
+    expect(result.weakest).toBeUndefined()
+  })
+  it('rates a submitted incomplete inspection and recommends its playable drill', () => {
+    const report = assess(stepPractice(startPractice('inspection'), { ...neutral, cabin: 'finish' }))
+    expect(report.scores.map(row => row.grade)).toEqual([null, null, null, 3])
+    expect(report.weakest?.worst?.tip).toContain('istuin')
+    expect(report.suggestion).toBe(drills.inspection.id)
+  })
+  it('separates a missed reversing check from a later cone contact', () => {
+    const s = stepPractice({ ...startPractice('reverse'), gear: 'R', speed: -1 }, neutral)
+    const end = stepPractice({ ...s, x: -3.5, z: 2, tick: 140 }, neutral)
+    expect(end.outcome).toBe('collision')
+    const report = assess(end)
+    expect(report.events.map(e => e.tick)).toEqual([1, 141])
+    expect(report.scores.map(row => row.grade)).toEqual([2, null, 3, null])
+  })
+  it('recognizes each exam failure condition independently', () => {
+    expect(examFailure([3, 5, 1, 4], false, false)).toContain('arvosana oli 1')
+    expect(examFailure([2, 3, 4, 2], false, false)).toContain('kahden')
+    expect(examFailure([3, 4, 5, 5], true, false)).toContain('vaaratilanne')
+    expect(examFailure([5, 5, 5, 5], false, true)).toContain('keskeytti')
+    expect(examFailure([null, null, 3, 2], false, false)).toBeNull()
+  })
+})

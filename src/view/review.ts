@@ -1,4 +1,6 @@
-import { HZ, junctionRules, junctions, yieldRight } from '../sim/intersection'
+import { HZ, junctions, yieldRight } from '../sim/intersection'
+import { assess } from '../learning/assessment'
+import { showAssessment } from './assessment'
 import { reconstruct, type Recording, type Session } from '../sim/replay'
 import { gazeLabels, observationLog } from '../sim/observation'
 import { departure } from '../sim/departure'
@@ -27,16 +29,19 @@ export function feedback(final: Session, seek?: (tick: number) => void) {
   list.replaceChildren()
   list.hidden = true
   source.hidden = final.world === 'course'
-  function addEvent(tick: number, entry: { title: string, tip: string, section: string }, suffix = '') {
+  const report = assess(final)
+  showAssessment(report, !!seek)
+  for (const entry of report.events) {
+    const { tick } = entry
     const item = document.createElement('li')
     const title = document.createElement(seek ? 'button' : 'strong')
-    title.textContent = seconds(tick) + ' · ' + entry.title + suffix
+    title.textContent = seconds(tick) + ' · ' + entry.title
     if (seek) {
       title.className = 'secondary'
       title.addEventListener('click', () => seek(tick))
     }
     const tip = document.createElement('p')
-    tip.textContent = entry.tip + ' (' + entry.section + ')'
+    tip.textContent = entry.severity + ' · ' + entry.area + '. ' + entry.tip + ' (' + entry.section + ')'
     item.append(title, tip)
     list.append(item)
     list.hidden = false
@@ -50,10 +55,6 @@ export function feedback(final: Session, seek?: (tick: number) => void) {
       : 'Ylitit risteyksen sopivassa välissä. Risteävä liikenne pääsi jatkamaan esteettä.')
       : final.outcome === 'timeout' ? 'Risteyksen ylitys jäi kesken.' : 'Tarkastele tapahtumia ja auton sijaintia uusinnassa.'
     el('feedback-tip').textContent = ''
-    for (const { tick, rule, side } of final.events) {
-      const direction = side === 'left' ? ' · vasemmalta' : side === 'right' ? ' · oikealta' : ''
-      addEvent(tick, junctionRules[rule], direction)
-    }
     source.href = yieldRight.url
     source.textContent = junctions[final.junction].source
     return
@@ -64,9 +65,6 @@ export function feedback(final: Session, seek?: (tick: number) => void) {
     el('feedback-body').textContent = clean ? 'Noudatit nopeusrajoituksia ja ohitit lapset rauhallisella nopeudella.'
       : final.outcome === 'timeout' ? 'Ajo koulun ohi jäi kesken.' : 'Vertaa uusinnassa ajonopeuttasi tien merkkeihin ja lasten sijaintiin.'
     el('feedback-tip').textContent = ''
-    for (const { tick, rule, limit } of final.events) {
-      addEvent(tick, schoolZone.rules[rule], rule === 'limit' ? ' · ' + limit + ' km/h' : '')
-    }
     source.href = schoolZone.url
     source.textContent = schoolZone.source
     return
@@ -77,9 +75,6 @@ export function feedback(final: Session, seek?: (tick: number) => void) {
     el('feedback-body').textContent = clean ? 'Annoit vastaantulevalle tilaa, säilytit sivuvaran ja palasit omalle puolellesi.'
       : final.outcome === 'timeout' ? 'Pysäköityjen autojen sivuuttaminen jäi kesken.' : 'Tarkastele tapahtumahetkellä autojen etäisyyksiä ja ajolinjaasi.'
     el('feedback-tip').textContent = ''
-    for (const {tick, rule, parkedIndex} of final.events) {
-      addEvent(tick, narrowStreet.rules[rule], parkedIndex === undefined ? '' : ' · ' + (parkedIndex + 1) + '. pysäköity auto')
-    }
     source.href = narrowStreet.url
     source.textContent = narrowStreet.source
     return
@@ -90,7 +85,6 @@ export function feedback(final: Session, seek?: (tick: number) => void) {
     el('feedback-body').textContent = clean ? 'Liityit sopivaan väliin ja poistuit toisesta liittymästä osoitettuasi aikeesi oikealla vilkulla.'
       : final.outcome === 'timeout' ? 'Kiertoliittymäharjoitus jäi kesken.' : 'Tarkastele ajolinjaa, liittymisväliä ja vilkun ajoitusta uusinnassa.'
     el('feedback-tip').textContent = ''
-    for (const {tick, rule} of final.events) addEvent(tick, roundabout.rules[rule])
     source.href = roundabout.url
     source.textContent = roundabout.source
     return
@@ -101,9 +95,6 @@ export function feedback(final: Session, seek?: (tick: number) => void) {
     el('feedback-body').textContent = clean ? 'Valitsit sopivan välin. Vastaantulevat autot jatkoivat häiriöttä ja päädyit Lehmustien oikealle kaistalle.'
       : final.outcome === 'timeout' ? 'Käännös jäi kesken.' : 'Tarkastele kääntymishetkeä ja vastaantulevien etäisyyttä uusinnassa.'
     el('feedback-tip').textContent = ''
-    for (const { tick, rule, actor } of final.events) {
-      addEvent(tick, leftTurn.rules[rule], actor === undefined ? '' : ' · ' + (actor + 1) + '. auto')
-    }
     source.href = leftTurn.url
     source.textContent = leftTurn.source
     return
@@ -114,7 +105,6 @@ export function feedback(final: Session, seek?: (tick: number) => void) {
     el('feedback-body').textContent = clean ? 'Tarkistit oikean puolen, näytit vilkkua ja käännyit oikealle häiritsemättä pyöräilijää.'
       : final.outcome === 'timeout' ? 'Käännös jäi kesken.' : 'Tarkastele ajolinjaasi ja pyöräilijää tapahtumahetkellä.'
     el('feedback-tip').textContent = ''
-    for (const { tick, rule } of final.events) addEvent(tick, cycleTurn.rules[rule])
     source.href = cycleTurn.url
     source.textContent = cycleTurn.source
     return
@@ -127,7 +117,6 @@ export function feedback(final: Session, seek?: (tick: number) => void) {
       : 'Jalankulkija pääsi ylittämään ajolinjasi esteettä.')
       : final.outcome === 'timeout' ? 'Suojatien ohitus jäi kesken.' : 'Tarkista uusinnasta, missä auto ja jalankulkija olivat tapahtumahetkellä.'
     el('feedback-tip').textContent = ''
-    for (const { tick, rule } of final.events) addEvent(tick, crossings.rules[rule])
     source.href = crossings.url
     source.textContent = crossings.source
     return
@@ -139,7 +128,6 @@ export function feedback(final: Session, seek?: (tick: number) => void) {
       : final.exit === 'kerb' ? 'Auto osui reunakiveen.' : final.exit === 'wrong-lane' ? 'Siirryit vastaantulevien kaistalle.'
       : final.outcome === 'timeout' ? 'Harjoituksen ajoaika päättyi.' : 'Tarkastele lähdön tapahtumia uusinnassa.'
     el('feedback-tip').textContent = final.exit ? 'Ohjaa loivasti ajokaistan keskelle ja suorista auto.' : ''
-    for (const { tick, rule } of final.events) addEvent(tick, departure.rules[rule])
     source.href = departure.url
     source.textContent = departure.source
     return
@@ -165,11 +153,12 @@ export function feedback(final: Session, seek?: (tick: number) => void) {
     el('feedback-tip').textContent = final.contact ? 'Tarkista uusinnasta auton asento. Kokeile samaa kohtaa pienemmällä nopeudella.' : ''
     return
   }
-  const conflict = final.eventTick !== null
+  const incident = final.outcome === 'collision' ? final.events.find(e => e.rule === 'collision') : final.events[0]
+  const conflict = incident !== undefined
   const completed = final.outcome === 'finished'
   el('feedback-title').textContent = conflict ? yieldRight.title : completed ? 'Tilaa oikealta tulevalle' : 'Harjoitus jäi kesken'
   el('feedback-body').textContent = conflict
-    ? `${seconds(final.eventTick!)} · ${final.outcome === 'collision' ? 'Ajoit oikealta tulevan auton ajolinjalle. Autot törmäsivät risteyksessä.' : yieldRight.explanation}`
+    ? `${seconds(incident.tick)} · ${final.outcome === 'collision' ? 'Ajoit oikealta tulevan auton ajolinjalle. Autot törmäsivät risteyksessä.' : yieldRight.explanation}`
     : completed ? 'Oikealta tullut auto pääsi jatkamaan ajolinjallaan esteettä.' : 'Ylitä risteys, kun oikealta tuleva auto on ohittanut oman ajolinjasi.'
   el('feedback-tip').textContent = conflict ? yieldRight.guidance : ''
   source.href = yieldRight.url

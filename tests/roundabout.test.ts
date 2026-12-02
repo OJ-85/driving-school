@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { startRoundabout, stepRoundabout, type RoundaboutState } from '../src/sim/roundabout'
 import { circulatingPose, roundabout, roundaboutSteering } from '../src/sim/roundabout-road'
 import { newRecording, reconstruct } from '../src/sim/replay'
+import { assess } from '../src/learning/assessment'
 import { neutral, type Input } from '../src/sim/vehicle'
 
 function drive(wait: number, signal: 'early' | 'timely' | 'none') {
@@ -26,6 +27,7 @@ describe('single-lane roundabout, second exit', () => {
     const { s, phases, record } = drive(230,'timely')
     expect(s,JSON.stringify(s)).toMatchObject({ outcome: 'finished', events: [] })
     expect(phases).toEqual(['approach','ring','past-first','exit'])
+    expect(assess(s).scores.map(row => row.grade)).toEqual([5, 5, 5, 5])
     expect(s.z).toBeLessThanOrEqual(roundabout.finishZ)
     expect(s.x).toBeGreaterThan(0.9)
     expect(reconstruct(record).at(-1)).toEqual(s)

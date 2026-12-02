@@ -8,7 +8,7 @@
   "source": "Tieliikennelaki 729/2018, 5 ja 29 § sekä liitteen 3.3 merkki C32",
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729", "sourceChecked": "2026-12-02",
   "rules": {
-    "limit": { "title": "Nopeusrajoitus ylittyi", "tip": "Kevennä kaasua ajoissa ja jarruta tarvittaessa. Uusi rajoitus alkaa merkin kohdalta.", "section": "Liite 3.3, C32" },
-    "children": { "title": "Vauhti lasten lähellä", "tip": "Hidasta jo ennen lasten kohdalle ajamista, jotta ehdit reagoida, jos lapsi astuu tielle. Harjoituksen tavoite tässä tilanteessa on enintään 20 km/h.", "section": "5 ja 29 § sekä harjoituksen tilannenopeustavoite" }
+    "limit": { "title": "Nopeusrajoitus ylittyi", "tip": "Kevennä kaasua ajoissa ja jarruta tarvittaessa. Uusi rajoitus alkaa merkin kohdalta.", "severity": "virhe", "area": "Liikennetilanteiden ennakointi ja hallinta", "section": "Liite 3.3, C32" },
+    "children": { "title": "Vauhti lasten lähellä", "tip": "Hidasta jo ennen lasten kohdalle ajamista, jotta ehdit reagoida, jos lapsi astuu tielle. Harjoituksen tavoite tässä tilanteessa on enintään 20 km/h.", "severity": "virhe", "area": "Muiden huomioiminen", "section": "5 ja 29 § sekä harjoituksen tilannenopeustavoite" }
   }
 }
