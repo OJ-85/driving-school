@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Risteysten ja suojateiden monivalinnat (osa 14.2 ja 14.6).** Pankkiin lisättiin 36 kirjoitettua kysymystä väistämisjärjestyksestä, ryhmittymisestä, kiertoliittymistä ja suojaamattomien tienkäyttäjien kohtaamisesta. Jokaisella on kolme vastausvaihtoehtoa, perustelu, pykälä- tai merkkiviite ja ajoharjoitus. Pankissa on nyt 39 monivalintaa tavoitellusta 300:sta. Liikenneopettajan tarkistus on avoin.
+
 **Teoriavirheestä ajoharjoitukseen (14.10).** Väärän vastauksen palautteessa on ajoharjoituksen nimi ja harjoittelutavoite. Kuva- ja riskikysymykset avaavat alkuperäisen ajon skenaarion. Tekstikysymykset yhdistyvät jarrutusmatkan, näkyvyyden tai suojatien harjoitukseen. Oppija voi palata samassa välilehdessä kesken olevaan kierrokseen.
 
 **Teoriaharjoituksen kysymysmoottori (14.1).** Yhdeksän aloituskysymystä kattavat kolme kysymystyyppiä. Kuvakysymyksen lähde on tallennetun ajon määrätty simulaatioaskel, riskikysymys toistaa koko leikkeen. Molemmilla on sanallinen kuvaus. Harjoitus suosii vielä oppimattomia kysymyksiä ja näyttää tulokset erikseen kullekin tyypille. Laajat kysymyspankit, teoriakoe ja sisällön asiantuntijatarkistus ovat erillisiä työvaiheita.

@@ -7,10 +7,12 @@ import { exerciseChoices } from '../src/view/exercises'
 describe('mixed theory practice',() => {
   it('has unique ids, distinct choices, valid answers, explanations and source frames',() => {
     expect(new Set(theoryBank.map(q => q.id)).size).toBe(theoryBank.length)
+    expect(new Set(theoryBank.map(q => q.prompt)).size).toBe(theoryBank.length)
     for (const q of theoryBank) {
       expect(q.prompt.length).toBeGreaterThan(10)
       expect(q.explanation.length).toBeGreaterThan(20)
-      expect(q.section).toMatch(/\d+ §$/)
+      expect(q.section).toMatch(/(?:\d+ §|liite \d+\.\d+, [A-Z]\d+)/)
+      if (q.kind === 'text') expect(q.choices.length).toBeGreaterThanOrEqual(3)
       expect(answers(q)[q.correct]).toBeTruthy()
       expect(new Set(answers(q)).size).toBe(answers(q).length)
       if (q.kind === 'text') continue
@@ -47,6 +49,14 @@ describe('mixed theory practice',() => {
         if (question.kind === 'picture') expect(order).toEqual([0,1])
       }
     }
+  })
+  it('can reach every text question through normal mixed rounds',() => {
+    const pool = theoryBank.filter(q => q.kind === 'text')
+    const passed = new Set<string>()
+    for (let i=0; i<Math.ceil(pool.length/2); i++) {
+      for (const {question} of theoryRound(passed,theoryBank,() => 0.5)) passed.add(theoryPassKey(question.id))
+    }
+    expect(pool.every(q => passed.has(theoryPassKey(q.id)))).toBe(true)
   })
   it('accepts a valid answer once and starts an unanswered retry on exactly the missed cards',() => {
     const [item] = theoryRound(new Set())
