@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Teoriaharjoituksessa voit harjoitella esimerkiksi pysähtymispaikan valintaa STOP-risteyksessä, pyöräilijän väistämistä käännyttäessä ja suojatien eteen pysähtyneen auton sivuuttamista. Palautteen lakiviite kertoo myös liikennemerkin tunnuksen, kun vastaus perustuu merkkiin.
+
 Väärän teoriavastauksen palautteesta voit avata aiheeseen liittyvän ajoharjoituksen. Kun palaat harjoitusvalintaan, **Jatka teoriaharjoitusta** vie takaisin saman kysymyksen palautteeseen. Kierros säilyy ajoharjoituksen ajan samassa välilehdessä.
 
 Avaa **Teoriaharjoitus** ja vastaa kuuteen kysymykseen. Mukana on kaksi monivalintaa, kaksi kyllä/ei-väittämää pelimaailman kuvista ja kaksi toistettavaa riskitilannetta. Jokaisesta vastauksesta saa selityksen ja lakiviitteen. Kierroksen lopussa näet tuloksen kysymystyypeittäin ja voit kerrata väärin vastatut.

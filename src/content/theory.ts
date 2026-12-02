@@ -1,3 +1,5 @@
+import { junctionQuestions } from './theory-junctions'
+
 export type TheoryKind = 'text' | 'picture' | 'risk'
 export const kindNames = {text:'Monivalinta',picture:'Liikennetilannekuva',risk:'Riskientunnistus'} as const
 export const theoryLaw = 'https://www.finlex.fi/fi/lainsaadanto/2018/729'
@@ -33,6 +35,7 @@ export const theoryBank: TheoryQuestion[] = [
     driveId:'koivula-pedestrian',driveGoal:'Lähesty suojatietä niin, että jalankulkija pääsee ylittämään kadun.',
     choices:['Vilkutan valoja, jotta jalankulkija odottaa.','Jatkan samaa vauhtia, kunnes jalankulkija on omalla kaistallani.','Sovitan nopeuden niin, että voin pysähtyä ja antaa esteettömän kulun.'],correct:2,
     explanation:'Suojatielle astumassa olevalle jalankulkijalle on annettava esteetön kulku. Lähestymisnopeuden pitää mahdollistaa pysähtyminen ennen suojatietä.',section:'27 §'},
+  ...junctionQuestions,
   {id:'kuva-koulu',kind:'picture',scene:{clip:school,description:'Päiväsaikaan tien oikealla puolella on lapsia lähellä ajoradan reunaa.'},tick:220,
     prompt:'Pitääkö sinun noudattaa erityistä varovaisuutta jo tässä kohdassa?',correct:0,
     explanation:'Lapsia lähestyessä on noudatettava erityistä varovaisuutta. Jätä aikaa myös yllättävään liikkeeseen.',section:'29 §'},
