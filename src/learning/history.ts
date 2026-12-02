@@ -1,0 +1,67 @@
+import { areas, assess, type Grade } from './assessment'
+import type { Recording, Session } from '../sim/replay'
+import type { Input } from '../sim/vehicle'
+
+export interface DriveReport {
+  id: string
+  endedAt: number
+  scenarioId: string
+  title: string
+  lesson?: number
+  ticks: number
+  outcome: Exclude<Session['outcome'], 'driving'>
+  assessment: ReturnType<typeof assess>
+}
+
+export function driveReport(s: Session, scenarioId: string, title: string, lesson?: number): DriveReport {
+  if (s.outcome === 'driving') throw new Error('Ajoharjoitus on kesken.')
+  // getRandomValues is also available on local-network HTTP previews.
+  const id = Array.from(crypto.getRandomValues(new Uint32Array(4)), word => word.toString(16).padStart(8, '0')).join('')
+  return { id, endedAt: Date.now(), scenarioId, title, lesson, ticks: s.tick, outcome: s.outcome, assessment: assess(s) }
+}
+
+export interface SavedReplay {
+  version: Recording['version']
+  scenarioId: string
+  seed: number
+  runs: { input: Input, ticks: number }[]
+}
+
+export function packReplay(record: Recording): SavedReplay {
+  const runs: SavedReplay['runs'] = []
+  let previous = ''
+  for (const input of record.inputs) {
+    const key = JSON.stringify(input)
+    if (key === previous) runs[runs.length - 1].ticks++
+    else runs.push({ input, ticks: 1 })
+    previous = key
+  }
+  return { version: record.version, scenarioId: record.scenarioId, seed: record.seed, runs }
+}
+
+export function unpackReplay(saved: SavedReplay): Recording {
+  if (saved.version !== 1) throw new Error('Uusinnan versio ei ole tuettu.')
+  return { version: saved.version, scenarioId: saved.scenarioId, seed: saved.seed,
+    inputs: saved.runs.flatMap(run => Array<Input>(run.ticks).fill(run.input)) }
+}
+
+export function newestFirst(a: DriveReport, b: DriveReport) {
+  return b.endedAt - a.endedAt || b.id.localeCompare(a.id)
+}
+
+export function progressByArea(reports: readonly DriveReport[]) {
+  const ordered = [...reports].sort(newestFirst)
+  const trends = areas.map(area => {
+    const samples: { report: DriveReport, grade: Grade, practiceId?: string }[] = []
+    for (const report of ordered) {
+      const row = report.assessment.scores.find(item => item.area === area)
+      if (row?.grade) samples.push({ report, grade: row.grade, practiceId: row.practiceId })
+      if (samples.length === 5) break
+    }
+    const average = samples.length ? samples.reduce((sum, item) => sum + item.grade, 0) / samples.length : null
+    const practiceId = samples.find(item => item.practiceId)?.practiceId
+    return { area, samples: samples.reverse(), average, practiceId }
+  })
+  const weakest = trends.filter(t => t.average !== null && t.practiceId).sort((a, b) => a.average! - b.average!)[0]
+  return { trends, weakest }
+}

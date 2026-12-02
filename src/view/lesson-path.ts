@@ -1,5 +1,5 @@
 import { lessons, passedDrive, resumeIndex, taskKey, type Lesson } from '../learning/lessons'
-import { readProgress, savePass } from '../learning/progress'
+import { readProgress } from '../learning/progress'
 import type { DriveFrame } from '../sim/vehicle'
 
 type Mode = 'ready' | 'drive' | 'paused' | 'result' | 'replay'
@@ -67,15 +67,13 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
 
   return {
     openStandalone,
+    get lessonNumber() { return lesson?.number },
     finish(frame: DriveFrame) {
       if (!lesson || !passedDrive(frame)) return
       const key = taskKey(lesson, index)
       passed.add(key)
       updateOptions()
-      savePass(key).catch(() => {
-        storageFailed = true
-        el('storage-notice').hidden = !lesson
-      })
+      return key
     },
     render(mode: Mode, frame: DriveFrame) {
       const picking = mode === 'ready' || mode === 'result'

@@ -6,6 +6,8 @@ Ajon päätyttyä voit avata oman uusintasi, vaihtaa yläkuvan ja ohjaamon väli
 
 **Osa-alueiden arviot** näyttävät, mitä harjoituksessa arvioitiin ja mikä havainto vaikutti tulokseen. Pelin harjoitusasteikossa puhtaasti osoitettu taito saa 5, huomio 4, virhe 3, vakava virhe 2 ja vaaratilanne 1. Kunkin osa-alueen arvosanan määrää sen vakavin tapahtuma. Arviointinäytön puuttuessa arvosanan kohdalla näkyy viiva. Kehityskohteen vierestä voi avata siihen liittyvän harjoituksen. Osa-alueet ja koeajon hylkäysperusteet pohjautuvat Traficomin ohjeeseen. Pelin tapahtumapainotusten kalibrointi liikenneopettajan kanssa on avoin. [Ajokoeohje 1.7.2026, luku 8](https://traficom.fi/files/media/file/Ajokoeohje_1.7.2026.pdf)
 
+**Edistyminen** avaa tässä selaimessa tehdyt suoritukset. Kunkin osa-alueen rivillä näkyy enintään viisi viimeisintä arvosanaa ja niiden keskiarvo. Valitse arvosana tai suoritus ajohistoriasta nähdäksesi alkuperäisen palautteen. Tapahtuman painike avaa tallennetun uusinnan suoraan tapahtumahetkeen. Harjoitussuositus perustuu alimpaan osa-aluekeskiarvoon. Uusinnan katselu ja kesken jätetty ajo eivät lisää suoritusta historiaan.
+
 **Opetuspolku** alkaa harjoitusradalta. Tunnilla 1 säädät istuimen, suljet oven, kiinnität vyön ja tarkistat kolme peiliä. Tunnilla 2 lähdet liikkeelle ja pysäytät auton ruutuun. Tunnilla 3 ohjaat kahden kartioportin läpi ja suoristat auton. Tunnilla 4 tarkistat tilan takana ja peruutat ruutuun. Tunnit 5–8 vievät asuntoalueen risteyksiin, suojateille ja kiertoliittymään.
 
 Valitse oppitunti, lue tavoite ja tee sen tehtävät järjestyksessä. Loppuun tehty suoritus ilman kirjattuja virheitä avaa seuraavan tehtävän. Virheen voi katsoa uusintana ja tehtävän tehdä uudelleen. Peli tallentaa läpäistyt tehtävät tämän selaimen IndexedDB-tietokantaan. Kun palaat opetuspolulle, se avaa ensimmäisen keskeneräisen tunnin. Tuntivalikosta voi myös kerrata jo suoritetun tunnin.
@@ -60,6 +62,7 @@ playwright-cli run-code --filename tests/browser-school-zone.js
 playwright-cli run-code --filename tests/browser-lessons.js
 playwright-cli run-code --filename tests/browser-handling-lessons.js
 playwright-cli run-code --filename tests/browser-assessment.js
+playwright-cli run-code --filename tests/browser-history.js
 playwright-cli run-code --filename tests/browser-performance.js
 playwright-cli close
 ```

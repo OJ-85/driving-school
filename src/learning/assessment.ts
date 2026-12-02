@@ -133,10 +133,10 @@ export function assess(s: Session) {
       !prior || severityGrades[event.severity] < severityGrades[prior.severity] ? event : prior, undefined)
     const strength = worst ? undefined : skills[area]
     const grade: Grade | null = worst ? severityGrades[worst.severity] : strength ? 5 : null
-    return { area, grade, strength, worst }
+    return { area, grade, strength, worst, practiceId: worst ? suggestedPractice(s, area) : undefined }
   })
   const weakest = scores.filter(row => row.worst).sort((a, b) => a.grade! - b.grade!)[0]
-  return { scores, events, weakest, suggestion: weakest ? suggestedPractice(s, weakest.area) : undefined }
+  return { scores, events, weakest, suggestion: weakest?.practiceId }
 }
 
 export function examFailure(grades: readonly (Grade | null)[], danger: boolean, interruptedByExaminer: boolean) {
