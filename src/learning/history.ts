@@ -24,10 +24,7 @@ export function driveReport(s: Session, scenarioId: string, title: string, lesso
   return { id, endedAt: Date.now(), scenarioId, title, lesson, ticks: s.tick, outcome: s.outcome, assessment: assess(s) }
 }
 
-export interface SavedReplay {
-  version: Recording['version']
-  scenarioId: string
-  seed: number
+export interface SavedReplay extends Omit<Recording,'inputs'> {
   runs: { input: Input, ticks: number }[]
 }
 
@@ -40,13 +37,14 @@ export function packReplay(record: Recording): SavedReplay {
     else runs.push({ input, ticks: 1 })
     previous = key
   }
-  return { version: record.version, scenarioId: record.scenarioId, seed: record.seed, runs }
+  const {inputs:_, ...metadata} = record
+  return {...metadata,runs}
 }
 
 export function unpackReplay(saved: SavedReplay): Recording {
   if (!supportedReplayVersion(saved.version)) throw new Error('Uusinnan versio ei ole tuettu.')
-  return { version: saved.version, scenarioId: saved.scenarioId, seed: saved.seed,
-    inputs: saved.runs.flatMap(run => Array<Input>(run.ticks).fill(run.input)) }
+  const {runs,...metadata} = saved
+  return {...metadata,inputs:runs.flatMap(run => Array<Input>(run.ticks).fill(run.input))}
 }
 
 type DatedReport = Pick<DriveReport, 'endedAt' | 'id'>

@@ -3,7 +3,7 @@ import { packReplay, type SavedReplay } from '../learning/history'
 import { roadScenarios } from '../content/road-scenarios'
 import { prepareCollisions } from './collisions'
 import { isCheck } from './observation'
-import { advanceSession, newRecording, startSession, supportedReplayVersion, type Recording, type Session } from './replay'
+import { advanceSession, newRecording, startRecording, supportedReplayVersion, type Recording, type Session } from './replay'
 import { neutral, type Input } from './vehicle'
 
 export function scenarioIds() {
@@ -46,9 +46,9 @@ function simulationReport(record: Omit<Recording, 'inputs'>, state: Session) {
 }
 
 export async function driveScenario(id: string, seed: number | undefined, ticks: number,
-  decide: (frame: Session) => unknown, save: boolean) {
-  const record = newRecording(seed, id)
-  let state = startSession(id, record.seed)
+  decide: (frame: Session) => unknown, save: boolean, density?: Recording['trafficDensity']) {
+  const record = newRecording(seed, id, density)
+  let state = startRecording(record)
   await prepareCollisions()
   while (state.outcome === 'driving' && state.tick < ticks) {
     const input = checkedInput(decide(state), 'Askel ' + (state.tick + 1), true)
@@ -65,7 +65,7 @@ export async function playRecording(data: unknown, tick?: number) {
   const { version, scenarioId, seed } = record
   if (!supportedReplayVersion(version)) throw new Error('Uusinnan versio ei ole tuettu.')
   if (typeof scenarioId !== 'string' || typeof seed !== 'number' || !Number.isSafeInteger(seed)) throw new Error('Tarkista uusinnan skenaario ja siemen.')
-  let state = startSession(scenarioId, seed)
+  let state = startRecording({scenarioId,seed,version,trafficDensity:record.trafficDensity})
   let runs: SavedReplay['runs']
   if (Array.isArray(record.runs)) {
     runs = record.runs.map((run, i) => {

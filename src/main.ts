@@ -6,7 +6,8 @@ import { HZ, junctions, lineZ, type Input } from './sim/intersection'
 import { priorityRoad } from './content/priority-road'
 import { createStreet } from './view/street'
 import { schoolZone } from './sim/school-zone'
-import { advanceSession, exampleConflict, newRecording, startSession, type Session } from './sim/replay'
+import { advanceSession, exampleConflict, hasAdjustableTraffic, newRecording, startRecording, startSession, type Session } from './sim/replay'
+import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { course, steeringGuide, steeringTarget, type PracticeState } from './sim/practice'
 import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { createCabinCheck } from './view/cabin-check'
@@ -62,6 +63,9 @@ el('sample-voice').addEventListener('click', () => {
 })
 const cabinCheck = createCabinCheck(controls.label)
 const exercise = el('exercise') as HTMLSelectElement
+const densityPicker = el('traffic-density') as HTMLSelectElement
+for (const [value,name] of Object.entries(densityNames)) densityPicker.add(new Option(name,value))
+densityPicker.addEventListener('change', () => { resetDrive(); show('ready') })
 const picker = createScenarioPicker(exercise, () => { resetDrive(); show('ready') })
 let state = startSession(exercise.value)
 let exam: ExamStageResult[] | undefined
@@ -216,6 +220,10 @@ function show(next: Mode, preloadPhysics = true) {
   }[next]
   for (const [i, id] of ['stage', 'title', 'description', 'primary'].entries()) el(id).textContent = content[i]
   path.render(next, state)
+  el('traffic-options').hidden = !!exam || !!path.taskId || !hasAdjustableTraffic(exercise.value)
+  if (report && visible.world === 'street' && visible.flow) {
+    el('description').textContent += ' Liikennetiheys: ' + densityNames[visible.flow.density].toLocaleLowerCase('fi') + '.'
+  }
   el('exam-itinerary').hidden = !(exam && !archived && next === 'ready' && !exam.length)
   el('exam-mode').setAttribute('aria-pressed', String(!!exam))
   el('exam-report').hidden = !exam || next !== 'result'
@@ -266,8 +274,11 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
 }
 
 function resetDrive() {
-  recording = newRecording(undefined, exam ? examStages[exam.length].id : path.taskId ?? exercise.value)
-  state = startSession(recording.scenarioId, recording.seed)
+  const id = exam ? examStages[exam.length].id : path.taskId ?? exercise.value
+  const choice = densityPicker.value
+  const density = !exam && !path.taskId && hasAdjustableTraffic(id) && isTrafficDensity(choice) ? choice : undefined
+  recording = newRecording(undefined,id,density)
+  state = startRecording(recording)
   developerView?.reset()
 }
 el('exam-mode').addEventListener('click', () => {

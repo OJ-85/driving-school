@@ -1,4 +1,5 @@
 import { junctionFile, roadScenarios } from '../content/road-scenarios'
+import { isTrafficDensity, type TrafficDensity } from './junction-flow'
 import { junctions, neutral, scenario, start, step, type Input, type State } from './intersection'
 import { courseFile } from '../content/course-scenarios'
 import { startPractice, stepPractice, type PracticeState } from './practice'
@@ -27,6 +28,11 @@ function defaultSeed(id: string) {
   if (roadScenarios.crossingById.has(id)) return crossings.seed
   if (roadScenarios.schoolById.has(id)) return schoolZone.seed
   return roadScenarios.steeredById.get(id)?.seed ?? 85
+}
+
+export function hasAdjustableTraffic(id: string) {
+  const name = roadScenarios.junctionById.get(id)
+  return name !== undefined && junctions[name].traffic.length > 0
 }
 
 export function startSession(id: string, seed = defaultSeed(id)): Session {
@@ -64,7 +70,8 @@ export function advanceSession(state: Session, input: Input, version: Recording[
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5
+  version: 1 | 2 | 3 | 4 | 5 | 6
+  trafficDensity?: TrafficDensity
   scenarioId: string
   seed: number
   inputs: Input[]
@@ -75,21 +82,33 @@ const vehicleScenarios = new Set([...Array.from(roadScenarios.courseById).filter
 const crossingScenarios = new Set([...Object.values(junctions).filter(j => j.traffic.length).map(j => j.id),
   ...roadScenarios.crossingById.keys(), ...roadScenarios.examById.keys()])
 
-export function newRecording(seed?: number, scenarioId = scenario.id): Recording {
+export function newRecording(seed?: number, scenarioId = scenario.id, density?: TrafficDensity): Recording {
+  if (density !== undefined) {
+    if (!isTrafficDensity(density) || !hasAdjustableTraffic(scenarioId)) throw new Error('Liikennetiheys ei sovi tähän harjoitukseen.')
+    return {version:6,scenarioId,seed:seed ?? defaultSeed(scenarioId),trafficDensity:density,inputs:[]}
+  }
   const world = roadScenarios.steeredById.get(scenarioId)?.world
   const version = world === 'departure' ? 5 : world === 'cycle-turn' || world === 'left-turn' ? 4 : crossingScenarios.has(scenarioId) ? 3 : vehicleScenarios.has(scenarioId) ? 2 : 1
   return { version, scenarioId, seed: seed ?? defaultSeed(scenarioId), inputs: [] }
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5
+  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6
+}
+
+export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown}) {
+  if (!supportedReplayVersion(record.version)) throw new Error('Tuntematon uusintaversio tai skenaario.')
+  const density = record.trafficDensity
+  if (record.version === 6) {
+    if (!isTrafficDensity(density) || !hasAdjustableTraffic(record.scenarioId)) throw new Error('Virheellinen uusinnan liikennetiheys.')
+    return start(record.seed,roadScenarios.junctionById.get(record.scenarioId)!,density)
+  }
+  if (density !== undefined) throw new Error('Liikennetiheys vaatii uusintaversion 6.')
+  return startSession(record.scenarioId,record.seed)
 }
 
 export function reconstruct(record: Recording) {
-  if (!supportedReplayVersion(record.version)) {
-    throw new Error('Tuntematon uusintaversio tai skenaario.')
-  }
-  const frames = [startSession(record.scenarioId, record.seed)]
+  const frames = [startRecording(record)]
   for (const input of record.inputs) {
     frames.push(advanceSession(frames[frames.length - 1], input, record.version))
   }

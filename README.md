@@ -46,6 +46,8 @@ Koivukadun kahdessa suojatieharjoituksessa jalankulkija lähestyy oikealta. Tois
 
 **Koulun kohta** vie Koulukadulle. Rajoitus vaihtuu ennen koulua 40:stä 30 kilometriin tunnissa. Kaksi lasta lähestyy ajoradan reunaa jalkakäytävällä. Harjoittele hidastamista ennen merkkiä ja lasten ohittamista enintään 20 km/h:n harjoitusvauhdilla. Uusinnassa voit tarkistaa kummankin tilanteen erikseen.
 
+Risteysten **Liikennetiheys**-valikossa voit valita rauhallisen tai vilkkaan liikenteen. Sivukaduilta saapuu uusia autoja odottaessasi. Valinta on käytettävissä itsenäisissä harjoituksissa, joissa on risteävää autoliikennettä. Opetuspolku ja koeajo käyttävät tehtävien omia liikennetilanteita. Uusintaversio 6 tallentaa liikennetiheyden ja siemenen, joista samat autot saadaan takaisin ajohistoriaan ja virheraporttiin.
+
 ## Kehitys
 
 Harjoitusrata, koereitti, kääntymisharjoitukset, tien reunasta lähtö, kapea katu, kiertoliittymä, suojatiet ja risteykset, joissa on muuta liikennettä, käyttävät determinististä Rapier 2D WASM -kirjastoa. Ohjattava auto liikkuu pyörämallin mukaan. Suoraan ajettavissa risteys- ja suojatieharjoituksissa auto seuraa omaa kaistaansa. Rapier testaa auton 1,8 × 4,4 metrin korin radan rajoja, kartioita, pyöräilijää, jalankulkijaa sekä liikkuvia ja pysäköityjä autoja vasten. Kapealla kadulla leveämpi tarkistusalue mittaa myös sivuvaran. Selain lataa kirjaston näitä harjoituksia ja niiden uusintoja varten. Kutsu ennen vastaavaa päätöntä ajoa `await prepareCollisions()` moduulista `src/sim/collisions.ts`. Versio 1 käyttää alkuperäistä laskentaa. Versiossa 2 Rapier tarkistaa radan esteet ja katuajon ajoneuvot. Versio 3 lisää poikittaisliikenteen ja jalankulkijat myös uusintoihin. Käännösten versio 4 tarkistaa koko kääntyneen auton korin osuman tieverkosta muodostettuihin jalkakäytävien reunoihin. Versiot 1–3 käyttävät aikaisempaa ajolinjan rajatarkistusta. Tien reunasta lähdön versio 5 tunnistaa myös auton kyljen osuman pysäköintitaskun kulmaan. Aiemmat lähtötallenteet tarkistavat auton neljä kulmaa. [Rapierin JavaScript-ohje](https://rapier.rs/docs/user_guides/javascript/getting_started_js/)
@@ -69,6 +71,7 @@ Aja samat harjoitukset ja sama 60 Hz:n simulaatio Nodessa. `list` tulostaa käyt
 npm run --silent sim -- list
 npm run --silent sim -- run koivula-right --seed 85 --control gas --save risteys.json --expect collision
 npm run --silent sim -- replay risteys.json --tick 217
+npm run --silent sim -- run koivula-yield --density busy --control brake --ticks 1800 --expect driving
 npm run --silent sim -- run koivula-exam-route --agent scripts/exam-driver.ts --expect clean
 ```
 
@@ -150,6 +153,7 @@ playwright-cli run-code --filename tests/browser-traffic-signs.js
 playwright-cli run-code --filename tests/browser-narrow-street.js
 playwright-cli run-code --filename tests/browser-signed-meetings.js
 playwright-cli run-code --filename tests/browser-priority-road.js
+playwright-cli run-code --filename tests/browser-junction-flow.js
 playwright-cli run-code --filename tests/browser-school-zone.js
 playwright-cli run-code --filename tests/browser-scenario-filters.js
 playwright-cli run-code --filename tests/browser-key-settings.js

@@ -112,7 +112,8 @@ export function crossingCue(s: CrossingState) {
     : 'Anna jalankulkijalle tilaa. Keulasta suojatiehen ' + distance + ' m.'
 }
 export function junctionLesson(state: State) {
-  return state.junction === 'right' ? exercises.street : junctionLessons[state.junction]
+  const lesson = state.junction === 'right' ? exercises.street : junctionLessons[state.junction]
+  return state.flow ? {...lesson,other:'Risteävä liikenne',review:'Vertaa risteävien autojen sijaintia ja nopeutta omaan ylityshetkeesi.'} : lesson
 }
 
 export function turnCue(s: CycleTurnState | LeftTurnState, key: KeyLabel = defaultLabel) {

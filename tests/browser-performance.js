@@ -2,8 +2,10 @@
 async page => {
   await page.setViewportSize({ width: 1760, height: 792 })
   const exercise = await page.locator('#exercise').inputValue()
+  const density = await page.locator('#traffic-options').isVisible() ? await page.locator('#traffic-density').inputValue() : ''
   await page.reload()
   await page.getByLabel('Valitse harjoitus').selectOption(exercise)
+  if (density) await page.getByLabel('Liikennetiheys').selectOption(density)
   const results = []
   for (const quality of ['standard', 'low']) {
     await page.getByLabel('Peilien tarkkuus ja päivitys').selectOption(quality)
@@ -27,6 +29,7 @@ async page => {
       times.sort((a, b) => a - b)
       return {
         exercise: document.querySelector('#exercise').value,
+        density: document.querySelector('#traffic-density').value,
         quality: document.querySelector('#mirror-quality').value,
         renderer: info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
         pixels: [canvas.width, canvas.height], frames: times.length,

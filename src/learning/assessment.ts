@@ -55,7 +55,8 @@ export function eventsFor(s: Session): RatedEvent[] {
       return events
     }
     case 'street': return s.events.map(e => rated(e.tick, junctionRules[e.rule],
-      e.side === 'left' ? ' · vasemmalta' : e.side === 'right' ? ' · oikealta' : ''))
+      (e.side === 'left' ? ' · vasemmalta' : e.side === 'right' ? ' · oikealta' : '') +
+      (s.flow && e.actor !== undefined ? ' · auto ' + (e.actor+1) : '')))
     case 'school': return s.events.map(e => rated(e.tick, schoolRule(e.rule),
       e.rule === 'limit' ? ' · ' + e.limit + ' km/h' : ''))
     case 'narrow-street': return s.events.map(e => rated(e.tick, narrowStreet.rules[e.rule],

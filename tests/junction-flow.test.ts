@@ -1,0 +1,94 @@
+import { beforeAll, expect, it } from 'vitest'
+import { prepareCollisions } from '../src/sim/collisions'
+import { HZ, junctions, neutral, start, step, type State } from '../src/sim/intersection'
+import { newRecording, reconstruct, startRecording } from '../src/sim/replay'
+import { packReplay, unpackReplay } from '../src/learning/history'
+import { eventsFor } from '../src/learning/assessment'
+import { playRecording } from '../src/sim/headless'
+import { debugTraffic } from '../src/view/debug-traffic'
+
+beforeAll(prepareCollisions)
+const wait = {...neutral,brake:true}
+const go = {...neutral,gas:true}
+
+it('spawns sustained, seeded traffic on both sides, frees renderer slots and preserves gaps in the queue', () => {
+  function sample(density: 'quiet'|'busy', seed: number) {
+    let s = start(seed,'yield',density)
+    const initial = s.traffic.length
+    const arrivals: number[] = []
+    const ids = new Set(s.traffic.map(c => c.id))
+    let maxOnMap = initial
+    while (s.tick < 75*HZ) {
+      s = step(s,wait)
+      maxOnMap = Math.max(maxOnMap,s.traffic.length)
+      for (const car of s.traffic) if (!ids.has(car.id)) {
+        ids.add(car.id)
+        arrivals.push(s.tick)
+        expect(Math.abs(car.x)).toBeGreaterThan(100)
+      }
+    }
+    expect(new Set(s.traffic.map(c => c.slot)).size).toBe(s.traffic.length)
+    expect(s.flow!.nextId).toBe(ids.size)
+    expect(ids.size).toBeGreaterThan(maxOnMap)
+    return {initial,arrivals}
+  }
+  const quiet = sample('quiet',85), busy = sample('busy',85)
+  expect(quiet.initial).toBe(2)
+  expect(busy.initial).toBe(6)
+  expect(busy.arrivals.length).toBeGreaterThan(2*quiet.arrivals.length)
+  expect(sample('busy',90).arrivals).not.toEqual(busy.arrivals)
+  expect(sample('busy',85)).toEqual(busy)
+})
+
+it('only replenishes approaches near the player and reserves space in a blocked queue', () => {
+  let s = start(85,'priority','busy')
+  const secondLane = s.traffic.find(c => c.z < -40)!.laneFrom
+  while (s.tick < 20*HZ) s = step(s,wait)
+  expect(s.traffic.filter(c => c.laneFrom === secondLane)).toHaveLength(1)
+  s = {...s,z:0,speed:0}
+  let minCenterGap = Infinity
+  while (s.outcome === 'driving') {
+    s = step(s,wait)
+    for (const a of s.traffic) for (const b of s.traffic) {
+      if (a !== b && a.laneFrom === b.laneFrom) minCenterGap = Math.min(minCenterGap,Math.abs(a.x-b.x))
+    }
+  }
+  expect(minCenterGap).toBeGreaterThanOrEqual(5.899)
+  expect(s.traffic.some(c => c.laneFrom === secondLane && c.id! > 3)).toBe(true)
+  expect(s.outcome).toBe('timeout')
+})
+
+it('seeks to a generated car after earlier cars have left, including packed history and imported issue reports', async () => {
+  const record = newRecording(85,junctions.yield.id,'busy')
+  let s = startRecording(record) as State
+  const frames = [s]
+  while (s.outcome === 'driving') {
+    const input = s.tick < 1550 ? wait : go
+    record.inputs.push(input)
+    s = step(s,input)
+    frames.push(s)
+  }
+  const event = s.events.find(e => e.rule === 'yield')!
+  const at = frames[event.tick]
+  expect(event.actor).toBeGreaterThan(5)
+  expect(at.traffic.find(c => c.id === event.actor)?.yielding).toBe(true)
+  expect(at.traffic[event.actor!]).toBeUndefined()
+  expect(debugTraffic(at).some(c => c.number === event.actor! + 1)).toBe(true)
+  expect(eventsFor(s)[0].title).toContain('auto ' + (event.actor!+1))
+  const packed = packReplay(record)
+  expect(packed).toMatchObject({version:6,trafficDensity:'busy'})
+  expect(reconstruct(unpackReplay(JSON.parse(JSON.stringify(packed))))).toEqual(frames)
+  expect((await playRecording({replay:packed},event.tick)).state).toEqual(at)
+})
+
+it('preserves authored recordings and rejects mismatched density metadata', async () => {
+  const old = newRecording(85,junctions.yield.id)
+  expect(old).toEqual({version:3,scenarioId:junctions.yield.id,seed:85,inputs:[]})
+  expect(reconstruct(old)[0]).toEqual(start(85,'yield'))
+  expect(packReplay(old)).not.toHaveProperty('trafficDensity')
+  for (const invalid of [{...old,trafficDensity:'busy'}, {...old,version:6}, {...old,version:6,trafficDensity:'invalid'},
+    {...old,scenarioId:junctions.empty.id,version:6,trafficDensity:'quiet'}]) {
+    await expect(playRecording(invalid)).rejects.toThrow(/tiheys/i)
+  }
+  expect(() => newRecording(85,'course-inspection','quiet')).toThrow()
+})

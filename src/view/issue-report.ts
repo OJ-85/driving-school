@@ -2,6 +2,7 @@ import type { RatedEvent } from '../learning/assessment'
 import { packReplay } from '../learning/history'
 import type { Recording } from '../sim/replay'
 import { HZ } from '../sim/vehicle'
+import { densityNames } from '../sim/junction-flow'
 
 export interface ReportRun {
   title: string
@@ -28,6 +29,7 @@ export function createIssueReporter(capture: () => { view: string, runs: ReportR
     const tick = event?.tick ?? run.tick
     const lines = [view + ' · ' + run.title, 'Skenaario: ' + record.scenarioId,
       'Ajohetki: ' + seconds(tick) + ' (askel ' + tick + ')', 'Siemen: ' + record.seed, 'Peliversio: ' + build]
+    if (record.trafficDensity) lines.push('Liikennetiheys: ' + densityNames[record.trafficDensity])
     if (event) lines.push('Tapahtuma: ' + event.title, 'Arvio: ' + event.severity + ' · ' + event.area,
       'Pelin ohje: ' + event.tip, 'Sääntöviite: ' + event.section)
     return lines
