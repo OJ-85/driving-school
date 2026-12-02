@@ -143,9 +143,26 @@
         <label for="mirror-quality">Peilien tarkkuus ja päivitys</label>
         <select id="mirror-quality"><option value="standard">Tavallinen · 20 Hz</option><option value="low">Kevyt · 10 Hz</option></select>
       </section>
+      <button id="open-issue" class="secondary" type="button" aria-haspopup="dialog">Ilmoita virheestä</button>
       <p class="notice">Peli täydentää ajo-opetusta. Pelitunnit eivät kerrytä lakisääteisiä ajotunteja.</p>
     </aside>
   </main>
+  <dialog id="issue-dialog" aria-labelledby="issue-heading">
+    <div class="history-heading"><h2 id="issue-heading">Ilmoita virheestä</h2>
+      <form method="dialog"><button class="secondary" type="submit">Sulje</button></form>
+    </div>
+    <form id="issue-form" method="get" action="https://github.com/OJ-85/driving-school/issues/new" target="_blank" rel="noopener noreferrer">
+      <label for="issue-target">Ajohetki tai arvioitava tapahtuma</label>
+      <select id="issue-target"></select>
+      <label for="issue-description">Mitä tapahtui ja mitä odotit?</label>
+      <textarea id="issue-description" rows="4" maxlength="500" required></textarea>
+      <details><summary>Ilmoituksen ajotiedot</summary><p id="issue-context"></p></details>
+      <p>GitHub avaa luonnoksen uuteen välilehteen. Julkaistu ilmoitus on julkinen. Voit liittää siihen ladattavan raportin, joka sisältää myös valitun ajon ohjaussyötteet.</p>
+      <input type="hidden" name="title" id="issue-subject"><input type="hidden" name="body" id="issue-body">
+      <button type="submit">Avaa luonnos GitHubissa</button>
+      <button type="submit" class="secondary" id="download-issue">Lataa raportti</button>
+    </form>
+  </dialog>
   <dialog id="settings" aria-labelledby="settings-title">
     <div class="history-heading"><h2 id="settings-title">Asetukset</h2>
       <form method="dialog"><button class="secondary" type="submit" autofocus>Sulje</button></form>

@@ -8,6 +8,7 @@ import { createCabinCheck } from './view/cabin-check'
 import type { Gear, Signal } from './sim/vehicle'
 import { exercises, exerciseChoices, practiceLesson, junctionLesson, departureCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
+import { createIssueReporter } from './view/issue-report'
 import { createLessonPath, type Mode } from './view/lesson-path'
 import { createScenarioPicker } from './view/scenario-picker'
 import { driveReport } from './learning/history'
@@ -20,7 +21,7 @@ import { createInstructor } from './view/instructor'
 import { createMediaSettings } from './view/media-settings'
 import { createDriveAudio } from './view/drive-audio'
 import routeVoice from './content/route-voice.json'
-import { assess } from './learning/assessment'
+import { assess, eventsFor } from './learning/assessment'
 import { roadCue } from './sim/exam-route'
 import { route, streetIndex } from './sim/exam-road'
 import { examRoadLesson } from './view/exercises'
@@ -94,6 +95,24 @@ const history = createDriveHistory((record, report, tick) => {
   primary.textContent = 'Palaa edistymiseen'
   el('play').focus()
 }, path.openStandalone, examHistory.open)
+function exerciseTitle(id: string) {
+  return exerciseChoices.find(item => item.id === id)?.title ?? examStages.find(stage => stage.id === id)?.title ?? id
+}
+const issueDialog = createIssueReporter(() => {
+  if (mode === 'replay') {
+    const run = review.reportContext()
+    return { view: el('stage').textContent || 'Uusinta', runs: [{ ...run, title: exerciseTitle(run.record.scenarioId) }] }
+  }
+  if (exam && mode === 'result') {
+    return { view: 'Koeajon palaute', runs: exam.map(({ record, assessment }, index) => ({
+      title: examStages[index].title, record, tick: record.inputs.length, events: assessment.events,
+    })) }
+  }
+  const view = !el('scene-error').hidden ? '3D-näkymän avaaminen epäonnistui' : el('stage').textContent || 'Harjoitus'
+  if (mode === 'drive') show('paused')
+  return { view, runs: [{ title: exerciseTitle(recording.scenarioId), record: recording,
+    tick: state.tick, events: exam ? [] : eventsFor(state) }] }
+})
 let render: ReturnType<typeof createStreet>
 try {
   render = createStreet(document.querySelector('canvas')!, () => media.low)
@@ -134,6 +153,7 @@ function show(next: Mode) {
   el('control-note').textContent = manualSteering ? 'Valitse vaihde pysähdyksissä jarru pohjassa. Sammuta vilkku tarvittaessa painamalla samaa näppäintä uudelleen.' : 'Harjoituksessa auto seuraa omaa kaistaansa. Käytä ajamiseen näppäimistöä.'
   el('details').hidden = next !== 'ready'
   const report = next === 'result' || next === 'replay'
+  el('open-issue').textContent = report ? 'Ilmoita palautteen virheestä' : 'Ilmoita virheestä'
   const reflecting = next === 'self-assessment'
   el('self-assessment').hidden = !reflecting
   primary.hidden = reflecting
@@ -253,7 +273,7 @@ function openReview(sample: boolean) {
 el('review').addEventListener('click', () => openReview(false))
 el('sample').addEventListener('click', () => openReview(true))
 window.addEventListener('keydown', event => {
-  if (controls.open || event.ctrlKey || event.metaKey || event.altKey) return
+  if (controls.open || issueDialog.open || event.ctrlKey || event.metaKey || event.altKey) return
   const action = controls.action(event.code)
   if (!action) return
   if (action === 'pause' && (mode === 'drive' || mode === 'paused')) {
