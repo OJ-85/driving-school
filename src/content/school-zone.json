@@ -3,6 +3,8 @@
   "map": {
     "id": "koivula-school-zone",
     "street": "Koulukatu",
+    "southZ": 100,
+    "northZ": -100,
     "roadHalfWidth": 3.6,
     "pavementWidth": 3,
     "outerLimit": 40,

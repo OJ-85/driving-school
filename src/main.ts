@@ -1,8 +1,8 @@
 import './style.css'
-import { crossingRoad, departureRoad, junctionNetwork, turnRoads } from './content/road-scenarios'
+import { crossingRoad, departureRoad, junctionNetwork, narrowRoad, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lineZ, type Input } from './sim/intersection'
 import { createStreet } from './view/street'
-import { postedLimit, schoolZone } from './sim/school-zone'
+import { schoolZone } from './sim/school-zone'
 import { advanceSession, exampleConflict, newRecording, startSession, type Session } from './sim/replay'
 import { course, steeringGuide, steeringTarget, type PracticeState } from './sim/practice'
 import { collisionsReady, prepareCollisions } from './sim/collisions'
@@ -369,7 +369,7 @@ function drivingCue(s: Session) {
   if (s.world === 'exam-road') return roadCue(s)
   if (s.world === 'cycle-turn' || s.world === 'left-turn') return turnCue(s, controls.label)
   if (s.world === 'school') {
-    if (s.z - 2.2 > schoolZone.map.entryZ) return `Edessä rajoitus ${schoolZone.map.schoolLimit} km/h. Sovita nopeus ennen merkkiä.`
+    if (s.z - 2.2 > schoolRoad.signs[1].z) return `Edessä rajoitus ${schoolRoad.signs[1].limit} km/h. Sovita nopeus ennen merkkiä.`
     if (s.children.some(child => s.z + 2.2 >= child.z - schoolZone.triggers.clearanceDistance)) return `Lapsia portin kohdalla. Harjoituksen tavoite lasten lähellä on enintään ${schoolZone.triggers.cautionSpeed} km/h.`
     return 'Jatka Koulukatua ja seuraa nopeusrajoitusmerkkejä.'
   }
@@ -386,6 +386,23 @@ function drivingCue(s: Session) {
   if (s.junction === 'yield') return 'Väistä risteävää liikennettä molemmista suunnista. Jatka sopivassa välissä.'
   return `Jatka suoraan risteyksen yli. Tarkista sivukadut (${controls.label('lookLeft')} ja ${controls.label('lookRight')}).`
 }
+function streetAtCar(frame: Session) {
+  switch (frame.world) {
+    case 'narrow-street': return narrowRoad.lane.street
+    case 'school': return schoolRoad.lanes[schoolRoad.sectionAt(frame.z - 2.2)].street
+    case 'departure': return departureRoad.lane.street
+    case 'crossing': return crossingRoad.lane.street
+    case 'exam-road': return route.streets[streetIndex(frame.distance + 2.2)]
+    case 'street': return (frame.z - 2.2 > junctionNetwork.player.to.z ? junctionNetwork.player : junctionNetwork.through).street
+    case 'cycle-turn':
+    case 'left-turn': {
+      const turn = turnRoads[frame.world]
+      const front = bodyPoint(frame, 0, -2.2)
+      return turn.direction*(front.x - turn.center.x) > turn.entrySide ? turn.exit.street : turn.approach.street
+    }
+  }
+}
+
 function instruments(frame: Session) {
   const inspecting = frame.world === 'course' && frame.drill === 'inspection'
   cabinCheck.render(inspecting && (mode === 'drive' || mode === 'replay') ? frame.cabin : undefined, mode !== 'drive')
@@ -394,23 +411,11 @@ function instruments(frame: Session) {
   if (frame.world === 'exam-road') trip.textContent = Math.round(frame.distance).toLocaleString('fi') + ' m'
   speed.textContent = String(Math.round(Math.abs(frame.speed) * 3.6))
   const limit = el('speed-limit')
-  const turn = frame.world === 'cycle-turn' || frame.world === 'left-turn' ? turnRoads[frame.world] : undefined
-  limit.hidden = frame.world !== 'school' && frame.world !== 'exam-road' && frame.world !== 'street' && frame.world !== 'crossing' && frame.world !== 'departure' && !turn
-  if (!limit.hidden) {
-    let street
-    if (frame.world === 'departure') street = departureRoad.lane.street
-    if (frame.world === 'crossing') street = crossingRoad.lane.street
-    if (frame.world === 'exam-road') street = route.streets[streetIndex(frame.distance + 2.2)]
-    if (frame.world === 'street') {
-      const lane = frame.z - 2.2 > junctionNetwork.player.to.z ? junctionNetwork.player : junctionNetwork.through
-      street = lane.street
-    }
-    if (turn) {
-      const front = bodyPoint(frame, 0, -2.2)
-      street = turn.direction*(front.x - turn.center.x) > turn.entrySide ? turn.exit.street : turn.approach.street
-    }
-    if (street) el('place').textContent = street.name
-    limit.textContent = String(street?.limit ?? postedLimit(frame.z))
+  const street = streetAtCar(frame)
+  limit.hidden = !street
+  if (street) {
+    el('place').textContent = street.name
+    limit.textContent = String(street.limit)
     limit.setAttribute('aria-label', 'Nopeusrajoitus ' + limit.textContent + ' km/h')
   }
   el('gear').hidden = !('gear' in frame)

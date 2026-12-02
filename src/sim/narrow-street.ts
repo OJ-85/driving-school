@@ -1,4 +1,4 @@
-import type { FileVariant } from '../content/road-scenarios'
+import { narrowRoad, type FileVariant } from '../content/road-scenarios'
 import narrowStreet from '../content/narrow-street.json'
 import { roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
@@ -98,15 +98,15 @@ export function stepNarrowStreet(prev: NarrowStreetState, input: Input, version:
   let contact = roadUserContact(car, prev.oncomingX, oncomingZ, 'car', version)
   if (contact) record('oncoming')
   else if (roadUserContact(car, prev.oncomingX, oncomingZ, 'meetingSpace', version)) record('meetingSpace')
-  narrowStreet.map.parkedZ.forEach((z, i) => {
-    if (roadUserContact(car, narrowStreet.map.parkedX, z, 'car', version)) {
+  narrowRoad.parked.forEach(({x,z}, i) => {
+    if (roadUserContact(car, x, z, 'car', version)) {
       record('parked', i)
       contact = true
-    } else if (roadUserContact(car, narrowStreet.map.parkedX, z, 'parkedSpace', version)) {
+    } else if (roadUserContact(car, x, z, 'parkedSpace', version)) {
       record('clearance', i)
     }
   })
-  const edge = Math.abs(car.x) + extentX > narrowStreet.map.roadHalfWidth || car.z > narrowStreet.spawn.z + 8
+  const edge = Math.abs(car.x) + extentX > narrowRoad.lane.width || car.z > narrowStreet.spawn.z + 8
   if (edge) record('edge')
   const atFinish = car.z <= narrowStreet.triggers.finishZ
   const home = car.x - extentX >= 0 && cos > 0.97 && car.speed > 0
