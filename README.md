@@ -61,7 +61,7 @@ Skenaario ja sääntöviite ovat hakemistossa `src/content/`. Ydin `src/sim/inte
 
 ### Katuajon skenaariotiedostot
 
-Risteykset, suojatiet, liikkeellelähtö, oikea ja vasen käännös, kapea katu ja kiertoliittymä käyttävät muotoa `formatVersion: 1`. Tiedostot löytyvät [sisältöhakemistosta](src/content). Kartan harjoitukset jakavat lähtöpaikan ja päättymisehdot. Lisää saman kartan harjoitus uutena kohteena `scenarios`-objektiin. Harjoitusvalikko, taitosuodatin ja simulaatio käyttävät sen tietoja.
+Risteykset, suojatiet, liikkeellelähtö, oikea ja vasen käännös, kapea katu, kiertoliittymä ja kouluympäristö käyttävät muotoa `formatVersion: 1`. Tiedostot löytyvät [sisältöhakemistosta](src/content). Kartan harjoitukset jakavat lähtöpaikan ja päättymisehdot. Lisää saman kartan harjoitus uutena kohteena `scenarios`-objektiin. Harjoitusvalikko, taitosuodatin ja simulaatio käyttävät sen tietoja.
 
 | Kenttä | Käyttö |
 | --- | --- |
@@ -72,6 +72,8 @@ Risteykset, suojatiet, liikkeellelähtö, oikea ja vasen käännös, kapea katu 
 | `traffic` | Risteyksessä luettelo poikittain ajavista autoista. Lähtöpuoli määräytyy x:n merkistä. Siemen siirtää autoa ulospäin enintään `spawnSpread` metriä. Suojatiellä on yksi jalankulkija, jonka nopeuteen lisätään enintään `speedSpread` m/s. |
 
 Liikkeellelähdössä ja kapealla kadulla yhdelle autolle annetaan `x`, `z` ja `speed`. Kapean kadun `map.parkedZ` luettelee pysäköidyt autot ajosuunnassa. Vasemman käännöksen vastaantulijat käyttävät `map.laneX`-ajolinjaa. Kirjaa lähin auto ensin ja säilytä järjestys myös siemenen siirtäessä lähtöpaikkoja. Oikean käännöksen pyörä käyttää `map.trackX`-linjaa. Kiertoliittymän auton `distance` on etäisyys metreinä ajoreitin alkupisteestä. Liikenteen lähtöpaikan vaihteluväli on `spawnSpread` metreinä ja nopeuden vaihteluväli `speedSpread` metreinä sekunnissa niissä harjoituksissa, joissa kenttä on käytössä.
+
+Koulukadulla nopeusrajoitus vaihtuu, kun auton keula saavuttaa kartan `entryZ`- tai `exitZ`-merkin. Lapselle (`kind: "child"`) annetaan lähtöpaikka `x` ja `z`, kävelymatka `walkDistance` kohti reunakiveä, viive `startDelay` sekunteina sekä `speed` ja `speedSpread`. Viive alkaa nopeusrajoitusalueelle saavuttaessa. Koko kävelymatkan pitää mahtua jalkakäytävälle. Harjoituksen tilannenopeustavoite `triggers.cautionSpeed` (km/h) arvioidaan kunkin lapsen kohdalla. `approachDistance` mitataan lähestyvän auton keulasta ja `clearanceDistance` poistuvan auton perästä metreinä. Ohjeessa ja sääntöpalautteessa `{cautionSpeed}` näyttää asetetun tavoitenopeuden.
 
 Risteyksen `control` valitsee tasa-arvoisen risteyksen, kolmion tai STOP-merkin. `checkBothSides` käynnistää havaintojen tarkistuksen kartan `entryZ`-rajalla. Suojatien `stoppedVan` tuo kartalle pakettiauton ja arvioi pysähtymisen sen rinnalle. Tallennetut ajot viittaavat harjoituksen tunnukseen. Anna ajon kulkua muuttavalle uudelle variantille oma tunnus ja säilytä vanha määrittely uusintoja varten.
 

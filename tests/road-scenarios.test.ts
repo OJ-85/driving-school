@@ -1,9 +1,10 @@
 import { beforeAll, expect, it, vi } from 'vitest'
-import { crossingFile, junctionFile, readRoadScenarios, steeredFiles } from '../src/content/road-scenarios'
+import { crossingFile, junctionFile, readRoadScenarios, schoolFile, steeredFiles } from '../src/content/road-scenarios'
 import { prepareCollisions } from '../src/sim/collisions'
 import { newRecording, reconstruct, startSession } from '../src/sim/replay'
+import { childrenAt, nearChildren } from '../src/sim/school-zone'
 import { neutral } from '../src/sim/vehicle'
-import { skillGoals } from '../src/learning/assessment'
+import { eventsFor, skillGoals } from '../src/learning/assessment'
 import { exerciseChoices, steeredLessons } from '../src/view/exercises'
 
 // Register another variant solely by changing the JSON the production loader receives.
@@ -24,7 +25,55 @@ vi.mock('../src/content/curb-departure.json', async importOriginal => {
     scenarios: { ...file.scenarios, extra } } }
 })
 
+vi.mock('../src/content/school-zone.json', async importOriginal => {
+  const { default: file } = await importOriginal<{ default: typeof schoolFile }>()
+  const standard = file.scenarios.standard
+  const extra = { ...standard, id: 'test-school', title: 'Koulun sivuportti', traffic: [
+    { ...standard.traffic[0], x: 6, z: 12, speed: 0.6, speedSpread: 0, startDelay: 1, walkDistance: 1.5 },
+  ], goals: { 'Muiden huomioiminen': 'Sovitit vauhtisi sivuportille.' } }
+  return { default: { ...file, seed: 39, triggers: { ...file.triggers, cautionSpeed: 16 },
+    scenarios: { ...file.scenarios, extra } } }
+})
+
 beforeAll(prepareCollisions)
+
+it('replays the selected school traffic and grades the approach to its actual position', () => {
+  const record = newRecording(undefined, 'test-school')
+  expect(record).toMatchObject({ version: 1, seed: 39 })
+  expect(exerciseChoices.find(s => s.id === record.scenarioId)).toMatchObject({
+    title: 'Koulun sivuportti', brief: expect.stringContaining('16 km/h') })
+  const start = startSession(record.scenarioId)
+  if (start.world !== 'school') throw new Error('Expected the school map')
+  expect(skillGoals(start)).toEqual({ 'Muiden huomioiminen': 'Sovitit vauhtisi sivuportille.' })
+  expect(childrenAt(60, start.children)).toEqual([{ x: 6, z: 12, stride: 0 }])
+  expect(childrenAt(120, start.children)[0].x).toBeCloseTo(5.4)
+  expect(childrenAt(300, start.children)).toEqual([{ x: 4.5, z: 12, stride: 0 }])
+  record.inputs.push(...Array(600).fill({ ...neutral, gas: true }))
+  const frames = reconstruct(record)
+  expect(frames[0]).toEqual(start)
+  const end = frames.at(-1)!
+  expect(end.outcome).toBe('finished')
+  const event = eventsFor(end).find(e => e.title === schoolFile.rules.children.title)!
+  expect(event.tip).toContain('16 km/h')
+  expect(nearChildren(frames[event.tick - 1].z, start.children)).toBe(false)
+  expect(nearChildren(frames[event.tick].z, start.children)).toBe(true)
+  expect(nearChildren(frames[event.tick].z)).toBe(false)
+})
+
+it('rejects invalid school signs, pavement paths, caution criteria and reused IDs', () => {
+  function rejects(field: string, change: (file: typeof schoolFile) => void) {
+    const file = structuredClone(schoolFile)
+    change(file)
+    expect(() => readRoadScenarios(junctionFile, crossingFile, steeredFiles, file)).toThrow(field)
+  }
+  rejects('school-zone.map', f => { f.map.exitZ = f.map.entryZ })
+  rejects('school-zone.map.limits', f => { f.map.schoolLimit = 0 })
+  rejects('school-zone.triggers.caution', f => { f.triggers.approachDistance = -1 })
+  rejects('school-zone.traffic', f => { f.scenarios.standard.traffic[0].walkDistance = 5 })
+  rejects('school-zone.traffic', f => { f.scenarios.standard.traffic[0].z = f.map.exitZ - 1 })
+  rejects('school-zone.traffic', f => { f.scenarios.standard.traffic[0].startDelay = -1 })
+  rejects('.id (koivula-departure)', f => { f.scenarios.standard.id = steeredFiles.departure.scenarios.standard.id })
+})
 
 it('keeps the selected steered variant through grading and both archive versions', () => {
   const record = newRecording(undefined, 'test-departure')

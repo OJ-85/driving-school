@@ -7,7 +7,7 @@ import { leftTurn } from '../sim/left-turn'
 import { departure } from '../sim/departure'
 import { narrowStreet } from '../sim/narrow-street'
 import { roundabout } from '../sim/roundabout-road'
-import { schoolZone } from '../sim/school-zone'
+import { schoolText, schoolZone } from '../sim/school-zone'
 import { drills, missingChecks } from '../sim/practice'
 
 import { areas, type Area } from './areas'
@@ -33,11 +33,16 @@ function courseEvent(tick: number, title: string, tip: string, area: Area, sever
   return { tick, title, tip, area, severity, section: 'Harjoitusradan tavoite' }
 }
 
+function schoolRule(key: keyof typeof schoolZone.rules) {
+  const rule = schoolZone.rules[key]
+  return { ...rule, tip: schoolText(rule.tip) }
+}
+
 export function eventsFor(s: Session): RatedEvent[] {
   switch (s.world) {
     case 'exam-road': {
       const events = s.events.map(e => {
-        const rule = e.rule === 'stop' ? junctionRules.stop : e.rule === 'yield' || e.rule === 'contact' ? crossings.rules[e.rule] : schoolZone.rules[e.rule]
+        const rule = e.rule === 'stop' ? junctionRules.stop : e.rule === 'yield' || e.rule === 'contact' ? crossings.rules[e.rule] : schoolRule(e.rule)
         return rated(e.tick, rule, ' · ' + (e.at / 1000).toLocaleString('fi') + ' km')
       })
       if (s.parking) {
@@ -49,7 +54,7 @@ export function eventsFor(s: Session): RatedEvent[] {
     }
     case 'street': return s.events.map(e => rated(e.tick, junctionRules[e.rule],
       e.side === 'left' ? ' · vasemmalta' : e.side === 'right' ? ' · oikealta' : ''))
-    case 'school': return s.events.map(e => rated(e.tick, schoolZone.rules[e.rule],
+    case 'school': return s.events.map(e => rated(e.tick, schoolRule(e.rule),
       e.rule === 'limit' ? ' · ' + e.limit + ' km/h' : ''))
     case 'narrow-street': return s.events.map(e => rated(e.tick, narrowStreet.rules[e.rule],
       e.parkedIndex === undefined ? '' : ' · ' + (e.parkedIndex + 1) + '. pysäköity auto'))
@@ -103,7 +108,7 @@ export function skillGoals(s: Session): Strengths {
       }
       break
     case 'street': return { ...junctions[s.junction].goals }
-    case 'school': return { [anticipation]: 'Noudatit vaihtuvia nopeusrajoituksia.', [others]: 'Hidastit harjoituksen tavoitevauhtiin lasten kohdalla.' }
+    case 'school': return { ...schoolZone.scenarios[s.variant].goals }
     case 'crossing': return { ...crossings.scenarios[s.crossing].goals }
     case 'departure':
     case 'left-turn':
@@ -123,7 +128,7 @@ function completedSkills(s: Session): Strengths {
 }
 
 function suggestedPractice(s: Session, area: Area) {
-  if (s.world === 'school') return schoolZone.id
+  if (s.world === 'school') return schoolZone.scenarios[s.variant].id
   if (s.world === 'course' && s.drill !== 'combined') return drills[s.drill].id
   if (s.world === 'crossing') return crossings.scenarios[s.crossing].id
   if (s.world === 'street' && s.junction !== 'right') return junctions[s.junction].id

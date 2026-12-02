@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Ohjattavien katuajojen skenaariotiedostot (osa 1.5).** Liikkeellelähtö, molemmat käännökset, kapea katu ja kiertoliittymä käyttävät versioituja karttoja. Uudelle harjoitukselle voi määrittää liikenteen, ohjeen ja arvioitavat tavoitteet JSONissa. Tallenteen harjoitustunnus valitsee saman liikenteen myös uusinnassa. Seuraavaksi muoto laajenee koulun ympäristöön, harjoitusradalle ja koereitille.
+**Kouluympäristön skenaariotiedosto (osa 1.5).** Koulukadun rajoitusalue, lasten lähtöpaikat ja kävely sekä tilannenopeuden arviointialueet luetaan kartan ja valitun harjoituksen tiedoista. Uusinta käyttää tallennettua siementä. Seuraavana ovat harjoitusradan käsittelytehtävät ja koereitti.
+
+**Ohjattavien katuajojen skenaariotiedostot (osa 1.5).** Liikkeellelähtö, molemmat käännökset, kapea katu ja kiertoliittymä käyttävät versioituja karttoja. Uudelle harjoitukselle voi määrittää liikenteen, ohjeen ja arvioitavat tavoitteet JSONissa. Tallenteen harjoitustunnus valitsee saman liikenteen myös uusinnassa.
 
 **Risteysten ja suojateiden skenaariotiedostot (osa 1.5).** Neljä risteystä ja kaksi suojatietä jakavat versioidun tiedostomuodon. Kartta ja keli, lähtötila, liikenne, tavoitteet sekä päättymisehdot tarkistetaan ennen käynnistystä ja julkaisukäännöstä. Harjoitusvalikko, simulaatio, arviointi ja uusinta käyttävät samoja määrittelyjä.
 

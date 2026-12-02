@@ -73,8 +73,8 @@ export function stepRoad(s: RouteState, input: Input, version: Recording['versio
       events = [...events, { tick, rule, at }]
   }
   if (motion.speed * 3.6 > street.limit) record('limit', street.at)
-  const schoolZ = schoolZone.gateZ + route.schoolGate - distance
-  if (nearChildren(schoolZ) && motion.speed * 3.6 > schoolZone.cautionSpeed) record('children', route.schoolGate)
+  const schoolZ = schoolZone.map.gateZ + route.schoolGate - distance
+  if (nearChildren(schoolZ) && motion.speed * 3.6 > schoolZone.triggers.cautionSpeed) record('children', route.schoolGate)
 
   let crossing = s.crossing, walkerX = s.walkerX
   const location = route.crosswalks[crossing]

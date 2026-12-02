@@ -7,7 +7,7 @@ import { course, steeringGuide, steeringTarget, type PracticeState } from './sim
 import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { createCabinCheck } from './view/cabin-check'
 import type { Gear, Signal } from './sim/vehicle'
-import { exercises, steeredLessons, exerciseChoices, practiceLesson, junctionLesson, departureCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
+import { schoolLesson, steeredLessons, exerciseChoices, practiceLesson, junctionLesson, departureCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
 import { createIssueReporter } from './view/issue-report'
 import { createLessonPath, type Mode } from './view/lesson-path'
@@ -166,7 +166,7 @@ function show(next: Mode, preloadPhysics = true) {
   const driving = next === 'drive' || next === 'paused'
   const visible = next === 'replay' ? review.state : state
   const lesson = visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
-    : visible.world === 'course' ? practiceLesson(visible.drill) : visible.world === 'exam-road' ? examRoadLesson : visible.world === 'school' ? exercises.school : steeredLessons.get(visible.scenarioId)!
+    : visible.world === 'course' ? practiceLesson(visible.drill) : visible.world === 'exam-road' ? examRoadLesson : visible.world === 'school' ? schoolLesson(visible.variant) : steeredLessons.get(visible.scenarioId)!
   el('open-history').hidden = next !== 'ready' && next !== 'result'
   el('open-settings').hidden = next === 'replay'
   const manualSteering = 'gear' in state
@@ -362,8 +362,8 @@ function drivingCue(s: Session) {
   if (s.world === 'exam-road') return roadCue(s)
   if (s.world === 'cycle-turn' || s.world === 'left-turn') return turnCue(s, controls.label)
   if (s.world === 'school') {
-    if (s.z - 2.2 > schoolZone.entryZ) return 'Edessä rajoitus 30 km/h. Sovita nopeus ennen merkkiä.'
-    if (s.z + 2.2 >= schoolZone.gateZ - 1) return 'Lapsia portin kohdalla. Harjoituksen tavoite lasten lähellä on enintään 20 km/h.'
+    if (s.z - 2.2 > schoolZone.map.entryZ) return `Edessä rajoitus ${schoolZone.map.schoolLimit} km/h. Sovita nopeus ennen merkkiä.`
+    if (s.children.some(child => s.z + 2.2 >= child.z - schoolZone.triggers.clearanceDistance)) return `Lapsia portin kohdalla. Harjoituksen tavoite lasten lähellä on enintään ${schoolZone.triggers.cautionSpeed} km/h.`
     return 'Jatka Koulukatua ja seuraa nopeusrajoitusmerkkejä.'
   }
   if (s.world === 'narrow-street') return narrowStreetCue(s, controls.label)
