@@ -162,9 +162,12 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       body.textContent = success ? drills[final.variant].summary : final.outcome === 'timeout' ? 'Harjoituksen ajoaika päättyi.' :
         final.contact === 'cone' ? 'Auto osui kartioon.' : final.contact === 'edge' ? 'Auto osui radan reunaan.' :
         final.drill === 'inspection' ? 'Tarkastuksesta puuttui · ' + missingChecks(final.cabin).join(', ') :
+        final.cornerRun ? 'Tarkista ajolinja ja kaarteen tulonopeus uusinnasta.' :
         final.drill === 'steering' || final.drill === 'avoidance' ? 'Koko auton on mahduttava kartioporttien väliin järjestyksessä.' :
         'Peruutus alkoi ennen peili- ja olkatarkistusta.'
       el('feedback-tip').textContent = success ? '' : drills[final.variant].brief
+      if (final.cornerRun?.entry) el('feedback-tip').textContent = 'Nopeus kaarteen alussa ' +
+        final.cornerRun.entry.speedKmh.toLocaleString('fi', {maximumFractionDigits:1}) + ' km/h.'
       if (final.drill === 'avoidance') {
         const first = final.avoidanceStart
         el('feedback-tip').textContent = first
@@ -235,7 +238,7 @@ export function createReview(redraw: () => void) {
   })
   jump.addEventListener('click', () => {
     const end = frames[frames.length - 1]
-    position = (end.world === 'course' ? end.avoidanceStart?.tick : null) ?? end.eventTick ?? (end.world === 'course' ? end.braking?.startTick : null) ?? 0
+    position = (end.world === 'course' ? end.cornerRun?.entry?.tick ?? end.avoidanceStart?.tick : null) ?? end.eventTick ?? (end.world === 'course' ? end.braking?.startTick : null) ?? 0
     playing = false
     update()
   })
@@ -262,8 +265,9 @@ export function createReview(redraw: () => void) {
       timeline.max = String(frames.length - 1)
       const brakeJump = end.eventTick === null && end.world === 'course' && end.braking?.startTick != null
       const avoidanceJump = end.world === 'course' && !!end.avoidanceStart
-      jump.textContent = avoidanceJump ? 'Näytä väistön alku' : brakeJump ? 'Näytä jarrutuksen alku' : 'Näytä virhehetki'
-      jump.hidden = end.eventTick === null && !brakeJump && !avoidanceJump
+      const cornerJump = end.world === 'course' && !!end.cornerRun?.entry
+      jump.textContent = cornerJump ? 'Näytä kaarteen alku' : avoidanceJump ? 'Näytä väistön alku' : brakeJump ? 'Näytä jarrutuksen alku' : 'Näytä virhehetki'
+      jump.hidden = end.eventTick === null && !brakeJump && !avoidanceJump && !cornerJump
       position = Math.max(0, Math.min(end.tick, atTick ?? (end.eventTick ?? 0) - 2 * HZ))
       driver = false
       playing = false

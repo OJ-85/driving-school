@@ -2,6 +2,7 @@ import { courseFile, course, drills, type CourseVariant, type Drill } from '../c
 import { roadScenarios } from '../content/road-scenarios'
 import { brakingSurfaces, type BrakingSurface, type EntrySpeed } from '../content/braking-surfaces'
 import { courseContact, gateCones } from './course-collisions'
+import { advanceCorner, type CornerRun } from './corner-course'
 import { gazeTarget } from './observation'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Vehicle, type Input, type Pose } from './vehicle'
 
@@ -31,6 +32,7 @@ interface BrakingRun {
   afterBrake: number
 }
 export interface PracticeState extends DriveFrame, Vehicle, Indicators {
+  cornerRun: CornerRun | null
   surface: BrakingSurface | null
   avoidanceStart: { tick: number, distance: number, speedKmh: number } | null
   braking: BrakingRun | null
@@ -51,6 +53,7 @@ export function startPractice(variant: CourseVariant = 'combined', entryKmh: Ent
   const braking = drill === 'braking' && surface ? { surface, entryKmh, startTick: null, startSpeed: 0, beforeBrake: 0, afterBrake: 0 } : null
   return {
     world: 'course', drill, variant, surface, braking, x: spawn.x, z: spawn.z, heading: 0, speed: surface ? entryKmh / 3.6 : 0, tick: 0, gaze: 'forward',
+    cornerRun: drill === 'corner' ? {entry:null, edge:null} : null,
     gatesPassed: 0, avoidanceStart: null, sawMirror: false, sawShoulder: false, uncheckedReverseTick: null,
     cabin: { door: false, belt: false, seat: null, mirrors: [] },
     gear: surface ? 'D' : 'P', steering: 0, pedal: 0, brake: 0, phase: drill === 'reverse' ? 'reverse' : 'forward', reverseEntry: false,
@@ -120,7 +123,12 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
   const avoidance = previous.drill === 'avoidance'
   const grip = previous.surface ? brakingSurfaces[previous.surface].deceleration : undefined
   const pose = moveVehicle(previous, input, grip === undefined ? undefined : grip - 0.45,
-    run ? Math.max(9, run.entryKmh / 3.6) : undefined, avoidance ? grip : undefined)
+    run ? Math.max(9, run.entryKmh / 3.6) : undefined, avoidance || previous.cornerRun ? grip : undefined)
+  if (previous.cornerRun) {
+    const result = advanceCorner(previous.cornerRun, previous, pose, tick, courseFile.triggers.timeLimitSeconds)
+    return { ...previous, ...pose, ...result, ...indicators(previous, input.signal, pose.steering),
+      tick, gaze: gazeTarget(input), eventTick: result.cornerRun.edge ? tick : null }
+  }
   let braking = run
   if (run) {
     const distance = Math.hypot(pose.x - previous.x, pose.z - previous.z)

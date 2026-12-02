@@ -3,6 +3,7 @@ import { bodyPoint, type Pose } from '../sim/vehicle'
 import { approachMarkings } from '../content/road-network'
 import { priorityRoad } from '../content/priority-road'
 import { practiceTrack } from '../content/course-scenarios'
+import { cornerPavement, cornerEdges, cornerFinish } from '../content/corner-track'
 import { crossingRoad, departureRoad, schoolRoad, narrowRoad, junctionNetwork, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import { junctions, lineZ } from '../sim/intersection'
 import { crossings } from '../sim/crossing'
@@ -44,7 +45,10 @@ export function debugNetwork(s: Session, version = 7) {
     }
     for (const [x,z] of steering ? gateCones : track.cones) rect('obstacle', x, z, 0.48, 0.48, pose)
   }
-  if (s.world === 'course') {
+  if (s.world === 'course' && s.cornerRun) {
+    shape('road', cornerPavement)
+    for (const mark of [...cornerEdges, cornerFinish]) rect('mark', 0, 0, mark.width, mark.length, mark)
+  } else if (s.world === 'course') {
     yard(s.drill === 'steering', origin, s.braking?.entryKmh, s.drill === 'avoidance')
   } else if (s.world === 'exam-road') {
     const end = depotOrigin - course.length / 2

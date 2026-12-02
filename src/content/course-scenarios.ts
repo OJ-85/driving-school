@@ -6,11 +6,12 @@ import { indexScenarios, requireField, text } from './scenario-file'
 export { courseFile }
 export const { map: course, scenarios: drills } = courseFile
 export type CourseVariant = keyof typeof drills
-const tasks = ['combined', 'inspection', 'stop', 'steering', 'reverse', 'braking', 'avoidance'] as const
+const tasks = ['combined', 'inspection', 'stop', 'steering', 'reverse', 'braking', 'avoidance', 'corner'] as const
 export type Drill = typeof tasks[number]
 
 interface Point { x: number, z: number }
 function startingPoint(startAt: string | Point, file: typeof courseFile) {
+  if (startAt === 'cornerStart') return { x: -file.map.corner.radius, z: file.map.corner.approach }
   if (startAt === 'spawn') return file.spawn
   if (startAt === 'stopBay') return file.map.stopBay
   if (startAt && typeof startAt === 'object') return startAt
@@ -63,6 +64,9 @@ export function readCourseScenarios(file: typeof courseFile, ids: Set<string>) {
   requireField(Number.isFinite(map.gateWidth) && map.gateWidth > 1.8 + 2 * 0.24 && Array.isArray(map.steeringGates) &&
     map.steeringGates.length > 0 && map.steeringGates.every((g, i, gates) =>
       inside(g.x, g.z, map.gateWidth / 2) && g.z > map.steeringBay.z && (!i || gates[i - 1].z > g.z)), label + 'steeringGates')
+  const corner = map.corner
+  requireField(Object.values(corner).every(n => Number.isFinite(n)) && corner.laneWidth > 2.2 &&
+    corner.radius > corner.laneWidth && corner.approach > 5 && corner.finishX > 5, label + 'corner')
   const avoidance = map.avoidance
   requireField(Number.isFinite(avoidance.length) && Number.isFinite(avoidance.gateWidth) && avoidance.gateWidth > 2.28 && avoidance.gates.length === 2 &&
     avoidance.gates.every((g, i) => inside(g.x, g.z, avoidance.gateWidth / 2, 4.4, avoidance.length) && (!i || avoidance.gates[i - 1].z > g.z)) &&
@@ -75,13 +79,14 @@ export function readCourseScenarios(file: typeof courseFile, ids: Set<string>) {
     const task = tasks.find(t => t === variant.task)
     requireField(!!task, id + '.task')
     const surface = 'surface' in variant && isBrakingSurface(variant.surface) ? variant.surface : null
-    requireField(task === 'braking' || task === 'avoidance' ? surface !== null : !('surface' in variant), id + '.surface')
+    requireField(task === 'braking' || task === 'avoidance' || task === 'corner' ? surface !== null : !('surface' in variant), id + '.surface')
     const start = startingPoint(variant.startAt, file)
     requireField(!!start && Number.isFinite(start.x) && Number.isFinite(start.z) &&
-      Math.abs(start.x) + 0.9 < map.width / 2 && Math.abs(start.z) + 2.2 < (task === 'avoidance' ? avoidance.length : map.length) / 2 &&
+      (task === 'corner' ? variant.startAt === 'cornerStart' : Math.abs(start.x) + 0.9 < map.width / 2 &&
+        Math.abs(start.z) + 2.2 < (task === 'avoidance' ? avoidance.length : map.length) / 2) &&
       (task !== 'steering' || start.z > map.steeringGates[0].z), id + '.startAt')
     if (task === 'avoidance') requireField(start.z > avoidance.gates[0].z, id + '.startAt')
-    const cones = task === 'steering' ? gateCones : task === 'avoidance' ? avoidanceCones(map) : map.cones
+    const cones = task === 'corner' ? [] : task === 'steering' ? gateCones : task === 'avoidance' ? avoidanceCones(map) : map.cones
     requireField(cones.every(([x, z]) => Math.hypot(Math.max(0, Math.abs(x - start.x) - 0.9),
       Math.max(0, Math.abs(z - start.z) - 2.2)) > 0.24), id + '.startAt')
     requireField(Array.isArray(variant.traffic) && variant.traffic.length === 0, id + '.traffic')

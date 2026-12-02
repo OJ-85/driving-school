@@ -96,7 +96,12 @@ export function eventsFor(s: Session): RatedEvent[] {
         'Tarkista peili ja katso olan yli ennen kuin auto liikkuu taaksepäin.', anticipation, 'virhe'))
       if (s.contact) events.push(courseEvent(s.tick, s.contact === 'cone' ? 'Osuma kartioon' : 'Osuma radan reunaan',
         'Hidasta ja jätä tilaa myös auton takakulmalle.', handling, 'vakava virhe'))
-      if (s.outcome === 'off-route') events.push(courseEvent(s.tick, 'Kartioportti jäi väliin',
+      if (s.cornerRun?.edge) {
+        const description = {inside:'Kaarteen sisäreuna ylittyi', outside:'Kaarteen ulkoreuna ylittyi',
+          start:'Lähestymissuoran alku ylittyi', end:'Poistumissuora päättyi ennen suoritusta'}
+        events.push(courseEvent(s.tick, description[s.cornerRun.edge],
+          'Sovita nopeus ennen mutkaa ja seuraa kaistan muotoa myös oikaistessasi ohjauksen.', handling, 'virhe'))
+      } else if (s.outcome === 'off-route') events.push(courseEvent(s.tick, 'Kartioportti jäi väliin',
         'Aja molempien porttien läpi järjestyksessä.', handling, 'virhe'))
       if (s.drill === 'inspection' && s.outcome === 'finished') {
         const missing = missingChecks(s.cabin)
