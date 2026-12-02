@@ -1,4 +1,5 @@
 import { junctionQuestions } from './theory-junctions'
+import { conditionsQuestions } from './theory-conditions'
 
 export type TheoryKind = 'text' | 'picture' | 'risk'
 export const kindNames = {text:'Monivalinta',picture:'Liikennetilannekuva',risk:'Riskientunnistus'} as const
@@ -9,6 +10,7 @@ interface BaseQuestion {
   prompt: string
   explanation: string
   section: string
+  reading?: {title:string, url:string}
   correct: number
 }
 interface Scene {
@@ -36,6 +38,7 @@ export const theoryBank: TheoryQuestion[] = [
     choices:['Vilkutan valoja, jotta jalankulkija odottaa.','Jatkan samaa vauhtia, kunnes jalankulkija on omalla kaistallani.','Sovitan nopeuden niin, että voin pysähtyä ja antaa esteettömän kulun.'],correct:2,
     explanation:'Suojatielle astumassa olevalle jalankulkijalle on annettava esteetön kulku. Lähestymisnopeuden pitää mahdollistaa pysähtyminen ennen suojatietä.',section:'27 §'},
   ...junctionQuestions,
+  ...conditionsQuestions,
   {id:'kuva-koulu',kind:'picture',scene:{clip:school,description:'Päiväsaikaan tien oikealla puolella on lapsia lähellä ajoradan reunaa.'},tick:220,
     prompt:'Pitääkö sinun noudattaa erityistä varovaisuutta jo tässä kohdassa?',correct:0,
     explanation:'Lapsia lähestyessä on noudatettava erityistä varovaisuutta. Jätä aikaa myös yllättävään liikkeeseen.',section:'29 §'},

@@ -120,6 +120,13 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     const law = el('theory-law') as HTMLAnchorElement
     law.href = theoryLaw
     law.textContent = 'Tieliikennelaki 729/2018, ' + question.section
+    const reading = el('theory-reading')
+    reading.hidden = !question.reading
+    if (question.reading) {
+      const link = reading.querySelector('a')!
+      link.href = question.reading.url
+      link.textContent = question.reading.title
+    }
     el('theory-recommendation').hidden = correct
     if (!correct) {
       const suggestion = recommendedTheoryDrive(question)

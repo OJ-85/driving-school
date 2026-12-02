@@ -1,3 +1,8 @@
+export const stoppingDistanceSource = {
+  title:'Liikenneturva · Pysähtymismatka',
+  url:'https://extrat.liikenneturva.fi/pysahtymismatka-auto/fi/',
+}
+
 // Mean decelerations (m/s²) in Liikenneturva's car stopping-distance calculator.
 export const brakingSurfaces = {
   dry:  { label: 'Kuiva asfaltti', conditions: 'Kesä · kuiva tie', deceleration: 9, color: 0x555f60 },

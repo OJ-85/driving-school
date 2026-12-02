@@ -1,5 +1,6 @@
 import { describe,expect,it } from 'vitest'
 import { theoryBank } from '../src/content/theory'
+import { stoppingDistances, stoppingDistanceSource } from '../src/content/braking-surfaces'
 import { hazardClips } from '../src/learning/hazard-clips'
 import { answers, recommendedTheoryDrive, submitTheory, theoryKinds, theoryPassKey, theoryRound } from '../src/learning/theory'
 import { exerciseChoices } from '../src/view/exercises'
@@ -25,6 +26,17 @@ describe('mixed theory practice',() => {
         expect(q.tick).toBeLessThanOrEqual(clip.runs.reduce((ticks,run) => ticks+run.ticks,0))
       }
     }
+  })
+  it('agrees with the braking exercise on the quoted reaction, snow and wet distances',() => {
+    const at50 = stoppingDistances(50)
+    const snow = at50.find(row => row.label === 'Lumi')!, wet = at50.find(row => row.label === 'Märkä asfaltti')!
+    const card = (id: string) => theoryBank.find(q => q.id === id)!
+    const reaction = card('reaktio-50'), total = card('pysahdys-lumi-50'), visibility = card('pysahdys-nakema-malli')
+    expect(answers(reaction)[reaction.correct]).toBe('Noin '+Math.round(snow.reaction)+' metriä.')
+    expect(total.prompt).toContain(Math.round(snow.braking)+' m')
+    expect(answers(total)[total.correct]).toBe('Noin '+Math.round(snow.total)+' metriä.')
+    expect(visibility.prompt).toContain(Math.round(wet.total)+' m pysähtymismatkan')
+    for (const q of [reaction,total,visibility]) expect(q.reading).toEqual(stoppingDistanceSource)
   })
   it('links every question to a selectable drive and every visual question to its original road',() => {
     const choices = new Set(exerciseChoices.map(exercise => exercise.id))
