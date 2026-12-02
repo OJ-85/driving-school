@@ -1,7 +1,9 @@
 import type { Cabin } from '../sim/practice'
 import type { CabinAction } from '../sim/vehicle'
 
-export function createCabinCheck() {
+import type { KeyLabel } from '../controls/bindings'
+
+export function createCabinCheck(key: KeyLabel) {
   const panel = document.getElementById('cabin-check') as HTMLFieldSetElement
   const buttons = Array.from(panel.querySelectorAll<HTMLButtonElement>('[data-cabin]'))
   const status = document.getElementById('cabin-mirrors')!
@@ -26,7 +28,7 @@ export function createCabinCheck() {
         if (action === 'door') button.textContent = checked ? 'Ovi suljettu' : 'Sulje ovi'
         if (action === 'belt') button.textContent = checked ? 'Vyö kiinnitetty' : 'Kiinnitä vyö'
       }
-      const pending = [['mirror-left', 'vasen (1)'], ['mirror-center', 'keskimmäinen (2)'], ['mirror-right', 'oikea (3)']]
+      const pending = [['mirror-left', `vasen (${key('mirror-left')})`], ['mirror-center', `keskimmäinen (${key('mirror-center')})`], ['mirror-right', `oikea (${key('mirror-right')})`]]
         .filter(([id]) => !cabin.mirrors.includes(id)).map(([, label]) => label)
       status.textContent = pending.length ? 'Tarkistettavat peilit · ' + pending.join(', ') : 'Kaikki kolme peiliä tarkistettu.'
     },

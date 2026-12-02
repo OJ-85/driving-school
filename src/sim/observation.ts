@@ -10,9 +10,8 @@ export const gazeLabels = {
 } as const
 export type Gaze = keyof typeof gazeLabels
 export type Check = Exclude<Gaze, 'forward' | 'left' | 'right'>
-export const checkKeys: Readonly<Record<string, Check | undefined>> = {
-  Digit1: 'mirror-left', Digit2: 'mirror-center', Digit3: 'mirror-right',
-  KeyQ: 'shoulder-left', KeyE: 'shoulder-right',
+export function isCheck(value: string): value is Check {
+  return Object.hasOwn(gazeLabels, value) && value !== 'forward' && value !== 'left' && value !== 'right'
 }
 
 export function gazeTarget(input: { look: -1 | 0 | 1, check?: Check }): Gaze {
