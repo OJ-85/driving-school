@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Vasen käännös vastaantulevan liikenteen yli (MVP-skenaario 9, osat 6.1, 7.6 ja 7.7).** Pelaaja arvioi kahden suoraan jatkavan auton välin ja ohjaa Lehmustien oikealle kaistalle. Käännöksen palaute erittelee ryhmittymisen, merkinannon, havainnoinnin ja vaikutuksen kumpaankin vastaantulijaan. Uusinnasta voi tarkistaa tapahtumahetken. Väistämissääntö perustuu tieliikennelain 24 §:n 2 momentin 3 kohtaan. Liikenneopettajan tarkistus on avoin.
+
 **Oikea käännös pyörätien jatkeen yli (MVP-skenaario 8, osat 6.4, 7.6 ja 7.7).** Pelaaja ohjaa Koivukadulta Lehmustielle ja väistää oikealla pyörätiellä suoraan jatkavaa pyöräilijää. Ajokaista, oikea suuntamerkki, peili ja katve näkyvät palautteessa. Pakotetun jarrutuksen ja osuman voi tarkistaa uusinnasta. Väistämissääntö perustuu tieliikennelain 24 §:n 2 momentin 1 kohtaan. Peili- ja katvetarkistukset ovat harjoituksen havainnointitavoitteita. Liikenneopettajan tarkistus on avoin.
 
 **Suojatiet (MVP-skenaariot 6–7, 5.3, 6.3 ja 7.4).** Koivukadulla jalankulkija kävelee jalkakäytävältä suojatielle. Toisessa harjoituksessa viereiselle kaistalle pysähtynyt pakettiauto peittää näkymää. Peli kirjaa erikseen pysähtymättä ohittamisen, jalankulkijan kulun estämisen ja osuman. Uusinta näyttää tapahtumahetken kummastakin kuvakulmasta. Säännöt perustuvat tieliikennelain 27 §:ään. Liikenneopettajan tarkistus on avoin.

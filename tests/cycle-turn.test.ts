@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { cycleTurn, startCycleTurn, stepCycleTurn, type CycleTurnState } from '../src/sim/cycle-turn'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { neutral, type Input } from '../src/sim/vehicle'
-import { cycleTurnCue } from '../src/view/exercises'
+import { turnCue } from '../src/view/exercises'
 
 function steering(s: CycleTurnState) {
-  const cue = cycleTurnCue(s)
+  const cue = turnCue(s)
   return cue.startsWith('Ohjaa oikealle') ? 1 : cue.startsWith('Ohjaa vasemmalle') ? -1 : 0
 }
 

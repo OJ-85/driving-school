@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest'
+import { leftTurn, startLeftTurn, stepLeftTurn, type LeftTurnState } from '../src/sim/left-turn'
+import { newRecording, reconstruct } from '../src/sim/replay'
+import { neutral, type Input } from '../src/sim/vehicle'
+import { turnCue } from '../src/view/exercises'
+
+function drive(waitTicks: number, prepare = true) {
+  const record = newRecording(85, leftTurn.id)
+  let s = startLeftTurn(record.seed)
+  let cross: LeftTurnState | undefined
+  while (s.outcome === 'driving') {
+    const cue = turnCue(s)
+    const input: Input = { ...neutral, gas: s.tick >= waitTicks, brake: s.tick < waitTicks,
+      steer: cue.startsWith('Ohjaa vasemmalle') ? -1 : cue.startsWith('Ohjaa oikealle') ? 1 : 0 }
+    if (prepare && s.tick === 2) input.signal = 'left'
+    if (prepare && s.tick === 5) input.check = 'mirror-left'
+    if (prepare && s.tick === 10) input.check = 'shoulder-left'
+    record.inputs.push(input)
+    s = stepLeftTurn(s, input)
+    if (!cross && s.x <= leftTurn.laneX) cross = s
+  }
+  return { s, cross, record }
+}
+
+describe('left turn across oncoming traffic', () => {
+  it('can use the gap between the two cars and end aligned in the westbound lane', () => {
+    const { s, cross, record } = drive(100)
+    expect(s, JSON.stringify(s)).toMatchObject({ outcome: 'finished', signal: 'off', events: [] })
+    expect(cross!.traffic[0].z).toBeGreaterThan(cross!.z + 4)
+    expect(cross!.traffic[1].z).toBeLessThan(cross!.z - 4)
+    expect(s.z).toBeGreaterThan(-3.2)
+    expect(s.z).toBeLessThan(-0.9)
+    expect(reconstruct(record).at(-1)).toEqual(s)
+  })
+  it('also allows waiting until both oncoming cars have passed', () => {
+    const { s, cross } = drive(620)
+    expect(s).toMatchObject({ outcome: 'finished', events: [] })
+    expect(cross!.traffic[1].z).toBeGreaterThan(cross!.z + 4)
+  })
+  it.each([[0,0],[300,1]])('waiting %i ticks conflicts with car index %i', (wait, actor) => {
+    const { s, record } = drive(wait)
+    const event = s.events.find(e => (e.rule === 'yield' || e.rule === 'contact') && e.actor === actor)
+    expect(event, JSON.stringify(s)).toBeDefined()
+    const frame = reconstruct(record)[event!.tick] as LeftTurnState
+    expect(frame.traffic[actor].brakingForPlayer || frame.outcome === 'collision').toBe(true)
+    expect(frame.events.find(e => e.rule === event!.rule && e.actor === actor)).toEqual(event)
+    expect(s.events.filter(e => e.rule === event!.rule && e.actor === actor)).toHaveLength(1)
+  })
+  it('assesses mirror, blind spot and indicator separately on a clear turn', () => {
+    expect(drive(100, false).s.events.map(e => e.rule).sort()).toEqual(['mirror','shoulder','signal'])
+  })
+  it('identifies wide positioning independently of a wrong exit or crossing the kerb', () => {
+    const start = startLeftTurn(85)
+    const wide = stepLeftTurn({ ...start, z: 3.2, x: 2.8, heading: -0.13 }, neutral)
+    expect(wide.events.map(e => e.rule)).toContain('position')
+    expect(wide.outcome).toBe('driving')
+    for (const [x,z] of [[5,2], [-5,2], [-5,-6], [1.4,-7]]) {
+      const wrong = stepLeftTurn({ ...start, x, z }, neutral)
+      expect(wrong.outcome).toBe('off-route')
+      expect(wrong.events.at(-1)?.rule).toBe('route')
+    }
+  })
+  it('queues behind the blocked lead car and lets both resume when the player clears', () => {
+    let s = startLeftTurn(85)
+    s = { ...s, x: leftTurn.laneX, z: -1.85, heading: -Math.PI / 2, gear: 'P', speed: 0 }
+    for (let i = 0; i < 1200; i++) {
+      s = stepLeftTurn(s, neutral)
+      expect(s.traffic[0].z - s.traffic[1].z).toBeGreaterThanOrEqual(5.39)
+    }
+    expect(s.outcome).toBe('driving')
+    expect(s.traffic.map(car => car.speed)).toEqual([0,0])
+    expect(s.events.filter(e => e.rule === 'yield').map(e => e.actor)).toEqual([0])
+    s = { ...s, x: -10 }
+    for (let i = 0; i < 180; i++) s = stepLeftTurn(s, neutral)
+    expect(s.traffic.every(car => car.speed > 0)).toBe(true)
+  })
+  it('records actual overlap independently of braking and holds the last collision frame', () => {
+    const start = startLeftTurn(85)
+    const traffic = start.traffic.map((actor,i) => ({ ...actor, z: i === 0 ? 0 : -40 }))
+    const hit = stepLeftTurn({ ...start, x: leftTurn.laneX, z: 0, heading: -Math.PI / 2, traffic }, neutral)
+    expect(hit.outcome).toBe('collision')
+    expect(hit.events).toContainEqual({ rule: 'contact', actor: 0, tick: 1 })
+    expect(stepLeftTurn(hit, neutral)).toBe(hit)
+  })
+})

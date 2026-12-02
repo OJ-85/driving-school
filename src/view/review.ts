@@ -4,6 +4,7 @@ import { gazeLabels, observationLog } from '../sim/observation'
 import { departure } from '../sim/departure'
 import { crossings } from '../sim/crossing'
 import { cycleTurn } from '../sim/cycle-turn'
+import { leftTurn } from '../sim/left-turn'
 
 const el = (id: string) => document.getElementById(id)!
 const timeline = el('timeline') as HTMLInputElement
@@ -50,6 +51,19 @@ export function feedback(final: Session, seek?: (tick: number) => void) {
     }
     source.href = yieldRight.url
     source.textContent = junctions[final.junction].source
+    return
+  }
+  if (final.world === 'left-turn') {
+    const clean = final.outcome === 'finished' && !final.events.length
+    el('feedback-title').textContent = clean ? 'Turvallinen vasen käännös' : 'Vasemman käännöksen palaute'
+    el('feedback-body').textContent = clean ? 'Valitsit sopivan välin. Vastaantulevat autot jatkoivat häiriöttä ja päädyit Lehmustien oikealle kaistalle.'
+      : final.outcome === 'timeout' ? 'Käännös jäi kesken.' : 'Tarkastele kääntymishetkeä ja vastaantulevien etäisyyttä uusinnassa.'
+    el('feedback-tip').textContent = ''
+    for (const { tick, rule, actor } of final.events) {
+      addEvent(tick, leftTurn.rules[rule], actor === undefined ? '' : ' · ' + (actor + 1) + '. auto')
+    }
+    source.href = leftTurn.url
+    source.textContent = leftTurn.source
     return
   }
   if (final.world === 'cycle-turn') {

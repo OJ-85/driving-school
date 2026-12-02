@@ -2,6 +2,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions } from '../sim/intersection'
 import { junctionSign } from './junction-sign'
+import { leftTurn } from '../sim/left-turn'
 import { createCycleway } from './cycleway'
 import { course } from '../sim/practice'
 import { departure } from '../sim/departure'
@@ -292,6 +293,16 @@ export function createStreet(canvas: HTMLCanvasElement) {
   })
   const other = car(0x407b9c)
   const trafficModels = [other]
+  function showCar(i: number, x: number, z: number, rotation: number) {
+    if (!trafficModels[i]) {
+      trafficModels[i] = car([0x407b9c, 0xa95d4c, 0x698068, 0xe9dbbc][i % 4])
+      scene.add(trafficModels[i])
+    }
+    const model = trafficModels[i]
+    model.visible = true
+    model.rotation.y = rotation
+    model.position.set(x, 0, z)
+  }
   const signs = new Map<string, T.Group>()
   scene.add(player, other)
   const camera = new T.PerspectiveCamera(67, 1, 0.1, 350)
@@ -305,7 +316,7 @@ export function createStreet(canvas: HTMLCanvasElement) {
       renderer.setSize(width, height, false)
       camera.aspect = width / height
     }
-    street.visible = state.world === 'street' || state.world === 'cycle-turn' || (state.world === 'crossing' && state.crossing === 'walking')
+    street.visible = state.world === 'street' || state.world === 'cycle-turn' || state.world === 'left-turn' || (state.world === 'crossing' && state.crossing === 'walking')
     if (cycleway) cycleway.group.visible = state.world === 'cycle-turn'
     person.visible = state.world === 'crossing'
     for (const props of crossingProps.values()) props.visible = false
@@ -314,14 +325,7 @@ export function createStreet(canvas: HTMLCanvasElement) {
     for (const sign of signs.values()) sign.visible = false
     if (state.world === 'street') {
       for (const [i, actor] of state.traffic.entries()) {
-        if (!trafficModels[i]) {
-          trafficModels[i] = car([0x407b9c, 0xa95d4c, 0x698068, 0xe9dbbc][i % 4])
-          scene.add(trafficModels[i])
-        }
-        const model = trafficModels[i]
-        model.visible = true
-        model.rotation.y = -actor.direction * Math.PI / 2
-        model.position.set(actor.x, 0, actor.z)
+        showCar(i, actor.x, actor.z, -actor.direction * Math.PI / 2)
       }
       if (state.junction !== 'right') {
         const { control, obstructed } = junctions[state.junction]
@@ -335,6 +339,8 @@ export function createStreet(canvas: HTMLCanvasElement) {
           sign.visible = true
         }
       }
+    } else if (state.world === 'left-turn') {
+      state.traffic.forEach((actor, i) => showCar(i, leftTurn.laneX, actor.z, Math.PI))
     } else if (state.world === 'cycle-turn') {
       if (!cycleway) {
         cycleway = createCycleway()
