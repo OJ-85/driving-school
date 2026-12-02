@@ -41,7 +41,7 @@ export interface Vehicle extends Pose {
   brake: number
 }
 
-export function moveVehicle(previous: Vehicle, input: Input, brakeDeceleration = 7.2): Vehicle {
+export function moveVehicle(previous: Vehicle, input: Input, brakeDeceleration = 7.2, maxForwardSpeed = 9): Vehicle {
   const { pedal, brake } = pedals(previous, input)
   let gear = previous.gear
   const canShift = input.brake && previous.speed === 0
@@ -50,7 +50,7 @@ export function moveVehicle(previous: Vehicle, input: Input, brakeDeceleration =
   const thrust = gear === 'D' ? 2.6 : gear === 'R' ? -1.6 : 0
   const accelerated = previous.speed + thrust * pedal / HZ
   const slowing = (0.45 + brake * brakeDeceleration) / HZ
-  const speed = gear === 'P' ? 0 : Math.max(-3, Math.min(9, Math.sign(accelerated) * Math.max(0, Math.abs(accelerated) - slowing)))
+  const speed = gear === 'P' ? 0 : Math.max(-3, Math.min(maxForwardSpeed, Math.sign(accelerated) * Math.max(0, Math.abs(accelerated) - slowing)))
   // Kinematic bicycle with a 2.65 m wheelbase, integrated at the mid-step heading.
   const turn = speed * Math.tan(steering) / (2.65 * HZ)
   const bearing = previous.heading + turn / 2

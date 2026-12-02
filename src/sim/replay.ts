@@ -2,6 +2,7 @@ import { junctionFile, roadScenarios } from '../content/road-scenarios'
 import { isTrafficDensity, type TrafficDensity } from './junction-flow'
 import { junctions, neutral, scenario, start, step, type Input, type State } from './intersection'
 import { courseFile } from '../content/course-scenarios'
+import { isEntrySpeed, type EntrySpeed } from '../content/braking-surfaces'
 import { startPractice, stepPractice, type PracticeState } from './practice'
 import { startDeparture, stepDeparture, type DepartureState } from './departure'
 
@@ -70,7 +71,8 @@ export function advanceSession(state: Session, input: Input, version: Recording[
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+  entryKmh?: EntrySpeed
   trafficDensity?: TrafficDensity
   scenarioId: string
   seed: number
@@ -82,7 +84,12 @@ const vehicleScenarios = new Set([...Array.from(roadScenarios.courseById).filter
 const crossingScenarios = new Set([...Object.values(junctions).filter(j => j.traffic.length).map(j => j.id),
   ...roadScenarios.crossingById.keys(), ...roadScenarios.examById.keys()])
 
-export function newRecording(seed?: number, scenarioId = scenario.id, density?: TrafficDensity): Recording {
+export function newRecording(seed?: number, scenarioId = scenario.id, density?: TrafficDensity, entryKmh?: EntrySpeed): Recording {
+  if (entryKmh !== undefined) {
+    if (!isEntrySpeed(entryKmh) || roadScenarios.courseById.get(scenarioId)?.task !== 'braking' || density !== undefined)
+      throw new Error('Lähtönopeus ei sovi tähän harjoitukseen.')
+    return { version: 8, scenarioId, seed: seed ?? defaultSeed(scenarioId), entryKmh, inputs: [] }
+  }
   if (density !== undefined) {
     if (!isTrafficDensity(density) || !hasAdjustableTraffic(scenarioId)) throw new Error('Liikennetiheys ei sovi tähän harjoitukseen.')
     return {version:6,scenarioId,seed:seed ?? defaultSeed(scenarioId),trafficDensity:density,inputs:[]}
@@ -93,11 +100,18 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 || value === 7
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 8
 }
 
-export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown}) {
+export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown}) {
   if (!supportedReplayVersion(record.version)) throw new Error('Tuntematon uusintaversio tai skenaario.')
+  if (record.version === 8) {
+    const course = roadScenarios.courseById.get(record.scenarioId)
+    if (course?.task !== 'braking' || !isEntrySpeed(record.entryKmh) || record.trafficDensity !== undefined)
+      throw new Error('Virheellinen jarrutusharjoituksen lähtönopeus tai skenaario.')
+    return startPractice(course.key, record.entryKmh)
+  }
+  if (record.entryKmh !== undefined) throw new Error('Lähtönopeus vaatii uusintaversion 8.')
   const density = record.trafficDensity
   if (record.version === 6) {
     if (!isTrafficDensity(density) || !hasAdjustableTraffic(record.scenarioId)) throw new Error('Virheellinen uusinnan liikennetiheys.')

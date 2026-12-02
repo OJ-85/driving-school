@@ -1,17 +1,17 @@
-import { course, steeringCones } from '../content/course-scenarios'
+import { course, practiceTrack, steeringCones } from '../content/course-scenarios'
 import { collisionEngine } from './collisions'
 import type { Pose } from './vehicle'
 
 export { prepareCollisions as prepareCourseCollisions } from './collisions'
 export const gateCones = steeringCones(course)
 
-function layout(cones: number[][]) {
+function layout(cones: number[][], length: number) {
   const { R } = collisionEngine()
   const world = new R.World({ x: 0, y: 0 })
   const edges = new Set<number>()
   for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const wall = R.ColliderDesc.halfspace({ x: -x, y: -z })
-      .setTranslation(x * course.width / 2, z * course.length / 2)
+      .setTranslation(x * course.width / 2, z * length / 2)
     edges.add(world.createCollider(wall).handle)
   }
   for (const [x, z] of cones) world.createCollider(R.ColliderDesc.ball(0.24).setTranslation(x, z))
@@ -20,11 +20,13 @@ function layout(cones: number[][]) {
   return { world, edges }
 }
 
-let ordinary: ReturnType<typeof layout> | undefined
-let steering: ReturnType<typeof layout> | undefined
-export function courseContact(pose: Pose, steeringDrill: boolean) {
+const layouts = new Map<number[][], ReturnType<typeof layout>>()
+export function courseContact(pose: Pose, steeringDrill: boolean, entryKmh?: number) {
   const { car } = collisionEngine()
-  const { world, edges } = steeringDrill ? (steering ??= layout(gateCones)) : (ordinary ??= layout(course.cones))
+  const track = practiceTrack(entryKmh)
+  const cones = steeringDrill ? gateCones : track.cones
+  if (!layouts.has(cones)) layouts.set(cones, layout(cones, track.length))
+  const { world, edges } = layouts.get(cones)!
   const hit = world.intersectionWithShape({ x: pose.x, y: pose.z }, pose.heading, car)
   return hit ? (edges.has(hit.handle) ? 'edge' : 'cone') : null
 }

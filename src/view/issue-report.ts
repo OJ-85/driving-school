@@ -30,6 +30,7 @@ export function createIssueReporter(capture: () => { view: string, runs: ReportR
     const lines = [view + ' · ' + run.title, 'Skenaario: ' + record.scenarioId,
       'Ajohetki: ' + seconds(tick) + ' (askel ' + tick + ')', 'Siemen: ' + record.seed, 'Peliversio: ' + build]
     if (record.trafficDensity) lines.push('Liikennetiheys: ' + densityNames[record.trafficDensity])
+    if (record.entryKmh) lines.push('Lähtönopeus: ' + record.entryKmh + ' km/h')
     if (event) lines.push('Tapahtuma: ' + event.title, 'Arvio: ' + event.severity + ' · ' + event.area,
       'Pelin ohje: ' + event.tip, 'Sääntöviite: ' + event.section)
     return lines
