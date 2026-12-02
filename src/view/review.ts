@@ -1,4 +1,5 @@
 import { HZ, junctions, yieldRight } from '../sim/intersection'
+import { junctionWinter } from '../content/winter-junction'
 import { assess } from '../learning/assessment'
 import { showAssessment } from './assessment'
 import { reconstruct, type Recording, type Session } from '../sim/replay'
@@ -66,6 +67,9 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       : final.stoppedAtLine ? 'Pysähdyit viivan kohdalle ja ylitit risteyksen häiritsemättä liikennettä.'
       : 'Ylitit risteyksen sopivassa välissä. Risteävä liikenne pääsi jatkamaan esteettä.')
       : final.outcome === 'timeout' ? 'Risteyksen ylitys jäi kesken.' : 'Tarkastele tapahtumia ja auton sijaintia uusinnassa.'
+    if (clean && junctionWinter(final.junction)) {
+      el('feedback-body').textContent = 'Tarkistit vasemman sivukadun lumivallin ohi ja ylitit risteyksen häiritsemättä risteävää liikennettä.'
+    }
     if (clean && junctions[final.junction].control === 'priority-road') {
       el('feedback-title').textContent = 'Kaksi risteystä ylitetty turvallisesti'
       el('feedback-body').textContent = 'Ajoit Lehmustien yli etuajo-oikeutettua tietä ja ylitit Pajukadun häiritsemättä oikealta tulevaa liikennettä.'

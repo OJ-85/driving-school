@@ -3,6 +3,7 @@ import { createSignLibrary } from './view/sign-library'
 import { signImages } from './view/traffic-sign'
 import { crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, roundaboutNetwork, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lineZ, type Input } from './sim/intersection'
+import { junctionWinter, leftViewBlocked } from './content/winter-junction'
 import { priorityRoad } from './content/priority-road'
 import { createStreet } from './view/street'
 import { schoolZone } from './sim/school-zone'
@@ -194,7 +195,8 @@ function show(next: Mode, preloadPhysics = true) {
   el('place').textContent = lesson.place
   document.querySelector('canvas')!.setAttribute('aria-label', lesson.scene)
   el('environment').textContent = lesson.area
-  el('conditions').textContent = brakingSurfaces[visible.world === 'course' ? visible.surface ?? 'dry' : 'dry'].conditions
+  const surface = visible.world === 'course' ? visible.surface : visible.world === 'street' && junctionWinter(visible.junction) ? 'snow' : 'dry'
+  el('conditions').textContent = brakingSurfaces[surface ?? 'dry'].conditions
   el('steer-keys').hidden = el('gear-keys').hidden = !manualSteering
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
@@ -429,6 +431,12 @@ function drivingCue(s: Session) {
   if (s.world === 'course') return practiceCue(s)
   if (s.world === 'departure') return departureCue(s, controls.label)
   if (s.world === 'crossing') return crossingCue(s)
+  const winter = junctionWinter(s.junction)
+  if (winter) {
+    if (s.z - 2.2 < junctionNetwork.entryZ) return 'Jatka Koivukatua risteyksen läpi.'
+    return leftViewBlocked(s.x,s.z,winter) ? 'Lumivalli peittää vasemman sivukadun. Lähesty hitaasti.' :
+      'Vallin ohi näkee vasemmalle. Tarkista molemmat suunnat ja väistä risteävää liikennettä.'
+  }
   if (junctions[s.junction].control === 'priority-road') {
     const front = s.z - 2.2
     const [first,second] = priorityRoad.approaches
@@ -524,7 +532,7 @@ function frame(time: number) {
       }
       accumulator -= 1 / HZ
     }
-    if (state.world === 'exam-road' || !exam && (state.world !== 'street' || ['B6','priority-road'].includes(junctions[state.junction].control))) el('description').textContent = drivingCue(state)
+    if (state.world === 'exam-road' || !exam && (state.world !== 'street' || junctionWinter(state.junction) || ['B6','priority-road'].includes(junctions[state.junction].control))) el('description').textContent = drivingCue(state)
     dirty = true
     if (state.outcome === 'driving') {
       sound.drive(state)

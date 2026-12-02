@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Harjoituksessa **Kärkikolmio ja lumivalli** lumen peittämät merkinnät ja vasemman sivukadun lumivalli muuttavat risteyksen lähestymistä. Tarkista näkyvyys kuljettajan paikalta ja anna risteävän liikenteen kulkea. Uusinta näyttää, missä kohdassa havainnointi jäi kesken.
+
 Valitse **Kaarreharjoitus** ja vertaa samaa oikeaa mutkaa kuivalla asfaltilla, lumella ja jäällä. Palautteessa näet nopeutesi kaarteen alussa. Uusinnassa voit hypätä kaarteen alkuun tai kohtaan, jossa auto osui reunaviivaan.
 
 Valitse harjoitusvalikosta **Väistöharjoitus** ja aja sama kartiorata kuivalla asfaltilla, lumella tai jäällä. Uusinnan **Näytä väistön alku** vie ensimmäiseen ohjausliikkeeseen. Vertaa lähestymisnopeutta ja kartioriviin jäänyttä matkaa eri ajokerroilla.
@@ -158,6 +160,7 @@ playwright-cli run-code --filename tests/browser-corner-course.js
 playwright-cli run-code --filename tests/browser-course-collisions.js
 playwright-cli run-code --filename tests/browser-departure.js
 playwright-cli run-code --filename tests/browser-junctions.js
+playwright-cli run-code --filename tests/browser-winter-junction.js
 playwright-cli run-code --filename tests/browser-crossings.js
 playwright-cli run-code --filename tests/browser-turns.js
 playwright-cli run-code --filename tests/browser-turn-contacts.js

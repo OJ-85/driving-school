@@ -129,6 +129,29 @@
         "Muiden huomioiminen": "Risteävä liikenne pääsi etenemään esteettä."
       }
     },
+    "winterYield": {
+      "id": "koivula-snowbank-yield",
+      "title": "Kärkikolmio ja lumivalli",
+      "brief": "Lumi peittää väistämisviivan. Kärkikolmio näkyy tien oikeassa reunassa. Hidasta ja tarkista vasen sivukatu uudelleen kohdasta, jossa näet lumivallin ohi. Väistä risteävää liikennettä molemmista suunnista.",
+      "control": "B5",
+      "obstructed": true,
+      "checkBothSides": true,
+      "winter": {
+        "bank": { "x": -9, "z": 14, "width": 5, "length": 15, "height": 1.8 },
+        "leftApproach": { "x": -25, "z": 1.8 },
+        "trafficSpeedFactor": 0.75
+      },
+      "traffic": [
+        { "kind": "car", "x": -45, "z": 1.8, "speed": 7.8, "spawnSpread": 2 },
+        { "kind": "car", "x": 73, "z": -1.8, "speed": 8, "spawnSpread": 2 }
+      ],
+      "source": "Tieliikennelaki 729/2018, liite 3.2, B5",
+      "sourceChecked": "2026-12-02",
+      "goals": {
+        "Muiden huomioiminen": "Annoit risteävän liikenteen jatkaa esteettä.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit risteyksen myös lumivallin ohi."
+      }
+    },
     "stop": {
       "id": "koivula-stop",
       "title": "STOP ja näkemäeste",
