@@ -1,4 +1,4 @@
-import { neutral, scenario, start, step, type Input, type State } from './intersection'
+import { junctions, neutral, scenario, start, step, type Input, type State } from './intersection'
 import { course, startPractice, stepPractice, type PracticeState } from './practice'
 import { departure, startDeparture, stepDeparture, type DepartureState } from './departure'
 
@@ -7,6 +7,9 @@ export function startSession(id: string, seed: number): Session {
   if (id === course.id) return startPractice()
   if (id === departure.id) return startDeparture()
   if (id === scenario.id) return start(seed)
+  for (const key of Object.keys(junctions) as (keyof typeof junctions)[]) {
+    if (junctions[key].id === id) return start(seed, key)
+  }
   throw new Error('Tuntematon skenaario.')
 }
 export function advanceSession(state: Session, input: Input): Session {

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { scenario } from '../sim/intersection'
+import { junctions } from '../sim/intersection'
+import { junctionSign } from './junction-sign'
 import { course } from '../sim/practice'
 import { departure } from '../sim/departure'
 import { bodyPoint } from '../sim/vehicle'
@@ -209,7 +210,8 @@ export function createStreet(canvas: HTMLCanvasElement) {
     return pair
   })
   const other = car(0x407b9c)
-  other.rotation.y = Math.PI / 2
+  const trafficModels = [other]
+  const signs = new Map<string, T.Group>()
   scene.add(player, other)
   const camera = new T.PerspectiveCamera(67, 1, 0.1, 350)
   const mirrors = createMirrors(renderer, scene)
@@ -223,16 +225,38 @@ export function createStreet(canvas: HTMLCanvasElement) {
       camera.aspect = width / height
     }
     street.visible = state.world === 'street'
-    other.visible = state.world !== 'course'
+    for (const model of trafficModels) model.visible = false
+    for (const sign of signs.values()) sign.visible = false
     if (state.world === 'street') {
-      other.rotation.y = Math.PI / 2
-      other.position.set(state.trafficX, 0, scenario.traffic.z)
+      for (const [i, actor] of state.traffic.entries()) {
+        if (!trafficModels[i]) {
+          trafficModels[i] = car([0x407b9c, 0xa95d4c, 0x698068, 0xe9dbbc][i % 4])
+          scene.add(trafficModels[i])
+        }
+        const model = trafficModels[i]
+        model.visible = true
+        model.rotation.y = -actor.direction * Math.PI / 2
+        model.position.set(actor.x, 0, actor.z)
+      }
+      if (state.junction !== 'right') {
+        const { control, obstructed } = junctions[state.junction]
+        if (control !== 'equal') {
+          let sign = signs.get(state.junction)
+          if (!sign) {
+            sign = junctionSign(control, obstructed)
+            signs.set(state.junction, sign)
+            scene.add(sign)
+          }
+          sign.visible = true
+        }
+      }
     } else if (state.world === 'departure') {
       if (!curbStreet) {
         curbStreet = makeWorld(true)
         scene.add(curbStreet)
       }
       other.rotation.y = 0
+      other.visible = true
       other.position.set(departure.traffic.x, 0, state.trafficZ)
     } else if (!practice) {
       practice = practiceGround()

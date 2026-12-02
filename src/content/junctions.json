@@ -1,0 +1,25 @@
+{
+  "empty": {
+    "id": "koivula-empty", "title": "Tasa-arvoinen risteys ilman liikennettä",
+    "brief": "Tarkista molemmat sivukadut ja aja suoraan, kun risteys on vapaa.",
+    "control": "equal", "traffic": [], "obstructed": false,
+    "source": "Tieliikennelaki 729/2018, 24 §", "sourceChecked": "2026-12-02"
+  },
+  "yield": {
+    "id": "koivula-yield", "title": "Kärkikolmio vilkkaalla kadulla",
+    "brief": "Koivukadulla on kärkikolmio. Tarkkaile risteävää liikennettä molemmista suunnista ja ylitä Lehmustie sopivassa välissä.",
+    "control": "B5", "obstructed": false,
+    "traffic": [
+      { "x": -26, "z": 1.8, "speed": 8 }, { "x": 38, "z": -1.8, "speed": 8.2 },
+      { "x": -63, "z": 1.8, "speed": 8 }, { "x": 78, "z": -1.8, "speed": 8.2 }
+    ],
+    "source": "Tieliikennelaki 729/2018, liite 3.2, B5 ja liite 4.2, L2", "sourceChecked": "2026-12-02"
+  },
+  "stop": {
+    "id": "koivula-stop", "title": "STOP ja näkemäeste",
+    "brief": "Kulman aita peittää näkyvyyttä vasemmalle. Pysäytä auto pysäytysviivan kohdalle, varmista vapaa väli ja jatka suoraan.",
+    "control": "B6", "obstructed": true,
+    "traffic": [{ "x": -45, "z": 1.8, "speed": 7.8 }, { "x": 73, "z": -1.8, "speed": 8 }],
+    "source": "Tieliikennelaki 729/2018, liite 3.2, B6 ja liite 4.2, L1", "sourceChecked": "2026-12-02"
+  }
+}

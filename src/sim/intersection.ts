@@ -1,60 +1,107 @@
 import scenario from '../content/intersection.json'
 import yieldRight from '../content/yield-right.json'
+import junctions from '../content/junctions.json'
+import rules from '../content/junction-rules.json'
 import { gazeTarget } from './observation'
 import { HZ, pedals, type DriveFrame, type Input } from './vehicle'
 
-export { scenario, yieldRight }
+export { scenario, yieldRight, junctions, rules as junctionRules }
 export { HZ, neutral, type Input } from './vehicle'
+export type Junction = 'right' | keyof typeof junctions
+export type JunctionEvent = { tick: number, rule: keyof typeof rules, side?: 'left' | 'right', actor?: number }
+export const lineZ = 5.5 // Approach-side edge of the painted line, in world metres.
+const halfLength = 2.2
 const dt = 1 / HZ
-// Both vehicles are 4.4 m long and 1.8 m wide.
-const halfConflict = 2.2 + 0.9
+const halfConflict = halfLength + 0.9
 const deceleration = 5
 
+interface CrossCar {
+  x: number
+  z: number
+  speed: number
+  cruiseSpeed: number
+  direction: -1 | 1
+  yielding: boolean
+}
 export interface State extends DriveFrame {
   world: 'street'
+  junction: Junction
   pedal: number
   brake: number
   look: Input['look']
-  trafficX: number
-  trafficSpeed: number
+  traffic: CrossCar[]
+  events: JunctionEvent[]
+  stoppedAtLine: boolean
+  sawLeft: boolean
+  sawRight: boolean
 }
 
-export function start(seed = scenario.seed): State {
+export function start(seed = scenario.seed, junction: Junction = 'right'): State {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
+  const cars = junction === 'right' ? [scenario.traffic] : junctions[junction].traffic
   return {
-    world: 'street', tick: 0, x: scenario.player.x, heading: 0, z: scenario.player.z, speed: scenario.player.speed,
+    world: 'street', junction, tick: 0, x: scenario.player.x, heading: 0, z: scenario.player.z, speed: scenario.player.speed,
     pedal: 0, brake: 0, look: 0, gaze: 'forward', signal: 'off',
-    trafficX: scenario.traffic.x + sample * scenario.traffic.spawnSpread,
-    trafficSpeed: scenario.traffic.speed, eventTick: null, outcome: 'driving',
+    traffic: cars.map(car => ({
+      x: car.x + Math.sign(car.x) * sample * scenario.traffic.spawnSpread, z: car.z,
+      direction: car.x > 0 ? -1 : 1, speed: car.speed, cruiseSpeed: car.speed, yielding: false,
+    })),
+    events: [], eventTick: null, stoppedAtLine: false, sawLeft: false, sawRight: false, outcome: 'driving',
   }
 }
 
-// Coordinates in metres. The player drives north (-z), cross traffic west (-x).
 export function step(previous: State, input: Input): State {
   if (previous.outcome !== 'driving') return previous
   const tick = previous.tick + 1
   const { pedal, brake } = pedals(previous, input)
   const speed = Math.max(0, Math.min(12, previous.speed + (2.6 * pedal - 7.2 * brake - 0.45) * dt))
   const z = previous.z - speed * dt
-  const inPath = Math.abs(z - scenario.traffic.z) < halfConflict
-  const gap = previous.trafficX - scenario.player.x - halfConflict
-  const stoppingDistance = previous.trafficSpeed ** 2 / (2 * deceleration)
-  // Only react if the player still occupies the crossing when the other car arrives.
-  const timeToClear = speed > 0 ? (z - scenario.traffic.z + halfConflict) / speed : Infinity
-  const timeToArrive = previous.trafficSpeed > 0 ? gap / previous.trafficSpeed : Infinity
-  const needsIntervention = gap <= stoppingDistance + 1.5 && timeToClear >= timeToArrive
-  const mustBrake = inPath && gap >= 0 && (previous.eventTick !== null || needsIntervention)
-  const trafficSpeed = mustBrake
-    ? Math.max(0, previous.trafficSpeed - deceleration * dt)
-    : Math.min(scenario.traffic.speed, previous.trafficSpeed + 2 * dt)
-  const trafficX = previous.trafficX - trafficSpeed * dt
-  const collision = inPath && Math.abs(trafficX - scenario.player.x) < halfConflict
+  const frontZ = z - halfLength
+  const gaze = gazeTarget(input)
+  const approaching = previous.z - halfLength >= 4.1
+  const sawLeft = previous.sawLeft || (approaching && gaze === 'left')
+  const sawRight = previous.sawRight || (approaching && gaze === 'right')
+  const control = previous.junction === 'right' ? 'equal' : junctions[previous.junction].control
+  // Two metres of position tolerance for the simulated front bumper. A complete stop has zero speed.
+  const stoppedAtLine = previous.stoppedAtLine || (control === 'B6' && speed === 0 && frontZ >= lineZ && frontZ <= lineZ + 2)
+  let events = previous.events
+  function record(rule: JunctionEvent['rule'], side?: JunctionEvent['side'], actor?: number) {
+    if (!events.some(event => event.rule === rule && event.actor === actor)) events = [...events, { tick, rule, side, actor }]
+  }
+  if (control === 'B6' && !stoppedAtLine && previous.z - halfLength >= lineZ && frontZ < lineZ) record('stop')
+  if (previous.junction === 'empty' && approaching && frontZ < 4.1 && !(sawLeft && sawRight)) record('scan')
+
+  let collision = false
+  const traffic = previous.traffic.map((car, index) => {
+    const inPath = Math.abs(z - car.z) < halfConflict
+    const gap = (previous.x - car.x) * car.direction - halfConflict
+    const stoppingDistance = car.speed ** 2 / (2 * deceleration)
+    const timeToClear = speed > 0 ? (z - car.z + halfConflict) / speed : Infinity
+    const timeToArrive = car.speed > 0 ? gap / car.speed : Infinity
+    const needsIntervention = gap <= stoppingDistance + 1.5 && timeToClear >= timeToArrive
+    const yielding = inPath && gap >= 0 && (car.yielding || needsIntervention)
+    const following = previous.traffic.some(lead => {
+      if (lead === car || lead.direction !== car.direction || lead.z !== car.z) return false
+      const clearance = (lead.x - car.x) * car.direction - 2 * halfLength
+      const closing = car.speed - lead.speed
+      return clearance >= 0 && closing > 0 && clearance <= 1.5 + closing + closing ** 2 / (2 * deceleration)
+    })
+    const velocity = yielding || following ? Math.max(0, car.speed - deceleration * dt) : Math.min(car.cruiseSpeed, car.speed + 2 * dt)
+    const x = car.x + car.direction * velocity * dt
+    const side = car.direction < 0 ? 'right' : 'left'
+    if (yielding && (control !== 'equal' || side === 'right')) record('yield', side, index)
+    if (inPath && Math.abs(x - previous.x) < halfConflict) {
+      record('collision', side, index)
+      collision = true
+    }
+    return { ...car, speed: velocity, x, yielding }
+  })
   let outcome: State['outcome'] = 'driving'
   if (collision) outcome = 'collision'
   else if (z <= scenario.finishZ) outcome = 'finished'
   else if (tick >= HZ * scenario.timeLimitSeconds) outcome = 'timeout'
   return {
-    world: 'street', x: previous.x, heading: 0, tick, z, speed, pedal, brake, trafficX, trafficSpeed, look: input.look, gaze: gazeTarget(input), outcome,
-    signal: input.signal ?? previous.signal, eventTick: previous.eventTick ?? (mustBrake || collision ? tick : null),
+    ...previous, tick, z, speed, pedal, brake, traffic, look: input.look, gaze, outcome,
+    signal: input.signal ?? previous.signal, stoppedAtLine, sawLeft, sawRight, events, eventTick: events[0]?.tick ?? null,
   }
 }

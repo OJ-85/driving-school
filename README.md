@@ -10,6 +10,8 @@ Harjoitusvalinnan **Liikkeellelähtö ja peruutus** avaa suljetun radan. A ja D 
 
 **Liikkeellelähtö tien reunasta** alkaa Koivukadun pysäköintitaskusta. Tarkista peili ja vasen katve, näytä vasenta vilkkua Z-näppäimellä ja valitse sopiva väli takaa tulevaan autoon. Ohjaa A- ja D-näppäimillä. X näyttää oikeaa vilkkua. Saman vilkkunäppäimen uusi painallus sammuttaa vilkun. Lähdön palaute erittelee havainnoinnin, suuntamerkin ja liikenteen häiriöt. Uusinnassa voit valita tapahtuman kellonajan.
 
+Risteysharjoituksissa voit myös ylittää tyhjän tasa-arvoisen risteyksen, ylittää vilkkaan kadun kärkikolmion takaa tai lähestyä STOP-risteystä, jossa aita peittää näkyvyyden vasemmalle. STOP-tehtävässä ruudulla näkyy etäisyys auton keulasta pysäytysviivaan. Pysähtyminen ja risteävän liikenteen väistäminen arvioidaan erikseen.
+
 ## Kehitys
 
 Asenna Node.js 24 ja aja projektihakemistossa:
@@ -31,6 +33,7 @@ playwright-cli run-code --filename tests/browser-flow.js
 playwright-cli run-code --filename tests/browser-mirrors.js
 playwright-cli run-code --filename tests/browser-practice.js
 playwright-cli run-code --filename tests/browser-departure.js
+playwright-cli run-code --filename tests/browser-junctions.js
 playwright-cli run-code --filename tests/browser-performance.js
 playwright-cli close
 ```
