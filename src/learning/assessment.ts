@@ -4,6 +4,7 @@ import { roadScenarios } from '../content/road-scenarios'
 import type { Session } from '../sim/replay'
 import { junctionRules, junctions, scenario } from '../sim/intersection'
 import { crossings } from '../sim/crossing'
+import { nightRoad } from '../sim/night-road'
 import type { ClosePass } from '../sim/collisions'
 import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
@@ -49,6 +50,7 @@ function schoolRule(key: keyof typeof schoolZone.rules, cautionSpeed = schoolZon
 
 export function eventsFor(s: Session): RatedEvent[] {
   switch (s.world) {
+    case 'night-road': return s.events.map(e => rated(e.tick,nightRoad.rules[e.rule]))
     case 'exam-road': {
       const events = s.events.map(e => {
         const rule = e.rule === 'stop' ? junctionRules.stop : e.rule === 'yield' || e.rule === 'contact' || e.rule === 'nearMiss'
@@ -118,6 +120,7 @@ type Strengths = Partial<Record<Area, string>>
 // These goals also determine which exercises the learner can find for each area.
 export function skillGoals(s: Session): Strengths {
   switch (s.world) {
+    case 'night-road': return { ...nightRoad.scenarios[s.variant].goals }
     case 'exam-road': return { ...examVariants[s.variant].goals }
     case 'course': return { ...drills[s.variant].goals }
     case 'street': return { ...junctions[s.junction].goals }
@@ -141,6 +144,7 @@ function completedSkills(s: Session): Strengths {
 }
 
 function suggestedPractice(s: Session, area: Area) {
+  if (s.world === 'night-road') return nightRoad.scenarios[s.variant].id
   if (s.world === 'school') return schoolZone.scenarios[s.variant].id
   if (s.world === 'course' && s.drill !== 'combined') return drills[s.variant].id
   if (s.world === 'crossing') return crossings.scenarios[s.crossing].id

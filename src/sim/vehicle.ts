@@ -7,6 +7,8 @@ export type Gear = 'P' | 'R' | 'N' | 'D'
 export type Signal = 'off' | 'left' | 'right'
 export type CabinAction = 'door' | 'belt' | 'seat-low' | 'seat-middle' | 'seat-high' | 'finish'
 export interface Input {
+  highBeam?: boolean
+  spotHazard?: boolean
   cabin?: CabinAction
   gas: boolean
   brake: boolean

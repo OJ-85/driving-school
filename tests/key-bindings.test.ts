@@ -17,6 +17,11 @@ describe('driving key bindings', () => {
     '{"version":1,"keys":{"pause":"Tab"}}'])('recovers a usable layout from %s', raw => {
     expect(readBindings(raw)).toEqual(defaultKeys)
   })
+  it('keeps older H and F assignments when adding the night controls', () => {
+    const keys = readBindings(JSON.stringify({version:1,keys:{gas:'KeyH',brake:'KeyF'}}))
+    expect(keys).toMatchObject({gas:'KeyH',brake:'KeyF'})
+    expect(new Set(Object.values(keys)).size).toBe(actions.length)
+  })
   it('distinguishes top-row digits, keypad digits and arrow keys in instructions', () => {
     expect([defaultLabel('park'), keyName('Numpad5'), defaultLabel('gas'), keyName('Space')]).toEqual(['5','Num 5','↑','Välilyönti'])
   })

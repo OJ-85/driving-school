@@ -6,6 +6,7 @@ import { reconstruct, type Recording, type Session } from '../sim/replay'
 import { gazeLabels, observationLog } from '../sim/observation'
 import { departure } from '../sim/departure'
 import { crossings } from '../sim/crossing'
+import { nightRoad } from '../sim/night-road'
 import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
 import { roundabout, roundaboutRoute } from '../sim/roundabout-road'
@@ -49,6 +50,16 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     item.append(title, tip)
     list.append(item)
     list.hidden = false
+  }
+  if (final.world === 'night-road') {
+    el('feedback-title').textContent = final.outcome === 'timeout' ? 'Maantieosuus jäi kesken' :
+      final.events.length ? 'Pimeän ajon palaute' : 'Turvallinen kohtaaminen pimeässä'
+    el('feedback-body').textContent = final.spottedTick === null ? 'Jalankulkijan havaintoa ei kirjattu.' :
+      'Havaitsit jalankulkijan ajassa ' + seconds(final.spottedTick) + '.'
+    el('feedback-tip').textContent = 'Uusinnan havaintovalikosta voit siirtyä valojen vaihtoon ja kirjattuun havaintoon.'
+    source.href = nightRoad.url
+    source.textContent = nightRoad.source
+    return
   }
   if (final.world === 'exam-road') {
     el('feedback-title').textContent = final.outcome === 'finished' ? 'Saavuit varikolle' : 'Koereitti keskeytyi'
@@ -226,6 +237,7 @@ export function createReview(redraw: () => void) {
     const frame = frames[index]
     const ruts = frame.world === 'course' && frame.cornerRun?.ruts
     el('timestamp').textContent = seconds(index) + ' / ' + seconds(frames.length - 1) + (ruts ? ' · Urapohjalla ' + ruts.onFloor + '/4 rengasta' : '')
+    if (frame.world === 'night-road') el('timestamp').textContent += frame.highBeam ? ' · Kaukovalot' : ' · Lähivalot'
     play.textContent = playing ? 'Pysäytä' : 'Toista'
     camera.textContent = driver ? 'Vaihda yläkuvaan' : 'Vaihda ohjaamoon'
     redraw()
@@ -272,11 +284,18 @@ export function createReview(redraw: () => void) {
       const end = frames[frames.length - 1]
       recording = record
       assessment = savedReport ?? assess(end)
-      const checks = observationLog(frames)
-      observations.replaceChildren(new Option(checks.length ? 'Siirry havaintoon…' : 'Ei kirjattuja havaintoja', ''))
-      for (const { tick, gaze } of checks) {
-        observations.add(new Option(seconds(tick) + ' · ' + gazeLabels[gaze], String(tick)))
+      const checks = observationLog(frames).map(({tick,gaze}) => ({tick,label:gazeLabels[gaze] as string}))
+      if (end.world === 'night-road') {
+        for (const [i,frame] of frames.entries()) {
+          const previous = frames[i-1]
+          if (frame.world !== 'night-road' || previous?.world !== 'night-road') continue
+          if (frame.highBeam !== previous.highBeam) checks.push({tick:i,label:frame.highBeam ? 'Kaukovalot' : 'Lähivalot'})
+          if (i === frame.spottedTick) checks.push({tick:i,label:'Jalankulkija havaittu'})
+        }
+        checks.sort((a,b) => a.tick-b.tick)
       }
+      observations.replaceChildren(new Option(checks.length ? 'Siirry havaintoon…' : 'Ei kirjattuja havaintoja', ''))
+      for (const {tick,label} of checks) observations.add(new Option(seconds(tick) + ' · ' + label,String(tick)))
       observations.disabled = !checks.length
       timeline.max = String(frames.length - 1)
       const brakeJump = end.eventTick === null && end.world === 'course' && end.braking?.startTick != null

@@ -1,0 +1,29 @@
+{
+  "formatVersion": 1,
+  "map": { "id": "koivula-night-road", "street": "Metsätie", "halfWidth": 3.5, "limit": 60, "sign": { "x": 4.7, "z": 91 } },
+  "weather": "summer-dry",
+  "seed": 85,
+  "spawn": { "x": 1.75, "z": 115, "speed": 11 },
+  "traffic": {
+    "oncoming": { "x": -1.75, "z": -105, "speed": 12 },
+    "walker": { "x": 3.85, "z": -60, "speed": 1.1 }
+  },
+  "triggers": { "finishZ": -83, "timeLimitSeconds": 90, "glareDistance": 82, "dippedSight": 32, "highSight": 85 },
+  "scenarios": {
+    "meeting": {
+      "id": "metsatie-night-meeting",
+      "title": "Kohtaaminen pimeällä maantiellä",
+      "brief": "Aja valaisematonta Metsätietä. Vaihda lähivaloille ennen kuin häikäiset vastaantulijaa. Ilmoita havainto, kun näet heijastimettoman jalankulkijan pientareella.",
+      "goals": {
+        "Muiden huomioiminen": "Kohtasit vastaantulijan lähivaloilla.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Havaitsit jalankulkijan ennen sivuutusta."
+      }
+    }
+  },
+  "rules": {
+    "glare": { "title": "Kaukovalot häikäisivät vastaantulijaa", "tip": "Vaihda lähivaloille ajoissa ja pidä ne kytkettyinä kohtaamiseen asti.", "section": "49 §", "area": "Muiden huomioiminen", "severity": "vakava virhe" },
+    "missed": { "title": "Jalankulkija jäi havaitsematta", "tip": "Sovita nopeus näkyvyyteen ja seuraa myös tien oikeaa reunaa.", "section": "Harjoituksen havaintotehtävä", "area": "Liikennetilanteiden ennakointi ja hallinta", "severity": "virhe" }
+  },
+  "source": "Tieliikennelaki 729/2018, 5 ja 49 §",
+  "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+}
