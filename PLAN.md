@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Päätön simulaatioajo (1.8).** Node-komento ajaa valitun skenaarion vakiosyötteellä tai tilaan reagoivalla agentilla. Kehittäjä voi tallentaa ajon, toistaa selaimen virheraportin valittuun askeleeseen ja tarkistaa odotetun tuloksen automaattisesti. Koereitin vertailuajo ja sen uusinta päättyvät samaan pysäköintiin ja arvioon. Seuraava viipale aloittaa tieverkon yhteisen kaista- ja liittymämallin Koivukadun risteyksestä (4.1 ja 4.2).
+**Koivukadun ja Lehmustien liittymä (osat 4.1 ja 4.2).** Neljä risteysharjoitusta käyttävät kahden kadun kaistaverkkoa. Verkon solmut, katujen leveydet ja nopeusrajoitukset määräävät ajoratojen geometrian, liikenteen tulokaistat ja havainnoinnin tarkistusrajan. Ohjaamo ja kehittäjäkartta näyttävät samasta lähteestä piirretyt tiemerkinnät. Seuraavaksi oikean ja vasemman käännöksen harjoitukset liitetään verkkoon ja ohjattavan auton ajoradan rajat johdetaan sen geometriasta.
+
+**Päätön simulaatioajo (1.8).** Node-komento ajaa valitun skenaarion vakiosyötteellä tai tilaan reagoivalla agentilla. Kehittäjä voi tallentaa ajon, toistaa selaimen virheraportin valittuun askeleeseen ja tarkistaa odotetun tuloksen automaattisesti. Koereitin vertailuajo ja sen uusinta päättyvät samaan pysäköintiin ja arvioon.
 
 **Kehittäjänäkymä (1.7).** Kehittäjä voi avata kartan parametrilla `?debug=1`, seurata liikkujien päätöksiä ja paikantaa ajopalautteen tapahtumat simulaatioaskeleen tarkkuudella. Kartta toimii myös uusinnassa.
 

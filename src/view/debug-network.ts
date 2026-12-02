@@ -1,5 +1,7 @@
 import type { Session } from '../sim/replay'
 import { bodyPoint, type Pose } from '../sim/vehicle'
+import { approachMarkings } from '../content/road-network'
+import { junctionNetwork } from '../content/road-scenarios'
 import { junctions, lineZ } from '../sim/intersection'
 import { crossings } from '../sim/crossing'
 import { course, gateCones } from '../sim/practice'
@@ -49,6 +51,13 @@ export function debugNetwork(s: Session) {
     }
     for (const at of route.crosswalks) rect('mark', 0, 0, 8.2, crossings.map.depth, roadPose(at))
     yard(false, roadPose(depotOrigin, depotX))
+  } else if (s.world === 'street') {
+    for (const surface of junctionNetwork.surfaces) rect('road', 0, 0, surface.width, surface.length, surface)
+    for (const mark of junctionNetwork.markings) rect('mark', 0, 0, mark.width, mark.length, mark)
+    const control = junctions[s.junction].control
+    const width = junctionNetwork.player.street.width/2
+    const x = junctionNetwork.player.to.x
+    for (const polygon of approachMarkings(control, width, lineZ)) shape('mark', polygon.map(p => point(x+p.x, p.z)))
   } else if (s.world === 'roundabout') {
     for (let i = 0; i < 4; i++) {
       const arm = { ...origin, heading: i * Math.PI / 2 }
@@ -70,7 +79,6 @@ export function debugNetwork(s: Session) {
   } else {
     road([point(0,-122.5),point(0,122.5)], 8.2)
     road([point(-122.5,0),point(122.5,0)], 8.2)
-    if (s.world === 'street' && junctions[s.junction].control !== 'equal') shape('mark', [point(0,lineZ),point(4.1,lineZ)], 0.4)
     if (s.world === 'cycle-turn') road([point(cycleTurn.map.trackX,-100),point(cycleTurn.map.trackX,100)], 2)
     if (s.world === 'departure') {
       const { roadEdge, outerEdge, nearZ, farZ } = departure.map.bay

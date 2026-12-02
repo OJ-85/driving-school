@@ -1,5 +1,6 @@
 import junctionFile from './junctions.json'
 import crossingFile from './crossings.json'
+import { containsLanePoint, importJunction } from './road-network'
 import { courseFile, readCourseScenarios } from './course-scenarios'
 import departure from './curb-departure.json'
 import cycleTurn from './cycle-turn.json'
@@ -12,6 +13,7 @@ import { indexScenarios, nonnegative, requireField, text, type RoadScenario, typ
 export type { FileVariant } from './scenario-file'
 
 export { junctionFile, crossingFile, school as schoolFile }
+export const junctionNetwork = importJunction(junctionFile.map)
 export const steeredFiles = { departure, 'cycle-turn': cycleTurn, 'left-turn': leftTurn, 'narrow-street': narrowStreet, roundabout }
 export type SteeredWorld = keyof typeof steeredFiles
 
@@ -100,15 +102,17 @@ export function readRoadScenarios(junctions = junctionFile, crossings = crossing
   const courseById = readCourseScenarios(courseMap, ids)
   const junctionById = indexFile(junctions, 'koivula-junction', ids)
   const crossingById = indexFile(crossings, 'koivula-crosswalk', ids)
-  const { lineZ, entryZ } = junctions.map
-  requireField(Number.isFinite(lineZ) && Number.isFinite(entryZ) && junctions.spawn.z > lineZ && lineZ >= entryZ && entryZ > junctions.triggers.finishZ, 'koivula-junction.map.lineZ/entryZ')
+  const network = junctions.map === junctionFile.map ? junctionNetwork : importJunction(junctions.map)
+  requireField(containsLanePoint(network.player, junctions.spawn) && junctions.spawn.z > network.lineZ, 'koivula-junction.spawn')
+  requireField(containsLanePoint(network.through, {x:junctions.spawn.x, z:junctions.triggers.finishZ}), 'koivula-junction.triggers.finishZ')
   for (const variant of Object.values(junctions.scenarios)) {
     requireField(['equal', 'B5', 'B6'].includes(variant.control), variant.id + '.control')
     requireField(typeof variant.obstructed === 'boolean' && typeof variant.checkBothSides === 'boolean', variant.id + '.obstructed/checkBothSides')
     requireField(Array.isArray(variant.traffic), variant.id + '.traffic')
     for (const car of variant.traffic) {
-      requireField(car.kind === 'car' && Number.isFinite(car.x) && car.x !== 0 && Number.isFinite(car.z)
-        && nonnegative(car.speed) && nonnegative(car.spawnSpread), variant.id + '.traffic')
+      const lane = network.crossTraffic.find(path => containsLanePoint(path, car))
+      requireField(car.kind === 'car' && !!lane && nonnegative(car.speed) && nonnegative(car.spawnSpread) &&
+        containsLanePoint(lane, {x:car.x - lane.dx*car.spawnSpread, z:car.z}), variant.id + '.traffic')
     }
   }
   const { centerZ, depth, vanX, vanZ, vanLength } = crossings.map
