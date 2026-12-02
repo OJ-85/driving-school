@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Asuntoalueen merkkikirjasto (5.1).** Harjoitusvalikossa voi selata 44 merkkikuvaa kuudessa ryhmässä. Kiertoliittymän, suojatien, pyörätien, koulun ja risteysten tienvarsimerkit sekä koeajon nopeusrajoitukset käyttävät samoja Väyläviraston CC0-kuvia. Seuraava viipale tuo kohtaamismerkkien B3 ja B4 etuajo-oikeuden osaksi kapean kadun harjoitusta (5.2 ja 6.2).
+**Kohtaamismerkit kapealla kadulla (5.2 ja 6.2).** Pihlajakadulla voi harjoitella samaa kohtaamista kummankin merkin suunnasta. B3-suunnasta saapuva kuljettaja tarkistaa, että vastaantulija antaa tilaa. B4-suunnassa liian aikainen sivuuttaminen tallentuu uusintaan, kun vastaantuleva joutuu jarruttamaan. Kehittäjäkartta näyttää merkit ja vastaantulijan odotuksen. Seuraava etuajo-oikeusharjoitus käsittelee merkkejä B1 ja B2 peräkkäisissä risteyksissä.
+
+**Asuntoalueen merkkikirjasto (5.1).** Harjoitusvalikossa voi selata 44 merkkikuvaa kuudessa ryhmässä. Kiertoliittymän, suojatien, pyörätien, koulun ja risteysten tienvarsimerkit sekä koeajon nopeusrajoitukset käyttävät samoja Väyläviraston CC0-kuvia.
 
 **Koeajon reitti varikolle (4.7).** Pelaaja voi avata kuuden kadun reittiluettelon ennen lähtötarkastusta. Tieverkosta laskettu reitti määrää katujen järjestyksen, matkan varikolle, puheohjeet, kohtaamispaikat ja pysäytysruudun sijainnin. Lyhyen koeajon pituus on 7,68 km.
 

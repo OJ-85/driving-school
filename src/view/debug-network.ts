@@ -16,6 +16,7 @@ interface MapGeometry {
   width: number // Metres. A zero width denotes a filled polygon.
 }
 export type MapShape = MapGeometry | {kind:'speed-limit', points:[Point], width:0, limit:number}
+  | {kind:'meeting-sign', points:[Point], width:0, code:'B3'|'B4'}
 const origin = { x: 0, z: 0, heading: 0 }
 const point = (x: number, z: number) => ({ x, z })
 
@@ -90,6 +91,9 @@ export function debugNetwork(s: Session) {
     street(ground)
     for (const {x,z,limit} of ground.signs) shapes.push({kind:'speed-limit', points:[{x,z}], width:0, limit})
     if (s.world === 'narrow-street') {
+      const signs = narrowRoad.meetings.get(s.scenarioId)
+      if (signs) for (const {code,x,z} of [signs.player,signs.oncoming])
+        shapes.push({kind:'meeting-sign',points:[{x,z}],width:0,code})
       for (const car of narrowRoad.parked) rect('obstacle', 0, 0, car.width, car.length, car)
     }
   }

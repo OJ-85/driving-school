@@ -8,6 +8,7 @@ import { crossings } from '../sim/crossing'
 import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
 import { roundabout } from '../sim/roundabout-road'
+import { narrowRoad } from '../content/road-scenarios'
 import { narrowStreet } from '../sim/narrow-street'
 import { drills, missingChecks } from '../sim/practice'
 
@@ -82,8 +83,12 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     el('feedback-body').textContent = clean ? 'Annoit vastaantulevalle tilaa, säilytit sivuvaran ja palasit omalle puolellesi.'
       : final.outcome === 'timeout' ? 'Pysäköityjen autojen sivuuttaminen jäi kesken.' : 'Tarkastele tapahtumahetkellä autojen etäisyyksiä ja ajolinjaasi.'
     el('feedback-tip').textContent = ''
+    const meeting = narrowRoad.meetings.get(final.scenarioId)
+    if (meeting && clean) el('feedback-body').textContent = meeting.player.code === 'B3'
+      ? 'Arvioit kohtaamistilan B3-merkin kohdalla ja palasit turvallisesti omalle puolellesi.'
+      : 'Noudatit B4-merkin väistämisvelvollisuutta ja palasit turvallisesti omalle puolellesi.'
     source.href = narrowStreet.url
-    source.textContent = narrowStreet.source
+    source.textContent = narrowStreet.source + (meeting ? ' sekä merkit B3 ja B4' : '')
     return
   }
   if (final.world === 'roundabout') {

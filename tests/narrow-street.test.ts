@@ -2,6 +2,11 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
 import { approachingLastCar, behindParkedRow, narrowStreet, narrowStreetSteering, shouldWaitForOncoming, startNarrowStreet, stepNarrowStreet, type NarrowStreetState } from '../src/sim/narrow-street'
 import { newRecording, reconstruct } from '../src/sim/replay'
+import { eventsFor } from '../src/learning/assessment'
+import { packReplay, unpackReplay } from '../src/learning/history'
+import { narrowRoad } from '../src/content/road-scenarios'
+import { debugNetwork } from '../src/view/debug-network'
+import { debugTraffic } from '../src/view/debug-traffic'
 import { neutral, type Input } from '../src/sim/vehicle'
 
 beforeAll(prepareCollisions)
@@ -11,12 +16,12 @@ function checkTraffic(s: NarrowStreetState): Input['check'] {
   if (approachingLastCar(s)) return s.backMirror ? 'shoulder-right' : 'mirror-right'
 }
 
-function drive(waitForOncoming: boolean, indicate: boolean, observe = true) {
-  let s = startNarrowStreet(85)
-  const record = newRecording(85, narrowStreet.scenarios.standard.id)
+function drive(waitForOncoming: boolean, indicate: boolean, observe = true, variant = narrowStreet.scenarios.standard, seed = 85) {
+  let s = startNarrowStreet(seed,variant)
+  const record = newRecording(seed,variant.id)
   let started = false, indicatedReturn = false
   while (s.outcome === 'driving') {
-    const wait = waitForOncoming && s.oncomingZ - 2.2 < s.z + 2.2 && !started
+    const wait = waitForOncoming && !started && shouldWaitForOncoming(s)
     const input: Input = { ...neutral, brake: wait, gas: !wait, steer: wait ? 0 : narrowStreetSteering(s) }
     if (observe) input.check = checkTraffic(s)
     if (!wait && !started) {
@@ -131,5 +136,66 @@ describe('meeting on a narrow residential street', () => {
       expect(wrong.outcome).toBe('off-route')
       expect(wrong.events.map(e => e.rule)).toContain(rule)
     }
+  })
+})
+
+describe('priority signs at the narrowing', () => {
+  const {priority, yield:giveWay} = narrowStreet.scenarios
+  it.each([5,85,9000])('holds the B4 car outside the narrowing and releases it after a clean B3 pass, seed %i', seed => {
+    const {s,record} = drive(true,true,true,priority,seed)
+    expect(s).toMatchObject({outcome:'finished',events:[]})
+    const frames = reconstruct(unpackReplay(packReplay(record))) as NarrowStreetState[]
+    expect(frames.at(-1)).toEqual(s)
+    const hold = frames.findIndex(f => f.yieldingAtSign && !f.oncomingSpeed)
+    expect(hold).toBeGreaterThan(0)
+    expect(frames[hold].oncomingZ+2.2).toBeLessThan(narrowRoad.meetings.get(priority.id)!.oncoming.z)
+    expect(debugTraffic(frames[hold])[0].action).toContain('Odottaa B4')
+    const clear = frames.findIndex((f,i) => i>hold && !f.yieldingAtSign)
+    expect(clear).toBeGreaterThan(hold+60)
+    expect(frames.slice(hold,clear).every(f => f.oncomingZ === frames[hold].oncomingZ)).toBe(true)
+    expect(frames[clear].returning).toBe(true)
+    expect(frames[clear].oncomingSpeed).toBeGreaterThan(0)
+  })
+
+  it('lets the learner yield at B4 and identifies a forced brake when the learner does not yield', () => {
+    const safe = drive(true,true,true,giveWay)
+    expect(safe.s).toMatchObject({outcome:'finished',events:[]})
+    expect(reconstruct(safe.record).at(-1)).toEqual(safe.s)
+    const rush = drive(false,true,true,giveWay)
+    const errors = eventsFor(rush.s).filter(e => e.section.includes('B4'))
+    expect(errors).toHaveLength(1)
+    const frames = reconstruct(unpackReplay(packReplay(rush.record))) as NarrowStreetState[]
+    expect(frames[errors[0].tick]).toMatchObject({braking:true,events:[{rule:'signedYield'}]})
+    expect(frames.at(-1)).toEqual(rush.s)
+    expect(rush.s.outcome).toBe('collision')
+    const farAway = {...startNarrowStreet(85,giveWay),oncomingZ:-160}
+    expect(shouldWaitForOncoming(farAway)).toBe(false)
+  })
+
+  it('keeps an oncoming car moving when the B3 learner stops before entering', () => {
+    let s = startNarrowStreet(85,priority)
+    const startZ = s.oncomingZ
+    while (s.oncomingZ < s.z+5 && s.tick < 1500) s = stepNarrowStreet(s,{...neutral,brake:true})
+    expect(s.oncomingZ).toBeGreaterThan(s.z+4.4)
+    expect(s.oncomingZ).toBeGreaterThan(startZ)
+    expect(s).toMatchObject({outcome:'driving',events:[]})
+  })
+
+  it('warns a B3 learner and records a conflict if the other car is already in the narrowing', () => {
+    const approach = {...startNarrowStreet(85,priority),oncomingZ:-11}
+    expect(shouldWaitForOncoming(approach)).toBe(true)
+    const s = stepNarrowStreet({...approach,x:-1.05,z:0},neutral)
+    expect(s.events).toContainEqual({tick:1,rule:'blockedPass',parkedIndex:undefined})
+    expect(s.yieldingAtSign).toBe(false)
+    expect(eventsFor(s).find(e => e.section.includes('B3'))).toBeDefined()
+  })
+
+  it.each([[priority,'B3','B4'],[giveWay,'B4','B3']] as const)('faces each sign toward its own approach', (variant,player,other) => {
+    const layout = narrowRoad.meetings.get(variant.id)!
+    expect(layout.player).toMatchObject({code:player,yaw:0})
+    expect(layout.oncoming).toMatchObject({code:other,yaw:Math.PI})
+    const signs = debugNetwork(startNarrowStreet(85,variant)).filter(shape => shape.kind === 'meeting-sign')
+    expect(signs.map(s => s.code)).toEqual([player,other])
+    expect(debugNetwork(startNarrowStreet()).some(shape => shape.kind === 'meeting-sign')).toBe(false)
   })
 })

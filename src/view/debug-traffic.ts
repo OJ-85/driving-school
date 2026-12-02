@@ -50,7 +50,10 @@ export function debugTraffic(s: Session) {
       break
     case 'cycle-turn': car('Pyöräilijä', cycleTurn.map.trackX, s.cyclistZ, 0, -1, s.cyclistSpeed, s.yielding); break
     case 'departure': car('Takaa tuleva', s.trafficX, s.trafficZ, 0, -1, s.trafficSpeed, s.trafficBraking); break
-    case 'narrow-street': car('Vastaantuleva', s.oncomingX, s.oncomingZ, 0, 1, s.oncomingSpeed, s.braking); break
+    case 'narrow-street':
+      car('Vastaantuleva', s.oncomingX, s.oncomingZ, 0, 1, s.oncomingSpeed, s.braking)
+      if (s.yieldingAtSign) actors[0].action = s.oncomingSpeed > 0 ? 'Hidastaa B4-merkin kohdalla' : 'Odottaa B4-merkin kohdalla'
+      break
     case 'roundabout':
       add('Kiertoliittymän auto', s.braking ? 'Väistää liittyvää autoa' : 'Seuraa kiertoliittymän ajolinjaa', circulatingPose(s.trafficDistance),
         [0.5,1,1.5,2].map(t => circulatingPose(s.trafficDistance + t*s.trafficSpeed)), s.braking)

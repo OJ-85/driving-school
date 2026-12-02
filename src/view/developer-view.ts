@@ -64,14 +64,18 @@ export function createDeveloperView(redraw: () => void) {
       points.forEach((p,i) => { const {x,y} = screen(p); if (i) ctx.lineTo(x,y); else ctx.moveTo(x,y) })
     }
     for (const shape of shapes) {
-      if (shape.kind === 'speed-limit') {
+      if (shape.kind === 'speed-limit' || shape.kind === 'meeting-sign') {
         const {x,y} = screen(shape.points[0])
         ctx.save()
-        ctx.beginPath(); ctx.arc(x,y,9,0,Math.PI*2)
-        ctx.fillStyle = '#ffe27b'; ctx.fill()
-        ctx.lineWidth = 2; ctx.strokeStyle = '#aa342a'; ctx.stroke()
+        const priority = shape.kind === 'meeting-sign' && shape.code === 'B3'
+        ctx.beginPath()
+        if (priority) ctx.rect(x-9,y-9,18,18)
+        else ctx.arc(x,y,9,0,Math.PI*2)
+        ctx.fillStyle = priority ? '#17569a' : '#ffe27b'; ctx.fill()
+        ctx.lineWidth = 2; ctx.strokeStyle = priority ? '#ffffff' : '#aa342a'; ctx.stroke()
         ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-        ctx.fillStyle = '#172328'; ctx.fillText(String(shape.limit),x,y)
+        ctx.fillStyle = priority ? '#ffffff' : '#172328'
+        ctx.fillText(shape.kind === 'speed-limit' ? String(shape.limit) : shape.code,x,y)
         ctx.restore()
         continue
       }

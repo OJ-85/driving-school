@@ -18,6 +18,8 @@ function straightRoad(map: StraightMap, boundaries: number[], limits: number[], 
   return {...network, lanes}
 }
 
+interface MeetingSign { code:'B3'|'B4', x:number, z:number, yaw:number }
+
 export function readNarrowRoad(file: typeof narrowFile) {
   const {map, spawn} = file
   const road = straightRoad(map, [], [map.limit], false)
@@ -32,13 +34,26 @@ export function readNarrowRoad(file: typeof narrowFile) {
   requireField(map.parkedZ.length > 0 && map.parkedZ.every((z,i,row) =>
     containsLanePoint(lane, {x:parkedX-0.9,z}) && z+4.4 < spawn.z && z-4.4 > file.triggers.finishZ &&
     (!i || row[i-1]-z > 4.4)), map.id + '.map.parkedZ')
+  const locations = map.meetingSigns
+  if (locations) requireField(locations.playerZ < spawn.z-2.2 && locations.playerZ > map.parkedZ[0]+2.2 &&
+    locations.oncomingZ < map.parkedZ[map.parkedZ.length-1]-2.2 && locations.oncomingZ > map.northZ, map.id+'.map.meetingSigns')
+  const meetings = new Map<string,{player:MeetingSign,oncoming:MeetingSign}>()
   for (const variant of Object.values(file.scenarios)) {
+    const code = variant.meetingControl ?? 'unsigned'
+    requireField(code === 'unsigned' || code === 'B3' || code === 'B4',variant.id+'.meetingControl')
+    if (code !== 'unsigned') {
+      requireField(!!locations,map.id+'.map.meetingSigns')
+      meetings.set(variant.id,{
+        player:{code,x:lane.width+0.55,z:locations.playerZ,yaw:0},
+        oncoming:{code:code === 'B3' ? 'B4' : 'B3',x:-opposing.width-0.55,z:locations.oncomingZ,yaw:Math.PI},
+      })
+    }
     requireField(Array.isArray(variant.traffic) && variant.traffic.every(car =>
       containsLanePoint(opposing, {x:car.x-0.9,z:car.z-car.spawnSpread-2.2}) &&
       containsLanePoint(opposing, {x:car.x+0.9,z:car.z+2.2})), variant.id + '.traffic')
   }
   const parked = map.parkedZ.map(z => ({x:parkedX,z,width:1.8,length:4.4,heading:0}))
-  return {...road, lane, parked, signs:[{x:lane.width+0.55,z:spawn.z-8,limit:lane.street.limit}]}
+  return {...road, lane, parked, meetings, signs:[{x:lane.width+0.55,z:spawn.z-8,limit:lane.street.limit}]}
 }
 
 export function readSchoolRoad(file: typeof schoolFile) {
