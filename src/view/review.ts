@@ -14,6 +14,7 @@ import { narrowRoad } from '../content/road-scenarios'
 import { narrowStreet } from '../sim/narrow-street'
 import { drills, missingChecks } from '../sim/practice'
 import { showStoppingComparison } from './stopping-comparison'
+import { stoppingDistanceSource } from '../content/braking-surfaces'
 
 import { schoolZone } from '../sim/school-zone'
 
@@ -197,8 +198,8 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
         const speed = decimal(run.startSpeed * 3.6)
         body.textContent = `${drills[final.variant].summary} Ennen jarrua ${decimal(run.beforeBrake)} m. Jarrutusmatka nopeudesta ${speed} km/h oli ${decimal(run.afterBrake)} m.`
         el('feedback-tip').textContent = 'Pelissä jarruvoima kasvaa poljinta painettaessa.'
-        source.textContent = 'Liikenneturva · Pysähtymismatka'
-        source.href = 'https://extrat.liikenneturva.fi/pysahtymismatka-auto/fi/'
+        source.textContent = stoppingDistanceSource.title
+        source.href = stoppingDistanceSource.url
         source.hidden = false
       }
       return

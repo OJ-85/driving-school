@@ -6,13 +6,14 @@ async root => {
     await page.goto(root.url())
     await page.locator('#exercise-filters summary').click()
     await page.locator('#exercise-topic').selectOption('Kaarreharjoitus')
+    const cornerExercises = await page.locator('#exercise option').allTextContents()
     await page.locator('#open-theory').click()
     const visualAnswers = {'Pitääkö sinun':0,'Saatko tässä':1,'Onko jalankulkijalle':0,
       'Mihin muutokseen':1,'Mikä aiheuttaa':0,'Kuka voi':2}
     const assert = (ok,msg) => { if (!ok) throw Error(msg) }
     const seen = new Set(), kinds = {}, prompt = page.locator('#theory-question')
     const missed = new Map()
-    const textPrompts = []
+    const textPrompts = [], readingTitles = new Set()
     let tookDrive = false
     async function answer(correctLabel) {
       const text = await prompt.textContent()
@@ -32,6 +33,12 @@ async root => {
       assert(await page.locator('#theory-drive').isVisible() === wrong,'Unexpected exercise recommendation')
       assert(/§|liite/.test(await page.locator('#theory-law').textContent()),'Missing legal feedback')
       assert((await page.locator('#theory-reason').textContent()).length > 20,'Missing explanation')
+      const reading = page.locator('#theory-reading a')
+      if (await reading.isVisible()) {
+        assert((await reading.innerText()).length > 0,'Missing reading title')
+        assert((await reading.getAttribute('href')).startsWith('https://'),'Reading link is unavailable')
+        readingTitles.add(await reading.innerText())
+      }
       if (correctLabel) assert(!wrong,'Retry rejected the displayed solution')
       return wrong ? solution : null
     }
@@ -69,7 +76,8 @@ async root => {
         const name = (await page.locator('#theory-drive').innerText()).split(' · ')[1]
         await page.locator('#theory-drive').click()
         assert(await page.locator('#title').innerText() === name,'Wrong recommended exercise')
-        assert(await page.locator('#exercise-topic').inputValue() === '','Filter hid the recommended exercise')
+        const expectedTopic = cornerExercises.includes(name) ? 'Kaarreharjoitus' : ''
+        assert(await page.locator('#exercise-topic').inputValue() === expectedTopic,'Incorrect recommended exercise filter')
         await page.locator('#primary').click()
         await page.locator('#stage').filter({hasText:'Harjoitus käynnissä'}).waitFor()
         await page.keyboard.press('Escape')
@@ -130,6 +138,6 @@ async root => {
     await page.locator('#theory-description[open]').waitFor()
     assert((await page.locator('#theory-media-status').innerText()).includes('sanallisen kuvauksen'),'Missing fallback')
     await answer()
-    return {kinds,textPrompts,score,retry,saved,accessibleFallback:true}
+    return {kinds,textPrompts,readingTitles:[...readingTitles],score,retry,saved,accessibleFallback:true}
   } finally { await context.close() }
 }

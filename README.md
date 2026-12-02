@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Nopeutta ja keliä käsittelevät teoriakysymykset yhdistävät pysähtymismatkan, turvavälin, pidon ja valojen käytön käytännön ajoharjoituksiin. Pysähtymismatkan laskutehtävien palautteesta pääset samaan Liikenneturvan laskuriin, johon jarrutusradan vertailu perustuu.
+
 Teoriaharjoituksessa voit harjoitella esimerkiksi pysähtymispaikan valintaa STOP-risteyksessä, pyöräilijän väistämistä käännyttäessä ja suojatien eteen pysähtyneen auton sivuuttamista. Palautteen lakiviite kertoo myös liikennemerkin tunnuksen, kun vastaus perustuu merkkiin.
 
 Väärän teoriavastauksen palautteesta voit avata aiheeseen liittyvän ajoharjoituksen. Kun palaat harjoitusvalintaan, **Jatka teoriaharjoitusta** vie takaisin saman kysymyksen palautteeseen. Kierros säilyy ajoharjoituksen ajan samassa välilehdessä.
