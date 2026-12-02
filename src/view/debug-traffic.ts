@@ -1,0 +1,74 @@
+import type { Session } from '../sim/replay'
+import { HZ, bodyPoint } from '../sim/vehicle'
+import { circulatingPose } from '../sim/roundabout-road'
+import { cycleTurn } from '../sim/cycle-turn'
+import { leftTurn } from '../sim/left-turn'
+import { crossings } from '../sim/crossing'
+import { childrenAt } from '../sim/school-zone'
+import { examFile, examVariants } from '../content/exam-scenarios'
+import { roadPose, route } from '../sim/exam-road'
+import { visibleOncoming } from '../sim/exam-route'
+import type { Point } from './debug-network'
+
+export interface TrafficIntent {
+  name: string
+  action: string
+  position: Point
+  path: Point[] // Direction along the intended route at the frame's current speed.
+  waiting: boolean
+}
+
+export function debugTraffic(s: Session) {
+  const actors: TrafficIntent[] = []
+  function add(name: string, action: string, position: Point, path: Point[], waiting = false) {
+    actors.push({ name, action, position, path, waiting })
+  }
+  function car(name: string, x: number, z: number, dx: number, dz: number, speed: number, braking: boolean, following = false) {
+    const action = braking ? (speed > 0 ? 'Jarruttaa oman auton vuoksi' : 'Odottaa omaa autoa') :
+      following ? 'Säilyttää välin edellä ajavaan' : speed > 0 ? 'Jatkaa ajolinjaa' : 'Paikallaan'
+    add(name, action, {x,z}, [{x:x+2*speed*dx, z:z+2*speed*dz}], braking || following || speed === 0)
+  }
+  function walker(name: string, at: (x: number) => Point, x: number, speed: number, waiting: boolean, activated: boolean) {
+    const moving = activated && !waiting && x > -5.4 && speed > 0
+    const action = moving ? 'Ylittää suojatietä' : waiting ? 'Odottaa auton väistämistä' : x <= -5.4 ? 'Ylitys päättynyt' : 'Odottaa'
+    add(name, action, at(x), moving ? [at(Math.max(-5.4, x - 2*speed))] : [], !moving)
+  }
+  function pupils(clock: number, children: Parameters<typeof childrenAt>[1], locate: (p: Point) => Point) {
+    const next = childrenAt(clock + 2*HZ, children)
+    childrenAt(clock, children).forEach((p, i) => {
+      const walking = clock > 0 && clock / HZ >= children[i].startDelay && p.x > children[i].x - children[i].walkDistance && children[i].speed > 0
+      add('Koululainen ' + (i+1), walking ? 'Kävelee kohti reunakiveä' : 'Odottaa jalkakäytävällä', locate(p),
+        walking ? [locate(next[i])] : [], !walking)
+    })
+  }
+  switch (s.world) {
+    case 'street':
+      s.traffic.forEach((a,i) => car('Risteävä auto ' + (i+1), a.x, a.z, a.direction, 0, a.speed, a.yielding, a.following))
+      break
+    case 'left-turn':
+      s.traffic.forEach((a,i) => car('Vastaantuleva ' + (i+1), leftTurn.map.laneX, a.z, 0, 1, a.speed, a.brakingForPlayer, a.brakingForLead))
+      break
+    case 'cycle-turn': car('Pyöräilijä', cycleTurn.map.trackX, s.cyclistZ, 0, -1, s.cyclistSpeed, s.yielding); break
+    case 'departure': car('Takaa tuleva', s.trafficX, s.trafficZ, 0, -1, s.trafficSpeed, s.trafficBraking); break
+    case 'narrow-street': car('Vastaantuleva', s.oncomingX, s.oncomingZ, 0, 1, s.oncomingSpeed, s.braking); break
+    case 'roundabout':
+      add('Kiertoliittymän auto', s.braking ? 'Väistää liittyvää autoa' : 'Seuraa kiertoliittymän ajolinjaa', circulatingPose(s.trafficDistance),
+        [0.5,1,1.5,2].map(t => circulatingPose(s.trafficDistance + t*s.trafficSpeed)), s.braking)
+      break
+    case 'crossing':
+      walker('Jalankulkija', x => ({x, z:crossings.map.centerZ}), s.walkerX, s.walkSpeed, s.waitingForCar, true)
+      break
+    case 'school': pupils(s.walkingTicks, s.children, p => p); break
+    case 'exam-road': {
+      visibleOncoming(s).forEach((a,i) => add('Vastaantuleva ' + (i+1), a.speed > 0 ? 'Seuraa vastaantulevaa kaistaa' : 'Paikallaan',
+        a, [1,2].map(t => roadPose(a.at - t*a.speed, a.lateral)), a.speed === 0))
+      s.walkers.forEach((w,i) => walker('Jalankulkija ' + (i+1), x => roadPose(w.at, x), w.x, w.speed, w.waitingForCar,
+        s.distance >= w.at - examFile.triggers.walkStartDistance))
+      const gate = roadPose(route.schoolGate)
+      pupils(s.schoolTicks, examVariants[s.variant].traffic.children, p => bodyPoint(gate, p.x, p.z))
+      break
+    }
+    case 'course': break
+  }
+  return actors
+}

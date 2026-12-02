@@ -13,6 +13,7 @@ export interface DepartureState extends DriveFrame, Vehicle, Indicators {
   trafficCruise: number
   trafficZ: number
   trafficSpeed: number
+  trafficBraking: boolean
   mirrorChecked: boolean
   shoulderChecked: boolean
   movingSince: number | null
@@ -25,7 +26,7 @@ export function startDeparture(variant: FileVariant<typeof departure> = departur
   return {
     world: 'departure', scenarioId: variant.id, ...departure.spawn, heading: 0, tick: 0, gaze: 'forward',
     gear: 'D', steering: 0, pedal: 0, brake: 0, signal: 'off', cancellationArmed: false,
-    trafficX: actor.x, trafficCruise: actor.speed, trafficZ: actor.z, trafficSpeed: actor.speed, mirrorChecked: false, shoulderChecked: false,
+    trafficX: actor.x, trafficCruise: actor.speed, trafficZ: actor.z, trafficSpeed: actor.speed, trafficBraking: false, mirrorChecked: false, shoulderChecked: false,
     movingSince: null, events: [], exit: null, eventTick: null, outcome: 'driving',
   }
 }
@@ -83,6 +84,6 @@ export function stepDeparture(prev: DepartureState, input: Input, version: 1 | 2
   else if (tick >= HZ * departure.triggers.timeLimitSeconds) outcome = 'timeout'
   return {
     ...prev, ...car, ...lights, tick, gaze, mirrorChecked, shoulderChecked, movingSince, events,
-    trafficZ, trafficSpeed, outcome, exit, eventTick: events[0]?.tick ?? (exit ? tick : null),
+    trafficZ, trafficSpeed, trafficBraking: mustBrake, outcome, exit, eventTick: events[0]?.tick ?? (exit ? tick : null),
   }
 }

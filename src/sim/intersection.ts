@@ -24,6 +24,7 @@ interface CrossCar {
   cruiseSpeed: number
   direction: -1 | 1
   yielding: boolean
+  following: boolean
 }
 export interface State extends DriveFrame {
   world: 'street'
@@ -46,7 +47,7 @@ export function start(seed = junctionFile.seed, junction: Junction = 'right'): S
     pedal: 0, brake: 0, look: 0, gaze: 'forward', signal: 'off',
     traffic: cars.map(car => ({
       x: car.x + Math.sign(car.x) * sample * car.spawnSpread, z: car.z,
-      direction: car.x > 0 ? -1 : 1, speed: car.speed, cruiseSpeed: car.speed, yielding: false,
+      direction: car.x > 0 ? -1 : 1, speed: car.speed, cruiseSpeed: car.speed, yielding: false, following: false,
     })),
     events: [], eventTick: null, stoppedAtLine: false, sawLeft: false, sawRight: false, outcome: 'driving',
   }
@@ -98,7 +99,7 @@ export function step(previous: State, input: Input, useRapier = true): State {
       record('collision', side, index)
       collision = true
     }
-    return { ...car, speed: velocity, x, yielding }
+    return { ...car, speed: velocity, x, yielding, following }
   })
   let outcome: State['outcome'] = 'driving'
   if (collision) outcome = 'collision'
