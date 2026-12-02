@@ -3,6 +3,7 @@ import { crossingRoad, departureRoad, junctionNetwork, roundaboutNetwork, roadSc
 import { junctions, scenario, type State } from '../sim/intersection'
 import { course, drills, type CourseVariant } from '../sim/practice'
 import { narrowStreet, narrowStreetSteering, behindParkedRow, approachingLastCar, shouldWaitForOncoming, type NarrowStreetState } from '../sim/narrow-street'
+import { roundaboutNavigation } from '../sim/roundabout-navigation'
 import { roundaboutSteering } from '../sim/roundabout-road'
 import type { RoundaboutState } from '../sim/roundabout'
 import type { LeftTurnState } from '../sim/left-turn'
@@ -59,7 +60,7 @@ const steeredTemplates = {
   roundabout: {
     kind: 'Kiertoliittymäharjoitus', area: 'Asuntoalue',
     scene: roundaboutNetwork.ring.name + ' · yksikaistainen kiertoliittymä',
-    finished: 'Toinen poistumisliittymä saavutettu', collision: 'Osuma kiertoliittymässä',
+    finished: 'Reitin poistumisliittymä saavutettu', collision: 'Osuma kiertoliittymässä',
     review: 'Tarkastele liittymisväliä ja katso, missä kohdassa näytit poistumismerkin.', other: 'Ympyrässä ajava',
   },
   'narrow-street': {
@@ -136,13 +137,7 @@ export function turnCue(s: CycleTurnState | LeftTurnState, key: KeyLabel = defau
 export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel) {
   const steer = roundaboutSteering(s)
   const guide = steer > 0 ? `Ohjaa oikealle (${key('steerRight')}).` : steer < 0 ? `Ohjaa vasemmalle (${key('steerLeft')}).` : 'Vapauta ohjaus.'
-  const instruction = {
-    approach: 'Väistä ympyrässä ajavaa ja liity vapaaseen väliin.',
-    ring: 'Kierrä saareketta vastapäivään ensimmäisen liittymän ohi.',
-    'past-first': `Ensimmäinen liittymä ohitettu. Näytä oikeaa vilkkua (${key('signalRight')}) ja poistu toisesta liittymästä (${roundaboutNetwork.exit.outgoing.street.name}).`,
-    exit: `Suorista auto oikealle kaistalle (${roundaboutNetwork.exit.outgoing.street.name}).`,
-  }[s.phase]
-  return guide + ' ' + instruction
+  return guide + ' ' + roundaboutNavigation(s,key('signalRight')).instruction
 }
 
 export function narrowStreetCue(s: NarrowStreetState, key: KeyLabel = defaultLabel) {

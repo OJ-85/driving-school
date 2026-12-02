@@ -1,7 +1,9 @@
+import { roundaboutNavigation, type RoundaboutVoice } from '../sim/roundabout-navigation'
 import type { MediaPreferences } from '../controls/media-preferences'
 import { routeVoiceCue, type VoiceCue } from '../sim/exam-route'
 import type { Session } from '../sim/replay'
 
+type DrivingCue = VoiceCue | RoundaboutVoice
 const voiceFiles = import.meta.glob<string>('../audio/fi/*.mp3', { eager: true, import: 'default', query: '?url&no-inline' })
 
 // Audio follows the simulation. It never advances its clock or changes a recording.
@@ -10,8 +12,8 @@ export function createDriveAudio(settings: () => MediaPreferences) {
   let master: GainNode | undefined
   let speech: AudioBufferSourceNode | undefined
   let revision = 0, lastBeat = -1
-  let lastCue: VoiceCue | undefined
-  const clips = new Map<VoiceCue, Promise<AudioBuffer>>()
+  let lastCue: DrivingCue | undefined
+  const clips = new Map<DrivingCue, Promise<AudioBuffer>>()
   function volume() {
     if (master && context) master.gain.setTargetAtTime(settings().volume / 100, context.currentTime, 0.015)
   }
@@ -36,7 +38,7 @@ export function createDriveAudio(settings: () => MediaPreferences) {
     lastCue = undefined
     lastBeat = -1
   }
-  async function speak(cue: VoiceCue) {
+  async function speak(cue: DrivingCue) {
     stopSpeech()
     const audio = context, target = master, expected = revision
     if (!audio || !target || !settings().volume) return
@@ -78,7 +80,11 @@ export function createDriveAudio(settings: () => MediaPreferences) {
     preview() { activate(); void speak('start') },
     drive(state: Session) {
       const prefs = settings()
-      const cue = state.world === 'exam-road' && prefs.navigation && prefs.volume ? routeVoiceCue(state) : undefined
+      let cue: DrivingCue | undefined
+      if (prefs.navigation && prefs.volume) {
+        if (state.world === 'exam-road') cue = routeVoiceCue(state)
+        if (state.world === 'roundabout') cue = roundaboutNavigation(state).voice
+      }
       if (cue && cue !== lastCue) void speak(cue)
       // Discard a delayed fetch when the car has already passed the instruction.
       if (!cue && lastCue && !speech) stopSpeech()

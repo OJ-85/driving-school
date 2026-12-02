@@ -29,7 +29,7 @@ export const steeredFiles = { departure, 'cycle-turn': cycleTurn, 'left-turn': l
 export type SteeredWorld = keyof typeof steeredFiles
 
 type RoadFile<V extends Record<string, RoadScenario>> = ScenarioFile<V> & {
-  triggers: { finishZ: number } | { finishX: number }
+  triggers: { finishZ: number } | { finishX: number } | { finishDistance:number }
 }
 
 function indexFile<V extends Record<string, RoadScenario>>(file: RoadFile<V>, mapId: string, ids: Set<string>) {
@@ -38,6 +38,8 @@ function indexFile<V extends Record<string, RoadScenario>>(file: RoadFile<V>, ma
   if (mapId === 'koivula-left-turn' || mapId === 'koivula-cycle-turn') {
     const direction = mapId === 'koivula-left-turn' ? -1 : 1
     requireField('finishX' in triggers && Number.isFinite(triggers.finishX) && direction * (triggers.finishX - spawn.x) > 0, mapId + '.triggers.finishX')
+  } else if (mapId === 'koivula-roundabout') {
+    requireField('finishDistance' in triggers && nonnegative(triggers.finishDistance), mapId + '.triggers.finishDistance')
   } else {
     requireField('finishZ' in triggers && Number.isFinite(triggers.finishZ) && triggers.finishZ < spawn.z, mapId + '.triggers.finishZ')
   }

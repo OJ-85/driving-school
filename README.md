@@ -6,7 +6,7 @@ Avaa **Edistyminen → Koehistoria** nähdäksesi aiemmat koeajosi ja montako ol
 
 **Asetukset → Opettaja** määrää, mitä ajon aikana näytetään. Oletuksena opettaja kertoo harjoituksessa havaitusta virheestä ja antaa toimintaohjeen. Voit rajata huomautukset vakaviin virheisiin ja vaaratilanteisiin tai kytkeä ne pois. Valinta säilyy selaimessa. Kaikki kirjatut tapahtumat löytyvät ajopalautteesta.
 
-**Asetukset** tallentaa tähän selaimeen kuvan ja peilien laadun, äänenvoimakkuuden sekä ajonäppäimet. Automaattinen kuvanlaatu keventää näkymää, jos peli jää ajon aikana toistuvasti alle 30 kuvan sekuntinopeuden. Voit kytkeä vilkun äänen ja koeajon puheohjeet erikseen pois päältä. Koeajon reittiohjeet näkyvät myös tekstinä.
+**Asetukset** tallentaa tähän selaimeen kuvan ja peilien laadun, äänenvoimakkuuden sekä ajonäppäimet. Automaattinen kuvanlaatu keventää näkymää, jos peli jää ajon aikana toistuvasti alle 30 kuvan sekuntinopeuden. Voit kytkeä vilkun äänen ja puhutut reittiohjeet erikseen pois päältä. Koeajon ja kiertoliittymän reittiohjeet näkyvät myös tekstinä.
 
 Avaa **Skenaariot → Suodata harjoituksia**, kun haluat harjoitella tiettyä aihetta tai arvioitavaa osa-aluetta. Esimerkiksi suojatieharjoituksista ennakointia arvioidaan tehtävässä, jossa pysähtynyt pakettiauto peittää näkyvyyden. **Tyhjennä suodattimet** palauttaa koko valikoiman.
 
@@ -57,7 +57,7 @@ npm run dev
 
 `npm test` ajaa simulaation Vitestillä ilman selainta. `npm run build` tarkistaa TypeScript-tyypit ja tuottaa staattisen sivuston hakemistoon `dist/`.
 
-Skenaario ja sääntöviite ovat hakemistossa `src/content/`. Ydin `src/sim/intersection.ts` laskee jokaisen 1/60 sekunnin askeleen selaimesta riippumatta. Koeajon puheohjeiden tekstit ovat tiedostossa `src/content/route-voice.json`. Niitä vastaavat MP3-tiedostot hakemistossa `src/audio/fi/` on tuotettu Microsoft Heidi -puheäänellä.
+Skenaario ja sääntöviite ovat hakemistossa `src/content/`. Ydin `src/sim/intersection.ts` laskee jokaisen 1/60 sekunnin askeleen selaimesta riippumatta. Koeajon puheohjeiden tekstit ovat tiedostossa `src/content/route-voice.json` ja kiertoliittymän ohjeet tiedostossa `src/content/roundabout-voice.json`. Niitä vastaavat MP3-tiedostot hakemistossa `src/audio/fi/` on tuotettu Microsoft Heidi -puheäänellä.
 
 ### Päätön ajo ja uusinta
 
@@ -102,7 +102,7 @@ Liikkeellelähdössä ja kapealla kadulla yhdelle autolle annetaan `x`, `z` ja `
 
 Suljetun radan kartta ja viisi harjoitusta ovat [practice-course.json](src/content/practice-course.json)-tiedostossa. Kartta sisältää reunat, ruudut, kartiot ja järjestyksessä ajettavat portit. Radan `traffic` on tyhjä lista. Harjoituksen `task` valitsee lähtötarkastuksen (`inspection`), pysäytyksen (`stop`), porttiajon (`steering`), peruutuspysäköinnin (`reverse`) tai pysäytyksen ja peruutuksen yhdistelmän (`combined`). Tehtävä päättyy, kun sen tavoite täyttyy tai kartan aikaraja ylittyy. Auto aloittaa pysäköitynä. Valitse `startAt`-arvoksi kartan lähtöpaikka (`"spawn"`), pysäytysruutu (`"stopBay"`) tai koordinaatit, esimerkiksi `{"x":0,"z":5}`. Harjoitusvalikko näyttää jokaisen variantin. Lisää `lesson`-objekti, jossa on vapaa tuntinumero `number` ja oppimistavoite `goal`, jos harjoitus kuuluu myös opetuspolkuun.
 
-Kiertoliittymän `map.arms` määrittää neljän haaran kadunnimen, leveyden, pituuden ja nopeusrajoituksen. `flareStart` ja `flareEnd` mitataan ympyrän keskipisteestä. Niiden välillä ajoradan kumpikin puoli levenee enintään `extraWidth` metriä. `yieldDistance` sijoittaa väistämisviivan ja merkit levennykselle. Pelaajan reitti kulkee etelästä toiseen poistumisliittymään pohjoiseen. Ympyrässä ajava auto poistuu itään.
+Kiertoliittymän `map.arms` määrittää neljän haaran kadunnimen, leveyden, pituuden ja nopeusrajoituksen. `flareStart` ja `flareEnd` mitataan ympyrän keskipisteestä. Niiden välillä ajoradan kumpikin puoli levenee enintään `extraWidth` metriä. `yieldDistance` sijoittaa väistämisviivan ja merkit levennykselle. Pelaaja saapuu etelästä. Harjoituksen `destination` valitsee itäisen (`east`), pohjoisen (`north`) tai läntisen (`west`) poistumishaaran. Reitinhaku seuraa kaistaverkon ajosuuntia. Valittu reitti määrää ohjausohjeet ja puhutun poistumisnumeron. `triggers.finishDistance` kertoo maaliviivan etäisyyden ympyrän keskipisteestä valitulla poistumishaaralla. Oppitunti 8 käyttää toista poistumishaaraa. Harjoitusvalikossa voi ajaa kaikki kolme reittiä. Ympyrässä ajava auto poistuu itään.
 
 Pihlajakadun ja Koulukadun suorat kadut käyttävät samaa tieverkon tuojaa kuin Koivukadun liittymä. Kartan `southZ` ja `northZ` ovat kadun päät, `roadHalfWidth` on etäisyys keskilinjalta reunakivelle ja `pavementWidth` on jalkakäytävän leveys. Pihlajakadulla `parkedKerbGap` mitataan pysäköidyn auton kyljestä reunakiveen. Ajokaistojen välissä ei ole maalattua keskiviivaa.
 
@@ -139,6 +139,7 @@ playwright-cli run-code --filename tests/browser-crossings.js
 playwright-cli run-code --filename tests/browser-turns.js
 playwright-cli run-code --filename tests/browser-turn-contacts.js
 playwright-cli run-code --filename tests/browser-roundabout.js
+playwright-cli run-code --filename tests/browser-roundabout-navigation.js
 playwright-cli run-code --filename tests/browser-narrow-street.js
 playwright-cli run-code --filename tests/browser-school-zone.js
 playwright-cli run-code --filename tests/browser-scenario-filters.js

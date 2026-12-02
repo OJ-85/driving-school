@@ -66,8 +66,35 @@ export function readRoundaboutNetwork(file: typeof roundaboutFile) {
   const [approach,firstExit,exit] = arms
   requireField(containsLanePoint(approach.incoming, {x:spawn.x-0.9,z:spawn.z+2.2}) &&
     containsLanePoint(approach.incoming, {x:spawn.x+0.9,z:spawn.z-2.2}) && spawn.z-2.2 > flareStart, map.id + '.spawn')
-  requireField(containsLanePoint(exit.outgoing, {x:exit.pathX,z:triggers.finishZ}) && triggers.finishZ < -flareStart, map.id + '.triggers.finishZ')
+  type Segment = typeof approach.entry | typeof approach.exit | typeof approach.ringSegment
+  const connections: Segment[] = [...circulation, ...arms.flatMap(arm => [arm.entry, arm.exit])]
+  function plan(destination: string) {
+    const target = arms.find(arm => arm.id === destination)
+    requireField(!!target && target !== approach, map.id + '.destination')
+    requireField(triggers.finishDistance > flareStart && containsLanePoint(target.outgoing,
+      target.toWorld(-target.pathX,triggers.finishDistance)), map.id + '.triggers.finishDistance')
+    // Search in the direction of travel. A mouth on the far side cannot be reached by going backwards around the ring.
+    const start = approach.entry.from.id, end = target.exit.to.id
+    const queue = [start], visited = new Map<string,Segment>()
+    for (let i=0; i<queue.length && !visited.has(end); i++) {
+      for (const edge of connections) {
+        if (edge.from.id !== queue[i] || edge.to.id === start || visited.has(edge.to.id)) continue
+        visited.set(edge.to.id,edge)
+        queue.push(edge.to.id)
+      }
+    }
+    requireField(visited.has(end),map.id+'.destination')
+    const segments: Segment[] = []
+    for (let node=end; node!==start;) {
+      const edge = visited.get(node)!
+      segments.unshift(edge)
+      node = edge.from.id
+    }
+    return {target,segments,exitNumber:segments.length-1}
+  }
+  const routes = new Map<string,ReturnType<typeof plan>>()
   for (const variant of Object.values(file.scenarios)) {
+    routes.set(variant.id,plan(variant.destination))
     requireField(Array.isArray(variant.traffic) && variant.traffic.length === 1 && variant.traffic.every(car =>
       nonnegative(car.distance) && nonnegative(car.spawnSpread) && car.distance+car.spawnSpread <= (Math.PI+Math.PI/4)*laneRadius), variant.id+'.traffic')
   }
@@ -87,5 +114,5 @@ export function readRoundaboutNetwork(file: typeof roundaboutFile) {
     const [dx,dz] = axes[arm.index]
     return front.x*dz-front.z*dx < 0 ? arm.outgoing.street : ring
   }
-  return {...network,arms,approach,firstExit,exit,circulation,ring,signs,streetAt}
+  return {...network,arms,approach,firstExit,exit,circulation,ring,signs,streetAt,routes}
 }

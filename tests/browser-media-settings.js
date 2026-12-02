@@ -81,7 +81,7 @@ async root => {
     await button('Asetukset').click()
     await page.evaluate(() => { window.slowGraphics = false })
     await dialog.getByLabel('Vilkun ääni').check()
-    await dialog.getByLabel('Puhutut reittiohjeet koeajossa').uncheck()
+    await dialog.getByLabel('Puhutut reittiohjeet').uncheck()
     await close()
     await button('Jatka ajoa').click()
     await page.waitForFunction(() => window.soundProbe.ticks >= 2)

@@ -78,6 +78,6 @@ it('rejects unusable geometry and seeds outside the circulating lane', () => {
   rejects('map', f => { f.map.yieldDistance = f.map.outerRadius })
   rejects('map.arms.east', f => { f.map.arms.east.length = 5 })
   rejects('spawn', f => { f.spawn.x = -2 })
-  rejects('triggers.finishZ', f => { f.triggers.finishZ = -90 })
+  rejects('triggers.finishDistance', f => { f.triggers.finishDistance = 90 })
   rejects('traffic', f => { f.scenarios.standard.traffic[0].spawnSpread = 70 })
 })
