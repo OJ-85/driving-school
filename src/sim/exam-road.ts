@@ -1,7 +1,7 @@
-import route from '../content/exam-route.json'
+import { examFile } from '../content/exam-scenarios'
 import { bodyPoint, type Pose } from './vehicle'
 
-export { route }
+export const route = { ...examFile.map, finish: examFile.triggers.depotAt }
 
 // Chainage is measured along the road centre. Each bend is a circular arc
 // tangent to the straights on either side, so position and heading stay continuous.

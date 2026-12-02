@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Harjoitusradan skenaariotiedosto (osa 1.5).** Lähtötarkastus, pysäytys, porttiajo, peruutus ja yhdistetty pysäköintitehtävä jakavat saman ratakartan. Variantilla voi olla oma lähtöpaikka, palaute, arviointitavoitteet ja paikka opetuspolussa. Radan rajat, ruudut, kartiot, lähtötila ja porttien järjestys tarkistetaan julkaisukäännöksessä. Seuraavana on koereitin skenaariotiedosto.
+**Koereitin skenaariotiedosto (1.5).** Kiinteä koeajo valitsee tieosuuden versioidusta tiedostosta. Katujen puheohjeet, lähtötila, suojateillä liikkuvat jalankulkijat, koululaiset, vastaantulevat autot, tavoitteet ja varikolle saapuminen luetaan reitin tiedoista. Tallenteen tunnus säilyttää alkuperäisen variantin. Seuraava viipale tuo kehittäjänäkymään tieverkon, liikkujien aikeet ja arviointitapahtumat (1.7).
+
+**Harjoitusradan skenaariotiedosto (osa 1.5).** Lähtötarkastus, pysäytys, porttiajo, peruutus ja yhdistetty pysäköintitehtävä jakavat saman ratakartan. Variantilla voi olla oma lähtöpaikka, palaute, arviointitavoitteet ja paikka opetuspolussa. Radan rajat, ruudut, kartiot, lähtötila ja porttien järjestys tarkistetaan julkaisukäännöksessä.
 
 **Kouluympäristön skenaariotiedosto (osa 1.5).** Koulukadun rajoitusalue, lasten lähtöpaikat ja kävely sekä tilannenopeuden arviointialueet luetaan kartan ja valitun harjoituksen tiedoista. Uusinta käyttää tallennettua siementä.
 

@@ -26,7 +26,7 @@ import { assess, eventsFor } from './learning/assessment'
 import { roadCue } from './sim/exam-route'
 import { route, streetIndex } from './sim/exam-road'
 import { examRoadLesson } from './view/exercises'
-import { examAttempt, examStages, examVerdict, type ExamAttempt, type ExamStageResult } from './learning/exam'
+import { examAttempt, examRoute, examStages, examStageTitle, examVerdict, type ExamAttempt, type ExamStageResult } from './learning/exam'
 import { createSelfAssessment, showExamReport } from './view/exam'
 
 const el = (id: string) => document.getElementById(id)!
@@ -97,7 +97,7 @@ const history = createDriveHistory((record, report, tick) => {
   el('play').focus()
 }, path.openStandalone, examHistory.open)
 function exerciseTitle(id: string) {
-  return exerciseChoices.find(item => item.id === id)?.title ?? examStages.find(stage => stage.id === id)?.title ?? id
+  return exerciseChoices.find(item => item.id === id)?.title ?? examStageTitle(id) ?? id
 }
 const issueDialog = createIssueReporter(() => {
   if (mode === 'replay') {
@@ -105,8 +105,8 @@ const issueDialog = createIssueReporter(() => {
     return { view: el('stage').textContent || 'Uusinta', runs: [{ ...run, title: exerciseTitle(run.record.scenarioId) }] }
   }
   if (exam && mode === 'result') {
-    return { view: 'Koeajon palaute', runs: exam.map(({ record, assessment }, index) => ({
-      title: examStages[index].title, record, tick: record.inputs.length, events: assessment.events,
+    return { view: 'Koeajon palaute', runs: exam.map(({ record, assessment }) => ({
+      title: examStageTitle(record.scenarioId) ?? record.scenarioId, record, tick: record.inputs.length, events: assessment.events,
     })) }
   }
   const view = !el('scene-error').hidden ? '3D-näkymän avaaminen epäonnistui' : el('stage').textContent || 'Harjoitus'
@@ -166,7 +166,7 @@ function show(next: Mode, preloadPhysics = true) {
   const driving = next === 'drive' || next === 'paused'
   const visible = next === 'replay' ? review.state : state
   const lesson = visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
-    : visible.world === 'course' ? practiceLesson(visible.variant) : visible.world === 'exam-road' ? examRoadLesson : visible.world === 'school' ? schoolLesson(visible.variant) : steeredLessons.get(visible.scenarioId)!
+    : visible.world === 'course' ? practiceLesson(visible.variant) : visible.world === 'exam-road' ? examRoadLesson(visible.variant) : visible.world === 'school' ? schoolLesson(visible.variant) : steeredLessons.get(visible.scenarioId)!
   el('open-history').hidden = next !== 'ready' && next !== 'result'
   el('open-settings').hidden = next === 'replay'
   const manualSteering = 'gear' in state
@@ -232,13 +232,13 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
     showExamReport(stages, currentAttempt!, index => {
       review.open(stages[index].record)
       show('replay')
-      el('title').textContent = examStages[index].title
+      el('title').textContent = examStageTitle(stages[index].record.scenarioId) ?? stages[index].record.scenarioId
       el('play').focus()
     })
   } else if (next === 'ready' && !stages.length) {
     el('details').hidden = true
     el('title').textContent = 'Lyhyt koeajo'
-    el('description').textContent = 'Tarkasta auto ja aja Koivulan läpi varikolle. Asuntoalueen reitti on 7,7 km ja kestää noin 15 minuuttia. Lopuksi peruutat ruutuun. Saat yhteisen palautteen ajon jälkeen. Vaaratilanne keskeyttää ajon.'
+    el('description').textContent = examRoute.overview
     primary.textContent = 'Aloita koeajo'
   } else if (next === 'ready' || next === 'drive') {
     el('title').textContent = stage.title

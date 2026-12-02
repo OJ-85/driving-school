@@ -10,12 +10,14 @@ import { roundaboutSigns } from './roundabout-signs'
 import { createCycleway } from './cycleway'
 import { course, gateCones } from '../sim/practice'
 import { departure } from '../sim/departure'
-import { crossings, walkingPedestrian } from '../sim/crossing'
+import { crossings } from '../sim/crossing'
 import { bodyPoint } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
 import { createMirrors } from './mirrors'
 import { roadLabel } from './road-label'
 import { examScenery } from './exam-road'
+import { examVariants } from '../content/exam-scenarios'
+import { visibleOncoming } from '../sim/exam-route'
 import { roadPose, route } from '../sim/exam-road'
 
 type View = 'overview' | 'driver' | 'above'
@@ -219,8 +221,6 @@ function pedestrian(coat = 0xab5a32, sleeve = 0xa45b38) {
   return { person, limbs }
 }
 
-const examChildren = schoolZone.scenarios.standard.traffic.map(child => ({ ...child, speed: 0.53 }))
-
 function schoolGround() {
   const ground = new T.Group()
   const edge = schoolZone.map.roadHalfWidth
@@ -407,7 +407,26 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let school: ReturnType<typeof schoolGround> | undefined
   let cycleway: ReturnType<typeof createCycleway> | undefined
   let examRoad: ReturnType<typeof examScenery> | undefined
-  let pupils: ReturnType<typeof pedestrian>[] = []
+  const pupils: ReturnType<typeof pedestrian>[] = []
+  const walkers: ReturnType<typeof pedestrian>[] = []
+  function examPerson(pool: typeof pupils, index: number, x: number, z: number, rotation: number, stride: number) {
+    let model = pool[index]
+    const child = pool === pupils
+    if (!model) {
+      const coat = index % 2 ? 0x458fa2 : 0xe8a33a
+      model = child ? pedestrian(coat, coat) : pedestrian()
+      if (child) model.person.scale.setScalar(0.78)
+      pool[index] = model
+      examRoad!.group.add(model.person)
+    }
+    model.person.visible = true
+    model.person.position.set(x, child ? 0.09 : 0, z)
+    model.person.rotation.y = rotation
+    for (const { hip, shoulder, side } of model.limbs) {
+      hip.rotation.x = side * stride * 0.38
+      shoulder.rotation.x = -side * stride * 0.34
+    }
+  }
   const crossingProps = new Map<string, T.Group>()
   const { person, limbs } = pedestrian()
   scene.add(person)
@@ -470,47 +489,22 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       if (!examRoad) {
         examRoad = examScenery(() => crossingFurniture(false), () => batchWorld(courseMarkings(false)))
         scene.add(examRoad.group)
-        pupils = examChildren.map((_, i) => {
-          const coat = i % 2 ? 0x458fa2 : 0xe8a33a
-          const child = pedestrian(coat, coat)
-          child.person.scale.setScalar(0.78)
-          examRoad!.group.add(child.person)
-          return child
-        })
       }
       examRoad.update(state.distance)
+      for (const model of pupils) model.person.visible = false
+      for (const model of walkers) model.person.visible = false
       const gate = roadPose(route.schoolGate)
-      childrenAt(state.schoolTicks, examChildren).forEach(({x, z, stride}, i) => {
-        const child = pupils[i]
-        const position = bodyPoint(gate, x + 0.5, z - schoolZone.map.gateZ)
-        child.person.position.set(position.x, 0.09, position.z)
-        child.person.rotation.y = Math.PI / 2 - gate.heading
-        for (const {hip, shoulder, side} of child.limbs) {
-          hip.rotation.x = side * stride * 0.38
-          shoulder.rotation.x = -side * stride * 0.34
-        }
+      childrenAt(state.schoolTicks, examVariants[state.variant].traffic.children).forEach(({x, z, stride}, i) => {
+        const position = bodyPoint(gate, x, z)
+        examPerson(pupils, i, position.x, position.z, Math.PI / 2 - gate.heading, stride)
       })
-      const nearest = route.crosswalks.findIndex(at => Math.abs(at-state.distance) < 150)
-      person.visible = nearest >= 0
-      if (person.visible) {
-        const offset = nearest < state.crossing ? -5.4 : nearest === state.crossing ? state.walkerX : walkingPedestrian.x
-        const point = roadPose(route.crosswalks[nearest], offset)
-        person.position.set(point.x, 0, point.z)
-        person.rotation.y = Math.PI / 2 - point.heading
-        const stride = Math.sin((walkingPedestrian.x - offset) * 5.8)
-        for (const { hip, shoulder, side } of limbs) {
-          hip.rotation.x = side * stride * 0.38
-          shoulder.rotation.x = -side * stride * 0.34
-        }
+      let visibleWalkers = 0
+      for (const walker of state.walkers) {
+        if (Math.abs(walker.at - state.distance) >= 150) continue
+        const point = roadPose(walker.at, walker.x)
+        examPerson(walkers, visibleWalkers++, point.x, point.z, Math.PI / 2 - point.heading, Math.sin((walker.startX - walker.x) * 5.8))
       }
-      const travelled = state.tick * 7 / 60
-      const first = Math.ceil((state.distance + travelled - 180 - 320) / 420)
-      for (let n = first; n <= first+1; n++) {
-        const at = n*420 + 180 - travelled
-        if (at < -80 || at > route.finish-65 || Math.abs(state.distance-at) > 320) continue
-        const point = roadPose(at, -1.8)
-        showCar(n-first, point.x, point.z, Math.PI - point.heading)
-      }
+      visibleOncoming(state).forEach((point, i) => showCar(i, point.x, point.z, Math.PI - point.heading))
     } else if (state.world === 'street') {
       for (const [i, actor] of state.traffic.entries()) {
         showCar(i, actor.x, actor.z, -actor.direction * Math.PI / 2)

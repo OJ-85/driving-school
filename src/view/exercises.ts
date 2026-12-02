@@ -1,3 +1,4 @@
+import { examFile, examVariants, type ExamVariant } from '../content/exam-scenarios'
 import { junctionFile, roadScenarios, steeredFiles } from '../content/road-scenarios'
 import { junctions, scenario, type State } from '../sim/intersection'
 import { course, drills, type CourseVariant } from '../sim/practice'
@@ -12,11 +13,11 @@ import type { DepartureState } from '../sim/departure'
 import { schoolText, schoolZone, type SchoolVariant } from '../sim/school-zone'
 import { defaultLabel, type KeyLabel } from '../controls/bindings'
 
-export const examRoadLesson = {
-  title: 'Koivulan koereitti', kind: 'Koeajo', place: 'Koivukatu', area: 'Asuntoalue',
-  scene: 'Koivulan kiinteä koereitti varikolle', brief: 'Aja Koivukadulta varikolle.',
-  finished: 'Varikko saavutettu', collision: 'Koeajo keskeytyi',
-  review: 'Tarkastele ajonopeuttasi ja tapahtumia reitin varrella.', other: 'Vastaantuleva liikenne',
+export function examRoadLesson(variant: ExamVariant) {
+  const { title, brief } = examVariants[variant]
+  return { title, brief, kind: 'Koeajo', place: examFile.map.street, area: 'Asuntoalue', scene: title,
+    finished: 'Varikko saavutettu', collision: 'Koeajo keskeytyi',
+    review: 'Tarkastele ajonopeuttasi ja tapahtumia reitin varrella.', other: 'Vastaantuleva liikenne' }
 }
 
 export function schoolLesson(key: SchoolVariant) {

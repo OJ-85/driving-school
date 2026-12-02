@@ -7,7 +7,7 @@ import leftTurn from './left-turn.json'
 import roundabout from './roundabout.json'
 import narrowStreet from './narrow-street.json'
 import school from './school-zone.json'
-import exam from './exam-route.json'
+import { examFile, readExamScenarios } from './exam-scenarios'
 import { indexScenarios, nonnegative, requireField, text, type RoadScenario, type ScenarioFile } from './scenario-file'
 export type { FileVariant } from './scenario-file'
 
@@ -94,9 +94,9 @@ function indexSchool(file: typeof school, ids: Set<string>) {
   return byId
 }
 
-export function readRoadScenarios(junctions = junctionFile, crossings = crossingFile, steered = steeredFiles, schoolMap = school, courseMap = courseFile) {
-  // Archives address every exercise by ID, including those still using their own format.
-  const ids = new Set([exam.id])
+export function readRoadScenarios(junctions = junctionFile, crossings = crossingFile, steered = steeredFiles, schoolMap = school, courseMap = courseFile, examMap = examFile) {
+  const ids = new Set<string>()
+  const examById = readExamScenarios(examMap, ids, courseMap.map)
   const courseById = readCourseScenarios(courseMap, ids)
   const junctionById = indexFile(junctions, 'koivula-junction', ids)
   const crossingById = indexFile(crossings, 'koivula-crosswalk', ids)
@@ -122,7 +122,8 @@ export function readRoadScenarios(junctions = junctionFile, crossings = crossing
       && nonnegative(walker.speed) && nonnegative(walker.speedSpread), variant.id + '.traffic')
     requireField(typeof variant.stoppedVan === 'boolean', variant.id + '.stoppedVan')
   }
-  return { courseById, junctionById, crossingById, steeredById: indexSteered(steered, ids), schoolById: indexSchool(schoolMap, ids) }
+  return { examById, courseById, junctionById, crossingById, steeredById: indexSteered(steered, ids), schoolById: indexSchool(schoolMap, ids) }
 }
 
 export const roadScenarios = readRoadScenarios()
+export const activeExam = roadScenarios.examById.get(examFile.activeScenarioId)!
