@@ -46,7 +46,7 @@ Koivukadun kahdessa suojatieharjoituksessa jalankulkija lähestyy oikealta. Tois
 
 ## Kehitys
 
-Harjoitusrata ja koereitin loppupysäköinti käyttävät determinististä Rapier 2D WASM -kirjastoa. Auto liikkuu pyörämallin mukaan, ja Rapier testaa sen 1,8 × 4,4 metrin korin kartioita ja radan rajoja vasten. Selain lataa kirjaston näitä harjoituksia ja niiden uusintoja varten. Päätöntä rata-ajoa ennen kutsutaan `await prepareCourseCollisions()`. Tallenneversio 2 käyttää Rapieria, ja versio 1 käyttää alkuperäistä laskentaa. [Rapierin JavaScript-ohje](https://rapier.rs/docs/user_guides/javascript/getting_started_js/)
+Harjoitusrata, koereitin loppupysäköinti ja kääntymisharjoitukset käyttävät determinististä Rapier 2D WASM -kirjastoa. Auto liikkuu pyörämallin mukaan. Rapier testaa sen 1,8 × 4,4 metrin korin radan rajoja, kartioita, pyöräilijää tai vastaantulevaa autoa vasten. Selain lataa kirjaston näitä harjoituksia ja niiden uusintoja varten. Kutsu ennen vastaavaa päätöntä ajoa `await prepareCollisions()` moduulista `src/sim/collisions.ts`. Tallenneversio 2 käyttää Rapieria, ja versio 1 käyttää alkuperäistä laskentaa. [Rapierin JavaScript-ohje](https://rapier.rs/docs/user_guides/javascript/getting_started_js/)
 
 Asenna Node.js 24 ja aja projektihakemistossa:
 
@@ -71,6 +71,7 @@ playwright-cli run-code --filename tests/browser-departure.js
 playwright-cli run-code --filename tests/browser-junctions.js
 playwright-cli run-code --filename tests/browser-crossings.js
 playwright-cli run-code --filename tests/browser-turns.js
+playwright-cli run-code --filename tests/browser-turn-contacts.js
 playwright-cli run-code --filename tests/browser-roundabout.js
 playwright-cli run-code --filename tests/browser-narrow-street.js
 playwright-cli run-code --filename tests/browser-school-zone.js
