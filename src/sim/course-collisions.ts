@@ -21,9 +21,9 @@ function layout(cones: number[][], length: number) {
 }
 
 const layouts = new Map<number[][], ReturnType<typeof layout>>()
-export function courseContact(pose: Pose, steeringDrill: boolean, entryKmh?: number) {
+export function courseContact(pose: Pose, steeringDrill: boolean, entryKmh?: number, avoidance = false) {
   const { car } = collisionEngine()
-  const track = practiceTrack(entryKmh)
+  const track = practiceTrack(entryKmh, avoidance)
   const cones = steeringDrill ? gateCones : track.cones
   if (!layouts.has(cones)) layouts.set(cones, layout(cones, track.length))
   const { world, edges } = layouts.get(cones)!

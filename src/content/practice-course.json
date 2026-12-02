@@ -5,6 +5,12 @@
     "street": "Harjoitusrata",
     "width": 30,
     "length": 48,
+    "avoidance": {
+      "length": 80,
+      "gateWidth": 5.2,
+      "gates": [{ "x": 4.6, "z": 0 }, { "x": 0, "z": -26 }],
+      "obstacle": [[-1.4, 0], [0, 0], [1.4, 0]]
+    },
     "fastBrakingTrack": {
       "length": 160,
       "coneRowsZ": [-25, -35, -45, -55, -65, -75]
@@ -203,6 +209,39 @@
       "traffic": [],
       "goals": { "Ajoneuvon käsittely": "Pysäytit auton jäällä suljetulla radalla." },
       "summary": "Pysäytit auton jäällä."
+    },
+    "avoidanceDry": {
+      "id": "course-avoidance-dry",
+      "title": "Väistö kuivalla asfaltilla",
+      "brief": "Lähtönopeus on 30 km/h. Väistä kartiorivi oikean portin kautta ja palaa omalle ajolinjalle viimeisestä portista. Sovita nopeus ja ohjaus radan pitoon.",
+      "task": "avoidance",
+      "surface": "dry",
+      "startAt": { "x": 0, "z": 34 },
+      "traffic": [],
+      "goals": { "Ajoneuvon käsittely": "Väistit esteen ja palasit omalle ajolinjalle." },
+      "summary": "Ohitit kartiorivin ja palasit omalle ajolinjalle osumatta kartioihin."
+    },
+    "avoidanceSnow": {
+      "id": "course-avoidance-snow",
+      "title": "Väistö lumella",
+      "brief": "Lähtönopeus on 30 km/h. Väistä kartiorivi oikean portin kautta ja palaa omalle ajolinjalle viimeisestä portista. Sovita nopeus ja ohjaus radan pitoon.",
+      "task": "avoidance",
+      "surface": "snow",
+      "startAt": { "x": 0, "z": 34 },
+      "traffic": [],
+      "goals": { "Ajoneuvon käsittely": "Väistit esteen ja palasit omalle ajolinjalle." },
+      "summary": "Ohitit kartiorivin ja palasit omalle ajolinjalle osumatta kartioihin."
+    },
+    "avoidanceIce": {
+      "id": "course-avoidance-ice",
+      "title": "Väistö jäällä",
+      "brief": "Lähtönopeus on 30 km/h. Väistä kartiorivi oikean portin kautta ja palaa omalle ajolinjalle viimeisestä portista. Sovita nopeus ja ohjaus radan pitoon.",
+      "task": "avoidance",
+      "surface": "ice",
+      "startAt": { "x": 0, "z": 34 },
+      "traffic": [],
+      "goals": { "Ajoneuvon käsittely": "Väistit esteen ja palasit omalle ajolinjalle." },
+      "summary": "Ohitit kartiorivin ja palasit omalle ajolinjalle osumatta kartioihin."
     },
     "reverse": {
       "id": "course-reverse",

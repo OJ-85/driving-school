@@ -629,9 +629,10 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       other.visible = true
       other.position.set(state.trafficX, 0, state.trafficZ)
     }
-    const layout = state.world === 'course' ? state.braking?.surface ?? (state.drill === 'steering' ? 'steering' : 'bays') : null
-    const track = practiceTrack(state.world === 'course' ? state.braking?.entryKmh : undefined)
-    const layoutKey = layout + '-' + track.length
+    const layout = state.world === 'course' ? state.surface ?? (state.drill === 'steering' ? 'steering' : 'bays') : null
+    const avoidance = state.world === 'course' && state.drill === 'avoidance'
+    const track = practiceTrack(state.world === 'course' ? state.braking?.entryKmh : undefined, avoidance)
+    const layoutKey = layout + '-' + track.length + (avoidance ? '-avoidance' : '')
     if (layout && !practiceLayouts.has(layoutKey)) {
       const ground = practiceGround(layout, track)
       practiceLayouts.set(layoutKey, ground)

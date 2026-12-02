@@ -6,7 +6,7 @@ import { indexScenarios, requireField, text } from './scenario-file'
 export { courseFile }
 export const { map: course, scenarios: drills } = courseFile
 export type CourseVariant = keyof typeof drills
-const tasks = ['combined', 'inspection', 'stop', 'steering', 'reverse', 'braking'] as const
+const tasks = ['combined', 'inspection', 'stop', 'steering', 'reverse', 'braking', 'avoidance'] as const
 export type Drill = typeof tasks[number]
 
 interface Point { x: number, z: number }
@@ -27,7 +27,16 @@ const fastTrack = course.fastBrakingTrack
 const longTrack = { length: fastTrack.length, cones: [...course.cones,
   ...fastTrack.coneRowsZ.flatMap(z => [-3.5, 3.5].map(x => [x, z]))], marks: distanceMarks(fastTrack.length) }
 
-export function practiceTrack(entryKmh?: number) {
+function avoidanceCones(map: typeof course) {
+  return [...map.avoidance.obstacle, ...map.avoidance.gates.flatMap(({x,z}) =>
+    [-1, 1].map(side => [x + side * map.avoidance.gateWidth / 2, z]))]
+}
+
+const avoidanceTrack = { length: course.avoidance.length, cones: avoidanceCones(course), marks: course.avoidance.gates.map(
+  ({x,z}) => ({ x, z, width: course.avoidance.gateWidth, length: 0.15 })) }
+
+export function practiceTrack(entryKmh?: number, avoidance = false) {
+  if (avoidance) return avoidanceTrack
   return entryKmh === 50 ? longTrack : shortTrack
 }
 
@@ -39,8 +48,8 @@ export function readCourseScenarios(file: typeof courseFile, ids: Set<string>) {
   const keys = indexScenarios(file, 'koivula-practice', ids)
   const map = file.map
   const label = map.id + '.map.'
-  const inside = (x: number, z: number, halfWidth = 0, halfLength = 0) =>
-    Number.isFinite(x) && Number.isFinite(z) && Math.abs(x) + halfWidth <= map.width / 2 && Math.abs(z) + halfLength <= map.length / 2
+  const inside = (x: number, z: number, halfWidth = 0, halfLength = 0, length = map.length) =>
+    Number.isFinite(x) && Number.isFinite(z) && Math.abs(x) + halfWidth <= map.width / 2 && Math.abs(z) + halfLength <= length / 2
   requireField([map.width, map.length].every(n => Number.isFinite(n) && n > 0), label + 'width/length')
   const fast = map.fastBrakingTrack
   requireField(Number.isFinite(fast.length) && fast.length > map.length && Array.isArray(fast.coneRowsZ) &&
@@ -54,6 +63,11 @@ export function readCourseScenarios(file: typeof courseFile, ids: Set<string>) {
   requireField(Number.isFinite(map.gateWidth) && map.gateWidth > 1.8 + 2 * 0.24 && Array.isArray(map.steeringGates) &&
     map.steeringGates.length > 0 && map.steeringGates.every((g, i, gates) =>
       inside(g.x, g.z, map.gateWidth / 2) && g.z > map.steeringBay.z && (!i || gates[i - 1].z > g.z)), label + 'steeringGates')
+  const avoidance = map.avoidance
+  requireField(Number.isFinite(avoidance.length) && Number.isFinite(avoidance.gateWidth) && avoidance.gateWidth > 2.28 && avoidance.gates.length === 2 &&
+    avoidance.gates.every((g, i) => inside(g.x, g.z, avoidance.gateWidth / 2, 4.4, avoidance.length) && (!i || avoidance.gates[i - 1].z > g.z)) &&
+    avoidance.obstacle.length > 0 && avoidance.obstacle.every(([x,z]) => inside(x,z, 0.24, 0.24, avoidance.length) && z === avoidance.gates[0].z &&
+      Math.abs(x - avoidance.gates[0].x) > avoidance.gateWidth / 2), label + 'avoidance')
   const gateCones = steeringCones(map)
   const lessonNumbers = new Set(residential.map(lesson => lesson.number))
   return new Map(Array.from(keys, ([id, key]) => {
@@ -61,12 +75,13 @@ export function readCourseScenarios(file: typeof courseFile, ids: Set<string>) {
     const task = tasks.find(t => t === variant.task)
     requireField(!!task, id + '.task')
     const surface = 'surface' in variant && isBrakingSurface(variant.surface) ? variant.surface : null
-    requireField(task === 'braking' ? surface !== null : !('surface' in variant), id + '.surface')
+    requireField(task === 'braking' || task === 'avoidance' ? surface !== null : !('surface' in variant), id + '.surface')
     const start = startingPoint(variant.startAt, file)
     requireField(!!start && Number.isFinite(start.x) && Number.isFinite(start.z) &&
-      Math.abs(start.x) + 0.9 < map.width / 2 && Math.abs(start.z) + 2.2 < map.length / 2 &&
+      Math.abs(start.x) + 0.9 < map.width / 2 && Math.abs(start.z) + 2.2 < (task === 'avoidance' ? avoidance.length : map.length) / 2 &&
       (task !== 'steering' || start.z > map.steeringGates[0].z), id + '.startAt')
-    const cones = task === 'steering' ? gateCones : map.cones
+    if (task === 'avoidance') requireField(start.z > avoidance.gates[0].z, id + '.startAt')
+    const cones = task === 'steering' ? gateCones : task === 'avoidance' ? avoidanceCones(map) : map.cones
     requireField(cones.every(([x, z]) => Math.hypot(Math.max(0, Math.abs(x - start.x) - 0.9),
       Math.max(0, Math.abs(z - start.z) - 2.2)) > 0.24), id + '.startAt')
     requireField(Array.isArray(variant.traffic) && variant.traffic.length === 0, id + '.traffic')
