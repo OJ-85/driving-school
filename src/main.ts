@@ -7,6 +7,7 @@ import { course, type PracticeState } from './sim/practice'
 import type { Gear, Signal } from './sim/vehicle'
 import { exercises, exerciseChoices, junctionLesson, departureCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
+import { createLessonPath } from './view/lesson-path'
 import { checkKeys } from './sim/observation'
 
 type Mode = 'ready' | 'drive' | 'paused' | 'result' | 'replay'
@@ -21,6 +22,12 @@ const exercise = el('exercise') as HTMLSelectElement
 exercise.replaceChildren(...exerciseChoices.map(item => new Option(item.title, item.id)))
 exercise.value = scenario.id
 let state = startSession(exercise.value, scenario.seed)
+let standaloneId = exercise.value
+const path = createLessonPath(exerciseChoices, id => {
+  exercise.value = id ?? standaloneId
+  resetDrive()
+  show('ready')
+})
 const gearKeys: Readonly<Record<string, Gear | undefined>> = { Digit5: 'P', Digit6: 'R', Digit7: 'N', Digit8: 'D' }
 let pendingGear: { gear: Gear, brake: boolean } | undefined
 let pendingSignal: Signal | undefined
@@ -51,7 +58,6 @@ function show(next: Mode) {
   const driving = next === 'drive' || next === 'paused'
   const lesson = state.world === 'street' ? junctionLesson(state) : state.world === 'crossing' ? crossingLesson(state.crossing) : exercises[state.world]
   const manualSteering = 'gear' in state
-  el('exercise-picker').hidden = next !== 'ready' && next !== 'result'
   el('leave').hidden = next !== 'paused'
   el('place').textContent = lesson.place
   document.querySelector('canvas')!.setAttribute('aria-label', lesson.scene)
@@ -81,14 +87,20 @@ function show(next: Mode) {
     replay: ['Uusinta', 'Oma ajo', lesson.review, 'Palaa palautteeseen'],
   }[next]
   for (const [i, id] of ['stage', 'title', 'description', 'primary'].entries()) el(id).textContent = content[i]
+  path.render(next, state)
 }
 
 function resetDrive() {
   recording = newRecording(scenario.seed, exercise.value)
   state = startSession(recording.scenarioId, recording.seed)
 }
-exercise.addEventListener('change', () => { resetDrive(); show('ready') })
-el('leave').addEventListener('click', () => { resetDrive(); show('ready'); exercise.focus() })
+exercise.addEventListener('change', () => { standaloneId = exercise.value; resetDrive(); show('ready') })
+el('leave').addEventListener('click', () => {
+  resetDrive()
+  show('ready')
+  if (el('exercise-picker').hidden) el('lesson').focus()
+  else exercise.focus()
+})
 primary.addEventListener('click', () => {
   if (mode === 'replay') show('result')
   else if (mode === 'drive') show('paused')
@@ -207,7 +219,10 @@ function frame(time: number) {
     }
     if (state.world !== 'street' || state.junction === 'stop') el('description').textContent = drivingCue(state)
     dirty = true
-    if (state.outcome !== 'driving') show('result')
+    if (state.outcome !== 'driving') {
+      path.finish(state)
+      show('result')
+    }
   } else if (mode === 'replay') review.advance(elapsed)
   last = time
   if (dirty && render) {

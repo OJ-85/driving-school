@@ -1,0 +1,26 @@
+[
+  {
+    "number": 5, "title": "Tasa-arvoiset risteykset",
+    "goal": "Opi arvioimaan, milloin voit ajaa tasa-arvoisen risteyksen yli.",
+    "summary": "Tarkistit tyhjän risteyksen ja ylitit seuraavan risteyksen häiritsemättä oikealta tulevaa.",
+    "tasks": ["koivula-empty", "koivula-right"]
+  },
+  {
+    "number": 6, "title": "Suojatiet ja pyörätien jatkeet",
+    "goal": "Tunnista jalankulkija myös näkemäesteen takaa. Varmista kääntyessäsi, että pyöräilijä voi jatkaa esteettä.",
+    "summary": "Annoit jalankulkijalle tilaa molemmissa suojatietilanteissa ja tarkistit pyöräilijän ennen oikeaa käännöstä.",
+    "tasks": ["koivula-pedestrian", "koivula-stopped-at-crossing", "koivula-cycle-turn"]
+  },
+  {
+    "number": 7, "title": "Kärkikolmio ja STOP",
+    "goal": "Tunnista väistämisvelvollisuus, valitse sopiva väli ja pysäytä auto STOP-merkin pysäytysviivalle.",
+    "summary": "Valitsit turvallisen välin kärkikolmion takaa ja pysähdyit ennen STOP-risteyksen ylittämistä.",
+    "tasks": ["koivula-yield", "koivula-stop"]
+  },
+  {
+    "number": 8, "title": "Kiertoliittymä",
+    "goal": "Liity turvalliseen väliin. Tunnista toinen poistumisliittymä ja näytä suuntamerkki oikealla hetkellä.",
+    "summary": "Liityit ympyrään häiritsemättä liikennettä ja osoitit poistumisaikeesi ennen toista liittymää.",
+    "tasks": ["koivula-roundabout"]
+  }
+]
