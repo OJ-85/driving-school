@@ -7,6 +7,7 @@ async page => {
   const description = page.locator('#description')
   await page.getByLabel('Valitse harjoitus').selectOption('koivula-narrow-street')
   await button('Aloita harjoitus').click()
+  await page.getByRole('button', { name: 'Pidä tauko', exact: true }).waitFor()
   async function check(key, label) {
     await page.keyboard.down(key)
     await page.waitForFunction(text => document.querySelector('#gaze').textContent === text, label)

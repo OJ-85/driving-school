@@ -6,6 +6,7 @@ async page => {
   const review = button('Katso uusinta')
   await page.getByLabel('Valitse harjoitus').selectOption('koivula-roundabout')
   await button('Aloita harjoitus').click()
+  await page.getByRole('button', { name: 'Pidä tauko', exact: true }).waitFor()
   async function drive(wait, signal) {
     if (wait) {
       await page.keyboard.down('ArrowDown')

@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { prepareCollisions } from '../src/sim/collisions'
 import { approachingLastCar, behindParkedRow, narrowStreet, narrowStreetSteering, shouldWaitForOncoming, startNarrowStreet, stepNarrowStreet, type NarrowStreetState } from '../src/sim/narrow-street'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { neutral, type Input } from '../src/sim/vehicle'
+
+beforeAll(prepareCollisions)
 
 function checkTraffic(s: NarrowStreetState): Input['check'] {
   if (!s.movedOut) return s.outMirror ? 'shoulder-left' : 'mirror-left'
@@ -70,6 +73,19 @@ describe('meeting on a narrow residential street', () => {
     expect(hit.outcome).toBe('collision')
     expect(hit.events).toContainEqual({ tick: 1, rule: 'parked', parkedIndex: i })
     expect(stepNarrowStreet(hit, neutral)).toBe(hit)
+  })
+  it.each([1, 2] as const)('replays the first parked car impact at tick 177 in version %i', version => {
+    const record = newRecording(85, narrowStreet.id)
+    expect(record.version).toBe(2)
+    record.version = version
+    let s = startNarrowStreet(record.seed)
+    const input = { ...neutral, gas: true }
+    while (s.outcome === 'driving') {
+      record.inputs.push(input)
+      s = stepNarrowStreet(s, input, version)
+    }
+    expect(s).toMatchObject({ outcome: 'collision', tick: 177, events: [{ rule: 'parked', parkedIndex: 0, tick: 177 }] })
+    expect(reconstruct(record).at(-1)).toEqual(s)
   })
   it('accepts a safe moving pass if the driver can clear the entire row ahead of distant traffic', () => {
     let s = { ...startNarrowStreet(85), oncomingZ: -160 }
