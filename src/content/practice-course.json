@@ -5,6 +5,7 @@
     "street": "Harjoitusrata",
     "width": 30,
     "length": 48,
+    "corner": { "radius": 17, "laneWidth": 5.5, "approach": 33, "finishX": 14 },
     "avoidance": {
       "length": 80,
       "gateWidth": 5.2,
@@ -242,6 +243,39 @@
       "traffic": [],
       "goals": { "Ajoneuvon käsittely": "Väistit esteen ja palasit omalle ajolinjalle." },
       "summary": "Ohitit kartiorivin ja palasit omalle ajolinjalle osumatta kartioihin."
+    },
+    "cornerDry": {
+      "id": "course-corner-dry",
+      "title": "Kaarreajo kuivalla asfaltilla",
+      "brief": "Lähtönopeus on 30 km/h. Sovita nopeus ennen oikealle kaartuvaa mutkaa, pidä koko auto reunaviivojen välissä ja suorista auto maaliviivalle.",
+      "task": "corner",
+      "surface": "dry",
+      "startAt": "cornerStart",
+      "traffic": [],
+      "goals": { "Ajoneuvon käsittely": "Ajoit kaarteen reunaviivojen välissä ja suoristit auton poistumissuoralle." },
+      "summary": "Ajoit oikean kaarteen loppuun omalla kaistalla ja ylitit maaliviivan."
+    },
+    "cornerSnow": {
+      "id": "course-corner-snow",
+      "title": "Kaarreajo lumella",
+      "brief": "Lähtönopeus on 30 km/h. Sovita nopeus ennen oikealle kaartuvaa mutkaa, pidä koko auto reunaviivojen välissä ja suorista auto maaliviivalle.",
+      "task": "corner",
+      "surface": "snow",
+      "startAt": "cornerStart",
+      "traffic": [],
+      "goals": { "Ajoneuvon käsittely": "Ajoit kaarteen reunaviivojen välissä ja suoristit auton poistumissuoralle." },
+      "summary": "Ajoit oikean kaarteen loppuun omalla kaistalla ja ylitit maaliviivan."
+    },
+    "cornerIce": {
+      "id": "course-corner-ice",
+      "title": "Kaarreajo jäällä",
+      "brief": "Lähtönopeus on 30 km/h. Sovita nopeus ennen oikealle kaartuvaa mutkaa, pidä koko auto reunaviivojen välissä ja suorista auto maaliviivalle.",
+      "task": "corner",
+      "surface": "ice",
+      "startAt": "cornerStart",
+      "traffic": [],
+      "goals": { "Ajoneuvon käsittely": "Ajoit kaarteen reunaviivojen välissä ja suoristit auton poistumissuoralle." },
+      "summary": "Ajoit oikean kaarteen loppuun omalla kaistalla ja ylitit maaliviivan."
     },
     "reverse": {
       "id": "course-reverse",

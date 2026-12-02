@@ -219,7 +219,7 @@ function show(next: Mode, preloadPhysics = true) {
     drive: ['Harjoitus käynnissä', lesson.place, drivingCue(state), 'Pidä tauko'],
     paused: ['Harjoitus tauolla', 'Tauko', 'Jatka samasta kohdasta, kun olet valmis.', 'Jatka ajoa'],
     result: ['Ajopalaute', state.outcome === 'timeout' ? 'Aika päättyi'
-      : state.outcome === 'off-route' ? (state.world === 'course' ? 'Portti jäi väliin' : state.world === 'roundabout' ? 'Reitti keskeytyi'
+      : state.outcome === 'off-route' ? (state.world === 'course' ? (state.cornerRun ? 'Kaarreajo keskeytyi' : 'Portti jäi väliin') : state.world === 'roundabout' ? 'Reitti keskeytyi'
         : (state.world === 'cycle-turn' || state.world === 'left-turn') && state.events.some(e => e.rule === 'laneArrow') ? 'Väärä poistumissuunta' : 'Oma kaista ylittyi')
       : state.outcome === 'danger' ? 'Vaaratilanne suojatiellä' : state.outcome === 'collision' ? lesson.collision : lesson.finished,
       `Ajo kesti ${(state.tick / HZ).toLocaleString('fi', { maximumFractionDigits: 1 })} sekuntia. Voit tarkastella tilannetta kahdesta kuvakulmasta.`, 'Yritä uudelleen'],
@@ -381,6 +381,10 @@ document.addEventListener('visibilitychange', () => {
 new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canvas')!)
 
 function practiceCue(s: PracticeState) {
+  if (s.cornerRun) {
+    if (!s.cornerRun.entry) return 'Sovita nopeus ennen oikeaa kaarretta. Kaarteeseen ' + Math.max(0, Math.round(s.z)) + ' m.'
+    return s.x < 0 ? 'Seuraa oikeaa kaarretta reunaviivojen välissä.' : 'Suorista auto ja jatka maaliviivan yli.'
+  }
   if (s.drill === 'avoidance') {
     const gate = course.avoidance.gates[s.gatesPassed]
     if (!gate) return 'Jatka viimeisen portin läpi.'

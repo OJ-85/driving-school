@@ -1,6 +1,7 @@
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import { priorityRoad } from '../content/priority-road'
 import { practiceTrack } from '../content/course-scenarios'
+import { cornerPavement, cornerEdges, cornerFinish } from '../content/corner-track'
 import { brakingSurfaces, isBrakingSurface, type BrakingSurface } from '../content/braking-surfaces'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -376,6 +377,21 @@ function courseMarkings(layout: CourseLayout, track = practiceTrack()) {
   return world
 }
 
+function cornerGround(surface: BrakingSurface) {
+  const world = new T.Group()
+  const winter = surface === 'snow' || surface === 'ice'
+  box(world, winter ? 0xe4e9e9 : 0x92a775, 0, -0.3, 0, 360, 0.5, 360)
+  const shape = new T.Shape(cornerPavement.map(p => new T.Vector2(p.x, -p.z)))
+  part(world, new T.ShapeGeometry(shape), brakingSurfaces[surface].color, 0, 0, 0, 1, 1, 1).rotation.x = -Math.PI / 2
+  for (const mark of [...cornerEdges, cornerFinish]) {
+    const color = mark === cornerFinish ? 0xe6a923 : winter ? 0x3c5965 : 0xf2eed9
+    box(world, color, mark.x, 0.016, mark.z, mark.width, 0.028, mark.length).rotation.y = -mark.heading
+  }
+  for (let i = -4; i <= 4; i++) tree(world, -28 - Math.abs(i % 3), 8 * i, 1.2, winter || i % 2 === 0)
+  house(world, 13, -31, 0xab8063, 0)
+  return batchWorld(world)
+}
+
 function practiceGround(layout: CourseLayout, track: ReturnType<typeof practiceTrack>) {
   const world = new T.Group()
   const winter = layout === 'ice' || layout === 'snow'
@@ -632,9 +648,10 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     const layout = state.world === 'course' ? state.surface ?? (state.drill === 'steering' ? 'steering' : 'bays') : null
     const avoidance = state.world === 'course' && state.drill === 'avoidance'
     const track = practiceTrack(state.world === 'course' ? state.braking?.entryKmh : undefined, avoidance)
-    const layoutKey = layout + '-' + track.length + (avoidance ? '-avoidance' : '')
+    const cornering = state.world === 'course' && state.drill === 'corner'
+    const layoutKey = layout + '-' + track.length + (cornering ? '-corner' : avoidance ? '-avoidance' : '')
     if (layout && !practiceLayouts.has(layoutKey)) {
-      const ground = practiceGround(layout, track)
+      const ground = cornering && isBrakingSurface(layout) ? cornerGround(layout) : practiceGround(layout, track)
       practiceLayouts.set(layoutKey, ground)
       scene.add(ground)
     }
@@ -669,8 +686,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       camera.fov = 44
       const distance = Math.max(1, 1.45 / camera.aspect)
       const centerZ = state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
-      camera.position.set(6 + 30 * distance, 34 * distance, centerZ + 37 * distance)
-      camera.lookAt(6, 0.6, centerZ)
+      const centerX = cornering ? -5 : 6
+      camera.position.set(centerX + 30 * distance, 34 * distance, centerZ + 37 * distance)
+      camera.lookAt(centerX, 0.6, centerZ)
     }
     camera.updateProjectionMatrix()
     renderer.shadowMap.needsUpdate = true

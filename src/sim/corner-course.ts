@@ -1,0 +1,37 @@
+import { corner, cornerEdges, type CornerEdge } from '../content/corner-track'
+import { collisionEngine } from './collisions'
+import { HZ, type Pose, type Vehicle } from './vehicle'
+
+function createEdges() {
+  const {R} = collisionEngine()
+  const world = new R.World({x:0, y:0})
+  const sides = new Map<number, CornerEdge>()
+  for (const mark of cornerEdges) {
+    const collider = world.createCollider(R.ColliderDesc.cuboid(mark.width / 2, mark.length / 2)
+      .setTranslation(mark.x,mark.z).setRotation(mark.heading))
+    sides.set(collider.handle, mark.side)
+  }
+  world.step()
+  return {world, sides}
+}
+
+let edges: ReturnType<typeof createEdges> | undefined
+export function cornerContact(pose: Pose) {
+  edges ??= createEdges()
+  const hit = edges.world.intersectionWithShape({x:pose.x, y:pose.z}, pose.heading, collisionEngine().car)
+  return hit ? edges.sides.get(hit.handle)! : null
+}
+
+export interface CornerRun {
+  entry: { tick: number, speedKmh: number } | null
+  edge: CornerEdge | null
+}
+
+export function advanceCorner(run: CornerRun, previous: Pose, pose: Vehicle, tick: number, timeLimit: number) {
+  const entry = run.entry ?? (previous.z > 0 && pose.z <= 0 ? {tick, speedKmh:pose.speed * 3.6} : null)
+  const edge = cornerContact(pose)
+  const rearX = pose.x - 2.2 * Math.abs(Math.sin(pose.heading)) - 0.9 * Math.abs(Math.cos(pose.heading))
+  const finished = entry && pose.gear === 'D' && pose.speed > 0 && Math.sin(pose.heading) > 0.9 && rearX >= corner.finishX
+  const outcome = edge ? 'off-route' : finished ? 'finished' : tick >= HZ * timeLimit ? 'timeout' : 'driving'
+  return {cornerRun: {entry, edge}, outcome} as const
+}
