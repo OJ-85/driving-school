@@ -136,14 +136,35 @@
       <p class="notice">Peli täydentää ajo-opetusta. Pelitunnit eivät kerrytä lakisääteisiä ajotunteja.</p>
     </aside>
   </main>
-  <dialog id="key-settings" aria-labelledby="key-settings-title">
-    <div class="history-heading"><h2 id="key-settings-title">Näppäinasetukset</h2>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <div class="history-heading"><h2 id="settings-title">Asetukset</h2>
       <form method="dialog"><button class="secondary" type="submit" autofocus>Sulje</button></form>
     </div>
-    <p>Valitse toiminnolle näppäin. Jos näppäin on jo käytössä, toiminnot vaihtavat näppäimiä keskenään.</p>
-    <div id="key-list"></div>
-    <p id="key-status" role="status"></p>
-    <button id="reset-keys" class="secondary" type="button">Palauta oletusnäppäimet</button>
+    <details name="settings-panel" open>
+      <summary>Grafiikka</summary>
+      <label for="graphics-quality">Kuvanlaatu</label>
+      <select id="graphics-quality"><option value="auto">Automaattinen</option><option value="standard">Tavallinen</option><option value="low">Kevyt</option></select>
+      <p id="graphics-status"></p>
+      <label for="settings-mirrors">Peilien laatu</label>
+      <select id="settings-mirrors"><option value="standard">Tavallinen · 20 Hz</option><option value="low">Kevyt · 10 Hz</option></select>
+    </details>
+    <details id="audio-panel" name="settings-panel">
+      <summary>Ääni</summary>
+      <label for="sound-volume">Äänenvoimakkuus</label>
+      <div class="volume-row"><input id="sound-volume" type="range" min="0" max="100" step="1"><output id="sound-level" for="sound-volume"></output></div>
+      <label><input id="sound-navigation" type="checkbox"> Puhutut reittiohjeet koeajossa</label>
+      <label><input id="sound-indicators" type="checkbox"> Vilkun ääni</label>
+      <button id="sample-voice" type="button" class="secondary">Kuuntele reittiohje</button>
+      <p id="voice-sample-caption" hidden></p>
+    </details>
+    <details name="settings-panel">
+      <summary>Näppäimet</summary>
+      <p>Valitse toiminnolle näppäin. Jos näppäin on jo käytössä, toiminnot vaihtavat näppäimiä keskenään.</p>
+      <div id="key-list"></div>
+      <p id="key-status" role="status"></p>
+      <button id="reset-keys" class="secondary" type="button">Palauta oletusnäppäimet</button>
+    </details>
+    <p id="media-status" role="status"></p>
   </dialog>
   <dialog id="history" aria-labelledby="history-title">
     <div class="history-heading"><h2 id="history-title">Oma edistyminen</h2>

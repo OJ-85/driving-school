@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Näppäinasetukset (osat 16.2 ja 16.10).** Pelaaja voi vaihtaa 18 ajon, havainnoinnin ja tauon näppäintä sekä palauttaa oletukset. Asetusten avaaminen ajon aikana keskeyttää ajon tauolle. Näppäinvalinnat päivittyvät ohjeisiin ja säilyvät selaimessa. Uusinta käyttää tallennettuja ajotoimintoja. Seuraava viipale käsittelee grafiikka- ja ääniasetuksia.
+**Grafiikka ja ääni (1.9, 16.2 sekä osa 4.7).** Pelaaja voi valita kuvan ja peilien laadun sekä säätää äänenvoimakkuutta, vilkun ääntä ja koeajon puheohjeita. Automaattiasetus pienentää piirtoresoluutiota ja poistaa varjot kahden peräkkäisen hitaan mittausjakson jälkeen. Kiinteän reitin kahdeksan suomenkielistä puheohjetta latautuvat tarvittaessa, ja vastaava ohje näkyy tekstinä. Yleinen reitinhaku ja muiden reittien puheohjaus ovat avoinna. Seuraava viipale lisää säädettävät opettajan huomautukset ajon aikana (8.5).
+
+**Näppäinasetukset (osat 16.2 ja 16.10).** Pelaaja voi vaihtaa 18 ajon, havainnoinnin ja tauon näppäintä sekä palauttaa oletukset. Asetusten avaaminen ajon aikana keskeyttää ajon tauolle. Näppäinvalinnat päivittyvät ohjeisiin ja säilyvät selaimessa. Uusinta käyttää tallennettuja ajotoimintoja.
 
 **Skenaarioiden suodatus (10.1).** Pelaaja voi rajata 12 liikenneskenaariota ja viisi rataharjoitusta aiheen ja arvioitavan osa-alueen mukaan. Suodatus käyttää samoja taitotavoitteita kuin ajopalaute. Opetuspolku ja palautteen harjoitussuositukset avautuvat myös aktiivisten suodattimien kanssa.
 

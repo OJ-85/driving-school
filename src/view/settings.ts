@@ -1,8 +1,8 @@
 import { actions, actionNames, availableKeys, assignKey, defaultKeys, keyName, readBindings, type Action, type Bindings } from '../controls/bindings'
 
 const storageKey = 'ajovuoro.key-bindings'
-export function createKeySettings(onOpen: () => void, onClose: () => void) {
-  const dialog = document.getElementById('key-settings') as HTMLDialogElement
+export function createSettings(onOpen: () => void, onClose: () => void) {
+  const dialog = document.getElementById('settings') as HTMLDialogElement
   const list = document.getElementById('key-list')!
   const status = document.getElementById('key-status')!
   let bindings: Bindings

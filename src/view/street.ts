@@ -376,10 +376,9 @@ function batchWorld(world: T.Group) {
   return scenery
 }
 
-export function createStreet(canvas: HTMLCanvasElement) {
+export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolean) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
-  renderer.shadowMap.enabled = true
+  renderer.shadowMap.enabled = !lowQuality()
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene()
@@ -433,6 +432,10 @@ export function createStreet(canvas: HTMLCanvasElement) {
   let width = 0
   let height = 0
   return (state: Session, view: View, replay = false) => {
+    const low = lowQuality()
+    const ratio = low ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.5)
+    renderer.shadowMap.enabled = !low
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
     if (canvas.clientWidth !== width || canvas.clientHeight !== height) {
       width = Math.max(canvas.clientWidth, 1)
       height = Math.max(canvas.clientHeight, 1)

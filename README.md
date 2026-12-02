@@ -1,5 +1,7 @@
 # Ajovuoro
 
+**Asetukset** tallentaa tähän selaimeen kuvan ja peilien laadun, äänenvoimakkuuden sekä ajonäppäimet. Automaattinen kuvanlaatu keventää näkymää, jos peli jää ajon aikana toistuvasti alle 30 kuvan sekuntinopeuden. Voit kytkeä vilkun äänen ja koeajon puheohjeet erikseen pois päältä. Koeajon reittiohjeet näkyvät myös tekstinä.
+
 Avaa **Skenaariot → Suodata harjoituksia**, kun haluat harjoitella tiettyä aihetta tai arvioitavaa osa-aluetta. Esimerkiksi suojatieharjoituksista ennakointia arvioidaan tehtävässä, jossa pysähtynyt pakettiauto peittää näkyvyyden. **Tyhjennä suodattimet** palauttaa koko valikoiman.
 
 **Koeajo** alkaa lähtötarkastuksesta. Aja kuuden asuinkadun kautta varikolle, pysähdy keltaiseen ruutuun ja peruuta siniseen. Kiinteä reitti on 7,68 km ja kestää noin 15 minuuttia ajotavasta riippuen. Kadulla auto seuraa omaa kaistaansa. Varikolla käytät ohjausta ja vaihteita itse. Loppupalautteessa voit tarkistaa neljän osa-alueen arviot ja toistaa koko katuosuuden sekä pysäköinnin samalta aikajanalta.
@@ -47,7 +49,7 @@ npm run dev
 
 `npm test` ajaa simulaation Vitestillä ilman selainta. `npm run build` tarkistaa TypeScript-tyypit ja tuottaa staattisen sivuston hakemistoon `dist/`.
 
-Skenaario ja sääntöviite ovat hakemistossa `src/content/`. Ydin `src/sim/intersection.ts` laskee jokaisen 1/60 sekunnin askeleen selaimesta riippumatta.
+Skenaario ja sääntöviite ovat hakemistossa `src/content/`. Ydin `src/sim/intersection.ts` laskee jokaisen 1/60 sekunnin askeleen selaimesta riippumatta. Koeajon puheohjeiden tekstit ovat tiedostossa `src/content/route-voice.json`. Niitä vastaavat MP3-tiedostot hakemistossa `public/audio/fi/` on tuotettu Microsoft Heidi -puheäänellä.
 
 Playwright CLI:llä voi toistaa selaintestin kehityspalvelinta vasten. Testi ajaa virheellisen ja puhtaan suorituksen, tarkistaa tauon, molemmat uusintakamerat, aikajanan ja paluun omaan palautteeseen.
 
@@ -65,6 +67,7 @@ playwright-cli run-code --filename tests/browser-narrow-street.js
 playwright-cli run-code --filename tests/browser-school-zone.js
 playwright-cli run-code --filename tests/browser-scenario-filters.js
 playwright-cli run-code --filename tests/browser-key-settings.js
+playwright-cli run-code --filename tests/browser-media-settings.js
 playwright-cli run-code --filename tests/browser-lessons.js
 playwright-cli run-code --filename tests/browser-handling-lessons.js
 playwright-cli run-code --filename tests/browser-assessment.js

@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import { createGraphicsQuality, defaultMedia, readMedia } from '../src/controls/media-preferences'
+import { roadCue, routeVoiceCue, startRoad } from '../src/sim/exam-route'
+import { route } from '../src/sim/exam-road'
+import { startPractice } from '../src/sim/practice'
+import voice from '../src/content/route-voice.json'
+
+describe('media preferences', () => {
+  it('restores volume zero, independent audio switches and manual graphics quality', () => {
+    const saved = { graphics:'low', mirrors:'low', volume:0, indicators:true, navigation:false }
+    expect(readMedia(JSON.stringify({version:1, ...saved}))).toEqual(saved)
+    expect(readMedia('{"version":1,"volume":105,"mirrors":false,"indicators":false}')).toEqual({...defaultMedia, indicators:false})
+    expect(readMedia('{')).toEqual(defaultMedia)
+    expect(readMedia('{"version":2,"volume":0}')).toEqual(defaultMedia)
+  })
+  it('reduces automatic rendering only after sustained slow active frames', () => {
+    const quality = createGraphicsQuality()
+    function frames(n: number, fps: number) { for (let i=0; i<n; i++) quality.sample(1/fps) }
+    frames(31,20)
+    quality.sample(4)
+    frames(31,20)
+    expect(quality.low).toBe(false)
+    quality.resetSample()
+    frames(200,60)
+    frames(200,30)
+    expect(quality.low).toBe(false)
+    frames(92,20)
+    expect(quality.low).toBe(true)
+    frames(200,60)
+    expect(quality.low).toBe(true)
+    quality.select('standard')
+    frames(100,15)
+    expect(quality.low).toBe(false)
+    quality.select('low')
+    expect(quality.low).toBe(true)
+    quality.select('auto')
+    expect(quality.low).toBe(false)
+  })
+})
+
+describe('Finnish exam navigation', () => {
+  it('ships a local audio file for each caption', () => {
+    const files = Object.keys(import.meta.glob('/public/audio/fi/*.mp3', { query:'?url' })).sort()
+    expect(files).toEqual(Object.keys(voice).map(cue => '/public/audio/fi/' + cue + '.mp3').sort())
+  })
+  it('presents the transcript for each spoken instruction in route order', () => {
+    const road = startRoad(85)
+    const points = [road, ...route.streets.slice(1).map(s => ({...road,distance:s.at-179})),
+      {...road,distance:route.finish-90}, {...road, parking:startPractice('reverse'), gear:'D' as const}]
+    expect(points.map(routeVoiceCue)).toEqual(Object.keys(voice))
+    for (const point of points) expect(roadCue(point)).toContain(voice[routeVoiceCue(point)!])
+    expect(routeVoiceCue({...road,distance:500})).toBeUndefined()
+    expect(roadCue({...road,distance:500})).toContain('Lehmustie')
+  })
+})

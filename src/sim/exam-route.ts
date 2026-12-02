@@ -1,3 +1,4 @@
+import routeVoice from '../content/route-voice.json'
 import { crossingEncounter, crossings } from './crossing'
 import { roadPose, route, streetIndex } from './exam-road'
 import { nearChildren, schoolZone } from './school-zone'
@@ -30,14 +31,24 @@ export function startRoad(seed: number): RouteState {
     schoolTicks: 0, stopsMade: [], events: [] }
 }
 
+export type VoiceCue = keyof typeof routeVoice
+const streetCues: readonly VoiceCue[] = ['start','lehmustie','koulukatu','puistotie','rantatie','varikkokatu']
+
+export function routeVoiceCue(s: RouteState): VoiceCue | undefined {
+  if (s.parking) return 'parking'
+  if (route.finish - s.distance < 100) return 'arrival'
+  if (s.distance < 100) return 'start'
+  const next = streetIndex(s.distance + 2.2) + 1
+  if (route.streets[next] && route.streets[next].at - s.distance < 180) return streetCues[next]
+}
+
 export function roadCue(s: RouteState) {
-  if (s.parking) return 'Peruuta siniseen ruutuun. Pysäytä auto ja valitse pysäköintivaihde P.'
-  const street = streetIndex(s.distance + 2.2)
-  const next = route.streets[street + 1]
+  const cue = routeVoiceCue(s)
+  if (cue === 'parking') return routeVoice[cue]
   const end = route.finish - s.distance
-  if (end < 100) return 'Pysähdy varikon keltaiseen ruutuun. Ruudun keskelle ' + Math.max(0, Math.ceil(end)) + ' m.'
-  const instruction = next ? (next.at - s.distance < 180 ? 'Seuraa päätien kaarretta. ' : '') +
-    'Seuraavana ' + next.name + '.' : 'Jatka varikolle.'
+  if (cue === 'arrival') return routeVoice[cue] + ' Ruudun keskelle ' + Math.max(0, Math.ceil(end)) + ' m.'
+  const next = route.streets[streetIndex(s.distance + 2.2) + 1]
+  const instruction = cue ? routeVoice[cue] : next ? 'Seuraavana ' + next.name + '.' : 'Jatka varikolle.'
   return instruction + ' Varikolle ' + (end / 1000).toLocaleString('fi', { maximumFractionDigits: 1 }) + ' km.'
 }
 

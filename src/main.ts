@@ -14,7 +14,10 @@ import { driveReport } from './learning/history'
 import { createDriveHistory } from './view/drive-history'
 import { isCheck } from './sim/observation'
 import type { Action } from './controls/bindings'
-import { createKeySettings } from './view/key-settings'
+import { createSettings } from './view/settings'
+import { createMediaSettings } from './view/media-settings'
+import { createDriveAudio } from './view/drive-audio'
+import routeVoice from './content/route-voice.json'
 import { assess } from './learning/assessment'
 import { roadCue } from './sim/exam-route'
 import { route, streetIndex } from './sim/exam-road'
@@ -30,7 +33,25 @@ const cockpit = el('cockpit')
 const instrument = document.querySelector<HTMLElement>('.instrument')!
 const keys = new Set<Action>()
 let mode: Mode = 'ready'
-const controls = createKeySettings(() => { if (mode === 'drive') show('paused') }, () => show(mode))
+const media = createMediaSettings(() => { sound.volume(); dirty = true })
+const sound = createDriveAudio(() => media.value)
+const controls = createSettings(() => { if (mode === 'drive') show('paused') }, () => {
+  el('voice-sample-caption').hidden = true
+  show(mode)
+})
+const audioPanel = el('audio-panel') as HTMLDetailsElement
+audioPanel.addEventListener('toggle', () => {
+  if (!audioPanel.open && controls.open) {
+    sound.stop()
+    el('voice-sample-caption').hidden = true
+  }
+})
+el('sample-voice').addEventListener('click', () => {
+  const caption = el('voice-sample-caption')
+  caption.textContent = routeVoice.start
+  caption.hidden = false
+  sound.preview()
+})
 const cabinCheck = createCabinCheck(controls.label)
 const exercise = el('exercise') as HTMLSelectElement
 const picker = createScenarioPicker(exercise, () => { resetDrive(); show('ready') })
@@ -64,7 +85,7 @@ const history = createDriveHistory((record, report, tick) => {
 }, path.openStandalone)
 let render: ReturnType<typeof createStreet>
 try {
-  render = createStreet(document.querySelector('canvas')!)
+  render = createStreet(document.querySelector('canvas')!, () => media.low)
 } catch (error) {
   el('scene-error').hidden = false
   primary.disabled = true
@@ -72,6 +93,9 @@ try {
 }
 
 function show(next: Mode) {
+  sound.stop()
+  media.resetSample()
+  if (next === 'drive' && media.value.volume && (media.value.navigation || media.value.indicators)) sound.activate()
   mode = next
   keys.clear()
   cabinCheck.clear()
@@ -238,9 +262,12 @@ window.addEventListener('keyup', event => {
   if (action) keys.delete(action)
 })
 window.addEventListener('blur', () => { if (mode === 'drive') show('paused') })
-document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'drive') show('paused') })
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return
+  if (mode === 'drive') show('paused')
+  else sound.stop()
+})
 new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canvas')!)
-el('mirror-quality').addEventListener('change', () => { dirty = true })
 
 function practiceCue(s: PracticeState) {
   if (s.drill === 'inspection') return 'Säädä istuin ensin sopivalle korkeudelle. Tarkista peilit istuimen säädön jälkeen.'
@@ -309,6 +336,7 @@ function instruments(frame: Session) {
 function frame(time: number) {
   const elapsed = last ? Math.min((time - last) / 1000, 0.15) : 0
   if (mode === 'drive') {
+    media.sample(last ? (time - last) / 1000 : 0)
     accumulator += elapsed
     const input: Input = {
       gas: keys.has('gas'), brake: keys.has('brake'),
@@ -343,7 +371,8 @@ function frame(time: number) {
     }
     if (state.world === 'exam-road' || !exam && (state.world !== 'street' || state.junction === 'stop')) el('description').textContent = drivingCue(state)
     dirty = true
-    if (state.outcome !== 'driving') {
+    if (state.outcome === 'driving') sound.drive(state)
+    else {
       if (exam) {
         exam.push({ assessment: assess(state), outcome: state.outcome, record: recording })
         if (examVerdict(exam).complete) show('result')
