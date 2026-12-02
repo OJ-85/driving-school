@@ -25,7 +25,25 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #clip-seek{width:100%;accent-color:#315f48}
 #clip-time{display:block;margin-bottom:.75rem;font-variant-numeric:tabular-nums}
 #clip-progress,#clip-storage{font-size:.9rem;color:#465a51}
-#sign-library label{display:block;font-weight:600;margin:1.2rem 0 .35rem}
+#sign-catalog label{display:block;font-weight:600;margin:1.2rem 0 .35rem}
+#sign-start{margin-block:.5rem}
+#sign-mastery{display:inline-block;margin:.35rem .5rem;font-size:.9rem}
+#sign-question{font-size:clamp(1.35rem,3vw,2rem);line-height:1.2;margin:.5rem 0 1.1rem}
+#sign-answer-form{display:grid;grid-template-columns:minmax(7rem,1fr) 2fr;gap:1rem}
+#sign-picture{display:grid;place-items:center;min-height:8rem;background:#fff;border:1px solid #c5d0c6;border-radius:.5rem}
+#sign-picture img{width:min(9rem,85%);height:9rem;object-fit:contain}
+#sign-answers{min-width:0;margin:0;padding:0;border:0}
+#sign-answers legend{font-weight:600;margin-bottom:.45rem}
+#sign-answers label{display:flex;align-items:center;gap:.65rem;min-height:2.75rem;margin:.25rem 0;padding:.4rem .65rem;border:1px solid #94a89c;border-radius:.4rem;line-height:1.35;cursor:pointer}
+#sign-answers input{width:1rem;height:1rem;flex:none;margin:0;accent-color:#214c3f}
+#sign-answers label:has(:checked){outline:2px solid #315f48;outline-offset:-2px}
+#sign-answers label.correct{background:#dcebdd}
+#sign-submit{grid-column:2}
+#sign-feedback{border-top:1px solid #b9c9bc;margin-top:1rem;padding-top:1rem}
+#sign-verdict{margin:0;font-size:1.05rem}
+#sign-library #sign-explanation{font-size:1rem;color:#253b30}
+.sign-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+@media(max-width:35rem){#sign-answer-form{grid-template-columns:1fr;gap:.65rem}#sign-picture{min-height:6rem}#sign-picture img{height:6rem}#sign-submit{grid-column:1}}
 #sign-library ul{padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));gap:1rem .85rem}
 #sign-library li{display:flex;flex-direction:column;align-items:flex-start;gap:.22rem;border-top:1px solid #c5d0c6;padding-top:.8rem;font-size:.94rem;overflow-wrap:anywhere}
 #sign-library li img{object-fit:contain;object-position:left center;margin-bottom:.3rem}

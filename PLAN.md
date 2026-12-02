@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Liikennemerkkiharjoitus (14.7).** Tunnistuskierros käyttää merkkikirjaston kaikkia 44 kuvaa. Ryhmävalinta rajaa kysyttävät merkit. Kuvan sanallinen kuvaus välittää kuvion myös ruudunlukijalle. Neljän vaihtoehdon kysymyksen palaute näyttää oikean merkityksen, selityksen ja merkkikohtaisen lakiviitteen. Kierroksen lopussa voi kerrata väärin vastatut. IndexedDB:hen tallennetut onnistumiset ohjaavat seuraavien kierrosten valintaa.
+
 **Riskientunnistusklipit (13.3).** Kolme käsikirjoitettua ajoa renderöidään pelin omasta maailmasta kuljettajan paikalta. Oppija ilmoittaa ensimmäisen havaintonsa painikkeella tai asetusten havaintonäppäimellä. Kukin klippi määrittelee havaintoikkunansa alkuperäisen ajon 60 Hz:n aikajanalla. Palaute erottaa ajoissa, varhain ja myöhään tehdyn sekä puuttuvan havainnon. Aikajana avautuu vasta palautteessa. Ajoissa tunnistetut tilanteet säilyvät IndexedDB:ssä.
 
 **Kohtaaminen valaisemattomalla maantiellä (13.2).** Metsätiellä kuljettaja vaihtaa itse kauko- ja lähivalot ja ilmoittaa havaitsemansa heijastimettoman jalankulkijan. Uusinta tallentaa molemmat syötteet. Vastaantulijan häikäisy arvioidaan erikseen jalankulkijan havainnosta. Harjoituksen 82 metrin häikäisyalue sekä havaintoetäisyydet ovat tämän suoran tieosuuden simulaatioarvoja. Lain arviointiperuste on kohtaavan kuljettajan häikäistymisen mahdollisuus. [Tieliikennelaki 729/2018, 49 §](https://www.finlex.fi/fi/lainsaadanto/2018/729)
