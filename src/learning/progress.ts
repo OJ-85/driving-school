@@ -36,6 +36,18 @@ export async function readProgress(): Promise<Set<string>> {
   } finally { db.close() }
 }
 
+export async function savePassedTask(key: string) {
+  const db = await openProgress()
+  try {
+    await new Promise<void>((resolve,reject) => {
+      const tx = db.transaction(store,'readwrite')
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(tx.error)
+      tx.objectStore(store).put(true,key)
+    })
+  } finally { db.close() }
+}
+
 async function readHistory<T>(name: string, query: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const db = await openProgress()
   try {

@@ -1,0 +1,93 @@
+// Run real cockpit clips with a controllable display clock, including pause, scoring and saved mastery.
+async root => {
+  const context = await root.context().browser().newContext()
+  try {
+    await context.addInitScript(() => {
+      let time = 0, pending = []
+      window.requestAnimationFrame = fn => pending.push(fn)
+      window.advanceClip = ticks => {
+        for (let i=0; i<ticks; i++) {
+          time += 1000/60+0.000001
+          const work = pending
+          pending = []
+          work.forEach(fn => fn(time))
+        }
+      }
+    })
+    const page = await context.newPage()
+    await page.goto(root.url())
+    const click = id => page.locator('#'+id).evaluate(node => node.click())
+    const advance = ticks => page.evaluate(ticks => window.advanceClip(ticks),ticks)
+    const result = () => page.locator('#clip-result').textContent()
+    const assert = (ok,message) => { if (!ok) throw Error(message) }
+    const start = async () => {
+      await page.waitForFunction(() => !document.getElementById('clip-start').disabled,null,{polling:25})
+      await click('clip-start')
+    }
+    await page.getByLabel('Valitse harjoitus').selectOption('metsatie-night-meeting')
+    await click('open-clips')
+    await advance(1)
+    await start()
+    await advance(20)
+    await click('clip-pause')
+    await advance(250)
+    assert(await page.locator('#clip-react').isDisabled(),'Pause accepted input')
+    await click('clip-pause')
+    await advance(150)
+    await page.keyboard.press('f')
+    const registered = await page.locator('#clip-status').textContent()
+    await advance(15)
+    await page.keyboard.press('f')
+    assert(await page.locator('#clip-status').textContent() === registered,'Second tap overwrote the first')
+    await advance(150)
+    assert(await result() === 'Havaitsit vaaran ajoissa','Timely school response')
+    await click('clip-response')
+    const reaction = Number(await page.locator('#clip-seek').inputValue())
+    assert(reaction === 170,'Wrong presented frame: '+reaction)
+    await click('clip-cue')
+    assert(await page.locator('#clip-seek').inputValue() === '142','School cue')
+    await start()
+    await advance(10)
+    await click('clip-react')
+    await advance(320)
+    assert(await result() === 'Havainto ennen vaaran kehittymistä','Early response')
+
+    await page.locator('#clip-select').selectOption('koivukatu-1')
+    await start()
+    await advance(244)
+    assert(await result() === 'Havainto jäi tekemättä','Missed junction')
+    assert(await page.locator('#clip-response').isHidden(),'Unexpected response marker')
+    await click('clip-cue')
+    const visibleCar = await page.evaluate(() => {
+      window.advanceClip(1)
+      const sample = document.createElement('canvas')
+      sample.width = 400
+      sample.height = 300
+      const ctx = sample.getContext('2d')
+      ctx.drawImage(document.querySelector('canvas'),0,0,400,300)
+      const {data} = ctx.getImageData(0,115,180,55)
+      let bluePixels = 0
+      for (let i=0; i<data.length; i+=4) {
+        if (data[i+2]>data[i]+50 && data[i+1]>data[i]+35 && data[i+2]<150) bluePixels++
+      }
+      return bluePixels
+    })
+    assert(visibleCar > 20 && await page.locator('#gaze').textContent() === 'Oikealle','Priority car hidden at cue')
+    await page.locator('#clip-select').selectOption('metsatie-1')
+    await start()
+    await advance(390)
+    await click('clip-react')
+    await advance(55)
+    assert(await result() === 'Havainto tuli myöhään','Late night response')
+    await click('clip-cue')
+    await advance(1)
+    assert(await page.locator('#clip-seek').inputValue() === '138' && await page.locator('#beam').textContent() === 'Kaukovalot','Trimmed night cue')
+    await click('clip-leave')
+    assert(await page.getByLabel('Valitse harjoitus').inputValue() === 'metsatie-night-meeting','Lost selected driving exercise')
+    await page.reload()
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-startup'),null,{polling:25})
+    await click('open-clips')
+    await page.locator('#clip-progress').filter({hasText:'1/3'}).waitFor()
+    return {reaction,scored:['timely','early','missed','late'],saved:await page.locator('#clip-progress').textContent()}
+  } finally { await context.close() }
+}
