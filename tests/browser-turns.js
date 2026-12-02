@@ -6,6 +6,7 @@ async page => {
   const review = button('Katso uusinta')
   await page.getByLabel('Valitse harjoitus').selectOption('koivula-cycle-turn')
   await button('Aloita harjoitus').click()
+  await page.getByLabel('Nopeusrajoitus 30 km/h', {exact:true}).waitFor()
   await page.keyboard.down('ArrowDown')
   for (const [key,label] of [['3','Oikea sivupeili'],['e','Oikean olan yli']]) {
     await page.keyboard.down(key)
@@ -36,6 +37,7 @@ async page => {
   }
   await turn()
   await page.getByRole('heading', { name: 'Turvallinen oikea käännös' }).waitFor()
+  if (await page.locator('#place').innerText() !== 'Lehmustie' || await page.locator('#speed-limit').textContent() !== '40') throw Error('Wrong exit street or limit')
   await review.click()
   await page.getByLabel('Katsehavainnot').selectOption({ index: 2 })
   await page.locator('#gaze').filter({ hasText: 'Oikean olan yli' }).waitFor()

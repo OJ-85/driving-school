@@ -50,21 +50,21 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
   if (course) return startPractice(course.key)
   throw new Error('Tuntematon skenaario.')
 }
-export function advanceSession(state: Session, input: Input, version: Recording['version'] = 3): Session {
+export function advanceSession(state: Session, input: Input, version: Recording['version'] = 4): Session {
   if (state.world === 'exam-road') return stepRoad(state, input, version)
   const vehicleVersion = version === 1 ? 1 : 2
   if (state.world === 'school') return stepSchool(state, input)
   if (state.world === 'narrow-street') return stepNarrowStreet(state, input, vehicleVersion)
   if (state.world === 'roundabout') return stepRoundabout(state, input, vehicleVersion)
-  if (state.world === 'left-turn') return stepLeftTurn(state, input, vehicleVersion)
-  if (state.world === 'cycle-turn') return stepCycleTurn(state, input, vehicleVersion)
-  if (state.world === 'crossing') return stepCrossing(state, input, version === 3)
+  if (state.world === 'left-turn') return stepLeftTurn(state, input, version)
+  if (state.world === 'cycle-turn') return stepCycleTurn(state, input, version)
+  if (state.world === 'crossing') return stepCrossing(state, input, version >= 3)
   if (state.world === 'departure') return stepDeparture(state, input, vehicleVersion)
-  return state.world === 'course' ? stepPractice(state, input, vehicleVersion) : step(state, input, version === 3)
+  return state.world === 'course' ? stepPractice(state, input, vehicleVersion) : step(state, input, version >= 3)
 }
 
 export interface Recording {
-  version: 1 | 2 | 3
+  version: 1 | 2 | 3 | 4
   scenarioId: string
   seed: number
   inputs: Input[]
@@ -76,12 +76,17 @@ const crossingScenarios = new Set([...Object.values(junctions).filter(j => j.tra
   ...roadScenarios.crossingById.keys(), ...roadScenarios.examById.keys()])
 
 export function newRecording(seed?: number, scenarioId = scenario.id): Recording {
-  const version = crossingScenarios.has(scenarioId) ? 3 : vehicleScenarios.has(scenarioId) ? 2 : 1
+  const world = roadScenarios.steeredById.get(scenarioId)?.world
+  const version = world === 'cycle-turn' || world === 'left-turn' ? 4 : crossingScenarios.has(scenarioId) ? 3 : vehicleScenarios.has(scenarioId) ? 2 : 1
   return { version, scenarioId, seed: seed ?? defaultSeed(scenarioId), inputs: [] }
 }
 
+export function supportedReplayVersion(value: unknown): value is Recording['version'] {
+  return value === 1 || value === 2 || value === 3 || value === 4
+}
+
 export function reconstruct(record: Recording) {
-  if (record.version !== 1 && record.version !== 2 && record.version !== 3) {
+  if (!supportedReplayVersion(record.version)) {
     throw new Error('Tuntematon uusintaversio tai skenaario.')
   }
   const frames = [startSession(record.scenarioId, record.seed)]

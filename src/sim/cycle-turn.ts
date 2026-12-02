@@ -1,11 +1,14 @@
 import type { FileVariant } from '../content/road-scenarios'
-import cycleTurn from '../content/cycle-turn.json'
+import cycleFile from '../content/cycle-turn.json'
+import { turnRoads } from '../content/road-scenarios'
 import { gazeTarget } from './observation'
 import { roadUserContact } from './collisions'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
+import type { Recording } from './replay'
 import { insideTurnRoute } from './turn-route'
 
-export { cycleTurn }
+const road = turnRoads['cycle-turn']
+export const cycleTurn = { ...cycleFile, map:{ ...cycleFile.map, trackX:road.trackX } }
 type Rule = keyof typeof cycleTurn.rules
 export interface CycleTurnState extends DriveFrame, Vehicle, Indicators {
   world: 'cycle-turn'
@@ -33,7 +36,7 @@ export function startCycleTurn(seed = cycleTurn.seed, variant: FileVariant<typeo
 }
 
 
-export function stepCycleTurn(prev: CycleTurnState, input: Input, version: 1 | 2 = 2): CycleTurnState {
+export function stepCycleTurn(prev: CycleTurnState, input: Input, version: Recording['version'] = 4): CycleTurnState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
@@ -67,8 +70,8 @@ export function stepCycleTurn(prev: CycleTurnState, input: Input, version: 1 | 2
   const cyclistSpeed = yielding ? Math.max(0, prev.cyclistSpeed - 4 / HZ) : Math.min(prev.cruise, prev.cyclistSpeed + 1.8 / HZ)
   const cyclistZ = prev.cyclistZ - cyclistSpeed / HZ
   if (yielding) record('yield')
-  const contact = roadUserContact(car, trackX, cyclistZ, 'bicycle', version)
-  const onRoute = insideTurnRoute(car, 1, cycleTurn.spawn.z)
+  const contact = roadUserContact(car, trackX, cyclistZ, 'bicycle', version === 1 ? 1 : 2)
+  const onRoute = insideTurnRoute(car, road, version >= 4)
   if (contact) record('contact')
   if (!onRoute) record('route')
   const finished = car.x >= cycleTurn.triggers.finishX && aligned && car.speed > 0

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { cycleTurn } from '../sim/cycle-turn'
+import { turnRoads, junctionNetwork } from '../content/road-scenarios'
 import { junctionSign } from './junction-sign'
 
 const point = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
@@ -85,16 +85,17 @@ function cyclePathSign() {
 
 export function createCycleway() {
   const group = new T.Group()
-  const { trackX } = cycleTurn.map
+  const road = turnRoads['cycle-turn']
+  const { trackX } = road
   function surface(color: number, x: number, y: number, z: number, w: number, d: number) {
     const mesh = new T.Mesh(new T.BoxGeometry(w, 0.012, d), new T.MeshStandardMaterial({ color }))
     mesh.position.set(x, y, z)
     mesh.receiveShadow = true
     group.add(mesh)
   }
+  for (const strip of road.paths) surface(0x9d6754, strip.x, 0.123, strip.z, strip.width, strip.length)
   for (const side of [-1, 1]) {
-    surface(0x9d6754, trackX, 0.123, side * 54.2, 2.15, 100)
-    const x = trackX + 1.28, z = side * 30
+    const x = trackX + 1.28, z = road.center.z + side * 30
     tube(group, point(x, 0, z), point(x, 2.55, z), 0.04, 0x879391)
     const sign = cyclePathSign()
     sign.position.set(x, 2.55, z + side * 0.05)
@@ -103,20 +104,18 @@ export function createCycleway() {
     backing.position.set(x, 2.55, z)
     group.add(backing, sign)
   }
-  for (const side of [-1, 1]) for (let z = -3.55; z < 4; z += 1.65) {
-    surface(0xf4f0db, trackX + side * 1.05, 0.055, z, 0.25, 1.0)
-  }
+  for (const mark of road.crossingMarks) surface(0xf4f0db, mark.x, 0.055, mark.z, mark.width, mark.length)
   // The side-street approach yields before crossing the cycle track (B5 and L4).
-  const sideStreetSign = junctionSign('B5', false)
+  const sideStreetSign = junctionSign('B5', false, road.exitSide + 0.55, road.exitSide)
   sideStreetSign.rotation.y = Math.PI / 2
-  sideStreetSign.position.x = 2.1
+  sideStreetSign.position.set(road.yieldLineX - junctionNetwork.lineZ, 0, road.center.z)
   group.add(sideStreetSign)
   const { bike, legs } = bicycle()
   group.add(bike)
   return {
     group,
     position(z: number) {
-      bike.position.set(trackX, Math.abs(z) > 4.1 ? 0.13 : 0.035, z)
+      bike.position.set(trackX, z < road.northEdge || z > road.southEdge ? 0.13 : 0.035, z)
       for (const { leg, side } of legs) leg.rotation.x = side * Math.sin(z * 2.5) * 0.36
     },
   }

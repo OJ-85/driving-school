@@ -1,5 +1,5 @@
 import './style.css'
-import { junctionNetwork } from './content/road-scenarios'
+import { junctionNetwork, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lineZ, type Input } from './sim/intersection'
 import { createStreet } from './view/street'
 import { postedLimit, schoolZone } from './sim/school-zone'
@@ -7,7 +7,7 @@ import { advanceSession, exampleConflict, newRecording, startSession, type Sessi
 import { course, steeringGuide, steeringTarget, type PracticeState } from './sim/practice'
 import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { createCabinCheck } from './view/cabin-check'
-import type { Gear, Signal } from './sim/vehicle'
+import { bodyPoint, type Gear, type Signal } from './sim/vehicle'
 import { schoolLesson, steeredLessons, exerciseChoices, practiceLesson, junctionLesson, departureCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
 import { createIssueReporter } from './view/issue-report'
@@ -394,13 +394,18 @@ function instruments(frame: Session) {
   if (frame.world === 'exam-road') trip.textContent = Math.round(frame.distance).toLocaleString('fi') + ' m'
   speed.textContent = String(Math.round(Math.abs(frame.speed) * 3.6))
   const limit = el('speed-limit')
-  limit.hidden = frame.world !== 'school' && frame.world !== 'exam-road' && frame.world !== 'street'
+  const turn = frame.world === 'cycle-turn' || frame.world === 'left-turn' ? turnRoads[frame.world] : undefined
+  limit.hidden = frame.world !== 'school' && frame.world !== 'exam-road' && frame.world !== 'street' && !turn
   if (!limit.hidden) {
     let street
     if (frame.world === 'exam-road') street = route.streets[streetIndex(frame.distance + 2.2)]
     if (frame.world === 'street') {
       const lane = frame.z - 2.2 > junctionNetwork.player.to.z ? junctionNetwork.player : junctionNetwork.through
       street = lane.street
+    }
+    if (turn) {
+      const front = bodyPoint(frame, 0, -2.2)
+      street = turn.direction*(front.x - turn.center.x) > turn.entrySide ? turn.exit.street : turn.approach.street
     }
     if (street) el('place').textContent = street.name
     limit.textContent = String(street?.limit ?? postedLimit(frame.z))

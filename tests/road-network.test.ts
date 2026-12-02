@@ -1,8 +1,11 @@
-import { expect, it, vi } from 'vitest'
+import { beforeAll, expect, it, vi } from 'vitest'
 import type original from '../src/content/junctions.json'
 import { junctionFile, junctionNetwork, readRoadScenarios } from '../src/content/road-scenarios'
 import { approachMarkings, containsLanePoint, yieldsTo } from '../src/content/road-network'
 import { neutral, start, step } from '../src/sim/intersection'
+import { prepareCollisions } from '../src/sim/collisions'
+import { startCycleTurn, stepCycleTurn, cycleTurn } from '../src/sim/cycle-turn'
+import { leftTurn, startLeftTurn, stepLeftTurn } from '../src/sim/left-turn'
 import { debugNetwork } from '../src/view/debug-network'
 
 // Change the content file seen by the normal scenario loader, simulation and map.
@@ -14,6 +17,25 @@ vi.mock('../src/content/junctions.json', async load => {
   changed.map.streets[1].limit = 18
   changed.map.lineZ = 7
   return { default: changed }
+})
+
+beforeAll(prepareCollisions)
+
+it('changes both turning corridors and cyclist geometry with the authored road widths', () => {
+  const right = { ...startCycleTurn(), x:3.4, z:18, speed:0 }
+  expect(stepCycleTurn(right, neutral).outcome).toBe('driving')
+  expect(stepCycleTurn({ ...right,x:3.7 }, neutral).outcome).toBe('off-route')
+  expect(stepCycleTurn(right, neutral, 2).outcome).toBe('off-route')
+  const west = { ...startLeftTurn(), x:-12, z:-3.7, heading:-Math.PI/2, speed:0 }
+  expect(stepLeftTurn(west, neutral).outcome).toBe('driving')
+  expect(stepLeftTurn({ ...west,z:-4.3 }, neutral).outcome).toBe('off-route')
+  expect(leftTurn.map.laneX).toBeCloseTo(-2.05)
+  expect(cycleTurn.map.trackX).toBe(5.65)
+  const map = debugNetwork(right)
+  const strips = map.filter(shape => shape.kind === 'cycleway')
+  expect(strips).toHaveLength(2)
+  expect(Math.min(...strips[1].points.map(p => p.z))).toBe(5)
+  expect(map.filter(shape => shape.kind === 'road')).toEqual(debugNetwork(west).filter(shape => shape.kind === 'road'))
 })
 
 it('connects each of the four approaches to the junction in both directions', () => {

@@ -3,7 +3,10 @@
   "map": {
     "id": "koivula-cycle-turn",
     "street": "Koivukatu",
-    "trackX": 5.25
+    "network": "koivula-junction",
+    "exit": "itä",
+    "trackOffset": 1.15,
+    "trackWidth": 2.15
   },
   "weather": "summer-dry",
   "seed": 85,

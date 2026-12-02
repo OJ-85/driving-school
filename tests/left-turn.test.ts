@@ -7,9 +7,9 @@ import { turnCue } from '../src/view/exercises'
 
 beforeAll(prepareCollisions)
 
-function drive(waitTicks: number, prepare = true, version: 1 | 2 = 2) {
+function drive(waitTicks: number, prepare = true, version: 1 | 2 | 3 | 4 = 4) {
   const record = newRecording(85, leftTurn.scenarios.standard.id)
-  expect(record.version).toBe(2)
+  expect(record.version).toBe(4)
   record.version = version
   let s = startLeftTurn(record.seed)
   let cross: LeftTurnState | undefined
