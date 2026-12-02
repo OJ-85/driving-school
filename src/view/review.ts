@@ -10,7 +10,7 @@ import { leftTurn } from '../sim/left-turn'
 import { roundabout, roundaboutRoute } from '../sim/roundabout-road'
 import { narrowRoad } from '../content/road-scenarios'
 import { narrowStreet } from '../sim/narrow-street'
-import { drills, missingChecks } from '../sim/practice'
+import { drills, missingChecks, surfaceDeceleration } from '../sim/practice'
 
 import { schoolZone } from '../sim/school-zone'
 
@@ -161,6 +161,17 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
         final.drill === 'steering' ? 'Koko auton on mahduttava kartioporttien väliin järjestyksessä.' :
         'Peruutus alkoi ennen peili- ja olkatarkistusta.'
       el('feedback-tip').textContent = success ? '' : drills[final.variant].brief
+      const run = final.braking
+      if (run && success) {
+        const decimal = (n: number) => n.toLocaleString('fi', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+        const speed = decimal(run.startSpeed * 3.6)
+        body.textContent = `${drills[final.variant].summary} Ennen jarrua ${decimal(run.beforeBrake)} m. Jarrutusmatka nopeudesta ${speed} km/h oli ${decimal(run.afterBrake)} m.`
+        const reference = (surface: keyof typeof surfaceDeceleration) => decimal(run.startSpeed ** 2 / (2 * surfaceDeceleration[surface]))
+        el('feedback-tip').textContent = `Vertailu samalla jarrutusnopeudella (${speed} km/h): tasaisella hidastuvuudella kuivalla ${reference('dry')} m ja märällä ${reference('wet')} m. Pelissä jarruvoima kasvaa poljinta painettaessa.`
+        source.textContent = 'Liikenneturva · Pysähtymismatka'
+        source.href = 'https://extrat.liikenneturva.fi/pysahtymismatka-auto/fi/'
+        source.hidden = false
+      }
       return
     }
     el('feedback-title').textContent = final.outcome === 'finished' ? 'Pysäköinti onnistui' : 'Harjoitus jäi kesken'
@@ -214,7 +225,8 @@ export function createReview(redraw: () => void) {
     update()
   })
   jump.addEventListener('click', () => {
-    position = frames[frames.length - 1].eventTick ?? 0
+    const end = frames[frames.length - 1]
+    position = end.eventTick ?? (end.world === 'course' ? end.braking?.startTick : null) ?? 0
     playing = false
     update()
   })
@@ -239,7 +251,9 @@ export function createReview(redraw: () => void) {
       }
       observations.disabled = !checks.length
       timeline.max = String(frames.length - 1)
-      jump.hidden = end.eventTick === null
+      const brakeJump = end.eventTick === null && end.world === 'course' && end.braking?.startTick != null
+      jump.textContent = brakeJump ? 'Näytä jarrutuksen alku' : 'Näytä virhehetki'
+      jump.hidden = end.eventTick === null && !brakeJump
       position = Math.max(0, Math.min(end.tick, atTick ?? (end.eventTick ?? 0) - 2 * HZ))
       driver = false
       playing = false

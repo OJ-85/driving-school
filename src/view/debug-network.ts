@@ -2,6 +2,7 @@ import type { Session } from '../sim/replay'
 import { bodyPoint, type Pose } from '../sim/vehicle'
 import { approachMarkings } from '../content/road-network'
 import { priorityRoad } from '../content/priority-road'
+import { brakingMarks } from '../content/course-scenarios'
 import { crossingRoad, departureRoad, schoolRoad, narrowRoad, junctionNetwork, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import { junctions, lineZ } from '../sim/intersection'
 import { crossings } from '../sim/crossing'
@@ -35,15 +36,15 @@ export function debugNetwork(s: Session, version = 7) {
     for (const strip of ground.markings) rect('mark', 0, 0, strip.width, strip.length, strip)
   }
   function road(points: Point[], width: number) { shape('road', points, width) }
-  function yard(steering: boolean, pose: Pose) {
+  function yard(steering: boolean, pose: Pose, braking = false) {
     rect('road', 0, 0, course.width, course.length, pose)
-    for (const bay of steering ? [course.steeringBay] : [course.stopBay, course.reverseBay]) {
+    for (const bay of braking ? brakingMarks : steering ? [course.steeringBay] : [course.stopBay, course.reverseBay]) {
       rect('mark', bay.x, bay.z, bay.width, bay.length, pose)
     }
     for (const [x,z] of steering ? gateCones : course.cones) rect('obstacle', x, z, 0.48, 0.48, pose)
   }
   if (s.world === 'course') {
-    yard(s.drill === 'steering', origin)
+    yard(s.drill === 'steering', origin, !!s.braking)
   } else if (s.world === 'exam-road') {
     const end = depotOrigin - course.length / 2
     const spine = []

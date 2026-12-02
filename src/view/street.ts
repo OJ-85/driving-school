@@ -1,5 +1,6 @@
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import { priorityRoad } from '../content/priority-road'
+import { brakingMarks } from '../content/course-scenarios'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions } from '../sim/intersection'
@@ -348,10 +349,15 @@ function roundaboutGround() {
   return ground
 }
 
-function courseMarkings(steering: boolean) {
+type CourseLayout = 'steering' | 'bays' | 'dry' | 'wet'
+
+function courseMarkings(layout: CourseLayout) {
   const world = new T.Group()
-  const zones: [typeof course.stopBay, number][] = steering ? [[course.steeringBay, 0xf3be46]] :
-    [[course.stopBay, 0xf3be46], [course.reverseBay, 0x71b9e8]]
+  const zones: [typeof course.stopBay, number][] = layout === 'steering' ? [[course.steeringBay, 0xf3be46]] :
+    layout === 'bays' ? [[course.stopBay, 0xf3be46], [course.reverseBay, 0x71b9e8]] : []
+  if (layout === 'dry' || layout === 'wet') {
+    for (const mark of brakingMarks) box(world, 0xe7e6d5, mark.x, 0.02, mark.z, mark.width, 0.03, mark.length)
+  }
   for (const [zone, color] of zones) {
     for (const side of [-1, 1]) {
       box(world, color, zone.x + side * zone.width / 2, 0.018, zone.z, 0.16, 0.028, zone.length)
@@ -360,7 +366,7 @@ function courseMarkings(steering: boolean) {
     box(world, color, zone.x, 0.024, zone.z, 1.4, 0.035, 0.15)
   }
   const cone = new T.ConeGeometry(0.24, 0.65, 10)
-  for (const [x, z] of steering ? gateCones : course.cones) {
+  for (const [x, z] of layout === 'steering' ? gateCones : course.cones) {
     box(world, 0x353934, x, 0.04, z, 0.48, 0.08, 0.48)
     part(world, cone, 0xe17a32, x, 0.37, z, 1, 1, 1)
     part(world, new T.CylinderGeometry(0.115, 0.15, 0.09, 10), 0xfff0ce, x, 0.34, z, 1, 1, 1)
@@ -368,11 +374,11 @@ function courseMarkings(steering: boolean) {
   return world
 }
 
-function practiceGround(steering: boolean) {
+function practiceGround(layout: CourseLayout) {
   const world = new T.Group()
   box(world, 0x92a775, 0, -0.33, 0, 360, 0.5, 360)
-  box(world, 0x555f60, 0, -0.05, 0, course.width, 0.1, course.length)
-  world.add(courseMarkings(steering))
+  box(world, layout === 'wet' ? 0x384c54 : 0x555f60, 0, -0.05, 0, course.width, 0.1, course.length)
+  world.add(courseMarkings(layout))
   for (const s of [-1, 1]) {
     box(world, 0xb9c4bb, s * (course.width / 2 + 0.1), 0.45, 0, 0.2, 0.7, course.length)
     box(world, 0xb9c4bb, 0, 0.45, s * (course.length / 2 + 0.1), course.width, 0.7, 0.2)
@@ -422,7 +428,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const turnMarkings = new Map<keyof typeof turnRoads,T.Group>()
   let priorityGround: T.Group | undefined
   let curbStreet: T.Group | undefined
-  const practiceLayouts = new Map<boolean, T.Group>()
+  const practiceLayouts = new Map<CourseLayout, T.Group>()
   let roundGround: T.Group | undefined
   let narrowGround: ReturnType<typeof narrowStreetGround> | undefined
   let school: ReturnType<typeof schoolGround> | undefined
@@ -520,7 +526,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     for (const sign of signs.values()) sign.visible = false
     if (state.world === 'exam-road') {
       if (!examRoad) {
-        examRoad = examScenery(() => crossingFurniture(examCrosswalk), () => batchWorld(courseMarkings(false)))
+        examRoad = examScenery(() => crossingFurniture(examCrosswalk), () => batchWorld(courseMarkings('bays')))
         scene.add(examRoad.group)
       }
       examRoad.update(state.distance)
@@ -618,15 +624,14 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       other.rotation.y = 0
       other.visible = true
       other.position.set(state.trafficX, 0, state.trafficZ)
-    } else if (state.world === 'course') {
-      const steering = state.drill === 'steering'
-      if (!practiceLayouts.has(steering)) {
-        const ground = practiceGround(steering)
-        practiceLayouts.set(steering, ground)
-        scene.add(ground)
-      }
     }
-    for (const [steering, ground] of practiceLayouts) ground.visible = state.world === 'course' && steering === (state.drill === 'steering')
+    const layout = state.world === 'course' ? state.braking?.surface ?? (state.drill === 'steering' ? 'steering' : 'bays') : null
+    if (layout && !practiceLayouts.has(layout)) {
+      const ground = practiceGround(layout)
+      practiceLayouts.set(layout, ground)
+      scene.add(ground)
+    }
+    for (const [key, ground] of practiceLayouts) ground.visible = key === layout
     if (curbStreet) curbStreet.visible = state.world === 'departure'
     const blink = state.tick % 40 < 20
     lamps[0].visible = blink && state.signal === 'left'
