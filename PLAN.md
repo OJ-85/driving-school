@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Pelaajan virheilmoitus (16.6).** Pelaaja voi kohdistaa ilmoituksen ajohetkeen tai palautteen sääntötapahtumaan ja kertoa, mitä odotti tapahtuvan. Ilmoitus avautuu luonnoksena projektin GitHub Issues -lomakkeelle. Pelaaja voi ladata mukaan valitun ajon toistamiseen tarvittavat syötteet. Seuraava viipale tuo Rapierin törmäystunnistuksen suljetulle harjoitusradalle (1.3).
+**Harjoitusradan törmäystunnistus (osa 1.3).** Rapier tarkistaa auton kääntyneen korin, kartioiden ja neljän rajan kosketukset sekä koeajon loppupysäköinnin. Moottori latautuu ratoja varten. Uusi ratatallenne käyttää versiota 2, ja versio 1 toistuu alkuperäisillä törmäysrajoilla. Seuraava viipale tuo Rapierin liikkuvien tienkäyttäjien törmäystarkistuksiin kääntymisharjoituksissa.
+
+**Pelaajan virheilmoitus (16.6).** Pelaaja voi kohdistaa ilmoituksen ajohetkeen tai palautteen sääntötapahtumaan ja kertoa, mitä odotti tapahtuvan. Ilmoitus avautuu luonnoksena projektin GitHub Issues -lomakkeelle. Pelaaja voi ladata mukaan valitun ajon toistamiseen tarvittavat syötteet.
 
 **Koehistoria ja valmiusmittari (11.8).** Edistymisnäkymä näyttää loppuun ajetut ja vaaratilanteeseen päättyneet koeajot, arvion perusteen, ajoajan ja itsearvioinnin. Tavoite on kolme peräkkäistä hyväksyttyä koeajoa. Hylätty koeajo katkaisee sarjan. Kesken jääneen itsearvioinnin voi täydentää historiassa.
 

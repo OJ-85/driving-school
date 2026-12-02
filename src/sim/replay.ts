@@ -16,6 +16,7 @@ import { narrowStreet, startNarrowStreet, stepNarrowStreet, type NarrowStreetSta
 import { schoolZone, startSchool, stepSchool, type SchoolState } from './school-zone'
 
 import { route } from './exam-road'
+import { usesCourseCollisions } from './course-collisions'
 import { startRoad, stepRoad, type RouteState } from './exam-route'
 
 export type Session = State | PracticeState | DepartureState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState
@@ -39,8 +40,8 @@ export function startSession(id: string, seed: number): Session {
   }
   throw new Error('Tuntematon skenaario.')
 }
-export function advanceSession(state: Session, input: Input): Session {
-  if (state.world === 'exam-road') return stepRoad(state, input)
+export function advanceSession(state: Session, input: Input, version: Recording['version'] = 2): Session {
+  if (state.world === 'exam-road') return stepRoad(state, input, version)
   if (state.world === 'school') return stepSchool(state, input)
   if (state.world === 'narrow-street') return stepNarrowStreet(state, input)
   if (state.world === 'roundabout') return stepRoundabout(state, input)
@@ -48,27 +49,27 @@ export function advanceSession(state: Session, input: Input): Session {
   if (state.world === 'cycle-turn') return stepCycleTurn(state, input)
   if (state.world === 'crossing') return stepCrossing(state, input)
   if (state.world === 'departure') return stepDeparture(state, input)
-  return state.world === 'course' ? stepPractice(state, input) : step(state, input)
+  return state.world === 'course' ? stepPractice(state, input, version) : step(state, input)
 }
 
 export interface Recording {
-  version: 1
+  version: 1 | 2
   scenarioId: string
   seed: number
   inputs: Input[]
 }
 
 export function newRecording(seed = scenario.seed, scenarioId = scenario.id): Recording {
-  return { version: 1, scenarioId, seed, inputs: [] }
+  return { version: usesCourseCollisions(scenarioId) ? 2 : 1, scenarioId, seed, inputs: [] }
 }
 
 export function reconstruct(record: Recording) {
-  if (record.version !== 1) {
+  if (record.version !== 1 && record.version !== 2) {
     throw new Error('Tuntematon uusintaversio tai skenaario.')
   }
   const frames = [startSession(record.scenarioId, record.seed)]
   for (const input of record.inputs) {
-    frames.push(advanceSession(frames[frames.length - 1], input))
+    frames.push(advanceSession(frames[frames.length - 1], input, record.version))
   }
   return frames
 }

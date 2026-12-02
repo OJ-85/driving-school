@@ -1,13 +1,12 @@
 import course from '../content/practice-course.json'
 import drills from '../content/handling-drills.json'
+import { courseContact, gateCones } from './course-collisions'
 import { gazeTarget } from './observation'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Vehicle, type Input, type Pose } from './vehicle'
 
-export { course, drills }
+export { course, drills, gateCones }
 export type Drill = keyof typeof drills
 const mirrors = ['mirror-left', 'mirror-center', 'mirror-right'] as const
-export const gateCones = course.steeringGates.flatMap(({ x, z }) =>
-  [-1, 1].map(side => [x + side * course.gateWidth / 2, z]))
 export interface Cabin {
   door: boolean
   belt: boolean
@@ -52,7 +51,8 @@ function fits(pose: Pose, zone: typeof course.stopBay) {
     && Math.abs(pose.z - zone.z) + 2.2 * cos + 0.9 * sin <= zone.length / 2
 }
 
-function contact(pose: Pose, cones: number[][]): PracticeState['contact'] {
+// Preserve the contact geometry and rounding of recordings made before Rapier.
+function legacyContact(pose: Pose, cones: number[][]): PracticeState['contact'] {
   if (!fits(pose, { x: 0, z: 0, width: course.width, length: course.length })) return 'edge'
   const sin = Math.sin(pose.heading)
   const cos = Math.cos(pose.heading)
@@ -98,14 +98,14 @@ export function steeringGuide(s: PracticeState): -1 | 0 | 1 {
   return predicted < desired - 0.045 ? 1 : predicted > desired + 0.045 ? -1 : 0
 }
 
-export function stepPractice(previous: PracticeState, input: Input): PracticeState {
+export function stepPractice(previous: PracticeState, input: Input, version: 1 | 2 = 2): PracticeState {
   if (previous.outcome !== 'driving') return previous
   if (previous.drill === 'inspection') return inspect(previous, input)
   const tick = previous.tick + 1
   const pose = moveVehicle(previous, input)
   const { gear, speed } = pose
   const steeringDrill = previous.drill === 'steering'
-  const hit = contact(pose, steeringDrill ? gateCones : course.cones)
+  const hit = version === 1 ? legacyContact(pose, steeringDrill ? gateCones : course.cones) : courseContact(pose, steeringDrill)
   let gatesPassed = previous.gatesPassed
   const gate = course.steeringGates[gatesPassed]
   let missedGate = false

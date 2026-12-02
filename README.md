@@ -46,6 +46,8 @@ Koivukadun kahdessa suojatieharjoituksessa jalankulkija lähestyy oikealta. Tois
 
 ## Kehitys
 
+Harjoitusrata ja koereitin loppupysäköinti käyttävät determinististä Rapier 2D WASM -kirjastoa. Auto liikkuu pyörämallin mukaan, ja Rapier testaa sen 1,8 × 4,4 metrin korin kartioita ja radan rajoja vasten. Selain lataa kirjaston näitä harjoituksia ja niiden uusintoja varten. Päätöntä rata-ajoa ennen kutsutaan `await prepareCourseCollisions()`. Tallenneversio 2 käyttää Rapieria, ja versio 1 käyttää alkuperäistä laskentaa. [Rapierin JavaScript-ohje](https://rapier.rs/docs/user_guides/javascript/getting_started_js/)
+
 Asenna Node.js 24 ja aja projektihakemistossa:
 
 ```sh
@@ -57,13 +59,14 @@ npm run dev
 
 Skenaario ja sääntöviite ovat hakemistossa `src/content/`. Ydin `src/sim/intersection.ts` laskee jokaisen 1/60 sekunnin askeleen selaimesta riippumatta. Koeajon puheohjeiden tekstit ovat tiedostossa `src/content/route-voice.json`. Niitä vastaavat MP3-tiedostot hakemistossa `public/audio/fi/` on tuotettu Microsoft Heidi -puheäänellä.
 
-Playwright CLI:llä voi toistaa selaintestin kehityspalvelinta vasten. Testi ajaa virheellisen ja puhtaan suorituksen, tarkistaa tauon, molemmat uusintakamerat, aikajanan ja paluun omaan palautteeseen.
+Aja `npm run build` ja käynnistä tuotantoversion paikallinen esikatselu komennolla `npm exec -- vite preview`. Alla olevat Playwright CLI -testit käyttävät tätä versiota. Ratatesti keskeyttää Rapier-paketin ensimmäisen latauksen ja tarkistaa latauksen uusinnan sekä vanhan ja uuden tallennemuodon.
 
 ```sh
-playwright-cli open http://localhost:5173 --browser=msedge
+playwright-cli open http://localhost:4173 --browser=msedge
 playwright-cli run-code --filename tests/browser-flow.js
 playwright-cli run-code --filename tests/browser-mirrors.js
 playwright-cli run-code --filename tests/browser-practice.js
+playwright-cli run-code --filename tests/browser-course-collisions.js
 playwright-cli run-code --filename tests/browser-departure.js
 playwright-cli run-code --filename tests/browser-junctions.js
 playwright-cli run-code --filename tests/browser-crossings.js

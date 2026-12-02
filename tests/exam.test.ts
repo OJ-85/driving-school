@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { prepareCourseCollisions } from '../src/sim/course-collisions'
 import { assess } from '../src/learning/assessment'
 import { examAttempt, examReadiness, examStages, examVerdict, type ExamAttempt, type ExamStageResult } from '../src/learning/exam'
 import { advanceSession, newRecording, reconstruct, startSession, type Session } from '../src/sim/replay'
@@ -6,6 +7,8 @@ import { neutral, type Input } from '../src/sim/vehicle'
 
 import { routeDriver } from './route-driver'
 import { HZ } from '../src/sim/vehicle'
+
+beforeAll(prepareCourseCollisions)
 
 const checks: Partial<Input>[] = [
   { cabin: 'door' }, { cabin: 'belt' }, { cabin: 'seat-middle' }, { check: 'mirror-left' },

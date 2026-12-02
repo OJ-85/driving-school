@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { prepareCourseCollisions } from '../src/sim/course-collisions'
 import { areas, assess, examFailure, skillGoals } from '../src/learning/assessment'
 import { junctionRules, neutral, start, step } from '../src/sim/intersection'
 import { cycleTurn } from '../src/sim/cycle-turn'
@@ -11,6 +12,8 @@ import { schoolZone } from '../src/sim/school-zone'
 import { drills, startPractice, stepPractice } from '../src/sim/practice'
 import { exampleConflict, reconstruct, startSession } from '../src/sim/replay'
 import { exerciseChoices } from '../src/view/exercises'
+
+beforeAll(prepareCourseCollisions)
 
 describe('practice assessment', () => {
   it('indexes every selectable exercise by at least one assessed skill', () => {

@@ -6,6 +6,13 @@ async page => {
     await context.addInitScript(() => {
       let pending = [], time = 100
       window.requestAnimationFrame = fn => { pending.push(fn); return pending.length }
+      window.waitForCourse = async () => {
+        const deadline = Date.now() + 15000
+        while (document.getElementById('primary').disabled) {
+          if (Date.now() > deadline) throw new Error('Course collision engine failed to load')
+          await new Promise(resolve => setTimeout(resolve, 10))
+        }
+      }
       window.examFrame = () => {
         time += 145
         const work = pending
@@ -33,6 +40,7 @@ async page => {
       }
       for (const code of ['Digit1','Digit2','Digit3']) tap(code)
       document.querySelector('[data-cabin="finish"]').click(); frame()
+      await window.waitForCourse()
       click('primary')
       const streets = new Set()
       const crosswalks = [35,1850,4890], lines = [2410,6460]
@@ -110,11 +118,12 @@ async page => {
     await clickButton('Edistyminen')
     await learner.locator('#exam-readiness').filter({ hasText: '3/3 · Tavoite saavutettu' }).waitFor()
     await clickButton('Sulje')
-    await learner.evaluate(() => {
+    await learner.evaluate(async () => {
       const byId = id => document.getElementById(id)
       window.examFrame()
       byId('exam-mode').click(); byId('primary').click(); window.examFrame()
       document.querySelector('[data-cabin="finish"]').click(); window.examFrame()
+      await window.waitForCourse()
       byId('primary').click(); window.examFrame()
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowUp' }))
       for (let i = 0; i < 200 && byId('self-assessment').hidden; i++) window.examFrame()
