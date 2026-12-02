@@ -1,0 +1,93 @@
+import leftTurn from '../content/left-turn.json'
+import { gazeTarget } from './observation'
+import { insideTurnRoute } from './turn-route'
+import { HZ, indicators, moveVehicle, overlapsRoadUser, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
+
+export { leftTurn }
+interface OncomingCar {
+  z: number
+  speed: number
+  cruise: number
+  brakingForPlayer: boolean
+}
+type Rule = keyof typeof leftTurn.rules
+export interface LeftTurnState extends DriveFrame, Vehicle, Indicators {
+  world: 'left-turn'
+  traffic: OncomingCar[]
+  turning: boolean
+  turnComplete: boolean
+  mirrorChecked: boolean
+  shoulderChecked: boolean
+  events: { tick: number, rule: Rule, actor?: number }[]
+}
+
+export function startLeftTurn(seed: number): LeftTurnState {
+  const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
+  return {
+    world: 'left-turn', ...leftTurn.spawn, heading: 0, tick: 0, gear: 'D', steering: 0, pedal: 0, brake: 0,
+    signal: 'off', cancellationArmed: false, gaze: 'forward', turning: false, turnComplete: false,
+    mirrorChecked: false, shoulderChecked: false, events: [], eventTick: null, outcome: 'driving',
+    traffic: leftTurn.oncoming.map(car => ({ ...car, z: car.z - sample * 2, cruise: car.speed, brakingForPlayer: false })),
+  }
+}
+
+export function stepLeftTurn(prev: LeftTurnState, input: Input): LeftTurnState {
+  if (prev.outcome !== 'driving') return prev
+  const tick = prev.tick + 1
+  const car = moveVehicle(prev, input)
+  const gaze = gazeTarget(input)
+  const turning = prev.turning || (car.z < 5 && car.heading < -0.12)
+  const mirrorChecked = prev.mirrorChecked || (!turning && (gaze === 'mirror-left' || gaze === 'mirror-center'))
+  const shoulderChecked = prev.shoulderChecked || (!turning && gaze === 'shoulder-left')
+  const aligned = Math.abs(car.heading + Math.PI / 2) < 0.17
+  const turnComplete = prev.turnComplete || (aligned && car.x < -4.1)
+  const lights = indicators(prev, input.signal, car.steering, turnComplete)
+  let events = prev.events
+  function record(rule: Rule, actor?: number) {
+    if (!events.some(event => event.rule === rule && event.actor === actor)) events = [...events, { tick, rule, actor }]
+  }
+  if (turning && !prev.turning) {
+    if (!mirrorChecked) record('mirror')
+    if (!shoulderChecked) record('shoulder')
+    if (car.x > 2.25) record('position')
+  }
+  if (turning && !turnComplete && (lights.signal !== 'left' || (!prev.turning && prev.signal !== 'left'))) record('signal')
+
+  const sin = Math.sin(car.heading), cos = Math.cos(car.heading)
+  const halfX = 0.9 * Math.abs(cos) + 2.2 * Math.abs(sin)
+  const halfZ = 2.2 * Math.abs(cos) + 0.9 * Math.abs(sin)
+  const inPath = Math.abs(car.x - leftTurn.laneX) < halfX + 0.9
+  const westSpeed = -car.speed * sin
+  const clearTime = westSpeed > 0 ? (car.x + halfX - (leftTurn.laneX - 0.9)) / westSpeed : Infinity
+  const traffic: OncomingCar[] = []
+  let collision = false
+  for (const [i, actor] of prev.traffic.entries()) {
+    const gap = car.z - halfZ - (actor.z + 2.2)
+    const closing = actor.speed + car.speed * cos
+    const arrivalTime = closing > 0 ? gap / closing : Infinity
+    const brakingDistance = actor.speed ** 2 / 10 + Math.max(0, closing) * 0.35
+    // Cars are ordered front to back. A driver behind a stopped lead car brakes for that car.
+    const lead = traffic[i - 1]
+    const unobstructed = !lead || lead.z - 2.2 > car.z + halfZ
+    const brakingForPlayer = inPath && unobstructed && gap >= 0 && (actor.brakingForPlayer || (gap <= brakingDistance && arrivalTime <= clearTime + 0.25))
+    const headway = lead ? lead.z - actor.z - 4.4 : Infinity
+    const brakingForLead = lead && actor.speed >= lead.speed && headway <= 1.5 + actor.speed * 0.5 + (actor.speed ** 2 - lead.speed ** 2) / 10
+    let speed = brakingForPlayer || brakingForLead ? Math.max(0, actor.speed - 5 / HZ) : Math.min(actor.cruise, actor.speed + 2 / HZ)
+    speed = Math.min(speed, Math.max(0, (headway - 1) * HZ))
+    const z = actor.z + speed / HZ
+    traffic.push({ ...actor, speed, z, brakingForPlayer })
+    if (brakingForPlayer) record('yield', i)
+    if (overlapsRoadUser(car, leftTurn.laneX, z, 0.9, 2.2)) {
+      record('contact', i)
+      collision = true
+    }
+  }
+  const onRoute = insideTurnRoute(car, -1, leftTurn.spawn.z)
+  if (!onRoute) record('route')
+  const finished = car.x <= leftTurn.finishX && aligned && car.speed > 0
+  const outcome = collision ? 'collision' : !onRoute ? 'off-route' : finished ? 'finished' : tick >= HZ * 90 ? 'timeout' : 'driving'
+  return {
+    ...prev, ...car, ...lights, traffic, tick, turning, turnComplete, mirrorChecked, shoulderChecked, gaze, events,
+    eventTick: events[0]?.tick ?? null, outcome,
+  }
+}

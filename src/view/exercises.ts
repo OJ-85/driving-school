@@ -1,5 +1,6 @@
 import { junctions, scenario, type State } from '../sim/intersection'
 import { course } from '../sim/practice'
+import { leftTurn, type LeftTurnState } from '../sim/left-turn'
 import { cycleTurn, type CycleTurnState } from '../sim/cycle-turn'
 import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } from '../sim/crossing'
 import { departure, type DepartureState } from '../sim/departure'
@@ -21,6 +22,12 @@ export const exercises = {
     scene: 'Koivukadun pyörätien jatke Lehmustien yli', brief: cycleTurn.brief,
     finished: 'Käännös Lehmustielle valmis', collision: 'Osuma pyöräilijään',
     review: 'Seuraa pyöräilijän ja auton ajolinjoja. Katsehavainnot näyttävät, mitä tarkistit ennen käännöstä.', other: 'Pyöräilijä',
+  },
+  'left-turn': {
+    id: leftTurn.id, title: leftTurn.title, kind: 'Kääntymisharjoitus', place: 'Koivukatu', area: 'Asuntoalue',
+    scene: 'Vasen käännös Koivukadulta Lehmustielle', brief: leftTurn.brief,
+    finished: 'Käännös Lehmustielle valmis', collision: 'Osuma vastaantulevaan autoon',
+    review: 'Vertaa kääntymishetkeäsi molempien vastaantulevien autojen sijaintiin.', other: 'Vastaantuleva liikenne',
   },
   departure: {
     id: departure.id, title: departure.title, kind: 'Liikkeellelähtö', place: 'Koivukatu', area: 'Asuntoalue',
@@ -57,16 +64,22 @@ export function junctionLesson(state: State) {
   return state.junction === 'right' ? exercises.street : junctionLessons[state.junction]
 }
 
-export function cycleTurnCue(s: CycleTurnState) {
-  const turnStart = 6.7 + 0.24 * Math.max(0, s.speed)
+export function turnCue(s: CycleTurnState | LeftTurnState) {
+  const right = s.world === 'cycle-turn'
+  const direction = right ? 1 : -1
+  const laneZ = direction * 2.05
+  const turnStart = 4.65 + laneZ + 0.24 * Math.max(0, s.speed)
   if (s.z > turnStart && !s.turning) {
-    return 'Tarkista oikea peili (3) ja katve (E). Näytä vilkkua (X). Käännökseen ' + Math.ceil(s.z - turnStart) + ' m.'
+    const prepare = right ? 'Tarkista oikea peili (3) ja katve (E). Näytä vilkkua (X).'
+      : 'Tarkista vasen peili (1) ja katve (Q). Näytä vilkkua (Z) ja arvioi vastaantulevien väli.'
+    return prepare + ' Käännökseen ' + Math.ceil(s.z - turnStart) + ' m.'
   }
-  const laneCorrection = s.x > 5.5 ? Math.max(-0.25, Math.min(0.25, (2.05 - s.z) * 0.24)) : 0
-  const desired = Math.PI / 2 + laneCorrection
+  const exiting = right ? s.x > 5.5 : s.x < -2.5
+  const laneCorrection = exiting ? Math.max(-0.25, Math.min(0.25, (laneZ - s.z) * 0.24)) : 0
+  const desired = direction * (Math.PI / 2 + laneCorrection)
   const predicted = s.heading + 0.23 * s.speed * Math.tan(s.steering) / 2.65
-  if (predicted < desired - 0.045) return 'Ohjaa oikealle (D), kun pyörätien jatke on vapaa.'
-  if (predicted > desired + 0.045) return 'Ohjaa vasemmalle (A) suoristaaksesi auton kaistalle.'
+  if (predicted < desired - 0.045) return right ? 'Ohjaa oikealle (D), kun pyörätien jatke on vapaa.' : 'Ohjaa oikealle (D) suoristaaksesi auton kaistalle.'
+  if (predicted > desired + 0.045) return right ? 'Ohjaa vasemmalle (A) suoristaaksesi auton kaistalle.' : 'Ohjaa vasemmalle (A), kun vastaantulevien välissä on tilaa.'
   return 'Vapauta ohjaus ja jatka Lehmustien oikeaa kaistaa.'
 }
 

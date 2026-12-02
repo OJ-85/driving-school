@@ -1,6 +1,7 @@
 import cycleTurn from '../content/cycle-turn.json'
 import { gazeTarget } from './observation'
-import { bodyPoint, HZ, indicators, moveVehicle, overlapsRoadUser, type DriveFrame, type Indicators, type Input, type Pose, type Vehicle } from './vehicle'
+import { HZ, indicators, moveVehicle, overlapsRoadUser, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
+import { insideTurnRoute } from './turn-route'
 
 export { cycleTurn }
 type Rule = keyof typeof cycleTurn.rules
@@ -27,15 +28,6 @@ export function startCycleTurn(seed: number): CycleTurnState {
   }
 }
 
-function insideRoute(pose: Pose) {
-  for (const x of [-0.9, 0.9]) for (const z of [-2.2, 2.2]) {
-    const p = bodyPoint(pose, x, z)
-    if (p.z > 4.1 && (p.x < 0 || p.x > 4.1)) return false
-    if (p.x > 4.1 && (p.z < 0 || p.z > 4.1)) return false
-    if (p.x < -4.1 || p.z < -4.1 || p.z > cycleTurn.spawn.z + 8) return false
-  }
-  return true
-}
 
 export function stepCycleTurn(prev: CycleTurnState, input: Input): CycleTurnState {
   if (prev.outcome !== 'driving') return prev
@@ -72,7 +64,7 @@ export function stepCycleTurn(prev: CycleTurnState, input: Input): CycleTurnStat
   const cyclistZ = prev.cyclistZ - cyclistSpeed / HZ
   if (yielding) record('yield')
   const contact = overlapsRoadUser(car, trackX, cyclistZ, 0.32, 0.9)
-  const onRoute = insideRoute(car)
+  const onRoute = insideTurnRoute(car, 1, cycleTurn.spawn.z)
   if (contact) record('contact')
   if (!onRoute) record('route')
   const finished = car.x >= cycleTurn.finishX && aligned && car.speed > 0
