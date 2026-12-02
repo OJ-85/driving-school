@@ -18,6 +18,8 @@ Koivukadun kahdessa suojatieharjoituksessa jalankulkija lähestyy oikealta. Tois
 
 **Vasen käännös vastaantulevan liikenteen yli** alkaa Koivukadun keskiviivan vierestä. Tarkista peili ja vasen katve (Q), näytä vasenta vilkkua (Z) ja arvioi kahden vastaantulevan auton väli. Käänny A-näppäimellä ja suorista Lehmustien oikealle kaistalle. Palautteen tapahtumasta voit siirtyä hetkeen, jolloin vastaantuleva joutui jarruttamaan tai autot osuivat toisiinsa.
 
+**Yksikaistainen kiertoliittymä** vie Puistoympyrän toisesta poistumisliittymästä Puistotielle. Säädä nopeutta nuolinäppäimillä ja ohjaa A- ja D-näppäimillä. Anna ympyrässä ajavan auton jatkaa häiriöttä. Ohita ensimmäinen liittymä ja näytä oikeaa vilkkua X-näppäimellä ennen poistumista.
+
 ## Kehitys
 
 Asenna Node.js 24 ja aja projektihakemistossa:
@@ -42,6 +44,7 @@ playwright-cli run-code --filename tests/browser-departure.js
 playwright-cli run-code --filename tests/browser-junctions.js
 playwright-cli run-code --filename tests/browser-crossings.js
 playwright-cli run-code --filename tests/browser-turns.js
+playwright-cli run-code --filename tests/browser-roundabout.js
 playwright-cli run-code --filename tests/browser-performance.js
 playwright-cli close
 ```

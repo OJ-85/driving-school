@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest'
+import { startRoundabout, stepRoundabout, type RoundaboutState } from '../src/sim/roundabout'
+import { circulatingPose, roundabout, roundaboutSteering } from '../src/sim/roundabout-road'
+import { newRecording, reconstruct } from '../src/sim/replay'
+import { neutral, type Input } from '../src/sim/vehicle'
+
+function drive(wait: number, signal: 'early' | 'timely' | 'none') {
+  const record = newRecording(85, roundabout.id)
+  let s = startRoundabout(record.seed)
+  let startedSignal = false
+  const phases = new Set([s.phase])
+  while (s.outcome === 'driving') {
+    const input: Input = { ...neutral, gas: s.tick >= wait, brake: s.tick < wait, steer: roundaboutSteering(s) }
+    if (!startedSignal && ((signal === 'timely' && s.phase === 'past-first') || signal === 'early')) {
+      input.signal = 'right'
+      startedSignal = true
+    }
+    record.inputs.push(input)
+    s = stepRoundabout(s,input)
+    phases.add(s.phase)
+  }
+  return { s, phases: [...phases], record }
+}
+describe('single-lane roundabout, second exit', () => {
+  it('lets the driver wait for a gap, circulate and signal for the second exit', () => {
+    const { s, phases, record } = drive(230,'timely')
+    expect(s,JSON.stringify(s)).toMatchObject({ outcome: 'finished', events: [] })
+    expect(phases).toEqual(['approach','ring','past-first','exit'])
+    expect(s.z).toBeLessThanOrEqual(roundabout.finishZ)
+    expect(s.x).toBeGreaterThan(0.9)
+    expect(reconstruct(record).at(-1)).toEqual(s)
+  })
+  it('a rushed merge makes the circulating car brake and replays the precise yield event', () => {
+    const { s, record } = drive(0,'timely')
+    const event = s.events.find(e => e.rule === 'yield')
+    expect(event,JSON.stringify(s)).toBeDefined()
+    const frame = reconstruct(record)[event!.tick] as RoundaboutState
+    expect(frame.braking).toBe(true)
+    expect(s.events.filter(e => e.rule === 'yield')).toHaveLength(1)
+  })
+  it.each([['early','early'],['none','signal']] as const)('scores a %s exit indicator independently of yielding', (choice,rule) => {
+    const { s } = drive(230,choice)
+    expect(s.outcome).toBe('finished')
+    expect(s.events.map(e => e.rule)).toEqual([rule])
+  })
+  it('cuts off a wrong-way drive, island crossing and first-exit diversion with distinct reasons', () => {
+    const s = { ...startRoundabout(85), phase: 'ring' as const }
+    for (const [pose,rule] of [
+      [{x: 10,z: 0,heading: Math.PI},'direction'],
+      [{x: 1,z: 0,heading: 0},'route'],
+      [{x: 18,z: 2,heading: Math.PI/2},'exit'],
+    ] as const) {
+      const wrong = stepRoundabout({...s,...pose}, neutral)
+      expect(wrong.outcome).toBe('off-route')
+      expect(wrong.events.map(e => e.rule)).toContain(rule)
+    }
+  })
+  it('permits a rolling entry when the circulating car has passed', () => {
+    let s = startRoundabout(85)
+    let lowestSpeed = s.speed
+    while (s.outcome === 'driving') {
+      const advance = s.z < 17 || s.phase !== 'approach'
+      const input: Input = { ...neutral, gas: advance, steer: roundaboutSteering(s) }
+      if (s.phase === 'past-first' && s.signal === 'off') input.signal = 'right'
+      s = stepRoundabout(s, input)
+      lowestSpeed = Math.min(lowestSpeed, s.speed)
+    }
+    expect(s,JSON.stringify(s)).toMatchObject({outcome:'finished',events:[]})
+    expect(lowestSpeed).toBeGreaterThan(0.5)
+  })
+  it('recognises the outer part of the circulating lane and detects a side brushing the island', () => {
+    const s = startRoundabout(85)
+    const outer = stepRoundabout({ ...s, x: 12, z: 0.3, heading: 0, speed: 0 }, neutral)
+    expect(outer).toMatchObject({ phase: 'ring', outcome: 'driving' })
+    const brush = stepRoundabout({ ...s, x: 7.5, z: 0, heading: 0, speed: 0 }, neutral)
+    expect(brush.outcome).toBe('off-route')
+    expect(brush.events.map(e => e.rule)).toContain('route')
+  })
+  it('checks contact between rotated car bodies and freezes the collision frame', () => {
+    const s = startRoundabout(85)
+    const car = circulatingPose(s.trafficDistance)
+    const hit = stepRoundabout({...s,...car},neutral)
+    expect(hit.outcome).toBe('collision')
+    expect(hit.events.map(e => e.rule)).toContain('contact')
+    expect(stepRoundabout(hit,neutral)).toBe(hit)
+  })
+})

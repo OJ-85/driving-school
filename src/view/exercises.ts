@@ -1,5 +1,7 @@
 import { junctions, scenario, type State } from '../sim/intersection'
 import { course } from '../sim/practice'
+import { roundabout, roundaboutSteering } from '../sim/roundabout-road'
+import type { RoundaboutState } from '../sim/roundabout'
 import { leftTurn, type LeftTurnState } from '../sim/left-turn'
 import { cycleTurn, type CycleTurnState } from '../sim/cycle-turn'
 import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } from '../sim/crossing'
@@ -28,6 +30,12 @@ export const exercises = {
     scene: 'Vasen käännös Koivukadulta Lehmustielle', brief: leftTurn.brief,
     finished: 'Käännös Lehmustielle valmis', collision: 'Osuma vastaantulevaan autoon',
     review: 'Vertaa kääntymishetkeäsi molempien vastaantulevien autojen sijaintiin.', other: 'Vastaantuleva liikenne',
+  },
+  roundabout: {
+    id: roundabout.id, title: roundabout.title, kind: 'Kiertoliittymäharjoitus', place: 'Puistoympyrä', area: 'Asuntoalue',
+    scene: 'Koivukadun ja Puistotien yksikaistainen kiertoliittymä', brief: roundabout.brief,
+    finished: 'Toinen poistumisliittymä saavutettu', collision: 'Osuma kiertoliittymässä',
+    review: 'Tarkastele liittymisväliä ja katso, missä kohdassa näytit poistumismerkin.', other: 'Ympyrässä ajava',
   },
   departure: {
     id: departure.id, title: departure.title, kind: 'Liikkeellelähtö', place: 'Koivukatu', area: 'Asuntoalue',
@@ -81,6 +89,18 @@ export function turnCue(s: CycleTurnState | LeftTurnState) {
   if (predicted < desired - 0.045) return right ? 'Ohjaa oikealle (D), kun pyörätien jatke on vapaa.' : 'Ohjaa oikealle (D) suoristaaksesi auton kaistalle.'
   if (predicted > desired + 0.045) return right ? 'Ohjaa vasemmalle (A) suoristaaksesi auton kaistalle.' : 'Ohjaa vasemmalle (A), kun vastaantulevien välissä on tilaa.'
   return 'Vapauta ohjaus ja jatka Lehmustien oikeaa kaistaa.'
+}
+
+export function roundaboutCue(s: RoundaboutState) {
+  const steer = roundaboutSteering(s)
+  const guide = steer > 0 ? 'Ohjaa oikealle (D).' : steer < 0 ? 'Ohjaa vasemmalle (A).' : 'Vapauta ohjaus.'
+  const instruction = {
+    approach: 'Väistä ympyrässä ajavaa ja liity vapaaseen väliin.',
+    ring: 'Kierrä saareketta vastapäivään ensimmäisen liittymän ohi.',
+    'past-first': 'Ensimmäinen liittymä ohitettu. Näytä oikeaa vilkkua (X) ja poistu Puistotielle.',
+    exit: 'Suorista auto Puistotien oikealle kaistalle.',
+  }[s.phase]
+  return guide + ' ' + instruction
 }
 
 export function departureCue(s: DepartureState) {

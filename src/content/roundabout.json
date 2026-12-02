@@ -1,0 +1,18 @@
+{
+  "id": "koivula-roundabout", "title": "Yksikaistainen kiertoliittymä",
+  "brief": "Aja Koivukadulta kiertoliittymään ja poistu toisesta liittymästä suoraan Puistotielle. Väistä ympyrässä ajavaa autoa. Näytä oikeaa vilkkua ensimmäisen poistumisliittymän jälkeen.",
+  "spawn": { "x": 2, "z": 32, "speed": 4.5 },
+  "laneRadius": 10, "islandRadius": 6.7, "outerRadius": 13.3, "finishZ": -28,
+  "trafficSpeed": 6.0,
+  "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729", "sourceChecked": "2026-12-02",
+  "source": "Tieliikennelaki 729/2018, 48 § sekä merkit B5 ja D2",
+  "rules": {
+    "yield": { "title": "Ympyrässä ajava joutui jarruttamaan", "tip": "Valitse liittymiseen väli, jossa ympyrässä ajava voi jatkaa vauhtiaan.", "section": "Merkki B5" },
+    "contact": { "title": "Autot osuivat toisiinsa", "tip": "Tarkista lähestyvän auton sijainti ja jätä ajolinjojen väliin tilaa.", "section": "3 §" },
+    "direction": { "title": "Väärä kiertosuunta", "tip": "Kierrä keskisaareke vastapäivään D2-merkin nuolten suuntaan.", "section": "Merkki D2" },
+    "route": { "title": "Auto poistui ajokaistalta", "tip": "Pidä auto kiertotilassa keskisaarekkeen ja ulkoreunan välissä.", "section": "Harjoituksen ajolinja" },
+    "exit": { "title": "Väärä poistumisliittymä", "tip": "Ohita ensimmäinen liittymä ja poistu toisesta Puistotielle.", "section": "Harjoituksen reitti" },
+    "early": { "title": "Vilkku osoitti ensimmäiseen liittymään", "tip": "Kun jatkat toiseen liittymään, aloita poistumismerkki ensimmäisen liittymän jälkeen.", "section": "48 §" },
+    "signal": { "title": "Poistumismerkki puuttui", "tip": "Näytä oikeaa vilkkua ennen poistumista ja pidä se päällä poistuessasi.", "section": "48 §" }
+  }
+}

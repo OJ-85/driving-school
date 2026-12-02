@@ -5,6 +5,7 @@ import { departure } from '../sim/departure'
 import { crossings } from '../sim/crossing'
 import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
+import { roundabout } from '../sim/roundabout-road'
 
 const el = (id: string) => document.getElementById(id)!
 const timeline = el('timeline') as HTMLInputElement
@@ -51,6 +52,17 @@ export function feedback(final: Session, seek?: (tick: number) => void) {
     }
     source.href = yieldRight.url
     source.textContent = junctions[final.junction].source
+    return
+  }
+  if (final.world === 'roundabout') {
+    const clean = final.outcome === 'finished' && !final.events.length
+    el('feedback-title').textContent = clean ? 'Turvallinen ajo kiertoliittymässä' : 'Kiertoliittymän palaute'
+    el('feedback-body').textContent = clean ? 'Liityit sopivaan väliin ja poistuit toisesta liittymästä osoitettuasi aikeesi oikealla vilkulla.'
+      : final.outcome === 'timeout' ? 'Kiertoliittymäharjoitus jäi kesken.' : 'Tarkastele ajolinjaa, liittymisväliä ja vilkun ajoitusta uusinnassa.'
+    el('feedback-tip').textContent = ''
+    for (const {tick, rule} of final.events) addEvent(tick, roundabout.rules[rule])
+    source.href = roundabout.url
+    source.textContent = roundabout.source
     return
   }
   if (final.world === 'left-turn') {

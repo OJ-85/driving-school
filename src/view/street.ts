@@ -3,6 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions } from '../sim/intersection'
 import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
+import { roundabout, circulatingPose, armWidth } from '../sim/roundabout-road'
+import { roundaboutSigns } from './roundabout-signs'
 import { createCycleway } from './cycleway'
 import { course } from '../sim/practice'
 import { departure } from '../sim/departure'
@@ -212,6 +214,42 @@ function pedestrian() {
   return { person, limbs }
 }
 
+function roundaboutGround() {
+  const world = new T.Group()
+  box(world, 0x92a775, 0,-0.34,0,360,0.5,360)
+  const asphalt = 0x555f60
+  const cylinder = (r: number) => new T.CylinderGeometry(r,r,1,80)
+  part(world,cylinder(roundabout.outerRadius),asphalt,0,-0.045,0,1,0.1,1)
+  part(world,cylinder(roundabout.islandRadius),0xbeb9a6,0,0.08,0,1,0.16,1)
+  part(world,cylinder(roundabout.islandRadius-0.25),0x92a775,0,0.15,0,1,0.08,1)
+  tree(world,-1,0,0.85,false)
+  for (let i = 0; i < 4; i++) {
+    const arm = new T.Group()
+    arm.rotation.y = i*Math.PI/2
+    world.add(arm)
+    const shape = new T.Shape()
+    for (const [j, z] of [6,12,18,120].entries()) {
+      if (!j) shape.moveTo(-armWidth(z),-z)
+      else shape.lineTo(-armWidth(z),-z)
+    }
+    for (const z of [120,18,12,6]) shape.lineTo(armWidth(z),-z)
+    shape.closePath()
+    const road = new T.Mesh(new T.ShapeGeometry(shape),material(asphalt))
+    road.rotation.x = -Math.PI/2
+    road.receiveShadow = true
+    arm.add(road)
+    for (let z=20; z<110; z+=9) box(arm,0xeee9cd,0,0.023,z,0.11,0.018,2.8)
+    for (const side of [-1,1]) box(arm,0xbeb9a6,side*5.25,0.045,64,2.3,0.13,92)
+    for (let j=0; j<5; j++) {
+      house(arm,14,24+j*16,[0xe6cc99,0x9caeaa,0xc28065][j%3],Math.PI/2)
+      tree(arm,-9,24+j*14,0.9+j%2*0.2,j%2===0)
+    }
+  }
+  const ground = batchWorld(world)
+  ground.add(roundaboutSigns())
+  return ground
+}
+
 function practiceGround() {
   const world = new T.Group()
   box(world, 0x92a775, 0, -0.33, 0, 360, 0.5, 360)
@@ -279,6 +317,7 @@ export function createStreet(canvas: HTMLCanvasElement) {
   let curbStreet: T.Group | undefined
   let practice: T.Group | undefined
   let wideStreet: T.Group | undefined
+  let roundGround: T.Group | undefined
   let cycleway: ReturnType<typeof createCycleway> | undefined
   const crossingProps = new Map<string, T.Group>()
   const { person, limbs } = pedestrian()
@@ -317,6 +356,7 @@ export function createStreet(canvas: HTMLCanvasElement) {
       camera.aspect = width / height
     }
     street.visible = state.world === 'street' || state.world === 'cycle-turn' || state.world === 'left-turn' || (state.world === 'crossing' && state.crossing === 'walking')
+    if (roundGround) roundGround.visible = state.world === 'roundabout'
     if (cycleway) cycleway.group.visible = state.world === 'cycle-turn'
     person.visible = state.world === 'crossing'
     for (const props of crossingProps.values()) props.visible = false
@@ -339,6 +379,13 @@ export function createStreet(canvas: HTMLCanvasElement) {
           sign.visible = true
         }
       }
+    } else if (state.world === 'roundabout') {
+      if (!roundGround) {
+        roundGround = roundaboutGround()
+        scene.add(roundGround)
+      }
+      const actor = circulatingPose(state.trafficDistance)
+      showCar(0,actor.x,actor.z,-actor.heading)
     } else if (state.world === 'left-turn') {
       state.traffic.forEach((actor, i) => showCar(i, leftTurn.laneX, actor.z, Math.PI))
     } else if (state.world === 'cycle-turn') {
