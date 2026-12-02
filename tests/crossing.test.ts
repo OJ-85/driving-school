@@ -10,7 +10,7 @@ const gas = { ...neutral, gas: true }
 const brake = { ...neutral, brake: true }
 function drive(key: Crossing, control: (state: CrossingState) => Input) {
   let s = startCrossing(key, 85)
-  const record = newRecording(85, crossings[key].id)
+  const record = newRecording(85, crossings.scenarios[key].id)
   while (s.outcome === 'driving') {
     const input = control(s)
     record.inputs.push(input)
@@ -48,7 +48,7 @@ describe('Koivukadun suojatie', () => {
     const start = startCrossing('walking', 85)
     const nearPaint = { ...start, z: crossingEdge + 2.1, speed: 0, walkerX: start.x + 1.5 }
     expect(stepCrossing(nearPaint, brake).walkerX).toBeLessThan(nearPaint.walkerX)
-    const blocked = { ...nearPaint, z: crossings.layout.centerZ + 2.2 }
+    const blocked = { ...nearPaint, z: crossings.map.centerZ + 2.2 }
     const waiting = stepCrossing(stepCrossing(blocked, brake), brake)
     expect(waiting.walkerX).toBe(blocked.walkerX)
     expect(waiting.events).toEqual([{ tick: 1, rule: 'yield' }])
@@ -78,7 +78,7 @@ describe('Koivukadun suojatie', () => {
     expect(stepCrossing({ ...s, z: vanFront + 2.201, speed: 1 }, neutral).events[0]?.rule).toBe('pass')
     const stopped = stepCrossing({ ...s, z: vanFront + 2.7, speed: 0 }, brake)
     expect(stopped.stoppedBeside).toBe(true)
-    const conflict = stepCrossing({ ...stopped, z: crossings.layout.centerZ + 2, walkerX: s.x }, gas)
+    const conflict = stepCrossing({ ...stopped, z: crossings.map.centerZ + 2, walkerX: s.x }, gas)
     expect(conflict.events.map(e => e.rule)).toEqual(['contact'])
   })
 })

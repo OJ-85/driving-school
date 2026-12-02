@@ -1,6 +1,6 @@
 import routeVoice from '../content/route-voice.json'
 import type { Recording } from './replay'
-import { crossingEncounter, crossings } from './crossing'
+import { crossingEncounter, walkingPedestrian } from './crossing'
 import { roadPose, route, streetIndex } from './exam-road'
 import { nearChildren, schoolZone } from './school-zone'
 import { gazeTarget } from './observation'
@@ -28,7 +28,7 @@ export function startRoad(seed: number): RouteState {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
   return { world: 'exam-road', ...roadPose(0, 1.8), distance: 0, speed: 0, tick: 0,
     pedal: 0, brake: 0, signal: 'off', gaze: 'forward', outcome: 'driving', eventTick: null,
-    parking: null, crossing: 0, walkerX: crossings.walking.startX, walkSpeed: 1.05 + sample * 0.24,
+    parking: null, crossing: 0, walkerX: walkingPedestrian.x, walkSpeed: walkingPedestrian.speed + sample * walkingPedestrian.speedSpread,
     schoolTicks: 0, stopsMade: [], events: [] }
 }
 
@@ -85,7 +85,7 @@ export function stepRoad(s: RouteState, input: Input, version: Recording['versio
     contact = encounter.contact
     if (encounter.obstructsWalker) record('yield', location)
     if (contact) record('contact', location)
-    if (distance > location + 40) { crossing++; walkerX = crossings.walking.startX }
+    if (distance > location + 40) { crossing++; walkerX = walkingPedestrian.x }
   }
   let stopsMade = s.stopsMade
   for (const line of route.stopLines) {

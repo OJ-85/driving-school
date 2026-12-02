@@ -131,7 +131,7 @@ export function examScenery(crosswalk: () => T.Group, yard: () => T.Group) {
   }
   for (const at of route.crosswalks) {
     const props = crosswalk()
-    props.position.z = -crossings.layout.centerZ
+    props.position.z = -crossings.map.centerZ
     anchor(at).add(props)
   }
   for (const line of route.stopLines) {

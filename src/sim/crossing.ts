@@ -1,10 +1,11 @@
-import crossings from '../content/crossings.json'
+import { crossingFile as crossings } from '../content/road-scenarios'
 import { pedestrianRadius, rapierContact } from './collisions'
 import { gazeTarget } from './observation'
 import { followLane, HZ, type DriveFrame, type Input } from './vehicle'
 
 export { crossings }
-export type Crossing = 'walking' | 'screened'
+export const walkingPedestrian = crossings.scenarios.walking.traffic[0]
+export type Crossing = keyof typeof crossings.scenarios
 type Rule = keyof typeof crossings.rules
 export interface CrossingState extends DriveFrame {
   world: 'crossing'
@@ -17,7 +18,7 @@ export interface CrossingState extends DriveFrame {
   events: { tick: number, rule: Rule }[]
 }
 
-const layout = crossings.layout
+const layout = crossings.map
 const halfLength = 2.2
 const bodyClearance = 0.9 + pedestrianRadius // Half car width plus the pedestrian's radius.
 export const vanFront = layout.vanZ - layout.vanLength / 2
@@ -25,10 +26,11 @@ export const crossingEdge = layout.centerZ + layout.depth / 2
 
 export function startCrossing(crossing: Crossing, seed: number): CrossingState {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
+  const [walker] = crossings.scenarios[crossing].traffic
   return {
-    world: 'crossing', crossing, tick: 0, x: layout.playerX, z: layout.startZ, heading: 0, speed: 5.2,
+    world: 'crossing', crossing, tick: 0, ...crossings.spawn, heading: 0,
     pedal: 0, brake: 0, gaze: 'forward', signal: 'off', outcome: 'driving', eventTick: null,
-    walkerX: crossings[crossing].startX, walkSpeed: 1.05 + sample * 0.24, stoppedBeside: false, events: [],
+    walkerX: walker.x, walkSpeed: walker.speed + sample * walker.speedSpread, stoppedBeside: false, events: [],
   }
 }
 
@@ -57,14 +59,14 @@ export function stepCrossing(previous: CrossingState, input: Input, useRapier = 
   }
 
   const besideVan = frontZ >= vanFront && frontZ <= layout.vanZ + layout.vanLength / 2 + 2
-  const screened = previous.crossing === 'screened'
+  const screened = crossings.scenarios[previous.crossing].stoppedVan
   const stoppedBeside = previous.stoppedBeside || (screened && motion.speed === 0 && besideVan)
   if (screened && !stoppedBeside && previous.z - halfLength >= vanFront && frontZ < vanFront) record('pass')
 
   const { walkerX, obstructsWalker, contact } = crossingEncounter(layout.centerZ - motion.z, previous.x, previous.walkerX, previous.walkSpeed, useRapier)
   if (obstructsWalker) record('yield')
   if (contact) record('contact')
-  const outcome = contact ? 'collision' : motion.z <= layout.finishZ ? 'finished' : tick >= 90 * HZ ? 'timeout' : 'driving'
+  const outcome = contact ? 'collision' : motion.z <= crossings.triggers.finishZ ? 'finished' : tick >= crossings.triggers.timeLimitSeconds * HZ ? 'timeout' : 'driving'
   return {
     ...previous, ...motion, tick, walkerX, stoppedBeside, events, eventTick: events[0]?.tick ?? null, outcome,
     gaze: gazeTarget(input), signal: input.signal ?? previous.signal,

@@ -10,7 +10,7 @@ import { roundaboutSigns } from './roundabout-signs'
 import { createCycleway } from './cycleway'
 import { course, gateCones } from '../sim/practice'
 import { departure } from '../sim/departure'
-import { crossings } from '../sim/crossing'
+import { crossings, walkingPedestrian } from '../sim/crossing'
 import { bodyPoint } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
 import { createMirrors } from './mirrors'
@@ -119,7 +119,7 @@ function makeWorld(parkingBay = false, passingLane = false) {
       box(world, asphalt, 5.9, -0.05, 54.2, 3.6, 0.1, 100)
       box(world, 0xbeb9a6, 8.85, 0.045, 54.2, 2.3, 0.13, 100)
       for (let z = 10; z < 104; z += 9) {
-        if (Math.abs(z - crossings.layout.centerZ) > 3) box(world, 0xeee9cd, 4.1, 0.022, z, 0.11, 0.018, 2.8)
+        if (Math.abs(z - crossings.map.centerZ) > 3) box(world, 0xeee9cd, 4.1, 0.022, z, 0.11, 0.018, 2.8)
       }
     } else box(world, 0xbeb9a6, sx * 5.25, 0.045, sz * 54.2, 2.3, 0.13, 100)
     box(world, 0xbeb9a6, sx * 55.4, 0.045, sz * 5.25, 98, 0.13, 2.3)
@@ -155,7 +155,7 @@ function makeWorld(parkingBay = false, passingLane = false) {
 
 function crossingFurniture(screened: boolean) {
   const group = new T.Group()
-  const { centerZ, depth, vanX, vanZ, vanLength } = crossings.layout
+  const { centerZ, depth, vanX, vanZ, vanLength } = crossings.map
   const roadEdge = screened ? 7.7 : 4.1
   // The longitudinal white stripes run across every lane up to the kerbs.
   for (let x = -3.75; x < roadEdge - 0.2; x += 0.9) {
@@ -486,11 +486,11 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       const nearest = route.crosswalks.findIndex(at => Math.abs(at-state.distance) < 150)
       person.visible = nearest >= 0
       if (person.visible) {
-        const offset = nearest < state.crossing ? -5.4 : nearest === state.crossing ? state.walkerX : crossings.walking.startX
+        const offset = nearest < state.crossing ? -5.4 : nearest === state.crossing ? state.walkerX : walkingPedestrian.x
         const point = roadPose(route.crosswalks[nearest], offset)
         person.position.set(point.x, 0, point.z)
         person.rotation.y = Math.PI / 2 - point.heading
-        const stride = Math.sin((crossings.walking.startX - offset) * 5.8)
+        const stride = Math.sin((walkingPedestrian.x - offset) * 5.8)
         for (const { hip, shoulder, side } of limbs) {
           hip.rotation.x = side * stride * 0.38
           shoulder.rotation.x = -side * stride * 0.34
@@ -508,17 +508,15 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       for (const [i, actor] of state.traffic.entries()) {
         showCar(i, actor.x, actor.z, -actor.direction * Math.PI / 2)
       }
-      if (state.junction !== 'right') {
-        const { control, obstructed } = junctions[state.junction]
-        if (control !== 'equal') {
-          let sign = signs.get(state.junction)
-          if (!sign) {
-            sign = junctionSign(control, obstructed)
-            signs.set(state.junction, sign)
-            scene.add(sign)
-          }
-          sign.visible = true
+      const { control, obstructed } = junctions[state.junction]
+      if (control !== 'equal') {
+        let sign = signs.get(state.junction)
+        if (!sign) {
+          sign = junctionSign(control, obstructed)
+          signs.set(state.junction, sign)
+          scene.add(sign)
         }
+        sign.visible = true
       }
     } else if (state.world === 'school') {
       if (!school) {
@@ -556,7 +554,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       }
       cycleway.position(state.cyclistZ)
     } else if (state.world === 'crossing') {
-      const screened = state.crossing === 'screened'
+      const screened = crossings.scenarios[state.crossing].stoppedVan
       if (screened) {
         if (!wideStreet) { wideStreet = makeWorld(false, true); scene.add(wideStreet) }
         wideStreet.visible = true
@@ -569,8 +567,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       }
       props.visible = true
       person.rotation.y = Math.PI / 2
-      person.position.set(state.walkerX, 0, crossings.layout.centerZ)
-      const stride = Math.sin((crossings[state.crossing].startX - state.walkerX) * 5.8)
+      person.position.set(state.walkerX, 0, crossings.map.centerZ)
+      const stride = Math.sin((crossings.scenarios[state.crossing].traffic[0].x - state.walkerX) * 5.8)
       for (const { hip, shoulder, side } of limbs) {
         hip.rotation.x = side * stride * 0.38
         shoulder.rotation.x = -side * stride * 0.34

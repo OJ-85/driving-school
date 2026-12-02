@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
-import { HZ, neutral, scenario, start, step } from '../src/sim/intersection'
+import { HZ, neutral, start, step } from '../src/sim/intersection'
+import { junctionFile } from '../src/content/road-scenarios'
 import type { Input, State } from '../src/sim/intersection'
 
 beforeAll(prepareCollisions)
@@ -37,7 +38,7 @@ describe('Koivukadun risteys', () => {
   })
   it('ends a stopped drive at the time limit without inventing a violation', () => {
     expect(run(() => ({ ...neutral, brake: true }))).toMatchObject({
-      tick: HZ * scenario.timeLimitSeconds, outcome: 'timeout', speed: 0, eventTick: null,
+      tick: HZ * junctionFile.triggers.timeLimitSeconds, outcome: 'timeout', speed: 0, eventTick: null,
     })
   })
 })

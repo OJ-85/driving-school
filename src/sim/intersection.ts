@@ -1,16 +1,17 @@
-import scenario from '../content/intersection.json'
+import { junctionFile } from '../content/road-scenarios'
 import yieldRight from '../content/yield-right.json'
-import junctions from '../content/junctions.json'
 import rules from '../content/junction-rules.json'
 import { rapierContact } from './collisions'
 import { gazeTarget } from './observation'
 import { HZ, followLane, type DriveFrame, type Input } from './vehicle'
 
-export { scenario, yieldRight, junctions, rules as junctionRules }
+export const junctions = junctionFile.scenarios
+export const scenario = junctions.right
+export { yieldRight, rules as junctionRules }
 export { HZ, neutral, type Input } from './vehicle'
-export type Junction = 'right' | keyof typeof junctions
+export type Junction = keyof typeof junctions
 export type JunctionEvent = { tick: number, rule: keyof typeof rules, side?: 'left' | 'right', actor?: number }
-export const lineZ = 5.5 // Approach-side edge of the painted line, in world metres.
+export const lineZ = junctionFile.map.lineZ // Approach-side edge of the painted line, in world metres.
 const halfLength = 2.2
 const dt = 1 / HZ
 const halfConflict = halfLength + 0.9
@@ -37,14 +38,14 @@ export interface State extends DriveFrame {
   sawRight: boolean
 }
 
-export function start(seed = scenario.seed, junction: Junction = 'right'): State {
+export function start(seed = junctionFile.seed, junction: Junction = 'right'): State {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
-  const cars = junction === 'right' ? [scenario.traffic] : junctions[junction].traffic
+  const cars = junctions[junction].traffic
   return {
-    world: 'street', junction, tick: 0, x: scenario.player.x, heading: 0, z: scenario.player.z, speed: scenario.player.speed,
+    world: 'street', junction, tick: 0, ...junctionFile.spawn, heading: 0,
     pedal: 0, brake: 0, look: 0, gaze: 'forward', signal: 'off',
     traffic: cars.map(car => ({
-      x: car.x + Math.sign(car.x) * sample * scenario.traffic.spawnSpread, z: car.z,
+      x: car.x + Math.sign(car.x) * sample * car.spawnSpread, z: car.z,
       direction: car.x > 0 ? -1 : 1, speed: car.speed, cruiseSpeed: car.speed, yielding: false,
     })),
     events: [], eventTick: null, stoppedAtLine: false, sawLeft: false, sawRight: false, outcome: 'driving',
@@ -57,10 +58,11 @@ export function step(previous: State, input: Input, useRapier = true): State {
   const { pedal, brake, speed, z } = followLane(previous, input)
   const frontZ = z - halfLength
   const gaze = gazeTarget(input)
-  const approaching = previous.z - halfLength >= 4.1
+  const definition = junctions[previous.junction]
+  const approaching = previous.z - halfLength >= junctionFile.map.entryZ
   const sawLeft = previous.sawLeft || (approaching && gaze === 'left')
   const sawRight = previous.sawRight || (approaching && gaze === 'right')
-  const control = previous.junction === 'right' ? 'equal' : junctions[previous.junction].control
+  const control = definition.control
   // Two metres of position tolerance for the simulated front bumper. A complete stop has zero speed.
   const stoppedAtLine = previous.stoppedAtLine || (control === 'B6' && speed === 0 && frontZ >= lineZ && frontZ <= lineZ + 2)
   let events = previous.events
@@ -68,7 +70,7 @@ export function step(previous: State, input: Input, useRapier = true): State {
     if (!events.some(event => event.rule === rule && event.actor === actor)) events = [...events, { tick, rule, side, actor }]
   }
   if (control === 'B6' && !stoppedAtLine && previous.z - halfLength >= lineZ && frontZ < lineZ) record('stop')
-  if (previous.junction === 'empty' && approaching && frontZ < 4.1 && !(sawLeft && sawRight)) record('scan')
+  if (definition.checkBothSides && approaching && frontZ < junctionFile.map.entryZ && !(sawLeft && sawRight)) record('scan')
 
   let collision = false
   const traffic = previous.traffic.map((car, index) => {
@@ -100,8 +102,8 @@ export function step(previous: State, input: Input, useRapier = true): State {
   })
   let outcome: State['outcome'] = 'driving'
   if (collision) outcome = 'collision'
-  else if (z <= scenario.finishZ) outcome = 'finished'
-  else if (tick >= HZ * scenario.timeLimitSeconds) outcome = 'timeout'
+  else if (z <= junctionFile.triggers.finishZ) outcome = 'finished'
+  else if (tick >= HZ * junctionFile.triggers.timeLimitSeconds) outcome = 'timeout'
   return {
     ...previous, tick, z, speed, pedal, brake, traffic, look: input.look, gaze, outcome,
     signal: input.signal ?? previous.signal, stoppedAtLine, sawLeft, sawRight, events, eventTick: events[0]?.tick ?? null,

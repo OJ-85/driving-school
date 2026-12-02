@@ -9,12 +9,9 @@ import { roundabout } from '../sim/roundabout-road'
 import { schoolZone } from '../sim/school-zone'
 import { drills, missingChecks } from '../sim/practice'
 
-const handling = 'Ajoneuvon käsittely'
-const others = 'Muiden huomioiminen'
-const anticipation = 'Liikennetilanteiden ennakointi ja hallinta'
-const self = 'Oman toiminnan hallinta'
-export const areas = [handling, others, anticipation, self] as const
-export type Area = typeof areas[number]
+import { areas, type Area } from './areas'
+export { areas, type Area }
+const [handling, others, anticipation, self] = areas
 
 export const severityGrades = { 'vaaratilanne': 1, 'vakava virhe': 2, 'virhe': 3, 'huomio': 4 } as const
 type Severity = keyof typeof severityGrades
@@ -104,13 +101,9 @@ export function skillGoals(s: Session): Strengths {
         case 'combined': return { [handling]: 'Pysähdyit ensimmäiseen ruutuun ja peruutit toiseen.' }
       }
       break
-    case 'street':
-      if (s.junction === 'empty') return { [anticipation]: 'Tarkistit molemmat sivukadut ennen ylitystä.' }
-      return { [others]: 'Risteävä liikenne pääsi etenemään esteettä.',
-        ...(s.junction === 'stop' ? { [anticipation]: 'Pysähdyit STOP-viivan kohdalla.' } : {}) }
+    case 'street': return { ...junctions[s.junction].goals }
     case 'school': return { [anticipation]: 'Noudatit vaihtuvia nopeusrajoituksia.', [others]: 'Hidastit harjoituksen tavoitevauhtiin lasten kohdalla.' }
-    case 'crossing': return { [others]: 'Annoit jalankulkijalle tilaa suojatiellä.',
-      ...(s.crossing === 'screened' ? { [anticipation]: 'Pysähdyit näkyvyyttä peittävän auton rinnalle.' } : {}) }
+    case 'crossing': return { ...crossings.scenarios[s.crossing].goals }
     case 'departure': return { [handling]: 'Oikaisit auton omaan ajokaistaan.', [others]: 'Näytit suuntamerkin ja jätit takaa tulevalle tilaa.',
       [anticipation]: 'Tarkistit peilin ja katveen ennen liikkeellelähtöä.' }
     case 'left-turn':
@@ -127,15 +120,15 @@ export function skillGoals(s: Session): Strengths {
 function completedSkills(s: Session): Strengths {
   if (s.outcome !== 'finished') return {}
   const skills = skillGoals(s)
-  if ((s.world === 'street' && s.junction === 'stop' && !s.stoppedAtLine) ||
-      (s.world === 'crossing' && !s.stoppedBeside)) delete skills[anticipation]
+  if ((s.world === 'street' && junctions[s.junction].control === 'B6' && !s.stoppedAtLine) ||
+      (s.world === 'crossing' && crossings.scenarios[s.crossing].stoppedVan && !s.stoppedBeside)) delete skills[anticipation]
   return skills
 }
 
 function suggestedPractice(s: Session, area: Area) {
   if (s.world === 'school') return schoolZone.id
   if (s.world === 'course' && s.drill !== 'combined') return drills[s.drill].id
-  if (s.world === 'crossing') return crossings[s.crossing].id
+  if (s.world === 'crossing') return crossings.scenarios[s.crossing].id
   if (s.world === 'street' && s.junction !== 'right') return junctions[s.junction].id
   if (area === handling) return drills.steering.id
   if (area === self) return s.world === 'roundabout' ? roundabout.id : drills.inspection.id

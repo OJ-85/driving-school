@@ -4,7 +4,7 @@ import { startSession } from '../sim/replay'
 import { exerciseChoices } from './exercises'
 
 const catalog = exerciseChoices.map(({ id, title, kind }) => ({
-  id, title, topic: kind, goals: skillGoals(startSession(id, scenario.seed)),
+  id, title, topic: kind, goals: skillGoals(startSession(id)),
 }))
 
 export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise: () => void) {
