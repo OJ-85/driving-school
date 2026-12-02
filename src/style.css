@@ -54,6 +54,7 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 .replay-buttons button{flex:1}
 #jump{margin-top:.55rem;width:100%}
 .instrument{z-index:2;bottom:1.25rem;right:1.25rem;align-items:baseline;gap:.5rem;padding:.45rem .95rem;font-variant-numeric:tabular-nums}
+#speed-limit{align-self:center;border:.2rem solid #b72427;border-radius:50%;background:#ffdf60;color:#191c19;font-weight:750;width:2rem;height:2rem;text-align:center;line-height:1.6rem;box-sizing:border-box}
 #speed{font-size:2rem;font-weight:650;line-height:1.1}
 #cockpit{position:absolute;bottom:-2%;height:12%;width:100%;background:#293936;border-top:.45rem solid #465750;border-radius:48% 60% 0 0 / 19% 23% 0 0}
 .wheel{position:absolute;left:35%;width:26%;aspect-ratio:1;border:clamp(.65rem,1.3vw,1.2rem) solid #162321;border-radius:50%;top:-24%}

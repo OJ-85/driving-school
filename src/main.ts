@@ -1,6 +1,7 @@
 import './style.css'
 import { HZ, lineZ, scenario, type Input } from './sim/intersection'
 import { createStreet } from './view/street'
+import { postedLimit, schoolZone } from './sim/school-zone'
 import { advanceSession, exampleConflict, newRecording, startSession, type Session } from './sim/replay'
 import { course, type PracticeState } from './sim/practice'
 import type { Gear, Signal } from './sim/vehicle'
@@ -143,6 +144,11 @@ function practiceCue(s: PracticeState) {
 function drivingCue(s: Session) {
   if (s.tick < rejectedGearUntil) return 'Pysäytä auto kokonaan ja valitse vaihde uudelleen jarru pohjassa.'
   if (s.world === 'cycle-turn' || s.world === 'left-turn') return turnCue(s)
+  if (s.world === 'school') {
+    if (s.z - 2.2 > schoolZone.entryZ) return 'Edessä rajoitus 30 km/h. Sovita nopeus ennen merkkiä.'
+    if (s.z + 2.2 >= schoolZone.gateZ - 1) return 'Lapsia portin kohdalla. Harjoituksen tavoite lasten lähellä on enintään 20 km/h.'
+    return 'Jatka Koulukatua ja seuraa nopeusrajoitusmerkkejä.'
+  }
   if (s.world === 'narrow-street') return narrowStreetCue(s)
   if (s.world === 'roundabout') return roundaboutCue(s)
   if (s.world === 'course') return practiceCue(s)
@@ -158,6 +164,12 @@ function drivingCue(s: Session) {
 }
 function instruments(frame: Session) {
   speed.textContent = String(Math.round(Math.abs(frame.speed) * 3.6))
+  const limit = el('speed-limit')
+  limit.hidden = frame.world !== 'school'
+  if (frame.world === 'school') {
+    limit.textContent = String(postedLimit(frame.z))
+    limit.setAttribute('aria-label', 'Nopeusrajoitus ' + limit.textContent + ' km/h')
+  }
   el('gear').hidden = !('gear' in frame)
   const indicator = el('indicator')
   indicator.hidden = frame.signal === 'off'

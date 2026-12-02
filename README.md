@@ -22,6 +22,8 @@ Koivukadun kahdessa suojatieharjoituksessa jalankulkija lähestyy oikealta. Tois
 
 **Kohtaaminen kapealla kadulla** alkaa Pihlajakadulta. Pysäköity autorivi on omalla puolellasi. Anna vastaantulevalle tilaa. Tarkista peili ja katve ja näytä vilkkua sekä lähtiessäsi vasemmalle että palatessasi oikealle. Uusinnasta voit tarkistaa, minkä pysäköidyn auton kohdalla tila kävi vähiin.
 
+**Koulun kohta** vie Koulukadulle. Rajoitus vaihtuu ennen koulua 40:stä 30 kilometriin tunnissa. Kaksi lasta lähestyy ajoradan reunaa jalkakäytävällä. Harjoittele hidastamista ennen merkkiä ja lasten ohittamista enintään 20 km/h:n harjoitusvauhdilla. Uusinnassa voit tarkistaa kummankin tilanteen erikseen.
+
 ## Kehitys
 
 Asenna Node.js 24 ja aja projektihakemistossa:
@@ -48,6 +50,7 @@ playwright-cli run-code --filename tests/browser-crossings.js
 playwright-cli run-code --filename tests/browser-turns.js
 playwright-cli run-code --filename tests/browser-roundabout.js
 playwright-cli run-code --filename tests/browser-narrow-street.js
+playwright-cli run-code --filename tests/browser-school-zone.js
 playwright-cli run-code --filename tests/browser-performance.js
 playwright-cli close
 ```

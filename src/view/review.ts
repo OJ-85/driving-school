@@ -8,6 +8,8 @@ import { leftTurn } from '../sim/left-turn'
 import { roundabout } from '../sim/roundabout-road'
 import { narrowStreet } from '../sim/narrow-street'
 
+import { schoolZone } from '../sim/school-zone'
+
 const el = (id: string) => document.getElementById(id)!
 const timeline = el('timeline') as HTMLInputElement
 const play = el('play')
@@ -53,6 +55,19 @@ export function feedback(final: Session, seek?: (tick: number) => void) {
     }
     source.href = yieldRight.url
     source.textContent = junctions[final.junction].source
+    return
+  }
+  if (final.world === 'school') {
+    const clean = final.outcome === 'finished' && !final.events.length
+    el('feedback-title').textContent = clean ? 'Turvallinen koulun ohitus' : 'Koulukadun palaute'
+    el('feedback-body').textContent = clean ? 'Noudatit nopeusrajoituksia ja ohitit lapset rauhallisella nopeudella.'
+      : final.outcome === 'timeout' ? 'Ajo koulun ohi jäi kesken.' : 'Vertaa uusinnassa ajonopeuttasi tien merkkeihin ja lasten sijaintiin.'
+    el('feedback-tip').textContent = ''
+    for (const { tick, rule, limit } of final.events) {
+      addEvent(tick, schoolZone.rules[rule], rule === 'limit' ? ' · ' + limit + ' km/h' : '')
+    }
+    source.href = schoolZone.url
+    source.textContent = schoolZone.source
     return
   }
   if (final.world === 'narrow-street') {

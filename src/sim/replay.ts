@@ -13,10 +13,13 @@ import { startRoundabout, stepRoundabout, type RoundaboutState } from './roundab
 
 import { narrowStreet, startNarrowStreet, stepNarrowStreet, type NarrowStreetState } from './narrow-street'
 
-export type Session = State | PracticeState | DepartureState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState
+import { schoolZone, startSchool, stepSchool, type SchoolState } from './school-zone'
+
+export type Session = State | PracticeState | DepartureState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState
 export function startSession(id: string, seed: number): Session {
   if (id === crossings.walking.id) return startCrossing('walking', seed)
   if (id === crossings.screened.id) return startCrossing('screened', seed)
+  if (id === schoolZone.id) return startSchool(seed)
   if (id === narrowStreet.id) return startNarrowStreet(seed)
   if (id === roundabout.id) return startRoundabout(seed)
   if (id === leftTurn.id) return startLeftTurn(seed)
@@ -30,6 +33,7 @@ export function startSession(id: string, seed: number): Session {
   throw new Error('Tuntematon skenaario.')
 }
 export function advanceSession(state: Session, input: Input): Session {
+  if (state.world === 'school') return stepSchool(state, input)
   if (state.world === 'narrow-street') return stepNarrowStreet(state, input)
   if (state.world === 'roundabout') return stepRoundabout(state, input)
   if (state.world === 'left-turn') return stepLeftTurn(state, input)
