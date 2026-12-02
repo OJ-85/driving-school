@@ -1,0 +1,23 @@
+# Toteutussuunnitelma
+
+Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
+
+| Viipale | Tulos | Todennus |
+| --- | --- | --- |
+| 1. Päätön risteys | TypeScript-projekti, kiinteä 60 Hz askel, siemenestä alustuva oikealta tuleva auto, kaasun ja jarrun vaikutus, ensimmäinen sääntö datana (1.1, 1.2, 1.5, 1.8, 2.1, 6.6, 7.1, 7.3, 7.11 osittain) | Sama siemen ja syötteet tuottavat saman tilan. Ajo toisen eteen ja turvallinen ylitys testataan erikseen. |
+| 2. Pelattava risteys | Suomenkielinen aloitus, kesäinen 3D-katu, kuljettajan kamera, sivuille katsominen, nopeusmittari ja uudelleenyritys (2.2, 3.1, 3.3, 4.6, 10.2, 16.5 osittain) | Aja risteyksen läpi selaimessa. Tarkista hallintalaitteet, tauko ja aloitus alusta. |
+| 3. Selittävä uusinta | Ajon syötteiden tallennus, kuljettajan ja yläkameran uusinta, aikaleima ja palaute lakiviitteineen (7.1, 8.3, 8.4, 8.6 osittain) | Toisto vastaa alkuperäistä myös syötteiden vaihtuessa. Selainpolku harjoituksesta palautteeseen ja uusintaan. |
+
+### Vaiheen 0 päätös
+
+Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa ja tarkastella virhetilanteen uusintaa. Pyydä omin sanoin kertomaan, mitä tapahtui, kenellä oli väistämisvelvollisuus ja mitä tekisi seuraavaksi. Kirjaa ensimmäinen vastaus ilman ohjausta. Jos osallistuja ajaa puhtaasti, anna hänen tarkastella saman harjoituksen virheajoa. Etenemisehto on, että vähintään kolme viidestä osaa selittää virheen ja sen syyn. Kerää myös ongelmat, korjaa ne ja uusi testi tarvittaessa.
+
+### MVP:n seuraavat viipaleet
+
+1. Harjoitusrata ja auton hallinta. Lisää ohjaus, törmäysmalli, P–R–N–D, vilkut, peilit ja havainnoinnin tallennus. Todenna käsittelyharjoitukset, kolme peiliä sekä 720p-suorituskyky kohdekoneella.
+2. Asuntoalue ja tilanteet. Rakenna tieverkosta kaistat, merkit ja merkinnät. Lisää jalankulkijat, pyöräilijät, kiertoliittymä ja loput 12 skenaarion kokonaisuudesta. Liitä jokaiseen sääntöön lähde, tarkistuspäivä sekä rikkova ja puhdas testi.
+3. Opetuspolku ja edistyminen. Kytke tunnit 1–8 tehtäviin, neljän osa-alueen arviointiin, uusintoihin ja versioituun IndexedDB-tallennukseen.
+4. Lyhyt koeajo. Yhdistä aloitus, 15 minuutin reitti, vaaratilanteen keskeytys ja loppuraportti. Testaa kaikki hylkäysehdot sekä läpäisy.
+5. MVP-julkaisu. Tarkista sääntösisältö asiantuntijan kanssa, käy läpi kohdeselaimet, saavutettavuus, alle 10 Mt:n alkulataus ja vähintään 30 fps. Varmista julkaisuputki ja pelaajatesti.
+
+MVP:n jälkeen edetään alkuperäisen backlogin mukaan talveen, pimeään, maantiehen ja teoriaan. Täyden kokeen, tilien ja opettajanäkymän riippuvuudet säilyvät määrittelyssä.
