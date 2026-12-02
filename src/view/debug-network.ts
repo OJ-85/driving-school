@@ -6,6 +6,7 @@ import { practiceTrack } from '../content/course-scenarios'
 import { cornerPavement, cornerEdges, cornerFinish } from '../content/corner-track'
 import { crossingRoad, departureRoad, schoolRoad, narrowRoad, junctionNetwork, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import { junctions, lineZ } from '../sim/intersection'
+import { junctionWinter } from '../content/winter-junction'
 import { crossings } from '../sim/crossing'
 import { course, gateCones } from '../sim/practice'
 import { roundabout, roundaboutMapLine } from '../sim/roundabout-road'
@@ -70,7 +71,12 @@ export function debugNetwork(s: Session, version = 7) {
     const priority = s.world === 'street' && junctions[s.junction].control === 'priority-road'
     if (priority) for (const {code,x,z} of priorityRoad.signs) shapes.push({kind:'junction-sign',points:[{x,z}],width:0,code})
     const ground = s.world === 'departure' ? departureRoad : priority ? priorityRoad : crossing ?? junctionNetwork
-    street(ground)
+    const winter = s.world === 'street' ? junctionWinter(s.junction) : undefined
+    street(winter ? {...ground, markings:[]} : ground)
+    if (winter) {
+      const b = winter.bank
+      rect('obstacle', b.x, b.z, b.width, b.length)
+    }
     if (version >= 7 && (s.world === 'cycle-turn' || s.world === 'left-turn')) {
       const {solid,arrow} = turnRoads[s.world]
       rect('mark',0,0,solid.width,solid.length,solid)
@@ -91,7 +97,7 @@ export function debugNetwork(s: Session, version = 7) {
     const control = s.world === 'street' ? junctions[s.junction].control : 'equal'
     const width = junctionNetwork.player.street.width/2
     const x = junctionNetwork.player.to.x
-    for (const polygon of approachMarkings(control, width, lineZ)) shape('mark', polygon.map(p => point(x+p.x, p.z)))
+    if (!winter) for (const polygon of approachMarkings(control, width, lineZ)) shape('mark', polygon.map(p => point(x+p.x, p.z)))
   } else if (s.world === 'roundabout') {
     street(roundaboutNetwork)
     for (const arm of roundaboutNetwork.arms) shape('road', arm.throat)

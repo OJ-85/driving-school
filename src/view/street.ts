@@ -5,7 +5,8 @@ import { cornerPavement, cornerEdges, cornerFinish } from '../content/corner-tra
 import { brakingSurfaces, isBrakingSurface, type BrakingSurface } from '../content/braking-surfaces'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { junctions } from '../sim/intersection'
+import { junctions, lineZ } from '../sim/intersection'
+import { junctionWinter, type WinterJunction } from '../content/winter-junction'
 import { crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import type { RoadStrip } from '../content/road-network'
 import { junctionSign } from './junction-sign'
@@ -74,14 +75,14 @@ roofShape.closePath()
 const roof = new T.ExtrudeGeometry(roofShape, { depth: 1, bevelEnabled: false })
 roof.translate(0, 0, -0.5)
 
-function house(world: T.Group, x: number, z: number, color: number, angle: number) {
+function house(world: T.Group, x: number, z: number, color: number, angle: number, snow = false) {
   const home = new T.Group()
   home.position.set(x, 0, z)
   home.rotation.y = angle
   world.add(home)
   box(home, 0xc3b9a2, 0, 0.22, 0, 7.8, 0.45, 10.1)
   box(home, color, 0, 2.1, 0, 7.6, 3.5, 10)
-  part(home, roof, 0x545851, 0, 3.85, 0, 8.6, 2.6, 10.9)
+  part(home, roof, snow ? 0xdfebe9 : 0x545851, 0, 3.85, 0, 8.6, 2.6, 10.9)
   box(home, 0x845d4e, 1.6, 5.42, 2.8, 0.75, 2.2, 0.85)
   for (const side of [-1, 1]) {
     for (const wz of [-3.1, 0.2, 3.15]) {
@@ -109,33 +110,56 @@ function tree(world: T.Group, x: number, z: number, size: number, pine: boolean)
 }
 
 type RoadGround = Pick<typeof junctionNetwork, 'surfaces' | 'pavements' | 'markings'>
-function drawRoad(world: T.Group, network: RoadGround) {
-  const asphalt = 0x555f60
+function drawRoad(world: T.Group, network: RoadGround, snow = false) {
+  const asphalt = snow ? brakingSurfaces.snow.color : 0x555f60
   function draw(strip: RoadStrip, color: number, y: number, height: number) {
     box(world, color, strip.x, y, strip.z, strip.width, height, strip.length).rotation.y = -strip.heading
   }
   for (const surface of network.surfaces) draw(surface, asphalt, -0.05, 0.1)
-  for (const walk of network.pavements) draw(walk, 0xbeb9a6, 0.045, 0.13)
-  for (const mark of network.markings) draw(mark, 0xeee9cd, 0.022, 0.018)
+  for (const walk of network.pavements) draw(walk, snow ? 0xf1f3eb : 0xbeb9a6, 0.045, 0.13)
+  if (!snow) for (const mark of network.markings) draw(mark, 0xeee9cd, 0.022, 0.018)
 }
 
-function makeWorld(network: RoadGround, extraLaneWidth = 0) {
+function addSnowbank(world: T.Group, bank: WinterJunction['bank']) {
+  // The middle ring matches the sight-test footprint at the cockpit eye height.
+  const rings = [[0, 0.9, 0.8], [1.38, 0, 0], [bank.height, -bank.width * 0.31, -bank.length * 0.08]]
+  const positions: number[] = []
+  const vertices = rings.map(([y,w,d]) => [[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j]) =>
+    [bank.x + i * (bank.width/2+w), y, bank.z + j * (bank.length/2+d)]))
+  for (let h=1; h<vertices.length; h++) {
+    for (let i=0; i<4; i++) {
+      const j = (i+1)%4, lower = vertices[h-1], upper = vertices[h]
+      positions.push(...lower[i], ...lower[j], ...upper[j], ...lower[i], ...upper[j], ...upper[i])
+    }
+  }
+  const top = vertices[2]
+  positions.push(...top[0], ...top[1], ...top[2], ...top[0], ...top[2], ...top[3])
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+  geometry.computeVertexNormals()
+  const bankMesh = new T.Mesh(geometry,new T.MeshStandardMaterial({color:0xf2f5f4, side:T.DoubleSide}))
+  bankMesh.castShadow = bankMesh.receiveShadow = true
+  world.add(bankMesh)
+}
+
+function makeWorld(network: RoadGround, extraLaneWidth = 0, winter?: WinterJunction) {
   const world = new T.Group()
-  box(world, 0x92a775, 0, -0.34, 0, 360, 0.5, 360)
-  drawRoad(world, network)
+  box(world, winter ? 0xe7eeed : 0x92a775, 0, -0.34, 0, 360, 0.5, 360)
+  drawRoad(world, network, !!winter)
+  if (winter) addSnowbank(world, winter.bank)
   const vergeWidth = (z: number) => network === departureRoad && Math.abs(z-departureRoad.bay.z) <= departureRoad.bay.length/2+4
     ? departureRoad.bay.width : extraLaneWidth
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     for (let i = 0; i < 6; i++) {
       const distance = 15 + i * 16
       const colors = [0xc28065, 0xe6cc99, 0x9caeaa, 0xb0957f]
-      house(world, sx * (15 + (i % 2) * 2), sz * distance, colors[(i + (sx > 0 ? 1 : 0)) % 4], sx * Math.PI / 2)
-      if (i > 0) house(world, sx * distance, sz * 16, colors[(i + 2) % 4], sz > 0 ? Math.PI : 0)
+      house(world, sx * (15 + (i % 2) * 2), sz * distance, colors[(i + (sx > 0 ? 1 : 0)) % 4], sx * Math.PI / 2, !!winter)
+      if (i > 0) house(world, sx * distance, sz * 16, colors[(i + 2) % 4], sz > 0 ? Math.PI : 0, !!winter)
       const vergeShift = sx === 1 && sz === 1 ? vergeWidth(distance) : 0
-      tree(world, sx * (9 + i % 2) + vergeShift, sz * (distance + 6), 0.9 + (i % 3) * 0.14, i % 3 === 1)
-      tree(world, sx * (distance + 4), sz * 9.5, 0.88, i % 2 === 0)
+      tree(world, sx * (9 + i % 2) + vergeShift, sz * (distance + 6), 0.9 + (i % 3) * 0.14, !!winter || i % 3 === 1)
+      tree(world, sx * (distance + 4), sz * 9.5, 0.88, !!winter || i % 2 === 0)
       tree(world, sx * (26 + i * 3), sz * distance, 1.25, true)
-      box(world, 0x6a885e, sx * 8.1 + vergeShift, 0.65, sz * (distance + 0.5), 1.2, 1.35, 7)
+      box(world, winter ? 0xc3d0c3 : 0x6a885e, sx * 8.1 + vergeShift, 0.65, sz * (distance + 0.5), 1.2, 1.35, 7)
     }
   }
   for (const sign of [-1, 1]) {
@@ -447,6 +471,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const street = makeWorld(junctionNetwork)
   const turnMarkings = new Map<keyof typeof turnRoads,T.Group>()
   let priorityGround: T.Group | undefined
+  const winterGrounds = new Map<WinterJunction,T.Group>()
   let curbStreet: T.Group | undefined
   const practiceLayouts = new Map<string, T.Group>()
   let roundGround: T.Group | undefined
@@ -516,7 +541,14 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       camera.aspect = width / height
     }
     const onPriorityRoute = state.world === 'street' && junctions[state.junction].control === 'priority-road'
-    street.visible = state.world === 'street' && !onPriorityRoute || state.world === 'cycle-turn' || state.world === 'left-turn'
+    const winter = state.world === 'street' ? junctionWinter(state.junction) : undefined
+    if (winter && !winterGrounds.has(winter)) {
+      const ground = makeWorld(junctionNetwork,0,winter)
+      winterGrounds.set(winter,ground)
+      scene.add(ground)
+    }
+    for (const [setting, ground] of winterGrounds) ground.visible = setting === winter
+    street.visible = state.world === 'street' && !onPriorityRoute && !winter || state.world === 'cycle-turn' || state.world === 'left-turn'
     if (onPriorityRoute && !priorityGround) {
       priorityGround = priorityRoadGround()
       scene.add(priorityGround)
@@ -573,7 +605,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         let sign = signs.get(state.junction)
         if (!sign) {
           const width = junctionNetwork.player.street.width/2
-          sign = junctionSign(control, obstructed, width + 0.55, width)
+          sign = junctionSign(control, obstructed, width + 0.55, width, lineZ, !!winter)
           sign.position.x = junctionNetwork.player.to.x
           signs.set(state.junction, sign)
           scene.add(sign)

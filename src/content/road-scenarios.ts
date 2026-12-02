@@ -107,6 +107,15 @@ export function readRoadScenarios(junctions = junctionFile, crossings = crossing
   requireField([junctions.triggers.nearMissClearance, junctions.triggers.nearMissSpeedKmh].every(n => Number.isFinite(n) && n > 0), 'koivula-junction.triggers.nearMiss')
   for (const variant of Object.values(junctions.scenarios)) {
     requireField(['equal', 'B5', 'B6','priority-road'].includes(variant.control), variant.id + '.control')
+    if ('winter' in variant) {
+      const {bank, leftApproach, trafficSpeedFactor} = variant.winter
+      requireField(variant.control === 'B5' && variant.obstructed && variant.checkBothSides &&
+        [bank.x, bank.z, bank.width, bank.length, bank.height, leftApproach.x, leftApproach.z].every(Number.isFinite) &&
+        bank.width > 0 && bank.length > 0 && bank.height >= 1.4 && bank.x + bank.width / 2 < -network.player.street.width / 2 &&
+        bank.z - bank.length / 2 > network.entryZ && leftApproach.x < bank.x - bank.width / 2 &&
+        network.crossTraffic.some(lane => lane.dx > 0 && containsLanePoint(lane,leftApproach)) &&
+        trafficSpeedFactor > 0 && trafficSpeedFactor <= 1, variant.id + '.winter')
+    }
     const priority = variant.control === 'priority-road'
     if (priority) {
       const first = priorityRoad.approaches[0]

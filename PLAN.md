@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Lumivalli kärkikolmioristeyksessä (12.4 ja osa kohdista 12.3 ja 12.6).** B5-merkin yläosassa on lunta ja ajoradan merkinnät peittyvät. Lumivallin mitat määräävät sekä ohjaamosta näkyvän esteen että kohdan, josta kuljettaja näkee vasemmalle lähestymiskaistalle. Kokonaan peittynyt katsesuunta vaatii uuden tarkistuksen harjoituksessa. Lumen jarrutuspito vaikuttaa pelaajaan ja muuhun liikenteeseen. Skenaarion risteävä liikenne ajaa 75 % kuivan kelin tavoitenopeudesta. Väistämistä ja havainnointia arvioidaan erikseen. [Tieliikennelaki 729/2018, liite 3.2, B5](https://www.finlex.fi/fi/lainsaadanto/2018/729)
+
 **Liukkaan radan kaarreajo (13.1).** Pelaaja sovittaa nopeutensa ennen 17 metrin säteistä oikeaa kaarretta ja ohjaa koko auton maaliviivan yli. Kuiva asfaltti, lumi ja jää käyttävät samaa rataa sekä väistöharjoituksen kitkamallia. Rapier tarkistaa auton korin kaistan kumpaakin reunaviivaa vasten. Palaute näyttää kaarteen tulonopeuden ja mahdollisen reunanylityksen. Molempiin hetkiin voi siirtyä uusinnassa.
 
 **Väistö kuivalla asfaltilla, lumella ja jäällä (13.1).** Pelaaja lähestyy kartioriviä nopeudella 30 km/h, ohittaa sen oikean portin kautta ja palaa omalle ajolinjalle. Suljetun radan kitkamalli jakaa pinnan pidon kiihdytyksen, jarrutuksen ja kaarreajon kesken. Palautteesta näkee ensimmäisen ohjausliikkeen nopeuden ja etäisyyden esteeseen. Uusinnassa pääsee sekä ohjauksen alkuun että mahdolliseen virheeseen.

@@ -1,5 +1,7 @@
 import { containsLanePoint, yieldsTo } from '../content/road-network'
 import { priorityRoad } from '../content/priority-road'
+import { junctionWinter, leftViewBlocked } from '../content/winter-junction'
+import { brakingSurfaces } from '../content/braking-surfaces'
 import { junctionFile, junctionNetwork } from '../content/road-scenarios'
 import yieldRight from '../content/yield-right.json'
 import rules from '../content/junction-rules.json'
@@ -18,7 +20,7 @@ export const lineZ = junctionNetwork.lineZ // Approach-side edge of the painted 
 const halfLength = 2.2
 const dt = 1 / HZ
 const halfConflict = halfLength + 0.9
-const deceleration = 5
+const dryTrafficDeceleration = 5
 
 
 export interface State extends DriveFrame {
@@ -38,10 +40,11 @@ export interface State extends DriveFrame {
 export function start(seed = junctionFile.seed, junction: Junction = 'right', density?: TrafficDensity): State {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
   const definition = junctions[junction]
+  const winter = junctionWinter(junction)
   const network = definition.control === 'priority-road' ? priorityRoad : junctionNetwork
   const traffic = definition.traffic.map((car): CrossCar => {
     const lane = network.crossTraffic.find(path => containsLanePoint(path, car))!
-    const cruiseSpeed = Math.min(car.speed, lane.street.limit / 3.6)
+    const cruiseSpeed = Math.min(car.speed, lane.street.limit / 3.6) * (winter?.trafficSpeedFactor ?? 1)
     return { x:car.x - lane.dx*sample*car.spawnSpread, z:car.z, laneFrom:lane.from.id,
       direction:lane.dx < 0 ? -1 : 1, speed:cruiseSpeed, cruiseSpeed, yielding:false, following:false }
   })
@@ -61,13 +64,17 @@ function clearance(dx: number, dz: number) {
 export function step(previous: State, input: Input, useRapier = true, detectClosePass = useRapier): State {
   if (previous.outcome !== 'driving') return previous
   const tick = previous.tick + 1
-  const { pedal, brake, speed, z } = followLane(previous, input)
+  const winter = junctionWinter(previous.junction)
+  const deceleration = winter ? brakingSurfaces.snow.deceleration : dryTrafficDeceleration
+  const { pedal, brake, speed, z } = followLane(previous, input, winter ? brakingSurfaces.snow.deceleration - 0.45 : undefined)
   const frontZ = z - halfLength
   const gaze = gazeTarget(input)
   const definition = junctions[previous.junction]
   const approaching = previous.z - halfLength >= junctionNetwork.entryZ
-  const sawLeft = previous.sawLeft || (approaching && gaze === 'left')
-  const sawRight = previous.sawRight || (approaching && gaze === 'right')
+  const blocked = winter && leftViewBlocked(previous.x, z, winter)
+  const canCheck = winter ? frontZ >= junctionNetwork.entryZ : approaching
+  const sawLeft = previous.sawLeft || (canCheck && !blocked && gaze === 'left')
+  const sawRight = previous.sawRight || (canCheck && gaze === 'right')
   const control = definition.control
   // Two metres of position tolerance for the simulated front bumper. A complete stop has zero speed.
   const stoppedAtLine = previous.stoppedAtLine || (control === 'B6' && speed === 0 && frontZ >= lineZ && frontZ <= lineZ + 2)
@@ -76,7 +83,9 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
     if (!events.some(event => event.rule === rule && event.actor === actor)) events = [...events, { tick, rule, side, actor, ...(closePass && {closePass}) }]
   }
   if (control === 'B6' && !stoppedAtLine && previous.z - halfLength >= lineZ && frontZ < lineZ) record('stop')
-  if (definition.checkBothSides && approaching && frontZ < junctionNetwork.entryZ && !(sawLeft && sawRight)) record('scan')
+  if (definition.checkBothSides && approaching && frontZ < junctionNetwork.entryZ && !(sawLeft && sawRight)) {
+    record(winter && !sawLeft ? 'snowbank' : 'scan')
+  }
 
   const route = control === 'priority-road' ? priorityRoad : undefined
   let collision = false
