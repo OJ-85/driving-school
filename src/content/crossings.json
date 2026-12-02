@@ -3,11 +3,13 @@
   "map": {
     "id": "koivula-crosswalk",
     "street": "Koivukatu",
-    "centerZ": 18,
+    "network": "koivula-junction",
+    "approach": "etelä",
+    "distanceFromJunction": 18,
     "depth": 3,
-    "vanX": 5.75,
-    "vanZ": 22.65,
-    "vanLength": 5.3
+    "walkEndOffset": 1.3,
+    "adjacentLaneWidth": 3.6,
+    "van": { "width": 2.07, "length": 5.3, "offsetFromLaneCenter": -0.15, "gapToCrossing": 0.5 }
   },
   "weather": "summer-dry",
   "seed": 85,
@@ -29,7 +31,7 @@
       "traffic": [
         {
           "kind": "pedestrian",
-          "x": 6.1,
+          "pavementOffset": 2,
           "speed": 1.05,
           "speedSpread": 0.24
         }
@@ -46,7 +48,7 @@
       "traffic": [
         {
           "kind": "pedestrian",
-          "x": 9,
+          "pavementOffset": 1.3,
           "speed": 1.05,
           "speedSpread": 0.24
         }

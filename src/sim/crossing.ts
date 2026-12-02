@@ -1,9 +1,10 @@
-import { crossingFile as crossings } from '../content/road-scenarios'
+import { crossingFile, crossingRoad } from '../content/road-scenarios'
 import { pedestrianRadius, rapierContact } from './collisions'
 import { gazeTarget } from './observation'
 import { followLane, HZ, type DriveFrame, type Input } from './vehicle'
 
-export { crossings }
+const van = crossingRoad.screened.van
+export const crossings = { ...crossingFile, map:{ ...crossingFile.map, centerZ:crossingRoad.centerZ } }
 export type Crossing = keyof typeof crossings.scenarios
 type Rule = keyof typeof crossings.rules
 export interface CrossingState extends DriveFrame {
@@ -18,11 +19,10 @@ export interface CrossingState extends DriveFrame {
   events: { tick: number, rule: Rule }[]
 }
 
-const layout = crossings.map
 const halfLength = 2.2
 const bodyClearance = 0.9 + pedestrianRadius // Half car width plus the pedestrian's radius.
-export const vanFront = layout.vanZ - layout.vanLength / 2
-export const crossingEdge = layout.centerZ + layout.depth / 2
+export const vanFront = crossingRoad.vanFront
+export const crossingEdge = crossingRoad.edge
 
 export function startCrossing(crossing: Crossing, seed: number): CrossingState {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
@@ -30,13 +30,13 @@ export function startCrossing(crossing: Crossing, seed: number): CrossingState {
   return {
     world: 'crossing', crossing, tick: 0, ...crossings.spawn, heading: 0,
     pedal: 0, brake: 0, gaze: 'forward', signal: 'off', outcome: 'driving', eventTick: null,
-    walkerX: walker.x, walkSpeed: walker.speed + sample * walker.speedSpread, waitingForCar: false, stoppedBeside: false, events: [],
+    walkerX: crossingRoad.startX(crossings.scenarios[crossing]), walkSpeed: walker.speed + sample * walker.speedSpread, waitingForCar: false, stoppedBeside: false, events: [],
   }
 }
 
 // Car centre is measured ahead of the walking line along the direction of travel.
-export function crossingEncounter(ahead: number, carX: number, previousX: number, speed: number, useRapier = true) {
-  const nextX = Math.max(-5.4, previousX - speed / HZ)
+export function crossingEncounter(ahead: number, carX: number, previousX: number, speed: number, useRapier = true, endX = -5.4) {
+  const nextX = Math.max(endX, previousX - speed / HZ)
   const nearSide = carX + bodyClearance
   const blocksWalkingLine = ahead + halfLength >= -0.7 && ahead - halfLength <= 0.25
   const obstructsWalker = blocksWalkingLine && previousX > nearSide && nextX <= nearSide + 0.55
@@ -58,12 +58,12 @@ export function stepCrossing(previous: CrossingState, input: Input, useRapier = 
     if (!events.some(event => event.rule === rule)) events = [...events, { tick, rule }]
   }
 
-  const besideVan = frontZ >= vanFront && frontZ <= layout.vanZ + layout.vanLength / 2 + 2
+  const besideVan = frontZ >= vanFront && frontZ <= van.z + van.length / 2 + 2
   const screened = crossings.scenarios[previous.crossing].stoppedVan
   const stoppedBeside = previous.stoppedBeside || (screened && motion.speed === 0 && besideVan)
   if (screened && !stoppedBeside && previous.z - halfLength >= vanFront && frontZ < vanFront) record('pass')
 
-  const { walkerX, obstructsWalker, contact } = crossingEncounter(layout.centerZ - motion.z, previous.x, previous.walkerX, previous.walkSpeed, useRapier)
+  const { walkerX, obstructsWalker, contact } = crossingEncounter(crossingRoad.centerZ - motion.z, previous.x, previous.walkerX, previous.walkSpeed, useRapier, crossingRoad.endX)
   if (obstructsWalker) record('yield')
   if (contact) record('contact')
   const outcome = contact ? 'collision' : motion.z <= crossings.triggers.finishZ ? 'finished' : tick >= crossings.triggers.timeLimitSeconds * HZ ? 'timeout' : 'driving'

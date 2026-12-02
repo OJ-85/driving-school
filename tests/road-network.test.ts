@@ -1,6 +1,7 @@
 import { beforeAll, expect, it, vi } from 'vitest'
 import type original from '../src/content/junctions.json'
-import { junctionFile, junctionNetwork, readRoadScenarios } from '../src/content/road-scenarios'
+import { startCrossing, stepCrossing } from '../src/sim/crossing'
+import { crossingFile, crossingRoad, junctionFile, junctionNetwork, readRoadScenarios } from '../src/content/road-scenarios'
 import { approachMarkings, containsLanePoint, yieldsTo } from '../src/content/road-network'
 import { neutral, start, step } from '../src/sim/intersection'
 import { prepareCollisions } from '../src/sim/collisions'
@@ -19,7 +20,49 @@ vi.mock('../src/content/junctions.json', async load => {
   return { default: changed }
 })
 
+vi.mock('../src/content/crossings.json', async load => {
+  const { default: file } = await load<{ default: typeof crossingFile }>()
+  const changed = structuredClone(file)
+  changed.map.distanceFromJunction = 25
+  changed.map.adjacentLaneWidth = 4
+  changed.map.van.gapToCrossing = 1
+  return { default:changed }
+})
+
 beforeAll(prepareCollisions)
+
+it('moves the pedestrian, paint, pavement and van rule together when the road changes', () => {
+  const open = startCrossing('walking', 85), screened = startCrossing('screened', 85)
+  expect(open.walkerX).toBe(6.5)
+  expect(screened.walkerX).toBe(9.8)
+  expect(crossingRoad.endX).toBe(-5.8)
+  const { van, stripes, pavements } = crossingRoad.screened
+  const curb = pavements.find(p => p.lane === crossingRoad.adjacentLane)!
+  expect(curb.x - curb.width/2).toBeCloseTo(8.5)
+  expect(stripes.every(p => p.z === 25 && p.x - p.width/2 >= -4.5 && p.x + p.width/2 < 8.5)).toBe(true)
+  expect(containsLanePoint(crossingRoad.adjacentLane, van)).toBe(true)
+  expect(crossingRoad.vanFront).toBe(27.5)
+  const map = debugNetwork(screened)
+  const obstacle = map.find(s => s.kind === 'obstacle')!
+  expect(Math.min(...obstacle.points.map(p => p.z))).toBeCloseTo(27.5)
+  expect(debugNetwork(open).some(s => s.kind === 'obstacle')).toBe(false)
+  const passing = { ...screened, z:27.5 + 2.201, speed:1 }
+  expect(stepCrossing(passing, neutral).events).toEqual([{tick:1, rule:'pass'}])
+})
+
+it('rejects a crossing beyond its approach, a van outside its lane and a pedestrian outside the pavement', () => {
+  for (const [field, change] of [
+    ['.map.approach', (f:typeof crossingFile) => { f.map.network = 'unknown' }],
+    ['.map.crossing', (f:typeof crossingFile) => { f.map.distanceFromJunction = 124 }],
+    ['.map.van', (f:typeof crossingFile) => { f.map.adjacentLaneWidth = 1 }],
+    ['.map.van', (f:typeof crossingFile) => { f.map.van.gapToCrossing = -1 }],
+    ['.traffic', (f:typeof crossingFile) => { f.scenarios.walking.traffic[0].pavementOffset = 5 }],
+  ] as const) {
+    const file = structuredClone(crossingFile)
+    change(file)
+    expect(() => readRoadScenarios(junctionFile, file)).toThrow(field)
+  }
+})
 
 it('changes both turning corridors and cyclist geometry with the authored road widths', () => {
   const right = { ...startCycleTurn(), x:3.4, z:18, speed:0 }

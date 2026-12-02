@@ -1,5 +1,6 @@
 import junctionFile from './junctions.json'
 import crossingFile from './crossings.json'
+import { readCrossingRoad } from './crossing-road'
 import { readTurnRoads } from './turn-roads'
 import { containsLanePoint, importJunction } from './road-network'
 import { courseFile, readCourseScenarios } from './course-scenarios'
@@ -15,6 +16,7 @@ export type { FileVariant } from './scenario-file'
 
 export { junctionFile, crossingFile, school as schoolFile }
 export const junctionNetwork = importJunction(junctionFile.map)
+export const crossingRoad = readCrossingRoad(junctionNetwork, junctionFile.map.id, crossingFile)
 export const turnRoads = readTurnRoads(junctionNetwork, junctionFile.map.id, cycleTurn, leftTurn)
 export const steeredFiles = { departure, 'cycle-turn': cycleTurn, 'left-turn': leftTurn, 'narrow-street': narrowStreet, roundabout }
 export type SteeredWorld = keyof typeof steeredFiles
@@ -118,17 +120,7 @@ export function readRoadScenarios(junctions = junctionFile, crossings = crossing
         containsLanePoint(lane, {x:car.x - lane.dx*car.spawnSpread, z:car.z}), variant.id + '.traffic')
     }
   }
-  const { centerZ, depth, vanX, vanZ, vanLength } = crossings.map
-  requireField(Number.isFinite(centerZ) && crossings.spawn.z > centerZ && centerZ > crossings.triggers.finishZ && Number.isFinite(depth) && depth > 0,
-    'koivula-crosswalk.map.centerZ/depth')
-  requireField(Number.isFinite(vanX) && Number.isFinite(vanZ) && Number.isFinite(vanLength) && vanLength > 0, 'koivula-crosswalk.map.van')
-  for (const variant of Object.values(crossings.scenarios)) {
-    requireField(Array.isArray(variant.traffic), variant.id + '.traffic')
-    const [walker] = variant.traffic
-    requireField(variant.traffic.length === 1 && walker.kind === 'pedestrian' && Number.isFinite(walker.x)
-      && nonnegative(walker.speed) && nonnegative(walker.speedSpread), variant.id + '.traffic')
-    requireField(typeof variant.stoppedVan === 'boolean', variant.id + '.stoppedVan')
-  }
+  if (network !== junctionNetwork || crossings !== crossingFile) readCrossingRoad(network, junctions.map.id, crossings)
   return { examById, courseById, junctionById, crossingById, steeredById: indexSteered(steered, ids), schoolById: indexSchool(schoolMap, ids) }
 }
 

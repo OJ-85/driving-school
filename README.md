@@ -86,13 +86,15 @@ Keltainen nuoli näyttää oman auton paikan ja suunnan. Numero yhdistää liikk
 
 Risteykset, suojatiet, liikkeellelähtö, oikea ja vasen käännös, kapea katu, kiertoliittymä, kouluympäristö, harjoitusrata ja koereitti käyttävät muotoa `formatVersion: 1`. Tiedostot löytyvät [sisältöhakemistosta](src/content). Kartta määrittää yhteisen lähtöpaikan ja aikarajan. Harjoitusradalla tehtävä voi valita oman lähtöpaikan. Lisää saman kartan harjoitus uutena kohteena `scenarios`-objektiin. Harjoitusvalikko ja taitosuodatin käyttävät yksittäisten harjoitusten tietoja. Koeajo valitsee reitin omasta tiedostostaan.
 
+Suojatien `map.network` ja `map.approach` valitsevat liittymän ja tulosuunnan. `distanceFromJunction` mitataan liittymän keskipisteestä suojatien keskelle. `stoppedVan` lisää oikealle `adjacentLaneWidth`-levyisen kaistan. `van.gapToCrossing` on puskurin etäisyys suojatien lähimmästä reunasta. `walkEndOffset` kertoo, kuinka pitkälle vastakkaiselle jalkakäytävälle jalankulkija jatkaa.
+
 | Kenttä | Käyttö |
 | --- | --- |
 | `map`, `weather` | Kartan tunnus, kadun nimi ja geometria metreinä. Keli on kuiva kesä (`summer-dry`). |
 | `seed`, `spawn` | Oletussiemen sekä auton keskipiste (x, z) ja nopeus metreinä sekunnissa. Uusinta käyttää tallennettua siementä. |
 | `triggers` | Suoraan ajettavissa harjoituksissa z pienenee kohti `finishZ`-rajaa. Käännöksissä `finishX` on lähdöstä oikealle tai vasemmalle. Kartan ajolinja- ja asentoehdot tarkistetaan maalissa. Aikaraja on `timeLimitSeconds` sekuntia. |
 | `scenarios.<avain>` | Pysyvä yksilöllinen `id`, otsikko `title`, ajo-ohje `brief` ja `goals`. Tavoitteen avain on arvioitava osa-alue ja arvo pelaajalle näytettävä onnistumisen kuvaus. |
-| `traffic` | Risteyksessä luettelo poikittain ajavista autoista. Lähtöpaikan (x, z) pitää osua liittymään saapuvan poikittaiskaistan sisälle. Siemen siirtää autoa ulospäin enintään `spawnSpread` metriä. Suojatiellä on yksi jalankulkija, jonka nopeuteen lisätään enintään `speedSpread` m/s. |
+| `traffic` | Risteyksessä luettelo poikittain ajavista autoista. Lähtöpaikan (x, z) pitää osua liittymään saapuvan poikittaiskaistan sisälle. Siemen siirtää autoa ulospäin enintään `spawnSpread` metriä. Suojatiellä `pavementOffset` sijoittaa jalankulkijan jalkakäytävälle metreinä reunakivestä. Nopeuteen lisätään enintään `speedSpread` m/s. |
 
 Liikkeellelähdössä ja kapealla kadulla yhdelle autolle annetaan `x`, `z` ja `speed`. Kapean kadun `map.parkedZ` luettelee pysäköidyt autot ajosuunnassa. Vasemman käännöksen vastaantulijan ajolinja määräytyy verkon vastaantulevasta kaistasta. `map.oncomingOffset` siirtää linjaa kaistan keskeltä x-suunnassa metreinä. Kirjaa lähin auto ensin ja säilytä järjestys myös siemenen siirtäessä lähtöpaikkoja. Oikean käännöksen `map.trackOffset` on pyörätien keskilinjan etäisyys Koivukadun itäreunasta. `map.trackWidth` on pyörätien koko leveys. Kiertoliittymän auton `distance` on etäisyys metreinä ajoreitin alkupisteestä. Liikenteen lähtöpaikan vaihteluväli on `spawnSpread` metreinä ja nopeuden vaihteluväli `speedSpread` metreinä sekunnissa niissä harjoituksissa, joissa kenttä on käytössä.
 

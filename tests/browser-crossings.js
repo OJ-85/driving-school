@@ -6,6 +6,7 @@ async page => {
   const choose = async id => {
     await page.getByLabel('Valitse harjoitus').selectOption(id)
     await button('Aloita harjoitus').click()
+    await page.getByLabel('Nopeusrajoitus 30 km/h', { exact:true }).waitFor()
   }
   const finish = async () => {
     await page.keyboard.down('ArrowUp')

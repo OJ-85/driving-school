@@ -1,6 +1,5 @@
 import * as T from 'three'
 import { roadPose, route } from '../sim/exam-road'
-import { crossings } from '../sim/crossing'
 import { lineZ } from '../sim/intersection'
 import { depotOrigin, depotX } from '../sim/exam-route'
 import { course } from '../sim/practice'
@@ -130,9 +129,7 @@ export function examScenery(crosswalk: () => T.Group, yard: () => T.Group) {
     parent.add(mesh)
   }
   for (const at of route.crosswalks) {
-    const props = crosswalk()
-    props.position.z = -crossings.map.centerZ
-    anchor(at).add(props)
+    anchor(at).add(crosswalk())
   }
   for (const line of route.stopLines) {
     const junction = anchor(line + lineZ)
