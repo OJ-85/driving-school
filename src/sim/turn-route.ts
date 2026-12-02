@@ -1,6 +1,6 @@
 import { junctionNetwork } from '../content/road-scenarios'
 import type { TurnRoad } from '../content/turn-roads'
-import { collisionEngine } from './collisions'
+import { pavementContact } from './collisions'
 import { bodyPoint, type Pose } from './vehicle'
 
 // Both turns approach from the south. The eastbound exit has positive z and the westbound exit negative z.
@@ -15,22 +15,11 @@ function legacyTurnRoute(pose: Pose, direction: -1 | 1, startZ: number) {
   return true
 }
 
-function buildPavementWorld() {
-  const { R } = collisionEngine()
-  const world = new R.World({x:0, y:0})
-  for (const strip of junctionNetwork.pavements) {
-    world.createCollider(R.ColliderDesc.cuboid(strip.width/2, strip.length/2)
-      .setTranslation(strip.x, strip.z).setRotation(strip.heading))
-  }
-  world.step()
-  return world
-}
-let pavements: ReturnType<typeof buildPavementWorld> | undefined
+const touchesPavement = pavementContact(junctionNetwork.pavements)
 
 export function insideTurnRoute(pose: Pose, road: TurnRoad, graphBoundaries: boolean) {
   if (!graphBoundaries) return legacyTurnRoute(pose, road.direction, road.startZ)
-  pavements ??= buildPavementWorld()
-  if (pavements.intersectionWithShape({x:pose.x, y:pose.z}, pose.heading, collisionEngine().car)) return false
+  if (touchesPavement(pose)) return false
   // Check lane use outside the intersection separately from physical contact with the curb.
   for (const side of [-0.9,0.9]) for (const end of [-2.2,2.2]) {
     const p = bodyPoint(pose, side, end)

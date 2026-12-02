@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Suojatiet Koivukadun tieverkossa (osat 4.1 ja 4.2).** Suojatien maalaus ja merkit ulottuvat ajokaistojen reunasta reunaan. Jalankulkijan reitti alkaa ja päättyy jalkakäytävälle. Pysähtyneen pakettiauton etureuna määrittää ohitushetken sekä ajossa että palautteessa. Ohjaamo ja kehittäjäkartta näyttävät saman kaistan, suojatien ja pakettiauton. Seuraava viipale liittää tien reunasta lähdön pysäköintitaskun ja reunakivet samaan tieverkkoon.
+**Liikkeellelähtö Koivukadun pysäköintitaskusta (osat 4.1 ja 4.2).** Kaista, taskun reunaviiva ja jalkakäytävän kolme sivua piirretään samasta geometriasta ohjaamoon ja kehittäjäkartalle. Auton kylki voi osua taskun kulmaan myös silloin, kun korin kaikki kulmat ovat ajoradalla. Tallenneversio 5 toistaa tämän osuman. Aiemmat tallenteet säilyttävät vanhan rajatarkistuksen. Seuraavaksi tieverkon tuonti laajenee kapealle kadulle ja kouluympäristöön.
+
+**Suojatiet Koivukadun tieverkossa (osat 4.1 ja 4.2).** Suojatien maalaus ja merkit ulottuvat ajokaistojen reunasta reunaan. Jalankulkijan reitti alkaa ja päättyy jalkakäytävälle. Pysähtyneen pakettiauton etureuna määrittää ohitushetken sekä ajossa että palautteessa. Ohjaamo ja kehittäjäkartta näyttävät saman kaistan, suojatien ja pakettiauton.
 
 **Kääntyminen ja reunakivet (osat 4.1 ja 4.2).** Oikea ja vasen käännös käyttävät Koivukadun ja Lehmustien kaistaverkkoa. Ajolinja, pyörätien jatke ja ohjaamon vaihtuva nopeusrajoitus perustuvat valittuun poistumishaaraan. Rapier tarkistaa koko auton korin jalkakäytävien geometriaa vasten. Tallenneversio 4 toistaa myös ajon, jossa korin sivu osuu kulmaan. Aiemmat tallenteet säilyttävät omat tapahtumahetkensä.
 

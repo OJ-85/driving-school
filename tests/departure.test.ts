@@ -1,3 +1,4 @@
+import { packReplay, unpackReplay } from '../src/learning/history'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
 import { departure, startDeparture, stepDeparture, type DepartureState } from '../src/sim/departure'
@@ -64,9 +65,9 @@ describe('departure from the right curb', () => {
     expect(parked).toMatchObject({ outcome: 'driving', events: [], movingSince: null })
     expect(parked.trafficZ).toBeLessThan(parked.z)
   })
-  it.each([1, 2] as const)('replays the approaching car collision at tick 228 in version %i', version => {
+  it.each([1, 2, 3, 4, 5] as const)('replays the approaching car collision at tick 228 in version %i', version => {
     const record = newRecording(85, departure.scenarios.standard.id)
-    expect(record.version).toBe(2)
+    expect(record.version).toBe(5)
     record.version = version
     let s = startDeparture()
     while (s.outcome === 'driving') {
@@ -85,6 +86,20 @@ describe('departure from the right curb', () => {
     })
     expect(stepDeparture({ ...s, z: departure.map.bay.nearZ }, neutral)).toMatchObject({ outcome: 'collision', exit: 'kerb', events: [] })
     expect(stepDeparture({ ...s, x: 0.8 }, neutral)).toMatchObject({ outcome: 'off-route', exit: 'wrong-lane' })
+  })
+  it('replays a side swipe of the bay corner and preserves the earlier four-corner result', () => {
+    const record = newRecording(85, departure.scenarios.standard.id)
+    record.inputs = Array.from({length:277}, (_, i) => ({
+      ...neutral, gas:true, steer:i >= 70 && i < 84 ? -1 : 0,
+    }))
+    const frames = reconstruct(unpackReplay(packReplay(record)))
+    expect(frames[246].outcome).toBe('driving')
+    expect(frames[247]).toMatchObject({outcome:'collision', exit:'kerb', tick:247})
+    for (const version of [1,2,3,4] as const) {
+      const earlier = reconstruct({...record, version})
+      expect(earlier[247].outcome).toBe('driving')
+      expect(earlier.at(-1)).toMatchObject({outcome:'finished', tick:277})
+    }
   })
   it('does not auto-cancel the opposite indicator or cancel an unfinished merge', () => {
     const initial = { signal: 'off' as const, cancellationArmed: false }

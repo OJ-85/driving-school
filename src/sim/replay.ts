@@ -50,7 +50,7 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
   if (course) return startPractice(course.key)
   throw new Error('Tuntematon skenaario.')
 }
-export function advanceSession(state: Session, input: Input, version: Recording['version'] = 4): Session {
+export function advanceSession(state: Session, input: Input, version: Recording['version'] = 5): Session {
   if (state.world === 'exam-road') return stepRoad(state, input, version)
   const vehicleVersion = version === 1 ? 1 : 2
   if (state.world === 'school') return stepSchool(state, input)
@@ -59,12 +59,12 @@ export function advanceSession(state: Session, input: Input, version: Recording[
   if (state.world === 'left-turn') return stepLeftTurn(state, input, version)
   if (state.world === 'cycle-turn') return stepCycleTurn(state, input, version)
   if (state.world === 'crossing') return stepCrossing(state, input, version >= 3)
-  if (state.world === 'departure') return stepDeparture(state, input, vehicleVersion)
+  if (state.world === 'departure') return stepDeparture(state, input, version)
   return state.world === 'course' ? stepPractice(state, input, vehicleVersion) : step(state, input, version >= 3)
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4
+  version: 1 | 2 | 3 | 4 | 5
   scenarioId: string
   seed: number
   inputs: Input[]
@@ -77,12 +77,12 @@ const crossingScenarios = new Set([...Object.values(junctions).filter(j => j.tra
 
 export function newRecording(seed?: number, scenarioId = scenario.id): Recording {
   const world = roadScenarios.steeredById.get(scenarioId)?.world
-  const version = world === 'cycle-turn' || world === 'left-turn' ? 4 : crossingScenarios.has(scenarioId) ? 3 : vehicleScenarios.has(scenarioId) ? 2 : 1
+  const version = world === 'departure' ? 5 : world === 'cycle-turn' || world === 'left-turn' ? 4 : crossingScenarios.has(scenarioId) ? 3 : vehicleScenarios.has(scenarioId) ? 2 : 1
   return { version, scenarioId, seed: seed ?? defaultSeed(scenarioId), inputs: [] }
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return value === 1 || value === 2 || value === 3 || value === 4
+  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5
 }
 
 export function reconstruct(record: Recording) {

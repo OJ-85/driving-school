@@ -3,9 +3,10 @@
   "map": {
     "id": "koivula-departure",
     "street": "Koivukatu",
+    "network": "koivula-junction",
+    "approach": "etelä",
     "bay": {
-      "roadEdge": 4.1,
-      "outerEdge": 6.7,
+      "width": 2.6,
       "nearZ": 12,
       "farZ": 39
     }

@@ -75,9 +75,9 @@ it('rejects invalid school signs, pavement paths, caution criteria and reused ID
   rejects('.id (koivula-departure)', f => { f.scenarios.standard.id = steeredFiles.departure.scenarios.standard.id })
 })
 
-it('keeps the selected steered variant through grading and both archive versions', () => {
+it('keeps the selected steered variant through grading and old and new archive versions', () => {
   const record = newRecording(undefined, 'test-departure')
-  expect(record).toMatchObject({ version: 2, seed: 123 })
+  expect(record).toMatchObject({ version: 5, seed: 123 })
   expect(exerciseChoices.filter(s => s.id === record.scenarioId)).toEqual([steeredLessons.get(record.scenarioId)])
   expect(steeredLessons.get(record.scenarioId)?.title).toBe('Toinen lähtö')
   const state = startSession(record.scenarioId)
@@ -85,7 +85,7 @@ it('keeps the selected steered variant through grading and both archive versions
   expect(skillGoals(state)).toEqual({ 'Muiden huomioiminen': 'Jätit tilaa.' })
   expect(startSession(steeredFiles.departure.scenarios.standard.id)).toMatchObject({ trafficX: 1.8, trafficZ: 54, trafficSpeed: 7.5 })
   record.inputs.push(...Array(6).fill(neutral))
-  for (const version of [1, 2] as const) {
+  for (const version of [1, 2, 5] as const) {
     const frames = reconstruct({ ...record, version })
     expect(frames[0]).toEqual(state)
     expect(frames[5].outcome).toBe('driving')

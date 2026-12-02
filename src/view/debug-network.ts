@@ -1,13 +1,12 @@
 import type { Session } from '../sim/replay'
 import { bodyPoint, type Pose } from '../sim/vehicle'
 import { approachMarkings } from '../content/road-network'
-import { crossingRoad, junctionNetwork, turnRoads } from '../content/road-scenarios'
+import { crossingRoad, departureRoad, junctionNetwork, turnRoads } from '../content/road-scenarios'
 import { junctions, lineZ } from '../sim/intersection'
 import { crossings } from '../sim/crossing'
 import { course, gateCones } from '../sim/practice'
 import { roundabout, armWidth } from '../sim/roundabout-road'
 import { narrowStreet } from '../sim/narrow-street'
-import { departure } from '../sim/departure'
 import { schoolZone } from '../sim/school-zone'
 import { examCrosswalk, route, roadPose } from '../sim/exam-road'
 import { depotOrigin, depotX } from '../sim/exam-route'
@@ -53,9 +52,9 @@ export function debugNetwork(s: Session) {
       for (const stripe of examCrosswalk.stripes) rect('mark', stripe.x, stripe.z, stripe.width, stripe.length, pose)
     }
     yard(false, roadPose(depotOrigin, depotX))
-  } else if (s.world === 'street' || s.world === 'cycle-turn' || s.world === 'left-turn' || s.world === 'crossing') {
+  } else if (s.world === 'street' || s.world === 'cycle-turn' || s.world === 'left-turn' || s.world === 'crossing' || s.world === 'departure') {
     const crossing = s.world === 'crossing' ? (crossings.scenarios[s.crossing].stoppedVan ? crossingRoad.screened : crossingRoad.open) : undefined
-    const ground = crossing ?? junctionNetwork
+    const ground = s.world === 'departure' ? departureRoad : crossing ?? junctionNetwork
     for (const surface of ground.surfaces) rect('road', 0, 0, surface.width, surface.length, surface)
     for (const walk of ground.pavements) rect('pavement', 0, 0, walk.width, walk.length, walk)
     if (s.world === 'cycle-turn') {
@@ -92,13 +91,6 @@ export function debugNetwork(s: Session) {
       for (const z of [schoolZone.map.entryZ, schoolZone.map.exitZ]) shape('mark', [point(0,z),point(edge,z)], 0.35)
     } else {
       for (const z of narrowStreet.map.parkedZ) rect('obstacle', narrowStreet.map.parkedX, z, 1.8, 4.4)
-    }
-  } else {
-    road([point(0,-122.5),point(0,122.5)], 8.2)
-    road([point(-122.5,0),point(122.5,0)], 8.2)
-    if (s.world === 'departure') {
-      const { roadEdge, outerEdge, nearZ, farZ } = departure.map.bay
-      rect('road', (roadEdge+outerEdge)/2, (nearZ+farZ)/2, outerEdge-roadEdge, farZ-nearZ)
     }
   }
   return shapes

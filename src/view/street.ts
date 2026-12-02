@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions } from '../sim/intersection'
-import { crossingRoad, junctionNetwork } from '../content/road-scenarios'
+import { crossingRoad, departureRoad, junctionNetwork } from '../content/road-scenarios'
 import type { RoadStrip } from '../content/road-network'
 import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
@@ -11,7 +11,6 @@ import { roundabout, circulatingPose, armWidth } from '../sim/roundabout-road'
 import { roundaboutSigns } from './roundabout-signs'
 import { createCycleway } from './cycleway'
 import { course, gateCones } from '../sim/practice'
-import { departure } from '../sim/departure'
 import { crossings } from '../sim/crossing'
 import { bodyPoint } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
@@ -105,53 +104,35 @@ function tree(world: T.Group, x: number, z: number, size: number, pine: boolean)
   }
 }
 
-function makeWorld(parkingBay = false, network?: Pick<typeof junctionNetwork, 'surfaces' | 'pavements' | 'markings'>, extraLaneWidth = 0) {
+function makeWorld(network: Pick<typeof junctionNetwork, 'surfaces' | 'pavements' | 'markings'>, extraLaneWidth = 0) {
   const world = new T.Group()
   box(world, 0x92a775, 0, -0.34, 0, 360, 0.5, 360)
   const asphalt = 0x555f60
-  if (network) {
-    function draw(strip: RoadStrip, color: number, y: number, height: number) {
-      box(world, color, strip.x, y, strip.z, strip.width, height, strip.length).rotation.y = -strip.heading
-    }
-    for (const surface of network.surfaces) draw(surface, asphalt, -0.05, 0.1)
-    for (const walk of network.pavements) draw(walk, 0xbeb9a6, 0.045, 0.13)
-    for (const mark of network.markings) draw(mark, 0xeee9cd, 0.022, 0.018)
-  } else {
-    box(world, asphalt, 0, -0.05, 0, 8.2, 0.1, 245)
-    box(world, asphalt, 0, -0.04, 0, 245, 0.1, 8.2)
+  function draw(strip: RoadStrip, color: number, y: number, height: number) {
+    box(world, color, strip.x, y, strip.z, strip.width, height, strip.length).rotation.y = -strip.heading
   }
+  for (const surface of network.surfaces) draw(surface, asphalt, -0.05, 0.1)
+  for (const walk of network.pavements) draw(walk, 0xbeb9a6, 0.045, 0.13)
+  for (const mark of network.markings) draw(mark, 0xeee9cd, 0.022, 0.018)
+  const vergeWidth = (z: number) => network === departureRoad && Math.abs(z-departureRoad.bay.z) <= departureRoad.bay.length/2+4
+    ? departureRoad.bay.width : extraLaneWidth
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    if (parkingBay && sx === 1 && sz === 1) {
-      const { nearZ, farZ, roadEdge, outerEdge } = departure.map.bay
-      for (const [from, to, edge] of [[4.2, nearZ, roadEdge], [nearZ, farZ, outerEdge], [farZ, 104.2, roadEdge]]) {
-        box(world, 0xbeb9a6, edge + 1.15, 0.045, (from + to) / 2, 2.3, 0.13, to - from)
-      }
-      box(world, asphalt, (roadEdge + outerEdge) / 2, -0.05, (nearZ + farZ) / 2, outerEdge - roadEdge, 0.1, farZ - nearZ)
-      for (let z = nearZ + 1; z < farZ; z += 3) box(world, 0xeee9cd, roadEdge, 0.025, z, 0.1, 0.02, 1)
-    } else if (!network) box(world, 0xbeb9a6, sx * 5.25, 0.045, sz * 54.2, 2.3, 0.13, 100)
-    if (!network) box(world, 0xbeb9a6, sx * 55.4, 0.045, sz * 5.25, 98, 0.13, 2.3)
     for (let i = 0; i < 6; i++) {
       const distance = 15 + i * 16
       const colors = [0xc28065, 0xe6cc99, 0x9caeaa, 0xb0957f]
       house(world, sx * (15 + (i % 2) * 2), sz * distance, colors[(i + (sx > 0 ? 1 : 0)) % 4], sx * Math.PI / 2)
       if (i > 0) house(world, sx * distance, sz * 16, colors[(i + 2) % 4], sz > 0 ? Math.PI : 0)
-      const vergeShift = sx === 1 && sz === 1 ? extraLaneWidth : 0
+      const vergeShift = sx === 1 && sz === 1 ? vergeWidth(distance) : 0
       tree(world, sx * (9 + i % 2) + vergeShift, sz * (distance + 6), 0.9 + (i % 3) * 0.14, i % 3 === 1)
       tree(world, sx * (distance + 4), sz * 9.5, 0.88, i % 2 === 0)
       tree(world, sx * (26 + i * 3), sz * distance, 1.25, true)
-      if (!(parkingBay && sx === 1 && sz === 1 && distance < departure.map.bay.farZ)) {
-        box(world, 0x6a885e, sx * 8.1 + vergeShift, 0.65, sz * (distance + 0.5), 1.2, 1.35, 7)
-      }
+      box(world, 0x6a885e, sx * 8.1 + vergeShift, 0.65, sz * (distance + 0.5), 1.2, 1.35, 7)
     }
   }
   for (const sign of [-1, 1]) {
-    if (!network) for (let distance = 10; distance < 115; distance += 9) {
-      box(world, 0xeee9cd, 0, 0.022, sign * distance, 0.11, 0.018, 2.8)
-      box(world, 0xeee9cd, sign * distance, 0.026, 0, 2.8, 0.018, 0.11)
-    }
     for (let i = 0; i < 4; i++) {
       const z = sign * (10 + i * 24)
-      const offset = sign === 1 ? extraLaneWidth : 0
+      const offset = sign === 1 ? vergeWidth(z) : 0
       box(world, 0x889898, sign * 6.6 + offset, 3.45, z, 0.16, 6.9, 0.16)
       box(world, 0x889898, sign * 5.5 + offset, 6.85, z, 2.3, 0.13, 0.14)
       box(world, 0x425057, sign * 4.4 + offset, 6.78, z, 0.75, 0.16, 0.34)
@@ -398,7 +379,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.bias = -0.0004
-  const street = makeWorld(false, junctionNetwork)
+  const street = makeWorld(junctionNetwork)
   let curbStreet: T.Group | undefined
   const practiceLayouts = new Map<boolean, T.Group>()
   let roundGround: T.Group | undefined
@@ -561,7 +542,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       let ground = crossingWorlds.get(variant.stoppedVan)
       if (!ground) {
         const layout = variant.stoppedVan ? crossingRoad.screened : crossingRoad.open
-        ground = makeWorld(false, layout, variant.stoppedVan ? crossingRoad.adjacentLane.width : 0)
+        ground = makeWorld(layout, variant.stoppedVan ? crossingRoad.adjacentLane.width : 0)
         ground.add(crossingFurniture(layout, layout.van))
         crossingWorlds.set(variant.stoppedVan, ground)
         scene.add(ground)
@@ -576,7 +557,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       }
     } else if (state.world === 'departure') {
       if (!curbStreet) {
-        curbStreet = makeWorld(true)
+        curbStreet = makeWorld(departureRoad)
         scene.add(curbStreet)
       }
       other.rotation.y = 0
