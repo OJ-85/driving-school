@@ -2,8 +2,8 @@ import { route, streetIndex } from '../src/sim/exam-road'
 import type { RouteState } from '../src/sim/exam-route'
 import type { Input } from '../src/sim/vehicle'
 
-// A test driver obeys signs, waits for pedestrians and brakes before each stop.
-export function routeDriver(s: RouteState): Partial<Input> {
+// Reference agent for the residential exam route, including the final parking task.
+export default function routeDriver(s: RouteState): Partial<Input> {
   if (s.parking) {
     const p = s.parking
     if (p.tick < 2) return { check: p.tick === 0 ? 'mirror-center' : 'shoulder-right' }

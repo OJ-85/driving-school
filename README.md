@@ -59,6 +59,23 @@ npm run dev
 
 Skenaario ja sääntöviite ovat hakemistossa `src/content/`. Ydin `src/sim/intersection.ts` laskee jokaisen 1/60 sekunnin askeleen selaimesta riippumatta. Koeajon puheohjeiden tekstit ovat tiedostossa `src/content/route-voice.json`. Niitä vastaavat MP3-tiedostot hakemistossa `src/audio/fi/` on tuotettu Microsoft Heidi -puheäänellä.
 
+### Päätön ajo ja uusinta
+
+Aja samat harjoitukset ja sama 60 Hz:n simulaatio Nodessa. `list` tulostaa käytettävissä olevat skenaariotunnukset. Nämä esimerkit käyttävät risteysharjoitusta ja koereitin mukana toimitettua vertailukuljettajaa.
+
+```sh
+npm run --silent sim -- list
+npm run --silent sim -- run koivula-right --seed 85 --control gas --save risteys.json --expect collision
+npm run --silent sim -- replay risteys.json --tick 217
+npm run --silent sim -- run koivula-exam-route --agent scripts/exam-driver.ts --expect clean
+```
+
+`run` ajaa skenaarion loppuun. Valinnalla `--ticks N` saat tilan enintään N askeleen jälkeen. Vakio-ohjaus `--control` hyväksyy arvot `coast` (oletus), `gas` ja `brake`. Oma agentti on paikallinen JavaScript- tai TypeScript-moduuli. Sen oletusvientinä oleva synkroninen funktio saa ennen jokaista askelta kopion nykyisestä tilasta (`Session`) ja palauttaa seuraavan askeleen ohjauksen (`Partial<Input>`). Pois jätetyt kaasu-, jarru- ja katsearvot palautuvat neutraaleiksi joka askeleella.
+
+`--save` tallentaa syötteet selaimen tiiviissä uusintamuodossa. `replay` lukee myös selaimesta ladatun virheraportin ja askeleittain tallennetun uusinnan. Se käyttää tallenteen omaa versiota ja siementä. Voit tarkastaa virheraportin valitun tapahtuman syöttämällä sen `tick`-arvon valintaan `--tick`. Askel 0 on lähtötila.
+
+Komento tulostaa JSON-raportin, jossa ovat lopputila, simulaatioaskel, sääntötapahtumat ja osa-alueiden arvosanat. `--expect clean` edellyttää maaliin pääsyä ilman sääntötapahtumia. Voit myös odottaa tiettyä tilaa (`driving`, `finished`, `collision`, `off-route` tai `timeout`). Onnistuneen komennon poistumiskoodi on 0, odotuksesta poikkeavan tuloksen 1 ja virheellisen komennon, agenttisyötteen tai tiedoston 2.
+
 ### Kehittäjänäkymä
 
 Avaa kehityspalvelimen osoite lisäämällä loppuun `?debug=1` (esimerkiksi `http://localhost:5173/?debug=1`). Kehittäjänäkymä-painikkeella voit vaihtaa kartan ja ohjaamon välillä kesken ajon. Rajaus-valikosta voit seurata auton ympäristöä tai näyttää koko tieverkon.
