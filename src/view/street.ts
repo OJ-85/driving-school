@@ -1,0 +1,194 @@
+import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { scenario, type State } from '../sim/intersection'
+
+type View = 'overview' | 'driver' | 'above'
+const paint = new Map<number, T.MeshStandardMaterial>()
+function material(color: number) {
+  if (!paint.has(color)) paint.set(color, new T.MeshStandardMaterial({ color, flatShading: true }))
+  return paint.get(color)!
+}
+const cube = new T.BoxGeometry()
+const crown = new T.IcosahedronGeometry(1, 0)
+function part(parent: T.Object3D, geometry: T.BufferGeometry, color: number,
+  x: number, y: number, z: number, width: number, height: number, depth: number) {
+  const mesh = new T.Mesh(geometry, material(color))
+  mesh.position.set(x, y, z)
+  mesh.scale.set(width, height, depth)
+  mesh.castShadow = true
+  mesh.receiveShadow = true
+  parent.add(mesh)
+  return mesh
+}
+function box(parent: T.Object3D, color: number, x: number, y: number, z: number,
+  w: number, h: number, d: number) {
+  return part(parent, cube, color, x, y, z, w, h, d)
+}
+
+function car(color: number) {
+  const group = new T.Group()
+  box(group, 0x253337, 0, 0.39, 0, 1.7, 0.18, 4.2)
+  box(group, color, 0, 0.68, 0, 1.8, 0.52, 4.4)
+  box(group, 0x456372, 0, 1.1, 0.18, 1.47, 0.64, 2.45)
+  box(group, color, 0, 1.44, 0.2, 1.5, 0.11, 2.35)
+  for (const side of [-1, 1]) {
+    box(group, color, side * 0.742, 1.08, 0.2, 0.04, 0.58, 0.12)
+    box(group, 0xffe6ae, side * 0.62, 0.76, -2.21, 0.4, 0.17, 0.04)
+    box(group, 0xbc4538, side * 0.65, 0.76, 2.21, 0.35, 0.16, 0.04)
+    for (const z of [-1.32, 1.35]) {
+      const wheel = new T.CylinderGeometry(0.35, 0.35, 0.19, 10)
+      part(group, wheel, 0x253037, side * 0.86, 0.35, z, 1, 1, 1).rotation.z = Math.PI / 2
+    }
+  }
+  return group
+}
+
+const roofShape = new T.Shape()
+roofShape.moveTo(-0.5, 0)
+roofShape.lineTo(0, 1)
+roofShape.lineTo(0.5, 0)
+roofShape.closePath()
+const roof = new T.ExtrudeGeometry(roofShape, { depth: 1, bevelEnabled: false })
+roof.translate(0, 0, -0.5)
+
+function house(world: T.Group, x: number, z: number, color: number, angle: number) {
+  const home = new T.Group()
+  home.position.set(x, 0, z)
+  home.rotation.y = angle
+  world.add(home)
+  box(home, 0xc3b9a2, 0, 0.22, 0, 7.8, 0.45, 10.1)
+  box(home, color, 0, 2.1, 0, 7.6, 3.5, 10)
+  part(home, roof, 0x545851, 0, 3.85, 0, 8.6, 2.6, 10.9)
+  box(home, 0x845d4e, 1.6, 5.42, 2.8, 0.75, 2.2, 0.85)
+  for (const side of [-1, 1]) {
+    for (const wz of [-3.1, 0.2, 3.15]) {
+      box(home, 0xffedce, side * 3.82, 2.2, wz, 0.12, 1.65, 1.65)
+      box(home, 0x54737a, side * 3.90, 2.2, wz, 0.055, 1.37, 1.38)
+      box(home, 0xffedce, side * 3.94, 2.2, wz, 0.04, 1.4, 0.08)
+    }
+    box(home, 0xebddc0, side * 2.2, 2.2, 5.02, 1.45, 1.55, 0.1)
+    box(home, 0x54737a, side * 2.2, 2.2, 5.1, 1.22, 1.32, 0.06)
+  }
+  box(home, 0x58685d, 0, 1.4, 5.04, 1.05, 2.2, 0.12)
+}
+
+function tree(world: T.Group, x: number, z: number, size: number, pine: boolean) {
+  box(world, pine ? 0x786952 : 0xe7dfc5, x, 1.9 * size, z, 0.38, 3.8 * size, 0.38)
+  if (pine) {
+    for (let i = 0; i < 3; i++) {
+      part(world, new T.ConeGeometry(1, 1, 7), [0x476c55, 0x597c57, 0x668b60][i],
+        x, (3.4 + i * 1.6) * size, z, (2.1 - i * 0.42) * size, 4 * size, (2.1 - i * 0.42) * size)
+    }
+  } else {
+    part(world, crown, 0x7d9d59, x, 4.65 * size, z, 2.45 * size, 3.1 * size, 2.35 * size)
+    part(world, crown, 0x96ad63, x + size, 5.3 * size, z + 0.3, 1.6 * size, 2.4 * size, 1.7 * size)
+  }
+}
+
+function makeWorld() {
+  const world = new T.Group()
+  box(world, 0x92a775, 0, -0.34, 0, 360, 0.5, 360)
+  const asphalt = 0x555f60
+  box(world, asphalt, 0, -0.05, 0, 8.2, 0.1, 245)
+  box(world, asphalt, 0, -0.04, 0, 245, 0.1, 8.2)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    box(world, 0xbeb9a6, sx * 5.25, 0.045, sz * 54.2, 2.3, 0.13, 100)
+    box(world, 0xbeb9a6, sx * 55.4, 0.045, sz * 5.25, 98, 0.13, 2.3)
+    for (let i = 0; i < 6; i++) {
+      const distance = 15 + i * 16
+      const colors = [0xc28065, 0xe6cc99, 0x9caeaa, 0xb0957f]
+      house(world, sx * (15 + (i % 2) * 2), sz * distance, colors[(i + (sx > 0 ? 1 : 0)) % 4], sx * Math.PI / 2)
+      if (i > 0) house(world, sx * distance, sz * 16, colors[(i + 2) % 4], sz > 0 ? Math.PI : 0)
+      tree(world, sx * (9 + i % 2), sz * (distance + 6), 0.9 + (i % 3) * 0.14, i % 3 === 1)
+      tree(world, sx * (distance + 4), sz * 9.5, 0.88, i % 2 === 0)
+      tree(world, sx * (26 + i * 3), sz * distance, 1.25, true)
+      box(world, 0x6a885e, sx * 8.1, 0.65, sz * (distance + 0.5), 1.2, 1.35, 7)
+    }
+  }
+  for (const sign of [-1, 1]) {
+    for (let distance = 10; distance < 115; distance += 9) {
+      box(world, 0xeee9cd, 0, 0.022, sign * distance, 0.11, 0.018, 2.8)
+      box(world, 0xeee9cd, sign * distance, 0.026, 0, 2.8, 0.018, 0.11)
+    }
+    for (let i = 0; i < 4; i++) {
+      const z = sign * (10 + i * 24)
+      box(world, 0x889898, sign * 5.9, 3.45, z, 0.16, 6.9, 0.16)
+      box(world, 0x889898, sign * 5.2, 6.85, z, 1.55, 0.13, 0.14)
+      box(world, 0x425057, sign * 4.4, 6.78, z, 0.75, 0.16, 0.34)
+    }
+  }
+  // Batch stationary geometry by paint so house and foliage detail cost few draw calls.
+  world.updateMatrixWorld(true)
+  const batches = new Map<T.Material, T.BufferGeometry[]>()
+  world.traverse(item => {
+    if (!(item instanceof T.Mesh)) return
+    const shape = item.geometry.index ? item.geometry.toNonIndexed() : item.geometry.clone()
+    shape.applyMatrix4(item.matrixWorld)
+    if (!batches.has(item.material)) batches.set(item.material, [])
+    batches.get(item.material)!.push(shape)
+  })
+  const scenery = new T.Group()
+  for (const [mat, shapes] of batches) {
+    const mesh = new T.Mesh(mergeGeometries(shapes), mat)
+    mesh.castShadow = mesh.receiveShadow = true
+    scenery.add(mesh)
+    shapes.forEach(shape => shape.dispose())
+  }
+  return scenery
+}
+
+export function createStreet(canvas: HTMLCanvasElement) {
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' })
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = T.PCFShadowMap
+  const scene = new T.Scene()
+  scene.background = new T.Color(0xbdd9df)
+  scene.fog = new T.FogExp2(0xc8deda, 0.009)
+  scene.add(new T.HemisphereLight(0xfffaf0, 0xa2afa2, 2.0))
+  const sun = new T.DirectionalLight(0xffe8c7, 2.1)
+  sun.position.set(-35, 60, -26)
+  sun.castShadow = true
+  Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, far: 155 })
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.mapSize.set(2048, 2048)
+  sun.shadow.bias = -0.0004
+  scene.add(sun, makeWorld())
+  const player = car(0xdf9a36)
+  const other = car(0x407b9c)
+  other.rotation.y = Math.PI / 2
+  scene.add(player, other)
+  const camera = new T.PerspectiveCamera(67, 1, 0.1, 350)
+  let width = 0
+  let height = 0
+  return (state: State, view: View) => {
+    if (canvas.clientWidth !== width || canvas.clientHeight !== height) {
+      width = Math.max(canvas.clientWidth, 1)
+      height = Math.max(canvas.clientHeight, 1)
+      renderer.setSize(width, height, false)
+      camera.aspect = width / height
+    }
+    player.position.set(scenario.player.x, 0, state.z)
+    other.position.set(state.trafficX, 0, scenario.traffic.z)
+    player.visible = view !== 'driver'
+    camera.up.set(0, 1, 0)
+    if (view === 'driver') {
+      camera.fov = 69
+      camera.position.set(scenario.player.x - 0.34, 1.38, state.z - 0.45)
+      const yaw = state.look * Math.PI * 0.42
+      camera.lookAt(camera.position.x + Math.sin(yaw), 1.31, camera.position.z - Math.cos(yaw))
+    } else if (view === 'above') {
+      camera.fov = 51
+      camera.up.set(0, 0, -1)
+      camera.position.set(1, Math.max(51, 56 / camera.aspect), 3)
+      camera.lookAt(1, 0, 3)
+    } else {
+      camera.fov = 44
+      const distance = Math.max(1, 1.45 / camera.aspect)
+      camera.position.set(6 + 30 * distance, 34 * distance, 7 + 37 * distance)
+      camera.lookAt(6, 0.6, 7)
+    }
+    camera.updateProjectionMatrix()
+    renderer.render(scene, camera)
+  }
+}

@@ -3,10 +3,45 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172d29">
+  <link rel="icon" href="/ajovuoro.svg" type="image/svg+xml">
   <title>Ajovuoro · Risteysharjoitus</title>
 </head>
 <body>
-  <main><h1>Ajovuoro</h1><p>Risteyssimulaatio</p><output></output></main>
+  <header>
+    <div class="brand"><i aria-hidden="true"></i>Ajovuoro</div>
+    <span class="header-label">Ajosimulaattori</span>
+  </header>
+  <main>
+    <section class="viewport" aria-label="Risteyksen 3D-näkymä">
+      <canvas aria-label="Koivukadun ja Lehmustien risteys"></canvas>
+      <div class="location"><span class="pin" aria-hidden="true"></span> Koivula <span class="divider">/</span> Koivukatu</div>
+      <div id="cockpit" hidden aria-hidden="true"><div class="wheel"></div></div>
+      <div class="instrument" hidden><span id="speed">0</span><small>km/h</small></div>
+      <div id="scene-error" role="alert" hidden>3D-näkymän avaaminen epäonnistui. Käytä WebGL2:ta tukevaa selainta ja ota laitteistokiihdytys käyttöön.</div>
+    </section>
+    <aside aria-label="Harjoituksen ohjeet">
+      <div class="section-label"><b aria-hidden="true"></b><span id="stage">Risteysharjoitus</span></div>
+      <h1 id="title">Tasa-arvoinen risteys</h1>
+      <p class="lead" id="description">Aja Koivukatua suoraan risteyksen yli. Tarkkaile sivukatuja ja sovita nopeutesi tilanteeseen.</p>
+      <div id="details" class="details">
+        <div><span>Ympäristö</span><strong>Asuntoalue</strong></div>
+        <div><span>Olosuhteet</span><strong>Kesä · kuiva tie</strong></div>
+      </div>
+      <div id="actions"><button id="primary" type="button">Aloita harjoitus</button></div>
+      <section id="controls" aria-labelledby="control-title">
+        <h2 id="control-title">Ajohallinta</h2>
+        <dl>
+          <div><dt>Kaasu</dt><dd><kbd>↑</kbd></dd></div>
+          <div><dt>Jarru</dt><dd><kbd>↓</kbd></dd></div>
+          <div><dt>Katso sivuille</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd></div>
+          <div><dt>Tauko</dt><dd><kbd>Esc</kbd></dd></div>
+        </dl>
+        <p>Harjoituksessa auto seuraa omaa kaistaansa. Käytä ajamiseen näppäimistöä.</p>
+      </section>
+      <p class="notice">Peli täydentää ajo-opetusta. Pelitunnit eivät kerrytä lakisääteisiä ajotunteja.</p>
+    </aside>
+  </main>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

@@ -1,0 +1,45 @@
+:root{font:100%/1.5 "Segoe UI",system-ui,sans-serif;color:#172d29;background:#f6f7f1;font-synthesis:none}
+*{box-sizing:border-box}
+body{margin:0}
+header{height:4.5rem;background:#172d29;color:#f7f7ed;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(1.3rem,3vw,3.8rem)}
+.brand{display:flex;align-items:center;gap:.8rem;font-weight:760;font-size:1.55rem;letter-spacing:-.06em}
+.brand i{position:relative;width:2.1rem;height:2.1rem;background:#f5be5d;border-radius:.45rem;overflow:hidden}
+.brand i:before,.brand i:after{content:"";position:absolute;top:.42rem;width:.27rem;height:1.3rem;background:#19332c;transform:skew(-22deg)}
+.brand i:before{left:.67rem}.brand i:after{left:1.22rem}
+.header-label{font-size:.875rem;letter-spacing:.04em;color:#d4dfd6}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(20rem,31vw,30rem);min-height:calc(100svh - 4.5rem)}
+.viewport{min-width:0;position:sticky;top:0;height:calc(100svh - 4.5rem);overflow:hidden;background:#bed4c4}
+canvas{display:block;width:100%;height:100%}
+.location,.instrument{position:absolute;background:#19332ef2;color:white;border:1px solid #ffffff35;box-shadow:0 2px 6px #14271e24;display:flex;align-items:center;border-radius:.45rem}
+.location{top:1.3rem;left:1.3rem;gap:.65rem;font-size:.875rem;padding:.53rem .85rem;font-weight:600}
+.pin{width:.68rem;height:.68rem;border:2px solid #f3c066;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
+.divider{color:#92aa9b}
+aside{display:flex;flex-direction:column;align-items:stretch;padding:clamp(1.5rem,3.3vw,3.6rem) clamp(1.4rem,2.4vw,2.8rem) 1.4rem;min-width:0}
+.section-label{display:flex;gap:.65rem;align-items:center;font-size:.78rem;text-transform:uppercase;letter-spacing:.115em;color:#365c50;font-weight:700}
+.section-label b{width:1.75rem;height:.18rem;background:#b5781d}
+h1{font-size:clamp(2.4rem,3.7vw,4rem);line-height:1.04;letter-spacing:-.065em;font-weight:650;margin:1.15rem 0 .85rem;overflow-wrap:break-word}
+.lead{color:#465a51;margin:0;font-size:1.05rem}
+.details{margin:1.55rem 0}
+.details>div,dl>div{display:flex;justify-content:space-between;align-items:center;gap:1rem}
+.details>div{padding:.52rem 0;border-bottom:1px solid #cdd5cd;font-size:.93rem}
+.details span{color:#526257}.details strong{font-weight:620}
+#actions{display:grid;gap:.6rem}
+button{cursor:pointer;background:#214c3f;color:white;border:1px solid transparent;border-radius:.4rem;padding:.78rem 1rem;font:inherit;font-weight:650;min-height:2.9rem}
+button:hover:enabled{background:#153e32}
+button.secondary{color:#244b3e;background:transparent;border-color:#94a89c}
+button.secondary:hover:enabled{background:#e5ebe3}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #ac5a00;outline-offset:3px}
+h2{font-size:1rem;font-weight:700;margin:0 0 .6rem}
+#controls{margin:1.8rem 0 1.2rem}
+dl{margin:0}dl>div{padding:.24rem 0}dt{font-size:.93rem}dd{margin:0}
+kbd{display:inline-grid;place-items:center;min-width:1.85rem;height:1.5rem;padding:0 .25rem;border:1px solid #aeb9af;border-bottom-width:2px;border-radius:.3rem;color:#364d41;background:#fdfef9;font:600 .85rem/1.2 system-ui}
+#controls p,.notice{font-size:.84rem;line-height:1.45;color:#526257}
+.notice{border-top:1px solid #cdd5cd;padding-top:1rem;margin:auto 0 0}
+.instrument{z-index:2;bottom:1.25rem;right:1.25rem;align-items:baseline;gap:.5rem;padding:.45rem .95rem;font-variant-numeric:tabular-nums}
+#speed{font-size:2rem;font-weight:650;line-height:1.1}
+#cockpit{position:absolute;bottom:-2%;height:12%;width:100%;background:#293936;border-top:.45rem solid #465750;border-radius:48% 60% 0 0 / 19% 23% 0 0}
+.wheel{position:absolute;left:35%;width:26%;aspect-ratio:1;border:clamp(.65rem,1.3vw,1.2rem) solid #162321;border-radius:50%;top:-24%}
+#scene-error{position:absolute;top:40%;margin:1.2rem;background:#fff;padding:1rem;border-radius:.5rem}
+[hidden]{display:none!important}
+@media(max-width:760px){header{height:3.6rem}main{display:flex;flex-direction:column}.viewport{position:relative;height:48svh;min-height:16rem}aside{padding:1.5rem}h1{font-size:2.6rem}#controls{margin:1.2rem 0}.notice{margin-top:1rem}}
