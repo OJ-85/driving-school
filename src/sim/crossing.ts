@@ -1,5 +1,5 @@
 import { crossingFile, crossingRoad } from '../content/road-scenarios'
-import { pedestrianRadius, rapierContact } from './collisions'
+import { pedestrianRadius, rapierContact, type ClosePass } from './collisions'
 import { gazeTarget } from './observation'
 import { followLane, HZ, type DriveFrame, type Input } from './vehicle'
 
@@ -7,7 +7,7 @@ const van = crossingRoad.screened.van
 export const crossings = { ...crossingFile, map:{ ...crossingFile.map, centerZ:crossingRoad.centerZ } }
 export type Crossing = keyof typeof crossings.scenarios
 type Rule = keyof typeof crossings.rules
-export interface ClosePass { gap: number, speedKmh: number }
+
 export interface CrossingState extends DriveFrame {
   world: 'crossing'
   crossing: Crossing
