@@ -6,6 +6,8 @@ import { HZ, junctions, lineZ, type Input } from './sim/intersection'
 import { junctionWinter, leftViewBlocked } from './content/winter-junction'
 import { priorityRoad } from './content/priority-road'
 import { createStreet } from './view/street'
+import { crossingTime } from './content/crossing-road'
+import { crossings } from './sim/crossing'
 import { schoolZone } from './sim/school-zone'
 import { advanceSession, exampleConflict, hasAdjustableTraffic, newRecording, startRecording, startSession, type Session } from './sim/replay'
 import { densityNames, isTrafficDensity } from './sim/junction-flow'
@@ -196,7 +198,9 @@ function show(next: Mode, preloadPhysics = true) {
   document.querySelector('canvas')!.setAttribute('aria-label', lesson.scene)
   el('environment').textContent = lesson.area
   const surface = visible.world === 'course' ? visible.surface : visible.world === 'street' && junctionWinter(visible.junction) ? 'snow' : 'dry'
-  el('conditions').textContent = visible.world === 'course' && visible.cornerRun?.ruts ? 'Talvi · jäiset polanneurat' : brakingSurfaces[surface ?? 'dry'].conditions
+  const time = visible.world === 'crossing' ? crossingTime(crossings.scenarios[visible.crossing]) : 'day'
+  el('conditions').textContent = time === 'night' ? 'Kesä · pimeä' : time === 'dusk' ? 'Kesä · hämärä' :
+    visible.world === 'course' && visible.cornerRun?.ruts ? 'Talvi · jäiset polanneurat' : brakingSurfaces[surface ?? 'dry'].conditions
   el('steer-keys').hidden = el('gear-keys').hidden = !manualSteering
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other

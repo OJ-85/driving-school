@@ -20,6 +20,13 @@ function drive(key: Crossing, control: (state: CrossingState) => Input) {
 }
 
 describe('Koivukadun suojatie', () => {
+  it.each(['dusk','night'] as const)('preserves the %s crossing and its outcome on replay', key => {
+    const { s, record } = drive(key, frame => frame.walkerX < frame.x - 1.5 ? gas : neutral)
+    expect(s.outcome).toBe('finished')
+    expect(s.events).toEqual([])
+    expect(reconstruct(record).at(-1)).toEqual(s)
+  })
+
   it('lets the walker approach from the pavement, cross the lane and finish on the other pavement', () => {
     let s = startCrossing('walking', 85)
     expect(s.walkerX).toBeGreaterThan(4.1)
