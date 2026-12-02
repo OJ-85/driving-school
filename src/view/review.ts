@@ -6,6 +6,7 @@ import { crossings } from '../sim/crossing'
 import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
 import { roundabout } from '../sim/roundabout-road'
+import { narrowStreet } from '../sim/narrow-street'
 
 const el = (id: string) => document.getElementById(id)!
 const timeline = el('timeline') as HTMLInputElement
@@ -52,6 +53,19 @@ export function feedback(final: Session, seek?: (tick: number) => void) {
     }
     source.href = yieldRight.url
     source.textContent = junctions[final.junction].source
+    return
+  }
+  if (final.world === 'narrow-street') {
+    const clean = final.outcome === 'finished' && !final.events.length
+    el('feedback-title').textContent = clean ? 'Turvallinen kohtaaminen' : 'Kapean kadun palaute'
+    el('feedback-body').textContent = clean ? 'Annoit vastaantulevalle tilaa, säilytit sivuvaran ja palasit omalle puolellesi.'
+      : final.outcome === 'timeout' ? 'Pysäköityjen autojen sivuuttaminen jäi kesken.' : 'Tarkastele tapahtumahetkellä autojen etäisyyksiä ja ajolinjaasi.'
+    el('feedback-tip').textContent = ''
+    for (const {tick, rule, parkedIndex} of final.events) {
+      addEvent(tick, narrowStreet.rules[rule], parkedIndex === undefined ? '' : ' · ' + (parkedIndex + 1) + '. pysäköity auto')
+    }
+    source.href = narrowStreet.url
+    source.textContent = narrowStreet.source
     return
   }
   if (final.world === 'roundabout') {

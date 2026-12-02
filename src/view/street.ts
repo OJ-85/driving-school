@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions } from '../sim/intersection'
 import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
+import { narrowStreet } from '../sim/narrow-street'
 import { roundabout, circulatingPose, armWidth } from '../sim/roundabout-road'
 import { roundaboutSigns } from './roundabout-signs'
 import { createCycleway } from './cycleway'
@@ -214,6 +215,29 @@ function pedestrian() {
   return { person, limbs }
 }
 
+function narrowStreetGround() {
+  const world = new T.Group()
+  const edge = narrowStreet.roadHalfWidth
+  box(world, 0x92a775, 0, -0.34, 0, 360, 0.5, 360)
+  box(world, 0x555f60, 0, -0.05, 0, 2 * edge, 0.1, 200)
+  for (const side of [-1, 1]) {
+    box(world, 0xbeb9a6, side * (edge + 0.92), 0.045, 0, 1.84, 0.13, 195)
+    for (let i = 0; i < 10; i++) {
+      const z = -84 + 18 * i + (side > 0 ? 4 : 0)
+      house(world, side * 13, z, [0xe6cc99, 0xc28065, 0x9caeaa][i % 3], side * Math.PI / 2)
+      box(world, 0xbcb8a8, side * 6.8, 0.04, z + 1, 3.8, 0.1, 2.4)
+      tree(world, side * 7.4, z + 7, 0.9 + 0.12 * (i % 2), i % 3 === 0)
+      box(world, 0x6a885e, side * 5.8, 0.52, z - 4.5, 0.9, 1.1, 5)
+    }
+  }
+  narrowStreet.parkedZ.forEach((z, i) => {
+    const parked = car([0xa65e4e, 0xdcd2ba, 0x658071][i])
+    parked.position.set(narrowStreet.parkedX, 0, z)
+    world.add(parked)
+  })
+  return batchWorld(world)
+}
+
 function roundaboutGround() {
   const world = new T.Group()
   box(world, 0x92a775, 0,-0.34,0,360,0.5,360)
@@ -318,6 +342,7 @@ export function createStreet(canvas: HTMLCanvasElement) {
   let practice: T.Group | undefined
   let wideStreet: T.Group | undefined
   let roundGround: T.Group | undefined
+  let narrowGround: T.Group | undefined
   let cycleway: ReturnType<typeof createCycleway> | undefined
   const crossingProps = new Map<string, T.Group>()
   const { person, limbs } = pedestrian()
@@ -357,6 +382,7 @@ export function createStreet(canvas: HTMLCanvasElement) {
     }
     street.visible = state.world === 'street' || state.world === 'cycle-turn' || state.world === 'left-turn' || (state.world === 'crossing' && state.crossing === 'walking')
     if (roundGround) roundGround.visible = state.world === 'roundabout'
+    if (narrowGround) narrowGround.visible = state.world === 'narrow-street'
     if (cycleway) cycleway.group.visible = state.world === 'cycle-turn'
     person.visible = state.world === 'crossing'
     for (const props of crossingProps.values()) props.visible = false
@@ -379,6 +405,12 @@ export function createStreet(canvas: HTMLCanvasElement) {
           sign.visible = true
         }
       }
+    } else if (state.world === 'narrow-street') {
+      if (!narrowGround) {
+        narrowGround = narrowStreetGround()
+        scene.add(narrowGround)
+      }
+      showCar(0, narrowStreet.oncoming.x, state.oncomingZ, Math.PI)
     } else if (state.world === 'roundabout') {
       if (!roundGround) {
         roundGround = roundaboutGround()
@@ -446,8 +478,8 @@ export function createStreet(canvas: HTMLCanvasElement) {
     } else if (view === 'above') {
       camera.fov = 51
       camera.up.set(0, 0, -1)
-      const centerZ = state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
-      camera.position.set(3, Math.max(70, 76 / camera.aspect), centerZ)
+      const centerZ = state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
+      camera.position.set(3, Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), centerZ)
       camera.lookAt(3, 0, centerZ)
     } else {
       camera.fov = 44
