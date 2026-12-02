@@ -1,4 +1,15 @@
-import { neutral, scenario, start, step, type Input } from './intersection'
+import { neutral, scenario, start, step, type Input, type State } from './intersection'
+import { course, startPractice, stepPractice, type PracticeState } from './practice'
+
+export type Session = State | PracticeState
+export function startSession(id: string, seed: number): Session {
+  if (id === course.id) return startPractice()
+  if (id === scenario.id) return start(seed)
+  throw new Error('Tuntematon skenaario.')
+}
+export function advanceSession(state: Session, input: Input): Session {
+  return state.world === 'course' ? stepPractice(state, input) : step(state, input)
+}
 
 export interface Recording {
   version: 1
@@ -7,17 +18,17 @@ export interface Recording {
   inputs: Input[]
 }
 
-export function newRecording(seed = scenario.seed): Recording {
-  return { version: 1, scenarioId: scenario.id, seed, inputs: [] }
+export function newRecording(seed = scenario.seed, scenarioId = scenario.id): Recording {
+  return { version: 1, scenarioId, seed, inputs: [] }
 }
 
 export function reconstruct(record: Recording) {
-  if (record.version !== 1 || record.scenarioId !== scenario.id) {
+  if (record.version !== 1) {
     throw new Error('Tuntematon uusintaversio tai skenaario.')
   }
-  const frames = [start(record.seed)]
+  const frames = [startSession(record.scenarioId, record.seed)]
   for (const input of record.inputs) {
-    frames.push(step(frames[frames.length - 1], input))
+    frames.push(advanceSession(frames[frames.length - 1], input))
   }
   return frames
 }

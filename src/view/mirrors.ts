@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { State } from '../sim/intersection'
+import { bodyPoint, type DriveFrame } from '../sim/vehicle'
 import { gazeLabels, type Gaze } from '../sim/observation'
 
 // Each mirror looks backwards from its own mounting point. Angles face outward
@@ -39,7 +39,7 @@ export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene) {
   }
   return {
     hide,
-    draw(state: State, carX: number, exact: boolean) {
+    draw(state: DriveFrame, exact: boolean) {
       const gaze: Gaze = state.gaze
       const rearView = gaze === 'forward' || gaze.startsWith('mirror-')
       if (!rearView) hide()
@@ -73,9 +73,10 @@ export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene) {
       }
       if (exact || state.tick < lastTick || state.tick - lastTick >= (lightweight ? 6 : 3)) {
         for (const { mount, camera, target } of mirrors) {
-          camera.position.set(carX + mount.x, mount.y, state.z + mount.z)
-          camera.lookAt(camera.position.x + Math.sin(mount.yaw), mount.y - 0.06,
-            camera.position.z + Math.cos(mount.yaw))
+          const point = bodyPoint(state, mount.x, mount.z)
+          const direction = mount.yaw - state.heading
+          camera.position.set(point.x, mount.y, point.z)
+          camera.lookAt(point.x + Math.sin(direction), mount.y - 0.06, point.z + Math.cos(direction))
           renderer.setRenderTarget(target)
           renderer.render(scene, camera)
         }

@@ -46,6 +46,9 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 .legend span+span i{background:#407b9c;border-color:#295e77}
 #timestamp{float:right;font-variant-numeric:tabular-nums}
 #timeline{width:100%;margin:.65rem 0 1rem;accent-color:#245e49}
+#exercise-picker{margin-bottom:1.4rem}
+#exercise-picker label{font-size:.875rem;font-weight:650}
+#gear{padding:.12rem .45rem;border:1px solid #9db8a9;border-radius:.25rem;color:#f5be5d}
 .replay-buttons button{flex:1}
 #jump{margin-top:.55rem;width:100%}
 .instrument{z-index:2;bottom:1.25rem;right:1.25rem;align-items:baseline;gap:.5rem;padding:.45rem .95rem;font-variant-numeric:tabular-nums}
