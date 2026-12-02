@@ -1,0 +1,44 @@
+import { describe,expect,it } from 'vitest'
+import { answerLabel, signCards, signIds, signPassKey, signReference, signRound } from '../src/learning/sign-practice'
+import { signGroups, type SignId } from '../src/content/traffic-signs'
+
+describe('traffic sign recognition',() => {
+  it('covers the entire library with visual descriptions, distinct answers and sign-specific sources',() => {
+    expect(Object.keys(signCards).sort()).toEqual([...signIds].sort())
+    expect(new Set(signIds.map(answerLabel)).size).toBe(signIds.length)
+    for (const id of signIds) {
+      expect(signCards[id].alt.length).toBeGreaterThan(20)
+      expect(signCards[id].explanation.length).toBeGreaterThan(20)
+      expect(signReference(id)).toContain(', ' + id.split('_')[0])
+      expect(signReference(id)).not.toContain('undefined')
+    }
+  })
+  it('eventually asks every unlearned sign before filling rounds with previous successes',() => {
+    const passed = new Set<string>()
+    for (let i=0;i<Math.ceil(signIds.length/8);i++) {
+      const round = signRound(signIds,passed)
+      expect(round).toHaveLength(8)
+      expect(new Set(round.map(q => q.id)).size).toBe(8)
+      for (const q of round) passed.add(signPassKey(q.id))
+    }
+    expect(passed.size).toBe(signIds.length)
+  })
+  it('keeps questions within the group and supplies four unique alternatives even in the smallest group',() => {
+    for (const group of Object.keys(signGroups)) {
+      const pool = signIds.filter(id => id.startsWith(group))
+      for (const q of signRound(pool,new Set(),() => 0.53)) {
+        expect(pool).toContain(q.id)
+        expect(q.choices).toContain(q.id)
+        expect(q.choices.length).toBe(4)
+        expect(new Set(q.choices).size).toBe(4)
+      }
+    }
+  })
+  it('retains individual speed limits and generates a new question for a missed sign alone',() => {
+    const speeds: SignId[] = ['C32_2','C32_3','C32_4','C32_5']
+    const round = signRound(speeds,new Set(),() => 0)
+    expect(round.map(q => q.id).sort()).toEqual(speeds)
+    expect(signRound(['B6','B6'],new Set(),() => 0.5).map(q => q.id)).toEqual(['B6'])
+    expect(signRound(['B6'],new Set(),() => 0)[0].choices).not.toEqual(signRound(['B6'],new Set(),() => 0.9)[0].choices)
+  })
+})

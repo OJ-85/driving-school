@@ -244,9 +244,34 @@
     <div class="history-heading"><h2 id="sign-heading">Liikennemerkit</h2>
       <form method="dialog"><button class="secondary" type="submit">Sulje</button></form>
     </div>
-    <label for="sign-group">Merkkiryhmä</label>
-    <select id="sign-group"><option value="">Kaikki merkit</option></select>
-    <ul></ul>
+    <div id="sign-catalog">
+      <label for="sign-group">Merkkiryhmä</label>
+      <select id="sign-group"><option value="">Kaikki merkit</option></select>
+      <button id="sign-start" type="button">Harjoittele merkkejä</button>
+      <span id="sign-mastery"></span>
+      <ul></ul>
+    </div>
+    <section id="sign-practice" aria-labelledby="sign-question" hidden>
+      <p id="sign-counter"></p>
+      <h3 id="sign-question" tabindex="-1">Mitä liikennemerkki tarkoittaa?</h3>
+      <form id="sign-answer-form">
+        <div id="sign-picture"></div>
+        <fieldset id="sign-answers"><legend>Valitse yksi vastaus</legend></fieldset>
+        <button id="sign-submit" type="submit" disabled>Tarkista vastaus</button>
+      </form>
+      <section id="sign-feedback" hidden>
+        <h4 id="sign-verdict" tabindex="-1"></h4>
+        <p id="sign-explanation"></p>
+        <a id="sign-source" href="https://www.finlex.fi/fi/lainsaadanto/2018/729" target="_blank" rel="noopener"></a>
+      </section>
+      <div class="sign-actions">
+        <button id="sign-next" type="button" hidden>Seuraava merkki</button>
+        <button id="sign-repeat" type="button" hidden>Kertaa väärin vastatut</button>
+        <button id="sign-new" type="button" hidden>Uusi kierros</button>
+        <button id="sign-back" class="secondary" type="button">Palaa merkkiluetteloon</button>
+      </div>
+    </section>
+    <p id="sign-storage" role="status" hidden>Edistymistä ei voitu tallentaa tai lukea selaimesta.</p>
     <p>Merkkikuvat: Väylävirasto · CC0. <a href="https://www.finlex.fi/fi/lainsaadanto/2018/729" target="_blank" rel="noopener">Tieliikennelain liite 3</a></p>
   </dialog>
   <dialog id="issue-dialog" aria-labelledby="issue-heading">

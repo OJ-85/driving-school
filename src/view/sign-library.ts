@@ -1,5 +1,7 @@
 import { signGroups, signNames, signUrl, type SignId } from '../content/traffic-signs'
 
+import { createSignPractice } from './sign-practice'
+
 export function createSignLibrary() {
   const dialog = document.querySelector<HTMLDialogElement>('#sign-library')!
   const group = dialog.querySelector('select')!
@@ -18,9 +20,11 @@ export function createSignLibrary() {
       return row
     }))
   }
-  group.addEventListener('change',render)
+  const practice = createSignPractice(dialog,group)
+  group.addEventListener('change',() => { render(); practice.updateMastery() })
   document.getElementById('open-signs')!.addEventListener('click',() => {
     if (!list.childElementCount) render()
     dialog.showModal()
+    void practice.readMastery()
   })
 }
