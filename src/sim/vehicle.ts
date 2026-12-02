@@ -2,6 +2,7 @@ import type { Check, Gaze } from './observation'
 
 export const HZ = 60
 export type Gear = 'P' | 'R' | 'N' | 'D'
+export type Signal = 'off' | 'left' | 'right'
 export interface Input {
   gas: boolean
   brake: boolean
@@ -9,16 +10,54 @@ export interface Input {
   check?: Check
   steer?: -1 | 0 | 1
   selectGear?: Gear
+  signal?: Signal
 }
 export const neutral: Input = { gas: false, brake: false, look: 0 }
 
 export interface Pose { x: number, z: number, heading: number }
 export interface DriveFrame extends Pose {
   tick: number
+  signal: Signal
   speed: number
   gaze: Gaze
   eventTick: number | null
-  outcome: 'driving' | 'finished' | 'collision' | 'timeout'
+  outcome: 'driving' | 'finished' | 'collision' | 'timeout' | 'off-route'
+}
+export interface Vehicle extends Pose {
+  speed: number
+  gear: Gear
+  steering: number
+  pedal: number
+  brake: number
+}
+
+export function moveVehicle(previous: Vehicle, input: Input): Vehicle {
+  const { pedal, brake } = pedals(previous, input)
+  let gear = previous.gear
+  const canShift = input.brake && previous.speed === 0
+  if (input.selectGear && (canShift || (input.selectGear === 'N' && gear !== 'P'))) gear = input.selectGear
+  const steering = previous.steering + ((input.steer ?? 0) * 0.52 - previous.steering) * 0.065
+  const thrust = gear === 'D' ? 2.6 : gear === 'R' ? -1.6 : 0
+  const accelerated = previous.speed + thrust * pedal / HZ
+  const slowing = (0.45 + brake * 7.2) / HZ
+  const speed = gear === 'P' ? 0 : Math.max(-3, Math.min(9, Math.sign(accelerated) * Math.max(0, Math.abs(accelerated) - slowing)))
+  // Kinematic bicycle with a 2.65 m wheelbase, integrated at the mid-step heading.
+  const turn = speed * Math.tan(steering) / (2.65 * HZ)
+  const bearing = previous.heading + turn / 2
+  return {
+    x: previous.x + speed * Math.sin(bearing) / HZ,
+    z: previous.z - speed * Math.cos(bearing) / HZ,
+    heading: previous.heading + turn, pedal, brake, speed, gear, steering,
+  }
+}
+
+export interface Indicators { signal: Signal, cancellationArmed: boolean }
+export function indicators(previous: Indicators, request: Signal | undefined, steering: number, canCancel = true): Indicators {
+  const signal = request ?? previous.signal
+  const signedSteer = steering * (signal === 'left' ? -1 : 1)
+  const armed = signal !== 'off' && (signedSteer > 0.22 || (signal === previous.signal && previous.cancellationArmed))
+  if (armed && canCancel && signedSteer < 0.06) return { signal: 'off', cancellationArmed: false }
+  return { signal, cancellationArmed: armed }
 }
 
 // Heading increases clockwise from north (-z). Local x is right, positive z is aft.

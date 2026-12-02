@@ -1,14 +1,10 @@
 import course from '../content/practice-course.json'
 import { gazeTarget } from './observation'
-import { HZ, pedals, type DriveFrame, type Gear, type Input, type Pose } from './vehicle'
+import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Vehicle, type Input, type Pose } from './vehicle'
 
 export { course }
-export interface PracticeState extends DriveFrame {
+export interface PracticeState extends DriveFrame, Vehicle, Indicators {
   world: 'course'
-  gear: Gear
-  steering: number
-  pedal: number
-  brake: number
   phase: 'forward' | 'reverse'
   reverseEntry: boolean
   contact: 'edge' | 'cone' | null
@@ -17,7 +13,7 @@ export function startPractice(): PracticeState {
   return {
     world: 'course', ...course.spawn, heading: 0, speed: 0, tick: 0, gaze: 'forward',
     gear: 'P', steering: 0, pedal: 0, brake: 0, phase: 'forward', reverseEntry: false,
-    contact: null, eventTick: null, outcome: 'driving',
+    contact: null, eventTick: null, outcome: 'driving', signal: 'off', cancellationArmed: false,
   }
 }
 
@@ -45,23 +41,8 @@ function contact(pose: Pose): PracticeState['contact'] {
 export function stepPractice(previous: PracticeState, input: Input): PracticeState {
   if (previous.outcome !== 'driving') return previous
   const tick = previous.tick + 1
-  const { pedal, brake } = pedals(previous, input)
-  let gear = previous.gear
-  const canShift = input.brake && previous.speed === 0
-  if (input.selectGear && (canShift || (input.selectGear === 'N' && gear !== 'P'))) gear = input.selectGear
-  const steering = previous.steering + ((input.steer ?? 0) * 0.52 - previous.steering) * 0.065
-  const thrust = gear === 'D' ? 2.6 : gear === 'R' ? -1.6 : 0
-  const accelerated = previous.speed + thrust * pedal / HZ
-  const slowing = (0.45 + brake * 7.2) / HZ
-  const speed = gear === 'P' ? 0 : Math.max(-3, Math.min(9, Math.sign(accelerated) * Math.max(0, Math.abs(accelerated) - slowing)))
-  // Kinematic bicycle with a 2.65 m wheelbase, integrated at the mid-step heading.
-  const turn = speed * Math.tan(steering) / (2.65 * HZ)
-  const bearing = previous.heading + turn / 2
-  const pose = {
-    x: previous.x + speed * Math.sin(bearing) / HZ,
-    z: previous.z - speed * Math.cos(bearing) / HZ,
-    heading: previous.heading + turn,
-  }
+  const pose = moveVehicle(previous, input)
+  const { gear, speed } = pose
   const hit = contact(pose)
   const stopped = speed === 0
   let phase = previous.phase
@@ -73,7 +54,7 @@ export function stepPractice(previous: PracticeState, input: Input): PracticeSta
   else if (reverseEntry && stopped && gear === 'P') outcome = 'finished'
   else if (tick >= HZ * course.timeLimitSeconds) outcome = 'timeout'
   return {
-    world: 'course', ...pose, tick, speed, steering, pedal, brake, gear, phase, reverseEntry, contact: hit,
+    world: 'course', ...pose, ...indicators(previous, input.signal, pose.steering), tick, phase, reverseEntry, contact: hit,
     eventTick: hit ? tick : null, outcome, gaze: gazeTarget(input),
   }
 }

@@ -23,12 +23,12 @@
       <span id="gaze" hidden></span>
       <div class="location"><span class="pin" aria-hidden="true"></span> Koivula <span class="divider">/</span> <span id="place">Koivukatu</span></div>
       <div id="cockpit" hidden aria-hidden="true"><div class="wheel"></div></div>
-      <div class="instrument" hidden><strong id="gear" aria-label="Vaihde" hidden>P</strong><span id="speed">0</span><small>km/h</small></div>
+      <div class="instrument" hidden><span id="indicator" hidden></span><strong id="gear" aria-label="Vaihde" hidden>P</strong><span id="speed">0</span><small>km/h</small></div>
       <div id="scene-error" role="alert" hidden>3D-näkymän avaaminen epäonnistui. Käytä WebGL2:ta tukevaa selainta ja ota laitteistokiihdytys käyttöön.</div>
     </section>
     <aside aria-label="Harjoituksen ohjeet">
       <div id="exercise-picker"><label for="exercise">Valitse harjoitus</label>
-        <select id="exercise"><option value="koivula-right">Tasa-arvoinen risteys</option><option value="koivula-practice">Liikkeellelähtö ja peruutus</option></select>
+        <select id="exercise"></select>
       </div>
       <div class="section-label"><b aria-hidden="true"></b><span id="stage">Risteysharjoitus</span></div>
       <h1 id="title">Tasa-arvoinen risteys</h1>
@@ -41,10 +41,11 @@
         <h2 id="feedback-title"></h2>
         <p id="feedback-body"></p>
         <p id="feedback-tip"></p>
+        <ul id="departure-events" hidden></ul>
         <a id="source" target="_blank" rel="noopener"></a>
       </section>
       <section id="replay-tools" aria-label="Uusinnan hallinta" hidden>
-        <div class="legend"><span><i></i>Oma auto</span><span id="other-car"><i></i>Oikealta tullut</span></div>
+        <div class="legend"><span><i></i>Oma auto</span><span id="other-car"><i></i><span id="other-label"></span></span></div>
         <label for="timeline">Ajon aikajana</label>
         <output id="timestamp" for="timeline"></output>
         <input id="timeline" type="range" min="0" step="1" value="0">
@@ -70,6 +71,7 @@
           <div><dt>Katso sivuille</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd></div>
           <div id="steer-keys" hidden><dt>Ohjaa</dt><dd><kbd>A</kbd> <kbd>D</kbd></dd></div>
           <div id="gear-keys" hidden><dt>Vaihde P / R / N / D</dt><dd><kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd></dd></div>
+          <div><dt>Vilkku vasen / oikea</dt><dd><kbd>Z</kbd> <kbd>X</kbd></dd></div>
           <div><dt>Tarkista peilit</dt><dd><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dd></div>
           <div><dt>Katso olan yli</dt><dd><kbd>Q</kbd> <kbd>E</kbd></dd></div>
           <div><dt>Tauko</dt><dd><kbd>Esc</kbd></dd></div>

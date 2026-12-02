@@ -1,6 +1,7 @@
 import { HZ, yieldRight } from '../sim/intersection'
 import { reconstruct, type Recording, type Session } from '../sim/replay'
 import { gazeLabels, observationLog } from '../sim/observation'
+import { departure } from '../sim/departure'
 
 const el = (id: string) => document.getElementById(id)!
 const timeline = el('timeline') as HTMLInputElement
@@ -13,8 +14,37 @@ const seconds = (tick: number) => (tick / HZ).toLocaleString('fi', {
   minimumFractionDigits: 1, maximumFractionDigits: 1,
 }) + ' s'
 
-export function feedback(final: Session) {
+export function feedback(final: Session, seek?: (tick: number) => void) {
+  const list = el('departure-events')
+  list.replaceChildren()
+  list.hidden = true
   source.hidden = final.world === 'course'
+  if (final.world === 'departure') {
+    const clean = final.outcome === 'finished' && !final.events.length
+    el('feedback-title').textContent = clean ? 'Turvallinen liikkeellelähtö' : 'Liikkeellelähdön palaute'
+    el('feedback-body').textContent = clean ? 'Tarkistit peilin ja katveen, näytit vasenta vilkkua ja jätit takaa tulevalle tilaa.'
+      : final.exit === 'kerb' ? 'Auto osui reunakiveen.' : final.exit === 'wrong-lane' ? 'Siirryit vastaantulevien kaistalle.'
+      : final.outcome === 'timeout' ? 'Harjoituksen ajoaika päättyi.' : 'Tarkastele lähdön tapahtumia uusinnassa.'
+    el('feedback-tip').textContent = final.exit ? 'Ohjaa loivasti ajokaistan keskelle ja suorista auto.' : ''
+    for (const { tick, rule } of final.events) {
+      const item = document.createElement('li')
+      const entry = departure.rules[rule]
+      const title = document.createElement(seek ? 'button' : 'strong')
+      title.textContent = seconds(tick) + ' · ' + entry.title
+      if (seek) {
+        title.className = 'secondary'
+        title.addEventListener('click', () => seek(tick))
+      }
+      const tip = document.createElement('p')
+      tip.textContent = entry.tip + ' (' + entry.section + ')'
+      item.append(title, tip)
+      list.append(item)
+    }
+    list.hidden = !final.events.length
+    source.href = departure.url
+    source.textContent = departure.source
+    return
+  }
   if (final.world === 'course') {
     el('feedback-title').textContent = final.outcome === 'finished' ? 'Pysäköinti onnistui' : 'Harjoitus jäi kesken'
     el('feedback-body').textContent = final.contact === 'cone' ? 'Auto osui kartioon.' :
@@ -91,7 +121,11 @@ export function createReview(redraw: () => void) {
       position = Math.max(0, (end.eventTick ?? 0) - 2 * HZ)
       driver = false
       playing = false
-      feedback(end)
+      feedback(end, tick => {
+        position = tick
+        playing = false
+        update()
+      })
       update()
     },
     advance(secondsElapsed: number) {

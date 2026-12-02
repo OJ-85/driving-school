@@ -3,7 +3,8 @@ import { HZ, scenario, type Input } from './sim/intersection'
 import { createStreet } from './view/street'
 import { advanceSession, exampleConflict, newRecording, startSession, type Session } from './sim/replay'
 import { course, type PracticeState } from './sim/practice'
-import type { Gear } from './sim/vehicle'
+import type { Gear, Signal } from './sim/vehicle'
+import { exercises, departureCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
 import { checkKeys } from './sim/observation'
 
@@ -16,10 +17,12 @@ const instrument = document.querySelector<HTMLElement>('.instrument')!
 const keys = new Set<string>()
 let mode: Mode = 'ready'
 const exercise = el('exercise') as HTMLSelectElement
+exercise.replaceChildren(...Object.values(exercises).map(item => new Option(item.title, item.id)))
 exercise.value = scenario.id
 let state = startSession(exercise.value, scenario.seed)
 const gearKeys: Readonly<Record<string, Gear | undefined>> = { Digit5: 'P', Digit6: 'R', Digit7: 'N', Digit8: 'D' }
 let pendingGear: { gear: Gear, brake: boolean } | undefined
+let pendingSignal: Signal | undefined
 let rejectedGearUntil = 0
 let accumulator = 0
 let last = 0
@@ -39,40 +42,41 @@ function show(next: Mode) {
   mode = next
   keys.clear()
   pendingGear = undefined
+  pendingSignal = undefined
   rejectedGearUntil = 0
   accumulator = 0
   last = 0
   dirty = true
   const driving = next === 'drive' || next === 'paused'
-  const practice = state.world === 'course'
+  const lesson = exercises[state.world]
+  const manualSteering = state.world !== 'street'
   el('exercise-picker').hidden = next !== 'ready' && next !== 'result'
   el('leave').hidden = next !== 'paused'
-  el('place').textContent = practice ? 'Harjoitusrata' : scenario.street
-  document.querySelector('canvas')!.setAttribute('aria-label', practice ? 'Suljettu harjoitusrata' : 'Koivukadun ja Lehmustien risteys')
-  el('environment').textContent = practice ? 'Suljettu harjoitusrata' : 'Asuntoalue'
-  el('steer-keys').hidden = el('gear-keys').hidden = !practice
-  el('other-car').hidden = practice
-  el('control-note').textContent = practice ? 'Pidä jarrua painettuna ja valitse vaihde auton ollessa pysähdyksissä. Numerot 5–8 vastaavat järjestystä P–R–N–D.' : 'Harjoituksessa auto seuraa omaa kaistaansa. Käytä ajamiseen näppäimistöä.'
+  el('place').textContent = lesson.place
+  document.querySelector('canvas')!.setAttribute('aria-label', lesson.scene)
+  el('environment').textContent = lesson.area
+  el('steer-keys').hidden = el('gear-keys').hidden = !manualSteering
+  el('other-car').hidden = !lesson.other
+  el('other-label').textContent = lesson.other
+  el('control-note').textContent = manualSteering ? 'Valitse vaihde pysähdyksissä jarru pohjassa. Sammuta vilkku tarvittaessa painamalla samaa näppäintä uudelleen.' : 'Harjoituksessa auto seuraa omaa kaistaansa. Käytä ajamiseen näppäimistöä.'
   el('details').hidden = next !== 'ready'
   const report = next === 'result' || next === 'replay'
   el('controls').hidden = report
   el('feedback').hidden = !report
   el('replay-tools').hidden = next !== 'replay'
   el('review').hidden = next !== 'result'
-  el('sample').hidden = practice || next !== 'result' || state.eventTick !== null
+  el('sample').hidden = state.world !== 'street' || next !== 'result' || state.eventTick !== null
   primary.classList.toggle('secondary', next === 'result')
   if (next === 'result') feedback(state)
   cockpit.hidden = instrument.hidden = !driving
   const content = {
-    ready: practice
-      ? ['Käsittelyharjoitus', course.title, 'Aja keltaiseen ruutuun ja pysähdy. Peruuta sitten siniseen ruutuun ja valitse P.', 'Aloita harjoitus']
-      : ['Risteysharjoitus', scenario.title, 'Aja Koivukatua suoraan risteyksen yli. Tarkkaile sivukatuja ja sovita nopeutesi tilanteeseen.', 'Aloita harjoitus'],
-    drive: ['Harjoitus käynnissä', practice ? 'Harjoitusrata' : scenario.street, state.world === 'course' ? practiceCue(state) : 'Jatka suoraan risteyksen yli. Voit tarkkailla sivukatuja pitämällä vasenta tai oikeaa nuolta painettuna.', 'Pidä tauko'],
+    ready: [lesson.kind, lesson.title, lesson.brief, 'Aloita harjoitus'],
+    drive: ['Harjoitus käynnissä', lesson.place, drivingCue(state), 'Pidä tauko'],
     paused: ['Harjoitus tauolla', 'Tauko', 'Jatka samasta kohdasta, kun olet valmis.', 'Jatka ajoa'],
     result: ['Ajopalaute', state.outcome === 'timeout' ? 'Aika päättyi'
-      : state.outcome === 'collision' ? (practice ? 'Osuma radalla' : 'Törmäys risteyksessä') : (practice ? 'Rata suoritettu' : 'Risteys ylitetty'),
+      : state.outcome === 'off-route' ? 'Oma kaista ylittyi' : state.outcome === 'collision' ? lesson.collision : lesson.finished,
       `Ajo kesti ${(state.tick / HZ).toLocaleString('fi', { maximumFractionDigits: 1 })} sekuntia. Voit tarkastella tilannetta kahdesta kuvakulmasta.`, 'Yritä uudelleen'],
-    replay: ['Uusinta', 'Oma ajo', practice ? 'Tarkastele ajolinjaa ja auton sijaintia pysäytys- ja peruutusruuduissa.' : 'Keltainen auto on sinun. Sininen auto saapuu Koivukadulle oikealta.', 'Palaa palautteeseen'],
+    replay: ['Uusinta', 'Oma ajo', lesson.review, 'Palaa palautteeseen'],
   }[next]
   for (const [i, id] of ['stage', 'title', 'description', 'primary'].entries()) el(id).textContent = content[i]
 }
@@ -105,11 +109,17 @@ el('sample').addEventListener('click', () => openReview(true))
 window.addEventListener('keydown', event => {
   if (event.code === 'Escape' && (mode === 'drive' || mode === 'paused')) {
     if (!event.repeat) show(mode === 'drive' ? 'paused' : 'drive')
-  } else if (mode === 'drive' && state.world === 'course' && gearKeys[event.code]) {
+  } else if (mode === 'drive' && (event.code === 'KeyZ' || event.code === 'KeyX')) {
+    event.preventDefault()
+    if (!event.repeat) {
+      const request = event.code === 'KeyZ' ? 'left' : 'right'
+      pendingSignal = (pendingSignal ?? state.signal) === request ? 'off' : request
+    }
+  } else if (mode === 'drive' && state.world !== 'street' && gearKeys[event.code]) {
     event.preventDefault()
     if (!event.repeat) pendingGear = { gear: gearKeys[event.code]!, brake: keys.has('ArrowDown') }
   } else if (mode === 'drive' && (event.code.startsWith('Arrow') || checkKeys[event.code] ||
-    (state.world === 'course' && (event.code === 'KeyA' || event.code === 'KeyD')))) {
+    (state.world !== 'street' && (event.code === 'KeyA' || event.code === 'KeyD')))) {
     event.preventDefault()
     keys.add(event.code)
   }
@@ -121,7 +131,6 @@ new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canva
 el('mirror-quality').addEventListener('change', () => { dirty = true })
 
 function practiceCue(s: PracticeState) {
-  if (s.tick < rejectedGearUntil) return 'Pysäytä auto kokonaan ja valitse vaihde uudelleen jarru pohjassa.'
   if (s.phase === 'forward' && s.gear !== 'D') return 'Pidä jarru pohjassa (↓) ja valitse D (8).'
   if (s.phase === 'reverse' && s.reverseEntry) return 'Pysähdy siniseen ruutuun ja valitse jarru pohjassa P (5).'
   if (s.phase === 'reverse' && s.gear !== 'R') return 'Pidä jarru pohjassa (↓) ja valitse R (6). Tarkista tila takana.'
@@ -130,10 +139,20 @@ function practiceCue(s: PracticeState) {
   const metres = Math.round(Math.hypot(s.x - target.x, s.z - target.z))
   return (forward ? 'Pysähdy kokonaan keltaiseen ruutuun.' : 'Peruuta kokonaan siniseen ruutuun.') + ' Ruudun keskelle ' + metres + ' m.'
 }
+function drivingCue(s: Session) {
+  if (s.tick < rejectedGearUntil) return 'Pysäytä auto kokonaan ja valitse vaihde uudelleen jarru pohjassa.'
+  if (s.world === 'course') return practiceCue(s)
+  if (s.world === 'departure') return departureCue(s)
+  return 'Jatka suoraan risteyksen yli. Tarkkaile sivukatuja vasemmalla ja oikealla nuolella.'
+}
 function instruments(frame: Session) {
   speed.textContent = String(Math.round(Math.abs(frame.speed) * 3.6))
-  el('gear').hidden = frame.world !== 'course'
-  if (frame.world === 'course') el('gear').textContent = frame.gear
+  el('gear').hidden = frame.world === 'street'
+  const indicator = el('indicator')
+  indicator.hidden = frame.signal === 'off'
+  if (frame.world !== 'street') el('gear').textContent = frame.gear
+  indicator.textContent = frame.signal === 'left' ? '◀ Vasen' : 'Oikea ▶'
+  indicator.classList.toggle('lit', frame.tick % 40 < 20)
 }
 function frame(time: number) {
   const elapsed = last ? Math.min((time - last) / 1000, 0.15) : 0
@@ -143,7 +162,7 @@ function frame(time: number) {
       gas: keys.has('ArrowUp'), brake: keys.has('ArrowDown'),
       look: 0,
     }
-    if (state.world === 'course') input.steer = (Number(keys.has('KeyD')) - Number(keys.has('KeyA'))) as -1 | 0 | 1
+    if (state.world !== 'street') input.steer = (Number(keys.has('KeyD')) - Number(keys.has('KeyA'))) as -1 | 0 | 1
     // The most recently pressed observation key wins while it is held.
     for (const key of keys) {
       if (checkKeys[key] || key === 'ArrowLeft' || key === 'ArrowRight') {
@@ -152,16 +171,18 @@ function frame(time: number) {
       }
     }
     while (accumulator >= 1 / HZ && state.outcome === 'driving') {
-      const consumed = pendingGear ? { ...input, selectGear: pendingGear.gear, brake: pendingGear.brake } : input
+      let consumed = pendingGear ? { ...input, selectGear: pendingGear.gear, brake: pendingGear.brake } : input
+      if (pendingSignal !== undefined) consumed = { ...consumed, signal: pendingSignal }
       pendingGear = undefined
+      pendingSignal = undefined
       recording.inputs.push(consumed)
       state = advanceSession(state, consumed)
-      if (state.world === 'course' && consumed.selectGear) {
+      if (state.world !== 'street' && consumed.selectGear) {
         rejectedGearUntil = state.gear === consumed.selectGear ? 0 : state.tick + HZ * 2
       }
       accumulator -= 1 / HZ
     }
-    if (state.world === 'course') el('description').textContent = practiceCue(state)
+    if (state.world !== 'street') el('description').textContent = drivingCue(state)
     dirty = true
     if (state.outcome !== 'driving') show('result')
   } else if (mode === 'replay') review.advance(elapsed)

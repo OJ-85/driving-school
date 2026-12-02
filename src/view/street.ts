@@ -2,6 +2,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { scenario } from '../sim/intersection'
 import { course } from '../sim/practice'
+import { departure } from '../sim/departure'
 import { bodyPoint } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
 import { createMirrors } from './mirrors'
@@ -89,14 +90,21 @@ function tree(world: T.Group, x: number, z: number, size: number, pine: boolean)
   }
 }
 
-function makeWorld() {
+function makeWorld(parkingBay = false) {
   const world = new T.Group()
   box(world, 0x92a775, 0, -0.34, 0, 360, 0.5, 360)
   const asphalt = 0x555f60
   box(world, asphalt, 0, -0.05, 0, 8.2, 0.1, 245)
   box(world, asphalt, 0, -0.04, 0, 245, 0.1, 8.2)
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    box(world, 0xbeb9a6, sx * 5.25, 0.045, sz * 54.2, 2.3, 0.13, 100)
+    if (parkingBay && sx === 1 && sz === 1) {
+      const { nearZ, farZ, roadEdge, outerEdge } = departure.bay
+      for (const [from, to, edge] of [[4.2, nearZ, roadEdge], [nearZ, farZ, outerEdge], [farZ, 104.2, roadEdge]]) {
+        box(world, 0xbeb9a6, edge + 1.15, 0.045, (from + to) / 2, 2.3, 0.13, to - from)
+      }
+      box(world, asphalt, (roadEdge + outerEdge) / 2, -0.05, (nearZ + farZ) / 2, outerEdge - roadEdge, 0.1, farZ - nearZ)
+      for (let z = nearZ + 1; z < farZ; z += 3) box(world, 0xeee9cd, roadEdge, 0.025, z, 0.1, 0.02, 1)
+    } else box(world, 0xbeb9a6, sx * 5.25, 0.045, sz * 54.2, 2.3, 0.13, 100)
     box(world, 0xbeb9a6, sx * 55.4, 0.045, sz * 5.25, 98, 0.13, 2.3)
     for (let i = 0; i < 6; i++) {
       const distance = 15 + i * 16
@@ -106,7 +114,9 @@ function makeWorld() {
       tree(world, sx * (9 + i % 2), sz * (distance + 6), 0.9 + (i % 3) * 0.14, i % 3 === 1)
       tree(world, sx * (distance + 4), sz * 9.5, 0.88, i % 2 === 0)
       tree(world, sx * (26 + i * 3), sz * distance, 1.25, true)
-      box(world, 0x6a885e, sx * 8.1, 0.65, sz * (distance + 0.5), 1.2, 1.35, 7)
+      if (!(parkingBay && sx === 1 && sz === 1 && distance < departure.bay.farZ)) {
+        box(world, 0x6a885e, sx * 8.1, 0.65, sz * (distance + 0.5), 1.2, 1.35, 7)
+      }
     }
   }
   for (const sign of [-1, 1]) {
@@ -188,9 +198,16 @@ export function createStreet(canvas: HTMLCanvasElement) {
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.bias = -0.0004
   const street = makeWorld()
+  let curbStreet: T.Group | undefined
   let practice: T.Group | undefined
   scene.add(sun, street)
   const player = car(0xdf9a36)
+  const lamps = [-1, 1].map(side => {
+    const pair = new T.Group()
+    for (const end of [-1, 1]) box(pair, 0xffaf25, side * 0.82, 0.77, end * 2.23, 0.14, 0.15, 0.04)
+    player.add(pair)
+    return pair
+  })
   const other = car(0x407b9c)
   other.rotation.y = Math.PI / 2
   scene.add(player, other)
@@ -205,13 +222,27 @@ export function createStreet(canvas: HTMLCanvasElement) {
       renderer.setSize(width, height, false)
       camera.aspect = width / height
     }
-    street.visible = other.visible = state.world === 'street'
-    if (state.world === 'street') other.position.set(state.trafficX, 0, scenario.traffic.z)
-    else if (!practice) {
+    street.visible = state.world === 'street'
+    other.visible = state.world !== 'course'
+    if (state.world === 'street') {
+      other.rotation.y = Math.PI / 2
+      other.position.set(state.trafficX, 0, scenario.traffic.z)
+    } else if (state.world === 'departure') {
+      if (!curbStreet) {
+        curbStreet = makeWorld(true)
+        scene.add(curbStreet)
+      }
+      other.rotation.y = 0
+      other.position.set(departure.traffic.x, 0, state.trafficZ)
+    } else if (!practice) {
       practice = practiceGround()
       scene.add(practice)
     }
-    if (practice) practice.visible = !street.visible
+    if (practice) practice.visible = state.world === 'course'
+    if (curbStreet) curbStreet.visible = state.world === 'departure'
+    const blink = state.tick % 40 < 20
+    lamps[0].visible = blink && state.signal === 'left'
+    lamps[1].visible = blink && state.signal === 'right'
     player.position.set(state.x, 0, state.z)
     player.rotation.y = -state.heading
     player.visible = view !== 'driver'
@@ -228,13 +259,15 @@ export function createStreet(canvas: HTMLCanvasElement) {
     } else if (view === 'above') {
       camera.fov = 51
       camera.up.set(0, 0, -1)
-      camera.position.set(3, Math.max(70, 76 / camera.aspect), 4)
-      camera.lookAt(3, 0, 4)
+      const centerZ = state.world === 'departure' ? 30 : 4
+      camera.position.set(3, Math.max(70, 76 / camera.aspect), centerZ)
+      camera.lookAt(3, 0, centerZ)
     } else {
       camera.fov = 44
       const distance = Math.max(1, 1.45 / camera.aspect)
-      camera.position.set(6 + 30 * distance, 34 * distance, 7 + 37 * distance)
-      camera.lookAt(6, 0.6, 7)
+      const centerZ = state.world === 'departure' ? 34 : 7
+      camera.position.set(6 + 30 * distance, 34 * distance, centerZ + 37 * distance)
+      camera.lookAt(6, 0.6, centerZ)
     }
     camera.updateProjectionMatrix()
     renderer.shadowMap.needsUpdate = true

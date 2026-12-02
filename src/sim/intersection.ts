@@ -23,7 +23,7 @@ export function start(seed = scenario.seed): State {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
   return {
     world: 'street', tick: 0, x: scenario.player.x, heading: 0, z: scenario.player.z, speed: scenario.player.speed,
-    pedal: 0, brake: 0, look: 0, gaze: 'forward',
+    pedal: 0, brake: 0, look: 0, gaze: 'forward', signal: 'off',
     trafficX: scenario.traffic.x + sample * scenario.traffic.spawnSpread,
     trafficSpeed: scenario.traffic.speed, eventTick: null, outcome: 'driving',
   }
@@ -55,6 +55,6 @@ export function step(previous: State, input: Input): State {
   else if (tick >= HZ * scenario.timeLimitSeconds) outcome = 'timeout'
   return {
     world: 'street', x: previous.x, heading: 0, tick, z, speed, pedal, brake, trafficX, trafficSpeed, look: input.look, gaze: gazeTarget(input), outcome,
-    eventTick: previous.eventTick ?? (mustBrake || collision ? tick : null),
+    signal: input.signal ?? previous.signal, eventTick: previous.eventTick ?? (mustBrake || collision ? tick : null),
   }
 }
