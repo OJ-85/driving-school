@@ -49,7 +49,11 @@ export function step(previous: State, input: Input): State {
   const inPath = Math.abs(z - scenario.traffic.z) < halfConflict
   const gap = previous.trafficX - scenario.player.x - halfConflict
   const stoppingDistance = previous.trafficSpeed ** 2 / (2 * deceleration)
-  const mustBrake = inPath && gap >= 0 && gap <= stoppingDistance + 1.5
+  // Only react if the player still occupies the crossing when the other car arrives.
+  const timeToClear = speed > 0 ? (z - scenario.traffic.z + halfConflict) / speed : Infinity
+  const timeToArrive = previous.trafficSpeed > 0 ? gap / previous.trafficSpeed : Infinity
+  const needsIntervention = gap <= stoppingDistance + 1.5 && timeToClear >= timeToArrive
+  const mustBrake = inPath && gap >= 0 && (previous.eventTick !== null || needsIntervention)
   const trafficSpeed = mustBrake
     ? Math.max(0, previous.trafficSpeed - deceleration * dt)
     : Math.min(scenario.traffic.speed, previous.trafficSpeed + 2 * dt)

@@ -1,0 +1,80 @@
+import { HZ, yieldRight, type State } from '../sim/intersection'
+import { reconstruct, type Recording } from '../sim/replay'
+
+const el = (id: string) => document.getElementById(id)!
+const timeline = el('timeline') as HTMLInputElement
+const play = el('play')
+const camera = el('camera')
+const jump = el('jump')
+const source = el('source') as HTMLAnchorElement
+const seconds = (tick: number) => (tick / HZ).toLocaleString('fi', {
+  minimumFractionDigits: 1, maximumFractionDigits: 1,
+}) + ' s'
+
+export function feedback(final: State) {
+  const conflict = final.eventTick !== null
+  const completed = final.outcome === 'finished'
+  el('feedback-title').textContent = conflict ? yieldRight.title : completed ? 'Tilaa oikealta tulevalle' : 'Harjoitus jäi kesken'
+  el('feedback-body').textContent = conflict
+    ? `${seconds(final.eventTick!)} · ${final.outcome === 'collision' ? 'Ajoit oikealta tulevan auton ajolinjalle. Autot törmäsivät risteyksessä.' : yieldRight.explanation}`
+    : completed ? 'Oikealta tullut auto pääsi jatkamaan ajolinjallaan esteettä.' : 'Ylitä risteys, kun oikealta tuleva auto on ohittanut oman ajolinjasi.'
+  el('feedback-tip').textContent = conflict ? yieldRight.guidance : ''
+  source.href = yieldRight.url
+  source.textContent = yieldRight.source
+}
+
+export function createReview(redraw: () => void) {
+  let frames: State[] = []
+  let position = 0
+  let playing = false
+  let driver = false
+
+  function update() {
+    const index = Math.floor(position)
+    timeline.value = String(index)
+    el('timestamp').textContent = seconds(index) + ' / ' + seconds(frames.length - 1)
+    play.textContent = playing ? 'Pysäytä' : 'Toista'
+    camera.textContent = driver ? 'Vaihda yläkuvaan' : 'Vaihda ohjaamoon'
+    redraw()
+  }
+  timeline.addEventListener('input', () => {
+    playing = false
+    position = timeline.valueAsNumber
+    update()
+  })
+  play.addEventListener('click', () => {
+    if (position >= frames.length - 1) position = 0
+    playing = !playing
+    update()
+  })
+  camera.addEventListener('click', () => {
+    driver = !driver
+    update()
+  })
+  jump.addEventListener('click', () => {
+    position = frames[frames.length - 1].eventTick ?? 0
+    playing = false
+    update()
+  })
+  return {
+    open(record: Recording) {
+      frames = reconstruct(record)
+      const end = frames[frames.length - 1]
+      timeline.max = String(frames.length - 1)
+      jump.hidden = end.eventTick === null
+      position = Math.max(0, (end.eventTick ?? 0) - 2 * HZ)
+      driver = false
+      playing = false
+      feedback(end)
+      update()
+    },
+    advance(secondsElapsed: number) {
+      if (!playing) return
+      position = Math.min(frames.length - 1, position + secondsElapsed * HZ)
+      if (position >= frames.length - 1) playing = false
+      update()
+    },
+    get state() { return frames[Math.floor(position)] },
+    get camera(): 'above' | 'driver' { return driver ? 'driver' : 'above' },
+  }
+}

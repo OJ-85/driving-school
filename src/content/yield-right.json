@@ -3,10 +3,10 @@
   "condition": "priority-vehicle-forced-to-brake",
   "severity": "vakava virhe",
   "area": "Muiden huomioiminen",
-  "title": "Oikealta tullut auto joutui jarruttamaan",
+  "title": "Väistä oikealta tulevaa",
   "explanation": "Ajoit risteävälle ajolinjalle, kun oikealta tuleva auto oli vielä lähestymässä. Kuljettaja joutui jarruttamaan.",
   "guidance": "Katso molempiin suuntiin jo lähestyessäsi. Hidasta ajoissa ja anna oikealta tulevan auton ylittää ajolinjasi ennen kuin jatkat.",
   "source": "Tieliikennelaki 729/2018, 24 §, 1 mom.",
-  "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729#sec_24",
+  "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "sourceChecked": "2026-12-02"
 }
