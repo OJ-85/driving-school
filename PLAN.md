@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Suojatiet (MVP-skenaariot 6–7, 5.3, 6.3 ja 7.4).** Koivukadulla jalankulkija kävelee jalkakäytävältä suojatielle. Toisessa harjoituksessa viereiselle kaistalle pysähtynyt pakettiauto peittää näkymää. Peli kirjaa erikseen pysähtymättä ohittamisen, jalankulkijan kulun estämisen ja osuman. Uusinta näyttää tapahtumahetken kummastakin kuvakulmasta. Säännöt perustuvat tieliikennelain 27 §:ään. Liikenneopettajan tarkistus on avoin.
+
 **Risteysten etuajo-oikeudet (MVP-skenaariot 2–5, 5.2, 5.3 ja 7.3 osittain).** Tasa-arvoinen risteys on joko tyhjä tai sitä lähestyy auto oikealta. Kärkikolmio- ja STOP-harjoituksissa pelaaja väistää molemmista suunnista tulevaa liikennettä. STOP-tehtävässä aita rajaa näkymää vasemmalle. Peli hyväksyy täydellisen pysähdyksen, kun auton keula on enintään kaksi metriä ennen viivaa. Uusinnassa pääsee erikseen pysäytys- ja väistämistapahtumiin. Neljän auton kärkikolmioharjoitus saavutti Edgessä 60 kuvaa sekunnissa kummallakin peiliasetuksella (Intel UHD, 1280 × 720, viisi sekuntia asetusta kohden, 95. prosenttipiste 17 ms).
 
 **Liikkeellelähtö tien reunasta (MVP-skenaario 1, 2.4 ja osat 7.5–7.6).** Koivukadun pysäköintitaskusta lähdetään muun liikenteen sekaan. Peli seuraa peiliä, vasenta katvetta, vilkun käyttöä sekä takaa tulevan auton jarrutusta ja mahdollista törmäystä. Kirjattuihin tapahtumiin voi siirtyä uusinnassa. Säännöt viittaavat tieliikennelain 35 ja 48 §:ään. Liikenneopettajan sisällöntarkistus on avoin.

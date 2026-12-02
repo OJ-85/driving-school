@@ -2,6 +2,7 @@ import { HZ, junctionRules, junctions, yieldRight } from '../sim/intersection'
 import { reconstruct, type Recording, type Session } from '../sim/replay'
 import { gazeLabels, observationLog } from '../sim/observation'
 import { departure } from '../sim/departure'
+import { crossings } from '../sim/crossing'
 
 const el = (id: string) => document.getElementById(id)!
 const timeline = el('timeline') as HTMLInputElement
@@ -48,6 +49,19 @@ export function feedback(final: Session, seek?: (tick: number) => void) {
     }
     source.href = yieldRight.url
     source.textContent = junctions[final.junction].source
+    return
+  }
+  if (final.world === 'crossing') {
+    const clean = final.outcome === 'finished' && !final.events.length
+    el('feedback-title').textContent = clean ? 'Turvallinen suojatien ohitus' : 'Suojatien palaute'
+    el('feedback-body').textContent = clean ? (final.stoppedBeside
+      ? 'Pysähdyit pakettiauton rinnalla ja annoit jalankulkijan ylittää ajolinjasi rauhassa.'
+      : 'Jalankulkija pääsi ylittämään ajolinjasi esteettä.')
+      : final.outcome === 'timeout' ? 'Suojatien ohitus jäi kesken.' : 'Tarkista uusinnasta, missä auto ja jalankulkija olivat tapahtumahetkellä.'
+    el('feedback-tip').textContent = ''
+    for (const { tick, rule } of final.events) addEvent(tick, crossings.rules[rule])
+    source.href = crossings.url
+    source.textContent = crossings.source
     return
   }
   if (final.world === 'departure') {

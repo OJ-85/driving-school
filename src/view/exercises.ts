@@ -1,5 +1,6 @@
 import { junctions, scenario, type State } from '../sim/intersection'
 import { course } from '../sim/practice'
+import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } from '../sim/crossing'
 import { departure, type DepartureState } from '../sim/departure'
 
 export const exercises = {
@@ -26,7 +27,25 @@ const junctionLessons = Object.fromEntries(Object.entries(junctions).map(([key, 
   review: data.traffic.length ? 'Tarkastele lähestymistäsi ja risteävien autojen ajolinjoja.' : 'Tarkastele sivukatujen havaintoja ennen risteykseen ajoa.',
   other: data.traffic.length ? 'Risteävä liikenne' : '',
 }]))
-export const exerciseChoices = [...Object.values(exercises), ...Object.values(junctionLessons)]
+export function crossingLesson(key: Crossing) {
+  const data = crossings[key]
+  return {
+    ...exercises.street, id: data.id, title: data.title, brief: data.brief, kind: 'Suojatieharjoitus',
+    scene: 'Koivukadun suojatie', finished: 'Suojatie ohitettu', collision: 'Osuma suojatiellä',
+    review: 'Seuraa jalankulkijaa ja vertaa hänen sijaintiaan auton keulaan kummastakin kuvakulmasta.',
+    other: key === 'screened' ? 'Pysähtynyt pakettiauto' : '',
+  }
+}
+export const exerciseChoices = [...Object.values(exercises), ...Object.values(junctionLessons), crossingLesson('walking'), crossingLesson('screened')]
+
+export function crossingCue(s: CrossingState) {
+  const screened = s.crossing === 'screened'
+  const distance = Math.ceil(s.z - 2.2 - (screened ? vanFront : crossingEdge))
+  if (screened && s.stoppedBeside) return 'Pysähdys kirjattu. Tarkista suojatie ja anna jalankulkijalle tilaa.'
+  if (distance <= 0) return 'Seuraa jalankulkijaa myös suojatien kohdalla.'
+  return screened ? 'Pysähdy pakettiauton rinnalle. Keulasta pakettiauton etureunaan ' + distance + ' m.'
+    : 'Anna jalankulkijalle tilaa. Keulasta suojatiehen ' + distance + ' m.'
+}
 export function junctionLesson(state: State) {
   return state.junction === 'right' ? exercises.street : junctionLessons[state.junction]
 }

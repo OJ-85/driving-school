@@ -12,6 +12,8 @@ Harjoitusvalinnan **Liikkeellelähtö ja peruutus** avaa suljetun radan. A ja D 
 
 Risteysharjoituksissa voit myös ylittää tyhjän tasa-arvoisen risteyksen, ylittää vilkkaan kadun kärkikolmion takaa tai lähestyä STOP-risteystä, jossa aita peittää näkyvyyden vasemmalle. STOP-tehtävässä ruudulla näkyy etäisyys auton keulasta pysäytysviivaan. Pysähtyminen ja risteävän liikenteen väistäminen arvioidaan erikseen.
 
+Koivukadun kahdessa suojatieharjoituksessa jalankulkija lähestyy oikealta. Toisessa näkymää peittää viereiselle kaistalle pysähtynyt pakettiauto. Uusinnassa voit tarkistaa erikseen, missä pysähdyit ja pääsikö jalankulkija jatkamaan.
+
 ## Kehitys
 
 Asenna Node.js 24 ja aja projektihakemistossa:
