@@ -1,5 +1,5 @@
 import { examNetwork, examVariants, type ExamVariant } from '../content/exam-scenarios'
-import { crossingRoad, departureRoad, junctionNetwork, roundaboutNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
+import { crossingRoad, departureRoad, junctionNetwork, narrowRoad, roundaboutNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
 import { junctions, scenario, type State } from '../sim/intersection'
 import { course, drills, type CourseVariant } from '../sim/practice'
 import { narrowStreet, narrowStreetSteering, behindParkedRow, approachingLastCar, shouldWaitForOncoming, type NarrowStreetState } from '../sim/narrow-street'
@@ -141,7 +141,10 @@ export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel) 
 }
 
 export function narrowStreetCue(s: NarrowStreetState, key: KeyLabel = defaultLabel) {
+  const sign = narrowRoad.meetings.get(s.scenarioId)?.player.code
   if (s.x >= narrowStreet.spawn.x - 0.35 && s.z > narrowStreet.map.parkedZ[0] && shouldWaitForOncoming(s)) {
+    if (sign === 'B4') return 'B4: anna vastaantulevan sivuuttaa kapea kohta ensin. Odota omalla puolellasi.'
+    if (sign === 'B3') return 'B3: vastaantuleva on jo liian lähellä kapeikkoa. Odota turvallista väliä.'
     return 'Pysy omalla puolellasi ja hidasta. Odota ennen autoriviä, kunnes vastaantuleva on ohittanut sinut.'
   }
   const steer = narrowStreetSteering(s)
@@ -149,7 +152,8 @@ export function narrowStreetCue(s: NarrowStreetState, key: KeyLabel = defaultLab
   if (s.returning) return guide + ' Suorista auto oikealle puolelle katua.'
   if (behindParkedRow(s)) return guide + ` Autorivi ohitettu. Näytä oikeaa vilkkua (${key('signalRight')}) ja palaa omalle puolellesi.`
   if (approachingLastCar(s)) return guide + ` Tarkista oikea peili (${key('mirror-right')}) ja katve (${key('shoulder-right')}) ennen paluuta.`
-  if (!s.movedOut) return guide + ` Tie vapaa. Tarkista vasen peili (${key('mirror-left')}) ja katve (${key('shoulder-left')}) ja näytä vasenta vilkkua (${key('signalLeft')}).`
+  const approach = sign === 'B3' ? 'B3: varmista, että vastaantuleva antaa tilaa.' : sign === 'B4' ? 'B4: tarkista, että ehdit sivuuttaa esteen turvallisesti.' : 'Tie vapaa.'
+  if (!s.movedOut) return guide + ' ' + approach + ` Tarkista vasen peili (${key('mirror-left')}) ja katve (${key('shoulder-left')}) ja näytä vasenta vilkkua (${key('signalLeft')}).`
   return guide + ' Pidä sivuvaraa pysäköityihin autoihin.'
 }
 

@@ -14,6 +14,7 @@ export interface NarrowStreetState extends DriveFrame, Vehicle, Indicators {
   oncomingZ: number
   oncomingSpeed: number
   braking: boolean
+  yieldingAtSign?: boolean
   movedOut: boolean
   returning: boolean
   outMirror: boolean
@@ -47,8 +48,19 @@ export function approachingLastCar(s: NarrowStreetState) {
   return s.movedOut && !s.returning && s.z < lastZ + 6
 }
 
+// Leave room between the waiting car's front bumper and its B4 sign.
+function distanceToWait(s: NarrowStreetState, signZ: number) {
+  return signZ - halfLength - 0.8 - s.oncomingZ
+}
+
+function canYieldBeforeSign(s: NarrowStreetState, distance: number) {
+  return distance >= -0.001 && s.oncomingSpeed**2/10 <= distance+0.05
+}
+
 export function shouldWaitForOncoming(s: NarrowStreetState) {
   if (s.oncomingZ - halfLength >= s.z + halfLength) return false
+  const signs = narrowRoad.meetings.get(s.scenarioId)
+  if (signs?.player.code === 'B3' && canYieldBeforeSign(s,distanceToWait(s,signs.oncoming.z))) return false
   // Compare arrival at the far end of the row with time to clear it and move back to the right.
   const returnZ = lastZ - 18
   const timeToClear = Math.max(0, s.z - returnZ) / Math.max(4, s.speed) + 1
@@ -91,10 +103,30 @@ export function stepNarrowStreet(prev: NarrowStreetState, input: Input, version:
   const closing = prev.oncomingSpeed + car.speed * cos
   const inPath = Math.abs(car.x - prev.oncomingX) < extentX + halfWidth + 0.2
   const brakingDistance = prev.oncomingSpeed ** 2 / 10 + Math.max(0, closing) * 0.7 + 1
-  const braking = inPath && gap >= 0 && (prev.braking || (closing > 0 && gap <= brakingDistance))
-  const oncomingSpeed = braking ? Math.max(0, prev.oncomingSpeed - 5 / HZ) : Math.min(prev.oncomingCruise, prev.oncomingSpeed + 2 / HZ)
+  const emergency = inPath && gap >= 0 && ((prev.braking && !prev.yieldingAtSign) || (closing > 0 && gap <= brakingDistance))
+  let oncomingSpeed = emergency ? Math.max(0, prev.oncomingSpeed - 5 / HZ) : Math.min(prev.oncomingCruise, prev.oncomingSpeed + 2 / HZ)
+  const signs = narrowRoad.meetings.get(prev.scenarioId)
+  let yieldingAtSign = false
+  if (signs?.oncoming.code === 'B4') {
+    const remaining = distanceToWait(prev,signs.oncoming.z)
+    const playerClear = car.z+extentZ < lastZ-halfLength && car.x-extentX >= 0
+    const toEntry = car.z-extentZ-signs.player.z
+    const timeAcross = (signs.player.z+halfLength-prev.oncomingZ)/prev.oncomingCruise
+    const needsPassage = toEntry <= 0 || (car.speed*cos > 0 && toEntry/(car.speed*cos) <= timeAcross)
+    if (!playerClear && needsPassage && canYieldBeforeSign(prev,remaining)) {
+      // Solve v*dt + v²/(2a) = distance so the bumper comes to rest before the sign.
+      const deceleration = 3
+      const step = deceleration/HZ
+      const safeSpeed = remaining <= 0.001 ? 0 : Math.sqrt(step**2+2*deceleration*remaining)-step
+      yieldingAtSign = safeSpeed < prev.oncomingCruise
+      oncomingSpeed = Math.min(oncomingSpeed,safeSpeed)
+    }
+  }
+  const braking = emergency || yieldingAtSign
   const oncomingZ = prev.oncomingZ + oncomingSpeed / HZ
-  if (braking && oncomingSpeed < prev.oncomingSpeed) record('yield')
+  if (emergency && !yieldingAtSign && oncomingSpeed < prev.oncomingSpeed) {
+    record(signs?.player.code === 'B4' ? 'signedYield' : signs ? 'blockedPass' : 'yield')
+  }
   let contact = roadUserContact(car, prev.oncomingX, oncomingZ, 'car', version)
   if (contact) record('oncoming')
   else if (roadUserContact(car, prev.oncomingX, oncomingZ, 'meetingSpace', version)) record('meetingSpace')
@@ -114,6 +146,7 @@ export function stepNarrowStreet(prev: NarrowStreetState, input: Input, version:
   const outcome = contact ? 'collision' : edge || (atFinish && !home) ? 'off-route' : atFinish ? 'finished'
     : tick >= HZ * narrowStreet.triggers.timeLimitSeconds ? 'timeout' : 'driving'
   return { ...prev, ...car, ...lights, tick, gaze, oncomingZ, oncomingSpeed, braking, movedOut, returning,
+    ...(signs?.player.code === 'B3' ? {yieldingAtSign} : {}),
     outMirror, outShoulder, backMirror, backShoulder, events, eventTick: events[0]?.tick ?? null, outcome }
 }
 

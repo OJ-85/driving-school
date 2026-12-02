@@ -262,7 +262,21 @@ function narrowStreetGround() {
   })
   const scenery = batchWorld(world)
   drawSpeedSigns(scenery, narrowRoad.signs)
-  return scenery
+  const pairs = new Map<string,T.Group>()
+  for (const [id,meeting] of narrowRoad.meetings) {
+    const pair = new T.Group()
+    for (const {code,x,z,yaw} of [meeting.player,meeting.oncoming]) {
+      const sign = postedSign(signFace(code,0.82))
+      sign.position.set(x,0,z)
+      sign.rotation.y = yaw
+      pair.add(sign)
+    }
+    scenery.add(pair)
+    pairs.set(id,pair)
+  }
+  return {scenery,showSigns(id:string) {
+    for (const [scenario,pair] of pairs) pair.visible = scenario === id
+  }}
 }
 
 function roundaboutGround() {
@@ -374,7 +388,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let curbStreet: T.Group | undefined
   const practiceLayouts = new Map<boolean, T.Group>()
   let roundGround: T.Group | undefined
-  let narrowGround: T.Group | undefined
+  let narrowGround: ReturnType<typeof narrowStreetGround> | undefined
   let school: ReturnType<typeof schoolGround> | undefined
   let cycleway: ReturnType<typeof createCycleway> | undefined
   let examRoad: ReturnType<typeof examScenery> | undefined
@@ -448,7 +462,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       sun.position.set(-35, 60, -26)
     }
     if (roundGround) roundGround.visible = state.world === 'roundabout'
-    if (narrowGround) narrowGround.visible = state.world === 'narrow-street'
+    if (narrowGround) narrowGround.scenery.visible = state.world === 'narrow-street'
     if (school) school.scenery.visible = state.world === 'school'
     if (cycleway) cycleway.group.visible = state.world === 'cycle-turn'
     person.visible = state.world === 'crossing'
@@ -510,8 +524,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     } else if (state.world === 'narrow-street') {
       if (!narrowGround) {
         narrowGround = narrowStreetGround()
-        scene.add(narrowGround)
+        scene.add(narrowGround.scenery)
       }
+      narrowGround.showSigns(state.scenarioId)
       showCar(0, state.oncomingX, state.oncomingZ, Math.PI)
     } else if (state.world === 'roundabout') {
       if (!roundGround) {

@@ -43,7 +43,7 @@ async root => {
     for (const [scenario, signs] of [
       ['koivula-stop',['B6']], ['koivula-yield',['B5']], ['koivula-pedestrian',['E1']],
       ['koivula-roundabout',['D2']], ['koivula-school-zone',['A17','C32-30','C32-40']],
-      ['koivula-cycle-turn',['D5','H23.1','H23.2']],
+      ['koivula-cycle-turn',['D5','H23.1','H23.2']], ['koivula-narrow-priority',['B3','B4']],
     ]) {
       await picker.selectOption(scenario)
       await page.waitForFunction(urls => urls.every(url => window.signUploads.has(url)),

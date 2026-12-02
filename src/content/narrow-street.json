@@ -16,7 +16,11 @@
     ],
     "passingX": -1.05,
     "clearanceTarget": 0.8,
-    "meetingClearance": 0.5
+    "meetingClearance": 0.5,
+    "meetingSigns": {
+      "playerZ": 21,
+      "oncomingZ": -30
+    }
   },
   "weather": "summer-dry",
   "seed": 85,
@@ -47,7 +51,48 @@
         "Ajoneuvon käsittely": "Ohjasit autorivin ohi ja palasit omalle puolellesi.",
         "Muiden huomioiminen": "Annoit vastaantulevalle tilaa ja osoitit sivuttaissiirtymät.",
         "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit peilit ja katveet ennen sivuttaissiirtymiä."
-      }
+      },
+      "meetingControl": "unsigned"
+    },
+    "priority": {
+      "id": "koivula-narrow-priority",
+      "title": "Etuajo-oikeus kapealla kadulla",
+      "brief": "Sinun suunnassasi on merkki B3 ja vastaantulijalla B4. Tarkista, että vastaantulija antaa sinulle tilaa. Sivuuta autorivi ja palaa omalle puolellesi.",
+      "traffic": [
+        {
+          "kind": "car",
+          "x": -1.55,
+          "z": -46,
+          "speed": 6.1,
+          "spawnSpread": 2
+        }
+      ],
+      "goals": {
+        "Ajoneuvon käsittely": "Ohjasit autorivin ohi ja palasit omalle puolellesi.",
+        "Muiden huomioiminen": "Tulkitsit B3-merkin ja sivuutit vastaantulevan turvallisesti.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit peilit ja katveet ennen sivuttaissiirtymiä."
+      },
+      "meetingControl": "B3"
+    },
+    "yield": {
+      "id": "koivula-narrow-yield",
+      "title": "Väistä kapealla kadulla",
+      "brief": "Sinun suunnassasi on merkki B4 ja vastaantulijalla B3. Anna vastaantulijan tarvittaessa ohittaa kapea tienkohta ensin. Valitse turvallinen hetki sivuuttaa autorivi.",
+      "traffic": [
+        {
+          "kind": "car",
+          "x": -1.55,
+          "z": -46,
+          "speed": 6.1,
+          "spawnSpread": 2
+        }
+      ],
+      "goals": {
+        "Ajoneuvon käsittely": "Ohjasit autorivin ohi ja palasit omalle puolellesi.",
+        "Muiden huomioiminen": "Annoit vastaantulevalle tarvittaessa tilaa B4-merkin kohdalla.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit peilit ja katveet ennen sivuttaissiirtymiä."
+      },
+      "meetingControl": "B4"
     }
   },
   "source": "Tieliikennelaki 729/2018, 3, 19, 30, 35 ja 48 §",
@@ -144,6 +189,20 @@
       "severity": "virhe",
       "area": "Ajoneuvon käsittely",
       "section": "19 §"
+    },
+    "signedYield": {
+      "title": "B4-merkin väistämisvelvollisuus jäi noudattamatta",
+      "tip": "Anna vastaantulevan ajaa kapean kohdan läpi ensin, kun ette mahdu kohtaamaan turvallisesti.",
+      "severity": "vakava virhe",
+      "area": "Muiden huomioiminen",
+      "section": "Liite 3.2, merkki B4"
+    },
+    "blockedPass": {
+      "title": "Ajo jo kapeikkoon ehtineen auton eteen",
+      "tip": "Tarkista myös B3-merkin kohdalla, että vastaantuleva voi antaa tilaa. Anna jo kapeikossa olevan auton poistua turvallisesti.",
+      "severity": "vakava virhe",
+      "area": "Muiden huomioiminen",
+      "section": "3 § ja liite 3.2, merkki B3"
     }
   }
 }
