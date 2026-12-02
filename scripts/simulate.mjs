@@ -1,0 +1,71 @@
+import { readFile, writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
+import { driveScenario, playRecording, scenarioIds } from '../src/sim/headless.ts'
+
+const help = `npm run --silent sim -- list
+npm run --silent sim -- run SKENAARIO [--seed N] [--ticks N] [--control coast|gas|brake | --agent TIEDOSTO] [--save TIEDOSTO]
+npm run --silent sim -- replay TIEDOSTO [--tick N]
+Ajon ja uusinnan tarkistus: --expect clean|driving|finished|collision|off-route|timeout`
+
+function integer(value, option, signed = false) {
+  if (value === undefined) return undefined
+  if (!/^-?\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || (!signed && Number(value) < 0))
+    throw new Error('Virheellinen kokonaisluku: --' + option)
+  return Number(value)
+}
+
+async function main(args) {
+  if (args.length === 0 || (args.length === 1 && args[0] === '--help')) {
+    console.log(help)
+    return
+  }
+  const [command, ...rest] = args
+  if (command === 'list' && rest.length === 0) {
+    console.log(JSON.stringify(scenarioIds()))
+    return
+  }
+  if (command !== 'run' && command !== 'replay') throw new Error(help)
+  const names = command === 'run' ? ['seed','ticks','control','agent','save','expect'] : ['tick','expect']
+  const { values, positionals } = parseArgs({ args: rest, allowPositionals: true,
+    options: Object.fromEntries(names.map(name => [name, {type:'string'}])) })
+  if (positionals.length !== 1) throw new Error(help)
+  const expected = values.expect
+  if (expected !== undefined && !['clean','driving','finished','collision','off-route','timeout'].includes(expected)) throw new Error(help)
+  const [source] = positionals
+  let report
+  if (command === 'replay') {
+    const data = JSON.parse(await readFile(source, 'utf8'))
+    report = await playRecording(data, integer(values.tick, 'tick'))
+  } else {
+    const seed = integer(values.seed, 'seed', true)
+    const ticks = integer(values.ticks, 'ticks') ?? Infinity
+    const control = values.control ?? 'coast'
+    if (!['gas','brake','coast'].includes(control) || (values.agent !== undefined && values.control !== undefined)) throw new Error(help)
+    let decide = () => ({ gas: control === 'gas', brake: control === 'brake' })
+    if (values.agent !== undefined) {
+      const agent = (await import(pathToFileURL(resolve(values.agent)).href)).default
+      if (typeof agent !== 'function') throw new Error('Agenttimoduulin oletusviennin tulee olla funktio.')
+      decide = state => agent(structuredClone(state))
+    }
+    const result = await driveScenario(source, seed, ticks, decide, values.save !== undefined)
+    report = result.report
+    if (values.save !== undefined) await writeFile(values.save, JSON.stringify(result.replay) + '\n')
+  }
+  console.log(JSON.stringify(report))
+  if (expected !== undefined) {
+    const matches = expected === 'clean' ? report.outcome === 'finished' && report.assessment.events.length === 0 : report.outcome === expected
+    if (!matches) {
+      console.error('Odotettu tulos ' + expected + ', saatu ' + report.outcome + ' (' + report.assessment.events.length + ' sääntötapahtumaa).')
+      process.exitCode = 1
+    }
+  }
+}
+
+try {
+  await main(process.argv.slice(2))
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error))
+  process.exitCode = 2
+}

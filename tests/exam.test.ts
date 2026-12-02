@@ -5,7 +5,7 @@ import { examAttempt, examReadiness, examStages, examVerdict, type ExamAttempt, 
 import { advanceSession, newRecording, reconstruct, startSession, type Session } from '../src/sim/replay'
 import { neutral, type Input } from '../src/sim/vehicle'
 
-import { routeDriver } from './route-driver'
+import routeDriver from '../scripts/exam-driver'
 import { HZ } from '../src/sim/vehicle'
 
 beforeAll(prepareCourseCollisions)

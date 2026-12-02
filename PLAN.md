@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Kehittäjänäkymä (1.7).** Kehittäjä voi avata kartan parametrilla `?debug=1`, seurata liikkujien päätöksiä ja paikantaa ajopalautteen tapahtumat simulaatioaskeleen tarkkuudella. Kartta toimii myös uusinnassa. Seuraavana lisätään komentorivi skenaarioiden ajamiseen ja uusintojen tarkistamiseen ilman selainta (1.8).
+**Päätön simulaatioajo (1.8).** Node-komento ajaa valitun skenaarion vakiosyötteellä tai tilaan reagoivalla agentilla. Kehittäjä voi tallentaa ajon, toistaa selaimen virheraportin valittuun askeleeseen ja tarkistaa odotetun tuloksen automaattisesti. Koereitin vertailuajo ja sen uusinta päättyvät samaan pysäköintiin ja arvioon. Seuraava viipale aloittaa tieverkon yhteisen kaista- ja liittymämallin Koivukadun risteyksestä (4.1 ja 4.2).
+
+**Kehittäjänäkymä (1.7).** Kehittäjä voi avata kartan parametrilla `?debug=1`, seurata liikkujien päätöksiä ja paikantaa ajopalautteen tapahtumat simulaatioaskeleen tarkkuudella. Kartta toimii myös uusinnassa.
 
 **Koereitin skenaariotiedosto (1.5).** Kiinteä koeajo valitsee tieosuuden versioidusta tiedostosta. Katujen puheohjeet, lähtötila, suojateillä liikkuvat jalankulkijat, koululaiset, vastaantulevat autot, tavoitteet ja varikolle saapuminen luetaan reitin tiedoista. Tallenteen tunnus säilyttää alkuperäisen variantin.
 
