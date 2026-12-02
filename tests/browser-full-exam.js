@@ -34,7 +34,15 @@ async page => {
       const tap = code => { key(code,true); frame(); key(code,false) }
       const click = id => { byId(id).click(); frame() }
       frame()
-      click('exam-mode'); click('primary')
+      click('exam-mode')
+      const itinerary = byId('exam-itinerary')
+      itinerary.querySelector('summary').click()
+      const stops = [...itinerary.querySelectorAll('li')].map(row => row.textContent)
+      if (!itinerary.open || itinerary.hidden || stops.join('|') !==
+        'Koivukatu · 0 km|Lehmustie · 1,31 km|Koulukatu · 2,74 km|Puistotie · 4,02 km|Rantatie · 5,32 km|Varikkokatu · 6,76 km|Varikon pysäytysruutu · 7,68 km')
+        throw new Error('Exam itinerary: ' + stops.join(', '))
+      click('primary')
+      if (!itinerary.hidden) throw new Error('Route preview still visible during inspection')
       for (const action of ['door','seat-middle','belt']) {
         document.querySelector('[data-cabin="'+action+'"]').click(); frame()
       }

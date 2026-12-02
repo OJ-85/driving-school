@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Reitinhaku ja puhutut ohjeet Puistoympyrässä (4.7).** Harjoitusvalikosta voi valita ensimmäisen, toisen tai kolmannen poistumishaaran. Reitinhaku yhdistää tulokaistan valittuun määränpäähän kiertosuunnan mukaisesti. Reitti määrää ohjausohjeen, puhutun poistumisnumeron sekä oikea-aikaisen suuntamerkin ja oikean poistumishaaran arvioinnin. Tallenteen harjoitustunnus säilyttää määränpään. Seuraava viipale yhdistää koeajon katuosuudet ja varikon reitinhaulla.
+**Koeajon reitti varikolle (4.7).** Pelaaja voi avata kuuden kadun reittiluettelon ennen lähtötarkastusta. Tieverkosta laskettu reitti määrää katujen järjestyksen, matkan varikolle, puheohjeet, kohtaamispaikat ja pysäytysruudun sijainnin. Lyhyen koeajon pituus on 7,68 km. Seuraava viipale kokoaa asuntoalueen liikennemerkit yhteiseen merkkikirjastoon (5.1).
+
+**Reitinhaku ja puhutut ohjeet Puistoympyrässä (4.7).** Harjoitusvalikosta voi valita ensimmäisen, toisen tai kolmannen poistumishaaran. Reitinhaku yhdistää tulokaistan valittuun määränpäähän kiertosuunnan mukaisesti. Reitti määrää ohjausohjeen, puhutun poistumisnumeron sekä oikea-aikaisen suuntamerkin ja oikean poistumishaaran arvioinnin. Tallenteen harjoitustunnus säilyttää määränpään.
 
 **Puistoympyrän kaistat ja liittyminen (4.1, 4.2 ja 4.5).** Neljän haaran tulo- ja lähtökaistat yhdistyvät yksisuuntaiseen kiertoon. Ohjausohje seuraa etelän tulokaistaa, kiertokaistaa ja pohjoista poistumishaaraa. Ympyrässä ajava auto poistuu itään. Jokaisen haaran leveys ja levennys määräävät ajettavan alueen, väistämisviivan ja merkkien sijainnin. Mittaristo kertoo käytössä olevan kadun ja sen rajoituksen. Chromessa kiertoliittymän lähestyminen saavutti Intel UHD -koneella 1280 × 720 pikselin näkymässä ja kolmella peilillä 51 fps tavallisella ja 52 fps kevyellä peiliasetuksella. Mittaus kesti viisi sekuntia asetusta kohden, ja kummankin 95. prosenttipiste oli 33 ms.
 

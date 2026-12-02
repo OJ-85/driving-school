@@ -211,6 +211,7 @@ function show(next: Mode, preloadPhysics = true) {
   }[next]
   for (const [i, id] of ['stage', 'title', 'description', 'primary'].entries()) el(id).textContent = content[i]
   path.render(next, state)
+  el('exam-itinerary').hidden = !(exam && !archived && next === 'ready' && !exam.length)
   el('exam-mode').setAttribute('aria-pressed', String(!!exam))
   el('exam-report').hidden = !exam || next !== 'result'
   if (exam && !archived) renderExam(next, exam)
@@ -244,7 +245,13 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
   } else if (next === 'ready' && !stages.length) {
     el('details').hidden = true
     el('title').textContent = 'Lyhyt koeajo'
-    el('description').textContent = examRoute.overview
+    el('description').textContent = examRoute.overview.replace('{distance}', (route.finish/1000).toLocaleString('fi',{maximumFractionDigits:1}))
+    const stops = [...route.streets, {at:route.finish,name:'Varikon pysäytysruutu'}]
+    el('exam-streets').replaceChildren(...stops.map(({at,name}) => {
+      const row = document.createElement('li')
+      row.textContent = name + ' · ' + (at/1000).toLocaleString('fi',{maximumFractionDigits:2}) + ' km'
+      return row
+    }))
     primary.textContent = 'Aloita koeajo'
   } else if (next === 'ready' || next === 'drive') {
     el('title').textContent = stage.title

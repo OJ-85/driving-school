@@ -1,3 +1,4 @@
+import { shortestPath } from './shortest-path'
 import type roundaboutFile from './roundabout.json'
 import { approachMarkings, containsLanePoint, importRoadNetwork } from './road-network'
 import { nonnegative, requireField } from './scenario-file'
@@ -68,28 +69,16 @@ export function readRoundaboutNetwork(file: typeof roundaboutFile) {
     containsLanePoint(approach.incoming, {x:spawn.x+0.9,z:spawn.z-2.2}) && spawn.z-2.2 > flareStart, map.id + '.spawn')
   type Segment = typeof approach.entry | typeof approach.exit | typeof approach.ringSegment
   const connections: Segment[] = [...circulation, ...arms.flatMap(arm => [arm.entry, arm.exit])]
+  const edges = connections.map(segment => ({from:segment.from.id,to:segment.to.id,length:1,segment}))
   function plan(destination: string) {
     const target = arms.find(arm => arm.id === destination)
     requireField(!!target && target !== approach, map.id + '.destination')
     requireField(triggers.finishDistance > flareStart && containsLanePoint(target.outgoing,
       target.toWorld(-target.pathX,triggers.finishDistance)), map.id + '.triggers.finishDistance')
     // Search in the direction of travel. A mouth on the far side cannot be reached by going backwards around the ring.
-    const start = approach.entry.from.id, end = target.exit.to.id
-    const queue = [start], visited = new Map<string,Segment>()
-    for (let i=0; i<queue.length && !visited.has(end); i++) {
-      for (const edge of connections) {
-        if (edge.from.id !== queue[i] || edge.to.id === start || visited.has(edge.to.id)) continue
-        visited.set(edge.to.id,edge)
-        queue.push(edge.to.id)
-      }
-    }
-    requireField(visited.has(end),map.id+'.destination')
-    const segments: Segment[] = []
-    for (let node=end; node!==start;) {
-      const edge = visited.get(node)!
-      segments.unshift(edge)
-      node = edge.from.id
-    }
+    const path = shortestPath(edges,approach.entry.from.id,target.exit.to.id)
+    requireField(!!path?.length,map.id+'.destination')
+    const segments = path.map(edge => edge.segment)
     return {target,segments,exitNumber:segments.length-1}
   }
   const routes = new Map<string,ReturnType<typeof plan>>()
