@@ -58,6 +58,8 @@ aside{display:flex;flex-direction:column;align-items:stretch;padding:clamp(1.5re
 .section-label b{width:1.75rem;height:.18rem;background:#b5781d}
 h1{font-size:clamp(2.4rem,3.7vw,4rem);line-height:1.04;letter-spacing:-.065em;font-weight:650;margin:1.15rem 0 .85rem;overflow-wrap:break-word}
 .lead{color:#465a51;margin:0;font-size:1.05rem}
+#instructor-remark:not(:empty){margin-top:.85rem;padding:.65rem .85rem;border-left:.22rem solid #b5781d;background:#fcf4df;color:#392e1b;font-size:.95rem}
+#instructor-remark strong{display:block;margin-bottom:.2rem}
 .details{margin:1.55rem 0}
 .details>div,dl>div{display:flex;justify-content:space-between;align-items:center;gap:1rem}
 .details>div{padding:.52rem 0;border-bottom:1px solid #cdd5cd;font-size:.93rem}

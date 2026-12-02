@@ -4,6 +4,12 @@ async root => {
     const page = await context.newPage()
     await page.goto(root.url())
     const button = name => page.getByRole('button', { name, exact: true })
+    await page.evaluate(() => {
+      const panel = document.getElementById('instructor-remark')
+      window.examRemarks = []
+      new MutationObserver(() => { if (panel.textContent) window.examRemarks.push(panel.textContent) })
+        .observe(panel, { childList: true })
+    })
     const title = text => page.getByRole('heading', { name: text, exact: true }).waitFor()
     await button('Opetuspolku').click()
     await button('Koeajo').click()
@@ -25,6 +31,7 @@ async root => {
       await button('Palaa koeajon palautteeseen').click()
       await title('Koeajo hylätty')
     }
+    if ((await page.evaluate(() => window.examRemarks)).length) throw new Error('Practice instructor appeared during exam or replay')
     await button('Uusi koeajo').click()
     await title('Lyhyt koeajo')
     await button('Aloita koeajo').click()

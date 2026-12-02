@@ -54,6 +54,7 @@
       <div class="section-label"><b aria-hidden="true"></b><span id="stage">Risteysharjoitus</span></div>
       <h1 id="title">Tasa-arvoinen risteys</h1>
       <p class="lead" id="description">Aja Koivukatua suoraan risteyksen yli. Tarkkaile sivukatuja ja sovita nopeutesi tilanteeseen.</p>
+      <div id="instructor-remark" role="status" aria-atomic="true"></div>
       <p id="storage-notice" role="status" hidden>Selain ei voinut lukea oppituntien aiempia suorituksia.</p>
       <p id="history-save-status" role="status" hidden>Ajohistoriaan tallennus epäonnistui. Suoritus on käytössä tässä ikkunassa. Tallennusta yritetään uudelleen, kun avaat edistymisnäkymän.</p>
       <div id="details" class="details">
@@ -147,6 +148,13 @@
       <p id="graphics-status"></p>
       <label for="settings-mirrors">Peilien laatu</label>
       <select id="settings-mirrors"><option value="standard">Tavallinen · 20 Hz</option><option value="low">Kevyt · 10 Hz</option></select>
+    </details>
+    <details name="settings-panel">
+      <summary>Opettaja</summary>
+      <label for="instructor-level">Huomautukset harjoitusajossa</label>
+      <select id="instructor-level"><option value="all">Kaikki huomautukset</option><option value="serious">Vain vakavat virheet ja vaaratilanteet</option><option value="off">Pois käytöstä</option></select>
+      <p>Koeajossa saat palautteen ajon jälkeen.</p>
+      <p id="instructor-status" role="status"></p>
     </details>
     <details id="audio-panel" name="settings-panel">
       <summary>Ääni</summary>
