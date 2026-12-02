@@ -52,6 +52,24 @@
         "Muiden huomioiminen": "Risteävä liikenne pääsi etenemään esteettä."
       }
     },
+    "priority": {
+      "id": "koivula-priority-road",
+      "title": "Etuajo-oikeutetun tien päättyminen",
+      "brief": "Aja Koivukatua suoraan Lehmustien ja Pajukadun yli. Tarkkaile sivukatujen liikennettä ja seuraa, missä etuajo-oikeutesi päättyy.",
+      "control": "priority-road",
+      "obstructed": false,
+      "checkBothSides": false,
+      "traffic": [
+        {"kind":"car","x":29,"z":-1.8,"speed":7.8,"spawnSpread":2},
+        {"kind":"car","x":93,"z":-53.8,"speed":7.8,"spawnSpread":2}
+      ],
+      "source": "Tieliikennelaki 729/2018, 24 § ja liite 3.2, B1 ja B2",
+      "sourceChecked": "2026-12-02",
+      "goals": {
+        "Muiden huomioiminen": "Annoit Pajukadulla oikealta tulevalle tilaa.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Sovitit ajosi etuajo-oikeuden muutokseen."
+      }
+    },
     "empty": {
       "id": "koivula-empty",
       "title": "Tasa-arvoinen risteys ilman liikennettä",

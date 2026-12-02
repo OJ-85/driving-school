@@ -64,12 +64,16 @@ export function createDeveloperView(redraw: () => void) {
       points.forEach((p,i) => { const {x,y} = screen(p); if (i) ctx.lineTo(x,y); else ctx.moveTo(x,y) })
     }
     for (const shape of shapes) {
-      if (shape.kind === 'speed-limit' || shape.kind === 'meeting-sign') {
+      if (shape.kind === 'speed-limit' || shape.kind === 'meeting-sign' || shape.kind === 'junction-sign') {
         const {x,y} = screen(shape.points[0])
         ctx.save()
         const priority = shape.kind === 'meeting-sign' && shape.code === 'B3'
         ctx.beginPath()
-        if (priority) ctx.rect(x-9,y-9,18,18)
+        if (shape.kind === 'junction-sign') {
+          if (shape.code === 'B5') { ctx.moveTo(x-11,y-7); ctx.lineTo(x+11,y-7); ctx.lineTo(x,y+11) }
+          else { ctx.moveTo(x,y-12); ctx.lineTo(x+12,y); ctx.lineTo(x,y+12); ctx.lineTo(x-12,y) }
+          ctx.closePath()
+        } else if (priority) ctx.rect(x-9,y-9,18,18)
         else ctx.arc(x,y,9,0,Math.PI*2)
         ctx.fillStyle = priority ? '#17569a' : '#ffe27b'; ctx.fill()
         ctx.lineWidth = 2; ctx.strokeStyle = priority ? '#ffffff' : '#aa342a'; ctx.stroke()

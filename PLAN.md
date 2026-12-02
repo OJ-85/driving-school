@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Kohtaamismerkit kapealla kadulla (5.2 ja 6.2).** Pihlajakadulla voi harjoitella samaa kohtaamista kummankin merkin suunnasta. B3-suunnasta saapuva kuljettaja tarkistaa, että vastaantulija antaa tilaa. B4-suunnassa liian aikainen sivuuttaminen tallentuu uusintaan, kun vastaantuleva joutuu jarruttamaan. Kehittäjäkartta näyttää merkit ja vastaantulijan odotuksen. Seuraava etuajo-oikeusharjoitus käsittelee merkkejä B1 ja B2 peräkkäisissä risteyksissä.
+**Etuajo-oikeuden päättyminen (4.1, 5.2 ja 6.2).** Koivukadulla ajetaan Lehmustien ja Pajukadun yli samalla ajokerralla. Lehmustien liikenne väistää B1-tietä. Ennen Pajukatua B2 päättää etuajo-oikeuden. Pelaaja arvioi oikealta tulevan auton etäisyyden. Jos se joutuu jarruttamaan, uusinta näyttää tapahtuman. Selaimessa testattiin kaksi alle 30 km/h:n ajoa, joissa vain toisen risteyksen väistämispäätös vaihtui.
+
+**Kohtaamismerkit kapealla kadulla (5.2 ja 6.2).** Pihlajakadulla voi harjoitella samaa kohtaamista kummankin merkin suunnasta. B3-suunnasta saapuva kuljettaja tarkistaa, että vastaantulija antaa tilaa. B4-suunnassa liian aikainen sivuuttaminen tallentuu uusintaan, kun vastaantuleva joutuu jarruttamaan. Kehittäjäkartta näyttää merkit ja vastaantulijan odotuksen.
 
 **Asuntoalueen merkkikirjasto (5.1).** Harjoitusvalikossa voi selata 44 merkkikuvaa kuudessa ryhmässä. Kiertoliittymän, suojatien, pyörätien, koulun ja risteysten tienvarsimerkit sekä koeajon nopeusrajoitukset käyttävät samoja Väyläviraston CC0-kuvia.
 

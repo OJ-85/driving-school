@@ -1,4 +1,5 @@
 import { postedSign, signFace, speedFace } from './traffic-sign'
+import { priorityRoad } from '../content/priority-road'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions } from '../sim/intersection'
@@ -144,6 +145,25 @@ function makeWorld(network: RoadGround, extraLaneWidth = 0) {
     }
   }
   return batchWorld(world)
+}
+
+function priorityRoadGround() {
+  const scenery = new T.Group()
+  box(scenery,0x92a775,0,-0.34,0,360,0.5,360)
+  drawRoad(scenery,priorityRoad)
+  for (const side of [-1,1]) for (let z = -117, i = 0; z < 115; z += 17, i++) {
+    if (priorityRoad.approaches.some(a => Math.abs(a.player.to.z-z) < 14)) continue
+    house(scenery,side*16,z,[0xc28065,0xe6cc99,0x9caeaa][i%3],side*Math.PI/2)
+    tree(scenery,side*11,z+5,1,i%3 === 0)
+  }
+  const group = batchWorld(scenery)
+  for (const {code,x,z,yaw} of priorityRoad.signs) {
+    const sign = postedSign(code === 'B5' ? signFace(code,0.96,0.84) : signFace(code,0.94),2.52)
+    sign.position.set(x,0,z)
+    sign.rotation.y = yaw
+    group.add(sign)
+  }
+  return group
 }
 
 function crossingFurniture(paint: typeof examCrosswalk, parkedVan?: RoadStrip) {
@@ -385,6 +405,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.bias = -0.0004
   const street = makeWorld(junctionNetwork)
+  let priorityGround: T.Group | undefined
   let curbStreet: T.Group | undefined
   const practiceLayouts = new Map<boolean, T.Group>()
   let roundGround: T.Group | undefined
@@ -452,7 +473,13 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       renderer.setSize(width, height, false)
       camera.aspect = width / height
     }
-    street.visible = state.world === 'street' || state.world === 'cycle-turn' || state.world === 'left-turn'
+    const onPriorityRoute = state.world === 'street' && junctions[state.junction].control === 'priority-road'
+    street.visible = state.world === 'street' && !onPriorityRoute || state.world === 'cycle-turn' || state.world === 'left-turn'
+    if (onPriorityRoute && !priorityGround) {
+      priorityGround = priorityRoadGround()
+      scene.add(priorityGround)
+    }
+    if (priorityGround) priorityGround.visible = onPriorityRoute
     if (examRoad) examRoad.group.visible = state.world === 'exam-road'
     if (state.world === 'exam-road') {
       sun.target.position.set(state.x, 0, state.z)
@@ -494,7 +521,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         showCar(i, actor.x, actor.z, -actor.direction * Math.PI / 2)
       }
       const { control, obstructed } = junctions[state.junction]
-      if (control !== 'equal') {
+      if (control === 'B5' || control === 'B6') {
         let sign = signs.get(state.junction)
         if (!sign) {
           const width = junctionNetwork.player.street.width/2
@@ -601,7 +628,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       camera.fov = 51
       camera.up.set(0, 0, -1)
       const centerZ = state.world === 'school' ? state.z - 7 : state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
-      const point = state.world === 'exam-road' ? state : { x: 3, z: centerZ }
+      const point = state.world === 'exam-road' || onPriorityRoute ? state : { x: 3, z: centerZ }
       camera.position.set(point.x, Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), point.z)
       camera.lookAt(point.x, 0, point.z)
     } else {

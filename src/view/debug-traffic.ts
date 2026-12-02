@@ -43,7 +43,10 @@ export function debugTraffic(s: Session) {
   }
   switch (s.world) {
     case 'street':
-      s.traffic.forEach((a,i) => car('Risteävä auto ' + (i+1), a.x, a.z, a.direction, 0, a.speed, a.yielding, a.following))
+      s.traffic.forEach((a,i) => {
+        car('Risteävä auto ' + (i+1), a.x, a.z, a.direction, 0, a.speed, a.yielding || !!a.yieldingAtSign, a.following)
+        if (a.yieldingAtSign) actors[i].action = 'Väistää etuajo-oikeutettua tietä'
+      })
       break
     case 'left-turn':
       s.traffic.forEach((a,i) => car('Vastaantuleva ' + (i+1), leftTurn.map.laneX, a.z, 0, 1, a.speed, a.brakingForPlayer, a.brakingForLead))

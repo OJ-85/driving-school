@@ -81,6 +81,7 @@ export const steeredLessons = new Map(Array.from(roadScenarios.steeredById, ([id
 
 const junctionLessons = Object.fromEntries(Object.entries(junctions).filter(([key]) => key !== 'right').map(([key, data]) => [key, {
   ...exercises.street, id: data.id, title: data.title, brief: data.brief,
+  ...(data.control === 'priority-road' && {scene:'Lehmustien ja Pajukadun risteykset',finished:'Molemmat risteykset ylitetty'}),
   review: data.traffic.length ? 'Tarkastele lähestymistäsi ja risteävien autojen ajolinjoja.' : 'Tarkastele sivukatujen havaintoja ennen risteykseen ajoa.',
   other: data.traffic.length ? 'Risteävä liikenne' : '',
 }]))

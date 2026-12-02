@@ -1,0 +1,17 @@
+{
+  "nodes": [
+    {"id":"south","x":0,"z":122.5}, {"id":"first","x":0,"z":0}, {"id":"second","x":0,"z":-52}, {"id":"north","x":0,"z":-150},
+    {"id":"lehmus-west","x":-122.5,"z":0}, {"id":"lehmus-east","x":122.5,"z":0},
+    {"id":"paju-west","x":-122.5,"z":-52}, {"id":"paju-east","x":122.5,"z":-52}
+  ],
+  "streets": [
+    {"name":"Koivukatu","nodes":["south","first","second","north"],"width":8.2,"limit":30},
+    {"name":"Lehmustie","nodes":["lehmus-west","first","lehmus-east"],"width":8.2,"limit":30},
+    {"name":"Pajukatu","nodes":["paju-west","second","paju-east"],"width":8.2,"limit":30}
+  ],
+  "approaches": [
+    {"junction":"first","approach":"south","code":"B1","signZ":24,"lineZ":5.5},
+    {"junction":"second","approach":"first","code":"B2","signZ":-36,"lineZ":-46.5}
+  ],
+  "finishZ":-69
+}

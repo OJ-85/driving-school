@@ -41,7 +41,7 @@ async root => {
     await page.waitForFunction(async urls => (await Promise.all(urls.map(url => caches.match(url)))).every(Boolean),external)
     const seen = new Set()
     for (const [scenario, signs] of [
-      ['koivula-stop',['B6']], ['koivula-yield',['B5']], ['koivula-pedestrian',['E1']],
+      ['koivula-stop',['B6']], ['koivula-yield',['B5']], ['koivula-priority-road',['B1','B2']], ['koivula-pedestrian',['E1']],
       ['koivula-roundabout',['D2']], ['koivula-school-zone',['A17','C32-30','C32-40']],
       ['koivula-cycle-turn',['D5','H23.1','H23.2']], ['koivula-narrow-priority',['B3','B4']],
     ]) {
