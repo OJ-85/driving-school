@@ -1,6 +1,7 @@
-import type { FileVariant } from '../content/road-scenarios'
+import { departureRoad, type FileVariant } from '../content/road-scenarios'
 import departure from '../content/curb-departure.json'
-import { roadUserContact } from './collisions'
+import type { Recording } from './replay'
+import { pavementContact, roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
 import { HZ, bodyPoint, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Pose, type Vehicle } from './vehicle'
 
@@ -31,26 +32,33 @@ export function startDeparture(variant: FileVariant<typeof departure> = departur
   }
 }
 
-function roadExit(pose: Pose): DepartureState['exit'] {
-  const { roadEdge, outerEdge, nearZ, farZ } = departure.map.bay
+const touchesPavement = pavementContact(departureRoad.pavements)
+// Versions 1–4 measured the four corners against the original Koivukatu bay.
+const originalBounds = { centerX:0, roadEdge:4.1, outerEdge:6.7, nearZ:12, farZ:39 }
+const bounds = { centerX:departureRoad.lane.to.x, roadEdge:departureRoad.roadEdge,
+  outerEdge:departureRoad.outerEdge, nearZ:departure.map.bay.nearZ, farZ:departure.map.bay.farZ }
+
+function roadExit(pose: Pose, limits: typeof bounds, usePavement: boolean): DepartureState['exit'] {
+  if (usePavement && touchesPavement(pose)) return 'kerb'
+  const { roadEdge, outerEdge, nearZ, farZ, centerX } = limits
   for (const x of [-0.9, 0.9]) for (const z of [-2.2, 2.2]) {
     const corner = bodyPoint(pose, x, z)
-    if (corner.x < 0) return 'wrong-lane'
+    if (corner.x < centerX) return 'wrong-lane'
     const limit = corner.z >= nearZ && corner.z <= farZ ? outerEdge : roadEdge
     if (corner.x > limit) return 'kerb'
   }
   return null
 }
 
-
-export function stepDeparture(prev: DepartureState, input: Input, version: 1 | 2 = 2): DepartureState {
+export function stepDeparture(prev: DepartureState, input: Input, version: Recording['version'] = 5): DepartureState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
   const gaze = gazeTarget(input)
   const halfX = 0.9 * Math.abs(Math.cos(car.heading)) + 2.2 * Math.abs(Math.sin(car.heading))
   const halfZ = 2.2 * Math.abs(Math.cos(car.heading)) + 0.9 * Math.abs(Math.sin(car.heading))
-  const inLane = car.x + halfX <= departure.map.bay.roadEdge && car.x - halfX >= 0
+  const limits = version >= 5 ? bounds : originalBounds
+  const inLane = car.x + halfX <= limits.roadEdge && car.x - halfX >= limits.centerX
   const aligned = Math.cos(car.heading) >= Math.cos(0.15)
   const lights = indicators(prev, input.signal, car.steering, inLane && aligned)
   let events = prev.events
@@ -74,9 +82,9 @@ export function stepDeparture(prev: DepartureState, input: Input, version: 1 | 2
   const trafficSpeed = mustBrake ? Math.max(0, prev.trafficSpeed - 5 / HZ) : Math.min(prev.trafficCruise, prev.trafficSpeed + 2 / HZ)
   const trafficZ = prev.trafficZ - trafficSpeed / HZ
   if (mustBrake) record('traffic')
-  const collision = roadUserContact(car, prev.trafficX, trafficZ, 'car', version)
+  const collision = roadUserContact(car, prev.trafficX, trafficZ, 'car', version === 1 ? 1 : 2)
   if (collision) record('collision')
-  const exit = roadExit(car)
+  const exit = roadExit(car, limits, version >= 5)
   let outcome: DepartureState['outcome'] = 'driving'
   if (collision || exit === 'kerb') outcome = 'collision'
   else if (exit) outcome = 'off-route'

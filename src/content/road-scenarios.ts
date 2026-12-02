@@ -1,6 +1,7 @@
 import junctionFile from './junctions.json'
 import crossingFile from './crossings.json'
 import { readCrossingRoad } from './crossing-road'
+import { readDepartureRoad } from './departure-road'
 import { readTurnRoads } from './turn-roads'
 import { containsLanePoint, importJunction } from './road-network'
 import { courseFile, readCourseScenarios } from './course-scenarios'
@@ -17,6 +18,7 @@ export type { FileVariant } from './scenario-file'
 export { junctionFile, crossingFile, school as schoolFile }
 export const junctionNetwork = importJunction(junctionFile.map)
 export const crossingRoad = readCrossingRoad(junctionNetwork, junctionFile.map.id, crossingFile)
+export const departureRoad = readDepartureRoad(junctionNetwork, junctionFile.map.id, departure)
 export const turnRoads = readTurnRoads(junctionNetwork, junctionFile.map.id, cycleTurn, leftTurn)
 export const steeredFiles = { departure, 'cycle-turn': cycleTurn, 'left-turn': leftTurn, 'narrow-street': narrowStreet, roundabout }
 export type SteeredWorld = keyof typeof steeredFiles
@@ -48,9 +50,6 @@ function steeredEntries<W extends SteeredWorld, V extends RoadScenario & { traff
 }
 
 function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
-  const { bay } = files.departure.map
-  requireField(bay.outerEdge > bay.roadEdge && bay.roadEdge > 0 && bay.farZ > bay.nearZ &&
-    [bay.roadEdge, bay.outerEdge, bay.nearZ, bay.farZ].every(Number.isFinite), 'koivula-departure.map.bay')
   const street = files['narrow-street'].map
   requireField(Number.isFinite(street.roadHalfWidth) && street.roadHalfWidth > 0 &&
     [street.parkedX, street.passingX].every(Number.isFinite) && [street.clearanceTarget, street.meetingClearance].every(nonnegative),
@@ -106,6 +105,7 @@ export function readRoadScenarios(junctions = junctionFile, crossings = crossing
   const crossingById = indexFile(crossings, 'koivula-crosswalk', ids)
   const network = junctions.map === junctionFile.map ? junctionNetwork : importJunction(junctions.map)
   if (network !== junctionNetwork || steered !== steeredFiles) {
+    readDepartureRoad(network, junctions.map.id, steered.departure)
     readTurnRoads(network, junctions.map.id, steered['cycle-turn'], steered['left-turn'])
   }
   requireField(containsLanePoint(network.player, junctions.spawn) && junctions.spawn.z > network.lineZ, 'koivula-junction.spawn')

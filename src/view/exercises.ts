@@ -1,5 +1,5 @@
 import { examFile, examVariants, type ExamVariant } from '../content/exam-scenarios'
-import { crossingRoad, junctionNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
+import { crossingRoad, departureRoad, junctionNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
 import { junctions, scenario, type State } from '../sim/intersection'
 import { course, drills, type CourseVariant } from '../sim/practice'
 import { narrowStreet, narrowStreetSteering, behindParkedRow, approachingLastCar, shouldWaitForOncoming, type NarrowStreetState } from '../sim/narrow-street'
@@ -76,7 +76,7 @@ const steeredTemplates = {
 }
 
 export const steeredLessons = new Map(Array.from(roadScenarios.steeredById, ([id, { world, variant }]) =>
-  [id, { ...steeredTemplates[world], id, title: variant.title, brief: variant.brief, place: steeredFiles[world].map.street }] as const))
+  [id, { ...steeredTemplates[world], id, title: variant.title, brief: variant.brief, place: world === 'departure' ? departureRoad.lane.street.name : steeredFiles[world].map.street }] as const))
 
 const junctionLessons = Object.fromEntries(Object.entries(junctions).filter(([key]) => key !== 'right').map(([key, data]) => [key, {
   ...exercises.street, id: data.id, title: data.title, brief: data.brief,

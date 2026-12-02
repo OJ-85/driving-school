@@ -1,7 +1,8 @@
+import { startDeparture, stepDeparture } from '../src/sim/departure'
 import { beforeAll, expect, it, vi } from 'vitest'
 import type original from '../src/content/junctions.json'
 import { startCrossing, stepCrossing } from '../src/sim/crossing'
-import { crossingFile, crossingRoad, junctionFile, junctionNetwork, readRoadScenarios } from '../src/content/road-scenarios'
+import { crossingFile, crossingRoad, departureRoad, steeredFiles, junctionFile, junctionNetwork, readRoadScenarios } from '../src/content/road-scenarios'
 import { approachMarkings, containsLanePoint, yieldsTo } from '../src/content/road-network'
 import { neutral, start, step } from '../src/sim/intersection'
 import { prepareCollisions } from '../src/sim/collisions'
@@ -30,6 +31,37 @@ vi.mock('../src/content/crossings.json', async load => {
 })
 
 beforeAll(prepareCollisions)
+
+it('moves the parking bay, its pavement and the contact boundary with the approach width', () => {
+  const { bay, roadEdge, outerEdge } = departureRoad
+  expect(roadEdge).toBe(4.5)
+  expect(outerEdge).toBeCloseTo(7.1)
+  const start = startDeparture()
+  const map = debugNetwork(start)
+  const footprint = map.filter(s => s.kind === 'road').at(-1)!
+  expect(footprint.points[0]).toEqual({x:roadEdge, z:12})
+  expect(footprint.points[2]).toEqual({x:outerEdge, z:39})
+  expect(map.some(s => s.kind === 'pavement' && s.points.some(p => Math.abs(p.x-outerEdge)<1e-8 && p.z===12))).toBe(true)
+  expect(stepDeparture({...start, x:6, z:bay.z}, neutral).outcome).toBe('driving')
+  expect(stepDeparture({...start, x:6, z:bay.z}, neutral, 4).exit).toBe('kerb')
+  expect(stepDeparture({...start, x:6.25, z:bay.z}, neutral).exit).toBe('kerb')
+  expect(stepDeparture({...start, x:3.55, z:9}, neutral).outcome).toBe('driving')
+  expect(stepDeparture({...start, x:3.65, z:9}, neutral).exit).toBe('kerb')
+})
+
+it('rejects unusable parking bays, misplaced spawn and traffic outside the approach', () => {
+  const rejects = (field: string, update: (f:typeof steeredFiles.departure) => void) => {
+    const files = structuredClone(steeredFiles)
+    update(files.departure)
+    expect(() => readRoadScenarios(junctionFile,crossingFile,files)).toThrow('koivula-departure.'+field)
+  }
+  rejects('map.approach', f => { f.map.approach = 'north' })
+  rejects('map.bay', f => { f.map.bay.nearZ = 0 })
+  rejects('spawn', f => { f.spawn.x = 2 })
+  rejects('spawn', f => { f.spawn.z = f.map.bay.farZ })
+  rejects('traffic', f => { f.scenarios.standard.traffic[0].x = -2 })
+  rejects('triggers.finishZ', f => { f.triggers.finishZ = f.spawn.z + 1 })
+})
 
 it('moves the pedestrian, paint, pavement and van rule together when the road changes', () => {
   const open = startCrossing('walking', 85), screened = startCrossing('screened', 85)

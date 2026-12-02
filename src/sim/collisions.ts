@@ -1,3 +1,5 @@
+import type { World } from '@dimforge/rapier2d-deterministic-compat'
+import type { RoadStrip } from '../content/road-network'
 import narrowStreet from '../content/narrow-street.json'
 import { overlapsRoadUser, type Pose } from './vehicle'
 
@@ -46,4 +48,21 @@ export function roadUserContact(pose: Pose, x: number, z: number, kind: keyof ty
 export function rapierContact(pose: Pose, x: number, z: number, kind: keyof typeof footprints | 'pedestrian', heading = 0) {
   const shapes = collisionEngine()
   return shapes.car.intersectsShape({ x: pose.x, y: pose.z }, pose.heading, shapes[kind], { x, y: z }, heading)
+}
+
+export function pavementContact(strips: readonly RoadStrip[]) {
+  // The browser loads Rapier on demand. Build this static world on the first drive.
+  let world: World | undefined
+  return (pose: Pose) => {
+    const {R, car} = collisionEngine()
+    if (!world) {
+      world = new R.World({x:0, y:0})
+      for (const strip of strips) {
+        world.createCollider(R.ColliderDesc.cuboid(strip.width/2, strip.length/2)
+          .setTranslation(strip.x, strip.z).setRotation(strip.heading))
+      }
+      world.step()
+    }
+    return !!world.intersectionWithShape({x:pose.x, y:pose.z}, pose.heading, car)
+  }
 }
