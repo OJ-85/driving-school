@@ -3,6 +3,7 @@ import { reconstruct, type Recording, type Session } from '../sim/replay'
 import { gazeLabels, observationLog } from '../sim/observation'
 import { departure } from '../sim/departure'
 import { crossings } from '../sim/crossing'
+import { cycleTurn } from '../sim/cycle-turn'
 
 const el = (id: string) => document.getElementById(id)!
 const timeline = el('timeline') as HTMLInputElement
@@ -49,6 +50,17 @@ export function feedback(final: Session, seek?: (tick: number) => void) {
     }
     source.href = yieldRight.url
     source.textContent = junctions[final.junction].source
+    return
+  }
+  if (final.world === 'cycle-turn') {
+    const clean = final.outcome === 'finished' && !final.events.length
+    el('feedback-title').textContent = clean ? 'Turvallinen oikea käännös' : 'Oikean käännöksen palaute'
+    el('feedback-body').textContent = clean ? 'Tarkistit oikean puolen, näytit vilkkua ja käännyit oikealle häiritsemättä pyöräilijää.'
+      : final.outcome === 'timeout' ? 'Käännös jäi kesken.' : 'Tarkastele ajolinjaasi ja pyöräilijää tapahtumahetkellä.'
+    el('feedback-tip').textContent = ''
+    for (const { tick, rule } of final.events) addEvent(tick, cycleTurn.rules[rule])
+    source.href = cycleTurn.url
+    source.textContent = cycleTurn.source
     return
   }
   if (final.world === 'crossing') {

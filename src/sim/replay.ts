@@ -4,10 +4,13 @@ import { departure, startDeparture, stepDeparture, type DepartureState } from '.
 
 import { crossings, startCrossing, stepCrossing, type CrossingState } from './crossing'
 
-export type Session = State | PracticeState | DepartureState | CrossingState
+import { cycleTurn, startCycleTurn, stepCycleTurn, type CycleTurnState } from './cycle-turn'
+
+export type Session = State | PracticeState | DepartureState | CrossingState | CycleTurnState
 export function startSession(id: string, seed: number): Session {
   if (id === crossings.walking.id) return startCrossing('walking', seed)
   if (id === crossings.screened.id) return startCrossing('screened', seed)
+  if (id === cycleTurn.id) return startCycleTurn(seed)
   if (id === course.id) return startPractice()
   if (id === departure.id) return startDeparture()
   if (id === scenario.id) return start(seed)
@@ -17,6 +20,7 @@ export function startSession(id: string, seed: number): Session {
   throw new Error('Tuntematon skenaario.')
 }
 export function advanceSession(state: Session, input: Input): Session {
+  if (state.world === 'cycle-turn') return stepCycleTurn(state, input)
   if (state.world === 'crossing') return stepCrossing(state, input)
   if (state.world === 'departure') return stepDeparture(state, input)
   return state.world === 'course' ? stepPractice(state, input) : step(state, input)

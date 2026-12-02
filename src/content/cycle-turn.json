@@ -1,0 +1,18 @@
+{
+  "id": "koivula-cycle-turn",
+  "title": "Oikea käännös pyörätien jatkeen yli",
+  "brief": "Käänny Koivukadulta oikealle Lehmustielle. Pyöräilijä lähestyy takaoikealta. Tarkista peili ja katve, näytä vilkkua ja valitse turvallinen kääntymishetki. Ohjaat itse A- ja D-näppäimillä.",
+  "spawn": { "x": 1.85, "z": 22, "speed": 4.5 },
+  "trackX": 5.25, "cyclistStartZ": 26, "cyclistSpeed": 6.1, "finishX": 15,
+  "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
+  "source": "Tieliikennelaki 729/2018, 21, 22, 24 ja 48 § sekä liite 4.2 (L4)",
+  "sourceChecked": "2026-12-02",
+  "rules": {
+    "mirror": { "title": "Oikea sivupeili jäi tarkistamatta", "tip": "Katso oikeaan sivupeiliin ennen kääntymistä ja seuraa pyörätietä lähestyvää liikennettä.", "section": "Harjoituksen havainnointitavoite" },
+    "shoulder": { "title": "Oikea katve jäi tarkistamatta", "tip": "Katso oikean olan yli ennen kuin käännät auton pyörätien suuntaan.", "section": "Harjoituksen havainnointitavoite" },
+    "signal": { "title": "Oikea suuntamerkki puuttui", "tip": "Näytä oikeaa vilkkua hyvissä ajoin ja pidä se päällä käännöksen ajan.", "section": "48 §" },
+    "yield": { "title": "Pyöräilijä joutui jarruttamaan", "tip": "Seuraa pyöräilijän etenemistä ja anna hänen jatkaa suoraan ilman jarrutusta.", "section": "24 §, 2 mom., 1 kohta" },
+    "contact": { "title": "Osuma pyöräilijään", "tip": "Jätä pyöräilijälle tilaa ennen kuin ylität hänen ajolinjansa.", "section": "24 §, 2 mom., 1 kohta" },
+    "route": { "title": "Käännös poistui ajoreitiltä", "tip": "Aloita oikealta kaistalta ja käänny Lehmustien oikealle kaistalle ajamatta jalkakäytävälle.", "section": "21 ja 22 §" }
+  }
+}
