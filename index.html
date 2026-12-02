@@ -30,6 +30,7 @@
       <nav id="learning-mode" aria-label="Harjoittelutapa">
         <button id="solo-mode" type="button" aria-pressed="true">Skenaariot</button>
         <button id="guided-mode" type="button" aria-pressed="false">Opetuspolku</button>
+        <button id="exam-mode" type="button" aria-pressed="false">Koeajo</button>
       </nav>
       <div id="lesson-picker" hidden><label for="lesson">Valitse oppitunti</label>
         <select id="lesson"></select>
@@ -59,6 +60,10 @@
         <p id="cabin-mirrors"></p>
         <button data-cabin="finish" type="button">Päätä tarkastus</button>
       </fieldset>
+      <section id="exam-report" hidden>
+        <h2>Osa-alueiden arviot</h2><ul id="exam-grades"></ul>
+        <h2>Ajetut tehtävät</h2><ol id="exam-runs"></ol>
+      </section>
       <section id="feedback" hidden>
         <h2 id="feedback-title"></h2>
         <p id="feedback-body"></p>

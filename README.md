@@ -1,5 +1,7 @@
 # Ajovuoro
 
+**Koeajo** avaa neljän tehtävän alkuosuuden. Lähtötarkastusta seuraavat suojatie, koulun ohitus ja peruutus ruutuun. Peli antaa reittiohjeet ja näyttää osa-alueiden arviot sekä tehtävien uusinnat ajon päätyttyä. Koeajon uusinnat ovat katsottavissa saman suorituksen loppupalautteessa. Yhtenäinen 15 minuutin reitti on vielä työn alla.
+
 Suomenkielisen ajoharjoittelupelin ensimmäinen ympäristö on Koivukadun tasa-arvoinen risteys. Aja suoraan risteyksen yli, tarkista sivukadut ja sovita nopeutesi oikealta tulevaan liikenteeseen. Harjoitus käynnistyy selaimen **Aloita harjoitus** -painikkeesta. Ylänuoli käyttää kaasua, alanuoli jarrua ja sivunuolet kääntävät katsetta. Esc keskeyttää ajon tauolle.
 
 Ajon päätyttyä voit avata oman uusintasi, vaihtaa yläkuvan ja ohjaamon välillä sekä siirtyä suoraan kirjattuun virheeseen. Ensimmäisen risteyksen puhtaan ylityksen jälkeen voit tarkastella myös esimerkkivirhettä. [Toteutussuunnitelma](PLAN.md) yhdistää viipaleet alkuperäiseen backlogiin ja sisältää viiden pelaajan kokeen arviointikriteerin.
