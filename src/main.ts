@@ -3,9 +3,10 @@ import { HZ, lineZ, scenario, type Input } from './sim/intersection'
 import { createStreet } from './view/street'
 import { postedLimit, schoolZone } from './sim/school-zone'
 import { advanceSession, exampleConflict, newRecording, startSession, type Session } from './sim/replay'
-import { course, type PracticeState } from './sim/practice'
+import { course, steeringGuide, steeringTarget, type PracticeState } from './sim/practice'
+import { createCabinCheck } from './view/cabin-check'
 import type { Gear, Signal } from './sim/vehicle'
-import { exercises, exerciseChoices, junctionLesson, departureCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
+import { exercises, exerciseChoices, practiceLesson, junctionLesson, departureCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
 import { createLessonPath } from './view/lesson-path'
 import { checkKeys } from './sim/observation'
@@ -17,6 +18,7 @@ const speed = el('speed')
 const cockpit = el('cockpit')
 const instrument = document.querySelector<HTMLElement>('.instrument')!
 const keys = new Set<string>()
+const cabinCheck = createCabinCheck()
 let mode: Mode = 'ready'
 const exercise = el('exercise') as HTMLSelectElement
 exercise.replaceChildren(...exerciseChoices.map(item => new Option(item.title, item.id)))
@@ -49,6 +51,7 @@ try {
 function show(next: Mode) {
   mode = next
   keys.clear()
+  cabinCheck.clear()
   pendingGear = undefined
   pendingSignal = undefined
   rejectedGearUntil = 0
@@ -56,7 +59,8 @@ function show(next: Mode) {
   last = 0
   dirty = true
   const driving = next === 'drive' || next === 'paused'
-  const lesson = state.world === 'street' ? junctionLesson(state) : state.world === 'crossing' ? crossingLesson(state.crossing) : exercises[state.world]
+  const lesson = state.world === 'street' ? junctionLesson(state) : state.world === 'crossing' ? crossingLesson(state.crossing)
+    : state.world === 'course' ? practiceLesson(state.drill) : exercises[state.world]
   const manualSteering = 'gear' in state
   el('leave').hidden = next !== 'paused'
   el('place').textContent = lesson.place
@@ -81,7 +85,7 @@ function show(next: Mode) {
     drive: ['Harjoitus käynnissä', lesson.place, drivingCue(state), 'Pidä tauko'],
     paused: ['Harjoitus tauolla', 'Tauko', 'Jatka samasta kohdasta, kun olet valmis.', 'Jatka ajoa'],
     result: ['Ajopalaute', state.outcome === 'timeout' ? 'Aika päättyi'
-      : state.outcome === 'off-route' ? (state.world === 'roundabout' ? 'Reitti keskeytyi' : 'Oma kaista ylittyi')
+      : state.outcome === 'off-route' ? (state.world === 'course' ? 'Portti jäi väliin' : state.world === 'roundabout' ? 'Reitti keskeytyi' : 'Oma kaista ylittyi')
       : state.outcome === 'collision' ? lesson.collision : lesson.finished,
       `Ajo kesti ${(state.tick / HZ).toLocaleString('fi', { maximumFractionDigits: 1 })} sekuntia. Voit tarkastella tilannetta kahdesta kuvakulmasta.`, 'Yritä uudelleen'],
     replay: ['Uusinta', 'Oma ajo', lesson.review, 'Palaa palautteeseen'],
@@ -145,7 +149,18 @@ new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canva
 el('mirror-quality').addEventListener('change', () => { dirty = true })
 
 function practiceCue(s: PracticeState) {
+  if (s.drill === 'inspection') return 'Säädä istuin ensin sopivalle korkeudelle. Tarkista peilit istuimen säädön jälkeen.'
   if (s.phase === 'forward' && s.gear !== 'D') return 'Pidä jarru pohjassa (↓) ja valitse D (8).'
+  if (s.drill === 'steering') {
+    const target = steeringTarget(s)
+    const steer = steeringGuide(s)
+    const direction = steer < 0 ? 'Ohjaa vasemmalle (A).' : steer > 0 ? 'Ohjaa oikealle (D).' : 'Vapauta ohjaus.'
+    const goal = s.gatesPassed < course.steeringGates.length ? (s.gatesPassed + 1) + '. portille' : 'Pysähdy suorassa keltaiseen ruutuun. Ruudun keskelle'
+    return direction + ' ' + goal + ' ' + Math.round(Math.hypot(s.x - target.x, s.z - target.z)) + ' m.'
+  }
+  if (s.drill === 'reverse' && s.eventTick === null && !(s.sawMirror && s.sawShoulder)) {
+    return s.sawMirror ? 'Tarkista tila olan yli (Q tai E) ennen peruutusta.' : 'Tarkista takana oleva tila peilistä (1, 2 tai 3) ennen peruutusta.'
+  }
   if (s.phase === 'reverse' && s.reverseEntry) return 'Pysähdy siniseen ruutuun ja valitse jarru pohjassa P (5).'
   if (s.phase === 'reverse' && s.gear !== 'R') return 'Pidä jarru pohjassa (↓) ja valitse R (6). Tarkista tila takana.'
   const forward = s.phase === 'forward'
@@ -175,6 +190,8 @@ function drivingCue(s: Session) {
   return 'Jatka suoraan risteyksen yli. Tarkkaile sivukatuja vasemmalla ja oikealla nuolella.'
 }
 function instruments(frame: Session) {
+  const inspecting = frame.world === 'course' && frame.drill === 'inspection'
+  cabinCheck.render(inspecting && (mode === 'drive' || mode === 'replay') ? frame.cabin : undefined, mode !== 'drive')
   speed.textContent = String(Math.round(Math.abs(frame.speed) * 3.6))
   const limit = el('speed-limit')
   limit.hidden = frame.world !== 'school'
@@ -207,6 +224,8 @@ function frame(time: number) {
     }
     while (accumulator >= 1 / HZ && state.outcome === 'driving') {
       let consumed = pendingGear ? { ...input, selectGear: pendingGear.gear, brake: pendingGear.brake } : input
+      const cabin = cabinCheck.next()
+      if (cabin) consumed = { ...consumed, cabin }
       if (pendingSignal !== undefined) consumed = { ...consumed, signal: pendingSignal }
       pendingGear = undefined
       pendingSignal = undefined

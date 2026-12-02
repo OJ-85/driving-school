@@ -1,18 +1,45 @@
 import course from '../content/practice-course.json'
+import drills from '../content/handling-drills.json'
 import { gazeTarget } from './observation'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Vehicle, type Input, type Pose } from './vehicle'
 
-export { course }
+export { course, drills }
+export type Drill = keyof typeof drills
+const mirrors = ['mirror-left', 'mirror-center', 'mirror-right'] as const
+export const gateCones = course.steeringGates.flatMap(({ x, z }) =>
+  [-1, 1].map(side => [x + side * course.gateWidth / 2, z]))
+export interface Cabin {
+  door: boolean
+  belt: boolean
+  seat: 'seat-low' | 'seat-middle' | 'seat-high' | null
+  mirrors: string[]
+}
+export function missingChecks(cabin: Cabin) {
+  const missing = []
+  if (!cabin.door) missing.push('ovi')
+  if (!cabin.seat) missing.push('istuin')
+  if (!cabin.belt) missing.push('turvavyö')
+  if (cabin.mirrors.length < mirrors.length) missing.push('peilit')
+  return missing
+}
 export interface PracticeState extends DriveFrame, Vehicle, Indicators {
   world: 'course'
+  drill: Drill | 'combined'
+  cabin: Cabin
+  gatesPassed: number
+  sawMirror: boolean
+  sawShoulder: boolean
   phase: 'forward' | 'reverse'
   reverseEntry: boolean
   contact: 'edge' | 'cone' | null
 }
-export function startPractice(): PracticeState {
+export function startPractice(drill: PracticeState['drill'] = 'combined'): PracticeState {
+  const spawn = drill === 'reverse' ? course.stopBay : course.spawn
   return {
-    world: 'course', ...course.spawn, heading: 0, speed: 0, tick: 0, gaze: 'forward',
-    gear: 'P', steering: 0, pedal: 0, brake: 0, phase: 'forward', reverseEntry: false,
+    world: 'course', drill, x: spawn.x, z: spawn.z, heading: 0, speed: 0, tick: 0, gaze: 'forward',
+    gatesPassed: 0, sawMirror: false, sawShoulder: false,
+    cabin: { door: false, belt: false, seat: null, mirrors: [] },
+    gear: 'P', steering: 0, pedal: 0, brake: 0, phase: drill === 'reverse' ? 'reverse' : 'forward', reverseEntry: false,
     contact: null, eventTick: null, outcome: 'driving', signal: 'off', cancellationArmed: false,
   }
 }
@@ -24,11 +51,11 @@ function fits(pose: Pose, zone: typeof course.stopBay) {
     && Math.abs(pose.z - zone.z) + 2.2 * cos + 0.9 * sin <= zone.length / 2
 }
 
-function contact(pose: Pose): PracticeState['contact'] {
+function contact(pose: Pose, cones: number[][]): PracticeState['contact'] {
   if (!fits(pose, { x: 0, z: 0, width: course.width, length: course.length })) return 'edge'
   const sin = Math.sin(pose.heading)
   const cos = Math.cos(pose.heading)
-  for (const [x, z] of course.cones) {
+  for (const [x, z] of cones) {
     const dx = x - pose.x
     const dz = z - pose.z
     const overX = Math.max(0, Math.abs(dx * cos + dz * sin) - 0.9)
@@ -38,23 +65,76 @@ function contact(pose: Pose): PracticeState['contact'] {
   return null
 }
 
+function inspect(previous: PracticeState, input: Input): PracticeState {
+  const tick = previous.tick + 1
+  const gaze = gazeTarget(input)
+  const cabin = { ...previous.cabin }
+  const action = input.cabin
+  if (action === 'door' || action === 'belt') cabin[action] = true
+  if (action === 'seat-low' || action === 'seat-middle' || action === 'seat-high') {
+    if (action !== cabin.seat) cabin.mirrors = []
+    cabin.seat = action
+  }
+  if (cabin.seat && mirrors.some(mirror => mirror === gaze) && !cabin.mirrors.includes(gaze)) {
+    cabin.mirrors = [...cabin.mirrors, gaze]
+  }
+  const done = action === 'finish'
+  return { ...previous, tick, gaze, cabin,
+    outcome: done ? 'finished' : tick >= HZ * course.timeLimitSeconds ? 'timeout' : 'driving',
+    eventTick: done && missingChecks(cabin).length ? tick : null,
+  }
+}
+
+export function steeringTarget(s: PracticeState) {
+  return course.steeringGates[s.gatesPassed] ?? course.steeringBay
+}
+
+// Aim through the centre of each gate and straighten on the final approach to the bay.
+export function steeringGuide(s: PracticeState): -1 | 0 | 1 {
+  const target = steeringTarget(s)
+  const desired = Math.atan2(target.x - s.x, Math.max(2.5, s.z - target.z))
+  const predicted = s.heading + 0.26 * s.speed * Math.tan(s.steering) / 2.65
+  return predicted < desired - 0.045 ? 1 : predicted > desired + 0.045 ? -1 : 0
+}
+
 export function stepPractice(previous: PracticeState, input: Input): PracticeState {
   if (previous.outcome !== 'driving') return previous
+  if (previous.drill === 'inspection') return inspect(previous, input)
   const tick = previous.tick + 1
   const pose = moveVehicle(previous, input)
   const { gear, speed } = pose
-  const hit = contact(pose)
+  const steeringDrill = previous.drill === 'steering'
+  const hit = contact(pose, steeringDrill ? gateCones : course.cones)
+  let gatesPassed = previous.gatesPassed
+  const gate = course.steeringGates[gatesPassed]
+  let missedGate = false
+  if (steeringDrill && gate && previous.z > gate.z && pose.z <= gate.z) {
+    const halfBody = 0.9 * Math.abs(Math.cos(pose.heading)) + 2.2 * Math.abs(Math.sin(pose.heading))
+    missedGate = gear !== 'D' || Math.abs(pose.x - gate.x) + halfBody > course.gateWidth / 2
+    if (!missedGate) gatesPassed++
+  }
+  const gaze = gazeTarget(input)
+  const beforeReverse = previous.drill === 'reverse' && previous.speed === 0
+  const sawMirror = previous.sawMirror || (beforeReverse && gaze.startsWith('mirror-'))
+  const sawShoulder = previous.sawShoulder || (beforeReverse && gaze.startsWith('shoulder-'))
+  const uncheckedReverse = previous.drill === 'reverse' && speed < 0 && !(sawMirror && sawShoulder)
   const stopped = speed === 0
   let phase = previous.phase
-  if (phase === 'forward' && gear === 'D' && stopped && fits(pose, course.stopBay)) phase = 'reverse'
+  const forwardStop = gear === 'D' && stopped && fits(pose, course.stopBay)
+  if (previous.drill === 'combined' && phase === 'forward' && forwardStop) phase = 'reverse'
   const inReverseBay = phase === 'reverse' && fits(pose, course.reverseBay)
   const reverseEntry = inReverseBay && (previous.reverseEntry || (!fits(previous, course.reverseBay) && speed < 0 && gear === 'R'))
   let outcome: PracticeState['outcome'] = 'driving'
   if (hit) outcome = 'collision'
+  else if (missedGate) outcome = 'off-route'
+  else if (previous.drill === 'stop' && forwardStop) outcome = 'finished'
+  else if (steeringDrill && gatesPassed === course.steeringGates.length && gear === 'D' && stopped &&
+    Math.cos(pose.heading) > Math.cos(0.25) && fits(pose, course.steeringBay)) outcome = 'finished'
   else if (reverseEntry && stopped && gear === 'P') outcome = 'finished'
   else if (tick >= HZ * course.timeLimitSeconds) outcome = 'timeout'
   return {
-    world: 'course', ...pose, ...indicators(previous, input.signal, pose.steering), tick, phase, reverseEntry, contact: hit,
-    eventTick: hit ? tick : null, outcome, gaze: gazeTarget(input),
+    ...previous, ...pose, ...indicators(previous, input.signal, pose.steering), tick, phase, reverseEntry, contact: hit,
+    sawMirror, sawShoulder, gatesPassed, gaze, outcome,
+    eventTick: previous.eventTick ?? (hit || missedGate || uncheckedReverse ? tick : null),
   }
 }

@@ -31,6 +31,13 @@ button.secondary:hover:enabled{background:#e5ebe3}
 button:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:3px solid #ac5a00;outline-offset:3px}
 h2{font-size:1rem;font-weight:700;margin:0 0 .6rem}
+#cabin-check{border:1px solid #aeb9af;border-radius:.5rem;margin:1.1rem 0 0;padding:.8rem;min-width:0}
+#cabin-check legend,#seat-label{font-size:.9rem;font-weight:650}
+#seat-label{margin:.65rem 0 .25rem}
+.cabin-row{display:flex;gap:.35rem}
+.cabin-row button{flex:1;padding:.35rem .3rem;min-height:2.25rem}
+.cabin-row button[aria-pressed=true],.cabin-row button[aria-pressed=true]:hover:enabled{background:#214c3f;color:white}
+#cabin-mirrors{font-size:.9rem}
 #controls{margin:1.8rem 0 1.2rem}
 dl{margin:0}dl>div{padding:.24rem 0}dt{font-size:.93rem}dd{margin:0}
 kbd{display:inline-grid;place-items:center;min-width:1.85rem;height:1.5rem;padding:0 .25rem;border:1px solid #aeb9af;border-bottom-width:2px;border-radius:.3rem;color:#364d41;background:#fdfef9;font:600 .85rem/1.2 system-ui}

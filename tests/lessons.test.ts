@@ -3,9 +3,9 @@ import { lessons, passedDrive, resumeIndex, taskKey } from '../src/learning/less
 import { startSession } from '../src/sim/replay'
 import { exerciseChoices } from '../src/view/exercises'
 
-describe('residential teaching path', () => {
-  it('covers the four specified lessons with playable, selectable tasks', () => {
-    expect(lessons.map(item => item.number)).toEqual([5, 6, 7, 8])
+describe('MVP teaching path', () => {
+  it('covers the eight specified lessons with playable, selectable tasks', () => {
+    expect(lessons.map(item => item.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
     for (const lesson of lessons) {
       expect(lesson.tasks.length).toBeGreaterThan(0)
       for (const id of lesson.tasks) {
@@ -15,7 +15,7 @@ describe('residential teaching path', () => {
     }
   })
   it('resumes at the first missing task and ignores unrelated or obsolete keys', () => {
-    const lesson = lessons[1]
+    const lesson = lessons.find(item => item.number === 6)!
     const passed = new Set([taskKey(lessons[0], 0), '6/old-id', taskKey(lesson, 2)])
     expect(resumeIndex(lesson, passed)).toBe(0)
     passed.add(taskKey(lesson, 0))

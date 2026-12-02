@@ -45,6 +45,19 @@
         <div><span>Ympäristö</span><strong id="environment">Asuntoalue</strong></div>
         <div><span>Olosuhteet</span><strong>Kesä · kuiva tie</strong></div>
       </div>
+      <fieldset id="cabin-check" hidden>
+        <legend>Lähtötarkastus</legend>
+        <div class="cabin-row"><button data-cabin="door" type="button" class="secondary">Sulje ovi</button>
+          <button data-cabin="belt" type="button" class="secondary">Kiinnitä vyö</button></div>
+        <div id="seat-label">Istuinkorkeus</div>
+        <div class="cabin-row" role="group" aria-labelledby="seat-label">
+          <button data-cabin="seat-low" type="button" class="secondary">Matala</button>
+          <button data-cabin="seat-middle" type="button" class="secondary">Keski</button>
+          <button data-cabin="seat-high" type="button" class="secondary">Korkea</button>
+        </div>
+        <p id="cabin-mirrors"></p>
+        <button data-cabin="finish" type="button">Päätä tarkastus</button>
+      </fieldset>
       <section id="feedback" hidden>
         <h2 id="feedback-title"></h2>
         <p id="feedback-body"></p>

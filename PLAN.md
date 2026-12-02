@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Asuntoalueen opetuspolku (9.1, 9.4 sekä osat 1.6 ja 9.2).** Tunnit 5–8 yhdistävät kahdeksan skenaariota neljäksi oppitunniksi. Tavoite, ajo-ohje, palaute, uusinta ja eteneminen toimivat yhdessä. Läpäistyt tehtävät tallentuvat selaimen versioituun IndexedDB-tietokantaan. Seuraava viipale keskittyy tuntien 1–4 käsittelytaitoihin. Neljän osa-alueen arvosanat ja laajempi ajohistoria ovat avoimia.
+**Harjoitusradan opetuspolku (9.3 ja osa 3.7).** Tunnit 1–4 arvioivat ohjaamon lähtötarkastuksen, pysäytyksen ruutuun, ajolinjan kahden kartioportin läpi sekä peruutuksen havainnointeineen. Istuimen valinta muuttaa näkökorkeutta. Uusinta toistaa ohjaamon tilan ja tehdyt tarkistukset. Tunti 4 johtaa asuntoalueen ensimmäiseen tuntiin. Seuraava viipale yhdistää tapahtumat neljän osa-alueen arviointiin.
+
+**Asuntoalueen opetuspolku (9.1, 9.4 sekä osat 1.6 ja 9.2).** Tunnit 5–8 yhdistävät kahdeksan skenaariota neljäksi oppitunniksi. Tavoite, ajo-ohje, palaute, uusinta ja eteneminen toimivat yhdessä. Läpäistyt tehtävät tallentuvat selaimen versioituun IndexedDB-tietokantaan. Neljän osa-alueen arvosanat ja laajempi ajohistoria ovat avoimia.
 
 **Koulun kohta (MVP-skenaario 12, 7.2).** Koulukadulla nopeusrajoitus vaihtuu 40–30–40 km/h ja kaksi lasta lähestyy reunakiveä. Palaute erottaa merkin osoittaman rajoituksen harjoituksen 20 km/h:n tilannenopeustavoitteesta. Kaikki 12 MVP-skenaariota ovat valittavissa. Liikenneopettajan tarkistus ja viiden oppijan koe ovat avoimia.
 

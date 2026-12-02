@@ -1,5 +1,5 @@
 import { junctions, neutral, scenario, start, step, type Input, type State } from './intersection'
-import { course, startPractice, stepPractice, type PracticeState } from './practice'
+import { course, drills, startPractice, stepPractice, type Drill, type PracticeState } from './practice'
 import { departure, startDeparture, stepDeparture, type DepartureState } from './departure'
 
 import { crossings, startCrossing, stepCrossing, type CrossingState } from './crossing'
@@ -25,6 +25,9 @@ export function startSession(id: string, seed: number): Session {
   if (id === leftTurn.id) return startLeftTurn(seed)
   if (id === cycleTurn.id) return startCycleTurn(seed)
   if (id === course.id) return startPractice()
+  for (const key of Object.keys(drills) as Drill[]) {
+    if (drills[key].id === id) return startPractice(key)
+  }
   if (id === departure.id) return startDeparture()
   if (id === scenario.id) return start(seed)
   for (const key of Object.keys(junctions) as (keyof typeof junctions)[]) {

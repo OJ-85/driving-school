@@ -1,5 +1,5 @@
 import { junctions, scenario, type State } from '../sim/intersection'
-import { course } from '../sim/practice'
+import { course, drills, type PracticeState } from '../sim/practice'
 import { narrowStreet, narrowStreetSteering, behindParkedRow, approachingLastCar, shouldWaitForOncoming, type NarrowStreetState } from '../sim/narrow-street'
 import { roundabout, roundaboutSteering } from '../sim/roundabout-road'
 import type { RoundaboutState } from '../sim/roundabout'
@@ -72,7 +72,14 @@ export function crossingLesson(key: Crossing) {
     other: key === 'screened' ? 'Pysähtynyt pakettiauto' : '',
   }
 }
-export const exerciseChoices = [...Object.values(exercises), ...Object.values(junctionLessons), crossingLesson('walking'), crossingLesson('screened')]
+export function practiceLesson(drill: PracticeState['drill']) {
+  if (drill === 'combined') return exercises.course
+  const { id, title, brief } = drills[drill]
+  return { ...exercises.course, id, title, brief, finished: drill === 'inspection' ? 'Lähtötarkastus päättynyt' : 'Rata suoritettu',
+    review: drill === 'inspection' ? 'Seuraa ohjaamon säätöjä ja peilien tarkistuksia aikajanalla.' : 'Tarkastele ajolinjaa ja pysähtymispaikkaa radalla.' }
+}
+export const exerciseChoices = [...Object.values(exercises), ...Object.values(junctionLessons), crossingLesson('walking'), crossingLesson('screened'),
+  ...Object.keys(drills).map(key => practiceLesson(key as keyof typeof drills))]
 
 export function crossingCue(s: CrossingState) {
   const screened = s.crossing === 'screened'

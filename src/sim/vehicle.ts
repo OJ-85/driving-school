@@ -3,7 +3,9 @@ import type { Check, Gaze } from './observation'
 export const HZ = 60
 export type Gear = 'P' | 'R' | 'N' | 'D'
 export type Signal = 'off' | 'left' | 'right'
+export type CabinAction = 'door' | 'belt' | 'seat-low' | 'seat-middle' | 'seat-high' | 'finish'
 export interface Input {
+  cabin?: CabinAction
   gas: boolean
   brake: boolean
   look: -1 | 0 | 1
