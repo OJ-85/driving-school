@@ -1,6 +1,9 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { scenario, type State } from '../sim/intersection'
+import { scenario } from '../sim/intersection'
+import { course } from '../sim/practice'
+import { bodyPoint } from '../sim/vehicle'
+import type { Session } from '../sim/replay'
 import { createMirrors } from './mirrors'
 
 type View = 'overview' | 'driver' | 'above'
@@ -118,7 +121,36 @@ function makeWorld() {
       box(world, 0x425057, sign * 4.4, 6.78, z, 0.75, 0.16, 0.34)
     }
   }
-  // Batch stationary geometry by paint so house and foliage detail cost few draw calls.
+  return batchWorld(world)
+}
+
+function practiceGround() {
+  const world = new T.Group()
+  box(world, 0x92a775, 0, -0.33, 0, 360, 0.5, 360)
+  box(world, 0x555f60, 0, -0.05, 0, course.width, 0.1, course.length)
+  for (const [zone, color] of [[course.stopBay, 0xf3be46], [course.reverseBay, 0x71b9e8]] as const) {
+    for (const side of [-1, 1]) {
+      box(world, color, zone.x + side * zone.width / 2, 0.018, zone.z, 0.16, 0.028, zone.length)
+      box(world, color, zone.x, 0.02, zone.z + side * zone.length / 2, zone.width, 0.03, 0.16)
+    }
+    box(world, color, zone.x, 0.024, zone.z, 1.4, 0.035, 0.15)
+  }
+  const cone = new T.ConeGeometry(0.24, 0.65, 10)
+  for (const [x, z] of course.cones) {
+    box(world, 0x353934, x, 0.04, z, 0.48, 0.08, 0.48)
+    part(world, cone, 0xe17a32, x, 0.37, z, 1, 1, 1)
+    part(world, new T.CylinderGeometry(0.115, 0.15, 0.09, 10), 0xfff0ce, x, 0.34, z, 1, 1, 1)
+  }
+  for (const s of [-1, 1]) {
+    box(world, 0xb9c4bb, s * (course.width / 2 + 0.1), 0.45, 0, 0.2, 0.7, course.length)
+    box(world, 0xb9c4bb, 0, 0.45, s * (course.length / 2 + 0.1), course.width, 0.7, 0.2)
+    for (let i = -4; i <= 4; i++) tree(world, s * (20 + Math.abs(i % 3)), i * 7, 1.1 + (i % 3) * 0.1, i % 2 === 0)
+    house(world, s * 10, s * 35, 0xac8972, 0)
+  }
+  return batchWorld(world)
+}
+
+function batchWorld(world: T.Group) {
   world.updateMatrixWorld(true)
   const batches = new Map<T.Material, T.BufferGeometry[]>()
   world.traverse(item => {
@@ -155,7 +187,9 @@ export function createStreet(canvas: HTMLCanvasElement) {
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.bias = -0.0004
-  scene.add(sun, makeWorld())
+  const street = makeWorld()
+  let practice: T.Group | undefined
+  scene.add(sun, street)
   const player = car(0xdf9a36)
   const other = car(0x407b9c)
   other.rotation.y = Math.PI / 2
@@ -164,21 +198,29 @@ export function createStreet(canvas: HTMLCanvasElement) {
   const mirrors = createMirrors(renderer, scene)
   let width = 0
   let height = 0
-  return (state: State, view: View, replay = false) => {
+  return (state: Session, view: View, replay = false) => {
     if (canvas.clientWidth !== width || canvas.clientHeight !== height) {
       width = Math.max(canvas.clientWidth, 1)
       height = Math.max(canvas.clientHeight, 1)
       renderer.setSize(width, height, false)
       camera.aspect = width / height
     }
-    player.position.set(scenario.player.x, 0, state.z)
-    other.position.set(state.trafficX, 0, scenario.traffic.z)
+    street.visible = other.visible = state.world === 'street'
+    if (state.world === 'street') other.position.set(state.trafficX, 0, scenario.traffic.z)
+    else if (!practice) {
+      practice = practiceGround()
+      scene.add(practice)
+    }
+    if (practice) practice.visible = !street.visible
+    player.position.set(state.x, 0, state.z)
+    player.rotation.y = -state.heading
     player.visible = view !== 'driver'
     camera.up.set(0, 1, 0)
     if (view === 'driver') {
       camera.fov = 69
-      camera.position.set(scenario.player.x - 0.34, 1.38, state.z - 0.45)
-      const yaw = Math.PI * ({
+      const eye = bodyPoint(state, -0.34, -0.45)
+      camera.position.set(eye.x, 1.38, eye.z)
+      const yaw = state.heading + Math.PI * ({
         forward: 0, left: -0.42, right: 0.42, 'shoulder-left': -0.77, 'shoulder-right': 0.77,
         'mirror-left': 0, 'mirror-center': 0, 'mirror-right': 0,
       }[state.gaze])
@@ -197,7 +239,7 @@ export function createStreet(canvas: HTMLCanvasElement) {
     camera.updateProjectionMatrix()
     renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
-    if (view === 'driver') mirrors.draw(state, scenario.player.x, replay)
+    if (view === 'driver') mirrors.draw(state, replay)
     else mirrors.hide()
   }
 }

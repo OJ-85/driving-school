@@ -1,5 +1,5 @@
-import { HZ, yieldRight, type State } from '../sim/intersection'
-import { reconstruct, type Recording } from '../sim/replay'
+import { HZ, yieldRight } from '../sim/intersection'
+import { reconstruct, type Recording, type Session } from '../sim/replay'
 import { gazeLabels, observationLog } from '../sim/observation'
 
 const el = (id: string) => document.getElementById(id)!
@@ -13,7 +13,17 @@ const seconds = (tick: number) => (tick / HZ).toLocaleString('fi', {
   minimumFractionDigits: 1, maximumFractionDigits: 1,
 }) + ' s'
 
-export function feedback(final: State) {
+export function feedback(final: Session) {
+  source.hidden = final.world === 'course'
+  if (final.world === 'course') {
+    el('feedback-title').textContent = final.outcome === 'finished' ? 'Pysäköinti onnistui' : 'Harjoitus jäi kesken'
+    el('feedback-body').textContent = final.contact === 'cone' ? 'Auto osui kartioon.' :
+      final.contact === 'edge' ? 'Auto osui radan reunaan.' : final.outcome === 'finished'
+      ? 'Pysäytit auton keltaiseen ruutuun, peruutit siniseen ruutuun ja valitsit pysäköintivaihteen.'
+      : 'Harjoituksen kolmen minuutin ajoaika päättyi.'
+    el('feedback-tip').textContent = final.contact ? 'Tarkista uusinnasta auton asento. Kokeile samaa kohtaa pienemmällä nopeudella.' : ''
+    return
+  }
   const conflict = final.eventTick !== null
   const completed = final.outcome === 'finished'
   el('feedback-title').textContent = conflict ? yieldRight.title : completed ? 'Tilaa oikealta tulevalle' : 'Harjoitus jäi kesken'
@@ -26,7 +36,7 @@ export function feedback(final: State) {
 }
 
 export function createReview(redraw: () => void) {
-  let frames: State[] = []
+  let frames: Session[] = []
   let position = 0
   let playing = false
   let driver = false

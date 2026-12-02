@@ -6,6 +6,8 @@ Ajon päätyttyä voit avata oman uusintasi, vaihtaa yläkuvan ja ohjaamon väli
 
 Ohjaamossa on kolme reaaliaikaista peiliä. Pidä painettuna näppäintä 1, 2 tai 3 tarkistaaksesi vasemman sivupeilin, taustapeilin tai oikean sivupeilin. Q ja E näyttävät näkymän olan yli. Uusinnan katsehavaintovalikko siirtää suoraan tallennettuun tarkistukseen. Peilien kevyt asetus puolittaa kuvien leveyden ja päivitystiheyden.
 
+Harjoitusvalinnan **Liikkeellelähtö ja peruutus** avaa suljetun radan. A ja D ohjaavat. Pidä pysähdyksissä jarrua painettuna ja käytä numeronäppäimiä 5 (P), 6 (R), 7 (N) tai 8 (D). Pysähdy ensin keltaiseen ruutuun, peruuta kokonaan siniseen ruutuun ja valitse P. Voit tarkistaa ajolinjasi ja peilihavainnot uusinnasta.
+
 ## Kehitys
 
 Asenna Node.js 24 ja aja projektihakemistossa:
@@ -25,6 +27,7 @@ Playwright CLI:llä voi toistaa selaintestin kehityspalvelinta vasten. Testi aja
 playwright-cli open http://localhost:5173 --browser=msedge
 playwright-cli run-code --filename tests/browser-flow.js
 playwright-cli run-code --filename tests/browser-mirrors.js
+playwright-cli run-code --filename tests/browser-practice.js
 playwright-cli run-code --filename tests/browser-performance.js
 playwright-cli close
 ```

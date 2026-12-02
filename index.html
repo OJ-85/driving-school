@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#172d29">
   <link rel="icon" href="/ajovuoro.svg" type="image/svg+xml">
-  <title>Ajovuoro · Risteysharjoitus</title>
+  <title>Ajovuoro · Ajoharjoitukset</title>
 </head>
 <body>
   <header>
@@ -13,7 +13,7 @@
     <span class="header-label">Ajosimulaattori</span>
   </header>
   <main>
-    <section class="viewport" aria-label="Risteyksen 3D-näkymä">
+    <section class="viewport" aria-label="Harjoituksen 3D-näkymä">
       <canvas aria-label="Koivukadun ja Lehmustien risteys"></canvas>
       <div id="mirrors" role="group" aria-label="Ohjaamon peilit" hidden>
         <div class="mirror left" id="mirror-left"><span>Vasen sivupeili</span></div>
@@ -21,17 +21,20 @@
         <div class="mirror right" id="mirror-right"><span>Oikea sivupeili</span></div>
       </div>
       <span id="gaze" hidden></span>
-      <div class="location"><span class="pin" aria-hidden="true"></span> Koivula <span class="divider">/</span> Koivukatu</div>
+      <div class="location"><span class="pin" aria-hidden="true"></span> Koivula <span class="divider">/</span> <span id="place">Koivukatu</span></div>
       <div id="cockpit" hidden aria-hidden="true"><div class="wheel"></div></div>
-      <div class="instrument" hidden><span id="speed">0</span><small>km/h</small></div>
+      <div class="instrument" hidden><strong id="gear" aria-label="Vaihde" hidden>P</strong><span id="speed">0</span><small>km/h</small></div>
       <div id="scene-error" role="alert" hidden>3D-näkymän avaaminen epäonnistui. Käytä WebGL2:ta tukevaa selainta ja ota laitteistokiihdytys käyttöön.</div>
     </section>
     <aside aria-label="Harjoituksen ohjeet">
+      <div id="exercise-picker"><label for="exercise">Valitse harjoitus</label>
+        <select id="exercise"><option value="koivula-right">Tasa-arvoinen risteys</option><option value="koivula-practice">Liikkeellelähtö ja peruutus</option></select>
+      </div>
       <div class="section-label"><b aria-hidden="true"></b><span id="stage">Risteysharjoitus</span></div>
       <h1 id="title">Tasa-arvoinen risteys</h1>
       <p class="lead" id="description">Aja Koivukatua suoraan risteyksen yli. Tarkkaile sivukatuja ja sovita nopeutesi tilanteeseen.</p>
       <div id="details" class="details">
-        <div><span>Ympäristö</span><strong>Asuntoalue</strong></div>
+        <div><span>Ympäristö</span><strong id="environment">Asuntoalue</strong></div>
         <div><span>Olosuhteet</span><strong>Kesä · kuiva tie</strong></div>
       </div>
       <section id="feedback" hidden>
@@ -41,7 +44,7 @@
         <a id="source" target="_blank" rel="noopener"></a>
       </section>
       <section id="replay-tools" aria-label="Uusinnan hallinta" hidden>
-        <div class="legend"><span><i></i>Oma auto</span><span><i></i>Oikealta tullut</span></div>
+        <div class="legend"><span><i></i>Oma auto</span><span id="other-car"><i></i>Oikealta tullut</span></div>
         <label for="timeline">Ajon aikajana</label>
         <output id="timestamp" for="timeline"></output>
         <input id="timeline" type="range" min="0" step="1" value="0">
@@ -57,6 +60,7 @@
         <button id="review" type="button" hidden>Katso uusinta</button>
         <button id="sample" class="secondary" type="button" hidden>Katso esimerkkivirhe</button>
         <button id="primary" type="button">Aloita harjoitus</button>
+        <button id="leave" type="button" class="secondary" hidden>Palaa harjoitusvalintaan</button>
       </div>
       <section id="controls" aria-labelledby="control-title">
         <h2 id="control-title">Ajohallinta</h2>
@@ -64,11 +68,13 @@
           <div><dt>Kaasu</dt><dd><kbd>↑</kbd></dd></div>
           <div><dt>Jarru</dt><dd><kbd>↓</kbd></dd></div>
           <div><dt>Katso sivuille</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd></div>
+          <div id="steer-keys" hidden><dt>Ohjaa</dt><dd><kbd>A</kbd> <kbd>D</kbd></dd></div>
+          <div id="gear-keys" hidden><dt>Vaihde P / R / N / D</dt><dd><kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd></dd></div>
           <div><dt>Tarkista peilit</dt><dd><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dd></div>
           <div><dt>Katso olan yli</dt><dd><kbd>Q</kbd> <kbd>E</kbd></dd></div>
           <div><dt>Tauko</dt><dd><kbd>Esc</kbd></dd></div>
         </dl>
-        <p>Harjoituksessa auto seuraa omaa kaistaansa. Käytä ajamiseen näppäimistöä.</p>
+        <p id="control-note">Harjoituksessa auto seuraa omaa kaistaansa. Käytä ajamiseen näppäimistöä.</p>
         <label for="mirror-quality">Peilien tarkkuus ja päivitys</label>
         <select id="mirror-quality"><option value="standard">Tavallinen · 20 Hz</option><option value="low">Kevyt · 10 Hz</option></select>
       </section>

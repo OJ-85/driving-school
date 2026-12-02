@@ -1,0 +1,11 @@
+{
+  "id": "koivula-practice",
+  "title": "Liikkeellelähtö ja peruutus",
+  "width": 30,
+  "length": 48,
+  "spawn": { "x": 0, "z": 17 },
+  "stopBay": { "x": 0, "z": -10, "width": 5, "length": 10 },
+  "reverseBay": { "x": 0, "z": 6, "width": 5, "length": 9 },
+  "cones": [[-3.5,-15],[3.5,-15],[-3.5,-5],[3.5,-5],[-3.5,2],[3.5,2],[-3.5,10],[3.5,10],[-9,-9],[-7,-1],[-9,7],[9,0]],
+  "timeLimitSeconds": 180
+}
