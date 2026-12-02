@@ -8,6 +8,8 @@ Ohjaamossa on kolme reaaliaikaista peiliä. Pidä painettuna näppäintä 1, 2 t
 
 Harjoitusvalinnan **Liikkeellelähtö ja peruutus** avaa suljetun radan. A ja D ohjaavat. Pidä pysähdyksissä jarrua painettuna ja käytä numeronäppäimiä 5 (P), 6 (R), 7 (N) tai 8 (D). Pysähdy ensin keltaiseen ruutuun, peruuta kokonaan siniseen ruutuun ja valitse P. Voit tarkistaa ajolinjasi ja peilihavainnot uusinnasta.
 
+**Liikkeellelähtö tien reunasta** alkaa Koivukadun pysäköintitaskusta. Tarkista peili ja vasen katve, näytä vasenta vilkkua Z-näppäimellä ja valitse sopiva väli takaa tulevaan autoon. Ohjaa A- ja D-näppäimillä. X näyttää oikeaa vilkkua. Saman vilkkunäppäimen uusi painallus sammuttaa vilkun. Lähdön palaute erittelee havainnoinnin, suuntamerkin ja liikenteen häiriöt. Uusinnassa voit valita tapahtuman kellonajan.
+
 ## Kehitys
 
 Asenna Node.js 24 ja aja projektihakemistossa:
@@ -28,6 +30,7 @@ playwright-cli open http://localhost:5173 --browser=msedge
 playwright-cli run-code --filename tests/browser-flow.js
 playwright-cli run-code --filename tests/browser-mirrors.js
 playwright-cli run-code --filename tests/browser-practice.js
+playwright-cli run-code --filename tests/browser-departure.js
 playwright-cli run-code --filename tests/browser-performance.js
 playwright-cli close
 ```

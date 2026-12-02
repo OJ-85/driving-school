@@ -1,0 +1,30 @@
+import { scenario } from '../sim/intersection'
+import { course } from '../sim/practice'
+import { departure, type DepartureState } from '../sim/departure'
+
+export const exercises = {
+  street: {
+    id: scenario.id, title: scenario.title, kind: 'Risteysharjoitus', place: scenario.street, area: 'Asuntoalue',
+    scene: 'Koivukadun ja Lehmustien risteys', brief: 'Aja Koivukatua suoraan risteyksen yli. Tarkkaile sivukatuja ja sovita nopeutesi tilanteeseen.',
+    finished: 'Risteys ylitetty', collision: 'Törmäys risteyksessä',
+    review: 'Keltainen auto on sinun. Sininen auto saapuu Koivukadulle oikealta.', other: 'Oikealta tullut',
+  },
+  course: {
+    id: course.id, title: course.title, kind: 'Käsittelyharjoitus', place: 'Harjoitusrata', area: 'Suljettu harjoitusrata',
+    scene: 'Suljettu harjoitusrata', brief: 'Aja keltaiseen ruutuun ja pysähdy. Peruuta sitten siniseen ruutuun ja valitse P.',
+    finished: 'Rata suoritettu', collision: 'Osuma radalla', review: 'Tarkastele ajolinjaa ja auton sijaintia pysäytys- ja peruutusruuduissa.', other: '',
+  },
+  departure: {
+    id: departure.id, title: departure.title, kind: 'Liikkeellelähtö', place: 'Koivukatu', area: 'Asuntoalue',
+    scene: 'Koivukadun pysäköintitasku', brief: departure.brief, finished: 'Ajokaistalle liitytty', collision: 'Osuma lähdössä',
+    review: 'Keltainen auto lähtee taskusta. Sininen auto lähestyy takaa samaa ajokaistaa.', other: 'Takaa tullut',
+  },
+}
+
+export function departureCue(s: DepartureState) {
+  if (s.movingSince === null) return 'Tarkista takaa tulevat ja katve. Näytä vasenta vilkkua ennen lähtöä.'
+  const desired = Math.max(-0.3, Math.min(0.3, (departure.traffic.x - s.x) * 0.24))
+  if (s.heading > desired + 0.07) return 'Ohjaa vasemmalle (A) kohti oikean ajokaistan keskiosaa.'
+  if (s.heading < desired - 0.07) return 'Ohjaa oikealle (D) ja suorista auto ajokaistan suuntaiseksi.'
+  return 'Vapauta ohjausnäppäin ja jatka rauhallisesti eteenpäin.'
+}

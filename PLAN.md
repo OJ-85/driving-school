@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Liikkeellelähtö tien reunasta (MVP-skenaario 1, 2.4 ja osat 7.5–7.6).** Koivukadun pysäköintitaskusta lähdetään muun liikenteen sekaan. Peli seuraa peiliä, vasenta katvetta, vilkun käyttöä sekä takaa tulevan auton jarrutusta ja mahdollista törmäystä. Kirjattuihin tapahtumiin voi siirtyä uusinnassa. Säännöt viittaavat tieliikennelain 35 ja 48 §:ään. Liikenneopettajan sisällöntarkistus on avoin.
+
 **Suljetun radan ensimmäinen käsittelyharjoitus (2.1, 2.2, 2.3, 4.3 ja osa 9.3).** Pelaaja lähtee P-asennosta, ohjaa, pysähtyy merkittyyn ruutuun, peruuttaa toiseen ruutuun ja pysäköi. Radan reunat ja kartiot rajaavat ajotilaa. Syötteistä toistuvat ajolinja, vaihde ja havainnot. Muiden käsittelytuntien sisältö ja laajempi törmäysmalli ovat vielä avoinna.
 
 **Ohjaamon havainnointi (3.2, 3.3, 3.5).** Kolme erikseen renderöityä peiliä, molemmat olkatarkistukset sekä katseen aikaleimat ovat mukana risteysharjoituksessa ja uusinnassa. Chrome-mittauksessa 2.12.2026 Intel UHD Graphics -koneella 1280 × 720 pikselin pelinäkymä saavutti 60 fps molemmilla peiliasetuksilla (95. prosenttipiste 17 ms). Mittaus kesti viisi sekuntia asetusta kohden pelaajan jarruttaessa ja poikittaisliikenteen jatkaessa ajoa. Chromebookin ja laajemman liikennemaailman mittaukset ovat vielä avoinna.
