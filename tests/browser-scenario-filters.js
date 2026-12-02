@@ -14,6 +14,7 @@ async root => {
     const anticipation = 'Liikennetilanteiden ennakointi ja hallinta'
     const self = 'Oman toiminnan hallinta'
 
+    await exercise.waitFor()
     const all = await ids()
     await page.getByText('Suodata harjoituksia', {exact:true}).click()
     await topic.selectOption('Suojatieharjoitus')

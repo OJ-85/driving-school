@@ -1,3 +1,4 @@
+import { junctionFile } from '../content/road-scenarios'
 import { junctions, scenario, type State } from '../sim/intersection'
 import { course, drills, type PracticeState } from '../sim/practice'
 import { narrowStreet, narrowStreetSteering, behindParkedRow, approachingLastCar, shouldWaitForOncoming, type NarrowStreetState } from '../sim/narrow-street'
@@ -25,8 +26,8 @@ export const exercises = {
     review: 'Tarkista nopeutesi rajoitusmerkin ja koulun portin kohdalla.', other: '',
   },
   street: {
-    id: scenario.id, title: scenario.title, kind: 'Risteysharjoitus', place: scenario.street, area: 'Asuntoalue',
-    scene: 'Koivukadun ja Lehmustien risteys', brief: 'Aja Koivukatua suoraan risteyksen yli. Tarkkaile sivukatuja ja sovita nopeutesi tilanteeseen.',
+    id: scenario.id, title: scenario.title, kind: 'Risteysharjoitus', place: junctionFile.map.street, area: 'Asuntoalue',
+    scene: 'Koivukadun ja Lehmustien risteys', brief: scenario.brief,
     finished: 'Risteys ylitetty', collision: 'Törmäys risteyksessä',
     review: 'Keltainen auto on sinun. Sininen auto saapuu Koivukadulle oikealta.', other: 'Oikealta tullut',
   },
@@ -66,18 +67,18 @@ export const exercises = {
   },
 }
 
-const junctionLessons = Object.fromEntries(Object.entries(junctions).map(([key, data]) => [key, {
+const junctionLessons = Object.fromEntries(Object.entries(junctions).filter(([key]) => key !== 'right').map(([key, data]) => [key, {
   ...exercises.street, id: data.id, title: data.title, brief: data.brief,
   review: data.traffic.length ? 'Tarkastele lähestymistäsi ja risteävien autojen ajolinjoja.' : 'Tarkastele sivukatujen havaintoja ennen risteykseen ajoa.',
   other: data.traffic.length ? 'Risteävä liikenne' : '',
 }]))
 export function crossingLesson(key: Crossing) {
-  const data = crossings[key]
+  const data = crossings.scenarios[key]
   return {
-    ...exercises.street, id: data.id, title: data.title, brief: data.brief, kind: 'Suojatieharjoitus',
+    ...exercises.street, id: data.id, title: data.title, brief: data.brief, kind: 'Suojatieharjoitus', place: crossings.map.street,
     scene: 'Koivukadun suojatie', finished: 'Suojatie ohitettu', collision: 'Osuma suojatiellä',
     review: 'Seuraa jalankulkijaa ja vertaa hänen sijaintiaan auton keulaan kummastakin kuvakulmasta.',
-    other: key === 'screened' ? 'Pysähtynyt pakettiauto' : '',
+    other: data.stoppedVan ? 'Pysähtynyt pakettiauto' : '',
   }
 }
 export function practiceLesson(drill: PracticeState['drill']) {
@@ -86,11 +87,11 @@ export function practiceLesson(drill: PracticeState['drill']) {
   return { ...exercises.course, id, title, brief, finished: drill === 'inspection' ? 'Lähtötarkastus päättynyt' : 'Rata suoritettu',
     review: drill === 'inspection' ? 'Seuraa ohjaamon säätöjä ja peilien tarkistuksia aikajanalla.' : 'Tarkastele ajolinjaa ja pysähtymispaikkaa radalla.' }
 }
-export const exerciseChoices = [...Object.values(exercises), ...Object.values(junctionLessons), crossingLesson('walking'), crossingLesson('screened'),
+export const exerciseChoices = [...Object.values(exercises), ...Object.values(junctionLessons), ...Object.keys(crossings.scenarios).map(key => crossingLesson(key as Crossing)),
   ...Object.keys(drills).map(key => practiceLesson(key as keyof typeof drills))]
 
 export function crossingCue(s: CrossingState) {
-  const screened = s.crossing === 'screened'
+  const screened = crossings.scenarios[s.crossing].stoppedVan
   const distance = Math.ceil(s.z - 2.2 - (screened ? vanFront : crossingEdge))
   if (screened && s.stoppedBeside) return 'Pysähdys kirjattu. Tarkista suojatie ja anna jalankulkijalle tilaa.'
   if (distance <= 0) return 'Seuraa jalankulkijaa myös suojatien kohdalla.'

@@ -1,21 +1,86 @@
 {
-  "walking": {
-    "id": "koivula-pedestrian", "title": "Jalankulkija lähestyy suojatietä",
-    "brief": "Lähesty Koivukadun suojatietä. Oikealta kävelevä jalankulkija on menossa kadun yli.",
-    "startX": 6.1
+  "formatVersion": 1,
+  "map": {
+    "id": "koivula-crosswalk",
+    "street": "Koivukatu",
+    "centerZ": 18,
+    "depth": 3,
+    "vanX": 5.75,
+    "vanZ": 22.65,
+    "vanLength": 5.3
   },
-  "screened": {
-    "id": "koivula-stopped-at-crossing", "title": "Pysähtynyt auto suojatien edessä",
-    "brief": "Oikeanpuoleiselle kaistalle on pysähtynyt pakettiauto suojatien eteen. Lähesty sen rinnalla ja tarkista näkyvyys ennen kuin jatkat.",
-    "startX": 9
+  "weather": "summer-dry",
+  "seed": 85,
+  "spawn": {
+    "x": 1.8,
+    "z": 50,
+    "speed": 5.2
   },
-  "layout": { "centerZ": 18, "depth": 3, "vanX": 5.75, "vanZ": 22.65, "vanLength": 5.3, "playerX": 1.8, "startZ": 50, "finishZ": 7 },
+  "triggers": {
+    "finishZ": 7,
+    "timeLimitSeconds": 90
+  },
+  "scenarios": {
+    "walking": {
+      "id": "koivula-pedestrian",
+      "title": "Jalankulkija lähestyy suojatietä",
+      "brief": "Lähesty Koivukadun suojatietä. Oikealta kävelevä jalankulkija on menossa kadun yli.",
+      "stoppedVan": false,
+      "traffic": [
+        {
+          "kind": "pedestrian",
+          "x": 6.1,
+          "speed": 1.05,
+          "speedSpread": 0.24
+        }
+      ],
+      "goals": {
+        "Muiden huomioiminen": "Annoit jalankulkijalle tilaa suojatiellä."
+      }
+    },
+    "screened": {
+      "id": "koivula-stopped-at-crossing",
+      "title": "Pysähtynyt auto suojatien edessä",
+      "brief": "Oikeanpuoleiselle kaistalle on pysähtynyt pakettiauto suojatien eteen. Lähesty sen rinnalla ja tarkista näkyvyys ennen kuin jatkat.",
+      "stoppedVan": true,
+      "traffic": [
+        {
+          "kind": "pedestrian",
+          "x": 9,
+          "speed": 1.05,
+          "speedSpread": 0.24
+        }
+      ],
+      "goals": {
+        "Muiden huomioiminen": "Annoit jalankulkijalle tilaa suojatiellä.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Pysähdyit näkyvyyttä peittävän auton rinnalle."
+      }
+    }
+  },
   "source": "Tieliikennelaki 729/2018, 27 §",
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "checked": "2026-12-02",
   "rules": {
-    "pass": { "title": "Pysähtynyt auto ohitettiin pysähtymättä", "tip": "Pysähdy viereisen auton kohdalla, varmista näkyvyys suojatielle ja jatka vasta turvallisessa välissä.", "severity": "vakava virhe", "area": "Liikennetilanteiden ennakointi ja hallinta", "section": "27 §, 2 mom." },
-    "yield": { "title": "Jalankulkijan kulku estyi", "tip": "Hidasta ennen suojatietä niin, että jalankulkija voi jatkaa kävelyään esteettä.", "severity": "vakava virhe", "area": "Muiden huomioiminen", "section": "27 §, 1 mom." },
-    "contact": { "title": "Osuma jalankulkijaan", "tip": "Jätä suojatielle tilaa ja seuraa jalankulkijan etenemistä ennen kuin lähdet liikkeelle.", "severity": "vaaratilanne", "area": "Muiden huomioiminen", "section": "27 §, 1 mom." }
+    "pass": {
+      "title": "Pysähtynyt auto ohitettiin pysähtymättä",
+      "tip": "Pysähdy viereisen auton kohdalla, varmista näkyvyys suojatielle ja jatka vasta turvallisessa välissä.",
+      "severity": "vakava virhe",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "section": "27 §, 2 mom."
+    },
+    "yield": {
+      "title": "Jalankulkijan kulku estyi",
+      "tip": "Hidasta ennen suojatietä niin, että jalankulkija voi jatkaa kävelyään esteettä.",
+      "severity": "vakava virhe",
+      "area": "Muiden huomioiminen",
+      "section": "27 §, 1 mom."
+    },
+    "contact": {
+      "title": "Osuma jalankulkijaan",
+      "tip": "Jätä suojatielle tilaa ja seuraa jalankulkijan etenemistä ennen kuin lähdet liikkeelle.",
+      "severity": "vaaratilanne",
+      "area": "Muiden huomioiminen",
+      "section": "27 §, 1 mom."
+    }
   }
 }

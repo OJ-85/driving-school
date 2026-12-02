@@ -1,5 +1,5 @@
 import './style.css'
-import { HZ, lineZ, scenario, type Input } from './sim/intersection'
+import { HZ, junctions, lineZ, type Input } from './sim/intersection'
 import { createStreet } from './view/street'
 import { postedLimit, schoolZone } from './sim/school-zone'
 import { advanceSession, exampleConflict, newRecording, startSession, type Session } from './sim/replay'
@@ -59,7 +59,7 @@ el('sample-voice').addEventListener('click', () => {
 const cabinCheck = createCabinCheck(controls.label)
 const exercise = el('exercise') as HTMLSelectElement
 const picker = createScenarioPicker(exercise, () => { resetDrive(); show('ready') })
-let state = startSession(exercise.value, scenario.seed)
+let state = startSession(exercise.value)
 let exam: ExamStageResult[] | undefined
 let currentAttempt: ExamAttempt | undefined
 const examHistory = createExamHistory()
@@ -248,7 +248,7 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
 }
 
 function resetDrive() {
-  recording = newRecording(scenario.seed, exam ? examStages[exam.length].id : path.taskId ?? exercise.value)
+  recording = newRecording(undefined, exam ? examStages[exam.length].id : path.taskId ?? exercise.value)
   state = startSession(recording.scenarioId, recording.seed)
 }
 el('exam-mode').addEventListener('click', () => {
@@ -371,7 +371,7 @@ function drivingCue(s: Session) {
   if (s.world === 'course') return practiceCue(s)
   if (s.world === 'departure') return departureCue(s, controls.label)
   if (s.world === 'crossing') return crossingCue(s)
-  if (s.junction === 'stop') {
+  if (junctions[s.junction].control === 'B6') {
     if (s.stoppedAtLine) return 'Pysähdys kirjattu. Tarkista molemmat suunnat ja jatka, kun risteys on vapaa.'
     const metres = Math.ceil(s.z - 2.2 - lineZ)
     if (metres > 0) return 'Pysäytä auto viivan kohdalle. Keulasta viivaan ' + metres + ' m.'
@@ -437,7 +437,7 @@ function frame(time: number) {
       }
       accumulator -= 1 / HZ
     }
-    if (state.world === 'exam-road' || !exam && (state.world !== 'street' || state.junction === 'stop')) el('description').textContent = drivingCue(state)
+    if (state.world === 'exam-road' || !exam && (state.world !== 'street' || junctions[state.junction].control === 'B6')) el('description').textContent = drivingCue(state)
     dirty = true
     if (state.outcome === 'driving') {
       sound.drive(state)

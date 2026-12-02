@@ -55,7 +55,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
   }
   if (final.world === 'street' && final.junction !== 'right') {
     const clean = final.outcome === 'finished' && !final.events.length
-    const empty = final.junction === 'empty'
+    const empty = junctions[final.junction].checkBothSides && !final.traffic.length
     el('feedback-title').textContent = clean ? 'Risteyksen ylitys onnistui' : 'Risteyksen palaute'
     el('feedback-body').textContent = clean ? (empty ? 'Tarkistit molemmat sivukadut ja ylitit vapaan risteyksen.'
       : final.stoppedAtLine ? 'Pysähdyit viivan kohdalle ja ylitit risteyksen häiritsemättä liikennettä.'

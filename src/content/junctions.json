@@ -1,25 +1,131 @@
 {
-  "empty": {
-    "id": "koivula-empty", "title": "Tasa-arvoinen risteys ilman liikennettä",
-    "brief": "Tarkista molemmat sivukadut ja aja suoraan, kun risteys on vapaa.",
-    "control": "equal", "traffic": [], "obstructed": false,
-    "source": "Tieliikennelaki 729/2018, 24 §", "sourceChecked": "2026-12-02"
+  "formatVersion": 1,
+  "map": {
+    "id": "koivula-junction",
+    "street": "Koivukatu",
+    "entryZ": 4.1,
+    "lineZ": 5.5
   },
-  "yield": {
-    "id": "koivula-yield", "title": "Kärkikolmio vilkkaalla kadulla",
-    "brief": "Koivukadulla on kärkikolmio. Tarkkaile risteävää liikennettä molemmista suunnista ja ylitä Lehmustie sopivassa välissä.",
-    "control": "B5", "obstructed": false,
-    "traffic": [
-      { "x": -26, "z": 1.8, "speed": 8 }, { "x": 38, "z": -1.8, "speed": 8.2 },
-      { "x": -63, "z": 1.8, "speed": 8 }, { "x": 78, "z": -1.8, "speed": 8.2 }
-    ],
-    "source": "Tieliikennelaki 729/2018, liite 3.2, B5 ja liite 4.2, L2", "sourceChecked": "2026-12-02"
+  "weather": "summer-dry",
+  "seed": 85,
+  "spawn": {
+    "x": 1.8,
+    "z": 32,
+    "speed": 5.2
   },
-  "stop": {
-    "id": "koivula-stop", "title": "STOP ja näkemäeste",
-    "brief": "Kulman aita peittää näkyvyyttä vasemmalle. Pysäytä auto pysäytysviivan kohdalle, varmista vapaa väli ja jatka suoraan.",
-    "control": "B6", "obstructed": true,
-    "traffic": [{ "x": -45, "z": 1.8, "speed": 7.8 }, { "x": 73, "z": -1.8, "speed": 8 }],
-    "source": "Tieliikennelaki 729/2018, liite 3.2, B6 ja liite 4.2, L1", "sourceChecked": "2026-12-02"
+  "triggers": {
+    "finishZ": -17,
+    "timeLimitSeconds": 90
+  },
+  "scenarios": {
+    "right": {
+      "id": "koivula-right",
+      "title": "Tasa-arvoinen risteys",
+      "brief": "Aja Koivukatua suoraan risteyksen yli. Tarkkaile sivukatuja ja sovita nopeutesi tilanteeseen.",
+      "control": "equal",
+      "obstructed": false,
+      "traffic": [
+        {
+          "kind": "car",
+          "x": 35,
+          "z": -1.8,
+          "speed": 7.8,
+          "spawnSpread": 2
+        }
+      ],
+      "source": "Tieliikennelaki 729/2018, 24 §",
+      "sourceChecked": "2026-12-02",
+      "checkBothSides": false,
+      "goals": {
+        "Muiden huomioiminen": "Risteävä liikenne pääsi etenemään esteettä."
+      }
+    },
+    "empty": {
+      "id": "koivula-empty",
+      "title": "Tasa-arvoinen risteys ilman liikennettä",
+      "brief": "Tarkista molemmat sivukadut ja aja suoraan, kun risteys on vapaa.",
+      "control": "equal",
+      "traffic": [],
+      "obstructed": false,
+      "source": "Tieliikennelaki 729/2018, 24 §",
+      "sourceChecked": "2026-12-02",
+      "checkBothSides": true,
+      "goals": {
+        "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit molemmat sivukadut ennen ylitystä."
+      }
+    },
+    "yield": {
+      "id": "koivula-yield",
+      "title": "Kärkikolmio vilkkaalla kadulla",
+      "brief": "Koivukadulla on kärkikolmio. Tarkkaile risteävää liikennettä molemmista suunnista ja ylitä Lehmustie sopivassa välissä.",
+      "control": "B5",
+      "obstructed": false,
+      "traffic": [
+        {
+          "kind": "car",
+          "x": -26,
+          "z": 1.8,
+          "speed": 8,
+          "spawnSpread": 2
+        },
+        {
+          "kind": "car",
+          "x": 38,
+          "z": -1.8,
+          "speed": 8.2,
+          "spawnSpread": 2
+        },
+        {
+          "kind": "car",
+          "x": -63,
+          "z": 1.8,
+          "speed": 8,
+          "spawnSpread": 2
+        },
+        {
+          "kind": "car",
+          "x": 78,
+          "z": -1.8,
+          "speed": 8.2,
+          "spawnSpread": 2
+        }
+      ],
+      "source": "Tieliikennelaki 729/2018, liite 3.2, B5 ja liite 4.2, L2",
+      "sourceChecked": "2026-12-02",
+      "checkBothSides": false,
+      "goals": {
+        "Muiden huomioiminen": "Risteävä liikenne pääsi etenemään esteettä."
+      }
+    },
+    "stop": {
+      "id": "koivula-stop",
+      "title": "STOP ja näkemäeste",
+      "brief": "Kulman aita peittää näkyvyyttä vasemmalle. Pysäytä auto pysäytysviivan kohdalle, varmista vapaa väli ja jatka suoraan.",
+      "control": "B6",
+      "obstructed": true,
+      "traffic": [
+        {
+          "kind": "car",
+          "x": -45,
+          "z": 1.8,
+          "speed": 7.8,
+          "spawnSpread": 2
+        },
+        {
+          "kind": "car",
+          "x": 73,
+          "z": -1.8,
+          "speed": 8,
+          "spawnSpread": 2
+        }
+      ],
+      "source": "Tieliikennelaki 729/2018, liite 3.2, B6 ja liite 4.2, L1",
+      "sourceChecked": "2026-12-02",
+      "checkBothSides": false,
+      "goals": {
+        "Muiden huomioiminen": "Risteävä liikenne pääsi etenemään esteettä.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Pysähdyit STOP-viivan kohdalla."
+      }
+    }
   }
 }

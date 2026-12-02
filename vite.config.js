@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
+// Reject invalid bundled scenarios before starting the dev server or producing a release.
+import './src/content/road-scenarios.ts'
 
 export default defineConfig({
   plugins: [{

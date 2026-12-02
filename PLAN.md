@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Resurssien lataus ja välimuisti (1.4).** Latausnäkymä näkyy ennen ajonäkymän käynnistymistä. Latausvirheestä voi yrittää uudelleen. Tuotantoversio tallentaa käytetyt pelitiedostot, törmäysmoottorin ja puheohjeet julkaisukohtaiseen välimuistiin. Tyhjällä selainprofiililla, välimuistit pois käytöstä ja 20 Mbit/s yhteysnopeudella ensimmäinen ajettava risteys siirsi 1,50 Mt. Chrome saavutti ajotilan 2,96 sekunnissa ja Edge 3,07 sekunnissa. Seuraava viipale yhtenäistää skenaarioiden tiedostomuodon ja tarkistaa sisällön ennen ajoa (1.5).
+**Risteysten ja suojateiden skenaariotiedostot (osa 1.5).** Neljä risteystä ja kaksi suojatietä jakavat versioidun tiedostomuodon. Kartta ja keli, lähtötila, liikenne, tavoitteet sekä päättymisehdot tarkistetaan ennen käynnistystä ja julkaisukäännöstä. Harjoitusvalikko, simulaatio, arviointi ja uusinta käyttävät samoja määrittelyjä. Seuraava viipale laajentaa muodon ohjattaviin katuajoharjoituksiin.
+
+**Resurssien lataus ja välimuisti (1.4).** Latausnäkymä näkyy ennen ajonäkymän käynnistymistä. Latausvirheestä voi yrittää uudelleen. Tuotantoversio tallentaa käytetyt pelitiedostot, törmäysmoottorin ja puheohjeet julkaisukohtaiseen välimuistiin. Tyhjällä selainprofiililla, välimuistit pois käytöstä ja 20 Mbit/s yhteysnopeudella ensimmäinen ajettava risteys siirsi 1,50 Mt. Chrome saavutti ajotilan 2,96 sekunnissa ja Edge 3,07 sekunnissa.
 
 **Risteävä liikenne ja suojatiet (osa 1.3).** Rapier tarkistaa poikittain ajavan auton korin ja jalankulkijan 25 cm:n säteisen törmäysalueen. Henkilön kosketus auton kulmaan ratkaistaan samalla tavalla avoimella suojatiellä, pysähtyneen auton vieressä ja koereitillä. Uusinta kertoo risteävän auton ja tulosuunnan. Uudet ajot käyttävät näissä tilanteissa tallenneversiota 3. Versiot 1 ja 2 säilyttävät aiemmat osumahetket.
 
