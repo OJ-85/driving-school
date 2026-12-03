@@ -60,6 +60,15 @@
     "source": "Tieliikennelaki 729/2018, 27 ja 29 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   },
   {
+    "id": "peltotie-jarrutus-1", "title": "Edellä ajavan jarruvalot",
+    "scenarioId": "peltotie-sudden-stop", "version": 2, "seed": 85,
+    "start": 140, "onset": 240, "deadline": 300,
+    "cue": "Seuraa sinisen auton perää. Merkitse hetki, jolloin sen jarruvalot syttyvät.",
+    "runs": [{ "ticks": 40, "gas": true }, { "ticks": 214 }, { "ticks": 166, "brake": true }],
+    "explanation": "Edellä ajava jarrutti voimakkaasti ja pysähtyi omalle kaistalle. Kuljettaja hidasti jarruvalojen sytyttyä, ja autojen väliin jäi pysähtymistilaa.",
+    "source": "Tieliikennelaki 729/2018, 20 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
     "id": "lehmustie-vasen-1", "title": "Kääntyminen Lehmustielle vasemmalle",
     "scenarioId": "koivula-left-turn", "version": 7, "seed": 85,
     "start": 180, "onset": 302, "deadline": 402,

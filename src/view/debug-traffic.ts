@@ -68,7 +68,12 @@ export function debugTraffic(s: Session) {
       ruralTraffic(s,200).forEach((a,i)=>car('Vastaantuleva '+(i+1),a.x,a.z,Math.sin(a.heading),-Math.cos(a.heading),a.speed,false))
       break
     case 'overtaking':
-      car('Hitaampi auto',overtaking.spawn.x,s.lead.z,0,-1,s.lead.speed,s.lead.braking)
+      if (s.hardBrake && s.tick >= s.hardBrake.startTick && s.tick < s.hardBrake.releaseTick) {
+        const {x}=overtaking.spawn
+        const stoppingDistance=s.lead.speed**2/(2*s.hardBrake.deceleration)
+        add('Edellä ajava auto',s.lead.speed>0 ? 'Jarruttaa voimakkaasti' : 'Pysähtynyt',{x,z:s.lead.z},
+          [{x,z:s.lead.z-stoppingDistance}],true)
+      } else car(s.hardBrake ? 'Edellä ajava auto' : 'Hitaampi auto',overtaking.spawn.x,s.lead.z,0,-1,s.lead.speed,s.lead.braking)
       s.oncoming.forEach((a,i)=>car('Vastaantuleva '+(i+1),-overtaking.spawn.x,a.z,0,1,a.speed,a.braking))
       break
     case 'rural-entry':

@@ -834,6 +834,15 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     return pair
   })
   const other = car(0x407b9c)
+  const leadBrakeLights = new T.Group()
+  const redLens = new T.MeshBasicMaterial({color:0xff3020})
+  for (const x of [-0.65, 0.65, 0]) {
+    const center = x === 0
+    const lens = new T.Mesh(new T.BoxGeometry(center ? 0.55 : 0.38, center ? 0.09 : 0.18, 0.035), redLens)
+    lens.position.set(x, center ? 1.28 : 0.76, center ? 1.42 : 2.25)
+    leadBrakeLights.add(lens)
+  }
+  other.add(leadBrakeLights)
   const trafficModels = [other]
   function showCar(i: number, x: number, z: number, rotation: number) {
     while (trafficModels.length <= i) {
@@ -863,6 +872,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (rain && !shower) shower = createRain(scene)
     shower?.update(rain,state,state.tick,view === 'driver')
     const time = rain ? 'rain' : state.world === 'night-road' ? 'night' : state.world === 'crossing' ? crossingConditions(crossings.scenarios[state.crossing]) : 'day'
+    leadBrakeLights.visible = state.world === 'overtaking' && !!state.hardBrake && state.lead.braking
     const longSight = state.world === 'rural-tour' || state.world === 'overtaking' || state.world === 'signposted'
     camera.far = longSight ? 1200 : 350
     lightStreet(time,state,state.world === 'night-road' ? state.highBeam : undefined, longSight, view === 'driver')

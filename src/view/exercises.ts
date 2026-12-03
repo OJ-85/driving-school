@@ -185,6 +185,11 @@ export function junctionLesson(state: State) {
 export function overtakingCue(s:OvertakingState,key:KeyLabel = defaultLabel) {
   const steer=overtakingSteering(s)
   const hint=steer<0 ? `Ohjaa vasemmalle (${key('steerLeft')}).` : steer>0 ? `Ohjaa oikealle (${key('steerRight')}).` : 'Pidä pyörät suorassa.'
+  if (s.hardBrake) {
+    if (s.tick < s.hardBrake.startTick) return 'Seuraa edellä ajavaa autoa ja pidä riittävä turvaväli.'
+    if (s.tick < s.hardBrake.releaseTick) return 'Edellä ajavan jarruvalot palavat. Sovita nopeutesi ja jätä tilaa.'
+    return 'Edellä ajava jatkaa matkaa. Säilytä turvaväli omalla kaistallasi.'
+  }
   if (s.solid) return hint+' Kohtaa vastaantulijat sulkuviivan oikealla puolella. Säilytä turvaväli.'
   if (s.passed) return hint+' Jatka omalla kaistalla ja seuraa nopeutta.'
   if (s.phase==='returning') return hint+' Suorista omalle kaistalle.'

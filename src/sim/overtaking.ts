@@ -20,6 +20,8 @@ export interface OvertakingState extends DriveFrame,Vehicle,Indicators {
   backMirror:number|null
   overLimitTicks:number
   followingTicks:number
+  hardBrake?: { startTick:number, releaseTick:number, deceleration:number, finishZ:number }
+  gapAtBrake?:number
   lead:Actor
   oncoming:Actor[]
   events:ReadonlyArray<{tick:number,rule:Rule}>
@@ -30,7 +32,10 @@ export function startOvertaking(seed:number,variant:FileVariant<typeof overtakin
     random=(Math.imul(random,1664525)+1013904223)>>>0
     return {z:a.z-a.spread*random/2**32,speed:a.speed,cruise:a.speed,braking:false}
   })
-  return {world:'overtaking',scenarioId:variant.id,...overtaking.spawn,heading:0,gear:'D',steering:0,pedal:0,brake:0,
+  const stop = 'hardBrake' in variant ? variant.hardBrake : undefined
+  const startTick = stop ? Math.round(stop.afterSeconds*HZ) : 0
+  return { ...(stop && {hardBrake:{startTick, releaseTick:startTick + Math.ceil(lead.speed/stop.deceleration*HZ) +
+    Math.round(stop.holdSeconds*HZ), deceleration:stop.deceleration, finishZ:stop.finishZ}}),world:'overtaking',scenarioId:variant.id,...overtaking.spawn,heading:0,gear:'D',steering:0,pedal:0,brake:0,
     signal:'off',cancellationArmed:false,tick:0,gaze:'forward',phase:'home',solid:variant.solid,passed:false,reachedLeft:false,
     leftMirror:null,leftShoulder:null,backMirror:null,overLimitTicks:0,followingTicks:0,lead,oncoming,events:[],eventTick:null,outcome:'driving'}
 }
@@ -90,15 +95,17 @@ export function stepOvertaking(prev:OvertakingState,input:Input):OvertakingState
     if (!(phase==='outbound' && lights.signal==='right' && car.steering<0.05)) record('signal')
   }
 
-  const nextActor=(actor:Actor,braking:boolean,direction:number)=>{
-    const speed=braking ? Math.max(0,actor.speed-4.8/HZ) : Math.min(actor.cruise,actor.speed+1.6/HZ)
+  const nextActor=(actor:Actor,braking:boolean,direction:number,deceleration=4.8)=>{
+    const speed=braking ? Math.max(0,actor.speed-deceleration/HZ) : Math.min(actor.cruise,actor.speed+1.6/HZ)
     return {...actor,z:actor.z+direction*speed/HZ,speed,braking}
   }
   const speedAlong=car.speed*cos, aftGap=prev.lead.z-car.z-halfZ-2.2
   const inLeadPath=Math.abs(car.x-laneX)<halfX+0.9
   const rearClosing=prev.lead.speed-speedAlong
   const leadBrakes=inLeadPath && aftGap>=0 && rearClosing>0 && aftGap<1+rearClosing*0.8+rearClosing**2/9.6
-  const lead=nextActor(prev.lead,leadBrakes,-1)
+  const stop=prev.hardBrake
+  const scripted=stop !== undefined && tick>=stop.startTick && tick<stop.releaseTick
+  const lead=nextActor(prev.lead,leadBrakes || scripted,-1,scripted ? stop.deceleration : 4.8)
   if (inLeadPath && phase==='returning' && aftGap>=0 && aftGap < triggers.returnSeconds*lead.speed) record('returnGap')
   if (phase==='returning' && homeLane) {
     passed=reachedLeft && aftGap>0
@@ -123,8 +130,9 @@ export function stepOvertaking(prev:OvertakingState,input:Input):OvertakingState
     record('contact'); outcome='collision'
   } else if (Math.abs(car.x)+halfX > map.roadHalfWidth || car.z+halfZ >= map.southZ) {
     record('edge'); outcome='off-route'
-  } else if (car.z<=triggers.finishZ) outcome=homeLane && (prev.solid ? frontGap>=0 : passed) ? 'finished' : 'off-route'
+  } else if (car.z<=(stop?.finishZ ?? triggers.finishZ)) outcome=homeLane && (prev.solid ? frontGap>=0 : passed) ? 'finished' : 'off-route'
   else if (tick>=HZ*triggers.timeLimitSeconds) outcome='timeout'
   return {...prev,...car,...lights,tick,gaze,phase,reachedLeft,passed,leftMirror,leftShoulder,backMirror,followingTicks,overLimitTicks,
+    ...(tick===stop?.startTick && inLeadPath && frontGap>=0 && {gapAtBrake:frontGap}),
     lead,oncoming,events,eventTick:events[0]?.tick ?? null,outcome}
 }

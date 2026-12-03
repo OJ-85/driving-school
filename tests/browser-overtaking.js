@@ -79,6 +79,42 @@ async root => {
       if(tick <= (eventTicks.at(-1) ?? 0)) throw Error('Replay events out of order at '+title)
       eventTicks.push(tick)
     }
-    return {lesson:14,metOncoming:true,passed:true,saved:true,replayedChecks:true,eventTicks}
+    await page.reload()
+    await page.getByLabel('Valitse harjoitus').selectOption('peltotie-sudden-stop')
+    await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+    const result = await page.evaluate(() => {
+      const byId = id => document.getElementById(id)
+      const held = new Set()
+      function hold(code,on) {
+        if (held.has(code)===on) return
+        if (on) held.add(code)
+        else held.delete(code)
+        window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
+      }
+      byId('primary').click()
+      let sawLights = false
+      for (let t=0;t<3800 && byId('review').hidden;t++) {
+        const brake = byId('description').textContent.includes('jarruvalot palavat')
+        if (brake) sawLights = true
+        hold('ArrowDown',brake)
+        hold('ArrowUp',!brake && Number(byId('speed').textContent)<(sawLights ? 35 : 49))
+        window.advanceFrame()
+      }
+      for(const code of held) hold(code,false)
+      return [sawLights,byId('feedback-title').textContent,byId('feedback-tip').textContent]
+    })
+    if (!result[0] || result[1]!=='Turvaväli säilyi jarrutuksessa' || !result[2].includes('Puskurien väli')) throw Error('Sudden stop: '+result)
+    await click('review')
+    const jump = async label => {
+      const option = page.locator('#observations option').filter({hasText:label}).first()
+      const tick = await option.getAttribute('value')
+      await page.locator('#observations').selectOption(tick)
+      if (await page.locator('#timeline').inputValue()!==tick) throw Error('Missed replay cue: '+label)
+      return Number(tick)
+    }
+    const leadBrakeTick = await jump('Edellä ajavan jarruvalot syttyivät')
+    const playerBrakeTick = await jump('Oma jarrutus alkoi')
+    if (playerBrakeTick <= leadBrakeTick) throw Error('Wrong response order')
+    return {lesson:14,metOncoming:true,passed:true,saved:true,replayedChecks:true,eventTicks,leadBrakeTick,playerBrakeTick}
   } finally {await context.close()}
 }

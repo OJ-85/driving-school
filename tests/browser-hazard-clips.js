@@ -84,7 +84,7 @@ async root => {
     assert(await page.locator('#clip-seek').inputValue() === '138' && await page.locator('#beam').textContent() === 'Kaukovalot','Trimmed night cue')
     const newClips = [
       ['suojatie-ilta-1',108-10], ['suojatie-pakettiauto-1',153-75],
-      ['koivukatu-juokseva-lapsi',138-42], ['lehmustie-oikea-1',205-75], ['lehmustie-vasen-1',302-180],
+      ['peltotie-jarrutus-1',240-140], ['koivukatu-juokseva-lapsi',138-42], ['lehmustie-oikea-1',205-75], ['lehmustie-vasen-1',302-180],
     ]
     for (const [id,onset] of newClips) {
       await page.locator('#clip-select').selectOption(id)
@@ -96,6 +96,26 @@ async root => {
       assert(await result() === 'Havaitsit vaaran ajoissa','Incorrect observation window: '+id)
       await click('clip-cue')
       assert(Number(await page.locator('#clip-seek').inputValue()) === onset,'Wrong cue for '+id)
+      if (id === 'peltotie-jarrutus-1') {
+        const counts = await page.evaluate(onset => {
+          const seek = document.getElementById('clip-seek')
+          const canvas = document.querySelector('canvas'), sample = document.createElement('canvas')
+          sample.width = canvas.width
+          sample.height = canvas.height
+          const ctx = sample.getContext('2d')
+          return [onset-1,onset].map(tick => {
+            seek.value = String(tick)
+            seek.dispatchEvent(new Event('input'))
+            window.advanceClip(1)
+            ctx.drawImage(canvas,0,0)
+            const {data} = ctx.getImageData(sample.width*.35,sample.height*.3,sample.width*.3,sample.height*.4)
+            let red = 0
+            for (let i=0; i<data.length; i+=4) if (data[i]>180 && data[i]-data[i+1]>80 && data[i]-data[i+2]>80) red++
+            return red
+          })
+        },onset)
+        assert(counts[1] > counts[0],'Brake lights did not brighten in cockpit view: '+counts)
+      }
     }
     const catalogSize = await page.locator('#clip-select option').count()
     await click('clip-leave')

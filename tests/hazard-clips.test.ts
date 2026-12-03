@@ -23,6 +23,16 @@ describe('timed hazard recognition',() => {
     expect(end.speed).toBe(0)
     expect(end.events).toEqual([])
   })
+  it('places the brake-light cue at the first deceleration and records a safe response', () => {
+    const {before, at, end} = cueFrames('peltotie-jarrutus-1')
+    if (before.world !== 'overtaking' || at.world !== 'overtaking' || end.world !== 'overtaking') throw Error('Expected Peltotie')
+    expect(before.lead.braking).toBe(false)
+    expect(at.lead.braking).toBe(true)
+    expect(at.lead.speed).toBeLessThan(before.lead.speed)
+    expect(end.speed).toBe(0)
+    expect(end.lead.speed).toBe(0)
+    expect(end.events).toEqual([])
+  })
   it.each(hazardClips)('scores the first and last eligible frame of $title on its trimmed clock',clip => {
     const onset = clip.onset-clip.start, last = clip.deadline-clip.start
     expect([onset-1,onset,last,last+1,null].map(tick => clipResult(clip,tick))).toEqual(['early','timely','timely','late','missed'])
