@@ -14,6 +14,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 
 **Jaettava opettajan yhteenveto (osa 15.5).** Oppilas voi jakaa suoraan staattiselta sivustolta päivätyn lukulinkin neljän osa-alueen arvosanoihin sekä viiden viimeisimmän ajon toistuviin havaintoihin. Erillinen opettajan sivu toimii toisessa selaimessa lataamatta simulaattoria. Tiedot kulkevat osoitteen fragmentissa. Saman linkin päivittyvä ja peruutettava lukuoikeus kuuluu tilien ja synkronoinnin viipaleeseen (15.4–15.5).
 
+**Oppijan saavutukset (15.7).** Edistymisnäkymä laskee neljän saavutuksen etenemisen ajopalautteista ja suoritusavaimista. Arviointialueiden viitoset voivat kertyä eri ajoissa, ja käsittelyradan saavutus edellyttää tuntien 1–4 tehtävien suorittamista. Oppija näkee vielä puuttuvat tunnit ja arviointialueet. Tietojen poisto poistaa samalla saavutusten perusteet.
+
 ### Vaiheen 0 päätös
 
 Kolmen ensimmäisen viipaleen toteutus kattaa yhden suoraan ajettavan risteyksen. Pelaaja hallitsee nopeutta ja katsetta. Automaattitestit tarkistavat väistämistilanteet ja uusinnan, ja selaintesti kulkee aloituksesta uusintaan. Ihmisillä tehtävän kokeen tulos on vielä avoin.

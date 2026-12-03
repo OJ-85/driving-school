@@ -167,8 +167,20 @@ export async function saveExamAttempt(attempt: ExamAttempt) {
   } finally { db.close() }
 }
 
-export function readReports(): Promise<DriveReport[]> {
-  return readHistory(reports, store => store.getAll())
+export async function readDriveProgress() {
+  const db = await openProgress()
+  try {
+    return await new Promise<{ reports: DriveReport[], passed: Set<string> }>((resolve, reject) => {
+      const tx = db.transaction([reports, store])
+      const rows: IDBRequest<DriveReport[]> = tx.objectStore(reports).getAll()
+      const keys = tx.objectStore(store).getAllKeys()
+      tx.oncomplete = () => resolve({
+        reports: rows.result,
+        passed: new Set(keys.result.filter((key): key is string => typeof key === 'string')),
+      })
+      tx.onabort = () => reject(tx.error)
+    })
+  } finally { db.close() }
 }
 
 export function readReplay(id: string): Promise<SavedReplay | undefined> {

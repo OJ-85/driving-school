@@ -98,8 +98,13 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #share-progress input{width:100%;box-sizing:border-box;margin:.35rem 0 .65rem}
 #share-progress label,#preview-share{display:block;margin-top:.7rem}
 #share-progress summary{cursor:pointer;font-weight:700}
-#share-progress,#instructor-plans{margin:1rem 0;padding:.85rem 1rem;border:1px solid #bccbbd;border-radius:.5rem}
-#instructor-plans summary{cursor:pointer;font-weight:700}
+#achievements,#share-progress,#instructor-plans{margin:1rem 0;padding:.85rem 1rem;border:1px solid #bccbbd;border-radius:.5rem}
+#achievement-list{list-style:none;padding:0;margin:0}
+#achievement-list li{padding:.75rem 0;border-bottom:1px solid #d5ded2}
+#achievement-list li:last-child{border-bottom:0}
+#achievement-list p{margin:.25rem 0;font-size:.95rem}
+#achievement-list span{font-weight:600;color:#315541}
+#achievements summary,#instructor-plans summary{cursor:pointer;font-weight:700}
 #instructor-plans label,#instructor-plans dt{display:block;font-weight:600;margin:.85rem 0 .25rem}
 #instructor-plans dd{margin:0}
 #instructor-plans li{margin:.5rem 0}
