@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Teoriaharjoituksen 15 liikennetilannekuvaa on otettu pelin ohjaamosta. Katso kuvasta esimerkiksi pysäytysviivaa, oikeaa sivupeiliä tai nopeusmittaria ennen kyllä/ei-vastausta. Kuvan sanallisen kuvauksen voi avata kysymyksen alta. Kuvat näkyvät myös selaimessa, jossa 3D-ajo ei ole käytettävissä.
+
 Nopeutta ja keliä käsittelevät teoriakysymykset yhdistävät pysähtymismatkan, turvavälin, pidon ja valojen käytön käytännön ajoharjoituksiin. Pysähtymismatkan laskutehtävien palautteesta pääset samaan Liikenneturvan laskuriin, johon jarrutusradan vertailu perustuu.
 
 Teoriaharjoituksessa voit harjoitella esimerkiksi pysähtymispaikan valintaa STOP-risteyksessä, pyöräilijän väistämistä käännyttäessä ja suojatien eteen pysähtyneen auton sivuuttamista. Palautteen lakiviite kertoo myös liikennemerkin tunnuksen, kun vastaus perustuu merkkiin.
@@ -165,7 +167,9 @@ Risteyksen `control` valitsee tasa-arvoisen risteyksen, kolmion tai STOP-merkin.
 
 ### Resurssit ja selaintestit
 
-Tuotantoversio näyttää latausnäkymän heti HTML:n saavuttua. Palvelutyöntekijä tallentaa tarvittaessa ladatut, sisältötiivisteellä nimetyt JS-, CSS-, SVG- ja äänitiedostot selaimen välimuistiin. Uusi versio siivoaa oman julkaisualueensa vanhat resurssit aktivoituessaan. Peli käynnistyy myös ilman palvelutyöntekijää.
+Tuotantoversio näyttää latausnäkymän heti HTML:n saavuttua. Palvelutyöntekijä tallentaa tarvittaessa ladatut, sisältötiivisteellä nimetyt JS-, CSS-, SVG-, WebP- ja äänitiedostot selaimen välimuistiin. Uusi versio siivoaa oman julkaisualueensa vanhat resurssit aktivoituessaan. Peli käynnistyy myös ilman palvelutyöntekijää.
+
+Teoriakuvien lähdeajot voi toistaa avoimessa esikatselussa komennolla `playwright-cli run-code --filename scripts/capture-theory-pictures.js`. Se tallentaa 800 × 600 pikselin PNG-kuvat hakemistoon `test-results/`. Julkaisukuvat ovat hakemistossa `src/art/theory/` samannimisinä häviöttöminä WebP-kuvina.
 
 Aja `npm run build` ja käynnistä tuotantoversion paikallinen esikatselu komennolla `npm exec -- vite preview`. Alla olevat Playwright CLI -testit käyttävät tätä versiota. Ratatesti keskeyttää Rapier-paketin ensimmäisen latauksen ja tarkistaa latauksen uusinnan sekä vanhan ja uuden tallennemuodon.
 
@@ -192,6 +196,7 @@ playwright-cli run-code --filename tests/browser-roundabout-navigation.js
 playwright-cli run-code --filename tests/browser-traffic-signs.js
 playwright-cli run-code --filename tests/browser-sign-practice.js
 playwright-cli run-code --filename tests/browser-theory.js
+playwright-cli run-code --filename tests/browser-theory-pictures.js
 playwright-cli run-code --filename tests/browser-theory-review.js
 playwright-cli run-code --filename tests/browser-narrow-street.js
 playwright-cli run-code --filename tests/browser-signed-meetings.js

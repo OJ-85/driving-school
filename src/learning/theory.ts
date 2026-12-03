@@ -8,6 +8,7 @@ export const answers = (q: TheoryQuestion) => q.kind === 'picture' ? ['Kyllä','
 
 export function recommendedTheoryDrive(q: TheoryQuestion) {
   if (q.kind === 'text') return {id:q.driveId,goal:q.driveGoal}
+  if (q.kind === 'picture') return {id:q.scene.scenarioId,goal:'Aja kuvan liikennetilanne itse kuljettajan paikalta.'}
   const clip = hazardClips.find(entry => entry.id === q.scene.clip)
   if (!clip) throw Error('Teoriakysymyksen ajo puuttuu: ' + q.id)
   return {id:clip.scenarioId,goal:'Aja sama liikennetilanne itse kuljettajan paikalta.'}

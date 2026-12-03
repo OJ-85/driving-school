@@ -1,5 +1,6 @@
 import { describe,expect,it } from 'vitest'
 import { theoryBank } from '../src/content/theory'
+import { theoryPictureUrl } from '../src/content/theory-pictures'
 import { stoppingDistances, stoppingDistanceSource } from '../src/content/braking-surfaces'
 import { hazardClips } from '../src/learning/hazard-clips'
 import { answers, recommendedTheoryDrive, submitTheory, theoryKinds, theoryRound } from '../src/learning/theory'
@@ -19,13 +20,8 @@ describe('mixed theory practice',() => {
       expect(new Set(answers(q)).size).toBe(answers(q).length)
       if (q.kind === 'text') continue
       expect(q.scene.description.length).toBeGreaterThan(20)
-      const clip = hazardClips.find(entry => entry.id === q.scene.clip)!
-      expect(clip).toBeDefined()
-      if (q.kind === 'picture') {
-        expect(Number.isInteger(q.tick)).toBe(true)
-        expect(q.tick).toBeGreaterThanOrEqual(clip.start)
-        expect(q.tick).toBeLessThanOrEqual(clip.runs.reduce((ticks,run) => ticks+run.ticks,0))
-      }
+      if (q.kind === 'picture') expect(theoryPictureUrl(q.id),q.id).toBeTruthy()
+      else expect(hazardClips.find(entry => entry.id === q.scene.clip)).toBeDefined()
     }
   })
   it('agrees with the braking exercise on the quoted reaction, snow and wet distances',() => {
@@ -45,7 +41,8 @@ describe('mixed theory practice',() => {
       const {id,goal} = recommendedTheoryDrive(question)
       expect(choices.has(id),question.id).toBe(true)
       expect(goal.length).toBeGreaterThan(10)
-      if (question.kind !== 'text') {
+      if (question.kind === 'picture') expect(id).toBe(question.scene.scenarioId)
+      if (question.kind === 'risk') {
         expect(id).toBe(hazardClips.find(clip => clip.id === question.scene.clip)?.scenarioId)
       }
     }

@@ -1,5 +1,6 @@
 import { junctionQuestions } from './theory-junctions'
 import { conditionsQuestions } from './theory-conditions'
+import { roadPictures } from './theory-pictures'
 
 export type TheoryKind = 'text' | 'picture' | 'risk'
 export const kindNames = {text:'Monivalinta',picture:'Liikennetilannekuva',risk:'Riskientunnistus'} as const
@@ -19,7 +20,7 @@ interface Scene {
 }
 export type TheoryQuestion = BaseQuestion & (
   {kind:'text', choices: readonly string[], driveId:string, driveGoal:string} |
-  {kind:'picture', scene:Scene, tick:number} |
+  {kind:'picture', scene:{scenarioId:string, description:string}} |
   {kind:'risk', scene:Scene, choices: readonly string[]}
 )
 
@@ -39,13 +40,14 @@ export const theoryBank: TheoryQuestion[] = [
     explanation:'Suojatielle astumassa olevalle jalankulkijalle on annettava esteetön kulku. Lähestymisnopeuden pitää mahdollistaa pysähtyminen ennen suojatietä.',section:'27 §'},
   ...junctionQuestions,
   ...conditionsQuestions,
-  {id:'kuva-koulu',kind:'picture',scene:{clip:school,description:'Päiväsaikaan tien oikealla puolella on lapsia lähellä ajoradan reunaa.'},tick:220,
+  ...roadPictures,
+  {id:'kuva-koulu',kind:'picture',scene:{scenarioId:'koivula-school-zone',description:'Päiväsaikaan tien oikealla puolella on lapsia lähellä ajoradan reunaa.'},
     prompt:'Pitääkö sinun noudattaa erityistä varovaisuutta jo tässä kohdassa?',correct:0,
     explanation:'Lapsia lähestyessä on noudatettava erityistä varovaisuutta. Jätä aikaa myös yllättävään liikkeeseen.',section:'29 §'},
-  {id:'kuva-risteys',kind:'picture',scene:{clip:junction,description:'Näkymä kuljettajan oikealle tasa-arvoisessa risteyksessä. Sininen auto lähestyy sivukadulta.'},tick:128,
+  {id:'kuva-risteys',kind:'picture',scene:{scenarioId:'koivula-right',description:'Näkymä kuljettajan oikealle tasa-arvoisessa risteyksessä. Sininen auto lähestyy sivukadulta.'},
     prompt:'Saatko tässä tasa-arvoisessa risteyksessä ajaa ensin, jos oikealta tuleva auto joutuisi vuoksesi jarruttamaan?',correct:1,
     explanation:'Ajolinjat risteävät ja toinen auto tulee oikealta. Anna sille tietä ja osoita väistäminen ajoissa hidastamalla tai pysähtymällä.',section:'24 ja 25 §'},
-  {id:'kuva-piennar',kind:'picture',scene:{clip:night,description:'Pimeän maantien oikealla pientareella näkyy jalankulkija ajovalojen valossa.'},tick:735,
+  {id:'kuva-piennar',kind:'picture',scene:{scenarioId:'metsatie-night-meeting',description:'Pimeän maantien oikealla pientareella näkyy jalankulkija ajovalojen valossa.'},
     prompt:'Onko jalankulkijalle jätettävä turvallinen sivuttaisetäisyys myös hänen kulkiessaan pientareella?',correct:0,
     explanation:'Ajoneuvon kuljettajan on annettava jalankulkijalle turvallinen tila tiellä. Valitse nopeus ja ajolinja sen mukaan.',section:'5 ja 29 §'},
   {id:'riski-koulu',kind:'risk',scene:{clip:school,description:'Koulukadulla auto lähestyy lapsiryhmää. Yksi lapsista liikkuu kohti ajoradan reunaa.'},

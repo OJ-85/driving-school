@@ -55,7 +55,11 @@ async root => {
         assert(await page.locator('.viewport').isHidden(),'Unexpected road scene')
       }
       else {
-        await page.locator('canvas[aria-label="Teoriakysymyksen liikennetilanne"]').first().waitFor()
+        if (kind === 'Liikennetilannekuva') {
+          const image = page.locator('#theory-picture img')
+          await image.waitFor()
+          assert(await image.evaluate(node => node.naturalWidth === 800 && node.naturalHeight === 600 && node.alt.length > 20),'Missing road image')
+        } else await page.locator('canvas[aria-label="Teoriakysymyksen liikennetilanne"]').first().waitFor()
         await page.locator('#theory-description summary').click()
         assert((await page.locator('#theory-description p').innerText()).length > 20,'Missing scene description')
         if (kind === 'Riskientunnistus') {
@@ -131,13 +135,22 @@ async root => {
     await page.reload()
     await page.locator('#open-theory').click()
     await page.locator('#theory-form').waitFor()
-    if ((await page.locator('#theory-counter').textContent()).startsWith('Monivalinta')) {
+    let sawPicture = false, sawRisk = false
+    for (let i=0; i<6 && !(sawPicture && sawRisk); i++) {
+      const format = (await page.locator('#theory-counter').textContent()).split(' · ')[0]
+      if (format === 'Liikennetilannekuva') {
+        await page.locator('#theory-picture img').waitFor()
+        sawPicture = true
+      }
+      if (format === 'Riskientunnistus') {
+        await page.locator('#theory-description[open]').waitFor()
+        assert((await page.locator('#theory-media-status').innerText()).includes('sanallisen kuvauksen'),'Missing fallback')
+        sawRisk = true
+      }
       await answer()
       await page.locator('#theory-next').click()
     }
-    await page.locator('#theory-description[open]').waitFor()
-    assert((await page.locator('#theory-media-status').innerText()).includes('sanallisen kuvauksen'),'Missing fallback')
-    await answer()
+    assert(sawPicture && sawRisk,'Missing no-WebGL coverage')
     return {kinds,textPrompts,readingTitles:[...readingTitles],score,retry,saved,accessibleFallback:true}
   } finally { await context.close() }
 }
