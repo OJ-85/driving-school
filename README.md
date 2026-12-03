@@ -4,7 +4,7 @@ Harjoittele vesisateessa valitsemalla **Kärkikolmio vesisateessa** tai **Jarrut
 
 Voit katsella ohjaamosta hiirellä. Pidä vasenta painiketta pohjassa ajonäkymässä ja vedä sivulle, ylös tai alas. Käännä näkymää pitkälle sivulle tarkistaaksesi katveen. Vapautus palauttaa katseen eteen. Tarkista peili painamalla sitä hiirellä. Ajopalaute käyttää samoja havaintoja kuin näppäimistöllä, ja ohjaamouusinta toistaa katseen kulmat.
 
-Ajon aikana kuulet moottorin kierrosten muuttuvan, kun painat kaasua. Rengasääni voimistuu vauhdin kasvaessa ja vaihtuu tienpinnan mukaan. Muiden ajoneuvojen ääni kuuluu niiden tulosuunnasta. Voit mykistää ajoäänet kohdasta **Asetukset → Ääni → Moottorin, renkaiden ja ympäristön äänet** ja pitää opettajan puheen, reittiohjeet ja vilkun äänet käytössä.
+Ajon aikana kuulet moottorin kierrosten muuttuvan, kun painat kaasua. Rengasääni voimistuu vauhdin kasvaessa ja vaihtuu tienpinnan mukaan. Muiden ajoneuvojen ääni kuuluu niiden tulosuunnasta. Voit mykistää ajoäänet kohdasta **Asetukset → Ääni → Ajoäänet (moottori, renkaat, ympäristö ja äänimerkki)** ja pitää opettajan puheen, reittiohjeet ja vilkun äänet käytössä.
 
 Ratin ja polkimet saat käyttöön kohdasta **Asetukset → Ratti ja polkimet**. Tallenna ensin keskiasento ja vapautetut polkimet. Vahvista sitten ratin vasen ja oikea ääriasento sekä kummankin polkimen täysi liike. Tarkista prosenttilukemat ennen käyttöönottoa. Voit käyttää myös erillistä USB-poljinlaitetta tai yhteisellä akselilla toimivia polkimia. Selain muistaa kalibroinnin seuraavalla ajokerralla.
 
@@ -33,6 +33,8 @@ Avaa **Liikennemerkit**, valitse merkkiryhmä ja paina **Harjoittele merkkejä**
 Avaa harjoitusvalinnasta **Riskiklipit**. Katso liikennetilanne kuljettajan paikalta ja paina **Havaitsin vaaran** tai havaintonäppäintä (oletuksena F). Ensimmäinen painallus ratkaisee. Palautteessa voit verrata oman havaintosi ajankohtaa vaaran alkuun ja tutkia liikennetilannetta kuva kuvalta. Ajoissa havaitut tilanteet merkitään suoritetuiksi selaimeen.
 
 Harjoituksessa **Kohtaaminen pimeällä maantiellä** vaihdat kauko- ja lähivaloja (H) ja ilmoitat pientareen jalankulkijasta (F). Molemmat näppäimet voi vaihtaa asetuksissa. Uusinnan havaintovalikko vie suoraan valojen vaihtoon tai jalankulkijan havaintohetkeen.
+
+Pidä **T**-näppäintä tai mittariston **Torvi**-painiketta painettuna antaaksesi äänimerkin. Näppäimen voi vaihtaa asetuksissa. Uusinnan havaintovalikko näyttää äänimerkin alun ja lopun.
 
 Hätävilkut kytketään mittariston kolmiopainikkeella, **B**-näppäimellä tai tavallisen peliohjaimen Back / Select -painikkeella. Kaikki neljä vilkkua välähtävät yhtä aikaa. Sammuta hätävilkut samalla kytkimellä ja valitse käännöksen suunta erikseen. Uusinnan havaintovalikko vie suoraan kytkentähetkeen.
 

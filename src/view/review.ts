@@ -345,7 +345,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
   source.textContent = yieldRight.source
 }
 
-export function createReview(redraw: () => void) {
+export function createReview(redraw: () => void, activateAudio: () => void, horn: (pressed: boolean) => void) {
   let frames: Session[] = []
   let recording: Recording
   let assessment: ReturnType<typeof assess>
@@ -353,10 +353,11 @@ export function createReview(redraw: () => void) {
   let playing = false
   let driver = false
 
-  function update() {
+  function update(passedHorn = false) {
     const index = Math.floor(position)
     timeline.value = String(index)
     const frame = frames[index]
+    horn(playing && (!!frame.horn || passedHorn))
     const ruts = frame.world === 'course' && frame.cornerRun?.ruts
     el('timestamp').textContent = seconds(index) + ' / ' + seconds(frames.length - 1) + (ruts ? ' · Urapohjalla ' + ruts.onFloor + '/4 rengasta' : '')
     if (frame.world === 'night-road') el('timestamp').textContent += frame.highBeam ? ' · Kaukovalot' : ' · Lähivalot'
@@ -375,6 +376,7 @@ export function createReview(redraw: () => void) {
   play.addEventListener('click', () => {
     if (position >= frames.length - 1) position = 0
     playing = !playing
+    if (playing) activateAudio()
     update()
   })
   camera.addEventListener('click', () => {
@@ -446,10 +448,14 @@ export function createReview(redraw: () => void) {
         }
         checks.sort((a,b) => a.tick-b.tick)
       }
-      if (end.frontFog !== undefined || end.rearFog !== undefined || end.hazardsSince !== undefined) {
+      if (end.frontFog !== undefined || end.rearFog !== undefined || end.hazardsSince !== undefined || end.horn !== undefined) {
         observations.labels![0].textContent = 'Havainnot ja hallintalaitteet'
-        let front = false, rear = false, hazards = false
+        let front = false, rear = false, hazards = false, hornHeld = false
         for (const frame of frames) {
+          if (!!frame.horn !== hornHeld) {
+            hornHeld = !!frame.horn
+            checks.push({tick:frame.tick,label:hornHeld ? 'Äänimerkki alkoi' : 'Äänimerkki päättyi'})
+          }
           if ((frame.hazardsSince != null) !== hazards) {
             hazards = frame.hazardsSince != null
             checks.push({tick:frame.tick,label:hazards ? 'Hätävilkut päälle' : 'Hätävilkut pois'})
@@ -490,11 +496,17 @@ export function createReview(redraw: () => void) {
       update()
       return { record: recording, tick: Math.floor(position), events: assessment.events }
     },
+    pause() {
+      if (playing) { playing = false; update() }
+    },
     advance(secondsElapsed: number) {
       if (!playing) return
+      const first = Math.floor(position) + 1
       position = Math.min(frames.length - 1, position + secondsElapsed * HZ)
       if (position >= frames.length - 1) playing = false
-      update()
+      let passedHorn = false
+      for (let i = first; i < Math.floor(position); i++) passedHorn ||= !!frames[i].horn
+      update(passedHorn)
     },
     frameAt(tick: number) { return frames[tick] },
     get recording() { return recording },

@@ -119,6 +119,11 @@ const path = createLessonPath(exerciseChoices, id => {
 })
 const gears: Partial<Record<Action, Gear>> = { park: 'P', reverse: 'R', neutral: 'N', drive: 'D' }
 let pendingGear: { gear: Gear, brake: Input['brake'] } | undefined
+const hornSwitch = el('horn-switch') as HTMLButtonElement
+let hornPointer: number | undefined
+const hornButtonKeys = new Set<string>()
+let pendingHorn = false
+let liveHorn = false
 let pendingHazards: boolean | undefined
 let pendingSignal: Signal | undefined
 let pendingFog: FogLights | undefined
@@ -137,7 +142,7 @@ export async function enableDeveloperView() {
   const { createDeveloperView } = await import('./view/developer-view')
   developerView = createDeveloperView(() => { dirty = true })
 }
-const review = createReview(() => { dirty = true })
+const review = createReview(() => { dirty = true }, sound.activate, sound.horn)
 let archived: { id: string, previous: 'ready' | 'result' } | undefined
 const history = createDriveHistory((record, report, tick) => {
   if (mode !== 'ready' && mode !== 'result') return
@@ -213,6 +218,10 @@ function show(next: Mode, preloadPhysics = true) {
   mode = next
   renderInstructor(next === 'drive' && !exam ? state : undefined, path.lessonNumber)
   keys.clear()
+  hornPointer = undefined
+  hornButtonKeys.clear()
+  pendingHorn = false
+  liveHorn = false
   mouseLook.setDriving(next === 'drive')
   cabinCheck.clear()
   pendingGear = undefined
@@ -464,10 +473,35 @@ window.addEventListener('keydown', event => {
   event.preventDefault()
   if (!event.repeat) pressDriveAction(action)
 })
+hornSwitch.addEventListener('pointerdown', event => {
+  if (mode !== 'drive' || !event.isPrimary || event.button !== 0) return
+  hornPointer = event.pointerId
+  hornSwitch.setPointerCapture(event.pointerId)
+  pendingHorn = true
+})
+function releaseHornPointer(event: PointerEvent) {
+  if (hornPointer === event.pointerId) hornPointer = undefined
+}
+hornSwitch.addEventListener('pointerup', releaseHornPointer)
+hornSwitch.addEventListener('pointercancel', releaseHornPointer)
+hornSwitch.addEventListener('lostpointercapture', releaseHornPointer)
+hornSwitch.addEventListener('keydown', event => {
+  if (mode !== 'drive' || (event.code !== 'Enter' && event.code !== 'Space')) return
+  event.preventDefault()
+  event.stopPropagation()
+  if (!event.repeat) { hornButtonKeys.add(event.code); pendingHorn = true }
+})
+hornSwitch.addEventListener('keyup', event => {
+  if (hornButtonKeys.delete(event.code)) event.preventDefault()
+})
+hornSwitch.addEventListener('blur', () => hornButtonKeys.clear())
+// Assistive technology may activate a button without a pointer or keyboard event.
+hornSwitch.addEventListener('click', event => { if (!event.detail && mode === 'drive') pendingHorn = true })
 el('hazard-switch').addEventListener('click', () => { if (mode === 'drive') pressDriveAction('hazardLights') })
 function pressDriveAction(action: Action) {
   const gear = gears[action]
-  if (action === 'hazardLights') {
+  if (action === 'horn') { keys.add(action); pendingHorn = true }
+  else if (action === 'hazardLights') {
     pendingHazards = !(pendingHazards ?? (state.hazardsSince != null))
   } else if (action === 'frontFog' || action === 'rearFog') {
     pendingFog ??= {}
@@ -490,10 +524,14 @@ window.addEventListener('keyup', event => {
   const action = controls.action(event.code)
   if (action) keys.delete(action)
 })
-window.addEventListener('blur', () => { if (mode === 'drive') show('paused') })
+window.addEventListener('blur', () => {
+  if (mode === 'drive') show('paused')
+  else if (mode === 'replay') review.pause()
+})
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return
   if (mode === 'drive') show('paused')
+  else if (mode === 'replay') review.pause()
   else sound.stop()
 })
 new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canvas')!)
@@ -644,6 +682,8 @@ function instruments(frame: Session) {
   const indicator = el('indicator')
   const hazards = frame.hazardsSince != null
   const hazardSwitch = el('hazard-switch') as HTMLButtonElement
+  hornSwitch.disabled = mode !== 'drive'
+  hornSwitch.setAttribute('aria-pressed', String(mode === 'drive' ? liveHorn : mode === 'replay' && !!frame.horn))
   hazardSwitch.disabled = mode !== 'drive'
   hazardSwitch.setAttribute('aria-pressed',String(hazards))
   indicator.hidden = !hazards && frame.signal === 'off'
@@ -677,12 +717,18 @@ function frame(time: number) {
         input.look = key === 'lookLeft' ? -1 : key === 'lookRight' ? 1 : 0
       }
     }
+    let sampledHorn: boolean | undefined
     while (accumulator >= 1 / HZ && state.outcome === 'driving') {
       let consumed = pendingGear ? { ...input, selectGear: pendingGear.gear, brake: pendingGear.brake } : input
       const mouse = mouseLook.next()
       if (mouse && !input.look && !input.check) consumed = { ...consumed, ...mouse }
       const cabin = cabinCheck.next()
       if (cabin) consumed = { ...consumed, cabin }
+      if (pendingHorn || keys.has('horn') || hornPointer !== undefined || hornButtonKeys.size) {
+        consumed = { ...consumed, horn:true }
+      }
+      sampledHorn = !!consumed.horn || !!sampledHorn
+      pendingHorn = false
       if (pendingHazards !== undefined) consumed = { ...consumed, hazardLights:pendingHazards }
       pendingHazards = undefined
       if (pendingSignal !== undefined) consumed = { ...consumed, signal: pendingSignal }
@@ -715,6 +761,8 @@ function frame(time: number) {
     dirty = true
     if (state.outcome === 'driving') {
       const instructor = exam ? undefined : renderInstructor(state, path.lessonNumber)
+      liveHorn = sampledHorn ?? liveHorn
+      sound.horn(liveHorn)
       sound.drive(state, instructor, !exam || spokenExamDirections)
     } else {
       if (exam) {
