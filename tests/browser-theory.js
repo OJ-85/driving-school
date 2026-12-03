@@ -78,9 +78,10 @@ async root => {
       if (solution) missed.set(text,solution)
       if (solution && !tookDrive) {
         tookDrive = true
-        const name = (await page.locator('#theory-drive').innerText()).split(' · ')[1]
+        const recommendation = await page.locator('#theory-drive').innerText()
         await page.locator('#theory-drive').click()
-        assert(await page.locator('#title').innerText() === name,'Wrong recommended exercise')
+        const name = await page.locator('#title').innerText()
+        assert(recommendation === 'Avaa ajoharjoitus · ' + name,'Wrong recommended exercise')
         const expectedTopic = cornerExercises.includes(name) ? 'Kaarreharjoitus' : ''
         assert(await page.locator('#exercise-topic').inputValue() === expectedTopic,'Incorrect recommended exercise filter')
         await page.locator('#primary').click()
