@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="/ajovuoro.svg" type="image/svg+xml">
+  <title>Oppilaan edistyminen · Ajovuoro</title>
+  <link rel="stylesheet" href="./src/instructor-report.css">
+</head>
+<body>
+  <main>
+    <header><span>Ajovuoro · Opettajan näkymä</span><h1>Oppilaan edistyminen</h1></header>
+    <p id="report-status" role="status"></p>
+    <noscript>Ota JavaScript käyttöön nähdäksesi jaetun yhteenvedon.</noscript>
+    <div id="report" hidden>
+      <section>
+        <h2>Arviot osa-alueittain</h2>
+        <p>Viisi viimeisintä arviota kustakin osa-alueesta, vanhin ensin.</p>
+        <table>
+          <thead><tr><th scope="col">Osa-alue</th><th scope="col">Arvosanat (1–5)</th><th scope="col">Keskiarvo</th></tr></thead>
+          <tbody id="report-grades"></tbody>
+        </table>
+      </section>
+      <section>
+        <h2>Toistuvat havainnot</h2>
+        <p id="report-window"></p>
+        <ol id="report-observations"></ol>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="./src/instructor-report.ts"></script>
+</body>
+</html>

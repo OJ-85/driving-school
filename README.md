@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Voit jakaa opettajalle päivätyn yhteenvedon kohdasta **Edistyminen → Jaa edistyminen opettajalle → Luo lukulinkki**. Tarkista yhteenvedon sisältö esikatselusta ja kopioi linkki. Sen saaja voi lukea arviot ja toistuvat havainnot erillisellä sivulla myös toisella laitteella. Linkin tiedot ovat mukana osoitteessa. Uusien ajojen jälkeen voit jakaa uuden yhteenvedon.
+
 Opetuslupaopettaja löytää kaikkien 20 tunnin suunnitelmat kohdasta **Edistyminen → Opetuslupaopettajan tuntisuunnitelmat**. Valitse tunti ennen ajoa ja palaa lopuksi keskustelukysymykseen. Jos sama havainto toistuu useassa ajossa, voit avata viimeisimmän esimerkin uusinnasta. Harjoituspainike avaa yksittäisen skenaarion. Moottoritietunnille on karttatehtävä.
 
 Harjoittele vesisateessa valitsemalla **Kärkikolmio vesisateessa** tai **Jarrutusmatka märällä asfaltilla**. V kytkee tuulilasinpyyhkimet päälle ja pois. Voit vaihtaa näppäimen asetuksissa. Uusinnan havaintovalikosta voit siirtyä hetkeen, jolloin käytit pyyhkimiä.

@@ -1,3 +1,4 @@
+import { createProgressSharing } from './progress-sharing'
 import { createInstructorPlans } from './instructor-plans'
 import type { EntrySpeed } from '../content/braking-surfaces'
 import { examFailure } from '../learning/assessment'
@@ -23,6 +24,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   let displayed = new Map<string, DriveReport>()
   let generation = 0
 
+  const refreshSharing = createProgressSharing()
   const refreshPlans = createInstructorPlans(task => {
     dialog.close()
     practice(task.id, task.entryKmh)
@@ -96,6 +98,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   }
 
   function render(rows: DriveReport[], selectedId?: string) {
+    refreshSharing(rows)
     refreshPlans(rows)
     displayed = new Map(rows.map(row => [row.id, row]))
     el('history-content').hidden = !rows.length
