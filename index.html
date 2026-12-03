@@ -78,7 +78,8 @@
         <button id="exam-mode" type="button" aria-pressed="false">Koeajo</button>
       </nav>
       <div id="lesson-picker" hidden><label for="lesson">Valitse oppitunti</label>
-        <select id="lesson"></select>
+        <select id="lesson" aria-describedby="lesson-access"></select>
+        <p id="lesson-access"></p>
       </div>
       <div id="exercise-picker">
         <details id="exercise-filters">
@@ -192,6 +193,11 @@
       <section id="lesson-outline" aria-label="Oppitunnin eteneminen" hidden>
         <h2 id="lesson-progress"></h2>
         <ol id="lesson-tasks"></ol>
+        <details id="lesson-skip">
+          <summary>Ohita tämä tunti</summary>
+          <p>Voit palata ohitettuun tuntiin myöhemmin. Jo suorittamasi tehtävät säilyvät.</p>
+          <button type="button" class="secondary" id="skip-lesson">Ohita tunti</button>
+        </details>
       </section>
       <section id="controls" aria-labelledby="control-title">
         <h2 id="control-title">Ajohallinta</h2>

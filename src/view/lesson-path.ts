@@ -1,5 +1,5 @@
-import { lessons, passedDrive, resumeIndex, taskKey, type Lesson } from '../learning/lessons'
-import { readProgress } from '../learning/progress'
+import { lessonPath, lessons, passedDrive, resumeIndex, skipKey, taskKey, type Lesson } from '../learning/lessons'
+import { readProgress, savePassedTask } from '../learning/progress'
 import type { DriveFrame } from '../sim/vehicle'
 
 export type Mode = 'ready' | 'drive' | 'paused' | 'self-assessment' | 'result' | 'replay'
@@ -10,6 +10,8 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
   const guided = el('guided-mode') as HTMLButtonElement
   const solo = el('solo-mode')
   const advance = el('continue-lesson') as HTMLButtonElement
+  const skipPanel = el('lesson-skip') as HTMLDetailsElement
+  const skip = el('skip-lesson') as HTMLButtonElement
   const titles = new Map(choices.map(({ id, title }) => [id, title]))
   const passed = new Set<string>()
   let lesson: Lesson | undefined
@@ -18,14 +20,23 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
 
   const label = (item: Lesson) => 'Tunti ' + item.number + ' · ' + item.title
   function updateOptions() {
-    selector.replaceChildren(...lessons.map(item => new Option(
-      label(item) + (resumeIndex(item, passed) < 0 ? ' ✓' : ''), String(item.number),
-    )))
+    const path = lessonPath(passed)
+    const suffix = {complete:' · Suoritettu', skipped:' · Ohitettu', locked:' · Lukittu', open:''}
+    selector.replaceChildren(...path.map(({lesson:item,status}) => {
+      const option = new Option(label(item) + suffix[status], String(item.number))
+      option.disabled = status === 'locked'
+      return option
+    }))
+    const done = path.filter(entry => entry.status === 'complete').length
+    const skipped = path.filter(entry => entry.status === 'skipped').length
+    el('lesson-access').textContent = 'Suoritettuja tunteja ' + done + '/' + path.length + ' · Ohitettuja ' + skipped + '.' +
+      (path.some(entry => entry.status === 'locked') ? ' Seuraava tunti avautuu, kun suoritat tai ohitat edellisen.' : '')
     if (lesson) selector.value = String(lesson.number)
   }
   function selectTask(item: Lesson, step: number) {
     lesson = item
     index = step
+    skipPanel.open = false
     selector.value = String(item.number)
     selectExercise()
   }
@@ -43,7 +54,8 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
 
   guided.addEventListener('click', () => {
     if (lesson) return
-    openLesson(lessons.find(item => resumeIndex(item, passed) >= 0) ?? lessons[0])
+    const path = lessonPath(passed)
+    openLesson((path.find(entry => entry.status === 'open') ?? path.find(entry => entry.status === 'skipped') ?? path[0]).lesson)
     selector.focus()
   })
   function openStandalone(id?: string) {
@@ -54,7 +66,28 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
   solo.addEventListener('click', () => {
     if (lesson) openStandalone()
   })
-  selector.addEventListener('change', () => openLesson(lessons[selector.selectedIndex]))
+  selector.addEventListener('change', () => {
+    const option = selector.selectedOptions[0]
+    if (!option || option.disabled) { updateOptions(); return }
+    openLesson(lessons[selector.selectedIndex])
+  })
+  skip.addEventListener('click', async () => {
+    if (!lesson || skip.disabled || skipPanel.hidden || el('lesson-outline').hidden) return
+    const current = lesson, key = skipKey(current)
+    skip.disabled = true
+    try { await savePassedTask(key) }
+    catch {
+      storageFailed = true
+      el('storage-notice').textContent = 'Ohitus on käytössä tässä ikkunassa. Selain ei voinut tallentaa sitä.'
+      el('storage-notice').hidden = !lesson
+    } finally { skip.disabled = false }
+    passed.add(key)
+    updateOptions()
+    if (lesson === current && !el('lesson-outline').hidden) {
+      openLesson(lessons[lessons.indexOf(current) + 1] ?? current)
+      selector.focus()
+    }
+  })
   advance.addEventListener('click', () => {
     if (!lesson) return
     if (index + 1 < lesson.tasks.length) selectTask(lesson, index + 1)
@@ -94,6 +127,8 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
       if (!picking) return
 
       const current = lesson
+      skipPanel.hidden = passed.has(skipKey(current)) || resumeIndex(current, passed) < 0
+      skip.textContent = 'Ohita tunti ' + current.number
       const total = current.tasks.length
       const done = current.tasks.filter((_, i) => passed.has(taskKey(current, i))).length
       el('lesson-progress').textContent = 'Tunnin tehtävät · ' + done + '/' + total + ' suoritettu'

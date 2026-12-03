@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lessons, passedDrive, resumeIndex, taskKey } from '../src/learning/lessons'
+import { lessonPath, lessons, passedDrive, resumeIndex, skipKey, taskKey } from '../src/learning/lessons'
 import { startSession } from '../src/sim/replay'
 import { exerciseChoices } from '../src/view/exercises'
 
@@ -22,6 +22,29 @@ describe('MVP teaching path', () => {
     expect(resumeIndex(lesson, passed)).toBe(1)
     passed.add(taskKey(lesson, 1))
     expect(resumeIndex(lesson, passed)).toBe(-1)
+  })
+  it('unlocks only the next lesson after a pass or an explicit skip and counts actual task passes', () => {
+    const progress = new Set<string>()
+    const states = () => lessonPath(progress).map(entry => entry.status)
+    expect(states()).toEqual(['open', ...Array(7).fill('locked')])
+    progress.add(skipKey(lessons[0]))
+    expect(states().slice(0,3)).toEqual(['skipped','open','locked'])
+    expect(resumeIndex(lessons[0],progress)).toBe(0)
+    progress.add(taskKey(lessons[0],0))
+    expect(states().slice(0,3)).toEqual(['complete','open','locked'])
+    progress.add('riskiklippi/2')
+    progress.add('3/obsolete')
+    expect(states().slice(1,4)).toEqual(['open','locked','locked'])
+  })
+  it('retains access to older partial lessons and opens the following lesson only when cleared', () => {
+    const partial = lessons[4], progress = new Set([taskKey(partial,0)])
+    const status = () => lessonPath(progress).slice(3,7).map(entry => entry.status)
+    expect(status()).toEqual(['locked','open','locked','locked'])
+    progress.add(skipKey(partial))
+    expect(status()).toEqual(['locked','skipped','open','locked'])
+    expect(resumeIndex(partial,progress)).toBe(1)
+    progress.add(taskKey(partial,1))
+    expect(status()).toEqual(['locked','complete','open','locked'])
   })
   it('requires a finished drive free of recorded faults', () => {
     const frame = startSession(lessons[0].tasks[0], 85)
