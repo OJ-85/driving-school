@@ -22,9 +22,9 @@ async root => {
       }
     }))
     const assert = (ok,message) => { if (!ok) throw Error(message) }
-    const ids = ['riski-koulu','riski-risteys','riski-piennar']
-    const words = ['Mihin muutokseen','Mikä aiheuttaa','Kuka voi']
-    const solution = [1,0,2]
+    const ids = ['riski-koulu','riski-risteys','riski-piennar','riski-iltasuojatie','riski-pakettiauto','riski-pyoratien-jatke','riski-toinen-vastaantulija']
+    const words = ['Mihin muutokseen','Mikä aiheuttaa','Kuka voi','Miksi kuljettaja aloittaa','Mikä näkyvyyttä rajoittava','Kenen kulku vaarantuisi','Mitä on tarkistettava ensimmäisen']
+    const solution = [1,0,2,0,1,2,0]
     const openRound = async (tab,iso) => {
       await tab.clock.setFixedTime(new Date(iso+'T10:00:00Z'))
       await tab.goto(root.url())

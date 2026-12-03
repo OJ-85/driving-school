@@ -39,6 +39,7 @@ describe('spaced theory review',() => {
     expect(new Set(round.map(item => item.question.id)).size).toBe(6)
     expect(round.every(item => item.question.kind !== 'risk')).toBe(true)
     expect(theoryRound(new Set(),{pool,reviews,day:10})).toEqual([])
-    expect(theoryRound(new Set(),{pool})).toHaveLength(3)
+    const retryPool = pool.slice(0,3)
+    expect(theoryRound(new Set(),{pool:retryPool}).map(item => item.question.id).sort()).toEqual(retryPool.map(q => q.id).sort())
   })
 })

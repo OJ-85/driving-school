@@ -22,5 +22,41 @@
     "runs": [{ "ticks": 219, "gas": true }, { "ticks": 338, "gas": true, "highBeam": false }, { "ticks": 296, "gas": true, "highBeam": true }],
     "explanation": "Vastaantulevan auton ohitettua kaukovalot valaisivat heijastimettoman jalankulkijan oikealla pientareella. Sovita nopeus näkyvyyteen ja jätä jalankulkijalle sivutilaa.",
     "source": "Tieliikennelaki 729/2018, 5 ja 29 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "suojatie-ilta-1", "title": "Koivukatu iltahämärässä",
+    "scenarioId": "koivula-pedestrian-dusk", "version": 9, "seed": 85,
+    "start": 10, "onset": 108, "deadline": 180,
+    "cue": "Merkitse hetki, jolloin oikealta lähestyvä jalankulkija astuu ajoradalle.",
+    "runs": [{ "ticks": 105, "gas": true }, { "ticks": 165, "brake": true }],
+    "explanation": "Jalankulkija siirtyi jalkakäytävältä suojatielle. Kuljettaja alkoi jarruttaa jo ennen tätä hetkeä. Anna esteetön kulku myös ylitykseen valmistautuvalle jalankulkijalle.",
+    "source": "Tieliikennelaki 729/2018, 27 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "suojatie-pakettiauto-1", "title": "Koivukadun kaksikaistainen lähestyminen",
+    "scenarioId": "koivula-stopped-at-crossing", "version": 9, "seed": 85,
+    "start": 75, "onset": 153, "deadline": 255,
+    "cue": "Merkitse hetki, jolloin erotat jalankulkijan pysähtyneen pakettiauton vierestä.",
+    "runs": [{ "ticks": 150, "gas": true }, { "ticks": 185, "brake": true }],
+    "explanation": "Pakettiauto peitti aluksi jalankulkijan. Viereistä kaistaa lähestyvä kuljettaja pysähtyi auton rinnalle. Pysähdystä tarvitaan tässä jo pysähtyneen auton takia.",
+    "source": "Tieliikennelaki 729/2018, 27 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "lehmustie-oikea-1", "title": "Kääntyminen Lehmustielle oikealle",
+    "scenarioId": "koivula-cycle-turn", "version": 7, "seed": 85,
+    "start": 75, "onset": 205, "deadline": 280,
+    "cue": "Merkitse hetki, jolloin näet oikean sivuikkunan kautta pyöräilijän ajavan kohti risteystä.",
+    "runs": [{ "ticks": 110, "gas": true, "signal": "right" }, { "ticks": 94, "brake": true }, { "ticks": 49, "brake": true, "look": 1 }, { "ticks": 82, "brake": true }],
+    "explanation": "Oikealle katsottaessa pyöräilijä ajoi auton vierellä kohti liittymää ja eteni auton edelle. Oikealle kääntyvän kuljettajan on annettava hänen jatkaa risteävän tien yli.",
+    "source": "Tieliikennelaki 729/2018, 24 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "lehmustie-vasen-1", "title": "Kääntyminen Lehmustielle vasemmalle",
+    "scenarioId": "koivula-left-turn", "version": 7, "seed": 85,
+    "start": 180, "onset": 302, "deadline": 402,
+    "cue": "Seuraa ensimmäistä vastaantulijaa. Merkitse hetki, jolloin katse palaa eteen ja näet seuraavan lähestyvän auton.",
+    "runs": [{ "ticks": 120, "gas": true, "signal": "left" }, { "ticks": 120, "brake": true }, { "ticks": 61, "brake": true, "look": -1 }, { "ticks": 179, "brake": true }],
+    "explanation": "Ensimmäisen auton jälkeen vastakkaista kaistaa lähestyi vielä toinen auto. Arvioi myös sen etäisyys ja nopeus ennen vasemmalle kääntymistä.",
+    "source": "Tieliikennelaki 729/2018, 24 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   }
 ]

@@ -14,6 +14,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   const start = el('clip-start') as HTMLButtonElement
   const react = el('clip-react') as HTMLButtonElement
   const pause = el('clip-pause'), status = el('clip-status')
+  const instructions = el('clip-instructions'), defaultInstructions = instructions.textContent
   const passed = new Set<string>()
   let selected = hazardClips[0]
   let frames: Session[] = []
@@ -47,6 +48,8 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   async function load() {
     const request = ++generation
     selected = hazardClips[select.selectedIndex]
+    instructions.textContent = selected.cue ? selected.cue + ' Ensimmäinen painallus tallentuu.' : defaultInstructions
+    el('clip-cue').textContent = selected.cue ? 'Näytä havaintohetki' : 'Näytä vaaran alku'
     position = 0
     response = null
     frames = []
@@ -105,13 +108,13 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     const result = clipResult(selected,response)
     const message = {timely:'Havaitsit vaaran ajoissa',early:'Havainto ennen vaaran kehittymistä',
       late:'Havainto tuli myöhään',missed:'Havainto jäi tekemättä'}
-    el('clip-result').textContent = message[result]
+    el('clip-result').textContent = selected.cue && result === 'early' ? 'Havainto ennen pyydettyä hetkeä' : message[result]
     el('clip-explanation').textContent = selected.explanation
     const source = el('clip-source') as HTMLAnchorElement
     source.href = selected.url
     source.textContent = selected.source
     const onset = selected.onset-selected.start
-    status.textContent = 'Vaaran alku ' + seconds(onset) + (response === null ? '.' : ' · Oma havainto ' + seconds(response) + '.')
+    status.textContent = (selected.cue ? 'Havaintohetki ' : 'Vaaran alku ') + seconds(onset) + (response === null ? '.' : ' · Oma havainto ' + seconds(response) + '.')
     el('clip-response').hidden = response === null
     if (result === 'timely') {
       const key = clipPassKey(selected)

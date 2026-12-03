@@ -13,7 +13,9 @@ export function clipFrames(clip: HazardClip) {
   for (const {ticks,...controls} of clip.runs) {
     const look = 'look' in controls ? controls.look : 0
     if (look !== 0 && look !== 1 && look !== -1 || !Number.isSafeInteger(ticks) || ticks < 1) throw Error('Virheellinen klipin syöte.')
-    const input: Input = {...neutral,...controls,look}
+    const signal = 'signal' in controls ? controls.signal : undefined
+    if (signal !== undefined && signal !== 'left' && signal !== 'right' && signal !== 'off') throw Error('Virheellinen klipin suuntamerkki.')
+    const input: Input = {...neutral,...controls,look,signal}
     for (let i=0; i<ticks; i++) record.inputs.push(input)
   }
   const frames = reconstruct(record)

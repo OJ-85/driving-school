@@ -82,12 +82,28 @@ async root => {
     await click('clip-cue')
     await advance(1)
     assert(await page.locator('#clip-seek').inputValue() === '138' && await page.locator('#beam').textContent() === 'Kaukovalot','Trimmed night cue')
+    const newClips = [
+      ['suojatie-ilta-1',108-10], ['suojatie-pakettiauto-1',153-75],
+      ['lehmustie-oikea-1',205-75], ['lehmustie-vasen-1',302-180],
+    ]
+    for (const [id,onset] of newClips) {
+      await page.locator('#clip-select').selectOption(id)
+      await start()
+      assert((await page.locator('#clip-instructions').textContent()).toLowerCase().includes('merkitse hetki'),'Missing targeted cue')
+      await advance(onset+10)
+      await click('clip-react')
+      await advance(320)
+      assert(await result() === 'Havaitsit vaaran ajoissa','Incorrect observation window: '+id)
+      await click('clip-cue')
+      assert(Number(await page.locator('#clip-seek').inputValue()) === onset,'Wrong cue for '+id)
+    }
+    const catalogSize = await page.locator('#clip-select option').count()
     await click('clip-leave')
     assert(await page.getByLabel('Valitse harjoitus').inputValue() === 'metsatie-night-meeting','Lost selected driving exercise')
     await page.reload()
     await page.waitForFunction(() => !document.documentElement.hasAttribute('data-startup'),null,{polling:25})
     await click('open-clips')
-    await page.locator('#clip-progress').filter({hasText:'1/3'}).waitFor()
+    await page.locator('#clip-progress').filter({hasText:(1+newClips.length)+'/'+catalogSize}).waitFor()
     return {reaction,scored:['timely','early','missed','late'],saved:await page.locator('#clip-progress').textContent()}
   } finally { await context.close() }
 }
