@@ -1,0 +1,96 @@
+async root => {
+  const ctx=await root.context().browser().newContext({viewport:{width:390,height:844},serviceWorkers:'block'})
+  try {
+    await ctx.addInitScript(()=>{Math.random=()=>.41})
+    const page=await ctx.newPage(), errors=[]
+    page.on('pageerror',err=>errors.push(err.message))
+    const click=id=>page.locator('#'+id).click()
+    const jump=n=>page.locator('#te-jump').selectOption(String(n))
+    const ready=()=>page.waitForFunction(()=>!document.documentElement.dataset.startup)
+    const assert=(ok,message)=>{if(!ok) throw Error(message)}
+    await page.clock.setFixedTime(new Date('2026-12-01T10:00:00Z'))
+    await page.goto(root.url())
+    await ready()
+    await click('open-theory-exam')
+    await click('te-start')
+    const one=await page.locator('#te-title').innerText()
+    const choices=page.locator('#te-answers input')
+    await choices.first().check()
+    await choices.nth(1).check()
+    const selected=await page.locator('#te-answers input:checked').inputValue()
+    await click('te-next'); await click('te-prev')
+    assert(await page.locator('#te-answers input:checked').inputValue()===selected,'Revision lost')
+    await jump(15)
+    await page.locator('#te-media img').waitFor()
+    await jump(65)
+    await click('theory-play')
+    assert(await page.locator('#theory-play').innerText()==='Tauko','Risk clip failed to start')
+    await click('te-leave')
+    await page.clock.setFixedTime(new Date('2026-12-01T10:05:00Z'))
+    await page.reload(); await ready()
+    await click('open-theory-exam')
+    assert(await page.locator('#te-clock').innerText()==='Aikaa jäljellä 25:00','Reload reset deadline')
+    await jump(0)
+    assert(await page.locator('#te-title').innerText()===one && await page.locator('#te-answers input:checked').inputValue()===selected,'Reload lost answers')
+    await click('te-finish')
+    assert((await page.locator('#te-count').innerText()).includes('69/70'),'Missing unanswered warning')
+    await click('te-back')
+    const answerAll=key=>page.evaluate(key=>{
+      const choices=()=>Array.from(document.querySelectorAll('#te-answers label'))
+      const used={}
+      for(let i=0;i<70;i++){
+        const jump=document.getElementById('te-jump')
+        jump.selectedIndex=i
+        jump.dispatchEvent(new Event('change'))
+        const prompt=document.getElementById('te-title').textContent
+        const options=choices(), chosen=key ? options.find(o=>o.textContent===key[prompt]) : options[0]
+        if(!chosen) throw Error('Answer key missing for '+prompt)
+        chosen.querySelector('input').click()
+        used[prompt]=chosen.textContent
+      }
+      return used
+    },key)
+    const key=await answerAll(null)
+    await click('te-finish'); await click('te-submit')
+    await page.locator('#te-result').waitFor()
+    assert((await page.locator('#te-end-reason').innerText()).endsWith('0/70.'),'Completed answers missing')
+    const corrections=await page.locator('#te-mistakes li').evaluateAll(rows=>rows.map(li=>({
+      prompt:li.querySelector('strong').textContent,
+      correct:Array.from(li.querySelectorAll('p')).find(p=>p.textContent.startsWith('Oikea vastaus: ')).textContent.slice('Oikea vastaus: '.length)
+    })))
+    assert(corrections.length>0,'Expected missed questions')
+    assert(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('ajovuoro.theory-exam.v1')).ended)==='submitted','Finished exam remained editable')
+    await page.waitForFunction(expected=>new Promise((resolve,reject)=>{
+      const request=indexedDB.open('ajovuoro',4)
+      request.onerror=()=>reject(request.error)
+      request.onsuccess=()=>{
+        const db=request.result, tx=db.transaction(['theory-reviews','passed-tasks'])
+        const reviews=tx.objectStore('theory-reviews').count(), passed=tx.objectStore('passed-tasks').getAllKeys()
+        tx.oncomplete=()=>{
+          db.close()
+          resolve(reviews.result===expected && passed.result.filter(k=>String(k).startsWith('teoria/')).length===70-expected)
+        }
+        tx.onabort=()=>reject(tx.error)
+      }
+    }),corrections.length)
+    for(const {prompt,correct} of corrections) key[prompt]=correct
+    await click('te-again')
+    await answerAll(key)
+    await click('te-finish'); await click('te-submit')
+    assert(await page.locator('#te-title').innerText()==='Harjoituskoe hyväksytty','Perfect attempt failed')
+    const scores=await page.locator('#te-scores li').allTextContents()
+    assert(scores.every((s,i)=>s.includes(['15/15','50/50','5/5'][i])),'Wrong section scores')
+    await click('te-again'); await choices.first().check()
+    await click('te-finish'); await click('te-leave')
+    await page.clock.setFixedTime(new Date('2026-12-01T10:35:00Z'))
+    await page.getByRole('button',{name:'Teorian harjoituskokeen tulos',exact:true}).waitFor()
+    await page.reload(); await ready(); await click('open-theory-exam')
+    await page.locator('#te-result').waitFor()
+    assert((await page.locator('#te-end-reason').innerText()).includes('Vastausaika päättyi. Vastaamatta jäi 69/70.'),'Timeout failed at submission screen')
+    await click('te-leave'); await click('open-theory')
+    await page.locator('#theory-form').waitFor()
+    assert(await page.locator('#theory-panel #theory-media').count()===1,'Practice media not restored')
+    if(errors.length) throw Error(errors.join(', '))
+    return {questions:Object.keys(key).length,scores,scheduled:corrections.length,timedOut:true,resumed:true}
+  } finally {await ctx.close()}
+}

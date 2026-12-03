@@ -1,7 +1,9 @@
 import { kindNames, theoryBank, theoryLaw, type TheoryQuestion } from '../content/theory'
 import { theoryPictureUrl } from '../content/theory-pictures'
 import { clipFrames, hazardClips } from '../learning/hazard-clips'
-import { readTheoryProgress, saveTheoryAnswer } from '../learning/progress'
+import { createTheoryExam } from './theory-exam'
+import { showTheoryAnswers } from './theory-answers'
+import { readTheoryProgress, saveTheoryAnswer, saveTheoryAnswers } from '../learning/progress'
 import { answers, recommendedTheoryDrive, submitTheory, theoryKinds, theoryRound, type TheoryItem } from '../learning/theory'
 import { nextTheoryReview, reviewDay, reviewDateLabel, theoryPassKey, type TheoryReview } from '../learning/theory-review'
 import { prepareCollisions } from '../sim/collisions'
@@ -76,23 +78,14 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
 
   function showQuestion() {
     stopMedia()
-    const {question,order} = round[index]
+    const {question} = round[index]
     form.hidden = false
     feedback.hidden = next.hidden = repeat.hidden = again.hidden = scores.hidden = summary.hidden = true
     const review = reviews.get(question.id)
     const due = review && review.dueDay <= reviewDay()
     el('theory-counter').textContent = kindNames[question.kind] + ' · ' + (index+1) + '/' + round.length + (due ? ' · Välikertaus' : '')
     heading.textContent = question.prompt
-    const legend = options.querySelector('legend')!
-    options.replaceChildren(legend,...order.map(i => {
-      const row = document.createElement('label'), radio = document.createElement('input')
-      radio.type = 'radio'
-      radio.name = 'theory-answer'
-      radio.value = String(i)
-      radio.required = true
-      row.append(radio,document.createTextNode(answers(question)[i]))
-      return row
-    }))
+    showTheoryAnswers(options,round[index],'theory-answer')
     options.disabled = submit.hidden = false
     submit.disabled = true
     if (question.kind !== 'text') void scene(question)
@@ -255,8 +248,28 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   })
   window.addEventListener('blur',pause)
   document.addEventListener('visibilitychange',() => { if (document.hidden) pause() })
+  const exam = createTheoryExam(question => {
+    stopMedia()
+    if (question && question.kind !== 'text') void scene(question)
+  },restore,(items,endedAt) => {
+    const day = reviewDay(new Date(endedAt))
+    const entries = items.filter(item => item.answer !== undefined).map(({question,answer}) => ({
+      id:question.id,correct:answer === question.correct,
+    }))
+    const commit = saved.then(async () => {
+      const updates = await saveTheoryAnswers(entries,day)
+      for (const {id,correct} of entries) {
+        const updated = updates.get(id)
+        if (updated) reviews.set(id,updated)
+        else reviews.delete(id)
+        if (correct) passed.add(theoryPassKey(id))
+      }
+    })
+    saved = commit.catch(() => {})
+    return commit
+  })
   return {
-    get active() { return !panel.hidden },
+    get active() { return !panel.hidden || exam.active },
     get frame() { return frames[Math.floor(position)] },
     get version() { return version },
     advance(elapsed: number) {
