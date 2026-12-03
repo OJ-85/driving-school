@@ -78,6 +78,15 @@
     "source": "Tieliikennelaki 729/2018, 20 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   },
   {
+    "id": "metsatie-hirvi-1", "title": "Hirvi Metsätien pientareella",
+    "scenarioId": "metsatie-moose", "version": 11, "seed": 85,
+    "start": 140, "onset": 235, "deadline": 295,
+    "cue": "Seuraa oikeaa piennarta. Merkitse hetki, jolloin hirvi lähtee liikkeelle kohti ajorataa.",
+    "runs": [{ "ticks": 245, "gas": true }, { "ticks": 225, "brake": true }],
+    "explanation": "Hirvi lähti oikealta pientareelta tielle. Kuljettaja jarrutti ja pysähtyi ennen ylityspaikkaa. Hämärässä nopeuden tulee jättää tilaa pysähtyä näkyvällä tieosuudella.",
+    "source": "Tieliikennelaki 729/2018, 5 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
     "id": "lehmustie-vasen-1", "title": "Kääntyminen Lehmustielle vasemmalle",
     "scenarioId": "koivula-left-turn", "version": 7, "seed": 85,
     "start": 180, "onset": 302, "deadline": 402,

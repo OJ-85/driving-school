@@ -17,7 +17,7 @@ import { parking } from '../sim/parking'
 import { busStop } from '../sim/bus-stop'
 import { laneChange } from '../sim/lane-change'
 import { crossings } from '../sim/crossing'
-import { nightRoad } from '../sim/night-road'
+import { animalNames, nightRoad } from '../sim/night-road'
 import { ambulanceCleared } from '../sim/emergency-vehicle'
 import { tramCleared } from '../sim/tram'
 import { cycleTurn } from '../sim/cycle-turn'
@@ -67,6 +67,16 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     list.hidden = false
   }
   if (final.world === 'night-road') {
+    if (final.animal) {
+      const name = animalNames[final.animal.species]
+      el('feedback-title').textContent = final.outcome === 'collision' ? 'Osuma eläimeen' : final.outcome === 'timeout' ? 'Maantieosuus jäi kesken' :
+        final.events.length ? 'Eläinhavainto jäi ilmoittamatta' : 'Turvallinen eläinkohtaaminen'
+      el('feedback-body').textContent = final.spottedTick === null ? 'Ajosta puuttuu eläinhavainto.' : name+' havaittu ajassa '+seconds(final.spottedTick)+'.'
+      el('feedback-tip').textContent = 'Vertaa uusinnassa havaintoasi, jarrutustasi ja eläimen liikettä.'
+      source.href = nightRoad.url
+      source.textContent = 'Tieliikennelaki 729/2018, 5 §'
+      return
+    }
     el('feedback-title').textContent = final.outcome === 'timeout' ? 'Maantieosuus jäi kesken' :
       final.events.length ? 'Pimeän ajon palaute' : 'Turvallinen kohtaaminen pimeässä'
     el('feedback-body').textContent = final.spottedTick === null ? 'Jalankulkijan havaintoa ei kirjattu.' :
@@ -506,11 +516,16 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'night-road') {
+        const braking = end.animal && frames.find(f => f.world === 'night-road' && f.brake > 0)
+        if (braking) checks.push({tick:braking.tick,label:'Ensimmäinen jarrutus'})
         for (const [i,frame] of frames.entries()) {
           const previous = frames[i-1]
           if (frame.world !== 'night-road' || previous?.world !== 'night-road') continue
           if (frame.highBeam !== previous.highBeam) checks.push({tick:i,label:frame.highBeam ? 'Kaukovalot' : 'Lähivalot'})
-          if (i === frame.spottedTick) checks.push({tick:i,label:'Jalankulkija havaittu'})
+          const name = frame.animal ? animalNames[frame.animal.species] : 'Jalankulkija'
+          if (i === frame.spottedTick) checks.push({tick:i,label:name+' havaittu'})
+          if (i === frame.animal?.startedAt) checks.push({tick:i,label:name+' lähti liikkeelle'})
+          if (i === frame.animal?.clearedAt) checks.push({tick:i,label:name+' ohitti ajolinjan'})
         }
         checks.sort((a,b) => a.tick-b.tick)
       }

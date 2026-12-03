@@ -10,6 +10,24 @@
   },
   "triggers": { "finishZ": -83, "timeLimitSeconds": 90, "glareDistance": 82, "dippedSight": 32, "highSight": 85 },
   "scenarios": {
+    "moose": {
+      "id": "metsatie-moose", "title": "Hirvi hämärällä maantiellä",
+      "brief": "Aja Metsätietä hämärässä. Tarkkaile tien reunoja, ilmoita eläinhavainto ja sovita nopeutesi niin, että ehdit tarvittaessa pysähtyä.",
+      "animal": { "x": 5.3, "z": 47, "spread": 3, "endX": -8, "speed": 1.8, "triggerDistance": 23, "halfLength": 1.35, "halfWidth": 0.38 },
+      "goals": { "Liikennetilanteiden ennakointi ja hallinta": "Havaitsit hirven ja ohitit ylityspaikan turvallisesti." }
+    },
+    "deer": {
+      "id": "metsatie-deer", "title": "Peura vasemmalla pientareella",
+      "brief": "Seuraa myös tien vasenta reunaa. Ilmoita eläinhavainto ja jätä tietä ylittävälle peuralle tilaa.",
+      "animal": { "x": -5.4, "z": 52, "spread": 3, "endX": 8, "speed": 3, "triggerDistance": 29, "halfLength": 0.95, "halfWidth": 0.25 },
+      "goals": { "Liikennetilanteiden ennakointi ja hallinta": "Havaitsit peuran ja annoit sen ylittää ajolinjasi." }
+    },
+    "reindeer": {
+      "id": "metsatie-reindeer", "title": "Poro ajokaistalla",
+      "brief": "Tiellä seisoo poro. Ilmoita havainto, hidasta ajoissa ja odota, että ajolinjasi vapautuu.",
+      "animal": { "x": 1.65, "z": 50, "spread": 3, "endX": -8, "speed": 0.9, "triggerDistance": 14, "halfLength": 1.0, "halfWidth": 0.3 },
+      "goals": { "Liikennetilanteiden ennakointi ja hallinta": "Havaitsit poron ja jätit sille tilaa poistua tieltä." }
+    },
     "meeting": {
       "id": "metsatie-night-meeting",
       "title": "Kohtaaminen pimeällä maantiellä",
@@ -21,6 +39,8 @@
     }
   },
   "rules": {
+    "animalContact": { "title": "Osuma eläimeen", "tip": "Hidasta heti, kun näet eläimen lähellä tietä. Varaa tilaa pysähtyä ennen eläintä.", "section": "5 §", "area": "Liikennetilanteiden ennakointi ja hallinta", "severity": "vaaratilanne" },
+    "animalMissed": { "title": "Eläinhavainto jäi ilmoittamatta", "tip": "Seuraa molempia pientareita ja ilmoita näkemäsi eläin ennen sivuutusta.", "section": "Harjoituksen havaintotehtävä", "area": "Liikennetilanteiden ennakointi ja hallinta", "severity": "virhe" },
     "glare": { "title": "Kaukovalot häikäisivät vastaantulijaa", "tip": "Vaihda lähivaloille ajoissa ja pidä ne kytkettyinä kohtaamiseen asti.", "section": "49 §", "area": "Muiden huomioiminen", "severity": "vakava virhe" },
     "missed": { "title": "Jalankulkija jäi havaitsematta", "tip": "Sovita nopeus näkyvyyteen ja seuraa myös tien oikeaa reunaa.", "section": "Harjoituksen havaintotehtävä", "area": "Liikennetilanteiden ennakointi ja hallinta", "severity": "virhe" }
   },

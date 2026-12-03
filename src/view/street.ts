@@ -29,7 +29,8 @@ import {exitFrame,exitConfig} from '../sim/vehicle-exit'
 import { bicycle,createCycleway } from './cycleway'
 import { course, gateCones } from '../sim/practice'
 import { crossings } from '../sim/crossing'
-import { nightRoad } from '../sim/night-road'
+import { nightRoad, type Species } from '../sim/night-road'
+import { wildlifeModel } from './wildlife'
 import { createSnowfall } from './snowfall'
 import { crossingConditions } from '../content/crossing-road'
 import { createFogLights } from './fog-lights'
@@ -388,7 +389,8 @@ function ruralGround() {
   beam.target.position.set(0,-0.5,26)
   oncomingLights.add(beam,beam.target)
   group.add(oncomingLights)
-  return {group,walker,oncomingLights}
+  const wildlife = new Map<Species,ReturnType<typeof wildlifeModel>>()
+  return {group,walker,oncomingLights,wildlife}
 }
 
 function turnPaint(road: typeof turnRoads[keyof typeof turnRoads]) {
@@ -963,7 +965,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     const rain = 'rain' in state ? state.rain : undefined
     if (rain && !shower) shower = createRain(scene)
     shower?.update(rain,state,state.tick,view === 'driver')
-    const time = rain ? 'rain' : state.world === 'night-road' ? 'night' : state.world === 'crossing' ? crossingConditions(crossings.scenarios[state.crossing]) : 'day'
+    const time = rain ? 'rain' : state.world === 'night-road' ? (state.animal ? 'dusk' : 'night') : state.world === 'crossing' ? crossingConditions(crossings.scenarios[state.crossing]) : 'day'
     leadBrakeLights.visible = state.world === 'overtaking' && !!state.hardBrake && state.lead.braking
     const longSight = state.world === 'rural-tour' || state.world === 'overtaking' || state.world === 'signposted'
     camera.far = longSight ? 1200 : 350
@@ -1079,7 +1081,18 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         scene.add(rural.group)
       }
       const {oncoming,walker} = nightRoad.traffic
-      showCar(0,oncoming.x,state.oncomingZ,Math.PI)
+      rural.walker.person.visible = rural.oncomingLights.visible = !state.animal
+      if (state.animal) {
+        const {species} = state.animal
+        let model = rural.wildlife.get(species)
+        if (!model) {
+          model = wildlifeModel(species)
+          rural.wildlife.set(species,model)
+          rural.group.add(model.group)
+        }
+        model.update(state.animal,state.tick)
+      } else showCar(0,oncoming.x,state.oncomingZ,Math.PI)
+      for (const [species,model] of rural.wildlife) model.group.visible = species === state.animal?.species
       rural.oncomingLights.position.set(oncoming.x,0,state.oncomingZ)
       rural.walker.person.position.set(walker.x,0,state.walkerZ)
       const stride = Math.sin((state.walkerZ - walker.z)*5.8)

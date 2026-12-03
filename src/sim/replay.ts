@@ -48,7 +48,7 @@ export function hasAdjustableTraffic(id: string) {
 
 export function startSession(id: string, seed = defaultSeed(id)): Session {
   const night = roadScenarios.nightById.get(id)
-  if (night !== undefined) return startNight(night)
+  if (night !== undefined) return startNight(night,seed)
   const exam = roadScenarios.examById.get(id)
   if (exam !== undefined) return startRoad(seed, exam)
   const junction = roadScenarios.junctionById.get(id)

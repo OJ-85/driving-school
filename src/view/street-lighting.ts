@@ -71,7 +71,8 @@ export function createStreetLighting(scene: T.Scene, sun: T.DirectionalLight) {
     if (headlights.visible) {
       for (const beam of beams) {
         beam.distance = ruralBeam ? nightRoad.triggers.highSight + 25 : 49
-        beam.intensity = ruralBeam ? 3600 : 450
+        // Twilight already provides fill light across the road and shoulders.
+        beam.intensity = (ruralBeam ? 3600 : 450) * (time === 'dusk' && ruralBeam !== undefined ? 0.18 : 1)
         beam.angle = ruralBeam ? 0.19 : 0.31
         beam.target.position.y = ruralBeam ? 0.65 : -0.65
       }
