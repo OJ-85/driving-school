@@ -185,9 +185,9 @@ el('retry-physics').addEventListener('click', preparePhysics)
 function show(next: Mode, preloadPhysics = true) {
   sound.stop()
   media.resetSample()
-  if (next === 'drive' && media.value.volume && (media.value.navigation || media.value.indicators)) sound.activate()
+  if (next === 'drive' && media.value.volume && (media.value.navigation || media.value.indicators || (!exam && media.value.instructor))) sound.activate()
   mode = next
-  renderInstructor(next === 'drive' && !exam ? state : undefined)
+  renderInstructor(next === 'drive' && !exam ? state : undefined, path.lessonNumber)
   keys.clear()
   cabinCheck.clear()
   pendingGear = undefined
@@ -578,8 +578,8 @@ function frame(time: number) {
     if (state.world === 'exam-road' || !exam && (state.world !== 'street' || junctionWinter(state.junction) || ['B6','priority-road'].includes(junctions[state.junction].control))) el('description').textContent = drivingCue(state)
     dirty = true
     if (state.outcome === 'driving') {
-      sound.drive(state)
-      if (!exam) renderInstructor(state)
+      const instructor = exam ? undefined : renderInstructor(state, path.lessonNumber)
+      sound.drive(state, instructor)
     } else {
       if (exam) {
         exam.push({ assessment: assess(state), outcome: state.outcome, record: recording })

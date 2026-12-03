@@ -44,7 +44,7 @@ Valitse **Ilmoita virheestä** tai ajopalautteessa **Ilmoita palautteen virheest
 
 Avaa **Edistyminen → Koehistoria** nähdäksesi aiemmat koeajosi ja montako olet läpäissyt peräkkäin. Tavoite on kolme hyväksyttyä koeajoa peräkkäin. Valitse koeajo päivämäärän perusteella nähdäksesi ajoajan, tuloksen perusteen sekä omat ja pelin arviot. Jos suljit sivun ennen itsearviointia, voit täydentää sen täällä.
 
-**Asetukset → Opettaja** määrää, mitä ajon aikana näytetään. Oletuksena opettaja kertoo harjoituksessa havaitusta virheestä ja antaa toimintaohjeen. Voit rajata huomautukset vakaviin virheisiin ja vaaratilanteisiin tai kytkeä ne pois. Valinta säilyy selaimessa. Kaikki kirjatut tapahtumat löytyvät ajopalautteesta.
+Opettaja kertoo suomeksi ohjatun tunnin alussa, mihin tehtävässä kannattaa kiinnittää huomiota. Harjoitusajossa opettaja antaa myös toimintaohjeita havaittuihin virheisiin. Puhuttu ohje näkyy aina tekstinä. **Asetukset → Ääni → Opettajan puhe** mykistää äänen ja säilyttää tekstin. **Asetukset → Opettaja** rajaa huomautukset halutessasi vakaviin virheisiin ja vaaratilanteisiin tai kytkee opettajan kokonaan pois. Valinnat säilyvät selaimessa. Kaikki kirjatut tapahtumat löytyvät ajopalautteesta.
 
 **Asetukset** tallentaa tähän selaimeen kuvan ja peilien laadun, äänenvoimakkuuden sekä ajonäppäimet. Automaattinen kuvanlaatu keventää näkymää, jos peli jää ajon aikana toistuvasti alle 30 kuvan sekuntinopeuden. Voit kytkeä vilkun äänen ja puhutut reittiohjeet erikseen pois päältä. Koeajon ja kiertoliittymän reittiohjeet näkyvät myös tekstinä.
 
@@ -105,7 +105,7 @@ npm run dev
 
 Tuotantokäännöksen jälkeen `npm run test:browser -- chrome` avaa selaimen, ajaa suojatieharjoituksen ja tarkistaa palautteen sekä IndexedDB:stä avatun uusinnan. Valitse selaimeksi `chrome`, `edge`, `firefox` tai macOS:ssä `safari`. Salli Safarin automaatio kerran komennolla `safaridriver --enable`. Testi käynnistää ja sulkee paikallisen esikatselupalvelimen.
 
-Skenaario ja sääntöviite ovat hakemistossa `src/content/`. Ydin `src/sim/intersection.ts` laskee jokaisen 1/60 sekunnin askeleen selaimesta riippumatta. Koeajon puheohjeiden tekstit ovat tiedostossa `src/content/route-voice.json` ja kiertoliittymän ohjeet tiedostossa `src/content/roundabout-voice.json`. Niitä vastaavat MP3-tiedostot hakemistossa `src/audio/fi/` on tuotettu Microsoft Heidi -puheäänellä.
+Skenaario ja sääntöviite ovat hakemistossa `src/content/`. Ydin `src/sim/intersection.ts` laskee jokaisen 1/60 sekunnin askeleen selaimesta riippumatta. Koeajon puheohjeiden tekstit ovat tiedostossa `src/content/route-voice.json` ja kiertoliittymän ohjeet tiedostossa `src/content/roundabout-voice.json`. Niitä vastaavat MP3-tiedostot hakemistossa `src/audio/fi/` on tuotettu Microsoft Heidi -puheäänellä. Opettajan samalla puheäänellä tuotetut tallenteet ovat alihakemistossa `instructor/`, ja niiden tekstit ovat tiedostossa `src/content/instructor-voice.json`.
 
 ### Päätön ajo ja uusinta
 
@@ -216,6 +216,7 @@ playwright-cli run-code --filename tests/browser-scenario-filters.js
 playwright-cli run-code --filename tests/browser-key-settings.js
 playwright-cli run-code --filename tests/browser-media-settings.js
 playwright-cli run-code --filename tests/browser-instructor.js
+playwright-cli run-code --filename tests/browser-instructor-voice.js
 playwright-cli run-code --filename tests/browser-issue-report.js
 playwright-cli run-code --filename tests/browser-lessons.js
 playwright-cli run-code --filename tests/browser-risk-lessons.js

@@ -1,5 +1,7 @@
 import { eventsFor, type RatedEvent } from '../learning/assessment'
-import { currentRemark, readInstructorLevel, type InstructorLevel } from '../learning/instructor'
+import { correctionCue, currentRemark, lessonOpening, readInstructorLevel, type InstructorCue, type InstructorLevel } from '../learning/instructor'
+import voice from '../content/instructor-voice.json'
+import { HZ } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
 
 export function createInstructor() {
@@ -18,7 +20,10 @@ export function createInstructor() {
   let source: number | readonly unknown[] | null | undefined
   let events: RatedEvent[] = []
   let shown: RatedEvent | undefined
-  return function render(practice?: Session) {
+  let shownOpening: InstructorCue | undefined
+  let cue: InstructorCue | undefined
+  return function render(practice?: Session, lessonNumber?: number) {
+    let opening: InstructorCue | undefined
     let next: RatedEvent | undefined
     if (practice && practice.outcome === 'driving' && level !== 'off') {
       // Street exercises append rule events. The course records its live reverse check as a tick.
@@ -28,17 +33,22 @@ export function createInstructor() {
         events = eventsFor(practice)
       }
       next = currentRemark(events, practice.tick, level)
+      if (!next && level === 'all' && practice.tick < 6 * HZ) opening = lessonOpening(lessonNumber)
     } else {
       source = undefined
       // The next practice frame rebuilds the events, including after a retry.
     }
-    if (next === shown) return
+    if (next === shown && opening === shownOpening) return cue
+    shownOpening = opening
+    cue = next ? correctionCue(next.tip) : opening
     shown = next
     panel.replaceChildren()
-    if (next) {
+    const tip = next?.tip ?? (opening && voice[opening])
+    if (tip) {
       const title = document.createElement('strong')
-      title.textContent = 'Opettaja · ' + next.title
-      panel.append(title, document.createTextNode(next.tip))
+      title.textContent = 'Opettaja · ' + (next?.title ?? 'Tunti ' + lessonNumber)
+      panel.append(title, document.createTextNode(tip))
     }
+    return cue
   }
 }
