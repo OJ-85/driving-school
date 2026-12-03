@@ -1,6 +1,7 @@
 import { preferenceKeys } from '../controls/storage-keys'
 import { lessonPath, lessons, passedDrive, resumeIndex, skipKey, taskKey, type Lesson } from '../learning/lessons'
 import { readProgress, savePassedTask } from '../learning/progress'
+import { easBriefings } from '../content/eas-briefings'
 import { riskLessons } from '../content/risk-lessons'
 import type { DriveFrame } from '../sim/vehicle'
 
@@ -133,6 +134,15 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
       el('lesson-outline').hidden = !picking || !lesson
       el('storage-notice').hidden = !lesson || !storageFailed
       advance.hidden = true
+      const briefing = lesson && mode === 'ready' && index === 0 ? easBriefings[lesson.number] : undefined
+      el('eas-briefing').hidden = !briefing
+      if (briefing) {
+        el('eas-topic').textContent = briefing.title
+        el('eas-body').textContent = briefing.body
+        el('primary').setAttribute('aria-describedby', 'eas-title eas-body')
+      } else {
+        el('primary').removeAttribute('aria-describedby')
+      }
       if (!lesson) return
 
       const last = index === lesson.tasks.length - 1
