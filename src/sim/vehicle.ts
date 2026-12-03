@@ -14,6 +14,7 @@ export interface Input extends FogLights {
   parkingBrake?: boolean
   horn?: boolean
   hazardLights?: boolean
+  demister?: boolean
   wipers?: boolean
   highBeam?: boolean
   spotHazard?: boolean

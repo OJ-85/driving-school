@@ -80,6 +80,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 **Kohtaaminen valaisemattomalla maantiellä (13.2).** Metsätiellä kuljettaja vaihtaa itse kauko- ja lähivalot ja ilmoittaa havaitsemansa heijastimettoman jalankulkijan. Uusinta tallentaa molemmat syötteet. Vastaantulijan häikäisy arvioidaan erikseen jalankulkijan havainnosta. Harjoituksen 82 metrin häikäisyalue sekä havaintoetäisyydet ovat tämän suoran tieosuuden simulaatioarvoja. Lain arviointiperuste on kohtaavan kuljettajan häikäistymisen mahdollisuus. [Tieliikennelaki 729/2018, 49 §](https://www.finlex.fi/fi/lainsaadanto/2018/729)
 
+**Huurtuvat lasit ja lämmityslaite (3.9).** Koivukadun talviaamun harjoitus alkaa pysähdyksistä. Puhallus kirkastaa tuuli- ja sivulasit asteittain, ja sen katkaisemisen jälkeen lasit huurtuvat uudelleen. Oppija saa palautteen ajosta näkyvyyden ollessa heikko. Huurteen määrä ja puhalluksen vaihtumiset palautuvat tallennetusta ajosta. Kirkastumisajat ja näkyvyyden arviointiraja ovat harjoituksen malliarvoja. [Tieliikennelaki 5 §](https://www.finlex.fi/fi/lainsaadanto/2018/729)
+
 **Seisontajarru (2.6).** Vaihdettava näppäin ja mittariston painike kytkevät jarrun ajon ja poistumisharjoituksen aikana. Seisontajarru hidastaa liikkuvaa autoa tien pidon mukaan ja pitää pysähtyneen auton paikallaan. Koeajon varikolla ennen poistumisvaihetta kytketty jarru säilyy kytkettynä. Uusinnan aikajana näyttää kytkennän ja vapautuksen.
 
 **Äänimerkki (2.6).** Vaihdettava näppäin ja mittariston painike soittavat äänimerkkiä painalluksen ajan. Lyhyt napautus tallentuu vähintään yhdeksi simulaatioaskeleeksi. Uusinnassa merkin voi kuulla, nähdä mittaristossa ja paikantaa havaintovalikosta myös ajoäänten ollessa mykistettyinä.

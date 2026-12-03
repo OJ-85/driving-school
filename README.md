@@ -34,6 +34,8 @@ Avaa harjoitusvalinnasta **Riskiklipit**. Katso liikennetilanne kuljettajan paik
 
 Harjoituksessa **Kohtaaminen pimeällä maantiellä** vaihdat kauko- ja lähivaloja (H) ja ilmoitat pientareen jalankulkijasta (F). Molemmat näppäimet voi vaihtaa asetuksissa. Uusinnan havaintovalikko vie suoraan valojen vaihtoon tai jalankulkijan havaintohetkeen.
 
+Harjoituksessa **Huurtuneet lasit talviaamuna** auto on aluksi pysähdyksissä. Kytke puhallus laseille **U**-näppäimellä tai mittariston **Huurteenpoisto**-painikkeella. Odota, että näet ajoradan reunat. Jos katkaiset puhalluksen, kosteus kertyy takaisin. Uusinnan havaintovalikossa voit verrata näkyvyyttä liikkeellelähdön hetkeen.
+
 Kytke tai vapauta seisontajarru **K**-näppäimellä tai mittariston **Seisontajarru**-painikkeella. Jarru pitää auton paikallaan myös ajo- ja peruutusvaihteella. Vaihteen valinta paikallaan edellyttää edelleen jarrupolkimen käyttöä. Uusinnasta näet, missä vaiheessa kytkit ja vapautit jarrun.
 
 Pidä **T**-näppäintä tai mittariston **Torvi**-painiketta painettuna antaaksesi äänimerkin. Näppäimen voi vaihtaa asetuksissa. Uusinnan havaintovalikko näyttää äänimerkin alun ja lopun.

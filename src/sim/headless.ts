@@ -18,7 +18,7 @@ const allowed: Record<Exclude<keyof Input, 'check' | 'head'>, readonly unknown[]
   gas: [true, false], brake: [true, false], look: [-1,0,1], steer: [-1,0,1],
   selectGear: ['P','R','N','D'], signal: ['off','left','right'],
   cabin: ['door','belt','seat-low','seat-middle','seat-high','inspect-component','approve-component','hold-component','parking-brake','stop-engine','open-driver-door','leave-vehicle','finish'],
-  parkingBrake: [true,false], horn: [true,false], hazardLights: [true,false], frontFog: [true,false], rearFog: [true,false], wipers: [true,false], highBeam: [true,false], spotHazard: [true,false],
+  parkingBrake: [true,false], horn: [true,false], hazardLights: [true,false], frontFog: [true,false], rearFog: [true,false], demister: [true,false], wipers: [true,false], highBeam: [true,false], spotHazard: [true,false],
 }
 
 function validateInput(input: unknown, where: string): asserts input is Input {

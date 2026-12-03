@@ -219,10 +219,10 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 .instrument{z-index:2;max-width:calc(100% - 2.5rem);box-sizing:border-box;flex-wrap:wrap;bottom:1.25rem;right:1.25rem;align-items:baseline;gap:.5rem;padding:.45rem .95rem;font-variant-numeric:tabular-nums}
 #hazard-switch{align-self:center;min-width:2.5rem;min-height:2.35rem;padding:0 .4rem;background:#253938;color:#ffb5a8;border:1px solid #c99388;border-radius:.3rem;font-size:1.55rem;line-height:1}
 #hazard-switch[aria-pressed="true"]{background:#9e342b;color:#fff4ec}
-#hazard-switch:disabled,#parking-brake-switch:disabled,#horn-switch:disabled{opacity:1;cursor:default}
-#parking-brake-switch,#horn-switch{align-self:center;min-height:2.35rem;padding:0 .45rem;border:1px solid #9db8a8;background:#253938;color:white;touch-action:none;user-select:none}
-#parking-brake-switch[aria-pressed="true"]::before{content:"✓ ";font-weight:bold}
-#parking-brake-switch[aria-pressed="true"],#horn-switch[aria-pressed="true"]{background:#ffde84;color:#26382d}
+#hazard-switch:disabled,#demister-switch:disabled,#parking-brake-switch:disabled,#horn-switch:disabled{opacity:1;cursor:default}
+#demister-switch,#parking-brake-switch,#horn-switch{align-self:center;min-height:2.35rem;padding:0 .45rem;border:1px solid #9db8a8;background:#253938;color:white;touch-action:none;user-select:none}
+#demister-switch[aria-pressed="true"]::before,#parking-brake-switch[aria-pressed="true"]::before{content:"✓ ";font-weight:bold}
+#demister-switch[aria-pressed="true"],#parking-brake-switch[aria-pressed="true"],#horn-switch[aria-pressed="true"]{background:#ffde84;color:#26382d}
 #front-fog,#rear-fog{font-size:.875rem}
 #front-fog{color:#abedbd}
 #rear-fog{color:#ffcb78}
