@@ -1,4 +1,5 @@
 import type { FileVariant } from '../content/road-scenarios'
+import { circulatingApproachM, type AuthoredRoundabout } from '../content/authored-scenario'
 import { roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
 import { circulatingPose, onRoundaboutRoad, roundabout, roundaboutRoute } from './roundabout-road'
@@ -14,13 +15,16 @@ export interface RoundaboutState extends DriveFrame, Vehicle, Indicators {
   braking: boolean
   events: { tick: number, rule: keyof typeof roundabout.rules }[]
 }
-export function startRoundabout(seed = roundabout.seed, variant: FileVariant<typeof roundabout> = roundabout.scenarios.standard): RoundaboutState {
+export function startRoundabout(seed = roundabout.seed, variant: FileVariant<typeof roundabout> = roundabout.scenarios.standard, draft?: AuthoredRoundabout): RoundaboutState {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
   const [actor] = variant.traffic
+  const trafficDistance = draft ? circulatingApproachM - draft.entryGapM : actor.distance + sample * actor.spawnSpread
+  const trafficSpeed = draft ? draft.circulatingKmh / 3.6 : actor.speed
   return {
     world: 'roundabout', scenarioId: variant.id, ...roundabout.spawn, heading: 0, tick: 0, gear: 'D', steering: 0, pedal: 0, brake: 0,
-    gaze: 'forward', signal: 'off', cancellationArmed: false, phase: 'approach', trafficDistance: actor.distance + sample * actor.spawnSpread,
-    trafficSpeed: actor.speed, trafficCruise: actor.speed, braking: false, events: [], eventTick: null, outcome: 'driving',
+    speed:draft ? draft.carKmh / 3.6 : roundabout.spawn.speed,
+    gaze: 'forward', signal: 'off', cancellationArmed: false, phase: 'approach', trafficDistance,
+    trafficSpeed, trafficCruise: trafficSpeed, braking: false, events: [], eventTick: null, outcome: 'driving',
   }
 }
 

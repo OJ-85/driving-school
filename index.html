@@ -547,6 +547,8 @@
           <label>Jalankulkijan etäisyys reunakivestä (m)<input type="number" name="pavementOffset" min="0" max="2" step="any" required></label>
           <label hidden>Liikenteen siemen<input type="number" name="seed" min="0" max="4294967295" step="1" required disabled></label>
           <label hidden>Risteävän liikenteen määrä<select name="density" disabled></select></label>
+          <label hidden>Ympyrässä ajavan nopeus (km/h)<input type="number" name="circulatingKmh" min="1" step="any" required disabled></label>
+          <label hidden>Ympyrässä ajavan matka Koivukadun haaralle (m)<input type="number" name="entryGapM" min="0" step="any" required disabled></label>
         </div>
         <button type="submit">Testaa ajoa</button>
         <button type="submit" class="secondary" id="editor-download">Tallenna JSON-tiedosto</button>

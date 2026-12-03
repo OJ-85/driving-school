@@ -1,5 +1,6 @@
 import file from './crossings.json'
 import junctions from './junctions.json'
+import roundabout from './roundabout.json'
 import { isTrafficDensity, type TrafficDensity } from '../sim/junction-flow'
 
 export const crossingTemplates = { walking: 'Avoin suojatie', screened: 'Pakettiauto suojatien edessä', runningChild: 'Tielle juokseva lapsi' }
@@ -34,7 +35,30 @@ export interface AuthoredJunction {
   seed: number
   density: 'scripted' | TrafficDensity
 }
-export type AuthoredScenario = AuthoredCrossing | AuthoredJunction
+export type RoundaboutTemplate = keyof typeof roundabout.scenarios
+export interface AuthoredRoundabout {
+  formatVersion: 1
+  kind: 'roundabout'
+  template: RoundaboutTemplate
+  title: string
+  brief: string
+  carKmh: number
+  circulatingKmh: number
+  entryGapM: number
+}
+export type AuthoredScenario = AuthoredCrossing | AuthoredJunction | AuthoredRoundabout
+
+// The circulating car travels half a lap from the north arm to the player's south arm.
+export const circulatingApproachM = Math.PI * roundabout.map.laneRadius
+export const maxEntryGapM = Math.floor(circulatingApproachM * 10) / 10
+export const maxEntryKmh = {crosswalk:50, junction:43.2, roundabout:32.4}
+
+export function roundaboutDraft(template: RoundaboutTemplate): AuthoredRoundabout {
+  const {title, brief, traffic} = roundabout.scenarios[template]
+  return {formatVersion:1, kind:'roundabout', template, title, brief,
+    carKmh:Math.round(roundabout.spawn.speed * 360) / 100, circulatingKmh:Math.round(traffic[0].speed * 360) / 100,
+    entryGapM:Math.round((circulatingApproachM - traffic[0].distance) * 10) / 10}
+}
 
 export function junctionDraft(template: JunctionTemplate): AuthoredJunction {
   const { title, brief } = junctions.scenarios[template]
@@ -62,6 +86,13 @@ export function readAuthoredScenario(value: unknown): AuthoredScenario {
     if (typeof n !== 'number' || !Number.isFinite(n) || n < min || n > max) throw Error(field + ' on sallitun välin ulkopuolella.')
     return n
   }
+  if (v.kind === 'roundabout') {
+    if (typeof template !== 'string' || !Object.hasOwn(roundabout.scenarios,template)) throw Error('Tarkista kiertoliittymän poistumissuunta.')
+    return {formatVersion:1, kind:'roundabout', template:template as RoundaboutTemplate, title:label('title',100), brief:label('brief',800),
+      carKmh:number('carKmh',0,maxEntryKmh.roundabout,'Auton lähtönopeus'),
+      circulatingKmh:number('circulatingKmh',1,roundabout.map.limit,'Ympyrässä ajavan nopeus'),
+      entryGapM:number('entryGapM',0,maxEntryGapM,'Matka Koivukadun haaralle')}
+  }
   if (v.kind === 'junction') {
     if (typeof template !== 'string' || !Object.hasOwn(junctions.scenarios, template)) throw Error('Tarkista risteystilanne.')
     const key = template as JunctionTemplate
@@ -70,13 +101,13 @@ export function readAuthoredScenario(value: unknown): AuthoredScenario {
     const seed = number('seed',0,0xffffffff,'Liikenteen siemen')
     if (!Number.isInteger(seed)) throw Error('Liikenteen siemenen tulee olla kokonaisluku.')
     return { formatVersion:1, kind:'junction', template:key, title:label('title',100), brief:label('brief',800),
-      carKmh:number('carKmh',0,43.2,'Auton lähtönopeus'), seed, density }
+      carKmh:number('carKmh',0,maxEntryKmh.junction,'Auton lähtönopeus'), seed, density }
   }
   if (v.kind !== 'crosswalk') throw Error('Tämä skenaariotiedoston muoto ei ole tuettu.')
   if (typeof template !== 'string' || !Object.hasOwn(crossingTemplates, template) ||
       typeof conditions !== 'string' || !Object.hasOwn(editorConditions, conditions)) throw Error('Tarkista suojatien tilanne ja keli.')
   return { formatVersion:1, kind:'crosswalk', template:template as AuthoredCrossing['template'],
     conditions:conditions as AuthoredCrossing['conditions'], title:label('title',100), brief:label('brief',800),
-    carKmh:number('carKmh',0,50,'Auton lähtönopeus'), walkerSpeed:number('walkerSpeed',0.1,5,'Jalankulkijan nopeus'),
+    carKmh:number('carKmh',0,maxEntryKmh.crosswalk,'Auton lähtönopeus'), walkerSpeed:number('walkerSpeed',0.1,5,'Jalankulkijan nopeus'),
     pavementOffset:number('pavementOffset',0,2,'Etäisyys reunakivestä') }
 }

@@ -23,6 +23,7 @@ import { startCycleTurn, stepCycleTurn, type CycleTurnState } from './cycle-turn
 import { startLeftTurn, stepLeftTurn, type LeftTurnState } from './left-turn'
 
 import { startRoundabout, stepRoundabout, type RoundaboutState } from './roundabout'
+import roundabout from '../content/roundabout.json'
 
 import { startNarrowStreet, stepNarrowStreet, type NarrowStreetState } from './narrow-street'
 
@@ -125,7 +126,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17
   authored?: AuthoredScenario
   assists?: AssistSettings
   entryKmh?: EntrySpeed
@@ -171,6 +172,9 @@ export function needsCollisionEngine(version: Recording['version']) {
 
 export function authoredRecording(draft: AuthoredScenario): Recording {
   const authored = readAuthoredScenario(draft)
+  if (authored.kind === 'roundabout') {
+    return {version:17, scenarioId:roundabout.scenarios[authored.template].id, seed:roundabout.seed, authored, inputs:[]}
+  }
   if (authored.kind === 'junction') {
     return {version:16, scenarioId:junctions[authored.template].id, seed:authored.seed, authored, inputs:[]}
   }
@@ -178,7 +182,7 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 16
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 17
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown}) {
@@ -187,6 +191,12 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
     const draft = readAuthoredScenario(record.authored)
     if (record.trafficDensity !== undefined || record.entryKmh !== undefined || record.assists !== undefined)
       throw Error('Skenaarioeditorin tallenne ei vastaa harjoitusta.')
+    if (draft.kind === 'roundabout') {
+      const variant = roundabout.scenarios[draft.template]
+      if (record.version !== 17 || record.scenarioId !== variant.id || record.seed !== roundabout.seed)
+        throw Error('Skenaarioeditorin tallenne ei vastaa kiertoliittymää.')
+      return startRoundabout(record.seed,variant,draft)
+    }
     if (draft.kind === 'junction') {
       if (record.version !== 16 || record.scenarioId !== junctions[draft.template].id || record.seed !== draft.seed)
         throw Error('Skenaarioeditorin tallenne ei vastaa risteystä.')

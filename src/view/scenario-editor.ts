@@ -1,5 +1,6 @@
-import { adjustableJunction, crossingDraft, crossingTemplates, editorConditions, junctionDraft, readAuthoredScenario, type AuthoredScenario } from '../content/authored-scenario'
+import { adjustableJunction, crossingDraft, crossingTemplates, editorConditions, junctionDraft, maxEntryGapM, maxEntryKmh, readAuthoredScenario, roundaboutDraft, type AuthoredScenario } from '../content/authored-scenario'
 import junctions from '../content/junctions.json'
+import roundabout from '../content/roundabout.json'
 import { densityNames } from '../sim/junction-flow'
 
 export function createScenarioEditor(preview: (draft: AuthoredScenario) => void) {
@@ -9,33 +10,41 @@ export function createScenarioEditor(preview: (draft: AuthoredScenario) => void)
   const status = document.getElementById('editor-status')!
   const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
   const templates = new Map<string, AuthoredScenario>()
+  function templateId(draft: AuthoredScenario) {
+    return draft.kind === 'crosswalk' ? draft.template : draft.kind + '-' + draft.template
+  }
   function templateGroup(label: string, drafts: AuthoredScenario[]) {
     const group = document.createElement('optgroup')
     group.label = label
     for (const draft of drafts) {
-      const id = draft.kind === 'junction' ? 'junction-' + draft.template : draft.template
+      const id = templateId(draft)
       templates.set(id, draft)
-      const title = draft.kind === 'crosswalk' ? crossingTemplates[draft.template] : draft.title
+      let title = draft.title
+      if (draft.kind === 'crosswalk') title = crossingTemplates[draft.template]
+      if (draft.kind === 'roundabout' && draft.template === 'standard') title = 'Toinen poistumisliittymä'
       group.append(new Option(title, id))
     }
     return group
   }
   field('template').replaceChildren(
     templateGroup('Suojatiet', (Object.keys(crossingTemplates) as (keyof typeof crossingTemplates)[]).map(crossingDraft)),
-    templateGroup('Risteykset', (Object.keys(junctions.scenarios) as (keyof typeof junctions.scenarios)[]).map(junctionDraft)))
+    templateGroup('Risteykset', (Object.keys(junctions.scenarios) as (keyof typeof junctions.scenarios)[]).map(junctionDraft)),
+    templateGroup('Puistoympyrä', (['first','standard','third'] as const).map(roundaboutDraft)))
+  field('entryGapM').setAttribute('max', String(maxEntryGapM))
+  field('circulatingKmh').setAttribute('max', String(roundabout.map.limit))
   for (const [name, options] of [['conditions', editorConditions], ['density', {scripted:'Tilanteen alkuperäinen liikenne', ...densityNames}]] as const) {
     field(name).replaceChildren(...Object.entries(options).map(([id, label]) => new Option(label, id)))
   }
   let defaults = templates.get('walking')!
   function populate(draft: AuthoredScenario, preserveEdits = false) {
-    const id = draft.kind === 'junction' ? 'junction-' + draft.template : draft.template
+    const id = templateId(draft)
     field('template').value = id
-    for (const name of ['conditions','walkerSpeed','pavementOffset','seed','density']) {
+    for (const name of ['conditions','walkerSpeed','pavementOffset','seed','density','circulatingKmh','entryGapM']) {
       const node = field(name)
       node.disabled = !(name in draft) || (name === 'density' && draft.kind === 'junction' && !adjustableJunction(draft.template))
       node.closest('label')!.hidden = node.disabled
     }
-    field('carKmh').setAttribute('max', draft.kind === 'junction' ? '43.2' : '50')
+    field('carKmh').setAttribute('max', String(maxEntryKmh[draft.kind]))
     const previous: Record<string, unknown> = { ...defaults }
     for (const [name, value] of Object.entries(draft)) {
       if (name === 'kind' || name === 'template' || name === 'formatVersion') continue
