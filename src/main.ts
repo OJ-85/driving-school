@@ -36,6 +36,7 @@ import { createExamHistory } from './view/exam-history'
 import { isCheck } from './sim/observation'
 import type { Action } from './controls/bindings'
 import { createGamepad } from './controls/gamepad'
+import { createWheelSettings } from './view/wheel-settings'
 import { createSettings } from './view/settings'
 import { setupDataControls } from './view/data-controls'
 import { createInstructor } from './view/instructor'
@@ -56,7 +57,7 @@ const speed = el('speed')
 const cockpit = el('cockpit')
 const instrument = document.querySelector<HTMLElement>('.instrument')!
 const keys = new Set<Action>()
-const pollGamepad = createGamepad(() => navigator.getGamepads(), message => { el('gamepad-status').textContent = message })
+const pollGamepad = createGamepad(() => navigator.getGamepads(), message => { el('gamepad-status').textContent = message }, createWheelSettings())
 let padBrake = 0
 let mode: Mode = 'ready'
 const media = createMediaSettings(() => { sound.volume(); dirty = true })

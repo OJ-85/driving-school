@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Peliohjain (2.7).** Selaimen tunnistaman vakiopeliohjaimen ohjauskulma ja poljinpaine välittyvät ajomalliin ja uusintaan. Vaihteet, vilkut, peilit, olkatarkistukset, valot, vaarahavainto ja tauko toimivat ohjaimen painikkeilla. Asetuksissa näkyvät laite ja painikeohje. Ratti-poljinsarjan kalibrointi (2.8) on oma viipaleensa.
+**Peliohjain (2.7).** Selaimen tunnistaman vakiopeliohjaimen ohjauskulma ja poljinpaine välittyvät ajomalliin ja uusintaan. Vaihteet, vilkut, peilit, olkatarkistukset, valot, vaarahavainto ja tauko toimivat ohjaimen painikkeilla. Asetuksissa näkyvät laite ja painikeohje. Ratti-poljinsarja käyttää alla kuvattua kalibrointia.
+
+**Ratti-poljinsarja (2.8).** Asetuksissa mitataan keskiasento, ratin kumpikin ääriasento ja poljinten liikeradat. Kalibrointi tunnistaa käänteisen suunnan, erillisen USB-poljinlaitteen ja yhteisen poljinakselin. Oppija näkee ohjauksen ja poljinpaineet ennen kalibroinnin tallennusta. Tallenne säilyttää simulaatiolle annetut arvot. Fyysisellä ratilla tehtävä ajokoe on vielä avoin.
 
 **Koeajon alkukeskustelu (11.1).** Vastaanottaja käy läpi tavoitteen, havaintojen kirjaamisen, reitin ja keston. Ennen lähtöä oppija voi kysyä arvioinnista ja ajo-ohjeista sekä valita pelkät tekstiohjeet tälle kokeelle. Ajonaikainen kysymys pysäyttää simulaation ja näyttää meneillään olevan tehtävän tai sijaintiin sidotun reittiohjeen. Koe jatkuu samalta askeleelta. [Traficomin ajokoeohje, luku 6](https://www.traficom.fi/files/media/file/Ajokoeohje_1.7.2026.pdf#page=6)
 

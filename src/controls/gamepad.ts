@@ -1,5 +1,6 @@
 import type { Action } from './bindings'
 import type { Check } from '../sim/observation'
+import type { Devices, WheelProfile, wheelInput } from './wheel'
 
 export type DrivingGamepad = Pick<Gamepad, 'index' | 'mapping' | 'id' | 'connected' | 'axes' | 'buttons'>
 
@@ -14,8 +15,9 @@ function stick(value = 0) {
   return magnitude <= 0.12 ? 0 : Math.sign(value) * Math.min(1, (magnitude - 0.12) / 0.88)
 }
 
-export function createGamepad(read: () => readonly (DrivingGamepad | null)[], status: (message: string) => void) {
-  let index: number | undefined
+export function createGamepad(read: () => Devices, status: (message: string) => void,
+  calibratedWheel?: (devices: Devices) => { profile: WheelProfile, input: ReturnType<typeof wheelInput> } | undefined) {
+  let device: number | string | undefined
   let previous = new Set<number>()
   let lastMessage = ''
   let unavailable = false
@@ -25,14 +27,21 @@ export function createGamepad(read: () => readonly (DrivingGamepad | null)[], st
     if (!unavailable) {
       try { devices = read() } catch { unavailable = true }
     }
-    const supported = (pad: DrivingGamepad | null): pad is DrivingGamepad => !!pad?.connected && pad.mapping === 'standard'
-    const pad = devices.find(p => supported(p) && p.index === index) ?? devices.find(supported)
-    const changed = index !== pad?.index
-    const disconnected = changed && index !== undefined
-    index = pad?.index
-    const message = pad ? 'Peliohjain käytössä: ' + pad.id
+    const calibration = calibratedWheel?.(devices)
+    const wheel = calibration?.input
+    const profile = calibration?.profile
+    const supported = (pad: DrivingGamepad | null): pad is DrivingGamepad =>
+      !!pad?.connected && pad.mapping === 'standard' &&
+      (!profile || (pad.id !== profile.left.device && pad.id !== profile.gas.device && pad.id !== profile.brake.device))
+    const pad = wheel ? undefined : devices.find(p => supported(p) && p.index === device) ?? devices.find(supported)
+    const next = wheel?.id ?? pad?.index
+    const changed = device !== next
+    const disconnected = changed && device !== undefined
+    device = next
+    const message = wheel ? 'Kalibroitu ratti käytössä: ' + wheel.name : pad ? 'Peliohjain käytössä: ' + pad.id
       : unavailable ? 'Peliohjaimen käyttö ei ole mahdollista tässä selaimessa.'
-      : devices.some(p => p?.connected) ? 'Selain ei tunnistanut ohjaimen vakioasettelua.'
+      : profile ? 'Liitä sekä kalibroitu ratti että polkimet.'
+      : devices.some(p => p?.connected) ? 'Selain ei tunnistanut ohjaimen vakioasettelua. Ratin ja polkimet voit kalibroida asetuksissa.'
       : 'Kytke peliohjain ja paina sen painiketta.'
     if (message !== lastMessage) { status(message); lastMessage = message }
     const down = new Set<number>()
@@ -50,6 +59,7 @@ export function createGamepad(read: () => readonly (DrivingGamepad | null)[], st
       const value = pad?.buttons[n]?.value ?? 0
       return value > 0.02 ? Math.min(value, 1) : 0
     }
-    return { actions, disconnected, gas: trigger(7), brake: trigger(6), steer: stick(pad?.axes[0]), look, check } as const
+    return { actions, disconnected, gas: wheel?.gas ?? trigger(7), brake: wheel?.brake ?? trigger(6),
+      steer: wheel?.steer ?? stick(pad?.axes[0]), look, check } as const
   }
 }
