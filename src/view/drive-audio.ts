@@ -82,12 +82,13 @@ export function createDriveAudio(settings: () => MediaPreferences) {
   return {
     activate, stop, volume,
     preview() { activate(); void speak('start') },
-    drive(state: Session, instructor?: InstructorCue) {
+    drive(state: Session, instructor?: InstructorCue,allowNavigation=true) {
       const prefs = settings()
+      const navigation=allowNavigation && prefs.navigation && prefs.volume>0
       let cue: DrivingCue | undefined
-      if (prefs.navigation && prefs.volume && state.world==='signposted' && state.tick<7*HZ) cue=`signposted/${state.scenarioId}`
+      if (navigation && state.world==='signposted' && state.tick<7*HZ) cue=`signposted/${state.scenarioId}`
       else if (prefs.instructor && prefs.volume && instructor) cue = `instructor/${instructor}`
-      else if (prefs.navigation && prefs.volume) {
+      else if (navigation) {
         if (state.world==='rural-tour') {
           const instruction=ruralVoiceCue(state)
           if(instruction) cue=`rural-tour/${instruction}`
