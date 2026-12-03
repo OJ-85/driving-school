@@ -1,3 +1,5 @@
+import { learnerAchievements } from '../src/learning/achievements'
+import { lessons, taskKey } from '../src/learning/lessons'
 import { summarizeProgress } from '../src/learning/share-progress'
 import { readSnapshot, snapshotFragment } from '../src/learning/instructor-snapshot'
 import { lessonEvidence } from '../src/learning/lesson-evidence'
@@ -50,6 +52,32 @@ describe('instructor lesson plans', () => {
       { ...row, id: 'guided', lesson: 20 }]
     expect(lessonEvidence(planLessons[19], rows).recent.map(r => r.id).sort()).toEqual(['fast', 'guided'])
     expect(lessonEvidence(planLessons[15], rows).recent).toEqual([])
+  })
+})
+
+describe('learner achievements', () => {
+  it('uses the entire drive history and counts each top-scoring area once', () => {
+    const clean = inspection(1, true), missed = inspection(2, false)
+    const allTop = { ...clean, assessment: { ...clean.assessment, scores: clean.assessment.scores.map(score => ({
+      ...score, grade: 5 as const,
+    })) } }
+    const progress = (rows: DriveReport[]) => learnerAchievements(rows, new Set()).map(item => item.count)
+    expect(progress([missed, { ...allTop, outcome: 'collision' }])).toEqual([0, 0, 0, 0])
+    expect(progress([{ ...clean, assessment: { ...clean.assessment, scores: [] } }])).toEqual([0, 0, 0, 0])
+    expect(progress([clean, clean, ...Array(6).fill(missed)])).toEqual([1, 0, 1, 0])
+    expect(progress([clean, allTop, missed])).toEqual([1, 0, 4, 0])
+  })
+  it('honors distinct saved theory answers and completed lesson tasks, including older profiles', () => {
+    const passed = new Set(['ohitettu/1', 'teoria/', 'riskiklippi/test', '5/koivula-empty'])
+    expect(learnerAchievements([], passed).map(item => item.count)).toEqual([0, 0, 0, 0])
+    for (const lesson of lessons.filter(lesson => lesson.number <= 4)) {
+      lesson.tasks.forEach((_, i) => passed.add(taskKey(lesson, i)))
+    }
+    for (let i = 0; i < 12; i++) passed.add('teoria/' + i)
+    const items = learnerAchievements([], passed)
+    expect(items.map(item => item.count)).toEqual([0, 4, 0, 10])
+    expect(items[1].remaining).toEqual([])
+    expect(items[2].remaining).toHaveLength(4)
   })
 })
 

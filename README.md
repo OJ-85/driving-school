@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Avaa **Edistyminen → Saavutukset** nähdäksesi ansaitut saavutukset ja puuttuvat suoritukset. Voit ansaita saavutuksen puhtaalla harjoitusajolla, suorittamalla opetuspolun tunnit 1–4, saamalla viitosen jokaiselta arviointialueelta tai vastaamalla oikein kymmeneen eri teoriakysymykseen. Aiemmat tähän selaimeen tallennetut suoritukset lasketaan mukaan.
+
 Voit jakaa opettajalle päivätyn yhteenvedon kohdasta **Edistyminen → Jaa edistyminen opettajalle → Luo lukulinkki**. Tarkista yhteenvedon sisältö esikatselusta ja kopioi linkki. Sen saaja voi lukea arviot ja toistuvat havainnot erillisellä sivulla myös toisella laitteella. Linkin tiedot ovat mukana osoitteessa. Uusien ajojen jälkeen voit jakaa uuden yhteenvedon.
 
 Opetuslupaopettaja löytää kaikkien 20 tunnin suunnitelmat kohdasta **Edistyminen → Opetuslupaopettajan tuntisuunnitelmat**. Valitse tunti ennen ajoa ja palaa lopuksi keskustelukysymykseen. Jos sama havainto toistuu useassa ajossa, voit avata viimeisimmän esimerkin uusinnasta. Harjoituspainike avaa yksittäisen skenaarion. Moottoritietunnille on karttatehtävä.

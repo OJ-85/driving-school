@@ -1,9 +1,10 @@
+import { showAchievements } from './achievements'
 import { createProgressSharing } from './progress-sharing'
 import { createInstructorPlans } from './instructor-plans'
 import type { EntrySpeed } from '../content/braking-surfaces'
 import { examFailure } from '../learning/assessment'
 import { newestFirst, packReplay, progressByArea, unpackReplay, type DriveReport, type SavedReplay } from '../learning/history'
-import { readReplay, readReports, saveDrive } from '../learning/progress'
+import { readDriveProgress, readReplay, saveDrive } from '../learning/progress'
 import { needsCollisionEngine, type Recording } from '../sim/replay'
 import { prepareCollisions } from '../sim/collisions'
 import { HZ } from '../sim/vehicle'
@@ -159,21 +160,25 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
 
   async function open(selectedId?: string) {
     if (!dialog.open) dialog.showModal()
+    el('achievements').hidden = true
     el('instructor-plans').hidden = true
     openExams()
     const request = ++generation
     status.textContent = 'Luetaan ajohistoriaa…'
     el('history-content').hidden = true
     await Promise.all([...pending.keys()].map(id => persist(sessionReports.get(id)!)))
-    let stored: DriveReport[] = []
-    let readFailed = false
-    try { stored = await readReports() } catch { readFailed = true }
+    const stored = await readDriveProgress().catch(() => undefined)
+    const readFailed = !stored
     if (!dialog.open || request !== generation) return
-    const unique = new Map(stored.map(report => [report.id, report]))
+    const unique = new Map((stored?.reports ?? []).map(report => [report.id, report]))
     for (const [id, report] of sessionReports) unique.set(id, report)
     const rows = [...unique.values()].sort(newestFirst)
     status.textContent = readFailed || pending.size ? 'Selaintallennus ei ole käytettävissä. Näet saatavilla olevat suoritukset.'
       : rows.length ? 'Suorituksia tässä selaimessa · ' + rows.length : 'Ajohistoria on tyhjä. Tee harjoitus, niin näet sen arvion täällä.'
+    const passed = stored?.passed ?? new Set<string>()
+    for (const item of pending.values()) if (item.passKey) passed.add(item.passKey)
+    showAchievements(rows, passed, readFailed)
+    el('achievements').hidden = false
     render(rows, selectedId)
     el('instructor-plans').hidden = false
   }

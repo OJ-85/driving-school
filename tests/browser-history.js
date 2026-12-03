@@ -15,6 +15,7 @@ async page => {
       open.onsuccess = () => {
         const tx = open.result.transaction('passed-tasks', 'readwrite')
         tx.objectStore('passed-tasks').put(true, '5/koivula-empty')
+        tx.objectStore('passed-tasks').put(true, '3/course-steering')
         tx.oncomplete = () => { open.result.close(); resolve() }
         tx.onabort = () => reject(tx.error)
       }
@@ -25,6 +26,8 @@ async page => {
     const count = async n => learner.locator('#history-status').filter({ hasText: 'Suorituksia tässä selaimessa · ' + n }).waitFor()
     await button('Edistyminen').click()
     await learner.locator('#history-status').filter({ hasText: 'Ajohistoria on tyhjä' }).waitFor()
+    await learner.locator('#achievement-summary').click()
+    await learner.locator('#achievement-list li').filter({ hasText: 'Käsittelyradan perustaidot' }).filter({ hasText: '1/4' }).waitFor()
     await button('Sulje').click()
     await button('Opetuspolku').click()
     await learner.getByLabel('Valitse oppitunti').selectOption('5')
@@ -75,6 +78,11 @@ async page => {
     await learner.reload()
     await button('Edistyminen').click()
     await count(2)
+    await learner.locator('#achievement-summary').filter({ hasText: '1/4' }).click()
+    const achievement = title => learner.locator('#achievement-list li').filter({ hasText: title })
+    await achievement('Ensimmäinen puhdas harjoitus').filter({ hasText: 'Ansaittu · 1/1' }).waitFor()
+    await achievement('Käsittelyradan perustaidot').filter({ hasText: '2/4' }).waitFor()
+    await achievement('Viitonen joka osa-alueelta').filter({ hasText: '1/4' }).waitFor()
     const own = learner.getByRole('row', { name: /Oman toiminnan hallinta/ })
     check(JSON.stringify(await own.locator('button').allTextContents()) === '["3","5"]', 'Wrong chronological grades')
     check((await own.locator('td').last().innerText()) === '4', 'Incorrect trend average')
@@ -89,6 +97,15 @@ async page => {
     check(await learner.getByLabel('Valitse harjoitus').inputValue() === 'course-inspection', 'Wrong recommended exercise')
     await button('Opetuspolku').click()
     check(await learner.getByLabel('Valitse oppitunti').inputValue() === '2', 'Passed lesson was not saved')
-    return { migrated: true, atomicRetry: true, attempts: 2, grades: [3, 5], archivedEvent: true }
+    await button('Asetukset').click()
+    await learner.getByText('Omat tiedot', { exact: true }).click()
+    learner.once('dialog', dialog => dialog.accept())
+    await button('Poista omat tiedot…').click()
+    await learner.locator('#data-status').filter({ hasText: 'tiedot poistettiin' }).waitFor()
+    await button('Sulje').click()
+    await button('Edistyminen').click()
+    await learner.locator('#achievement-summary').filter({ hasText: '0/4' }).click()
+    await achievement('Käsittelyradan perustaidot').filter({ hasText: '0/4' }).waitFor()
+    return { migrated: true, atomicRetry: true, attempts: 2, grades: [3, 5], archivedEvent: true, achievementsReset: true }
   } finally { await context.close() }
 }
