@@ -11,6 +11,7 @@ export interface FogLights {
   rearFog?: boolean
 }
 export interface Input extends FogLights {
+  parkingBrake?: boolean
   horn?: boolean
   hazardLights?: boolean
   wipers?: boolean
@@ -30,6 +31,7 @@ export const neutral: Input = { gas: false, brake: false, look: 0 }
 
 export interface Pose { x: number, z: number, heading: number }
 export interface DriveFrame extends Pose, FogLights {
+  parkingBrake?: boolean
   horn?: boolean
   hazardsSince?: number | null
   tick: number
@@ -44,11 +46,17 @@ export function indicatorBeat(frame: Pick<DriveFrame,'tick' | 'signal' | 'hazard
   if (frame.hazardsSince == null && frame.signal === 'off') return -1
   return Math.floor((frame.tick - (frame.hazardsSince ?? 0)) / 20)
 }
+// The parking brake holds the car with the accelerator down. Its moving braking
+// force is limited to part of the available grip, with the service pedal taking priority.
+function brakeDemand(footBrake: number, parkingBrake = false) {
+  return parkingBrake ? Math.max(footBrake, 0.45) : footBrake
+}
 // Lane-following lessons share the same longitudinal dynamics and pedal lag.
 export function followLane(previous: { z: number, speed: number, pedal: number, brake: number }, input: Input, brakeDeceleration = 7.2) {
   const { pedal, brake } = pedals(previous, input)
   const dt = 1 / HZ
-  const speed = Math.max(0, Math.min(12, previous.speed + (2.6 * pedal - brakeDeceleration * brake - 0.45) * dt))
+  const thrust = input.parkingBrake ? 0 : 2.6 * pedal
+  const speed = Math.max(0, Math.min(12, previous.speed + (thrust - brakeDeceleration * brakeDemand(brake, input.parkingBrake) - 0.45) * dt))
   return { pedal, brake, speed, z: previous.z - speed * dt }
 }
 
@@ -67,8 +75,8 @@ export function moveVehicle(previous: Vehicle, input: Input, brakeDeceleration =
   if (input.selectGear && (canShift || (input.selectGear === 'N' && gear !== 'P'))) gear = input.selectGear
   const steering = previous.steering + ((input.steer ?? 0) * 0.52 - previous.steering) * 0.065
   const thrust = gear === 'D' ? 2.6 : gear === 'R' ? -1.6 : 0
-  const accelerated = previous.speed + thrust * pedal / HZ
-  const slowing = (0.45 + brake * brakeDeceleration) / HZ
+  const accelerated = previous.speed + (input.parkingBrake ? 0 : thrust * pedal / HZ)
+  const slowing = (0.45 + brakeDemand(brake, input.parkingBrake) * brakeDeceleration) / HZ
   let speed = gear === 'P' ? 0 : Math.max(-3, Math.min(maxForwardSpeed, Math.sign(accelerated) * Math.max(0, Math.abs(accelerated) - slowing)))
   // Kinematic bicycle with a 2.65 m wheelbase, integrated at the mid-step heading.
   let turn = speed * Math.tan(steering) / (2.65 * HZ)

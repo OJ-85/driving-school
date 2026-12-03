@@ -22,6 +22,7 @@ import { course, steeringGuide, steeringTarget, type PracticeState } from './sim
 import { brakingSurfaces, entrySpeeds, isEntrySpeed } from './content/braking-surfaces'
 import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { drills } from './content/course-scenarios'
+import { parkingBrakeApplied } from './sim/vehicle-exit'
 import { createCabinCheck } from './view/cabin-check'
 import { bodyPoint, indicatorBeat, type FogLights, type Gear, type Signal } from './sim/vehicle'
 import { busCues } from './sim/bus-stop'
@@ -124,6 +125,8 @@ let hornPointer: number | undefined
 const hornButtonKeys = new Set<string>()
 let pendingHorn = false
 let liveHorn = false
+const parkingBrakeSwitch = el('parking-brake-switch') as HTMLButtonElement
+let pendingParkingBrake: boolean | undefined
 let pendingHazards: boolean | undefined
 let pendingSignal: Signal | undefined
 let pendingFog: FogLights | undefined
@@ -218,6 +221,7 @@ function show(next: Mode, preloadPhysics = true) {
   mode = next
   renderInstructor(next === 'drive' && !exam ? state : undefined, path.lessonNumber)
   keys.clear()
+  pendingParkingBrake = undefined
   hornPointer = undefined
   hornButtonKeys.clear()
   pendingHorn = false
@@ -497,11 +501,14 @@ hornSwitch.addEventListener('keyup', event => {
 hornSwitch.addEventListener('blur', () => hornButtonKeys.clear())
 // Assistive technology may activate a button without a pointer or keyboard event.
 hornSwitch.addEventListener('click', event => { if (!event.detail && mode === 'drive') pendingHorn = true })
+parkingBrakeSwitch.addEventListener('click', () => { if (mode === 'drive') pressDriveAction('parkingBrake') })
 el('hazard-switch').addEventListener('click', () => { if (mode === 'drive') pressDriveAction('hazardLights') })
 function pressDriveAction(action: Action) {
   const gear = gears[action]
   if (action === 'horn') { keys.add(action); pendingHorn = true }
-  else if (action === 'hazardLights') {
+  else if (action === 'parkingBrake') {
+    pendingParkingBrake = !(pendingParkingBrake ?? parkingBrakeApplied(state))
+  } else if (action === 'hazardLights') {
     pendingHazards = !(pendingHazards ?? (state.hazardsSince != null))
   } else if (action === 'frontFog' || action === 'rearFog') {
     pendingFog ??= {}
@@ -684,6 +691,8 @@ function instruments(frame: Session) {
   const hazardSwitch = el('hazard-switch') as HTMLButtonElement
   hornSwitch.disabled = mode !== 'drive'
   hornSwitch.setAttribute('aria-pressed', String(mode === 'drive' ? liveHorn : mode === 'replay' && !!frame.horn))
+  parkingBrakeSwitch.disabled = mode !== 'drive'
+  parkingBrakeSwitch.setAttribute('aria-pressed',String(parkingBrakeApplied(frame)))
   hazardSwitch.disabled = mode !== 'drive'
   hazardSwitch.setAttribute('aria-pressed',String(hazards))
   indicator.hidden = !hazards && frame.signal === 'off'
@@ -729,6 +738,10 @@ function frame(time: number) {
       }
       sampledHorn = !!consumed.horn || !!sampledHorn
       pendingHorn = false
+      if (pendingParkingBrake !== undefined) {
+        consumed = { ...consumed, parkingBrake:pendingParkingBrake }
+        pendingParkingBrake = undefined
+      }
       if (pendingHazards !== undefined) consumed = { ...consumed, hazardLights:pendingHazards }
       pendingHazards = undefined
       if (pendingSignal !== undefined) consumed = { ...consumed, signal: pendingSignal }

@@ -79,6 +79,11 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
 export function advanceSession(state: Session, input: Input, version: Recording['version'] = 12): Session {
   if (state.outcome !== 'driving') return state
   if (!!state.horn !== !!input.horn) state = { ...state, horn: !!input.horn }
+  if (input.parkingBrake !== undefined && input.parkingBrake !== state.parkingBrake) {
+    state = { ...state, parkingBrake: input.parkingBrake }
+  } else if (input.parkingBrake === undefined && state.parkingBrake) {
+    input = { ...input, parkingBrake: true }
+  }
   const wasActive = state.hazardsSince != null
   const active = input.hazardLights ?? wasActive
   if (active !== wasActive) state = {...state,hazardsSince:active ? state.tick+1 : null}

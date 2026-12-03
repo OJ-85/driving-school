@@ -17,10 +17,10 @@ export interface VehicleExit {
   events:{tick:number,rule:ExitRule}[]
 }
 
-export function startExit(seed:number,startTick:number):VehicleExit {
+export function startExit(seed:number,startTick:number,parkingBrake=false):VehicleExit {
   const bike=config.cyclist
   return {startTick,cyclistStart:bike.startBehind+((seed>>>0)%101)/100*bike.spread,
-    parkingBrake:false,engineOff:false,mirrorTick:null,shoulderTick:null,openedAt:null,leftAt:null,events:[]}
+    parkingBrake,engineOff:false,mirrorTick:null,shoulderTick:null,openedAt:null,leftAt:null,events:[]}
 }
 // Distance behind the driver's door along the bicycle's path.
 export function exitCyclistZ(exit:VehicleExit,tick:number) {
@@ -30,13 +30,18 @@ export function exitFrame(s:Session) {
   const car=s.world==='exam-road'?s.parking:s.world==='course'?s:undefined
   if(car?.exit) return {exit:car.exit,z:exitCyclistZ(car.exit,car.tick)}
 }
+export function parkingBrakeApplied(frame: Session) {
+  const exit = frame.world === 'course' ? frame.exit : frame.world === 'exam-road' ? frame.parking?.exit : undefined
+  return exit?.parkingBrake ?? !!frame.parkingBrake
+}
 export function stepExit(previous:VehicleExit,input:Input,tick:number) {
   const exit={...previous}
   const gaze=gazeTarget(input)
   if(gaze==='mirror-left') exit.mirrorTick=tick
   if(gaze==='shoulder-left') exit.shoulderTick=tick
   const action=input.cabin
-  if(action==='parking-brake') exit.parkingBrake=true
+  if (action === 'parking-brake') exit.parkingBrake = true
+  else if (input.parkingBrake !== undefined) exit.parkingBrake = input.parkingBrake
   if(action==='stop-engine') exit.engineOff=true
   function record(rule:ExitRule) {
     if(!exit.events.some(e=>e.rule===rule)) exit.events=[...exit.events,{tick,rule}]
