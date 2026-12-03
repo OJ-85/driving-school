@@ -1,3 +1,4 @@
+import { viewObscured } from '../sim/condensation'
 import { examNetwork, examVariants, type ExamVariant } from '../content/exam-scenarios'
 import { parkingRoads, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roundaboutNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
 import { junctions, scenario, type State } from '../sim/intersection'
@@ -162,6 +163,9 @@ export const exerciseChoices = [...Array.from(roadScenarios.schoolById.values(),
   ...Array.from(roadScenarios.nightById.values(),nightLesson)]
 
 export function crossingCue(s: CrossingState) {
+  if (s.glass && viewObscured(s.glass)) return s.glass.blower
+    ? 'Puhallus lämmittää laseja. Odota, kunnes näet ajoradan reunat.'
+    : 'Lasit ovat huurussa. Kytke mittaristosta huurteenpoisto ja odota paikallasi.'
   const screened = crossings.scenarios[s.crossing].stoppedVan
   const distance = Math.ceil(s.z - 2.2 - (screened ? vanFront : crossingEdge))
   if (screened && s.stoppedBeside) return 'Pysähdys kirjattu. Tarkista suojatie ja anna jalankulkijalle tilaa.'

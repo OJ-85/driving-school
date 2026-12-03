@@ -87,6 +87,19 @@
       "traffic": [{ "kind": "pedestrian", "pavementOffset": 2, "speed": 1.05, "speedSpread": 0.24 }],
       "goals": { "Muiden huomioiminen": "Annoit jalankulkijalle tilaa suojatiellä." }
     },
+    "coldStart": {
+      "id": "koivula-pedestrian-cold-start",
+      "title": "Huurtuneet lasit talviaamuna",
+      "brief": "Auto on pysähdyksissä Koivukadulla. Tuulilasi ja sivulasit ovat huurussa. Suuntaa lämmin puhallus laseille ja odota, että näet tien ja suojatien reunat ennen liikkeellelähtöä.",
+      "weather": "snowfall",
+      "coldCabin": true,
+      "stoppedVan": false,
+      "traffic": [{ "kind": "pedestrian", "pavementOffset": 2, "speed": 1.05, "speedSpread": 0.24 }],
+      "goals": {
+        "Liikennetilanteiden ennakointi ja hallinta": "Huolehdit näkyvyydestä ennen ajoa ja ajon aikana.",
+        "Muiden huomioiminen": "Annoit jalankulkijalle tilaa suojatiellä."
+      }
+    },
     "screened": {
       "id": "koivula-stopped-at-crossing",
       "title": "Pysähtynyt auto suojatien edessä",
@@ -110,6 +123,14 @@
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "checked": "2026-12-02",
   "rules": {
+    "mist": {
+      "title": "Ajoit lasien ollessa huurussa",
+      "tip": "Suuntaa lämmin puhallus laseille. Odota paikallasi, kunnes näet ajoradan ja sen reunat, ja pidä näkyvyys hyvänä myös ajon aikana.",
+      "severity": "virhe",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "section": "5 § · näkyvyys, harjoituksen arviointiperuste",
+      "checked": "2026-12-03"
+    },
     "pass": {
       "title": "Pysähtynyt auto ohitettiin pysähtymättä",
       "tip": "Pysähdy viereisen auton kohdalla, varmista näkyvyys suojatielle ja jatka vasta turvallisessa välissä.",

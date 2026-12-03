@@ -9,6 +9,7 @@ import { HZ, junctions, lightsAt, lineZ, type Input } from './sim/intersection'
 import { lightLabels } from './sim/traffic-lights'
 import { junctionWinter, leftViewBlocked } from './content/winter-junction'
 import { priorityRoad } from './content/priority-road'
+import { viewObscured } from './sim/condensation'
 import { createStreet } from './view/street'
 import { createHazardClips } from './view/hazard-clips'
 import { crossingConditions } from './content/crossing-road'
@@ -130,6 +131,8 @@ let pendingParkingBrake: boolean | undefined
 let pendingHazards: boolean | undefined
 let pendingSignal: Signal | undefined
 let pendingFog: FogLights | undefined
+const demisterSwitch = el('demister-switch') as HTMLButtonElement
+let pendingDemister: boolean | undefined
 let pendingWipers: boolean | undefined
 let pendingBeam: boolean | undefined
 let pendingSighting = false
@@ -233,6 +236,7 @@ function show(next: Mode, preloadPhysics = true) {
   pendingHazards = undefined
   pendingFog = undefined
   pendingWipers = undefined
+  pendingDemister = undefined
   pendingBeam = undefined
   pendingSighting = false
   rejectedGearUntil = 0
@@ -501,6 +505,7 @@ hornSwitch.addEventListener('keyup', event => {
 hornSwitch.addEventListener('blur', () => hornButtonKeys.clear())
 // Assistive technology may activate a button without a pointer or keyboard event.
 hornSwitch.addEventListener('click', event => { if (!event.detail && mode === 'drive') pendingHorn = true })
+demisterSwitch.addEventListener('click', () => { if (mode === 'drive') pressDriveAction('demister') })
 parkingBrakeSwitch.addEventListener('click', () => { if (mode === 'drive') pressDriveAction('parkingBrake') })
 el('hazard-switch').addEventListener('click', () => { if (mode === 'drive') pressDriveAction('hazardLights') })
 function pressDriveAction(action: Action) {
@@ -513,6 +518,8 @@ function pressDriveAction(action: Action) {
   } else if (action === 'frontFog' || action === 'rearFog') {
     pendingFog ??= {}
     pendingFog[action] = !(pendingFog[action] ?? state[action])
+  } else if (action === 'demister') {
+    if (state.world === 'crossing' && state.glass) pendingDemister = !(pendingDemister ?? state.glass.blower)
   } else if (action === 'wipers') {
     if ('rain' in state && state.rain) pendingWipers = !(pendingWipers ?? state.rain.wipers)
   } else if (action === 'headlights' || action === 'spotHazard') {
@@ -671,6 +678,13 @@ function instruments(frame: Session) {
   const rain = 'rain' in frame ? frame.rain : undefined
   el('front-fog').hidden = !frame.frontFog
   el('rear-fog').hidden = !frame.rearFog
+  const glass = frame.world === 'crossing' ? frame.glass : undefined
+  demisterSwitch.hidden = el('demister-keys').hidden = el('glass-state').hidden = !glass
+  if (glass) {
+    demisterSwitch.disabled = mode !== 'drive'
+    demisterSwitch.setAttribute('aria-pressed',String(glass.blower))
+    el('glass-state').textContent = viewObscured(glass) ? 'Lasit huurussa' : glass.moisture ? 'Tien reunat näkyvät' : 'Lasit kirkkaat'
+  }
   el('wiper-keys').hidden = !rain
   el('wiper-state').hidden = !rain
   if (rain) el('wiper-state').textContent = rain.wipers ? 'Pyyhkimet päällä' : 'Pyyhkimet pois'
@@ -748,6 +762,10 @@ function frame(time: number) {
       if (pendingFog) {
         consumed = { ...consumed, ...pendingFog }
         pendingFog = undefined
+      }
+      if (pendingDemister !== undefined) {
+        consumed = { ...consumed, demister:pendingDemister }
+        pendingDemister = undefined
       }
       if (pendingWipers !== undefined) consumed = { ...consumed, wipers: pendingWipers }
       pendingWipers = undefined

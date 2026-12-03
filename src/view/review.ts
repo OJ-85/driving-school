@@ -1,3 +1,4 @@
+import { viewObscured } from '../sim/condensation'
 import {exitConfig,parkingBrakeApplied} from '../sim/vehicle-exit'
 import { inspectionSource,technicalChecks } from '../content/technical-checks'
 import { inspectionReading } from '../sim/technical-inspection'
@@ -183,7 +184,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       : final.outcome === 'timeout' ? 'Suojatien ohitus jäi kesken.' : 'Tarkista uusinnasta, missä auto ja jalankulkija olivat tapahtumahetkellä.'
     el('feedback-tip').textContent = ''
     source.href = crossings.url
-    source.textContent = crossings.source
+    source.textContent = final.glass ? 'Tieliikennelaki 729/2018, 5 ja 27 §' : crossings.source
     return
   }
   if (final.world === 'rural-tour') {
@@ -445,6 +446,22 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
           if (frame.world !== 'night-road' || previous?.world !== 'night-road') continue
           if (frame.highBeam !== previous.highBeam) checks.push({tick:i,label:frame.highBeam ? 'Kaukovalot' : 'Lähivalot'})
           if (i === frame.spottedTick) checks.push({tick:i,label:'Jalankulkija havaittu'})
+        }
+        checks.sort((a,b) => a.tick-b.tick)
+      }
+      if (end.world === 'crossing' && end.glass) {
+        observations.labels![0].textContent = 'Havainnot ja huurteenpoisto'
+        let blower = false, obscured = true
+        for (const frame of frames) {
+          if (frame.world !== 'crossing' || !frame.glass) continue
+          if (frame.glass.blower !== blower) {
+            blower = frame.glass.blower
+            checks.push({tick:frame.tick,label:blower ? 'Huurteenpoisto päälle' : 'Huurteenpoisto pois'})
+          }
+          if (viewObscured(frame.glass) !== obscured) {
+            obscured = !obscured
+            checks.push({tick:frame.tick,label:obscured ? 'Lasit huurtuivat' : 'Tien reunat näkyvät'})
+          }
         }
         checks.sort((a,b) => a.tick-b.tick)
       }

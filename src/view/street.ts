@@ -31,6 +31,7 @@ import { createSnowfall } from './snowfall'
 import { crossingConditions } from '../content/crossing-road'
 import { createFogLights } from './fog-lights'
 import { createLowSun, lowSunDirection } from './low-sun'
+import { createMistedWindows } from './condensation'
 import { createRain } from './rain'
 import { createStreetLighting, streetLamps } from './street-lighting'
 import { axlePositions, bodyPoint, indicatorBeat, halfWheelTrack } from '../sim/vehicle'
@@ -765,6 +766,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let fogLights: ReturnType<typeof createFogLights> | undefined
   let lowSun: ReturnType<typeof createLowSun> | undefined
   let snow: ReturnType<typeof createSnowfall> | undefined
+  let mistedWindows: ReturnType<typeof createMistedWindows> | undefined
   let shower: ReturnType<typeof createRain> | undefined
   let wetStreet: T.Group | undefined
   const lightStreet = createStreetLighting(scene,sun)
@@ -854,6 +856,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   return (state: Session, view: View, replay = false, version = 7, headPose?: HeadPose) => {
     if (!fogLights && (state.frontFog || state.rearFog)) fogLights = createFogLights(scene)
     fogLights?.(state, view !== 'driver')
+    const glass = state.world === 'crossing' ? state.glass : undefined
+    if (glass && !mistedWindows) mistedWindows = createMistedWindows(scene)
+    mistedWindows?.update(glass,state,view === 'driver')
     const rain = 'rain' in state ? state.rain : undefined
     if (rain && !shower) shower = createRain(scene)
     shower?.update(rain,state,state.tick,view === 'driver')
@@ -1201,6 +1206,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     renderer.render(scene, camera)
     if (lowSun?.sun.visible && view === 'driver' && crossingGround) lowSun.drawGlare(renderer,camera,crossingGround,person)
     if (shower) shower.glass.visible = false
+    if (mistedWindows) mistedWindows.panes.visible = false
     if (view === 'driver') mirrors.draw(state, replay, headPose)
     else mirrors.hide()
   }

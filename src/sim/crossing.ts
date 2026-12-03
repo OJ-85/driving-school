@@ -1,3 +1,4 @@
+import { advanceCondensation, fullMist, viewObscured, type Condensation } from './condensation'
 import { crossingConditions } from '../content/crossing-road'
 import { brakingSurfaces } from '../content/braking-surfaces'
 import { crossingFile, crossingRoad } from '../content/road-scenarios'
@@ -13,6 +14,7 @@ type Rule = keyof typeof crossings.rules
 export interface CrossingState extends DriveFrame {
   world: 'crossing'
   crossing: Crossing
+  glass?: Condensation
   surface?: 'snow' | 'wet'
   pedal: number
   brake: number
@@ -31,9 +33,11 @@ export const crossingEdge = crossingRoad.edge
 export function startCrossing(crossing: Crossing, seed: number): CrossingState {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
   const [walker] = crossings.scenarios[crossing].traffic
-  const conditions = crossingConditions(crossings.scenarios[crossing])
+  const variant = crossings.scenarios[crossing]
+  const conditions = crossingConditions(variant)
   return {
     world: 'crossing', crossing, tick: 0, ...crossings.spawn, heading: 0,
+    ...('coldCabin' in variant && variant.coldCabin && {speed:0,glass:{moisture:fullMist,blower:false}}),
     ...(conditions === 'fog' && {surface:'wet'}), ...(conditions === 'snowfall' && {surface:'snow'}),
     pedal: 0, brake: 0, gaze: 'forward', signal: 'off', outcome: 'driving', eventTick: null,
     walkerX: crossingRoad.startX(crossings.scenarios[crossing]), walkSpeed: walker.speed + sample * walker.speedSpread, waitingForCar: false, stoppedBeside: false, events: [],
@@ -76,6 +80,8 @@ export function stepCrossing(previous: CrossingState, input: Input, useRapier = 
     if (!events.some(event => event.rule === rule)) events = [...events, { tick, rule, ...(closePass && {closePass}) }]
   }
 
+  const glass = previous.glass && advanceCondensation(previous.glass,input.demister)
+  if (glass && viewObscured(glass) && motion.speed > 0) record('mist')
   const besideVan = frontZ >= vanFront && frontZ <= van.z + van.length / 2 + 2
   const screened = crossings.scenarios[previous.crossing].stoppedVan
   const stoppedBeside = previous.stoppedBeside || (screened && motion.speed === 0 && besideVan)
@@ -91,7 +97,7 @@ export function stepCrossing(previous: CrossingState, input: Input, useRapier = 
   }
   const outcome = contact ? 'collision' : motion.z <= crossings.triggers.finishZ ? 'finished' : tick >= crossings.triggers.timeLimitSeconds * HZ ? 'timeout' : 'driving'
   return {
-    ...previous, ...motion, tick, walkerX, waitingForCar: obstructsWalker, stoppedBeside, events, eventTick: events[0]?.tick ?? null, outcome,
+    ...previous, ...(glass && {glass}), ...motion, tick, walkerX, waitingForCar: obstructsWalker, stoppedBeside, events, eventTick: events[0]?.tick ?? null, outcome,
     gaze: gazeTarget(input), signal: input.signal ?? previous.signal,
   }
 }
