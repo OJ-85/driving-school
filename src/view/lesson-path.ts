@@ -1,5 +1,6 @@
 import { lessonPath, lessons, passedDrive, resumeIndex, skipKey, taskKey, type Lesson } from '../learning/lessons'
 import { readProgress, savePassedTask } from '../learning/progress'
+import { riskLessons } from '../content/risk-lessons'
 import type { DriveFrame } from '../sim/vehicle'
 
 export type Mode = 'ready' | 'drive' | 'paused' | 'self-assessment' | 'result' | 'replay'
@@ -7,6 +8,10 @@ const el = (id: string) => document.getElementById(id)!
 
 export function createLessonPath(choices: { id: string, title: string }[], selectExercise: (id?: string) => void) {
   const selector = el('lesson') as HTMLSelectElement
+  const seriesPicker = el('lesson-series') as HTMLSelectElement
+  const preference = 'ajovuoro.lesson-series'
+  try { if (localStorage.getItem(preference) === 'risk') seriesPicker.value = 'risk' } catch { /* Session-only selection. */ }
+  const activeSeries = () => seriesPicker.value === 'risk' ? riskLessons : lessons
   const guided = el('guided-mode') as HTMLButtonElement
   const solo = el('solo-mode')
   const advance = el('continue-lesson') as HTMLButtonElement
@@ -20,7 +25,7 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
 
   const label = (item: Lesson) => 'Tunti ' + item.number + ' · ' + item.title
   function updateOptions() {
-    const path = lessonPath(passed)
+    const path = lessonPath(passed, activeSeries())
     const suffix = {complete:' · Suoritettu', skipped:' · Ohitettu', locked:' · Lukittu', open:''}
     selector.replaceChildren(...path.map(({lesson:item,status}) => {
       const option = new Option(label(item) + suffix[status], String(item.number))
@@ -52,11 +57,16 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
     updateOptions()
   }).catch(() => { storageFailed = true }).finally(() => { guided.disabled = false })
 
-  guided.addEventListener('click', () => {
-    if (lesson) return
-    const path = lessonPath(passed)
+  function resumeSeries() {
+    const path = lessonPath(passed, activeSeries())
     openLesson((path.find(entry => entry.status === 'open') ?? path.find(entry => entry.status === 'skipped') ?? path[0]).lesson)
     selector.focus()
+  }
+  guided.addEventListener('click', () => { if (!lesson) resumeSeries() })
+  seriesPicker.addEventListener('change', () => {
+    try { localStorage.setItem(preference, seriesPicker.value) } catch { /* Session-only selection. */ }
+    updateOptions()
+    resumeSeries()
   })
   function openStandalone(id?: string) {
     lesson = undefined
@@ -69,7 +79,7 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
   selector.addEventListener('change', () => {
     const option = selector.selectedOptions[0]
     if (!option || option.disabled) { updateOptions(); return }
-    openLesson(lessons[selector.selectedIndex])
+    openLesson(activeSeries()[selector.selectedIndex])
   })
   skip.addEventListener('click', async () => {
     if (!lesson || skip.disabled || skipPanel.hidden || el('lesson-outline').hidden) return
@@ -84,7 +94,8 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
     passed.add(key)
     updateOptions()
     if (lesson === current && !el('lesson-outline').hidden) {
-      openLesson(lessons[lessons.indexOf(current) + 1] ?? current)
+      const series = activeSeries()
+      openLesson(series[series.indexOf(current) + 1] ?? current)
       selector.focus()
     }
   })
@@ -92,7 +103,8 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
     if (!lesson) return
     if (index + 1 < lesson.tasks.length) selectTask(lesson, index + 1)
     else {
-      const next = lessons[lessons.indexOf(lesson) + 1]
+      const series = activeSeries()
+      const next = series[series.indexOf(lesson) + 1]
       if (next) openLesson(next)
     }
     el('primary').focus()
@@ -101,7 +113,8 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
   return {
     openStandalone,
     get lessonNumber() { return lesson?.number },
-    get taskId() { return lesson?.tasks[index] },
+    get taskId() { return lesson?.tasks[index].id },
+    get entryKmh() { return lesson?.tasks[index].entryKmh },
     finish(frame: DriveFrame) {
       if (!lesson || !passedDrive(frame)) return
       const key = taskKey(lesson, index)
@@ -132,10 +145,10 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
       const total = current.tasks.length
       const done = current.tasks.filter((_, i) => passed.has(taskKey(current, i))).length
       el('lesson-progress').textContent = 'Tunnin tehtävät · ' + done + '/' + total + ' suoritettu'
-      el('lesson-tasks').replaceChildren(...current.tasks.map((id, i) => {
+      el('lesson-tasks').replaceChildren(...current.tasks.map(({id,entryKmh}, i) => {
         const item = document.createElement('li')
         if (i === index) item.setAttribute('aria-current', 'step')
-        item.textContent = titles.get(id) + (passed.has(taskKey(current, i)) ? ' · Suoritettu' : '')
+        item.textContent = titles.get(id) + (entryKmh ? ' · ' + entryKmh + ' km/h' : '') + (passed.has(taskKey(current, i)) ? ' · Suoritettu' : '')
         return item
       }))
       el('stage').textContent = mode === 'ready' ? current.area + ' · ' + taskLabel : label(current)
@@ -149,7 +162,8 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
       el('title').textContent = clean && last ? 'Tunti ' + current.number + ' suoritettu' : taskLabel + (clean ? ' suoritettu' : ' · Harjoittele uudelleen')
       el('description').textContent = clean && last ? current.summary : clean ? 'Voit jatkaa seuraavaan tehtävään tai katsoa oman ajosi uusinnan.'
         : 'Katso ajopalaute ja kokeile samaa tehtävää uudelleen.'
-      const next = lessons[lessons.indexOf(current) + 1]
+      const series = activeSeries()
+      const next = series[series.indexOf(current) + 1]
       advance.hidden = !clean || (last && !next)
       advance.textContent = last && next ? 'Siirry tunnille ' + next.number : 'Seuraava tehtävä'
     },

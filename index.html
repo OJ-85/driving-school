@@ -77,7 +77,10 @@
         <button id="guided-mode" type="button" aria-pressed="false">Opetuspolku</button>
         <button id="exam-mode" type="button" aria-pressed="false">Koeajo</button>
       </nav>
-      <div id="lesson-picker" hidden><label for="lesson">Valitse oppitunti</label>
+      <div id="lesson-picker" hidden>
+        <label for="lesson-series">Opetusjakso</label>
+        <select id="lesson-series"><option value="basic">Auton hallinta ja asuntoalue</option><option value="risk">Riskientunnistus</option></select>
+        <label for="lesson">Valitse oppitunti</label>
         <select id="lesson" aria-describedby="lesson-access"></select>
         <p id="lesson-access"></p>
       </div>
@@ -399,6 +402,14 @@
       <table id="history-trends"><thead><tr><th>Osa-alue</th><th>Arvosanat</th><th>Keskiarvo</th></tr></thead><tbody></tbody></table>
       <p id="history-weakest" hidden></p>
       <button id="history-practice" type="button" class="secondary" hidden></button>
+      <section id="history-stops" aria-labelledby="history-stops-title" hidden>
+        <h3 id="history-stops-title">Tunti 20 · Omat pysähtymismatkat</h3>
+        <p class="history-help">Viimeisin loppuun ajettu jarrutus kullakin lähtönopeudella ja tienpinnalla.</p>
+        <table aria-labelledby="history-stops-title">
+          <thead><tr><th scope="col">Pinta ja nopeus</th><th scope="col">Ennen jarrua</th><th scope="col">Jarrutus</th><th scope="col">Yhteensä</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
       <section id="history-detail" aria-labelledby="history-drives">
         <h3 id="history-drives">Ajohistoria</h3>
         <label for="history-drive">Valitse suoritus</label>

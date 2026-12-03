@@ -1,5 +1,9 @@
 # Ajovuoro
 
+Avaa **Opetuspolku** ja valitse **Opetusjakso → Riskientunnistus**. Tunnilla 17 väistät lumella ja ajat kaarteen jäällä. Tunnilla 18 harjoittelet suojatietä hämärässä ja kohtaamista pimeällä maantiellä. Tunnilla 19 sovitat lähestymisesi pakettiauton ja lumivallin peittämään näkymään. Tunnilla 20 jarrutat nopeuksista 20 ja 50 km/h sekä kuivalla asfaltilla että jäällä. Avaa **Edistyminen → Tunti 20 · Omat pysähtymismatkat** verrataksesi neljän ajon mittauksia. Taulukosta näet ennen jarrutusta kuljetun matkan, jarrutusmatkan ja kokonaismatkan.
+
+Riskientunnistuksen voi aloittaa heti. Kummallakin opetusjaksolla on oma etenemisjärjestyksensä, ja selain muistaa viimeksi valitun jakson.
+
 **Riskiklipit** sisältää seitsemän ajoa. Neljässä niistä ohje kertoo, mikä havainto ajoitetaan. Voit esimerkiksi merkitä hetken, jolloin jalankulkija tulee näkyviin pakettiauton takaa. Palautteen **Näytä havaintohetki** ja **Näytä oma havainto** auttavat vertaamaan ajankohtia. Samoista ajoista on kysymykset teoriaharjoituksessa.
 
 Teoriaharjoituksen 15 liikennetilannekuvaa on otettu pelin ohjaamosta. Katso kuvasta esimerkiksi pysäytysviivaa, oikeaa sivupeiliä tai nopeusmittaria ennen kyllä/ei-vastausta. Kuvan sanallisen kuvauksen voi avata kysymyksen alta. Kuvat näkyvät myös selaimessa, jossa 3D-ajo ei ole käytettävissä.
@@ -214,6 +218,7 @@ playwright-cli run-code --filename tests/browser-media-settings.js
 playwright-cli run-code --filename tests/browser-instructor.js
 playwright-cli run-code --filename tests/browser-issue-report.js
 playwright-cli run-code --filename tests/browser-lessons.js
+playwright-cli run-code --filename tests/browser-risk-lessons.js
 playwright-cli run-code --filename tests/browser-handling-lessons.js
 playwright-cli run-code --filename tests/browser-assessment.js
 playwright-cli run-code --filename tests/browser-history.js

@@ -1,5 +1,6 @@
 import courseFile from './practice-course.json'
 import residential from './residential-lessons.json'
+import { riskLessons } from './risk-lessons'
 import { isBrakingSurface } from './braking-surfaces'
 import { indexScenarios, requireField, text } from './scenario-file'
 
@@ -77,7 +78,7 @@ export function readCourseScenarios(file: typeof courseFile, ids: Set<string>) {
     avoidance.obstacle.length > 0 && avoidance.obstacle.every(([x,z]) => inside(x,z, 0.24, 0.24, avoidance.length) && z === avoidance.gates[0].z &&
       Math.abs(x - avoidance.gates[0].x) > avoidance.gateWidth / 2), label + 'avoidance')
   const gateCones = steeringCones(map)
-  const lessonNumbers = new Set(residential.map(lesson => lesson.number))
+  const lessonNumbers = new Set([...residential, ...riskLessons].map(lesson => lesson.number))
   return new Map(Array.from(keys, ([id, key]) => {
     const variant = file.scenarios[key]
     const task = tasks.find(t => t === variant.task)

@@ -81,8 +81,9 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 .history-heading h2{font-size:clamp(1.7rem,4vw,2.5rem);letter-spacing:-.05em;margin:0}
 #history h3{margin:1.45rem 0 .4rem;font-size:1.15rem}
 .history-help,#history-status,#history-outcome{font-size:.9rem;color:#42594b}
-#history-trends{width:100%;border-collapse:collapse;font-size:.92rem;margin:.75rem 0}
-#history-trends th,#history-trends td{text-align:left;padding:.45rem .25rem;border-bottom:1px solid #d5ded2}
+#history-trends,#history-stops table{width:100%;border-collapse:collapse;font-size:.92rem;margin:.75rem 0}
+#history-trends th,#history-trends td,#history-stops th,#history-stops td{text-align:left;padding:.45rem .25rem;border-bottom:1px solid #d5ded2}
+#history-stops td{font-variant-numeric:tabular-nums}
 #history-trends thead{font-size:.8rem;color:#526257}
 #history-trends th[scope=row]{max-width:14rem;font-weight:600}
 #history-trends td:last-child{text-align:center;font-variant-numeric:tabular-nums}
@@ -175,6 +176,7 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #learning-mode button[aria-pressed=true]{background:#214c3f;color:white}
 #learning-mode button:hover:enabled{box-shadow:inset 0 0 0 1px #82988a}
 #lesson-picker label{font-size:.875rem;font-weight:650}
+#lesson-series{margin-bottom:.65rem}
 #lesson-access,#lesson-skip p{font-size:.875rem;color:#465a51}
 #lesson-skip{margin-top:1rem}
 #lesson-skip summary{cursor:pointer;color:#315d4a;font-weight:650}
