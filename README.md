@@ -52,7 +52,11 @@ Opettaja kertoo suomeksi ohjatun tunnin alussa, mihin tehtävässä kannattaa ki
 
 Avaa **Skenaariot → Suodata harjoituksia**, kun haluat harjoitella tiettyä aihetta tai arvioitavaa osa-aluetta. Esimerkiksi suojatieharjoituksista ennakointia arvioidaan tehtävässä, jossa pysähtynyt pakettiauto peittää näkyvyyden. **Tyhjennä suodattimet** palauttaa koko valikoiman.
 
-**Koeajo** alkaa lähtötarkastuksesta. Aja kuuden asuinkadun kautta varikolle, pysähdy keltaiseen ruutuun ja peruuta siniseen. Kiinteä reitti on 7,68 km ja kestää noin 15 minuuttia ajotavasta riippuen. Kadulla auto seuraa omaa kaistaansa. Varikolla käytät ohjausta ja vaihteita itse. Arvioi ennen tuloksen avaamista oma suoriutumisesi neljällä osa-alueella. Voit valita myös ”En osaa arvioida”. Loppupalautteessa voit verrata omaa arviotasi pelin arvioon ja toistaa koko katuosuuden sekä pysäköinnin samalta aikajanalta.
+**Koeajo** alkaa lähtötarkastuksesta. Valitse aloituksesta 15 tai 45 minuutin koeajo. Lyhyessä kokeessa ajat kuuden asuinkadun kautta varikolle, pysähdyt keltaiseen ruutuun ja peruutat siniseen. Kiinteä asuinkatureitti on 7,68 km. Kadulla auto seuraa omaa kaistaansa. Varikolla käytät ohjausta ja vaihteita itse.
+
+Täydessä koeajossa liityt Harjuntielle ja ohjaat auton 33,7 km:n maantieosuuden läpi. Kylien ja avoimien osuuksien rajoitukset vaihtelevat välillä 50–80 km/h. Kohdattuasi vastaantulevaa liikennettä jatkat Järvitien suunnistustaulujen mukaan Rantalaan, pysäköit etuperin ja ajat asuinkatujen kautta varikolle peruutustehtävään. Turvallinen poikkeaminen viitoitetulta reitiltä tallentuu reittivalintana. Välitön vaaratilanne keskeyttää kokeen.
+
+Arvioi ennen tuloksen avaamista oma suoriutumisesi neljällä osa-alueella. Voit valita myös ”En osaa arvioida”. Loppupalautteessa voit verrata arvioita ja avata kunkin osuuden uusinnan. Koehistoria näyttää kokeen pituuden ja tuloksen.
 
 Suomenkielisen ajoharjoittelupelin ensimmäinen ympäristö on Koivukadun tasa-arvoinen risteys. Aja suoraan risteyksen yli, tarkista sivukadut ja sovita nopeutesi oikealta tulevaan liikenteeseen. Harjoitus käynnistyy selaimen **Aloita harjoitus** -painikkeesta. Oletusasetuksilla ylänuoli käyttää kaasua, alanuoli jarrua ja sivunuolet kääntävät katsetta. Esc keskeyttää ajon tauolle. Voit vaihtaa ajon ja tauon näppäimet yläpalkin **Asetukset**-painikkeesta. Muutos päivittyy ajovihjeisiin ja tallentuu tähän selaimeen.
 
@@ -252,6 +256,8 @@ playwright-cli run-code --filename tests/browser-history.js
 playwright-cli run-code --filename tests/browser-data-controls.js
 playwright-cli run-code --filename tests/browser-exam.js
 playwright-cli run-code --filename tests/browser-full-exam.js
+node --import tsx scripts/full-exam-fixture.mjs --preview
+playwright-cli run-code --filename tests/browser-45-minute-exam.js
 playwright-cli run-code --filename tests/browser-performance.js
 playwright-cli close
 ```

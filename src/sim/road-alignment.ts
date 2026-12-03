@@ -1,0 +1,34 @@
+import { bodyPoint, type Pose } from './vehicle'
+
+// Chainage is measured along the road centre. Each bend is a circular arc
+// tangent to the straights on either side, so position and heading stay continuous.
+function along(start: Pose, length: number, curvature: number): Pose {
+  const heading = start.heading + length * curvature
+  if (!curvature) return { ...bodyPoint(start, 0, -length), heading }
+  return {
+    x: start.x + (Math.cos(start.heading) - Math.cos(heading)) / curvature,
+    z: start.z - (Math.sin(heading) - Math.sin(start.heading)) / curvature, heading,
+  }
+}
+export function roadAlignment(bends:ReadonlyArray<{at:number,length:number,degrees:number}>,finish:number) {
+  let at = 0
+  let pose: Pose = { x: 0, z: 0, heading: 0 }
+  const spans: { at: number, pose: Pose, curvature: number }[] = []
+  function add(length: number, curvature: number) {
+    spans.push({ at, pose, curvature })
+    pose = along(pose, length, curvature)
+    at += length
+  }
+  for (const bend of bends) {
+    add(bend.at - at, 0)
+    add(bend.length, bend.degrees * Math.PI / (180 * bend.length))
+  }
+  add(finish - at, 0)
+  return (distance:number,lateral=0):Pose=>{
+    let index = spans.length - 1
+    while (index && distance < spans[index].at) index--
+    const span = spans[index]
+    const center = along(span.pose, distance - span.at, span.curvature)
+    return { ...bodyPoint(center, lateral, 0), heading: center.heading }
+  }
+}

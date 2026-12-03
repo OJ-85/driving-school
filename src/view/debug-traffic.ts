@@ -1,3 +1,4 @@
+import { ruralTraffic } from '../sim/rural-tour'
 import { overtaking } from '../sim/overtaking'
 import { busCues } from '../sim/bus-stop'
 import type { Session } from '../sim/replay'
@@ -57,6 +58,9 @@ export function debugTraffic(s: Session) {
       s.traffic.forEach((a,i) => car('Vastaantuleva ' + (i+1), leftTurn.map.laneX, a.z, 0, 1, a.speed, a.brakingForPlayer, a.brakingForLead))
       break
     case 'cycle-turn': car('Pyöräilijä', cycleTurn.map.trackX, s.cyclistZ, 0, -1, s.cyclistSpeed, s.yielding); break
+    case 'rural-tour':
+      ruralTraffic(s,200).forEach((a,i)=>car('Vastaantuleva '+(i+1),a.x,a.z,Math.sin(a.heading),-Math.cos(a.heading),a.speed,false))
+      break
     case 'overtaking':
       car('Hitaampi auto',overtaking.spawn.x,s.lead.z,0,-1,s.lead.speed,s.lead.braking)
       s.oncoming.forEach((a,i)=>car('Vastaantuleva '+(i+1),-overtaking.spawn.x,a.z,0,1,a.speed,a.braking))

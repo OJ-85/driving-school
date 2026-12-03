@@ -1,0 +1,94 @@
+// Generate output/playwright/full-exam-controls.json with scripts/full-exam-fixture.mjs.
+async root=>{
+  const ctx=await root.context().browser().newContext({viewport:{width:1280,height:720}})
+  try {
+    await ctx.addInitScript(()=>{
+      let pending=[],time=100
+      window.requestAnimationFrame=fn=>pending.push(fn)
+      window.examStep=n=>{
+        time+=n*(1000/60+.000001)
+        const work=pending;pending=[]
+        work.forEach(fn=>fn(time))
+      }
+    })
+    const page=await ctx.newPage()
+    const audio=new Set()
+    page.on('response',response=>{
+      const match=response.url().match(/\/assets\/(harjuntie|kyla|jarvitie)-[\w-]+\.mp3$/)
+      if(match && response.ok()) audio.add(match[1])
+    })
+    await page.goto(root.url())
+    const fixture=await page.evaluate(async()=>{
+      const res=await fetch('/output/playwright/full-exam-controls.json')
+      if(!res.ok) throw Error('Run scripts/full-exam-fixture.mjs before this check')
+      window.examFixtures=await res.json()
+      return window.examFixtures.map(({title})=>title)
+    })
+    const click=id=>page.locator('#'+id).evaluate(node=>node.click())
+    const ready=()=>page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+    await ready();await click('exam-mode')
+    await page.getByLabel('Koeajon pituus').selectOption('full')
+    if(await page.locator('#exam-streets li').count()!==6) throw Error('Missing stages on the itinerary')
+    const titles=[]
+    for(const [index,title] of fixture.entries()){
+      await ready()
+      if(index && await page.locator('#title').textContent()!==title) throw Error('Expected '+title+'; got '+await page.locator('#title').textContent())
+      await click('primary')
+      await page.evaluate(()=>window.examStep(1))
+      const signed=index===3
+      const result=await page.evaluate(async({index,signed})=>{
+        const stage=window.examFixtures[index]
+        const el=id=>document.getElementById(id)
+        const held=new Set(), signs=new Set()
+        const send=(code,on)=>window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
+        const set=(code,on)=>{
+          if(held.has(code)===on) return
+          if(on) held.add(code)
+          else held.delete(code)
+          send(code,on)
+        }
+        let frames=0
+        for(const {input,ticks} of stage.runs){
+          set('ArrowUp',input.gas);set('ArrowDown',input.brake)
+          set('KeyA',input.steer===-1);set('KeyD',input.steer===1)
+          set('ArrowLeft',input.look===-1);set('ArrowRight',input.look===1)
+          for(const [target,key] of [['mirror-left','Digit1'],['mirror-center','Digit2'],['mirror-right','Digit3'],['shoulder-left','KeyQ'],['shoulder-right','KeyE']]) set(key,input.check===target)
+          if(input.signal){const code=input.signal==='right'?'KeyX':'KeyZ';send(code,true);send(code,false)}
+          if(input.selectGear){const code={P:'Digit5',R:'Digit6',N:'Digit7',D:'Digit8'}[input.selectGear];send(code,true);send(code,false)}
+          if(input.cabin) document.querySelector('[data-cabin="'+input.cabin+'"]').click()
+          for(let left=ticks;left>0;left-=8){
+            window.examStep(Math.min(8,left))
+            if(signed && el('description').textContent.includes('Suunnistustaulu:')) signs.add(el('description').textContent)
+            if(++frames%350===0) await new Promise(resolve=>setTimeout(resolve,0))
+          }
+        }
+        for(const code of held) send(code,false)
+        return {signs:signs.size,next:el('title').textContent}
+      },{index,signed})
+      if(signed && result.signs!==2) throw Error('Exam did not display both destination boards')
+      titles.push(title)
+    }
+    await page.locator('#self-assessment').waitFor()
+    await page.evaluate(()=>{
+      const form=document.getElementById('self-assessment')
+      for(const select of form.querySelectorAll('select')) select.value='5'
+      form.requestSubmit()
+    })
+    if(await page.locator('#title').textContent()!=='Koeajo hyväksytty') throw Error(await page.locator('#exam-runs').textContent())
+    const duration=await page.locator('#description').textContent()
+    if(!duration.includes('45 min')) throw Error(duration)
+    const replays=page.locator('#exam-runs button')
+    if(await replays.count()!==6) throw Error('Missing stage replay')
+    await replays.nth(2).evaluate(node=>node.click())
+    await page.locator('#timeline').evaluate(node=>{node.value=String(Number(node.max)-120);node.dispatchEvent(new Event('input'))})
+    if(Number(await page.locator('#timeline').inputValue())<=100000) throw Error('Rural replay did not seek to the final kilometre')
+    await click('primary')
+    await replays.nth(3).evaluate(node=>node.click())
+    if(await page.locator('#feedback-body button').count()!==2) throw Error('Missing signed junction replay')
+    await page.reload()
+    await click('open-history')
+    await page.locator('#history-exam option').filter({hasText:'Täysi koeajo · Hyväksytty'}).waitFor({state:'attached'})
+    if(audio.size!==3) throw Error('Missing rural navigation audio: '+[...audio].join(', '))
+    return {duration,stages:titles,replays:6,history:true,ruralAudio:[...audio]}
+  }finally{await ctx.close()}
+}

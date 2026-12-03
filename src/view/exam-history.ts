@@ -1,4 +1,4 @@
-import { examReadiness, type ExamAttempt } from '../learning/exam'
+import { examNames, examReadiness, type ExamAttempt } from '../learning/exam'
 import { newestFirst } from '../learning/history'
 import { readExamAttempts, saveExamAttempt } from '../learning/progress'
 import { createSelfAssessment, examSummary, showExamGrades } from './exam'
@@ -69,7 +69,7 @@ export function createExamHistory() {
       : rows.length ? 'Koeajoja tässä selaimessa · ' + rows.length : 'Et ole vielä ajanut koeajoa loppuun.'
     el('exam-history-content').hidden = false
     el('exam-history-picker').hidden = !rows.length
-    picker.replaceChildren(...rows.map(attempt => new Option(date.format(attempt.endedAt) + ' · ' +
+    picker.replaceChildren(...rows.map(attempt => new Option(date.format(attempt.endedAt) + ' · ' + examNames[attempt.kind ?? 'short'] + ' · ' +
       (!attempt.answers ? 'Itsearviointi kesken' : attempt.reason ? 'Hylätty' : 'Hyväksytty'), attempt.id)))
     if (selectedId && displayed.has(selectedId)) picker.value = selectedId
     select()

@@ -4,6 +4,7 @@ import { approachMarkings } from '../content/road-network'
 import { priorityRoad } from '../content/priority-road'
 import { practiceTrack } from '../content/course-scenarios'
 import { cornerPavement, cornerEdges, cornerFinish, cornerRuts } from '../content/corner-track'
+import { ruralPose, ruralTour } from '../sim/rural-tour'
 import { signpostedRoad, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, schoolRoad, narrowRoad, junctionNetwork, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import { junctions, lineZ } from '../sim/intersection'
 import { junctionWinter } from '../content/winter-junction'
@@ -119,6 +120,11 @@ export function debugNetwork(s: Session, version = 7) {
     for (const arm of roundaboutNetwork.arms) for (const polygon of arm.paint) shape('mark', polygon)
     shape('route', roundaboutMapLine(s.scenarioId), 0.3)
     for (const {x,z,limit} of roundaboutNetwork.signs) shapes.push({kind:'speed-limit',points:[{x,z}],width:0,limit})
+  } else if (s.world==='rural-tour') {
+    const spine=[]
+    for(let d=Math.floor(s.distance/12)*12-180;d<s.distance+185;d+=12) spine.push(ruralPose(d))
+    road(spine,ruralTour.map.width)
+    for(const section of ruralTour.map.sections) if(Math.abs(section.at-s.distance)<185) shapes.push({kind:'speed-limit',points:[ruralPose(section.at,5)],width:0,limit:section.limit})
   } else if (s.world === 'signposted') {
     street(signpostedRoad)
   } else if (s.world === 'overtaking') {

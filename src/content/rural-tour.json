@@ -1,0 +1,229 @@
+{
+  "formatVersion": 1,
+  "map": {
+    "id": "koivula-rural-tour",
+    "street": "Harjuntie",
+    "width": 8.2,
+    "sections": [
+      {
+        "at": 0,
+        "name": "Harjuntie",
+        "limit": 80
+      },
+      {
+        "at": 5350,
+        "name": "Kylätie",
+        "limit": 60
+      },
+      {
+        "at": 6820,
+        "name": "Kylätie",
+        "limit": 50
+      },
+      {
+        "at": 8320,
+        "name": "Metsätaival",
+        "limit": 80
+      },
+      {
+        "at": 17700,
+        "name": "Siltatie",
+        "limit": 60
+      },
+      {
+        "at": 19600,
+        "name": "Seläntie",
+        "limit": 80
+      },
+      {
+        "at": 28200,
+        "name": "Rantatie",
+        "limit": 60
+      },
+      {
+        "at": 30900,
+        "name": "Järvitie",
+        "limit": 80
+      }
+    ],
+    "bends": [
+      {
+        "at": 350,
+        "length": 650,
+        "degrees": 32
+      },
+      {
+        "at": 1720,
+        "length": 520,
+        "degrees": -43
+      },
+      {
+        "at": 3100,
+        "length": 770,
+        "degrees": 42
+      },
+      {
+        "at": 4800,
+        "length": 550,
+        "degrees": -24
+      },
+      {
+        "at": 6150,
+        "length": 340,
+        "degrees": -26
+      },
+      {
+        "at": 7450,
+        "length": 250,
+        "degrees": 27
+      },
+      {
+        "at": 8790,
+        "length": 960,
+        "degrees": 39
+      },
+      {
+        "at": 10450,
+        "length": 670,
+        "degrees": -57
+      },
+      {
+        "at": 12460,
+        "length": 1150,
+        "degrees": 40
+      },
+      {
+        "at": 14200,
+        "length": 600,
+        "degrees": -47
+      },
+      {
+        "at": 15950,
+        "length": 780,
+        "degrees": 23
+      },
+      {
+        "at": 17500,
+        "length": 730,
+        "degrees": 37
+      },
+      {
+        "at": 18700,
+        "length": 460,
+        "degrees": -27
+      },
+      {
+        "at": 20500,
+        "length": 1250,
+        "degrees": -36
+      },
+      {
+        "at": 22500,
+        "length": 780,
+        "degrees": 45
+      },
+      {
+        "at": 24100,
+        "length": 950,
+        "degrees": -39
+      },
+      {
+        "at": 26300,
+        "length": 760,
+        "degrees": 36
+      },
+      {
+        "at": 28200,
+        "length": 550,
+        "degrees": -28
+      },
+      {
+        "at": 29400,
+        "length": 480,
+        "degrees": 32
+      },
+      {
+        "at": 31300,
+        "length": 600,
+        "degrees": -24
+      },
+      {
+        "at": 32700,
+        "length": 500,
+        "degrees": 18
+      }
+    ]
+  },
+  "weather": "summer-dry",
+  "seed": 85,
+  "spawn": {
+    "x": 2.05,
+    "z": 0,
+    "speed": 14
+  },
+  "triggers": {
+    "finishDistance": 33700,
+    "timeLimitSeconds": 3300
+  },
+  "scenarios": {
+    "standard": {
+      "id": "koivula-rural-tour",
+      "title": "Harjuntieltä Järvitielle",
+      "brief": "Aja maantietä Järvitielle. Seuraa nopeusrajoituksia kylien kohdalla ja pidä kaarteissa oma ajolinja.",
+      "traffic": [
+        {
+          "kind": "oncoming",
+          "speed": 20.4,
+          "spacingSeconds": 33
+        }
+      ],
+      "goals": {
+        "Ajoneuvon käsittely": "Säilytit ajolinjan mutkaisella maantiellä.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Sovitit nopeuden kylien rajoituksiin.",
+        "Muiden huomioiminen": "Kohtasit vastaantulijat omalla kaistalla."
+      }
+    }
+  },
+  "voice": {
+    "harjuntie": "Seuraa maantietä Järvitielle.",
+    "kyla": "Jatka kylän läpi päätietä pitkin.",
+    "jarvitie": "Olet saapumassa Järvitielle. Maantieosuus päättyy."
+  },
+  "rules": {
+    "limit": {
+      "title": "Nopeusrajoitus ylittyi",
+      "tip": "Tarkista uusi rajoitus hyvissä ajoin ja hidasta ennen merkkiä.",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "severity": "virhe",
+      "section": "Osuuden nopeusrajoitus"
+    },
+    "lane": {
+      "title": "Ajolinja siirtyi vastaantulevien kaistalle",
+      "tip": "Seuraa kaarretta omalla kaistallasi.",
+      "area": "Ajoneuvon käsittely",
+      "severity": "vakava virhe",
+      "section": "Ajoneuvon paikka ajoradalla"
+    },
+    "edge": {
+      "title": "Auto ajautui ulos tieltä",
+      "tip": "Sovita nopeus kaarteeseen ja pidä auto ajoradalla.",
+      "area": "Ajoneuvon käsittely",
+      "severity": "vakava virhe",
+      "section": "Harjoituksen ajorata"
+    },
+    "conflict": {
+      "title": "Vastaantulevan ajolinja ei ollut vapaa",
+      "tip": "Jätä vastaantulevalle vapaa kaista ennen kohtaamista.",
+      "area": "Muiden huomioiminen",
+      "severity": "vaaratilanne",
+      "section": "Kohtaaminen maantiellä"
+    },
+    "contact": {
+      "title": "Törmäys vastaantulevaan autoon",
+      "tip": "Pidä auto omalla kaistalla myös kaarteessa.",
+      "area": "Muiden huomioiminen",
+      "severity": "vaaratilanne",
+      "section": "Kohtaaminen maantiellä"
+    }
+  }
+}
