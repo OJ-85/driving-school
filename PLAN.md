@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Liikennevaloristeys (osat 4.8, 5.5 ja 7.12).** Koivukadun kahdessa harjoituksessa pelaaja kohtaa punaisen valon tai vihreästä keltaiseksi vaihtuvan valon. Molemmilla kaduilla on oma opastinryhmä ja pysäytysviiva. Keltaisen arvio käyttää vaihtumishetken nopeutta ja etäisyyttä. Myös risteävät autot noudattavat omaa opastintaan. Uusinta näyttää opastimen tilan virhehetkellä. Nuolivalot ja monikaistaisen kadun ryhmittyminen kuuluvat seuraaviin harjoituksiin. Liikenneopettajan tarkistus on avoin.
+
 **Paikallisten tietojen vienti ja poisto (osa 15.3).** Pelaaja voi ladata selainprofiilin oppimistiedot ja peliasetukset tai poistaa ne vahvistuksen jälkeen. Viennissä uusinta ja ajopalaute säilyttävät yhteisen tunnisteensa. Tilit, laitesynkronointi ja niihin liittyvät suostumukset kuuluvat myöhempiin viipaleisiin.
 
 **Opettajan puhe ja tekstitys (9.8).** Tuntien 1–8 ja 17–20 aloitusohjeet ja 44 harjoitusajon korjausohjetta on äänitetty suomeksi. Selain lataa ohjeen sen tullessa näkyviin. Opettajan puheen voi mykistää erikseen. Selaintesti tarkistaa äänen, samanhetkisen tekstityksen, tauon ja mykistyksen.

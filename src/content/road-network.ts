@@ -102,7 +102,7 @@ export function junctionAt(network: ReturnType<typeof importRoadNetwork>, map: {
 }
 
 export function approachMarkings(control: string, width: number, lineZ: number): Point[][] {
-  if (control === 'B6') {
+  if (control === 'B6' || control === 'signals') {
     return [[{x:0.05,z:lineZ}, {x:width-0.05,z:lineZ}, {x:width-0.05,z:lineZ-0.4}, {x:0.05,z:lineZ-0.4}]]
   }
   const teeth: Point[][] = []

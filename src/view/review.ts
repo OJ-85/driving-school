@@ -1,4 +1,5 @@
-import { HZ, junctions, yieldRight } from '../sim/intersection'
+import { lightLabels } from '../sim/traffic-lights'
+import { HZ, junctions, lightsAt, yieldRight } from '../sim/intersection'
 import { junctionWinter } from '../content/winter-junction'
 import { assess } from '../learning/assessment'
 import { showAssessment } from './assessment'
@@ -79,6 +80,9 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       : final.stoppedAtLine ? 'Pysähdyit viivan kohdalle ja ylitit risteyksen häiritsemättä liikennettä.'
       : 'Ylitit risteyksen sopivassa välissä. Risteävä liikenne pääsi jatkamaan esteettä.')
       : final.outcome === 'timeout' ? 'Risteyksen ylitys jäi kesken.' : 'Tarkastele tapahtumia ja auton sijaintia uusinnassa.'
+    if (clean && junctions[final.junction].control === 'signals') {
+      el('feedback-body').textContent = 'Noudatit oman ajosuuntasi liikennevaloa ja ylitit risteyksen turvallisesti.'
+    }
     if (clean && junctionWinter(final.junction)) {
       el('feedback-body').textContent = 'Tarkistit vasemman sivukadun lumivallin ohi ja ylitit risteyksen häiritsemättä risteävää liikennettä.'
     }
@@ -239,6 +243,8 @@ export function createReview(redraw: () => void) {
     const ruts = frame.world === 'course' && frame.cornerRun?.ruts
     el('timestamp').textContent = seconds(index) + ' / ' + seconds(frames.length - 1) + (ruts ? ' · Urapohjalla ' + ruts.onFloor + '/4 rengasta' : '')
     if (frame.world === 'night-road') el('timestamp').textContent += frame.highBeam ? ' · Kaukovalot' : ' · Lähivalot'
+    const lights = frame.world === 'street' && lightsAt(frame.junction, frame.tick)
+    if (lights) el('timestamp').textContent += ' · Oma opastin · ' + lightLabels[lights.player]
     play.textContent = playing ? 'Pysäytä' : 'Toista'
     camera.textContent = driver ? 'Vaihda yläkuvaan' : 'Vaihda ohjaamoon'
     redraw()

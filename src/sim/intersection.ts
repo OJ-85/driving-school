@@ -1,5 +1,6 @@
 import { containsLanePoint, yieldsTo } from '../content/road-network'
 import { priorityRoad } from '../content/priority-road'
+import { committedOnAmber, junctionLights } from './traffic-lights'
 import { junctionWinter, leftViewBlocked } from '../content/winter-junction'
 import { brakingSurfaces } from '../content/braking-surfaces'
 import { junctionFile, junctionNetwork } from '../content/road-scenarios'
@@ -16,6 +17,10 @@ export { yieldRight, rules as junctionRules }
 export { HZ, neutral, type Input } from './vehicle'
 export type Junction = keyof typeof junctions
 export type JunctionEvent = { tick: number, rule: keyof typeof rules, side?: 'left' | 'right', actor?: number, closePass?: ClosePass }
+export function lightsAt(junction: Junction, tick: number) {
+  const definition = junctions[junction]
+  if ('signalOffsetSeconds' in definition) return junctionLights(tick, definition.signalOffsetSeconds)
+}
 export const lineZ = junctionNetwork.lineZ // Approach-side edge of the painted line, in world metres.
 const halfLength = 2.2
 const dt = 1 / HZ
@@ -33,6 +38,7 @@ export interface State extends DriveFrame {
   flow?: ReturnType<typeof startFlow>['flow']
   events: JunctionEvent[]
   stoppedAtLine: boolean
+  amberCommitted?: boolean
   sawLeft: boolean
   sawRight: boolean
 }
@@ -76,13 +82,22 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
   const sawLeft = previous.sawLeft || (canCheck && !blocked && gaze === 'left')
   const sawRight = previous.sawRight || (canCheck && gaze === 'right')
   const control = definition.control
+  const lights = lightsAt(previous.junction, tick)
+  const priorLights = lights && lightsAt(previous.junction, previous.tick)
+  const distanceToLine = previous.z - halfLength - lineZ
+  const amberCommitted = lights && priorLights && committedOnAmber(lights.player, priorLights.player,
+    !!previous.amberCommitted, distanceToLine, previous.speed) && speed > 0
   // Two metres of position tolerance for the simulated front bumper. A complete stop has zero speed.
   const stoppedAtLine = previous.stoppedAtLine || (control === 'B6' && speed === 0 && frontZ >= lineZ && frontZ <= lineZ + 2)
   let events = previous.events
   function record(rule: JunctionEvent['rule'], side?: JunctionEvent['side'], actor?: number, closePass?: ClosePass) {
     if (!events.some(event => event.rule === rule && event.actor === actor)) events = [...events, { tick, rule, side, actor, ...(closePass && {closePass}) }]
   }
-  if (control === 'B6' && !stoppedAtLine && previous.z - halfLength >= lineZ && frontZ < lineZ) record('stop')
+  if (distanceToLine >= 0 && frontZ < lineZ) {
+    if (control === 'B6' && !stoppedAtLine) record('stop')
+    if (lights?.player === 'red' || lights?.player === 'red-amber') record('redLight')
+    if (lights?.player === 'amber' && !amberCommitted) record('amberLight')
+  }
   if (definition.checkBothSides && approaching && frontZ < junctionNetwork.entryZ && !(sawLeft && sawRight)) {
     record(winter && !sawLeft ? 'snowbank' : 'scan')
   }
@@ -124,11 +139,21 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
         velocity = Math.min(velocity,safeSpeed)
       }
     }
+    let crossCommitted = false
+    if (lights && priorLights) {
+      const remaining = (junctionNetwork.player.to.x - car.x) * car.direction - lineZ - halfLength
+      crossCommitted = committedOnAmber(lights.cross, priorLights.cross, !!car.amberCommitted, remaining, car.speed)
+      if (remaining >= 0 && lights.cross !== 'green' && !crossCommitted) {
+        const brakeStep = deceleration * dt
+        const safeSpeed = Math.sqrt(brakeStep ** 2 + 2 * deceleration * remaining) - brakeStep
+        velocity = Math.min(velocity, safeSpeed, remaining * HZ)
+      }
+    }
     const x = car.x + car.direction * velocity * dt
     const side = car.direction < 0 ? 'right' : 'left'
     const junction = crossing ?? junctionNetwork
     const lane = junction.incoming.get(car.laneFrom)!
-    if (yielding && crossing?.code !== 'B1' && yieldsTo(junction.player, lane, crossing ? 'equal' : control)) {
+    if (yielding && !lights && crossing?.code !== 'B1' && yieldsTo(junction.player, lane, crossing ? 'equal' : control)) {
       record(crossing ? 'priorityEnd' : 'yield', side, car.id ?? index)
     }
     const contact = useRapier
@@ -143,7 +168,7 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
         record('nearMiss', side, car.id ?? index, { gap, speedKmh: previous.speed * 3.6 })
       }
     }
-    return { ...car, speed: velocity, x, yielding, following, ...(crossing?.code === 'B1' && {yieldingAtSign}) }
+    return { ...car, speed: velocity, x, yielding, following, ...(lights && {amberCommitted:crossCommitted && velocity > 0}), ...(crossing?.code === 'B1' && {yieldingAtSign}) }
   })
   let outcome: State['outcome'] = 'driving'
   if (collision) outcome = 'collision'
@@ -152,6 +177,6 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
   return {
     ...previous, tick, z, speed, pedal, brake, ...(previous.flow ? advanceFlow(previous.flow,traffic,z,tick) : {traffic}),
     look: input.look, gaze, outcome,
-    signal: input.signal ?? previous.signal, stoppedAtLine, sawLeft, sawRight, events, eventTick: events[0]?.tick ?? null,
+    signal: input.signal ?? previous.signal, stoppedAtLine, ...(lights && {amberCommitted}), sawLeft, sawRight, events, eventTick: events[0]?.tick ?? null,
   }
 }
