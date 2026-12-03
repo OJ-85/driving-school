@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Maantieliittymä ja tunti 13 (4.9 ja osa 9.6).** Myllytien B5-liittymässä oppija liittyy 80 km/h Harjuntielle kahdessa erillisessä ajossa. Oikealle käännyttäessä oma kaista on lähellä, vasemmalle käännyttäessä on ylitettävä myös lähikaista. Siemen määrää molempien maantien autojen lähtöetäisyydet. Uusinta näyttää katsehavainnot, vilkun, liikenteen jarrutuksen ja mahdollisen osuman. Havainnointi- ja jarrutusarvojen liikenneopettajatarkistus on avoin. Seuraava tunti käsittelee ohittamista ja kohtaamista.
+**Ohittaminen, kohtaaminen ja tunti 14 (7.13 ja osa 9.6).** Peltotien ensimmäisessä tehtävässä oppija kohtaa liikenteen sulkuviivaosuudella ja säilyttää turvavälin hitaampaan autoon. Toisessa tehtävässä oppija arvioi vapaan osuuden, ohittaa ja palaa omalle kaistalle. Ohituksen voi keskeyttää turvallisesti ja yrittää uudelleen. Uusinta erottaa ohituksen aloituksen, muiden jarrutukset ja osumat. Havainnointi- ja turvavälirajojen liikenneopettajatarkistus on avoin. Seuraavana on tunti 15, itsenäinen ajaminen opasteiden mukaan.
+
+**Maantieliittymä ja tunti 13 (4.9 ja osa 9.6).** Myllytien B5-liittymässä oppija liittyy 80 km/h Harjuntielle kahdessa erillisessä ajossa. Oikealle käännyttäessä oma kaista on lähellä, vasemmalle käännyttäessä on ylitettävä myös lähikaista. Siemen määrää molempien maantien autojen lähtöetäisyydet. Uusinta näyttää katsehavainnot, vilkun, liikenteen jarrutuksen ja mahdollisen osuman. Havainnointi- ja jarrutusarvojen liikenneopettajatarkistus on avoin.
 
 **Pysäköinti keskustassa, tunti 12 (4.10 ja 9.5, osat 7.14 ja 10.3).** Kauppakadun kolme tehtävää kattavat ruutu-, vino- ja taskupysäköinnin. Peli arvioi koko auton sijainnin, suunnan, merkinannon, peruutushavainnon ja mahdolliset osumat. Keskustan neljä tuntia ovat pelattavissa. Pysäköintikiellot, kiekko ja etäisyys suojatiestä tai risteyksestä vaativat omat tilanteensa. Suuntaus- ja havainnointiarvojen liikenneopettajatarkistus on avoin.
 

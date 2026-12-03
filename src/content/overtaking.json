@@ -1,0 +1,166 @@
+{
+  "formatVersion": 1,
+  "map": {
+    "id": "koivula-overtaking",
+    "street": "Peltotie",
+    "roadHalfWidth": 3.85,
+    "pavementWidth": 1,
+    "southZ": 350,
+    "northZ": -1100,
+    "limit": 80
+  },
+  "weather": "summer-dry",
+  "seed": 85,
+  "spawn": {
+    "x": 1.925,
+    "z": 60,
+    "speed": 14
+  },
+  "triggers": {
+    "finishZ": -470,
+    "timeLimitSeconds": 85,
+    "checkSeconds": 5,
+    "followingSeconds": 4,
+    "returnSeconds": 4
+  },
+  "scenarios": {
+    "meet": {
+      "id": "koivula-overtaking-meet",
+      "title": "Kohtaaminen maantiellä",
+      "brief": "Edellä ajaa hitaampi auto. Sulkuviiva erottaa ajosuunnat. Sovita nopeus edellä ajavan mukaan, säilytä turvaväli ja kohtaa vastaantulijat omalla kaistalla.",
+      "solid": true,
+      "traffic": [
+        {
+          "kind": "lead",
+          "z": -28,
+          "speed": 12.8,
+          "spread": 2
+        },
+        {
+          "kind": "oncoming",
+          "z": -73,
+          "speed": 21.5,
+          "spread": 8
+        },
+        {
+          "kind": "oncoming",
+          "z": -240,
+          "speed": 21.5,
+          "spread": 8
+        }
+      ],
+      "goals": {
+        "Ajoneuvon käsittely": "Säilytit ajolinjan ja nopeusrajoituksen.",
+        "Muiden huomioiminen": "Annoit vastaantulijoille tilaa omalla kaistallaan.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Sovitit nopeuden edellä ajavan mukaan."
+      }
+    },
+    "pass": {
+      "id": "koivula-overtaking-pass",
+      "title": "Ohitus maantiellä",
+      "brief": "Edellä ajaa hitaampi auto. Arvioi vastaantuleva liikenne ja vapaa tieosuus. Ohita vasemmalta turvallisen välin avauduttua ja palaa omalle kaistalle riittävän kauas ohitetusta.",
+      "solid": false,
+      "traffic": [
+        {
+          "kind": "lead",
+          "z": -28,
+          "speed": 12.8,
+          "spread": 2
+        },
+        {
+          "kind": "oncoming",
+          "z": -85,
+          "speed": 21.5,
+          "spread": 8
+        }
+      ],
+      "goals": {
+        "Ajoneuvon käsittely": "Säilytit ajolinjan ja nopeusrajoituksen.",
+        "Muiden huomioiminen": "Jätit turvallisen välin ohitettuun palatessasi.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Valitsit ohitukselle vapaan tieosuuden."
+      }
+    }
+  },
+  "source": "Tieliikennelaki 729/2018, 20, 30–33 ja 48 § sekä merkintä K3",
+  "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
+  "sourceChecked": "2026-12-03",
+  "rules": {
+    "following": {
+      "title": "Turvaväli edellä ajavaan jäi lyhyeksi",
+      "tip": "Sovita nopeus edellä ajavaan ja jätä tilaa jarruttamiseen.",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "severity": "virhe",
+      "section": "20 § ja harjoituksen turvavälitavoite"
+    },
+    "solid": {
+      "title": "Ajo sulkuviivan yli",
+      "tip": "Pysy sulkuviivan oikealla puolella ja odota sopivaa ohituspaikkaa.",
+      "area": "Ajoneuvon käsittely",
+      "severity": "vakava virhe",
+      "section": "K3"
+    },
+    "outCheck": {
+      "title": "Ohitusta edeltävä havainto puuttui",
+      "tip": "Tarkista vasen sivupeili ja vasen katve ennen ohitukseen lähtöä.",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "severity": "virhe",
+      "section": "32 § ja harjoituksen havainnointitavoite"
+    },
+    "backCheck": {
+      "title": "Paluuta edeltävä peilihavainto puuttui",
+      "tip": "Varmista peilistä, että ohitettu auto on jäänyt riittävän kauas.",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "severity": "virhe",
+      "section": "33 § ja harjoituksen havainnointitavoite"
+    },
+    "signal": {
+      "title": "Suuntamerkki puuttui sivuttaissiirtymästä",
+      "tip": "Näytä siirtymissuunnan vilkkua ennen kaistan vaihtamista ja siirtymisen ajan.",
+      "area": "Muiden huomioiminen",
+      "severity": "virhe",
+      "section": "48 §"
+    },
+    "gap": {
+      "title": "Ohitusväli ei riittänyt",
+      "tip": "Anna vastaantulevan auton ohittaa ja arvioi vapaa tieosuus uudelleen.",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "severity": "vakava virhe",
+      "section": "32 §"
+    },
+    "meeting": {
+      "title": "Vastaantuleva auto joutui jarruttamaan",
+      "tip": "Jätä vastaantulevalle vapaa kaista ja riittävä kohtaamisväli.",
+      "area": "Muiden huomioiminen",
+      "severity": "vakava virhe",
+      "section": "30 ja 32 §"
+    },
+    "returnGap": {
+      "title": "Palasit liian lähelle ohitettua autoa",
+      "tip": "Kasvata väliä ohitettuun ennen palaamista omalle kaistalle.",
+      "area": "Muiden huomioiminen",
+      "severity": "vakava virhe",
+      "section": "33 § ja harjoituksen paluuvälitavoite"
+    },
+    "contact": {
+      "title": "Törmäys maantien liikenteeseen",
+      "tip": "Arvioi nopeusero ja ajoneuvojen väli ennen siirtymistä.",
+      "area": "Muiden huomioiminen",
+      "severity": "vaaratilanne",
+      "section": "20 ja 30–33 §"
+    },
+    "edge": {
+      "title": "Ajo poistui ajoradalta",
+      "tip": "Säilytä ajolinja päällystetyllä tiellä.",
+      "area": "Ajoneuvon käsittely",
+      "severity": "vakava virhe",
+      "section": "Harjoituksen ajoreitti"
+    },
+    "speed": {
+      "title": "Nopeusrajoitus ylittyi",
+      "tip": "Pidä nopeus maantien rajoituksessa myös ohituksen aikana.",
+      "area": "Ajoneuvon käsittely",
+      "severity": "virhe",
+      "section": "Harjoituksen nopeusrajoitus"
+    }
+  }
+}
