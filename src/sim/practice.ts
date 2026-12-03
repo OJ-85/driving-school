@@ -3,6 +3,7 @@ import { roadScenarios } from '../content/road-scenarios'
 import { advanceRain, startRain, type RainState } from './rain'
 import { brakingSurfaces, type BrakingSurface, type EntrySpeed } from '../content/braking-surfaces'
 import { courseContact, gateCones } from './course-collisions'
+import { startAssists, standardAssists, moveWithAssists, type AssistRun } from './driver-assists'
 import { advanceCorner, rutContact, type CornerRun } from './corner-course'
 import {startExit,stepExit,type VehicleExit} from './vehicle-exit'
 import { assignedChecks,inspectComponent,type TechnicalCheck } from './technical-inspection'
@@ -36,6 +37,7 @@ interface BrakingRun {
   afterBrake: number
 }
 export interface PracticeState extends DriveFrame, Vehicle, Indicators {
+  assists?: AssistRun
   rain?: RainState
   cornerRun: CornerRun | null
   surface: BrakingSurface | null
@@ -59,6 +61,7 @@ export function startPractice(variant: CourseVariant = 'combined', entryKmh: Ent
   const rutStart = rutted ? {ruts: {...rutContact({...spawn,heading:0}), firstChange:null}} : {}
   const braking = drill === 'braking' && surface ? { surface, entryKmh, startTick: null, startSpeed: 0, beforeBrake: 0, afterBrake: 0 } : null
   return {
+    ...(variant === 'assistComparison' && {assists:startAssists(standardAssists)}),
     ...(drill==='exit' && {exit:startExit(seed,0)}),
     world: 'course', drill, variant, surface, braking, ...(raining && drill === 'braking' && surface === 'wet' && {rain:startRain()}), x: spawn.x, z: spawn.z, heading: 0, speed: surface ? entryKmh / 3.6 : 0, tick: 0, gaze: 'forward',
     cornerRun: drill === 'corner' ? {entry:null, edge:null, ...rutStart} : null,
@@ -140,7 +143,7 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
   const run = previous.braking
   const avoidance = previous.drill === 'avoidance'
   const grip = previous.cornerRun?.ruts?.grip ?? (previous.surface ? brakingSurfaces[previous.surface].deceleration : undefined)
-  const pose = moveVehicle(previous, input, grip === undefined ? undefined : grip - 0.45,
+  const pose = previous.assists && grip !== undefined ? moveWithAssists(previous,input,previous.assists,grip) : moveVehicle(previous, input, grip === undefined ? undefined : grip - 0.45,
     run ? Math.max(9, run.entryKmh / 3.6) : undefined, avoidance || previous.cornerRun ? grip : undefined)
   if (previous.cornerRun) {
     const result = advanceCorner(previous.cornerRun, previous, pose, tick, courseFile.triggers.timeLimitSeconds)

@@ -22,6 +22,7 @@ import { schoolZone } from './sim/school-zone'
 import { advanceSession, exampleConflict, hasAdjustableTraffic, needsCollisionEngine, newRecording, startRecording, startSession, type Session } from './sim/replay'
 import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { course, steeringGuide, steeringTarget, type PracticeState } from './sim/practice'
+import { assistActivity } from './sim/driver-assists'
 import { brakingSurfaces, entrySpeeds, isEntrySpeed } from './content/braking-surfaces'
 import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { drills } from './content/course-scenarios'
@@ -95,6 +96,9 @@ const entryPicker = el('entry-speed') as HTMLSelectElement
 for (const kmh of entrySpeeds) entryPicker.add(new Option(kmh + ' km/h', String(kmh)))
 entryPicker.value = '30'
 entryPicker.addEventListener('change', () => { resetDrive(); show('ready') })
+const assistAbs = el('assist-abs') as HTMLInputElement
+const assistEsc = el('assist-esc') as HTMLInputElement
+for (const toggle of [assistAbs,assistEsc]) toggle.addEventListener('change', () => { resetDrive(); show('ready') })
 const densityPicker = el('traffic-density') as HTMLSelectElement
 for (const [value,name] of Object.entries(densityNames)) densityPicker.add(new Option(name,value))
 densityPicker.addEventListener('change', () => { resetDrive(); show('ready') })
@@ -286,7 +290,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('review').hidden = next !== 'result'
   el('sample').hidden = state.world !== 'street' || state.junction !== 'right' || next !== 'result' || state.eventTick !== null
   primary.classList.toggle('secondary', next === 'result')
-  if (next === 'result' && !exam) feedback(state)
+  if (next === 'result' && !exam) feedback(state,undefined,undefined,recording)
   cockpit.hidden = instrument.hidden = !driving
   const content = {
     'self-assessment': ['Lyhyt koeajo', 'Arvioi oma ajosi', 'Miten selviydyit ajosta? Arvioi jokainen osa-alue asteikolla 1–5. Voit myös valita ”En osaa arvioida”.', ''],
@@ -308,6 +312,7 @@ function show(next: Mode, preloadPhysics = true) {
   for (const [i, id] of ['stage', 'title', 'description', 'primary'].entries()) el(id).textContent = content[i]
   path.render(next, state)
   el('traffic-options').hidden = !!exam || !!path.taskId || !hasAdjustableTraffic(exercise.value)
+  el('assist-options').hidden = next !== 'ready' || visible.world !== 'course' || !visible.assists
   el('braking-options').hidden = !!exam || !!path.taskId || visible.world !== 'course' || !visible.braking
   if (visible.world === 'course' && visible.braking && (next === 'ready' || report)) {
     el('description').textContent = `Lähtönopeus ${visible.braking.entryKmh} km/h. ` + el('description').textContent
@@ -388,7 +393,8 @@ function resetDrive() {
   const entryKmh = !exam && roadScenarios.courseById.get(id)?.task === 'braking' && isEntrySpeed(speed) ? speed : undefined
   const seededExamStage=id===drills.examInspection.id || id===ruralTour.scenarios.generated.id
   const seed=exam && seededExamStage ? examSeed : (id===drills.technical.id || id===drills.exit.id) ? crypto.getRandomValues(new Uint32Array(1))[0] : undefined
-  recording = newRecording(seed, id, density, entryKmh)
+  const assists = id === drills.assistComparison.id ? {abs:assistAbs.checked,esc:assistEsc.checked} : undefined
+  recording = newRecording(seed, id, density, entryKmh, assists)
   state = startRecording(recording)
   developerView?.reset()
 }
@@ -567,7 +573,8 @@ function practiceCue(s: PracticeState) {
     const gate = course.avoidance.gates[s.gatesPassed]
     if (!gate) return 'Jatka viimeisen portin läpi.'
     const action = s.gatesPassed === 0 ? 'Väistä kartiorivi oikean portin kautta.' : 'Palaa omalle ajolinjalle toisen portin kautta.'
-    return action + ' Portille ' + Math.max(0, Math.round(s.z - gate.z)) + ' m.'
+    const indicator = s.assists ? assistActivity(s.assists) : ''
+    return (indicator ? indicator+'. ' : '') + action + ' Portille ' + Math.max(0, Math.round(s.z - gate.z)) + ' m.'
   }
   if (s.braking) {
     const surface = brakingSurfaces[s.braking.surface].label

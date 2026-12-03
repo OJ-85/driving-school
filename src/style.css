@@ -208,6 +208,12 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #lesson-picker,#exercise-picker,#exam-format-picker{margin-bottom:1.4rem}
 #exercise-picker label{font-size:.875rem;font-weight:650}
 #exercise-filters{margin-bottom:.8rem}
+#assist-options{margin:.65rem 0 0;padding:.6rem .8rem;border:1px solid #bac8b8;border-radius:.35rem}
+#assist-options label{display:flex;align-items:center;gap:.45rem;margin:.3rem 0}
+#assist-options input{width:auto}
+#assist-comparison table{border-collapse:collapse;width:100%;font-size:.82rem;font-variant-numeric:tabular-nums}
+#assist-comparison :is(th,td){text-align:left;padding:.4rem .2rem;border-bottom:1px solid #d5ded2;overflow-wrap:anywhere}
+#assist-comparison tr[data-selected]{background:#e2edde}
 #traffic-options,#braking-options{margin-top:.65rem}
 #exam-itinerary{margin:1rem 0}#exam-itinerary ol{padding-left:1.6rem;line-height:1.65}
 #exam-briefing{margin:1rem 0}

@@ -101,6 +101,11 @@
           <label for="traffic-density">Liikennetiheys</label>
           <select id="traffic-density"><option value="">Harjoituksen oletus</option></select>
         </div>
+        <fieldset id="assist-options" hidden>
+          <legend>Ajoavustimet</legend>
+          <label><input id="assist-abs" type="checkbox" checked> Lukkiutumattomat jarrut (ABS)</label>
+          <label><input id="assist-esc" type="checkbox" checked> Ajonvakautus (ESC)</label>
+        </fieldset>
         <div id="braking-options" hidden>
           <label for="entry-speed">Lähtönopeus</label>
           <select id="entry-speed"></select>
@@ -196,6 +201,11 @@
         <h2 id="feedback-title"></h2>
         <p id="feedback-body"></p>
         <p id="feedback-tip"></p>
+        <section id="assist-comparison" hidden>
+          <h3>Sama ajo eri asetuksilla</h3>
+          <p>Peli toistaa poljin- ja ohjausliikkeesi samalla lumiradalla. Luistokulma kertoo auton keulan ja liikesuunnan suurimman kulmaeron.</p>
+          <table><thead><tr><th scope="col">Asetukset</th><th scope="col">Pyörät lukossa</th><th scope="col">Luistokulma</th><th scope="col">Tulos</th></tr></thead><tbody></tbody></table>
+        </section>
         <figure id="stopping-comparison" hidden>
           <figcaption>Pysähtymismatka eri keleillä</figcaption>
           <label for="comparison-speed">Vertailunopeus</label>

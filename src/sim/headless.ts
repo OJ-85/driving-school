@@ -50,8 +50,8 @@ function simulationReport(record: Omit<Recording, 'inputs'>, state: Session) {
 }
 
 export async function driveScenario(id: string, seed: number | undefined, ticks: number,
-  decide: (frame: Session) => unknown, save: boolean, density?: Recording['trafficDensity'], entryKmh?: Recording['entryKmh']) {
-  const record = newRecording(seed, id, density, entryKmh)
+  decide: (frame: Session) => unknown, save: boolean, density?: Recording['trafficDensity'], entryKmh?: Recording['entryKmh'], assists?: Recording['assists']) {
+  const record = newRecording(seed, id, density, entryKmh, assists)
   let state = startRecording(record)
   if (needsCollisionEngine(record.version)) await prepareCollisions()
   while (state.outcome === 'driving' && state.tick < ticks) {
@@ -69,7 +69,7 @@ export async function playRecording(data: unknown, tick?: number) {
   const { version, scenarioId, seed } = record
   if (!supportedReplayVersion(version)) throw new Error('Uusinnan versio ei ole tuettu.')
   if (typeof scenarioId !== 'string' || typeof seed !== 'number' || !Number.isSafeInteger(seed)) throw new Error('Tarkista uusinnan skenaario ja siemen.')
-  let state = startRecording({scenarioId,seed,version,trafficDensity:record.trafficDensity,entryKmh:record.entryKmh})
+  let state = startRecording({scenarioId,seed,version,trafficDensity:record.trafficDensity,entryKmh:record.entryKmh,assists:record.assists})
   let runs: SavedReplay['runs']
   if (Array.isArray(record.runs)) {
     runs = record.runs.map((run, i) => {

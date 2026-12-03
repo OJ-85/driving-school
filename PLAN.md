@@ -8,6 +8,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 | 2. Pelattava risteys | Suomenkielinen aloitus, kesäinen 3D-katu, kuljettajan kamera, sivuille katsominen, nopeusmittari ja uudelleenyritys (2.2, 3.1, 3.3, 4.6, 10.2, 16.5 osittain) | Aja risteyksen läpi selaimessa. Tarkista hallintalaitteet, tauko ja aloitus alusta. |
 | 3. Selittävä uusinta | Ajon syötteiden tallennus, kuljettajan ja yläkameran uusinta, aikaleima ja palaute lakiviitteineen (7.1, 8.3, 8.4, 8.6 osittain) | Toisto vastaa alkuperäistä myös syötteiden vaihtuessa. Selainpolku harjoituksesta palautteeseen ja uusintaan. |
 
+**ABS ja ajonvakautus (13.5).** Lumisella väistöradalla oppija voi kytkeä kummankin avustimen erikseen päälle ja pois. Palaute toistaa saman tallenteen syötteet kaikilla neljällä asetuksella ja näyttää pyörien lukitusajan, suurimman luistokulman sekä ajon tuloksen. Uusinnan aikajanalta voi etsiä ensimmäisen lukkiutumisen tai avustimen puuttumisen ajon kulkuun.
+
 **Eläimet maantiellä (6.12, 13.6).** Metsätiellä hirvi lähtee hämärässä oikealta pientareelta, peura ylittää tien vasemmalta ja poro seisoo aluksi ajokaistalla. Uusinnassa voi verrata havainto- ja jarrutushetkiä eläimen liikkeellelähtöön ja ajolinjan vapautumiseen. Riskiklipissä merkitään hirven ensimmäinen askel kohti ajorataa.
 
 **Vesisade ja märkä tie (12.2 sekä osat 2.6 ja 12.6).** Märän asfaltin jarrutusradalla ja Koivulan uudessa kärkikolmioharjoituksessa sade kastelee tuulilasin. Pyyhkimet puhdistavat pyyhkäisyalueen ja palaavat lepoasentoon. Risteyksessä märkä pinta vaikuttaa pelaajan jarrutusmatkaan sekä risteävän liikenteen nopeuteen ja hidastuvuuteen. Uusinta toistaa sateen ja pyyhkimet ajon aikajanalla. Aiemmat märän radan tallenteet säilyttävät alkuperäisen näkymänsä.
