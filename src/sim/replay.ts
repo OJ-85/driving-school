@@ -1,4 +1,5 @@
 import { junctionFile, roadScenarios } from '../content/road-scenarios'
+import { readAuthoredCrossing, type AuthoredCrossing } from '../content/authored-crossing'
 import { isTrafficDensity, type TrafficDensity } from './junction-flow'
 import { HZ, junctions, neutral, scenario, start, step, type Input, type State } from './intersection'
 import { courseFile } from '../content/course-scenarios'
@@ -124,7 +125,8 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15
+  authored?: AuthoredCrossing
   assists?: AssistSettings
   entryKmh?: EntrySpeed
   trafficDensity?: TrafficDensity
@@ -167,12 +169,24 @@ export function needsCollisionEngine(version: Recording['version']) {
   return version !== 1 && version !== 11
 }
 
-export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 14
+export function authoredRecording(draft: AuthoredCrossing): Recording {
+  const authored = readAuthoredCrossing(draft)
+  return {version:15, scenarioId:crossings.scenarios[authored.template].id, seed:crossings.seed, authored, inputs:[]}
 }
 
-export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown}) {
+export function supportedReplayVersion(value: unknown): value is Recording['version'] {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 15
+}
+
+export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown}) {
   if (!supportedReplayVersion(record.version)) throw new Error('Tuntematon uusintaversio tai skenaario.')
+  if (record.version === 15 || record.authored !== undefined) {
+    const draft = readAuthoredCrossing(record.authored)
+    if (record.version !== 15 || record.scenarioId !== crossings.scenarios[draft.template].id ||
+      record.trafficDensity !== undefined || record.entryKmh !== undefined || record.assists !== undefined)
+      throw Error('Skenaarioeditorin tallenne ei vastaa harjoitusta.')
+    return startCrossing(draft.template, record.seed, draft)
+  }
   const assistCourse = roadScenarios.courseById.get(record.scenarioId)?.key === 'assistComparison'
   if (record.version === 14 || assistCourse || record.assists !== undefined) {
     if (record.version !== 14 || !assistCourse || !validAssists(record.assists) || record.entryKmh !== undefined || record.trafficDensity !== undefined)

@@ -2,7 +2,10 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
 import { crossings, crossingEdge, startCrossing, stepCrossing, vanFront, type Crossing, type CrossingState } from '../src/sim/crossing'
 import { neutral, type Input } from '../src/sim/vehicle'
-import { newRecording, reconstruct } from '../src/sim/replay'
+import { authoredRecording, newRecording, reconstruct, startRecording } from '../src/sim/replay'
+import { crossingDraft, readAuthoredCrossing } from '../src/content/authored-crossing'
+import { playRecording } from '../src/sim/headless'
+import { packReplay } from '../src/learning/history'
 
 beforeAll(prepareCollisions)
 
@@ -20,6 +23,33 @@ function drive(key: Crossing, control: (state: CrossingState) => Input) {
 }
 
 describe('Koivukadun suojatie', () => {
+  it('replays an edited crossing with its own pedestrian motion and road conditions', async () => {
+    const draft = { ...crossingDraft('screened'), title:'Luminen ylitys', carKmh:36, walkerSpeed:0.6, pavementOffset:0.4, conditions:'snowfall' as const }
+    const record = authoredRecording(draft)
+    const original = startCrossing('screened',85)
+    const first = startRecording(record)
+    expect(first).toMatchObject({world:'crossing',speed:10,surface:'snow',walkSpeed:0.6,walkerX:original.walkerX - 0.9})
+    draft.walkerSpeed = 4
+    let frame = first as CrossingState
+    while (frame.outcome === 'driving') {
+      frame = stepCrossing(frame,gas)
+      record.inputs.push(gas)
+    }
+    expect(frame.events.some(event => event.rule === 'pass')).toBe(true)
+    expect(reconstruct(record).at(-1)).toEqual(frame)
+    expect((await playRecording(JSON.parse(JSON.stringify(packReplay(record))))).state).toEqual(frame)
+    expect(startCrossing('screened',85)).toEqual(original)
+  })
+
+  it('rejects unknown templates, invalid motion and mismatched recordings', () => {
+    const draft = crossingDraft('walking')
+    for (const change of [{formatVersion:2},{template:'constructor'},{conditions:'unknown'},{brief:' '},
+      {carKmh:NaN},{walkerSpeed:-1},{pavementOffset:3}]) expect(() => readAuthoredCrossing({...draft,...change})).toThrow()
+    const record = authoredRecording(draft)
+    expect(() => startRecording({...record,scenarioId:'koivula-stop'})).toThrow()
+    expect(() => startRecording({...record,version:9})).toThrow()
+    expect(() => startRecording({...record,authored:undefined})).toThrow()
+  })
   it.each(['dusk','night','lowSun','fog','snowfall'] as const)('preserves the %s crossing and its outcome on replay', key => {
     const { s, record } = drive(key, frame => frame.walkerX < frame.x - 1.5 ? gas : neutral)
     expect(s.outcome).toBe('finished')
