@@ -1,5 +1,6 @@
 import { junctionQuestions } from './theory-junctions'
 import { conditionsQuestions } from './theory-conditions'
+import { ruralQuestions } from './theory-rural'
 import { examPictures } from './theory-exam-pictures'
 import { roadPictures } from './theory-pictures'
 
@@ -41,6 +42,7 @@ export const theoryBank: TheoryQuestion[] = [
     explanation:'Suojatielle astumassa olevalle jalankulkijalle on annettava esteetön kulku. Lähestymisnopeuden pitää mahdollistaa pysähtyminen ennen suojatietä.',section:'27 §'},
   ...junctionQuestions,
   ...conditionsQuestions,
+  ...ruralQuestions,
   ...roadPictures, ...examPictures,
   {id:'kuva-koulu',kind:'picture',scene:{scenarioId:'koivula-school-zone',description:'Päiväsaikaan tien oikealla puolella on lapsia lähellä ajoradan reunaa.'},
     prompt:'Pitääkö sinun noudattaa erityistä varovaisuutta jo tässä kohdassa?',correct:0,
