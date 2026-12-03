@@ -5,7 +5,7 @@ import { nonnegative, requireField } from './scenario-file'
 export function crossingTime(variant: typeof crossingFile.scenarios[keyof typeof crossingFile.scenarios]) {
   if (!('timeOfDay' in variant)) return 'day'
   const time = variant.timeOfDay
-  requireField(time === 'dusk' || time === 'night' || time === 'day', variant.id + '.timeOfDay')
+  requireField(time === 'low-sun' || time === 'dusk' || time === 'night' || time === 'day', variant.id + '.timeOfDay')
   return time
 }
 

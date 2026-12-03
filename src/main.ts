@@ -236,7 +236,7 @@ function show(next: Mode, preloadPhysics = true) {
   const surface = visible.world === 'course' ? visible.surface : visible.world === 'street' && junctionWinter(visible.junction) ? 'snow' : 'dry'
   const time = visible.world === 'night-road' ? 'night' : visible.world === 'crossing' ? crossingTime(crossings.scenarios[visible.crossing]) : 'day'
   el('conditions').textContent = 'rain' in visible && visible.rain ? 'Kesä · vesisade · märkä tie' : time === 'night' ? 'Kesä · pimeä' : time === 'dusk' ? 'Kesä · hämärä' :
-    visible.world === 'course' && visible.cornerRun?.ruts ? 'Talvi · jäiset polanneurat' : brakingSurfaces[surface ?? 'dry'].conditions
+    time === 'low-sun' ? 'Kesä · matala aurinko' : visible.world === 'course' && visible.cornerRun?.ruts ? 'Talvi · jäiset polanneurat' : brakingSurfaces[surface ?? 'dry'].conditions
   el('steer-keys').hidden = el('gear-keys').hidden = !manualSteering
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other

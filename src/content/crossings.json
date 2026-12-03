@@ -60,6 +60,15 @@
       "traffic": [{ "kind": "pedestrian", "pavementOffset": 2, "speed": 1.05, "speedSpread": 0.24 }],
       "goals": { "Muiden huomioiminen": "Annoit jalankulkijalle tilaa suojatiellä." }
     },
+    "lowSun": {
+      "id": "koivula-pedestrian-low-sun",
+      "title": "Suojatie vastavalossa",
+      "brief": "Matala aurinko paistaa Koivukadun suuntaisesti. Hidasta ajoissa, jotta ehdit erottaa oikealta lähestyvän jalankulkijan ja antaa hänelle tilaa.",
+      "timeOfDay": "low-sun",
+      "stoppedVan": false,
+      "traffic": [{ "kind": "pedestrian", "pavementOffset": 2, "speed": 1.05, "speedSpread": 0.24 }],
+      "goals": { "Muiden huomioiminen": "Annoit jalankulkijalle tilaa suojatiellä." }
+    },
     "screened": {
       "id": "koivula-stopped-at-crossing",
       "title": "Pysähtynyt auto suojatien edessä",

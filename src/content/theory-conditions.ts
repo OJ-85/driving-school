@@ -401,7 +401,7 @@ export const conditionsQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
     correct:1, explanation:'Katso koko ylitysalue ja sovita nopeus näkyvyyteen. Tummiin vaatteisiin pukeutunut kulkija voi erottua vasta läheltä.',
   },
   {
-    kind:'text', ...dusk, id:'valo-tuulilasi', section:'5 §', reading:weather,
+    kind:'text', driveId:'koivula-pedestrian-low-sun', driveGoal:'Lähesty vastavalossa olevaa suojatietä niin, että ehdit antaa jalankulkijalle tilaa.', id:'valo-tuulilasi', section:'5 §', reading:weather,
     prompt:'Likainen tuulilasi hajottaa matalalta tulevaa valoa niin, että tien tapahtumia on vaikea erottaa. Miten toimit?',
     choices:[
       'Lisään nopeutta, jotta häikäisevä osuus päättyy nopeammin.',
