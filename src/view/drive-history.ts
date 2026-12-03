@@ -5,6 +5,8 @@ import { needsCollisionEngine, type Recording } from '../sim/replay'
 import { prepareCollisions } from '../sim/collisions'
 import { HZ } from '../sim/vehicle'
 import { exerciseChoices } from './exercises'
+import { stoppingDistanceLesson } from '../content/risk-lessons'
+import { brakingSurfaces } from '../content/braking-surfaces'
 
 const el = (id: string) => document.getElementById(id)!
 const date = new Intl.DateTimeFormat('fi-FI', { dateStyle: 'short', timeStyle: 'medium' })
@@ -90,6 +92,22 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     displayed = new Map(rows.map(row => [row.id, row]))
     el('history-content').hidden = !rows.length
     if (!rows.length) return
+    const stops = el('history-stops')
+    const measured = stoppingDistanceLesson.tasks.flatMap(task => {
+      const run = rows.find(row => row.lesson === stoppingDistanceLesson.number &&
+        row.scenarioId === task.id && row.braking?.entryKmh === task.entryKmh)?.braking
+      if (!run) return []
+      const tr = document.createElement('tr'), name = document.createElement('th')
+      name.scope = 'row'
+      name.textContent = brakingSurfaces[run.surface].label + ' · ' + run.entryKmh + ' km/h'
+      tr.append(name)
+      for (const metres of [run.beforeBrake, run.afterBrake, run.beforeBrake + run.afterBrake]) {
+        tr.insertCell().textContent = decimal(metres) + ' m'
+      }
+      return [tr]
+    })
+    stops.querySelector('tbody')!.replaceChildren(...measured)
+    stops.hidden = !measured.length
     const { trends, weakest } = progressByArea(rows)
     const body = el('history-trends').querySelector('tbody')!
     body.replaceChildren(...trends.map(trend => {

@@ -1,16 +1,26 @@
 import residential from '../content/residential-lessons.json'
 import { course, drills } from '../content/course-scenarios'
 import type { DriveFrame } from '../sim/vehicle'
+import type { EntrySpeed } from '../content/braking-surfaces'
 
-export const lessons = [
+export interface Lesson {
+  number: number
+  title: string
+  area: string
+  goal: string
+  summary: string
+  tasks: { id: string, entryKmh?: EntrySpeed }[]
+}
+
+export const lessons: Lesson[] = [
   ...Object.values(drills).flatMap(variant => 'lesson' in variant ? [{ ...variant.lesson,
-    title: variant.title, summary: variant.summary, tasks: [variant.id], area: course.street }] : []),
-  ...residential.map(item => ({ ...item, area: 'Asuntoalue' })),
+    title: variant.title, summary: variant.summary, tasks: [{id:variant.id}], area: course.street }] : []),
+  ...residential.map(item => ({ ...item, tasks:item.tasks.map(id => ({id})), area: 'Asuntoalue' })),
 ].sort((a, b) => a.number - b.number)
-export type Lesson = typeof lessons[number]
 
 export function taskKey(lesson: Lesson, index: number) {
-  return lesson.number + '/' + lesson.tasks[index]
+  const task = lesson.tasks[index]
+  return lesson.number + '/' + task.id + (task.entryKmh === undefined ? '' : '/' + task.entryKmh)
 }
 
 export function resumeIndex(lesson: Lesson, passed: ReadonlySet<string>) {
@@ -19,9 +29,9 @@ export function resumeIndex(lesson: Lesson, passed: ReadonlySet<string>) {
 
 export const skipKey = (lesson: Lesson) => 'ohitettu/' + lesson.number
 
-export function lessonPath(progress: ReadonlySet<string>) {
+export function lessonPath(progress: ReadonlySet<string>, series: readonly Lesson[] = lessons) {
   let previousCleared = true
-  return lessons.map(lesson => {
+  return series.map(lesson => {
     const complete = resumeIndex(lesson, progress) < 0
     const skipped = progress.has(skipKey(lesson))
     // Earlier releases allowed starting any lesson. Keep partially completed lessons available.

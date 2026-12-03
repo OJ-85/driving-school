@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { lessonPath, lessons, passedDrive, resumeIndex, skipKey, taskKey } from '../src/learning/lessons'
-import { startSession } from '../src/sim/replay'
+import { newRecording, startRecording, startSession } from '../src/sim/replay'
+import { riskLessons } from '../src/content/risk-lessons'
 import { exerciseChoices } from '../src/view/exercises'
 
 describe('MVP teaching path', () => {
@@ -8,11 +9,31 @@ describe('MVP teaching path', () => {
     expect(lessons.map(item => item.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
     for (const lesson of lessons) {
       expect(lesson.tasks.length).toBeGreaterThan(0)
-      for (const id of lesson.tasks) {
+      for (const {id} of lesson.tasks) {
         expect(exerciseChoices.filter(item => item.id === id)).toHaveLength(1)
         expect(startSession(id, 85).outcome).toBe('driving')
       }
     }
+  })
+  it('opens the four risk lessons independently and keeps both speeds of each braking drill distinct', () => {
+    expect(riskLessons.map(item => item.number)).toEqual([17,18,19,20])
+    const keys = new Set<string>()
+    for (const lesson of riskLessons) {
+      for (const [i,task] of lesson.tasks.entries()) {
+        expect(exerciseChoices.some(item => item.id === task.id)).toBe(true)
+        const record = newRecording(undefined,task.id,undefined,task.entryKmh)
+        const start = startRecording(record)
+        expect(start.outcome).toBe('driving')
+        if (task.entryKmh) expect(start.speed*3.6).toBeCloseTo(task.entryKmh)
+        const key = taskKey(lesson,i)
+        expect(keys.has(key)).toBe(false)
+        keys.add(key)
+      }
+    }
+    const progress = new Set([skipKey(lessons[0]),taskKey(riskLessons[0],0)])
+    expect(lessonPath(progress,riskLessons).map(item => item.status)).toEqual(['open','locked','locked','locked'])
+    expect(resumeIndex(riskLessons[0],progress)).toBe(1)
+    expect(taskKey(lessons[0],0)).toBe('1/course-inspection')
   })
   it('resumes at the first missing task and ignores unrelated or obsolete keys', () => {
     const lesson = lessons.find(item => item.number === 6)!
@@ -47,7 +68,7 @@ describe('MVP teaching path', () => {
     expect(status()).toEqual(['locked','complete','open','locked'])
   })
   it('requires a finished drive free of recorded faults', () => {
-    const frame = startSession(lessons[0].tasks[0], 85)
+    const frame = startSession(lessons[0].tasks[0].id, 85)
     for (const outcome of ['driving', 'collision', 'off-route', 'timeout'] as const) {
       expect(passedDrive({ ...frame, outcome })).toBe(false)
     }

@@ -1,6 +1,7 @@
 import { areas, assess, type Grade } from './assessment'
 import { supportedReplayVersion, type Recording, type Session } from '../sim/replay'
 import type { Input } from '../sim/vehicle'
+import type { PracticeState } from '../sim/practice'
 
 export interface DriveReport {
   id: string
@@ -8,6 +9,7 @@ export interface DriveReport {
   scenarioId: string
   title: string
   lesson?: number
+  braking?: Pick<NonNullable<PracticeState['braking']>, 'entryKmh' | 'surface' | 'beforeBrake' | 'afterBrake'>
   ticks: number
   outcome: Exclude<Session['outcome'], 'driving'>
   assessment: ReturnType<typeof assess>
@@ -21,7 +23,12 @@ export function newReportId() {
 export function driveReport(s: Session, scenarioId: string, title: string, lesson?: number): DriveReport {
   if (s.outcome === 'driving') throw new Error('Ajoharjoitus on kesken.')
   const id = newReportId()
-  return { id, endedAt: Date.now(), scenarioId, title, lesson, ticks: s.tick, outcome: s.outcome, assessment: assess(s) }
+  const report: DriveReport = { id, endedAt: Date.now(), scenarioId, title, lesson, ticks: s.tick, outcome: s.outcome, assessment: assess(s) }
+  if (s.world === 'course' && s.braking && s.outcome === 'finished') {
+    const { entryKmh, surface, beforeBrake, afterBrake } = s.braking
+    report.braking = { entryKmh, surface, beforeBrake, afterBrake }
+  }
+  return report
 }
 
 export interface SavedReplay extends Omit<Recording,'inputs'> {

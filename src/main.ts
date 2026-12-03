@@ -307,8 +307,8 @@ function resetDrive() {
   const id = exam ? examStages[exam.length].id : path.taskId ?? exercise.value
   const choice = densityPicker.value
   const density = !exam && !path.taskId && hasAdjustableTraffic(id) && isTrafficDensity(choice) ? choice : undefined
-  const speed = Number(entryPicker.value)
-  const entryKmh = !exam && !path.taskId && roadScenarios.courseById.get(id)?.task === 'braking' && isEntrySpeed(speed) ? speed : undefined
+  const speed = path.taskId ? path.entryKmh : Number(entryPicker.value)
+  const entryKmh = !exam && roadScenarios.courseById.get(id)?.task === 'braking' && isEntrySpeed(speed) ? speed : undefined
   recording = newRecording(undefined, id, density, entryKmh)
   state = startRecording(recording)
   developerView?.reset()
