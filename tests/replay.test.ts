@@ -2,7 +2,7 @@ import { beforeAll, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
 import { unpackReplay } from '../src/learning/history'
 import { HZ, neutral, start, step, type Input } from '../src/sim/intersection'
-import { exampleConflict, newRecording, reconstruct } from '../src/sim/replay'
+import { advanceSession, exampleConflict, newRecording, reconstruct, retryBeforeEvent } from '../src/sim/replay'
 
 beforeAll(prepareCollisions)
 
@@ -61,6 +61,37 @@ it.each([
     expect(frames[tick - 1].outcome).toBe('driving')
     expect(frames[tick]).toMatchObject({ outcome: 'collision', events: expect.arrayContaining([{ tick, rule: 'collision', actor, side }]) })
   }
+})
+
+it('forks the four seconds before the selected event with its original version, traffic and earlier inputs', () => {
+  const source = {...newRecording(85,'koivula-yield'),version:3 as const}
+  source.inputs = Array.from({length:473},(_,i)=>({...neutral,gas:i>=130,brake:i<130}))
+  const original = reconstruct(source)
+  expect(original.at(-1)?.outcome).toBe('collision')
+  const {record,state} = retryBeforeEvent(source,473)
+  expect(record.inputs).toEqual(source.inputs.slice(0,473-4*HZ))
+  expect(state).toEqual(original[473-4*HZ])
+  expect(state.speed).toBeGreaterThan(0)
+  let corrected=state
+  while (corrected.outcome==='driving') {
+    const wait = corrected.tick < state.tick + 6*HZ
+    const input:Input = {...neutral,brake:wait,gas:!wait,look:corrected.tick%100<50 ? -1 : 1}
+    record.inputs.push(input)
+    corrected=advanceSession(corrected,input,record.version)
+  }
+  expect(corrected).toMatchObject({outcome:'finished',eventTick:null})
+  expect(reconstruct(record).at(-1)).toEqual(corrected)
+  expect(source.inputs.length).toBe(473)
+  expect(reconstruct(source).at(-1)).toEqual(original.at(-1))
+})
+
+it('starts at the original seed and configuration for early events', () => {
+  const source = newRecording(719,'koivula-yield','busy')
+  source.inputs = Array(30).fill(neutral)
+  const {record,state} = retryBeforeEvent(source,25)
+  expect(record).toEqual({...source,inputs:[]})
+  expect(state).toEqual(reconstruct(source)[0])
+  expect(()=>retryBeforeEvent(source,31)).toThrow()
 })
 
 it('rejects a recording from an unknown scenario', () => {

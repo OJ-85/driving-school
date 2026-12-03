@@ -47,7 +47,9 @@ const seconds = (tick: number) => (tick / HZ).toLocaleString('fi', {
   minimumFractionDigits: 1, maximumFractionDigits: 1,
 }) + ' s'
 
-export function feedback(final: Session, seek?: (tick: number) => void, report = assess(final), recording?:Recording) {
+type RetryEvent = (tick:number, title:string)=>void
+
+export function feedback(final: Session, seek?: (tick: number) => void, report = assess(final), recording?:Recording, retry?:RetryEvent) {
   const list = el('rule-events')
   list.replaceChildren()
   list.hidden = true
@@ -68,6 +70,16 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     const tip = document.createElement('p')
     tip.textContent = entry.severity + ' · ' + entry.area + '. ' + entry.tip + ' (' + entry.section + ')'
     item.append(title, tip)
+    if (retry && recording && Number.isInteger(tick) && tick >= 0 && tick <= recording.inputs.length) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'secondary'
+      button.textContent = 'Harjoittele ennen virhettä'
+      title.id = 'rule-event-' + list.childElementCount
+      button.setAttribute('aria-describedby',title.id)
+      button.addEventListener('click', () => retry(tick,entry.title))
+      item.append(button)
+    }
     list.append(item)
     list.hidden = false
   }
@@ -474,7 +486,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     update()
   })
   return {
-    open(record: Recording, atTick?: number, savedReport?: ReturnType<typeof assess>) {
+    open(record: Recording, atTick?: number, savedReport?: ReturnType<typeof assess>, retry?:RetryEvent) {
       frames = reconstruct(record)
       const end = frames[frames.length - 1]
       recording = record
@@ -646,7 +658,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         position = tick
         playing = false
         update()
-      }, assessment,record)
+      }, assessment,record,retry)
       update()
     },
     reportContext() {

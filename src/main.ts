@@ -21,7 +21,7 @@ import { crossings } from './sim/crossing'
 import { animalNames, nightRoad } from './sim/night-road'
 import { nightLesson } from './view/exercises'
 import { schoolZone } from './sim/school-zone'
-import { advanceSession, exampleConflict, hasAdjustableTraffic, needsCollisionEngine, newRecording, startRecording, startSession, type Session } from './sim/replay'
+import { advanceSession, exampleConflict, hasAdjustableTraffic, needsCollisionEngine, newRecording, retryBeforeEvent, startRecording, startSession, type Recording, type Session } from './sim/replay'
 import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { course, steeringGuide, steeringTarget, type PracticeState } from './sim/practice'
 import { createDistractionPanel } from './view/distraction'
@@ -164,7 +164,7 @@ const review = createReview(() => { dirty = true }, sound.activate, sound.horn, 
 let archived: { id: string, previous: 'ready' | 'result' } | undefined
 const history = createDriveHistory((record, report, tick) => {
   if (mode !== 'ready' && mode !== 'result') return
-  review.open(record, tick, report.assessment)
+  review.open(record, tick, report.assessment, (at,title)=>retryPractice(record,at,title))
   archived = { id: report.id, previous: mode }
   show('replay')
   el('title').textContent = report.title
@@ -296,7 +296,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('review').hidden = next !== 'result'
   el('sample').hidden = state.world !== 'street' || state.junction !== 'right' || next !== 'result' || state.eventTick !== null
   primary.classList.toggle('secondary', next === 'result')
-  if (next === 'result' && !exam) feedback(state,undefined,undefined,recording)
+  if (next === 'result' && !exam) feedback(state,undefined,undefined,recording,(at,title)=>retryPractice(recording,at,title))
   cockpit.hidden = instrument.hidden = !driving
   const content = {
     'self-assessment': ['Lyhyt koeajo', 'Arvioi oma ajosi', 'Miten selviydyit ajosta? Arvioi jokainen osa-alue asteikolla 1–5. Voit myös valita ”En osaa arvioida”.', ''],
@@ -465,8 +465,31 @@ primary.addEventListener('click', async () => {
     show('drive')
   }
 })
+function retryPractice(source:Recording, tick:number, title:string) {
+  if ((exam && !archived) || !render || (mode !== 'result' && mode !== 'replay')) return
+  if (archived) {
+    archived = undefined
+    if (source.entryKmh !== undefined) entryPicker.value = String(source.entryKmh)
+    if (hasAdjustableTraffic(source.scenarioId)) densityPicker.value = source.trafficDensity ?? ''
+    if (source.assists) {
+      assistAbs.checked = source.assists.abs
+      assistEsc.checked = source.assists.esc
+    }
+    path.openStandalone(source.scenarioId)
+  }
+  developerView?.reset()
+  const retry = retryBeforeEvent(source,tick,developerView?.capture)
+  recording = retry.record
+  state = retry.state
+  show('paused')
+  el('title').textContent = 'Harjoittele ennen virhettä'
+  const seconds = ((tick-state.tick)/HZ).toLocaleString('fi',{maximumFractionDigits:1})
+  el('description').textContent = `Ajo odottaa kohdassa ${(state.tick/HZ).toLocaleString('fi',{maximumFractionDigits:1})} s. Alkuperäinen tapahtuma ”${title}” oli ${seconds} s myöhemmin.`
+  primary.focus()
+}
+
 function openReview(sample: boolean) {
-  review.open(sample ? exampleConflict() : recording)
+  review.open(sample ? exampleConflict() : recording,undefined,undefined,sample ? undefined : (at,title)=>retryPractice(recording,at,title))
   show('replay')
   if (sample) {
     el('title').textContent = 'Esimerkkiajo'
@@ -889,7 +912,7 @@ function frame(time: number) {
     } else {
       instruments(state)
       if (!developerView?.visible) render(state, mode === 'ready' ? 'overview' : mode === 'result' || mode === 'self-assessment' ? 'above' : 'driver',
-        false, undefined, recording.inputs.at(-1)?.head)
+        false, recording.version, recording.inputs.at(-1)?.head)
       developerView?.draw(state, recording)
     }
     dirty = false

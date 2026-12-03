@@ -1,6 +1,6 @@
 import { junctionFile, roadScenarios } from '../content/road-scenarios'
 import { isTrafficDensity, type TrafficDensity } from './junction-flow'
-import { junctions, neutral, scenario, start, step, type Input, type State } from './intersection'
+import { HZ, junctions, neutral, scenario, start, step, type Input, type State } from './intersection'
 import { courseFile } from '../content/course-scenarios'
 import { standardAssists, startAssists, validAssists, type AssistSettings } from './driver-assists'
 import { isEntrySpeed, type EntrySpeed } from '../content/braking-surfaces'
@@ -197,6 +197,19 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
   if (density !== undefined) throw new Error('Liikennetiheys vaatii uusintaversion 6 tai 10.')
   if (roadScenarios.courseById.get(record.scenarioId)?.key === 'brakingWet') return startPractice('brakingWet', 30, record.seed, false)
   return startSession(record.scenarioId,record.seed)
+}
+
+export function retryBeforeEvent(source: Recording, eventTick: number, capture?: (frame:Session)=>void) {
+  if (!Number.isInteger(eventTick) || eventTick < 0 || eventTick > source.inputs.length)
+    throw Error('Virhehetki on tallenteen ulkopuolella.')
+  const tick = Math.max(0,eventTick - 4*HZ)
+  const record = {...source, inputs:source.inputs.slice(0,tick)}
+  let state:Session = startRecording(record)
+  for (const input of record.inputs) {
+    state = advanceSession(state,input,record.version)
+    capture?.(state)
+  }
+  return {record,state}
 }
 
 export function reconstruct(record: Recording) {
