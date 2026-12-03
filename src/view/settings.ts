@@ -1,6 +1,7 @@
+import { preferenceKeys } from '../controls/storage-keys'
 import { actions, actionNames, availableKeys, assignKey, defaultKeys, keyName, readBindings, type Action, type Bindings } from '../controls/bindings'
 
-const storageKey = 'ajovuoro.key-bindings'
+const storageKey = preferenceKeys.bindings
 export function createSettings(onOpen: () => void, onClose: () => void) {
   const dialog = document.getElementById('settings') as HTMLDialogElement
   const list = document.getElementById('key-list')!

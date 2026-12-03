@@ -44,6 +44,8 @@ Valitse **Ilmoita virheestä** tai ajopalautteessa **Ilmoita palautteen virheest
 
 Avaa **Edistyminen → Koehistoria** nähdäksesi aiemmat koeajosi ja montako olet läpäissyt peräkkäin. Tavoite on kolme hyväksyttyä koeajoa peräkkäin. Valitse koeajo päivämäärän perusteella nähdäksesi ajoajan, tuloksen perusteen sekä omat ja pelin arviot. Jos suljit sivun ennen itsearviointia, voit täydentää sen täällä.
 
+**Asetukset → Omat tiedot** kokoaa selainprofiilin suoritukset, ajopalautteet, uusinnat, koeajot, teoriakertaukset ja asetukset yhteen JSON-tiedostoon. Jos jaat selainprofiilin toisen pelaajan kanssa, tiedosto sisältää molempien tulokset. Samassa näkymässä voit poistaa tallennetut tiedot pysyvästi. Vahvistuksen jälkeen tämän pelin avoimet välilehdet palaavat aloitukseen.
+
 Opettaja kertoo suomeksi ohjatun tunnin alussa, mihin tehtävässä kannattaa kiinnittää huomiota. Harjoitusajossa opettaja antaa myös toimintaohjeita havaittuihin virheisiin. Puhuttu ohje näkyy aina tekstinä. **Asetukset → Ääni → Opettajan puhe** mykistää äänen ja säilyttää tekstin. **Asetukset → Opettaja** rajaa huomautukset halutessasi vakaviin virheisiin ja vaaratilanteisiin tai kytkee opettajan kokonaan pois. Valinnat säilyvät selaimessa. Kaikki kirjatut tapahtumat löytyvät ajopalautteesta.
 
 **Asetukset** tallentaa tähän selaimeen kuvan ja peilien laadun, äänenvoimakkuuden sekä ajonäppäimet. Automaattinen kuvanlaatu keventää näkymää, jos peli jää ajon aikana toistuvasti alle 30 kuvan sekuntinopeuden. Voit kytkeä vilkun äänen ja puhutut reittiohjeet erikseen pois päältä. Koeajon ja kiertoliittymän reittiohjeet näkyvät myös tekstinä.
@@ -223,6 +225,7 @@ playwright-cli run-code --filename tests/browser-risk-lessons.js
 playwright-cli run-code --filename tests/browser-handling-lessons.js
 playwright-cli run-code --filename tests/browser-assessment.js
 playwright-cli run-code --filename tests/browser-history.js
+playwright-cli run-code --filename tests/browser-data-controls.js
 playwright-cli run-code --filename tests/browser-exam.js
 playwright-cli run-code --filename tests/browser-full-exam.js
 playwright-cli run-code --filename tests/browser-performance.js

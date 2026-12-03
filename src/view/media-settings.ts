@@ -1,7 +1,8 @@
+import { preferenceKeys } from '../controls/storage-keys'
 import { createGraphicsQuality, defaultMedia, readMedia, type MediaPreferences } from '../controls/media-preferences'
 
 export function createMediaSettings(onChange: () => void) {
-  const key = 'ajovuoro.media'
+  const key = preferenceKeys.media
   let prefs = { ...defaultMedia }
   try { prefs = readMedia(localStorage.getItem(key)) } catch { /* Session-only settings. */ }
   const graphics = document.getElementById('graphics-quality') as HTMLSelectElement

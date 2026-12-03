@@ -31,6 +31,7 @@ import { createExamHistory } from './view/exam-history'
 import { isCheck } from './sim/observation'
 import type { Action } from './controls/bindings'
 import { createSettings } from './view/settings'
+import { setupDataControls } from './view/data-controls'
 import { createInstructor } from './view/instructor'
 import { createMediaSettings } from './view/media-settings'
 import { createDriveAudio } from './view/drive-audio'
@@ -56,6 +57,7 @@ const controls = createSettings(() => { if (mode === 'drive') show('paused') }, 
   el('voice-sample-caption').hidden = true
   show(mode)
 })
+setupDataControls()
 const audioPanel = el('audio-panel') as HTMLDetailsElement
 audioPanel.addEventListener('toggle', () => {
   if (!audioPanel.open && controls.open) {
