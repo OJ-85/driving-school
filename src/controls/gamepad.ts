@@ -6,7 +6,7 @@ export type DrivingGamepad = Pick<Gamepad, 'index' | 'mapping' | 'id' | 'connect
 
 const buttons: ReadonlyArray<readonly [number, Action]> = [
   [0, 'drive'], [1, 'reverse'], [2, 'neutral'], [3, 'park'],
-  [4, 'signalLeft'], [5, 'signalRight'], [9, 'pause'],
+  [4, 'signalLeft'], [5, 'signalRight'], [8, 'hazardLights'], [9, 'pause'],
   [10, 'headlights'], [13, 'spotHazard'],
 ]
 

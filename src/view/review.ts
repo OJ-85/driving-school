@@ -446,10 +446,14 @@ export function createReview(redraw: () => void) {
         }
         checks.sort((a,b) => a.tick-b.tick)
       }
-      if (end.frontFog !== undefined || end.rearFog !== undefined) {
+      if (end.frontFog !== undefined || end.rearFog !== undefined || end.hazardsSince !== undefined) {
         observations.labels![0].textContent = 'Havainnot ja hallintalaitteet'
-        let front = false, rear = false
+        let front = false, rear = false, hazards = false
         for (const frame of frames) {
+          if ((frame.hazardsSince != null) !== hazards) {
+            hazards = frame.hazardsSince != null
+            checks.push({tick:frame.tick,label:hazards ? 'Hätävilkut päälle' : 'Hätävilkut pois'})
+          }
           if (!!frame.frontFog !== front) {
             front = !!frame.frontFog
             checks.push({tick:frame.tick,label:front ? 'Etusumuvalot päälle' : 'Etusumuvalot pois'})
