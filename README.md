@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Harjoituksessa **Raitiovaunu vasemmalta** ylität Lehmustien kiskot. Tarkista lähestyvän vaunun sijainti ja odota tarvittaessa, että sen perä ohittaa ajolinjasi. Pysäkillä vaunu avaa ovet ja jatkaa hetken kuluttua. Uusinnasta voit tarkistaa, joutuiko vaunu jarruttamaan ylityksesi takia.
+
 Valitse **Sähköpotkulautailija pyörätien jatkeella**, kun haluat harjoitella takaoikealta lähestyvän lautailijan havaitsemista. Tarkista peili ja katve ja anna lautailijan jatkaa suoraan ennen oikeaa käännöstä. Uusinnasta voit tarkistaa, joutuiko hän jarruttamaan.
 
 Harjoituksessa **Vastaantulija kääntyy ilman vilkkua** ajat Koivukatua suoraan, kun vastaantulija kääntyy kaistasi yli Lehmustielle. Uusinnassa voit verrata auton suunnanmuutosta omaan jarrutukseesi. Riskiklipissä **Vastaantulijan ajolinja** merkitset hetken, jolloin havaitset käännöksen.
@@ -80,7 +82,7 @@ Suojatieharjoituksessa opettaja kertoo, jos sivuutat jalankulkijan vaarallisen l
 
 Valitse harjoitusvalikossa aihe **Jarrutusharjoitus**, haluamasi tienpinta ja lähtönopeus 20, 30 tai 50 km/h. Ajopalautteessa **Pysähtymismatka eri keleillä** näyttää, kuinka pitkälle auto ehtii sekunnin reaktioaikana ja sen jälkeisessä jarrutuksessa. Vertailu alkaa omasta jarrutusnopeudestasi. Vaihda vertailunopeutta nähdäksesi vaikutuksen kaikilla neljällä pinnalla.
 
-Avaa harjoitusvalikosta **Liikennemerkit**. Kirjastossa on 45 merkkikuvaa, joita voi selata merkkiryhmittäin. Harjoitusten ja koeajon tienvarsimerkit käyttävät samoja kuvia. Tienvarsilla tarvittavat kuvat toimitetaan pelin mukana, jotta niitä voi näyttää myös verkkoyhteyden katkettua. Muut merkkikuvat ladataan kirjastoa avattaessa. Kuvat ovat Väyläviraston julkaisemaa CC0-aineistoa. Mukana ovat merkkien alkuperäiset vektoripolut ilman piirto-ohjelman metatietoja. [Lähdekokoelma](https://github.com/finnishtransportagency/liikennemerkit/tree/35be7a6593e70c8ed5f4e3ef54372d69a3fef558/collections/new_signs) · [Käyttöehdot](src/art/signs/CC0.txt)
+Avaa harjoitusvalikosta **Liikennemerkit**. Kirjastossa on 46 merkkikuvaa, joita voi selata merkkiryhmittäin. Harjoitusten ja koeajon tienvarsimerkit käyttävät samoja kuvia. Tienvarsilla tarvittavat kuvat toimitetaan pelin mukana, jotta niitä voi näyttää myös verkkoyhteyden katkettua. Muut merkkikuvat ladataan kirjastoa avattaessa. Kuvat ovat Väyläviraston julkaisemaa CC0-aineistoa. Mukana ovat merkkien alkuperäiset vektoripolut ilman piirto-ohjelman metatietoja. [Lähdekokoelma](https://github.com/finnishtransportagency/liikennemerkit/tree/35be7a6593e70c8ed5f4e3ef54372d69a3fef558/collections/new_signs) · [Käyttöehdot](src/art/signs/CC0.txt)
 
 Valitse **Ilmoita virheestä** tai ajopalautteessa **Ilmoita palautteen virheestä**. Kohdista ilmoitus ajohetkeen tai tapahtumaan ja kuvaile, mitä odotit. Voit avata luonnoksen projektin GitHub Issues -lomakkeelle tarkistettavaksi ja julkaistavaksi. **Lataa raportti** tallentaa JSON-tiedoston, jonka voit liittää ilmoitukseen. Se sisältää valitun ajon pakatut ohjaussyötteet, simulaation siemenen, peliversion ja ajohetken. Kehittäjä voi toistaa tilanteen kutsuilla `unpackReplay(raportti.replay)` ja `reconstruct(tallenne)[raportti.tick]`.
 

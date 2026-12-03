@@ -20,6 +20,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 
 **Tielle juokseva lapsi (osa 6.8).** Lapsi odottaa Koivukadun suojatien vieressä ja lähtee juoksemaan auton lähestyessä. Aikaisin pysähtyvän kuljettajan kohdalla lapsi lähtee liikkeelle odotuksen jälkeen. Uusinnasta voi verrata ensimmäistä jarrutusta lapsen liikkeellelähtöön. Sama tilanne on mukana riskiklipissä ja teoriakysymyksessä. [Tieliikennelaki, 27 ja 29 §](https://www.finlex.fi/fi/lainsaadanto/2018/729?language=fin)
 
+**Lehmustien raitiovaunu (6.10 sekä osat 4.13 ja 7.16).** Koivukadun valo-ohjaamattomassa risteyksessä vaunu tulee vasemmalta, ylittää oppilaan ajolinjan ja pysähtyy E7-merkillä osoitetulle pysäkille. Kiskot, laituri ja vaunun koko pituus näkyvät ajossa ja uusinnassa. Ajon arviointi erottaa pakotetun jarrutuksen ja törmäyksen. [Tieliikennelaki, 11 §](https://www.finlex.fi/fi/lainsaadanto/2018/729)
+
 **Sähköpotkulautailijat (6.9).** Oppilas kääntyy Koivukadulta oikealle pyörätien jatkeen yli. Sähköpotkulautailija lähestyy takaoikealta, jarruttaa tarvittaessa ja jatkaa reitin vapauduttua. Uusinnasta voi tarkistaa pakotetun jarrutuksen tai osuman. Simulaatiossa sähköpotkulauta on kevyt sähköajoneuvo. [Tieliikennelaki, 24 ja 52 §](https://www.finlex.fi/fi/lainsaadanto/2018/729)
 
 **Vilkuton vastaantulija (osa 6.8).** Koivukadulla vastaantulija kääntyy ilman vilkkua suoraan ajavan oppilaan kaistan yli Lehmustielle. Oppilas voi hidastaa ja jatkaa auton poistuttua. Uusinta merkitsee käännöksen ja ensimmäisen jarrutuksen. Riskiklippi ja teoriakysymys käsittelevät samaa tilannetta. Kohdan 6.8 kaikki kolme kohtaamista ovat pelattavissa. [Tieliikennelaki, 4, 24 ja 48 §](https://www.finlex.fi/fi/lainsaadanto/2018/729)

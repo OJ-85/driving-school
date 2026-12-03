@@ -32,6 +32,11 @@ vi.mock('../src/content/crossings.json', async load => {
 
 beforeAll(prepareCollisions)
 
+it('moves the rails and obeys the speed limit when Lehmustie changes', () => {
+  const {tram} = start(85,'tramCrossing')
+  expect(tram).toMatchObject({z:2.5,speed:5,cruise:5})
+})
+
 it('moves the parking bay, its pavement and the contact boundary with the approach width', () => {
   const { bay, roadEdge, outerEdge } = departureRoad
   expect(roadEdge).toBe(4.5)

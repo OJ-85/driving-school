@@ -18,6 +18,7 @@ import { busStop } from '../sim/bus-stop'
 import { laneChange } from '../sim/lane-change'
 import { crossings } from '../sim/crossing'
 import { nightRoad } from '../sim/night-road'
+import { tramCleared } from '../sim/tram'
 import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
 import { turnLightCaption } from './exercises'
@@ -101,6 +102,10 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       : final.stoppedAtLine ? 'Pysähdyit viivan kohdalle ja ylitit risteyksen häiritsemättä liikennettä.'
       : 'Ylitit risteyksen sopivassa välissä. Risteävä liikenne pääsi jatkamaan esteettä.')
       : final.outcome === 'timeout' ? 'Risteyksen ylitys jäi kesken.' : 'Tarkastele tapahtumia ja auton sijaintia uusinnassa.'
+    if (final.tram) {
+      if (clean) el('feedback-body').textContent = 'Ylitit kiskot turvallisesti. Raitiovaunu pääsi jatkamaan esteettä Lehmustien pysäkille.'
+      el('feedback-tip').textContent = 'Tässä valo-ohjaamattomassa risteyksessä myös vasemmalta tulevalle raitiovaunulle annetaan esteetön kulku.'
+    }
     if (final.turner) {
       if (clean) el('feedback-body').textContent = 'Ylitit risteyksen turvallisesti. Vastaantulija kääntyi Lehmustielle ilman vilkkua.'
       el('feedback-tip').textContent = 'Vasemmalle kääntyvän kuljettajan tulee näyttää suuntamerkki ja väistää vastaantulevaa liikennettä. Seuraa silti auton ajolinjaa ja varaudu jarruttamaan.'
@@ -115,7 +120,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       el('feedback-title').textContent = 'Kaksi risteystä ylitetty turvallisesti'
       el('feedback-body').textContent = 'Ajoit Lehmustien yli etuajo-oikeutettua tietä ja ylitit Pajukadun häiritsemättä oikealta tulevaa liikennettä.'
     }
-    if (!final.turner) el('feedback-tip').textContent = ''
+    if (!final.turner && !final.tram) el('feedback-tip').textContent = ''
     source.href = yieldRight.url
     source.textContent = junctions[final.junction].source
     return
@@ -464,6 +469,13 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
           if (!braking && frame.brake > 0) checks.push({tick:frame.tick,label:'Oma jarrutus alkoi'})
           braking = frame.brake > 0
         }
+        checks.sort((a,b) => a.tick-b.tick)
+      }
+      if (end.world === 'street' && end.tram) {
+        observations.labels![0].textContent = 'Havainnot ja raitiovaunun kulku'
+        const cleared = frames.find(frame => frame.world === 'street' && frame.tram && tramCleared(frame.tram,frame.x))
+        if (cleared) checks.push({tick:cleared.tick,label:'Raitiovaunun perä ohitti ajolinjan'})
+        if (end.tram.arrivedAt !== null) checks.push({tick:end.tram.arrivedAt,label:'Raitiovaunu pysähtyi pysäkille'})
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'street' && end.turner?.turnStartedAt != null) {

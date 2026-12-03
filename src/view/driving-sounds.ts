@@ -22,6 +22,7 @@ function passingTraffic(state: Session) {
     case 'street':
     case 'rural-entry':
       state.traffic.forEach(a => vehicle(a.x, a.z, a.speed))
+      if (state.world === 'street' && state.tram) vehicle(state.tram.x, state.tram.z, state.tram.speed)
       if (state.world === 'street' && state.turner) vehicle(state.turner.x, state.turner.z, state.turner.speed)
       break
     case 'left-turn': state.traffic.forEach(a => vehicle(leftTurn.map.laneX, a.z, a.speed)); break
