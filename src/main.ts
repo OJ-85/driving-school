@@ -23,7 +23,7 @@ import { brakingSurfaces, entrySpeeds, isEntrySpeed } from './content/braking-su
 import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { drills } from './content/course-scenarios'
 import { createCabinCheck } from './view/cabin-check'
-import { bodyPoint, type Gear, type Signal } from './sim/vehicle'
+import { bodyPoint, type FogLights, type Gear, type Signal } from './sim/vehicle'
 import { busCues } from './sim/bus-stop'
 import { schoolLesson, steeredLessons, exerciseChoices, overtakingCue, ruralEntryCue, parkingCue, practiceLesson, junctionLesson, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
@@ -120,6 +120,7 @@ const path = createLessonPath(exerciseChoices, id => {
 const gears: Partial<Record<Action, Gear>> = { park: 'P', reverse: 'R', neutral: 'N', drive: 'D' }
 let pendingGear: { gear: Gear, brake: Input['brake'] } | undefined
 let pendingSignal: Signal | undefined
+let pendingFog: FogLights | undefined
 let pendingWipers: boolean | undefined
 let pendingBeam: boolean | undefined
 let pendingSighting = false
@@ -215,6 +216,7 @@ function show(next: Mode, preloadPhysics = true) {
   cabinCheck.clear()
   pendingGear = undefined
   pendingSignal = undefined
+  pendingFog = undefined
   pendingWipers = undefined
   pendingBeam = undefined
   pendingSighting = false
@@ -242,6 +244,9 @@ function show(next: Mode, preloadPhysics = true) {
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
   el('control-note').textContent = manualSteering ? 'Valitse vaihde pysähdyksissä jarru pohjassa. Sammuta vilkku tarvittaessa painamalla samaa näppäintä uudelleen.' : 'Harjoituksessa auto seuraa omaa kaistaansa. Käytä ajamiseen näppäimistöä.'
+  if (time === 'fog' || time === 'snowfall') {
+    el('control-note').textContent += ` Etusumuvalot (${controls.label('frontFog')}) valaisevat tien reunoja auton lähellä. Takasumuvalo (${controls.label('rearFog')}) näkyy taaksepäin.`
+  }
   if (visible.world === 'night-road') el('control-note').textContent = nightControls()
   el('details').hidden = next !== 'ready'
   const report = next === 'result' || next === 'replay'
@@ -459,7 +464,10 @@ window.addEventListener('keydown', event => {
 })
 function pressDriveAction(action: Action) {
   const gear = gears[action]
-  if (action === 'wipers') {
+  if (action === 'frontFog' || action === 'rearFog') {
+    pendingFog ??= {}
+    pendingFog[action] = !(pendingFog[action] ?? state[action])
+  } else if (action === 'wipers') {
     if ('rain' in state && state.rain) pendingWipers = !(pendingWipers ?? state.rain.wipers)
   } else if (action === 'headlights' || action === 'spotHazard') {
     if (state.world !== 'night-road') return
@@ -610,6 +618,8 @@ function instruments(frame: Session) {
   trip.hidden = frame.world !== 'exam-road' && frame.world !== 'rural-tour'
   if (frame.world === 'exam-road' || frame.world==='rural-tour') trip.textContent = Math.round(frame.distance).toLocaleString('fi') + ' m'
   const rain = 'rain' in frame ? frame.rain : undefined
+  el('front-fog').hidden = !frame.frontFog
+  el('rear-fog').hidden = !frame.rearFog
   el('wiper-keys').hidden = !rain
   el('wiper-state').hidden = !rain
   if (rain) el('wiper-state').textContent = rain.wipers ? 'Pyyhkimet päällä' : 'Pyyhkimet pois'
@@ -663,6 +673,10 @@ function frame(time: number) {
       const cabin = cabinCheck.next()
       if (cabin) consumed = { ...consumed, cabin }
       if (pendingSignal !== undefined) consumed = { ...consumed, signal: pendingSignal }
+      if (pendingFog) {
+        consumed = { ...consumed, ...pendingFog }
+        pendingFog = undefined
+      }
       if (pendingWipers !== undefined) consumed = { ...consumed, wipers: pendingWipers }
       pendingWipers = undefined
       if (pendingBeam !== undefined) consumed = { ...consumed, highBeam:pendingBeam }
