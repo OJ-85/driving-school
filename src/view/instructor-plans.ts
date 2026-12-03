@@ -34,7 +34,6 @@ export function createInstructorPlans(practice: (task: Lesson['tasks'][number]) 
       item.append(action(choice.title + (task.entryKmh ? ' · ' + task.entryKmh + ' km/h' : ''), () => practice(task)))
       return item
     }))
-    el('plan-discussion').hidden = lesson.tasks.length > 0
     const { recent, recurring } = lessonEvidence(lesson, reports)
     el('plan-evidence').textContent = recent.length
       ? 'Ajoja tarkastelussa · ' + recent.length + ' (enintään viisi viimeisintä). Viimeisin ' + date.format(recent[0].endedAt) + '.'

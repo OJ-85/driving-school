@@ -31,6 +31,7 @@ function passingTraffic(state: Session) {
   }
   switch (state.world) {
     case 'street':
+    case 'motorway':
     case 'rural-entry':
       state.traffic.forEach(a => vehicle(a.x, a.z, a.speed))
       if (state.world === 'street' && state.tram) vehicle(state.tram.x, state.tram.z, state.tram.speed)

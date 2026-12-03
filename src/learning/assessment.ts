@@ -15,6 +15,7 @@ import { inspectionReading } from '../sim/technical-inspection'
 import { ruralTour,ruralRoad } from '../sim/rural-tour'
 import { signposted } from '../sim/signposted'
 import { overtaking } from '../sim/overtaking'
+import { motorway } from '../content/motorway-road'
 import { ruralEntry } from '../sim/rural-entry'
 import { parking } from '../sim/parking'
 import { busStop } from '../sim/bus-stop'
@@ -96,6 +97,7 @@ export function eventsFor(s: Session): RatedEvent[] {
     case 'rural-tour': return s.events.map(e => rated(e.tick,ruralTour.rules[e.rule],' · '+ruralRoad(s).sections[e.section].name))
     case 'signposted': return s.events.map(e => rated(e.tick,signposted.rules[e.rule]))
     case 'overtaking': return s.events.map(e => rated(e.tick,overtaking.rules[e.rule]))
+    case 'motorway': return s.events.map(e => rated(e.tick,motorway.rules[e.rule]))
     case 'rural-entry': return s.events.map(e => rated(e.tick,ruralEntry.rules[e.rule]))
     case 'parking': return s.events.map(e => rated(e.tick,parking.rules[e.rule]))
     case 'bus-stop': return s.events.map(e => rated(e.tick, busStop.rules[e.rule]))
@@ -153,6 +155,7 @@ export function skillGoals(s: Session): Strengths {
     case 'rural-tour':
     case 'signposted':
     case 'overtaking':
+    case 'motorway':
     case 'rural-entry':
     case 'parking':
     case 'bus-stop':
@@ -183,7 +186,7 @@ function suggestedPractice(s: Session, area: Area) {
   if (s.world === 'crossing') return crossings.scenarios[s.crossing].id
   if (s.world === 'street' && s.junction !== 'right') return junctions[s.junction].id
   if (s.world === 'rural-tour') return ruralTour.scenarios.standard.id
-  if (s.world === 'lane-change' || s.world === 'bus-stop' || s.world === 'parking' || s.world === 'rural-entry' || s.world === 'overtaking' || s.world === 'signposted') return s.scenarioId
+  if (s.world === 'motorway' || s.world === 'lane-change' || s.world === 'bus-stop' || s.world === 'parking' || s.world === 'rural-entry' || s.world === 'overtaking' || s.world === 'signposted') return s.scenarioId
   if (area === handling) return drills.steering.id
   if (area === self) return s.world === 'roundabout' ? s.scenarioId : drills.inspection.id
   if (area === anticipation) return s.world === 'departure' ? s.scenarioId : departure.scenarios.standard.id

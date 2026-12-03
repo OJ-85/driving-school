@@ -13,6 +13,8 @@ import type { CycleTurnState } from '../sim/cycle-turn'
 import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } from '../sim/crossing'
 import type { DepartureState } from '../sim/departure'
 import { overtaking, overtakingSteering,type OvertakingState } from '../sim/overtaking'
+import { motorwaySteering, type MotorwayState } from '../sim/motorway'
+import { motorway } from '../content/motorway-road'
 import { ruralEntry, ruralEntrySteering, type RuralEntryState } from '../sim/rural-entry'
 import { parkingPosition, type ParkingState } from '../sim/parking'
 import { changeSteering, laneChange, type LaneChangeState } from '../sim/lane-change'
@@ -97,6 +99,11 @@ const steeredTemplates = {
     kind:'Maantieharjoitus',area:'Maantie',scene:'Peltotien kaksikaistainen maantie',
     finished:'Maantieosuus ajettu',collision:'Törmäys Peltotiellä',
     review:'Tarkastele ajolinjoja, vilkkuja, havaintoja ja ajoneuvojen välejä.',other:'Peltotien liikenne',
+  },
+  motorway: {
+    kind:'Moottoritieharjoitus',area:'Moottoritie',scene:'Rantaväylän liittymät',
+    finished:'Koivulan ramppi ajettu',collision:'Törmäys moottoritiellä',
+    review:'Vertaa liittymisväliä, katsehavaintoja ja nopeuttasi poistumisrampilla.',other:'Moottoritien liikenne',
   },
   'rural-entry': {
     kind:'Maantielle liittyminen',area:'Maantie',scene:'Myllytien ja Harjuntien T-liittymä',
@@ -214,6 +221,15 @@ export function overtakingCue(s:OvertakingState,key:KeyLabel = defaultLabel) {
   if (s.phase==='passing') return hint+' Tarkista etäisyys ohitettuun peilistä. Näytä oikeaa vilkkua ennen paluuta.'
   if (s.phase==='outbound') return hint+' Seuraa vapaata tieosuutta ja nopeuttasi.'
   return hint+' Arvioi vastaantulijat. Tarkista peili ja katve ja näytä vasenta vilkkua, jos päätät ohittaa.'
+}
+
+export function motorwayCue(s:MotorwayState,key:KeyLabel = defaultLabel) {
+  const steer = motorwaySteering(s)
+  const hint = steer < 0 ? `Ohjaa vasemmalle (${key('steerLeft')}).` : steer > 0 ? `Ohjaa oikealle (${key('steerRight')}).` : 'Pidä pyörät suorassa.'
+  if (s.phase === 'entry' || s.phase === 'merging') return hint + ' Sovita nopeus liittymisväliin. Tarkista vasen peili ja katve ja näytä vasenta vilkkua ennen siirtymistä.'
+  if (s.phase === 'exit') return hint + ' Hidasta Koivulan rampille. Rampin rajoitus on 60 km/h.'
+  if (s.z <= motorway.map.exitBoardZ) return hint + ' Koivula oikealle. Tarkista oikea peili ja katve, näytä vilkkua ja siirry hidastuskaistalle.'
+  return hint + ' Pidä turvaväli ja seuraa Koivulan opasteita.'
 }
 
 export function ruralEntryCue(s:RuralEntryState,key:KeyLabel = defaultLabel) {

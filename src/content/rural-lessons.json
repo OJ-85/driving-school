@@ -16,5 +16,11 @@
     "goal": "Lue maantien suunnistustaulut ja aja annettuun määränpäähän itsenäisesti.",
     "summary": "Löysit Koskelaan ja Rantalaan Järvitien suunnistustaulujen avulla.",
     "tasks": ["koivula-signposted-koskela", "koivula-signposted-rantala"]
+  },
+  {
+    "number": 16, "title": "Moottoritiellä ajo", "area": "Moottoritie",
+    "goal": "Valitse liittymisväli, pidä turvaväli ja poistu opasteen mukaan.",
+    "summary": "Liityit Rantaväylälle ja ajoit Koivulan poistumisrampille.",
+    "tasks": ["rantavayla-koivula"]
   }
 ]

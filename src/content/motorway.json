@@ -1,0 +1,40 @@
+{
+  "formatVersion": 1,
+  "map": { "id": "koivula-motorway", "street": "Rantaväylä", "destination": "Koivula", "laneWidth": 3.8, "medianWidth": 5,
+    "southZ": 500, "northZ": -950, "entryTaperZ": -40, "entryEndZ": -90, "exitBoardZ": -170, "exitStartZ": -275,
+    "exitFullZ": -310, "splitZ": -475, "rampSlope": 0.14, "rampSignZ": -505, "limit": 100, "rampLimit": 60 },
+  "weather": "summer-dry", "seed": 85,
+  "spawn": { "x": 5.7, "z": 155, "speed": 15 },
+  "triggers": { "finishZ": -640, "timeLimitSeconds": 110, "checkSeconds": 6, "followingSeconds": 2 },
+  "scenarios": {
+    "koivula": {
+      "id": "rantavayla-koivula", "title": "Moottoritieltä Koivulan liittymään",
+      "brief": "Sovita kiihdytyskaistalla nopeutesi liikenteen mukaan. Tarkista peili ja katve, näytä vilkkua ja liity vapaaseen väliin. Seuraa Koivulan opasteita ja hidasta poistumisrampille.",
+      "traffic": [
+        {"kind":"car","lane":"right","z":-70,"speed":23,"spread":8},
+        {"kind":"car","lane":"right","z":174,"speed":25,"spread":5},
+        {"kind":"car","lane":"right","z":348,"speed":24,"spread":9},
+        {"kind":"car","lane":"left","z":242,"speed":27,"spread":6},
+        {"kind":"car","lane":"opposing","z":-440,"speed":24,"spread":12},
+        {"kind":"car","lane":"opposing","z":-770,"speed":26,"spread":10}
+      ],
+      "goals": { "Ajoneuvon käsittely": "Ajoit kiihdytyskaistalta moottoritielle ja hidastit rampille.",
+        "Muiden huomioiminen": "Liityit muun liikenteen väliin häiritsemättä sitä.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit kaistanvaihdot ja löysit Koivulan poistumisrampin." }
+    }
+  },
+  "source": "Tieliikennelaki 729/2018, 20, 35, 48 ja 59–61 §", "sourceChecked":"2026-12-03", "url":"https://www.finlex.fi/fi/lainsaadanto/2018/729",
+  "rules": {
+    "mergeLook":{"title":"Liittymissuunnan tarkistus puuttui","tip":"Tarkista vasen sivupeili ja vasen katve ennen liittymistä.","section":"35 § ja harjoituksen havainnointitavoite","area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe"},
+    "exitLook":{"title":"Poistumissuunnan tarkistus puuttui","tip":"Tarkista oikea sivupeili ja oikea katve ennen siirtymistä hidastuskaistalle.","section":"35 § ja harjoituksen havainnointitavoite","area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe"},
+    "mergeSignal":{"title":"Vasen suuntamerkki puuttui liittymisestä","tip":"Näytä vasenta vilkkua ennen siirtymistä ja pidä se päällä kaistanvaihdon ajan.","section":"48 §","area":"Muiden huomioiminen","severity":"virhe"},
+    "exitSignal":{"title":"Oikea suuntamerkki puuttui poistumisesta","tip":"Näytä oikeaa vilkkua hyvissä ajoin ennen siirtymistä.","section":"48 §","area":"Muiden huomioiminen","severity":"virhe"},
+    "yield":{"title":"Moottoritiellä ajava joutui jarruttamaan","tip":"Anna rinnalla ajavan edetä ja sovita nopeutesi vapaaseen väliin.","section":"59 §","area":"Muiden huomioiminen","severity":"vakava virhe"},
+    "gap":{"title":"Turvaväli jäi lyhyeksi","tip":"Varaa tilaa edellä ajavan jarrutukselle.","section":"20 § ja harjoituksen turvavälitavoite","area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe"},
+    "contact":{"title":"Törmäys moottoritiellä","tip":"Seuraa liikennettä peileistä ja tarkista vapaa väli ennen siirtymistä.","section":"20 ja 35 §","area":"Muiden huomioiminen","severity":"vaaratilanne"},
+    "route":{"title":"Auto poistui ajettavalta reitiltä","tip":"Pysy kaistalla ja seuraa Koivulan opasteita.","section":"Harjoituksen ajoreitti","area":"Ajoneuvon käsittely","severity":"vakava virhe"},
+    "missedExit":{"title":"Koivulan liittymä jäi väliin","tip":"Jos ohitat liittymän, jatka seuraavaan liittymään. Suunnittele poistuminen opasteen kohdalla.","section":"59 ja 60 §","area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe"},
+    "speed":{"title":"Nopeusrajoitus ylittyi","tip":"Sovita nopeus opasteisiin ja hidasta erkanemiskaistalla ennen rampin alempaa rajoitusta.","section":"Harjoituksen nopeusrajoitus","area":"Ajoneuvon käsittely","severity":"virhe"},
+    "reverse":{"title":"Peruutit moottoritiellä","tip":"Jatka ajosuunnassa seuraavaan liittymään.","section":"60 §","area":"Ajoneuvon käsittely","severity":"vaaratilanne"}
+  }
+}

@@ -87,6 +87,9 @@ export function debugTraffic(s: Session) {
       } else car(s.hardBrake ? 'Edellä ajava auto' : 'Hitaampi auto',overtaking.spawn.x,s.lead.z,0,-1,s.lead.speed,s.lead.braking)
       s.oncoming.forEach((a,i)=>car('Vastaantuleva '+(i+1),-overtaking.spawn.x,a.z,0,1,a.speed,a.braking))
       break
+    case 'motorway':
+      s.traffic.forEach((a,i)=>car('Moottoritien auto '+(i+1),a.x,a.z,0,a.direction,a.speed,a.braking))
+      break
     case 'rural-entry':
       s.traffic.forEach(a=>car(a.direction > 0 ? 'Auto lännestä' : 'Auto idästä',a.x,a.z,a.direction,0,a.speed,a.braking))
       break
