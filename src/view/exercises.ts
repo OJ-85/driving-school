@@ -135,6 +135,9 @@ const steeredTemplates = {
 export const steeredLessons = new Map(Array.from(roadScenarios.steeredById, ([id, { world, variant }]) =>
   [id, { ...steeredTemplates[world], id, title: variant.title, brief: variant.brief,
     place: world === 'departure' ? departureRoad.lane.street.name : steeredFiles[world].map.street,
+    ...(world === 'parking' && 'curbTask' in variant && {scene:'Kauppakadun pysäyttämis- ja pysäköintikiellot',
+      finished:variant.curbTask === 'passenger' ? 'Matkustaja jätetty' : 'Auto pysäköity kauppakäynnille',
+      collision:'Osuma reunakiveen',review:'Vertaa auton sijaintia merkkien vaikutusalueisiin.',other:''}),
     ...(world === 'parking' && 'crosswalk' in variant && {scene:'Kauppakadun suojatie kaupan edustalla',
       collision:'Osuma reunakiveen',review:'Tarkista auton lähimmän kohdan etäisyys suojatien reunaan pysäköintihetkellä.',other:''}),
     ...(world === 'cycle-turn' && variant.traffic[0]?.kind === 'scooter' && {
@@ -243,7 +246,12 @@ export function ruralEntryCue(s:RuralEntryState,key:KeyLabel = defaultLabel) {
 }
 
 export function parkingCue(s:ParkingState,key:KeyLabel = defaultLabel) {
-  const {target,reverseEntry,crosswalk} = parkingRoads.get(s.scenarioId)!
+  const {target,reverseEntry,crosswalk,signedCurb} = parkingRoads.get(s.scenarioId)!
+  if (signedCurb) {
+    if (!s.beganTurn && s.signal !== 'right') return `Näytä oikeaa vilkkua (${key('signalRight')}) ennen siirtymistä reunaan.`
+    const purpose = signedCurb.task === 'passenger' ? 'matkustajan jättämiseen' : 'kauppakäynnin ajaksi'
+    return `Valitse merkkien perusteella paikka ${purpose}. Pysähdy reunaan, pidä jarru pohjassa ja vahvista valinta P-asennolla (${key('park')}).`
+  }
   if (crosswalk) {
     if (!s.beganTurn && s.signal !== 'right') return `Näytä oikeaa vilkkua (${key('signalRight')}) ennen siirtymistä reunaan.`
     return `Valitse paikka kaupan edustalta. Arvioi vapaa väli ensimmäiseen raitaan. Pysäytä, pidä jarru pohjassa ja valitse P (${key('park')}).`

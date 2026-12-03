@@ -8,7 +8,7 @@ async root => {
         const original = WebGL2RenderingContext.prototype[method]
         WebGL2RenderingContext.prototype[method] = function(...args) {
           const image = args.find(arg => arg instanceof HTMLImageElement)
-          if (image?.src.startsWith('data:image/svg+xml')) window.signUploads.add(image.src)
+          if (image) window.signUploads.add(image.src)
           return original.apply(this,args)
         }
       }
@@ -43,6 +43,7 @@ async root => {
     for (const [scenario, signs] of [
       ['koivula-tram-crossing',['E7']], ['koivula-parking-square',['E2']], ['koivula-bus-departure',['E6','C32-40']], ['koivula-stop',['B6']], ['koivula-yield',['B5']], ['koivula-priority-road',['B1','B2']], ['koivula-pedestrian',['E1']],
       ['koivula-roundabout',['D2']], ['koivula-school-zone',['A17','C32-30','C32-40']],
+      ['koivula-park-shopping',['C37','C38','E2']],
       ['koivula-cycle-turn',['D5','H23.1','H23.2']], ['koivula-narrow-priority',['B3','B4']],
     ]) {
       await picker.selectOption(scenario)

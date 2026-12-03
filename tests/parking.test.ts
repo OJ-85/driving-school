@@ -1,6 +1,6 @@
 import { beforeAll, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
-import { parking, parkingCrosswalkPosition, parkingPosition, startParking, stepParking } from '../src/sim/parking'
+import { parking, parkingCrosswalkPosition, parkingPosition, parkingSignAt, startParking, stepParking } from '../src/sim/parking'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { neutral, type Input } from '../src/sim/vehicle'
 import { assess } from '../src/learning/assessment'
@@ -9,6 +9,44 @@ import { packReplay } from '../src/learning/history'
 import { playRecording } from '../src/sim/headless'
 
 beforeAll(prepareCollisions)
+
+it.each([
+  ['passenger',250,'C37','noStopping'],['passenger',305,'C38',undefined],['passenger',420,'E2',undefined],
+  ['shopping',250,'C37','noStopping'],['shopping',305,'C38','noParking'],['shopping',420,'E2',undefined],
+] as const)('drives the %s task to tick %i and applies %s at the curb',async (key,stop,sign,rule) => {
+  const variant = parking.scenarios[key]
+  let state = startParking(variant)
+  const recording = newRecording(85,variant.id)
+  while (state.outcome === 'driving') {
+    const t = state.tick
+    const input:Input = {...neutral,gas:t >= 8 && t < 185,steer:t >= 60 && t < 72 ? 1 : t >= 92 && t < 98 ? -1 : 0,
+      brake:t >= stop}
+    if (t === 0) input.signal = 'right'
+    if (t >= stop && !state.speed) input.selectGear = 'P'
+    recording.inputs.push(input)
+    state = stepParking(state,input)
+  }
+  expect(parkingSignAt(state)).toBe(sign)
+  expect(state).toMatchObject({outcome:rule ? 'off-route' : 'finished',gear:'P'})
+  expect(state.events.map(event => event.rule)).toEqual(rule ? [rule] : [])
+  expect((await playRecording(packReplay(recording))).state).toEqual(state)
+  expect(reconstruct(recording).at(-1)).toEqual(state)
+})
+
+it('ends each restriction when the full car clears the following sign, on the posted side only', () => {
+  const start = {...startParking(parking.scenarios.passenger),x:2.55,beganTurn:true}
+  const {noParkingZ,parkingPlaceZ} = parking.map.shopFront
+  for (const [z,preceding,next] of [[noParkingZ,'C37','C38'],[parkingPlaceZ,'C38','E2']] as const) {
+    const beyond = {...start,z:z-2.2}
+    expect(parkingSignAt(beyond)).toBe(next)
+    expect(parkingSignAt({...beyond,heading:0.1})).toBe(preceding)
+    expect(parkingSignAt({...beyond,z:beyond.z+0.01})).toBe(preceding)
+    expect(parkingSignAt({...start,z,x:-2.55})).toBeUndefined()
+  }
+  const halt = stepParking({...start,z:7,speed:0.001},{...neutral,brake:true})
+  expect(halt).toMatchObject({gear:'D',outcome:'driving',events:[{rule:'noStopping',tick:1}]})
+  expect(stepParking(halt,{...neutral,brake:true}).events).toEqual(halt.events)
+})
 
 it.each([[290,'finished'],[410,'off-route']] as const)('drives to the shopfront and assesses the crossing distance when parking at tick %i', async (stop,outcome) => {
   const variant = parking.scenarios.crosswalk
