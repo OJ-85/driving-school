@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Vapaa katse hiirellä (3.4 ja 3.5).** Hiiriveto kääntää ohjaamonäkymää vaaka- ja pystysuunnassa. Peilejä voi tarkistaa hiirellä. Harjoituksen arviointi tulkitsee sivukatseluksi vähintään 45 asteen käännön ja olkatarkistukseksi vähintään 110 asteen käännön, kun pystykulma on alle 25 astetta kumpaankin suuntaan. Nämä ovat pelin syöterajoja. Tallenne säilyttää katsekulmat myös IndexedDB:stä avattavaa uusintaa varten.
+
 **Moottorin, renkaiden ja ympäristön äänet (2.11).** Ajonaikainen äänimaisema seuraa poljinta, nopeutta, tienpintaa ja muiden ajoneuvojen paikkaa kuljettajaan nähden. Renkaiden ääni vaimenee pysähdyttäessä ja moottorin ääni lakkaa, kun oppija sammuttaa moottorin poistumistehtävässä. Puhe vaimentaa ajoääniä. Tauko katkaisee äänet, ja erillinen mykistys tallentuu selainasetuksiin.
 
 **Peliohjain (2.7).** Selaimen tunnistaman vakiopeliohjaimen ohjauskulma ja poljinpaine välittyvät ajomalliin ja uusintaan. Vaihteet, vilkut, peilit, olkatarkistukset, valot, vaarahavainto ja tauko toimivat ohjaimen painikkeilla. Asetuksissa näkyvät laite ja painikeohje. Ratti-poljinsarja käyttää alla kuvattua kalibrointia.

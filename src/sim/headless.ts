@@ -2,7 +2,7 @@ import { assess } from '../learning/assessment'
 import { packReplay, type SavedReplay } from '../learning/history'
 import { roadScenarios } from '../content/road-scenarios'
 import { prepareCollisions } from './collisions'
-import { isCheck } from './observation'
+import { isCheck, validHeadPose } from './observation'
 import { advanceSession, needsCollisionEngine, newRecording, startRecording, supportedReplayVersion, type Recording, type Session } from './replay'
 import { neutral, type Input } from './vehicle'
 
@@ -14,7 +14,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype
 }
 
-const allowed: Record<Exclude<keyof Input, 'check'>, readonly unknown[]> = {
+const allowed: Record<Exclude<keyof Input, 'check' | 'head'>, readonly unknown[]> = {
   gas: [true, false], brake: [true, false], look: [-1,0,1], steer: [-1,0,1],
   selectGear: ['P','R','N','D'], signal: ['off','left','right'],
   cabin: ['door','belt','seat-low','seat-middle','seat-high','inspect-component','approve-component','hold-component','parking-brake','stop-engine','open-driver-door','leave-vehicle','finish'],
@@ -26,6 +26,7 @@ function validateInput(input: unknown, where: string): asserts input is Input {
   for (const [key, val] of Object.entries(input)) {
     if (typeof val === 'number' && (key === 'steer' || key === 'gas' || key === 'brake') &&
         val >= (key === 'steer' ? -1 : 0) && val <= 1) continue
+    if (key === 'head' && (val === undefined || (validHeadPose(val) && input.look === 0 && input.check === undefined))) continue
     if (key === 'check') {
       if (val === undefined || (typeof val === 'string' && isCheck(val))) continue
     } else if (Object.hasOwn(allowed, key)) {

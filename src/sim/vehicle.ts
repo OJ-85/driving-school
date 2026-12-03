@@ -1,4 +1,4 @@
-import type { Check, Gaze } from './observation'
+import type { Check, Gaze, HeadPose } from './observation'
 
 export const HZ = 60
 export const halfWheelTrack = 0.86
@@ -14,6 +14,7 @@ export interface Input {
   brake: boolean | number
   look: -1 | 0 | 1
   check?: Check
+  head?: HeadPose
   steer?: number
   selectGear?: Gear
   signal?: Signal

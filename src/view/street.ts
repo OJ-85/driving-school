@@ -1,4 +1,5 @@
 import { postedSign, signFace, speedFace } from './traffic-sign'
+import type { HeadPose } from '../sim/observation'
 import { priorityRoad } from '../content/priority-road'
 import { practiceTrack } from '../content/course-scenarios'
 import { cornerPavement, cornerInner, cornerOuter, cornerEdges, cornerFinish, cornerRuts, ruts } from '../content/corner-track'
@@ -833,7 +834,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const mirrors = createMirrors(renderer, scene)
   let width = 0
   let height = 0
-  return (state: Session, view: View, replay = false, version = 7) => {
+  return (state: Session, view: View, replay = false, version = 7, headPose?: HeadPose) => {
     const time = state.world === 'night-road' ? 'night' : state.world === 'crossing' ? crossingTime(crossings.scenarios[state.crossing]) : 'day'
     const longSight = state.world === 'rural-tour' || state.world === 'overtaking' || state.world === 'signposted'
     camera.far = longSight ? 1200 : 350
@@ -1126,11 +1127,13 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       const seat = state.world === 'course' ? state.cabin.seat : null
       const eyeHeight = seat === 'seat-low' ? 1.23 : seat === 'seat-high' ? 1.53 : 1.38
       camera.position.set(eye.x, eyeHeight, eye.z)
-      const yaw = state.heading + Math.PI * ({
-        forward: 0, left: -0.42, right: 0.42, 'shoulder-left': -0.77, 'shoulder-right': 0.77,
+      const turn = headPose ? headPose.yaw / 180 : {
+        forward: 0, up: 0, down: 0, left: -0.42, right: 0.42, 'shoulder-left': -0.77, 'shoulder-right': 0.77,
         'mirror-left': 0, 'mirror-center': 0, 'mirror-right': 0,
-      }[state.gaze])
-      camera.lookAt(camera.position.x + Math.sin(yaw), eyeHeight - 0.07, camera.position.z - Math.cos(yaw))
+      }[state.gaze]
+      const yaw = state.heading + Math.PI * turn
+      const rise = headPose ? Math.tan(headPose.pitch * Math.PI / 180 - Math.atan(0.07)) : -0.07
+      camera.lookAt(camera.position.x + Math.sin(yaw), eyeHeight + rise, camera.position.z - Math.cos(yaw))
     } else if (view === 'above') {
       camera.fov = 51
       camera.up.set(0, 0, -1)
@@ -1150,7 +1153,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     camera.updateProjectionMatrix()
     renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
-    if (view === 'driver') mirrors.draw(state, replay)
+    if (view === 'driver') mirrors.draw(state, replay, headPose)
     else mirrors.hide()
   }
 }

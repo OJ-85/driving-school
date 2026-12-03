@@ -469,6 +469,7 @@ export function createReview(redraw: () => void) {
     frameAt(tick: number) { return frames[tick] },
     get recording() { return recording },
     get state() { return frames[Math.floor(position)] },
+    get head() { return recording.inputs[Math.floor(position) - 1]?.head },
     get camera(): 'above' | 'driver' { return driver ? 'driver' : 'above' },
   }
 }
