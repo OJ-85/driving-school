@@ -8,6 +8,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 | 2. Pelattava risteys | Suomenkielinen aloitus, kesäinen 3D-katu, kuljettajan kamera, sivuille katsominen, nopeusmittari ja uudelleenyritys (2.2, 3.1, 3.3, 4.6, 10.2, 16.5 osittain) | Aja risteyksen läpi selaimessa. Tarkista hallintalaitteet, tauko ja aloitus alusta. |
 | 3. Selittävä uusinta | Ajon syötteiden tallennus, kuljettajan ja yläkameran uusinta, aikaleima ja palaute lakiviitteineen (7.1, 8.3, 8.4, 8.6 osittain) | Toisto vastaa alkuperäistä myös syötteiden vaihtuessa. Selainpolku harjoituksesta palautteeseen ja uusintaan. |
 
+**Suojatieharjoituksen skenaarioeditori (osa 10.7).** Sisällöntuottaja voi rakentaa Koivukadulle avoimen suojatien, näkemäestetilanteen tai tielle juoksevan lapsen tehtävän. Editorissa voi muuttaa ohjetta, keliä ja liikkujien lähtöarvoja, testata harjoitusta ja siirtää sen JSON-tiedostona. Uusinta säilyttää muokatun skenaarion. Muiden skenaariotyyppien muokkaus on avoin.
+
 **Päivän haaste (10.8).** Suomen kalenteripäivä määrää harjoituksen ja siemenen. Kahdenkymmenen ajon kierros vuorottelee Suomi-paketin ympäristöjä. Ajohistoria säilyttää yritykset, uusinnat ja haasteen päivämäärän myös yön yli jatkuvasta ajosta. Haasteen tavoite on puhdas ajo alusta loppuun.
 
 **Harjoituspaketit hylkäyssyiden mukaan (10.6).** Skenaariovalikossa on yhdeksän kohdennettua pakettia. Hylätyn kokeen raportti ja historia avaavat harjoitukset itsearvioinnin jälkeen. Uudet koetulokset säilyttävät suosituksen, ja vanhoille tuloksille valitaan harjoitukset tallennetun perusteen ja osa-aluearvioiden avulla.

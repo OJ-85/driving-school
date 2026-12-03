@@ -16,12 +16,13 @@ import { priorityRoad } from './content/priority-road'
 import { viewObscured } from './sim/condensation'
 import { createStreet } from './view/street'
 import { createHazardClips } from './view/hazard-clips'
-import { crossingConditions } from './content/crossing-road'
-import { crossings } from './sim/crossing'
+import type { AuthoredCrossing } from './content/authored-crossing'
+import { createScenarioEditor } from './view/scenario-editor'
+import { crossingEnvironment } from './sim/crossing'
 import { animalNames, nightRoad } from './sim/night-road'
 import { nightLesson } from './view/exercises'
 import { schoolZone } from './sim/school-zone'
-import { advanceSession, exampleConflict, hasAdjustableTraffic, needsCollisionEngine, newRecording, retryBeforeEvent, startRecording, startSession, type Recording, type Session } from './sim/replay'
+import { advanceSession, authoredRecording, exampleConflict, hasAdjustableTraffic, needsCollisionEngine, newRecording, retryBeforeEvent, startRecording, startSession, type Recording, type Session } from './sim/replay'
 import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { course, steeringGuide, steeringTarget, type PracticeState } from './sim/practice'
 import { createDistractionPanel } from './view/distraction'
@@ -111,6 +112,7 @@ for (const [value,name] of Object.entries(densityNames)) densityPicker.add(new O
 densityPicker.addEventListener('change', () => { resetDrive(); show('ready') })
 const picker = createScenarioPicker(exercise, () => { resetDrive(); show('ready') })
 let daily: DailyChallenge | undefined
+let editorPreview: AuthoredCrossing | undefined
 let state = startSession(exercise.value)
 const examFormat=el('exam-format') as HTMLSelectElement
 const examDirections=el('exam-directions') as HTMLSelectElement
@@ -136,6 +138,7 @@ const resetSelfAssessment = createSelfAssessment('self-assessment', answers => {
 })
 const path = createLessonPath(exerciseChoices, id => {
   daily = undefined
+  editorPreview = undefined
   exam = undefined
   if (id) picker.reveal(id)
   resetDrive()
@@ -194,7 +197,7 @@ function exerciseTitle(id: string) {
 const issueDialog = createIssueReporter(() => {
   if (mode === 'replay') {
     const run = review.reportContext()
-    return { view: el('stage').textContent || 'Uusinta', runs: [{ ...run, title: exerciseTitle(run.record.scenarioId) }] }
+    return { view: el('stage').textContent || 'Uusinta', runs: [{ ...run, title: run.record.authored?.title ?? exerciseTitle(run.record.scenarioId) }] }
   }
   if (exam && mode === 'result') {
     return { view: 'Koeajon palaute', runs: exam.map(({ record, assessment }) => ({
@@ -203,7 +206,7 @@ const issueDialog = createIssueReporter(() => {
   }
   const view = !el('scene-error').hidden ? '3D-näkymän avaaminen epäonnistui' : el('stage').textContent || 'Harjoitus'
   if (mode === 'drive') show('paused')
-  return { view, runs: [{ title: exerciseTitle(recording.scenarioId), record: recording,
+  return { view, runs: [{ title: recording.authored?.title ?? exerciseTitle(recording.scenarioId), record: recording,
     tick: state.tick, events: exam ? [] : eventsFor(state) }] }
 })
 let render: ReturnType<typeof createStreet>
@@ -285,7 +288,7 @@ function show(next: Mode, preloadPhysics = true) {
   document.querySelector('canvas')!.setAttribute('aria-label', lesson.scene)
   el('environment').textContent = lesson.area
   const surface = visible.world === 'course' ? visible.surface : visible.world === 'street' && junctionWinter(visible.junction) ? 'snow' : 'dry'
-  const time = visible.world === 'night-road' ? (visible.animal ? 'dusk' : 'night') : visible.world === 'crossing' ? crossingConditions(crossings.scenarios[visible.crossing]) : 'day'
+  const time = visible.world === 'night-road' ? (visible.animal ? 'dusk' : 'night') : visible.world === 'crossing' ? crossingEnvironment(visible) : 'day'
   el('conditions').textContent = 'rain' in visible && visible.rain ? 'Kesä · vesisade · märkä tie' : time === 'night' ? 'Kesä · pimeä' : time === 'dusk' ? 'Kesä · hämärä' :
     time === 'fog' ? 'Kesä · sumu · märkä tie' : time === 'snowfall' ? 'Talvi · lumisade · luminen tie' :
     time === 'low-sun' ? 'Kesä · matala aurinko' : visible.world === 'course' && visible.cornerRun?.ruts ? 'Talvi · jäiset polanneurat' : brakingSurfaces[surface ?? 'dry'].conditions
@@ -331,6 +334,17 @@ function show(next: Mode, preloadPhysics = true) {
   }[next]
   for (const [i, id] of ['stage', 'title', 'description', 'primary'].entries()) el(id).textContent = content[i]
   path.render(next, state)
+  const editing = !!editorPreview && (next === 'ready' || next === 'result' || next === 'paused')
+  el('edit-preview').hidden = !editing
+  if (editorPreview && editing) {
+    el('exercise-picker').hidden = true
+    el('leave').hidden = false
+    el('stage').textContent = 'Skenaarioeditori · Testiajo'
+    if (next === 'ready') {
+      el('title').textContent = editorPreview.title
+      el('description').textContent = editorPreview.brief
+    }
+  }
   const dailyBrief = !!daily && (next === 'ready' || next === 'result')
   el('daily-brief').hidden = !dailyBrief
   if (dailyBrief) {
@@ -415,6 +429,7 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
 }
 
 function selectedRecording() {
+  if (editorPreview) return authoredRecording(editorPreview)
   if (daily) return dailyRecording(daily)
   const id = exam ? examStagesFor(examKind,examSeed)[exam.length].id : path.taskId ?? exercise.value
   const choice = densityPicker.value
@@ -448,6 +463,12 @@ function openDaily(challenge: DailyChallenge) {
   el('title').focus()
 }
 el('open-daily').addEventListener('click', () => openDaily(dailyChallenge()))
+createScenarioEditor(draft => {
+  editorPreview = draft
+  resetDrive()
+  show('ready')
+  el('title').focus()
+})
 examFormat.addEventListener('change',()=>{
   if(!exam || exam.length || mode!=='ready') return
   examSeed=undefined
@@ -476,13 +497,13 @@ el('ask-examiner').addEventListener('click',()=>{
   el('title').textContent='Vastaanottajan ajo-ohje'
   el('title').focus()
 })
-el('solo-mode').addEventListener('click', () => { if (exam || daily) path.openStandalone() })
+el('solo-mode').addEventListener('click', () => { if (exam || daily || editorPreview) path.openStandalone() })
 el('suggested-practice').addEventListener('click', () => {
   const suggested = el('suggested-practice').dataset.exercise
   if (mode === 'result' && suggested) path.openStandalone(suggested)
 })
 el('leave').addEventListener('click', () => {
-  if (exam || daily) { path.openStandalone(); return }
+  if (exam || daily || editorPreview) { path.openStandalone(); return }
   resetDrive()
   show('ready')
   if (el('exercise-picker').hidden) el('lesson').focus()
@@ -547,7 +568,7 @@ function openReview(sample: boolean) {
 el('review').addEventListener('click', () => openReview(false))
 el('sample').addEventListener('click', () => openReview(true))
 window.addEventListener('keydown', event => {
-  if (controls.open || issueDialog.open || event.ctrlKey || event.metaKey || event.altKey) return
+  if (controls.open || issueDialog.open || (el('scenario-editor') as HTMLDialogElement).open || event.ctrlKey || event.metaKey || event.altKey) return
   const action = controls.action(event.code)
   if (!action) return
   if (clips.active) {
@@ -930,6 +951,8 @@ function frame(time: number) {
           show('ready')
           primary.focus()
         }
+      } else if (editorPreview) {
+        show('result')
       } else {
         const task = exerciseChoices.find(item => item.id === recording.scenarioId)!
         const title = state.world === 'course' && state.braking ? `${task.title} · ${state.braking.entryKmh} km/h` : task.title

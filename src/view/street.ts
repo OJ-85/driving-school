@@ -29,11 +29,10 @@ import { roundaboutSigns } from './roundabout-signs'
 import {exitFrame,exitConfig} from '../sim/vehicle-exit'
 import { bicycle,createCycleway } from './cycleway'
 import { course, gateCones } from '../sim/practice'
-import { crossings } from '../sim/crossing'
+import { crossings, crossingEnvironment } from '../sim/crossing'
 import { nightRoad, type Species } from '../sim/night-road'
 import { wildlifeModel } from './wildlife'
 import { createSnowfall } from './snowfall'
-import { crossingConditions } from '../content/crossing-road'
 import { createFogLights } from './fog-lights'
 import { createLowSun, lowSunDirection } from './low-sun'
 import { createMistedWindows } from './condensation'
@@ -1027,7 +1026,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     const rain = 'rain' in state ? state.rain : undefined
     if (rain && !shower) shower = createRain(scene)
     shower?.update(rain,state,state.tick,view === 'driver')
-    const time = rain ? 'rain' : state.world === 'night-road' ? (state.animal ? 'dusk' : 'night') : state.world === 'crossing' ? crossingConditions(crossings.scenarios[state.crossing]) : 'day'
+    const time = rain ? 'rain' : state.world === 'night-road' ? (state.animal ? 'dusk' : 'night') : state.world === 'crossing' ? crossingEnvironment(state) : 'day'
     leadBrakeLights.visible = state.world === 'overtaking' && !!state.hardBrake && state.lead.braking
     const longSight = state.world === 'motorway' || state.world === 'rural-tour' || state.world === 'overtaking' || state.world === 'signposted'
     camera.far = longSight ? 1200 : 350
@@ -1246,7 +1245,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       person.scale.setScalar(child ? 0.76 : 1)
       person.position.set(state.walkerX, 0, crossingRoad.centerZ)
       const stride = child && state.walkerX === crossingRoad.endX ? 0
-        : Math.sin((crossingRoad.startX(variant) - state.walkerX) * 5.8) * (child ? 1.5 : 1)
+        : Math.sin((crossingRoad.startX(variant, state.authored?.pavementOffset) - state.walkerX) * 5.8) * (child ? 1.5 : 1)
       for (const { hip, shoulder, side } of limbs) {
         hip.rotation.x = side * stride * 0.38
         shoulder.rotation.x = -side * stride * 0.34

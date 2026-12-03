@@ -124,6 +124,7 @@
         <p id="filter-count" role="status"></p>
         <button id="next-pack-exercise" type="button" class="secondary" hidden></button>
         <button id="open-daily" type="button" class="secondary">Päivän haaste</button>
+        <button id="open-scenario-editor" type="button" class="secondary" aria-haspopup="dialog">Skenaarioeditori</button>
         <button id="open-signs" type="button" class="secondary" aria-haspopup="dialog">Liikennemerkit</button>
         <button id="open-clips" type="button" class="secondary" aria-controls="clip-panel">Riskiklipit</button>
         <button id="open-theory-exam" type="button" class="secondary" aria-controls="theory-exam-panel">Teorian harjoituskoe</button>
@@ -273,6 +274,7 @@
         <button id="primary" type="button">Aloita harjoitus</button>
         <button id="ask-examiner" type="button" class="secondary" hidden>Kysy ajo-ohjeesta</button>
         <button id="leave" type="button" class="secondary" hidden>Palaa harjoitusvalintaan</button>
+        <button id="edit-preview" type="button" class="secondary" hidden>Muokkaa skenaariota</button>
       </div>
       <section id="lesson-outline" aria-label="Oppitunnin eteneminen" hidden>
         <h2 id="lesson-progress"></h2>
@@ -530,7 +532,27 @@
     </details>
     <p id="media-status" role="status"></p>
   </dialog>
-  <dialog id="history" aria-labelledby="history-title">
+    <dialog id="scenario-editor" aria-labelledby="editor-title">
+      <div class="history-heading"><h2 id="editor-title">Skenaarioeditori · Koivukadun suojatie</h2>
+        <form method="dialog"><button class="secondary">Sulje</button></form>
+      </div>
+      <form id="editor-form">
+        <label>Harjoituksen nimi<input name="title" required maxlength="100"></label>
+        <label>Ajo-ohje<textarea name="brief" required maxlength="800" rows="3"></textarea></label>
+        <div class="editor-fields">
+          <label>Tilanne<select name="template"></select></label>
+          <label>Valo ja keli<select name="conditions"></select></label>
+          <label>Auton lähtönopeus (km/h)<input type="number" name="carKmh" min="0" max="50" step="any" required></label>
+          <label>Jalankulkijan nopeus (m/s)<input type="number" name="walkerSpeed" min="0.1" max="5" step="any" required></label>
+          <label>Jalankulkijan etäisyys reunakivestä (m)<input type="number" name="pavementOffset" min="0" max="2" step="any" required></label>
+        </div>
+        <button type="submit">Testaa ajoa</button>
+        <button type="submit" class="secondary" id="editor-download">Tallenna JSON-tiedosto</button>
+      </form>
+      <label>Avaa skenaariotiedosto<input type="file" id="editor-upload" accept="application/json,.json"></label>
+      <p id="editor-status" role="status"></p>
+    </dialog>
+    <dialog id="history" aria-labelledby="history-title">
     <div class="history-heading"><h2 id="history-title">Oma edistyminen</h2>
       <form method="dialog"><button class="secondary" type="submit">Sulje</button></form>
     </div>

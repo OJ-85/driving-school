@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Avaa **Skenaariot → Skenaarioeditori**, kun haluat tehdä oman Koivukadun suojatieharjoituksen. Anna sille nimi ja ajo-ohje. Valitse ylitystilanne ja keli sekä aseta auton lähtönopeus, jalankulkijan nopeus ja etäisyys reunakivestä. **Testaa ajoa** avaa esikatselun, jossa voit ajaa, lukea palautteen ja tarkastella uusintaa. **Muokkaa skenaariota** palauttaa luonnokseen. Tallenna työ JSON-tiedostoksi ennen sivun sulkemista. Saman tiedoston voi avata toisessa selaimessa.
+
 Avaa **Skenaariot → Päivän haaste** ja aja päivän harjoitus alusta loppuun ilman kirjattuja virheitä. Kaikki saavat saman harjoituksen ja lähtötilanteen. Haaste vaihtuu keskiyöllä Suomen aikaa. Voit yrittää uudelleen ja avata suorituksen myöhemmin ajohistoriasta. Virhettä edeltävästä kohdasta jatkaminen avaa tavallisen harjoituksen.
 
 Hylätyn koeajon palautteesta voit avata hylkäyssyyhyn liittyvän harjoituspaketin. Esimerkiksi suojatien vaaratilanteen jälkeen harjoittelet jalankulkijan, näkemäesteen ja tielle juoksevan lapsen kohtaamista. Harjoituksen palautteesta voit jatkaa paketin seuraavaan ajoon. Löydät paketit myös skenaarioiden **Harjoitusvalikoimasta** ja suosituksen uudelleen **Oma edistyminen → Koehistoria** -kohdasta.

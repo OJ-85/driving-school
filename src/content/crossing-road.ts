@@ -77,8 +77,8 @@ export function readCrossingRoad(network: ReturnType<typeof importJunction>, map
   // Round authored kerb-relative positions to micrometres before the deterministic walk begins.
   const walkX = (x: number) => Math.round(x*1e6)/1e6
   const endX = walkX(left - map.walkEndOffset)
-  function startX(variant: typeof file.scenarios[keyof typeof file.scenarios]) {
-    return walkX((variant.stoppedVan ? outer : right) + variant.traffic[0].pavementOffset)
+  function startX(variant: typeof file.scenarios[keyof typeof file.scenarios], offset = variant.traffic[0].pavementOffset) {
+    return walkX((variant.stoppedVan ? outer : right) + offset)
   }
   return { lane, adjacentLane, centerZ, edge, endX, startX, vanFront, open, screened }
 }

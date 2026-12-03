@@ -1,5 +1,6 @@
 import { advanceCondensation, fullMist, viewObscured, type Condensation } from './condensation'
 import { crossingConditions } from '../content/crossing-road'
+import type { AuthoredCrossing } from '../content/authored-crossing'
 import { brakingSurfaces } from '../content/braking-surfaces'
 import { crossingFile, crossingRoad } from '../content/road-scenarios'
 import { pedestrianRadius, rapierContact, type ClosePass } from './collisions'
@@ -14,6 +15,7 @@ type Rule = keyof typeof crossings.rules
 export interface CrossingState extends DriveFrame {
   world: 'crossing'
   crossing: Crossing
+  authored?: AuthoredCrossing
   glass?: Condensation
   surface?: 'snow' | 'wet'
   pedal: number
@@ -31,18 +33,24 @@ const bodyClearance = 0.9 + pedestrianRadius // Half car width plus the pedestri
 export const vanFront = crossingRoad.vanFront
 export const crossingEdge = crossingRoad.edge
 
-export function startCrossing(crossing: Crossing, seed: number): CrossingState {
+export function crossingEnvironment(frame: CrossingState) {
+  return frame.authored?.conditions ?? crossingConditions(crossings.scenarios[frame.crossing])
+}
+
+export function startCrossing(crossing: Crossing, seed: number, authored?: AuthoredCrossing): CrossingState {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
   const [walker] = crossings.scenarios[crossing].traffic
   const variant = crossings.scenarios[crossing]
-  const conditions = crossingConditions(variant)
+  const conditions = authored?.conditions ?? crossingConditions(variant)
   return {
     world: 'crossing', crossing, tick: 0, ...crossings.spawn, heading: 0,
+    ...(authored && {authored, speed:authored.carKmh / 3.6}),
     ...('coldCabin' in variant && variant.coldCabin && {speed:0,glass:{moisture:fullMist,blower:false}}),
     ...(conditions === 'fog' && {surface:'wet'}), ...(conditions === 'snowfall' && {surface:'snow'}),
     ...('childRun' in variant && {runStartedAt:null}),
     pedal: 0, brake: 0, gaze: 'forward', signal: 'off', outcome: 'driving', eventTick: null,
-    walkerX: crossingRoad.startX(crossings.scenarios[crossing]), walkSpeed: walker.speed + sample * walker.speedSpread, waitingForCar: false, stoppedBeside: false, events: [],
+    walkerX: crossingRoad.startX(variant, authored?.pavementOffset), walkSpeed: authored?.walkerSpeed ?? walker.speed + sample * walker.speedSpread,
+    waitingForCar: false, stoppedBeside: false, events: [],
   }
 }
 
