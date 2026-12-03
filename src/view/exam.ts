@@ -35,7 +35,7 @@ export function createSelfAssessment(id: string, submit: (answers: SelfAssessmen
 export function examSummary(attempt: ExamAttempt) {
   const seconds = Math.round(attempt.ticks / HZ)
   return (attempt.reason ?? 'Suoritit koko koeajon.') +
-    ' Ajoaika ' + Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' s.'
+    ' Ajoaika ' + Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' s.' + (attempt.route ? ' Reitti: '+attempt.route.description+'.' : '')
 }
 
 export function showExamGrades(body: HTMLElement, attempt: ExamAttempt) {

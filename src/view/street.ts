@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions, lightsAt, lineZ } from '../sim/intersection'
 import { signalJunction } from './junction-lights'
 import { junctionWinter, type WinterJunction } from '../content/winter-junction'
-import { ruralTour, ruralPose, ruralTraffic, ruralSection } from '../sim/rural-tour'
+import { ruralTour, ruralRoad, ruralTraffic } from '../sim/rural-tour'
 import { destinationBoard } from './destination-board'
 import { signpostedRoad, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import type { RoadStrip } from '../content/road-network'
@@ -319,10 +319,11 @@ function overtakingGround(id:string) {
   return group
 }
 
-function ruralTourGround() {
+function ruralTourGround(road:ReturnType<typeof ruralRoad>) {
+  const {pose:ruralPose,sectionAt:ruralSection,sections}=road
   const group=new T.Group(), length=384, width=ruralTour.map.width/2
   const chunks=new Map<number,T.Group>()
-  for(const s of ruralTour.map.sections) {
+  for(const s of sections) {
     const sign=ruralPose(s.at,width+1.1)
     drawSpeedSigns(group,[{...sign,limit:s.limit,yaw:-sign.heading}])
   }
@@ -337,7 +338,7 @@ function ruralTourGround() {
       }
     }
     for(let d=start;d<start+length;d+=12) {
-      const i=Math.round(d/12), village=ruralTour.map.sections[ruralSection(d)].limit<=60
+      const i=Math.round(d/12), village=sections[ruralSection(d)].limit<=60
       ribbon(d,d+12,-380,380,-.11,village ? 0x9ca87b : 0xabb17c)
       ribbon(d,d+12,-width-.7,width+.7,-.045,0x9b9985)
       ribbon(d,d+12,-width,width,0,0x566064)
@@ -384,7 +385,12 @@ function ruralTourGround() {
       chunks.set(i,chunk);group.add(chunk)
     }
   }
-  return {group,update}
+  function dispose() {
+    for(const chunk of chunks.values()) chunk.traverse(o=>{if(o instanceof T.Mesh) o.geometry.dispose()})
+    roadMaterial.dispose()
+    group.removeFromParent()
+  }
+  return {group,road,update,dispose}
 }
 
 function signpostedGround() {
@@ -979,7 +985,12 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         shoulder.rotation.x = -side * stride * 0.34
       }
     } else if (state.world === 'rural-tour') {
-      if(!tourGround) {tourGround=ruralTourGround();scene.add(tourGround.group)}
+      const road=ruralRoad(state)
+      if(tourGround?.road!==road) {
+        tourGround?.dispose()
+        tourGround=ruralTourGround(road)
+        scene.add(tourGround.group)
+      }
       tourGround.update(state.distance)
       ruralTraffic(state,530).forEach((a,i)=>showCar(i,a.x,a.z,-a.heading))
     } else if (state.world === 'signposted') {

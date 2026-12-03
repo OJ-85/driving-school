@@ -2,7 +2,7 @@ import {mkdir,writeFile} from 'node:fs/promises'
 import {prepareCollisions} from '../src/sim/collisions.ts'
 import {newRecording,startRecording,advanceSession} from '../src/sim/replay.ts'
 import {packReplay} from '../src/learning/history.ts'
-import {examPlans,finishExamStage,examVerdict} from '../src/learning/exam.ts'
+import {examStagesFor,finishExamStage,examVerdict} from '../src/learning/exam.ts'
 import {neutral} from '../src/sim/vehicle.ts'
 import driver from './full-exam-driver.ts'
 
@@ -10,8 +10,9 @@ import driver from './full-exam-driver.ts'
 const output=new URL(process.argv.includes('--preview')?'../dist/output/playwright/':'../output/playwright/',import.meta.url)
 await prepareCollisions()
 const stages=[], fixtures=[]
-for(const plan of examPlans.full) {
-  const record=newRecording(undefined,plan.id)
+const seed=61
+for(const plan of examStagesFor('full',seed)) {
+  const record=newRecording(plan.id==='koivula-rural-tour-generated-v1'?seed:undefined,plan.id)
   let state=startRecording(record)
   while(state.outcome==='driving'){
     const input={...neutral,...driver(state)}
@@ -21,8 +22,8 @@ for(const plan of examPlans.full) {
   stages.push(finishExamStage(state,record))
   fixtures.push({title:plan.title,ticks:state.tick,runs:packReplay(record).runs})
 }
-const result=examVerdict(stages,'full')
+const result=examVerdict(stages,'full',seed)
 if(!result.complete || result.reason || stages.some(s=>s.assessment.events.length)) throw Error('Reference exam did not pass cleanly')
 await mkdir(output,{recursive:true})
-await writeFile(new URL('full-exam-controls.json',output),JSON.stringify(fixtures))
+await writeFile(new URL('full-exam-controls.json',output),JSON.stringify({seed,stages:fixtures}))
 console.log('Full exam controls written for '+fixtures.length+' stages.')

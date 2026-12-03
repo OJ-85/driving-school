@@ -21,14 +21,26 @@ async root=>{
     const fixture=await page.evaluate(async()=>{
       const res=await fetch('/output/playwright/full-exam-controls.json')
       if(!res.ok) throw Error('Run scripts/full-exam-fixture.mjs before this check')
-      window.examFixtures=await res.json()
+      const {seed,stages}=await res.json()
+      window.examFixtures=stages
+      window.examRouteSeed=seed
       return window.examFixtures.map(({title})=>title)
     })
     const click=id=>page.locator('#'+id).evaluate(node=>node.click())
     const ready=()=>page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await ready();await click('exam-mode')
+    await page.evaluate(()=>{
+      const random=crypto.getRandomValues.bind(crypto)
+      crypto.getRandomValues=array=>array instanceof Uint32Array && array.length===1 ? array.fill(window.examRouteSeed-1) : random(array)
+    })
     await page.getByLabel('Koeajon pituus').selectOption('full')
     if(await page.locator('#exam-streets li').count()!==6) throw Error('Missing stages on the itinerary')
+    const leg=page.locator('#exam-streets li').nth(2)
+    const original=await leg.textContent()
+    // A repeated random draw advances to a distinct road on an explicit redraw.
+    await click('change-exam-route')
+    const selected=await leg.textContent()
+    if(original===selected || !selected.includes('Järvitie')) throw Error('Route did not change')
     const titles=[]
     for(const [index,title] of fixture.entries()){
       await ready()
@@ -76,7 +88,7 @@ async root=>{
     })
     if(await page.locator('#title').textContent()!=='Koeajo hyväksytty') throw Error(await page.locator('#exam-runs').textContent())
     const duration=await page.locator('#description').textContent()
-    if(!duration.includes('45 min')) throw Error(duration)
+    if(!duration.includes(selected) || !/Ajoaika 4[5-9] min/.test(duration)) throw Error(duration)
     const replays=page.locator('#exam-runs button')
     if(await replays.count()!==6) throw Error('Missing stage replay')
     await replays.nth(2).evaluate(node=>node.click())
@@ -88,6 +100,7 @@ async root=>{
     await page.reload()
     await click('open-history')
     await page.locator('#history-exam option').filter({hasText:'Täysi koeajo · Hyväksytty'}).waitFor({state:'attached'})
+    if(!(await page.locator('#history-exam-summary').textContent()).includes(selected)) throw Error('Archived route differs from the itinerary')
     if(audio.size!==3) throw Error('Missing rural navigation audio: '+[...audio].join(', '))
     return {duration,stages:titles,replays:6,history:true,ruralAudio:[...audio]}
   }finally{await ctx.close()}
