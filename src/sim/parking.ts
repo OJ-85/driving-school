@@ -30,6 +30,19 @@ export function parkingPosition(state:ParkingState) {
     aligned:Math.cos(state.heading-target.heading) >= Math.cos(parking.triggers.maxAlignmentDegrees*Math.PI/180)}
 }
 
+export function parkingCrosswalkPosition(state:ParkingState) {
+  const crossing = parkingRoads.get(state.scenarioId)!.crosswalk
+  if (!crossing) return
+  const halfLengthZ = 2.2*Math.abs(Math.cos(state.heading)) + 0.9*Math.abs(Math.sin(state.heading))
+  const southGap = state.z-halfLengthZ-crossing.nearZ
+  const northGap = crossing.farZ-(state.z+halfLengthZ)
+  const approach = state.x >= 0 ? southGap : northGap
+  const beyond = state.x >= 0 ? northGap : southGap
+  if (approach > 0) return {side:'before' as const,distance:approach,tooClose:approach < crossing.clearance-1e-9}
+  if (beyond > 0) return {side:'after' as const,distance:beyond,tooClose:false}
+  return {side:'on' as const,distance:0,tooClose:false}
+}
+
 export function stepParking(prev:ParkingState,input:Input): ParkingState {
   if (prev.outcome !== 'driving') return prev
   const road = parkingRoads.get(prev.scenarioId)!, tick = prev.tick+1
@@ -60,14 +73,18 @@ export function stepParking(prev:ParkingState,input:Input): ParkingState {
     record('kerb')
     state.outcome = 'collision'
   } else if (Math.abs(car.z) > Math.max(Math.abs(parking.map.bayNearZ),Math.abs(parking.map.bayFarZ))+8) {
-    record('route')
+    record(road.crosswalk ? 'curbPosition' : 'route')
     state.outcome = 'off-route'
   } else if (car.gear === 'P') {
     const {inside,aligned} = parkingPosition(state)
-    if (!inside) record('position')
-    else if (!aligned) record('alignment')
+    const crossing = parkingCrosswalkPosition(state)
+    if (crossing?.side === 'on') record('onCrosswalk')
+    else if (crossing?.tooClose) record('crosswalkGap')
+    if (!inside && crossing?.side !== 'on') record(crossing ? 'curbPosition' : 'position')
+    if (inside && !aligned) record('alignment')
     if (inside && road.reverseEntry && !state.reversedIntoSpace) record('reverse')
-    state.outcome = inside && aligned && (!road.reverseEntry || state.reversedIntoSpace) ? 'finished' : 'off-route'
+    state.outcome = inside && aligned && !crossing?.tooClose && crossing?.side !== 'on' &&
+      (!road.reverseEntry || state.reversedIntoSpace) ? 'finished' : 'off-route'
   } else if (tick >= HZ*parking.triggers.timeLimitSeconds) state.outcome = 'timeout'
   state.eventTick = state.events[0]?.tick ?? null
   return state

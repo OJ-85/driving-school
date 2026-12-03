@@ -135,6 +135,8 @@ const steeredTemplates = {
 export const steeredLessons = new Map(Array.from(roadScenarios.steeredById, ([id, { world, variant }]) =>
   [id, { ...steeredTemplates[world], id, title: variant.title, brief: variant.brief,
     place: world === 'departure' ? departureRoad.lane.street.name : steeredFiles[world].map.street,
+    ...(world === 'parking' && 'crosswalk' in variant && {scene:'Kauppakadun suojatie kaupan edustalla',
+      collision:'Osuma reunakiveen',review:'Tarkista auton lähimmän kohdan etäisyys suojatien reunaan pysäköintihetkellä.',other:''}),
     ...(world === 'cycle-turn' && variant.traffic[0]?.kind === 'scooter' && {
       other:'Sähköpotkulautailija', collision:'Osuma sähköpotkulautailijaan',
       review:'Seuraa sähköpotkulautailijaa pyörätiellä. Vertaa peili- ja katvehavaintoja käännöksen alkuun.',
@@ -241,7 +243,11 @@ export function ruralEntryCue(s:RuralEntryState,key:KeyLabel = defaultLabel) {
 }
 
 export function parkingCue(s:ParkingState,key:KeyLabel = defaultLabel) {
-  const {target,reverseEntry} = parkingRoads.get(s.scenarioId)!
+  const {target,reverseEntry,crosswalk} = parkingRoads.get(s.scenarioId)!
+  if (crosswalk) {
+    if (!s.beganTurn && s.signal !== 'right') return `Näytä oikeaa vilkkua (${key('signalRight')}) ennen siirtymistä reunaan.`
+    return `Valitse paikka kaupan edustalta. Arvioi vapaa väli ensimmäiseen raitaan. Pysäytä, pidä jarru pohjassa ja valitse P (${key('park')}).`
+  }
   const {inside,aligned} = parkingPosition(s)
   if (inside && aligned && (!reverseEntry || s.reversedIntoSpace)) return s.speed === 0
     ? `Pidä jarru pohjassa ja valitse P (${key('park')}).`

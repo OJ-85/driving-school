@@ -23,6 +23,19 @@
     "maxAlignmentDegrees": 12
   },
   "scenarios": {
+    "crosswalk": {
+      "id": "koivula-parking-crosswalk",
+      "title": "Kadunvarsipysäköinti ennen suojatietä",
+      "brief": "Pysäköi kaupan kohdalle oikean reunakiven viereen ennen suojatietä. Näytä vilkkua, arvioi etäisyys auton etuosasta suojatien alkuun ja jätä vähintään viisi metriä vapaaksi. Vahvista pysäköinti valitsemalla P.",
+      "startZ": 21,
+      "crosswalk": {"z":-9,"depth":3,"clearance":5,"shopEndZ":12.5,"curbStripWidth":2.4},
+      "sourceChecked":"2026-12-04",
+      "traffic": [],
+      "goals": {
+        "Ajoneuvon käsittely": "Pysäköit kaupan kohdalle tien suuntaisesti oikean reunakiven viereen.",
+        "Muiden huomioiminen": "Jätit suojatien ja sitä edeltävät viisi metriä vapaiksi."
+      }
+    },
     "square": {
       "id": "koivula-parking-square",
       "title": "Ruutupysäköinti",
@@ -123,10 +136,22 @@
       }
     }
   },
-  "source": "Tieliikennelaki 729/2018, 34, 36, 38 ja 48 §",
+  "source": "Tieliikennelaki 729/2018, 34, 36–38 ja 48 §",
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "sourceChecked": "2026-12-03",
   "rules": {
+    "onCrosswalk": {
+      "title":"Auto jäi suojatielle","tip":"Jätä koko suojatie vapaaksi. Valitse tässä tehtävässä paikka vähintään viisi metriä ennen suojatietä.",
+      "area":"Muiden huomioiminen","severity":"vakava virhe","section":"37 § 2 mom. 1 kohta"
+    },
+    "crosswalkGap": {
+      "title":"Suojatien eteen jäi alle viisi metriä","tip":"Mittaa vapaa väli auton suojatietä lähimmästä kohdasta ensimmäisen raidan reunaan.",
+      "area":"Muiden huomioiminen","severity":"vakava virhe","section":"37 § 2 mom. 1 kohta"
+    },
+    "curbPosition": {
+      "title":"Auto jäi tavoitellun reunapaikan ulkopuolelle","tip":"Valitse paikka kaupan kohdalla oikean reunakiven vierestä ennen suojatietä.",
+      "area":"Ajoneuvon käsittely","severity":"virhe","section":"Harjoituksen pysäköintipaikka"
+    },
     "signal": {
       "title": "Pysäköintiaie jäi näyttämättä",
       "tip": "Näytä oikeaa vilkkua ennen siirtymistä pysäköintipaikalle.",

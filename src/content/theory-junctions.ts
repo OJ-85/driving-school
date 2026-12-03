@@ -299,7 +299,7 @@ export const junctionQuestions: TextQuestion[] = [
     correct:0, explanation:'Polkupyörää taluttava henkilö on laissa jalankulkija. Talutettava pyörä ei muuta hänen asemaansa suojatiellä.',
   },
   {
-    kind:'text', ...crosswalk, id:'suojatie-jatto', section:'37 §',
+    kind:'text', driveId:'koivula-parking-crosswalk', driveGoal:'Valitse reunapaikka, josta jää vähintään viisi metriä suojatien alkuun.', id:'suojatie-jatto', section:'37 §',
     prompt:'Matkustaja pyytää jäämään pois kolme metriä ennen suojatietä. Paikalla ei ole liikenne-estettä eikä hätätilannetta. Mitä teet?',
     choices:[
       'Pysähdyn siihen, jos pidän moottorin käynnissä.',

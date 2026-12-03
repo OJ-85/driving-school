@@ -36,17 +36,18 @@ async root => {
           window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
         }
         const reverse = key==='parallel'
-        const [turn,straighten,stop] = {square:[200,392,414],angled:[201,302,442],parallel:[10,245,393]}[key]
+        const curb = key === 'crosswalk'
+        const [turn,straighten,stop] = {square:[200,392,414],angled:[201,302,442],parallel:[10,245,393],crosswalk:[60,72,unsafe ? 410 : 290]}[key]
         get('primary').click()
         window.advanceFrame()
         for (let t=0;t<stop+100 && get('review').hidden;t++) {
-          hold('KeyX',!unsafe && t===0)
+          hold('KeyX',(curb || !unsafe) && t===0)
           hold('Digit2',!unsafe && t===2)
           hold('ArrowDown',t>=stop || (reverse && t===3))
           hold('Digit6',reverse && t===3)
-          hold('ArrowUp',t>=10 && t<stop && (t<75 || t%60<(reverse?23:12)))
+          hold('ArrowUp',curb ? t>=8 && t<145 : t>=10 && t<stop && (t<75 || t%60<(reverse?23:12)))
           hold('KeyD',t>=turn && t<straighten)
-          hold('KeyA',reverse && t>=straighten && t<stop)
+          hold('KeyA',curb ? t>=92 && t<96 : reverse && t>=straighten && t<stop)
           hold('Digit5',t===stop+50)
           window.advanceFrame()
         }
@@ -72,6 +73,22 @@ async root => {
     await click('review')
     await page.getByRole('button',{name:/Tila takana jäi tarkistamatta/}).first().evaluate(node => node.click())
     if (Number(await page.locator('#timeline').inputValue())<=0) throw Error('Missing observation event on replay')
-    return {lesson:12,perpendicular:true,angled:true,parallel:true,saved:true,replayedMissedCheck:true}
+    for (const unsafe of [false,true]) {
+      await page.reload()
+      await page.getByLabel('Valitse harjoitus').selectOption('koivula-parking-crosswalk')
+      const title = await drive('crosswalk',unsafe)
+      const expected = unsafe ? 'Pysäköinnin palaute' : 'Pysäköinti onnistui'
+      if (title !== expected) throw Error(title+' '+await page.locator('#rule-events').textContent())
+      const body = await page.locator('#feedback-body').innerText()
+      if (!body.includes('m ennen suojatietä')) throw Error('Crossing measurement missing: '+body)
+      if (unsafe) {
+        await click('review')
+        await page.getByRole('button',{name:/Suojatien eteen jäi alle viisi metriä/}).first().evaluate(node => node.click())
+        if (Number(await page.locator('#timeline').inputValue())<=0) throw Error('Missing clearance event in replay')
+        const caption = (await page.locator('#timestamp').innerText()).split(' · ').at(-1)
+        if (!caption.includes('m ennen suojatietä') || !body.includes(caption)) throw Error('Replay measurement differs from parking feedback')
+      }
+    }
+    return {lesson:12,perpendicular:true,angled:true,parallel:true,saved:true,replayedMissedCheck:true,curbsideClearance:true}
   } finally {await context.close()}
 }
