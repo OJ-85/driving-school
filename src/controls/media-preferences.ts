@@ -5,8 +5,9 @@ export interface MediaPreferences {
   navigation: boolean
   instructor: boolean
   indicators: boolean
+  driving: boolean
 }
-export const defaultMedia: MediaPreferences = { graphics: 'auto', mirrors: 'standard', volume: 65, navigation: true, instructor: true, indicators: true }
+export const defaultMedia: MediaPreferences = { graphics: 'auto', mirrors: 'standard', volume: 65, navigation: true, instructor: true, indicators: true, driving: true }
 
 export function readMedia(raw: string | null): MediaPreferences {
   const result = { ...defaultMedia }
@@ -19,6 +20,7 @@ export function readMedia(raw: string | null): MediaPreferences {
     if (typeof saved.navigation === 'boolean') result.navigation = saved.navigation
     if (typeof saved.instructor === 'boolean') result.instructor = saved.instructor
     if (typeof saved.indicators === 'boolean') result.indicators = saved.indicators
+    result.driving = typeof saved.driving === 'boolean' ? saved.driving : result.navigation || result.instructor || result.indicators
   } catch { /* Invalid older data uses the default presentation. */ }
   return result
 }

@@ -9,8 +9,9 @@ import voice from '../src/content/route-voice.json'
 describe('media preferences', () => {
   it('restores volume zero, independent audio switches and manual graphics quality', () => {
     const saved = { graphics:'low', mirrors:'low', volume:0, indicators:true, navigation:false }
-    expect(readMedia(JSON.stringify({version:1, ...saved}))).toEqual({...saved, instructor:true})
-    expect(readMedia(JSON.stringify({version:1, ...saved, instructor:false}))).toEqual({...saved, instructor:false})
+    expect(readMedia(JSON.stringify({version:1, ...saved}))).toEqual({...saved, instructor:true, driving:true})
+    expect(readMedia(JSON.stringify({version:1, ...saved, instructor:false, driving:false}))).toEqual({...saved, instructor:false, driving:false})
+    expect(readMedia(JSON.stringify({version:1, instructor:false, navigation:false, indicators:false})).driving).toBe(false)
     expect(readMedia('{"version":1,"volume":105,"mirrors":false,"indicators":false}')).toEqual({...defaultMedia, indicators:false})
     expect(readMedia('{')).toEqual(defaultMedia)
     expect(readMedia('{"version":2,"volume":0}')).toEqual(defaultMedia)

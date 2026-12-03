@@ -204,7 +204,7 @@ el('retry-physics').addEventListener('click', preparePhysics)
 function show(next: Mode, preloadPhysics = true) {
   sound.stop()
   media.resetSample()
-  if (next === 'drive' && media.value.volume && (media.value.navigation || media.value.indicators || (!exam && media.value.instructor))) sound.activate()
+  if (next === 'drive' && media.value.volume && (media.value.driving || media.value.navigation || media.value.indicators || (!exam && media.value.instructor))) sound.activate()
   mode = next
   renderInstructor(next === 'drive' && !exam ? state : undefined, path.lessonNumber)
   keys.clear()

@@ -3,6 +3,7 @@ import { roundaboutNavigation, type RoundaboutVoice } from '../sim/roundabout-na
 import type { MediaPreferences } from '../controls/media-preferences'
 import { routeVoiceCue, type VoiceCue } from '../sim/exam-route'
 import { HZ } from '../sim/vehicle'
+import { roadNoise, startDrivingSounds } from './driving-sounds'
 import type { Session } from '../sim/replay'
 
 import type { InstructorCue } from '../learning/instructor'
@@ -15,6 +16,8 @@ export function createDriveAudio(settings: () => MediaPreferences) {
   let context: AudioContext | undefined
   let master: GainNode | undefined
   let speech: AudioBufferSourceNode | undefined
+  let noise: AudioBuffer | undefined
+  let driving: ReturnType<typeof startDrivingSounds> | undefined
   let revision = 0, lastBeat = -1
   let lastCue: DrivingCue | undefined
   const clips = new Map<DrivingCue, Promise<AudioBuffer>>()
@@ -38,6 +41,8 @@ export function createDriveAudio(settings: () => MediaPreferences) {
     speech = undefined
   }
   function stop() {
+    driving?.stop()
+    driving = undefined
     stopSpeech()
     lastCue = undefined
     lastBeat = -1
@@ -84,6 +89,13 @@ export function createDriveAudio(settings: () => MediaPreferences) {
     preview() { activate(); void speak('start') },
     drive(state: Session, instructor?: InstructorCue,allowNavigation=true) {
       const prefs = settings()
+      if (prefs.driving && prefs.volume && master && context?.state === 'running') {
+        driving ??= startDrivingSounds(context, master, noise ??= roadNoise(context))
+        driving.update(state, !!speech)
+      } else if (driving) {
+        driving.stop()
+        driving = undefined
+      }
       const navigation=allowNavigation && prefs.navigation && prefs.volume>0
       let cue: DrivingCue | undefined
       if (navigation && state.world==='signposted' && state.tick<7*HZ) cue=`signposted/${state.scenarioId}`
