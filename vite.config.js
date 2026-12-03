@@ -6,6 +6,7 @@ import './src/content/road-scenarios.ts'
 
 export default defineConfig({
   build: {
+    rollupOptions: { input: { index: 'index.html', instructor: 'opettaja.html' } },
     assetsInlineLimit(filePath) {
       if (filePath.endsWith('.webp')) return false
       // A missed roadside instruction affects the drive. Ship its artwork with the game code.

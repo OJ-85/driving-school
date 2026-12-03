@@ -533,6 +533,18 @@
     </section>
     <p id="history-status" role="status"></p>
     <div id="history-content" hidden>
+      <details id="share-progress">
+        <summary>Jaa edistyminen opettajalle</summary>
+        <p>Linkin saaja näkee tallennettujen ajojen määrän, osa-alueiden viimeisimmät arvosanat ja toistuvat havainnot. Linkki näyttää tilanteen luontihetkellä. Myöhemmistä ajoista voit luoda uuden linkin.</p>
+        <button type="button" class="secondary" id="create-share">Luo lukulinkki</button>
+        <div id="share-result" hidden>
+          <label for="share-url">Opettajan lukulinkki</label>
+          <input type="url" readonly id="share-url">
+          <button type="button" class="secondary" id="copy-share">Kopioi linkki</button>
+          <a id="preview-share" target="_blank" rel="noopener noreferrer">Avaa opettajan näkymä uudessa välilehdessä</a>
+          <p id="share-status" role="status"></p>
+        </div>
+      </details>
       <h3>Osa-alueiden kehitys</h3>
       <p class="history-help">Viisi viimeistä arviota osa-alueittain, vanhin vasemmalla. Avaa suoritus valitsemalla arvosana.</p>
       <table id="history-trends"><thead><tr><th>Osa-alue</th><th>Arvosanat</th><th>Keskiarvo</th></tr></thead><tbody></tbody></table>

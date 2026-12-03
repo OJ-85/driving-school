@@ -1,3 +1,5 @@
+import { summarizeProgress } from '../src/learning/share-progress'
+import { readSnapshot, snapshotFragment } from '../src/learning/instructor-snapshot'
 import { lessonEvidence } from '../src/learning/lesson-evidence'
 import { planLessons, teachingNotes } from '../src/content/instructor-plans'
 import { exerciseChoices } from '../src/view/exercises'
@@ -48,6 +50,28 @@ describe('instructor lesson plans', () => {
       { ...row, id: 'guided', lesson: 20 }]
     expect(lessonEvidence(planLessons[19], rows).recent.map(r => r.id).sort()).toEqual(['fast', 'guided'])
     expect(lessonEvidence(planLessons[15], rows).recent).toEqual([])
+  })
+})
+
+describe('shared instructor progress', () => {
+  it('shares only grades and recurring observations from the relevant windows', () => {
+    const rows = [6, 2, 4, 3, 5, 1].map(id => inspection(id, id % 2 === 0))
+    const snapshot = summarizeProgress(rows, 123)!
+    expect(snapshot).toEqual({ version: 1, created: 123, drives: 6, grades: [[], [], [], [5, 3, 5, 3, 5]],
+      observations: [{ area: 3, title: 'Lähtötarkastus jäi kesken', count: 2 }] })
+    expect(readSnapshot(snapshotFragment(snapshot))).toEqual(snapshot)
+    expect(summarizeProgress([], 123)).toBeUndefined()
+  })
+
+  it('rejects malformed, oversized, unsupported and inconsistent report links', () => {
+    const valid = summarizeProgress([inspection(1, false)], 123)!
+    for (const fragment of ['', '%', 'a', 'Z'.repeat(12001), btoa('invalid JSON')]) {
+      expect(readSnapshot(fragment)).toBeUndefined()
+    }
+    for (const change of [{ version: 2 }, { drives: 0 }, { created: 1e17 }, { grades: [[], [], [], [6]] },
+      { grades: [[], [], [], [4, 5]] }, { observations: [{ area: 0, count: 2, title: 'Havainto' }] }]) {
+      expect(readSnapshot(btoa(JSON.stringify({ ...valid, ...change })))).toBeUndefined()
+    }
   })
 })
 

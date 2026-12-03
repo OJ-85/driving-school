@@ -7,6 +7,10 @@ export function lessonEvidence(lesson: Lesson, rows: readonly DriveReport[]) {
     : lesson.tasks.some(task => task.id === row.scenarioId &&
       (task.entryKmh === undefined || task.entryKmh === row.braking?.entryKmh)))
   const recent = relevant.sort(newestFirst).slice(0, 5)
+  return { recent, recurring: recurringObservations(recent) }
+}
+
+export function recurringObservations(recent: readonly DriveReport[]) {
   const observations = new Map<string, { event: RatedEvent, reportId: string, count: number }>()
   for (const report of recent) {
     const seen = new Set<string>()
@@ -19,6 +23,5 @@ export function lessonEvidence(lesson: Lesson, rows: readonly DriveReport[]) {
       else observations.set(key, { event, reportId: report.id, count: 1 })
     }
   }
-  const recurring = [...observations.values()].filter(item => item.count > 1).sort((a, b) => b.count - a.count)
-  return { recent, recurring }
+  return [...observations.values()].filter(item => item.count > 1).sort((a, b) => b.count - a.count)
 }

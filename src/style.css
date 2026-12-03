@@ -95,7 +95,10 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 .history-sample:hover:enabled,.history-sample[aria-pressed=true]{color:white;background:#29563f}
 #history-detail{border-top:1px solid #bccbbd;margin-top:1.3rem}
 #history-drive,#plan-lesson{width:100%}
-#instructor-plans{margin:1rem 0;padding:.85rem 1rem;border:1px solid #bccbbd;border-radius:.5rem}
+#share-progress input{width:100%;box-sizing:border-box;margin:.35rem 0 .65rem}
+#share-progress label,#preview-share{display:block;margin-top:.7rem}
+#share-progress summary{cursor:pointer;font-weight:700}
+#share-progress,#instructor-plans{margin:1rem 0;padding:.85rem 1rem;border:1px solid #bccbbd;border-radius:.5rem}
 #instructor-plans summary{cursor:pointer;font-weight:700}
 #instructor-plans label,#instructor-plans dt{display:block;font-weight:600;margin:.85rem 0 .25rem}
 #instructor-plans dd{margin:0}
