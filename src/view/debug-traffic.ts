@@ -1,3 +1,4 @@
+import { busCues } from '../sim/bus-stop'
 import type { Session } from '../sim/replay'
 import { HZ, bodyPoint } from '../sim/vehicle'
 import { circulatingPose } from '../sim/roundabout-road'
@@ -55,6 +56,10 @@ export function debugTraffic(s: Session) {
       s.traffic.forEach((a,i) => car('Vastaantuleva ' + (i+1), leftTurn.map.laneX, a.z, 0, 1, a.speed, a.brakingForPlayer, a.brakingForLead))
       break
     case 'cycle-turn': car('Pyöräilijä', cycleTurn.map.trackX, s.cyclistZ, 0, -1, s.cyclistSpeed, s.yielding); break
+    case 'bus-stop':
+      add('Linja 11',s.waiting ? 'Odottaa ajokaistan vapautumista' : busCues[s.phase],{x:s.busX,z:s.busZ},
+        [{x:s.busX+2*s.busSpeed*Math.sin(s.busHeading),z:s.busZ-2*s.busSpeed*Math.cos(s.busHeading)}],s.busSpeed === 0)
+      break
     case 'lane-change': car('Viereisen kaistan auto', s.trafficX, s.trafficZ, 0, -1, s.trafficSpeed, s.trafficBraking); break
     case 'departure': car('Takaa tuleva', s.trafficX, s.trafficZ, 0, -1, s.trafficSpeed, s.trafficBraking); break
     case 'narrow-street':

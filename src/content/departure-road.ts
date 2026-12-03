@@ -1,5 +1,5 @@
 import type departureFile from './curb-departure.json'
-import { containsLanePoint, type importJunction, type RoadStrip } from './road-network'
+import { containsLanePoint, type importJunction, type importRoadNetwork, type Lane, type RoadStrip } from './road-network'
 import { requireField } from './scenario-file'
 
 export function readDepartureRoad(network: ReturnType<typeof importJunction>, mapId: string, file: typeof departureFile) {
@@ -20,6 +20,14 @@ export function readDepartureRoad(network: ReturnType<typeof importJunction>, ma
     requireField(Array.isArray(variant.traffic) && variant.traffic.every(car => car.z > spawn.z + 4.4 &&
       containsLanePoint(lane, {x:car.x - 0.9, z:car.z + 2.2}) && containsLanePoint(lane, {x:car.x + 0.9, z:car.z - 2.2})), variant.id + '.traffic')
   }
+  return northboundBay(network, lane, map.bay)
+}
+
+export function northboundBay(network: Pick<ReturnType<typeof importRoadNetwork>, 'surfaces'|'pavements'|'markings'>,
+  lane: Lane, {width, nearZ, farZ}: typeof departureFile.map.bay) {
+  const walk = network.pavements.find(p => p.lane === lane)!
+  const roadEdge = lane.start.x + lane.width/2, outerEdge = roadEdge + width
+  const start = walk.z - walk.length/2, end = walk.z + walk.length/2
   function strip(x: number, width: number, from: number, to: number): RoadStrip {
     return {x, z:(from + to)/2, width, length:to-from, heading:0}
   }

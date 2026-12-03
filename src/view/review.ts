@@ -6,6 +6,7 @@ import { showAssessment } from './assessment'
 import { reconstruct, type Recording, type Session } from '../sim/replay'
 import { gazeLabels, observationLog } from '../sim/observation'
 import { departure } from '../sim/departure'
+import { busStop } from '../sim/bus-stop'
 import { laneChange } from '../sim/lane-change'
 import { crossings } from '../sim/crossing'
 import { nightRoad } from '../sim/night-road'
@@ -166,6 +167,16 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     el('feedback-tip').textContent = ''
     source.href = crossings.url
     source.textContent = crossings.source
+    return
+  }
+  if (final.world === 'bus-stop') {
+    const clean = final.outcome === 'finished' && !final.events.length
+    el('feedback-title').textContent = clean ? 'Turvallisesti pysäkin ohi' : 'Bussipysäkin palaute'
+    el('feedback-body').textContent = clean ? 'Sovitit nopeutesi bussin liikkeeseen ja jätit sille tilaa.'
+      : 'Tarkastele bussin suuntamerkkiä ja autojen väliä uusinnassa.'
+    el('feedback-tip').textContent = ''
+    source.textContent = busStop.source
+    source.href = busStop.url
     return
   }
   if (final.world === 'lane-change') {

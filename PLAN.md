@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Kaistanvaihto ja tunti 10 (osat 4.8, 7.5, 7.6 ja 9.5).** Asemakadulla on kaksi samansuuntaista ajokaistaa. Oppija vaihtaa ensin vasemmalle ja sitten erillisessä ajossa oikealle. Arviointi seuraa vaihtosuunnan peiliä ja katvetta, vilkun ajoitusta, autojen väliä ja tavoitekaistalle päätymistä. Viereinen auto reagoi eteensä siirtyvään pelaajaan. Uusinta toistaa ohjauksen, havainnot, jarrutuksen ja mahdollisen osuman. Havainnointi- ja väliarvojen liikenneopettajatarkistus on avoin. Tunnit 11–12 käsittelevät busseja ja pysäköintiä.
+**Bussit ja pysäkit, tunti 11 (6.7, osat 7.16 ja 9.5).** Torikadun ensimmäinen ajo seuraa pysäkkisyvennykseen kääntyvää bussia. Toisessa ajossa oppija antaa pysäkiltä lähtevälle bussille tilaa. Bussin sijainti, vilkku ja odotus toistuvat ajon syötteistä. Uusinnasta voi tarkistaa väistämisvirheen tai liian lyhyen turvavälin. Väliarvojen liikenneopettajatarkistus on avoin. Tunti 12 käsittelee pysäköintiä.
+
+**Kaistanvaihto ja tunti 10 (osat 4.8, 7.5, 7.6 ja 9.5).** Asemakadulla on kaksi samansuuntaista ajokaistaa. Oppija vaihtaa ensin vasemmalle ja sitten erillisessä ajossa oikealle. Arviointi seuraa vaihtosuunnan peiliä ja katvetta, vilkun ajoitusta, autojen väliä ja tavoitekaistalle päätymistä. Viereinen auto reagoi eteensä siirtyvään pelaajaan. Uusinta toistaa ohjauksen, havainnot, jarrutuksen ja mahdollisen osuman. Havainnointi- ja väliarvojen liikenneopettajatarkistus on avoin.
 
 **Suojattu vasen käännös ja tunti 9 (5.5, 7.12 ja osa 9.5).** Kolmivaiheinen ohjelma antaa eri aikaan vihreän vasemmalle kääntyvälle, vastaantulijoille ja sivukadulle. Nuolivaloa noudattava oppija tarkistaa peilin ja katveen, näyttää vilkkua ja ohjaa itse Lehmustien oikealle kaistalle. Tunti 9 yhdistää punaisen valon, vaihtuvan keltaisen ja vasemman nuolivalon tehtävät. Opetuspolku tallentaa jokaisen puhtaan suorituksen erikseen.
 

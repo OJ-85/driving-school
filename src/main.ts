@@ -2,7 +2,7 @@ import './style.css'
 import { createSignLibrary } from './view/sign-library'
 import { createTheoryPractice } from './view/theory-practice'
 import { signImages } from './view/traffic-sign'
-import { laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, roundaboutNetwork, schoolRoad, turnRoads } from './content/road-scenarios'
+import { busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, roundaboutNetwork, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lightsAt, lineZ, type Input } from './sim/intersection'
 import { lightLabels } from './sim/traffic-lights'
 import { junctionWinter, leftViewBlocked } from './content/winter-junction'
@@ -21,6 +21,7 @@ import { brakingSurfaces, entrySpeeds, isEntrySpeed } from './content/braking-su
 import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { createCabinCheck } from './view/cabin-check'
 import { bodyPoint, type Gear, type Signal } from './sim/vehicle'
+import { busCues } from './sim/bus-stop'
 import { schoolLesson, steeredLessons, exerciseChoices, practiceLesson, junctionLesson, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
 import { createIssueReporter } from './view/issue-report'
@@ -467,6 +468,7 @@ function drivingCue(s: Session) {
   if (s.world === 'roundabout') return roundaboutCue(s, controls.label)
   if (s.world === 'course') return practiceCue(s)
   if (s.world === 'departure') return departureCue(s, controls.label)
+  if (s.world === 'bus-stop') return busCues[s.phase]
   if (s.world === 'lane-change') return laneChangeCue(s, controls.label)
   if (s.world === 'crossing') return crossingCue(s)
   const lights = lightsAt(s.junction, s.tick)
@@ -505,6 +507,7 @@ function streetAtCar(frame: Session) {
     case 'narrow-street': return narrowRoad.lane.street
     case 'school': return schoolRoad.lanes[schoolRoad.sectionAt(frame.z - 2.2)].street
     case 'departure': return departureRoad.lane.street
+    case 'bus-stop': return busRoad.lane.street
     case 'lane-change': return laneChangeRoad.street
     case 'night-road': return {name:nightRoad.map.street,limit:nightRoad.map.limit}
     case 'crossing': return crossingRoad.lane.street

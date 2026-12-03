@@ -78,6 +78,11 @@ const steeredTemplates = {
     finished: 'Esteet sivuutettu', collision: 'Osuma Pihlajakadulla',
     review: 'Vertaa vastaantulevan sijaintia esteeseen ja tarkista oman autosi sivuvara.', other: 'Vastaantuleva auto',
   },
+  'bus-stop': {
+    kind:'Bussipysäkki', area:'Keskusta', scene:'Torikadun pysäkkisyvennys',
+    finished:'Pysäkki ohitettu', collision:'Osuma linja-autoon',
+    review:'Seuraa bussin suuntamerkkiä, ajolinjaa ja etäisyyttä omaan autoon.', other:'Linja 11',
+  },
   'lane-change': {
     kind:'Kaistanvaihto', area:'Keskusta', scene:'Asemakadun kaksi samansuuntaista kaistaa',
     finished:'Kaistanvaihto suoritettu', collision:'Osuma kaistanvaihdossa',
