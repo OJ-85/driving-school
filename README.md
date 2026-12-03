@@ -1,5 +1,7 @@
 # Ajovuoro
 
+**Riskiklipit** sisältää seitsemän ajoa. Neljässä niistä ohje kertoo, mikä havainto ajoitetaan. Voit esimerkiksi merkitä hetken, jolloin jalankulkija tulee näkyviin pakettiauton takaa. Palautteen **Näytä havaintohetki** ja **Näytä oma havainto** auttavat vertaamaan ajankohtia. Samoista ajoista on kysymykset teoriaharjoituksessa.
+
 Teoriaharjoituksen 15 liikennetilannekuvaa on otettu pelin ohjaamosta. Katso kuvasta esimerkiksi pysäytysviivaa, oikeaa sivupeiliä tai nopeusmittaria ennen kyllä/ei-vastausta. Kuvan sanallisen kuvauksen voi avata kysymyksen alta. Kuvat näkyvät myös selaimessa, jossa 3D-ajo ei ole käytettävissä.
 
 Nopeutta ja keliä käsittelevät teoriakysymykset yhdistävät pysähtymismatkan, turvavälin, pidon ja valojen käytön käytännön ajoharjoituksiin. Pysähtymismatkan laskutehtävien palautteesta pääset samaan Liikenneturvan laskuriin, johon jarrutusradan vertailu perustuu.

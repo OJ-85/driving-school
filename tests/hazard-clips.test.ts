@@ -2,9 +2,16 @@ import { beforeAll,describe,expect,it } from 'vitest'
 import { clipFrames,clipResult,hazardClips } from '../src/learning/hazard-clips'
 import { prepareCollisions } from '../src/sim/collisions'
 import { nightRoad } from '../src/sim/night-road'
+import { crossingRoad } from '../src/content/road-scenarios'
 import { childrenAt } from '../src/sim/school-zone'
 
 beforeAll(prepareCollisions)
+
+function cueFrames(id: string) {
+  const clip = hazardClips.find(entry => entry.id === id)!
+  const frames = clipFrames(clip), index = clip.onset - clip.start
+  return {before:frames[index-1], at:frames[index], end:frames.at(-1)!}
+}
 
 describe('timed hazard recognition',() => {
   it.each(hazardClips)('scores the first and last eligible frame of $title on its trimmed clock',clip => {
@@ -14,6 +21,40 @@ describe('timed hazard recognition',() => {
     expect(frames[0].tick).toBe(clip.start)
     expect(frames[last+1].tick).toBe(clip.deadline+1)
     expect(frames.at(-1)!.tick).toBe(clip.runs.reduce((ticks,run) => ticks+run.ticks,0))
+  })
+  it('starts the dusk cue as the pedestrian crosses the kerb and the driver is already braking',() => {
+    const {before,at,end} = cueFrames('suojatie-ilta-1')
+    if (before.world !== 'crossing' || at.world !== 'crossing') throw Error('Wrong crossing')
+    expect(before.walkerX).toBeGreaterThan(crossingRoad.open.right)
+    expect(at.walkerX).toBeLessThanOrEqual(crossingRoad.open.right)
+    expect(at.brake).toBeGreaterThan(0)
+    expect(end.speed).toBe(0)
+    expect(end.z-2.2).toBeGreaterThan(crossingRoad.edge)
+  })
+  it('stops beside the van while the screened pedestrian continues across the learner’s lane',() => {
+    const {at,end} = cueFrames('suojatie-pakettiauto-1')
+    if (at.world !== 'crossing' || end.world !== 'crossing') throw Error('Wrong crossing')
+    expect(at.walkerX).toBeGreaterThan(crossingRoad.open.right)
+    expect(end.stoppedBeside).toBe(true)
+    expect(end.speed).toBe(0)
+    expect(end.walkerX).toBeLessThan(crossingRoad.open.right)
+    expect(end.events).toHaveLength(0)
+  })
+  it('shows the moving cyclist alongside the stopped car when the driver looks right',() => {
+    const {before,at,end} = cueFrames('lehmustie-oikea-1')
+    if (at.world !== 'cycle-turn' || end.world !== 'cycle-turn') throw Error('Wrong turn')
+    expect([before.gaze,at.gaze,at.signal,at.speed]).toEqual(['forward','right','right',0])
+    expect(Math.abs(at.z-at.cyclistZ)).toBeLessThan(2.2)
+    expect(end.cyclistZ).toBeLessThan(at.cyclistZ)
+    expect(end.yielding).toBe(false)
+  })
+  it('returns to the approaching second car after the lead car passes the waiting driver',() => {
+    const {before,at} = cueFrames('lehmustie-vasen-1')
+    if (at.world !== 'left-turn') throw Error('Wrong turn')
+    expect([before.gaze,at.gaze,at.signal,at.speed]).toEqual(['left','forward','left',0])
+    expect(at.traffic[0].z-2.2).toBeGreaterThan(at.z+2.2)
+    expect(at.traffic[1].z+2.2).toBeLessThan(at.z-2.2)
+    expect(at.traffic[1].speed).toBeGreaterThan(0)
   })
   it('starts the school cue on the first frame that a child walks toward the road',() => {
     const clip = hazardClips.find(c => c.scenarioId === 'koivula-school-zone')!
