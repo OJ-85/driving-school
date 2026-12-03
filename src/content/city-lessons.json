@@ -4,5 +4,11 @@
     "goal": "Tunnista oman ajosuuntasi opastin, arvioi pysähtymismahdollisuus ja ryhmity vasenta käännöstä varten.",
     "summary": "Noudatit pysäytysviivaa punaisella, arvioit vaihtuvan valon ja käännyit nuolivalolla Lehmustien oikealle kaistalle.",
     "tasks": ["koivula-signals-red", "koivula-signals-amber", "koivula-protected-left"]
+  },
+  {
+    "number": 10, "title": "Kaistanvaihto keskustassa",
+    "goal": "Havainnoi viereisen kaistan liikennettä, näytä vilkkua ja sovita sivuttaissiirtymä vapaaseen väliin.",
+    "summary": "Vaihdoit kaistaa molempiin suuntiin, tarkistit vaihtosuunnan peilin ja katveen kummallakin ajolla ja annoit viereisen auton jatkaa esteettä.",
+    "tasks": ["koivula-lane-change-left", "koivula-lane-change-right"]
   }
 ]

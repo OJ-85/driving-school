@@ -1,0 +1,126 @@
+{
+  "formatVersion": 1,
+  "map": {
+    "id": "koivula-lane-change",
+    "street": "Asemakatu",
+    "laneWidth": 3.8,
+    "southZ": 145,
+    "northZ": -145,
+    "pavementWidth": 2.4,
+    "limit": 40
+  },
+  "weather": "summer-dry",
+  "seed": 85,
+  "spawn": {
+    "x": 1.9,
+    "z": 38,
+    "speed": 6
+  },
+  "triggers": {
+    "finishZ": -38,
+    "timeLimitSeconds": 60,
+    "observationSeconds": 5,
+    "signalLeadSeconds": 0.5
+  },
+  "scenarios": {
+    "left": {
+      "id": "koivula-lane-change-left",
+      "title": "Kaistanvaihto vasemmalle",
+      "brief": "Aja yksisuuntaista Asemakatua. Vaihda vasemmalle kaistalle ennen maalikohtaa. Viereistä kaistaa lähestyy nopeampi auto takaa. Tarkista peili ja katve ja osoita aikeesi vilkulla.",
+      "targetLane": "left",
+      "traffic": [
+        {
+          "kind": "car",
+          "z": 47,
+          "speed": 10.4,
+          "spawnSpread": 1.2
+        }
+      ],
+      "goals": {
+        "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit vaihtosuunnan peilin ja katveen ennen siirtymistä.",
+        "Muiden huomioiminen": "Näytit vilkkua ja jätit tilaa viereisellä kaistalla ajavalle.",
+        "Ajoneuvon käsittely": "Suoristit auton tavoitekaistalle ennen maalikohtaa."
+      }
+    },
+    "right": {
+      "id": "koivula-lane-change-right",
+      "title": "Kaistanvaihto oikealle",
+      "brief": "Aja yksisuuntaista Asemakatua. Vaihda oikealle kaistalle ennen maalikohtaa. Viereisellä kaistalla kulkee auto katveen tuntumassa. Tarkista peili ja katve ja osoita aikeesi vilkulla.",
+      "targetLane": "right",
+      "traffic": [
+        {
+          "kind": "car",
+          "z": 40.5,
+          "speed": 9.6,
+          "spawnSpread": 1.2
+        }
+      ],
+      "goals": {
+        "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit vaihtosuunnan peilin ja katveen ennen siirtymistä.",
+        "Muiden huomioiminen": "Näytit vilkkua ja jätit tilaa viereisellä kaistalla ajavalle.",
+        "Ajoneuvon käsittely": "Suoristit auton tavoitekaistalle ennen maalikohtaa."
+      }
+    }
+  },
+  "source": "Tieliikennelaki 729/2018, 20, 35 ja 48 §",
+  "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
+  "sourceChecked": "2026-12-03",
+  "rules": {
+    "mirror": {
+      "title": "Sivupeili jäi tarkistamatta",
+      "tip": "Tarkista vaihtosuunnan sivupeili ennen sivulle siirtymistä.",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "severity": "virhe",
+      "section": "35 § ja harjoituksen havainnointitavoite"
+    },
+    "shoulder": {
+      "title": "Katve jäi tarkistamatta",
+      "tip": "Katso vaihtosuunnan olan yli juuri ennen siirtymistä.",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "severity": "virhe",
+      "section": "35 § ja harjoituksen havainnointitavoite"
+    },
+    "signal": {
+      "title": "Suuntamerkin ajoitus kaistanvaihdossa",
+      "tip": "Näytä vaihtosuunnan vilkkua ennen siirtymistä ja pidä se päällä vaihdon ajan.",
+      "area": "Muiden huomioiminen",
+      "severity": "virhe",
+      "section": "48 §"
+    },
+    "rear": {
+      "title": "Viereisen kaistan auto joutui jarruttamaan",
+      "tip": "Anna takaa lähestyvän auton ohittaa ennen kaistanvaihtoa.",
+      "area": "Muiden huomioiminen",
+      "severity": "vakava virhe",
+      "section": "35 §"
+    },
+    "front": {
+      "title": "Liityit liian lähelle edellä ajavaa",
+      "tip": "Jätä riittävä väli myös sen auton taakse, jonka kaistalle siirryt.",
+      "area": "Muiden huomioiminen",
+      "severity": "virhe",
+      "section": "20 ja 35 §"
+    },
+    "contact": {
+      "title": "Osuma viereisen kaistan autoon",
+      "tip": "Varmista ennen siirtymistä, että auton sivulla on tilaa.",
+      "area": "Muiden huomioiminen",
+      "severity": "vaaratilanne",
+      "section": "35 §"
+    },
+    "kerb": {
+      "title": "Osuma reunakiveen",
+      "tip": "Suorista auto ennen ajoradan reunaa.",
+      "area": "Ajoneuvon käsittely",
+      "severity": "vakava virhe",
+      "section": "Harjoituksen ajolinja"
+    },
+    "missed": {
+      "title": "Ajo ei päättynyt tavoitekaistalle",
+      "tip": "Siirry ohjeen mukaiselle kaistalle ja suorista auto ennen maalikohtaa.",
+      "area": "Ajoneuvon käsittely",
+      "severity": "virhe",
+      "section": "Harjoituksen tavoitekaista"
+    }
+  }
+}

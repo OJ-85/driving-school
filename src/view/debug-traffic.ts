@@ -55,6 +55,7 @@ export function debugTraffic(s: Session) {
       s.traffic.forEach((a,i) => car('Vastaantuleva ' + (i+1), leftTurn.map.laneX, a.z, 0, 1, a.speed, a.brakingForPlayer, a.brakingForLead))
       break
     case 'cycle-turn': car('Pyöräilijä', cycleTurn.map.trackX, s.cyclistZ, 0, -1, s.cyclistSpeed, s.yielding); break
+    case 'lane-change': car('Viereisen kaistan auto', s.trafficX, s.trafficZ, 0, -1, s.trafficSpeed, s.trafficBraking); break
     case 'departure': car('Takaa tuleva', s.trafficX, s.trafficZ, 0, -1, s.trafficSpeed, s.trafficBraking); break
     case 'narrow-street':
       car('Vastaantuleva', s.oncomingX, s.oncomingZ, 0, 1, s.oncomingSpeed, s.braking)

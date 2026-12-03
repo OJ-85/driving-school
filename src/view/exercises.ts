@@ -11,6 +11,7 @@ import { lightLabels, protectedTurnLights } from '../sim/traffic-lights'
 import type { CycleTurnState } from '../sim/cycle-turn'
 import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } from '../sim/crossing'
 import type { DepartureState } from '../sim/departure'
+import { changeSteering, laneChange, type LaneChangeState } from '../sim/lane-change'
 
 import { schoolText, schoolZone, type SchoolVariant } from '../sim/school-zone'
 import { defaultLabel, type KeyLabel } from '../controls/bindings'
@@ -76,6 +77,11 @@ const steeredTemplates = {
     scene: 'Kapea Pihlajakatu ja kolme pysäköityä autoa',
     finished: 'Esteet sivuutettu', collision: 'Osuma Pihlajakadulla',
     review: 'Vertaa vastaantulevan sijaintia esteeseen ja tarkista oman autosi sivuvara.', other: 'Vastaantuleva auto',
+  },
+  'lane-change': {
+    kind:'Kaistanvaihto', area:'Keskusta', scene:'Asemakadun kaksi samansuuntaista kaistaa',
+    finished:'Kaistanvaihto suoritettu', collision:'Osuma kaistanvaihdossa',
+    review:'Tarkastele sivupeilin ja katveen tarkistuksia sekä autojen väliä siirtymisen aikana.', other:'Viereisen kaistan auto',
   },
   departure: {
     kind: 'Liikkeellelähtö', area: 'Asuntoalue',
@@ -193,6 +199,20 @@ export function narrowStreetCue(s: NarrowStreetState, key: KeyLabel = defaultLab
   const approach = sign === 'B3' ? 'B3: varmista, että vastaantuleva antaa tilaa.' : sign === 'B4' ? 'B4: tarkista, että ehdit sivuuttaa esteen turvallisesti.' : 'Tie vapaa.'
   if (!s.movedOut) return guide + ' ' + approach + ` Tarkista vasen peili (${key('mirror-left')}) ja katve (${key('shoulder-left')}) ja näytä vasenta vilkkua (${key('signalLeft')}).`
   return guide + ' Pidä sivuvaraa pysäköityihin autoihin.'
+}
+
+export function laneChangeCue(s: LaneChangeState, key: KeyLabel = defaultLabel) {
+  const side = s.target === 'left' ? 'vasen' : 'oikea'
+  const distance = Math.max(0, Math.ceil(s.z-laneChange.triggers.finishZ))
+  if (s.phase === 'approach' && s.signal !== s.target) {
+    const mirror = key(s.target === 'left' ? 'mirror-left' : 'mirror-right')
+    const shoulder = key(s.target === 'left' ? 'shoulder-left' : 'shoulder-right')
+    const signal = key(s.target === 'left' ? 'signalLeft' : 'signalRight')
+    return `Tarkista ${side} sivupeili (${mirror}) ja katve (${shoulder}). Näytä ${side} vilkku (${signal}) ja valitse turvallinen väli.`
+  }
+  const steer = changeSteering(s)
+  const guide = steer < 0 ? `Ohjaa vasemmalle (${key('steerLeft')}).` : steer > 0 ? `Ohjaa oikealle (${key('steerRight')}).` : 'Vapauta ohjaus.'
+  return guide + (s.phase === 'settled' ? ' Pysy tavoitekaistalla.' : ' Siirry vasta, kun viereisellä kaistalla on tilaa.') + ' Maaliin ' + distance + ' m.'
 }
 
 export function departureCue(s: DepartureState, key: KeyLabel = defaultLabel) {

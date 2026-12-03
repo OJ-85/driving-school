@@ -8,10 +8,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions, lightsAt, lineZ } from '../sim/intersection'
 import { signalJunction } from './junction-lights'
 import { junctionWinter, type WinterJunction } from '../content/winter-junction'
-import { crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
+import { laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import type { RoadStrip } from '../content/road-network'
 import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
+import { laneChange } from '../sim/lane-change'
 import { protectedTurnLights } from '../sim/traffic-lights'
 import { schoolZone, childrenAt } from '../sim/school-zone'
 import { roundabout, circulatingPose } from '../sim/roundabout-road'
@@ -554,6 +555,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let priorityGround: T.Group | undefined
   const winterGrounds = new Map<WinterJunction,T.Group>()
   let curbStreet: T.Group | undefined
+  let stationStreet: T.Group | undefined
   const practiceLayouts = new Map<string, T.Group>()
   let roundGround: T.Group | undefined
   let narrowGround: ReturnType<typeof narrowStreetGround> | undefined
@@ -781,6 +783,14 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         hip.rotation.x = side * stride * 0.38
         shoulder.rotation.x = -side * stride * 0.34
       }
+    } else if (state.world === 'lane-change') {
+      if (!stationStreet) {
+        stationStreet = makeWorld(laneChangeRoad)
+        for (const side of [-1,1]) box(stationStreet,0x378465,side*(laneChange.map.laneWidth+0.45),0.7,laneChange.triggers.finishZ,0.2,1.4,0.2)
+        drawSpeedSigns(stationStreet,[{x:laneChange.map.laneWidth+0.6,z:laneChange.spawn.z-12,limit:laneChange.map.limit}])
+        scene.add(stationStreet)
+      }
+      showCar(0,state.trafficX,state.trafficZ,0)
     } else if (state.world === 'departure') {
       if (!curbStreet) {
         curbStreet = makeWorld(departureRoad)
@@ -803,6 +813,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     }
     for (const [key, ground] of practiceLayouts) ground.visible = key === layoutKey
     if (curbStreet) curbStreet.visible = state.world === 'departure'
+    if (stationStreet) stationStreet.visible = state.world === 'lane-change'
     const blink = state.tick % 40 < 20
     lamps[0].visible = blink && state.signal === 'left'
     lamps[1].visible = blink && state.signal === 'right'
@@ -825,14 +836,14 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       camera.fov = 51
       camera.up.set(0, 0, -1)
       const centerZ = state.world === 'school' ? state.z - 7 : state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
-      const point = state.world === 'night-road' ? {x:state.x,z:state.z-14} :
+      const point = state.world === 'lane-change' ? state : state.world === 'night-road' ? {x:state.x,z:state.z-14} :
         state.world === 'exam-road' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
       camera.position.set(point.x, Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), point.z)
       camera.lookAt(point.x, 0, point.z)
     } else {
       camera.fov = 44
       const distance = Math.max(1, 1.45 / camera.aspect)
-      const centerZ = state.world === 'night-road' ? state.z-20 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
+      const centerZ = state.world === 'lane-change' ? state.z-6 : state.world === 'night-road' ? state.z-20 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
       const centerX = cornering ? -5 : 6
       camera.position.set(centerX + 30 * distance, 34 * distance, centerZ + 37 * distance)
       camera.lookAt(centerX, 0.6, centerZ)

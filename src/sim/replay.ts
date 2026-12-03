@@ -5,6 +5,7 @@ import { courseFile } from '../content/course-scenarios'
 import { isEntrySpeed, type EntrySpeed } from '../content/braking-surfaces'
 import { startPractice, stepPractice, type PracticeState } from './practice'
 import { startDeparture, stepDeparture, type DepartureState } from './departure'
+import { startLaneChange, stepLaneChange, type LaneChangeState } from './lane-change'
 
 import { crossings, startCrossing, stepCrossing, type CrossingState } from './crossing'
 
@@ -23,7 +24,7 @@ import { startRoad, stepRoad, type RouteState } from './exam-route'
 
 import { startNight, stepNight, nightRoad, type NightState } from './night-road'
 
-export type Session = State | PracticeState | DepartureState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState | NightState
+export type Session = State | PracticeState | DepartureState | LaneChangeState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState | NightState
 function defaultSeed(id: string) {
   if (roadScenarios.nightById.has(id)) return nightRoad.seed
   if (roadScenarios.examById.has(id)) return examFile.seed
@@ -53,6 +54,7 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
   const steered = roadScenarios.steeredById.get(id)
   switch (steered?.world) {
     case 'departure': return startDeparture(steered.variant)
+    case 'lane-change': return startLaneChange(seed,steered.variant)
     case 'cycle-turn': return startCycleTurn(seed, steered.variant)
     case 'left-turn': return startLeftTurn(seed, steered.variant)
     case 'roundabout': return startRoundabout(seed, steered.variant)
@@ -73,6 +75,7 @@ export function advanceSession(state: Session, input: Input, version: Recording[
   if (state.world === 'cycle-turn') return stepCycleTurn(state, input, version)
   if (state.world === 'crossing') return stepCrossing(state, input, version >= 3, version >= 9)
   if (state.world === 'departure') return stepDeparture(state, input, version)
+  if (state.world === 'lane-change') return stepLaneChange(state,input)
   return state.world === 'course' ? stepPractice(state, input, vehicleVersion) : step(state, input, version >= 3, version >= 10)
 }
 

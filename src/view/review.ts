@@ -6,6 +6,7 @@ import { showAssessment } from './assessment'
 import { reconstruct, type Recording, type Session } from '../sim/replay'
 import { gazeLabels, observationLog } from '../sim/observation'
 import { departure } from '../sim/departure'
+import { laneChange } from '../sim/lane-change'
 import { crossings } from '../sim/crossing'
 import { nightRoad } from '../sim/night-road'
 import { cycleTurn } from '../sim/cycle-turn'
@@ -165,6 +166,16 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     el('feedback-tip').textContent = ''
     source.href = crossings.url
     source.textContent = crossings.source
+    return
+  }
+  if (final.world === 'lane-change') {
+    const clean = final.outcome === 'finished' && !final.events.length
+    el('feedback-title').textContent = clean ? 'Turvallinen kaistanvaihto' : 'Kaistanvaihdon palaute'
+    el('feedback-body').textContent = clean ? 'Tarkistit peilin ja katveen, näytit vilkkua ja vaihdoit kaistaa turvalliseen väliin.'
+      : 'Tarkista uusinnasta autojen väli, suuntamerkki sekä peili- ja katvehavainnot siirtymisen alussa.'
+    el('feedback-tip').textContent = ''
+    source.textContent = laneChange.source
+    source.href = laneChange.url
     return
   }
   if (final.world === 'departure') {
