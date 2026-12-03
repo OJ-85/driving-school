@@ -76,7 +76,7 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
   if (course) return startPractice(course.key,undefined,seed)
   throw new Error('Tuntematon skenaario.')
 }
-export function advanceSession(state: Session, input: Input, version: Recording['version'] = 10): Session {
+export function advanceSession(state: Session, input: Input, version: Recording['version'] = 12): Session {
   if (state.world === 'night-road') return stepNight(state,input)
   if (state.world === 'exam-road') return stepRoad(state, input, version)
   const vehicleVersion = version === 1 ? 1 : 2
@@ -98,7 +98,7 @@ export function advanceSession(state: Session, input: Input, version: Recording[
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
   entryKmh?: EntrySpeed
   trafficDensity?: TrafficDensity
   scenarioId: string
@@ -109,7 +109,6 @@ export interface Recording {
 const vehicleScenarios = new Set([...Array.from(roadScenarios.courseById).filter(([, entry]) => entry.task !== 'inspection').map(([id]) => id),
   ...roadScenarios.steeredById.keys()])
 const trafficJunctions = new Set(Object.values(junctions).filter(j => j.traffic.length).map(j => j.id))
-const pedestrianScenarios = new Set([...roadScenarios.crossingById.keys(), ...roadScenarios.examById.keys()])
 
 export function newRecording(seed?: number, scenarioId = scenario.id, density?: TrafficDensity, entryKmh?: EntrySpeed): Recording {
   if (entryKmh !== undefined) {
@@ -122,8 +121,9 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
     return {version:10,scenarioId,seed:seed ?? defaultSeed(scenarioId),trafficDensity:density,inputs:[]}
   }
   if (roadScenarios.nightById.has(scenarioId)) return {version:11,scenarioId,seed:seed ?? nightRoad.seed,inputs:[]}
+  if (roadScenarios.examById.has(scenarioId)) return {version:12,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
   const world = roadScenarios.steeredById.get(scenarioId)?.world
-  const version = pedestrianScenarios.has(scenarioId) ? 9 : world === 'departure' ? 5 : world === 'cycle-turn' || world === 'left-turn' ? 7 : trafficJunctions.has(scenarioId) ? 10 : vehicleScenarios.has(scenarioId) ? 2 : 1
+  const version = roadScenarios.crossingById.has(scenarioId) ? 9 : world === 'departure' ? 5 : world === 'cycle-turn' || world === 'left-turn' ? 7 : trafficJunctions.has(scenarioId) ? 10 : vehicleScenarios.has(scenarioId) ? 2 : 1
   return { version, scenarioId, seed: seed ?? defaultSeed(scenarioId), inputs: [] }
 }
 
@@ -132,11 +132,12 @@ export function needsCollisionEngine(version: Recording['version']) {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 11
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 12
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown}) {
   if (!supportedReplayVersion(record.version)) throw new Error('Tuntematon uusintaversio tai skenaario.')
+  if(record.version===12 && !roadScenarios.examById.has(record.scenarioId)) throw Error('Uusintaversio 12 vaatii koereitin.')
   if ((record.version === 11) !== roadScenarios.nightById.has(record.scenarioId)) throw new Error('Pimeän maantien uusinta vaatii version 11.')
   if (record.version === 8) {
     const course = roadScenarios.courseById.get(record.scenarioId)

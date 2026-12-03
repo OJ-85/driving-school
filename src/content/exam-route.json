@@ -177,8 +177,8 @@
     "standard": {
       "id": "koivula-exam-route",
       "title": "Koivulan koereitti",
-      "brief": "Aja Koivukadulta varikolle. Seuraa päätietä ja liikennemerkkejä. Pysähdy varikon keltaiseen ruutuun ja peruuta sitten siniseen ruutuun.",
-      "overview": "Tarkasta auto ja aja Koivulan läpi varikolle. Asuntoalueen reitti on {distance} km ja kestää noin 15 minuuttia. Lopuksi peruutat ruutuun. Saat yhteisen palautteen ajon jälkeen. Vaaratilanne keskeyttää ajon.",
+      "brief": "Aja Koivukadulta varikolle. Seuraa päätietä ja liikennemerkkejä. Pysähdy varikon keltaiseen ruutuun ja peruuta sitten siniseen ruutuun ja poistu autosta turvallisesti.",
+      "overview": "Tarkasta auto ja aja Koivulan läpi varikolle. Asuntoalueen reitti on {distance} km ja kestää noin 15 minuuttia. Lopuksi peruutat ruutuun ja poistut autosta. Saat yhteisen palautteen ajon jälkeen. Vaaratilanne keskeyttää ajon.",
       "traffic": {
         "pedestrians": [
           {

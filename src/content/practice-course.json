@@ -160,6 +160,17 @@
       },
       "summary": "Valmistelit ohjaamon ja teit ajokuntoa koskevat päätökset havaintojen perusteella."
     },
+    "exit": {
+      "id": "course-safe-exit", "title": "Turvallinen autosta poistuminen",
+      "brief": "Auto on pysäköity P-asentoon. Varmista auto, tarkista kuljettajan puoleinen liikenne ja poistu turvallisesti.",
+      "task": "exit", "startAt": "reverseBay", "traffic": [],
+      "goals": {
+        "Oman toiminnan hallinta": "Varmistit auton ennen poistumista.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit peilin ja katveen ennen oven avaamista.",
+        "Muiden huomioiminen": "Jätit pyöräilijälle vapaan kulun."
+      },
+      "summary": "Varmistit auton ja poistuit häiritsemättä muuta liikennettä."
+    },
     "stop": {
       "id": "course-start-stop",
       "title": "Liikkeellelähtö ja pysähtyminen",

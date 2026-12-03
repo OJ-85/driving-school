@@ -21,7 +21,8 @@ import { protectedTurnLights } from '../sim/traffic-lights'
 import { schoolZone, childrenAt } from '../sim/school-zone'
 import { roundabout, circulatingPose } from '../sim/roundabout-road'
 import { roundaboutSigns } from './roundabout-signs'
-import { createCycleway } from './cycleway'
+import {exitFrame,exitConfig} from '../sim/vehicle-exit'
+import { bicycle,createCycleway } from './cycleway'
 import { course, gateCones } from '../sim/practice'
 import { crossings } from '../sim/crossing'
 import { nightRoad } from '../sim/night-road'
@@ -75,6 +76,25 @@ function car(color: number) {
     }
   }
   return group
+}
+
+function parkedExitModels() {
+  const group=new T.Group(), door=new T.Group(), {bike,legs}=bicycle()
+  // Hinge at the front of the driver's door. Positive local z points behind the car.
+  door.position.set(-.91,0,-.8)
+  door.rotation.y=-1
+  box(door,0xdf9a36,0,.68,.57,.07,.48,1.14)
+  box(door,0x456372,0,1.08,.57,.045,.36,1.08)
+  const {person}=pedestrian()
+  person.position.set(-1.65,0,-.4)
+  group.add(bike,door,person)
+  return {group,update(z:number,opened:boolean,left:boolean) {
+    door.visible=opened && !left
+    person.visible=left
+    bike.visible=z> -24
+    bike.position.set(exitConfig.cyclist.lateral,0,z)
+    for(const {leg,side} of legs) leg.rotation.x=side*Math.sin(z*2.5)*.36
+  }}
 }
 
 function cityBus() {
@@ -785,6 +805,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const { person, limbs } = pedestrian()
   scene.add(person)
   scene.add(sun, sun.target, street)
+  let exitModels:ReturnType<typeof parkedExitModels>|undefined
   const player = car(0xdf9a36)
   const lamps = [-1, 1].map(side => {
     const pair = new T.Group()
@@ -1087,6 +1108,14 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     const blink = state.tick % 40 < 20
     lamps[0].visible = blink && state.signal === 'left'
     lamps[1].visible = blink && state.signal === 'right'
+    const currentExit=exitFrame(state)
+    if(currentExit){
+      if(!exitModels){exitModels=parkedExitModels();scene.add(exitModels.group)}
+      exitModels.group.position.set(state.x,0,state.z)
+      exitModels.group.rotation.y=-state.heading
+      exitModels.update(currentExit.z,currentExit.exit.openedAt!==null,currentExit.exit.leftAt!==null)
+    }
+    if(exitModels) exitModels.group.visible=!!currentExit
     player.position.set(state.x, 0, state.z)
     player.rotation.y = -state.heading
     player.visible = view !== 'driver'
@@ -1108,7 +1137,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       const centerZ = state.world === 'school' ? state.z - 7 : state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
       const point = state.world === 'parking' ? parkingRoads.get(state.scenarioId)!.target : state.world === 'lane-change' || state.world === 'bus-stop' ? state : state.world === 'night-road' ? {x:state.x,z:state.z-14} :
         state.world === 'exam-road' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'signposted' || state.world === 'rural-tour' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
-      camera.position.set(point.x, state.world === 'parking' ? Math.max(23,28/camera.aspect) : Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), point.z)
+      camera.position.set(point.x, currentExit ? Math.max(14,17/camera.aspect) : state.world === 'parking' ? Math.max(23,28/camera.aspect) : Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), point.z)
       camera.lookAt(point.x, 0, point.z)
     } else {
       camera.fov = 44

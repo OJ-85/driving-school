@@ -1,0 +1,11 @@
+{
+  "source": "Tieliikennelaki 41 §",
+  "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729#sec_41",
+  "cyclist": {"speed":3.6,"lateral":-1.55,"startBehind":11,"spread":4,"clearAt":-2.4,"reactionSeconds":1.8},
+  "lookSeconds":5,
+  "rules":{
+    "look":{"title":"Ovi avattiin tarkistamatta liikennettä","tip":"Tarkista vasen sivupeili ja vasen katve juuri ennen oven avaamista.","section":"Autosta poistumisen havainnointi","area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe"},
+    "traffic":{"title":"Ovi esti pyöräilijän ohituksen","tip":"Pidä ovi kiinni, kunnes pyöräilijä on ohittanut oven.","section":"Tieliikennelaki 41 §","area":"Muiden huomioiminen","severity":"vaaratilanne"},
+    "secure":{"title":"Auto jäi varmistamatta","tip":"Kytke tämän auton seisontajarru ja sammuta moottori ennen poistumista.","section":"Harjoitusauton pysäköinti","area":"Oman toiminnan hallinta","severity":"vakava virhe"}
+  }
+}

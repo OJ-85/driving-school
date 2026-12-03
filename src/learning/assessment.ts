@@ -9,6 +9,7 @@ import type { ClosePass } from '../sim/collisions'
 import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
 import { departure } from '../sim/departure'
+import {exitConfig} from '../sim/vehicle-exit'
 import { technicalChecks } from '../content/technical-checks'
 import { inspectionReading } from '../sim/technical-inspection'
 import { ruralTour,ruralRoad } from '../sim/rural-tour'
@@ -110,6 +111,7 @@ export function eventsFor(s: Session): RatedEvent[] {
     }
     case 'course': {
       const events: RatedEvent[] = []
+      for(const event of s.exit?.events ?? []) events.push(rated(event.tick,exitConfig.rules[event.rule]))
       if (s.uncheckedReverseTick !== null) events.push(courseEvent(s.uncheckedReverseTick, 'Peruutus alkoi ilman tarkistuksia',
         'Tarkista peili ja katso olan yli ennen kuin auto liikkuu taaksepäin.', anticipation, 'virhe'))
       if (s.contact) events.push(courseEvent(s.tick, s.contact === 'cone' ? 'Osuma kartioon' : 'Osuma radan reunaan',
@@ -175,6 +177,7 @@ function completedSkills(s: Session): Strengths {
 function suggestedPractice(s: Session, area: Area) {
   if (s.world === 'night-road') return nightRoad.scenarios[s.variant].id
   if (s.world === 'school') return schoolZone.scenarios[s.variant].id
+  if(s.world==='exam-road' && s.parking?.exit?.events.some(e=>exitConfig.rules[e.rule].area===area)) return drills.exit.id
   if (s.world === 'course' && s.cabin.technical) return drills.technical.id
   if (s.world === 'course' && s.drill !== 'combined') return drills[s.variant].id
   if (s.world === 'crossing') return crossings.scenarios[s.crossing].id

@@ -1,3 +1,4 @@
+import {exitConfig} from '../sim/vehicle-exit'
 import { inspectionSource,technicalChecks } from '../content/technical-checks'
 import { inspectionReading } from '../sim/technical-inspection'
 import { lightLabels } from '../sim/traffic-lights'
@@ -70,6 +71,16 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     el('feedback-tip').textContent = 'Uusinnan havaintovalikosta voit siirtyä valojen vaihtoon ja kirjattuun havaintoon.'
     source.href = nightRoad.url
     source.textContent = nightRoad.source
+    return
+  }
+  const parked=final.world==='course'?final:final.world==='exam-road'?final.parking:null
+  if(parked?.exit){
+    const exit=parked.exit
+    el('feedback-title').textContent=exit.leftAt!==null?'Poistuit autosta':final.outcome==='danger'?'Ovi esti pyöräilijän kulun':'Poistuminen jäi kesken'
+    el('feedback-body').textContent=exit.events.length?exit.events.map(e=>exitConfig.rules[e.rule].title+'. '+exitConfig.rules[e.rule].tip).join(' '):
+      exit.leftAt!==null?drills.exit.summary:'Tarkasta auton tila ja sivulla kulkeva liikenne.'
+    el('feedback-tip').textContent=final.world==='exam-road'?'Ajomatka '+(final.distance/1000).toLocaleString('fi',{maximumFractionDigits:2})+' km.':''
+    source.textContent=exitConfig.source;source.href=exitConfig.url;source.hidden=false
     return
   }
   if (final.world === 'exam-road') {
@@ -400,6 +411,15 @@ export function createReview(redraw: () => void) {
       assessment = savedReport ?? assess(end)
       const checks = observationLog(frames).map(({tick,gaze}) => ({tick,label:gazeLabels[gaze] as string}))
       observations.labels![0].textContent=end.world==='course' && end.cabin.technical ? 'Havainnot ja tarkastuspäätökset' : 'Katsehavainnot'
+      const parked=end.world==='course'?end:end.world==='exam-road'?end.parking:null
+      if(parked?.exit){
+        observations.labels![0].textContent='Havainnot ja autosta poistuminen'
+        const offset=end.tick-parked.tick
+        const {openedAt,leftAt}=parked.exit
+        if(openedAt!==null) checks.push({tick:offset+openedAt,label:'Kuljettajan ovi avattiin'})
+        if(leftAt!==null) checks.push({tick:offset+leftAt,label:'Autosta poistuttiin'})
+        checks.sort((a,b)=>a.tick-b.tick)
+      }
       if(end.world==='course' && end.cabin.technical){
         for(const c of end.cabin.technical) if(c.answer) {
           checks.push({tick:c.answer.tick,label:technicalChecks[c.topic].name+' · '+(c.answer.hold?'korjattava':'hyväksytty ajoon')})

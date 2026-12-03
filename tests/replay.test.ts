@@ -34,7 +34,7 @@ it.each([
   { id: 'koivula-stopped-at-crossing', brakeAt: 0, brakeTicks: 34, oldTick: 330, newTick: 331 },
   { id: 'koivula-exam-route', brakeAt: 100, brakeTicks: 18, oldTick: 414, newTick: 415 },
 ])('restores the original pedestrian contact time for each archive version of $id', ({id, brakeAt, brakeTicks, oldTick, newTick}) => {
-  expect(newRecording(85, id).version).toBe(9)
+  expect(newRecording(85, id).version).toBe(id==='koivula-exam-route'?12:9)
   const gas = { ...neutral, gas: true }
   for (const version of [1, 2, 3] as const) {
     const tick = version === 3 ? newTick : oldTick

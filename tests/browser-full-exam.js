@@ -70,7 +70,15 @@ async page => {
         const d = Number(byId('trip').textContent.replace(/\D/g,''))
         const speed = Number(byId('speed').textContent)/3.6
         streets.add(byId('place').textContent)
-        if (!byId('gear').hidden) {
+        if(!byId('vehicle-exit').hidden){
+          pedals(false,false)
+          const cabin=action=>{document.querySelector('[data-cabin="'+action+'"]').click();frame()}
+          cabin('parking-brake');cabin('stop-engine')
+          key('Digit1',true)
+          for(let wait=0;wait<45;wait++) frame()
+          key('Digit1',false);tap('KeyQ')
+          cabin('open-driver-door');cabin('leave-vehicle')
+        } else if (!byId('gear').hidden) {
           if (parkingFrames === 0) { gas = brake = false; tap('Digit2'); tap('KeyE') }
           parkingFrames++
           if (byId('gear').textContent === 'D') {

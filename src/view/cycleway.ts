@@ -13,7 +13,7 @@ function tube(parent: T.Group, a: T.Vector3, b: T.Vector3, radius: number, color
   parent.add(mesh)
 }
 
-function bicycle() {
+export function bicycle() {
   const bike = new T.Group()
   const blue = 0x377cab, dark = 0x283335
   const rear = point(0, 0.35, 0.56), front = point(0, 0.35, -0.56)
