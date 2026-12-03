@@ -1,4 +1,5 @@
 import { learnerAchievements } from '../src/learning/achievements'
+import { finlandIds, finlandPack, finlandProgress } from '../src/content/finland-pack'
 import { lessons, taskKey } from '../src/learning/lessons'
 import { summarizeProgress } from '../src/learning/share-progress'
 import { readSnapshot, snapshotFragment } from '../src/learning/instructor-snapshot'
@@ -22,6 +23,23 @@ function inspection(id: number, complete: boolean): DriveReport {
   s = stepPractice(s, { ...neutral, cabin: 'finish' })
   return { ...driveReport(s, 'course-inspection', 'Lähtötarkastus', 1), id: String(id), endedAt: id }
 }
+
+describe('Finland scenario pack', () => {
+  it('offers twenty distinct playable exercises across the three settings', () => {
+    expect(finlandPack.map(group => Object.keys(group.sections).length)).toEqual([7, 7, 6])
+    expect(finlandIds).toHaveLength(20)
+    for (const id of finlandIds) expect(exerciseChoices.some(item => item.id === id)).toBe(true)
+  })
+
+  it('resumes at the first missing clean finish using existing guided and solo reports', () => {
+    const clean = inspection(1, true)
+    const completed = finlandIds.map(scenarioId => ({ ...clean, scenarioId }))
+    const rows = [clean, completed[0], completed[0], { ...completed[1], outcome: 'timeout' as const },
+      { ...inspection(2, false), scenarioId: finlandIds[1] }, { ...completed[3], lesson: undefined }]
+    expect(finlandProgress(rows)).toEqual({completed: 2, next: finlandIds[1]})
+    expect(finlandProgress(completed)).toEqual({completed: 20, next: undefined})
+  })
+})
 
 describe('instructor lesson plans', () => {
   it('covers the syllabus and connects every listed task to a playable exercise', () => {

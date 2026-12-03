@@ -18,7 +18,18 @@ async root => {
     const entries = [['dry','kuiva',30],['wet','märkä',30],['snow','luminen',30],['ice','jäinen',30],
       ['ice','jäinen',20],['ice','jäinen',50]]
     for (const [surface,condition,entryKmh] of entries) {
+      if (surface === 'ice' && entryKmh === 30) {
+        await page.locator('#exercise-pack').selectOption('finland')
+        const sizes = await page.locator('#exercise optgroup').evaluateAll(groups => groups.map(g => g.children.length))
+        if (sizes.join(',') !== '7,7,6') throw Error('Incomplete Finland scenario pack')
+        await page.locator('#exercise-filters summary').evaluate(b => b.click())
+        await page.locator('#exercise-topic').selectOption('Kaarreharjoitus')
+        if (await page.locator('#exercise').inputValue() !== 'course-corner-ruts') throw Error('Filter escaped the pack')
+        await page.locator('#clear-filters').evaluate(b => b.click())
+      }
       await page.getByLabel('Valitse harjoitus').selectOption('course-braking-' + surface)
+      if (surface === 'ice' && !((await page.locator('#pack-source').getAttribute('href')) ?? '').endsWith('#sec_5'))
+        throw Error('Missing ice braking law reference')
       const entry = page.getByLabel('Lähtönopeus', {exact:true})
       await entry.selectOption(String(entryKmh))
       if (!(await page.locator('#description').innerText()).includes(entryKmh + ' km/h')) throw Error('Wrong entry speed in briefing')
@@ -56,6 +67,19 @@ async root => {
     await page.reload()
     await page.getByRole('button',{name:'Edistyminen',exact:true}).evaluate(b => b.click())
     await page.locator('#history-replay').waitFor()
+    if (!(await page.locator('#finland-progress-title').innerText()).includes('1/20'))
+      throw Error('Repeated ice drives should count once after reload')
+    await page.locator('#finland-progress-title').evaluate(b => b.click())
+    await page.locator('#continue-finland').evaluate(b => b.click())
+    if (await page.locator('#exercise-pack').inputValue() !== 'finland' || await page.locator('#exercise').inputValue() !== 'koivula-tram-crossing')
+      throw Error('History did not resume the Finland pack')
+    await page.locator('#guided-mode').evaluate(b => b.click())
+    if (!(await page.locator('#title').innerText()).includes('Ajoasento') || !(await page.locator('#exercise-picker').isHidden()))
+      throw Error('Pack interfered with the first guided lesson')
+    await page.locator('#solo-mode').evaluate(b => b.click())
+    if (await page.locator('#exercise').inputValue() !== 'koivula-tram-crossing')
+      throw Error('Leaving the guided lesson lost the selected pack exercise')
+    await page.locator('#open-history').evaluate(b => b.click())
     await page.locator('#history-replay').evaluate(b => b.click())
     await page.locator('#stage').filter({hasText:'Tallennettu uusinta'}).waitFor()
     if (!(await page.locator('#title').innerText()).includes('50 km/h') ||
