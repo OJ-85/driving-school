@@ -3,7 +3,7 @@ import { prepareCollisions } from '../src/sim/collisions'
 import { crossings, crossingEdge, startCrossing, stepCrossing, vanFront, type Crossing, type CrossingState } from '../src/sim/crossing'
 import { neutral, type Input } from '../src/sim/vehicle'
 import { authoredRecording, newRecording, reconstruct, startRecording } from '../src/sim/replay'
-import { crossingDraft, readAuthoredCrossing } from '../src/content/authored-crossing'
+import { crossingDraft, readAuthoredScenario } from '../src/content/authored-scenario'
 import { playRecording } from '../src/sim/headless'
 import { packReplay } from '../src/learning/history'
 
@@ -44,7 +44,7 @@ describe('Koivukadun suojatie', () => {
   it('rejects unknown templates, invalid motion and mismatched recordings', () => {
     const draft = crossingDraft('walking')
     for (const change of [{formatVersion:2},{template:'constructor'},{conditions:'unknown'},{brief:' '},
-      {carKmh:NaN},{walkerSpeed:-1},{pavementOffset:3}]) expect(() => readAuthoredCrossing({...draft,...change})).toThrow()
+      {carKmh:NaN},{walkerSpeed:-1},{pavementOffset:3}]) expect(() => readAuthoredScenario({...draft,...change})).toThrow()
     const record = authoredRecording(draft)
     expect(() => startRecording({...record,scenarioId:'koivula-stop'})).toThrow()
     expect(() => startRecording({...record,version:9})).toThrow()

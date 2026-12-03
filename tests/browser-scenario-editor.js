@@ -42,6 +42,39 @@ async root => {
     await button('Palaa harjoitusvalintaan').click()
     await button('Edistyminen').click()
     await page.locator('#history-status').filter({hasText:'Ajohistoria on tyhjä'}).waitFor()
-    return {exported:exported.suggestedFilename(),imported:true,preview:true,replay:true,isolatedHistory:true}
+    await page.reload()
+    await button('Skenaarioeditori').click()
+    const template = form.getByRole('combobox',{name:'Tilanne',exact:true})
+    await template.selectOption('junction-empty')
+    if (await form.getByLabel('Risteävän liikenteen määrä').isVisible() ||
+      await form.getByLabel('Jalankulkijan nopeus').isVisible()) throw Error('Empty junction has irrelevant controls')
+    await template.selectOption('junction-stop')
+    await form.getByLabel('Harjoituksen nimi').fill('Oma STOP')
+    await form.getByLabel('Risteävän liikenteen määrä').selectOption('busy')
+    await form.getByLabel('Liikenteen siemen').fill('311')
+    await form.getByLabel('Auton lähtönopeus').fill('36')
+    const junctionDownload = page.waitForEvent('download')
+    await button('Tallenna JSON-tiedosto').click()
+    const junction = await junctionDownload
+    await page.reload()
+    await button('Skenaarioeditori').click()
+    await page.locator('#editor-upload').setInputFiles(await junction.path())
+    await page.locator('#editor-status').filter({hasText:'Avattu · Oma STOP'}).waitFor()
+    if (await template.inputValue() !== 'junction-stop' || await form.getByLabel('Liikenteen siemen').inputValue() !== '311' ||
+      await form.getByLabel('Risteävän liikenteen määrä').inputValue() !== 'busy') throw Error('Junction import lost its traffic settings')
+    await button('Testaa ajoa').click()
+    await page.locator('#title').filter({hasText:'Oma STOP'}).waitFor()
+    await button('Aloita harjoitus').click()
+    await page.keyboard.down('ArrowUp')
+    await button('Katso uusinta').waitFor()
+    await page.keyboard.up('ArrowUp')
+    if (!(await page.locator('#rule-events').innerText()).includes('Pysäytysviiva ylittyi pysähtymättä')) throw Error('STOP feedback missing')
+    await button('Katso uusinta').click()
+    await page.locator('#timeline').waitFor()
+    await button('Palaa palautteeseen').click()
+    await button('Palaa harjoitusvalintaan').click()
+    await button('Edistyminen').click()
+    await page.locator('#history-status').filter({hasText:'Ajohistoria on tyhjä'}).waitFor()
+    return {crossing:exported.suggestedFilename(),junction:junction.suggestedFilename(),imported:true,replay:true,isolatedHistory:true}
   } finally {await context.close()}
 }

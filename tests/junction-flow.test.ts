@@ -1,7 +1,8 @@
 import { beforeAll, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
 import { HZ, junctions, neutral, start, step, type State } from '../src/sim/intersection'
-import { newRecording, reconstruct, startRecording } from '../src/sim/replay'
+import { authoredRecording, newRecording, reconstruct, startRecording } from '../src/sim/replay'
+import { junctionDraft, readAuthoredScenario, type JunctionTemplate } from '../src/content/authored-scenario'
 import { packReplay, unpackReplay } from '../src/learning/history'
 import { eventsFor } from '../src/learning/assessment'
 import { playRecording } from '../src/sim/headless'
@@ -10,6 +11,37 @@ import { debugTraffic } from '../src/view/debug-traffic'
 beforeAll(prepareCollisions)
 const wait = {...neutral,brake:true}
 const go = {...neutral,gas:true}
+
+it.each(Object.keys(junctions) as JunctionTemplate[])('opens the %s editor template with its original actors and rules', key => {
+  const draft = junctionDraft(key)
+  const frame = startRecording(authoredRecording(draft))
+  const original = start(draft.seed,key)
+  expect(frame.speed).toBeCloseTo(original.speed,12)
+  expect({...frame,speed:original.speed}).toEqual(original)
+})
+
+it('reproduces an edited STOP junction from a portable draft and a packed recording', async () => {
+  const draft = {...junctionDraft('stop'), density:'busy' as const, seed:311, carKmh:36, title:'Oma STOP'}
+  const record = authoredRecording(readAuthoredScenario(JSON.parse(JSON.stringify(draft))))
+  draft.seed = 0
+  let state = startRecording(record) as State
+  expect(state).toEqual({...start(311,'stop','busy'),speed:10})
+  while (state.outcome === 'driving') {
+    record.inputs.push(go)
+    state = step(state,go)
+  }
+  expect(state.events.some(event => event.rule === 'stop')).toBe(true)
+  expect(reconstruct(record).at(-1)).toEqual(state)
+  expect((await playRecording(JSON.parse(JSON.stringify(packReplay(record))))).state).toEqual(state)
+  for (const metadata of [{seed:0},{scenarioId:junctions.right.id},{version:15},{authored:undefined},{trafficDensity:'quiet'}])
+    expect(() => startRecording({...record,...metadata})).toThrow()
+})
+
+it('rejects invalid authored junction parameters before starting a drive', () => {
+  const draft = junctionDraft('empty')
+  for (const change of [{seed:0.5},{seed:-1},{seed:2**32},{density:'busy'},{density:'invalid'},{carKmh:44},{template:'constructor'}])
+    expect(() => readAuthoredScenario({...draft,...change})).toThrow()
+})
 
 it('spawns sustained, seeded traffic on both sides, frees renderer slots and preserves gaps in the queue', () => {
   function sample(density: 'quiet'|'busy', seed: number) {
