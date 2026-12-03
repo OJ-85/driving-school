@@ -35,6 +35,7 @@ import { createDriveHistory } from './view/drive-history'
 import { createExamHistory } from './view/exam-history'
 import { isCheck } from './sim/observation'
 import type { Action } from './controls/bindings'
+import { createGamepad } from './controls/gamepad'
 import { createSettings } from './view/settings'
 import { setupDataControls } from './view/data-controls'
 import { createInstructor } from './view/instructor'
@@ -55,6 +56,8 @@ const speed = el('speed')
 const cockpit = el('cockpit')
 const instrument = document.querySelector<HTMLElement>('.instrument')!
 const keys = new Set<Action>()
+const pollGamepad = createGamepad(() => navigator.getGamepads(), message => { el('gamepad-status').textContent = message })
+let padBrake = 0
 let mode: Mode = 'ready'
 const media = createMediaSettings(() => { sound.volume(); dirty = true })
 const sound = createDriveAudio(() => media.value)
@@ -112,7 +115,7 @@ const path = createLessonPath(exerciseChoices, id => {
   show('ready')
 })
 const gears: Partial<Record<Action, Gear>> = { park: 'P', reverse: 'R', neutral: 'N', drive: 'D' }
-let pendingGear: { gear: Gear, brake: boolean } | undefined
+let pendingGear: { gear: Gear, brake: Input['brake'] } | undefined
 let pendingSignal: Signal | undefined
 let pendingBeam: boolean | undefined
 let pendingSighting = false
@@ -445,19 +448,21 @@ window.addEventListener('keydown', event => {
   const gear = gears[action]
   if (!('gear' in state) && (gear || action === 'steerLeft' || action === 'steerRight')) return
   event.preventDefault()
+  if (!event.repeat) pressDriveAction(action)
+})
+function pressDriveAction(action: Action) {
+  const gear = gears[action]
   if (action === 'headlights' || action === 'spotHazard') {
-    if (state.world !== 'night-road' || event.repeat) return
+    if (state.world !== 'night-road') return
     if (action === 'headlights') pendingBeam = !(pendingBeam ?? state.highBeam)
     else pendingSighting = true
   } else if (action === 'signalLeft' || action === 'signalRight') {
-    if (!event.repeat) {
-      const request = action === 'signalLeft' ? 'left' : 'right'
-      pendingSignal = (pendingSignal ?? state.signal) === request ? 'off' : request
-    }
+    const request = action === 'signalLeft' ? 'left' : 'right'
+    pendingSignal = (pendingSignal ?? state.signal) === request ? 'off' : request
   } else if (gear) {
-    if (!event.repeat) pendingGear = { gear, brake: keys.has('brake') }
+    if ('gear' in state) pendingGear = { gear, brake: keys.has('brake') || padBrake || false }
   } else keys.add(action)
-})
+}
 window.addEventListener('keyup', event => {
   const action = controls.action(event.code)
   if (action) keys.delete(action)
@@ -614,15 +619,23 @@ function instruments(frame: Session) {
   indicator.classList.toggle('lit', frame.tick % 40 < 20)
 }
 function frame(time: number) {
+  const pad = pollGamepad()
+  padBrake = pad.brake
+  if (pad.disconnected && mode === 'drive') show('paused')
+  else if (pad.actions.length && !document.hidden && !document.querySelector('dialog[open]')) {
+    if (pad.actions.includes('pause') && (mode === 'drive' || mode === 'paused')) show(mode === 'drive' ? 'paused' : 'drive')
+    else if (mode === 'drive') pad.actions.forEach(pressDriveAction)
+  }
   const elapsed = last ? Math.min((time - last) / 1000, 0.15) : 0
   if (mode === 'drive') {
     media.sample(last ? (time - last) / 1000 : 0)
     accumulator += elapsed
     const input: Input = {
-      gas: keys.has('gas'), brake: keys.has('brake'),
-      look: 0,
+      gas: keys.has('gas') || pad.gas || false, brake: keys.has('brake') || pad.brake || false,
+      look: pad.look, check: pad.check,
     }
-    if ('gear' in state) input.steer = (Number(keys.has('steerRight')) - Number(keys.has('steerLeft'))) as -1 | 0 | 1
+    if ('gear' in state) input.steer = keys.has('steerRight') || keys.has('steerLeft')
+      ? Number(keys.has('steerRight')) - Number(keys.has('steerLeft')) : pad.steer
     // The most recently pressed observation key wins while it is held.
     for (const key of keys) {
       if (isCheck(key) || key === 'lookLeft' || key === 'lookRight') {
