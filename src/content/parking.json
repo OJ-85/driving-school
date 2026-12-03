@@ -24,6 +24,13 @@
     "maxAlignmentDegrees": 12
   },
   "scenarios": {
+    "junction": {
+      "id":"koivula-parking-junction","title":"Pysäköinti T-risteyksen lähellä",
+      "brief":"Pajakatu liittyy Kauppakatuun vasemmalta. Valitse pysäköintipaikka Kauppakadun oikeasta reunasta kulmatalon läheltä, joko ennen sivukatua tai sen jälkeen. Arvioi sivukadun ajoradan reunojen ajatellut jatkot. Näytä vilkkua, pysähdy ja vahvista paikkasi P-asennolla.",
+      "startZ":25,"traffic":[],"sourceChecked":"2026-12-04",
+      "junction":{"street":"Pajakatu","z":0,"width":6,"length":64,"clearance":5,"curbWidth":2.4,"curbFromZ":20,"curbToZ":-21},
+      "goals":{"Ajoneuvon käsittely":"Pysäköit tien suuntaisesti oikean reunakiven viereen.","Muiden huomioiminen":"Jätit risteyksen ja viiden metrin alueen sen kummallakin puolella vapaiksi."}
+    },
     "passenger": {
       "id":"koivula-stop-passenger","title":"Matkustajan jättäminen merkkien mukaan",
       "brief":"Matkustaja jää kyydistä kaupan kohdalla ja jatkat heti matkaa. Lue oikean reunan merkit ja valitse paikka lyhyelle pysähdykselle. Näytä oikeaa vilkkua, pysähdy reunaan ja vahvista matkustajan jättö valitsemalla P.",
@@ -153,6 +160,14 @@
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "sourceChecked": "2026-12-03",
   "rules": {
+    "junctionArea": {
+      "title":"Auto ulottui risteykseen","tip":"Jatka sivukadun molempia ajoradan reunoja mielessäsi kadun yli. Niiden välinen osa kuuluu risteykseen myös yhtenäisen reunakiven puolella.",
+      "area":"Muiden huomioiminen","severity":"vakava virhe","section":"37 § 2 mom. 2 kohta"
+    },
+    "junctionGap": {
+      "title":"Etäisyys risteykseen jäi alle viiteen metriin","tip":"Jätä koko auton ja lähimmän risteävän ajoradan reunan tai sen ajatellun jatkon väliin vähintään viisi metriä myös risteyksen jälkeen.",
+      "area":"Muiden huomioiminen","severity":"vakava virhe","section":"37 § 2 mom. 2 kohta"
+    },
     "noStopping": {
       "title":"Pysähdyit pysäyttämiskiellon alueelle","tip":"Aja C37-merkin ohi pysähtymättä tässä esteettömässä tilanteessa. Myös lyhyt matkustajan jättö vaatii sallitun pysähtymispaikan.",
       "area":"Muiden huomioiminen","severity":"virhe","section":"Tieliikennelaki, liite 3.3, C37"

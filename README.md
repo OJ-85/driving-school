@@ -2,6 +2,8 @@
 
 Kauppakadulla voit harjoitella samaa katuosuutta kahdella eri tehtävällä. Valitse **Matkustajan jättäminen merkkien mukaan** tai **Pysäköintipaikka kauppakäynnille**. Lue merkit, valitse reunapaikka ja vahvista tehtävän mukainen pysähdys P-asennolla. Uusinnan aikajana näyttää auton kohdalla vaikuttavan merkin.
 
+Harjoituksessa **Pysäköinti T-risteyksen lähellä** voit pysäköidä Kauppakadun oikeaan reunaan ennen sivukatua tai sen jälkeen. Vahvista paikkasi jarru pohjassa P-asennolla. Uusinnan yläkamerasta näet, mistä viiden metrin väli mitataan.
+
 Harjoituksessa **Kadunvarsipysäköinti ennen suojatietä** valitset pysäköintipaikan Kauppakadun kaupan edustalta. P-asennon jälkeen palaute näyttää auton etäisyyden suojatiehen. Mahdollisen virheen voi avata uusinnassa pysäköintihetkelle.
 
 Avaa **Skenaariot → Skenaarioeditori**, kun haluat tehdä oman ajoharjoituksen. Valitse tilanne, kirjoita nimi ja ajo-ohje sekä aseta auton lähtönopeus. Suojatiellä voit säätää keliä, jalankulkijan nopeutta ja etäisyyttä reunakivestä. Risteyksessä liikenteen siemen määrää liikkujien lähtötilanteen. Voit myös vaihtaa risteävän autoliikenteen määrää sitä tukevissa tilanteissa.

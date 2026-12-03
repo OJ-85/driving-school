@@ -1,6 +1,6 @@
 import { beforeAll, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
-import { parking, parkingCrosswalkPosition, parkingPosition, parkingSignAt, startParking, stepParking } from '../src/sim/parking'
+import { parking, parkingCrosswalkPosition, parkingJunctionPosition, parkingPosition, parkingSignAt, startParking, stepParking } from '../src/sim/parking'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { neutral, type Input } from '../src/sim/vehicle'
 import { assess } from '../src/learning/assessment'
@@ -9,6 +9,47 @@ import { packReplay } from '../src/learning/history'
 import { playRecording } from '../src/sim/headless'
 
 beforeAll(prepareCollisions)
+
+it.each([
+  [215,'before',undefined], [250,'before','junctionGap'], [340,'in','junctionArea'],
+  [430,'after','junctionGap'], [500,'after',undefined],
+] as const)('drives to a T-junction parking choice at tick %i and reproduces its clearance',async (stop,side,rule) => {
+  const variant = parking.scenarios.junction
+  let state = startParking(variant)
+  const recording = newRecording(85,variant.id)
+  while (state.outcome === 'driving') {
+    const t = state.tick
+    const input:Input = {...neutral,gas:t >= 8 && t < 185,
+      steer:t >= 60 && t < 72 ? 1 : t >= 92 && t < (stop === 215 ? 96 : 98) ? -1 : 0,brake:t >= stop}
+    if (t === 0) input.signal = 'right'
+    if (t >= stop && !state.speed) input.selectGear = 'P'
+    recording.inputs.push(input)
+    state = stepParking(state,input)
+  }
+  expect(state).toMatchObject({outcome:rule ? 'off-route' : 'finished',gear:'P'})
+  expect(parkingJunctionPosition(state)).toMatchObject({side,tooClose:!!rule})
+  expect(state.events.map(event => event.rule)).toEqual(rule ? [rule] : [])
+  expect((await playRecording(packReplay(recording))).state).toEqual(state)
+  expect(reconstruct(recording).at(-1)).toEqual(state)
+})
+
+it('measures five metres from either extended edge to the nearest corner and keeps the opposite kerb continuous',() => {
+  const variant = parking.scenarios.junction
+  const {junction} = variant
+  const start = {...startParking(variant),x:2.55,beganTurn:true}
+  const commit:Input = {...neutral,brake:true,selectGear:'P'}
+  for (const direction of [-1,1]) {
+    const z = junction.z+direction*(junction.width/2+5+2.2)
+    expect(stepParking({...start,z},commit)).toMatchObject({outcome:'finished',events:[]})
+    const angled = {...start,z,heading:0.1}
+    expect(stepParking(angled,commit).events.map(e => e.rule)).toEqual(['junctionGap'])
+    expect(stepParking(angled,{...neutral,brake:true})).toMatchObject({outcome:'driving',events:[]})
+  }
+  const west = {...start,x:-parking.map.roadHalfWidth-7.2,z:junction.z,heading:-Math.PI/2}
+  expect(parkingJunctionPosition(west)).toMatchObject({side:'side-street',tooClose:false})
+  expect(stepParking({...west,x:-parking.map.roadHalfWidth},neutral).outcome).toBe('driving')
+  expect(stepParking({...start,x:parking.map.roadHalfWidth,z:junction.z},neutral).outcome).toBe('collision')
+})
 
 it.each([
   ['passenger',250,'C37','noStopping'],['passenger',305,'C38',undefined],['passenger',420,'E2',undefined],

@@ -43,6 +43,18 @@ export function parkingCrosswalkPosition(state:ParkingState) {
   return {side:'on' as const,distance:0,tooClose:false}
 }
 
+export function parkingJunctionPosition(state:ParkingState) {
+  const {junction,outerEdge} = parkingRoads.get(state.scenarioId)!
+  if (!junction) return
+  const {across,along} = parkingExtents(state,{x:state.x,z:state.z,heading:0})
+  const sideGap = -outerEdge-state.x-across
+  const beforeGap = state.z-along-(junction.z+junction.width/2)
+  const afterGap = junction.z-junction.width/2-(state.z+along)
+  const distance = Math.max(0,sideGap,beforeGap,afterGap)
+  const side = distance === 0 ? 'in' : distance === sideGap ? 'side-street' : distance === beforeGap ? 'before' : 'after'
+  return {side,distance,tooClose:distance < junction.clearance-1e-9}
+}
+
 export function parkingSignAt(state:ParkingState) {
   const signs = parkingRoads.get(state.scenarioId)!.signedCurb
   if (!signs) return
@@ -85,21 +97,24 @@ export function stepParking(prev:ParkingState,input:Input): ParkingState {
   } else if (kerbs.get(prev.scenarioId)!(car)) {
     record('kerb')
     state.outcome = 'collision'
-  } else if (Math.abs(car.z) > Math.max(Math.abs(parking.map.bayNearZ),Math.abs(parking.map.bayFarZ))+8) {
-    record(road.crosswalk || road.signedCurb ? 'curbPosition' : 'route')
+  } else if (Math.abs(car.z) > Math.max(Math.abs(parking.map.bayNearZ),Math.abs(parking.map.bayFarZ))+8 ||
+      (road.junction && car.x < -road.junction.length)) {
+    record(road.crosswalk || road.signedCurb || road.junction ? 'curbPosition' : 'route')
     state.outcome = 'off-route'
   } else if (car.gear === 'P') {
     const {inside,aligned} = parkingPosition(state)
     const crossing = parkingCrosswalkPosition(state)
+    const junction = parkingJunctionPosition(state)
     const sign = parkingSignAt(state)
     const banned = sign === 'C37' || (sign === 'C38' && road.signedCurb?.task === 'shopping')
     if (banned) record(sign === 'C37' ? 'noStopping' : 'noParking')
     if (crossing?.side === 'on') record('onCrosswalk')
     else if (crossing?.tooClose) record('crosswalkGap')
-    if (!inside && crossing?.side !== 'on' && !banned) record(crossing || road.signedCurb ? 'curbPosition' : 'position')
-    if (inside && !aligned) record(road.signedCurb ? 'curbAlignment' : 'alignment')
+    if (junction?.tooClose) record(junction.side === 'in' ? 'junctionArea' : 'junctionGap')
+    if (!inside && crossing?.side !== 'on' && !banned && !junction?.tooClose) record(crossing || road.signedCurb || junction ? 'curbPosition' : 'position')
+    if (inside && !aligned) record(road.signedCurb || junction ? 'curbAlignment' : 'alignment')
     if (inside && road.reverseEntry && !state.reversedIntoSpace) record('reverse')
-    state.outcome = inside && aligned && !banned && !crossing?.tooClose && crossing?.side !== 'on' &&
+    state.outcome = inside && aligned && !banned && !junction?.tooClose && !crossing?.tooClose && crossing?.side !== 'on' &&
       (!road.reverseEntry || state.reversedIntoSpace) ? 'finished' : 'off-route'
   } else if (tick >= HZ*parking.triggers.timeLimitSeconds) state.outcome = 'timeout'
   if (road.signedCurb && state.outcome === 'driving' && prev.speed !== 0 && car.speed === 0 && parkingSignAt(state) === 'C37') record('noStopping')

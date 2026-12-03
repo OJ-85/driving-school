@@ -17,7 +17,7 @@ import { signposted } from '../sim/signposted'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
 import { ruralEntry } from '../sim/rural-entry'
-import { parking, parkingCrosswalkPosition, parkingSignAt } from '../sim/parking'
+import { parking, parkingCrosswalkPosition, parkingJunctionPosition, parkingSignAt } from '../sim/parking'
 import { signNames } from '../content/traffic-signs'
 import { busStop } from '../sim/bus-stop'
 import { laneChange } from '../sim/lane-change'
@@ -50,11 +50,18 @@ const seconds = (tick: number) => (tick / HZ).toLocaleString('fi', {
 
 type RetryEvent = (tick:number, title:string)=>void
 
+// Keep a sub-five-metre gap below five in the displayed measurement as well.
+const metres = (distance:number) => (Math.floor((distance+1e-9)*100)/100).toLocaleString('fi')
+
+function junctionCaption(position: NonNullable<ReturnType<typeof parkingJunctionPosition>>) {
+  if (position.side === 'in') return 'Auto risteysalueella'
+  const where = position.side === 'before' ? 'ennen risteystä' : position.side === 'after' ? 'risteyksen jälkeen' : 'sivukadulla risteyksestä'
+  return `${metres(position.distance)} m ${where}`
+}
+
 function crosswalkCaption(position: NonNullable<ReturnType<typeof parkingCrosswalkPosition>>) {
   if (position.side === 'on') return 'Auto suojatiellä'
-  // Keep a sub-five-metre gap below five in the displayed measurement as well.
-  const metres = (Math.floor((position.distance+1e-9)*100)/100).toLocaleString('fi')
-  return `${metres} m ${position.side === 'before' ? 'ennen suojatietä' : 'suojatien jälkeen'}`
+  return `${metres(position.distance)} m ${position.side === 'before' ? 'ennen suojatietä' : 'suojatien jälkeen'}`
 }
 
 export function feedback(final: Session, seek?: (tick: number) => void, report = assess(final), recording?:Recording, retry?:RetryEvent) {
@@ -338,6 +345,13 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       source.textContent = 'Tieliikennelaki 2 § ja liite 3.3, merkit C37 ja C38'
     }
     const crossing = parkingCrosswalkPosition(final)
+    const junction = parkingJunctionPosition(final)
+    if (junction) {
+      if (final.gear === 'P') el('feedback-body').textContent = junction.side === 'in' ? 'Auton kori ulottui risteysalueelle.' :
+        `Auton lähin kohta oli ${junctionCaption(junction)}.`
+      el('feedback-tip').textContent = 'Uusinnan keltaiset viivat jatkavat sivukadun ajoradan reunoja. Turkoosit katkoviivat ovat viiden metrin päässä. Jätä koko auto vähintään viiden metrin päähän risteyksestä kummallakin puolella.'
+      source.textContent = 'Tieliikennelaki 37 §, 2 momentin 2 kohta'
+    }
     if (crossing) {
       if (final.gear === 'P') {
         el('feedback-body').textContent = crossing.side === 'on' ? 'Pysäköidyn auton kori ulottui suojatielle.' :
@@ -472,6 +486,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     if (frame.world === 'night-road') el('timestamp').textContent += frame.highBeam ? ' · Kaukovalot' : ' · Lähivalot'
     if (frame.world === 'parking') {
       const crossing = parkingCrosswalkPosition(frame)
+      const junction = parkingJunctionPosition(frame)
+      if (junction) el('timestamp').textContent += ' · ' + junctionCaption(junction)
       if (crossing) el('timestamp').textContent += ' · ' + crosswalkCaption(crossing)
       const sign = parkingSignAt(frame)
       if (sign) el('timestamp').textContent += ' · ' + sign + ' ' + signNames[sign]

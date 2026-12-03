@@ -1286,6 +1286,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         box(ground,0x93a67c,0,-0.34,0,320,0.5,320)
         drawRoad(ground,road)
         for (const z of [-35,-15,6,26,47]) {
+          if (road.junction && Math.abs(z-road.junction.z) < road.junction.width/2+6) continue
           house(ground,-14,z,0xd4ae8a,Math.PI/2)
           tree(ground,-8,z+4,0.95,false)
         }
@@ -1304,6 +1305,17 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
             sign.position.set(road.outerEdge+0.55,0,z)
             ground.add(sign)
           }
+        } else if (road.junction) {
+          const guide = new T.Group()
+          guide.name = 'junction-clearance'
+          for (const direction of [-1,1]) {
+            const edge = road.junction.z + direction*road.junction.width/2
+            box(guide,0xffba44,0,0.055,edge,2*road.outerEdge,0.016,0.14)
+            for (let x = -road.outerEdge+0.35; x < road.outerEdge; x += 1) {
+              box(guide,0x71ece1,x,0.055,edge+direction*road.junction.clearance,0.6,0.016,0.14)
+            }
+          }
+          ground.add(guide)
         } else if (road.crosswalk) {
           for (const {x,z,direction} of road.crosswalk.signs) {
             const sign = postedSign(signFace('E1',0.72))
@@ -1321,6 +1333,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         parkingScenes.set(state.scenarioId,ground)
         scene.add(ground)
       }
+      if (road.junction) parkingScenes.get(state.scenarioId)!.getObjectByName('junction-clearance')!.visible = replay
       road.parked.forEach((car,i) => showCar(i,car.x,car.z,-car.heading))
     } else if (state.world === 'bus-stop') {
       if (!busStopWorld) {

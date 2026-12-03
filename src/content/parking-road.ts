@@ -4,6 +4,7 @@ import { crossingPaint } from './crossing-road'
 import { straightRoad } from './residential-roads'
 import { requireField } from './scenario-file'
 import { bodyPoint, type Pose } from '../sim/vehicle'
+import { importRoadNetwork } from './road-network'
 
 type ParkingRoad = Pick<ReturnType<typeof northboundBay>,'lane'|'outerEdge'|'surfaces'|'pavements'|'markings'> & {
   target: Pose & {width:number,length:number}
@@ -11,6 +12,7 @@ type ParkingRoad = Pick<ReturnType<typeof northboundBay>,'lane'|'outerEdge'|'sur
   reverseEntry: boolean
   crosswalk?: {nearZ:number,farZ:number,clearance:number,signs:ReturnType<typeof crossingPaint>['signs']}
   signedCurb?: typeof parking.map.shopFront & {task:'passenger'|'shopping'}
+  junction?: typeof parking.scenarios.junction.junction
 }
 
 export function parkingExtents(car: Pose, space: Pose) {
@@ -20,12 +22,36 @@ export function parkingExtents(car: Pose, space: Pose) {
   return {across:Math.abs(dx*cos+dz*sin)+0.9*c+2.2*s, along:Math.abs(-dx*sin+dz*cos)+2.2*c+0.9*s}
 }
 
+function junctionParkingRoad(map:typeof parking.map, variant:typeof parking.scenarios.junction): ParkingRoad {
+  const junction = variant.junction
+  const {street,z,width,length,clearance,curbWidth,curbFromZ,curbToZ} = junction
+  requireField(width > 3.6 && length > map.roadHalfWidth + clearance && clearance === 5 && street.trim().length > 0 &&
+    curbWidth > 1.8 && curbWidth < map.roadHalfWidth && variant.traffic.length === 0 &&
+    map.northZ < curbToZ && curbToZ < z-width/2-clearance-4.4 && curbFromZ > z+width/2+clearance+4.4 &&
+    curbFromZ < variant.startZ && variant.startZ < map.southZ,variant.id+'.junction')
+  const props = {limit:map.limit,pavementWidth:map.pavementWidth}
+  const network = importRoadNetwork({
+    nodes:[{id:'south',x:0,z:map.southZ},{id:'corner',x:0,z},{id:'north',x:0,z:map.northZ},{id:'west',x:-length,z}],
+    streets:[{...props,name:map.street,width:2*map.roadHalfWidth,nodes:['south','corner','north']},
+      {...props,name:street,width,nodes:['west','corner']}],
+  })
+  const lane = network.outgoing.get('south')!.get('corner')!
+  // The west arm cuts only the west pavement. Keep the opposite kerb continuous across the mouth.
+  const pavements = network.pavements.filter(strip => !(strip.lane.dz !== 0 && strip.x > 0))
+  pavements.push({lane,x:map.roadHalfWidth+map.pavementWidth/2,z:(map.southZ+map.northZ)/2,
+    heading:0,width:map.pavementWidth,length:map.southZ-map.northZ})
+  const target = {x:map.roadHalfWidth-curbWidth/2,z:(curbFromZ+curbToZ)/2,width:curbWidth,length:curbFromZ-curbToZ,heading:0}
+  return {lane,outerEdge:map.roadHalfWidth,surfaces:network.surfaces,pavements,markings:network.markings,target,
+    parked:[],reverseEntry:false,junction}
+}
+
 export function readParkingRoads(file:typeof parking) {
   const {map,spawn,triggers} = file
   const road = straightRoad(map,[],[map.limit],true), [lane] = road.lanes
   requireField(map.northZ < map.bayNearZ-3 && map.bayFarZ+3 < map.southZ && map.bayNearZ < map.bayFarZ &&
     triggers.maxAlignmentDegrees > 0 && triggers.maxAlignmentDegrees < 45 && spawn.x === lane.start.x,map.id+'.map')
   return new Map(Object.values(file.scenarios).map((variant): [string,ParkingRoad] => {
+    if ('junction' in variant) return [variant.id,junctionParkingRoad(map,variant)]
     if ('curbTask' in variant) {
       const {noStoppingZ,noParkingZ,parkingPlaceZ,endZ,width} = map.shopFront
       const task = variant.curbTask

@@ -49,7 +49,7 @@ async root => {
           hold('Digit6',reverse && t===3)
           hold('ArrowUp',curb ? t>=8 && t<(signed ? 185 : 145) : t>=10 && t<stop && (t<75 || t%60<(reverse?23:12)))
           hold('KeyD',t>=turn && t<straighten)
-          hold('KeyA',curb ? t>=92 && t<(signed ? 98 : 96) : reverse && t>=straighten && t<stop)
+          hold('KeyA',curb ? t>=92 && t<(signed && !(key==='junction' && stop===215) ? 98 : 96) : reverse && t>=straighten && t<stop)
           hold('Digit5',t===stop+(signed ? 90 : 50))
           window.advanceFrame()
         }
@@ -105,6 +105,18 @@ async root => {
       await page.locator('#timeline').evaluate(node => {node.value=node.max;node.dispatchEvent(new Event('input'))})
       if (!(await page.locator('#timestamp').innerText()).includes(sign)) throw Error('Replay lost the applicable sign')
     }
-    return {lesson:12,perpendicular:true,angled:true,parallel:true,saved:true,replayedMissedCheck:true,curbsideClearance:true,signedStops:true}
+    for (const [stop,side,expected] of [[215,'ennen risteystä','Pysäköinti onnistui'],[430,'risteyksen jälkeen','Pysäköinnin palaute'],[500,'risteyksen jälkeen','Pysäköinti onnistui']]) {
+      await page.reload()
+      await page.getByLabel('Valitse harjoitus').selectOption('koivula-parking-junction')
+      const title = await drive('junction',false,stop)
+      const body = await page.locator('#feedback-body').innerText()
+      if (title !== expected || !body.includes(side)) throw Error(title+' '+body)
+      await click('review')
+      if (stop === 430) await page.getByRole('button',{name:/Etäisyys risteykseen jäi alle viiteen metriin/}).first().evaluate(node => node.click())
+      else await page.locator('#timeline').evaluate(node => {node.value=node.max;node.dispatchEvent(new Event('input'))})
+      const caption = (await page.locator('#timestamp').innerText()).split(' · ').at(-1)
+      if (!caption.includes(side) || !body.includes(caption)) throw Error('Junction replay measurement differs from parking feedback')
+    }
+    return {lesson:12,perpendicular:true,angled:true,parallel:true,saved:true,replayedMissedCheck:true,curbsideClearance:true,signedStops:true,junctionClearance:true}
   } finally {await context.close()}
 }
