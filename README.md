@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Harjoituksessa **Hälytysajoneuvo risteyksessä** ambulanssi lähestyy vasemmalta hälytysääntä ja sinivaloja käyttäen. Väistä ennen risteystä ja tarkista vapaa väli. Uusinnassa voit kuunnella sireeniä ja siirtyä hetkeen, jolloin ambulanssi ohitti ajolinjasi.
+
 Harjoituksessa **Raitiovaunu vasemmalta** ylität Lehmustien kiskot. Tarkista lähestyvän vaunun sijainti ja odota tarvittaessa, että sen perä ohittaa ajolinjasi. Pysäkillä vaunu avaa ovet ja jatkaa hetken kuluttua. Uusinnasta voit tarkistaa, joutuiko vaunu jarruttamaan ylityksesi takia.
 
 Valitse **Sähköpotkulautailija pyörätien jatkeella**, kun haluat harjoitella takaoikealta lähestyvän lautailijan havaitsemista. Tarkista peili ja katve ja anna lautailijan jatkaa suoraan ennen oikeaa käännöstä. Uusinnasta voit tarkistaa, joutuiko hän jarruttamaan.

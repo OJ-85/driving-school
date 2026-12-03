@@ -66,7 +66,7 @@ export function debugTraffic(s: Session) {
         add('Vastaantulija', action, {x:car.x,z:car.z}, [0.5, 1, 1.5, 2].map(t => turningCarPose(car.distance + t * car.speed, car.radius)))
       }
       s.traffic.forEach((a,i) => {
-        car('Risteävä auto ' + ((a.id ?? i)+1), a.x, a.z, a.direction, 0, a.speed, a.yielding || !!a.yieldingAtSign, a.following)
+        car(a.ambulance ? 'Ambulanssi hälytysajossa' : 'Risteävä auto ' + ((a.id ?? i)+1), a.x, a.z, a.direction, 0, a.speed, a.yielding || !!a.yieldingAtSign, a.following)
         if (a.id !== undefined) actors[i].number = a.id+1
         if (a.yieldingAtSign) actors[i].action = 'Väistää etuajo-oikeutettua tietä'
       })

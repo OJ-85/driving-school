@@ -8,6 +8,7 @@ export function isTrafficDensity(value: unknown): value is TrafficDensity {
 }
 
 export interface CrossCar {
+  ambulance?: true
   x: number
   z: number
   speed: number

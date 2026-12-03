@@ -43,7 +43,7 @@ function defaultSeed(id: string) {
 
 export function hasAdjustableTraffic(id: string) {
   const name = roadScenarios.junctionById.get(id)
-  return name !== undefined && junctions[name].traffic.length > 0
+  return name !== undefined && junctions[name].traffic.length > 0 && junctions[name].traffic.every(actor => actor.kind === 'car')
 }
 
 export function startSession(id: string, seed = defaultSeed(id)): Session {
@@ -130,7 +130,8 @@ export interface Recording {
 
 const vehicleScenarios = new Set([...Array.from(roadScenarios.courseById).filter(([, entry]) => entry.task !== 'inspection').map(([id]) => id),
   ...roadScenarios.steeredById.keys()])
-const trafficJunctions = new Set(Object.values(junctions).filter(j => j.traffic.length).map(j => j.id))
+const scriptedJunctions = new Set(Object.values(junctions)
+  .filter(j => 'tram' in j || 'turningCar' in j || j.traffic.some(actor => actor.kind === 'ambulance')).map(j => j.id))
 
 export function newRecording(seed?: number, scenarioId = scenario.id, density?: TrafficDensity, entryKmh?: EntrySpeed): Recording {
   const wetBraking = roadScenarios.courseById.get(scenarioId)?.key === 'brakingWet'
@@ -147,8 +148,7 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
   if (roadScenarios.nightById.has(scenarioId)) return {version:11,scenarioId,seed:seed ?? nightRoad.seed,inputs:[]}
   if (roadScenarios.examById.has(scenarioId)) return {version:12,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
   const world = roadScenarios.steeredById.get(scenarioId)?.world
-  const railOrTurn = scenarioId === junctions.tramCrossing.id || scenarioId === junctions.unsignaledTurn.id
-  const version = roadScenarios.crossingById.has(scenarioId) || railOrTurn ? 9 : world === 'departure' ? 5 : world === 'cycle-turn' || world === 'left-turn' ? 7 : trafficJunctions.has(scenarioId) ? 10 : vehicleScenarios.has(scenarioId) ? 2 : 1
+  const version = roadScenarios.crossingById.has(scenarioId) || scriptedJunctions.has(scenarioId) ? 9 : world === 'departure' ? 5 : world === 'cycle-turn' || world === 'left-turn' ? 7 : hasAdjustableTraffic(scenarioId) ? 10 : vehicleScenarios.has(scenarioId) ? 2 : 1
   return { version, scenarioId, seed: seed ?? defaultSeed(scenarioId), inputs: [] }
 }
 

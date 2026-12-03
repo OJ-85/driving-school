@@ -1,4 +1,5 @@
 import type { Session } from '../sim/replay'
+import { emergencySignalPhase } from '../sim/emergency-vehicle'
 import { junctionWinter } from '../content/winter-junction'
 import { nightRoad } from '../sim/night-road'
 import { leftTurn } from '../sim/left-turn'
@@ -7,6 +8,16 @@ import { circulatingPose } from '../sim/roundabout-road'
 import { ruralTraffic } from '../sim/rural-tour'
 import { visibleOncoming } from '../sim/exam-route'
 import { HZ } from '../sim/vehicle'
+
+export function sirenLevels(state?: Session) {
+  if (state?.world !== 'street') return
+  const actor = state.traffic.find(a => a.ambulance)
+  if (!actor) return
+  const dx = actor.x-state.x, dz = actor.z-state.z, distance = Math.hypot(dx,dz)
+  if (distance >= 100) return
+  return {hz:emergencySignalPhase(state.tick) ? 720 : 540, gain:0.14*(1-distance/100)**2,
+    pan:Math.max(-1,Math.min(1,(dx*Math.cos(state.heading)+dz*Math.sin(state.heading))/Math.max(3,distance)))}
+}
 
 function passingTraffic(state: Session) {
   let level = 0, pan = 0

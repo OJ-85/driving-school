@@ -1,5 +1,6 @@
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import type { HeadPose } from '../sim/observation'
+import { ambulanceBody, emergencySignalPhase } from '../sim/emergency-vehicle'
 import { tramHalfLength, tramHalfWidth } from '../content/tram-road'
 import { tramRoad } from '../content/road-scenarios'
 import { priorityRoad } from '../content/priority-road'
@@ -84,6 +85,36 @@ function car(color: number) {
     }
   }
   return group
+}
+
+function ambulanceModel() {
+  const group = new T.Group(), yellow = 0xffdb4c, green = 0x26765c
+  const w = ambulanceBody.x*2
+  box(group,0x353b3a,0,0.42,0,w-0.18,0.25,5.5)
+  box(group,yellow,0,1.39,0.4,w,1.95,4.90)
+  box(group,yellow,0,0.88,-2.36,w-0.12,0.86,0.98)
+  box(group,0x40545a,0,1.72,-1.8,w-0.18,0.82,0.62)
+  for (const side of [-1,1]) {
+    box(group,0x40545a,side*ambulanceBody.x,1.89,-1.28,0.035,0.63,0.94)
+    box(group,green,side*ambulanceBody.x,1.26,0.45,0.04,0.23,4.65)
+    roadLabel(group,'ENSIHOITO',side*(ambulanceBody.x+0.026),1.96,0.94,1.8,0.43).rotation.y = side*Math.PI/2
+    for (const z of [-0.45,0.65,1.75]) box(group,green,side*ambulanceBody.x,1.48,z,0.04,0.22,0.55)
+    for (const z of [-1.88,1.82]) {
+      const wheel = new T.CylinderGeometry(0.39,0.39,0.17,10)
+      part(group,wheel,0x242c2e,side*(ambulanceBody.x-0.08),0.39,z,1,1,1).rotation.z = Math.PI/2
+    }
+    box(group,0xfff0be,side*0.71,0.9,-2.86,0.40,0.22,0.04)
+    box(group,0xb13c32,side*0.82,0.88,2.86,0.22,0.33,0.04)
+  }
+  const lamps = [-1,1].map(side => {
+    const light = box(group,0x116cdd,side*0.64,2.50,-1.4,0.58,0.23,0.46)
+    light.material = new T.MeshStandardMaterial({color:0x176cdd,emissive:0x248bff})
+    return light.material
+  })
+  return {group, flash(tick: number) {
+    const active = emergencySignalPhase(tick)
+    lamps.forEach((lamp,index) => { lamp.emissiveIntensity = index === active ? 2.4 : 0.02 })
+  }}
 }
 
 function parkedExitModels() {
@@ -914,6 +945,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     model.rotation.y = rotation
     model.position.set(x, 0, z)
   }
+  let ambulance: ReturnType<typeof ambulanceModel> | undefined
   let tramway: ReturnType<typeof tramScene> | undefined
   const signs = new Map<string, T.Group>()
   const signals = new Map<'circle' | 'arrow', ReturnType<typeof signalJunction>>()
@@ -999,6 +1031,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (roundGround) roundGround.visible = state.world === 'roundabout'
     if (narrowGround) narrowGround.scenery.visible = state.world === 'narrow-street'
     if (school) school.scenery.visible = state.world === 'school'
+    if (ambulance) ambulance.group.visible = false
     if (tramway) tramway.group.visible = state.world === 'street' && !!state.tram
     if (cycleway) cycleway.group.visible = state.world === 'cycle-turn'
     person.visible = state.world === 'crossing'
@@ -1056,7 +1089,13 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       }
     } else if (state.world === 'street') {
       for (const [i, actor] of state.traffic.entries()) {
-        showCar(actor.slot ?? i, actor.x, actor.z, -actor.direction * Math.PI / 2)
+        if (actor.ambulance) {
+          if (!ambulance) { ambulance = ambulanceModel(); scene.add(ambulance.group) }
+          ambulance.group.visible = true
+          ambulance.group.position.set(actor.x,0,actor.z)
+          ambulance.group.rotation.y = -actor.direction*Math.PI/2
+          ambulance.flash(state.tick)
+        } else showCar(actor.slot ?? i, actor.x, actor.z, -actor.direction * Math.PI / 2)
       }
       if (state.tram) {
         if (!tramway) { tramway = tramScene(); scene.add(tramway.group) }

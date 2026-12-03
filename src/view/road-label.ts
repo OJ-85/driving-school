@@ -17,4 +17,5 @@ export function roadLabel(scenery: T.Object3D, text: string, x: number, y: numbe
   const panel = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: texture, alphaTest: 0.5 }))
   panel.position.set(x, y, z)
   scenery.add(panel)
+  return panel
 }

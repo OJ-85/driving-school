@@ -3,7 +3,7 @@ import { roundaboutNavigation, type RoundaboutVoice } from '../sim/roundabout-na
 import type { MediaPreferences } from '../controls/media-preferences'
 import { routeVoiceCue, type VoiceCue } from '../sim/exam-route'
 import { HZ, indicatorBeat } from '../sim/vehicle'
-import { roadNoise, startDrivingSounds } from './driving-sounds'
+import { roadNoise, sirenLevels, startDrivingSounds } from './driving-sounds'
 import type { Session } from '../sim/replay'
 
 import type { InstructorCue } from '../learning/instructor'
@@ -16,6 +16,7 @@ export function createDriveAudio(settings: () => MediaPreferences) {
   let context: AudioContext | undefined
   let master: GainNode | undefined
   let stopHorn: (() => void) | undefined
+  let sirenNodes: {tone:OscillatorNode, level:GainNode, stereo:StereoPannerNode} | undefined
   let speech: AudioBufferSourceNode | undefined
   let noise: AudioBuffer | undefined
   let driving: ReturnType<typeof startDrivingSounds> | undefined
@@ -64,8 +65,35 @@ export function createDriveAudio(settings: () => MediaPreferences) {
       stopHorn = undefined
     }
   }
+  function siren(state?: Session) {
+    const sound = settings().driving && settings().volume && sirenLevels(state)
+    if (!sound || !master || context?.state !== 'running') {
+      if (sirenNodes && context) {
+        const {tone,level,stereo} = sirenNodes
+        level.gain.setTargetAtTime(0,context.currentTime,0.008)
+        tone.onended = () => { tone.disconnect(); level.disconnect(); stereo.disconnect() }
+        tone.stop(context.currentTime+0.04)
+        sirenNodes = undefined
+      }
+      return
+    }
+    if (!sirenNodes) {
+      const tone = context.createOscillator(), level = context.createGain(), stereo = context.createStereoPanner()
+      tone.type = 'triangle'
+      level.gain.value = 0
+      tone.frequency.value = sound.hz
+      tone.connect(level).connect(stereo).connect(master)
+      tone.start()
+      sirenNodes = {tone,level,stereo}
+    }
+    const now = context.currentTime
+    sirenNodes.tone.frequency.setTargetAtTime(sound.hz,now,0.028)
+    sirenNodes.level.gain.setTargetAtTime(sound.gain,now,0.04)
+    sirenNodes.stereo.pan.setTargetAtTime(sound.pan,now,0.04)
+  }
   function stop(resumeBeat = -1) {
     horn(false)
+    siren()
     driving?.stop()
     driving = undefined
     stopSpeech()
@@ -110,10 +138,11 @@ export function createDriveAudio(settings: () => MediaPreferences) {
     oscillator.stop(at + 0.045)
   }
   return {
-    activate, stop, volume, horn,
+    activate, stop, volume, horn, siren,
     preview() { activate(); void speak('start') },
     drive(state: Session, instructor?: InstructorCue,allowNavigation=true) {
       const prefs = settings()
+      siren(state)
       if (prefs.driving && prefs.volume && master && context?.state === 'running') {
         driving ??= startDrivingSounds(context, master, noise ??= roadNoise(context))
         driving.update(state, !!speech)
