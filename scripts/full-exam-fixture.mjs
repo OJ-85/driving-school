@@ -12,7 +12,7 @@ await prepareCollisions()
 const stages=[], fixtures=[]
 const seed=61
 for(const plan of examStagesFor('full',seed)) {
-  const record=newRecording(plan.id==='koivula-rural-tour-generated-v1'?seed:undefined,plan.id)
+  const record=newRecording(['koivula-rural-tour-generated-v1','course-inspection-exam'].includes(plan.id)?seed:undefined,plan.id)
   let state=startRecording(record)
   while(state.outcome==='driving'){
     const input={...neutral,...driver(state)}

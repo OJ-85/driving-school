@@ -3,6 +3,7 @@ import { roadScenarios } from '../content/road-scenarios'
 import { brakingSurfaces, type BrakingSurface, type EntrySpeed } from '../content/braking-surfaces'
 import { courseContact, gateCones } from './course-collisions'
 import { advanceCorner, rutContact, type CornerRun } from './corner-course'
+import { assignedChecks,inspectComponent,type TechnicalCheck } from './technical-inspection'
 import { gazeTarget } from './observation'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Vehicle, type Input, type Pose } from './vehicle'
 
@@ -13,6 +14,7 @@ export interface Cabin {
   door: boolean
   belt: boolean
   seat: 'seat-low' | 'seat-middle' | 'seat-high' | null
+  technical?: TechnicalCheck[]
   mirrors: string[]
 }
 export function missingChecks(cabin: Cabin) {
@@ -48,7 +50,7 @@ export interface PracticeState extends DriveFrame, Vehicle, Indicators {
   reverseEntry: boolean
   contact: 'edge' | 'cone' | null
 }
-export function startPractice(variant: CourseVariant = 'combined', entryKmh: EntrySpeed = 30): PracticeState {
+export function startPractice(variant: CourseVariant = 'combined', entryKmh: EntrySpeed = 30,seed=courseFile.seed): PracticeState {
   const { task: drill, start: spawn, surface, rutted } = roadScenarios.courseById.get(drills[variant].id)!
   const rutStart = rutted ? {ruts: {...rutContact({...spawn,heading:0}), firstChange:null}} : {}
   const braking = drill === 'braking' && surface ? { surface, entryKmh, startTick: null, startSpeed: 0, beforeBrake: 0, afterBrake: 0 } : null
@@ -56,7 +58,8 @@ export function startPractice(variant: CourseVariant = 'combined', entryKmh: Ent
     world: 'course', drill, variant, surface, braking, x: spawn.x, z: spawn.z, heading: 0, speed: surface ? entryKmh / 3.6 : 0, tick: 0, gaze: 'forward',
     cornerRun: drill === 'corner' ? {entry:null, edge:null, ...rutStart} : null,
     gatesPassed: 0, avoidanceStart: null, sawMirror: false, sawShoulder: false, uncheckedReverseTick: null,
-    cabin: { door: false, belt: false, seat: null, mirrors: [] },
+    cabin: { door: false, belt: false, seat: null, mirrors: [],
+      ...((variant==='technical' || variant==='examInspection') && {technical:assignedChecks(seed,variant==='technical')}) },
     gear: surface ? 'D' : 'P', steering: 0, pedal: 0, brake: 0, phase: drill === 'reverse' ? 'reverse' : 'forward', reverseEntry: false,
     contact: null, eventTick: null, outcome: 'driving', signal: 'off', cancellationArmed: false,
   }
@@ -97,10 +100,13 @@ function inspect(previous: PracticeState, input: Input): PracticeState {
   if (cabin.seat && mirrors.some(mirror => mirror === gaze) && !cabin.mirrors.includes(gaze)) {
     cabin.mirrors = [...cabin.mirrors, gaze]
   }
-  const done = action === 'finish'
+  if(cabin.technical) cabin.technical=inspectComponent(cabin.technical,action,tick)
+  const done = action === 'finish' && (!cabin.technical || cabin.technical.every(c=>c.answer))
+  const mistake=cabin.technical?.find(c=>c.answer && c.answer.hold!==c.fault)
+  const unsafe=done && cabin.technical?.some(c=>c.fault && c.answer?.hold===false)
   return { ...previous, tick, gaze, cabin,
-    outcome: done ? 'finished' : tick >= HZ * courseFile.triggers.timeLimitSeconds ? 'timeout' : 'driving',
-    eventTick: done && missingChecks(cabin).length ? tick : null,
+    outcome: unsafe ? 'danger' : done ? 'finished' : tick >= HZ * courseFile.triggers.timeLimitSeconds ? 'timeout' : 'driving',
+    eventTick: mistake?.answer?.tick ?? (done && missingChecks(cabin).length ? tick : null),
   }
 }
 

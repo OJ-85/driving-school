@@ -73,7 +73,7 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
     case 'narrow-street': return startNarrowStreet(seed, steered.variant)
   }
   const course = roadScenarios.courseById.get(id)
-  if (course) return startPractice(course.key)
+  if (course) return startPractice(course.key,undefined,seed)
   throw new Error('Tuntematon skenaario.')
 }
 export function advanceSession(state: Session, input: Input, version: Recording['version'] = 10): Session {

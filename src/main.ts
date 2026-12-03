@@ -21,6 +21,7 @@ import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { course, steeringGuide, steeringTarget, type PracticeState } from './sim/practice'
 import { brakingSurfaces, entrySpeeds, isEntrySpeed } from './content/braking-surfaces'
 import { collisionsReady, prepareCollisions } from './sim/collisions'
+import { drills } from './content/course-scenarios'
 import { createCabinCheck } from './view/cabin-check'
 import { bodyPoint, type Gear, type Signal } from './sim/vehicle'
 import { busCues } from './sim/bus-stop'
@@ -89,7 +90,7 @@ let state = startSession(exercise.value)
 const examFormat=el('exam-format') as HTMLSelectElement
 let examKind:ExamKind='short'
 let examSeed:number|undefined
-function chooseExamRoute() {examSeed=examKind==='full' ? nextExamSeed(examSeed) : undefined}
+function chooseExamRoute() {examSeed=nextExamSeed(examKind==='full'?examSeed:undefined)}
 let exam: ExamStageResult[] | undefined
 let currentAttempt: ExamAttempt | undefined
 const examHistory = createExamHistory()
@@ -255,7 +256,7 @@ function show(next: Mode, preloadPhysics = true) {
         : state.world === 'parking' ? 'Pysäköintitehtävä jäi kesken'
         : state.world === 'lane-change' ? 'Kaistanvaihto jäi kesken'
         : (state.world === 'cycle-turn' || state.world === 'left-turn') && state.events.some(e => e.rule === 'laneArrow') ? 'Väärä poistumissuunta' : 'Oma kaista ylittyi')
-      : state.outcome === 'danger' ? 'Vaaratilanne suojatiellä' : state.outcome === 'collision' ? lesson.collision : lesson.finished,
+      : state.outcome === 'danger' ? (state.world==='course' && state.cabin.technical ? 'Viallinen auto hyväksyttiin ajoon' : 'Vaaratilanne suojatiellä') : state.outcome === 'collision' ? lesson.collision : lesson.finished,
       `Ajo kesti ${(state.tick / HZ).toLocaleString('fi', { maximumFractionDigits: 1 })} sekuntia. Voit tarkastella tilannetta kahdesta kuvakulmasta.`, 'Yritä uudelleen'],
     replay: ['Uusinta', 'Oma ajo', lesson.review, 'Palaa palautteeseen'],
   }[next]
@@ -318,7 +319,7 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
     primary.textContent = 'Aloita koeajo'
   } else if (next === 'ready' || next === 'drive') {
     el('title').textContent = stage.title
-    el('description').textContent = (next==='ready' && stages.at(-1)?.missedDirection ? 'Valitsit toisen reitin. Vastaanottaja ohjaa sinut seuraavalle osuudelle. ' : '') + stage.instruction
+    el('description').textContent = (next==='ready' && stages.at(-1)?.replacementCar ? 'Havaitsit vian. Jatkat koeajoa toisella, ajokuntoisella autolla. ' : '') + (next==='ready' && stages.at(-1)?.missedDirection ? 'Valitsit toisen reitin. Vastaanottaja ohjaa sinut seuraavalle osuudelle. ' : '') + stage.instruction
     if (next === 'ready') primary.textContent = 'Aloita osuus'
   }
 }
@@ -329,12 +330,15 @@ function resetDrive() {
   const density = !exam && !path.taskId && hasAdjustableTraffic(id) && isTrafficDensity(choice) ? choice : undefined
   const speed = path.taskId ? path.entryKmh : Number(entryPicker.value)
   const entryKmh = !exam && roadScenarios.courseById.get(id)?.task === 'braking' && isEntrySpeed(speed) ? speed : undefined
-  recording = newRecording(exam && id===ruralTour.scenarios.generated.id ? examSeed : undefined, id, density, entryKmh)
+  const seededExamStage=id===drills.examInspection.id || id===ruralTour.scenarios.generated.id
+  const seed=exam && seededExamStage ? examSeed : id===drills.technical.id ? crypto.getRandomValues(new Uint32Array(1))[0] : undefined
+  recording = newRecording(seed, id, density, entryKmh)
   state = startRecording(recording)
   developerView?.reset()
 }
 examFormat.addEventListener('change',()=>{
   if(!exam || exam.length || mode!=='ready') return
+  examSeed=undefined
   examKind=examFormat.value==='full'?'full':'short'
   chooseExamRoute()
   resetDrive();show('ready')
@@ -462,6 +466,7 @@ function practiceCue(s: PracticeState) {
     return surface + (s.braking.startTick === null ? ` · Paina jarru pohjaan (${controls.label('brake')}).`
       : ' · Pidä jarru pohjassa. Jarrutusmatka ' + s.braking.afterBrake.toLocaleString('fi', { maximumFractionDigits: 1 }) + ' m.')
   }
+  if (s.cabin.technical) return 'Valmistele ohjaamo ja tee tekninen tarkastus ennen lähtöä.'
   if (s.drill === 'inspection') return 'Säädä istuin ensin sopivalle korkeudelle. Tarkista peilit istuimen säädön jälkeen.'
   if (s.phase === 'forward' && s.gear !== 'D') return `Pidä jarru pohjassa (${controls.label('brake')}) ja valitse D (${controls.label('drive')}).`
   if (s.drill === 'steering') {

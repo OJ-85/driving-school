@@ -5,17 +5,14 @@ import { examAttempt, examReadiness, examStages, examVerdict, type ExamAttempt, 
 import { advanceSession, newRecording, reconstruct, startSession, type Session } from '../src/sim/replay'
 import { neutral, type Input } from '../src/sim/vehicle'
 
+import fullDriver from '../scripts/full-exam-driver'
 import routeDriver from '../scripts/exam-driver'
 import { HZ } from '../src/sim/vehicle'
 
 beforeAll(prepareCourseCollisions)
 
-const checks: Partial<Input>[] = [
-  { cabin: 'door' }, { cabin: 'belt' }, { cabin: 'seat-middle' }, { check: 'mirror-left' },
-  { check: 'mirror-center' }, { check: 'mirror-right' }, { cabin: 'finish' },
-]
 function cleanInput(s: Session): Partial<Input> {
-  if (s.world === 'course' && s.drill === 'inspection') return checks[s.tick]
+  if (s.world === 'course' && s.drill === 'inspection') return fullDriver(s)
   if (s.world === 'exam-road') return routeDriver(s)
   throw new Error('Missing test driver')
 }
@@ -48,7 +45,7 @@ describe('fixed residential exam', () => {
     expect(result.scores.map(row => row.grade)).toEqual([5, 5, 5, 5])
   })
   it('interrupts a collision at the crossing and retains the earlier inspection error', () => {
-    const stages = [drive(0, () => ({ cabin: 'finish' })), drive(1, () => ({ gas: true }))]
+    const stages = [drive(0,s=>s.tick<6?{}:cleanInput(s)), drive(1, () => ({ gas: true }))]
     for (const version of [1, 2] as const) {
       const final = reconstruct({ ...stages[1].record, version }).at(-1)!
       expect(final).toMatchObject({ tick: 347, outcome: 'collision', events: [{ tick: 250 }, { tick: 347, rule: 'contact' }] })

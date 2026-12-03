@@ -1,0 +1,51 @@
+async root=>{
+  const ctx=await root.context().browser().newContext({viewport:{width:390,height:844}})
+  try{
+    await ctx.addInitScript(()=>{
+      const draw=crypto.getRandomValues.bind(crypto)
+      crypto.getRandomValues=array=>array instanceof Uint32Array && array.length===1 ? array.fill(4) : draw(array)
+    })
+    const page=await ctx.newPage()
+    await page.goto(root.url())
+    const button=name=>page.getByRole('button',{name,exact:true})
+    const action=name=>page.locator('[data-cabin="'+name+'"]')
+    await page.getByLabel('Valitse harjoitus').selectOption('course-technical-inspection')
+    await button('Aloita harjoitus').click()
+    for(const name of ['door','seat-middle','belt']) await action(name).click()
+    for(const code of ['Digit1','Digit2','Digit3']) {await page.keyboard.down(code);await page.waitForTimeout(100);await page.keyboard.up(code)}
+    for(const [i,name] of ['Renkaat','Ajovalot','Jäähdytysneste','Öljynpaineen varoitusvalo'].entries()){
+      if(!await action('finish').isDisabled()) throw Error('Skipped mandatory check')
+      await page.locator('#technical-topic').filter({hasText:name}).waitFor()
+      if(await action('approve-component').isVisible()) throw Error('Decision offered before observing the component')
+      await action('inspect-component').click()
+      await page.locator('#technical-reading').waitFor()
+      await action(i===0?'hold-component':'approve-component').click()
+    }
+    await action('finish').click()
+    await page.getByText('Tavoite saavutettu',{exact:true}).waitFor()
+    await page.locator('#review').click()
+    const timeline=page.locator('#timeline')
+    const seek=async end=>timeline.evaluate((node,end)=>{node.value=end?node.max:'0';node.dispatchEvent(new Event('input'))},end)
+    const decision=page.getByLabel('Havainnot ja tarkastuspäätökset')
+    await decision.selectOption({label:await decision.locator('option').filter({hasText:'Renkaat · korjattava'}).innerText()})
+    await page.waitForFunction(()=>document.querySelectorAll('#technical-log li').length===1)
+    await seek(true)
+    await page.waitForFunction(()=>document.querySelectorAll('#technical-log li').length===4)
+    if(!await action('approve-component').isDisabled()) throw Error('Editable replay')
+    await seek(false)
+    await page.waitForFunction(()=>document.querySelectorAll('#technical-log li').length===0)
+    await page.reload()
+    await button('Koeajo').click()
+    await button('Aloita koeajo').click()
+    await action('inspect-component').click()
+    await page.locator('#technical-reading').filter({hasText:'pullistuma'}).waitFor()
+    await action('approve-component').click()
+    await action('finish').click()
+    await page.locator('#self-assessment').waitFor()
+    for(const field of await page.locator('#self-assessment select').all()) await field.selectOption('4')
+    await button('Näytä koeajon tulos').click()
+    await page.getByRole('heading',{name:'Koeajo hylätty'}).waitFor()
+    if(await page.locator('#exam-runs button').count()!==1 || !(await page.locator('#exam-runs').textContent()).includes('vika hyväksyttiin ajoon')) throw Error('Incorrect interruption report')
+    return {practiceChecks:4,replayScrub:true,unsafeDepartureInterrupted:true}
+  }finally{await ctx.close()}
+}

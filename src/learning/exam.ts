@@ -8,7 +8,7 @@ import type { Recording, Session } from '../sim/replay'
 
 export const examRoute = examVariants[activeExam]
 export const examStages = [
-  { id: drills.inspection.id, title: 'Lähtötarkastus', instruction: 'Valmistele auto ajoon ja päätä lähtötarkastus.' },
+  { id: drills.examInspection.id, title: drills.examInspection.title, instruction: drills.examInspection.brief },
   { id: examRoute.id, title: examRoute.title, instruction: examRoute.brief },
 ]
 
@@ -45,6 +45,7 @@ export function nextExamSeed(previous?:number) {
 }
 
 export function examStageTitle(id: string) {
+  if(id===drills.inspection.id) return 'Lähtötarkastus'
   const variant = roadScenarios.examById.get(id)
   return variant !== undefined ? examVariants[variant].title : roadScenarios.steeredById.get(id)?.variant.title ?? examPlans.full.find(stage => stage.id === id)?.title
 }
@@ -53,13 +54,15 @@ export interface ExamStageResult {
   assessment: ReturnType<typeof assess>
   outcome: Session['outcome']
   record: Recording
+  replacementCar?: boolean
   missedDirection?: boolean
 }
 
 export function finishExamStage(state:Session,record:Recording):ExamStageResult {
   const missedDirection=state.world==='signposted' && state.outcome==='off-route' &&
     state.events.some(e=>e.rule==='direction') && !state.events.some(e=>e.rule==='edge')
-  return {assessment:assess(state),outcome:state.outcome,record,...(missedDirection && {missedDirection:true})}
+  const replacementCar=state.world==='course' && state.cabin.technical?.some(c=>c.fault && c.answer?.hold)
+  return {assessment:assess(state),outcome:state.outcome,record,...(replacementCar && {replacementCar:true}),...(missedDirection && {missedDirection:true})}
 }
 
 export function examVerdict(stages: readonly ExamStageResult[],kind:ExamKind='short',seed?:number) {
@@ -73,11 +76,13 @@ export function examVerdict(stages: readonly ExamStageResult[],kind:ExamKind='sh
   })
   const danger = stages.some(stage => stage.assessment.events.some(event => event.severity === 'vaaratilanne'))
   const unfinished=stages.some(stage=>stage.outcome!=='finished' && !(kind==='full' && stage.missedDirection))
-  const reason = examFailure(scores.map(row => row.grade), danger, stages.some(stage => stage.outcome === 'collision'))
+  const unsafeDeparture=stages.some(stage=>stage.record.scenarioId===drills.examInspection.id && stage.outcome==='danger')
+  const reason = unsafeDeparture ? 'Koe keskeytyi ennen ajoa. Hyväksyit viallisen tarkastuskohteen ajoon.' : examFailure(scores.map(row => row.grade), danger, stages.some(stage => stage.outcome === 'collision'))
     ?? (unfinished ? 'Annettu tehtävä jäi kesken.' : null)
   const interrupted = danger || unfinished
   const plan=examStagesFor(kind,seed)
   const drovePlan=stages.length===plan.length && stages.every((stage,i)=>stage.record.scenarioId===plan[i].id &&
+    (seed===undefined || stage.record.scenarioId!==drills.examInspection.id || stage.record.seed===seed) &&
     (stage.record.scenarioId!==steeredFiles['rural-tour'].scenarios.generated.id || stage.record.seed===seed))
   return { scores, reason, complete: interrupted || drovePlan }
 }

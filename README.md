@@ -52,7 +52,9 @@ Opettaja kertoo suomeksi ohjatun tunnin alussa, mihin tehtävässä kannattaa ki
 
 Avaa **Skenaariot → Suodata harjoituksia**, kun haluat harjoitella tiettyä aihetta tai arvioitavaa osa-aluetta. Esimerkiksi suojatieharjoituksista ennakointia arvioidaan tehtävässä, jossa pysähtynyt pakettiauto peittää näkyvyyden. **Tyhjennä suodattimet** palauttaa koko valikoiman.
 
-**Koeajo** alkaa lähtötarkastuksesta. Valitse aloituksesta 15 tai 45 minuutin koeajo. Lyhyessä kokeessa ajat kuuden asuinkadun kautta varikolle, pysähdyt keltaiseen ruutuun ja peruutat siniseen. Kiinteä asuinkatureitti on 7,68 km. Kadulla auto seuraa omaa kaistaansa. Varikolla käytät ohjausta ja vaihteita itse.
+Harjoituksessa **Auton tekninen tarkastus** tarkastat renkaiden sivupinnat, lähivalot, jäähdytysnesteen tason ja öljynpaineen varoitusvalon. Tee havainto ennen kuin hyväksyt kohteen ajoon tai päätät korjauttaa vian. Uusinnassa voit palata jokaiseen päätökseen.
+
+**Koeajo** alkaa lähtötarkastuksesta. Valmistele ohjaamo ja tarkasta yksi arvottu tekninen kohde. Jos tunnistat vian, jatkat toisella autolla. Viallisen kohteen hyväksyminen ajoon keskeyttää pelin koeajon. Valitse aloituksesta 15 tai 45 minuutin koeajo. Lyhyessä kokeessa ajat kuuden asuinkadun kautta varikolle, pysähdyt keltaiseen ruutuun ja peruutat siniseen. Kiinteä asuinkatureitti on 7,68 km. Kadulla auto seuraa omaa kaistaansa. Varikolla käytät ohjausta ja vaihteita itse.
 
 Täydessä koeajossa liityt Harjuntielle ja ohjaat auton 36,2–36,65 km:n maantieosuuden läpi. Näet arvotut kadut koeajon osuuksista ja voit vaihtaa reittiä ennen lähtöä. Kylien ja avoimien osuuksien rajoitukset vaihtelevat välillä 50–80 km/h. Kohdattuasi vastaantulevaa liikennettä jatkat Järvitien suunnistustaulujen mukaan joko Koskelaan tai Rantalaan, pysäköit etuperin ja ajat asuinkatujen kautta varikolle peruutustehtävään. Turvallinen poikkeaminen viitoitetulta reitiltä tallentuu reittivalintana. Välitön vaaratilanne keskeyttää kokeen.
 
@@ -254,6 +256,7 @@ playwright-cli run-code --filename tests/browser-handling-lessons.js
 playwright-cli run-code --filename tests/browser-assessment.js
 playwright-cli run-code --filename tests/browser-history.js
 playwright-cli run-code --filename tests/browser-data-controls.js
+playwright-cli run-code --filename tests/browser-technical-inspection.js
 playwright-cli run-code --filename tests/browser-exam.js
 playwright-cli run-code --filename tests/browser-full-exam.js
 node --import tsx scripts/full-exam-fixture.mjs --preview
