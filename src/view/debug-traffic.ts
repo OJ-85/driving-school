@@ -13,7 +13,7 @@ import { childrenAt } from '../sim/school-zone'
 import { examFile, examVariants } from '../content/exam-scenarios'
 import { roadPose, route } from '../sim/exam-road'
 import { visibleOncoming } from '../sim/exam-route'
-import { nightRoad } from '../sim/night-road'
+import { animalNames, nightRoad } from '../sim/night-road'
 import type { Point } from './debug-network'
 
 export interface TrafficIntent {
@@ -105,6 +105,13 @@ export function debugTraffic(s: Session) {
         [0.5,1,1.5,2].map(t => circulatingPose(s.trafficDistance + t*s.trafficSpeed)), s.braking)
       break
     case 'night-road': {
+      if (s.animal) {
+        const {species,x,z,startedAt} = s.animal
+        const {endX} = nightRoad.scenarios[species].animal
+        const waiting = startedAt === null || x === endX
+        add(animalNames[species],waiting ? 'Paikallaan' : 'Ylittää tietä',{x,z},[{x:endX,z}],waiting)
+        break
+      }
       const {walker,oncoming} = nightRoad.traffic
       car('Vastaantuleva',oncoming.x,s.oncomingZ,0,1,oncoming.speed,false)
       add('Jalankulkija','Kävelee pientareella',{x:walker.x,z:s.walkerZ},[{x:walker.x,z:s.walkerZ+2*walker.speed}])

@@ -16,7 +16,7 @@ import { createStreet } from './view/street'
 import { createHazardClips } from './view/hazard-clips'
 import { crossingConditions } from './content/crossing-road'
 import { crossings } from './sim/crossing'
-import { nightRoad } from './sim/night-road'
+import { animalNames, nightRoad } from './sim/night-road'
 import { nightLesson } from './view/exercises'
 import { schoolZone } from './sim/school-zone'
 import { advanceSession, exampleConflict, hasAdjustableTraffic, needsCollisionEngine, newRecording, startRecording, startSession, type Session } from './sim/replay'
@@ -262,7 +262,7 @@ function show(next: Mode, preloadPhysics = true) {
   document.querySelector('canvas')!.setAttribute('aria-label', lesson.scene)
   el('environment').textContent = lesson.area
   const surface = visible.world === 'course' ? visible.surface : visible.world === 'street' && junctionWinter(visible.junction) ? 'snow' : 'dry'
-  const time = visible.world === 'night-road' ? 'night' : visible.world === 'crossing' ? crossingConditions(crossings.scenarios[visible.crossing]) : 'day'
+  const time = visible.world === 'night-road' ? (visible.animal ? 'dusk' : 'night') : visible.world === 'crossing' ? crossingConditions(crossings.scenarios[visible.crossing]) : 'day'
   el('conditions').textContent = 'rain' in visible && visible.rain ? 'Kesä · vesisade · märkä tie' : time === 'night' ? 'Kesä · pimeä' : time === 'dusk' ? 'Kesä · hämärä' :
     time === 'fog' ? 'Kesä · sumu · märkä tie' : time === 'snowfall' ? 'Talvi · lumisade · luminen tie' :
     time === 'low-sun' ? 'Kesä · matala aurinko' : visible.world === 'course' && visible.cornerRun?.ruts ? 'Talvi · jäiset polanneurat' : brakingSurfaces[surface ?? 'dry'].conditions
@@ -273,7 +273,7 @@ function show(next: Mode, preloadPhysics = true) {
   if (time === 'fog' || time === 'snowfall') {
     el('control-note').textContent += ` Etusumuvalot (${controls.label('frontFog')}) valaisevat tien reunoja auton lähellä. Takasumuvalo (${controls.label('rearFog')}) näkyy taaksepäin.`
   }
-  if (visible.world === 'night-road') el('control-note').textContent = nightControls()
+  if (visible.world === 'night-road') el('control-note').textContent = nightControls(!!visible.animal)
   el('details').hidden = next !== 'ready'
   const report = next === 'result' || next === 'replay'
   el('open-issue').textContent = report ? 'Ilmoita palautteen virheestä' : 'Ilmoita virheestä'
@@ -597,6 +597,11 @@ function practiceCue(s: PracticeState) {
 }
 function drivingCue(s: Session) {
   if (s.tick < rejectedGearUntil) return 'Pysäytä auto kokonaan ja valitse vaihde uudelleen jarru pohjassa.'
+  if (s.world === 'night-road' && s.animal) {
+    if (s.spottedTick === null) return nightControls(true)
+    const name = animalNames[s.animal.species]
+    return s.animal.clearedAt === null ? name+' havaittu. Hidasta ja jätä eläimelle tilaa.' : name+' ohitti ajolinjasi. Jatka, kun tie on vapaa.'
+  }
   if (s.world === 'night-road') return s.spottedTick === null ? nightControls() : 'Jalankulkija havaittu. Jatka Metsätietä.'
   if (s.world === 'exam-road') return roadCue(s)
   if (s.world === 'cycle-turn' || s.world === 'left-turn') return turnCue(s, controls.label)
@@ -662,7 +667,8 @@ function drivingCue(s: Session) {
   if (s.junction === 'yield') return 'Väistä risteävää liikennettä molemmista suunnista. Jatka sopivassa välissä.'
   return `Jatka suoraan risteyksen yli. Tarkista sivukadut (${controls.label('lookLeft')} ja ${controls.label('lookRight')}).`
 }
-function nightControls() {
+function nightControls(animal = false) {
+  if (animal) return `Tarkkaile tietä ja pientareita. Ilmoita eläinhavainto (${controls.label('spotHazard')}). Vaihda ajovaloja (${controls.label('headlights')}).`
   return `Vaihda kauko- ja lähivaloja (${controls.label('headlights')}). Ilmoita jalankulkijan havainto (${controls.label('spotHazard')}).`
 }
 function streetAtCar(frame: Session) {

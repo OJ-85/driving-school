@@ -130,7 +130,7 @@ function indexSchool(file: typeof school, ids: Set<string>) {
   return byId
 }
 
-export function readRoadScenarios(junctions = junctionFile, crossings = crossingFile, steered = steeredFiles, schoolMap = school, courseMap = courseFile, examMap = examFile) {
+export function readRoadScenarios(junctions = junctionFile, crossings = crossingFile, steered = steeredFiles, schoolMap = school, courseMap = courseFile, examMap = examFile, nightMap = nightRoad) {
   const ids = new Set<string>()
   const examById = readExamScenarios(examMap, ids, courseMap.map)
   const courseById = readCourseScenarios(courseMap, ids)
@@ -183,7 +183,17 @@ export function readRoadScenarios(junctions = junctionFile, crossings = crossing
     }
   }
   if (network !== junctionNetwork || crossings !== crossingFile) readCrossingRoad(network, junctions.map.id, crossings)
-  const nightById = indexFile(nightRoad, 'koivula-night-road', ids)
+  const nightById = indexFile(nightMap, 'koivula-night-road', ids)
+  for (const variant of Object.values(nightMap.scenarios)) {
+    if (!('animal' in variant)) continue
+    const {x,z,endX,speed,spread,triggerDistance,halfWidth,halfLength} = variant.animal
+    const laneX = nightMap.spawn.x
+    const crossesLane = Math.min(x,endX)-halfLength <= laneX && laneX <= Math.max(x,endX)+halfLength
+    requireField([x,z,endX,speed,spread,triggerDistance,halfWidth,halfLength].every(Number.isFinite) &&
+      speed > 0 && halfWidth > 0 && halfLength > 0 && spread >= 0 && triggerDistance > 0 &&
+      z+spread+triggerDistance < nightMap.spawn.z && z-spread > nightMap.triggers.finishZ &&
+      x !== endX && crossesLane && Math.abs(endX) > nightMap.map.halfWidth+halfLength, variant.id+'.animal')
+  }
   return { examById, courseById, junctionById, crossingById, nightById, steeredById: indexSteered(steered, ids), schoolById: indexSchool(schoolMap, ids) }
 }
 

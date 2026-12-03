@@ -23,6 +23,18 @@ describe('timed hazard recognition',() => {
     expect(end.speed).toBe(0)
     expect(end.events).toEqual([])
   })
+  it('starts the moose cue at its first step from the shoulder and shows the driver stopping short', () => {
+    const {before,at,end} = cueFrames('metsatie-hirvi-1')
+    if (before.world !== 'night-road' || at.world !== 'night-road' || end.world !== 'night-road') throw Error('Expected Metsätie')
+    expect(before.animal?.startedAt).toBeNull()
+    expect(at.animal?.startedAt).toBe(at.tick)
+    expect(at.animal!.x).toBeLessThan(before.animal!.x)
+    expect(at.brake).toBe(0)
+    expect(end.speed).toBe(0)
+    expect(end.z-2.2).toBeGreaterThan(end.animal!.z)
+    expect(end.animal!.clearedAt).not.toBeNull()
+    expect(end.events).toEqual([])
+  })
   it('shows the unsignaled turn at its source tick, followed by a safe stop', () => {
     const {before, at, end} = cueFrames('koivukatu-vilkuton')
     if (before.world !== 'street' || at.world !== 'street' || end.world !== 'street') throw Error('Expected Koivukatu')

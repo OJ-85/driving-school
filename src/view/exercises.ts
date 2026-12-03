@@ -19,9 +19,12 @@ import { changeSteering, laneChange, type LaneChangeState } from '../sim/lane-ch
 
 import { schoolText, schoolZone, type SchoolVariant } from '../sim/school-zone'
 import { defaultLabel, type KeyLabel } from '../controls/bindings'
-import { nightRoad, type NightVariant } from '../sim/night-road'
+import { animalNames, nightRoad, type NightVariant } from '../sim/night-road'
 
 export function nightLesson(key: NightVariant) {
+  if (key !== 'meeting') return {...nightRoad.scenarios[key],kind:'Eläinvaaraharjoitus',place:nightRoad.map.street,
+    area:'Maantie',scene:'Metsätie hämärässä',finished:'Maantieosuus ajettu',collision:'Osuma eläimeen',
+    review:'Vertaa eläimen liikettä omaan havaintoosi ja jarrutukseesi.',other:animalNames[key]}
   return { ...nightRoad.scenarios[key], kind:'Pimeän ajon harjoitus', place:nightRoad.map.street,
     area:'Maantie', scene:'Valaisematon Metsätie', finished:'Maantieosuus ajettu', collision:'',
     review:'Seuraa valojen vaihtoa ja jalankulkijan havaintohetkeä uusinnassa.', other:'Vastaantuleva auto' }
