@@ -269,6 +269,15 @@
       "goals": { "Ajoneuvon käsittely": "Väistit esteen ja palasit omalle ajolinjalle." },
       "summary": "Ohitit kartiorivin ja palasit omalle ajolinjalle osumatta kartioihin."
     },
+    "assistComparison": {
+      "id": "course-driver-assists",
+      "title": "ABS ja ajonvakautus lumella",
+      "brief": "Valitse ajoavustimet ennen lähtöä. Lähtönopeus on 30 km/h. Jarruta ja väistä kartiorivi oikean portin kautta. Palaa lopuksi vasemmalle toiseen porttiin. Palautteessa näet, miten sama ajo etenee eri asetuksilla.",
+      "task": "avoidance", "surface": "snow",
+      "startAt": { "x": 0, "z": 34 }, "traffic": [],
+      "goals": { "Ajoneuvon käsittely": "Väistit esteen ja palasit omalle ajolinjalle lumella." },
+      "summary": "Ohitit kartiorivin ja palasit omalle ajolinjalle."
+    },
     "avoidanceIce": {
       "id": "course-avoidance-ice",
       "title": "Väistö jäällä",

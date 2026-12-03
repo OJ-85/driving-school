@@ -1,3 +1,5 @@
+import { assistActivity } from '../sim/driver-assists'
+import { showAssistComparison } from './assist-comparison'
 import { viewObscured } from '../sim/condensation'
 import {exitConfig,parkingBrakeApplied} from '../sim/vehicle-exit'
 import { inspectionSource,technicalChecks } from '../content/technical-checks'
@@ -43,7 +45,7 @@ const seconds = (tick: number) => (tick / HZ).toLocaleString('fi', {
   minimumFractionDigits: 1, maximumFractionDigits: 1,
 }) + ' s'
 
-export function feedback(final: Session, seek?: (tick: number) => void, report = assess(final)) {
+export function feedback(final: Session, seek?: (tick: number) => void, report = assess(final), recording?:Recording) {
   const list = el('rule-events')
   list.replaceChildren()
   list.hidden = true
@@ -51,6 +53,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
   showAssessment(report, !!seek)
   const brakingSpeed = final.world === 'course' && final.outcome === 'finished' && final.braking ? final.braking.startSpeed * 3.6 : undefined
   showStoppingComparison(brakingSpeed)
+  showAssistComparison(final.world === 'course' && final.assists ? recording : undefined)
   for (const entry of report.events) {
     const { tick } = entry
     const item = document.createElement('li')
@@ -350,6 +353,11 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
           ? `Ensimmäinen ohjausliike alkoi nopeudessa ${Math.round(first.speedKmh)} km/h. Etupuskurista kartioriviin oli ${first.distance.toLocaleString('fi', {maximumFractionDigits: 1})} m.`
           : 'Et tehnyt ohjausliikettä auton liikkuessa.'
       }
+      if (final.assists) {
+        source.hidden = false
+        source.textContent = 'Bosch · ABS ja ajonvakautus'
+        source.href = 'https://www.bosch-mobility.com/en/mobility-topics/esp-paving-the-way-for-road-safety/'
+      }
       const run = final.braking
       if (run && success) {
         const decimal = (n: number) => n.toLocaleString('fi', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -398,6 +406,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     siren(playing ? frame : undefined)
     const ruts = frame.world === 'course' && frame.cornerRun?.ruts
     el('timestamp').textContent = seconds(index) + ' / ' + seconds(frames.length - 1) + (ruts ? ' · Urapohjalla ' + ruts.onFloor + '/4 rengasta' : '')
+    if (frame.world === 'course' && frame.assists && assistActivity(frame.assists)) el('timestamp').textContent += ' · '+assistActivity(frame.assists)
     if (frame.world === 'night-road') el('timestamp').textContent += frame.highBeam ? ' · Kaukovalot' : ' · Lähivalot'
     const lights = frame.world === 'street' && lightsAt(frame.junction, frame.tick)
     if (lights) el('timestamp').textContent += ' · Oma opastin · ' + lightLabels[lights.player]
@@ -451,6 +460,14 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       assessment = savedReport ?? assess(end)
       const checks = observationLog(frames).map(({tick,gaze}) => ({tick,label:gazeLabels[gaze] as string}))
       observations.labels![0].textContent=end.world==='course' && end.cabin.technical ? 'Havainnot ja tarkastuspäätökset' : 'Katsehavainnot'
+      if (end.world === 'course' && end.assists) {
+        observations.labels![0].textContent = 'Havainnot ja ajoavustimet'
+        for (const [key,label] of [['absActive','ABS säätää jarrutusta'],['locked','Pyörät lukossa'],['escActive','Ajonvakautus korjaa luistoa']] as const) {
+          const first = frames.find(f => f.world === 'course' && f.assists?.[key])
+          if (first) checks.push({tick:first.tick,label})
+        }
+        checks.sort((a,b) => a.tick-b.tick)
+      }
       if ('rain' in end && end.rain) {
         observations.labels![0].textContent = 'Katsehavainnot ja pyyhkimet'
         let active = false
@@ -591,7 +608,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         position = tick
         playing = false
         update()
-      }, assessment)
+      }, assessment,record)
       update()
     },
     reportContext() {

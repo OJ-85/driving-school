@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util'
 import { driveScenario, playRecording, scenarioIds } from '../src/sim/headless.ts'
 
 const help = `npm run --silent sim -- list
-npm run --silent sim -- run SKENAARIO [--seed N] [--density quiet|busy | --entry-kmh 20|30|50] [--ticks N] [--control coast|gas|brake | --agent TIEDOSTO] [--save TIEDOSTO]
+npm run --silent sim -- run SKENAARIO [--seed N] [--density quiet|busy | --entry-kmh 20|30|50] [--abs on|off] [--esc on|off] [--ticks N] [--control coast|gas|brake | --agent TIEDOSTO] [--save TIEDOSTO]
 npm run --silent sim -- replay TIEDOSTO [--tick N]
 Ajon ja uusinnan tarkistus: --expect clean|driving|finished|collision|danger|off-route|timeout`
 
@@ -27,7 +27,7 @@ async function main(args) {
     return
   }
   if (command !== 'run' && command !== 'replay') throw new Error(help)
-  const names = command === 'run' ? ['seed','ticks','density','entry-kmh','control','agent','save','expect'] : ['tick','expect']
+  const names = command === 'run' ? ['seed','ticks','density','entry-kmh','abs','esc','control','agent','save','expect'] : ['tick','expect']
   const { values, positionals } = parseArgs({ args: rest, allowPositionals: true,
     options: Object.fromEntries(names.map(name => [name, {type:'string'}])) })
   if (positionals.length !== 1) throw new Error(help)
@@ -50,7 +50,10 @@ async function main(args) {
       decide = state => agent(structuredClone(state))
     }
     const entryKmh = integer(values['entry-kmh'], 'entry-kmh')
-    const result = await driveScenario(source, seed, ticks, decide, values.save !== undefined, values.density, entryKmh)
+    const hasAssists = values.abs !== undefined || values.esc !== undefined
+    if ([values.abs,values.esc].some(value => value !== undefined && value !== 'on' && value !== 'off')) throw new Error(help)
+    const assists = hasAssists ? {abs:values.abs !== 'off',esc:values.esc !== 'off'} : undefined
+    const result = await driveScenario(source, seed, ticks, decide, values.save !== undefined, values.density, entryKmh, assists)
     report = result.report
     if (values.save !== undefined) await writeFile(values.save, JSON.stringify(result.replay) + '\n')
   }

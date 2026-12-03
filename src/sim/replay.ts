@@ -2,6 +2,7 @@ import { junctionFile, roadScenarios } from '../content/road-scenarios'
 import { isTrafficDensity, type TrafficDensity } from './junction-flow'
 import { junctions, neutral, scenario, start, step, type Input, type State } from './intersection'
 import { courseFile } from '../content/course-scenarios'
+import { standardAssists, startAssists, validAssists, type AssistSettings } from './driver-assists'
 import { isEntrySpeed, type EntrySpeed } from '../content/braking-surfaces'
 import { startPractice, stepPractice, type PracticeState } from './practice'
 import { startDeparture, stepDeparture, type DepartureState } from './departure'
@@ -120,7 +121,8 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14
+  assists?: AssistSettings
   entryKmh?: EntrySpeed
   trafficDensity?: TrafficDensity
   scenarioId: string
@@ -133,7 +135,13 @@ const vehicleScenarios = new Set([...Array.from(roadScenarios.courseById).filter
 const scriptedJunctions = new Set(Object.values(junctions)
   .filter(j => 'tram' in j || 'turningCar' in j || j.traffic.some(actor => actor.kind === 'ambulance')).map(j => j.id))
 
-export function newRecording(seed?: number, scenarioId = scenario.id, density?: TrafficDensity, entryKmh?: EntrySpeed): Recording {
+export function newRecording(seed?: number, scenarioId = scenario.id, density?: TrafficDensity, entryKmh?: EntrySpeed, assists?: AssistSettings): Recording {
+  if (roadScenarios.courseById.get(scenarioId)?.key === 'assistComparison') {
+    const settings = assists ?? standardAssists
+    if (!validAssists(settings) || density !== undefined || entryKmh !== undefined) throw Error('Virheelliset ajoavustimien asetukset.')
+    return {version:14,scenarioId,seed:seed ?? defaultSeed(scenarioId),assists:{...settings},inputs:[]}
+  }
+  if (assists !== undefined) throw Error('Ajoavustimet vaativat vertailuradan.')
   const wetBraking = roadScenarios.courseById.get(scenarioId)?.key === 'brakingWet'
   if (wetBraking && entryKmh === undefined) entryKmh = 30
   if (entryKmh !== undefined) {
@@ -157,11 +165,17 @@ export function needsCollisionEngine(version: Recording['version']) {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 13
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 14
 }
 
-export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown}) {
+export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown}) {
   if (!supportedReplayVersion(record.version)) throw new Error('Tuntematon uusintaversio tai skenaario.')
+  const assistCourse = roadScenarios.courseById.get(record.scenarioId)?.key === 'assistComparison'
+  if (record.version === 14 || assistCourse || record.assists !== undefined) {
+    if (record.version !== 14 || !assistCourse || !validAssists(record.assists) || record.entryKmh !== undefined || record.trafficDensity !== undefined)
+      throw Error('Virheellinen ajoavustimien vertailu.')
+    return {...startPractice('assistComparison'),assists:startAssists(record.assists)}
+  }
   if(record.version===12 && !roadScenarios.examById.has(record.scenarioId)) throw Error('Uusintaversio 12 vaatii koereitin.')
   if ((record.version === 11) !== roadScenarios.nightById.has(record.scenarioId)) throw new Error('Pimeän maantien uusinta vaatii version 11.')
   if (record.version === 8 || record.version === 13) {
