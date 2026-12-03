@@ -200,6 +200,9 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #lesson-access,#lesson-skip p{font-size:.875rem;color:#465a51}
 #lesson-skip{margin-top:1rem}
 #lesson-skip summary{cursor:pointer;color:#315d4a;font-weight:650}
+#eas-briefing{margin-top:1rem;padding:.8rem 1rem;border-left:3px solid #47745b;background:#eef3eb}
+#eas-briefing p{margin:0 0 .45rem}
+#eas-briefing a{color:#315d4a;font-size:.875rem}
 #lesson-outline{border-top:1px solid #cdd5cd;margin-top:1.25rem;padding-top:1rem}
 #lesson-tasks{margin:.5rem 0 0;padding-left:1.5rem;color:#465a51;font-size:.94rem}
 #lesson-tasks li{padding:.2rem 0}
