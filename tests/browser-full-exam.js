@@ -4,6 +4,13 @@ async page => {
   const context = await page.context().browser().newContext({viewport:{width:1280,height:720}})
   try {
     await context.addInitScript(() => {
+      const getRandomValues=crypto.getRandomValues.bind(crypto)
+      crypto.getRandomValues=array=>array instanceof Uint32Array && array.length===1 ? array.fill(0) : getRandomValues(array)
+      window.checkTyres=()=>{
+        for(const action of ['inspect-component','approve-component']) {
+          document.querySelector('[data-cabin="'+action+'"]').click();window.examFrame()
+        }
+      }
       let pending = [], time = 100
       window.requestAnimationFrame = fn => { pending.push(fn); return pending.length }
       window.waitForCourse = async () => {
@@ -47,6 +54,7 @@ async page => {
         document.querySelector('[data-cabin="'+action+'"]').click(); frame()
       }
       for (const code of ['Digit1','Digit2','Digit3']) tap(code)
+      window.checkTyres()
       document.querySelector('[data-cabin="finish"]').click(); frame()
       await window.waitForCourse()
       click('primary')
@@ -132,6 +140,7 @@ async page => {
       const byId = id => document.getElementById(id)
       window.examFrame()
       byId('exam-mode').click(); byId('primary').click(); window.examFrame()
+      window.checkTyres()
       document.querySelector('[data-cabin="finish"]').click(); window.examFrame()
       await window.waitForCourse()
       byId('primary').click(); window.examFrame()

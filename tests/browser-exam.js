@@ -1,6 +1,10 @@
 async root => {
   const context = await root.context().browser().newContext({ viewport: { width: 390, height: 844 } })
   try {
+    await context.addInitScript(()=>{
+      const getRandomValues=crypto.getRandomValues.bind(crypto)
+      crypto.getRandomValues=array=>array instanceof Uint32Array && array.length===1 ? array.fill(0) : getRandomValues(array)
+    })
     const page = await context.newPage()
     await page.goto(root.url())
     const button = name => page.getByRole('button', { name, exact: true })
@@ -10,12 +14,17 @@ async root => {
       new MutationObserver(() => { if (panel.textContent) window.examRemarks.push(panel.textContent) })
         .observe(panel, { childList: true })
     })
+    const finishInspection=async()=>{
+      await button('Kierrä auto ja katso renkaat').click()
+      await button('Kohde on kunnossa').click()
+      await page.locator('[data-cabin="finish"]').click()
+    }
     const title = text => page.getByRole('heading', { name: text, exact: true }).waitFor()
     await button('Opetuspolku').click()
     await button('Koeajo').click()
     await title('Lyhyt koeajo')
     await button('Aloita koeajo').click()
-    await button('Päätä tarkastus').click()
+    await finishInspection()
     await title('Koivulan koereitti')
     await button('Aloita osuus').click()
     await page.keyboard.press('Escape')
@@ -65,7 +74,7 @@ async root => {
     await button('Uusi koeajo').click()
     await title('Lyhyt koeajo')
     await button('Aloita koeajo').click()
-    await button('Päätä tarkastus').click()
+    await finishInspection()
     await button('Aloita osuus').click()
     await page.keyboard.down('ArrowUp')
     try { await title('Arvioi oma ajosi') } finally { await page.keyboard.up('ArrowUp') }
@@ -105,7 +114,7 @@ async root => {
     await button('Sulje').click()
     await button('Koeajo').click()
     await button('Aloita koeajo').click()
-    await button('Päätä tarkastus').click()
+    await finishInspection()
     await button('Aloita osuus').click()
     await page.keyboard.down('ArrowUp')
     try { await title('Arvioi oma ajosi') } finally { await page.keyboard.up('ArrowUp') }

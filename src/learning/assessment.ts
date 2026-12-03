@@ -9,6 +9,8 @@ import type { ClosePass } from '../sim/collisions'
 import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
 import { departure } from '../sim/departure'
+import { technicalChecks } from '../content/technical-checks'
+import { inspectionReading } from '../sim/technical-inspection'
 import { ruralTour,ruralRoad } from '../sim/rural-tour'
 import { signposted } from '../sim/signposted'
 import { overtaking } from '../sim/overtaking'
@@ -119,7 +121,13 @@ export function eventsFor(s: Session): RatedEvent[] {
           'Sovita nopeus ennen mutkaa ja seuraa kaistan muotoa myös oikaistessasi ohjauksen.', handling, 'virhe'))
       } else if (s.outcome === 'off-route') events.push(courseEvent(s.tick, 'Kartioportti jäi väliin',
         'Aja molempien porttien läpi järjestyksessä.', handling, 'virhe'))
-      if (s.drill === 'inspection' && s.outcome === 'finished') {
+      for(const check of s.cabin.technical ?? []) {
+        if(!check.answer || check.answer.hold===check.fault) continue
+        const part=technicalChecks[check.topic]
+        events.push(courseEvent(check.answer.tick,part.name+(check.fault?' · vika hyväksyttiin ajoon':' · ehjä kohde arvioitiin vialliseksi'),
+          inspectionReading(check)+(check.fault?' '+part.remedy:''),self,check.fault?'vaaratilanne':'virhe'))
+      }
+      if (s.drill === 'inspection' && (s.outcome === 'finished' || s.outcome==='danger')) {
         const missing = missingChecks(s.cabin)
         if (missing.length) events.push(courseEvent(s.tick, 'Lähtötarkastus jäi kesken',
           'Tarkista ennen lähtöä vielä ' + missing.join(', ') + '.', self, 'virhe'))
@@ -167,6 +175,7 @@ function completedSkills(s: Session): Strengths {
 function suggestedPractice(s: Session, area: Area) {
   if (s.world === 'night-road') return nightRoad.scenarios[s.variant].id
   if (s.world === 'school') return schoolZone.scenarios[s.variant].id
+  if (s.world === 'course' && s.cabin.technical) return drills.technical.id
   if (s.world === 'course' && s.drill !== 'combined') return drills[s.variant].id
   if (s.world === 'crossing') return crossings.scenarios[s.crossing].id
   if (s.world === 'street' && s.junction !== 'right') return junctions[s.junction].id

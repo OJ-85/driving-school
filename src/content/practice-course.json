@@ -136,6 +136,30 @@
         "goal": "Valmistele ohjaamo lähtöä varten."
       }
     },
+    "technical": {
+      "id": "course-technical-inspection",
+      "title": "Auton tekninen tarkastus",
+      "brief": "Valmistele ohjaamo ja tarkasta renkaat, ajovalot, jäähdytysneste ja varoitusvalo. Päätä havaintojen perusteella, voiko autolla lähteä ajoon.",
+      "task": "inspection",
+      "startAt": "spawn",
+      "traffic": [],
+      "goals": {
+        "Oman toiminnan hallinta": "Valmistelit ohjaamon ja arvioit auton kunnon havaintojen perusteella."
+      },
+      "summary": "Valmistelit ohjaamon ja teit ajokuntoa koskevat päätökset havaintojen perusteella."
+    },
+    "examInspection": {
+      "id": "course-inspection-exam",
+      "title": "Lähtötarkastus",
+      "brief": "Valmistele ohjaamo ja tarkasta vastaanottajan nimeämä kohde. Päätä havaintojen perusteella, voiko autolla lähteä ajoon.",
+      "task": "inspection",
+      "startAt": "spawn",
+      "traffic": [],
+      "goals": {
+        "Oman toiminnan hallinta": "Valmistelit ohjaamon ja arvioit auton kunnon havaintojen perusteella."
+      },
+      "summary": "Valmistelit ohjaamon ja teit ajokuntoa koskevat päätökset havaintojen perusteella."
+    },
     "stop": {
       "id": "course-start-stop",
       "title": "Liikkeellelähtö ja pysähtyminen",

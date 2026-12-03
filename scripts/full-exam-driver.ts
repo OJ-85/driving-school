@@ -8,8 +8,11 @@ export default function fullExamDriver(s:Session):Partial<Input> {
   const t=s.tick
   if(s.world==='course' && s.drill==='inspection'){
     const checks:Partial<Input>[]=[{cabin:'door'},{cabin:'belt'},{cabin:'seat-middle'},{check:'mirror-left'},
-      {check:'mirror-center'},{check:'mirror-right'},{cabin:'finish'}]
-    return checks[t]
+      {check:'mirror-center'},{check:'mirror-right'}]
+    if(t<checks.length) return checks[t]
+    const pending=s.cabin.technical?.find(c=>!c.answer)
+    if(!pending) return {cabin:'finish'}
+    return {cabin:!pending.observed?'inspect-component':pending.fault?'hold-component':'approve-component'}
   }
   if(s.world==='rural-entry') return {gas:t>=510 && s.speed<(s.establishedTick===null?4.4:21.8),
     steer:ruralEntrySteering(s),look:t===518?-1:t===528?1:0,signal:t===0?s.turn:undefined}

@@ -1,3 +1,5 @@
+import { inspectionSource,technicalChecks } from '../content/technical-checks'
+import { inspectionReading } from '../sim/technical-inspection'
 import { lightLabels } from '../sim/traffic-lights'
 import { HZ, junctions, lightsAt, yieldRight } from '../sim/intersection'
 import { junctionWinter } from '../content/winter-junction'
@@ -276,6 +278,20 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
         final.drill === 'steering' || final.drill === 'avoidance' ? 'Koko auton on mahduttava kartioporttien väliin järjestyksessä.' :
         'Peruutus alkoi ennen peili- ja olkatarkistusta.'
       el('feedback-tip').textContent = success ? '' : drills[final.variant].brief
+      if(final.cabin.technical) {
+        const notes=final.cabin.technical.map(check=>{
+          const part=technicalChecks[check.topic]
+          if(!check.answer) return part.name+' · tarkastus jäi kesken.'
+          const observed=inspectionReading(check)
+          return part.name+' · '+observed+' '+(check.fault?part.remedy:'Kohde on kunnossa.')
+        })
+        const missing=missingChecks(final.cabin)
+        body.textContent=[...notes,...(missing.length?['Ohjaamosta jäi tarkistamatta '+missing.join(', ')+'.']:[])].join(' ')
+        el('feedback-tip').textContent=''
+        source.textContent='Traficom · Ajokoeohje 7.1'
+        source.href=inspectionSource
+        source.hidden=false
+      }
       if (final.cornerRun?.entry) el('feedback-tip').textContent = 'Nopeus kaarteen alussa ' +
         final.cornerRun.entry.speedKmh.toLocaleString('fi', {maximumFractionDigits:1}) + ' km/h.'
       if (final.cornerRun?.ruts?.firstChange != null) el('feedback-tip').textContent +=
@@ -383,6 +399,13 @@ export function createReview(redraw: () => void) {
       recording = record
       assessment = savedReport ?? assess(end)
       const checks = observationLog(frames).map(({tick,gaze}) => ({tick,label:gazeLabels[gaze] as string}))
+      observations.labels![0].textContent=end.world==='course' && end.cabin.technical ? 'Havainnot ja tarkastuspäätökset' : 'Katsehavainnot'
+      if(end.world==='course' && end.cabin.technical){
+        for(const c of end.cabin.technical) if(c.answer) {
+          checks.push({tick:c.answer.tick,label:technicalChecks[c.topic].name+' · '+(c.answer.hold?'korjattava':'hyväksytty ajoon')})
+        }
+        checks.sort((a,b)=>a.tick-b.tick)
+      }
       if (end.world === 'night-road') {
         for (const [i,frame] of frames.entries()) {
           const previous = frames[i-1]

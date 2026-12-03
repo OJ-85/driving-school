@@ -139,6 +139,17 @@
           <button data-cabin="seat-high" type="button" class="secondary">Korkea</button>
         </div>
         <p id="cabin-mirrors"></p>
+        <fieldset id="technical-check" hidden>
+          <legend id="technical-topic"></legend>
+          <p id="technical-instruction"></p>
+          <button data-cabin="inspect-component" type="button" class="secondary"></button>
+          <p id="technical-reading" role="status"></p>
+          <div class="cabin-row" id="technical-decisions">
+            <button data-cabin="approve-component" type="button" class="secondary">Kohde on kunnossa</button>
+            <button data-cabin="hold-component" type="button" class="secondary">Korjattava ennen ajoa</button>
+          </div>
+          <ul id="technical-log"></ul>
+        </fieldset>
         <button data-cabin="finish" type="button">Päätä tarkastus</button>
       </fieldset>
       <form id="self-assessment" aria-labelledby="title" aria-describedby="description" hidden>

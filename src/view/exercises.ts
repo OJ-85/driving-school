@@ -156,7 +156,7 @@ export function practiceLesson(variant: CourseVariant) {
     review: drill === 'inspection' ? 'Seuraa ohjaamon säätöjä ja peilien tarkistuksia aikajanalla.' : 'Tarkastele ajolinjaa ja pysähtymispaikkaa radalla.' }
 }
 export const exerciseChoices = [...Array.from(roadScenarios.schoolById.values(), schoolLesson), ...Object.values(exercises), ...Array.from(steeredLessons.values()).filter(v=>v.id!==steeredFiles['rural-tour'].scenarios.generated.id), ...Object.values(junctionLessons), ...Object.keys(crossings.scenarios).map(key => crossingLesson(key as Crossing)),
-  ...Array.from(roadScenarios.courseById.values()).filter(({ key }) => key !== 'combined').map(({ key }) => practiceLesson(key)),
+  ...Array.from(roadScenarios.courseById.values()).filter(({ key }) => key !== 'combined' && key!=='examInspection').map(({ key }) => practiceLesson(key)),
   ...Array.from(roadScenarios.nightById.values(),nightLesson)]
 
 export function crossingCue(s: CrossingState) {

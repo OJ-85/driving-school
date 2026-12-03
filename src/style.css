@@ -129,6 +129,9 @@ h2{font-size:1rem;font-weight:700;margin:0 0 .6rem}
 #cabin-check{border:1px solid #aeb9af;border-radius:.5rem;margin:1.1rem 0 0;padding:.8rem;min-width:0}
 #cabin-check legend,#seat-label{font-size:.9rem;font-weight:650}
 #seat-label{margin:.65rem 0 .25rem}
+#technical-check{margin:.65rem 0;padding:.6rem;border:1px solid #aeb9af;min-width:0}
+#technical-check p,#technical-log{margin:.4rem 0}
+#technical-log{padding-left:1.15rem;font-size:.9rem}
 .cabin-row{display:flex;gap:.35rem}
 .cabin-row button{flex:1;padding:.35rem .3rem;min-height:2.25rem}
 .cabin-row button[aria-pressed=true],.cabin-row button[aria-pressed=true]:hover:enabled{background:#214c3f;color:white}
