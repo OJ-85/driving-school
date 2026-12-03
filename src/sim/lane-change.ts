@@ -1,0 +1,100 @@
+import laneChange from '../content/lane-change.json'
+import { laneChangeRoad, type FileVariant } from '../content/road-scenarios'
+import { pavementContact, roadUserContact } from './collisions'
+import { gazeTarget } from './observation'
+import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
+
+export {laneChange}
+type Side = 'left' | 'right'
+type Rule = keyof typeof laneChange.rules
+export interface LaneChangeState extends DriveFrame, Vehicle, Indicators {
+  world:'lane-change'
+  scenarioId:string
+  target:Side
+  phase:'approach' | 'changing' | 'settled'
+  signalSince:number | null
+  mirrorTick:number | null
+  shoulderTick:number | null
+  trafficX:number
+  trafficZ:number
+  trafficSpeed:number
+  trafficCruise:number
+  trafficBraking:boolean
+  events:ReadonlyArray<{tick:number,rule:Rule}>
+}
+const hitsKerb = pavementContact(laneChangeRoad.pavements)
+export function startLaneChange(seed: number, variant: FileVariant<typeof laneChange>): LaneChangeState {
+  const target = variant.targetLane === 'left' ? 'left' : 'right'
+  const trafficX = laneChangeRoad.lanes[target].start.x
+  const [actor] = variant.traffic
+  const sample = ((Math.imul(seed,1664525) + 1013904223) >>> 0) / 2**32
+  return {world:'lane-change',scenarioId:variant.id,...laneChange.spawn,x:-trafficX,heading:0,gear:'D',steering:0,pedal:0,brake:0,
+    tick:0,target,phase:'approach',gaze:'forward',signal:'off',cancellationArmed:false,signalSince:null,mirrorTick:null,shoulderTick:null,
+    trafficX,trafficZ:actor.z+sample*actor.spawnSpread,trafficSpeed:actor.speed,trafficCruise:actor.speed,trafficBraking:false,
+    events:[],eventTick:null,outcome:'driving'}
+}
+
+export function changeSteering(s: LaneChangeState) {
+  const desired = Math.max(-0.22, Math.min(0.22,(s.trafficX-s.x)*0.22))
+  const predicted = s.heading + 0.30*s.speed*Math.tan(s.steering)/2.65
+  return predicted > desired+0.02 ? -1 : predicted < desired-0.02 ? 1 : 0
+}
+
+export function stepLaneChange(prev: LaneChangeState, input: Input): LaneChangeState {
+  if (prev.outcome !== 'driving') return prev
+  const tick = prev.tick+1, car = moveVehicle(prev,input), gaze = gazeTarget(input)
+  const cos = Math.cos(car.heading), sin = Math.sin(car.heading)
+  const halfX = 0.9*Math.abs(cos) + 2.2*Math.abs(sin), halfZ = 2.2*Math.abs(cos) + 0.9*Math.abs(sin)
+  const direction = prev.target === 'left' ? -1 : 1
+  const offset = (car.x + prev.trafficX)*direction
+  const inTarget = car.x*direction >= halfX && Math.abs(car.heading) < 0.10
+  let phase = prev.phase
+  const starting = phase === 'approach' && (offset >= 0.25 || (direction*car.heading >= 0.045 && car.speed > 0))
+  const checking = phase === 'approach' && !starting
+  let mirrorTick = checking && gaze === 'mirror-'+prev.target ? tick : prev.mirrorTick
+  let shoulderTick = checking && gaze === 'shoulder-'+prev.target ? tick : prev.shoulderTick
+  const lights = indicators(prev,input.signal,car.steering,inTarget)
+  const signalSince = lights.signal === prev.target ? prev.signalSince ?? tick : null
+  let events = prev.events
+  function record(rule: Rule) {
+    if (!events.some(e => e.rule === rule)) events = [...events,{tick,rule}]
+  }
+  if (starting) {
+    phase = 'changing'
+    const oldest = tick - HZ*laneChange.triggers.observationSeconds
+    if (mirrorTick === null || mirrorTick < oldest) record('mirror')
+    if (shoulderTick === null || shoulderTick < oldest) record('shoulder')
+    if (signalSince === null || tick-signalSince < HZ*laneChange.triggers.signalLeadSeconds) record('signal')
+  }
+  if (phase === 'changing') {
+    if (!inTarget && lights.signal !== prev.target) record('signal')
+    if (inTarget) phase = 'settled'
+    else if (!starting && offset < 0.12 && Math.abs(car.heading) < 0.025) {
+      phase = 'approach'
+      mirrorTick = shoulderTick = null
+    }
+  }
+
+  const adjacent = Math.abs(car.x-prev.trafficX) < halfX+0.9
+  const rearGap = prev.trafficZ - car.z - halfZ - 2.2
+  const closing = prev.trafficSpeed - car.speed*cos
+  const trafficBraking = adjacent && rearGap >= 0 && closing >= 0 && rearGap < 1.5 + 0.8*prev.trafficSpeed + closing**2/10
+  const trafficSpeed = trafficBraking ? Math.max(0, prev.trafficSpeed-5/HZ) : Math.min(prev.trafficCruise,prev.trafficSpeed+2/HZ)
+  const trafficZ = prev.trafficZ - trafficSpeed/HZ
+  const frontGap = car.z - trafficZ - halfZ - 2.2
+  if (prev.phase !== 'settled' && adjacent) {
+    if (trafficBraking) record('rear')
+    if (frontGap >= 0 && frontGap < car.speed*0.8) record('front')
+  }
+  let outcome: LaneChangeState['outcome'] = 'driving'
+  if (roadUserContact(car,prev.trafficX,trafficZ,'car',2)) { record('contact'); outcome = 'collision' }
+  else if (hitsKerb(car)) { record('kerb'); outcome = 'collision' }
+  else if (car.z+halfZ >= laneChange.map.southZ || (phase === 'settled' && car.x*direction < 0)) {
+    record('missed'); outcome = 'off-route'
+  } else if (car.z <= laneChange.triggers.finishZ) {
+    if (inTarget) outcome = 'finished'
+    else { record('missed'); outcome = 'off-route' }
+  } else if (tick >= laneChange.triggers.timeLimitSeconds*HZ) outcome = 'timeout'
+  return {...prev,...car,...lights,tick,gaze,phase,signalSince,mirrorTick,shoulderTick,trafficZ,trafficSpeed,trafficBraking,
+    outcome,events,eventTick:events[0]?.tick ?? null}
+}

@@ -9,6 +9,7 @@ import type { ClosePass } from '../sim/collisions'
 import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
 import { departure } from '../sim/departure'
+import { laneChange } from '../sim/lane-change'
 import { narrowStreet } from '../sim/narrow-street'
 import { roundabout } from '../sim/roundabout-road'
 import { schoolText, schoolZone } from '../sim/school-zone'
@@ -83,6 +84,7 @@ export function eventsFor(s: Session): RatedEvent[] {
       e.actor === undefined ? '' : ' · ' + (e.actor + 1) + '. auto'))
     case 'cycle-turn': return s.events.map(e => rated(e.tick, cycleTurn.rules[e.rule]))
     case 'crossing': return s.events.map(e => rated(e.tick, withClearance(crossings.rules[e.rule], e.closePass)))
+    case 'lane-change': return s.events.map(e => rated(e.tick, laneChange.rules[e.rule]))
     case 'departure': {
       const events = s.events.map(e => rated(e.tick, departure.rules[e.rule]))
       if (s.exit) events.push(rated(s.tick, {
@@ -126,6 +128,7 @@ export function skillGoals(s: Session): Strengths {
     case 'street': return { ...junctions[s.junction].goals }
     case 'school': return { ...schoolZone.scenarios[s.variant].goals }
     case 'crossing': return { ...crossings.scenarios[s.crossing].goals }
+    case 'lane-change':
     case 'departure':
     case 'left-turn':
     case 'cycle-turn':
@@ -149,6 +152,7 @@ function suggestedPractice(s: Session, area: Area) {
   if (s.world === 'course' && s.drill !== 'combined') return drills[s.variant].id
   if (s.world === 'crossing') return crossings.scenarios[s.crossing].id
   if (s.world === 'street' && s.junction !== 'right') return junctions[s.junction].id
+  if (s.world === 'lane-change') return s.scenarioId
   if (area === handling) return drills.steering.id
   if (area === self) return s.world === 'roundabout' ? s.scenarioId : drills.inspection.id
   if (area === anticipation) return s.world === 'departure' ? s.scenarioId : departure.scenarios.standard.id

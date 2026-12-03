@@ -10,6 +10,8 @@ import { readTurnRoads } from './turn-roads'
 import { containsLanePoint, importJunction } from './road-network'
 import { courseFile, readCourseScenarios } from './course-scenarios'
 import departure from './curb-departure.json'
+import laneChange from './lane-change.json'
+import { readLaneChangeRoad } from './lane-change-road'
 import cycleTurn from './cycle-turn.json'
 import leftTurn from './left-turn.json'
 import roundabout from './roundabout.json'
@@ -27,7 +29,8 @@ export const junctionNetwork = importJunction(junctionFile.map)
 export const crossingRoad = readCrossingRoad(junctionNetwork, junctionFile.map.id, crossingFile)
 export const departureRoad = readDepartureRoad(junctionNetwork, junctionFile.map.id, departure)
 export const turnRoads = readTurnRoads(junctionNetwork, junctionFile.map.id, cycleTurn, leftTurn)
-export const steeredFiles = { departure, 'cycle-turn': cycleTurn, 'left-turn': leftTurn, 'narrow-street': narrowStreet, roundabout }
+export const laneChangeRoad = readLaneChangeRoad(laneChange)
+export const steeredFiles = { departure, 'lane-change':laneChange, 'cycle-turn': cycleTurn, 'left-turn': leftTurn, 'narrow-street': narrowStreet, roundabout }
 export type SteeredWorld = keyof typeof steeredFiles
 
 type RoadFile<V extends Record<string, RoadScenario>> = ScenarioFile<V> & {
@@ -61,6 +64,7 @@ function steeredEntries<W extends SteeredWorld, V extends RoadScenario & { traff
 function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
   if (files['narrow-street'] !== narrowStreet) readNarrowRoad(files['narrow-street'])
   if (files.roundabout !== roundabout) readRoundaboutNetwork(files.roundabout)
+  if (files['lane-change'] !== laneChange) readLaneChangeRoad(files['lane-change'])
 
   const movingCar = (car: { kind: string, x: number, z: number }) =>
     car.kind === 'car' && Number.isFinite(car.x) && Number.isFinite(car.z)
@@ -79,6 +83,7 @@ function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
     ...steeredEntries('narrow-street', files['narrow-street'], ids, cars =>
       cars.length === 1 && movingCar(cars[0]) && nonnegative(cars[0].spawnSpread)),
     ...steeredEntries('departure', files.departure, ids, cars => cars.length === 1 && movingCar(cars[0])),
+    ...steeredEntries('lane-change', files['lane-change'], ids, cars => cars.length === 1 && cars[0].kind === 'car'),
   ]
   return new Map<string, typeof entries[number][1]>(entries)
 }

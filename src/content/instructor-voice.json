@@ -1,4 +1,10 @@
 {
+  "lesson-10": "Tarkista sivupeili ja katve ja valitse turvallinen väli viereiseltä kaistalta.",
+  "lane-change-mirror": "Tarkista vaihtosuunnan sivupeili ennen sivulle siirtymistä.",
+  "lane-change-shoulder": "Katso vaihtosuunnan olan yli juuri ennen siirtymistä.",
+  "lane-change-signal": "Näytä vaihtosuunnan vilkkua ennen siirtymistä ja pidä se päällä vaihdon ajan.",
+  "lane-change-rear": "Anna takaa lähestyvän auton ohittaa ennen kaistanvaihtoa.",
+  "lane-change-front": "Jätä riittävä väli myös sen auton taakse, jonka kaistalle siirryt.",
   "lesson-9": "Seuraa oman ajosuuntasi opastinta ja valmistele vasen käännös ajoissa.",
   "junction-rules-redLight": "Odota vihreää ennen pysäytysviivan ylittämistä.",
   "junction-rules-amberLight": "Pysähdy keltaisella, kun voit tehdä sen turvallisesti.",

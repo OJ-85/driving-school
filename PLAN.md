@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Suojattu vasen käännös ja tunti 9 (5.5, 7.12 ja osa 9.5).** Kolmivaiheinen ohjelma antaa eri aikaan vihreän vasemmalle kääntyvälle, vastaantulijoille ja sivukadulle. Nuolivaloa noudattava oppija tarkistaa peilin ja katveen, näyttää vilkkua ja ohjaa itse Lehmustien oikealle kaistalle. Tunti 9 yhdistää punaisen valon, vaihtuvan keltaisen ja vasemman nuolivalon tehtävät. Opetuspolku tallentaa jokaisen puhtaan suorituksen erikseen. Tunnit 10–12 ja monikaistaisen kadun harjoitukset ovat avoinna.
+**Kaistanvaihto ja tunti 10 (osat 4.8, 7.5, 7.6 ja 9.5).** Asemakadulla on kaksi samansuuntaista ajokaistaa. Oppija vaihtaa ensin vasemmalle ja sitten erillisessä ajossa oikealle. Arviointi seuraa vaihtosuunnan peiliä ja katvetta, vilkun ajoitusta, autojen väliä ja tavoitekaistalle päätymistä. Viereinen auto reagoi eteensä siirtyvään pelaajaan. Uusinta toistaa ohjauksen, havainnot, jarrutuksen ja mahdollisen osuman. Havainnointi- ja väliarvojen liikenneopettajatarkistus on avoin. Tunnit 11–12 käsittelevät busseja ja pysäköintiä.
+
+**Suojattu vasen käännös ja tunti 9 (5.5, 7.12 ja osa 9.5).** Kolmivaiheinen ohjelma antaa eri aikaan vihreän vasemmalle kääntyvälle, vastaantulijoille ja sivukadulle. Nuolivaloa noudattava oppija tarkistaa peilin ja katveen, näyttää vilkkua ja ohjaa itse Lehmustien oikealle kaistalle. Tunti 9 yhdistää punaisen valon, vaihtuvan keltaisen ja vasemman nuolivalon tehtävät. Opetuspolku tallentaa jokaisen puhtaan suorituksen erikseen.
 
 **Liikennevaloristeys (osat 4.8, 5.5 ja 7.12).** Koivukadun kahdessa harjoituksessa pelaaja kohtaa punaisen valon tai vihreästä keltaiseksi vaihtuvan valon. Molemmilla kaduilla on oma opastinryhmä ja pysäytysviiva. Keltaisen arvio käyttää vaihtumishetken nopeutta ja etäisyyttä. Myös risteävät autot noudattavat omaa opastintaan. Uusinta näyttää opastimen tilan virhehetkellä. Nuolivalot ja monikaistaisen kadun ryhmittyminen kuuluvat seuraaviin harjoituksiin. Liikenneopettajan tarkistus on avoin.
 
