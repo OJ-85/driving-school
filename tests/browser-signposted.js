@@ -1,0 +1,88 @@
+async root => {
+  const context = await root.context().browser().newContext()
+  try {
+    await context.addInitScript(() => {
+      let time = 0, pending = []
+      window.requestAnimationFrame = fn => pending.push(fn)
+      window.advanceFrame = () => {
+        time += 1000/60 + 0.000001
+        const work = pending
+        pending = []
+        work.forEach(fn => fn(time))
+      }
+    })
+    const page = await context.newPage()
+    const click = id => page.locator('#'+id).evaluate(node => node.click())
+    const guided = async () => {
+      await page.waitForFunction(() => !document.getElementById('guided-mode').disabled,null,{polling:25})
+      await click('guided-mode')
+    }
+    await page.goto(root.url())
+    await guided()
+    for (let n=1; n<=14; n++) {
+      await page.locator('#lesson-skip summary').evaluate(node => node.click())
+      await click('skip-lesson')
+      await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1),n,{polling:25})
+    }
+    // Each run uses the same fixed-step pedal inputs; the named village determines the turn.
+    async function drive(wrong=false) {
+      await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+      return page.evaluate(wrong=>{
+        const get=id=>document.getElementById(id), held=new Set(), signs=new Set()
+        function hold(code,on) {
+          if (held.has(code)===on) return
+          if(on) held.add(code)
+          else held.delete(code)
+          window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
+        }
+        get('primary').click()
+        window.advanceFrame()
+        let start=Infinity, side=0
+        for(let t=0;t<4000 && get('review').hidden;t++){
+          const caption=get('description').textContent
+          if(caption.includes('Suunnistustaulu:')) {
+            signs.add(caption)
+            if(wrong && caption.includes('Kumpula oikealle')) {start=1201;side=1}
+            else if(caption.includes('Koskela vasemmalle') && caption.includes('Rantala oikealle')) {
+              side=caption.startsWith('Määränpääsi on Koskela.')?-1:1
+              start=side<0?2978:2922
+            }
+          }
+          hold('ArrowDown',t<41)
+          hold('ArrowUp',t>=41 && t%52<9)
+          hold('KeyZ',side<0 && t===start-28)
+          hold('KeyX',side>0 && t===start-28)
+          hold('KeyA',side<0 && t>=start && t<start+94)
+          hold('KeyD',side>0 && t>=start && t<start+94)
+          window.advanceFrame()
+        }
+        for(const code of held) hold(code,false)
+        if(get('review').hidden) throw Error('Route did not end')
+        return {result:get('feedback-title').textContent,signs:signs.size}
+      },wrong)
+    }
+    for(const village of ['Koskela','Rantala']){
+      const {result,signs}=await drive()
+      if(result!=='Saavuit määränpäähän'||signs!==2) throw Error(village+' '+JSON.stringify({result,signs})+' '+await page.locator('#feedback').textContent())
+      await click('review')
+      const turns=page.locator('#feedback-body button')
+      if(await turns.count()!==2) throw Error('Missing replay decisions')
+      await turns.nth(1).evaluate(node=>node.click())
+      if(Number(await page.locator('#timeline').inputValue())<=0 || !(await turns.nth(1).textContent()).includes(village)) throw Error('Replay lost the turn')
+      await click('primary')
+      if(village==='Koskela') await click('continue-lesson')
+    }
+    await page.locator('#lesson-progress').filter({hasText:'2/2 suoritettu'}).waitFor()
+    await page.reload()
+    await guided()
+    if(!(await page.locator('#lesson option[value="15"]').textContent()).includes('Suoritettu')) throw Error('Missing saved lesson')
+    await click('solo-mode')
+    await page.getByLabel('Valitse harjoitus').selectOption('koivula-signposted-rantala')
+    if((await drive(true)).result!=='Järvitien reittipalaute') throw Error('Wrong road accepted')
+    await click('review')
+    await page.getByRole('button',{name:/Valitsit toisen reitin/}).first().evaluate(node=>node.click())
+    const wrongRoadTick=Number(await page.locator('#timeline').inputValue())
+    if(wrongRoadTick<=0) throw Error('Replay did not seek the wrong turn')
+    return {lesson:15,destinations:['Koskela','Rantala'],saved:true,wrongRoadTick}
+  } finally {await context.close()}
+}

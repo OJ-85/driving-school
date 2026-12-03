@@ -8,7 +8,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions, lightsAt, lineZ } from '../sim/intersection'
 import { signalJunction } from './junction-lights'
 import { junctionWinter, type WinterJunction } from '../content/winter-junction'
-import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
+import { destinationBoard } from './destination-board'
+import { signpostedRoad, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import type { RoadStrip } from '../content/road-network'
 import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
@@ -315,6 +316,25 @@ function overtakingGround(id:string) {
   const group = batchWorld(scenery)
   drawSpeedSigns(group,[{x:map.roadHalfWidth+1,z:overtaking.spawn.z-15,limit:map.limit}])
   return group
+}
+
+function signpostedGround() {
+  const scenery=new T.Group()
+  box(scenery,0xa6af76,0,-0.27,-45,670,0.36,625)
+  drawRoad(scenery,signpostedRoad)
+  for(const side of [-1,1]) for(let z=-250,i=0;z<170;z+=19,i++){
+    if (signpostedRoad.boards.some(b=>Math.abs(b.incoming.to.z-z)<18)) continue
+    tree(scenery,side*(36+i%5*7),z,0.95+(i%3)*0.15,i%3!==0)
+    if(i%5===0) house(scenery,side*76,z+3,0xdaaa87,side*0.52)
+  }
+  for(const b of signpostedRoad.boards) for(const offset of [-1.9,1.9]) {
+    box(scenery,0x939b95,b.x+offset,1.38,b.z-0.09,0.13,2.76,0.13)
+  }
+  const ground=batchWorld(scenery)
+  for(const b of signpostedRoad.boards) ground.add(destinationBoard(b))
+  const approach=signpostedRoad.boards[0].incoming
+  drawSpeedSigns(ground,[{x:approach.street.width/2+1,z:95,limit:approach.street.limit}])
+  return ground
 }
 
 function ruralJunctionGround() {
@@ -651,6 +671,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const turnMarkings = new Map<keyof typeof turnRoads,T.Group>()
   let rural: ReturnType<typeof ruralGround> | undefined
   const overtakingScenes = new Map<string,T.Group>()
+  let signedRoad:T.Group | undefined
   let ruralJunction: T.Group | undefined
   let priorityGround: T.Group | undefined
   const winterGrounds = new Map<WinterJunction,T.Group>()
@@ -717,7 +738,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let height = 0
   return (state: Session, view: View, replay = false, version = 7) => {
     const time = state.world === 'night-road' ? 'night' : state.world === 'crossing' ? crossingTime(crossings.scenarios[state.crossing]) : 'day'
-    const longSight = state.world === 'overtaking'
+    const longSight = state.world === 'overtaking' || state.world === 'signposted'
     camera.far = longSight ? 1200 : 350
     lightStreet(time,state,state.world === 'night-road' ? state.highBeam : undefined, longSight)
     const low = lowQuality()
@@ -751,7 +772,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     }
     for (const [world,paint] of turnMarkings) paint.visible = version >= 7 && state.world === world
     if (examRoad) examRoad.group.visible = state.world === 'exam-road'
-    if (state.world === 'exam-road' || state.world === 'rural-entry' || state.world === 'overtaking') {
+    if (state.world === 'exam-road' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'signposted') {
       sun.target.position.set(state.x, 0, state.z)
       sun.position.set(state.x - 35, 60, state.z - 26)
     } else {
@@ -887,6 +908,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         hip.rotation.x = side * stride * 0.38
         shoulder.rotation.x = -side * stride * 0.34
       }
+    } else if (state.world === 'signposted') {
+      if (!signedRoad) {signedRoad=signpostedGround(); scene.add(signedRoad)}
     } else if (state.world === 'overtaking') {
       if (!overtakingScenes.has(state.scenarioId)) {
         const ground = overtakingGround(state.scenarioId)
@@ -971,6 +994,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (curbStreet) curbStreet.visible = state.world === 'departure'
     for (const [id,ground] of parkingScenes) ground.visible = state.world === 'parking' && state.scenarioId === id
     for (const [id,ground] of overtakingScenes) ground.visible = state.world === 'overtaking' && state.scenarioId === id
+    if (signedRoad) signedRoad.visible=state.world==='signposted'
     if (ruralJunction) ruralJunction.visible = state.world === 'rural-entry'
     if (busStopWorld) busStopWorld.ground.visible = state.world === 'bus-stop'
     if (stationStreet) stationStreet.visible = state.world === 'lane-change'
@@ -997,14 +1021,14 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       camera.up.set(0, 0, -1)
       const centerZ = state.world === 'school' ? state.z - 7 : state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
       const point = state.world === 'parking' ? parkingRoads.get(state.scenarioId)!.target : state.world === 'lane-change' || state.world === 'bus-stop' ? state : state.world === 'night-road' ? {x:state.x,z:state.z-14} :
-        state.world === 'exam-road' || state.world === 'rural-entry' || state.world === 'overtaking' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
+        state.world === 'exam-road' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'signposted' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
       camera.position.set(point.x, state.world === 'parking' ? Math.max(23,28/camera.aspect) : Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), point.z)
       camera.lookAt(point.x, 0, point.z)
     } else {
       camera.fov = 44
       const distance = Math.max(1, 1.45 / camera.aspect)
-      const centerZ = state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'overtaking' ? state.z-6 : state.world === 'night-road' ? state.z-20 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
-      const centerX = cornering ? -5 : 6
+      const centerZ = state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'overtaking' || state.world === 'signposted' ? state.z-6 : state.world === 'night-road' ? state.z-20 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
+      const centerX = state.world === 'signposted' ? state.x : cornering ? -5 : 6
       camera.position.set(centerX + 30 * distance, 34 * distance, centerZ + 37 * distance)
       camera.lookAt(centerX, 0.6, centerZ)
     }

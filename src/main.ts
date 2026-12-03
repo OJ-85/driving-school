@@ -2,6 +2,7 @@ import './style.css'
 import { createSignLibrary } from './view/sign-library'
 import { createTheoryPractice } from './view/theory-practice'
 import { signImages } from './view/traffic-sign'
+import { currentSignedStreet, signedDriveCue } from './sim/signposted'
 import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, roundaboutNetwork, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lightsAt, lineZ, type Input } from './sim/intersection'
 import { lightLabels } from './sim/traffic-lights'
@@ -243,6 +244,7 @@ function show(next: Mode, preloadPhysics = true) {
     paused: ['Harjoitus tauolla', 'Tauko', 'Jatka samasta kohdasta, kun olet valmis.', 'Jatka ajoa'],
     result: ['Ajopalaute', state.outcome === 'timeout' ? 'Aika päättyi'
       : state.outcome === 'off-route' ? (state.world === 'course' ? (state.cornerRun ? 'Kaarreajo keskeytyi' : 'Portti jäi väliin') : state.world === 'roundabout' ? 'Reitti keskeytyi'
+        : state.world === 'signposted' ? 'Reitti jäi kesken'
         : state.world === 'overtaking' ? 'Peltotien tehtävä jäi kesken'
         : state.world === 'rural-entry' ? 'Liittyminen jäi kesken'
         : state.world === 'parking' ? 'Pysäköintitehtävä jäi kesken'
@@ -471,6 +473,7 @@ function drivingCue(s: Session) {
   if (s.world === 'roundabout') return roundaboutCue(s, controls.label)
   if (s.world === 'course') return practiceCue(s)
   if (s.world === 'departure') return departureCue(s, controls.label)
+  if (s.world === 'signposted') return signedDriveCue(s)
   if (s.world === 'overtaking') return overtakingCue(s,controls.label)
   if (s.world === 'rural-entry') return ruralEntryCue(s,controls.label)
   if (s.world === 'parking') return parkingCue(s,controls.label)
@@ -513,6 +516,7 @@ function streetAtCar(frame: Session) {
     case 'narrow-street': return narrowRoad.lane.street
     case 'school': return schoolRoad.lanes[schoolRoad.sectionAt(frame.z - 2.2)].street
     case 'departure': return departureRoad.lane.street
+    case 'signposted': return currentSignedStreet(frame)
     case 'overtaking': return overtakingRoads.get(frame.scenarioId)!.lane.street
     case 'rural-entry': return frame.entered ? ruralEntryRoad.east.street : ruralEntryRoad.approach.street
     case 'parking': return parkingRoads.get(frame.scenarioId)!.lane.street

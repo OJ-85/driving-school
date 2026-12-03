@@ -81,6 +81,10 @@ const steeredTemplates = {
     finished: 'Esteet sivuutettu', collision: 'Osuma Pihlajakadulla',
     review: 'Vertaa vastaantulevan sijaintia esteeseen ja tarkista oman autosi sivuvara.', other: 'Vastaantuleva auto',
   },
+  signposted: {
+    kind:'Itsenäinen reittiajo',area:'Maantie',scene:'Järvitien viitoitettu reitti',
+    finished:'Määränpää saavutettu',collision:'',review:'Vertaa risteysten suunnistustauluja ajamaasi reittiin.',other:'',
+  },
   overtaking: {
     kind:'Maantieharjoitus',area:'Maantie',scene:'Peltotien kaksikaistainen maantie',
     finished:'Maantieosuus ajettu',collision:'Törmäys Peltotiellä',

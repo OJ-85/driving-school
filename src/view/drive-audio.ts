@@ -1,11 +1,12 @@
 import { roundaboutNavigation, type RoundaboutVoice } from '../sim/roundabout-navigation'
 import type { MediaPreferences } from '../controls/media-preferences'
 import { routeVoiceCue, type VoiceCue } from '../sim/exam-route'
+import { HZ } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
 
 import type { InstructorCue } from '../learning/instructor'
 
-type DrivingCue = VoiceCue | RoundaboutVoice | `instructor/${InstructorCue}`
+type DrivingCue = VoiceCue | RoundaboutVoice | `signposted/${string}` | `instructor/${InstructorCue}`
 const voiceFiles = import.meta.glob<string>('../audio/fi/**/*.mp3', { eager: true, import: 'default', query: '?url&no-inline' })
 
 // Audio follows the simulation. It never advances its clock or changes a recording.
@@ -83,7 +84,8 @@ export function createDriveAudio(settings: () => MediaPreferences) {
     drive(state: Session, instructor?: InstructorCue) {
       const prefs = settings()
       let cue: DrivingCue | undefined
-      if (prefs.instructor && prefs.volume && instructor) cue = `instructor/${instructor}`
+      if (prefs.navigation && prefs.volume && state.world==='signposted' && state.tick<7*HZ) cue=`signposted/${state.scenarioId}`
+      else if (prefs.instructor && prefs.volume && instructor) cue = `instructor/${instructor}`
       else if (prefs.navigation && prefs.volume) {
         if (state.world === 'exam-road') cue = routeVoiceCue(state)
         if (state.world === 'roundabout') cue = roundaboutNavigation(state).voice

@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Ohittaminen, kohtaaminen ja tunti 14 (7.13 ja osa 9.6).** Peltotien ensimmäisessä tehtävässä oppija kohtaa liikenteen sulkuviivaosuudella ja säilyttää turvavälin hitaampaan autoon. Toisessa tehtävässä oppija arvioi vapaan osuuden, ohittaa ja palaa omalle kaistalle. Ohituksen voi keskeyttää turvallisesti ja yrittää uudelleen. Uusinta erottaa ohituksen aloituksen, muiden jarrutukset ja osumat. Havainnointi- ja turvavälirajojen liikenneopettajatarkistus on avoin. Seuraavana on tunti 15, itsenäinen ajaminen opasteiden mukaan.
+**Itsenäinen maantieajo ja tunti 15 (9.6, osat 5.6 ja 11.7).** Kahdessa tehtävässä navigaattori nimeää määränpään, ja oppija ajaa Koskelaan tai Rantalaan kahden suunnistustaulun avulla. Taulut, tekstivastineet ja arviointi käyttävät samoja tiehaaroja ja paikannimiä. Uusinnasta pääsee toteutuneisiin reittivalintoihin. Väärä reitti kirjataan reittihuomiona. Ajolinja, suuntamerkki ja nopeus arvioidaan erikseen. Tehtävät kuuluvat opetuspolkuun ja itsenäisiin skenaarioihin. Täyden koeajon viitoitettu osuus on vielä avoin.
+
+**Ohittaminen, kohtaaminen ja tunti 14 (7.13 ja osa 9.6).** Peltotien ensimmäisessä tehtävässä oppija kohtaa liikenteen sulkuviivaosuudella ja säilyttää turvavälin hitaampaan autoon. Toisessa tehtävässä oppija arvioi vapaan osuuden, ohittaa ja palaa omalle kaistalle. Ohituksen voi keskeyttää turvallisesti ja yrittää uudelleen. Uusinta erottaa ohituksen aloituksen, muiden jarrutukset ja osumat. Havainnointi- ja turvavälirajojen liikenneopettajatarkistus on avoin.
 
 **Maantieliittymä ja tunti 13 (4.9 ja osa 9.6).** Myllytien B5-liittymässä oppija liittyy 80 km/h Harjuntielle kahdessa erillisessä ajossa. Oikealle käännyttäessä oma kaista on lähellä, vasemmalle käännyttäessä on ylitettävä myös lähikaista. Siemen määrää molempien maantien autojen lähtöetäisyydet. Uusinta näyttää katsehavainnot, vilkun, liikenteen jarrutuksen ja mahdollisen osuman. Havainnointi- ja jarrutusarvojen liikenneopettajatarkistus on avoin.
 
