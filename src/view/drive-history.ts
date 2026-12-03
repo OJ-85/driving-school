@@ -1,3 +1,5 @@
+import { createInstructorPlans } from './instructor-plans'
+import type { EntrySpeed } from '../content/braking-surfaces'
 import { examFailure } from '../learning/assessment'
 import { newestFirst, packReplay, progressByArea, unpackReplay, type DriveReport, type SavedReplay } from '../learning/history'
 import { readReplay, readReports, saveDrive } from '../learning/progress'
@@ -12,7 +14,7 @@ const el = (id: string) => document.getElementById(id)!
 const date = new Intl.DateTimeFormat('fi-FI', { dateStyle: 'short', timeStyle: 'medium' })
 const decimal = (n: number) => n.toLocaleString('fi-FI', { maximumFractionDigits: 1 })
 
-export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number) => void, practice: (id: string) => void, openExams: () => void) {
+export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number) => void, practice: (id: string, entryKmh?: EntrySpeed) => void, openExams: () => void) {
   const dialog = el('history') as HTMLDialogElement
   const picker = el('history-drive') as HTMLSelectElement
   const status = el('history-status')
@@ -20,6 +22,11 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   const pending = new Map<string, { replay: SavedReplay, passKey?: string, writing?: Promise<void> }>()
   let displayed = new Map<string, DriveReport>()
   let generation = 0
+
+  const refreshPlans = createInstructorPlans(task => {
+    dialog.close()
+    practice(task.id, task.entryKmh)
+  }, (id, tick) => { select(id); void openReplay(tick) })
 
   function persist(report: DriveReport) {
     const item = pending.get(report.id)
@@ -89,6 +96,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   }
 
   function render(rows: DriveReport[], selectedId?: string) {
+    refreshPlans(rows)
     displayed = new Map(rows.map(row => [row.id, row]))
     el('history-content').hidden = !rows.length
     if (!rows.length) return
@@ -148,6 +156,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
 
   async function open(selectedId?: string) {
     if (!dialog.open) dialog.showModal()
+    el('instructor-plans').hidden = true
     openExams()
     const request = ++generation
     status.textContent = 'Luetaan ajohistoriaa…'
@@ -163,6 +172,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     status.textContent = readFailed || pending.size ? 'Selaintallennus ei ole käytettävissä. Näet saatavilla olevat suoritukset.'
       : rows.length ? 'Suorituksia tässä selaimessa · ' + rows.length : 'Ajohistoria on tyhjä. Tee harjoitus, niin näet sen arvion täällä.'
     render(rows, selectedId)
+    el('instructor-plans').hidden = false
   }
 
   picker.addEventListener('change', () => select(picker.value))

@@ -1,3 +1,6 @@
+import { lessonEvidence } from '../src/learning/lesson-evidence'
+import { planLessons, teachingNotes } from '../src/content/instructor-plans'
+import { exerciseChoices } from '../src/view/exercises'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
 import { driveReport, packReplay, progressByArea, unpackReplay, type DriveReport } from '../src/learning/history'
@@ -15,6 +18,38 @@ function inspection(id: number, complete: boolean): DriveReport {
   s = stepPractice(s, { ...neutral, cabin: 'finish' })
   return { ...driveReport(s, 'course-inspection', 'Lähtötarkastus', 1), id: String(id), endedAt: id }
 }
+
+describe('instructor lesson plans', () => {
+  it('covers the syllabus and connects every listed task to a playable exercise', () => {
+    expect(planLessons.map(lesson => lesson.number)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1))
+    for (const lesson of planLessons) {
+      expect(Object.values(teachingNotes[lesson.number]).every(note => note.trim().length > 0)).toBe(true)
+      for (const task of lesson.tasks) expect(exerciseChoices.some(choice => choice.id === task.id)).toBe(true)
+    }
+  })
+
+  it('counts recurring feedback once per drive across the five latest relevant drives', () => {
+    const rows = [1, 2, 4, 3, 5, 6].map(id => inspection(id, id % 2 === 0))
+    const row = rows.find(row => row.endedAt === 5)!
+    row.assessment.events.push(row.assessment.events[0])
+    row.lesson = undefined
+    const { recent, recurring } = lessonEvidence(planLessons[0], [...rows, { ...row, id: 'foreign', lesson: 2 }])
+    expect(recent.map(item => item.endedAt)).toEqual([6, 5, 4, 3, 2])
+    expect(recurring).toHaveLength(1)
+    expect(recurring[0]).toMatchObject({ count: 2, reportId: row.id, event: row.assessment.events[0] })
+    expect(lessonEvidence(planLessons[0], [row]).recurring).toEqual([])
+  })
+
+  it('requires matching speed for standalone braking runs and keeps guided reports with missing measurements', () => {
+    const row = { ...inspection(1, false), lesson: undefined, scenarioId: 'course-braking-ice' }
+    const braking = { surface: 'ice' as const, beforeBrake: 1, afterBrake: 10 }
+    const rows = [row, { ...row, id: 'fast', braking: { ...braking, entryKmh: 50 as const } },
+      { ...row, id: 'other-speed', braking: { ...braking, entryKmh: 30 as const } },
+      { ...row, id: 'guided', lesson: 20 }]
+    expect(lessonEvidence(planLessons[19], rows).recent.map(r => r.id).sort()).toEqual(['fast', 'guided'])
+    expect(lessonEvidence(planLessons[15], rows).recent).toEqual([])
+  })
+})
 
 describe('local drive history', () => {
   it('keeps only the five latest graded drives per area in chronological order', () => {

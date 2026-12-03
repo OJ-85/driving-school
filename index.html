@@ -490,6 +490,24 @@
     <div class="history-heading"><h2 id="history-title">Oma edistyminen</h2>
       <form method="dialog"><button class="secondary" type="submit">Sulje</button></form>
     </div>
+    <details id="instructor-plans">
+      <summary>Opetuslupaopettajan tuntisuunnitelmat</summary>
+      <label for="plan-lesson">Valitse tuntisuunnitelma</label>
+      <select id="plan-lesson"></select>
+      <dl>
+        <dt>Tunnin tavoite</dt><dd id="plan-goal"></dd>
+        <dt>Ennen harjoitusta</dt><dd id="plan-prepare"></dd>
+        <dt>Seuraa tunnilla</dt><dd id="plan-observe"></dd>
+        <dt>Keskustelkaa lopuksi</dt><dd id="plan-debrief"></dd>
+      </dl>
+      <h3>Simulaattoriharjoitukset</h3>
+      <ol id="plan-tasks"></ol>
+      <p id="plan-discussion" hidden>Käsitelkää tämä tunti kartan avulla. Moottoritieharjoitusta ei vielä voi ajaa simulaattorissa.</p>
+      <h3>Oppilaan toistuvat havainnot</h3>
+      <p id="plan-evidence"></p>
+      <p id="plan-no-repeat" hidden>Sama havainto ei toistunut eri ajoissa.</p>
+      <ul id="plan-observations"></ul>
+    </details>
     <section aria-labelledby="exam-history-title">
       <h3 id="exam-history-title">Koehistoria</h3>
       <p id="exam-history-status" role="status"></p>

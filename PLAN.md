@@ -10,6 +10,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 
 **Vesisade ja märkä tie (12.2 sekä osat 2.6 ja 12.6).** Märän asfaltin jarrutusradalla ja Koivulan uudessa kärkikolmioharjoituksessa sade kastelee tuulilasin. Pyyhkimet puhdistavat pyyhkäisyalueen ja palaavat lepoasentoon. Risteyksessä märkä pinta vaikuttaa pelaajan jarrutusmatkaan sekä risteävän liikenteen nopeuteen ja hidastuvuuteen. Uusinta toistaa sateen ja pyyhkimet ajon aikajanalla. Aiemmat märän radan tallenteet säilyttävät alkuperäisen näkymänsä.
 
+**Opetuslupaopettajan tuntisuunnitelmat (15.6).** Jokaiselle 20 tunnille on valmistelu, havainnointitehtävä ja loppukeskustelu. Tuntiin voi palata oppilaan kanssa vertaamaan viittä viimeistä aiheeseen liittyvää paikallista ajopalautetta. Kahdessa tai useammassa ajossa toistuvan havainnon voi avata uusinnassa. Tunnin 16 karttatehtävä kattaa moottoritien suunnittelun. Ajettava moottoritieosuus ja kohdan 15.5 jaettava edistymisnäkymä ovat vielä avoinna.
+
 ### Vaiheen 0 päätös
 
 Kolmen ensimmäisen viipaleen toteutus kattaa yhden suoraan ajettavan risteyksen. Pelaaja hallitsee nopeutta ja katsetta. Automaattitestit tarkistavat väistämistilanteet ja uusinnan, ja selaintesti kulkee aloituksesta uusintaan. Ihmisillä tehtävän kokeen tulos on vielä avoin.

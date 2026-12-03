@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Opetuslupaopettaja löytää kaikkien 20 tunnin suunnitelmat kohdasta **Edistyminen → Opetuslupaopettajan tuntisuunnitelmat**. Valitse tunti ennen ajoa ja palaa lopuksi keskustelukysymykseen. Jos sama havainto toistuu useassa ajossa, voit avata viimeisimmän esimerkin uusinnasta. Harjoituspainike avaa yksittäisen skenaarion. Moottoritietunnille on karttatehtävä.
+
 Harjoittele vesisateessa valitsemalla **Kärkikolmio vesisateessa** tai **Jarrutusmatka märällä asfaltilla**. V kytkee tuulilasinpyyhkimet päälle ja pois. Voit vaihtaa näppäimen asetuksissa. Uusinnan havaintovalikosta voit siirtyä hetkeen, jolloin käytit pyyhkimiä.
 
 Voit katsella ohjaamosta hiirellä. Pidä vasenta painiketta pohjassa ajonäkymässä ja vedä sivulle, ylös tai alas. Käännä näkymää pitkälle sivulle tarkistaaksesi katveen. Vapautus palauttaa katseen eteen. Tarkista peili painamalla sitä hiirellä. Ajopalaute käyttää samoja havaintoja kuin näppäimistöllä, ja ohjaamouusinta toistaa katseen kulmat.

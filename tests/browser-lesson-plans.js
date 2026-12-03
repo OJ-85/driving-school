@@ -1,0 +1,42 @@
+async page => {
+  const context = await page.context().browser().newContext()
+  const learner = await context.newPage()
+  learner.setDefaultTimeout(20000)
+  try {
+    await learner.goto(page.url())
+    const button = name => learner.getByRole('button', { name, exact: true })
+    const plan = learner.getByLabel('Valitse tuntisuunnitelma')
+    const check = (v, message) => { if (!v) throw new Error(message) }
+    await button('Edistyminen').click()
+    await learner.locator('#instructor-plans summary').click()
+    check(await plan.locator('option').count() === 20, 'Expected 20 selectable lesson plans')
+    await learner.locator('#plan-evidence').filter({ hasText: 'ei vielä ole' }).waitFor()
+    await plan.selectOption('16')
+    await learner.locator('#plan-discussion').waitFor()
+    check(await learner.locator('#plan-tasks button').count() === 0, 'Unimplemented motorway task was offered')
+    await plan.selectOption('1')
+    await learner.locator('#plan-tasks button').click()
+    await button('Aloita harjoitus').click()
+    await button('Päätä tarkastus').click()
+    await button('Yritä uudelleen').click()
+    await button('Päätä tarkastus').click()
+    await learner.reload()
+    await button('Edistyminen').click()
+    await learner.locator('#instructor-plans summary').click()
+    const issue = learner.locator('#plan-observations li').filter({ hasText: '2/2 ajossa' })
+    await issue.getByRole('button', { name: /Lähtötarkastus jäi kesken/ }).click()
+    await button('Palaa edistymiseen').waitFor()
+    const timeline = learner.locator('#timeline')
+    check(Number(await timeline.inputValue()) > 0 && await timeline.inputValue() === await timeline.getAttribute('max'),
+      'Replay did not open at the inspection feedback tick')
+    await button('Palaa edistymiseen').click()
+    await plan.selectOption('20')
+    check(await learner.locator('#plan-tasks button').count() === 4, 'Incomplete stopping-distance lesson')
+    await learner.locator('#plan-tasks button').filter({ hasText: /jäällä.*50 km\/h/i }).click()
+    check(await learner.getByLabel('Valitse harjoitus').inputValue() === 'course-braking-ice', 'Wrong exercise')
+    check(await learner.locator('#entry-speed').inputValue() === '50', 'Wrong entry speed')
+    await button('Opetuspolku').click()
+    check(await learner.getByLabel('Valitse oppitunti').inputValue() === '1', 'Standalone practice advanced the guided path')
+    return { lessons: 20, recurringAcrossDrives: 2, archivedReplay: true, entryKmh: 50 }
+  } finally { await context.close() }
+}
