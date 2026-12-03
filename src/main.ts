@@ -159,7 +159,10 @@ const history = createDriveHistory((record, report, tick) => {
   el('stage').textContent = 'Tallennettu uusinta'
   primary.textContent = 'Palaa edistymiseen'
   el('play').focus()
-}, path.openStandalone, examHistory.open)
+}, (id, entryKmh) => {
+  if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
+  path.openStandalone(id)
+}, examHistory.open)
 function exerciseTitle(id: string) {
   return exerciseChoices.find(item => item.id === id)?.title ?? examStageTitle(id) ?? id
 }

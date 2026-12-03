@@ -94,7 +94,13 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 .history-sample{display:inline-block;min-height:2rem;min-width:1.9rem;margin:.1rem;padding:.12rem .35rem;border-radius:.3rem;color:#204737;border:1px solid #abbdad;background:linear-gradient(to top,#c9ddcb var(--fill),#f6f7f1 var(--fill))}
 .history-sample:hover:enabled,.history-sample[aria-pressed=true]{color:white;background:#29563f}
 #history-detail{border-top:1px solid #bccbbd;margin-top:1.3rem}
-#history-drive{width:100%}
+#history-drive,#plan-lesson{width:100%}
+#instructor-plans{margin:1rem 0;padding:.85rem 1rem;border:1px solid #bccbbd;border-radius:.5rem}
+#instructor-plans summary{cursor:pointer;font-weight:700}
+#instructor-plans label,#instructor-plans dt{display:block;font-weight:600;margin:.85rem 0 .25rem}
+#instructor-plans dd{margin:0}
+#instructor-plans li{margin:.5rem 0}
+#instructor-plans button{max-width:100%;white-space:normal}
 #saved-grades>div{align-items:flex-start;border-top:1px solid #d7dfd4;padding:.45rem 0;gap:.65rem}
 #saved-grades dt,#saved-grades dd{flex:1}
 #saved-grades dd{font-size:.88rem;color:#42594b}
