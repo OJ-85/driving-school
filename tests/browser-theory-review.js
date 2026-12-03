@@ -1,4 +1,4 @@
-// Upgrade an existing profile and follow one picture question through its real calendar-day reviews.
+// Upgrade an existing profile and follow one hazard question through its real calendar-day reviews.
 async root => {
   const ctx = await root.context().browser().newContext({timezoneId:'Europe/Helsinki'})
   try {
@@ -22,9 +22,9 @@ async root => {
       }
     }))
     const assert = (ok,message) => { if (!ok) throw Error(message) }
-    const ids = ['kuva-koulu','kuva-risteys','kuva-piennar']
-    const words = ['Pitääkö sinun','Saatko tässä','Onko jalankulkijalle']
-    const solution = [0,1,0]
+    const ids = ['riski-koulu','riski-risteys','riski-piennar']
+    const words = ['Mihin muutokseen','Mikä aiheuttaa','Kuka voi']
+    const solution = [1,0,2]
     const openRound = async (tab,iso) => {
       await tab.clock.setFixedTime(new Date(iso+'T10:00:00Z'))
       await tab.goto(root.url())
@@ -67,8 +67,8 @@ async root => {
 
     await openRound(page,'2026-03-28')
     const pos = await find(page)
-    assert(pos >= 0,'Missing picture on first round')
-    await answer(page,1-solution[pos])
+    assert(pos >= 0,'Missing hazard on first round')
+    await answer(page,(solution[pos]+1)%3)
     const id = ids[pos]
     assert((await page.locator('#theory-schedule').innerText()).includes('29.3.2026'),'Missing first review date')
     await verifyStored(page,id,0,'2026-03-29')

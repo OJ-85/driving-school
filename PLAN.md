@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Liikennetilannekuvat (osa 14.3).** Kuvapankissa on 15 kysymystä tavoitellusta 500:sta. Kuvat on tallennettu simulaattorin ohjaamosta. Oppija tulkitsee esimerkiksi risteyksen pysäytysviivaa, sivupeilissä näkyvää pyöräilijää ja kavennetun kadun kohtaamismerkkejä. Jokaisella kuvalla on tekstivastine ja yhteys samaan ajoharjoitukseen. Liikenneopettajan sisällöntarkistus on avoin.
+
 **Teoriavirheiden välikertaus (14.9).** Väärin vastattu kysymys palaa seuraavana paikallisena kalenteripäivänä. Oikein muistettu erääntynyt kysymys palaa kolmen ja sen jälkeen seitsemän päivän kuluttua. Kolmas oikea vastaus erääntyneeseen kertaukseen päättää sarjan. Virhe aloittaa sarjan uudelleen. Välitön kertaus säilyttää tulevan kertauspäivän. Kysymystyypin vanhin erääntynyt kertaus on valinnassa etusijalla. Selain säilyttää kalenterin sekä aikaisemmat ajo-, koe- ja oppituntitiedot.
 
 **Nopeus, pysähtyminen, pito ja näkyvyys (osa 14.2 ja 14.6).** Pankkiin lisättiin 40 monivalintaa. Laskutehtävissä erotetaan reaktio- ja jarrutusmatka, ja vertailumallin lähde avautuu palautteesta. Kelitehtävät ohjaavat kuivan, märän, lumen ja jään rataharjoituksiin. Valokysymyksistä pääsee hämärän suojatielle tai pimeän maantien kohtaamiseen. Yhteensä 79 monivalintaa 300:sta. Asiantuntijatarkistus on avoin.

@@ -1,0 +1,67 @@
+import type { TheoryQuestion } from './theory'
+
+const files = import.meta.glob<string>('../art/theory/*.webp',{eager:true,import:'default',query:'?url'})
+export const theoryPictureUrl = (id: string) => files['../art/theory/'+id+'.webp']
+
+export const roadPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
+  {
+    id:'kuva-koivula-stop', kind:'picture', scene:{scenarioId:'koivula-stop',description:'Oikealla on punainen STOP-merkki. Oman kaistan poikki kulkee yhtenäinen valkoinen pysäytysviiva.'},
+    prompt:'Onko sinun pysähdyttävä kuvan viivan kohdalle, vaikka risteys näyttäisi vapaalta?', correct:0,
+    explanation:'STOP-merkki velvoittaa pysäyttämään auton. Tässä pysähtymispaikan osoittaa ajorataan maalattu viiva.', section:'liite 3.2, B6',
+  },
+  {
+    id:'kuva-koivula-yield', kind:'picture', scene:{scenarioId:'koivula-yield',description:'Edessä on kärkikolmio ja väistämisviiva. Vasemmalla sivukadulla näkyy sininen ajoneuvo.'},
+    prompt:'Saatko ajaa risteykseen niin, että kuvassa vasemmalta lähestyvä auto joutuu jarruttamaan?', correct:1,
+    explanation:'Kärkikolmio velvoittaa väistämään risteävän kadun ajoneuvoja molemmista suunnista. Valitse riittävän pitkä väli.', section:'25 § ja liite 3.2, B5',
+  },
+  {
+    id:'kuva-koivula-snowbank-yield', kind:'picture', scene:{scenarioId:'koivula-snowbank-yield',description:'Lumi peittää ajoradan. Vasemmalla risteyksen reunassa on korkea lumivalli ja oikealla näkyy kärkikolmio.'},
+    prompt:'Poistaako lumen alle jäänyt tiemerkintä kuvan kärkikolmion osoittaman väistämisvelvollisuuden?', correct:1,
+    explanation:'Kärkikolmio määrää ajojärjestyksen. Lähesty niin hitaasti, että voit tarkistaa myös vallin peittämän suunnan ennen risteävän liikenteen ajolinjaa.', section:'5 § ja liite 3.2, B5',
+  },
+  {
+    id:'kuva-koivula-left-turn', kind:'picture', scene:{scenarioId:'koivula-left-turn',description:'Omalla kaistalla on vasemmalle osoittava valkoinen nuoli. Vastakkaisella kaistalla lähestyy sininen auto.'},
+    prompt:'Osoittaako kuvan ajokaistanuoli, että tästä kaistasta käännytään vasemmalle?', correct:0,
+    explanation:'Nuoli osoittaa sallitun poistumissuunnan henkilöautolle. Tarkista myös vastaantuleva liikenne ennen kuin ylität sen ajolinjan.', section:'8 ja 24 §, tiemerkintä M1',
+  },
+  {
+    id:'kuva-koivula-roundabout', kind:'picture', scene:{scenarioId:'koivula-roundabout',description:'Liittymän edessä on kärkikolmio ja sininen kiertosuunnan merkki. Sininen ajoneuvo on jo kiertotilassa.'},
+    prompt:'Pitääkö sinun antaa kuvassa ympyrässä ajavan auton jatkaa esteettä ennen liittymistäsi?', correct:0,
+    explanation:'Kärkikolmio on sinun tulosuunnassasi. Odota tarvittaessa ennen väistämisviivaa, jotta kiertotilassa ajava pääsee ohi.', section:'liite 3.2, B5',
+  },
+  {
+    id:'kuva-koivula-cycle-turn', kind:'picture', scene:{scenarioId:'koivula-cycle-turn',description:'Oikealla on punertava pyörätie. Oikeassa sivupeilissä näkyy pyöräilijä ja pyörätie jatkuu liittymän yli.'},
+    prompt:'Saatko kääntyä oikealle pyöräilijän eteen niin, että hänen on jarrutettava?', correct:1,
+    explanation:'Oikealle kääntyessäsi väistät risteävää tietä ylittävää pyöräilijää. Seuraa peilissä näkyvän pyöräilijän etenemistä ja tarkista katve.', section:'24 §',
+  },
+  {
+    id:'kuva-koivula-narrow-priority', kind:'picture', scene:{scenarioId:'koivula-narrow-priority',description:'Oikealla olevassa sinisessä merkissä on valkoinen nuoli ylöspäin ja punainen alaspäin. Edessä on pysäköity auto.'},
+    prompt:'Osoittaako kuvan sininen nuolimerkki suunnallesi etuajo-oikeuden kohdattaessa?', correct:0,
+    explanation:'B3 antaa suunnallesi etuajo-oikeuden tässä kapeassa tienkohdassa. Tarkista ennen sivuuttamista, että kohtaaminen onnistuu turvallisesti.', section:'liite 3.2, B3',
+  },
+  {
+    id:'kuva-koivula-narrow-yield', kind:'picture', scene:{scenarioId:'koivula-narrow-yield',description:'Pysäköity auto kaventaa ajoa oikealla. Pyöreässä keltapohjaisessa merkissä on punainen nuoli ylöspäin ja musta alaspäin.'},
+    prompt:'Voitko vaatia vastaantulijaa odottamaan sillä perusteella, että kuvassa oleva nuolimerkki antaa sinulle etuajo-oikeuden?', correct:1,
+    explanation:'Kuvan B4 velvoittaa sinun suunnastasi tulevan väistämään vastaantulijaa kapeassa kohdassa. Arvioi tila ennen pysäköityjen autojen sivuuttamista.', section:'liite 3.2, B4',
+  },
+  {
+    id:'kuva-koivula-stopped-at-crossing', kind:'picture', scene:{scenarioId:'koivula-stopped-at-crossing',description:'Pakettiauto seisoo oikealla kaistalla aivan suojatien edessä. Sen keulan luona näkyy jalankulkija. Välissä ei ole koroketta eikä vapaata kaistaa.'},
+    prompt:'Onko sinun pysähdyttävä ennen kuvan pakettiauton ohittamista?', correct:0,
+    explanation:'Suojatien eteen pysähtyneen ajoneuvon rinnalta voi tulla jalankulkija näkyviin aivan viime hetkellä. Tässä ajoneuvojen välissä ei ole pysähtymisvelvollisuutta poistavaa kaistaa tai koroketta.', section:'27 §',
+  },
+  {
+    id:'kuva-koivula-pedestrian-dusk', kind:'picture', scene:{scenarioId:'koivula-pedestrian-dusk',description:'Hämärässä valaistun suojatien oikealta puolelta kävelevä jalankulkija on jo valkoisten raitojen kohdalla.'},
+    prompt:'Riittääkö tässä, että jatkat entistä vauhtia ja odotat jalankulkijan pysähtyvän?', correct:1,
+    explanation:'Jalankulkija on jo suojatiellä. Sovita lähestyminen niin, että hän voi jatkaa esteettä.', section:'27 §',
+  },
+  {
+    id:'kuva-koivula-pedestrian-night', kind:'picture', scene:{scenarioId:'koivula-pedestrian-night',description:'Pimeällä suojatiellä näkyy jalankulkija ajovalojen keilassa. Mittaristossa näkyvät nopeus 43 km/h ja rajoitus 30 km/h.'},
+    prompt:'Ylittääkö kuvan auton nopeus mittaristossa näkyvän rajoituksen?', correct:0,
+    explanation:'Auto kulkee 43 km/h alueella, jonka rajoitus on 30 km/h. Jalankulkijan esteetön kulku voi edellyttää pysähtymistä.', section:'27 § ja liite 3.3, C32',
+  },
+  {
+    id:'kuva-koivula-priority-road', kind:'picture', scene:{scenarioId:'koivula-priority-road',description:'Oikealla ennen risteystä on valkoreunainen keltainen vinoneliö. Oma katu jatkuu suoraan risteyksen läpi.'},
+    prompt:'Ilmoittaako kuvan vinoneliö, että ajat etuajo-oikeutetulla tiellä?', correct:0,
+    explanation:'Keltainen vinoneliö on B1. Risteävältä tieltä tulevien on väistettävä tällä tiellä kulkevia. Tarkkaile silti sivukatujen liikennettä.', section:'liite 3.2, B1',
+  },
+]

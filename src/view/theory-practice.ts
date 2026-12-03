@@ -1,4 +1,5 @@
 import { kindNames, theoryBank, theoryLaw, type TheoryQuestion } from '../content/theory'
+import { theoryPictureUrl } from '../content/theory-pictures'
 import { clipFrames, hazardClips } from '../learning/hazard-clips'
 import { readTheoryProgress, saveTheoryAnswer } from '../learning/progress'
 import { answers, recommendedTheoryDrive, submitTheory, theoryKinds, theoryRound, type TheoryItem } from '../learning/theory'
@@ -14,6 +15,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   driveTitle: (id:string) => string, openDrive: (id:string) => void) {
   const panel = el('theory-panel'), heading = el('theory-question'), feedback = el('theory-feedback')
   const description = el('theory-description') as HTMLDetailsElement
+  const picture = el('theory-picture')
   const form = el('theory-form') as HTMLFormElement, options = el('theory-answers') as HTMLFieldSetElement
   const play = button('theory-play'), submit = button('theory-submit'), next = button('theory-next')
   const again = button('theory-new'), repeat = button('theory-repeat'), scores = el('theory-scores')
@@ -30,7 +32,8 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     frames = []
     position = 0
     description.open = false
-    description.hidden = play.hidden = mediaStatus.hidden = true
+    picture.replaceChildren()
+    picture.hidden = description.hidden = play.hidden = mediaStatus.hidden = true
     document.body.classList.add('theory-text')
   }
 
@@ -40,23 +43,34 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     description.hidden = mediaStatus.hidden = false
     mediaStatus.textContent = 'Ladataan liikennetilannetta…'
     try {
+      if (question.kind === 'picture') {
+        const image = new Image(800,600)
+        image.alt = question.scene.description
+        image.src = theoryPictureUrl(question.id)
+        await image.decode()
+        if (current !== generation) return
+        picture.replaceChildren(image)
+        picture.hidden = false
+        mediaStatus.hidden = true
+        return
+      }
       const clip = hazardClips.find(entry => entry.id === question.scene.clip)
       if (!canRender() || !clip || !supportedReplayVersion(clip.version)) throw Error()
       if (needsCollisionEngine(clip.version)) await prepareCollisions()
       if (current !== generation) return
       frames = clipFrames(clip)
-      position = question.kind === 'picture' ? question.tick - clip.start : 0
+      position = 0
       if (!frames[position]) throw Error()
       version = clip.version
       document.body.classList.remove('theory-text')
       mediaStatus.hidden = true
-      play.hidden = question.kind !== 'risk'
+      play.hidden = false
       play.textContent = 'Toista tilanne'
       redraw()
     } catch {
       if (current !== generation) return
       description.open = true
-      mediaStatus.textContent = '3D-näkymä ei ole käytettävissä. Voit vastata sanallisen kuvauksen avulla.'
+      mediaStatus.textContent = (question.kind === 'picture' ? 'Kuvan lataaminen epäonnistui.' : '3D-näkymä ei ole käytettävissä.') + ' Voit vastata sanallisen kuvauksen avulla.'
     }
   }
 
