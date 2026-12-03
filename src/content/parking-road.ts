@@ -1,8 +1,16 @@
 import type parking from './parking.json'
 import { northboundBay } from './departure-road'
+import { crossingPaint } from './crossing-road'
 import { straightRoad } from './residential-roads'
 import { requireField } from './scenario-file'
 import { bodyPoint, type Pose } from '../sim/vehicle'
+
+type ParkingRoad = Pick<ReturnType<typeof northboundBay>,'lane'|'outerEdge'|'surfaces'|'pavements'|'markings'> & {
+  target: Pose & {width:number,length:number}
+  parked: Pose[]
+  reverseEntry: boolean
+  crosswalk?: {nearZ:number,farZ:number,clearance:number,signs:ReturnType<typeof crossingPaint>['signs']}
+}
 
 export function parkingExtents(car: Pose, space: Pose) {
   const dx = car.x-space.x, dz = car.z-space.z, relative = car.heading-space.heading
@@ -16,7 +24,19 @@ export function readParkingRoads(file:typeof parking) {
   const road = straightRoad(map,[],[map.limit],true), [lane] = road.lanes
   requireField(map.northZ < map.bayNearZ-3 && map.bayFarZ+3 < map.southZ && map.bayNearZ < map.bayFarZ &&
     triggers.maxAlignmentDegrees > 0 && triggers.maxAlignmentDegrees < 45 && spawn.x === lane.start.x,map.id+'.map')
-  return new Map(Object.values(file.scenarios).map(variant => {
+  return new Map(Object.values(file.scenarios).map((variant): [string,ParkingRoad] => {
+    if ('crosswalk' in variant) {
+      const {z,depth,clearance,shopEndZ,curbStripWidth} = variant.crosswalk
+      const nearZ = z + depth/2, farZ = z - depth/2
+      requireField(depth > 0 && farZ > map.northZ && clearance === 5 && shopEndZ-nearZ >= clearance+4.4 &&
+        curbStripWidth > 1.8 && curbStripWidth < lane.width && shopEndZ < variant.startZ && variant.startZ < map.southZ &&
+        variant.traffic.length === 0,variant.id+'.crosswalk')
+      const target = {x:lane.width-curbStripWidth/2,z:(shopEndZ+nearZ)/2,width:curbStripWidth,length:shopEndZ-nearZ,heading:0}
+      const {stripes,signs} = crossingPaint(-lane.width,lane.width,z,depth)
+      const markings = road.markings.filter(mark => mark.z+mark.length/2 < farZ || mark.z-mark.length/2 > nearZ)
+      return [variant.id,{lane,outerEdge:lane.width,surfaces:road.surfaces,pavements:road.pavements,
+        markings:[...markings,...stripes],target,parked:[],reverseEntry:false,crosswalk:{nearZ,farZ,clearance,signs}}]
+    }
     const {space,bayWidth,reverseEntry,traffic} = variant
     requireField(Number.isFinite(bayWidth) && bayWidth > 0,variant.id+'.bayWidth')
     const ground = northboundBay(road,lane,{width:bayWidth,nearZ:map.bayNearZ,farZ:map.bayFarZ})

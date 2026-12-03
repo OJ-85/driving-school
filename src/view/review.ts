@@ -17,7 +17,7 @@ import { signposted } from '../sim/signposted'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
 import { ruralEntry } from '../sim/rural-entry'
-import { parking } from '../sim/parking'
+import { parking, parkingCrosswalkPosition } from '../sim/parking'
 import { busStop } from '../sim/bus-stop'
 import { laneChange } from '../sim/lane-change'
 import { crossings } from '../sim/crossing'
@@ -48,6 +48,13 @@ const seconds = (tick: number) => (tick / HZ).toLocaleString('fi', {
 }) + ' s'
 
 type RetryEvent = (tick:number, title:string)=>void
+
+function crosswalkCaption(position: NonNullable<ReturnType<typeof parkingCrosswalkPosition>>) {
+  if (position.side === 'on') return 'Auto suojatiellä'
+  // Keep a sub-five-metre gap below five in the displayed measurement as well.
+  const metres = (Math.floor((position.distance+1e-9)*100)/100).toLocaleString('fi')
+  return `${metres} m ${position.side === 'before' ? 'ennen suojatietä' : 'suojatien jälkeen'}`
+}
 
 export function feedback(final: Session, seek?: (tick: number) => void, report = assess(final), recording?:Recording, retry?:RetryEvent) {
   const list = el('rule-events')
@@ -317,6 +324,15 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     el('feedback-tip').textContent = ''
     source.textContent = parking.source
     source.href = parking.url
+    const crossing = parkingCrosswalkPosition(final)
+    if (crossing) {
+      if (final.gear === 'P') {
+        el('feedback-body').textContent = crossing.side === 'on' ? 'Pysäköidyn auton kori ulottui suojatielle.' :
+          `Pysäköidyn auton lähin kohta oli ${crosswalkCaption(crossing)}.`
+      }
+      el('feedback-tip').textContent = 'Tässä tehtävässä paikka valitaan ennen suojatietä. Jätä auton lähimmästä kohdasta vähintään viisi metriä ensimmäisen raidan reunaan.'
+      source.textContent = 'Tieliikennelaki 37 §, 2 momentin 1 kohta'
+    }
     return
   }
   if (final.world === 'bus-stop') {
@@ -441,6 +457,10 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     el('timestamp').textContent = seconds(index) + ' / ' + seconds(frames.length - 1) + (ruts ? ' · Urapohjalla ' + ruts.onFloor + '/4 rengasta' : '')
     if (frame.world === 'course' && frame.assists && assistActivity(frame.assists)) el('timestamp').textContent += ' · '+assistActivity(frame.assists)
     if (frame.world === 'night-road') el('timestamp').textContent += frame.highBeam ? ' · Kaukovalot' : ' · Lähivalot'
+    if (frame.world === 'parking') {
+      const crossing = parkingCrosswalkPosition(frame)
+      if (crossing) el('timestamp').textContent += ' · ' + crosswalkCaption(crossing)
+    }
     const lights = frame.world === 'street' && lightsAt(frame.junction, frame.tick)
     if (lights) el('timestamp').textContent += ' · Oma opastin · ' + lightLabels[lights.player]
     if (frame.world === 'left-turn' && frame.signalOffsetSeconds !== undefined) el('timestamp').textContent += ' · ' + turnLightCaption(frame)

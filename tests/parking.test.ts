@@ -1,12 +1,50 @@
 import { beforeAll, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
-import { parking, parkingPosition, startParking, stepParking } from '../src/sim/parking'
+import { parking, parkingCrosswalkPosition, parkingPosition, startParking, stepParking } from '../src/sim/parking'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { neutral, type Input } from '../src/sim/vehicle'
 import { assess } from '../src/learning/assessment'
 import { readParkingRoads } from '../src/content/parking-road'
+import { packReplay } from '../src/learning/history'
+import { playRecording } from '../src/sim/headless'
 
 beforeAll(prepareCollisions)
+
+it.each([[290,'finished'],[410,'off-route']] as const)('drives to the shopfront and assesses the crossing distance when parking at tick %i', async (stop,outcome) => {
+  const variant = parking.scenarios.crosswalk
+  let state = startParking(variant)
+  const record = newRecording(85,variant.id)
+  while (state.outcome === 'driving') {
+    const t = state.tick
+    const input:Input = {...neutral,gas:t >= 8 && t < 145,steer:t >= 60 && t < 72 ? 1 : t >= 92 && t < 96 ? -1 : 0,
+      brake:t >= stop}
+    if (t === 0) input.signal = 'right'
+    if (t >= stop && !state.speed) input.selectGear = 'P'
+    record.inputs.push(input)
+    state = stepParking(state,input)
+  }
+  expect(state).toMatchObject({outcome,gear:'P',speed:0})
+  expect(state.events.map(event => event.rule)).toEqual(outcome === 'finished' ? [] : ['crosswalkGap'])
+  expect(reconstruct(record).at(-1)).toEqual(state)
+  expect((await playRecording(packReplay(record))).state).toEqual(state)
+})
+
+it('measures the full angled body, distinguishes the far side and only judges a committed parking choice', () => {
+  const variant = parking.scenarios.crosswalk
+  const start = {...startParking(variant),x:2.55,beganTurn:true}
+  const near = variant.crosswalk.z + variant.crosswalk.depth/2
+  const park:Input = {...neutral,brake:true,selectGear:'P'}
+  const atFive = {...start,z:near+5+2.2}
+  expect(stepParking(atFive,park)).toMatchObject({outcome:'finished',events:[]})
+  expect(stepParking({...atFive,heading:0.1},park).events.map(e => e.rule)).toContain('crosswalkGap')
+  const tooNear = {...atFive,z:atFive.z-0.01}
+  expect(stepParking(tooNear,{...neutral,brake:true})).toMatchObject({outcome:'driving',events:[]})
+  expect(stepParking(tooNear,park).events.map(e => e.rule)).toEqual(['crosswalkGap'])
+  expect(stepParking({...start,z:near+1},park).events.map(e => e.rule)).toEqual(['onCrosswalk'])
+  const after = {...start,z:variant.crosswalk.z-variant.crosswalk.depth/2-3}
+  expect(parkingCrosswalkPosition(after)).toMatchObject({side:'after',tooClose:false})
+  expect(stepParking(after,park).events.map(e => e.rule)).toEqual(['curbPosition'])
+})
 const maneuvers = {
   square:[200,392,414], angled:[201,302,442], parallel:[10,245,393],
 }

@@ -1297,11 +1297,20 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
           box(ground,0x557886,shopX-4.03,1.8,z,0.1,2.7,3.8)
           box(ground,0xac684d,shopX-4.35,3.4,z,0.8,0.17,4.2)
         }
-        const {target} = road
-        box(ground,0x537d8d,target.x,0.008,target.z,target.width,0.012,target.length).rotation.y = -target.heading
-        const sign = postedSign(signFace('E2',0.8))
-        sign.position.set(road.outerEdge+0.55,0,-5.5)
-        ground.add(sign)
+        if (road.crosswalk) {
+          for (const {x,z,direction} of road.crosswalk.signs) {
+            const sign = postedSign(signFace('E1',0.72))
+            sign.position.set(x,0,z)
+            if (direction < 0) sign.rotation.y = Math.PI
+            ground.add(sign)
+          }
+        } else {
+          const {target} = road
+          box(ground,0x537d8d,target.x,0.008,target.z,target.width,0.012,target.length).rotation.y = -target.heading
+          const sign = postedSign(signFace('E2',0.8))
+          sign.position.set(road.outerEdge+0.55,0,-5.5)
+          ground.add(sign)
+        }
         parkingScenes.set(state.scenarioId,ground)
         scene.add(ground)
       }
