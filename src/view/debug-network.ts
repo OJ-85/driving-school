@@ -4,7 +4,7 @@ import { approachMarkings } from '../content/road-network'
 import { priorityRoad } from '../content/priority-road'
 import { practiceTrack } from '../content/course-scenarios'
 import { cornerPavement, cornerEdges, cornerFinish, cornerRuts } from '../content/corner-track'
-import { ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, schoolRoad, narrowRoad, junctionNetwork, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
+import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, schoolRoad, narrowRoad, junctionNetwork, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import { junctions, lineZ } from '../sim/intersection'
 import { junctionWinter } from '../content/winter-junction'
 import { crossings } from '../sim/crossing'
@@ -119,6 +119,8 @@ export function debugNetwork(s: Session, version = 7) {
     for (const arm of roundaboutNetwork.arms) for (const polygon of arm.paint) shape('mark', polygon)
     shape('route', roundaboutMapLine(s.scenarioId), 0.3)
     for (const {x,z,limit} of roundaboutNetwork.signs) shapes.push({kind:'speed-limit',points:[{x,z}],width:0,limit})
+  } else if (s.world === 'overtaking') {
+    street(overtakingRoads.get(s.scenarioId)!)
   } else if (s.world === 'rural-entry') {
     street(ruralEntryRoad)
     for (const triangle of ruralEntryRoad.yieldPaint) shape('mark',triangle)

@@ -6,6 +6,7 @@ import { showAssessment } from './assessment'
 import { reconstruct, type Recording, type Session } from '../sim/replay'
 import { gazeLabels, observationLog } from '../sim/observation'
 import { departure } from '../sim/departure'
+import { overtaking } from '../sim/overtaking'
 import { ruralEntry } from '../sim/rural-entry'
 import { parking } from '../sim/parking'
 import { busStop } from '../sim/bus-stop'
@@ -169,6 +170,18 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     el('feedback-tip').textContent = ''
     source.href = crossings.url
     source.textContent = crossings.source
+    return
+  }
+  if (final.world === 'overtaking') {
+    const clean = final.outcome==='finished' && !final.events.length
+    el('feedback-title').textContent = clean ? (final.solid ? 'Turvallinen kohtaaminen' : 'Turvallinen ohitus') : 'Peltotien palaute'
+    el('feedback-body').textContent = clean ? (final.solid ? 'Säilytit turvavälin ja kohtasit vastaantulijat omalla kaistalla.'
+      : 'Valitsit turvallisen välin, ohitit vasemmalta ja palasit omalle kaistalle.')
+      : !final.solid && !final.events.length && !final.passed ? 'Ohitus jäi tekemättä. Turvallinen päätös voi olla jäädä perään. Voit harjoitella ohitusta uudessa ajossa.'
+      : final.outcome==='timeout' ? 'Maantieosuus jäi kesken.' : 'Tarkista ajolinja ja liikenteen sijainti tapahtumahetkellä.'
+    el('feedback-tip').textContent = ''
+    source.textContent = overtaking.source
+    source.href = overtaking.url
     return
   }
   if (final.world === 'rural-entry') {

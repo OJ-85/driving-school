@@ -11,6 +11,7 @@ import { lightLabels, protectedTurnLights } from '../sim/traffic-lights'
 import type { CycleTurnState } from '../sim/cycle-turn'
 import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } from '../sim/crossing'
 import type { DepartureState } from '../sim/departure'
+import { overtakingSteering,type OvertakingState } from '../sim/overtaking'
 import { ruralEntry, ruralEntrySteering, type RuralEntryState } from '../sim/rural-entry'
 import { parkingPosition, type ParkingState } from '../sim/parking'
 import { changeSteering, laneChange, type LaneChangeState } from '../sim/lane-change'
@@ -79,6 +80,11 @@ const steeredTemplates = {
     scene: 'Kapea Pihlajakatu ja kolme pysäköityä autoa',
     finished: 'Esteet sivuutettu', collision: 'Osuma Pihlajakadulla',
     review: 'Vertaa vastaantulevan sijaintia esteeseen ja tarkista oman autosi sivuvara.', other: 'Vastaantuleva auto',
+  },
+  overtaking: {
+    kind:'Maantieharjoitus',area:'Maantie',scene:'Peltotien kaksikaistainen maantie',
+    finished:'Maantieosuus ajettu',collision:'Törmäys Peltotiellä',
+    review:'Tarkastele ajolinjoja, vilkkuja, havaintoja ja ajoneuvojen välejä.',other:'Peltotien liikenne',
   },
   'rural-entry': {
     kind:'Maantielle liittyminen',area:'Maantie',scene:'Myllytien ja Harjuntien T-liittymä',
@@ -156,6 +162,17 @@ export function crossingCue(s: CrossingState) {
 export function junctionLesson(state: State) {
   const lesson = state.junction === 'right' ? exercises.street : junctionLessons[state.junction]
   return state.flow ? {...lesson,other:'Risteävä liikenne',review:'Vertaa risteävien autojen sijaintia ja nopeutta omaan ylityshetkeesi.'} : lesson
+}
+
+export function overtakingCue(s:OvertakingState,key:KeyLabel = defaultLabel) {
+  const steer=overtakingSteering(s)
+  const hint=steer<0 ? `Ohjaa vasemmalle (${key('steerLeft')}).` : steer>0 ? `Ohjaa oikealle (${key('steerRight')}).` : 'Pidä pyörät suorassa.'
+  if (s.solid) return hint+' Kohtaa vastaantulijat sulkuviivan oikealla puolella. Säilytä turvaväli.'
+  if (s.passed) return hint+' Jatka omalla kaistalla ja seuraa nopeutta.'
+  if (s.phase==='returning') return hint+' Suorista omalle kaistalle.'
+  if (s.phase==='passing') return hint+' Tarkista etäisyys ohitettuun peilistä. Näytä oikeaa vilkkua ennen paluuta.'
+  if (s.phase==='outbound') return hint+' Seuraa vapaata tieosuutta ja nopeuttasi.'
+  return hint+' Arvioi vastaantulijat. Tarkista peili ja katve ja näytä vasenta vilkkua, jos päätät ohittaa.'
 }
 
 export function ruralEntryCue(s:RuralEntryState,key:KeyLabel = defaultLabel) {

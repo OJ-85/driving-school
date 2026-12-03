@@ -4,5 +4,11 @@
     "goal": "Arvioi maantien liikenteen nopeus, valitse turvallinen väli ja käänny omalle kaistalle.",
     "summary": "Liityit 80 km/h maantielle molempiin suuntiin ja sovitit ajosi muun liikenteen mukaan.",
     "tasks": ["koivula-rural-right", "koivula-rural-left"]
+  },
+  {
+    "number": 14, "title": "Ohittaminen ja kohtaaminen",
+    "goal": "Pidä turvaväli, tunnista turvallinen ohitusmahdollisuus ja jätä tilaa vastaantulevalle sekä ohitetulle.",
+    "summary": "Kohtasit liikenteen omalla kaistalla ja ohitit hitaamman auton vapaalla tieosuudella.",
+    "tasks": ["koivula-overtaking-meet", "koivula-overtaking-pass"]
   }
 ]

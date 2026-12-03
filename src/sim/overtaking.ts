@@ -1,0 +1,130 @@
+import overtaking from '../content/overtaking.json'
+import type { FileVariant } from '../content/road-scenarios'
+import { roadUserContact } from './collisions'
+import { gazeTarget } from './observation'
+import { HZ, axlePositions,bodyPoint,halfWheelTrack,indicators,moveVehicle,type DriveFrame,type Vehicle,type Indicators,type Input } from './vehicle'
+
+export { overtaking }
+type Phase = 'home'|'outbound'|'passing'|'returning'
+type Rule = keyof typeof overtaking.rules
+interface Actor {z:number,speed:number,cruise:number,braking:boolean}
+export interface OvertakingState extends DriveFrame,Vehicle,Indicators {
+  world:'overtaking'
+  scenarioId:string
+  solid:boolean
+  phase:Phase
+  passed:boolean
+  reachedLeft:boolean
+  leftMirror:number|null
+  leftShoulder:number|null
+  backMirror:number|null
+  overLimitTicks:number
+  followingTicks:number
+  lead:Actor
+  oncoming:Actor[]
+  events:ReadonlyArray<{tick:number,rule:Rule}>
+}
+export function startOvertaking(seed:number,variant:FileVariant<typeof overtaking>):OvertakingState {
+  let random=seed>>>0
+  const [lead,...oncoming]=variant.traffic.map(a=>{
+    random=(Math.imul(random,1664525)+1013904223)>>>0
+    return {z:a.z-a.spread*random/2**32,speed:a.speed,cruise:a.speed,braking:false}
+  })
+  return {world:'overtaking',scenarioId:variant.id,...overtaking.spawn,heading:0,gear:'D',steering:0,pedal:0,brake:0,
+    signal:'off',cancellationArmed:false,tick:0,gaze:'forward',phase:'home',solid:variant.solid,passed:false,reachedLeft:false,
+    leftMirror:null,leftShoulder:null,backMirror:null,overLimitTicks:0,followingTicks:0,lead,oncoming,events:[],eventTick:null,outcome:'driving'}
+}
+
+// The learner selects the intended lane with the signal and operates the steering.
+export function overtakingSteering(s:OvertakingState) {
+  const aimLeft = s.signal === 'left' || (s.signal !== 'right' && (s.phase === 'outbound' || s.phase === 'passing'))
+  const target = overtaking.spawn.x*(aimLeft ? -1 : 1)
+  const desired = Math.max(-0.15,Math.min(0.15,(target-s.x)*0.12))
+  const predicted = s.heading+0.25*s.speed*Math.tan(s.steering)/2.65
+  return predicted > desired+0.018 ? -1 : predicted < desired-0.018 ? 1 : 0
+}
+
+export function stepOvertaking(prev:OvertakingState,input:Input):OvertakingState {
+  if (prev.outcome !== 'driving') return prev
+  const {map,triggers} = overtaking, tick=prev.tick+1, laneX=overtaking.spawn.x
+  const car=moveVehicle(prev,input,7.2,27,8), gaze=gazeTarget(input)
+  const cos=Math.cos(car.heading),sin=Math.sin(car.heading)
+  const halfX=0.9*Math.abs(cos)+2.2*Math.abs(sin),halfZ=2.2*Math.abs(cos)+0.9*Math.abs(sin)
+  const straight=Math.abs(car.heading)<0.06
+  const leftLane=car.x+halfX<0 && straight, homeLane=car.x-halfX>0 && straight
+  const lights=indicators(prev,input.signal,car.steering,(prev.phase==='outbound' && leftLane) || (prev.phase==='returning' && homeLane))
+  let {phase,reachedLeft,passed,leftMirror,leftShoulder,backMirror,events}=prev
+  function record(rule:Rule) {
+    if (!events.some(e=>e.rule===rule)) events=[...events,{tick,rule}]
+  }
+  const recent=(at:number|null)=>at!==null && tick-at <= HZ*triggers.checkSeconds
+  if (phase==='home' && (car.heading < -0.045 || (car.x < laneX-0.35 && car.x<prev.x))) {
+    phase='outbound'
+    if (!recent(leftMirror) || !recent(leftShoulder)) record('outCheck')
+    if (prev.signal!=='left') record('signal')
+    backMirror=null
+  } else if (phase==='home') {
+    if (gaze==='mirror-left') leftMirror=tick
+    if (gaze==='shoulder-left') leftShoulder=tick
+  }
+  const inOpposing = car.x-halfX < 0
+  if (inOpposing && !reachedLeft) {
+    reachedLeft=true
+    // Compare time to meet with the shortest pass at the posted limit, including room to return.
+    const maxSpeed=map.limit/3.6
+    const toGain=Math.max(0,car.z-prev.lead.z+halfZ+2.2+prev.lead.speed*triggers.returnSeconds)
+    const passTime=toGain/Math.max(0.1,maxSpeed-prev.lead.speed)+1
+    if (prev.oncoming.some(a=>a.z < car.z && (car.z-a.z-halfZ-2.2)/(maxSpeed+a.speed) < passTime)) record('gap')
+  }
+  if (prev.solid && axlePositions.some(z=>bodyPoint(car,-halfWheelTrack,z).x <= 0.14)) record('solid')
+  if (phase==='outbound' && leftLane) phase='passing'
+  const turningBack = (phase==='passing' || phase==='outbound') && car.heading>0.045
+  if (turningBack) {
+    phase='returning'
+    if (reachedLeft && !recent(prev.backMirror)) record('backCheck')
+    if (reachedLeft && prev.signal!=='right') record('signal')
+  } else if ((phase==='outbound' || phase==='passing') && (gaze==='mirror-right' || gaze==='mirror-center')) backMirror=tick
+  if ((phase==='outbound' && !leftLane && lights.signal!=='left') ||
+      (phase==='returning' && reachedLeft && !homeLane && lights.signal!=='right')) {
+    // Switching the indicator while still ahead of the actual steering reversal is valid.
+    if (!(phase==='outbound' && lights.signal==='right' && car.steering<0.05)) record('signal')
+  }
+
+  const nextActor=(actor:Actor,braking:boolean,direction:number)=>{
+    const speed=braking ? Math.max(0,actor.speed-4.8/HZ) : Math.min(actor.cruise,actor.speed+1.6/HZ)
+    return {...actor,z:actor.z+direction*speed/HZ,speed,braking}
+  }
+  const speedAlong=car.speed*cos, aftGap=prev.lead.z-car.z-halfZ-2.2
+  const inLeadPath=Math.abs(car.x-laneX)<halfX+0.9
+  const rearClosing=prev.lead.speed-speedAlong
+  const leadBrakes=inLeadPath && aftGap>=0 && rearClosing>0 && aftGap<1+rearClosing*0.8+rearClosing**2/9.6
+  const lead=nextActor(prev.lead,leadBrakes,-1)
+  if (inLeadPath && phase==='returning' && aftGap>=0 && aftGap < triggers.returnSeconds*lead.speed) record('returnGap')
+  if (phase==='returning' && homeLane) {
+    passed=reachedLeft && aftGap>0
+    phase='home'
+    leftMirror=leftShoulder=backMirror=null
+    reachedLeft=false
+  }
+  if (lead.z<car.z) passed=false
+  const oncoming=prev.oncoming.map(actor=>{
+    const distance=car.z-actor.z-halfZ-2.2
+    const braking=Math.abs(car.x+laneX)<halfX+0.9 && distance>=0 && distance<2.5*(actor.speed+Math.max(0,speedAlong))
+    if (braking) record('meeting')
+    return nextActor(actor,braking,1)
+  }).filter(a=>a.z < map.southZ-2.2)
+  const frontGap=car.z-lead.z-halfZ-2.2
+  const followingTicks=inLeadPath && frontGap>=0 && frontGap < Math.max(0,speedAlong)*triggers.followingSeconds ? prev.followingTicks+1 : 0
+  if (followingTicks>=HZ/2) record('following')
+  const overLimitTicks=car.speed*3.6>map.limit ? prev.overLimitTicks+1 : 0
+  if (overLimitTicks>=HZ) record('speed')
+  let outcome:OvertakingState['outcome']='driving'
+  if (roadUserContact(car,laneX,lead.z,'car',2) || oncoming.some(a=>roadUserContact(car,-laneX,a.z,'car',2,Math.PI))) {
+    record('contact'); outcome='collision'
+  } else if (Math.abs(car.x)+halfX > map.roadHalfWidth || car.z+halfZ >= map.southZ) {
+    record('edge'); outcome='off-route'
+  } else if (car.z<=triggers.finishZ) outcome=homeLane && (prev.solid ? frontGap>=0 : passed) ? 'finished' : 'off-route'
+  else if (tick>=HZ*triggers.timeLimitSeconds) outcome='timeout'
+  return {...prev,...car,...lights,tick,gaze,phase,reachedLeft,passed,leftMirror,leftShoulder,backMirror,followingTicks,overLimitTicks,
+    lead,oncoming,events,eventTick:events[0]?.tick ?? null,outcome}
+}

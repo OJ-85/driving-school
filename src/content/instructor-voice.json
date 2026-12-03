@@ -1,4 +1,13 @@
 {
+  "lesson-14": "Pidä turvaväli edellä ajavaan. Arvioi vastaantuleva liikenne ja vapaa tieosuus ennen ohitusta.",
+  "overtaking-following": "Sovita nopeus edellä ajavaan ja jätä tilaa jarruttamiseen.",
+  "overtaking-gap": "Anna vastaantulevan auton ohittaa ja arvioi vapaa tieosuus uudelleen.",
+  "overtaking-meeting": "Jätä vastaantulevalle vapaa kaista ja riittävä kohtaamisväli.",
+  "overtaking-returnGap": "Kasvata väliä ohitettuun ennen palaamista omalle kaistalle.",
+  "overtaking-outCheck": "Tarkista vasen sivupeili ja vasen katve ennen ohitukseen lähtöä.",
+  "overtaking-backCheck": "Varmista peilistä, että ohitettu auto on jäänyt riittävän kauas.",
+  "overtaking-signal": "Näytä siirtymissuunnan vilkkua ennen kaistan vaihtamista ja siirtymisen ajan.",
+  "overtaking-solid": "Pysy sulkuviivan oikealla puolella ja odota sopivaa ohituspaikkaa.",
   "lesson-13": "Tarkista maantien molemmat suunnat, arvioi lähestyvien autojen nopeus ja valitse turvallinen väli.",
   "rural-entry-look": "Katso vasemmalle ja oikealle juuri ennen maantielle liittymistä.",
   "rural-entry-yield": "Odota väliä, jossa ehdit liittyä maantielle häiritsemättä muuta liikennettä.",

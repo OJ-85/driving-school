@@ -46,7 +46,8 @@ export function createStreetLighting(scene: T.Scene, sun: T.DirectionalLight) {
   headlights.add(nearBeam,nearBeam.target)
   scene.add(ambient,lamps,headlights)
   let current: TimeOfDay | undefined
-  return (time: TimeOfDay, pose: { x:number, z:number, heading:number }, ruralBeam?: boolean) => {
+  return (time: TimeOfDay, pose: { x:number, z:number, heading:number }, ruralBeam?: boolean, longSight = false) => {
+    fog.density = longSight ? 0.00115 : 0.009
     if (current !== time) {
       const p = profiles[time]
       sky.setHex(p.sky)

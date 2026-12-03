@@ -102,6 +102,8 @@ Opetuspolun **Tunti 9 · Liikennevalot ja ryhmittyminen** avautuu tunnin 8 jälk
 
 **Tunti 13 · Liittyminen maantielle** alkaa Myllytien kolmiolta. Ensimmäisessä ajossa käännyt oikealle ja toisessa vasemmalle 80 km/h Harjuntielle. Katso maantien molempiin suuntiin, näytä vilkkua ja odota riittävää väliä. Ohjaa käännös itse. Suorista kaistalle ja sovita nopeus maantielle seuraavien 230 metrin aikana. Uusinnassa voit palata hetkeen, jolloin maantiellä ajanut auto joutui jarruttamaan. Harjoitus hyväksyy viiden sekunnin sisällä ennen maantielle tuloa tehdyt havainnot. [Tieliikennelaki, 19 ja 48 § sekä merkki B5](https://www.finlex.fi/fi/lainsaadanto/2018/729)
 
+Ajotunnilla 14 harjoitellaan kohtaamista ja ohittamista Peltotien 80 km/h maantieosuudella. Ensimmäisessä ajossa pysytään hitaamman auton takana kaksoissulkuviivan kohdalla, kun vastaan tulee kaksi autoa. Toisessa ajossa valitaan ohituspaikka itse. Uusinnasta voi tarkistaa peilien ja katveen havainnoinnin, kaistanvaihdot sekä sen, joutuiko toinen kuljettaja jarruttamaan. Harjoitus käyttää kuivalla maantiellä neljän sekunnin tavoitetta sekä seuraamisessa että paluuvälin arvioinnissa. [Liikenneturvan turvaväliohje](https://www.liikenneturva.fi/kysymykset-ja-vastaukset/oikea-turvavali/) · [Tieliikennelaki, 20 ja 30–33 §](https://www.finlex.fi/fi/lainsaadanto/2018/729)
+
 Koivukadun vasemmassa ja oikeassa käännöksessä ajokaistanuoli (M1) osoittaa poistumissuunnan. Sulkuviiva (K3) on kuljettajan puolella katkoviivaa ja päättyy ennen risteystä. Uusintaversio 7 näyttää lähestymiskaistan merkinnät ja tallentaa erikseen sulkuviivan päälle ajon ja nuolen vastaisen poistumisen. Aiemmat käännösuusinnat käyttävät alkuperäistä tiemerkintää ja arviointia. [Tieliikennelaki, liitteet 4.1 ja 4.3](https://www.finlex.fi/fi/lainsaadanto/2018/729)
 
 ## Kehitys
@@ -229,6 +231,7 @@ playwright-cli run-code --filename tests/browser-lane-change.js
 playwright-cli run-code --filename tests/browser-bus-stop.js
 playwright-cli run-code --filename tests/browser-parking.js
 playwright-cli run-code --filename tests/browser-rural-entry.js
+playwright-cli run-code --filename tests/browser-overtaking.js
 playwright-cli run-code --filename tests/browser-junction-flow.js
 playwright-cli run-code --filename tests/browser-turn-markings.js
 playwright-cli run-code --filename tests/browser-school-zone.js
