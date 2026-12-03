@@ -42,6 +42,8 @@ import { driveReport } from './learning/history'
 import { createDriveHistory } from './view/drive-history'
 import { createExamHistory } from './view/exam-history'
 import { failurePacks, type FailurePackId } from './content/failure-packs'
+import { dailyChallenge, dailyRecording, type DailyChallenge } from './learning/daily-challenge'
+import { reviewDateLabel } from './learning/theory-review'
 import { isCheck } from './sim/observation'
 import type { Action } from './controls/bindings'
 import { createGamepad } from './controls/gamepad'
@@ -108,6 +110,7 @@ const densityPicker = el('traffic-density') as HTMLSelectElement
 for (const [value,name] of Object.entries(densityNames)) densityPicker.add(new Option(name,value))
 densityPicker.addEventListener('change', () => { resetDrive(); show('ready') })
 const picker = createScenarioPicker(exercise, () => { resetDrive(); show('ready') })
+let daily: DailyChallenge | undefined
 let state = startSession(exercise.value)
 const examFormat=el('exam-format') as HTMLSelectElement
 const examDirections=el('exam-directions') as HTMLSelectElement
@@ -132,6 +135,7 @@ const resetSelfAssessment = createSelfAssessment('self-assessment', answers => {
   el('title').focus()
 })
 const path = createLessonPath(exerciseChoices, id => {
+  daily = undefined
   exam = undefined
   if (id) picker.reveal(id)
   resetDrive()
@@ -327,6 +331,14 @@ function show(next: Mode, preloadPhysics = true) {
   }[next]
   for (const [i, id] of ['stage', 'title', 'description', 'primary'].entries()) el(id).textContent = content[i]
   path.render(next, state)
+  const dailyBrief = !!daily && (next === 'ready' || next === 'result')
+  el('daily-brief').hidden = !dailyBrief
+  if (dailyBrief) {
+    el('daily-title').textContent = 'Päivän haaste · ' + reviewDateLabel(daily!.day)
+    el('exercise-picker').hidden = true
+    el('leave').hidden = false
+    if (next === 'ready') primary.textContent = 'Aloita päivän haaste'
+  }
   picker.showNext(next === 'result' && !exam && !path.taskId)
   el('traffic-options').hidden = !!exam || !!path.taskId || !hasAdjustableTraffic(exercise.value)
   el('assist-options').hidden = next !== 'ready' || visible.world !== 'course' || !visible.assists
@@ -402,7 +414,8 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
   }
 }
 
-function resetDrive() {
+function selectedRecording() {
+  if (daily) return dailyRecording(daily)
   const id = exam ? examStagesFor(examKind,examSeed)[exam.length].id : path.taskId ?? exercise.value
   const choice = densityPicker.value
   const density = !exam && !path.taskId && hasAdjustableTraffic(id) && isTrafficDensity(choice) ? choice : undefined
@@ -411,10 +424,30 @@ function resetDrive() {
   const seededExamStage=id===drills.examInspection.id || id===ruralTour.scenarios.generated.id
   const seed=exam && seededExamStage ? examSeed : (id===drills.technical.id || id===drills.exit.id) ? crypto.getRandomValues(new Uint32Array(1))[0] : undefined
   const assists = id === drills.assistComparison.id ? {abs:assistAbs.checked,esc:assistEsc.checked} : undefined
-  recording = newRecording(seed, id, density, entryKmh, assists)
+  return newRecording(seed, id, density, entryKmh, assists)
+}
+function resetDrive() {
+  recording = selectedRecording()
   state = startRecording(recording)
   developerView?.reset()
 }
+async function updateDailyProgress() {
+  const requested = daily
+  if (!requested) return
+  const progress = await history.daily(requested.day)
+  if (daily !== requested) return
+  el('daily-progress').textContent = (progress.completed ? 'Haaste suoritettu.' : 'Tavoite vielä saavuttamatta.') +
+    ' Yrityksiä ' + progress.attempts + '.' + (progress.partial ? ' Näytetään tämän ikkunan suoritukset.' : '')
+}
+function openDaily(challenge: DailyChallenge) {
+  daily = challenge
+  resetDrive()
+  el('daily-progress').textContent = 'Luetaan päivän suorituksia…'
+  show('ready')
+  void updateDailyProgress()
+  el('title').focus()
+}
+el('open-daily').addEventListener('click', () => openDaily(dailyChallenge()))
 examFormat.addEventListener('change',()=>{
   if(!exam || exam.length || mode!=='ready') return
   examSeed=undefined
@@ -443,13 +476,13 @@ el('ask-examiner').addEventListener('click',()=>{
   el('title').textContent='Vastaanottajan ajo-ohje'
   el('title').focus()
 })
-el('solo-mode').addEventListener('click', () => { if (exam) path.openStandalone() })
+el('solo-mode').addEventListener('click', () => { if (exam || daily) path.openStandalone() })
 el('suggested-practice').addEventListener('click', () => {
   const suggested = el('suggested-practice').dataset.exercise
   if (mode === 'result' && suggested) path.openStandalone(suggested)
 })
 el('leave').addEventListener('click', () => {
-  if (exam) { path.openStandalone(); return }
+  if (exam || daily) { path.openStandalone(); return }
   resetDrive()
   show('ready')
   if (el('exercise-picker').hidden) el('lesson').focus()
@@ -464,6 +497,10 @@ primary.addEventListener('click', async () => {
   } else if (mode === 'replay') show('result')
   else if (mode === 'drive') show('paused')
   else {
+    if (daily && mode !== 'paused') {
+      const today = dailyChallenge()
+      if (today.day !== daily.day) { openDaily(today); return }
+    }
     if (mode === 'result' && exam) {
       beginExam()
       return
@@ -477,7 +514,7 @@ primary.addEventListener('click', async () => {
 })
 function retryPractice(source:Recording, tick:number, title:string) {
   if ((exam && !archived) || !render || (mode !== 'result' && mode !== 'replay')) return
-  if (archived) {
+  if (archived || daily) {
     archived = undefined
     if (source.entryKmh !== undefined) entryPicker.value = String(source.entryKmh)
     if (hasAdjustableTraffic(source.scenarioId)) densityPicker.value = source.trafficDensity ?? ''
@@ -897,7 +934,9 @@ function frame(time: number) {
         const task = exerciseChoices.find(item => item.id === recording.scenarioId)!
         const title = state.world === 'course' && state.braking ? `${task.title} · ${state.braking.entryKmh} km/h` : task.title
         const report = driveReport(state, task.id, title, path.lessonNumber)
+        if (daily) report.dailyDay = daily.day
         history.record(report, recording, path.finish(state))
+        if (daily) void updateDailyProgress()
         show('result')
       }
     }

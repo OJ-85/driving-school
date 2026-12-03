@@ -123,6 +123,7 @@
         </div>
         <p id="filter-count" role="status"></p>
         <button id="next-pack-exercise" type="button" class="secondary" hidden></button>
+        <button id="open-daily" type="button" class="secondary">Päivän haaste</button>
         <button id="open-signs" type="button" class="secondary" aria-haspopup="dialog">Liikennemerkit</button>
         <button id="open-clips" type="button" class="secondary" aria-controls="clip-panel">Riskiklipit</button>
         <button id="open-theory-exam" type="button" class="secondary" aria-controls="theory-exam-panel">Teorian harjoituskoe</button>
@@ -131,6 +132,11 @@
       <div class="section-label"><b aria-hidden="true"></b><span id="stage">Risteysharjoitus</span></div>
       <h1 id="title" tabindex="-1">Tasa-arvoinen risteys</h1>
       <p class="lead" id="description">Aja Koivukatua suoraan risteyksen yli. Tarkkaile sivukatuja ja sovita nopeutesi tilanteeseen.</p>
+      <section id="daily-brief" aria-labelledby="daily-title" hidden>
+        <h2 id="daily-title"></h2>
+        <p>Aja harjoitus alusta loppuun ilman kirjattuja virheitä. Haaste vaihtuu keskiyöllä Suomen aikaa.</p>
+        <p id="daily-progress" role="status"></p>
+      </section>
       <section id="eas-briefing" aria-labelledby="eas-title" hidden>
         <h2 id="eas-title">EAS-perusteet · <span id="eas-topic"></span></h2>
         <p id="eas-body"></p>

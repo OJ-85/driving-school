@@ -12,6 +12,8 @@ import { exerciseChoices } from './exercises'
 import { stoppingDistanceLesson } from '../content/risk-lessons'
 import { brakingSurfaces } from '../content/braking-surfaces'
 import { finlandIds, finlandProgress } from '../content/finland-pack'
+import { dailyProgress } from '../learning/daily-challenge'
+import { reviewDateLabel } from '../learning/theory-review'
 
 const el = (id: string) => document.getElementById(id)!
 const date = new Intl.DateTimeFormat('fi-FI', { dateStyle: 'short', timeStyle: 'medium' })
@@ -74,7 +76,9 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     })
     const { assessment } = report
     const outcome = { finished: 'Tehtävä päättyi', timeout: 'Aika päättyi', collision: 'Osuma', danger: 'Vaaratilanne', 'off-route': 'Reitti keskeytyi' }[report.outcome]
-    el('history-outcome').textContent = [report.lesson ? 'Tunti ' + report.lesson : 'Skenaario', outcome,
+    const activity = report.dailyDay !== undefined ? 'Päivän haaste ' + reviewDateLabel(report.dailyDay)
+      : report.lesson ? 'Tunti ' + report.lesson : 'Skenaario'
+    el('history-outcome').textContent = [activity, outcome,
       decimal(report.ticks / HZ) + ' s', assessment.events.length + ' kirjattua tapahtumaa'].join(' · ')
     el('saved-grades').replaceChildren(...assessment.scores.map(row => {
       const group = document.createElement('div')
@@ -164,8 +168,15 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       button.title = weakest.area
       button.onclick = () => { dialog.close(); practice(suggestion.id) }
     }
-    picker.replaceChildren(...rows.map(row => new Option(date.format(row.endedAt) + ' · ' + row.title, row.id)))
+    picker.replaceChildren(...rows.map(row => new Option(date.format(row.endedAt) + ' · ' +
+      (row.dailyDay === undefined ? '' : 'Päivän haaste · ') + row.title, row.id)))
     select(selectedId && displayed.has(selectedId) ? selectedId : rows[0].id)
+  }
+
+  function availableReports(stored: readonly DriveReport[] = []) {
+    const unique = new Map(stored.map(report => [report.id, report]))
+    for (const [id, report] of sessionReports) unique.set(id, report)
+    return unique.values()
   }
 
   async function open(selectedId?: string) {
@@ -181,9 +192,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     const stored = await readDriveProgress().catch(() => undefined)
     const readFailed = !stored
     if (!dialog.open || request !== generation) return
-    const unique = new Map((stored?.reports ?? []).map(report => [report.id, report]))
-    for (const [id, report] of sessionReports) unique.set(id, report)
-    const rows = [...unique.values()].sort(newestFirst)
+    const rows = [...availableReports(stored?.reports)].sort(newestFirst)
     status.textContent = readFailed || pending.size ? 'Selaintallennus ei ole käytettävissä. Näet saatavilla olevat suoritukset.'
       : rows.length ? 'Suorituksia tässä selaimessa · ' + rows.length : 'Ajohistoria on tyhjä. Tee harjoitus, niin näet sen arvion täällä.'
     const passed = stored?.passed ?? new Set<string>()
@@ -200,6 +209,10 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   dialog.addEventListener('close', () => { generation++ })
   return {
     open,
+    async daily(day: number) {
+      const stored = await readDriveProgress().catch(() => undefined)
+      return { ...dailyProgress(availableReports(stored?.reports), day), partial: !stored }
+    },
     record(report: DriveReport, record: Recording, passKey?: string) {
       sessionReports.set(report.id, report)
       pending.set(report.id, { replay: packReplay(record), passKey })

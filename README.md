@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Avaa **Skenaariot → Päivän haaste** ja aja päivän harjoitus alusta loppuun ilman kirjattuja virheitä. Kaikki saavat saman harjoituksen ja lähtötilanteen. Haaste vaihtuu keskiyöllä Suomen aikaa. Voit yrittää uudelleen ja avata suorituksen myöhemmin ajohistoriasta. Virhettä edeltävästä kohdasta jatkaminen avaa tavallisen harjoituksen.
+
 Hylätyn koeajon palautteesta voit avata hylkäyssyyhyn liittyvän harjoituspaketin. Esimerkiksi suojatien vaaratilanteen jälkeen harjoittelet jalankulkijan, näkemäesteen ja tielle juoksevan lapsen kohtaamista. Harjoituksen palautteesta voit jatkaa paketin seuraavaan ajoon. Löydät paketit myös skenaarioiden **Harjoitusvalikoimasta** ja suosituksen uudelleen **Oma edistyminen → Koehistoria** -kohdasta.
 
 Valitse **Skenaariot → Harjoitusvalikoima → Suomi-skenaariopaketti**. Paketissa on seitsemän keskustan, seitsemän maantien ja kuusi talven harjoitusta. Jokaisesta pääset siihen liittyvään tieliikennelain pykälään. **Oma edistyminen → Suomi-skenaariopaketti** näyttää ilman kirjattuja virheitä loppuun ajettujen harjoitusten määrän ja avaa seuraavan puuttuvan tehtävän. Myös aiemmat ajot ja opetuspolun suoritukset lasketaan mukaan.
