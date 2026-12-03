@@ -30,6 +30,38 @@ it('meets both oncoming cars behind the lead without crossing the solid lines',(
   expect(s.z-s.lead.z).toBeGreaterThan(s.speed*overtaking.triggers.followingSeconds+4.4)
   expect(reconstruct(recording).at(-1)).toEqual(s)
 })
+it('safely follows a sudden stop, holds position, and resumes after the brake lights go out', () => {
+  const v=overtaking.scenarios.suddenStop
+  const recording=newRecording(85,v.id)
+  let s=startOvertaking(85,v)
+  const {startTick,releaseTick}=s.hardBrake!
+  while (s.outcome==='driving') {
+    const waiting=s.tick>=startTick+10 && s.tick<releaseTick+120
+    const input={...neutral,gas:!waiting && s.speed<(s.tick<startTick ? 14 : 12),brake:waiting}
+    recording.inputs.push(input)
+    s=stepOvertaking(s,input)
+  }
+  expect(s).toMatchObject({outcome:'finished',events:[]})
+  const frames=reconstruct(recording)
+  expect(frames[startTick-1]).toMatchObject({lead:{braking:false,speed:14}})
+  expect(frames[startTick]).toMatchObject({lead:{braking:true},gapAtBrake:s.gapAtBrake})
+  expect(s.gapAtBrake).toBeGreaterThan(50)
+  expect(frames[releaseTick-1]).toMatchObject({lead:{braking:true,speed:0}})
+  expect(frames[releaseTick]).toMatchObject({lead:{braking:false}})
+  expect(frames.at(-1)).toEqual(s)
+})
+
+it('assesses tailgating and rear-end contact as separate events during a sudden stop', () => {
+  let s=startOvertaking(85,overtaking.scenarios.suddenStop)
+  while (s.outcome==='driving') s=stepOvertaking(s,{...neutral,gas:true})
+  expect(s.outcome).toBe('collision')
+  expect(s.events.find(e=>e.rule==='following')!.tick).toBeLessThan(s.events.find(e=>e.rule==='contact')!.tick)
+  expect(assess(s).events.at(-1)?.severity).toBe('vaaratilanne')
+  const bad=structuredClone(overtaking)
+  bad.scenarios.suddenStop.hardBrake.deceleration=0
+  expect(()=>readOvertakingRoads(bad)).toThrow('.hardBrake')
+})
+
 it('passes after the oncoming car clears and returns ahead with a safe gap',()=>{
   const {s,recording}=drive('pass',280)
   expect(s).toMatchObject({outcome:'finished',phase:'home',passed:true,events:[]})

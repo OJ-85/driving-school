@@ -55,6 +55,21 @@
         "Liikennetilanteiden ennakointi ja hallinta": "Sovitit nopeuden edellä ajavan mukaan."
       }
     },
+    "suddenStop": {
+      "id": "peltotie-sudden-stop",
+      "title": "Edellä ajava jarruttaa äkisti",
+      "brief": "Seuraa edellä ajavaa sinistä autoa Peltotiellä. Valitse turvaväli, josta ehdit reagoida nopeuden muutokseen. Jatka omalla kaistalla, kun liikenne lähtee uudelleen liikkeelle.",
+      "solid": true,
+      "hardBrake": { "afterSeconds": 4, "deceleration": 7, "holdSeconds": 2.5, "finishZ": -145 },
+      "traffic": [
+        { "kind": "lead", "z": -12, "speed": 14, "spread": 3 },
+        { "kind": "oncoming", "z": -180, "speed": 19, "spread": 6 }
+      ],
+      "goals": {
+        "Ajoneuvon käsittely": "Pidit auton omalla kaistalla nopeuden muuttuessa.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Sovitit oman nopeutesi edellä ajavan jarrutukseen ja säilytit turvavälin."
+      }
+    },
     "pass": {
       "id": "koivula-overtaking-pass",
       "title": "Ohitus maantiellä",

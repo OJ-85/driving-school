@@ -225,6 +225,14 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       : !final.solid && !final.events.length && !final.passed ? 'Ohitus jäi tekemättä. Turvallinen päätös voi olla jäädä perään. Voit harjoitella ohitusta uudessa ajossa.'
       : final.outcome==='timeout' ? 'Maantieosuus jäi kesken.' : 'Tarkista ajolinja ja liikenteen sijainti tapahtumahetkellä.'
     el('feedback-tip').textContent = ''
+    if (final.hardBrake) {
+      el('feedback-title').textContent = clean ? 'Turvaväli säilyi jarrutuksessa' : 'Äkkijarrutuksen palaute'
+      el('feedback-body').textContent = clean ? 'Sovitit nopeutesi edellä ajavan pysähtymiseen ja jatkoit turvallisella etäisyydellä.'
+        : final.outcome === 'collision' ? 'Ajoneuvot osuivat toisiinsa. Tarkista uusinnasta autojen väli ja ajonopeutesi ennen tapahtumaa.'
+        : 'Tarkastele ajolinjaa, nopeutta ja etäisyyttä edellä ajavaan uusinnasta.'
+      if (final.gapAtBrake !== undefined) el('feedback-tip').textContent = 'Puskurien väli edellä ajavan jarrutuksen alkaessa oli ' +
+        final.gapAtBrake.toLocaleString('fi-FI', {maximumFractionDigits:1}) + ' m.'
+    }
     source.textContent = overtaking.source
     source.href = overtaking.url
     return
@@ -441,6 +449,17 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
           checks.push({tick:c.answer.tick,label:technicalChecks[c.topic].name+' · '+(c.answer.hold?'korjattava':'hyväksytty ajoon')})
         }
         checks.sort((a,b)=>a.tick-b.tick)
+      }
+      if (end.world === 'overtaking' && end.hardBrake && end.tick >= end.hardBrake.startTick) {
+        observations.labels![0].textContent = 'Havainnot ja ajoneuvojen jarrutukset'
+        checks.push({tick:end.hardBrake.startTick,label:'Edellä ajavan jarruvalot syttyivät'})
+        let braking = false
+        for (const frame of frames) {
+          if (frame.world !== 'overtaking') continue
+          if (!braking && frame.brake > 0) checks.push({tick:frame.tick,label:'Oma jarrutus alkoi'})
+          braking = frame.brake > 0
+        }
+        checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'crossing' && end.runStartedAt != null) {
         observations.labels![0].textContent = 'Havainnot ja suojatien tapahtumat'

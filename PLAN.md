@@ -18,7 +18,9 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 
 **Asennettava sovellus ja offline-käyttö (16.14).** Sovelluskuvaus ja kuvakkeet mahdollistavat Ajovuoron avaamisen omassa ikkunassaan. Oppija voi ladata koko julkaisun asetuksista. Palvelutyöntekijä tarkistaa tiedostojen sisällöt ja korvaa aiemman offline-paketin vasta, kun uusi on ehjä. Selainkoe avaa pelin suljetun välilehden jälkeen ilman verkkoa ja tarkistaa ajon, teoriakuvan ja opettajan sivun. Tavallinen verkkopeli lataa resurssit edelleen käytön mukaan.
 
-**Tielle juokseva lapsi (osa 6.8).** Lapsi odottaa Koivukadun suojatien vieressä ja lähtee juoksemaan auton lähestyessä. Aikaisin pysähtyvän kuljettajan kohdalla lapsi lähtee liikkeelle odotuksen jälkeen. Uusinnasta voi verrata ensimmäistä jarrutusta lapsen liikkeellelähtöön. Sama tilanne on mukana riskiklipissä ja teoriakysymyksessä. Äkkijarruttaja ja vilkuton kääntyjä ovat vielä avoinna. [Tieliikennelaki, 27 ja 29 §](https://www.finlex.fi/fi/lainsaadanto/2018/729?language=fin)
+**Tielle juokseva lapsi (osa 6.8).** Lapsi odottaa Koivukadun suojatien vieressä ja lähtee juoksemaan auton lähestyessä. Aikaisin pysähtyvän kuljettajan kohdalla lapsi lähtee liikkeelle odotuksen jälkeen. Uusinnasta voi verrata ensimmäistä jarrutusta lapsen liikkeellelähtöön. Sama tilanne on mukana riskiklipissä ja teoriakysymyksessä. Vilkuton kääntyjä on vielä avoinna. [Tieliikennelaki, 27 ja 29 §](https://www.finlex.fi/fi/lainsaadanto/2018/729?language=fin)
+
+**Edellä ajavan äkkijarrutus (osa 6.8).** Peltotiellä edellä ajavan auton jarruvalot syttyvät, auto pysähtyy voimakkaalla jarrutuksella ja jatkaa lyhyen odotuksen jälkeen. Palaute kertoo puskurien välin jarrutuksen alkaessa, kun oppilas on edellä ajavan takana samalla ajolinjalla. Uusinta merkitsee jarruvalojen syttymisen ja oppilaan jarrutukset. Riskiklipin havaintoikkuna alkaa samasta simulaatioaskeleesta. Harjoituksen turvavälitavoite on pelin arviointiperuste. [Tieliikennelaki, 20 §](https://www.finlex.fi/fi/lainsaadanto/2018/729#sec_20)
 
 ### Vaiheen 0 päätös
 
