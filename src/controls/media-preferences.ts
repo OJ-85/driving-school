@@ -3,9 +3,10 @@ export interface MediaPreferences {
   mirrors: 'standard' | 'low'
   volume: number
   navigation: boolean
+  instructor: boolean
   indicators: boolean
 }
-export const defaultMedia: MediaPreferences = { graphics: 'auto', mirrors: 'standard', volume: 65, navigation: true, indicators: true }
+export const defaultMedia: MediaPreferences = { graphics: 'auto', mirrors: 'standard', volume: 65, navigation: true, instructor: true, indicators: true }
 
 export function readMedia(raw: string | null): MediaPreferences {
   const result = { ...defaultMedia }
@@ -16,6 +17,7 @@ export function readMedia(raw: string | null): MediaPreferences {
     if (saved.mirrors === 'low' || saved.mirrors === 'standard') result.mirrors = saved.mirrors
     if (Number.isInteger(saved.volume) && saved.volume >= 0 && saved.volume <= 100) result.volume = saved.volume
     if (typeof saved.navigation === 'boolean') result.navigation = saved.navigation
+    if (typeof saved.instructor === 'boolean') result.instructor = saved.instructor
     if (typeof saved.indicators === 'boolean') result.indicators = saved.indicators
   } catch { /* Invalid older data uses the default presentation. */ }
   return result

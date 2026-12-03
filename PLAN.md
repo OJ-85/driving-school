@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Opettajan puhe ja tekstitys (9.8).** Tuntien 1–8 ja 17–20 aloitusohjeet ja 44 harjoitusajon korjausohjetta on äänitetty suomeksi. Selain lataa ohjeen sen tullessa näkyviin. Opettajan puheen voi mykistää erikseen. Selaintesti tarkistaa äänen, samanhetkisen tekstityksen, tauon ja mykistyksen.
+
 **Riskientunnistuksen opetusjakso, tunnit 17–20 (v1.0, kohdat 9.1 ja 13.1–13.4).** Opetuspolun erillinen jakso kokoaa kymmenen arvioitavaa ajoa neljäksi tunniksi. Oppija harjoittelee liukkaan radan väistöä ja kaarreajoa, näkyvyyttä hämärässä ja pimeässä, näkemäesteiden ennakointia sekä pysähtymismatkan vertailua kahdella pinnalla ja kahdella nopeudella. Kummankin jakson suoritukset ja ohitukset ohjaavat vain sen omaa etenemistä. Jarrutustehtävän lähtönopeus yksilöi suorituksen ja säilyy uusinnassa.
 
 **Opetuspolun eteneminen ja tunnin ohitus (9.7).** Tunnit avautuvat järjestyksessä. Oppija voi suorittaa edellisen tunnin tai ohittaa sen ja palata puuttuviin tehtäviin myöhemmin. Valikko erottaa lukitut, ohitetut ja suoritetut tunnit. Ohitus säilyy selaimessa omana merkintänään. Aiemmassa versiossa aloitetut tunnit ja niiden tehtäväsuoritukset ovat edelleen käytettävissä.

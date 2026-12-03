@@ -9,6 +9,7 @@ export function createMediaSettings(onChange: () => void) {
   const quickMirrors = document.getElementById('mirror-quality') as HTMLSelectElement
   const volume = document.getElementById('sound-volume') as HTMLInputElement
   const navigation = document.getElementById('sound-navigation') as HTMLInputElement
+  const instructor = document.getElementById('sound-instructor') as HTMLInputElement
   const indicators = document.getElementById('sound-indicators') as HTMLInputElement
   const quality = createGraphicsQuality()
   const status = document.getElementById('graphics-status')!
@@ -23,6 +24,7 @@ export function createMediaSettings(onChange: () => void) {
     volume.value = String(prefs.volume)
     document.getElementById('sound-level')!.textContent = prefs.volume + ' %'
     navigation.checked = prefs.navigation
+    instructor.checked = prefs.instructor
     indicators.checked = prefs.indicators
     quality.select(prefs.graphics)
     describeQuality()
@@ -39,6 +41,7 @@ export function createMediaSettings(onChange: () => void) {
   for (const select of [mirrors, quickMirrors]) select.addEventListener('change', () => save({ mirrors: select.value === 'low' ? 'low' : 'standard' }))
   volume.addEventListener('input', () => save({ volume: volume.valueAsNumber }))
   navigation.addEventListener('change', () => save({ navigation: navigation.checked }))
+  instructor.addEventListener('change', () => save({ instructor: instructor.checked }))
   indicators.addEventListener('change', () => save({ indicators: indicators.checked }))
   refresh()
   return {

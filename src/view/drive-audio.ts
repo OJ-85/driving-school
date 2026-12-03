@@ -3,8 +3,10 @@ import type { MediaPreferences } from '../controls/media-preferences'
 import { routeVoiceCue, type VoiceCue } from '../sim/exam-route'
 import type { Session } from '../sim/replay'
 
-type DrivingCue = VoiceCue | RoundaboutVoice
-const voiceFiles = import.meta.glob<string>('../audio/fi/*.mp3', { eager: true, import: 'default', query: '?url&no-inline' })
+import type { InstructorCue } from '../learning/instructor'
+
+type DrivingCue = VoiceCue | RoundaboutVoice | `instructor/${InstructorCue}`
+const voiceFiles = import.meta.glob<string>('../audio/fi/**/*.mp3', { eager: true, import: 'default', query: '?url&no-inline' })
 
 // Audio follows the simulation. It never advances its clock or changes a recording.
 export function createDriveAudio(settings: () => MediaPreferences) {
@@ -78,16 +80,17 @@ export function createDriveAudio(settings: () => MediaPreferences) {
   return {
     activate, stop, volume,
     preview() { activate(); void speak('start') },
-    drive(state: Session) {
+    drive(state: Session, instructor?: InstructorCue) {
       const prefs = settings()
       let cue: DrivingCue | undefined
-      if (prefs.navigation && prefs.volume) {
+      if (prefs.instructor && prefs.volume && instructor) cue = `instructor/${instructor}`
+      else if (prefs.navigation && prefs.volume) {
         if (state.world === 'exam-road') cue = routeVoiceCue(state)
         if (state.world === 'roundabout') cue = roundaboutNavigation(state).voice
       }
       if (cue && cue !== lastCue) void speak(cue)
       // Discard a delayed fetch when the car has already passed the instruction.
-      if (!cue && lastCue && !speech) stopSpeech()
+      if (!cue && lastCue && (!speech || lastCue.startsWith('instructor/'))) stopSpeech()
       lastCue = cue
       const beat = state.signal !== 'off' && prefs.indicators && prefs.volume ? Math.floor(state.tick / 20) : -1
       if (beat >= 0 && beat !== lastBeat) click(beat % 2 === 0)
