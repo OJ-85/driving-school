@@ -3,7 +3,8 @@ import { createSignLibrary } from './view/sign-library'
 import { createTheoryPractice } from './view/theory-practice'
 import { signImages } from './view/traffic-sign'
 import { crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, roundaboutNetwork, schoolRoad, turnRoads } from './content/road-scenarios'
-import { HZ, junctions, lineZ, type Input } from './sim/intersection'
+import { HZ, junctions, lightsAt, lineZ, type Input } from './sim/intersection'
+import { lightLabels } from './sim/traffic-lights'
 import { junctionWinter, leftViewBlocked } from './content/winter-junction'
 import { priorityRoad } from './content/priority-road'
 import { createStreet } from './view/street'
@@ -466,6 +467,11 @@ function drivingCue(s: Session) {
   if (s.world === 'course') return practiceCue(s)
   if (s.world === 'departure') return departureCue(s, controls.label)
   if (s.world === 'crossing') return crossingCue(s)
+  const lights = lightsAt(s.junction, s.tick)
+  if (lights) {
+    const metres = Math.ceil(s.z - 2.2 - lineZ)
+    return 'Oma opastin · ' + lightLabels[lights.player] + (s.z - 2.2 >= lineZ ? ' · Pysäytysviivaan ' + metres + ' m.' : ' · Pysäytysviiva ohitettu.')
+  }
   const winter = junctionWinter(s.junction)
   if (winter) {
     if (s.z - 2.2 < junctionNetwork.entryZ) return 'Jatka Koivukatua risteyksen läpi.'
@@ -577,7 +583,7 @@ function frame(time: number) {
       }
       accumulator -= 1 / HZ
     }
-    if (state.world === 'exam-road' || !exam && (state.world !== 'street' || junctionWinter(state.junction) || ['B6','priority-road'].includes(junctions[state.junction].control))) el('description').textContent = drivingCue(state)
+    if (state.world === 'exam-road' || !exam && (state.world !== 'street' || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) el('description').textContent = drivingCue(state)
     dirty = true
     if (state.outcome === 'driving') {
       const instructor = exam ? undefined : renderInstructor(state, path.lessonNumber)

@@ -5,7 +5,8 @@ import { cornerPavement, cornerInner, cornerOuter, cornerEdges, cornerFinish, co
 import { brakingSurfaces, isBrakingSurface, type BrakingSurface } from '../content/braking-surfaces'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { junctions, lineZ } from '../sim/intersection'
+import { junctions, lightsAt, lineZ } from '../sim/intersection'
+import { signalJunction } from './junction-lights'
 import { junctionWinter, type WinterJunction } from '../content/winter-junction'
 import { crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import type { RoadStrip } from '../content/road-network'
@@ -603,6 +604,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     model.position.set(x, 0, z)
   }
   const signs = new Map<string, T.Group>()
+  let trafficLights: ReturnType<typeof signalJunction> | undefined
   scene.add(player, other)
   const camera = new T.PerspectiveCamera(67, 1, 0.1, 350)
   const mirrors = createMirrors(renderer, scene)
@@ -658,6 +660,15 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     for (const ground of crossingWorlds.values()) ground.visible = false
     for (const model of trafficModels) model.visible = false
     for (const sign of signs.values()) sign.visible = false
+    const lights = state.world === 'street' && lightsAt(state.junction, state.tick)
+    if (lights) {
+      if (!trafficLights) {
+        trafficLights = signalJunction(junctionNetwork.player.street.width / 2, lineZ)
+        scene.add(trafficLights.group)
+      }
+      trafficLights.update(lights)
+    }
+    if (trafficLights) trafficLights.group.visible = !!lights
     if (state.world === 'exam-road') {
       if (!examRoad) {
         examRoad = examScenery(() => crossingFurniture(examCrosswalk), () => batchWorld(courseMarkings('bays')))

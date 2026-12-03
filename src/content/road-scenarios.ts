@@ -107,7 +107,9 @@ export function readRoadScenarios(junctions = junctionFile, crossings = crossing
   requireField(containsLanePoint(network.through, {x:junctions.spawn.x, z:junctions.triggers.finishZ}), 'koivula-junction.triggers.finishZ')
   requireField([junctions.triggers.nearMissClearance, junctions.triggers.nearMissSpeedKmh].every(n => Number.isFinite(n) && n > 0), 'koivula-junction.triggers.nearMiss')
   for (const variant of Object.values(junctions.scenarios)) {
-    requireField(['equal', 'B5', 'B6','priority-road'].includes(variant.control), variant.id + '.control')
+    requireField(['equal', 'B5', 'B6','priority-road','signals'].includes(variant.control), variant.id + '.control')
+    if (variant.control === 'signals') requireField('signalOffsetSeconds' in variant &&
+      Number.isInteger(variant.signalOffsetSeconds) && variant.signalOffsetSeconds >= 0, variant.id + '.signalOffsetSeconds')
     if ('winter' in variant) {
       const {bank, leftApproach, trafficSpeedFactor} = variant.winter
       requireField(variant.control === 'B5' && variant.obstructed && variant.checkBothSides &&

@@ -103,7 +103,13 @@ export function debugNetwork(s: Session, version = 7) {
     const control = s.world === 'street' ? junctions[s.junction].control : 'equal'
     const width = junctionNetwork.player.street.width/2
     const x = junctionNetwork.player.to.x
-    if (!winter) for (const polygon of approachMarkings(control, width, lineZ)) shape('mark', polygon.map(p => point(x+p.x, p.z)))
+    if (!winter) for (const polygon of approachMarkings(control, width, lineZ)) {
+      const approaches = control === 'signals' ? 4 : 1
+      for (let arm = 0; arm < approaches; arm++) {
+        const pose = { x, z:0, heading:arm * Math.PI / 2 }
+        shape('mark', polygon.map(p => bodyPoint(pose, p.x, p.z)))
+      }
+    }
   } else if (s.world === 'roundabout') {
     street(roundaboutNetwork)
     for (const arm of roundaboutNetwork.arms) shape('road', arm.throat)

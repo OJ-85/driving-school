@@ -17,6 +17,7 @@ export interface CrossCar {
   yielding: boolean
   following: boolean
   yieldingAtSign?: boolean
+  amberCommitted?: boolean
   id?: number
   slot?: number
 }

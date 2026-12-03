@@ -1,4 +1,6 @@
 {
+  "redLight": {"title":"Pysäytysviiva ylittyi punaisella","tip":"Odota vihreää ennen pysäytysviivan ylittämistä.","severity":"vakava virhe","area":"Liikennetilanteiden ennakointi ja hallinta","section":"Tieliikennelaki, liite 2, kohta 1"},
+  "amberLight": {"title":"Pysäytysviiva ylittyi keltaisella","tip":"Pysähdy keltaisella, kun voit tehdä sen turvallisesti.","severity":"virhe","area":"Liikennetilanteiden ennakointi ja hallinta","section":"Tieliikennelaki, liite 2, kohta 3"},
   "snowbank": { "title": "Vasen sivukatu jäi lumivallin taakse", "tip": "Etene hitaasti näkemäkohtaan ja tarkista vasen sivukatu uudelleen ennen risteykseen ajamista.", "severity": "virhe", "area": "Liikennetilanteiden ennakointi ja hallinta", "section": "Harjoituksen havainnointitehtävä" },
   "nearMiss": { "title": "Risteävä auto sivuutettiin läheltä", "tip": "Hidasta ennen risteystä ja jätä ajolinjojen ylitykseen enemmän aikaa.", "severity": "vaaratilanne", "area": "Liikennetilanteiden ennakointi ja hallinta", "section": "Harjoituksen turvaväli risteyksessä" },
   "priorityEnd": { "title": "Oikealta tuleva joutui jarruttamaan etuajo-oikeuden päätyttyä", "tip": "B2 päättää Koivukadun etuajo-oikeuden. Anna Pajukadun tasa-arvoisessa risteyksessä oikealta tulevan jatkaa esteettä.", "severity": "vakava virhe", "area": "Muiden huomioiminen", "section": "24 § 1 mom. ja merkki B2" },
