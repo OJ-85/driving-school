@@ -28,6 +28,7 @@ import { course, gateCones } from '../sim/practice'
 import { crossings } from '../sim/crossing'
 import { nightRoad } from '../sim/night-road'
 import { crossingTime } from '../content/crossing-road'
+import { createRain } from './rain'
 import { createStreetLighting, streetLamps } from './street-lighting'
 import { axlePositions, bodyPoint, halfWheelTrack } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
@@ -182,8 +183,8 @@ function tree(world: T.Group, x: number, z: number, size: number, pine: boolean)
 }
 
 type RoadGround = Pick<typeof junctionNetwork, 'surfaces' | 'pavements' | 'markings'>
-function drawRoad(world: T.Group, network: RoadGround, snow = false) {
-  const asphalt = snow ? brakingSurfaces.snow.color : 0x555f60
+function drawRoad(world: T.Group, network: RoadGround, snow = false, wet = false) {
+  const asphalt = snow ? brakingSurfaces.snow.color : wet ? brakingSurfaces.wet.color : 0x555f60
   function draw(strip: RoadStrip, color: number, y: number, height: number) {
     box(world, color, strip.x, y, strip.z, strip.width, height, strip.length).rotation.y = -strip.heading
   }
@@ -214,10 +215,10 @@ function addSnowbank(world: T.Group, bank: WinterJunction['bank']) {
   world.add(bankMesh)
 }
 
-function makeWorld(network: RoadGround, extraLaneWidth = 0, winter?: WinterJunction) {
+function makeWorld(network: RoadGround, extraLaneWidth = 0, winter?: WinterJunction, wet = false) {
   const world = new T.Group()
   box(world, winter ? 0xe7eeed : 0x92a775, 0, -0.34, 0, 360, 0.5, 360)
-  drawRoad(world, network, !!winter)
+  drawRoad(world, network, !!winter, wet)
   if (winter) addSnowbank(world, winter.bank)
   const vergeWidth = (z: number) => network === departureRoad && Math.abs(z-departureRoad.bay.z) <= departureRoad.bay.length/2+4
     ? departureRoad.bay.width : extraLaneWidth
@@ -756,6 +757,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   renderer.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene()
   const sun = new T.DirectionalLight()
+  let shower: ReturnType<typeof createRain> | undefined
+  let wetStreet: T.Group | undefined
   const lightStreet = createStreetLighting(scene,sun)
   sun.position.set(-35, 60, -26)
   sun.castShadow = true
@@ -835,7 +838,10 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let width = 0
   let height = 0
   return (state: Session, view: View, replay = false, version = 7, headPose?: HeadPose) => {
-    const time = state.world === 'night-road' ? 'night' : state.world === 'crossing' ? crossingTime(crossings.scenarios[state.crossing]) : 'day'
+    const rain = 'rain' in state ? state.rain : undefined
+    if (rain && !shower) shower = createRain(scene)
+    shower?.update(rain,state,state.tick,view === 'driver')
+    const time = rain ? 'rain' : state.world === 'night-road' ? 'night' : state.world === 'crossing' ? crossingTime(crossings.scenarios[state.crossing]) : 'day'
     const longSight = state.world === 'rural-tour' || state.world === 'overtaking' || state.world === 'signposted'
     camera.far = longSight ? 1200 : 350
     lightStreet(time,state,state.world === 'night-road' ? state.highBeam : undefined, longSight)
@@ -857,7 +863,13 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       scene.add(ground)
     }
     for (const [setting, ground] of winterGrounds) ground.visible = setting === winter
-    street.visible = state.world === 'street' && !onPriorityRoute && !winter || state.world === 'cycle-turn' || state.world === 'left-turn'
+    const wetJunction = state.world === 'street' && !!rain
+    if (wetJunction && !wetStreet) {
+      wetStreet = makeWorld(junctionNetwork,0,undefined,true)
+      scene.add(wetStreet)
+    }
+    if (wetStreet) wetStreet.visible = wetJunction
+    street.visible = state.world === 'street' && !onPriorityRoute && !winter && !wetJunction || state.world === 'cycle-turn' || state.world === 'left-turn'
     if (onPriorityRoute && !priorityGround) {
       priorityGround = priorityRoadGround()
       scene.add(priorityGround)
@@ -1153,6 +1165,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     camera.updateProjectionMatrix()
     renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
+    if (shower) shower.glass.visible = false
     if (view === 'driver') mirrors.draw(state, replay, headPose)
     else mirrors.hide()
   }

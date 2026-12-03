@@ -8,6 +8,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 | 2. Pelattava risteys | Suomenkielinen aloitus, kesäinen 3D-katu, kuljettajan kamera, sivuille katsominen, nopeusmittari ja uudelleenyritys (2.2, 3.1, 3.3, 4.6, 10.2, 16.5 osittain) | Aja risteyksen läpi selaimessa. Tarkista hallintalaitteet, tauko ja aloitus alusta. |
 | 3. Selittävä uusinta | Ajon syötteiden tallennus, kuljettajan ja yläkameran uusinta, aikaleima ja palaute lakiviitteineen (7.1, 8.3, 8.4, 8.6 osittain) | Toisto vastaa alkuperäistä myös syötteiden vaihtuessa. Selainpolku harjoituksesta palautteeseen ja uusintaan. |
 
+**Vesisade ja märkä tie (12.2 sekä osat 2.6 ja 12.6).** Märän asfaltin jarrutusradalla ja Koivulan uudessa kärkikolmioharjoituksessa sade kastelee tuulilasin. Pyyhkimet puhdistavat pyyhkäisyalueen ja palaavat lepoasentoon. Risteyksessä märkä pinta vaikuttaa pelaajan jarrutusmatkaan sekä risteävän liikenteen nopeuteen ja hidastuvuuteen. Uusinta toistaa sateen ja pyyhkimet ajon aikajanalla. Aiemmat märän radan tallenteet säilyttävät alkuperäisen näkymänsä.
+
 ### Vaiheen 0 päätös
 
 Kolmen ensimmäisen viipaleen toteutus kattaa yhden suoraan ajettavan risteyksen. Pelaaja hallitsee nopeutta ja katsetta. Automaattitestit tarkistavat väistämistilanteet ja uusinnan, ja selaintesti kulkee aloituksesta uusintaan. Ihmisillä tehtävän kokeen tulos on vielä avoin.

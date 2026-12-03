@@ -146,6 +146,8 @@ export function readRoadScenarios(junctions = junctionFile, crossings = crossing
     requireField(['equal', 'B5', 'B6','priority-road','signals'].includes(variant.control), variant.id + '.control')
     if (variant.control === 'signals') requireField('signalOffsetSeconds' in variant &&
       Number.isInteger(variant.signalOffsetSeconds) && variant.signalOffsetSeconds >= 0, variant.id + '.signalOffsetSeconds')
+    if ('rain' in variant) requireField(Number.isFinite(variant.rain.trafficSpeedFactor) &&
+      variant.rain.trafficSpeedFactor > 0 && variant.rain.trafficSpeedFactor <= 1, variant.id + '.rain')
     if ('winter' in variant) {
       const {bank, leftApproach, trafficSpeedFactor} = variant.winter
       requireField(variant.control === 'B5' && variant.obstructed && variant.checkBothSides &&

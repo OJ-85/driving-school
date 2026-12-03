@@ -1,0 +1,84 @@
+async root => {
+  const ctx = await root.context().browser().newContext({viewport:{width:1280,height:800},deviceScaleFactor:1})
+  try {
+    await ctx.addInitScript(() => {
+      let pending = [], time = 0
+      window.requestAnimationFrame = fn => pending.push(fn)
+      window.rainFrames = count => {
+        for (let i=0; i<count; i++) {
+          const callbacks = pending
+          pending = []
+          time += 1000/60 + 0.000001
+          callbacks.forEach(fn => fn(time))
+        }
+      }
+    })
+    const page = await ctx.newPage()
+    const errors = []
+    page.on('pageerror',err => errors.push(err.message))
+    page.on('console',msg => { if (/shader error|VALIDATE_STATUS/i.test(msg.text())) errors.push(msg.text()) })
+    await page.goto(root.url())
+    const pick = page.getByLabel('Valitse harjoitus')
+    const frames = count => page.evaluate(count => window.rainFrames(count), count)
+    const click = id => page.locator('#'+id).evaluate(button => button.click())
+    const start = async () => {
+      await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
+      await click('primary')
+      await frames(1)
+      await page.getByRole('group',{name:'Ohjaamon peilit'}).waitFor()
+    }
+    const scene = async () => {
+      const area = await page.locator('.viewport > canvas').boundingBox()
+      return page.screenshot({clip:{x:Math.round(area.x+area.width*0.39),y:Math.round(area.y+area.height*0.30),
+        width:Math.round(area.width*0.22),height:Math.round(area.height*0.35)}})
+    }
+    const status = () => page.locator('#wiper-state').innerText()
+    await pick.selectOption('koivula-rain-yield')
+    if (!(await page.locator('#conditions').innerText()).includes('vesisade')) throw Error('Dry junction briefing')
+    await start()
+    await page.keyboard.press('v')
+    await frames(2)
+    if (await status() !== 'Pyyhkimet päällä') throw Error('Junction wipers did not start')
+    await page.reload()
+    await pick.selectOption('course-braking-wet')
+    let baseline, swept
+    for (const active of [false,true]) {
+      await start()
+      if (active) await page.keyboard.press('v')
+      await frames(32)
+      if (active) await page.keyboard.press('v')
+      await frames(1)
+      if (await status() !== 'Pyyhkimet pois') throw Error('Switch-off was lost')
+      if (active) swept = await scene()
+      else baseline = await scene()
+      await page.keyboard.down('ArrowDown')
+      await frames(160)
+      await page.keyboard.up('ArrowDown')
+      await page.locator('#review').waitFor()
+    }
+    if (swept.equals(baseline)) throw Error('Wipers did not change the windshield at the same tick')
+    await click('review')
+    const verify = async () => {
+      const log = page.getByLabel('Katsehavainnot ja pyyhkimet')
+      await log.waitFor()
+      const off = log.locator('option').filter({hasText:'Pyyhkimet pois'})
+      if (await log.locator('option').filter({hasText:'Pyyhkimet päälle'}).count() !== 1) throw Error('Missing start: '+await page.locator('#observations').innerHTML()+'; screen: '+await page.locator('#stage').innerText())
+      await log.selectOption(await off.getAttribute('value'))
+      if (await page.locator('#camera').textContent() === 'Vaihda ohjaamoon') await click('camera')
+      await frames(1)
+      if (!(await scene()).equals(swept)) throw Error('Replay windshield differs from the original')
+    }
+    await verify()
+    await page.reload()
+    await click('open-history')
+    await page.locator('#history-replay').waitFor()
+    await click('history-replay')
+    await verify()
+    await page.reload()
+    await pick.selectOption('course-braking-dry')
+    await start()
+    if (await page.locator('#wiper-state').isVisible()) throw Error('Wipers shown on a dry run')
+    if (errors.length) throw Error(errors.join('\n'))
+    return {junction:true,wetBraking:true,windshieldChanged:true,liveAndArchivedReplayMatched:true,dryControlsHidden:true}
+  } finally { await ctx.close() }
+}

@@ -7,6 +7,7 @@ export type Gear = 'P' | 'R' | 'N' | 'D'
 export type Signal = 'off' | 'left' | 'right'
 export type CabinAction = 'door' | 'belt' | 'seat-low' | 'seat-middle' | 'seat-high' | 'inspect-component' | 'approve-component' | 'hold-component' | 'parking-brake' | 'stop-engine' | 'open-driver-door' | 'leave-vehicle' | 'finish'
 export interface Input {
+  wipers?: boolean
   highBeam?: boolean
   spotHazard?: boolean
   cabin?: CabinAction
