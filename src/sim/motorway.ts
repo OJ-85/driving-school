@@ -11,6 +11,7 @@ interface Car { x:number,z:number,speed:number,cruise:number,direction:number,br
 export interface MotorwayState extends DriveFrame, Vehicle, Indicators {
   world:'motorway'
   scenarioId:string
+  mainLimit:number
   phase:Phase
   traffic:Car[]
   mirrorAt:number|null
@@ -28,18 +29,19 @@ export function startMotorway(seed:number,v:FileVariant<typeof motorway>):Motorw
     random=(Math.imul(random,1664525)+1013904223)>>>0
     return {x:motorwayLaneX(a.lane),z:a.z+a.spread*random/2**32,speed:a.speed,cruise:a.speed,direction:a.lane==='opposing'?1:-1,braking:false}
   })
-  return {world:'motorway',scenarioId:v.id,phase:'entry',...motorway.spawn,traffic,gear:'D',heading:0,steering:0,pedal:0,brake:0,
+  return {world:'motorway',scenarioId:v.id,mainLimit:v.limit,phase:'entry',...motorway.spawn,traffic,gear:'D',heading:0,steering:0,pedal:0,brake:0,
     signal:'off',cancellationArmed:false,gaze:'forward',tick:0,outcome:'driving',eventTick:null,mirrorAt:null,shoulderAt:null,
     mergedAt:null,exitAt:null,speedTicks:0,followingTicks:0,events:[]}
 }
-export const motorwayLimit = (s:Pick<MotorwayState,'z'|'x'>) =>
-  s.z<=map.rampSignZ && s.x>map.laneWidth ? map.rampLimit : map.limit
+export const motorwayLimit = (s:Pick<MotorwayState,'z'|'x'|'mainLimit'>) =>
+  s.z<=map.rampSignZ && s.x>map.laneWidth ? map.rampLimit : s.mainLimit
 
 export function motorwaySteering(s:MotorwayState) {
   const openingExit = s.phase==='main' && s.z<map.exitFullZ && s.signal==='right'
   const aux = s.phase==='entry' && s.signal!=='left' || openingExit || s.phase==='leaving' || s.phase==='exit'
   const target=(aux ? 1.5 : 0.5)*map.laneWidth + (aux ? rampShift(s.z-0.45*s.speed) : 0)
-  const desired=Math.max(-0.2,Math.min(0.24,(target-s.x)*0.10))
+  const lookAhead=Math.max(10,0.55*s.speed)
+  const desired=Math.max(-0.2,Math.min(0.24,(target-s.x)/lookAhead))
   const predicted=s.heading+0.25*s.speed*Math.tan(s.steering)/2.65
   return predicted > desired+0.012 ? -1 : predicted < desired-0.012 ? 1 : 0
 }
@@ -93,7 +95,7 @@ export function stepMotorway(prev:MotorwayState,input:Input):MotorwayState {
     return {...actor,z,speed,braking}
   })
   const followingTicks=following ? prev.followingTicks+1 : 0
-  const speedTicks=car.speed*3.6>motorwayLimit(car) ? prev.speedTicks+1 : 0
+  const speedTicks=car.speed*3.6>motorwayLimit({...car,mainLimit:prev.mainLimit}) ? prev.speedTicks+1 : 0
   if(followingTicks>=HZ/2) record('gap')
   if(speedTicks>=HZ) record('speed')
   let outcome:DriveFrame['outcome']='driving'

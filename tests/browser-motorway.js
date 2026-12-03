@@ -24,9 +24,9 @@ async root => {
       await click('skip-lesson')
       await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1),n,{polling:25})
     }
-    async function drive(takeExit) {
+    async function drive(takeExit,cruiseKmh=83) {
       await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
-      return page.evaluate(takeExit=>{
+      return page.evaluate(({takeExit,cruiseKmh})=>{
         const get=id=>document.getElementById(id), held=new Set()
         function hold(code,on) {
           if (held.has(code)===on) return
@@ -36,9 +36,12 @@ async root => {
         }
         get('primary').click()
         window.advanceFrame()
-        let signAt=null
+        let signAt=null, peak=0
+        const limits=new Set()
         for(let t=0;t<4000 && get('review').hidden;t++) {
           const cue=get('description').textContent, speed=Number(get('speed').textContent)
+          peak=Math.max(peak,speed)
+          limits.add(Number(get('speed-limit').textContent))
           if(signAt===null && cue.includes('Koivula oikealle')) signAt=t
           hold('Digit1',t===342)
           hold('KeyQ',t===365)
@@ -47,7 +50,7 @@ async root => {
           hold('KeyE',takeExit && signAt!==null && t===signAt+185)
           hold('KeyX',takeExit && signAt!==null && t===signAt+205)
           const ramp=cue.includes('Hidasta Koivulan rampille')
-          hold('ArrowUp',t>300 && speed<(ramp?56:83))
+          hold('ArrowUp',t>300 && speed<(ramp?56:cruiseKmh))
           hold('ArrowDown',ramp && speed>57)
           hold('KeyA',cue.startsWith('Ohjaa vasemmalle'))
           hold('KeyD',cue.startsWith('Ohjaa oikealle'))
@@ -55,11 +58,11 @@ async root => {
         }
         for(const code of held) hold(code,false)
         if(get('review').hidden) throw Error('Motorway drive did not finish: '+get('description').textContent)
-        return get('feedback-title').textContent
-      },takeExit)
+        return {title:get('feedback-title').textContent,peak,limits:[...limits]}
+      },{takeExit,cruiseKmh})
     }
     const clean=await drive(true)
-    if(clean!=='Turvallisesti Koivulan rampille') throw Error(clean+' '+await page.locator('#feedback').textContent())
+    if(clean.title!=='Turvallisesti Koivulan rampille') throw Error(clean+' '+await page.locator('#feedback').textContent())
     await click('review')
     const observations=await page.locator('#observations').textContent()
     for(const label of ['Vasen sivupeili','Oikea sivupeili','Liittyminen päättyi','Auto hidastuskaistalla']) {
@@ -70,13 +73,26 @@ async root => {
     await guided()
     if(!(await page.locator('#lesson option[value="16"]').textContent()).includes('Suoritettu')) throw Error('Missing saved motorway lesson')
     await click('solo-mode')
-    await page.getByLabel('Valitse harjoitus').selectOption('rantavayla-koivula')
+    const picker=page.getByLabel('Valitse harjoitus')
+    await picker.selectOption('rantavayla-kesa-120')
+    const summer=await drive(true,118)
+    if(summer.title!==clean.title || summer.peak<117 || summer.peak>120 || summer.limits.join()!=='120,60') throw Error(JSON.stringify(summer))
+    await click('review')
+    const limitAt=async end=>page.locator('#timeline').evaluate((node,end)=>{
+      node.value=end ? node.max : '0'
+      node.dispatchEvent(new Event('input',{bubbles:true}))
+      window.advanceFrame()
+      return document.getElementById('speed-limit').textContent
+    },end)
+    if(await limitAt(false)!=='120' || await limitAt(true)!=='60') throw Error('Wrong limit in summer replay')
+    await click('primary')
+    await picker.selectOption('rantavayla-koivula')
     const missed=await drive(false)
-    if(missed!=='Koivulan liittymä jäi väliin') throw Error('Wrong missed exit result: '+missed)
+    if(missed.title!=='Koivulan liittymä jäi väliin') throw Error('Wrong missed exit result: '+missed)
     await click('review')
     await page.getByRole('button',{name:/Koivulan liittymä jäi väliin/}).first().evaluate(node=>node.click())
     const tick=Number(await page.locator('#timeline').inputValue())
     if(tick<=0) throw Error('Missing exit marker')
-    return {lesson:16,saved:true,clean,missed,missedExitTick:tick}
+    return {lesson:16,saved:true,clean,summer,missed,missedExitTick:tick}
   } finally {await context.close()}
 }

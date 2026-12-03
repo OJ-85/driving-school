@@ -13,7 +13,7 @@ import { junctions, lightsAt, lineZ } from '../sim/intersection'
 import { signalJunction } from './junction-lights'
 import { junctionWinter, type WinterJunction } from '../content/winter-junction'
 import { ruralTour, ruralRoad, ruralTraffic } from '../sim/rural-tour'
-import { carriageway, motorway, opposingRoad, rampShift } from '../content/motorway-road'
+import { carriageway, motorway, motorwayEntrySign, motorwayRampSign, opposingRoad, rampShift } from '../content/motorway-road'
 import { destinationBoard } from './destination-board'
 import { signpostedRoad, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import type { RoadStrip } from '../content/road-network'
@@ -463,9 +463,16 @@ function motorwayGround() {
   for(const {x,z} of boards) for(const offset of [-1.6,1.6]) box(scenery,0xa0aaa6,x+offset,1.8,z,0.12,3.6,0.12)
   const ground=batchWorld(scenery)
   for(const {x,z} of boards) roadLabel(ground,map.destination+' ↗',x,3.7,z+0.12,5.4,1.45)
-  drawSpeedSigns(ground,[{x:2*w+1.3,z:motorway.spawn.z-28,limit:map.limit},
-    {x:2*w+rampShift(map.rampSignZ)+1.2,z:map.rampSignZ,limit:map.rampLimit}])
-  return ground
+  drawSpeedSigns(ground,[motorwayRampSign])
+  const mainSigns = new Map<number,T.Group>()
+  for (const {limit} of Object.values(motorway.scenarios)) {
+    if (mainSigns.has(limit)) continue
+    const group = new T.Group()
+    drawSpeedSigns(group,[motorwayEntrySign(limit)])
+    ground.add(group)
+    mainSigns.set(limit,group)
+  }
+  return {ground,mainSigns}
 }
 
 function overtakingGround(id:string) {
@@ -926,7 +933,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const overtakingScenes = new Map<string,T.Group>()
   let tourGround:ReturnType<typeof ruralTourGround> | undefined
   let signedRoad:T.Group | undefined
-  let motorwayScene: T.Group | undefined
+  let motorwayScene: ReturnType<typeof motorwayGround> | undefined
   let ruralJunction: T.Group | undefined
   let priorityGround: T.Group | undefined
   const winterGrounds = new Map<WinterJunction,T.Group>()
@@ -1264,7 +1271,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       showCar(0,overtaking.spawn.x,state.lead.z,0)
       state.oncoming.forEach((car,i)=>showCar(i+1,-overtaking.spawn.x,car.z,Math.PI))
     } else if (state.world === 'motorway') {
-      if (!motorwayScene) {motorwayScene=motorwayGround();scene.add(motorwayScene)}
+      if (!motorwayScene) {motorwayScene=motorwayGround();scene.add(motorwayScene.ground)}
+      for (const [limit,sign] of motorwayScene.mainSigns) sign.visible = limit === state.mainLimit
       state.traffic.forEach((car,i)=>showCar(i,car.x,car.z,car.direction===1 ? Math.PI : 0))
     } else if (state.world === 'rural-entry') {
       if (!ruralJunction) {
@@ -1344,7 +1352,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     for (const [id,ground] of overtakingScenes) ground.visible = state.world === 'overtaking' && state.scenarioId === id
     if(tourGround) tourGround.group.visible=state.world==='rural-tour'
     if (signedRoad) signedRoad.visible=state.world==='signposted'
-    if (motorwayScene) motorwayScene.visible = state.world === 'motorway'
+    if (motorwayScene) motorwayScene.ground.visible = state.world === 'motorway'
     if (ruralJunction) ruralJunction.visible = state.world === 'rural-entry'
     if (busStopWorld) busStopWorld.ground.visible = state.world === 'bus-stop'
     if (stationStreet) stationStreet.visible = state.world === 'lane-change'

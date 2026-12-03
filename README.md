@@ -160,7 +160,7 @@ Ajotunnilla 14 harjoitellaan kohtaamista ja ohittamista Peltotien 80 km/h maanti
 
 Ajotunnilla 15 navigaattori antaa määränpääksi Koskelan tai Rantalan. Lue Järvitien kahden liittymän suunnistustaulut ja valitse reitti ratilla ja polkimilla. Lähestyessäsi taulun paikannimet ja nuolet näkyvät myös tekstinä. Palautteessa näkyy ajettu reitti. Uusinnassa voit siirtyä kumpaankin reittivalintaan. [Tieliikennelaki, liite 3.6](https://www.finlex.fi/fi/lainsaadanto/2018/729)
 
-Ajotunnilla 16 liityt Rantaväylän liikenteeseen ja poistut Koivulan rampille. Valitse liittymisväli peilin ja olkatarkistuksen avulla, näytä vilkkua ja sovita nopeutesi. Uusinnassa voit palata liittymiseen ja siirtymiseen hidastuskaistalle.
+Ajotunnilla 16 liityt Rantaväylän liikenteeseen ja poistut Koivulan rampille. Valitse liittymisväli peilin ja olkatarkistuksen avulla, näytä vilkkua ja sovita nopeutesi. Uusinnassa voit palata liittymiseen ja siirtymiseen hidastuskaistalle. Skenaariovalikon **Kesämoottoritie · 120 km/h** harjoittaa samaa liittymistä nopeammassa liikenteessä. Sekä 100 että 120 km/h osuudelta poistuttaessa Koivulan rampin rajoitus laskee 60 kilometriin tunnissa.
 
 Koivukadun vasemmassa ja oikeassa käännöksessä ajokaistanuoli (M1) osoittaa poistumissuunnan. Sulkuviiva (K3) on kuljettajan puolella katkoviivaa ja päättyy ennen risteystä. Uusintaversio 7 näyttää lähestymiskaistan merkinnät ja tallentaa erikseen sulkuviivan päälle ajon ja nuolen vastaisen poistumisen. Aiemmat käännösuusinnat käyttävät alkuperäistä tiemerkintää ja arviointia. [Tieliikennelaki, liitteet 4.1 ja 4.3](https://www.finlex.fi/fi/lainsaadanto/2018/729)
 

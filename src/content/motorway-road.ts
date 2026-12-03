@@ -29,12 +29,19 @@ export function onMotorway(x:number,z:number) {
     return x>=b.leftS+(b.leftN-b.leftS)*t && x<=b.rightS+(b.rightN-b.rightS)*t
   })
 }
+export const motorwayRampSign = {x:2*map.laneWidth+rampShift(map.rampSignZ)+1.2,z:map.rampSignZ,limit:map.rampLimit}
+export function motorwayEntrySign(limit:number) {
+  return {x:2*map.laneWidth+1.3,z:motorway.spawn.z-28,limit}
+}
 export function validateMotorway(file:typeof motorway) {
   const {map:m,spawn:s,triggers:t}=file
   const stations=[m.southZ,s.z,m.entryTaperZ,m.entryEndZ,m.exitBoardZ,m.exitStartZ,m.exitFullZ,m.splitZ,m.rampSignZ,t.finishZ,m.northZ]
   requireField(stations.every((z,i)=>Number.isFinite(z) && (!i || z<stations[i-1])) &&
     m.laneWidth>2.8 && m.medianWidth>1 && m.rampSlope>0 && m.rampSlope<0.4 && Math.abs(s.x-1.5*m.laneWidth)<0.01 &&
-    m.rampLimit>0 && m.limit>m.rampLimit && t.checkSeconds>0 && t.followingSeconds>0,'moottoritien kartta')
-  for(const v of Object.values(file.scenarios)) requireField(v.traffic.every(a=>['left','right','opposing'].includes(a.lane) &&
-    Number.isFinite(a.z) && Number.isFinite(a.spread) && a.spread>=0 && a.speed>0 && a.speed<=m.limit/3.6),v.id+'.traffic')
+    m.rampLimit>0 && t.checkSeconds>0 && t.followingSeconds>0,'moottoritien kartta')
+  for (const v of Object.values(file.scenarios)) {
+    requireField(Number.isFinite(v.limit) && v.limit>m.rampLimit,v.id+'.limit')
+    requireField(v.traffic.every(a=>['left','right','opposing'].includes(a.lane) && Number.isFinite(a.z) &&
+      Number.isFinite(a.spread) && a.spread>=0 && a.speed>0 && a.speed<=v.limit/3.6),v.id+'.traffic')
+  }
 }
