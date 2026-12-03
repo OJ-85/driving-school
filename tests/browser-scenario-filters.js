@@ -18,7 +18,7 @@ async root => {
     const all = await ids()
     await page.getByText('Suodata harjoituksia', {exact:true}).click()
     await topic.selectOption('Suojatieharjoitus')
-    check((await ids()).join() === 'koivula-pedestrian,koivula-pedestrian-dusk,koivula-pedestrian-night,koivula-pedestrian-low-sun,koivula-stopped-at-crossing', 'Crossing topic')
+    check((await ids()).join() === 'koivula-pedestrian,koivula-pedestrian-dusk,koivula-pedestrian-night,koivula-pedestrian-low-sun,koivula-pedestrian-fog,koivula-pedestrian-snowfall,koivula-stopped-at-crossing', 'Crossing topic')
     await area.selectOption(anticipation)
     check((await ids()).join() === 'koivula-stopped-at-crossing', 'Combined filters')
     await heading('Pysähtynyt auto suojatien edessä')
