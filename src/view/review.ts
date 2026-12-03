@@ -172,11 +172,12 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
   if (final.world === 'cycle-turn') {
     const clean = final.outcome === 'finished' && !final.events.length
     el('feedback-title').textContent = clean ? 'Turvallinen oikea käännös' : 'Oikean käännöksen palaute'
-    el('feedback-body').textContent = clean ? 'Tarkistit oikean puolen, näytit vilkkua ja käännyit oikealle häiritsemättä pyöräilijää.'
-      : final.outcome === 'timeout' ? 'Käännös jäi kesken.' : 'Tarkastele ajolinjaasi ja pyöräilijää tapahtumahetkellä.'
+    const rider = final.riderKind === 'scooter' ? 'sähköpotkulautailijaa' : 'pyöräilijää'
+    el('feedback-body').textContent = clean ? 'Tarkistit oikean puolen, näytit vilkkua ja käännyit oikealle häiritsemättä ' + rider + '.'
+      : final.outcome === 'timeout' ? 'Käännös jäi kesken.' : 'Tarkastele ajolinjaasi ja ' + rider + ' tapahtumahetkellä.'
     el('feedback-tip').textContent = ''
     source.href = cycleTurn.url
-    source.textContent = cycleTurn.source
+    source.textContent = final.riderKind === 'scooter' ? 'Tieliikennelaki 729/2018, 24 ja 52 §' : cycleTurn.source
     return
   }
   if (final.world === 'crossing') {

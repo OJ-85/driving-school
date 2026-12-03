@@ -69,7 +69,7 @@ export function debugTraffic(s: Session) {
     case 'left-turn':
       s.traffic.forEach((a,i) => car('Vastaantuleva ' + (i+1), leftTurn.map.laneX, a.z, 0, 1, a.speed, a.brakingForPlayer, a.brakingForLead))
       break
-    case 'cycle-turn': car('Pyöräilijä', cycleTurn.map.trackX, s.cyclistZ, 0, -1, s.cyclistSpeed, s.yielding); break
+    case 'cycle-turn': car(s.riderKind === 'scooter' ? 'Sähköpotkulautailija' : 'Pyöräilijä', cycleTurn.map.trackX, s.cyclistZ, 0, -1, s.cyclistSpeed, s.yielding); break
     case 'rural-tour':
       ruralTraffic(s,200).forEach((a,i)=>car('Vastaantuleva '+(i+1),a.x,a.z,Math.sin(a.heading),-Math.cos(a.heading),a.speed,false))
       break

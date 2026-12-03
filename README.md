@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Valitse **Sähköpotkulautailija pyörätien jatkeella**, kun haluat harjoitella takaoikealta lähestyvän lautailijan havaitsemista. Tarkista peili ja katve ja anna lautailijan jatkaa suoraan ennen oikeaa käännöstä. Uusinnasta voit tarkistaa, joutuiko hän jarruttamaan.
+
 Harjoituksessa **Vastaantulija kääntyy ilman vilkkua** ajat Koivukatua suoraan, kun vastaantulija kääntyy kaistasi yli Lehmustielle. Uusinnassa voit verrata auton suunnanmuutosta omaan jarrutukseesi. Riskiklipissä **Vastaantulijan ajolinja** merkitset hetken, jolloin havaitset käännöksen.
 
 Valitse **Edellä ajava jarruttaa äkisti** harjoitellaksesi turvaväliä Peltotiellä. Palaute näyttää etäisyyden puskureiden välillä jarruvalojen syttyessä. Uusinnan havaintovalikosta voit verrata sitä hetkeä omaan jarrutukseesi. Riskiklipissä **Edellä ajavan jarruvalot** voit harjoitella jarrutuksen havaitsemista.

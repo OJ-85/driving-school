@@ -125,6 +125,10 @@ const steeredTemplates = {
 export const steeredLessons = new Map(Array.from(roadScenarios.steeredById, ([id, { world, variant }]) =>
   [id, { ...steeredTemplates[world], id, title: variant.title, brief: variant.brief,
     place: world === 'departure' ? departureRoad.lane.street.name : steeredFiles[world].map.street,
+    ...(world === 'cycle-turn' && variant.traffic[0]?.kind === 'scooter' && {
+      other:'Sähköpotkulautailija', collision:'Osuma sähköpotkulautailijaan',
+      review:'Seuraa sähköpotkulautailijaa pyörätiellä. Vertaa peili- ja katvehavaintoja käännöksen alkuun.',
+    }),
     ...('signalOffsetSeconds' in variant && {kind:'Liikennevaloharjoitus',scene:'Koivukadun vasen nuolivalo',
       review:'Vertaa vasemman nuolivalon tilaa pysäytysviivan ylitykseen ja seuraa ajolinjaasi käännöksessä.'}) }] as const))
 

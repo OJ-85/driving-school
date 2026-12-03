@@ -20,6 +20,8 @@ async root => {
     const results = []
     for (const [scenario, delay, tick, title, steerAt] of [
       ['koivula-cycle-turn', 9, 221, 'Osuma pyöräilijään'],
+      ['koivula-scooter-turn', 0, 161, 'Sähköpotkulautailija joutui jarruttamaan'],
+      ['koivula-scooter-turn', 15, 215, 'Osuma sähköpotkulautailijaan'],
       ['koivula-left-turn', 0, 198, 'Osuma vastaantulevaan autoon · 1. auto'],
       ['koivula-left-turn', 240, 560, 'Osuma vastaantulevaan autoon · 2. auto'],
       ['koivula-cycle-turn', 330, 573, 'Käännös poistui ajoreitiltä', 544],
@@ -47,7 +49,9 @@ async root => {
       const event = page.locator('#rule-events').getByRole('button', { name: new RegExp(title) })
       await event.evaluate(button => button.click())
       const timeline = page.locator('#timeline')
-      if (Number(await timeline.inputValue()) !== tick || Number(await timeline.getAttribute('max')) !== tick) {
+      const end = Number(await timeline.getAttribute('max'))
+      const forcedBraking = scenario === 'koivula-scooter-turn' && delay === 0
+      if (Number(await timeline.inputValue()) !== tick || (forcedBraking ? end <= tick : end !== tick)) {
         throw new Error('Replay tick mismatch for ' + title)
       }
       results.push({ title, tick })

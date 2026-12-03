@@ -1047,7 +1047,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         cycleway = createCycleway()
         scene.add(cycleway.group)
       }
-      cycleway.position(state.cyclistZ)
+      cycleway.position(state.cyclistZ, state.riderKind)
     } else if (state.world === 'crossing') {
       const variant = crossings.scenarios[state.crossing]
       const layoutKey = (variant.stoppedVan ? 'screened-' : 'open-') + (state.surface ?? 'dry')

@@ -12,9 +12,9 @@ function steering(s: CycleTurnState) {
   return cue.startsWith('Ohjaa oikealle') ? 1 : cue.startsWith('Ohjaa vasemmalle') ? -1 : 0
 }
 
-function drive(waitTicks: number, prepare: boolean, version: 1 | 2 | 3 | 4 | 7 = 7) {
-  let s = startCycleTurn(85)
-  const record = newRecording(85, cycleTurn.scenarios.standard.id)
+function drive(waitTicks: number, prepare: boolean, version: 1 | 2 | 3 | 4 | 7 = 7, variant = cycleTurn.scenarios.standard) {
+  let s = startCycleTurn(85, variant)
+  const record = newRecording(85, variant.id)
   expect(record.version).toBe(7)
   record.version = version
   while (s.outcome === 'driving') {
@@ -30,6 +30,32 @@ function drive(waitTicks: number, prepare: boolean, version: 1 | 2 | 3 | 4 | 7 =
 }
 
 describe('right turn across the cycle track', () => {
+  it.each([
+    {delay:330, outcome:'finished', rule:null},
+    {delay:0, outcome:'finished', rule:'scooterYield'},
+    {delay:15, outcome:'collision', rule:'scooterContact'},
+  ])('replays the scooter encounter after waiting $delay ticks', ({delay,outcome,rule}) => {
+    const {s,record} = drive(delay, true, 7, cycleTurn.scenarios.scooter)
+    expect(s.riderKind).toBe('scooter')
+    expect(s.outcome).toBe(outcome)
+    expect(s.events.map(event => event.rule)).toEqual(rule ? [rule] : [])
+    const frames = reconstruct(record)
+    expect(frames.at(-1)).toEqual(s)
+    if (rule === 'scooterYield') {
+      const first = frames[s.events[0].tick] as CycleTurnState
+      expect(first.yielding).toBe(true)
+      expect(first.cyclistSpeed).toBeLessThan(first.cruise)
+      expect(s.yielding).toBe(false)
+      const beforeFinish = frames.at(-2) as CycleTurnState
+      expect(s.cyclistSpeed).toBeGreaterThan(beforeFinish.cyclistSpeed)
+    }
+  })
+  it('distinguishes the shorter scooter footprint from a bicycle at the same position', () => {
+    for (const [variant, outcome] of [[cycleTurn.scenarios.scooter,'driving'],[cycleTurn.scenarios.standard,'collision']] as const) {
+      const state = {...startCycleTurn(85, variant), x:cycleTurn.map.trackX, z:2, speed:0, heading:Math.PI/2, cyclistZ:0.45, cyclistSpeed:0}
+      expect(stepCycleTurn(state, neutral).outcome).toBe(outcome)
+    }
+  })
   it('can wait for the cyclist, signal, check and manually turn into the eastbound lane', () => {
     const { s, record } = drive(330, true)
     expect(s, JSON.stringify(s)).toMatchObject({ outcome: 'finished', events: [], signal: 'off' })
