@@ -56,7 +56,7 @@ Avaa **Opetuspolku** ja valitse **Opetusjakso → Riskientunnistus**. Tunnilla 1
 
 Riskientunnistuksen voi aloittaa heti. Kummallakin opetusjaksolla on oma etenemisjärjestyksensä, ja selain muistaa viimeksi valitun jakson.
 
-**Riskiklipit** sisältää seitsemän ajoa. Neljässä niistä ohje kertoo, mikä havainto ajoitetaan. Voit esimerkiksi merkitä hetken, jolloin jalankulkija tulee näkyviin pakettiauton takaa. Palautteen **Näytä havaintohetki** ja **Näytä oma havainto** auttavat vertaamaan ajankohtia. Samoista ajoista on kysymykset teoriaharjoituksessa.
+**Riskiklipit** sisältää 14 ohjaamoajoa. Torikadulla voit merkitä hetken, jolloin edellä ajava bussi kääntyy pysäkille tai pysäkillä seisova bussi näyttää vasenta vilkkua. Koivukadulla seuraat, milloin raitiovaunun keula saavuttaa kaistasi. Palautteen **Näytä havaintohetki** ja **Näytä oma havainto** auttavat vertaamaan ajankohtia. Teoriaharjoituksessa on 13 riskikysymystä.
 
 **Teorian harjoituskoe** arpoo B-luokan 70 kysymystä. Vastausaikaa on 30 minuuttia. Voit ohittaa kysymyksen, palata siihen valikosta ja vaihtaa vastaustasi ennen palautusta. Samassa välilehdessä kesken jäänyttä koetta voi jatkaa myös sivun päivityksen jälkeen. Kello käy myös muualla sovelluksessa. Tuloksista näet kunkin osion hyväksymisrajan sekä perustelut virheisiin. [Traficom · Kuljettajantutkinto](https://www.traficom.fi/fi/autoilijat/ajokortit/kuljettajantutkinto)
 

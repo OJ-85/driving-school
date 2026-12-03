@@ -4,6 +4,7 @@ import { prepareCollisions } from '../src/sim/collisions'
 import { nightRoad } from '../src/sim/night-road'
 import { crossingRoad } from '../src/content/road-scenarios'
 import { childrenAt } from '../src/sim/school-zone'
+import { tramHalfLength } from '../src/content/tram-road'
 
 beforeAll(prepareCollisions)
 
@@ -14,6 +15,40 @@ function cueFrames(id: string) {
 }
 
 describe('timed hazard recognition',() => {
+  it('starts the arrival cue as the bus leaves its straight approach for the bay',() => {
+    const {before,at,end} = cueFrames('torikatu-pysakille')
+    if (before.world !== 'bus-stop' || at.world !== 'bus-stop' || end.world !== 'bus-stop') throw Error('Expected Torikatu')
+    expect(before.busHeading).toBe(0)
+    expect(at.busHeading).toBeGreaterThan(0)
+    expect(at.busX).toBeGreaterThan(before.busX)
+    expect(end.busX).toBeGreaterThan(at.busX+2)
+    expect(end.speed).toBeLessThan(at.speed)
+    expect(end.events).toEqual([])
+  })
+  it('marks the first lit departure signal before the bus moves and gives it space',() => {
+    const {before,at,end} = cueFrames('torikatu-pysakilta')
+    if (before.world !== 'bus-stop' || at.world !== 'bus-stop' || end.world !== 'bus-stop') throw Error('Expected Torikatu')
+    expect(before.phase).toBe('indicating')
+    expect(before.tick % 40).toBe(39)
+    expect(at.phase).toBe('indicating')
+    expect(at.phaseTick).toBeGreaterThanOrEqual(at.tick-20)
+    expect(at.tick % 40).toBe(0)
+    expect(at.busSpeed).toBe(0)
+    expect(end.phase).toBe('leaving')
+    expect(end.busX).toBeLessThan(at.busX)
+    expect(end.speed).toBe(0)
+    expect(end.events).toEqual([])
+  })
+  it('marks the tram entering the near lane while the learner waits until the rear clears the car',() => {
+    const {before,at,end} = cueFrames('lehmustie-kiskot')
+    if (before.world !== 'street' || at.world !== 'street' || end.world !== 'street') throw Error('Expected Koivukatu')
+    expect(before.tram!.x+tramHalfLength).toBeLessThan(0)
+    expect(at.tram!.x+tramHalfLength).toBeGreaterThanOrEqual(0)
+    expect(end.tram!.x-tramHalfLength).toBeGreaterThan(end.x+0.9)
+    expect(at.speed).toBe(0)
+    expect(end.z).toBe(at.z)
+    expect(end.events).toEqual([])
+  })
   it('aligns the running-child cue with the first step and a yielding source drive', () => {
     const { before, at, end } = cueFrames('koivukatu-juokseva-lapsi')
     if (before.world !== 'crossing' || at.world !== 'crossing' || end.world !== 'crossing') throw Error('Expected crossing')
