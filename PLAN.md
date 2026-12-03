@@ -84,7 +84,15 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 **Risteävien autojen läheltä piti -tilanne (7.10 ja 7.11).** Risteysharjoitusten palaute näyttää risteävän auton tulosuunnan, korien välisen etäisyyden ja pelaajan nopeuden. Harjoituksen arviointiraja on 0,5 metriä vähintään 15 km/h ajonopeudella. Uusinta vie sivuutuksen kohdalle myös valinnaisella liikennetiheydellä. Ennen versiota 10 tallennetut risteysajot säilyttävät aiemman arviointinsa.
 
-Windowsissa suojatieajo ja tallennetun uusinnan avaus on todennettu Chromella ja Edgellä. Firefoxin ja macOS:n Safarin läpäisy on vielä vahvistamatta.
+Työpöytäselainten ajot 3.12.2026 (16.4). Jokaisessa alla olevassa versiossa suojatieharjoitus päätyi odotettuun sääntöpalautteeseen ja IndexedDB:stä avattu uusinta samaan tapahtuma-askeleeseen. Toisessa harjoituksessa selain latasi Rapierin WebAssembly-moduulin, kuljettaja vaihtoi D:lle ja törmäsi kartioon. Uusinta päätyi törmäysaskeleeseen.
+
+| Selain | Windows | Linux (Ubuntu) |
+| --- | --- | --- |
+| Chrome | 158.0.8127.107 | 157.0.8103.78 |
+| Edge | 158.0.4370.45 | 157.0.4341.60 |
+| Firefox | 161.0.1 ja 160.0.1 | |
+
+Chromen version 157 Windows-testiselain ei käynnistynyt tällä koneella. macOS:n Safarin kaksi uusinta versiota odottavat todennusta.
 
 **Neljän kohdeselaimen julkaisukäännös (16.4).** WebDriver-testi ajaa saman suojatieharjoituksen valitussa selaimessa (Chrome, Edge, Firefox tai macOS:n Safari). Selain avaa 3D-näkymän ja peilit, käyttää kaasua ja näyttää palautteen pysähtyneen auton ohittamisesta. Testi hakee saman tapahtuman uusinnasta myös sivun uudelleenlatauksen jälkeen. Virhetilanteen kuvakaappaus tallentuu test-results-hakemistoon.
 

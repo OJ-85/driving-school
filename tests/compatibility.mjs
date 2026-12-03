@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Builder, Browser, By, Key, Select, until } from 'selenium-webdriver'
@@ -9,13 +9,14 @@ import firefox from 'selenium-webdriver/firefox.js'
 import { preview } from 'vite'
 
 const browsers = { chrome: Browser.CHROME, edge: Browser.EDGE, firefox: Browser.FIREFOX, safari: Browser.SAFARI }
-const browser = process.argv[2]
+const [browser, version] = process.argv.slice(2)
 assert.ok(Object.hasOwn(browsers, browser), 'Choose chrome, edge, firefox or safari')
+assert.ok(version === undefined || version === 'stable' || /^[1-9]\d*$/.test(version), 'Use stable or a browser major version')
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 let driver, profile
 try {
-  const builder = new Builder().forBrowser(browsers[browser])
+  const builder = new Builder().forBrowser(browsers[browser], version)
   if (browser === 'firefox' && process.env.FIREFOX_BIN) {
     builder.setFirefoxOptions(new firefox.Options().setBinary(process.env.FIREFOX_BIN))
   }
@@ -30,7 +31,10 @@ try {
   const caps = await driver.getCapabilities()
   const name = caps.getBrowserName()
   assert.equal(name.toLowerCase(), browsers[browser].toLowerCase())
-  console.log(name, caps.getBrowserVersion(), caps.getPlatform())
+  const actual = caps.getBrowserVersion()
+  console.log(name, actual, caps.getPlatform())
+  if (version && version !== 'stable') assert.equal(actual.split('.')[0], version, 'Unexpected browser major version')
+  await driver.manage().window().setRect({ width: 1100, height: 800 })
 
   const byId = id => driver.findElement(By.id(id))
   const visible = async locator => {
@@ -76,7 +80,29 @@ try {
   await click('history-replay')
   await driver.wait(async () => (await byId('stage').getProperty('textContent')) === 'Tallennettu uusinta', 45000)
   assert.equal(await seekPass(), tick, 'Archived replay changed the event frame')
-  console.log(glVersion + ' · crosswalk, cockpit, feedback and IndexedDB replay verified at tick ' + tick)
+  // The crossing uses lane-following physics. A manually steered lesson also loads Rapier's WASM.
+  await driver.navigate().refresh()
+  await new Select(await visible(By.id('exercise'))).selectByValue('course-steering')
+  await driver.wait(until.elementIsEnabled(await byId('primary')), 45000)
+  await click('primary')
+  await driver.actions().keyDown(Key.ARROW_DOWN).sendKeys('8').perform()
+  await driver.wait(until.elementTextIs(await byId('gear'), 'D'), 10000)
+  await driver.actions().keyUp(Key.ARROW_DOWN).keyDown(Key.ARROW_UP).perform()
+  await visible(By.id('review'))
+  await driver.actions().keyUp(Key.ARROW_UP).perform()
+  assert.match(await byId('rule-events').getText(), /Osuma kartioon/)
+  await click('review')
+  await (await visible(By.xpath("//ul[@id='rule-events']//button[contains(., 'Osuma kartioon')]"))).click()
+  const coneTick = Number(await byId('timeline').getAttribute('value'))
+  assert.ok(coneTick > 0)
+  assert.equal(coneTick, Number(await byId('timeline').getAttribute('max')), 'Replay did not reach the collision')
+
+  const result = glVersion + ' · crosswalk and archived replay at tick ' + tick + ', WASM cone collision at tick ' + coneTick
+  console.log(result)
+  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, '- ' + name + ' ' + actual + ' (' + caps.getPlatform() + '): ' + result + '\n')
+  if (version === 'stable' && process.env.GITHUB_OUTPUT) {
+    await appendFile(process.env.GITHUB_OUTPUT, 'previous=' + (Number.parseInt(actual, 10) - 1) + '\n')
+  }
 } catch (error) {
   if (driver) {
     await mkdir('test-results', { recursive: true })
