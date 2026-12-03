@@ -40,6 +40,12 @@ describe('departure from the right curb', () => {
     expect(reconstruct(JSON.parse(JSON.stringify(recording)))).toEqual(frames)
     expect(stepDeparture(state, neutral)).toBe(state)
   })
+  it('requires a directional signal when moving out with hazard lights flashing', () => {
+    const { recording } = drive(setup)
+    recording.inputs[0] = {...recording.inputs[0],hazardLights:true}
+    const end = reconstruct(recording).at(-1)
+    expect(end).toMatchObject({outcome:'finished',hazardsSince:1,signal:'off',events:[{rule:'signal'}]})
+  })
   it.each(['mirror', 'shoulder', 'signal'] as const)('reports a missing %s independently at departure', rule => {
     const index = ['mirror', 'shoulder', 'signal'].indexOf(rule)
     const result = drive(setup.filter((_, i) => i !== index))

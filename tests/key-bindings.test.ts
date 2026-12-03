@@ -22,9 +22,9 @@ describe('driving key bindings', () => {
     expect(keys).toMatchObject({gas:'KeyH',brake:'KeyF'})
     expect(new Set(Object.values(keys)).size).toBe(actions.length)
   })
-  it('preserves older assignments to the default fog-light keys', () => {
-    const keys = readBindings(JSON.stringify({version:1,keys:{gas:'KeyG',brake:'KeyJ'}}))
-    expect(keys).toMatchObject({gas:'KeyG',brake:'KeyJ'})
+  it('preserves older assignments to the fog and hazard light keys', () => {
+    const keys = readBindings(JSON.stringify({version:1,keys:{gas:'KeyG',brake:'KeyJ',neutral:'KeyB'}}))
+    expect(keys).toMatchObject({gas:'KeyG',brake:'KeyJ',neutral:'KeyB'})
     expect(new Set(Object.values(keys)).size).toBe(actions.length)
   })
   it('distinguishes top-row digits, keypad digits and arrow keys in instructions', () => {

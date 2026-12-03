@@ -23,7 +23,7 @@ import { brakingSurfaces, entrySpeeds, isEntrySpeed } from './content/braking-su
 import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { drills } from './content/course-scenarios'
 import { createCabinCheck } from './view/cabin-check'
-import { bodyPoint, type FogLights, type Gear, type Signal } from './sim/vehicle'
+import { bodyPoint, indicatorBeat, type FogLights, type Gear, type Signal } from './sim/vehicle'
 import { busCues } from './sim/bus-stop'
 import { schoolLesson, steeredLessons, exerciseChoices, overtakingCue, ruralEntryCue, parkingCue, practiceLesson, junctionLesson, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
@@ -119,6 +119,7 @@ const path = createLessonPath(exerciseChoices, id => {
 })
 const gears: Partial<Record<Action, Gear>> = { park: 'P', reverse: 'R', neutral: 'N', drive: 'D' }
 let pendingGear: { gear: Gear, brake: Input['brake'] } | undefined
+let pendingHazards: boolean | undefined
 let pendingSignal: Signal | undefined
 let pendingFog: FogLights | undefined
 let pendingWipers: boolean | undefined
@@ -206,7 +207,7 @@ async function preparePhysics() {
 el('retry-physics').addEventListener('click', preparePhysics)
 
 function show(next: Mode, preloadPhysics = true) {
-  sound.stop()
+  sound.stop(next === 'drive' && mode === 'paused' ? indicatorBeat(state) : -1)
   media.resetSample()
   if (next === 'drive' && media.value.volume && (media.value.driving || media.value.navigation || media.value.indicators || (!exam && media.value.instructor))) sound.activate()
   mode = next
@@ -216,6 +217,7 @@ function show(next: Mode, preloadPhysics = true) {
   cabinCheck.clear()
   pendingGear = undefined
   pendingSignal = undefined
+  pendingHazards = undefined
   pendingFog = undefined
   pendingWipers = undefined
   pendingBeam = undefined
@@ -462,9 +464,12 @@ window.addEventListener('keydown', event => {
   event.preventDefault()
   if (!event.repeat) pressDriveAction(action)
 })
+el('hazard-switch').addEventListener('click', () => { if (mode === 'drive') pressDriveAction('hazardLights') })
 function pressDriveAction(action: Action) {
   const gear = gears[action]
-  if (action === 'frontFog' || action === 'rearFog') {
+  if (action === 'hazardLights') {
+    pendingHazards = !(pendingHazards ?? (state.hazardsSince != null))
+  } else if (action === 'frontFog' || action === 'rearFog') {
     pendingFog ??= {}
     pendingFog[action] = !(pendingFog[action] ?? state[action])
   } else if (action === 'wipers') {
@@ -474,6 +479,7 @@ function pressDriveAction(action: Action) {
     if (action === 'headlights') pendingBeam = !(pendingBeam ?? state.highBeam)
     else pendingSighting = true
   } else if (action === 'signalLeft' || action === 'signalRight') {
+    if (pendingHazards ?? (state.hazardsSince != null)) return
     const request = action === 'signalLeft' ? 'left' : 'right'
     pendingSignal = (pendingSignal ?? state.signal) === request ? 'off' : request
   } else if (gear) {
@@ -636,10 +642,15 @@ function instruments(frame: Session) {
   }
   el('gear').hidden = !('gear' in frame)
   const indicator = el('indicator')
-  indicator.hidden = frame.signal === 'off'
+  const hazards = frame.hazardsSince != null
+  const hazardSwitch = el('hazard-switch') as HTMLButtonElement
+  hazardSwitch.disabled = mode !== 'drive'
+  hazardSwitch.setAttribute('aria-pressed',String(hazards))
+  indicator.hidden = !hazards && frame.signal === 'off'
   if ('gear' in frame) el('gear').textContent = frame.gear
-  indicator.textContent = frame.signal === 'left' ? '◀ Vasen' : 'Oikea ▶'
-  indicator.classList.toggle('lit', frame.tick % 40 < 20)
+  indicator.textContent = hazards ? '◀ Hätävilkut ▶' : frame.signal === 'left' ? '◀ Vasen' : 'Oikea ▶'
+  indicator.classList.toggle('hazards', hazards)
+  indicator.classList.toggle('lit', indicatorBeat(frame) % 2 === 0)
 }
 function frame(time: number) {
   const pad = pollGamepad()
@@ -672,6 +683,8 @@ function frame(time: number) {
       if (mouse && !input.look && !input.check) consumed = { ...consumed, ...mouse }
       const cabin = cabinCheck.next()
       if (cabin) consumed = { ...consumed, cabin }
+      if (pendingHazards !== undefined) consumed = { ...consumed, hazardLights:pendingHazards }
+      pendingHazards = undefined
       if (pendingSignal !== undefined) consumed = { ...consumed, signal: pendingSignal }
       if (pendingFog) {
         consumed = { ...consumed, ...pendingFog }

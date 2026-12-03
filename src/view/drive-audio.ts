@@ -2,7 +2,7 @@ import { ruralVoiceCue, ruralTour } from '../sim/rural-tour'
 import { roundaboutNavigation, type RoundaboutVoice } from '../sim/roundabout-navigation'
 import type { MediaPreferences } from '../controls/media-preferences'
 import { routeVoiceCue, type VoiceCue } from '../sim/exam-route'
-import { HZ } from '../sim/vehicle'
+import { HZ, indicatorBeat } from '../sim/vehicle'
 import { roadNoise, startDrivingSounds } from './driving-sounds'
 import type { Session } from '../sim/replay'
 
@@ -40,12 +40,12 @@ export function createDriveAudio(settings: () => MediaPreferences) {
     speech?.stop()
     speech = undefined
   }
-  function stop() {
+  function stop(resumeBeat = -1) {
     driving?.stop()
     driving = undefined
     stopSpeech()
     lastCue = undefined
-    lastBeat = -1
+    lastBeat = resumeBeat
   }
   async function speak(cue: DrivingCue) {
     stopSpeech()
@@ -112,7 +112,7 @@ export function createDriveAudio(settings: () => MediaPreferences) {
       // Discard a delayed fetch when the car has already passed the instruction.
       if (!cue && lastCue && (!speech || lastCue.startsWith('instructor/'))) stopSpeech()
       lastCue = cue
-      const beat = state.signal !== 'off' && prefs.indicators && prefs.volume ? Math.floor(state.tick / 20) : -1
+      const beat = prefs.indicators && prefs.volume ? indicatorBeat(state) : -1
       if (beat >= 0 && beat !== lastBeat) click(beat % 2 === 0)
       lastBeat = beat
     },

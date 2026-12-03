@@ -77,10 +77,22 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
   throw new Error('Tuntematon skenaario.')
 }
 export function advanceSession(state: Session, input: Input, version: Recording['version'] = 12): Session {
-  if (state.outcome === 'driving' && (input.frontFog !== undefined || input.rearFog !== undefined)) {
+  if (state.outcome !== 'driving') return state
+  const wasActive = state.hazardsSince != null
+  const active = input.hazardLights ?? wasActive
+  if (active !== wasActive) state = {...state,hazardsSince:active ? state.tick+1 : null}
+  // The hazard switch takes priority over the turn stalk until explicitly switched off.
+  if (active && input.signal !== 'off') input = {...input,signal:'off'}
+  if (input.frontFog !== undefined || input.rearFog !== undefined) {
     state = { ...state, ...(input.frontFog !== undefined && {frontFog:input.frontFog}),
       ...(input.rearFog !== undefined && {rearFog:input.rearFog}) }
   }
+  const next = advanceWorld(state,input,version)
+  // Cabin checks and exit phases may leave the stalk untouched.
+  return active && next.signal !== 'off' ? {...next,signal:'off'} : next
+}
+
+function advanceWorld(state: Session, input: Input, version: Recording['version']): Session {
   if (state.world === 'night-road') return stepNight(state,input)
   if (state.world === 'exam-road') return stepRoad(state, input, version)
   const vehicleVersion = version === 1 ? 1 : 2

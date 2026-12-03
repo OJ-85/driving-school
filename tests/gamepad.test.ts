@@ -15,11 +15,11 @@ it('uses standard mapping, filters stick drift and fires each switch once per pr
   const read = createGamepad(() => pads, text => messages.push(text))
   expect(read()).toMatchObject({ steer: 0, look: -1, actions: [], disconnected: false })
   Object.assign(pad.axes, { 0: -0.56 })
-  for (const n of [0, 4, 9, 10, 11]) Object.assign(pad.buttons[n], { pressed: true, value: 1 })
+  for (const n of [0, 4, 8, 9, 10, 11]) Object.assign(pad.buttons[n], { pressed: true, value: 1 })
   Object.assign(pad.buttons[7], { value: 0.45 })
   const held = read()
   expect(held.steer).toBeCloseTo(-0.5)
-  expect(held).toMatchObject({ gas: 0.45, check: 'shoulder-left', actions: ['drive','signalLeft','pause','headlights'] })
+  expect(held).toMatchObject({ gas: 0.45, check: 'shoulder-left', actions: ['drive','signalLeft','hazardLights','pause','headlights'] })
   expect(read().actions).toEqual([])
   expect(messages).toHaveLength(1)
   pads = [device(0, ''), null]

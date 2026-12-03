@@ -33,7 +33,7 @@ import { createFogLights } from './fog-lights'
 import { createLowSun, lowSunDirection } from './low-sun'
 import { createRain } from './rain'
 import { createStreetLighting, streetLamps } from './street-lighting'
-import { axlePositions, bodyPoint, halfWheelTrack } from '../sim/vehicle'
+import { axlePositions, bodyPoint, indicatorBeat, halfWheelTrack } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
 import { createMirrors } from './mirrors'
 import { roadLabel } from './road-label'
@@ -819,9 +819,15 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   scene.add(sun, sun.target, street)
   let exitModels:ReturnType<typeof parkedExitModels>|undefined
   const player = car(0xdf9a36)
+  const amberLens = new T.MeshBasicMaterial({color:0xffae24})
+  const indicatorLens = new T.BoxGeometry(0.18,0.15,0.23)
   const lamps = [-1, 1].map(side => {
     const pair = new T.Group()
-    for (const end of [-1, 1]) box(pair, 0xffaf25, side * 0.82, 0.77, end * 2.23, 0.14, 0.15, 0.04)
+    for (const end of [-1,1]) {
+      const lamp = new T.Mesh(indicatorLens,amberLens)
+      lamp.position.set(side*0.84,0.78,end*2.15)
+      pair.add(lamp)
+    }
     player.add(pair)
     return pair
   })
@@ -1146,9 +1152,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (ruralJunction) ruralJunction.visible = state.world === 'rural-entry'
     if (busStopWorld) busStopWorld.ground.visible = state.world === 'bus-stop'
     if (stationStreet) stationStreet.visible = state.world === 'lane-change'
-    const blink = state.tick % 40 < 20
-    lamps[0].visible = blink && state.signal === 'left'
-    lamps[1].visible = blink && state.signal === 'right'
+    const blink = indicatorBeat(state) % 2 === 0
+    lamps[0].visible = blink && (state.hazardsSince != null || state.signal === 'left')
+    lamps[1].visible = blink && (state.hazardsSince != null || state.signal === 'right')
     const currentExit=exitFrame(state)
     if(currentExit){
       if(!exitModels){exitModels=parkedExitModels();scene.add(exitModels.group)}

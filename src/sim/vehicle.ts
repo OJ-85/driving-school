@@ -11,6 +11,7 @@ export interface FogLights {
   rearFog?: boolean
 }
 export interface Input extends FogLights {
+  hazardLights?: boolean
   wipers?: boolean
   highBeam?: boolean
   spotHazard?: boolean
@@ -28,12 +29,18 @@ export const neutral: Input = { gas: false, brake: false, look: 0 }
 
 export interface Pose { x: number, z: number, heading: number }
 export interface DriveFrame extends Pose, FogLights {
+  hazardsSince?: number | null
   tick: number
   signal: Signal
   speed: number
   gaze: Gaze
   eventTick: number | null
   outcome: 'driving' | 'finished' | 'collision' | 'danger' | 'timeout' | 'off-route'
+}
+// Both lamp pairs, dashboard arrows and the relay follow the same 60 Hz clock.
+export function indicatorBeat(frame: Pick<DriveFrame,'tick' | 'signal' | 'hazardsSince'>) {
+  if (frame.hazardsSince == null && frame.signal === 'off') return -1
+  return Math.floor((frame.tick - (frame.hazardsSince ?? 0)) / 20)
 }
 // Lane-following lessons share the same longitudinal dynamics and pedal lag.
 export function followLane(previous: { z: number, speed: number, pedal: number, brake: number }, input: Input, brakeDeceleration = 7.2) {
