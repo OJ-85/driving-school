@@ -549,6 +549,13 @@
           <label hidden>Risteävän liikenteen määrä<select name="density" disabled></select></label>
           <label hidden>Ympyrässä ajavan nopeus (km/h)<input type="number" name="circulatingKmh" min="1" step="any" required disabled></label>
           <label hidden>Ympyrässä ajavan matka Koivukadun haaralle (m)<input type="number" name="entryGapM" min="0" step="any" required disabled></label>
+          <label hidden>Pyörätietä ajavan nopeus (km/h)<input type="number" name="riderKmh" min="1" step="any" required disabled></label>
+          <label hidden>Matka pyörätien jatkeen alkuun (m)<input type="number" name="riderDistanceM" min="0" step="any" required disabled></label>
+          <label hidden>Ensimmäisen vastaantulijan matka risteyksen keskelle (m)<input type="number" name="firstDistanceM" step="any" required disabled></label>
+          <label hidden>Vastaantulevien autojen puskuriväli (m)<input type="number" name="oncomingGapM" min="1" step="any" required disabled></label>
+          <label hidden>Ensimmäisen vastaantulijan nopeus (km/h)<input type="number" name="firstKmh" min="1" step="any" required disabled></label>
+          <label hidden>Toisen vastaantulijan nopeus (km/h)<input type="number" name="secondKmh" min="1" step="any" required disabled></label>
+          <label hidden>Nuolivalo ajon alussa<select name="initialArrow" disabled></select></label>
         </div>
         <button type="submit">Testaa ajoa</button>
         <button type="submit" class="secondary" id="editor-download">Tallenna JSON-tiedosto</button>

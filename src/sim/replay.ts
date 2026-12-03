@@ -1,4 +1,5 @@
-import { junctionFile, roadScenarios } from '../content/road-scenarios'
+import { junctionFile, roadScenarios, steeredFiles } from '../content/road-scenarios'
+import { authoredOncomingVariant, authoredRiderVariant } from '../content/authored-turns'
 import { adjustableJunction, readAuthoredScenario, type AuthoredScenario } from '../content/authored-scenario'
 import { isTrafficDensity, type TrafficDensity } from './junction-flow'
 import { HZ, junctions, neutral, scenario, start, step, type Input, type State } from './intersection'
@@ -126,7 +127,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18
   authored?: AuthoredScenario
   assists?: AssistSettings
   entryKmh?: EntrySpeed
@@ -170,41 +171,43 @@ export function needsCollisionEngine(version: Recording['version']) {
   return version !== 1 && version !== 11
 }
 
+function authoredHeader(draft: AuthoredScenario): Pick<Recording,'version'|'scenarioId'|'seed'> {
+  switch (draft.kind) {
+    case 'cycle-turn': return {version:18,scenarioId:steeredFiles['cycle-turn'].scenarios[draft.template].id,seed:steeredFiles['cycle-turn'].seed}
+    case 'left-turn': return {version:18,scenarioId:steeredFiles['left-turn'].scenarios[draft.template].id,seed:steeredFiles['left-turn'].seed}
+    case 'roundabout': return {version:17,scenarioId:roundabout.scenarios[draft.template].id,seed:roundabout.seed}
+    case 'junction': return {version:16,scenarioId:junctions[draft.template].id,seed:draft.seed}
+    case 'crosswalk': return {version:15,scenarioId:crossings.scenarios[draft.template].id,seed:crossings.seed}
+  }
+}
+
 export function authoredRecording(draft: AuthoredScenario): Recording {
   const authored = readAuthoredScenario(draft)
-  if (authored.kind === 'roundabout') {
-    return {version:17, scenarioId:roundabout.scenarios[authored.template].id, seed:roundabout.seed, authored, inputs:[]}
-  }
-  if (authored.kind === 'junction') {
-    return {version:16, scenarioId:junctions[authored.template].id, seed:authored.seed, authored, inputs:[]}
-  }
-  return {version:15, scenarioId:crossings.scenarios[authored.template].id, seed:crossings.seed, authored, inputs:[]}
+  return {...authoredHeader(authored), authored, inputs:[]}
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 17
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 18
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown}) {
   if (!supportedReplayVersion(record.version)) throw new Error('Tuntematon uusintaversio tai skenaario.')
   if (record.version >= 15 || record.authored !== undefined) {
     const draft = readAuthoredScenario(record.authored)
-    if (record.trafficDensity !== undefined || record.entryKmh !== undefined || record.assists !== undefined)
+    const header = authoredHeader(draft)
+    if (record.version !== header.version || record.scenarioId !== header.scenarioId || (draft.kind !== 'crosswalk' && record.seed !== header.seed) ||
+      record.trafficDensity !== undefined || record.entryKmh !== undefined || record.assists !== undefined)
       throw Error('Skenaarioeditorin tallenne ei vastaa harjoitusta.')
+    if (draft.kind === 'cycle-turn') return {...startCycleTurn(record.seed,authoredRiderVariant(draft)),speed:draft.carKmh / 3.6}
+    if (draft.kind === 'left-turn') return {...startLeftTurn(record.seed,authoredOncomingVariant(draft)),speed:draft.carKmh / 3.6}
     if (draft.kind === 'roundabout') {
       const variant = roundabout.scenarios[draft.template]
-      if (record.version !== 17 || record.scenarioId !== variant.id || record.seed !== roundabout.seed)
-        throw Error('Skenaarioeditorin tallenne ei vastaa kiertoliittymää.')
       return startRoundabout(record.seed,variant,draft)
     }
     if (draft.kind === 'junction') {
-      if (record.version !== 16 || record.scenarioId !== junctions[draft.template].id || record.seed !== draft.seed)
-        throw Error('Skenaarioeditorin tallenne ei vastaa risteystä.')
       const state = start(draft.seed, draft.template, draft.density === 'scripted' ? undefined : draft.density)
       return {...state, speed:draft.carKmh / 3.6}
     }
-    if (record.version !== 15 || record.scenarioId !== crossings.scenarios[draft.template].id)
-      throw Error('Skenaarioeditorin tallenne ei vastaa harjoitusta.')
     return startCrossing(draft.template, record.seed, draft)
   }
   const assistCourse = roadScenarios.courseById.get(record.scenarioId)?.key === 'assistComparison'

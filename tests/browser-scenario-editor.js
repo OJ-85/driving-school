@@ -96,6 +96,41 @@ async root => {
     await button('Palaa harjoitusvalintaan').click()
     await button('Edistyminen').click()
     await page.locator('#history-status').filter({hasText:'Ajohistoria on tyhjä'}).waitFor()
-    return {crossing,junction,roundabout,imported:true,replay:true,isolatedHistory:true}
+    for (const id of ['cycle-turn-scooter','left-turn-protected']) {
+      await page.reload()
+      await button('Skenaarioeditori').click()
+      await template.selectOption(id)
+      const protectedTurn = id === 'left-turn-protected'
+      const title = protectedTurn ? 'Oma nuolivalo' : 'Potkulauta oikealla'
+      await form.getByLabel('Harjoituksen nimi').fill(title)
+      if (protectedTurn) {
+        await form.getByLabel('Nuolivalo ajon alussa').selectOption('green')
+        await form.getByLabel('Ensimmäisen vastaantulijan matka').fill('90')
+        await form.getByLabel('Vastaantulevien autojen puskuriväli').fill('50')
+        if (await form.evaluate(node => node.checkValidity())) throw Error('A car beyond the road was accepted')
+        await form.getByLabel('Ensimmäisen vastaantulijan matka').fill('30')
+      } else {
+        await form.getByLabel('Matka pyörätien jatkeen alkuun').fill('16')
+        await form.getByLabel('Pyörätietä ajavan nopeus').fill('18')
+      }
+      await saveAndReopen(title)
+      if (await template.inputValue() !== id) throw Error('Wrong imported turn')
+      if (protectedTurn && await form.getByLabel('Nuolivalo ajon alussa').inputValue() !== 'green') throw Error('Imported arrow changed')
+      if (!protectedTurn && await form.getByLabel('Matka pyörätien jatkeen alkuun').inputValue() !== '16') throw Error('Imported rider moved')
+      await button('Testaa ajoa').click()
+      await page.locator('#title').filter({hasText:title}).waitFor()
+      await button('Aloita harjoitus').click()
+      await page.keyboard.down('ArrowUp')
+      await button('Katso uusinta').waitFor()
+      await page.keyboard.up('ArrowUp')
+      await button('Katso uusinta').click()
+      await page.locator('#timeline').evaluate(node => {node.value='0';node.dispatchEvent(new Event('input'))})
+      if (protectedTurn) await page.locator('#timestamp').filter({hasText:'Vasen nuolivalo · Vihreä'}).waitFor()
+      await button('Palaa palautteeseen').click()
+      await button('Palaa harjoitusvalintaan').click()
+    }
+    await button('Edistyminen').click()
+    await page.locator('#history-status').filter({hasText:'Ajohistoria on tyhjä'}).waitFor()
+    return {crossing,junction,roundabout,editedTurns:2,imported:true,replay:true,isolatedHistory:true}
   } finally {await context.close()}
 }
