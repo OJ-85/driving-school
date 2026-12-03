@@ -132,6 +132,15 @@
         "Liikennetilanteiden ennakointi ja hallinta": "Sovitit ajosi etuajo-oikeuden muutokseen."
       }
     },
+    "emergency": {
+      "id": "koivula-emergency-crossing",
+      "title": "Hälytysajoneuvo risteyksessä",
+      "brief": "Aja Koivukatua suoraan. Kuuntele hälytysääntä ja tarkista sivukadut. Anna hälytysajossa olevalle ambulanssille tilaa ja varmista vapaa väli ennen ylitystä.",
+      "control": "equal", "traffic": [{"kind":"ambulance","x":-35.6,"z":2.05,"speed":9,"spawnSpread":1}],
+      "obstructed": false, "checkBothSides": false,
+      "source": "Tieliikennelaki 729/2018, 10 §", "sourceChecked": "2026-12-03",
+      "goals": {"Muiden huomioiminen": "Annoit hälytysääntä ja sinivaloja käyttävälle ambulanssille esteettömän kulun."}
+    },
     "tramCrossing": {
       "id": "koivula-tram-crossing",
       "title": "Raitiovaunu vasemmalta",

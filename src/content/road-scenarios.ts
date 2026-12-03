@@ -178,7 +178,7 @@ export function readRoadScenarios(junctions = junctionFile, crossings = crossing
     requireField(Array.isArray(variant.traffic), variant.id + '.traffic')
     for (const car of variant.traffic) {
       const lane = lanes.find(path => containsLanePoint(path, car))
-      requireField(car.kind === 'car' && !!lane && nonnegative(car.speed) && nonnegative(car.spawnSpread) &&
+      requireField((car.kind === 'car' || car.kind === 'ambulance' && variant.traffic.length === 1 && variant.control === 'equal' && car.speed > 0) && !!lane && nonnegative(car.speed) && nonnegative(car.spawnSpread) &&
         containsLanePoint(lane, {x:car.x - lane.dx*car.spawnSpread, z:car.z}), variant.id + '.traffic')
     }
   }

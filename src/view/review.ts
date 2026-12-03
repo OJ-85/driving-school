@@ -18,6 +18,7 @@ import { busStop } from '../sim/bus-stop'
 import { laneChange } from '../sim/lane-change'
 import { crossings } from '../sim/crossing'
 import { nightRoad } from '../sim/night-road'
+import { ambulanceCleared } from '../sim/emergency-vehicle'
 import { tramCleared } from '../sim/tram'
 import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
@@ -102,6 +103,11 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       : final.stoppedAtLine ? 'Pysähdyit viivan kohdalle ja ylitit risteyksen häiritsemättä liikennettä.'
       : 'Ylitit risteyksen sopivassa välissä. Risteävä liikenne pääsi jatkamaan esteettä.')
       : final.outcome === 'timeout' ? 'Risteyksen ylitys jäi kesken.' : 'Tarkastele tapahtumia ja auton sijaintia uusinnassa.'
+    const emergency = final.traffic.some(a => a.ambulance)
+    if (emergency) {
+      if (clean) el('feedback-body').textContent = 'Ylitit risteyksen häiritsemättä ambulanssin kulkua.'
+      el('feedback-tip').textContent = 'Anna hälytysääntä ja sinivaloja käyttävälle ajoneuvolle esteetön kulku myös sen lähestyessä vasemmalta.'
+    }
     if (final.tram) {
       if (clean) el('feedback-body').textContent = 'Ylitit kiskot turvallisesti. Raitiovaunu pääsi jatkamaan esteettä Lehmustien pysäkille.'
       el('feedback-tip').textContent = 'Tässä valo-ohjaamattomassa risteyksessä myös vasemmalta tulevalle raitiovaunulle annetaan esteetön kulku.'
@@ -120,7 +126,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       el('feedback-title').textContent = 'Kaksi risteystä ylitetty turvallisesti'
       el('feedback-body').textContent = 'Ajoit Lehmustien yli etuajo-oikeutettua tietä ja ylitit Pajukadun häiritsemättä oikealta tulevaa liikennettä.'
     }
-    if (!final.turner && !final.tram) el('feedback-tip').textContent = ''
+    if (!final.turner && !final.tram && !emergency) el('feedback-tip').textContent = ''
     source.href = yieldRight.url
     source.textContent = junctions[final.junction].source
     return
@@ -366,7 +372,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
   source.textContent = yieldRight.source
 }
 
-export function createReview(redraw: () => void, activateAudio: () => void, horn: (pressed: boolean) => void) {
+export function createReview(redraw: () => void, activateAudio: () => void, horn: (pressed: boolean) => void, siren: (state?: Session) => void) {
   let frames: Session[] = []
   let recording: Recording
   let assessment: ReturnType<typeof assess>
@@ -379,6 +385,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     timeline.value = String(index)
     const frame = frames[index]
     horn(playing && (!!frame.horn || passedHorn))
+    siren(playing ? frame : undefined)
     const ruts = frame.world === 'course' && frame.cornerRun?.ruts
     el('timestamp').textContent = seconds(index) + ' / ' + seconds(frames.length - 1) + (ruts ? ' · Urapohjalla ' + ruts.onFloor + '/4 rengasta' : '')
     if (frame.world === 'night-road') el('timestamp').textContent += frame.highBeam ? ' · Kaukovalot' : ' · Lähivalot'
@@ -469,6 +476,12 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
           if (!braking && frame.brake > 0) checks.push({tick:frame.tick,label:'Oma jarrutus alkoi'})
           braking = frame.brake > 0
         }
+        checks.sort((a,b) => a.tick-b.tick)
+      }
+      if (end.world === 'street' && end.traffic.some(a => a.ambulance)) {
+        observations.labels![0].textContent = 'Havainnot ja ambulanssin kulku'
+        const cleared = frames.find(frame => frame.world === 'street' && frame.traffic.some(a => a.ambulance && ambulanceCleared(a,frame.x)))
+        if (cleared) checks.push({tick:cleared.tick,label:'Ambulanssi ohitti ajolinjan'})
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'street' && end.tram) {

@@ -137,6 +137,8 @@ const junctionLessons = Object.fromEntries(Object.entries(junctions).filter(([ke
   ...(data.control === 'priority-road' && {scene:'Lehmustien ja Pajukadun risteykset',finished:'Molemmat risteykset ylitetty'}),
   review: data.traffic.length ? 'Tarkastele lähestymistäsi ja risteävien autojen ajolinjoja.' : 'Tarkastele sivukatujen havaintoja ennen risteykseen ajoa.',
   other: data.traffic.length ? 'Risteävä liikenne' : '',
+  ...(data.traffic.some(actor => actor.kind === 'ambulance') && {other:'Ambulanssi', collision:'Osuma ambulanssiin',
+    review:'Vertaa omaa ylityshetkeäsi ambulanssin ajolinjaan. Kuuntele hälytysääntä toiston aikana.'}),
   ...('tram' in data && {other:'Raitiovaunu', scene:'Lehmustien raitiotie', collision:'Osuma raitiovaunuun',
     review:'Vertaa kiskoille ajon hetkeä vaunun sijaintiin ja seuraa myös vaunun perää.'}),
   ...('turningCar' in data && {other:'Vastaantulija', review:'Vertaa vastaantulijan käännöksen alkua omaan jarrutukseesi.'}),

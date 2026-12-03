@@ -7,6 +7,7 @@ import { brakingSurfaces } from '../content/braking-surfaces'
 import { junctionFile, junctionNetwork } from '../content/road-scenarios'
 import yieldRight from '../content/yield-right.json'
 import rules from '../content/junction-rules.json'
+import { ambulanceBody } from './emergency-vehicle'
 import { advanceTram, startTram } from './tram'
 import { advanceTurningCar, startTurningCar } from './unsignaled-turn'
 import { roadUserContact, rapierContact, type ClosePass } from './collisions'
@@ -58,7 +59,7 @@ export function start(seed = junctionFile.seed, junction: Junction = 'right', de
   const traffic = definition.traffic.map((car): CrossCar => {
     const lane = network.crossTraffic.find(path => containsLanePoint(path, car))!
     const cruiseSpeed = Math.min(car.speed, lane.street.limit / 3.6) * (winter?.trafficSpeedFactor ?? rain?.trafficSpeedFactor ?? 1)
-    return { x:car.x - lane.dx*sample*car.spawnSpread, z:car.z, laneFrom:lane.from.id,
+    return { ...(car.kind === 'ambulance' && {ambulance:true}), x:car.x - lane.dx*sample*car.spawnSpread, z:car.z, laneFrom:lane.from.id,
       direction:lane.dx < 0 ? -1 : 1, speed:cruiseSpeed, cruiseSpeed, yielding:false, following:false }
   })
   return {
@@ -66,14 +67,13 @@ export function start(seed = junctionFile.seed, junction: Junction = 'right', de
     ...('tram' in definition && {tram:startTram(definition.tram, sample)}),
     ...('turningCar' in definition && {turner:startTurningCar(definition.turningCar, sample)}),
     pedal: 0, brake: 0, look: 0, gaze: 'forward', signal: 'off',
-    ...(density ? startFlow(traffic,network.crossTraffic,network.outgoing,junctionFile.spawn.z,density,seed) : {traffic}),
+    ...(density && !traffic.some(car => car.ambulance) ? startFlow(traffic,network.crossTraffic,network.outgoing,junctionFile.spawn.z,density,seed) : {traffic}),
     events: [], eventTick: null, stoppedAtLine: false, sawLeft: false, sawRight: false, outcome: 'driving',
   }
 }
 
-// The two cars follow perpendicular lanes. Their combined half-extents are equal on both axes.
-function clearance(dx: number, dz: number) {
-  return Math.hypot(Math.max(0, Math.abs(dx) - halfConflict), Math.max(0, Math.abs(dz) - halfConflict))
+function clearance(dx: number, dz: number, halfX: number, halfZ: number) {
+  return Math.hypot(Math.max(0, Math.abs(dx) - halfX), Math.max(0, Math.abs(dz) - halfZ))
 }
 
 export function step(previous: State, input: Input, useRapier = true, detectClosePass = useRapier): State {
@@ -116,10 +116,12 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
   const route = control === 'priority-road' ? priorityRoad : undefined
   let collision = false
   const traffic = previous.traffic.map((car, index) => {
-    const inPath = Math.abs(z - car.z) < halfConflict
-    const gap = (previous.x - car.x) * car.direction - halfConflict
+    const halfX = car.ambulance ? ambulanceBody.y + 0.9 : halfConflict
+    const halfZ = car.ambulance ? ambulanceBody.x + halfLength : halfConflict
+    const inPath = Math.abs(z - car.z) < halfZ
+    const gap = (previous.x - car.x) * car.direction - halfX
     const stoppingDistance = car.speed ** 2 / (2 * deceleration)
-    const timeToClear = speed > 0 ? (z - car.z + halfConflict) / speed : Infinity
+    const timeToClear = speed > 0 ? (z - car.z + halfZ) / speed : Infinity
     const timeToArrive = car.speed > 0 ? gap / car.speed : Infinity
     const needsIntervention = gap <= stoppingDistance + 1.5 && timeToClear >= timeToArrive
     const yielding = inPath && gap >= 0 && (car.yielding || needsIntervention)
@@ -162,18 +164,20 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
     const side = car.direction < 0 ? 'right' : 'left'
     const junction = crossing ?? junctionNetwork
     const lane = junction.incoming.get(car.laneFrom)!
-    if (yielding && !lights && crossing?.code !== 'B1' && yieldsTo(junction.player, lane, crossing ? 'equal' : control)) {
+    if (yielding && car.ambulance) record('emergencyYield',side)
+    else if (yielding && !lights && crossing?.code !== 'B1' && yieldsTo(junction.player, lane, crossing ? 'equal' : control)) {
       record(crossing ? 'priorityEnd' : 'yield', side, car.id ?? index)
     }
     const contact = useRapier
-      ? rapierContact({ x: previous.x, z, heading: previous.heading }, x, car.z, 'car', car.direction * Math.PI / 2)
-      : inPath && Math.abs(x - previous.x) < halfConflict
+      ? rapierContact({ x: previous.x, z, heading: previous.heading }, x, car.z, car.ambulance ? 'ambulance' : 'car', car.direction * Math.PI / 2)
+      : inPath && Math.abs(x - previous.x) < halfX
     if (contact) {
-      record('collision', side, car.id ?? index)
+      if (car.ambulance) record('emergencyContact',side)
+      else record('collision', side, car.id ?? index)
       collision = true
     } else if (detectClosePass && previous.speed * 3.6 >= junctionFile.triggers.nearMissSpeedKmh) {
-      const gap = clearance(previous.x - car.x, previous.z - car.z)
-      if (gap > 0 && gap <= junctionFile.triggers.nearMissClearance && clearance(previous.x - x, z - car.z) > gap) {
+      const gap = clearance(previous.x - car.x, previous.z - car.z, halfX, halfZ)
+      if (gap > 0 && gap <= junctionFile.triggers.nearMissClearance && clearance(previous.x - x, z - car.z, halfX, halfZ) > gap) {
         record('nearMiss', side, car.id ?? index, { gap, speedKmh: previous.speed * 3.6 })
       }
     }

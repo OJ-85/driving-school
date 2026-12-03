@@ -8,6 +8,7 @@ import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad,
 import { HZ, junctions, lightsAt, lineZ, type Input } from './sim/intersection'
 import { lightLabels } from './sim/traffic-lights'
 import { junctionWinter, leftViewBlocked } from './content/winter-junction'
+import { ambulanceCleared } from './sim/emergency-vehicle'
 import { tramCleared, tramEntering } from './sim/tram'
 import { priorityRoad } from './content/priority-road'
 import { viewObscured } from './sim/condensation'
@@ -151,7 +152,7 @@ export async function enableDeveloperView() {
   const { createDeveloperView } = await import('./view/developer-view')
   developerView = createDeveloperView(() => { dirty = true })
 }
-const review = createReview(() => { dirty = true }, sound.activate, sound.horn)
+const review = createReview(() => { dirty = true }, sound.activate, sound.horn, sound.siren)
 let archived: { id: string, previous: 'ready' | 'result' } | undefined
 const history = createDriveHistory((record, report, tick) => {
   if (mode !== 'ready' && mode !== 'result') return
@@ -616,6 +617,13 @@ function drivingCue(s: Session) {
   if (s.world === 'bus-stop') return busCues[s.phase]
   if (s.world === 'lane-change') return laneChangeCue(s, controls.label)
   if (s.world === 'crossing') return crossingCue(s)
+  const ambulance = s.traffic.find(actor => actor.ambulance)
+  if (ambulance) {
+    if (ambulanceCleared(ambulance,s.x)) return 'Ambulanssi ohitti ajolinjasi. Tarkista muu liikenne ja jatka turvallisesti.'
+    if (ambulance.yielding) return 'Ambulanssi jarruttaa. Vapauta sen ajolinja turvallisesti.'
+    const side = ambulance.direction > 0 ? 'vasemmalta' : 'oikealta'
+    return 'Hälytysääni ja sinivalot ' + side + '. Anna ambulanssille esteetön kulku.'
+  }
   if (s.tram) {
     if (tramCleared(s.tram,s.x)) return 'Vaunun perä on ohittanut ajolinjasi. Tarkista risteys ja jatka suoraan.'
     if (s.tram.yielding) return 'Raitiovaunu jarruttaa. Vapauta kiskot turvallisesti.'
@@ -805,7 +813,7 @@ function frame(time: number) {
       }
       accumulator -= 1 / HZ
     }
-    if (state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted' || !exam && (state.world !== 'street' || state.turner || state.tram || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) el('description').textContent = drivingCue(state)
+    if (state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted' || !exam && (state.world !== 'street' || state.traffic.some(a => a.ambulance) || state.turner || state.tram || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) el('description').textContent = drivingCue(state)
     dirty = true
     if (state.outcome === 'driving') {
       const instructor = exam ? undefined : renderInstructor(state, path.lessonNumber)
