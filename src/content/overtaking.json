@@ -5,6 +5,7 @@
     "street": "Peltotie",
     "roadHalfWidth": 3.85,
     "pavementWidth": 1,
+    "restArea": { "southZ": 2, "northZ": -78, "width": 5.2 },
     "southZ": 350,
     "northZ": -1100,
     "limit": 80
@@ -70,6 +71,29 @@
         "Liikennetilanteiden ennakointi ja hallinta": "Sovitit oman nopeutesi edellä ajavan jarrutukseen ja säilytit turvavälin."
       }
     },
+    "phone": {
+      "id": "peltotie-phone", "title": "Puhelin soi Peltotiellä",
+      "brief": "Puhelimeen saapuu viesti kesken ajon. Päätä, miten toimit, ja seuraa edellä ajavan auton nopeutta.",
+      "solid": true, "distraction": { "kind": "phone", "afterSeconds": 2.5 },
+      "hardBrake": { "afterSeconds": 4, "deceleration": 7, "holdSeconds": 2.5, "finishZ": -145 },
+      "traffic": [{ "kind": "lead", "z": -12, "speed": 14, "spread": 3 }, { "kind": "oncoming", "z": -180, "speed": 19, "spread": 6 }],
+      "goals": { "Oman toiminnan hallinta": "Jätit puhelimen sivuun ajon aikana.", "Liikennetilanteiden ennakointi ja hallinta": "Säilytit turvavälin edellä ajavan jarruttaessa." }
+    },
+    "passenger": {
+      "id": "peltotie-passenger", "title": "Matkustaja pyytää huomiota",
+      "brief": "Matkustaja haluaa näyttää sinulle kutsukortin. Sovita toimintasi liikennetilanteeseen ja pidä turvaväli.",
+      "solid": true, "distraction": { "kind": "passenger", "afterSeconds": 2.5 },
+      "hardBrake": { "afterSeconds": 4, "deceleration": 7, "holdSeconds": 2.5, "finishZ": -145 },
+      "traffic": [{ "kind": "lead", "z": -12, "speed": 14, "spread": 3 }, { "kind": "oncoming", "z": -180, "speed": 19, "spread": 6 }],
+      "goals": { "Oman toiminnan hallinta": "Siirsit kutsun lukemisen tauolle.", "Liikennetilanteiden ennakointi ja hallinta": "Säilytit turvavälin edellä ajavan jarruttaessa." }
+    },
+    "fatigue": {
+      "id": "peltotie-fatigue", "title": "Väsymys maantiellä",
+      "brief": "Ajat Peltotietä pitkän päivän päätteeksi. Tunnista väsymyksen merkit. Oikealla on P-merkillä osoitettu levähdyspaikka.",
+      "solid": true, "distraction": { "kind": "fatigue", "afterSeconds": 1.5 },
+      "traffic": [{ "kind": "lead", "z": -54, "speed": 14, "spread": 3 }, { "kind": "oncoming", "z": -180, "speed": 19, "spread": 6 }],
+      "goals": { "Oman toiminnan hallinta": "Tunnistit väsymyksen ja pysäköit levähdyspaikalle." }
+    },
     "pass": {
       "id": "koivula-overtaking-pass",
       "title": "Ohitus maantiellä",
@@ -100,6 +124,10 @@
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "sourceChecked": "2026-12-03",
   "rules": {
+    "phone": { "title": "Käytit puhelinta kädessä ajon aikana", "tip": "Jätä viesti odottamaan turvallista pysäköintipaikkaa.", "area": "Oman toiminnan hallinta", "severity": "vakava virhe", "section": "98 §" },
+    "passenger": { "title": "Luit matkustajan kutsua ajon aikana", "tip": "Pyydä matkustajaa näyttämään kutsu tauolla ja seuraa liikennettä.", "area": "Oman toiminnan hallinta", "severity": "virhe", "section": "3 § ja harjoituksen havainnointitavoite" },
+    "restSignal": { "title": "Suuntamerkki puuttui levähdyspaikalle siirryttäessä", "tip": "Näytä oikeaa vilkkua ennen siirtymistä sivuun.", "area": "Muiden huomioiminen", "severity": "virhe", "section": "48 §" },
+    "fatigue": { "title": "Jatkoit ajoa väsyneenä levähdyspaikan ohi", "tip": "Tunnista toistuva haukottelu ja silmien painuminen. Pysäköi turvalliseen paikkaan lepäämään.", "area": "Oman toiminnan hallinta", "severity": "vaaratilanne", "section": "17 §" },
     "following": {
       "title": "Turvaväli edellä ajavaan jäi lyhyeksi",
       "tip": "Sovita nopeus edellä ajavaan ja jätä tilaa jarruttamiseen.",

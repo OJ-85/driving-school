@@ -12,7 +12,7 @@ import { lightLabels, protectedTurnLights } from '../sim/traffic-lights'
 import type { CycleTurnState } from '../sim/cycle-turn'
 import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } from '../sim/crossing'
 import type { DepartureState } from '../sim/departure'
-import { overtakingSteering,type OvertakingState } from '../sim/overtaking'
+import { overtaking, overtakingSteering,type OvertakingState } from '../sim/overtaking'
 import { ruralEntry, ruralEntrySteering, type RuralEntryState } from '../sim/rural-entry'
 import { parkingPosition, type ParkingState } from '../sim/parking'
 import { changeSteering, laneChange, type LaneChangeState } from '../sim/lane-change'
@@ -195,6 +195,12 @@ export function junctionLesson(state: State) {
 }
 
 export function overtakingCue(s:OvertakingState,key:KeyLabel = defaultLabel) {
+  const d = s.distraction
+  if (d?.kind==='fatigue' && s.tick>=d.cueTick) {
+    if (s.x>overtaking.map.roadHalfWidth+1) return 'Pysäytä auto levähdyspaikalle ja valitse P ('+key('park')+').'
+    return 'Näytä oikeaa vilkkua ('+key('signalRight')+'), hidasta ja ohjaa oikealle P-merkin kohdalla.'
+  }
+  if (d?.engagedAt != null && d.returnedAt===null) return 'Huomiosi on ohjaamossa. Voit palauttaa katseen tielle.'
   const steer=overtakingSteering(s)
   const hint=steer<0 ? `Ohjaa vasemmalle (${key('steerLeft')}).` : steer>0 ? `Ohjaa oikealle (${key('steerRight')}).` : 'Pidä pyörät suorassa.'
   if (s.hardBrake) {

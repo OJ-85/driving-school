@@ -208,6 +208,14 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #lesson-picker,#exercise-picker,#exam-format-picker{margin-bottom:1.4rem}
 #exercise-picker label{font-size:.875rem;font-weight:650}
 #exercise-filters{margin-bottom:.8rem}
+#attention-panel{position:absolute;z-index:4;top:4.7rem;right:.8rem;max-width:min(23rem,calc(100% - 1.6rem));padding:.7rem .85rem;border-radius:.5rem;background:#fff9e9;box-shadow:0 2px 12px #17272344;color:#24342d}
+#attention-panel p{margin:0 0 .4rem;font-weight:600}
+#attention-panel button{margin:.15rem .15rem .05rem 0;font-size:.85rem}
+#attention-panel.reading{top:50%;right:12%;transform:translateY(-50%);padding:1.4rem;background:#fff8df;border:2px solid #d6bc84}
+#attention-panel.reading:not(.phone) p{font-family:Georgia,serif;font-size:1.15rem;line-height:1.5}
+#attention-panel.reading.phone{right:50%;transform:translate(50%,-50%);width:min(13.5rem,80%);box-sizing:border-box;padding:2.8rem .85rem 1.4rem;border:.36rem solid #34413f;border-radius:1.35rem;background:#e7f2ef;box-shadow:0 .5rem 1.5rem #18272355}
+#attention-panel.reading.phone::before{content:"";position:absolute;top:.55rem;left:40%;width:20%;height:.28rem;background:#34413f;border-radius:1rem}
+#attention-panel.reading.phone p{background:#fff;border-radius:.65rem .65rem .65rem .15rem;padding:.65rem;font-weight:500}
 #assist-options{margin:.65rem 0 0;padding:.6rem .8rem;border:1px solid #bac8b8;border-radius:.35rem}
 #assist-options label{display:flex;align-items:center;gap:.45rem;margin:.3rem 0}
 #assist-options input{width:auto}

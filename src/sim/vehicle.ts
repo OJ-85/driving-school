@@ -17,6 +17,7 @@ export interface Input extends FogLights {
   demister?: boolean
   wipers?: boolean
   highBeam?: boolean
+  attention?: 'engage' | 'defer' | 'return'
   spotHazard?: boolean
   cabin?: CabinAction
   gas: boolean | number
