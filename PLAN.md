@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Opetuspolun eteneminen ja tunnin ohitus (9.7).** Tunnit avautuvat järjestyksessä. Oppija voi suorittaa edellisen tunnin tai ohittaa sen ja palata puuttuviin tehtäviin myöhemmin. Valikko erottaa lukitut, ohitetut ja suoritetut tunnit. Ohitus säilyy selaimessa omana merkintänään. Aiemmassa versiossa aloitetut tunnit ja niiden tehtäväsuoritukset ovat edelleen käytettävissä.
+
 **Suojateiden ja käännösten riskientunnistus (osa 13.3, 14.4 ja 14.6).** Neljä uutta ohjaamoklippiä käsittelee hämärässä suojatielle astuvaa jalankulkijaa, pakettiauton takaa paljastuvaa kulkijaa, oikealle kääntyvän auton vierellä ajavaa pyöräilijää ja vasemmalle kääntyvän kohtaamaa toista vastaantulijaa. Jokaisessa voi ajoittaa ohjeessa pyydetyn havainnon sekä vastata tilanteesta tehtyyn teoriakysymykseen. Riskikysymyksiä on 7 tavoitellusta 50:stä. Havaintoikkunat ovat pelin harjoitusarvoja. Liikenneopettajan tarkistus on avoin.
 
 **Liikennetilannekuvat (osa 14.3).** Kuvapankissa on 15 kysymystä tavoitellusta 500:sta. Kuvat on tallennettu simulaattorin ohjaamosta. Oppija tulkitsee esimerkiksi risteyksen pysäytysviivaa, sivupeilissä näkyvää pyöräilijää ja kavennetun kadun kohtaamismerkkejä. Jokaisella kuvalla on tekstivastine ja yhteys samaan ajoharjoitukseen. Liikenneopettajan sisällöntarkistus on avoin.

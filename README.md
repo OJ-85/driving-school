@@ -58,7 +58,9 @@ Ajon päätyttyä voit avata oman uusintasi, vaihtaa yläkuvan ja ohjaamon väli
 
 **Opetuspolku** alkaa harjoitusradalta. Tunnilla 1 säädät istuimen, suljet oven, kiinnität vyön ja tarkistat kolme peiliä. Tunnilla 2 lähdet liikkeelle ja pysäytät auton ruutuun. Tunnilla 3 ohjaat kahden kartioportin läpi ja suoristat auton. Tunnilla 4 tarkistat tilan takana ja peruutat ruutuun. Tunnit 5–8 vievät asuntoalueen risteyksiin, suojateille ja kiertoliittymään.
 
-Valitse oppitunti, lue tavoite ja tee sen tehtävät järjestyksessä. Loppuun tehty suoritus ilman kirjattuja virheitä avaa seuraavan tehtävän. Virheen voi katsoa uusintana ja tehtävän tehdä uudelleen. Peli tallentaa läpäistyt tehtävät tämän selaimen IndexedDB-tietokantaan. Kun palaat opetuspolulle, se avaa ensimmäisen keskeneräisen tunnin. Tuntivalikosta voi myös kerrata jo suoritetun tunnin.
+Lue oppitunnin tavoite ja tee sen tehtävät järjestyksessä. Virheettömästi loppuun ajettu tehtävä avaa seuraavan tehtävän. Tunnin viimeinen suoritus avaa seuraavan tunnin. Virheen voi katsoa uusintana ja tehtävän tehdä uudelleen.
+
+Voit myös valita tehtäväluettelon alta **Ohita tämä tunti** ja vahvistaa tuntinumeron. Tällöin seuraava tunti avautuu ja ohitettu tunti säilyy valikossa keskeneräisine tehtävineen. Selain muistaa sekä suoritukset että ohitukset. Kun avaat opetuspolun uudelleen, jatkat ensimmäiseltä avoimelta, ohittamattomalta tunnilta. Jos jäljellä on pelkästään ohitettuja tunteja, polku avaa niistä ensimmäisen.
 
 Ohjaamossa on kolme reaaliaikaista peiliä. Pidä painettuna näppäintä 1, 2 tai 3 tarkistaaksesi vasemman sivupeilin, taustapeilin tai oikean sivupeilin. Q ja E näyttävät näkymän olan yli. Uusinnan katsehavaintovalikko siirtää suoraan tallennettuun tarkistukseen. Peilien kevyt asetus puolittaa kuvien leveyden ja päivitystiheyden.
 

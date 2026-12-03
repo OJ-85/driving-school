@@ -63,7 +63,11 @@ async root => {
     await page.locator('#rule-events').getByText('Pysähtynyt auto ohitettiin', { exact: false }).first().waitFor()
     await choose('all')
     await button('Opetuspolku').click()
-    await page.getByLabel('Valitse oppitunti').selectOption('5')
+    for (let n=1; n<5; n++) {
+      await page.locator('#lesson-skip summary').click()
+      await button('Ohita tunti ' + n).click()
+      await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1), n)
+    }
     await button('Aloita tehtävä').click()
     await page.keyboard.down('ArrowUp')
     await note.filter({ hasText: 'Sivukatujen tarkistus jäi kesken' }).waitFor()
