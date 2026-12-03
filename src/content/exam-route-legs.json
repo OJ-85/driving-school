@@ -1,0 +1,108 @@
+[
+  {
+    "from": "harju", "to": "mylly", "length": 9200,
+    "sections": [
+      {"at":0,"name":"Harjuntie","limit":80},
+      {"at":5350,"name":"Kylätie","limit":60},
+      {"at":6820,"name":"Kylätie","limit":50}
+    ],
+    "bends": [
+      {"at":350,"length":650,"degrees":32},
+      {"at":1720,"length":520,"degrees":-43},
+      {"at":3100,"length":770,"degrees":42},
+      {"at":4800,"length":550,"degrees":-24},
+      {"at":6150,"length":340,"degrees":-26},
+      {"at":7450,"length":250,"degrees":27}
+    ]
+  },
+  {
+    "from": "harju", "to": "mylly", "length": 9400,
+    "sections": [
+      {"at":0,"name":"Harjuntie","limit":80},
+      {"at":4800,"name":"Asematie","limit":60},
+      {"at":6900,"name":"Asematie","limit":50}
+    ],
+    "bends": [
+      {"at":430,"length":700,"degrees":-35},
+      {"at":1850,"length":640,"degrees":45},
+      {"at":3480,"length":950,"degrees":-39},
+      {"at":5800,"length":750,"degrees":31},
+      {"at":7990,"length":510,"degrees":24}
+    ]
+  },
+  {
+    "from": "mylly", "to": "niemi", "length": 11900,
+    "sections": [
+      {"at":0,"name":"Metsätaival","limit":80},
+      {"at":9680,"name":"Siltatie","limit":60}
+    ],
+    "bends": [
+      {"at":250,"length":960,"degrees":39},
+      {"at":1950,"length":670,"degrees":-57},
+      {"at":4100,"length":1150,"degrees":40},
+      {"at":5700,"length":600,"degrees":-47},
+      {"at":7450,"length":780,"degrees":23},
+      {"at":9000,"length":730,"degrees":37},
+      {"at":10400,"length":460,"degrees":-27}
+    ]
+  },
+  {
+    "from": "mylly", "to": "niemi", "length": 12050,
+    "sections": [
+      {"at":0,"name":"Suotie","limit":80},
+      {"at":9300,"name":"Pajatie","limit":60}
+    ],
+    "bends": [
+      {"at":410,"length":890,"degrees":-38},
+      {"at":2000,"length":1100,"degrees":45},
+      {"at":4520,"length":730,"degrees":-32},
+      {"at":6070,"length":880,"degrees":43},
+      {"at":8420,"length":920,"degrees":-51},
+      {"at":10600,"length":650,"degrees":40}
+    ]
+  },
+  {
+    "from": "mylly", "to": "niemi", "length": 1800,
+    "sections": [
+      {"at":0,"name":"Oikotie","limit":50}
+    ],
+    "bends": [
+      {"at":440,"length":520,"degrees":-22}
+    ]
+  },
+  {
+    "from": "niemi", "to": "jarvi", "length": 15100,
+    "sections": [
+      {"at":0,"name":"Seläntie","limit":80},
+      {"at":8600,"name":"Rantatie","limit":60},
+      {"at":11300,"name":"Järvitie","limit":80}
+    ],
+    "bends": [
+      {"at":600,"length":1250,"degrees":-36},
+      {"at":2600,"length":780,"degrees":45},
+      {"at":4200,"length":950,"degrees":-39},
+      {"at":6400,"length":760,"degrees":36},
+      {"at":8300,"length":550,"degrees":-28},
+      {"at":9500,"length":480,"degrees":32},
+      {"at":11400,"length":600,"degrees":-24},
+      {"at":13300,"length":500,"degrees":18}
+    ]
+  },
+  {
+    "from": "niemi", "to": "jarvi", "length": 15200,
+    "sections": [
+      {"at":0,"name":"Niemenraitti","limit":80},
+      {"at":8300,"name":"Laaksontie","limit":60},
+      {"at":11800,"name":"Järvitie","limit":80}
+    ],
+    "bends": [
+      {"at":800,"length":920,"degrees":41},
+      {"at":3020,"length":790,"degrees":-48},
+      {"at":5140,"length":1050,"degrees":38},
+      {"at":7250,"length":760,"degrees":-29},
+      {"at":9430,"length":980,"degrees":42},
+      {"at":11200,"length":570,"degrees":-31},
+      {"at":13500,"length":920,"degrees":-22}
+    ]
+  }
+]

@@ -182,6 +182,23 @@
         "Liikennetilanteiden ennakointi ja hallinta": "Sovitit nopeuden kylien rajoituksiin.",
         "Muiden huomioiminen": "Kohtasit vastaantulijat omalla kaistalla."
       }
+    },
+    "generated": {
+      "id": "koivula-rural-tour-generated-v1",
+      "title": "Harjuntieltä Järvitielle",
+      "brief": "Aja maantietä Järvitielle. Seuraa nopeusrajoituksia kylien kohdalla ja pidä kaarteissa oma ajolinja.",
+      "traffic": [
+        {
+          "kind": "oncoming",
+          "speed": 20.4,
+          "spacingSeconds": 33
+        }
+      ],
+      "goals": {
+        "Ajoneuvon käsittely": "Säilytit ajolinjan mutkaisella maantiellä.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Sovitit nopeuden kylien rajoituksiin.",
+        "Muiden huomioiminen": "Kohtasit vastaantulijat omalla kaistalla."
+      }
     }
   },
   "voice": {

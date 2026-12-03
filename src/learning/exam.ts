@@ -1,5 +1,6 @@
 import { areas, assess, examFailure, type Area, type Grade } from './assessment'
 import { newReportId, newestFirst } from './history'
+import { generatedRoads,ruralRouteIndex } from '../content/generated-exam-roads'
 import { drills } from '../sim/practice'
 import { examVariants } from '../content/exam-scenarios'
 import { activeExam, roadScenarios, steeredFiles } from '../content/road-scenarios'
@@ -24,9 +25,28 @@ export const examPlans={
   full:[examStages[0],...drivingTasks.map(v=>({id:v.id,title:v.title,instruction:v.brief})),examStages[1]],
 }
 
+export function examStagesFor(kind:ExamKind,seed?:number) {
+  if(kind!=='full' || seed===undefined) return examPlans[kind]
+  const choices=Math.floor((seed>>>0)/generatedRoads.length)
+  const entry=steeredFiles['rural-entry'].scenarios, signs=steeredFiles.signposted.scenarios, parking=steeredFiles.parking.scenarios
+  const tasks=[choices&1 ? entry.left : entry.right,steeredFiles['rural-tour'].scenarios.generated,
+    choices&2 ? signs.koskela : signs.rantala,choices&4 ? parking.angled : parking.square]
+  return [examStages[0],...tasks.map(v=>({id:v.id,title:v.title,instruction:v.brief})),examStages[1]]
+}
+
+export function examRoadDescription(seed:number) {
+  const road=generatedRoads[ruralRouteIndex(seed)]
+  return road.itinerary+' · '+(road.finishDistance/1000).toLocaleString('fi',{maximumFractionDigits:2})+' km'
+}
+
+export function nextExamSeed(previous?:number) {
+  const candidate=crypto.getRandomValues(new Uint32Array(1))[0]
+  return previous!==undefined && ruralRouteIndex(candidate)===ruralRouteIndex(previous) ? (candidate+1)>>>0 : candidate
+}
+
 export function examStageTitle(id: string) {
   const variant = roadScenarios.examById.get(id)
-  return variant !== undefined ? examVariants[variant].title : examPlans.full.find(stage => stage.id === id)?.title
+  return variant !== undefined ? examVariants[variant].title : roadScenarios.steeredById.get(id)?.variant.title ?? examPlans.full.find(stage => stage.id === id)?.title
 }
 
 export interface ExamStageResult {
@@ -42,7 +62,7 @@ export function finishExamStage(state:Session,record:Recording):ExamStageResult 
   return {assessment:assess(state),outcome:state.outcome,record,...(missedDirection && {missedDirection:true})}
 }
 
-export function examVerdict(stages: readonly ExamStageResult[],kind:ExamKind='short') {
+export function examVerdict(stages: readonly ExamStageResult[],kind:ExamKind='short',seed?:number) {
   const scores = areas.map(area => {
     let grade: Grade | null = null
     for (const stage of stages) {
@@ -56,8 +76,9 @@ export function examVerdict(stages: readonly ExamStageResult[],kind:ExamKind='sh
   const reason = examFailure(scores.map(row => row.grade), danger, stages.some(stage => stage.outcome === 'collision'))
     ?? (unfinished ? 'Annettu tehtävä jäi kesken.' : null)
   const interrupted = danger || unfinished
-  const plan=examPlans[kind]
-  const drovePlan=stages.length===plan.length && stages.every((stage,i)=>stage.record.scenarioId===plan[i].id)
+  const plan=examStagesFor(kind,seed)
+  const drovePlan=stages.length===plan.length && stages.every((stage,i)=>stage.record.scenarioId===plan[i].id &&
+    (stage.record.scenarioId!==steeredFiles['rural-tour'].scenarios.generated.id || stage.record.seed===seed))
   return { scores, reason, complete: interrupted || drovePlan }
 }
 
@@ -65,6 +86,7 @@ export type SelfAssessment = ReadonlyMap<Area, Grade | null>
 export interface ExamAttempt {
   kind?: ExamKind // Attempts saved before the full exam are short exams.
   id: string
+  route?: { seed:number, description:string }
   endedAt: number
   ticks: number
   scores: ReturnType<typeof examVerdict>['scores']
@@ -72,10 +94,11 @@ export interface ExamAttempt {
   answers?: SelfAssessment
 }
 
-export function examAttempt(stages: readonly ExamStageResult[],kind:ExamKind='short'): ExamAttempt {
-  const { scores, reason, complete } = examVerdict(stages,kind)
+export function examAttempt(stages: readonly ExamStageResult[],kind:ExamKind='short',seed?:number): ExamAttempt {
+  const { scores, reason, complete } = examVerdict(stages,kind,seed)
   if (!complete) throw new Error('Koeajo on kesken.')
-  return { kind, id: newReportId(), endedAt: Date.now(), scores, reason,
+  const route=kind==='full' && seed!==undefined ? {seed,description:examRoadDescription(seed)+' · '+examStagesFor(kind,seed)[3].title} : undefined
+  return { kind,...(route && {route}), id: newReportId(), endedAt: Date.now(), scores, reason,
     ticks: stages.reduce((total, stage) => total + stage.record.inputs.length, 0) }
 }
 

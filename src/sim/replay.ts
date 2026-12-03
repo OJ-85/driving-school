@@ -60,7 +60,7 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
   const steered = roadScenarios.steeredById.get(id)
   switch (steered?.world) {
     case 'departure': return startDeparture(steered.variant)
-    case 'rural-tour': return startRuralTour(seed)
+    case 'rural-tour': return startRuralTour(seed,id)
     case 'signposted': return startSignposted(steered.variant)
     case 'overtaking': return startOvertaking(seed,steered.variant)
     case 'rural-entry': return startRuralEntry(seed,steered.variant)

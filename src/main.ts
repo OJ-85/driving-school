@@ -2,7 +2,7 @@ import './style.css'
 import { createSignLibrary } from './view/sign-library'
 import { createTheoryPractice } from './view/theory-practice'
 import { signImages } from './view/traffic-sign'
-import { ruralTour, ruralTourCue, ruralSection } from './sim/rural-tour'
+import { ruralRoad, ruralTour, ruralTourCue } from './sim/rural-tour'
 import { currentSignedStreet, signedDriveCue } from './sim/signposted'
 import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, roundaboutNetwork, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lightsAt, lineZ, type Input } from './sim/intersection'
@@ -44,7 +44,7 @@ import { eventsFor } from './learning/assessment'
 import { roadCue } from './sim/exam-route'
 import { route, streetIndex } from './sim/exam-road'
 import { examRoadLesson } from './view/exercises'
-import { examAttempt, examNames, examPlans, examRoute, finishExamStage, type ExamKind, examStageTitle, examVerdict, type ExamAttempt, type ExamStageResult } from './learning/exam'
+import { examAttempt, examNames, examStagesFor, examRoadDescription, nextExamSeed, examRoute, finishExamStage, type ExamKind, examStageTitle, examVerdict, type ExamAttempt, type ExamStageResult } from './learning/exam'
 import { createSelfAssessment, showExamReport } from './view/exam'
 
 const el = (id: string) => document.getElementById(id)!
@@ -88,6 +88,8 @@ const picker = createScenarioPicker(exercise, () => { resetDrive(); show('ready'
 let state = startSession(exercise.value)
 const examFormat=el('exam-format') as HTMLSelectElement
 let examKind:ExamKind='short'
+let examSeed:number|undefined
+function chooseExamRoute() {examSeed=examKind==='full' ? nextExamSeed(examSeed) : undefined}
 let exam: ExamStageResult[] | undefined
 let currentAttempt: ExamAttempt | undefined
 const examHistory = createExamHistory()
@@ -269,6 +271,7 @@ function show(next: Mode, preloadPhysics = true) {
   }
   el('exam-itinerary').hidden = !(exam && !archived && next === 'ready' && !exam.length)
   el('exam-format-picker').hidden=el('exam-itinerary').hidden
+  el('change-exam-route').hidden=el('exam-itinerary').hidden || examKind!=='full'
   el('exam-mode').setAttribute('aria-pressed', String(!!exam))
   el('exam-report').hidden = !exam || next !== 'result'
   if (exam && !archived) renderExam(next, exam)
@@ -276,7 +279,7 @@ function show(next: Mode, preloadPhysics = true) {
 }
 
 function renderExam(next: Mode, stages: ExamStageResult[]) {
-  const examStages=examPlans[examKind]
+  const examStages=examStagesFor(examKind,examSeed)
   const stage = examStages[Math.min(stages.length, examStages.length - 1)]
   el('solo-mode').setAttribute('aria-pressed', 'false')
   el('open-history').hidden = !(next === 'result' || next === 'ready' && !stages.length)
@@ -303,9 +306,9 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
   } else if (next === 'ready' && !stages.length) {
     el('details').hidden = true
     el('title').textContent = examNames[examKind]
-    el('description').textContent = examKind==='full' ? 'Tarkasta auto, liity Harjuntielle ja aja maantien kautta Rantalaan opasteiden mukaan. Pysäköi etuperin ja aja Koivulan asuntoalueen kautta varikolle, jossa peruutat ruutuun. Koe kestää noin 45 minuuttia. Saat yhteisen palautteen lopuksi.' : examRoute.overview.replace('{distance}', (route.finish/1000).toLocaleString('fi',{maximumFractionDigits:1}))
+    el('description').textContent = examKind==='full' ? 'Tarkasta auto, liity Harjuntielle ja aja maantien kautta opasteiden osoittamaan määränpäähän. Pysäköi etuperin ja aja Koivulan asuntoalueen kautta varikolle, jossa peruutat ruutuun. Koe kestää noin 45 minuuttia. Saat yhteisen palautteen lopuksi.' : examRoute.overview.replace('{distance}', (route.finish/1000).toLocaleString('fi',{maximumFractionDigits:1}))
     const stops = [...route.streets, {at:route.finish,name:'Varikon pysäytysruutu'}]
-    const itinerary=examKind==='full' ? examStages.map(s=>s.title) : stops.map(({at,name})=>name+' · '+(at/1000).toLocaleString('fi',{maximumFractionDigits:2})+' km')
+    const itinerary=examKind==='full' ? examStages.map((s,i)=>i===2 && examSeed!==undefined ? examRoadDescription(examSeed) : s.title) : stops.map(({at,name})=>name+' · '+(at/1000).toLocaleString('fi',{maximumFractionDigits:2})+' km')
     el('exam-itinerary').querySelector('summary')!.textContent=examKind==='full'?'Koeajon osuudet':'Reitti varikolle'
     el('exam-streets').replaceChildren(...itinerary.map(label => {
       const row = document.createElement('li')
@@ -321,23 +324,29 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
 }
 
 function resetDrive() {
-  const id = exam ? examPlans[examKind][exam.length].id : path.taskId ?? exercise.value
+  const id = exam ? examStagesFor(examKind,examSeed)[exam.length].id : path.taskId ?? exercise.value
   const choice = densityPicker.value
   const density = !exam && !path.taskId && hasAdjustableTraffic(id) && isTrafficDensity(choice) ? choice : undefined
   const speed = path.taskId ? path.entryKmh : Number(entryPicker.value)
   const entryKmh = !exam && roadScenarios.courseById.get(id)?.task === 'braking' && isEntrySpeed(speed) ? speed : undefined
-  recording = newRecording(undefined, id, density, entryKmh)
+  recording = newRecording(exam && id===ruralTour.scenarios.generated.id ? examSeed : undefined, id, density, entryKmh)
   state = startRecording(recording)
   developerView?.reset()
 }
 examFormat.addEventListener('change',()=>{
   if(!exam || exam.length || mode!=='ready') return
   examKind=examFormat.value==='full'?'full':'short'
+  chooseExamRoute()
   resetDrive();show('ready')
+})
+el('change-exam-route').addEventListener('click',()=>{
+  if(!exam || exam.length || mode!=='ready' || examKind!=='full') return
+  chooseExamRoute();resetDrive();show('ready')
 })
 el('exam-mode').addEventListener('click', () => {
   path.openStandalone()
   exam = []
+  chooseExamRoute()
   resetDrive()
   show('ready')
   primary.focus()
@@ -365,6 +374,7 @@ primary.addEventListener('click', async () => {
   else {
     if (mode === 'result' && exam) {
       exam = []
+      chooseExamRoute()
       resetDrive()
       show('ready')
       return
@@ -529,7 +539,7 @@ function streetAtCar(frame: Session) {
     case 'narrow-street': return narrowRoad.lane.street
     case 'school': return schoolRoad.lanes[schoolRoad.sectionAt(frame.z - 2.2)].street
     case 'departure': return departureRoad.lane.street
-    case 'rural-tour': return ruralTour.map.sections[ruralSection(frame.distance+2.2)]
+    case 'rural-tour': return ruralRoad(frame).sections[ruralRoad(frame).sectionAt(frame.distance+2.2)]
     case 'signposted': return currentSignedStreet(frame)
     case 'overtaking': return overtakingRoads.get(frame.scenarioId)!.lane.street
     case 'rural-entry': return frame.entered ? ruralEntryRoad.east.street : ruralEntryRoad.approach.street
@@ -624,8 +634,8 @@ function frame(time: number) {
     } else {
       if (exam) {
         exam.push(finishExamStage(state,recording))
-        if (examVerdict(exam,examKind).complete) {
-          currentAttempt = examAttempt(exam,examKind)
+        if (examVerdict(exam,examKind,examSeed).complete) {
+          currentAttempt = examAttempt(exam,examKind,examSeed)
           examHistory.record(currentAttempt)
           resetSelfAssessment()
           show('self-assessment')
