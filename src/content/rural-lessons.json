@@ -10,5 +10,11 @@
     "goal": "Pidä turvaväli, tunnista turvallinen ohitusmahdollisuus ja jätä tilaa vastaantulevalle sekä ohitetulle.",
     "summary": "Kohtasit liikenteen omalla kaistalla ja ohitit hitaamman auton vapaalla tieosuudella.",
     "tasks": ["koivula-overtaking-meet", "koivula-overtaking-pass"]
+  },
+  {
+    "number": 15, "title": "Itsenäinen ajo opasteiden mukaan",
+    "goal": "Lue maantien suunnistustaulut ja aja annettuun määränpäähän itsenäisesti.",
+    "summary": "Löysit Koskelaan ja Rantalaan Järvitien suunnistustaulujen avulla.",
+    "tasks": ["koivula-signposted-koskela", "koivula-signposted-rantala"]
   }
 ]

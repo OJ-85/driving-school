@@ -1,0 +1,205 @@
+{
+  "formatVersion": 1,
+  "map": {
+    "id": "koivula-signposted",
+    "street": "Järvitie",
+    "nodes": [
+      {
+        "id": "south",
+        "x": 0,
+        "z": 185
+      },
+      {
+        "id": "asema",
+        "x": 0,
+        "z": 0
+      },
+      {
+        "id": "kylat",
+        "x": 0,
+        "z": -136
+      },
+      {
+        "id": "kumpula",
+        "x": 145,
+        "z": 0
+      },
+      {
+        "id": "koskela",
+        "x": -155,
+        "z": -136
+      },
+      {
+        "id": "rantala",
+        "x": 155,
+        "z": -136
+      },
+      {
+        "id": "niemela",
+        "x": 0,
+        "z": -278
+      }
+    ],
+    "streets": [
+      {
+        "name": "Järvitie",
+        "nodes": [
+          "south",
+          "asema",
+          "kylat",
+          "niemela"
+        ],
+        "width": 9,
+        "limit": 60
+      },
+      {
+        "name": "Kummuntie",
+        "nodes": [
+          "asema",
+          "kumpula"
+        ],
+        "width": 9,
+        "limit": 60
+      },
+      {
+        "name": "Koskelantie",
+        "nodes": [
+          "kylat",
+          "koskela"
+        ],
+        "width": 9,
+        "limit": 60
+      },
+      {
+        "name": "Rantalantie",
+        "nodes": [
+          "kylat",
+          "rantala"
+        ],
+        "width": 9,
+        "limit": 60
+      }
+    ],
+    "boards": [
+      {
+        "at": "asema",
+        "from": "south",
+        "advance": 40,
+        "choices": [
+          {
+            "to": "kylat",
+            "destinations": [
+              "Koskela",
+              "Rantala"
+            ]
+          },
+          {
+            "to": "kumpula",
+            "destinations": [
+              "Kumpula"
+            ]
+          }
+        ]
+      },
+      {
+        "at": "kylat",
+        "from": "asema",
+        "advance": 45,
+        "choices": [
+          {
+            "to": "niemela",
+            "destinations": [
+              "Niemelä"
+            ]
+          },
+          {
+            "to": "koskela",
+            "destinations": [
+              "Koskela"
+            ]
+          },
+          {
+            "to": "rantala",
+            "destinations": [
+              "Rantala"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "weather": "summer-dry",
+  "seed": 85,
+  "spawn": {
+    "x": 2.25,
+    "z": 105,
+    "speed": 10
+  },
+  "triggers": {
+    "finishDistance": 40,
+    "timeLimitSeconds": 95
+  },
+  "scenarios": {
+    "koskela": {
+      "id": "koivula-signposted-koskela",
+      "title": "Opasteiden mukaan Koskelaan",
+      "brief": "Aja opasteiden mukaan Koskelaan. Valitse reitti itse ja sovita nopeus risteyksiin.",
+      "destination": "Koskela",
+      "traffic": [],
+      "goals": {
+        "Ajoneuvon käsittely": "Säilytit ajolinjan ja noudatit nopeusrajoitusta.",
+        "Oman toiminnan hallinta": "Löysit määränpään kahden opasteen avulla."
+      }
+    },
+    "rantala": {
+      "id": "koivula-signposted-rantala",
+      "title": "Opasteiden mukaan Rantalaan",
+      "brief": "Aja opasteiden mukaan Rantalaan. Valitse reitti itse ja sovita nopeus risteyksiin.",
+      "destination": "Rantala",
+      "traffic": [],
+      "goals": {
+        "Ajoneuvon käsittely": "Säilytit ajolinjan ja noudatit nopeusrajoitusta.",
+        "Oman toiminnan hallinta": "Löysit määränpään kahden opasteen avulla."
+      }
+    }
+  },
+  "rules": {
+    "direction": {
+      "title": "Valitsit toisen reitin",
+      "tip": "Vertaa määränpäätäsi suunnistustaulun paikannimiin ja suuntanuoliin.",
+      "area": "Oman toiminnan hallinta",
+      "severity": "huomio",
+      "section": "Harjoituksen reittivalinta"
+    },
+    "edge": {
+      "title": "Auto poistui ajoradalta",
+      "tip": "Hidasta ennen käännöstä ja pidä auto ajoradalla.",
+      "area": "Ajoneuvon käsittely",
+      "severity": "vakava virhe",
+      "section": "Harjoituksen ajorata"
+    },
+    "lane": {
+      "title": "Ajoit vastaantulevien kaistalle",
+      "tip": "Palaa käännöksestä oman ajosuuntasi kaistalle.",
+      "area": "Ajoneuvon käsittely",
+      "severity": "vakava virhe",
+      "section": "Tieliikennelaki 19 §"
+    },
+    "signal": {
+      "title": "Kääntymisen suuntamerkki puuttui",
+      "tip": "Näytä vilkkua ennen kääntymistä ja kääntymisen ajan.",
+      "area": "Muiden huomioiminen",
+      "severity": "virhe",
+      "section": "Tieliikennelaki 48 §"
+    },
+    "speed": {
+      "title": "Nopeusrajoitus ylittyi",
+      "tip": "Sovita nopeus Järvitien 60 km/h rajoitukseen.",
+      "area": "Ajoneuvon käsittely",
+      "severity": "virhe",
+      "section": "Harjoituksen nopeusrajoitus"
+    }
+  },
+  "source": "Tieliikennelaki 729/2018, liite 3.6 (opastusmerkit)",
+  "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+}
