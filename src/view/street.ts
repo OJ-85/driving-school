@@ -28,6 +28,7 @@ import { course, gateCones } from '../sim/practice'
 import { crossings } from '../sim/crossing'
 import { nightRoad } from '../sim/night-road'
 import { crossingTime } from '../content/crossing-road'
+import { createLowSun, lowSunDirection } from './low-sun'
 import { createRain } from './rain'
 import { createStreetLighting, streetLamps } from './street-lighting'
 import { axlePositions, bodyPoint, halfWheelTrack } from '../sim/vehicle'
@@ -757,6 +758,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   renderer.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene()
   const sun = new T.DirectionalLight()
+  let lowSun: ReturnType<typeof createLowSun> | undefined
   let shower: ReturnType<typeof createRain> | undefined
   let wetStreet: T.Group | undefined
   const lightStreet = createStreetLighting(scene,sun)
@@ -882,7 +884,14 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     }
     for (const [world,paint] of turnMarkings) paint.visible = version >= 7 && state.world === world
     if (examRoad) examRoad.group.visible = state.world === 'exam-road'
-    if (state.world === 'exam-road' || state.world === 'rural-tour' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'signposted') {
+    if (time === 'low-sun' && !lowSun) lowSun = createLowSun(scene)
+    if (lowSun) lowSun.sun.visible = time === 'low-sun'
+    if (time === 'low-sun' && lowSun) {
+      sun.target.position.set(state.x,0,state.z)
+      sun.position.copy(sun.target.position).addScaledVector(lowSunDirection,80)
+      const eye = bodyPoint(state,-0.34,-0.45)
+      lowSun.positionAt(eye.x,eye.z)
+    } else if (state.world === 'exam-road' || state.world === 'rural-tour' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'signposted') {
       sun.target.position.set(state.x, 0, state.z)
       sun.position.set(state.x - 35, 60, state.z - 26)
     } else {
@@ -1165,6 +1174,10 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     camera.updateProjectionMatrix()
     renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
+    if (lowSun?.sun.visible && view === 'driver' && state.world === 'crossing') {
+      const ground = crossingWorlds.get(crossings.scenarios[state.crossing].stoppedVan)!
+      lowSun.drawGlare(renderer,camera,ground,person)
+    }
     if (shower) shower.glass.visible = false
     if (view === 'driver') mirrors.draw(state, replay, headPose)
     else mirrors.hide()

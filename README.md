@@ -34,6 +34,8 @@ Avaa harjoitusvalinnasta **Riskiklipit**. Katso liikennetilanne kuljettajan paik
 
 Harjoituksessa **Kohtaaminen pimeällä maantiellä** vaihdat kauko- ja lähivaloja (H) ja ilmoitat pientareen jalankulkijasta (F). Molemmat näppäimet voi vaihtaa asetuksissa. Uusinnan havaintovalikko vie suoraan valojen vaihtoon tai jalankulkijan havaintohetkeen.
 
+Valitse **Suojatie vastavalossa**, jos haluat harjoitella jalankulkijan havaitsemista matalan auringon paistaessa ajosuuntaan. Ohjaamouusinta näyttää, miten häikäisy muuttui katseen mukana.
+
 Valitse **Suojatie hämärässä** tai **Suojatie pimeässä** ja vertaa samaa Koivukadun ylitystä päivänvalossa ajettavaan harjoitukseen. Katulamput valaisevat tien reunoja ja lähivalot seuraavat autoa. Uusinnassa voit tarkistaa, missä jalankulkija tuli näkyviin.
 
 Harjoituksessa **Kaarreajo polanneurissa** tien jäiset urat näkyvät ohjaamosta. Näyttö kertoo, kuinka monta rengasta on uran pohjalla. Valitse uusinnassa **Näytä urakosketuksen muutos** ja vertaa ajolinjaa samaan kaarteeseen tasaisella lumipinnalla.
