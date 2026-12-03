@@ -23,6 +23,17 @@ describe('timed hazard recognition',() => {
     expect(end.speed).toBe(0)
     expect(end.events).toEqual([])
   })
+  it('shows the unsignaled turn at its source tick, followed by a safe stop', () => {
+    const {before, at, end} = cueFrames('koivukatu-vilkuton')
+    if (before.world !== 'street' || at.world !== 'street' || end.world !== 'street') throw Error('Expected Koivukatu')
+    expect(before.turner?.heading).toBe(Math.PI)
+    expect(at.turner?.turnStartedAt).toBe(at.tick)
+    expect(at.turner!.heading).toBeLessThan(Math.PI)
+    expect(at.brake).toBe(0)
+    expect(end.speed).toBe(0)
+    expect(end.turner!.x).toBeGreaterThan(end.x + 3.2)
+    expect(end.events).toEqual([])
+  })
   it('places the brake-light cue at the first deceleration and records a safe response', () => {
     const {before, at, end} = cueFrames('peltotie-jarrutus-1')
     if (before.world !== 'overtaking' || at.world !== 'overtaking' || end.world !== 'overtaking') throw Error('Expected Peltotie')

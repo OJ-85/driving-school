@@ -132,6 +132,21 @@
         "Liikennetilanteiden ennakointi ja hallinta": "Sovitit ajosi etuajo-oikeuden muutokseen."
       }
     },
+    "unsignaledTurn": {
+      "id": "koivula-unsignaled-turn",
+      "title": "Vastaantulija kääntyy ilman vilkkua",
+      "brief": "Jatka Koivukatua suoraan. Seuraa vastaantulijan ajolinjaa ja sovita nopeutesi niin, että ehdit tarvittaessa pysähtyä.",
+      "control": "equal",
+      "traffic": [],
+      "turningCar": {"startZ": -17.5, "spread": 1.2, "speed": 5.7, "radius": 6},
+      "obstructed": false,
+      "checkBothSides": false,
+      "source": "Tieliikennelaki 729/2018, 4, 24 ja 48 §",
+      "sourceChecked": "2026-12-03",
+      "goals": {
+        "Liikennetilanteiden ennakointi ja hallinta": "Ylitit risteyksen turvallisesti vastaantulijan kääntyessä Lehmustielle."
+      }
+    },
     "empty": {
       "id": "koivula-empty",
       "title": "Tasa-arvoinen risteys ilman liikennettä",

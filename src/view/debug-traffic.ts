@@ -4,6 +4,7 @@ import { overtaking } from '../sim/overtaking'
 import { busCues } from '../sim/bus-stop'
 import type { Session } from '../sim/replay'
 import { HZ, bodyPoint } from '../sim/vehicle'
+import { turningCarPose } from '../sim/unsignaled-turn'
 import { circulatingPose } from '../sim/roundabout-road'
 import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
@@ -54,6 +55,11 @@ export function debugTraffic(s: Session) {
   }
   switch (s.world) {
     case 'street':
+      if (s.turner) {
+        const car = s.turner
+        const action = car.turnStartedAt === null ? 'Lähestyy risteystä' : car.heading > Math.PI / 2 ? 'Kääntyy ilman vilkkua' : 'Lehmustiellä'
+        add('Vastaantulija', action, {x:car.x,z:car.z}, [0.5, 1, 1.5, 2].map(t => turningCarPose(car.distance + t * car.speed, car.radius)))
+      }
       s.traffic.forEach((a,i) => {
         car('Risteävä auto ' + ((a.id ?? i)+1), a.x, a.z, a.direction, 0, a.speed, a.yielding || !!a.yieldingAtSign, a.following)
         if (a.id !== undefined) actors[i].number = a.id+1

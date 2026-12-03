@@ -133,6 +133,7 @@ const junctionLessons = Object.fromEntries(Object.entries(junctions).filter(([ke
   ...(data.control === 'priority-road' && {scene:'Lehmustien ja Pajukadun risteykset',finished:'Molemmat risteykset ylitetty'}),
   review: data.traffic.length ? 'Tarkastele lähestymistäsi ja risteävien autojen ajolinjoja.' : 'Tarkastele sivukatujen havaintoja ennen risteykseen ajoa.',
   other: data.traffic.length ? 'Risteävä liikenne' : '',
+  ...('turningCar' in data && {other:'Vastaantulija', review:'Vertaa vastaantulijan käännöksen alkua omaan jarrutukseesi.'}),
   ...(data.control === 'signals' && {kind:'Liikennevaloharjoitus',review:'Vertaa oman opastimen valoa auton sijaintiin pysäytysviivalla.'}),
 }]))
 export function crossingLesson(key: Crossing) {

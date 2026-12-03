@@ -615,6 +615,11 @@ function drivingCue(s: Session) {
   if (s.world === 'bus-stop') return busCues[s.phase]
   if (s.world === 'lane-change') return laneChangeCue(s, controls.label)
   if (s.world === 'crossing') return crossingCue(s)
+  if (s.turner) {
+    if (s.turner.turnStartedAt === null) return 'Vastaantulija lähestyy. Seuraa sen ajolinjaa.'
+    if (s.turner.x < s.x + 3.2) return 'Vastaantulija kääntyy ajolinjasi yli.'
+    return 'Vastaantulija jatkaa Lehmustielle. Varmista vapaa väli ja jatka suoraan.'
+  }
   const lights = lightsAt(s.junction, s.tick)
   if (lights) {
     const metres = Math.ceil(s.z - 2.2 - lineZ)
@@ -793,7 +798,7 @@ function frame(time: number) {
       }
       accumulator -= 1 / HZ
     }
-    if (state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted' || !exam && (state.world !== 'street' || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) el('description').textContent = drivingCue(state)
+    if (state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted' || !exam && (state.world !== 'street' || state.turner || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) el('description').textContent = drivingCue(state)
     dirty = true
     if (state.outcome === 'driving') {
       const instructor = exam ? undefined : renderInstructor(state, path.lessonNumber)

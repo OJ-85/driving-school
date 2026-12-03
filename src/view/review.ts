@@ -101,6 +101,10 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       : final.stoppedAtLine ? 'Pysähdyit viivan kohdalle ja ylitit risteyksen häiritsemättä liikennettä.'
       : 'Ylitit risteyksen sopivassa välissä. Risteävä liikenne pääsi jatkamaan esteettä.')
       : final.outcome === 'timeout' ? 'Risteyksen ylitys jäi kesken.' : 'Tarkastele tapahtumia ja auton sijaintia uusinnassa.'
+    if (final.turner) {
+      if (clean) el('feedback-body').textContent = 'Ylitit risteyksen turvallisesti. Vastaantulija kääntyi Lehmustielle ilman vilkkua.'
+      el('feedback-tip').textContent = 'Vasemmalle kääntyvän kuljettajan tulee näyttää suuntamerkki ja väistää vastaantulevaa liikennettä. Seuraa silti auton ajolinjaa ja varaudu jarruttamaan.'
+    }
     if (clean && junctions[final.junction].control === 'signals') {
       el('feedback-body').textContent = 'Noudatit oman ajosuuntasi liikennevaloa ja ylitit risteyksen turvallisesti.'
     }
@@ -111,7 +115,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       el('feedback-title').textContent = 'Kaksi risteystä ylitetty turvallisesti'
       el('feedback-body').textContent = 'Ajoit Lehmustien yli etuajo-oikeutettua tietä ja ylitit Pajukadun häiritsemättä oikealta tulevaa liikennettä.'
     }
-    el('feedback-tip').textContent = ''
+    if (!final.turner) el('feedback-tip').textContent = ''
     source.href = yieldRight.url
     source.textContent = junctions[final.junction].source
     return
@@ -459,6 +463,13 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
           if (!braking && frame.brake > 0) checks.push({tick:frame.tick,label:'Oma jarrutus alkoi'})
           braking = frame.brake > 0
         }
+        checks.sort((a,b) => a.tick-b.tick)
+      }
+      if (end.world === 'street' && end.turner?.turnStartedAt != null) {
+        observations.labels![0].textContent = 'Havainnot ja vastaantulijan käännös'
+        checks.push({tick:end.turner.turnStartedAt,label:'Vastaantulija aloitti käännöksen'})
+        const brake = frames.find(frame => frame.world === 'street' && frame.brake > 0)
+        if (brake) checks.push({tick:brake.tick,label:'Ensimmäinen jarrutus'})
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'crossing' && end.runStartedAt != null) {

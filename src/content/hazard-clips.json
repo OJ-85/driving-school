@@ -60,6 +60,15 @@
     "source": "Tieliikennelaki 729/2018, 27 ja 29 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   },
   {
+    "id": "koivukatu-vilkuton", "title": "Vastaantulijan ajolinja",
+    "scenarioId": "koivula-unsignaled-turn", "version": 9, "seed": 85,
+    "start": 60, "onset": 147, "deadline": 207,
+    "cue": "Seuraa vastaantulijan keulaa. Merkitse hetki, jolloin auto alkaa kääntyä kohti ajolinjaasi.",
+    "runs": [{ "ticks": 80, "gas": true }, { "ticks": 88 }, { "ticks": 152, "brake": true }],
+    "explanation": "Vastaantulijan keula kääntyi kohti Lehmustietä ilman suuntamerkkiä. Kuljettaja hidasti ja jätti tilaa käännökselle.",
+    "source": "Tieliikennelaki 729/2018, 4, 24 ja 48 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
     "id": "peltotie-jarrutus-1", "title": "Edellä ajavan jarruvalot",
     "scenarioId": "peltotie-sudden-stop", "version": 2, "seed": 85,
     "start": 140, "onset": 240, "deadline": 300,
