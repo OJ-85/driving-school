@@ -223,6 +223,9 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #scene-error{position:absolute;top:40%;margin:1.2rem;background:#fff;padding:1rem;border-radius:.5rem}
 [hidden]{display:none!important}
 #mirrors{position:absolute;inset:0;pointer-events:none}
+.mouse-look>canvas{cursor:grab}
+.mouse-look:active>canvas{cursor:grabbing}
+.mouse-look .mirror{pointer-events:auto;cursor:pointer;user-select:none}
 .mirror{position:absolute;border:.24rem solid #243731;border-radius:.28rem;box-shadow:0 2px 6px #15271d75;width:18%;aspect-ratio:2.55}
 .mirror.center{top:1.2rem;left:50%;transform:translateX(-50%);width:25%;aspect-ratio:3.6}
 .mirror.left,.mirror.right{bottom:19%}.mirror.left{left:1.6%}.mirror.right{right:1.6%}

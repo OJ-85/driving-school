@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { bodyPoint, type DriveFrame } from '../sim/vehicle'
-import { gazeLabels, type Gaze } from '../sim/observation'
+import { gazeLabels, type Gaze, type HeadPose } from '../sim/observation'
 
 // Each mirror looks backwards from its own mounting point. Angles face outward
 // from the longitudinal axis. Flip the sampled image once for mirror handedness.
@@ -39,9 +39,10 @@ export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene) {
   }
   return {
     hide,
-    draw(state: DriveFrame, exact: boolean) {
+    draw(state: DriveFrame, exact: boolean, head?: HeadPose) {
       const gaze: Gaze = state.gaze
-      const rearView = gaze === 'forward' || gaze.startsWith('mirror-')
+      const facingDash = !head || (Math.abs(head.yaw) < 12 && Math.abs(head.pitch) < 10)
+      const rearView = (facingDash && gaze === 'forward') || gaze.startsWith('mirror-')
       if (!rearView) hide()
       gazeReadout.hidden = gaze === 'forward'
       gazeReadout.textContent = gazeLabels[gaze]

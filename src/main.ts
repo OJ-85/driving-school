@@ -36,6 +36,7 @@ import { createExamHistory } from './view/exam-history'
 import { isCheck } from './sim/observation'
 import type { Action } from './controls/bindings'
 import { createGamepad } from './controls/gamepad'
+import { createMouseLook } from './controls/mouse-look'
 import { createWheelSettings } from './view/wheel-settings'
 import { createSettings } from './view/settings'
 import { setupDataControls } from './view/data-controls'
@@ -57,6 +58,7 @@ const speed = el('speed')
 const cockpit = el('cockpit')
 const instrument = document.querySelector<HTMLElement>('.instrument')!
 const keys = new Set<Action>()
+const mouseLook = createMouseLook(document.querySelector<HTMLElement>('.viewport')!)
 const pollGamepad = createGamepad(() => navigator.getGamepads(), message => { el('gamepad-status').textContent = message }, createWheelSettings())
 let padBrake = 0
 let mode: Mode = 'ready'
@@ -208,6 +210,7 @@ function show(next: Mode, preloadPhysics = true) {
   mode = next
   renderInstructor(next === 'drive' && !exam ? state : undefined, path.lessonNumber)
   keys.clear()
+  mouseLook.setDriving(next === 'drive')
   cabinCheck.clear()
   pendingGear = undefined
   pendingSignal = undefined
@@ -646,6 +649,8 @@ function frame(time: number) {
     }
     while (accumulator >= 1 / HZ && state.outcome === 'driving') {
       let consumed = pendingGear ? { ...input, selectGear: pendingGear.gear, brake: pendingGear.brake } : input
+      const mouse = mouseLook.next()
+      if (mouse && !input.look && !input.check) consumed = { ...consumed, ...mouse }
       const cabin = cabinCheck.next()
       if (cabin) consumed = { ...consumed, cabin }
       if (pendingSignal !== undefined) consumed = { ...consumed, signal: pendingSignal }
@@ -711,11 +716,12 @@ function frame(time: number) {
     } else if (mode === 'replay') {
       cockpit.hidden = instrument.hidden = review.camera !== 'driver'
       instruments(review.state)
-      if (!developerView?.visible) render(review.state, review.camera, true,review.recording.version)
+      if (!developerView?.visible) render(review.state, review.camera, true, review.recording.version, review.head)
       developerView?.draw(review.state, review.recording, review.frameAt)
     } else {
       instruments(state)
-      if (!developerView?.visible) render(state, mode === 'ready' ? 'overview' : mode === 'result' || mode === 'self-assessment' ? 'above' : 'driver')
+      if (!developerView?.visible) render(state, mode === 'ready' ? 'overview' : mode === 'result' || mode === 'self-assessment' ? 'above' : 'driver',
+        false, undefined, recording.inputs.at(-1)?.head)
       developerView?.draw(state, recording)
     }
     dirty = false

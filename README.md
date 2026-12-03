@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Voit katsella ohjaamosta hiirellä. Pidä vasenta painiketta pohjassa ajonäkymässä ja vedä sivulle, ylös tai alas. Käännä näkymää pitkälle sivulle tarkistaaksesi katveen. Vapautus palauttaa katseen eteen. Tarkista peili painamalla sitä hiirellä. Ajopalaute käyttää samoja havaintoja kuin näppäimistöllä, ja ohjaamouusinta toistaa katseen kulmat.
+
 Ajon aikana kuulet moottorin kierrosten muuttuvan, kun painat kaasua. Rengasääni voimistuu vauhdin kasvaessa ja vaihtuu tienpinnan mukaan. Muiden ajoneuvojen ääni kuuluu niiden tulosuunnasta. Voit mykistää ajoäänet kohdasta **Asetukset → Ääni → Moottorin, renkaiden ja ympäristön äänet** ja pitää opettajan puheen, reittiohjeet ja vilkun äänet käytössä.
 
 Ratin ja polkimet saat käyttöön kohdasta **Asetukset → Ratti ja polkimet**. Tallenna ensin keskiasento ja vapautetut polkimet. Vahvista sitten ratin vasen ja oikea ääriasento sekä kummankin polkimen täysi liike. Tarkista prosenttilukemat ennen käyttöönottoa. Voit käyttää myös erillistä USB-poljinlaitetta tai yhteisellä akselilla toimivia polkimia. Selain muistaa kalibroinnin seuraavalla ajokerralla.
