@@ -44,6 +44,8 @@ Nopeutta ja keliä käsittelevät teoriakysymykset yhdistävät pysähtymismatka
 
 Teoriaharjoituksessa voit harjoitella esimerkiksi pysähtymispaikan valintaa STOP-risteyksessä, pyöräilijän väistämistä käännyttäessä ja suojatien eteen pysähtyneen auton sivuuttamista. Palautteen lakiviite kertoo myös liikennemerkin tunnuksen, kun vastaus perustuu merkkiin.
 
+Ajopalautteen tai uusinnan tapahtumarivillä **Harjoittele ennen virhettä** palauttaa ajon tauolle neljä sekuntia ennen tapahtumaa tai aivan varhaisessa virheessä ajon alkuun. Valitse **Jatka ajoa** ja kokeile toista ratkaisua. Aiemmat havainnot ja ajolinja säilyvät. Uudesta loppuun ajetusta yrityksestä syntyy oma palaute ja tallenne. Myös edistymisnäkymän tallennetusta harjoitusajosta voi jatkaa näin.
+
 Väärän teoriavastauksen palautteesta voit avata aiheeseen liittyvän ajoharjoituksen. Kun palaat harjoitusvalintaan, **Jatka teoriaharjoitusta** vie takaisin saman kysymyksen palautteeseen. Kierros säilyy ajoharjoituksen ajan samassa välilehdessä.
 
 Avaa **Teoriaharjoitus**. Tavallisessa kuuden kysymyksen kierroksessa on kaksi monivalintaa, kaksi kyllä/ei-väittämää ja kaksi riskitilannetta. Jos jonkin tyypin kysymykset odottavat välikertausta, vapaat paikat täytetään muiden tyyppien kysymyksillä. Jokaisesta vastauksesta saa selityksen ja lakiviitteen. Pankin 115 monivalintakysymyksessä harjoittelet muun muassa risteyksiä, kelejä, maantiellä ohittamista ja moottoritien liittymisvälin valintaa.
@@ -308,6 +310,7 @@ playwright-cli run-code --filename tests/browser-instructor.js
 playwright-cli run-code --filename tests/browser-instructor-voice.js
 playwright-cli run-code --filename tests/browser-issue-report.js
 playwright-cli run-code --filename tests/browser-lessons.js
+playwright-cli run-code --filename tests/browser-event-retry.js
 playwright-cli run-code --filename tests/browser-risk-lessons.js
 playwright-cli run-code --filename tests/browser-handling-lessons.js
 playwright-cli run-code --filename tests/browser-assessment.js
