@@ -1,5 +1,5 @@
 import { examNetwork, examVariants, type ExamVariant } from '../content/exam-scenarios'
-import { crossingRoad, departureRoad, junctionNetwork, narrowRoad, roundaboutNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
+import { parkingRoads, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roundaboutNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
 import { junctions, scenario, type State } from '../sim/intersection'
 import { course, drills, type CourseVariant } from '../sim/practice'
 import { narrowStreet, narrowStreetSteering, behindParkedRow, approachingLastCar, shouldWaitForOncoming, type NarrowStreetState } from '../sim/narrow-street'
@@ -11,6 +11,7 @@ import { lightLabels, protectedTurnLights } from '../sim/traffic-lights'
 import type { CycleTurnState } from '../sim/cycle-turn'
 import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } from '../sim/crossing'
 import type { DepartureState } from '../sim/departure'
+import { parkingPosition, type ParkingState } from '../sim/parking'
 import { changeSteering, laneChange, type LaneChangeState } from '../sim/lane-change'
 
 import { schoolText, schoolZone, type SchoolVariant } from '../sim/school-zone'
@@ -78,6 +79,11 @@ const steeredTemplates = {
     finished: 'Esteet sivuutettu', collision: 'Osuma Pihlajakadulla',
     review: 'Vertaa vastaantulevan sijaintia esteeseen ja tarkista oman autosi sivuvara.', other: 'Vastaantuleva auto',
   },
+  parking: {
+    kind:'Pysäköinti',area:'Keskusta',scene:'Kauppakadun pysäköintipaikat',
+    finished:'Auto pysäköity',collision:'Osuma pysäköinnissä',
+    review:'Tarkastele renkaiden ja korin ajolinjaa sekä auton sijaintia suhteessa ruutuun.',other:'Pysäköidyt autot',
+  },
   'bus-stop': {
     kind:'Bussipysäkki', area:'Keskusta', scene:'Torikadun pysäkkisyvennys',
     finished:'Pysäkki ohitettu', collision:'Osuma linja-autoon',
@@ -144,6 +150,21 @@ export function crossingCue(s: CrossingState) {
 export function junctionLesson(state: State) {
   const lesson = state.junction === 'right' ? exercises.street : junctionLessons[state.junction]
   return state.flow ? {...lesson,other:'Risteävä liikenne',review:'Vertaa risteävien autojen sijaintia ja nopeutta omaan ylityshetkeesi.'} : lesson
+}
+
+export function parkingCue(s:ParkingState,key:KeyLabel = defaultLabel) {
+  const {target,reverseEntry} = parkingRoads.get(s.scenarioId)!
+  const {inside,aligned} = parkingPosition(s)
+  if (inside && aligned && (!reverseEntry || s.reversedIntoSpace)) return s.speed === 0
+    ? `Pidä jarru pohjassa ja valitse P (${key('park')}).`
+    : `Auto on ruudussa. Pysäytä jarrulla (${key('brake')}).`
+  if (inside) return 'Suorista auto ruudun suuntaan. Voit korjata asentoa eteen- tai taaksepäin.'
+  if (reverseEntry && !s.reversedIntoSpace && s.gear !== 'R') return `Tarkista tila takana. Paina jarrua ja valitse R (${key('reverse')}).`
+  if (!s.beganTurn && s.signal !== 'right') return `Näytä oikeaa vilkkua (${key('signalRight')}) ennen pysäköintiä.`
+  const distance = Math.hypot(s.x-target.x,s.z-target.z).toLocaleString('fi',{maximumFractionDigits:1})
+  const guide = reverseEntry ? 'Peruuta taskuun hitaasti. Oikaise ensin pyörät ja sitten auto vastakkaisella ohjauksella.'
+    : 'Ohjaa siniseen ruutuun ja suorista auto valkoisten viivojen suuntaan.'
+  return guide + ' Ruudun keskelle ' + distance + ' m.'
 }
 
 export function turnLightCaption(s: LeftTurnState) {

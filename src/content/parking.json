@@ -1,0 +1,187 @@
+{
+  "formatVersion": 1,
+  "map": {
+    "id": "koivula-parking",
+    "street": "Kauppakatu",
+    "roadHalfWidth": 3.8,
+    "pavementWidth": 2,
+    "southZ": 82,
+    "northZ": -82,
+    "limit": 30,
+    "bayNearZ": -22,
+    "bayFarZ": 22
+  },
+  "weather": "summer-dry",
+  "seed": 85,
+  "spawn": {
+    "x": 1.9,
+    "z": 10,
+    "speed": 0
+  },
+  "triggers": {
+    "timeLimitSeconds": 120,
+    "maxAlignmentDegrees": 12
+  },
+  "scenarios": {
+    "square": {
+      "id": "koivula-parking-square",
+      "title": "Ruutupysäköinti",
+      "brief": "Aja etuperin oikealla olevaan sinisellä korostettuun ruutuun. Näytä oikeaa vilkkua, käännä ja suorista auto ruudun suuntaan. Pysähdy ja valitse P, kun olet valmis.",
+      "startZ": 10,
+      "bayWidth": 6.6,
+      "space": {
+        "x": 7.1,
+        "z": 0,
+        "angle": 90,
+        "width": 3.3,
+        "length": 5.6
+      },
+      "reverseEntry": false,
+      "traffic": [
+        {
+          "kind": "car",
+          "x": 7.1,
+          "z": -6.6,
+          "speed": 0
+        },
+        {
+          "kind": "car",
+          "x": 7.1,
+          "z": 6.6,
+          "speed": 0
+        }
+      ],
+      "goals": {
+        "Ajoneuvon käsittely": "Pysäytit koko auton merkittyyn ruutuun ja valitsit P-asennon.",
+        "Muiden huomioiminen": "Osoitit pysäköintiaikeen ja jätit tilaa viereisille autoille."
+      }
+    },
+    "angled": {
+      "id": "koivula-parking-angled",
+      "title": "Vinopysäköinti",
+      "brief": "Aja etuperin vinoruutuun. Näytä oikeaa vilkkua ja seuraa vinoja valkoisia viivoja. Jätä tilaa viereisille autoille. Pysähdy ja valitse P, kun olet valmis.",
+      "startZ": 12.5,
+      "bayWidth": 6.8,
+      "space": {
+        "x": 7.1,
+        "z": 0,
+        "angle": 45,
+        "width": 3.2,
+        "length": 5.6
+      },
+      "reverseEntry": false,
+      "traffic": [
+        {
+          "kind": "car",
+          "x": 7.1,
+          "z": -9.0509668,
+          "speed": 0
+        },
+        {
+          "kind": "car",
+          "x": 7.1,
+          "z": 9.0509668,
+          "speed": 0
+        }
+      ],
+      "goals": {
+        "Ajoneuvon käsittely": "Pysäytit koko auton merkittyyn ruutuun ja valitsit P-asennon.",
+        "Muiden huomioiminen": "Osoitit pysäköintiaikeen ja jätit tilaa viereisille autoille."
+      }
+    },
+    "parallel": {
+      "id": "koivula-parking-parallel",
+      "title": "Taskupysäköinti",
+      "brief": "Lähtöpaikka on etummaisen auton rinnalla. Näytä oikeaa vilkkua, tarkista tila takana ja peruuta kahden auton väliin. Voit korjata asentoa eteenpäin. Pysähdy ja valitse P, kun olet valmis.",
+      "startZ": -7.2,
+      "bayWidth": 3.2,
+      "space": {
+        "x": 5.4,
+        "z": 0,
+        "angle": 0,
+        "width": 2.9,
+        "length": 7.6
+      },
+      "reverseEntry": true,
+      "traffic": [
+        {
+          "kind": "car",
+          "x": 5.4,
+          "z": -7.6,
+          "speed": 0
+        },
+        {
+          "kind": "car",
+          "x": 5.4,
+          "z": 7.6,
+          "speed": 0
+        }
+      ],
+      "goals": {
+        "Ajoneuvon käsittely": "Pysäytit koko auton merkittyyn ruutuun ja valitsit P-asennon.",
+        "Muiden huomioiminen": "Osoitit pysäköintiaikeen ja jätit tilaa viereisille autoille."
+      }
+    }
+  },
+  "source": "Tieliikennelaki 729/2018, 34, 36, 38 ja 48 §",
+  "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
+  "sourceChecked": "2026-12-03",
+  "rules": {
+    "signal": {
+      "title": "Pysäköintiaie jäi näyttämättä",
+      "tip": "Näytä oikeaa vilkkua ennen siirtymistä pysäköintipaikalle.",
+      "area": "Muiden huomioiminen",
+      "severity": "virhe",
+      "section": "48 §"
+    },
+    "rear": {
+      "title": "Tila takana jäi tarkistamatta",
+      "tip": "Tarkista takapeili tai katso olan yli ennen kuin lähdet peruuttamaan.",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "severity": "virhe",
+      "section": "34 § ja harjoituksen havainnointitavoite"
+    },
+    "position": {
+      "title": "Auto jäi ruudun ulkopuolelle",
+      "tip": "Siirrä koko auto merkityn ruudun sisään ennen P-asentoa.",
+      "area": "Ajoneuvon käsittely",
+      "severity": "virhe",
+      "section": "38 § ja harjoituksen tavoiteruutu"
+    },
+    "alignment": {
+      "title": "Auto jäi väärään suuntaan",
+      "tip": "Suorista auto ruudun ja tehtävän ajosuunnan mukaisesti.",
+      "area": "Ajoneuvon käsittely",
+      "severity": "virhe",
+      "section": "Harjoituksen suuntaustavoite"
+    },
+    "reverse": {
+      "title": "Taskuun ei peruutettu",
+      "tip": "Asetu etummaisen auton rinnalle ja peruuta vapaaseen taskuun.",
+      "area": "Ajoneuvon käsittely",
+      "severity": "virhe",
+      "section": "Harjoituksen peruutustavoite"
+    },
+    "contact": {
+      "title": "Osuma pysäköityyn autoon",
+      "tip": "Pysähdy ennen viereistä autoa ja korjaa ajolinjaa.",
+      "area": "Muiden huomioiminen",
+      "severity": "vaaratilanne",
+      "section": "34 ja 36 §"
+    },
+    "kerb": {
+      "title": "Osuma jalkakäytävän reunaan",
+      "tip": "Pidä auto ajoradalla ja seuraa etäisyyttä reunakiveen.",
+      "area": "Ajoneuvon käsittely",
+      "severity": "vakava virhe",
+      "section": "Harjoituksen ajolinja"
+    },
+    "route": {
+      "title": "Poistuit pysäköintialueelta",
+      "tip": "Pysäköi sinisellä korostettuun ruutuun.",
+      "area": "Ajoneuvon käsittely",
+      "severity": "virhe",
+      "section": "Harjoituksen tavoiteruutu"
+    }
+  }
+}

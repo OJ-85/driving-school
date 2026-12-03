@@ -98,6 +98,8 @@ Opetuspolun **Tunti 9 · Liikennevalot ja ryhmittyminen** avautuu tunnin 8 jälk
 
 **Tunti 11 · Bussit ja pysäkit** sisältää kaksi ajoa Torikadulla. Seuraa ensimmäisessä bussin oikeaa vilkkua ja hidastumista pysäkille. Toisessa pysäkillä oleva bussi näyttää vasenta vilkkua ja lähtee liikkeelle, kun sillä on tilaa. Säädä nopeutta kaasulla ja jarrulla. Auto seuraa omaa kaistaansa. Uusinnasta voit tarkistaa bussin vilkun, ajolinjan ja oman etäisyytesi tapahtumahetkellä. [Tieliikennelaki, 20 ja 26 §](https://www.finlex.fi/fi/lainsaadanto/2018/729?language=fin)
 
+**Tunti 12 · Pysäköinti keskustassa** alkaa Kauppakadun suorasta ruudusta ja jatkuu vinoruutuun. Kolmannessa tehtävässä peruutat kadunvarsitaskuun kahden auton väliin. Sininen pinta osoittaa tavoiteruudun. Käytä vilkkua, peilejä, ohjausta ja vaihteita. Pysäytä auto ja valitse P jarru pohjassa, kun koko auto on ruudussa. Uusinnan yläkuvassa näet auton asennon valkoisiin viivoihin nähden. Harjoituksen omat tavoitteet ovat enintään 12 asteen suuntauspoikkeama ja havainto taakse viiden sekunnin sisällä ennen peruutuksen alkua. [Tieliikennelaki, 34, 36, 38 ja 48 §](https://www.finlex.fi/fi/lainsaadanto/2018/729)
+
 Koivukadun vasemmassa ja oikeassa käännöksessä ajokaistanuoli (M1) osoittaa poistumissuunnan. Sulkuviiva (K3) on kuljettajan puolella katkoviivaa ja päättyy ennen risteystä. Uusintaversio 7 näyttää lähestymiskaistan merkinnät ja tallentaa erikseen sulkuviivan päälle ajon ja nuolen vastaisen poistumisen. Aiemmat käännösuusinnat käyttävät alkuperäistä tiemerkintää ja arviointia. [Tieliikennelaki, liitteet 4.1 ja 4.3](https://www.finlex.fi/fi/lainsaadanto/2018/729)
 
 ## Kehitys
@@ -223,6 +225,7 @@ playwright-cli run-code --filename tests/browser-traffic-lights.js
 playwright-cli run-code --filename tests/browser-protected-left.js
 playwright-cli run-code --filename tests/browser-lane-change.js
 playwright-cli run-code --filename tests/browser-bus-stop.js
+playwright-cli run-code --filename tests/browser-parking.js
 playwright-cli run-code --filename tests/browser-junction-flow.js
 playwright-cli run-code --filename tests/browser-turn-markings.js
 playwright-cli run-code --filename tests/browser-school-zone.js

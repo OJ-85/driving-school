@@ -6,6 +6,7 @@ import { showAssessment } from './assessment'
 import { reconstruct, type Recording, type Session } from '../sim/replay'
 import { gazeLabels, observationLog } from '../sim/observation'
 import { departure } from '../sim/departure'
+import { parking } from '../sim/parking'
 import { busStop } from '../sim/bus-stop'
 import { laneChange } from '../sim/lane-change'
 import { crossings } from '../sim/crossing'
@@ -167,6 +168,16 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     el('feedback-tip').textContent = ''
     source.href = crossings.url
     source.textContent = crossings.source
+    return
+  }
+  if (final.world === 'parking') {
+    const clean = final.outcome === 'finished' && !final.events.length
+    el('feedback-title').textContent = clean ? 'Pysäköinti onnistui' : 'Pysäköinnin palaute'
+    el('feedback-body').textContent = clean ? 'Pysäytit koko auton tavoiteruutuun, suoristit sen ja valitsit P-asennon.'
+      : final.outcome === 'timeout' ? 'Pysäköinti jäi kesken ajan päättyessä.' : 'Katso uusinnasta ajolinja ja auton sijainti tapahtumahetkellä.'
+    el('feedback-tip').textContent = ''
+    source.textContent = parking.source
+    source.href = parking.url
     return
   }
   if (final.world === 'bus-stop') {

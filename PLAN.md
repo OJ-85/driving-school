@@ -16,7 +16,9 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
-**Bussit ja pysäkit, tunti 11 (6.7, osat 7.16 ja 9.5).** Torikadun ensimmäinen ajo seuraa pysäkkisyvennykseen kääntyvää bussia. Toisessa ajossa oppija antaa pysäkiltä lähtevälle bussille tilaa. Bussin sijainti, vilkku ja odotus toistuvat ajon syötteistä. Uusinnasta voi tarkistaa väistämisvirheen tai liian lyhyen turvavälin. Väliarvojen liikenneopettajatarkistus on avoin. Tunti 12 käsittelee pysäköintiä.
+**Pysäköinti keskustassa, tunti 12 (4.10 ja 9.5, osat 7.14 ja 10.3).** Kauppakadun kolme tehtävää kattavat ruutu-, vino- ja taskupysäköinnin. Peli arvioi koko auton sijainnin, suunnan, merkinannon, peruutushavainnon ja mahdolliset osumat. Keskustan neljä tuntia ovat pelattavissa. Pysäköintikiellot, kiekko ja etäisyys suojatiestä tai risteyksestä vaativat omat tilanteensa. Suuntaus- ja havainnointiarvojen liikenneopettajatarkistus on avoin. Seuraava opetusjakso alkaa liittymisellä 80 km/h maantielle.
+
+**Bussit ja pysäkit, tunti 11 (6.7, osat 7.16 ja 9.5).** Torikadun ensimmäinen ajo seuraa pysäkkisyvennykseen kääntyvää bussia. Toisessa ajossa oppija antaa pysäkiltä lähtevälle bussille tilaa. Bussin sijainti, vilkku ja odotus toistuvat ajon syötteistä. Uusinnasta voi tarkistaa väistämisvirheen tai liian lyhyen turvavälin. Väliarvojen liikenneopettajatarkistus on avoin.
 
 **Kaistanvaihto ja tunti 10 (osat 4.8, 7.5, 7.6 ja 9.5).** Asemakadulla on kaksi samansuuntaista ajokaistaa. Oppija vaihtaa ensin vasemmalle ja sitten erillisessä ajossa oikealle. Arviointi seuraa vaihtosuunnan peiliä ja katvetta, vilkun ajoitusta, autojen väliä ja tavoitekaistalle päätymistä. Viereinen auto reagoi eteensä siirtyvään pelaajaan. Uusinta toistaa ohjauksen, havainnot, jarrutuksen ja mahdollisen osuman. Havainnointi- ja väliarvojen liikenneopettajatarkistus on avoin.
 

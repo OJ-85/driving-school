@@ -16,5 +16,11 @@
     "goal": "Tunnista bussin aikeet ja sovita nopeutesi pysäkille saapuvan tai sieltä lähtevän bussin liikkeeseen.",
     "summary": "Säilytit välin pysäkille saapuvaan bussiin ja annoit vilkuttavalle bussille tilaa liittyä liikenteeseen.",
     "tasks": ["koivula-bus-arrival", "koivula-bus-departure"]
+  },
+  {
+    "number": 12, "title": "Pysäköinti keskustassa",
+    "goal": "Pysäköi auto suoraan ruutuun, vinoruutuun ja peruuttamalla kadunvarsitaskuun.",
+    "summary": "Sijoitit auton kolmeen erilaiseen pysäköintipaikkaan ja tarkistit tilan takana ennen taskuun peruuttamista.",
+    "tasks": ["koivula-parking-square", "koivula-parking-angled", "koivula-parking-parallel"]
   }
 ]
