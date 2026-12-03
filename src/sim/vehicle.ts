@@ -11,6 +11,7 @@ export interface FogLights {
   rearFog?: boolean
 }
 export interface Input extends FogLights {
+  horn?: boolean
   hazardLights?: boolean
   wipers?: boolean
   highBeam?: boolean
@@ -29,6 +30,7 @@ export const neutral: Input = { gas: false, brake: false, look: 0 }
 
 export interface Pose { x: number, z: number, heading: number }
 export interface DriveFrame extends Pose, FogLights {
+  horn?: boolean
   hazardsSince?: number | null
   tick: number
   signal: Signal

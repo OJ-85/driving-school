@@ -15,6 +15,7 @@ const voiceFiles = import.meta.glob<string>('../audio/fi/**/*.mp3', { eager: tru
 export function createDriveAudio(settings: () => MediaPreferences) {
   let context: AudioContext | undefined
   let master: GainNode | undefined
+  let stopHorn: (() => void) | undefined
   let speech: AudioBufferSourceNode | undefined
   let noise: AudioBuffer | undefined
   let driving: ReturnType<typeof startDrivingSounds> | undefined
@@ -40,7 +41,31 @@ export function createDriveAudio(settings: () => MediaPreferences) {
     speech?.stop()
     speech = undefined
   }
+  function horn(pressed: boolean) {
+    if (pressed && settings().driving && settings().volume && context?.state === 'running' && master) {
+      if (stopHorn) return
+      const tone = context.createOscillator(), envelope = context.createGain()
+      tone.type = 'sawtooth'
+      tone.frequency.value = 415
+      const at = context.currentTime
+      envelope.gain.setValueAtTime(0, at)
+      envelope.gain.setTargetAtTime(0.085, at, 0.006)
+      tone.connect(envelope).connect(master)
+      tone.onended = () => { tone.disconnect(); envelope.disconnect() }
+      tone.start(at)
+      const audio = context
+      stopHorn = () => {
+        const released = audio.currentTime
+        envelope.gain.setTargetAtTime(0, released, 0.006)
+        tone.stop(released + 0.03)
+      }
+    } else if (stopHorn) {
+      stopHorn()
+      stopHorn = undefined
+    }
+  }
   function stop(resumeBeat = -1) {
+    horn(false)
     driving?.stop()
     driving = undefined
     stopSpeech()
@@ -85,7 +110,7 @@ export function createDriveAudio(settings: () => MediaPreferences) {
     oscillator.stop(at + 0.045)
   }
   return {
-    activate, stop, volume,
+    activate, stop, volume, horn,
     preview() { activate(); void speak('start') },
     drive(state: Session, instructor?: InstructorCue,allowNavigation=true) {
       const prefs = settings()

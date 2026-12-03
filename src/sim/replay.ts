@@ -78,6 +78,7 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
 }
 export function advanceSession(state: Session, input: Input, version: Recording['version'] = 12): Session {
   if (state.outcome !== 'driving') return state
+  if (!!state.horn !== !!input.horn) state = { ...state, horn: !!input.horn }
   const wasActive = state.hazardsSince != null
   const active = input.hazardLights ?? wasActive
   if (active !== wasActive) state = {...state,hazardsSince:active ? state.tick+1 : null}

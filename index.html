@@ -57,7 +57,7 @@
       <span id="gaze" hidden></span>
       <div class="location"><span class="pin" aria-hidden="true"></span> Koivula <span class="divider">/</span> <span id="place">Koivukatu</span><span id="trip" aria-label="Etäisyys lähtöpaikasta" hidden></span></div>
       <div id="cockpit" hidden aria-hidden="true"><div class="wheel"></div></div>
-      <div class="instrument" hidden><button type="button" id="hazard-switch" aria-label="Hätävilkut" aria-pressed="false" title="Hätävilkut"><span aria-hidden="true">△</span></button><span id="speed-limit" role="img" hidden></span><span id="front-fog" hidden>Etusumuvalot</span><span id="rear-fog" hidden>Takasumuvalo</span><span id="wiper-state" hidden></span><span id="beam" hidden></span><span id="indicator" hidden></span><strong id="gear" aria-label="Vaihde" hidden>P</strong><span id="speed">0</span><small>km/h</small></div>
+      <div class="instrument" hidden><button type="button" id="hazard-switch" aria-label="Hätävilkut" aria-pressed="false" title="Hätävilkut"><span aria-hidden="true">△</span></button><button type="button" id="horn-switch" aria-label="Äänimerkki" aria-pressed="false">Torvi</button><span id="speed-limit" role="img" hidden></span><span id="front-fog" hidden>Etusumuvalot</span><span id="rear-fog" hidden>Takasumuvalo</span><span id="wiper-state" hidden></span><span id="beam" hidden></span><span id="indicator" hidden></span><strong id="gear" aria-label="Vaihde" hidden>P</strong><span id="speed">0</span><small>km/h</small></div>
       <section id="developer-view" aria-label="Kehittäjänäkymä" hidden>
         <div class="debug-toolbar">
           <h2>Simulaatiokartta</h2>
@@ -255,6 +255,7 @@
           <div id="gear-keys" hidden><dt>Vaihde P / R / N / D</dt><dd><kbd data-control="park">5</kbd> <kbd data-control="reverse">6</kbd> <kbd data-control="neutral">7</kbd> <kbd data-control="drive">8</kbd></dd></div>
           <div><dt>Etusumuvalot päälle / pois</dt><dd><kbd data-control="frontFog">G</kbd></dd></div>
           <div><dt>Takasumuvalo päälle / pois</dt><dd><kbd data-control="rearFog">J</kbd></dd></div>
+          <div><dt>Äänimerkki</dt><dd>Pidä <kbd data-control="horn">T</kbd> tai mittariston Torvi-painike painettuna.</dd></div>
           <div><dt>Hätävilkut päälle / pois</dt><dd><kbd data-control="hazardLights">B</kbd> tai mittariston kolmiopainike.</dd></div>
           <div id="wiper-keys" hidden><dt>Pyyhkimet päälle / pois</dt><dd><kbd data-control="wipers">V</kbd></dd></div>
           <div><dt>Vilkku vasen / oikea</dt><dd><kbd data-control="signalLeft">Z</kbd> <kbd data-control="signalRight">X</kbd></dd></div>
@@ -404,7 +405,7 @@
       <label><input id="sound-navigation" type="checkbox"> Puhutut reittiohjeet</label>
       <label><input id="sound-instructor" type="checkbox"> Opettajan puhe</label>
       <label><input id="sound-indicators" type="checkbox"> Vilkun ääni</label>
-      <label><input id="sound-driving" type="checkbox"> Moottorin, renkaiden ja ympäristön äänet</label>
+      <label><input id="sound-driving" type="checkbox"> Ajoäänet (moottori, renkaat, ympäristö ja äänimerkki)</label>
       <button id="sample-voice" type="button" class="secondary">Kuuntele reittiohje</button>
       <p id="voice-sample-caption" hidden></p>
     </details>
