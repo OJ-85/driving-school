@@ -9,6 +9,7 @@ import { startDeparture, stepDeparture, type DepartureState } from './departure'
 import { startRuralTour,stepRuralTour,type RuralTourState } from './rural-tour'
 import { startSignposted, stepSignposted, type SignpostedState } from './signposted'
 import { startOvertaking, stepOvertaking, type OvertakingState } from './overtaking'
+import { startMotorway, stepMotorway, type MotorwayState } from './motorway'
 import { startRuralEntry, stepRuralEntry, type RuralEntryState } from './rural-entry'
 import { startParking, stepParking, type ParkingState } from './parking'
 import { startBusStop, stepBusStop, type BusStopState } from './bus-stop'
@@ -31,7 +32,7 @@ import { startRoad, stepRoad, type RouteState } from './exam-route'
 
 import { startNight, stepNight, nightRoad, type NightState } from './night-road'
 
-export type Session = State | PracticeState | DepartureState | LaneChangeState | BusStopState | ParkingState | RuralEntryState | OvertakingState | SignpostedState | RuralTourState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState | NightState
+export type Session = State | PracticeState | DepartureState | LaneChangeState | BusStopState | ParkingState | MotorwayState | RuralEntryState | OvertakingState | SignpostedState | RuralTourState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState | NightState
 function defaultSeed(id: string) {
   if (roadScenarios.nightById.has(id)) return nightRoad.seed
   if (roadScenarios.examById.has(id)) return examFile.seed
@@ -64,6 +65,7 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
     case 'rural-tour': return startRuralTour(seed,id)
     case 'signposted': return startSignposted(steered.variant)
     case 'overtaking': return startOvertaking(seed,steered.variant)
+    case 'motorway': return startMotorway(seed,steered.variant)
     case 'rural-entry': return startRuralEntry(seed,steered.variant)
     case 'parking': return startParking(steered.variant)
     case 'bus-stop': return startBusStop(seed,steered.variant)
@@ -113,6 +115,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
   if (state.world === 'rural-tour') return stepRuralTour(state,input)
   if (state.world === 'signposted') return stepSignposted(state,input)
   if (state.world === 'overtaking') return stepOvertaking(state,input)
+  if (state.world === 'motorway') return stepMotorway(state,input)
   if (state.world === 'rural-entry') return stepRuralEntry(state,input)
   if (state.world === 'parking') return stepParking(state,input)
   if (state.world === 'bus-stop') return stepBusStop(state,input)

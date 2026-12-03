@@ -4,6 +4,7 @@ import { approachMarkings } from '../content/road-network'
 import { tramRoad } from '../content/road-scenarios'
 import { priorityRoad } from '../content/priority-road'
 import { practiceTrack } from '../content/course-scenarios'
+import { carriageway, opposingRoad } from '../content/motorway-road'
 import { cornerPavement, cornerEdges, cornerFinish, cornerRuts } from '../content/corner-track'
 import { ruralRoad, ruralTour } from '../sim/rural-tour'
 import { signpostedRoad, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, schoolRoad, narrowRoad, junctionNetwork, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
@@ -135,6 +136,8 @@ export function debugNetwork(s: Session, version = 7) {
     street(signpostedRoad)
   } else if (s.world === 'overtaking') {
     street(overtakingRoads.get(s.scenarioId)!)
+  } else if (s.world === 'motorway') {
+    for (const b of [...carriageway,opposingRoad]) shape('road',[{x:b.leftS,z:b.south},{x:b.rightS,z:b.south},{x:b.rightN,z:b.north},{x:b.leftN,z:b.north}])
   } else if (s.world === 'rural-entry') {
     street(ruralEntryRoad)
     for (const triangle of ruralEntryRoad.yieldPaint) shape('mark',triangle)

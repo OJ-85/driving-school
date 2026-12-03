@@ -2,6 +2,8 @@ import './style.css'
 import { createSignLibrary } from './view/sign-library'
 import { createTheoryPractice } from './view/theory-practice'
 import { signImages } from './view/traffic-sign'
+import { motorwayLimit } from './sim/motorway'
+import { motorway } from './content/motorway-road'
 import { ruralRoad, ruralTour, ruralTourCue } from './sim/rural-tour'
 import { currentSignedStreet, signedDriveCue } from './sim/signposted'
 import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, roundaboutNetwork, schoolRoad, turnRoads } from './content/road-scenarios'
@@ -31,7 +33,7 @@ import { parkingBrakeApplied } from './sim/vehicle-exit'
 import { createCabinCheck } from './view/cabin-check'
 import { bodyPoint, indicatorBeat, type FogLights, type Gear, type Signal } from './sim/vehicle'
 import { busCues } from './sim/bus-stop'
-import { schoolLesson, steeredLessons, exerciseChoices, overtakingCue, ruralEntryCue, parkingCue, practiceLesson, junctionLesson, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
+import { schoolLesson, steeredLessons, exerciseChoices, motorwayCue, overtakingCue, ruralEntryCue, parkingCue, practiceLesson, junctionLesson, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
 import { createIssueReporter } from './view/issue-report'
 import { createLessonPath, type Mode } from './view/lesson-path'
@@ -305,11 +307,12 @@ function show(next: Mode, preloadPhysics = true) {
       : state.outcome === 'off-route' ? (state.world === 'course' ? (state.cornerRun ? 'Kaarreajo keskeytyi' : 'Portti jäi väliin') : state.world === 'roundabout' ? 'Reitti keskeytyi'
         : state.world === 'signposted' ? 'Reitti jäi kesken'
         : state.world === 'overtaking' ? 'Peltotien tehtävä jäi kesken'
+        : state.world === 'motorway' ? 'Moottoritieosuus jäi kesken'
         : state.world === 'rural-entry' ? 'Liittyminen jäi kesken'
         : state.world === 'parking' ? 'Pysäköintitehtävä jäi kesken'
         : state.world === 'lane-change' ? 'Kaistanvaihto jäi kesken'
         : (state.world === 'cycle-turn' || state.world === 'left-turn') && state.events.some(e => e.rule === 'laneArrow') ? 'Väärä poistumissuunta' : 'Oma kaista ylittyi')
-      : state.outcome === 'danger' ? (state.world==='course' && state.cabin.technical ? 'Viallinen auto hyväksyttiin ajoon' : state.world==='course' && state.exit ? 'Pyöräilijän kulku vaarantui' : state.world==='overtaking' && state.distraction?.kind==='fatigue' ? 'Ajo jatkui väsyneenä' : 'Vaaratilanne suojatiellä') : state.outcome === 'collision' ? lesson.collision : lesson.finished,
+      : state.outcome === 'danger' ? (state.world==='motorway' ? 'Peruutus moottoritiellä' : state.world==='course' && state.cabin.technical ? 'Viallinen auto hyväksyttiin ajoon' : state.world==='course' && state.exit ? 'Pyöräilijän kulku vaarantui' : state.world==='overtaking' && state.distraction?.kind==='fatigue' ? 'Ajo jatkui väsyneenä' : 'Vaaratilanne suojatiellä') : state.outcome === 'collision' ? lesson.collision : lesson.finished,
       `Ajo kesti ${(state.tick / HZ).toLocaleString('fi', { maximumFractionDigits: 1 })} sekuntia. Voit tarkastella tilannetta kahdesta kuvakulmasta.`, 'Yritä uudelleen'],
     replay: ['Uusinta', 'Oma ajo', lesson.review, 'Palaa palautteeseen'],
   }[next]
@@ -628,6 +631,7 @@ function drivingCue(s: Session) {
   if (s.world === 'rural-tour') return ruralTourCue(s)
   if (s.world === 'signposted') return signedDriveCue(s)
   if (s.world === 'overtaking') return overtakingCue(s,controls.label)
+  if (s.world === 'motorway') return motorwayCue(s,controls.label)
   if (s.world === 'rural-entry') return ruralEntryCue(s,controls.label)
   if (s.world === 'parking') return parkingCue(s,controls.label)
   if (s.world === 'bus-stop') return busCues[s.phase]
@@ -691,6 +695,7 @@ function streetAtCar(frame: Session) {
     case 'rural-tour': return ruralRoad(frame).sections[ruralRoad(frame).sectionAt(frame.distance+2.2)]
     case 'signposted': return currentSignedStreet(frame)
     case 'overtaking': return overtakingRoads.get(frame.scenarioId)!.lane.street
+    case 'motorway': return {name:frame.phase === 'exit' ? 'Koivulan ramppi' : motorway.map.street,limit:motorwayLimit(frame)}
     case 'rural-entry': return frame.entered ? ruralEntryRoad.east.street : ruralEntryRoad.approach.street
     case 'parking': return parkingRoads.get(frame.scenarioId)!.lane.street
     case 'bus-stop': return busRoad.lane.street

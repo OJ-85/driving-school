@@ -15,6 +15,7 @@ import ruralTour from './rural-tour.json'
 import { validateRuralTour } from './rural-tour-road'
 import signposted from './signposted.json'
 import { readSignpostedRoad } from './signposted-road'
+import { motorway,validateMotorway } from './motorway-road'
 import overtaking from './overtaking.json'
 import { readOvertakingRoads } from './overtaking-road'
 import ruralEntry from './rural-entry.json'
@@ -50,7 +51,8 @@ export const ruralEntryRoad = readRuralEntryRoad(ruralEntry)
 export const overtakingRoads = readOvertakingRoads(overtaking)
 export const signpostedRoad = readSignpostedRoad(signposted)
 validateRuralTour(ruralTour)
-export const steeredFiles = { departure, 'rural-tour':ruralTour, signposted, overtaking, 'rural-entry':ruralEntry, parking, 'bus-stop':busStop, 'lane-change':laneChange, 'cycle-turn': cycleTurn, 'left-turn': leftTurn, 'narrow-street': narrowStreet, roundabout }
+validateMotorway(motorway)
+export const steeredFiles = { motorway, departure, 'rural-tour':ruralTour, signposted, overtaking, 'rural-entry':ruralEntry, parking, 'bus-stop':busStop, 'lane-change':laneChange, 'cycle-turn': cycleTurn, 'left-turn': leftTurn, 'narrow-street': narrowStreet, roundabout }
 export type SteeredWorld = keyof typeof steeredFiles
 
 type RoadFile<V extends Record<string, RoadScenario>> = ScenarioFile<V> & {
@@ -89,6 +91,7 @@ function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
 
   if (files['rural-tour'] !== ruralTour) validateRuralTour(files['rural-tour'])
   if (files.signposted !== signposted) readSignpostedRoad(files.signposted)
+  if (files.motorway !== motorway) validateMotorway(files.motorway)
   if (files.overtaking !== overtaking) readOvertakingRoads(files.overtaking)
   if (files['rural-entry'] !== ruralEntry) readRuralEntryRoad(files['rural-entry'])
   if (files.parking !== parking) readParkingRoads(files.parking)
@@ -112,6 +115,7 @@ function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
     ...steeredEntries('departure', files.departure, ids, cars => cars.length === 1 && movingCar(cars[0])),
     ...steeredEntries('rural-tour',files['rural-tour'],ids,actors=>actors.length===1 && actors[0].kind==='oncoming'),
     ...steeredEntries('signposted',files.signposted,ids,actors=>actors.length===0),
+    ...steeredEntries('motorway',files.motorway,ids,cars=>cars.length>0 && cars.every(c=>c.kind==='car')),
     ...steeredEntries('overtaking',files.overtaking,ids,actors=>actors[0]?.kind==='lead' && actors.length>1),
     ...steeredEntries('rural-entry', files['rural-entry'], ids, cars => cars.length === 2 && cars.every(car => car.kind === 'car')),
     ...steeredEntries('parking', files.parking, ids, cars => cars.length === 2 && cars.every(car => car.kind === 'car' && car.speed === 0)),

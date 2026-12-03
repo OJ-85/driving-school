@@ -15,6 +15,7 @@ import { gazeLabels, observationLog } from '../sim/observation'
 import { departure } from '../sim/departure'
 import { signposted } from '../sim/signposted'
 import { overtaking } from '../sim/overtaking'
+import { motorway } from '../content/motorway-road'
 import { ruralEntry } from '../sim/rural-entry'
 import { parking } from '../sim/parking'
 import { busStop } from '../sim/bus-stop'
@@ -277,6 +278,15 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     source.href = overtaking.url
     return
   }
+  if (final.world === 'motorway') {
+    const first = final.events[0]
+    el('feedback-title').textContent = first ? motorway.rules[first.rule].title : final.outcome==='finished' ? 'Turvallisesti Koivulan rampille' : 'Moottoritieajo jäi kesken'
+    el('feedback-body').textContent = first ? motorway.rules[first.rule].tip : final.outcome==='finished' ? 'Liityit muun liikenteen väliin ja hidastit poistumisrampille.' : 'Tarkastele liittymistä ja poistumista uusinnassa.'
+    el('feedback-tip').textContent = ''
+    source.textContent = motorway.source
+    source.href = motorway.url
+    return
+  }
   if (final.world === 'rural-entry') {
     const clean = final.outcome === 'finished' && !final.events.length
     el('feedback-title').textContent = clean ? 'Turvallinen liittyminen maantielle' : 'Maantieliittymän palaute'
@@ -503,6 +513,12 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         for(const c of end.cabin.technical) if(c.answer) {
           checks.push({tick:c.answer.tick,label:technicalChecks[c.topic].name+' · '+(c.answer.hold?'korjattava':'hyväksytty ajoon')})
         }
+        checks.sort((a,b)=>a.tick-b.tick)
+      }
+      if (end.world === 'motorway') {
+        observations.labels![0].textContent = 'Havainnot ja kaistanvaihdot'
+        if (end.mergedAt !== null) checks.push({tick:end.mergedAt,label:'Liittyminen päättyi'})
+        if (end.exitAt !== null) checks.push({tick:end.exitAt,label:'Auto hidastuskaistalla'})
         checks.sort((a,b)=>a.tick-b.tick)
       }
       if (end.world === 'overtaking' && end.hardBrake && end.tick >= end.hardBrake.startTick) {

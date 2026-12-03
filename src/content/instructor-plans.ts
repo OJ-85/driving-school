@@ -1,14 +1,7 @@
-import { lessons, type Lesson } from '../learning/lessons'
+import { lessons } from '../learning/lessons'
 import { riskLessons } from './risk-lessons'
 
-const motorway: Lesson = {
-  number: 16, title: 'Moottoritiellä ajo', area: 'Moottoritie',
-  goal: 'Suunnittele liittyminen, kaistan valinta ja poistuminen opasteiden avulla.',
-  summary: '', tasks: [],
-}
-
 export const planLessons = [...lessons, ...riskLessons]
-if (!planLessons.some(lesson => lesson.number === motorway.number)) planLessons.push(motorway)
 planLessons.sort((a, b) => a.number - b.number)
 
 export const teachingNotes: Record<number, { prepare: string, observe: string, debrief: string }> = {
@@ -89,7 +82,7 @@ export const teachingNotes: Record<number, { prepare: string, observe: string, d
   },
   16: {
     prepare: 'Valitkaa kartalta moottoritien liittymä ja poistumisramppi. Osoittakaa kiihdytyskaista ja ensimmäinen poistumisopaste.',
-    observe: 'Pyydä oppilasta kuvaamaan, miten hän vertaa nopeuksia, etsii liittymisvälin ja perustelee kaistan valinnan ennen poistumista.',
+    observe: 'Seuraa uusinnasta valittua liittymisväliä, katsehavaintoja ja nopeutta ennen Koivulan ramppia.',
     debrief: 'Miten suunnittelisit uuden reitin, jos huomaisit poistumisliittymän liian myöhään?',
   },
   17: {
