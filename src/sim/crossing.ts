@@ -1,6 +1,6 @@
 import { advanceCondensation, fullMist, viewObscured, type Condensation } from './condensation'
 import { crossingConditions } from '../content/crossing-road'
-import type { AuthoredCrossing } from '../content/authored-crossing'
+import type { AuthoredCrossing } from '../content/authored-scenario'
 import { brakingSurfaces } from '../content/braking-surfaces'
 import { crossingFile, crossingRoad } from '../content/road-scenarios'
 import { pedestrianRadius, rapierContact, type ClosePass } from './collisions'

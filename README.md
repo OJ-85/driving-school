@@ -1,6 +1,8 @@
 # Ajovuoro
 
-Avaa **Skenaariot → Skenaarioeditori**, kun haluat tehdä oman Koivukadun suojatieharjoituksen. Anna sille nimi ja ajo-ohje. Valitse ylitystilanne ja keli sekä aseta auton lähtönopeus, jalankulkijan nopeus ja etäisyys reunakivestä. **Testaa ajoa** avaa esikatselun, jossa voit ajaa, lukea palautteen ja tarkastella uusintaa. **Muokkaa skenaariota** palauttaa luonnokseen. Tallenna työ JSON-tiedostoksi ennen sivun sulkemista. Saman tiedoston voi avata toisessa selaimessa.
+Avaa **Skenaariot → Skenaarioeditori**, kun haluat tehdä oman suojatie- tai risteysharjoituksen. Valitse tilanne, kirjoita nimi ja ajo-ohje sekä aseta auton lähtönopeus. Suojatiellä voit säätää keliä, jalankulkijan nopeutta ja etäisyyttä reunakivestä. Risteyksessä liikenteen siemen määrää liikkujien lähtötilanteen. Voit myös vaihtaa risteävän autoliikenteen määrää sitä tukevissa tilanteissa.
+
+**Testaa ajoa** avaa harjoituksen palautteineen ja uusintoineen. **Muokkaa skenaariota** palauttaa luonnokseen. Tallenna työ JSON-tiedostoksi ennen sivun sulkemista. Saman tiedoston voi avata toisessa selaimessa.
 
 Avaa **Skenaariot → Päivän haaste** ja aja päivän harjoitus alusta loppuun ilman kirjattuja virheitä. Kaikki saavat saman harjoituksen ja lähtötilanteen. Haaste vaihtuu keskiyöllä Suomen aikaa. Voit yrittää uudelleen ja avata suorituksen myöhemmin ajohistoriasta. Virhettä edeltävästä kohdasta jatkaminen avaa tavallisen harjoituksen.
 

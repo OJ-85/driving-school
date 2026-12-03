@@ -1,29 +1,53 @@
-import { crossingDraft, crossingTemplates, editorConditions, readAuthoredCrossing, type AuthoredCrossing } from '../content/authored-crossing'
+import { adjustableJunction, crossingDraft, crossingTemplates, editorConditions, junctionDraft, readAuthoredScenario, type AuthoredScenario } from '../content/authored-scenario'
+import junctions from '../content/junctions.json'
+import { densityNames } from '../sim/junction-flow'
 
-export function createScenarioEditor(preview: (draft: AuthoredCrossing) => void) {
+export function createScenarioEditor(preview: (draft: AuthoredScenario) => void) {
   const dialog = document.getElementById('scenario-editor') as HTMLDialogElement
   const form = document.getElementById('editor-form') as HTMLFormElement
   const upload = document.getElementById('editor-upload') as HTMLInputElement
   const status = document.getElementById('editor-status')!
   const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-  const fields = ['title', 'brief', 'template', 'conditions', 'carKmh', 'walkerSpeed', 'pavementOffset'] as const
-  for (const [name, options] of [['template', crossingTemplates], ['conditions', editorConditions]] as const) {
+  const templates = new Map<string, AuthoredScenario>()
+  function templateGroup(label: string, drafts: AuthoredScenario[]) {
+    const group = document.createElement('optgroup')
+    group.label = label
+    for (const draft of drafts) {
+      const id = draft.kind === 'junction' ? 'junction-' + draft.template : draft.template
+      templates.set(id, draft)
+      const title = draft.kind === 'crosswalk' ? crossingTemplates[draft.template] : draft.title
+      group.append(new Option(title, id))
+    }
+    return group
+  }
+  field('template').replaceChildren(
+    templateGroup('Suojatiet', (Object.keys(crossingTemplates) as (keyof typeof crossingTemplates)[]).map(crossingDraft)),
+    templateGroup('Risteykset', (Object.keys(junctions.scenarios) as (keyof typeof junctions.scenarios)[]).map(junctionDraft)))
+  for (const [name, options] of [['conditions', editorConditions], ['density', {scripted:'Tilanteen alkuperäinen liikenne', ...densityNames}]] as const) {
     field(name).replaceChildren(...Object.entries(options).map(([id, label]) => new Option(label, id)))
   }
-  let template: AuthoredCrossing['template'] = 'walking'
-  function populate(draft: AuthoredCrossing) {
-    template = draft.template
-    for (const name of fields) field(name).value = String(draft[name])
-  }
-  populate(crossingDraft('walking'))
-  field('template').addEventListener('change', () => {
-    const previous = crossingDraft(template)
-    template = field('template').value as AuthoredCrossing['template']
-    const defaults = crossingDraft(template)
-    for (const name of ['title','brief','walkerSpeed','pavementOffset'] as const) {
-      if (field(name).value === String(previous[name])) field(name).value = String(defaults[name])
+  let defaults = templates.get('walking')!
+  function populate(draft: AuthoredScenario, preserveEdits = false) {
+    const id = draft.kind === 'junction' ? 'junction-' + draft.template : draft.template
+    field('template').value = id
+    for (const name of ['conditions','walkerSpeed','pavementOffset','seed','density']) {
+      const node = field(name)
+      node.disabled = !(name in draft) || (name === 'density' && draft.kind === 'junction' && !adjustableJunction(draft.template))
+      node.closest('label')!.hidden = node.disabled
     }
-  })
+    field('carKmh').setAttribute('max', draft.kind === 'junction' ? '43.2' : '50')
+    const previous: Record<string, unknown> = { ...defaults }
+    for (const [name, value] of Object.entries(draft)) {
+      if (name === 'kind' || name === 'template' || name === 'formatVersion') continue
+      const node = field(name)
+      if (!preserveEdits || node.disabled || !(name in previous) || node.value === String(previous[name])) {
+        node.value = String(value)
+      }
+    }
+    defaults = templates.get(id)!
+  }
+  populate(defaults)
+  field('template').addEventListener('change', () => populate(templates.get(field('template').value)!, true))
   let revision = 0
   function open() {
     status.textContent = ''
@@ -38,7 +62,7 @@ export function createScenarioEditor(preview: (draft: AuthoredCrossing) => void)
     const current = ++revision
     try {
       if (file.size > 64 * 1024) throw Error('Skenaariotiedosto on liian suuri.')
-      const draft = readAuthoredCrossing(JSON.parse(await file.text()))
+      const draft = readAuthoredScenario(JSON.parse(await file.text()))
       if (revision !== current || !dialog.open) return
       populate(draft)
       status.textContent = 'Avattu · ' + draft.title
@@ -50,11 +74,13 @@ export function createScenarioEditor(preview: (draft: AuthoredCrossing) => void)
     event.preventDefault()
     revision++
     try {
-      const data = Object.fromEntries(fields.map(name => {
+      const data: Record<string, unknown> = { ...defaults }
+      new FormData(form).forEach((value, name) => {
+        if (name === 'template') return
         const node = field(name)
-        return [name, node instanceof HTMLInputElement && node.type === 'number' ? node.valueAsNumber : node.value]
-      }))
-      const draft = readAuthoredCrossing({ ...data, kind:'crosswalk', formatVersion:1 })
+        data[name] = node instanceof HTMLInputElement && node.type === 'number' ? node.valueAsNumber : value
+      })
+      const draft = readAuthoredScenario(data)
       if (event.submitter?.id === 'editor-download') {
         const url = URL.createObjectURL(new Blob([JSON.stringify(draft, null, 2)], {type:'application/json'}))
         const link = document.createElement('a')

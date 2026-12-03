@@ -1,5 +1,5 @@
 import { junctionFile, roadScenarios } from '../content/road-scenarios'
-import { readAuthoredCrossing, type AuthoredCrossing } from '../content/authored-crossing'
+import { adjustableJunction, readAuthoredScenario, type AuthoredScenario } from '../content/authored-scenario'
 import { isTrafficDensity, type TrafficDensity } from './junction-flow'
 import { HZ, junctions, neutral, scenario, start, step, type Input, type State } from './intersection'
 import { courseFile } from '../content/course-scenarios'
@@ -46,7 +46,7 @@ function defaultSeed(id: string) {
 
 export function hasAdjustableTraffic(id: string) {
   const name = roadScenarios.junctionById.get(id)
-  return name !== undefined && junctions[name].traffic.length > 0 && junctions[name].traffic.every(actor => actor.kind === 'car')
+  return name !== undefined && adjustableJunction(name)
 }
 
 export function startSession(id: string, seed = defaultSeed(id)): Session {
@@ -125,8 +125,8 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15
-  authored?: AuthoredCrossing
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16
+  authored?: AuthoredScenario
   assists?: AssistSettings
   entryKmh?: EntrySpeed
   trafficDensity?: TrafficDensity
@@ -169,21 +169,31 @@ export function needsCollisionEngine(version: Recording['version']) {
   return version !== 1 && version !== 11
 }
 
-export function authoredRecording(draft: AuthoredCrossing): Recording {
-  const authored = readAuthoredCrossing(draft)
+export function authoredRecording(draft: AuthoredScenario): Recording {
+  const authored = readAuthoredScenario(draft)
+  if (authored.kind === 'junction') {
+    return {version:16, scenarioId:junctions[authored.template].id, seed:authored.seed, authored, inputs:[]}
+  }
   return {version:15, scenarioId:crossings.scenarios[authored.template].id, seed:crossings.seed, authored, inputs:[]}
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 15
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 16
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown}) {
   if (!supportedReplayVersion(record.version)) throw new Error('Tuntematon uusintaversio tai skenaario.')
-  if (record.version === 15 || record.authored !== undefined) {
-    const draft = readAuthoredCrossing(record.authored)
-    if (record.version !== 15 || record.scenarioId !== crossings.scenarios[draft.template].id ||
-      record.trafficDensity !== undefined || record.entryKmh !== undefined || record.assists !== undefined)
+  if (record.version >= 15 || record.authored !== undefined) {
+    const draft = readAuthoredScenario(record.authored)
+    if (record.trafficDensity !== undefined || record.entryKmh !== undefined || record.assists !== undefined)
+      throw Error('Skenaarioeditorin tallenne ei vastaa harjoitusta.')
+    if (draft.kind === 'junction') {
+      if (record.version !== 16 || record.scenarioId !== junctions[draft.template].id || record.seed !== draft.seed)
+        throw Error('Skenaarioeditorin tallenne ei vastaa risteystä.')
+      const state = start(draft.seed, draft.template, draft.density === 'scripted' ? undefined : draft.density)
+      return {...state, speed:draft.carKmh / 3.6}
+    }
+    if (record.version !== 15 || record.scenarioId !== crossings.scenarios[draft.template].id)
       throw Error('Skenaarioeditorin tallenne ei vastaa harjoitusta.')
     return startCrossing(draft.template, record.seed, draft)
   }

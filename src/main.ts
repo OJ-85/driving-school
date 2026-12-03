@@ -16,7 +16,7 @@ import { priorityRoad } from './content/priority-road'
 import { viewObscured } from './sim/condensation'
 import { createStreet } from './view/street'
 import { createHazardClips } from './view/hazard-clips'
-import type { AuthoredCrossing } from './content/authored-crossing'
+import type { AuthoredScenario } from './content/authored-scenario'
 import { createScenarioEditor } from './view/scenario-editor'
 import { crossingEnvironment } from './sim/crossing'
 import { animalNames, nightRoad } from './sim/night-road'
@@ -112,7 +112,7 @@ for (const [value,name] of Object.entries(densityNames)) densityPicker.add(new O
 densityPicker.addEventListener('change', () => { resetDrive(); show('ready') })
 const picker = createScenarioPicker(exercise, () => { resetDrive(); show('ready') })
 let daily: DailyChallenge | undefined
-let editorPreview: AuthoredCrossing | undefined
+let editorPreview: AuthoredScenario | undefined
 let state = startSession(exercise.value)
 const examFormat=el('exam-format') as HTMLSelectElement
 const examDirections=el('exam-directions') as HTMLSelectElement
@@ -310,7 +310,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('feedback').hidden = !report
   el('replay-tools').hidden = next !== 'replay'
   el('review').hidden = next !== 'result'
-  el('sample').hidden = state.world !== 'street' || state.junction !== 'right' || next !== 'result' || state.eventTick !== null
+  el('sample').hidden = !!editorPreview || state.world !== 'street' || state.junction !== 'right' || next !== 'result' || state.eventTick !== null
   primary.classList.toggle('secondary', next === 'result')
   if (next === 'result' && !exam) feedback(state,undefined,undefined,recording,(at,title)=>retryPractice(recording,at,title))
   cockpit.hidden = instrument.hidden = !driving
@@ -353,8 +353,8 @@ function show(next: Mode, preloadPhysics = true) {
     el('leave').hidden = false
     if (next === 'ready') primary.textContent = 'Aloita päivän haaste'
   }
-  picker.showNext(next === 'result' && !exam && !path.taskId)
-  el('traffic-options').hidden = !!exam || !!path.taskId || !hasAdjustableTraffic(exercise.value)
+  picker.showNext(next === 'result' && !editorPreview && !exam && !path.taskId)
+  el('traffic-options').hidden = !!editorPreview || !!exam || !!path.taskId || !hasAdjustableTraffic(exercise.value)
   el('assist-options').hidden = next !== 'ready' || visible.world !== 'course' || !visible.assists
   el('braking-options').hidden = !!exam || !!path.taskId || visible.world !== 'course' || !visible.braking
   if (visible.world === 'course' && visible.braking && (next === 'ready' || report)) {

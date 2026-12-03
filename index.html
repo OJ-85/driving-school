@@ -533,7 +533,7 @@
     <p id="media-status" role="status"></p>
   </dialog>
     <dialog id="scenario-editor" aria-labelledby="editor-title">
-      <div class="history-heading"><h2 id="editor-title">Skenaarioeditori · Koivukadun suojatie</h2>
+      <div class="history-heading"><h2 id="editor-title">Skenaarioeditori</h2>
         <form method="dialog"><button class="secondary">Sulje</button></form>
       </div>
       <form id="editor-form">
@@ -545,6 +545,8 @@
           <label>Auton lähtönopeus (km/h)<input type="number" name="carKmh" min="0" max="50" step="any" required></label>
           <label>Jalankulkijan nopeus (m/s)<input type="number" name="walkerSpeed" min="0.1" max="5" step="any" required></label>
           <label>Jalankulkijan etäisyys reunakivestä (m)<input type="number" name="pavementOffset" min="0" max="2" step="any" required></label>
+          <label hidden>Liikenteen siemen<input type="number" name="seed" min="0" max="4294967295" step="1" required disabled></label>
+          <label hidden>Risteävän liikenteen määrä<select name="density" disabled></select></label>
         </div>
         <button type="submit">Testaa ajoa</button>
         <button type="submit" class="secondary" id="editor-download">Tallenna JSON-tiedosto</button>
