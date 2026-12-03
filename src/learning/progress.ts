@@ -28,6 +28,43 @@ function openProgress(): Promise<IDBDatabase> {
   })
 }
 
+// Read keys and values together: replays and task completions use out-of-line keys.
+export async function exportProgress() {
+  const db = await openProgress()
+  try {
+    const names = Array.from(db.objectStoreNames)
+    return await new Promise<Record<string, { key: IDBValidKey, value: unknown }[]>>((resolve, reject) => {
+      const tx = db.transaction(names)
+      const pending = names.map(name => {
+        const records = tx.objectStore(name)
+        return { name, keys: records.getAllKeys(), values: records.getAll() }
+      })
+      tx.oncomplete = () => resolve(Object.fromEntries(pending.map(({name, keys, values}) => [
+        name, keys.result.map((key, index) => ({ key, value: values.result[index] })),
+      ])))
+      tx.onabort = () => reject(tx.error)
+    })
+  } finally { db.close() }
+}
+
+export async function clearProgress() {
+  const db = await openProgress()
+  try {
+    const names = Array.from(db.objectStoreNames)
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(names, 'readwrite')
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(tx.error)
+      try {
+        for (const name of names) tx.objectStore(name).clear()
+      } catch (error) {
+        tx.abort()
+        reject(error)
+      }
+    })
+  } finally { db.close() }
+}
+
 export async function readProgress(): Promise<Set<string>> {
   const db = await openProgress()
   try {

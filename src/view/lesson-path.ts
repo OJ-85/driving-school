@@ -1,3 +1,4 @@
+import { preferenceKeys } from '../controls/storage-keys'
 import { lessonPath, lessons, passedDrive, resumeIndex, skipKey, taskKey, type Lesson } from '../learning/lessons'
 import { readProgress, savePassedTask } from '../learning/progress'
 import { riskLessons } from '../content/risk-lessons'
@@ -9,7 +10,7 @@ const el = (id: string) => document.getElementById(id)!
 export function createLessonPath(choices: { id: string, title: string }[], selectExercise: (id?: string) => void) {
   const selector = el('lesson') as HTMLSelectElement
   const seriesPicker = el('lesson-series') as HTMLSelectElement
-  const preference = 'ajovuoro.lesson-series'
+  const preference = preferenceKeys.series
   try { if (localStorage.getItem(preference) === 'risk') seriesPicker.value = 'risk' } catch { /* Session-only selection. */ }
   const activeSeries = () => seriesPicker.value === 'risk' ? riskLessons : lessons
   const guided = el('guided-mode') as HTMLButtonElement

@@ -1,3 +1,4 @@
+import { preferenceKeys } from '../controls/storage-keys'
 import { eventsFor, type RatedEvent } from '../learning/assessment'
 import { correctionCue, currentRemark, lessonOpening, readInstructorLevel, type InstructorCue, type InstructorLevel } from '../learning/instructor'
 import voice from '../content/instructor-voice.json'
@@ -7,7 +8,7 @@ import type { Session } from '../sim/replay'
 export function createInstructor() {
   const panel = document.getElementById('instructor-remark')!
   const select = document.getElementById('instructor-level') as HTMLSelectElement
-  const key = 'ajovuoro.instructor-level'
+  const key = preferenceKeys.instructor
   let level: InstructorLevel = 'all'
   try { level = readInstructorLevel(localStorage.getItem(key)) } catch { /* Session-only settings. */ }
   select.value = level
