@@ -9,7 +9,8 @@
     "northZ": -82,
     "limit": 30,
     "bayNearZ": -22,
-    "bayFarZ": 22
+    "bayFarZ": 22,
+    "shopFront": {"noStoppingZ":14,"noParkingZ":2.5,"parkingPlaceZ":-5,"endZ":-18,"width":2.4}
   },
   "weather": "summer-dry",
   "seed": 85,
@@ -23,6 +24,18 @@
     "maxAlignmentDegrees": 12
   },
   "scenarios": {
+    "passenger": {
+      "id":"koivula-stop-passenger","title":"Matkustajan jättäminen merkkien mukaan",
+      "brief":"Matkustaja jää kyydistä kaupan kohdalla ja jatkat heti matkaa. Lue oikean reunan merkit ja valitse paikka lyhyelle pysähdykselle. Näytä oikeaa vilkkua, pysähdy reunaan ja vahvista matkustajan jättö valitsemalla P.",
+      "startZ":21,"curbTask":"passenger","traffic":[],"sourceChecked":"2026-12-04",
+      "goals":{"Ajoneuvon käsittely":"Pysäytit auton tien suuntaisesti reunaan.","Muiden huomioiminen":"Jätit matkustajan kohdassa, jossa lyhyt pysäyttäminen oli sallittu."}
+    },
+    "shopping": {
+      "id":"koivula-park-shopping","title":"Pysäköintipaikka kauppakäynnille",
+      "brief":"Jätät auton kauppakäynnin ajaksi. Seuraa oikean reunan merkkejä ja valitse pysäköintiin sallittu paikka kaupan edustalta. Näytä oikeaa vilkkua, pysähdy reunaan ja vahvista paikkasi valitsemalla P.",
+      "startZ":21,"curbTask":"shopping","traffic":[],"sourceChecked":"2026-12-04",
+      "goals":{"Ajoneuvon käsittely":"Pysäköit koko auton kadun varren pysäköintipaikalle.","Muiden huomioiminen":"Noudatit pysäyttämis- ja pysäköintikieltoja."}
+    },
     "crosswalk": {
       "id": "koivula-parking-crosswalk",
       "title": "Kadunvarsipysäköinti ennen suojatietä",
@@ -140,6 +153,14 @@
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "sourceChecked": "2026-12-03",
   "rules": {
+    "noStopping": {
+      "title":"Pysähdyit pysäyttämiskiellon alueelle","tip":"Aja C37-merkin ohi pysähtymättä tässä esteettömässä tilanteessa. Myös lyhyt matkustajan jättö vaatii sallitun pysähtymispaikan.",
+      "area":"Muiden huomioiminen","severity":"virhe","section":"Tieliikennelaki, liite 3.3, C37"
+    },
+    "noParking": {
+      "title":"Valitsit pysäköintikiellon alueen kauppakäynnille","tip":"C38 sallii lyhyen pysähdyksen matkustajan jättämiseksi. Jatka kauppakäyntiä varten E2-merkillä osoitetulle pysäköintipaikalle.",
+      "area":"Muiden huomioiminen","severity":"virhe","section":"38 § ja liite 3.3, C38"
+    },
     "onCrosswalk": {
       "title":"Auto jäi suojatielle","tip":"Jätä koko suojatie vapaaksi. Valitse tässä tehtävässä paikka vähintään viisi metriä ennen suojatietä.",
       "area":"Muiden huomioiminen","severity":"vakava virhe","section":"37 § 2 mom. 1 kohta"
@@ -149,7 +170,7 @@
       "area":"Muiden huomioiminen","severity":"vakava virhe","section":"37 § 2 mom. 1 kohta"
     },
     "curbPosition": {
-      "title":"Auto jäi tavoitellun reunapaikan ulkopuolelle","tip":"Valitse paikka kaupan kohdalla oikean reunakiven vierestä ennen suojatietä.",
+      "title":"Auto jäi tavoitellun reunapaikan ulkopuolelle","tip":"Valitse tehtävän mukainen paikka kaupan kohdalla oikean reunakiven vierestä.",
       "area":"Ajoneuvon käsittely","severity":"virhe","section":"Harjoituksen pysäköintipaikka"
     },
     "signal": {
@@ -179,6 +200,10 @@
       "area": "Ajoneuvon käsittely",
       "severity": "virhe",
       "section": "Harjoituksen suuntaustavoite"
+    },
+    "curbAlignment": {
+      "title":"Auto jäi vinoon kadun reunaan","tip":"Suorista auto tien suuntaisesti oikean reunakiven viereen.",
+      "area":"Ajoneuvon käsittely","severity":"virhe","section":"Harjoituksen suuntaustavoite"
     },
     "reverse": {
       "title": "Taskuun ei peruutettu",

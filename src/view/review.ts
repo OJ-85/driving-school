@@ -17,7 +17,8 @@ import { signposted } from '../sim/signposted'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
 import { ruralEntry } from '../sim/rural-entry'
-import { parking, parkingCrosswalkPosition } from '../sim/parking'
+import { parking, parkingCrosswalkPosition, parkingSignAt } from '../sim/parking'
+import { signNames } from '../content/traffic-signs'
 import { busStop } from '../sim/bus-stop'
 import { laneChange } from '../sim/lane-change'
 import { crossings } from '../sim/crossing'
@@ -28,7 +29,7 @@ import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
 import { turnLightCaption } from './exercises'
 import { roundabout, roundaboutRoute } from '../sim/roundabout-road'
-import { narrowRoad, signpostedRoad } from '../content/road-scenarios'
+import { narrowRoad, parkingRoads, signpostedRoad } from '../content/road-scenarios'
 import { narrowStreet } from '../sim/narrow-street'
 import { drills, missingChecks } from '../sim/practice'
 import { showStoppingComparison } from './stopping-comparison'
@@ -324,6 +325,18 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     el('feedback-tip').textContent = ''
     source.textContent = parking.source
     source.href = parking.url
+    const signed = parkingRoads.get(final.scenarioId)!.signedCurb
+    if (signed) {
+      const passenger = signed.task === 'passenger'
+      if (passenger) el('feedback-title').textContent = clean ? 'Matkustaja jätettiin turvallisesti' : 'Matkustajan jättämisen palaute'
+      if (final.gear === 'P') {
+        const sign = parkingSignAt(final)
+        el('feedback-body').textContent = sign ? `Valitun paikan kohdalla vaikutti ${sign} · ${signNames[sign]}.` : 'Valittu paikka jäi tehtävän merkityn katuosuuden ulkopuolelle.'
+      }
+      el('feedback-tip').textContent = passenger ? 'C37 kieltää tässä matkustajan jättämisen. C38:n kohdalla matkustaja saa poistua kyydistä lyhyen pysähdyksen aikana.'
+        : 'Kaupassa käynti on pysäköintiä. E2-merkillä osoitetun paikan alussa edeltävä pysäköintikielto päättyy.'
+      source.textContent = 'Tieliikennelaki 2 § ja liite 3.3, merkit C37 ja C38'
+    }
     const crossing = parkingCrosswalkPosition(final)
     if (crossing) {
       if (final.gear === 'P') {
@@ -460,6 +473,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     if (frame.world === 'parking') {
       const crossing = parkingCrosswalkPosition(frame)
       if (crossing) el('timestamp').textContent += ' · ' + crosswalkCaption(crossing)
+      const sign = parkingSignAt(frame)
+      if (sign) el('timestamp').textContent += ' · ' + sign + ' ' + signNames[sign]
     }
     const lights = frame.world === 'street' && lightsAt(frame.junction, frame.tick)
     if (lights) el('timestamp').textContent += ' · Oma opastin · ' + lightLabels[lights.player]

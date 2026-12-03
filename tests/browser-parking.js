@@ -24,9 +24,9 @@ async root => {
       await click('skip-lesson')
       await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1),n,{polling:25})
     }
-    async function drive(key, unsafe = false) {
+    async function drive(key, unsafe = false, signedStop) {
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
-      return page.evaluate(({key,unsafe}) => {
+      return page.evaluate(({key,unsafe,signedStop}) => {
         const get = id => document.getElementById(id)
         const held = new Set()
         function hold(code,on) {
@@ -36,8 +36,10 @@ async root => {
           window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
         }
         const reverse = key==='parallel'
-        const curb = key === 'crosswalk'
-        const [turn,straighten,stop] = {square:[200,392,414],angled:[201,302,442],parallel:[10,245,393],crosswalk:[60,72,unsafe ? 410 : 290]}[key]
+        const signed = signedStop !== undefined
+        const curb = key === 'crosswalk' || signed
+        const [turn,straighten,stop] = signed ? [60,72,signedStop] :
+          {square:[200,392,414],angled:[201,302,442],parallel:[10,245,393],crosswalk:[60,72,unsafe ? 410 : 290]}[key]
         get('primary').click()
         window.advanceFrame()
         for (let t=0;t<stop+100 && get('review').hidden;t++) {
@@ -45,16 +47,16 @@ async root => {
           hold('Digit2',!unsafe && t===2)
           hold('ArrowDown',t>=stop || (reverse && t===3))
           hold('Digit6',reverse && t===3)
-          hold('ArrowUp',curb ? t>=8 && t<145 : t>=10 && t<stop && (t<75 || t%60<(reverse?23:12)))
+          hold('ArrowUp',curb ? t>=8 && t<(signed ? 185 : 145) : t>=10 && t<stop && (t<75 || t%60<(reverse?23:12)))
           hold('KeyD',t>=turn && t<straighten)
-          hold('KeyA',curb ? t>=92 && t<96 : reverse && t>=straighten && t<stop)
-          hold('Digit5',t===stop+50)
+          hold('KeyA',curb ? t>=92 && t<(signed ? 98 : 96) : reverse && t>=straighten && t<stop)
+          hold('Digit5',t===stop+(signed ? 90 : 50))
           window.advanceFrame()
         }
         for (const code of held) hold(code,false)
-        if (get('review').hidden) throw Error('Parking drive did not finish: '+get('description').textContent)
+        if (get('review').hidden) throw Error(key+' drive did not finish: '+get('description').textContent)
         return get('feedback-title').textContent
-      },{key,unsafe})
+      },{key,unsafe,signedStop})
     }
     for (const key of ['square','angled','parallel']) {
       const result = await drive(key)
@@ -89,6 +91,20 @@ async root => {
         if (!caption.includes('m ennen suojatietä') || !body.includes(caption)) throw Error('Replay measurement differs from parking feedback')
       }
     }
-    return {lesson:12,perpendicular:true,angled:true,parallel:true,saved:true,replayedMissedCheck:true,curbsideClearance:true}
+    for (const [id,stop,sign,expected] of [
+      ['koivula-stop-passenger',250,'C37','Matkustajan jättämisen palaute'],
+      ['koivula-stop-passenger',305,'C38','Matkustaja jätettiin turvallisesti'],
+      ['koivula-park-shopping',305,'C38','Pysäköinnin palaute'],
+      ['koivula-park-shopping',420,'E2','Pysäköinti onnistui'],
+    ]) {
+      await page.reload()
+      await page.getByLabel('Valitse harjoitus').selectOption(id)
+      const title = await drive(id,false,stop)
+      if (title !== expected || !(await page.locator('#feedback-body').innerText()).includes(sign)) throw Error(id+' '+title+' '+sign)
+      await click('review')
+      await page.locator('#timeline').evaluate(node => {node.value=node.max;node.dispatchEvent(new Event('input'))})
+      if (!(await page.locator('#timestamp').innerText()).includes(sign)) throw Error('Replay lost the applicable sign')
+    }
+    return {lesson:12,perpendicular:true,angled:true,parallel:true,saved:true,replayedMissedCheck:true,curbsideClearance:true,signedStops:true}
   } finally {await context.close()}
 }

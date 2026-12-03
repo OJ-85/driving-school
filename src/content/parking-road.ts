@@ -10,6 +10,7 @@ type ParkingRoad = Pick<ReturnType<typeof northboundBay>,'lane'|'outerEdge'|'sur
   parked: Pose[]
   reverseEntry: boolean
   crosswalk?: {nearZ:number,farZ:number,clearance:number,signs:ReturnType<typeof crossingPaint>['signs']}
+  signedCurb?: typeof parking.map.shopFront & {task:'passenger'|'shopping'}
 }
 
 export function parkingExtents(car: Pose, space: Pose) {
@@ -25,6 +26,21 @@ export function readParkingRoads(file:typeof parking) {
   requireField(map.northZ < map.bayNearZ-3 && map.bayFarZ+3 < map.southZ && map.bayNearZ < map.bayFarZ &&
     triggers.maxAlignmentDegrees > 0 && triggers.maxAlignmentDegrees < 45 && spawn.x === lane.start.x,map.id+'.map')
   return new Map(Object.values(file.scenarios).map((variant): [string,ParkingRoad] => {
+    if ('curbTask' in variant) {
+      const {noStoppingZ,noParkingZ,parkingPlaceZ,endZ,width} = map.shopFront
+      const task = variant.curbTask
+      requireField((task === 'passenger' || task === 'shopping') && variant.traffic.length === 0 &&
+        width > 1.8 && width < lane.width && endZ > map.northZ && variant.startZ < map.southZ &&
+        variant.startZ-noStoppingZ > 2.2 && noStoppingZ-noParkingZ > 4.4 &&
+        noParkingZ-parkingPlaceZ > 4.4 && parkingPlaceZ-endZ > 4.4,variant.id+'.shopFront')
+      const x = lane.width-width/2
+      const target = {x,z:(noStoppingZ+endZ)/2,width,length:noStoppingZ-endZ,heading:0}
+      const markings = [...road.markings,
+        {x:lane.width-width,z:(parkingPlaceZ+endZ)/2,width:0.1,length:parkingPlaceZ-endZ,heading:0},
+        ...[parkingPlaceZ,endZ].map(z => ({x,z,width,length:0.1,heading:0}))]
+      return [variant.id,{lane,outerEdge:lane.width,surfaces:road.surfaces,pavements:road.pavements,markings,target,
+        parked:[],reverseEntry:false,signedCurb:{...map.shopFront,task}}]
+    }
     if ('crosswalk' in variant) {
       const {z,depth,clearance,shopEndZ,curbStripWidth} = variant.crosswalk
       const nearZ = z + depth/2, farZ = z - depth/2

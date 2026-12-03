@@ -1297,7 +1297,14 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
           box(ground,0x557886,shopX-4.03,1.8,z,0.1,2.7,3.8)
           box(ground,0xac684d,shopX-4.35,3.4,z,0.8,0.17,4.2)
         }
-        if (road.crosswalk) {
+        if (road.signedCurb) {
+          const {noStoppingZ,noParkingZ,parkingPlaceZ} = road.signedCurb
+          for (const [code,z] of [['C37',noStoppingZ],['C38',noParkingZ],['E2',parkingPlaceZ]] as const) {
+            const sign = postedSign(signFace(code,0.8))
+            sign.position.set(road.outerEdge+0.55,0,z)
+            ground.add(sign)
+          }
+        } else if (road.crosswalk) {
           for (const {x,z,direction} of road.crosswalk.signs) {
             const sign = postedSign(signFace('E1',0.72))
             sign.position.set(x,0,z)
