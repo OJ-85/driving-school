@@ -193,7 +193,11 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #exercise-filters{margin-bottom:.8rem}
 #traffic-options,#braking-options{margin-top:.65rem}
 #exam-itinerary{margin:1rem 0}#exam-itinerary ol{padding-left:1.6rem;line-height:1.65}
-#exam-itinerary summary,#exercise-filters summary{cursor:pointer;font-size:.9rem;font-weight:650;color:#315d4a}
+#exam-briefing{margin:1rem 0}
+#exam-briefing p{margin:.5rem 0 .85rem}
+#exam-briefing details{margin:.65rem 0}
+#exam-briefing label{display:block;margin:1rem 0 .3rem;font-size:.875rem;font-weight:650}
+#exam-briefing summary,#exam-itinerary summary,#exercise-filters summary{cursor:pointer;font-size:.9rem;font-weight:650;color:#315d4a}
 #exercise-filters label{display:block;margin-top:.6rem}
 #clear-filters{margin-top:.65rem;min-height:2rem;padding:.3rem .6rem}
 #filter-count{margin:.35rem 0 0;color:#465a51;font-size:.85rem}

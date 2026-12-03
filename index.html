@@ -120,6 +120,20 @@
         <summary>Reitti varikolle</summary>
         <ol id="exam-streets"></ol>
       </details>
+      <section id="exam-briefing" aria-label="Keskustelu vastaanottajan kanssa" hidden>
+        <p>Aja itsenäisesti ja turvallisesti. Kirjaan havaintoja auton käsittelystä, muiden huomioimisesta, ennakoinnista ja oman toimintasi hallinnasta. Saat kysyä ohjeista myös kesken ajon.</p>
+        <details>
+          <summary>Miten ajoani arvioidaan?</summary>
+          <p>Arvioit ensin itse ajosi. Sitten vertaamme arvioitasi pelin antamiin arvosanoihin (1–5). Yksi ykkönen tai vähintään kaksi kakkosta johtaa hylkäykseen. Välitön vaaratilanne keskeyttää koeajon.</p>
+        </details>
+        <details>
+          <summary>Miten saan reittiohjeet?</summary>
+          <p id="exam-route-answer"></p>
+          <p>Jos ohje jää epäselväksi, valitse ajon aikana ”Kysy ajo-ohjeesta”. Peli pysähtyy kysymyksen ajaksi. Voit jatkaa samasta kohdasta.</p>
+        </details>
+        <label for="exam-directions">Tämän kokeen reittiohjeet</label>
+        <select id="exam-directions"><option value="settings">Teksti ja puhe (ääniasetusten mukaan)</option><option value="text">Vain teksti</option></select>
+      </section>
       <div id="instructor-remark" role="status" aria-atomic="true"></div>
       <p id="storage-notice" role="status" hidden>Selain ei voinut lukea oppituntien aiempia suorituksia.</p>
       <p id="history-save-status" role="status" hidden>Ajohistoriaan tallennus epäonnistui. Suoritus on käytössä tässä ikkunassa. Tallennusta yritetään uudelleen, kun avaat edistymisnäkymän.</p>
@@ -218,6 +232,7 @@
         <button id="review" type="button" hidden>Katso uusinta</button>
         <button id="sample" class="secondary" type="button" hidden>Katso esimerkkivirhe</button>
         <button id="primary" type="button">Aloita harjoitus</button>
+        <button id="ask-examiner" type="button" class="secondary" hidden>Kysy ajo-ohjeesta</button>
         <button id="leave" type="button" class="secondary" hidden>Palaa harjoitusvalintaan</button>
       </div>
       <section id="lesson-outline" aria-label="Oppitunnin eteneminen" hidden>

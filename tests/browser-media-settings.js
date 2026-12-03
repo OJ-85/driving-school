@@ -69,6 +69,8 @@ async root => {
 
     await button('Koeajo').click()
     await button('Aloita koeajo').click()
+    await page.locator('[data-cabin="inspect-component"]').click()
+    await button('Korjattava ennen ajoa').click()
     await button('Päätä tarkastus').click()
     await button('Aloita osuus').click()
     await page.waitForFunction(() => window.soundProbe.voices === 1)

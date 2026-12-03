@@ -40,6 +40,7 @@ import { setupDataControls } from './view/data-controls'
 import { createInstructor } from './view/instructor'
 import { createMediaSettings } from './view/media-settings'
 import { createDriveAudio } from './view/drive-audio'
+import {technicalChecks} from './content/technical-checks'
 import routeVoice from './content/route-voice.json'
 import { eventsFor } from './learning/assessment'
 import { roadCue } from './sim/exam-route'
@@ -88,6 +89,9 @@ densityPicker.addEventListener('change', () => { resetDrive(); show('ready') })
 const picker = createScenarioPicker(exercise, () => { resetDrive(); show('ready') })
 let state = startSession(exercise.value)
 const examFormat=el('exam-format') as HTMLSelectElement
+const examDirections=el('exam-directions') as HTMLSelectElement
+let spokenExamDirections=true
+examDirections.addEventListener('change',()=>{spokenExamDirections=examDirections.value!=='text'})
 let examKind:ExamKind='short'
 let examSeed:number|undefined
 function chooseExamRoute() {examSeed=nextExamSeed(examKind==='full'?examSeed:undefined)}
@@ -271,7 +275,8 @@ function show(next: Mode, preloadPhysics = true) {
     el('description').textContent += ' Liikennetiheys: ' + densityNames[visible.flow.density].toLocaleLowerCase('fi') + '.'
   }
   el('exam-itinerary').hidden = !(exam && !archived && next === 'ready' && !exam.length)
-  el('exam-format-picker').hidden=el('exam-itinerary').hidden
+  el('exam-format-picker').hidden=el('exam-briefing').hidden=el('exam-itinerary').hidden
+  el('ask-examiner').hidden=!(exam && !archived && next==='drive')
   el('change-exam-route').hidden=el('exam-itinerary').hidden || examKind!=='full'
   el('exam-mode').setAttribute('aria-pressed', String(!!exam))
   el('exam-report').hidden = !exam || next !== 'result'
@@ -294,7 +299,13 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
     return
   }
   el('stage').textContent = examNames[examKind]+' · Tehtävä ' + Math.min(stages.length + 1, examStages.length) + '/' + examStages.length
-  if (next === 'result') {
+  if(next==='paused'){
+    const onRoute=state.world==='exam-road' || state.world==='rural-tour' || state.world==='signposted'
+    const pending=state.world==='course' ? state.cabin.technical?.find(c=>!c.answer) : undefined
+    el('description').textContent=onRoute ? drivingCue(state) : pending
+      ? (pending.observed?'Arvioi tarkastamasi kohde ja viimeistele lähtötarkastus.':technicalChecks[pending.topic].instruction)
+      : stage.instruction
+  } else if (next === 'result') {
     el('feedback').hidden = true
     el('stage').textContent = 'Koeajon palaute'
     primary.textContent = 'Uusi koeajo'
@@ -306,7 +317,11 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
     })
   } else if (next === 'ready' && !stages.length) {
     el('details').hidden = true
+    el('stage').textContent='Alkukeskustelu · Tutkinnon vastaanottaja'
     el('title').textContent = examNames[examKind]
+    el('exam-route-answer').textContent=examKind==='full'
+      ? examStages[3].instruction+' Jos valitset turvallisesti toisen tien, opastan sinut seuraavalle osuudelle. Vältä äkkikäännöstä.'
+      : 'Seuraa päätietä varikolle. Annan ohjeet reitin varrella. Jos olet epävarma suunnasta, jatka turvallisesti ja pyydä ohje uudelleen.'
     el('description').textContent = examKind==='full' ? 'Tarkasta auto, liity Harjuntielle ja aja maantien kautta opasteiden osoittamaan määränpäähän. Pysäköi etuperin ja aja Koivulan asuntoalueen kautta varikolle, jossa peruutat ruutuun ja poistut autosta. Koe kestää noin 45 minuuttia. Saat yhteisen palautteen lopuksi.' : examRoute.overview.replace('{distance}', (route.finish/1000).toLocaleString('fi',{maximumFractionDigits:1}))
     const stops = [...route.streets, {at:route.finish,name:'Varikon pysäytysruutu'}]
     const itinerary=examKind==='full' ? examStages.map((s,i)=>i===2 && examSeed!==undefined ? examRoadDescription(examSeed) : s.title) : stops.map(({at,name})=>name+' · '+(at/1000).toLocaleString('fi',{maximumFractionDigits:2})+' km')
@@ -347,13 +362,22 @@ el('change-exam-route').addEventListener('click',()=>{
   if(!exam || exam.length || mode!=='ready' || examKind!=='full') return
   chooseExamRoute();resetDrive();show('ready')
 })
-el('exam-mode').addEventListener('click', () => {
-  path.openStandalone()
+function beginExam() {
+  examDirections.value='settings'
+  spokenExamDirections=true
+  el('exam-briefing').querySelectorAll('details').forEach(question=>{question.open=false})
   exam = []
   chooseExamRoute()
   resetDrive()
   show('ready')
-  primary.focus()
+  el('title').focus()
+}
+el('exam-mode').addEventListener('click', () => {path.openStandalone();beginExam()})
+el('ask-examiner').addEventListener('click',()=>{
+  if(!exam || mode!=='drive') return
+  show('paused')
+  el('title').textContent='Vastaanottajan ajo-ohje'
+  el('title').focus()
 })
 el('solo-mode').addEventListener('click', () => { if (exam) path.openStandalone() })
 el('suggested-practice').addEventListener('click', () => {
@@ -377,10 +401,7 @@ primary.addEventListener('click', async () => {
   else if (mode === 'drive') show('paused')
   else {
     if (mode === 'result' && exam) {
-      exam = []
-      chooseExamRoute()
-      resetDrive()
-      show('ready')
+      beginExam()
       return
     }
     if (mode === 'ready' && needsCollisionEngine(recording.version) && !collisionsReady()) {
@@ -637,7 +658,7 @@ function frame(time: number) {
     dirty = true
     if (state.outcome === 'driving') {
       const instructor = exam ? undefined : renderInstructor(state, path.lessonNumber)
-      sound.drive(state, instructor)
+      sound.drive(state, instructor, !exam || spokenExamDirections)
     } else {
       if (exam) {
         exam.push(finishExamStage(state,recording))

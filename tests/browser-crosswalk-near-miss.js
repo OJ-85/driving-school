@@ -64,6 +64,11 @@ async root => {
     await activate('Palaa palautteeseen')
     await activate('Koeajo')
     await start('Aloita koeajo')
+    await page.evaluate(()=>{
+      for(const action of ['inspect-component','hold-component']){
+        document.querySelector('[data-cabin="'+action+'"]').click();window.advanceFrame()
+      }
+    })
     await activate('Päätä tarkastus')
     await page.evaluate(() => window.advanceFrame())
     await start('Aloita osuus')

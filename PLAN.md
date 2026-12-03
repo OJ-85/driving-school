@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Koeajon alkukeskustelu (11.1).** Vastaanottaja käy läpi tavoitteen, havaintojen kirjaamisen, reitin ja keston. Ennen lähtöä oppija voi kysyä arvioinnista ja ajo-ohjeista sekä valita pelkät tekstiohjeet tälle kokeelle. Ajonaikainen kysymys pysäyttää simulaation ja näyttää meneillään olevan tehtävän tai sijaintiin sidotun reittiohjeen. Koe jatkuu samalta askeleelta. [Traficomin ajokoeohje, luku 6](https://www.traficom.fi/files/media/file/Ajokoeohje_1.7.2026.pdf#page=6)
+
 **Autosta poistuminen varikolla.** Molemmat koeajot jatkuvat peruutusruudussa P-asennosta seisontajarrun kytkentään, moottorin sammutukseen, sivupeilin ja katveen tarkistukseen sekä kuljettajan oven avaamiseen ja autosta nousemiseen. Sama tehtävä on harjoiteltavissa erikseen. Pyöräilijä ohittaa kuljettajan puolelta ja avoimen oven aiheuttama vaaratilanne keskeyttää ajon. Havainnon tuoreus ja pyöräilijän reaktioaika ovat pelin arviointiparametreja. Koeajon aiemmat tallenteet päättyvät pysäköintiin. [Ajokoeohje, kohta 7.2](https://www.traficom.fi/files/media/file/Ajokoeohje_1.7.2026.pdf#page=9) · [Tieliikennelaki, 41 §](https://www.finlex.fi/fi/lainsaadanto/2018/729#sec_41)
 
 **Tekninen tarkastus (3.8 ja 11.9).** Vapaassa harjoituksessa käydään läpi renkaat, lähivalot, jäähdytysneste ja öljynpaineen varoitusvalo. Lyhyt ja täysi koe yhdistävät ohjaamon valmisteluun yhden satunnaisen teknisen kohteen. Tarkastuksen tulos, pelaajan päätös ja sen ajankohta toistuvat uusinnassa. Pelissä ajoon hyväksytty viallinen kohde keskeyttää kokeen ennen liikkeellelähtöä. [Traficomin ajokoeohje, kohta 7.1](https://www.traficom.fi/files/media/file/Ajokoeohje_1.7.2026.pdf#page=7)

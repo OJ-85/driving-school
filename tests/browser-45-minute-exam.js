@@ -48,6 +48,13 @@ async root=>{
       await click('primary')
       await page.evaluate(()=>window.examStep(1))
       const signed=index===3
+      if(signed){
+        await click('ask-examiner')
+        const answer=await page.locator('#description').innerText()
+        if(!answer.includes('Määränpääsi on Koskela.') || await page.locator('#title').innerText()!=='Vastaanottajan ajo-ohje') throw Error('Wrong signed-stage clarification: '+answer)
+        await click('primary')
+        await page.evaluate(()=>window.examStep(1))
+      }
       const result=await page.evaluate(async({index,signed})=>{
         const stage=window.examFixtures[index]
         const el=id=>document.getElementById(id)
