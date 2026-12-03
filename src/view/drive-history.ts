@@ -11,12 +11,13 @@ import { HZ } from '../sim/vehicle'
 import { exerciseChoices } from './exercises'
 import { stoppingDistanceLesson } from '../content/risk-lessons'
 import { brakingSurfaces } from '../content/braking-surfaces'
+import { finlandIds, finlandProgress } from '../content/finland-pack'
 
 const el = (id: string) => document.getElementById(id)!
 const date = new Intl.DateTimeFormat('fi-FI', { dateStyle: 'short', timeStyle: 'medium' })
 const decimal = (n: number) => n.toLocaleString('fi-FI', { maximumFractionDigits: 1 })
 
-export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number) => void, practice: (id: string, entryKmh?: EntrySpeed) => void, openExams: () => void) {
+export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number) => void, practice: (id: string, entryKmh?: EntrySpeed) => void, openExams: () => void, continueFinland: (id: string) => void) {
   const dialog = el('history') as HTMLDialogElement
   const picker = el('history-drive') as HTMLSelectElement
   const status = el('history-status')
@@ -99,6 +100,15 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   }
 
   function render(rows: DriveReport[], selectedId?: string) {
+    const {completed, next} = finlandProgress(rows)
+    el('finland-progress-title').textContent = 'Suomi-skenaariopaketti · ' + completed + '/' + finlandIds.length + ' suoritettu'
+    const resume = el('continue-finland')
+    resume.hidden = !next
+    if (next) {
+      resume.textContent = 'Harjoittele · ' + exerciseChoices.find(item => item.id === next)!.title
+      resume.onclick = () => { dialog.close(); continueFinland(next) }
+    }
+    el('finland-progress').hidden = false
     refreshSharing(rows)
     refreshPlans(rows)
     displayed = new Map(rows.map(row => [row.id, row]))
@@ -161,6 +171,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   async function open(selectedId?: string) {
     if (!dialog.open) dialog.showModal()
     el('achievements').hidden = true
+    el('finland-progress').hidden = true
     el('instructor-plans').hidden = true
     openExams()
     const request = ++generation

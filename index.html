@@ -92,6 +92,11 @@
         <p id="lesson-access"></p>
       </div>
       <div id="exercise-picker">
+        <label for="exercise-pack">Harjoitusvalikoima</label>
+        <select id="exercise-pack">
+          <option value="">Kaikki harjoitukset</option>
+          <option value="finland">Suomi-skenaariopaketti</option>
+        </select>
         <details id="exercise-filters">
           <summary>Suodata harjoituksia</summary>
           <label for="exercise-topic">Aihe</label>
@@ -102,6 +107,7 @@
         </details>
         <label for="exercise">Valitse harjoitus</label>
         <select id="exercise"></select>
+        <a id="pack-source" target="_blank" rel="noopener" hidden></a>
         <div id="traffic-options" hidden>
           <label for="traffic-density">Liikennetiheys</label>
           <select id="traffic-density"><option value="">Harjoituksen oletus</option></select>
@@ -522,6 +528,11 @@
       <summary id="achievement-summary">Saavutukset</summary>
       <p id="achievement-partial" hidden>Tallennettuja edistymistietoja ei voitu lukea. Luvut perustuvat tässä ikkunassa saatavilla oleviin suorituksiin.</p>
       <ul id="achievement-list"></ul>
+    </details>
+    <details id="finland-progress" hidden>
+      <summary id="finland-progress-title">Suomi-skenaariopaketti</summary>
+      <p>Harjoitus on suoritettu, kun olet ajanut sen loppuun ilman kirjattuja virheitä.</p>
+      <button id="continue-finland" type="button" class="secondary"></button>
     </details>
     <details id="instructor-plans">
       <summary>Opetuslupaopettajan tuntisuunnitelmat</summary>

@@ -174,7 +174,10 @@ const history = createDriveHistory((record, report, tick) => {
 }, (id, entryKmh) => {
   if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
   path.openStandalone(id)
-}, examHistory.open)
+}, examHistory.open, id => {
+  picker.openFinland(id)
+  path.openStandalone(id)
+})
 function exerciseTitle(id: string) {
   return exerciseChoices.find(item => item.id === id)?.title ?? examStageTitle(id) ?? id
 }

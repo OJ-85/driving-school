@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Valitse **Skenaariot → Harjoitusvalikoima → Suomi-skenaariopaketti**. Paketissa on seitsemän keskustan, seitsemän maantien ja kuusi talven harjoitusta. Jokaisesta pääset siihen liittyvään tieliikennelain pykälään. **Oma edistyminen → Suomi-skenaariopaketti** näyttää ilman kirjattuja virheitä loppuun ajettujen harjoitusten määrän ja avaa seuraavan puuttuvan tehtävän. Myös aiemmat ajot ja opetuspolun suoritukset lasketaan mukaan.
+
 Harjoituksessa **Hälytysajoneuvo risteyksessä** ambulanssi lähestyy vasemmalta hälytysääntä ja sinivaloja käyttäen. Väistä ennen risteystä ja tarkista vapaa väli. Uusinnassa voit kuunnella sireeniä ja siirtyä hetkeen, jolloin ambulanssi ohitti ajolinjasi.
 
 Harjoituksessa **Raitiovaunu vasemmalta** ylität Lehmustien kiskot. Tarkista lähestyvän vaunun sijainti ja odota tarvittaessa, että sen perä ohittaa ajolinjasi. Pysäkillä vaunu avaa ovet ja jatkaa hetken kuluttua. Uusinnasta voit tarkistaa, joutuiko vaunu jarruttamaan ylityksesi takia.
