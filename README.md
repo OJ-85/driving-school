@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Voit ajaa vakiomallisella peliohjaimella. Kytke ohjain, paina sen painiketta ja avaa **Asetukset → Peliohjain** nähdäksesi tunnistetun laitteen ja painikeohjeen. Vasen sauva ohjaa ja liipaisimet säätävät kaasua ja jarrua portaattomasti. Voit käyttää näppäimistöä samalla. Ohjaimen irrottaminen ajossa avaa tauon.
+
 Avaa **Opetuspolku** ja valitse **Opetusjakso → Riskientunnistus**. Tunnilla 17 väistät lumella ja ajat kaarteen jäällä. Tunnilla 18 harjoittelet suojatietä hämärässä ja kohtaamista pimeällä maantiellä. Tunnilla 19 sovitat lähestymisesi pakettiauton ja lumivallin peittämään näkymään. Tunnilla 20 jarrutat nopeuksista 20 ja 50 km/h sekä kuivalla asfaltilla että jäällä. Avaa **Edistyminen → Tunti 20 · Omat pysähtymismatkat** verrataksesi neljän ajon mittauksia. Taulukosta näet ennen jarrutusta kuljetun matkan, jarrutusmatkan ja kokonaismatkan.
 
 Riskientunnistuksen voi aloittaa heti. Kummallakin opetusjaksolla on oma etenemisjärjestyksensä, ja selain muistaa viimeksi valitun jakson.

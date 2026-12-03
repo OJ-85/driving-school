@@ -24,6 +24,8 @@ const allowed: Record<Exclude<keyof Input, 'check'>, readonly unknown[]> = {
 function validateInput(input: unknown, where: string): asserts input is Input {
   if (!isPlainObject(input)) throw new Error(where + ' tarvitsee syöteobjektin.')
   for (const [key, val] of Object.entries(input)) {
+    if (typeof val === 'number' && (key === 'steer' || key === 'gas' || key === 'brake') &&
+        val >= (key === 'steer' ? -1 : 0) && val <= 1) continue
     if (key === 'check') {
       if (val === undefined || (typeof val === 'string' && isCheck(val))) continue
     } else if (Object.hasOwn(allowed, key)) {

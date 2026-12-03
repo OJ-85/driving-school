@@ -10,11 +10,11 @@ export interface Input {
   highBeam?: boolean
   spotHazard?: boolean
   cabin?: CabinAction
-  gas: boolean
-  brake: boolean
+  gas: boolean | number
+  brake: boolean | number
   look: -1 | 0 | 1
   check?: Check
-  steer?: -1 | 0 | 1
+  steer?: number
   selectGear?: Gear
   signal?: Signal
 }
@@ -102,7 +102,7 @@ export function overlapsRoadUser(pose: Pose, x: number, z: number, halfWidth: nu
 
 export function pedals(previous: { pedal: number, brake: number }, input: Input) {
   return {
-    pedal: previous.pedal + (Number(input.gas && !input.brake) - previous.pedal) * 0.065,
+    pedal: previous.pedal + ((input.brake ? 0 : Number(input.gas)) - previous.pedal) * 0.065,
     brake: previous.brake + (Number(input.brake) - previous.brake) * 0.18,
   }
 }
