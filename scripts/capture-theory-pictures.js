@@ -7,6 +7,22 @@ async root => {
     ['koivula-stopped-at-crossing',185], ['koivula-pedestrian-dusk',185],
     ['koivula-pedestrian-night',204], ['koivula-priority-road',12],
   ]
+  const examShots = [
+    ['koivula-signals-red',120], ['koivula-signals-amber',110], ['koivula-protected-left',110],
+    ['koivula-rain-yield',125], ['koivula-snowbank-yield',145], ['koivula-empty',120],
+    ['koivula-stop',155], ['koivula-priority-road',100], ['koivula-pedestrian',150],
+    ['koivula-pedestrian-fog',90], ['koivula-pedestrian-low-sun',120], ['koivula-pedestrian-snowfall',125],
+    ['koivula-pedestrian-cold-start',6], ['koivula-stopped-at-crossing',130], ['koivula-pedestrian-night',150],
+    ['koivula-departure',50], ['koivula-lane-change-left',70], ['koivula-lane-change-right',110],
+    ['koivula-bus-arrival',95], ['koivula-bus-departure',150], ['koivula-rural-right',75],
+    ['koivula-rural-left',80], ['koivula-overtaking-meet',100], ['koivula-overtaking-pass',140],
+    ['koivula-roundabout-first',82], ['koivula-roundabout-third',135], ['koivula-cycle-turn',117],
+    ['koivula-left-turn',96], ['koivula-parking-square',65], ['koivula-parking-parallel',89],
+    ['koivula-narrow-priority',115], ['koivula-narrow-yield',100], ['koivula-school-zone',145],
+    ['koivula-pedestrian-dusk',92], ['koivula-right',90],
+  ]
+  const examBatch = await root.evaluate(() => new URL(location.href).searchParams.get('pictureBatch'))
+  const selected = examBatch === null ? shots : examShots.slice(Number(examBatch)*10,Number(examBatch)*10+10)
   const ctx = await root.context().browser().newContext({viewport:{width:1280,height:840},deviceScaleFactor:1})
   try {
     await ctx.addInitScript(() => {
@@ -22,7 +38,7 @@ async root => {
       }
     })
     const page = await ctx.newPage()
-    for (const [id,ticks] of shots) {
+    for (const [id,ticks] of selected) {
       await page.goto(root.url())
       await page.getByLabel('Valitse harjoitus').selectOption(id)
       await page.addStyleTag({content:'.viewport{width:800px;height:600px;min-height:0;position:relative}'})
@@ -35,8 +51,9 @@ async root => {
       await page.keyboard.up('ArrowUp')
       if (await page.locator('#stage').textContent() !== 'Harjoitus käynnissä') throw Error('Drive ended before capture: '+id)
       const clip = await page.locator('.viewport').boundingBox()
-      await page.screenshot({path:'test-results/kuva-'+id+'.png',clip})
+      await page.screenshot({path:'test-results/kuva-'+id+(examBatch === null ? '' : '-'+ticks)+'.png',clip})
     }
+    if (examBatch !== null) return selected.length
     // Preserve the original three published stills at their authored replay positions.
     await page.goto(root.url())
     await page.addStyleTag({content:'body.clips-open .viewport{width:800px;height:600px;min-height:0}'})
