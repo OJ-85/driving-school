@@ -2,7 +2,8 @@ import { describe,expect,it } from 'vitest'
 import { theoryBank } from '../src/content/theory'
 import { stoppingDistances, stoppingDistanceSource } from '../src/content/braking-surfaces'
 import { hazardClips } from '../src/learning/hazard-clips'
-import { answers, recommendedTheoryDrive, submitTheory, theoryKinds, theoryPassKey, theoryRound } from '../src/learning/theory'
+import { answers, recommendedTheoryDrive, submitTheory, theoryKinds, theoryRound } from '../src/learning/theory'
+import { theoryPassKey } from '../src/learning/theory-review'
 import { exerciseChoices } from '../src/view/exercises'
 
 describe('mixed theory practice',() => {
@@ -52,7 +53,7 @@ describe('mixed theory practice',() => {
   it('mixes two distinct cards per format and prioritizes unlearned material',() => {
     const pool = theoryBank, passed = new Set(theoryKinds.map(kind => theoryPassKey(pool.find(q => q.kind === kind)!.id)))
     for (const random of [() => 0,() => 0.99]) {
-      const round = theoryRound(passed,pool,random)
+      const round = theoryRound(passed,{pool,random})
       expect(new Set(round.map(item => item.question.id)).size).toBe(6)
       for (const half of [round.slice(0,3),round.slice(3)]) expect(new Set(half.map(item => item.question.kind))).toEqual(new Set(theoryKinds))
       for (const {order,question} of round) {
@@ -66,7 +67,7 @@ describe('mixed theory practice',() => {
     const pool = theoryBank.filter(q => q.kind === 'text')
     const passed = new Set<string>()
     for (let i=0; i<Math.ceil(pool.length/2); i++) {
-      for (const {question} of theoryRound(passed,theoryBank,() => 0.5)) passed.add(theoryPassKey(question.id))
+      for (const {question} of theoryRound(passed,{random:() => 0.5})) passed.add(theoryPassKey(question.id))
     }
     expect(pool.every(q => passed.has(theoryPassKey(q.id)))).toBe(true)
   })
@@ -77,7 +78,7 @@ describe('mixed theory practice',() => {
     expect(submitTheory(item,wrong)).toBe(true)
     expect(submitTheory(item,item.question.correct)).toBe(false)
     expect(item.answer).toBe(wrong)
-    const retry = theoryRound(new Set(),[item.question])
+    const retry = theoryRound(new Set(),{pool:[item.question]})
     expect(retry).toHaveLength(1)
     expect(retry[0].answer).toBeUndefined()
     expect(submitTheory(retry[0],item.question.correct)).toBe(true)

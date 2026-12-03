@@ -1,8 +1,8 @@
 import { theoryBank, type TheoryQuestion, type TheoryKind } from '../content/theory'
 import { hazardClips } from './hazard-clips'
 import { shuffled } from './shuffle'
+import { reviewDay, theoryPassKey, type TheoryReview } from './theory-review'
 
-export const theoryPassKey = (id: string) => 'teoria/' + id
 export const theoryKinds: TheoryKind[] = ['text','picture','risk']
 export const answers = (q: TheoryQuestion) => q.kind === 'picture' ? ['Kyllä','Ei'] : q.choices
 
@@ -19,14 +19,28 @@ export interface TheoryItem {
   answer?: number
 }
 
-export function theoryRound(passed: ReadonlySet<string>, pool = theoryBank, random = Math.random): TheoryItem[] {
-  const decks = theoryKinds.map(kind => {
-    const deck = shuffled(pool.filter(q => q.kind === kind),random)
-    const learned = (q: TheoryQuestion) => passed.has(theoryPassKey(q.id))
-    return [...deck.filter(q => !learned(q)),...deck.filter(learned)].slice(0,2)
+interface RoundOptions {
+  pool?: TheoryQuestion[]
+  reviews?: ReadonlyMap<string,TheoryReview>
+  day?: number
+  random?: () => number
+}
+
+export function theoryRound(passed: ReadonlySet<string>, {
+  pool = theoryBank, reviews = new Map<string,TheoryReview>(), day = reviewDay(), random = Math.random,
+}: RoundOptions = {}): TheoryItem[] {
+  const eligible = shuffled(pool,random).filter(q => (reviews.get(q.id)?.dueDay ?? day) <= day)
+  eligible.sort((a,b) => {
+    const first = reviews.get(a.id), second = reviews.get(b.id)
+    if (first && second) return first.dueDay-second.dueDay
+    if (first || second) return first ? -1 : 1
+    return Number(passed.has(theoryPassKey(a.id)))-Number(passed.has(theoryPassKey(b.id)))
   })
-  // Each half of a full round contains one question in each format.
-  return [0,1].flatMap(i => shuffled(decks.flatMap(deck => deck[i] ? [deck[i]] : []),random)).map(question => {
+  const decks = theoryKinds.map(kind => eligible.filter(q => q.kind === kind).slice(0,2))
+  const selected = [0,1].flatMap(i => shuffled(decks.flatMap(deck => deck[i] ? [deck[i]] : []),random))
+  // Fill a missing format's places with eligible cards instead of showing an upcoming review early.
+  if (selected.length < 6) selected.push(...eligible.filter(q => !selected.includes(q)).slice(0,6-selected.length))
+  return selected.map(question => {
     const indices = answers(question).map((_,i) => i)
     return {question,order:question.kind === 'picture' ? indices : shuffled(indices,random)}
   })
