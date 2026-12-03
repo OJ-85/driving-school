@@ -70,7 +70,7 @@ Ajopalautteen tai uusinnan tapahtumarivillä **Harjoittele ennen virhettä** pal
 
 Väärän teoriavastauksen palautteesta voit avata aiheeseen liittyvän ajoharjoituksen. Kun palaat harjoitusvalintaan, **Jatka teoriaharjoitusta** vie takaisin saman kysymyksen palautteeseen. Kierros säilyy ajoharjoituksen ajan samassa välilehdessä.
 
-Avaa **Teoriaharjoitus**. Tavallisessa kuuden kysymyksen kierroksessa on kaksi monivalintaa, kaksi kyllä/ei-väittämää ja kaksi riskitilannetta. Jos jonkin tyypin kysymykset odottavat välikertausta, vapaat paikat täytetään muiden tyyppien kysymyksillä. Jokaisesta vastauksesta saa selityksen ja lakiviitteen. Pankin 115 monivalintakysymyksessä harjoittelet muun muassa risteyksiä, kelejä, maantiellä ohittamista ja moottoritien liittymisvälin valintaa.
+Avaa **Teoriaharjoitus**. Tavallisessa kuuden kysymyksen kierroksessa on kaksi monivalintaa, kaksi kyllä/ei-väittämää ja kaksi riskitilannetta. Jos jonkin tyypin kysymykset odottavat välikertausta, vapaat paikat täytetään muiden tyyppien kysymyksillä. Jokaisesta vastauksesta saa selityksen ja lakiviitteen. Pankin 151 monivalintakysymyksessä harjoittelet muun muassa risteyksiä, kelejä, maantieajoa ja pysäköintiä. Pysäköintikysymyksen palautteesta voit siirtyä harjoittelemaan esimerkiksi etäisyyttä suojatiehen, kiekon asettamista tai turvallista poistumista autosta.
 
 Väärä vastaus palaa tavalliseen harjoitteluun seuraavana päivänä. Oikea vastaus välikertauksessa siirtää seuraavan kertauksen kolmen ja sitten seitsemän päivän päähän. Kolmas onnistunut välikertaus päättää sarjan. Voit myös kerrata virheet heti kierroksen lopussa. Alkuperäinen kertauspäivä säilyy, kun korjaat vastauksen etuajassa.
 
