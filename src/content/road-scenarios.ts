@@ -146,6 +146,14 @@ export function readRoadScenarios(junctions = junctionFile, crossings = crossing
     requireField(['equal', 'B5', 'B6','priority-road','signals'].includes(variant.control), variant.id + '.control')
     if (variant.control === 'signals') requireField('signalOffsetSeconds' in variant &&
       Number.isInteger(variant.signalOffsetSeconds) && variant.signalOffsetSeconds >= 0, variant.id + '.signalOffsetSeconds')
+    if ('turningCar' in variant) {
+      const {startZ, spread, speed, radius} = variant.turningCar
+      const lane = network.incoming.get(network.through.to.id)!
+      const east = network.crossTraffic.find(path => path.dx > 0)!
+      requireField([startZ, spread, speed, radius].every(Number.isFinite) && speed > 0 && spread >= 0 &&
+        radius > 0 && radius <= network.player.street.width && startZ < east.end.z - radius &&
+        [startZ, startZ - spread].every(z => containsLanePoint(lane, {x:lane.start.x, z})), variant.id + '.turningCar')
+    }
     if ('rain' in variant) requireField(Number.isFinite(variant.rain.trafficSpeedFactor) &&
       variant.rain.trafficSpeedFactor > 0 && variant.rain.trafficSpeedFactor <= 1, variant.id + '.rain')
     if ('winter' in variant) {

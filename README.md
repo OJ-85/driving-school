@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Harjoituksessa **Vastaantulija kääntyy ilman vilkkua** ajat Koivukatua suoraan, kun vastaantulija kääntyy kaistasi yli Lehmustielle. Uusinnassa voit verrata auton suunnanmuutosta omaan jarrutukseesi. Riskiklipissä **Vastaantulijan ajolinja** merkitset hetken, jolloin havaitset käännöksen.
+
 Valitse **Edellä ajava jarruttaa äkisti** harjoitellaksesi turvaväliä Peltotiellä. Palaute näyttää etäisyyden puskureiden välillä jarruvalojen syttyessä. Uusinnan havaintovalikosta voit verrata sitä hetkeä omaan jarrutukseesi. Riskiklipissä **Edellä ajavan jarruvalot** voit harjoitella jarrutuksen havaitsemista.
 
 Valitse **Lapsi juoksee suojatielle** harjoitellaksesi Koivukadun ylityspaikan lähestymistä. Uusinnan havaintovalikossa voit siirtyä ensimmäiseen jarrutukseesi ja siihen hetkeen, jolloin lapsi lähti liikkeelle. Riskiklipissä **Lapsi Koivukadun suojatien reunalla** voit harjoitella saman liikkeen havaitsemista kuljettajan paikalta.

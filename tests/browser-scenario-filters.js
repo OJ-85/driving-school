@@ -48,7 +48,7 @@ async root => {
     await topic.selectOption('Risteysharjoitus')
     check(await area.inputValue() === '' && (await ids()).includes('koivula-right'), 'Topic with incompatible skill')
     await area.selectOption(anticipation)
-    check((await ids()).sort().join() === 'koivula-empty,koivula-priority-road,koivula-rain-yield,koivula-snowbank-yield,koivula-stop', 'Junction subtypes')
+    check((await ids()).sort().join() === 'koivula-empty,koivula-priority-road,koivula-rain-yield,koivula-snowbank-yield,koivula-stop,koivula-unsignaled-turn', 'Junction subtypes')
     await button('Tyhjennä suodattimet').click()
     check((await ids()).join() === all.join(), 'Reset lost catalog entries or order')
     return { exercises: all.length, combined: true, launch: true, recommendation: true, reset: true }

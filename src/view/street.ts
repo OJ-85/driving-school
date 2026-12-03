@@ -997,6 +997,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       for (const [i, actor] of state.traffic.entries()) {
         showCar(actor.slot ?? i, actor.x, actor.z, -actor.direction * Math.PI / 2)
       }
+      if (state.turner) showCar(state.traffic.length, state.turner.x, state.turner.z, -state.turner.heading)
       const { control, obstructed } = junctions[state.junction]
       if (control === 'B5' || control === 'B6') {
         let sign = signs.get(state.junction)
