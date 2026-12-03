@@ -3,7 +3,7 @@ export const defaultKeys = {
   lookLeft: 'ArrowLeft', lookRight: 'ArrowRight',
   'mirror-left': 'Digit1', 'mirror-center': 'Digit2', 'mirror-right': 'Digit3',
   'shoulder-left': 'KeyQ', 'shoulder-right': 'KeyE',
-  signalLeft: 'KeyZ', signalRight: 'KeyX', headlights:'KeyH', spotHazard:'KeyF',
+  signalLeft: 'KeyZ', signalRight: 'KeyX', wipers:'KeyV', headlights:'KeyH', spotHazard:'KeyF',
   park: 'Digit5', reverse: 'Digit6', neutral: 'Digit7', drive: 'Digit8', pause: 'Escape',
 } as const
 
@@ -16,7 +16,7 @@ export const actionNames: Record<Action, string> = {
   lookLeft: 'Katse vasemmalle', lookRight: 'Katse oikealle',
   'mirror-left': 'Vasen sivupeili', 'mirror-center': 'Taustapeili', 'mirror-right': 'Oikea sivupeili',
   'shoulder-left': 'Vasen olkatarkistus', 'shoulder-right': 'Oikea olkatarkistus',
-  signalLeft: 'Vasen vilkku', signalRight: 'Oikea vilkku', headlights:'Kauko- ja lähivalot', spotHazard:'Ilmoita vaarahavainto',
+  signalLeft: 'Vasen vilkku', signalRight: 'Oikea vilkku', wipers:'Tuulilasinpyyhkimet', headlights:'Kauko- ja lähivalot', spotHazard:'Ilmoita vaarahavainto',
   park: 'Pysäköintivaihde P', reverse: 'Peruutusvaihde R', neutral: 'Vapaa N', drive: 'Ajovaihde D', pause: 'Tauko',
 }
 
@@ -47,8 +47,8 @@ export function readBindings(raw: string | null): Bindings {
     const saved = JSON.parse(raw ?? 'null')
     if (saved?.version === 1 && saved.keys && typeof saved.keys === 'object') {
       const keys = { ...saved.keys }
-      // Older settings may already use H or F for a different action.
-      for (const action of ['headlights','spotHazard'] as const) {
+      // Older settings may already use a newly assigned key for a different action.
+      for (const action of ['headlights','spotHazard','wipers'] as const) {
         if (keys[action] === undefined && Object.values(keys).includes(defaultKeys[action])) {
           const used = new Set(actions.map(a => keys[a] ?? defaultKeys[a]))
           keys[action] = availableKeys.find(code => code.startsWith('Key') && !used.has(code))

@@ -1,3 +1,4 @@
+import { advanceRain, startRain, type RainState } from './rain'
 import { containsLanePoint, yieldsTo } from '../content/road-network'
 import { priorityRoad } from '../content/priority-road'
 import { committedOnAmber, junctionLights, speedAtSignal } from './traffic-lights'
@@ -30,6 +31,7 @@ const dryTrafficDeceleration = 5
 
 export interface State extends DriveFrame {
   world: 'street'
+  rain?: RainState
   junction: Junction
   pedal: number
   brake: number
@@ -47,15 +49,16 @@ export function start(seed = junctionFile.seed, junction: Junction = 'right', de
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
   const definition = junctions[junction]
   const winter = junctionWinter(junction)
+  const rain = 'rain' in definition ? definition.rain : undefined
   const network = definition.control === 'priority-road' ? priorityRoad : junctionNetwork
   const traffic = definition.traffic.map((car): CrossCar => {
     const lane = network.crossTraffic.find(path => containsLanePoint(path, car))!
-    const cruiseSpeed = Math.min(car.speed, lane.street.limit / 3.6) * (winter?.trafficSpeedFactor ?? 1)
+    const cruiseSpeed = Math.min(car.speed, lane.street.limit / 3.6) * (winter?.trafficSpeedFactor ?? rain?.trafficSpeedFactor ?? 1)
     return { x:car.x - lane.dx*sample*car.spawnSpread, z:car.z, laneFrom:lane.from.id,
       direction:lane.dx < 0 ? -1 : 1, speed:cruiseSpeed, cruiseSpeed, yielding:false, following:false }
   })
   return {
-    world: 'street', junction, tick: 0, ...junctionFile.spawn, heading: 0,
+    world: 'street', junction, ...(rain && { rain: startRain() }), tick: 0, ...junctionFile.spawn, heading: 0,
     pedal: 0, brake: 0, look: 0, gaze: 'forward', signal: 'off',
     ...(density ? startFlow(traffic,network.crossTraffic,network.outgoing,junctionFile.spawn.z,density,seed) : {traffic}),
     events: [], eventTick: null, stoppedAtLine: false, sawLeft: false, sawRight: false, outcome: 'driving',
@@ -71,8 +74,10 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
   if (previous.outcome !== 'driving') return previous
   const tick = previous.tick + 1
   const winter = junctionWinter(previous.junction)
-  const deceleration = winter ? brakingSurfaces.snow.deceleration : dryTrafficDeceleration
-  const { pedal, brake, speed, z } = followLane(previous, input, winter ? brakingSurfaces.snow.deceleration - 0.45 : undefined)
+  const grip = winter ? brakingSurfaces.snow.deceleration : previous.rain ? brakingSurfaces.wet.deceleration : undefined
+  const deceleration = winter ? brakingSurfaces.snow.deceleration : previous.rain
+    ? dryTrafficDeceleration * brakingSurfaces.wet.deceleration / brakingSurfaces.dry.deceleration : dryTrafficDeceleration
+  const { pedal, brake, speed, z } = followLane(previous, input, grip === undefined ? undefined : grip - 0.45)
   const frontZ = z - halfLength
   const gaze = gazeTarget(input)
   const definition = junctions[previous.junction]
@@ -173,7 +178,7 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
   else if (z <= (route?.finishZ ?? junctionFile.triggers.finishZ)) outcome = 'finished'
   else if (tick >= HZ * junctionFile.triggers.timeLimitSeconds) outcome = 'timeout'
   return {
-    ...previous, tick, z, speed, pedal, brake, ...(previous.flow ? advanceFlow(previous.flow,traffic,z,tick) : {traffic}),
+    ...previous, ...(previous.rain && { rain: advanceRain(previous.rain, tick, input.wipers) }), tick, z, speed, pedal, brake, ...(previous.flow ? advanceFlow(previous.flow,traffic,z,tick) : {traffic}),
     look: input.look, gaze, outcome,
     signal: input.signal ?? previous.signal, stoppedAtLine, ...(lights && {amberCommitted}), sawLeft, sawRight, events, eventTick: events[0]?.tick ?? null,
   }

@@ -7,6 +7,7 @@ export const streetLamps = [-1, 1].flatMap(side => Array.from({length:4}, (_, i)
 
 const profiles = {
   day:   { sky:0xbdd9df, haze:0xc8deda, ambient:0xfffaf0, ground:0xa2afa2, fill:2, key:0xffe8c7, strength:2.1 },
+  rain:  { sky:0x8597a3, haze:0x9caab1, ambient:0xd9e4ea, ground:0x85928f, fill:1.55, key:0xe1e7e8, strength:0.72 },
   dusk:  { sky:0x746e88, haze:0x817789, ambient:0xb5c2e8, ground:0x9996a3, fill:0.72, key:0xffc49c, strength:0.55 },
   night: { sky:0x111c32, haze:0x192740, ambient:0x9eb7ef, ground:0x647690, fill:0.22, key:0xa4bde0, strength:0.12 },
 }
@@ -47,7 +48,7 @@ export function createStreetLighting(scene: T.Scene, sun: T.DirectionalLight) {
   scene.add(ambient,lamps,headlights)
   let current: TimeOfDay | undefined
   return (time: TimeOfDay, pose: { x:number, z:number, heading:number }, ruralBeam?: boolean, longSight = false) => {
-    fog.density = longSight ? 0.00115 : 0.009
+    fog.density = longSight ? 0.00115 : time === 'rain' ? 0.018 : 0.009
     if (current !== time) {
       const p = profiles[time]
       sky.setHex(p.sky)
@@ -57,7 +58,7 @@ export function createStreetLighting(scene: T.Scene, sun: T.DirectionalLight) {
       ambient.intensity = p.fill
       sun.color.setHex(p.key)
       sun.intensity = p.strength
-      headlights.visible = time !== 'day'
+      headlights.visible = time === 'dusk' || time === 'night'
       current = time
     }
     lamps.visible = headlights.visible && ruralBeam === undefined

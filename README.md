@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Harjoittele vesisateessa valitsemalla **Kärkikolmio vesisateessa** tai **Jarrutusmatka märällä asfaltilla**. V kytkee tuulilasinpyyhkimet päälle ja pois. Voit vaihtaa näppäimen asetuksissa. Uusinnan havaintovalikosta voit siirtyä hetkeen, jolloin käytit pyyhkimiä.
+
 Voit katsella ohjaamosta hiirellä. Pidä vasenta painiketta pohjassa ajonäkymässä ja vedä sivulle, ylös tai alas. Käännä näkymää pitkälle sivulle tarkistaaksesi katveen. Vapautus palauttaa katseen eteen. Tarkista peili painamalla sitä hiirellä. Ajopalaute käyttää samoja havaintoja kuin näppäimistöllä, ja ohjaamouusinta toistaa katseen kulmat.
 
 Ajon aikana kuulet moottorin kierrosten muuttuvan, kun painat kaasua. Rengasääni voimistuu vauhdin kasvaessa ja vaihtuu tienpinnan mukaan. Muiden ajoneuvojen ääni kuuluu niiden tulosuunnasta. Voit mykistää ajoäänet kohdasta **Asetukset → Ääni → Moottorin, renkaiden ja ympäristön äänet** ja pitää opettajan puheen, reittiohjeet ja vilkun äänet käytössä.

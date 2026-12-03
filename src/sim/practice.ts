@@ -1,5 +1,6 @@
 import { courseFile, course, drills, type CourseVariant, type Drill } from '../content/course-scenarios'
 import { roadScenarios } from '../content/road-scenarios'
+import { advanceRain, startRain, type RainState } from './rain'
 import { brakingSurfaces, type BrakingSurface, type EntrySpeed } from '../content/braking-surfaces'
 import { courseContact, gateCones } from './course-collisions'
 import { advanceCorner, rutContact, type CornerRun } from './corner-course'
@@ -35,6 +36,7 @@ interface BrakingRun {
   afterBrake: number
 }
 export interface PracticeState extends DriveFrame, Vehicle, Indicators {
+  rain?: RainState
   cornerRun: CornerRun | null
   surface: BrakingSurface | null
   avoidanceStart: { tick: number, distance: number, speedKmh: number } | null
@@ -52,13 +54,13 @@ export interface PracticeState extends DriveFrame, Vehicle, Indicators {
   reverseEntry: boolean
   contact: 'edge' | 'cone' | null
 }
-export function startPractice(variant: CourseVariant = 'combined', entryKmh: EntrySpeed = 30,seed=courseFile.seed): PracticeState {
+export function startPractice(variant: CourseVariant = 'combined', entryKmh: EntrySpeed = 30,seed=courseFile.seed, raining = true): PracticeState {
   const { task: drill, start: spawn, surface, rutted } = roadScenarios.courseById.get(drills[variant].id)!
   const rutStart = rutted ? {ruts: {...rutContact({...spawn,heading:0}), firstChange:null}} : {}
   const braking = drill === 'braking' && surface ? { surface, entryKmh, startTick: null, startSpeed: 0, beforeBrake: 0, afterBrake: 0 } : null
   return {
     ...(drill==='exit' && {exit:startExit(seed,0)}),
-    world: 'course', drill, variant, surface, braking, x: spawn.x, z: spawn.z, heading: 0, speed: surface ? entryKmh / 3.6 : 0, tick: 0, gaze: 'forward',
+    world: 'course', drill, variant, surface, braking, ...(raining && drill === 'braking' && surface === 'wet' && {rain:startRain()}), x: spawn.x, z: spawn.z, heading: 0, speed: surface ? entryKmh / 3.6 : 0, tick: 0, gaze: 'forward',
     cornerRun: drill === 'corner' ? {entry:null, edge:null, ...rutStart} : null,
     gatesPassed: 0, avoidanceStart: null, sawMirror: false, sawShoulder: false, uncheckedReverseTick: null,
     cabin: { door: false, belt: false, seat: null, mirrors: [],
@@ -194,6 +196,7 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
   return {
     ...previous, ...pose, ...indicators(previous, input.signal, pose.steering), tick, phase, reverseEntry, contact: hit,
     sawMirror, sawShoulder, gatesPassed, gaze, outcome, braking, avoidanceStart,
+    ...(previous.rain && { rain: advanceRain(previous.rain, tick, input.wipers) }),
     uncheckedReverseTick: previous.uncheckedReverseTick ?? (uncheckedReverse ? tick : null),
     eventTick: previous.eventTick ?? (hit || missedGate || uncheckedReverse ? tick : null),
   }

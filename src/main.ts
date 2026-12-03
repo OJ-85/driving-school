@@ -120,6 +120,7 @@ const path = createLessonPath(exerciseChoices, id => {
 const gears: Partial<Record<Action, Gear>> = { park: 'P', reverse: 'R', neutral: 'N', drive: 'D' }
 let pendingGear: { gear: Gear, brake: Input['brake'] } | undefined
 let pendingSignal: Signal | undefined
+let pendingWipers: boolean | undefined
 let pendingBeam: boolean | undefined
 let pendingSighting = false
 let rejectedGearUntil = 0
@@ -214,6 +215,7 @@ function show(next: Mode, preloadPhysics = true) {
   cabinCheck.clear()
   pendingGear = undefined
   pendingSignal = undefined
+  pendingWipers = undefined
   pendingBeam = undefined
   pendingSighting = false
   rejectedGearUntil = 0
@@ -233,7 +235,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('environment').textContent = lesson.area
   const surface = visible.world === 'course' ? visible.surface : visible.world === 'street' && junctionWinter(visible.junction) ? 'snow' : 'dry'
   const time = visible.world === 'night-road' ? 'night' : visible.world === 'crossing' ? crossingTime(crossings.scenarios[visible.crossing]) : 'day'
-  el('conditions').textContent = time === 'night' ? 'Kesä · pimeä' : time === 'dusk' ? 'Kesä · hämärä' :
+  el('conditions').textContent = 'rain' in visible && visible.rain ? 'Kesä · vesisade · märkä tie' : time === 'night' ? 'Kesä · pimeä' : time === 'dusk' ? 'Kesä · hämärä' :
     visible.world === 'course' && visible.cornerRun?.ruts ? 'Talvi · jäiset polanneurat' : brakingSurfaces[surface ?? 'dry'].conditions
   el('steer-keys').hidden = el('gear-keys').hidden = !manualSteering
   el('other-car').hidden = !lesson.other
@@ -456,7 +458,9 @@ window.addEventListener('keydown', event => {
 })
 function pressDriveAction(action: Action) {
   const gear = gears[action]
-  if (action === 'headlights' || action === 'spotHazard') {
+  if (action === 'wipers') {
+    if ('rain' in state && state.rain) pendingWipers = !(pendingWipers ?? state.rain.wipers)
+  } else if (action === 'headlights' || action === 'spotHazard') {
     if (state.world !== 'night-road') return
     if (action === 'headlights') pendingBeam = !(pendingBeam ?? state.highBeam)
     else pendingSighting = true
@@ -604,6 +608,10 @@ function instruments(frame: Session) {
   const trip = el('trip')
   trip.hidden = frame.world !== 'exam-road' && frame.world !== 'rural-tour'
   if (frame.world === 'exam-road' || frame.world==='rural-tour') trip.textContent = Math.round(frame.distance).toLocaleString('fi') + ' m'
+  const rain = 'rain' in frame ? frame.rain : undefined
+  el('wiper-keys').hidden = !rain
+  el('wiper-state').hidden = !rain
+  if (rain) el('wiper-state').textContent = rain.wipers ? 'Pyyhkimet päällä' : 'Pyyhkimet pois'
   el('beam').hidden = frame.world !== 'night-road'
   if (frame.world === 'night-road') el('beam').textContent = frame.highBeam ? 'Kaukovalot' : 'Lähivalot'
   speed.textContent = String(Math.round(Math.abs(frame.speed) * 3.6))
@@ -654,6 +662,8 @@ function frame(time: number) {
       const cabin = cabinCheck.next()
       if (cabin) consumed = { ...consumed, cabin }
       if (pendingSignal !== undefined) consumed = { ...consumed, signal: pendingSignal }
+      if (pendingWipers !== undefined) consumed = { ...consumed, wipers: pendingWipers }
+      pendingWipers = undefined
       if (pendingBeam !== undefined) consumed = { ...consumed, highBeam:pendingBeam }
       if (pendingSighting) consumed = { ...consumed, spotHazard:true }
       pendingBeam = undefined

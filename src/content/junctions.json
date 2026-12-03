@@ -146,6 +146,25 @@
         "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit molemmat sivukadut ennen ylitystä."
       }
     },
+    "rainYield": {
+      "id": "koivula-rain-yield",
+      "title": "Kärkikolmio vesisateessa",
+      "brief": "Kytke pyyhkimet ja hidasta märällä asfaltilla ennen kärkikolmiota. Tarkista Lehmustien liikenne kummastakin suunnasta ja valitse turvallinen väli.",
+      "control": "B5",
+      "obstructed": false,
+      "checkBothSides": true,
+      "rain": { "trafficSpeedFactor": 0.85 },
+      "traffic": [
+        {"kind":"car","x":-26,"z":1.8,"speed":8,"spawnSpread":2},
+        {"kind":"car","x":39,"z":-1.8,"speed":8.2,"spawnSpread":2}
+      ],
+      "source": "Tieliikennelaki 729/2018, liite 3.2, B5",
+      "sourceChecked": "2026-12-03",
+      "goals": {
+        "Muiden huomioiminen": "Annoit risteävälle liikenteelle tilaa.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit molemmat sivukadut ennen ylitystä."
+      }
+    },
     "yield": {
       "id": "koivula-yield",
       "title": "Kärkikolmio vilkkaalla kadulla",

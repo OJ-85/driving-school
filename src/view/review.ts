@@ -411,6 +411,17 @@ export function createReview(redraw: () => void) {
       assessment = savedReport ?? assess(end)
       const checks = observationLog(frames).map(({tick,gaze}) => ({tick,label:gazeLabels[gaze] as string}))
       observations.labels![0].textContent=end.world==='course' && end.cabin.technical ? 'Havainnot ja tarkastuspäätökset' : 'Katsehavainnot'
+      if ('rain' in end && end.rain) {
+        observations.labels![0].textContent = 'Katsehavainnot ja pyyhkimet'
+        let active = false
+        for (const frame of frames) {
+          if ('rain' in frame && frame.rain && active !== frame.rain.wipers) {
+            active = frame.rain.wipers
+            checks.push({tick:frame.tick,label:active ? 'Pyyhkimet päälle' : 'Pyyhkimet pois'})
+          }
+        }
+        checks.sort((a,b) => a.tick-b.tick)
+      }
       const parked=end.world==='course'?end:end.world==='exam-road'?end.parking:null
       if(parked?.exit){
         observations.labels![0].textContent='Havainnot ja autosta poistuminen'

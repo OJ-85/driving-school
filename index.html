@@ -57,7 +57,7 @@
       <span id="gaze" hidden></span>
       <div class="location"><span class="pin" aria-hidden="true"></span> Koivula <span class="divider">/</span> <span id="place">Koivukatu</span><span id="trip" aria-label="Etäisyys lähtöpaikasta" hidden></span></div>
       <div id="cockpit" hidden aria-hidden="true"><div class="wheel"></div></div>
-      <div class="instrument" hidden><span id="speed-limit" role="img" hidden></span><span id="beam" hidden></span><span id="indicator" hidden></span><strong id="gear" aria-label="Vaihde" hidden>P</strong><span id="speed">0</span><small>km/h</small></div>
+      <div class="instrument" hidden><span id="speed-limit" role="img" hidden></span><span id="wiper-state" hidden></span><span id="beam" hidden></span><span id="indicator" hidden></span><strong id="gear" aria-label="Vaihde" hidden>P</strong><span id="speed">0</span><small>km/h</small></div>
       <section id="developer-view" aria-label="Kehittäjänäkymä" hidden>
         <div class="debug-toolbar">
           <h2>Simulaatiokartta</h2>
@@ -253,6 +253,7 @@
           <div><dt>Vapaa katse</dt><dd>Vedä ajonäkymää hiirellä. Vapauta katsoaksesi eteen.</dd></div>
           <div id="steer-keys" hidden><dt>Ohjaa</dt><dd><kbd data-control="steerLeft">A</kbd> <kbd data-control="steerRight">D</kbd></dd></div>
           <div id="gear-keys" hidden><dt>Vaihde P / R / N / D</dt><dd><kbd data-control="park">5</kbd> <kbd data-control="reverse">6</kbd> <kbd data-control="neutral">7</kbd> <kbd data-control="drive">8</kbd></dd></div>
+          <div id="wiper-keys" hidden><dt>Pyyhkimet päälle / pois</dt><dd><kbd data-control="wipers">V</kbd></dd></div>
           <div><dt>Vilkku vasen / oikea</dt><dd><kbd data-control="signalLeft">Z</kbd> <kbd data-control="signalRight">X</kbd></dd></div>
           <div><dt>Tarkista peilit</dt><dd><kbd data-control="mirror-left">1</kbd> <kbd data-control="mirror-center">2</kbd> <kbd data-control="mirror-right">3</kbd> tai paina peiliä hiirellä.</dd></div>
           <div><dt>Katso olan yli</dt><dd><kbd data-control="shoulder-left">Q</kbd> <kbd data-control="shoulder-right">E</kbd></dd></div>
