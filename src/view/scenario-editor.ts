@@ -2,6 +2,8 @@ import { adjustableJunction, crossingDraft, crossingTemplates, editorConditions,
 import junctions from '../content/junctions.json'
 import roundabout from '../content/roundabout.json'
 import { densityNames } from '../sim/junction-flow'
+import { cycleTurnDraft, leftTurnDraft, turnCarLength, turnLimits } from '../content/authored-turns'
+import { lightLabels } from '../sim/traffic-lights'
 
 export function createScenarioEditor(preview: (draft: AuthoredScenario) => void) {
   const dialog = document.getElementById('scenario-editor') as HTMLDialogElement
@@ -29,21 +31,33 @@ export function createScenarioEditor(preview: (draft: AuthoredScenario) => void)
   field('template').replaceChildren(
     templateGroup('Suojatiet', (Object.keys(crossingTemplates) as (keyof typeof crossingTemplates)[]).map(crossingDraft)),
     templateGroup('Risteykset', (Object.keys(junctions.scenarios) as (keyof typeof junctions.scenarios)[]).map(junctionDraft)),
-    templateGroup('Puistoympyrä', (['first','standard','third'] as const).map(roundaboutDraft)))
+    templateGroup('Puistoympyrä', (['first','standard','third'] as const).map(roundaboutDraft)),
+    templateGroup('Kääntyminen Lehmustielle', [
+      cycleTurnDraft('standard'),cycleTurnDraft('scooter'),leftTurnDraft('standard'),leftTurnDraft('protected')]))
   field('entryGapM').setAttribute('max', String(maxEntryGapM))
   field('circulatingKmh').setAttribute('max', String(roundabout.map.limit))
-  for (const [name, options] of [['conditions', editorConditions], ['density', {scripted:'Tilanteen alkuperäinen liikenne', ...densityNames}]] as const) {
+  field('riderDistanceM').setAttribute('max',String(turnLimits.riderDistance))
+  field('firstDistanceM').setAttribute('min',String(turnLimits.nearestOncoming))
+  field('firstDistanceM').setAttribute('max',String(turnLimits.oncomingDistance-turnCarLength-1))
+  for (const name of ['firstKmh','secondKmh']) field(name).setAttribute('max',String(turnLimits.oncomingKmh))
+  function updateGapLimit() {
+    const first = Number(field('firstDistanceM').value)
+    field('oncomingGapM').setAttribute('max',String(turnLimits.oncomingDistance-first-turnCarLength))
+  }
+  field('firstDistanceM').addEventListener('input',updateGapLimit)
+  for (const [name, options] of [['conditions', editorConditions], ['initialArrow',lightLabels], ['density', {scripted:'Tilanteen alkuperäinen liikenne', ...densityNames}]] as const) {
     field(name).replaceChildren(...Object.entries(options).map(([id, label]) => new Option(label, id)))
   }
   let defaults = templates.get('walking')!
   function populate(draft: AuthoredScenario, preserveEdits = false) {
     const id = templateId(draft)
     field('template').value = id
-    for (const name of ['conditions','walkerSpeed','pavementOffset','seed','density','circulatingKmh','entryGapM']) {
-      const node = field(name)
+    form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('.editor-fields [name]').forEach(node => {
+      const { name } = node
       node.disabled = !(name in draft) || (name === 'density' && draft.kind === 'junction' && !adjustableJunction(draft.template))
       node.closest('label')!.hidden = node.disabled
-    }
+    })
+    if (draft.kind === 'cycle-turn') field('riderKmh').setAttribute('max',draft.template === 'scooter' ? '25' : '35')
     field('carKmh').setAttribute('max', String(maxEntryKmh[draft.kind]))
     const previous: Record<string, unknown> = { ...defaults }
     for (const [name, value] of Object.entries(draft)) {
@@ -53,6 +67,7 @@ export function createScenarioEditor(preview: (draft: AuthoredScenario) => void)
         node.value = String(value)
       }
     }
+    if (draft.kind === 'left-turn') updateGapLimit()
     defaults = templates.get(id)!
   }
   populate(defaults)

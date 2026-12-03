@@ -1,8 +1,10 @@
 # Ajovuoro
 
-Avaa **Skenaariot → Skenaarioeditori**, kun haluat tehdä oman suojatie-, risteys- tai kiertoliittymäharjoituksen. Valitse tilanne, kirjoita nimi ja ajo-ohje sekä aseta auton lähtönopeus. Suojatiellä voit säätää keliä, jalankulkijan nopeutta ja etäisyyttä reunakivestä. Risteyksessä liikenteen siemen määrää liikkujien lähtötilanteen. Voit myös vaihtaa risteävän autoliikenteen määrää sitä tukevissa tilanteissa.
+Avaa **Skenaariot → Skenaarioeditori**, kun haluat tehdä oman ajoharjoituksen. Valitse tilanne, kirjoita nimi ja ajo-ohje sekä aseta auton lähtönopeus. Suojatiellä voit säätää keliä, jalankulkijan nopeutta ja etäisyyttä reunakivestä. Risteyksessä liikenteen siemen määrää liikkujien lähtötilanteen. Voit myös vaihtaa risteävän autoliikenteen määrää sitä tukevissa tilanteissa.
 
 Puistoympyrässä valitset ensimmäisen, toisen tai kolmannen poistumisliittymän. Aseta ympyrässä ajavan auton nopeus ja jäljellä oleva ajomatka Koivukadun haaralle. Kokeile samaa poistumissuuntaa eri väleillä ja vertaa uusinnassa, miten oma liittymisesi vaikutti toisen auton kulkuun.
+
+Lehmustien oikeassa käännöksessä voit asettaa pyöräilijän tai sähköpotkulautailijan nopeuden ja matkan pyörätien jatkeen alkuun. Vasemmassa käännöksessä säädät kahden vastaantulijan nopeuksia, ensimmäisen etäisyyttä risteykseen ja autojen puskuriväliä. Nuolivaloharjoituksessa voit myös valita valon ajon alussa.
 
 **Testaa ajoa** avaa harjoituksen palautteineen ja uusintoineen. **Muokkaa skenaariota** palauttaa luonnokseen. Tallenna työ JSON-tiedostoksi ennen sivun sulkemista. Saman tiedoston voi avata toisessa selaimessa.
 
