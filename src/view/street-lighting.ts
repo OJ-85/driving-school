@@ -8,6 +8,8 @@ export const streetLamps = [-1, 1].flatMap(side => Array.from({length:4}, (_, i)
 const profiles = {
   day:   { sky:0xbdd9df, haze:0xc8deda, ambient:0xfffaf0, ground:0xa2afa2, fill:2, key:0xffe8c7, strength:2.1 },
   'low-sun': { sky:0xe9ca9e, haze:0xdec89e, ambient:0xf4d9b8, ground:0x958c85, fill:1.05, key:0xffcf8a, strength:2.4 },
+  fog: { sky:0xbfc6c5, haze:0xbfc6c5, ambient:0xe2e6e3, ground:0x9ca5a0, fill:1.55, key:0xe5e6db, strength:0.45 },
+  snowfall: { sky:0xbac7d2, haze:0xbac7d2, ambient:0xe3e9ee, ground:0xd9e4eb, fill:1.45, key:0xe4e9ec, strength:0.55 },
   rain:  { sky:0x8597a3, haze:0x9caab1, ambient:0xd9e4ea, ground:0x85928f, fill:1.55, key:0xe1e7e8, strength:0.72 },
   dusk:  { sky:0x746e88, haze:0x817789, ambient:0xb5c2e8, ground:0x9996a3, fill:0.72, key:0xffc49c, strength:0.55 },
   night: { sky:0x111c32, haze:0x192740, ambient:0x9eb7ef, ground:0x647690, fill:0.22, key:0xa4bde0, strength:0.12 },
@@ -48,8 +50,10 @@ export function createStreetLighting(scene: T.Scene, sun: T.DirectionalLight) {
   headlights.add(nearBeam,nearBeam.target)
   scene.add(ambient,lamps,headlights)
   let current: TimeOfDay | undefined
-  return (time: TimeOfDay, pose: { x:number, z:number, heading:number }, ruralBeam?: boolean, longSight = false) => {
-    fog.density = longSight ? 0.00115 : time === 'rain' ? 0.018 : 0.009
+  return (time: TimeOfDay, pose: { x:number, z:number, heading:number }, ruralBeam?: boolean, longSight = false, driver = true) => {
+    const reducedVisibility = time === 'fog' || time === 'snowfall'
+    fog.density = reducedVisibility && driver ? (time === 'fog' ? 0.046 : 0.032) :
+      longSight ? 0.00115 : time === 'rain' ? 0.018 : 0.009
     if (current !== time) {
       const p = profiles[time]
       sky.setHex(p.sky)
@@ -59,10 +63,10 @@ export function createStreetLighting(scene: T.Scene, sun: T.DirectionalLight) {
       ambient.intensity = p.fill
       sun.color.setHex(p.key)
       sun.intensity = p.strength
-      headlights.visible = time === 'dusk' || time === 'night'
+      headlights.visible = reducedVisibility || time === 'dusk' || time === 'night'
       current = time
     }
-    lamps.visible = headlights.visible && ruralBeam === undefined
+    lamps.visible = !reducedVisibility && headlights.visible && ruralBeam === undefined
     nearBeam.visible = ruralBeam !== undefined
     if (headlights.visible) {
       for (const beam of beams) {

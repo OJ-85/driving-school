@@ -69,6 +69,24 @@
       "traffic": [{ "kind": "pedestrian", "pavementOffset": 2, "speed": 1.05, "speedSpread": 0.24 }],
       "goals": { "Muiden huomioiminen": "Annoit jalankulkijalle tilaa suojatiellä." }
     },
+    "fog": {
+      "id": "koivula-pedestrian-fog",
+      "title": "Suojatie sumussa",
+      "brief": "Koivukadulla on tiheä aamusumu ja asfaltti on märkä. Hidasta ennen suojatietä ja seuraa oikeaa reunaa, josta jalankulkija lähestyy.",
+      "weather": "fog",
+      "stoppedVan": false,
+      "traffic": [{ "kind": "pedestrian", "pavementOffset": 2, "speed": 1.05, "speedSpread": 0.24 }],
+      "goals": { "Muiden huomioiminen": "Annoit jalankulkijalle tilaa suojatiellä." }
+    },
+    "snowfall": {
+      "id": "koivula-pedestrian-snowfall",
+      "title": "Suojatie lumisateessa",
+      "brief": "Lunta sataa ja suojatien raidat ovat peittyneet. Paikanna ylityskohta suojatiemerkeistä ja varaa lumisella tiellä aikaa jarrutukseen, kun jalankulkija lähestyy oikealta.",
+      "weather": "snowfall",
+      "stoppedVan": false,
+      "traffic": [{ "kind": "pedestrian", "pavementOffset": 2, "speed": 1.05, "speedSpread": 0.24 }],
+      "goals": { "Muiden huomioiminen": "Annoit jalankulkijalle tilaa suojatiellä." }
+    },
     "screened": {
       "id": "koivula-stopped-at-crossing",
       "title": "Pysähtynyt auto suojatien edessä",

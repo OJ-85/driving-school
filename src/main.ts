@@ -11,7 +11,7 @@ import { junctionWinter, leftViewBlocked } from './content/winter-junction'
 import { priorityRoad } from './content/priority-road'
 import { createStreet } from './view/street'
 import { createHazardClips } from './view/hazard-clips'
-import { crossingTime } from './content/crossing-road'
+import { crossingConditions } from './content/crossing-road'
 import { crossings } from './sim/crossing'
 import { nightRoad } from './sim/night-road'
 import { nightLesson } from './view/exercises'
@@ -234,8 +234,9 @@ function show(next: Mode, preloadPhysics = true) {
   document.querySelector('canvas')!.setAttribute('aria-label', lesson.scene)
   el('environment').textContent = lesson.area
   const surface = visible.world === 'course' ? visible.surface : visible.world === 'street' && junctionWinter(visible.junction) ? 'snow' : 'dry'
-  const time = visible.world === 'night-road' ? 'night' : visible.world === 'crossing' ? crossingTime(crossings.scenarios[visible.crossing]) : 'day'
+  const time = visible.world === 'night-road' ? 'night' : visible.world === 'crossing' ? crossingConditions(crossings.scenarios[visible.crossing]) : 'day'
   el('conditions').textContent = 'rain' in visible && visible.rain ? 'Kesä · vesisade · märkä tie' : time === 'night' ? 'Kesä · pimeä' : time === 'dusk' ? 'Kesä · hämärä' :
+    time === 'fog' ? 'Kesä · sumu · märkä tie' : time === 'snowfall' ? 'Talvi · lumisade · luminen tie' :
     time === 'low-sun' ? 'Kesä · matala aurinko' : visible.world === 'course' && visible.cornerRun?.ruts ? 'Talvi · jäiset polanneurat' : brakingSurfaces[surface ?? 'dry'].conditions
   el('steer-keys').hidden = el('gear-keys').hidden = !manualSteering
   el('other-car').hidden = !lesson.other

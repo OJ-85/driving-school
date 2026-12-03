@@ -1,3 +1,5 @@
+import { crossingConditions } from '../content/crossing-road'
+import { brakingSurfaces } from '../content/braking-surfaces'
 import { crossingFile, crossingRoad } from '../content/road-scenarios'
 import { pedestrianRadius, rapierContact, type ClosePass } from './collisions'
 import { gazeTarget } from './observation'
@@ -11,6 +13,7 @@ type Rule = keyof typeof crossings.rules
 export interface CrossingState extends DriveFrame {
   world: 'crossing'
   crossing: Crossing
+  surface?: 'snow' | 'wet'
   pedal: number
   brake: number
   walkerX: number
@@ -28,8 +31,10 @@ export const crossingEdge = crossingRoad.edge
 export function startCrossing(crossing: Crossing, seed: number): CrossingState {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
   const [walker] = crossings.scenarios[crossing].traffic
+  const conditions = crossingConditions(crossings.scenarios[crossing])
   return {
     world: 'crossing', crossing, tick: 0, ...crossings.spawn, heading: 0,
+    ...(conditions === 'fog' && {surface:'wet'}), ...(conditions === 'snowfall' && {surface:'snow'}),
     pedal: 0, brake: 0, gaze: 'forward', signal: 'off', outcome: 'driving', eventTick: null,
     walkerX: crossingRoad.startX(crossings.scenarios[crossing]), walkSpeed: walker.speed + sample * walker.speedSpread, waitingForCar: false, stoppedBeside: false, events: [],
   }
@@ -62,7 +67,8 @@ export function crossingClosePass(ahead: number, carX: number, previousX: number
 
 export function stepCrossing(previous: CrossingState, input: Input, useRapier = true, detectClosePass = useRapier): CrossingState {
   if (previous.outcome !== 'driving') return previous
-  const motion = followLane(previous, input)
+  const grip = previous.surface && brakingSurfaces[previous.surface].deceleration
+  const motion = followLane(previous, input, grip === undefined ? undefined : grip - 0.45)
   const tick = previous.tick + 1
   const frontZ = motion.z - halfLength
   let events = previous.events

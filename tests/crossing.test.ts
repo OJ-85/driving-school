@@ -20,10 +20,28 @@ function drive(key: Crossing, control: (state: CrossingState) => Input) {
 }
 
 describe('Koivukadun suojatie', () => {
-  it.each(['dusk','night','lowSun'] as const)('preserves the %s crossing and its outcome on replay', key => {
+  it.each(['dusk','night','lowSun','fog','snowfall'] as const)('preserves the %s crossing and its outcome on replay', key => {
     const { s, record } = drive(key, frame => frame.walkerX < frame.x - 1.5 ? gas : neutral)
     expect(s.outcome).toBe('finished')
     expect(s.events).toEqual([])
+    expect(reconstruct(record).at(-1)).toEqual(s)
+  })
+
+  it('requires progressively more stopping room on the damp and snow-covered approaches', () => {
+    function stoppingDistance(key: Crossing) {
+      let state = startCrossing(key,85)
+      const startZ = state.z
+      while (state.speed > 0) state = stepCrossing(state,brake)
+      return startZ-state.z
+    }
+    const damp = stoppingDistance('fog')
+    expect(damp).toBeGreaterThan(stoppingDistance('walking'))
+    expect(stoppingDistance('snowfall')).toBeGreaterThan(damp)
+  })
+  it.each(['fog','snowfall'] as const)('records a collision in %s when driving directly into the pedestrian', key => {
+    const {s,record} = drive(key,()=>gas)
+    expect(s.outcome).toBe('collision')
+    expect(s.events.map(event => event.rule)).toContain('contact')
     expect(reconstruct(record).at(-1)).toEqual(s)
   })
 

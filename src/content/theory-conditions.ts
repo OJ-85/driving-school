@@ -171,7 +171,7 @@ export const conditionsQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
     correct:2, explanation:'Ohut jää voi jättää päällysteen värin näkyviin. Ennakoi pidon mahdollinen heikkeneminen jo ennen mutkaa.',
   },
   {
-    kind:'text', ...snow, id:'keli-ensilumi', section:'5 ja 20 §', reading:weather,
+    kind:'text', driveId:'koivula-pedestrian-snowfall', driveGoal:'Aloita hidastaminen lumisella tiellä ennen suojatietä ja anna jalankulkijalle tilaa.', id:'keli-ensilumi', section:'5 ja 20 §', reading:weather,
     prompt:'Ajon alussa tie oli sula. Nyt vilkas risteys on tuoreen lumen peitossa. Mitä muutat lähestymisessäsi?',
     choices:[
       'Aloitan hidastamisen aiemmin ja jätän enemmän tilaa edellä ajavaan.',
@@ -361,7 +361,7 @@ export const conditionsQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
     correct:0, explanation:'Vapaaksi todettu matka voi lyhentyä heti valoja vaihdettaessa. Nopeuden pitää sopia myös kohtaamisen aikaiseen näkyvyyteen.',
   },
   {
-    kind:'text', ...wet, id:'valo-sumuvalot', section:'49 §',
+    kind:'text', driveId:'koivula-pedestrian-fog', driveGoal:'Arvioi sumuisella kadulla, milloin erotat suojatien ja sitä lähestyvän jalankulkijan.', id:'valo-sumuvalot', section:'49 §',
     prompt:'Millaisessa säätilanteessa henkilöauton etusumuvaloja saa käyttää?',
     choices:[
       'Aina hämärän alkaessa, vaikka sää olisi kirkas.',
