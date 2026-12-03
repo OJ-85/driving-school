@@ -3,16 +3,30 @@ import { HZ } from './vehicle'
 export type Light = 'red' | 'red-amber' | 'green' | 'amber'
 
 // The two streets alternate. Each change includes two seconds of all-red clearance.
-const halfCycle = 14 * HZ
-function aspect(tick: number): Light {
+const phaseLength = 14 * HZ
+function aspect(tick: number, cycle: number): Light {
   if (tick < 8 * HZ) return 'green'
   if (tick < 11 * HZ) return 'amber'
-  return tick >= 2 * halfCycle - HZ ? 'red-amber' : 'red'
+  return tick >= cycle - HZ ? 'red-amber' : 'red'
 }
 
 export function junctionLights(tick: number, offsetSeconds: number) {
-  const phase = (tick + offsetSeconds * HZ) % (2 * halfCycle)
-  return { cross: aspect(phase), player: aspect((phase + halfCycle) % (2 * halfCycle)) }
+  const cycle = 2 * phaseLength
+  const phase = (tick + offsetSeconds * HZ) % cycle
+  return { cross: aspect(phase, cycle), player: aspect((phase + phaseLength) % cycle, cycle) }
+}
+
+export function protectedTurnLights(tick: number, offsetSeconds: number) {
+  const cycle = 3 * phaseLength
+  const phase = (tick + offsetSeconds * HZ) % cycle
+  return { oncoming:aspect(phase, cycle), player:aspect((phase + 2 * phaseLength) % cycle, cycle),
+    cross:aspect((phase + phaseLength) % cycle, cycle) }
+}
+
+export function speedAtSignal(speed: number, remaining: number, deceleration: number) {
+  const brakeStep = deceleration / HZ
+  const safeSpeed = Math.sqrt(brakeStep ** 2 + 2 * deceleration * remaining) - brakeStep
+  return Math.min(speed, safeSpeed, remaining * HZ)
 }
 
 // Training model on dry pavement: one second to react, then 5 m/s² deceleration.

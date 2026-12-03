@@ -92,6 +92,8 @@ Risteysten **Liikennetiheys**-valikossa voit valita rauhallisen tai vilkkaan lii
 
 Valitse **Liikennevaloharjoitus** ja aja Koivukadun risteykseen joko punaista tai vaihtuvaa vihreää valoa kohti. Oman suunnan valo näkyy myös tekstinä. Keltaisen alkaessa peli arvioi pysähtymismahdollisuuden senhetkisestä nopeudesta ja etäisyydestä pysäytysviivaan. Kuivan tien harjoitusarvot ovat sekunnin reaktioaika ja 5 m/s² hidastuvuus. Uusinnassa voit siirtyä viivan ylityshetkeen ja tarkistaa opastimen tilan. [Tieliikennelaki, 74 § ja liite 2](https://www.finlex.fi/fi/lainsaadanto/2018/729)
 
+Opetuspolun **Tunti 9 · Liikennevalot ja ryhmittyminen** avautuu tunnin 8 jälkeen. Kolmannessa tehtävässä käännyt itse vasemmalle Lehmustielle. Vastaantulijoilla ja sivukadulla on omat valovuoronsa. Tarkista peili ja katve, näytä vasenta vilkkua ja seuraa oman kääntymissuuntasi nuolivaloa. Voit ajaa tehtävän myös harjoitusvalikosta nimellä **Vasen käännös nuolivalolla**. [Tieliikennelaki, liite 2, kohta 4](https://www.finlex.fi/fi/lainsaadanto/2018/729)
+
 Koivukadun vasemmassa ja oikeassa käännöksessä ajokaistanuoli (M1) osoittaa poistumissuunnan. Sulkuviiva (K3) on kuljettajan puolella katkoviivaa ja päättyy ennen risteystä. Uusintaversio 7 näyttää lähestymiskaistan merkinnät ja tallentaa erikseen sulkuviivan päälle ajon ja nuolen vastaisen poistumisen. Aiemmat käännösuusinnat käyttävät alkuperäistä tiemerkintää ja arviointia. [Tieliikennelaki, liitteet 4.1 ja 4.3](https://www.finlex.fi/fi/lainsaadanto/2018/729)
 
 ## Kehitys
@@ -214,6 +216,7 @@ playwright-cli run-code --filename tests/browser-narrow-street.js
 playwright-cli run-code --filename tests/browser-signed-meetings.js
 playwright-cli run-code --filename tests/browser-priority-road.js
 playwright-cli run-code --filename tests/browser-traffic-lights.js
+playwright-cli run-code --filename tests/browser-protected-left.js
 playwright-cli run-code --filename tests/browser-junction-flow.js
 playwright-cli run-code --filename tests/browser-turn-markings.js
 playwright-cli run-code --filename tests/browser-school-zone.js

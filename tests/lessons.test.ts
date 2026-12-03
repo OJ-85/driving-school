@@ -5,8 +5,8 @@ import { riskLessons } from '../src/content/risk-lessons'
 import { exerciseChoices } from '../src/view/exercises'
 
 describe('MVP teaching path', () => {
-  it('covers the eight specified lessons with playable, selectable tasks', () => {
-    expect(lessons.map(item => item.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+  it('covers the first nine lessons with playable, selectable tasks', () => {
+    expect(lessons.map(item => item.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9])
     for (const lesson of lessons) {
       expect(lesson.tasks.length).toBeGreaterThan(0)
       for (const {id} of lesson.tasks) {
@@ -47,7 +47,7 @@ describe('MVP teaching path', () => {
   it('unlocks only the next lesson after a pass or an explicit skip and counts actual task passes', () => {
     const progress = new Set<string>()
     const states = () => lessonPath(progress).map(entry => entry.status)
-    expect(states()).toEqual(['open', ...Array(7).fill('locked')])
+    expect(states()).toEqual(['open', ...Array(8).fill('locked')])
     progress.add(skipKey(lessons[0]))
     expect(states().slice(0,3)).toEqual(['skipped','open','locked'])
     expect(resumeIndex(lessons[0],progress)).toBe(0)

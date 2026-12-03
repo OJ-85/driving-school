@@ -12,6 +12,7 @@ import { crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, r
 import type { RoadStrip } from '../content/road-network'
 import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
+import { protectedTurnLights } from '../sim/traffic-lights'
 import { schoolZone, childrenAt } from '../sim/school-zone'
 import { roundabout, circulatingPose } from '../sim/roundabout-road'
 import { roundaboutSigns } from './roundabout-signs'
@@ -604,7 +605,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     model.position.set(x, 0, z)
   }
   const signs = new Map<string, T.Group>()
-  let trafficLights: ReturnType<typeof signalJunction> | undefined
+  const signals = new Map<'circle' | 'arrow', ReturnType<typeof signalJunction>>()
   scene.add(player, other)
   const camera = new T.PerspectiveCamera(67, 1, 0.1, 350)
   const mirrors = createMirrors(renderer, scene)
@@ -660,15 +661,20 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     for (const ground of crossingWorlds.values()) ground.visible = false
     for (const model of trafficModels) model.visible = false
     for (const sign of signs.values()) sign.visible = false
-    const lights = state.world === 'street' && lightsAt(state.junction, state.tick)
+    const arrow = state.world === 'left-turn' && state.signalOffsetSeconds !== undefined
+    const lights = arrow ? protectedTurnLights(state.tick, state.signalOffsetSeconds!) :
+      state.world === 'street' && lightsAt(state.junction, state.tick)
+    const head = arrow ? 'arrow' : 'circle'
+    for (const [kind, model] of signals) model.group.visible = !!lights && kind === head
     if (lights) {
-      if (!trafficLights) {
-        trafficLights = signalJunction(junctionNetwork.player.street.width / 2, lineZ)
-        scene.add(trafficLights.group)
+      let model = signals.get(head)
+      if (!model) {
+        model = signalJunction(junctionNetwork.player.street.width / 2, lineZ, arrow)
+        scene.add(model.group)
+        signals.set(head, model)
       }
-      trafficLights.update(lights)
+      model.update(lights)
     }
-    if (trafficLights) trafficLights.group.visible = !!lights
     if (state.world === 'exam-road') {
       if (!examRoad) {
         examRoad = examScenery(() => crossingFurniture(examCrosswalk), () => batchWorld(courseMarkings('bays')))

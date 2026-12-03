@@ -10,6 +10,7 @@ import { crossings } from '../sim/crossing'
 import { nightRoad } from '../sim/night-road'
 import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
+import { turnLightCaption } from './exercises'
 import { roundabout, roundaboutRoute } from '../sim/roundabout-road'
 import { narrowRoad } from '../content/road-scenarios'
 import { narrowStreet } from '../sim/narrow-street'
@@ -138,7 +139,10 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       : final.outcome === 'timeout' ? 'Käännös jäi kesken.' : 'Tarkastele kääntymishetkeä ja vastaantulevien etäisyyttä uusinnassa.'
     el('feedback-tip').textContent = ''
     source.href = leftTurn.url
-    source.textContent = leftTurn.source
+    if (final.signalOffsetSeconds !== undefined) {
+      if (clean) el('feedback-body').textContent = 'Noudatit vasemman käännöksen nuolivaloa, tarkistit katveen ja ajoit Lehmustien oikealle kaistalle.'
+      source.textContent = leftTurn.source + ' · ' + leftTurn.signalSource
+    } else source.textContent = leftTurn.source
     return
   }
   if (final.world === 'cycle-turn') {
@@ -245,6 +249,7 @@ export function createReview(redraw: () => void) {
     if (frame.world === 'night-road') el('timestamp').textContent += frame.highBeam ? ' · Kaukovalot' : ' · Lähivalot'
     const lights = frame.world === 'street' && lightsAt(frame.junction, frame.tick)
     if (lights) el('timestamp').textContent += ' · Oma opastin · ' + lightLabels[lights.player]
+    if (frame.world === 'left-turn' && frame.signalOffsetSeconds !== undefined) el('timestamp').textContent += ' · ' + turnLightCaption(frame)
     play.textContent = playing ? 'Pysäytä' : 'Toista'
     camera.textContent = driver ? 'Vaihda yläkuvaan' : 'Vaihda ohjaamoon'
     redraw()

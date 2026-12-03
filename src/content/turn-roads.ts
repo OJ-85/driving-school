@@ -37,6 +37,8 @@ export function readTurnRoads(network: ReturnType<typeof importJunction>, mapId:
   requireField(Number.isFinite(laneX) && Math.abs(left.map.oncomingOffset) + 0.9 <= oncoming.street.width/4,
     left.map.id + '.map.oncomingOffset')
   for (const variant of Object.values(left.scenarios)) {
+    if ('signalOffsetSeconds' in variant) requireField(Number.isInteger(variant.signalOffsetSeconds) &&
+      variant.signalOffsetSeconds >= 0, variant.id + '.signalOffsetSeconds')
     requireField(Array.isArray(variant.traffic) && variant.traffic.every(car => containsLanePoint(oncoming, {x:laneX, z:car.z}) &&
       containsLanePoint(oncoming, {x:laneX, z:car.z-car.spawnSpread})), variant.id + '.traffic')
   }

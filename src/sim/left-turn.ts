@@ -1,6 +1,8 @@
 import type { FileVariant } from '../content/road-scenarios'
 import leftFile from '../content/left-turn.json'
-import { turnRoads } from '../content/road-scenarios'
+import { junctionNetwork, turnRoads } from '../content/road-scenarios'
+import junctionRules from '../content/junction-rules.json'
+import { committedOnAmber, protectedTurnLights, speedAtSignal } from './traffic-lights'
 import { gazeTarget } from './observation'
 import type { Recording } from './replay'
 import { insideTurnRoute, exitsAgainstArrow, onTurnSolidLine } from './turn-route'
@@ -9,19 +11,23 @@ import { roadUserContact } from './collisions'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
 const road = turnRoads['left-turn']
-export const leftTurn = { ...leftFile, rules:{...leftFile.rules,...markingRules}, map:{ ...leftFile.map, laneX:road.laneX } }
+export const leftTurn = { ...leftFile, rules:{...leftFile.rules,...markingRules,
+  redLight:junctionRules.redLight, amberLight:junctionRules.amberLight}, map:{ ...leftFile.map, laneX:road.laneX } }
 interface OncomingCar {
   z: number
   speed: number
   cruise: number
   brakingForPlayer: boolean
   brakingForLead: boolean
+  amberCommitted?: boolean
 }
 type Rule = keyof typeof leftTurn.rules
 export interface LeftTurnState extends DriveFrame, Vehicle, Indicators {
   world: 'left-turn'
   scenarioId: string
   traffic: OncomingCar[]
+  signalOffsetSeconds?: number
+  amberCommitted?: boolean
   turning: boolean
   turnComplete: boolean
   mirrorChecked: boolean
@@ -35,6 +41,7 @@ export function startLeftTurn(seed = leftTurn.seed, variant: FileVariant<typeof 
     world: 'left-turn', scenarioId: variant.id, ...leftTurn.spawn, heading: 0, tick: 0, gear: 'D', steering: 0, pedal: 0, brake: 0,
     signal: 'off', cancellationArmed: false, gaze: 'forward', turning: false, turnComplete: false,
     mirrorChecked: false, shoulderChecked: false, events: [], eventTick: null, outcome: 'driving',
+    ...('signalOffsetSeconds' in variant && {signalOffsetSeconds:variant.signalOffsetSeconds}),
     traffic: variant.traffic.map(car => {
       const cruise = Math.min(car.speed, road.oncoming.street.limit / 3.6)
       return { speed:cruise, z:car.z - sample * car.spawnSpread, cruise, brakingForPlayer:false, brakingForLead:false }
@@ -67,6 +74,19 @@ export function stepLeftTurn(prev: LeftTurnState, input: Input, version: Recordi
   const sin = Math.sin(car.heading), cos = Math.cos(car.heading)
   const halfX = 0.9 * Math.abs(cos) + 2.2 * Math.abs(sin)
   const halfZ = 2.2 * Math.abs(cos) + 0.9 * Math.abs(sin)
+  const offset = prev.signalOffsetSeconds
+  const phases = offset === undefined ? undefined : protectedTurnLights(tick, offset)
+  const prior = offset === undefined ? undefined : protectedTurnLights(prev.tick, offset)
+  let amberCommitted = false
+  if (phases && prior) {
+    const priorHalfZ = 2.2 * Math.abs(Math.cos(prev.heading)) + 0.9 * Math.abs(Math.sin(prev.heading))
+    const remaining = prev.z - priorHalfZ - junctionNetwork.lineZ
+    amberCommitted = committedOnAmber(phases.player, prior.player, !!prev.amberCommitted, remaining, prev.speed) && car.speed > 0
+    if (remaining >= 0 && car.z - halfZ < junctionNetwork.lineZ) {
+      if (phases.player === 'red' || phases.player === 'red-amber') record('redLight')
+      if (phases.player === 'amber' && !amberCommitted) record('amberLight')
+    }
+  }
   const inPath = Math.abs(car.x - leftTurn.map.laneX) < halfX + 0.9
   const westSpeed = -car.speed * sin
   const clearTime = westSpeed > 0 ? (car.x + halfX - (leftTurn.map.laneX - 0.9)) / westSpeed : Infinity
@@ -80,13 +100,17 @@ export function stepLeftTurn(prev: LeftTurnState, input: Input, version: Recordi
     // Cars are ordered front to back. A driver behind a stopped lead car brakes for that car.
     const lead = traffic[i - 1]
     const unobstructed = !lead || lead.z - 2.2 > car.z + halfZ
-    const brakingForPlayer = inPath && unobstructed && gap >= 0 && (actor.brakingForPlayer || (gap <= brakingDistance && arrivalTime <= clearTime + 0.25))
+    const remaining = -junctionNetwork.lineZ - actor.z - 2.2
+    const committed = phases && prior && committedOnAmber(phases.oncoming, prior.oncoming, !!actor.amberCommitted, remaining, actor.speed)
+    const stoppingForSignal = phases && phases.oncoming !== 'green' && !committed && remaining >= 0
+    const brakingForPlayer = !stoppingForSignal && inPath && unobstructed && gap >= 0 && (actor.brakingForPlayer || (gap <= brakingDistance && arrivalTime <= clearTime + 0.25))
     const headway = lead ? lead.z - actor.z - 4.4 : Infinity
     const brakingForLead = lead && actor.speed >= lead.speed && headway <= 1.5 + actor.speed * 0.5 + (actor.speed ** 2 - lead.speed ** 2) / 10
     let speed = brakingForPlayer || brakingForLead ? Math.max(0, actor.speed - 5 / HZ) : Math.min(actor.cruise, actor.speed + 2 / HZ)
     speed = Math.min(speed, Math.max(0, (headway - 1) * HZ))
+    if (stoppingForSignal) speed = speedAtSignal(speed, remaining, 5)
     const z = actor.z + speed / HZ
-    traffic.push({ ...actor, speed, z, brakingForPlayer, brakingForLead: !!brakingForLead })
+    traffic.push({ ...actor, speed, z, brakingForPlayer, brakingForLead: !!brakingForLead, ...(phases && {amberCommitted:!!committed && speed > 0}) })
     if (brakingForPlayer) record('yield', i)
     if (roadUserContact(car, leftTurn.map.laneX, z, 'car', version === 1 ? 1 : 2)) {
       record('contact', i)
@@ -100,6 +124,6 @@ export function stepLeftTurn(prev: LeftTurnState, input: Input, version: Recordi
   const outcome = collision ? 'collision' : !onRoute ? 'off-route' : finished ? 'finished' : tick >= HZ * leftTurn.triggers.timeLimitSeconds ? 'timeout' : 'driving'
   return {
     ...prev, ...car, ...lights, traffic, tick, turning, turnComplete, mirrorChecked, shoulderChecked, gaze, events,
-    eventTick: events[0]?.tick ?? null, outcome,
+    ...(phases && {amberCommitted}), eventTick: events[0]?.tick ?? null, outcome,
   }
 }

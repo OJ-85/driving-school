@@ -11,7 +11,7 @@ import { exerciseChoices } from '../src/view/exercises'
 vi.mock('../src/content/practice-course.json', async importOriginal => {
   const { default: file } = await importOriginal<{ default: typeof courseFile }>()
   const short = { ...file.scenarios.stop, id: 'course-short-stop', title: 'Lyhyt pysäytys',
-    startAt: { x: 0, z: 5 }, lesson: { number: 9, goal: 'Pysähdy lyhyeltä lähestymiseltä.' },
+    startAt: { x: 0, z: 5 }, lesson: { number: 21, goal: 'Pysähdy lyhyeltä lähestymiseltä.' },
     goals: { 'Ajoneuvon käsittely': 'Pysähdyit ruudun sisään lyhyeltä lähestymiseltä.' } }
   return { default: { ...file, seed: 39, scenarios: { ...file.scenarios, short } } }
 })
@@ -22,7 +22,7 @@ it('runs a JSON-only course variant through the picker, lesson path, assessment 
   const record = newRecording(undefined, 'course-short-stop')
   expect(record).toMatchObject({ version: 2, seed: 39 })
   expect(exerciseChoices.filter(s => s.id === record.scenarioId)).toMatchObject([{ title: 'Lyhyt pysäytys' }])
-  expect(lessons.at(-1)).toMatchObject({ number: 9, tasks: [{id:record.scenarioId}] })
+  expect(lessons.at(-1)).toMatchObject({ number: 21, tasks: [{id:record.scenarioId}] })
   let state = startSession(record.scenarioId)
   expect(state).toMatchObject({ variant: 'short', drill: 'stop', x: 0, z: 5 })
   expect(skillGoals(state)).toEqual({ 'Ajoneuvon käsittely': 'Pysähdyit ruudun sisään lyhyeltä lähestymiseltä.' })
