@@ -138,6 +138,8 @@ export const steeredLessons = new Map(Array.from(roadScenarios.steeredById, ([id
     ...(world === 'parking' && 'curbTask' in variant && {scene:'Kauppakadun pysäyttämis- ja pysäköintikiellot',
       finished:variant.curbTask === 'passenger' ? 'Matkustaja jätetty' : 'Auto pysäköity kauppakäynnille',
       collision:'Osuma reunakiveen',review:'Vertaa auton sijaintia merkkien vaikutusalueisiin.',other:''}),
+    ...('clockStartMinute' in variant && {scene:'Kauppakadun kiekkopaikka',finished:'Auto jätetty kauppakäynnille',
+      review:'Vertaa saapumisaikaa kiekkoon merkitsemääsi aikaan.'}),
     ...(world === 'parking' && 'junction' in variant && {scene:'Kauppakadun ja Pajakadun T-risteys',
       finished:'Auto pysäköity kadun reunaan',collision:'Osuma reunakiveen',review:'Vertaa auton sijaintia sivukadun reunojen ajateltuihin jatkoihin.',other:''}),
     ...(world === 'parking' && 'crosswalk' in variant && {scene:'Kauppakadun suojatie kaupan edustalla',
@@ -248,6 +250,7 @@ export function ruralEntryCue(s:RuralEntryState,key:KeyLabel = defaultLabel) {
 }
 
 export function parkingCue(s:ParkingState,key:KeyLabel = defaultLabel) {
+  if (s.disc?.arrival !== undefined) return 'Tarkista saapumisaika, aseta kiekko ja jätä auto kauppakäynnille.'
   const {target,reverseEntry,crosswalk,signedCurb,junction} = parkingRoads.get(s.scenarioId)!
   if (junction) {
     if (!s.beganTurn && s.signal !== 'right') return `Näytä oikeaa vilkkua (${key('signalRight')}) ennen siirtymistä reunaan.`

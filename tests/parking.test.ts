@@ -10,6 +10,42 @@ import { playRecording } from '../src/sim/headless'
 
 beforeAll(prepareCollisions)
 
+it.each([[617,undefined],[630,undefined],[600,'discTime'],[660,'discTime'],['none','discMissing']] as const)(
+  'drives into the signed space, sets the disc to %s and replays the decision',async (shown,rule) => {
+    const variant = parking.scenarios.disc
+    let state = startParking(variant)
+    const recording = newRecording(85,variant.id)
+    while (state.outcome === 'driving') {
+      const t = state.tick
+      const input:Input = {...neutral,gas:t >= 8 && t < 185,steer:t >= 60 && t < 72 ? 1 : t >= 92 && t < 98 ? -1 : 0,
+        brake:t >= 420}
+      if (t === 0) { input.signal = 'right'; input.parkingDisc = 660 }
+      if (t >= 420 && !state.speed) input.selectGear = 'P'
+      if (state.disc?.arrival !== undefined) input.parkingDisc = shown
+      recording.inputs.push(input)
+      state = stepParking(state,input)
+    }
+    expect(state).toMatchObject({outcome:rule ? 'off-route' : 'finished',gear:'P',disc:{arrival:617,shown}})
+    expect(state.events.map(event => event.rule)).toEqual(rule ? [rule] : [])
+    expect((await playRecording(packReplay(recording))).state).toEqual(state)
+    const frames = reconstruct(recording)
+    expect(frames.at(-1)).toEqual(state)
+    expect(frames.at(-2)).toMatchObject({outcome:'driving',disc:{arrival:617}})
+    expect(frames.at(-2)).not.toHaveProperty('disc.shown')
+  })
+
+it('keeps the parking arrival time while waiting to select P or set the disc',() => {
+  const start = {...startParking(parking.scenarios.disc),tick:3598,x:2.55,z:-10,beganTurn:true,speed:0.001}
+  const stopped = stepParking(start,{...neutral,brake:true})
+  const parked = stepParking({...stopped,tick:3601},{...neutral,brake:true,selectGear:'P'})
+  expect(parked.disc).toMatchObject({stoppedAtTick:3599,arrival:617})
+  const waiting = stepParking(parked,{...neutral,gas:true,selectGear:'D'})
+  expect(waiting).toMatchObject({speed:0,gear:'P',disc:parked.disc,outcome:'driving'})
+  const prohibited = stepParking({...stopped,z:0},{...neutral,brake:true,selectGear:'P',parkingDisc:630})
+  expect(prohibited).toMatchObject({outcome:'off-route',events:[{rule:'noParking'}]})
+  expect(prohibited.disc?.arrival).toBeUndefined()
+})
+
 it.each([
   [215,'before',undefined], [250,'before','junctionGap'], [340,'in','junctionArea'],
   [430,'after','junctionGap'], [500,'after',undefined],

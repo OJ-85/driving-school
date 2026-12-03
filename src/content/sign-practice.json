@@ -44,5 +44,6 @@
   "E24": { "alt": "Sinisessä nelikulmiossa näkyy jalankulkija, auto, talo ja pallolla leikkivä lapsi.", "explanation": "Pihakadulla kuljettajan on annettava jalankulkijoille esteetön kulku." },
   "E25": { "alt": "Sinisen nelikulmion talon, auton ja ihmisten yli kulkee punainen vinoviiva.", "explanation": "Pihakatu päättyy. Kun ajat pihakadulta muulle tielle, väistä muuta liikennettä." },
   "H23.1": { "alt": "Keltaisessa lisäkilvessä on kaksi polkupyörää ja vaakasuuntaiset vastakkaiset nuolet.", "explanation": "Risteävällä pyörätiellä voi lähestyä pyöräilijöitä sekä oikealta että vasemmalta." },
+  "H19.2": { "alt": "Sinisessä lisäkilvessä on valkoinen pysäköintikiekon kuva ja teksti 30 min.", "explanation": "P-merkin alla lisäkilpi velvoittaa henkilöauton kuljettajan ilmoittamaan saapumisajan. Tässä paikassa aikarajoitus on 30 minuuttia." },
   "H23.2": { "alt": "Sinisessä lisäkilvessä on kaksi valkoista nuolta, toinen alas ja toinen ylös.", "explanation": "Pyörätien merkin alla kilpi osoittaa, että väylällä pyöräillään kumpaankin suuntaan." }
 }

@@ -58,6 +58,12 @@
       </div>
       <span id="gaze" hidden></span>
       <div class="location"><span class="pin" aria-hidden="true"></span> Koivula <span class="divider">/</span> <span id="place">Koivukatu</span><span id="trip" aria-label="Etäisyys lähtöpaikasta" hidden></span></div>
+      <form id="disc-panel" hidden aria-label="Pysäköintikiekko">
+        <p id="disc-arrival"></p>
+        <label>Kiekon aika <input id="disc-time" type="time" step="60"></label>
+        <button type="submit">Jätä auto</button>
+        <small>Tyhjä aika jättää auton ilman kiekkoa.</small>
+      </form>
       <section id="attention-panel" hidden aria-label="Tilanne ohjaamossa">
         <p id="attention-cue" role="status"></p>
         <button id="attention-dismiss" type="button"></button>
