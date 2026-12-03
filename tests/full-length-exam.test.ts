@@ -11,11 +11,18 @@ beforeAll(prepareCollisions)
 
 it('drives the full exam through six graded stages in about 45 simulation minutes',()=>{
   const results:ExamStageResult[]=[]
+  let roadTicks=0,highwayTicks=0,used80=false
   for(const plan of examPlans.full){
     expect(examVerdict(results,'full').complete).toBe(false)
     const record=newRecording(undefined,plan.id)
     let s=startRecording(record)
     while(s.outcome==='driving'){
+      if(s.world==='rural-tour' || s.world==='rural-entry' || s.world==='signposted' || (s.world==='exam-road' && !s.parking)) roadTicks++
+      if(s.world==='rural-tour'){
+        const limit=ruralTour.map.sections[ruralSection(s.distance)].limit
+        if(limit>=60) highwayTicks++
+        if(limit===80) used80=true
+      }
       const input={...neutral,...driver(s)}
       record.inputs.push(input)
       s=advanceSession(s,input,record.version)
@@ -23,7 +30,7 @@ it('drives the full exam through six graded stages in about 45 simulation minute
     const result=finishExamStage(s,record)
     expect(result).toMatchObject({outcome:'finished',assessment:{events:[]}})
     if(s.world==='rural-tour'){
-      expect(s.distance).toBeGreaterThanOrEqual(33700)
+      expect(s.distance).toBeGreaterThanOrEqual(ruralTour.triggers.finishDistance)
       expect(reconstruct(record).at(-1)).toEqual(s)
     }
     if(s.world==='signposted') expect(s.decisions.map(d=>d.to)).toEqual(['kylat','rantala'])
@@ -36,9 +43,11 @@ it('drives the full exam through six graded stages in about 45 simulation minute
   expect(attempt.kind).toBe('full')
   expect(attempt.reason).toBeNull()
   expect(attempt.scores.map(s=>s.grade)).toEqual([5,5,5,5])
-  expect(attempt.ticks/3600).toBeGreaterThan(44)
+  expect(roadTicks/3600).toBeGreaterThanOrEqual(45)
+  expect(highwayTicks/roadTicks).toBeGreaterThanOrEqual(1/3)
+  expect(used80).toBe(true)
   expect(attempt.ticks/3600).toBeLessThan(46)
-})
+},30000)
 it('continues past a safe navigation mistake and interrupts an abandoned or dangerous drive',()=>{
   const s=startSignposted(signposted.scenarios.rantala)
   const wrong=stepSignposted({...s,x:10.1,z:2.25,heading:Math.PI/2},neutral)
@@ -57,7 +66,7 @@ it('continues past a safe navigation mistake and interrupts an abandoned or dang
 })
 it('pairs each rural navigation clip with its caption at the corresponding stretch of road',()=>{
   const s=startRuralTour(85)
-  for(const [distance,cue] of [[0,'harjuntie'],[5353,'kyla'],[33620,'jarvitie']] as const){
+  for(const [distance,cue] of [[0,'harjuntie'],[5353,'kyla'],[ruralTour.triggers.finishDistance-80,'jarvitie']] as const){
     const state={...s,distance}
     expect(ruralVoiceCue(state)).toBe(cue)
     expect(ruralTourCue(state)).toContain(ruralTour.voice[cue])

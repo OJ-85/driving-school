@@ -162,7 +162,7 @@
     "speed": 14
   },
   "triggers": {
-    "finishDistance": 33700,
+    "finishDistance": 34000,
     "timeLimitSeconds": 3300
   },
   "scenarios": {

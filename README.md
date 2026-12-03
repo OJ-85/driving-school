@@ -54,7 +54,7 @@ Avaa **Skenaariot → Suodata harjoituksia**, kun haluat harjoitella tiettyä ai
 
 **Koeajo** alkaa lähtötarkastuksesta. Valitse aloituksesta 15 tai 45 minuutin koeajo. Lyhyessä kokeessa ajat kuuden asuinkadun kautta varikolle, pysähdyt keltaiseen ruutuun ja peruutat siniseen. Kiinteä asuinkatureitti on 7,68 km. Kadulla auto seuraa omaa kaistaansa. Varikolla käytät ohjausta ja vaihteita itse.
 
-Täydessä koeajossa liityt Harjuntielle ja ohjaat auton 33,7 km:n maantieosuuden läpi. Kylien ja avoimien osuuksien rajoitukset vaihtelevat välillä 50–80 km/h. Kohdattuasi vastaantulevaa liikennettä jatkat Järvitien suunnistustaulujen mukaan Rantalaan, pysäköit etuperin ja ajat asuinkatujen kautta varikolle peruutustehtävään. Turvallinen poikkeaminen viitoitetulta reitiltä tallentuu reittivalintana. Välitön vaaratilanne keskeyttää kokeen.
+Täydessä koeajossa liityt Harjuntielle ja ohjaat auton 34 km:n maantieosuuden läpi. Kylien ja avoimien osuuksien rajoitukset vaihtelevat välillä 50–80 km/h. Kohdattuasi vastaantulevaa liikennettä jatkat Järvitien suunnistustaulujen mukaan Rantalaan, pysäköit etuperin ja ajat asuinkatujen kautta varikolle peruutustehtävään. Turvallinen poikkeaminen viitoitetulta reitiltä tallentuu reittivalintana. Välitön vaaratilanne keskeyttää kokeen.
 
 Arvioi ennen tuloksen avaamista oma suoriutumisesi neljällä osa-alueella. Voit valita myös ”En osaa arvioida”. Loppupalautteessa voit verrata arvioita ja avata kunkin osuuden uusinnan. Koehistoria näyttää kokeen pituuden ja tuloksen.
 
