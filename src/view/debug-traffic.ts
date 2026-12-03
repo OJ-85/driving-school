@@ -56,6 +56,9 @@ export function debugTraffic(s: Session) {
       s.traffic.forEach((a,i) => car('Vastaantuleva ' + (i+1), leftTurn.map.laneX, a.z, 0, 1, a.speed, a.brakingForPlayer, a.brakingForLead))
       break
     case 'cycle-turn': car('Pyöräilijä', cycleTurn.map.trackX, s.cyclistZ, 0, -1, s.cyclistSpeed, s.yielding); break
+    case 'rural-entry':
+      s.traffic.forEach(a=>car(a.direction > 0 ? 'Auto lännestä' : 'Auto idästä',a.x,a.z,a.direction,0,a.speed,a.braking))
+      break
     case 'bus-stop':
       add('Linja 11',s.waiting ? 'Odottaa ajokaistan vapautumista' : busCues[s.phase],{x:s.busX,z:s.busZ},
         [{x:s.busX+2*s.busSpeed*Math.sin(s.busHeading),z:s.busZ-2*s.busSpeed*Math.cos(s.busHeading)}],s.busSpeed === 0)

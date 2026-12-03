@@ -9,6 +9,7 @@ import type { ClosePass } from '../sim/collisions'
 import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
 import { departure } from '../sim/departure'
+import { ruralEntry } from '../sim/rural-entry'
 import { parking } from '../sim/parking'
 import { busStop } from '../sim/bus-stop'
 import { laneChange } from '../sim/lane-change'
@@ -86,6 +87,7 @@ export function eventsFor(s: Session): RatedEvent[] {
       e.actor === undefined ? '' : ' · ' + (e.actor + 1) + '. auto'))
     case 'cycle-turn': return s.events.map(e => rated(e.tick, cycleTurn.rules[e.rule]))
     case 'crossing': return s.events.map(e => rated(e.tick, withClearance(crossings.rules[e.rule], e.closePass)))
+    case 'rural-entry': return s.events.map(e => rated(e.tick,ruralEntry.rules[e.rule]))
     case 'parking': return s.events.map(e => rated(e.tick,parking.rules[e.rule]))
     case 'bus-stop': return s.events.map(e => rated(e.tick, busStop.rules[e.rule]))
     case 'lane-change': return s.events.map(e => rated(e.tick, laneChange.rules[e.rule]))
@@ -132,6 +134,7 @@ export function skillGoals(s: Session): Strengths {
     case 'street': return { ...junctions[s.junction].goals }
     case 'school': return { ...schoolZone.scenarios[s.variant].goals }
     case 'crossing': return { ...crossings.scenarios[s.crossing].goals }
+    case 'rural-entry':
     case 'parking':
     case 'bus-stop':
     case 'lane-change':
@@ -158,7 +161,7 @@ function suggestedPractice(s: Session, area: Area) {
   if (s.world === 'course' && s.drill !== 'combined') return drills[s.variant].id
   if (s.world === 'crossing') return crossings.scenarios[s.crossing].id
   if (s.world === 'street' && s.junction !== 'right') return junctions[s.junction].id
-  if (s.world === 'lane-change' || s.world === 'bus-stop' || s.world === 'parking') return s.scenarioId
+  if (s.world === 'lane-change' || s.world === 'bus-stop' || s.world === 'parking' || s.world === 'rural-entry') return s.scenarioId
   if (area === handling) return drills.steering.id
   if (area === self) return s.world === 'roundabout' ? s.scenarioId : drills.inspection.id
   if (area === anticipation) return s.world === 'departure' ? s.scenarioId : departure.scenarios.standard.id

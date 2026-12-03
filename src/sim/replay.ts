@@ -5,6 +5,7 @@ import { courseFile } from '../content/course-scenarios'
 import { isEntrySpeed, type EntrySpeed } from '../content/braking-surfaces'
 import { startPractice, stepPractice, type PracticeState } from './practice'
 import { startDeparture, stepDeparture, type DepartureState } from './departure'
+import { startRuralEntry, stepRuralEntry, type RuralEntryState } from './rural-entry'
 import { startParking, stepParking, type ParkingState } from './parking'
 import { startBusStop, stepBusStop, type BusStopState } from './bus-stop'
 import { startLaneChange, stepLaneChange, type LaneChangeState } from './lane-change'
@@ -26,7 +27,7 @@ import { startRoad, stepRoad, type RouteState } from './exam-route'
 
 import { startNight, stepNight, nightRoad, type NightState } from './night-road'
 
-export type Session = State | PracticeState | DepartureState | LaneChangeState | BusStopState | ParkingState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState | NightState
+export type Session = State | PracticeState | DepartureState | LaneChangeState | BusStopState | ParkingState | RuralEntryState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState | NightState
 function defaultSeed(id: string) {
   if (roadScenarios.nightById.has(id)) return nightRoad.seed
   if (roadScenarios.examById.has(id)) return examFile.seed
@@ -56,6 +57,7 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
   const steered = roadScenarios.steeredById.get(id)
   switch (steered?.world) {
     case 'departure': return startDeparture(steered.variant)
+    case 'rural-entry': return startRuralEntry(seed,steered.variant)
     case 'parking': return startParking(steered.variant)
     case 'bus-stop': return startBusStop(seed,steered.variant)
     case 'lane-change': return startLaneChange(seed,steered.variant)
@@ -79,6 +81,7 @@ export function advanceSession(state: Session, input: Input, version: Recording[
   if (state.world === 'cycle-turn') return stepCycleTurn(state, input, version)
   if (state.world === 'crossing') return stepCrossing(state, input, version >= 3, version >= 9)
   if (state.world === 'departure') return stepDeparture(state, input, version)
+  if (state.world === 'rural-entry') return stepRuralEntry(state,input)
   if (state.world === 'parking') return stepParking(state,input)
   if (state.world === 'bus-stop') return stepBusStop(state,input)
   if (state.world === 'lane-change') return stepLaneChange(state,input)

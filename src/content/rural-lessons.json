@@ -1,0 +1,8 @@
+[
+  {
+    "number": 13, "title": "Liittyminen maantielle",
+    "goal": "Arvioi maantien liikenteen nopeus, valitse turvallinen väli ja käänny omalle kaistalle.",
+    "summary": "Liityit 80 km/h maantielle molempiin suuntiin ja sovitit ajosi muun liikenteen mukaan.",
+    "tasks": ["koivula-rural-right", "koivula-rural-left"]
+  }
+]

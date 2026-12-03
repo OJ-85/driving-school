@@ -8,10 +8,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions, lightsAt, lineZ } from '../sim/intersection'
 import { signalJunction } from './junction-lights'
 import { junctionWinter, type WinterJunction } from '../content/winter-junction'
-import { parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
+import { ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import type { RoadStrip } from '../content/road-network'
 import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
+import { ruralEntry } from '../sim/rural-entry'
 import { laneChange } from '../sim/lane-change'
 import { protectedTurnLights } from '../sim/traffic-lights'
 import { schoolZone, childrenAt } from '../sim/school-zone'
@@ -280,6 +281,40 @@ function turnPaint(road: typeof turnRoads[keyof typeof turnRoads]) {
   marking.position.y = 0.031
   marking.receiveShadow = true
   group.add(marking)
+  return group
+}
+
+function ruralJunctionGround() {
+  const scenery = new T.Group()
+  const {map} = ruralEntry
+  box(scenery,0xa6af76,0,-0.27,0,2*map.mainReach+50,0.36,570)
+  box(scenery,0x93917e,0,-0.085,0,2*map.mainReach,0.08,2*map.mainHalfWidth+1.6)
+  drawRoad(scenery,ruralEntryRoad)
+  for (const polygon of ruralEntryRoad.yieldPaint) {
+    const triangle = new T.Shape(polygon.map(p=>new T.Vector2(p.x,-p.z)))
+    const paint = new T.Mesh(new T.ShapeGeometry(triangle),material(0xf6f3e5))
+    paint.rotation.x = -Math.PI/2
+    paint.position.y = 0.031
+    scenery.add(paint)
+  }
+  for (const side of [-1,1]) {
+    for (let x=-445,i=0; x<=445; x+=19,i++) {
+      if (side > 0 && Math.abs(x)<16) continue
+      tree(scenery,x,side*(36+i%5*7),0.9+(i%3)*0.18,i%4!==0)
+      if (i%6===0) house(scenery,x+3,side*76,0xd1a87c,(i%3)*0.6)
+    }
+    for (let x=-325; x<=325; x+=50) {
+      if (Math.abs(x)<12) continue
+      box(scenery,0xe5e2cd,x,0.47,side*(map.mainHalfWidth+1.4),0.12,0.94,0.11)
+      box(scenery,0x353c3a,x,0.69,side*(map.mainHalfWidth+1.4),0.125,0.18,0.12)
+    }
+  }
+  const group = batchWorld(scenery)
+  const {yieldSign,speedSigns} = ruralEntryRoad
+  const sign = postedSign(signFace('B5',0.96,0.84))
+  sign.position.set(yieldSign.x,0,yieldSign.z)
+  group.add(sign)
+  drawSpeedSigns(group,speedSigns)
   return group
 }
 
@@ -593,6 +628,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const street = makeWorld(junctionNetwork)
   const turnMarkings = new Map<keyof typeof turnRoads,T.Group>()
   let rural: ReturnType<typeof ruralGround> | undefined
+  let ruralJunction: T.Group | undefined
   let priorityGround: T.Group | undefined
   const winterGrounds = new Map<WinterJunction,T.Group>()
   let curbStreet: T.Group | undefined
@@ -690,7 +726,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     }
     for (const [world,paint] of turnMarkings) paint.visible = version >= 7 && state.world === world
     if (examRoad) examRoad.group.visible = state.world === 'exam-road'
-    if (state.world === 'exam-road') {
+    if (state.world === 'exam-road' || state.world === 'rural-entry') {
       sun.target.position.set(state.x, 0, state.z)
       sun.position.set(state.x - 35, 60, state.z - 26)
     } else {
@@ -826,6 +862,12 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         hip.rotation.x = side * stride * 0.38
         shoulder.rotation.x = -side * stride * 0.34
       }
+    } else if (state.world === 'rural-entry') {
+      if (!ruralJunction) {
+        ruralJunction = ruralJunctionGround()
+        scene.add(ruralJunction)
+      }
+      state.traffic.forEach((car,i) => showCar(i,car.x,car.z,-car.direction*Math.PI/2))
     } else if (state.world === 'parking') {
       const road = parkingRoads.get(state.scenarioId)!
       if (!parkingScenes.has(state.scenarioId)) {
@@ -895,6 +937,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     for (const [key, ground] of practiceLayouts) ground.visible = key === layoutKey
     if (curbStreet) curbStreet.visible = state.world === 'departure'
     for (const [id,ground] of parkingScenes) ground.visible = state.world === 'parking' && state.scenarioId === id
+    if (ruralJunction) ruralJunction.visible = state.world === 'rural-entry'
     if (busStopWorld) busStopWorld.ground.visible = state.world === 'bus-stop'
     if (stationStreet) stationStreet.visible = state.world === 'lane-change'
     const blink = state.tick % 40 < 20
@@ -920,7 +963,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       camera.up.set(0, 0, -1)
       const centerZ = state.world === 'school' ? state.z - 7 : state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
       const point = state.world === 'parking' ? parkingRoads.get(state.scenarioId)!.target : state.world === 'lane-change' || state.world === 'bus-stop' ? state : state.world === 'night-road' ? {x:state.x,z:state.z-14} :
-        state.world === 'exam-road' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
+        state.world === 'exam-road' || state.world === 'rural-entry' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
       camera.position.set(point.x, state.world === 'parking' ? Math.max(23,28/camera.aspect) : Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), point.z)
       camera.lookAt(point.x, 0, point.z)
     } else {

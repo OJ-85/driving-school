@@ -11,6 +11,7 @@ import { lightLabels, protectedTurnLights } from '../sim/traffic-lights'
 import type { CycleTurnState } from '../sim/cycle-turn'
 import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } from '../sim/crossing'
 import type { DepartureState } from '../sim/departure'
+import { ruralEntry, ruralEntrySteering, type RuralEntryState } from '../sim/rural-entry'
 import { parkingPosition, type ParkingState } from '../sim/parking'
 import { changeSteering, laneChange, type LaneChangeState } from '../sim/lane-change'
 
@@ -78,6 +79,11 @@ const steeredTemplates = {
     scene: 'Kapea Pihlajakatu ja kolme pysäköityä autoa',
     finished: 'Esteet sivuutettu', collision: 'Osuma Pihlajakadulla',
     review: 'Vertaa vastaantulevan sijaintia esteeseen ja tarkista oman autosi sivuvara.', other: 'Vastaantuleva auto',
+  },
+  'rural-entry': {
+    kind:'Maantielle liittyminen',area:'Maantie',scene:'Myllytien ja Harjuntien T-liittymä',
+    finished:'Maantielle liitytty',collision:'Törmäys maantiellä',
+    review:'Vertaa kääntymishetkeäsi maantien autojen sijaintiin ja nopeuteen.',other:'Maantien liikenne',
   },
   parking: {
     kind:'Pysäköinti',area:'Keskusta',scene:'Kauppakadun pysäköintipaikat',
@@ -150,6 +156,14 @@ export function crossingCue(s: CrossingState) {
 export function junctionLesson(state: State) {
   const lesson = state.junction === 'right' ? exercises.street : junctionLessons[state.junction]
   return state.flow ? {...lesson,other:'Risteävä liikenne',review:'Vertaa risteävien autojen sijaintia ja nopeutta omaan ylityshetkeesi.'} : lesson
+}
+
+export function ruralEntryCue(s:RuralEntryState,key:KeyLabel = defaultLabel) {
+  const steer = ruralEntrySteering(s)
+  const hint = steer < 0 ? `Ohjaa vasemmalle (${key('steerLeft')}).` : steer > 0 ? `Ohjaa oikealle (${key('steerRight')}).` : 'Pidä pyörät suorassa.'
+  if (s.establishedTick !== null) return hint + ' Sovita nopeus maantielle. Reittiä jäljellä ' + Math.max(0,Math.ceil(ruralEntry.triggers.finishDistance-Math.abs(s.x))) + ' m.'
+  const side = s.turn === 'right' ? 'oikealle' : 'vasemmalle'
+  return hint + (s.entered ? ' Käänny rauhallisesti ' + side + ' omalle kaistalle.' : ' Katso molempiin suuntiin, näytä vilkkua ja käänny ' + side + ', kun väli riittää.')
 }
 
 export function parkingCue(s:ParkingState,key:KeyLabel = defaultLabel) {
