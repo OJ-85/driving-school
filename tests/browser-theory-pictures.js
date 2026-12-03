@@ -8,7 +8,7 @@ async root => {
       const worker = await (await fetch('game-cache.js')).text()
       const manifest = JSON.parse(worker.split('\n')[0].replace('const build = ',''))
       const pictures = manifest.files.filter(file => file.endsWith('.webp') && file.includes('/kuva-'))
-      if (pictures.length < 15) throw Error('Missing production pictures')
+      if (pictures.length < 50) throw Error('Missing production pictures')
       for (const file of pictures) {
         const image = new Image()
         image.src = file
