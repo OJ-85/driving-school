@@ -2,6 +2,7 @@ import './style.css'
 import { createSignLibrary } from './view/sign-library'
 import { createTheoryPractice } from './view/theory-practice'
 import { signImages } from './view/traffic-sign'
+import { ruralTour, ruralTourCue, ruralSection } from './sim/rural-tour'
 import { currentSignedStreet, signedDriveCue } from './sim/signposted'
 import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, roundaboutNetwork, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lightsAt, lineZ, type Input } from './sim/intersection'
@@ -39,11 +40,11 @@ import { createInstructor } from './view/instructor'
 import { createMediaSettings } from './view/media-settings'
 import { createDriveAudio } from './view/drive-audio'
 import routeVoice from './content/route-voice.json'
-import { assess, eventsFor } from './learning/assessment'
+import { eventsFor } from './learning/assessment'
 import { roadCue } from './sim/exam-route'
 import { route, streetIndex } from './sim/exam-road'
 import { examRoadLesson } from './view/exercises'
-import { examAttempt, examRoute, examStages, examStageTitle, examVerdict, type ExamAttempt, type ExamStageResult } from './learning/exam'
+import { examAttempt, examNames, examPlans, examRoute, finishExamStage, type ExamKind, examStageTitle, examVerdict, type ExamAttempt, type ExamStageResult } from './learning/exam'
 import { createSelfAssessment, showExamReport } from './view/exam'
 
 const el = (id: string) => document.getElementById(id)!
@@ -85,6 +86,8 @@ for (const [value,name] of Object.entries(densityNames)) densityPicker.add(new O
 densityPicker.addEventListener('change', () => { resetDrive(); show('ready') })
 const picker = createScenarioPicker(exercise, () => { resetDrive(); show('ready') })
 let state = startSession(exercise.value)
+const examFormat=el('exam-format') as HTMLSelectElement
+let examKind:ExamKind='short'
 let exam: ExamStageResult[] | undefined
 let currentAttempt: ExamAttempt | undefined
 const examHistory = createExamHistory()
@@ -265,6 +268,7 @@ function show(next: Mode, preloadPhysics = true) {
     el('description').textContent += ' Liikennetiheys: ' + densityNames[visible.flow.density].toLocaleLowerCase('fi') + '.'
   }
   el('exam-itinerary').hidden = !(exam && !archived && next === 'ready' && !exam.length)
+  el('exam-format-picker').hidden=el('exam-itinerary').hidden
   el('exam-mode').setAttribute('aria-pressed', String(!!exam))
   el('exam-report').hidden = !exam || next !== 'result'
   if (exam && !archived) renderExam(next, exam)
@@ -272,6 +276,7 @@ function show(next: Mode, preloadPhysics = true) {
 }
 
 function renderExam(next: Mode, stages: ExamStageResult[]) {
+  const examStages=examPlans[examKind]
   const stage = examStages[Math.min(stages.length, examStages.length - 1)]
   el('solo-mode').setAttribute('aria-pressed', 'false')
   el('open-history').hidden = !(next === 'result' || next === 'ready' && !stages.length)
@@ -284,7 +289,7 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
     primary.textContent = 'Palaa koeajon palautteeseen'
     return
   }
-  el('stage').textContent = 'Lyhyt koeajo · Tehtävä ' + Math.min(stages.length + 1, examStages.length) + '/' + examStages.length
+  el('stage').textContent = examNames[examKind]+' · Tehtävä ' + Math.min(stages.length + 1, examStages.length) + '/' + examStages.length
   if (next === 'result') {
     el('feedback').hidden = true
     el('stage').textContent = 'Koeajon palaute'
@@ -297,24 +302,26 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
     })
   } else if (next === 'ready' && !stages.length) {
     el('details').hidden = true
-    el('title').textContent = 'Lyhyt koeajo'
-    el('description').textContent = examRoute.overview.replace('{distance}', (route.finish/1000).toLocaleString('fi',{maximumFractionDigits:1}))
+    el('title').textContent = examNames[examKind]
+    el('description').textContent = examKind==='full' ? 'Tarkasta auto, liity Harjuntielle ja aja maantien kautta Rantalaan opasteiden mukaan. Pysäköi etuperin ja aja Koivulan asuntoalueen kautta varikolle, jossa peruutat ruutuun. Koe kestää noin 45 minuuttia. Saat yhteisen palautteen lopuksi.' : examRoute.overview.replace('{distance}', (route.finish/1000).toLocaleString('fi',{maximumFractionDigits:1}))
     const stops = [...route.streets, {at:route.finish,name:'Varikon pysäytysruutu'}]
-    el('exam-streets').replaceChildren(...stops.map(({at,name}) => {
+    const itinerary=examKind==='full' ? examStages.map(s=>s.title) : stops.map(({at,name})=>name+' · '+(at/1000).toLocaleString('fi',{maximumFractionDigits:2})+' km')
+    el('exam-itinerary').querySelector('summary')!.textContent=examKind==='full'?'Koeajon osuudet':'Reitti varikolle'
+    el('exam-streets').replaceChildren(...itinerary.map(label => {
       const row = document.createElement('li')
-      row.textContent = name + ' · ' + (at/1000).toLocaleString('fi',{maximumFractionDigits:2}) + ' km'
+      row.textContent = label
       return row
     }))
     primary.textContent = 'Aloita koeajo'
   } else if (next === 'ready' || next === 'drive') {
     el('title').textContent = stage.title
-    el('description').textContent = stage.instruction
+    el('description').textContent = (next==='ready' && stages.at(-1)?.missedDirection ? 'Valitsit toisen reitin. Vastaanottaja ohjaa sinut seuraavalle osuudelle. ' : '') + stage.instruction
     if (next === 'ready') primary.textContent = 'Aloita osuus'
   }
 }
 
 function resetDrive() {
-  const id = exam ? examStages[exam.length].id : path.taskId ?? exercise.value
+  const id = exam ? examPlans[examKind][exam.length].id : path.taskId ?? exercise.value
   const choice = densityPicker.value
   const density = !exam && !path.taskId && hasAdjustableTraffic(id) && isTrafficDensity(choice) ? choice : undefined
   const speed = path.taskId ? path.entryKmh : Number(entryPicker.value)
@@ -323,6 +330,11 @@ function resetDrive() {
   state = startRecording(recording)
   developerView?.reset()
 }
+examFormat.addEventListener('change',()=>{
+  if(!exam || exam.length || mode!=='ready') return
+  examKind=examFormat.value==='full'?'full':'short'
+  resetDrive();show('ready')
+})
 el('exam-mode').addEventListener('click', () => {
   path.openStandalone()
   exam = []
@@ -473,6 +485,7 @@ function drivingCue(s: Session) {
   if (s.world === 'roundabout') return roundaboutCue(s, controls.label)
   if (s.world === 'course') return practiceCue(s)
   if (s.world === 'departure') return departureCue(s, controls.label)
+  if (s.world === 'rural-tour') return ruralTourCue(s)
   if (s.world === 'signposted') return signedDriveCue(s)
   if (s.world === 'overtaking') return overtakingCue(s,controls.label)
   if (s.world === 'rural-entry') return ruralEntryCue(s,controls.label)
@@ -516,6 +529,7 @@ function streetAtCar(frame: Session) {
     case 'narrow-street': return narrowRoad.lane.street
     case 'school': return schoolRoad.lanes[schoolRoad.sectionAt(frame.z - 2.2)].street
     case 'departure': return departureRoad.lane.street
+    case 'rural-tour': return ruralTour.map.sections[ruralSection(frame.distance+2.2)]
     case 'signposted': return currentSignedStreet(frame)
     case 'overtaking': return overtakingRoads.get(frame.scenarioId)!.lane.street
     case 'rural-entry': return frame.entered ? ruralEntryRoad.east.street : ruralEntryRoad.approach.street
@@ -541,8 +555,8 @@ function instruments(frame: Session) {
   const inspecting = frame.world === 'course' && frame.drill === 'inspection'
   cabinCheck.render(inspecting && (mode === 'drive' || mode === 'replay') ? frame.cabin : undefined, mode !== 'drive')
   const trip = el('trip')
-  trip.hidden = frame.world !== 'exam-road'
-  if (frame.world === 'exam-road') trip.textContent = Math.round(frame.distance).toLocaleString('fi') + ' m'
+  trip.hidden = frame.world !== 'exam-road' && frame.world !== 'rural-tour'
+  if (frame.world === 'exam-road' || frame.world==='rural-tour') trip.textContent = Math.round(frame.distance).toLocaleString('fi') + ' m'
   el('beam').hidden = frame.world !== 'night-road'
   if (frame.world === 'night-road') el('beam').textContent = frame.highBeam ? 'Kaukovalot' : 'Lähivalot'
   speed.textContent = String(Math.round(Math.abs(frame.speed) * 3.6))
@@ -602,16 +616,16 @@ function frame(time: number) {
       }
       accumulator -= 1 / HZ
     }
-    if (state.world === 'exam-road' || !exam && (state.world !== 'street' || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) el('description').textContent = drivingCue(state)
+    if (state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted' || !exam && (state.world !== 'street' || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) el('description').textContent = drivingCue(state)
     dirty = true
     if (state.outcome === 'driving') {
       const instructor = exam ? undefined : renderInstructor(state, path.lessonNumber)
       sound.drive(state, instructor)
     } else {
       if (exam) {
-        exam.push({ assessment: assess(state), outcome: state.outcome, record: recording })
-        if (examVerdict(exam).complete) {
-          currentAttempt = examAttempt(exam)
+        exam.push(finishExamStage(state,recording))
+        if (examVerdict(exam,examKind).complete) {
+          currentAttempt = examAttempt(exam,examKind)
           examHistory.record(currentAttempt)
           resetSelfAssessment()
           show('self-assessment')

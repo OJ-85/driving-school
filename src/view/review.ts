@@ -173,6 +173,13 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     source.textContent = crossings.source
     return
   }
+  if (final.world === 'rural-tour') {
+    el('feedback-title').textContent=final.outcome==='finished' ? 'Saavuit Järvitielle' : 'Maantieajo keskeytyi'
+    el('feedback-body').textContent='Ajettu maantieosuus '+(final.distance/1000).toLocaleString('fi',{maximumFractionDigits:1})+' km.'
+    el('feedback-tip').textContent=''
+    source.hidden=true
+    return
+  }
   if (final.world === 'signposted') {
     el('feedback-title').textContent = final.outcome==='finished' ? 'Saavuit määränpäähän' : 'Järvitien reittipalaute'
     const body=el('feedback-body')

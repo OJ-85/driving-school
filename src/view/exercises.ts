@@ -81,6 +81,10 @@ const steeredTemplates = {
     finished: 'Esteet sivuutettu', collision: 'Osuma Pihlajakadulla',
     review: 'Vertaa vastaantulevan sijaintia esteeseen ja tarkista oman autosi sivuvara.', other: 'Vastaantuleva auto',
   },
+  'rural-tour': {
+    kind:'Maantieajo',area:'Maantie',scene:'Harjuntien maantieosuus',finished:'Järvitie saavutettu',collision:'Kohtaamisonnettomuus',
+    review:'Tarkastele ajolinjaa, vastaantulijoita ja kylien nopeusrajoituksia.',other:'Vastaantuleva liikenne',
+  },
   signposted: {
     kind:'Itsenäinen reittiajo',area:'Maantie',scene:'Järvitien viitoitettu reitti',
     finished:'Määränpää saavutettu',collision:'',review:'Vertaa risteysten suunnistustauluja ajamaasi reittiin.',other:'',

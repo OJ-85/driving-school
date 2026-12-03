@@ -175,7 +175,7 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #learning-mode button{flex:1;background:transparent;color:#365c50;padding:.32rem .5rem;min-height:2.2rem}
 #learning-mode button[aria-pressed=true]{background:#214c3f;color:white}
 #learning-mode button:hover:enabled{box-shadow:inset 0 0 0 1px #82988a}
-#lesson-picker label{font-size:.875rem;font-weight:650}
+#lesson-picker label,#exam-format-picker label{font-size:.875rem;font-weight:650}
 #lesson-series{margin-bottom:.65rem}
 #lesson-access,#lesson-skip p{font-size:.875rem;color:#465a51}
 #lesson-skip{margin-top:1rem}
@@ -185,7 +185,7 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #lesson-tasks li{padding:.2rem 0}
 #lesson-tasks [aria-current=step]{font-weight:650;color:#214c3f}
 #storage-notice{font-size:.84rem;color:#76501a}
-#lesson-picker,#exercise-picker{margin-bottom:1.4rem}
+#lesson-picker,#exercise-picker,#exam-format-picker{margin-bottom:1.4rem}
 #exercise-picker label{font-size:.875rem;font-weight:650}
 #exercise-filters{margin-bottom:.8rem}
 #traffic-options,#braking-options{margin-top:.65rem}
