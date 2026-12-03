@@ -44,6 +44,27 @@ it('preserves collision precedence and accepts a generous gap on the same approa
   expect(assess(clean).events).toEqual([])
 })
 
+it('holds the child at the kerb, then runs on approach or after the maximum wait', async () => {
+  const approachRun = approach('koivula-running-child', 0, 0, 500)
+  const frames = reconstruct(approachRun)
+  const end = frames.at(-1)!
+  if (end.world !== 'crossing') throw Error('Expected crossing')
+  expect(end.outcome).toBe('collision')
+  expect(assess(end).events).toMatchObject([{title:'Osuma jalankulkijaan'}])
+  const onset = end.runStartedAt!
+  const before = frames[onset-1], after = frames[onset]
+  if (before.world !== 'crossing' || after.world !== 'crossing') throw Error('Expected crossing')
+  expect(before.runStartedAt).toBeNull()
+  expect(after.walkerX).toBeLessThan(before.walkerX)
+  expect((await playRecording(packReplay(approachRun), onset)).state).toEqual(after)
+  const cautious = reconstruct(approach('koivula-running-child', 0, 450, 1100)).at(-1)!
+  if (cautious.world !== 'crossing') throw Error('Expected crossing')
+  expect(cautious.runStartedAt).toBe(270)
+  expect(cautious.runStartedAt).toBeGreaterThan(onset)
+  expect(cautious.outcome).toBe('finished')
+  expect(assess(cautious).events).toEqual([])
+})
+
 it('ignores a stationary car, low-speed travel, an approaching gap and sufficient lateral clearance', () => {
   for (const speed of [0, 4]) expect(crossingClosePass(0, 0, -1.3, -1.32, speed)).toBeUndefined()
   expect(crossingClosePass(0, 0, 1.3, 1.28, 8)).toBeUndefined()

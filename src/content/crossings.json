@@ -100,6 +100,15 @@
         "Muiden huomioiminen": "Annoit jalankulkijalle tilaa suojatiellä."
       }
     },
+    "runningChild": {
+      "id": "koivula-running-child",
+      "title": "Lapsi juoksee suojatielle",
+      "brief": "Lapsi seisoo jalkakäytävällä suojatien lähellä. Seuraa hänen liikettään ja sovita lähestymisnopeutesi niin, että voit antaa tilaa ylitykseen.",
+      "stoppedVan": false,
+      "childRun": { "approachMetres": 12, "maxWaitSeconds": 4.5 },
+      "traffic": [{ "kind": "pedestrian", "pavementOffset": 2, "speed": 3.1, "speedSpread": 0.35 }],
+      "goals": { "Muiden huomioiminen": "Annoit suojatielle juosseelle lapselle tilaa." }
+    },
     "screened": {
       "id": "koivula-stopped-at-crossing",
       "title": "Pysähtynyt auto suojatien edessä",

@@ -95,7 +95,8 @@ export function debugTraffic(s: Session) {
       break
     }
     case 'crossing':
-      walker('Jalankulkija', x => ({x, z:crossingRoad.centerZ}), s.walkerX, s.walkSpeed, s.waitingForCar, true, crossingRoad.endX)
+      walker(s.runStartedAt === undefined ? 'Jalankulkija' : 'Lapsi', x => ({x, z:crossingRoad.centerZ}),
+        s.walkerX, s.walkSpeed, s.waitingForCar, s.runStartedAt !== null, crossingRoad.endX)
       break
     case 'school': pupils(s.walkingTicks, s.children, p => p); break
     case 'exam-road': {

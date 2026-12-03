@@ -51,6 +51,15 @@
     "source": "Tieliikennelaki 729/2018, 24 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   },
   {
+    "id": "koivukatu-juokseva-lapsi", "title": "Lapsi Koivukadun suojatien reunalla",
+    "scenarioId": "koivula-running-child", "version": 9, "seed": 85,
+    "start": 42, "onset": 138, "deadline": 198,
+    "cue": "Seuraa oikealla seisovaa lasta. Merkitse hetki, jolloin hän lähtee juoksemaan kohti ajorataa.",
+    "runs": [{ "ticks": 148, "gas": true }, { "ticks": 170, "brake": true }],
+    "explanation": "Lapsi vaihtoi paikallaan seisomisesta juoksuun. Kuljettaja jarrutti ja pysähtyi ennen suojatietä lapsen ylittäessä ajolinjan.",
+    "source": "Tieliikennelaki 729/2018, 27 ja 29 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
     "id": "lehmustie-vasen-1", "title": "Kääntyminen Lehmustielle vasemmalle",
     "scenarioId": "koivula-left-turn", "version": 7, "seed": 85,
     "start": 180, "onset": 302, "deadline": 402,

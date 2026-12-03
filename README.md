@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Valitse **Lapsi juoksee suojatielle** harjoitellaksesi Koivukadun ylityspaikan lähestymistä. Uusinnan havaintovalikossa voit siirtyä ensimmäiseen jarrutukseesi ja siihen hetkeen, jolloin lapsi lähti liikkeelle. Riskiklipissä **Lapsi Koivukadun suojatien reunalla** voit harjoitella saman liikkeen havaitsemista kuljettajan paikalta.
+
 Avaa verkkoyhteyden aikana **Asetukset → Käyttö ilman verkkoa → Lataa peli offline-käyttöön**. Kun peli ilmoittaa olevansa valmis, voit sulkea sen ja avata uudelleen samalla laitteella ilman yhteyttä. Lataus sisältää ajoharjoitukset, teoriakuvat ja äänet. Voit asentaa Ajovuoron selaimen sovellusvalikosta tai lisätä sen aloitusnäytölle. Avaa sama asetus päivittääksesi aiemmin ladatun version. Offline-lataus toimii tuotantoversiossa HTTPS-yhteydellä tai paikallisessa esikatselussa.
 
 Avaa **Edistyminen → Saavutukset** nähdäksesi ansaitut saavutukset ja puuttuvat suoritukset. Voit ansaita saavutuksen puhtaalla harjoitusajolla, suorittamalla opetuspolun tunnit 1–4, saamalla viitosen jokaiselta arviointialueelta tai vastaamalla oikein kymmeneen eri teoriakysymykseen. Aiemmat tähän selaimeen tallennetut suoritukset lasketaan mukaan.

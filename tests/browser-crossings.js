@@ -45,5 +45,24 @@ async page => {
   await page.keyboard.up('ArrowDown')
   await finish()
   await page.getByRole('heading', { name: 'Turvallinen suojatien ohitus' }).waitFor()
-  return { contactTick, passTick, clean: await page.locator('#feedback-body').innerText() }
+  await page.reload()
+  await choose('koivula-running-child')
+  await page.keyboard.down('ArrowDown')
+  await page.locator('#description').filter({ hasText: 'Lapsi juoksee suojatien yli' }).waitFor()
+  await page.locator('#description').filter({ hasText: 'vastakkaisella jalkakäytävällä' }).waitFor()
+  await page.keyboard.up('ArrowDown')
+  await finish()
+  await page.getByRole('heading', { name: 'Turvallinen suojatien ohitus' }).waitFor()
+  await button('Katso uusinta').click()
+  const jump = async label => {
+    const option = page.locator('#observations option').filter({ hasText: label })
+    const tick = await option.getAttribute('value')
+    await page.locator('#observations').selectOption(tick)
+    if (await page.locator('#timeline').inputValue() !== tick) throw Error('Wrong replay time for ' + label)
+    return Number(tick)
+  }
+  const brakeTick = await jump('Ensimmäinen jarrutus')
+  const runTick = await jump('Lapsi lähti juoksemaan')
+  if (!(brakeTick > 0 && brakeTick < runTick)) throw Error('Missing approach and running sequence')
+  return { contactTick, passTick, childCrossing: { brakeTick, runTick, clean:true } }
 }

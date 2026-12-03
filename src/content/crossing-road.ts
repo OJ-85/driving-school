@@ -63,6 +63,12 @@ export function readCrossingRoad(network: ReturnType<typeof importJunction>, map
     ...crossingPaint(left,outer,centerZ,map.depth) }
   for (const variant of Object.values(file.scenarios)) {
     crossingConditions(variant)
+    if ('childRun' in variant) {
+      const run = variant.childRun
+      requireField(!!run && Number.isFinite(run.approachMetres) && run.approachMetres > 0 &&
+        run.approachMetres < spawn.z - 2.2 - edge && Number.isFinite(run.maxWaitSeconds) &&
+        run.maxWaitSeconds > 0 && run.maxWaitSeconds < file.triggers.timeLimitSeconds, variant.id + '.childRun')
+    }
     const [walker] = variant.traffic ?? []
     requireField(typeof variant.stoppedVan === 'boolean' && variant.traffic?.length === 1 && walker?.kind === 'pedestrian' &&
       nonnegative(walker.pavementOffset) && walker.pavementOffset <= nearWalk.width &&

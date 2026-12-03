@@ -182,9 +182,11 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       ? 'Pysähdyit pakettiauton rinnalla ja annoit jalankulkijan ylittää ajolinjasi rauhassa.'
       : 'Jalankulkija pääsi ylittämään ajolinjasi esteettä.')
       : final.outcome === 'timeout' ? 'Suojatien ohitus jäi kesken.' : 'Tarkista uusinnasta, missä auto ja jalankulkija olivat tapahtumahetkellä.'
-    el('feedback-tip').textContent = ''
+    el('feedback-tip').textContent = final.runStartedAt != null
+      ? 'Vertaa uusinnan havaintovalikosta lapsen juoksun alkua oman jarrutuksesi ajoitukseen.' : ''
     source.href = crossings.url
-    source.textContent = final.glass ? 'Tieliikennelaki 729/2018, 5 ja 27 §' : crossings.source
+    source.textContent = final.glass ? 'Tieliikennelaki 729/2018, 5 ja 27 §'
+      : final.runStartedAt !== undefined ? 'Tieliikennelaki 729/2018, 27 ja 29 §' : crossings.source
     return
   }
   if (final.world === 'rural-tour') {
@@ -439,6 +441,13 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
           checks.push({tick:c.answer.tick,label:technicalChecks[c.topic].name+' · '+(c.answer.hold?'korjattava':'hyväksytty ajoon')})
         }
         checks.sort((a,b)=>a.tick-b.tick)
+      }
+      if (end.world === 'crossing' && end.runStartedAt != null) {
+        observations.labels![0].textContent = 'Havainnot ja suojatien tapahtumat'
+        checks.push({tick:end.runStartedAt,label:'Lapsi lähti juoksemaan'})
+        const brake = frames.find(frame => frame.world === 'crossing' && frame.brake > 0)
+        if (brake) checks.push({tick:brake.tick,label:'Ensimmäinen jarrutus'})
+        checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'night-road') {
         for (const [i,frame] of frames.entries()) {

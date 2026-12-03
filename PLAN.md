@@ -18,6 +18,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 
 **Asennettava sovellus ja offline-käyttö (16.14).** Sovelluskuvaus ja kuvakkeet mahdollistavat Ajovuoron avaamisen omassa ikkunassaan. Oppija voi ladata koko julkaisun asetuksista. Palvelutyöntekijä tarkistaa tiedostojen sisällöt ja korvaa aiemman offline-paketin vasta, kun uusi on ehjä. Selainkoe avaa pelin suljetun välilehden jälkeen ilman verkkoa ja tarkistaa ajon, teoriakuvan ja opettajan sivun. Tavallinen verkkopeli lataa resurssit edelleen käytön mukaan.
 
+**Tielle juokseva lapsi (osa 6.8).** Lapsi odottaa Koivukadun suojatien vieressä ja lähtee juoksemaan auton lähestyessä. Aikaisin pysähtyvän kuljettajan kohdalla lapsi lähtee liikkeelle odotuksen jälkeen. Uusinnasta voi verrata ensimmäistä jarrutusta lapsen liikkeellelähtöön. Sama tilanne on mukana riskiklipissä ja teoriakysymyksessä. Äkkijarruttaja ja vilkuton kääntyjä ovat vielä avoinna. [Tieliikennelaki, 27 ja 29 §](https://www.finlex.fi/fi/lainsaadanto/2018/729?language=fin)
+
 ### Vaiheen 0 päätös
 
 Kolmen ensimmäisen viipaleen toteutus kattaa yhden suoraan ajettavan risteyksen. Pelaaja hallitsee nopeutta ja katsetta. Automaattitestit tarkistavat väistämistilanteet ja uusinnan, ja selaintesti kulkee aloituksesta uusintaan. Ihmisillä tehtävän kokeen tulos on vielä avoin.
