@@ -361,7 +361,7 @@ export const conditionsQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
     correct:0, explanation:'Vapaaksi todettu matka voi lyhentyä heti valoja vaihdettaessa. Nopeuden pitää sopia myös kohtaamisen aikaiseen näkyvyyteen.',
   },
   {
-    kind:'text', driveId:'koivula-pedestrian-fog', driveGoal:'Arvioi sumuisella kadulla, milloin erotat suojatien ja sitä lähestyvän jalankulkijan.', id:'valo-sumuvalot', section:'49 §',
+    kind:'text', driveId:'koivula-pedestrian-fog', driveGoal:'Kokeile etusumuvaloja sumussa. Vertaa tien reunojen valaistusta ja sovita nopeutesi siihen, mitä näet.', id:'valo-sumuvalot', section:'49 §',
     prompt:'Millaisessa säätilanteessa henkilöauton etusumuvaloja saa käyttää?',
     choices:[
       'Aina hämärän alkaessa, vaikka sää olisi kirkas.',

@@ -1,0 +1,111 @@
+async root => {
+  const ctx = await root.context().browser().newContext({viewport:{width:1280,height:800},deviceScaleFactor:1})
+  try {
+    await ctx.addInitScript(() => {
+      let pending = [], time = 0
+      window.requestAnimationFrame = fn => pending.push(fn)
+      window.advance = (ticks=1) => {
+        time += ticks*(1000/60+0.000001)
+        const work = pending
+        pending = []
+        work.forEach(fn=>fn(time))
+      }
+    })
+    const page = await ctx.newPage()
+    await page.goto(root.url())
+    await page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
+    const click = id => page.locator('#'+id).evaluate(b=>b.click())
+    const frame = () => page.evaluate(()=>window.advance())
+    await click('open-settings')
+    await page.locator('#graphics-quality').selectOption('standard')
+    await page.getByText('Näppäimet',{exact:true}).evaluate(b=>b.click())
+    await page.getByLabel('Etusumuvalot',{exact:true}).selectOption('KeyL')
+    await page.getByRole('button',{name:'Sulje',exact:true}).evaluate(b=>b.click())
+    await page.getByLabel('Valitse harjoitus').selectOption('koivula-pedestrian-fog')
+    if (!(await page.locator('#control-note').innerText()).includes('Etusumuvalot (L)')) throw Error('Missing custom key in instructions')
+    await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+    await click('primary')
+    await frame()
+    await page.keyboard.down('ArrowDown')
+    await page.evaluate(()=>{for(let i=0;i<32;i++) window.advance(8)})
+    if (await page.locator('#speed').innerText() !== '0') throw Error('Car must be stopped')
+
+    const sample = () => page.evaluate(() => {
+      window.advance()
+      const canvas = document.querySelector('.viewport > canvas')
+      const capture = document.createElement('canvas')
+      capture.width = 320; capture.height = 200
+      const g = capture.getContext('2d')
+      g.drawImage(canvas,0,0,320,200)
+      const road = g.getImageData(84,108,152,52).data
+      let level = 0, hash = 0
+      for (let i=0; i<road.length; i+=4) {
+        level += road[i+1]
+        hash = Math.imul(hash,31)+road[i+1] | 0
+      }
+      // In the overhead review the stationary car is south of the crossing.
+      const behind = g.getImageData(132,149,50,45).data
+      let red = 0
+      for (let i=0; i<behind.length; i+=4) red += Math.max(0,behind[i]-behind[i+1]-18)
+      return {road:level*4/road.length,hash,red}
+    })
+    const status = async (front,rear) => {
+      if (await page.locator('#front-fog').isVisible() !== front || await page.locator('#rear-fog').isVisible() !== rear)
+        throw Error('Wrong instrument lights')
+    }
+    const base = await sample()
+    const readings = []
+    const changes = [['l','Etusumuvalot päälle',true,false],['j','Takasumuvalo päälle',true,true],
+      ['l','Etusumuvalot pois',false,true],['j','Takasumuvalo pois',false,false]]
+    for (const [key,label,front,rear] of changes) {
+      await page.keyboard.press(key)
+      readings.push(await sample())
+      await status(front,rear)
+    }
+    if (readings[0].road < base.road+2 || readings[2].road > base.road+1)
+      throw Error('Near-road brightness: '+JSON.stringify([base,...readings]))
+    await page.keyboard.up('ArrowDown')
+    await page.keyboard.down('ArrowUp')
+    await page.evaluate(()=>{for(let i=0;i<180 && document.getElementById('review').hidden;i++) window.advance(8)})
+    await page.keyboard.up('ArrowUp')
+    await click('review')
+    const verify = async () => {
+      const log = page.getByLabel('Havainnot ja hallintalaitteet')
+      await log.waitFor()
+      if (await page.locator('#camera').textContent() === 'Vaihda ohjaamoon') await click('camera')
+      const seek = async (i,overhead=false) => {
+        const match = log.locator('option').filter({hasText:changes[i][1]})
+        await log.selectOption(await match.getAttribute('value'))
+        if (overhead) await click('camera')
+        return sample()
+      }
+      for (const i of [3,0,2,1]) {
+        const actual = await seek(i)
+        await status(changes[i][2],changes[i][3])
+        if (actual.hash !== readings[i].hash) throw Error('Recorded beam differs at '+changes[i][1])
+      }
+      const rearOn = await seek(1,true), rearOff = await seek(0,true)
+      if (rearOn.red <= rearOff.red+25) throw Error('Exterior rear lamp: '+JSON.stringify({rearOn,rearOff}))
+      return rearOn.red-rearOff.red
+    }
+    await verify()
+    await page.reload()
+    await page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
+    await click('open-history')
+    await page.locator('#history-replay').waitFor()
+    await click('history-replay')
+    await page.locator('#stage').filter({hasText:'Tallennettu uusinta'}).waitFor()
+    const rearLamp = await verify()
+    await page.setViewportSize({width:360,height:780})
+    const log = page.getByLabel('Havainnot ja hallintalaitteet')
+    await log.selectOption(await log.locator('option').filter({hasText:'Takasumuvalo päälle'}).getAttribute('value'))
+    await frame()
+    await status(true,true)
+    const viewport = await page.locator('.viewport').boundingBox()
+    for (const id of ['front-fog','rear-fog','speed']) {
+      const field = await page.locator('#'+id).boundingBox()
+      if (field.x < viewport.x || field.x+field.width > viewport.x+viewport.width+1) throw Error('Clipped dashboard field: '+id)
+    }
+    return {roadOff:base.road,roadOn:readings[0].road,rearLamp,independentSwitches:true,archiveMatched:true}
+  } finally { await ctx.close() }
+}

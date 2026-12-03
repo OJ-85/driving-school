@@ -34,6 +34,8 @@ Avaa harjoitusvalinnasta **Riskiklipit**. Katso liikennetilanne kuljettajan paik
 
 Harjoituksessa **Kohtaaminen pimeällä maantiellä** vaihdat kauko- ja lähivaloja (H) ja ilmoitat pientareen jalankulkijasta (F). Molemmat näppäimet voi vaihtaa asetuksissa. Uusinnan havaintovalikko vie suoraan valojen vaihtoon tai jalankulkijan havaintohetkeen.
 
+Harjoituksessa **Suojatie sumussa** voit kokeilla sumuvalojen vaikutusta pysähdyksissä. **G** kytkee matalat, leveät etusumuvalot ja **J** punaisen takasumuvalon. Sama näppäin sammuttaa valon. Mittariston tekstit näyttävät kytketyt valot. Uusinnan havaintovalikosta voit siirtyä kytkentähetkeen ja vaihtaa yläkuvaan nähdäksesi takasumuvalon. Näppäimet voi vaihtaa asetuksissa.
+
 Valitse **Suojatie sumussa** tai **Suojatie lumisateessa**, kun haluat harjoitella jalankulkijan havaitsemista heikossa näkyvyydessä. Sumussa Koivukadun asfaltti on märkä. Lumisateessa ylityspaikan tunnistaa suojatiemerkeistä, ja lumipinta pidentää jarrutusmatkaa. Ohjaamouusinta näyttää sään ajon eri hetkinä.
 
 Valitse **Suojatie vastavalossa**, jos haluat harjoitella jalankulkijan havaitsemista matalan auringon paistaessa ajosuuntaan. Ohjaamouusinta näyttää, miten häikäisy muuttui katseen mukana.

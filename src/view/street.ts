@@ -29,6 +29,7 @@ import { crossings } from '../sim/crossing'
 import { nightRoad } from '../sim/night-road'
 import { createSnowfall } from './snowfall'
 import { crossingConditions } from '../content/crossing-road'
+import { createFogLights } from './fog-lights'
 import { createLowSun, lowSunDirection } from './low-sun'
 import { createRain } from './rain'
 import { createStreetLighting, streetLamps } from './street-lighting'
@@ -761,6 +762,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   renderer.shadowMap.type = T.PCFShadowMap
   const scene = new T.Scene()
   const sun = new T.DirectionalLight()
+  let fogLights: ReturnType<typeof createFogLights> | undefined
   let lowSun: ReturnType<typeof createLowSun> | undefined
   let snow: ReturnType<typeof createSnowfall> | undefined
   let shower: ReturnType<typeof createRain> | undefined
@@ -844,6 +846,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let width = 0
   let height = 0
   return (state: Session, view: View, replay = false, version = 7, headPose?: HeadPose) => {
+    if (!fogLights && (state.frontFog || state.rearFog)) fogLights = createFogLights(scene)
+    fogLights?.(state, view !== 'driver')
     const rain = 'rain' in state ? state.rain : undefined
     if (rain && !shower) shower = createRain(scene)
     shower?.update(rain,state,state.tick,view === 'driver')

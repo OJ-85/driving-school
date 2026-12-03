@@ -446,6 +446,21 @@ export function createReview(redraw: () => void) {
         }
         checks.sort((a,b) => a.tick-b.tick)
       }
+      if (end.frontFog !== undefined || end.rearFog !== undefined) {
+        observations.labels![0].textContent = 'Havainnot ja hallintalaitteet'
+        let front = false, rear = false
+        for (const frame of frames) {
+          if (!!frame.frontFog !== front) {
+            front = !!frame.frontFog
+            checks.push({tick:frame.tick,label:front ? 'Etusumuvalot päälle' : 'Etusumuvalot pois'})
+          }
+          if (!!frame.rearFog !== rear) {
+            rear = !!frame.rearFog
+            checks.push({tick:frame.tick,label:rear ? 'Takasumuvalo päälle' : 'Takasumuvalo pois'})
+          }
+        }
+        checks.sort((a,b) => a.tick-b.tick)
+      }
       observations.replaceChildren(new Option(checks.length ? 'Siirry havaintoon…' : 'Ei kirjattuja havaintoja', ''))
       for (const {tick,label} of checks) observations.add(new Option(seconds(tick) + ' · ' + label,String(tick)))
       observations.disabled = !checks.length

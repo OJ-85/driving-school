@@ -6,7 +6,11 @@ export const axlePositions = [-1.32, 1.35] as const
 export type Gear = 'P' | 'R' | 'N' | 'D'
 export type Signal = 'off' | 'left' | 'right'
 export type CabinAction = 'door' | 'belt' | 'seat-low' | 'seat-middle' | 'seat-high' | 'inspect-component' | 'approve-component' | 'hold-component' | 'parking-brake' | 'stop-engine' | 'open-driver-door' | 'leave-vehicle' | 'finish'
-export interface Input {
+export interface FogLights {
+  frontFog?: boolean
+  rearFog?: boolean
+}
+export interface Input extends FogLights {
   wipers?: boolean
   highBeam?: boolean
   spotHazard?: boolean
@@ -23,7 +27,7 @@ export interface Input {
 export const neutral: Input = { gas: false, brake: false, look: 0 }
 
 export interface Pose { x: number, z: number, heading: number }
-export interface DriveFrame extends Pose {
+export interface DriveFrame extends Pose, FogLights {
   tick: number
   signal: Signal
   speed: number

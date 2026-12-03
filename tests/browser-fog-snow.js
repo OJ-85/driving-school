@@ -86,6 +86,7 @@ async root => {
       }
       await verify()
       await page.reload()
+      await page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
       await click('open-history')
       await page.locator('#history-replay').waitFor()
       await click('history-replay')
