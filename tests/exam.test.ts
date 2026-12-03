@@ -36,7 +36,8 @@ describe('fixed residential exam', () => {
       expect(examVerdict(stages).complete).toBe(false)
       stages.push(drive(index))
     }
-    expect(stages[1].record.inputs).toHaveLength(55053)
+    expect(reconstruct({...stages[1].record,version:9,inputs:stages[1].record.inputs.slice(0,55053)}).at(-1)?.outcome).toBe('finished')
+    expect(stages[1].record.inputs.length).toBeGreaterThan(55053)
     const roadMinutes = stages[1].record.inputs.length / (60 * HZ)
     expect(roadMinutes).toBeGreaterThan(14)
     expect(roadMinutes).toBeLessThan(16)

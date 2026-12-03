@@ -5,7 +5,7 @@ export const halfWheelTrack = 0.86
 export const axlePositions = [-1.32, 1.35] as const
 export type Gear = 'P' | 'R' | 'N' | 'D'
 export type Signal = 'off' | 'left' | 'right'
-export type CabinAction = 'door' | 'belt' | 'seat-low' | 'seat-middle' | 'seat-high' | 'inspect-component' | 'approve-component' | 'hold-component' | 'finish'
+export type CabinAction = 'door' | 'belt' | 'seat-low' | 'seat-middle' | 'seat-high' | 'inspect-component' | 'approve-component' | 'hold-component' | 'parking-brake' | 'stop-engine' | 'open-driver-door' | 'leave-vehicle' | 'finish'
 export interface Input {
   highBeam?: boolean
   spotHazard?: boolean

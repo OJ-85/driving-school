@@ -1,3 +1,4 @@
+import {exitCyclistZ} from '../src/sim/vehicle-exit'
 import { route, streetIndex } from '../src/sim/exam-road'
 import type { RouteState } from '../src/sim/exam-route'
 import type { Input } from '../src/sim/vehicle'
@@ -6,6 +7,14 @@ import type { Input } from '../src/sim/vehicle'
 export default function routeDriver(s: RouteState): Partial<Input> {
   if (s.parking) {
     const p = s.parking
+    if(p.exit){
+      const exit=p.exit
+      if(!exit.parkingBrake) return {cabin:'parking-brake'}
+      if(!exit.engineOff) return {cabin:'stop-engine'}
+      if(exitCyclistZ(exit,p.tick)> -3 || exit.mirrorTick===null) return {check:'mirror-left'}
+      if(exit.shoulderTick===null) return {check:'shoulder-left'}
+      return {cabin:exit.openedAt===null?'open-driver-door':'leave-vehicle'}
+    }
     if (p.tick < 2) return { check: p.tick === 0 ? 'mirror-center' : 'shoulder-right' }
     if (p.gear !== 'R') return { brake: true, selectGear: 'R' }
     if (p.speed === 0 && p.reverseEntry) return { brake: true, selectGear: 'P' }

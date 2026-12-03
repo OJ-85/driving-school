@@ -3,6 +3,7 @@ import { roadScenarios } from '../content/road-scenarios'
 import { brakingSurfaces, type BrakingSurface, type EntrySpeed } from '../content/braking-surfaces'
 import { courseContact, gateCones } from './course-collisions'
 import { advanceCorner, rutContact, type CornerRun } from './corner-course'
+import {startExit,stepExit,type VehicleExit} from './vehicle-exit'
 import { assignedChecks,inspectComponent,type TechnicalCheck } from './technical-inspection'
 import { gazeTarget } from './observation'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Vehicle, type Input, type Pose } from './vehicle'
@@ -41,6 +42,7 @@ export interface PracticeState extends DriveFrame, Vehicle, Indicators {
   world: 'course'
   variant: CourseVariant
   drill: Drill
+  exit?:VehicleExit
   cabin: Cabin
   gatesPassed: number
   sawMirror: boolean
@@ -55,6 +57,7 @@ export function startPractice(variant: CourseVariant = 'combined', entryKmh: Ent
   const rutStart = rutted ? {ruts: {...rutContact({...spawn,heading:0}), firstChange:null}} : {}
   const braking = drill === 'braking' && surface ? { surface, entryKmh, startTick: null, startSpeed: 0, beforeBrake: 0, afterBrake: 0 } : null
   return {
+    ...(drill==='exit' && {exit:startExit(seed,0)}),
     world: 'course', drill, variant, surface, braking, x: spawn.x, z: spawn.z, heading: 0, speed: surface ? entryKmh / 3.6 : 0, tick: 0, gaze: 'forward',
     cornerRun: drill === 'corner' ? {entry:null, edge:null, ...rutStart} : null,
     gatesPassed: 0, avoidanceStart: null, sawMirror: false, sawShoulder: false, uncheckedReverseTick: null,
@@ -124,6 +127,12 @@ export function steeringGuide(s: PracticeState): -1 | 0 | 1 {
 
 export function stepPractice(previous: PracticeState, input: Input, version: 1 | 2 = 2): PracticeState {
   if (previous.outcome !== 'driving') return previous
+  if(previous.exit){
+    const tick=previous.tick+1, exit=stepExit(previous.exit,input,tick)
+    const outcome=exit.events.some(e=>e.rule==='traffic')?'danger':exit.leftAt!==null?'finished':
+      tick-exit.startTick>=HZ*courseFile.triggers.timeLimitSeconds?'timeout':'driving'
+    return {...previous,exit,tick,gaze:gazeTarget(input),outcome,eventTick:previous.eventTick ?? exit.events[0]?.tick ?? null}
+  }
   if (previous.drill === 'inspection') return inspect(previous, input)
   const tick = previous.tick + 1
   const run = previous.braking

@@ -1,3 +1,4 @@
+import { startExit } from './vehicle-exit'
 import routeVoice from '../content/route-voice.json'
 import type { Recording } from './replay'
 import { examFile, examVariants, isVoiceCue, type ExamVariant, type VoiceCue } from '../content/exam-scenarios'
@@ -42,6 +43,7 @@ export function startRoad(seed = examFile.seed, variant: ExamVariant = activeExa
 export type { VoiceCue }
 
 export function routeVoiceCue(s: RouteState): VoiceCue | undefined {
+  if (s.parking?.exit) return undefined
   if (s.parking) return 'parking'
   if (route.finish - s.distance < 100) return 'arrival'
   const street = s.distance < 100 ? route.streets[0] : route.streets[streetIndex(s.distance + 2.2) + 1]
@@ -60,6 +62,7 @@ export function visibleOncoming(s: RouteState) {
 }
 
 export function roadCue(s: RouteState) {
+  if(s.parking?.exit) return 'Pysäköinti valmis. Varmista auto, tarkista vasen sivupeili ja katve ja poistu turvallisesti.'
   const cue = routeVoiceCue(s)
   if (cue === 'parking') return routeVoice[cue]
   const end = route.finish - s.distance
@@ -69,10 +72,13 @@ export function roadCue(s: RouteState) {
   return instruction + ' Varikolle ' + (end / 1000).toLocaleString('fi', { maximumFractionDigits: 1 }) + ' km.'
 }
 
-export function stepRoad(s: RouteState, input: Input, version: Recording['version'] = 9): RouteState {
+export function stepRoad(s: RouteState, input: Input, version: Recording['version'] = 12): RouteState {
   if (s.outcome !== 'driving') return s
   if (s.parking) {
-    const parking = stepPractice(s.parking, input, version === 1 ? 1 : 2)
+    let parking = stepPractice(s.parking, input, version === 1 ? 1 : 2)
+    if(version>=12 && parking.outcome==='finished' && !parking.exit) {
+      parking={...parking,outcome:'driving',exit:startExit(s.tick,parking.tick)}
+    }
     const distance = depotOrigin - parking.z
     const pose = roadPose(distance, depotX + parking.x)
     const tick = s.tick + 1

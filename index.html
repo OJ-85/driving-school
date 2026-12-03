@@ -152,6 +152,17 @@
         </fieldset>
         <button data-cabin="finish" type="button">Päätä tarkastus</button>
       </fieldset>
+      <fieldset id="vehicle-exit" hidden>
+        <legend>Autosta poistuminen</legend>
+        <p id="exit-checks"></p>
+        <div class="cabin-row">
+          <button type="button" class="secondary" data-cabin="parking-brake">Kytke seisontajarru</button>
+          <button type="button" class="secondary" data-cabin="stop-engine">Sammuta moottori</button>
+        </div>
+        <p id="exit-traffic" role="status"></p>
+        <button type="button" data-cabin="open-driver-door">Avaa kuljettajan ovi</button>
+        <button type="button" data-cabin="leave-vehicle" hidden>Nouse autosta ja sulje ovi</button>
+      </fieldset>
       <form id="self-assessment" aria-labelledby="title" aria-describedby="description" hidden>
         <div id="self-assessment-fields"></div>
         <button type="submit">Näytä koeajon tulos</button>

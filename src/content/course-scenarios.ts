@@ -8,13 +8,14 @@ import { indexScenarios, requireField, text } from './scenario-file'
 export { courseFile }
 export const { map: course, scenarios: drills } = courseFile
 export type CourseVariant = keyof typeof drills
-const tasks = ['combined', 'inspection', 'stop', 'steering', 'reverse', 'braking', 'avoidance', 'corner'] as const
+const tasks = ['combined', 'inspection', 'exit', 'stop', 'steering', 'reverse', 'braking', 'avoidance', 'corner'] as const
 export type Drill = typeof tasks[number]
 
 interface Point { x: number, z: number }
 function startingPoint(startAt: string | Point, file: typeof courseFile) {
   if (startAt === 'cornerStart') return { x: -file.map.corner.radius, z: file.map.corner.approach }
   if (startAt === 'spawn') return file.spawn
+  if (startAt === 'reverseBay') return file.map.reverseBay
   if (startAt === 'stopBay') return file.map.stopBay
   if (startAt && typeof startAt === 'object') return startAt
 }

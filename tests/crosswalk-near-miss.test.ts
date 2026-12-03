@@ -12,7 +12,7 @@ beforeAll(prepareCollisions)
 
 function approach(id: string, brakeAt: number, brakeTicks: number, length: number) {
   const record = newRecording(85, id)
-  expect(record.version).toBe(9)
+  expect(record.version).toBe(id==='koivula-exam-route'?12:9)
   record.inputs = Array.from({length}, (_, tick) => {
     const brake = tick >= brakeAt && tick < brakeAt + brakeTicks
     return { ...neutral, gas: !brake, brake }

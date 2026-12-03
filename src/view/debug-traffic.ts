@@ -1,3 +1,4 @@
+import {exitFrame,exitConfig} from '../sim/vehicle-exit'
 import { ruralTraffic } from '../sim/rural-tour'
 import { overtaking } from '../sim/overtaking'
 import { busCues } from '../sim/bus-stop'
@@ -45,6 +46,11 @@ export function debugTraffic(s: Session) {
       add('Koululainen ' + (i+1), walking ? 'Kävelee kohti reunakiveä' : 'Odottaa jalkakäytävällä', locate(p),
         walking ? [locate(next[i])] : [], !walking)
     })
+  }
+  const parked=exitFrame(s)
+  if(parked && parked.z> -24){
+    const bike=exitConfig.cyclist, at=(z:number)=>bodyPoint(s,bike.lateral,z)
+    add('Ohittava pyöräilijä','Ohittaa kuljettajan oven',at(parked.z),[at(parked.z-2*bike.speed)])
   }
   switch (s.world) {
     case 'street':

@@ -256,7 +256,7 @@ function show(next: Mode, preloadPhysics = true) {
         : state.world === 'parking' ? 'Pysäköintitehtävä jäi kesken'
         : state.world === 'lane-change' ? 'Kaistanvaihto jäi kesken'
         : (state.world === 'cycle-turn' || state.world === 'left-turn') && state.events.some(e => e.rule === 'laneArrow') ? 'Väärä poistumissuunta' : 'Oma kaista ylittyi')
-      : state.outcome === 'danger' ? (state.world==='course' && state.cabin.technical ? 'Viallinen auto hyväksyttiin ajoon' : 'Vaaratilanne suojatiellä') : state.outcome === 'collision' ? lesson.collision : lesson.finished,
+      : state.outcome === 'danger' ? (state.world==='course' && state.cabin.technical ? 'Viallinen auto hyväksyttiin ajoon' : state.world==='course' && state.exit ? 'Pyöräilijän kulku vaarantui' : 'Vaaratilanne suojatiellä') : state.outcome === 'collision' ? lesson.collision : lesson.finished,
       `Ajo kesti ${(state.tick / HZ).toLocaleString('fi', { maximumFractionDigits: 1 })} sekuntia. Voit tarkastella tilannetta kahdesta kuvakulmasta.`, 'Yritä uudelleen'],
     replay: ['Uusinta', 'Oma ajo', lesson.review, 'Palaa palautteeseen'],
   }[next]
@@ -307,7 +307,7 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
   } else if (next === 'ready' && !stages.length) {
     el('details').hidden = true
     el('title').textContent = examNames[examKind]
-    el('description').textContent = examKind==='full' ? 'Tarkasta auto, liity Harjuntielle ja aja maantien kautta opasteiden osoittamaan määränpäähän. Pysäköi etuperin ja aja Koivulan asuntoalueen kautta varikolle, jossa peruutat ruutuun. Koe kestää noin 45 minuuttia. Saat yhteisen palautteen lopuksi.' : examRoute.overview.replace('{distance}', (route.finish/1000).toLocaleString('fi',{maximumFractionDigits:1}))
+    el('description').textContent = examKind==='full' ? 'Tarkasta auto, liity Harjuntielle ja aja maantien kautta opasteiden osoittamaan määränpäähän. Pysäköi etuperin ja aja Koivulan asuntoalueen kautta varikolle, jossa peruutat ruutuun ja poistut autosta. Koe kestää noin 45 minuuttia. Saat yhteisen palautteen lopuksi.' : examRoute.overview.replace('{distance}', (route.finish/1000).toLocaleString('fi',{maximumFractionDigits:1}))
     const stops = [...route.streets, {at:route.finish,name:'Varikon pysäytysruutu'}]
     const itinerary=examKind==='full' ? examStages.map((s,i)=>i===2 && examSeed!==undefined ? examRoadDescription(examSeed) : s.title) : stops.map(({at,name})=>name+' · '+(at/1000).toLocaleString('fi',{maximumFractionDigits:2})+' km')
     el('exam-itinerary').querySelector('summary')!.textContent=examKind==='full'?'Koeajon osuudet':'Reitti varikolle'
@@ -331,7 +331,7 @@ function resetDrive() {
   const speed = path.taskId ? path.entryKmh : Number(entryPicker.value)
   const entryKmh = !exam && roadScenarios.courseById.get(id)?.task === 'braking' && isEntrySpeed(speed) ? speed : undefined
   const seededExamStage=id===drills.examInspection.id || id===ruralTour.scenarios.generated.id
-  const seed=exam && seededExamStage ? examSeed : id===drills.technical.id ? crypto.getRandomValues(new Uint32Array(1))[0] : undefined
+  const seed=exam && seededExamStage ? examSeed : (id===drills.technical.id || id===drills.exit.id) ? crypto.getRandomValues(new Uint32Array(1))[0] : undefined
   recording = newRecording(seed, id, density, entryKmh)
   state = startRecording(recording)
   developerView?.reset()
@@ -466,6 +466,7 @@ function practiceCue(s: PracticeState) {
     return surface + (s.braking.startTick === null ? ` · Paina jarru pohjaan (${controls.label('brake')}).`
       : ' · Pidä jarru pohjassa. Jarrutusmatka ' + s.braking.afterBrake.toLocaleString('fi', { maximumFractionDigits: 1 }) + ' m.')
   }
+  if(s.exit) return drills.exit.brief
   if (s.cabin.technical) return 'Valmistele ohjaamo ja tee tekninen tarkastus ennen lähtöä.'
   if (s.drill === 'inspection') return 'Säädä istuin ensin sopivalle korkeudelle. Tarkista peilit istuimen säädön jälkeen.'
   if (s.phase === 'forward' && s.gear !== 'D') return `Pidä jarru pohjassa (${controls.label('brake')}) ja valitse D (${controls.label('drive')}).`
@@ -568,6 +569,7 @@ function streetAtCar(frame: Session) {
 
 function instruments(frame: Session) {
   const inspecting = frame.world === 'course' && frame.drill === 'inspection'
+  cabinCheck.renderExit(mode==='drive' || mode==='replay'?frame:undefined,mode!=='drive')
   cabinCheck.render(inspecting && (mode === 'drive' || mode === 'replay') ? frame.cabin : undefined, mode !== 'drive')
   const trip = el('trip')
   trip.hidden = frame.world !== 'exam-road' && frame.world !== 'rural-tour'
