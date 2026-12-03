@@ -1,4 +1,5 @@
-import { examStageTitle, type ExamAttempt, type ExamStageResult, type SelfAssessment } from '../learning/exam'
+import { examStageTitle, recommendedExamPacks, type ExamAttempt, type ExamStageResult, type SelfAssessment } from '../learning/exam'
+import { failurePacks, type FailurePackId } from '../content/failure-packs'
 import { areas, type Area, type Grade } from '../learning/assessment'
 import { HZ } from '../sim/vehicle'
 
@@ -51,10 +52,27 @@ export function showExamGrades(body: HTMLElement, attempt: ExamAttempt) {
   }))
 }
 
-export function showExamReport(stages: ExamStageResult[], attempt: ExamAttempt, openReplay: (index: number) => void) {
+export function showExamPracticePacks(id: string, attempt: ExamAttempt, open: (id: FailurePackId) => void) {
+  const packs = recommendedExamPacks(attempt)
+  const section = el(id)
+  section.hidden = !packs.length
+  section.querySelector('h3, h4')!.textContent = attempt.practicePacks?.length
+    ? 'Harjoittele hylkäyksen jälkeen' : 'Harjoituksia tallennetun koeajon arvion perusteella'
+  section.querySelector('div')!.replaceChildren(...packs.map(pack => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'secondary'
+    button.textContent = failurePacks[pack].title + ' · ' + failurePacks[pack].exercises.length + ' harjoitusta'
+    button.onclick = () => open(pack)
+    return button
+  }))
+}
+
+export function showExamReport(stages: ExamStageResult[], attempt: ExamAttempt, openReplay: (index: number) => void, practice: (id: FailurePackId) => void) {
   el('title').textContent = attempt.reason ? 'Koeajo hylätty' : 'Koeajo hyväksytty'
   el('description').textContent = examSummary(attempt)
   showExamGrades(el('exam-grades'), attempt)
+  showExamPracticePacks('exam-practice-packs', attempt, practice)
   el('exam-runs').replaceChildren(...stages.map(({ assessment, record }, index) => {
     const row = document.createElement('li')
     const button = document.createElement('button')

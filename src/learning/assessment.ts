@@ -26,6 +26,7 @@ import { schoolText, schoolZone } from '../sim/school-zone'
 import { drills, missingChecks } from '../sim/practice'
 
 import { areas, type Area } from './areas'
+import type { FailurePackId } from '../content/failure-packs'
 export { areas, type Area }
 const [handling, others, anticipation, self] = areas
 
@@ -34,7 +35,7 @@ type Severity = keyof typeof severityGrades
 export type Grade = 1 | 2 | 3 | 4 | 5
 
 interface Rule { title: string, tip: string, section: string, area: string, severity: string }
-export interface RatedEvent extends Rule { tick: number, area: Area, severity: Severity }
+export interface RatedEvent extends Rule { tick: number, area: Area, severity: Severity, practicePack?: FailurePackId }
 
 function rated(tick: number, rule: Rule, suffix = ''): RatedEvent {
   const { area, severity } = rule
@@ -63,14 +64,15 @@ export function eventsFor(s: Session): RatedEvent[] {
   switch (s.world) {
     case 'night-road': return s.events.map(e => rated(e.tick,nightRoad.rules[e.rule]))
     case 'exam-road': {
-      const events = s.events.map(e => {
+      const events: RatedEvent[] = s.events.map(e => {
         const rule = e.rule === 'stop' ? junctionRules.stop : e.rule === 'yield' || e.rule === 'contact' || e.rule === 'nearMiss'
           ? withClearance(crossings.rules[e.rule], e.closePass) : schoolRule(e.rule, examFile.triggers.cautionSpeed)
-        return rated(e.tick, rule, ' · ' + (e.at / 1000).toLocaleString('fi') + ' km')
+        const practicePack = e.rule === 'stop' ? 'yielding' : e.rule === 'limit' || e.rule === 'children' ? 'speed' : 'crossing'
+        return { ...rated(e.tick, rule, ' · ' + (e.at / 1000).toLocaleString('fi') + ' km'), practicePack }
       })
       if (s.parking) {
         const offset = s.tick - s.parking.tick
-        for (const event of eventsFor(s.parking)) events.push({ ...event, tick: offset + event.tick })
+        for (const event of eventsFor(s.parking)) events.push({ ...event, tick: offset + event.tick, practicePack: 'parking' })
       }
       if (s.outcome === 'off-route') events.push(courseEvent(s.tick, 'Saapumisruutu ohitettiin', 'Pysähdy varikon keltaiseen ruutuun.', handling, 'virhe'))
       return events
@@ -94,8 +96,14 @@ export function eventsFor(s: Session): RatedEvent[] {
       e.actor === undefined ? '' : ' · ' + (e.actor + 1) + '. auto'))
     case 'cycle-turn': return s.events.map(e => rated(e.tick, cycleTurn.rules[e.rule]))
     case 'crossing': return s.events.map(e => rated(e.tick, withClearance(crossings.rules[e.rule], e.closePass)))
-    case 'rural-tour': return s.events.map(e => rated(e.tick,ruralTour.rules[e.rule],' · '+ruralRoad(s).sections[e.section].name))
-    case 'signposted': return s.events.map(e => rated(e.tick,signposted.rules[e.rule]))
+    case 'rural-tour': return s.events.map(e => ({
+      ...rated(e.tick,ruralTour.rules[e.rule],' · '+ruralRoad(s).sections[e.section].name),
+      practicePack: e.rule === 'lane' || e.rule === 'edge' ? 'handling' : e.rule === 'limit' ? 'speed' : 'rural',
+    }))
+    case 'signposted': return s.events.map(e => ({
+      ...rated(e.tick,signposted.rules[e.rule]),
+      practicePack: e.rule === 'edge' || e.rule === 'lane' ? 'handling' : 'route',
+    }))
     case 'overtaking': return s.events.map(e => rated(e.tick,overtaking.rules[e.rule]))
     case 'motorway': return s.events.map(e => rated(e.tick,motorway.rules[e.rule]))
     case 'rural-entry': return s.events.map(e => rated(e.tick,ruralEntry.rules[e.rule]))

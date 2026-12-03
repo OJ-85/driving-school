@@ -5,6 +5,7 @@ import { drills } from '../sim/practice'
 import { examVariants } from '../content/exam-scenarios'
 import { activeExam, roadScenarios, steeredFiles } from '../content/road-scenarios'
 import type { Recording, Session } from '../sim/replay'
+import { isFailurePack, type FailurePackId } from '../content/failure-packs'
 
 export const examRoute = examVariants[activeExam]
 export const examStages = [
@@ -56,13 +57,21 @@ export interface ExamStageResult {
   record: Recording
   replacementCar?: boolean
   missedDirection?: boolean
+  interruptedPack?: FailurePackId
 }
 
 export function finishExamStage(state:Session,record:Recording):ExamStageResult {
   const missedDirection=state.world==='signposted' && state.outcome==='off-route' &&
     state.events.some(e=>e.rule==='direction') && !state.events.some(e=>e.rule==='edge')
   const replacementCar=state.world==='course' && state.cabin.technical?.some(c=>c.fault && c.answer?.hold)
-  return {assessment:assess(state),outcome:state.outcome,record,...(replacementCar && {replacementCar:true}),...(missedDirection && {missedDirection:true})}
+  const assessment = assess(state)
+  let interruptedPack: FailurePackId | undefined
+  if (state.outcome !== 'finished' && !missedDirection) {
+    if (state.world === 'exam-road' && (state.parking || state.outcome === 'off-route')) interruptedPack = 'parking'
+    else if (state.outcome === 'off-route') interruptedPack = assessment.events.find(event => event.tick === state.tick && event.practicePack)?.practicePack
+  }
+  return { assessment, outcome:state.outcome, record, ...(replacementCar && {replacementCar:true}),
+    ...(missedDirection && {missedDirection:true}), ...(interruptedPack && {interruptedPack}) }
 }
 
 export function examVerdict(stages: readonly ExamStageResult[],kind:ExamKind='short',seed?:number) {
@@ -77,8 +86,8 @@ export function examVerdict(stages: readonly ExamStageResult[],kind:ExamKind='sh
   const danger = stages.some(stage => stage.assessment.events.some(event => event.severity === 'vaaratilanne'))
   const unfinished=stages.some(stage=>stage.outcome!=='finished' && !(kind==='full' && stage.missedDirection))
   const unsafeDeparture=stages.some(stage=>stage.record.scenarioId===drills.examInspection.id && stage.outcome==='danger')
-  const reason = unsafeDeparture ? 'Koe keskeytyi ennen ajoa. Hyväksyit viallisen tarkastuskohteen ajoon.' : examFailure(scores.map(row => row.grade), danger, stages.some(stage => stage.outcome === 'collision'))
-    ?? (unfinished ? 'Annettu tehtävä jäi kesken.' : null)
+  const reason = unsafeDeparture ? unsafeDepartureReason : examFailure(scores.map(row => row.grade), danger, stages.some(stage => stage.outcome === 'collision'))
+    ?? (unfinished ? unfinishedReason : null)
   const interrupted = danger || unfinished
   const plan=examStagesFor(kind,seed)
   const drovePlan=stages.length===plan.length && stages.every((stage,i)=>stage.record.scenarioId===plan[i].id &&
@@ -96,7 +105,53 @@ export interface ExamAttempt {
   ticks: number
   scores: ReturnType<typeof examVerdict>['scores']
   reason: string | null
+  practicePacks?: FailurePackId[]
   answers?: SelfAssessment
+}
+
+const unsafeDepartureReason = 'Koe keskeytyi ennen ajoa. Hyväksyit viallisen tarkastuskohteen ajoon.'
+const unfinishedReason = 'Annettu tehtävä jäi kesken.'
+
+function stagePack(stage: ExamStageResult): FailurePackId {
+  const id = stage.record.scenarioId
+  if (id === drills.examInspection.id || id === drills.inspection.id) return 'inspection'
+  switch (roadScenarios.steeredById.get(id)?.world) {
+    case 'rural-entry': case 'rural-tour': return 'rural'
+    case 'parking': return 'parking'
+    default: return 'route'
+  }
+}
+
+function failedStagePacks(stages: readonly ExamStageResult[], reason: string): FailurePackId[] {
+  if (reason === unsafeDepartureReason) return ['inspection']
+  const packs = new Set<FailurePackId>()
+  if (reason === unfinishedReason) {
+    for (const stage of stages) {
+      if (stage.outcome !== 'finished' && !stage.missedDirection) packs.add(stage.interruptedPack ?? stagePack(stage))
+    }
+    return [...packs]
+  }
+  const danger = stages.some(stage => stage.assessment.events.some(event => event.severity === 'vaaratilanne'))
+  for (const stage of stages) {
+    const fallback = stagePack(stage)
+    const severe = stage.assessment.events.filter(event => event.severity === (danger ? 'vaaratilanne' : 'vakava virhe'))
+    for (const event of severe) packs.add(event.practicePack ?? fallback)
+  }
+  return [...packs]
+}
+
+export function recommendedExamPacks(attempt: ExamAttempt): FailurePackId[] {
+  if (!attempt.reason) return []
+  const stored = attempt.practicePacks?.filter(isFailurePack)
+  if (stored?.length) return stored
+  // Earlier attempts retained only the verdict and area grades.
+  if (attempt.reason === unsafeDepartureReason) return ['inspection']
+  const byArea: Record<Area, FailurePackId> = {
+    [areas[0]]: 'handling', [areas[1]]: 'yielding', [areas[2]]: 'observation', [areas[3]]: 'route',
+  }
+  const packs = attempt.scores.filter(row => row.grade !== null && row.grade <= 2).map(row => byArea[row.area])
+  if (attempt.reason === unfinishedReason || !packs.length) packs.push('route')
+  return [...new Set(packs)]
 }
 
 export function examAttempt(stages: readonly ExamStageResult[],kind:ExamKind='short',seed?:number): ExamAttempt {
@@ -104,6 +159,7 @@ export function examAttempt(stages: readonly ExamStageResult[],kind:ExamKind='sh
   if (!complete) throw new Error('Koeajo on kesken.')
   const route=kind==='full' && seed!==undefined ? {seed,description:examRoadDescription(seed)+' · '+examStagesFor(kind,seed)[3].title} : undefined
   return { kind,...(route && {route}), id: newReportId(), endedAt: Date.now(), scores, reason,
+    ...(reason && {practicePacks: failedStagePacks(stages, reason)}),
     ticks: stages.reduce((total, stage) => total + stage.record.inputs.length, 0) }
 }
 
