@@ -14,6 +14,15 @@ function cueFrames(id: string) {
 }
 
 describe('timed hazard recognition',() => {
+  it('aligns the running-child cue with the first step and a yielding source drive', () => {
+    const { before, at, end } = cueFrames('koivukatu-juokseva-lapsi')
+    if (before.world !== 'crossing' || at.world !== 'crossing' || end.world !== 'crossing') throw Error('Expected crossing')
+    expect(before.runStartedAt).toBeNull()
+    expect(at.runStartedAt).toBe(at.tick)
+    expect(at.walkerX).toBeLessThan(before.walkerX)
+    expect(end.speed).toBe(0)
+    expect(end.events).toEqual([])
+  })
   it.each(hazardClips)('scores the first and last eligible frame of $title on its trimmed clock',clip => {
     const onset = clip.onset-clip.start, last = clip.deadline-clip.start
     expect([onset-1,onset,last,last+1,null].map(tick => clipResult(clip,tick))).toEqual(['early','timely','timely','late','missed'])

@@ -150,6 +150,8 @@ it('identifies unusable map, weather, spawn, trigger, goal and traffic data', ()
   rejects('.triggers.finishZ', file => { file.triggers.finishZ = file.spawn.z })
   rejects('.goals', file => { Object.assign(file.scenarios.walking.goals, { typo: 'Tavoite' }) })
   rejects('.traffic', file => { file.scenarios.screened.traffic.length = 0 })
+  rejects('.childRun', file => { file.scenarios.runningChild.childRun.approachMetres = 100 })
+  rejects('.childRun', file => { file.scenarios.runningChild.childRun.maxWaitSeconds = -1 })
   const file = structuredClone(junctionFile)
   file.scenarios.stop.traffic[0].kind = 'pedestrian'
   expect(() => readRoadScenarios(file, crossingFile)).toThrow('koivula-stop.traffic')

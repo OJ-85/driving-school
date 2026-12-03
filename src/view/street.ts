@@ -1051,8 +1051,11 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       crossingGround = ground
       ground.visible = true
       person.rotation.y = Math.PI / 2
+      const child = state.runStartedAt !== undefined
+      person.scale.setScalar(child ? 0.76 : 1)
       person.position.set(state.walkerX, 0, crossingRoad.centerZ)
-      const stride = Math.sin((crossingRoad.startX(variant) - state.walkerX) * 5.8)
+      const stride = child && state.walkerX === crossingRoad.endX ? 0
+        : Math.sin((crossingRoad.startX(variant) - state.walkerX) * 5.8) * (child ? 1.5 : 1)
       for (const { hip, shoulder, side } of limbs) {
         hip.rotation.x = side * stride * 0.38
         shoulder.rotation.x = -side * stride * 0.34

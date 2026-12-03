@@ -18,6 +18,7 @@ export interface CrossingState extends DriveFrame {
   surface?: 'snow' | 'wet'
   pedal: number
   brake: number
+  runStartedAt?: number | null
   walkerX: number
   walkSpeed: number
   waitingForCar: boolean
@@ -39,17 +40,18 @@ export function startCrossing(crossing: Crossing, seed: number): CrossingState {
     world: 'crossing', crossing, tick: 0, ...crossings.spawn, heading: 0,
     ...('coldCabin' in variant && variant.coldCabin && {speed:0,glass:{moisture:fullMist,blower:false}}),
     ...(conditions === 'fog' && {surface:'wet'}), ...(conditions === 'snowfall' && {surface:'snow'}),
+    ...('childRun' in variant && {runStartedAt:null}),
     pedal: 0, brake: 0, gaze: 'forward', signal: 'off', outcome: 'driving', eventTick: null,
     walkerX: crossingRoad.startX(crossings.scenarios[crossing]), walkSpeed: walker.speed + sample * walker.speedSpread, waitingForCar: false, stoppedBeside: false, events: [],
   }
 }
 
 // Car centre is measured ahead of the walking line along the direction of travel.
-export function crossingEncounter(ahead: number, carX: number, previousX: number, speed: number, useRapier = true, endX = -5.4) {
+export function crossingEncounter(ahead: number, carX: number, previousX: number, speed: number, useRapier = true, endX = -5.4, canWait = true) {
   const nextX = Math.max(endX, previousX - speed / HZ)
   const nearSide = carX + bodyClearance
   const blocksWalkingLine = ahead + halfLength >= -0.7 && ahead - halfLength <= 0.25
-  const obstructsWalker = blocksWalkingLine && previousX > nearSide && nextX <= nearSide + 0.55
+  const obstructsWalker = canWait && blocksWalkingLine && previousX > nearSide && nextX <= nearSide + 0.55
   const walkerX = obstructsWalker ? previousX : nextX
   // In the crossing's local frame the pedestrian walks along z = 0.
   const contact = useRapier
@@ -83,12 +85,20 @@ export function stepCrossing(previous: CrossingState, input: Input, useRapier = 
   const glass = previous.glass && advanceCondensation(previous.glass,input.demister)
   if (glass && viewObscured(glass) && motion.speed > 0) record('mist')
   const besideVan = frontZ >= vanFront && frontZ <= van.z + van.length / 2 + 2
-  const screened = crossings.scenarios[previous.crossing].stoppedVan
+  const variant = crossings.scenarios[previous.crossing]
+  const screened = variant.stoppedVan
   const stoppedBeside = previous.stoppedBeside || (screened && motion.speed === 0 && besideVan)
   if (screened && !stoppedBeside && previous.z - halfLength >= vanFront && frontZ < vanFront) record('pass')
 
   const ahead = crossingRoad.centerZ - motion.z
-  const { walkerX, obstructsWalker, contact } = crossingEncounter(ahead, previous.x, previous.walkerX, previous.walkSpeed, useRapier, crossingRoad.endX)
+  let runStartedAt = previous.runStartedAt
+  if (runStartedAt === null && 'childRun' in variant &&
+      (frontZ - crossingEdge <= variant.childRun.approachMetres || tick >= HZ * variant.childRun.maxWaitSeconds)) {
+    runStartedAt = tick
+  }
+  const speed = runStartedAt === null ? 0 : previous.walkSpeed
+  const { walkerX, obstructsWalker, contact } = crossingEncounter(ahead, previous.x, previous.walkerX,
+    speed, useRapier, crossingRoad.endX, runStartedAt === undefined)
   if (obstructsWalker) record('yield')
   if (contact) record('contact')
   else if (detectClosePass) {
@@ -97,7 +107,7 @@ export function stepCrossing(previous: CrossingState, input: Input, useRapier = 
   }
   const outcome = contact ? 'collision' : motion.z <= crossings.triggers.finishZ ? 'finished' : tick >= crossings.triggers.timeLimitSeconds * HZ ? 'timeout' : 'driving'
   return {
-    ...previous, ...(glass && {glass}), ...motion, tick, walkerX, waitingForCar: obstructsWalker, stoppedBeside, events, eventTick: events[0]?.tick ?? null, outcome,
+    ...previous, ...(runStartedAt !== undefined && {runStartedAt}), ...(glass && {glass}), ...motion, tick, walkerX, waitingForCar: obstructsWalker, stoppedBeside, events, eventTick: events[0]?.tick ?? null, outcome,
     gaze: gazeTarget(input), signal: input.signal ?? previous.signal,
   }
 }

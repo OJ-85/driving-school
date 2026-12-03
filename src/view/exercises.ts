@@ -166,6 +166,10 @@ export function crossingCue(s: CrossingState) {
   if (s.glass && viewObscured(s.glass)) return s.glass.blower
     ? 'Puhallus lämmittää laseja. Odota, kunnes näet ajoradan reunat.'
     : 'Lasit ovat huurussa. Kytke mittaristosta huurteenpoisto ja odota paikallasi.'
+  if (s.runStartedAt !== undefined) {
+    if (s.runStartedAt === null) return 'Lapsi on oikealla jalkakäytävällä. Varaudu pysähtymään ennen suojatietä.'
+    return s.walkerX > crossingRoad.endX ? 'Lapsi juoksee suojatien yli. Anna hänelle tilaa.' : 'Lapsi on vastakkaisella jalkakäytävällä. Tarkista suojatie ennen kuin jatkat.'
+  }
   const screened = crossings.scenarios[s.crossing].stoppedVan
   const distance = Math.ceil(s.z - 2.2 - (screened ? vanFront : crossingEdge))
   if (screened && s.stoppedBeside) return 'Pysähdys kirjattu. Tarkista suojatie ja anna jalankulkijalle tilaa.'

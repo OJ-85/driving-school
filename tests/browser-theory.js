@@ -10,7 +10,7 @@ async root => {
     await page.locator('#open-theory').click()
     const visualAnswers = {'Pitääkö sinun':0,'Saatko tässä':1,'Onko jalankulkijalle':0,
       'Mihin muutokseen':1,'Mikä aiheuttaa':0,'Kuka voi':2,'Miksi kuljettaja aloittaa':0,'Mikä näkyvyyttä rajoittava':1,
-      'Kenen kulku vaarantuisi':2,'Mitä on tarkistettava ensimmäisen':0}
+      'Kenen kulku vaarantuisi':2,'Mitä on tarkistettava ensimmäisen':0,'Miksi nopeutta kannattaa sovittaa':0}
     const assert = (ok,msg) => { if (!ok) throw Error(msg) }
     const seen = new Set(), kinds = {}, prompt = page.locator('#theory-question')
     const missed = new Map()
