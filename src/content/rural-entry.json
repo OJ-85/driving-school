@@ -1,0 +1,130 @@
+{
+  "formatVersion": 1,
+  "map": {
+    "id": "koivula-rural-entry",
+    "street": "Harjuntie",
+    "sideStreet": "Myllytie",
+    "mainHalfWidth": 4.2,
+    "sideHalfWidth": 3.6,
+    "mainReach": 750,
+    "approachLength": 100,
+    "mainLimit": 80,
+    "approachLimit": 50,
+    "lineZ": 5.5
+  },
+  "weather": "summer-dry",
+  "seed": 85,
+  "spawn": {
+    "x": 1.8,
+    "z": 11,
+    "speed": 0
+  },
+  "triggers": {
+    "finishDistance": 230,
+    "timeLimitSeconds": 85,
+    "observationSeconds": 5
+  },
+  "scenarios": {
+    "right": {
+      "id": "koivula-rural-right",
+      "title": "Oikealle 80 km/h maantielle",
+      "brief": "Liity Myllytieltä Harjuntielle oikealle. Väistä kolmion takaa molempien suuntien liikennettä. Näytä vilkkua, käänny omalle kaistalle ja sovita nopeutesi maantielle.",
+      "turn": "right",
+      "traffic": [
+        {
+          "kind": "car",
+          "direction": 1,
+          "x": -83,
+          "speed": 21,
+          "spread": 7
+        },
+        {
+          "kind": "car",
+          "direction": -1,
+          "x": 158,
+          "speed": 22,
+          "spread": 10
+        }
+      ],
+      "goals": {
+        "Ajoneuvon käsittely": "Käännyit oikealle ajokaistalle ja jatkoit maantietä.",
+        "Muiden huomioiminen": "Näytit vilkkua ja jätit maantien liikenteelle tilaa.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit molemmat suunnat ja sovitit nopeutesi maantielle."
+      }
+    },
+    "left": {
+      "id": "koivula-rural-left",
+      "title": "Vasemmalle 80 km/h maantielle",
+      "brief": "Liity Myllytieltä Harjuntielle vasemmalle. Väistä kolmion takaa molempien suuntien liikennettä. Näytä vilkkua, käänny omalle kaistalle ja sovita nopeutesi maantielle.",
+      "turn": "left",
+      "traffic": [
+        {
+          "kind": "car",
+          "direction": 1,
+          "x": -67,
+          "speed": 21,
+          "spread": 7
+        },
+        {
+          "kind": "car",
+          "direction": -1,
+          "x": 127,
+          "speed": 22,
+          "spread": 10
+        }
+      ],
+      "goals": {
+        "Ajoneuvon käsittely": "Käännyit oikealle ajokaistalle ja jatkoit maantietä.",
+        "Muiden huomioiminen": "Näytit vilkkua ja jätit maantien liikenteelle tilaa.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit molemmat suunnat ja sovitit nopeutesi maantielle."
+      }
+    }
+  },
+  "source": "Tieliikennelaki 729/2018, 3, 5, 19 ja 48 § sekä merkki B5",
+  "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
+  "sourceChecked": "2026-12-03",
+  "rules": {
+    "look": {
+      "title": "Maantien molemmat suunnat jäivät varmistamatta",
+      "tip": "Katso vasemmalle ja oikealle juuri ennen maantielle liittymistä.",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "severity": "virhe",
+      "section": "B5 ja harjoituksen havainnointitavoite"
+    },
+    "signal": {
+      "title": "Kääntymismerkki jäi näyttämättä",
+      "tip": "Näytä kääntymissuunnan vilkkua jo ennen liittymää.",
+      "area": "Muiden huomioiminen",
+      "severity": "virhe",
+      "section": "48 §"
+    },
+    "yield": {
+      "title": "Maantiellä ajava joutui jarruttamaan",
+      "tip": "Odota väliä, jossa ehdit liittyä maantielle häiritsemättä muuta liikennettä.",
+      "area": "Muiden huomioiminen",
+      "severity": "vakava virhe",
+      "section": "B5"
+    },
+    "contact": {
+      "title": "Törmäys maantien liikenteeseen",
+      "tip": "Arvioi lähestyvän auton nopeus ja anna sen tarvittaessa ohittaa liittymä.",
+      "area": "Muiden huomioiminen",
+      "severity": "vaaratilanne",
+      "section": "B5"
+    },
+    "route": {
+      "title": "Liittyminen poistui ajoreitiltä",
+      "tip": "Käänny opastettuun suuntaan ja suorista auto omalle kaistalle.",
+      "area": "Ajoneuvon käsittely",
+      "severity": "vakava virhe",
+      "section": "19 § ja harjoituksen reitti"
+    },
+    "speed": {
+      "title": "Nopeusrajoituksen ylitys",
+      "tip": "Kevennä kaasua ja pidä nopeus voimassa olevan rajoituksen mukaisena.",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "severity": "virhe",
+      "section": "Harjoituksen nopeusrajoitus"
+    }
+  }
+}

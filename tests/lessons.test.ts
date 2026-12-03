@@ -5,8 +5,8 @@ import { riskLessons } from '../src/content/risk-lessons'
 import { exerciseChoices } from '../src/view/exercises'
 
 describe('MVP teaching path', () => {
-  it('covers the first twelve lessons with playable, selectable tasks', () => {
-    expect(lessons.map(item => item.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+  it('covers the first thirteen lessons with playable, selectable tasks', () => {
+    expect(lessons.map(item => item.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])
     for (const lesson of lessons) {
       expect(lesson.tasks.length).toBeGreaterThan(0)
       for (const {id} of lesson.tasks) {

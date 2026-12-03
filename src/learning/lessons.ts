@@ -1,4 +1,5 @@
 import residential from '../content/residential-lessons.json'
+import rural from '../content/rural-lessons.json'
 import city from '../content/city-lessons.json'
 import { course, drills } from '../content/course-scenarios'
 import type { DriveFrame } from '../sim/vehicle'
@@ -17,6 +18,7 @@ export const lessons: Lesson[] = [
   ...Object.values(drills).flatMap(variant => 'lesson' in variant ? [{ ...variant.lesson,
     title: variant.title, summary: variant.summary, tasks: [{id:variant.id}], area: course.street }] : []),
   ...residential.map(item => ({ ...item, tasks:item.tasks.map(id => ({id})), area: 'Asuntoalue' })),
+  ...rural.map(item => ({ ...item, tasks:item.tasks.map(id => ({id})), area:'Maantie' })),
   ...city.map(item => ({ ...item, tasks:item.tasks.map(id => ({id})), area: 'Keskusta' })),
 ].sort((a, b) => a.number - b.number)
 

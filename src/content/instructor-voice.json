@@ -1,4 +1,9 @@
 {
+  "lesson-13": "Tarkista maantien molemmat suunnat, arvioi lähestyvien autojen nopeus ja valitse turvallinen väli.",
+  "rural-entry-look": "Katso vasemmalle ja oikealle juuri ennen maantielle liittymistä.",
+  "rural-entry-yield": "Odota väliä, jossa ehdit liittyä maantielle häiritsemättä muuta liikennettä.",
+  "rural-entry-speed": "Kevennä kaasua ja pidä nopeus voimassa olevan rajoituksen mukaisena.",
+  "rural-entry-signal": "Näytä kääntymissuunnan vilkkua jo ennen liittymää.",
   "lesson-12": "Näytä vilkkua, aja hitaasti ja jätä koko auto ruudun sisään. Tarkista tila takana ennen peruuttamista.",
   "parking-signal": "Näytä oikeaa vilkkua ennen siirtymistä pysäköintipaikalle.",
   "parking-rear": "Tarkista takapeili tai katso olan yli ennen kuin lähdet peruuttamaan.",

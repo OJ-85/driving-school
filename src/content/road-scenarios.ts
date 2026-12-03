@@ -10,6 +10,8 @@ import { readTurnRoads } from './turn-roads'
 import { containsLanePoint, importJunction } from './road-network'
 import { courseFile, readCourseScenarios } from './course-scenarios'
 import departure from './curb-departure.json'
+import ruralEntry from './rural-entry.json'
+import { readRuralEntryRoad } from './rural-entry-road'
 import parking from './parking.json'
 import { readParkingRoads } from './parking-road'
 import busStop from './bus-stop.json'
@@ -36,7 +38,8 @@ export const turnRoads = readTurnRoads(junctionNetwork, junctionFile.map.id, cyc
 export const laneChangeRoad = readLaneChangeRoad(laneChange)
 export const busRoad = readBusRoad(busStop)
 export const parkingRoads = readParkingRoads(parking)
-export const steeredFiles = { departure, parking, 'bus-stop':busStop, 'lane-change':laneChange, 'cycle-turn': cycleTurn, 'left-turn': leftTurn, 'narrow-street': narrowStreet, roundabout }
+export const ruralEntryRoad = readRuralEntryRoad(ruralEntry)
+export const steeredFiles = { departure, 'rural-entry':ruralEntry, parking, 'bus-stop':busStop, 'lane-change':laneChange, 'cycle-turn': cycleTurn, 'left-turn': leftTurn, 'narrow-street': narrowStreet, roundabout }
 export type SteeredWorld = keyof typeof steeredFiles
 
 type RoadFile<V extends Record<string, RoadScenario>> = ScenarioFile<V> & {
@@ -50,7 +53,7 @@ function indexFile<V extends Record<string, RoadScenario>>(file: RoadFile<V>, ma
   if (mapId === 'koivula-left-turn' || mapId === 'koivula-cycle-turn') {
     const direction = mapId === 'koivula-left-turn' ? -1 : 1
     requireField('finishX' in triggers && Number.isFinite(triggers.finishX) && direction * (triggers.finishX - spawn.x) > 0, mapId + '.triggers.finishX')
-  } else if (mapId === 'koivula-roundabout') {
+  } else if (mapId === 'koivula-roundabout' || mapId === 'koivula-rural-entry') {
     requireField('finishDistance' in triggers && nonnegative(triggers.finishDistance), mapId + '.triggers.finishDistance')
   } else {
     requireField('finishZ' in triggers && Number.isFinite(triggers.finishZ) && triggers.finishZ < spawn.z, mapId + '.triggers.finishZ')
@@ -73,6 +76,7 @@ function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
   if (files.roundabout !== roundabout) readRoundaboutNetwork(files.roundabout)
   if (files['lane-change'] !== laneChange) readLaneChangeRoad(files['lane-change'])
 
+  if (files['rural-entry'] !== ruralEntry) readRuralEntryRoad(files['rural-entry'])
   if (files.parking !== parking) readParkingRoads(files.parking)
   if (files['bus-stop'] !== busStop) readBusRoad(files['bus-stop'])
   const movingCar = (car: { kind: string, x: number, z: number }) =>
@@ -92,6 +96,7 @@ function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
     ...steeredEntries('narrow-street', files['narrow-street'], ids, cars =>
       cars.length === 1 && movingCar(cars[0]) && nonnegative(cars[0].spawnSpread)),
     ...steeredEntries('departure', files.departure, ids, cars => cars.length === 1 && movingCar(cars[0])),
+    ...steeredEntries('rural-entry', files['rural-entry'], ids, cars => cars.length === 2 && cars.every(car => car.kind === 'car')),
     ...steeredEntries('parking', files.parking, ids, cars => cars.length === 2 && cars.every(car => car.kind === 'car' && car.speed === 0)),
     ...steeredEntries('bus-stop', files['bus-stop'], ids, buses => buses.length === 1 && buses[0].kind === 'bus'),
     ...steeredEntries('lane-change', files['lane-change'], ids, cars => cars.length === 1 && cars[0].kind === 'car'),

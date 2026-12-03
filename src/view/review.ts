@@ -6,6 +6,7 @@ import { showAssessment } from './assessment'
 import { reconstruct, type Recording, type Session } from '../sim/replay'
 import { gazeLabels, observationLog } from '../sim/observation'
 import { departure } from '../sim/departure'
+import { ruralEntry } from '../sim/rural-entry'
 import { parking } from '../sim/parking'
 import { busStop } from '../sim/bus-stop'
 import { laneChange } from '../sim/lane-change'
@@ -168,6 +169,16 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     el('feedback-tip').textContent = ''
     source.href = crossings.url
     source.textContent = crossings.source
+    return
+  }
+  if (final.world === 'rural-entry') {
+    const clean = final.outcome === 'finished' && !final.events.length
+    el('feedback-title').textContent = clean ? 'Turvallinen liittyminen maantielle' : 'Maantieliittymän palaute'
+    el('feedback-body').textContent = clean ? 'Tarkistit molemmat suunnat, liityit sopivaan väliin ja jatkoit omalla kaistalla.'
+      : final.outcome === 'timeout' ? 'Maantieosuus jäi kesken.' : 'Tarkista ajolinjasi, havaintosi ja maantien liikenne tapahtumahetkellä.'
+    el('feedback-tip').textContent = ''
+    source.textContent = ruralEntry.source
+    source.href = ruralEntry.url
     return
   }
   if (final.world === 'parking') {
