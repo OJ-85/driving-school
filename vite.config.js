@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { defineConfig } from 'vite'
 // Reject invalid bundled scenarios before starting the dev server or producing a release.
 import './src/content/road-scenarios.ts'
@@ -17,12 +18,25 @@ export default defineConfig({
   plugins: [{
     name: 'game-resource-cache',
     apply: 'build',
-    generateBundle(_, bundle) {
+    writeBundle({ dir }, bundle) {
       const files = Object.keys(bundle).filter(file => file.startsWith('assets/') && /\.(js|css|mp3|svg|webp)$/.test(file)).sort()
-      const version = createHash('sha256').update(JSON.stringify(files)).digest('hex').slice(0, 16)
+      const offline = {}
+      let bytes = 0
+      function describe(path, content) {
+        bytes += Buffer.byteLength(content)
+        offline[path] = 'sha256-' + createHash('sha256').update(content).digest('base64')
+      }
+      // Read final bytes after Vite has resolved preload references across chunks.
+      for (const path of ['index.html', 'opettaja.html', 'manifest.webmanifest', 'ajovuoro.svg',
+        'ajovuoro-192.png', 'ajovuoro-512.png', ...files]) {
+        describe(path, readFileSync(join(dir, path)))
+      }
+      const version = createHash('sha256').update(JSON.stringify(offline)).digest('hex').slice(0, 16)
+      const marker = JSON.stringify(version)
+      describe('offline-version.json', marker)
+      writeFileSync(join(dir, 'offline-version.json'), marker)
       const worker = readFileSync(new URL('./scripts/resource-worker.js', import.meta.url), 'utf8')
-      this.emitFile({ type: 'asset', fileName: 'game-cache.js', source:
-        'const build = ' + JSON.stringify({ version, files }) + '\n' + worker })
+      writeFileSync(join(dir, 'game-cache.js'), 'const build = ' + JSON.stringify({ version, files, offline, bytes }) + '\n' + worker)
     },
   }],
 })

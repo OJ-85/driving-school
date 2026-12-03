@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#172d29">
   <link rel="icon" href="/ajovuoro.svg" type="image/svg+xml">
+  <link rel="manifest" href="%BASE_URL%manifest.webmanifest">
+  <link rel="apple-touch-icon" href="%BASE_URL%ajovuoro-192.png">
   <title>Ajovuoro · Ajoharjoitukset</title>
   <style>
     #startup { display: none }
@@ -475,6 +477,12 @@
       <button id="wheel-cancel" type="button" class="secondary" hidden>Peru kalibrointi</button>
       <button id="wheel-forget" type="button" class="secondary" hidden>Poista kalibrointi</button>
       <p>Vaihda vaihdetta, käytä vilkkuja ja tarkista peilit näppäimistöllä.</p>
+    </details>
+    <details id="offline-panel" name="settings-panel">
+      <summary>Käyttö ilman verkkoa</summary>
+      <p>Tallenna harjoitukset, teoriakuvat ja äänet tälle laitteelle verkkoyhteyden aikana. Voit avata Ajovuoron myöhemmin samassa selaimessa tai asentaa sen selaimen valikosta sovellukseksi.</p>
+      <button id="offline-save" type="button" class="secondary" disabled>Lataa peli offline-käyttöön</button>
+      <p id="offline-status" role="status"></p>
     </details>
     <details id="data-panel" name="settings-panel">
       <summary>Omat tiedot</summary>
