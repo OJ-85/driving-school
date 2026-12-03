@@ -104,7 +104,7 @@ async root => {
     await page.locator('#lesson-access').filter({hasText:'Suoritettuja tunteja 4/4'}).waitFor()
     if (await page.locator('#continue-lesson').isVisible()) throw Error('Unexpected fifth lesson')
     await series.selectOption('basic')
-    if (await lesson.inputValue() !== '1' || await lesson.locator('option:disabled').count() !== 7) throw Error('Risk passes credited to the basic path')
+    if (await lesson.inputValue() !== '1' || await lesson.locator('option:disabled').count() !== 8) throw Error('Risk passes credited to the basic path')
     await click('open-history')
     await page.locator('#history-stops tbody tr').nth(3).waitFor()
     await page.reload()

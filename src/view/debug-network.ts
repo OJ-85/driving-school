@@ -100,7 +100,7 @@ export function debugNetwork(s: Session, version = 7) {
       for (const stripe of crossing.stripes) rect('mark', 0, 0, stripe.width, stripe.length, stripe)
       if (crossing.van) rect('obstacle', 0, 0, crossing.van.width, crossing.van.length, crossing.van)
     }
-    const control = s.world === 'street' ? junctions[s.junction].control : 'equal'
+    const control = s.world === 'street' ? junctions[s.junction].control : s.world === 'left-turn' && s.signalOffsetSeconds !== undefined ? 'signals' : 'equal'
     const width = junctionNetwork.player.street.width/2
     const x = junctionNetwork.player.to.x
     if (!winter) for (const polygon of approachMarkings(control, width, lineZ)) {

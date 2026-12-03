@@ -7,6 +7,7 @@ import { roundaboutNavigation } from '../sim/roundabout-navigation'
 import { roundaboutSteering } from '../sim/roundabout-road'
 import type { RoundaboutState } from '../sim/roundabout'
 import type { LeftTurnState } from '../sim/left-turn'
+import { lightLabels, protectedTurnLights } from '../sim/traffic-lights'
 import type { CycleTurnState } from '../sim/cycle-turn'
 import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } from '../sim/crossing'
 import type { DepartureState } from '../sim/departure'
@@ -84,7 +85,10 @@ const steeredTemplates = {
 }
 
 export const steeredLessons = new Map(Array.from(roadScenarios.steeredById, ([id, { world, variant }]) =>
-  [id, { ...steeredTemplates[world], id, title: variant.title, brief: variant.brief, place: world === 'departure' ? departureRoad.lane.street.name : steeredFiles[world].map.street }] as const))
+  [id, { ...steeredTemplates[world], id, title: variant.title, brief: variant.brief,
+    place: world === 'departure' ? departureRoad.lane.street.name : steeredFiles[world].map.street,
+    ...('signalOffsetSeconds' in variant && {kind:'Liikennevaloharjoitus',scene:'Koivukadun vasen nuolivalo',
+      review:'Vertaa vasemman nuolivalon tilaa pysäytysviivan ylitykseen ja seuraa ajolinjaasi käännöksessä.'}) }] as const))
 
 const junctionLessons = Object.fromEntries(Object.entries(junctions).filter(([key]) => key !== 'right').map(([key, data]) => [key, {
   ...exercises.street, id: data.id, title: data.title, brief: data.brief,
@@ -131,7 +135,18 @@ export function junctionLesson(state: State) {
   return state.flow ? {...lesson,other:'Risteävä liikenne',review:'Vertaa risteävien autojen sijaintia ja nopeutta omaan ylityshetkeesi.'} : lesson
 }
 
+export function turnLightCaption(s: LeftTurnState) {
+  if (s.signalOffsetSeconds === undefined) return ''
+  return 'Vasen nuolivalo · ' + lightLabels[protectedTurnLights(s.tick, s.signalOffsetSeconds).player]
+}
+
 export function turnCue(s: CycleTurnState | LeftTurnState, key: KeyLabel = defaultLabel) {
+  const cue = turnSteeringCue(s, key)
+  const caption = s.world === 'left-turn' && turnLightCaption(s)
+  return caption ? cue + ' ' + caption + '.' : cue
+}
+
+function turnSteeringCue(s: CycleTurnState | LeftTurnState, key: KeyLabel) {
   const right = s.world === 'cycle-turn'
   const road = turnRoads[s.world]
   const { direction } = road
@@ -139,15 +154,21 @@ export function turnCue(s: CycleTurnState | LeftTurnState, key: KeyLabel = defau
   const turnStart = 4.65 + laneZ + 0.24 * Math.max(0, s.speed)
   if (s.z > turnStart && !s.turning) {
     const prepare = right ? `Tarkista oikea peili (${key('mirror-right')}) ja katve (${key('shoulder-right')}). Näytä vilkkua (${key('signalRight')}).`
-      : `Tarkista vasen peili (${key('mirror-left')}) ja katve (${key('shoulder-left')}). Näytä vilkkua (${key('signalLeft')}) ja arvioi vastaantulevien väli.`
-    return prepare + ' Käännökseen ' + Math.ceil(s.z - turnStart) + ' m.'
+      : `Tarkista vasen peili (${key('mirror-left')}) ja katve (${key('shoulder-left')}). Näytä vasenta vilkkua (${key('signalLeft')}).`
+    if (!right && s.signalOffsetSeconds !== undefined) {
+      return prepare + ' Pysäytysviivaan ' + Math.max(0, Math.ceil(s.z - 2.2 - junctionNetwork.lineZ)) + ' m.'
+    }
+    return prepare + (right ? '' : ' Arvioi vastaantulevien väli.') + ' Käännökseen ' + Math.ceil(s.z - turnStart) + ' m.'
   }
   const exiting = right ? s.x > turnRoads['cycle-turn'].trackX + 0.25 : s.x < road.center.x - road.entrySide + 1.6
   const laneCorrection = exiting ? Math.max(-0.25, Math.min(0.25, (laneZ - s.z) * 0.24)) : 0
   const desired = direction * (Math.PI / 2 + laneCorrection)
   const predicted = s.heading + 0.23 * s.speed * Math.tan(s.steering) / 2.65
   if (predicted < desired - 0.045) return right ? `Ohjaa oikealle (${key('steerRight')}), kun pyörätien jatke on vapaa.` : `Ohjaa oikealle (${key('steerRight')}) suoristaaksesi auton kaistalle.`
-  if (predicted > desired + 0.045) return right ? `Ohjaa vasemmalle (${key('steerLeft')}) suoristaaksesi auton kaistalle.` : `Ohjaa vasemmalle (${key('steerLeft')}), kun vastaantulevien välissä on tilaa.`
+  if (predicted > desired + 0.045) {
+    if (right) return `Ohjaa vasemmalle (${key('steerLeft')}) suoristaaksesi auton kaistalle.`
+    return `Ohjaa vasemmalle (${key('steerLeft')})` + (s.signalOffsetSeconds !== undefined ? ' Lehmustien oikealle kaistalle.' : ', kun vastaantulevien välissä on tilaa.')
+  }
   return 'Vapauta ohjaus ja jatka oikeaa kaistaa (' + road.exit.street.name + ').'
 }
 

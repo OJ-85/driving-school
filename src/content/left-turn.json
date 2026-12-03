@@ -20,6 +20,31 @@
     "timeLimitSeconds": 90
   },
   "scenarios": {
+    "protected": {
+      "id": "koivula-protected-left",
+      "title": "Vasen käännös nuolivalolla",
+      "brief": "Ryhmittyminen alkaa jo ennen pysäytysviivaa. Tarkista peili ja vasen katve, näytä vasenta vilkkua ja seuraa vasemmalle osoittavaa nuolivaloa. Käänny Lehmustien oikealle kaistalle.",
+      "signalOffsetSeconds": 5,
+      "traffic": [
+        {
+          "kind": "car",
+          "z": -27,
+          "speed": 7.8,
+          "spawnSpread": 1
+        },
+        {
+          "kind": "car",
+          "z": -66,
+          "speed": 8,
+          "spawnSpread": 2
+        }
+      ],
+      "goals": {
+        "Ajoneuvon käsittely": "Ryhmittyminen ja käännöksen ajolinja onnistuivat.",
+        "Muiden huomioiminen": "Osoitit kääntymisaikeesi ja pidit vastaantulevan ajolinjan vapaana.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Noudatit vasemman käännöksen nuolivaloa ja tarkistit katveen."
+      }
+    },
     "standard": {
       "id": "koivula-left-turn",
       "title": "Vasen käännös vastaantulevan liikenteen yli",
@@ -47,7 +72,8 @@
   },
   "source": "Tieliikennelaki 729/2018, 21, 22, 24 ja 48 § sekä merkinnät K3 ja M1",
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
-  "sourceChecked": "2026-12-02",
+  "signalSource": "Tieliikennelaki 729/2018, 74 § ja liite 2, kohdat 1–4",
+  "sourceChecked": "2026-12-03",
   "rules": {
     "mirror": {
       "title": "Peili jäi tarkistamatta",

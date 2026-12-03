@@ -1,6 +1,6 @@
 import { containsLanePoint, yieldsTo } from '../content/road-network'
 import { priorityRoad } from '../content/priority-road'
-import { committedOnAmber, junctionLights } from './traffic-lights'
+import { committedOnAmber, junctionLights, speedAtSignal } from './traffic-lights'
 import { junctionWinter, leftViewBlocked } from '../content/winter-junction'
 import { brakingSurfaces } from '../content/braking-surfaces'
 import { junctionFile, junctionNetwork } from '../content/road-scenarios'
@@ -144,9 +144,7 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
       const remaining = (junctionNetwork.player.to.x - car.x) * car.direction - lineZ - halfLength
       crossCommitted = committedOnAmber(lights.cross, priorLights.cross, !!car.amberCommitted, remaining, car.speed)
       if (remaining >= 0 && lights.cross !== 'green' && !crossCommitted) {
-        const brakeStep = deceleration * dt
-        const safeSpeed = Math.sqrt(brakeStep ** 2 + 2 * deceleration * remaining) - brakeStep
-        velocity = Math.min(velocity, safeSpeed, remaining * HZ)
+        velocity = speedAtSignal(velocity, remaining, deceleration)
       }
     }
     const x = car.x + car.direction * velocity * dt

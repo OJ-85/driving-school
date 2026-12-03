@@ -2,16 +2,18 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
 import { leftTurn, startLeftTurn, stepLeftTurn, type LeftTurnState } from '../src/sim/left-turn'
 import { newRecording, reconstruct } from '../src/sim/replay'
-import { neutral, type Input } from '../src/sim/vehicle'
+import { HZ, neutral, type Input } from '../src/sim/vehicle'
+import { protectedTurnLights } from '../src/sim/traffic-lights'
+import { junctionNetwork } from '../src/content/road-scenarios'
 import { turnCue } from '../src/view/exercises'
 
 beforeAll(prepareCollisions)
 
-function drive(waitTicks: number, prepare = true, version: 1 | 2 | 3 | 4 | 7 = 7) {
-  const record = newRecording(85, leftTurn.scenarios.standard.id)
+function drive(waitTicks: number, prepare = true, version: 1 | 2 | 3 | 4 | 7 = 7, variant: keyof typeof leftTurn.scenarios = 'standard') {
+  const record = newRecording(85, leftTurn.scenarios[variant].id)
   expect(record.version).toBe(7)
   record.version = version
-  let s = startLeftTurn(record.seed)
+  let s = startLeftTurn(record.seed, leftTurn.scenarios[variant])
   let cross: LeftTurnState | undefined
   while (s.outcome === 'driving') {
     const cue = turnCue(s)
@@ -28,6 +30,40 @@ function drive(waitTicks: number, prepare = true, version: 1 | 2 | 3 | 4 | 7 = 7
 }
 
 describe('left turn across oncoming traffic', () => {
+  it('protects the left arrow from both oncoming and cross traffic throughout its cycle', () => {
+    for (let second=0; second<42; second++) {
+      const lights = protectedTurnLights(second*HZ,0)
+      expect(Object.values(lights).filter(light => light !== 'red').length).toBeLessThanOrEqual(1)
+    }
+    expect(protectedTurnLights(0,0).oncoming).toBe('green')
+    expect(protectedTurnLights(13*HZ,0).player).toBe('red-amber')
+    expect(protectedTurnLights(14*HZ,0).player).toBe('green')
+    expect(protectedTurnLights(22*HZ,0).player).toBe('amber')
+    expect(protectedTurnLights(28*HZ,0).cross).toBe('green')
+  })
+  it('turns on its own arrow beside stopped oncoming traffic and replays the same outcome', () => {
+    const {s,cross,record} = drive(9*HZ,true,7,'protected')
+    expect(s).toMatchObject({outcome:'finished',events:[]})
+    expect(cross!.traffic[1].z+2.2).toBeLessThanOrEqual(-junctionNetwork.lineZ + 0.00001)
+    expect(cross!.traffic[1].speed).toBeLessThan(0.1)
+    expect(protectedTurnLights(cross!.tick, cross!.signalOffsetSeconds!).player).toBe('green')
+    expect(reconstruct(record).at(-1)).toEqual(s)
+    const violation = drive(0,true,7,'protected')
+    const event = violation.s.events.find(e => e.rule === 'redLight')!
+    expect(protectedTurnLights(event.tick,violation.s.signalOffsetSeconds!).player).toBe('red')
+    expect(reconstruct(violation.record).at(-1)).toEqual(violation.s)
+  })
+  it('evaluates yellow at the change using the leading corner of the turning vehicle', () => {
+    const start = startLeftTurn(85,leftTurn.scenarios.protected)
+    const heading = -0.07
+    const limit = junctionNetwork.lineZ + 2.2*Math.cos(heading) + 0.9*Math.abs(Math.sin(heading))
+    const onset = (22 - start.signalOffsetSeconds!) * HZ
+    const near = {...start, heading, z:limit+0.01, tick:onset-1, traffic:[]}
+    expect(stepLeftTurn(near,neutral)).toMatchObject({amberCommitted:true,events:[]})
+    const afterChange = stepLeftTurn({...near,tick:onset,amberCommitted:false},neutral)
+    expect(afterChange.events.map(e => e.rule)).toContain('amberLight')
+    expect(stepLeftTurn({...near,tick:(13-start.signalOffsetSeconds!)*HZ},neutral).events.map(e => e.rule)).toContain('redLight')
+  })
   it('can use the gap between the two cars and end aligned in the westbound lane', () => {
     const { s, cross, record } = drive(100)
     expect(s, JSON.stringify(s)).toMatchObject({ outcome: 'finished', signal: 'off', events: [] })

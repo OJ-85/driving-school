@@ -1,0 +1,8 @@
+[
+  {
+    "number": 9, "title": "Liikennevalot ja ryhmittyminen",
+    "goal": "Tunnista oman ajosuuntasi opastin, arvioi pysähtymismahdollisuus ja ryhmity vasenta käännöstä varten.",
+    "summary": "Noudatit pysäytysviivaa punaisella, arvioit vaihtuvan valon ja käännyit nuolivalolla Lehmustien oikealle kaistalle.",
+    "tasks": ["koivula-signals-red", "koivula-signals-amber", "koivula-protected-left"]
+  }
+]

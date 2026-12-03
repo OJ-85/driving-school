@@ -22,7 +22,7 @@ async page => {
     }
     if (!await picker.locator('option[value="5"]').isDisabled()) throw Error('New profile has unrestricted lessons')
     for (let n=1; n<=4; n++) await skip(n)
-    await learner.locator('#lesson-access').filter({hasText:'Suoritettuja tunteja 0/8 · Ohitettuja 4'}).waitFor()
+    await learner.locator('#lesson-access').filter({hasText:'Suoritettuja tunteja 0/9 · Ohitettuja 4'}).waitFor()
     await button('Aloita tehtävä').click()
     await finish()
     await heading('Tehtävä 1/2 · Harjoittele uudelleen').waitFor()
