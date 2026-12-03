@@ -12,6 +12,7 @@ export function createMediaSettings(onChange: () => void) {
   const navigation = document.getElementById('sound-navigation') as HTMLInputElement
   const instructor = document.getElementById('sound-instructor') as HTMLInputElement
   const indicators = document.getElementById('sound-indicators') as HTMLInputElement
+  const driving = document.getElementById('sound-driving') as HTMLInputElement
   const quality = createGraphicsQuality()
   const status = document.getElementById('graphics-status')!
   function describeQuality() {
@@ -27,6 +28,7 @@ export function createMediaSettings(onChange: () => void) {
     navigation.checked = prefs.navigation
     instructor.checked = prefs.instructor
     indicators.checked = prefs.indicators
+    driving.checked = prefs.driving
     quality.select(prefs.graphics)
     describeQuality()
   }
@@ -44,6 +46,7 @@ export function createMediaSettings(onChange: () => void) {
   navigation.addEventListener('change', () => save({ navigation: navigation.checked }))
   instructor.addEventListener('change', () => save({ instructor: instructor.checked }))
   indicators.addEventListener('change', () => save({ indicators: indicators.checked }))
+  driving.addEventListener('change', () => save({ driving: driving.checked }))
   refresh()
   return {
     get value() { return prefs },

@@ -14,7 +14,7 @@ async root => {
       window.spoken = 0
       const start = AudioBufferSourceNode.prototype.start
       AudioBufferSourceNode.prototype.start = function(...args) {
-        window.spoken++
+        if (!this.loop) window.spoken++
         return start.apply(this,args)
       }
     })

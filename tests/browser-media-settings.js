@@ -16,7 +16,10 @@ async root => {
       }
       for (const [type, method, field] of [[AudioBufferSourceNode,'start','voices'],[AudioBufferSourceNode,'stop','stops'],[OscillatorNode,'start','ticks']]) {
         const original = type.prototype[method]
-        type.prototype[method] = function(...args) { probe[field]++; return original.apply(this,args) }
+        type.prototype[method] = function(...args) {
+          if (this instanceof OscillatorNode ? this.type === 'triangle' : !this.loop) probe[field]++
+          return original.apply(this,args)
+        }
       }
       let synthetic = 0
       const raf = window.requestAnimationFrame.bind(window)

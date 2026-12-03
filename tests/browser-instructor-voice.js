@@ -5,6 +5,7 @@ async root => {
       const probe = window.instructorAudio = { captions:[], stops:0 }
       const start = AudioBufferSourceNode.prototype.start
       AudioBufferSourceNode.prototype.start = function(...args) {
+        if (this.loop) return start.apply(this,args)
         probe.captions.push(document.getElementById('instructor-remark').textContent)
         probe.analyser = this.context.createAnalyser()
         this.connect(probe.analyser)
@@ -12,7 +13,7 @@ async root => {
       }
       const stop = AudioBufferSourceNode.prototype.stop
       AudioBufferSourceNode.prototype.stop = function(...args) {
-        probe.stops++
+        if (!this.loop) probe.stops++
         return stop.apply(this,args)
       }
     })
