@@ -13,6 +13,37 @@ function tube(parent: T.Group, a: T.Vector3, b: T.Vector3, radius: number, color
   parent.add(mesh)
 }
 
+function addHelmetedHead(group: T.Group, height: number, z: number, color: number) {
+  const head = new T.Mesh(new T.SphereGeometry(0.14, 10, 8), new T.MeshStandardMaterial({ color: 0xbb9074 }))
+  head.position.set(0,height,z)
+  const helmet = new T.Mesh(new T.SphereGeometry(0.155,12,8,0,Math.PI*2,0,Math.PI*0.55), new T.MeshStandardMaterial({color}))
+  helmet.position.copy(head.position)
+  group.add(head, helmet)
+}
+
+function electricScooter() {
+  const group = new T.Group()
+  const dark = 0x283335, frame = 0x47a99b, jacket = 0xe89939
+  for (const z of [-0.46, 0.46]) {
+    const wheel = new T.Mesh(new T.CylinderGeometry(0.13,0.13,0.075,14), new T.MeshStandardMaterial({color:dark}))
+    wheel.rotation.z = Math.PI / 2
+    wheel.position.set(0,0.13,z)
+    group.add(wheel)
+  }
+  const deck = new T.Mesh(new T.BoxGeometry(0.18,0.08,0.92), new T.MeshStandardMaterial({color:frame}))
+  deck.position.y = 0.16
+  group.add(deck)
+  tube(group,point(0,0.13,-0.46),point(0,1.22,-0.34),0.035,frame)
+  tube(group,point(-0.27,1.22,-0.34),point(0.27,1.22,-0.34),0.027,dark)
+  for (const side of [-1,1]) {
+    tube(group,point(side*0.07,0.21,side*0.16),point(side*0.10,1.04,0.06),0.071,dark)
+    tube(group,point(side*0.13,1.48,0.02),point(side*0.22,1.22,-0.34),0.056,jacket)
+  }
+  tube(group,point(0,0.99,0.06),point(0,1.49,0.02),0.16,jacket)
+  addHelmetedHead(group,1.67,0.01,0xe5ede9)
+  return group
+}
+
 export function bicycle() {
   const bike = new T.Group()
   const blue = 0x377cab, dark = 0x283335
@@ -34,11 +65,7 @@ export function bicycle() {
   for (const side of [-1, 1]) {
     tube(bike, point(side*0.12,1.38,-0.01), point(side*0.21,1,-0.46), 0.06, blue)
   }
-  const head = new T.Mesh(new T.SphereGeometry(0.14, 10, 8), new T.MeshStandardMaterial({ color: 0xbb9074 }))
-  head.position.set(0,1.55,-0.06)
-  const helmet = new T.Mesh(new T.SphereGeometry(0.155,12,8,0,Math.PI*2,0,Math.PI*0.55), new T.MeshStandardMaterial({ color: 0xe6b651 }))
-  helmet.position.copy(head.position)
-  bike.add(head, helmet)
+  addHelmetedHead(bike,1.55,-0.06,0xe6b651)
   const legs = [-1, 1].map(side => {
     const leg = new T.Group()
     leg.position.set(side * 0.095, 0.96, 0.20)
@@ -81,12 +108,16 @@ export function createCycleway() {
   sideStreetSign.position.set(road.yieldLineX - junctionNetwork.lineZ, 0, road.center.z)
   group.add(sideStreetSign)
   const { bike, legs } = bicycle()
-  group.add(bike)
+  const scooter = electricScooter()
+  group.add(bike, scooter)
   return {
     group,
-    position(z: number) {
-      bike.position.set(trackX, z < road.northEdge || z > road.southEdge ? 0.13 : 0.035, z)
-      for (const { leg, side } of legs) leg.rotation.x = side * Math.sin(z * 2.5) * 0.36
+    position(z: number, kind: 'bicycle' | 'scooter') {
+      bike.visible = kind === 'bicycle'
+      scooter.visible = kind === 'scooter'
+      const rider = bike.visible ? bike : scooter
+      rider.position.set(trackX, z < road.northEdge || z > road.southEdge ? 0.13 : 0.035, z)
+      if (bike.visible) for (const { leg, side } of legs) leg.rotation.x = side * Math.sin(z * 2.5) * 0.36
     },
   }
 }

@@ -21,6 +21,17 @@
     "timeLimitSeconds": 90
   },
   "scenarios": {
+    "scooter": {
+      "id": "koivula-scooter-turn",
+      "title": "Sähköpotkulautailija pyörätien jatkeella",
+      "brief": "Käänny Koivukadulta oikealle Lehmustielle. Sähköpotkulautailija lähestyy takaoikealta pyörätietä pitkin. Tarkista peili ja katve ja anna hänen jatkaa suoraan.",
+      "traffic": [{"kind":"scooter","z":23.8,"speed":5.6,"spawnSpread":1.8,"speedSpread":0.45}],
+      "goals": {
+        "Ajoneuvon käsittely": "Käännyit Lehmustien oikealle kaistalle.",
+        "Muiden huomioiminen": "Annoit sähköpotkulautailijan jatkaa esteettä ja näytit kääntymisaikeesi.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit peilin ja katveen ennen pyörätien jatketta."
+      }
+    },
     "standard": {
       "id": "koivula-cycle-turn",
       "title": "Oikea käännös pyörätien jatkeen yli",
@@ -79,6 +90,16 @@
       "severity": "vaaratilanne",
       "area": "Muiden huomioiminen",
       "section": "24 §, 2 mom., 1 kohta"
+    },
+    "scooterYield": {
+      "title": "Sähköpotkulautailija joutui jarruttamaan",
+      "tip": "Anna pyörätietä suoraan jatkavan sähköpotkulautailijan ohittaa liittymä ennen kuin käännyt hänen ajolinjalleen.",
+      "severity": "vakava virhe", "area": "Muiden huomioiminen", "section": "24 § 2 mom. 1 kohta ja 52 §"
+    },
+    "scooterContact": {
+      "title": "Osuma sähköpotkulautailijaan",
+      "tip": "Tarkista myös oikea katve ja jätä sähköpotkulautailijalle tilaa kulkea jatkeen yli.",
+      "severity": "vaaratilanne", "area": "Muiden huomioiminen", "section": "24 § 2 mom. 1 kohta ja 52 §"
     },
     "route": {
       "title": "Käännös poistui ajoreitiltä",

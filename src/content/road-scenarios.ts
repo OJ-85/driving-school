@@ -95,7 +95,7 @@ function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
     car.kind === 'car' && Number.isFinite(car.x) && Number.isFinite(car.z)
   const entries = [
     ...steeredEntries('cycle-turn', files['cycle-turn'], ids, ([bike, ...others]) =>
-      !!bike && !others.length && bike.kind === 'bicycle' && Number.isFinite(bike.z) &&
+      !!bike && !others.length && (bike.kind === 'bicycle' || bike.kind === 'scooter' && bike.speed > 0 && bike.speed + bike.speedSpread <= 25/3.6) && Number.isFinite(bike.z) &&
       nonnegative(bike.spawnSpread) && nonnegative(bike.speedSpread)),
     ...steeredEntries('left-turn', files['left-turn'], ids, cars => cars.every((car, i) => {
       if (car.kind !== 'car' || !Number.isFinite(car.z) || !nonnegative(car.spawnSpread)) return false

@@ -106,6 +106,7 @@ it('rejects unusable geometry, traffic and duplicate IDs on steered maps', () =>
   rejects('roundabout.map', f => { f.roundabout.map.laneRadius = f.roundabout.map.outerRadius })
   rejects('left-turn.triggers.finishX', f => { f['left-turn'].triggers.finishX = f['left-turn'].spawn.x + 1 })
   rejects('departure.traffic', f => { f.departure.scenarios.standard.traffic.length = 0 })
+  rejects('scooter-turn.traffic', f => { f['cycle-turn'].scenarios.scooter.traffic[0].speed = 7 })
   rejects('cycle-turn.traffic', f => { f['cycle-turn'].scenarios.standard.traffic[0].kind = 'car' })
   rejects('narrow-street.traffic', f => { f['narrow-street'].scenarios.standard.traffic[0].x = NaN })
   rejects('left-turn.traffic', f => { f['left-turn'].scenarios.standard.traffic[0].spawnSpread = 70 })
