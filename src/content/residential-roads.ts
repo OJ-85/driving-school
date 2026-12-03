@@ -5,7 +5,7 @@ import { nonnegative, requireField } from './scenario-file'
 
 type StraightMap = Pick<typeof narrowFile.map, 'id' | 'street' | 'roadHalfWidth' | 'pavementWidth' | 'southZ' | 'northZ'>
 
-function straightRoad(map: StraightMap, boundaries: number[], limits: number[], centerLine: boolean) {
+export function straightRoad(map: StraightMap, boundaries: number[], limits: number[], centerLine: boolean) {
   const positions = [map.southZ, ...boundaries, map.northZ]
   requireField(positions.every((z,i) => Number.isFinite(z) && (!i || z < positions[i-1])) &&
     Number.isFinite(map.roadHalfWidth) && map.roadHalfWidth > 0 && Number.isFinite(map.pavementWidth) && map.pavementWidth > 0, map.id + '.map')

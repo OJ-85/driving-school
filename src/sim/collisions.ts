@@ -8,7 +8,7 @@ export const pedestrianRadius = 0.25
 
 const car = { x: 0.9, y: 2.2 }
 const footprints = {
-  car, bicycle: { x: 0.32, y: 0.9 },
+  car, bus: { x: 1.25, y: 6 }, bicycle: { x: 0.32, y: 0.9 },
   meetingSpace: { x: car.x + narrowStreet.map.meetingClearance, y: car.y },
   parkedSpace: { x: car.x + narrowStreet.map.clearanceTarget, y: car.y },
 }
@@ -16,7 +16,7 @@ async function initialize() {
   const R = await import('@dimforge/rapier2d-deterministic-compat')
   await R.init()
   const box = ({ x, y }: typeof car) => new R.Cuboid(x, y)
-  return { R, car: box(car), bicycle: box(footprints.bicycle), pedestrian: new R.Ball(pedestrianRadius),
+  return { R, car: box(car), bus: box(footprints.bus), bicycle: box(footprints.bicycle), pedestrian: new R.Ball(pedestrianRadius),
     meetingSpace: box(footprints.meetingSpace), parkedSpace: box(footprints.parkedSpace) }
 }
 let engine: Awaited<ReturnType<typeof initialize>> | undefined

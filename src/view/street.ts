@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions, lightsAt, lineZ } from '../sim/intersection'
 import { signalJunction } from './junction-lights'
 import { junctionWinter, type WinterJunction } from '../content/winter-junction'
-import { laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
+import { busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import type { RoadStrip } from '../content/road-network'
 import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
@@ -71,6 +71,47 @@ function car(color: number) {
     }
   }
   return group
+}
+
+function cityBus() {
+  const group = new T.Group()
+  box(group,0x126e75,0,1.58,0,2.50,2.50,12)
+  box(group,0xe4e9dc,0,2.94,0,2.45,0.27,11.95)
+  box(group,0x274551,0,2.03,-5.99,2.28,1.25,0.05)
+  box(group,0x274551,0,2.12,5.99,2.19,1.08,0.05)
+  roadLabel(group,'11',0,2.38,6.03,0.80,0.40)
+  const indicators = [-1,1].map(side => {
+    for (let z=-4.8; z<5.7; z+=1.72) box(group,0x314d57,side*1.25,2.13,z,0.03,1.11,1.55)
+    for (const z of [-3.65,3.55]) {
+      const wheel = new T.CylinderGeometry(0.50,0.50,0.25,12)
+      part(group,wheel,0x242c2e,side*1.15,0.5,z,1,1,1).rotation.z = Math.PI/2
+    }
+    const lamps = new T.Group()
+    group.add(lamps)
+    for (const end of [-1,1]) {
+      box(group,end === 1 ? 0xb83c36 : 0xe9e9cf,side*0.94,0.84,end*6,0.38,0.22,0.04)
+      box(lamps,0xffac20,side*1.02,1.14,end*6.02,0.30,0.25,0.05)
+      box(lamps,0xffac20,side*1.27,1.1,end*4.8,0.04,0.18,0.30)
+    }
+    return lamps
+  })
+  return {group,indicators}
+}
+
+function busStopScene() {
+  const ground = makeWorld(busRoad,busRoad.bay.width)
+  const stop = postedSign(signFace('E6',1.0,0.55))
+  stop.position.set(busRoad.outerEdge+0.45,0,-5.5)
+  ground.add(stop)
+  const x = busRoad.outerEdge+1.1
+  box(ground,0x526c6a,x,2.65,3,1.85,0.17,4.7)
+  for (const z of [1,5]) box(ground,0x526c6a,x+0.72,1.32,z,0.12,2.64,0.12)
+  box(ground,0xa5764f,x+0.2,0.51,3,0.60,0.16,3.1)
+  for (const z of [1.8,4.2]) box(ground,0x596561,x+0.2,0.26,z,0.35,0.52,0.12)
+  drawSpeedSigns(ground,[{x:busRoad.outerEdge+0.5,z:34,limit:busRoad.lane.street.limit}])
+  const bus = cityBus()
+  ground.add(bus.group)
+  return {ground,bus}
 }
 
 const roofShape = new T.Shape()
@@ -555,6 +596,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let priorityGround: T.Group | undefined
   const winterGrounds = new Map<WinterJunction,T.Group>()
   let curbStreet: T.Group | undefined
+  let busStopWorld: ReturnType<typeof busStopScene> | undefined
   let stationStreet: T.Group | undefined
   const practiceLayouts = new Map<string, T.Group>()
   let roundGround: T.Group | undefined
@@ -783,6 +825,17 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         hip.rotation.x = side * stride * 0.38
         shoulder.rotation.x = -side * stride * 0.34
       }
+    } else if (state.world === 'bus-stop') {
+      if (!busStopWorld) {
+        busStopWorld = busStopScene()
+        scene.add(busStopWorld.ground)
+      }
+      const {bus} = busStopWorld
+      bus.group.position.set(state.busX,0,state.busZ)
+      bus.group.rotation.y = -state.busHeading
+      const flashing = state.tick % 40 < 20
+      bus.indicators[0].visible = flashing && (state.phase === 'indicating' || state.phase === 'leaving')
+      bus.indicators[1].visible = flashing && state.phase === 'arriving'
     } else if (state.world === 'lane-change') {
       if (!stationStreet) {
         stationStreet = makeWorld(laneChangeRoad)
@@ -813,6 +866,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     }
     for (const [key, ground] of practiceLayouts) ground.visible = key === layoutKey
     if (curbStreet) curbStreet.visible = state.world === 'departure'
+    if (busStopWorld) busStopWorld.ground.visible = state.world === 'bus-stop'
     if (stationStreet) stationStreet.visible = state.world === 'lane-change'
     const blink = state.tick % 40 < 20
     lamps[0].visible = blink && state.signal === 'left'
@@ -836,14 +890,14 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       camera.fov = 51
       camera.up.set(0, 0, -1)
       const centerZ = state.world === 'school' ? state.z - 7 : state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
-      const point = state.world === 'lane-change' ? state : state.world === 'night-road' ? {x:state.x,z:state.z-14} :
+      const point = state.world === 'lane-change' || state.world === 'bus-stop' ? state : state.world === 'night-road' ? {x:state.x,z:state.z-14} :
         state.world === 'exam-road' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
       camera.position.set(point.x, Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), point.z)
       camera.lookAt(point.x, 0, point.z)
     } else {
       camera.fov = 44
       const distance = Math.max(1, 1.45 / camera.aspect)
-      const centerZ = state.world === 'lane-change' ? state.z-6 : state.world === 'night-road' ? state.z-20 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
+      const centerZ = state.world === 'lane-change' || state.world === 'bus-stop' ? state.z-6 : state.world === 'night-road' ? state.z-20 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
       const centerX = cornering ? -5 : 6
       camera.position.set(centerX + 30 * distance, 34 * distance, centerZ + 37 * distance)
       camera.lookAt(centerX, 0.6, centerZ)

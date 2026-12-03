@@ -1,0 +1,94 @@
+{
+  "formatVersion": 1,
+  "map": {
+    "id": "koivula-bus-stop",
+    "street": "Torikatu",
+    "roadHalfWidth": 3.8,
+    "pavementWidth": 2.4,
+    "southZ": 160,
+    "northZ": -160,
+    "limit": 40,
+    "bay": {
+      "width": 3.6,
+      "nearZ": -38,
+      "farZ": 52
+    },
+    "stopZ": 0,
+    "turnDistance": 26
+  },
+  "weather": "summer-dry",
+  "seed": 85,
+  "spawn": {
+    "x": 1.9,
+    "z": 45,
+    "speed": 8
+  },
+  "triggers": {
+    "finishZ": -45,
+    "timeLimitSeconds": 60
+  },
+  "scenarios": {
+    "arrival": {
+      "id": "koivula-bus-arrival",
+      "title": "Bussi saapuu pysäkille",
+      "brief": "Linja 11 hidastaa ja näyttää oikeaa vilkkua. Aja bussin perässä ja jatka pysäkin ohi, kun oma kaista on vapaa.",
+      "traffic": [
+        {
+          "kind": "bus",
+          "z": 38,
+          "speed": 7,
+          "dwellSeconds": 20
+        }
+      ],
+      "startZ": 65,
+      "goals": {
+        "Liikennetilanteiden ennakointi ja hallinta": "Sovitit nopeuden bussin liikkeeseen.",
+        "Muiden huomioiminen": "Jätit bussille tilaa pysäkin kohdalla."
+      }
+    },
+    "departure": {
+      "id": "koivula-bus-departure",
+      "title": "Bussi lähtee pysäkiltä",
+      "brief": "Lähesty Torikadun pysäkkiä. Seuraa bussin vasenta vilkkua ja anna sen lähteä turvallisesti kaistallesi. Jatka sopivalla etäisyydellä.",
+      "traffic": [
+        {
+          "kind": "bus",
+          "z": 0,
+          "speed": 0,
+          "dwellSeconds": 1.4
+        }
+      ],
+      "startZ": 45,
+      "goals": {
+        "Liikennetilanteiden ennakointi ja hallinta": "Sovitit nopeuden bussin liikkeeseen.",
+        "Muiden huomioiminen": "Jätit bussille tilaa pysäkin kohdalla."
+      }
+    }
+  },
+  "source": "Tieliikennelaki 729/2018, 20 ja 26 §",
+  "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729?language=fin",
+  "sourceChecked": "2026-12-03",
+  "rules": {
+    "yield": {
+      "title": "Et antanut pysäkiltä lähtevälle bussille tilaa",
+      "tip": "Hidasta vasemman vilkun näkyessä ja anna bussin lähteä pysäkiltä.",
+      "area": "Muiden huomioiminen",
+      "severity": "vakava virhe",
+      "section": "26 §"
+    },
+    "distance": {
+      "title": "Etäisyys bussiin jäi lyhyeksi",
+      "tip": "Kevennä kaasua ajoissa ja jätä bussin taakse jarrutusvaraa.",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "severity": "virhe",
+      "section": "20 § ja harjoituksen turvavälitavoite"
+    },
+    "contact": {
+      "title": "Osuma linja-autoon",
+      "tip": "Sovita nopeus edellä ajavan liikkeeseen ja pysähdy tarvittaessa.",
+      "area": "Muiden huomioiminen",
+      "severity": "vaaratilanne",
+      "section": "20 §"
+    }
+  }
+}

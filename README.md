@@ -38,7 +38,7 @@ Suojatieharjoituksessa opettaja kertoo, jos sivuutat jalankulkijan vaarallisen l
 
 Valitse harjoitusvalikossa aihe **Jarrutusharjoitus**, haluamasi tienpinta ja lähtönopeus 20, 30 tai 50 km/h. Ajopalautteessa **Pysähtymismatka eri keleillä** näyttää, kuinka pitkälle auto ehtii sekunnin reaktioaikana ja sen jälkeisessä jarrutuksessa. Vertailu alkaa omasta jarrutusnopeudestasi. Vaihda vertailunopeutta nähdäksesi vaikutuksen kaikilla neljällä pinnalla.
 
-Avaa harjoitusvalikosta **Liikennemerkit**. Kirjastossa on 44 merkkikuvaa, joita voi selata merkkiryhmittäin. Harjoitusten ja koeajon tienvarsimerkit käyttävät samoja kuvia. Tienvarsilla tarvittavat kuvat toimitetaan pelin mukana, jotta niitä voi näyttää myös verkkoyhteyden katkettua. Muut merkkikuvat ladataan kirjastoa avattaessa. Kuvat ovat Väyläviraston julkaisemaa CC0-aineistoa. Mukana ovat merkkien alkuperäiset vektoripolut ilman piirto-ohjelman metatietoja. [Lähdekokoelma](https://github.com/finnishtransportagency/liikennemerkit/tree/35be7a6593e70c8ed5f4e3ef54372d69a3fef558/collections/new_signs) · [Käyttöehdot](src/art/signs/CC0.txt)
+Avaa harjoitusvalikosta **Liikennemerkit**. Kirjastossa on 45 merkkikuvaa, joita voi selata merkkiryhmittäin. Harjoitusten ja koeajon tienvarsimerkit käyttävät samoja kuvia. Tienvarsilla tarvittavat kuvat toimitetaan pelin mukana, jotta niitä voi näyttää myös verkkoyhteyden katkettua. Muut merkkikuvat ladataan kirjastoa avattaessa. Kuvat ovat Väyläviraston julkaisemaa CC0-aineistoa. Mukana ovat merkkien alkuperäiset vektoripolut ilman piirto-ohjelman metatietoja. [Lähdekokoelma](https://github.com/finnishtransportagency/liikennemerkit/tree/35be7a6593e70c8ed5f4e3ef54372d69a3fef558/collections/new_signs) · [Käyttöehdot](src/art/signs/CC0.txt)
 
 Valitse **Ilmoita virheestä** tai ajopalautteessa **Ilmoita palautteen virheestä**. Kohdista ilmoitus ajohetkeen tai tapahtumaan ja kuvaile, mitä odotit. Voit avata luonnoksen projektin GitHub Issues -lomakkeelle tarkistettavaksi ja julkaistavaksi. **Lataa raportti** tallentaa JSON-tiedoston, jonka voit liittää ilmoitukseen. Se sisältää valitun ajon pakatut ohjaussyötteet, simulaation siemenen, peliversion ja ajohetken. Kehittäjä voi toistaa tilanteen kutsuilla `unpackReplay(raportti.replay)` ja `reconstruct(tallenne)[raportti.tick]`.
 
@@ -95,6 +95,8 @@ Valitse **Liikennevaloharjoitus** ja aja Koivukadun risteykseen joko punaista ta
 Opetuspolun **Tunti 9 · Liikennevalot ja ryhmittyminen** avautuu tunnin 8 jälkeen. Kolmannessa tehtävässä käännyt itse vasemmalle Lehmustielle. Vastaantulijoilla ja sivukadulla on omat valovuoronsa. Tarkista peili ja katve, näytä vasenta vilkkua ja seuraa oman kääntymissuuntasi nuolivaloa. Voit ajaa tehtävän myös harjoitusvalikosta nimellä **Vasen käännös nuolivalolla**. [Tieliikennelaki, liite 2, kohta 4](https://www.finlex.fi/fi/lainsaadanto/2018/729)
 
 **Tunti 10 · Kaistanvaihto keskustassa** vie yksisuuntaiselle Asemakadulle. Ensimmäisessä ajossa vasenta kaistaa lähestyy nopeampi auto. Toisessa auto on oikean katveen tuntumassa. Tarkista vaihtosuunnan sivupeili ja katve, näytä vilkkua, valitse väli ja ohjaa auto tavoitekaistalle ennen vihreitä maalipylväitä. Harjoitus hyväksyy enintään viisi sekuntia ennen siirtymistä tehdyt havainnot ja odottaa vähintään puolen sekunnin ennakkoa suuntamerkiltä. Nämä ajat ovat pelin harjoitusarvoja. Uusinnasta näet havaintosi ja auton sijainnin mahdollisen virheen hetkellä. [Tieliikennelaki, 20, 35 ja 48 §](https://www.finlex.fi/fi/lainsaadanto/2018/729)
+
+**Tunti 11 · Bussit ja pysäkit** sisältää kaksi ajoa Torikadulla. Seuraa ensimmäisessä bussin oikeaa vilkkua ja hidastumista pysäkille. Toisessa pysäkillä oleva bussi näyttää vasenta vilkkua ja lähtee liikkeelle, kun sillä on tilaa. Säädä nopeutta kaasulla ja jarrulla. Auto seuraa omaa kaistaansa. Uusinnasta voit tarkistaa bussin vilkun, ajolinjan ja oman etäisyytesi tapahtumahetkellä. [Tieliikennelaki, 20 ja 26 §](https://www.finlex.fi/fi/lainsaadanto/2018/729?language=fin)
 
 Koivukadun vasemmassa ja oikeassa käännöksessä ajokaistanuoli (M1) osoittaa poistumissuunnan. Sulkuviiva (K3) on kuljettajan puolella katkoviivaa ja päättyy ennen risteystä. Uusintaversio 7 näyttää lähestymiskaistan merkinnät ja tallentaa erikseen sulkuviivan päälle ajon ja nuolen vastaisen poistumisen. Aiemmat käännösuusinnat käyttävät alkuperäistä tiemerkintää ja arviointia. [Tieliikennelaki, liitteet 4.1 ja 4.3](https://www.finlex.fi/fi/lainsaadanto/2018/729)
 
@@ -220,6 +222,7 @@ playwright-cli run-code --filename tests/browser-priority-road.js
 playwright-cli run-code --filename tests/browser-traffic-lights.js
 playwright-cli run-code --filename tests/browser-protected-left.js
 playwright-cli run-code --filename tests/browser-lane-change.js
+playwright-cli run-code --filename tests/browser-bus-stop.js
 playwright-cli run-code --filename tests/browser-junction-flow.js
 playwright-cli run-code --filename tests/browser-turn-markings.js
 playwright-cli run-code --filename tests/browser-school-zone.js

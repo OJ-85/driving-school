@@ -10,5 +10,11 @@
     "goal": "Havainnoi viereisen kaistan liikennettä, näytä vilkkua ja sovita sivuttaissiirtymä vapaaseen väliin.",
     "summary": "Vaihdoit kaistaa molempiin suuntiin, tarkistit vaihtosuunnan peilin ja katveen kummallakin ajolla ja annoit viereisen auton jatkaa esteettä.",
     "tasks": ["koivula-lane-change-left", "koivula-lane-change-right"]
+  },
+  {
+    "number": 11, "title": "Bussit ja pysäkit",
+    "goal": "Tunnista bussin aikeet ja sovita nopeutesi pysäkille saapuvan tai sieltä lähtevän bussin liikkeeseen.",
+    "summary": "Säilytit välin pysäkille saapuvaan bussiin ja annoit vilkuttavalle bussille tilaa liittyä liikenteeseen.",
+    "tasks": ["koivula-bus-arrival", "koivula-bus-departure"]
   }
 ]
