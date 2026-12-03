@@ -41,10 +41,12 @@ export function theoryRound(passed: ReadonlySet<string>, {
   const selected = [0,1].flatMap(i => shuffled(decks.flatMap(deck => deck[i] ? [deck[i]] : []),random))
   // Fill a missing format's places with eligible cards instead of showing an upcoming review early.
   if (selected.length < 6) selected.push(...eligible.filter(q => !selected.includes(q)).slice(0,6-selected.length))
-  return selected.map(question => {
-    const indices = answers(question).map((_,i) => i)
-    return {question,order:question.kind === 'picture' ? indices : shuffled(indices,random)}
-  })
+  return selected.map(question => theoryItem(question,random))
+}
+
+export function theoryItem(question: TheoryQuestion, random: () => number): TheoryItem {
+  const indices = answers(question).map((_,i) => i)
+  return {question,order:question.kind === 'picture' ? indices : shuffled(indices,random)}
 }
 
 export function submitTheory(item: TheoryItem, answer: number) {

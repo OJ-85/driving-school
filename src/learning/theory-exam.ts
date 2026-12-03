@@ -1,0 +1,55 @@
+import { theoryBank, type TheoryKind } from '../content/theory'
+import { answers, theoryItem, theoryKinds, type TheoryItem } from './theory'
+import { shuffled } from './shuffle'
+
+export const theoryExamKey = 'ajovuoro.theory-exam.v1'
+export const examMinutes = 30
+export const sections: Record<TheoryKind,{count:number,minimum:number}> = {
+  text:{count:15,minimum:11}, picture:{count:50,minimum:43}, risk:{count:5,minimum:4},
+}
+export interface TheoryExam {
+  ended?: 'expired' | 'submitted'
+  items: TheoryItem[]
+  deadline: number
+  index: number
+}
+export function newTheoryExam(now: number, random = Math.random): TheoryExam {
+  const items = theoryKinds.flatMap(kind => {
+    const pool = theoryBank.filter(q => q.kind === kind)
+    const {count} = sections[kind]
+    if (pool.length < count) throw Error('Kysymyksiä ei ole tarpeeksi.')
+    return shuffled(pool,random).slice(0,count).map(q => theoryItem(q,random))
+  })
+  return {items,deadline:now + examMinutes*60000,index:0}
+}
+export function gradeTheoryExam(items: TheoryItem[]) {
+  return theoryKinds.map(kind => {
+    const correct = items.filter(item => item.question.kind === kind && item.answer === item.question.correct).length
+    return {kind,correct,...sections[kind],passed:correct >= sections[kind].minimum}
+  })
+}
+export function packTheoryExam({items,deadline,index,ended}: TheoryExam) {
+  return JSON.stringify({deadline,index,ended,items:items.map(({question,order,answer}) => ({id:question.id,order,answer}))})
+}
+export function readTheoryExam(raw: string | null): TheoryExam | undefined {
+  if (!raw) return
+  try {
+    const record = JSON.parse(raw)
+    const slots = theoryKinds.flatMap(kind => Array<TheoryKind>(sections[kind].count).fill(kind))
+    if (!Array.isArray(record.items) || record.items.length !== slots.length || !Number.isSafeInteger(record.deadline)
+      || !Number.isInteger(record.index) || record.index < 0 || record.index >= slots.length) return
+    const seen = new Set<string>(), items: TheoryItem[] = []
+    for (const [i,row] of record.items.entries()) {
+      const question = theoryBank.find(q => q.id === row.id)
+      if (!question || question.kind !== slots[i] || seen.has(row.id)) return
+      const count = answers(question).length
+      if (!Array.isArray(row.order) || row.order.length !== count || new Set(row.order).size !== count ||
+        !row.order.every((v: number) => Number.isInteger(v) && v >= 0 && v < count) ||
+        (row.answer !== undefined && !row.order.includes(row.answer))) return
+      seen.add(row.id)
+      items.push({question,order:row.order,answer:row.answer})
+    }
+    if (record.ended !== undefined && record.ended !== 'submitted' && record.ended !== 'expired') return
+    return {items,deadline:record.deadline,index:record.index,...(record.ended && {ended:record.ended})}
+  } catch { return }
+}

@@ -1,3 +1,4 @@
+import { theoryExamKey } from '../learning/theory-exam'
 import { preferenceKeys } from '../controls/storage-keys'
 import { clearProgress, exportProgress } from '../learning/progress'
 
@@ -32,7 +33,12 @@ export function setupDataControls() {
       })
     }
   } catch { /* The controls also work with session storage disabled. */ }
-  if (reset) reset.onmessage = event => { if (event.data === 'reload') location.reload() }
+  function clearExamDraft() {
+    try { sessionStorage.removeItem(theoryExamKey) } catch { /* No tab storage available. */ }
+  }
+  if (reset) reset.onmessage = event => {
+    if (event.data === 'reload') { clearExamDraft(); location.reload() }
+  }
   function busy(value: boolean) { download.disabled = erase.disabled = value }
 
   download.addEventListener('click', async () => {
@@ -65,6 +71,7 @@ export function setupDataControls() {
     try {
       for (const key of Object.values(preferenceKeys)) localStorage.removeItem(key)
     } catch { message = 'Edistyminen poistettiin. Asetusten poisto jäi kesken. Tarkista selaimen tallennusoikeus ja yritä uudelleen.' }
+    clearExamDraft()
     reset?.postMessage('reload')
     try { sessionStorage.setItem(receipt, message) }
     catch { window.alert(message) }

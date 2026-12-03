@@ -106,6 +106,7 @@
         <p id="filter-count" role="status"></p>
         <button id="open-signs" type="button" class="secondary" aria-haspopup="dialog">Liikennemerkit</button>
         <button id="open-clips" type="button" class="secondary" aria-controls="clip-panel">Riskiklipit</button>
+        <button id="open-theory-exam" type="button" class="secondary" aria-controls="theory-exam-panel">Teorian harjoituskoe</button>
         <button id="open-theory" type="button" class="secondary" aria-controls="theory-panel">Teoriaharjoitus</button>
       </div>
       <div class="section-label"><b aria-hidden="true"></b><span id="stage">Risteysharjoitus</span></div>
@@ -275,10 +276,12 @@
     <aside id="theory-panel" aria-label="Teoriaharjoitus" hidden>
       <p id="theory-counter"></p>
       <h1 id="theory-question" tabindex="-1">Teoriaharjoitus</h1>
-      <div id="theory-picture" hidden></div>
-      <details id="theory-description" hidden><summary>Tilanteen sanallinen kuvaus</summary><p></p></details>
-      <p id="theory-media-status" role="status" hidden></p>
-      <button id="theory-play" type="button" class="secondary" hidden>Toista tilanne</button>
+      <div id="theory-media">
+        <div id="theory-picture" hidden></div>
+        <details id="theory-description" hidden><summary>Tilanteen sanallinen kuvaus</summary><p></p></details>
+        <p id="theory-media-status" role="status" hidden></p>
+        <button id="theory-play" type="button" class="secondary" hidden>Toista tilanne</button>
+      </div>
       <form id="theory-form" hidden>
         <fieldset id="theory-answers"><legend>Valitse yksi vastaus</legend></fieldset>
         <button id="theory-submit" type="submit" disabled>Tarkista vastaus</button>
@@ -302,6 +305,41 @@
         <button id="theory-leave" type="button" class="secondary">Palaa harjoitusvalintaan</button>
       </div>
       <p id="theory-storage" role="status" hidden>Edistymistä ei voitu tallentaa tai lukea selaimesta.</p>
+    </aside>
+    <aside id="theory-exam-panel" aria-label="B-luokan teorian harjoituskoe" hidden>
+      <p id="te-counter" hidden></p>
+      <p id="te-clock" role="timer" aria-label="Aikaa jäljellä" hidden></p>
+      <h1 id="te-title" tabindex="-1">B-luokan teorian harjoituskoe</h1>
+      <div id="te-intro">
+        <p>Vastausaika on 30 minuuttia. Voit vaihtaa vastauksiasi palautukseen asti. Ajan päättyessä koe palautuu automaattisesti.</p>
+        <p>Hyväksytty tulos edellyttää vähintään 11/15 monivalintavastausta, 43/50 kuvavastausta ja 4/5 riskivastausta oikein. <a href="https://www.traficom.fi/fi/autoilijat/ajokortit/kuljettajantutkinto" target="_blank" rel="noopener">Traficomin arviointiperusteet</a></p>
+        <button id="te-start" type="button">Aloita harjoituskoe</button>
+      </div>
+      <div id="te-questions" hidden>
+        <div id="te-media"></div>
+        <fieldset id="te-answers"><legend>Valitse yksi vastaus</legend></fieldset>
+        <div class="sign-actions">
+          <button type="button" id="te-prev" class="secondary">Edellinen kysymys</button>
+          <button type="button" id="te-next">Seuraava kysymys</button>
+        </div>
+        <label for="te-jump">Siirry kysymykseen</label>
+        <select id="te-jump"></select>
+        <button id="te-finish" type="button" class="secondary">Tarkista ja palauta</button>
+      </div>
+      <div id="te-confirm" hidden>
+        <p id="te-count"></p>
+        <div class="sign-actions">
+          <button id="te-back" type="button" class="secondary">Palaa vastauksiin</button>
+          <button id="te-submit" type="button">Palauta koe</button>
+        </div>
+      </div>
+      <div id="te-result" hidden>
+        <p id="te-end-reason"></p><ul id="te-scores"></ul>
+        <details id="te-mistakes"><summary>Tarkastele virheitä ja vastaamatta jääneitä</summary><ol></ol></details>
+        <button id="te-again" type="button">Uusi harjoituskoe</button>
+      </div>
+      <p id="te-storage" role="status" hidden></p>
+      <button type="button" id="te-leave" class="secondary">Palaa harjoitusvalintaan</button>
     </aside>
     <aside id="clip-panel" aria-labelledby="clip-title" hidden>
       <h1 id="clip-title">Riskiklipit</h1>

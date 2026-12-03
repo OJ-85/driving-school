@@ -12,14 +12,17 @@ header{height:4.5rem;background:#172d29;color:#f7f7ed;display:flex;align-items:c
 #settings,#history,#issue-dialog,#sign-library{width:min(52rem,94vw);max-height:88svh;padding:clamp(1rem,3vw,2.2rem);border:1px solid #9faea1;border-radius:.75rem;background:#f6f7f1;color:#172d29}
 #settings::backdrop,#history::backdrop,#issue-dialog::backdrop,#sign-library::backdrop{background:#10241dcc}
 #settings,#issue-dialog{width:min(36rem,94vw)}
-#open-signs,#open-clips,#open-theory{margin-top:.55rem;font-size:.88rem}
+#open-signs,#open-clips,#open-theory,#open-theory-exam{margin-top:.55rem;font-size:.88rem}
 body.theory-text .viewport{display:none}
 body.theory-text main{display:block}
-body.theory-text #theory-panel{max-width:48rem;margin:auto}
-#theory-question{font-size:clamp(1.35rem,2.4vw,2.2rem);line-height:1.2;margin:.5rem 0 1rem}
-#theory-counter{color:#466053;font-size:.95rem;margin:0}
+body.theory-text :is(#theory-panel,#theory-exam-panel){max-width:48rem;margin:auto}
+#theory-question,#te-title{font-size:clamp(1.35rem,2.4vw,2.2rem);line-height:1.2;margin:.5rem 0 1rem}
+#theory-counter,#te-counter{color:#466053;font-size:.95rem;margin:0}
 #theory-form,#theory-description,#theory-play{margin:.5rem 0}
 #theory-picture img{display:block;width:100%;height:auto;border-radius:.4rem}
+#te-clock{margin:.25rem 0;font-weight:650;font-variant-numeric:tabular-nums}
+#te-questions .sign-actions,#te-finish,#te-leave,#te-again{margin:.75rem 0}
+#te-mistakes li{margin:.75rem 0}
 #theory-submit{margin-top:.8rem}
 #theory-feedback h2{font-size:1.2rem;line-height:1.35}
 #theory-description summary{cursor:pointer}
@@ -42,12 +45,12 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #sign-answer-form{display:grid;grid-template-columns:minmax(7rem,1fr) 2fr;gap:1rem}
 #sign-picture{display:grid;place-items:center;min-height:8rem;background:#fff;border:1px solid #c5d0c6;border-radius:.5rem}
 #sign-picture img{width:min(9rem,85%);height:9rem;object-fit:contain}
-:is(#sign-answers,#theory-answers){min-width:0;margin:0;padding:0;border:0}
-:is(#sign-answers,#theory-answers) legend{font-weight:600;margin-bottom:.45rem}
-:is(#sign-answers,#theory-answers) label{display:flex;align-items:center;gap:.65rem;min-height:2.75rem;margin:.25rem 0;padding:.4rem .65rem;border:1px solid #94a89c;border-radius:.4rem;line-height:1.35;cursor:pointer}
-:is(#sign-answers,#theory-answers) input{width:1rem;height:1rem;flex:none;margin:0;accent-color:#214c3f}
-:is(#sign-answers,#theory-answers) label:has(:checked){outline:2px solid #315f48;outline-offset:-2px}
-:is(#sign-answers,#theory-answers) label.correct{background:#dcebdd}
+:is(#sign-answers,#theory-answers,#te-answers){min-width:0;margin:0;padding:0;border:0}
+:is(#sign-answers,#theory-answers,#te-answers) legend{font-weight:600;margin-bottom:.45rem}
+:is(#sign-answers,#theory-answers,#te-answers) label{display:flex;align-items:center;gap:.65rem;min-height:2.75rem;margin:.25rem 0;padding:.4rem .65rem;border:1px solid #94a89c;border-radius:.4rem;line-height:1.35;cursor:pointer}
+:is(#sign-answers,#theory-answers,#te-answers) input{width:1rem;height:1rem;flex:none;margin:0;accent-color:#214c3f}
+:is(#sign-answers,#theory-answers,#te-answers) label:has(:checked){outline:2px solid #315f48;outline-offset:-2px}
+:is(#sign-answers,#theory-answers,#te-answers) label.correct{background:#dcebdd}
 #sign-submit{grid-column:2}
 #sign-feedback{border-top:1px solid #b9c9bc;margin-top:1rem;padding-top:1rem}
 #sign-verdict{margin:0;font-size:1.05rem}

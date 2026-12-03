@@ -93,23 +93,31 @@ export async function readTheoryProgress() {
 }
 
 export async function saveTheoryAnswer(id: string, correct: boolean, day: number) {
+  const results = await saveTheoryAnswers([{id,correct}],day)
+  return results.get(id)
+}
+
+export async function saveTheoryAnswers(entries: {id:string,correct:boolean}[], day: number) {
   const db = await openProgress()
   try {
-    return await new Promise<TheoryReview | undefined>((resolve,reject) => {
+    return await new Promise<Map<string,TheoryReview | undefined>>((resolve,reject) => {
       const tx = db.transaction([store,theoryReviews],'readwrite')
       const queue = tx.objectStore(theoryReviews)
-      const prior: IDBRequest<TheoryReview | undefined> = queue.get(id)
-      let next: TheoryReview | undefined
-      tx.oncomplete = () => resolve(next)
+      const results = new Map<string,TheoryReview | undefined>()
+      tx.oncomplete = () => resolve(results)
       tx.onabort = () => reject(tx.error)
-      prior.onsuccess = () => {
-        // Read within the write transaction so two tabs cannot advance the same due review twice.
-        next = nextTheoryReview(id,prior.result,correct,day)
-        if (next !== prior.result) {
-          if (next) queue.put(next)
-          else queue.delete(id)
+      for (const {id,correct} of entries) {
+        const prior: IDBRequest<TheoryReview | undefined> = queue.get(id)
+        prior.onsuccess = () => {
+          // A single write transaction keeps review dates consistent across tabs.
+          const next = nextTheoryReview(id,prior.result,correct,day)
+          results.set(id,next)
+          if (next !== prior.result) {
+            if (next) queue.put(next)
+            else queue.delete(id)
+          }
+          if (correct) tx.objectStore(store).put(true,theoryPassKey(id))
         }
-        if (correct) tx.objectStore(store).put(true,theoryPassKey(id))
       }
     })
   } finally { db.close() }
