@@ -16,6 +16,8 @@ Anna viidelle ajokorttia suorittavalle sama risteystehtävä. Anna kunkin ajaa j
 
 ### MVP:n seuraavat viipaleet
 
+**Teoriavirheiden välikertaus (14.9).** Väärin vastattu kysymys palaa seuraavana paikallisena kalenteripäivänä. Oikein muistettu erääntynyt kysymys palaa kolmen ja sen jälkeen seitsemän päivän kuluttua. Kolmas oikea vastaus erääntyneeseen kertaukseen päättää sarjan. Virhe aloittaa sarjan uudelleen. Välitön kertaus säilyttää tulevan kertauspäivän. Kysymystyypin vanhin erääntynyt kertaus on valinnassa etusijalla. Selain säilyttää kalenterin sekä aikaisemmat ajo-, koe- ja oppituntitiedot.
+
 **Nopeus, pysähtyminen, pito ja näkyvyys (osa 14.2 ja 14.6).** Pankkiin lisättiin 40 monivalintaa. Laskutehtävissä erotetaan reaktio- ja jarrutusmatka, ja vertailumallin lähde avautuu palautteesta. Kelitehtävät ohjaavat kuivan, märän, lumen ja jään rataharjoituksiin. Valokysymyksistä pääsee hämärän suojatielle tai pimeän maantien kohtaamiseen. Yhteensä 79 monivalintaa 300:sta. Asiantuntijatarkistus on avoin.
 
 **Risteysten ja suojateiden monivalinnat (osa 14.2 ja 14.6).** Pankkiin lisättiin 36 kirjoitettua kysymystä väistämisjärjestyksestä, ryhmittymisestä, kiertoliittymistä ja suojaamattomien tienkäyttäjien kohtaamisesta. Jokaisella on kolme vastausvaihtoehtoa, perustelu, pykälä- tai merkkiviite ja ajoharjoitus. Pankissa on nyt 39 monivalintaa tavoitellusta 300:sta. Liikenneopettajan tarkistus on avoin.

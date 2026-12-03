@@ -6,7 +6,9 @@ Teoriaharjoituksessa voit harjoitella esimerkiksi pysähtymispaikan valintaa STO
 
 Väärän teoriavastauksen palautteesta voit avata aiheeseen liittyvän ajoharjoituksen. Kun palaat harjoitusvalintaan, **Jatka teoriaharjoitusta** vie takaisin saman kysymyksen palautteeseen. Kierros säilyy ajoharjoituksen ajan samassa välilehdessä.
 
-Avaa **Teoriaharjoitus** ja vastaa kuuteen kysymykseen. Mukana on kaksi monivalintaa, kaksi kyllä/ei-väittämää pelimaailman kuvista ja kaksi toistettavaa riskitilannetta. Jokaisesta vastauksesta saa selityksen ja lakiviitteen. Kierroksen lopussa näet tuloksen kysymystyypeittäin ja voit kerrata väärin vastatut.
+Avaa **Teoriaharjoitus**. Tavallisessa kuuden kysymyksen kierroksessa on kaksi monivalintaa, kaksi kyllä/ei-väittämää ja kaksi riskitilannetta. Jos jonkin tyypin kysymykset odottavat välikertausta, vapaat paikat täytetään muiden tyyppien kysymyksillä. Jokaisesta vastauksesta saa selityksen ja lakiviitteen.
+
+Väärä vastaus palaa tavalliseen harjoitteluun seuraavana päivänä. Oikea vastaus välikertauksessa siirtää seuraavan kertauksen kolmen ja sitten seitsemän päivän päähän. Kolmas onnistunut välikertaus päättää sarjan. Voit myös kerrata virheet heti kierroksen lopussa. Alkuperäinen kertauspäivä säilyy, kun korjaat vastauksen etuajassa.
 
 Avaa **Liikennemerkit**, valitse merkkiryhmä ja paina **Harjoittele merkkejä**. Kierroksella tunnistat enintään kahdeksan merkkiä. Saat vastauksesta selityksen ja lakiviitteen. Tuloksista pääset kertaamaan väärin vastatut. Selain muistaa oikein tunnistetut merkit, ja seuraava kierros suosii jäljellä olevia.
 
@@ -190,6 +192,7 @@ playwright-cli run-code --filename tests/browser-roundabout-navigation.js
 playwright-cli run-code --filename tests/browser-traffic-signs.js
 playwright-cli run-code --filename tests/browser-sign-practice.js
 playwright-cli run-code --filename tests/browser-theory.js
+playwright-cli run-code --filename tests/browser-theory-review.js
 playwright-cli run-code --filename tests/browser-narrow-street.js
 playwright-cli run-code --filename tests/browser-signed-meetings.js
 playwright-cli run-code --filename tests/browser-priority-road.js

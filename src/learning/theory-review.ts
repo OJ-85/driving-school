@@ -1,0 +1,26 @@
+export interface TheoryReview {
+  id: string
+  dueDay: number
+  step: number
+}
+
+const dayMs = 86_400_000
+const intervals = [1,3,7]
+export const theoryPassKey = (id: string) => 'teoria/' + id
+
+// Encode local calendar dates as whole days, including across daylight-saving changes.
+export function reviewDay(date = new Date()) {
+  return Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()) / dayMs
+}
+
+export function reviewDateLabel(day: number) {
+  return new Date(day*dayMs).toLocaleDateString('fi-FI',{timeZone:'UTC'})
+}
+
+export function nextTheoryReview(id: string, previous: TheoryReview | undefined, correct: boolean, day: number): TheoryReview | undefined {
+  if (!correct) return {id,step:0,dueDay:day+intervals[0]}
+  if (!previous || day < previous.dueDay) return previous
+  const step = previous.step+1
+  if (step === intervals.length) return undefined
+  return {id,step,dueDay:day+intervals[step]}
+}

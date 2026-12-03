@@ -1,7 +1,8 @@
 import { kindNames, theoryBank, theoryLaw, type TheoryQuestion } from '../content/theory'
 import { clipFrames, hazardClips } from '../learning/hazard-clips'
-import { readProgress, savePassedTask } from '../learning/progress'
-import { answers, recommendedTheoryDrive, submitTheory, theoryKinds, theoryPassKey, theoryRound, type TheoryItem } from '../learning/theory'
+import { readTheoryProgress, saveTheoryAnswer } from '../learning/progress'
+import { answers, recommendedTheoryDrive, submitTheory, theoryKinds, theoryRound, type TheoryItem } from '../learning/theory'
+import { nextTheoryReview, reviewDay, reviewDateLabel, theoryPassKey, type TheoryReview } from '../learning/theory-review'
 import { prepareCollisions } from '../sim/collisions'
 import { needsCollisionEngine, supportedReplayVersion, type Session } from '../sim/replay'
 import { HZ } from '../sim/vehicle'
@@ -16,7 +17,9 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   const form = el('theory-form') as HTMLFormElement, options = el('theory-answers') as HTMLFieldSetElement
   const play = button('theory-play'), submit = button('theory-submit'), next = button('theory-next')
   const again = button('theory-new'), repeat = button('theory-repeat'), scores = el('theory-scores')
-  const mediaStatus = el('theory-media-status'), passed = new Set<string>()
+  const mediaStatus = el('theory-media-status'), summary = el('theory-review-summary')
+  let passed = new Set<string>(), reviews = new Map<string,TheoryReview>()
+  let saved = Promise.resolve(), unsaved = false
   const open = button('open-theory'), drive = button('theory-drive')
   let round: TheoryItem[] = [], index = 0, generation = 0
   let frames: Session[] = [], position = 0, version = 1, playing = false
@@ -61,8 +64,10 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     stopMedia()
     const {question,order} = round[index]
     form.hidden = false
-    feedback.hidden = next.hidden = repeat.hidden = again.hidden = scores.hidden = true
-    el('theory-counter').textContent = kindNames[question.kind] + ' · ' + (index+1) + '/' + round.length
+    feedback.hidden = next.hidden = repeat.hidden = again.hidden = scores.hidden = summary.hidden = true
+    const review = reviews.get(question.id)
+    const due = review && review.dueDay <= reviewDay()
+    el('theory-counter').textContent = kindNames[question.kind] + ' · ' + (index+1) + '/' + round.length + (due ? ' · Välikertaus' : '')
     heading.textContent = question.prompt
     const legend = options.querySelector('legend')!
     options.replaceChildren(legend,...order.map(i => {
@@ -79,12 +84,43 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     if (question.kind !== 'text') void scene(question)
     heading.focus()
   }
-  function begin(pool: TheoryQuestion[]) {
-    round = theoryRound(passed,pool)
-    index = 0
-    showQuestion()
+  function showSchedule() {
+    const day = reviewDay()
+    const active = theoryBank.flatMap(q => reviews.get(q.id) ?? [])
+    summary.hidden = !active.length
+    if (!active.length) return
+    const due = active.filter(review => review.dueDay <= day).length
+    summary.textContent = due ? 'Kerrattavissa nyt: ' + due + ' kpl.'
+      : 'Seuraava välikertaus ' + reviewDateLabel(Math.min(...active.map(review => review.dueDay))) + '.'
   }
-  open.addEventListener('click',async () => {
+  function begin(retryPool?: TheoryQuestion[]) {
+    round = theoryRound(passed,retryPool ? {pool:retryPool} : {reviews})
+    index = 0
+    if (round.length) { showQuestion(); return }
+    stopMedia()
+    form.hidden = feedback.hidden = next.hidden = repeat.hidden = scores.hidden = true
+    again.hidden = false
+    el('theory-counter').textContent = 'Välikertaus'
+    heading.textContent = 'Tämän päivän kysymykset on tehty'
+    showSchedule()
+    heading.focus()
+  }
+  async function freshRound() {
+    const request = ++generation
+    again.disabled = true
+    try {
+      await saved
+      if (!unsaved) {
+        const progress = await readTheoryProgress()
+        if (generation !== request) return
+        passed = progress.passed
+        reviews = progress.reviews
+      }
+    } catch { el('theory-storage').hidden = false }
+    finally { again.disabled = false }
+    if (generation === request) begin()
+  }
+  open.addEventListener('click',() => {
     panel.hidden = false
     el('drive-panel').hidden = true
     document.body.classList.add('clips-open','theory-text')
@@ -95,12 +131,9 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
       el('theory-verdict').focus()
       return
     }
-    const request = ++generation
     heading.textContent = 'Teoriaharjoitus'
     heading.focus()
-    try { for (const key of await readProgress()) passed.add(key) }
-    catch { el('theory-storage').hidden = false }
-    if (request === generation) begin(theoryBank)
+    void freshRound()
   })
   options.addEventListener('change',() => { submit.disabled = false })
   form.addEventListener('submit',event => {
@@ -108,11 +141,24 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     const item = round[index], selected = new FormData(form).get('theory-answer')
     if (!item || selected === null || !submitTheory(item,Number(selected))) return
     const {question} = item, correct = item.answer === question.correct
-    if (correct) {
-      const key = theoryPassKey(question.id)
-      passed.add(key)
-      void savePassedTask(key).catch(() => { el('theory-storage').hidden = false })
+    const day = reviewDay(), prior = reviews.get(question.id)
+    const showAnswerSchedule = (scheduled: TheoryReview | undefined) => {
+      if (scheduled) reviews.set(question.id,scheduled)
+      else reviews.delete(question.id)
+      const schedule = el('theory-schedule')
+      schedule.hidden = !scheduled && !prior
+      schedule.textContent = scheduled ? 'Seuraava välikertaus ' + reviewDateLabel(scheduled.dueDay) + '.'
+        : prior ? 'Välikertaus suoritettu.' : ''
     }
+    showAnswerSchedule(nextTheoryReview(question.id,prior,correct,day))
+    if (correct) passed.add(theoryPassKey(question.id))
+    saved = saved.then(async () => {
+      const committed = await saveTheoryAnswer(question.id,correct,day)
+      if (!unsaved && round[index] === item) showAnswerSchedule(committed)
+    }).catch(() => {
+      unsaved = true
+      el('theory-storage').hidden = false
+    })
     options.disabled = submit.hidden = true
     feedback.hidden = next.hidden = false
     el('theory-verdict').textContent = (correct ? 'Oikein. ' : 'Oikea vastaus on: ') + answers(question)[question.correct]
@@ -154,9 +200,10 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     heading.textContent = right(round) + '/' + round.length + ' oikein'
     el('theory-counter').textContent = 'Kierroksen tulos'
     repeat.hidden = right(round) === round.length
+    showSchedule()
     heading.focus()
   })
-  again.addEventListener('click',() => begin(theoryBank))
+  again.addEventListener('click',freshRound)
   repeat.addEventListener('click',() => begin(round.filter(item => item.answer !== item.question.correct).map(item => item.question)))
   function hidePanel() {
     stopMedia()
@@ -173,7 +220,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   })
   el('theory-leave').addEventListener('click',() => {
     hidePanel()
-    form.hidden = feedback.hidden = next.hidden = repeat.hidden = again.hidden = scores.hidden = true
+    form.hidden = feedback.hidden = next.hidden = repeat.hidden = again.hidden = scores.hidden = summary.hidden = true
     el('theory-counter').textContent = ''
     round = []
     open.textContent = 'Teoriaharjoitus'

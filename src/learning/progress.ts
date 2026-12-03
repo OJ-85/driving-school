@@ -1,13 +1,15 @@
 import type { DriveReport, SavedReplay } from './history'
 import type { ExamAttempt } from './exam'
+import { nextTheoryReview, theoryPassKey, type TheoryReview } from './theory-review'
 
 const store = 'passed-tasks'
 const reports = 'drive-reports'
 const replays = 'drive-replays'
 const exams = 'exam-attempts'
+const theoryReviews = 'theory-reviews'
 function openProgress(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('ajovuoro', 3)
+    const request = indexedDB.open('ajovuoro', 4)
     request.onupgradeneeded = event => {
       if (event.oldVersion < 1) request.result.createObjectStore(store)
       if (event.oldVersion < 2) {
@@ -15,6 +17,7 @@ function openProgress(): Promise<IDBDatabase> {
         request.result.createObjectStore(replays)
       }
       if (event.oldVersion < 3) request.result.createObjectStore(exams, { keyPath: 'id' })
+      if (event.oldVersion < 4) request.result.createObjectStore(theoryReviews, { keyPath: 'id' })
     }
     request.onerror = () => reject(request.error)
     request.onblocked = () => {
@@ -32,6 +35,45 @@ export async function readProgress(): Promise<Set<string>> {
       const request = db.transaction(store).objectStore(store).getAllKeys()
       request.onsuccess = () => resolve(new Set(request.result.filter((key): key is string => typeof key === 'string')))
       request.onerror = () => reject(request.error)
+    })
+  } finally { db.close() }
+}
+
+export async function readTheoryProgress() {
+  const db = await openProgress()
+  try {
+    return await new Promise<{passed:Set<string>, reviews:Map<string,TheoryReview>}>((resolve,reject) => {
+      const tx = db.transaction([store,theoryReviews])
+      const keys = tx.objectStore(store).getAllKeys()
+      const queue: IDBRequest<TheoryReview[]> = tx.objectStore(theoryReviews).getAll()
+      tx.oncomplete = () => resolve({
+        passed:new Set(keys.result.filter((key): key is string => typeof key === 'string')),
+        reviews:new Map(queue.result.map(review => [review.id,review])),
+      })
+      tx.onabort = () => reject(tx.error)
+    })
+  } finally { db.close() }
+}
+
+export async function saveTheoryAnswer(id: string, correct: boolean, day: number) {
+  const db = await openProgress()
+  try {
+    return await new Promise<TheoryReview | undefined>((resolve,reject) => {
+      const tx = db.transaction([store,theoryReviews],'readwrite')
+      const queue = tx.objectStore(theoryReviews)
+      const prior: IDBRequest<TheoryReview | undefined> = queue.get(id)
+      let next: TheoryReview | undefined
+      tx.oncomplete = () => resolve(next)
+      tx.onabort = () => reject(tx.error)
+      prior.onsuccess = () => {
+        // Read within the write transaction so two tabs cannot advance the same due review twice.
+        next = nextTheoryReview(id,prior.result,correct,day)
+        if (next !== prior.result) {
+          if (next) queue.put(next)
+          else queue.delete(id)
+        }
+        if (correct) tx.objectStore(store).put(true,theoryPassKey(id))
+      }
     })
   } finally { db.close() }
 }
