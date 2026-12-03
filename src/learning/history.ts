@@ -9,6 +9,7 @@ export interface DriveReport {
   scenarioId: string
   title: string
   lesson?: number
+  dailyDay?: number
   braking?: Pick<NonNullable<PracticeState['braking']>, 'entryKmh' | 'surface' | 'beforeBrake' | 'afterBrake'>
   ticks: number
   outcome: Exclude<Session['outcome'], 'driving'>

@@ -8,6 +8,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 | 2. Pelattava risteys | Suomenkielinen aloitus, kesäinen 3D-katu, kuljettajan kamera, sivuille katsominen, nopeusmittari ja uudelleenyritys (2.2, 3.1, 3.3, 4.6, 10.2, 16.5 osittain) | Aja risteyksen läpi selaimessa. Tarkista hallintalaitteet, tauko ja aloitus alusta. |
 | 3. Selittävä uusinta | Ajon syötteiden tallennus, kuljettajan ja yläkameran uusinta, aikaleima ja palaute lakiviitteineen (7.1, 8.3, 8.4, 8.6 osittain) | Toisto vastaa alkuperäistä myös syötteiden vaihtuessa. Selainpolku harjoituksesta palautteeseen ja uusintaan. |
 
+**Päivän haaste (10.8).** Suomen kalenteripäivä määrää harjoituksen ja siemenen. Kahdenkymmenen ajon kierros vuorottelee Suomi-paketin ympäristöjä. Ajohistoria säilyttää yritykset, uusinnat ja haasteen päivämäärän myös yön yli jatkuvasta ajosta. Haasteen tavoite on puhdas ajo alusta loppuun.
+
 **Harjoituspaketit hylkäyssyiden mukaan (10.6).** Skenaariovalikossa on yhdeksän kohdennettua pakettia. Hylätyn kokeen raportti ja historia avaavat harjoitukset itsearvioinnin jälkeen. Uudet koetulokset säilyttävät suosituksen, ja vanhoille tuloksille valitaan harjoitukset tallennetun perusteen ja osa-aluearvioiden avulla.
 
 **Suomi-skenaariopaketti (10.4).** Paketti kokoaa 20 toteutettua ajoa keskustan, maantien ja talven ryhmiin. Jokaisessa harjoituksessa on linkki aiheen lakipykälään. Ajohistoria näyttää paketin puhtaiden suoritusten määrän ja avaa seuraavan puuttuvan harjoituksen. Liikenneopettajan sisällöntarkistus on avoin.

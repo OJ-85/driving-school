@@ -1,5 +1,6 @@
 import { learnerAchievements } from '../src/learning/achievements'
 import { finlandIds, finlandPack, finlandProgress } from '../src/content/finland-pack'
+import { dailyChallenge, dailyProgress, dailyRecording } from '../src/learning/daily-challenge'
 import { lessons, taskKey } from '../src/learning/lessons'
 import { summarizeProgress } from '../src/learning/share-progress'
 import { readSnapshot, snapshotFragment } from '../src/learning/instructor-snapshot'
@@ -23,6 +24,32 @@ function inspection(id: number, complete: boolean): DriveReport {
   s = stepPractice(s, { ...neutral, cabin: 'finish' })
   return { ...driveReport(s, 'course-inspection', 'Lähtötarkastus', 1), id: String(id), endedAt: id }
 }
+
+describe('daily driving challenge', () => {
+  it('rotates at Helsinki midnight, including in summer, and fixes the seed for the whole date', () => {
+    for (const midnight of ['2026-12-03T22:00:00Z', '2026-07-10T21:00:00Z']) {
+      const time = Date.parse(midnight)
+      const first = dailyChallenge(new Date(time))
+      const yesterday = dailyChallenge(new Date(time - 1))
+      expect(first.day).toBe(yesterday.day + 1)
+      expect(first.scenarioId).not.toBe(yesterday.scenarioId)
+      expect(dailyChallenge(new Date(time + 86_399_999))).toEqual(first)
+    }
+    const cycle = Array.from({length:20}, (_, i) => dailyChallenge(new Date(Date.UTC(2026, 11, i + 1, 12))))
+    expect(new Set(cycle.map(item => item.scenarioId))).toEqual(new Set(finlandIds))
+    for (const challenge of cycle) expect(dailyRecording(challenge)).toMatchObject({scenarioId:challenge.scenarioId, seed:challenge.seed})
+    const recurring = dailyChallenge(new Date(Date.UTC(2026, 11, 21, 12)))
+    expect(recurring.scenarioId).toBe(cycle[0].scenarioId)
+    expect(recurring.seed).not.toBe(cycle[0].seed)
+  })
+
+  it('counts completed attempts once supplied by history and credits clean finishes on the chosen date', () => {
+    const clean = inspection(1, true), missed = inspection(2, false)
+    const rows = [clean, {...clean, dailyDay:41}, {...missed, dailyDay:42}, {...clean, dailyDay:42, outcome:'timeout' as const}]
+    expect(dailyProgress(rows,42)).toEqual({attempts:2, completed:false})
+    expect(dailyProgress([...rows,{...clean, dailyDay:42}],42)).toEqual({attempts:3, completed:true})
+  })
+})
 
 describe('Finland scenario pack', () => {
   it('offers twenty distinct playable exercises across the three settings', () => {
