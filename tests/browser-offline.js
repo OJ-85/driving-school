@@ -1,0 +1,86 @@
+async root => {
+  const context = await root.context().browser().newContext()
+  context.setDefaultTimeout(15000)
+  try {
+    let page = await context.newPage()
+    const base = root.url()
+    const openSettings = async () => {
+      await page.getByRole('button', { name: 'Asetukset', exact: true }).click()
+      await page.locator('#offline-panel summary').click()
+    }
+    await page.goto(base)
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+    await openSettings()
+    const status = page.locator('#offline-status')
+    await status.filter({ hasText: 'Ladattavaa noin' }).waitFor()
+    // The CLI host uses a disposable persistent profile to exercise installability.
+    const cdp = await root.context().newCDPSession(root)
+    const manifest = await cdp.send('Page.getAppManifest')
+    if (manifest.errors.length || JSON.parse(manifest.data).display !== 'standalone') throw Error('Invalid app manifest')
+    const eligibility = await cdp.send('Page.getInstallabilityErrors')
+    if (eligibility.installabilityErrors.length) throw Error(JSON.stringify(eligibility.installabilityErrors))
+    // Reject one file in the release and confirm that the pack never claims readiness.
+    const marker = '**/offline-version.json'
+    await context.route(marker, route => route.fulfill({ contentType: 'application/json', body: '"different release"' }))
+    await page.locator('#offline-save').click()
+    await status.filter({ hasText: 'ei voitu vahvistaa' }).waitFor()
+    await context.unroute(marker)
+    await page.locator('#offline-save').click()
+    await status.filter({ hasText: 'Peli on valmis' }).waitFor()
+    const count = await page.evaluate(async () => {
+      const build = JSON.parse((await (await fetch('game-cache.js')).text()).split('\n')[0].replace('const build = ', ''))
+      const cache = await caches.open('ajovuoro-offline:' + new URL('.', location.href).href)
+      const missing = await Promise.all(Object.keys(build.offline).map(async file => await cache.match(file) ? null : file))
+      if (missing.some(Boolean)) throw Error('Missing ' + missing.filter(Boolean).join(', '))
+      return missing.length
+    })
+
+    // Simulate an existing release. A failed refresh must preserve its last working shell and marker.
+    await page.evaluate(async () => {
+      const cache = await caches.open('ajovuoro-offline:' + new URL('.', location.href).href)
+      await cache.put('offline-version.json', new Response('"previous"'))
+    })
+    await page.locator('#offline-panel summary').click()
+    await page.locator('#offline-panel summary').click()
+    await status.filter({ hasText: 'aiempi offline-versio' }).waitFor()
+    await context.route(marker, route => route.abort())
+    await page.locator('#offline-save').click()
+    await status.filter({ hasText: 'ei voitu vahvistaa' }).waitFor()
+    const previous = await page.evaluate(async () => {
+      const cache = await caches.open('ajovuoro-offline:' + new URL('.', location.href).href)
+      return (await (await cache.match('offline-version.json')).json()) === 'previous' && !!await cache.match('index.html')
+    })
+    if (!previous) throw Error('Failed update replaced existing offline release')
+    await context.unroute(marker)
+    await page.locator('#offline-save').click()
+    await status.filter({ hasText: 'Peli on valmis' }).waitFor()
+    await page.close()
+    await context.setOffline(true)
+    page = await context.newPage()
+    const response = await page.goto(base)
+    if (!response.fromServiceWorker()) throw Error('Offline startup bypassed service worker')
+    await page.locator('#primary').click()
+    await page.getByRole('button', { name: 'Pidä tauko' }).click()
+    await page.reload()
+    await page.locator('#open-theory').click()
+    let picture = false
+    for (let i = 0; i < 6; i++) {
+      await page.locator('#theory-form').waitFor()
+      if ((await page.locator('#theory-counter').innerText()).startsWith('Liikennetilannekuva')) {
+        await page.locator('#theory-picture img').evaluate(image => image.decode())
+        picture = true
+        break
+      }
+      await page.locator('#theory-answers input').first().check()
+      await page.locator('#theory-submit').click()
+      await page.locator('#theory-next').click()
+    }
+    if (!picture) throw Error('No offline theory picture')
+    await page.reload()
+    await openSettings()
+    await page.locator('#offline-status').filter({ hasText: 'Peli on valmis' }).waitFor()
+    await page.goto(base + 'opettaja.html')
+    await page.locator('#report-status').filter({ hasText: 'Pyydä oppilaalta uusi linkki' }).waitFor()
+    return { installabilityErrors: 0, files: count, downloadRetried: true, oldPackPreserved: true, offlineLaunch: true, drive: true, theoryPicture: true, instructorPage: true }
+  } finally { await context.close() }
+}

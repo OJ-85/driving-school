@@ -44,6 +44,7 @@ import { createSettings } from './view/settings'
 import { setupDataControls } from './view/data-controls'
 import { createInstructor } from './view/instructor'
 import { createMediaSettings } from './view/media-settings'
+import { createOfflineSettings } from './view/offline-settings'
 import { createDriveAudio } from './view/drive-audio'
 import {technicalChecks} from './content/technical-checks'
 import routeVoice from './content/route-voice.json'
@@ -66,6 +67,7 @@ let padBrake = 0
 let mode: Mode = 'ready'
 const media = createMediaSettings(() => { sound.volume(); dirty = true })
 const sound = createDriveAudio(() => media.value)
+createOfflineSettings()
 const renderInstructor = createInstructor()
 const controls = createSettings(() => { if (mode === 'drive') show('paused') }, () => {
   el('voice-sample-caption').hidden = true

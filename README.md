@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Avaa verkkoyhteyden aikana **Asetukset → Käyttö ilman verkkoa → Lataa peli offline-käyttöön**. Kun peli ilmoittaa olevansa valmis, voit sulkea sen ja avata uudelleen samalla laitteella ilman yhteyttä. Lataus sisältää ajoharjoitukset, teoriakuvat ja äänet. Voit asentaa Ajovuoron selaimen sovellusvalikosta tai lisätä sen aloitusnäytölle. Avaa sama asetus päivittääksesi aiemmin ladatun version. Offline-lataus toimii tuotantoversiossa HTTPS-yhteydellä tai paikallisessa esikatselussa.
+
 Avaa **Edistyminen → Saavutukset** nähdäksesi ansaitut saavutukset ja puuttuvat suoritukset. Voit ansaita saavutuksen puhtaalla harjoitusajolla, suorittamalla opetuspolun tunnit 1–4, saamalla viitosen jokaiselta arviointialueelta tai vastaamalla oikein kymmeneen eri teoriakysymykseen. Aiemmat tähän selaimeen tallennetut suoritukset lasketaan mukaan.
 
 Voit jakaa opettajalle päivätyn yhteenvedon kohdasta **Edistyminen → Jaa edistyminen opettajalle → Luo lukulinkki**. Tarkista yhteenvedon sisältö esikatselusta ja kopioi linkki. Sen saaja voi lukea arviot ja toistuvat havainnot erillisellä sivulla myös toisella laitteella. Linkin tiedot ovat mukana osoitteessa. Uusien ajojen jälkeen voit jakaa uuden yhteenvedon.
