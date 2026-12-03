@@ -22,6 +22,7 @@ import { schoolZone } from './sim/school-zone'
 import { advanceSession, exampleConflict, hasAdjustableTraffic, needsCollisionEngine, newRecording, startRecording, startSession, type Session } from './sim/replay'
 import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { course, steeringGuide, steeringTarget, type PracticeState } from './sim/practice'
+import { createDistractionPanel } from './view/distraction'
 import { assistActivity } from './sim/driver-assists'
 import { brakingSurfaces, entrySpeeds, isEntrySpeed } from './content/braking-surfaces'
 import { collisionsReady, prepareCollisions } from './sim/collisions'
@@ -90,6 +91,7 @@ el('sample-voice').addEventListener('click', () => {
   caption.hidden = false
   sound.preview()
 })
+const attentionPanel = createDistractionPanel()
 const cabinCheck = createCabinCheck(controls.label)
 const exercise = el('exercise') as HTMLSelectElement
 const entryPicker = el('entry-speed') as HTMLSelectElement
@@ -242,6 +244,8 @@ function show(next: Mode, preloadPhysics = true) {
   liveHorn = false
   mouseLook.setDriving(next === 'drive')
   cabinCheck.clear()
+  attentionPanel.clear()
+  attentionPanel.render(undefined,0,false)
   pendingGear = undefined
   pendingSignal = undefined
   pendingHazards = undefined
@@ -305,7 +309,7 @@ function show(next: Mode, preloadPhysics = true) {
         : state.world === 'parking' ? 'Pysäköintitehtävä jäi kesken'
         : state.world === 'lane-change' ? 'Kaistanvaihto jäi kesken'
         : (state.world === 'cycle-turn' || state.world === 'left-turn') && state.events.some(e => e.rule === 'laneArrow') ? 'Väärä poistumissuunta' : 'Oma kaista ylittyi')
-      : state.outcome === 'danger' ? (state.world==='course' && state.cabin.technical ? 'Viallinen auto hyväksyttiin ajoon' : state.world==='course' && state.exit ? 'Pyöräilijän kulku vaarantui' : 'Vaaratilanne suojatiellä') : state.outcome === 'collision' ? lesson.collision : lesson.finished,
+      : state.outcome === 'danger' ? (state.world==='course' && state.cabin.technical ? 'Viallinen auto hyväksyttiin ajoon' : state.world==='course' && state.exit ? 'Pyöräilijän kulku vaarantui' : state.world==='overtaking' && state.distraction?.kind==='fatigue' ? 'Ajo jatkui väsyneenä' : 'Vaaratilanne suojatiellä') : state.outcome === 'collision' ? lesson.collision : lesson.finished,
       `Ajo kesti ${(state.tick / HZ).toLocaleString('fi', { maximumFractionDigits: 1 })} sekuntia. Voit tarkastella tilannetta kahdesta kuvakulmasta.`, 'Yritä uudelleen'],
     replay: ['Uusinta', 'Oma ajo', lesson.review, 'Palaa palautteeseen'],
   }[next]
@@ -707,6 +711,8 @@ function streetAtCar(frame: Session) {
 }
 
 function instruments(frame: Session) {
+  const showAttention = mode==='drive' || (mode==='replay' && review.camera==='driver')
+  attentionPanel.render(showAttention && frame.world==='overtaking' ? frame.distraction : undefined,frame.tick,mode==='drive')
   const inspecting = frame.world === 'course' && frame.drill === 'inspection'
   cabinCheck.renderExit(mode==='drive' || mode==='replay'?frame:undefined,mode!=='drive')
   cabinCheck.render(inspecting && (mode === 'drive' || mode === 'replay') ? frame.cabin : undefined, mode !== 'drive')
@@ -783,6 +789,8 @@ function frame(time: number) {
       let consumed = pendingGear ? { ...input, selectGear: pendingGear.gear, brake: pendingGear.brake } : input
       const mouse = mouseLook.next()
       if (mouse && !input.look && !input.check) consumed = { ...consumed, ...mouse }
+      const attention = attentionPanel.next()
+      if (attention) consumed = {...consumed,attention}
       const cabin = cabinCheck.next()
       if (cabin) consumed = { ...consumed, cabin }
       if (pendingHorn || keys.has('horn') || hornPointer !== undefined || hornButtonKeys.size) {

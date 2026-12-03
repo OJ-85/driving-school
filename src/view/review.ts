@@ -1,3 +1,4 @@
+import { distractionCue } from '../sim/distraction'
 import { assistActivity } from '../sim/driver-assists'
 import { showAssistComparison } from './assist-comparison'
 import { viewObscured } from '../sim/condensation'
@@ -262,7 +263,17 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       if (final.gapAtBrake !== undefined) el('feedback-tip').textContent = 'Puskurien väli edellä ajavan jarrutuksen alkaessa oli ' +
         final.gapAtBrake.toLocaleString('fi-FI', {maximumFractionDigits:1}) + ' m.'
     }
-    source.textContent = overtaking.source
+    const d = final.distraction
+    if (d) {
+      const fatigue = d.kind==='fatigue'
+      el('feedback-title').textContent = clean ? (fatigue ? 'Pysähdyit lepäämään' : 'Huomio säilyi liikenteessä') : 'Ajovireen ja tarkkaavaisuuden palaute'
+      el('feedback-body').textContent = fatigue ? (final.outcome==='finished' ? 'Pysäköit auton pois ajoradalta levähdyspaikalle.' :
+        final.outcome==='danger' ? 'Ohitit levähdyspaikan, vaikka vireystilasi oli heikentynyt.' : 'Levähdyspaikalle pysäköinti jäi kesken.') :
+        d.engagedAt!==null ? 'Katse oli poissa tiestä '+seconds(d.awayTicks)+'. Auto kulki sillä aikaa '+d.awayMetres.toLocaleString('fi',{maximumFractionDigits:1})+' m.' :
+        final.tick<d.cueTick ? 'Ajo päättyi ennen häiriötilannetta.' : 'Jätit '+(d.kind==='phone'?'viestin':'kutsun')+' lukemisen myöhemmäksi.'
+      if (fatigue) el('feedback-tip').textContent = 'Keskeytä ajo, kun ajovireys ei enää riitä. Jatka vasta levänneenä.'
+      source.textContent = 'Tieliikennelaki 729/2018, '+(fatigue ? '17 ja 48 §' : d.kind==='phone' ? '98 §' : '3 §')
+    } else source.textContent = overtaking.source
     source.href = overtaking.url
     return
   }
@@ -504,6 +515,17 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
           braking = frame.brake > 0
         }
         checks.sort((a,b) => a.tick-b.tick)
+      }
+      if (end.world === 'overtaking' && end.distraction) {
+        const d = end.distraction
+        observations.labels![0].textContent = 'Havainnot ja tarkkaavaisuus'
+        if (end.tick>=d.cueTick) checks.push({tick:d.cueTick,label:distractionCue[d.kind]})
+        if (d.deferredAt!==null) checks.push({tick:d.deferredAt,label:'Lukeminen siirrettiin tauolle'})
+        if (d.engagedAt!==null) checks.push({tick:d.engagedAt,label:d.kind==='phone' ? 'Puhelin otettiin käteen' : 'Katse siirtyi kutsukorttiin'})
+        if (d.returnedAt!==null) checks.push({tick:d.returnedAt,label:'Lukeminen päättyi'})
+        if (d.enteredAt!==null) checks.push({tick:d.enteredAt,label:'Auto levähdyspaikalla'})
+        if (d.kind==='fatigue' && end.outcome==='finished') checks.push({tick:end.tick,label:'Pysäköity lepoa varten'})
+        checks.sort((a,b)=>a.tick-b.tick)
       }
       if (end.world === 'street' && end.traffic.some(a => a.ambulance)) {
         observations.labels![0].textContent = 'Havainnot ja ambulanssin kulku'

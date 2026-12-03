@@ -407,7 +407,7 @@ function turnPaint(road: typeof turnRoads[keyof typeof turnRoads]) {
   return group
 }
 
-function addRuralRoadside(scenery:T.Group,halfWidth:number) {
+function addRuralRoadside(scenery:T.Group,halfWidth:number,clearRight?:{fromX:number,toX:number}) {
   for (const side of [-1,1]) {
     for (let x=-445,i=0; x<=445; x+=19,i++) {
       if (side > 0 && Math.abs(x)<16) continue
@@ -415,7 +415,7 @@ function addRuralRoadside(scenery:T.Group,halfWidth:number) {
       if (i%6===0) house(scenery,x+3,side*76,0xd1a87c,(i%3)*0.6)
     }
     for (let x=-325; x<=325; x+=50) {
-      if (Math.abs(x)<12) continue
+      if (Math.abs(x)<12 || (side>0 && clearRight && x>=clearRight.fromX && x<=clearRight.toX)) continue
       box(scenery,0xe5e2cd,x,0.47,side*(halfWidth+1.4),0.12,0.94,0.11)
       box(scenery,0x353c3a,x,0.69,side*(halfWidth+1.4),0.125,0.18,0.12)
     }
@@ -429,12 +429,18 @@ function overtakingGround(id:string) {
   box(scenery,0xa6af76,0,-0.27,z,570,0.36,length+50)
   box(scenery,0x93917e,0,-0.085,z,2*map.roadHalfWidth+1.6,0.08,length)
   const roadside = new T.Group()
-  addRuralRoadside(roadside,map.roadHalfWidth)
+  const roadsideZ = -95
+  addRuralRoadside(roadside,map.roadHalfWidth,road.bay && {fromX:roadsideZ-road.bay.southZ,toX:roadsideZ-road.bay.northZ})
   roadside.rotation.y = Math.PI/2
-  roadside.position.z = -95
+  roadside.position.z = roadsideZ
   scenery.add(roadside)
   drawRoad(scenery,road)
   const group = batchWorld(scenery)
+  if (road.bay) {
+    const sign = postedSign(signFace('E2',1))
+    sign.position.set(map.roadHalfWidth+road.bay.width+0.6,0,road.bay.southZ-16)
+    group.add(sign)
+  }
   drawSpeedSigns(group,[{x:map.roadHalfWidth+1,z:overtaking.spawn.z-15,limit:map.limit}])
   return group
 }
@@ -962,6 +968,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     const glass = state.world === 'crossing' ? state.glass : undefined
     if (glass && !mistedWindows) mistedWindows = createMistedWindows(scene)
     mistedWindows?.update(glass,state,view === 'driver')
+    if (state.world === 'overtaking' && state.distraction?.engagedAt != null && state.distraction.returnedAt === null)
+      headPose = state.distraction.kind === 'phone' ? {yaw:0,pitch:-43} : {yaw:76,pitch:-5}
     const rain = 'rain' in state ? state.rain : undefined
     if (rain && !shower) shower = createRain(scene)
     shower?.update(rain,state,state.tick,view === 'driver')

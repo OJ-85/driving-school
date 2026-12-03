@@ -1,6 +1,7 @@
 import overtaking from '../content/overtaking.json'
 import type { FileVariant } from '../content/road-scenarios'
 import { roadUserContact } from './collisions'
+import { advanceAttention, attentionGaze, startDistraction, type Distraction } from './distraction'
 import { gazeTarget } from './observation'
 import { HZ, axlePositions,bodyPoint,halfWheelTrack,indicators,moveVehicle,type DriveFrame,type Vehicle,type Indicators,type Input } from './vehicle'
 
@@ -20,6 +21,7 @@ export interface OvertakingState extends DriveFrame,Vehicle,Indicators {
   backMirror:number|null
   overLimitTicks:number
   followingTicks:number
+  distraction?: Distraction
   hardBrake?: { startTick:number, releaseTick:number, deceleration:number, finishZ:number }
   gapAtBrake?:number
   lead:Actor
@@ -34,7 +36,8 @@ export function startOvertaking(seed:number,variant:FileVariant<typeof overtakin
   })
   const stop = 'hardBrake' in variant ? variant.hardBrake : undefined
   const startTick = stop ? Math.round(stop.afterSeconds*HZ) : 0
-  return { ...(stop && {hardBrake:{startTick, releaseTick:startTick + Math.ceil(lead.speed/stop.deceleration*HZ) +
+  const distraction = 'distraction' in variant ? startDistraction(variant.distraction.kind,variant.distraction.afterSeconds) : undefined
+  return { ...(distraction && {distraction}), ...(stop && {hardBrake:{startTick, releaseTick:startTick + Math.ceil(lead.speed/stop.deceleration*HZ) +
     Math.round(stop.holdSeconds*HZ), deceleration:stop.deceleration, finishZ:stop.finishZ}}),world:'overtaking',scenarioId:variant.id,...overtaking.spawn,heading:0,gear:'D',steering:0,pedal:0,brake:0,
     signal:'off',cancellationArmed:false,tick:0,gaze:'forward',phase:'home',solid:variant.solid,passed:false,reachedLeft:false,
     leftMirror:null,leftShoulder:null,backMirror:null,overLimitTicks:0,followingTicks:0,lead,oncoming,events:[],eventTick:null,outcome:'driving'}
@@ -52,7 +55,10 @@ export function overtakingSteering(s:OvertakingState) {
 export function stepOvertaking(prev:OvertakingState,input:Input):OvertakingState {
   if (prev.outcome !== 'driving') return prev
   const {map,triggers} = overtaking, tick=prev.tick+1, laneX=overtaking.spawn.x
-  const car=moveVehicle(prev,input,7.2,27,8), gaze=gazeTarget(input)
+  const car=moveVehicle(prev,input,7.2,27,8)
+  let distraction = prev.distraction && advanceAttention(prev.distraction,tick,input.attention,Math.hypot(car.x-prev.x,car.z-prev.z))
+  const gaze = attentionGaze(distraction,gazeTarget(input))
+  const bay = distraction?.kind === 'fatigue' ? map.restArea : undefined
   const cos=Math.cos(car.heading),sin=Math.sin(car.heading)
   const halfX=0.9*Math.abs(cos)+2.2*Math.abs(sin),halfZ=2.2*Math.abs(cos)+0.9*Math.abs(sin)
   const straight=Math.abs(car.heading)<0.06
@@ -62,8 +68,10 @@ export function stepOvertaking(prev:OvertakingState,input:Input):OvertakingState
   function record(rule:Rule) {
     if (!events.some(e=>e.rule===rule)) events=[...events,{tick,rule}]
   }
+  if (distraction && distraction.kind !== 'fatigue' && distraction.engagedAt !== null && distraction.returnedAt === null && Math.abs(car.speed)>0)
+    record(distraction.kind)
   const recent=(at:number|null)=>at!==null && tick-at <= HZ*triggers.checkSeconds
-  if (phase==='home' && (car.heading < -0.045 || (car.x < laneX-0.35 && car.x<prev.x))) {
+  if (phase==='home' && (!bay || car.x<laneX) && (car.heading < -0.045 || (car.x < laneX-0.35 && car.x<prev.x))) {
     phase='outbound'
     if (!recent(leftMirror) || !recent(leftShoulder)) record('outCheck')
     if (prev.signal!=='left') record('signal')
@@ -125,14 +133,20 @@ export function stepOvertaking(prev:OvertakingState,input:Input):OvertakingState
   if (followingTicks>=HZ/2) record('following')
   const overLimitTicks=car.speed*3.6>map.limit ? prev.overLimitTicks+1 : 0
   if (overLimitTicks>=HZ) record('speed')
+  const besideBay = bay && car.z+halfZ <= bay.southZ && car.z-halfZ >= bay.northZ
+  const insideBay = besideBay && car.x-halfX >= map.roadHalfWidth && car.x+halfX <= map.roadHalfWidth+bay.width
+  if (besideBay && prev.x <= map.roadHalfWidth && car.x > map.roadHalfWidth && prev.signal!=='right') record('restSignal')
+  if (insideBay && distraction && distraction.enteredAt === null) distraction = {...distraction,enteredAt:tick}
   let outcome:OvertakingState['outcome']='driving'
   if (roadUserContact(car,laneX,lead.z,'car',2) || oncoming.some(a=>roadUserContact(car,-laneX,a.z,'car',2,Math.PI))) {
     record('contact'); outcome='collision'
-  } else if (Math.abs(car.x)+halfX > map.roadHalfWidth || car.z+halfZ >= map.southZ) {
+  } else if (car.x-halfX < -map.roadHalfWidth || car.x+halfX > map.roadHalfWidth+(besideBay ? bay.width : 0) || car.z+halfZ >= map.southZ) {
     record('edge'); outcome='off-route'
-  } else if (car.z<=(stop?.finishZ ?? triggers.finishZ)) outcome=homeLane && (prev.solid ? frontGap>=0 : passed) ? 'finished' : 'off-route'
+  } else if (insideBay && car.speed===0 && car.gear==='P') outcome='finished'
+  else if (bay && car.z+halfZ<bay.northZ) { record('fatigue'); outcome='danger' }
+  else if (car.z<=(stop?.finishZ ?? triggers.finishZ)) outcome=homeLane && (prev.solid ? frontGap>=0 : passed) ? 'finished' : 'off-route'
   else if (tick>=HZ*triggers.timeLimitSeconds) outcome='timeout'
   return {...prev,...car,...lights,tick,gaze,phase,reachedLeft,passed,leftMirror,leftShoulder,backMirror,followingTicks,overLimitTicks,
     ...(tick===stop?.startTick && inLeadPath && frontGap>=0 && {gapAtBrake:frontGap}),
-    lead,oncoming,events,eventTick:events[0]?.tick ?? null,outcome}
+    ...(distraction && {distraction}),lead,oncoming,events,eventTick:events[0]?.tick ?? null,outcome}
 }
