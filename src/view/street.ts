@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions, lightsAt, lineZ } from '../sim/intersection'
 import { signalJunction } from './junction-lights'
 import { junctionWinter, type WinterJunction } from '../content/winter-junction'
-import { busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
+import { parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import type { RoadStrip } from '../content/road-network'
 import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
@@ -596,6 +596,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let priorityGround: T.Group | undefined
   const winterGrounds = new Map<WinterJunction,T.Group>()
   let curbStreet: T.Group | undefined
+  const parkingScenes = new Map<string,T.Group>()
   let busStopWorld: ReturnType<typeof busStopScene> | undefined
   let stationStreet: T.Group | undefined
   const practiceLayouts = new Map<string, T.Group>()
@@ -825,6 +826,33 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         hip.rotation.x = side * stride * 0.38
         shoulder.rotation.x = -side * stride * 0.34
       }
+    } else if (state.world === 'parking') {
+      const road = parkingRoads.get(state.scenarioId)!
+      if (!parkingScenes.has(state.scenarioId)) {
+        const ground = new T.Group()
+        box(ground,0x93a67c,0,-0.34,0,320,0.5,320)
+        drawRoad(ground,road)
+        for (const z of [-35,-15,6,26,47]) {
+          house(ground,-14,z,0xd4ae8a,Math.PI/2)
+          tree(ground,-8,z+4,0.95,false)
+        }
+        // Keep shopfronts and their columns beyond the widest parking apron.
+        const shopX = road.outerEdge+7
+        box(ground,0xd8be99,shopX,2.4,0,8,4.8,25)
+        box(ground,0x4c5f60,shopX,4.90,0,8.4,0.25,25.5)
+        for (const z of [-9,-4.5,0,4.5,9]) {
+          box(ground,0x557886,shopX-4.03,1.8,z,0.1,2.7,3.8)
+          box(ground,0xac684d,shopX-4.35,3.4,z,0.8,0.17,4.2)
+        }
+        const {target} = road
+        box(ground,0x537d8d,target.x,0.008,target.z,target.width,0.012,target.length).rotation.y = -target.heading
+        const sign = postedSign(signFace('E2',0.8))
+        sign.position.set(road.outerEdge+0.55,0,-5.5)
+        ground.add(sign)
+        parkingScenes.set(state.scenarioId,ground)
+        scene.add(ground)
+      }
+      road.parked.forEach((car,i) => showCar(i,car.x,car.z,-car.heading))
     } else if (state.world === 'bus-stop') {
       if (!busStopWorld) {
         busStopWorld = busStopScene()
@@ -866,6 +894,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     }
     for (const [key, ground] of practiceLayouts) ground.visible = key === layoutKey
     if (curbStreet) curbStreet.visible = state.world === 'departure'
+    for (const [id,ground] of parkingScenes) ground.visible = state.world === 'parking' && state.scenarioId === id
     if (busStopWorld) busStopWorld.ground.visible = state.world === 'bus-stop'
     if (stationStreet) stationStreet.visible = state.world === 'lane-change'
     const blink = state.tick % 40 < 20
@@ -890,9 +919,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       camera.fov = 51
       camera.up.set(0, 0, -1)
       const centerZ = state.world === 'school' ? state.z - 7 : state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
-      const point = state.world === 'lane-change' || state.world === 'bus-stop' ? state : state.world === 'night-road' ? {x:state.x,z:state.z-14} :
+      const point = state.world === 'parking' ? parkingRoads.get(state.scenarioId)!.target : state.world === 'lane-change' || state.world === 'bus-stop' ? state : state.world === 'night-road' ? {x:state.x,z:state.z-14} :
         state.world === 'exam-road' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
-      camera.position.set(point.x, Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), point.z)
+      camera.position.set(point.x, state.world === 'parking' ? Math.max(23,28/camera.aspect) : Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), point.z)
       camera.lookAt(point.x, 0, point.z)
     } else {
       camera.fov = 44

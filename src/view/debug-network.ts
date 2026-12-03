@@ -4,7 +4,7 @@ import { approachMarkings } from '../content/road-network'
 import { priorityRoad } from '../content/priority-road'
 import { practiceTrack } from '../content/course-scenarios'
 import { cornerPavement, cornerEdges, cornerFinish, cornerRuts } from '../content/corner-track'
-import { busRoad, laneChangeRoad, crossingRoad, departureRoad, schoolRoad, narrowRoad, junctionNetwork, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
+import { parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, schoolRoad, narrowRoad, junctionNetwork, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import { junctions, lineZ } from '../sim/intersection'
 import { junctionWinter } from '../content/winter-junction'
 import { crossings } from '../sim/crossing'
@@ -119,6 +119,10 @@ export function debugNetwork(s: Session, version = 7) {
     for (const arm of roundaboutNetwork.arms) for (const polygon of arm.paint) shape('mark', polygon)
     shape('route', roundaboutMapLine(s.scenarioId), 0.3)
     for (const {x,z,limit} of roundaboutNetwork.signs) shapes.push({kind:'speed-limit',points:[{x,z}],width:0,limit})
+  } else if (s.world === 'parking') {
+    const ground = parkingRoads.get(s.scenarioId)!
+    street(ground)
+    for (const car of ground.parked) rect('obstacle',0,0,1.8,4.4,car)
   } else if (s.world === 'bus-stop') {
     street(busRoad)
   } else if (s.world === 'lane-change') {
