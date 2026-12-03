@@ -26,6 +26,7 @@ import { advanceSession, authoredRecording, exampleConflict, hasAdjustableTraffi
 import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { course, steeringGuide, steeringTarget, type PracticeState } from './sim/practice'
 import { createDistractionPanel } from './view/distraction'
+import { discClockTime } from './sim/parking'
 import { assistActivity } from './sim/driver-assists'
 import { brakingSurfaces, entrySpeeds, isEntrySpeed } from './content/braking-surfaces'
 import { collisionsReady, prepareCollisions } from './sim/collisions'
@@ -98,6 +99,14 @@ el('sample-voice').addEventListener('click', () => {
   sound.preview()
 })
 const attentionPanel = createDistractionPanel()
+const discPanel = el('disc-panel') as HTMLFormElement
+const discTime = el('disc-time') as HTMLInputElement
+let pendingDisc:Input['parkingDisc']
+discPanel.addEventListener('submit', event => {
+  event.preventDefault()
+  if (mode !== 'drive' || state.world !== 'parking' || state.disc?.arrival === undefined) return
+  pendingDisc = discTime.value ? discTime.valueAsNumber/60000 : 'none'
+})
 const cabinCheck = createCabinCheck(controls.label)
 const exercise = el('exercise') as HTMLSelectElement
 const entryPicker = el('entry-speed') as HTMLSelectElement
@@ -263,6 +272,9 @@ function show(next: Mode, preloadPhysics = true) {
   mouseLook.setDriving(next === 'drive')
   cabinCheck.clear()
   attentionPanel.clear()
+  pendingDisc = undefined
+  discPanel.hidden = true
+  if (next !== 'paused' && next !== 'drive') discTime.value = ''
   attentionPanel.render(undefined,0,false)
   pendingGear = undefined
   pendingSignal = undefined
@@ -587,6 +599,7 @@ window.addEventListener('keydown', event => {
     return
   }
   if (mode !== 'drive') return
+  if (event.target instanceof Node && discPanel.contains(event.target)) return
   const gear = gears[action]
   if (!('gear' in state) && (gear || action === 'steerLeft' || action === 'steerRight')) return
   event.preventDefault()
@@ -807,6 +820,13 @@ function streetAtCar(frame: Session) {
 }
 
 function instruments(frame: Session) {
+  const arrival = frame.world === 'parking' ? frame.disc?.arrival : undefined
+  if (mode === 'drive' && arrival !== undefined) {
+    if (discPanel.hidden) {
+      el('disc-arrival').textContent = 'Saapumisaika '+discClockTime(arrival)+' · Pysäköinti 30 min'
+      discPanel.hidden = false
+    }
+  } else discPanel.hidden = true
   const showAttention = mode==='drive' || (mode==='replay' && review.camera==='driver')
   attentionPanel.render(showAttention && frame.world==='overtaking' ? frame.distraction : undefined,frame.tick,mode==='drive')
   const inspecting = frame.world === 'course' && frame.drill === 'inspection'
@@ -886,6 +906,10 @@ function frame(time: number) {
       const mouse = mouseLook.next()
       if (mouse && !input.look && !input.check) consumed = { ...consumed, ...mouse }
       const attention = attentionPanel.next()
+      if (pendingDisc !== undefined) {
+        consumed = {...consumed,parkingDisc:pendingDisc}
+        pendingDisc = undefined
+      }
       if (attention) consumed = {...consumed,attention}
       const cabin = cabinCheck.next()
       if (cabin) consumed = { ...consumed, cabin }

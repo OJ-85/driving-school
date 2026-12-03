@@ -24,6 +24,12 @@
     "maxAlignmentDegrees": 12
   },
   "scenarios": {
+    "disc": {
+      "id":"koivula-parking-disc","title":"Pysäköinti kiekolla",
+      "brief":"Pysäköi kauppakäyntiä varten Kauppakadun merkitylle paikalle. Lue P-merkin lisäkilpi. Näytä oikeaa vilkkua, pysähdy reunaan ja valitse P. Merkitse pysäköinnin alkamisaika ennen kuin jätät auton.",
+      "startZ":21,"curbTask":"shopping","clockStartMinute":617,"traffic":[],"sourceChecked":"2026-12-04",
+      "goals":{"Ajoneuvon käsittely":"Pysäköit kokonaan merkittyyn reunapaikkaan.","Muiden huomioiminen":"Ilmoitit pysäköinnin alkamisajan lisäkilven mukaisesti."}
+    },
     "junction": {
       "id":"koivula-parking-junction","title":"Pysäköinti T-risteyksen lähellä",
       "brief":"Pajakatu liittyy Kauppakatuun vasemmalta. Valitse pysäköintipaikka Kauppakadun oikeasta reunasta kulmatalon läheltä, joko ennen sivukatua tai sen jälkeen. Arvioi sivukadun ajoradan reunojen ajatellut jatkot. Näytä vilkkua, pysähdy ja vahvista paikkasi P-asennolla.",
@@ -160,6 +166,14 @@
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "sourceChecked": "2026-12-03",
   "rules": {
+    "discMissing": {
+      "title":"Pysäköinnin alkamisaika jäi ilmoittamatta","tip":"Aseta alkamisaika näkyviin ennen kuin poistut H19-lisäkilvellä merkityltä paikalta.",
+      "area":"Muiden huomioiminen","severity":"virhe","section":"40 § ja liite 3.8, H19"
+    },
+    "discTime": {
+      "title":"Kiekon aika ei vastannut saapumista","tip":"Merkitse todellinen saapumisaika tai sitä seuraava tasa- tai puolitunti sen mukaan, kumpi tulee ensin.",
+      "area":"Muiden huomioiminen","severity":"virhe","section":"40 §"
+    },
     "junctionArea": {
       "title":"Auto ulottui risteykseen","tip":"Jatka sivukadun molempia ajoradan reunoja mielessäsi kadun yli. Niiden välinen osa kuuluu risteykseen myös yhtenäisen reunakiven puolella.",
       "area":"Muiden huomioiminen","severity":"vakava virhe","section":"37 § 2 mom. 2 kohta"

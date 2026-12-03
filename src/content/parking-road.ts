@@ -53,6 +53,8 @@ export function readParkingRoads(file:typeof parking) {
   return new Map(Object.values(file.scenarios).map((variant): [string,ParkingRoad] => {
     if ('junction' in variant) return [variant.id,junctionParkingRoad(map,variant)]
     if ('curbTask' in variant) {
+      if ('clockStartMinute' in variant) requireField(Number.isInteger(variant.clockStartMinute) &&
+        variant.clockStartMinute >= 0 && variant.clockStartMinute < 1440,variant.id+'.clockStartMinute')
       const {noStoppingZ,noParkingZ,parkingPlaceZ,endZ,width} = map.shopFront
       const task = variant.curbTask
       requireField((task === 'passenger' || task === 'shopping') && variant.traffic.length === 0 &&

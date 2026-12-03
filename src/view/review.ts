@@ -17,7 +17,7 @@ import { signposted } from '../sim/signposted'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
 import { ruralEntry } from '../sim/rural-entry'
-import { parking, parkingCrosswalkPosition, parkingJunctionPosition, parkingSignAt } from '../sim/parking'
+import { discClockTime, roundedDiscMinute, parking, parkingCrosswalkPosition, parkingJunctionPosition, parkingSignAt } from '../sim/parking'
 import { signNames } from '../content/traffic-signs'
 import { busStop } from '../sim/bus-stop'
 import { laneChange } from '../sim/lane-change'
@@ -344,6 +344,14 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
         : 'Kaupassa käynti on pysäköintiä. E2-merkillä osoitetun paikan alussa edeltävä pysäköintikielto päättyy.'
       source.textContent = 'Tieliikennelaki 2 § ja liite 3.3, merkit C37 ja C38'
     }
+    if (final.disc?.arrival !== undefined) {
+      const {arrival,shown} = final.disc
+      const display = typeof shown === 'number' ? 'Kiekossa oli '+discClockTime(shown)+'.' : 'Alkamisaikaa ei ilmoitettu.'
+      el('feedback-body').textContent = `Saavuit klo ${discClockTime(arrival)}. ${display}`
+      const rounded = roundedDiscMinute(arrival)
+      el('feedback-tip').textContent = `Voit merkitä saapumisajan tai seuraavan tasa- tai puolitunnin (${discClockTime(rounded)}). Kilven 30 minuuttia päättyvät tässä klo ${discClockTime(rounded+30)}.`
+      source.textContent = 'Tieliikennelaki 40 § ja liite 3.8, H19'
+    }
     const crossing = parkingCrosswalkPosition(final)
     const junction = parkingJunctionPosition(final)
     if (junction) {
@@ -491,6 +499,10 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       if (crossing) el('timestamp').textContent += ' · ' + crosswalkCaption(crossing)
       const sign = parkingSignAt(frame)
       if (sign) el('timestamp').textContent += ' · ' + sign + ' ' + signNames[sign]
+      if (frame.disc?.arrival !== undefined) {
+        el('timestamp').textContent += ' · Saapuminen '+discClockTime(frame.disc.arrival)
+        if (frame.disc.shown !== undefined) el('timestamp').textContent += frame.disc.shown === 'none' ? ' · Ei kiekkoa' : ' · Kiekko '+discClockTime(frame.disc.shown)
+      }
     }
     const lights = frame.world === 'street' && lightsAt(frame.junction, frame.tick)
     if (lights) el('timestamp').textContent += ' · Oma opastin · ' + lightLabels[lights.player]

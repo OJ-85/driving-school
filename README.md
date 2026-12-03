@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Harjoituksessa **Pysäköinti kiekolla** ajat P-merkin ja sinisen 30 minuutin lisäkilven osoittamalle paikalle. Valitse jarru pohjassa P, tarkista saapumisaika ja aseta kiekko ennen kuin jätät auton. Palaute kertoo myös, milloin pysäköintiaika päättyy.
+
 Kauppakadulla voit harjoitella samaa katuosuutta kahdella eri tehtävällä. Valitse **Matkustajan jättäminen merkkien mukaan** tai **Pysäköintipaikka kauppakäynnille**. Lue merkit, valitse reunapaikka ja vahvista tehtävän mukainen pysähdys P-asennolla. Uusinnan aikajana näyttää auton kohdalla vaikuttavan merkin.
 
 Harjoituksessa **Pysäköinti T-risteyksen lähellä** voit pysäköidä Kauppakadun oikeaan reunaan ennen sivukatua tai sen jälkeen. Vahvista paikkasi jarru pohjassa P-asennolla. Uusinnan yläkamerasta näet, mistä viiden metrin väli mitataan.
@@ -106,7 +108,7 @@ Suojatieharjoituksessa opettaja kertoo, jos sivuutat jalankulkijan vaarallisen l
 
 Valitse harjoitusvalikossa aihe **Jarrutusharjoitus**, haluamasi tienpinta ja lähtönopeus 20, 30 tai 50 km/h. Ajopalautteessa **Pysähtymismatka eri keleillä** näyttää, kuinka pitkälle auto ehtii sekunnin reaktioaikana ja sen jälkeisessä jarrutuksessa. Vertailu alkaa omasta jarrutusnopeudestasi. Vaihda vertailunopeutta nähdäksesi vaikutuksen kaikilla neljällä pinnalla.
 
-Avaa harjoitusvalikosta **Liikennemerkit**. Kirjastossa on 46 merkkikuvaa, joita voi selata merkkiryhmittäin. Harjoitusten ja koeajon tienvarsimerkit käyttävät samoja kuvia. Tienvarsilla tarvittavat kuvat toimitetaan pelin mukana, jotta niitä voi näyttää myös verkkoyhteyden katkettua. Muut merkkikuvat ladataan kirjastoa avattaessa. Kuvat ovat Väyläviraston julkaisemaa CC0-aineistoa. Mukana ovat merkkien alkuperäiset vektoripolut ilman piirto-ohjelman metatietoja. [Lähdekokoelma](https://github.com/finnishtransportagency/liikennemerkit/tree/35be7a6593e70c8ed5f4e3ef54372d69a3fef558/collections/new_signs) · [Käyttöehdot](src/art/signs/CC0.txt)
+Avaa harjoitusvalikosta **Liikennemerkit**. Kirjastossa on 47 merkkikuvaa, joita voi selata merkkiryhmittäin. Harjoitusten ja koeajon tienvarsimerkit käyttävät samoja kuvia. Tienvarsilla tarvittavat kuvat toimitetaan pelin mukana, jotta niitä voi näyttää myös verkkoyhteyden katkettua. Muut merkkikuvat ladataan kirjastoa avattaessa. Kuvat ovat Väyläviraston julkaisemaa CC0-aineistoa. Mukana ovat merkkien alkuperäiset vektoripolut ilman piirto-ohjelman metatietoja. [Lähdekokoelma](https://github.com/finnishtransportagency/liikennemerkit/tree/35be7a6593e70c8ed5f4e3ef54372d69a3fef558/collections/new_signs) · [Käyttöehdot](src/art/signs/CC0.txt)
 
 Valitse **Ilmoita virheestä** tai ajopalautteessa **Ilmoita palautteen virheestä**. Kohdista ilmoitus ajohetkeen tai tapahtumaan ja kuvaile, mitä odotit. Voit avata luonnoksen projektin GitHub Issues -lomakkeelle tarkistettavaksi ja julkaistavaksi. **Lataa raportti** tallentaa JSON-tiedoston, jonka voit liittää ilmoitukseen. Se sisältää valitun ajon pakatut ohjaussyötteet, simulaation siemenen, peliversion ja ajohetken. Kehittäjä voi toistaa tilanteen kutsuilla `unpackReplay(raportti.replay)` ja `reconstruct(tallenne)[raportti.tick]`.
 

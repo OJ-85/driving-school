@@ -13,6 +13,7 @@ export interface ParkingState extends DriveFrame, Vehicle, Indicators {
   beganTurn:boolean
   reversedIntoSpace:boolean
   rearCheckTick:number | null
+  disc?:{clockStartMinute:number,stoppedAtTick:number,arrival?:number,shown?:Input['parkingDisc']}
   events:ReadonlyArray<{tick:number,rule:Rule}>
 }
 const kerbs = new Map(Array.from(parkingRoads,([id,road]) => [id,pavementContact(road.pavements)]))
@@ -20,8 +21,16 @@ const kerbs = new Map(Array.from(parkingRoads,([id,road]) => [id,pavementContact
 export function startParking(variant:FileVariant<typeof parking>): ParkingState {
   return {world:'parking',scenarioId:variant.id,...parking.spawn,z:variant.startZ,heading:0,gear:'D',
     steering:0,pedal:0,brake:0,tick:0,gaze:'forward',signal:'off',cancellationArmed:false,beganTurn:false,
-    reversedIntoSpace:false,rearCheckTick:null,events:[],eventTick:null,outcome:'driving'}
+    reversedIntoSpace:false,rearCheckTick:null,events:[],eventTick:null,outcome:'driving',
+    ...('clockStartMinute' in variant && {disc:{clockStartMinute:variant.clockStartMinute,stoppedAtTick:0}})}
 }
+
+export function discClockTime(minute:number) {
+  const day = minute % 1440
+  return String(Math.floor(day/60)).padStart(2,'0')+'.'+String(day%60).padStart(2,'0')
+}
+
+export function roundedDiscMinute(arrival:number) { return Math.ceil(arrival/30)*30 % 1440 }
 
 export function parkingPosition(state:ParkingState) {
   const {target} = parkingRoads.get(state.scenarioId)!
@@ -71,9 +80,18 @@ export function parkingSignAt(state:ParkingState) {
 export function stepParking(prev:ParkingState,input:Input): ParkingState {
   if (prev.outcome !== 'driving') return prev
   const road = parkingRoads.get(prev.scenarioId)!, tick = prev.tick+1
+  if (prev.disc?.arrival !== undefined) {
+    const {arrival} = prev.disc
+    const shown = input.parkingDisc
+    if (shown === undefined) return {...prev,tick,outcome:tick >= HZ*parking.triggers.timeLimitSeconds ? 'timeout' : 'driving'}
+    const rule = shown === 'none' ? 'discMissing' : shown !== arrival && shown !== roundedDiscMinute(arrival) ? 'discTime' : undefined
+    return {...prev,tick,disc:{...prev.disc,shown},outcome:rule ? 'off-route' : 'finished',
+      events:rule ? [...prev.events,{tick,rule}] : prev.events,eventTick:prev.eventTick ?? (rule ? tick : null)}
+  }
   const car = moveVehicle(prev,input), gaze = gazeTarget(input)
   const lights = indicators(prev,input.signal,car.steering)
   const state = {...prev,...car,...lights,tick,gaze}
+  if (prev.disc && prev.speed !== 0 && car.speed === 0) state.disc = {...prev.disc,stoppedAtTick:tick}
   function record(rule:Rule) {
     if (!state.events.some(e => e.rule === rule)) state.events = [...state.events,{tick,rule}]
   }
@@ -116,6 +134,11 @@ export function stepParking(prev:ParkingState,input:Input): ParkingState {
     if (inside && road.reverseEntry && !state.reversedIntoSpace) record('reverse')
     state.outcome = inside && aligned && !banned && !junction?.tooClose && !crossing?.tooClose && crossing?.side !== 'on' &&
       (!road.reverseEntry || state.reversedIntoSpace) ? 'finished' : 'off-route'
+    if (state.disc && sign === 'E2' && state.outcome === 'finished') {
+      const arrival = (state.disc.clockStartMinute + Math.floor(state.disc.stoppedAtTick/(60*HZ))) % 1440
+      state.disc = {...state.disc,arrival}
+      state.outcome = 'driving'
+    }
   } else if (tick >= HZ*parking.triggers.timeLimitSeconds) state.outcome = 'timeout'
   if (road.signedCurb && state.outcome === 'driving' && prev.speed !== 0 && car.speed === 0 && parkingSignAt(state) === 'C37') record('noStopping')
   state.eventTick = state.events[0]?.tick ?? null

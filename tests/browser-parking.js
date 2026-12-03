@@ -24,9 +24,9 @@ async root => {
       await click('skip-lesson')
       await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1),n,{polling:25})
     }
-    async function drive(key, unsafe = false, signedStop) {
+    async function drive(key, unsafe = false, signedStop, discTime) {
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
-      return page.evaluate(({key,unsafe,signedStop}) => {
+      const title = await page.evaluate(({key,unsafe,signedStop,discTime}) => {
         const get = id => document.getElementById(id)
         const held = new Set()
         function hold(code,on) {
@@ -52,11 +52,19 @@ async root => {
           hold('KeyA',curb ? t>=92 && t<(signed && !(key==='junction' && stop===215) ? 98 : 96) : reverse && t>=straighten && t<stop)
           hold('Digit5',t===stop+(signed ? 90 : 50))
           window.advanceFrame()
+          if (discTime !== undefined && !get('disc-panel').hidden) break
         }
         for (const code of held) hold(code,false)
+        if (discTime !== undefined && !get('disc-panel').hidden) return
         if (get('review').hidden) throw Error(key+' drive did not finish: '+get('description').textContent)
         return get('feedback-title').textContent
-      },{key,unsafe,signedStop})
+      },{key,unsafe,signedStop,discTime})
+      if (discTime === undefined) return title
+      if (!(await page.locator('#disc-arrival').innerText()).includes('10.17')) throw Error('Missing arrival clock')
+      await page.getByLabel('Kiekon aika').fill(discTime)
+      await page.getByRole('button',{name:'Jätä auto',exact:true}).press('Enter')
+      await page.evaluate(() => window.advanceFrame())
+      return page.locator('#feedback-title').innerText()
     }
     for (const key of ['square','angled','parallel']) {
       const result = await drive(key)
@@ -117,6 +125,18 @@ async root => {
       const caption = (await page.locator('#timestamp').innerText()).split(' · ').at(-1)
       if (!caption.includes(side) || !body.includes(caption)) throw Error('Junction replay measurement differs from parking feedback')
     }
-    return {lesson:12,perpendicular:true,angled:true,parallel:true,saved:true,replayedMissedCheck:true,curbsideClearance:true,signedStops:true,junctionClearance:true}
+    for (const [time,expected] of [['10:30','Pysäköinti onnistui'],['10:17','Pysäköinti onnistui'],['11:00','Pysäköinnin palaute'],['','Pysäköinnin palaute']]) {
+      await page.reload()
+      await page.getByLabel('Valitse harjoitus').selectOption('koivula-parking-disc')
+      if (await drive('disc',false,420,time) !== expected) throw Error('Incorrect parking-disc outcome at '+time)
+      const body = await page.locator('#feedback-body').innerText()
+      if (!body.includes('10.17') || !body.includes(time ? time.replace(':','.') : 'ei ilmoitettu')) throw Error(body)
+      await click('review')
+      if (time === '11:00') await page.getByRole('button',{name:/Kiekon aika ei vastannut/}).first().evaluate(node => node.click())
+      else await page.locator('#timeline').evaluate(node => {node.value=node.max;node.dispatchEvent(new Event('input'))})
+      const stamp = await page.locator('#timestamp').innerText()
+      if (!stamp.includes(time ? 'Kiekko '+time.replace(':','.') : 'Ei kiekkoa')) throw Error(stamp)
+    }
+    return {lesson:12,perpendicular:true,angled:true,parallel:true,saved:true,replayedMissedCheck:true,curbsideClearance:true,signedStops:true,junctionClearance:true,parkingDisc:true}
   } finally {await context.close()}
 }

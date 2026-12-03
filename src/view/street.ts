@@ -1302,6 +1302,11 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
           const {noStoppingZ,noParkingZ,parkingPlaceZ} = road.signedCurb
           for (const [code,z] of [['C37',noStoppingZ],['C38',noParkingZ],['E2',parkingPlaceZ]] as const) {
             const sign = postedSign(signFace(code,0.8))
+            if (code === 'E2' && state.disc) {
+              const plate = signFace('H19.2',0.8,0.334)
+              plate.position.set(0,1.96,0.055)
+              sign.add(plate)
+            }
             sign.position.set(road.outerEdge+0.55,0,z)
             ground.add(sign)
           }

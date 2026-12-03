@@ -25,7 +25,7 @@ async root => {
     await button('Liikennemerkit').click()
     const dialog = page.getByRole('dialog',{name:'Liikennemerkit'})
     const rows = dialog.getByRole('listitem')
-    if (await rows.count() !== 46) throw Error('Incomplete collection')
+    if (await rows.count() !== 47) throw Error('Incomplete collection')
     await page.waitForFunction(() => [...document.querySelectorAll('#sign-library img')].every(i => i.complete && i.naturalWidth))
     const all = await dialog.locator('img').evaluateAll(imgs => imgs.map(i => i.src))
     const pictures = await rows.evaluateAll(items => Object.fromEntries(items.map(item => {
@@ -44,6 +44,7 @@ async root => {
       ['koivula-tram-crossing',['E7']], ['koivula-parking-square',['E2']], ['koivula-bus-departure',['E6','C32-40']], ['koivula-stop',['B6']], ['koivula-yield',['B5']], ['koivula-priority-road',['B1','B2']], ['koivula-pedestrian',['E1']],
       ['koivula-roundabout',['D2']], ['koivula-school-zone',['A17','C32-30','C32-40']],
       ['koivula-park-shopping',['C37','C38','E2']],
+      ['koivula-parking-disc',['H19.2']],
       ['koivula-cycle-turn',['D5','H23.1','H23.2']], ['koivula-narrow-priority',['B3','B4']],
     ]) {
       await picker.selectOption(scenario)
