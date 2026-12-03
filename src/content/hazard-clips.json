@@ -87,6 +87,33 @@
     "source": "Tieliikennelaki 729/2018, 5 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   },
   {
+    "id": "torikatu-pysakille", "title": "Linja 11 saapuu pysäkille",
+    "scenarioId": "koivula-bus-arrival", "version": 2, "seed": 85,
+    "start": 10, "onset": 103, "deadline": 183,
+    "cue": "Seuraa edellä ajavan bussin ajolinjaa. Merkitse hetki, jolloin bussi alkaa kääntyä oikealle pysäkkisyvennykseen.",
+    "runs": [{ "ticks": 20, "gas": true }, { "ticks": 118 }, { "ticks": 22, "brake": true }, { "ticks": 200 }],
+    "explanation": "Bussi näytti oikeaa vilkkua ennen kuin sen ajolinja alkoi kaartua pysäkille. Oikealle kääntyvän bussin perä vei vielä tilaa ajokaistalta. Takana ajava hidasti ja säilytti välin.",
+    "source": "Tieliikennelaki 729/2018, 20 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "torikatu-pysakilta", "title": "Linja 11 lähtee pysäkiltä",
+    "scenarioId": "koivula-bus-departure", "version": 2, "seed": 1000,
+    "start": 38, "onset": 120, "deadline": 180,
+    "cue": "Katso pysäkillä seisovan bussin takavaloja. Merkitse hetki, jolloin sen vasen vilkku syttyy ensimmäisen kerran.",
+    "runs": [{ "ticks": 50, "gas": true }, { "ticks": 80 }, { "ticks": 260, "brake": true }],
+    "explanation": "Vasen vilkku ilmoitti lähdöstä ennen bussin liikkeellelähtöä. Torikadun rajoitus on 40 km/h. Pysäkkiä lähestynyt kuljettaja hidasti ja antoi bussille tilaa liittyä kaistalle.",
+    "source": "Tieliikennelaki 729/2018, 25 ja 26 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "lehmustie-kiskot", "title": "Raitiovaunu Koivukadun kohdalla",
+    "scenarioId": "koivula-tram-crossing", "version": 9, "seed": 85,
+    "start": 76, "onset": 231, "deadline": 296,
+    "cue": "Seuraa vasemmalta tulevan vaunun etupäätä. Merkitse hetki, jolloin se saapuu sinun ajokaistasi kohdalle.",
+    "runs": [{ "ticks": 90, "gas": true }, { "ticks": 20 }, { "ticks": 315, "brake": true }],
+    "explanation": "Kuljettaja oli jo pysähtynyt, kun vaunun keula saavutti oman kaistan. Pitkän vaunun takaosa kulki saman kohdan yli myöhemmin. Odota ennen kiskoja, kunnes reitti on vapaa.",
+    "source": "Tieliikennelaki 729/2018, 11 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
     "id": "lehmustie-vasen-1", "title": "Kääntyminen Lehmustielle vasemmalle",
     "scenarioId": "koivula-left-turn", "version": 7, "seed": 85,
     "start": 180, "onset": 302, "deadline": 402,
