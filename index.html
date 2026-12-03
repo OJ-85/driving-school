@@ -122,6 +122,7 @@
           <select id="entry-speed"></select>
         </div>
         <p id="filter-count" role="status"></p>
+        <button id="next-pack-exercise" type="button" class="secondary" hidden></button>
         <button id="open-signs" type="button" class="secondary" aria-haspopup="dialog">Liikennemerkit</button>
         <button id="open-clips" type="button" class="secondary" aria-controls="clip-panel">Riskiklipit</button>
         <button id="open-theory-exam" type="button" class="secondary" aria-controls="theory-exam-panel">Teorian harjoituskoe</button>
@@ -212,6 +213,9 @@
           <tbody id="exam-grades"></tbody>
         </table>
         <h2>Ajetut tehtävät</h2><ol id="exam-runs"></ol>
+        <section id="exam-practice-packs" hidden>
+          <h3>Harjoittele hylkäyksen jälkeen</h3><div></div>
+        </section>
       </section>
       <section id="feedback" hidden>
         <h2 id="feedback-title"></h2>
@@ -565,6 +569,9 @@
           </form>
           <div id="history-exam-detail" hidden>
             <p id="history-exam-summary"></p>
+            <section id="history-practice-packs" hidden>
+              <h4>Harjoittele hylkäyksen jälkeen</h4><div></div>
+            </section>
             <table class="exam-comparison">
               <caption>Koeajon arviot</caption>
               <thead><tr><th scope="col">Osa-alue</th><th scope="col">Oma arvio</th><th scope="col">Pelin arvio</th></tr></thead>

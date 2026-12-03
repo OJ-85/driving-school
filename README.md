@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Hylätyn koeajon palautteesta voit avata hylkäyssyyhyn liittyvän harjoituspaketin. Esimerkiksi suojatien vaaratilanteen jälkeen harjoittelet jalankulkijan, näkemäesteen ja tielle juoksevan lapsen kohtaamista. Harjoituksen palautteesta voit jatkaa paketin seuraavaan ajoon. Löydät paketit myös skenaarioiden **Harjoitusvalikoimasta** ja suosituksen uudelleen **Oma edistyminen → Koehistoria** -kohdasta.
+
 Valitse **Skenaariot → Harjoitusvalikoima → Suomi-skenaariopaketti**. Paketissa on seitsemän keskustan, seitsemän maantien ja kuusi talven harjoitusta. Jokaisesta pääset siihen liittyvään tieliikennelain pykälään. **Oma edistyminen → Suomi-skenaariopaketti** näyttää ilman kirjattuja virheitä loppuun ajettujen harjoitusten määrän ja avaa seuraavan puuttuvan tehtävän. Myös aiemmat ajot ja opetuspolun suoritukset lasketaan mukaan.
 
 Harjoituksessa **Hälytysajoneuvo risteyksessä** ambulanssi lähestyy vasemmalta hälytysääntä ja sinivaloja käyttäen. Väistä ennen risteystä ja tarkista vapaa väli. Uusinnassa voit kuunnella sireeniä ja siirtyä hetkeen, jolloin ambulanssi ohitti ajolinjasi.

@@ -41,6 +41,7 @@ import { createScenarioPicker } from './view/scenario-picker'
 import { driveReport } from './learning/history'
 import { createDriveHistory } from './view/drive-history'
 import { createExamHistory } from './view/exam-history'
+import { failurePacks, type FailurePackId } from './content/failure-packs'
 import { isCheck } from './sim/observation'
 import type { Action } from './controls/bindings'
 import { createGamepad } from './controls/gamepad'
@@ -117,7 +118,12 @@ let examSeed:number|undefined
 function chooseExamRoute() {examSeed=nextExamSeed(examKind==='full'?examSeed:undefined)}
 let exam: ExamStageResult[] | undefined
 let currentAttempt: ExamAttempt | undefined
-const examHistory = createExamHistory()
+function openFailurePack(pack: FailurePackId) {
+  const id = failurePacks[pack].exercises[0]
+  picker.openPack(pack, id)
+  path.openStandalone(id)
+}
+const examHistory = createExamHistory(openFailurePack)
 const resetSelfAssessment = createSelfAssessment('self-assessment', answers => {
   if (mode !== 'self-assessment' || !currentAttempt) return
   currentAttempt = { ...currentAttempt, answers }
@@ -175,7 +181,7 @@ const history = createDriveHistory((record, report, tick) => {
   if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
   path.openStandalone(id)
 }, examHistory.open, id => {
-  picker.openFinland(id)
+  picker.openPack('finland', id)
   path.openStandalone(id)
 })
 function exerciseTitle(id: string) {
@@ -321,6 +327,7 @@ function show(next: Mode, preloadPhysics = true) {
   }[next]
   for (const [i, id] of ['stage', 'title', 'description', 'primary'].entries()) el(id).textContent = content[i]
   path.render(next, state)
+  picker.showNext(next === 'result' && !exam && !path.taskId)
   el('traffic-options').hidden = !!exam || !!path.taskId || !hasAdjustableTraffic(exercise.value)
   el('assist-options').hidden = next !== 'ready' || visible.world !== 'course' || !visible.assists
   el('braking-options').hidden = !!exam || !!path.taskId || visible.world !== 'course' || !visible.braking
@@ -370,7 +377,7 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
       show('replay')
       el('title').textContent = examStageTitle(stages[index].record.scenarioId) ?? stages[index].record.scenarioId
       el('play').focus()
-    })
+    }, openFailurePack)
   } else if (next === 'ready' && !stages.length) {
     el('details').hidden = true
     el('stage').textContent='Alkukeskustelu · Tutkinnon vastaanottaja'

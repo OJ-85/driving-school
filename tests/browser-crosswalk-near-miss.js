@@ -81,6 +81,7 @@ async root => {
     const report = await page.locator('#exam-runs').innerText()
     if (!report.includes('6 cm') || report.includes('Osuma jalankulkijaan') ||
       !(await page.locator('#description').innerText()).includes('välitön vaaratilanne')) throw Error(report)
+    if (!(await page.locator('#exam-practice-packs').innerText()).includes('Vaaratilanne suojatiellä')) throw Error('Missing crossing pack')
     await activate('Katso uusinta · Koivulan koereitti')
     await seek(420)
     return {practiceTick:295,junctionTick:292,examTick:420,remark}

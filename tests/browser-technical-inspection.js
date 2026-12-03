@@ -46,6 +46,23 @@ async root=>{
     await button('Näytä koeajon tulos').click()
     await page.getByRole('heading',{name:'Koeajo hylätty'}).waitFor()
     if(await page.locator('#exam-runs button').count()!==1 || !(await page.locator('#exam-runs').textContent()).includes('vika hyväksyttiin ajoon')) throw Error('Incorrect interruption report')
-    return {practiceChecks:4,replayScrub:true,unsafeDepartureInterrupted:true}
+    await page.locator('#exam-practice-packs button').click()
+    const exercise=page.getByLabel('Valitse harjoitus')
+    if(await exercise.inputValue()!=='course-technical-inspection' || await exercise.locator('option').count()!==2)
+      throw Error('Failed inspection did not open its two-exercise pack')
+    await button('Aloita harjoitus').click()
+    for(let i=0;i<4;i++){
+      await action('inspect-component').click()
+      await action(i===0?'hold-component':'approve-component').click()
+    }
+    await action('finish').click()
+    await page.locator('#next-pack-exercise').click()
+    if(await exercise.inputValue()!=='course-inspection') throw Error('Did not advance to the second exercise')
+    await page.reload()
+    await button('Edistyminen').click()
+    await page.locator('#history-practice-packs button').click()
+    if(await page.locator('#exercise-pack').inputValue()!=='inspection' || await exercise.inputValue()!=='course-technical-inspection')
+      throw Error('Saved exam lost its practice pack')
+    return {practiceChecks:4,replayScrub:true,unsafeDepartureInterrupted:true,packAdvanced:true,archivePack:true}
   }finally{await ctx.close()}
 }

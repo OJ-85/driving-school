@@ -1,7 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCourseCollisions } from '../src/sim/course-collisions'
 import { assess } from '../src/learning/assessment'
-import { examAttempt, examReadiness, examStages, examVerdict, type ExamAttempt, type ExamStageResult } from '../src/learning/exam'
+import { examAttempt, examReadiness, examStages, examVerdict, recommendedExamPacks, type ExamAttempt, type ExamStageResult } from '../src/learning/exam'
+import { failurePacks } from '../src/content/failure-packs'
+import { exerciseChoices } from '../src/view/exercises'
+import { areas } from '../src/learning/areas'
+import { startRoad } from '../src/sim/exam-route'
 import { advanceSession, newRecording, reconstruct, startSession, type Session } from '../src/sim/replay'
 import { neutral, type Input } from '../src/sim/vehicle'
 
@@ -64,6 +68,7 @@ describe('fixed residential exam', () => {
     expect(saved).toMatchObject({ scores: examVerdict(stages).scores, reason: examVerdict(stages).reason,
       ticks: stages[0].record.inputs.length + stages[1].record.inputs.length })
     expect(saved.answers).toBeUndefined()
+    expect(saved.practicePacks).toEqual(['crossing'])
   })
   it('counts consecutive passes by finish time and restarts after a failure', () => {
     const pass = (endedAt: number): ExamAttempt => ({ id: String(endedAt), endedAt, ticks: 20,
@@ -77,6 +82,35 @@ describe('fixed residential exam', () => {
     expect(examReadiness([pass(3), { ...failure, answers: undefined }])).toBeNull()
   })
   it('ends an unfinished task without awarding a pass', () => {
-    expect(examVerdict([drive(0, () => ({}))])).toMatchObject({ complete: true, reason: 'Annettu tehtävä jäi kesken.' })
+    const stages = [drive(0, () => ({}))]
+    expect(examVerdict(stages)).toMatchObject({ complete: true, reason: 'Annettu tehtävä jäi kesken.' })
+    expect(examAttempt(stages).practicePacks).toEqual(['inspection'])
+  })
+})
+
+describe('practice after a failed exam', () => {
+  it('keeps both practice topics when two different area grades cause the failure', () => {
+    const road = startRoad()
+    road.outcome = 'finished'
+    road.events = [{tick:100, rule:'stop', at:300}, {tick:200, rule:'yield', at:500}, {tick:300, rule:'stop', at:700}]
+    const stages = [drive(0), {outcome:road.outcome, assessment:assess(road), record:newRecording(85, examStages[1].id)}]
+    expect(examAttempt(stages)).toMatchObject({reason:expect.stringContaining('arvosana oli 2'), practicePacks:['yielding','crossing']})
+  })
+
+  it('only offers distinct, playable standalone exercises in each pack', () => {
+    const playable = new Set(exerciseChoices.map(exercise => exercise.id))
+    for (const pack of Object.values(failurePacks)) {
+      expect(pack.exercises.length).toBeGreaterThan(1)
+      expect(new Set(pack.exercises).size).toBe(pack.exercises.length)
+      expect(pack.exercises.every(id => playable.has(id))).toBe(true)
+    }
+  })
+
+  it('uses the recorded cause and falls back to the area grades for older failures', () => {
+    const old: ExamAttempt = { id:'legacy', endedAt:1, ticks:10, reason:'Hylätty',
+      scores:[{area:areas[0],grade:2},{area:areas[2],grade:2},{area:areas[3],grade:null}] }
+    expect(recommendedExamPacks(old)).toEqual(['handling','observation'])
+    expect(recommendedExamPacks({...old, practicePacks:['parking']})).toEqual(['parking'])
+    expect(recommendedExamPacks({...old, reason:null})).toEqual([])
   })
 })

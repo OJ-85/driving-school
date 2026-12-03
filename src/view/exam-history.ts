@@ -1,12 +1,13 @@
 import { examNames, examReadiness, type ExamAttempt } from '../learning/exam'
 import { newestFirst } from '../learning/history'
 import { readExamAttempts, saveExamAttempt } from '../learning/progress'
-import { createSelfAssessment, examSummary, showExamGrades } from './exam'
+import { createSelfAssessment, examSummary, showExamGrades, showExamPracticePacks } from './exam'
+import type { FailurePackId } from '../content/failure-packs'
 
 const el = (id: string) => document.getElementById(id)!
 const date = new Intl.DateTimeFormat('fi-FI', { dateStyle: 'short', timeStyle: 'medium' })
 
-export function createExamHistory() {
+export function createExamHistory(practice: (id: FailurePackId) => void) {
   const dialog = el('history') as HTMLDialogElement
   const picker = el('history-exam') as HTMLSelectElement
   const meter = el('exam-streak') as HTMLProgressElement
@@ -42,6 +43,7 @@ export function createExamHistory() {
     if (attempt?.answers) {
       el('history-exam-summary').textContent = examSummary(attempt)
       showExamGrades(el('history-exam-grades'), attempt)
+      showExamPracticePacks('history-practice-packs', attempt, id => { dialog.close(); practice(id) })
     }
   }
 
