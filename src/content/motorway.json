@@ -2,13 +2,13 @@
   "formatVersion": 1,
   "map": { "id": "koivula-motorway", "street": "Rantaväylä", "destination": "Koivula", "laneWidth": 3.8, "medianWidth": 5,
     "southZ": 500, "northZ": -950, "entryTaperZ": -40, "entryEndZ": -90, "exitBoardZ": -170, "exitStartZ": -275,
-    "exitFullZ": -310, "splitZ": -475, "rampSlope": 0.14, "rampSignZ": -505, "limit": 100, "rampLimit": 60 },
+    "exitFullZ": -310, "splitZ": -475, "rampSlope": 0.14, "rampSignZ": -505, "rampLimit": 60 },
   "weather": "summer-dry", "seed": 85,
   "spawn": { "x": 5.7, "z": 155, "speed": 15 },
   "triggers": { "finishZ": -640, "timeLimitSeconds": 110, "checkSeconds": 6, "followingSeconds": 2 },
   "scenarios": {
     "koivula": {
-      "id": "rantavayla-koivula", "title": "Moottoritieltä Koivulan liittymään",
+      "id": "rantavayla-koivula", "limit": 100, "title": "Moottoritieltä Koivulan liittymään",
       "brief": "Sovita kiihdytyskaistalla nopeutesi liikenteen mukaan. Tarkista peili ja katve, näytä vilkkua ja liity vapaaseen väliin. Seuraa Koivulan opasteita ja hidasta poistumisrampille.",
       "traffic": [
         {"kind":"car","lane":"right","z":-70,"speed":23,"spread":8},
@@ -21,6 +21,21 @@
       "goals": { "Ajoneuvon käsittely": "Ajoit kiihdytyskaistalta moottoritielle ja hidastit rampille.",
         "Muiden huomioiminen": "Liityit muun liikenteen väliin häiritsemättä sitä.",
         "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit kaistanvaihdot ja löysit Koivulan poistumisrampin." }
+    },
+    "summer": {
+      "id": "rantavayla-kesa-120", "limit": 120, "title": "Kesämoottoritie · 120 km/h",
+      "brief": "Rantaväylän kesärajoitus on 120 km/h. Arvioi takaa lähestyvän auton nopeus kiihdytyskaistalla ja liity sopivaan väliin. Seuraa Koivulan opastetta ja hidasta erkanemiskaistalla ennen 60 km/h merkkiä.",
+      "traffic": [
+        {"kind":"car","lane":"right","z":-65,"speed":30,"spread":12},
+        {"kind":"car","lane":"right","z":172,"speed":32,"spread":5},
+        {"kind":"car","lane":"right","z":452,"speed":30.5,"spread":10},
+        {"kind":"car","lane":"left","z":245,"speed":33,"spread":7},
+        {"kind":"car","lane":"opposing","z":-450,"speed":32,"spread":12},
+        {"kind":"car","lane":"opposing","z":-790,"speed":29.5,"spread":10}
+      ],
+      "goals": { "Ajoneuvon käsittely": "Hidastit erkanemiskaistalla ennen rampin alempaa rajoitusta.",
+        "Muiden huomioiminen": "Valitsit turvallisen välin nopeammin kulkevasta liikenteestä.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit viereisen kaistan ennen liittymistä ja poistumista." }
     }
   },
   "source": "Tieliikennelaki 729/2018, 20, 35, 48 ja 59–61 §", "sourceChecked":"2026-12-03", "url":"https://www.finlex.fi/fi/lainsaadanto/2018/729",

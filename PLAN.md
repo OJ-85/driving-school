@@ -8,6 +8,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 | 2. Pelattava risteys | Suomenkielinen aloitus, kesäinen 3D-katu, kuljettajan kamera, sivuille katsominen, nopeusmittari ja uudelleenyritys (2.2, 3.1, 3.3, 4.6, 10.2, 16.5 osittain) | Aja risteyksen läpi selaimessa. Tarkista hallintalaitteet, tauko ja aloitus alusta. |
 | 3. Selittävä uusinta | Ajon syötteiden tallennus, kuljettajan ja yläkameran uusinta, aikaleima ja palaute lakiviitteineen (7.1, 8.3, 8.4, 8.6 osittain) | Toisto vastaa alkuperäistä myös syötteiden vaihtuessa. Selainpolku harjoituksesta palautteeseen ja uusintaan. |
 
+**Moottoritien nopeusrajoitukset (4.12).** Tunnin 16 Rantaväylällä rajoitus on 100 km/h. Erillisessä kesäharjoituksessa nopeammin kulkeva liikenne muuttaa liittymisvälin valintaa 120 km/h osuudella. Merkit, nopeusnäyttö, palaute ja tallennetun ajon uusinta käyttävät valitun osuuden rajoitusta. Koivulan rampille on molemmissa harjoituksissa oma 60 km/h merkki.
+
 **Tarkkaavaisuus ja ajovireys (13.7).** Peltotiellä puhelinviesti tai matkustajan ojentama kutsu kilpailee huomiosta edellä ajavan jarruttaessa. Kuljettaja voi jättää lukemisen tauolle tai palauttaa katseen tielle kesken lukemisen. Palaute näyttää lukemiseen kuluneen ajan ja matkan. Väsymysharjoituksessa ajon voi päättää turvallisesti P-merkillä osoitetulle levähdyspaikalle. Uusinta tallentaa valinnat sekä lepoa varten pysäköinnin.
 
 **ABS ja ajonvakautus (13.5).** Lumisella väistöradalla oppija voi kytkeä kummankin avustimen erikseen päälle ja pois. Palaute toistaa saman tallenteen syötteet kaikilla neljällä asetuksella ja näyttää pyörien lukitusajan, suurimman luistokulman sekä ajon tuloksen. Uusinnan aikajanalta voi etsiä ensimmäisen lukkiutumisen tai avustimen puuttumisen ajon kulkuun.

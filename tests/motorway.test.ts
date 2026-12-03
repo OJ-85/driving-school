@@ -10,12 +10,12 @@ import {assess} from '../src/learning/assessment'
 beforeAll(prepareCollisions)
 const variant=motorway.scenarios.koivula
 const start=(seed=85)=>startMotorway(seed,variant)
-function drive(exit=true,checks=true) {
-  const recording=newRecording(85,variant.id)
-  let s=start()
+function drive(exit=true,checks=true,route=variant,cruise=23) {
+  const recording=newRecording(85,route.id)
+  let s=startMotorway(85,route)
   while(s.outcome==='driving') {
     const ramp=s.phase==='exit'
-    const input:Input={...neutral,gas:s.tick>300 && s.speed<(ramp?15.7:23),brake:ramp && s.speed>16,steer:motorwaySteering(s)}
+    const input:Input={...neutral,gas:s.tick>300 && s.speed<(ramp?15.7:cruise),brake:ramp && s.speed>16,steer:motorwaySteering(s)}
     if(checks && s.tick===342) input.check='mirror-left'
     if(checks && s.tick===365) input.check='shoulder-left'
     if(s.tick===380) input.signal='left'
@@ -37,6 +37,30 @@ it('joins a moving gap, takes the signed exit and reproduces the saved drive',()
   expect(frames.at(-1)).toEqual(s)
   expect(start(19).traffic).not.toEqual(start(85).traffic)
 })
+it('drives the summer route at motorway speed and restores both posted limits in replay',()=>{
+  const {s,recording}=drive(true,true,motorway.scenarios.summer,33)
+  expect(s).toMatchObject({outcome:'finished',events:[]})
+  const frames=reconstruct(unpackReplay(packReplay(recording)))
+  const peak=Math.max(...frames.map(f=>f.speed*3.6))
+  expect(peak).toBeGreaterThan(118)
+  expect(peak).toBeLessThanOrEqual(120)
+  const limits=frames.flatMap(f=>f.world==='motorway' ? [motorwayLimit(f)] : [])
+  expect([...new Set(limits)]).toEqual([120,60])
+  expect(frames.at(-1)).toEqual(s)
+})
+
+it('assesses the same through-lane speed against the limit posted for each route',()=>{
+  function stepAtSpeed(route:typeof variant,speed:number) {
+    return stepMotorway({...startMotorway(85,route),phase:'main',x:1.9,z:-130,speed,speedTicks:59,traffic:[]},neutral)
+  }
+  expect(stepAtSpeed(variant,32).events.map(e=>e.rule)).toContain('speed')
+  expect(stepAtSpeed(motorway.scenarios.summer,32).events).toEqual([])
+  expect(stepAtSpeed(motorway.scenarios.summer,34).events.map(e=>e.rule)).toContain('speed')
+  const file=structuredClone(motorway)
+  file.scenarios.summer.traffic[0].speed=35
+  expect(()=>validateMotorway(file)).toThrow()
+})
+
 it('grades each side independently and ends a missed exit on the through road',()=>{
   expect(drive(true,false).s.events.map(e=>e.rule)).toEqual(['mergeLook','exitLook'])
   const {s}=drive(false)
