@@ -132,6 +132,15 @@
         "Liikennetilanteiden ennakointi ja hallinta": "Sovitit ajosi etuajo-oikeuden muutokseen."
       }
     },
+    "tramCrossing": {
+      "id": "koivula-tram-crossing",
+      "title": "Raitiovaunu vasemmalta",
+      "brief": "Jatka Koivukatua suoraan Lehmustien kiskojen yli. Tarkkaile vasemmalta tulevaa raitiovaunua ja valitse väli, jossa koko auto ehtii kiskojen yli häiritsemättä vaunun kulkua.",
+      "control": "equal", "traffic": [], "obstructed": false, "checkBothSides": false,
+      "tram": {"startX": -33, "spread": 2, "speed": 6.4, "stopX": 26, "dwellSeconds": 4},
+      "source": "Tieliikennelaki 729/2018, 11 §", "sourceChecked": "2026-12-03",
+      "goals": {"Muiden huomioiminen": "Annoit raitiovaunulle esteettömän kulun."}
+    },
     "unsignaledTurn": {
       "id": "koivula-unsignaled-turn",
       "title": "Vastaantulija kääntyy ilman vilkkua",

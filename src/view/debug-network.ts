@@ -1,6 +1,7 @@
 import type { Session } from '../sim/replay'
 import { bodyPoint, type Pose } from '../sim/vehicle'
 import { approachMarkings } from '../content/road-network'
+import { tramRoad } from '../content/road-scenarios'
 import { priorityRoad } from '../content/priority-road'
 import { practiceTrack } from '../content/course-scenarios'
 import { cornerPavement, cornerEdges, cornerFinish, cornerRuts } from '../content/corner-track'
@@ -23,7 +24,7 @@ interface MapGeometry {
 }
 export type MapShape = MapGeometry | {kind:'speed-limit', points:[Point], width:0, limit:number}
   | {kind:'meeting-sign', points:[Point], width:0, code:'B3'|'B4'}
-  | {kind:'junction-sign', points:[Point], width:0, code:'B1'|'B2'|'B5'}
+  | {kind:'junction-sign', points:[Point], width:0, code:'B1'|'B2'|'B5'|'E7'}
 const origin = { x: 0, z: 0, heading: 0 }
 const point = (x: number, z: number) => ({ x, z })
 
@@ -80,6 +81,10 @@ export function debugNetwork(s: Session, version = 7) {
     const ground = s.world === 'departure' ? departureRoad : priority ? priorityRoad : crossing ?? junctionNetwork
     const winter = s.world === 'street' ? junctionWinter(s.junction) : undefined
     street(winter ? {...ground, markings:[]} : ground)
+    if (s.world === 'street' && s.tram) {
+      for (const offset of [-0.5,0.5]) rect('mark',(tramRoad.start+tramRoad.end)/2,tramRoad.z+offset,tramRoad.end-tramRoad.start,0.1)
+      shapes.push({kind:'junction-sign',points:[{x:tramRoad.stopX+7.5,z:tramRoad.kerbZ+0.4}],width:0,code:'E7'})
+    }
     if (winter) {
       const b = winter.bank
       rect('obstacle', b.x, b.z, b.width, b.length)

@@ -55,6 +55,11 @@ export function debugTraffic(s: Session) {
   }
   switch (s.world) {
     case 'street':
+      if (s.tram) {
+        const {x,z,speed,yielding,arrivedAt,dwellTicks} = s.tram
+        const atStop = arrivedAt !== null && s.tick < arrivedAt + dwellTicks
+        add('Raitiovaunu', yielding ? 'Jarruttaa oman auton vuoksi' : atStop ? 'Pysäkillä' : 'Kulkee kiskoilla', {x,z}, [{x:x+2*speed,z}], yielding || atStop)
+      }
       if (s.turner) {
         const car = s.turner
         const action = car.turnStartedAt === null ? 'Lähestyy risteystä' : car.heading > Math.PI / 2 ? 'Kääntyy ilman vilkkua' : 'Lehmustiellä'

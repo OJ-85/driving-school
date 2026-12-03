@@ -71,7 +71,8 @@ export function createDeveloperView(redraw: () => void) {
         const priority = shape.kind === 'meeting-sign' && shape.code === 'B3'
         ctx.beginPath()
         if (shape.kind === 'junction-sign') {
-          if (shape.code === 'B5') { ctx.moveTo(x-11,y-7); ctx.lineTo(x+11,y-7); ctx.lineTo(x,y+11) }
+          if (shape.code === 'E7') ctx.rect(x-12,y-7,24,14)
+          else if (shape.code === 'B5') { ctx.moveTo(x-11,y-7); ctx.lineTo(x+11,y-7); ctx.lineTo(x,y+11) }
           else { ctx.moveTo(x,y-12); ctx.lineTo(x+12,y); ctx.lineTo(x,y+12); ctx.lineTo(x-12,y) }
           ctx.closePath()
         } else if (priority) ctx.rect(x-9,y-9,18,18)

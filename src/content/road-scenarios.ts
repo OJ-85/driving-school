@@ -1,3 +1,4 @@
+import { readTramRoad } from './tram-road'
 import { priorityRoad } from './priority-road'
 import { readRoundaboutNetwork } from './roundabout-network'
 import { readNarrowRoad, readSchoolRoad } from './residential-roads'
@@ -38,6 +39,7 @@ export const roundaboutNetwork = readRoundaboutNetwork(roundabout)
 export const schoolRoad = readSchoolRoad(school)
 export const narrowRoad = readNarrowRoad(narrowStreet)
 export const junctionNetwork = importJunction(junctionFile.map)
+export const tramRoad = readTramRoad(junctionNetwork, junctionFile.scenarios.tramCrossing.tram)
 export const crossingRoad = readCrossingRoad(junctionNetwork, junctionFile.map.id, crossingFile)
 export const departureRoad = readDepartureRoad(junctionNetwork, junctionFile.map.id, departure)
 export const turnRoads = readTurnRoads(junctionNetwork, junctionFile.map.id, cycleTurn, leftTurn)
@@ -146,6 +148,7 @@ export function readRoadScenarios(junctions = junctionFile, crossings = crossing
     requireField(['equal', 'B5', 'B6','priority-road','signals'].includes(variant.control), variant.id + '.control')
     if (variant.control === 'signals') requireField('signalOffsetSeconds' in variant &&
       Number.isInteger(variant.signalOffsetSeconds) && variant.signalOffsetSeconds >= 0, variant.id + '.signalOffsetSeconds')
+    if ('tram' in variant) readTramRoad(network, variant.tram)
     if ('turningCar' in variant) {
       const {startZ, spread, speed, radius} = variant.turningCar
       const lane = network.incoming.get(network.through.to.id)!

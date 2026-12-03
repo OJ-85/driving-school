@@ -1,5 +1,7 @@
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import type { HeadPose } from '../sim/observation'
+import { tramHalfLength, tramHalfWidth } from '../content/tram-road'
+import { tramRoad } from '../content/road-scenarios'
 import { priorityRoad } from '../content/priority-road'
 import { practiceTrack } from '../content/course-scenarios'
 import { cornerPavement, cornerInner, cornerOuter, cornerEdges, cornerFinish, cornerRuts, ruts } from '../content/corner-track'
@@ -126,6 +128,63 @@ function cityBus() {
     return lamps
   })
   return {group,indicators}
+}
+
+function tramScene() {
+  const group = new T.Group(), vehicle = new T.Group()
+  group.add(vehicle)
+  const {start, end, stopX, z, kerbZ} = tramRoad
+  for (const offset of [-0.5, 0.5]) {
+    box(group,0x353c3b,(start+end)/2,0.023,z+offset,end-start,0.026,0.15)
+    box(group,0xb7bfba,(start+end)/2,0.04,z+offset,end-start,0.014,0.07)
+  }
+  box(group,0x394040,(start+end)/2,5.25,z,end-start,0.032,0.032)
+  for (let x = start+10; x < end; x+=26) {
+    box(group,0x62706d,x,2.77,kerbZ+1.6,0.12,5.54,0.12)
+    box(group,0x62706d,x,5.42,(kerbZ+1.6+z)/2,0.08,0.1,kerbZ+1.6-z+0.2)
+  }
+  const platformEdge = z + tramHalfWidth + 0.12
+  box(group,0xb5b5a8,stopX,0.14,platformEdge+1.05,21,0.28,2.1)
+  box(group,0xf0dda0,stopX,0.29,platformEdge+0.18,20.8,0.016,0.15)
+  box(group,0x45625c,stopX,2.7,kerbZ+1.1,5,0.15,1.8)
+  for (const offset of [-2,2]) box(group,0x667772,stopX+offset,1.45,kerbZ+1.8,0.1,2.6,0.1)
+  const stop = postedSign(signFace('E7',1,0.55))
+  stop.position.set(stopX+7.5,0.28,kerbZ+0.4)
+  stop.rotation.y = -Math.PI/2
+  group.add(stop)
+  const cream = 0xffe6a3, green = 0x22614d, glass = 0x283e45
+  for (const center of [-4.6,4.6]) {
+    box(vehicle,green,center,1.52,0,8.8,2.62,2*tramHalfWidth)
+    box(vehicle,cream,center,2.36,0,8.8,1.14,2*tramHalfWidth+0.01)
+    for (const side of [-1,1]) for (const offset of [-3.35,-1.7,0,1.7,3.35])
+      box(vehicle,glass,center+offset,2.34,side*tramHalfWidth,1.35,0.94,0.035)
+    box(vehicle,0x65706b,center,2.9,0,8.7,0.24,2.2)
+  }
+  box(vehicle,0x404a46,0,1.68,0,0.55,2.36,2.16)
+  for (const side of [-1,1]) {
+    box(vehicle,glass,side*tramHalfLength,2.28,0,0.04,1.16,1.98)
+    for (const offset of [-0.78,0.78]) box(vehicle,side>0?0xffefaf:0xc74738,side*tramHalfLength,0.85,offset,0.05,0.21,0.32)
+  }
+  for (const [x,y,angle] of [[-1.6,3.6,0.57],[-1.6,4.67,-0.57]]) {
+    box(vehicle,0x3f4544,x,y,0,2.06,0.08,0.1).rotation.z = angle
+  }
+  box(vehicle,0x3f4544,-2.46,5.21,0,0.16,0.08,1.1)
+  const doors = [-4.6,4.6].flatMap(center => {
+    box(vehicle,0x292f30,center,1.36,tramHalfWidth+0.025,1.18,2.12,0.05)
+    return [-1,1].map(side => {
+      const door = new T.Group()
+      vehicle.add(door)
+      box(door,cream,0,1.36,0,0.57,2.10,0.05)
+      box(door,glass,0,1.76,0.035,0.39,0.91,0.035)
+      door.position.z = tramHalfWidth+0.075
+      return {door,center,side}
+    })
+  })
+  return {group, position(x: number, open: boolean) {
+    vehicle.visible = x < end + tramHalfLength
+    vehicle.position.set(x,0,z)
+    for (const {door,center,side} of doors) door.position.x = center + side*(open ? 0.85 : 0.29)
+  }}
 }
 
 function busStopScene() {
@@ -855,6 +914,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     model.rotation.y = rotation
     model.position.set(x, 0, z)
   }
+  let tramway: ReturnType<typeof tramScene> | undefined
   const signs = new Map<string, T.Group>()
   const signals = new Map<'circle' | 'arrow', ReturnType<typeof signalJunction>>()
   scene.add(player, other)
@@ -939,6 +999,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (roundGround) roundGround.visible = state.world === 'roundabout'
     if (narrowGround) narrowGround.scenery.visible = state.world === 'narrow-street'
     if (school) school.scenery.visible = state.world === 'school'
+    if (tramway) tramway.group.visible = state.world === 'street' && !!state.tram
     if (cycleway) cycleway.group.visible = state.world === 'cycle-turn'
     person.visible = state.world === 'crossing'
     let crossingGround: T.Group | undefined
@@ -996,6 +1057,11 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     } else if (state.world === 'street') {
       for (const [i, actor] of state.traffic.entries()) {
         showCar(actor.slot ?? i, actor.x, actor.z, -actor.direction * Math.PI / 2)
+      }
+      if (state.tram) {
+        if (!tramway) { tramway = tramScene(); scene.add(tramway.group) }
+        const {x, arrivedAt, dwellTicks} = state.tram
+        tramway.position(x, arrivedAt !== null && state.tick < arrivedAt + dwellTicks)
       }
       if (state.turner) showCar(state.traffic.length, state.turner.x, state.turner.z, -state.turner.heading)
       const { control, obstructed } = junctions[state.junction]

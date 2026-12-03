@@ -37,6 +37,7 @@
   "D6": { "alt": "Sinisen ympyrän yläosassa on kaksi jalankulkijaa ja alaosassa polkupyörä.", "explanation": "Jalankulkijat ja pyöräilijät käyttävät samaa väylää ilman toisistaan erotettuja puolia." },
   "E1": { "alt": "Sinisen neliön valkoisessa kolmiossa ihminen kävelee raidoituksen yli.", "explanation": "Merkki osoittaa suojatien sijainnin. Anna esteetön kulku tietä ylittävälle tai ylitykseen valmistautuvalle jalankulkijalle." },
   "E2": { "alt": "Sinisessä neliössä on suuri valkoinen P-kirjain.", "explanation": "Merkki osoittaa pysäköintipaikan. Tarkista mahdolliset lisäkilvet ennen pysäköintiä." },
+  "E7": { "alt": "Keltaisessa suorakulmiossa on musta raitiovaunun sivukuva.", "explanation": "Merkki osoittaa raitiovaunupysäkin. Tarkkaile pysäkille saapuvaa vaunua ja matkustajien kulkua." },
   "E6": { "alt": "Keltaisessa suorakulmiossa on musta linja-auton sivukuva.", "explanation": "Merkki osoittaa linja-autopysäkin. Tarkkaile pysäkille saapuvan tai sieltä lähtevän bussin suuntamerkkiä." },
   "E22": { "alt": "Keltaisella suorakaiteella on musta rakennusten siluetti.", "explanation": "Tästä alkaa taajama. Noudata taajaman liikennesääntöjä." },
   "E23": { "alt": "Keltaisella suorakaiteella punainen vinoviiva ylittää rakennusten siluetin.", "explanation": "Tästä kohdasta siirryt taajaman ulkopuolelle." },

@@ -8,6 +8,7 @@ import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad,
 import { HZ, junctions, lightsAt, lineZ, type Input } from './sim/intersection'
 import { lightLabels } from './sim/traffic-lights'
 import { junctionWinter, leftViewBlocked } from './content/winter-junction'
+import { tramCleared, tramEntering } from './sim/tram'
 import { priorityRoad } from './content/priority-road'
 import { viewObscured } from './sim/condensation'
 import { createStreet } from './view/street'
@@ -615,6 +616,12 @@ function drivingCue(s: Session) {
   if (s.world === 'bus-stop') return busCues[s.phase]
   if (s.world === 'lane-change') return laneChangeCue(s, controls.label)
   if (s.world === 'crossing') return crossingCue(s)
+  if (s.tram) {
+    if (tramCleared(s.tram,s.x)) return 'Vaunun perä on ohittanut ajolinjasi. Tarkista risteys ja jatka suoraan.'
+    if (s.tram.yielding) return 'Raitiovaunu jarruttaa. Vapauta kiskot turvallisesti.'
+    if (tramEntering(s.tram,s.x)) return 'Vaunu ylittää ajolinjasi. Odota, että myös sen perä on ohittanut kaistasi.'
+    return 'Raitiovaunu lähestyy vasemmalta. Anna sille esteetön kulku.'
+  }
   if (s.turner) {
     if (s.turner.turnStartedAt === null) return 'Vastaantulija lähestyy. Seuraa sen ajolinjaa.'
     if (s.turner.x < s.x + 3.2) return 'Vastaantulija kääntyy ajolinjasi yli.'
@@ -798,7 +805,7 @@ function frame(time: number) {
       }
       accumulator -= 1 / HZ
     }
-    if (state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted' || !exam && (state.world !== 'street' || state.turner || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) el('description').textContent = drivingCue(state)
+    if (state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted' || !exam && (state.world !== 'street' || state.turner || state.tram || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) el('description').textContent = drivingCue(state)
     dirty = true
     if (state.outcome === 'driving') {
       const instructor = exam ? undefined : renderInstructor(state, path.lessonNumber)

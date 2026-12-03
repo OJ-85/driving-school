@@ -7,6 +7,7 @@ import { brakingSurfaces } from '../content/braking-surfaces'
 import { junctionFile, junctionNetwork } from '../content/road-scenarios'
 import yieldRight from '../content/yield-right.json'
 import rules from '../content/junction-rules.json'
+import { advanceTram, startTram } from './tram'
 import { advanceTurningCar, startTurningCar } from './unsignaled-turn'
 import { roadUserContact, rapierContact, type ClosePass } from './collisions'
 import { gazeTarget } from './observation'
@@ -38,6 +39,7 @@ export interface State extends DriveFrame {
   brake: number
   look: Input['look']
   traffic: CrossCar[]
+  tram?: ReturnType<typeof startTram>
   turner?: ReturnType<typeof startTurningCar>
   flow?: ReturnType<typeof startFlow>['flow']
   events: JunctionEvent[]
@@ -61,6 +63,7 @@ export function start(seed = junctionFile.seed, junction: Junction = 'right', de
   })
   return {
     world: 'street', junction, ...(rain && { rain: startRain() }), tick: 0, ...junctionFile.spawn, heading: 0,
+    ...('tram' in definition && {tram:startTram(definition.tram, sample)}),
     ...('turningCar' in definition && {turner:startTurningCar(definition.turningCar, sample)}),
     pedal: 0, brake: 0, look: 0, gaze: 'forward', signal: 'off',
     ...(density ? startFlow(traffic,network.crossTraffic,network.outgoing,junctionFile.spawn.z,density,seed) : {traffic}),
@@ -176,6 +179,12 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
     }
     return { ...car, speed: velocity, x, yielding, following, ...(lights && {amberCommitted:crossCommitted && velocity > 0}), ...(crossing?.code === 'B1' && {yieldingAtSign}) }
   })
+  const tram = previous.tram && advanceTram(previous.tram, tick, previous.x, z, speed)
+  if (tram?.yielding) record('tramYield', 'left')
+  if (tram && roadUserContact({x:previous.x, z, heading:previous.heading}, tram.x, tram.z, 'tram', useRapier ? 2 : 1, Math.PI/2)) {
+    record('tramContact', 'left')
+    collision = true
+  }
   const turner = previous.turner && advanceTurningCar(previous.turner, tick, dt)
   if (turner && roadUserContact({x:previous.x, z, heading:previous.heading}, turner.x, turner.z, 'car', useRapier ? 2 : 1, turner.heading)) {
     record('turnContact')
@@ -187,7 +196,7 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
   else if (tick >= HZ * junctionFile.triggers.timeLimitSeconds) outcome = 'timeout'
   return {
     ...previous, ...(previous.rain && { rain: advanceRain(previous.rain, tick, input.wipers) }), tick, z, speed, pedal, brake, ...(previous.flow ? advanceFlow(previous.flow,traffic,z,tick) : {traffic}),
-    ...(turner && {turner}), look: input.look, gaze, outcome,
+    ...(tram && {tram}), ...(turner && {turner}), look: input.look, gaze, outcome,
     signal: input.signal ?? previous.signal, stoppedAtLine, ...(lights && {amberCommitted}), sawLeft, sawRight, events, eventTick: events[0]?.tick ?? null,
   }
 }
