@@ -77,7 +77,7 @@ export function stepRoad(s: RouteState, input: Input, version: Recording['versio
   if (s.parking) {
     let parking = stepPractice(s.parking, input, version === 1 ? 1 : 2)
     if(version>=12 && parking.outcome==='finished' && !parking.exit) {
-      parking={...parking,outcome:'driving',exit:startExit(s.tick,parking.tick)}
+      parking={...parking,outcome:'driving',exit:startExit(s.tick,parking.tick,input.parkingBrake)}
     }
     const distance = depotOrigin - parking.z
     const pose = roadPose(distance, depotX + parking.x)

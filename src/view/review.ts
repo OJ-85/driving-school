@@ -1,4 +1,4 @@
-import {exitConfig} from '../sim/vehicle-exit'
+import {exitConfig,parkingBrakeApplied} from '../sim/vehicle-exit'
 import { inspectionSource,technicalChecks } from '../content/technical-checks'
 import { inspectionReading } from '../sim/technical-inspection'
 import { lightLabels } from '../sim/traffic-lights'
@@ -448,10 +448,16 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         }
         checks.sort((a,b) => a.tick-b.tick)
       }
-      if (end.frontFog !== undefined || end.rearFog !== undefined || end.hazardsSince !== undefined || end.horn !== undefined) {
-        observations.labels![0].textContent = 'Havainnot ja hallintalaitteet'
+      if (end.frontFog !== undefined || end.rearFog !== undefined || end.hazardsSince !== undefined || end.horn !== undefined || end.parkingBrake !== undefined || parked?.exit) {
+        if (!parked?.exit) observations.labels![0].textContent = 'Havainnot ja hallintalaitteet'
         let front = false, rear = false, hazards = false, hornHeld = false
+        let brakeApplied = false
         for (const frame of frames) {
+          const applied = parkingBrakeApplied(frame)
+          if (applied !== brakeApplied) {
+            brakeApplied = applied
+            checks.push({tick:frame.tick,label:applied ? 'Seisontajarru kytketty' : 'Seisontajarru vapautettu'})
+          }
           if (!!frame.horn !== hornHeld) {
             hornHeld = !!frame.horn
             checks.push({tick:frame.tick,label:hornHeld ? 'Äänimerkki alkoi' : 'Äänimerkki päättyi'})

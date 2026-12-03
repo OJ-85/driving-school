@@ -34,6 +34,8 @@ Avaa harjoitusvalinnasta **Riskiklipit**. Katso liikennetilanne kuljettajan paik
 
 Harjoituksessa **Kohtaaminen pimeällä maantiellä** vaihdat kauko- ja lähivaloja (H) ja ilmoitat pientareen jalankulkijasta (F). Molemmat näppäimet voi vaihtaa asetuksissa. Uusinnan havaintovalikko vie suoraan valojen vaihtoon tai jalankulkijan havaintohetkeen.
 
+Kytke tai vapauta seisontajarru **K**-näppäimellä tai mittariston **Seisontajarru**-painikkeella. Jarru pitää auton paikallaan myös ajo- ja peruutusvaihteella. Vaihteen valinta paikallaan edellyttää edelleen jarrupolkimen käyttöä. Uusinnasta näet, missä vaiheessa kytkit ja vapautit jarrun.
+
 Pidä **T**-näppäintä tai mittariston **Torvi**-painiketta painettuna antaaksesi äänimerkin. Näppäimen voi vaihtaa asetuksissa. Uusinnan havaintovalikko näyttää äänimerkin alun ja lopun.
 
 Hätävilkut kytketään mittariston kolmiopainikkeella, **B**-näppäimellä tai tavallisen peliohjaimen Back / Select -painikkeella. Kaikki neljä vilkkua välähtävät yhtä aikaa. Sammuta hätävilkut samalla kytkimellä ja valitse käännöksen suunta erikseen. Uusinnan havaintovalikko vie suoraan kytkentähetkeen.
