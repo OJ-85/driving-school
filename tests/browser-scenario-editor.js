@@ -5,6 +5,16 @@ async root => {
     await page.goto(root.url())
     const button = name => page.getByRole('button',{name,exact:true})
     const form = page.locator('#editor-form')
+    async function saveAndReopen(title) {
+      const download = page.waitForEvent('download')
+      await button('Tallenna JSON-tiedosto').click()
+      const file = await download
+      await page.reload()
+      await button('Skenaarioeditori').click()
+      await page.locator('#editor-upload').setInputFiles(await file.path())
+      await page.locator('#editor-status').filter({hasText:'Avattu · ' + title}).waitFor()
+      return file.suggestedFilename()
+    }
     await button('Skenaarioeditori').click()
     await form.getByRole('combobox',{name:'Tilanne',exact:true}).selectOption('runningChild')
     if (await form.getByLabel('Jalankulkijan nopeus').inputValue()!=='3.1' ||
@@ -16,14 +26,8 @@ async root => {
     await form.getByLabel('Auton lähtönopeus').fill('36')
     await form.getByLabel('Jalankulkijan nopeus').fill('0.6')
     await form.getByLabel('Jalankulkijan etäisyys').fill('0.4')
-    const download = page.waitForEvent('download')
-    await button('Tallenna JSON-tiedosto').click()
-    const exported = await download
-    if (exported.suggestedFilename() !== 'Luminen-pakettiauto.json') throw Error('Wrong filename')
-    await page.reload()
-    await button('Skenaarioeditori').click()
-    await page.locator('#editor-upload').setInputFiles(await exported.path())
-    await page.locator('#editor-status').filter({hasText:'Avattu · Luminen pakettiauto'}).waitFor()
+    const crossing = await saveAndReopen('Luminen pakettiauto')
+    if (crossing !== 'Luminen-pakettiauto.json') throw Error('Wrong filename')
     await button('Testaa ajoa').click()
     await page.locator('#title').filter({hasText:'Luminen pakettiauto'}).waitFor()
     if (!(await page.locator('#conditions').innerText()).includes('lumisade')) throw Error('Weather did not reach the simulation')
@@ -53,13 +57,7 @@ async root => {
     await form.getByLabel('Risteävän liikenteen määrä').selectOption('busy')
     await form.getByLabel('Liikenteen siemen').fill('311')
     await form.getByLabel('Auton lähtönopeus').fill('36')
-    const junctionDownload = page.waitForEvent('download')
-    await button('Tallenna JSON-tiedosto').click()
-    const junction = await junctionDownload
-    await page.reload()
-    await button('Skenaarioeditori').click()
-    await page.locator('#editor-upload').setInputFiles(await junction.path())
-    await page.locator('#editor-status').filter({hasText:'Avattu · Oma STOP'}).waitFor()
+    const junction = await saveAndReopen('Oma STOP')
     if (await template.inputValue() !== 'junction-stop' || await form.getByLabel('Liikenteen siemen').inputValue() !== '311' ||
       await form.getByLabel('Risteävän liikenteen määrä').inputValue() !== 'busy') throw Error('Junction import lost its traffic settings')
     await button('Testaa ajoa').click()
@@ -75,6 +73,29 @@ async root => {
     await button('Palaa harjoitusvalintaan').click()
     await button('Edistyminen').click()
     await page.locator('#history-status').filter({hasText:'Ajohistoria on tyhjä'}).waitFor()
-    return {crossing:exported.suggestedFilename(),junction:junction.suggestedFilename(),imported:true,replay:true,isolatedHistory:true}
+    await page.reload()
+    await button('Skenaarioeditori').click()
+    await template.selectOption('roundabout-third')
+    if (await form.getByLabel('Liikenteen siemen').isVisible()) throw Error('Roundabout exposed the junction seed')
+    await form.getByLabel('Harjoituksen nimi').fill('Puistoympyrän liittymisväli')
+    await form.getByLabel('Ympyrässä ajavan matka').fill('16')
+    await form.getByLabel('Ympyrässä ajavan nopeus').fill('18')
+    await form.getByLabel('Auton lähtönopeus').fill('24')
+    const roundabout = await saveAndReopen('Puistoympyrän liittymisväli')
+    if (await template.inputValue() !== 'roundabout-third' || await form.getByLabel('Ympyrässä ajavan matka').inputValue() !== '16' ||
+      await form.getByLabel('Ympyrässä ajavan nopeus').inputValue() !== '18') throw Error('Roundabout import lost its route or traffic')
+    await button('Testaa ajoa').click()
+    await page.locator('#title').filter({hasText:'Puistoympyrän liittymisväli'}).waitFor()
+    await button('Aloita harjoitus').click()
+    await page.keyboard.down('ArrowUp')
+    await button('Katso uusinta').waitFor()
+    await page.keyboard.up('ArrowUp')
+    await button('Katso uusinta').click()
+    await page.locator('#timeline').waitFor()
+    await button('Palaa palautteeseen').click()
+    await button('Palaa harjoitusvalintaan').click()
+    await button('Edistyminen').click()
+    await page.locator('#history-status').filter({hasText:'Ajohistoria on tyhjä'}).waitFor()
+    return {crossing,junction,roundabout,imported:true,replay:true,isolatedHistory:true}
   } finally {await context.close()}
 }

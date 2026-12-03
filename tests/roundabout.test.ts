@@ -2,11 +2,51 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
 import { startRoundabout, stepRoundabout, type RoundaboutState } from '../src/sim/roundabout'
 import { circulatingPose, roundabout, roundaboutSteering } from '../src/sim/roundabout-road'
-import { newRecording, reconstruct } from '../src/sim/replay'
+import { authoredRecording, newRecording, reconstruct, startRecording } from '../src/sim/replay'
+import { readAuthoredScenario, roundaboutDraft, type RoundaboutTemplate } from '../src/content/authored-scenario'
+import { playRecording } from '../src/sim/headless'
+import { packReplay } from '../src/learning/history'
 import { assess } from '../src/learning/assessment'
 import { neutral, type Input } from '../src/sim/vehicle'
 
 beforeAll(prepareCollisions)
+
+describe('authored roundabout exercises', () => {
+  function run(template: RoundaboutTemplate, entryGapM: number) {
+    const draft = {...roundaboutDraft(template), entryGapM, circulatingKmh:21.6}
+    const record = authoredRecording(readAuthoredScenario(JSON.parse(JSON.stringify(draft))))
+    let s = startRecording(record) as RoundaboutState
+    while (s.outcome === 'driving') {
+      const signalPhase = template === 'first' ? 'approach' : template === 'third' ? 'past-second' : 'past-first'
+      const input: Input = {...neutral, gas:true, steer:roundaboutSteering(s)}
+      if (s.phase === signalPhase && s.signal === 'off') input.signal = 'right'
+      record.inputs.push(input)
+      s = stepRoundabout(s,input)
+    }
+    return {s,record}
+  }
+  it.each(['first','standard','third'] as const)('drives the %s exit cleanly when the circulating car has passed', template => {
+    const {s,record} = run(template,0)
+    expect(s).toMatchObject({scenarioId:roundabout.scenarios[template].id,outcome:'finished',events:[]})
+    expect(reconstruct(record).at(-1)).toEqual(s)
+  })
+  it('changes the actual merge conflict with the traffic gap and reproduces it from a saved drive', async () => {
+    const {s,record} = run('third',16)
+    expect(s.outcome).toBe('collision')
+    expect(s.events.map(event => event.rule)).toEqual(['yield','contact'])
+    expect((await playRecording(JSON.parse(JSON.stringify(packReplay(record))))).state).toEqual(s)
+  })
+  it('uses the edited speeds, isolates the draft and rejects incompatible replay metadata', () => {
+    const draft = {...roundaboutDraft('standard'),carKmh:18,circulatingKmh:10.8}
+    const record = authoredRecording(draft)
+    draft.carKmh = 0
+    expect(startRecording(record)).toMatchObject({speed:5,trafficSpeed:3,trafficCruise:3})
+    for (const change of [{entryGapM:-1},{entryGapM:32},{carKmh:33},{circulatingKmh:Infinity},{circulatingKmh:0},{template:'constructor'}])
+      expect(() => readAuthoredScenario({...draft,...change})).toThrow()
+    for (const change of [{version:16},{authored:undefined},{scenarioId:roundabout.scenarios.first.id},{trafficDensity:'busy'},{seed:0}])
+      expect(() => startRecording({...record,...change})).toThrow()
+  })
+})
 
 function drive(wait: number, signal: 'early' | 'timely' | 'none', version: 1 | 2 = 2) {
   const record = newRecording(85, roundabout.scenarios.standard.id)
