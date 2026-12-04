@@ -75,7 +75,6 @@ import { createMediaSettings } from './view/media-settings'
 import { createOfflineSettings } from './view/offline-settings'
 import { createDriveAudio } from './view/drive-audio'
 import {technicalChecks} from './content/technical-checks'
-import routeVoice from './content/route-voice.json'
 import { eventsFor } from './learning/assessment'
 import { roadCue } from './sim/exam-route'
 import { route, streetIndex } from './sim/exam-road'
@@ -108,9 +107,7 @@ audioPanel.addEventListener('toggle', () => {
   }
 })
 el('sample-voice').addEventListener('click', () => {
-  const caption = el('voice-sample-caption')
-  caption.textContent = routeVoice.start
-  caption.hidden = false
+  el('voice-sample-caption').hidden = false
   sound.preview()
 })
 const attentionPanel = createDistractionPanel()
@@ -195,6 +192,7 @@ function updateMenuLanguage() {
   open.textContent = heading.textContent = copy.settings
   close.textContent = copy.close
   languageLabel.textContent = copy.language
+  media.setLanguage(language)
   renderOfflineSettings()
   renderDataControls()
   picker.setLanguage(language)
