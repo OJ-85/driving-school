@@ -38,9 +38,10 @@ async root => {
       }
     })
     const page = await ctx.newPage()
-    async function startDrive(id, assists) {
+    async function startDrive(id, assists, entryKmh) {
       await page.goto(root.url())
       await page.getByLabel('Valitse harjoitus').selectOption(id)
+      if (entryKmh !== undefined) await page.locator('#entry-speed').selectOption(String(entryKmh))
       if (assists) {
         await page.locator('#assist-abs').setChecked(assists.abs)
         await page.locator('#assist-esc').setChecked(assists.esc)
@@ -52,9 +53,43 @@ async root => {
       await page.evaluate(() => window.advanceCapture(1))
     }
     async function saveFrame(id,ticks) {
-      if (await page.locator('#stage').textContent() !== 'Harjoitus käynnissä') throw Error('Drive ended before capture: '+id)
-      const clip = await page.locator('.viewport').boundingBox()
-      await page.screenshot({path:'test-results/kuva-'+id+(examBatch === null ? '' : '-'+ticks)+'.png',clip})
+      if (ticks !== 'stop' && await page.locator('#stage').textContent() !== 'Harjoitus käynnissä') throw Error('Drive ended before capture: '+id)
+      await page.locator('.viewport').screenshot({path:'test-results/kuva-'+id+(examBatch === null ? '' : '-'+ticks)+'.png'})
+    }
+
+    if(examBatch==='braking-speeds'){
+      const readings=[]
+      for(const surface of ['dry','wet','snow','ice']){
+        for(const entry of [20,50]){
+          const id='course-braking-'+surface, name=id+'-'+entry
+          await startDrive(id,undefined,entry)
+          await page.evaluate(()=>window.advanceCapture(60))
+          async function capture(moment){
+            await saveFrame(name,moment)
+            const values=await page.locator('#before-brake,#after-brake,#speed').allTextContents()
+            readings.push([surface,entry,moment,...values])
+          }
+          if(surface === 'dry' || (surface === 'ice' ? entry === 20 : entry === 50)) await capture('coast')
+          await page.keyboard.down('ArrowDown')
+          await page.evaluate(()=>window.advanceCapture(30))
+          await capture('brake')
+          await page.evaluate(()=>{
+            let ticks=0
+            while(document.getElementById('review').hidden && ++ticks<700) window.advanceCapture(1)
+          })
+          await page.keyboard.up('ArrowDown')
+          await page.locator('#review').evaluate(button=>button.click())
+          await page.locator('#camera').evaluate(button=>button.click())
+          await page.locator('#timeline').evaluate(slider=>{
+            slider.value=slider.max
+            slider.dispatchEvent(new Event('input'))
+            window.advanceCapture(1)
+          })
+          if(await page.locator('#speed').innerText()!=='0') throw Error('Replay did not reach rest')
+          await capture('stop')
+        }
+      }
+      return readings
     }
 
     const batches = {
