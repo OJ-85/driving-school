@@ -9,7 +9,7 @@ import { cornerPavement, cornerEdges, cornerFinish, cornerRuts } from '../conten
 import { ruralRoad, ruralTour } from '../sim/rural-tour'
 import { roadworks, closedLane } from '../sim/roadworks'
 import { railway } from '../sim/railway'
-import { signpostedRoad, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, schoolRoad, narrowRoad, junctionNetwork, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
+import { signedRoadFor, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, schoolRoad, narrowRoad, junctionNetwork, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import { junctions, lineZ } from '../sim/intersection'
 import { junctionWinter } from '../content/winter-junction'
 import { crossings } from '../sim/crossing'
@@ -135,7 +135,9 @@ export function debugNetwork(s: Session, version = 7) {
     road(spine,ruralTour.map.width)
     for(const section of sections) if(Math.abs(section.at-s.distance)<185) shapes.push({kind:'speed-limit',points:[ruralPose(section.at,5)],width:0,limit:section.limit})
   } else if (s.world === 'signposted') {
-    street(signpostedRoad)
+    const road=signedRoadFor(s)
+    street(road)
+    if (road.closure) rect('obstacle',0,0,road.closure.width,road.closure.length,road.closure)
   } else if (s.world === 'overtaking') {
     street(overtakingRoads.get(s.scenarioId)!)
   } else if (s.world === 'motorway') {

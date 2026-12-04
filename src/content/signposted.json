@@ -194,7 +194,7 @@
     },
     "speed": {
       "title": "Nopeusrajoitus ylittyi",
-      "tip": "Sovita nopeus Järvitien 60 km/h rajoitukseen.",
+      "tip": "Sovita nopeus tien osoitettuun rajoitukseen.",
       "area": "Ajoneuvon käsittely",
       "severity": "virhe",
       "section": "Harjoituksen nopeusrajoitus"

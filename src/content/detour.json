@@ -1,0 +1,32 @@
+{
+  "formatVersion":1,"seed":85,"weather":"summer-dry",
+  "map":{
+    "id":"koivula-detour","street":"Järvitie",
+    "nodes":[
+      {"id":"south","x":0,"z":160},{"id":"split","x":0,"z":40},{"id":"join","x":0,"z":-36},{"id":"north","x":0,"z":-145},
+      {"id":"mill","x":64,"z":40},{"id":"orchard","x":64,"z":-36},{"id":"quarry","x":148,"z":40},{"id":"lake","x":64,"z":-140}
+    ],
+    "streets":[
+      {"name":"Järvitie","width":10,"limit":40,"nodes":["south","split","join","north"]},
+      {"name":"Myllytie","width":10,"limit":40,"nodes":["split","mill","quarry"]},
+      {"name":"Tarhatie","width":10,"limit":40,"nodes":["mill","orchard","lake"]},
+      {"name":"Siltatie","width":10,"limit":40,"nodes":["orchard","join"]}
+    ],
+    "closure":{"from":"split","to":"join","setback":10},
+    "boards":[
+      {"from":"south","at":"split","advance":32,"choices":[{"to":"mill","destinations":["Koskela"]},{"to":"join","destinations":["Suljettu tie"]}]},
+      {"from":"split","at":"mill","advance":24,"choices":[{"to":"orchard","destinations":["Koskela"]},{"to":"quarry","destinations":["Louhos"]}]},
+      {"from":"mill","at":"orchard","advance":26,"choices":[{"to":"join","destinations":["Koskela"]},{"to":"lake","destinations":["Ranta"]}]},
+      {"from":"orchard","at":"join","advance":24,"choices":[{"to":"north","destinations":["Koskela"]},{"to":"split","destinations":["Suljettu tie"]}]}
+    ]
+  },
+  "spawn":{"x":2.5,"z":104,"speed":7},
+  "triggers":{"finishDistance":27,"timeLimitSeconds":140},
+  "scenarios":{
+    "koskela":{"id":"koivula-detour-koskela","title":"Kiertotietä Koskelaan","destination":"Koskela",
+      "brief":"Järvitie on suljettu siltatyön vuoksi. Seuraa Koskelan keltaisia opasteita kyläteiden kautta, palaa Järvitielle työmaan jälkeen ja jatka kohti Koskelaa.",
+      "traffic":[],"goals":{"Oman toiminnan hallinta":"Seurasit kiertotieopasteita takaisin Järvitielle.","Ajoneuvon käsittely":"Pysyit omalla kaistalla ja sovitit vauhdin käännöksiin."}}
+  },
+  "closedRule":{"title":"Ajoit kiertotien sulkuaitaan","tip":"Tarkista keltaisen Koskela-opasteen nuoli ennen liittymää. Järvitien suljetulle osuudelle ei saa ajaa.","area":"Muiden huomioiminen","severity":"vaaratilanne","section":"Tieliikennelaki 3 ja 8 §"},
+  "source":"Tieliikennelaki 729/2018, 8 ja 48 § sekä liite 3.6 (tilapäinen viitoitus)","url":"https://www.finlex.fi/fi/lainsaadanto/2018/729"
+}

@@ -44,7 +44,7 @@ async root => {
     check((await ids()).length === all.length, 'Incompatible filters persisted')
 
     await area.selectOption(self)
-    check((await ids()).sort().join() === 'course-inspection,course-safe-exit,course-technical-inspection,koivula-roundabout,koivula-roundabout-first,koivula-roundabout-third,koivula-signposted-koskela,koivula-signposted-rantala', 'Self-management area')
+    check((await ids()).sort().join() === 'course-inspection,course-safe-exit,course-technical-inspection,koivula-detour-koskela,koivula-roundabout,koivula-roundabout-first,koivula-roundabout-third,koivula-signposted-koskela,koivula-signposted-rantala,peltotie-fatigue,peltotie-passenger,peltotie-phone', 'Self-management area')
     await topic.selectOption('Risteysharjoitus')
     check(await area.inputValue() === '' && (await ids()).includes('koivula-right'), 'Topic with incompatible skill')
     await area.selectOption(anticipation)

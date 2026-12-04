@@ -13,7 +13,7 @@ import {exitConfig} from '../sim/vehicle-exit'
 import { technicalChecks } from '../content/technical-checks'
 import { inspectionReading } from '../sim/technical-inspection'
 import { ruralTour,ruralRoad } from '../sim/rural-tour'
-import { signposted } from '../sim/signposted'
+import { detour, signposted } from '../sim/signposted'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
 import { ruralEntry } from '../sim/rural-entry'
@@ -103,7 +103,7 @@ export function eventsFor(s: Session): RatedEvent[] {
       practicePack: e.rule === 'lane' || e.rule === 'edge' ? 'handling' : e.rule === 'limit' ? 'speed' : 'rural',
     }))
     case 'signposted': return s.events.map(e => ({
-      ...rated(e.tick,signposted.rules[e.rule]),
+      ...rated(e.tick,e.rule==='closed' ? detour.closedRule : signposted.rules[e.rule]),
       practicePack: e.rule === 'edge' || e.rule === 'lane' ? 'handling' : 'route',
     }))
     case 'overtaking': return s.events.map(e => rated(e.tick,overtaking.rules[e.rule]))

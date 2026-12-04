@@ -2,6 +2,8 @@
 
 Harjoituksessa **Pysäköinti kiekolla** ajat P-merkin ja sinisen 30 minuutin lisäkilven osoittamalle paikalle. Valitse jarru pohjassa P, tarkista saapumisaika ja aseta kiekko ennen kuin jätät auton. Palaute kertoo myös, milloin pysäköintiaika päättyy.
 
+Valitse **Kiertotietä Koskelaan**, kun haluat harjoitella tilapäistä viitoitusta. Seuraa keltaisia Koskela-opasteita suljetun sillan ohi takaisin Järvitielle. Uusinnan palautteessa voit siirtyä kunkin liittymän reittivalintaan.
+
 Kauppakadulla voit harjoitella samaa katuosuutta kahdella eri tehtävällä. Valitse **Matkustajan jättäminen merkkien mukaan** tai **Pysäköintipaikka kauppakäynnille**. Lue merkit, valitse reunapaikka ja vahvista tehtävän mukainen pysähdys P-asennolla. Uusinnan aikajana näyttää auton kohdalla vaikuttavan merkin.
 
 Harjoituksessa **Pysäköinti T-risteyksen lähellä** voit pysäköidä Kauppakadun oikeaan reunaan ennen sivukatua tai sen jälkeen. Vahvista paikkasi jarru pohjassa P-asennolla. Uusinnan yläkamerasta näet, mistä viiden metrin väli mitataan.
@@ -70,7 +72,7 @@ Ajopalautteen tai uusinnan tapahtumarivillä **Harjoittele ennen virhettä** pal
 
 Väärän teoriavastauksen palautteesta voit avata aiheeseen liittyvän ajoharjoituksen. Kun palaat harjoitusvalintaan, **Jatka teoriaharjoitusta** vie takaisin saman kysymyksen palautteeseen. Kierros säilyy ajoharjoituksen ajan samassa välilehdessä.
 
-Avaa **Teoriaharjoitus**. Tavallisessa kuuden kysymyksen kierroksessa on kaksi monivalintaa, kaksi kyllä/ei-väittämää ja kaksi riskitilannetta. Jos jonkin tyypin kysymykset odottavat välikertausta, vapaat paikat täytetään muiden tyyppien kysymyksillä. Jokaisesta vastauksesta saa selityksen ja lakiviitteen. Pankin 157 monivalintakysymyksessä harjoittelet muun muassa risteyksiä, kelejä, maantieajoa ja pysäköintiä. Pysäköintikysymyksen palautteesta voit siirtyä harjoittelemaan esimerkiksi etäisyyttä suojatiehen, kiekon asettamista tai turvallista poistumista autosta.
+Avaa **Teoriaharjoitus**. Tavallisessa kuuden kysymyksen kierroksessa on kaksi monivalintaa, kaksi kyllä/ei-väittämää ja kaksi riskitilannetta. Jos jonkin tyypin kysymykset odottavat välikertausta, vapaat paikat täytetään muiden tyyppien kysymyksillä. Jokaisesta vastauksesta saa selityksen ja lakiviitteen. Pankin 158 monivalintakysymyksessä harjoittelet muun muassa risteyksiä, kelejä, maantieajoa ja pysäköintiä. Pysäköintikysymyksen palautteesta voit siirtyä harjoittelemaan esimerkiksi etäisyyttä suojatiehen, kiekon asettamista tai turvallista poistumista autosta.
 
 Väärä vastaus palaa tavalliseen harjoitteluun seuraavana päivänä. Oikea vastaus välikertauksessa siirtää seuraavan kertauksen kolmen ja sitten seitsemän päivän päähän. Kolmas onnistunut välikertaus päättää sarjan. Voit myös kerrata virheet heti kierroksen lopussa. Alkuperäinen kertauspäivä säilyy, kun korjaat vastauksen etuajassa.
 
@@ -329,6 +331,7 @@ playwright-cli run-code --filename tests/browser-parking.js
 playwright-cli run-code --filename tests/browser-rural-entry.js
 playwright-cli run-code --filename tests/browser-overtaking.js
 playwright-cli run-code --filename tests/browser-signposted.js
+playwright-cli run-code --filename tests/browser-detour.js
 playwright-cli run-code --filename tests/browser-motorway.js
 playwright-cli run-code --filename tests/browser-junction-flow.js
 playwright-cli run-code --filename tests/browser-turn-markings.js

@@ -17,7 +17,7 @@ import { railway, trainBody } from '../sim/railway'
 import { ruralTour, ruralRoad, ruralTraffic } from '../sim/rural-tour'
 import { carriageway, motorway, motorwayEntrySign, motorwayRampSign, opposingRoad, rampShift } from '../content/motorway-road'
 import { destinationBoard } from './destination-board'
-import { signpostedRoad, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
+import { signedRoadFor, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import type { RoadStrip } from '../content/road-network'
 import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
@@ -343,6 +343,24 @@ function makeWorld(network: RoadGround, extraLaneWidth = 0, surface: BrakingSurf
   return batchWorld(world)
 }
 
+function worksiteBarriers(scenery:T.Group, strip:typeof closedLane) {
+  const bed=new T.Group()
+  bed.position.set(strip.x,0,strip.z)
+  bed.rotation.y=-strip.heading
+  scenery.add(bed)
+  box(bed,0x7d6853,0,0.036,0,strip.width,0.015,strip.length)
+  box(bed,0x483e35,0,0.047,0,1.2,0.015,strip.length-3)
+  for (const side of [-1,1]) {
+    const z=side*(strip.length/2-0.15)
+    const count=Math.ceil(strip.width/0.5), panel=strip.width/count
+    for (let i=0;i<count;i++) box(bed,i%2 ? 0xf0d237 : 0xc64230,panel*(i+0.5)-strip.width/2,0.83,z,panel,0.36,0.2)
+    for (const x of [0.2-strip.width/2,strip.width/2-0.2]) {
+      box(bed,0x695f53,x,0.44,z,0.12,0.88,0.12)
+      box(bed,0x484742,x,0.10,z,0.38,0.20,0.30)
+    }
+  }
+}
+
 function roadworksScenery() {
   const scenery = new T.Group()
   const {map} = roadworks, {halfWidth,nearZ,farZ} = map
@@ -356,17 +374,7 @@ function roadworksScenery() {
     house(scenery,side*21,z,side > 0 ? 0xc48169 : 0xb5b18a,side*Math.PI/2)
     tree(scenery,side*13,z+11,1.05,true)
   }
-  // The barricades enclose the same rectangle tested against the car in the simulation.
-  box(scenery,0x7d6853,closedLane.x,0.036,closedLane.z,closedLane.width,0.015,closedLane.length)
-  box(scenery,0x483e35,closedLane.x,0.047,closedLane.z,1.2,0.015,closedLane.length-3)
-  for (const z of [nearZ-0.15,farZ+0.15]) {
-    const width = closedLane.width/8
-    for (let i=0;i<8;i++) box(scenery,i%2 ? 0xf0d237 : 0xc64230,width*(i+0.5),0.83,z,width,0.36,0.2)
-    for (const x of [0.20,halfWidth-0.20]) {
-      box(scenery,0x695f53,x,0.44,z,0.12,0.88,0.12)
-      box(scenery,0x484742,x,0.10,z,0.38,0.20,0.30)
-    }
-  }
+  worksiteBarriers(scenery,closedLane)
   const cone = new T.ConeGeometry(0.20,0.75,8)
   for (let z=nearZ-2;z>farZ+1;z-=4) {
     box(scenery,0x504840,0.23,0.095,z,0.44,0.12,0.44)
@@ -690,22 +698,57 @@ function ruralTourGround(road:ReturnType<typeof ruralRoad>) {
   return {group,road,update,dispose}
 }
 
-function signpostedGround() {
+function signpostedGround(state: Extract<Session,{world:"signposted"}>) {
+  const signpostedRoad=signedRoadFor(state)
   const scenery=new T.Group()
   box(scenery,0xa6af76,0,-0.27,-45,670,0.36,625)
   drawRoad(scenery,signpostedRoad)
   for(const side of [-1,1]) for(let z=-250,i=0;z<170;z+=19,i++){
     if (signpostedRoad.boards.some(b=>Math.abs(b.incoming.to.z-z)<18)) continue
+    if (state.detour && side>0 && z>-156 && z<62) continue
     tree(scenery,side*(36+i%5*7),z,0.95+(i%3)*0.15,i%3!==0)
     if(i%5===0) house(scenery,side*76,z+3,0xdaaa87,side*0.52)
   }
   for(const b of signpostedRoad.boards) for(const offset of [-1.9,1.9]) {
-    box(scenery,0x939b95,b.x+offset,1.38,b.z-0.09,0.13,2.76,0.13)
+    box(scenery,0x939b95,b.x-b.incoming.dz*offset+b.incoming.dx*0.09,1.38,b.z+b.incoming.dx*offset+b.incoming.dz*0.09,0.13,2.76,0.13)
+  }
+  const closure=signpostedRoad.closure
+  if (closure) {
+    worksiteBarriers(scenery,closure)
+    // The stream crosses Järvitie and the open bridge on the parallel village road.
+    box(scenery,0x557c7e,0,-0.067,closure.z,650,0.02,6)
+    for (const segment of signpostedRoad.segments) {
+      if (segment.dx!==0 || (segment.from.z-closure.z)*(segment.to.z-closure.z)>=0) continue
+      for (const side of [-1,1]) {
+        const x=segment.from.x+side*(segment.street.width/2+0.12)
+        box(scenery,0x777e76,x,0.7,closure.z,0.16,0.18,10)
+        for (const dz of [-4,0,4]) box(scenery,0x666d66,x,0.40,closure.z+dz,0.16,0.80,0.16)
+      }
+    }
+    for (const x of [83,96,109]) for (const z of [-55,-36,-17,13,65]) tree(scenery,x,z,0.8,false)
+    house(scenery,104,57,0xac6f57,0.1)
   }
   const ground=batchWorld(scenery)
-  for(const b of signpostedRoad.boards) ground.add(destinationBoard(b))
+  if (closure) {
+    for (const side of [-1,1]) {
+      const sign=postedSign(signFace('C1',0.75))
+      const p=bodyPoint(closure,side*(closure.width/2+0.65),side*closure.length/2)
+      sign.position.set(p.x,0,p.z)
+      sign.rotation.y=-closure.heading+(side<0 ? Math.PI : 0)
+      ground.add(sign)
+    }
+  }
+  for(const b of signpostedRoad.boards) ground.add(destinationBoard(b,state.detour ? state.destination : undefined))
   const approach=signpostedRoad.boards[0].incoming
   drawSpeedSigns(ground,[{x:approach.street.width/2+1,z:95,limit:approach.street.limit}])
+  if (state.detour) {
+    for (const board of signpostedRoad.boards) {
+      const {lane}=board.choices.find(c=>c.destinations.includes(state.destination))!
+      const side=lane.street.width/2+1
+      drawSpeedSigns(ground,[{x:lane.from.x+lane.dx*16-lane.dz*side,z:lane.from.z+lane.dz*16+lane.dx*side,
+        limit:lane.street.limit,yaw:-Math.atan2(lane.dx,-lane.dz)}])
+    }
+  }
   return ground
 }
 
@@ -1050,7 +1093,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let rural: ReturnType<typeof ruralGround> | undefined
   const overtakingScenes = new Map<string,T.Group>()
   let tourGround:ReturnType<typeof ruralTourGround> | undefined
-  let signedRoad:T.Group | undefined
+  const signedGrounds=new Map<ReturnType<typeof signedRoadFor>,T.Group>()
   let motorwayScene: ReturnType<typeof motorwayGround> | undefined
   let ruralJunction: T.Group | undefined
   let priorityGround: T.Group | undefined
@@ -1383,7 +1426,12 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       tourGround.update(state.distance)
       ruralTraffic(state,530).forEach((a,i)=>showCar(i,a.x,a.z,-a.heading))
     } else if (state.world === 'signposted') {
-      if (!signedRoad) {signedRoad=signpostedGround(); scene.add(signedRoad)}
+      const road=signedRoadFor(state)
+      if (!signedGrounds.has(road)) {
+        const ground=signpostedGround(state)
+        signedGrounds.set(road,ground)
+        scene.add(ground)
+      }
     } else if (state.world === 'overtaking') {
       if (!overtakingScenes.has(state.scenarioId)) {
         const ground = overtakingGround(state.scenarioId)
@@ -1549,7 +1597,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     for (const [id,ground] of parkingScenes) ground.visible = state.world === 'parking' && state.scenarioId === id
     for (const [id,ground] of overtakingScenes) ground.visible = state.world === 'overtaking' && state.scenarioId === id
     if(tourGround) tourGround.group.visible=state.world==='rural-tour'
-    if (signedRoad) signedRoad.visible=state.world==='signposted'
+    for (const [road,ground] of signedGrounds) ground.visible=state.world==='signposted' && signedRoadFor(state)===road
     if (motorwayScene) motorwayScene.ground.visible = state.world === 'motorway'
     if (ruralJunction) ruralJunction.visible = state.world === 'rural-entry'
     if (worksWorld) worksWorld.ground.visible = state.world === 'roadworks'

@@ -68,6 +68,7 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
   switch (steered?.world) {
     case 'departure': return startDeparture(steered.variant)
     case 'rural-tour': return startRuralTour(seed,id)
+    case 'detour': return startSignposted(steered.variant,true)
     case 'signposted': return startSignposted(steered.variant)
     case 'overtaking': return startOvertaking(seed,steered.variant)
     case 'motorway': return startMotorway(seed,steered.variant)

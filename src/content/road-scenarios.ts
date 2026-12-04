@@ -13,6 +13,7 @@ import { courseFile, readCourseScenarios } from './course-scenarios'
 import departure from './curb-departure.json'
 import ruralTour from './rural-tour.json'
 import { validateRuralTour } from './rural-tour-road'
+import detour from './detour.json'
 import signposted from './signposted.json'
 import { readSignpostedRoad } from './signposted-road'
 import { motorway,validateMotorway } from './motorway-road'
@@ -52,9 +53,11 @@ export const parkingRoads = readParkingRoads(parking)
 export const ruralEntryRoad = readRuralEntryRoad(ruralEntry)
 export const overtakingRoads = readOvertakingRoads(overtaking)
 export const signpostedRoad = readSignpostedRoad(signposted)
+export const detourRoad = readSignpostedRoad(detour)
+export function signedRoadFor(s:{detour?:boolean}) { return s.detour ? detourRoad : signpostedRoad }
 validateRuralTour(ruralTour)
 validateMotorway(motorway)
-export const steeredFiles = { roadworks, railway, motorway, departure, 'rural-tour':ruralTour, signposted, overtaking, 'rural-entry':ruralEntry, parking, 'bus-stop':busStop, 'lane-change':laneChange, 'cycle-turn': cycleTurn, 'left-turn': leftTurn, 'narrow-street': narrowStreet, roundabout }
+export const steeredFiles = { detour, roadworks, railway, motorway, departure, 'rural-tour':ruralTour, signposted, overtaking, 'rural-entry':ruralEntry, parking, 'bus-stop':busStop, 'lane-change':laneChange, 'cycle-turn': cycleTurn, 'left-turn': leftTurn, 'narrow-street': narrowStreet, roundabout }
 export type SteeredWorld = keyof typeof steeredFiles
 
 type RoadFile<V extends Record<string, RoadScenario>> = ScenarioFile<V> & {
@@ -68,7 +71,7 @@ function indexFile<V extends Record<string, RoadScenario>>(file: RoadFile<V>, ma
   if (mapId === 'koivula-left-turn' || mapId === 'koivula-cycle-turn') {
     const direction = mapId === 'koivula-left-turn' ? -1 : 1
     requireField('finishX' in triggers && Number.isFinite(triggers.finishX) && direction * (triggers.finishX - spawn.x) > 0, mapId + '.triggers.finishX')
-  } else if (mapId === 'koivula-roundabout' || mapId === 'koivula-rural-tour' || mapId === 'koivula-signposted' || mapId === 'koivula-rural-entry') {
+  } else if (mapId === 'koivula-roundabout' || mapId === 'koivula-rural-tour' || mapId === 'koivula-signposted' || mapId === 'koivula-detour' || mapId === 'koivula-rural-entry') {
     requireField('finishDistance' in triggers && nonnegative(triggers.finishDistance), mapId + '.triggers.finishDistance')
   } else {
     requireField('finishZ' in triggers && Number.isFinite(triggers.finishZ) && triggers.finishZ < spawn.z, mapId + '.triggers.finishZ')
@@ -92,6 +95,7 @@ function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
   if (files['lane-change'] !== laneChange) readLaneChangeRoad(files['lane-change'])
 
   if (files['rural-tour'] !== ruralTour) validateRuralTour(files['rural-tour'])
+  if (files.detour !== detour) readSignpostedRoad(files.detour)
   if (files.signposted !== signposted) readSignpostedRoad(files.signposted)
   if (files.motorway !== motorway) validateMotorway(files.motorway)
   if (files.overtaking !== overtaking) readOvertakingRoads(files.overtaking)
@@ -129,6 +133,7 @@ function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
       cars.length === 1 && movingCar(cars[0]) && nonnegative(cars[0].spawnSpread)),
     ...steeredEntries('departure', files.departure, ids, cars => cars.length === 1 && movingCar(cars[0])),
     ...steeredEntries('rural-tour',files['rural-tour'],ids,actors=>actors.length===1 && actors[0].kind==='oncoming'),
+    ...steeredEntries('detour',files.detour,ids,actors=>actors.length===0),
     ...steeredEntries('signposted',files.signposted,ids,actors=>actors.length===0),
     ...steeredEntries('motorway',files.motorway,ids,cars=>cars.length>0 && cars.every(c=>c.kind==='car')),
     ...steeredEntries('overtaking',files.overtaking,ids,actors=>actors[0]?.kind==='lead' && actors.length>1),
