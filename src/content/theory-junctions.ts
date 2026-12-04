@@ -13,8 +13,10 @@ const crosswalk = {driveId:'koivula-pedestrian', driveGoal:'Sovita lähestyminen
 const screenedCrosswalk = {driveId:'koivula-stopped-at-crossing', driveGoal:'Pysähdy suojatien eteen pysähtyneen pakettiauton rinnalle ja tarkista katve.'}
 const duskCrosswalk = {driveId:'koivula-pedestrian-dusk', driveGoal:'Hae hämärässä katseella suojatien molemmat päät ja sovita nopeutesi näkyvyyteen.'}
 const schoolZone = {driveId:'koivula-school-zone', driveGoal:'Seuraa lasten liikkeitä ja valitse nopeus, josta ehdit pysähtyä.'}
-const roundabout = {driveId:'koivula-roundabout', driveGoal:'Harjoittele erikseen ympyrään liittymistä ja sieltä poistumista.'}
-const firstExit = {driveId:'koivula-roundabout-first', driveGoal:'Ilmoita ensimmäisestä poistumisesta riittävän aikaisin.'}
+const roundaboutReading = {title:'Liikenneturva · Aja oikein liikenneympyrässä',url:'https://www.liikenneturva.fi/ajankohtaista/aja-oikein-liikenneympyrassa/'}
+const thirdExit = {driveId:'koivula-roundabout-third',driveGoal:'Liity vapaaseen väliin ja ajoita oikea vilkku kolmatta poistumishaaraa varten.',reading:roundaboutReading}
+const roundabout = {reading:roundaboutReading,driveId:'koivula-roundabout', driveGoal:'Harjoittele erikseen ympyrään liittymistä ja sieltä poistumista.'}
+const firstExit = {reading:roundaboutReading,driveId:'koivula-roundabout-first', driveGoal:'Ilmoita ensimmäisestä poistumisesta riittävän aikaisin.'}
 const curbDeparture = {driveId:'koivula-departure', driveGoal:'Tarkista muu liikenne ja valitse turvallinen väli liikkeellelähtöön.'}
 
 export const junctionQuestions: TextQuestion[] = [
@@ -227,6 +229,86 @@ export const junctionQuestions: TextQuestion[] = [
       'Niin ajoissa, että muut ehtivät ymmärtää aikomukseni, ja pidän sen päällä käännöksen ajan.',
     ],
     correct:2, explanation:'Suuntamerkin tehtävä on kertoa tulevasta liikkeestä. Myös sivulta ja vastaan tulevien pitää voida havaita se ajoissa.',
+  },
+  {
+    kind:'text', ...roundabout, id:'puistoympyra-vapaa-tulo', section:'25 § ja liite 3.2, B5',
+    prompt:'Ympyrän tulossa on kärkikolmio. Olet hidastanut, näet kaikki ajolinjasi ylittävät suunnat ja ne ovat vapaat. Pitääkö auton pysähtyä kokonaan ennen ympyrää?',
+    choices:[
+      'Pitää, koska väistämisviiva tarkoittaa aina pakollista pysäytystä.',
+      'Ei tarvitse. Voin jatkaa tilanteeseen sopivalla nopeudella, kun olen varmistanut vapaan välin.',
+      'Vain, jos aion poistua toisesta tai kolmannesta liittymästä.',
+    ],
+    correct:1, explanation:'Kärkikolmio velvoittaa väistämään. Nopeutta vähentämällä voit sekä havainnoida liikenteen että pysähtyä, jos joku lähestyy.',
+  },
+  {
+    kind:'text', ...thirdExit, id:'puistoympyra-kiertosuunta', section:'8 § ja liite 3.4, D2',
+    prompt:'Määränpääsi näkyy keskisaarekkeen vasemmalla puolella. Tulossa on sininen merkki, jonka valkoiset nuolet muodostavat kehän. Miten ajat määränpäähäsi?',
+    choices:[
+      'Käännyn suoraan vasemmalle saarekkeen etupuolelta, jos ketään ei tule vastaan.',
+      'Valitsen kiertosuunnan sen mukaan, kummalta puolelta matka on lyhyempi.',
+      'Liityn nuolten suuntaan ja kierrän saarekkeen oikealta, kunnes saavutan oman poistumistieni.',
+    ],
+    correct:2, explanation:'D2 määrää kiertosuunnan. Vasemmalla sijaitseva määränpää saavutetaan tässä ympyrässä kolmannesta poistumisliittymästä.',
+  },
+  {
+    kind:'text', ...firstExit, id:'puistoympyra-toisen-vilkku', section:'4 ja 25 § sekä liite 3.2, B5',
+    prompt:'Odotat kolmion takana. Kiertävän auton oikea vilkku palaa, mutta auton ajolinja jatkuu yhä kohti tulokohtaasi. Milloin lähdet?',
+    choices:[
+      'Kun auton liike ja käytettävissä oleva tila osoittavat, että ehdin liittyä häiritsemättä sitä.',
+      'Heti ensimmäisen välähdyksen jälkeen, koska vilkku vahvistaa auton jo poistuneen.',
+      'Heti, jos itsekin näytän oikeaa vilkkua ensimmäistä poistumista varten.',
+    ],
+    correct:0, explanation:'Vilkku kertoo aikeesta. Tarkkaile myös pyörien suuntaa, ajolinjaa ja nopeutta ennen kuin käytät välin.',
+  },
+  {
+    kind:'text', ...thirdExit, id:'puistoympyra-kolmas-vilkku', section:'48 §',
+    prompt:'Ajat yksikaistaisessa ympyrässä kolmanteen poistumishaaraan. Milloin oikea vilkku kertoo muille selkeimmin juuri tästä poistumisesta?',
+    choices:[
+      'Jo tulotiellä, ja annan vilkun olla päällä kaikki kolme haaraa.',
+      'Toisen poistumishaaran ohitettuani, hyvissä ajoin ennen kolmatta haaraa.',
+      'Vasta kolmannen haaran jälkeen, kun ratti on suorassa.',
+    ],
+    correct:1, explanation:'Liian aikainen merkki voi saada toisessa haarassa odottavan kuljettajan luulemaan, että poistut jo hänen kohdaltaan.',
+  },
+  {
+    kind:'text', ...roundabout, id:'puistoympyra-suoraan', section:'48 §',
+    prompt:'Puistotie jatkuu ympyrän vastakkaiselta puolelta lähes samaan ilmansuuntaan kuin tulokatusi. Mitä merkkiä näytät sieltä poistuessasi?',
+    choices:[
+      'En mitään, koska kartalta katsottuna reittini jatkuu suoraan.',
+      'Vasenta vilkkua, koska ohitan ensimmäisen poistumishaaran.',
+      'Oikeaa vilkkua, koska jätän kiertävän ajokaistan.',
+    ],
+    correct:2, explanation:'Merkinanto liittyy poistumiseen. Myös vastapäiseen haaraan jatkava lähtee kiertotilasta oikealle.',
+  },
+  {
+    kind:'text', ...firstExit, id:'puistoympyra-ulosmenojono', section:'28 §',
+    prompt:'Ensimmäinen poistumistie on täynnä seisovia autoja. Jos liittyisit nyt, autosi jäisi poikittain kiertävien ajolinjalle. Miten toimit tulossa?',
+    choices:[
+      'Odotan ennen kiertotilaa, kunnes voin edetä tukkimatta risteävää liikennettä.',
+      'Ajan kiertotilaan varaamaan paikan, koska juuri nyt vasemmalta ei tule autoa.',
+      'Ajan keskisaarekkeen reunaan odottamaan, että jonossa vapautuu paikka.',
+    ],
+    correct:0, explanation:'Tarkista myös poistumissuunnan tila. Hetkellinen aukko vasemmalta tulevassa liikenteessä ei yksin riitä, jos joudut heti pysähtymään muiden tielle.',
+  },
+  {
+    kind:'text', ...roundabout, id:'puistoympyra-vilkku-sammui', section:'48 §',
+    prompt:'Aloitit oikean suuntamerkin ennen poistumista. Vilkku palautuu itsestään jo ennen kuin olet ajanut pois kiertotilasta. Mitä teet?',
+    choices:[
+      'Jätän vilkun pois, koska yksi välähdys riittää aina.',
+      'Kytken oikean vilkun uudelleen, jotta merkki näkyy poistumisen ajan.',
+      'Korvaan oikean vilkun lyhyellä vasemmalla merkillä.',
+    ],
+    correct:1, explanation:'Poistumista seuraavien on voitava havaita merkki koko toimenpiteen ajan. Tarkista mittariston ilmaisin, jos vilkku palautuu aikaisin.',
+  },
+  {
+    kind:'text', ...thirdExit, id:'puistoympyra-vauhti', section:'5 ja 25 §',
+    prompt:'Kiertävä auto on lähestymässä ja takanasi ajava on lähellä. Miten osoitat ajoissa aikovasi antaa kiertävän auton jatkaa?',
+    choices:[
+      'Ajan samaa vauhtia väistämisviivalle ja jarrutan vasta aivan sen edessä.',
+      'Näytän oikeaa vilkkua jarruttamisen sijasta, vaikka jatkan kolmanteen haaraan.',
+      'Kevennän kaasua ja hidastan hyvissä ajoin niin, että tarvittaessa pysähdyn ennen kiertotilaa.',
+    ],
+    correct:2, explanation:'Ajoissa aloitettu hidastus tekee väistämisaikeesi näkyväksi kiertävälle autolle ja antaa takana ajavalle aikaa reagoida.',
   },
   {
     kind:'text', ...roundabout, id:'ympyra-sisaan', section:'liite 3.2, B5',

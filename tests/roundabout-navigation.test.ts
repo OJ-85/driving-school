@@ -1,7 +1,7 @@
 import { beforeAll, expect, it } from 'vitest'
 import { readRoundaboutNetwork } from '../src/content/roundabout-network'
 import voice from '../src/content/roundabout-voice.json'
-import { eventsFor } from '../src/learning/assessment'
+import { assess, eventsFor } from '../src/learning/assessment'
 import { packReplay, unpackReplay } from '../src/learning/history'
 import { prepareCollisions } from '../src/sim/collisions'
 import { newRecording, reconstruct } from '../src/sim/replay'
@@ -49,7 +49,9 @@ it.each(routes)('navigates, assesses and replays exit $exit', ({variant,exit,sig
   expect(state).toMatchObject({outcome:'finished',events:[]})
   expect(reconstruct(unpackReplay(packReplay(record))).at(-1)).toEqual(state)
   const noSignal = {...record,inputs:record.inputs.map(input => ({...input,signal:undefined}))}
-  expect(reconstruct(noSignal).at(-1)).toMatchObject({outcome:'finished',events:[{rule:'signal'}]})
+  const missedSignal=reconstruct(noSignal).at(-1)!
+  expect(missedSignal).toMatchObject({outcome:'finished',events:[{rule:'signal'}]})
+  expect(assess(missedSignal).suggestion).toBe(variant.id)
 })
 
 it.each(routes)('identifies taking a different exit from $exit and names the intended street', ({variant,exit}) => {

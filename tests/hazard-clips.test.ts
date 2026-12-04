@@ -10,6 +10,8 @@ import { roadworks } from '../src/sim/roadworks'
 import { narrowStreet } from '../src/sim/narrow-street'
 import { ambulanceBody, ambulanceCleared } from '../src/sim/emergency-vehicle'
 import { attentionPhase } from '../src/sim/distraction'
+import { circulatingPose } from '../src/sim/roundabout-road'
+import { bodyPoint } from '../src/sim/vehicle'
 import { tramHalfLength } from '../src/content/tram-road'
 
 beforeAll(prepareCollisions)
@@ -21,6 +23,22 @@ function cueFrames(id: string) {
 }
 
 describe('timed hazard recognition',() => {
+  it('marks the nose crossing ahead and waits for the rear before moving off at the roundabout',()=>{
+    const clip=hazardClips.find(c=>c.id==='puistoympyra-tulo')!
+    const frames=clipFrames(clip)
+    const {before,at,end}=cueFrames(clip.id)
+    if(before.world!=='roundabout'||at.world!=='roundabout'||end.world!=='roundabout') throw Error('Expected Puistoympyrä')
+    expect(bodyPoint(circulatingPose(before.trafficDistance),0,-2.2).x).toBeLessThan(before.x)
+    const pose=circulatingPose(at.trafficDistance)
+    expect(bodyPoint(pose,0,-2.2).x).toBeGreaterThanOrEqual(at.x)
+    expect(bodyPoint(pose,0,2.2).x).toBeLessThan(at.x)
+    const stopped=frames.findIndex(f=>f.speed===0)
+    expect(stopped).toBeGreaterThan(0)
+    const restart=frames.slice(stopped).find(f=>f.speed>0)
+    if(restart?.world!=='roundabout') throw Error('Expected the driver to move off')
+    expect(bodyPoint(circulatingPose(restart.trafficDistance),0,2.2).x).toBeGreaterThan(restart.x+0.9)
+    expect(end.events).toEqual([])
+  })
   it('dates the oncoming car clearing the lead before the unsafe pass forces it to brake',()=>{
     const {before,at,end}=cueFrames('peltotie-ohitusvali')
     if(before.world!=='overtaking'||at.world!=='overtaking'||end.world!=='overtaking') throw Error('Expected Peltotie')

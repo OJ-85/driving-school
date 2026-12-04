@@ -5,6 +5,21 @@ export const theoryPictureUrl = (id: string) => files['../art/theory/'+id+'.webp
 
 export const roadPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   {
+    id:'kuva-puistoympyra-tulo',kind:'picture',scene:{scenarioId:'koivula-roundabout-third',description:'Ennen kiertotilaa oikealla on kärkikolmio ja sen alla sininen pyöreä merkki, jossa on valkoisia kiertäviä nuolia. Sininen auto lähestyy vasemmalta.'},
+    prompt:'Osoittaako kärkikolmion alla oleva sininen merkki pakollisen kiertosuunnan?',correct:0,
+    explanation:'D2 määrää kiertosuunnan. Sen yläpuolella oleva B5 osoittaa tulosuunnan väistämisvelvollisuuden.',section:'8 § sekä liitteet 3.2 ja 3.4, B5 ja D2',
+  },
+  {
+    id:'kuva-puistoympyra-rinnalla',kind:'picture',scene:{scenarioId:'koivula-roundabout-third',description:'Nopeusmittari näyttää nollaa. Oma auto seisoo valkoisten väistämiskolmioiden takana, ja sinisen auton kylki näkyy suoraan edessä kiertävällä ajokaistalla.'},
+    prompt:'Olisiko nyt turvallista lähteä väistämisviivan yli suoraan sinisen auton rinnalle?',correct:1,
+    explanation:'Ympyrässä ajava auto on edelleen tulokohdan edessä. Odota niin, että myös sen perä pääsee esteettä ohi.',section:'25 § ja liite 3.2, B5',
+  },
+  {
+    id:'kuva-puistoympyra-tilaa',kind:'picture',scene:{scenarioId:'koivula-roundabout-third',description:'Sininen auto on jo edennyt oikealle ja sen perä näkyy ensimmäisen poistumishaaran luona. Väistämisviiva on vielä oman auton edessä. Nopeus on 3 km/h.'},
+    prompt:'Pitääkö myös vasemmalta lähestyvä liikenne tarkistaa, vaikka sinisen auton perä on jo sivuuttanut tulokohdan?',correct:0,
+    explanation:'Yksi auto on vapauttanut edessä olevan tilan. Ennen liittymistä on varmistettava, että myös seuraavaan kiertävään ajoneuvoon jää riittävä väli.',section:'4 ja 25 § sekä liite 3.2, B5',
+  },
+  {
     id:'kuva-ohitus-vastaantulija',kind:'picture',scene:{scenarioId:'koivula-overtaking-pass',description:'Vasemman vilkun ilmaisin on päällä. Katkoviivan tuntumassa kauempana näkyy kaksi autoa, yksi kummallakin kaistalla. Oma nopeus on 50 km/h.'},
     prompt:'Antaako kuvassa näkyvä vasen suuntamerkki kuljettajalle etusijan vastaantulijaan nähden?',correct:1,
     explanation:'Vilkku kertoo aikeesta. Ohittajan pitää itse varmistaa, että vastaantulijoiden kaista on vapaa koko ohituksen vaatimalta matkalta.',section:'32 ja 48 §',
