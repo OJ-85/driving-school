@@ -54,7 +54,8 @@ async root => {
       check(engagements.length === 4, 'Missing engagement events')
       byId('timeline').value = engagements[2].value
       byId('timeline').dispatchEvent(new Event('input')); frame()
-      check(byId('gear').textContent === '3' && byId('manual-status').textContent.includes('r/min'), 'Third gear replay')
+      const rpm = byId('manual-status').textContent.match(/\d+ r\/min/)?.[0]
+      check(byId('gear').textContent === '3' && rpm && byId('manual-instruments').textContent.includes(rpm), 'Third gear replay')
       return { engaged:engagements.length, replayGear:byId('gear').textContent }
     })
     if (errors.length) throw Error(errors.join(', '))

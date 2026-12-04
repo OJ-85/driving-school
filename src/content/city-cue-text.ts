@@ -6,6 +6,7 @@ export const cityCueText = {
     lights: lightLabels,
     side: {left:'vasen', right:'oikea'},
     indicators: {left:'◀ Vasen', right:'Oikea ▶', hazards:'◀ Hätävilkut ▶'},
+    manual: {clutch:'Kytkin', stalled:'Moottori sammunut', rpm:'r/min'},
     bus: busCues,
     signal: 'Oma opastin',
     arrow: 'Vasen nuolivalo',
@@ -33,6 +34,7 @@ export const cityCueText = {
     lights: {red:'Rött', 'red-amber':'Rött och gult', green:'Grönt', amber:'Gult'},
     side: {left:'vänster', right:'höger'},
     indicators: {left:'◀ Vänster', right:'Höger ▶', hazards:'◀ Varningsblinkers ▶'},
+    manual: {clutch:'Koppling', stalled:'Motorstopp', rpm:'r/min'},
     bus: {
       arriving: 'Bussen blinkar höger och saktar in vid hållplatsen. Håll säkerhetsavstånd.',
       boarding: 'Bussen står vid hållplatsen. Håll uppsikt över dess blinkers.',
@@ -66,6 +68,7 @@ export const cityCueText = {
     lights: {red:'Red', 'red-amber':'Red and amber', green:'Green', amber:'Amber'},
     side: {left:'left', right:'right'},
     indicators: {left:'◀ Left', right:'Right ▶', hazards:'◀ Hazard lights ▶'},
+    manual: {clutch:'Clutch', stalled:'Engine stalled', rpm:'rpm'},
     bus: {
       arriving: 'The bus is signalling right and slowing for the stop. Keep a safe following distance.',
       boarding: 'The bus is at the stop. Watch its indicators.',

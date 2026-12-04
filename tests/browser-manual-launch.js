@@ -1,5 +1,5 @@
 async root => {
-  const ctx = await root.context().browser().newContext()
+  const ctx = await root.context().browser().newContext({viewport:{width:390,height:844}})
   try {
     await ctx.addInitScript(() => {
       let pending = [], time = 100
@@ -39,7 +39,10 @@ async root => {
         tap('KeyC'); tap('Digit8')
         check(el('gear').textContent === '1','First gear')
         pedal(0)
-        check(status().includes('sammunut'),'Uncontrolled release should stall')
+        const cockpitReadout = el('manual-instruments')
+        check(status().includes('sammunut') && !cockpitReadout.hidden && cockpitReadout.textContent.includes('Moottori sammunut'),'Uncontrolled release should show the stall')
+        const bounds = cockpitReadout.getBoundingClientRect()
+        check(bounds.width > 0 && bounds.left >= 0 && bounds.right <= innerWidth,'Mobile cockpit readout is clipped')
         tap('KeyC'); click('manual-neutral'); click('manual-restart')
         check(status().includes('käy'),'Neutral restart')
         click('manual-first'); key('ArrowUp',true); pedal(hill ? 25 : 45)
@@ -65,11 +68,16 @@ async root => {
         check(mark, 'Stall missing from replay')
         el('timeline').value = mark.value
         el('timeline').dispatchEvent(new Event('input')); frame()
-        check(el('manual-controls').disabled && status().includes('sammunut'), 'Replay did not restore stalled engine')
+        check(el('manual-controls').disabled && status().includes('sammunut') && cockpitReadout.textContent.includes('Moottori sammunut'), 'Replay did not restore stalled engine')
         return { recovery: true, reachedBay: true, replayStallTick: Number(mark.value) }
       }, hill)
     }
     const result = { flat:await run(false), hill:await run(true) }
+    await page.goto(root.url())
+    await page.getByLabel('Valitse harjoitus').selectOption('course-start-stop')
+    await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+    await page.evaluate(()=>{ document.getElementById('primary').click(); window.advanceManual(); window.advanceManual() })
+    if (!await page.locator('#manual-instruments').isHidden()) throw Error('Manual readout on an automatic drive')
     if (errors.length) throw Error(errors.join(', '))
     return result
   } finally { await ctx.close() }
