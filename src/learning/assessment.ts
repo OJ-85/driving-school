@@ -150,6 +150,8 @@ export function eventsFor(s: Session): RatedEvent[] {
     }
     case 'course': {
       const events: RatedEvent[] = []
+      if (s.manual?.hill?.rollbackTick != null) events.push(courseEvent(s.manual.hill.rollbackTick, 'Auto vieri alamäkeen',
+        'Pidä auto jarrulla paikallaan, kunnes kytkin välittää riittävästi vetoa ylämäkeen.', handling, 'virhe'))
       for (const tick of s.manual?.stalls ?? []) events.push(courseEvent(tick, 'Moottori sammui',
         'Nosta kytkintä tuntumassa rauhallisesti. Paina kytkin pohjaan ennen pysähtymistä.', handling, 'virhe'))
       for(const event of s.exit?.events ?? []) events.push(rated(event.tick,exitConfig.rules[event.rule]))

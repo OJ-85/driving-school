@@ -181,6 +181,17 @@
       "goals": { "Ajoneuvon käsittely": "Lähdit liikkeelle ykkösellä ja pysähdyit ruutuun moottorin käydessä." },
       "summary": "Vapautit kytkimen liikkeellelähdössä ja pysähdyit tavoiteruutuun moottorin käydessä."
     },
+    "hillStart": {
+      "id": "course-manual-hill-start",
+      "title": "Mäkilähtö seisontajarrulla",
+      "brief": "Auto odottaa ylämäessä seisontajarru kytkettynä. Valitse ykkönen kytkin pohjassa, lisää kaasua ja hae kytkimen tuntuma. Vapauta seisontajarru ja lähde ylämäkeen. Pysäytä auto keltaiseen ruutuun, kytke seisontajarru ja valitse vapaa.",
+      "task": "manual",
+      "grade": 0.06,
+      "startAt": "spawn",
+      "traffic": [],
+      "goals": { "Ajoneuvon käsittely": "Lähdit ylämäkeen hallitusti ja varmistit auton paikallaan pysymisen." },
+      "summary": "Lähdit ylämäkeen ja varmistit auton paikallaan pysymisen tavoiteruudussa."
+    },
     "stop": {
       "id": "course-start-stop",
       "title": "Liikkeellelähtö ja pysähtyminen",

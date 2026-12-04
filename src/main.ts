@@ -710,6 +710,9 @@ new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canva
 function practiceCue(s: PracticeState) {
   if (s.manual) {
     if (!s.manual.running) return `Moottori sammui. Pysäytä auto, paina kytkin pohjaan (${controls.label('clutchDown')}), valitse vapaa ja käynnistä moottori (${controls.label('restart')}).`
+    if (s.manual.hill && s.speed < -0.02) return 'Auto vierii alamäkeen. Pysäytä auto jarrulla ja varmista se seisontajarrulla ennen uutta lähtöä.'
+    if (s.manual.hill && s.manual.launched) return 'Pysäytä auto ruutuun kytkin pohjassa, kytke seisontajarru ja valitse vapaa. Ruudun keskelle ' + Math.round(Math.hypot(s.x - course.stopBay.x, s.z - course.stopBay.z)) + ' m.'
+    if (s.manual.hill && s.gear === 'D' && s.parkingBrake) return `Lisää kaasua ja nosta kytkintä tuntumaan. Vapauta seisontajarru (${controls.label('parkingBrake')}) ja jatka nostoa, kun auto liikkuu ylämäkeen.`
     if (s.manual.launched) return 'Paina kytkin pohjaan ja pysäytä koko auto keltaiseen ruutuun. Valitse vapaa. Ruudun keskelle ' + Math.round(Math.hypot(s.x - course.stopBay.x, s.z - course.stopBay.z)) + ' m.'
     if (s.gear === 'N') return `Paina kytkin pohjaan (${controls.label('clutchDown')}) ja valitse ykkönen (${controls.label('drive')}).`
     return `Lisää kaasua ja nosta kytkintä (${controls.label('clutchLift')}). Pysäytä nosto tuntumaan, kunnes auto liikkuu, ja vapauta kytkin kokonaan.`
@@ -922,6 +925,7 @@ function instruments(frame: Session) {
   if (manual) {
     clutchPedal.value = String(Math.round(manual.clutch * 100))
     el('manual-status').textContent = (manual.running ? 'Moottori käy' : 'Moottori sammunut') + ' · Kytkin ' + clutchPedal.value + ' %'
+      + (manual.hill ? ' · Nousu ' + Math.round(manual.hill.grade * 100) + ' % · Suurin vierintä ' + manual.hill.maxRollback.toLocaleString('fi', {maximumFractionDigits:2}) + ' m' : '')
     restartButton.disabled = manual.running
   }
   if ('gear' in frame) el('gear').textContent = manual && frame.gear === 'D' ? '1' : frame.gear

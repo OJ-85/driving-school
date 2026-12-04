@@ -488,11 +488,14 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       body.textContent = success ? drills[final.variant].summary : final.outcome === 'timeout' ? 'Harjoituksen ajoaika päättyi.' :
         final.contact === 'cone' ? 'Auto osui kartioon.' : final.contact === 'edge' ? 'Auto osui radan reunaan.' :
         final.drill === 'inspection' ? 'Tarkastuksesta puuttui · ' + missingChecks(final.cabin).join(', ') :
+        final.manual?.hill ? 'Varmistit auton tavoiteruudussa. Tarkastele mäkilähdön tapahtumia uusinnassa.' :
         final.manual ? 'Pysähdyit tavoiteruutuun. Moottorin sammumisia ajon aikana: ' + final.manual.stalls.length + '.' :
         final.cornerRun ? 'Tarkista ajolinja ja kaarteen tulonopeus uusinnasta.' :
         final.drill === 'steering' || final.drill === 'avoidance' ? 'Koko auton on mahduttava kartioporttien väliin järjestyksessä.' :
         'Peruutus alkoi ennen peili- ja olkatarkistusta.'
       el('feedback-tip').textContent = success ? '' : drills[final.variant].brief
+      if (final.manual?.hill) el('feedback-tip').textContent = 'Suurin vierintä alamäkeen ' +
+        final.manual.hill.maxRollback.toLocaleString('fi', { maximumFractionDigits: 2 }) + ' m. Moottorin sammumisia ' + final.manual.stalls.length + '.'
       if(final.cabin.technical) {
         const notes=final.cabin.technical.map(check=>{
           const part=technicalChecks[check.topic]
@@ -666,6 +669,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       observations.labels![0].textContent=end.world==='course' && end.cabin.technical ? 'Havainnot ja tarkastuspäätökset' : 'Katsehavainnot'
       if (end.world === 'course' && end.manual) {
         observations.labels![0].textContent = 'Havainnot, vaihteet ja moottori'
+        if (end.manual.hill?.rollbackTick != null) checks.push({tick:end.manual.hill.rollbackTick, label:'Auto vieri alamäkeen'})
         for (const [index, frame] of frames.entries()) {
           const prior = frames[index - 1]
           if (frame.world !== 'course' || !frame.manual || prior?.world !== 'course' || !prior.manual) continue

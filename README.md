@@ -1,5 +1,7 @@
 # Ajovuoro
 
+**Mäkilähtö seisontajarrulla** alkaa kuuden prosentin nousussa seisontajarru kytkettynä. Hae ykkösellä kytkimen tuntuma, lisää kaasua ja vapauta seisontajarru näppäimellä K. Pysäytä auto keltaiseen ruutuun, kytke seisontajarru ja valitse vapaa. Mittaristo ja palaute näyttävät suurimman vierintämatkan alamäkeen. Uusinnasta löydät vierinnän, seisontajarrun käytön ja mahdolliset sammumiset.
+
 **Kytkin ja liikkeellelähtö** löytyy harjoitusvalikosta. Paina C, valitse ykkönen näppäimellä 8 ja lisää kaasua ylänuolella. Nosta kytkintä pitämällä L painettuna. Kun päästät näppäimen, poljin jää kohdalleen. Voit myös siirtää liukusäädintä. Pysäytä auto keltaiseen ruutuun kytkin pohjassa ja valitse vapaa näppäimellä 7. Jos moottori sammuu, pysähdy, paina kytkin pohjaan, valitse vapaa ja käynnistä näppäimellä I. Näppäimet voi vaihtaa asetuksissa.
 
 Harjoituksessa **Kelirikko Soratiellä** näet pehmeän ajouran ja veden täyttämän painanteen. Voit hidastaa ennen vauriota tai etsiä kantavan ajolinjan omalta puoleltasi. Uusinnasta näet, mikä rengas osui vaurioon ensin ja mikä ajonopeutesi oli sillä hetkellä.

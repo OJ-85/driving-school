@@ -1178,7 +1178,7 @@ function cornerGround(surface: BrakingSurface, rutted: boolean) {
   return batchWorld(world)
 }
 
-function practiceGround(layout: CourseLayout, track: ReturnType<typeof practiceTrack>) {
+function practiceGround(layout: CourseLayout, track: ReturnType<typeof practiceTrack>, grade: number) {
   const world = new T.Group()
   const winter = layout === 'ice' || layout === 'snow'
   const asphalt = isBrakingSurface(layout) ? brakingSurfaces[layout].color : brakingSurfaces.dry.color
@@ -1188,10 +1188,24 @@ function practiceGround(layout: CourseLayout, track: ReturnType<typeof practiceT
   for (const s of [-1, 1]) {
     box(world, 0xb9c4bb, s * (course.width / 2 + 0.1), 0.45, 0, 0.2, 0.7, track.length)
     box(world, 0xb9c4bb, 0, 0.45, s * (track.length / 2 + 0.1), course.width, 0.7, 0.2)
-    for (let i = -4; i <= 4; i++) tree(world, s * (20 + Math.abs(i % 3)), i * 7, 1.1 + (i % 3) * 0.1, winter || i % 2 === 0)
-    house(world, s * 10, s * (track.length / 2 + 11), 0xac8972, 0)
   }
-  return batchWorld(world)
+  const landscape = new T.Group()
+  // The track follows the grade. Buildings and trees stay upright at their local elevation.
+  world.matrix.makeShear(0, 0, 0, 0, 0, -grade)
+  world.matrixAutoUpdate = false
+  landscape.add(world)
+  function atElevation(z: number) {
+    const group = new T.Group()
+    group.position.y = -grade * z
+    landscape.add(group)
+    return group
+  }
+  for (const side of [-1, 1]) {
+    for (let i = -4; i <= 4; i++) tree(atElevation(i * 7), side * (20 + Math.abs(i % 3)), i * 7, 1.1 + (i % 3) * 0.1, winter || i % 2 === 0)
+    const z = side * (track.length / 2 + 11)
+    house(atElevation(z), side * 10, z, 0xac8972, 0)
+  }
+  return batchWorld(landscape)
 }
 
 function batchWorld(world: T.Group) {
@@ -1750,9 +1764,10 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     const track = practiceTrack(state.world === 'course' ? state.braking?.entryKmh : undefined, avoidance)
     const cornering = state.world === 'course' && state.drill === 'corner'
     const rutted = state.world === 'course' && !!state.cornerRun?.ruts
-    const layoutKey = layout + '-' + track.length + (rutted ? '-ruts' : cornering ? '-corner' : avoidance ? '-avoidance' : '')
+    const grade = state.world === 'course' ? state.manual?.hill?.grade ?? 0 : 0
+    const layoutKey = layout + '-' + track.length + '-' + grade + (rutted ? '-ruts' : cornering ? '-corner' : avoidance ? '-avoidance' : '')
     if (layout && !practiceLayouts.has(layoutKey)) {
-      const ground = cornering && isBrakingSurface(layout) ? cornerGround(layout, rutted) : practiceGround(layout, track)
+      const ground = cornering && isBrakingSurface(layout) ? cornerGround(layout, rutted) : practiceGround(layout, track, grade)
       practiceLayouts.set(layoutKey, ground)
       scene.add(ground)
     }
@@ -1780,7 +1795,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       exitModels.update(currentExit.z,currentExit.exit.openedAt!==null,currentExit.exit.leftAt!==null)
     }
     if(exitModels) exitModels.group.visible=!!currentExit
-    player.position.set(state.x, 0, state.z)
+    player.position.set(state.x, -grade * state.z, state.z)
+    player.rotation.x = Math.atan(grade)
     player.rotation.y = -state.heading
     player.visible = view !== 'driver'
     camera.up.set(0, 1, 0)
@@ -1789,14 +1805,14 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       const eye = bodyPoint(state, -0.34, -0.45)
       const seat = state.world === 'course' ? state.cabin.seat : null
       const eyeHeight = seat === 'seat-low' ? 1.23 : seat === 'seat-high' ? 1.53 : 1.38
-      camera.position.set(eye.x, eyeHeight, eye.z)
+      camera.position.set(eye.x, eyeHeight - grade * eye.z, eye.z)
       const turn = headPose ? headPose.yaw / 180 : {
         forward: 0, up: 0, down: 0, left: -0.42, right: 0.42, 'shoulder-left': -0.77, 'shoulder-right': 0.77,
         'mirror-left': 0, 'mirror-center': 0, 'mirror-right': 0,
       }[state.gaze]
       const yaw = state.heading + Math.PI * turn
       const rise = headPose ? Math.tan(headPose.pitch * Math.PI / 180 - Math.atan(0.07)) : -0.07
-      camera.lookAt(camera.position.x + Math.sin(yaw), eyeHeight + rise, camera.position.z - Math.cos(yaw))
+      camera.lookAt(camera.position.x + Math.sin(yaw), camera.position.y + rise + grade * Math.cos(yaw), camera.position.z - Math.cos(yaw))
     } else if (view === 'above') {
       camera.fov = 51
       camera.up.set(0, 0, -1)
@@ -1819,7 +1835,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (lowSun?.sun.visible && view === 'driver' && crossingGround) lowSun.drawGlare(renderer,camera,crossingGround,person)
     if (shower) shower.glass.visible = false
     if (mistedWindows) mistedWindows.panes.visible = false
-    if (view === 'driver') mirrors.draw(state, replay, headPose)
+    if (view === 'driver') mirrors.draw(state, replay, headPose, grade)
     else mirrors.hide()
   }
 }

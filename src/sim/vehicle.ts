@@ -79,7 +79,7 @@ export function steerToLane(s: Vehicle, targetX: number) {
   return predicted > desired+0.02 ? -1 : predicted < desired-0.02 ? 1 : 0
 }
 
-export function moveVehicle(previous: Vehicle, input: Input, brakeDeceleration = 7.2, maxForwardSpeed = 9, grip?: number, rollingResistance = 0.45, clutchCoupling?: number): Vehicle {
+export function moveVehicle(previous: Vehicle, input: Input, brakeDeceleration = 7.2, maxForwardSpeed = 9, grip?: number, rollingResistance = 0.45, manual?: {coupling: number, grade: number}): Vehicle {
   const { pedal, brake } = pedals(previous, input)
   let gear = previous.gear
   const canShift = input.brake && previous.speed === 0
@@ -87,10 +87,12 @@ export function moveVehicle(previous: Vehicle, input: Input, brakeDeceleration =
   const steering = previous.steering + ((input.steer ?? 0) * 0.52 - previous.steering) * 0.065
   const thrust = gear === 'D' ? 2.6 : gear === 'R' ? -1.6 : 0
   // A slipping clutch transmits a fraction of first gear's idle and accelerator torque.
-  const transmitted = clutchCoupling === undefined ? pedal : clutchCoupling * (0.28 + 0.72 * pedal)
-  const accelerated = previous.speed + (input.parkingBrake ? 0 : thrust * transmitted / HZ)
+  const transmitted = manual ? manual.coupling * (0.28 + 0.72 * pedal) : pedal
+  const downhill = manual?.grade ? 9.81 * Math.sin(Math.atan(manual.grade)) * Math.cos(previous.heading) : 0
+  const accelerated = previous.speed + (input.parkingBrake ? 0 : thrust * transmitted / HZ) - downhill / HZ
   const slowing = (rollingResistance + brakeDemand(brake, input.parkingBrake) * brakeDeceleration) / HZ
-  let speed = gear === 'P' ? 0 : Math.max(-3, Math.min(maxForwardSpeed, Math.sign(accelerated) * Math.max(0, Math.abs(accelerated) - slowing)))
+  const heldOnSlope = downhill !== 0 && Math.abs(accelerated) <= slowing
+  let speed = gear === 'P' || heldOnSlope ? 0 : Math.max(-3, Math.min(maxForwardSpeed, Math.sign(accelerated) * Math.max(0, Math.abs(accelerated) - slowing)))
   // Kinematic bicycle with a 2.65 m wheelbase, integrated at the mid-step heading.
   let turn = speed * Math.tan(steering) / (2.65 * HZ)
   if (grip !== undefined) {

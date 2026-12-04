@@ -39,7 +39,7 @@ export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene) {
   }
   return {
     hide,
-    draw(state: DriveFrame, exact: boolean, head?: HeadPose) {
+    draw(state: DriveFrame, exact: boolean, head?: HeadPose, grade = 0) {
       const gaze: Gaze = state.gaze
       const facingDash = !head || (Math.abs(head.yaw) < 12 && Math.abs(head.pitch) < 10)
       const rearView = (facingDash && gaze === 'forward') || gaze.startsWith('mirror-')
@@ -76,8 +76,8 @@ export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene) {
         for (const { mount, camera, target } of mirrors) {
           const point = bodyPoint(state, mount.x, mount.z)
           const direction = mount.yaw - state.heading
-          camera.position.set(point.x, mount.y, point.z)
-          camera.lookAt(point.x + Math.sin(direction), mount.y - 0.06, point.z + Math.cos(direction))
+          camera.position.set(point.x, mount.y - grade * point.z, point.z)
+          camera.lookAt(point.x + Math.sin(direction), camera.position.y - 0.06 - grade * Math.cos(direction), point.z + Math.cos(direction))
           renderer.setRenderTarget(target)
           renderer.render(scene, camera)
         }
