@@ -317,7 +317,7 @@
   "H6": {"sv": "Fri bredd", "en": "Clear width"},
   "H7": {"sv": "Fri höjd", "en": "Clear height"},
   "H8": {"sv": "Elledningens höjd", "en": "Height of overhead power line"},
-  "H9.1": {"sv": "Verkningsområde i båda riktningarna i sidled", "en": "Applies in both directions across the road"},
+  "H9.1": {"sv": "Verkningsområde i båda riktningarna i sidled", "en": "Applies to the left and right of the plate"},
   "H9.2": {"sv": "Verkningsområde i båda riktningarna längs vägen", "en": "Applies in both directions along the road"},
   "H10": {"sv": "Verkningsområde i pilens riktning", "en": "Applies in the direction of the arrow"},
   "H11": {"sv": "Verkningsområdet upphör", "en": "End of the affected section"},
