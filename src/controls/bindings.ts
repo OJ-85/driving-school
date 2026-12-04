@@ -1,3 +1,5 @@
+import type { LessonLanguage } from '../content/lesson-translations'
+
 export const defaultKeys = {
   gas: 'ArrowUp', brake: 'ArrowDown', steerLeft: 'KeyA', steerRight: 'KeyD',
   lookLeft: 'ArrowLeft', lookRight: 'ArrowRight',
@@ -10,7 +12,7 @@ export const defaultKeys = {
 
 export type Action = keyof typeof defaultKeys
 export type Bindings = Record<Action, string>
-export type KeyLabel = (action: Action) => string
+export type KeyLabel = (action: Action, language?: LessonLanguage) => string
 export const actions = Object.keys(defaultKeys) as Action[]
 export const actionNames: Record<Action, string> = {
   gas: 'Kaasu', brake: 'Jarru', steerLeft: 'Ohjaus vasemmalle', steerRight: 'Ohjaus oikealle',
@@ -30,10 +32,11 @@ export const availableKeys = [...Object.keys(specialKeys),
   ...Array.from('0123456789', digit => 'Digit' + digit),
   ...Array.from('0123456789', digit => 'Numpad' + digit),
 ]
-export function keyName(code: string) {
+export function keyName(code: string, language: LessonLanguage = 'fi') {
+  if (code === 'Space' && language !== 'fi') return language === 'sv' ? 'Mellanslag' : 'Space'
   return specialKeys[code] ?? code.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ')
 }
-export const defaultLabel: KeyLabel = action => keyName(defaultKeys[action])
+export const defaultLabel: KeyLabel = (action, language) => keyName(defaultKeys[action], language)
 
 export function assignKey(current: Bindings, action: Action, code: string): Bindings {
   if (!availableKeys.includes(code)) return current

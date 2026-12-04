@@ -1,4 +1,6 @@
 import { preferenceKeys } from '../controls/storage-keys'
+import { lessonOverview, type LessonLanguage } from '../content/lesson-translations'
+import { lessons } from '../learning/lessons'
 import { eventsFor, type RatedEvent } from '../learning/assessment'
 import { correctionCue, currentRemark, lessonOpening, readInstructorLevel, type InstructorCue, type InstructorLevel } from '../learning/instructor'
 import voice from '../content/instructor-voice.json'
@@ -23,7 +25,8 @@ export function createInstructor() {
   let shown: RatedEvent | undefined
   let shownOpening: InstructorCue | undefined
   let cue: InstructorCue | undefined
-  return function render(practice?: Session, lessonNumber?: number) {
+  let shownLanguage: LessonLanguage = 'fi'
+  return function render(practice?: Session, lessonNumber?: number, language: LessonLanguage = 'fi') {
     let opening: InstructorCue | undefined
     let next: RatedEvent | undefined
     if (practice && practice.outcome === 'driving' && level !== 'off') {
@@ -39,15 +42,30 @@ export function createInstructor() {
       source = undefined
       // The next practice frame rebuilds the events, including after a retry.
     }
-    if (next === shown && opening === shownOpening) return cue
+    if (next === shown && opening === shownOpening && shownLanguage === language) return cue
+    shownLanguage = language
     shownOpening = opening
     cue = next ? correctionCue(next.tip) : opening
     shown = next
     panel.replaceChildren()
-    const tip = next?.tip ?? (opening && voice[opening])
+    let tip = next?.tip ?? (opening && voice[opening])
+    let heading = 'Opettaja · ' + (next?.title ?? 'Tunti ' + lessonNumber)
+    panel.lang = 'fi'
+    if (language !== 'fi' && opening) {
+      const lesson = lessons.find(entry => entry.number === lessonNumber)
+      if (lesson) {
+        tip = lessonOverview(lesson, language).goal
+        heading = (language === 'sv' ? 'Lärare · Lektion ' : 'Instructor · Lesson ') + lesson.number
+        panel.lang = language
+      }
+    } else if (language !== 'fi' && cue === 'course-reverse') {
+      heading = language === 'sv' ? 'Lärare · Backning utan kontroll' : 'Instructor · Reversing without checking'
+      tip = language === 'sv' ? 'Kontrollera spegeln och se över axeln innan bilen börjar backa.' : 'Check a mirror and look over your shoulder before the car moves backwards.'
+      panel.lang = language
+    }
     if (tip) {
       const title = document.createElement('strong')
-      title.textContent = 'Opettaja · ' + (next?.title ?? 'Tunti ' + lessonNumber)
+      title.textContent = heading
       panel.append(title, document.createTextNode(tip))
     }
     return cue

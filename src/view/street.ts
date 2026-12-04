@@ -1,5 +1,6 @@
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import type { HeadPose } from '../sim/observation'
+import type { LessonLanguage } from '../content/lesson-translations'
 import { ambulanceBody, emergencySignalPhase } from '../sim/emergency-vehicle'
 import { tramHalfLength, tramHalfWidth } from '../content/tram-road'
 import { tramRoad } from '../content/road-scenarios'
@@ -1366,7 +1367,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const mirrors = createMirrors(renderer, scene)
   let width = 0
   let height = 0
-  return (state: Session, view: View, replay = false, version = 7, headPose?: HeadPose) => {
+  return (state: Session, view: View, replay = false, version = 7, headPose?: HeadPose, language: LessonLanguage = 'fi') => {
     if (!fogLights && (state.frontFog || state.rearFog)) fogLights = createFogLights(scene)
     fogLights?.(state, view !== 'driver')
     const glass = state.world === 'crossing' ? state.glass : undefined
@@ -1857,7 +1858,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (lowSun?.sun.visible && view === 'driver' && crossingGround) lowSun.drawGlare(renderer,camera,crossingGround,person)
     if (shower) shower.glass.visible = false
     if (mistedWindows) mistedWindows.panes.visible = false
-    if (view === 'driver') mirrors.draw(state, replay, headPose, grade)
+    if (view === 'driver') mirrors.draw(state, replay, headPose, grade, language)
     else mirrors.hide()
   }
 }

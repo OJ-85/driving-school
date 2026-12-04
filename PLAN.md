@@ -8,6 +8,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 | 2. Pelattava risteys | Suomenkielinen aloitus, kesäinen 3D-katu, kuljettajan kamera, sivuille katsominen, nopeusmittari ja uudelleenyritys (2.2, 3.1, 3.3, 4.6, 10.2, 16.5 osittain) | Aja risteyksen läpi selaimessa. Tarkista hallintalaitteet, tauko ja aloitus alusta. |
 | 3. Selittävä uusinta | Ajon syötteiden tallennus, kuljettajan ja yläkameran uusinta, aikaleima ja palaute lakiviitteineen (7.1, 8.3, 8.4, 8.6 osittain) | Toisto vastaa alkuperäistä myös syötteiden vaihtuessa. Selainpolku harjoituksesta palautteeseen ja uusintaan. |
 
+**Käsittelytuntien ohjaamo kolmella kielellä (3.3, 9.3 ja osa vaatimuksesta 16.9).** Tunneilla 1–4 oppija näkee lähtötarkastuksen, peilien nimet, katseen suunnat, vaihde- ja ohjausohjeet sekä portin ja pysäytysruudun etäisyyden valitsemallaan kielellä. Ohjeet käyttävät pelaajan valitsemia näppäimiä. Tunnin alkuhuomautuksen tekstitys seuraa kielivalintaa.
+
 **Opetuspolun ajotehtävät ja eteneminen kolmella kielellä (9.1 ja osa vaatimuksesta 16.9).** Kaikkien 20 tunnin tehtäväluettelot, 36 eri ajotehtävän aloitusohjeet, uusinta- ja jatkovalinnat sekä tuntien loppuyhteenvedot ovat saatavilla suomeksi, ruotsiksi ja englanniksi. Kielen voi vaihtaa myös tulosnäkymässä. Ajonaikaiset tilanneohjeet ja sääntökohtainen ajopalaute odottavat käännöstä.
 
 **Opetuspolun tuntivalikko kolmella kielellä (9.1, 9.7 ja osa vaatimuksesta 16.9).** Oppija voi valita kielen ensimmäisestä tunnista alkaen. Kaikkien 16 ajotunnin ja neljän riskientunnistustunnin nimet, tavoitteet, lukitukset ja ohitusvalinnat näkyvät valitulla kielellä. Myös aiemmin tallennettu tietoiskun kieli toimii tuntivalikossa. Yksittäisten ajotehtävien ohjeet ja ajopalaute odottavat käännöstä.
