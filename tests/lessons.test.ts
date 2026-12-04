@@ -3,8 +3,24 @@ import { lessonPath, lessons, passedDrive, resumeIndex, skipKey, taskKey } from 
 import { newRecording, startRecording, startSession } from '../src/sim/replay'
 import { riskLessons } from '../src/content/risk-lessons'
 import { exerciseChoices } from '../src/view/exercises'
+import { guidedTaskText } from '../src/content/guided-task-translations'
+import { lessonArea, lessonOverview } from '../src/content/lesson-translations'
 
 describe('MVP teaching path', () => {
+  it('provides instructions, task titles, areas and completion summaries in every guided language', () => {
+    for (const lesson of [...lessons, ...riskLessons]) {
+      const languages = ['fi','sv','en'] as const
+      expect(new Set(languages.map(lang => lessonOverview(lesson, lang).summary)).size).toBe(3)
+      expect(new Set(languages.map(lang => lessonArea(lesson, lang))).size).toBe(3)
+      for (const {id} of lesson.tasks) {
+        const exercise = exerciseChoices.find(item => item.id === id)!
+        const texts = languages.map(lang => guidedTaskText(exercise, lang))
+        expect(new Set(texts.map(text => text.title)).size).toBe(3)
+        expect(new Set(texts.map(text => text.brief)).size).toBe(3)
+        expect(texts.every(text => text.title.trim() && text.brief.trim())).toBe(true)
+      }
+    }
+  })
   it('covers the first sixteen lessons with playable, selectable tasks', () => {
     expect(lessons.map(item => item.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])
     for (const lesson of lessons) {

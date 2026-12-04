@@ -202,6 +202,7 @@ const history = createDriveHistory((record, report, tick) => {
   show('replay')
   el('title').textContent = report.title
   el('stage').textContent = 'Tallennettu uusinta'
+  primary.lang = 'fi'
   primary.textContent = 'Palaa edistymiseen'
   el('play').focus()
 }, (id, entryKmh) => {
@@ -393,7 +394,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('traffic-options').hidden = !!editorPreview || !!exam || !!path.taskId || !hasAdjustableTraffic(exercise.value)
   el('assist-options').hidden = next !== 'ready' || visible.world !== 'course' || !visible.assists
   el('braking-options').hidden = !!exam || !!path.taskId || visible.world !== 'course' || !visible.braking
-  if (visible.world === 'course' && visible.braking && (next === 'ready' || report)) {
+  if (visible.world === 'course' && visible.braking && (next === 'replay' || !path.taskId && (next === 'ready' || report))) {
     el('description').textContent = `Lähtönopeus ${visible.braking.entryKmh} km/h. ` + el('description').textContent
   }
   if (report && visible.world === 'street' && visible.flow) {
