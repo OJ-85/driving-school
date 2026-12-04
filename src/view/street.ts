@@ -1108,12 +1108,12 @@ function roundaboutGround(dual:boolean) {
   return ground
 }
 
-type CourseLayout = 'steering' | 'bays' | BrakingSurface
+type CourseLayout = 'steering' | 'shifting' | 'bays' | BrakingSurface
 
 function courseMarkings(layout: CourseLayout, track = practiceTrack()) {
   const world = new T.Group()
   const zones: [typeof course.stopBay, number][] = layout === 'steering' ? [[course.steeringBay, 0xf3be46]] :
-    layout === 'bays' ? [[course.stopBay, 0xf3be46], [course.reverseBay, 0x71b9e8]] : []
+    layout === 'shifting' ? [[course.shiftBay, 0xf3be46]] : layout === 'bays' ? [[course.stopBay, 0xf3be46], [course.reverseBay, 0x71b9e8]] : []
   if (isBrakingSurface(layout)) {
     const markColor = layout === 'snow' || layout === 'ice' ? 0x3c5965 : 0xe7e6d5
     for (const mark of track.marks) box(world, markColor, mark.x, 0.02, mark.z, mark.width, 0.03, mark.length)
@@ -1759,9 +1759,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       other.visible = true
       other.position.set(state.trafficX, 0, state.trafficZ)
     }
-    const layout = state.world === 'course' ? state.surface ?? (state.drill === 'steering' ? 'steering' : 'bays') : null
+    const layout = state.world === 'course' ? state.surface ?? (state.drill === 'steering' || state.drill === 'shifting' ? state.drill : 'bays') : null
     const avoidance = state.world === 'course' && state.drill === 'avoidance'
-    const track = practiceTrack(state.world === 'course' ? state.braking?.entryKmh : undefined, avoidance)
+    const track = practiceTrack(state.world === 'course' ? state.braking?.entryKmh : undefined, avoidance, layout === 'shifting')
     const cornering = state.world === 'course' && state.drill === 'corner'
     const rutted = state.world === 'course' && !!state.cornerRun?.ruts
     const grade = state.world === 'course' ? state.manual?.hill?.grade ?? 0 : 0

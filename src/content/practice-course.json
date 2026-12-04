@@ -17,6 +17,7 @@
       "length": 160,
       "coneRowsZ": [-25, -35, -45, -55, -65, -75]
     },
+    "shiftBay": { "x": 0, "z": -61, "width": 6, "length": 14 },
     "stopBay": {
       "x": 0,
       "z": -10,
@@ -180,6 +181,16 @@
       "traffic": [],
       "goals": { "Ajoneuvon käsittely": "Lähdit liikkeelle ykkösellä ja pysähdyit ruutuun moottorin käydessä." },
       "summary": "Vapautit kytkimen liikkeellelähdössä ja pysähdyit tavoiteruutuun moottorin käydessä."
+    },
+    "gearChanges": {
+      "id": "course-manual-gear-changes",
+      "title": "Vaihtaminen ajossa",
+      "brief": "Lähde ykkösellä ja kiihdytä pitkällä suoralla. Vaihda kakkoselle ja kolmoselle. Hidasta ennen maaliruutua ja vaihda takaisin kakkoselle. Pysäytä auto keltaiseen ruutuun ja valitse vapaa.",
+      "task": "shifting",
+      "startAt": { "x": 0, "z": 67 },
+      "traffic": [],
+      "goals": { "Ajoneuvon käsittely": "Kytkit vaihteet ajonopeuteen sopivassa järjestyksessä ja pysähdyit ruutuun." },
+      "summary": "Vaihdoit kiihdyttäessä suuremmalle ja hidastaessa takaisin kakkoselle."
     },
     "hillStart": {
       "id": "course-manual-hill-start",

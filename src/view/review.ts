@@ -488,6 +488,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       body.textContent = success ? drills[final.variant].summary : final.outcome === 'timeout' ? 'Harjoituksen ajoaika päättyi.' :
         final.contact === 'cone' ? 'Auto osui kartioon.' : final.contact === 'edge' ? 'Auto osui radan reunaan.' :
         final.drill === 'inspection' ? 'Tarkastuksesta puuttui · ' + missingChecks(final.cabin).join(', ') :
+        final.manual?.shift ? 'Kytketyt vaiheet ' + final.manual.shift.engagedAt.length + '/4. Tarkista vaihteet ja nopeus uusinnasta.' :
         final.manual?.hill ? 'Varmistit auton tavoiteruudussa. Tarkastele mäkilähdön tapahtumia uusinnassa.' :
         final.manual ? 'Pysähdyit tavoiteruutuun. Moottorin sammumisia ajon aikana: ' + final.manual.stalls.length + '.' :
         final.cornerRun ? 'Tarkista ajolinja ja kaarteen tulonopeus uusinnasta.' :
@@ -673,7 +674,11 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         for (const [index, frame] of frames.entries()) {
           const prior = frames[index - 1]
           if (frame.world !== 'course' || !frame.manual || prior?.world !== 'course' || !prior.manual) continue
-          if (frame.gear !== prior.gear) checks.push({tick:frame.tick, label:frame.gear === 'N' ? 'Vapaa valittu' : 'Ykkönen valittu'})
+          if (frame.manual.shift && (frame.gear !== prior.gear || frame.manual.shift.selected !== prior.manual.shift?.selected))
+            checks.push({tick:frame.tick, label:frame.gear === 'N' ? 'Vapaa valittu' : 'Vaihde ' + frame.manual.shift.selected + ' valittu'})
+          if (frame.manual.shift && frame.manual.shift.engagedAt.at(-1) === frame.tick)
+            checks.push({tick:frame.tick, label:'Vaihde ' + frame.manual.shift.selected + ' kytketty ajossa'})
+          if (!frame.manual.shift && frame.gear !== prior.gear) checks.push({tick:frame.tick, label:frame.gear === 'N' ? 'Vapaa valittu' : 'Ykkönen valittu'})
           if (frame.manual.running !== prior.manual.running) checks.push({tick:frame.tick,
             label:frame.manual.running ? 'Moottori käynnistettiin' : 'Moottori sammui'})
           if (frame.manual.launched && !prior.manual.launched) checks.push({tick:frame.tick, label:'Kytkin vapautettu ajossa'})

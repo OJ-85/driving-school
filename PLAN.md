@@ -8,7 +8,9 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 | 2. Pelattava risteys | Suomenkielinen aloitus, kesäinen 3D-katu, kuljettajan kamera, sivuille katsominen, nopeusmittari ja uudelleenyritys (2.2, 3.1, 3.3, 4.6, 10.2, 16.5 osittain) | Aja risteyksen läpi selaimessa. Tarkista hallintalaitteet, tauko ja aloitus alusta. |
 | 3. Selittävä uusinta | Ajon syötteiden tallennus, kuljettajan ja yläkameran uusinta, aikaleima ja palaute lakiviitteineen (7.1, 8.3, 8.4, 8.6 osittain) | Toisto vastaa alkuperäistä myös syötteiden vaihtuessa. Selainpolku harjoituksesta palautteeseen ja uusintaan. |
 
-**Mäkilähtö seisontajarrulla (2.9).** Kuuden prosentin harjoitusmäessä auto vierii alamäkeen, jos jarrut tai moottorin veto eivät pidä sitä paikallaan. Oppija lähtee ylämäkeen ja varmistaa auton seisontajarrulla maaliruudussa. Raportti näyttää suurimman vierintämatkan. Uusinta merkitsee ensimmäisen 30 cm:n vierinnän. Raja on harjoituksen palauteraja. Vaihdot suuremmille vaihteille ja liikenneopettajan kalibrointi ovat avoinna.
+**Vaihtaminen ajossa (2.9).** Pitkällä suoralla oppija lähtee ykkösellä, vaihtaa kakkoselle ja kolmoselle, hidastaa ja kytkee kakkosen ennen pysäytystä. Ajonopeus, veto ja moottorin kierrokset seuraavat valittua välitystä. Mittaristo, moottoriääni ja uusinnan vaihdetapahtumat auttavat vertaamaan vaihtoja. Harjoitusauton välitykset ja palauterajat odottavat liikenneopettajan kalibrointia.
+
+**Mäkilähtö seisontajarrulla (2.9).** Kuuden prosentin harjoitusmäessä auto vierii alamäkeen, jos jarrut tai moottorin veto eivät pidä sitä paikallaan. Oppija lähtee ylämäkeen ja varmistaa auton seisontajarrulla maaliruudussa. Raportti näyttää suurimman vierintämatkan. Uusinta merkitsee ensimmäisen 30 cm:n vierinnän. Raja on harjoituksen palauteraja. Liikenneopettajan kalibrointi on avoinna.
 
 **Kytkin ja liikkeellelähtö (2.9, ensimmäinen osa).** Valinnainen harjoitus tasaisella radalla kattaa vapaan, ykkösen, kytkimen tuntuman, sammumisen ja uudelleenkäynnistyksen. Uusinta näyttää polkimen ja moottorin tilan. Kytkinmallin opettaja-arviointi on avoin.
 

@@ -6,7 +6,7 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
 }
 
 const allowed: Record<Exclude<keyof Input, 'check' | 'head'>, readonly unknown[]> = {
-  clutch:['lift'], restart:[true,false], parkingDisc:['none'],
+  manualGear:[2,3], clutch:['lift'], restart:[true,false], parkingDisc:['none'],
   gas: [true, false], brake: [true, false], look: [-1,0,1], steer: [-1,0,1],
   selectGear: ['P','R','N','D'], signal: ['off','left','right'],
   cabin: ['door','belt','seat-low','seat-middle','seat-high','inspect-component','approve-component','hold-component','parking-brake','stop-engine','open-driver-door','leave-vehicle','finish'],

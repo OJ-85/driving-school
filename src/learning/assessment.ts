@@ -164,7 +164,9 @@ export function eventsFor(s: Session): RatedEvent[] {
           start:'Lähestymissuoran alku ylittyi', end:'Poistumissuora päättyi ennen suoritusta'}
         events.push(courseEvent(s.tick, description[s.cornerRun.edge],
           'Sovita nopeus ennen mutkaa ja seuraa kaistan muotoa myös oikaistessasi ohjauksen.', handling, 'virhe'))
-      } else if (s.outcome === 'off-route') events.push(courseEvent(s.tick, 'Kartioportti jäi väliin',
+      } else if (s.manual?.shift && s.outcome === 'off-route') events.push(courseEvent(s.tick, 'Vaihdesarja jäi kesken',
+        'Kytke ajossa järjestyksessä ykkönen, kakkonen, kolmonen ja hidastamisen jälkeen kakkonen.', handling, 'virhe'))
+      else if (s.outcome === 'off-route') events.push(courseEvent(s.tick, 'Kartioportti jäi väliin',
         'Aja molempien porttien läpi järjestyksessä.', handling, 'virhe'))
       for(const check of s.cabin.technical ?? []) {
         if(!check.answer || check.answer.hold===check.fault) continue
