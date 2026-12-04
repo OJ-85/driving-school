@@ -1,4 +1,5 @@
 import { junctionFile, roadScenarios, steeredFiles } from '../content/road-scenarios'
+import { authoredStreetVariant } from '../content/authored-shared-street'
 import { authoredOncomingVariant, authoredRiderVariant } from '../content/authored-turns'
 import { adjustableJunction, readAuthoredScenario, type AuthoredScenario } from '../content/authored-scenario'
 import { isTrafficDensity, type TrafficDensity } from './junction-flow'
@@ -137,7 +138,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19
   authored?: AuthoredScenario
   assists?: AssistSettings
   entryKmh?: EntrySpeed
@@ -183,6 +184,10 @@ export function needsCollisionEngine(version: Recording['version']) {
 
 function authoredHeader(draft: AuthoredScenario): Pick<Recording,'version'|'scenarioId'|'seed'> {
   switch (draft.kind) {
+    case 'shared-street': {
+      const file = steeredFiles['shared-street']
+      return {version:19, scenarioId:file.scenarios[draft.template].id, seed:file.seed}
+    }
     case 'cycle-turn': return {version:18,scenarioId:steeredFiles['cycle-turn'].scenarios[draft.template].id,seed:steeredFiles['cycle-turn'].seed}
     case 'left-turn': return {version:18,scenarioId:steeredFiles['left-turn'].scenarios[draft.template].id,seed:steeredFiles['left-turn'].seed}
     case 'roundabout': return {version:17,scenarioId:roundabout.scenarios[draft.template].id,seed:roundabout.seed}
@@ -197,7 +202,7 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 18
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 19
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown}) {
@@ -208,6 +213,7 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
     if (record.version !== header.version || record.scenarioId !== header.scenarioId || (draft.kind !== 'crosswalk' && record.seed !== header.seed) ||
       record.trafficDensity !== undefined || record.entryKmh !== undefined || record.assists !== undefined)
       throw Error('Skenaarioeditorin tallenne ei vastaa harjoitusta.')
+    if (draft.kind === 'shared-street') return {...startSharedStreet(record.seed, authoredStreetVariant(draft)), speed:draft.carKmh / 3.6}
     if (draft.kind === 'cycle-turn') return {...startCycleTurn(record.seed,authoredRiderVariant(draft)),speed:draft.carKmh / 3.6}
     if (draft.kind === 'left-turn') return {...startLeftTurn(record.seed,authoredOncomingVariant(draft)),speed:draft.carKmh / 3.6}
     if (draft.kind === 'roundabout') {
