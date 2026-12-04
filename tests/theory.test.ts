@@ -1,6 +1,7 @@
 import { describe,expect,it } from 'vitest'
 import { localizedTheoryQuestion, theoryBank, theoryCitation } from '../src/content/theory'
 import { signalQuestions } from '../src/content/theory-signals'
+import { roadworksQuestions } from '../src/content/theory-roadworks'
 import { scooterPictures } from '../src/content/theory-scooter-pictures'
 import { inspectionPictures } from '../src/content/theory-inspection-pictures'
 import { assignedChecks } from '../src/sim/technical-inspection'
@@ -43,9 +44,12 @@ describe('mixed theory practice',() => {
     for (const hash of Object.values(reviewRegister.provisions)) expect(hash).toMatch(/^[a-f0-9]{64}$/)
     for (const q of theoryBank.filter(q=>!seen.has(q.id))) expect(theoryCitation(q).title).not.toContain('Lakiviite tarkistettu')
   })
-  it('preserves the answer key and driving scenario in every traffic-light translation',() => {
-    expect(signalQuestions).toHaveLength(18)
-    for (const q of signalQuestions) {
+  it.each([
+    ['traffic lights',signalQuestions,18],
+    ['roadworks and diversions',roadworksQuestions,16],
+  ] as const)('preserves answers, citations and practice for %s in each language',(_topic,questions,count) => {
+    expect(questions).toHaveLength(count)
+    for (const q of questions) {
       expect(localizedTheoryQuestion(q,'fi').question).toBe(q)
       for (const language of ['sv','en'] as const) {
         const view = localizedTheoryQuestion(q,language)
@@ -54,6 +58,8 @@ describe('mixed theory practice',() => {
         if (view.question.kind !== 'text') throw Error(q.id)
         expect(new Set(view.question.choices).size).toBe(q.choices.length)
         expect(view.question.choices).toHaveLength(q.choices.length)
+        expect(view.question.choices.every((choice,i)=>choice!==q.choices[i])).toBe(true)
+        expect(recommendedTheoryDrive(view.question,language)).toMatchObject({id:q.driveId,goal:view.question.driveGoal})
         for (const field of ['prompt','explanation','driveGoal'] as const) {
           expect(view.question[field]).not.toBe(q[field])
           expect(view.question[field].length).toBeGreaterThan(10)
