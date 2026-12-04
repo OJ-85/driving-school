@@ -1,8 +1,21 @@
 // Complete both tasks of each road lesson and all four braking runs through the normal guided path.
 async root => {
+  const locale = await root.evaluate(() => new URL(location.href).searchParams.get('riskLanguage') || 'fi')
+  const cues = {
+    fi: {snow:['Väistä kartiorivi', 'Palaa omalle ajolinjalle'], corner:['Kaarteeseen', 'Suorista auto'], dusk:['Keulasta suojatiehen', 'myös suojatien kohdalla'],
+      night:['havainto (F)', 'Jalankulkija havaittu'], van:['pakettiauton etureunaan', 'Pysähdys kirjattu'], snowbank:['peittää vasemman', 'Vallin ohi näkee'],
+      brake:['Paina jarru pohjaan', 'Jarrutusmatka'], high:'Kaukovalot', low:'Lähivalot', instructor:'Opettaja · Tunti', speed:'Lähtönopeus', completed:'suoritettu'},
+    sv: {snow:['Väj för konraden', 'Återgå till din körlinje'], corner:['till kurvan', 'Räta upp bilen'], dusk:['till övergångsstället', 'vid övergångsstället'],
+      night:['den gående (Y)', 'Du har sett den gående'], van:['skåpbilens framkant', 'Stoppet registrerat'], snowbank:['skymmer sidogatan', 'förbi vallen'],
+      brake:['Tryck ned bromsen helt', 'Bromssträcka'], high:'Helljus', low:'Halvljus', instructor:'Lärare · Lektion', speed:'Starthastighet', completed:'genomförd'},
+    en: {snow:['Avoid the row of cones', 'Return to your original path'], corner:['to the bend', 'Straighten up'], dusk:['bumper to the crossing', 'as you reach the crossing'],
+      night:['see them (Y)', 'Pedestrian spotted'], van:['front of the van', 'Stop recorded'], snowbank:['blocks your view', 'see to the left past'],
+      brake:['Press the brake fully', 'Braking distance'], high:'Main beam', low:'Dipped headlights', instructor:'Instructor · Lesson', speed:'Starting speed', completed:'completed'},
+  }[locale]
   const ctx = await root.context().browser().newContext()
   try {
-    await ctx.addInitScript(() => {
+    await ctx.addInitScript(locale => {
+      if (locale !== 'fi') localStorage.setItem('ajovuoro.key-bindings', JSON.stringify({version:1, keys:{spotHazard:'KeyY'}}))
       let time = 0, pending = []
       window.requestAnimationFrame = fn => pending.push(fn)
       window.advanceFrame = () => {
@@ -11,12 +24,12 @@ async root => {
         pending = []
         work.forEach(fn => fn(time))
       }
-    })
+    },locale)
     const page = await ctx.newPage()
     await page.goto(root.url())
     const click = id => page.locator('#'+id).evaluate(node => node.click())
-    const series = page.getByLabel('Opetusjakso')
-    const lesson = page.getByLabel('Valitse oppitunti')
+    const series = page.locator('#lesson-series')
+    const lesson = page.locator('#lesson')
     const guided = async () => {
       await page.waitForFunction(() => document.getElementById('guided-mode').disabled === false &&
         document.getElementById('lesson').options.length > 0,null,{polling:25})
@@ -26,12 +39,14 @@ async root => {
     const basicLocks = () => lesson.locator('option:disabled').evaluateAll(options => options.map(o => o.value).join(','))
     const initialLocks = await basicLocks()
     await series.selectOption('risk')
+    await page.locator('#lesson-language').selectOption(locale)
     if (await lesson.inputValue() !== '17' || await lesson.locator('option:disabled').count() !== 3) throw Error('Wrong initial risk path')
 
     async function drive(task) {
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
-      await page.evaluate(task => {
+      await page.evaluate(({task,locale,cues}) => {
         const get = id => document.getElementById(id)
+        const seen = new Set(), beams = new Set()
         const keys = new Set()
         const hold = (code,on) => {
           if (keys.has(code) === on) return
@@ -41,7 +56,12 @@ async root => {
         }
         get('primary').click()
         window.advanceFrame()
+        if (!get('instructor-remark').textContent.includes(cues.instructor)) throw Error('Wrong opening caption for '+task)
         for (let t=0; t<1800 && get('review').hidden; t++) {
+          const message = get('description').textContent
+          if (get('description').lang !== locale) throw Error('Wrong cue language for '+task)
+          for (const fragment of cues[task]) if (message.includes(fragment)) seen.add(fragment)
+          if (task === 'night') beams.add(get('beam').textContent)
           switch (task) {
           case 'snow':
             hold('KeyD',t<6)
@@ -59,7 +79,7 @@ async root => {
           case 'night':
             hold('ArrowUp',true)
             hold('KeyH',t===1 || t===590)
-            hold('KeyF',t===592)
+            hold(locale==='fi' ? 'KeyF' : 'KeyY',t===592)
             break
           case 'van':
             hold('ArrowUp',t<150 || t>=550)
@@ -78,8 +98,10 @@ async root => {
           window.advanceFrame()
         }
         for (const code of keys) hold(code,false)
-        if (!get('title').textContent.includes('suoritettu')) throw Error(task+' — '+get('title').textContent+' '+get('feedback-body').textContent)
-      },task)
+        if (seen.size !== cues[task].length) throw Error('Missing live cue for '+task+': '+cues[task].filter(text => !seen.has(text)))
+        if (task==='night' && (!beams.has(cues.low) || !beams.has(cues.high))) throw Error('Missing beam indicator')
+        if (!get('title').textContent.includes(cues.completed)) throw Error(task+' — '+get('title').textContent+' '+get('feedback-body').textContent)
+      },{task,locale,cues})
     }
 
     for (const [i,task] of ['snow','corner','dusk','night','van','snowbank'].entries()) {
@@ -89,14 +111,14 @@ async root => {
     }
     const distances = []
     for (const [index,speed] of [20,50,20,50].entries()) {
-      if (await lesson.inputValue() !== '20' || !(await page.locator('#description').innerText()).includes('Lähtönopeus '+speed+' km/h')) throw Error('Wrong guided braking setup')
+      if (await lesson.inputValue() !== '20' || !(await page.locator('#description').innerText()).includes(cues.speed+' '+speed+' km/h')) throw Error('Wrong guided braking setup')
       const language = page.locator('#lesson-language')
       for (const [locale, prefix] of [['sv','Starthastighet'],['en','Starting speed']]) {
         await language.selectOption(locale)
         const brief = await page.locator('#description').innerText()
         if (!brief.startsWith(prefix+' '+speed+' km/h. ') || brief.match(/km\/h/g)?.length !== 1) throw Error('Wrong translated starting speed: '+brief)
       }
-      await language.selectOption('fi')
+      await language.selectOption(locale)
       await drive('brake')
       const match = (await page.locator('#feedback-body').innerText()).match(/Jarrutusmatka nopeudesta [\d,]+ km\/h oli ([\d,]+) m/)
       if (!match) throw Error('Missing measured braking distance')
@@ -110,6 +132,7 @@ async root => {
       } else if (index<3) await click('continue-lesson')
     }
     if (!(distances[1]>distances[0] && distances[2]>distances[0] && distances[3]>distances[1] && distances[3]>distances[2])) throw Error('Braking configurations did not affect distance')
+    await page.locator('#lesson-language').selectOption('fi')
     await page.locator('#lesson-access').filter({hasText:'Suoritettuja tunteja 4/4'}).waitFor()
     if (await page.locator('#continue-lesson').isVisible()) throw Error('Unexpected fifth lesson')
     await series.selectOption('basic')
@@ -130,6 +153,6 @@ async root => {
     await page.locator('#history-replay').evaluate(node => node.click())
     await page.locator('#stage').filter({hasText:'Tallennettu uusinta'}).waitFor()
     if (!(await page.locator('#title').innerText()).includes('50 km/h') || !(await page.locator('#conditions').innerText()).includes('jäinen')) throw Error('Archive lost speed or surface')
-    return {lessons:[17,18,19,20], drives:10, distances, resume:true, independent:true}
+    return {language:locale,lessons:[17,18,19,20], drives:10, distances, resume:true, independent:true}
   } finally { await ctx.close() }
 }

@@ -15,7 +15,7 @@ const areas: Record<string, {sv:string, en:string}> = {
   Pysähtymismatkat: { sv: 'Stoppsträckor', en: 'Stopping distances' },
 }
 
-export function lessonArea(lesson: Lesson, language: LessonLanguage) {
+export function lessonArea(lesson: Pick<Lesson, 'area'>, language: LessonLanguage) {
   return language === 'fi' ? lesson.area : areas[lesson.area]?.[language] ?? lesson.area
 }
 

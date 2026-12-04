@@ -1,3 +1,5 @@
+import { riskCueText } from '../content/risk-cue-text'
+import type { LessonLanguage } from '../content/lesson-translations'
 import { viewObscured } from '../sim/condensation'
 import { examNetwork, examVariants, type ExamVariant } from '../content/exam-scenarios'
 import { parkingRoads, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roundaboutNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
@@ -228,7 +230,7 @@ export const exerciseChoices = [...Array.from(roadScenarios.schoolById.values(),
   ...Array.from(roadScenarios.courseById.values()).filter(({ key }) => key !== 'combined' && key!=='examInspection').map(({ key }) => practiceLesson(key)),
   ...Array.from(roadScenarios.nightById.values(),nightLesson)]
 
-export function crossingCue(s: CrossingState) {
+export function crossingCue(s: CrossingState, language: LessonLanguage = 'fi') {
   if (s.glass && viewObscured(s.glass)) return s.glass.blower
     ? 'Puhallus lämmittää laseja. Odota, kunnes näet ajoradan reunat.'
     : 'Lasit ovat huurussa. Kytke mittaristosta huurteenpoisto ja odota paikallasi.'
@@ -238,10 +240,10 @@ export function crossingCue(s: CrossingState) {
   }
   const screened = crossings.scenarios[s.crossing].stoppedVan
   const distance = Math.ceil(s.z - 2.2 - (screened ? vanFront : crossingEdge))
-  if (screened && s.stoppedBeside) return 'Pysähdys kirjattu. Tarkista suojatie ja anna jalankulkijalle tilaa.'
-  if (distance <= 0) return 'Seuraa jalankulkijaa myös suojatien kohdalla.'
-  return screened ? 'Pysähdy pakettiauton rinnalle. Keulasta pakettiauton etureunaan ' + distance + ' m.'
-    : 'Anna jalankulkijalle tilaa. Keulasta suojatiehen ' + distance + ' m.'
+  const copy = riskCueText[language]
+  if (screened && s.stoppedBeside) return copy.stopped
+  if (distance <= 0) return copy.crossing
+  return screened ? copy.besideVan(distance) : copy.pedestrian(distance)
 }
 export function junctionLesson(state: State) {
   const lesson = state.junction === 'right' ? exercises.street : junctionLessons[state.junction]
