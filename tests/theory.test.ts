@@ -7,6 +7,7 @@ import { emergencyQuestions } from '../src/content/theory-emergency'
 import { emergencyPictures } from '../src/content/theory-emergency-pictures'
 import { junctionQuestions } from '../src/content/theory-junctions'
 import { parkingQuestions } from '../src/content/theory-parking'
+import { inspectionQuestions } from '../src/content/theory-inspection'
 import { obstructedJunctionPictures } from '../src/content/theory-obstructed-junctions'
 import { scooterPictures } from '../src/content/theory-scooter-pictures'
 import { inspectionPictures } from '../src/content/theory-inspection-pictures'
@@ -26,29 +27,47 @@ describe('mixed theory practice',() => {
     for (const id of clips) expect(hazardClips.some(clip=>clip.id===id)).toBe(true)
   })
   it('dates reviewed citations and tracks every provision named on those questions',()=>{
-    const seen=new Set<string>(), tracked=new Set<string>()
-    for (const review of reviewRegister.reviews) {
-      expect(new Date(review.checked).toISOString().slice(0,10)).toBe(review.checked)
-      expect(review.version).toMatch(/^\d{8}$/)
-      for (const refs of Object.values(review.signGroups ?? {})) refs.forEach(key=>tracked.add(key))
-      for (const refs of Object.values(review.rules ?? {})) refs.forEach(key=>tracked.add(key))
-      for (const [id,refs] of Object.entries(review.questions ?? {})) {
-        expect(seen.has(id)).toBe(false)
-        seen.add(id)
-        const q=theoryBank.find(q=>q.id===id)!
-        const citation=theoryCitation(q)
-        expect(citation.url).toBe('https://www.finlex.fi/fi/lainsaadanto/2018/729')
-        expect(citation.title).toContain('Lakiviite tarkistettu')
-        const sections=q.section.match(/^([\d ,ja]+)§/)?.[1].match(/\d+/g) ?? []
-        const signals=q.section.match(/liite 2, koh(?:ta|dat) (\d+(?: ja \d+)*)/i)?.[1].match(/\d+/g) ?? []
-        const signs=q.section.match(/\b[A-Z]\d+(?:\.\d+)?\b/g) ?? []
-        expect(refs).toEqual([...sections,...signals.map(n=>'liite2-'+n),...signs])
-        refs.forEach(key=>tracked.add(key))
+    const seen=new Set<string>()
+    for(const [act,register] of [['2018/729',reviewRegister],['2021/82',reviewRegister.vehiclesAct]] as const){
+      const tracked=new Set<string>()
+      for (const review of register.reviews) {
+        expect(new Date(review.checked).toISOString().slice(0,10)).toBe(review.checked)
+        expect(review.version).toMatch(/^\d{8}$/)
+        for (const refs of Object.values('signGroups' in review ? review.signGroups ?? {} : {})) refs.forEach(key=>tracked.add(key))
+        for (const refs of Object.values('rules' in review ? review.rules ?? {} : {})) refs.forEach(key=>tracked.add(key))
+        for (const [id,refs] of Object.entries(review.questions ?? {})) {
+          expect(seen.has(id)).toBe(false)
+          seen.add(id)
+          const q=theoryBank.find(q=>q.id===id)!
+          const citation=theoryCitation(q)
+          expect(citation.url).toBe(`https://www.finlex.fi/fi/lainsaadanto/${act}`)
+          expect(citation.title).toContain('Lakiviite tarkistettu')
+          const sections=q.section.match(/^([\d ,ja]+)§/)?.[1].match(/\d+/g) ?? []
+          const signals=q.section.match(/liite 2, koh(?:ta|dat) (\d+(?: ja \d+)*)/i)?.[1].match(/\d+/g) ?? []
+          const signs=q.section.match(/\b[A-Z]\d+(?:\.\d+)?\b/g) ?? []
+          expect(refs).toEqual([...sections,...signals.map(n=>'liite2-'+n),...signs])
+          refs.forEach(key=>tracked.add(key))
+        }
       }
+      expect([...tracked].sort()).toEqual(Object.keys(register.provisions).sort())
+      for (const hash of Object.values(register.provisions)) expect(hash).toMatch(/^[a-f0-9]{64}$/)
     }
-    expect([...tracked].sort()).toEqual(Object.keys(reviewRegister.provisions).sort())
-    for (const hash of Object.values(reviewRegister.provisions)) expect(hash).toMatch(/^[a-f0-9]{64}$/)
     for (const q of theoryBank.filter(q=>!seen.has(q.id))) expect(theoryCitation(q).title).not.toContain('Lakiviite tarkistettu')
+  })
+  it.each([
+    ['lahto-pullistuma',0,true], ['lahto-kierros',0,false],
+    ['lahto-valokuvio',1,true], ['lahto-valokatkaisin',1,false],
+    ['lahto-neste',2,false], ['lahto-kuuma',2,false], ['lahto-vuoto',2,true],
+    ['lahto-merkkivalo',3,false], ['lahto-oljynpaine',3,true],
+    ['lahto-rengaspaine',0,false],
+  ] as const)('opens the corresponding inspection for %s',(id,topic,fault)=>{
+    const original=inspectionQuestions.find(q=>q.id===id)!
+    for(const lang of ['fi','sv','en'] as const){
+      const drive=recommendedTheoryDrive(localizedTheoryQuestion(original,lang).question,lang)
+      expect(drive.id).toBe('course-technical-inspection')
+      expect(drive.inspectionSeed).toBeDefined()
+      expect(assignedChecks(drive.inspectionSeed!,false)[0]).toMatchObject({topic,fault})
+    }
   })
   it.each([
     ['pysakointi-kaksi-aikaa',[617,630]],
@@ -71,6 +90,7 @@ describe('mixed theory practice',() => {
     ['making room for emergency vehicles',emergencyQuestions,8],
     ['junctions, turns, roundabouts and crossings',junctionQuestions,44],
     ['parking and stopping',parkingQuestions,36],
+    ['pre-drive and vehicle inspections',inspectionQuestions,26],
   ] as const)('preserves answers, citations and practice for %s in each language',(_topic,questions,count) => {
     expect(questions).toHaveLength(count)
     for (const q of questions) {
@@ -245,8 +265,8 @@ describe('mixed theory practice',() => {
   })
   it('cites the applicable act and section for vehicle condition and belt use',() => {
     const citation = (id:string) => theoryCitation(theoryBank.find(question => question.id === id)!)
-    expect(citation('lahto-lainattu')).toEqual({title:'Ajoneuvolaki 82/2021, 12 §',url:'https://www.finlex.fi/fi/lainsaadanto/2021/82'})
-    expect(citation('lahto-vyo')).toEqual({title:'Tieliikennelaki 729/2018, 90 §',url:'https://www.finlex.fi/fi/lainsaadanto/2018/729'})
+    expect(citation('lahto-lainattu')).toEqual({title:'Ajoneuvolaki 82/2021, 12 § · Lakiviite tarkistettu 4.12.2026',url:'https://www.finlex.fi/fi/lainsaadanto/2021/82'})
+    expect(citation('lahto-vyo')).toEqual({title:'Tieliikennelaki 729/2018, 90 § · Lakiviite tarkistettu 4.12.2026',url:'https://www.finlex.fi/fi/lainsaadanto/2018/729'})
   })
   it('agrees with the braking exercise on the quoted reaction, snow and wet distances',() => {
     const at50 = stoppingDistances(50)

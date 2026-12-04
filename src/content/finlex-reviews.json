@@ -1,5 +1,40 @@
 {
+  "vehiclesAct": {
+    "provisions": {
+      "12": "e9658087d0503605674ae3f4760d0ab9fd37465aec8ecbd13622f564f38fcd77"
+    },
+    "reviews": [{
+      "checked": "2026-12-04",
+      "version": "20261078",
+      "questions": {
+        "lahto-lainattu": ["12"],
+        "lahto-tyoauto": ["12"],
+        "lahto-pullistuma": ["12"],
+        "lahto-kierros": ["12"],
+        "lahto-valokuvio": ["12"],
+        "lahto-valokatkaisin": ["12"],
+        "lahto-neste": ["12"],
+        "lahto-kuuma": ["12"],
+        "lahto-vuoto": ["12"],
+        "lahto-merkkivalo": ["12"],
+        "lahto-oljynpaine": ["12"],
+        "lahto-rengaspaine": ["12"],
+        "kuva-inspection-tyres-sound": ["12"],
+        "kuva-inspection-tyres-fault": ["12"],
+        "kuva-inspection-lights-sound": ["12"],
+        "kuva-inspection-lights-fault": ["12"],
+        "kuva-inspection-coolant-sound": ["12"],
+        "kuva-inspection-coolant-fault": ["12"],
+        "kuva-inspection-oil-sound": ["12"],
+        "kuva-inspection-oil-fault": ["12"]
+      }
+    }]
+  },
   "provisions": {
+    "90": "7d10916c754238de1676286083c5443bd09c6305dc3930d6988816ed3207058e",
+    "104": "fc3649dfbbf930c3f4bcedbf5e6b25f797a7e0c214ac2827517bd3929288f5cc",
+    "105": "3421b09533e5a10d0082073aa6934bc273e248b9b4df0e47a1e8bf282a6c9e46",
+    "106": "d678745d50b86cb75c9f927690b8050edd4c8ba4a2b5462263c0a22fb8ecb0b0",
     "34": "75ae613c029cc66636cb3a084c269c90a68b0bb85eea8174f45dacafe81f669e",
     "36": "6f402aad05456de3c8934310356f69c7db36ba5243a04827d1a95a6f86a9df09",
     "40": "60b5e1fbe5278442cbbe0f669bc7b66925dc29334451d37ad5bd63605ee42748",
@@ -237,6 +272,20 @@
         "liikennevalo-vilkkuva": ["8", "74", "liite2-7", "B5"],
         "liikennevalo-ohjaajan-merkki": ["8", "65"],
         "liikennevalo-pimeat-valot": ["8", "74", "B5"],
+        "lahto-istuin": ["3"],
+        "lahto-peilit": ["3"],
+        "lahto-ovi": ["3"],
+        "lahto-paatuki": ["3"],
+        "lahto-vyo": ["90"],
+        "lahto-takki": ["90"],
+        "lahto-takapenkki": ["90"],
+        "lahto-kesaurat": ["104"],
+        "lahto-talviurat": ["105"],
+        "lahto-talvikeli": ["105"],
+        "lahto-nastakevat": ["106"],
+        "lahto-nastanelja": ["106"],
+        "lahto-akseli": ["104"],
+        "lahto-sadekeli": ["5"],
         "pysakointi-matkustaja": ["2", "C38"],
         "pysakointi-odotus": ["2", "C38"],
         "pysakointi-ostos": ["2", "C38"],

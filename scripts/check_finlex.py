@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 REGISTER = Path(__file__).resolve().parents[1] / "src/content/finlex-reviews.json"
 API = "https://opendata.finlex.fi/finlex/avoindata/v1"
 ACT = "/akn/fi/act/statute-consolidated/2018/729/fin@"
+VEHICLES_ACT = "/akn/fi/act/statute-consolidated/2021/82/fin@"
 NS = "{http://docs.oasis-open.org/legaldocml/ns/akn/3.0}"
 
 
@@ -43,11 +44,11 @@ def image_hash(img, version, key, download):
     return digest(picture)
 
 
-def source_hashes(references, download=fetch):
-    root = ET.fromstring(download(API + ACT + "latest", "application/xml"))
+def source_hashes(references, download=fetch, *, act=ACT):
+    root = ET.fromstring(download(API + act + "latest", "application/xml"))
     uri = root.find(f".//{NS}FRBRExpression/{NS}FRBRuri")
-    if uri is None or not re.fullmatch(re.escape(ACT) + r"[0-9]+", uri.get("value", "")):
-        raise ValueError("Finlex did not return a versioned Finnish consolidation of 729/2018")
+    if uri is None or not re.fullmatch(re.escape(act) + r"[0-9]+", uri.get("value", "")):
+        raise ValueError(f"Finlex did not return a versioned consolidation for {act}")
     version = uri.attrib["value"]
     sections = root.findall(f".//{NS}body//{NS}section")
     attachments = root.findall(f".//{NS}hcontainer[@name='attachment']")
@@ -132,14 +133,17 @@ def main():
     parser.add_argument("--print-hashes", action="store_true", help="Print source fingerprints for manual review")
     args = parser.parse_args()
     register = json.loads(REGISTER.read_text(encoding="utf-8"))
-    version, actual = source_hashes(register["provisions"])
-    print("Finlex:", version)
-    if args.print_hashes:
-        print(json.dumps(actual, indent=2))
-    if compare(register, actual):
-        return 1
-    print(f"All {len(actual)} tracked provisions match the reviewed sources.")
-    return 0
+    changed = False
+    for act, reviewed in ((ACT, register), (VEHICLES_ACT, register["vehiclesAct"])):
+        version, actual = source_hashes(reviewed["provisions"], act=act)
+        print("Finlex:", version)
+        if args.print_hashes:
+            print(json.dumps(actual, indent=2))
+        if compare(reviewed, actual):
+            changed = True
+        else:
+            print(f"All {len(actual)} tracked provisions match the reviewed sources.")
+    return int(changed)
 
 
 if __name__ == "__main__":

@@ -24,7 +24,7 @@ const pictureDriveGoal = {
 }
 
 export function recommendedTheoryDrive(q: TheoryQuestion, language:LessonLanguage = 'fi'):TheoryDrive {
-  if (q.kind === 'text') return {id:q.driveId,goal:q.driveGoal}
+  if (q.kind === 'text') return {id:q.driveId,goal:q.driveGoal,inspectionSeed:q.inspectionSeed}
   if (q.kind === 'picture' && q.scene.inspectionSeed !== undefined) {
     const goal = {fi:'Tee kuvan kuntotarkastus ja päätä, vaatiiko havainto korjausta ennen ajoa.',
       sv:'Gör kontrollen på bilden och avgör om något måste åtgärdas före körning.',
