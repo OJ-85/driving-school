@@ -54,7 +54,7 @@ import { narrowRoad, parkingRoads, signedRoadFor } from '../content/road-scenari
 import { narrowStreet } from '../sim/narrow-street'
 import { drills, missingChecks } from '../sim/practice'
 import { showStoppingComparison } from './stopping-comparison'
-import { stoppingDistanceSource } from '../content/braking-surfaces'
+import { driverAssistsSource, stoppingDistanceSource } from '../content/braking-surfaces'
 
 import { schoolZone } from '../sim/school-zone'
 
@@ -536,8 +536,8 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       }
       if (final.assists) {
         source.hidden = false
-        source.textContent = 'Bosch · ABS ja ajonvakautus'
-        source.href = 'https://www.bosch-mobility.com/en/mobility-topics/esp-paving-the-way-for-road-safety/'
+        source.textContent = driverAssistsSource.title
+        source.href = driverAssistsSource.url
       }
       const run = final.braking
       if (run && success) {

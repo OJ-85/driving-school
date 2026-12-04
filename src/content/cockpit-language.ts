@@ -1,6 +1,12 @@
 import { gazeLabels, type Gaze } from '../sim/observation'
 import type { LessonLanguage } from './lesson-translations'
 
+export const assistLabels = {
+  fi: {ready:'valmiina',off:'pois',braking:'ABS säätää',locked:'Pyörät lukossa',stabilizing:'ESC korjaa'},
+  sv: {ready:'redo',off:'av',braking:'ABS reglerar',locked:'Hjulen låsta',stabilizing:'ESC ingriper'},
+  en: {ready:'ready',off:'off',braking:'ABS active',locked:'Wheels locked',stabilizing:'ESC active'},
+}
+
 export const cabinLabels = {
   fi: {
     title: 'Lähtötarkastus', seat: 'Istuinkorkeus', 'seat-low': 'Matala', 'seat-middle': 'Keski', 'seat-high': 'Korkea',

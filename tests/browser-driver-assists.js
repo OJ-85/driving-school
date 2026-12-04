@@ -12,6 +12,7 @@ async root => {
       }
     })
     const page=await ctx.newPage(), results=[]
+    const instrument=page.locator('#assist-instruments')
     const click=id=>page.locator('#'+id).evaluate(el=>el.click())
     const table=page.locator('#assist-comparison tbody')
     for (const [abs,esc,clean] of [[true,true,true],[true,true,false],[false,true,false],[true,false,false],[false,false,false]]) {
@@ -26,7 +27,7 @@ async root => {
       await page.waitForFunction(()=>document.getElementById('primary').textContent.includes('tauko'),null,{polling:25})
       const seen=await page.evaluate(clean=>{
         const key=(code,on)=>window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
-        let cues=''
+        let cues='', cockpit=''
         window.advance(1)
         for(let t=0;t<1400 && document.getElementById('review').hidden;) {
           const rightUntil=clean ? 9 : 40, leftFrom=clean ? 235 : 40, leftUntil=clean ? 249 : 80
@@ -37,13 +38,18 @@ async root => {
           if(!clean && t===81) key('ArrowUp',true)
           const ticks=t<=leftUntil ? 1 : 5
           window.advance(ticks)
-          if(t===8 || t===18 || t===36) cues+=document.getElementById('description').textContent
+          if(t===8 || t===18 || t===36){
+            cues+=document.getElementById('description').textContent
+            cockpit+=' '+document.getElementById('assist-instruments').textContent
+          }
           t+=ticks
         }
         key('ArrowUp',false)
-        return cues
+        return {cues,cockpit}
       },clean)
-      if(!seen.includes(abs?'ABS säätää':'Pyörät lukossa')) throw Error('Missing live brake cue '+seen)
+      const brakeState=abs?'ABS säätää':'Pyörät lukossa'
+      if(!seen.cues.includes(brakeState) || !seen.cockpit.includes(brakeState)) throw Error('Missing brake intervention')
+      if(!esc && !seen.cockpit.includes('ESC pois')) throw Error('Wrong stability control setting')
       if((await table.locator('tr').count())!==4) throw Error('Missing comparison rows')
       const own=await table.locator('[data-selected]').innerText()
       if(!own.includes('ABS '+(abs?'päällä':'pois')+', ESC '+(esc?'päällä':'pois')+' (oma ajo)')) throw Error(own)
@@ -55,6 +61,9 @@ async root => {
       const tick=await observations.locator('option').filter({hasText:label}).getAttribute('value')
       await observations.selectOption(tick)
       if(!(await page.locator('#timestamp').textContent()).includes(label)) throw Error('Wrong intervention frame')
+      if((await page.locator('#camera').textContent()).includes('ohjaamoon')) await click('camera')
+      await page.evaluate(()=>window.advance(1))
+      await instrument.filter({hasText:brakeState}).waitFor()
       if (await table.innerText()!==rows) throw Error('Live/replay comparison mismatch')
       if(!abs && !esc) {
         await click('primary')
@@ -70,6 +79,11 @@ async root => {
       }
       results.push(own)
     }
+    await page.goto(root.url())
+    await page.getByLabel('Valitse harjoitus').selectOption('course-avoidance-dry')
+    await click('primary')
+    await page.evaluate(()=>window.advance(1))
+    if(!await instrument.isHidden()) throw Error('Assist display leaked onto the dry course')
     return results
   } finally {await ctx.close()}
 }

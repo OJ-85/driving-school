@@ -1,3 +1,8 @@
+export const driverAssistsSource = {
+  title:'Bosch · ABS ja ajonvakautus',
+  url:'https://www.bosch-mobility.com/en/mobility-topics/esp-paving-the-way-for-road-safety/',
+}
+
 export const stoppingDistanceSource = {
   title:'Liikenneturva · Pysähtymismatka',
   url:'https://extrat.liikenneturva.fi/pysahtymismatka-auto/fi/',
