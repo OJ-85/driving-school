@@ -43,6 +43,7 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #clip-time{display:block;margin-bottom:.75rem;font-variant-numeric:tabular-nums}
 #clip-progress,#clip-storage{font-size:.9rem;color:#465a51}
 #sign-catalog label{display:block;font-weight:600;margin:1.2rem 0 .35rem}
+#sign-query{display:block;width:min(100%,28rem);min-height:2.5rem;padding:.4rem .6rem;font:inherit}
 #sign-start{margin-block:.5rem}
 #sign-mastery{display:inline-block;margin:.35rem .5rem;font-size:.9rem}
 #sign-question{font-size:clamp(1.35rem,3vw,2rem);line-height:1.2;margin:.5rem 0 1.1rem}
@@ -66,7 +67,14 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 @media(max-width:35rem){#sign-answer-form{grid-template-columns:1fr;gap:.65rem}#sign-picture{min-height:6rem}#sign-picture img{height:6rem}#sign-submit{grid-column:1}}
 #sign-library ul{padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));gap:1rem .85rem}
 #sign-library li{display:flex;flex-direction:column;align-items:flex-start;gap:.22rem;border-top:1px solid #c5d0c6;padding-top:.8rem;font-size:.94rem;overflow-wrap:anywhere}
-#sign-library li img{object-fit:contain;object-position:left center;margin-bottom:.3rem}
+#sign-library li details{width:100%}
+#sign-library li summary{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:.22rem;padding-right:.8rem;cursor:pointer}
+#sign-library li summary::-webkit-details-marker{display:none}
+#sign-library li summary::after{content:'';position:absolute;top:.35rem;right:.25rem;width:.45rem;height:.45rem;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#sign-library li details[open] summary::after{transform:rotate(225deg)}
+#sign-library li summary span{display:block}
+#sign-library li details p{margin-block:.55rem}
+#sign-library li img{display:block;object-fit:contain;object-position:left center;margin-bottom:.3rem}
 #sign-library li span,#sign-library p{font-size:.82rem;color:#486052}
 #open-issue{align-self:flex-start;margin-block:.6rem;font-size:.88rem}
 #issue-form label{display:block;font-weight:600;margin-top:1rem}

@@ -438,14 +438,16 @@
     </aside>
   </main>
   <dialog id="sign-library" aria-labelledby="sign-heading">
-    <div class="history-heading"><h2 id="sign-heading">Liikennemerkit</h2>
-      <form method="dialog"><button class="secondary" type="submit">Sulje</button></form>
+    <div class="history-heading"><h2 id="sign-heading" data-sign-text="title">Liikennemerkit</h2>
+      <form method="dialog"><button class="secondary" type="submit" data-sign-text="close">Sulje</button></form>
     </div>
     <div id="sign-catalog">
-      <label for="sign-group">Merkkiryhmä</label>
-      <select id="sign-group"><option value="">Kaikki merkit</option></select>
-      <button id="sign-start" type="button">Harjoittele merkkejä</button>
-      <span id="sign-mastery"></span>
+      <label for="sign-group" data-sign-text="group">Merkkiryhmä</label>
+      <select id="sign-group"><option value="" data-sign-text="all">Kaikki merkit</option></select>
+      <label for="sign-query" data-sign-text="search">Hae tunnuksella tai nimellä</label>
+      <input id="sign-query" type="search">
+      <button id="sign-start" type="button" data-sign-text="start">Harjoittele merkkejä</button>
+      <span id="sign-mastery" role="status"></span>
       <ul></ul>
     </div>
     <section id="sign-practice" aria-labelledby="sign-question" hidden>
@@ -454,7 +456,7 @@
       <form id="sign-answer-form">
         <div id="sign-picture"></div>
         <fieldset id="sign-answers"><legend>Valitse yksi vastaus</legend></fieldset>
-        <button id="sign-submit" type="submit" disabled>Tarkista vastaus</button>
+        <button id="sign-submit" type="submit" disabled data-sign-text="submit">Tarkista vastaus</button>
       </form>
       <section id="sign-feedback" hidden>
         <h4 id="sign-verdict" tabindex="-1"></h4>
@@ -463,13 +465,13 @@
       </section>
       <div class="sign-actions">
         <button id="sign-next" type="button" hidden>Seuraava merkki</button>
-        <button id="sign-repeat" type="button" hidden>Kertaa väärin vastatut</button>
-        <button id="sign-new" type="button" hidden>Uusi kierros</button>
-        <button id="sign-back" class="secondary" type="button">Palaa merkkiluetteloon</button>
+        <button id="sign-repeat" type="button" hidden data-sign-text="repeat">Kertaa väärin vastatut</button>
+        <button id="sign-new" type="button" hidden data-sign-text="again">Uusi kierros</button>
+        <button id="sign-back" class="secondary" type="button" data-sign-text="back">Palaa merkkiluetteloon</button>
       </div>
     </section>
-    <p id="sign-storage" role="status" hidden>Edistymistä ei voitu tallentaa tai lukea selaimesta.</p>
-    <p>Merkkikuvat: Väylävirasto · CC0. <a href="https://www.finlex.fi/fi/lainsaadanto/2018/729" target="_blank" rel="noopener">Tieliikennelain liite 3</a></p>
+    <p id="sign-storage" role="status" hidden data-sign-text="storage">Edistymistä ei voitu tallentaa tai lukea selaimesta.</p>
+    <p><span data-sign-text="credit">Merkkikuvat: Väylävirasto · CC0.</span> <a id="sign-law" href="https://www.finlex.fi/fi/lainsaadanto/2018/729" target="_blank" rel="noopener" data-sign-text="source">Tieliikennelain liite 3</a></p>
   </dialog>
   <dialog id="issue-dialog" aria-labelledby="issue-heading">
     <div class="history-heading"><h2 id="issue-heading" data-issue-text="open">Ilmoita virheestä</h2>

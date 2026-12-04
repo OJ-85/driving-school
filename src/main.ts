@@ -173,6 +173,7 @@ const path = createLessonPath(exerciseChoices, (id, planLesson) => {
   resetDrive()
   show('ready')
 })
+const renderSignLanguage = createSignLibrary(path.preferredLanguage)
 const renderOfflineSettings = createOfflineSettings(path.preferredLanguage)
 const renderDataControls = setupDataControls(path.preferredLanguage)
 const settingsLanguage = el('settings-language') as HTMLSelectElement
@@ -198,6 +199,7 @@ function updateMenuLanguage() {
   controls.setLanguage(language)
   wheelSettings.setLanguage(language)
   media.setLanguage(language)
+  renderSignLanguage()
   renderOfflineSettings()
   renderDataControls()
   picker.setLanguage(language)
@@ -239,7 +241,6 @@ let accumulator = 0
 let last = 0
 let dirty = true
 signImages.onLoad = () => { dirty = true }
-createSignLibrary()
 let recording = newRecording()
 let developerView: ReturnType<typeof import('./view/developer-view').createDeveloperView> | undefined
 export async function enableDeveloperView() {

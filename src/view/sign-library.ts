@@ -1,30 +1,69 @@
-import { signGroups, signNames, signUrl, type SignId } from '../content/traffic-signs'
+import { findSigns, signGroups, signName, signUrl, type SignId } from '../content/traffic-signs'
+import { libraryText, translatedSignCard } from '../content/sign-library-text'
+import type { LessonLanguage } from '../content/lesson-translations'
+import { signCards, signReference } from '../learning/sign-practice'
+import { createSignPractice, signSource } from './sign-practice'
 
-import { createSignPractice } from './sign-practice'
-
-export function createSignLibrary() {
+export function createSignLibrary(preferredLanguage: () => LessonLanguage) {
   const dialog = document.querySelector<HTMLDialogElement>('#sign-library')!
   const group = dialog.querySelector('select')!
+  const search = dialog.querySelector<HTMLInputElement>('#sign-query')!
   const list = dialog.querySelector('ul')!
-  for (const [value,name] of Object.entries(signGroups)) group.add(new Option(name,value))
+  const open = document.getElementById('open-signs')!
+  const groups = Object.keys(signGroups) as (keyof typeof signGroups)[]
+  for (const id of groups) group.add(new Option(signGroups[id], id))
+  let matches: SignId[] = []
+  const practice = createSignPractice(dialog, () => matches, preferredLanguage)
+
   function render() {
-    const ids = (Object.keys(signNames) as SignId[]).filter(id => id.startsWith(group.value))
-    list.replaceChildren(...ids.map(id => {
+    const language = preferredLanguage()
+    matches = findSigns(group.value, search.value)
+    list.replaceChildren(...matches.map(id => {
       const row = document.createElement('li')
+      const details = document.createElement('details')
+      const summary = document.createElement('summary')
       const image = new Image(76,76)
       image.src = signUrl(id)
       image.alt = ''
       const code = document.createElement('span')
       code.textContent = id.split('_')[0]
-      row.append(image,code,document.createTextNode(signNames[id]))
+      summary.append(image,code,document.createTextNode(signName(id, language)))
+      details.append(summary)
+      details.addEventListener('toggle', () => {
+        if (!details.open || details.childElementCount > 1) return
+        const translation = translatedSignCard(id, language)
+        const explanation = document.createElement('p')
+        explanation.lang = translation ? language : 'fi'
+        explanation.textContent = (translation ?? signCards[id]).explanation
+        const source = document.createElement('a')
+        source.textContent = signReference(id, language)
+        signSource(source, language)
+        source.target = '_blank'
+        source.rel = 'noopener'
+        details.append(explanation, source)
+      })
+      row.append(details)
       return row
     }))
+    practice.updateMastery()
   }
-  const practice = createSignPractice(dialog,group)
-  group.addEventListener('change',() => { render(); practice.updateMastery() })
-  document.getElementById('open-signs')!.addEventListener('click',() => {
-    if (!list.childElementCount) render()
+  function setLanguage() {
+    const language = preferredLanguage(), copy = libraryText[language]
+    open.lang = dialog.lang = language
+    open.textContent = copy.title
+    for (const item of Array.from(dialog.querySelectorAll<HTMLElement>('[data-sign-text]'))) {
+      const label = copy[item.dataset.signText as keyof typeof copy]
+      if (typeof label === 'string') item.textContent = label
+    }
+    for (const option of Array.from(group.options).slice(1)) option.textContent = copy.groups[option.value as keyof typeof signGroups]
+    signSource(dialog.querySelector('#sign-law')!, language)
+  }
+  group.addEventListener('change', render)
+  search.addEventListener('input', render)
+  open.addEventListener('click', () => {
+    render()
     dialog.showModal()
     void practice.readMastery()
   })
+  return setLanguage
 }

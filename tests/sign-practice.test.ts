@@ -29,7 +29,17 @@ describe('traffic sign recognition',() => {
         expect(pool).toContain(q.id)
         expect(q.choices).toContain(q.id)
         expect(q.choices.length).toBe(4)
-        expect(new Set(q.choices.map(answerLabel)).size).toBe(4)
+        expect(new Set(q.choices.map(id => answerLabel(id))).size).toBe(4)
+      }
+    }
+  })
+  it('offers four distinct answers in the selected language for every sign, including a one-sign search', () => {
+    for (const language of ['sv','en'] as const) {
+      for (const id of signIds) {
+        const [question] = signRound([id],new Set(),() => 0.53,language)
+        expect(question.id).toBe(id)
+        expect(question.choices).toContain(id)
+        expect(new Set(question.choices.map(choice => answerLabel(choice, language))).size).toBe(4)
       }
     }
   })
@@ -41,7 +51,7 @@ describe('traffic sign recognition',() => {
     expect(answerLabel('D1.2')).toBe(answerLabel('D1.5'))
     for (const q of round) {
       expect(q.choices).toContain(q.id)
-      expect(new Set(q.choices.map(answerLabel)).size).toBe(4)
+      expect(new Set(q.choices.map(id => answerLabel(id))).size).toBe(4)
     }
   })
   it('covers all 57 guide-sign entries and their illustrated variants in the reviewed annex',()=>{
@@ -50,7 +60,7 @@ describe('traffic sign recognition',() => {
     expect([...new Set(guides.map(id=>id.split('.')[0]))]).toEqual(Array.from({length:57},(_,i)=>'F'+(i+1)))
     for (const id of guides) expect(signReference(id)).toContain('liite 3.6, '+id+' · Lakiviite tarkistettu')
     const transfers = guides.filter(id=>id.startsWith('F18.'))
-    expect(new Set(transfers.map(answerLabel)).size).toBe(5)
+    expect(new Set(transfers.map(id => answerLabel(id))).size).toBe(5)
     expect(answerLabel('F54.1')).toBe(answerLabel('F54.2'))
   })
   it('covers traffic-control signs and distinguishes directional markers',()=>{
