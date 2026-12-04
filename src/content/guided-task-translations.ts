@@ -4,6 +4,10 @@ export interface GuidedTask { id: string, title: string, brief: string }
 type TaskText = Pick<GuidedTask, 'title' | 'brief'>
 
 const translations: Partial<Record<string, Record<'sv' | 'en', TaskText>>> = {
+  'koivula-departure': {
+    sv: { title: 'Start från vägkanten', brief: 'Kör ut från parkeringsfickan till höger körfält på Koivukatu. Kontrollera spegeln och döda vinkeln till vänster, blinka vänster och välj en säker lucka. D är valt.' },
+    en: { title: 'Moving off from the kerb', brief: 'Leave the parking bay and join the right lane on Koivukatu. Check the mirror and your left blind spot, signal left and choose a safe gap. Drive is selected.' },
+  },
   'course-inspection': {
     sv: { title: 'Körställning och kontroll före start', brief: 'Stäng dörren, ställ in sitthöjden och spänn fast bältet. Kontrollera sedan vänster sidospegel, innerbackspegeln och höger sidospegel. Avsluta kontrollen när du är klar.' },
     en: { title: 'Driving position and pre-drive checks', brief: 'Close the door, adjust the seat height and fasten your seat belt. Then check the left mirror, interior mirror and right mirror. Finish the check when you are ready.' },
