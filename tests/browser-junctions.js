@@ -39,6 +39,7 @@ async page => {
   await page.getByRole('button', { name: 'Yritä uudelleen' }).click()
   await finish()
   await end.click()
+  await page.getByRole('link',{name:'Tieliikennelaki 729/2018, Liite 3.2, B6',exact:true}).waitFor()
   await page.getByRole('button', { name: /Pysäytysviiva ylittyi/ }).click()
   return { emptyCrossed: true, yieldConflictSought: true, stopped: true, missedStopTick: Number(await page.locator('#timeline').inputValue()) }
 }

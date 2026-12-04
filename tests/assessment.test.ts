@@ -30,7 +30,17 @@ describe('practice assessment', () => {
     }
     const exam=eventsFor({...startRoad(),events:[{tick:120,at:80,rule:'yield'},{tick:180,at:90,rule:'stop'}]})
     expect(exam[0]).toMatchObject({section:'27 §, 1 mom.',lawCheckedOn:crossings.checked,practicePack:'crossing'})
-    expect(exam[1].lawCheckedOn).toBeUndefined()
+    expect(exam[1]).toMatchObject({section:'Liite 3.2, B6',lawCheckedOn:crossings.checked,practicePack:'yielding'})
+  })
+  it('shows the priority rule for the junction and dates only reviewed feedback',()=>{
+    for (const [junction,section] of [['right','24 ja 25 §'],['yield','25 § ja liite 3.2, B5'],['stop','25 § ja liite 3.2, B6']] as const) {
+      const [yieldEvent,collision,scan]=eventsFor({...start(85,junction),events:[
+        {tick:10,rule:'yield',side:junction==='right'?'right':'left'}, {tick:11,rule:'collision'}, {tick:12,rule:'scan'},
+      ]})
+      expect(yieldEvent).toMatchObject({section,lawCheckedOn:crossings.checked})
+      expect(collision).toMatchObject({section:'28 § 1 mom.',lawCheckedOn:crossings.checked})
+      expect(scan.lawCheckedOn).toBeUndefined()
+    }
   })
   it('indexes every selectable exercise by at least one assessed skill', () => {
     for (const { id } of exerciseChoices) {

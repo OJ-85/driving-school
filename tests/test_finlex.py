@@ -42,6 +42,22 @@ class FinlexSources(unittest.TestCase):
             self.assertNotEqual(baseline["A9"], new["A9"])
             self.assertEqual(baseline["5"], new["5"])
 
+    def test_signal_entries_only_include_the_requested_number_in_annex_two(self):
+        signals = """<hcontainer name="attachment"><heading>Liite 2</heading><content>
+        <p>1 Kiinteä punainen valo</p><block><img src="media/7186.gif"/></block>
+        <p>Red rule.</p><p>2 Kiinteä vihreä valo</p><p>Green rule.</p>
+        </content></hcontainer>"""
+        xml = XML.replace("</body>", signals + "</body>").replace("<p>A9 Epätasainen tie",
+                                                                  "<p>1 Other annex</p><p>A9 Epätasainen tie")
+        def fingerprint(text, image=b"red"):
+            return source_hashes(["liite2-1"], lambda url, accept: text.encode() if accept == "application/xml" else image)[1]["liite2-1"]
+        original = fingerprint(xml)
+        self.assertIsNotNone(original)
+        self.assertEqual(original, fingerprint(xml.replace("Green rule.", "Updated wording.")))
+        self.assertNotEqual(original, fingerprint(xml.replace("Red rule.", "Updated wording.")))
+        self.assertNotEqual(original, fingerprint(xml, b"changed artwork"))
+        self.assertIsNone(fingerprint(xml.replace("Liite 2", "Liite 9")))
+
     def test_flags_a_disappearing_section_and_rejects_wrong_editions_or_unusable_media(self):
         self.assertIsNone(self.hashes(XML.replace("5 §", "6 §"))["5"])
         self.assertIsNone(self.hashes(XML.replace("A9 Epätasainen tie", "A10 Töyssyjä"))["A9"])

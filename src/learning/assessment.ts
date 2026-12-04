@@ -55,6 +55,13 @@ function withClearance(rule: Rule, pass?: ClosePass) {
   return { ...rule, tip: `Väli oli ${gap} cm ja ajonopeus ${Math.round(pass.speedKmh)} km/h. ${rule.tip}` }
 }
 
+function reviewedJunction(key:keyof typeof junctionRules, control?:string, pass?:ClosePass) {
+  const rule=junctionRules[key]
+  const section=key==='yield' && (control==='B5' || control==='B6') ? junctionRules.yield.sections[control] : rule.section
+  const tip=key==='yield' && control==='equal' ? 'Väistä oikealta tulevaa. '+rule.tip : rule.tip
+  return {...withClearance({...rule,tip},pass),section,lawCheckedOn:ruleReviewDates.get('junction-rules.'+key)}
+}
+
 function reviewedCrossing(key:keyof typeof crossings.rules, pass?:ClosePass) {
   return {...withClearance(crossings.rules[key],pass),lawCheckedOn:ruleReviewDates.get('crossings.'+key)}
 }
@@ -84,7 +91,7 @@ export function eventsFor(s: Session): RatedEvent[] {
     case 'night-road': return s.events.map(e => rated(e.tick,nightRoad.rules[e.rule]))
     case 'exam-road': {
       const events: RatedEvent[] = s.events.map(e => {
-        const rule = e.rule === 'stop' ? junctionRules.stop : e.rule === 'yield' || e.rule === 'contact' || e.rule === 'nearMiss'
+        const rule = e.rule === 'stop' ? reviewedJunction('stop') : e.rule === 'yield' || e.rule === 'contact' || e.rule === 'nearMiss'
           ? reviewedCrossing(e.rule, e.closePass) : schoolRule(e.rule, examFile.triggers.cautionSpeed)
         const practicePack = e.rule === 'stop' ? 'yielding' : e.rule === 'limit' || e.rule === 'children' ? 'speed' : 'crossing'
         return { ...rated(e.tick, rule, ' · ' + (e.at / 1000).toLocaleString('fi') + ' km'), practicePack }
@@ -96,7 +103,7 @@ export function eventsFor(s: Session): RatedEvent[] {
       if (s.outcome === 'off-route') events.push(courseEvent(s.tick, 'Saapumisruutu ohitettiin', 'Pysähdy varikon keltaiseen ruutuun.', handling, 'virhe'))
       return events
     }
-    case 'street': return s.events.map(e => rated(e.tick, withClearance(junctionRules[e.rule], e.closePass),
+    case 'street': return s.events.map(e => rated(e.tick, reviewedJunction(e.rule, junctions[s.junction].control, e.closePass),
       (e.side === 'left' ? ' · vasemmalta' : e.side === 'right' ? ' · oikealta' : '') +
       (s.flow && e.actor !== undefined ? ' · auto ' + (e.actor+1) : '')))
     case 'school': return s.events.map(e => rated(e.tick, schoolRule(e.rule),

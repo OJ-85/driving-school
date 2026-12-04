@@ -22,8 +22,10 @@ describe('mixed theory practice',() => {
         const citation=theoryCitation(q)
         expect(citation.url).toBe('https://www.finlex.fi/fi/lainsaadanto/2018/729')
         expect(citation.title).toContain('Lakiviite tarkistettu')
-        const [sections,annex='']=q.section.split('§')
-        expect(refs).toEqual([...(sections.match(/\d+/g)??[]),...(annex.match(/\b[A-Z]\d+(?:\.\d+)?\b/g)??[])])
+        const sections=q.section.match(/^([\d ,ja]+)§/)?.[1].match(/\d+/g) ?? []
+        const signals=q.section.match(/liite 2, koh(?:ta|dat) (\d+(?: ja \d+)*)/i)?.[1].match(/\d+/g) ?? []
+        const signs=q.section.match(/\b[A-Z]\d+(?:\.\d+)?\b/g) ?? []
+        expect(refs).toEqual([...sections,...signals.map(n=>'liite2-'+n),...signs])
         refs.forEach(key=>tracked.add(key))
       }
     }
