@@ -1,4 +1,10 @@
 async root => {
+  const language = await root.evaluate(() => new URL(location.href).searchParams.get('ruralLanguage') || 'fi')
+  const cues = {
+    fi:{left:'Ohjaa vasemmalle', right:'Ohjaa oikealle', merge:'Sovita nopeus liittymisväliin', main:'seuraa Koivulan opasteita', board:'Koivula oikealle', ramp:'Hidasta Koivulan rampille'},
+    sv:{left:'Styr åt vänster', right:'Styr åt höger', merge:'Anpassa farten till luckan', main:'följ skyltarna mot Koivula', board:'Koivula till höger', ramp:'Sakta in på avfartsrampen'},
+    en:{left:'Steer left', right:'Steer right', merge:'Adjust your speed to the gap', main:'follow the signs to Koivula', board:'Koivula to the right', ramp:'Slow down for the Koivula exit ramp'},
+  }[language]
   const context = await root.context().browser().newContext()
   try {
     await context.addInitScript(() => {
@@ -24,9 +30,10 @@ async root => {
       await click('skip-lesson')
       await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1),n,{polling:25})
     }
+    await page.locator('#lesson-language').selectOption(language)
     async function drive(takeExit,cruiseKmh=83) {
       await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
-      return page.evaluate(({takeExit,cruiseKmh})=>{
+      return page.evaluate(({takeExit,cruiseKmh,cues,language})=>{
         const get=id=>document.getElementById(id), held=new Set()
         function hold(code,on) {
           if (held.has(code)===on) return
@@ -36,35 +43,38 @@ async root => {
         }
         get('primary').click()
         window.advanceFrame()
-        let signAt=null, peak=0
+        let signAt=null, peak=0, mainRoad=false, exitRamp=false
+        if (!get('description').textContent.includes(cues.merge) || get('description').lang && get('description').lang !== language) throw Error('Wrong motorway entry guidance')
         const limits=new Set()
         let previewedReduction=false
         for(let t=0;t<4000 && get('review').hidden;t++) {
           const cue=get('description').textContent, speed=Number(get('speed').textContent)
           peak=Math.max(peak,speed)
           limits.add(Number(get('speed-limit').textContent))
-          if(signAt===null && cue.includes('Koivula oikealle')) signAt=t
+          if(signAt===null && cue.includes(cues.board)) signAt=t
+          mainRoad ||= cue.includes(cues.main)
           hold('Digit1',t===342)
           hold('KeyQ',t===365)
           hold('KeyZ',t===380)
           hold('Digit3',takeExit && signAt!==null && t===signAt+160)
           hold('KeyE',takeExit && signAt!==null && t===signAt+185)
           hold('KeyX',takeExit && signAt!==null && t===signAt+205)
-          const ramp=cue.includes('Hidasta Koivulan rampille')
+          const ramp=cue.includes(cues.ramp)
+          exitRamp ||= ramp && cue.includes('60 km/h')
           const limit=Number(get('speed-limit').textContent)
           const lowerAhead=cue.includes('Vaihtuva merkki näyttää 80')
           if(lowerAhead && limit===100) previewedReduction=true
           const reduced=lowerAhead || limit===80
           hold('ArrowUp',t>300 && speed<(ramp?56:reduced?76:cruiseKmh))
           hold('ArrowDown',ramp ? speed>57 : reduced && speed>77)
-          hold('KeyA',cue.startsWith('Ohjaa vasemmalle'))
-          hold('KeyD',cue.startsWith('Ohjaa oikealle'))
+          hold('KeyA',cue.startsWith(cues.left))
+          hold('KeyD',cue.startsWith(cues.right))
           window.advanceFrame()
         }
         for(const code of held) hold(code,false)
-        if(get('review').hidden) throw Error('Motorway drive did not finish: '+get('description').textContent)
+        if(get('review').hidden || !mainRoad || signAt === null || (takeExit && !exitRamp)) throw Error('Missing motorway guidance: '+[mainRoad,signAt,exitRamp])
         return {title:get('feedback-title').textContent,peak,limits:[...limits],previewedReduction}
-      },{takeExit,cruiseKmh})
+      },{takeExit,cruiseKmh,cues,language})
     }
     const clean=await drive(true)
     if(clean.title!=='Turvallisesti Koivulan rampille') throw Error(clean+' '+await page.locator('#feedback').textContent())
@@ -74,9 +84,11 @@ async root => {
       if(!observations.includes(label)) throw Error('Missing replay observation '+label)
     }
     await click('primary')
+    await page.locator('#lesson-language').selectOption('fi')
     await page.reload()
     await guided()
     if(!(await page.locator('#lesson option[value="16"]').textContent()).includes('Suoritettu')) throw Error('Missing saved motorway lesson')
+    if (language !== 'fi') return {lesson:16,language,saved:true,clean}
     await click('solo-mode')
     const picker=page.getByLabel('Valitse harjoitus')
     await picker.selectOption('rantavayla-kesa-120')

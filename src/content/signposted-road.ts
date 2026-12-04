@@ -15,7 +15,7 @@ export function readSignpostedRoad(file:typeof signposted | typeof detour) {
       requireField(!!lane && c.to!==b.from && (Math.abs(lane.dz)===1 || Math.abs(lane.dx)===1) &&
         c.destinations.length>0 && c.destinations.every(text),b.at+'.exit')
       const turn=incoming.dx*lane.dz-incoming.dz*lane.dx
-      const direction=turn<0 ? 'vasemmalle' : turn>0 ? 'oikealle' : 'suoraan'
+      const direction: 'vasemmalle' | 'oikealle' | 'suoraan' = turn<0 ? 'vasemmalle' : turn>0 ? 'oikealle' : 'suoraan'
       return {lane,turn,direction,destinations:c.destinations}
     })
     const labels=choices.flatMap(c=>c.destinations)

@@ -1,5 +1,6 @@
 import { riskCueText } from '../content/risk-cue-text'
 import { residentialCueText } from '../content/residential-cue-text'
+import { ruralCueText } from '../content/rural-cue-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { viewObscured } from '../sim/condensation'
 import { examNetwork, examVariants, type ExamVariant } from '../content/exam-scenarios'
@@ -252,46 +253,53 @@ export function junctionLesson(state: State) {
   return state.flow ? {...lesson,other:'Risteävä liikenne',review:'Vertaa risteävien autojen sijaintia ja nopeutta omaan ylityshetkeesi.'} : lesson
 }
 
-export function overtakingCue(s:OvertakingState,key:KeyLabel = defaultLabel) {
+function ruralSteeringCue(steer: number, key: KeyLabel, language: LessonLanguage) {
+  const copy = residentialCueText[language]
+  if (steer < 0) return copy.steerLeft(key('steerLeft', language))
+  if (steer > 0) return copy.steerRight(key('steerRight', language))
+  return ruralCueText[language].straight
+}
+
+export function overtakingCue(s:OvertakingState, key:KeyLabel = defaultLabel, language:LessonLanguage = 'fi') {
+  const copy = ruralCueText[language]
   const d = s.distraction
   if (d?.kind==='fatigue' && s.tick>=d.cueTick) {
     if (s.x>overtaking.map.roadHalfWidth+1) return 'Pysäytä auto levähdyspaikalle ja valitse P ('+key('park')+').'
     return 'Näytä oikeaa vilkkua ('+key('signalRight')+'), hidasta ja ohjaa oikealle P-merkin kohdalla.'
   }
   if (d?.engagedAt != null && d.returnedAt===null) return 'Huomiosi on ohjaamossa. Voit palauttaa katseen tielle.'
-  const steer=overtakingSteering(s)
-  const hint=steer<0 ? `Ohjaa vasemmalle (${key('steerLeft')}).` : steer>0 ? `Ohjaa oikealle (${key('steerRight')}).` : 'Pidä pyörät suorassa.'
+  const hint = ruralSteeringCue(overtakingSteering(s), key, language) + ' '
   if (s.hardBrake) {
     if (s.tick < s.hardBrake.startTick) return 'Seuraa edellä ajavaa autoa ja pidä riittävä turvaväli.'
     if (s.tick < s.hardBrake.releaseTick) return 'Edellä ajavan jarruvalot palavat. Sovita nopeutesi ja jätä tilaa.'
     return 'Edellä ajava jatkaa matkaa. Säilytä turvaväli omalla kaistallasi.'
   }
-  if (s.solid) return hint+' Kohtaa vastaantulijat sulkuviivan oikealla puolella. Säilytä turvaväli.'
-  if (s.passed) return hint+' Jatka omalla kaistalla ja seuraa nopeutta.'
-  if (s.phase==='returning') return hint+' Suorista omalle kaistalle.'
-  if (s.phase==='passing') return hint+' Tarkista etäisyys ohitettuun peilistä. Näytä oikeaa vilkkua ennen paluuta.'
-  if (s.phase==='outbound') return hint+' Seuraa vapaata tieosuutta ja nopeuttasi.'
-  return hint+' Arvioi vastaantulijat. Tarkista peili ja katve ja näytä vasenta vilkkua, jos päätät ohittaa.'
+  if (s.solid) return hint + copy.meet
+  if (s.passed) return hint + copy.passed
+  if (s.phase==='returning') return hint + copy.returning
+  if (s.phase==='passing') return hint + copy.passing
+  if (s.phase==='outbound') return hint + copy.outbound
+  return hint + copy.assess
 }
 
-export function motorwayCue(s:MotorwayState,key:KeyLabel = defaultLabel) {
-  const steer = motorwaySteering(s)
-  const hint = steer < 0 ? `Ohjaa vasemmalle (${key('steerLeft')}).` : steer > 0 ? `Ohjaa oikealle (${key('steerRight')}).` : 'Pidä pyörät suorassa.'
-  if (s.phase === 'entry' || s.phase === 'merging') return hint + ' Sovita nopeus liittymisväliin. Tarkista vasen peili ja katve ja näytä vasenta vilkkua ennen siirtymistä.'
-  if (s.phase === 'exit') return hint + ' Hidasta Koivulan rampille. Rampin rajoitus on 60 km/h.'
-  if (s.z <= motorway.map.exitBoardZ) return hint + ' Koivula oikealle. Tarkista oikea peili ja katve, näytä vilkkua ja siirry hidastuskaistalle.'
+export function motorwayCue(s:MotorwayState, key:KeyLabel = defaultLabel, language:LessonLanguage = 'fi') {
+  const copy = ruralCueText[language]
+  const hint = ruralSteeringCue(motorwaySteering(s), key, language) + ' '
+  if (s.phase === 'entry' || s.phase === 'merging') return hint + copy.merge
+  if (s.phase === 'exit') return hint + copy.exit
+  if (s.z <= motorway.map.exitBoardZ) return hint + copy.exitBoard
   if (s.scenarioId === winterMotorway.id && s.z > winterMotorway.variableSign.z && motorwayBoardLimit(s) === winterMotorway.variableSign.limit) {
-    return hint + ' Vaihtuva merkki näyttää ' + winterMotorway.variableSign.limit + ' km/h. Sovita nopeus merkille mennessä.'
+    return hint + 'Vaihtuva merkki näyttää ' + winterMotorway.variableSign.limit + ' km/h. Sovita nopeus merkille mennessä.'
   }
-  return hint + ' Pidä turvaväli ja seuraa Koivulan opasteita.'
+  return hint + copy.motorway
 }
 
-export function ruralEntryCue(s:RuralEntryState,key:KeyLabel = defaultLabel) {
-  const steer = ruralEntrySteering(s)
-  const hint = steer < 0 ? `Ohjaa vasemmalle (${key('steerLeft')}).` : steer > 0 ? `Ohjaa oikealle (${key('steerRight')}).` : 'Pidä pyörät suorassa.'
-  if (s.establishedTick !== null) return hint + ' Sovita nopeus maantielle. Reittiä jäljellä ' + Math.max(0,Math.ceil(ruralEntry.triggers.finishDistance-Math.abs(s.x))) + ' m.'
-  const side = s.turn === 'right' ? 'oikealle' : 'vasemmalle'
-  return hint + (s.entered ? ' Käänny rauhallisesti ' + side + ' omalle kaistalle.' : ' Katso molempiin suuntiin, näytä vilkkua ja käänny ' + side + ', kun väli riittää.')
+export function ruralEntryCue(s:RuralEntryState, key:KeyLabel = defaultLabel, language:LessonLanguage = 'fi') {
+  const copy = ruralCueText[language]
+  const hint = ruralSteeringCue(ruralEntrySteering(s), key, language) + ' '
+  if (s.establishedTick !== null) return hint + copy.established(Math.max(0, Math.ceil(ruralEntry.triggers.finishDistance - Math.abs(s.x))))
+  const side = s.turn === 'right' ? copy.directions.oikealle : copy.directions.vasemmalle
+  return hint + (s.entered ? copy.turn(side) : copy.check(side))
 }
 
 export function parkingCue(s:ParkingState, key:KeyLabel = defaultLabel, language:LessonLanguage = 'fi') {

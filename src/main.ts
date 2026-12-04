@@ -28,7 +28,6 @@ import { advanceSession, authoredRecording, exampleConflict, hasAdjustableTraffi
 import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { riskCueText } from './content/risk-cue-text'
 import { residentialCueText } from './content/residential-cue-text'
-import { hasTranslatedCockpit } from './content/lesson-translations'
 import { handlingCue, rejectedGearCue } from './view/handling-cues'
 import { course, type PracticeState } from './sim/practice'
 import { createDistractionPanel } from './view/distraction'
@@ -164,7 +163,7 @@ const path = createLessonPath(exerciseChoices, id => {
 })
 el('lesson-language').addEventListener('change', () => {
   if (state.world === 'night-road') showNightControls(!!state.animal)
-  else if (hasTranslatedCockpit(path.lessonNumber)) showBasicControls('gear' in state)
+  else if (path.lessonNumber !== undefined) showBasicControls('gear' in state)
 })
 const gears: Partial<Record<Action, Gear>> = { park: 'P', reverse: 'R', neutral: 'N', drive: 'D' }
 let pendingGear: { gear: Gear, brake: Input['brake'] } | undefined
@@ -732,8 +731,7 @@ document.addEventListener('visibilitychange', () => {
 new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canvas')!)
 
 function cockpitLanguage() {
-  const number = path.lessonNumber
-  if (!hasTranslatedCockpit(number) || archived || exam || theory.active || clips.active) return 'fi'
+  if (path.lessonNumber === undefined || archived || exam || theory.active || clips.active) return 'fi'
   const active = mode === 'replay' ? review.recording : recording
   return active.scenarioId === path.taskId ? path.language : 'fi'
 }
@@ -805,10 +803,10 @@ function drivingCue(s: Session) {
   if (s.world === 'course') return practiceCue(s)
   if (s.world === 'departure') return departureCue(s, controls.label)
   if (s.world === 'rural-tour') return ruralTourCue(s)
-  if (s.world === 'signposted') return signedDriveCue(s)
-  if (s.world === 'overtaking') return overtakingCue(s,controls.label)
-  if (s.world === 'motorway') return motorwayCue(s,controls.label)
-  if (s.world === 'rural-entry') return ruralEntryCue(s,controls.label)
+  if (s.world === 'signposted') return signedDriveCue(s, cockpitLanguage())
+  if (s.world === 'overtaking') return overtakingCue(s, controls.label, cockpitLanguage())
+  if (s.world === 'motorway') return motorwayCue(s, controls.label, cockpitLanguage())
+  if (s.world === 'rural-entry') return ruralEntryCue(s, controls.label, cockpitLanguage())
   if (s.world === 'parking') return parkingCue(s, controls.label, cockpitLanguage())
   if (s.world === 'shared-street') return sharedStreetCue(s)
   if (s.world === 'roadworks') return roadworksCue(s)

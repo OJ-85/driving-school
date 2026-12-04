@@ -1,4 +1,6 @@
 import signposted from '../content/signposted.json'
+import { ruralCueText } from '../content/rural-cue-text'
+import type { LessonLanguage } from '../content/lesson-translations'
 import detour from '../content/detour.json'
 import { pavementContact } from './collisions'
 import { detourRoad, signedRoadFor, type FileVariant } from '../content/road-scenarios'
@@ -27,17 +29,19 @@ export function currentSignedStreet(s:SignpostedState) {
   return last ? signpostedRoad.outgoing.get(signpostedRoad.boards[last.board].incoming.to.id)!.get(last.to)!.street :
     signpostedRoad.boards[0].incoming.street
 }
-export function signedDriveCue(s:SignpostedState) {
+export function signedDriveCue(s:SignpostedState, language: LessonLanguage = 'fi') {
+  const copy = ruralCueText[language]
   const board=signedRoadFor(s).boards[s.decisions.length]
-  const target='Määränpääsi on '+s.destination+'.'
-  if (!board) return target+' Jatka valitsemallasi tiellä.'
+  const target = copy.destination(s.destination) + ' '
+  if (!board) return target + copy.continueRoad
   const distance=(board.x-s.x)*board.incoming.dx+(board.z-s.z)*board.incoming.dz
-  if (distance>50) return target+' Seuraa tien opasteita.'
+  if (distance>50) return target + copy.followSigns
   if (s.detour) {
     const exit=board.choices.find(c=>c.destinations.includes(s.destination))!
-    return target+' Keltainen kiertotieopaste: '+s.destination+' '+exit.direction+'.'
+    return target + copy.detour + ': ' + s.destination + ' ' + copy.directions[exit.direction] + '.'
   }
-  return target+' Suunnistustaulu: '+board.choices.map(c=>c.destinations.join(' ja ')+' '+c.direction).join(' · ')+'.'
+  const choices = board.choices.map(c => c.destinations.join(copy.and) + ' ' + copy.directions[c.direction])
+  return target + copy.board + ': ' + choices.join(' · ') + '.'
 }
 export function stepSignposted(prev:SignpostedState,input:Input):SignpostedState {
   if(prev.outcome!=='driving') return prev

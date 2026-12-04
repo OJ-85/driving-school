@@ -1,4 +1,10 @@
 async root => {
+  const language = await root.evaluate(() => new URL(location.href).searchParams.get('ruralLanguage') || 'fi')
+  const cues = {
+    fi:{board:'Suunnistustaulu:', first:'Koskela ja Rantala suoraan · Kumpula oikealle', second:'Niemelä suoraan · Koskela vasemmalle · Rantala oikealle', koskela:'Määränpääsi on Koskela.', finish:'Jatka valitsemallasi tiellä'},
+    sv:{board:'Orienteringstavla:', first:'Koskela och Rantala rakt fram · Kumpula till höger', second:'Niemelä rakt fram · Koskela till vänster · Rantala till höger', koskela:'Ditt mål är Koskela.', finish:'Fortsätt på den väg du har valt'},
+    en:{board:'Direction sign:', first:'Koskela and Rantala straight ahead · Kumpula right', second:'Niemelä straight ahead · Koskela left · Rantala right', koskela:'Your destination is Koskela.', finish:'Continue on the road you have chosen'},
+  }[language]
   const context = await root.context().browser().newContext()
   try {
     await context.addInitScript(() => {
@@ -25,9 +31,10 @@ async root => {
       await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1),n,{polling:25})
     }
     // Each run uses the same fixed-step pedal inputs; the named village determines the turn.
+    await page.locator('#lesson-language').selectOption(language)
     async function drive(wrong=false) {
       await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
-      return page.evaluate(wrong=>{
+      return page.evaluate(({wrong,cues,language})=>{
         const get=id=>document.getElementById(id), held=new Set(), signs=new Set()
         function hold(code,on) {
           if (held.has(code)===on) return
@@ -37,16 +44,19 @@ async root => {
         }
         get('primary').click()
         window.advanceFrame()
-        let start=Infinity, side=0
+        let start=Infinity, side=0, reachedVillage=false
+        if (!wrong && get('instructor-remark').lang !== language) throw Error('Wrong instructor language')
         for(let t=0;t<4000 && get('review').hidden;t++){
           const caption=get('description').textContent
-          if(caption.includes('Suunnistustaulu:')) {
+          reachedVillage ||= caption.includes(cues.finish)
+          if(caption.includes(cues.board)) {
             signs.add(caption)
-            if(wrong && caption.includes('Kumpula oikealle')) {start=1201;side=1}
-            else if(caption.includes('Koskela vasemmalle') && caption.includes('Rantala oikealle')) {
-              side=caption.startsWith('Määränpääsi on Koskela.')?-1:1
+            if (caption.includes(cues.first)) {
+              if (wrong) {start=1201;side=1}
+            } else if(caption.includes(cues.second)) {
+              side=caption.startsWith(cues.koskela)?-1:1
               start=side<0?2978:2922
-            }
+            } else throw Error('Wrong sign directions: '+caption)
           }
           hold('ArrowDown',t<41)
           hold('ArrowUp',t>=41 && t%52<9)
@@ -57,9 +67,9 @@ async root => {
           window.advanceFrame()
         }
         for(const code of held) hold(code,false)
-        if(get('review').hidden) throw Error('Route did not end')
+        if(get('review').hidden || (!wrong && !reachedVillage)) throw Error('Missing end of signed route')
         return {result:get('feedback-title').textContent,signs:signs.size}
-      },wrong)
+      },{wrong,cues,language})
     }
     for(const village of ['Koskela','Rantala']){
       const {result,signs}=await drive()
@@ -72,10 +82,12 @@ async root => {
       await click('primary')
       if(village==='Koskela') await click('continue-lesson')
     }
+    await page.locator('#lesson-language').selectOption('fi')
     await page.locator('#lesson-progress').filter({hasText:'2/2 suoritettu'}).waitFor()
     await page.reload()
     await guided()
     if(!(await page.locator('#lesson option[value="15"]').textContent()).includes('Suoritettu')) throw Error('Missing saved lesson')
+    if (language !== 'fi') return {lesson:15,language,destinations:['Koskela','Rantala'],saved:true}
     await click('solo-mode')
     await page.getByLabel('Valitse harjoitus').selectOption('koivula-signposted-rantala')
     if((await drive(true)).result!=='Järvitien reittipalaute') throw Error('Wrong road accepted')
