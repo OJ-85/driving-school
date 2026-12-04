@@ -91,6 +91,7 @@ async root => {
     await advance(1)
     assert(await page.locator('#clip-seek').inputValue() === '138' && await page.locator('#beam').textContent() === 'Kaukovalot','Trimmed night cue')
     const newClips = [
+      ['rantavayla-rinnalla',121], ['rantavayla-sulkeutuva-vali',852-650],
       ['koivukatu-sohjoreuna',108-10], ['koivukatu-lehtijarrutus',174-45],
       ['pihlajapiha-askel',796-245], ['kauppakuja-ajolinja',387-93], ['pyorakuja-pollarit',486-96],
       ['asemakatu-vetoketju',276-20], ['puistoympyra-tulo',160-65], ['peltotie-ohitusvali',121-10], ['peltotie-perakkaiset',280-147],

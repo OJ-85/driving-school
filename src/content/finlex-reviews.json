@@ -1,5 +1,7 @@
 {
   "provisions": {
+    "35": "370f6bb75b11677b534c4b62ccf7a4423c1b7f98e66549a65f4de6b4b8a20788",
+    "59": "f415fd1b82c64be75fbc213a0b4aee7e0c01e7cf7d4c79609805fada83e0ab97",
     "4": "2de6bba534f70316e22187ea59288ec808851dfb6502d6e8606fc941257d1316",
     "8": "485604e220de20bba92f3710ff1e84990606393fc522830e4bc90b33138a3b65",
     "10": "26b5c5bb4b6f5691b350e4e5e2a2e28694ba310addbd0f930dcd308288b15170",
@@ -64,6 +66,8 @@
         "shared-street.through": ["44"]
       },
       "questions": {
+        "riski-rantavayla-rinnalla": ["35", "59"],
+        "riski-rantavayla-sulkeutuva": ["35", "59"],
         "liikennevalo-viiva": ["74", "liite2-1"],
         "liikennevalo-viivaton": ["74", "liite2-1"],
         "liikennevalo-punakeltainen": ["74", "liite2-1"],
