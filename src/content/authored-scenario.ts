@@ -1,3 +1,5 @@
+import { nightFieldLimits, type AuthoredNight } from './authored-night'
+import nightRoad from './night-road.json'
 import { streetUserLimits, type AuthoredSharedStreet } from './authored-shared-street'
 import file from './crossings.json'
 import junctions from './junctions.json'
@@ -49,12 +51,12 @@ export interface AuthoredRoundabout {
   circulatingKmh: number
   entryGapM: number
 }
-export type AuthoredScenario = AuthoredCrossing | AuthoredJunction | AuthoredRoundabout | AuthoredCycleTurn | AuthoredLeftTurn | AuthoredSharedStreet
+export type AuthoredScenario = AuthoredCrossing | AuthoredJunction | AuthoredRoundabout | AuthoredCycleTurn | AuthoredLeftTurn | AuthoredSharedStreet | AuthoredNight
 
 // The circulating car travels half a lap from the north arm to the player's south arm.
 export const circulatingApproachM = Math.PI * roundabout.map.laneRadius
 export const maxEntryGapM = Math.floor(circulatingApproachM * 10) / 10
-export const maxEntryKmh = {crosswalk:50, junction:43.2, roundabout:32.4, 'cycle-turn':32.4, 'left-turn':32.4, 'shared-street':steeredFiles['shared-street'].map.approachLimit}
+export const maxEntryKmh = {crosswalk:50, junction:43.2, roundabout:32.4, 'cycle-turn':32.4, 'left-turn':32.4, 'night-road':43.2, 'shared-street':steeredFiles['shared-street'].map.approachLimit}
 
 export function roundaboutDraft(template: RoundaboutTemplate): AuthoredRoundabout {
   const {title, brief, traffic} = roundabout.scenarios[template]
@@ -88,6 +90,21 @@ export function readAuthoredScenario(value: unknown): AuthoredScenario {
     const n = v[key]
     if (typeof n !== 'number' || !Number.isFinite(n) || n < min || n > max) throw Error(field + ' on sallitun välin ulkopuolella.')
     return n
+  }
+  if (v.kind === 'night-road') {
+    if (typeof template !== 'string' || !Object.hasOwn(nightRoad.scenarios,template)) throw Error('Tarkista Metsätien tilanne.')
+    const common = {formatVersion:1,kind:'night-road',title:label('title',100),brief:label('brief',800),
+      carKmh:number('carKmh',0,maxEntryKmh['night-road'],'Auton lähtönopeus')} as const
+    function setting(key: keyof typeof nightFieldLimits, name: string) {
+      const [min,max] = nightFieldLimits[key]
+      return number(key,min,max,name)
+    }
+    if (template==='meeting') return {...common,template,
+      oncomingDistanceM:setting('oncomingDistanceM','Vastaantulijan lähtöetäisyys'),oncomingKmh:setting('oncomingKmh','Vastaantulijan nopeus'),
+      walkerDistanceM:setting('walkerDistanceM','Jalankulkijan lähtöetäisyys'),walkerSpeed:number('walkerSpeed',0.1,5,'Jalankulkijan nopeus')}
+    return {...common,template:template as Exclude<AuthoredNight['template'],'meeting'>,
+      animalDistanceM:setting('animalDistanceM','Eläimen lähtöetäisyys'),animalSpeed:setting('animalSpeed','Eläimen nopeus'),
+      triggerDistanceM:setting('triggerDistanceM','Etäisyys liikkeellelähdön hetkellä')}
   }
   if (v.kind === 'shared-street') {
     if (typeof template !== 'string' || !Object.hasOwn(steeredFiles['shared-street'].scenarios, template))

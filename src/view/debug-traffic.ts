@@ -134,7 +134,7 @@ export function debugTraffic(s: Session) {
         add(animalNames[species],waiting ? 'Paikallaan' : 'Ylittää tietä',{x,z},[{x:endX,z}],waiting)
         break
       }
-      const {walker,oncoming} = nightRoad.traffic
+      const {walker,oncoming} = s.meetingTraffic ?? nightRoad.traffic
       car('Vastaantuleva',oncoming.x,s.oncomingZ,0,1,oncoming.speed,false)
       add('Jalankulkija','Kävelee pientareella',{x:walker.x,z:s.walkerZ},[{x:walker.x,z:s.walkerZ+2*walker.speed}])
       break

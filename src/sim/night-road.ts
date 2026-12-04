@@ -1,3 +1,4 @@
+import type { AuthoredNight } from '../content/authored-night'
 import nightRoad from '../content/night-road.json'
 import { gazeTarget } from './observation'
 import { followLane, HZ, overlapsRoadUser, type DriveFrame, type Input } from './vehicle'
@@ -12,6 +13,7 @@ export interface Wildlife {
   z: number
   startedAt: number | null
   clearedAt: number | null
+  authoredMotion?: {speed:number, triggerDistance:number}
 }
 const { traffic, triggers } = nightRoad
 export interface NightState extends DriveFrame {
@@ -22,6 +24,7 @@ export interface NightState extends DriveFrame {
   highBeam: boolean
   oncomingZ: number
   walkerZ: number
+  meetingTraffic?: typeof traffic
   animal?: Wildlife
   spottedTick: number | null
   events: { tick:number, rule:keyof typeof nightRoad.rules }[]
@@ -38,13 +41,28 @@ export function startNight(variant: NightVariant = 'meeting', seed = nightRoad.s
     oncomingZ:traffic.oncoming.z, walkerZ:traffic.walker.z, spottedTick:null,
     events:[], eventTick:null, outcome:'driving' }
 }
+
+export function startAuthoredNight(draft: AuthoredNight, seed: number): NightState {
+  const state = {...startNight(draft.template,seed),speed:draft.carKmh/3.6}
+  if (draft.template === 'meeting') {
+    const oncoming = {...traffic.oncoming,z:state.z-draft.oncomingDistanceM,speed:draft.oncomingKmh/3.6}
+    const walker = {...traffic.walker,z:state.z-draft.walkerDistanceM,speed:draft.walkerSpeed}
+    return {...state,meetingTraffic:{oncoming,walker},oncomingZ:oncoming.z,walkerZ:walker.z}
+  }
+  return {...state,animal:{species:draft.template,x:nightRoad.scenarios[draft.template].animal.x,
+    z:state.z-draft.animalDistanceM,startedAt:null,clearedAt:null,
+    authoredMotion:{speed:draft.animalSpeed,triggerDistance:draft.triggerDistanceM}}}
+}
+
 function stepAnimal(animal: Wildlife, frame: NightState, input: Input): NightState {
   const {tick} = frame
   const path = nightRoad.scenarios[animal.species].animal
   const ahead = frame.z-animal.z
-  const startedAt = animal.startedAt ?? (ahead <= path.triggerDistance || tick >= 8*HZ ? tick : null)
+  const motion = animal.authoredMotion ?? path
+  const shouldStart = ahead <= motion.triggerDistance || (!animal.authoredMotion && tick >= 8*HZ)
+  const startedAt = animal.startedAt ?? (shouldStart ? tick : null)
   const direction = Math.sign(path.endX-path.x)
-  const x = startedAt === null ? animal.x : path.x + direction*Math.min(Math.abs(path.endX-path.x), (tick-startedAt+1)*path.speed/HZ)
+  const x = startedAt === null ? animal.x : path.x + direction*Math.min(Math.abs(path.endX-path.x), (tick-startedAt+1)*motion.speed/HZ)
   const clearedAt = animal.clearedAt ?? ((x-frame.x)*direction > path.halfLength+0.9 ? tick : null)
   const contact = overlapsRoadUser(frame,x,animal.z,path.halfLength,path.halfWidth)
   const canSee = frame.gaze === 'forward' && ahead >= 3 && ahead <= (frame.highBeam ? triggers.highSight : triggers.dippedSight) &&
@@ -64,8 +82,9 @@ export function stepNight(s: NightState, input: Input): NightState {
   const highBeam = input.highBeam ?? s.highBeam
   const outcome = motion.z <= triggers.finishZ ? 'finished' : tick >= triggers.timeLimitSeconds*HZ ? 'timeout' : 'driving'
   if (s.animal) return stepAnimal(s.animal,{...s,...motion,tick,gaze,highBeam,outcome},input)
-  const oncomingZ = traffic.oncoming.z + tick*traffic.oncoming.speed/HZ
-  const walkerZ = traffic.walker.z + tick*traffic.walker.speed/HZ
+  const {oncoming,walker} = s.meetingTraffic ?? traffic
+  const oncomingZ = oncoming.z + tick*oncoming.speed/HZ
+  const walkerZ = walker.z + tick*walker.speed/HZ
   const gap = motion.z - oncomingZ
   const ahead = motion.z - walkerZ
   const range = highBeam ? triggers.highSight : triggers.dippedSight

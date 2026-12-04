@@ -1475,7 +1475,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         rural = ruralGround()
         scene.add(rural.group)
       }
-      const {oncoming,walker} = nightRoad.traffic
+      const {oncoming,walker} = state.meetingTraffic ?? nightRoad.traffic
       rural.walker.person.visible = rural.oncomingLights.visible = !state.animal
       if (state.animal) {
         const {species} = state.animal
