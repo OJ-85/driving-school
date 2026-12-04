@@ -13,7 +13,7 @@ import { showAssessment } from './assessment'
 import { reconstruct, type Recording, type Session } from '../sim/replay'
 import { gazeLabels, observationLog } from '../sim/observation'
 import { departure } from '../sim/departure'
-import { signposted } from '../sim/signposted'
+import { detour, signposted } from '../sim/signposted'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
 import { ruralEntry } from '../sim/rural-entry'
@@ -31,7 +31,7 @@ import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
 import { turnLightCaption } from './exercises'
 import { roundabout, roundaboutRoute } from '../sim/roundabout-road'
-import { narrowRoad, parkingRoads, signpostedRoad } from '../content/road-scenarios'
+import { narrowRoad, parkingRoads, signedRoadFor } from '../content/road-scenarios'
 import { narrowStreet } from '../sim/narrow-street'
 import { drills, missingChecks } from '../sim/practice'
 import { showStoppingComparison } from './stopping-comparison'
@@ -257,11 +257,14 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     return
   }
   if (final.world === 'signposted') {
-    el('feedback-title').textContent = final.outcome==='finished' ? 'Saavuit määränpäähän' : 'Järvitien reittipalaute'
+    const road=signedRoadFor(final), file=final.detour ? detour : signposted
+    el('feedback-title').textContent = final.outcome==='finished'
+      ? (final.detour ? 'Palasit kiertotieltä Järvitielle' : 'Saavuit määränpäähän')
+      : (final.detour ? 'Kiertotien reittipalaute' : 'Järvitien reittipalaute')
     const body=el('feedback-body')
     body.textContent = 'Määränpää: '+final.destination+'.'
     for (const d of final.decisions) {
-      const choice=signpostedRoad.boards[d.board].choices.find(c=>c.lane.to.id===d.to)!
+      const choice=road.boards[d.board].choices.find(c=>c.lane.to.id===d.to)!
       const label=(d.board+1)+'. liittymä: '+choice.destinations.join(' / ')+' '+choice.direction
       body.append(' ')
       if (seek) {
@@ -273,8 +276,8 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       } else body.append(label+'.')
     }
     el('feedback-tip').textContent = final.outcome==='timeout' ? 'Aika päättyi ennen määränpäätä.' : ''
-    source.textContent=signposted.source
-    source.href=signposted.url
+    source.textContent=file.source
+    source.href=file.url
     return
   }
   if (final.world === 'overtaking') {

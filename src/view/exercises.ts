@@ -91,6 +91,11 @@ const steeredTemplates = {
     kind:'Maantieajo',area:'Maantie',scene:'Harjuntien maantieosuus',finished:'Järvitie saavutettu',collision:'Kohtaamisonnettomuus',
     review:'Tarkastele ajolinjaa, vastaantulijoita ja kylien nopeusrajoituksia.',other:'Vastaantuleva liikenne',
   },
+  detour: {
+    kind:'Kiertotieharjoitus',area:'Maantie',scene:'Järvitien suljettu silta ja kyläteiden kiertotie',
+    finished:'Palasit Järvitielle',collision:'Osuma sulkuaitaan',
+    review:'Tarkastele jokaisen liittymän opastetta ja valitsemaasi ajosuuntaa.',other:'',
+  },
   signposted: {
     kind:'Itsenäinen reittiajo',area:'Maantie',scene:'Järvitien viitoitettu reitti',
     finished:'Määränpää saavutettu',collision:'',review:'Vertaa risteysten suunnistustauluja ajamaasi reittiin.',other:'',
