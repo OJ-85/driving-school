@@ -23,8 +23,6 @@ async root => {
   ]
   const examBatch = await root.evaluate(() => new URL(location.href).searchParams.get('pictureBatch'))
   const railwayBatch = examBatch === 'railway'
-  const selected = railwayBatch ? [['koivula-railway-clear',55],['koivula-railway-clear',642,524]]
-    : examBatch === null ? shots : examShots.slice(Number(examBatch)*10,Number(examBatch)*10+10)
   const ctx = await root.context().browser().newContext({viewport:{width:1280,height:840},deviceScaleFactor:1})
   try {
     await ctx.addInitScript(() => {
@@ -40,7 +38,7 @@ async root => {
       }
     })
     const page = await ctx.newPage()
-    for (const [id,ticks,brakeFrom] of selected) {
+    async function startDrive(id) {
       await page.goto(root.url())
       await page.getByLabel('Valitse harjoitus').selectOption(id)
       await page.addStyleTag({content:'.viewport{width:800px;height:600px;min-height:0;position:relative}'})
@@ -48,6 +46,70 @@ async root => {
       await page.locator('#primary').evaluate(node => node.click())
       await page.waitForFunction(() => document.getElementById('stage').textContent === 'Harjoitus käynnissä',null,{polling:25})
       await page.evaluate(() => window.advanceCapture(1))
+    }
+    async function saveFrame(id,ticks) {
+      if (await page.locator('#stage').textContent() !== 'Harjoitus käynnissä') throw Error('Drive ended before capture: '+id)
+      const clip = await page.locator('.viewport').boundingBox()
+      await page.screenshot({path:'test-results/kuva-'+id+(examBatch === null ? '' : '-'+ticks)+'.png',clip})
+    }
+
+    if (examBatch === 'lanes') {
+      const routes = [
+        ['koivula-roadworks-controller',[38,164,630,852,958,1420,1730]],
+        ['koivula-detour-koskela',[228,625,1098]],
+        ['koivula-bus-lane',[258,386,688]],
+        ['koivula-zipper',[34,210,387]],
+      ]
+      for (const [id,shots] of routes) {
+        await startDrive(id)
+        await page.evaluate(id=>{
+          const get=id=>document.getElementById(id), held=new Set()
+          const hold=(code,on)=>{
+            if(on===held.has(code)) return
+            if(on) held.add(code)
+            else held.delete(code)
+            window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
+          }
+          let tick=0
+          window.driveToPicture=target=>{
+            for(;tick<target;tick++){
+              const cue=get('description').textContent, speed=Number(get('speed').textContent)
+              if(id==='koivula-roadworks-controller'){
+                const wait=tick>=405 && cue.startsWith('Ohjaaja näyttää')
+                hold('ArrowUp',!wait && speed<28)
+                hold('ArrowDown',wait)
+                hold('KeyZ',cue.includes('näytä vasenta vilkkua'))
+                hold('KeyX',cue.includes('Näytä oikeaa vilkkua'))
+                hold('KeyA',cue.startsWith('Ohjaa vasemmalle'))
+                hold('KeyD',cue.startsWith('Ohjaa oikealle'))
+              } else if(id==='koivula-detour-koskela'){
+                hold('ArrowDown',tick<18)
+                hold('ArrowUp',tick>=18 && tick%52<9)
+                hold('KeyX',tick===709)
+                hold('KeyD',tick>=737 && tick<836)
+              } else {
+                hold('Digit1',tick===270)
+                hold('KeyQ',tick===285)
+                hold('KeyZ',tick===258)
+                hold('ArrowUp',tick>=300 && (id!=='koivula-zipper' || speed<24))
+                hold('KeyA',tick>=300 && cue.startsWith('Ohjaa vasemmalle'))
+                hold('KeyD',tick>=300 && cue.startsWith('Ohjaa oikealle'))
+              }
+              window.advanceCapture(1)
+            }
+          }
+        },id)
+        for(const tick of shots) {
+          await page.evaluate(tick=>window.driveToPicture(tick),tick)
+          await saveFrame(id,tick)
+        }
+      }
+      return routes.reduce((count,[,shots])=>count+shots.length,0)
+    }
+    const selected = railwayBatch ? [['koivula-railway-clear',55],['koivula-railway-clear',642,524]]
+      : examBatch === null ? shots : examShots.slice(Number(examBatch)*10,Number(examBatch)*10+10)
+    for (const [id,ticks,brakeFrom] of selected) {
+      await startDrive(id)
       await page.keyboard.down('ArrowUp')
       await page.evaluate(ticks => window.advanceCapture(ticks),brakeFrom ?? ticks)
       await page.keyboard.up('ArrowUp')
@@ -56,9 +118,7 @@ async root => {
         await page.evaluate(ticks => window.advanceCapture(ticks),ticks-brakeFrom)
         await page.keyboard.up('ArrowDown')
       }
-      if (await page.locator('#stage').textContent() !== 'Harjoitus käynnissä') throw Error('Drive ended before capture: '+id)
-      const clip = await page.locator('.viewport').boundingBox()
-      await page.screenshot({path:'test-results/kuva-'+id+(examBatch === null ? '' : '-'+ticks)+'.png',clip})
+      await saveFrame(id,ticks)
     }
     if (examBatch !== null && !railwayBatch) return selected.length
     // Preserve the original three published stills at their authored replay positions.

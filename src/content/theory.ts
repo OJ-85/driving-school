@@ -3,6 +3,7 @@ import { conditionsQuestions } from './theory-conditions'
 import { ruralQuestions } from './theory-rural'
 import { parkingQuestions } from './theory-parking'
 import { examPictures } from './theory-exam-pictures'
+import { lanePictures } from './theory-lane-pictures'
 import { roadPictures } from './theory-pictures'
 
 export type TheoryKind = 'text' | 'picture' | 'risk'
@@ -73,7 +74,9 @@ export const theoryBank: TheoryQuestion[] = [
     driveId:'koivula-bus-lane',driveGoal:'Vertaa linja-autokaistan alkavaa ja päättyvää osuutta yläpuolisten merkkien perusteella.',
     choices:['Vain oikealle kääntyvät autot saavat käyttää kaistaa tästä alkaen.','Suoraan ajavan on heti vaihdettava oikealle.','Linja-autokaista päättyy, ja kaistaa voi jälleen käyttää tavalliseen ajoon.'],correct:2,
     explanation:'E10.1 päättää merkityn linja-autokaistan. Ennen mahdollista kaistanvaihtoa tarkistetaan peilit, katve ja väli.',section:'35 § ja liite 3.5, E10'},
-  ...roadPictures, ...examPictures,
+  ...roadPictures,
+  ...lanePictures,
+  ...examPictures,
   {id:'kuva-koulu',kind:'picture',scene:{scenarioId:'koivula-school-zone',description:'Päiväsaikaan tien oikealla puolella on lapsia lähellä ajoradan reunaa.'},
     prompt:'Pitääkö sinun noudattaa erityistä varovaisuutta jo tässä kohdassa?',correct:0,
     explanation:'Lapsia lähestyessä on noudatettava erityistä varovaisuutta. Jätä aikaa myös yllättävään liikkeeseen.',section:'29 §'},
