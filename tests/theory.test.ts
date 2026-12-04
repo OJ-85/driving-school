@@ -6,6 +6,7 @@ import { publicTransportQuestions } from '../src/content/theory-public-transport
 import { emergencyQuestions } from '../src/content/theory-emergency'
 import { emergencyPictures } from '../src/content/theory-emergency-pictures'
 import { junctionQuestions } from '../src/content/theory-junctions'
+import { parkingQuestions } from '../src/content/theory-parking'
 import { obstructedJunctionPictures } from '../src/content/theory-obstructed-junctions'
 import { scooterPictures } from '../src/content/theory-scooter-pictures'
 import { inspectionPictures } from '../src/content/theory-inspection-pictures'
@@ -50,11 +51,26 @@ describe('mixed theory practice',() => {
     for (const q of theoryBank.filter(q=>!seen.has(q.id))) expect(theoryCitation(q).title).not.toContain('Lakiviite tarkistettu')
   })
   it.each([
+    ['pysakointi-kaksi-aikaa',[617,630]],
+    ['pysakointi-tunninvaihde',[840]],
+    ['pysakointi-paattyminen',[600]],
+    ['pysakointi-ennen-voimassaoloa',[480,600]],
+  ] as const)('keeps the correct parking times for %s in each language',(id,expectedMinutes)=>{
+    const original=parkingQuestions.find(q=>q.id===id)!
+    for(const language of ['fi','sv','en'] as const){
+      const {question}=localizedTheoryQuestion(original,language)
+      if(question.kind!=='text') throw Error(id)
+      const times=question.choices[question.correct].matchAll(/(\d{1,2})[.:](\d{2})/g)
+      expect(Array.from(times,([,hour,minute])=>Number(hour)*60+Number(minute))).toEqual(expectedMinutes)
+    }
+  })
+  it.each([
     ['traffic lights',signalQuestions,18],
     ['roadworks and diversions',roadworksQuestions,16],
     ['public transport and level crossings',publicTransportQuestions,24],
     ['making room for emergency vehicles',emergencyQuestions,8],
     ['junctions, turns, roundabouts and crossings',junctionQuestions,44],
+    ['parking and stopping',parkingQuestions,36],
   ] as const)('preserves answers, citations and practice for %s in each language',(_topic,questions,count) => {
     expect(questions).toHaveLength(count)
     for (const q of questions) {
