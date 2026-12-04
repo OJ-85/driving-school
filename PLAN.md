@@ -8,6 +8,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 | 2. Pelattava risteys | Suomenkielinen aloitus, kesäinen 3D-katu, kuljettajan kamera, sivuille katsominen, nopeusmittari ja uudelleenyritys (2.2, 3.1, 3.3, 4.6, 10.2, 16.5 osittain) | Aja risteyksen läpi selaimessa. Tarkista hallintalaitteet, tauko ja aloitus alusta. |
 | 3. Selittävä uusinta | Ajon syötteiden tallennus, kuljettajan ja yläkameran uusinta, aikaleima ja palaute lakiviitteineen (7.1, 8.3, 8.4, 8.6 osittain) | Toisto vastaa alkuperäistä myös syötteiden vaihtuessa. Selainpolku harjoituksesta palautteeseen ja uusintaan. |
 
+**Talvimoottoritien tilannekuvat (14.3 ja 14.6).** Seitsemän kuvaa näyttää Rantaväylän talvirajoituksen, vaihtuvan merkin vaikutuskohdan sekä hidastuskaistan ja erillisen rampin. Väärän vastauksen palautteesta voi avata saman ajoharjoituksen. Pankissa on 270 tilannekuvaa määrittelyn 500 kuvasta.
+
 **Talvimoottoritien vaihtuva rajoitus (5.7).** Rantaväylän talviajossa auratun tien alkunopeusrajoitus on 100 km/h. Vaihtuva merkki näyttää kuljettajan lähestyessä 80 km/h, ja Koivulan rampin rajoitus on 60 km/h. Tienvarsimerkki, mittaristo, karttanäkymä, arviointi ja tallenteen uusinta käyttävät samoja merkkipaikkoja.
 
 **Kohtaamiset, käännökset ja etenemislupa (14.3 ja 14.6).** Viidestä lähdeajosta on tallennettu 15 kuvaa. Oppija seuraa kääntyvän ja vastaantulevan auton sijaintia, työmaan ohjaajaa ja pääopastimen valoa. Pankissa on 263 tilannekuvaa määrittelyn 500 kuvasta.

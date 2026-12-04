@@ -81,4 +81,39 @@ export const motorwayPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
     prompt:'Onko nopeutesi oltava enintään 60 km/h jo tienvarren merkin kohdalla?', correct:0,
     explanation:'Alempi rajoitus alkaa merkin kohdalta. Kuvan 56 km/h on sen mukainen jo ennen merkkiä.', section:'9 § ja liite 3.3, C32',
   },
+  {
+    id:'kuva-rantavayla-talvi-40', kind:'picture', scene:{scenarioId:'rantavayla-talvi',description:'Tien reunat ovat lumiset, mutta asfaltti on paljas. Oikealla on 100 km/h:n merkki, mittariston rajoitus on 100 ja nopeus 53 km/h.'},
+    prompt:'Saatko käyttää tällä tiellä kesäajosta tuttua 120 km/h:n rajoitusta, kun ajorata näyttää kuivalta?', correct:1,
+    explanation:'Noudata tämän ajon 100 km/h:n merkkiä. Paljas asfaltti ei muuta merkittyä rajoitusta. Sovita ajonopeus myös liikenteeseen ja keliin.', section:'5 ja 8 § sekä liite 3.3, C32',
+  },
+  {
+    id:'kuva-rantavayla-talvi-620', kind:'picture', scene:{scenarioId:'rantavayla-talvi',description:'Vasemmalla etuviistossa on vaalea auto ja omalla kaistalla kauempana toinen auto. Mittariston rajoitus on 100 ja nopeus 81 km/h.'},
+    prompt:'Voitko pitää 100 km/h:ta kiihdytyksen tavoitteena riippumatta siitä, miten väli edessä ajavaan autoon muuttuu?', correct:1,
+    explanation:'Rajoitus asettaa ylärajan. Seuraa omalla kaistallasi edellä ajavaa ja sovita nopeus niin, että väli riittää myös sen hidastaessa.', section:'20 § ja liite 3.3, C32',
+  },
+  {
+    id:'kuva-rantavayla-talvi-936', kind:'picture', scene:{scenarioId:'rantavayla-talvi',description:'Oikealla edessä oleva vaihtuva merkki näyttää 80 km/h. Mittariston rajoitus on vielä 100 ja auton nopeus 76 km/h.'},
+    prompt:'Voiko tienvarsimerkissä näkyä jo seuraava rajoitus, vaikka mittaristossa näkyy vielä nykyisen tieosuuden 100 km/h?', correct:0,
+    explanation:'Auto on vielä ennen 80-merkkiä. Uusi rajoitus alkaa merkin kohdalta. Kuvan 76 km/h alittaa tulevan rajoituksen jo lähestyttäessä.', section:'8 § ja liite 3.3, C32',
+  },
+  {
+    id:'kuva-rantavayla-talvi-1018', kind:'picture', scene:{scenarioId:'rantavayla-talvi',description:'Koivulan opaste ja oikealle osoittava nuoli näkyvät tien reunassa. Vaihtuvan merkin tausta näkyy peilissä. Mittariston rajoitus on 80 ja nopeus 76 km/h.'},
+    prompt:'Palauttaako Koivulan opaste aikaisemman 100 km/h:n rajoituksen tähän kohtaan?', correct:1,
+    explanation:'Koivulan nimi ja nuoli kertovat määränpään suunnan. Ohitettu 80 km/h:n nopeusrajoitus on edelleen voimassa.', section:'8 § ja liite 3.3, C32',
+  },
+  {
+    id:'kuva-rantavayla-talvi-1770', kind:'picture', scene:{scenarioId:'rantavayla-talvi',description:'Auto ajaa oikeanpuoleisella hidastuskaistalla. Koivulan nuoli näkyy edessä. Mittariston rajoitus on 80, oma nopeus on 56 km/h ja oikea vilkku palaa.'},
+    prompt:'Onko hidastuskaistalla perusteltua vähentää nopeutta jo ennen rampin alempaa rajoitusta?', correct:0,
+    explanation:'Hidastuskaista antaa tilaa sovittaa vauhti rampille erillään suoraan jatkavasta liikenteestä. Voimassa oleva 80 km/h on enimmäisnopeus.', section:'5 ja 59 § sekä liite 3.3, C32',
+  },
+  {
+    id:'kuva-rantavayla-talvi-2130', kind:'picture', scene:{scenarioId:'rantavayla-talvi',description:'Lumikaistale erottaa rampin vasemmalle jäävästä päätieltä. Rampin oikealla puolella on 60 km/h:n merkki. Mittariston rajoitus on vielä 80.'},
+    prompt:'Osoittaako oikealla näkyvä 60 km/h:n merkki rajoituksen tälle erilliselle rampille?', correct:0,
+    explanation:'Merkki on rampin reunassa ja koskee tällä rampilla etenevää liikennettä. Päätie jatkuu lumisen erotusalueen toisella puolella.', section:'8 § ja liite 3.3, C32',
+  },
+  {
+    id:'kuva-rantavayla-talvi-2230', kind:'picture', scene:{scenarioId:'rantavayla-talvi',description:'Auto on erillisellä rampilla. Nopeusrajoitusmerkin harmaa tausta näkyy peilissä. Mittaristossa lukevat 60 ja 56 km/h.'},
+    prompt:'Saatko palata päätien 80 km/h:n nopeuteen, kun ramppi näyttää nyt suoralta ja vapaalta?', correct:1,
+    explanation:'Rampilla ohitettu 60 km/h:n merkki on edelleen voimassa. Mittarin 56 km/h on sen alapuolella. Suora tie ja vapaa näkymä eivät nosta rajoitusta.', section:'8 § ja liite 3.3, C32',
+  },
 ]
