@@ -410,6 +410,11 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       : 'Tarkista uusinnasta autojen väli, suuntamerkki sekä peili- ja katvehavainnot siirtymisen alussa.'
     el('feedback-tip').textContent = ''
     source.textContent = laneChange.source
+    if (final.rearAmbulance) {
+      el('feedback-title').textContent = clean ? 'Annoit ambulanssille tilaa' : 'Hälytysajoneuvon väistämisen palaute'
+      el('feedback-tip').textContent = 'Tarkista uusinnasta, missä oikean kaistan auto oli kaistanvaihdon alussa ja milloin koko ambulanssi oli ohittanut sinut.'
+      source.textContent = 'Tieliikennelaki 10, 35 ja 48 §'
+    }
     if (final.zipper) {
       el('feedback-title').textContent = clean ? 'Liityit vuorollasi' : 'Vetoketjun palaute'
       el('feedback-tip').textContent = 'E30-merkin kohdalla jonot yhdistyvät vuorotellen. Katso uusinnasta, kuinka paljon tilaa jäi eteen ja taakse.'
@@ -531,6 +536,10 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     if (frame.world === 'railway') {
       const phase = trainPhase(frame.train)
       el('timestamp').textContent += phase === 'on-road' ? ' · Juna tasoristeyksessä' : phase === 'approach' ? ' · Juna lähestyy' : ' · Rata vapaa'
+    }
+    if (frame.world === 'lane-change' && frame.rearAmbulance) {
+      const a = frame.rearAmbulance
+      el('timestamp').textContent += a.passedAt !== null ? ' · Ambulanssi ohitti' : a.braking ? ' · Ambulanssi jarruttaa' : ' · Ambulanssi lähestyy tai ohittaa'
     }
     if (frame.world === 'lane-change' && frame.zipper) {
       const firstAhead = frame.z > frame.trafficZ
@@ -666,6 +675,11 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         if (d.enteredAt!==null) checks.push({tick:d.enteredAt,label:'Auto levähdyspaikalla'})
         if (d.kind==='fatigue' && end.outcome==='finished') checks.push({tick:end.tick,label:'Pysäköity lepoa varten'})
         checks.sort((a,b)=>a.tick-b.tick)
+      }
+      if (end.world === 'lane-change' && end.rearAmbulance) {
+        observations.labels![0].textContent = 'Havainnot ja ambulanssin kulku'
+        if (end.rearAmbulance.passedAt !== null) checks.push({tick:end.rearAmbulance.passedAt,label:'Ambulanssin perä ohitti auton'})
+        checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'street' && end.traffic.some(a => a.ambulance)) {
         observations.labels![0].textContent = 'Havainnot ja ambulanssin kulku'

@@ -109,6 +109,7 @@ it('rejects unusable geometry, traffic and duplicate IDs on steered maps', () =>
   rejects('roadworks-controller.traffic', f => { f.roadworks.scenarios.controller.traffic[0].speed = 0 })
   rejects('railway.map', f => { f.railway.map.crossbuckZ = 0 })
   rejects('railway-train.traffic', f => { f.railway.scenarios.train.traffic[0].frontDistance = 0 })
+  rejects('emergency-behind.rearAmbulance', f => { f['lane-change'].scenarios.rearAmbulance.rearAmbulance.z = f['lane-change'].spawn.z })
   rejects('departure.traffic', f => { f.departure.scenarios.standard.traffic.length = 0 })
   rejects('scooter-turn.traffic', f => { f['cycle-turn'].scenarios.scooter.traffic[0].speed = 7 })
   rejects('cycle-turn.traffic', f => { f['cycle-turn'].scenarios.standard.traffic[0].kind = 'car' })

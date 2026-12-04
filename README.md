@@ -24,6 +24,8 @@ Hylätyn koeajon palautteesta voit avata hylkäyssyyhyn liittyvän harjoituspake
 
 Valitse **Skenaariot → Harjoitusvalikoima → Suomi-skenaariopaketti**. Paketissa on seitsemän keskustan, seitsemän maantien ja kuusi talven harjoitusta. Jokaisesta pääset siihen liittyvään tieliikennelain pykälään. **Oma edistyminen → Suomi-skenaariopaketti** näyttää ilman kirjattuja virheitä loppuun ajettujen harjoitusten määrän ja avaa seuraavan puuttuvan tehtävän. Myös aiemmat ajot ja opetuspolun suoritukset lasketaan mukaan.
 
+Harjoituksessa **Hälytysajoneuvo takana** ajat yksisuuntaisen Asemakadun vasenta kaistaa. Taustapeilissä lähestyy ambulanssi ja oikealla kulkee henkilöauto. Anna oikean kaistan auton edetä, tarkista sivupeili ja katve, näytä vilkkua ja siirry turvalliseen väliin. Uusinnasta näet, hidastiko ambulanssi ja milloin sen perä ohitti autosi.
+
 Harjoituksessa **Hälytysajoneuvo risteyksessä** ambulanssi lähestyy vasemmalta hälytysääntä ja sinivaloja käyttäen. Väistä ennen risteystä ja tarkista vapaa väli. Uusinnassa voit kuunnella sireeniä ja siirtyä hetkeen, jolloin ambulanssi ohitti ajolinjasi.
 
 Harjoituksessa **Raitiovaunu vasemmalta** ylität Lehmustien kiskot. Tarkista lähestyvän vaunun sijainti ja odota tarvittaessa, että sen perä ohittaa ajolinjasi. Pysäkillä vaunu avaa ovet ja jatkaa hetken kuluttua. Uusinnasta voit tarkistaa, joutuiko vaunu jarruttamaan ylityksesi takia.

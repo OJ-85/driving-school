@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
 import { busLaneSection, busLaneStage, changeSteering, laneChange, startLaneChange, stepLaneChange } from '../src/sim/lane-change'
+import { ambulanceBody } from '../src/sim/emergency-vehicle'
+import { sirenLevels } from '../src/view/driving-sounds'
 import { laneChangeRoad } from '../src/content/road-scenarios'
 import { assess } from '../src/learning/assessment'
 import { newRecording, reconstruct } from '../src/sim/replay'
@@ -86,6 +88,47 @@ describe('changing lanes on a one-way street', () => {
     const after = {...s,z:busLaneSection.endZ-3,x:1.9}
     expect(stepLaneChange(after,neutral)).toMatchObject({outcome:'driving',events:[]})
     expect(stepLaneChange({...after,z:busLaneSection.finishZ},neutral)).toMatchObject({outcome:'finished',events:[]})
+  })
+  it.each([
+    {wait:195, outcome:'finished', rules:[]},
+    {wait:400, outcome:'finished', rules:['ambulanceBraked']},
+    {wait:0, outcome:'collision', rules:['mirror','shoulder','signal','contact']},
+  ])('replays the rear ambulance, adjacent traffic and driver inputs with wait=$wait',({wait,outcome,rules}) => {
+    const {state,recording} = drive('right',wait,true,laneChange.scenarios.rearAmbulance)
+    expect(state.outcome).toBe(outcome)
+    expect(state.events.map(event => event.rule)).toEqual(rules)
+    expect(assess(state).events.map(event => event.tick)).toEqual(state.events.map(event => event.tick))
+    const frames = reconstruct(recording)
+    expect(frames.at(-1)).toEqual(state)
+    const pass = state.rearAmbulance!.passedAt
+    if (outcome === 'collision') { expect(pass).toBeNull(); return }
+    expect(pass).not.toBeNull()
+    const before = frames[pass!-1], after = frames[pass!]
+    if (before.world !== 'lane-change' || after.world !== 'lane-change') throw Error('Expected Asemakatu')
+    const noseZ = (s:typeof after) => s.z-2.2*Math.abs(Math.cos(s.heading))-0.9*Math.abs(Math.sin(s.heading))
+    expect(before.rearAmbulance!.z+ambulanceBody.y).toBeGreaterThanOrEqual(noseZ(before))
+    expect(after.rearAmbulance!.z+ambulanceBody.y).toBeLessThan(noseZ(after))
+    expect(sirenLevels(after)!.pan).toBeLessThan(0)
+    if (wait===195) expect(after.rearAmbulance!.speed).toBe(after.rearAmbulance!.cruise)
+  })
+  it('keeps the ambulance behind a stopped learner and reports a missed pass at the finish',() => {
+    const original = startLaneChange(85,laneChange.scenarios.rearAmbulance)
+    let stopped = original
+    while (stopped.outcome === 'driving') stopped = stepLaneChange(stopped,{...neutral,brake:true})
+    expect(stopped.outcome).toBe('timeout')
+    expect(stopped.rearAmbulance!.passedAt).toBeNull()
+    expect(stopped.rearAmbulance!.z-ambulanceBody.y).toBeGreaterThan(stopped.z+2.2)
+    expect(stopped.events.map(e => e.rule)).toEqual(['ambulanceBraked'])
+    let straight = original
+    while (straight.outcome === 'driving') straight = stepLaneChange(straight,{...neutral,gas:true})
+    expect(straight.outcome).toBe('off-route')
+    expect(straight.events.map(e => e.rule)).toEqual(['ambulanceBraked','noPass'])
+  })
+  it('detects a side contact with the rear of the long ambulance separately from the other car',() => {
+    const base = startLaneChange(85,laneChange.scenarios.rearAmbulance)
+    const beside = {...base,speed:0,rearAmbulance:{...base.rearAmbulance!,z:base.z-4.9,speed:0}}
+    expect(stepLaneChange(beside,neutral)).toMatchObject({outcome:'collision',events:[{tick:1,rule:'ambulanceContact'}]})
+    expect(stepLaneChange({...beside,x:base.x+2.15},neutral).events.map(e=>e.rule)).not.toContain('ambulanceContact')
   })
   it.each(['left','right'] as const)('checks the %s side, yields space and finishes aligned on the target lane', side => {
     const {state,recording} = drive(side,5*HZ,true)

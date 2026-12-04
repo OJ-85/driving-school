@@ -24,9 +24,9 @@ async root => {
       await click('skip-lesson')
       await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1),n,{polling:25})
     }
-    async function drive(left, clean, straight = false, zipper = false) {
+    async function drive(left, clean, straight = false, zipper = false, ambulance = false) {
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
-      return page.evaluate(({left,clean,straight,zipper}) => {
+      return page.evaluate(({left,clean,straight,zipper,ambulance}) => {
         const get = id => document.getElementById(id)
         const held = new Set()
         const hold = (code,on) => {
@@ -37,21 +37,23 @@ async root => {
         }
         get('primary').click()
         window.advanceFrame()
-        const wait = clean ? 300 : 2
+        const wait = ambulance && clean ? 195 : clean ? 300 : 2
         for (let t=0; t<1800 && get('review').hidden; t++) {
           const cue = get('description').textContent
+          hold('Digit2',ambulance && t===110)
           hold(left?'Digit1':'Digit3',clean && t===wait-30)
           hold(left?'KeyQ':'KeyE',clean && t===wait-15)
           hold(left?'KeyZ':'KeyX',!straight && t===Math.max(0,wait-42))
           hold('ArrowUp',t>=wait && (!zipper || Number(get('speed').textContent) < 24))
           hold('KeyA',!straight && t>=wait && cue.startsWith('Ohjaa vasemmalle'))
-          hold('KeyD',!straight && t>=wait && cue.startsWith('Ohjaa oikealle'))
+          const unsafeRight = ambulance && !clean && !straight && t<90
+          hold('KeyD',!straight && t>=wait && (unsafeRight || cue.startsWith('Ohjaa oikealle')))
           window.advanceFrame()
         }
         for (const code of held) hold(code,false)
         if (get('review').hidden) throw Error('Lane change did not end')
         return get('feedback-title').textContent
-      },{left,clean,straight,zipper})
+      },{left,clean,straight,zipper,ambulance})
     }
     for (const left of [true,false]) {
       const result = await drive(left,true)
@@ -93,6 +95,30 @@ async root => {
     await click('review')
     await page.locator('#timeline').evaluate(node => {node.value=node.max;node.dispatchEvent(new Event('input'))})
     if (!(await page.locator('#timestamp').innerText()).includes('Jonon autojen välissä')) throw Error('Missing zipper order on timeline')
-    return {zipper:true,lesson:10,left:true,right:true,saved:true,replayedChecks:true,unsafeMerge:true,busLane:true}
+    for (const straight of [false,true]) {
+      await page.reload()
+      await page.getByLabel('Valitse harjoitus').selectOption('koivula-emergency-behind')
+      const title = await drive(false,!straight,straight,false,true)
+      if (title !== (straight ? 'Hälytysajoneuvon väistämisen palaute' : 'Annoit ambulanssille tilaa')) throw Error(title+' '+await page.locator('#rule-events').textContent())
+      await click('review')
+      if (straight) {
+        await page.locator('#rule-events').getByRole('button',{name:/Takaa lähestyvä ambulanssi joutui hidastamaan/}).evaluate(el=>el.click())
+        if (!(await page.locator('#timestamp').textContent()).includes('Ambulanssi jarruttaa')) throw Error('Missing ambulance braking frame')
+      } else {
+        const obs = page.locator('#observations')
+        if (!(await obs.textContent()).includes('Taustapeili')) throw Error('Missing rear mirror observation')
+        const clear = await obs.locator('option').filter({hasText:'Ambulanssin perä ohitti auton'}).getAttribute('value')
+        await obs.selectOption(clear)
+        if (await page.locator('#timeline').inputValue()!==clear || !(await page.locator('#timestamp').textContent()).includes('Ambulanssi ohitti')) throw Error('Wrong ambulance pass frame')
+      }
+    }
+    await page.reload()
+    await page.getByLabel('Valitse harjoitus').selectOption('koivula-emergency-behind')
+    await drive(false,false,false,false,true)
+    await click('review')
+    await page.locator('#rule-events').getByRole('button',{name:/Osuma viereisen kaistan autoon/}).evaluate(el=>el.click())
+    const timeline = page.locator('#timeline')
+    if (await timeline.inputValue() !== await timeline.getAttribute('max')) throw Error('Wrong adjacent-car collision frame')
+    return {rearAmbulance:true,zipper:true,lesson:10,left:true,right:true,saved:true,replayedChecks:true,unsafeMerge:true,busLane:true}
   } finally { await context.close() }
 }
