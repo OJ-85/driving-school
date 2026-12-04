@@ -1,3 +1,4 @@
+import { signpostedPictures } from './theory-signposted-pictures'
 import { laneAndSurfaceQuestions } from './theory-lane-and-surface-risks'
 import { visibilityCrossingQuestions } from './theory-visibility-crossings'
 import { obstructedJunctionQuestions } from './theory-obstructed-junctions'
@@ -276,4 +277,5 @@ export const theoryBank: TheoryQuestion[] = [
   ...obstructedJunctionQuestions,
   ...visibilityCrossingQuestions,
   ...laneAndSurfaceQuestions,
+  ...signpostedPictures,
 ]

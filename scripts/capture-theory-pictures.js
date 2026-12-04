@@ -54,6 +54,10 @@ async root => {
     }
 
     const batches = {
+      signposted: [
+        ['koivula-signposted-koskela',[620,1240,2280,2962,3052,3260]],
+        ['koivula-signposted-rantala',[665,2320,2908,2988,3180]],
+      ],
       gravel: [['soratie-kelirikko',[7,1130,1603]]],
       parking: [
         ['koivula-stop-passenger',[130,200]],
@@ -136,6 +140,14 @@ async root => {
                 hold('KeyX',cue.includes('Näytä oikeaa vilkkua'))
                 hold('KeyA',cue.startsWith('Ohjaa vasemmalle'))
                 hold('KeyD',cue.startsWith('Ohjaa oikealle'))
+              } else if(id.startsWith('koivula-signposted-')){
+                const left=id==='koivula-signposted-koskela'
+                const turnAt=left ? 2978 : 2922
+                hold('ArrowDown',tick<41)
+                hold('ArrowUp',tick>=41 && tick%52<9)
+                hold('ArrowRight',left && tick>=1235 && tick<1247)
+                hold(left ? 'KeyZ' : 'KeyX',tick===turnAt-28)
+                hold(left ? 'KeyA' : 'KeyD',tick>=turnAt && tick<turnAt+94)
               } else if(id==='koivula-detour-koskela'){
                 hold('ArrowDown',tick<18)
                 hold('ArrowUp',tick>=18 && tick%52<9)
