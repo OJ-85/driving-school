@@ -1,4 +1,4 @@
-import { reviews } from './finlex-reviews.json'
+import { reviews, vehiclesAct } from './finlex-reviews.json'
 import type { LessonLanguage } from './lesson-translations'
 
 export const trafficAct = {title:'Tieliikennelaki 729/2018', url:'https://www.finlex.fi/fi/lainsaadanto/2018/729'}
@@ -179,6 +179,10 @@ const sections: Record<string, {sv:string, en:string}> = {
   '36 ja 38 §': {sv:'36 och 38 §', en:'sections 36 and 38'},
   '34 §': {sv:'34 §', en:'section 34'},
   '36 §': {sv:'36 §', en:'section 36'},
+  '90 §': {sv:'90 §', en:'section 90'},
+  '104 §': {sv:'104 §', en:'section 104'},
+  '105 §': {sv:'105 §', en:'section 105'},
+  '106 §': {sv:'106 §', en:'section 106'},
   '25 § ja liite 3.2, B5': {sv:'25 § och bilaga 3.2, B5', en:'section 25 and Annex 3.2, B5'},
   '25 § ja liite 3.2, B6': {sv:'25 § och bilaga 3.2, B6', en:'section 25 and Annex 3.2, B6'},
   '28 § 1 mom.': {sv:'28 § 1 mom.', en:'section 28, subsection 1'},
@@ -199,6 +203,9 @@ function reviewDates(kind:'rules'|'questions'|'signGroups') {
 }
 export const signGroupReviewDates = reviewDates('signGroups')
 export const questionReviewDates = reviewDates('questions')
+for (const review of vehiclesAct.reviews) {
+  for (const id of Object.keys(review.questions)) questionReviewDates.set(id,review.checked)
+}
 export const ruleReviewDates = reviewDates('rules')
 
 export function lawReviewLabel(isoDate:string, language:LessonLanguage = 'fi') {

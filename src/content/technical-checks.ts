@@ -19,4 +19,9 @@ export const technicalChecks=[
     readings:['Punainen öljykannu syttyy virtojen kytkeytyessä ja sammuu moottorin käynnistyttyä.','Punainen öljykannu palaa edelleen moottorin käydessä.'],
     remedy:'Sammuta moottori ja selvitä öljynpainehälytyksen syy ennen uutta käynnistystä.'},
 ] as const
+// Replay seeds that put the specified component and condition first in a practice inspection.
+export const inspectionSeeds = {
+  tyres:{sound:0,fault:4}, lights:{sound:1,fault:9},
+  coolant:{sound:2,fault:18}, oil:{sound:3,fault:35},
+} as const
 export const inspectionSource='https://www.traficom.fi/files/media/file/Ajokoeohje_1.7.2026.pdf#page=7'

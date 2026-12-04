@@ -65,7 +65,7 @@ interface Scene {
   description: string
 }
 export type TheoryQuestion = BaseQuestion & (
-  {kind:'text', choices: readonly string[], driveId:string, driveGoal:string,
+  {kind:'text', choices: readonly string[], driveId:string, driveGoal:string, inspectionSeed?:number,
     translations?:Partial<Record<Exclude<LessonLanguage,'fi'>, {prompt:string, choices:readonly string[], explanation:string, driveGoal:string}>>} |
   {kind:'picture', scene:{scenarioId:string, description:string, assists?:AssistSettings, entryKmh?:EntrySpeed, inspectionSeed?:number}, comparison?:{
     primaryLabel:string, referenceLabel:string, reference:{id:string, description:string}

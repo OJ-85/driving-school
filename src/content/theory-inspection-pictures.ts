@@ -1,4 +1,5 @@
 import type { TheoryQuestion } from './theory'
+import { inspectionSeeds } from './technical-checks'
 import { vehicleActEditions } from './law-reviews'
 import course from './practice-course.json'
 
@@ -9,7 +10,7 @@ const inspection={kind:'picture', law:vehicleActEditions.fi, section:'12 §'} as
 export const inspectionPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   {
     ...inspection, id:'kuva-inspection-tyres-sound', correct:0,
-    scene:{scenarioId:technicalId, inspectionSeed:0, description:'Neljä rengasta on esitetty vierekkäin pareittain. Jokaisen sivupinnan ulkoreuna on tasaisen pyöreä.'},
+    scene:{scenarioId:technicalId, inspectionSeed:inspectionSeeds.tyres.sound, description:'Neljä rengasta on esitetty vierekkäin pareittain. Jokaisen sivupinnan ulkoreuna on tasaisen pyöreä.'},
     prompt:'Näyttävätkö kaikkien neljän renkaan sivupinnat kuvassa ehjiltä?',
     explanation:'Yhdenkään sivupinnassa ei näy pullistumaa. Kuva ei kerro renkaiden ilmanpaineita eikä urasyvyyttä.',
     translations:{
@@ -23,7 +24,7 @@ export const inspectionPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     ...inspection, id:'kuva-inspection-tyres-fault', correct:1,
-    scene:{scenarioId:technicalId, inspectionSeed:4, description:'Oikean eturenkaan ulkoreunassa näkyy paikallinen kohouma yläoikealla. Muiden renkaiden reunat ovat pyöreät.'},
+    scene:{scenarioId:technicalId, inspectionSeed:inspectionSeeds.tyres.fault, description:'Oikean eturenkaan ulkoreunassa näkyy paikallinen kohouma yläoikealla. Muiden renkaiden reunat ovat pyöreät.'},
     prompt:'Voiko oikean eturenkaan hyväksyä ajoon tämän sivupinnan perusteella?',
     explanation:'Sivupinnan pullistuma on merkki vauriosta. Vaurioitunut rengas pitää vaihtaa ennen ajoa.',
     translations:{
@@ -37,7 +38,7 @@ export const inspectionPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     ...inspection, id:'kuva-inspection-lights-sound', correct:1,
-    scene:{scenarioId:technicalId, inspectionSeed:1, description:'Tallin seinällä on kaksi erillistä kellertävää valokuviota. Auton keulan molemmilla puolilla näkyy valo.'},
+    scene:{scenarioId:technicalId, inspectionSeed:inspectionSeeds.lights.sound, description:'Tallin seinällä on kaksi erillistä kellertävää valokuviota. Auton keulan molemmilla puolilla näkyy valo.'},
     prompt:'Näkyykö seinällä vain yhden lähivalon valokuvio?',
     explanation:'Seinällä erottuu kaksi valokuviota. Molemmat lähivalot syttyivät tässä tarkastuksessa.',
     translations:{
@@ -51,7 +52,7 @@ export const inspectionPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     ...inspection, id:'kuva-inspection-lights-fault', correct:0,
-    scene:{scenarioId:technicalId, inspectionSeed:9, description:'Tallin seinällä näkyy yksi valokuvio vasemmalla. Keulan oikeanpuoleinen ajovalo jää tummaksi.'},
+    scene:{scenarioId:technicalId, inspectionSeed:inspectionSeeds.lights.fault, description:'Tallin seinällä näkyy yksi valokuvio vasemmalla. Keulan oikeanpuoleinen ajovalo jää tummaksi.'},
     prompt:'Pitääkö oikea lähivalo korjata ennen lähtöä?',
     explanation:'Vain vasen lähivalo syttyi. Pimeä oikea lähivalo vaatii korjauksen ennen ajoa.',
     translations:{
@@ -65,7 +66,7 @@ export const inspectionPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     ...inspection, id:'kuva-inspection-coolant-sound', correct:0,
-    scene:{scenarioId:technicalId, inspectionSeed:2, description:'Säiliön vaaleanpunaisen nesteen pinta on alemman MIN-viivan yläpuolella ja ylemmän MAX-viivan alapuolella.'},
+    scene:{scenarioId:technicalId, inspectionSeed:inspectionSeeds.coolant.sound, description:'Säiliön vaaleanpunaisen nesteen pinta on alemman MIN-viivan yläpuolella ja ylemmän MAX-viivan alapuolella.'},
     prompt:'Onko kylmän, tasaisella seisovan auton jäähdytysnesteen pinta kuvan merkkien välissä?',
     explanation:'Nesteen yläreuna on MIN- ja MAX-viivojen välissä. Taso voidaan lukea säiliön seinämän läpi avaamatta korkkia.',
     translations:{
@@ -79,7 +80,7 @@ export const inspectionPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     ...inspection, id:'kuva-inspection-coolant-fault', correct:1,
-    scene:{scenarioId:technicalId, inspectionSeed:18, description:'Nestettä näkyy säiliön pohjalla. Vaaleanpunaisen pinnan ja MIN-viivan välissä näkyy tyhjää tilaa.'},
+    scene:{scenarioId:technicalId, inspectionSeed:inspectionSeeds.coolant.fault, description:'Nestettä näkyy säiliön pohjalla. Vaaleanpunaisen pinnan ja MIN-viivan välissä näkyy tyhjää tilaa.'},
     prompt:'Voiko nestetason hyväksyä vain siksi, että säiliössä näkyy vielä jäähdytysnestettä?',
     explanation:'Pinta jää selvästi MIN-merkin alapuolelle. Selvitä alhaisen tason syy ja korjaa taso auton ohjeen mukaan ennen ajoa.',
     translations:{
@@ -93,7 +94,7 @@ export const inspectionPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     ...inspection, id:'kuva-inspection-oil-sound', correct:1,
-    scene:{scenarioId:technicalId, inspectionSeed:3, description:'Vasemmalla virtojen ollessa kytkettyinä öljykannu näkyy punaisena. Oikealla moottorin käydessä sama kuvake on tumma.'},
+    scene:{scenarioId:technicalId, inspectionSeed:inspectionSeeds.oil.sound, description:'Vasemmalla virtojen ollessa kytkettyinä öljykannu näkyy punaisena. Oikealla moottorin käydessä sama kuvake on tumma.'},
     prompt:'Jääkö öljynpaineen varoitusvalo tässä palamaan käynnistyksen jälkeen?',
     explanation:'Valo syttyy virtojen kytkeytyessä ja sammuu moottorin käynnistyttyä. Vertaa kuvakkeen tilaa juuri näissä kahdessa vaiheessa.',
     translations:{
@@ -107,7 +108,7 @@ export const inspectionPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     ...inspection, id:'kuva-inspection-oil-fault', correct:0,
-    scene:{scenarioId:technicalId, inspectionSeed:35, description:'Öljykannu näkyy punaisena molemmissa kuvissa, sekä virrat kytkettyinä että moottorin käydessä.'},
+    scene:{scenarioId:technicalId, inspectionSeed:inspectionSeeds.oil.fault, description:'Öljykannu näkyy punaisena molemmissa kuvissa, sekä virrat kytkettyinä että moottorin käydessä.'},
     prompt:'Pitääkö moottori sammuttaa, kun öljynpaineen varoitusvalo näyttää tältä käynnistyksen jälkeen?',
     explanation:'Valo palaa yhä moottorin käydessä. Sammuta moottori ja selvitä öljynpainehälytyksen syy ennen uutta käynnistystä.',
     translations:{

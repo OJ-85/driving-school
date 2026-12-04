@@ -2,7 +2,7 @@ import io
 import unittest
 from contextlib import redirect_stdout
 
-from scripts.check_finlex import ACT, API, compare, source_hashes
+from scripts.check_finlex import ACT, API, VEHICLES_ACT, compare, source_hashes
 
 
 XML = f"""<akomaNtoso xmlns="http://docs.oasis-open.org/legaldocml/ns/akn/3.0">
@@ -41,6 +41,16 @@ class FinlexSources(unittest.TestCase):
         for new in [self.hashes(image=b"new artwork"), self.hashes(XML.replace("Sign rule.", "Amended sign rule."))]:
             self.assertNotEqual(baseline["A9"], new["A9"])
             self.assertEqual(baseline["5"], new["5"])
+
+    def test_section_hashes_are_bound_to_the_requested_act(self):
+        def get(url, accept):
+            self.assertEqual(url, API + VEHICLES_ACT + "latest")
+            return XML.replace(ACT, VEHICLES_ACT).encode()
+        version, values = source_hashes(["5"], get, act=VEHICLES_ACT)
+        self.assertEqual(version, VEHICLES_ACT + "20261079")
+        self.assertEqual(values["5"], self.hashes()["5"])
+        with self.assertRaises(ValueError):
+            source_hashes(["5"], lambda url, accept: XML.encode(), act=VEHICLES_ACT)
 
     def test_signal_entries_only_include_the_requested_number_in_annex_two(self):
         signals = """<hcontainer name="attachment"><heading>Liite 2</heading><content>
