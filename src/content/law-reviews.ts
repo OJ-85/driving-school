@@ -11,6 +11,10 @@ export const trafficActEditions = {
 
 const sections: Record<string, {sv:string, en:string}> = {
   '24 §': {sv:'24 §', en:'section 24'},
+  '49 §': {sv:'49 §', en:'section 49'},
+  '5 ja 49 §': {sv:'5 och 49 §', en:'sections 5 and 49'},
+  'liite 3.2, B5': {sv:'bilaga 3.2, B5', en:'Annex 3.2, B5'},
+  'Harjoituksen havaintotehtävä': {sv:'Övningens observationsuppgift', en:'Observation task in this exercise'},
   '3, 5, 19 ja 48 § sekä merkki B5': {sv:'3, 5, 19 och 48 § samt märke B5', en:'sections 3, 5, 19 and 48 and sign B5'},
   'B5 ja harjoituksen havainnointitavoite': {sv:'B5 och övningens observationsmål', en:'B5 and the observation objective in this exercise'},
   '19 § ja harjoituksen reitti': {sv:'19 § och övningens rutt', en:'section 19 and the route in this exercise'},

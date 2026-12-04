@@ -220,7 +220,7 @@ const history = createDriveHistory((record, report, tick) => {
 }, examHistory.open, id => {
   picker.openPack('finland', id)
   path.openStandalone(id)
-})
+}, () => path.language)
 function exerciseTitle(id: string) {
   return exerciseChoices.find(item => item.id === id)?.title ?? examStageTitle(id) ?? id
 }

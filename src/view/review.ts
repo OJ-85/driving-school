@@ -8,6 +8,8 @@ import { inspectionReading } from '../sim/technical-inspection'
 import { cityCueText } from '../content/city-cue-text'
 import { cityReview } from '../content/city-feedback'
 import { ruralReview } from '../content/rural-feedback'
+import { riskCourseSummaries, riskReview } from '../content/risk-feedback'
+import { riskCueText } from '../content/risk-cue-text'
 import { ruralCueText } from '../content/rural-cue-text'
 import { HZ, junctions, lightsAt, yieldRight } from '../sim/intersection'
 import { junctionWinter } from '../content/winter-junction'
@@ -97,6 +99,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   const copy = assessmentText[language]
   const city = cityReview[language]
   const rural = ruralReview[language]
+  const risk = riskReview[language]
   el('feedback').lang = language
   const list = el('rule-events')
   list.replaceChildren()
@@ -105,7 +108,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   source.hidden = final.world === 'course'
   showAssessment(report, !!seek, language)
   const brakingSpeed = final.world === 'course' && final.outcome === 'finished' && final.braking ? final.braking.startSpeed * 3.6 : undefined
-  showStoppingComparison(brakingSpeed)
+  showStoppingComparison(brakingSpeed,language,recording)
   showAssistComparison(final.world === 'course' && final.assists ? recording : undefined)
   for (const entry of report.events) {
     const { tick } = entry
@@ -141,13 +144,10 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       source.textContent = 'Tieliikennelaki 729/2018, 5 §'
       return
     }
-    el('feedback-title').textContent = final.outcome === 'timeout' ? 'Maantieosuus jäi kesken' :
-      final.events.length ? 'Pimeän ajon palaute' : 'Turvallinen kohtaaminen pimeässä'
-    el('feedback-body').textContent = final.spottedTick === null ? 'Jalankulkijan havaintoa ei kirjattu.' :
-      'Havaitsit jalankulkijan ajassa ' + seconds(final.spottedTick) + '.'
-    el('feedback-tip').textContent = 'Uusinnan havaintovalikosta voit siirtyä valojen vaihtoon ja kirjattuun havaintoon.'
-    source.href = nightRoad.url
-    source.textContent = nightRoad.source
+    el('feedback-title').textContent = final.outcome === 'timeout' ? risk.nightTimeout : final.events.length ? risk.nightHeading : risk.nightSuccess
+    el('feedback-body').textContent = final.spottedTick === null ? risk.noSighting : risk.sighting(seconds(final.spottedTick,language))
+    el('feedback-tip').textContent = risk.nightReview
+    trafficActSource(nightRoad.source,language)
     return
   }
   const parked=final.world==='course'?final:final.world==='exam-road'?final.parking:null
@@ -193,7 +193,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       el('feedback-body').textContent = city.signalClear
     }
     if (clean && junctionWinter(final.junction)) {
-      el('feedback-body').textContent = 'Tarkistit vasemman sivukadun lumivallin ohi ja ylitit risteyksen häiritsemättä risteävää liikennettä.'
+      el('feedback-body').textContent = risk.winterClear
     }
     if (clean && junctions[final.junction].control === 'priority-road') {
       el('feedback-title').textContent = 'Kaksi risteystä ylitetty turvallisesti'
@@ -496,13 +496,14 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       const body = el('feedback-body')
       const task = drills[final.variant]
       const lesson = language !== 'fi' && 'lesson' in task ? lessons.find(row => row.number === task.lesson.number) : undefined
-      body.textContent = success ? (lesson ? lessonOverview(lesson, language).summary : task.summary) : final.outcome === 'timeout' ? copy.timeout :
+      const summary = language === 'fi' ? task.summary : riskCourseSummaries[language][final.variant] ?? (lesson ? lessonOverview(lesson,language).summary : task.summary)
+      body.textContent = success ? summary : final.outcome === 'timeout' ? copy.timeout :
         final.contact === 'cone' ? copy.cone : final.contact === 'edge' ? copy.edge :
         final.drill === 'inspection' ? copy.missing + ' · ' + missingChecks(final.cabin).map(item => copy.checks[item]).join(', ') :
         final.manual?.shift ? 'Kytketyt vaiheet ' + final.manual.shift.engagedAt.length + '/4. Tarkista vaihteet ja nopeus uusinnasta.' :
         final.manual?.hill ? 'Varmistit auton tavoiteruudussa. Tarkastele mäkilähdön tapahtumia uusinnassa.' :
         final.manual ? 'Pysähdyit tavoiteruutuun. Moottorin sammumisia ajon aikana: ' + final.manual.stalls.length + '.' :
-        final.cornerRun ? 'Tarkista ajolinja ja kaarteen tulonopeus uusinnasta.' :
+        final.cornerRun ? risk.cornerReview :
         final.drill === 'steering' || final.drill === 'avoidance' ? copy.gates : copy.reverse
       el('feedback-tip').textContent = success ? '' : guidedTaskText(task, language).brief
       if (final.manual?.hill) el('feedback-tip').textContent = 'Suurin vierintä alamäkeen ' +
@@ -521,15 +522,14 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
         source.href=inspectionSource
         source.hidden=false
       }
-      if (final.cornerRun?.entry) el('feedback-tip').textContent = 'Nopeus kaarteen alussa ' +
-        final.cornerRun.entry.speedKmh.toLocaleString('fi', {maximumFractionDigits:1}) + ' km/h.'
+      if (final.cornerRun?.entry) el('feedback-tip').textContent = risk.entrySpeed(final.cornerRun.entry.speedKmh.toLocaleString(language,{maximumFractionDigits:1}))
       if (final.cornerRun?.ruts?.firstChange != null) el('feedback-tip').textContent +=
         ' Urakosketus muuttui ensimmäisen kerran ajassa ' + seconds(final.cornerRun.ruts.firstChange) + '.'
       if (final.drill === 'avoidance') {
         const first = final.avoidanceStart
         el('feedback-tip').textContent = first
-          ? `Ensimmäinen ohjausliike alkoi nopeudessa ${Math.round(first.speedKmh)} km/h. Etupuskurista kartioriviin oli ${first.distance.toLocaleString('fi', {maximumFractionDigits: 1})} m.`
-          : 'Et tehnyt ohjausliikettä auton liikkuessa.'
+          ? risk.firstSteer(Math.round(first.speedKmh),first.distance.toLocaleString(language,{maximumFractionDigits:1}))
+          : risk.noSteer
       }
       if (final.assists) {
         source.hidden = false
@@ -538,11 +538,11 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       }
       const run = final.braking
       if (run && success) {
-        const decimal = (n: number) => n.toLocaleString('fi', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-        const speed = decimal(run.startSpeed * 3.6)
-        body.textContent = `${drills[final.variant].summary} Ennen jarrua ${decimal(run.beforeBrake)} m. Jarrutusmatka nopeudesta ${speed} km/h oli ${decimal(run.afterBrake)} m.`
-        el('feedback-tip').textContent = 'Pelissä jarruvoima kasvaa poljinta painettaessa.'
-        source.textContent = stoppingDistanceSource.title
+        const decimal = (n:number) => n.toLocaleString(language,{minimumFractionDigits:1,maximumFractionDigits:1})
+        body.textContent = summary + ' ' + risk.measuredBrake(decimal(run.beforeBrake),decimal(run.startSpeed*3.6),decimal(run.afterBrake))
+        el('feedback-tip').textContent = risk.brakeTip
+        source.textContent = risk.brakeSource
+        source.hreflang = 'fi'
         source.href = stoppingDistanceSource.url
         source.hidden = false
       }
@@ -586,7 +586,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     const ruts = frame.world === 'course' && frame.cornerRun?.ruts
     el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(frames.length - 1,replayLanguage) + (ruts ? ' · Urapohjalla ' + ruts.onFloor + '/4 rengasta' : '')
     if (frame.world === 'course' && frame.assists && assistActivity(frame.assists)) el('timestamp').textContent += ' · '+assistActivity(frame.assists)
-    if (frame.world === 'night-road') el('timestamp').textContent += frame.highBeam ? ' · Kaukovalot' : ' · Lähivalot'
+    if (frame.world === 'night-road') el('timestamp').textContent += ' · ' + (frame.highBeam ? riskCueText[replayLanguage].high : riskCueText[replayLanguage].low)
     if(frame.world==='rural-tour' && frame.thaw) {
       const t=frame.thaw
       el('timestamp').textContent+=' · '+(t.patch===null ? 'Kantava sora' : thawRoad.patches[t.patch].name+' · '+thawWheelNames(t.wheelMask))+' · '+kmh(frame.speed)+' km/h'
@@ -850,9 +850,9 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         for (const [i,frame] of frames.entries()) {
           const previous = frames[i-1]
           if (frame.world !== 'night-road' || previous?.world !== 'night-road') continue
-          if (frame.highBeam !== previous.highBeam) checks.push({tick:i,label:frame.highBeam ? 'Kaukovalot' : 'Lähivalot'})
+          if (frame.highBeam !== previous.highBeam) checks.push({tick:i,label:frame.highBeam ? riskCueText[language].high : riskCueText[language].low})
           const name = frame.animal ? animalNames[frame.animal.species] : 'Jalankulkija'
-          if (i === frame.spottedTick) checks.push({tick:i,label:name+' havaittu'})
+          if (i === frame.spottedTick) checks.push({tick:i,label:frame.animal ? name+' havaittu' : riskReview[language].sightingMarker})
           if (i === frame.animal?.startedAt) checks.push({tick:i,label:name+' lähti liikkeelle'})
           if (i === frame.animal?.clearedAt) checks.push({tick:i,label:name+' ohitti ajolinjan'})
         }
@@ -926,7 +926,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       const avoidanceJump = end.world === 'course' && !!end.avoidanceStart
       el('rut-change').hidden = !(end.world === 'course' && end.cornerRun?.ruts?.firstChange != null)
       const cornerJump = end.world === 'course' && !!end.cornerRun?.entry
-      jump.textContent = cornerJump ? 'Näytä kaarteen alku' : avoidanceJump ? 'Näytä väistön alku' : brakeJump ? 'Näytä jarrutuksen alku' : copy.seekError
+      const risk = riskReview[language]
+      jump.textContent = cornerJump ? risk.jumpCorner : avoidanceJump ? risk.jumpAvoidance : brakeJump ? risk.jumpBrake : copy.seekError
       jump.hidden = end.eventTick === null && !brakeJump && !avoidanceJump && !cornerJump
       position = Math.max(0, Math.min(end.tick, atTick ?? (end.eventTick ?? 0) - 2 * HZ))
       driver = false

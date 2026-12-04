@@ -11,7 +11,9 @@ import { prepareCollisions } from '../sim/collisions'
 import { HZ } from '../sim/vehicle'
 import { exerciseChoices } from './exercises'
 import { stoppingDistanceLesson } from '../content/risk-lessons'
-import { brakingSurfaces } from '../content/braking-surfaces'
+import { riskCueText } from '../content/risk-cue-text'
+import { riskReview } from '../content/risk-feedback'
+import type { LessonLanguage } from '../content/lesson-translations'
 import { finlandIds, finlandProgress } from '../content/finland-pack'
 import { dailyProgress } from '../learning/daily-challenge'
 import { reviewDateLabel } from '../learning/theory-review'
@@ -20,7 +22,7 @@ const el = (id: string) => document.getElementById(id)!
 const date = new Intl.DateTimeFormat('fi-FI', { dateStyle: 'short', timeStyle: 'medium' })
 const decimal = (n: number) => n.toLocaleString('fi-FI', { maximumFractionDigits: 1 })
 
-export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number) => void, practice: (id: string, entryKmh?: EntrySpeed) => void, openExams: () => void, continueFinland: (id: string) => void) {
+export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number) => void, practice: (id: string, entryKmh?: EntrySpeed) => void, openExams: () => void, continueFinland: (id: string) => void, lessonLanguage: () => LessonLanguage) {
   const dialog = el('history') as HTMLDialogElement
   const picker = el('history-drive') as HTMLSelectElement
   const status = el('history-status')
@@ -119,16 +121,21 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     el('history-content').hidden = !rows.length
     if (!rows.length) return
     const stops = el('history-stops')
+    const language = lessonLanguage(), copy = riskReview[language]
+    stops.lang = language
+    el('history-stops-title').textContent = copy.historyTitle
+    stops.querySelector('p')!.textContent = copy.historyNote
+    stops.querySelectorAll('thead th').forEach((th,i) => { th.textContent = copy.historyColumns[i] })
     const measured = stoppingDistanceLesson.tasks.flatMap(task => {
       const run = rows.find(row => row.lesson === stoppingDistanceLesson.number &&
         row.scenarioId === task.id && row.braking?.entryKmh === task.entryKmh)?.braking
       if (!run) return []
       const tr = document.createElement('tr'), name = document.createElement('th')
       name.scope = 'row'
-      name.textContent = brakingSurfaces[run.surface].label + ' · ' + run.entryKmh + ' km/h'
+      name.textContent = riskCueText[language].surfaces[run.surface] + ' · ' + run.entryKmh + ' km/h'
       tr.append(name)
       for (const metres of [run.beforeBrake, run.afterBrake, run.beforeBrake + run.afterBrake]) {
-        tr.insertCell().textContent = decimal(metres) + ' m'
+        tr.insertCell().textContent = metres.toLocaleString(language,{maximumFractionDigits:1}) + ' m'
       }
       return [tr]
     })

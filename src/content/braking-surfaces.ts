@@ -25,8 +25,9 @@ export function isBrakingSurface(surface: unknown): surface is BrakingSurface {
 export function stoppingDistances(speedKmh: number) {
   const speed = speedKmh / 3.6
   // One second to react, followed by braking at constant deceleration.
-  return Object.values(brakingSurfaces).map(({ label, deceleration }) => {
+  return (Object.keys(brakingSurfaces) as BrakingSurface[]).map(surface => {
+    const {label,deceleration} = brakingSurfaces[surface]
     const braking = speed ** 2 / (2 * deceleration)
-    return { label, reaction: speed, braking, total: speed + braking }
+    return { surface, label, reaction: speed, braking, total: speed + braking }
   })
 }

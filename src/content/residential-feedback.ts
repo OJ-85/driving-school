@@ -66,6 +66,7 @@ const crossingStrength = {
 export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Partial<Record<Area,string>>>>> = {
   sv: {
     'koivula-pedestrian': {'Muiden huomioiminen': crossingStrength.sv},
+    'koivula-pedestrian-dusk': {'Muiden huomioiminen': crossingStrength.sv},
     'koivula-stopped-at-crossing': {
       'Muiden huomioiminen': crossingStrength.sv,
       'Liikennetilanteiden ennakointi ja hallinta': 'Du stannade bredvid bilen som skymde sikten.',
@@ -84,6 +85,7 @@ export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Pa
   },
   en: {
     'koivula-pedestrian': {'Muiden huomioiminen': crossingStrength.en},
+    'koivula-pedestrian-dusk': {'Muiden huomioiminen': crossingStrength.en},
     'koivula-stopped-at-crossing': {
       'Muiden huomioiminen': crossingStrength.en,
       'Liikennetilanteiden ennakointi ja hallinta': 'You stopped beside the vehicle blocking your view.',
