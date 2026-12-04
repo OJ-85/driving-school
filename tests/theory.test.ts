@@ -9,6 +9,11 @@ import { theoryPassKey } from '../src/learning/theory-review'
 import { exerciseChoices } from '../src/view/exercises'
 
 describe('mixed theory practice',() => {
+  it('offers at least fifty risk questions with distinct playable recordings',()=>{
+    const clips=theoryBank.flatMap(q=>q.kind==='risk' ? [q.scene.clip] : [])
+    expect(new Set(clips).size).toBeGreaterThanOrEqual(50)
+    for (const id of clips) expect(hazardClips.some(clip=>clip.id===id)).toBe(true)
+  })
   it('dates reviewed citations and tracks every provision named on those questions',()=>{
     const seen=new Set<string>(), tracked=new Set<string>()
     for (const review of reviewRegister.reviews) {

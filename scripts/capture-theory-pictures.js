@@ -162,6 +162,20 @@ async root => {
     }
     // Still-image positions are relative to the beginning of each trimmed clip.
     const clipShots = new Map([
+      ['lane-and-surface-risks', [
+        ['kuva-oikealta-katve','asemakatu-oikealta-ohi',22],
+        ['kuva-oikealta-ohittanut','asemakatu-oikealta-ohi',142],
+        ['kuva-oikealta-vaihto','asemakatu-oikealta-ohi',414],
+        ['kuva-ulkokaista-peili','asemanaukio-ulkokaistan-auto',37-10],
+        ['kuva-ulkokaista-olkatarkistus','asemanaukio-ulkokaistan-auto',58-10],
+        ['kuva-ulkokaista-siirtyma','asemanaukio-ulkokaistan-auto',141-10],
+        ['kuva-ura-ennen-jarrua','soratie-uran-lahestyminen',965-943],
+        ['kuva-ura-tavoitevauhti','soratie-uran-lahestyminen',1044-943],
+        ['kuva-ura-oikeat-renkaat','soratie-uran-lahestyminen',1170-943],
+        ['kuva-saderisteys-oikea','koivukatu-sateessa-vasemmalta',92-53],
+        ['kuva-saderisteys-vasen','koivukatu-sateessa-vasemmalta',137-53],
+        ['kuva-saderisteys-ajolinja','koivukatu-sateessa-vasemmalta',211-53],
+      ]],
       ['visibility-crossings', [
         ['kuva-huuru-puhallus','koivukatu-huuruinen-lahto',66-20],
         ['kuva-huuru-liikkeella','koivukatu-huuruinen-lahto',127-20],
