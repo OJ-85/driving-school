@@ -1,0 +1,32 @@
+<svg width="256" height="256" viewBox="0 0 397.34901 397.34899" xmlns="http://www.w3.org/2000/svg">
+  <g transform="translate(-13.924,-13.924)">
+    <rect x="14.174" y="14.174" style="fill:#005eb8;stroke:#005eb8;stroke-width:0.5;stroke-miterlimit:10" width="396.849" height="396.849" />
+  </g>
+  <g transform="translate(-13.924,-13.924)">
+    <path style="fill:#ffffff" d="m 14.174,40.632 v 343.936 c 0,14.612 11.842,26.455 26.455,26.455 h 343.938 c 14.611,0 26.455,-11.843 26.455,-26.455 V 40.632 c 0,-14.613 -11.844,-26.458 -26.455,-26.458 H 40.629 c -14.612,0 -26.455,11.845 -26.455,26.458 z" />
+  </g>
+  <g transform="translate(-13.924,-13.924)">
+    <path style="fill:#005eb8" d="m 27.402,40.632 v 343.936 c 0,7.307 5.921,13.228 13.228,13.228 h 343.938 c 7.301,0 13.227,-5.921 13.227,-13.228 V 40.632 c 0,-7.307 -5.926,-13.23 -13.227,-13.23 H 40.629 c -7.306,-0.001 -13.227,5.923 -13.227,13.23 z" />
+  </g>
+  <g transform="translate(-13.924,-13.924)">
+    <rect x="53.856998" y="278.742" style="fill:#ffffff" width="119.06" height="66.142998" />
+  </g>
+  <g transform="translate(-13.924,-13.924)">
+    <rect x="252.283" y="278.742" style="fill:#ffffff" width="119.057" height="66.142998" />
+  </g>
+  <g transform="translate(-13.924,-13.924)">
+    <rect x="252.283" y="179.52499" style="fill:#ffffff" width="119.057" height="66.148003" />
+  </g>
+  <g transform="translate(-13.924,-13.924)">
+    <rect x="53.856998" y="179.52499" style="fill:#ffffff" width="119.06" height="66.148003" />
+  </g>
+  <g transform="translate(-13.924,-13.924)">
+    <rect x="53.856998" y="80.314003" style="fill:#ffffff" width="119.06" height="66.142998" />
+  </g>
+  <g transform="translate(-13.924,-13.924)">
+    <rect x="252.283" y="80.314003" style="fill:#ffffff" width="119.057" height="66.142998" />
+  </g>
+  <g transform="translate(-13.924,-13.924)">
+    <rect x="199.37199" y="53.859001" style="fill:#ffffff" width="26.455999" height="317.48001" />
+  </g>
+</svg>
