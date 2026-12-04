@@ -1547,6 +1547,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         const markings = signed ? laneChangeRoad.markings.filter(m => m.x <= 0 || m.z > startZ || m.z < endZ)
           .map(m => m.x === 0 && m.z < startZ && m.z > endZ ? {...m,width:0.25} : m) : laneChangeRoad.markings
         const stationStreet = makeWorld(state.zipper ? laneChangeRoad.zipper : {...laneChangeRoad,markings})
+        const oneWay = postedSign(signFace('E14.1',0.6,1.2))
+        oneWay.position.set(laneWidth+0.65,0,laneChange.spawn.z-20)
+        stationStreet.add(oneWay)
         if (state.zipper) {
           const sign = postedSign(signFace('E30',0.8,1.2))
           sign.position.set(laneWidth+0.65,0,zipperTaper.signZ)
