@@ -89,7 +89,7 @@
     },
     "fatigue": {
       "id": "peltotie-fatigue", "title": "Väsymys maantiellä",
-      "brief": "Ajat Peltotietä pitkän päivän päätteeksi. Tunnista väsymyksen merkit. Oikealla on P-merkillä osoitettu levähdyspaikka.",
+      "brief": "Ajat Peltotietä pitkän päivän päätteeksi. Tunnista väsymyksen merkit. Oikealla kuusen ja pöydän kuva osoittaa levähdysalueen. P-merkki näyttää pysäköintipaikan.",
       "solid": true, "distraction": { "kind": "fatigue", "afterSeconds": 1.5 },
       "traffic": [{ "kind": "lead", "z": -54, "speed": 14, "spread": 3 }, { "kind": "oncoming", "z": -180, "speed": 19, "spread": 6 }],
       "goals": { "Oman toiminnan hallinta": "Tunnistit väsymyksen ja pysäköit levähdyspaikalle." }
