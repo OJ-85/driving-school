@@ -9,6 +9,7 @@ import { lightsAt, lineZ } from '../src/sim/intersection'
 import { roadworks } from '../src/sim/roadworks'
 import { narrowStreet } from '../src/sim/narrow-street'
 import { ambulanceBody, ambulanceCleared } from '../src/sim/emergency-vehicle'
+import { attentionPhase } from '../src/sim/distraction'
 import { tramHalfLength } from '../src/content/tram-road'
 
 beforeAll(prepareCollisions)
@@ -32,6 +33,36 @@ describe('timed hazard recognition',() => {
     expect(ambulanceCleared(end.traffic[0],end.x)).toBe(true)
     expect(end.z).toBe(at.z)
     expect(end.events).toEqual([])
+  })
+  it('offers the phone cue before deferral and keeps the lead-car brake lights in view',() => {
+    const {before,at,end} = cueFrames('peltotie-puhelin')
+    if (before.world !== 'overtaking' || at.world !== 'overtaking' || end.world !== 'overtaking') throw Error('Expected Peltotie')
+    expect(attentionPhase(before.distraction!,before.tick)).toBe('waiting')
+    expect(attentionPhase(at.distraction!,at.tick)).toBe('offered')
+    expect(end.distraction!.deferredAt).toBeGreaterThan(at.tick)
+    expect(end.distraction!.deferredAt).toBeLessThan(at.hardBrake!.startTick)
+    expect(end.distraction!.awayTicks).toBe(0)
+    expect(end.z-end.lead.z).toBeGreaterThan(4.4)
+    expect([end.events,end.speed]).toEqual([[],0])
+  })
+  it('turns the view to the card before the lead car brakes and restores it after brake onset',() => {
+    const {before,at,end} = cueFrames('peltotie-kutsukortti')
+    if (before.world !== 'overtaking' || at.world !== 'overtaking' || end.world !== 'overtaking') throw Error('Expected Peltotie')
+    expect([before.gaze,at.gaze,end.gaze]).toEqual(['forward','right','forward'])
+    expect(at.distraction!.engagedAt).toBe(at.tick)
+    expect(at.hardBrake!.startTick).toBeGreaterThan(at.tick)
+    expect(end.distraction!.returnedAt).toBeGreaterThan(at.hardBrake!.startTick)
+    expect(end.distraction!.awayMetres).toBeGreaterThan(0)
+    expect(end.events).toEqual([{tick:at.tick,rule:'passenger'}])
+  })
+  it('shows the first fatigue symptoms before the signaled turn and parked rest stop',() => {
+    const {before,at,end} = cueFrames('peltotie-vireys')
+    if (before.world !== 'overtaking' || at.world !== 'overtaking' || end.world !== 'overtaking') throw Error('Expected Peltotie')
+    expect(attentionPhase(before.distraction!,before.tick)).toBe('waiting')
+    expect(attentionPhase(at.distraction!,at.tick)).toBe('tired')
+    expect(at.speed).toBeGreaterThan(0)
+    expect(end.distraction!.enteredAt).toBeGreaterThan(at.tick)
+    expect(end).toMatchObject({outcome:'finished',speed:0,gear:'P',events:[]})
   })
   it('dates the green-to-amber change before the driver brakes and stops behind the line',() => {
     const {before,at,end} = cueFrames('koivukatu-keltainen')

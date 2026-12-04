@@ -69,6 +69,30 @@
     "source": "Tieliikennelaki 729/2018, 4, 24 ja 48 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   },
   {
+    "id": "peltotie-puhelin", "title": "Viesti kesken ajon", "scenarioId": "peltotie-phone", "version": 2, "seed": 85,
+    "start": 60, "onset": 150, "deadline": 205,
+    "cue": "Seuraa näkymää tuulilasin läpi. Merkitse hetki, jolloin ilmoitus saapuneesta viestistä ilmestyy ohjaamoon.",
+    "runs": [{ "ticks": 40, "gas": true }, { "ticks": 171 }, { "ticks": 1, "attention": "defer" }, { "ticks": 43 }, { "ticks": 185, "brake": true }],
+    "explanation": "Kuljettaja jätti viestin odottamaan. Katse pysyi tiessä, ja edellä ajavan jarrutus näkyi suoraan tuulilasin läpi. Kuljettaja pysähtyi auton taakse.",
+    "source": "Tieliikennelaki 729/2018, 20 ja 98 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "peltotie-kutsukortti", "title": "Matkustajan kutsukortti", "scenarioId": "peltotie-passenger", "version": 2, "seed": 85,
+    "start": 100, "onset": 192, "deadline": 251,
+    "cue": "Matkustaja tarjoaa luettavaa. Merkitse hetki, jolloin kuljettaja kääntää katseensa pois tiestä lukemaan korttia.",
+    "runs": [{ "ticks": 40, "gas": true }, { "ticks": 151 }, { "ticks": 1, "attention": "engage" }, { "ticks": 73 }, { "ticks": 1, "attention": "return" }, { "ticks": 6 }, { "ticks": 168, "brake": true }],
+    "explanation": "Kortti vei katseen oikealle. Edellä ajava aloitti jarrutuksen kuljettajan vielä lukiessa. Pyydä matkustajaa näyttämään kortti vasta pysähdyksissä.",
+    "source": "Tieliikennelaki 729/2018, 3 ja 5 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "peltotie-vireys", "title": "Väsymys ennen levähdysaluetta", "scenarioId": "peltotie-fatigue", "version": 2, "seed": 85,
+    "start": 8, "onset": 90, "deadline": 157,
+    "cue": "Merkitse hetki, jolloin ohjaamon teksti kertoo silmäluomien painumisesta ja toistuvasta haukottelusta.",
+    "runs": [{ "ticks": 250 }, { "ticks": 20, "signal": "right" }, { "ticks": 5, "steer": 1 }, { "ticks": 70 }, { "ticks": 5, "steer": -1 }, { "ticks": 50 }, { "ticks": 91, "brake": true }, { "ticks": 1, "brake": true, "selectGear": "P" }],
+    "explanation": "Kuljettaja huomasi väsymyksen ennen levähdysaluetta. Hän näytti suuntamerkin, siirtyi sivuun ja pysäköi auton kokonaan pois ajoradalta.",
+    "source": "Tieliikennelaki 729/2018, 17 ja 48 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
     "id": "peltotie-jarrutus-1", "title": "Edellä ajavan jarruvalot",
     "scenarioId": "peltotie-sudden-stop", "version": 2, "seed": 85,
     "start": 140, "onset": 240, "deadline": 300,

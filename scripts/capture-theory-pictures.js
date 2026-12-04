@@ -157,10 +157,35 @@ async root => {
       }
       return routes.reduce((count,[,shots])=>count+shots.length,0)
     }
-    const wildlifeBatch = examBatch === 'wildlife'
-    const ambulanceBatch = examBatch === 'ambulance'
-    const selected = wildlifeBatch || ambulanceBatch ? [] : railwayBatch ? [['koivula-railway-clear',55],['koivula-railway-clear',642,524]]
-      : examBatch === null ? shots : examShots.slice(Number(examBatch)*10,Number(examBatch)*10+10)
+    // Still-image positions are relative to the beginning of each trimmed clip.
+    const clipShots = new Map([
+      ['ambulance', [
+        ['kuva-koivukatu-ambulanssi-vasen','koivukatu-ambulanssi',192-80],
+        ['kuva-koivukatu-ambulanssi-edessa','koivukatu-ambulanssi',247-80],
+        ['kuva-koivukatu-ambulanssi-oikea','koivukatu-ambulanssi',293-80],
+      ]],
+      ['wildlife', [
+        ['kuva-metsatie-hirvi-piennar','metsatie-hirvi-1',218-140], ['kuva-metsatie-hirvi-edessa','metsatie-hirvi-1',345-140],
+        ['kuva-metsatie-peura-vasen','metsatie-peura',205-168], ['kuva-metsatie-peura-kaista','metsatie-peura',321-168],
+        ['kuva-metsatie-poro-tiella','metsatie-poro',260-170], ['kuva-metsatie-poro-vastakaista','metsatie-poro',515-170],
+      ]],
+      ['railway', [['kuva-ratatie-vaunut','ratatie-vaunut',670-515]]],
+      ['attention', [
+        ['kuva-peltotie-puhelin-viesti','peltotie-puhelin',178-60],
+        ['kuva-peltotie-puhelin-pysahdys','peltotie-puhelin',440-60],
+        ['kuva-peltotie-kortti-lukeminen','peltotie-kutsukortti',228-100],
+        ['kuva-peltotie-kortti-tarjous','peltotie-kutsukortti',166-100],
+        ['kuva-peltotie-vireys-oire','peltotie-vireys',130-8],
+        ['kuva-peltotie-vireys-tauko','peltotie-vireys',492-8],
+      ]],
+      [null, [
+        ['kuva-koulu','koulukatu-1',220], ['kuva-risteys','koivukatu-1',128],
+        ['kuva-piennar','metsatie-1',735-420],
+      ]],
+    ])
+    const originals = clipShots.get(examBatch) ?? []
+    const selected = railwayBatch ? [['koivula-railway-clear',55],['koivula-railway-clear',642,524]]
+      : examBatch === null ? shots : originals.length ? [] : examShots.slice(Number(examBatch)*10,Number(examBatch)*10+10)
     for (const [id,ticks,brakeFrom] of selected) {
       await startDrive(id)
       await page.keyboard.down('ArrowUp')
@@ -173,24 +198,11 @@ async root => {
       }
       await saveFrame(id,ticks)
     }
-    if (examBatch !== null && !railwayBatch && !wildlifeBatch && !ambulanceBatch) return selected.length
-    // Replay stills use positions relative to the beginning of each trimmed clip.
+    if (!originals.length) return selected.length
     await page.goto(root.url())
     await page.waitForFunction(() => !document.documentElement.hasAttribute('data-startup'),null,{polling:25})
     await page.addStyleTag({content:'body.clips-open .viewport{width:800px;height:600px;min-height:0}'})
     await page.locator('#open-clips').evaluate(node => node.click())
-    const originals = ambulanceBatch ? [
-      ['kuva-koivukatu-ambulanssi-vasen','koivukatu-ambulanssi',192-80],
-      ['kuva-koivukatu-ambulanssi-edessa','koivukatu-ambulanssi',247-80],
-      ['kuva-koivukatu-ambulanssi-oikea','koivukatu-ambulanssi',293-80],
-    ] : wildlifeBatch ? [
-      ['kuva-metsatie-hirvi-piennar','metsatie-hirvi-1',218-140], ['kuva-metsatie-hirvi-edessa','metsatie-hirvi-1',345-140],
-      ['kuva-metsatie-peura-vasen','metsatie-peura',205-168], ['kuva-metsatie-peura-kaista','metsatie-peura',321-168],
-      ['kuva-metsatie-poro-tiella','metsatie-poro',260-170], ['kuva-metsatie-poro-vastakaista','metsatie-poro',515-170],
-    ] : railwayBatch ? [['kuva-ratatie-vaunut','ratatie-vaunut',670-515]] : [
-      ['kuva-koulu','koulukatu-1',220], ['kuva-risteys','koivukatu-1',128],
-      ['kuva-piennar','metsatie-1',735-420],
-    ]
     for (const [id,clipId,frame] of originals) {
       await page.locator('#clip-select').selectOption(clipId)
       await page.waitForFunction(() => !document.getElementById('clip-start').disabled,null,{polling:25})

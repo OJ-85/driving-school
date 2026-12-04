@@ -834,7 +834,7 @@ function instruments(frame: Session) {
       discPanel.hidden = false
     }
   } else discPanel.hidden = true
-  const showAttention = mode==='drive' || (mode==='replay' && review.camera==='driver')
+  const showAttention = clips.active || theory.active || mode==='drive' || (mode==='replay' && review.camera==='driver')
   attentionPanel.render(showAttention && frame.world==='overtaking' ? frame.distraction : undefined,frame.tick,mode==='drive')
   const inspecting = frame.world === 'course' && frame.drill === 'inspection'
   cabinCheck.renderExit(mode==='drive' || mode==='replay'?frame:undefined,mode!=='drive')

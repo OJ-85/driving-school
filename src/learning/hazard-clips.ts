@@ -15,7 +15,11 @@ export function clipFrames(clip: HazardClip) {
     if (look !== 0 && look !== 1 && look !== -1 || !Number.isSafeInteger(ticks) || ticks < 1) throw Error('Virheellinen klipin syöte.')
     const signal = 'signal' in controls ? controls.signal : undefined
     if (signal !== undefined && signal !== 'left' && signal !== 'right' && signal !== 'off') throw Error('Virheellinen klipin suuntamerkki.')
-    const input: Input = {...neutral,...controls,look,signal}
+    const attention = 'attention' in controls ? controls.attention : undefined
+    if (attention !== undefined && attention !== 'defer' && attention !== 'engage' && attention !== 'return') throw Error('Virheellinen klipin huomiovalinta.')
+    const gear = 'selectGear' in controls ? controls.selectGear : undefined
+    if (gear !== undefined && gear !== 'P' && gear !== 'R' && gear !== 'N' && gear !== 'D') throw Error('Virheellinen klipin vaihde.')
+    const input: Input = {...neutral,...controls,look,signal,attention,selectGear:gear}
     for (let i=0; i<ticks; i++) record.inputs.push(input)
   }
   const frames = reconstruct(record)
