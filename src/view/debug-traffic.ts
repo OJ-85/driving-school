@@ -108,6 +108,7 @@ export function debugTraffic(s: Session) {
       break
     case 'lane-change':
       car('Viereisen kaistan auto', s.trafficX, s.trafficZ, 0, -1, s.trafficSpeed, s.trafficBraking)
+      if (s.rearAmbulance) car('Ambulanssi hälytysajossa',s.rearAmbulance.x,s.rearAmbulance.z,0,-1,s.rearAmbulance.speed,s.rearAmbulance.braking)
       if (s.zipper) car('Tilaa jättävä auto', s.trafficX, s.zipper.followerZ, 0, -1, s.zipper.followerSpeed,false,s.zipper.followerSpeed < s.zipper.cruise)
       break
     case 'departure': car('Takaa tuleva', s.trafficX, s.trafficZ, 0, -1, s.trafficSpeed, s.trafficBraking); break

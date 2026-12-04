@@ -1,6 +1,7 @@
 import laneChange from '../content/lane-change.json'
 import { laneChangeRoad, type FileVariant } from '../content/road-scenarios'
 import { pavementContact as intersectsStrips, roadUserContact } from './collisions'
+import { advanceRearAmbulance, type RearAmbulance } from './emergency-vehicle'
 import { gazeTarget } from './observation'
 import { HZ, indicators, moveVehicle, steerToLane, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
@@ -12,6 +13,7 @@ export interface LaneChangeState extends DriveFrame, Vehicle, Indicators {
   scenarioId:string
   target:Side
   zipper?:{ followerZ:number, followerSpeed:number, cruise:number }
+  rearAmbulance?:RearAmbulance
   busLane?:true
   phase:'approach' | 'changing' | 'settled'
   signalSince:number | null
@@ -32,6 +34,11 @@ const {startZ,endZ} = busLaneSection
 const inReservedLane = intersectsStrips([{x:laneChange.map.laneWidth/2,z:(startZ+endZ)/2,
   width:laneChange.map.laneWidth,length:startZ-endZ,heading:0}])
 
+export function laneChangeFinish(s: Pick<LaneChangeState,'rearAmbulance'|'busLane'>) {
+  if (s.rearAmbulance) return laneChange.scenarios.rearAmbulance.rearAmbulance.finishZ
+  return s.busLane ? busLaneSection.finishZ : laneChange.triggers.finishZ
+}
+
 export function busLaneStage(s:LaneChangeState) {
   const halfZ = 2.2*Math.abs(Math.cos(s.heading)) + 0.9*Math.abs(Math.sin(s.heading))
   if (s.z-halfZ > startZ) return 'before'
@@ -47,6 +54,8 @@ export function startLaneChange(seed: number, variant: FileVariant<typeof laneCh
     tick:0,target,phase:'approach',gaze:'forward',signal:'off',cancellationArmed:false,signalSince:null,mirrorTick:null,shoulderTick:null,
     trafficX,trafficZ:actor.z+sample*actor.spawnSpread,trafficSpeed:actor.speed,trafficCruise:actor.speed,trafficBraking:false,
     events:[],eventTick:null,outcome:'driving',
+    ...('rearAmbulance' in variant && {rearAmbulance:{x:-trafficX,z:variant.rearAmbulance.z,speed:variant.rearAmbulance.speed,
+      cruise:variant.rearAmbulance.speed,braking:false,passedAt:null}}),
     ...('taper' in variant && {zipper:{followerZ:follower.z+sample*follower.spawnSpread,followerSpeed:follower.speed,cruise:follower.speed}}),...('busLane' in variant && {busLane:true as const})}
 }
 
@@ -114,18 +123,22 @@ export function stepLaneChange(prev: LaneChangeState, input: Input): LaneChangeS
     if (adjacent && prev.phase !== 'settled' && gap >= 0 && gap < 0.8*followerSpeed) record('slot')
     if (adjacent && frontGap >= 0 && frontGap < car.speed*0.8) record('front')
   }
+  const ambulance = prev.rearAmbulance && advanceRearAmbulance(prev.rearAmbulance,car,halfX,halfZ,tick)
+  if (ambulance?.braking) record('ambulanceBraked')
   let outcome: LaneChangeState['outcome'] = 'driving'
   if (prev.busLane && inReservedLane(car)) record('reserved')
-  if (roadUserContact(car,prev.trafficX,trafficZ,'car',2) ||
+  if (ambulance && roadUserContact(car,ambulance.x,ambulance.z,'ambulance',2)) { record('ambulanceContact'); outcome = 'collision' }
+  else if (roadUserContact(car,prev.trafficX,trafficZ,'car',2) ||
       (zipper && roadUserContact(car,prev.trafficX,zipper.followerZ,'car',2))) { record('contact'); outcome = 'collision' }
   else if ((zipper ? hitsTaperKerb : hitsKerb)(car)) { record('kerb'); outcome = 'collision' }
   else if (car.z+halfZ >= laneChange.map.southZ || (!prev.busLane && phase === 'settled' && car.x*direction < 0)) {
     record('missed'); outcome = 'off-route'
-  } else if (car.z <= (prev.busLane ? busLaneSection.finishZ : laneChange.triggers.finishZ)) {
-    if (prev.busLane && events.some(event => event.rule === 'reserved')) outcome = 'off-route'
+  } else if (car.z <= laneChangeFinish(prev)) {
+    if (ambulance && ambulance.passedAt === null) { record('noPass'); outcome = 'off-route' }
+    else if (prev.busLane && events.some(event => event.rule === 'reserved')) outcome = 'off-route'
     else if (inTarget || (prev.busLane && phase === 'settled' && car.x >= halfX && Math.abs(car.heading) < 0.10)) outcome = 'finished'
     else { record('missed'); outcome = 'off-route' }
   } else if (tick >= laneChange.triggers.timeLimitSeconds*HZ) outcome = 'timeout'
   return {...prev,...car,...lights,tick,gaze,phase,signalSince,mirrorTick,shoulderTick,trafficZ,trafficSpeed,trafficBraking,
-    ...(zipper && {zipper}),outcome,events,eventTick:events[0]?.tick ?? null}
+    ...(ambulance && {rearAmbulance:ambulance}),...(zipper && {zipper}),outcome,events,eventTick:events[0]?.tick ?? null}
 }

@@ -11,8 +11,8 @@ import { visibleOncoming } from '../sim/exam-route'
 import { HZ } from '../sim/vehicle'
 
 export function sirenLevels(state?: Session) {
-  if (state?.world !== 'street') return
-  const actor = state.traffic.find(a => a.ambulance)
+  if (state?.world !== 'street' && state?.world !== 'lane-change') return
+  const actor = state.world === 'street' ? state.traffic.find(a => a.ambulance) : state.rearAmbulance
   if (!actor) return
   const dx = actor.x-state.x, dz = actor.z-state.z, distance = Math.hypot(dx,dz)
   if (distance >= 100) return

@@ -4,6 +4,10 @@ const drive = {
   driveId:'koivula-emergency-crossing',
   driveGoal:'Paikanna ambulanssi ja anna sen ylittää Koivukatu joutumatta jarruttamaan.',
 }
+const behind = {
+  driveId:'koivula-emergency-behind',
+  driveGoal:'Paikanna takaa tuleva ambulanssi peilistä ja tee sille tilaa turvallisella kaistanvaihdolla.',
+}
 const reading = {
   title:'Liikenneturva · Hälytysajoneuvon kohtaaminen',
   url:'https://www.liikenneturva.fi/ajankohtaista/hatavilkun-kaytto/',
@@ -29,13 +33,13 @@ export const emergencyQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
     correct:1, explanation:'Pelastustehtävä voi edellyttää punaisen valon ohittamista erityistä varovaisuutta noudattaen. Oma vihreä valosi ei poista velvollisuutta antaa hälytysajoneuvolle tilaa.',
   },
   {
-    ...drive, kind:'text', id:'halytys-suuntamerkki', section:'10 ja 48 §', reading,
+    ...behind, kind:'text', id:'halytys-suuntamerkki', section:'10 ja 48 §', reading,
     prompt:'Ambulanssi lähestyy takaasi hälytysajossa. Voit tehdä sille tilaa kääntymällä turvallisesti oikealle sivutielle. Miten kerrot aikeestasi?',
     choices:['Näytän oikeaa suuntamerkkiä hyvissä ajoin.','Pidän molemmat vilkut päällä koko käännöksen ajan.','Näytän vasenta suuntamerkkiä ohituskehotuksena.'],
     correct:0, explanation:'Oikea suuntamerkki kertoo takana ajavalle, minne olet siirtymässä. Tarkista ennen käännöstä myös oikealla liikkuvat.',
   },
   {
-    ...drive, kind:'text', id:'halytys-hatavaroitus', section:'51 §', reading,
+    ...behind, kind:'text', id:'halytys-hatavaroitus', section:'51 §', reading,
     prompt:'Ajat jonossa. Takaa lähestyy hälytysajoneuvo ja jono hidastuu yllättäen. Saatko varoittaa välittömästä vaarasta hätävilkuilla autosi vielä liikkuessa?',
     choices:['Vain jos moottori sammuu.','Saan, kun varoitan muita tienkäyttäjiä välittömästä vaarasta.','Vasta sitten, kun auto on täysin pysähtynyt.'],
     correct:1, explanation:'Myös liikkuvan auton hätävilkkuja saa käyttää välittömästä vaarasta varoittamiseen. Pidä samalla riittävä väli edellä ajavaan.',
@@ -47,7 +51,7 @@ export const emergencyQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
     correct:2, explanation:'Samalle tehtävälle voi tulla useita ajoneuvoja. Arvioi seuraavankin ajoneuvon reitti ennen kuin siirryt takaisin liikenteeseen.',
   },
   {
-    ...drive, kind:'text', id:'halytys-pysahdyspaikka', section:'5 ja 10 §', reading,
+    ...behind, kind:'text', id:'halytys-pysahdyspaikka', section:'5 ja 10 §', reading,
     prompt:'Näet peilissä hälytysajossa olevan ambulanssin. Jarrutus juuri nyt jättäisi autosi keskelle kapeaa alikulkua. Edessä on vapaata tilaa. Miten teet tilaa?',
     choices:['Sovitan nopeuden ja siirryn ennakoitavasti sivuun kohdassa, jossa ohittamiseen jää tilaa.','Pysähdyn heti alikulun kapeimpaan kohtaan.','Kiihdytän, kunnes ambulanssi ei enää näy peilissä.'],
     correct:0, explanation:'Valitse paikka, jossa ambulanssin reitti jää avoimeksi. Äkillinen jarrutus voi vaarantaa takana tulevat ja pysähtyminen kavennukseen voi tukkia tien.',

@@ -23,6 +23,13 @@
     "signalLeadSeconds": 0.5
   },
   "scenarios": {
+    "rearAmbulance": {
+      "id":"koivula-emergency-behind", "title":"Hälytysajoneuvo takana", "targetLane":"right",
+      "brief":"Ajat Asemakadun vasenta kaistaa. Takaa lähestyy ambulanssi hälytysajossa. Katso taustapeiliin ja tarkista oikean kaistan liikenne. Valitse turvallinen väli, näytä vilkkua ja anna ambulanssin ohittaa vasemmalta.",
+      "rearAmbulance":{"z":123,"speed":16,"finishZ":-119},
+      "traffic":[{"kind":"car","z":39.8,"speed":10.2,"spawnSpread":0.8}],
+      "goals":{"Muiden huomioiminen":"Jätit ambulanssille vapaan kaistan ja annoit viereisen auton jatkaa esteettä.","Liikennetilanteiden ennakointi ja hallinta":"Tarkistit oikean sivupeilin ja katveen ennen siirtymistä.","Ajoneuvon käsittely":"Suoristit auton oikealle kaistalle ohituksen ajaksi."}
+    },
     "zipper": {
       "id":"koivula-zipper","title":"Vetoketju Asemakadulla",
       "brief":"Asemakadun kaksi kaistaa yhdistyvät E30-merkin jälkeen. Vasemmalla kulkee kaksi autoa. Anna ensimmäisen mennä ja sovita nopeutesi niin, että pääset sen taakse ennen toista autoa.",
@@ -80,6 +87,18 @@
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "sourceChecked": "2026-12-03",
   "rules": {
+    "ambulanceBraked": {
+      "title":"Takaa lähestyvä ambulanssi joutui hidastamaan","tip":"Tarkkaile taustapeiliä ja oikean kaistan liikennettä ajoissa. Siirry oikealle turvalliseen väliin, jotta vasen kaista vapautuu.",
+      "area":"Muiden huomioiminen","severity":"vakava virhe","section":"10 §"
+    },
+    "ambulanceContact": {
+      "title":"Osuma ohittavaan ambulanssiin","tip":"Pidä ajolinja vakaana ja jätä tilaa koko ambulanssille, myös sen takaosalle.",
+      "area":"Muiden huomioiminen","severity":"vaaratilanne","section":"10 ja 35 §"
+    },
+    "noPass": {
+      "title":"Ambulanssi ei päässyt ohitse","tip":"Anna ambulanssin ohittaa. Valitse nopeus ja ajolinja niin, että se pääsee etenemään esteettä.",
+      "area":"Muiden huomioiminen","severity":"virhe","section":"10 §"
+    },
     "slot": {
       "title":"Takimmaiselle autolle jäi liian vähän tilaa","tip":"Tarkista myös välin takaosa peilistä ja katveesta ennen kuin liityt jonoon.",
       "area":"Muiden huomioiminen","severity":"virhe","section":"20 ja 35 § sekä liite 3.5, E30"

@@ -23,7 +23,7 @@ import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
 import { overtaking } from '../sim/overtaking'
 import { ruralEntry } from '../sim/rural-entry'
-import { busLaneSection, laneChange, zipperTaper } from '../sim/lane-change'
+import { busLaneSection, laneChange, laneChangeFinish, zipperTaper } from '../sim/lane-change'
 import { protectedTurnLights } from '../sim/traffic-lights'
 import { schoolZone, childrenAt } from '../sim/school-zone'
 import { roundabout, circulatingPose } from '../sim/roundabout-road'
@@ -1104,8 +1104,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let curbStreet: T.Group | undefined
   const parkingScenes = new Map<string,T.Group>()
   let busStopWorld: ReturnType<typeof busStopScene> | undefined
-  type StationLayout = 'zipper'|'bus'|'standard'
-  const stationLayout = (state: {zipper?:unknown,busLane?:true}): StationLayout => state.zipper ? 'zipper' : state.busLane ? 'bus' : 'standard'
+  type StationLayout = 'zipper'|'bus'|'ambulance'|'standard'
+  const stationLayout = (state: {zipper?:unknown,busLane?:true,rearAmbulance?:unknown}): StationLayout => state.zipper ? 'zipper' : state.busLane ? 'bus' : state.rearAmbulance ? 'ambulance' : 'standard'
   let worksWorld:ReturnType<typeof roadworksScenery> | undefined
   let railwayWorld:ReturnType<typeof railwayScenery> | undefined
   const stationStreets = new Map<StationLayout,T.Group>()
@@ -1176,6 +1176,13 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     model.position.set(x, 0, z)
   }
   let ambulance: ReturnType<typeof ambulanceModel> | undefined
+  function showAmbulance(x:number,z:number,rotation:number,tick:number) {
+    if (!ambulance) { ambulance = ambulanceModel(); scene.add(ambulance.group) }
+    ambulance.group.visible = true
+    ambulance.group.position.set(x,0,z)
+    ambulance.group.rotation.y = rotation
+    ambulance.flash(tick)
+  }
   let tramway: ReturnType<typeof tramScene> | undefined
   const signs = new Map<string, T.Group>()
   const signals = new Map<'circle' | 'arrow', ReturnType<typeof signalJunction>>()
@@ -1333,11 +1340,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     } else if (state.world === 'street') {
       for (const [i, actor] of state.traffic.entries()) {
         if (actor.ambulance) {
-          if (!ambulance) { ambulance = ambulanceModel(); scene.add(ambulance.group) }
-          ambulance.group.visible = true
-          ambulance.group.position.set(actor.x,0,actor.z)
-          ambulance.group.rotation.y = -actor.direction*Math.PI/2
-          ambulance.flash(state.tick)
+          showAmbulance(actor.x,actor.z,-actor.direction*Math.PI/2,state.tick)
         } else showCar(actor.slot ?? i, actor.x, actor.z, -actor.direction * Math.PI / 2)
       }
       if (state.tram) {
@@ -1570,13 +1573,14 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
           for (let z=startZ-4; z>endZ+3; z-=24)
             roadLabel(stationStreet,'BUS',laneWidth/2,0.035,z,2.3,4,null).rotation.x = -Math.PI/2
         }
-        const finishZ = signed ? busLaneSection.finishZ : laneChange.triggers.finishZ
+        const finishZ = laneChangeFinish(state)
         for (const side of [-1,1]) box(stationStreet,0x378465,side*(state.zipper && side > 0 ? 0.45 : laneWidth+0.45),0.7,finishZ,0.2,1.4,0.2)
         drawSpeedSigns(stationStreet,[{x:laneChange.map.laneWidth+0.6,z:state.zipper ? laneChange.spawn.z+6 : laneChange.spawn.z-12,limit:laneChange.map.limit}])
         stationStreets.set(layout,stationStreet)
         scene.add(stationStreet)
       }
       showCar(0,state.trafficX,state.trafficZ,0)
+      if (state.rearAmbulance) showAmbulance(state.rearAmbulance.x,state.rearAmbulance.z,0,state.tick)
       if (state.zipper) showCar(1,state.trafficX,state.zipper.followerZ,0)
     } else if (state.world === 'departure') {
       if (!curbStreet) {

@@ -28,6 +28,11 @@ export function readLaneChangeRoad(file: typeof laneChange) {
     for (const sign of [-1,1]) markings.push({x:start.x+sign*0.25,z:z-1.05,width:0.18,length:1.04,heading:-sign*0.52})
   }
   for (const variant of Object.values(file.scenarios)) {
+    if ('rearAmbulance' in variant) {
+      const {z,speed,finishZ} = variant.rearAmbulance
+      requireField(variant.targetLane === 'right' && z > spawn.z+5.05 && z+2.85 < southZ &&
+        Number.isFinite(speed) && speed > spawn.speed && finishZ < spawn.z && finishZ > northZ+2.2,variant.id+'.rearAmbulance')
+    }
     if ('busLane' in variant) {
       const {startZ,endZ,finishZ} = variant.busLane
       requireField(variant.targetLane === 'left' && spawn.z-2.2 > startZ && startZ > endZ &&
