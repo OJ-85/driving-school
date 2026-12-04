@@ -65,7 +65,7 @@ export function wildlifeModel(species: Species) {
   return {group,update(animal:Wildlife,tick:number) {
     group.position.set(animal.x,0,animal.z)
     const stride = animal.startedAt !== null && Math.abs(animal.x-path.endX)>0.001
-      ? Math.sin((tick-animal.startedAt+1)/HZ*path.speed*5) : 0
+      ? Math.sin((tick-animal.startedAt+1)/HZ*(animal.authoredMotion?.speed ?? path.speed)*5) : 0
     body.position.y = Math.abs(stride)*(species === 'deer' ? 0.09 : 0.025)
     for (const {hip,phase} of legs) hip.rotation.z = phase*stride*0.32
   }}

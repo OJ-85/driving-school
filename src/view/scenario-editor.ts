@@ -3,6 +3,7 @@ import junctions from '../content/junctions.json'
 import roundabout from '../content/roundabout.json'
 import { densityNames } from '../sim/junction-flow'
 import { cycleTurnDraft, leftTurnDraft, turnCarLength, turnLimits } from '../content/authored-turns'
+import { nightDraft, nightFieldLimits } from '../content/authored-night'
 import { sharedStreetDraft, streetUserLimits } from '../content/authored-shared-street'
 import { lightLabels } from '../sim/traffic-lights'
 
@@ -35,7 +36,12 @@ export function createScenarioEditor(preview: (draft: AuthoredScenario) => void)
     templateGroup('Puistoympyrä', (['first','standard','third'] as const).map(roundaboutDraft)),
     templateGroup('Kääntyminen Lehmustielle', [
       cycleTurnDraft('standard'),cycleTurnDraft('scooter'),leftTurnDraft('standard'),leftTurnDraft('protected')]),
+    templateGroup('Metsätie', (['meeting','moose','deer','reindeer'] as const).map(nightDraft)),
     templateGroup('Piha-, kävely- ja pyöräkadut', (['home','walk','cycle'] as const).map(sharedStreetDraft)))
+  for (const [name,[min,max]] of Object.entries(nightFieldLimits)) {
+    field(name).setAttribute('min',String(min))
+    field(name).setAttribute('max',String(max))
+  }
   field('entryGapM').setAttribute('max', String(maxEntryGapM))
   field('circulatingKmh').setAttribute('max', String(roundabout.map.limit))
   field('riderDistanceM').setAttribute('max',String(turnLimits.riderDistance))

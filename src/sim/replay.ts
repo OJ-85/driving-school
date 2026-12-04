@@ -37,7 +37,7 @@ import { schoolZone, startSchool, stepSchool, type SchoolState } from './school-
 import { examFile } from '../content/exam-scenarios'
 import { startRoad, stepRoad, type RouteState } from './exam-route'
 
-import { startNight, stepNight, nightRoad, type NightState } from './night-road'
+import { startAuthoredNight, startNight, stepNight, nightRoad, type NightState } from './night-road'
 
 export type Session = State | PracticeState | DepartureState | LaneChangeState | SharedStreetState | RoadworksState | RailwayState | BusStopState | ParkingState | MotorwayState | RuralEntryState | OvertakingState | SignpostedState | RuralTourState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState | NightState
 function defaultSeed(id: string) {
@@ -138,7 +138,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
   authored?: AuthoredScenario
   assists?: AssistSettings
   entryKmh?: EntrySpeed
@@ -179,11 +179,12 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
 }
 
 export function needsCollisionEngine(version: Recording['version']) {
-  return version !== 1 && version !== 11
+  return version !== 1 && version !== 11 && version !== 20
 }
 
 function authoredHeader(draft: AuthoredScenario): Pick<Recording,'version'|'scenarioId'|'seed'> {
   switch (draft.kind) {
+    case 'night-road': return {version:20,scenarioId:nightRoad.scenarios[draft.template].id,seed:nightRoad.seed}
     case 'shared-street': {
       const file = steeredFiles['shared-street']
       return {version:19, scenarioId:file.scenarios[draft.template].id, seed:file.seed}
@@ -202,7 +203,7 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 19
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 20
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown}) {
@@ -213,6 +214,7 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
     if (record.version !== header.version || record.scenarioId !== header.scenarioId || (draft.kind !== 'crosswalk' && record.seed !== header.seed) ||
       record.trafficDensity !== undefined || record.entryKmh !== undefined || record.assists !== undefined)
       throw Error('Skenaarioeditorin tallenne ei vastaa harjoitusta.')
+    if (draft.kind === 'night-road') return startAuthoredNight(draft,record.seed)
     if (draft.kind === 'shared-street') return {...startSharedStreet(record.seed, authoredStreetVariant(draft)), speed:draft.carKmh / 3.6}
     if (draft.kind === 'cycle-turn') return {...startCycleTurn(record.seed,authoredRiderVariant(draft)),speed:draft.carKmh / 3.6}
     if (draft.kind === 'left-turn') return {...startLeftTurn(record.seed,authoredOncomingVariant(draft)),speed:draft.carKmh / 3.6}

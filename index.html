@@ -566,6 +566,12 @@
           <label>Auton lähtönopeus (km/h)<input type="number" name="carKmh" min="0" max="50" step="any" required></label>
           <label>Jalankulkijan nopeus (m/s)<input type="number" name="walkerSpeed" min="0.1" max="5" step="any" required></label>
           <label>Jalankulkijan etäisyys reunakivestä (m)<input type="number" name="pavementOffset" min="0" max="2" step="any" required></label>
+          <label hidden>Vastaantulijan lähtöetäisyys omasta autosta (m)<input type="number" name="oncomingDistanceM" step="any" required disabled></label>
+          <label hidden>Vastaantulijan nopeus (km/h)<input type="number" name="oncomingKmh" step="any" required disabled></label>
+          <label hidden>Jalankulkijan lähtöetäisyys omasta autosta (m)<input type="number" name="walkerDistanceM" step="any" required disabled></label>
+          <label hidden>Eläimen lähtöetäisyys tietä pitkin (m)<input type="number" name="animalDistanceM" step="any" required disabled></label>
+          <label hidden>Eläimen nopeus tien yli (m/s)<input type="number" name="animalSpeed" step="any" required disabled></label>
+          <label hidden>Auton etäisyys ylityspaikasta, kun eläin lähtee liikkeelle (m)<input type="number" name="triggerDistanceM" step="any" required disabled></label>
           <label hidden>Kadun käyttäjän tavoitenopeus (km/h)<input type="number" name="streetUserKmh" step="any" required disabled></label>
           <label hidden>Kadun käyttäjän lähtöpaikka alkumerkistä eteenpäin (m)<input type="number" name="distancePastSignM" min="0" step="any" required disabled></label>
           <label hidden>Liikenteen siemen<input type="number" name="seed" min="0" max="4294967295" step="1" required disabled></label>
