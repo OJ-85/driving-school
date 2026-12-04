@@ -146,7 +146,7 @@
   },
   "source": "Tieliikennelaki 729/2018, 27 §",
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
-  "checked": "2026-12-02",
+  "checked": "2026-12-04",
   "rules": {
     "mist": {
       "title": "Ajoit lasien ollessa huurussa",
@@ -154,7 +154,7 @@
       "severity": "virhe",
       "area": "Liikennetilanteiden ennakointi ja hallinta",
       "section": "5 § · näkyvyys, harjoituksen arviointiperuste",
-      "checked": "2026-12-03"
+      "checked": "2026-12-04"
     },
     "pass": {
       "title": "Pysähtynyt auto ohitettiin pysähtymättä",

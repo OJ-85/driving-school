@@ -43,6 +43,11 @@ async root => {
         const title=await page.locator('#feedback-title').innerText()
         if (late ? !(await page.locator('#rule-events').textContent()).includes('Osuma jalankulkijaan') :
           title !== 'Turvallinen suojatien ohitus') throw Error('Unexpected outcome on '+season+': '+title)
+        if(late) {
+          const impact=page.locator('#rule-events li').filter({hasText:'Osuma jalankulkijaan'})
+          if(!(await impact.locator('a').textContent()).includes('27 §, 1 mom.') || !await impact.locator('time').getAttribute('datetime'))
+            throw Error('Missing reviewed crossing citation')
+        }
         await page.locator('#review').evaluate(node=>node.click())
         const choices=page.locator('#observations')
         const find=label=>choices.locator('option').filter({hasText:label}).getAttribute('value')

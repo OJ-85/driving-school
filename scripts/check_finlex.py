@@ -1,4 +1,4 @@
-"""Check the Finnish provisions used by reviewed theory questions against Finlex."""
+"""Check the Finnish provisions used by reviewed theory questions and driving rules against Finlex."""
 import argparse
 import gzip
 import hashlib
@@ -90,7 +90,8 @@ def source_hashes(references, download=fetch):
 def compare(register, actual):
     changed = [key for key, expected in register["provisions"].items() if actual[key] != expected]
     for key in changed:
-        affected = [question for review in register["reviews"] for question, refs in review["questions"].items() if key in refs]
+        affected = [item for review in register["reviews"] for kind in ("questions", "rules")
+                    for item, refs in review.get(kind, {}).items() if key in refs]
         status = "Current SHA-256: " + actual[key] if actual[key] else "Provision missing from this edition"
         print(f"Review {key}: {', '.join(affected)}\n  {status}")
     return changed

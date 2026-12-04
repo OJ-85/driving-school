@@ -93,21 +93,24 @@
       "tip": "Tarkista kadun alkamista osoittava merkki ja hidasta ennen sen kohtaa.",
       "severity": "virhe",
       "area": "Liikennetilanteiden ennakointi ja hallinta",
-      "section": "43 ja 44 § sekä liite 3.3, C32"
+      "section": "43 ja 44 § sekä liite 3.3, C32",
+      "sections": {"E24":"43 §", "E26":"44 §", "C32":"Liite 3.3, C32"}
     },
     "pace": {
       "title": "Ajonopeus ei vastannut kävelyvauhtia",
       "tip": "Hidasta kävelyvauhtiin ja jätä tilaa myös jalankulkijan seuraavalle askeleelle.",
       "severity": "virhe",
       "area": "Liikennetilanteiden ennakointi ja hallinta",
-      "section": "43 ja 44 § sekä harjoituksen kävelyvauhdin arviointiperuste"
+      "section": "43 ja 44 § sekä harjoituksen kävelyvauhdin arviointiperuste",
+      "sections": {"E24":"43 § sekä harjoituksen kävelyvauhdin arviointiperuste", "E26":"44 § sekä harjoituksen kävelyvauhdin arviointiperuste"}
     },
     "blocked": {
       "title": "Jalankulkija joutui pysähtymään",
       "tip": "Odota ennen jalankulkijan ajolinjaa niin, että hän voi jatkaa kävelyään.",
       "severity": "vakava virhe",
       "area": "Muiden huomioiminen",
-      "section": "43 ja 44 §"
+      "section": "43 ja 44 §",
+      "sections": {"E24":"43 §", "E26":"44 §"}
     },
     "cyclePace": {
       "title": "Pyöräilijän hidastumiseen jäi reagoimatta",

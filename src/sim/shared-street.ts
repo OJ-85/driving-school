@@ -6,6 +6,7 @@ import {bodyPoint,HZ,indicators,moveVehicle,type DriveFrame,type Indicators,type
 
 export {sharedStreet}
 type Rule=keyof typeof sharedStreet.rules
+type LimitSign='C32'|'E24'|'E26'
 export type StreetDesignation='E24'|'E26'|'E28'
 export const endSign={E24:'E25',E26:'E27',E28:'E29'} as const
 const {map,triggers}=sharedStreet
@@ -23,7 +24,7 @@ export interface SharedStreetState extends DriveFrame,Vehicle,Indicators {
   enteredAt:number|null
   paceRule:'pace'|'cycleGap'|'cyclePace'|null
   paceTicks:number
-  events:{tick:number,rule:Rule}[]
+  events:{tick:number,rule:Rule,limitSign?:LimitSign}[]
 }
 
 export function startSharedStreet(seed:number,v:FileVariant<typeof sharedStreet>):SharedStreetState {
@@ -69,8 +70,8 @@ export function stepSharedStreet(s:SharedStreetState,input:Input):SharedStreetSt
   const enteredAt=s.enteredAt??(zone==='inside'?tick:null)
   let actorX=s.actorX,actorZ=s.actorZ,actorSpeed=0,waiting=false
   let events=s.events
-  function record(rule:Rule) {
-    if(!events.some(e=>e.rule===rule)) events=[...events,{tick,rule}]
+  function record(rule:Rule,limitSign?:LimitSign) {
+    if(!events.some(e=>e.rule===rule)) events=[...events,{tick,rule,...(limitSign && {limitSign})}]
   }
   if(startedAt!==null && bicycle){
     const target=actorZ<=triggers.cycleSlowZ && actorZ>triggers.cycleResumeZ ? s.cruise*.48 : s.cruise
@@ -85,7 +86,8 @@ export function stepSharedStreet(s:SharedStreetState,input:Input):SharedStreetSt
   }
   const inZone=zone==='inside'
   const kmh=Math.abs(car.speed)*3.6
-  if(kmh>(inZone && !bicycle ? 20 : map.approachLimit)) record('limit')
+  const limitSign=inZone && s.sign!=='E28' ? s.sign : 'C32'
+  if(kmh>(limitSign==='C32' ? map.approachLimit : 20)) record('limit',limitSign)
   const following=bicycle && Math.abs(car.x-actorX)<1.9 && car.z>=actorZ && car.z-actorZ-3.1<Math.abs(car.speed)*1.3
   const beside=bicycle && Math.abs(car.z-actorZ)<3.1 && Math.abs(car.x-actorX)<2 && car.speed>actorSpeed
   const tooFast=!bicycle && Math.abs(car.speed)>s.cruise+triggers.walkingPaceMargin

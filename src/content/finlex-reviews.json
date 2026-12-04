@@ -11,6 +11,7 @@
     "44": "0ef0adae4310d9599daf882de9dc7ba26d1822ac8c21bf2d20f63ea35e12f077",
     "45": "50fa3f54c39640d80e6c37e7a5b639e199766fe97db9662fcc54e1f19d5b4e9b",
     "A9": "1aa0138ba82cc48a42452205ec079902b5b57fef47e22fd91a86bfd5248007e5",
+    "C32": "0ca6a5b7a4485252b34432f035617657407385bce5a47c551f4692d87e53b26c",
     "E24": "568ad33b2973ab2d6913360670f719fc8e9f1566fe44a39c7c51e56b2aa56d0e",
     "E26": "62773f4f52785256856367467b5b27630619b56ed4675811d3d5aa5d9a346a3d",
     "E28": "9e38362c844ca4e44abcd87c9223dcd987231311211491dc0b69496ceb565b62"
@@ -19,6 +20,20 @@
     {
       "checked": "2026-12-04",
       "version": "20261079",
+      "rules": {
+        "crossings.mist": ["5"],
+        "crossings.pass": ["27"],
+        "crossings.yield": ["27"],
+        "crossings.nearMiss": ["27"],
+        "crossings.contact": ["27"],
+        "shared-street.limit": ["43", "44", "C32"],
+        "shared-street.pace": ["43", "44"],
+        "shared-street.blocked": ["43", "44"],
+        "shared-street.cyclePace": ["45"],
+        "shared-street.cycleGap": ["20", "45"],
+        "shared-street.touch": ["3", "5"],
+        "shared-street.through": ["44"]
+      },
       "questions": {
         "kuva-pihlajapiha-merkki": ["43", "E24"],
         "kuva-pihlajapiha-reuna": ["14", "43"],

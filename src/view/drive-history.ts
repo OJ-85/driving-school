@@ -1,3 +1,4 @@
+import { ruleDetail } from './rule-detail'
 import { showAchievements } from './achievements'
 import { createProgressSharing } from './progress-sharing'
 import { createInstructorPlans } from './instructor-plans'
@@ -92,13 +93,12 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     el('saved-criterion').hidden = !criterion
     el('saved-criterion').textContent = criterion
     el('saved-events').replaceChildren(...assessment.events.map(event => {
-      const item = document.createElement('li'), jump = document.createElement('button'), detail = document.createElement('p')
+      const item = document.createElement('li'), jump = document.createElement('button')
       jump.type = 'button'
       jump.className = 'secondary'
       jump.textContent = decimal(event.tick / HZ) + ' s · ' + event.title
       jump.addEventListener('click', () => void openReplay(event.tick))
-      detail.textContent = event.severity + ' · ' + event.area + '. ' + event.tip + ' (' + event.section + ')'
-      item.append(jump, detail)
+      item.append(jump, ruleDetail(event))
       return item
     }))
   }

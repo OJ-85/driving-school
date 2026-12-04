@@ -18,7 +18,8 @@ import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
 import { ruralEntry } from '../sim/rural-entry'
 import { parking } from '../sim/parking'
-import { sharedStreet } from '../sim/shared-street'
+import { sharedStreet, type SharedStreetState } from '../sim/shared-street'
+import { ruleReviewDates } from '../content/law-reviews'
 import { roadworks } from '../sim/roadworks'
 import { railway } from '../sim/railway'
 import { busStop } from '../sim/bus-stop'
@@ -37,7 +38,7 @@ export const severityGrades = { 'vaaratilanne': 1, 'vakava virhe': 2, 'virhe': 3
 type Severity = keyof typeof severityGrades
 export type Grade = 1 | 2 | 3 | 4 | 5
 
-interface Rule { title: string, tip: string, section: string, area: string, severity: string }
+interface Rule { title: string, tip: string, section: string, area: string, severity: string, lawCheckedOn?: string }
 export interface RatedEvent extends Rule { tick: number, area: Area, severity: Severity, practicePack?: FailurePackId }
 
 function rated(tick: number, rule: Rule, suffix = ''): RatedEvent {
@@ -52,6 +53,21 @@ function withClearance(rule: Rule, pass?: ClosePass) {
   if (!pass) return rule
   const gap = pass.gap < 0.01 ? 'alle 1' : String(Math.round(pass.gap * 100))
   return { ...rule, tip: `Väli oli ${gap} cm ja ajonopeus ${Math.round(pass.speedKmh)} km/h. ${rule.tip}` }
+}
+
+function reviewedCrossing(key:keyof typeof crossings.rules, pass?:ClosePass) {
+  return {...withClearance(crossings.rules[key],pass),lawCheckedOn:ruleReviewDates.get('crossings.'+key)}
+}
+
+function sharedStreetEvent(s:SharedStreetState,event:SharedStreetState['events'][number]) {
+  const key=event.rule, rule=sharedStreet.rules[key]
+  let section=rule.section
+  if (key==='limit' && event.limitSign) section=sharedStreet.rules.limit.sections[event.limitSign]
+  if ((key==='pace' || key==='blocked') && s.sign!=='E28') section=sharedStreet.rules[key].sections[s.sign]
+  const lawCheckedOn=ruleReviewDates.get('shared-street.'+key)
+  const {title,area,severity}=rule
+  const tip=event.limitSign==='C32' ? 'Seuraa nopeusrajoitusmerkin lukemaa ja sovita vauhti ennen merkkiä.' : rule.tip
+  return rated(event.tick,{title,tip,area,severity,section,...(lawCheckedOn && {lawCheckedOn})})
 }
 
 function courseEvent(tick: number, title: string, tip: string, area: Area, severity: Severity): RatedEvent {
@@ -69,7 +85,7 @@ export function eventsFor(s: Session): RatedEvent[] {
     case 'exam-road': {
       const events: RatedEvent[] = s.events.map(e => {
         const rule = e.rule === 'stop' ? junctionRules.stop : e.rule === 'yield' || e.rule === 'contact' || e.rule === 'nearMiss'
-          ? withClearance(crossings.rules[e.rule], e.closePass) : schoolRule(e.rule, examFile.triggers.cautionSpeed)
+          ? reviewedCrossing(e.rule, e.closePass) : schoolRule(e.rule, examFile.triggers.cautionSpeed)
         const practicePack = e.rule === 'stop' ? 'yielding' : e.rule === 'limit' || e.rule === 'children' ? 'speed' : 'crossing'
         return { ...rated(e.tick, rule, ' · ' + (e.at / 1000).toLocaleString('fi') + ' km'), practicePack }
       })
@@ -98,7 +114,7 @@ export function eventsFor(s: Session): RatedEvent[] {
     case 'left-turn': return s.events.map(e => rated(e.tick, leftTurn.rules[e.rule],
       e.actor === undefined ? '' : ' · ' + (e.actor + 1) + '. auto'))
     case 'cycle-turn': return s.events.map(e => rated(e.tick, cycleTurn.rules[e.rule]))
-    case 'crossing': return s.events.map(e => rated(e.tick, withClearance(crossings.rules[e.rule], e.closePass)))
+    case 'crossing': return s.events.map(e => rated(e.tick, reviewedCrossing(e.rule, e.closePass)))
     case 'rural-tour': return s.events.map(e => ({
       ...rated(e.tick,ruralTour.rules[e.rule],' · '+(e.patch===undefined ? ruralRoad(s).sections[e.section].name : ruralTour.scenarios.thaw.thaw.patches[e.patch].name)),
       practicePack: e.rule === 'lane' || e.rule === 'edge' ? 'handling' : e.rule === 'limit' || e.rule === 'roughSpeed' ? 'speed' : 'rural',
@@ -111,7 +127,7 @@ export function eventsFor(s: Session): RatedEvent[] {
     case 'motorway': return s.events.map(e => rated(e.tick,motorway.rules[e.rule]))
     case 'rural-entry': return s.events.map(e => rated(e.tick,ruralEntry.rules[e.rule]))
     case 'parking': return s.events.map(e => rated(e.tick,parking.rules[e.rule]))
-    case 'shared-street': return s.events.map(e => rated(e.tick,sharedStreet.rules[e.rule]))
+    case 'shared-street': return s.events.map(e => sharedStreetEvent(s,e))
     case 'roadworks': return s.events.map(e => rated(e.tick,roadworks.rules[e.rule]))
     case 'railway': return s.events.map(e => rated(e.tick,railway.rules[e.rule]))
     case 'bus-stop': return s.events.map(e => rated(e.tick, busStop.rules[e.rule]))

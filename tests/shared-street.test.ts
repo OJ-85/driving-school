@@ -53,6 +53,17 @@ it('lets walkers wait for a stationary obstruction and continue when clear',()=>
   expect(clear.waiting).toBe(false)
   expect(clear.actorX).toBeLessThan(s.actorX)
 })
+
+it.each(Object.values(scenarios))('preserves the speed citation from the sign at the event on $name',variant=>{
+  const base=startSharedStreet(85,variant)
+  for(const z of [map.entryZ+6,map.entryZ,map.exitZ-5]){
+    const s=stepSharedStreet({...base,z,speed:9},neutral)
+    const event=assess({...s,z:map.entryZ-2}).events.find(e=>e.title===sharedStreet.rules.limit.title)!
+    const inside=z===map.entryZ && base.sign!=='E28'
+    expect(event.section).toBe(inside ? base.sign==='E24'?'43 §':'44 §' : 'Liite 3.3, C32')
+    expect(event.lawCheckedOn).toBeTruthy()
+  }
+})
 it('grades closing speed before the gap becomes dangerously short',()=>{
   let s={...startSharedStreet(85,scenarios.cycle),z:5,actorZ:-6.6,speed:5,actorSpeed:1.6}
   for(let i=0;i<20;i++) s=stepSharedStreet(s,neutral)

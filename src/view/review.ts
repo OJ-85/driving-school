@@ -10,6 +10,7 @@ import { HZ, junctions, lightsAt, yieldRight } from '../sim/intersection'
 import { junctionWinter } from '../content/winter-junction'
 import { assess } from '../learning/assessment'
 import { showAssessment } from './assessment'
+import { ruleDetail } from './rule-detail'
 import { reconstruct, type Recording, type Session } from '../sim/replay'
 import { gazeLabels, observationLog } from '../sim/observation'
 import { departure } from '../sim/departure'
@@ -89,9 +90,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       title.className = 'secondary'
       title.addEventListener('click', () => seek(tick))
     }
-    const tip = document.createElement('p')
-    tip.textContent = entry.severity + ' · ' + entry.area + '. ' + entry.tip + ' (' + entry.section + ')'
-    item.append(title, tip)
+    item.append(title, ruleDetail(entry))
     if (retry && recording && Number.isInteger(tick) && tick >= 0 && tick <= recording.inputs.length) {
       const button = document.createElement('button')
       button.type = 'button'
