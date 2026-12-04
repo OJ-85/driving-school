@@ -20,6 +20,18 @@ async root => {
     const query = library.getByLabel(copy.search), group = library.getByLabel(copy.group)
     const rows = library.getByRole('listitem'), status = library.locator('#sign-mastery')
     assert(await rows.count() === 381, 'Library lost signs')
+    const details = rows.locator('details')
+    await details.evaluateAll(cards => cards.forEach(card => { card.open = true }))
+    await page.waitForFunction(() => document.querySelectorAll('#sign-library details p').length === 381)
+    const catalog = await details.evaluateAll(cards => cards.map(card => {
+      const description = card.querySelector('p'), source = card.querySelector('a')
+      return {id:card.querySelector('summary span').textContent, text:description.textContent, lang:description.lang, source:source.textContent, edition:source.hreflang}
+    }))
+    for (const card of catalog) {
+      const annex = '3.' + ('ABCDEFGHI'.indexOf(card.id[0]) + 1)
+      assert(card.lang === language && card.text.trim(), 'Missing study text for ' + card.id)
+      assert(card.source.includes(annex + ', ' + card.id) && card.edition === (language === 'sv' ? 'sv' : 'fi'), 'Wrong reference for ' + card.id)
+    }
     async function studyCard(groupId, queryText, id, altText, advice) {
       await group.selectOption(groupId)
       await query.fill(queryText)
@@ -44,6 +56,12 @@ async root => {
     const stripes = {fi:'kaksi punaista vinoraitaa', sv:'två röda snedstreck', en:'two diagonal red stripes'}
     const middle = {fi:'keskimmäinen', sv:'mellersta', en:'middle'}
     await studyCard('A', 'A28.2', 'A28.2', stripes[language], middle[language])
+    const slope = {fi:'laskevat oikealle', sv:'nedåt åt höger', en:'down to the right'}
+    const passRight = {fi:'oikealta puolelta', sv:'på höger sida', en:'Pass to the right'}
+    await studyCard('I', 'I3.1', 'I3.1', slope[language], passRight[language])
+    const reflector = {fi:'pitkänomainen heijastin', sv:'avlång reflex', en:'rectangular reflector'}
+    const oneWay = {fi:'Yksisuuntaisella', sv:'enkelriktad', en:'one-way'}
+    await studyCard('I', 'I12.2', 'I12.2', reflector[language], oneWay[language])
     const saturday = {fi:'arkilauantaita', sv:'helgfria lördagar', en:'Saturdays other than public holidays'}
     await studyCard('H', 'H17.2', 'H17.2', '(8–13)', saturday[language])
     const holiday = {fi:'itsenäisyyspäivää', sv:'självständighetsdagen', en:'Independence Day'}
@@ -118,6 +136,6 @@ async root => {
     await button(labels[alternate].open).click()
     await page.getByLabel(labels[alternate].search).fill('b 6')
     await page.locator('#sign-mastery').filter({hasText:'1/1'}).waitFor()
-    return {language, catalog:381, filteredPractice:true, translatedChoices:true, savedMastery:true}
+    return {language, checkedExplanationsAndSources:catalog.length, filteredPractice:true, translatedChoices:true, savedMastery:true}
   } finally { await context.close() }
 }

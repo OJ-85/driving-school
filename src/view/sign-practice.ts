@@ -1,9 +1,9 @@
 import { signUrl, type SignId } from '../content/traffic-signs'
 import type { LessonLanguage } from '../content/lesson-translations'
-import { libraryText, translatedSignCard } from '../content/sign-library-text'
+import { libraryText, signStudyCard } from '../content/sign-library-text'
 import { trafficActEditions } from '../content/law-reviews'
 import { readProgress, savePassedTask } from '../learning/progress'
-import { answerLabel, signCards, signPassKey, signReference, signRound, type SignQuestion } from '../learning/sign-practice'
+import { answerLabel, signPassKey, signReference, signRound, type SignQuestion } from '../learning/sign-practice'
 
 export function signSource(link: HTMLAnchorElement, language: LessonLanguage) {
   const act = trafficActEditions[language]
@@ -46,9 +46,9 @@ export function createSignPractice(dialog: HTMLDialogElement, pool: () => SignId
     heading.textContent = guide ? copy().guide : copy().question
     const image = new Image(144,144)
     if (guide && parseInt(question.id.slice(1),10) <= 27) image.className = 'guide-board'
-    const translated = translatedSignCard(question.id, language())
-    image.lang = translated ? language() : 'fi'
-    image.alt = (translated ?? signCards[question.id]).alt
+
+    image.lang = language()
+    image.alt = signStudyCard(question.id, language()).alt
     image.src = signUrl(question.id)
     picture.replaceChildren(image)
     const legend = document.createElement('legend')
@@ -102,9 +102,9 @@ export function createSignPractice(dialog: HTMLDialogElement, pool: () => SignId
     next.textContent = index+1 === questions.length ? copy().result : copy().next
     const label = answerLabel(question.id, language())
     verdict.textContent = correct ? copy().correct + label + '.' : copy().answer + label + '.'
-    const translated = translatedSignCard(question.id, language())
-    el('sign-explanation').lang = translated ? language() : 'fi'
-    el('sign-explanation').textContent = (translated ?? signCards[question.id]).explanation
+
+    el('sign-explanation').lang = language()
+    el('sign-explanation').textContent = signStudyCard(question.id, language()).explanation
     const source = el('sign-source') as HTMLAnchorElement
     source.textContent = signReference(question.id, language())
     signSource(source, language())

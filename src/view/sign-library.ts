@@ -1,7 +1,7 @@
 import { findSigns, signGroups, signName, signUrl, type SignId } from '../content/traffic-signs'
-import { libraryText, translatedSignCard } from '../content/sign-library-text'
+import { libraryText, signStudyCard } from '../content/sign-library-text'
 import type { LessonLanguage } from '../content/lesson-translations'
-import { signCards, signReference } from '../learning/sign-practice'
+import { signReference } from '../learning/sign-practice'
 import { createSignPractice, signSource } from './sign-practice'
 
 export function createSignLibrary(preferredLanguage: () => LessonLanguage) {
@@ -31,10 +31,10 @@ export function createSignLibrary(preferredLanguage: () => LessonLanguage) {
       details.append(summary)
       details.addEventListener('toggle', () => {
         if (!details.open || details.childElementCount > 1) return
-        const translation = translatedSignCard(id, language)
+
         const explanation = document.createElement('p')
-        explanation.lang = translation ? language : 'fi'
-        explanation.textContent = (translation ?? signCards[id]).explanation
+        explanation.lang = language
+        explanation.textContent = signStudyCard(id, language).explanation
         const source = document.createElement('a')
         source.textContent = signReference(id, language)
         signSource(source, language)
