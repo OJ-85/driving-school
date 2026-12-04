@@ -23,6 +23,7 @@ import { parkingPictures } from './theory-parking-pictures'
 import { trafficDecisionPictures } from './theory-traffic-decision-pictures'
 import { publicTransportPictures } from './theory-public-transport-pictures'
 import { crossingPictures } from './theory-crossing-pictures'
+import { scooterPictures } from './theory-scooter-pictures'
 import { sideObservationPictures } from './theory-side-observations'
 import { motorwayPictures } from './theory-motorway-pictures'
 import { sharedStreetPictures } from './theory-shared-streets'
@@ -130,6 +131,7 @@ export const theoryBank: TheoryQuestion[] = [
   ...motorwayPictures,
   ...sideObservationPictures,
   ...crossingPictures,
+  ...scooterPictures,
   ...publicTransportPictures,
   ...trafficDecisionPictures,
   ...parkingPictures,

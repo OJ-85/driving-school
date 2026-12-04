@@ -54,6 +54,7 @@ async root => {
     }
 
     const batches = {
+      'scooter-turn': [['koivula-scooter-turn',[5,20,50,140,186,223,250,283,335,456,481]]],
       'night-and-snow': [
         ['metsatie-night-meeting',[54,286,370,545,604,667,862,942]],
         ['koivula-pedestrian-snowfall',[48,113,184,257,398,576,747]],
@@ -142,7 +143,16 @@ async root => {
           window.driveToPicture=target=>{
             for(;tick<target;tick++){
               const cue=get('description').textContent, speed=Number(get('speed').textContent)
-              if(id==='harjuntie-ennakoiva'){
+              if(id==='koivula-scooter-turn'){
+                hold('KeyX',tick===2)
+                hold('Digit3',tick>=4 && tick<11)
+                hold('KeyE',tick>=11 && tick<28)
+                hold('ArrowRight',tick>=30 && tick<96)
+                hold('ArrowDown',tick>=126 && tick<335)
+                hold('ArrowUp',tick<126 && speed<21 || tick>=335 && speed<18)
+                hold('KeyD',cue.startsWith('Ohjaa oikealle'))
+                hold('KeyA',cue.startsWith('Ohjaa vasemmalle'))
+              } else if(id==='harjuntie-ennakoiva'){
                 const village=cue.includes('Kylätie')
                 hold('ArrowUp',speed<(village ? 38 : 52))
                 hold('ArrowDown',village && /merkki on (?:[1-9]|[1-3][0-9]) metrin/.test(cue) && speed>39)
