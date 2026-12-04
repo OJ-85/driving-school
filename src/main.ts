@@ -27,6 +27,11 @@ import { schoolZone } from './sim/school-zone'
 import { advanceSession, authoredRecording, exampleConflict, hasAdjustableTraffic, needsCollisionEngine, newRecording, retryBeforeEvent, startRecording, startSession, type Recording, type Session } from './sim/replay'
 import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { riskCueText } from './content/risk-cue-text'
+import { milestoneText } from './content/learner-milestones'
+import { topicLabel } from './content/scenario-picker-text'
+import { driveHistoryText } from './content/drive-history-text'
+import { guidedTaskText } from './content/guided-task-translations'
+import { progressCopy } from './view/lesson-progress-copy'
 import { residentialCueText } from './content/residential-cue-text'
 import { handlingCue, rejectedGearCue } from './view/handling-cues'
 import { course, type PracticeState } from './sim/practice'
@@ -164,7 +169,15 @@ const path = createLessonPath(exerciseChoices, id => {
   resetDrive()
   show('ready')
 })
+function updateChallengeLanguage() {
+  const language = path.preferredLanguage()
+  picker.setLanguage(language)
+  el('open-daily').lang = language
+  el('open-daily').textContent = driveHistoryText[language].daily
+}
+updateChallengeLanguage()
 el('lesson-language').addEventListener('change', () => {
+  updateChallengeLanguage()
   if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
   if (state.world === 'night-road') showNightControls(!!state.animal)
   else if (path.lessonNumber !== undefined) showBasicControls('gear' in state)
@@ -402,18 +415,35 @@ function show(next: Mode, preloadPhysics = true) {
   }
   const dailyBrief = !!daily && (next === 'ready' || next === 'result')
   el('daily-brief').hidden = !dailyBrief
+  const language = path.preferredLanguage(), milestones = milestoneText[language]
+  const packReady = next === 'ready' && !path.taskId && !editorPreview && !exam && (daily || picker.inFinlandPack)
+  if (packReady && language !== 'fi') {
+    const task = exerciseChoices.find(choice => choice.id === recording.scenarioId)!
+    const text = guidedTaskText(task, language)
+    for (const id of ['stage','title','description','primary']) el(id).lang = language
+    el('title').textContent = text.title
+    el('description').textContent = text.brief
+    el('stage').textContent = topicLabel(task.kind, language)
+    primary.textContent = milestones.start
+  }
+  el('leave').lang = dailyBrief ? language : 'fi'
+  el('leave').textContent = dailyBrief ? milestones.back : milestoneText.fi.back
   if (dailyBrief) {
-    el('daily-title').textContent = 'Päivän haaste · ' + reviewDateLabel(daily!.day)
+    el('daily-brief').lang = language
+    el('daily-brief').querySelector('p')!.textContent = milestones.dailyGoal
+    el('daily-title').textContent = driveHistoryText[language].daily + ' · ' + reviewDateLabel(daily!.day, language)
     el('exercise-picker').hidden = true
     el('leave').hidden = false
-    if (next === 'ready') primary.textContent = 'Aloita päivän haaste'
+    primary.lang = language
+    primary.textContent = next === 'ready' ? milestones.startDaily : progressCopy[language].retry
   }
   picker.showNext(next === 'result' && !editorPreview && !exam && !path.taskId)
   el('traffic-options').hidden = !!editorPreview || !!exam || !!path.taskId || !hasAdjustableTraffic(exercise.value)
   el('assist-options').hidden = next !== 'ready' || visible.world !== 'course' || !visible.assists
   el('braking-options').hidden = !!exam || !!path.taskId || visible.world !== 'course' || !visible.braking
   if (visible.world === 'course' && visible.braking && (next === 'replay' || !path.taskId && (next === 'ready' || report))) {
-    el('description').textContent = `Lähtönopeus ${visible.braking.entryKmh} km/h. ` + el('description').textContent
+    const speedLabel = progressCopy[packReady ? language : 'fi'].speed
+    el('description').textContent = speedLabel + ' ' + visible.braking.entryKmh + ' km/h. ' + el('description').textContent
   }
   if (report && visible.world === 'street' && visible.flow) {
     el('description').textContent += ' Liikennetiheys: ' + densityNames[visible.flow.density].toLocaleLowerCase('fi') + '.'
@@ -506,13 +536,14 @@ async function updateDailyProgress() {
   if (!requested) return
   const progress = await history.daily(requested.day)
   if (daily !== requested) return
-  el('daily-progress').textContent = (progress.completed ? 'Haaste suoritettu.' : 'Tavoite vielä saavuttamatta.') +
-    ' Yrityksiä ' + progress.attempts + '.' + (progress.partial ? ' Näytetään tämän ikkunan suoritukset.' : '')
+  const copy = milestoneText[path.preferredLanguage()]
+  el('daily-progress').textContent = [progress.completed ? copy.complete : copy.incomplete,
+    copy.attempts + ' ' + progress.attempts + '.', progress.partial ? copy.local : ''].filter(Boolean).join(' ')
 }
 function openDaily(challenge: DailyChallenge) {
   daily = challenge
   resetDrive()
-  el('daily-progress').textContent = 'Luetaan päivän suorituksia…'
+  el('daily-progress').textContent = milestoneText[path.preferredLanguage()].loading
   show('ready')
   void updateDailyProgress()
   el('title').focus()

@@ -6,6 +6,7 @@ import type { EntrySpeed } from '../content/braking-surfaces'
 import { examFailure, translateSavedAssessment } from '../learning/assessment'
 import { assessmentText } from '../content/assessment-translations'
 import { driveHistoryText } from '../content/drive-history-text'
+import { milestoneText } from '../content/learner-milestones'
 import { guidedTaskText } from '../content/guided-task-translations'
 import { savedDriveTitle, savedLessonTask } from './saved-lesson'
 import { newestFirst, packReplay, progressByArea, unpackReplay, type DriveReport, type SavedReplay } from '../learning/history'
@@ -172,11 +173,16 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
 
   function render(rows: DriveReport[], selectedId?: string) {
     const {completed, next} = finlandProgress(rows)
-    el('finland-progress-title').textContent = 'Suomi-skenaariopaketti · ' + completed + '/' + finlandIds.length + ' suoritettu'
+    const language = lessonLanguage(), milestones = milestoneText[language]
+    const pack = el('finland-progress')
+    pack.lang = language
+    pack.querySelector('p')!.textContent = milestones.packGoal
+    el('finland-progress-title').textContent = milestones.pack + ' · ' + completed + '/' + finlandIds.length + ' ' + milestones.packDone
     const resume = el('continue-finland')
     resume.hidden = !next
     if (next) {
-      resume.textContent = 'Harjoittele · ' + exerciseChoices.find(item => item.id === next)!.title
+      const task = exerciseChoices.find(item => item.id === next)!
+      resume.textContent = assessmentText[language].practise + ' · ' + guidedTaskText(task, language).title
       resume.onclick = () => { dialog.close(); continueFinland(next) }
     }
     el('finland-progress').hidden = false
@@ -186,7 +192,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     el('history-content').hidden = !rows.length
     if (!rows.length) return
     const stops = el('history-stops')
-    const language = lessonLanguage(), copy = riskReview[language]
+    const copy = riskReview[language]
     stops.lang = language
     el('history-stops-title').textContent = copy.historyTitle
     stops.querySelector('p')!.textContent = copy.historyNote
@@ -272,7 +278,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     status.textContent = summary
     const passed = stored?.passed ?? new Set<string>()
     for (const item of pending.values()) if (item.passKey) passed.add(item.passKey)
-    showAchievements(rows, passed, readFailed)
+    showAchievements(rows, passed, readFailed, lessonLanguage())
     el('achievements').hidden = false
     render(rows, selectedId)
     el('instructor-plans').hidden = false

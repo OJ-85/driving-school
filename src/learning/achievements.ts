@@ -1,4 +1,8 @@
 import { areas } from './areas'
+import { assessmentText } from '../content/assessment-translations'
+import { driveHistoryText } from '../content/drive-history-text'
+import { lessonOverview, type LessonLanguage } from '../content/lesson-translations'
+import { milestoneText } from '../content/learner-milestones'
 import type { DriveReport } from './history'
 import { lessons, resumeIndex } from './lessons'
 import { theoryPassKey } from './theory-review'
@@ -6,7 +10,16 @@ import { theoryPassKey } from './theory-review'
 const basics = lessons.filter(lesson => lesson.number >= 1 && lesson.number <= 4)
 const theoryPrefix = theoryPassKey('')
 
-export function learnerAchievements(reports: readonly DriveReport[], passed: ReadonlySet<string>) {
+interface Achievement {
+  title: string
+  criteria: string
+  count: number
+  target: number
+  remaining?: string[]
+}
+
+export function learnerAchievements(reports: readonly DriveReport[], passed: ReadonlySet<string>, language: LessonLanguage = 'fi'): Achievement[] {
+  const copy = milestoneText[language]
   const topAreas = new Set<string>()
   let cleanDrive = false
   for (const report of reports) {
@@ -19,14 +32,15 @@ export function learnerAchievements(reports: readonly DriveReport[], passed: Rea
   const missingAreas = areas.filter(area => !topAreas.has(area))
   const correct = [...passed].filter(key => key.startsWith(theoryPrefix) && key.length > theoryPrefix.length).length
   return [
-    { title: 'Ensimmäinen puhdas harjoitus', criteria: 'Aja arvioitu harjoitus loppuun ilman kirjattuja virheitä tai huomioita.',
+    { ...copy.clean,
       count: Number(cleanDrive), target: 1 },
-    { title: 'Käsittelyradan perustaidot', criteria: 'Suorita opetuspolun tuntien 1–4 kaikki tehtävät.',
+    { ...copy.handling,
       count: done.length, target: basics.length,
-      remaining: basics.filter(lesson => !done.includes(lesson)).map(lesson => 'Tunti ' + lesson.number + ' · ' + lesson.title) },
-    { title: 'Viitonen joka osa-alueelta', criteria: 'Saa arvosana 5 kaikilta neljältä osa-alueelta loppuun ajetuissa harjoituksissa. Arviot voivat olla eri ajoista.',
-      count: areas.length - missingAreas.length, target: areas.length, remaining: missingAreas },
-    { title: 'Kymmenen teoriavastausta', criteria: 'Vastaa oikein kymmeneen eri teoriakysymykseen.',
+      remaining: basics.filter(lesson => !done.includes(lesson)).map(lesson =>
+        driveHistoryText[language].lesson + ' ' + lesson.number + ' · ' + lessonOverview(lesson, language).title) },
+    { ...copy.grades,
+      count: areas.length - missingAreas.length, target: areas.length, remaining: missingAreas.map(area => assessmentText[language].areas[area]) },
+    { ...copy.theory,
       count: Math.min(correct, 10), target: 10 },
   ]
 }

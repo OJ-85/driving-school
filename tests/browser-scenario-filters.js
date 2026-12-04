@@ -18,7 +18,7 @@ async root => {
     const all = await ids()
     await page.getByText('Suodata harjoituksia', {exact:true}).click()
     await topic.selectOption('Suojatieharjoitus')
-    check((await ids()).join() === 'koivula-pedestrian,koivula-pedestrian-dusk,koivula-pedestrian-night,koivula-pedestrian-low-sun,koivula-pedestrian-fog,koivula-pedestrian-snowfall,koivula-pedestrian-cold-start,koivula-running-child,koivula-stopped-at-crossing', 'Crossing topic')
+check((await ids()).join() === 'koivula-pedestrian,koivula-pedestrian-dusk,koivula-pedestrian-night,koivula-pedestrian-low-sun,koivula-pedestrian-fog,koivula-pedestrian-slush,koivula-pedestrian-leaves,koivula-pedestrian-snowfall,koivula-pedestrian-cold-start,koivula-running-child,koivula-stopped-at-crossing', 'Crossing topic')
     await area.selectOption(anticipation)
     check((await ids()).join() === 'koivula-pedestrian-cold-start,koivula-stopped-at-crossing', 'Combined filters')
     await exercise.selectOption('koivula-stopped-at-crossing')
@@ -44,7 +44,7 @@ async root => {
     check((await ids()).length === all.length, 'Incompatible filters persisted')
 
     await area.selectOption(self)
-    check((await ids()).sort().join() === 'course-inspection,course-safe-exit,course-technical-inspection,koivula-detour-koskela,koivula-roundabout,koivula-roundabout-first,koivula-roundabout-third,koivula-signposted-koskela,koivula-signposted-rantala,peltotie-fatigue,peltotie-passenger,peltotie-phone', 'Self-management area')
+check((await ids()).sort().join() === 'asemanaukio-two-lane,course-inspection,course-safe-exit,course-technical-inspection,koivula-detour-koskela,koivula-roundabout,koivula-roundabout-first,koivula-roundabout-third,koivula-signposted-koskela,koivula-signposted-rantala,peltotie-fatigue,peltotie-passenger,peltotie-phone', 'Self-management area')
     await topic.selectOption('Risteysharjoitus')
     check(await area.inputValue() === '' && (await ids()).includes('koivula-right'), 'Topic with incompatible skill')
     await area.selectOption(anticipation)
