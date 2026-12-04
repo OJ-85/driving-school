@@ -10,9 +10,27 @@ const angled = {driveId:'koivula-parking-angled', driveGoal:'Seuraa vinoruudun v
 const parallel = {driveId:'koivula-parking-parallel', driveGoal:'Tarkista tila takana ja peruuta kadun varressa olevaan taskuun.'}
 const exit = {driveId:'course-safe-exit', driveGoal:'Varmista auton paikallaan pysyminen ja tarkista pyöräliikenne ennen oven avaamista.'}
 
+const passengerGoal = {sv:'Välj en plats på Kauppakatu där passageraren kan stiga ur säkert.', en:'Choose a spot on Kauppakatu where your passenger can get out safely.'}
+const shopGoal = {sv:'Läs märkena på Kauppakatu och hitta en tillåten plats vid kanten för butiksbesöket.', en:'Use the signs on Kauppakatu to find a permitted kerbside spot for your shopping trip.'}
+const crosswalkGoal = {sv:'Bedöm avståndet från bilens front till övergångsställets kant innan du parkerar.', en:'Judge the gap from the front of the car to the edge of the crossing before parking.'}
+const junctionGoal = {sv:'Välj en plats nära T-korsningen och kontrollera avståndet i reprisen.', en:'Choose a spot near the T-junction and check the distance in the replay.'}
+const discGoal = {sv:'Parkera vid tilläggsskylten och ställ in parkeringsskivan.', en:'Park in the space marked by the supplementary plate and set the parking disc.'}
+const squareGoal = {sv:'Kör framåt in i rutan och kontrollera att hela bilen ryms.', en:'Drive forwards into the bay and check the position of the whole car.'}
+const angledGoal = {sv:'Följ linjerna i den sneda rutan och rikta in bilen efter dem.', en:'Follow the angled bay markings and straighten the car in line with them.'}
+const parallelGoal = {sv:'Kontrollera utrymmet bakom och backa in i parkeringsfickan vid gatan.', en:'Check the space behind and reverse into the parallel parking space.'}
+const exitGoal = {sv:'Säkra bilen mot rullning och kontrollera cykeltrafiken innan du öppnar dörren.', en:'Secure the car against rolling and check for cyclists before opening the door.'}
+
 export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   {
     kind:'text', ...passenger, id:'pysakointi-matkustaja', section:'2 § ja liite 3.3, C38',
+    translations:{
+      sv:{prompt:'Din passagerare är redo att stiga ur. Märke C38 gäller vid vägkanten och det är säkert att stanna där. Hur kan du släppa av passageraren?',
+        choices:['Jag kör till nästa parkeringsruta eftersom C38 också förbjuder ett kort stopp.', 'Jag stannar bara så länge som det tar för passageraren att stiga ur.', 'Jag kan stå kvar på samma plats och vänta på att passageraren kommer tillbaka.'],
+        explanation:'Ett kort stopp för att låta en passagerare stiga ur räknas som stannande. C38 förbjuder parkering.', driveGoal:passengerGoal.sv},
+      en:{prompt:'Your passenger is ready to get out. Sign C38 applies at the kerb, and it is safe to stop there. How can you drop the passenger off?',
+        choices:['I drive to the next parking bay because C38 also prohibits a brief stop.', 'I stop just long enough for the passenger to get out.', 'I can stay in the same spot and wait for the passenger to return.'],
+        explanation:'Stopping briefly to let a passenger out counts as stopping. C38 prohibits parking.', driveGoal:passengerGoal.en},
+    },
     prompt:'Matkustaja on kyydissä ja valmis nousemaan pois. Kadun reunassa vaikuttaa C38, ja siinä on turvallista pysähtyä. Miten voit jättää matkustajan?',
     choices:[
       'Jätän hänet seuraavaan pysäköintiruutuun, sillä C38 kieltää myös lyhyen pysähdyksen.',
@@ -23,6 +41,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...passenger, id:'pysakointi-odotus', section:'2 § ja liite 3.3, C38',
+    translations:{
+      sv:{prompt:'Du sitter i bilen och väntar på en vän som fortfarande beställer efterrätt på restaurangen. Märke C38 gäller där du står. Vad avgör om du får vänta där?',
+        choices:['Om du själv sitter kvar bakom ratten.', 'Om du låter motorn gå.', 'Att du väntar på någon och därmed parkerar.'],
+        explanation:'Att vänta på att någon ska äta färdigt ingår inte i det korta stopp som behövs för att en passagerare ska stiga in.', driveGoal:passengerGoal.sv},
+      en:{prompt:'You are waiting in your car while a friend is still ordering dessert in a restaurant. Sign C38 applies where you are. What determines whether you may wait there?',
+        choices:['Whether you stay behind the wheel.', 'Whether you leave the engine running.', 'The fact that you are waiting and are therefore parking.'],
+        explanation:'Waiting for someone to finish a meal goes beyond the brief stop needed for a passenger to get in.', driveGoal:passengerGoal.en},
+    },
     prompt:'Odotat autossa ystävääsi, joka on vielä ravintolassa tilaamassa jälkiruokaa. Paikalla on C38. Mikä ratkaisee, saatko jäädä odottamaan?',
     choices:[
       'Se, pysytkö itse ratin takana.',
@@ -33,6 +59,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...shop, id:'pysakointi-ostos', section:'2 § ja liite 3.3, C38',
+    translations:{
+      sv:{prompt:'Det råder parkeringsförbud utanför butiken. Du ska hämta ett redan betalt kaffe vid disken. En passagerare sitter bredvid dig. Var lämnar du bilen?',
+        choices:['Där det är tillåtet att parkera.', 'Där förbudet gäller, så länge passageraren sitter kvar.', 'Där förbudet gäller, om jag kommer tillbaka inom två minuter.'],
+        explanation:'Att lämna bilen för att göra ett ärende i butiken är parkering även om besöket är kort och passageraren sitter kvar.', driveGoal:shopGoal.sv},
+      en:{prompt:'Parking is prohibited outside a shop. You want to collect a prepaid coffee from the counter. A passenger is sitting beside you. Where do you leave the car?',
+        choices:['Somewhere parking is permitted.', 'In the restricted area as long as the passenger stays in the car.', 'In the restricted area if I return within two minutes.'],
+        explanation:'Leaving the car to go into the shop counts as parking even if the errand is brief and a passenger stays in the car.', driveGoal:shopGoal.en},
+    },
     prompt:'Kaupan edustalla on pysäköintikielto. Aiot hakea valmiiksi maksetun kahvin tiskiltä. Vieressäsi istuu matkustaja. Minne jätät auton?',
     choices:[
       'Paikkaan, jossa pysäköinti on sallittu.',
@@ -43,6 +77,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...passenger, id:'pysakointi-punaristi', section:'liite 3.3, C37',
+    translations:{
+      sv:{prompt:'På höger sida av Kauppakatu står ett runt blått märke med ett rött kryss. En passagerare vill stiga av strax efter märket. Hur gör du?',
+        choices:['Jag stannar om passageraren lovar att inte öppna bagageluckan.', 'Jag fortsätter till en plats där jag får stanna för att släppa av passageraren.', 'Jag stannar om jag slår på varningsblinkers medan passageraren stiger ur.'],
+        explanation:'C37 förbjuder frivilligt stannande på den här sidan av gatan. Förbudet gäller även om passageraren stiger ur snabbt eller du använder varningsblinkers.', driveGoal:passengerGoal.sv},
+      en:{prompt:'A circular blue sign with a red cross stands on the right of Kauppakatu. Your passenger asks to get out just beyond it. What do you do?',
+        choices:['I stop if my passenger promises to leave the boot closed.', 'I continue to a place where stopping to drop off a passenger is permitted.', 'I stop if I turn on my hazard lights while the passenger gets out.'],
+        explanation:'C37 prohibits voluntary stops on this side of the street. A quick exit or using hazard lights does not change the restriction.', driveGoal:passengerGoal.en},
+    },
     prompt:'Kauppakadun oikealla puolella on sininen pyöreä merkki, jossa on punainen vinoristi. Matkustaja pyytää jättämään hänet heti merkin jälkeen. Miten toimit?',
     choices:[
       'Pysähdyn, jos matkustaja lupaa olla avaamatta tavaratilaa.',
@@ -53,6 +95,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...passenger, id:'pysakointi-pakollinen', section:'37 § ja liite 3.3, C37',
+    translations:{
+      sv:{prompt:'Kön framför dig stannar efter ett C37-märke. Vad gör du i ditt körfält?',
+        choices:['Jag måste byta körfält eftersom förbudet också gäller när trafiken tvingar mig att stanna.', 'Jag slår på varningsblinkers eftersom det är det enda sättet att få stanna här.', 'Jag stannar som trafiken kräver och lämnar avstånd till bilen framför.'],
+        explanation:'Du får stanna när trafiken kräver det. Den som står i kö vid märket har inte valt platsen för ett frivilligt stopp.', driveGoal:passengerGoal.sv},
+      en:{prompt:'The queue ahead stops beyond a C37 sign. What do you do in your lane?',
+        choices:['I must change lanes because the restriction also applies when traffic forces me to stop.', 'I switch on the hazard lights because that is the only way I am allowed to stop here.', 'I stop as traffic requires and leave space to the vehicle ahead.'],
+        explanation:'You may stop when traffic makes it necessary. A driver held in a queue has not chosen the spot for a voluntary stop.', driveGoal:passengerGoal.en},
+    },
     prompt:'Edellä ajava jono pysähtyy C37-merkin jälkeen. Mitä teet omalla kaistallasi?',
     choices:[
       'Minun on vaihdettava kaistaa, koska pysähtymiskielto koskee myös liikenteen pakottamaa pysähdystä.',
@@ -63,6 +113,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...shop, id:'pysakointi-vaikutuspuoli', section:'liite 3.3, C38',
+    translations:{
+      sv:{prompt:'Vid motsatta vägkanten står C38 vänt mot trafiken i den riktningen. Vad säger just det märket om parkering på din sida?',
+        choices:['Märket gäller på den sida av vägen där det står.', 'Märket förbjuder parkering på båda sidor fram till nästa korsning.', 'På min sida tillåter märket bara att jag släpper av en passagerare.'],
+        explanation:'Ett vanligt C38 gäller vid vägkanten på märkets sida. Kontrollera märkena på din sida och de allmänna parkeringsreglerna.', driveGoal:shopGoal.sv},
+      en:{prompt:'A C38 sign on the opposite side faces traffic travelling that way. What does that sign alone tell you about parking on your side?',
+        choices:['The sign applies on the side of the road where it is placed.', 'It prohibits parking on both sides up to the next junction.', 'On my side it only allows me to drop off a passenger.'],
+        explanation:'An ordinary C38 applies on its side of the road. Check the signs on your own side and the general parking rules separately.', driveGoal:shopGoal.en},
+    },
     prompt:'Vastakkaisella reunalla on C38 kulkusuunnassaan. Mitä pelkästään tuo merkki kertoo oman reunasi pysäköinnistä?',
     choices:[
       'Merkki koskee sitä tien puolta, jolle se on asetettu.',
@@ -72,7 +130,15 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
     correct:0, explanation:'Tavallinen C38 koskee merkin puoleista tien reunaa. Oman reunan merkit ja yleiset pysäköintisäännöt on tarkistettava erikseen.',
   },
   {
-    kind:'text', ...shop, id:'pysakointi-e2', section:'liite 3.3, C38 ja liite 3.5, E2',
+    kind:'text', ...shop, id:'pysakointi-e2', section:'liite 3.3, C37 ja C38 sekä liite 3.5, E2',
+    translations:{
+      sv:{prompt:'Du passerar först C38. Därefter börjar en parkeringsplats till höger som är utmärkt med E2. Var får du parkera för ett butiksbesök om inga andra begränsningar gäller?',
+        choices:['Var som helst mellan de två märkena.', 'På parkeringsplatsen som är utmärkt med E2.', 'Först efter nästa gatukorsning efter E2.'],
+        explanation:'Det tidigare förbudet upphör vid den utmärkta parkeringsplatsen. Placera hela bilen på platsen.', driveGoal:shopGoal.sv},
+      en:{prompt:'You pass C38, then reach a parking place marked by E2 on the right. With no other restrictions, where may you park to visit a shop?',
+        choices:['Anywhere between the two signs.', 'In the parking place marked by E2.', 'Only beyond the next junction after E2.'],
+        explanation:'The preceding C38 restriction ends at the marked parking place. Position the whole car within it.', driveGoal:shopGoal.en},
+    },
     prompt:'Ensin ohitat C38-merkin. Sen jälkeen oikealla alkaa E2-merkillä osoitettu pysäköintipaikka. Missä voit pysäköidä kauppakäynnille, kun muita rajoituksia ei ole?',
     choices:[
       'Missä tahansa näiden kahden merkin välillä.',
@@ -83,6 +149,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...crosswalk, id:'pysakointi-etupuskuri', section:'37 §',
+    translations:{
+      sv:{prompt:'Framdäcken är 5,2 meter från övergångsstället. Främre stötfångaren är 0,8 meter närmare den första randen. Får du lämna bilen här före övergångsstället?',
+        choices:['Ja, eftersom framdäcken är mer än fem meter bort.', 'Ja, om sidospeglarna inte skymmer någon gående.', 'Nej. Från stötfångaren är avståndet bara 4,4 meter.'],
+        explanation:'Hela bilen måste vara tillräckligt långt från övergångsstället. Här är stötfångaren den närmaste delen.', driveGoal:crosswalkGoal.sv},
+      en:{prompt:'Your front tyres are 5.2 metres from a pedestrian crossing. The front bumper is 0.8 metres closer to the first stripe. May you leave the car here before the crossing?',
+        choices:['Yes, because the front tyres are more than five metres away.', 'Yes, if the side mirrors do not hide any pedestrians.', 'No. The bumper is only 4.4 metres away.'],
+        explanation:'The whole car must clear the required distance. Here the front bumper is the nearest part.', driveGoal:crosswalkGoal.en},
+    },
     prompt:'Auton eturenkaista on suojatiehen 5,2 metriä. Etupuskuri on 0,8 metriä renkaita lähempänä ensimmäistä raitaa. Saatko jättää auton tähän ennen suojatietä?',
     choices:[
       'Saan, sillä eturenkaat ovat yli viiden metrin päässä.',
@@ -93,6 +167,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...crosswalk, id:'pysakointi-jalkipuoli', section:'37 §',
+    translations:{
+      sv:{prompt:'Hela bilen har passerat ett övergångsställe. Du vill parkera vid höger kant två meter efter det. Det finns ingen korsning, inget annat förbud och ingen fara eller olägenhet. Vad innebär regeln om övergångsstället här?',
+        choices:['Femmeterregeln gäller sidan före övergångsstället i körriktningen.', 'Jag måste lämna fem meter också efter övergångsstället.', 'Två meter räcker bara om jag lämnar varningsblinkers på.'],
+        explanation:'Utrymmet före övergångsstället ger förare som närmar sig möjlighet att se gående. Här har hela bilen redan passerat övergångsstället.', driveGoal:crosswalkGoal.sv},
+      en:{prompt:'Your entire car has passed a pedestrian crossing. You want to park two metres beyond it on the right. There is no junction, other restriction, danger or obstruction. How does the crossing rule apply?',
+        choices:['The five-metre restriction applies on the approach side.', 'I must also leave five metres beyond the crossing.', 'Two metres is enough only if I leave my hazard lights on.'],
+        explanation:'The space before the crossing helps approaching drivers see pedestrians. In this example the whole car is already beyond it.', driveGoal:crosswalkGoal.en},
+    },
     prompt:'Olet ajanut kokonaan suojatien yli. Haluat pysäköidä kaksi metriä sen jälkeen oikeaan reunaan. Katuosuudella ei ole risteystä, muita kieltoja, vaaraa eikä haittaa. Mitä suojatien sääntö merkitsee tässä?',
     choices:[
       'Suojatien viiden metrin kielto koskee lähestymispuolta.',
@@ -103,6 +185,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...crosswalk, id:'pysakointi-kyydista', section:'37 §',
+    translations:{
+      sv:{prompt:'Du tänker stanna fyra meter före ett övergångsställe för att släppa av en passagerare. Dörren skulle öppnas mot gångbanan. Hur väljer du plats?',
+        choices:['Platsen passar eftersom dörren inte öppnas mot körbanan.', 'Jag fortsätter till en plats där passageraren kan stiga av säkert och lagligt.', 'Platsen passar om ingen är på väg ut på övergångsstället just nu.'],
+        explanation:'Förbudet inom fem meter före övergångsstället gäller också stannande. Bilen kan skymma sikten oavsett åt vilket håll dörren öppnas.', driveGoal:crosswalkGoal.sv},
+      en:{prompt:'You are about to stop four metres before a crossing to let your passenger out. Their door would open towards the pavement. How do you choose a stopping place?',
+        choices:['This spot is fine because the door will not open into the carriageway.', 'I continue to a place where the passenger can get out safely and legally.', 'This spot is fine if nobody is approaching the crossing right now.'],
+        explanation:'The restriction within five metres before a crossing also applies to stopping. The car can block the view regardless of which way the door opens.', driveGoal:crosswalkGoal.en},
+    },
     prompt:'Pysähtyisit neljä metriä ennen suojatietä jättämään matkustajan. Hän avaisi oven jalkakäytävän puolelle. Miten valitset pysähtymispaikan?',
     choices:[
       'Tämä käy, sillä ovi ei aukea ajoradalle.',
@@ -113,6 +203,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...crosswalk, id:'pysakointi-vasen-reuna', section:'36 ja 37 §',
+    translations:{
+      sv:{prompt:'Du överväger att parkera till vänster på en dubbelriktad gata i en tätort, där det i övrigt är tillåtet. Bilen skulle stå efter övergångsstället i din färdriktning men tre meter före det för mötande trafik. Hur gör du?',
+        choices:['Jag parkerar eftersom jag redan har passerat övergångsstället.', 'Jag parkerar om jag vrider hjulen mot kantstenen.', 'Jag väljer en annan plats så att sidan före övergångsstället är fri för den mötande trafiken.'],
+        explanation:'Även vid vänster kant gäller femmeterregeln. Bilen skulle skymma sikten för trafiken som närmar sig övergångsstället längs den kanten.', driveGoal:crosswalkGoal.sv},
+      en:{prompt:'You are considering otherwise permitted parking on the left of a two-way street in a built-up area. Your car would be beyond the crossing in your direction but three metres before it for oncoming traffic. What do you do?',
+        choices:['I park because I have already passed the crossing.', 'I park if I turn my wheels towards the kerb.', 'I choose another spot to keep the opposite direction’s approach clear.'],
+        explanation:'Parking on the left still requires you to observe the five-metre rule. Your car would obstruct the view for drivers approaching the crossing on that side.', driveGoal:crosswalkGoal.en},
+    },
     reading:{title:'Liikenneturva – Pysäköinti suojatien eteen vasemmalle puolelle',url:'https://www.liikenneturva.fi/kysymykset-ja-vastaukset/pysakointi-suojatien-eteen-vasemmalle-puolelle/'},
     prompt:'Taajaman kaksisuuntaisella kadulla harkitset muuten sallittua pysäköintiä vasemmalle. Auto olisi omasta ajosuunnastasi suojatien jälkeen mutta vastakkaisen suunnan liikenteelle kolme metriä ennen suojatietä. Miten toimit?',
     choices:[
@@ -124,6 +222,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...junction, id:'pysakointi-jatko', section:'37 §',
+    translations:{
+      sv:{prompt:'Vid en T-korsning ansluter en sidogata från vänster. På höger sida fortsätter kantstenen rakt fram. Varifrån mäter du avståndet till korsningen på höger sida?',
+        choices:['Från den tänkta förlängningen av sidogatans närmaste körbanekant tvärs över huvudgatan.', 'Från den första lyktstolpen på höger sida.', 'Från den tänkta förlängningen av sidogatans mittlinje.'],
+        explanation:'Även en rak kant kan ligga inom korsningen. Föreställ dig hur sidogatans körbanekanter fortsätter över huvudgatan för att hitta mätpunkten.', driveGoal:junctionGoal.sv},
+      en:{prompt:'At a T-junction a side street joins from the left. The kerb on the right continues straight. On that side, where do you measure your distance from the junction?',
+        choices:['From the imaginary extension of the side street’s nearest carriageway edge across the main street.', 'From the first lamp post on the right.', 'From the extension of the side street’s centre line.'],
+        explanation:'Even a straight kerb can lie within a junction. Project the edges of the side street’s carriageway across the main street to find the point to measure from.', driveGoal:junctionGoal.en},
+    },
     prompt:'T-risteyksessä sivukatu liittyy vasemmalta. Oikealla reunakivi jatkuu suorana. Mistä määrität risteysetäisyyden oikealla?',
     choices:[
       'Sivukadun lähimmän ajoradan reunan ajatellusta jatkosta pääkadun yli.',
@@ -134,6 +240,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...junction, id:'pysakointi-takapuskuri', section:'37 §',
+    translations:{
+      sv:{prompt:'Du har passerat en korsning. Bilens bakdel skulle vara fyra meter från den korsande körbanans närmaste kant. Får du parkera där?',
+        choices:['Ja, eftersom korsningen nu bara syns i backspegeln.', 'Nej. Också efter korsningen behövs minst fem meter.', 'Ja, om bilens front är minst fem meter från kanten.'],
+        explanation:'Lämna tillräckligt avstånd på båda sidor om den korsande körbanan. Här är bilens bakdel närmast korsningen.', driveGoal:junctionGoal.sv},
+      en:{prompt:'You have passed a junction. The rear of your car would be four metres from the nearest edge of the crossing carriageway. May you park there?',
+        choices:['Yes, because the junction is now only visible in the rear-view mirror.', 'No. At least five metres is required beyond the junction as well.', 'Yes, provided the front of the car is at least five metres from the edge.'],
+        explanation:'Leave space on both sides of the crossing carriageway. Here it is the rear of your car that determines the clearance.', driveGoal:junctionGoal.en},
+    },
     prompt:'Olet ohittanut risteyksen. Auton perä jäisi neljän metrin päähän risteävän ajoradan lähimmästä reunasta. Saako siihen pysäköidä?',
     choices:[
       'Saa, sillä risteys näkyy enää taustapeilistä.',
@@ -144,6 +258,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...junction, id:'pysakointi-kahden-ehdon-paikka', section:'37 §',
+    translations:{
+      sv:{prompt:'En plats ligger sex meter efter en korsning, men bilens front skulle hamna tre meter före nästa övergångsställe. Hur gör du?',
+        choices:['Jag parkerar eftersom jag uppfyller den första begränsningen jag mötte.', 'Jag parkerar om jag har lämnat en extra meter till korsningen.', 'Jag söker en plats där avståndet också räcker till övergångsstället.'],
+        explanation:'Bedöm avstånden till korsningen och övergångsstället var för sig. En extra meter vid korsningen kan inte räknas av från avståndet vid övergångsstället.', driveGoal:junctionGoal.sv},
+      en:{prompt:'A spot is six metres beyond a junction, but the front of your car would be three metres before the next pedestrian crossing. What do you do?',
+        choices:['I park because I have met the first restriction I came to.', 'I park if I have left an extra metre at the junction.', 'I look for a spot that also leaves enough distance to the crossing.'],
+        explanation:'Assess the junction and crossing distances separately. Extra space on the junction side cannot make up the shortfall at the crossing.', driveGoal:junctionGoal.en},
+    },
     prompt:'Paikka on kuusi metriä risteyksen jälkeen, mutta auton keula jäisi kolme metriä ennen seuraavaa suojatietä. Mitä teet?',
     choices:[
       'Pysäköin, sillä ensimmäinen kohtaamani rajoitus täyttyy.',
@@ -154,6 +276,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...junction, id:'pysakointi-risteysalue', section:'37 §',
+    translations:{
+      sv:{prompt:'Mynningen till en liten sidogata är tom. På huvudgatans motsatta sida finns plats för bilen mitt för sidogatan. Vad gör du för att släppa av en passagerare?',
+        choices:['Jag fortsätter förbi både korsningen och femmetersområdet intill den.', 'Jag stannar mitt för sidogatan eftersom jag inte blockerar infarten.', 'Jag stannar om passageraren stiger ur genast.'],
+        explanation:'Frivilligt stannande i en korsning är förbjudet. Det gäller även den obrutna kanten genom en T-korsning.', driveGoal:junctionGoal.sv},
+      en:{prompt:'The mouth of a small side street is clear. There is room for your car directly opposite it on the far side of the main street. What do you do to drop off a passenger?',
+        choices:['I continue beyond the junction and its five-metre clearance area.', 'I stop opposite the side street because I would leave its entrance open.', 'I stop as long as the passenger gets out immediately.'],
+        explanation:'Voluntarily stopping in a junction is prohibited. That includes the straight kerb through a T-junction.', driveGoal:junctionGoal.en},
+    },
     prompt:'Pienen sivukadun suu on tyhjä, ja pääkadun vastakkaisella reunalla olisi tilaa autolle suoraan kadunsuun kohdalla. Mitä teet matkustajaa jättäessäsi?',
     choices:[
       'Jatkan risteysalueen ja sitä ympäröivän viiden metrin alueen ulkopuolelle.',
@@ -164,6 +294,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...disc, id:'pysakointi-kaksi-aikaa', section:'40 §',
+    translations:{
+      sv:{prompt:'Du anländer med personbil kl. 10.17 till en plats med parkeringsskiva. Tidsbegränsningen gäller. Vilka två tider får du ange som starttid?',
+        choices:['Kl. 10.00 och 10.17.', 'Kl. 10.17 och 10.30.', 'Kl. 10.30 och 11.00.'],
+        explanation:'Du får ange den faktiska ankomsttiden eller avrunda framåt till närmaste hel- eller halvtimme.', driveGoal:discGoal.sv},
+      en:{prompt:'You arrive by car at a disc-parking space at 10:17 while the time limit is in force. Which two start times are acceptable?',
+        choices:['10:00 and 10:17.', '10:17 and 10:30.', '10:30 and 11:00.'],
+        explanation:'You can show your actual arrival time or round up to the next half hour or full hour, whichever comes first.', driveGoal:discGoal.en},
+    },
     prompt:'Saavut henkilöautolla klo 10.17 kiekkopaikalle. Aikarajoitus on voimassa. Mitkä kaksi aikaa hyväksytään alkamisajaksi?',
     choices:[
       '10.00 ja 10.17.',
@@ -174,6 +312,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...disc, id:'pysakointi-tunninvaihde', section:'40 §',
+    translations:{
+      sv:{prompt:'Du anländer kl. 13.48 och använder en parkeringsskiva med halvtimmesmarkeringar. Vilken inställning motsvarar tillåten avrundning?',
+        choices:['Kl. 13.30.', 'Kl. 14.30.', 'Kl. 14.00.'],
+        explanation:'Nästa hela timme efter ankomsten är kl. 14.00. Den föregående halvtimmen inföll innan du kom.', driveGoal:discGoal.sv},
+      en:{prompt:'You arrive at 13:48 and use a parking disc marked in half hours. Which setting correctly rounds your arrival time?',
+        choices:['13:30.', '14:30.', '14:00.'],
+        explanation:'The next full hour after arrival is 14:00. The previous half hour was before you arrived.', driveGoal:discGoal.en},
+    },
     prompt:'Saavut klo 13.48 ja käytät puolen tunnin välein merkittyä kiekkoa. Mikä asetus vastaa sallittua pyöristystä?',
     choices:[
       '13.30.',
@@ -184,6 +330,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...disc, id:'pysakointi-paattyminen', section:'40 § ja liite 3.8, H19',
+    translations:{
+      sv:{prompt:'Du anländer kl. 9.11. Tilläggsskylten H19 anger 30 min utan klockslag. Du anger din exakta ankomsttid. När går den tillåtna parkeringstiden ut?',
+        choices:['Klockan 10.00.', 'Klockan 9.41.', 'Klockan 10.11.'],
+        explanation:'Tidsgränsen räknas här från kl. 9.30. De 30 minuterna går därför ut kl. 10.00 även när du visar den exakta ankomsttiden.', driveGoal:discGoal.sv},
+      en:{prompt:'You arrive at 09:11. The H19 supplementary plate says 30 min and gives no hours of operation. You display your exact arrival time. When does your permitted stay end?',
+        choices:['At 10:00.', 'At 09:41.', 'At 10:11.'],
+        explanation:'Here the time limit runs from 09:30. The 30 minutes therefore end at 10:00 even when you display the exact arrival time.', driveGoal:discGoal.en},
+    },
     prompt:'Saavut klo 9.11. H19-lisäkilvessä lukee 30 min eikä siinä ole kellonaikoja. Ilmoitat tarkan saapumisajan. Milloin sallittu pysäköintiaika päättyy?',
     choices:[
       'Klo 10.00.',
@@ -194,6 +348,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...disc, id:'pysakointi-vain-iltana', section:'40 §',
+    translations:{
+      sv:{prompt:'Enligt tilläggsskylten ska ankomsttiden anges vardagar kl. 8–17. Du parkerar en vanlig tisdag kl. 18 och åker kl. 19. Vad kräver skylten under ditt besök?',
+        choices:['Jag ställer skivan på kl. 8 nästa morgon.', 'Jag behöver inte ange starttiden för detta besök.', 'Jag ställer skivan på kl. 17.'],
+        explanation:'Hela parkeringen sker utanför den tid då skyldigheten gäller.', driveGoal:discGoal.sv},
+      en:{prompt:'The plate requires an arrival time to be displayed on weekdays from 08:00 to 17:00. You park on an ordinary Tuesday at 18:00 and leave at 19:00. What does the plate require for this visit?',
+        choices:['Set the disc to 08:00 the following morning.', 'There is no need to display a start time for this visit.', 'Set the disc to 17:00.'],
+        explanation:'Your entire stay falls outside the hours when displaying a start time is required.', driveGoal:discGoal.en},
+    },
     prompt:'Lisäkilven mukaan saapumisaika on ilmoitettava arkisin klo 8–17. Pysäköit tavallisena tiistaina klo 18 ja poistut klo 19. Mitä velvollisuutta tämä lisäkilpi aiheuttaa käynnillesi?',
     choices:[
       'Kiekkoon asetetaan seuraavan aamun klo 8.',
@@ -204,6 +366,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...disc, id:'pysakointi-ennen-voimassaoloa', section:'40 § ja liite 3.8, H19',
+    translations:{
+      sv:{prompt:'Du anländer kl. 7.42 en vanlig måndag och tänker stanna efter kl. 8. Parkeringstiden är högst två timmar vardagar kl. 8–18. Vilken avrundad starttid får du ange och när måste du senast åka?',
+        choices:['Kl. 7.30 och 9.30.', 'Kl. 8.30 och 10.30.', 'Kl. 8.00 och 10.00.'],
+        explanation:'Ange starttiden också vid tidigare ankomst om bilen står kvar när begränsningen börjar gälla. Här räknas de två timmarna från kl. 8.', driveGoal:discGoal.sv},
+      en:{prompt:'You arrive at 07:42 on an ordinary Monday and intend to stay beyond 08:00. Parking is limited to two hours on weekdays from 08:00 to 18:00. What rounded start time can you show, and when must you leave at the latest?',
+        choices:['07:30 and 09:30.', '08:30 and 10:30.', '08:00 and 10:00.'],
+        explanation:'Display the start time even if you arrive before the restriction begins when your stay overlaps the restricted period. Here the two hours run from 08:00.', driveGoal:discGoal.en},
+    },
     prompt:'Saavut tavallisena maanantaina klo 7.42 ja aiot viipyä klo 8:n jälkeen. Paikka on rajoitettu arkisin klo 8–18 kahteen tuntiin. Mitkä ovat sallittu pyöristetty alkamisaika ja viimeinen lähtöaika?',
     choices:[
       '7.30 ja 9.30.',
@@ -214,6 +384,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...disc, id:'pysakointi-siirretty-kiekko', section:'40 § ja liite 3.8, H19',
+    translations:{
+      sv:{prompt:'Besöket tar längre tid än väntat. Du går tillbaka till bilen före tidsgränsen och vill stanna på samma plats genom att flytta fram skivan en timme. Hur gör du?',
+        choices:['Jag avslutar parkeringen inom den tillåtna tiden.', 'Jag flyttar fram skivan eftersom tiden ännu inte har gått ut.', 'Jag flyttar fram skivan efter att först ha satt mig på förarplatsen.'],
+        explanation:'Skivan visar när den här parkeringen började. En ny inställning på skivan påbörjar ingen ny parkering medan bilen står kvar.', driveGoal:discGoal.sv},
+      en:{prompt:'Your visit is running long. You return to the car before the limit and want to stay in the same spot by moving the disc forward one hour. What do you do?',
+        choices:['I end the stay within the permitted time.', 'I move the disc forward because my time has not expired yet.', 'I move the disc forward after sitting in the driver’s seat.'],
+        explanation:'The disc shows when this stay began. Changing the reading while the car remains parked does not start a new stay.', driveGoal:discGoal.en},
+    },
     prompt:'Käyntisi venyy. Palaat autolle ennen määräajan loppua ja haluaisit jatkaa samalla paikalla siirtämällä kiekkoa tunnin eteenpäin. Miten toimit?',
     choices:[
       'Päätän pysäköinnin määräajassa.',
@@ -224,6 +402,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...disc, id:'pysakointi-nakyy', section:'40 §',
+    translations:{
+      sv:{prompt:'Du har skrivit rätt ankomsttid på en lapp men lappen har fallit ner på framsätet med texten nedåt. Vad gör du innan du lämnar bilen?',
+        choices:['Jag låter lappen ligga eftersom tiden är rätt.', 'Jag placerar lappen så att ankomsttiden syns tydligt utifrån.', 'Jag antecknar samma tid åt mig själv i telefonen.'],
+        explanation:'På en plats med H19 ska starttiden vara tydligt synlig. En anteckning som är dold eller bara finns i telefonen uppfyller inte kravet.', driveGoal:discGoal.sv},
+      en:{prompt:'You wrote the correct arrival time on a slip of paper, but it fell face down on the front seat. What do you do before leaving?',
+        choices:['I leave the slip there because the time is correct.', 'I position the slip so the arrival time is clearly visible from outside.', 'I record the same time for myself on my phone.'],
+        explanation:'At a space marked with H19 the start time must be clearly displayed. A private note or hidden slip does not meet that requirement.', driveGoal:discGoal.en},
+    },
     prompt:'Olet merkinnyt oikean saapumisajan paperille, mutta lappu putoaa etuistuimelle tekstipuoli alaspäin. Mitä teet ennen autolta lähtemistä?',
     choices:[
       'Jätän lapun paikalleen, koska aika on oikein.',
@@ -234,6 +420,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...square, id:'pysakointi-paikan-rajat', section:'38 §',
+    translations:{
+      sv:{prompt:'Parkeringsrutan är utmärkt med en trafikanordning. Alla däck står innanför linjerna men ett bakre hörn sticker ut. Hur slutför du parkeringen?',
+        choices:['Jag kontrollerar bara att linjen syns i sidospegeln.', 'Jag låter bilen stå om rutan bredvid är ledig.', 'Jag rättar till bilen så att hela bilen ryms på platsen.'],
+        explanation:'Hela det parkerade fordonet ska rymmas inom den anvisade platsen. Det gäller också karossens hörn.', driveGoal:squareGoal.sv},
+      en:{prompt:'A parking bay is officially marked. All your tyres are inside the lines, but a rear corner projects outside the bay. How do you finish parking?',
+        choices:['I just check that the line is visible in the side mirror.', 'I leave the car there if the next bay is empty.', 'I adjust my position until the whole car fits inside the bay.'],
+        explanation:'The entire parked vehicle must fit within its designated space. That includes the corners of the bodywork.', driveGoal:squareGoal.en},
+    },
     prompt:'Ruutu on merkitty liikenteenohjauslaitteella. Kaikki renkaat ovat viivojen sisällä, mutta auton takakulma ulottuu ruudun ulkopuolelle. Miten päätät pysäköinnin?',
     choices:[
       'Varmistan vain, että viiva näkyy sivupeilistä.',
@@ -244,6 +438,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...angled, id:'pysakointi-vinoruutu', section:'36 ja 38 §',
+    translations:{
+      sv:{prompt:'Snedställda rutor är markerade med vita linjer. Om du ställer bilen längs gatan sticker fronten in i nästa ruta. Hur placerar du bilen?',
+        choices:['Jag riktar in bilen efter den sneda rutan så att hela bilen står inom en plats.', 'Jag ställer bilen längs gatan eftersom det alltid är den föreskrivna riktningen.', 'Jag väljer riktning enbart efter vilken sida jag tänker stiga ut på.'],
+        explanation:'Här avgör den markerade platsens gränser hur bilen ska stå. Längs gatan skulle bilen hamna delvis utanför rutan.', driveGoal:angledGoal.sv},
+      en:{prompt:'Angled bays are marked with white lines. If you leave the car parallel to the street, its front extends into the next space. How do you position it?',
+        choices:['I align the car with the angled bay so it fits entirely inside one space.', 'I leave it parallel to the street because that direction is always compulsory.', 'I choose a direction solely according to which side I want to get out on.'],
+        explanation:'The marked bay’s boundaries determine the position here. Parallel to the street, part of the car would be outside the bay.', driveGoal:angledGoal.en},
+    },
     prompt:'Vinoruudut on osoitettu valkoisin viivoin. Jos jätät auton kadun suuntaisesti, sen etuosa ulottuu seuraavaan ruutuun. Miten sijoitat auton?',
     choices:[
       'Suoristan auton vinoruudun mukaisesti kokonaan yhden paikan sisään.',
@@ -254,6 +456,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...parallel, id:'pysakointi-tila-peruutettaessa', section:'34 §',
+    translations:{
+      sv:{prompt:'Du backar in i en parkeringsficka. Ett lågt hinder har försvunnit ur sikte och du kan inte längre bedöma utrymmet bakom bilen. Hur fortsätter du?',
+        choices:['Jag backar tills parkeringssensorn ger en oavbruten signal.', 'Jag stannar och kontrollerar att det finns plats innan jag fortsätter.', 'Jag litar på att den som går bredvid varnar mig innan jag träffar något.'],
+        explanation:'Den som backar ansvarar för att det kan ske säkert. Stanna medan du kontrollerar utrymmet om du är osäker.', driveGoal:parallelGoal.sv},
+      en:{prompt:'You are reversing into a parallel parking space. A low obstacle has disappeared from view and you can no longer judge the clearance behind. How do you proceed?',
+        choices:['I keep reversing until the parking sensor gives a continuous tone.', 'I stop and check the available space before continuing.', 'I rely on a pedestrian alongside to warn me before I hit anything.'],
+        explanation:'You are responsible for reversing safely. Stay stopped while checking any clearance you cannot judge.', driveGoal:parallelGoal.en},
+    },
     prompt:'Peruutat taskuun. Matala este katosi näkyvistä, etkä enää pysty arvioimaan tilaa takana. Miten jatkat?',
     choices:[
       'Peruutan, kunnes pysäköintitutkan ääni muuttuu jatkuvaksi.',
@@ -264,6 +474,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...parallel, id:'pysakointi-keulan-kaari', section:'34 §',
+    translations:{
+      sv:{prompt:'Du backar in i en parkeringsficka på höger sida och vrider ratten åt höger. En cyklist närmar sig på bilens vänstra sida. Vad följer du utöver bilens bakdel?',
+        choices:['Enbart avståndet mellan höger bakhjul och kantstenen.', 'Bara området mitt i backkamerans bild.', 'Avståndet mellan cyklisten och bilens front som svänger ut åt vänster.'],
+        explanation:'När du backar åt höger svänger fronten åt vänster. För att backa säkert behöver du också plats för den rörelsen.', driveGoal:parallelGoal.sv},
+      en:{prompt:'You are reversing into a parallel space on the right, steering right. A cyclist is approaching alongside on your left. What do you watch as well as the rear of the car?',
+        choices:['Only the distance from the right rear wheel to the kerb.', 'Just the area in the middle of the reversing camera image.', 'The gap between the cyclist and the front of the car as it swings left.'],
+        explanation:'When you reverse to the right, the front swings left. Safe reversing also needs clearance for that movement.', driveGoal:parallelGoal.en},
+    },
     prompt:'Peruutat kadun oikealla puolella olevaan taskuun ja käännät rattia oikealle. Vasemmalta lähestyy pyöräilijä autosi rinnalle. Mitä seuraat auton perän lisäksi?',
     choices:[
       'Vain oikean takapyörän etäisyyttä reunakivestä.',
@@ -274,6 +492,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...shop, id:'pysakointi-pihaliittyma', section:'38 §',
+    translations:{
+      sv:{prompt:'Det finns plats vid vägkanten för ditt butiksbesök, men bilen skulle stå framför en infart och hindra utfarten från gården. Inget förbudsmärke syns. Hur gör du?',
+        choices:['Jag väljer en annan plats.', 'Jag parkerar om jag lämnar mitt telefonnummer i fönstret.', 'Jag parkerar om inget fordon rör sig på gården just nu.'],
+        explanation:'Infarten måste hållas fri. Ett telefonnummer eller avsaknad av trafik just nu gör inte den blockerade vägen framkomlig.', driveGoal:shopGoal.sv},
+      en:{prompt:'There is space at the kerb for your shopping trip, but your car would block a driveway and prevent anyone driving out. No prohibition sign is visible. What do you do?',
+        choices:['I choose a different spot.', 'I park if I leave my phone number in the window.', 'I park if there is no moving vehicle on the property right now.'],
+        explanation:'Keep the driveway accessible. A phone number or a quiet moment does not free a blocked exit.', driveGoal:shopGoal.en},
+    },
     prompt:'Kadun reunassa olisi tila kauppakäynnille, mutta auto jäisi talon ajoliittymän eteen ja estäisi pihasta lähdön. Kieltomerkkiä ei näy. Miten toimit?',
     choices:[
       'Valitsen toisen paikan.',
@@ -284,6 +510,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...parallel, id:'pysakointi-naapuri-ulos', section:'38 §',
+    translations:{
+      sv:{prompt:'Din bil skulle precis rymmas i en parkeringsficka, men den parkerade bilen framför skulle inte längre kunna köra ut. Vad gör du?',
+        choices:['Jag ställer bilen där om det blir några centimeter mellan stötfångarna.', 'Jag väljer en plats där också den andra bilen kan köra ut.', 'Jag parkerar där om jag ska stanna kortare tid än föraren framför.'],
+        explanation:'Parkering får inte hindra ett annat fordon från att lämna platsen. Några centimeter mellan bilarna ger inte nödvändigtvis plats att köra ut.', driveGoal:parallelGoal.sv},
+      en:{prompt:'Your car would just fit into a parallel parking space, but the parked car in front could no longer get out. What do you do?',
+        choices:['I leave my car there if the bumpers are a few centimetres apart.', 'I choose a spot that lets the other car leave too.', 'I park there if I expect to leave sooner than the other driver.'],
+        explanation:'You must not park in a way that prevents another vehicle from leaving. Avoiding bumper contact alone does not ensure room to get out.', driveGoal:parallelGoal.en},
+    },
     prompt:'Taskussa olisi juuri tilaa autollesi, mutta sen eteen pysäköity auto ei enää pääsisi lainkaan pois. Mitä teet?',
     choices:[
       'Jätän autoni siihen, jos puskureiden väliin jää muutama senttimetri.',
@@ -294,6 +528,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...shop, id:'pysakointi-rinnakkain', section:'38 §',
+    translations:{
+      sv:{prompt:'Högra vägkanten är full av parkerade personbilar. Butikens dörr är precis bredvid dig. Får du parkera på körbanan bredvid en av bilarna medan du handlar?',
+        choices:['Ja, om andra kan köra runt via det mötande körfältet.', 'Ja, om jag lämnar nyckeln till en passagerare.', 'Nej. Jag letar upp en ledig, tillåten parkeringsplats.'],
+        explanation:'Du får inte dubbelparkera bredvid en personbil som står parkerad längs körbanans kant.', driveGoal:shopGoal.sv},
+      en:{prompt:'Cars parked along the right kerb fill the street edge. The shop door is beside you. May you park in the carriageway alongside one of the cars while you shop?',
+        choices:['Yes, if others can use the oncoming lane to pass.', 'Yes, if I leave the car key with a passenger.', 'No. I find an available, permitted parking place.'],
+        explanation:'You must not double-park alongside a car parked parallel to the edge of the carriageway.', driveGoal:shopGoal.en},
+    },
     prompt:'Kadun oikea reuna on täynnä pysäköityjä henkilöautoja. Kaupan ovi on aivan kohdallasi. Voitko pysäköidä ajoradalle toisen auton rinnalle kaupassa käynnin ajaksi?',
     choices:[
       'Voin, jos vastakkaiselle kaistalle pääsee kiertämään.',
@@ -304,6 +546,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...shop, id:'pysakointi-kadun-puoli', section:'36 §',
+    translations:{
+      sv:{prompt:'På en dubbelriktad gata i en tätort finns plats till vänster. Det finns inga begränsande märken eller andra parkeringsförbud. Under vilket villkor får du använda vänster kant?',
+        choices:['Om stannandet eller parkeringen där inte medför fara eller olägenhet för trafiken.', 'Bara om det också finns en ledig plats till höger.', 'Bara om gatan blir enkelriktad vid nästa korsning.'],
+        explanation:'I en tätort kan vänster sida användas också på en dubbelriktad gata. Bedöm särskilt den mötande trafiken.', driveGoal:shopGoal.sv},
+      en:{prompt:'There is space on the left of a two-way street in a built-up area. There are no restrictive signs or other parking prohibitions. On what condition may you use the left side?',
+        choices:['If stopping or parking there does not endanger or obstruct traffic.', 'Only if there is also a free space on the right.', 'Only if the street becomes one-way at the next junction.'],
+        explanation:'Parking on the left can be permitted even on a two-way street in a built-up area. Pay particular attention to oncoming traffic.', driveGoal:shopGoal.en},
+    },
     prompt:'Taajaman kaksisuuntaisella kadulla on tilaa vasemmalla. Paikalla ei ole rajoittavia merkkejä tai muita pysäköintikieltoja. Millä ehdolla voit käyttää vasenta reunaa?',
     choices:[
       'Kun pysäyttäminen tai pysäköinti siihen ei vaaranna eikä haittaa liikennettä.',
@@ -314,6 +564,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...shop, id:'pysakointi-reunakivi', section:'36 §',
+    translations:{
+      sv:{prompt:'Du ska parkera längs en vanlig gata utan markerade rutor eller särskilda anvisningar. Hur placerar du bilen?',
+        choices:['Jag ställer den snett så att förardörren kan öppnas helt.', 'Jag ställer den i vägens längdriktning så nära kanten som möjligt.', 'Jag kör upp med de högra hjulen på gångbanan för att ge andra mer plats.'],
+        explanation:'En bil som står längs gatan nära kanten lämnar plats för övrig trafik på körbanan. Gångbanan är till för gående.', driveGoal:shopGoal.sv},
+      en:{prompt:'You are parking along an ordinary street with no marked bays or special directions. How do you position the car?',
+        choices:['I leave it at an angle so the driver’s door can open fully.', 'I leave it parallel to the road and as close to the edge as possible.', 'I put the right wheels on the pavement to give passing vehicles more space.'],
+        explanation:'Parking parallel and close to the edge leaves carriageway space for other traffic. The pavement is for pedestrians.', driveGoal:shopGoal.en},
+    },
     prompt:'Olet pysäköimässä tavalliselle kadunvarsipaikalle, jossa ei ole ruutuja eikä poikkeavaa ohjausta. Miten sijoitat auton?',
     choices:[
       'Jätän auton vinoon niin, että kuljettajan oven saa täysin auki.',
@@ -324,6 +582,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...exit, id:'pysakointi-ovi-pyorailija', section:'41 §',
+    translations:{
+      sv:{prompt:'Du har parkerat och en cyklist närmar sig bakifrån på förardörrens sida. När öppnar du dörren?',
+        choices:['Genast på glänt så att cyklisten ändrar kurs.', 'Så snart du har stängt av motorn.', 'När cyklisten har passerat och du har kontrollerat utrymmet på nytt.'],
+        explanation:'Den som öppnar dörren måste kontrollera vad som finns bredvid och bakom bilen. Dörren kan ta upp cyklistens hela färdväg.', driveGoal:exitGoal.sv},
+      en:{prompt:'You have parked and a cyclist is approaching from behind on the driver’s side. When do you open your door?',
+        choices:['I crack it open immediately so the cyclist changes course.', 'As soon as I have switched off the engine.', 'After the cyclist has passed and I have checked the space again.'],
+        explanation:'The person opening the door is responsible for checking beside and behind the car. An open door can block the cyclist’s entire path.', driveGoal:exitGoal.en},
+    },
     prompt:'Olet pysäköinyt ja pyöräilijä lähestyy takaasi kuljettajan oven vierestä. Milloin avaat oven?',
     choices:[
       'Heti raolleen, jotta pyöräilijä muuttaa ajolinjaansa.',
@@ -334,6 +600,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...exit, id:'pysakointi-matkustajan-ovi', section:'41 §',
+    translations:{
+      sv:{prompt:'En cykelbana går alldeles intill den stillastående bilens högra sida. En passagerare i baksätet sträcker sig efter dörrhandtaget. Vad säger du?',
+        choices:['Vänta och kontrollera trafiken på cykelbanan innan du öppnar dörren.', 'Öppna genast eftersom dörren är på bilens gångbanesida.', 'Sträck först ut handen genom fönstret och öppna genast därefter.'],
+        explanation:'Också passageraren måste öppna dörren och stiga ur säkert. Dörren på vägens kantsida kan öppnas rakt framför en cyklist.', driveGoal:exitGoal.sv},
+      en:{prompt:'A cycle path runs immediately to the right of your stopped car. A rear-seat passenger reaches for the door handle. What do you tell them?',
+        choices:['Wait and check traffic on the cycle path before opening the door.', 'Open it immediately because the door is on the pavement side of the car.', 'Put your hand out of the window first and then open the door straight away.'],
+        explanation:'Passengers must also open doors and get out safely. A kerbside door can open directly into a cyclist’s path.', driveGoal:exitGoal.en},
+    },
     prompt:'Oikealla on pyörätie aivan pysähtyneen auton vieressä. Takapenkin matkustaja kurottaa ovenkahvaan. Mitä sanot hänelle?',
     choices:[
       'Odota ja tarkista pyörätien liikenne ennen oven avaamista.',
@@ -344,6 +618,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...exit, id:'pysakointi-makeen', section:'41 §',
+    translations:{
+      sv:{prompt:'Du ska lämna den automatväxlade övningsbilen i en backe. Mätaren visar noll medan du håller färdbromsen nedtryckt. Vad säkerställer du innan du stiger ur?',
+        choices:['Att bilen bakom kan hindra din bil från att rulla vid behov.', 'Att bilen står kvar också när du släpper fotbromsen.', 'Att hjulen står rakt så att växeln kan lämnas i neutralläge.'],
+        explanation:'När du parkerar måste du hindra att bilen kommer i rörelse okontrollerat. Använd parkeringsbromsen och P-läget i övningsbilen.', driveGoal:exitGoal.sv},
+      en:{prompt:'You are leaving the automatic training car on a slope. The speedometer shows zero while you hold the foot brake down. What must you make sure of before getting out?',
+        choices:['That the car behind can stop yours from rolling if necessary.', 'That the car will stay still after you release the foot brake.', 'That the wheels are straight so you can leave the transmission in neutral.'],
+        explanation:'When parking you must prevent the car from moving uncontrolled. In the training car, use the parking brake and select P.', driveGoal:exitGoal.en},
+    },
     prompt:'Olet jättämässä automaattivaihteisen harjoitusauton kaltevalle paikalle. Mittari näyttää nollaa, kun pidät käyttöjarrua pohjassa. Mitä varmistat ennen kuin nouset autosta?',
     choices:[
       'Että takana oleva auto estää tarvittaessa vierimisen.',
@@ -354,6 +636,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...square, id:'pysakointi-ostoskeskus', section:'38 §',
+    translations:{
+      sv:{prompt:'Alla anvisade bilplatser på ett parkeringsområde är upptagna. I änden av raderna finns en bred omarkerad yta. Var lämnar du bilen?',
+        choices:['På den omarkerade ytan om en annan bil står bredvid.', 'På den omarkerade ytan om jag lämnar en del av körvägen fri.', 'Jag söker en ledig plats som är anvisad för parkering.'],
+        explanation:'På ett parkeringsområde ska bilen stå på en plats som anvisats med en trafikanordning. Att det finns utrymme gör inte ytan till en parkeringsplats.', driveGoal:squareGoal.sv},
+      en:{prompt:'All designated car spaces in a parking area are occupied. There is a wide unmarked strip at the end of the rows. Where do you leave your car?',
+        choices:['On the strip if another car parks beside mine.', 'On the strip if I leave part of the access lane clear.', 'I find an available space designated for parking.'],
+        explanation:'In a parking area you must park in a designated space. An empty patch of ground alone does not make it a parking space.', driveGoal:squareGoal.en},
+    },
     prompt:'Pysäköintialueen kaikki osoitetut autopaikat ovat täynnä. Ruuduston päässä on leveä, merkitsemätön kaistale. Mihin jätät auton?',
     choices:[
       'Kaistaleelle, jos toinen auto jää viereeni.',
@@ -364,6 +654,14 @@ export const parkingQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...parallel, id:'pysakointi-aikomus', section:'48 §',
+    translations:{
+      sv:{prompt:'Du närmar dig en ledig parkeringsficka till höger och ska flytta bilen i sidled mot vägkanten. Hur visar du din avsikt för föraren bakom?',
+        choices:['Jag blinkar höger i god tid innan jag börjar förflytta bilen i sidled.', 'Jag blinkar vänster för att reservera plats för bilens front.', 'Jag tänder backljusen i stället för att blinka redan när jag närmar mig.'],
+        explanation:'Ett tidigt tecken hjälper föraren bakom att förutse att du ska in mot kanten. Backljusen visar en senare rörelse bakåt.', driveGoal:parallelGoal.sv},
+      en:{prompt:'You approach a free parallel space on the right and intend to move sideways towards the kerb. How do you show the driver behind what you plan to do?',
+        choices:['I signal right before starting to move sideways.', 'I signal left to reserve space for the front of the car to swing out.', 'I switch on the reversing lights on the approach instead of indicating.'],
+        explanation:'An early signal helps the driver behind anticipate your move to the kerb. Reversing lights indicate the later backward movement.', driveGoal:parallelGoal.en},
+    },
     prompt:'Lähestyt vapaata taskua oikealla ja aiot siirtyä sivusuunnassa kadun reunaan. Miten kerrot aikeestasi takana ajavalle?',
     choices:[
       'Näytän oikeaa vilkkua ennen sivuttaisliikkeen aloittamista.',
