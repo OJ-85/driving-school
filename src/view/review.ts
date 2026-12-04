@@ -19,6 +19,7 @@ import { motorway } from '../content/motorway-road'
 import { ruralEntry } from '../sim/rural-entry'
 import { discClockTime, roundedDiscMinute, parking, parkingCrosswalkPosition, parkingJunctionPosition, parkingSignAt } from '../sim/parking'
 import { signNames } from '../content/traffic-signs'
+import { roadworks, workLimit } from '../sim/roadworks'
 import { railway, trainPhase } from '../sim/railway'
 import { busStop } from '../sim/bus-stop'
 import { busLaneStage, laneChange } from '../sim/lane-change'
@@ -371,6 +372,15 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     }
     return
   }
+  if (final.world === 'roadworks') {
+    const clean = final.outcome === 'finished' && !final.events.length
+    el('feedback-title').textContent = clean ? 'Työmaa ohitettu ajoluvalla' : 'Siltatien työmaan palaute'
+    el('feedback-body').textContent = clean ? 'Noudatit ohjaajan merkkiä ja ajoit tilapäistä reittiä nopeusrajoituksen mukaan.' : 'Tarkista uusinnasta oma nopeutesi, pysäytysmerkin suunta sekä auton paikka työalueen kohdalla.'
+    el('feedback-tip').textContent = 'Vastaantulijan poistuminen ei vielä ole ajolupa. Seuraa liikenteenohjaajan merkkiä.'
+    source.textContent = roadworks.source
+    source.href = roadworks.url
+    return
+  }
   if (final.world === 'railway') {
     const clean = final.outcome === 'finished' && !final.events.length
     el('feedback-title').textContent = clean ? 'Turvallinen radan ylitys' : 'Tasoristeyksen palaute'
@@ -512,6 +522,9 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     el('timestamp').textContent = seconds(index) + ' / ' + seconds(frames.length - 1) + (ruts ? ' · Urapohjalla ' + ruts.onFloor + '/4 rengasta' : '')
     if (frame.world === 'course' && frame.assists && assistActivity(frame.assists)) el('timestamp').textContent += ' · '+assistActivity(frame.assists)
     if (frame.world === 'night-road') el('timestamp').textContent += frame.highBeam ? ' · Kaukovalot' : ' · Lähivalot'
+    if (frame.world === 'roadworks') {
+      el('timestamp').textContent += (frame.released ? ' · Ajolupa' : ' · Pysäytysmerkki') + ' · '+workLimit(frame)+' km/h'
+    }
     if (frame.world === 'railway') {
       const phase = trainPhase(frame.train)
       el('timestamp').textContent += phase === 'on-road' ? ' · Juna tasoristeyksessä' : phase === 'approach' ? ' · Juna lähestyy' : ' · Rata vapaa'
@@ -655,6 +668,13 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         observations.labels![0].textContent = 'Havainnot ja ambulanssin kulku'
         const cleared = frames.find(frame => frame.world === 'street' && frame.traffic.some(a => a.ambulance && ambulanceCleared(a,frame.x)))
         if (cleared) checks.push({tick:cleared.tick,label:'Ambulanssi ohitti ajolinjan'})
+        checks.sort((a,b) => a.tick-b.tick)
+      }
+      if (end.world === 'roadworks') {
+        observations.labels![0].textContent = 'Havainnot ja työmaan liikenteenohjaus'
+        if (end.clearedTick !== null) checks.push({tick:end.clearedTick,label:'Vastaantulijan perä ohitti ohjaajan'})
+        const permission = frames.find(f => f.world === 'roadworks' && f.released)
+        if (permission) checks.push({tick:permission.tick,label:'Liikenteenohjaaja antoi ajoluvan'})
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'railway' && end.train) {

@@ -7,6 +7,7 @@ import { practiceTrack } from '../content/course-scenarios'
 import { carriageway, motorwayEntrySign, motorwayRampSign, opposingRoad } from '../content/motorway-road'
 import { cornerPavement, cornerEdges, cornerFinish, cornerRuts } from '../content/corner-track'
 import { ruralRoad, ruralTour } from '../sim/rural-tour'
+import { roadworks, closedLane } from '../sim/roadworks'
 import { railway } from '../sim/railway'
 import { signpostedRoad, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, schoolRoad, narrowRoad, junctionNetwork, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import { junctions, lineZ } from '../sim/intersection'
@@ -149,6 +150,13 @@ export function debugNetwork(s: Session, version = 7) {
     const ground = parkingRoads.get(s.scenarioId)!
     street(ground)
     for (const car of ground.parked) rect('obstacle',0,0,1.8,4.4,car)
+  } else if (s.world === 'roadworks') {
+    const {map} = roadworks
+    rect('road',0,0,map.halfWidth*2,300)
+    rect('obstacle',closedLane.x,closedLane.z,closedLane.width,closedLane.length)
+    for (const [z,limit] of [[map.limitZ,map.workLimit],[map.restoreZ,map.limit]]) {
+      shapes.push({kind:'speed-limit',points:[{x:map.halfWidth+0.6,z}],width:0,limit})
+    }
   } else if (s.world === 'railway') {
     rect('road',0,70,railway.map.halfWidth*2,340)
     for (const z of [-0.762,0.762]) shape('mark',[{x:-200,z},{x:200,z}],0.12)

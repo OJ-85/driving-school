@@ -18,7 +18,7 @@
   "B5": { "alt": "Keltaisen, punareunaisen kolmion kärki osoittaa alaspäin.", "explanation": "Väistä risteyksessä risteävän tien liikennettä. Sovita lähestymisnopeus näkyvyyteen." },
   "B6": { "alt": "Punaisessa kahdeksankulmiossa on valkoinen teksti STOP.", "explanation": "Pysähdy pysäytysviivalle. Jos viivaa ei ole, pysähdy kohtaan, josta näet risteävälle tielle." },
   "B7": { "alt": "Sinisessä neliössä on valkoinen kolmio, polkupyörä ja katkoviiva.", "explanation": "Väistä ajoneuvolla ajorataa pyörätien jatkeella ylittävää pyöräilijää." },
-  "C1": { "alt": "Keltaista ympyrää ympäröi leveä punainen rengas. Keskusta on tyhjä.", "explanation": "Tälle tielle on kielletty ajamasta ajoneuvolla. Kielto koskee myös polkupyörällä ajamista." },
+  "C1": { "alt": "Keltaista ympyrää ympäröi leveä punainen rengas. Keskusta on tyhjä.", "explanation": "Tälle tielle on kielletty ajamasta ajoneuvolla, myös polkupyörällä. Liikenteenohjaajan kädessä merkki on pysäytysmerkki." },
   "C2": { "alt": "Punareunaisessa ympyrässä vinoviiva kulkee auton ja moottoripyörän kuvien yli.", "explanation": "Kielto koskee moottorikäyttöisellä ajoneuvolla ajamista." },
   "C17": { "alt": "Punaisen ympyrän keskellä on vaakasuora keltainen palkki.", "explanation": "Ajoneuvolla ei saa ajaa merkin suunnasta sen ohi." },
   "C18": { "alt": "Keltaisessa ympyrässä punainen vinoviiva ylittää vasemmalle kääntyvän nuolen.", "explanation": "Risteyksessä on kielletty kääntymästä vasemmalle." },

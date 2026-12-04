@@ -70,7 +70,7 @@ Ajopalautteen tai uusinnan tapahtumarivillä **Harjoittele ennen virhettä** pal
 
 Väärän teoriavastauksen palautteesta voit avata aiheeseen liittyvän ajoharjoituksen. Kun palaat harjoitusvalintaan, **Jatka teoriaharjoitusta** vie takaisin saman kysymyksen palautteeseen. Kierros säilyy ajoharjoituksen ajan samassa välilehdessä.
 
-Avaa **Teoriaharjoitus**. Tavallisessa kuuden kysymyksen kierroksessa on kaksi monivalintaa, kaksi kyllä/ei-väittämää ja kaksi riskitilannetta. Jos jonkin tyypin kysymykset odottavat välikertausta, vapaat paikat täytetään muiden tyyppien kysymyksillä. Jokaisesta vastauksesta saa selityksen ja lakiviitteen. Pankin 155 monivalintakysymyksessä harjoittelet muun muassa risteyksiä, kelejä, maantieajoa ja pysäköintiä. Pysäköintikysymyksen palautteesta voit siirtyä harjoittelemaan esimerkiksi etäisyyttä suojatiehen, kiekon asettamista tai turvallista poistumista autosta.
+Avaa **Teoriaharjoitus**. Tavallisessa kuuden kysymyksen kierroksessa on kaksi monivalintaa, kaksi kyllä/ei-väittämää ja kaksi riskitilannetta. Jos jonkin tyypin kysymykset odottavat välikertausta, vapaat paikat täytetään muiden tyyppien kysymyksillä. Jokaisesta vastauksesta saa selityksen ja lakiviitteen. Pankin 157 monivalintakysymyksessä harjoittelet muun muassa risteyksiä, kelejä, maantieajoa ja pysäköintiä. Pysäköintikysymyksen palautteesta voit siirtyä harjoittelemaan esimerkiksi etäisyyttä suojatiehen, kiekon asettamista tai turvallista poistumista autosta.
 
 Väärä vastaus palaa tavalliseen harjoitteluun seuraavana päivänä. Oikea vastaus välikertauksessa siirtää seuraavan kertauksen kolmen ja sitten seitsemän päivän päähän. Kolmas onnistunut välikertaus päättää sarjan. Voit myös kerrata virheet heti kierroksen lopussa. Alkuperäinen kertauspäivä säilyy, kun korjaat vastauksen etuajassa.
 
@@ -173,6 +173,8 @@ Risteysten **Liikennetiheys**-valikossa voit valita rauhallisen tai vilkkaan lii
 Valitse **Liikennevaloharjoitus** ja aja Koivukadun risteykseen joko punaista tai vaihtuvaa vihreää valoa kohti. Oman suunnan valo näkyy myös tekstinä. Keltaisen alkaessa peli arvioi pysähtymismahdollisuuden senhetkisestä nopeudesta ja etäisyydestä pysäytysviivaan. Kuivan tien harjoitusarvot ovat sekunnin reaktioaika ja 5 m/s² hidastuvuus. Uusinnassa voit siirtyä viivan ylityshetkeen ja tarkistaa opastimen tilan. [Tieliikennelaki, 74 § ja liite 2](https://www.finlex.fi/fi/lainsaadanto/2018/729)
 
 Opetuspolun **Tunti 9 · Liikennevalot ja ryhmittyminen** avautuu tunnin 8 jälkeen. Kolmannessa tehtävässä käännyt itse vasemmalle Lehmustielle. Vastaantulijoilla ja sivukadulla on omat valovuoronsa. Tarkista peili ja katve, näytä vasenta vilkkua ja seuraa oman kääntymissuuntasi nuolivaloa. Voit ajaa tehtävän myös harjoitusvalikosta nimellä **Vasen käännös nuolivalolla**. [Tieliikennelaki, liite 2, kohta 4](https://www.finlex.fi/fi/lainsaadanto/2018/729)
+
+Harjoituksessa **Liikenteenohjaaja Siltatien työmaalla** odotat C1-pysäytysmerkin takana ja ajat ajoluvalla kaivannon ohi. Uusinnassa voit verrata vastaantulijan poistumista, ohjaajan antamaa lupaa ja omaa lähtöäsi.
 
 Ratatiellä voit harjoitella puomitonta tasoristeystä lähestyvän junan kanssa tai vapaalla radalla. Tarkista molemmat suunnat ennen kiskoja. Uusinnan havaintovalikosta näet, milloin junan keula saapui tielle ja milloin viimeinen vaunu ohitti sen.
 

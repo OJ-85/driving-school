@@ -5,6 +5,7 @@ import { nightRoad } from '../sim/night-road'
 import { leftTurn } from '../sim/left-turn'
 import { overtaking } from '../sim/overtaking'
 import { circulatingPose } from '../sim/roundabout-road'
+import { roadworks } from '../sim/roadworks'
 import { ruralTraffic } from '../sim/rural-tour'
 import { visibleOncoming } from '../sim/exam-route'
 import { HZ } from '../sim/vehicle'
@@ -45,6 +46,7 @@ function passingTraffic(state: Session) {
     case 'departure': vehicle(state.trafficX, state.trafficZ, state.trafficSpeed); break
     case 'narrow-street': vehicle(state.oncomingX, state.oncomingZ, state.oncomingSpeed); break
     case 'night-road': if (!state.animal) vehicle(nightRoad.traffic.oncoming.x, state.oncomingZ, nightRoad.traffic.oncoming.speed); break
+    case 'roadworks': vehicle(-roadworks.map.halfWidth/2,state.oncomingZ,state.oncomingSpeed); break
     case 'railway': if (state.train) vehicle(state.train.x,0,state.train.speed); break
     case 'bus-stop': vehicle(state.busX, state.busZ, state.busSpeed); break
     case 'roundabout': {

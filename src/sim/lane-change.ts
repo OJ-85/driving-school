@@ -2,7 +2,7 @@ import laneChange from '../content/lane-change.json'
 import { laneChangeRoad, type FileVariant } from '../content/road-scenarios'
 import { pavementContact as intersectsStrips, roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
-import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
+import { HZ, indicators, moveVehicle, steerToLane, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
 export {laneChange}
 type Side = 'left' | 'right'
@@ -51,9 +51,7 @@ export function startLaneChange(seed: number, variant: FileVariant<typeof laneCh
 }
 
 export function changeSteering(s: LaneChangeState) {
-  const desired = Math.max(-0.22, Math.min(0.22,(s.trafficX-s.x)*0.22))
-  const predicted = s.heading + 0.30*s.speed*Math.tan(s.steering)/2.65
-  return predicted > desired+0.02 ? -1 : predicted < desired-0.02 ? 1 : 0
+  return steerToLane(s,s.trafficX)
 }
 
 export function stepLaneChange(prev: LaneChangeState, input: Input): LaneChangeState {

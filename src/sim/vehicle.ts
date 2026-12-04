@@ -71,6 +71,12 @@ export interface Vehicle extends Pose {
   brake: number
 }
 
+export function steerToLane(s: Vehicle, targetX: number) {
+  const desired = Math.max(-0.22, Math.min(0.22,(targetX-s.x)*0.22))
+  const predicted = s.heading + 0.30*s.speed*Math.tan(s.steering)/2.65
+  return predicted > desired+0.02 ? -1 : predicted < desired-0.02 ? 1 : 0
+}
+
 export function moveVehicle(previous: Vehicle, input: Input, brakeDeceleration = 7.2, maxForwardSpeed = 9, grip?: number): Vehicle {
   const { pedal, brake } = pedals(previous, input)
   let gear = previous.gear

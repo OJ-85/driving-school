@@ -34,6 +34,7 @@ import { drills } from './content/course-scenarios'
 import { parkingBrakeApplied } from './sim/vehicle-exit'
 import { createCabinCheck } from './view/cabin-check'
 import { bodyPoint, indicatorBeat, type FogLights, type Gear, type Signal } from './sim/vehicle'
+import { roadworks, roadworksCue, workLimit } from './sim/roadworks'
 import { railway, railwayCue } from './sim/railway'
 import { busCues } from './sim/bus-stop'
 import { schoolLesson, steeredLessons, exerciseChoices, motorwayCue, overtakingCue, ruralEntryCue, parkingCue, practiceLesson, junctionLesson, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
@@ -338,6 +339,7 @@ function show(next: Mode, preloadPhysics = true) {
         : state.world === 'overtaking' ? 'Peltotien tehtävä jäi kesken'
         : state.world === 'motorway' ? 'Moottoritieosuus jäi kesken'
         : state.world === 'rural-entry' ? 'Liittyminen jäi kesken'
+        : state.world === 'roadworks' ? 'Työmaan ajoreitti jäi kesken'
         : state.world === 'parking' ? 'Pysäköintitehtävä jäi kesken'
         : state.world === 'lane-change' ? (state.busLane ? 'Asemakadun ajopalaute' : 'Kaistanvaihto jäi kesken')
         : (state.world === 'cycle-turn' || state.world === 'left-turn') && state.events.some(e => e.rule === 'laneArrow') ? 'Väärä poistumissuunta' : 'Oma kaista ylittyi')
@@ -739,6 +741,7 @@ function drivingCue(s: Session) {
   if (s.world === 'motorway') return motorwayCue(s,controls.label)
   if (s.world === 'rural-entry') return ruralEntryCue(s,controls.label)
   if (s.world === 'parking') return parkingCue(s,controls.label)
+  if (s.world === 'roadworks') return roadworksCue(s)
   if (s.world === 'railway') return railwayCue(s)
   if (s.world === 'bus-stop') return busCues[s.phase]
   if (s.world === 'lane-change') return laneChangeCue(s, controls.label)
@@ -804,6 +807,7 @@ function streetAtCar(frame: Session) {
     case 'motorway': return {name:frame.phase === 'exit' ? 'Koivulan ramppi' : motorway.map.street,limit:motorwayLimit(frame)}
     case 'rural-entry': return frame.entered ? ruralEntryRoad.east.street : ruralEntryRoad.approach.street
     case 'parking': return parkingRoads.get(frame.scenarioId)!.lane.street
+    case 'roadworks': return {name:roadworks.map.street,limit:workLimit(frame)}
     case 'railway': return {name:railway.map.street,limit:railway.map.limit}
     case 'bus-stop': return busRoad.lane.street
     case 'lane-change': return laneChangeRoad.street
