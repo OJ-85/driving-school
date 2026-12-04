@@ -1,5 +1,6 @@
 import ruralTour from '../content/rural-tour.json'
 import { generatedRoads,ruralRouteIndex } from '../content/generated-exam-roads'
+import { measureSteadyDriving, startEconomy, type EconomyDrive } from './economical-driving'
 import { roadAlignment } from './road-alignment'
 import { roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
@@ -25,12 +26,16 @@ function compileRoad({sections,bends,finishDistance}:{sections:typeof map.sectio
   return {pose,sectionAt,sections,trafficTimes,speeds,travelTime,finishDistance}
 }
 const original=compileRoad({...map,finishDistance:triggers.finishDistance})
+const village=ruralTour.scenarios.economy
+const villageRoad=compileRoad({...village.economy,bends:[]})
 const generated=generatedRoads.map(compileRoad)
 export const {pose:ruralPose,sectionAt:ruralSection}=original
-export function ruralRoad(s:Pick<RuralTourState,'routeIndex'>) {
+export function ruralRoad(s:Pick<RuralTourState,'routeIndex'|'economy'>) {
+  if (s.economy) return villageRoad
   return s.routeIndex===undefined ? original : generated[s.routeIndex]
 }
-export function ruralTraffic(s:Pick<RuralTourState,'distance'|'tick'|'trafficPhase'|'routeIndex'>,range:number) {
+export function ruralTraffic(s:Pick<RuralTourState,'distance'|'tick'|'trafficPhase'|'routeIndex'|'economy'>,range:number) {
+  if (s.economy) return []
   const {travelTime,trafficTimes,speeds,sections,pose:ruralPose}=ruralRoad(s)
   const earliest=travelTime(s.distance-range), latest=travelTime(s.distance+range)
   const base=s.trafficPhase-s.tick/HZ
@@ -49,13 +54,14 @@ export interface RuralTourState extends DriveFrame,Vehicle,Indicators {
   world:'rural-tour'
   scenarioId:string
   distance:number
+  economy?:EconomyDrive
   routeIndex?:number
   trafficPhase:number
   overLimitTicks:number
   events:ReadonlyArray<{rule:Rule,section:number,tick:number}>
 }
 export function startRuralTour(seed:number,scenarioId=ruralTour.scenarios.standard.id):RuralTourState {
-  const route=scenarioId===ruralTour.scenarios.generated.id ? {routeIndex:ruralRouteIndex(seed)} : {}
+  const route=scenarioId===village.id ? {economy:startEconomy(spawn.speed)} : scenarioId===ruralTour.scenarios.generated.id ? {routeIndex:ruralRouteIndex(seed)} : {}
   return {...route,...ruralRoad(route).pose(0,spawn.x),world:'rural-tour',scenarioId,distance:0,speed:spawn.speed,
     trafficPhase:((Math.imul(seed,1664525)+1013904223)>>>0)/2**32*stream.spacingSeconds,tick:0,gaze:'forward',gear:'D',
     signal:'off',cancellationArmed:false,pedal:0,brake:0,steering:0,overLimitTicks:0,events:[],eventTick:null,outcome:'driving'}
@@ -70,15 +76,30 @@ export function stepRuralTour(s:RuralTourState,input:Input):RuralTourState {
   const road=ruralPose(distance), angle=car.heading-road.heading
   const side=(car.x-road.x)*Math.cos(road.heading)+(car.z-road.z)*Math.sin(road.heading)
   const halfWidth=.9*Math.abs(Math.cos(angle))+2.2*Math.abs(Math.sin(angle))
-  const section=ruralSection(distance+2.2*Math.cos(angle))
+  const front=distance+2.2*Math.cos(angle)
+  const section=ruralSection(front)
   const overLimitTicks=car.speed*3.6>sections[section].limit ? s.overLimitTicks+1 : 0
   let events=s.events, outcome:RuralTourState['outcome']='driving'
   function record(rule:Rule) {
     if(!events.some(e=>e.rule===rule && e.section===section)) events=[...events,{rule,section,tick}]
   }
+  let economy=s.economy
+  if(economy) {
+    if(front<=village.economy.steadyEnd) {
+      const inLane=side-halfWidth>=0 && side+halfWidth<=map.width/2
+      const eligible=inLane && Math.abs(angle)<.12 && !input.parkingBrake && overLimitTicks===0 && s.overLimitTicks===0
+      const measured=measureSteadyDriving(economy,s,car,tick,eligible)
+      if(measured.cycles>economy.cycles) events=[...events,{rule:'speedCycle',section,tick}]
+      economy=measured
+    } else if(economy.pending) economy={...economy,pending:null}
+    if(section===1 && !economy.limitEntry) {
+      economy={...economy,limitEntry:{tick,speed:car.speed}}
+      if(overLimitTicks) record('limit')
+    }
+  }
   if(overLimitTicks>=HZ) record('limit')
   if(side<0) record('lane')
-  if(side-halfWidth<0) for(const actor of ruralTraffic({distance,tick,trafficPhase:s.trafficPhase,routeIndex:s.routeIndex},65)) {
+  if(side-halfWidth<0) for(const actor of ruralTraffic({...s,distance,tick},65)) {
     if(roadUserContact(car,actor.x,actor.z,'car',2,actor.heading)) {record('contact');outcome='collision';break}
     const clear=actor.at-distance-4.4
     if(side-halfWidth < -map.width/4+.9 && clear>=0 && clear<1.6*(actor.speed+Math.max(0,car.speed*Math.cos(angle)))) {
@@ -88,12 +109,13 @@ export function stepRuralTour(s:RuralTourState,input:Input):RuralTourState {
   if(outcome==='driving'){
     if(Math.abs(side)+halfWidth>map.width/2 || distance < -8) {record('edge');outcome='off-route'}
     else if(distance>=finishDistance) outcome='finished'
-    else if(tick>=HZ*triggers.timeLimitSeconds) outcome='timeout'
+    else if(tick>=HZ*(economy ? 180 : triggers.timeLimitSeconds)) outcome='timeout'
   }
-  return {...s,...car,...indicators(s,input.signal,car.steering),distance,tick,events,overLimitTicks,outcome,
+  return {...s,...car,...(economy && {economy}),...indicators(s,input.signal,car.steering),distance,tick,events,overLimitTicks,outcome,
     gaze:gazeTarget(input),eventTick:events[0]?.tick??null}
 }
 export function ruralVoiceCue(s:RuralTourState):keyof typeof ruralTour.voice | undefined {
+  if(s.economy) return
   const {finishDistance,sections,sectionAt}=ruralRoad(s)
   if(s.distance<95) return 'harjuntie'
   if(finishDistance-s.distance<160) return 'jarvitie'
@@ -101,6 +123,12 @@ export function ruralVoiceCue(s:RuralTourState):keyof typeof ruralTour.voice | u
   if(i && section.limit<80 && sections[i-1].limit===80 && s.distance-section.at<100) return 'kyla'
 }
 export function ruralTourCue(s:RuralTourState) {
+  if(s.economy) {
+    const sign=villageRoad.sections[1]
+    if(s.distance+2.2<village.economy.steadyEnd) return 'Harjuntie on vapaa. Pidä vauhti tasaisena.'
+    if(!s.economy.limitEntry) return 'Kylätien '+sign.limit+' km/h -merkki on '+Math.max(0,Math.ceil(sign.at-s.distance-2.2))+' metrin päässä. Sovita vauhti ennen merkkiä.'
+    return 'Jatka Kylätietä. Maaliin on '+Math.max(0,Math.ceil(villageRoad.finishDistance-s.distance))+' m.'
+  }
   const cue=ruralVoiceCue(s)
   return (cue ? ruralTour.voice[cue] : 'Jatka maantietä Järvitielle.')+' Osuutta jäljellä '+(Math.max(0,ruralRoad(s).finishDistance-s.distance)/1000).toLocaleString('fi',{maximumFractionDigits:1})+' km.'
 }

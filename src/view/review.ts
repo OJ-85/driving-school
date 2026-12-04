@@ -16,6 +16,7 @@ import { departure } from '../sim/departure'
 import { detour, signposted } from '../sim/signposted'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
+import { ruralTour } from '../sim/rural-tour'
 import { ruralEntry } from '../sim/rural-entry'
 import { discClockTime, roundedDiscMinute, parking, parkingCrosswalkPosition, parkingJunctionPosition, parkingSignAt } from '../sim/parking'
 import { signNames } from '../content/traffic-signs'
@@ -39,6 +40,7 @@ import { stoppingDistanceSource } from '../content/braking-surfaces'
 
 import { schoolZone } from '../sim/school-zone'
 
+const kmh = (speed:number) => (speed*3.6).toLocaleString('fi',{minimumFractionDigits:1,maximumFractionDigits:1})
 const el = (id: string) => document.getElementById(id)!
 const timeline = el('timeline') as HTMLInputElement
 const play = el('play')
@@ -247,6 +249,16 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     source.href = crossings.url
     source.textContent = final.glass ? 'Tieliikennelaki 729/2018, 5 ja 27 §'
       : final.runStartedAt !== undefined ? 'Tieliikennelaki 729/2018, 27 ja 29 §' : crossings.source
+    return
+  }
+  if (final.world === 'rural-tour' && final.economy) {
+    const {minSpeed,maxSpeed,cycles,limitEntry}=final.economy
+    el('feedback-title').textContent=final.outcome==='finished' ? 'Saavuit Kylätielle' : 'Ajo Kylätielle keskeytyi'
+    el('feedback-body').textContent='Nopeus vapaalla suoralla vaihteli välillä '+kmh(minSpeed)+'–'+kmh(maxSpeed)+' km/h. Jarrutuksia, joiden jälkeen kiihdytit takaisin aiempaan vauhtiin, oli '+cycles+'.'
+    el('feedback-tip').textContent=limitEntry ? 'Nopeus 40-merkin kohdalla oli '+kmh(limitEntry.speed)+' km/h. Voit tarkistaa hetken uusinnasta.' : 'Et vielä saavuttanut 40-merkkiä.'
+    const {reading}=ruralTour.scenarios.economy.economy
+    source.href=reading.url
+    source.textContent=reading.title
     return
   }
   if (final.world === 'rural-tour') {
@@ -614,6 +626,12 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       assessment = savedReport ?? assess(end)
       const checks = observationLog(frames).map(({tick,gaze}) => ({tick,label:gazeLabels[gaze] as string}))
       observations.labels![0].textContent=end.world==='course' && end.cabin.technical ? 'Havainnot ja tarkastuspäätökset' : 'Katsehavainnot'
+      if (end.world==='rural-tour' && end.economy?.limitEntry) {
+        const {tick,speed}=end.economy.limitEntry
+        observations.labels![0].textContent='Havainnot ja nopeusrajoitus'
+        checks.push({tick,label:'Nopeus 40-merkillä · '+kmh(speed)+' km/h'})
+        checks.sort((a,b)=>a.tick-b.tick)
+      }
       if (end.world === 'course' && end.assists) {
         observations.labels![0].textContent = 'Havainnot ja ajoavustimet'
         for (const [key,label] of [['absActive','ABS säätää jarrutusta'],['locked','Pyörät lukossa'],['escActive','Ajonvakautus korjaa luistoa']] as const) {

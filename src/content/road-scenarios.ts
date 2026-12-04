@@ -80,11 +80,11 @@ function indexFile<V extends Record<string, RoadScenario>>(file: RoadFile<V>, ma
 }
 
 function steeredEntries<W extends SteeredWorld, V extends RoadScenario & { traffic: { kind: string, speed: number }[] }>(
-  world: W, file: RoadFile<Record<string, V>>, ids: Set<string>, validTraffic: (actors: V['traffic']) => boolean,
+  world: W, file: RoadFile<Record<string, V>>, ids: Set<string>, validTraffic: (actors: V['traffic'], variant: V) => boolean,
 ) {
   indexFile(file, 'koivula-' + world, ids)
   return Object.values(file.scenarios).map(variant => {
-    requireField(Array.isArray(variant.traffic) && variant.traffic.every(a => nonnegative(a.speed)) && validTraffic(variant.traffic), variant.id + '.traffic')
+    requireField(Array.isArray(variant.traffic) && variant.traffic.every(a => nonnegative(a.speed)) && validTraffic(variant.traffic,variant), variant.id + '.traffic')
     return [variant.id, { world, variant, seed: file.seed }] as const
   })
 }
@@ -132,7 +132,7 @@ function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
     ...steeredEntries('narrow-street', files['narrow-street'], ids, cars =>
       cars.length === 1 && movingCar(cars[0]) && nonnegative(cars[0].spawnSpread)),
     ...steeredEntries('departure', files.departure, ids, cars => cars.length === 1 && movingCar(cars[0])),
-    ...steeredEntries('rural-tour',files['rural-tour'],ids,actors=>actors.length===1 && actors[0].kind==='oncoming'),
+    ...steeredEntries('rural-tour',files['rural-tour'],ids,(actors,v)=>'economy' in v ? actors.length===0 : actors.length===1 && actors[0].kind==='oncoming'),
     ...steeredEntries('detour',files.detour,ids,actors=>actors.length===0),
     ...steeredEntries('signposted',files.signposted,ids,actors=>actors.length===0),
     ...steeredEntries('motorway',files.motorway,ids,cars=>cars.length>0 && cars.every(c=>c.kind==='car')),

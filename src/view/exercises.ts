@@ -170,6 +170,8 @@ export const steeredLessons = new Map(Array.from(roadScenarios.steeredById, ([id
       other:'Sähköpotkulautailija', collision:'Osuma sähköpotkulautailijaan',
       review:'Seuraa sähköpotkulautailijaa pyörätiellä. Vertaa peili- ja katvehavaintoja käännöksen alkuun.',
     }),
+    ...(world==='rural-tour' && 'economy' in variant && {kind:'Ennakoiva ajo',scene:'Harjuntien vapaa suora ja Kylätien nopeusrajoitus',
+      finished:'Kylätie saavutettu',other:'',review:'Vertaa vauhtiasi vapaalla suoralla ja Kylätien 40-merkin kohdalla.'}),
     ...('signalOffsetSeconds' in variant && {kind:'Liikennevaloharjoitus',scene:'Koivukadun vasen nuolivalo',
       review:'Vertaa vasemman nuolivalon tilaa pysäytysviivan ylitykseen ja seuraa ajolinjaasi käännöksessä.'}) }] as const))
 

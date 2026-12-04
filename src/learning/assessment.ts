@@ -199,7 +199,7 @@ function suggestedPractice(s: Session, area: Area) {
   if (s.world === 'course' && s.drill !== 'combined') return drills[s.variant].id
   if (s.world === 'crossing') return crossings.scenarios[s.crossing].id
   if (s.world === 'street' && s.junction !== 'right') return junctions[s.junction].id
-  if (s.world === 'rural-tour') return ruralTour.scenarios.standard.id
+  if (s.world === 'rural-tour') return s.economy ? s.scenarioId : ruralTour.scenarios.standard.id
   if (s.world === 'roadworks' || s.world === 'railway' || s.world === 'motorway' || s.world === 'lane-change' || s.world === 'bus-stop' || s.world === 'parking' || s.world === 'rural-entry' || s.world === 'overtaking' || s.world === 'signposted') return s.scenarioId
   if (area === handling) return drills.steering.id
   if (area === self) return s.world === 'roundabout' ? s.scenarioId : drills.inspection.id
