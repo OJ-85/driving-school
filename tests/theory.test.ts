@@ -13,6 +13,7 @@ import { urbanLaneQuestions } from '../src/content/theory-urban-lanes'
 import { conditionsQuestions } from '../src/content/theory-conditions'
 import { obstructedJunctionPictures } from '../src/content/theory-obstructed-junctions'
 import { brakingDelayPictures } from '../src/content/theory-braking-delay-pictures'
+import { overheadTrafficPictures } from '../src/content/theory-overhead-pictures'
 import { scooterPictures } from '../src/content/theory-scooter-pictures'
 import { inspectionPictures } from '../src/content/theory-inspection-pictures'
 import { assignedChecks } from '../src/sim/technical-inspection'
@@ -198,10 +199,11 @@ describe('mixed theory practice',() => {
     expect(conditions.size).toBe(8)
   })
   it.each([
-    ['ambulance',emergencyPictures,13,4],
-    ['obstructed junction',obstructedJunctionPictures,15,6],
-    ['braking delay',brakingDelayPictures,12,8],
-  ] as const)('shows each %s picture, comparison and practice route in all three languages',(_topic,pictures,count,pairs)=>{
+    ['ambulance',emergencyPictures,13,4,true],
+    ['obstructed junction',obstructedJunctionPictures,15,6,true],
+    ['braking delay',brakingDelayPictures,12,8,true],
+    ['overhead traffic',overheadTrafficPictures,18,9,false],
+  ] as const)('shows each %s picture, comparison and practice route in all three languages',(_topic,pictures,count,pairs,hasInstruments)=>{
     expect(pictures).toHaveLength(count)
     expect(pictures.filter(q=>q.comparison)).toHaveLength(pairs)
     for(const original of pictures){
@@ -213,7 +215,7 @@ describe('mixed theory practice',() => {
         expect(question.correct).toBe(original.correct)
         expect(recommendedTheoryDrive(question,locale)).toMatchObject({id:original.scene.scenarioId,entryKmh:original.scene.entryKmh})
         expect(theoryPictureUrl(question.id,locale)).toBeTruthy()
-        if(locale!=='fi') expect(theoryPictureUrl(question.id,locale)).not.toBe(theoryPictureUrl(question.id))
+        if(locale!=='fi') expect(theoryPictureUrl(question.id,locale) !== theoryPictureUrl(question.id)).toBe(hasInstruments)
         if(question.comparison){
           const ref=pictures.find(q=>q.id===question.comparison!.reference.id)!
           const translated=localizedTheoryQuestion(ref,locale).question
@@ -247,6 +249,7 @@ describe('mixed theory practice',() => {
     }
   })
   it('has unique ids, distinct choices, valid answers, explanations and source frames',() => {
+    expect(theoryBank.filter(q=>q.kind==='picture').length).toBeGreaterThanOrEqual(500)
     expect(new Set(theoryBank.map(q => q.id)).size).toBe(theoryBank.length)
     expect(new Set(theoryBank.map(q => q.prompt)).size).toBe(theoryBank.length)
     for (const q of theoryBank) {

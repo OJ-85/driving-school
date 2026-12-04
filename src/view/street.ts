@@ -1260,6 +1260,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let shower: ReturnType<typeof createRain> | undefined
   let wetStreet: T.Group | undefined
   const lightStreet = createStreetLighting(scene,sun)
+  const streetFog = scene.fog
   sun.position.set(-35, 60, -26)
   sun.castShadow = true
   Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, far: 155 })
@@ -1368,6 +1369,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let width = 0
   let height = 0
   return (state: Session, view: View, replay = false, version = 7, headPose?: HeadPose, language: LessonLanguage = 'fi') => {
+    // In the overhead replay, camera altitude alone should not obscure the road layout.
+    scene.fog = view === 'above' ? null : streetFog
     if (!fogLights && (state.frontFog || state.rearFog)) fogLights = createFogLights(scene)
     fogLights?.(state, view !== 'driver')
     const glass = state.world === 'crossing' ? state.glass : undefined
