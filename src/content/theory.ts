@@ -2,6 +2,7 @@ import { junctionQuestions } from './theory-junctions'
 import { conditionsQuestions } from './theory-conditions'
 import { ruralQuestions } from './theory-rural'
 import { inspectionQuestions } from './theory-inspection'
+import { publicTransportQuestions } from './theory-public-transport'
 import { parkingQuestions } from './theory-parking'
 import { examPictures } from './theory-exam-pictures'
 import { lanePictures } from './theory-lane-pictures'
@@ -54,6 +55,7 @@ export const theoryBank: TheoryQuestion[] = [
   ...conditionsQuestions,
   ...ruralQuestions,
   ...parkingQuestions,
+  ...publicTransportQuestions,
   ...inspectionQuestions,
   {id:'jarvitie-kiertotie',kind:'text',prompt:'Olet matkalla Koskelaan. Tuttua reittiä sulkee työmaa. Keltaisessa opasteessa lukee mustalla Koskela ja nuoli osoittaa oikealle. Miten jatkat?',
     driveId:'koivula-detour-koskela',driveGoal:'Etsi Koskelan opaste jokaisessa liittymässä ja palaa Järvitielle sillan jälkeen.',
