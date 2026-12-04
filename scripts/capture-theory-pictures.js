@@ -187,6 +187,23 @@ async root => {
     }
     // Still-image positions are relative to the beginning of each trimmed clip.
     const clipShots = new Map([
+      ['traffic-decisions', [
+        ['kuva-ennakointi-vastakaista','koivukatu-vilkuton',34],
+        ['kuva-ennakointi-keula-kaantyy','koivukatu-vilkuton',125],
+        ['kuva-ennakointi-kaantyjan-kylki','koivukatu-vilkuton',231],
+        ['kuva-pihlajakatu-este-omalla','pihlajakatu-kavennus',31],
+        ['kuva-pihlajakatu-keula-nakyy','pihlajakatu-kavennus',170],
+        ['kuva-pihlajakatu-vastaantulija-rinnalla','pihlajakatu-kavennus',285],
+        ['kuva-lehmustie-ensimmainen-ohittaa','lehmustie-vasen-1',40],
+        ['kuva-lehmustie-sivulle','lehmustie-vasen-1',97],
+        ['kuva-lehmustie-toinen-lahestyy','lehmustie-vasen-1',185],
+        ['kuva-siltatie-pysayta','siltatie-ajolupa',24],
+        ['kuva-siltatie-vastaantulija','siltatie-ajolupa',112],
+        ['kuva-siltatie-ohjaaja-sivussa','siltatie-ajolupa',178],
+        ['kuva-koivukatu-ennen-valonvaihtoa','koivukatu-keltainen',49],
+        ['kuva-koivukatu-keltainen-viiva','koivukatu-keltainen',136],
+        ['kuva-koivukatu-viivan-taakse','koivukatu-keltainen',306],
+      ]],
       ['public-transport', [
         ['kuva-torikatu-ennen-pysakkia','torikatu-pysakille',37],
         ['kuva-torikatu-bussin-pera','torikatu-pysakille',213],
