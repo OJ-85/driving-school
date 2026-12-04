@@ -26,6 +26,7 @@ export const junctionFeedback = {
     measurement: (gap:string, speed:number) => `Väli oli ${gap} cm ja ajonopeus ${speed} km/h.`,
     rules: {
       scan: rules.scan,
+      snowbank: rules.snowbank,
       stop: rules.stop,
       yield: rules.yield,
       collision: rules.collision,
@@ -59,6 +60,7 @@ export const junctionFeedback = {
     measurement: (gap:string, speed:number) => `Avståndet var ${gap} cm och hastigheten ${speed} km/h.`,
     rules: {
       scan: {title:'Sidogatorna kontrollerades inte åt båda hållen', tip:'Se åt vänster och höger innan bilens front når korsningen.'},
+      snowbank: {title:'Sidogatan till vänster förblev skymd av snövallen', tip:'Kör långsamt fram till en punkt med fri sikt och kontrollera gatan till vänster igen innan du kör in i korsningen.'},
       stop: {title:'Stopplinjen passerades utan stopp', tip:'Stanna helt vid linjen innan du kör in i korsningen.'},
       yield: {title:'Korsande trafik måste bromsa', tip:'Välj en lucka där trafiken från båda hållen kan fortsätta obehindrat.'},
       collision: {title:'Kollision i korsningen', tip:'Kontrollera den korsande bilens färdlinje och vänta på en säker lucka innan du kör.'},
@@ -92,6 +94,7 @@ export const junctionFeedback = {
     measurement: (gap:string, speed:number) => `Clearance was ${gap} cm at ${speed} km/h.`,
     rules: {
       scan: {title:'Side-street checks incomplete', tip:'Look left and right before the front of the car enters the junction.'},
+      snowbank: {title:'The left side street remained hidden by the snowbank', tip:'Move slowly to a point where you can see past the snowbank and check the left side street again before entering the junction.'},
       stop: {title:'Stop line crossed without stopping', tip:'Come to a complete stop at the line before entering the junction.'},
       yield: {title:'Crossing traffic had to brake', tip:'Choose a gap that allows traffic from both directions to continue unhindered.'},
       collision: {title:'Collision in the junction', tip:'Check the path of the crossing vehicle and wait for a safe gap before crossing.'},

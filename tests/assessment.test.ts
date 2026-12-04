@@ -13,6 +13,8 @@ import { laneChange, startLaneChange } from '../src/sim/lane-change'
 import { parking, startParking } from '../src/sim/parking'
 import cityLessons from '../src/content/city-lessons.json'
 import ruralLessons from '../src/content/rural-lessons.json'
+import { riskLessons } from '../src/content/risk-lessons'
+import { startNight } from '../src/sim/night-road'
 import { ruralEntry, startRuralEntry } from '../src/sim/rural-entry'
 import { overtaking, startOvertaking } from '../src/sim/overtaking'
 import { signposted, startSignposted } from '../src/sim/signposted'
@@ -199,6 +201,39 @@ describe('practice assessment', () => {
     const speed = eventsFor(motorwayDrive,language).find((_,i) => motorwayDrive.events[i].rule === 'speed')!
     expect(speed.lawCheckedOn).toBeTruthy()
     expect(sectionLabel(speed.section,language)).toContain('C32')
+  })
+  it.each(['sv','en'] as const)('translates evidence in all four risk lessons in %s without changing awarded grades', language => {
+    for (const {id} of riskLessons.flatMap(lesson => lesson.tasks)) {
+      const session = startSession(id,85)
+      const run = {...session,outcome:'finished' as const,...(session.world === 'crossing' && {stoppedBeside:true})}
+      const original = assess(run), translated = assess(run,language)
+      for (const [i,row] of original.scores.entries()) {
+        expect(translated.scores[i].grade,id).toBe(row.grade)
+        if (row.strength) {
+          expect(translated.scores[i].strength,id).toBeTruthy()
+          expect(translated.scores[i].strength,id).not.toBe(row.strength)
+        }
+      }
+    }
+    const corner = startPractice('cornerIce')
+    const runs = [
+      ...(['inside','outside','start','end'] as const).map(edge => ({...corner,tick:230,outcome:'off-route' as const,
+        cornerRun:{entry:{speedKmh:28,tick:206},edge}})),
+      {...startNight(),outcome:'finished' as const,events:[{tick:120,rule:'glare' as const},{tick:580,rule:'missed' as const}]},
+      {...start(85,'winterYield'),events:[{tick:135,rule:'snowbank' as const}]},
+    ]
+    for (const run of runs) {
+      const original = assess(run), translated = assess(run,language)
+      expect(translated.suggestion).toEqual(original.suggestion)
+      expect(translated.scores.map(row => row.grade)).toEqual(original.scores.map(row => row.grade))
+      expect(translated.events).toHaveLength(original.events.length)
+      for (const [i,event] of translated.events.entries()) {
+        const {title,tip,...facts} = original.events[i]
+        expect(event).toMatchObject(facts)
+        expect(event.title).not.toBe(title)
+        expect(event.tip).not.toBe(tip)
+      }
+    }
   })
   it('indexes every selectable exercise by at least one assessed skill', () => {
     for (const { id } of exerciseChoices) {

@@ -32,6 +32,7 @@ import { assessmentText, handlingStrengths } from '../content/assessment-transla
 import { junctionFeedback } from '../content/junction-feedback'
 import { cityRule, cityStrengths } from '../content/city-feedback'
 import { ruralRule, ruralStrengths } from '../content/rural-feedback'
+import { nightMeetingRules, riskReview } from '../content/risk-feedback'
 import cityLessons from '../content/city-lessons.json'
 import { residentialRule, residentialStrengths } from '../content/residential-feedback'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -101,7 +102,11 @@ function schoolRule(key: keyof typeof schoolZone.rules, cautionSpeed = schoolZon
 
 export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEvent[] {
   switch (s.world) {
-    case 'night-road': return s.events.map(e => rated(e.tick,nightRoad.rules[e.rule]))
+    case 'night-road': return s.events.map(e => {
+      const rule = nightRoad.rules[e.rule]
+      const text = language !== 'fi' && (e.rule === 'glare' || e.rule === 'missed') ? nightMeetingRules[language][e.rule] : rule
+      return rated(e.tick,{...rule,title:text.title,tip:text.tip})
+    })
     case 'exam-road': {
       const events: RatedEvent[] = s.events.map(e => {
         const rule = e.rule === 'stop' ? reviewedJunction('stop') : e.rule === 'yield' || e.rule === 'contact' || e.rule === 'nearMiss'
@@ -181,10 +186,8 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       if (s.contact) events.push(courseEvent(s.tick, s.contact === 'cone' ? copy.coneRule : copy.edgeRule,
         copy.contactTip, handling, 'vakava virhe'))
       if (s.cornerRun?.edge) {
-        const description = {inside:'Kaarteen sisäreuna ylittyi', outside:'Kaarteen ulkoreuna ylittyi',
-          start:'Lähestymissuoran alku ylittyi', end:'Poistumissuora päättyi ennen suoritusta'}
-        events.push(courseEvent(s.tick, description[s.cornerRun.edge],
-          'Sovita nopeus ennen mutkaa ja seuraa kaistan muotoa myös oikaistessasi ohjauksen.', handling, 'virhe'))
+        const risk = riskReview[language]
+        events.push(courseEvent(s.tick,risk.cornerEdge[s.cornerRun.edge],risk.cornerAdvice,handling,'virhe'))
       } else if (s.manual?.shift && s.outcome === 'off-route') events.push(courseEvent(s.tick, 'Vaihdesarja jäi kesken',
         'Kytke ajossa järjestyksessä ykkönen, kakkonen, kolmonen ja hidastamisen jälkeen kakkonen.', handling, 'virhe'))
       else if (s.outcome === 'off-route') events.push(courseEvent(s.tick, copy.gateRule, copy.gateTip, handling, 'virhe'))
@@ -238,9 +241,13 @@ export function skillGoals(s: Session): Strengths {
 function completedSkills(s: Session, language: LessonLanguage): Strengths {
   if (s.outcome !== 'finished') return {}
   const skills = skillGoals(s)
-  if (s.world === 'course' && language !== 'fi' && (s.variant === 'inspection' || s.variant === 'stop' || s.variant === 'steering' || s.variant === 'reverse')) {
-    const translations: Strengths = handlingStrengths[language][s.variant]
-    for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
+  if (s.world === 'course' && language !== 'fi') {
+    const translations = handlingStrengths[language][s.variant]
+    if (translations) for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
+  }
+  if (s.world === 'night-road' && s.variant === 'meeting' && language !== 'fi') {
+    skills[others] = riskReview[language].nightBeamStrength
+    skills[anticipation] = riskReview[language].nightSpotStrength
   }
   if (language !== 'fi' && (s.world === 'crossing' || s.world === 'cycle-turn' || s.world === 'roundabout')) {
     const id = s.world === 'crossing' ? crossings.scenarios[s.crossing].id : s.scenarioId
@@ -260,7 +267,8 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
   }
   if (s.world === 'street' && language !== 'fi') {
     const copy = junctionFeedback[language]
-    if (skills[others] && (s.junction === 'right' || s.junction === 'yield' || s.junction === 'stop')) skills[others] = copy.trafficStrength
+    if (skills[others] && (s.junction === 'right' || s.junction === 'yield' || s.junction === 'stop' || s.junction === 'winterYield')) skills[others] = copy.trafficStrength
+    if (skills[anticipation] && s.junction === 'winterYield') skills[anticipation] = riskReview[language].bankStrength
     if (skills[anticipation] && s.junction === 'empty') skills[anticipation] = copy.scanStrength
     if (skills[anticipation] && s.junction === 'stop') skills[anticipation] = copy.stopStrength
   }

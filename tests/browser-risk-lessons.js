@@ -42,9 +42,9 @@ async root => {
     await page.locator('#lesson-language').selectOption(locale)
     if (await lesson.inputValue() !== '17' || await lesson.locator('option:disabled').count() !== 3) throw Error('Wrong initial risk path')
 
-    async function drive(task) {
+    async function drive(task, missPedestrian=false) {
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
-      await page.evaluate(({task,locale,cues}) => {
+      await page.evaluate(({task,locale,cues,missPedestrian}) => {
         const get = id => document.getElementById(id)
         const seen = new Set(), beams = new Set()
         const keys = new Set()
@@ -79,7 +79,7 @@ async root => {
           case 'night':
             hold('ArrowUp',true)
             hold('KeyH',t===1 || t===590)
-            hold(locale==='fi' ? 'KeyF' : 'KeyY',t===592)
+            hold(locale==='fi' ? 'KeyF' : 'KeyY',!missPedestrian && t===592)
             break
           case 'van':
             hold('ArrowUp',t<150 || t>=550)
@@ -98,15 +98,42 @@ async root => {
           window.advanceFrame()
         }
         for (const code of keys) hold(code,false)
-        if (seen.size !== cues[task].length) throw Error('Missing live cue for '+task+': '+cues[task].filter(text => !seen.has(text)))
+        if (!missPedestrian && seen.size !== cues[task].length) throw Error('Missing live cue for '+task+': '+cues[task].filter(text => !seen.has(text)))
         if (task==='night' && (!beams.has(cues.low) || !beams.has(cues.high))) throw Error('Missing beam indicator')
-        if (!get('title').textContent.includes(cues.completed)) throw Error(task+' — '+get('title').textContent+' '+get('feedback-body').textContent)
-      },{task,locale,cues})
+        if (get('review').hidden || (!missPedestrian && !get('title').textContent.includes(cues.completed))) throw Error(task+' — '+get('title').textContent+' '+get('feedback-body').textContent)
+      },{task,locale,cues,missPedestrian})
     }
 
     for (const [i,task] of ['snow','corner','dusk','night','van','snowbank'].entries()) {
       if (await lesson.inputValue() !== String(17+Math.floor(i/2))) throw Error('Wrong lesson for '+task)
+      if (task === 'night') {
+        await drive(task,true)
+        let recordedTick, grades
+        for (const [language,title] of [['fi','Jalankulkija jäi havaitsematta'],['sv','Fotgängaren upptäcktes inte'],['en','Pedestrian not spotted']]) {
+          await page.locator('#lesson-language').selectOption(language)
+          const nextGrades = await page.locator('#area-grades strong').allTextContents()
+          if (grades && grades.join() !== nextGrades.join()) throw Error('Night grades changed with language')
+          grades = nextGrades
+          await click('review')
+          await page.locator('#rule-events').getByRole('button',{name:new RegExp(title)}).evaluate(node=>node.click())
+          const tick = Number(await page.locator('#timeline').inputValue())
+          if (!tick || (recordedTick !== undefined && tick !== recordedTick)) throw Error('Night replay moved in '+language)
+          recordedTick = tick
+          await click('primary')
+        }
+        await page.locator('#lesson-language').selectOption(locale)
+      }
       await drive(task)
+      const success = {
+        fi:['Ohitit kartiorivin','Ajoit oikean kaarteen','Jalankulkija pääsi','Havaitsit jalankulkijan','Pysähdyit pakettiauton','Tarkistit vasemman sivukadun'],
+        sv:['Du passerade konraden','Du höll dig i körfältet','Fotgängaren kunde','Du såg fotgängaren','Du stannade bredvid skåpbilen','Du kontrollerade sidogatan'],
+        en:['You cleared the row of cones','You stayed in your lane','The pedestrian crossed','You spotted the pedestrian','You stopped beside the van','You checked the side street'],
+      }
+      if (!(await page.locator('#feedback-body').textContent()).includes(success[locale][i])) throw Error('Wrong feedback for '+task)
+      if (task === 'snow' || task === 'corner') {
+        const tip = await page.locator('#feedback-tip').textContent()
+        if (!/\d km\/h/.test(tip) || (task === 'snow' && !/\d m\b/.test(tip))) throw Error('Missing steering or entry measurement: '+tip)
+      }
       await click('continue-lesson')
     }
     const distances = []
@@ -120,12 +147,35 @@ async root => {
       }
       await language.selectOption(locale)
       await drive('brake')
-      const match = (await page.locator('#feedback-body').innerText()).match(/Jarrutusmatka nopeudesta [\d,]+ km\/h oli ([\d,]+) m/)
-      if (!match) throw Error('Missing measured braking distance')
-      distances.push(Number(match[1].replace(',','.')))
+      const selector = page.locator('#comparison-speed')
+      await selector.selectOption('80')
+      let measured, totals
+      for (const language of ['fi','sv','en']) {
+        await page.locator('#lesson-language').selectOption(language)
+        const text = await page.locator('#feedback-body').innerText()
+        const values = [...text.matchAll(/([\d]+[.,][\d]+) (?:km\/h|m)\b/g)].map(match=>Number(match[1].replace(',','.')))
+        const expected = {fi:'Jarrutusmatka nopeudesta',sv:'Bromssträckan från',en:'Braking from'}[language]
+        if (!text.includes(expected) || values.length !== 3 || (measured && measured.join() !== values.join())) throw Error('Missing or changed braking measurements: '+text)
+        measured = values
+        if (await selector.inputValue() !== '80') throw Error('Comparison speed changed with language')
+        const rows = await page.locator('#stopping-distances strong').allTextContents()
+        const names = {fi:['Kuiva asfaltti','Märkä asfaltti','Lumi','Jää'],sv:['Torr asfalt','Våt asfalt','Snö','Is'],en:['Dry asphalt','Wet asphalt','Snow','Ice']}[language]
+        const next = rows.map((row,i)=>{
+          if (!row.startsWith(names[i]+' · ')) throw Error('Wrong comparison surface: '+row)
+          return Number(row.split(' · ')[1].replace(' m','').replace(',','.'))
+        })
+        if (next.length !== 4 || !(next[3]>next[0]) || (totals && totals.join()!==next.join())) throw Error('Comparison totals changed')
+        totals = next
+      }
+      await page.locator('#lesson-language').selectOption(locale)
+      distances.push(measured[2])
       if (index === 0) {
         await click('open-history')
         await page.locator('#history-drive option').filter({hasText:'20 km/h'}).first().waitFor({state:'attached'})
+        const historyRow = page.locator('#history-stops tbody tr').first()
+        const surface = {fi:'Kuiva asfaltti',sv:'Torr asfalt',en:'Dry asphalt'}[locale]
+        const savedDistance = Number((await historyRow.locator('td').nth(1).textContent()).replace(' m','').replace(',','.'))
+        if (!(await historyRow.locator('th').textContent()).includes(surface) || savedDistance !== distances[0]) throw Error('Wrong saved braking comparison')
         await page.reload()
         await guided()
         if (await series.inputValue() !== 'risk') throw Error('Lost module after reload')
@@ -149,10 +199,10 @@ async root => {
       if (Number(text.replace(' m','').replace(',','.')) !== distances[i]) throw Error('Archived comparison differs from the measured drive')
     }
     const rows = page.locator('#history-drive option')
-    if (await rows.count() !== 10) throw Error('Missing guided drives in history')
+    if (await rows.count() !== 11) throw Error('Missing guided drives in history')
     await page.locator('#history-replay').evaluate(node => node.click())
     await page.locator('#stage').filter({hasText:'Tallennettu uusinta'}).waitFor()
     if (!(await page.locator('#title').innerText()).includes('50 km/h') || !(await page.locator('#conditions').innerText()).includes('jäinen')) throw Error('Archive lost speed or surface')
-    return {language:locale,lessons:[17,18,19,20], drives:10, distances, resume:true, independent:true}
+    return {language:locale,lessons:[17,18,19,20], drives:11, distances, missedSighting:true, resume:true, independent:true}
   } finally { await ctx.close() }
 }

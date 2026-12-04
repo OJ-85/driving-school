@@ -1,8 +1,9 @@
 import type { LessonLanguage } from './lesson-translations'
+import type { CourseVariant } from './course-scenarios'
 import type { Area } from '../learning/areas'
 
 export function hasTranslatedAssessment(lesson?: number) {
-  return lesson !== undefined && lesson >= 1 && lesson <= 16
+  return lesson !== undefined && lesson >= 1 && lesson <= 20
 }
 
 export const assessmentText = {
@@ -179,8 +180,12 @@ export const assessmentText = {
   },
 }
 
-export const handlingStrengths = {
+export const handlingStrengths: Record<Exclude<LessonLanguage,'fi'>, Partial<Record<CourseVariant,Partial<Record<Area,string>>>>> = {
   sv: {
+    brakingDry: {'Ajoneuvon käsittely':'Du stannade bilen på banans torra asfalt.'},
+    brakingIce: {'Ajoneuvon käsittely':'Du stannade bilen på is på den avstängda banan.'},
+    avoidanceSnow: {'Ajoneuvon käsittely':'Du väjde för hindret och återvände till din körlinje.'},
+    cornerIce: {'Ajoneuvon käsittely':'Du höll dig mellan kantlinjerna i kurvan och rätade upp bilen på utfartssträckan.'},
     inspection: {
       'Oman toiminnan hallinta': 'Du slutförde kontrollen före start innan du körde i väg.',
     },
@@ -196,6 +201,10 @@ export const handlingStrengths = {
     },
   },
   en: {
+    brakingDry: {'Ajoneuvon käsittely':'You stopped the car on the dry asphalt of the course.'},
+    brakingIce: {'Ajoneuvon käsittely':'You stopped the car on ice on the closed course.'},
+    avoidanceSnow: {'Ajoneuvon käsittely':'You avoided the obstacle and returned to your original path.'},
+    cornerIce: {'Ajoneuvon käsittely':'You stayed between the edge lines through the bend and straightened up on the exit straight.'},
     inspection: {
       'Oman toiminnan hallinta': 'You completed the pre-drive checks before moving off.',
     },
@@ -210,4 +219,4 @@ export const handlingStrengths = {
       'Liikennetilanteiden ennakointi ja hallinta': 'You checked the space behind you before reversing.',
     },
   },
-} satisfies Record<Exclude<LessonLanguage, 'fi'>, Record<string, Partial<Record<Area, string>>>>
+}
