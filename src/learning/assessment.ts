@@ -150,6 +150,8 @@ export function eventsFor(s: Session): RatedEvent[] {
     }
     case 'course': {
       const events: RatedEvent[] = []
+      for (const tick of s.manual?.stalls ?? []) events.push(courseEvent(tick, 'Moottori sammui',
+        'Nosta kytkintä tuntumassa rauhallisesti. Paina kytkin pohjaan ennen pysähtymistä.', handling, 'virhe'))
       for(const event of s.exit?.events ?? []) events.push(rated(event.tick,exitConfig.rules[event.rule]))
       if (s.uncheckedReverseTick !== null) events.push(courseEvent(s.uncheckedReverseTick, 'Peruutus alkoi ilman tarkistuksia',
         'Tarkista peili ja katso olan yli ennen kuin auto liikkuu taaksepäin.', anticipation, 'virhe'))

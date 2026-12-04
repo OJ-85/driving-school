@@ -171,6 +171,16 @@
       },
       "summary": "Varmistit auton ja poistuit häiritsemättä muuta liikennettä."
     },
+    "manual": {
+      "id": "course-manual-launch",
+      "title": "Kytkin ja liikkeellelähtö",
+      "brief": "Paina kytkin pohjaan ja valitse ykkönen. Lisää kaasua, nosta kytkintä tuntumaan ja vapauta se auton liikkuessa. Pysäytä auto keltaiseen ruutuun ja valitse vapaa.",
+      "task": "manual",
+      "startAt": "spawn",
+      "traffic": [],
+      "goals": { "Ajoneuvon käsittely": "Lähdit liikkeelle ykkösellä ja pysähdyit ruutuun moottorin käydessä." },
+      "summary": "Vapautit kytkimen liikkeellelähdössä ja pysähdyit tavoiteruutuun moottorin käydessä."
+    },
     "stop": {
       "id": "course-start-stop",
       "title": "Liikkeellelähtö ja pysähtyminen",

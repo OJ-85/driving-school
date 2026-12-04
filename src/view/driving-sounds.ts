@@ -76,7 +76,7 @@ export function drivingSoundLevels(state: Session) {
   const surface = car.world === 'course' || car.world === 'crossing' ? car.surface : car.world === 'street' && car.rain ? 'wet' : car.world === 'street' && junctionWinter(car.junction) ? 'snow' : 'dry'
   const tire = car.world === 'rural-tour' && car.thaw
     ? tireTone[car.thaw.wheels ? 'mud' : 'gravel'] : tireTone[surface ?? 'dry']
-  const engineOff = car.world === 'course' && (car.drill === 'inspection' || car.exit?.engineOff)
+  const engineOff = car.world === 'course' && (car.drill === 'inspection' || car.exit?.engineOff || car.manual?.running === false)
   const traffic = passingTraffic(state)
   return {
     engineHz: 29 + Math.min(speed, 27) * 1.65 + 27 * car.pedal,

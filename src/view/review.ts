@@ -488,6 +488,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       body.textContent = success ? drills[final.variant].summary : final.outcome === 'timeout' ? 'Harjoituksen ajoaika päättyi.' :
         final.contact === 'cone' ? 'Auto osui kartioon.' : final.contact === 'edge' ? 'Auto osui radan reunaan.' :
         final.drill === 'inspection' ? 'Tarkastuksesta puuttui · ' + missingChecks(final.cabin).join(', ') :
+        final.manual ? 'Pysähdyit tavoiteruutuun. Moottorin sammumisia ajon aikana: ' + final.manual.stalls.length + '.' :
         final.cornerRun ? 'Tarkista ajolinja ja kaarteen tulonopeus uusinnasta.' :
         final.drill === 'steering' || final.drill === 'avoidance' ? 'Koko auton on mahduttava kartioporttien väliin järjestyksessä.' :
         'Peruutus alkoi ennen peili- ja olkatarkistusta.'
@@ -663,6 +664,18 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       assessment = savedReport ?? assess(end)
       const checks = observationLog(frames).map(({tick,gaze}) => ({tick,label:gazeLabels[gaze] as string}))
       observations.labels![0].textContent=end.world==='course' && end.cabin.technical ? 'Havainnot ja tarkastuspäätökset' : 'Katsehavainnot'
+      if (end.world === 'course' && end.manual) {
+        observations.labels![0].textContent = 'Havainnot, vaihteet ja moottori'
+        for (const [index, frame] of frames.entries()) {
+          const prior = frames[index - 1]
+          if (frame.world !== 'course' || !frame.manual || prior?.world !== 'course' || !prior.manual) continue
+          if (frame.gear !== prior.gear) checks.push({tick:frame.tick, label:frame.gear === 'N' ? 'Vapaa valittu' : 'Ykkönen valittu'})
+          if (frame.manual.running !== prior.manual.running) checks.push({tick:frame.tick,
+            label:frame.manual.running ? 'Moottori käynnistettiin' : 'Moottori sammui'})
+          if (frame.manual.launched && !prior.manual.launched) checks.push({tick:frame.tick, label:'Kytkin vapautettu ajossa'})
+        }
+        checks.sort((a,b) => a.tick-b.tick)
+      }
       if(end.world==='roundabout' && end.dual) {
         observations.labels![0].textContent='Havainnot ja kaistanvaihto'
         for(const frame of frames) {

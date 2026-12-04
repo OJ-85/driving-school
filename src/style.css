@@ -147,7 +147,7 @@ button.secondary:hover:enabled{background:#e5ebe3}
 button:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:3px solid #ac5a00;outline-offset:3px}
 h2{font-size:1rem;font-weight:700;margin:0 0 .6rem}
-#vehicle-exit,#cabin-check{border:1px solid #aeb9af;border-radius:.5rem;margin:1.1rem 0 0;padding:.8rem;min-width:0}
+#manual-controls,#vehicle-exit,#cabin-check{border:1px solid #aeb9af;border-radius:.5rem;margin:1.1rem 0 0;padding:.8rem;min-width:0}
 #cabin-check legend,#seat-label{font-size:.9rem;font-weight:650}
 #seat-label{margin:.65rem 0 .25rem}
 #technical-check{margin:.65rem 0;padding:.6rem;border:1px solid #aeb9af;min-width:0}

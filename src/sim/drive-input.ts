@@ -6,7 +6,7 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
 }
 
 const allowed: Record<Exclude<keyof Input, 'check' | 'head'>, readonly unknown[]> = {
-  parkingDisc:['none'],
+  clutch:['lift'], restart:[true,false], parkingDisc:['none'],
   gas: [true, false], brake: [true, false], look: [-1,0,1], steer: [-1,0,1],
   selectGear: ['P','R','N','D'], signal: ['off','left','right'],
   cabin: ['door','belt','seat-low','seat-middle','seat-high','inspect-component','approve-component','hold-component','parking-brake','stop-engine','open-driver-door','leave-vehicle','finish'],
@@ -17,7 +17,7 @@ function validateInput(input: unknown, where: string): asserts input is Input {
   if (!isPlainObject(input)) throw new Error(where + ' tarvitsee syöteobjektin.')
   for (const [key, val] of Object.entries(input)) {
     if (key === 'parkingDisc' && typeof val === 'number' && Number.isInteger(val) && val >= 0 && val < 1440) continue
-    if (typeof val === 'number' && (key === 'steer' || key === 'gas' || key === 'brake') &&
+    if (typeof val === 'number' && (key === 'steer' || key === 'gas' || key === 'brake' || key === 'clutch') &&
         val >= (key === 'steer' ? -1 : 0) && val <= 1) continue
     if (key === 'head' && (val === undefined || (validHeadPose(val) && input.look === 0 && input.check === undefined))) continue
     if (key === 'check') {
