@@ -114,6 +114,24 @@
     "source": "Tieliikennelaki 729/2018, 11 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   },
   {
+    "id": "ratatie-oikealta", "title": "Katse radan suuntaan Ratatiellä",
+    "scenarioId": "koivula-railway-train", "version": 2, "seed": 86,
+    "start": 405, "onset": 486, "deadline": 542,
+    "cue": "Kuljettaja tarkistaa ensin vasemman suunnan. Merkitse hetki, jolloin oikealle kääntyvä katse tuo lähestyvän junan näkyviin.",
+    "runs": [{ "ticks": 400, "gas": true }, { "ticks": 85, "gas": true, "look": -1 }, { "ticks": 20, "gas": true, "look": 1 }, { "ticks": 40, "brake": true, "look": 1 }, { "ticks": 160, "brake": true }],
+    "explanation": "Vasen radan suunta oli vapaa. Oikealta lähestyi juna. Kuljettaja jarrutti ja pysähtyi ennen tasoristeystä.",
+    "source": "Tieliikennelaki 729/2018, 11 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "ratatie-vaunut", "title": "Junan vaunut Ratatien kohdalla",
+    "scenarioId": "koivula-railway-train", "version": 2, "seed": 85,
+    "start": 515, "onset": 624, "deadline": 688,
+    "cue": "Seuraa vasemmalta tulevaa junaa. Merkitse hetki, jolloin keula ohittaa ajoradan oikean reunan mutta vaunut peittävät vielä ylityskohdan.",
+    "runs": [{ "ticks": 479, "gas": true }, { "ticks": 401, "brake": true }],
+    "explanation": "Keula oli jo tien oikealla puolella, kun vaunut kulkivat edelleen ajoradan poikki. Kuljettaja odotti myös viimeisen vaunun ohi. Tarkista molemmat suunnat uudelleen ennen ylitystä.",
+    "source": "Tieliikennelaki 729/2018, 11 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
     "id": "lehmustie-vasen-1", "title": "Kääntyminen Lehmustielle vasemmalle",
     "scenarioId": "koivula-left-turn", "version": 7, "seed": 85,
     "start": 180, "onset": 302, "deadline": 402,
