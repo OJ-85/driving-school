@@ -28,6 +28,43 @@ function cueFrames(id: string) {
 }
 
 describe('timed hazard recognition',() => {
+  it('marks the passing car clearing the front before the driver moves into its lane',()=>{
+    const {before,at,end}=cueFrames('asemakatu-oikealta-ohi')
+    if(before.world!=='lane-change' || at.world!=='lane-change' || end.world!=='lane-change') throw Error('Expected two lanes')
+    expect(before.trafficZ+2.2).toBeGreaterThanOrEqual(before.z-2.2)
+    expect(at.trafficZ+2.2).toBeLessThan(at.z-2.2)
+    expect(at.x).toBeLessThan(0)
+    expect(Math.abs(end.x-end.trafficX)).toBeLessThan(0.2)
+    expect(end.events).toEqual([])
+  })
+  it('shows the outer lane on a shoulder check before an unsafe move into it',()=>{
+    const {before,at,end}=cueFrames('asemanaukio-ulkokaistan-auto')
+    if(at.world!=='roundabout' || end.world!=='roundabout') throw Error('Expected two-lane roundabout')
+    expect([before.gaze,at.gaze]).toEqual(['forward','shoulder-right'])
+    expect(at.dual?.shoulderAt).toBe(at.tick)
+    expect(end.dual?.changeAt).toBeGreaterThan(at.tick)
+    expect(end.events.map(e=>e.rule)).toEqual(['outerGap','contact'])
+  })
+  it('reaches the displayed target speed before the right front wheel enters the rut',()=>{
+    const {before,at,end}=cueFrames('soratie-uran-lahestyminen')
+    if(at.world!=='rural-tour' || end.world!=='rural-tour' || !end.thaw) throw Error('Expected thawing road')
+    expect([before,at].map(f=>Math.round(f.speed*3.6))).toEqual([21,20])
+    expect(at.thaw?.entries).toEqual([])
+    const first=end.thaw.entries[0]
+    expect(first.tick).toBeGreaterThan(at.tick)
+    expect(first.wheelMask).toBe(2)
+    expect(first.speed*3.6).toBeLessThan(20)
+    expect(end.events).toEqual([])
+  })
+  it('spots the left-hand car in the rain after checking right but yields too late',()=>{
+    const {before,at,end}=cueFrames('koivukatu-sateessa-vasemmalta')
+    if(at.world!=='street' || end.world!=='street') throw Error('Expected wet junction')
+    expect([before.gaze,at.gaze,at.sawRight,at.sawLeft]).toEqual(['forward','left',true,true])
+    expect(at.rain?.wipers).toBe(true)
+    expect(at.traffic[0].x).toBeLessThan(at.x-2.2)
+    expect(end.brake).toBeGreaterThan(0)
+    expect(end.events.map(e=>e.rule)).toEqual(['yield','collision'])
+  })
   it('cues the first visible speed reading with the blower on and the glass still misted',()=>{
     const {before,at,end}=cueFrames('koivukatu-huuruinen-lahto')
     if(at.world!=='crossing' || end.world!=='crossing' || !at.glass || !end.glass) throw Error('Expected cold cabin')

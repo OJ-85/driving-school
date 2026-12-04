@@ -1,3 +1,4 @@
+import { laneAndSurfaceQuestions } from './theory-lane-and-surface-risks'
 import { visibilityCrossingQuestions } from './theory-visibility-crossings'
 import { obstructedJunctionQuestions } from './theory-obstructed-junctions'
 import { urbanLaneQuestions } from './theory-urban-lanes'
@@ -274,4 +275,5 @@ export const theoryBank: TheoryQuestion[] = [
     explanation:'Lähivaloilla näkyvä matka lyhenee. Sovita nopeus näkyvyyteen ja jätä jalankulkijalle turvallinen tila.',section:'5 ja 29 §'},
   ...obstructedJunctionQuestions,
   ...visibilityCrossingQuestions,
+  ...laneAndSurfaceQuestions,
 ]
