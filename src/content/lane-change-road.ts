@@ -28,6 +28,11 @@ export function readLaneChangeRoad(file: typeof laneChange) {
     for (const sign of [-1,1]) markings.push({x:start.x+sign*0.25,z:z-1.05,width:0.18,length:1.04,heading:-sign*0.52})
   }
   for (const variant of Object.values(file.scenarios)) {
+    if ('busLane' in variant) {
+      const {startZ,endZ,finishZ} = variant.busLane
+      requireField(variant.targetLane === 'left' && spawn.z-2.2 > startZ && startZ > endZ &&
+        endZ-4.4 > finishZ && finishZ > northZ+2.2,variant.id+'.busLane')
+    }
     const actor = variant.traffic[0]
     requireField((variant.targetLane === 'left' || variant.targetLane === 'right') && variant.traffic.length === 1 &&
       Number.isFinite(actor.z) && actor.z-2.2 > northZ && nonnegative(actor.spawnSpread) &&

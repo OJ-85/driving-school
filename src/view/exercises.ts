@@ -17,7 +17,7 @@ import { motorwaySteering, type MotorwayState } from '../sim/motorway'
 import { motorway } from '../content/motorway-road'
 import { ruralEntry, ruralEntrySteering, type RuralEntryState } from '../sim/rural-entry'
 import { parkingPosition, type ParkingState } from '../sim/parking'
-import { changeSteering, laneChange, type LaneChangeState } from '../sim/lane-change'
+import { busLaneSection, busLaneStage, changeSteering, laneChange, type LaneChangeState } from '../sim/lane-change'
 
 import { schoolText, schoolZone, type SchoolVariant } from '../sim/school-zone'
 import { defaultLabel, type KeyLabel } from '../controls/bindings'
@@ -135,6 +135,8 @@ const steeredTemplates = {
 export const steeredLessons = new Map(Array.from(roadScenarios.steeredById, ([id, { world, variant }]) =>
   [id, { ...steeredTemplates[world], id, title: variant.title, brief: variant.brief,
     place: world === 'departure' ? departureRoad.lane.street.name : steeredFiles[world].map.street,
+    ...('busLane' in variant && {scene:'Asemakadun oikeanpuoleinen linja-autokaista',finished:'Asemakadun osuus ajettu',
+      review:'Vertaa kaistanvaihtosi paikkaa E9.1-merkkiin ja tarkista viereisen auton sijainti.'}),
     ...(world === 'parking' && 'curbTask' in variant && {scene:'Kauppakadun pysäyttämis- ja pysäköintikiellot',
       finished:variant.curbTask === 'passenger' ? 'Matkustaja jätetty' : 'Auto pysäköity kauppakäynnille',
       collision:'Osuma reunakiveen',review:'Vertaa auton sijaintia merkkien vaikutusalueisiin.',other:''}),
@@ -340,7 +342,8 @@ export function narrowStreetCue(s: NarrowStreetState, key: KeyLabel = defaultLab
 
 export function laneChangeCue(s: LaneChangeState, key: KeyLabel = defaultLabel) {
   const side = s.target === 'left' ? 'vasen' : 'oikea'
-  const distance = Math.max(0, Math.ceil(s.z-laneChange.triggers.finishZ))
+  const distance = Math.max(0, Math.ceil(s.z-(s.busLane ? busLaneSection.finishZ : laneChange.triggers.finishZ)))
+  if (s.busLane && busLaneStage(s) === 'after') return 'Linja-autokaista on päättynyt. Jatka suoraan maalille.'
   if (s.phase === 'approach' && s.signal !== s.target) {
     const mirror = key(s.target === 'left' ? 'mirror-left' : 'mirror-right')
     const shoulder = key(s.target === 'left' ? 'shoulder-left' : 'shoulder-right')

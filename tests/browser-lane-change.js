@@ -24,9 +24,9 @@ async root => {
       await click('skip-lesson')
       await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1),n,{polling:25})
     }
-    async function drive(left, clean) {
+    async function drive(left, clean, straight = false) {
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
-      return page.evaluate(({left,clean}) => {
+      return page.evaluate(({left,clean,straight}) => {
         const get = id => document.getElementById(id)
         const held = new Set()
         const hold = (code,on) => {
@@ -42,16 +42,16 @@ async root => {
           const cue = get('description').textContent
           hold(left?'Digit1':'Digit3',clean && t===wait-30)
           hold(left?'KeyQ':'KeyE',clean && t===wait-15)
-          hold(left?'KeyZ':'KeyX',t===Math.max(0,wait-42))
+          hold(left?'KeyZ':'KeyX',!straight && t===Math.max(0,wait-42))
           hold('ArrowUp',t>=wait)
-          hold('KeyA',t>=wait && cue.startsWith('Ohjaa vasemmalle'))
-          hold('KeyD',t>=wait && cue.startsWith('Ohjaa oikealle'))
+          hold('KeyA',!straight && t>=wait && cue.startsWith('Ohjaa vasemmalle'))
+          hold('KeyD',!straight && t>=wait && cue.startsWith('Ohjaa oikealle'))
           window.advanceFrame()
         }
         for (const code of held) hold(code,false)
         if (get('review').hidden) throw Error('Lane change did not end')
         return get('feedback-title').textContent
-      },{left,clean})
+      },{left,clean,straight})
     }
     for (const left of [true,false]) {
       const result = await drive(left,true)
@@ -72,6 +72,20 @@ async root => {
     await click('review')
     await page.getByRole('button',{name:/Viereisen kaistan auto joutui jarruttamaan|Osuma viereisen kaistan autoon/}).first().evaluate(node => node.click())
     if (Number(await page.locator('#timeline').inputValue()) <= 0) throw Error('Missing conflict frame')
-    return {lesson:10,left:true,right:true,saved:true,replayedChecks:true,unsafeMerge:true}
+    for (const straight of [false,true]) {
+      await page.reload()
+      await page.getByLabel('Valitse harjoitus').selectOption('koivula-bus-lane')
+      const title = await drive(true,!straight,straight)
+      const expected = straight ? 'Asemakadun linja-autokaistan palaute' : 'Linja-autokaista huomioitu'
+      if (title !== expected) throw Error(title+' '+await page.locator('#rule-events').textContent())
+      await click('review')
+      if (straight) {
+        await page.getByRole('button',{name:/Ajoit suoraan linja-autokaistalla/}).first().evaluate(node => node.click())
+        if (!(await page.locator('#timestamp').innerText()).includes('Oikea kaista varattu')) throw Error('Wrong restriction at replay event')
+      }
+      await page.locator('#timeline').evaluate(node => {node.value=node.max;node.dispatchEvent(new Event('input'))})
+      if (!(await page.locator('#timestamp').innerText()).includes('E10.1 ohitettu')) throw Error('Missing end sign on timeline')
+    }
+    return {lesson:10,left:true,right:true,saved:true,replayedChecks:true,unsafeMerge:true,busLane:true}
   } finally { await context.close() }
 }

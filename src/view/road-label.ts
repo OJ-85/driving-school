@@ -1,12 +1,14 @@
 import * as T from 'three'
 
-export function roadLabel(scenery: T.Object3D, text: string, x: number, y: number, z: number, w: number, h: number) {
+export function roadLabel(scenery: T.Object3D, text: string, x: number, y: number, z: number, w: number, h: number, background: string | null = '#294c46') {
   const canvas = document.createElement('canvas')
   canvas.width = 256
   canvas.height = 80
   const ctx = canvas.getContext('2d')!
-  ctx.fillStyle = '#294c46'
-  ctx.fillRect(0, 0, 256, 80)
+  if (background) {
+    ctx.fillStyle = background
+    ctx.fillRect(0, 0, 256, 80)
+  }
   ctx.fillStyle = '#ffffff'
   ctx.font = 'bold 54px sans-serif'
   ctx.textAlign = 'center'

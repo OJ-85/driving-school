@@ -338,7 +338,7 @@ function show(next: Mode, preloadPhysics = true) {
         : state.world === 'motorway' ? 'Moottoritieosuus jäi kesken'
         : state.world === 'rural-entry' ? 'Liittyminen jäi kesken'
         : state.world === 'parking' ? 'Pysäköintitehtävä jäi kesken'
-        : state.world === 'lane-change' ? 'Kaistanvaihto jäi kesken'
+        : state.world === 'lane-change' ? (state.busLane ? 'Asemakadun ajopalaute' : 'Kaistanvaihto jäi kesken')
         : (state.world === 'cycle-turn' || state.world === 'left-turn') && state.events.some(e => e.rule === 'laneArrow') ? 'Väärä poistumissuunta' : 'Oma kaista ylittyi')
       : state.outcome === 'danger' ? (state.world==='motorway' ? 'Peruutus moottoritiellä' : state.world==='course' && state.cabin.technical ? 'Viallinen auto hyväksyttiin ajoon' : state.world==='course' && state.exit ? 'Pyöräilijän kulku vaarantui' : state.world==='overtaking' && state.distraction?.kind==='fatigue' ? 'Ajo jatkui väsyneenä' : 'Vaaratilanne suojatiellä') : state.outcome === 'collision' ? lesson.collision : lesson.finished,
       `Ajo kesti ${(state.tick / HZ).toLocaleString('fi', { maximumFractionDigits: 1 })} sekuntia. Voit tarkastella tilannetta kahdesta kuvakulmasta.`, 'Yritä uudelleen'],

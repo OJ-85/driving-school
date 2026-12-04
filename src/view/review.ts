@@ -20,7 +20,7 @@ import { ruralEntry } from '../sim/rural-entry'
 import { discClockTime, roundedDiscMinute, parking, parkingCrosswalkPosition, parkingJunctionPosition, parkingSignAt } from '../sim/parking'
 import { signNames } from '../content/traffic-signs'
 import { busStop } from '../sim/bus-stop'
-import { laneChange } from '../sim/lane-change'
+import { busLaneStage, laneChange } from '../sim/lane-change'
 import { crossings } from '../sim/crossing'
 import { animalNames, nightRoad } from '../sim/night-road'
 import { ambulanceCleared } from '../sim/emergency-vehicle'
@@ -387,6 +387,11 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       : 'Tarkista uusinnasta autojen väli, suuntamerkki sekä peili- ja katvehavainnot siirtymisen alussa.'
     el('feedback-tip').textContent = ''
     source.textContent = laneChange.source
+    if (final.busLane) {
+      el('feedback-title').textContent = clean ? 'Linja-autokaista huomioitu' : 'Asemakadun linja-autokaistan palaute'
+      el('feedback-tip').textContent = 'E9.1 aloittaa oikean kaistan varauksen ja E10.1 päättää sen. Suoraan ajavan henkilöauton paikka on tällä osuudella vasemmalla.'
+      source.textContent = 'Tieliikennelaki 20, 35 ja 48 § sekä liite 3.5, E9 ja E10'
+    }
     source.href = laneChange.url
     return
   }
@@ -492,6 +497,10 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     el('timestamp').textContent = seconds(index) + ' / ' + seconds(frames.length - 1) + (ruts ? ' · Urapohjalla ' + ruts.onFloor + '/4 rengasta' : '')
     if (frame.world === 'course' && frame.assists && assistActivity(frame.assists)) el('timestamp').textContent += ' · '+assistActivity(frame.assists)
     if (frame.world === 'night-road') el('timestamp').textContent += frame.highBeam ? ' · Kaukovalot' : ' · Lähivalot'
+    if (frame.world === 'lane-change' && frame.busLane) {
+      const stage = busLaneStage(frame)
+      el('timestamp').textContent += stage === 'before' ? ' · Ennen E9.1-merkkiä' : stage === 'after' ? ' · E10.1 ohitettu' : ' · E9.1 · Oikea kaista varattu'
+    }
     if (frame.world === 'parking') {
       const crossing = parkingCrosswalkPosition(frame)
       const junction = parkingJunctionPosition(frame)

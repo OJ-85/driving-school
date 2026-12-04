@@ -1,6 +1,6 @@
 import laneChange from '../content/lane-change.json'
 import { laneChangeRoad, type FileVariant } from '../content/road-scenarios'
-import { pavementContact, roadUserContact } from './collisions'
+import { pavementContact as intersectsStrips, roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
@@ -11,6 +11,7 @@ export interface LaneChangeState extends DriveFrame, Vehicle, Indicators {
   world:'lane-change'
   scenarioId:string
   target:Side
+  busLane?:true
   phase:'approach' | 'changing' | 'settled'
   signalSince:number | null
   mirrorTick:number | null
@@ -22,7 +23,17 @@ export interface LaneChangeState extends DriveFrame, Vehicle, Indicators {
   trafficBraking:boolean
   events:ReadonlyArray<{tick:number,rule:Rule}>
 }
-const hitsKerb = pavementContact(laneChangeRoad.pavements)
+const hitsKerb = intersectsStrips(laneChangeRoad.pavements)
+export const busLaneSection = laneChange.scenarios.busLane.busLane
+const {startZ,endZ} = busLaneSection
+const inReservedLane = intersectsStrips([{x:laneChange.map.laneWidth/2,z:(startZ+endZ)/2,
+  width:laneChange.map.laneWidth,length:startZ-endZ,heading:0}])
+
+export function busLaneStage(s:LaneChangeState) {
+  const halfZ = 2.2*Math.abs(Math.cos(s.heading)) + 0.9*Math.abs(Math.sin(s.heading))
+  if (s.z-halfZ > startZ) return 'before'
+  return s.z+halfZ < endZ ? 'after' : 'active'
+}
 export function startLaneChange(seed: number, variant: FileVariant<typeof laneChange>): LaneChangeState {
   const target = variant.targetLane === 'left' ? 'left' : 'right'
   const trafficX = laneChangeRoad.lanes[target].start.x
@@ -31,7 +42,7 @@ export function startLaneChange(seed: number, variant: FileVariant<typeof laneCh
   return {world:'lane-change',scenarioId:variant.id,...laneChange.spawn,x:-trafficX,heading:0,gear:'D',steering:0,pedal:0,brake:0,
     tick:0,target,phase:'approach',gaze:'forward',signal:'off',cancellationArmed:false,signalSince:null,mirrorTick:null,shoulderTick:null,
     trafficX,trafficZ:actor.z+sample*actor.spawnSpread,trafficSpeed:actor.speed,trafficCruise:actor.speed,trafficBraking:false,
-    events:[],eventTick:null,outcome:'driving'}
+    events:[],eventTick:null,outcome:'driving',...('busLane' in variant && {busLane:true as const})}
 }
 
 export function changeSteering(s: LaneChangeState) {
@@ -87,12 +98,14 @@ export function stepLaneChange(prev: LaneChangeState, input: Input): LaneChangeS
     if (frontGap >= 0 && frontGap < car.speed*0.8) record('front')
   }
   let outcome: LaneChangeState['outcome'] = 'driving'
+  if (prev.busLane && inReservedLane(car)) record('reserved')
   if (roadUserContact(car,prev.trafficX,trafficZ,'car',2)) { record('contact'); outcome = 'collision' }
   else if (hitsKerb(car)) { record('kerb'); outcome = 'collision' }
-  else if (car.z+halfZ >= laneChange.map.southZ || (phase === 'settled' && car.x*direction < 0)) {
+  else if (car.z+halfZ >= laneChange.map.southZ || (!prev.busLane && phase === 'settled' && car.x*direction < 0)) {
     record('missed'); outcome = 'off-route'
-  } else if (car.z <= laneChange.triggers.finishZ) {
-    if (inTarget) outcome = 'finished'
+  } else if (car.z <= (prev.busLane ? busLaneSection.finishZ : laneChange.triggers.finishZ)) {
+    if (prev.busLane && events.some(event => event.rule === 'reserved')) outcome = 'off-route'
+    else if (inTarget || (prev.busLane && phase === 'settled' && car.x >= halfX && Math.abs(car.heading) < 0.10)) outcome = 'finished'
     else { record('missed'); outcome = 'off-route' }
   } else if (tick >= laneChange.triggers.timeLimitSeconds*HZ) outcome = 'timeout'
   return {...prev,...car,...lights,tick,gaze,phase,signalSince,mirrorTick,shoulderTick,trafficZ,trafficSpeed,trafficBraking,
