@@ -81,7 +81,7 @@ async root => {
           await startDrive(id,undefined,entry)
           await page.evaluate(ticks=>window.advanceCapture(ticks),delayTicks)
           async function capture(moment){
-            if (compareDelay && await page.locator('#brake-distances').getAttribute('lang') !== language) throw Error('Wrong braking instrument language: '+name)
+            if (await page.locator('#brake-distances').getAttribute('lang') !== language) throw Error('Wrong braking instrument language: '+name)
             await saveFrame(name,moment)
             const values=await page.locator('#before-brake,#after-brake,#speed').allTextContents()
             readings.push(compareDelay ? [surface,delayTicks,moment,...values] : [surface,entry,moment,...values])
