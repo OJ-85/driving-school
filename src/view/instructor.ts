@@ -7,7 +7,11 @@ import voice from '../content/instructor-voice.json'
 import { HZ } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
 
-const riskOpenings: Partial<Record<InstructorCue, Record<'sv' | 'en', string>>> = {
+const translatedOpenings: Partial<Record<InstructorCue, Record<'sv' | 'en', string>>> = {
+  'lesson-5': { sv:'Se åt båda hållen och var beredd att väja för trafik från höger.', en:'Look both ways and be ready to give way to traffic from the right.' },
+  'lesson-6': { sv:'Kontrollera övergångsstället och cykelbanans fortsättning innan du kör över.', en:'Check the pedestrian crossing and the cycle crossing before you drive across.' },
+  'lesson-7': { sv:'Identifiera väjningsmärket och vänta på en säker lucka i den korsande trafiken.', en:'Identify the priority sign and look for a safe gap in crossing traffic.' },
+  'lesson-8': { sv:'Kontrollera trafiken i cirkulationsplatsen och blinka innan du kör ut.', en:'Check traffic on the roundabout and signal before you leave.' },
   'lesson-17': { sv:'Anpassa farten till det hala underlaget innan du väjer eller kör in i en kurva.', en:'Adjust your speed for the slippery surface before swerving or entering a bend.' },
   'lesson-18': { sv:'Håll uppsikt över sikten och blända av i god tid.', en:'Watch how far you can see and dip your headlights in good time.' },
   'lesson-19': { sv:'Sakta in innan sikten skyms och kontrollera området bakom sikthindret.', en:'Slow down before the obstruction and check the area hidden behind it.' },
@@ -60,7 +64,7 @@ export function createInstructor() {
     panel.lang = 'fi'
     if (language !== 'fi' && opening) {
       const lesson = lessons.find(entry => entry.number === lessonNumber)
-      const translated = riskOpenings[opening]?.[language] ?? (lesson && lessonOverview(lesson, language).goal)
+      const translated = translatedOpenings[opening]?.[language] ?? (lesson && lessonOverview(lesson, language).goal)
       if (translated) {
         tip = translated
         heading = (language === 'sv' ? 'Lärare · Lektion ' : 'Instructor · Lesson ') + lessonNumber

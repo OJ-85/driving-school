@@ -1,0 +1,90 @@
+// Complete all eight guided residential drives using the cues visible to the learner.
+async root => {
+  const language = await root.evaluate(() => new URL(location.href).searchParams.get('residentialLanguage') || 'fi')
+  const copy = {
+    fi: {junction:'Tarkista sivukadut', pedestrian:'suojatiehen', van:'pakettiauton etureunaan', stopped:'Pysähdys kirjattu',
+      turn:'Tarkista oikea peili', right:'Ohjaa oikealle', left:'Ohjaa vasemmalle', yield:'molemmista suunnista',
+      stop:'Keulasta viivaan', roundabout:'toisesta liittymästä', signal:'Ensimmäinen liittymä ohitettu', exit:'Suorista auto oikealle kaistalle', instructor:'Opettaja · Tunti'},
+    sv: {junction:'Kontrollera sidogatorna', pedestrian:'till övergångsstället', van:'skåpbilens framkant', stopped:'Stoppet registrerat',
+      turn:'Kontrollera höger spegel', right:'Styr åt höger', left:'Styr åt vänster', yield:'från båda hållen',
+      stop:'till linjen', roundabout:'den andra avfarten', signal:'passerat den första avfarten', exit:'Räta upp bilen i höger körfält', instructor:'Lärare · Lektion'},
+    en: {junction:'Check both side streets', pedestrian:'bumper to the crossing', van:'front of the van', stopped:'Stop recorded',
+      turn:'Check your right mirror', right:'Steer right', left:'Steer left', yield:'from both directions',
+      stop:'Your front bumper', roundabout:'the second exit', signal:'passed the first exit', exit:'Straighten up in the right lane', instructor:'Instructor · Lesson'},
+  }[language]
+  const ctx = await root.context().browser().newContext()
+  try {
+    await ctx.addInitScript(() => {
+      localStorage.setItem('ajovuoro.key-bindings', JSON.stringify({version:1, keys:{signalRight:'KeyY'}}))
+      let time = 0, pending = []
+      window.requestAnimationFrame = fn => pending.push(fn)
+      window.advanceFrame = () => {
+        time += 1000/60 + 0.000001
+        const work = pending
+        pending = []
+        work.forEach(fn => fn(time))
+      }
+    })
+    const page = await ctx.newPage()
+    await page.goto(root.url())
+    const click = id => page.locator('#'+id).evaluate(node => node.click())
+    const ready = id => page.waitForFunction(id => !document.getElementById(id).disabled, id, {polling:25})
+    await ready('guided-mode')
+    await click('guided-mode')
+    await page.locator('#lesson-language').selectOption(language)
+    for (let n = 1; n <= 4; n++) {
+      await click('skip-lesson')
+      await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1), n, {polling:25})
+    }
+    const tasks = ['empty','right','pedestrian','van','turn','yield','stop','roundabout']
+    for (const task of tasks) {
+      await ready('primary')
+      await page.evaluate(({task, copy, language}) => {
+        const get = id => document.getElementById(id)
+        const keys = new Set(), seen = new Set()
+        const hold = (code, down) => {
+          if (keys.has(code) === down) return
+          if (down) keys.add(code)
+          else keys.delete(code)
+          window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', {code,bubbles:true}))
+        }
+        get('primary').click()
+        window.advanceFrame()
+        if (!get('instructor-remark').textContent.includes(copy.instructor) || get('control-note').lang !== language) throw Error('Wrong cockpit language for '+task)
+        const required = {empty:['junction'],right:['junction'],pedestrian:['pedestrian'],van:['van','stopped'],
+          turn:['turn','right'],yield:['yield'],stop:['stop','stopped'],roundabout:['roundabout','signal','exit']}[task]
+        let stopped = false, signalled = false
+        for (let tick = 0; tick < 2000 && get('review').hidden; tick++) {
+          const cue = get('description').textContent
+          if (get('description').lang !== language) throw Error('Wrong live cue language for '+task)
+          for (const name of required) if (cue.includes(copy[name])) seen.add(name)
+          if (task === 'turn' && cue.includes(copy.turn) && !cue.includes('(Y)')) throw Error('Lost remapped turn signal')
+          if (task === 'roundabout' && cue.includes(copy.signal) && !cue.includes('(Y)')) throw Error('Lost remapped exit signal')
+          const waitTicks = {empty:0, right:450, pedestrian:450, van:550, turn:330, yield:750, stop:800, roundabout:230}[task]
+          if (task === 'stop' && cue.includes(copy.stop) && /\b2 m\b/.test(cue)) stopped = true
+          const brakeFrom = task === 'van' ? 150 : 0
+          hold('ArrowDown', tick >= brakeFrom && tick < waitTicks && (task !== 'stop' || stopped))
+          hold('ArrowUp', tick >= waitTicks || (task === 'van' && tick < brakeFrom))
+          hold('ArrowLeft', tick < 15)
+          hold('ArrowRight', tick >= 20 && tick < 40)
+          if (task === 'turn' || task === 'roundabout') {
+            hold('KeyD', cue.startsWith(copy.right))
+            hold('KeyA', cue.startsWith(copy.left))
+            const signal = task === 'turn' ? tick === 2 : !signalled && cue.includes(copy.signal)
+            hold('KeyY', signal)
+            if (signal) signalled = true
+            hold('Digit3', task === 'turn' && tick >= 50 && tick < 55)
+            hold('KeyE', task === 'turn' && tick >= 60 && tick < 65)
+          }
+          window.advanceFrame()
+        }
+        for (const code of keys) hold(code,false)
+        if (seen.size !== required.length || get('review').hidden || get('continue-lesson').hidden)
+          throw Error(task+' '+[...seen].join(',')+' '+get('title').textContent+' '+get('feedback-body').textContent)
+      }, {task,copy,language})
+      await click('continue-lesson')
+    }
+    if (await page.locator('#lesson').inputValue() !== '9') throw Error('Residential lessons did not advance to lesson 9')
+    return {language, completed:tasks}
+  } finally { await ctx.close() }
+}
