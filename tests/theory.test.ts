@@ -5,6 +5,8 @@ import { roadworksQuestions } from '../src/content/theory-roadworks'
 import { publicTransportQuestions } from '../src/content/theory-public-transport'
 import { emergencyQuestions } from '../src/content/theory-emergency'
 import { emergencyPictures } from '../src/content/theory-emergency-pictures'
+import { junctionQuestions } from '../src/content/theory-junctions'
+import { obstructedJunctionPictures } from '../src/content/theory-obstructed-junctions'
 import { scooterPictures } from '../src/content/theory-scooter-pictures'
 import { inspectionPictures } from '../src/content/theory-inspection-pictures'
 import { assignedChecks } from '../src/sim/technical-inspection'
@@ -52,6 +54,7 @@ describe('mixed theory practice',() => {
     ['roadworks and diversions',roadworksQuestions,16],
     ['public transport and level crossings',publicTransportQuestions,24],
     ['making room for emergency vehicles',emergencyQuestions,8],
+    ['junction priority, STOP and give way',junctionQuestions.filter(q=>q.id.startsWith('risteys-')),12],
   ] as const)('preserves answers, citations and practice for %s in each language',(_topic,questions,count) => {
     expect(questions).toHaveLength(count)
     for (const q of questions) {
@@ -146,10 +149,13 @@ describe('mixed theory practice',() => {
     }
     expect(conditions.size).toBe(8)
   })
-  it('shows each ambulance picture, its comparison and the matching practice route in all three languages',()=>{
-    expect(emergencyPictures).toHaveLength(13)
-    expect(emergencyPictures.filter(q=>q.comparison)).toHaveLength(4)
-    for(const original of emergencyPictures){
+  it.each([
+    ['ambulance',emergencyPictures,13,4],
+    ['obstructed junction',obstructedJunctionPictures,15,6],
+  ] as const)('shows each %s picture, comparison and practice route in all three languages',(_topic,pictures,count,pairs)=>{
+    expect(pictures).toHaveLength(count)
+    expect(pictures.filter(q=>q.comparison)).toHaveLength(pairs)
+    for(const original of pictures){
       for(const locale of ['fi','sv','en'] as const){
         const {question,language}=localizedTheoryQuestion(original,locale)
         if(question.kind!=='picture') throw Error(original.id)
@@ -160,7 +166,7 @@ describe('mixed theory practice',() => {
         expect(theoryPictureUrl(question.id,locale)).toBeTruthy()
         if(locale!=='fi') expect(theoryPictureUrl(question.id,locale)).not.toBe(theoryPictureUrl(question.id))
         if(question.comparison){
-          const ref=emergencyPictures.find(q=>q.id===question.comparison!.reference.id)!
+          const ref=pictures.find(q=>q.id===question.comparison!.reference.id)!
           const translated=localizedTheoryQuestion(ref,locale).question
           if(translated.kind!=='picture') throw Error(ref.id)
           expect(question.comparison.reference.description).toBe(translated.scene.description)

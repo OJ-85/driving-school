@@ -19,9 +19,24 @@ const roundabout = {reading:roundaboutReading,driveId:'koivula-roundabout', driv
 const firstExit = {reading:roundaboutReading,driveId:'koivula-roundabout-first', driveGoal:'Ilmoita ensimmäisestä poistumisesta riittävän aikaisin.'}
 const curbDeparture = {driveId:'koivula-departure', driveGoal:'Tarkista muu liikenne ja valitse turvallinen väli liikkeellelähtöön.'}
 
+const equalJunctionGoal = {sv:'Kontrollera sidogatorna och låt bilen från höger köra först.', en:'Check the side streets and let the car from the right go first.'}
+const yieldJunctionGoal = {sv:'Välj en lucka vid väjningspliktsmärket så att den korsande trafiken kan fortsätta.', en:'Choose a gap at the give-way sign that allows crossing traffic to continue.'}
+const snowbankJunctionGoal = {sv:'Kontrollera sidogatan bakom snövallen innan du korsar den andra bilens färdväg.', en:'Check the side street hidden by the snowbank before your paths cross.'}
+const stopJunctionGoal = {sv:'Stanna vid linjen och kontrollera sikten innan du kör vidare.', en:'Stop at the line and check the view before moving off.'}
+const priorityRoadGoal = {sv:'Följ hur förkörsrätten ändras mellan de två korsningarna.', en:'Track how priority changes between the two junctions.'}
+const curbDepartureGoal = {sv:'Kontrollera den övriga trafiken och välj en säker lucka innan du kör ut.', en:'Check the other traffic and choose a safe gap to pull out.'}
+
 export const junctionQuestions: TextQuestion[] = [
   {
     kind:'text', ...equalJunction, id:'risteys-leveys', section:'24 §',
+    translations:{
+      sv:{prompt:'En vanlig sidogata ansluter från höger till den breda gata där du kör. Korsningen har varken trafikljus eller märken som anger förkörsrätt. Vad avgör körordningen?',
+        choices:['Jag väjer för fordon som närmar sig från höger.', 'Den som kör på den bredare gatan får köra först.', 'Den som först kommer fram till korsningen får köra först.'],
+        explanation:'Skillnaden i gatubredd ger ingen förkörsrätt. Här är det riktningen som fordonet kommer från som avgör.', driveGoal:equalJunctionGoal.sv},
+      en:{prompt:'An ordinary side street joins your wider street from the right. There are no traffic lights or priority signs. What determines who goes first?',
+        choices:['I give way to a vehicle approaching from the right.', 'The driver on the wider street goes first.', 'Whoever reaches the junction first goes first.'],
+        explanation:'The difference in street widths does not give priority. At this junction the direction the vehicle comes from matters.', driveGoal:equalJunctionGoal.en},
+    },
     prompt:'Tavallinen sivukatu liittyy oikealta leveään katuusi. Risteyksessä ei ole valoja eikä etuajo-oikeutta osoittavia merkkejä. Mikä ratkaisee ajojärjestyksen?',
     choices:[
       'Väistän oikealta lähestyvää ajoneuvoa.',
@@ -32,6 +47,14 @@ export const junctionQuestions: TextQuestion[] = [
   },
   {
     kind:'text', ...equalJunction, id:'risteys-t-haara', section:'24 §',
+    translations:{
+      sv:{prompt:'Du kör rakt fram i en T-korsning. Gatan från höger slutar vid korsningen. En bil därifrån tänker svänga in framför dig. Gatorna är likvärdiga. Hur gör du?',
+        choices:['Jag kör först eftersom min gata fortsätter rakt fram.', 'Jag låter bilen från höger svänga först.', 'Jag förväntar mig att bilen från höger stannar eftersom den gatan tar slut.'],
+        explanation:'T-korsningens form ger inte automatiskt väjningsplikt åt trafiken på gatan som tar slut. Bilen från höger korsar din färdlinje.', driveGoal:equalJunctionGoal.sv},
+      en:{prompt:'You are going straight through a T-junction. The street on your right ends here, and a car approaching from that street intends to turn across your path. The streets have equal priority. What do you do?',
+        choices:['I go first because my street continues straight ahead.', 'I let the car from my right turn first.', 'I expect the car from my right to stop because its street ends.'],
+        explanation:'The shape of the T-junction does not give the terminating street an automatic duty to give way. The car from your right crosses your path.', driveGoal:equalJunctionGoal.en},
+    },
     prompt:'Ajat suoraan T-risteyksessä. Oikealta tuleva katu päättyy risteykseen. Sieltä lähestyvä auto aikoo kääntyä eteesi. Kadut ovat tasa-arvoisia. Miten toimit?',
     choices:[
       'Ajan ensin, koska oma katuni jatkuu suoraan.',
@@ -42,6 +65,14 @@ export const junctionQuestions: TextQuestion[] = [
   },
   {
     kind:'text', ...yieldJunction, id:'risteys-kolmio-vasen', section:'liite 3.2, B5',
+    translations:{
+      sv:{prompt:'Du närmar dig en korsning med väjningsplikt utmärkt med triangel. En bil på den korsande gatan kommer från vänster och fortsätter rakt fram. Vad gör du?',
+        choices:['Jag kör först eftersom jag är till höger om den andra bilen.', 'Jag väntar bara om bilen från vänster blinkar.', 'Jag ger bilen från vänster plats och väntar vid behov.'],
+        explanation:'Väjningsmärket gäller också trafik som närmar sig från vänster på den korsande vägen.', driveGoal:yieldJunctionGoal.sv},
+      en:{prompt:'You approach a give-way sign. A car on the cross street is coming from the left and going straight on. What do you do?',
+        choices:['I go first because I am on the other car’s right.', 'I wait only if the car from the left is indicating.', 'I leave room for the car from the left and wait if necessary.'],
+        explanation:'The give-way sign also requires you to yield to traffic approaching from the left on the crossing road.', driveGoal:yieldJunctionGoal.en},
+    },
     prompt:'Tulet kärkikolmion takaa. Risteävää katua vasemmalta tuleva auto jatkaa suoraan. Mitä teet?',
     choices:[
       'Ajan ensin, sillä olen toisen auton oikealla puolella.',
@@ -52,6 +83,14 @@ export const junctionQuestions: TextQuestion[] = [
   },
   {
     kind:'text', ...yieldJunction, id:'risteys-kolmio-vapaa', section:'liite 3.2, B5',
+    translations:{
+      sv:{prompt:'Vid ett väjningsmärke ser du bra längs båda sidogatorna. Korsningen och passagerna är fria. Hur kan du fortsätta?',
+        choices:['Jag kan fortsätta med en fart som passar situationen.', 'Varje bil måste alltid stanna i höjd med märket.', 'Jag kan öka farten redan innan jag kontrollerar sidogatorna.'],
+        explanation:'Märket anger väjningsplikt. När sikten räcker och det inte finns någon att väja för krävs inget stopp.', driveGoal:yieldJunctionGoal.sv},
+      en:{prompt:'At a give-way sign you have a clear view along both side streets. The junction and crossing points are clear. How may you proceed?',
+        choices:['I may continue at a speed suited to the situation.', 'Every car must always stop level with the sign.', 'I can accelerate before checking the side streets.'],
+        explanation:'The sign imposes a duty to give way. With adequate visibility and nobody to yield to, a stop is not required.', driveGoal:yieldJunctionGoal.en},
+    },
     prompt:'Näet kärkikolmion takaa molemmat sivukadut hyvin. Risteys ja ylityspaikat ovat vapaita. Miten voit edetä?',
     choices:[
       'Voin jatkaa tilanteeseen sopivalla nopeudella.',
@@ -62,6 +101,14 @@ export const junctionQuestions: TextQuestion[] = [
   },
   {
     kind:'text', ...stopJunction, id:'risteys-stop-viiva', section:'liite 3.2, B6',
+    translations:{
+      sv:{prompt:'Ett STOP-märke står flera meter före den målade stopplinjen. Var måste bilen stanna?',
+        choices:['Enbart intill vägmärket.', 'Vid stopplinjen.', 'På första platsen där jag ser längs sidogatan, även om jag kör förbi linjen.'],
+        explanation:'Stopplinjen bestämmer var du ska stanna. Kontrollera sedan att du kan köra in i korsningen säkert.', driveGoal:stopJunctionGoal.sv},
+      en:{prompt:'A STOP sign stands several metres before a painted stop line. Where must you stop the car?',
+        choices:['Only beside the sign.', 'At the stop line.', 'At the first point where I can see along the side street, even if I pass the line.'],
+        explanation:'The stop line determines where you must stop. Then check that you can enter the junction safely.', driveGoal:stopJunctionGoal.en},
+    },
     prompt:'STOP-merkki on useita metrejä ennen maalattua pysäytysviivaa. Missä auton on pysähdyttävä?',
     choices:[
       'Ainoastaan liikennemerkin vieressä.',
@@ -72,6 +119,14 @@ export const junctionQuestions: TextQuestion[] = [
   },
   {
     kind:'text', ...stopJunction, id:'risteys-stop-ei-viivaa', section:'liite 3.2, B6',
+    translations:{
+      sv:{prompt:'Du närmar dig en vanlig gatukorsning med STOP-märke men utan stopplinje. Var stannar du?',
+        choices:['Alltid i höjd med märket oavsett vad jag ser därifrån.', 'Först mitt på den korsande vägen så att jag ser åt båda hållen.', 'Strax före korsningen på en plats där jag har god sikt längs den korsande vägen.'],
+        explanation:'När stopplinje saknas ska du stanna före korsningen och välja plats utifrån sikten längs den korsande vägen.', driveGoal:stopJunctionGoal.sv},
+      en:{prompt:'You approach an ordinary street junction with a STOP sign but no stop line. Where do you stop?',
+        choices:['Always level with the sign regardless of the view from there.', 'Only in the middle of the crossing road so I can see both directions.', 'Just before the junction at a point with a good view along the crossing road.'],
+        explanation:'Without a line, stop before the junction and choose the position according to your view of the crossing traffic.', driveGoal:stopJunctionGoal.en},
+    },
     prompt:'Lähestyt tavallista katuristeystä, jossa on STOP-merkki mutta ei pysäytysviivaa. Minkä paikan valitset pysähdykseen?',
     choices:[
       'Aina merkin kohdan riippumatta siitä, mitä siitä näkee.',
@@ -82,6 +137,14 @@ export const junctionQuestions: TextQuestion[] = [
   },
   {
     kind:'text', ...stopJunction, id:'risteys-stop-jono', section:'liite 3.2, B6',
+    translations:{
+      sv:{prompt:'Du har väntat stillastående vid en STOP-korsning, en billängd före stopplinjen. Bilen framför kör iväg. Vad måste du fortfarande göra?',
+        choices:['Stanna med min egen bil vid linjen och bedöma om luckan räcker.', 'Följa den andra bilen över linjen utan att stanna.', 'Stanna vid linjen bara om jag ser ett fordon på sidogatan.'],
+        explanation:'Att bilen framför stannade eller att du väntade i kön före linjen uppfyller inte kravet att stanna med din egen bil vid linjen.', driveGoal:stopJunctionGoal.sv},
+      en:{prompt:'You waited in a queue at a STOP junction one car length before the stop line. The car ahead moves off. What must you still do?',
+        choices:['Stop my own car at the line and assess the gap.', 'Follow the other car across the line without stopping.', 'Stop at the line only if I see a vehicle on the side street.'],
+        explanation:'Neither the other car’s stop nor your wait in the queue before the line fulfils your obligation to stop your own vehicle at the line.', driveGoal:stopJunctionGoal.en},
+    },
     prompt:'Odotit paikallasi STOP-risteyksessä autonmitan päässä pysäytysviivasta. Edessäsi ollut auto lähti. Mitä sinun pitää vielä tehdä?',
     choices:[
       'Pysäytän oman autoni viivan kohdalle ja arvioin vapaan välin.',
@@ -92,6 +155,14 @@ export const junctionQuestions: TextQuestion[] = [
   },
   {
     kind:'text', ...priorityRoad, id:'risteys-etuajo-paattyy', section:'24 § ja liite 3.2, B2',
+    translations:{
+      sv:{prompt:'Du har passerat märket som anger att en väg med förkörsrätt upphör. Nästa vanliga korsning saknar märken. En bil kommer från höger. Vem ska väja?',
+        choices:['Bilen från höger eftersom jag nyss körde på en väg med förkörsrätt.', 'Jag, eftersom korsningen nu är likvärdig.', 'Den förare vars gata har lägre hastighetsgräns.'],
+        explanation:'Den tidigare förkörsrätten upphör vid märket. I den här korsningen gäller skyldigheten att väja för trafik från höger.', driveGoal:priorityRoadGoal.sv},
+      en:{prompt:'You passed the sign marking the end of a priority road. The next ordinary junction is unsigned. A car is coming from the right. Who must give way?',
+        choices:['The car from the right, because I was on the priority road earlier.', 'I must, because this junction has equal priority.', 'The driver whose street has the lower speed limit.'],
+        explanation:'Your previous priority ends at the sign. At the junction described here you must give way to traffic from the right.', driveGoal:priorityRoadGoal.en},
+    },
     prompt:'Ohitit etuajo-oikeutetun tien päättymismerkin. Seuraava tavallinen risteys on merkitön. Oikealta tulee auto. Kumman on väistettävä?',
     choices:[
       'Oikealta tulevan, koska ajoin aiemmin etuajo-oikeutettua tietä.',
@@ -102,6 +173,14 @@ export const junctionQuestions: TextQuestion[] = [
   },
   {
     kind:'text', ...yieldJunction, id:'risteys-osoita', section:'25 §',
+    translations:{
+      sv:{prompt:'Ett fordon närmar sig på den korsande vägen och du ska väja. Hur gör du din avsikt tydlig för föraren i god tid?',
+        choices:['Jag håller oförändrad fart så nära korsningen som möjligt.', 'Jag blinkar med strålkastarna och fortsätter utan att sakta ner.', 'Jag sänker farten tydligt eller stannar.'],
+        explanation:'Genom att i god tid sakta ner tydligt eller stanna visar du andra att du tänker väja.', driveGoal:yieldJunctionGoal.sv},
+      en:{prompt:'A vehicle is approaching on the crossing road and you must give way. How do you make your intention clear to its driver in good time?',
+        choices:['I maintain my speed until I am as close as possible.', 'I flash my headlights and continue without slowing.', 'I slow down noticeably or stop.'],
+        explanation:'Slowing clearly in good time or stopping shows other road users that you intend to give way.', driveGoal:yieldJunctionGoal.en},
+    },
     prompt:'Risteävää tietä ajava lähestyy ja sinun pitää väistää. Miten teet aikomuksesi hänelle ajoissa selväksi?',
     choices:[
       'Jatkan muuttumattomalla nopeudella mahdollisimman lähelle.',
@@ -112,6 +191,14 @@ export const junctionQuestions: TextQuestion[] = [
   },
   {
     kind:'text', ...snowbankJunction, id:'risteys-katve', section:'5 ja 25 §',
+    translations:{
+      sv:{prompt:'Vid ett väjningsmärke skymmer en snövall sidogatan till vänster. Det är fritt till höger. Hur fortsätter du?',
+        choices:['Jag saktar ner så att jag också kan kontrollera åt vänster och väja.', 'Jag bedömer luckan enbart utifrån vyn åt höger och accelererar.', 'Jag litar på föraren bakom mig i spegeln och följer den förarens tecken.'],
+        explanation:'När sikten är skymd behöver du mer tid för att bedöma situationen. Se till att du kan stanna innan du korsar den andra trafikens färdlinje.', driveGoal:snowbankJunctionGoal.sv},
+      en:{prompt:'At a give-way sign a snowbank blocks your view along the left side street. The right side is clear. How do you proceed?',
+        choices:['I slow down so I can check the left as well and give way.', 'I choose a gap based only on the view to the right and accelerate.', 'I rely on the driver behind me in the mirror and follow their signal.'],
+        explanation:'Restricted visibility increases the time you need to assess the situation. Keep enough room to stop before the path of crossing traffic.', driveGoal:snowbankJunctionGoal.en},
+    },
     prompt:'Kärkikolmion luona lumivalli peittää vasemman sivukadun. Oikea puoli on vapaa. Miten etenet?',
     choices:[
       'Hidastan niin, että voin tarkistaa myös vasemman suunnan ja väistää.',
@@ -122,6 +209,14 @@ export const junctionQuestions: TextQuestion[] = [
   },
   {
     kind:'text', ...equalJunction, id:'risteys-ruuhka', section:'28 §',
+    translations:{
+      sv:{prompt:'På andra sidan korsningen står kön stilla direkt efter korsningen. Din bil skulle blockera den korsande trafiken även om det annars är din tur att köra. Vad gör du?',
+        choices:['Jag kör in i korsningen för att reservera en plats i kön.', 'Jag väntar före korsningen tills det finns plats på andra sidan.', 'Jag kör ut i det korsande körfältet och slår på varningsblinkers.'],
+        explanation:'Bedöm också utrymmet efter korsningen. Kör inte in i en kö så att du spärrar vägen för korsande trafik.', driveGoal:equalJunctionGoal.sv},
+      en:{prompt:'A stationary queue starts immediately beyond the junction. You would block crossing traffic even though you could otherwise go now. What do you do?',
+        choices:['I enter the junction to reserve a place in the queue.', 'I wait before the junction until there is room on the other side.', 'I drive into the crossing lane and switch on the hazard lights.'],
+        explanation:'Check the space on the exit side as well. Do not enter a congested junction if doing so would block the crossing road.', driveGoal:equalJunctionGoal.en},
+    },
     prompt:'Vastapäisen kadun jono seisoo heti risteyksen jälkeen. Autosi jäisi poikittaisen liikenteen eteen, vaikka saisit nyt muuten ajaa. Mitä teet?',
     choices:[
       'Ajan keskelle risteystä varaamaan paikan jonosta.',
@@ -132,6 +227,14 @@ export const junctionQuestions: TextQuestion[] = [
   },
   {
     kind:'text', ...curbDeparture, id:'risteys-piha', section:'24 §',
+    translations:{
+      sv:{prompt:'Jag kör ut från en parkeringsplats till en gata. En bil närmar sig från vänster och det finns inget väjningsmärke vid utfarten. Vem väntar?',
+        choices:['Bilen på gatan eftersom jag kommer från höger.', 'Den förare som har lägre hastighetsgräns.', 'Jag väntar eftersom jag kör ut från en parkeringsplats.'],
+        explanation:'Den som kör ut från ett parkeringsområde till en väg ska väja för trafiken på vägen. Den skyldigheten gäller även utan väjningsmärke.', driveGoal:curbDepartureGoal.sv},
+      en:{prompt:'I am leaving a car park to enter a street. A car approaches from the left and there is no give-way sign at the exit. Who waits?',
+        choices:['The driver on the street because I am on their right.', 'The driver with the lower speed limit.', 'I wait because I am leaving a car park.'],
+        explanation:'A driver entering a road from a parking area must give way to traffic on the road. No separate give-way sign is needed.', driveGoal:curbDepartureGoal.en},
+    },
     prompt:'Ajan pysäköintialueen liittymästä kadulle. Vasemmalta lähestyy auto eikä liittymässä ole kärkikolmiota. Kumpi odottaa?',
     choices:[
       'Kadulla ajava odottaa, koska tulen hänen oikealtaan.',
