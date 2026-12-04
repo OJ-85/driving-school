@@ -9,6 +9,7 @@ import { emergencyQuestions } from './theory-emergency'
 import { signalQuestions } from './theory-signals'
 import { junctionQuestions } from './theory-junctions'
 import { conditionsQuestions } from './theory-conditions'
+import { coursePictures } from './theory-course-pictures'
 import { ruralJunctionQuestions } from './theory-rural-junctions'
 import { ruralQuestions } from './theory-rural'
 import { inspectionQuestions } from './theory-inspection'
@@ -46,7 +47,9 @@ interface Scene {
 }
 export type TheoryQuestion = BaseQuestion & (
   {kind:'text', choices: readonly string[], driveId:string, driveGoal:string} |
-  {kind:'picture', scene:{scenarioId:string, description:string}} |
+  {kind:'picture', scene:{scenarioId:string, description:string}, comparison?:{
+    primaryLabel:string, referenceLabel:string, reference:{id:string, description:string}
+  }} |
   {kind:'risk', scene:Scene, choices: readonly string[]}
 )
 
@@ -117,6 +120,7 @@ export const theoryBank: TheoryQuestion[] = [
   ...sharedStreetPictures,
   ...seasonalRoadQuestions,
   ...lanePictures,
+  ...coursePictures,
   ...motorwayPictures,
   ...sideObservationPictures,
   ...crossingPictures,

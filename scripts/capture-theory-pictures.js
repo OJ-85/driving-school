@@ -63,6 +63,12 @@ async root => {
         ['koivula-signposted-rantala',[665,2320,2908,2988,3180]],
       ],
       gravel: [['soratie-kelirikko',[7,1130,1603]]],
+      'braking-course': [
+        ['course-braking-dry',[5,60,65]], ['course-braking-wet',[12,60,82]],
+        ['course-braking-snow',[17,60,136]], ['course-braking-ice',[18,60,227]],
+        ['course-avoidance-snow',[14,124,206,270]],
+        ['course-corner-snow',[10,122,335]],
+      ],
       'two-lane-roundabout': [['asemanaukio-two-lane',[25,150,360,480,600,850,1050,1150,1240]]],
       parking: [
         ['koivula-stop-passenger',[130,200]],
@@ -124,6 +130,15 @@ async root => {
                 hold('ArrowUp',gasEnd!==undefined ? tick>=8 && tick<gasEnd : tick>=10 && tick<stop && (tick<75 || tick%60<pulse))
                 hold('KeyD',tick>=turn[0] && tick<turn[1])
                 hold('KeyA',!!countersteer && tick>=countersteer[0] && tick<countersteer[1])
+              } else if(id.startsWith('course-braking-')){
+                hold('ArrowDown',tick>=18)
+              } else if(id==='course-avoidance-snow'){
+                hold('KeyD',tick<6)
+                hold('KeyA',tick>=210 && tick<224)
+              } else if(id==='course-corner-snow'){
+                hold('ArrowDown',tick<120)
+                hold('ArrowUp',tick>=120 && tick%30<5)
+                hold('KeyD',tick>=326 && tick<630 && tick%10<6)
               } else if(id==='asemanaukio-two-lane'){
                 const exit=!exitSignalled && cue.includes('Seuraava haara on Puistotie')
                 hold('Digit3',tick===408)

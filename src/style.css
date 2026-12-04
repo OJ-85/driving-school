@@ -24,6 +24,10 @@ body.theory-text :is(#theory-panel,#theory-exam-panel){max-width:48rem;margin:au
 #theory-counter,#te-counter{color:#466053;font-size:.95rem;margin:0}
 #theory-form,#theory-description,#theory-play{margin:.5rem 0}
 #theory-picture img{display:block;width:100%;height:auto;border-radius:.4rem}
+#theory-picture:has(figure):not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(18rem,100%),1fr));gap:.75rem}
+#theory-picture figure{margin:0;min-width:0}
+#theory-picture figcaption{font-weight:600;margin-bottom:.3rem}
+#theory-description p{white-space:pre-line}
 #te-clock{margin:.25rem 0;font-weight:650;font-variant-numeric:tabular-nums}
 #te-questions .sign-actions,#te-finish,#te-leave,#te-again{margin:.75rem 0}
 #te-mistakes li{margin:.75rem 0}

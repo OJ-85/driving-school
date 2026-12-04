@@ -14,6 +14,21 @@ import { HZ } from '../sim/vehicle'
 const el = (id: string) => document.getElementById(id)!
 const button = (id: string) => el(id) as HTMLButtonElement
 
+async function loadPicture(id:string, description:string) {
+  const image = new Image(800,600)
+  image.alt = description
+  image.src = theoryPictureUrl(id)
+  await image.decode()
+  return image
+}
+
+function captionedPicture(image:HTMLImageElement, label:string) {
+  const figure = document.createElement('figure'), caption = document.createElement('figcaption')
+  caption.textContent = label
+  figure.append(caption, image)
+  return figure
+}
+
 export function createTheoryPractice(redraw: () => void, restore: () => void, canRender: () => boolean,
   driveTitle: (id:string) => string, openDrive: (id:string) => void, audio: SirenPlayback) {
   const panel = el('theory-panel'), heading = el('theory-question'), feedback = el('theory-feedback')
@@ -43,17 +58,24 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
 
   async function scene(question: Exclude<TheoryQuestion,{kind:'text'}>) {
     const current = generation
-    description.querySelector('p')!.textContent = question.scene.description
+    const comparison = question.kind === 'picture' ? question.comparison : undefined
+    description.querySelector('p')!.textContent = comparison
+      ? [comparison.primaryLabel + '. ' + question.scene.description,
+         comparison.referenceLabel + '. ' + comparison.reference.description].join('\n\n')
+      : question.scene.description
     description.hidden = mediaStatus.hidden = false
     mediaStatus.textContent = 'Ladataan liikennetilannetta…'
     try {
       if (question.kind === 'picture') {
-        const image = new Image(800,600)
-        image.alt = question.scene.description
-        image.src = theoryPictureUrl(question.id)
-        await image.decode()
+        const [image, reference] = await Promise.all([
+          loadPicture(question.id, question.scene.description),
+          comparison && loadPicture(comparison.reference.id, comparison.reference.description),
+        ])
         if (current !== generation) return
-        picture.replaceChildren(image)
+        if (comparison && reference) {
+          picture.replaceChildren(captionedPicture(image, comparison.primaryLabel),
+            captionedPicture(reference, comparison.referenceLabel))
+        } else picture.replaceChildren(image)
         picture.hidden = false
         mediaStatus.hidden = true
         return
