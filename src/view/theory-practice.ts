@@ -1,6 +1,8 @@
 import { kindNames, theoryBank, theoryCitation, type TheoryQuestion } from '../content/theory'
 import { theoryPictureUrl } from '../content/theory-pictures'
 import { clipFrames, hazardClips } from '../learning/hazard-clips'
+import { theoryExamText } from '../content/theory-exam-text'
+import type { LessonLanguage } from '../content/lesson-translations'
 import { createTheoryExam } from './theory-exam'
 import { showTheoryAnswers } from './theory-answers'
 import { readTheoryProgress, saveTheoryAnswer, saveTheoryAnswers } from '../learning/progress'
@@ -30,7 +32,7 @@ function captionedPicture(image:HTMLImageElement, label:string) {
 }
 
 export function createTheoryPractice(redraw: () => void, restore: () => void, canRender: () => boolean,
-  driveTitle: (id:string) => string, openDrive: (suggestion:TheoryDrive) => void, audio: SirenPlayback) {
+  driveTitle: (id:string) => string, openDrive: (suggestion:TheoryDrive) => void, audio: SirenPlayback, preferredLanguage: () => LessonLanguage) {
   const panel = el('theory-panel'), heading = el('theory-question'), feedback = el('theory-feedback')
   const description = el('theory-description') as HTMLDetailsElement
   const picture = el('theory-picture')
@@ -44,6 +46,9 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   let round: TheoryItem[] = [], index = 0, generation = 0
   let frames: Session[] = [], position = 0, version = 1, playing = false
 
+  let mediaLanguage: LessonLanguage = 'fi'
+  const mediaCopy = () => theoryExamText[mediaLanguage]
+
   function stopMedia() {
     generation++
     if (playing) audio.siren()
@@ -56,7 +61,11 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     document.body.classList.add('theory-text')
   }
 
-  async function scene(question: Exclude<TheoryQuestion,{kind:'text'}>) {
+  async function scene(question: Exclude<TheoryQuestion,{kind:'text'}>, language:LessonLanguage = 'fi') {
+    mediaLanguage = language
+    el('theory-media').lang = language
+    description.querySelector('summary')!.textContent = mediaCopy().description
+    description.querySelector('p')!.lang = picture.lang = 'fi'
     const current = generation
     const comparison = question.kind === 'picture' ? question.comparison : undefined
     description.querySelector('p')!.textContent = comparison
@@ -64,7 +73,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
          comparison.referenceLabel + '. ' + comparison.reference.description].join('\n\n')
       : question.scene.description
     description.hidden = mediaStatus.hidden = false
-    mediaStatus.textContent = 'Ladataan liikennetilannetta…'
+    mediaStatus.textContent = mediaCopy().loading
     try {
       if (question.kind === 'picture') {
         const [image, reference] = await Promise.all([
@@ -91,12 +100,12 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
       document.body.classList.remove('theory-text')
       mediaStatus.hidden = true
       play.hidden = false
-      play.textContent = 'Toista tilanne'
+      play.textContent = mediaCopy().play
       redraw()
     } catch {
       if (current !== generation) return
       description.open = true
-      mediaStatus.textContent = (question.kind === 'picture' ? 'Kuvan lataaminen epäonnistui.' : '3D-näkymä ei ole käytettävissä.') + ' Voit vastata sanallisen kuvauksen avulla.'
+      mediaStatus.textContent = (question.kind === 'picture' ? mediaCopy().imageError : mediaCopy().clipError) + ' ' + mediaCopy().fallback
     }
   }
 
@@ -263,21 +272,21 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     if (!playing) return
     audio.siren()
     playing = false
-    play.textContent = position >= frames.length-1 ? 'Toista uudelleen' : 'Jatka toistoa'
+    play.textContent = position >= frames.length-1 ? mediaCopy().replay : mediaCopy().continueClip
   }
   play.addEventListener('click',() => {
     if (playing) { pause(); return }
     if (position >= frames.length-1) position = 0
     audio.activateSiren(frames[Math.floor(position)])
     playing = true
-    play.textContent = 'Tauko'
+    play.textContent = mediaCopy().pause
     redraw()
   })
   window.addEventListener('blur',pause)
   document.addEventListener('visibilitychange',() => { if (document.hidden) pause() })
   const exam = createTheoryExam(question => {
     stopMedia()
-    if (question && question.kind !== 'text') void scene(question)
+    if (question && question.kind !== 'text') void scene(question,preferredLanguage())
   },restore,(items,endedAt) => {
     const day = reviewDay(new Date(endedAt))
     const entries = items.filter(item => item.answer !== undefined).map(({question,answer}) => ({
@@ -294,8 +303,9 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     })
     saved = commit.catch(() => {})
     return commit
-  })
+  },preferredLanguage)
   return {
+    setExamLanguage:exam.setLanguage,
     get active() { return !panel.hidden || exam.active },
     get frame() { return frames[Math.floor(position)] },
     get version() { return version },

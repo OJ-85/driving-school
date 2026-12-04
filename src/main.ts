@@ -340,7 +340,8 @@ const theory = createTheoryPractice(() => { dirty = true },() => show(mode),() =
     assistEsc.checked = assists.esc
   }
   path.openStandalone(id)
-},sound)
+},sound,path.preferredLanguage)
+lessonLanguage.addEventListener('change',theory.setExamLanguage)
 
 async function preparePhysics() {
   const notice = el('physics-loading')

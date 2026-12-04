@@ -380,35 +380,35 @@
       <p id="te-clock" role="timer" aria-label="Aikaa jäljellä" hidden></p>
       <h1 id="te-title" tabindex="-1">B-luokan teorian harjoituskoe</h1>
       <div id="te-intro">
-        <p>Vastausaika on 30 minuuttia. Voit vaihtaa vastauksiasi palautukseen asti. Ajan päättyessä koe palautuu automaattisesti.</p>
-        <p>Hyväksytty tulos edellyttää vähintään 11/15 monivalintavastausta, 43/50 kuvavastausta ja 4/5 riskivastausta oikein. <a href="https://www.traficom.fi/fi/autoilijat/ajokortit/kuljettajantutkinto" target="_blank" rel="noopener">Traficomin arviointiperusteet</a></p>
-        <button id="te-start" type="button">Aloita harjoituskoe</button>
+        <p data-te-copy="instructions">Vastausaika on 30 minuuttia. Voit vaihtaa vastauksiasi palautukseen asti. Ajan päättyessä koe palautuu automaattisesti.</p>
+        <p><span data-te-copy="requirements">Hyväksytty tulos edellyttää vähintään 11/15 monivalintavastausta, 43/50 kuvavastausta ja 4/5 riskivastausta oikein.</span> <a data-te-copy="source" hreflang="fi" href="https://www.traficom.fi/fi/autoilijat/ajokortit/kuljettajantutkinto" target="_blank" rel="noopener">Traficomin arviointiperusteet</a></p>
+        <button id="te-start" data-te-copy="start" type="button">Aloita harjoituskoe</button>
       </div>
       <div id="te-questions" hidden>
         <div id="te-media"></div>
-        <fieldset id="te-answers"><legend>Valitse yksi vastaus</legend></fieldset>
+        <fieldset id="te-answers"><legend data-te-copy="choose">Valitse yksi vastaus</legend></fieldset>
         <div class="sign-actions">
-          <button type="button" id="te-prev" class="secondary">Edellinen kysymys</button>
-          <button type="button" id="te-next">Seuraava kysymys</button>
+          <button type="button" id="te-prev" data-te-copy="previous" class="secondary">Edellinen kysymys</button>
+          <button type="button" id="te-next" data-te-copy="next">Seuraava kysymys</button>
         </div>
-        <label for="te-jump">Siirry kysymykseen</label>
+        <label data-te-copy="jump" for="te-jump">Siirry kysymykseen</label>
         <select id="te-jump"></select>
-        <button id="te-finish" type="button" class="secondary">Tarkista ja palauta</button>
+        <button id="te-finish" data-te-copy="finish" type="button" class="secondary">Tarkista ja palauta</button>
       </div>
       <div id="te-confirm" hidden>
         <p id="te-count"></p>
         <div class="sign-actions">
-          <button id="te-back" type="button" class="secondary">Palaa vastauksiin</button>
-          <button id="te-submit" type="button">Palauta koe</button>
+          <button id="te-back" data-te-copy="back" type="button" class="secondary">Palaa vastauksiin</button>
+          <button id="te-submit" data-te-copy="submit" type="button">Palauta koe</button>
         </div>
       </div>
       <div id="te-result" hidden>
         <p id="te-end-reason"></p><ul id="te-scores"></ul>
-        <details id="te-mistakes"><summary>Tarkastele virheitä ja vastaamatta jääneitä</summary><ol></ol></details>
-        <button id="te-again" type="button">Uusi harjoituskoe</button>
+        <details id="te-mistakes"><summary data-te-copy="mistakes">Tarkastele virheitä ja vastaamatta jääneitä</summary><ol></ol></details>
+        <button id="te-again" data-te-copy="again" type="button">Uusi harjoituskoe</button>
       </div>
       <p id="te-storage" role="status" hidden></p>
-      <button type="button" id="te-leave" class="secondary">Palaa harjoitusvalintaan</button>
+      <button type="button" id="te-leave" data-te-copy="leave" class="secondary">Palaa harjoitusvalintaan</button>
     </aside>
     <aside id="clip-panel" aria-labelledby="clip-title" hidden>
       <h1 id="clip-title">Riskiklipit</h1>
