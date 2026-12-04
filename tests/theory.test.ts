@@ -2,6 +2,7 @@ import { describe,expect,it } from 'vitest'
 import { localizedTheoryQuestion, theoryBank, theoryCitation } from '../src/content/theory'
 import { signalQuestions } from '../src/content/theory-signals'
 import { roadworksQuestions } from '../src/content/theory-roadworks'
+import { publicTransportQuestions } from '../src/content/theory-public-transport'
 import { scooterPictures } from '../src/content/theory-scooter-pictures'
 import { inspectionPictures } from '../src/content/theory-inspection-pictures'
 import { assignedChecks } from '../src/sim/technical-inspection'
@@ -47,6 +48,7 @@ describe('mixed theory practice',() => {
   it.each([
     ['traffic lights',signalQuestions,18],
     ['roadworks and diversions',roadworksQuestions,16],
+    ['public transport and level crossings',publicTransportQuestions,24],
   ] as const)('preserves answers, citations and practice for %s in each language',(_topic,questions,count) => {
     expect(questions).toHaveLength(count)
     for (const q of questions) {
