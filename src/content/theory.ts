@@ -1,3 +1,4 @@
+import { urbanLaneQuestions } from './theory-urban-lanes'
 import { roadworksQuestions } from './theory-roadworks'
 import { emergencyQuestions } from './theory-emergency'
 import { signalQuestions } from './theory-signals'
@@ -60,6 +61,7 @@ export const theoryBank: TheoryQuestion[] = [
   ...signalQuestions,
   ...emergencyQuestions,
   ...roadworksQuestions,
+  ...urbanLaneQuestions,
   ...conditionsQuestions,
   ...ruralQuestions,
   ...parkingQuestions,
