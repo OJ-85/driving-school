@@ -1,4 +1,4 @@
-import { roundaboutNetwork } from '../content/road-scenarios'
+import { roundaboutNetwork, twoLaneRoundabout } from '../content/road-scenarios'
 import roundabout from '../content/roundabout.json'
 import type { Pose, Vehicle } from './vehicle'
 
@@ -31,8 +31,28 @@ const routes = new Map(Array.from(roundaboutNetwork.routes, ([id,{target,segment
   const mapLine = [roundabout.spawn, approach.entry.pointAt(0), ...turns, target.toWorld(-target.pathX,roundabout.triggers.finishDistance)]
   return [id,{guide,mapLine}] as const
 }))
-export function roundaboutMapLine(id: string) { return routes.get(id)!.mapLine }
-export function roundaboutRoute(id: string) { return roundaboutNetwork.routes.get(id)! }
+export const dualId=roundabout.scenarios.twoLane.id
+export const dualStartAngle=twoLaneRoundabout.map.startAngleDegrees*Math.PI/180
+export function circularPose(radius:number,angle:number):Pose {
+  return {x:radius*Math.sin(angle),z:radius*Math.cos(angle),heading:Math.PI/2-angle}
+}
+export function roundaboutNetworkFor(id:string) {
+  return id===dualId ? twoLaneRoundabout.network : roundaboutNetwork
+}
+const dualTarget=twoLaneRoundabout.network.routes.get(dualId)!.target
+const exitJoin=3*Math.PI/4 // Beginning of the north exit curve.
+const dualExitGuide=measure([dualTarget.exit.pointAt(0),...samples(64,dualTarget.exit.pointAt),
+  ...samples(40,t=>dualTarget.toWorld(-dualTarget.pathX,twoLaneRoundabout.map.flareStart+t*30))])
+export function nearPuistotieExit(car:Point) {
+  const angle=Math.atan2(car.x,car.z)
+  return angle>=exitJoin-.12 && angle<Math.PI && dualExitGuide.some(p=>Math.hypot(car.x-p.x,car.z-p.z)<2)
+}
+const dualMapLine=[circularPose(twoLaneRoundabout.map.innerLaneRadius,dualStartAngle),
+  ...samples(80,t=>circularPose(twoLaneRoundabout.map.innerLaneRadius+
+    (twoLaneRoundabout.map.laneRadius-twoLaneRoundabout.map.innerLaneRadius)*Math.min(1,Math.max(0,(t-.3)*4)),
+    dualStartAngle+t*(exitJoin-dualStartAngle))),...dualExitGuide]
+export function roundaboutMapLine(id: string) { return id===dualId ? dualMapLine : routes.get(id)!.mapLine }
+export function roundaboutRoute(id: string) { return roundaboutNetworkFor(id).routes.get(id)! }
 // Continue the circulating vehicle beyond the visible east arm for the rest of the exercise.
 const trafficPath = measure([
   ring(-Math.PI), ...samples(100,t => ring(-Math.PI+t*(Math.PI+quarter))),
@@ -50,16 +70,35 @@ function poseAt(path: ReturnType<typeof measure>, distance: number): Pose {
   const t = (distance - a.distance) / (b.distance - a.distance)
   return { x: a.x + t*(b.x-a.x), z: a.z + t*(b.z-a.z), heading: Math.atan2(b.x-a.x, a.z-b.z) }
 }
-export function circulatingPose(distance: number) { return poseAt(trafficPath, distance) }
+export function circulatingPose(distance:number,scenarioId?:string) {
+  return scenarioId===dualId ? circularPose(twoLaneRoundabout.map.laneRadius,dualStartAngle+distance/twoLaneRoundabout.map.laneRadius)
+    : poseAt(trafficPath,distance)
+}
 
-export function roundaboutSteering(car: Vehicle & {scenarioId?:string}) {
-  const route = routes.get(car.scenarioId ?? roundabout.scenarios.standard.id)!.guide
+function routeTarget(car:Vehicle,route:typeof dualExitGuide) {
   let nearest = route[0], best = Infinity
   for (const point of route) {
     const error = (point.x-car.x) ** 2 + (point.z-car.z) ** 2
     if (error < best) { best = error; nearest = point }
   }
-  const target = poseAt(route, nearest.distance + 3.2 + 0.19 * Math.abs(car.speed))
+  return poseAt(route, nearest.distance + 3.2 + 0.19 * Math.abs(car.speed))
+}
+interface GuidedCar extends Vehicle {
+  scenarioId?:string
+  signal?:string
+  dual?:{changing:boolean,outerAt:number|null,exiting:boolean}
+}
+function dualTargetPoint(car:GuidedCar) {
+  const {map}=twoLaneRoundabout
+  const angle=Math.atan2(car.x,car.z), radius=Math.hypot(car.x,car.z)
+  if(car.dual!.exiting || car.dual!.outerAt!==null && car.signal==='right' && nearPuistotieExit(car))
+    return routeTarget(car,dualExitGuide)
+  const target=car.dual!.changing || car.dual!.outerAt!==null || car.signal==='right' ? map.laneRadius : map.innerLaneRadius
+  const look=3.2+.19*Math.abs(car.speed)
+  return circularPose(radius+Math.max(-1,Math.min(1,target-radius)),angle+look/radius)
+}
+export function roundaboutSteering(car:GuidedCar) {
+  const target=car.dual ? dualTargetPoint(car) : routeTarget(car,routes.get(car.scenarioId ?? roundabout.scenarios.standard.id)!.guide)
   const desired = Math.atan2(target.x - car.x, car.z - target.z)
   const predicted = car.heading + 0.22 * car.speed * Math.tan(car.steering) / 2.65
   const difference = Math.atan2(Math.sin(desired-predicted), Math.cos(desired-predicted))

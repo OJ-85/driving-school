@@ -30,6 +30,14 @@
     "timeLimitSeconds": 90
   },
   "scenarios": {
+    "twoLane": {
+      "id":"asemanaukio-two-lane", "destination":"north",
+      "title":"Kaksikaistaisen ympyrän sisäkaistalta Puistotielle",
+      "brief":"Aloitat Asemanaukion sisäkaistalta. Oikealla ulkokaistalla lähestyy auto. Tarkista peili ja oikea katve, valitse vapaa väli ja näytä oikeaa vilkkua ennen kaistanvaihtoa. Poistu ulkokaistalta Puistotielle. Voit kiertää uuden kierroksen, jos et ehdi turvallisesti ulos.",
+      "layout":{"street":"Asemanaukio","innerLaneRadius":15,"laneRadius":19,"islandRadius":13,"outerRadius":22,"extraWidth":4,"flareEnd":20,"yieldDistance":23,"flareStart":27,"finishDistance":42,"startAngleDegrees":-90,"startSpeed":4.2},
+      "traffic":[{"kind":"car","distance":9,"spawnSpread":1,"speed":7.5}],
+      "goals":{"Ajoneuvon käsittely":"Pysyit kaksikaistaisella ajoradalla.","Muiden huomioiminen":"Vaihdoit kaistaa ulkokaistan liikennettä häiritsemättä.","Liikennetilanteiden ennakointi ja hallinta":"Tarkistit ulkokaistan ennen sivusiirtymää.","Oman toiminnan hallinta":"Poistuit Puistotielle ulkokaistalta."}
+    },
     "standard": {
       "id": "koivula-roundabout",
       "destination": "north",
@@ -95,6 +103,10 @@
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "sourceChecked": "2026-12-02",
   "rules": {
+    "outerCheck":{"title":"Ulkokaistan havainnointi jäi puutteelliseksi","tip":"Tarkista oikea sivupeili ja oikea katve ennen siirtymistä ulkokaistalle.","severity":"virhe","area":"Liikennetilanteiden ennakointi ja hallinta","section":"35 § ja harjoituksen havainnointitavoite"},
+    "outerSignal":{"title":"Kaistanvaihdon suuntamerkki puuttui","tip":"Näytä oikeaa vilkkua jo ennen sivusiirtymää.","severity":"virhe","area":"Muiden huomioiminen","section":"48 §"},
+    "outerGap":{"title":"Ulkokaistalla ajava joutui jarruttamaan","tip":"Sovita vauhtisi ja anna rinnalla tai takaviistossa ajavan edetä ennen sivusiirtymää.","severity":"vakava virhe","area":"Muiden huomioiminen","section":"35 §"},
+    "outerExit":{"title":"Poistuit suoraan sisäkaistalta","tip":"Siirry ensin turvallisesti ulkokaistalle. Jos tila ei riitä, jatka kierrosta.","severity":"virhe","area":"Ajoneuvon käsittely","section":"Harjoituksen reitti ja 35 §"},
     "yield": {
       "title": "Ympyrässä ajava joutui jarruttamaan",
       "tip": "Valitse liittymiseen väli, jossa ympyrässä ajava voi jatkaa vauhtiaan.",

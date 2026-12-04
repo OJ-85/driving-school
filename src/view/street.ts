@@ -17,7 +17,7 @@ import { railway, trainBody } from '../sim/railway'
 import { ruralTour, ruralRoad, ruralTraffic } from '../sim/rural-tour'
 import { carriageway, motorway, motorwayEntrySign, motorwayRampSign, opposingRoad, rampShift } from '../content/motorway-road'
 import { destinationBoard } from './destination-board'
-import { signedRoadFor, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
+import { signedRoadFor, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, twoLaneRoundabout, turnRoads } from '../content/road-scenarios'
 import type { RoadStrip } from '../content/road-network'
 import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
@@ -930,17 +930,18 @@ function narrowStreetGround() {
   }}
 }
 
-function roundaboutGround() {
+function roundaboutGround(dual:boolean) {
+  const {map,network}=dual ? twoLaneRoundabout : {map:roundabout.map,network:roundaboutNetwork}
   const world = new T.Group()
   box(world, 0x92a775, 0,-0.34,0,360,0.5,360)
   const asphalt = 0x555f60
   const cylinder = (r: number) => new T.CylinderGeometry(r,r,1,80)
-  part(world,cylinder(roundabout.map.outerRadius),asphalt,0,-0.045,0,1,0.1,1)
-  part(world,cylinder(roundabout.map.islandRadius),0xbeb9a6,0,0.08,0,1,0.16,1)
-  part(world,cylinder(roundabout.map.islandRadius-0.25),0x92a775,0,0.15,0,1,0.08,1)
+  part(world,cylinder(map.outerRadius),asphalt,0,-0.045,0,1,0.1,1)
+  part(world,cylinder(map.islandRadius),0xbeb9a6,0,0.08,0,1,0.16,1)
+  part(world,cylinder(map.islandRadius-0.25),0x92a775,0,0.15,0,1,0.08,1)
   tree(world,-1,0,0.85,false)
-  drawRoad(world, roundaboutNetwork)
-  for (const branch of roundaboutNetwork.arms) {
+  drawRoad(world, network)
+  for (const branch of network.arms) {
     const arm = new T.Group()
     arm.rotation.y = branch.index*Math.PI/2
     world.add(arm)
@@ -959,9 +960,17 @@ function roundaboutGround() {
       tree(arm,-9,24+j*14,0.9+j%2*0.2,j%2===0)
     }
   }
+  if(dual) {
+    const radius=twoLaneRoundabout.divider
+    for(let i=0;i<32;i++) {
+      const angle=i*2*Math.PI/32
+      const dash=box(world,0xf6f3e7,radius*Math.sin(angle),.025,radius*Math.cos(angle),1.6,.02,.12)
+      dash.rotation.y=angle
+    }
+  }
   const ground = batchWorld(world)
-  ground.add(roundaboutSigns())
-  drawSpeedSigns(ground, roundaboutNetwork.signs)
+  ground.add(roundaboutSigns(network,map))
+  drawSpeedSigns(ground, network.signs)
   return ground
 }
 
@@ -1110,7 +1119,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let railwayWorld:ReturnType<typeof railwayScenery> | undefined
   const stationStreets = new Map<StationLayout,T.Group>()
   const practiceLayouts = new Map<string, T.Group>()
-  let roundGround: T.Group | undefined
+  const roundGrounds=new Map<boolean,T.Group>()
   let narrowGround: ReturnType<typeof narrowStreetGround> | undefined
   let school: ReturnType<typeof schoolGround> | undefined
   let cycleway: ReturnType<typeof createCycleway> | undefined
@@ -1267,7 +1276,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       sun.position.set(-35, 60, -26)
     }
     if (rural) rural.group.visible = state.world === 'night-road'
-    if (roundGround) roundGround.visible = state.world === 'roundabout'
+    for(const [dual,ground] of roundGrounds) ground.visible=state.world==='roundabout' && dual===!!state.dual
     if (narrowGround) narrowGround.scenery.visible = state.world === 'narrow-street'
     if (school) school.scenery.visible = state.world === 'school'
     if (ambulance) ambulance.group.visible = false
@@ -1385,11 +1394,13 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       narrowGround.showSigns(state.scenarioId)
       showCar(0, state.oncomingX, state.oncomingZ, Math.PI)
     } else if (state.world === 'roundabout') {
-      if (!roundGround) {
-        roundGround = roundaboutGround()
-        scene.add(roundGround)
+      const dual=!!state.dual
+      if (!roundGrounds.has(dual)) {
+        const ground=roundaboutGround(dual)
+        roundGrounds.set(dual,ground)
+        scene.add(ground)
       }
-      const actor = circulatingPose(state.trafficDistance)
+      const actor = circulatingPose(state.trafficDistance,state.scenarioId)
       showCar(0,actor.x,actor.z,-actor.heading)
     } else if (state.world === 'left-turn') {
       state.traffic.forEach((actor, i) => showCar(i, leftTurn.map.laneX, actor.z, Math.PI))

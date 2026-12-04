@@ -208,9 +208,13 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     el('feedback-title').textContent = clean ? 'Turvallinen ajo kiertoliittymässä' : 'Kiertoliittymän palaute'
     el('feedback-body').textContent = clean ? `Liityit sopivaan väliin, näytit oikeaa vilkkua ja poistuit ${exit} liittymästä (${target.outgoing.street.name}).`
       : final.outcome === 'timeout' ? 'Kiertoliittymäharjoitus jäi kesken.' : 'Tarkastele ajolinjaa, liittymisväliä ja vilkun ajoitusta uusinnassa.'
+    if(final.dual) {
+      el('feedback-body').textContent=clean ? 'Vaihdoit sisäkaistalta ulkokaistalle turvalliseen väliin ja poistuit Puistotielle.' :
+        'Tarkista uusinnasta oma kaistanvaihtosi ja ulkokaistalla ajaneen auton sijainti.'
+    }
     el('feedback-tip').textContent = ''
     source.href = roundabout.url
-    source.textContent = roundabout.source
+    source.textContent = final.dual ? 'Tieliikennelaki 729/2018, 35 ja 48 §' : roundabout.source
     return
   }
   if (final.world === 'left-turn') {
@@ -626,6 +630,15 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       assessment = savedReport ?? assess(end)
       const checks = observationLog(frames).map(({tick,gaze}) => ({tick,label:gazeLabels[gaze] as string}))
       observations.labels![0].textContent=end.world==='course' && end.cabin.technical ? 'Havainnot ja tarkastuspäätökset' : 'Katsehavainnot'
+      if(end.world==='roundabout' && end.dual) {
+        observations.labels![0].textContent='Havainnot ja kaistanvaihto'
+        for(const frame of frames) {
+          if(frame.world!=='roundabout' || !frame.dual) continue
+          if(frame.dual.changeAt===frame.tick) checks.push({tick:frame.tick,label:'Kaistanvaihto alkoi'})
+          if(frame.dual.outerAt===frame.tick) checks.push({tick:frame.tick,label:'Auto ulkokaistalla'})
+        }
+        checks.sort((a,b)=>a.tick-b.tick)
+      }
       if (end.world==='rural-tour' && end.economy?.limitEntry) {
         const {tick,speed}=end.economy.limitEntry
         observations.labels![0].textContent='Havainnot ja nopeusrajoitus'

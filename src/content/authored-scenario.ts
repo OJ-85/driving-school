@@ -37,7 +37,7 @@ export interface AuthoredJunction {
   seed: number
   density: 'scripted' | TrafficDensity
 }
-export type RoundaboutTemplate = keyof typeof roundabout.scenarios
+export type RoundaboutTemplate = Exclude<keyof typeof roundabout.scenarios,'twoLane'>
 export interface AuthoredRoundabout {
   formatVersion: 1
   kind: 'roundabout'
@@ -106,7 +106,7 @@ export function readAuthoredScenario(value: unknown): AuthoredScenario {
       ...(template === 'protected' && {initialArrow:arrow as keyof typeof arrowStartSeconds})}
   }
   if (v.kind === 'roundabout') {
-    if (typeof template !== 'string' || !Object.hasOwn(roundabout.scenarios,template)) throw Error('Tarkista kiertoliittymän poistumissuunta.')
+    if (typeof template !== 'string' || !Object.hasOwn(roundabout.scenarios,template) || template==='twoLane') throw Error('Tarkista kiertoliittymän poistumissuunta.')
     return {formatVersion:1, kind:'roundabout', template:template as RoundaboutTemplate, title:label('title',100), brief:label('brief',800),
       carKmh:number('carKmh',0,maxEntryKmh.roundabout,'Auton lähtönopeus'),
       circulatingKmh:number('circulatingKmh',1,roundabout.map.limit,'Ympyrässä ajavan nopeus'),

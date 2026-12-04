@@ -172,6 +172,8 @@ export const steeredLessons = new Map(Array.from(roadScenarios.steeredById, ([id
     }),
     ...(world==='rural-tour' && 'economy' in variant && {kind:'Ennakoiva ajo',scene:'Harjuntien vapaa suora ja Kylätien nopeusrajoitus',
       finished:'Kylätie saavutettu',other:'',review:'Vertaa vauhtiasi vapaalla suoralla ja Kylätien 40-merkin kohdalla.'}),
+    ...(world==='roundabout' && 'layout' in variant && {place:variant.layout.street,area:'Keskusta',scene:'Asemanaukion kaksikaistainen kiertoliittymä',
+      finished:'Saavuit Puistotielle',review:'Vertaa peiliä, katvehavaintoa ja suuntamerkkiä ulkokaistan auton sijaintiin.',other:'Ulkokaistalla ajava'}),
     ...('signalOffsetSeconds' in variant && {kind:'Liikennevaloharjoitus',scene:'Koivukadun vasen nuolivalo',
       review:'Vertaa vasemman nuolivalon tilaa pysäytysviivan ylitykseen ja seuraa ajolinjaasi käännöksessä.'}) }] as const))
 

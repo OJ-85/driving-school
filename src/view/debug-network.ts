@@ -9,7 +9,7 @@ import { cornerPavement, cornerEdges, cornerFinish, cornerRuts } from '../conten
 import { ruralRoad, ruralTour } from '../sim/rural-tour'
 import { roadworks, closedLane } from '../sim/roadworks'
 import { railway } from '../sim/railway'
-import { signedRoadFor, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, schoolRoad, narrowRoad, junctionNetwork, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
+import { signedRoadFor, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, schoolRoad, narrowRoad, junctionNetwork, roundaboutNetwork, twoLaneRoundabout, turnRoads } from '../content/road-scenarios'
 import { junctions, lineZ } from '../sim/intersection'
 import { junctionWinter } from '../content/winter-junction'
 import { crossings } from '../sim/crossing'
@@ -120,14 +120,16 @@ export function debugNetwork(s: Session, version = 7) {
       }
     }
   } else if (s.world === 'roundabout') {
-    street(roundaboutNetwork)
-    for (const arm of roundaboutNetwork.arms) shape('road', arm.throat)
-    for (const [kind, r] of [['road', roundabout.map.outerRadius], ['island', roundabout.map.islandRadius]] as const) {
+    const {map,network}=s.dual ? twoLaneRoundabout : {map:roundabout.map,network:roundaboutNetwork}
+    street(network)
+    for (const arm of network.arms) shape('road', arm.throat)
+    for (const [kind, r] of [['road', map.outerRadius], ['island', map.islandRadius]] as const) {
       shape(kind, Array.from({length:80}, (_,i) => point(r*Math.sin(i*Math.PI/40), r*Math.cos(i*Math.PI/40))))
     }
-    for (const arm of roundaboutNetwork.arms) for (const polygon of arm.paint) shape('mark', polygon)
+    for (const arm of network.arms) for (const polygon of arm.paint) shape('mark', polygon)
+    if(s.dual) shape('mark',Array.from({length:80},(_,i)=>point(twoLaneRoundabout.divider*Math.sin(i*Math.PI/40),twoLaneRoundabout.divider*Math.cos(i*Math.PI/40))))
     shape('route', roundaboutMapLine(s.scenarioId), 0.3)
-    for (const {x,z,limit} of roundaboutNetwork.signs) shapes.push({kind:'speed-limit',points:[{x,z}],width:0,limit})
+    for (const {x,z,limit} of network.signs) shapes.push({kind:'speed-limit',points:[{x,z}],width:0,limit})
   } else if (s.world==='rural-tour') {
     const spine=[]
     const {pose:ruralPose,sections}=ruralRoad(s)
