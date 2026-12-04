@@ -70,6 +70,8 @@ it('pairs each rural navigation clip with its caption at the corresponding stret
     const state={...s,distance}
     expect(ruralVoiceCue(state)).toBe(cue)
     expect(ruralTourCue(state)).toContain(ruralTour.voice[cue])
+    expect(ruralTourCue(state,'sv')).toContain({harjuntie:'Följ landsvägen',kyla:'genom byn',jarvitie:'närmar dig Järvitie'}[cue])
+    expect(ruralTourCue(state,'en')).toContain({harjuntie:'Follow the rural road',kyla:'through the village',jarvitie:'approaching Järvitie'}[cue])
   }
   expect(ruralVoiceCue({...s,distance:8400})).toBeUndefined()
   expect(Object.keys(import.meta.glob('/src/audio/fi/rural-tour/*.mp3',{query:'?url'})).sort())

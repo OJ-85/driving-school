@@ -4,6 +4,7 @@ import { createGraphicsQuality, defaultMedia, readMedia } from '../src/controls/
 import { roadCue, routeVoiceCue, startRoad } from '../src/sim/exam-route'
 import { route } from '../src/sim/exam-road'
 import { startPractice } from '../src/sim/practice'
+import { startExit } from '../src/sim/vehicle-exit'
 import voice from '../src/content/route-voice.json'
 
 describe('media preferences', () => {
@@ -45,6 +46,23 @@ describe('Finnish exam navigation', () => {
   it('ships a local audio file for each caption', () => {
     const files = Object.keys(import.meta.glob('/src/audio/fi/*.mp3', { query:'?url' })).sort()
     expect(files).toEqual(Object.keys({...voice,...roundaboutVoice}).map(cue => '/src/audio/fi/' + cue + '.mp3').sort())
+  })
+  it.each([
+    ['sv','höger','vänster','den gula rutan','Backa in','döda vinkeln'],
+    ['en','right','left','yellow bay','Reverse into','blind spot'],
+  ] as const)('uses the same turns and depot tasks in %s', (language,right,left,arrival,reverse,blindSpot) => {
+    const road=startRoad(85)
+    for (const [i,street] of route.streets.slice(1).entries()) {
+      const cue=roadCue({...road,distance:street.at-179},language)
+      expect(cue).toContain(street.name)
+      expect(cue).toContain(i===0 ? right : left)
+    }
+    const approach=roadCue({...road,distance:route.finish-90},language)
+    expect(approach).toContain(arrival)
+    expect(approach).toContain('90 m')
+    const parking=startPractice('reverse')
+    expect(roadCue({...road,parking,gear:'R'},language)).toContain(reverse)
+    expect(roadCue({...road,parking:{...parking,exit:startExit(85,1)},gear:'P'},language)).toContain(blindSpot)
   })
   it('presents the transcript for each spoken instruction in route order', () => {
     const road = startRoad(85)

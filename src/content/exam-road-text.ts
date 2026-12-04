@@ -1,0 +1,43 @@
+import routeVoice from './route-voice.json'
+import ruralTour from './rural-tour.json'
+
+export const examRoadText = {
+  fi:{
+    voice:routeVoice, rural:ruralTour.voice,
+    exit:'Pysäköinti valmis. Varmista auto, tarkista vasen sivupeili ja katve ja poistu turvallisesti.',
+    bay:'Ruudun keskelle', next:'Seuraavana', proceed:'Jatka varikolle.', depot:'Varikolle',
+    continueRural:'Jatka maantietä Järvitielle.', remaining:'Osuutta jäljellä',
+  },
+  sv:{
+    voice:{
+      start:'Kör längs Koivukatu och följ huvudvägen till depån.',
+      lehmustie:'Följ huvudvägen åt höger in på Lehmustie.',
+      koulukatu:'Följ huvudvägen åt vänster in på Koulukatu.',
+      puistotie:'Följ huvudvägen åt vänster in på Puistotie.',
+      rantatie:'Följ huvudvägen åt vänster in på Rantatie.',
+      varikkokatu:'Följ huvudvägen åt vänster in på Varikkokatu.',
+      arrival:'Stanna i den gula rutan vid depån.',
+      parking:'Backa in i den blå rutan. Stanna och välj parkeringsläget P.',
+    },
+    rural:{harjuntie:'Följ landsvägen till Järvitie.',kyla:'Fortsätt på huvudvägen genom byn.',jarvitie:'Du närmar dig Järvitie. Landsvägssträckan tar slut.'},
+    exit:'Parkeringen är klar. Säkra bilen, kontrollera vänster sidospegel och döda vinkeln och lämna bilen säkert.',
+    bay:'Till rutans mitt', next:'Nästa gata är', proceed:'Fortsätt till depån.', depot:'Avstånd till depån',
+    continueRural:'Fortsätt på landsvägen till Järvitie.', remaining:'Återstående sträcka',
+  },
+  en:{
+    voice:{
+      start:'Drive along Koivukatu and follow the main road to the depot.',
+      lehmustie:'Follow the main road as it bends right onto Lehmustie.',
+      koulukatu:'Follow the main road as it bends left onto Koulukatu.',
+      puistotie:'Follow the main road as it bends left onto Puistotie.',
+      rantatie:'Follow the main road as it bends left onto Rantatie.',
+      varikkokatu:'Follow the main road as it bends left onto Varikkokatu.',
+      arrival:'Stop in the yellow bay at the depot.',
+      parking:'Reverse into the blue bay. Stop and select Park (P).',
+    },
+    rural:{harjuntie:'Follow the rural road to Järvitie.',kyla:'Stay on the main road through the village.',jarvitie:'You are approaching Järvitie. The rural stage is ending.'},
+    exit:'Parking complete. Secure the car, check the left mirror and blind spot, then leave the car safely.',
+    bay:'Distance to the centre of the bay', next:'Next street:', proceed:'Continue to the depot.', depot:'Distance to the depot',
+    continueRural:'Continue along the rural road to Järvitie.', remaining:'Distance remaining',
+  },
+}

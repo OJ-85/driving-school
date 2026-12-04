@@ -77,12 +77,14 @@ import { createOfflineSettings } from './view/offline-settings'
 import { createDriveAudio } from './view/drive-audio'
 import { isTechnicalInspection } from './content/technical-checks'
 import { examResultText } from './content/exam-result-text'
+import { examBriefingText } from './content/exam-briefing-text'
+import { examStageInstruction, showExamBriefing } from './view/exam-briefing'
 import { inspectionPart, inspectionText } from './content/inspection-language'
 import { eventsFor } from './learning/assessment'
 import { roadCue } from './sim/exam-route'
 import { route, streetIndex } from './sim/exam-road'
 import { examRoadLesson } from './view/exercises'
-import { examAttempt, examNames, examStagesFor, examRoadDescription, nextExamSeed, examRoute, finishExamStage, type ExamKind, examStageTitle, examVerdict, type ExamAttempt, type ExamStageResult } from './learning/exam'
+import { examAttempt, examStagesFor, nextExamSeed, examRoute, finishExamStage, type ExamKind, examStageTitle, examVerdict, type ExamAttempt, type ExamStageResult } from './learning/exam'
 import { createSelfAssessment, displayExamStage, showExamReport } from './view/exam'
 
 const el = (id: string) => document.getElementById(id)!
@@ -147,6 +149,7 @@ let state = startSession(exercise.value)
 const examFormat=el('exam-format') as HTMLSelectElement
 const examDirections=el('exam-directions') as HTMLSelectElement
 let spokenExamDirections=true
+let askingExaminer=false
 examDirections.addEventListener('change',()=>{spokenExamDirections=examDirections.value!=='text'})
 let examKind:ExamKind='short'
 let examSeed:number|undefined
@@ -204,6 +207,8 @@ function updateMenuLanguage() {
   renderSignLanguage()
   renderOfflineSettings()
   renderDataControls()
+  el('exam-mode').lang = language
+  el('exam-mode').textContent = issueReportText[language].exam
   el('exam-save-status').lang = language
   el('exam-save-status').textContent = examResultText[language].saving
   picker.setLanguage(language)
@@ -360,6 +365,7 @@ function show(next: Mode, preloadPhysics = true) {
   media.resetSample()
   if (next === 'drive' && media.value.volume && (media.value.driving || media.value.navigation || media.value.indicators || (!exam && media.value.instructor))) sound.activate()
   mode = next
+  if (next !== 'paused') askingExaminer = false
   renderInstructor(next === 'drive' && !exam ? state : undefined, path.lessonNumber ?? planPractice?.lesson, cockpitLanguage())
   keys.clear()
   pendingParkingBrake = undefined
@@ -538,9 +544,15 @@ function show(next: Mode, preloadPhysics = true) {
 }
 
 function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
-  const language = path.preferredLanguage(), copy = examResultText[language]
+  const language = path.preferredLanguage(), copy = examResultText[language], briefing = examBriefingText[language]
   const examStages=examStagesFor(examKind,examSeed)
   const stage = examStages[Math.min(stages.length, examStages.length - 1)]
+  const stageBrief = examStageInstruction(stage,language)
+  const actions = progressCopy[language]
+  el('stage').lang = el('title').lang = el('description').lang = primary.lang = language
+  el('ask-examiner').lang = el('leave').lang = language
+  el('ask-examiner').textContent = briefing.ask
+  el('leave').textContent = milestoneText[language].back
   el('solo-mode').setAttribute('aria-pressed', 'false')
   el('open-history').hidden = !(next === 'result' || next === 'ready' && !stages.length)
   el('exercise-picker').hidden = true
@@ -548,7 +560,6 @@ function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
   el('learning-mode').hidden = !(next === 'result' || next === 'ready' && !stages.length)
   el('leave').hidden = !(next === 'paused' || next === 'ready' && stages.length > 0)
   if (next === 'self-assessment') {
-    el('title').lang = el('stage').lang = el('description').lang = language
     el('title').textContent = copy.reflect
     el('stage').textContent = copy[examKind]
     el('description').textContent = copy.help
@@ -556,21 +567,22 @@ function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
     return
   }
   if (next === 'replay') {
-    primary.lang = language
+    el('stage').textContent = issueReportText[language].replay
+    if (language !== 'fi') el('description').textContent = assessmentText[language].replayHelp
     primary.textContent = copy.back
     return
   }
-  el('stage').textContent = examNames[examKind]+' · Tehtävä ' + Math.min(stages.length + 1, examStages.length) + '/' + examStages.length
+  el('stage').textContent = copy[examKind]+' · '+actions.task+' '+Math.min(stages.length+1,examStages.length)+'/'+examStages.length
   if(next==='paused'){
+    el('title').textContent = askingExaminer ? briefing.answer : briefing.pause
+    primary.textContent = actions.resume
     const onRoute=state.world==='exam-road' || state.world==='rural-tour' || state.world==='signposted'
     const pending=state.world==='course' ? state.cabin.technical?.find(c=>!c.answer) : undefined
-    if (pending) el('description').lang=cockpitLanguage()
     el('description').textContent=onRoute ? drivingCue(state) : pending
-      ? (pending.observed?inspectionText[cockpitLanguage()].decide:inspectionPart(pending.topic,cockpitLanguage()).instruction)
-      : stage.instruction
+      ? (pending.observed?inspectionText[language].decide:inspectionPart(pending.topic,language).instruction)
+      : stageBrief
   } else if (next === 'result') {
     el('feedback').hidden = true
-    el('stage').lang = primary.lang = language
     el('stage').textContent = issueReportText[language].examResult
     primary.textContent = copy.again
     showExamReport(stages, currentAttempt!, index => {
@@ -583,29 +595,16 @@ function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
     }, openFailurePack, language)
   } else if (next === 'ready' && !stages.length) {
     el('details').hidden = true
-    el('stage').textContent='Alkukeskustelu · Tutkinnon vastaanottaja'
-    el('title').textContent = examNames[examKind]
-    el('exam-route-answer').textContent=examKind==='full'
-      ? examStages[3].instruction+' Jos valitset turvallisesti toisen tien, opastan sinut seuraavalle osuudelle. Vältä äkkikäännöstä.'
-      : 'Seuraa päätietä varikolle. Annan ohjeet reitin varrella. Jos olet epävarma suunnasta, jatka turvallisesti ja pyydä ohje uudelleen.'
-    el('description').textContent = examKind==='full' ? 'Tarkasta auto, liity Harjuntielle ja aja maantien kautta opasteiden osoittamaan määränpäähän. Pysäköi etuperin ja aja Koivulan asuntoalueen kautta varikolle, jossa peruutat ruutuun ja poistut autosta. Koe kestää noin 45 minuuttia. Saat yhteisen palautteen lopuksi.' : examRoute.overview.replace('{distance}', (route.finish/1000).toLocaleString('fi',{maximumFractionDigits:1}))
-    const stops = [...route.streets, {at:route.finish,name:'Varikon pysäytysruutu'}]
-    const itinerary=examKind==='full' ? examStages.map((s,i)=>i===2 && examSeed!==undefined ? examRoadDescription(examSeed) : s.title) : stops.map(({at,name})=>name+' · '+(at/1000).toLocaleString('fi',{maximumFractionDigits:2})+' km')
-    el('exam-itinerary').querySelector('summary')!.textContent=examKind==='full'?'Koeajon osuudet':'Reitti varikolle'
-    el('exam-streets').replaceChildren(...itinerary.map(label => {
-      const row = document.createElement('li')
-      row.textContent = label
-      return row
-    }))
-    primary.textContent = 'Aloita koeajo'
+    showExamBriefing(examStages,examKind,examSeed,language)
   } else if (next === 'ready' || next === 'drive') {
-    el('title').textContent = stage.title
-    el('description').textContent = (next==='ready' && stages.at(-1)?.replacementCar ? 'Havaitsit vian. Jatkat koeajoa toisella, ajokuntoisella autolla. ' : '') + (next==='ready' && stages.at(-1)?.missedDirection ? 'Valitsit toisen reitin. Vastaanottaja ohjaa sinut seuraavalle osuudelle. ' : '') + stage.instruction
-    if (next==='drive' && state.world==='course' && state.cabin.technical && path.preferredLanguage() !== 'fi') {
-      el('description').textContent=inspectionText[path.preferredLanguage()].cue
-      el('description').lang=path.preferredLanguage()
+    el('title').textContent = displayExamStage(stage.id,language)
+    const previous = next === 'ready' ? stages.at(-1) : undefined
+    el('description').textContent = (previous?.replacementCar ? briefing.replacement+' ' : '') +
+      (previous?.missedDirection ? briefing.redirect+' ' : '') + stageBrief
+    if (next==='drive' && state.world==='course' && state.cabin.technical && language !== 'fi') {
+      el('description').textContent=inspectionText[language].cue
     }
-    if (next === 'ready') primary.textContent = 'Aloita osuus'
+    primary.textContent = next === 'ready' ? briefing.startStage : actions.pause
   }
 }
 
@@ -677,8 +676,8 @@ function beginExam() {
 el('exam-mode').addEventListener('click', () => {path.openStandalone();beginExam()})
 el('ask-examiner').addEventListener('click',()=>{
   if(!exam || mode!=='drive') return
+  askingExaminer = true
   show('paused')
-  el('title').textContent='Vastaanottajan ajo-ohje'
   el('title').focus()
 })
 el('solo-mode').addEventListener('click', () => { if (exam || daily || editorPreview) path.openStandalone() })
@@ -883,8 +882,8 @@ new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canva
 function cockpitLanguage() {
   if (archived) return archived.language
   const frame = mode === 'replay' ? review.state : state
-  if (frame.world === 'course' && frame.cabin.technical) return path.preferredLanguage()
-  if ((path.lessonNumber === undefined && !planPractice) || exam || theory.active || clips.active) return 'fi'
+  if (exam || frame.world === 'course' && frame.cabin.technical) return path.preferredLanguage()
+  if ((path.lessonNumber === undefined && !planPractice) || theory.active || clips.active) return 'fi'
   const active = mode === 'replay' ? review.recording : recording
   return active.scenarioId === (path.taskId ?? planPractice?.id) ? path.preferredLanguage() : 'fi'
 }
@@ -944,7 +943,7 @@ function drivingCue(s: Session) {
     return s.animal.clearedAt === null ? name+' havaittu. Hidasta ja jätä eläimelle tilaa.' : name+' ohitti ajolinjasi. Jatka, kun tie on vapaa.'
   }
   if (s.world === 'night-road') return s.spottedTick === null ? nightControls() : riskCueText[cockpitLanguage()].spotted
-  if (s.world === 'exam-road') return roadCue(s)
+  if (s.world === 'exam-road') return roadCue(s,cockpitLanguage())
   if (s.world === 'cycle-turn' || s.world === 'left-turn') return turnCue(s, controls.label, cockpitLanguage())
   if (s.world === 'school') {
     if (s.z - 2.2 > schoolRoad.signs[1].z) return `Edessä rajoitus ${schoolRoad.signs[1].limit} km/h. Sovita nopeus ennen merkkiä.`
@@ -955,7 +954,7 @@ function drivingCue(s: Session) {
   if (s.world === 'roundabout') return roundaboutCue(s, controls.label, cockpitLanguage())
   if (s.world === 'course') return practiceCue(s)
   if (s.world === 'departure') return departureCue(s, controls.label)
-  if (s.world === 'rural-tour') return ruralTourCue(s)
+  if (s.world === 'rural-tour') return ruralTourCue(s,cockpitLanguage())
   if (s.world === 'signposted') return signedDriveCue(s, cockpitLanguage())
   if (s.world === 'overtaking') return overtakingCue(s, controls.label, cockpitLanguage())
   if (s.world === 'motorway') return motorwayCue(s, controls.label, cockpitLanguage())
