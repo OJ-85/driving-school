@@ -1,3 +1,4 @@
+import { signalQuestions } from './theory-signals'
 import { junctionQuestions } from './theory-junctions'
 import { conditionsQuestions } from './theory-conditions'
 import { ruralQuestions } from './theory-rural'
@@ -53,6 +54,7 @@ export const theoryBank: TheoryQuestion[] = [
     choices:['Vilkutan valoja, jotta jalankulkija odottaa.','Jatkan samaa vauhtia, kunnes jalankulkija on omalla kaistallani.','Sovitan nopeuden niin, että voin pysähtyä ja antaa esteettömän kulun.'],correct:2,
     explanation:'Suojatielle astumassa olevalle jalankulkijalle on annettava esteetön kulku. Lähestymisnopeuden pitää mahdollistaa pysähtyminen ennen suojatietä.',section:'27 §'},
   ...junctionQuestions,
+  ...signalQuestions,
   ...conditionsQuestions,
   ...ruralQuestions,
   ...parkingQuestions,
@@ -103,6 +105,10 @@ export const theoryBank: TheoryQuestion[] = [
   {id:'kuva-piennar',kind:'picture',scene:{scenarioId:'metsatie-night-meeting',description:'Pimeän maantien oikealla pientareella näkyy jalankulkija ajovalojen valossa.'},
     prompt:'Onko jalankulkijalle jätettävä turvallinen sivuttaisetäisyys myös hänen kulkiessaan pientareella?',correct:0,
     explanation:'Ajoneuvon kuljettajan on annettava jalankulkijalle turvallinen tila tiellä. Valitse nopeus ja ajolinja sen mukaan.',section:'5 ja 29 §'},
+  {id:'riski-valonvaihdos',kind:'risk',scene:{clip:'koivukatu-keltainen',description:'Oman suunnan opastin näyttää vihreää. Auton lähestyessä viivaa vihreä sammuu ja keltainen syttyy. Kuljettaja jarruttaa ja auto pysähtyy ennen viivaa.'},
+    prompt:'Miksi kuljettaja päättää tässä ajossa jarruttaa jo keltaisen palaessa?',
+    choices:['Valon vaihtuessa autolla on vielä riittävästi tilaa pysähtyä turvallisesti.','Keltainen edellyttää pysähtymistä keskelle risteystä, jos viiva on jo ohitettu.','Keltaisella saa ajaa viivalle vasta poikittaisen suunnan vihreän sytyttyä.'],correct:0,
+    explanation:'Ratkaisevaa on pysähtymismahdollisuus silloin, kun vihreä vaihtuu keltaiseksi. Tässä kuljettaja ehtii pysähtyä vaaratta ja haitatta ennen viivaa.',section:'74 § ja liite 2, kohta 3'},
   {id:'riski-pihlajakatu-kavennus',kind:'risk',scene:{clip:'pihlajakatu-kavennus',description:'Pysäköidyt autot vievät osan omasta kaistasta. Sininen auto lähestyy vastakkaisella kaistalla ja tulee lähimmän pysäköidyn auton kohdalle. Kuljettaja jää odottamaan oman kaistansa puolelle.'},
     prompt:'Miksi kuljettaja jää pysäköityjen autojen taakse vastaantulijan lähestyessä?',
     choices:['Vastaantulijan pitää ensin näyttää oikeaa vilkkua.','Autorivin ohittamiseen tarvittava tila on vastaantulijan käytössä.','Pysäköidyn autorivin sivuuttaminen on tällä kadulla kokonaan kielletty.'],correct:1,

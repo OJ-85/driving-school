@@ -5,6 +5,7 @@ import { railway, trainBody, trainPhase } from '../src/sim/railway'
 import { nightRoad } from '../src/sim/night-road'
 import { crossingRoad } from '../src/content/road-scenarios'
 import { childrenAt } from '../src/sim/school-zone'
+import { lightsAt, lineZ } from '../src/sim/intersection'
 import { roadworks } from '../src/sim/roadworks'
 import { narrowStreet } from '../src/sim/narrow-street'
 import { tramHalfLength } from '../src/content/tram-road'
@@ -18,6 +19,18 @@ function cueFrames(id: string) {
 }
 
 describe('timed hazard recognition',() => {
+  it('dates the green-to-amber change before the driver brakes and stops behind the line',() => {
+    const {before,at,end} = cueFrames('koivukatu-keltainen')
+    if (before.world !== 'street' || at.world !== 'street' || end.world !== 'street') throw Error('Expected Koivukatu')
+    expect(lightsAt(before.junction,before.tick)?.player).toBe('green')
+    expect(lightsAt(at.junction,at.tick)?.player).toBe('amber')
+    expect(at.speed).toBeGreaterThan(0)
+    expect(at.brake).toBe(0)
+    expect(at.amberCommitted).toBe(false)
+    expect(end.speed).toBe(0)
+    expect(end.z-2.2).toBeGreaterThan(lineZ)
+    expect(end.events).toEqual([])
+  })
   it('marks the oncoming car reaching the nearest parked bumper and leaves the approaching car a clear lane',() => {
     const {before,at,end} = cueFrames('pihlajakatu-kavennus')
     if (before.world !== 'narrow-street' || at.world !== 'narrow-street' || end.world !== 'narrow-street') throw Error('Expected Pihlajakatu')
