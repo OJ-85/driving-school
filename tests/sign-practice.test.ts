@@ -1,6 +1,7 @@
 import { describe,expect,it } from 'vitest'
 import { answerLabel, signCards, signIds, signPassKey, signReference, signRound } from '../src/learning/sign-practice'
 import { signGroups, type SignId } from '../src/content/traffic-signs'
+import { translatedSignCard } from '../src/content/sign-library-text'
 
 describe('traffic sign recognition',() => {
   it('covers the entire library with visual descriptions and sign-specific sources',() => {
@@ -11,6 +12,18 @@ describe('traffic sign recognition',() => {
       expect(signReference(id)).toContain(', ' + id.split('_')[0])
       expect(signReference(id)).not.toContain('undefined')
     }
+  })
+  it.each(['sv','en'] as const)('describes every warning sign and distinguishes its variants in %s', language => {
+    const warnings = signIds.filter(id => id.startsWith('A'))
+    const descriptions = new Set<string>()
+    for (const id of warnings) {
+      const card = translatedSignCard(id, language)
+      expect(card?.alt.trim(), id).toBeTruthy()
+      expect(card?.explanation.trim(), id).toBeTruthy()
+      expect(card?.explanation, id).not.toEqual(signCards[id].explanation)
+      descriptions.add(card!.alt)
+    }
+    expect(descriptions.size).toBe(warnings.length)
   })
   it('eventually asks every unlearned sign before filling rounds with previous successes',() => {
     const passed = new Set<string>()

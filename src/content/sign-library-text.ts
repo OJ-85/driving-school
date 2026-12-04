@@ -1,4 +1,5 @@
 import type { LessonLanguage } from './lesson-translations'
+import { warningSignCards } from './warning-sign-cards'
 import { signGroups, type SignId } from './traffic-signs'
 
 export const libraryText = {
@@ -28,7 +29,8 @@ export const libraryText = {
   },
 }
 
-const priorityCards = {
+const translatedCards = {
+  ...warningSignCards,
   B1: {
     sv:['En gul kvadrat står på spets med en vit kant runtom.', 'Trafik från de korsande vägarna har väjningsplikt.'],
     en:['A yellow diamond has a white border.', 'Traffic entering from the intersecting roads must give way.'],
@@ -60,7 +62,7 @@ const priorityCards = {
 }
 
 export function translatedSignCard(id: SignId, language: LessonLanguage) {
-  if (language === 'fi' || !Object.hasOwn(priorityCards, id)) return undefined
-  const [alt, explanation] = priorityCards[id as keyof typeof priorityCards][language]
+  if (language === 'fi' || !Object.hasOwn(translatedCards, id)) return undefined
+  const [alt, explanation] = translatedCards[id as keyof typeof translatedCards][language]
   return {alt, explanation}
 }
