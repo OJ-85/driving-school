@@ -44,6 +44,12 @@ async root => {
     const stripes = {fi:'kaksi punaista vinoraitaa', sv:'två röda snedstreck', en:'two diagonal red stripes'}
     const middle = {fi:'keskimmäinen', sv:'mellersta', en:'middle'}
     await studyCard('A', 'A28.2', 'A28.2', stripes[language], middle[language])
+    const saturday = {fi:'arkilauantaita', sv:'helgfria lördagar', en:'Saturdays other than public holidays'}
+    await studyCard('H', 'H17.2', 'H17.2', '(8–13)', saturday[language])
+    const holiday = {fi:'itsenäisyyspäivää', sv:'självständighetsdagen', en:'Independence Day'}
+    await studyCard('H', 'H17.3', 'H17.3', '8–14', holiday[language])
+    const emissions = {fi:'alittaa', sv:'lägre än', en:'below that value'}
+    await studyCard('H', 'H12.13', 'H12.13', 'CO₂ < xx', emissions[language])
     const radioFrequency = {fi:'98,1 MHz', sv:'98,1 MHz', en:'98.1 MHz'}
     await studyCard('G', 'G6', 'G6', 'Radio', radioFrequency[language])
     const hydrogen = {fi:'vedyn tankkauspaikasta', sv:'tanka vätgas', en:'hydrogen filling station'}
