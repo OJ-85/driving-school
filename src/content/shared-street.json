@@ -1,0 +1,148 @@
+{
+  "formatVersion": 1,
+  "map": {
+    "id": "koivula-shared-street",
+    "street": "Koivula",
+    "halfWidth": 3.7,
+    "entryZ": 30,
+    "exitZ": -24,
+    "approachLimit": 30,
+    "gateHalfWidth": 3.1,
+    "yardEndZ": -43
+  },
+  "weather": "summer-dry",
+  "seed": 85,
+  "spawn": {
+    "x": 1.55,
+    "z": 48,
+    "speed": 4.7
+  },
+  "triggers": {
+    "finishZ": -35,
+    "timeLimitSeconds": 120,
+    "walkStartDistance": 14,
+    "walkingPaceMargin": 0.7,
+    "cycleSlowZ": 4,
+    "cycleResumeZ": -8
+  },
+  "scenarios": {
+    "home": {
+      "id": "koivula-living-street",
+      "name": "Pihlajapiha",
+      "title": "Jalankulkija pihakadulla",
+      "sign": "E24",
+      "brief": "Aja Pihlajapihan läpi. Hidasta pihakadun merkille, anna kadun yli kävelevälle tilaa ja jatka pihakadun päättymismerkin ohi.",
+      "traffic": [
+        {
+          "kind": "pedestrian",
+          "x": 3.8,
+          "z": 5,
+          "speed": 1.35,
+          "speedSpread": 0.15
+        }
+      ],
+      "goals": {
+        "Muiden huomioiminen": "Annoit jalankulkijan kulkea pihakadulla esteettä."
+      }
+    },
+    "walk": {
+      "id": "koivula-pedestrian-street",
+      "name": "Kauppakuja",
+      "title": "Kävelykadulta kotipihaan",
+      "sign": "E26",
+      "brief": "Olet menossa kotiin Kauppakujalle. Kiinteistöllesi pääsee autolla vain kävelykadun kautta. Anna jalankulkijan ylittää katu. Kun katu kaartuu vasemmalle, aja suoraan portista pihaan ja pysähdy kokonaan portin sisäpuolelle.",
+      "traffic": [
+        {
+          "kind": "pedestrian",
+          "x": 3.9,
+          "z": 8,
+          "speed": 1.1,
+          "speedSpread": 0.15
+        }
+      ],
+      "goals": {
+        "Muiden huomioiminen": "Annoit jalankulkijan kulkea ja pysäytit auton oman kiinteistön puolella."
+      }
+    },
+    "cycle": {
+      "id": "koivula-bicycle-street",
+      "name": "Pyöräkuja",
+      "title": "Pyöräilijän vauhdissa",
+      "sign": "E28",
+      "brief": "Aja Pyöräkujaa pyöräilijän perässä. Huomaa hänen hidastumisensa pollarien luona. Jätä riittävä väli ja jatka pyöräkadun päättymismerkille.",
+      "traffic": [
+        {
+          "kind": "bicycle",
+          "x": 1.55,
+          "z": 25,
+          "speed": 3.4,
+          "speedSpread": 0.15
+        }
+      ],
+      "goals": {
+        "Muiden huomioiminen": "Sovitit vauhtisi pyöräilijän mukaan ja jätit hänelle tilaa."
+      }
+    }
+  },
+  "source": "Tieliikennelaki 729/2018",
+  "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
+  "checked": "2026-12-04",
+  "rules": {
+    "limit": {
+      "title": "Nopeusrajoitus ylittyi",
+      "tip": "Tarkista kadun alkamista osoittava merkki ja hidasta ennen sen kohtaa.",
+      "severity": "virhe",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "section": "43 ja 44 § sekä liite 3.3, C32"
+    },
+    "pace": {
+      "title": "Ajonopeus ei vastannut kävelyvauhtia",
+      "tip": "Hidasta kävelyvauhtiin ja jätä tilaa myös jalankulkijan seuraavalle askeleelle.",
+      "severity": "virhe",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "section": "43 ja 44 § sekä harjoituksen kävelyvauhdin arviointiperuste"
+    },
+    "blocked": {
+      "title": "Jalankulkija joutui pysähtymään",
+      "tip": "Odota ennen jalankulkijan ajolinjaa niin, että hän voi jatkaa kävelyään.",
+      "severity": "vakava virhe",
+      "area": "Muiden huomioiminen",
+      "section": "43 ja 44 §"
+    },
+    "cyclePace": {
+      "title": "Pyöräilijän hidastumiseen jäi reagoimatta",
+      "tip": "Kevennä kaasua ajoissa, kun väli pyöräilijään lyhenee. Sovita ajonopeus pyöräilyn mukaiseksi.",
+      "severity": "virhe",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "section": "45 § sekä harjoituksen tilannenopeustavoite"
+    },
+    "cycleGap": {
+      "title": "Tila pyöräilijän ympärillä jäi pieneksi",
+      "tip": "Sovita vauhtisi edellä ajavan mukaan. Jätä jarruttamiseen ja pyörän sivuttaisliikkeeseen tilaa.",
+      "severity": "vakava virhe",
+      "area": "Muiden huomioiminen",
+      "section": "20 ja 45 § sekä harjoituksen turvavälitavoite"
+    },
+    "touch": {
+      "title": "Osuma kadun käyttäjään",
+      "tip": "Seuraa kulkusuuntaa ja pysäytä auto ennen kuin ajolinjat kohtaavat.",
+      "severity": "vaaratilanne",
+      "area": "Muiden huomioiminen",
+      "section": "3 ja 5 §"
+    },
+    "route": {
+      "title": "Poistuit harjoituksen ajoreitiltä",
+      "tip": "Pysy kadulla ja seuraa tehtävässä annettua määränpäätä.",
+      "severity": "virhe",
+      "area": "Ajoneuvon käsittely",
+      "section": "Harjoituksen reittitavoite"
+    },
+    "through": {
+      "title": "Ajo jatkui kävelykatua kiinteistön ohi",
+      "tip": "Tähän kiinteistöön ei ole muuta ajokelpoista yhteyttä. Aja portista pihaan ja pysähdy siellä.",
+      "severity": "vakava virhe",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "section": "44 §"
+    }
+  }
+}

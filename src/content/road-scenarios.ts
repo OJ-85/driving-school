@@ -23,6 +23,7 @@ import ruralEntry from './rural-entry.json'
 import { readRuralEntryRoad } from './rural-entry-road'
 import parking from './parking.json'
 import { readParkingRoads } from './parking-road'
+import sharedStreet from './shared-street.json'
 import roadworks from './roadworks.json'
 import railway from './railway.json'
 import busStop from './bus-stop.json'
@@ -58,7 +59,7 @@ export const detourRoad = readSignpostedRoad(detour)
 export function signedRoadFor(s:{detour?:boolean}) { return s.detour ? detourRoad : signpostedRoad }
 validateRuralTour(ruralTour)
 validateMotorway(motorway)
-export const steeredFiles = { detour, roadworks, railway, motorway, departure, 'rural-tour':ruralTour, signposted, overtaking, 'rural-entry':ruralEntry, parking, 'bus-stop':busStop, 'lane-change':laneChange, 'cycle-turn': cycleTurn, 'left-turn': leftTurn, 'narrow-street': narrowStreet, roundabout }
+export const steeredFiles = { 'shared-street':sharedStreet, detour, roadworks, railway, motorway, departure, 'rural-tour':ruralTour, signposted, overtaking, 'rural-entry':ruralEntry, parking, 'bus-stop':busStop, 'lane-change':laneChange, 'cycle-turn': cycleTurn, 'left-turn': leftTurn, 'narrow-street': narrowStreet, roundabout }
 export type SteeredWorld = keyof typeof steeredFiles
 
 type RoadFile<V extends Record<string, RoadScenario>> = ScenarioFile<V> & {
@@ -106,6 +107,12 @@ function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
   if (files['rural-entry'] !== ruralEntry) readRuralEntryRoad(files['rural-entry'])
   if (files.parking !== parking) readParkingRoads(files.parking)
   if (files['bus-stop'] !== busStop) readBusRoad(files['bus-stop'])
+  const shared=files['shared-street']
+  const {entryZ,exitZ,gateHalfWidth,yardEndZ}=shared.map
+  requireField(shared.spawn.z>entryZ && entryZ>exitZ && exitZ>shared.triggers.finishZ && shared.triggers.finishZ>yardEndZ &&
+    shared.map.halfWidth>gateHalfWidth && gateHalfWidth>1 && shared.map.approachLimit>20 &&
+    entryZ>shared.triggers.cycleSlowZ && shared.triggers.cycleSlowZ>shared.triggers.cycleResumeZ && shared.triggers.cycleResumeZ>exitZ &&
+    shared.triggers.walkStartDistance>0 && nonnegative(shared.triggers.walkingPaceMargin),'shared-street.map')
   const works = files.roadworks
   const {halfWidth,limit,workLimit,warningZ,limitZ,controllerZ,nearZ,farZ,restoreZ} = works.map
   requireField([halfWidth,limit,workLimit,warningZ,limitZ,controllerZ,nearZ,farZ,restoreZ,works.triggers.releaseDelaySeconds].every(Number.isFinite) &&
@@ -143,6 +150,9 @@ function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
     ...steeredEntries('overtaking',files.overtaking,ids,actors=>actors[0]?.kind==='lead' && actors.length>1),
     ...steeredEntries('rural-entry', files['rural-entry'], ids, cars => cars.length === 2 && cars.every(car => car.kind === 'car')),
     ...steeredEntries('parking', files.parking, ids, cars => cars.every(car => car.kind === 'car' && car.speed === 0)),
+    ...steeredEntries('shared-street',shared,ids,([actor,...rest],v)=>!!actor && !rest.length &&
+      ['E24','E26','E28'].includes(v.sign) && actor.kind===(v.sign==='E28'?'bicycle':'pedestrian') &&
+      Number.isFinite(actor.x) && actor.z>exitZ && actor.z<entryZ && actor.speed>0 && nonnegative(actor.speedSpread)),
     ...steeredEntries('roadworks', works, ids, cars => cars.length === 1 && cars.every(car => car.kind === 'car' &&
       car.speed > 0 && car.speed*3.6 <= workLimit && Number.isFinite(car.z) && car.z < farZ-2.2 && nonnegative(car.spread))),
     ...steeredEntries('railway', files.railway, ids, trains => trains.length <= 1 && trains.every(train =>

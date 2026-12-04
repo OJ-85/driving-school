@@ -14,6 +14,7 @@ import { startOvertaking, stepOvertaking, type OvertakingState } from './overtak
 import { startMotorway, stepMotorway, type MotorwayState } from './motorway'
 import { startRuralEntry, stepRuralEntry, type RuralEntryState } from './rural-entry'
 import { startParking, stepParking, type ParkingState } from './parking'
+import { startSharedStreet,stepSharedStreet,type SharedStreetState } from './shared-street'
 import { startRoadworks, stepRoadworks, type RoadworksState } from './roadworks'
 import { startRailway,stepRailway,type RailwayState } from './railway'
 import { startBusStop, stepBusStop, type BusStopState } from './bus-stop'
@@ -37,7 +38,7 @@ import { startRoad, stepRoad, type RouteState } from './exam-route'
 
 import { startNight, stepNight, nightRoad, type NightState } from './night-road'
 
-export type Session = State | PracticeState | DepartureState | LaneChangeState | RoadworksState | RailwayState | BusStopState | ParkingState | MotorwayState | RuralEntryState | OvertakingState | SignpostedState | RuralTourState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState | NightState
+export type Session = State | PracticeState | DepartureState | LaneChangeState | SharedStreetState | RoadworksState | RailwayState | BusStopState | ParkingState | MotorwayState | RuralEntryState | OvertakingState | SignpostedState | RuralTourState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState | NightState
 function defaultSeed(id: string) {
   if (roadScenarios.nightById.has(id)) return nightRoad.seed
   if (roadScenarios.examById.has(id)) return examFile.seed
@@ -74,6 +75,7 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
     case 'motorway': return startMotorway(seed,steered.variant)
     case 'rural-entry': return startRuralEntry(seed,steered.variant)
     case 'parking': return startParking(steered.variant)
+    case 'shared-street': return startSharedStreet(seed,steered.variant)
     case 'roadworks': return startRoadworks(seed,steered.variant)
     case 'railway': return startRailway(seed,steered.variant)
     case 'bus-stop': return startBusStop(seed,steered.variant)
@@ -126,6 +128,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
   if (state.world === 'motorway') return stepMotorway(state,input)
   if (state.world === 'rural-entry') return stepRuralEntry(state,input)
   if (state.world === 'parking') return stepParking(state,input)
+  if (state.world === 'shared-street') return stepSharedStreet(state,input)
   if (state.world === 'roadworks') return stepRoadworks(state,input)
   if (state.world === 'railway') return stepRailway(state,input)
   if (state.world === 'bus-stop') return stepBusStop(state,input)

@@ -35,6 +35,7 @@ import { drills } from './content/course-scenarios'
 import { parkingBrakeApplied } from './sim/vehicle-exit'
 import { createCabinCheck } from './view/cabin-check'
 import { bodyPoint, indicatorBeat, type FogLights, type Gear, type Signal } from './sim/vehicle'
+import { sharedStreetCue,sharedStreetLimit,sharedStreetZone } from './sim/shared-street'
 import { roadworks, roadworksCue, workLimit } from './sim/roadworks'
 import { railway, railwayCue } from './sim/railway'
 import { busCues } from './sim/bus-stop'
@@ -340,6 +341,7 @@ function show(next: Mode, preloadPhysics = true) {
         : state.world === 'overtaking' ? 'Peltotien tehtävä jäi kesken'
         : state.world === 'motorway' ? 'Moottoritieosuus jäi kesken'
         : state.world === 'rural-entry' ? 'Liittyminen jäi kesken'
+        : state.world === 'shared-street' ? 'Poistuit tehtävän reitiltä'
         : state.world === 'roadworks' ? 'Työmaan ajoreitti jäi kesken'
         : state.world === 'parking' ? 'Pysäköintitehtävä jäi kesken'
         : state.world === 'lane-change' ? (state.busLane ? 'Asemakadun ajopalaute' : 'Kaistanvaihto jäi kesken')
@@ -742,6 +744,7 @@ function drivingCue(s: Session) {
   if (s.world === 'motorway') return motorwayCue(s,controls.label)
   if (s.world === 'rural-entry') return ruralEntryCue(s,controls.label)
   if (s.world === 'parking') return parkingCue(s,controls.label)
+  if (s.world === 'shared-street') return sharedStreetCue(s)
   if (s.world === 'roadworks') return roadworksCue(s)
   if (s.world === 'railway') return railwayCue(s)
   if (s.world === 'bus-stop') return busCues[s.phase]
@@ -808,6 +811,7 @@ function streetAtCar(frame: Session) {
     case 'motorway': return {name:frame.phase === 'exit' ? 'Koivulan ramppi' : motorway.map.street,limit:motorwayLimit(frame)}
     case 'rural-entry': return frame.entered ? ruralEntryRoad.east.street : ruralEntryRoad.approach.street
     case 'parking': return parkingRoads.get(frame.scenarioId)!.lane.street
+    case 'shared-street': return frame.sign==='E26' && sharedStreetZone(frame)==='beyond' ? undefined : {name:frame.name,limit:sharedStreetLimit(frame)}
     case 'roadworks': return {name:roadworks.map.street,limit:workLimit(frame)}
     case 'railway': return {name:railway.map.street,limit:railway.map.limit}
     case 'bus-stop': return busRoad.lane.street
