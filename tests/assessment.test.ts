@@ -42,6 +42,35 @@ describe('practice assessment', () => {
       expect(scan.lawCheckedOn).toBeUndefined()
     }
   })
+  it.each(['sv','en'] as const)('translates junction evidence in %s while preserving its grades, sources and timing', language => {
+    for (const junction of ['empty','right','yield','stop'] as const) {
+      const completed = {...start(85,junction),outcome:'finished' as const,stoppedAtLine:junction === 'stop'}
+      const original = assess(completed), translated = assess(completed,language)
+      for (const [i,row] of original.scores.entries()) {
+        expect(translated.scores[i].grade).toBe(row.grade)
+        if (row.strength) expect(translated.scores[i].strength).not.toBe(row.strength)
+      }
+    }
+    const stop = {...start(85,'stop'),outcome:'finished' as const,events:[
+      {tick:120,rule:'stop' as const}, {tick:156,rule:'yield' as const,side:'left' as const},
+      {tick:158,rule:'nearMiss' as const,side:'right' as const,closePass:{gap:0.007,speedKmh:23.6}},
+    ]}
+    const original = assess(stop), translated = assess(stop,language)
+    expect(translated.suggestion).toEqual(original.suggestion)
+    expect(translated.scores.map(row => row.grade)).toEqual(original.scores.map(row => row.grade))
+    for (const [i,event] of translated.events.entries()) {
+      const {title,tip,...facts} = original.events[i]
+      expect(event).toMatchObject(facts)
+      expect(event.title).not.toBe(title)
+      expect(event.tip).not.toBe(tip)
+    }
+    expect(translated.events[1].title).toContain(language === 'sv' ? 'från vänster' : 'from the left')
+    expect(translated.events[2].tip).toContain('under 1 cm')
+    expect(translated.events[2].tip).toContain('24 km/h')
+    expect(translated.events[2].lawCheckedOn).toBeUndefined()
+    const right = eventsFor({...start(85,'right'),events:[{tick:120,rule:'yield',side:'right'}]},language)[0]
+    expect(right.tip).toContain(language === 'sv' ? 'Väj för trafik från höger.' : 'Give way to traffic from the right.')
+  })
   it('indexes every selectable exercise by at least one assessed skill', () => {
     for (const { id } of exerciseChoices) {
       const goals = Object.keys(skillGoals(startSession(id, 85)))

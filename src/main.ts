@@ -45,7 +45,7 @@ import { railway, railwayCue } from './sim/railway'
 
 import { schoolLesson, steeredLessons, exerciseChoices, motorwayCue, overtakingCue, ruralEntryCue, parkingCue, practiceLesson, junctionLesson, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
-import { assessmentText } from './content/assessment-translations'
+import { assessmentText, hasTranslatedAssessment } from './content/assessment-translations'
 import { createIssueReporter } from './view/issue-report'
 import { createLessonPath, type Mode } from './view/lesson-path'
 import { createScenarioPicker } from './view/scenario-picker'
@@ -607,7 +607,7 @@ function retryPractice(source:Recording, tick:number, title:string) {
 }
 
 function feedbackLanguage() {
-  return path.lessonNumber !== undefined && path.lessonNumber <= 4 ? cockpitLanguage() : 'fi'
+  return hasTranslatedAssessment(path.lessonNumber) ? cockpitLanguage() : 'fi'
 }
 
 function renderPracticeFeedback() {

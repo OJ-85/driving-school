@@ -29,6 +29,7 @@ import { roundabout } from '../sim/roundabout-road'
 import { schoolText, schoolZone } from '../sim/school-zone'
 import { drills, missingChecks } from '../sim/practice'
 import { assessmentText, handlingStrengths } from '../content/assessment-translations'
+import { junctionFeedback } from '../content/junction-feedback'
 import type { LessonLanguage } from '../content/lesson-translations'
 
 import { areas, type Area } from './areas'
@@ -51,17 +52,21 @@ function rated(tick: number, rule: Rule, suffix = ''): RatedEvent {
   return { ...rule, title: rule.title + suffix, tick, area: area as Area, severity: severity as Severity }
 }
 
-function withClearance(rule: Rule, pass?: ClosePass) {
+function withClearance(rule: Rule, pass?: ClosePass, language: LessonLanguage = 'fi') {
   if (!pass) return rule
-  const gap = pass.gap < 0.01 ? 'alle 1' : String(Math.round(pass.gap * 100))
-  return { ...rule, tip: `Väli oli ${gap} cm ja ajonopeus ${Math.round(pass.speedKmh)} km/h. ${rule.tip}` }
+  const copy = junctionFeedback[language]
+  const gap = pass.gap < 0.01 ? copy.belowOne : String(Math.round(pass.gap * 100))
+  return { ...rule, tip: copy.measurement(gap, Math.round(pass.speedKmh)) + ' ' + rule.tip }
 }
 
-function reviewedJunction(key:keyof typeof junctionRules, control?:string, pass?:ClosePass) {
-  const rule=junctionRules[key]
+function reviewedJunction(key:keyof typeof junctionRules, control?:string, pass?:ClosePass, language:LessonLanguage = 'fi') {
+  const rule = junctionRules[key]
+  const copy = junctionFeedback[language]
+  const labels: Partial<Record<keyof typeof junctionRules, Pick<Rule,'title' | 'tip'>>> = copy.rules
+  const {title, tip:advice} = labels[key] ?? rule
   const section=key==='yield' && (control==='B5' || control==='B6') ? junctionRules.yield.sections[control] : rule.section
-  const tip=key==='yield' && control==='equal' ? 'Väistä oikealta tulevaa. '+rule.tip : rule.tip
-  return {...withClearance({...rule,tip},pass),section,lawCheckedOn:ruleReviewDates.get('junction-rules.'+key)}
+  const tip=key==='yield' && control==='equal' ? copy.yieldRight+' '+advice : advice
+  return {...withClearance({...rule,title,tip},pass,language),section,lawCheckedOn:ruleReviewDates.get('junction-rules.'+key)}
 }
 
 function reviewedCrossing(key:keyof typeof crossings.rules, pass?:ClosePass) {
@@ -105,9 +110,11 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       if (s.outcome === 'off-route') events.push(courseEvent(s.tick, 'Saapumisruutu ohitettiin', 'Pysähdy varikon keltaiseen ruutuun.', handling, 'virhe'))
       return events
     }
-    case 'street': return s.events.map(e => rated(e.tick, reviewedJunction(e.rule, junctions[s.junction].control, e.closePass),
-      (e.side === 'left' ? ' · vasemmalta' : e.side === 'right' ? ' · oikealta' : '') +
-      (s.flow && e.actor !== undefined ? ' · auto ' + (e.actor+1) : '')))
+    case 'street': {
+      const copy = junctionFeedback[language]
+      return s.events.map(e => rated(e.tick, reviewedJunction(e.rule, junctions[s.junction].control, e.closePass, language),
+        (e.side ? ' · ' + copy[e.side] : '') + (s.flow && e.actor !== undefined ? ' · ' + copy.vehicle + ' ' + (e.actor+1) : '')))
+    }
     case 'school': return s.events.map(e => rated(e.tick, schoolRule(e.rule),
       e.rule === 'limit' ? ' · ' + e.limit + ' km/h' : ''))
     case 'narrow-street': return s.events.map(e => rated(e.tick, narrowStreet.rules[e.rule],
@@ -224,6 +231,12 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
   if (s.world === 'course' && language !== 'fi' && (s.variant === 'inspection' || s.variant === 'stop' || s.variant === 'steering' || s.variant === 'reverse')) {
     const translations: Strengths = handlingStrengths[language][s.variant]
     for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
+  }
+  if (s.world === 'street' && language !== 'fi') {
+    const copy = junctionFeedback[language]
+    if (skills[others] && (s.junction === 'right' || s.junction === 'yield' || s.junction === 'stop')) skills[others] = copy.trafficStrength
+    if (skills[anticipation] && s.junction === 'empty') skills[anticipation] = copy.scanStrength
+    if (skills[anticipation] && s.junction === 'stop') skills[anticipation] = copy.stopStrength
   }
   if ((s.world === 'street' && junctions[s.junction].control === 'B6' && !s.stoppedAtLine) ||
       (s.world === 'crossing' && crossings.scenarios[s.crossing].stoppedVan && !s.stoppedBeside)) delete skills[anticipation]

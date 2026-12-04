@@ -1,6 +1,10 @@
 import type { LessonLanguage } from './lesson-translations'
 import type { Area } from '../learning/areas'
 
+export function hasTranslatedAssessment(lesson?: number) {
+  return lesson !== undefined && ((lesson >= 1 && lesson <= 5) || lesson === 7)
+}
+
 export const assessmentText = {
   fi: {
     interruption: 'Tutkinnon vastaanottaja keskeytti ajon turvallisuussyystä.',

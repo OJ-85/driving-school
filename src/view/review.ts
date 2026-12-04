@@ -11,6 +11,8 @@ import { junctionWinter } from '../content/winter-junction'
 import { assess } from '../learning/assessment'
 import { showAssessment } from './assessment'
 import { assessmentText } from '../content/assessment-translations'
+import { junctionFeedback } from '../content/junction-feedback'
+import { sectionLabel, trafficAct, trafficActEditions } from '../content/law-reviews'
 import { guidedTaskText } from '../content/guided-task-translations'
 import { lessonOverview, type LessonLanguage } from '../content/lesson-translations'
 import { lessons } from '../learning/lessons'
@@ -76,6 +78,14 @@ function crosswalkCaption(position: NonNullable<ReturnType<typeof parkingCrosswa
   return `${metres(position.distance)} m ${position.side === 'before' ? 'ennen suojatietä' : 'suojatien jälkeen'}`
 }
 
+function junctionSource(reference: string, language: LessonLanguage) {
+  const act = trafficActEditions[language]
+  source.href = act.url
+  source.hreflang = act.language
+  const prefix = trafficAct.title + ', '
+  source.textContent = reference.startsWith(prefix) ? act.title + ', ' + sectionLabel(reference.slice(prefix.length), language) : reference
+}
+
 export function feedback(final: Session, seek?: (tick: number) => void, savedReport?: ReturnType<typeof assess>, recording?:Recording, retry?:RetryEvent, language: LessonLanguage = 'fi') {
   const report = savedReport ?? assess(final, language)
   const copy = assessmentText[language]
@@ -83,6 +93,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   const list = el('rule-events')
   list.replaceChildren()
   list.hidden = true
+  source.removeAttribute('hreflang')
   source.hidden = final.world === 'course'
   showAssessment(report, !!seek, language)
   const brakingSpeed = final.world === 'course' && final.outcome === 'finished' && final.braking ? final.braking.startSpeed * 3.6 : undefined
@@ -153,11 +164,10 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   if (final.world === 'street' && (final.junction !== 'right' || final.events[0]?.rule === 'nearMiss' && final.outcome !== 'collision')) {
     const clean = final.outcome === 'finished' && !final.events.length
     const empty = junctions[final.junction].checkBothSides && !final.traffic.length
-    el('feedback-title').textContent = clean ? 'Risteyksen ylitys onnistui' : 'Risteyksen palaute'
-    el('feedback-body').textContent = clean ? (empty ? 'Tarkistit molemmat sivukadut ja ylitit vapaan risteyksen.'
-      : final.stoppedAtLine ? 'Pysähdyit viivan kohdalle ja ylitit risteyksen häiritsemättä liikennettä.'
-      : 'Ylitit risteyksen sopivassa välissä. Risteävä liikenne pääsi jatkamaan esteettä.')
-      : final.outcome === 'timeout' ? 'Risteyksen ylitys jäi kesken.' : 'Tarkastele tapahtumia ja auton sijaintia uusinnassa.'
+    const junction = junctionFeedback[language]
+    el('feedback-title').textContent = clean ? junction.success : junction.heading
+    el('feedback-body').textContent = clean ? (empty ? junction.empty : final.stoppedAtLine ? junction.stopped : junction.gap)
+      : final.outcome === 'timeout' ? junction.timeout : junction.review
     const emergency = final.traffic.some(a => a.ambulance)
     if (emergency) {
       if (clean) el('feedback-body').textContent = 'Ylitit risteyksen häiritsemättä ambulanssin kulkua.'
@@ -182,8 +192,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       el('feedback-body').textContent = 'Ajoit Lehmustien yli etuajo-oikeutettua tietä ja ylitit Pajukadun häiritsemättä oikealta tulevaa liikennettä.'
     }
     if (!final.turner && !final.tram && !emergency) el('feedback-tip').textContent = ''
-    source.href = yieldRight.url
-    source.textContent = junctions[final.junction].source
+    junctionSource(junctions[final.junction].source, language)
     return
   }
   if (final.world === 'school') {
@@ -557,13 +566,13 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   const incident = final.outcome === 'collision' ? final.events.find(e => e.rule === 'collision') : final.events[0]
   const conflict = incident !== undefined
   const completed = final.outcome === 'finished'
-  el('feedback-title').textContent = conflict ? yieldRight.title : completed ? 'Tilaa oikealta tulevalle' : 'Harjoitus jäi kesken'
+  const junction = junctionFeedback[language]
+  el('feedback-title').textContent = conflict ? junction.rightTitle : completed ? junction.rightSuccess : junction.incomplete
   el('feedback-body').textContent = conflict
-    ? `${seconds(incident.tick)} · ${final.outcome === 'collision' ? 'Ajoit oikealta tulevan auton ajolinjalle. Autot törmäsivät risteyksessä.' : yieldRight.explanation}`
-    : completed ? 'Oikealta tullut auto pääsi jatkamaan ajolinjallaan esteettä.' : 'Ylitä risteys, kun oikealta tuleva auto on ohittanut oman ajolinjasi.'
-  el('feedback-tip').textContent = conflict ? yieldRight.guidance : ''
-  source.href = yieldRight.url
-  source.textContent = yieldRight.source
+    ? `${seconds(incident.tick, language)} · ${final.outcome === 'collision' ? junction.collision : junction.rightExplanation}`
+    : completed ? junction.rightClear : junction.waitRight
+  el('feedback-tip').textContent = conflict ? junction.rightGuidance : ''
+  junctionSource(yieldRight.source, language)
 }
 
 export function createReview(redraw: () => void, activateAudio: () => void, horn: (pressed: boolean) => void, siren: (state?: Session) => void) {

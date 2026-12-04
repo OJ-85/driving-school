@@ -12,6 +12,11 @@ async root => {
       turn:'Check your right mirror', right:'Steer right', left:'Steer left', yield:'from both directions',
       stop:'Your front bumper', roundabout:'the second exit', signal:'passed the first exit', exit:'Straighten up in the right lane', instructor:'Instructor · Lesson'},
   }[language]
+  const feedback = {
+    fi:{empty:'molemmat sivukadut',right:'Oikealta tullut auto',yield:'sopivassa välissä',stop:'Pysähdyit viivan kohdalle',fault:'Pysäytysviiva ylittyi pysähtymättä',section:'Liite 3.2, B6',edition:'fi'},
+    sv:{empty:'båda sidogatorna',right:'Bilen från höger',yield:'säker lucka',stop:'Du stannade vid stopplinjen',fault:'Stopplinjen passerades utan stopp',section:'Bilaga 3.2, B6',edition:'sv'},
+    en:{empty:'both side streets',right:'The car from the right',yield:'in a safe gap',stop:'You stopped at the line',fault:'Stop line crossed without stopping',section:'Annex 3.2, B6',edition:'fi'},
+  }
   const ctx = await root.context().browser().newContext()
   try {
     await ctx.addInitScript(() => {
@@ -36,9 +41,42 @@ async root => {
       await click('skip-lesson')
       await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1), n, {polling:25})
     }
+    async function checkMissedStop() {
+      await page.evaluate(fault => {
+        document.getElementById('primary').click()
+        window.advanceFrame()
+        window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp',bubbles:true}))
+        let captioned = false
+        for (let t=0;t<2000 && document.getElementById('review').hidden;t++) {
+          window.advanceFrame()
+          captioned ||= document.getElementById('instructor-remark').textContent.includes(fault)
+        }
+        window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowUp',bubbles:true}))
+        if (!captioned) throw Error('Missing live STOP correction')
+      }, feedback[language].fault)
+      let recordedTick, grades
+      for (const locale of ['fi','sv','en']) {
+        await page.locator('#lesson-language').selectOption(locale)
+        const copy = feedback[locale]
+        const event = page.locator('#rule-events li').filter({hasText:copy.fault})
+        const source = event.locator('a')
+        const nextGrades = await page.locator('#area-grades strong').allTextContents()
+        if (await source.getAttribute('hreflang') !== copy.edition || !(await source.textContent()).includes(copy.section) ||
+            !await event.locator('time').getAttribute('datetime') || (grades && grades.join() !== nextGrades.join())) throw Error('Wrong STOP assessment in '+locale)
+        grades = nextGrades
+        await click('review')
+        await event.getByRole('button',{name:new RegExp(copy.fault)}).evaluate(node => node.click())
+        const tick = Number(await page.locator('#timeline').inputValue())
+        if (!tick || (recordedTick !== undefined && recordedTick !== tick)) throw Error('STOP replay position changed with language')
+        recordedTick = tick
+        await click('primary')
+      }
+      await page.locator('#lesson-language').selectOption(language)
+    }
     const tasks = ['empty','right','pedestrian','van','turn','yield','stop','roundabout']
     for (const task of tasks) {
       await ready('primary')
+      if (task === 'stop') await checkMissedStop()
       await page.evaluate(({task, copy, language}) => {
         const get = id => document.getElementById(id)
         const keys = new Set(), seen = new Set()
@@ -82,9 +120,13 @@ async root => {
         if (seen.size !== required.length || get('review').hidden || get('continue-lesson').hidden)
           throw Error(task+' '+[...seen].join(',')+' '+get('title').textContent+' '+get('feedback-body').textContent)
       }, {task,copy,language})
+      if (['empty','right','yield','stop'].includes(task)) {
+        const body = page.locator('#feedback-body')
+        if (!(await body.textContent()).includes(feedback[language][task]) || await page.locator('#feedback').getAttribute('lang') !== language) throw Error('Wrong feedback for '+task)
+      }
       await click('continue-lesson')
     }
     if (await page.locator('#lesson').inputValue() !== '9') throw Error('Residential lessons did not advance to lesson 9')
-    return {language, completed:tasks}
+    return {language, completed:tasks, missedStopReplay:true}
   } finally { await ctx.close() }
 }

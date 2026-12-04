@@ -1,4 +1,4 @@
-import { lawReviewLabel, trafficAct } from '../content/law-reviews'
+import { lawReviewLabel, sectionLabel, trafficActEditions } from '../content/law-reviews'
 import type { RatedEvent } from '../learning/assessment'
 import { assessmentText } from '../content/assessment-translations'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -7,15 +7,18 @@ export function ruleDetail(event:RatedEvent, language: LessonLanguage = 'fi') {
   const copy = assessmentText[language]
   const detail=document.createElement('p')
   detail.textContent=copy.severity[event.severity]+' · '+copy.areas[event.area]+'. '+event.tip+' '
+  const section = event.section === assessmentText.fi.goal ? copy.goal : sectionLabel(event.section, language)
   if (event.lawCheckedOn) {
+    const act = trafficActEditions[language]
     const link=document.createElement('a'), date=document.createElement('time')
-    link.href=trafficAct.url
+    link.href=act.url
+    link.hreflang=act.language
     link.target='_blank'
     link.rel='noopener'
-    link.textContent=trafficAct.title+', '+event.section
+    link.textContent=act.title+', '+section
     date.dateTime=event.lawCheckedOn
-    date.textContent=lawReviewLabel(event.lawCheckedOn)
+    date.textContent=lawReviewLabel(event.lawCheckedOn, language)
     detail.append(link,' · ',date)
-  } else detail.append('('+(event.section === assessmentText.fi.goal ? copy.goal : event.section)+')')
+  } else detail.append('('+section+')')
   return detail
 }

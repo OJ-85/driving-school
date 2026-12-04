@@ -1,4 +1,5 @@
 import { preferenceKeys } from '../controls/storage-keys'
+import { hasTranslatedAssessment } from '../content/assessment-translations'
 import { lessonOverview, type LessonLanguage } from '../content/lesson-translations'
 import { lessons } from '../learning/lessons'
 import { eventsFor, type RatedEvent } from '../learning/assessment'
@@ -78,9 +79,11 @@ export function createInstructor() {
         heading = (language === 'sv' ? 'Lärare · Lektion ' : 'Instructor · Lesson ') + lessonNumber
         panel.lang = language
       }
-    } else if (language !== 'fi' && cue === 'course-reverse') {
-      heading = language === 'sv' ? 'Lärare · Backning utan kontroll' : 'Instructor · Reversing without checking'
-      tip = language === 'sv' ? 'Kontrollera spegeln och se över axeln innan bilen börjar backa.' : 'Check a mirror and look over your shoulder before the car moves backwards.'
+    } else if (language !== 'fi' && next && practice && hasTranslatedAssessment(lessonNumber)) {
+      // Keep the Finnish event for recorded audio, and caption the same event in the lesson language.
+      const translated = eventsFor(practice, language)[events.indexOf(next)]
+      heading = (language === 'sv' ? 'Lärare · ' : 'Instructor · ') + translated.title
+      tip = translated.tip
       panel.lang = language
     }
     if (tip) {
