@@ -190,7 +190,10 @@ const renderSignLanguage = createSignLibrary(path.preferredLanguage)
 const renderOfflineSettings = createOfflineSettings(path.preferredLanguage)
 const renderDataControls = setupDataControls(path.preferredLanguage)
 const renderLessonSync = import.meta.env.VITE_LESSON_SYNC === '1' && window.isSecureContext
-  ? setupLessonSync(path.preferredLanguage, path.acceptSyncedTasks) : undefined
+  ? setupLessonSync(path.preferredLanguage, (lessons, completedClips) => {
+    path.acceptSyncedTasks(lessons)
+    clips.acceptSyncedClips(completedClips)
+  }) : undefined
 const settingsLanguage = el('settings-language') as HTMLSelectElement
 const lessonLanguage = el('lesson-language') as HTMLSelectElement
 settingsLanguage.addEventListener('change', () => {

@@ -42,6 +42,10 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     }
     el('clip-progress').textContent = copy().progress + ' · ' + count + '/' + hazardClips.length
   }
+  function acceptSyncedClips(keys: Iterable<string>) {
+    for (const key of keys) passed.add(key)
+    progress()
+  }
   select.replaceChildren(...hazardClips.map(clip => new Option(clip.title,clip.id)))
   function buttons() {
     const running = phase === 'playing' || phase === 'paused'
@@ -93,10 +97,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     el('drive-panel').hidden = true
     document.body.classList.add('clips-open')
     progress()
-    void readProgress().then(stored => {
-      for (const key of stored) passed.add(key)
-      progress()
-    }).catch(() => { el('clip-storage').hidden = false })
+    void readProgress().then(acceptSyncedClips).catch(() => { el('clip-storage').hidden = false })
     void load()
     select.focus()
   })
@@ -200,7 +201,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   }
   setLanguage()
   return {
-    setLanguage,
+    setLanguage, acceptSyncedClips,
     get active() { return !panel.hidden },
     get running() { return phase === 'playing' || phase === 'paused' },
     get frame() { return frames[Math.floor(position)] },
