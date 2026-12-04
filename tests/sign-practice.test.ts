@@ -13,8 +13,8 @@ describe('traffic sign recognition',() => {
       expect(signReference(id)).not.toContain('undefined')
     }
   })
-  it.each(['sv','en'] as const)('describes each warning and restriction sign distinctly in %s', language => {
-    for (const group of ['A', 'C']) {
+  it.each(['sv','en'] as const)('describes each translated sign distinctly within its group in %s', language => {
+    for (const group of ['A', 'B', 'C', 'D']) {
       const ids = signIds.filter(id => id.startsWith(group))
       const descriptions = new Set<string>()
       for (const id of ids) {

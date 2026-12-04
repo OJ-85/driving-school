@@ -3,6 +3,10 @@ import translations from './traffic-sign-translations.json'
 import type { LessonLanguage } from './lesson-translations'
 
 export type SignId = keyof typeof names
+export type TranslatedSignGroup<Group extends keyof typeof signGroups> = Record<
+  Extract<SignId, `${Group}${string}`>,
+  Record<Exclude<LessonLanguage, 'fi'>, readonly [alt: string, explanation: string]>
+>
 export const signNames = names
 export function signName(id: SignId, language: LessonLanguage) {
   return language === 'fi' ? names[id] : translations[id][language]

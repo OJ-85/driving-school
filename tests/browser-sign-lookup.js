@@ -44,6 +44,13 @@ async root => {
     const stripes = {fi:'kaksi punaista vinoraitaa', sv:'två röda snedstreck', en:'two diagonal red stripes'}
     const middle = {fi:'keskimmäinen', sv:'mellersta', en:'middle'}
     await studyCard('A', 'A28.2', 'A28.2', stripes[language], middle[language])
+    const bikeLeft = {fi:'Polkupyörä on vasemmalla', sv:'En cykel syns till vänster', en:'A bicycle is on the left'}
+    const cyclePathLeft = {fi:'pyöräilylle on varattu vasen', sv:'cykelbanan till vänster', en:'cycle path is on the left'}
+    await studyCard('D', 'D7.1', 'D7.1', bikeLeft[language], cyclePathLeft[language])
+    const minimum = {fi:'Aja vähintään 70 km/h', sv:'Kör minst 70 km/h', en:'Drive at least 70 km/h'}
+    const end = {fi:'70 km/h:n vähimmäisnopeus päättyy', sv:'upphör minimihastigheten på 70 km/h', en:'minimum speed of 70 km/h ends'}
+    await studyCard('D', 'D10 70', 'D10_3', '70', minimum[language])
+    await studyCard('D', 'D11 70', 'D11_3', '70', end[language])
     const strokes = {fi:'kaksi valkoista pystyviivaa', sv:'två vita lodräta streck', en:'two vertical white strokes'}
     const even = {fi:'Parillisena päivänä', sv:'jämna datum', en:'even-numbered dates'}
     await studyCard('C', 'C44.2', 'C44.2', strokes[language], even[language])
