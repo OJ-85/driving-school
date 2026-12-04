@@ -24,7 +24,9 @@ const similar: SignId[][] = [
   ['A15','E1','A16','A17'], ['A24','D2','A21'], ['B1','B2'], ['B3','B4','A5'],
   ['B5','B6','B7'], ['C1','C2','C17'], ['C18','C19','C20','D1.1'],
   ['C32_2','C32_3','C32_4','C32_5','C34'], ['C37','C38','E2'], ['E6','E7'],
-  ['D1.1','D3.1','D2'], ['D4','D5','D6'], ['E22','E23','E24','E25'],
+  ['D1.1','D1.2','D1.3','D1.4','D1.5','D1.6','D1.7','D1.8','D1.9'],
+  ['D3.1','D3.2','D3.3','D2'], ['D4','D5','D6','D7.1','D7.2'],
+  ['C32_5','D10','D11'], ['D10_2','D11_2','D10_3','D11_3','D10_4','D11_4'], ['E22','E23','E24','E25'],
   ['H23.1','H23.2','A18','B7'],
   ['E9.1','E10.1','E6','E7'],
 ]
@@ -41,8 +43,14 @@ export function signRound(pool: SignId[], passed: ReadonlySet<string>, random = 
   return questions.map(id => {
     const near = similar.flatMap(group => group.includes(id) ? group : [])
     const category = signIds.filter(other => other[0] === id[0])
-    const candidates = new Set([...shuffled(near,random),...shuffled(category,random),...shuffled(signIds,random)])
-    candidates.delete(id)
-    return {id,choices:shuffled([id,...[...candidates].slice(0,3)],random)}
+    const choices = [id], labels = new Set([answerLabel(id)])
+    for (const other of [...shuffled(near,random),...shuffled(category,random),...shuffled(signIds,random)]) {
+      const label = answerLabel(other)
+      if (labels.has(label)) continue
+      choices.push(other)
+      labels.add(label)
+      if (choices.length === 4) break
+    }
+    return {id,choices:shuffled(choices,random)}
   })
 }

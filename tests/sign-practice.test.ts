@@ -3,9 +3,8 @@ import { answerLabel, signCards, signIds, signPassKey, signReference, signRound 
 import { signGroups, type SignId } from '../src/content/traffic-signs'
 
 describe('traffic sign recognition',() => {
-  it('covers the entire library with visual descriptions, distinct answers and sign-specific sources',() => {
+  it('covers the entire library with visual descriptions and sign-specific sources',() => {
     expect(Object.keys(signCards).sort()).toEqual([...signIds].sort())
-    expect(new Set(signIds.map(answerLabel)).size).toBe(signIds.length)
     for (const id of signIds) {
       expect(signCards[id].alt.length).toBeGreaterThan(20)
       expect(signCards[id].explanation.length).toBeGreaterThan(20)
@@ -30,8 +29,19 @@ describe('traffic sign recognition',() => {
         expect(pool).toContain(q.id)
         expect(q.choices).toContain(q.id)
         expect(q.choices.length).toBe(4)
-        expect(new Set(q.choices).size).toBe(4)
+        expect(new Set(q.choices.map(answerLabel)).size).toBe(4)
       }
+    }
+  })
+  it('keeps equivalent arrows as separate practice cards with a single correct meaning',() => {
+    const arrows: SignId[] = ['D1.1','D1.4','D1.2','D1.5']
+    const round = signRound(arrows,new Set(),() => 0)
+    expect(round.map(q => q.id).sort()).toEqual([...arrows].sort())
+    expect(answerLabel('D1.1')).toBe(answerLabel('D1.4'))
+    expect(answerLabel('D1.2')).toBe(answerLabel('D1.5'))
+    for (const q of round) {
+      expect(q.choices).toContain(q.id)
+      expect(new Set(q.choices.map(answerLabel)).size).toBe(4)
     }
   })
   it('retains individual speed limits and generates a new question for a missed sign alone',() => {
