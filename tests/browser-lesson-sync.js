@@ -26,6 +26,7 @@ async root => {
         const db = req.result, tx = db.transaction('passed-tasks','readwrite')
         const tasks = tx.objectStore('passed-tasks')
         tasks.put(true,'1/course-inspection')
+        tasks.put(true,'riskiklippi/koulukatu-1')
         tasks.put(true,'teoria/private-device-mark')
         tx.oncomplete = () => { db.close(); resolve() }
         tx.onabort = () => reject(tx.error)
@@ -39,11 +40,19 @@ async root => {
     await first.locator('#sync-reveal').click()
     const token = await first.locator('#sync-code').inputValue()
     assert(token.length===32,'Missing account code')
-    await sync(first,'1')
+    const endpoint = '**/api/lesson-sync/merge'
+    await first.route(endpoint,route => route.fulfill({json:{keys:['1/course-inspection']}}))
+    await sync(first,'This server supports lessons only')
+    await first.unroute(endpoint)
+    await sync(first,'Lesson marks synced: 1. Completed hazard clips synced: 1')
     await open(second,'sv')
     await second.locator('#sync-code').fill(token)
-    await sync(second,'1')
+    await sync(second,'Lektionsmarkeringar 1, avklarade riskklipp 1')
     await close(second)
+    await second.locator('#open-clips').click()
+    await second.locator('#clip-progress').filter({hasText:'1/50'}).waitFor()
+    assert((await second.locator('#clip-select option[value="koulukatu-1"]').textContent()).includes(' · '),'Completed clip missing from training menu')
+    await second.locator('#clip-leave').click()
     await second.locator('#guided-mode').click()
     assert(await second.locator('#lesson').inputValue()==='2','Synced completion did not unlock lesson 2')
     await second.locator('#lesson-skip summary').click()
@@ -53,8 +62,8 @@ async root => {
     await b.setOffline(true)
     await sync(second,'Synkronointi epäonnistui')
     await b.setOffline(false)
-    await sync(second,'2')
-    await sync(first,'2')
+    await sync(second,'Oppituntimerkintöjä 2, suoritettuja riskiklippejä 1')
+    await sync(first,'Lesson marks synced: 2. Completed hazard clips synced: 1')
     await close(first)
     await first.locator('#guided-mode').click()
     assert(await first.locator('#lesson').inputValue()==='3','Skipped lesson did not transfer back')
@@ -69,7 +78,7 @@ async root => {
         keys.onsuccess=()=>{db.close();resolve(keys.result)}
       }
     }))
-    assert(keys.length===2 && keys.includes('1/course-inspection') && keys.includes('ohitettu/2'),'Unrelated data crossed devices')
+    assert(keys.length===3 && keys.includes('1/course-inspection') && keys.includes('ohitettu/2') && keys.includes('riskiklippi/koulukatu-1'),'Incorrect progress after reload')
     await second.locator('#sync-code').fill(token)
     second.once('dialog',dialog=>dialog.accept())
     await second.locator('#sync-delete').click()
@@ -78,6 +87,6 @@ async root => {
     await sync(first,'could not be found')
     await close(first)
     assert(await first.locator('#lesson').inputValue()==='3','Cloud deletion changed local progress')
-    return {devices:2, completed:1, skipped:1, offlineRetry:true, unrelatedDataTransferred:false, deletionVerified:true}
+    return {devices:2, completed:1, skipped:1, completedClips:1, lessonsOnlyServer:true, offlineRetry:true, unrelatedDataTransferred:false, deletionVerified:true}
   } finally { await Promise.all([a.close(),b.close()]) }
 }

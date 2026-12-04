@@ -1,10 +1,8 @@
-import catalog from '../content/hazard-clips.json'
+import type { HazardClip } from './hazard-catalog'
 import { reconstruct, supportedReplayVersion, type Recording } from '../sim/replay'
 import { checkedInput } from '../sim/drive-input'
 
-export type HazardClip = typeof catalog[number]
-export const hazardClips = catalog
-export const clipPassKey = (clip: HazardClip) => 'riskiklippi/' + clip.id
+export { hazardClips, clipPassKey, type HazardClip } from './hazard-catalog'
 
 // Cue points are authored on the source drive's 60 Hz clock, including any trimmed lead-in.
 export function clipFrames(clip: HazardClip) {

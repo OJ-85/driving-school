@@ -1,17 +1,23 @@
 import type { LessonLanguage } from '../content/lesson-translations'
 import { lessonSyncText } from '../content/lesson-sync-text'
 import { lessonCompletionKeys } from '../learning/lessons'
+import { clipCompletionKeys } from '../learning/hazard-catalog'
 import { readProgress, savePassedTasks } from '../learning/progress'
 
 type Notice = 'created' | 'done' | 'deleted' | 'invalid' | 'failed' | 'local'
 
-export function setupLessonSync(language: () => LessonLanguage, accept: (keys: string[]) => void) {
+function knownMarks(marks: unknown, allowed: ReadonlySet<string>): string[] {
+  if (!Array.isArray(marks) || marks.some(key => typeof key !== 'string')) throw Error()
+  return marks.filter(key => allowed.has(key))
+}
+
+export function setupLessonSync(language: () => LessonLanguage, accept: (lessons: string[], clips: string[]) => void) {
   const panel = document.getElementById('lesson-sync') as HTMLDetailsElement
   const code = document.getElementById('sync-code') as HTMLInputElement
   const button = (id: string) => document.getElementById(id) as HTMLButtonElement
   const create = button('sync-create'), merge = button('sync-merge'), remove = button('sync-delete'), reveal = button('sync-reveal')
   const status = document.getElementById('sync-status')!
-  let busy = false, count = 0, notice: Notice | undefined
+  let busy = false, lessonCount = 0, clipCount: number | undefined, notice: Notice | undefined
   panel.hidden = false
 
   function controls() {
@@ -29,7 +35,9 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (keys: s
       const label = copy[node.dataset.sync as keyof typeof copy]
       if (typeof label === 'string') node.textContent = label
     }
-    status.textContent = notice === 'done' ? copy.done(count) : notice ? copy[notice] : ''
+    status.textContent = notice === 'done'
+      ? clipCount === undefined ? copy.lessonsOnly(lessonCount) : copy.done(lessonCount,clipCount)
+      : notice ? copy[notice] : ''
     controls()
   }
   code.addEventListener('input', () => { notice = undefined; render() })
@@ -57,10 +65,14 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (keys: s
       if (action !== 'create') headers.set('Authorization','Bearer '+token)
       if (action !== 'delete') headers.set('Content-Type','application/json')
       const resource = {create:'accounts', merge:'merge', delete:'account'}[action]
-      const keys = action === 'merge' ? [...await readProgress()].filter(key => lessonCompletionKeys.has(key)) : []
+      const progress = action === 'merge' ? [...await readProgress()] : []
+      const payload = action === 'merge' ? {
+        keys: progress.filter(key => lessonCompletionKeys.has(key)),
+        clips: progress.filter(key => clipCompletionKeys.has(key)),
+      } : {}
       const response = await fetch('/api/lesson-sync/'+resource, {
         method:action === 'delete' ? 'DELETE' : 'POST', headers,
-        body:action === 'delete' ? undefined : JSON.stringify(action === 'merge' ? {keys} : {}),
+        body:action === 'delete' ? undefined : JSON.stringify(payload),
         credentials:'omit', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(15000),
       })
       if (response.status === 401) { notice = 'invalid'; return }
@@ -77,12 +89,13 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (keys: s
         code.focus()
       } else {
         const result = await response.json()
-        if (!Array.isArray(result.keys) || result.keys.some((key: unknown) => typeof key !== 'string')) throw Error()
-        const merged: string[] = result.keys.filter((key: string) => lessonCompletionKeys.has(key))
+        const lessons = knownMarks(result.keys,lessonCompletionKeys)
+        const clips = result.clips === undefined ? [] : knownMarks(result.clips,clipCompletionKeys)
         received = true
-        await savePassedTasks(merged)
-        accept(merged)
-        count = merged.length
+        await savePassedTasks([...lessons,...clips])
+        accept(lessons,clips)
+        lessonCount = lessons.length
+        clipCount = result.clips === undefined ? undefined : clips.length
         notice = 'done'
       }
     } catch { notice = received ? 'local' : 'failed' }

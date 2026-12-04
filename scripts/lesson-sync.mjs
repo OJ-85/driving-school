@@ -7,6 +7,8 @@ import { DatabaseSync } from 'node:sqlite'
 import { pathToFileURL } from 'node:url'
 import { lessonCompletionKeys } from '../src/learning/lessons.ts'
 
+import { clipCompletionKeys } from '../src/learning/hazard-catalog.ts'
+
 const prefix = '/api/lesson-sync/'
 const maxBytes = 16 * 1024
 
@@ -32,6 +34,10 @@ async function readJson(request) {
 }
 
 const digest = code => createHash('sha256').update(code).digest('hex')
+
+function validMarks(marks, allowed) {
+  return Array.isArray(marks) && marks.length <= allowed.size && marks.every(key => allowed.has(key))
+}
 
 export function createLessonSyncServer(filename) {
   const db = new DatabaseSync(filename)
@@ -68,20 +74,22 @@ export function createLessonSyncServer(filename) {
         response.writeHead(201).end(JSON.stringify({code}))
       } else if (request.method === 'POST' && request.url === prefix+'merge') {
         const input = await readJson(request)
-        if (!Array.isArray(input?.keys) || input.keys.length > lessonCompletionKeys.size ||
-            input.keys.some(key => !lessonCompletionKeys.has(key))) throw new RequestError(400)
-        let keys
+        if (!validMarks(input?.keys, lessonCompletionKeys) ||
+            (input.clips !== undefined && !validMarks(input.clips, clipCompletionKeys))) throw new RequestError(400)
+        let marks
         db.exec('BEGIN IMMEDIATE')
         try {
           const id = account(request)
-          for (const key of input.keys) add.run(id,key)
-          keys = list.all(id).map(row => row.task)
+          for (const key of [...input.keys, ...(input.clips ?? [])]) add.run(id,key)
+          marks = list.all(id).map(row => row.task)
           db.exec('COMMIT')
         } catch (error) {
           db.exec('ROLLBACK')
           throw error
         }
-        response.end(JSON.stringify({keys}))
+        const result = { keys: marks.filter(key => lessonCompletionKeys.has(key)) }
+        if (input.clips !== undefined) result.clips = marks.filter(key => clipCompletionKeys.has(key))
+        response.end(JSON.stringify(result))
       } else if (request.method === 'DELETE' && request.url === prefix+'account') {
         remove.run(account(request))
         response.writeHead(204).end()
