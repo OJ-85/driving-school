@@ -18,7 +18,7 @@ import { overheadTrafficPictures } from '../src/content/theory-overhead-pictures
 import { scooterPictures } from '../src/content/theory-scooter-pictures'
 import { inspectionPictures } from '../src/content/theory-inspection-pictures'
 import { assignedChecks } from '../src/sim/technical-inspection'
-import { theoryPictureUrl } from '../src/content/theory-pictures'
+import { theoryPictureUrl } from '../src/content/theory-picture-assets'
 import reviewRegister from '../src/content/finlex-reviews.json'
 import { stoppingDistances, stoppingDistanceSource } from '../src/content/braking-surfaces'
 import { hazardClips } from '../src/learning/hazard-clips'

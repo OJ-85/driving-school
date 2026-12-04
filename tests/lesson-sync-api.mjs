@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { lessons, taskKey, skipKey } from '../src/learning/lessons.ts'
 import { createLessonSyncServer } from '../scripts/lesson-sync.mjs'
+import { theoryIds } from '../src/learning/theory-sync.ts'
 
 test('two devices merge lesson progress, including concurrent and retried requests, across a restart', async t => {
   const dir = await mkdtemp(join(tmpdir(),'ajovuoro-sync-'))
@@ -51,13 +52,34 @@ test('two devices merge lesson progress, including concurrent and retried reques
   assert.equal((await merge(code,[skipKey(lessons[2])],['riskiklippi/unknown'])).status,400)
   assert.equal((await merge(code,[],[first])).status,400)
   assert.equal((await merge(code,[clip])).status,400)
+  const theory = (account,cards,keys=[]) => send('merge-theory','POST',account,{keys,clips:[],theory:cards})
+  const due = {id:'turvavali',passed:false,updated:1,step:2,dueDay:20000}
+  const graduated = {...due,passed:true,updated:2,step:null,dueDay:0}
+  const lapse = {...due,passed:false,updated:3,step:0,dueDay:20010}
+  const older = {...due,updated:0,dueDay:19000}
+  const recent = {...older,step:0,dueDay:19100}
+  await theory(code,[recent])
+  assert.deepEqual((await (await theory(code,[older])).json()).theory,[recent])
+  assert.equal((await theory(code,[due])).status,200)
+  const concurrent = await Promise.all([theory(code,[graduated]),theory(code,[due])])
+  assert.ok(concurrent.every(response => response.status === 200))
+  assert.deepEqual((await (await theory(code,[due])).json()).theory,[graduated])
+  assert.deepEqual((await (await theory(code,[lapse])).json()).theory,[{...lapse,passed:true}])
+  for (const bad of [{...due,id:'unknown'},{...due,step:3},{...due,updated:-1},{...due,dueDay:0.5}]) {
+    assert.equal((await theory(code,[bad],[skipKey(lessons[2])])).status,400)
+  }
+  assert.equal((await theory(code,[due,due])).status,400)
+  const all = [...theoryIds].map(id => ({...due,id}))
+  assert.equal((await (await theory(other,all)).json()).theory.length,all.length)
   await stop()
   await start()
+  assert.deepEqual((await (await theory(code,[])).json()).theory,[{...lapse,passed:true}])
   const keys = [first,second].sort()
   assert.deepEqual(await (await merge(code,[])).json(),{keys})
   assert.deepEqual(await (await merge(code,[],[])).json(),{keys,clips:[clip,another].sort()})
   assert.deepEqual(await (await merge(other,[],[])).json(),{keys:[],clips:[]})
   assert.equal((await send('account','DELETE',code)).status,204)
   assert.equal((await merge(code,[first])).status,401)
+  assert.equal((await theory(code,[])).status,401)
   assert.equal((await merge(other,[second])).status,200)
 })

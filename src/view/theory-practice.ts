@@ -1,5 +1,5 @@
 import { localizedTheoryQuestion, theoryBank, theoryCitation, type TheoryQuestion } from '../content/theory'
-import { theoryPictureUrl } from '../content/theory-pictures'
+import { theoryPictureUrl } from '../content/theory-picture-assets'
 import { clipFrames, hazardClips } from '../learning/hazard-clips'
 import { theoryPracticeText } from '../content/theory-practice-text'
 import { theoryExamText } from '../content/theory-exam-text'

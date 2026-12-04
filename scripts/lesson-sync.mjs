@@ -9,8 +9,9 @@ import { lessonCompletionKeys } from '../src/learning/lessons.ts'
 
 import { clipCompletionKeys } from '../src/learning/hazard-catalog.ts'
 
+import { mergeTheoryCard, validTheoryCards } from '../src/learning/theory-sync.ts'
+
 const prefix = '/api/lesson-sync/'
-const maxBytes = 16 * 1024
 
 class RequestError extends Error {
   constructor(status) {
@@ -19,7 +20,7 @@ class RequestError extends Error {
   }
 }
 
-async function readJson(request) {
+async function readJson(request, maxBytes = 16 * 1024) {
   if (request.headers['content-type']?.split(';')[0].trim() !== 'application/json') throw new RequestError(415)
   const chunks = []
   let length = 0
@@ -48,12 +49,32 @@ export function createLessonSyncServer(filename) {
     CREATE TABLE IF NOT EXISTS completions (
       account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
       task TEXT NOT NULL, PRIMARY KEY(account, task)
+    );
+    CREATE TABLE IF NOT EXISTS theory_progress (
+      account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+      question TEXT NOT NULL, card TEXT NOT NULL, PRIMARY KEY(account, question)
     );`)
   const create = db.prepare('INSERT INTO accounts(id) VALUES (?)')
   const find = db.prepare('SELECT id FROM accounts WHERE id=?')
   const remove = db.prepare('DELETE FROM accounts WHERE id=?')
   const add = db.prepare('INSERT INTO completions(account,task) VALUES (?,?) ON CONFLICT DO NOTHING')
   const list = db.prepare('SELECT task FROM completions WHERE account=? ORDER BY task')
+  const listCards = db.prepare('SELECT card FROM theory_progress WHERE account=? ORDER BY question')
+  const putCard = db.prepare('INSERT INTO theory_progress VALUES (?,?,?) ON CONFLICT(account,question) DO UPDATE SET card=excluded.card')
+  function syncCards(id, incoming) {
+    const cards = new Map(listCards.all(id).map(row => {
+      const card = JSON.parse(row.card)
+      return [card.id,card]
+    }))
+    for (const card of incoming) {
+      const prior = cards.get(card.id), merged = mergeTheoryCard(prior,card)
+      if (prior && prior.passed === merged.passed && prior.updated === merged.updated &&
+          prior.step === merged.step && prior.dueDay === merged.dueDay) continue
+      putCard.run(id,card.id,JSON.stringify(merged))
+      cards.set(card.id,merged)
+    }
+    return [...cards.values()]
+  }
   function account(request) {
     const code = /^Bearer ([A-Za-z0-9_-]{32})$/.exec(request.headers.authorization ?? '')?.[1]
     if (!code) throw new RequestError(401)
@@ -72,16 +93,19 @@ export function createLessonSyncServer(filename) {
         const code = randomBytes(24).toString('base64url')
         create.run(digest(code))
         response.writeHead(201).end(JSON.stringify({code}))
-      } else if (request.method === 'POST' && request.url === prefix+'merge') {
-        const input = await readJson(request)
+      } else if (request.method === 'POST' && [prefix+'merge',prefix+'merge-theory'].includes(request.url)) {
+        const withTheory = request.url === prefix+'merge-theory'
+        const input = await readJson(request,withTheory ? 256 * 1024 : undefined)
         if (!validMarks(input?.keys, lessonCompletionKeys) ||
-            (input.clips !== undefined && !validMarks(input.clips, clipCompletionKeys))) throw new RequestError(400)
-        let marks
+            (input.clips !== undefined && !validMarks(input.clips, clipCompletionKeys)) ||
+            (withTheory && !validTheoryCards(input.theory))) throw new RequestError(400)
+        let marks, theory
         db.exec('BEGIN IMMEDIATE')
         try {
           const id = account(request)
           for (const key of [...input.keys, ...(input.clips ?? [])]) add.run(id,key)
           marks = list.all(id).map(row => row.task)
+          if (withTheory) theory = syncCards(id,input.theory)
           db.exec('COMMIT')
         } catch (error) {
           db.exec('ROLLBACK')
@@ -89,6 +113,7 @@ export function createLessonSyncServer(filename) {
         }
         const result = { keys: marks.filter(key => lessonCompletionKeys.has(key)) }
         if (input.clips !== undefined) result.clips = marks.filter(key => clipCompletionKeys.has(key))
+        if (withTheory) result.theory = theory
         response.end(JSON.stringify(result))
       } else if (request.method === 'DELETE' && request.url === prefix+'account') {
         remove.run(account(request))

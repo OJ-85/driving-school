@@ -4,7 +4,7 @@ import { courseFile, readCourseScenarios } from '../src/content/course-scenarios
 import { eventsFor } from '../src/learning/assessment'
 import { ruttedBendPictures } from '../src/content/theory-rutted-bend-pictures'
 import { localizedTheoryQuestion } from '../src/content/theory'
-import { theoryPictureUrl } from '../src/content/theory-pictures'
+import { theoryPictureUrl } from '../src/content/theory-picture-assets'
 import { packReplay, unpackReplay } from '../src/learning/history'
 import { prepareCollisions } from '../src/sim/collisions'
 import { cornerContact, rutContact } from '../src/sim/corner-course'
