@@ -18,14 +18,16 @@ async root => {
     page.on('pageerror',err => errors.push(err.message))
     page.on('console',msg => { if (/shader error|VALIDATE_STATUS/i.test(msg.text())) errors.push(msg.text()) })
     await page.goto(root.url())
-    const pick = page.getByLabel('Valitse harjoitus')
+    const language = await root.evaluate(() => new URL(location.href).searchParams.get('checkLanguage') || 'fi')
+    const labels = {fi:['Pyyhkimet päällä','Pyyhkimet pois'],sv:['Torkare på','Torkare av'],en:['Wipers on','Wipers off']}[language]
+    const pick = page.locator('#exercise')
     const frames = count => page.evaluate(count => window.rainFrames(count), count)
     const click = id => page.locator('#'+id).evaluate(button => button.click())
     const start = async () => {
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
       await click('primary')
       await frames(1)
-      await page.getByRole('group',{name:'Ohjaamon peilit'}).waitFor()
+      await page.locator('#mirrors').waitFor()
     }
     const scene = async () => {
       const area = await page.locator('.viewport > canvas').boundingBox()
@@ -33,12 +35,19 @@ async root => {
         width:Math.round(area.width*0.22),height:Math.round(area.height*0.35)}})
     }
     const status = () => page.locator('#wiper-state').innerText()
+    await page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
+    await click('open-settings')
+    await page.locator('#settings-language').evaluate((select,value)=>{
+      select.value=value
+      select.dispatchEvent(new Event('change',{bubbles:true}))
+    },language)
+    await page.locator('#settings form[method="dialog"] button').evaluate(b=>b.click())
     await pick.selectOption('koivula-rain-yield')
     if (!(await page.locator('#conditions').innerText()).includes('vesisade')) throw Error('Dry junction briefing')
     await start()
     await page.keyboard.press('v')
     await frames(2)
-    if (await status() !== 'Pyyhkimet päällä') throw Error('Junction wipers did not start')
+    if (await status() !== labels[0] || await page.locator('#wiper-state').getAttribute('lang')!==language) throw Error('Wrong junction wiper state or language')
     await page.reload()
     await pick.selectOption('course-braking-wet')
     let baseline, swept
@@ -48,7 +57,7 @@ async root => {
       await frames(32)
       if (active) await page.keyboard.press('v')
       await frames(1)
-      if (await status() !== 'Pyyhkimet pois') throw Error('Switch-off was lost')
+      if (await status() !== labels[1]) throw Error('Switch-off was lost')
       if (active) swept = await scene()
       else baseline = await scene()
       await page.keyboard.down('ArrowDown')
@@ -64,12 +73,15 @@ async root => {
       const off = log.locator('option').filter({hasText:'Pyyhkimet pois'})
       if (await log.locator('option').filter({hasText:'Pyyhkimet päälle'}).count() !== 1) throw Error('Missing start: '+await page.locator('#observations').innerHTML()+'; screen: '+await page.locator('#stage').innerText())
       await log.selectOption(await off.getAttribute('value'))
-      if (await page.locator('#camera').textContent() === 'Vaihda ohjaamoon') await click('camera')
       await frames(1)
+      if (await page.locator('#mirrors').isHidden()) await click('camera')
+      await frames(1)
+      if (await status() !== labels[1] || await page.locator('#wiper-state').getAttribute('lang')!==language) throw Error('Wrong replay wiper state or language')
       if (!(await scene()).equals(swept)) throw Error('Replay windshield differs from the original')
     }
     await verify()
     await page.reload()
+    await page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
     await click('open-history')
     await page.locator('#history-replay').waitFor()
     await click('history-replay')

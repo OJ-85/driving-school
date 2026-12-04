@@ -82,6 +82,7 @@ async root => {
           await page.evaluate(ticks=>window.advanceCapture(ticks),delayTicks)
           async function capture(moment){
             if (await page.locator('#brake-distances').getAttribute('lang') !== language) throw Error('Wrong braking instrument language: '+name)
+            if (surface === 'wet' && await page.locator('#wiper-state').innerText() !== {fi:'Pyyhkimet pois',sv:'Torkare av',en:'Wipers off'}[language]) throw Error('Wrong wet-track wiper display: '+name)
             await saveFrame(name,moment)
             const values=await page.locator('#before-brake,#after-brake,#speed').allTextContents()
             readings.push(compareDelay ? [surface,delayTicks,moment,...values] : [surface,entry,moment,...values])

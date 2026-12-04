@@ -15,7 +15,13 @@ async root => {
     const ready = () => page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
     const frames = (n,ticks=8) => page.evaluate(([n,ticks])=>{for(let i=0;i<n;i++) window.advance(ticks)},[n,ticks])
     const click = id => page.locator('#'+id).evaluate(el=>el.click())
-    const button = page.getByRole('button',{name:'Huurteenpoisto',exact:true})
+    const language = await root.evaluate(() => new URL(location.href).searchParams.get('checkLanguage') || 'fi')
+    const labels = {
+      fi:['Huurteenpoisto','Lasit huurussa','Tien reunat näkyvät','Lasit kirkkaat'],
+      sv:['Avimning','Rutorna är immiga','Vägkanterna syns','Rutorna är klara'],
+      en:['Demister','Windows misted','Road edges visible','Windows clear'],
+    }[language]
+    const button = page.getByRole('button',{name:labels[0],exact:true})
     const glass = page.locator('#glass-state')
     const sample = () => page.evaluate(() => {
       const timeline=document.getElementById('timeline')
@@ -35,8 +41,12 @@ async root => {
     await ready()
     await click('open-settings')
     await page.locator('#graphics-quality').selectOption('standard')
-    await page.getByRole('button',{name:'Sulje',exact:true}).evaluate(b=>b.click())
-    await page.getByLabel('Valitse harjoitus').selectOption('koivula-pedestrian-cold-start')
+    await page.locator('#settings-language').evaluate((select,value)=>{
+      select.value=value
+      select.dispatchEvent(new Event('change',{bubbles:true}))
+    },language)
+    await page.locator('#settings form[method="dialog"] button').evaluate(b=>b.click())
+    await page.locator('#exercise').selectOption('koivula-pedestrian-cold-start')
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await click('primary')
     await frames(2)
@@ -46,22 +56,28 @@ async root => {
       await page.keyboard.up('ArrowLeft')
       return contrast
     }
+    if (await glass.getAttribute('lang')!==language || await button.getAttribute('lang')!==language) throw Error('Wrong instrument language')
     const misted = await sample()
     const mistedSide = await sideContrast()
     await page.keyboard.press('u')
     await frames(15)
     await page.keyboard.press('Escape')
     await frames(48)
-    if (await glass.textContent()!=='Lasit huurussa' || !await button.isDisabled()) throw Error('Paused glass advanced')
+    if (await glass.textContent()!==labels[1] || !await button.isDisabled()) throw Error('Paused glass advanced')
     await page.getByRole('button',{name:'Jatka ajoa',exact:true}).evaluate(b=>b.click())
-    await frames(47)
+    await frames(20)
+    if (await glass.textContent()!==labels[2]) throw Error('Missing partial visibility reading')
+    await frames(27)
     const clear = await sample()
     const clearSide = await sideContrast()
     if (clearSide <= mistedSide*3) throw Error('Side window contrast: '+JSON.stringify({clearSide,mistedSide}))
-    if (clear <= misted*3 || await glass.textContent()!=='Lasit kirkkaat') throw Error('Driver contrast: '+JSON.stringify({clear,misted}))
+    if (clear <= misted*3 || await glass.textContent()!==labels[3]) throw Error('Driver contrast: '+JSON.stringify({clear,misted}))
     await button.evaluate(b=>b.click())
+    await frames(1,1)
+    const atSwitchOff = await glass.textContent()
+    if (atSwitchOff!==labels[2]) throw Error('Missing first moisture reading after switch-off')
     await frames(48)
-    if (await glass.textContent()!=='Lasit huurussa') throw Error('Glass did not mist again')
+    if (await glass.textContent()!==labels[1]) throw Error('Glass did not mist again')
     await page.keyboard.press('u')
     await frames(24)
     await page.keyboard.down('ArrowUp')
@@ -83,9 +99,11 @@ async root => {
       if (await page.locator('#camera').textContent()==='Vaihda ohjaamoon') await click('camera')
       await seek(off)
       if (!await button.isDisabled() || await button.getAttribute('aria-pressed')!=='false') throw Error('Wrong replay switch')
+      if (await glass.textContent()!==atSwitchOff) throw Error('Replay changed the switch-off reading')
       const clearReplay=await sample()
       await seek(on)
       if (await button.getAttribute('aria-pressed')!=='true') throw Error('Switch lost when rewinding')
+      if (await glass.textContent()!==labels[1]) throw Error('Wrong misted replay reading')
       const mistedReplay=await sample()
       if (clearReplay <= mistedReplay*3) throw Error('Rewind failed to restore mist: '+JSON.stringify({on,off,misted,clear,mistedReplay,clearReplay,glass:await glass.textContent(),camera:await page.locator('#camera').textContent()}))
       return {on,off,mistedReplay,clearReplay}
