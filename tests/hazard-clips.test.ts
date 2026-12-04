@@ -6,6 +6,7 @@ import { nightRoad } from '../src/sim/night-road'
 import { crossingRoad } from '../src/content/road-scenarios'
 import { childrenAt } from '../src/sim/school-zone'
 import { lightsAt, lineZ } from '../src/sim/intersection'
+import { ruralEntry } from '../src/sim/rural-entry'
 import { roadworks } from '../src/sim/roadworks'
 import { narrowStreet } from '../src/sim/narrow-street'
 import { ambulanceBody, ambulanceCleared } from '../src/sim/emergency-vehicle'
@@ -25,6 +26,30 @@ function cueFrames(id: string) {
 }
 
 describe('timed hazard recognition',() => {
+  it('marks the near-lane car reaching the side-road mouth while the right-turning driver waits',()=>{
+    const {before,at,end}=cueFrames('harjuntie-lahikaista')
+    if(before.world!=='rural-entry' || at.world!=='rural-entry' || end.world!=='rural-entry') throw Error('Expected rural junction')
+    const edge=-ruralEntry.map.sideHalfWidth
+    expect(before.traffic[0].x+2.2).toBeLessThan(edge)
+    expect(at.traffic[0].x+2.2).toBeGreaterThanOrEqual(edge)
+    expect([at.gaze,at.turn,at.speed,at.entered]).toEqual(['forward','right',0,false])
+    expect(end.establishedTick).toBeGreaterThan(at.tick)
+    expect(end.traffic[0].x).toBeGreaterThan(end.x)
+    expect(end.events).toEqual([])
+  })
+  it('shows the second approach after the near lane clears and tracks the far-lane conflict',()=>{
+    const clip=hazardClips.find(entry=>entry.id==='harjuntie-kauempi-kaista')!
+    const {before,at,end}=cueFrames(clip.id)
+    if(at.world!=='rural-entry' || end.world!=='rural-entry') throw Error('Expected rural junction')
+    expect([before.gaze,at.gaze,at.signal]).toEqual(['forward','right','left'])
+    expect(at.traffic[0].x-2.2).toBeGreaterThan(ruralEntry.map.sideHalfWidth)
+    expect(at.traffic[1].direction).toBe(-1)
+    expect(at.traffic[1].x).toBeGreaterThan(at.x)
+    const brake=clipFrames(clip).find(frame=>frame.world==='rural-entry' && frame.traffic[1].braking)
+    expect(brake?.tick).toBeGreaterThan(at.tick)
+    expect(end.events).toEqual([{tick:brake?.tick,rule:'yield'},{tick:end.tick,rule:'contact'}])
+    expect(end.outcome).toBe('collision')
+  })
   it('shows the closing gap on a second shoulder check after pulling away',()=>{
     const clip=hazardClips.find(entry=>entry.id==='koivukatu-taskusta')!
     const frames=clipFrames(clip), {before,at,end}=cueFrames(clip.id)
