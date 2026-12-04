@@ -17,10 +17,10 @@ import { HZ } from '../sim/vehicle'
 const el = (id: string) => document.getElementById(id)!
 const button = (id: string) => el(id) as HTMLButtonElement
 
-async function loadPicture(id:string, description:string) {
+async function loadPicture(id:string, description:string, language:LessonLanguage) {
   const image = new Image(800,600)
   image.alt = description
-  image.src = theoryPictureUrl(id)
+  image.src = theoryPictureUrl(id,language)
   await image.decode()
   return image
 }
@@ -83,8 +83,8 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     try {
       if (question.kind === 'picture') {
         const [image, reference] = await Promise.all([
-          loadPicture(question.id, question.scene.description),
-          comparison && loadPicture(comparison.reference.id, comparison.reference.description),
+          loadPicture(question.id, question.scene.description, contentLanguage),
+          comparison && loadPicture(comparison.reference.id, comparison.reference.description, contentLanguage),
         ])
         if (current !== generation) return
         if (comparison && reference) {

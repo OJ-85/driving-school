@@ -1,7 +1,9 @@
 import type { TheoryQuestion } from './theory'
 import { inspectionSource } from './technical-checks'
 
-const vehicleAct = {title:'Ajoneuvolaki 82/2021', url:'https://www.finlex.fi/fi/lainsaadanto/2021/82'}
+import { vehicleActEditions } from './law-reviews'
+
+const vehicleAct = vehicleActEditions.fi
 const inspection = {title:'Traficom · Ajokoeohje, ajoneuvon valmistelu', url:inspectionSource}
 const tyreGuide = {title:'Traficom · Auton kesä- ja talvirenkaat', url:'https://www.traficom.fi/fi/autoilijat/vinkkeja-liikenteeseen/auton-kesa-ja-talvirenkaat'}
 

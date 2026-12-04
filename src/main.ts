@@ -139,8 +139,10 @@ for (const toggle of [assistAbs,assistEsc]) toggle.addEventListener('change', ()
 const densityPicker = el('traffic-density') as HTMLSelectElement
 for (const [value,name] of Object.entries(densityNames)) densityPicker.add(new Option(name,value))
 densityPicker.addEventListener('change', () => { resetDrive(); show('ready') })
+let practiceInspectionSeed:number|undefined
 let planPractice: { id: string, lesson: number } | undefined
 const picker = createScenarioPicker(exercise, () => {
+  practiceInspectionSeed = undefined
   planPractice = undefined
   resetDrive()
   show('ready')
@@ -171,7 +173,8 @@ const selfAssessment = createSelfAssessment('self-assessment', answers => {
   show('result')
   el('title').focus()
 })
-const path = createLessonPath(exerciseChoices, (id, planLesson) => {
+const path = createLessonPath(exerciseChoices, (id, planLesson, inspectionSeed) => {
+  practiceInspectionSeed = inspectionSeed
   planPractice = id && planLesson ? { id, lesson: planLesson } : undefined
   daily = undefined
   editorPreview = undefined
@@ -335,13 +338,13 @@ try {
 
 const clips = createHazardClips(() => { dirty = true },() => show(mode),() => controls.label('spotHazard'),sound,path.preferredLanguage)
 lessonLanguage.addEventListener('change',clips.setLanguage)
-const theory = createTheoryPractice(() => { dirty = true },() => show(mode),() => !!render,exerciseTitle,({id,assists,entryKmh}) => {
+const theory = createTheoryPractice(() => { dirty = true },() => show(mode),() => !!render,exerciseTitle,({id,assists,entryKmh,inspectionSeed}) => {
   if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
   if (assists) {
     assistAbs.checked = assists.abs
     assistEsc.checked = assists.esc
   }
-  path.openStandalone(id)
+  path.openStandalone(id,undefined,inspectionSeed)
 },sound,path.preferredLanguage)
 lessonLanguage.addEventListener('change',theory.setLanguage)
 
@@ -630,7 +633,11 @@ function selectedRecording() {
   const speed = path.taskId ? path.entryKmh : Number(entryPicker.value)
   const entryKmh = !exam && roadScenarios.courseById.get(id)?.task === 'braking' && isEntrySpeed(speed) ? speed : undefined
   const seededExamStage=id===drills.examInspection.id || id===ruralTour.scenarios.generated.id
-  const seed=exam && seededExamStage ? examSeed : (id===drills.technical.id || id===drills.exit.id || id===railway.scenarios.train.id) ? crypto.getRandomValues(new Uint32Array(1))[0] : undefined
+  const randomized = id===drills.technical.id || id===drills.exit.id || id===railway.scenarios.train.id
+  let seed:number|undefined
+  if (exam && seededExamStage) seed=examSeed
+  else if (id===drills.technical.id && practiceInspectionSeed!==undefined) seed=practiceInspectionSeed
+  else if (randomized) seed=crypto.getRandomValues(new Uint32Array(1))[0]
   const assists = id === drills.assistComparison.id ? {abs:assistAbs.checked,esc:assistEsc.checked} : undefined
   return newRecording(seed, id, density, entryKmh, assists)
 }
@@ -700,6 +707,7 @@ el('suggested-practice').addEventListener('click', () => {
 })
 el('leave').addEventListener('click', () => {
   if (exam || daily || editorPreview) { path.openStandalone(); return }
+  practiceInspectionSeed = undefined
   resetDrive()
   show('ready')
   if (el('exercise-picker').hidden) el('lesson').focus()

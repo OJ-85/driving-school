@@ -9,9 +9,16 @@ export const trafficActEditions = {
   en: {title:'Road Traffic Act 729/2018 (in Finnish)', url:trafficAct.url, language:'fi'},
 }
 
+export const vehicleActEditions = {
+  fi:{title:'Ajoneuvolaki 82/2021', url:'https://www.finlex.fi/fi/lainsaadanto/2021/82'},
+  sv:{title:'Fordonslag 82/2021', url:'https://www.finlex.fi/sv/lagstiftning/2021/82'},
+  en:{title:'Vehicles Act 82/2021 (in Finnish)', url:'https://www.finlex.fi/fi/lainsaadanto/2021/82'},
+}
+
 const sections: Record<string, {sv:string, en:string}> = {
   '20 ja 30 § sekä liite 4.1, K3': {sv:'20 och 30 § samt bilaga 4.1, K3', en:'sections 20 and 30 and Annex 4.1, K3'},
   '4 ja 20 §': {sv:'4 och 20 §', en:'sections 4 and 20'},
+  '12 §': {sv:'12 §', en:'section 12'},
   '17 §': {sv:'17 §', en:'section 17'},
   '4 ja 10 §': {sv:'4 och 10 §', en:'sections 4 and 10'},
   '8, 35 ja 65 §': {sv:'8, 35 och 65 §', en:'sections 8, 35 and 65'},

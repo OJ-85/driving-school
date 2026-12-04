@@ -1,7 +1,11 @@
+import type { LessonLanguage } from './lesson-translations'
 import type { TheoryQuestion } from './theory'
 
 const files = import.meta.glob<string>('../art/theory/*.webp',{eager:true,import:'default',query:'?url'})
-export const theoryPictureUrl = (id: string) => files['../art/theory/'+id+'.webp']
+export function theoryPictureUrl(id:string, language:LessonLanguage = 'fi') {
+  const path = '../art/theory/'+id
+  return files[path+'-'+language+'.webp'] ?? files[path+'.webp']
+}
 
 export const roadPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   {
