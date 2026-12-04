@@ -11,6 +11,7 @@ export interface LaneChangeState extends DriveFrame, Vehicle, Indicators {
   world:'lane-change'
   scenarioId:string
   target:Side
+  zipper?:{ followerZ:number, followerSpeed:number, cruise:number }
   busLane?:true
   phase:'approach' | 'changing' | 'settled'
   signalSince:number | null
@@ -24,6 +25,8 @@ export interface LaneChangeState extends DriveFrame, Vehicle, Indicators {
   events:ReadonlyArray<{tick:number,rule:Rule}>
 }
 const hitsKerb = intersectsStrips(laneChangeRoad.pavements)
+const hitsTaperKerb = intersectsStrips(laneChangeRoad.zipper.pavements)
+export const zipperTaper = laneChange.scenarios.zipper.taper
 export const busLaneSection = laneChange.scenarios.busLane.busLane
 const {startZ,endZ} = busLaneSection
 const inReservedLane = intersectsStrips([{x:laneChange.map.laneWidth/2,z:(startZ+endZ)/2,
@@ -39,10 +42,12 @@ export function startLaneChange(seed: number, variant: FileVariant<typeof laneCh
   const trafficX = laneChangeRoad.lanes[target].start.x
   const [actor] = variant.traffic
   const sample = ((Math.imul(seed,1664525) + 1013904223) >>> 0) / 2**32
+  const follower = variant.traffic[1]
   return {world:'lane-change',scenarioId:variant.id,...laneChange.spawn,x:-trafficX,heading:0,gear:'D',steering:0,pedal:0,brake:0,
     tick:0,target,phase:'approach',gaze:'forward',signal:'off',cancellationArmed:false,signalSince:null,mirrorTick:null,shoulderTick:null,
     trafficX,trafficZ:actor.z+sample*actor.spawnSpread,trafficSpeed:actor.speed,trafficCruise:actor.speed,trafficBraking:false,
-    events:[],eventTick:null,outcome:'driving',...('busLane' in variant && {busLane:true as const})}
+    events:[],eventTick:null,outcome:'driving',
+    ...('taper' in variant && {zipper:{followerZ:follower.z+sample*follower.spawnSpread,followerSpeed:follower.speed,cruise:follower.speed}}),...('busLane' in variant && {busLane:true as const})}
 }
 
 export function changeSteering(s: LaneChangeState) {
@@ -97,10 +102,25 @@ export function stepLaneChange(prev: LaneChangeState, input: Input): LaneChangeS
     if (trafficBraking) record('rear')
     if (frontGap >= 0 && frontGap < car.speed*0.8) record('front')
   }
+  let zipper = prev.zipper
+  if (zipper) {
+    // The following driver leaves a slot even while the learner is still in the right lane.
+    const gap = zipper.followerZ-car.z-halfZ-2.2
+    const leadGap = zipper.followerZ-trafficZ-4.4
+    const desiredGap = 3+1.2*zipper.followerSpeed
+    const desiredSpeed = Math.max(0, Math.min(zipper.cruise,
+      car.speed*cos+(gap-desiredGap)*0.6,trafficSpeed+(leadGap-desiredGap)*0.6))
+    const followerSpeed = Math.min(zipper.followerSpeed+2/HZ,Math.max(zipper.followerSpeed-3/HZ,desiredSpeed))
+    zipper = {...zipper,followerSpeed,followerZ:zipper.followerZ-followerSpeed/HZ}
+    if (adjacent && car.z < trafficZ) record('order')
+    if (adjacent && prev.phase !== 'settled' && gap >= 0 && gap < 0.8*followerSpeed) record('slot')
+    if (adjacent && frontGap >= 0 && frontGap < car.speed*0.8) record('front')
+  }
   let outcome: LaneChangeState['outcome'] = 'driving'
   if (prev.busLane && inReservedLane(car)) record('reserved')
-  if (roadUserContact(car,prev.trafficX,trafficZ,'car',2)) { record('contact'); outcome = 'collision' }
-  else if (hitsKerb(car)) { record('kerb'); outcome = 'collision' }
+  if (roadUserContact(car,prev.trafficX,trafficZ,'car',2) ||
+      (zipper && roadUserContact(car,prev.trafficX,zipper.followerZ,'car',2))) { record('contact'); outcome = 'collision' }
+  else if ((zipper ? hitsTaperKerb : hitsKerb)(car)) { record('kerb'); outcome = 'collision' }
   else if (car.z+halfZ >= laneChange.map.southZ || (!prev.busLane && phase === 'settled' && car.x*direction < 0)) {
     record('missed'); outcome = 'off-route'
   } else if (car.z <= (prev.busLane ? busLaneSection.finishZ : laneChange.triggers.finishZ)) {
@@ -109,5 +129,5 @@ export function stepLaneChange(prev: LaneChangeState, input: Input): LaneChangeS
     else { record('missed'); outcome = 'off-route' }
   } else if (tick >= laneChange.triggers.timeLimitSeconds*HZ) outcome = 'timeout'
   return {...prev,...car,...lights,tick,gaze,phase,signalSince,mirrorTick,shoulderTick,trafficZ,trafficSpeed,trafficBraking,
-    outcome,events,eventTick:events[0]?.tick ?? null}
+    ...(zipper && {zipper}),outcome,events,eventTick:events[0]?.tick ?? null}
 }

@@ -97,7 +97,10 @@ export function debugTraffic(s: Session) {
       add('Linja 11',s.waiting ? 'Odottaa ajokaistan vapautumista' : busCues[s.phase],{x:s.busX,z:s.busZ},
         [{x:s.busX+2*s.busSpeed*Math.sin(s.busHeading),z:s.busZ-2*s.busSpeed*Math.cos(s.busHeading)}],s.busSpeed === 0)
       break
-    case 'lane-change': car('Viereisen kaistan auto', s.trafficX, s.trafficZ, 0, -1, s.trafficSpeed, s.trafficBraking); break
+    case 'lane-change':
+      car('Viereisen kaistan auto', s.trafficX, s.trafficZ, 0, -1, s.trafficSpeed, s.trafficBraking)
+      if (s.zipper) car('Tilaa jättävä auto', s.trafficX, s.zipper.followerZ, 0, -1, s.zipper.followerSpeed,false,s.zipper.followerSpeed < s.zipper.cruise)
+      break
     case 'departure': car('Takaa tuleva', s.trafficX, s.trafficZ, 0, -1, s.trafficSpeed, s.trafficBraking); break
     case 'narrow-street':
       car('Vastaantuleva', s.oncomingX, s.oncomingZ, 0, 1, s.oncomingSpeed, s.braking)

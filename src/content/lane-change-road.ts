@@ -33,10 +33,34 @@ export function readLaneChangeRoad(file: typeof laneChange) {
       requireField(variant.targetLane === 'left' && spawn.z-2.2 > startZ && startZ > endZ &&
         endZ-4.4 > finishZ && finishZ > northZ+2.2,variant.id+'.busLane')
     }
-    const actor = variant.traffic[0]
-    requireField((variant.targetLane === 'left' || variant.targetLane === 'right') && variant.traffic.length === 1 &&
-      Number.isFinite(actor.z) && actor.z-2.2 > northZ && nonnegative(actor.spawnSpread) &&
-      actor.z+actor.spawnSpread+2.2 < southZ && actor.speed > 0 && actor.speed <= limit/3.6, variant.id + '.traffic')
+    if ('taper' in variant) {
+      const {signZ,startZ,endZ} = variant.taper
+      requireField(variant.targetLane === 'left' && spawn.z > signZ && signZ > startZ && startZ > endZ &&
+        endZ > triggers.finishZ,variant.id+'.taper')
+      requireField(variant.traffic.length === 2 && variant.traffic[0].z+variant.traffic[0].spawnSpread < spawn.z &&
+        variant.traffic[1].z > spawn.z+4.4,variant.id+'.traffic')
+    }
+    const actors = variant.traffic
+    requireField((variant.targetLane === 'left' || variant.targetLane === 'right') && actors.length === ('taper' in variant ? 2 : 1) &&
+      actors.every(actor => Number.isFinite(actor.z) && actor.z-2.2 > northZ && nonnegative(actor.spawnSpread) &&
+      actor.z+actor.spawnSpread+2.2 < southZ && actor.speed > 0 && actor.speed <= limit/3.6), variant.id + '.traffic')
   }
-  return {lanes, surfaces, pavements, markings, street}
+  const {startZ,endZ} = file.scenarios.zipper.taper
+  // Keep the left edge fixed. The right kerb moves one lane width towards it.
+  function rightEdgeStrip(offset: number, width: number, fromX: number, fromZ: number, toX: number, toZ: number): RoadStrip {
+    const heading = Math.atan2(toX-fromX, fromZ-toZ)
+    return {heading,width,x:(fromX+toX)/2+offset*Math.cos(heading),z:(fromZ+toZ)/2+offset*Math.sin(heading),
+      length:Math.hypot(toX-fromX,fromZ-toZ)}
+  }
+  const alongRightEdge = (offset: number,width: number) => [
+    rightEdgeStrip(offset,width,laneWidth,southZ,laneWidth,startZ),
+    rightEdgeStrip(offset,width,laneWidth,startZ,0,endZ),
+    rightEdgeStrip(offset,width,0,endZ,0,northZ),
+  ]
+  const zipper = {
+    surfaces:[{x:-laneWidth/2,z:middle,width:laneWidth,length,heading:0},...alongRightEdge(-laneWidth/2,laneWidth).slice(0,2)],
+    pavements:[pavements[0],...alongRightEdge(pavementWidth/2,pavementWidth).map(strip => ({...strip,lane:lanes.right}))],
+    markings:markings.filter(m => m.z > startZ+2 || (m.x < 0 && m.z < endZ-2)),
+  }
+  return {lanes, surfaces, pavements, markings, street, zipper}
 }

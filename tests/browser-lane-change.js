@@ -24,9 +24,9 @@ async root => {
       await click('skip-lesson')
       await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1),n,{polling:25})
     }
-    async function drive(left, clean, straight = false) {
+    async function drive(left, clean, straight = false, zipper = false) {
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
-      return page.evaluate(({left,clean,straight}) => {
+      return page.evaluate(({left,clean,straight,zipper}) => {
         const get = id => document.getElementById(id)
         const held = new Set()
         const hold = (code,on) => {
@@ -43,7 +43,7 @@ async root => {
           hold(left?'Digit1':'Digit3',clean && t===wait-30)
           hold(left?'KeyQ':'KeyE',clean && t===wait-15)
           hold(left?'KeyZ':'KeyX',!straight && t===Math.max(0,wait-42))
-          hold('ArrowUp',t>=wait)
+          hold('ArrowUp',t>=wait && (!zipper || Number(get('speed').textContent) < 24))
           hold('KeyA',!straight && t>=wait && cue.startsWith('Ohjaa vasemmalle'))
           hold('KeyD',!straight && t>=wait && cue.startsWith('Ohjaa oikealle'))
           window.advanceFrame()
@@ -51,7 +51,7 @@ async root => {
         for (const code of held) hold(code,false)
         if (get('review').hidden) throw Error('Lane change did not end')
         return get('feedback-title').textContent
-      },{left,clean,straight})
+      },{left,clean,straight,zipper})
     }
     for (const left of [true,false]) {
       const result = await drive(left,true)
@@ -86,6 +86,13 @@ async root => {
       await page.locator('#timeline').evaluate(node => {node.value=node.max;node.dispatchEvent(new Event('input'))})
       if (!(await page.locator('#timestamp').innerText()).includes('E10.1 ohitettu')) throw Error('Missing end sign on timeline')
     }
-    return {lesson:10,left:true,right:true,saved:true,replayedChecks:true,unsafeMerge:true,busLane:true}
+    await page.reload()
+    await page.getByLabel('Valitse harjoitus').selectOption('koivula-zipper')
+    const result = await drive(true,true,false,true)
+    if (result !== 'Liityit vuorollasi') throw Error(result+' '+await page.locator('#rule-events').textContent())
+    await click('review')
+    await page.locator('#timeline').evaluate(node => {node.value=node.max;node.dispatchEvent(new Event('input'))})
+    if (!(await page.locator('#timestamp').innerText()).includes('Jonon autojen välissä')) throw Error('Missing zipper order on timeline')
+    return {zipper:true,lesson:10,left:true,right:true,saved:true,replayedChecks:true,unsafeMerge:true,busLane:true}
   } finally { await context.close() }
 }

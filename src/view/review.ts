@@ -387,6 +387,11 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
       : 'Tarkista uusinnasta autojen väli, suuntamerkki sekä peili- ja katvehavainnot siirtymisen alussa.'
     el('feedback-tip').textContent = ''
     source.textContent = laneChange.source
+    if (final.zipper) {
+      el('feedback-title').textContent = clean ? 'Liityit vuorollasi' : 'Vetoketjun palaute'
+      el('feedback-tip').textContent = 'E30-merkin kohdalla jonot yhdistyvät vuorotellen. Katso uusinnasta, kuinka paljon tilaa jäi eteen ja taakse.'
+      source.textContent = 'Tieliikennelaki 20, 35 ja 48 § sekä liite 3.5, E30'
+    }
     if (final.busLane) {
       el('feedback-title').textContent = clean ? 'Linja-autokaista huomioitu' : 'Asemakadun linja-autokaistan palaute'
       el('feedback-tip').textContent = 'E9.1 aloittaa oikean kaistan varauksen ja E10.1 päättää sen. Suoraan ajavan henkilöauton paikka on tällä osuudella vasemmalla.'
@@ -497,6 +502,11 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     el('timestamp').textContent = seconds(index) + ' / ' + seconds(frames.length - 1) + (ruts ? ' · Urapohjalla ' + ruts.onFloor + '/4 rengasta' : '')
     if (frame.world === 'course' && frame.assists && assistActivity(frame.assists)) el('timestamp').textContent += ' · '+assistActivity(frame.assists)
     if (frame.world === 'night-road') el('timestamp').textContent += frame.highBeam ? ' · Kaukovalot' : ' · Lähivalot'
+    if (frame.world === 'lane-change' && frame.zipper) {
+      const firstAhead = frame.z > frame.trafficZ
+      const followerBehind = frame.z < frame.zipper.followerZ
+      el('timestamp').textContent += ' · E30 · ' + (firstAhead && followerBehind ? 'Jonon autojen välissä' : firstAhead ? 'Molempien autojen takana' : 'Ensimmäisen auton edellä')
+    }
     if (frame.world === 'lane-change' && frame.busLane) {
       const stage = busLaneStage(frame)
       el('timestamp').textContent += stage === 'before' ? ' · Ennen E9.1-merkkiä' : stage === 'after' ? ' · E10.1 ohitettu' : ' · E9.1 · Oikea kaista varattu'
