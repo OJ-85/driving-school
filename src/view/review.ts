@@ -7,6 +7,8 @@ import { inspectionSource,technicalChecks } from '../content/technical-checks'
 import { inspectionReading } from '../sim/technical-inspection'
 import { cityCueText } from '../content/city-cue-text'
 import { cityReview } from '../content/city-feedback'
+import { ruralReview } from '../content/rural-feedback'
+import { ruralCueText } from '../content/rural-cue-text'
 import { HZ, junctions, lightsAt, yieldRight } from '../sim/intersection'
 import { junctionWinter } from '../content/winter-junction'
 import { assess } from '../learning/assessment'
@@ -94,6 +96,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   const report = savedReport ?? assess(final, language)
   const copy = assessmentText[language]
   const city = cityReview[language]
+  const rural = ruralReview[language]
   el('feedback').lang = language
   const list = el('rule-events')
   list.replaceChildren()
@@ -304,13 +307,14 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   if (final.world === 'signposted') {
     const road=signedRoadFor(final), file=final.detour ? detour : signposted
     el('feedback-title').textContent = final.outcome==='finished'
-      ? (final.detour ? 'Palasit kiertotieltä Järvitielle' : 'Saavuit määränpäähän')
-      : (final.detour ? 'Kiertotien reittipalaute' : 'Järvitien reittipalaute')
+      ? (final.detour ? 'Palasit kiertotieltä Järvitielle' : rural.arrival)
+      : (final.detour ? 'Kiertotien reittipalaute' : rural.routeHeading)
     const body=el('feedback-body')
-    body.textContent = 'Määränpää: '+final.destination+'.'
+    const cues = ruralCueText[language]
+    body.textContent = cues.destination(final.destination)
     for (const d of final.decisions) {
       const choice=road.boards[d.board].choices.find(c=>c.lane.to.id===d.to)!
-      const label=(d.board+1)+'. liittymä: '+choice.destinations.join(' / ')+' '+choice.direction
+      const label = rural.junction(d.board+1) + ': ' + choice.destinations.join(' / ') + ' ' + cues.directions[choice.direction]
       body.append(' ')
       if (seek) {
         const button=document.createElement('button')
@@ -320,18 +324,16 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
         body.append(button)
       } else body.append(label+'.')
     }
-    el('feedback-tip').textContent = final.outcome==='timeout' ? 'Aika päättyi ennen määränpäätä.' : ''
-    source.textContent=file.source
-    source.href=file.url
+    el('feedback-tip').textContent = final.outcome==='timeout' ? rural.routeTimeout : ''
+    trafficActSource(file.source,language)
     return
   }
   if (final.world === 'overtaking') {
     const clean = final.outcome==='finished' && !final.events.length
-    el('feedback-title').textContent = clean ? (final.solid ? 'Turvallinen kohtaaminen' : 'Turvallinen ohitus') : 'Peltotien palaute'
-    el('feedback-body').textContent = clean ? (final.solid ? 'Säilytit turvavälin ja kohtasit vastaantulijat omalla kaistalla.'
-      : 'Valitsit turvallisen välin, ohitit vasemmalta ja palasit omalle kaistalle.')
-      : !final.solid && !final.events.length && !final.passed ? 'Ohitus jäi tekemättä. Turvallinen päätös voi olla jäädä perään. Voit harjoitella ohitusta uudessa ajossa.'
-      : final.outcome==='timeout' ? 'Maantieosuus jäi kesken.' : 'Tarkista ajolinja ja liikenteen sijainti tapahtumahetkellä.'
+    el('feedback-title').textContent = clean ? (final.solid ? rural.meetSuccess : rural.passSuccess) : rural.passHeading
+    el('feedback-body').textContent = clean ? (final.solid ? rural.meetClear : rural.passClear)
+      : !final.solid && !final.events.length && !final.passed ? rural.noPass
+      : final.outcome==='timeout' ? rural.timeout : rural.passReview
     el('feedback-tip').textContent = ''
     if (final.hardBrake) {
       el('feedback-title').textContent = clean ? 'Turvaväli säilyi jarrutuksessa' : 'Äkkijarrutuksen palaute'
@@ -350,28 +352,24 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
         d.engagedAt!==null ? 'Katse oli poissa tiestä '+seconds(d.awayTicks)+'. Auto kulki sillä aikaa '+d.awayMetres.toLocaleString('fi',{maximumFractionDigits:1})+' m.' :
         final.tick<d.cueTick ? 'Ajo päättyi ennen häiriötilannetta.' : 'Jätit '+(d.kind==='phone'?'viestin':'kutsun')+' lukemisen myöhemmäksi.'
       if (fatigue) el('feedback-tip').textContent = 'Keskeytä ajo, kun ajovireys ei enää riitä. Jatka vasta levänneenä.'
-      source.textContent = 'Tieliikennelaki 729/2018, '+(fatigue ? '17 ja 48 §' : d.kind==='phone' ? '98 §' : '3 §')
-    } else source.textContent = overtaking.source
-    source.href = overtaking.url
+      trafficActSource('Tieliikennelaki 729/2018, '+(fatigue ? '17 ja 48 §' : d.kind==='phone' ? '98 §' : '3 §'),language)
+    } else trafficActSource(overtaking.source,language)
     return
   }
   if (final.world === 'motorway') {
-    const first = final.events[0]
-    el('feedback-title').textContent = first ? motorway.rules[first.rule].title : final.outcome==='finished' ? 'Turvallisesti Koivulan rampille' : 'Moottoritieajo jäi kesken'
-    el('feedback-body').textContent = first ? motorway.rules[first.rule].tip : final.outcome==='finished' ? 'Liityit muun liikenteen väliin ja hidastit poistumisrampille.' : 'Tarkastele liittymistä ja poistumista uusinnassa.'
+    const first = report.events[0]
+    el('feedback-title').textContent = first?.title ?? (final.outcome==='finished' ? rural.motorwaySuccess : rural.motorwayIncomplete)
+    el('feedback-body').textContent = first?.tip ?? (final.outcome==='finished' ? rural.motorwayClear : rural.motorwayReview)
     el('feedback-tip').textContent = ''
-    source.textContent = motorway.source
-    source.href = motorway.url
+    trafficActSource(motorway.source,language)
     return
   }
   if (final.world === 'rural-entry') {
     const clean = final.outcome === 'finished' && !final.events.length
-    el('feedback-title').textContent = clean ? 'Turvallinen liittyminen maantielle' : 'Maantieliittymän palaute'
-    el('feedback-body').textContent = clean ? 'Tarkistit molemmat suunnat, liityit sopivaan väliin ja jatkoit omalla kaistalla.'
-      : final.outcome === 'timeout' ? 'Maantieosuus jäi kesken.' : 'Tarkista ajolinjasi, havaintosi ja maantien liikenne tapahtumahetkellä.'
+    el('feedback-title').textContent = clean ? rural.entrySuccess : rural.entryHeading
+    el('feedback-body').textContent = clean ? rural.entryClear : final.outcome === 'timeout' ? rural.timeout : rural.entryReview
     el('feedback-tip').textContent = ''
-    source.textContent = ruralEntry.source
-    source.href = ruralEntry.url
+    trafficActSource(ruralEntry.source,language)
     return
   }
   if (final.world === 'parking') {
@@ -766,9 +764,10 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.sort((a,b)=>a.tick-b.tick)
       }
       if (end.world === 'motorway') {
-        observations.labels![0].textContent = 'Havainnot ja kaistanvaihdot'
-        if (end.mergedAt !== null) checks.push({tick:end.mergedAt,label:'Liittyminen päättyi'})
-        if (end.exitAt !== null) checks.push({tick:end.exitAt,label:'Auto hidastuskaistalla'})
+        const motorwayCopy = ruralReview[language]
+        observations.labels![0].textContent = motorwayCopy.checks
+        if (end.mergedAt !== null) checks.push({tick:end.mergedAt,label:motorwayCopy.merged})
+        if (end.exitAt !== null) checks.push({tick:end.exitAt,label:motorwayCopy.exitLane})
         checks.sort((a,b)=>a.tick-b.tick)
       }
       if (end.world === 'overtaking' && end.hardBrake && end.tick >= end.hardBrake.startTick) {

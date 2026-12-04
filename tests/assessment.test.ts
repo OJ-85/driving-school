@@ -12,6 +12,12 @@ import { busStop, startBusStop } from '../src/sim/bus-stop'
 import { laneChange, startLaneChange } from '../src/sim/lane-change'
 import { parking, startParking } from '../src/sim/parking'
 import cityLessons from '../src/content/city-lessons.json'
+import ruralLessons from '../src/content/rural-lessons.json'
+import { ruralEntry, startRuralEntry } from '../src/sim/rural-entry'
+import { overtaking, startOvertaking } from '../src/sim/overtaking'
+import { signposted, startSignposted } from '../src/sim/signposted'
+import { startMotorway } from '../src/sim/motorway'
+import { motorway } from '../src/content/motorway-road'
 import { sectionLabel } from '../src/content/law-reviews'
 import { departure, startDeparture } from '../src/sim/departure'
 import { narrowStreet } from '../src/sim/narrow-street'
@@ -148,6 +154,51 @@ describe('practice assessment', () => {
     }
     const contact = eventsFor(turn,language).find((_,i) => turn.events[i].rule === 'contact')!
     expect(contact.title).toContain(language === 'sv' ? 'bil 2' : 'car 2')
+  })
+  it.each(['sv','en'] as const)('translates the demonstrated strengths in every rural and motorway lesson in %s', language => {
+    for (const id of ruralLessons.flatMap(lesson => lesson.tasks)) {
+      const completed = {...startSession(id,85),outcome:'finished' as const}
+      const original = assess(completed), translated = assess(completed,language)
+      for (const [i,row] of original.scores.entries()) {
+        expect(translated.scores[i].grade,id).toBe(row.grade)
+        if (row.strength) {
+          expect(translated.scores[i].strength,id).toBeTruthy()
+          expect(translated.scores[i].strength,id).not.toBe(row.strength)
+        }
+      }
+    }
+    const meet = assess({...startOvertaking(85,overtaking.scenarios.meet),outcome:'finished'},language)
+    const pass = assess({...startOvertaking(85,overtaking.scenarios.pass),outcome:'finished',passed:true},language)
+    expect(meet.scores[1].strength).not.toBe(pass.scores[1].strength)
+  })
+  it.each(['sv','en'] as const)('keeps rural rule events, references, grades and practice recommendations tied to the same drive in %s', language => {
+    const events = <K extends string>(keys:readonly K[]) => keys.map((rule,i) => ({rule,tick:60+i}))
+    const allRules = <T extends object>(rules:T) => events(Object.keys(rules) as (keyof T & string)[])
+    const motorwayDrive = {...startMotorway(85,motorway.scenarios.koivula),events:allRules(motorway.rules)}
+    for (const drive of [
+      motorwayDrive,
+      {...startRuralEntry(85,ruralEntry.scenarios.right),events:allRules(ruralEntry.rules)},
+      {...startSignposted(signposted.scenarios.rantala),events:allRules(signposted.rules)},
+      {...startOvertaking(85,overtaking.scenarios.pass),events:events(['following','solid','outCheck','backCheck','signal','gap',
+        'meeting','returnGap','contact','edge','speed'] as const)},
+    ]) {
+      const original = assess(drive), translated = assess(drive,language)
+      expect(translated.suggestion).toEqual(original.suggestion)
+      expect(translated.scores.map(row => row.grade)).toEqual(original.scores.map(row => row.grade))
+      expect(translated.events).toHaveLength(original.events.length)
+      for (const [i,event] of translated.events.entries()) {
+        const {title,tip,...facts} = original.events[i]
+        expect(event).toMatchObject(facts)
+        expect(event.title).not.toBe(title)
+        expect(event.tip).not.toBe(tip)
+        if (!['B5','K3'].includes(event.section) && !(language === 'sv' && /^\d+ §$/.test(event.section))) {
+          expect(sectionLabel(event.section,language)).not.toBe(event.section)
+        }
+      }
+    }
+    const speed = eventsFor(motorwayDrive,language).find((_,i) => motorwayDrive.events[i].rule === 'speed')!
+    expect(speed.lawCheckedOn).toBeTruthy()
+    expect(sectionLabel(speed.section,language)).toContain('C32')
   })
   it('indexes every selectable exercise by at least one assessed skill', () => {
     for (const { id } of exerciseChoices) {

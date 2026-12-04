@@ -69,7 +69,7 @@ async root => {
     const peaks = []
     for (const side of ['right','left']) {
       const {result,peak} = await drive(side,510)
-      if (result!=='Turvallinen liittyminen maantielle' || peak<75) throw Error(side+' '+result+' '+peak+' '+await page.locator('#feedback').textContent())
+      if (result!=={fi:'Turvallinen liittyminen maantielle',sv:'Säker infart på landsvägen',en:'Safe entry onto the main road'}[language] || peak<75) throw Error(side+' '+result+' '+peak+' '+await page.locator('#feedback').textContent())
       peaks.push(peak)
       await click('review')
       await click('primary')

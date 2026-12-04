@@ -76,11 +76,38 @@ async root => {
         return {title:get('feedback-title').textContent,peak,limits:[...limits],previewedReduction}
       },{takeExit,cruiseKmh,cues,language})
     }
+    const missedExit = {fi:'Koivulan liittymä jäi väliin',sv:'Du missade avfarten till Koivula',en:'You missed the Koivula exit'}
+    const missed = await drive(false)
+    if (missed.title !== missedExit[language]) throw Error('Wrong missed exit result in '+language)
+    let recordedTick, grades
+    for (const locale of ['fi','sv','en']) {
+      await page.locator('#lesson-language').selectOption(locale)
+      const title = missedExit[locale]
+      const section = {fi:'59 ja 60 §',sv:'59 och 60 §',en:'sections 59 and 60'}[locale]
+      const entry = page.locator('#rule-events li').filter({hasText:title})
+      if (!(await entry.textContent()).includes(section) || await page.locator('#feedback-title').textContent() !== title ||
+          await page.locator('#source').getAttribute('hreflang') !== (locale === 'sv' ? 'sv' : 'fi')) throw Error('Wrong exit feedback in '+locale)
+      const currentGrades = await page.locator('#area-grades strong').allTextContents()
+      if (grades && grades.join() !== currentGrades.join()) throw Error('Grades changed with language')
+      grades = currentGrades
+      await click('review')
+      await entry.getByRole('button',{name:new RegExp(title)}).evaluate(node=>node.click())
+      const tick = Number(await page.locator('#timeline').inputValue())
+      if (!tick || (recordedTick !== undefined && tick !== recordedTick)) throw Error('Missed exit replay moved in '+locale)
+      recordedTick = tick
+      await click('primary')
+    }
+    await page.locator('#lesson-language').selectOption(language)
     const clean=await drive(true)
-    if(clean.title!=='Turvallisesti Koivulan rampille') throw Error(clean+' '+await page.locator('#feedback').textContent())
+    if(clean.title!=={fi:'Turvallisesti Koivulan rampille',sv:'Säkert till avfartsrampen mot Koivula',en:'Safe exit onto the Koivula ramp'}[language]) throw Error(clean.title)
     await click('review')
     const observations=await page.locator('#observations').textContent()
-    for(const label of ['Vasen sivupeili','Oikea sivupeili','Liittyminen päättyi','Auto hidastuskaistalla']) {
+    const checks = {
+      fi:['Vasen sivupeili','Oikea sivupeili','Liittyminen päättyi','Auto hidastuskaistalla'],
+      sv:['Vänster sidospegel','Höger sidospegel','Infarten slutförd','Bilen i retardationsfältet'],
+      en:['Left side mirror','Right side mirror','Merge completed','Car in the deceleration lane'],
+    }
+    for(const label of checks[language]) {
       if(!observations.includes(label)) throw Error('Missing replay observation '+label)
     }
     await click('primary')
@@ -110,8 +137,8 @@ async root => {
     if(await limitAt(false)!=='100' || await limitAt(true)!=='60' || !(await page.locator('#conditions').innerText()).includes('Talvi')) throw Error('Wrong winter replay')
     await click('primary')
     await picker.selectOption('rantavayla-koivula')
-    const missed=await drive(false)
-    if(missed.title!=='Koivulan liittymä jäi väliin') throw Error('Wrong missed exit result: '+missed)
+    const soloMissed=await drive(false)
+    if(soloMissed.title!==missedExit.fi) throw Error('Wrong missed exit result: '+soloMissed.title)
     await click('review')
     await page.getByRole('button',{name:/Koivulan liittymä jäi väliin/}).first().evaluate(node=>node.click())
     const tick=Number(await page.locator('#timeline').inputValue())
