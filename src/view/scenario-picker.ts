@@ -11,6 +11,7 @@ import { pickerText, topicLabel } from '../content/scenario-picker-text'
 import { progressCopy } from './lesson-progress-copy'
 import { finlandSections, finlandPack } from '../content/finland-pack'
 import { failurePacks, isFailurePack, type FailurePackId } from '../content/failure-packs'
+import { examResultText, failurePackTitle } from '../content/exam-result-text'
 
 const catalog = exerciseChoices.map(({ id, title, brief, kind }) => ({
   id, title, brief, topic: kind, goals: skillGoals(startSession(id)),
@@ -19,7 +20,7 @@ const catalog = exerciseChoices.map(({ id, title, brief, kind }) => ({
 export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise: () => void) {
   const pack = document.getElementById('exercise-pack') as HTMLSelectElement
   const failureGroup = document.createElement('optgroup')
-  failureGroup.label = 'Koeajon hylkäyssyyt'
+
   for (const [id, item] of Object.entries(failurePacks)) failureGroup.append(new Option(item.title, id))
   pack.append(failureGroup)
   const source = document.getElementById('pack-source') as HTMLAnchorElement
@@ -30,7 +31,7 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
   const next = document.getElementById('next-pack-exercise') as HTMLButtonElement
   let afterPractice = false
   let preferred: LessonLanguage = 'fi'
-  failureGroup.lang = 'fi'
+
   function showNext(show: boolean) {
     afterPractice = show
     const option = exercise.options[exercise.selectedIndex + 1]
@@ -58,6 +59,11 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
     pack.labels![0].textContent = pickerText[preferred].pack
     pack.options[0].text = pickerText[preferred].all
     pack.options[1].text = milestoneText[preferred].pack
+    failureGroup.lang = preferred
+    failureGroup.label = examResultText[preferred].packGroup
+    failureGroup.querySelectorAll('option').forEach(option => {
+      if (isFailurePack(option.value)) option.text = failurePackTitle(option.value,preferred)
+    })
     for (const [select, label] of [[exercise,copy.choose], [topic,copy.topic], [area,copy.area]] as const) {
       select.lang = select.labels![0].lang = language
       select.labels![0].textContent = label
