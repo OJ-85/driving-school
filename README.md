@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Koivukadun harjoituksissa **Sohjoa ennen suojatietä** ja **Märät lehdet syysillan suojatiellä** tien pito muuttuu kesken lähestymisen. Uusinnan havaintovalikosta löydät ensimmäisen jarrutuksen ja nopeuden liukkaan kohdan alussa. Molemmat kelit voi valita myös suojatien skenaarioeditorissa.
+
 Harjoituksessa **Pysäköinti kiekolla** ajat P-merkin ja sinisen 30 minuutin lisäkilven osoittamalle paikalle. Valitse jarru pohjassa P, tarkista saapumisaika ja aseta kiekko ennen kuin jätät auton. Palaute kertoo myös, milloin pysäköintiaika päättyy.
 
 Valitse **Kiertotietä Koskelaan**, kun haluat harjoitella tilapäistä viitoitusta. Seuraa keltaisia Koskela-opasteita suljetun sillan ohi takaisin Järvitielle. Uusinnan palautteessa voit siirtyä kunkin liittymän reittivalintaan.
@@ -318,6 +320,7 @@ playwright-cli run-code --filename tests/browser-departure.js
 playwright-cli run-code --filename tests/browser-junctions.js
 playwright-cli run-code --filename tests/browser-winter-junction.js
 playwright-cli run-code --filename tests/browser-crossings.js
+playwright-cli run-code --filename tests/browser-seasonal-crossings.js
 playwright-cli run-code --filename tests/browser-crossing-light.js
 playwright-cli run-code --filename tests/browser-night-road.js
 playwright-cli run-code --filename tests/browser-hazard-clips.js

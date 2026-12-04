@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
+import { axlesOnPatch, seasonalDeceleration, seasonalPatches } from '../src/content/seasonal-crossing'
 import { crossings, crossingEdge, startCrossing, stepCrossing, vanFront, type Crossing, type CrossingState } from '../src/sim/crossing'
 import { neutral, type Input } from '../src/sim/vehicle'
 import { authoredRecording, newRecording, reconstruct, startRecording } from '../src/sim/replay'
@@ -73,6 +74,38 @@ describe('Koivukadun suojatie', () => {
     expect(s.outcome).toBe('collision')
     expect(s.events.map(event => event.rule)).toContain('contact')
     expect(reconstruct(record).at(-1)).toEqual(s)
+  })
+
+  it.each(['slush','leaves'] as const)('changes braking as each axle reaches the %s patch and restores wet asphalt afterwards',key => {
+    const {startZ,endZ,deceleration} = seasonalPatches[key]
+    expect([startZ+2,startZ,startZ-2,endZ,endZ-2].map(z => axlesOnPatch(key,z))).toEqual([0,1,2,1,0])
+    expect([startZ+2,startZ,startZ-2,endZ,endZ-2].map(z => seasonalDeceleration(key,z))).toEqual([6,(6+deceleration)/2,deceleration,(6+deceleration)/2,6])
+    const draft = {...crossingDraft('screened'),conditions:key}
+    const record = authoredRecording(draft)
+    const start = startRecording(record)
+    expect(start).toMatchObject({world:'crossing',crossing:'screened',surface:'wet',season:key})
+  })
+
+  it.each(['slush','leaves'] as const)('replays the early stop and the late-braking collision on %s',key => {
+    function approach(crossing:Crossing, brakeZ:number) {
+      return drive(crossing,frame => frame.z > brakeZ || frame.walkerX < frame.x-1.6 ? gas : brake)
+    }
+    const clean = approach(key,42)
+    expect(clean.s).toMatchObject({outcome:'finished',events:[]})
+    const frames = reconstruct(clean.record)
+    expect(frames.some(frame => frame.speed === 0)).toBe(true)
+    expect(frames.at(-1)).toEqual(clean.s)
+    const late = approach(key,33)
+    expect(late.s.outcome).toBe('collision')
+    expect(late.s.events.map(e => e.rule)).toContain('contact')
+    expect(reconstruct(late.record).at(-1)).toEqual(late.s)
+    // An otherwise identical pedestrian and drive on unbroken wet asphalt have enough stopping room.
+    let wet:CrossingState = {...startCrossing(key,85),season:undefined}
+    while (wet.outcome === 'driving') {
+      const input = wet.z > 33 || wet.walkerX < wet.x-1.6 ? gas : brake
+      wet = stepCrossing(wet,input)
+    }
+    expect(wet).toMatchObject({outcome:'finished',events:[]})
   })
 
   it('lets the walker approach from the pavement, cross the lane and finish on the other pavement', () => {

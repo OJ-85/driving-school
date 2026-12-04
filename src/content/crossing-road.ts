@@ -5,7 +5,7 @@ import { nonnegative, requireField } from './scenario-file'
 export function crossingConditions(variant: typeof crossingFile.scenarios[keyof typeof crossingFile.scenarios]) {
   if ('weather' in variant) {
     const weather = variant.weather
-    requireField(weather === 'fog' || weather === 'snowfall', variant.id + '.weather')
+    requireField(weather === 'fog' || weather === 'snowfall' || weather === 'leaves' || weather === 'slush', variant.id + '.weather')
     return weather
   }
   if (!('timeOfDay' in variant)) return 'day'

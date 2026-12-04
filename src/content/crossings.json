@@ -78,6 +78,22 @@
       "traffic": [{ "kind": "pedestrian", "pavementOffset": 2, "speed": 1.05, "speedSpread": 0.24 }],
       "goals": { "Muiden huomioiminen": "Annoit jalankulkijalle tilaa suojatiellä." }
     },
+    "slush": {
+      "id": "koivula-pedestrian-slush",
+      "title": "Sohjoa ennen suojatietä",
+      "brief": "Sulamisvesi on kastellut Koivukadun. Ennen suojatietä kaistalla on sohjoa. Aloita hidastaminen pitävämmällä asfaltilla ja anna oikealta tulevalle jalankulkijalle tilaa.",
+      "weather": "slush", "stoppedVan": false,
+      "traffic": [{ "kind": "pedestrian", "pavementOffset": 2, "speed": 1.05, "speedSpread": 0.24 }],
+      "goals": { "Muiden huomioiminen": "Annoit jalankulkijalle tilaa kevätsohjossa." }
+    },
+    "leaves": {
+      "id": "koivula-pedestrian-leaves",
+      "title": "Märät lehdet syysillan suojatiellä",
+      "brief": "Hämärtyvällä Koivukadulla on märkiä lehtiä ennen suojatietä. Katso tienpintaa ja oikeaa jalkakäytävää. Sovita lähestyminen niin, että jalankulkija pääsee ylittämään.",
+      "weather": "leaves", "stoppedVan": false,
+      "traffic": [{ "kind": "pedestrian", "pavementOffset": 1.5, "speed": 0.95, "speedSpread": 0.20 }],
+      "goals": { "Muiden huomioiminen": "Annoit jalankulkijan ylittää märän lehtikerroksen jälkeen." }
+    },
     "snowfall": {
       "id": "koivula-pedestrian-snowfall",
       "title": "Suojatie lumisateessa",

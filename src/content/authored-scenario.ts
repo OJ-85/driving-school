@@ -7,7 +7,7 @@ import { steeredFiles } from './road-scenarios'
 import { isTrafficDensity, type TrafficDensity } from '../sim/junction-flow'
 
 export const crossingTemplates = { walking: 'Avoin suojatie', screened: 'Pakettiauto suojatien edessä', runningChild: 'Tielle juokseva lapsi' }
-export const editorConditions = { day:'Päivä', dusk:'Hämärä', night:'Pimeä', 'low-sun':'Matala aurinko', fog:'Sumu', snowfall:'Lumisade' }
+export const editorConditions = { day:'Päivä', dusk:'Hämärä', night:'Pimeä', 'low-sun':'Matala aurinko', fog:'Sumu', snowfall:'Lumisade', slush:'Kevätsohjo', leaves:'Syysilta ja märät lehdet' }
 export interface AuthoredCrossing {
   formatVersion: 1
   kind: 'crosswalk'
