@@ -477,5 +477,32 @@
     "cue": "Merkitse hetki, jolloin oikealta tulevan auton keula saapuu pysähtyneen auton ajolinjalle.",
     "explanation": "Kuljettaja pysähtyi viivan kohdalle. Vasemmalta tullut auto ohitti risteyksen, mutta oikealta lähestyi toinen auto. Se kulki pysähtyneen auton edestä. Myös sen kulku piti turvata.",
     "source": "Tieliikennelaki 729/2018, liite 3.2, B6", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "koivukatu-huuruinen-lahto", "title": "Liikkeelle huuruisin lasein",
+    "scenarioId": "koivula-pedestrian-cold-start", "version": 9, "seed": 85,
+    "start": 20, "onset": 95, "deadline": 137,
+    "cue": "Merkitse hetki, jolloin nopeusmittari näyttää ensimmäisen kerran liikettä, vaikka lasit ovat yhä huurussa.",
+    "runs": [{"ticks":40},{"ticks":40,"demister":true},{"ticks":57,"gas":true},{"ticks":195,"brake":true}],
+    "explanation": "Puhallus oli jo päällä, mutta lasit peittivät yhä näkyvyyttä auton lähtiessä liikkeelle. Kuljettaja pysäytti auton ja antoi puhalluksen jatkua paikallaan.",
+    "source": "Tieliikennelaki 729/2018, 5 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "koivukatu-sumu-ajolinjalla", "title": "Jalankulkija ajolinjalla sumussa",
+    "scenarioId": "koivula-pedestrian-fog", "version": 9, "seed": 85,
+    "start": 55, "onset": 170, "deadline": 215,
+    "cue": "Seuraa suojatietä sumun läpi. Merkitse hetki, jolloin oikealta kävelevä jalankulkija tulee auton ajolinjalle.",
+    "runs": [{"ticks":75,"gas":true},{"ticks":90,"gas":true,"frontFog":true},{"ticks":64,"brake":true}],
+    "explanation": "Jalankulkija jatkoi suojatiellä auton eteen. Etusumuvalot valaisivat tien lähialuetta. Jarrutus alkoi niin myöhään, että auto osui jalankulkijaan.",
+    "source": "Tieliikennelaki 729/2018, 5 ja 27 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "koivukatu-vastavalo-keskiviiva", "title": "Suojatien ylitys vastavalossa",
+    "scenarioId": "koivula-pedestrian-low-sun", "version": 9, "seed": 85,
+    "start": 100, "onset": 329, "deadline": 365,
+    "cue": "Seuraa jalankulkijaa vastavalossa. Merkitse hetki, jolloin hän siirtyy ajoradan keskeltä vastaantulevien puolelle.",
+    "runs": [{"ticks":130,"gas":true},{"ticks":220,"brake":true},{"ticks":75,"gas":true}],
+    "explanation": "Kuljettaja pysähtyi ennen suojatietä ja seurasi kävelijän ylitystä. Jalankulkija ehti keskikohdan yli ennen kuin auto lähti uudelleen liikkeelle.",
+    "source": "Tieliikennelaki 729/2018, 27 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   }
 ]

@@ -162,6 +162,16 @@ async root => {
     }
     // Still-image positions are relative to the beginning of each trimmed clip.
     const clipShots = new Map([
+      ['visibility-crossings', [
+        ['kuva-huuru-puhallus','koivukatu-huuruinen-lahto',66-20],
+        ['kuva-huuru-liikkeella','koivukatu-huuruinen-lahto',127-20],
+        ['kuva-huuru-odotus','koivukatu-huuruinen-lahto',329-20],
+        ['kuva-sumu-valot','koivukatu-sumu-ajolinjalla',110-55],
+        ['kuva-sumu-ajolinjalla','koivukatu-sumu-ajolinjalla',188-55],
+        ['kuva-vastavalo-lahestyminen','koivukatu-vastavalo-keskiviiva',117-100],
+        ['kuva-vastavalo-odotus','koivukatu-vastavalo-keskiviiva',233-100],
+        ['kuva-vastavalo-keskikohta','koivukatu-vastavalo-keskiviiva',345-100],
+      ]],
       ['obstructed-junctions', [
         ['kuva-lumivalli-ensikatse','koivukatu-lumivallin-ohi',220-174],
         ['kuva-lumivalli-uusi-katse','koivukatu-lumivallin-ohi',362-174],
