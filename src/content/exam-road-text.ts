@@ -4,11 +4,13 @@ import ruralTour from './rural-tour.json'
 export const examRoadText = {
   fi:{
     voice:routeVoice, rural:ruralTour.voice,
+    ruralFinish:'Saavuit Järvitielle', ruralStop:'Maantieajo keskeytyi', ruralDriven:'Ajettu maantieosuus',
     exit:'Pysäköinti valmis. Varmista auto, tarkista vasen sivupeili ja katve ja poistu turvallisesti.',
     bay:'Ruudun keskelle', next:'Seuraavana', proceed:'Jatka varikolle.', depot:'Varikolle',
     continueRural:'Jatka maantietä Järvitielle.', remaining:'Osuutta jäljellä',
   },
   sv:{
+    ruralFinish:'Du kom fram till Järvitie', ruralStop:'Landsvägskörningen avbröts', ruralDriven:'Körd sträcka på landsvägen',
     voice:{
       start:'Kör längs Koivukatu och följ huvudvägen till depån.',
       lehmustie:'Följ huvudvägen åt höger in på Lehmustie.',
@@ -25,6 +27,7 @@ export const examRoadText = {
     continueRural:'Fortsätt på landsvägen till Järvitie.', remaining:'Återstående sträcka',
   },
   en:{
+    ruralFinish:'You reached Järvitie', ruralStop:'The rural drive ended early', ruralDriven:'Distance driven on the rural road',
     voice:{
       start:'Drive along Koivukatu and follow the main road to the depot.',
       lehmustie:'Follow the main road as it bends right onto Lehmustie.',

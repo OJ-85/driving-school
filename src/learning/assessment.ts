@@ -147,7 +147,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     })
     case 'crossing': return s.events.map(e => rated(e.tick, reviewedCrossing(e.rule,e.closePass,language)))
     case 'rural-tour': return s.events.map(e => ({
-      ...rated(e.tick,ruralTour.rules[e.rule],' · '+(e.patch===undefined ? ruralRoad(s).sections[e.section].name : ruralTour.scenarios.thaw.thaw.patches[e.patch].name)),
+      ...rated(e.tick,ruralRule(s.world,e.rule,ruralTour.rules[e.rule],language),' · '+(e.patch===undefined ? ruralRoad(s).sections[e.section].name : ruralTour.scenarios.thaw.thaw.patches[e.patch].name)),
       practicePack: e.rule === 'lane' || e.rule === 'edge' ? 'handling' : e.rule === 'limit' || e.rule === 'roughSpeed' ? 'speed' : 'rural',
     }))
     case 'signposted': return s.events.map(e => ({
@@ -262,7 +262,7 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
       for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
     }
   }
-  if (language !== 'fi' && (s.world === 'rural-entry' || s.world === 'overtaking' || s.world === 'signposted' || s.world === 'motorway')) {
+  if (language !== 'fi' && (s.world === 'rural-tour' || s.world === 'rural-entry' || s.world === 'overtaking' || s.world === 'signposted' || s.world === 'motorway')) {
     const translations = ruralStrengths(s.scenarioId,language)
     if (translations) for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
   }

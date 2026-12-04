@@ -12,6 +12,7 @@ import { conditionsQuestions } from './theory-conditions'
 import { coursePictures } from './theory-course-pictures'
 import { brakingSpeedPictures } from './theory-braking-speed-pictures'
 import { ruttedBendPictures } from './theory-rutted-bend-pictures'
+import { ruralTourPictures } from './theory-rural-tour-pictures'
 import { skidCoursePictures } from './theory-skid-course-pictures'
 import type { AssistSettings } from '../sim/driver-assists'
 import type { EntrySpeed } from './braking-surfaces'
@@ -172,6 +173,7 @@ export const theoryBank: TheoryQuestion[] = [
   ...brakingSpeedPictures,
   ...skidCoursePictures,
   ...ruttedBendPictures,
+  ...ruralTourPictures,
   ...handlingPictures,
   ...manualPictures,
   ...ruralDrivingPictures,
