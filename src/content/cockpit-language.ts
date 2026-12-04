@@ -1,6 +1,30 @@
 import { gazeLabels, type Gaze } from '../sim/observation'
 import type { LessonLanguage } from './lesson-translations'
 
+export const visibilityText = {
+  fi:{
+    frontControl:'Etusumuvalot päälle / pois', rearControl:'Takasumuvalo päälle / pois',
+    demisterControl:'Huurteenpoisto päälle / pois', demisterButton:'tai mittariston Huurteenpoisto-painike.',
+    wiperControl:'Pyyhkimet päälle / pois', wipersOn:'Pyyhkimet päällä', wipersOff:'Pyyhkimet pois',
+    misted:'Lasit huurussa', edges:'Tien reunat näkyvät', clear:'Lasit kirkkaat',
+    fogHelp:(front:string,rear:string)=>`Etusumuvalot (${front}) valaisevat tien reunoja auton lähellä. Takasumuvalo (${rear}) näkyy taaksepäin.`,
+  },
+  sv:{
+    frontControl:'Slå på eller av dimstrålkastarna', rearControl:'Slå på eller av dimbakljuset',
+    demisterControl:'Slå på eller av avimningen', demisterButton:'eller knappen Avimning på instrumentpanelen.',
+    wiperControl:'Slå på eller av vindrutetorkarna', wipersOn:'Torkare på', wipersOff:'Torkare av',
+    misted:'Rutorna är immiga', edges:'Vägkanterna syns', clear:'Rutorna är klara',
+    fogHelp:(front:string,rear:string)=>`Dimstrålkastarna (${front}) lyser upp vägkanterna nära bilen. Dimbakljuset (${rear}) syns bakifrån.`,
+  },
+  en:{
+    frontControl:'Switch front fog lights on or off', rearControl:'Switch the rear fog light on or off',
+    demisterControl:'Switch the demister on or off', demisterButton:'or the Demister button on the dashboard.',
+    wiperControl:'Switch windscreen wipers on or off', wipersOn:'Wipers on', wipersOff:'Wipers off',
+    misted:'Windows misted', edges:'Road edges visible', clear:'Windows clear',
+    fogHelp:(front:string,rear:string)=>`The front fog lights (${front}) light up the road edges close to the car. The rear fog light (${rear}) is visible from behind.`,
+  },
+}
+
 export const brakeDistanceLabels = {
   fi:{before:'Ennen jarrua',after:'Jarrun alusta'},
   sv:{before:'Före bromsning',after:'Sedan bromsstart'},

@@ -12,6 +12,8 @@ async root => {
       }
     })
     const page = await ctx.newPage()
+    const language = await root.evaluate(() => new URL(location.href).searchParams.get('checkLanguage') || 'fi')
+    const lights = {fi:['Etusumuvalot','Takasumuvalo'],sv:['Dimstrålkastare','Dimbakljus'],en:['Front fog lights','Rear fog light']}[language]
     await page.goto(root.url())
     await page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
     const click = id => page.locator('#'+id).evaluate(b=>b.click())
@@ -20,9 +22,18 @@ async root => {
     await page.locator('#graphics-quality').selectOption('standard')
     await page.getByText('Näppäimet',{exact:true}).evaluate(b=>b.click())
     await page.getByLabel('Etusumuvalot',{exact:true}).selectOption('KeyL')
-    await page.getByRole('button',{name:'Sulje',exact:true}).evaluate(b=>b.click())
-    await page.getByLabel('Valitse harjoitus').selectOption('koivula-pedestrian-fog')
-    if (!(await page.locator('#control-note').innerText()).includes('Etusumuvalot (L)')) throw Error('Missing custom key in instructions')
+    await page.locator('#settings-language').evaluate((select,value)=>{
+      select.value=value
+      select.dispatchEvent(new Event('change',{bubbles:true}))
+    },language)
+    await page.locator('#settings form[method="dialog"] button').evaluate(b=>b.click())
+    await page.locator('#exercise').selectOption('koivula-pedestrian-fog')
+    const note = page.locator('#control-note')
+    const help = {fi:'Etusumuvalot (L)',sv:'Dimstrålkastarna (L)',en:'The front fog lights (L)'}[language]
+    if (await note.getAttribute('lang')!==language || !(await note.innerText()).includes(help) || !(await note.innerText()).includes('(J)')) throw Error('Missing localized fog instructions or remapped key')
+    for (const [i,id] of ['front-fog','rear-fog'].entries()) {
+      if (await page.locator('#'+id).textContent()!==lights[i] || await page.locator('#'+id).getAttribute('lang')!==language) throw Error('Wrong fog light label')
+    }
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await click('primary')
     await frame()

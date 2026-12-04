@@ -40,7 +40,7 @@ import { course, type PracticeState } from './sim/practice'
 import { createDistractionPanel } from './view/distraction'
 import { discClockTime } from './sim/parking'
 import { assistActivity } from './sim/driver-assists'
-import { assistLabels, brakeDistanceLabels } from './content/cockpit-language'
+import { assistLabels, brakeDistanceLabels, visibilityText } from './content/cockpit-language'
 import { brakingSurfaces, entrySpeeds, isEntrySpeed } from './content/braking-surfaces'
 import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { drills } from './content/course-scenarios'
@@ -208,6 +208,18 @@ function updateMenuLanguage() {
   close.textContent = copy.close
   languageLabel.textContent = copy.language
   labelIssueButton(language, mode === 'result' || mode === 'replay')
+  const visibility = visibilityText[language]
+  for (const node of Array.from(document.querySelectorAll<HTMLElement>('[data-visibility]'))) {
+    const label = visibility[node.dataset.visibility as keyof typeof visibility]
+    if (typeof label === 'string') node.textContent = label
+    node.lang = language
+  }
+  for (const [id,action] of [['front-fog','frontFog'],['rear-fog','rearFog'],['demister-switch','demister']] as const) {
+    el(id).lang = language
+    el(id).textContent = keyActions[language][action]
+  }
+  el('demister-switch').setAttribute('aria-label',keyActions[language].demister)
+  el('glass-state').lang = el('wiper-state').lang = language
   controls.setLanguage(language)
   wheelSettings.setLanguage(language)
   media.setLanguage(language)
@@ -230,7 +242,7 @@ el('lesson-language').addEventListener('change', () => {
   else if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
   dirty = true
   if (state.world === 'night-road') showNightControls(!!state.animal)
-  else if (path.lessonNumber !== undefined) showBasicControls('gear' in state)
+  else if (path.lessonNumber !== undefined || state.world === 'crossing') showBasicControls(state)
 })
 const gears: Partial<Record<Action, Gear>> = { park: 'P', reverse: 'R', neutral: 'N', drive: 'D' }
 let pendingGear: { gear: Gear, brake: Input['brake'] } | undefined
@@ -439,13 +451,10 @@ function show(next: Mode, preloadPhysics = true) {
   el('shift-keys').hidden = visible.world !== 'course' || !visible.manual?.shift
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
-  showBasicControls(manualSteering)
+  showBasicControls(visible)
   if (manualLaunch) el('control-note').textContent = 'Kytkin jää valitsemaasi asentoon. Pidä nostonäppäintä painettuna tai säädä poljinta liukusäätimellä.'
-  if (time === 'fog' || time === 'snowfall') {
-    el('control-note').textContent += ` Etusumuvalot (${controls.label('frontFog')}) valaisevat tien reunoja auton lähellä. Takasumuvalo (${controls.label('rearFog')}) näkyy taaksepäin.`
-  }
   if (visible.world === 'night-road') showNightControls(!!visible.animal)
-  else if (manualLaunch || time === 'fog' || time === 'snowfall') el('control-note').lang = 'fi'
+  else if (manualLaunch) el('control-note').lang = 'fi'
   el('details').hidden = next !== 'ready'
   const report = next === 'result' || next === 'replay'
   labelIssueButton(path.preferredLanguage(), report)
@@ -1044,12 +1053,15 @@ function drivingCue(s: Session) {
   if (s.junction === 'yield') return copy.yield
   return copy.sideStreets(controls.label('lookLeft', language), controls.label('lookRight', language))
 }
-function showBasicControls(manualSteering: boolean) {
+function showBasicControls(frame: Session) {
   const note = el('control-note')
-  const language = cockpitLanguage()
+  const weather = frame.world === 'crossing' ? crossingEnvironment(frame) : undefined
+  const fogLights = weather === 'fog' || weather === 'snowfall'
+  const language = fogLights ? path.preferredLanguage() : cockpitLanguage()
   note.lang = language
   const copy = residentialCueText[language]
-  note.textContent = manualSteering ? copy.controls : copy.automaticLane
+  note.textContent = 'gear' in frame ? copy.controls : copy.automaticLane
+  if (fogLights) note.textContent += ' ' + visibilityText[language].fogHelp(controls.label('frontFog',language),controls.label('rearFog',language))
 }
 function showNightControls(animal: boolean) {
   const note = el('control-note')
@@ -1110,6 +1122,7 @@ function instruments(frame: Session) {
   const trip = el('trip')
   trip.hidden = frame.world !== 'exam-road' && frame.world !== 'rural-tour'
   if (frame.world === 'exam-road' || frame.world==='rural-tour') trip.textContent = Math.round(frame.distance).toLocaleString('fi') + ' m'
+  const visibility = visibilityText[path.preferredLanguage()]
   const rain = 'rain' in frame ? frame.rain : undefined
   el('front-fog').hidden = !frame.frontFog
   el('rear-fog').hidden = !frame.rearFog
@@ -1118,11 +1131,11 @@ function instruments(frame: Session) {
   if (glass) {
     demisterSwitch.disabled = mode !== 'drive'
     demisterSwitch.setAttribute('aria-pressed',String(glass.blower))
-    el('glass-state').textContent = viewObscured(glass) ? 'Lasit huurussa' : glass.moisture ? 'Tien reunat näkyvät' : 'Lasit kirkkaat'
+    el('glass-state').textContent = viewObscured(glass) ? visibility.misted : glass.moisture ? visibility.edges : visibility.clear
   }
   el('wiper-keys').hidden = !rain
   el('wiper-state').hidden = !rain
-  if (rain) el('wiper-state').textContent = rain.wipers ? 'Pyyhkimet päällä' : 'Pyyhkimet pois'
+  if (rain) el('wiper-state').textContent = rain.wipers ? visibility.wipersOn : visibility.wipersOff
   el('beam').hidden = frame.world !== 'night-road'
   if (frame.world === 'night-road') {
     const language = cockpitLanguage()

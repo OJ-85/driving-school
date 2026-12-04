@@ -30,6 +30,8 @@ Piha- ja kävelykadulla voit valita jalankulkijan kävelyvauhdin ja ylityskohdan
 
 Metsätien yöajossa voit valita vastaantulijan ja pientareella kävelevän jalankulkijan lähtöetäisyydet ja nopeudet. Etäisyydet mitataan oman autosi lähtöpaikasta tietä pitkin. Hirvi-, peura- ja porotehtävissä asetat ylityskohdan, eläimen nopeuden sekä etäisyyden, jolla lähestyvä auto saa eläimen lähtemään liikkeelle. Uusinnassa voit palata havaintoosi tai eläimen ensimmäiseen askeleeseen.
 
+Pyyhkimien tila, sumuvalojen merkkivalot ja huurteenpoiston vaikutus näkyvät mittaristossa valitulla kielellä myös uusinnassa. Sumu- ja lumisadeharjoitusten ohjeista voit katsoa, millä näppäimillä omat sumuvalosi toimivat.
+
 **Testaa ajoa** avaa harjoituksen palautteineen ja uusintoineen. **Muokkaa skenaariota** palauttaa luonnokseen. Tallenna työ JSON-tiedostoksi ennen sivun sulkemista. Saman tiedoston voi avata toisessa selaimessa.
 
 Avaa **Skenaariot → Päivän haaste** ja aja päivän harjoitus alusta loppuun ilman kirjattuja virheitä. Kaikki saavat saman harjoituksen ja lähtötilanteen. Haaste vaihtuu keskiyöllä Suomen aikaa. Voit yrittää uudelleen ja avata suorituksen myöhemmin ajohistoriasta. Virhettä edeltävästä kohdasta jatkaminen avaa tavallisen harjoituksen.
