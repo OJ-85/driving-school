@@ -21,6 +21,28 @@ function cueFrames(id: string) {
 }
 
 describe('timed hazard recognition',() => {
+  it('dates the oncoming car clearing the lead before the unsafe pass forces it to brake',()=>{
+    const {before,at,end}=cueFrames('peltotie-ohitusvali')
+    if(before.world!=='overtaking'||at.world!=='overtaking'||end.world!=='overtaking') throw Error('Expected Peltotie')
+    const clear=(s:typeof at)=>s.oncoming[0].z-2.2-(s.lead.z+2.2)
+    expect(clear(before)).toBeLessThan(0)
+    expect(clear(at)).toBeGreaterThanOrEqual(0)
+    expect(at.oncoming[0].z+2.2).toBeLessThan(at.z-2.2)
+    expect(at.gaze).toBe('forward')
+    expect(end.events.find(e=>e.rule==='meeting')!.tick).toBeGreaterThan(at.tick)
+    expect(end.oncoming[0].speed).toBeLessThan(at.oncoming[0].speed)
+  })
+  it('shows a second oncoming car when the driver looks ahead again and stays behind the lead',()=>{
+    const {before,at,end}=cueFrames('peltotie-perakkaiset')
+    if(before.world!=='overtaking'||at.world!=='overtaking'||end.world!=='overtaking') throw Error('Expected Peltotie')
+    expect([before.gaze,at.gaze]).toEqual(['left','forward'])
+    expect(at.oncoming[0].z-2.2).toBeGreaterThan(at.z+2.2)
+    expect(at.oncoming[1].z+2.2).toBeLessThan(at.z-2.2)
+    expect(end.oncoming[1].z-2.2).toBeGreaterThan(end.z+2.2)
+    expect(end.solid).toBe(true)
+    expect(end.z).toBeGreaterThan(end.lead.z)
+    expect(end.events).toEqual([])
+  })
   it('times the ambulance entering the learner’s lane while the learner waits for the full body to pass',() => {
     const {before,at,end} = cueFrames('koivukatu-ambulanssi')
     if (before.world !== 'street' || at.world !== 'street' || end.world !== 'street') throw Error('Expected Koivukatu')

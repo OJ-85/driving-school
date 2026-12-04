@@ -5,6 +5,31 @@ export const theoryPictureUrl = (id: string) => files['../art/theory/'+id+'.webp
 
 export const roadPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   {
+    id:'kuva-ohitus-vastaantulija',kind:'picture',scene:{scenarioId:'koivula-overtaking-pass',description:'Vasemman vilkun ilmaisin on päällä. Katkoviivan tuntumassa kauempana näkyy kaksi autoa, yksi kummallakin kaistalla. Oma nopeus on 50 km/h.'},
+    prompt:'Antaako kuvassa näkyvä vasen suuntamerkki kuljettajalle etusijan vastaantulijaan nähden?',correct:1,
+    explanation:'Vilkku kertoo aikeesta. Ohittajan pitää itse varmistaa, että vastaantulijoiden kaista on vapaa koko ohituksen vaatimalta matkalta.',section:'32 ja 48 §',
+  },
+  {
+    id:'kuva-ohitus-ajolinja',kind:'picture',scene:{scenarioId:'koivula-overtaking-pass',description:'Punainen auto lähestyy suoraan edestä. Keskiviivan katkoviiva näkyy vastaantulijan oikealla puolella kuvan keskellä, ja edellä ajava auto on kaukana sen takana.'},
+    prompt:'Onko ohitusta turvallista jatkaa kuvassa näkyvää ajolinjaa pitkin?',correct:1,
+    explanation:'Vastaantulija on jo lähellä. Ajolinjat ovat liian lähellä toisiaan, eikä paluuseen edellä ajavan etupuolelle ole tilaa.',section:'31 ja 32 §',
+  },
+  {
+    id:'kuva-ohitus-jonossa',kind:'picture',scene:{scenarioId:'koivula-overtaking-meet',description:'Oma auto on kahden yhtenäisen keskiviivan oikealla puolella. Punainen auto lähestyy viivojen vasemmalta puolelta ja omalla kaistalla näkyy edellä ajava auto.'},
+    prompt:'Voitko kohdata kuvassa lähestyvän punaisen auton pysymällä omalla kaistallasi ja jättämällä riittävän sivuvälin?',correct:0,
+    explanation:'Jätä vastaantulijalle tilaa vasemmalle puolellesi. Säilytä myös etäisyys omaa kaistaa edellä ajavaan autoon.',section:'20 ja 30 §',
+  },
+  {
+    id:'kuva-ohitus-sivuikkuna',kind:'picture',scene:{scenarioId:'koivula-overtaking-meet',description:'Katse on vasemmalle. Punaisen auton kylki täyttää suuren osan näkymästä. Tuulilasin kautta edessä avautuva tie on kuvan ulkopuolella.'},
+    prompt:'Voitko pelkästään tästä sivunäkymästä päätellä, että vastaantulijan takana on riittävästi vapaata tietä ohitukseen?',correct:1,
+    explanation:'Rinnalla oleva auto kertoo kohtaamisesta. Vastakkaisen kaistan liikenne ja tiemerkintä täytyy tarkistaa edestä.',section:'4 ja 32 §',
+  },
+  {
+    id:'kuva-ohitus-seuraava',kind:'picture',scene:{scenarioId:'koivula-overtaking-meet',description:'Vihreä auto lähestyy kaksoissulkuviivan vasemmalla puolella. Omalla kaistalla ajaa edelleen auto edessä. Nopeusmittari näyttää 50 km/h.'},
+    prompt:'Onko tässä tilanteessa perusteltua sovittaa vauhti edellä ajavan mukaan ja jättää sille turvaväli?',correct:0,
+    explanation:'Vastakkainen kaista on käytössä ja sulkuviiva erottaa ajosuunnat. Kun jätät tilaa eteen, pystyt reagoimaan edellä ajavan nopeuden muutoksiin.',section:'20 § ja liite 4.1, K3',
+  },
+  {
     id:'kuva-peltotie-puhelin-viesti', kind:'picture', scene:{scenarioId:'peltotie-phone',description:'Ohjaamossa näkyy ilmoitus saapuneesta viestistä. Näkymä on eteenpäin, samalla kaistalla kulkee auto ja oma nopeus on 52 km/h.'},
     prompt:'Voitko ottaa puhelimen käteen tarkistaaksesi viestin lähettäjän kuvan tilanteessa?', correct:1,
     explanation:'Auto liikkuu maantiellä. Jätä viesti odottamaan pysäköintiä ja tarkkaile edellä ajavan liikkeitä.', section:'98 §',

@@ -69,6 +69,24 @@
     "source": "Tieliikennelaki 729/2018, 4, 24 ja 48 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   },
   {
+    "id": "peltotie-ohitusvali", "title": "Ohitustilan arviointi Peltotiellä",
+    "scenarioId": "koivula-overtaking-pass", "version": 2, "seed": 85,
+    "start": 10, "onset": 121, "deadline": 178,
+    "cue": "Seuraa vastaantulijaa. Merkitse hetki, jolloin koko vastaantuleva auto on sivuuttanut edelläsi ajavan auton.",
+    "runs": [{"ticks":64,"gas":0.175},{"ticks":30,"gas":0.175,"look":-1,"signal":"left"},{"ticks":12,"gas":0.175,"signal":"left","steer":-0.8},{"ticks":24,"gas":0.175},{"ticks":12,"gas":0.175,"steer":0.8},{"ticks":164,"gas":0.175}],
+    "explanation": "Vastaantulija oli jo edellä ajavan auton ja oman auton välisellä osuudella. Kuljettaja siirtyi keskiviivan yli ja vastaantulija joutui jarruttamaan. Turvallinen ratkaisu olisi ollut pysyä edellä ajavan takana.",
+    "source": "Tieliikennelaki 729/2018, 31 ja 32 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "peltotie-perakkaiset", "title": "Kaksi peräkkäistä vastaantulijaa",
+    "scenarioId": "koivula-overtaking-meet", "version": 2, "seed": 85,
+    "start": 147, "onset": 280, "deadline": 360,
+    "cue": "Seuraa ensimmäisen auton kohtaamista. Merkitse hetki, jolloin katse palaa eteen ja näet seuraavan vastaantulijan lähestyvän samaa kaistaa.",
+    "runs": [{"ticks":218,"gas":0.175},{"ticks":61,"gas":0.175,"look":-1},{"ticks":255,"gas":0.175}],
+    "explanation": "Ensimmäisen auton jälkeen vastakkaista kaistaa lähestyi vielä toinen auto. Kuljettaja jäi sulkuviivan oikealle puolelle ja säilytti välin edellä ajavaan kummankin kohtaamisen ajan.",
+    "source": "Tieliikennelaki 729/2018, 20, 30 ja 32 § sekä liite 4.1, K3", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
     "id": "peltotie-puhelin", "title": "Viesti kesken ajon", "scenarioId": "peltotie-phone", "version": 2, "seed": 85,
     "start": 60, "onset": 150, "deadline": 205,
     "cue": "Seuraa näkymää tuulilasin läpi. Merkitse hetki, jolloin ilmoitus saapuneesta viestistä ilmestyy ohjaamoon.",
