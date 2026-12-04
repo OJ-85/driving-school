@@ -378,3 +378,11 @@ playwright-cli run-code --filename tests/browser-45-minute-exam.js
 playwright-cli run-code --filename tests/browser-performance.js
 playwright-cli close
 ```
+
+## Teoriakysymysten lakiviitteet
+
+Vuodenaikojen sekä piha-, kävely- ja pyöräkatujen 25 kuva- ja riskikysymyksen palautteessa näkyy lakiviitteen tarkistuspäivä. Saman päivän näet harjoituskokeen virheistä. Päivä kertoo, milloin kysymystä verrattiin Finlexin tekstiin. Liikenneopettajan sisällöntarkistus on erillinen työvaihe.
+
+Projektin ylläpitäjä seuraa muutoksia GitHub Actionsin työn **Check reviewed Finlex sources** tuloksista. Työ vertaa maanantaisin kymmentä pykälää ja neljää liikennemerkkikuvausta kuvineen Finlexin uusimpaan suomenkieliseen julkaisuun. Vertailun voi käynnistää myös Actionsista tai paikallisesti komennolla `python scripts/check_finlex.py`. Muutosraportissa näkyvät tarkistettavien kysymysten tunnukset. Jos lähdettä ei voida lukea, työ ilmoittaa tarkistuksen epäonnistumisesta.
+
+Kun lähde muuttuu, tarkista muutoksen voimaantulo sekä sen vaikutus kysymykseen, vastaukseen ja perusteluun. Päivitä sisältö ja [tarkistusrekisteri](src/content/finlex-reviews.json) samassa muutoksessa. Komento `python scripts/check_finlex.py --print-hashes` tulostaa lähdeversion ja vertailuarvot. Jos vain osa kysymyksistä tarkistettiin uudelleen, siirrä vain niiden tunnukset uudelle päiväykselle. [Tieliikennelaki](https://www.finlex.fi/fi/lainsaadanto/2018/729) · [Finlexin avoin data](https://www.finlex.fi/fi/avoin-data)

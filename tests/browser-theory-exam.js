@@ -59,6 +59,8 @@ async root => {
       correct:Array.from(li.querySelectorAll('p')).find(p=>p.textContent.startsWith('Oikea vastaus: ')).textContent.slice('Oikea vastaus: '.length)
     })))
     assert(corrections.length>0,'Expected missed questions')
+    const lawLabels=await page.locator('#te-mistakes li a').allTextContents()
+    assert(lawLabels.some(label=>label.includes('Lakiviite tarkistettu')),'Missing review date on seasonal or shared-street feedback')
     assert(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('ajovuoro.theory-exam.v1')).ended)==='submitted','Finished exam remained editable')
     await page.waitForFunction(expected=>new Promise((resolve,reject)=>{
       const request=indexedDB.open('ajovuoro',4)

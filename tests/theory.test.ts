@@ -1,6 +1,7 @@
 import { describe,expect,it } from 'vitest'
 import { theoryBank, theoryCitation } from '../src/content/theory'
 import { theoryPictureUrl } from '../src/content/theory-pictures'
+import reviewRegister from '../src/content/finlex-reviews.json'
 import { stoppingDistances, stoppingDistanceSource } from '../src/content/braking-surfaces'
 import { hazardClips } from '../src/learning/hazard-clips'
 import { answers, recommendedTheoryDrive, submitTheory, theoryKinds, theoryRound } from '../src/learning/theory'
@@ -8,6 +9,27 @@ import { theoryPassKey } from '../src/learning/theory-review'
 import { exerciseChoices } from '../src/view/exercises'
 
 describe('mixed theory practice',() => {
+  it('dates reviewed citations and tracks every provision named on those questions',()=>{
+    const seen=new Set<string>(), tracked=new Set<string>()
+    for (const review of reviewRegister.reviews) {
+      expect(new Date(review.checked).toISOString().slice(0,10)).toBe(review.checked)
+      expect(review.version).toMatch(/^\d{8}$/)
+      for (const [id,refs] of Object.entries(review.questions)) {
+        expect(seen.has(id)).toBe(false)
+        seen.add(id)
+        const q=theoryBank.find(q=>q.id===id)!
+        const citation=theoryCitation(q)
+        expect(citation.url).toBe('https://www.finlex.fi/fi/lainsaadanto/2018/729')
+        expect(citation.title).toContain('Lakiviite tarkistettu')
+        const [sections,annex='']=q.section.split('§')
+        expect(refs).toEqual([...(sections.match(/\d+/g)??[]),...(annex.match(/\b[A-Z]\d+(?:\.\d+)?\b/g)??[])])
+        refs.forEach(key=>tracked.add(key))
+      }
+    }
+    expect([...tracked].sort()).toEqual(Object.keys(reviewRegister.provisions).sort())
+    for (const hash of Object.values(reviewRegister.provisions)) expect(hash).toMatch(/^[a-f0-9]{64}$/)
+    for (const q of theoryBank.filter(q=>!seen.has(q.id))) expect(theoryCitation(q).title).not.toContain('Lakiviite tarkistettu')
+  })
   it('has unique ids, distinct choices, valid answers, explanations and source frames',() => {
     expect(new Set(theoryBank.map(q => q.id)).size).toBe(theoryBank.length)
     expect(new Set(theoryBank.map(q => q.prompt)).size).toBe(theoryBank.length)

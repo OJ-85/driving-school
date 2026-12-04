@@ -1,0 +1,22 @@
+name: Check reviewed Finlex sources
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/finlex.yml'
+      - 'scripts/check_finlex.py'
+      - 'tests/test_finlex.py'
+      - 'src/content/finlex-reviews.json'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s tests -p test_finlex.py
+      - if: github.event_name != 'pull_request'
+        run: python3 scripts/check_finlex.py

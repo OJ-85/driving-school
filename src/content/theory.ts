@@ -13,6 +13,7 @@ import { parkingPictures } from './theory-parking-pictures'
 import { motorwayPictures } from './theory-motorway-pictures'
 import { sharedStreetPictures } from './theory-shared-streets'
 import { seasonalRoadQuestions } from './theory-seasonal-roads'
+import { reviews } from './finlex-reviews.json'
 import { lanePictures } from './theory-lane-pictures'
 import { roadPictures } from './theory-pictures'
 
@@ -40,9 +41,14 @@ export type TheoryQuestion = BaseQuestion & (
   {kind:'risk', scene:Scene, choices: readonly string[]}
 )
 
+const lawChecks = new Map(reviews.flatMap(review =>
+  Object.keys(review.questions).map(id => [id,review.checked] as const)))
+
 export function theoryCitation(question: TheoryQuestion): TheorySource {
   const law = question.law ?? trafficAct
-  return {title:law.title + ', ' + question.section, url:law.url}
+  const checked = lawChecks.get(question.id)
+  const date = checked && new Date(checked+'T00:00:00Z').toLocaleDateString('fi-FI',{timeZone:'UTC'})
+  return {title:law.title + ', ' + question.section + (date ? ' · Lakiviite tarkistettu '+date : ''), url:law.url}
 }
 
 const school = 'koulukatu-1', junction = 'koivukatu-1', night = 'metsatie-1'

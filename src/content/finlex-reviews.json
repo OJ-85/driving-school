@@ -1,0 +1,51 @@
+{
+  "provisions": {
+    "3": "83ea428f955ced197160951bff568e0d1d9b9326281bda7f42732fa423c8a4b4",
+    "5": "cdf781f1d31b4319fbf3f75e5e59346c2de82572a04362f92c5a408d8c83c520",
+    "14": "051ff037d591c8c0cd53647054bccf4bc492834541af43006706b6d39b393fb1",
+    "19": "701bc497e40e9d378d715e004683da80968d407b3d09d8b7ecce257eea35438b",
+    "20": "2a23b8b79848c80a1fc47fa9feb17240030af6d518c8c00ebc3a3596a410e995",
+    "27": "43a1edf2d09283b1fda3817c7fba2d693c1240db579b9ce4c39e0f23dc182ed4",
+    "29": "0811907af126fec8e3ca2e4f937ab238efbb14ae3c72631888fc209d0dbe7cf4",
+    "43": "85c077a2d07ede80022df37b702596c17afb05ea4a8f752b0081d4cc34126a95",
+    "44": "0ef0adae4310d9599daf882de9dc7ba26d1822ac8c21bf2d20f63ea35e12f077",
+    "45": "50fa3f54c39640d80e6c37e7a5b639e199766fe97db9662fcc54e1f19d5b4e9b",
+    "A9": "1aa0138ba82cc48a42452205ec079902b5b57fef47e22fd91a86bfd5248007e5",
+    "E24": "568ad33b2973ab2d6913360670f719fc8e9f1566fe44a39c7c51e56b2aa56d0e",
+    "E26": "62773f4f52785256856367467b5b27630619b56ed4675811d3d5aa5d9a346a3d",
+    "E28": "9e38362c844ca4e44abcd87c9223dcd987231311211491dc0b69496ceb565b62"
+  },
+  "reviews": [
+    {
+      "checked": "2026-12-04",
+      "version": "20261079",
+      "questions": {
+        "kuva-pihlajapiha-merkki": ["43", "E24"],
+        "kuva-pihlajapiha-reuna": ["14", "43"],
+        "kuva-pihlajapiha-ylitys": ["43"],
+        "kuva-pihlajapiha-vasen": ["43"],
+        "kuva-kauppakuja-merkki": ["44", "E26"],
+        "kuva-kauppakuja-nopeus": ["5", "44"],
+        "kuva-kauppakuja-edessa": ["5", "44"],
+        "kuva-pyorakuja-rajoitus": ["45", "E28"],
+        "kuva-pyorakuja-seuranta": ["45"],
+        "kuva-pyorakuja-pollarit": ["29", "45"],
+        "kuva-pyorakuja-vali": ["5", "20", "45"],
+        "kuva-sohjo-lahestyminen": ["5", "27"],
+        "kuva-sohjo-reuna": ["27"],
+        "kuva-sohjo-pysahdys": ["27"],
+        "kuva-lehdet-ilta": ["5", "27"],
+        "kuva-lehdet-jarrutus": ["5", "27"],
+        "kuva-lehdet-ajolinja": ["5", "27"],
+        "kuva-soratie-kelirikko-7": ["5", "A9"],
+        "kuva-soratie-kelirikko-1130": ["3", "5", "19"],
+        "kuva-soratie-kelirikko-1603": ["5"],
+        "riski-sohjoreuna": ["5", "27"],
+        "riski-lehtijarrutus": ["5", "27"],
+        "riski-pihlajapiha-askel": ["43"],
+        "riski-kauppakuja-ajolinja": ["44"],
+        "riski-pyorakuja-pollarit": ["20", "45"]
+      }
+    }
+  ]
+}
