@@ -115,6 +115,11 @@ const steeredTemplates = {
     finished:'Auto pysäköity',collision:'Osuma pysäköinnissä',
     review:'Tarkastele renkaiden ja korin ajolinjaa sekä auton sijaintia suhteessa ruutuun.',other:'Pysäköidyt autot',
   },
+  roadworks: {
+    kind:'Tietyö',area:'Taajama',scene:'Siltatien yksikaistainen työmaa',
+    finished:'Työmaa ohitettu',collision:'Osuma Siltatiellä',
+    review:'Vertaa omaa ajolinjaasi liikenteenohjaajan merkkiin ja vastaantulijan paikkaan.',other:'Vastaantuleva auto',
+  },
   railway: {
     kind:'Tasoristeys',area:'Maantie',scene:'Ratatie ja yksiraiteinen rautatie',
     finished:'Tasoristeys ylitetty',collision:'Törmäys tasoristeyksessä',

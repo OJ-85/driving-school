@@ -48,13 +48,15 @@ async root => {
       ['koivula-zipper',['E30']],
       ['koivula-bus-lane',['E9.1','E10.1']],
       ['koivula-cycle-turn',['D5','H23.1','H23.2']], ['koivula-narrow-priority',['B3','B4']],
+      ['koivula-roadworks-controller',['A11','C1','C32-30','C32-50']],
       ['koivula-railway-train',['A26','A29.1']],
     ]) {
       await picker.selectOption(scenario)
-      if (scenario === 'koivula-railway-train') await page.locator('#primary').click()
+      if (scenario === 'koivula-railway-train' || scenario === 'koivula-roadworks-controller') await page.locator('#primary').click()
       await page.waitForFunction(urls => urls.every(url => window.signUploads.has(url)),
         signs.map(id => pictures[id]),{timeout:10000})
       signs.forEach(id => seen.add(id))
+      if (scenario === 'koivula-roadworks-controller') await page.reload()
     }
     await context.setOffline(true)
     const offline = await page.evaluate(async url => {

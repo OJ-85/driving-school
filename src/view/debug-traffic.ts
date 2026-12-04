@@ -3,6 +3,7 @@ import { ruralTraffic } from '../sim/rural-tour'
 import { overtaking } from '../sim/overtaking'
 import { busCues } from '../sim/bus-stop'
 import type { Session } from '../sim/replay'
+import { controllerX, roadworks } from '../sim/roadworks'
 import { HZ, bodyPoint } from '../sim/vehicle'
 import { turningCarPose } from '../sim/unsignaled-turn'
 import { circulatingPose } from '../sim/roundabout-road'
@@ -92,6 +93,11 @@ export function debugTraffic(s: Session) {
       break
     case 'rural-entry':
       s.traffic.forEach(a=>car(a.direction > 0 ? 'Auto lännestä' : 'Auto idästä',a.x,a.z,a.direction,0,a.speed,a.braking))
+      break
+    case 'roadworks':
+      car('Työmaan vastaantulija',-roadworks.map.halfWidth/2,s.oncomingZ,0,1,s.oncomingSpeed,false)
+      add('Liikenteenohjaaja',s.released ? 'Antaa ajoluvan' : 'Näyttää pysäytysmerkkiä',
+        {x:controllerX(s.released),z:roadworks.map.controllerZ},[])
       break
     case 'railway':
       if (s.train) add('Juna','Kulkee raidetta pitkin',{x:s.train.x,z:0},[{x:s.train.x+2*s.train.direction*s.train.speed,z:0}])

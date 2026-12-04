@@ -1,0 +1,23 @@
+{
+  "formatVersion":1,"seed":85,"weather":"summer-dry",
+  "map":{"id":"koivula-roadworks","street":"Siltatie","halfWidth":3.8,"limit":50,"workLimit":30,"warningZ":81,"limitZ":65,"controllerZ":32,"nearZ":2,"farZ":-29,"restoreZ":-64},
+  "spawn":{"x":1.9,"z":96,"speed":7.6},
+  "triggers":{"finishZ":-75,"timeLimitSeconds":90,"releaseDelaySeconds":2},
+  "scenarios":{
+    "controller":{"id":"koivula-roadworks-controller","title":"Liikenteenohjaaja Siltatien työmaalla",
+      "brief":"Oikea kaista on suljettu kaivutyön vuoksi. Sovita nopeus työmaan rajoitukseen, seuraa liikenteenohjaajan pysäytysmerkkiä ja odota ajovuoroasi. Sivuun siirtynyt ohjaaja näyttää kädellä ajoluvan. Ohita työalue avoimelta kaistalta ja palaa oikealle.",
+      "traffic":[{"kind":"car","z":-57,"speed":7.2,"spread":6}],
+      "goals":{"Muiden huomioiminen":"Noudatit liikenteenohjaajan pysäytysmerkkiä ja annoit vastaantulijalle tilaa.","Ajoneuvon käsittely":"Ajoit työalueen ohi avointa kaistaa ja palasit oikealle.","Liikennetilanteiden ennakointi ja hallinta":"Sovitit nopeuden tilapäiseen rajoitukseen."}}
+  },
+  "rules":{
+    "stop":{"title":"Ohitit liikenteenohjaajan pysäytysmerkin","tip":"Pysähdy ennen ohjaajaa. Odota hänen ajolupaansa myös sen jälkeen, kun vastaantulija on jo ohittanut työalueen.","area":"Muiden huomioiminen","severity":"vaaratilanne","section":"8 ja 65 §"},
+    "limit":{"title":"Ylitit työmaan nopeusrajoituksen","tip":"Hidasta ennen 30 km/h:n merkkiä. Rajoitus vaihtuu takaisin vasta seuraavan nopeusrajoitusmerkin kohdalla.","area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe","section":"9 § ja liite 3.3, C32"},
+    "worker":{"title":"Osuma liikenteenohjaajaan","tip":"Jätä ohjaajan kohdalle turvallinen sivuttaisväli ja odota ajolupaa ennen työmaalle ajoa.","area":"Muiden huomioiminen","severity":"vaaratilanne","section":"3 ja 8 §"},
+    "signal":{"title":"Suuntamerkki puuttui sivusiirtymässä","tip":"Osoita vasemmalla vilkulla siirtyminen työalueen ohi ja oikealla paluu omalle kaistalle.","area":"Muiden huomioiminen","severity":"virhe","section":"48 §"},
+    "lane":{"title":"Ajoit vastakkaisella kaistalla ohjausalueen ulkopuolella tai ennen lupaa","tip":"Pysy oikealla pysäytyspaikkaan asti. Palaa omalle kaistalle työalueen jälkeen.","area":"Ajoneuvon käsittely","severity":"virhe","section":"Harjoituksen ajoreitti"},
+    "closed":{"title":"Ajoit suljetulle työalueelle","tip":"Ohjaa ajoluvan jälkeen vasemmalle ennen sulkuaitaa. Jätä koko auto kaivannon ulkopuolelle.","area":"Ajoneuvon käsittely","severity":"vaaratilanne","section":"3 ja 8 §"},
+    "contact":{"title":"Osuma vastaantulevaan autoon","tip":"Pysy oikealla pysäytyspaikkaan asti ja anna vastaantulijan sivuuttaa autosi ennen siirtymistä.","area":"Muiden huomioiminen","severity":"vaaratilanne","section":"3 ja 30 §"},
+    "edge":{"title":"Poistuit työmaan ajoreitiltä","tip":"Pysy ajoradalla. Käytä vasenta kaistaa työalueen sivuuttamiseen ja palaa omalle kaistalle ennen maalia.","area":"Ajoneuvon käsittely","severity":"virhe","section":"Harjoituksen ajoreitti"}
+  },
+  "source":"Tieliikennelaki 729/2018, 3, 8, 9, 30, 48 ja 65 § sekä liitteet 3.1 ja 3.3","url":"https://www.finlex.fi/fi/lainsaadanto/2018/729"
+}
