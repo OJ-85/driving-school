@@ -162,7 +162,7 @@ Opettaja kertoo suomeksi ohjatun tunnin alussa, mihin tehtävässä kannattaa ki
 
 Avaa **Skenaariot → Suodata harjoituksia**, kun haluat harjoitella tiettyä aihetta tai arvioitavaa osa-aluetta. Esimerkiksi suojatieharjoituksista ennakointia arvioidaan tehtävässä, jossa pysähtynyt pakettiauto peittää näkyvyyden. **Tyhjennä suodattimet** palauttaa koko valikoiman.
 
-Harjoituksessa **Auton tekninen tarkastus** tarkastat renkaiden sivupinnat, lähivalot, jäähdytysnesteen tason ja öljynpaineen varoitusvalon. Tee havainto ennen kuin hyväksyt kohteen ajoon tai päätät korjauttaa vian. Uusinnassa voit palata jokaiseen päätökseen.
+Harjoituksessa **Auton tekninen tarkastus** tarkastat renkaiden sivupinnat, lähivalot, jäähdytysnesteen tason ja öljynpaineen varoitusvalon. Tee havainto ennen kuin hyväksyt kohteen ajoon tai päätät korjauttaa vian. Uusinnassa voit palata jokaiseen päätökseen. Asetusten kielivalinta koskee myös mittaustulosta, päätöstä, palautetta ja tallennetun ajon uusintaa.
 
 **Koeajo** alkaa alkukeskustelusta. Valitse 15 tai 45 minuutin koeajo ja tutustu vastaanottajan ohjeisiin. Voit kysyä arvioinnista ja reitistä sekä valita tekstiohjeet tämän kokeen ajaksi. Ajon aikana **Kysy ajo-ohjeesta** pysäyttää simulaation ja näyttää nykyisen tehtävän. **Jatka ajoa** palauttaa sinut samaan tilanteeseen.
 
@@ -396,6 +396,7 @@ playwright-cli run-code --filename tests/browser-data-controls.js
 playwright-cli run-code --filename tests/browser-vehicle-exit.js
 playwright-cli run-code --filename tests/browser-exam-briefing.js
 playwright-cli run-code --filename tests/browser-technical-inspection.js
+playwright-cli run-code --filename tests/browser-inspection-languages.js
 playwright-cli run-code --filename tests/browser-exam.js
 playwright-cli run-code --filename tests/browser-full-exam.js
 node --import tsx scripts/full-exam-fixture.mjs --preview

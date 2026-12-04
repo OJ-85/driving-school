@@ -1,3 +1,9 @@
+import course from './practice-course.json'
+
+export function isTechnicalInspection(id:string) {
+  return id === course.scenarios.technical.id || id === course.scenarios.examInspection.id
+}
+
 // The readings describe the simulated car. The examiner assigns one of these four checks.
 export const technicalChecks=[
   {name:'Renkaat',instruction:'Tutki kaikkien neljän renkaan sivupinnat.',inspect:'Kierrä auto ja katso renkaat',

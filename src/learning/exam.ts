@@ -55,6 +55,7 @@ export interface ExamStageResult {
   assessment: ReturnType<typeof assess>
   outcome: Session['outcome']
   record: Recording
+  inspection?: Extract<Session,{world:'course'}>
   replacementCar?: boolean
   missedDirection?: boolean
   interruptedPack?: FailurePackId
@@ -70,7 +71,8 @@ export function finishExamStage(state:Session,record:Recording):ExamStageResult 
     if (state.world === 'exam-road' && (state.parking || state.outcome === 'off-route')) interruptedPack = 'parking'
     else if (state.outcome === 'off-route') interruptedPack = assessment.events.find(event => event.tick === state.tick && event.practicePack)?.practicePack
   }
-  return { assessment, outcome:state.outcome, record, ...(replacementCar && {replacementCar:true}),
+  return { assessment, outcome:state.outcome, record, ...(state.world==='course' && state.cabin.technical && {inspection:state}),
+    ...(replacementCar && {replacementCar:true}),
     ...(missedDirection && {missedDirection:true}), ...(interruptedPack && {interruptedPack}) }
 }
 

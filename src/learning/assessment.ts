@@ -10,7 +10,7 @@ import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
 import { departure } from '../sim/departure'
 import {exitConfig} from '../sim/vehicle-exit'
-import { technicalChecks } from '../content/technical-checks'
+import { inspectionPart, inspectionText } from '../content/inspection-language'
 import { inspectionReading } from '../sim/technical-inspection'
 import { ruralTour,ruralRoad } from '../sim/rural-tour'
 import { detour, signposted } from '../sim/signposted'
@@ -193,9 +193,9 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       else if (s.outcome === 'off-route') events.push(courseEvent(s.tick, copy.gateRule, copy.gateTip, handling, 'virhe'))
       for(const check of s.cabin.technical ?? []) {
         if(!check.answer || check.answer.hold===check.fault) continue
-        const part=technicalChecks[check.topic]
-        events.push(courseEvent(check.answer.tick,part.name+(check.fault?' · vika hyväksyttiin ajoon':' · ehjä kohde arvioitiin vialliseksi'),
-          inspectionReading(check)+(check.fault?' '+part.remedy:''),self,check.fault?'vaaratilanne':'virhe'))
+        const part=inspectionPart(check.topic,language), labels=inspectionText[language]
+        events.push(courseEvent(check.answer.tick,part.name+' · '+(check.fault?labels.acceptedFault:labels.rejectedSound),
+          inspectionReading(check,language)+(check.fault?' '+part.remedy:''),self,check.fault?'vaaratilanne':'virhe'))
       }
       if (s.drill === 'inspection' && (s.outcome === 'finished' || s.outcome==='danger')) {
         const missing = missingChecks(s.cabin)
@@ -242,6 +242,7 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
   if (s.outcome !== 'finished') return {}
   const skills = skillGoals(s)
   if (s.world === 'course' && language !== 'fi') {
+    if (s.cabin.technical && skills[self]) skills[self] = inspectionText[language].strength
     const translations = handlingStrengths[language][s.variant]
     if (translations) for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
   }

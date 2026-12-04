@@ -51,7 +51,7 @@ import { railway, railwayCue } from './sim/railway'
 import { schoolLesson, steeredLessons, exerciseChoices, motorwayCue, overtakingCue, ruralEntryCue, parkingCue, practiceLesson, junctionLesson, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
 import { assessmentText, hasTranslatedAssessment } from './content/assessment-translations'
-import { savedDriveTitle, savedLessonTask } from './view/saved-lesson'
+import { savedDriveTitle, savedTranslatedTask } from './view/saved-lesson'
 import type { LessonLanguage } from './content/lesson-translations'
 import { createIssueReporter, labelIssueButton } from './view/issue-report'
 import { issueReportText } from './content/issue-report-text'
@@ -75,7 +75,8 @@ import { createInstructor } from './view/instructor'
 import { createMediaSettings } from './view/media-settings'
 import { createOfflineSettings } from './view/offline-settings'
 import { createDriveAudio } from './view/drive-audio'
-import {technicalChecks} from './content/technical-checks'
+import { isTechnicalInspection } from './content/technical-checks'
+import { inspectionPart, inspectionText } from './content/inspection-language'
 import { eventsFor } from './learning/assessment'
 import { roadCue } from './sim/exam-route'
 import { route, streetIndex } from './sim/exam-road'
@@ -209,7 +210,9 @@ function updateMenuLanguage() {
 updateMenuLanguage()
 el('lesson-language').addEventListener('change', () => {
   updateMenuLanguage()
-  if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
+  if (state.world === 'course' && state.cabin.technical && (mode === 'ready' || mode === 'paused' || mode === 'result')) show(mode)
+  else if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
+  dirty = true
   if (state.world === 'night-road') showNightControls(!!state.animal)
   else if (path.lessonNumber !== undefined) showBasicControls('gear' in state)
 })
@@ -251,8 +254,8 @@ const review = createReview(() => { dirty = true }, sound.activate, sound.horn, 
 let archived: { id: string, previous: 'ready' | 'result', language: LessonLanguage } | undefined
 const history = createDriveHistory((record, report, tick, lessonNumber = report.lesson) => {
   if (mode !== 'ready' && mode !== 'result') return
-  const guided = record.scenarioId === report.scenarioId && savedLessonTask(report, lessonNumber)
-  const language = guided ? path.preferredLanguage() : 'fi'
+  const translated = record.scenarioId === report.scenarioId && savedTranslatedTask(report, lessonNumber)
+  const language = translated ? path.preferredLanguage() : 'fi'
   const copy = assessmentText[language]
   review.open(record, tick, report.assessment, (at,title) => retryPractice(record,at,title,language), language)
   archived = { id: report.id, previous: mode, language }
@@ -274,7 +277,7 @@ const history = createDriveHistory((record, report, tick, lessonNumber = report.
 }, path.preferredLanguage)
 function exerciseTitle(id: string, language: LessonLanguage = 'fi') {
   if (language !== 'fi') {
-    if (id === drills.examInspection.id) return language === 'sv' ? 'Kontroll före körprovet' : 'Driving test inspection'
+    if (id === drills.examInspection.id) return inspectionText[language].examTitle
     if (id === examRoute.id) return language === 'sv' ? 'Provkörningsrutten i Koivula' : 'Koivula driving test route'
   }
   const task = exerciseChoices.find(item => item.id === id)
@@ -465,19 +468,29 @@ function show(next: Mode, preloadPhysics = true) {
   const dailyBrief = !!daily && (next === 'ready' || next === 'result')
   el('daily-brief').hidden = !dailyBrief
   const language = path.preferredLanguage(), milestones = milestoneText[language]
-  const practiceReady = next === 'ready' && !path.taskId && !editorPreview && !exam && (daily || picker.inFinlandPack || planPractice)
-  if (planPractice && !archived && language !== 'fi') {
+  const technicalPractice = !exam && !archived && recording.scenarioId === drills.technical.id
+  const practiceReady = next === 'ready' && !path.taskId && !editorPreview && !exam && (daily || picker.inFinlandPack || planPractice || technicalPractice)
+  if ((planPractice || technicalPractice) && !archived && language !== 'fi') {
     const copy = progressCopy[language]
     primary.lang = el('review').lang = language
     el('review').textContent = copy.review
-    if (next === 'drive') {
-      primary.textContent = copy.pause
-      el('description').lang = language
-      el('stage').lang = language
-      el('stage').textContent = copy.lesson + ' ' + planPractice.lesson
-    } else if (next === 'paused') primary.textContent = copy.resume
-    else if (next === 'result') primary.textContent = copy.retry
-    else if (next === 'replay') primary.textContent = copy.toResults
+    if (next === 'drive' || next === 'paused') {
+      primary.textContent = next === 'drive' ? copy.pause : copy.resume
+      if (next === 'drive' && planPractice) {
+        el('description').lang = el('stage').lang = language
+        el('stage').textContent = copy.lesson + ' ' + planPractice.lesson
+      }
+      if (technicalPractice) {
+        el('description').lang = language
+        el('description').textContent = drivingCue(state)
+      }
+    } else if (next === 'result') {
+      primary.textContent = copy.retry
+      if (technicalPractice) {
+        el('title').lang = language
+        el('title').textContent = state.outcome === 'danger' ? inspectionText[language].danger : inspectionText[language].result
+      }
+    } else if (next === 'replay') primary.textContent = copy.toResults
   }
   if (practiceReady && language !== 'fi') {
     const task = exerciseChoices.find(choice => choice.id === recording.scenarioId)!
@@ -538,19 +551,24 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
   if(next==='paused'){
     const onRoute=state.world==='exam-road' || state.world==='rural-tour' || state.world==='signposted'
     const pending=state.world==='course' ? state.cabin.technical?.find(c=>!c.answer) : undefined
+    if (pending) el('description').lang=cockpitLanguage()
     el('description').textContent=onRoute ? drivingCue(state) : pending
-      ? (pending.observed?'Arvioi tarkastamasi kohde ja viimeistele lähtötarkastus.':technicalChecks[pending.topic].instruction)
+      ? (pending.observed?inspectionText[cockpitLanguage()].decide:inspectionPart(pending.topic,cockpitLanguage()).instruction)
       : stage.instruction
   } else if (next === 'result') {
     el('feedback').hidden = true
     el('stage').textContent = 'Koeajon palaute'
     primary.textContent = 'Uusi koeajo'
     showExamReport(stages, currentAttempt!, index => {
-      review.open(stages[index].record)
+      const record = stages[index].record
+      review.open(record, undefined, undefined, undefined, isTechnicalInspection(record.scenarioId) ? path.preferredLanguage() : 'fi')
       show('replay')
-      el('title').textContent = examStageTitle(stages[index].record.scenarioId) ?? stages[index].record.scenarioId
+      if (isTechnicalInspection(record.scenarioId)) {
+        el('title').lang = path.preferredLanguage()
+        el('title').textContent = inspectionText[path.preferredLanguage()].examTitle
+      } else el('title').textContent = examStageTitle(record.scenarioId) ?? record.scenarioId
       el('play').focus()
-    }, openFailurePack)
+    }, openFailurePack, path.preferredLanguage())
   } else if (next === 'ready' && !stages.length) {
     el('details').hidden = true
     el('stage').textContent='Alkukeskustelu · Tutkinnon vastaanottaja'
@@ -571,6 +589,10 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
   } else if (next === 'ready' || next === 'drive') {
     el('title').textContent = stage.title
     el('description').textContent = (next==='ready' && stages.at(-1)?.replacementCar ? 'Havaitsit vian. Jatkat koeajoa toisella, ajokuntoisella autolla. ' : '') + (next==='ready' && stages.at(-1)?.missedDirection ? 'Valitsit toisen reitin. Vastaanottaja ohjaa sinut seuraavalle osuudelle. ' : '') + stage.instruction
+    if (next==='drive' && state.world==='course' && state.cabin.technical && path.preferredLanguage() !== 'fi') {
+      el('description').textContent=inspectionText[path.preferredLanguage()].cue
+      el('description').lang=path.preferredLanguage()
+    }
     if (next === 'ready') primary.textContent = 'Aloita osuus'
   }
 }
@@ -709,6 +731,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
 }
 
 function feedbackLanguage() {
+  if (state.world === 'course' && state.cabin.technical) return path.preferredLanguage()
   return hasTranslatedAssessment(path.lessonNumber ?? planPractice?.lesson) ? cockpitLanguage() : 'fi'
 }
 
@@ -847,6 +870,8 @@ new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canva
 
 function cockpitLanguage() {
   if (archived) return archived.language
+  const frame = mode === 'replay' ? review.state : state
+  if (frame.world === 'course' && frame.cabin.technical) return path.preferredLanguage()
   if ((path.lessonNumber === undefined && !planPractice) || exam || theory.active || clips.active) return 'fi'
   const active = mode === 'replay' ? review.recording : recording
   return active.scenarioId === (path.taskId ?? planPractice?.id) ? path.preferredLanguage() : 'fi'
@@ -895,7 +920,7 @@ function practiceCue(s: PracticeState) {
     return copy.surfaces[brake.surface] + ' · ' + action
   }
   if(s.exit) return drills.exit.brief
-  if (s.cabin.technical) return 'Valmistele ohjaamo ja tee tekninen tarkastus ennen lähtöä.'
+  if (s.cabin.technical) return inspectionText[language].cue
   return handlingCue(s, language, controls.label)
 }
 function drivingCue(s: Session) {

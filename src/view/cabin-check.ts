@@ -1,6 +1,6 @@
 import {exitFrame,exitConfig} from '../sim/vehicle-exit'
 import type {Session} from '../sim/replay'
-import {technicalChecks} from '../content/technical-checks'
+import { inspectionPart, inspectionText } from '../content/inspection-language'
 import {inspectionReading} from '../sim/technical-inspection'
 import type { Cabin } from '../sim/practice'
 import type { CabinAction } from '../sim/vehicle'
@@ -19,28 +19,32 @@ export function createCabinCheck(key: KeyLabel) {
   const log=document.getElementById('technical-log')!
   const inspect=panel.querySelector<HTMLButtonElement>('[data-cabin="inspect-component"]')!
   const finish=panel.querySelector<HTMLButtonElement>('[data-cabin="finish"]')!
-  let last:Cabin['technical'], lastReadOnly=false
-  function renderTechnical(checks:Cabin['technical'],readOnly:boolean) {
+  let last:Cabin['technical'], lastLanguage:LessonLanguage | undefined
+  function renderTechnical(checks:Cabin['technical'],language:LessonLanguage) {
     technical.hidden=!checks
-    if(last===checks && lastReadOnly===readOnly) return
-    last=checks;lastReadOnly=readOnly
+    if(last===checks && lastLanguage===language) return
+    last=checks
+    lastLanguage=language
     const index=checks?.findIndex(c=>!c.answer) ?? -1
     finish.disabled=index>=0
     if(!checks) return
-    const check=checks[index], part=check && technicalChecks[check.topic]
-    topic.textContent=part ? part.name+' · '+(index+1)+'/'+checks.length : 'Tekninen tarkastus tehty'
+    const copy=inspectionText[language]
+    const check=checks[index], part=check && inspectionPart(check.topic,language)
+    decisions.querySelector('[data-cabin="approve-component"]')!.textContent=copy.approve
+    decisions.querySelector('[data-cabin="hold-component"]')!.textContent=copy.hold
+    topic.textContent=part ? part.name+' · '+(index+1)+'/'+checks.length : copy.done
     instruction.textContent=part?.instruction ?? ''
     instruction.hidden=!part
     inspect.textContent=part?.inspect ?? ''
     inspect.hidden=!check || check.observed
-    reading.textContent=check?.observed ? inspectionReading(check) : ''
+    reading.textContent=check?.observed ? inspectionReading(check,language) : ''
     reading.hidden=!reading.textContent
     decisions.hidden=!check?.observed
     const answered=checks.filter(c=>c.answer)
     log.hidden=!answered.length
     log.replaceChildren(...answered.map(c=>{
       const item=document.createElement('li')
-      item.textContent=technicalChecks[c.topic].name+' · '+inspectionReading(c)+' '+(c.answer!.hold?'Päätit korjata ennen ajoa.':'Hyväksyit kohteen ajoon.')
+      item.textContent=inspectionPart(c.topic,language).name+' · '+inspectionReading(c,language)+' '+(c.answer!.hold?copy.held:copy.approved)
       return item
     }))
   }
@@ -99,7 +103,7 @@ export function createCabinCheck(key: KeyLabel) {
         finish.textContent = copy.finish
       }
       panel.disabled = readOnly
-      renderTechnical(cabin.technical,readOnly)
+      renderTechnical(cabin.technical,language)
       for (const button of buttons) {
         const action = button.dataset.cabin
         if (button.closest('#technical-check')) continue

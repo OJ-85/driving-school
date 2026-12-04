@@ -3,7 +3,8 @@ import { assistActivity } from '../sim/driver-assists'
 import { showAssistComparison } from './assist-comparison'
 import { viewObscured } from '../sim/condensation'
 import {exitConfig,parkingBrakeApplied} from '../sim/vehicle-exit'
-import { inspectionSource,technicalChecks } from '../content/technical-checks'
+import { inspectionSource } from '../content/technical-checks'
+import { inspectionPart, inspectionText } from '../content/inspection-language'
 import { inspectionReading } from '../sim/technical-inspection'
 import { cityCueText } from '../content/city-cue-text'
 import { cityReview } from '../content/city-feedback'
@@ -509,16 +510,18 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       if (final.manual?.hill) el('feedback-tip').textContent = 'Suurin vierintä alamäkeen ' +
         final.manual.hill.maxRollback.toLocaleString('fi', { maximumFractionDigits: 2 }) + ' m. Moottorin sammumisia ' + final.manual.stalls.length + '.'
       if(final.cabin.technical) {
+        const labels=inspectionText[language]
         const notes=final.cabin.technical.map(check=>{
-          const part=technicalChecks[check.topic]
-          if(!check.answer) return part.name+' · tarkastus jäi kesken.'
-          const observed=inspectionReading(check)
-          return part.name+' · '+observed+' '+(check.fault?part.remedy:'Kohde on kunnossa.')
+          const part=inspectionPart(check.topic,language)
+          if(!check.answer) return part.name+' · '+labels.incomplete
+          const observed=inspectionReading(check,language)
+          return part.name+' · '+observed+' '+(check.fault?part.remedy:labels.sound)
         })
         const missing=missingChecks(final.cabin)
-        body.textContent=[...notes,...(missing.length?['Ohjaamosta jäi tarkistamatta '+missing.join(', ')+'.']:[])].join(' ')
+        body.textContent=[...notes,...(missing.length?[labels.missing(missing.map(item=>copy.checks[item]).join(', '))]:[])].join(' ')
         el('feedback-tip').textContent=''
-        source.textContent='Traficom · Ajokoeohje 7.1'
+        source.textContent=labels.source
+        source.hreflang='fi'
         source.href=inspectionSource
         source.hidden=false
       }
@@ -689,7 +692,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       timeline.labels![0].textContent = copy.timeline
       el('own-car-label').textContent = copy.ownCar
       const checks = observationLog(frames).map(({tick,gaze}) => ({tick,label:cockpitGaze[language][gaze]}))
-      observations.labels![0].textContent=end.world==='course' && end.cabin.technical ? 'Havainnot ja tarkastuspäätökset' : copy.gaze
+      observations.labels![0].textContent=end.world==='course' && end.cabin.technical ? inspectionText[language].observations : copy.gaze
       if (end.world === 'course' && end.manual) {
         observations.labels![0].textContent = 'Havainnot, vaihteet ja moottori'
         if (end.manual.hill?.rollbackTick != null) checks.push({tick:end.manual.hill.rollbackTick, label:'Auto vieri alamäkeen'})
@@ -764,7 +767,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       }
       if(end.world==='course' && end.cabin.technical){
         for(const c of end.cabin.technical) if(c.answer) {
-          checks.push({tick:c.answer.tick,label:technicalChecks[c.topic].name+' · '+(c.answer.hold?'korjattava':'hyväksytty ajoon')})
+          const labels=inspectionText[language]
+          checks.push({tick:c.answer.tick,label:inspectionPart(c.topic,language).name+' · '+(c.answer.hold?labels.heldLabel:labels.approvedLabel)})
         }
         checks.sort((a,b)=>a.tick-b.tick)
       }
