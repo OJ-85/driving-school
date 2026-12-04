@@ -1,4 +1,6 @@
 import { learnerAchievements } from '../src/learning/achievements'
+import { guidedTaskText } from '../src/content/guided-task-translations'
+import { topicLabel } from '../src/content/scenario-picker-text'
 import { assess, translateSavedAssessment } from '../src/learning/assessment'
 import { finlandIds, finlandPack, finlandProgress } from '../src/content/finland-pack'
 import { dailyChallenge, dailyProgress, dailyRecording } from '../src/learning/daily-challenge'
@@ -77,6 +79,16 @@ describe('Finland scenario pack', () => {
     expect(finlandPack.map(group => Object.keys(group.sections).length)).toEqual([7, 7, 6])
     expect(finlandIds).toHaveLength(20)
     for (const id of finlandIds) expect(exerciseChoices.some(item => item.id === id)).toBe(true)
+  })
+
+  it.each(['sv','en'] as const)('has a title, briefing and topic in %s for every selectable Finland challenge', language => {
+    for (const id of finlandIds) {
+      const exercise = exerciseChoices.find(item => item.id === id)!
+      const text = guidedTaskText(exercise, language)
+      expect(text.title, id).not.toBe(exercise.title)
+      expect(text.brief, id).not.toBe(exercise.brief)
+      expect(topicLabel(exercise.kind, language), id).not.toBe(exercise.kind)
+    }
   })
 
   it('resumes at the first missing clean finish using existing guided and solo reports', () => {

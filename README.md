@@ -148,6 +148,8 @@ Edistyminen-valikosta avattu ohjatun ajon uusinta käyttää viimeksi valitsemaa
 
 Ajohistoria ja osa-alueiden arvosanataulukko käyttävät tuntivalikon kieltä. Voit avata suorituksen myös valitsemalla taulukosta arvosanan. Vaikka uusintatallenne puuttuisi, näet alkuperäiset havainnot ja arvosanat ajohistoriasta.
 
+Saavutuksista näet valitsemallasi kielellä, mitkä perustunnit tai osa-alueiden arvosanat vielä puuttuvat. Suomi-paketin edistymisestä voit jatkaa seuraavaan harjoitukseen. Myös päivän haasteen tehtävänanto ja yritysmäärä näkyvät tuntikielellä. Haaste vaihtuu keskiyöllä Suomen aikaa.
+
 Opettaja kertoo suomeksi ohjatun tunnin alussa, mihin tehtävässä kannattaa kiinnittää huomiota. Harjoitusajossa opettaja antaa myös toimintaohjeita havaittuihin virheisiin. Puhuttu ohje näkyy aina tekstinä. **Asetukset → Ääni → Opettajan puhe** mykistää äänen ja säilyttää tekstin. **Asetukset → Opettaja** rajaa huomautukset halutessasi vakaviin virheisiin ja vaaratilanteisiin tai kytkee opettajan kokonaan pois. Valinnat säilyvät selaimessa. Kaikki kirjatut tapahtumat löytyvät ajopalautteesta.
 
 **Asetukset** tallentaa tähän selaimeen kuvan ja peilien laadun, äänenvoimakkuuden sekä ajonäppäimet. Automaattinen kuvanlaatu keventää näkymää, jos peli jää ajon aikana toistuvasti alle 30 kuvan sekuntinopeuden. Voit kytkeä vilkun äänen ja puhutut reittiohjeet erikseen pois päältä. Koeajon ja kiertoliittymän reittiohjeet näkyvät myös tekstinä.

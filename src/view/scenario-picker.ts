@@ -2,11 +2,18 @@ import { areas, skillGoals } from '../learning/assessment'
 import { scenario } from '../sim/intersection'
 import { startSession } from '../sim/replay'
 import { exerciseChoices } from './exercises'
+import { assessmentText } from '../content/assessment-translations'
+import { milestoneText } from '../content/learner-milestones'
+import { guidedTaskText } from '../content/guided-task-translations'
+import { lessonArea, type LessonLanguage } from '../content/lesson-translations'
+import { trafficActEditions } from '../content/law-reviews'
+import { pickerText, topicLabel } from '../content/scenario-picker-text'
+import { progressCopy } from './lesson-progress-copy'
 import { finlandSections, finlandPack } from '../content/finland-pack'
 import { failurePacks, isFailurePack, type FailurePackId } from '../content/failure-packs'
 
-const catalog = exerciseChoices.map(({ id, title, kind }) => ({
-  id, title, topic: kind, goals: skillGoals(startSession(id)),
+const catalog = exerciseChoices.map(({ id, title, brief, kind }) => ({
+  id, title, brief, topic: kind, goals: skillGoals(startSession(id)),
 }))
 
 export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise: () => void) {
@@ -22,6 +29,8 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
   const count = document.getElementById('filter-count')!
   const next = document.getElementById('next-pack-exercise') as HTMLButtonElement
   let afterPractice = false
+  let preferred: LessonLanguage = 'fi'
+  failureGroup.lang = 'fi'
   function showNext(show: boolean) {
     afterPractice = show
     const option = exercise.options[exercise.selectedIndex + 1]
@@ -32,24 +41,49 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
     const section = finlandSections.get(exercise.value)
     source.hidden = pack.value !== 'finland' || !section
     if (section) {
-      source.href = 'https://www.finlex.fi/fi/lainsaadanto/2018/729#sec_' + section
-      source.textContent = 'Sääntö tieliikenteessä · Tieliikennelaki ' + section + ' §'
+      const act = trafficActEditions[preferred]
+      source.lang = preferred
+      source.hreflang = act.language
+      source.href = act.url + '#sec_' + section
+      source.textContent = preferred === 'fi' ? 'Sääntö tieliikenteessä · Tieliikennelaki ' + section + ' §'
+        : act.title + (preferred === 'sv' ? ', ' + section + ' §' : ', section ' + section)
     }
   }
 
   function render(preferredId: string) {
     const inPack = pack.value === 'finland'
+    const language = inPack ? preferred : 'fi'
+    const copy = pickerText[language]
+    pack.labels![0].lang = pack.lang = preferred
+    pack.labels![0].textContent = pickerText[preferred].pack
+    pack.options[0].text = pickerText[preferred].all
+    pack.options[1].text = milestoneText[preferred].pack
+    for (const [select, label] of [[exercise,copy.choose], [topic,copy.topic], [area,copy.area]] as const) {
+      select.lang = select.labels![0].lang = language
+      select.labels![0].textContent = label
+    }
+    const filters = document.getElementById('exercise-filters')!
+    filters.lang = count.lang = language
+    filters.querySelector('summary')!.textContent = copy.filters
+    clear.textContent = copy.clear
+    const speed = document.getElementById('entry-speed') as HTMLSelectElement
+    speed.labels![0].lang = language
+    speed.labels![0].textContent = progressCopy[language].speed
+    const traffic = document.getElementById('traffic-density') as HTMLSelectElement
+    traffic.lang = traffic.labels![0].lang = language
+    traffic.labels![0].textContent = copy.density
+    for (const option of Array.from(traffic.options)) option.text = copy.traffic[option.value as keyof typeof copy.traffic]
     const failure = isFailurePack(pack.value) ? failurePacks[pack.value] : undefined
     const choices = failure ? failure.exercises.map(id => catalog.find(item => item.id === id)!)
       : inPack ? catalog.filter(item => finlandSections.has(item.id)) : catalog
     const previousTopic = topic.value
-    const topics = [...new Set(choices.map(item => item.topic))].sort((a, b) => a.localeCompare(b, 'fi'))
-    topic.replaceChildren(new Option('Kaikki aiheet', ''), ...topics.map(value => new Option(value, value)))
+    const topics = [...new Set(choices.map(item => item.topic))].sort((a, b) => topicLabel(a,language).localeCompare(topicLabel(b,language), language))
+    topic.replaceChildren(new Option(copy.topics, ''), ...topics.map(value => new Option(topicLabel(value,language), value)))
     if (topics.includes(previousTopic)) topic.value = previousTopic
     const byTopic = choices.filter(item => !topic.value || item.topic === topic.value)
     const previousArea = area.value
     const available = areas.filter(name => byTopic.some(item => Object.hasOwn(item.goals, name)))
-    area.replaceChildren(new Option('Kaikki osa-alueet', ''), ...available.map(name => new Option(name, name)))
+    area.replaceChildren(new Option(copy.areas, ''), ...available.map(name => new Option(assessmentText[language].areas[name], name)))
     if (available.some(name => name === previousArea)) area.value = previousArea
 
     const matches = byTopic.filter(item => !area.value || Object.hasOwn(item.goals, area.value))
@@ -57,10 +91,10 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
       const byId = new Map(matches.map(item => [item.id, item]))
       exercise.replaceChildren(...finlandPack.flatMap(({title, sections}) => {
         const group = document.createElement('optgroup')
-        group.label = title
+        group.label = title === 'Talvi' ? milestoneText[language].winter : lessonArea({area:title}, language)
         for (const id of Object.keys(sections)) {
           const item = byId.get(id)
-          if (item) group.append(new Option(item.title, id))
+          if (item) group.append(new Option(guidedTaskText(item, language).title, id))
         }
         return group.childElementCount ? [group] : []
       }))
@@ -70,7 +104,7 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
     showNext(afterPractice)
     const filtered = !!(topic.value || area.value)
     clear.hidden = !filtered
-    count.textContent = filtered || pack.value ? 'Näytetään ' + matches.length + '/' + choices.length + ' harjoitusta.' : ''
+    count.textContent = filtered || pack.value ? copy.count(matches.length, choices.length) : ''
   }
 
   function applyFilters() {
@@ -102,6 +136,11 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
 
   return {
     showNext,
+    get inFinlandPack() { return pack.value === 'finland' },
+    setLanguage(language: LessonLanguage) {
+      preferred = language
+      render(exercise.value)
+    },
     openPack(collection: FailurePackId | 'finland', id: string) {
       pack.value = collection
       topic.value = area.value = ''

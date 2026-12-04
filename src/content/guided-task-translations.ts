@@ -4,6 +4,42 @@ export interface GuidedTask { id: string, title: string, brief: string }
 type TaskText = Pick<GuidedTask, 'title' | 'brief'>
 
 const translations: Partial<Record<string, Record<'sv' | 'en', TaskText>>> = {
+  'koivula-tram-crossing': {
+    sv: { title: 'Spårvagn från vänster', brief: 'Fortsätt rakt fram på Koivukatu över spåren på Lehmustie. Håll uppsikt över spårvagnen från vänster och välj en lucka där hela bilen hinner över utan att hindra den.' },
+    en: { title: 'Tram approaching from the left', brief: 'Continue straight along Koivukatu across the tracks on Lehmustie. Watch the tram approaching from the left. Choose a gap that lets your whole car clear the tracks without holding up the tram.' },
+  },
+  'koivula-scooter-turn': {
+    sv: { title: 'Elsparkcyklist på cykelbanans fortsättning', brief: 'Sväng höger från Koivukatu till Lehmustie. En elsparkcyklist närmar sig bakifrån till höger på cykelbanan. Kontrollera spegeln och döda vinkeln och låt cyklisten fortsätta rakt fram.' },
+    en: { title: 'E-scooter rider at a cycle crossing', brief: 'Turn right from Koivukatu onto Lehmustie. An e-scooter rider is approaching from behind on the cycle path to your right. Check your mirror and blind spot and let the rider continue straight.' },
+  },
+  'koivula-emergency-crossing': {
+    sv: { title: 'Utryckningsfordon i korsningen', brief: 'Fortsätt rakt fram på Koivukatu. Lyssna efter sirenen och kontrollera sidogatorna. Ge ambulansen fri väg och vänta på en säker lucka innan du korsar vägen.' },
+    en: { title: 'Emergency vehicle at the junction', brief: 'Drive straight ahead on Koivukatu. Listen for the siren and check the side streets. Make room for the ambulance and check that you have a clear gap before crossing.' },
+  },
+  'peltotie-sudden-stop': {
+    sv: { title: 'Bilen framför bromsar plötsligt', brief: 'Följ den blå bilen på Peltotie. Håll tillräckligt avstånd för att hinna reagera om farten ändras. Fortsätt i ditt körfält när trafiken börjar röra sig igen.' },
+    en: { title: 'The car ahead brakes suddenly', brief: 'Follow the blue car on Peltotie. Leave enough distance to react when its speed changes. Stay in your lane when traffic starts moving again.' },
+  },
+  'metsatie-moose': {
+    sv: { title: 'Älg på landsvägen i skymningen', brief: 'Kör längs Metsätie i skymningen. Håll uppsikt över vägkanterna, markera när du ser djuret och anpassa farten så att du hinner stanna.' },
+    en: { title: 'Moose on a rural road at dusk', brief: 'Drive along Metsätie at dusk. Watch the verges, mark the animal sighting and adjust your speed so that you can stop if necessary.' },
+  },
+  'metsatie-reindeer': {
+    sv: { title: 'Ren i körfältet', brief: 'En ren står på vägen. Markera när du ser den, sakta in i god tid och vänta tills din väg är fri.' },
+    en: { title: 'Reindeer in the lane', brief: 'A reindeer is standing in the road. Mark the sighting, slow down early and wait until your path is clear.' },
+  },
+  'koivula-pedestrian-cold-start': {
+    sv: { title: 'Immiga rutor en vintermorgon', brief: 'Bilen står stilla på Koivukatu med imma på vindrutan och sidorutorna. Rikta varm luft mot rutorna och vänta tills du ser vägen och övergångsställets kanter innan du kör iväg.' },
+    en: { title: 'Misted windows on a winter morning', brief: 'Your car is stationary on Koivukatu. The windscreen and side windows are misted up. Direct warm air at the windows and wait until you can see the road and the edges of the crossing before moving off.' },
+  },
+  'koivula-pedestrian-snowfall': {
+    sv: { title: 'Övergångsställe i snöfall', brief: 'Snön har täckt övergångsställets ränder. Hitta övergångsstället med hjälp av vägmärkena och ge dig tid att bromsa på snön när en gående närmar sig från höger.' },
+    en: { title: 'Pedestrian crossing in snowfall', brief: 'Snow has covered the stripes. Use the crossing signs to locate the crossing and allow time to brake on the snowy road as a pedestrian approaches from the right.' },
+  },
+  'course-corner-ruts': {
+    sv: { title: 'Kurvkörning i isiga hjulspår', brief: 'Två isiga hjulspår löper genom den snöiga kurvan. Anpassa farten före kurvan och håll bilen i körfältet. Greppet beror på var varje däck har kontakt med vägbanan.' },
+    en: { title: 'Cornering in icy ruts', brief: 'Two icy wheel ruts run through the snowy bend. Adjust your entry speed and keep the car in its lane. Grip changes with the road surface under each tyre.' },
+  },
   'koivula-departure': {
     sv: { title: 'Start från vägkanten', brief: 'Kör ut från parkeringsfickan till höger körfält på Koivukatu. Kontrollera spegeln och döda vinkeln till vänster, blinka vänster och välj en säker lucka. D är valt.' },
     en: { title: 'Moving off from the kerb', brief: 'Leave the parking bay and join the right lane on Koivukatu. Check the mirror and your left blind spot, signal left and choose a safe gap. Drive is selected.' },
