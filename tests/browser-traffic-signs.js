@@ -25,16 +25,18 @@ async root => {
     await button('Liikennemerkit').click()
     const dialog = page.getByRole('dialog',{name:'Liikennemerkit'})
     const rows = dialog.getByRole('listitem')
-    if (await rows.count() !== 84) throw Error('Incomplete collection')
+    if (await rows.count() !== 106) throw Error('Incomplete collection')
     await page.waitForFunction(() => [...document.querySelectorAll('#sign-library img')].every(i => i.complete && i.naturalWidth))
     const all = await dialog.locator('img').evaluateAll(imgs => imgs.map(i => i.src))
     const pictures = await rows.evaluateAll(items => Object.fromEntries(items.map(item => {
       const code = item.querySelector('span').textContent
-      const key = code === 'C32' ? code+'-'+item.textContent.match(/(\d+) km\/h/)[1] : code
+      const key = ['C32','D10','D11'].includes(code) ? code+'-'+item.textContent.match(/(\d+) km\/h/)[1] : code
       return [key,item.querySelector('img').src]
     })))
     await dialog.getByLabel('Merkkiryhmä').selectOption('A')
     if (await rows.count() !== 44 || !pictures.A27?.includes('.webp')) throw Error('Incomplete warning-sign group')
+    await dialog.getByLabel('Merkkiryhmä').selectOption('D')
+    if (await rows.count() !== 28 || !pictures['D10-80'] || !pictures['D11-80']) throw Error('Incomplete mandatory-sign group')
     await dialog.getByLabel('Merkkiryhmä').selectOption('B')
     if (await rows.count() !== 7 || !(await rows.allTextContents()).some(t => t.includes('Pakollinen pysäyttäminen'))) throw Error('Priority category')
     await page.keyboard.press('Escape')
