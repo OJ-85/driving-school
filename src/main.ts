@@ -27,6 +27,8 @@ import { schoolZone } from './sim/school-zone'
 import { advanceSession, authoredRecording, exampleConflict, hasAdjustableTraffic, needsCollisionEngine, newRecording, retryBeforeEvent, startRecording, startSession, type Recording, type Session } from './sim/replay'
 import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { riskCueText } from './content/risk-cue-text'
+import { residentialCueText } from './content/residential-cue-text'
+import { hasTranslatedCockpit } from './content/lesson-translations'
 import { handlingCue, rejectedGearCue } from './view/handling-cues'
 import { course, type PracticeState } from './sim/practice'
 import { createDistractionPanel } from './view/distraction'
@@ -162,6 +164,7 @@ const path = createLessonPath(exerciseChoices, id => {
 })
 el('lesson-language').addEventListener('change', () => {
   if (state.world === 'night-road') showNightControls(!!state.animal)
+  else if (hasTranslatedCockpit(path.lessonNumber)) showBasicControls('gear' in state)
 })
 const gears: Partial<Record<Action, Gear>> = { park: 'P', reverse: 'R', neutral: 'N', drive: 'D' }
 let pendingGear: { gear: Gear, brake: Input['brake'] } | undefined
@@ -334,13 +337,13 @@ function show(next: Mode, preloadPhysics = true) {
   el('shift-keys').hidden = visible.world !== 'course' || !visible.manual?.shift
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
-  el('control-note').textContent = manualSteering ? 'Valitse vaihde pysähdyksissä jarru pohjassa. Sammuta vilkku tarvittaessa painamalla samaa näppäintä uudelleen.' : 'Harjoituksessa auto seuraa omaa kaistaansa. Käytä ajamiseen näppäimistöä.'
+  showBasicControls(manualSteering)
   if (manualLaunch) el('control-note').textContent = 'Kytkin jää valitsemaasi asentoon. Pidä nostonäppäintä painettuna tai säädä poljinta liukusäätimellä.'
   if (time === 'fog' || time === 'snowfall') {
     el('control-note').textContent += ` Etusumuvalot (${controls.label('frontFog')}) valaisevat tien reunoja auton lähellä. Takasumuvalo (${controls.label('rearFog')}) näkyy taaksepäin.`
   }
   if (visible.world === 'night-road') showNightControls(!!visible.animal)
-  else el('control-note').lang = 'fi'
+  else if (manualLaunch || time === 'fog' || time === 'snowfall') el('control-note').lang = 'fi'
   el('details').hidden = next !== 'ready'
   const report = next === 'result' || next === 'replay'
   el('open-issue').textContent = report ? 'Ilmoita palautteen virheestä' : 'Ilmoita virheestä'
@@ -730,7 +733,7 @@ new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canva
 
 function cockpitLanguage() {
   const number = path.lessonNumber
-  if (number === undefined || (number > 4 && number < 17) || archived || exam || theory.active || clips.active) return 'fi'
+  if (!hasTranslatedCockpit(number) || archived || exam || theory.active || clips.active) return 'fi'
   const active = mode === 'replay' ? review.recording : recording
   return active.scenarioId === path.taskId ? path.language : 'fi'
 }
@@ -791,14 +794,14 @@ function drivingCue(s: Session) {
   }
   if (s.world === 'night-road') return s.spottedTick === null ? nightControls() : riskCueText[cockpitLanguage()].spotted
   if (s.world === 'exam-road') return roadCue(s)
-  if (s.world === 'cycle-turn' || s.world === 'left-turn') return turnCue(s, controls.label)
+  if (s.world === 'cycle-turn' || s.world === 'left-turn') return turnCue(s, controls.label, cockpitLanguage())
   if (s.world === 'school') {
     if (s.z - 2.2 > schoolRoad.signs[1].z) return `Edessä rajoitus ${schoolRoad.signs[1].limit} km/h. Sovita nopeus ennen merkkiä.`
     if (s.children.some(child => s.z + 2.2 >= child.z - schoolZone.triggers.clearanceDistance)) return `Lapsia portin kohdalla. Harjoituksen tavoite lasten lähellä on enintään ${schoolZone.triggers.cautionSpeed} km/h.`
     return 'Jatka Koulukatua ja seuraa nopeusrajoitusmerkkejä.'
   }
   if (s.world === 'narrow-street') return narrowStreetCue(s, controls.label)
-  if (s.world === 'roundabout') return roundaboutCue(s, controls.label)
+  if (s.world === 'roundabout') return roundaboutCue(s, controls.label, cockpitLanguage())
   if (s.world === 'course') return practiceCue(s)
   if (s.world === 'departure') return departureCue(s, controls.label)
   if (s.world === 'rural-tour') return ruralTourCue(s)
@@ -850,13 +853,22 @@ function drivingCue(s: Session) {
     if (front > second.signZ) return 'Jatka Koivukatua. Tarkista tien merkit ennen Pajukatua.'
     return 'B2: etuajo-oikeus päättyi. Väistä Pajukadun risteyksessä oikealta tulevaa liikennettä.'
   }
+  const language = cockpitLanguage()
+  const copy = residentialCueText[language]
   if (junctions[s.junction].control === 'B6') {
-    if (s.stoppedAtLine) return 'Pysähdys kirjattu. Tarkista molemmat suunnat ja jatka, kun risteys on vapaa.'
+    if (s.stoppedAtLine) return copy.stopped
     const metres = Math.ceil(s.z - 2.2 - lineZ)
-    if (metres > 0) return 'Pysäytä auto viivan kohdalle. Keulasta viivaan ' + metres + ' m.'
+    if (metres > 0) return copy.stop(metres)
   }
-  if (s.junction === 'yield') return 'Väistä risteävää liikennettä molemmista suunnista. Jatka sopivassa välissä.'
-  return `Jatka suoraan risteyksen yli. Tarkista sivukadut (${controls.label('lookLeft')} ja ${controls.label('lookRight')}).`
+  if (s.junction === 'yield') return copy.yield
+  return copy.sideStreets(controls.label('lookLeft', language), controls.label('lookRight', language))
+}
+function showBasicControls(manualSteering: boolean) {
+  const note = el('control-note')
+  const language = cockpitLanguage()
+  note.lang = language
+  const copy = residentialCueText[language]
+  note.textContent = manualSteering ? copy.controls : copy.automaticLane
 }
 function showNightControls(animal: boolean) {
   const note = el('control-note')

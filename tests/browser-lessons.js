@@ -81,6 +81,8 @@ async page => {
     await learner.locator('#description').filter({hasText:'Check both side streets'}).waitFor()
     await button('Start task').click()
     await learner.locator('#stage').filter({hasText:'Lesson 5 · Task 1/2'}).waitFor()
+    await learner.locator('#description[lang="en"]').filter({hasText:'Check both side streets'}).waitFor()
+    await learner.locator('#instructor-remark[lang="en"]').filter({hasText:'traffic from the right'}).waitFor()
     if (await briefing.isVisible()) throw Error('Briefing remained visible while driving')
     await finish()
     await heading('Task 1/2 · Practise again').waitFor()
@@ -92,7 +94,8 @@ async page => {
     await heading('Uppgift 1/2 · Öva igen').waitFor()
 
     await button('Försök igen').click()
-    for (const [key, name] of [['ArrowLeft','Vasemmalle'], ['ArrowRight','Oikealle']]) {
+    await learner.locator('#description[lang="sv"]').filter({hasText:'Kontrollera sidogatorna'}).waitFor()
+    for (const [key, name] of [['ArrowLeft','Åt vänster'], ['ArrowRight','Åt höger']]) {
       await learner.keyboard.down(key)
       await learner.locator('#gaze').filter({ hasText: name }).waitFor()
       await learner.keyboard.up(key)

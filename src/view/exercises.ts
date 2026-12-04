@@ -1,4 +1,5 @@
 import { riskCueText } from '../content/risk-cue-text'
+import { residentialCueText } from '../content/residential-cue-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { viewObscured } from '../sim/condensation'
 import { examNetwork, examVariants, type ExamVariant } from '../content/exam-scenarios'
@@ -326,42 +327,44 @@ export function turnLightCaption(s: LeftTurnState) {
   return 'Vasen nuolivalo · ' + lightLabels[protectedTurnLights(s.tick, s.signalOffsetSeconds).player]
 }
 
-export function turnCue(s: CycleTurnState | LeftTurnState, key: KeyLabel = defaultLabel) {
-  const cue = turnSteeringCue(s, key)
+export function turnCue(s: CycleTurnState | LeftTurnState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi') {
+  const cue = turnSteeringCue(s, action => key(action, language), language)
   const caption = s.world === 'left-turn' && turnLightCaption(s)
   return caption ? cue + ' ' + caption + '.' : cue
 }
 
-function turnSteeringCue(s: CycleTurnState | LeftTurnState, key: KeyLabel) {
+function turnSteeringCue(s: CycleTurnState | LeftTurnState, key: KeyLabel, language: LessonLanguage) {
+  const copy = residentialCueText[language]
   const right = s.world === 'cycle-turn'
   const road = turnRoads[s.world]
   const { direction } = road
   const laneZ = road.exit.start.z
   const turnStart = 4.65 + laneZ + 0.24 * Math.max(0, s.speed)
   if (s.z > turnStart && !s.turning) {
-    const prepare = right ? `Tarkista oikea peili (${key('mirror-right')}) ja katve (${key('shoulder-right')}). Näytä vilkkua (${key('signalRight')}).`
+    const prepare = right ? copy.prepareRight(key('mirror-right'), key('shoulder-right'), key('signalRight'))
       : `Tarkista vasen peili (${key('mirror-left')}) ja katve (${key('shoulder-left')}). Näytä vasenta vilkkua (${key('signalLeft')}).`
     if (!right && s.signalOffsetSeconds !== undefined) {
       return prepare + ' Pysäytysviivaan ' + Math.max(0, Math.ceil(s.z - 2.2 - junctionNetwork.lineZ)) + ' m.'
     }
-    return prepare + (right ? '' : ' Arvioi vastaantulevien väli.') + ' Käännökseen ' + Math.ceil(s.z - turnStart) + ' m.'
+    return prepare + (right ? ' ' : ' Arvioi vastaantulevien väli. ') + copy.turnDistance(Math.ceil(s.z - turnStart))
   }
   const exiting = right ? s.x > turnRoads['cycle-turn'].trackX + 0.25 : s.x < road.center.x - road.entrySide + 1.6
   const laneCorrection = exiting ? Math.max(-0.25, Math.min(0.25, (laneZ - s.z) * 0.24)) : 0
   const desired = direction * (Math.PI / 2 + laneCorrection)
   const predicted = s.heading + 0.23 * s.speed * Math.tan(s.steering) / 2.65
-  if (predicted < desired - 0.045) return right ? `Ohjaa oikealle (${key('steerRight')}), kun pyörätien jatke on vapaa.` : `Ohjaa oikealle (${key('steerRight')}) suoristaaksesi auton kaistalle.`
+  if (predicted < desired - 0.045) return right ? copy.cycleTurn(key('steerRight')) : `Ohjaa oikealle (${key('steerRight')}) suoristaaksesi auton kaistalle.`
   if (predicted > desired + 0.045) {
-    if (right) return `Ohjaa vasemmalle (${key('steerLeft')}) suoristaaksesi auton kaistalle.`
+    if (right) return copy.straightenLeft(key('steerLeft'))
     return `Ohjaa vasemmalle (${key('steerLeft')})` + (s.signalOffsetSeconds !== undefined ? ' Lehmustien oikealle kaistalle.' : ', kun vastaantulevien välissä on tilaa.')
   }
-  return 'Vapauta ohjaus ja jatka oikeaa kaistaa (' + road.exit.street.name + ').'
+  return copy.releaseTurn(road.exit.street.name)
 }
 
-export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel) {
+export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi') {
+  const copy = residentialCueText[language]
   const steer = roundaboutSteering(s)
-  const guide = steer > 0 ? `Ohjaa oikealle (${key('steerRight')}).` : steer < 0 ? `Ohjaa vasemmalle (${key('steerLeft')}).` : 'Vapauta ohjaus.'
-  return guide + ' ' + roundaboutNavigation(s,key('signalRight')).instruction
+  const guide = steer > 0 ? copy.steerRight(key('steerRight', language)) : steer < 0 ? copy.steerLeft(key('steerLeft', language)) : copy.release
+  return guide + ' ' + roundaboutNavigation(s, key('signalRight', language), language).instruction
 }
 
 export function narrowStreetCue(s: NarrowStreetState, key: KeyLabel = defaultLabel) {
