@@ -69,6 +69,15 @@
     "source": "Tieliikennelaki 729/2018, 4, 24 ja 48 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   },
   {
+    "id":"puistoympyra-tulo", "title":"Väistämisvuoro Puistoympyrässä",
+    "scenarioId":"koivula-roundabout-third", "version":2, "seed":85,
+    "start":65, "onset":160, "deadline":220,
+    "cue":"Seuraa kiertotilassa vasemmalta saapuvaa autoa. Merkitse hetki, jolloin sen keula on suoraan oman autosi edessä.",
+    "runs":[{"ticks":95,"gas":true},{"ticks":132,"brake":true},{"ticks":65,"gas":true}],
+    "explanation":"Keula ehti tulokaistan kohdalle ensin, mutta auton kylki ja perä kulkivat vielä edestä. Kuljettaja antoi koko auton jatkaa ja lähti liikkeelle turvalliseen väliin.",
+    "source":"Tieliikennelaki 729/2018, 8 ja 25 § sekä liite 3.2, B5", "url":"https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
     "id": "peltotie-ohitusvali", "title": "Ohitustilan arviointi Peltotiellä",
     "scenarioId": "koivula-overtaking-pass", "version": 2, "seed": 85,
     "start": 10, "onset": 121, "deadline": 178,

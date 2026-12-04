@@ -85,6 +85,7 @@ describe('single-lane roundabout, second exit', () => {
     const event = s.events.find(e => e.rule === 'yield')
     expect(event,JSON.stringify(s)).toBeDefined()
     const frame = reconstruct(record)[event!.tick] as RoundaboutState
+    expect(assess(s).suggestion).toBe(s.scenarioId)
     expect(frame.braking).toBe(true)
     expect(s.events.filter(e => e.rule === 'yield')).toHaveLength(1)
   })

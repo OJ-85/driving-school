@@ -170,6 +170,11 @@ async root => {
         ['kuva-metsatie-poro-tiella','metsatie-poro',260-170], ['kuva-metsatie-poro-vastakaista','metsatie-poro',515-170],
       ]],
       ['railway', [['kuva-ratatie-vaunut','ratatie-vaunut',670-515]]],
+      ['roundabout', [
+        ['kuva-puistoympyra-tulo','puistoympyra-tulo',91-65],
+        ['kuva-puistoympyra-rinnalla','puistoympyra-tulo',176-65],
+        ['kuva-puistoympyra-tilaa','puistoympyra-tulo',270-65],
+      ]],
       ['overtaking', [
         ['kuva-ohitus-vastaantulija','peltotie-ohitusvali',125-10],
         ['kuva-ohitus-ajolinja','peltotie-ohitusvali',252-10],
