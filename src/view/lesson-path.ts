@@ -2,6 +2,8 @@ import { preferenceKeys } from '../controls/storage-keys'
 import { lessonPath, lessons, passedDrive, resumeIndex, skipKey, taskKey, type Lesson } from '../learning/lessons'
 import { readProgress, savePassedTask } from '../learning/progress'
 import { createEasBriefing } from './eas-briefing'
+import { createLessonPicker } from './lesson-picker'
+import { lessonOverview } from '../content/lesson-translations'
 import { riskLessons } from '../content/risk-lessons'
 import type { DriveFrame } from '../sim/vehicle'
 
@@ -9,8 +11,13 @@ export type Mode = 'ready' | 'drive' | 'paused' | 'self-assessment' | 'result' |
 const el = (id: string) => document.getElementById(id)!
 
 export function createLessonPath(choices: { id: string, title: string }[], selectExercise: (id?: string) => void) {
-  const selector = el('lesson') as HTMLSelectElement
+  const picker = createLessonPicker(() => {
+    updateOptions()
+    updateReading()
+  })
+  const selector = picker.selector
   const showBriefing = createEasBriefing()
+  const goal = el('lesson-goal')
   const seriesPicker = el('lesson-series') as HTMLSelectElement
   const preference = preferenceKeys.series
   try { if (localStorage.getItem(preference) === 'risk') seriesPicker.value = 'risk' } catch { /* Session-only selection. */ }
@@ -28,18 +35,13 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
 
   const label = (item: Lesson) => 'Tunti ' + item.number + ' · ' + item.title
   function updateOptions() {
-    const path = lessonPath(passed, activeSeries())
-    const suffix = {complete:' · Suoritettu', skipped:' · Ohitettu', locked:' · Lukittu', open:''}
-    selector.replaceChildren(...path.map(({lesson:item,status}) => {
-      const option = new Option(label(item) + suffix[status], String(item.number))
-      option.disabled = status === 'locked'
-      return option
-    }))
-    const done = path.filter(entry => entry.status === 'complete').length
-    const skipped = path.filter(entry => entry.status === 'skipped').length
-    el('lesson-access').textContent = 'Suoritettuja tunteja ' + done + '/' + path.length + ' · Ohitettuja ' + skipped + '.' +
-      (path.some(entry => entry.status === 'locked') ? ' Seuraava tunti avautuu, kun suoritat tai ohitat edellisen.' : '')
-    if (lesson) selector.value = String(lesson.number)
+    picker.update(activeSeries(), passed, lesson)
+  }
+  function updateReading() {
+    const language = picker.language()
+    if (lesson) picker.updateSkip(lesson.number)
+    if (lesson && !goal.hidden) goal.textContent = lessonOverview(lesson, language).goal
+    showBriefing(!goal.hidden && index === 0 ? lesson?.number : undefined, language)
   }
   function selectTask(item: Lesson, step: number) {
     lesson = item
@@ -135,7 +137,8 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
       el('lesson-outline').hidden = !picking || !lesson
       el('storage-notice').hidden = !lesson || !storageFailed
       advance.hidden = true
-      showBriefing(mode === 'ready' && index === 0 ? lesson?.number : undefined)
+      goal.hidden = !lesson || mode !== 'ready'
+      updateReading()
       if (!lesson) return
 
       const last = index === lesson.tasks.length - 1
@@ -145,7 +148,6 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
 
       const current = lesson
       skipPanel.hidden = passed.has(skipKey(current)) || resumeIndex(current, passed) < 0
-      skip.textContent = 'Ohita tunti ' + current.number
       const total = current.tasks.length
       const done = current.tasks.filter((_, i) => passed.has(taskKey(current, i))).length
       el('lesson-progress').textContent = 'Tunnin tehtävät · ' + done + '/' + total + ' suoritettu'
@@ -158,7 +160,6 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
       el('stage').textContent = mode === 'ready' ? current.area + ' · ' + taskLabel : label(current)
       if (mode === 'ready') {
         el('details').hidden = true
-        el('description').textContent = current.goal + ' ' + el('description').textContent
         el('primary').textContent = passed.has(taskKey(current, index)) ? 'Kertaa tehtävä' : 'Aloita tehtävä'
         return
       }

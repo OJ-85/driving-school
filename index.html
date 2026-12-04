@@ -91,11 +91,18 @@
         <button id="exam-mode" type="button" aria-pressed="false">Koeajo</button>
       </nav>
       <div id="lesson-picker" hidden>
+        <label for="lesson-language">Tuntivalikon ja tietoiskujen kieli</label>
+        <select id="lesson-language">
+          <option value="fi" lang="fi">Suomi</option>
+          <option value="sv" lang="sv">Svenska</option>
+          <option value="en" lang="en">English</option>
+        </select>
         <label for="lesson-series">Opetusjakso</label>
         <select id="lesson-series"><option value="basic">Ajo-opetus</option><option value="risk">Riskientunnistus</option></select>
         <label for="lesson">Valitse oppitunti</label>
         <select id="lesson" aria-describedby="lesson-access"></select>
         <p id="lesson-access"></p>
+        <p id="lesson-goal" hidden></p>
       </div>
       <div id="exercise-picker">
         <label for="exercise-pack">Harjoitusvalikoima</label>
@@ -146,12 +153,6 @@
       </section>
       <section id="eas-briefing" aria-labelledby="eas-title" hidden>
         <h2 id="eas-title"><span id="eas-heading">EAS-perusteet</span> · <span id="eas-topic"></span></h2>
-        <label for="eas-language">Tietoiskun kieli</label>
-        <select id="eas-language">
-          <option value="fi" lang="fi">Suomi</option>
-          <option value="sv" lang="sv">Svenska</option>
-          <option value="en" lang="en">English</option>
-        </select>
         <p id="eas-body"></p>
         <a href="https://www.finlex.fi/fi/lainsaadanto/2011/386" target="_blank" rel="noopener">Ensimmäisen ajokortin koulutuksen tavoitteet · Ajokorttilaki 35 §</a>
       </section>

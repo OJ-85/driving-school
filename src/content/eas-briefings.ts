@@ -1,5 +1,6 @@
-export type BriefingLanguage = 'fi' | 'sv' | 'en'
-type Briefing = Record<BriefingLanguage, {title:string, body:string}>
+import type { LessonLanguage } from './lesson-translations'
+
+type Briefing = Record<LessonLanguage, {title:string, body:string}>
 
 // Keyed by the upcoming driving lesson so a resumed lesson has the same briefing.
 export const easBriefings: Partial<Record<number, Briefing>> = {

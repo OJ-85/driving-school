@@ -8,11 +8,33 @@ async page => {
     const button = name => learner.getByRole('button', { name, exact: true })
     const heading = name => learner.getByRole('heading', { name, exact: true })
     const briefing = learner.locator('#eas-briefing')
-    const language = briefing.getByRole('combobox')
+    const language = learner.locator('#lesson-language')
+    const checkedLessons = new Set()
+    async function readLessonMenu() {
+      const lesson = learner.locator('#lesson')
+      const number = await lesson.inputValue()
+      if (checkedLessons.has(number)) return
+      const titles = new Set(), goals = new Set()
+      const locked = await lesson.locator('option:disabled').count()
+      for (const [locale, name] of [['fi','Valitse oppitunti'],['sv','Välj lektion'],['en','Choose a lesson']]) {
+        await language.selectOption(locale)
+        const translatedMenu = learner.getByRole('combobox', {name, exact:true})
+        const title = await translatedMenu.locator('option:checked').innerText()
+        const goal = await learner.locator('#lesson-goal').innerText()
+        if (!title || !goal || await translatedMenu.inputValue() !== number ||
+            await translatedMenu.locator('option:disabled').count() !== locked) throw Error('Lesson changed while translating ' + number)
+        titles.add(title.split(' · ')[1])
+        goals.add(goal)
+      }
+      if (titles.size !== 3 || goals.size !== 3) throw Error('Missing translation for lesson ' + number)
+      await language.selectOption('fi')
+      checkedLessons.add(number)
+    }
     const topics = new Set()
     const translatedTopics = { sv: new Set(), en: new Set() }
     async function readBriefing(expected) {
       await briefing.waitFor()
+      await readLessonMenu()
       const title = await learner.locator('#eas-topic').innerText()
       if (!title || !(await learner.locator('#eas-body').innerText())) throw Error('Empty EAS briefing')
       if (expected && title !== expected) throw Error('Unexpected EAS topic: ' + title)
@@ -51,6 +73,7 @@ async page => {
     }
     if (!await picker.locator('option[value="5"]').isDisabled()) throw Error('New profile has unrestricted lessons')
     if (await briefing.isVisible()) throw Error('Unexpected briefing before the first lesson')
+    await readLessonMenu()
     for (let n=1; n<=4; n++) await skip(n)
     await learner.locator('#lesson-access').filter({hasText:'Suoritettuja tunteja 0/16 · Ohitettuja 4'}).waitFor()
     await button('Aloita tehtävä').click()
@@ -134,10 +157,20 @@ async page => {
     await readBriefing('Sama risteys, eri näkymä')
     await learner.locator('#lesson-series').selectOption('risk')
     if (await briefing.isVisible()) throw Error('Basic briefing leaked into the risk series')
+    for (let number = 17; number <= 20; number++) {
+      await readLessonMenu()
+      if (number === 20) break
+      await language.selectOption('sv')
+      await learner.locator('#lesson-skip summary').click()
+      await button('Hoppa över lektion ' + number).click()
+      await learner.waitForFunction(n => document.getElementById('lesson').value === String(n+1), number)
+      if (await language.inputValue() !== 'sv') throw Error('Lost language while skipping a risk lesson')
+    }
+    if (checkedLessons.size !== 20) throw Error('Missing lesson menu coverage')
     await button('Skenaariot').click()
     await button('Aloita harjoitus').waitFor()
     await heading('Tasa-arvoinen risteys').waitFor()
     if (await briefing.isVisible()) throw Error('Basic briefing leaked into standalone practice')
-    return { easBriefings:topics.size, briefingLanguages:3, retry: true, resumedAfterReload: true, completedLesson: 5, nextLesson: 6, restoredStandalone: true }
+    return { lessons:checkedLessons.size, easBriefings:topics.size, briefingLanguages:3, retry: true, resumedAfterReload: true, completedLesson: 5, nextLesson: 6, restoredStandalone: true }
   } finally { await context.close() }
 }
