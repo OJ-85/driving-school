@@ -1,5 +1,6 @@
 import catalog from '../content/hazard-clips.json'
 import { reconstruct, supportedReplayVersion, type Recording } from '../sim/replay'
+import { isCheck } from '../sim/observation'
 import { neutral, type Input } from '../sim/vehicle'
 
 export type HazardClip = typeof catalog[number]
@@ -19,7 +20,9 @@ export function clipFrames(clip: HazardClip) {
     if (attention !== undefined && attention !== 'defer' && attention !== 'engage' && attention !== 'return') throw Error('Virheellinen klipin huomiovalinta.')
     const gear = 'selectGear' in controls ? controls.selectGear : undefined
     if (gear !== undefined && gear !== 'P' && gear !== 'R' && gear !== 'N' && gear !== 'D') throw Error('Virheellinen klipin vaihde.')
-    const input: Input = {...neutral,...controls,look,signal,attention,selectGear:gear}
+    const check = 'check' in controls ? controls.check : undefined
+    if (check !== undefined && !isCheck(check)) throw Error('Virheellinen klipin havaintosuunta.')
+    const input: Input = {...neutral,...controls,look,signal,attention,selectGear:gear,check}
     for (let i=0; i<ticks; i++) record.inputs.push(input)
   }
   const frames = reconstruct(record)
