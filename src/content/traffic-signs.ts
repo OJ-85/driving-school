@@ -11,4 +11,4 @@ const files = import.meta.glob<string>('../art/signs/*.svg', {eager:true,import:
 export function signUrl(id: SignId) {
   return id === 'A27' ? barrierCrossing : files['../art/signs/'+id+'.svg']
 }
-export const speedSigns: Partial<Record<number,SignId>> = {20:'C32_2',30:'C32_3',40:'C32_4',50:'C32_5'}
+export const speedSigns: Partial<Record<number,SignId>> = {20:'C32_2',30:'C32_3',40:'C32_4',50:'C32_5',60:'C32',70:'C32_6',80:'C32_7',100:'C32_8',120:'C32_9'}
