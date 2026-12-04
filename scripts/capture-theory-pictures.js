@@ -63,6 +63,11 @@ async root => {
         ['koivula-signposted-rantala',[665,2320,2908,2988,3180]],
       ],
       gravel: [['soratie-kelirikko',[7,1130,1603]]],
+      'manual-driving': [
+        ['course-manual-launch',[4,18,38,64,170,290,415]],
+        ['course-manual-gear-changes',[4,110,190,240,290,365,460,590,730]],
+        ['course-manual-hill-start',[5,120,260,340,455,630,950]],
+      ],
       'handling-lessons': [
         ['course-inspection',[6,28,58,87,117]],
         ['course-start-stop',[13,143,310,490,635]],
@@ -112,6 +117,11 @@ async root => {
             window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
           }
           let tick=0, signAt=null, exitSignalled=false
+          const clutch = value => {
+            const pedal=get('clutch-pedal')
+            pedal.value=String(value)
+            pedal.dispatchEvent(new Event('input'))
+          }
           const cruise=id==='rantavayla-kesa-120' ? 118 : 83
           // Brake and steer at the same landmarks as the parking lesson drives.
           const parking = {
@@ -136,6 +146,38 @@ async root => {
                 hold('ArrowUp',gasEnd!==undefined ? tick>=8 && tick<gasEnd : tick>=10 && tick<stop && (tick<75 || tick%60<pulse))
                 hold('KeyD',tick>=turn[0] && tick<turn[1])
                 hold('KeyA',!!countersteer && tick>=countersteer[0] && tick<countersteer[1])
+              } else if(id==='course-manual-launch'){
+                if(tick===8 || tick===44) clutch(100)
+                if(tick===14 || tick===77) get('manual-first').click()
+                if(tick===30) clutch(0)
+                if(tick===50) get('manual-neutral').click()
+                if(tick===70) get('manual-restart').click()
+                if(tick===90) clutch(45)
+                hold('ArrowUp',tick>=82 && !/Ruudun keskelle [0-2] m/.test(cue))
+                hold('KeyL',tick>=189 && tick<270)
+              } else if(id==='course-manual-gear-changes'){
+                if(tick===10 || tick===220 || tick===400 || tick===660) clutch(100)
+                if(tick===18) get('manual-first').click()
+                if(tick===24) clutch(40)
+                if(tick===112 || tick===240 || tick===420 || tick===680) clutch(0)
+                if(tick===229 || tick===670) get('manual-second').click()
+                if(tick===409) get('manual-third').click()
+                hold('ArrowUp',tick>=21 && tick<610 && !(tick>=220 && tick<240) && !(tick>=400 && tick<420))
+                hold('ArrowDown',tick>=610 && tick<660 && speed>18)
+              } else if(id==='course-manual-hill-start'){
+                if(tick===28 || tick===155 || tick===300) get('parking-brake-switch').click()
+                const endStop=tick>455 && /Ruudun keskelle [0-2] m/.test(cue)
+                hold('ArrowDown',tick>=130 && tick<170 || endStop)
+                if(endStop) {
+                  clutch(100)
+                  const brake=get('parking-brake-switch')
+                  if(speed===0 && brake.getAttribute('aria-pressed')==='false') brake.click()
+                }
+                if(tick===201) clutch(100)
+                if(tick===210) get('manual-first').click()
+                if(tick===238) clutch(25)
+                hold('ArrowUp',tick>=223 && !endStop)
+                hold('KeyL',tick>=393 && tick<465)
               } else if(id==='course-inspection'){
                 if(tick===2 || tick===22) {
                   const height=tick===2 ? 'seat-low' : 'seat-high'

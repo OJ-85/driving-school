@@ -1086,15 +1086,21 @@ function instruments(frame: Session) {
   manualPanel.hidden = !manual || (mode !== 'drive' && mode !== 'replay')
   manualPanel.disabled = mode !== 'drive'
   el('manual-second').hidden = el('manual-third').hidden = !manual?.shift
+  const language = cockpitLanguage()
+  const manualInstruments = el('manual-instruments')
+  manualInstruments.hidden = !manual
   if (manual) {
     clutchPedal.value = String(Math.round(manual.clutch * 100))
+    const labels = cityCueText[language].manual
+    manualInstruments.lang = language
+    const engine = !manual.running ? labels.stalled : manual.shift ? manual.shift.rpm + ' ' + labels.rpm : ''
+    manualInstruments.textContent = labels.clutch + ' ' + clutchPedal.value + ' %' + (engine ? ' · ' + engine : '')
     el('manual-status').textContent = (manual.running ? 'Moottori käy' : 'Moottori sammunut') + ' · Kytkin ' + clutchPedal.value + ' %'
       + (manual.shift ? ' · ' + manual.shift.rpm + ' r/min · Vaiheet ' + manual.shift.engagedAt.length + '/4' : '')
       + (manual.hill ? ' · Nousu ' + Math.round(manual.hill.grade * 100) + ' % · Suurin vierintä ' + manual.hill.maxRollback.toLocaleString('fi', {maximumFractionDigits:2}) + ' m' : '')
     restartButton.disabled = manual.running
   }
   if ('gear' in frame) el('gear').textContent = manual && frame.gear === 'D' ? String(manual.shift?.selected ?? 1) : frame.gear
-  const language = cockpitLanguage()
   const indicators = cityCueText[language].indicators
   indicator.lang = language
   indicator.textContent = hazards ? indicators.hazards : frame.signal === 'left' ? indicators.left : indicators.right
