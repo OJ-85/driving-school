@@ -10,6 +10,10 @@ import { HZ, junctions, lightsAt, yieldRight } from '../sim/intersection'
 import { junctionWinter } from '../content/winter-junction'
 import { assess } from '../learning/assessment'
 import { showAssessment } from './assessment'
+import { assessmentText } from '../content/assessment-translations'
+import { guidedTaskText } from '../content/guided-task-translations'
+import { lessonOverview, type LessonLanguage } from '../content/lesson-translations'
+import { lessons } from '../learning/lessons'
 import { ruleDetail } from './rule-detail'
 import { reconstruct, type Recording, type Session } from '../sim/replay'
 import { gazeLabels, observationLog } from '../sim/observation'
@@ -52,7 +56,7 @@ const camera = el('camera')
 const jump = el('jump')
 const source = el('source') as HTMLAnchorElement
 const observations = el('observations') as HTMLSelectElement
-const seconds = (tick: number) => (tick / HZ).toLocaleString('fi', {
+const seconds = (tick: number, language: LessonLanguage = 'fi') => (tick / HZ).toLocaleString(language, {
   minimumFractionDigits: 1, maximumFractionDigits: 1,
 }) + ' s'
 
@@ -72,12 +76,15 @@ function crosswalkCaption(position: NonNullable<ReturnType<typeof parkingCrosswa
   return `${metres(position.distance)} m ${position.side === 'before' ? 'ennen suojatietä' : 'suojatien jälkeen'}`
 }
 
-export function feedback(final: Session, seek?: (tick: number) => void, report = assess(final), recording?:Recording, retry?:RetryEvent) {
+export function feedback(final: Session, seek?: (tick: number) => void, savedReport?: ReturnType<typeof assess>, recording?:Recording, retry?:RetryEvent, language: LessonLanguage = 'fi') {
+  const report = savedReport ?? assess(final, language)
+  const copy = assessmentText[language]
+  el('feedback').lang = language
   const list = el('rule-events')
   list.replaceChildren()
   list.hidden = true
   source.hidden = final.world === 'course'
-  showAssessment(report, !!seek)
+  showAssessment(report, !!seek, language)
   const brakingSpeed = final.world === 'course' && final.outcome === 'finished' && final.braking ? final.braking.startSpeed * 3.6 : undefined
   showStoppingComparison(brakingSpeed)
   showAssistComparison(final.world === 'course' && final.assists ? recording : undefined)
@@ -85,17 +92,17 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     const { tick } = entry
     const item = document.createElement('li')
     const title = document.createElement(seek ? 'button' : 'strong')
-    title.textContent = seconds(tick) + ' · ' + entry.title
+    title.textContent = seconds(tick, language) + ' · ' + entry.title
     if (seek) {
       title.className = 'secondary'
       title.addEventListener('click', () => seek(tick))
     }
-    item.append(title, ruleDetail(entry))
+    item.append(title, ruleDetail(entry, language))
     if (retry && recording && Number.isInteger(tick) && tick >= 0 && tick <= recording.inputs.length) {
       const button = document.createElement('button')
       button.type = 'button'
       button.className = 'secondary'
-      button.textContent = 'Harjoittele ennen virhettä'
+      button.textContent = copy.retry
       title.id = 'rule-event-' + list.childElementCount
       button.setAttribute('aria-describedby',title.id)
       button.addEventListener('click', () => retry(tick,entry.title))
@@ -483,18 +490,19 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
   if (final.world === 'course') {
     if (final.drill !== 'combined') {
       const success = final.outcome === 'finished' && final.eventTick === null
-      el('feedback-title').textContent = success ? 'Tavoite saavutettu' : 'Harjoittele uudelleen'
+      el('feedback-title').textContent = success ? copy.success : copy.again
       const body = el('feedback-body')
-      body.textContent = success ? drills[final.variant].summary : final.outcome === 'timeout' ? 'Harjoituksen ajoaika päättyi.' :
-        final.contact === 'cone' ? 'Auto osui kartioon.' : final.contact === 'edge' ? 'Auto osui radan reunaan.' :
-        final.drill === 'inspection' ? 'Tarkastuksesta puuttui · ' + missingChecks(final.cabin).join(', ') :
+      const task = drills[final.variant]
+      const lesson = language !== 'fi' && 'lesson' in task ? lessons.find(row => row.number === task.lesson.number) : undefined
+      body.textContent = success ? (lesson ? lessonOverview(lesson, language).summary : task.summary) : final.outcome === 'timeout' ? copy.timeout :
+        final.contact === 'cone' ? copy.cone : final.contact === 'edge' ? copy.edge :
+        final.drill === 'inspection' ? copy.missing + ' · ' + missingChecks(final.cabin).map(item => copy.checks[item]).join(', ') :
         final.manual?.shift ? 'Kytketyt vaiheet ' + final.manual.shift.engagedAt.length + '/4. Tarkista vaihteet ja nopeus uusinnasta.' :
         final.manual?.hill ? 'Varmistit auton tavoiteruudussa. Tarkastele mäkilähdön tapahtumia uusinnassa.' :
         final.manual ? 'Pysähdyit tavoiteruutuun. Moottorin sammumisia ajon aikana: ' + final.manual.stalls.length + '.' :
         final.cornerRun ? 'Tarkista ajolinja ja kaarteen tulonopeus uusinnasta.' :
-        final.drill === 'steering' || final.drill === 'avoidance' ? 'Koko auton on mahduttava kartioporttien väliin järjestyksessä.' :
-        'Peruutus alkoi ennen peili- ja olkatarkistusta.'
-      el('feedback-tip').textContent = success ? '' : drills[final.variant].brief
+        final.drill === 'steering' || final.drill === 'avoidance' ? copy.gates : copy.reverse
+      el('feedback-tip').textContent = success ? '' : guidedTaskText(task, language).brief
       if (final.manual?.hill) el('feedback-tip').textContent = 'Suurin vierintä alamäkeen ' +
         final.manual.hill.maxRollback.toLocaleString('fi', { maximumFractionDigits: 2 }) + ' m. Moottorin sammumisia ' + final.manual.stalls.length + '.'
       if(final.cabin.technical) {
@@ -661,7 +669,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     update()
   })
   return {
-    open(record: Recording, atTick?: number, savedReport?: ReturnType<typeof assess>, retry?:RetryEvent) {
+    open(record: Recording, atTick?: number, savedReport?: ReturnType<typeof assess>, retry?:RetryEvent, language: LessonLanguage = 'fi') {
       frames = reconstruct(record)
       const end = frames[frames.length - 1]
       recording = record
@@ -917,7 +925,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         position = tick
         playing = false
         update()
-      }, assessment,record,retry)
+      }, language === 'fi' ? assessment : undefined,record,retry,language)
       update()
     },
     reportContext() {

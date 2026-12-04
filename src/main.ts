@@ -45,6 +45,7 @@ import { railway, railwayCue } from './sim/railway'
 
 import { schoolLesson, steeredLessons, exerciseChoices, motorwayCue, overtakingCue, ruralEntryCue, parkingCue, practiceLesson, junctionLesson, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
+import { assessmentText } from './content/assessment-translations'
 import { createIssueReporter } from './view/issue-report'
 import { createLessonPath, type Mode } from './view/lesson-path'
 import { createScenarioPicker } from './view/scenario-picker'
@@ -162,6 +163,7 @@ const path = createLessonPath(exerciseChoices, id => {
   show('ready')
 })
 el('lesson-language').addEventListener('change', () => {
+  if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
   if (state.world === 'night-road') showNightControls(!!state.animal)
   else if (path.lessonNumber !== undefined) showBasicControls('gear' in state)
 })
@@ -355,7 +357,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('review').hidden = next !== 'result'
   el('sample').hidden = !!editorPreview || state.world !== 'street' || state.junction !== 'right' || next !== 'result' || state.eventTick !== null
   primary.classList.toggle('secondary', next === 'result')
-  if (next === 'result' && !exam) feedback(state,undefined,undefined,recording,(at,title)=>retryPractice(recording,at,title))
+  if (next === 'result' && !exam) renderPracticeFeedback()
   cockpit.hidden = instrument.hidden = !driving
   const content = {
     'self-assessment': ['Lyhyt koeajo', 'Arvioi oma ajosi', 'Miten selviydyit ajosta? Arvioi jokainen osa-alue asteikolla 1–5. Voit myös valita ”En osaa arvioida”.', ''],
@@ -595,14 +597,25 @@ function retryPractice(source:Recording, tick:number, title:string) {
   recording = retry.record
   state = retry.state
   show('paused')
-  el('title').textContent = 'Harjoittele ennen virhettä'
-  const seconds = ((tick-state.tick)/HZ).toLocaleString('fi',{maximumFractionDigits:1})
-  el('description').textContent = `Ajo odottaa kohdassa ${(state.tick/HZ).toLocaleString('fi',{maximumFractionDigits:1})} s. Alkuperäinen tapahtuma ”${title}” oli ${seconds} s myöhemmin.`
+  const language = feedbackLanguage()
+  const copy = assessmentText[language]
+  el('title').lang = el('description').lang = language
+  el('title').textContent = copy.retry
+  const seconds = (ticks: number) => (ticks/HZ).toLocaleString(language, {maximumFractionDigits:1})
+  el('description').textContent = copy.retryCue(seconds(state.tick), title, seconds(tick-state.tick))
   primary.focus()
 }
 
+function feedbackLanguage() {
+  return path.lessonNumber !== undefined && path.lessonNumber <= 4 ? cockpitLanguage() : 'fi'
+}
+
+function renderPracticeFeedback() {
+  feedback(state, undefined, undefined, recording, (at,title) => retryPractice(recording,at,title), feedbackLanguage())
+}
+
 function openReview(sample: boolean) {
-  review.open(sample ? exampleConflict() : recording,undefined,undefined,sample ? undefined : (at,title)=>retryPractice(recording,at,title))
+  review.open(sample ? exampleConflict() : recording,undefined,undefined,sample ? undefined : (at,title)=>retryPractice(recording,at,title), sample ? 'fi' : feedbackLanguage())
   show('replay')
   if (sample) {
     el('title').textContent = 'Esimerkkiajo'

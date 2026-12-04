@@ -28,6 +28,8 @@ import { narrowStreet } from '../sim/narrow-street'
 import { roundabout } from '../sim/roundabout-road'
 import { schoolText, schoolZone } from '../sim/school-zone'
 import { drills, missingChecks } from '../sim/practice'
+import { assessmentText, handlingStrengths } from '../content/assessment-translations'
+import type { LessonLanguage } from '../content/lesson-translations'
 
 import { areas, type Area } from './areas'
 import type { FailurePackId } from '../content/failure-packs'
@@ -86,7 +88,7 @@ function schoolRule(key: keyof typeof schoolZone.rules, cautionSpeed = schoolZon
   return { ...rule, tip: schoolText(rule.tip, cautionSpeed) }
 }
 
-export function eventsFor(s: Session): RatedEvent[] {
+export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEvent[] {
   switch (s.world) {
     case 'night-road': return s.events.map(e => rated(e.tick,nightRoad.rules[e.rule]))
     case 'exam-road': {
@@ -151,16 +153,16 @@ export function eventsFor(s: Session): RatedEvent[] {
       return events
     }
     case 'course': {
+      const copy = assessmentText[language]
       const events: RatedEvent[] = []
       if (s.manual?.hill?.rollbackTick != null) events.push(courseEvent(s.manual.hill.rollbackTick, 'Auto vieri alamäkeen',
         'Pidä auto jarrulla paikallaan, kunnes kytkin välittää riittävästi vetoa ylämäkeen.', handling, 'virhe'))
       for (const tick of s.manual?.stalls ?? []) events.push(courseEvent(tick, 'Moottori sammui',
         'Nosta kytkintä tuntumassa rauhallisesti. Paina kytkin pohjaan ennen pysähtymistä.', handling, 'virhe'))
       for(const event of s.exit?.events ?? []) events.push(rated(event.tick,exitConfig.rules[event.rule]))
-      if (s.uncheckedReverseTick !== null) events.push(courseEvent(s.uncheckedReverseTick, 'Peruutus alkoi ilman tarkistuksia',
-        'Tarkista peili ja katso olan yli ennen kuin auto liikkuu taaksepäin.', anticipation, 'virhe'))
-      if (s.contact) events.push(courseEvent(s.tick, s.contact === 'cone' ? 'Osuma kartioon' : 'Osuma radan reunaan',
-        'Hidasta ja jätä tilaa myös auton takakulmalle.', handling, 'vakava virhe'))
+      if (s.uncheckedReverseTick !== null) events.push(courseEvent(s.uncheckedReverseTick, copy.reverseRule, copy.reverseTip, anticipation, 'virhe'))
+      if (s.contact) events.push(courseEvent(s.tick, s.contact === 'cone' ? copy.coneRule : copy.edgeRule,
+        copy.contactTip, handling, 'vakava virhe'))
       if (s.cornerRun?.edge) {
         const description = {inside:'Kaarteen sisäreuna ylittyi', outside:'Kaarteen ulkoreuna ylittyi',
           start:'Lähestymissuoran alku ylittyi', end:'Poistumissuora päättyi ennen suoritusta'}
@@ -168,8 +170,7 @@ export function eventsFor(s: Session): RatedEvent[] {
           'Sovita nopeus ennen mutkaa ja seuraa kaistan muotoa myös oikaistessasi ohjauksen.', handling, 'virhe'))
       } else if (s.manual?.shift && s.outcome === 'off-route') events.push(courseEvent(s.tick, 'Vaihdesarja jäi kesken',
         'Kytke ajossa järjestyksessä ykkönen, kakkonen, kolmonen ja hidastamisen jälkeen kakkonen.', handling, 'virhe'))
-      else if (s.outcome === 'off-route') events.push(courseEvent(s.tick, 'Kartioportti jäi väliin',
-        'Aja molempien porttien läpi järjestyksessä.', handling, 'virhe'))
+      else if (s.outcome === 'off-route') events.push(courseEvent(s.tick, copy.gateRule, copy.gateTip, handling, 'virhe'))
       for(const check of s.cabin.technical ?? []) {
         if(!check.answer || check.answer.hold===check.fault) continue
         const part=technicalChecks[check.topic]
@@ -178,8 +179,8 @@ export function eventsFor(s: Session): RatedEvent[] {
       }
       if (s.drill === 'inspection' && (s.outcome === 'finished' || s.outcome==='danger')) {
         const missing = missingChecks(s.cabin)
-        if (missing.length) events.push(courseEvent(s.tick, 'Lähtötarkastus jäi kesken',
-          'Tarkista ennen lähtöä vielä ' + missing.join(', ') + '.', self, 'virhe'))
+        if (missing.length) events.push(courseEvent(s.tick, copy.inspectionRule,
+          copy.inspectionTip(missing.map(item => copy.checks[item]).join(', ')), self, 'virhe'))
       }
       return events
     }
@@ -217,9 +218,13 @@ export function skillGoals(s: Session): Strengths {
   return {}
 }
 
-function completedSkills(s: Session): Strengths {
+function completedSkills(s: Session, language: LessonLanguage): Strengths {
   if (s.outcome !== 'finished') return {}
   const skills = skillGoals(s)
+  if (s.world === 'course' && language !== 'fi' && (s.variant === 'inspection' || s.variant === 'stop' || s.variant === 'steering' || s.variant === 'reverse')) {
+    const translations: Strengths = handlingStrengths[language][s.variant]
+    for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
+  }
   if ((s.world === 'street' && junctions[s.junction].control === 'B6' && !s.stoppedAtLine) ||
       (s.world === 'crossing' && crossings.scenarios[s.crossing].stoppedVan && !s.stoppedBeside)) delete skills[anticipation]
   return skills
@@ -242,9 +247,9 @@ function suggestedPractice(s: Session, area: Area) {
   return scenario.id
 }
 
-export function assess(s: Session) {
-  const events = eventsFor(s)
-  const skills = completedSkills(s)
+export function assess(s: Session, language: LessonLanguage = 'fi') {
+  const events = eventsFor(s, language)
+  const skills = completedSkills(s, language)
   const scores = areas.map(area => {
     const relevant = events.filter(event => event.area === area)
     // Keep the first event at the worst severity. A single incident can generate several related rules.
@@ -258,10 +263,11 @@ export function assess(s: Session) {
   return { scores, events, weakest, suggestion: weakest?.practiceId }
 }
 
-export function examFailure(grades: readonly (Grade | null)[], danger: boolean, interruptedByExaminer: boolean) {
-  if (interruptedByExaminer) return 'Tutkinnon vastaanottaja keskeytti ajon turvallisuussyystä.'
-  if (danger) return 'Ajossa syntyi välitön vaaratilanne.'
-  if (grades.includes(1)) return 'Yhden osa-alueen arvosana oli 1.'
-  if (grades.filter(grade => grade === 2).length > 1) return 'Vähintään kahden osa-alueen arvosana oli 2.'
+export function examFailure(grades: readonly (Grade | null)[], danger: boolean, interruptedByExaminer: boolean, language: LessonLanguage = 'fi') {
+  const copy = assessmentText[language]
+  if (interruptedByExaminer) return copy.interruption
+  if (danger) return copy.danger
+  if (grades.includes(1)) return copy.gradeOne
+  if (grades.filter(grade => grade === 2).length > 1) return copy.gradeTwos
   return null
 }
