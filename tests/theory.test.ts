@@ -54,7 +54,7 @@ describe('mixed theory practice',() => {
     ['roadworks and diversions',roadworksQuestions,16],
     ['public transport and level crossings',publicTransportQuestions,24],
     ['making room for emergency vehicles',emergencyQuestions,8],
-    ['junction priority, STOP and give way',junctionQuestions.filter(q=>q.id.startsWith('risteys-')),12],
+    ['junctions, turns, roundabouts and crossings',junctionQuestions,44],
   ] as const)('preserves answers, citations and practice for %s in each language',(_topic,questions,count) => {
     expect(questions).toHaveLength(count)
     for (const q of questions) {
