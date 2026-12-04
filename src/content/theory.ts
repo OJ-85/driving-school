@@ -1,3 +1,4 @@
+import { emergencyQuestions } from './theory-emergency'
 import { signalQuestions } from './theory-signals'
 import { junctionQuestions } from './theory-junctions'
 import { conditionsQuestions } from './theory-conditions'
@@ -56,6 +57,7 @@ export const theoryBank: TheoryQuestion[] = [
     explanation:'Suojatielle astumassa olevalle jalankulkijalle on annettava esteetön kulku. Lähestymisnopeuden pitää mahdollistaa pysähtyminen ennen suojatietä.',section:'27 §'},
   ...junctionQuestions,
   ...signalQuestions,
+  ...emergencyQuestions,
   ...conditionsQuestions,
   ...ruralQuestions,
   ...parkingQuestions,
@@ -107,6 +109,10 @@ export const theoryBank: TheoryQuestion[] = [
   {id:'kuva-piennar',kind:'picture',scene:{scenarioId:'metsatie-night-meeting',description:'Pimeän maantien oikealla pientareella näkyy jalankulkija ajovalojen valossa.'},
     prompt:'Onko jalankulkijalle jätettävä turvallinen sivuttaisetäisyys myös hänen kulkiessaan pientareella?',correct:0,
     explanation:'Ajoneuvon kuljettajan on annettava jalankulkijalle turvallinen tila tiellä. Valitse nopeus ja ajolinja sen mukaan.',section:'5 ja 29 §'},
+  {id:'riski-ambulanssin-pera',kind:'risk',scene:{clip:'koivukatu-ambulanssi',description:'Kuljettaja hidastaa ja pysähtyy ennen risteystä. Sireeni kuuluu ja keltainen ambulanssi ajaa sinivalot vilkkuen vasemmalta oikealle. Sen keula ohittaa auton ajolinjan ennen perää.'},
+    prompt:'Ambulanssin keula on jo ohittanut ajolinjasi. Miksi jäät vielä odottamaan ennen risteystä?',
+    choices:['Ambulanssin takaosa tarvitsee vielä tilaa, ja myös muu risteävä liikenne on tarkistettava.','Kaikkien risteyksessä olevien on odotettava sireenin täydellistä vaimenemista.','Hälytysajoneuvon jälkeen saa lähteä vasta toisen kuljettajan äänimerkistä.'],correct:0,
+    explanation:'Anna koko hälytysajoneuvon kulkea esteettä. Tarkista molemmat suunnat myös sen jälkeen, jotta havaitset mahdollisen toisen ajoneuvon.',section:'4 ja 10 §'},
   {id:'riski-hirvi-pientareella',kind:'risk',scene:{clip:'metsatie-hirvi-1',description:'Hämärässä hirvi seisoo aluksi oikean pientareen puolella. Se lähtee vasemmalle kohti ajokaistaa. Kuljettaja jarruttaa ja pysähtyy ennen hirven ylityspaikkaa.'},
     prompt:'Miksi oikealla pientareella näkyvä hirvi vaikuttaa nopeuden valintaan jo ennen ensimmäistä askelta?',
     choices:['Hirvi antaa aina tilaa lähestyvälle autolle.','Eläin voi siirtyä ajolinjalle nopeammin kuin auto ehtii pysähtyä.','Hämärällä koko tieosuudella on aina sama alennettu nopeusrajoitus.'],correct:1,

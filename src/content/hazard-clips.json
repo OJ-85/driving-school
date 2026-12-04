@@ -150,6 +150,15 @@
     "source": "Tieliikennelaki 729/2018, 11 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   },
   {
+    "id": "koivukatu-ambulanssi", "title": "Ambulanssi Lehmustiellä",
+    "scenarioId": "koivula-emergency-crossing", "version": 9, "seed": 85,
+    "start": 80, "onset": 221, "deadline": 270,
+    "cue": "Katso vasemmalta lähestyvää ambulanssia. Merkitse hetki, jolloin sen keula ylittää Koivukadun keskiviivan jatkeen ja tulee sinun kaistasi kohdalle.",
+    "runs": [{ "ticks": 88, "gas": true }, { "ticks": 12 }, { "ticks": 260, "brake": true }],
+    "explanation": "Kuljettaja ehti pysähtyä ennen risteystä. Ambulanssin keula tuli ensin oman kaistan kohdalle. Kuljettaja jätti risteyksen vapaaksi myös ambulanssin perälle.",
+    "source": "Tieliikennelaki 729/2018, 10 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
     "id": "koivukatu-keltainen", "title": "Valonvaihdos Koivukadulla",
     "scenarioId": "koivula-signals-amber", "version": 10, "seed": 85,
     "start": 10, "onset": 120, "deadline": 185,

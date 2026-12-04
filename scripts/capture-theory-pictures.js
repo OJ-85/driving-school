@@ -158,7 +158,8 @@ async root => {
       return routes.reduce((count,[,shots])=>count+shots.length,0)
     }
     const wildlifeBatch = examBatch === 'wildlife'
-    const selected = wildlifeBatch ? [] : railwayBatch ? [['koivula-railway-clear',55],['koivula-railway-clear',642,524]]
+    const ambulanceBatch = examBatch === 'ambulance'
+    const selected = wildlifeBatch || ambulanceBatch ? [] : railwayBatch ? [['koivula-railway-clear',55],['koivula-railway-clear',642,524]]
       : examBatch === null ? shots : examShots.slice(Number(examBatch)*10,Number(examBatch)*10+10)
     for (const [id,ticks,brakeFrom] of selected) {
       await startDrive(id)
@@ -172,13 +173,17 @@ async root => {
       }
       await saveFrame(id,ticks)
     }
-    if (examBatch !== null && !railwayBatch && !wildlifeBatch) return selected.length
+    if (examBatch !== null && !railwayBatch && !wildlifeBatch && !ambulanceBatch) return selected.length
     // Replay stills use positions relative to the beginning of each trimmed clip.
     await page.goto(root.url())
     await page.waitForFunction(() => !document.documentElement.hasAttribute('data-startup'),null,{polling:25})
     await page.addStyleTag({content:'body.clips-open .viewport{width:800px;height:600px;min-height:0}'})
     await page.locator('#open-clips').evaluate(node => node.click())
-    const originals = wildlifeBatch ? [
+    const originals = ambulanceBatch ? [
+      ['kuva-koivukatu-ambulanssi-vasen','koivukatu-ambulanssi',192-80],
+      ['kuva-koivukatu-ambulanssi-edessa','koivukatu-ambulanssi',247-80],
+      ['kuva-koivukatu-ambulanssi-oikea','koivukatu-ambulanssi',293-80],
+    ] : wildlifeBatch ? [
       ['kuva-metsatie-hirvi-piennar','metsatie-hirvi-1',218-140], ['kuva-metsatie-hirvi-edessa','metsatie-hirvi-1',345-140],
       ['kuva-metsatie-peura-vasen','metsatie-peura',205-168], ['kuva-metsatie-peura-kaista','metsatie-peura',321-168],
       ['kuva-metsatie-poro-tiella','metsatie-poro',260-170], ['kuva-metsatie-poro-vastakaista','metsatie-poro',515-170],

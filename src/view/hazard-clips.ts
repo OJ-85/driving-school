@@ -2,12 +2,13 @@ import { clipFrames, clipPassKey, clipResult, hazardClips } from '../learning/ha
 import { readProgress, savePassedTask } from '../learning/progress'
 import { prepareCollisions } from '../sim/collisions'
 import { needsCollisionEngine, supportedReplayVersion, type Session } from '../sim/replay'
+import type { SirenPlayback } from './drive-audio'
 import { HZ } from '../sim/vehicle'
 
 const el = (id: string) => document.getElementById(id)!
 const seconds = (frame: number) => (frame/HZ).toLocaleString('fi',{minimumFractionDigits:1,maximumFractionDigits:1}) + ' s'
 
-export function createHazardClips(redraw: () => void, restore: () => void, reactionKey: () => string) {
+export function createHazardClips(redraw: () => void, restore: () => void, reactionKey: () => string, audio: SirenPlayback) {
   const panel = el('clip-panel')
   const select = el('clip-select') as HTMLSelectElement
   const seek = el('clip-seek') as HTMLInputElement
@@ -88,6 +89,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   })
   el('clip-leave').addEventListener('click',() => {
     generation++
+    audio.siren()
     panel.hidden = true
     frames = []
     el('drive-panel').hidden = false
@@ -104,6 +106,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   }
   function finish() {
     phase = 'result'
+    audio.siren()
     move(frames.length-1)
     const result = clipResult(selected,response)
     const message = {timely:'Havaitsit vaaran ajoissa',early:'Havainto ennen vaaran kehittymistä',
@@ -130,6 +133,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     if (!frames.length) return
     response = null
     move(0)
+    audio.activateSiren(frames[0])
     phase = 'playing'
     status.textContent = 'Klippi käynnissä'
     buttons()
@@ -146,6 +150,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   function pausePlayback() {
     if (panel.hidden || phase !== 'playing') return
     phase = 'paused'
+    audio.siren()
     status.textContent = 'Klippi tauolla'
     buttons()
     pause.focus()
@@ -153,6 +158,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   function toggle() {
     if (phase === 'playing') pausePlayback()
     else if (phase === 'paused') {
+      audio.activateSiren(frames[Math.floor(position)])
       phase = 'playing'
       status.textContent = response === null ? 'Klippi käynnissä' : 'Havainto kirjattu · ' + seconds(response)
       buttons()
@@ -178,6 +184,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
       else {
         const changed = Math.floor(next) !== Math.floor(position)
         position = next
+        audio.siren(frames[Math.floor(position)])
         if (changed) redraw()
       }
     },
