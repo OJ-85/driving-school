@@ -32,7 +32,8 @@ import { sideObservationPictures } from './theory-side-observations'
 import { motorwayPictures } from './theory-motorway-pictures'
 import { sharedStreetPictures } from './theory-shared-streets'
 import { seasonalRoadQuestions } from './theory-seasonal-roads'
-import { lawReviewLabel, questionReviewDates, trafficAct } from './law-reviews'
+import { lawReviewLabel, questionReviewDates, sectionLabel, trafficActEditions } from './law-reviews'
+import type { LessonLanguage } from './lesson-translations'
 import { lanePictures } from './theory-lane-pictures'
 import { roadPictures } from './theory-pictures'
 
@@ -54,17 +55,26 @@ interface Scene {
   description: string
 }
 export type TheoryQuestion = BaseQuestion & (
-  {kind:'text', choices: readonly string[], driveId:string, driveGoal:string} |
+  {kind:'text', choices: readonly string[], driveId:string, driveGoal:string,
+    translations?:Partial<Record<Exclude<LessonLanguage,'fi'>, {prompt:string, choices:readonly string[], explanation:string, driveGoal:string}>>} |
   {kind:'picture', scene:{scenarioId:string, description:string, assists?:AssistSettings, entryKmh?:EntrySpeed}, comparison?:{
     primaryLabel:string, referenceLabel:string, reference:{id:string, description:string}
   }} |
   {kind:'risk', scene:Scene, choices: readonly string[]}
 )
 
-export function theoryCitation(question: TheoryQuestion): TheorySource {
-  const law = question.law ?? trafficAct
+export function localizedTheoryQuestion(question:TheoryQuestion, language:LessonLanguage): {question:TheoryQuestion, language:LessonLanguage} {
+  if (question.kind === 'text' && language !== 'fi') {
+    const translation = question.translations?.[language]
+    if (translation) return {question:{...question,...translation},language}
+  }
+  return {question,language:'fi'}
+}
+
+export function theoryCitation(question: TheoryQuestion, language:LessonLanguage = 'fi'): TheorySource {
+  const law = question.law ?? trafficActEditions[language]
   const checked = questionReviewDates.get(question.id)
-  return {title:law.title + ', ' + question.section + (checked ? ' · '+lawReviewLabel(checked) : ''), url:law.url}
+  return {title:law.title + ', ' + sectionLabel(question.section,language) + (checked ? ' · '+lawReviewLabel(checked,language) : ''), url:law.url}
 }
 
 const school = 'koulukatu-1', junction = 'koivukatu-1', night = 'metsatie-1'

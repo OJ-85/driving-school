@@ -1,5 +1,6 @@
 import { describe,expect,it } from 'vitest'
-import { theoryBank, theoryCitation } from '../src/content/theory'
+import { localizedTheoryQuestion, theoryBank, theoryCitation } from '../src/content/theory'
+import { signalQuestions } from '../src/content/theory-signals'
 import { theoryPictureUrl } from '../src/content/theory-pictures'
 import reviewRegister from '../src/content/finlex-reviews.json'
 import { stoppingDistances, stoppingDistanceSource } from '../src/content/braking-surfaces'
@@ -38,6 +39,25 @@ describe('mixed theory practice',() => {
     expect([...tracked].sort()).toEqual(Object.keys(reviewRegister.provisions).sort())
     for (const hash of Object.values(reviewRegister.provisions)) expect(hash).toMatch(/^[a-f0-9]{64}$/)
     for (const q of theoryBank.filter(q=>!seen.has(q.id))) expect(theoryCitation(q).title).not.toContain('Lakiviite tarkistettu')
+  })
+  it('preserves the answer key and driving scenario in every traffic-light translation',() => {
+    expect(signalQuestions).toHaveLength(18)
+    for (const q of signalQuestions) {
+      expect(localizedTheoryQuestion(q,'fi').question).toBe(q)
+      for (const language of ['sv','en'] as const) {
+        const view = localizedTheoryQuestion(q,language)
+        expect(view.language).toBe(language)
+        expect(view.question).toMatchObject({kind:'text',id:q.id,correct:q.correct,driveId:q.driveId,section:q.section})
+        if (view.question.kind !== 'text') throw Error(q.id)
+        expect(new Set(view.question.choices).size).toBe(q.choices.length)
+        expect(view.question.choices).toHaveLength(q.choices.length)
+        for (const field of ['prompt','explanation','driveGoal'] as const) {
+          expect(view.question[field]).not.toBe(q[field])
+          expect(view.question[field].length).toBeGreaterThan(10)
+        }
+        expect(theoryCitation(view.question,language).title).not.toMatch(/liite|kohta| ja /)
+      }
+    }
   })
   it('has unique ids, distinct choices, valid answers, explanations and source frames',() => {
     expect(new Set(theoryBank.map(q => q.id)).size).toBe(theoryBank.length)

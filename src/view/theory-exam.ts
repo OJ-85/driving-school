@@ -1,4 +1,4 @@
-import { theoryCitation, type TheoryQuestion } from '../content/theory'
+import { localizedTheoryQuestion, theoryCitation, type TheoryQuestion } from '../content/theory'
 import { answers, type TheoryItem } from '../learning/theory'
 import { gradeTheoryExam, newTheoryExam, packTheoryExam, readTheoryExam, theoryExamKey, type TheoryExam } from '../learning/theory-exam'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -19,7 +19,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion) => void, restor
 
   const copy = () => theoryExamText[language()]
   const answerLabels = (q:TheoryQuestion) => q.kind === 'picture' ? copy().yesNo : answers(q)
-  const answerLanguage = (q:TheoryQuestion) => q.kind === 'picture' ? language() : 'fi'
+  const answerLanguage = (q:TheoryQuestion, contentLanguage:LessonLanguage) => q.kind === 'picture' ? language() : contentLanguage
   let noticeKey: 'storage' | 'reviewStorage' | undefined
   function reportNotice(key: 'storage' | 'reviewStorage') {
     noticeKey = key
@@ -70,15 +70,17 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion) => void, restor
     const missed = items.filter(item=>item.answer !== item.question.correct)
     mistakes.open = false
     mistakes.hidden = !missed.length
-    mistakes.querySelector('ol')!.replaceChildren(...missed.map(({question,answer})=>{
+    mistakes.querySelector('ol')!.replaceChildren(...missed.map(item=>{
+      const {question,language:contentLanguage} = localizedTheoryQuestion(item.question,language())
+      const {answer} = item
       const li = document.createElement('li'), title = document.createElement('strong')
       const learner = document.createElement('p'), correction = document.createElement('p'), reason = document.createElement('p')
       const law = document.createElement('a'), choices = answerLabels(question)
-      title.lang = reason.lang = law.lang = 'fi'
+      title.lang = reason.lang = law.lang = contentLanguage
       title.textContent = question.prompt
       const choiceText = (index:number) => {
         const span = document.createElement('span')
-        span.lang = answerLanguage(question)
+        span.lang = answerLanguage(question,contentLanguage)
         span.textContent = choices[index]
         return span
       }
@@ -86,7 +88,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion) => void, restor
       else learner.append(copy().yourAnswer,choiceText(answer))
       correction.append(copy().correctAnswer,choiceText(question.correct))
       reason.textContent = question.explanation
-      const citation = theoryCitation(question)
+      const citation = theoryCitation(question,contentLanguage)
       law.href = citation.url
       law.textContent = citation.title
       law.target = '_blank'; law.rel = 'noopener'
@@ -111,9 +113,10 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion) => void, restor
     confirm.hidden = true
     counter.hidden = questions.hidden = false
     counter.textContent = copy().kinds[item.question.kind] + ' · ' + (index+1) + '/' + items.length
-    heading.lang = 'fi'
-    heading.textContent = item.question.prompt
-    showTheoryAnswers(options,item,'te-answer',answerLabels(item.question),answerLanguage(item.question))
+    const {question,language:contentLanguage} = localizedTheoryQuestion(item.question,language())
+    heading.lang = contentLanguage
+    heading.textContent = question.prompt
+    showTheoryAnswers(options,item,'te-answer',answerLabels(question),answerLanguage(question,contentLanguage))
     jump.selectedIndex = index
     button('te-prev').disabled = index === 0
     button('te-next').hidden = index === items.length-1
