@@ -132,6 +132,24 @@
     "source": "Tieliikennelaki 729/2018, 11 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   },
   {
+    "id": "pihlajakatu-kavennus", "title": "Vastaantulija Pihlajakadun kavennuksessa",
+    "scenarioId": "koivula-narrow-street", "version": 2, "seed": 85,
+    "start": 180, "onset": 340, "deadline": 390,
+    "cue": "Seuraa sinistä vastaantulijaa. Merkitse hetki, jolloin sen keula tulee lähimmän punaisen auton takapuskurin tasalle.",
+    "runs": [{ "ticks": 142 }, { "ticks": 393, "brake": true }],
+    "explanation": "Sinisen auton keula tuli autorivin päähän, mutta auto oli yhä kuljettajan edessä. Kuljettaja odotti punaisen auton takana ja jätti vastaantulijalle tilaa ajaa kokonaan ohi.",
+    "source": "Tieliikennelaki 729/2018, 30 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "siltatie-ajolupa", "title": "Ajovuoro Siltatien työmaalla",
+    "scenarioId": "koivula-roadworks-controller", "version": 2, "seed": 85,
+    "start": 745, "onset": 894, "deadline": 960,
+    "cue": "Seuraa liikenteenohjaajaa oikealla. Merkitse hetki, jolloin hän siirtyy sivuun, kääntää pysäytysmerkin pois ja antaa kädellä ajoluvan.",
+    "runs": [{ "ticks": 440, "gas": 0.09 }, { "ticks": 610, "brake": true }],
+    "explanation": "Vastaantulija ehti ohittaa ohjaajan ennen ajolupaa. Kuljettaja odotti pysäytysmerkin edessä. Ajoluvan saatuaan hän voi tarkistaa avoimen kaistan ja valmistautua työalueen sivuuttamiseen.",
+    "source": "Tieliikennelaki 729/2018, 8 ja 65 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
     "id": "lehmustie-vasen-1", "title": "Kääntyminen Lehmustielle vasemmalle",
     "scenarioId": "koivula-left-turn", "version": 7, "seed": 85,
     "start": 180, "onset": 302, "deadline": 402,

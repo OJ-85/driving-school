@@ -5,6 +5,8 @@ import { railway, trainBody, trainPhase } from '../src/sim/railway'
 import { nightRoad } from '../src/sim/night-road'
 import { crossingRoad } from '../src/content/road-scenarios'
 import { childrenAt } from '../src/sim/school-zone'
+import { roadworks } from '../src/sim/roadworks'
+import { narrowStreet } from '../src/sim/narrow-street'
 import { tramHalfLength } from '../src/content/tram-road'
 
 beforeAll(prepareCollisions)
@@ -16,6 +18,28 @@ function cueFrames(id: string) {
 }
 
 describe('timed hazard recognition',() => {
+  it('marks the oncoming car reaching the nearest parked bumper and leaves the approaching car a clear lane',() => {
+    const {before,at,end} = cueFrames('pihlajakatu-kavennus')
+    if (before.world !== 'narrow-street' || at.world !== 'narrow-street' || end.world !== 'narrow-street') throw Error('Expected Pihlajakatu')
+    const row = narrowStreet.map.parkedZ, nearestBumper = Math.max(...row)+2.2
+    expect(before.oncomingZ+2.2).toBeLessThan(nearestBumper)
+    expect(at.oncomingZ+2.2).toBeGreaterThanOrEqual(nearestBumper)
+    expect(end.speed).toBe(0)
+    expect(end.z-2.2).toBeGreaterThan(Math.max(...row)+2.2)
+    expect(end.oncomingZ-2.2).toBeGreaterThan(end.z+2.2)
+    expect(end.events).toEqual([])
+  })
+  it('keeps the driver stopped between the oncoming car passing and the controller giving permission',() => {
+    const {before,at,end} = cueFrames('siltatie-ajolupa')
+    if (before.world !== 'roadworks' || at.world !== 'roadworks' || end.world !== 'roadworks') throw Error('Expected Siltatie')
+    expect(before.released).toBe(false)
+    expect(before.oncomingZ-2.2).toBeGreaterThan(before.z+2.2)
+    expect(at.released).toBe(true)
+    expect(at.speed).toBe(0)
+    expect(at.z-2.2).toBeGreaterThan(roadworks.map.controllerZ)
+    expect(end.z).toBe(at.z)
+    expect(end.events).toEqual([])
+  })
   it('turns the view from the clear side to the approaching train, then stops before the track',() => {
     const {before,at,end} = cueFrames('ratatie-oikealta')
     if (at.world !== 'railway' || end.world !== 'railway') throw Error('Expected Ratatie')
