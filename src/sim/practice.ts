@@ -23,7 +23,7 @@ export interface Cabin {
   mirrors: string[]
 }
 export function missingChecks(cabin: Cabin) {
-  const missing = []
+  const missing: ('ovi' | 'istuin' | 'turvavyö' | 'peilit')[] = []
   if (!cabin.door) missing.push('ovi')
   if (!cabin.seat) missing.push('istuin')
   if (!cabin.belt) missing.push('turvavyö')

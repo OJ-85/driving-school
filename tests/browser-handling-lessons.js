@@ -15,6 +15,11 @@ async page => {
       seatCue:'Then check the mirrors', opening:'Instructor · Lesson 1', space:'Space',
       stop:/\b[01] m to the centre/, park:'blue bay and hold the brake'},
   }[language]
+  const results = {
+    fi:{missing:'ovi, istuin, turvavyö, peilit',fault:'Lähtötarkastus jäi kesken',area:'Oman toiminnan hallinta',tip:'Tarkista ennen lähtöä vielä',practice:'Harjoittele · Ajoasento',retry:'Harjoittele ennen virhettä',success:'Tavoite saavutettu',strength:'Vahvuus'},
+    sv:{missing:'dörr, säte, bilbälte, speglar',fault:'Kontrollen före start blev ofullständig',area:'Kontroll över det egna agerandet',tip:'Kontrollera även följande före start',practice:'Öva · Körställning',retry:'Öva från tiden före felet',success:'Målet uppnått',strength:'Styrka'},
+    en:{missing:'door, seat, seat belt, mirrors',fault:'Pre-drive inspection incomplete',area:'Managing your own actions',tip:'Before moving off, check',practice:'Practise · Driving position',retry:'Practise from before the error',success:'Objective achieved',strength:'Strength'},
+  }
   const context = await page.context().browser().newContext()
   const learner = await context.newPage()
   learner.setDefaultTimeout(20000)
@@ -29,6 +34,8 @@ async page => {
     const keyboard = learner.keyboard
     const start = () => learner.locator('#primary').click()
     const next = async n => {
+      await learner.locator('#feedback-title').filter({hasText:results[language].success}).waitFor()
+      await learner.locator('#area-grades').filter({hasText:results[language].strength}).waitFor()
       await learner.locator('#continue-lesson').click()
       if (await learner.locator('#lesson').inputValue() !== String(n)) throw Error('Wrong lesson after completing ' + (n-1))
     }
@@ -49,7 +56,20 @@ async page => {
     await cue.filter({hasText:expected.seatCue}).waitFor()
     await learner.locator('#instructor-remark').filter({hasText:expected.opening}).waitFor()
     await button(expected.finish).click()
-    await learner.locator('#feedback-body').filter({ hasText: 'ovi, istuin, turvavyö, peilit' }).waitFor()
+    for (const locale of ['fi','sv','en',language]) {
+      const copy = results[locale]
+      await learner.locator('#lesson-language').selectOption(locale)
+      await learner.locator('#feedback[lang="'+locale+'"] #feedback-body').filter({hasText:copy.missing}).waitFor()
+      await learner.locator('#area-grades dt').filter({hasText:copy.area}).filter({hasText:'3/5'}).waitFor()
+      await learner.locator('#rule-events').filter({hasText:copy.fault}).waitFor()
+      await learner.locator('#improvement').filter({hasText:copy.tip}).waitFor()
+      await learner.locator('#suggested-practice').filter({hasText:copy.practice}).waitFor()
+    }
+    await learner.locator('#review').click()
+    await learner.locator('#rule-events button').filter({hasText:results[language].fault}).click()
+    if (Number(await learner.locator('#timeline').inputValue()) <= 0) throw Error('Replay lost the inspection event')
+    await button(results[language].retry).click()
+    await learner.locator('#description').filter({hasText:results[language].fault}).waitFor()
     await learner.locator('#primary').click()
     await button(expected.door).click()
     await learner.getByRole('button', {name:expected.closed, pressed:true}).waitFor()

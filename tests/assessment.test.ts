@@ -115,6 +115,36 @@ describe('practice assessment', () => {
     expect(report.events.map(e => e.tick)).toEqual([1, 141])
     expect(report.scores.map(row => row.grade)).toEqual([2, null, 3, null])
   })
+  it.each(['sv','en'] as const)('keeps handling grades, event ticks and suggestions when assessed in %s', language => {
+    const reversing = stepPractice({ ...startPractice('reverse'), gear:'R', speed:-1 }, neutral)
+    const inspected = stepPractice(startPractice('inspection'), {...neutral, cabin:'door'})
+    const runs = [
+      stepPractice(inspected, {...neutral, cabin:'finish'}),
+      stepPractice({ ...reversing, x:-3.5, z:2, tick:140 }, neutral),
+      { ...startPractice('steering'), outcome:'off-route' as const, tick:234 },
+      { ...startPractice('stop'), outcome:'collision' as const, contact:'edge' as const, tick:125 },
+      { ...startPractice('stop'), outcome:'timeout' as const },
+    ]
+    for (const run of runs) {
+      const canonical = assess(run), translated = assess(run, language)
+      expect(translated.scores.map(row => row.grade)).toEqual(canonical.scores.map(row => row.grade))
+      expect(translated.suggestion).toBe(canonical.suggestion)
+      expect(translated.events.map(e => [e.tick,e.area,e.severity])).toEqual(canonical.events.map(e => [e.tick,e.area,e.severity]))
+      for (const [i,event] of translated.events.entries()) {
+        expect(event.title).not.toBe(canonical.events[i].title)
+        expect(event.tip).not.toBe(canonical.events[i].tip)
+      }
+    }
+    expect(assess(runs[0],language).events[0].tip).toContain(language === 'sv' ? 'säte, bilbälte, speglar' : 'seat, seat belt, mirrors')
+    for (const variant of ['inspection','stop','steering','reverse'] as const) {
+      const run = { ...startPractice(variant), outcome:'finished' as const }
+      const original = assess(run).scores, translated = assess(run,language).scores
+      for (const [i,row] of original.entries()) {
+        expect(translated[i].grade).toBe(row.grade)
+        if (row.strength) expect(translated[i].strength).not.toBe(row.strength)
+      }
+    }
+  })
   it('recognizes each exam failure condition independently', () => {
     expect(examFailure([3, 5, 1, 4], false, false)).toContain('arvosana oli 1')
     expect(examFailure([2, 3, 4, 2], false, false)).toContain('kahden')
