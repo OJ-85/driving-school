@@ -44,6 +44,13 @@ async root => {
     const stripes = {fi:'kaksi punaista vinoraitaa', sv:'två röda snedstreck', en:'two diagonal red stripes'}
     const middle = {fi:'keskimmäinen', sv:'mellersta', en:'middle'}
     await studyCard('A', 'A28.2', 'A28.2', stripes[language], middle[language])
+    const radioFrequency = {fi:'98,1 MHz', sv:'98,1 MHz', en:'98.1 MHz'}
+    await studyCard('G', 'G6', 'G6', 'Radio', radioFrequency[language])
+    const hydrogen = {fi:'vedyn tankkauspaikasta', sv:'tanka vätgas', en:'hydrogen filling station'}
+    await studyCard('G', 'G11.4', 'G11.4', 'H₂', hydrogen[language])
+    const museumColumns = {fi:'neljä pylvästä', sv:'fyra pelare', en:'four columns'}
+    const museum = {fi:'museoon', sv:'museum', en:'museum'}
+    await studyCard('G', 'G23', 'G23', museumColumns[language], museum[language])
     const interchange = {fi:'liittymästä 83', sv:'avfart 83', en:'exit 83'}
     await studyCard('F', 'F1.3', 'F1.3', '1,5 km', interchange[language])
     const busSide = {fi:'sivulta', sv:'från sidan', en:'side view'}
