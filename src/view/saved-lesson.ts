@@ -3,11 +3,12 @@ import { planLessons } from '../content/instructor-plans'
 import type { LessonLanguage } from '../content/lesson-translations'
 import type { DriveReport } from '../learning/history'
 import { exerciseChoices } from './exercises'
+import { drills } from '../content/course-scenarios'
 import { isTechnicalInspection } from '../content/technical-checks'
 
 export function savedTranslatedTask(report: DriveReport, lessonNumber = report.lesson) {
   const lesson = planLessons.find(item => item.number === lessonNumber)
-  if (isTechnicalInspection(report.scenarioId) || lesson?.tasks.some(task => task.id === report.scenarioId)) {
+  if (report.scenarioId === drills.cornerRuts.id || isTechnicalInspection(report.scenarioId) || lesson?.tasks.some(task => task.id === report.scenarioId)) {
     return exerciseChoices.find(item => item.id === report.scenarioId)
   }
 }

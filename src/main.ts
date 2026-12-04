@@ -27,6 +27,7 @@ import { nightLesson } from './view/exercises'
 import { schoolZone } from './sim/school-zone'
 import { advanceSession, authoredRecording, exampleConflict, hasAdjustableTraffic, needsCollisionEngine, newRecording, retryBeforeEvent, startRecording, startSession, type Recording, type Session } from './sim/replay'
 import { densityNames, isTrafficDensity } from './sim/junction-flow'
+import { riskReview } from './content/risk-feedback'
 import { riskCueText } from './content/risk-cue-text'
 import { milestoneText } from './content/learner-milestones'
 import { topicLabel } from './content/scenario-picker-text'
@@ -54,7 +55,8 @@ import { schoolLesson, steeredLessons, exerciseChoices, motorwayCue, overtakingC
 import { createReview, feedback } from './view/review'
 import { assessmentText, hasTranslatedAssessment } from './content/assessment-translations'
 import { savedDriveTitle, savedTranslatedTask } from './view/saved-lesson'
-import type { LessonLanguage } from './content/lesson-translations'
+import { lessonArea, type LessonLanguage } from './content/lesson-translations'
+import { keyActions } from './content/key-settings-text'
 import { createIssueReporter, labelIssueButton } from './view/issue-report'
 import { issueReportText } from './content/issue-report-text'
 import { createLessonPath, type Mode } from './view/lesson-path'
@@ -429,7 +431,7 @@ function show(next: Mode, preloadPhysics = true) {
     visible.world === 'rural-tour' && visible.thaw ? 'Kevät · soratie · kelirikko' :
     visible.world === 'crossing' && visible.season ? seasonalPatches[visible.season].conditions :
     time === 'fog' ? 'Kesä · sumu · märkä tie' : time === 'snowfall' ? 'Talvi · lumisade · luminen tie' :
-    time === 'low-sun' ? 'Kesä · matala aurinko' : visible.world === 'course' && visible.cornerRun?.ruts ? 'Talvi · jäiset polanneurat' : brakingSurfaces[surface ?? 'dry'].conditions
+    time === 'low-sun' ? 'Kesä · matala aurinko' : visible.world === 'course' && visible.cornerRun?.ruts ? riskReview[cockpitLanguage()].rutConditions : brakingSurfaces[surface ?? 'dry'].conditions
   const manualLaunch = visible.world === 'course' && !!visible.manual
   el('steer-keys').hidden = !manualSteering
   el('gear-keys').hidden = !manualSteering || manualLaunch
@@ -495,8 +497,9 @@ function show(next: Mode, preloadPhysics = true) {
   el('daily-brief').hidden = !dailyBrief
   const language = path.preferredLanguage(), milestones = milestoneText[language]
   const technicalPractice = !exam && !archived && recording.scenarioId === drills.technical.id
-  const practiceReady = next === 'ready' && !path.taskId && !editorPreview && !exam && (daily || picker.inFinlandPack || planPractice || technicalPractice)
-  if ((planPractice || technicalPractice) && !archived && language !== 'fi') {
+  const rutPractice = !exam && !archived && recording.scenarioId === drills.cornerRuts.id
+  const practiceReady = next === 'ready' && !path.taskId && !editorPreview && !exam && (daily || picker.inFinlandPack || planPractice || technicalPractice || rutPractice)
+  if ((planPractice || technicalPractice || rutPractice) && !archived && language !== 'fi') {
     const copy = progressCopy[language]
     primary.lang = el('review').lang = language
     el('review').textContent = copy.review
@@ -506,7 +509,7 @@ function show(next: Mode, preloadPhysics = true) {
         el('description').lang = el('stage').lang = language
         el('stage').textContent = copy.lesson + ' ' + planPractice.lesson
       }
-      if (technicalPractice) {
+      if (technicalPractice || rutPractice) {
         el('description').lang = language
         el('description').textContent = drivingCue(state)
       }
@@ -763,7 +766,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
 }
 
 function feedbackLanguage() {
-  if (state.world === 'course' && state.cabin.technical) return path.preferredLanguage()
+  if (state.world === 'course' && (state.cabin.technical || state.cornerRun?.ruts)) return path.preferredLanguage()
   return hasTranslatedAssessment(path.lessonNumber ?? planPractice?.lesson) ? cockpitLanguage() : 'fi'
 }
 
@@ -903,7 +906,7 @@ new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canva
 function cockpitLanguage() {
   if (archived) return archived.language
   const frame = mode === 'replay' ? review.state : state
-  if (exam || frame.world === 'course' && frame.cabin.technical) return path.preferredLanguage()
+  if (exam || frame.world === 'course' && (frame.cabin.technical || frame.cornerRun?.ruts)) return path.preferredLanguage()
   if (theory.active || clips.active) return path.preferredLanguage()
   if (path.lessonNumber === undefined && !planPractice) return 'fi'
   const active = mode === 'replay' ? review.recording : recording
@@ -1086,6 +1089,7 @@ function streetAtCar(frame: Session) {
 }
 
 function instruments(frame: Session) {
+  const language = cockpitLanguage()
   const arrival = frame.world === 'parking' ? frame.disc?.arrival : undefined
   if (mode === 'drive' && arrival !== undefined) {
     if (discPanel.hidden) {
@@ -1128,11 +1132,21 @@ function instruments(frame: Session) {
     el('place').textContent = street.name
     limit.textContent = String(street.limit)
     limit.setAttribute('aria-label', 'Nopeusrajoitus ' + limit.textContent + ' km/h')
-  } else if (frame.world === 'course') el('place').textContent = course.street
+  } else if (frame.world === 'course') el('place').textContent = lessonArea({area:course.street},language)
   el('gear').hidden = !('gear' in frame)
   const indicator = el('indicator')
   const hazards = frame.hazardsSince != null
   const hazardSwitch = el('hazard-switch') as HTMLButtonElement
+  if (hornSwitch.lang !== language) {
+    const labels = keyActions[language]
+    hornSwitch.lang = parkingBrakeSwitch.lang = hazardSwitch.lang = language
+    hornSwitch.textContent = language === 'fi' ? 'Torvi' : labels.horn
+    hornSwitch.setAttribute('aria-label',labels.horn)
+    parkingBrakeSwitch.textContent = labels.parkingBrake
+    parkingBrakeSwitch.setAttribute('aria-label',labels.parkingBrake)
+    hazardSwitch.title = labels.hazardLights
+    hazardSwitch.setAttribute('aria-label',labels.hazardLights)
+  }
   hornSwitch.disabled = mode !== 'drive'
   hornSwitch.setAttribute('aria-pressed', String(mode === 'drive' ? liveHorn : mode === 'replay' && !!frame.horn))
   parkingBrakeSwitch.disabled = mode !== 'drive'
@@ -1144,7 +1158,6 @@ function instruments(frame: Session) {
   manualPanel.hidden = !manual || (mode !== 'drive' && mode !== 'replay')
   manualPanel.disabled = mode !== 'drive'
   el('manual-second').hidden = el('manual-third').hidden = !manual?.shift
-  const language = cockpitLanguage()
   const braking = frame.world === 'course' ? frame.braking : null
   const distances = el('brake-distances')
   distances.hidden = !braking
