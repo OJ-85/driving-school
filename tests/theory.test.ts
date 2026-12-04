@@ -13,6 +13,7 @@ import { urbanLaneQuestions } from '../src/content/theory-urban-lanes'
 import { conditionsQuestions } from '../src/content/theory-conditions'
 import { obstructedJunctionPictures } from '../src/content/theory-obstructed-junctions'
 import { brakingDelayPictures } from '../src/content/theory-braking-delay-pictures'
+import { brakingSpeedPictures } from '../src/content/theory-braking-speed-pictures'
 import { overheadTrafficPictures } from '../src/content/theory-overhead-pictures'
 import { scooterPictures } from '../src/content/theory-scooter-pictures'
 import { inspectionPictures } from '../src/content/theory-inspection-pictures'
@@ -202,6 +203,7 @@ describe('mixed theory practice',() => {
     ['ambulance',emergencyPictures,13,4,true],
     ['obstructed junction',obstructedJunctionPictures,15,6,true],
     ['braking delay',brakingDelayPictures,12,8,true],
+    ['braking speed',brakingSpeedPictures,21,8,true],
     ['overhead traffic',overheadTrafficPictures,18,9,false],
   ] as const)('shows each %s picture, comparison and practice route in all three languages',(_topic,pictures,count,pairs,hasInstruments)=>{
     expect(pictures).toHaveLength(count)
@@ -223,6 +225,15 @@ describe('mixed theory practice',() => {
           expect(question.comparison.reference.description).toBe(translated.scene.description)
         }
       }
+    }
+  })
+  it('preserves speed and both instrument readings in every braking-speed caption',()=>{
+    for(const picture of brakingSpeedPictures){
+      const readings=/Nopeus on (\d+) km\/h\. Ennen jarrua ([\d,]+) m, jarrun alusta ([\d,]+) m\./.exec(picture.scene.description)
+      if(!readings) throw Error(picture.id)
+      const [,speed,before,after]=readings
+      expect(picture.translations?.sv?.description).toContain(` ${speed} km/h. Före bromsning ${before} m, sedan bromsstart ${after} m.`)
+      expect(picture.translations?.en?.description).toContain(` ${speed} km/h. The displays show ${before.replace(',','.')} m before braking and ${after.replace(',','.')} m since brake onset.`)
     }
   })
   it('keeps scooter image pairs, citations and answer keys together in each language',() => {
