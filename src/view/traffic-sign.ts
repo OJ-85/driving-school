@@ -48,7 +48,7 @@ export function signFace(id: SignId, width: number, height = width) {
 export function speedFace(limit: number, width: number) {
   const id = speedSigns[limit]
   if (id) return signFace(id,width)
-  // Edited road files can use a numeric limit outside the four supplied C32 pictures.
+  // Edited road files can use a numeric limit without a corresponding C32 picture.
   let material = materials.get(limit)
   if (!material) {
     const canvas = document.createElement('canvas')

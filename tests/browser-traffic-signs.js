@@ -25,7 +25,7 @@ async root => {
     await button('Liikennemerkit').click()
     const dialog = page.getByRole('dialog',{name:'Liikennemerkit'})
     const rows = dialog.getByRole('listitem')
-    if (await rows.count() !== 106) throw Error('Incomplete collection')
+    if (await rows.count() !== 150) throw Error('Incomplete collection')
     await page.waitForFunction(() => [...document.querySelectorAll('#sign-library img')].every(i => i.complete && i.naturalWidth))
     const all = await dialog.locator('img').evaluateAll(imgs => imgs.map(i => i.src))
     const pictures = await rows.evaluateAll(items => Object.fromEntries(items.map(item => {
@@ -35,6 +35,8 @@ async root => {
     })))
     await dialog.getByLabel('Merkkiryhmä').selectOption('A')
     if (await rows.count() !== 44 || !pictures.A27?.includes('.webp')) throw Error('Incomplete warning-sign group')
+    await dialog.getByLabel('Merkkiryhmä').selectOption('C')
+    if (await rows.count() !== 57 || !pictures['C44.2'] || !pictures.C48) throw Error('Incomplete prohibition-sign group')
     await dialog.getByLabel('Merkkiryhmä').selectOption('D')
     if (await rows.count() !== 28 || !pictures['D10-80'] || !pictures['D11-80']) throw Error('Incomplete mandatory-sign group')
     await dialog.getByLabel('Merkkiryhmä').selectOption('B')
@@ -53,12 +55,17 @@ async root => {
       ['koivula-bus-lane',['E9.1','E10.1']],
       ['koivula-cycle-turn',['D5','H23.1','H23.2']], ['koivula-narrow-priority',['B3','B4']],
       ['koivula-roadworks-controller',['A11','C1','C32-30','C32-50']],
-      ['koivula-railway-train',['A26','A29.1']],
+      ['metsatie-night-meeting',['C32-60']], ['koivula-rural-right',['C32-80']],
+      ['rantavayla-koivula',['C32-100']],
+      ['rantavayla-kesa-120',['C32-120']], ['koivula-railway-train',['A26','A29.1']],
     ]) {
       await picker.selectOption(scenario)
       if (scenario === 'koivula-railway-train' || scenario === 'koivula-roadworks-controller') await page.locator('#primary').click()
       await page.waitForFunction(urls => urls.every(url => window.signUploads.has(url)),
-        signs.map(id => pictures[id]),{timeout:10000})
+        signs.map(id => pictures[id]),{timeout:10000}).catch(async error => {
+          const missing = await page.evaluate(entries => entries.filter(([,url]) => !window.signUploads.has(url)).map(([id]) => id),signs.map(id => [id,pictures[id]]))
+          throw Error(scenario + ' missing sign textures ' + missing.join(', '),{cause:error})
+        })
       signs.forEach(id => seen.add(id))
       if (scenario === 'koivula-roadworks-controller') await page.reload()
     }
@@ -69,7 +76,7 @@ async root => {
         if (!response.ok || response.headers.get('Content-Type')?.split(';')[0] !== type) return false
       }
       return true
-    }, [[pictures.E24,'image/svg+xml'],[pictures.A27,'image/webp']])
+    }, [[pictures.E24,'image/svg+xml'],[pictures.C48,'image/svg+xml'],[pictures.A27,'image/webp']])
     if (!offline || errors.length) throw Error('Offline sign or browser errors: '+errors.join(', '))
     return {decoded:all.length,webgl:[...seen],offline}
   } finally {await context.close()}
