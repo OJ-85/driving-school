@@ -163,6 +163,7 @@ let pendingGear: { gear: Gear, brake: Input['brake'] } | undefined
 const manualPanel = el('manual-controls') as HTMLFieldSetElement
 const restartButton = el('manual-restart') as HTMLButtonElement
 const clutchPedal = el('clutch-pedal') as HTMLInputElement
+let pendingRatio: Input['manualGear']
 let pendingClutch: Input['clutch']
 let pendingRestart = false
 const hornSwitch = el('horn-switch') as HTMLButtonElement
@@ -284,6 +285,7 @@ function show(next: Mode, preloadPhysics = true) {
   attentionPanel.clear()
   pendingDisc = undefined
   pendingClutch = undefined
+  pendingRatio = undefined
   pendingRestart = false
   discPanel.hidden = true
   if (next !== 'paused' && next !== 'drive') discTime.value = ''
@@ -322,6 +324,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('steer-keys').hidden = !manualSteering
   el('gear-keys').hidden = !manualSteering || manualLaunch
   el('manual-keys').hidden = !manualLaunch
+  el('shift-keys').hidden = visible.world !== 'course' || !visible.manual?.shift
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
   el('control-note').textContent = manualSteering ? 'Valitse vaihde pysähdyksissä jarru pohjassa. Sammuta vilkku tarvittaessa painamalla samaa näppäintä uudelleen.' : 'Harjoituksessa auto seuraa omaa kaistaansa. Käytä ajamiseen näppäimistöä.'
@@ -655,10 +658,19 @@ parkingBrakeSwitch.addEventListener('click', () => { if (mode === 'drive') press
 el('hazard-switch').addEventListener('click', () => { if (mode === 'drive') pressDriveAction('hazardLights') })
 clutchPedal.addEventListener('input', () => { if (mode === 'drive') pendingClutch = Number(clutchPedal.value) / 100 })
 el('manual-first').addEventListener('click', () => pressDriveAction('drive'))
+el('manual-second').addEventListener('click', () => pressDriveAction('second'))
+el('manual-third').addEventListener('click', () => pressDriveAction('third'))
 el('manual-neutral').addEventListener('click', () => pressDriveAction('neutral'))
 restartButton.addEventListener('click', () => pressDriveAction('restart'))
 function pressDriveAction(action: Action) {
   if (mode !== 'drive') return
+  if (action === 'second' || action === 'third') {
+    if (state.world === 'course' && state.manual?.shift) {
+      pendingRatio = action === 'second' ? 2 : 3
+      pendingGear = undefined
+    }
+    return
+  }
   if (action === 'clutchDown' || action === 'clutchLift' || action === 'restart') {
     if (state.world !== 'course' || !state.manual) return
     if (action === 'restart') pendingRestart = true
@@ -688,6 +700,7 @@ function pressDriveAction(action: Action) {
     const request = action === 'signalLeft' ? 'left' : 'right'
     pendingSignal = (pendingSignal ?? state.signal) === request ? 'off' : request
   } else if (gear) {
+    pendingRatio = undefined
     if ('gear' in state) pendingGear = { gear, brake: keys.has('brake') || padBrake || false }
   } else keys.add(action)
 }
@@ -710,6 +723,18 @@ new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canva
 function practiceCue(s: PracticeState) {
   if (s.manual) {
     if (!s.manual.running) return `Moottori sammui. Pysäytä auto, paina kytkin pohjaan (${controls.label('clutchDown')}), valitse vapaa ja käynnistä moottori (${controls.label('restart')}).`
+    if (s.manual.shift) {
+      const {engagedAt, rejected} = s.manual.shift
+      if (rejected && s.tick - rejected.tick < 2 * HZ) return rejected.reason === 'speed' ? 'Hidasta ennen pienemmän vaihteen valintaa.' : 'Paina kytkin pohjaan ennen vaihteen valintaa.'
+      const distance = Math.round(s.z - course.shiftBay.z)
+      const stages = [
+        `Lähde ykkösellä (${controls.label('drive')}). Nosta kytkin kokonaan auton liikkuessa.`,
+        `Kiihdytä noin 15 km/h. Vapauta kaasu, paina kytkin pohjaan ja valitse kakkonen (${controls.label('second')}). Nosta kytkin ja jatka kiihdytystä.`,
+        `Kiihdytä noin 24 km/h ja vaihda kolmoselle (${controls.label('third')}). Nosta kytkin kokonaan.`,
+        distance > 50 ? 'Jatka kolmosella. Ruudun keskelle ' + distance + ' m.' : `Hidasta noin 18 km/h ja vaihda takaisin kakkoselle (${controls.label('second')}). Nosta kytkin ajon aikana.`,
+      ]
+      return stages[engagedAt.length] ?? 'Pysäytä auto keltaiseen ruutuun kytkin pohjassa ja valitse vapaa. Ruudun keskelle ' + distance + ' m.'
+    }
     if (s.manual.hill && s.speed < -0.02) return 'Auto vierii alamäkeen. Pysäytä auto jarrulla ja varmista se seisontajarrulla ennen uutta lähtöä.'
     if (s.manual.hill && s.manual.launched) return 'Pysäytä auto ruutuun kytkin pohjassa, kytke seisontajarru ja valitse vapaa. Ruudun keskelle ' + Math.round(Math.hypot(s.x - course.stopBay.x, s.z - course.stopBay.z)) + ' m.'
     if (s.manual.hill && s.gear === 'D' && s.parkingBrake) return `Lisää kaasua ja nosta kytkintä tuntumaan. Vapauta seisontajarru (${controls.label('parkingBrake')}) ja jatka nostoa, kun auto liikkuu ylämäkeen.`
@@ -922,13 +947,15 @@ function instruments(frame: Session) {
   const manual = frame.world === 'course' ? frame.manual : undefined
   manualPanel.hidden = !manual || (mode !== 'drive' && mode !== 'replay')
   manualPanel.disabled = mode !== 'drive'
+  el('manual-second').hidden = el('manual-third').hidden = !manual?.shift
   if (manual) {
     clutchPedal.value = String(Math.round(manual.clutch * 100))
     el('manual-status').textContent = (manual.running ? 'Moottori käy' : 'Moottori sammunut') + ' · Kytkin ' + clutchPedal.value + ' %'
+      + (manual.shift ? ' · ' + manual.shift.rpm + ' r/min · Vaiheet ' + manual.shift.engagedAt.length + '/4' : '')
       + (manual.hill ? ' · Nousu ' + Math.round(manual.hill.grade * 100) + ' % · Suurin vierintä ' + manual.hill.maxRollback.toLocaleString('fi', {maximumFractionDigits:2}) + ' m' : '')
     restartButton.disabled = manual.running
   }
-  if ('gear' in frame) el('gear').textContent = manual && frame.gear === 'D' ? '1' : frame.gear
+  if ('gear' in frame) el('gear').textContent = manual && frame.gear === 'D' ? String(manual.shift?.selected ?? 1) : frame.gear
   indicator.textContent = hazards ? '◀ Hätävilkut ▶' : frame.signal === 'left' ? '◀ Vasen' : 'Oikea ▶'
   indicator.classList.toggle('hazards', hazards)
   indicator.classList.toggle('lit', indicatorBeat(frame) % 2 === 0)
@@ -961,6 +988,8 @@ function frame(time: number) {
     let sampledHorn: boolean | undefined
     while (accumulator >= 1 / HZ && state.outcome === 'driving') {
       let consumed = pendingGear ? { ...input, selectGear: pendingGear.gear, brake: pendingGear.brake } : input
+      if (pendingRatio !== undefined) consumed = { ...consumed, manualGear:pendingRatio }
+      pendingRatio = undefined
       const clutch = pendingClutch ?? (keys.has('clutchLift') ? 'lift' : undefined)
       if (clutch !== undefined) consumed = { ...consumed, clutch }
       if (pendingRestart) consumed = { ...consumed, restart: true }
@@ -1013,7 +1042,7 @@ function frame(time: number) {
         break
       }
       if ('gear' in state && consumed.selectGear) {
-        rejectedGearUntil = state.gear === consumed.selectGear ? 0 : state.tick + HZ * 2
+        rejectedGearUntil = (state.world === 'course' && state.manual?.shift) || state.gear === consumed.selectGear ? 0 : state.tick + HZ * 2
       }
       accumulator -= 1 / HZ
     }

@@ -79,7 +79,7 @@ export function drivingSoundLevels(state: Session) {
   const engineOff = car.world === 'course' && (car.drill === 'inspection' || car.exit?.engineOff || car.manual?.running === false)
   const traffic = passingTraffic(state)
   return {
-    engineHz: 29 + Math.min(speed, 27) * 1.65 + 27 * car.pedal,
+    engineHz: car.world === 'course' && car.manual?.shift ? car.manual.shift.rpm / 30 : 29 + Math.min(speed, 27) * 1.65 + 27 * car.pedal,
     engineGain: engineOff ? 0 : 0.055 + 0.075 * car.pedal + 0.014 * rolling,
     tireHz: tire.hz + 430 * rolling, tireGain: tire.gain * Math.sqrt(rolling),
     windHz: 320 + 820 * rolling,

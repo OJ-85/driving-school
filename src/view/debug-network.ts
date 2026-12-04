@@ -46,10 +46,10 @@ export function debugNetwork(s: Session, version = 7) {
     for (const strip of ground.markings) rect('mark', 0, 0, strip.width, strip.length, strip)
   }
   function road(points: Point[], width: number) { shape('road', points, width) }
-  function yard(steering: boolean, pose: Pose, entryKmh?: number, avoidance = false) {
-    const track = practiceTrack(entryKmh, avoidance)
+  function yard(steering: boolean, pose: Pose, entryKmh?: number, avoidance = false, shifting = false) {
+    const track = practiceTrack(entryKmh, avoidance, shifting)
     rect('road', 0, 0, course.width, track.length, pose)
-    for (const bay of entryKmh !== undefined || avoidance ? track.marks : steering ? [course.steeringBay] : [course.stopBay, course.reverseBay]) {
+    for (const bay of shifting ? [course.shiftBay] : entryKmh !== undefined || avoidance ? track.marks : steering ? [course.steeringBay] : [course.stopBay, course.reverseBay]) {
       rect('mark', bay.x, bay.z, bay.width, bay.length, pose)
     }
     for (const [x,z] of steering ? gateCones : track.cones) rect('obstacle', x, z, 0.48, 0.48, pose)
@@ -59,7 +59,7 @@ export function debugNetwork(s: Session, version = 7) {
     if (s.cornerRun.ruts) for (const rut of cornerRuts) shape('mark', [...rut.innerFloor, ...[...rut.outerFloor].reverse()])
     for (const mark of [...cornerEdges, cornerFinish]) rect('mark', 0, 0, mark.width, mark.length, mark)
   } else if (s.world === 'course') {
-    yard(s.drill === 'steering', origin, s.braking?.entryKmh, s.drill === 'avoidance')
+    yard(s.drill === 'steering', origin, s.braking?.entryKmh, s.drill === 'avoidance', s.drill === 'shifting')
   } else if (s.world === 'night-road') {
     rect('road',0,0,nightRoad.map.halfWidth*2,720)
     shapes.push({kind:'speed-limit',points:[nightRoad.map.sign],width:0,limit:nightRoad.map.limit})

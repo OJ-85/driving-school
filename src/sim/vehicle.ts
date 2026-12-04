@@ -11,6 +11,7 @@ export interface FogLights {
   rearFog?: boolean
 }
 export interface Input extends FogLights {
+  manualGear?: 2 | 3
   clutch?: number | 'lift'
   restart?: boolean
   parkingBrake?: boolean

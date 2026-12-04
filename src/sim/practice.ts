@@ -4,6 +4,7 @@ import { advanceRain, startRain, type RainState } from './rain'
 import { brakingSurfaces, type BrakingSurface, type EntrySpeed } from '../content/braking-surfaces'
 import { courseContact, gateCones } from './course-collisions'
 import { startAssists, standardAssists, moveWithAssists, type AssistRun } from './driver-assists'
+import { shiftSequence } from './gear-change'
 import { moveManual, startManual, type ManualLaunch } from './manual-launch'
 import { advanceCorner, rutContact, type CornerRun } from './corner-course'
 import {startExit,stepExit,type VehicleExit} from './vehicle-exit'
@@ -60,11 +61,12 @@ export interface PracticeState extends DriveFrame, Vehicle, Indicators {
 }
 export function startPractice(variant: CourseVariant = 'combined', entryKmh: EntrySpeed = 30,seed=courseFile.seed, raining = true): PracticeState {
   const { task: drill, start: spawn, surface, rutted, grade } = roadScenarios.courseById.get(drills[variant].id)!
+  const manual = drill === 'manual' || drill === 'shifting'
   const rutStart = rutted ? {ruts: {...rutContact({...spawn,heading:0}), firstChange:null}} : {}
   const braking = drill === 'braking' && surface ? { surface, entryKmh, startTick: null, startSpeed: 0, beforeBrake: 0, afterBrake: 0 } : null
   return {
     ...(variant === 'assistComparison' && {assists:startAssists(standardAssists)}),
-    ...(drill === 'manual' && { manual: startManual(grade, spawn.z) }),
+    ...(manual && { manual: startManual(grade, spawn.z, drill === 'shifting') }),
     ...(grade > 0 && {parkingBrake:true}),
     ...(drill==='exit' && {exit:startExit(seed,0)}),
     world: 'course', drill, variant, surface, braking, ...(raining && drill === 'braking' && surface === 'wet' && {rain:startRain()}), x: spawn.x, z: spawn.z, heading: 0, speed: surface ? entryKmh / 3.6 : 0, tick: 0, gaze: 'forward',
@@ -72,7 +74,7 @@ export function startPractice(variant: CourseVariant = 'combined', entryKmh: Ent
     gatesPassed: 0, avoidanceStart: null, sawMirror: false, sawShoulder: false, uncheckedReverseTick: null,
     cabin: { door: false, belt: false, seat: null, mirrors: [],
       ...((variant==='technical' || variant==='examInspection') && {technical:assignedChecks(seed,variant==='technical')}) },
-    gear: drill === 'manual' ? 'N' : surface ? 'D' : 'P', steering: 0, pedal: 0, brake: 0, phase: drill === 'reverse' ? 'reverse' : 'forward', reverseEntry: false,
+    gear: manual ? 'N' : surface ? 'D' : 'P', steering: 0, pedal: 0, brake: 0, phase: drill === 'reverse' ? 'reverse' : 'forward', reverseEntry: false,
     contact: null, eventTick: null, outcome: 'driving', signal: 'off', cancellationArmed: false,
   }
 }
@@ -167,7 +169,7 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
   }
   const { gear, speed } = pose
   const steeringDrill = previous.drill === 'steering'
-  const hit = version === 1 && !avoidance ? legacyContact(pose, steeringDrill ? gateCones : course.cones) : courseContact(pose, steeringDrill, run?.entryKmh, avoidance)
+  const hit = version === 1 && !avoidance && previous.drill !== 'shifting' ? legacyContact(pose, steeringDrill ? gateCones : course.cones) : courseContact(pose, steeringDrill, run?.entryKmh, avoidance, previous.drill === 'shifting')
   let gatesPassed = previous.gatesPassed
   const gates = avoidance ? course.avoidance.gates : course.steeringGates
   const gateWidth = avoidance ? course.avoidance.gateWidth : course.gateWidth
@@ -197,7 +199,9 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
   else if (avoidance && gatesPassed === gates.length && pose.z + 2.2 * Math.abs(Math.cos(pose.heading)) +
     0.9 * Math.abs(Math.sin(pose.heading)) < gates[gates.length - 1].z) outcome = 'finished'
   else if (braking && braking.startTick !== null && stopped) outcome = 'finished'
-  else if (manualPose?.manual.launched && manualPose.manual.running && (!manualPose.manual.hill || input.parkingBrake) && gear === 'N' && stopped && fits(pose, course.stopBay)) outcome = 'finished'
+  else if (manualPose?.manual.shift && manualPose.manual.running && gear === 'N' && stopped && fits(pose, course.shiftBay))
+    outcome = manualPose.manual.shift.engagedAt.length === shiftSequence.length ? 'finished' : 'off-route'
+  else if (!manualPose?.manual.shift && manualPose?.manual.launched && manualPose.manual.running && (!manualPose.manual.hill || input.parkingBrake) && gear === 'N' && stopped && fits(pose, course.stopBay)) outcome = 'finished'
   else if (previous.drill === 'stop' && forwardStop) outcome = 'finished'
   else if (steeringDrill && gatesPassed === course.steeringGates.length && gear === 'D' && stopped &&
     Math.cos(pose.heading) > Math.cos(0.25) && fits(pose, course.steeringBay)) outcome = 'finished'
@@ -208,6 +212,6 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
     sawMirror, sawShoulder, gatesPassed, gaze, outcome, braking, avoidanceStart,
     ...(previous.rain && { rain: advanceRain(previous.rain, tick, input.wipers) }),
     uncheckedReverseTick: previous.uncheckedReverseTick ?? (uncheckedReverse ? tick : null),
-    eventTick: previous.eventTick ?? manualPose?.manual.stalls[0] ?? manualPose?.manual.hill?.rollbackTick ?? (hit || missedGate || uncheckedReverse ? tick : null),
+    eventTick: previous.eventTick ?? manualPose?.manual.stalls[0] ?? manualPose?.manual.hill?.rollbackTick ?? (hit || outcome === 'off-route' || uncheckedReverse ? tick : null),
   }
 }

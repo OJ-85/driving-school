@@ -209,7 +209,7 @@ export function crossingLesson(key: Crossing) {
 export function practiceLesson(variant: CourseVariant) {
   const { id, title, brief, task: drill } = drills[variant]
   if (drill === 'combined') return { ...exercises.course, id, title, brief }
-  if (drill === 'manual') return { ...exercises.course, id, title, brief, finished: 'Manuaaliharjoitus päättyi',
+  if (drill === 'manual' || drill === 'shifting') return { ...exercises.course, id, title, brief, finished: 'Manuaaliharjoitus päättyi',
     review: 'Seuraa kytkimen asentoa, vaihdetta ja moottorin tilaa uusinnassa.' }
   if (drill==='exit') return {...exercises.course,id,title,brief,kind:'Poistumisharjoitus',finished:'Poistuminen päättyi',
     review:'Tarkastele oven avaamista ja pyöräilijän sijaintia.',other:'Ohittava pyöräilijä'}

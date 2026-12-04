@@ -4,7 +4,7 @@ export const defaultKeys = {
   'mirror-left': 'Digit1', 'mirror-center': 'Digit2', 'mirror-right': 'Digit3',
   'shoulder-left': 'KeyQ', 'shoulder-right': 'KeyE',
   signalLeft: 'KeyZ', signalRight: 'KeyX', hazardLights:'KeyB', horn:'KeyT', parkingBrake:'KeyK', frontFog:'KeyG', rearFog:'KeyJ', demister:'KeyU', wipers:'KeyV', headlights:'KeyH', spotHazard:'KeyF',
-  clutchDown: 'KeyC', clutchLift: 'KeyL', restart: 'KeyI',
+  second: 'Digit9', third: 'Digit0', clutchDown: 'KeyC', clutchLift: 'KeyL', restart: 'KeyI',
   park: 'Digit5', reverse: 'Digit6', neutral: 'Digit7', drive: 'Digit8', pause: 'Escape',
 } as const
 
@@ -18,7 +18,7 @@ export const actionNames: Record<Action, string> = {
   'mirror-left': 'Vasen sivupeili', 'mirror-center': 'Taustapeili', 'mirror-right': 'Oikea sivupeili',
   'shoulder-left': 'Vasen olkatarkistus', 'shoulder-right': 'Oikea olkatarkistus',
   signalLeft: 'Vasen vilkku', signalRight: 'Oikea vilkku', hazardLights:'Hätävilkut', horn:'Äänimerkki', parkingBrake:'Seisontajarru', frontFog:'Etusumuvalot', rearFog:'Takasumuvalo', demister:'Huurteenpoisto', wipers:'Tuulilasinpyyhkimet', headlights:'Kauko- ja lähivalot', spotHazard:'Ilmoita vaarahavainto',
-  clutchDown: 'Kytkin pohjaan', clutchLift: 'Nosta kytkintä', restart: 'Käynnistä moottori',
+  second: 'Kakkosvaihde', third: 'Kolmosvaihde', clutchDown: 'Kytkin pohjaan', clutchLift: 'Nosta kytkintä', restart: 'Käynnistä moottori',
   park: 'Pysäköintivaihde P', reverse: 'Peruutusvaihde R', neutral: 'Vapaa N', drive: 'Ajovaihde D / ykkönen', pause: 'Tauko',
 }
 
@@ -50,7 +50,7 @@ export function readBindings(raw: string | null): Bindings {
     if (saved?.version === 1 && saved.keys && typeof saved.keys === 'object') {
       const keys = { ...saved.keys }
       // Older settings may already use a newly assigned key for a different action.
-      for (const action of ['headlights','spotHazard','wipers','frontFog','rearFog','hazardLights','horn','parkingBrake','demister','clutchDown','clutchLift','restart'] as const) {
+      for (const action of ['headlights','spotHazard','wipers','frontFog','rearFog','hazardLights','horn','parkingBrake','demister','clutchDown','clutchLift','restart','second','third'] as const) {
         if (keys[action] === undefined && Object.values(keys).includes(defaultKeys[action])) {
           const used = new Set(actions.map(a => keys[a] ?? defaultKeys[a]))
           keys[action] = availableKeys.find(code => code.startsWith('Key') && !used.has(code))

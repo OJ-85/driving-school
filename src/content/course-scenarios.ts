@@ -8,7 +8,7 @@ import { indexScenarios, requireField, text } from './scenario-file'
 export { courseFile }
 export const { map: course, scenarios: drills } = courseFile
 export type CourseVariant = keyof typeof drills
-const tasks = ['combined', 'inspection', 'exit', 'manual', 'stop', 'steering', 'reverse', 'braking', 'avoidance', 'corner'] as const
+const tasks = ['combined', 'inspection', 'exit', 'manual', 'shifting', 'stop', 'steering', 'reverse', 'braking', 'avoidance', 'corner'] as const
 export type Drill = typeof tasks[number]
 
 interface Point { x: number, z: number }
@@ -39,9 +39,9 @@ function avoidanceCones(map: typeof course) {
 const avoidanceTrack = { length: course.avoidance.length, cones: avoidanceCones(course), marks: course.avoidance.gates.map(
   ({x,z}) => ({ x, z, width: course.avoidance.gateWidth, length: 0.15 })) }
 
-export function practiceTrack(entryKmh?: number, avoidance = false) {
+export function practiceTrack(entryKmh?: number, avoidance = false, shifting = false) {
   if (avoidance) return avoidanceTrack
-  return entryKmh === 50 ? longTrack : shortTrack
+  return shifting || entryKmh === 50 ? longTrack : shortTrack
 }
 
 export function steeringCones(map: typeof course) {
@@ -58,6 +58,8 @@ export function readCourseScenarios(file: typeof courseFile, ids: Set<string>) {
   const fast = map.fastBrakingTrack
   requireField(Number.isFinite(fast.length) && fast.length > map.length && Array.isArray(fast.coneRowsZ) &&
     fast.coneRowsZ.every(z => Number.isFinite(z) && z < -map.length / 2 && z > -fast.length / 2), label + 'fastBrakingTrack')
+  requireField(map.shiftBay.width >= 1.8 && map.shiftBay.length >= 4.4 && inside(map.shiftBay.x, map.shiftBay.z,
+    map.shiftBay.width / 2, map.shiftBay.length / 2, fast.length), label + 'shiftBay')
   requireField(file.spawn.speed === 0 && inside(file.spawn.x, file.spawn.z, 0.9, 2.2), map.id + '.spawn')
   for (const name of ['stopBay', 'reverseBay', 'steeringBay'] as const) {
     const bay = map[name]
@@ -94,10 +96,12 @@ export function readCourseScenarios(file: typeof courseFile, ids: Set<string>) {
     const start = startingPoint(variant.startAt, file)
     requireField(!!start && Number.isFinite(start.x) && Number.isFinite(start.z) &&
       (task === 'corner' ? variant.startAt === 'cornerStart' : Math.abs(start.x) + 0.9 < map.width / 2 &&
-        Math.abs(start.z) + 2.2 < (task === 'avoidance' ? avoidance.length : map.length) / 2) &&
+        Math.abs(start.z) + 2.2 < (task === 'shifting' ? fast.length : task === 'avoidance' ? avoidance.length : map.length) / 2) &&
       (task !== 'steering' || start.z > map.steeringGates[0].z), id + '.startAt')
+    if (task === 'shifting') requireField(start.z > map.shiftBay.z + map.shiftBay.length, id + '.startAt')
     if (task === 'avoidance') requireField(start.z > avoidance.gates[0].z, id + '.startAt')
-    const cones = task === 'corner' ? [] : task === 'steering' ? gateCones : task === 'avoidance' ? avoidanceCones(map) : map.cones
+    const cones = task === 'corner' ? [] : task === 'steering' ? gateCones : task === 'avoidance' ? avoidanceCones(map) :
+      task === 'shifting' ? [...map.cones, ...fast.coneRowsZ.flatMap(z => [-3.5,3.5].map(x => [x,z]))] : map.cones
     requireField(cones.every(([x, z]) => Math.hypot(Math.max(0, Math.abs(x - start.x) - 0.9),
       Math.max(0, Math.abs(z - start.z) - 2.2)) > 0.24), id + '.startAt')
     requireField(Array.isArray(variant.traffic) && variant.traffic.length === 0, id + '.traffic')
