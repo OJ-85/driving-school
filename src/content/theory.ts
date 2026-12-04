@@ -6,6 +6,7 @@ import { obstructedJunctionQuestions } from './theory-obstructed-junctions'
 import { urbanLaneQuestions } from './theory-urban-lanes'
 import { roadworksQuestions } from './theory-roadworks'
 import { emergencyQuestions } from './theory-emergency'
+import { emergencyPictures } from './theory-emergency-pictures'
 import { signalQuestions } from './theory-signals'
 import { junctionQuestions } from './theory-junctions'
 import { conditionsQuestions } from './theory-conditions'
@@ -166,6 +167,7 @@ export const theoryBank: TheoryQuestion[] = [
     choices:['Vain oikealle kääntyvät autot saavat käyttää kaistaa tästä alkaen.','Suoraan ajavan on heti vaihdettava oikealle.','Linja-autokaista päättyy, ja kaistaa voi jälleen käyttää tavalliseen ajoon.'],correct:2,
     explanation:'E10.1 päättää merkityn linja-autokaistan. Ennen mahdollista kaistanvaihtoa tarkistetaan peilit, katve ja väli.',section:'35 § ja liite 3.5, E10'},
   ...roadPictures,
+  ...emergencyPictures,
   ...sharedStreetPictures,
   ...seasonalRoadQuestions,
   ...lanePictures,

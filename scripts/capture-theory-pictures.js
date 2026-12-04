@@ -558,7 +558,16 @@ async root => {
         ['kuva-piennar','metsatie-1',735-420],
       ]],
     ])
-    const originals = clipShots.get(examBatch) ?? []
+    const originals = examBatch==='emergency' ? [
+      ...clipShots.get('ambulance'),
+      ['kuva-koivukatu-ambulanssi-lahestyminen','koivukatu-ambulanssi',0],
+      ['kuva-koivukatu-ambulanssi-jarrutus','koivukatu-ambulanssi',44],
+      ['kuva-koivukatu-ambulanssi-kaistalle','koivukatu-ambulanssi',143],
+      ...clipShots.get('urban-hazards').filter(([,id])=>id==='asemakatu-ohittava-ambulanssi'),
+      ['kuva-asemakatu-ambulanssi-sivupeili','asemakatu-ohittava-ambulanssi',141],
+      ['kuva-asemakatu-ambulanssi-katve','asemakatu-ohittava-ambulanssi',165],
+      ['kuva-asemakatu-ambulanssi-vaihdon-jalkeen','asemakatu-ohittava-ambulanssi',375],
+    ] : clipShots.get(examBatch) ?? []
     const selected = railwayBatch ? [['koivula-railway-clear',55],['koivula-railway-clear',642,524]]
       : examBatch === null ? shots : originals.length ? [] : examShots.slice(Number(examBatch)*10,Number(examBatch)*10+10)
     for (const [id,ticks,brakeFrom] of selected) {
@@ -577,22 +586,32 @@ async root => {
     await page.goto(root.url())
     await page.waitForFunction(() => !document.documentElement.hasAttribute('data-startup'),null,{polling:25})
     await page.addStyleTag({content:'body.clips-open .viewport{width:800px;height:600px;min-height:0}'})
+    if(language!=='fi'){
+      await page.locator('#open-settings').evaluate(node=>node.click())
+      await page.locator('#settings-language').selectOption(language)
+      await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
+    }
     await page.locator('#open-clips').evaluate(node => node.click())
+    let loadedClip
     for (const [id,clipId,frame] of originals) {
-      await page.locator('#clip-select').selectOption(clipId)
-      await page.waitForFunction(() => !document.getElementById('clip-start').disabled,null,{polling:25})
-      if (await page.locator('#clip-start').innerText() !== 'Käynnistä klippi') throw Error('Clip unavailable: '+clipId)
+      if(clipId!==loadedClip){
+        await page.locator('#clip-select').selectOption(clipId)
+        await page.waitForFunction(() => !document.getElementById('clip-start').disabled,null,{polling:25})
+        const startLabel={fi:'Käynnistä klippi',sv:'Starta klippet',en:'Start clip'}[language]
+        if (await page.locator('#clip-start').innerText() !== startLabel) throw Error('Clip unavailable: '+clipId)
+        await page.locator('#clip-start').evaluate(node => node.click())
+        await page.locator('#clip-seek').evaluate(node => window.advanceCapture(Number(node.max)+1))
+        loadedClip=clipId
+      }
       const last = Number(await page.locator('#clip-seek').getAttribute('max'))
       if (frame < 0 || frame > last) throw Error('Missing capture frame: '+id)
-      await page.locator('#clip-start').evaluate(node => node.click())
-      await page.locator('#clip-seek').evaluate(node => window.advanceCapture(Number(node.max)+1))
       await page.locator('#clip-seek').evaluate((node,frame) => {
         node.value = String(frame)
         node.dispatchEvent(new Event('input'))
         window.advanceCapture(1)
       },frame)
       const clip = await page.locator('.viewport').boundingBox()
-      await page.screenshot({path:'test-results/'+id+'.png',clip})
+      await page.screenshot({path:'test-results/'+id+(language==='fi'?'':'-'+language)+'.png',clip})
     }
     return selected.length+originals.length
   } finally { await ctx.close() }

@@ -9,26 +9,6 @@ export function theoryPictureUrl(id:string, language:LessonLanguage = 'fi') {
 
 export const roadPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   {
-    id:'kuva-asemakatu-auto-rinnalla',kind:'picture',scene:{scenarioId:'koivula-emergency-behind',description:'Takapeili on korostettu. Sinisen auton kylkeä näkyy tuulilasin oikeassa alakulmassa aivan oman auton vieressä.'},
-    prompt:'Voitko siirtyä heti oikealle antamaan tilaa takaa tulevalle ambulanssille, kun sininen auto näkyy tässä kohdassa?',correct:1,
-    explanation:'Sininen auto on vielä vieressäsi. Anna sille tilaa edetä ja tarkista vapaa väli ennen kuin ohjaat oikealle.',section:'10 ja 35 §',
-  },
-  {
-    id:'kuva-asemakatu-oikea-tila',kind:'picture',scene:{scenarioId:'koivula-emergency-behind',description:'Oikea vilkku palaa. Sinisen auton perä näkyy edessä oikealla ja katkoviiva erottaa sen kaistan kuljettajan kaistasta.'},
-    prompt:'Pitääkö siniseen autoon säilyttää turvaväli myös silloin, kun siirryt sen taakse väistääksesi ambulanssia?',correct:0,
-    explanation:'Siirry vasta sellaiseen väliin, että voit seurata edellä ajavan liikkeitä ja tarvittaessa jarruttaa turvallisesti.',section:'10, 20 ja 35 §',
-  },
-  {
-    id:'kuva-asemakatu-ambulanssi-rinnalla',kind:'picture',scene:{scenarioId:'koivula-emergency-behind',description:'Vasemman sivuikkunan täyttää keltainen ambulanssi, jonka kyljessä lukee ENSIHOITO. Ambulanssin takapyörä näkyy sivulla.'},
-    prompt:'Onko koko ambulanssi jo ohittanut oman autosi?',correct:1,
-    explanation:'Kun näet kyljen vierelläsi, ajoneuvot ovat edelleen rinnakkain. Säilytä vakaa ajolinja ja anna ambulanssin peränkin edetä.',section:'10 §',
-  },
-  {
-    id:'kuva-asemakatu-ambulanssi-edella',kind:'picture',scene:{scenarioId:'koivula-emergency-behind',description:'Vasemman kaistan kohdalla näkyy ambulanssin keltainen takaosa. Omalla kaistalla edessä oikealla kulkee sininen auto.'},
-    prompt:'Saako ambulanssin perään vaihtava henkilöauto käyttää ambulanssin hälytysajoa perusteena sivuuttaa muun liikenteen väistämisvelvollisuudet?',correct:1,
-    explanation:'Ambulanssille annettu esteetön kulku koskee tässä tilanteessa ambulanssia. Sitä seuraava tavallinen auto vastaa omasta kaistanvaihdostaan ja noudattaa liikennesääntöjä.',section:'10 ja 35 §',
-  },
-  {
     id:'kuva-asemakatu-yhdistyminen',kind:'picture',scene:{scenarioId:'koivula-zipper',description:'Oikealla on kaksi sinistä merkkiä. Lähimmässä kaksi punaista haaraa yhtyy yhdeksi nuoleksi. Sinistä autoa näkyy vasemmalla vieressä ja punainen auto peilissä.'},
     prompt:'Kertooko lähin merkki, että molemmilta kaistoilta siirrytään jatkuvalle kaistalle vuorotellen?',correct:0,
     explanation:'E30 osoittaa kahden ajokaistan yhdistymisen. Seuraa viereisen jonon järjestystä ja sovita nopeutesi turvalliseen väliin.',section:'liite 3.5, E30',
@@ -112,21 +92,6 @@ export const roadPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
     id:'kuva-peltotie-vireys-tauko', kind:'picture', scene:{scenarioId:'peltotie-fatigue',description:'Auto seisoo levähdysalueella maantien oikealla puolella. Mittari näyttää 0 km/h, vaihde on P ja ohjaamossa näkyy yhä väsymyksestä kertova teksti.'},
     prompt:'Pitääkö kuljettajan arvioida vireytensä ennen kuin hän lähtee tästä paikasta uudelleen liikenteeseen?', correct:0,
     explanation:'Pysäköinti mahdollistaa levon. Kuljettaja voi jatkaa matkaa itse vasta, kun hänen ajokuntonsa riittää turvalliseen ajoon.', section:'17 §',
-  },
-  {
-    id:'kuva-koivukatu-ambulanssi-vasen', kind:'picture', scene:{scenarioId:'koivula-emergency-crossing',description:'Auto seisoo ennen risteystä. Vasemmalla poikkikadulla näkyy keltainen ensihoitoauto, jonka katolla palaa sininen valo. Sen keula osoittaa oikealle kohti risteystä.'},
-    prompt:'Sireeni kuuluu. Voitko lähteä ambulanssin eteen sillä perusteella, että lähestyt sitä oikealta?', correct:1,
-    explanation:'Anna hälytysääntä ja sinivaloja käyttävälle ambulanssille tilaa. Tässä tilanteessa sen ajoreitti kulkee suoraan oman kaistasi poikki.', section:'10 §',
-  },
-  {
-    id:'kuva-koivukatu-ambulanssi-edessa', kind:'picture', scene:{scenarioId:'koivula-emergency-crossing',description:'Keltaisen ensihoitoauton kylki näkyy tuulilasin keskellä poikittain ajosuuntaan nähden. Ambulanssin takapyörät ovat vielä keskiviivan jatkeen vasemmalla puolella. Oma nopeus on 0 km/h.'},
-    prompt:'Onko risteyksen poikki ajavalle ambulanssille edelleen jätettävä tilaa kuvan hetkellä?', correct:0,
-    explanation:'Ambulanssi on suoraan pysähtyneen auton ajolinjalla. Odota ennen risteystä ja anna sen jatkaa esteettä.', section:'10 §',
-  },
-  {
-    id:'kuva-koivukatu-ambulanssi-oikea', kind:'picture', scene:{scenarioId:'koivula-emergency-crossing',description:'Ensihoitoauto on tuulilasin oikealla puolella ja sen perä on jo ohittanut oman ajolinjan. Oma auto seisoo yhä ennen risteystä.'},
-    prompt:'Riittääkö yhden ambulanssin poistuminen ajolinjalta ainoaksi tarkistukseksi ennen liikkeellelähtöä?', correct:1,
-    explanation:'Tarkista myös sivukadut. Ambulanssin takaa voi lähestyä toinen ajoneuvo, jonka peittona ambulanssi hetkeä aiemmin oli.', section:'4 ja 10 §',
   },
   {
     id:'kuva-metsatie-hirvi-piennar', kind:'picture', scene:{scenarioId:'metsatie-moose',description:'Hämärän tien oikean reunaviivan ulkopuolella erottuu tumma hirvi metsän edessä. Mittarissa näkyvät rajoitus 60 ja nopeus 43 km/h.'},
