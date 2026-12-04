@@ -60,6 +60,26 @@ describe('mixed theory practice',() => {
       }
     }
   })
+  it('keeps all translated wildlife questions tied to the same picture or source recording',() => {
+    const scenarios = ['metsatie-moose','metsatie-deer','metsatie-reindeer']
+    const wildlife = theoryBank.filter(q => q.kind !== 'text' && scenarios.includes(recommendedTheoryDrive(q).id))
+    expect(wildlife.filter(q => q.kind === 'risk')).toHaveLength(3)
+    expect(wildlife.filter(q => q.kind === 'picture')).toHaveLength(6)
+    for (const original of wildlife) for (const locale of ['sv','en'] as const) {
+      const {question,language} = localizedTheoryQuestion(original,locale)
+      expect(language).toBe(locale)
+      expect(question).toMatchObject({id:original.id,correct:original.correct,kind:original.kind})
+      expect(question.prompt).not.toBe(original.prompt)
+      expect(question.explanation).not.toBe(original.explanation)
+      expect(recommendedTheoryDrive(question,locale).id).toBe(recommendedTheoryDrive(original).id)
+      if (original.kind === 'risk' && question.kind === 'risk') {
+        expect(question.scene.clip).toBe(original.scene.clip)
+        expect(question.scene.description).not.toBe(original.scene.description)
+        expect(question.choices).toHaveLength(original.choices.length)
+        for (const [i,choice] of question.choices.entries()) expect(choice).not.toBe(original.choices[i])
+      }
+    }
+  })
   it('keeps scooter image pairs, citations and answer keys together in each language',() => {
     expect(scooterPictures).toHaveLength(11)
     expect(scooterPictures.filter(q => q.comparison)).toHaveLength(2)

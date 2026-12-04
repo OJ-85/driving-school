@@ -16,6 +16,7 @@ import { tramCleared, tramEntering } from './sim/tram'
 import { priorityRoad } from './content/priority-road'
 import { viewObscured } from './sim/condensation'
 import { createStreet } from './view/street'
+import { hazardPlayerText } from './content/hazard-clip-text'
 import { createHazardClips } from './view/hazard-clips'
 import type { AuthoredScenario } from './content/authored-scenario'
 import { createScenarioEditor } from './view/scenario-editor'
@@ -332,7 +333,8 @@ try {
   console.error(error)
 }
 
-const clips = createHazardClips(() => { dirty = true },() => show(mode),() => controls.label('spotHazard'),sound)
+const clips = createHazardClips(() => { dirty = true },() => show(mode),() => controls.label('spotHazard'),sound,path.preferredLanguage)
+lessonLanguage.addEventListener('change',clips.setLanguage)
 const theory = createTheoryPractice(() => { dirty = true },() => show(mode),() => !!render,exerciseTitle,({id,assists,entryKmh}) => {
   if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
   if (assists) {
@@ -413,7 +415,9 @@ function show(next: Mode, preloadPhysics = true) {
   const manualSteering = 'gear' in state
   el('leave').hidden = next !== 'paused'
   el('place').textContent = lesson.place
-  document.querySelector('canvas')!.setAttribute('aria-label', lesson.scene)
+  const canvas = document.querySelector('canvas')!
+  canvas.lang = 'fi'
+  canvas.setAttribute('aria-label', lesson.scene)
   el('environment').textContent = lesson.area
   const surface = visible.world === 'course' ? visible.surface : visible.world === 'street' && junctionWinter(visible.junction) ? 'snow' : 'dry'
   const time = visible.world === 'night-road' ? (visible.animal ? 'dusk' : 'night') : visible.world === 'crossing' ? crossingEnvironment(visible) : 'day'
@@ -892,7 +896,8 @@ function cockpitLanguage() {
   if (archived) return archived.language
   const frame = mode === 'replay' ? review.state : state
   if (exam || frame.world === 'course' && frame.cabin.technical) return path.preferredLanguage()
-  if ((path.lessonNumber === undefined && !planPractice) || theory.active || clips.active) return 'fi'
+  if (theory.active || clips.active) return path.preferredLanguage()
+  if (path.lessonNumber === undefined && !planPractice) return 'fi'
   const active = mode === 'replay' ? review.recording : recording
   return active.scenarioId === (path.taskId ?? planPractice?.id) ? path.preferredLanguage() : 'fi'
 }
@@ -1301,8 +1306,10 @@ function frame(time: number) {
       if (playback.frame) {
         cockpit.hidden = instrument.hidden = false
         instruments(playback.frame)
-        document.querySelector('canvas')!.setAttribute('aria-label',theory.active ? 'Teoriakysymyksen liikennetilanne' : 'Riskiklipin ohjaamonäkymä')
-        render(playback.frame,'driver',true,playback.version)
+        const language = path.preferredLanguage(), canvas = document.querySelector('canvas')!
+        canvas.lang = language
+        canvas.setAttribute('aria-label',theory.active ? hazardPlayerText[language].theoryCanvas : hazardPlayerText[language].canvas)
+        render(playback.frame,'driver',true,playback.version,undefined,language)
       }
     } else if (mode === 'replay') {
       cockpit.hidden = instrument.hidden = review.camera !== 'driver'

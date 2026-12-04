@@ -1,4 +1,7 @@
 import { clipFrames, clipPassKey, clipResult, hazardClips } from '../learning/hazard-clips'
+import { hazardClipTranslations, hazardPlayerText } from '../content/hazard-clip-text'
+import type { LessonLanguage } from '../content/lesson-translations'
+import { trafficActEditions } from '../content/law-reviews'
 import { readProgress, savePassedTask } from '../learning/progress'
 import { prepareCollisions } from '../sim/collisions'
 import { needsCollisionEngine, supportedReplayVersion, type Session } from '../sim/replay'
@@ -6,16 +9,21 @@ import type { SirenPlayback } from './drive-audio'
 import { HZ } from '../sim/vehicle'
 
 const el = (id: string) => document.getElementById(id)!
-const seconds = (frame: number) => (frame/HZ).toLocaleString('fi',{minimumFractionDigits:1,maximumFractionDigits:1}) + ' s'
 
-export function createHazardClips(redraw: () => void, restore: () => void, reactionKey: () => string, audio: SirenPlayback) {
+export function createHazardClips(redraw: () => void, restore: () => void, reactionKey: () => string, audio: SirenPlayback, language: () => LessonLanguage) {
+  const copy = () => hazardPlayerText[language()]
+  const seconds = (frame:number) => (frame/HZ).toLocaleString(language(),{minimumFractionDigits:1,maximumFractionDigits:1}) + ' s'
+  const translation = (id:string) => {
+    const locale = language()
+    return locale === 'fi' ? undefined : hazardClipTranslations[id]?.[locale]
+  }
   const panel = el('clip-panel')
   const select = el('clip-select') as HTMLSelectElement
   const seek = el('clip-seek') as HTMLInputElement
   const start = el('clip-start') as HTMLButtonElement
   const react = el('clip-react') as HTMLButtonElement
   const pause = el('clip-pause'), status = el('clip-status')
-  const instructions = el('clip-instructions'), defaultInstructions = instructions.textContent
+  const instructions = el('clip-instructions')
   const passed = new Set<string>()
   let selected = hazardClips[0]
   let frames: Session[] = []
@@ -28,9 +36,11 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     for (const [i,clip] of hazardClips.entries()) {
       const completed = passed.has(clipPassKey(clip))
       if (completed) count++
-      select.options[i].text = clip.title + (completed ? ' · Suoritettu' : '')
+      const text = translation(clip.id), option = select.options[i]
+      option.lang = text ? language() : 'fi'
+      option.text = (text?.title ?? clip.title) + (completed ? ' · ' + (text ? copy() : hazardPlayerText.fi).complete : '')
     }
-    el('clip-progress').textContent = 'Ajoissa havaitut tilanteet · ' + count + '/' + hazardClips.length
+    el('clip-progress').textContent = copy().progress + ' · ' + count + '/' + hazardClips.length
   }
   select.replaceChildren(...hazardClips.map(clip => new Option(clip.title,clip.id)))
   function buttons() {
@@ -38,25 +48,28 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     select.disabled = running
     start.hidden = running
     start.disabled = phase === 'loading'
-    start.textContent = phase === 'result' ? 'Harjoittele uudelleen' : phase === 'unavailable' ? 'Yritä latausta uudelleen' : 'Käynnistä klippi'
+    start.textContent = phase === 'result' ? copy().retry : phase === 'unavailable' ? copy().reload : copy().start
     react.hidden = pause.hidden = !running
     react.disabled = phase !== 'playing' || response !== null
-    react.textContent = 'Havaitsin vaaran (' + reactionKey() + ')'
-    pause.textContent = phase === 'paused' ? 'Jatka klippiä' : 'Tauko'
+    react.textContent = copy().mark + ' (' + reactionKey() + ')'
+    pause.textContent = phase === 'paused' ? copy().resume : copy().pause
     el('clip-feedback').hidden = phase !== 'result'
     el('clip-instructions').hidden = phase === 'result'
   }
   async function load() {
     const request = ++generation
     selected = hazardClips[select.selectedIndex]
-    instructions.textContent = selected.cue ? selected.cue + ' Ensimmäinen painallus tallentuu.' : defaultInstructions
-    el('clip-cue').textContent = selected.cue ? 'Näytä havaintohetki' : 'Näytä vaaran alku'
+    const translated = translation(selected.id), cue = document.createElement('span')
+    cue.lang = translated || !selected.cue ? language() : 'fi'
+    cue.textContent = translated?.cue ?? selected.cue ?? copy().instructions
+    instructions.replaceChildren(cue,' ' + copy().first)
+    el('clip-cue').textContent = selected.cue ? copy().showCue : copy().showOnset
     position = 0
     response = null
     frames = []
     phase = 'loading'
     document.body.classList.add('clip-loading')
-    status.textContent = 'Ladataan klippiä…'
+    status.textContent = copy().loading
     buttons()
     try {
       if (supportedReplayVersion(selected.version) && needsCollisionEngine(selected.version)) await prepareCollisions()
@@ -64,13 +77,13 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
       frames = clipFrames(selected)
       phase = 'ready'
       seek.max = String(frames.length-1)
-      status.textContent = 'Kesto ' + seconds(frames.length-1)
+      status.textContent = copy().duration + ' ' + seconds(frames.length-1)
       document.body.classList.remove('clip-loading')
       redraw()
     } catch {
       if (request !== generation) return
       phase = 'unavailable'
-      status.textContent = 'Klipin avaaminen epäonnistui.'
+      status.textContent = copy().unavailable
     }
     buttons()
   }
@@ -109,15 +122,18 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     audio.siren()
     move(frames.length-1)
     const result = clipResult(selected,response)
-    const message = {timely:'Havaitsit vaaran ajoissa',early:'Havainto ennen vaaran kehittymistä',
-      late:'Havainto tuli myöhään',missed:'Havainto jäi tekemättä'}
-    el('clip-result').textContent = selected.cue && result === 'early' ? 'Havainto ennen pyydettyä hetkeä' : message[result]
-    el('clip-explanation').textContent = selected.explanation
+    el('clip-result').textContent = selected.cue && result === 'early' ? copy().earlyCue : copy()[result]
+    const translated = translation(selected.id)
+    el('clip-explanation').lang = translated ? language() : 'fi'
+    el('clip-explanation').textContent = translated?.explanation ?? selected.explanation
     const source = el('clip-source') as HTMLAnchorElement
-    source.href = selected.url
-    source.textContent = selected.source
+    const law = trafficActEditions[language()]
+    source.lang = translated ? language() : 'fi'
+    source.hreflang = translated ? law.language : 'fi'
+    source.href = translated ? law.url : selected.url
+    source.textContent = translated ? law.title + ', ' + translated.section : selected.source
     const onset = selected.onset-selected.start
-    status.textContent = (selected.cue ? 'Havaintohetki ' : 'Vaaran alku ') + seconds(onset) + (response === null ? '.' : ' · Oma havainto ' + seconds(response) + '.')
+    status.textContent = (selected.cue ? copy().cue : copy().onset) + ' ' + seconds(onset) + (response === null ? '.' : ' · ' + copy().response + ' ' + seconds(response) + '.')
     el('clip-response').hidden = response === null
     if (result === 'timely') {
       const key = clipPassKey(selected)
@@ -135,14 +151,14 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     move(0)
     audio.activateSiren(frames[0])
     phase = 'playing'
-    status.textContent = 'Klippi käynnissä'
+    status.textContent = copy().playing
     buttons()
     react.focus()
   })
   function mark() {
     if (phase !== 'playing' || response !== null) return
     response = Math.floor(position)
-    status.textContent = 'Havainto kirjattu · ' + seconds(response)
+    status.textContent = copy().marked + ' · ' + seconds(response)
     buttons()
     pause.focus()
   }
@@ -151,7 +167,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     if (panel.hidden || phase !== 'playing') return
     phase = 'paused'
     audio.siren()
-    status.textContent = 'Klippi tauolla'
+    status.textContent = copy().paused
     buttons()
     pause.focus()
   }
@@ -160,7 +176,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     else if (phase === 'paused') {
       audio.activateSiren(frames[Math.floor(position)])
       phase = 'playing'
-      status.textContent = response === null ? 'Klippi käynnissä' : 'Havainto kirjattu · ' + seconds(response)
+      status.textContent = response === null ? copy().playing : copy().marked + ' · ' + seconds(response)
       buttons()
       if (response === null) react.focus()
     }
@@ -171,7 +187,20 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   seek.addEventListener('input',() => move(seek.valueAsNumber))
   el('clip-cue').addEventListener('click',() => move(selected.onset-selected.start))
   el('clip-response').addEventListener('click',() => { if (response !== null) move(response) })
+  function setLanguage() {
+    const open = el('open-clips')
+    panel.lang = open.lang = language()
+    el('clip-title').textContent = open.textContent = copy().title
+    select.labels![0].textContent = copy().select
+    seek.labels![0].textContent = copy().seek
+    el('clip-response').textContent = copy().showResponse
+    el('clip-storage').textContent = copy().storage
+    el('clip-leave').textContent = copy().leave
+    progress()
+  }
+  setLanguage()
   return {
+    setLanguage,
     get active() { return !panel.hidden },
     get running() { return phase === 'playing' || phase === 'paused' },
     get frame() { return frames[Math.floor(position)] },
