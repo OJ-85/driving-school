@@ -2,7 +2,7 @@ import type { LessonLanguage } from './lesson-translations'
 import type { Area } from '../learning/areas'
 
 export function hasTranslatedAssessment(lesson?: number) {
-  return lesson !== undefined && ((lesson >= 1 && lesson <= 5) || lesson === 7)
+  return lesson !== undefined && lesson >= 1 && lesson <= 8
 }
 
 export const assessmentText = {

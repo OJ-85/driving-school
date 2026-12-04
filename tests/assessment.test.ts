@@ -5,12 +5,13 @@ import { startRoad } from '../src/sim/exam-route'
 import { sharedStreet } from '../src/sim/shared-street'
 import lawRegister from '../src/content/finlex-reviews.json'
 import { junctionRules, neutral, start, step } from '../src/sim/intersection'
-import { cycleTurn } from '../src/sim/cycle-turn'
-import { crossings } from '../src/sim/crossing'
+import { cycleTurn, startCycleTurn } from '../src/sim/cycle-turn'
+import { crossings, startCrossing } from '../src/sim/crossing'
 import { leftTurn } from '../src/sim/left-turn'
 import { departure, startDeparture } from '../src/sim/departure'
 import { narrowStreet } from '../src/sim/narrow-street'
 import { roundabout } from '../src/sim/roundabout-road'
+import { startRoundabout } from '../src/sim/roundabout'
 import { schoolZone } from '../src/sim/school-zone'
 import { drills, startPractice, stepPractice } from '../src/sim/practice'
 import { exampleConflict, reconstruct, startSession } from '../src/sim/replay'
@@ -70,6 +71,38 @@ describe('practice assessment', () => {
     expect(translated.events[2].lawCheckedOn).toBeUndefined()
     const right = eventsFor({...start(85,'right'),events:[{tick:120,rule:'yield',side:'right'}]},language)[0]
     expect(right.tip).toContain(language === 'sv' ? 'Väj för trafik från höger.' : 'Give way to traffic from the right.')
+  })
+  it.each(['sv','en'] as const)('translates crossing and roundabout evidence in %s without changing the assessed drive', language => {
+    const van = startCrossing('screened',85), turn = startCycleTurn(), ring = startRoundabout()
+    for (const drive of [startCrossing('walking',85),van,{...van,stoppedBeside:true},turn,ring]) {
+      const completed = {...drive,outcome:'finished' as const}
+      const original = assess(completed), translated = assess(completed,language)
+      for (const [i,row] of original.scores.entries()) {
+        expect(translated.scores[i].grade).toBe(row.grade)
+        if (row.strength) expect(translated.scores[i].strength).not.toBe(row.strength)
+      }
+    }
+    expect(assess({...van,outcome:'finished'},language).scores[2].strength).toBeUndefined()
+    const crossingEvents = (['pass','yield','nearMiss','contact'] as const).map((rule,tick) => ({rule,tick,
+      ...(rule === 'nearMiss' && {closePass:{gap:0.19,speedKmh:22.6}})}))
+    const turnEvents = (['mirror','shoulder','signal','yield','contact','route'] as const).map((rule,tick) => ({rule,tick}))
+    const ringEvents = (['yield','contact','direction','route','exit','early','signal'] as const).map((rule,tick) => ({rule,tick}))
+    for (const drive of [{...van,events:crossingEvents},{...turn,events:turnEvents},{...ring,events:ringEvents}]) {
+      const original = assess(drive), translated = assess(drive,language)
+      expect(translated.suggestion).toEqual(original.suggestion)
+      expect(translated.scores.map(row => row.grade)).toEqual(original.scores.map(row => row.grade))
+      for (const [i,event] of translated.events.entries()) {
+        const {title,tip,...facts} = original.events[i]
+        expect(event).toMatchObject(facts)
+        expect(event.title).not.toBe(title)
+        expect(event.tip).not.toBe(tip)
+      }
+    }
+    const nearMiss = eventsFor({...van,events:crossingEvents},language)[2]
+    expect(nearMiss.tip).toContain('19 cm')
+    expect(nearMiss.tip).toContain('23 km/h')
+    expect(nearMiss.lawCheckedOn).toBe(crossings.checked)
+    expect(eventsFor({...ring,events:ringEvents},language)[4].tip).toContain('Puistotie')
   })
   it('indexes every selectable exercise by at least one assessed skill', () => {
     for (const { id } of exerciseChoices) {

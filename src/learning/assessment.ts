@@ -30,6 +30,7 @@ import { schoolText, schoolZone } from '../sim/school-zone'
 import { drills, missingChecks } from '../sim/practice'
 import { assessmentText, handlingStrengths } from '../content/assessment-translations'
 import { junctionFeedback } from '../content/junction-feedback'
+import { residentialRule, residentialStrengths } from '../content/residential-feedback'
 import type { LessonLanguage } from '../content/lesson-translations'
 
 import { areas, type Area } from './areas'
@@ -69,8 +70,9 @@ function reviewedJunction(key:keyof typeof junctionRules, control?:string, pass?
   return {...withClearance({...rule,title,tip},pass,language),section,lawCheckedOn:ruleReviewDates.get('junction-rules.'+key)}
 }
 
-function reviewedCrossing(key:keyof typeof crossings.rules, pass?:ClosePass) {
-  return {...withClearance(crossings.rules[key],pass),lawCheckedOn:ruleReviewDates.get('crossings.'+key)}
+function reviewedCrossing(key:keyof typeof crossings.rules, pass?:ClosePass, language:LessonLanguage = 'fi') {
+  const rule = residentialRule('crossing',key,crossings.rules[key],language)
+  return {...withClearance(rule,pass,language),lawCheckedOn:ruleReviewDates.get('crossings.'+key)}
 }
 
 function sharedStreetEvent(s:SharedStreetState,event:SharedStreetState['events'][number]) {
@@ -120,8 +122,8 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'narrow-street': return s.events.map(e => rated(e.tick, narrowStreet.rules[e.rule],
       e.parkedIndex === undefined ? '' : ' · ' + (e.parkedIndex + 1) + '. pysäköity auto'))
     case 'roundabout': return s.events.map(e => {
-      const rule = roundabout.rules[e.rule]
-      if (e.rule === 'exit') return rated(e.tick,{...rule,tip:roundaboutNavigation(s).destination})
+      const rule = residentialRule('ring',e.rule,roundabout.rules[e.rule],language)
+      if (e.rule === 'exit') return rated(e.tick,{...rule,tip:roundaboutNavigation(s,undefined,language).destination})
       if (e.rule === 'early' && roundaboutNavigation(s).exitNumber === 3) {
         return rated(e.tick,{...rule,title:'Poistumismerkki liian aikaisin',tip:'Näytä oikeaa vilkkua ohitettuasi toisen liittymän.'})
       }
@@ -129,8 +131,8 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     })
     case 'left-turn': return s.events.map(e => rated(e.tick, leftTurn.rules[e.rule],
       e.actor === undefined ? '' : ' · ' + (e.actor + 1) + '. auto'))
-    case 'cycle-turn': return s.events.map(e => rated(e.tick, cycleTurn.rules[e.rule]))
-    case 'crossing': return s.events.map(e => rated(e.tick, reviewedCrossing(e.rule, e.closePass)))
+    case 'cycle-turn': return s.events.map(e => rated(e.tick, residentialRule('turn',e.rule,cycleTurn.rules[e.rule],language)))
+    case 'crossing': return s.events.map(e => rated(e.tick, reviewedCrossing(e.rule,e.closePass,language)))
     case 'rural-tour': return s.events.map(e => ({
       ...rated(e.tick,ruralTour.rules[e.rule],' · '+(e.patch===undefined ? ruralRoad(s).sections[e.section].name : ruralTour.scenarios.thaw.thaw.patches[e.patch].name)),
       practicePack: e.rule === 'lane' || e.rule === 'edge' ? 'handling' : e.rule === 'limit' || e.rule === 'roughSpeed' ? 'speed' : 'rural',
@@ -231,6 +233,11 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
   if (s.world === 'course' && language !== 'fi' && (s.variant === 'inspection' || s.variant === 'stop' || s.variant === 'steering' || s.variant === 'reverse')) {
     const translations: Strengths = handlingStrengths[language][s.variant]
     for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
+  }
+  if (language !== 'fi' && (s.world === 'crossing' || s.world === 'cycle-turn' || s.world === 'roundabout')) {
+    const id = s.world === 'crossing' ? crossings.scenarios[s.crossing].id : s.scenarioId
+    const translations = residentialStrengths[language][id]
+    if (translations) for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
   }
   if (s.world === 'street' && language !== 'fi') {
     const copy = junctionFeedback[language]

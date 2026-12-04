@@ -12,6 +12,7 @@ import { assess } from '../learning/assessment'
 import { showAssessment } from './assessment'
 import { assessmentText } from '../content/assessment-translations'
 import { junctionFeedback } from '../content/junction-feedback'
+import { residentialReview } from '../content/residential-feedback'
 import { sectionLabel, trafficAct, trafficActEditions } from '../content/law-reviews'
 import { guidedTaskText } from '../content/guided-task-translations'
 import { lessonOverview, type LessonLanguage } from '../content/lesson-translations'
@@ -78,7 +79,7 @@ function crosswalkCaption(position: NonNullable<ReturnType<typeof parkingCrosswa
   return `${metres(position.distance)} m ${position.side === 'before' ? 'ennen suojatietä' : 'suojatien jälkeen'}`
 }
 
-function junctionSource(reference: string, language: LessonLanguage) {
+function trafficActSource(reference: string, language: LessonLanguage) {
   const act = trafficActEditions[language]
   source.href = act.url
   source.hreflang = act.language
@@ -192,7 +193,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       el('feedback-body').textContent = 'Ajoit Lehmustien yli etuajo-oikeutettua tietä ja ylitit Pajukadun häiritsemättä oikealta tulevaa liikennettä.'
     }
     if (!final.turner && !final.tram && !emergency) el('feedback-tip').textContent = ''
-    junctionSource(junctions[final.junction].source, language)
+    trafficActSource(junctions[final.junction].source, language)
     return
   }
   if (final.world === 'school') {
@@ -222,17 +223,16 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   if (final.world === 'roundabout') {
     const clean = final.outcome === 'finished' && !final.events.length
     const {exitNumber,target} = roundaboutRoute(final.scenarioId)
-    const exit = ['ensimmäisestä','toisesta','kolmannesta'][exitNumber-1]
-    el('feedback-title').textContent = clean ? 'Turvallinen ajo kiertoliittymässä' : 'Kiertoliittymän palaute'
-    el('feedback-body').textContent = clean ? `Liityit sopivaan väliin, näytit oikeaa vilkkua ja poistuit ${exit} liittymästä (${target.outgoing.street.name}).`
-      : final.outcome === 'timeout' ? 'Kiertoliittymäharjoitus jäi kesken.' : 'Tarkastele ajolinjaa, liittymisväliä ja vilkun ajoitusta uusinnassa.'
+    const ring = residentialReview[language]
+    el('feedback-title').textContent = clean ? ring.ringSuccess : ring.ringHeading
+    el('feedback-body').textContent = clean ? ring.ringClear(exitNumber,target.outgoing.street.name)
+      : final.outcome === 'timeout' ? ring.ringTimeout : ring.ringReview
     if(final.dual) {
       el('feedback-body').textContent=clean ? 'Vaihdoit sisäkaistalta ulkokaistalle turvalliseen väliin ja poistuit Puistotielle.' :
         'Tarkista uusinnasta oma kaistanvaihtosi ja ulkokaistalla ajaneen auton sijainti.'
     }
     el('feedback-tip').textContent = ''
-    source.href = roundabout.url
-    source.textContent = final.dual ? 'Tieliikennelaki 729/2018, 35 ja 48 §' : roundabout.source
+    trafficActSource(final.dual ? 'Tieliikennelaki 729/2018, 35 ja 48 §' : roundabout.source, language)
     return
   }
   if (final.world === 'left-turn') {
@@ -250,28 +250,25 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   }
   if (final.world === 'cycle-turn') {
     const clean = final.outcome === 'finished' && !final.events.length
-    el('feedback-title').textContent = clean ? 'Turvallinen oikea käännös' : 'Oikean käännöksen palaute'
-    const rider = final.riderKind === 'scooter' ? 'sähköpotkulautailijaa' : 'pyöräilijää'
-    el('feedback-body').textContent = clean ? 'Tarkistit oikean puolen, näytit vilkkua ja käännyit oikealle häiritsemättä ' + rider + '.'
-      : final.outcome === 'timeout' ? 'Käännös jäi kesken.' : 'Tarkastele ajolinjaasi ja ' + rider + ' tapahtumahetkellä.'
+    const turn = residentialReview[language]
+    const scooter = final.riderKind === 'scooter'
+    el('feedback-title').textContent = clean ? turn.turnSuccess : turn.turnHeading
+    el('feedback-body').textContent = clean ? turn.turnClear(scooter) : final.outcome === 'timeout' ? turn.turnTimeout : turn.turnReview(scooter)
     el('feedback-tip').textContent = ''
-    source.href = cycleTurn.url
-    source.textContent = final.riderKind === 'scooter' ? 'Tieliikennelaki 729/2018, 24 ja 52 §' : cycleTurn.source
+    trafficActSource(scooter ? 'Tieliikennelaki 729/2018, 24 ja 52 §' : cycleTurn.source, language)
     return
   }
   if (final.world === 'crossing') {
     const clean = final.outcome === 'finished' && !final.events.length
-    el('feedback-title').textContent = clean ? 'Turvallinen suojatien ohitus' : 'Suojatien palaute'
-    el('feedback-body').textContent = clean ? (final.stoppedBeside
-      ? 'Pysähdyit pakettiauton rinnalla ja annoit jalankulkijan ylittää ajolinjasi rauhassa.'
-      : 'Jalankulkija pääsi ylittämään ajolinjasi esteettä.')
-      : final.outcome === 'timeout' ? 'Suojatien ohitus jäi kesken.' : 'Tarkista uusinnasta, missä auto ja jalankulkija olivat tapahtumahetkellä.'
+    const crossing = residentialReview[language]
+    el('feedback-title').textContent = clean ? crossing.crossingSuccess : crossing.crossingHeading
+    el('feedback-body').textContent = clean ? (final.stoppedBeside ? crossing.stopped : crossing.clear)
+      : final.outcome === 'timeout' ? crossing.crossingTimeout : crossing.crossingReview
     el('feedback-tip').textContent = final.runStartedAt != null
       ? 'Vertaa uusinnan havaintovalikosta lapsen juoksun alkua oman jarrutuksesi ajoitukseen.' : ''
     if (final.season) el('feedback-tip').textContent = 'Vertaa uusinnassa jarrutuksen alkua siihen, milloin renkaat saavuttivat liukkaan kohdan.'
-    source.href = crossings.url
-    source.textContent = final.glass ? 'Tieliikennelaki 729/2018, 5 ja 27 §'
-      : final.runStartedAt !== undefined ? 'Tieliikennelaki 729/2018, 27 ja 29 §' : crossings.source
+    trafficActSource(final.glass ? 'Tieliikennelaki 729/2018, 5 ja 27 §'
+      : final.runStartedAt !== undefined ? 'Tieliikennelaki 729/2018, 27 ja 29 §' : crossings.source, language)
     return
   }
   if (final.world === 'rural-tour' && final.thaw) {
@@ -572,7 +569,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     ? `${seconds(incident.tick, language)} · ${final.outcome === 'collision' ? junction.collision : junction.rightExplanation}`
     : completed ? junction.rightClear : junction.waitRight
   el('feedback-tip').textContent = conflict ? junction.rightGuidance : ''
-  junctionSource(yieldRight.source, language)
+  trafficActSource(yieldRight.source, language)
 }
 
 export function createReview(redraw: () => void, activateAudio: () => void, horn: (pressed: boolean) => void, siren: (state?: Session) => void) {
