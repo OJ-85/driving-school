@@ -63,6 +63,7 @@ async root => {
         ['koivula-signposted-rantala',[665,2320,2908,2988,3180]],
       ],
       gravel: [['soratie-kelirikko',[7,1130,1603]]],
+      'two-lane-roundabout': [['asemanaukio-two-lane',[25,150,360,480,600,850,1050,1150,1240]]],
       parking: [
         ['koivula-stop-passenger',[130,200]],
         ['koivula-park-shopping',[260,396]],
@@ -98,7 +99,7 @@ async root => {
             else held.delete(code)
             window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
           }
-          let tick=0, signAt=null
+          let tick=0, signAt=null, exitSignalled=false
           const cruise=id==='rantavayla-kesa-120' ? 118 : 83
           // Brake and steer at the same landmarks as the parking lesson drives.
           const parking = {
@@ -123,6 +124,15 @@ async root => {
                 hold('ArrowUp',gasEnd!==undefined ? tick>=8 && tick<gasEnd : tick>=10 && tick<stop && (tick<75 || tick%60<pulse))
                 hold('KeyD',tick>=turn[0] && tick<turn[1])
                 hold('KeyA',!!countersteer && tick>=countersteer[0] && tick<countersteer[1])
+              } else if(id==='asemanaukio-two-lane'){
+                const exit=!exitSignalled && cue.includes('Seuraava haara on Puistotie')
+                hold('Digit3',tick===408)
+                hold('KeyE',tick===420)
+                hold('KeyX',tick===426 || exit)
+                if(exit) exitSignalled=true
+                hold('ArrowUp',speed<15)
+                hold('KeyA',cue.startsWith('Ohjaa vasemmalle'))
+                hold('KeyD',cue.startsWith('Ohjaa oikealle'))
               } else if(id==='metsatie-night-meeting'){
                 hold('ArrowUp',speed<(tick<300 ? 43 : 32))
                 hold('ArrowDown',tick>=300 && tick<326)
