@@ -238,6 +238,25 @@ Ajotunnilla 16 liityt Rantaväylän liikenteeseen ja poistut Koivulan rampille. 
 
 Koivukadun vasemmassa ja oikeassa käännöksessä ajokaistanuoli (M1) osoittaa poistumissuunnan. Sulkuviiva (K3) on kuljettajan puolella katkoviivaa ja päättyy ennen risteystä. Uusintaversio 7 näyttää lähestymiskaistan merkinnät ja tallentaa erikseen sulkuviivan päälle ajon ja nuolen vastaisen poistumisen. Aiemmat käännösuusinnat käyttävät alkuperäistä tiemerkintää ja arviointia. [Tieliikennelaki, liitteet 4.1 ja 4.3](https://www.finlex.fi/fi/lainsaadanto/2018/729)
 
+## Oppituntien synkronointi laitteiden välillä
+
+Synkronointia tukevassa asennuksessa avaa **Asetukset → Oppituntien synkronointi**. Valitse **Luo synkronointitili**, näytä koodi ja tallenna se itsellesi. Valitse **Synkronoi oppitunnit**. Syötä toisella laitteella sama koodi ja synkronoi. Kumpikin laite saa palvelimelta suoritettujen oppituntitehtävien ja ohitettujen tuntien yhteisen listan. Synkronoi ensimmäinen laite uudelleen, kun haluat sille toisella laitteella tehdyt merkinnät. Koodi antaa pääsyn tiliin ja sen poistoon. Selain pitää sen vain avoimen sivun muistissa.
+
+**Palvelimen käyttöönotto.** Tavallinen julkaisu toimii staattisena ilman synkronointipalvelinta. Valinnainen palvelu käyttää Node.js:ää ja SQLite-tiedostoa. Voit kokeilla synkronointia ajamalla seuraavat komennot kahdessa PowerShell-päätteessä projektin juuresta.
+
+```powershell
+npm ci
+npm run sync:server
+```
+
+```powershell
+$env:VITE_LESSON_SYNC = '1'
+$env:AJOVUORO_SYNC_PROXY = 'http://127.0.0.1:8787'
+npm run dev
+```
+
+Julkaisussa aseta `VITE_LESSON_SYNC=1` ennen komentoa `npm run build`. Tarjoa `dist` HTTPS-yhteydellä ja ohjaa saman verkkotunnuksen `/api/lesson-sync/` palvelimelle säilyttäen polku ja Authorization-otsake. Palvelin kuuntelee paikallista osoitetta 127.0.0.1 portissa 8787. Portin voi vaihtaa muuttujalla `AJOVUORO_SYNC_PORT`. Tietokannan oletussijainti on käyttäjän kotihakemiston `.ajovuoro/lesson-sync.sqlite`. Muuttuja `AJOVUORO_SYNC_DB` valitsee pysyvän tiedoston julkisen sivuhakemiston ulkopuolelta. API-testi käynnistyy komennolla `npm run test:sync`. Kahden selainprofiilin testi on `tests/browser-lesson-sync.js` ja se ajetaan erillistä testitietokantaa käyttävää julkaisun esikatselua vasten.
+
 ## Kehitys
 
 Harjoitusrata, koereitti, kääntymisharjoitukset, tien reunasta lähtö, kapea katu, kiertoliittymä, suojatiet ja risteykset, joissa on muuta liikennettä, käyttävät determinististä Rapier 2D WASM -kirjastoa. Ohjattava auto liikkuu pyörämallin mukaan. Suoraan ajettavissa risteys- ja suojatieharjoituksissa auto seuraa omaa kaistaansa. Rapier testaa auton 1,8 × 4,4 metrin korin radan rajoja, kartioita, pyöräilijää, jalankulkijaa sekä liikkuvia ja pysäköityjä autoja vasten. Kapealla kadulla leveämpi tarkistusalue mittaa myös sivuvaran. Selain lataa kirjaston näitä harjoituksia ja niiden uusintoja varten. Kutsu ennen vastaavaa päätöntä ajoa `await prepareCollisions()` moduulista `src/sim/collisions.ts`. Versio 1 käyttää alkuperäistä laskentaa. Versiossa 2 Rapier tarkistaa radan esteet ja katuajon ajoneuvot. Versio 3 lisää poikittaisliikenteen ja jalankulkijat myös uusintoihin. Käännösten versio 4 tarkistaa koko kääntyneen auton korin osuman tieverkosta muodostettuihin jalkakäytävien reunoihin. Versiot 1–3 käyttävät aikaisempaa ajolinjan rajatarkistusta. Tien reunasta lähdön versio 5 tunnistaa myös auton kyljen osuman pysäköintitaskun kulmaan. Aiemmat lähtötallenteet tarkistavat auton neljä kulmaa. [Rapierin JavaScript-ohje](https://rapier.rs/docs/user_guides/javascript/getting_started_js/)

@@ -75,6 +75,7 @@ import { createWheelSettings } from './view/wheel-settings'
 import { createSettings } from './view/settings'
 import { localSettingsText } from './content/local-settings-text'
 import { setupDataControls } from './view/data-controls'
+import { setupLessonSync } from './view/lesson-sync'
 import { createInstructor } from './view/instructor'
 import { createMediaSettings } from './view/media-settings'
 import { createOfflineSettings } from './view/offline-settings'
@@ -188,6 +189,8 @@ const path = createLessonPath(exerciseChoices, (id, planLesson, inspectionSeed) 
 const renderSignLanguage = createSignLibrary(path.preferredLanguage)
 const renderOfflineSettings = createOfflineSettings(path.preferredLanguage)
 const renderDataControls = setupDataControls(path.preferredLanguage)
+const renderLessonSync = import.meta.env.VITE_LESSON_SYNC === '1' && window.isSecureContext
+  ? setupLessonSync(path.preferredLanguage, path.acceptSyncedTasks) : undefined
 const settingsLanguage = el('settings-language') as HTMLSelectElement
 const lessonLanguage = el('lesson-language') as HTMLSelectElement
 settingsLanguage.addEventListener('change', () => {
@@ -226,6 +229,7 @@ function updateMenuLanguage() {
   renderSignLanguage()
   renderOfflineSettings()
   renderDataControls()
+  renderLessonSync?.()
   el('exam-mode').lang = language
   el('exam-mode').textContent = issueReportText[language].exam
   el('exam-save-status').lang = language

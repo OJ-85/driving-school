@@ -33,6 +33,9 @@ export function resumeIndex(lesson: Lesson, passed: ReadonlySet<string>) {
 
 export const skipKey = (lesson: Lesson) => 'ohitettu/' + lesson.number
 
+export const lessonCompletionKeys = new Set(lessons.flatMap(lesson =>
+  [skipKey(lesson), ...lesson.tasks.map((_, index) => taskKey(lesson, index))]))
+
 export function lessonPath(progress: ReadonlySet<string>, series: readonly Lesson[] = lessons) {
   let previousCleared = true
   return series.map(lesson => {

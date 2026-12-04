@@ -123,14 +123,19 @@ export async function saveTheoryAnswers(entries: {id:string,correct:boolean}[], 
   } finally { db.close() }
 }
 
-export async function savePassedTask(key: string) {
+export function savePassedTask(key: string) {
+  return savePassedTasks([key])
+}
+
+export async function savePassedTasks(keys: readonly string[]) {
   const db = await openProgress()
   try {
     await new Promise<void>((resolve,reject) => {
       const tx = db.transaction(store,'readwrite')
       tx.oncomplete = () => resolve()
       tx.onabort = () => reject(tx.error)
-      tx.objectStore(store).put(true,key)
+      const tasks = tx.objectStore(store)
+      for (const key of keys) tasks.put(true,key)
     })
   } finally { db.close() }
 }
