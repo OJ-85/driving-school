@@ -562,6 +562,18 @@
       <button id="offline-save" type="button" class="secondary" disabled>Lataa peli offline-käyttöön</button>
       <p id="offline-status" role="status"></p>
     </details>
+    <details id="lesson-sync" name="settings-panel" hidden>
+      <summary data-sync="title">Oppituntien synkronointi</summary>
+      <p data-sync="help"></p>
+      <button id="sync-create" data-sync="create" type="button" class="secondary"></button>
+      <p data-sync="secret"></p>
+      <label data-sync="code" for="sync-code">Tilikoodi</label>
+      <input id="sync-code" type="password" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" translate="no">
+      <button id="sync-reveal" type="button" class="secondary"></button>
+      <button id="sync-merge" data-sync="merge" type="button"></button>
+      <button id="sync-delete" data-sync="remove" type="button" class="secondary"></button>
+      <p id="sync-status" role="status"></p>
+    </details>
     <details id="data-panel" name="settings-panel">
       <summary>Omat tiedot</summary>
       <p id="data-stored">Ajovuoro tallentaa tähän selaimeen oppituntien suoritukset ja ohitukset, ajopalautteet, uusinnat, koeajot, teoriakertaukset ja peliasetukset. Samalla selainprofiililla pelaavat näkevät yhteiset tulokset.</p>

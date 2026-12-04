@@ -1,0 +1,104 @@
+import { createHash, randomBytes } from 'node:crypto'
+import { mkdirSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { homedir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { pathToFileURL } from 'node:url'
+import { lessonCompletionKeys } from '../src/learning/lessons.ts'
+
+const prefix = '/api/lesson-sync/'
+const maxBytes = 16 * 1024
+
+class RequestError extends Error {
+  constructor(status) {
+    super()
+    this.status = status
+  }
+}
+
+async function readJson(request) {
+  if (request.headers['content-type']?.split(';')[0].trim() !== 'application/json') throw new RequestError(415)
+  const chunks = []
+  let length = 0
+  if (Number(request.headers['content-length']) > maxBytes) throw new RequestError(413)
+  for await (const chunk of request.iterator({destroyOnReturn:false})) {
+    length += chunk.length
+    if (length > maxBytes) throw new RequestError(413)
+    chunks.push(chunk)
+  }
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) }
+  catch { throw new RequestError(400) }
+}
+
+const digest = code => createHash('sha256').update(code).digest('hex')
+
+export function createLessonSyncServer(filename) {
+  const db = new DatabaseSync(filename)
+  db.exec(`PRAGMA foreign_keys=ON;
+    PRAGMA busy_timeout=5000;
+    PRAGMA secure_delete=ON;
+    CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS completions (
+      account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+      task TEXT NOT NULL, PRIMARY KEY(account, task)
+    );`)
+  const create = db.prepare('INSERT INTO accounts(id) VALUES (?)')
+  const find = db.prepare('SELECT id FROM accounts WHERE id=?')
+  const remove = db.prepare('DELETE FROM accounts WHERE id=?')
+  const add = db.prepare('INSERT INTO completions(account,task) VALUES (?,?) ON CONFLICT DO NOTHING')
+  const list = db.prepare('SELECT task FROM completions WHERE account=? ORDER BY task')
+  function account(request) {
+    const code = /^Bearer ([A-Za-z0-9_-]{32})$/.exec(request.headers.authorization ?? '')?.[1]
+    if (!code) throw new RequestError(401)
+    const id = digest(code)
+    if (!find.get(id)) throw new RequestError(401)
+    return id
+  }
+  const server = createServer({ requestTimeout: 15000 }, async (request, response) => {
+    response.setHeader('Cache-Control', 'no-store')
+    response.setHeader('Content-Type', 'application/json')
+    response.setHeader('X-Content-Type-Options', 'nosniff')
+    try {
+      if (request.method === 'POST' && request.url === prefix+'accounts') {
+        const input = await readJson(request)
+        if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length) throw new RequestError(400)
+        const code = randomBytes(24).toString('base64url')
+        create.run(digest(code))
+        response.writeHead(201).end(JSON.stringify({code}))
+      } else if (request.method === 'POST' && request.url === prefix+'merge') {
+        const input = await readJson(request)
+        if (!Array.isArray(input?.keys) || input.keys.length > lessonCompletionKeys.size ||
+            input.keys.some(key => !lessonCompletionKeys.has(key))) throw new RequestError(400)
+        let keys
+        db.exec('BEGIN IMMEDIATE')
+        try {
+          const id = account(request)
+          for (const key of input.keys) add.run(id,key)
+          keys = list.all(id).map(row => row.task)
+          db.exec('COMMIT')
+        } catch (error) {
+          db.exec('ROLLBACK')
+          throw error
+        }
+        response.end(JSON.stringify({keys}))
+      } else if (request.method === 'DELETE' && request.url === prefix+'account') {
+        remove.run(account(request))
+        response.writeHead(204).end()
+      } else throw new RequestError(404)
+    } catch (error) {
+      request.resume()
+      response.writeHead(error instanceof RequestError ? error.status : 500).end('{}')
+    }
+  })
+  server.on('close', () => db.close())
+  return server
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const filename = process.env.AJOVUORO_SYNC_DB || join(homedir(), '.ajovuoro', 'lesson-sync.sqlite')
+  mkdirSync(dirname(filename), { recursive: true, mode: 0o700 })
+  const port = Number(process.env.AJOVUORO_SYNC_PORT || 8787)
+  const server = createLessonSyncServer(filename)
+  server.listen(port, '127.0.0.1', () => console.log('Lesson sync listening on port', server.address().port))
+}
