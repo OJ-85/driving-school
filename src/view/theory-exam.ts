@@ -1,13 +1,15 @@
-import { kindNames, theoryCitation, type TheoryQuestion } from '../content/theory'
+import { theoryCitation, type TheoryQuestion } from '../content/theory'
 import { answers, type TheoryItem } from '../learning/theory'
 import { gradeTheoryExam, newTheoryExam, packTheoryExam, readTheoryExam, theoryExamKey, type TheoryExam } from '../learning/theory-exam'
+import type { LessonLanguage } from '../content/lesson-translations'
+import { theoryExamText } from '../content/theory-exam-text'
 import { showTheoryAnswers } from './theory-answers'
 
 const el = (id: string) => document.getElementById(id)!
 const button = (id: string) => el(id) as HTMLButtonElement
 
 export function createTheoryExam(showMedia: (q?: TheoryQuestion) => void, restore: () => void,
-  saveAnswers: (items: TheoryItem[], endedAt: number) => Promise<void>) {
+  saveAnswers: (items: TheoryItem[], endedAt: number) => Promise<void>, language: () => LessonLanguage) {
   const panel = el('theory-exam-panel'), open = button('open-theory-exam'), heading = el('te-title')
   const questions = el('te-questions'), confirm = el('te-confirm'), result = el('te-result'), intro = el('te-intro')
   const options = el('te-answers') as HTMLFieldSetElement, jump = el('te-jump') as HTMLSelectElement
@@ -15,16 +17,25 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion) => void, restor
   let exam: TheoryExam | undefined, timer: number | undefined
   try { exam = readTheoryExam(sessionStorage.getItem(theoryExamKey)) } catch { /* Memory-only tab. */ }
 
+  const copy = () => theoryExamText[language()]
+  const answerLabels = (q:TheoryQuestion) => q.kind === 'picture' ? copy().yesNo : answers(q)
+  const answerLanguage = (q:TheoryQuestion) => q.kind === 'picture' ? language() : 'fi'
+  let noticeKey: 'storage' | 'reviewStorage' | undefined
+  function reportNotice(key: 'storage' | 'reviewStorage') {
+    noticeKey = key
+    notice.hidden = false
+    notice.textContent = copy()[key]
+  }
   function updateOpen() {
-    open.textContent = exam?.ended ? 'Teorian harjoituskokeen tulos' : exam ? 'Jatka teorian harjoituskoetta' : 'Teorian harjoituskoe'
+    open.lang = language()
+    open.textContent = exam?.ended ? copy().result : exam ? copy().resume : copy().open
   }
   function persist() {
     try {
       if (exam) sessionStorage.setItem(theoryExamKey,packTheoryExam(exam))
       else sessionStorage.removeItem(theoryExamKey)
     } catch {
-      notice.hidden = false
-      notice.textContent = 'Selaimen väliaikaistallennus ei ole käytettävissä. Pidä sivu avoinna kokeen ajan.'
+      reportNotice('storage')
     }
   }
   function stopTimer() { window.clearInterval(timer); timer = undefined }
@@ -36,8 +47,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion) => void, restor
     stopTimer()
     if (!panel.hidden) showResult(exam)
     void saveAnswers(exam.items,expired ? exam.deadline : Date.now()).catch(()=>{
-      notice.hidden = false
-      notice.textContent = 'Vastauksia ei voitu tallentaa välikertausta varten.'
+      reportNotice('reviewStorage')
     })
   }
   function showResult(attempt: TheoryExam) {
@@ -47,12 +57,13 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion) => void, restor
     questions.hidden = confirm.hidden = clock.hidden = counter.hidden = true
     result.hidden = false
     const grades = gradeTheoryExam(items)
-    heading.textContent = grades.every(row=>row.passed) ? 'Harjoituskoe hyväksytty' : 'Harjoituskoe hylätty'
+    heading.lang = language()
+    heading.textContent = grades.every(row=>row.passed) ? copy().passTitle : copy().failTitle
     const missing = items.filter(item=>item.answer === undefined).length
-    el('te-end-reason').textContent = (attempt.ended === 'expired' ? 'Vastausaika päättyi.' : 'Palautit kokeen.') + ' Vastaamatta jäi ' + missing + '/70.'
+    el('te-end-reason').textContent = (attempt.ended === 'expired' ? copy().expired : copy().submitted) + ' ' + copy().missing + ' ' + missing + '/' + items.length + '.'
     el('te-scores').replaceChildren(...grades.map(({kind,correct,count,minimum,passed})=>{
       const li = document.createElement('li')
-      li.textContent = kindNames[kind] + ' · ' + correct + '/' + count + ' oikein · vähintään ' + minimum + ' · ' + (passed?'hyväksytty':'hylätty')
+      li.textContent = copy().kinds[kind] + ' · ' + correct + '/' + count + ' ' + copy().scored + ' · ' + copy().minimum + ' ' + minimum + ' · ' + (passed ? copy().passed : copy().failed)
       return li
     }))
     const mistakes = el('te-mistakes') as HTMLDetailsElement
@@ -62,10 +73,18 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion) => void, restor
     mistakes.querySelector('ol')!.replaceChildren(...missed.map(({question,answer})=>{
       const li = document.createElement('li'), title = document.createElement('strong')
       const learner = document.createElement('p'), correction = document.createElement('p'), reason = document.createElement('p')
-      const law = document.createElement('a'), choices = answers(question)
+      const law = document.createElement('a'), choices = answerLabels(question)
+      title.lang = reason.lang = law.lang = 'fi'
       title.textContent = question.prompt
-      learner.textContent = answer === undefined ? 'Ei vastausta.' : 'Vastasit: ' + choices[answer]
-      correction.textContent = 'Oikea vastaus: ' + choices[question.correct]
+      const choiceText = (index:number) => {
+        const span = document.createElement('span')
+        span.lang = answerLanguage(question)
+        span.textContent = choices[index]
+        return span
+      }
+      if (answer === undefined) learner.textContent = copy().none
+      else learner.append(copy().yourAnswer,choiceText(answer))
+      correction.append(copy().correctAnswer,choiceText(question.correct))
       reason.textContent = question.explanation
       const citation = theoryCitation(question)
       law.href = citation.url
@@ -80,20 +99,21 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion) => void, restor
     if (!exam || exam.ended) return false
     const seconds = Math.ceil((exam.deadline-Date.now())/1000)
     if (seconds <= 0) { finish(true); return false }
-    clock.textContent = 'Aikaa jäljellä ' + Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2,'0')
+    clock.textContent = copy().time + ' ' + Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2,'0')
     return true
   }
   function optionLabel(item: TheoryItem,index: number) {
-    return (index+1) + '. ' + kindNames[item.question.kind] + ' · ' + (item.answer === undefined ? 'avoin' : 'vastattu')
+    return (index+1) + '. ' + copy().kinds[item.question.kind] + ' · ' + (item.answer === undefined ? copy().unanswered : copy().answered)
   }
   function showQuestion() {
     if (!exam || !checkTime()) return
     const {items,index} = exam, item = items[index]
     confirm.hidden = true
     counter.hidden = questions.hidden = false
-    counter.textContent = kindNames[item.question.kind] + ' · ' + (index+1) + '/' + items.length
+    counter.textContent = copy().kinds[item.question.kind] + ' · ' + (index+1) + '/' + items.length
+    heading.lang = 'fi'
     heading.textContent = item.question.prompt
-    showTheoryAnswers(options,item,'te-answer')
+    showTheoryAnswers(options,item,'te-answer',answerLabels(item.question),answerLanguage(item.question))
     jump.selectedIndex = index
     button('te-prev').disabled = index === 0
     button('te-next').hidden = index === items.length-1
@@ -120,7 +140,18 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion) => void, restor
     updateOpen()
     enterAttempt()
   }
-  updateOpen()
+  function setLanguage() {
+    updateOpen()
+    panel.lang = language()
+    panel.setAttribute('aria-label',copy().title)
+    clock.setAttribute('aria-label',copy().time)
+    for (const element of Array.from(panel.querySelectorAll<HTMLElement>('[data-te-copy]'))) {
+      const value = copy()[element.dataset.teCopy as keyof ReturnType<typeof copy>]
+      if (typeof value === 'string') element.textContent = value
+    }
+    if (noticeKey) notice.textContent = copy()[noticeKey]
+  }
+  setLanguage()
   if (exam && !exam.ended) timer = window.setInterval(checkTime,250)
   open.addEventListener('click',()=>{
     panel.hidden = false
@@ -130,7 +161,8 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion) => void, restor
     showMedia()
     intro.hidden = !!exam
     questions.hidden = confirm.hidden = result.hidden = counter.hidden = clock.hidden = true
-    heading.textContent = 'B-luokan teorian harjoituskoe'
+    heading.lang = language()
+    heading.textContent = copy().title
     heading.focus()
     if (exam?.ended) showResult(exam)
     else if (exam) enterAttempt()
@@ -154,9 +186,10 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion) => void, restor
     showMedia()
     questions.hidden = counter.hidden = true
     confirm.hidden = false
-    heading.textContent = 'Palautetaanko koe?'
+    heading.lang = language()
+    heading.textContent = copy().confirm
     const missing = exam.items.filter(item=>item.answer === undefined).length
-    el('te-count').textContent = 'Vastaamatta on ' + missing + '/70. Palautuksen jälkeen vastauksia ei voi muuttaa.'
+    el('te-count').textContent = copy().confirmCount(missing,exam.items.length)
     heading.focus()
   })
   button('te-back').addEventListener('click',showQuestion)
@@ -172,5 +205,5 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion) => void, restor
     open.focus()
   })
   document.addEventListener('visibilitychange',()=>{ if (!document.hidden) checkTime() })
-  return {get active(){return !panel.hidden}}
+  return {setLanguage,get active(){return !panel.hidden}}
 }
