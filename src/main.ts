@@ -68,6 +68,7 @@ import { createGamepad } from './controls/gamepad'
 import { createMouseLook } from './controls/mouse-look'
 import { createWheelSettings } from './view/wheel-settings'
 import { createSettings } from './view/settings'
+import { localSettingsText } from './content/local-settings-text'
 import { setupDataControls } from './view/data-controls'
 import { createInstructor } from './view/instructor'
 import { createMediaSettings } from './view/media-settings'
@@ -94,13 +95,11 @@ let padBrake = 0
 let mode: Mode = 'ready'
 const media = createMediaSettings(() => { sound.volume(); dirty = true })
 const sound = createDriveAudio(() => media.value)
-createOfflineSettings()
 const renderInstructor = createInstructor()
 const controls = createSettings(() => { if (mode === 'drive') show('paused') }, () => {
   el('voice-sample-caption').hidden = true
   show(mode)
 })
-setupDataControls()
 const audioPanel = el('audio-panel') as HTMLDetailsElement
 audioPanel.addEventListener('toggle', () => {
   if (!audioPanel.open && controls.open) {
@@ -175,15 +174,36 @@ const path = createLessonPath(exerciseChoices, (id, planLesson) => {
   resetDrive()
   show('ready')
 })
-function updateChallengeLanguage() {
+const renderOfflineSettings = createOfflineSettings(path.preferredLanguage)
+const renderDataControls = setupDataControls(path.preferredLanguage)
+const settingsLanguage = el('settings-language') as HTMLSelectElement
+const lessonLanguage = el('lesson-language') as HTMLSelectElement
+settingsLanguage.addEventListener('change', () => {
+  lessonLanguage.value = settingsLanguage.value
+  lessonLanguage.dispatchEvent(new Event('change'))
+})
+function updateMenuLanguage() {
   const language = path.preferredLanguage()
+  settingsLanguage.value = language
+  const copy = localSettingsText[language]
+  const settings = el('settings')
+  const languageLabel = settings.querySelector<HTMLLabelElement>('label[for="settings-language"]')!
+  const heading = el('settings-title')
+  const open = el('open-settings')
+  const close = settings.querySelector<HTMLButtonElement>('form[method="dialog"] button')!
+  open.lang = heading.lang = close.lang = languageLabel.lang = language
+  open.textContent = heading.textContent = copy.settings
+  close.textContent = copy.close
+  languageLabel.textContent = copy.language
+  renderOfflineSettings()
+  renderDataControls()
   picker.setLanguage(language)
   el('open-daily').lang = language
   el('open-daily').textContent = driveHistoryText[language].daily
 }
-updateChallengeLanguage()
+updateMenuLanguage()
 el('lesson-language').addEventListener('change', () => {
-  updateChallengeLanguage()
+  updateMenuLanguage()
   if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
   if (state.world === 'night-road') showNightControls(!!state.animal)
   else if (path.lessonNumber !== undefined) showBasicControls('gear' in state)
