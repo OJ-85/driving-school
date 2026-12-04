@@ -67,6 +67,7 @@ describe('mixed theory practice',() => {
   })
   it('can reach every text question through normal mixed rounds',() => {
     const pool = theoryBank.filter(q => q.kind === 'text')
+    expect(pool.length).toBeGreaterThanOrEqual(300)
     const passed = new Set<string>()
     for (let i=0; i<Math.ceil(pool.length/2); i++) {
       for (const {question} of theoryRound(passed,{random:() => 0.5})) passed.add(theoryPassKey(question.id))
