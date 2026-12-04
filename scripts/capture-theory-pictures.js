@@ -54,6 +54,10 @@ async root => {
     }
 
     const batches = {
+      'night-and-snow': [
+        ['metsatie-night-meeting',[54,286,370,545,604,667,862,942]],
+        ['koivula-pedestrian-snowfall',[48,113,184,257,398,576,747]],
+      ],
       signposted: [
         ['koivula-signposted-koskela',[620,1240,2280,2962,3052,3260]],
         ['koivula-signposted-rantala',[665,2320,2908,2988,3180]],
@@ -116,6 +120,15 @@ async root => {
                 hold('ArrowUp',gasEnd!==undefined ? tick>=8 && tick<gasEnd : tick>=10 && tick<stop && (tick<75 || tick%60<pulse))
                 hold('KeyD',tick>=turn[0] && tick<turn[1])
                 hold('KeyA',!!countersteer && tick>=countersteer[0] && tick<countersteer[1])
+              } else if(id==='metsatie-night-meeting'){
+                hold('ArrowUp',speed<(tick<300 ? 43 : 32))
+                hold('ArrowDown',tick>=300 && tick<326)
+                hold('KeyH',tick===300 || tick===615)
+                hold('KeyF',tick===730)
+              } else if(id==='koivula-pedestrian-snowfall'){
+                hold('ArrowUp',tick<97 || tick>610)
+                hold('ArrowDown',tick>=97 && tick<=610)
+                hold('KeyJ',tick===140)
               } else if(id==='soratie-kelirikko'){
                 hold('ArrowUp',speed<32)
               } else if(id.startsWith('rantavayla-')){
