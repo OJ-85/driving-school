@@ -1,7 +1,4 @@
-import type { SignId } from './traffic-signs'
-
-type RestrictionSign = Extract<SignId, `C${string}`>
-type StudyText = readonly [alt: string, explanation: string]
+import type { TranslatedSignGroup } from './traffic-signs'
 
 function speedLimitCard(limit: number) {
   return {
@@ -212,4 +209,4 @@ export const prohibitionSignCards = {
     sv: ["Ett rött snedstreck går över nederdelen av ett däck med dubbar.", "Du får inte köra igenom här med dubbdäck. Du får köra till en fastighet längs vägen om det saknas en annan körbar förbindelse."],
     en: ["A red diagonal bar crosses the lower edge of a tyre with protruding studs.", "You may not drive through here with studded tyres. You may reach a property along the road if there is no other driveable access."],
   },
-} satisfies Record<RestrictionSign, Record<'sv' | 'en', StudyText>>
+} satisfies TranslatedSignGroup<'C'>

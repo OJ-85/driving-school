@@ -1,7 +1,4 @@
-import type { SignId } from './traffic-signs'
-
-type WarningSign = Extract<SignId, `A${string}`>
-type StudyText = readonly [alt: string, explanation: string]
+import type { TranslatedSignGroup } from './traffic-signs'
 
 export const warningSignCards = {
   'A1.1': {
@@ -180,4 +177,4 @@ export const warningSignCards = {
     sv: ["Ett svart utropstecken står mitt i en gul triangel med röd kant.", "Det finns en fara längre fram som saknar eget varningsmärke. En tilläggsskylt kan ange vad faran gäller."],
     en: ["A black exclamation mark sits in the middle of a red-bordered yellow triangle.", "There is a hazard ahead that has no specific warning sign. A supplementary plate may tell you what the hazard is."],
   },
-} satisfies Record<WarningSign, Record<'sv' | 'en', StudyText>>
+} satisfies TranslatedSignGroup<'A'>
