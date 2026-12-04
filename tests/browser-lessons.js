@@ -8,12 +8,31 @@ async page => {
     const button = name => learner.getByRole('button', { name, exact: true })
     const heading = name => learner.getByRole('heading', { name, exact: true })
     const briefing = learner.locator('#eas-briefing')
+    const language = briefing.getByRole('combobox')
     const topics = new Set()
+    const translatedTopics = { sv: new Set(), en: new Set() }
     async function readBriefing(expected) {
       await briefing.waitFor()
       const title = await learner.locator('#eas-topic').innerText()
       if (!title || !(await learner.locator('#eas-body').innerText())) throw Error('Empty EAS briefing')
       if (expected && title !== expected) throw Error('Unexpected EAS topic: ' + title)
+      if (!topics.has(title)) {
+        const titles = new Set([title])
+        const bodies = new Set([await learner.locator('#eas-body').innerText()])
+        for (const locale of ['sv', 'en']) {
+          await language.selectOption(locale)
+          const translated = await learner.locator('#eas-topic').innerText()
+          const body = await learner.locator('#eas-body').innerText()
+          const sourceLang = locale === 'sv' ? 'sv' : 'fi'
+          if (!translated || !body || titles.has(translated) || bodies.has(body) ||
+              await briefing.getAttribute('lang') !== locale ||
+              await briefing.getByRole('link').getAttribute('hreflang') !== sourceLang) throw Error('Incomplete ' + locale + ' briefing for ' + title)
+          titles.add(translated)
+          bodies.add(body)
+          translatedTopics[locale].add(translated)
+        }
+        await language.selectOption('fi')
+      }
       topics.add(title)
     }
     const end = button('Katso uusinta')
@@ -72,8 +91,12 @@ async page => {
     await button('Siirry tunnille 6').click()
     await heading('Jalankulkija lähestyy suojatietä').waitFor()
     await readBriefing('Tie lapsen näkökulmasta')
+    await language.selectOption('sv')
     await learner.reload()
     await button('Opetuspolku').click()
+    await heading('Utbildning för det första körkortet · Vägen ur barnets perspektiv').waitFor()
+    if (await language.inputValue() !== 'sv') throw Error('Lost briefing language on reload')
+    await language.selectOption('fi')
     await readBriefing('Tie lapsen näkökulmasta')
     if (!await picker.locator('option[value="8"]').isDisabled()) throw Error('Later lesson unlocked prematurely')
     await skip(6)
@@ -99,7 +122,7 @@ async page => {
     await button('Ohita tunti 15').click()
     await heading('Moottoritieltä Koivulan liittymään').waitFor()
     await readBriefing('Väärä liittymä on korjattavissa')
-    if (topics.size !== 15) throw Error('Missing inter-lesson briefing')
+    if ([topics, translatedTopics.sv, translatedTopics.en].some(set => set.size !== 15)) throw Error('Missing inter-lesson briefing')
     await learner.locator('#lesson-skip summary').click()
     await button('Ohita tunti 16').click()
     await learner.locator('#lesson-access').filter({hasText:'Suoritettuja tunteja 1/16 · Ohitettuja 15'}).waitFor()
@@ -115,6 +138,6 @@ async page => {
     await button('Aloita harjoitus').waitFor()
     await heading('Tasa-arvoinen risteys').waitFor()
     if (await briefing.isVisible()) throw Error('Basic briefing leaked into standalone practice')
-    return { easBriefings:topics.size, retry: true, resumedAfterReload: true, completedLesson: 5, nextLesson: 6, restoredStandalone: true }
+    return { easBriefings:topics.size, briefingLanguages:3, retry: true, resumedAfterReload: true, completedLesson: 5, nextLesson: 6, restoredStandalone: true }
   } finally { await context.close() }
 }
