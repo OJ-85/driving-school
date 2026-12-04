@@ -8,6 +8,7 @@ import { emergencyPictures } from '../src/content/theory-emergency-pictures'
 import { junctionQuestions } from '../src/content/theory-junctions'
 import { parkingQuestions } from '../src/content/theory-parking'
 import { inspectionQuestions } from '../src/content/theory-inspection'
+import { ruralQuestions } from '../src/content/theory-rural'
 import { obstructedJunctionPictures } from '../src/content/theory-obstructed-junctions'
 import { scooterPictures } from '../src/content/theory-scooter-pictures'
 import { inspectionPictures } from '../src/content/theory-inspection-pictures'
@@ -91,6 +92,7 @@ describe('mixed theory practice',() => {
     ['junctions, turns, roundabouts and crossings',junctionQuestions,44],
     ['parking and stopping',parkingQuestions,36],
     ['pre-drive and vehicle inspections',inspectionQuestions,26],
+    ['rural roads, motorways and driver attention',ruralQuestions,53],
   ] as const)('preserves answers, citations and practice for %s in each language',(_topic,questions,count) => {
     expect(questions).toHaveLength(count)
     for (const q of questions) {

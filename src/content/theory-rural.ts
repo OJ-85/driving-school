@@ -16,39 +16,98 @@ const passenger = {reading:attentionReading, driveId:'peltotie-passenger', drive
 const fatigue = {reading:{title:'Liikenneturva · Väsymys liikenteessä', url:'https://www.liikenneturva.fi/liikenteessa/vasymys-liikenteessa/'},
   driveId:'peltotie-fatigue', driveGoal:'Tunnista väsymyksen merkit ja aja levähdyspaikalle turvallisesti.'}
 
+const economyGoal = {sv:'Håll en jämn fart på Harjuntie och sänk farten före 40-märket på Kylätie.', en:'Keep a steady speed on Harjuntie and adjust before the 40 sign on Kylätie.'}
+const mergeGoal = {sv:'Välj en lucka på Rantaväylä och förbered dig i tid för avfarten till Koivula.', en:'Choose a gap on Rantaväylä and prepare early for the Koivula exit lane.'}
+const summerGoal = {sv:'Bedöm hastighetsskillnader på sommarmotorvägen och sakta in i tid för rampen till Koivula.', en:'Assess speed differences on the summer motorway and slow in time for the Koivula ramp.'}
+const passGoal = {sv:'Bedöm omkörningssträckan på Peltotie och lämna säkerhetsavstånd även när du återgår till eget körfält.', en:'Assess the overtaking opportunity on Peltotie and leave a safe gap when returning to your lane.'}
+const meetGoal = {sv:'Följ fordonet framför och anpassa körningen efter det utrymme mötande trafik behöver.', en:'Watch the vehicle ahead and allow enough space for oncoming traffic.'}
+const rightGoal = {sv:'Välj en säker lucka från sidovägen för att svänga höger ut på landsvägen.', en:'Choose a safe gap to turn right from the side road onto the main road.'}
+const leftGoal = {sv:'Kontrollera landsvägen åt båda hållen och avsluta vänstersvängen i ditt eget körfält.', en:'Check both directions on the main road and complete the left turn in your own lane.'}
+const phoneGoal = {sv:'Låt meddelandet vänta tills du har parkerat och följ bilen som bromsar framför dig på Peltotie.', en:'Leave the message until you are parked and watch the vehicle braking ahead on Peltotie.'}
+const passengerGoal = {sv:'Håll uppmärksamheten på bilen framför när passageraren erbjuder dig något att läsa.', en:'Keep your attention on the car ahead when a passenger offers you something to read.'}
+const fatigueGoal = {sv:'Känn igen tecken på trötthet och kör in säkert på rastplatsen.', en:'Recognise the signs of fatigue and enter the rest area safely.'}
+
 export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   {
     kind:'text',...economy,id:'ennakointi-kylan-merkki',section:'8 § ja liite 3.3, C32',
+    translations:{
+      sv:{prompt:'Du närmar dig en by från ett område med 60 km/h. En ny gräns på 40 km/h börjar vid märket. Var måste hastigheten senast vara nere i 40 km/h?',
+        choices:['Vid det första huset i byn.', 'Vid märket.', 'När märket försvinner ur backspegeln.'],
+        explanation:'Den lägre gränsen gäller från märket. Upptäck det så tidigt att du hinner sänka farten före det.', driveGoal:economyGoal.sv},
+      en:{prompt:'You approach a village from a 60 km/h zone. A new 40 km/h limit starts at the sign. By what point must your speed be at most 40 km/h?',
+        choices:['At the first house in the village.', 'At the sign.', 'When the sign disappears from your rear-view mirror.'],
+        explanation:'The lower limit applies from the sign. Spot it early enough to slow down before reaching it.', driveGoal:economyGoal.en},
+    },
     prompt:'Lähestyt 60 km/h -alueelta kylää. Missä kohdassa nopeuden on viimeistään oltava enintään 40 km/h, kun uusi rajoitus alkaa 40-merkistä?',
     choices:['Ensimmäisen kylässä olevan talon kohdalla.','Merkin kohdalla.','Kun merkki poistuu taustapeilistä.'],
     correct:1,explanation:'Alempi rajoitus alkaa merkin kohdalta. Havaitse merkki niin ajoissa, että voit hidastaa ennen sitä.',
   },
   {
     kind:'text',...economy,id:'ennakointi-kaasun-kevennys',section:'4 ja 5 §',
+    translations:{
+      sv:{prompt:'Du ser ett märke för lägre hastighet långt fram. Det finns gott om utrymme bakom dig. Hur närmar du dig märket på ett energisnålt sätt?',
+        choices:['Jag håller gasen oförändrad och bromsar hårt precis före märket.', 'Jag ökar farten först för att sedan kunna rulla längre.', 'Jag lättar på gasen i god tid, följer hastigheten och bromsar vid behov.'],
+        explanation:'När du ser förändringen i tid kan bilens rörelseenergi föra den framåt medan farten gradvis sjunker.', driveGoal:economyGoal.sv},
+      en:{prompt:'You see a lower speed limit sign well ahead. There is plenty of space behind you. How do you approach it economically?',
+        choices:['I keep the accelerator steady and brake hard just before the sign.', 'I accelerate first so I can roll farther afterwards.', 'I ease off early, watch my speed and brake if necessary.'],
+        explanation:'Spotting the change early lets the car’s existing momentum carry it forward as speed gradually falls.', driveGoal:economyGoal.en},
+    },
     prompt:'Näet alempaa nopeusrajoitusta osoittavan merkin kaukana edessä. Takana on hyvin tilaa. Miten lähestyt merkkiä taloudellisesti?',
     choices:['Pidän kaasun ennallaan ja jarrutan voimakkaasti aivan merkin edessä.','Kiihdytän ensin, jotta voin rullata pidempään.','Kevennän kaasua ajoissa, seuraan nopeutta ja jarrutan tarvittaessa.'],
     correct:2,explanation:'Kun huomaat muutoksen ajoissa, voit käyttää jo kertynyttä liike-energiaa etenemiseen nopeuden vähitellen alentuessa.',
   },
   {
     kind:'text',...economy,id:'ennakointi-este',section:'4 ja 5 §',
+    translations:{
+      sv:{prompt:'Du övar på att hålla jämn fart. En boll rullar ut från vägrenen och ett barn springer efter den rakt in i din färdväg. Hur reagerar du?',
+        choices:['Jag bromsar genast så kraftigt som situationen kräver.', 'Jag håller jämn fart och tutar.', 'Jag släpper bara gasen för att spara energi.'],
+        explanation:'Faran kräver en omedelbar reaktion. Att bromsa kraftigt när det behövs hör till säker körning.', driveGoal:economyGoal.sv},
+      en:{prompt:'You are practising smooth driving. A ball rolls out from the shoulder and a child runs after it into your path. What do you do?',
+        choices:['I brake immediately with the force the situation requires.', 'I maintain my speed and sound the horn.', 'I only release the accelerator to save energy.'],
+        explanation:'The hazard calls for immediate action. Braking firmly when necessary is part of safe driving.', driveGoal:economyGoal.en},
+    },
     prompt:'Harjoittelet tasaista ajamista. Pientareelta vierii pallo tielle ja sen perässä juoksee lapsi ajolinjallesi. Miten toimit?',
     choices:['Jarrutan heti tilanteen vaatimalla voimalla.','Pidän nopeuden tasaisena ja annan äänimerkin.','Vapautan vain kaasun, jotta säästän energiaa.'],
     correct:0,explanation:'Vaaran torjuminen edellyttää välitöntä reagointia. Tilanteen vaatima voimakas jarrutus kuuluu turvalliseen ajamiseen.',
   },
   {
     kind:'text',...economy,id:'ennakointi-vapaa-suora',section:'4 ja 5 §',
+    translations:{
+      sv:{prompt:'Du kör på en tom, plan raksträcka. Hastighetsgränsen och sikten är oförändrade. Vilket körsätt använder normalt minst energi vid samma medelhastighet?',
+        choices:['Jag bromsar gång på gång från målfarten och accelererar snabbt tillbaka.', 'Jag håller en lämplig jämn fart med små justeringar av gasen.', 'Jag trycker på gasen och bromsen samtidigt för att jämna ut farten.'],
+        explanation:'Bromsning minskar bilens rörelseenergi. Att återfå hastigheten genom att accelerera kräver energi.', driveGoal:economyGoal.sv},
+      en:{prompt:'You are driving along an empty, level straight. The speed limit and visibility stay the same. Which approach generally uses the least energy at the same average speed?',
+        choices:['I repeatedly brake from my target speed and accelerate briskly back to it.', 'I maintain a suitable steady speed with small throttle adjustments.', 'I press the accelerator and brake together to smooth out my speed.'],
+        explanation:'Braking reduces the car’s kinetic energy. Accelerating to regain the lost speed uses energy.', driveGoal:economyGoal.en},
+    },
     prompt:'Ajat tyhjällä, tasaisella suoralla. Rajoitus ja näkyvyys pysyvät samoina. Mikä tapa kuluttaa yleensä vähiten energiaa samalla keskinopeudella?',
     choices:['Jarrutan aina tavoitevauhdista ja kiihdytän ripeästi takaisin.','Pidän sopivan vauhdin tasaisena pienillä kaasun muutoksilla.','Painan kaasua ja jarrua yhtä aikaa vauhdin tasaamiseksi.'],
     correct:1,explanation:'Jarrutus vähentää auton liike-energiaa. Menetetyn vauhdin hankkiminen uudella kiihdytyksellä vaatii energiaa.',
   },
   {
     kind:'text', ...fatigue, id:'maantie-levahdysalueen-tunnus', section:'17 § ja liite 3.7, G19',
+    translations:{
+      sv:{prompt:'Du börjar bli trött på Peltotie. Till höger står ett märke med blå ram som visar en gran och ett bord. Vart visar märket vägen?',
+        choices:['Till en nödtelefon.', 'Till början av en friluftsled.', 'Till en rastplats där du kan ta en paus.'],
+        explanation:'G19 anger en rastplats. Ge tecken, sänk farten och kör säkert in på parkeringsplatsen. Fortsätt först när du är i skick att köra.', driveGoal:fatigueGoal.sv},
+      en:{prompt:'Your alertness is dropping on Peltotie. On the right is a blue-bordered sign showing a spruce tree and a table. What does it direct you to?',
+        choices:['An emergency telephone.', 'The start of a hiking trail.', 'A rest area where you can take a driving break.'],
+        explanation:'G19 indicates a rest area. Signal, slow down and enter the parking area safely. Resume driving only when fit to do so.', driveGoal:fatigueGoal.en},
+    },
     prompt:'Vireytesi laskee Peltotiellä. Tien oikealla puolella on sinikehyksinen merkki, jossa on kuusi ja pöytä. Mihin se opastaa?',
     choices:['Hätäpuhelimelle.','Ulkoilureitin lähtöpaikalle.','Levähdysalueelle, jossa voit pitää ajotauon.'],
     correct:2, explanation:'G19 osoittaa levähdysalueen. Näytä suuntamerkki, hidasta ja siirry turvallisesti pysäköintipaikalle. Jatka vasta, kun olet ajokunnossa.',
   },
   {
     kind:'text', ...merge, id:'maantie-liittyja', section:'59 §',
+    translations:{
+      sv:{prompt:'Två bilar närmar sig sida vid sida. Du är i accelerationsfältet och den andra bilen är i motorvägens högra körfält. Vem ska anpassa infarten?',
+        choices:['Föraren i accelerationsfältet väljer en lucka att köra in i.', 'Föraren på motorvägen byter alltid till vänster körfält.', 'Det avgörs av vilken bil som har fronten längst fram.'],
+        explanation:'Bilen på motorvägen kan fortsätta i sitt körfält. Bedöm trafiken som närmar sig och anpassa tidpunkten när du kör in.', driveGoal:mergeGoal.sv},
+      en:{prompt:'Two cars approach side by side. You are in the acceleration lane and the other car is in the motorway’s right lane. Who must adjust to merge?',
+        choices:['The driver in the acceleration lane chooses a gap to join in.', 'The motorway driver always moves left.', 'Whichever car has its nose farther ahead determines priority.'],
+        explanation:'The motorway driver can stay in their lane. The joining driver assesses approaching traffic and times the move.', driveGoal:mergeGoal.en},
+    },
     prompt:'Kaksi autoa lähestyy rinnakkain. Sinä olet kiihdytyskaistalla ja toinen moottoritien oikealla kaistalla. Kumpi sovittaa liittymisen?',
     choices:[
       'Kiihdytyskaistalta tuleva valitsee välin, johon voi liittyä.',
@@ -59,6 +118,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...summer, id:'maantie-sulkeutuva-vali', section:'4, 35 ja 59 §',
+    translations:{
+      sv:{prompt:'På en sträcka med 120 km/h växer bilden av en bil bakom dig snabbt i sidospegeln. Framför den syns ännu en lucka på ungefär en billängd. Vad drar du för slutsats?',
+        choices:['En billängd räcker oavsett hastighetsskillnaden.', 'Den växande spegelbilden betyder att den andra bilen redan bromsar.', 'Luckan krymper och jag behöver bedöma en annan lucka för infarten.'],
+        explanation:'Hastighetsskillnaden avgör hur mycket plats som finns kvar när bytet är klart. Avståndet vid första anblicken kan vara missvisande.', driveGoal:summerGoal.sv},
+      en:{prompt:'On a 120 km/h section a car behind you is rapidly growing larger in the side mirror. Ahead of it you can still see a gap of about one car length. What do you conclude?',
+        choices:['One car length is enough regardless of the speed difference.', 'The growing reflection shows the approaching driver is already braking.', 'The gap is closing and I need to assess another place to merge.'],
+        explanation:'Relative speed determines how much room will remain when the lane change is complete. The initial distance can be misleading.', driveGoal:summerGoal.en},
+    },
     prompt:'120 km/h osuudella takana näkyvä auto kasvaa nopeasti sivupeilissä. Sen edessä näyttää vielä olevan auton mittainen aukko. Mitä päättelet?',
     choices:[
       'Auton mittainen aukko riittää nopeuserosta riippumatta.',
@@ -69,6 +136,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...merge, id:'maantie-katve', section:'35 ja 59 §',
+    translations:{
+      sv:{prompt:'Precis när du överväger att köra in försvinner bilen som närmade sig i körfältet bredvid ur sidospegeln. Hur kontrollerar du var den är?',
+        choices:['Jag tittar bara i innerbackspegeln igen.', 'Jag kontrollerar döda vinkeln till vänster innan jag flyttar mig.', 'Jag tolkar det som att bilen redan är framför mig.'],
+        explanation:'En bil vid din sida kan vara utanför båda speglarnas synfält. Komplettera spegelkontrollen med en kort blick över axeln.', driveGoal:mergeGoal.sv},
+      en:{prompt:'Just as you consider merging, a car approaching in the adjacent lane disappears from your side mirror. How do you check its position?',
+        choices:['I look only in the interior mirror again.', 'I check the left blind spot before moving over.', 'I assume the car is now in front of me because it disappeared.'],
+        explanation:'A vehicle alongside can be between the mirrors’ fields of view. A brief shoulder check supplements the mirror check.', driveGoal:mergeGoal.en},
+    },
     prompt:'Juuri kun harkitset liittymistä, viereisellä kaistalla lähestynyt auto häviää sivupeilistä. Miten varmistat sen paikan?',
     choices:[
       'Katson uudelleen vain keskimmäiseen taustapeiliin.',
@@ -79,6 +154,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...merge, id:'maantie-vilkun-ajoitus', section:'48 ja 59 §',
+    translations:{
+      sv:{prompt:'Du har hittat en lucka men är fortfarande helt i accelerationsfältet. När börjar du blinka vänster?',
+        choices:['Först när vänster framhjul korsar den streckade linjen.', 'Före sidoförflyttningen, så tidigt att andra hinner se vad jag tänker göra.', 'Bara om föraren på motorvägen blinkar med strålkastarna.'],
+        explanation:'Tecknet ger andra tid att förutse ditt körfältsbyte. Kontrollera fortfarande att luckan är säker.', driveGoal:mergeGoal.sv},
+      en:{prompt:'You have found a gap and are still entirely in the acceleration lane. When do you signal left?',
+        choices:['Only when the left front wheel crosses the broken line.', 'Before moving over, early enough for others to see my intention.', 'Only if the motorway driver flashes their lights.'],
+        explanation:'The signal gives others time to anticipate your sideways movement. You still need to check the gap.', driveGoal:mergeGoal.en},
+    },
     prompt:'Olet löytänyt liittymisvälin ja olet vielä kokonaan kiihdytyskaistalla. Milloin näytät vasenta vilkkua?',
     choices:[
       'Vasta kun vasen etupyörä ylittää katkoviivan.',
@@ -89,6 +172,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...merge, id:'maantie-vapaa-kaista', section:'61 §',
+    translations:{
+      sv:{prompt:'Omkörningen är klar. Det finns tillräckligt med utrymme till höger och körfälten är inte skyltade för olika riktningar. Var fortsätter du på motorvägen?',
+        choices:['Jag återgår till höger efter att ha kontrollerat luckan och gett tecken.', 'Jag stannar till vänster om jag kör i den högsta tillåtna hastigheten.', 'Jag stannar till vänster tills någon kör upp bakom mig.'],
+        explanation:'Det lediga högra körfältet är här det normala körfältet. Lämna utrymme åt bilen du har kört om när du går tillbaka.', driveGoal:mergeGoal.sv},
+      en:{prompt:'You have finished overtaking. There is sufficient space on the right and no signs directing lanes to different destinations. Where do you continue on the motorway?',
+        choices:['I return right after checking the gap and signalling.', 'I remain on the left if I am driving at the speed limit.', 'I remain on the left until someone catches up behind me.'],
+        explanation:'The available right lane is the normal driving lane here. Leave room for the vehicle you passed when moving back.', driveGoal:mergeGoal.en},
+    },
     prompt:'Ohitus on päättynyt, oikealla on riittävästi vapaata tilaa eikä kaistoja ole opastettu eri suuntiin. Missä jatkat moottoritieajoa?',
     choices:[
       'Palaan oikealle tarkistettuani välin ja näytettyäni vilkkua.',
@@ -99,6 +190,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...merge, id:'maantie-opastetut-kaistat', section:'61 §',
+    translations:{
+      sv:{prompt:'Skyltar ovanför motorvägens körfält visar olika mål. Hur väljer du körfält?',
+        choices:['Jag tar alltid höger körfält även om det bara är skyltat för avfart.', 'Jag väljer enbart efter hur snabbt kön i körfältet rör sig.', 'Jag väljer på ett säkert sätt det körfält som leder i min riktning.'],
+        explanation:'Vägvisningen för varje körfält hjälper dig att placera bilen innan vägarna delar sig.', driveGoal:mergeGoal.sv},
+      en:{prompt:'Overhead signs on the motorway show different destinations for each lane. How do you choose a lane?',
+        choices:['I always move right even if that lane is signed for exiting traffic only.', 'I choose solely by the speed of the queue in each lane.', 'I safely choose the lane leading in my intended direction.'],
+        explanation:'The lane signs help you get into position before the roads diverge.', driveGoal:mergeGoal.en},
+    },
     prompt:'Moottoritien kaistojen yläpuoliset opasteet osoittavat eri määränpäitä. Miten valitset kaistan?',
     choices:[
       'Ajan aina oikealle, vaikka opaste ohjaisi sinne vain poistuvan liikenteen.',
@@ -109,6 +208,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...summer, id:'maantie-oikealta-jonossa', section:'61 §',
+    translations:{
+      sv:{prompt:'I rusningstrafiken är det kö i båda körfälten på motorvägen. Din kö till höger går en stund snabbare än den vänstra. Hur gör du?',
+        choices:['Jag bromsar alltid när jag kommer upp jämsides med den sista bilen i vänster kö.', 'Jag byter till vänster varje gång min kö hinner upp en annan bil.', 'Jag kan fortsätta i min egen kö med lämpligt säkerhetsavstånd.'],
+        explanation:'Köernas hastigheter kan variera. Här får du följa kön till höger utan att byta körfält.', driveGoal:summerGoal.sv},
+      en:{prompt:'Both motorway lanes are queued in heavy traffic. Your right-hand queue moves faster than the left for a while. What do you do?',
+        choices:['I always brake when I draw level with the last car in the left queue.', 'I move left every time my queue catches up with another car.', 'I can continue with my own queue at a safe following distance.'],
+        explanation:'Queues may move at different speeds. Here you may advance with the right-hand queue while staying in your lane.', driveGoal:summerGoal.en},
+    },
     prompt:'Ruuhkassa moottoritien molemmat kaistat ovat jonossa. Oikeanpuoleinen jonosi kulkee hetken vasenta nopeammin. Miten toimit?',
     choices:[
       'Jarrutan aina vasemman jonon viimeisen auton kohdalla.',
@@ -119,6 +226,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...merge, id:'maantie-ulos-vasemmalta', section:'59 §',
+    translations:{
+      sv:{prompt:'Du kör i vänster körfält och ser förhandsvägvisaren till Koivula. Avfarten ligger till höger. Vad förbereder du först?',
+        choices:['Jag väntar till avfarten och korsar det högra körfältet i ett svep.', 'Jag letar i god tid efter en säker lucka i höger körfält.', 'Jag sänker farten till ramphastighet i vänster körfält innan jag bedömer luckan.'],
+        explanation:'Tidig placering ger tid för två skilda förflyttningar, först till höger körfält och sedan till retardationsfältet.', driveGoal:mergeGoal.sv},
+      en:{prompt:'You are in the left lane when the advance sign for Koivula comes into view. The exit branches to the right. What is your first preparation?',
+        choices:['I wait for the exit and cross the main lane in a single move.', 'I look early for a safe gap in the right lane.', 'I slow to ramp speed in the left lane before assessing the other lane.'],
+        explanation:'Getting into position early leaves time for two moves, first into the right lane and then into the deceleration lane.', driveGoal:mergeGoal.en},
+    },
     prompt:'Ajat vasemmalla kaistalla ja Koivulan ennakko-opaste näkyy. Liittymä erkanee oikealle. Mikä on ensimmäinen valmistelu?',
     choices:[
       'Odotan erkanemiskohtaa ja ylitän pääkaistan kerralla.',
@@ -129,6 +244,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...summer, id:'maantie-ramppimerkki', section:'5 § ja liite 3.3, C32',
+    translations:{
+      sv:{prompt:'Avfartsrampen från sommarmotorvägen är skyltad med 60 km/h. Var måste hastigheten senast följa den gränsen?',
+        choices:['Vid hastighetsmärket.', 'Vid slutet av rampens första kurva.', 'Sextio meter efter märket.'],
+        explanation:'Gränsen gäller från märket. Använd retardationsfältet för att minska farten så att den är lämplig redan före kurvan.', driveGoal:summerGoal.sv},
+      en:{prompt:'The summer motorway exit ramp has a 60 km/h sign. By what point must you be within the limit?',
+        choices:['At the sign.', 'At the end of the ramp’s first bend.', 'Sixty metres beyond the sign.'],
+        explanation:'The limit starts at the sign. Use the deceleration lane to slow down so your speed is suitable before the bend.', driveGoal:summerGoal.en},
+    },
     prompt:'Kesämoottoritien rampille on merkitty 60 km/h. Missä nopeuden on viimeistään oltava rajoituksen mukainen?',
     choices:[
       'Merkin kohdalla.',
@@ -139,6 +262,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...merge, id:'maantie-liittyma-ohi', section:'59 ja 60 §',
+    translations:{
+      sv:{prompt:'Du upptäcker din ramp först efter att du har passerat avfarten. Hur rättar du till rutten?',
+        choices:['Jag fortsätter till nästa lämpliga avfart.', 'Jag backar längs vägrenen till rampens början.', 'Jag stannar i körfältet för att ändra rutten i navigatorn.'],
+        explanation:'Det är förbjudet att backa till en passerad ramp. Vid nästa avfart kan du ändra rutten säkert.', driveGoal:mergeGoal.sv},
+      en:{prompt:'You notice your ramp only after you have passed the exit. How do you correct your route?',
+        choices:['I continue to the next suitable exit.', 'I reverse along the shoulder to the start of the ramp.', 'I stop in the traffic lane to update the navigation system.'],
+        explanation:'Reversing to a missed ramp is prohibited. The next exit offers a safe way to change route.', driveGoal:mergeGoal.en},
+    },
     prompt:'Havaitset oman ramppisi vasta sen jälkeen, kun erkanemiskohta on jäänyt taakse. Miten korjaat reitin?',
     choices:[
       'Jatkan seuraavaan sopivaan liittymään.',
@@ -149,6 +280,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...merge, id:'maantie-poikittaistie', section:'60 ja 61 §',
+    translations:{
+      sv:{prompt:'Det finns en öppning i motorvägens mitträcke och en förbindelseväg för underhållstrafik. Du kör åt fel håll på en vanlig personbilsresa. Vad gör du?',
+        choices:['Jag vänder via förbindelsevägen om jag inte ser någon mötande.', 'Jag använder öppningen efter att ha blinkat vänster.', 'Jag fortsätter till en skyltad avfart.'],
+        explanation:'Förbindelsen för underhållstrafik är ingen vändplats för personbilen. Byt färdriktning via en trafikplats.', driveGoal:mergeGoal.sv},
+      en:{prompt:'There is an opening in the motorway’s central barrier and a maintenance crossover. You are travelling in the wrong direction for your destination on an ordinary car journey. What do you do?',
+        choices:['I turn using the crossover if I see no oncoming vehicles.', 'I use the opening as long as I signal left.', 'I continue to a signed exit.'],
+        explanation:'The maintenance crossover is not a turning point for your car. Change direction via an interchange.', driveGoal:mergeGoal.en},
+    },
     prompt:'Moottoritien keskikaiteessa on huoltoa varten aukko ja poikittaistie. Olet tavallisella henkilöautomatkalla väärään suuntaan. Mitä teet?',
     choices:[
       'Käännyn poikittaistien kautta, jos vastaantulijoita ei näy.',
@@ -159,6 +298,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...summer, id:'maantie-nopeusero', section:'5 ja 20 §',
+    translations:{
+      sv:{prompt:'Bilen framför kör 100 km/h och du kör 118 km/h. Båda håller samma fart som förut. Vad innebär skillnaden på 18 km/h för avståndet mellan er?',
+        choices:['Avståndet minskar med cirka 18 meter per sekund.', 'Avståndet minskar med cirka fem meter per sekund.', 'Avståndet förblir oförändrat eftersom båda kör under 120 km/h.'],
+        explanation:'18 km/h motsvarar fem meter per sekund. På tio sekunder minskar avståndet med ungefär 50 meter.', driveGoal:summerGoal.sv},
+      en:{prompt:'The car ahead is doing 100 km/h and you are doing 118 km/h. Both speeds stay constant. What does the 18 km/h difference mean for the gap?',
+        choices:['It closes by about 18 metres per second.', 'It closes by about five metres per second.', 'It stays constant because both vehicles are below 120 km/h.'],
+        explanation:'18 km/h is five metres per second. In ten seconds the gap shrinks by about 50 metres.', driveGoal:summerGoal.en},
+    },
     prompt:'Edellä ajava kulkee 100 km/h ja sinä 118 km/h. Nopeudet pysyvät samoina. Mitä 18 km/h nopeusero merkitsee välillenne?',
     choices:[
       'Väli lyhenee noin 18 metriä sekunnissa.',
@@ -169,6 +316,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...summer, id:'maantie-kaistojen-ero', section:'5 ja 20 §',
+    translations:{
+      sv:{prompt:'Trafiken framför dig saktar in på en sträcka med 120 km/h. Kön i körfältet bredvid rör sig fortfarande snabbare. Vad avgör hur du saktar in?',
+        choices:['Farten i körfältet bredvid så länge hastighetsgränsen är densamma.', 'Farten i mitt eget körfält och avståndet som är kvar framåt.', 'När föraren bakom mig börjar bromsa.'],
+        explanation:'Hastighetsgränsen är densamma även när en lägre fart behövs. Genom att sakta in tidigt behåller du avståndet framåt.', driveGoal:summerGoal.sv},
+      en:{prompt:'Traffic ahead slows on a 120 km/h section. The queue in the next lane is still moving faster. What do you base your own slowing on?',
+        choices:['The speed in the next lane while the limit stays unchanged.', 'The speed of traffic in my lane and the remaining gap ahead.', 'When the driver behind me begins braking.'],
+        explanation:'The limit stays the same even though the appropriate speed changes. Slowing early preserves the gap to the vehicle in front.', driveGoal:summerGoal.en},
+    },
     prompt:'Edessäsi oleva liikenne hidastuu 120 km/h osuudella. Viereisen kaistan jono liikkuu vielä nopeammin. Mihin perustat oman hidastamisesi?',
     choices:[
       'Viereisen kaistan vauhtiin niin kauan kuin nopeusrajoitus ei muutu.',
@@ -179,6 +334,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...merge, id:'maantie-pysahdys-kartanluku', section:'37 §',
+    translations:{
+      sv:{prompt:'Du vill stanna och läsa kartan under en vanlig motorvägsresa. Vart kör du?',
+        choices:['Till en skyltad rast- eller parkeringsplats.', 'Till den breda vägrenen direkt efter en vägvisare.', 'Till slutet av accelerationsfältet där det finns plats vid kanten.'],
+        explanation:'En kartpaus går att planera. Motorvägens körfält och vägren är inte parkeringsplatser för ett sådant stopp.', driveGoal:mergeGoal.sv},
+      en:{prompt:'You want to stop to read a map during an ordinary motorway journey. Where do you go?',
+        choices:['To a signed rest or parking area.', 'Onto the wide shoulder just beyond a direction sign.', 'To the end of an acceleration lane with space at the edge.'],
+        explanation:'A map-reading break can be planned. The motorway’s traffic lanes and shoulder are not parking places for that purpose.', driveGoal:mergeGoal.en},
+    },
     prompt:'Haluat pysähtyä lukemaan karttaa kesken tavallisen moottoritiematkan. Mihin suuntaat?',
     choices:[
       'Opastetulle levähdys- tai pysäköintialueelle.',
@@ -189,7 +352,15 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...pass, id:'maantie-nyppyla', section:'32 §',
-    prompt:'Traktori ajaa edessäsi mäenharjan alla. Yhden kaistan maantiellä ohitus vaatisi vastaantulijoiden kaistan käyttöä. Mikä estää ohituksen?',
+    translations:{
+      sv:{prompt:'En traktor kör framför dig strax före ett backkrön. Vägen har ett körfält i vardera riktningen och en omkörning kräver att du använder mötande körfält. Vad hindrar omkörningen?',
+        choices:['Att traktorn kör långsamt jämfört med mig.', 'Att traktorföraren tittar i sin spegel.', 'Att du inte ser vägsträckan bortom krönet.'],
+        explanation:'Ett fordon kan komma över krönet medan du kör om. Den fria vägsträckan måste räcka också för att återvända till eget körfält.', driveGoal:passGoal.sv},
+      en:{prompt:'A tractor is ahead just below the crest of a hill. There is one lane each way and overtaking would require using the oncoming lane. What prevents you from overtaking?',
+        choices:['The tractor’s low speed compared with mine.', 'The tractor driver looking in their mirror.', 'The section beyond the crest is hidden from view.'],
+        explanation:'A vehicle could come over the crest during the manoeuvre. You need enough clear road to return to your lane too.', driveGoal:passGoal.en},
+    },
+    prompt:'Traktori ajaa edessäsi mäenharjan alla. Tiellä on yksi kaista kumpaankin suuntaan, ja ohitus vaatisi vastaantulijoiden kaistan käyttöä. Mikä estää ohituksen?',
     choices:[
       'Traktorin pieni nopeus suhteessa omaani.',
       'Se, että traktorin kuljettaja seuraa peiliään.',
@@ -199,6 +370,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...pass, id:'maantie-katveessa-kaarteessa', section:'32 §',
+    translations:{
+      sv:{prompt:'Mittlinjen på landsvägen är streckad men skogsbrynet skymmer slutet av kurvan. Hur tolkar du markeringen?',
+        choices:['En streckad linje visar att man alltid får köra om på kurvans utsida.', 'Den streckade linjen ger mig företräde framför mötande.', 'Jag bedömer sikten för sig och väntar med omkörningen.'],
+        explanation:'En streckad linje visar inte om mötande körfält är fritt tillräckligt långt fram.', driveGoal:passGoal.sv},
+      en:{prompt:'The centre line is broken, but trees hide the far end of a bend. How do you interpret the marking?',
+        choices:['A broken line means it is always safe to overtake around the outside of a bend.', 'The broken line gives me priority over oncoming traffic.', 'I assess visibility separately and wait to overtake.'],
+        explanation:'A broken line cannot tell you whether the oncoming lane is clear far enough ahead.', driveGoal:passGoal.en},
+    },
     prompt:'Maantien keskiviiva on katkoviiva, mutta metsänreuna peittää kaarteen lopun. Miten tulkitset merkinnän?',
     choices:[
       'Katkoviiva vahvistaa, että kaarteen saa aina ohittaa ulkokautta.',
@@ -209,6 +388,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...pass, id:'maantie-paluupaikka', section:'32 §',
+    translations:{
+      sv:{prompt:'Sikten är god på en tvåfilig landsväg. Framför den långsamma bilen ligger dock en tät kö utan lucka att återvända till. Varför väntar du?',
+        choices:['Den sista bilen i kön måste först ge ljudsignal.', 'Jag kan ännu inte avsluta omkörningen säkert i mitt eget körfält.', 'Omkörningsförbud börjar alltid när två bilar ligger i följd.'],
+        explanation:'Bestäm var du kan gå tillbaka innan du kör ut i mötande körfält. Tvinga inte kön att skapa plats genom farliga inbromsningar.', driveGoal:passGoal.sv},
+      en:{prompt:'You have plenty of visibility on a two-lane rural road. Ahead of a slow car is a tight queue with no gap to return to. Why do you wait?',
+        choices:['The last driver in the queue must sound their horn first.', 'I cannot yet finish the overtake safely in my own lane.', 'Overtaking is always prohibited once two cars form a queue.'],
+        explanation:'Identify your return space before entering the oncoming lane. Do not force queued drivers to make room by braking dangerously.', driveGoal:passGoal.en},
+    },
     prompt:'Kaksikaistaisella maantiellä näkyvyyttä on runsaasti. Hitaan auton edessä on kuitenkin tiivis jono ilman paluuväliä. Miksi odotat?',
     choices:[
       'Jonon viimeisen auton pitäisi ensin antaa äänimerkki.',
@@ -219,6 +406,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...pass, id:'maantie-takaa-ohittaja', section:'32 §',
+    translations:{
+      sv:{prompt:'Du tänker köra om en långsam bil. I spegeln ser du att bilen bakom redan har börjat köra om dig i mötande körfält. Vad gör du?',
+        choices:['Jag stannar i mitt körfält och väntar på ett nytt tillfälle.', 'Jag kör ut framför den eftersom jag såg den långsamma bilen först.', 'Jag kör upp bredvid den och ökar till samma fart.'],
+        explanation:'När föraren bakom redan har påbörjat en omkörning får du inte påbörja din egen omkörning på den mötande trafikens sida.', driveGoal:passGoal.sv},
+      en:{prompt:'You want to pass a slow car. In your mirror you see that a car from behind has already started overtaking you in the oncoming lane. What do you do?',
+        choices:['I stay in my lane and wait for another opportunity.', 'I pull out ahead of it because I saw the slow car first.', 'I move alongside it and accelerate to the same speed.'],
+        explanation:'Once a driver behind has started overtaking, you may not start your own overtake using the oncoming lane.', driveGoal:passGoal.en},
+    },
     prompt:'Olet ohittamassa hidasta autoa. Peilissä näet, että takana tullut auto on jo aloittanut ohituksesi vastaantulijoiden kaistalla. Mitä teet?',
     choices:[
       'Pysyn kaistallani ja odotan uuden ohitusmahdollisuuden.',
@@ -229,6 +424,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...pass, id:'maantie-edella-vilkuttaa', section:'32 §',
+    translations:{
+      sv:{prompt:'Bilen framför blinkar vänster och förbereder sig för att köra om en traktor. Får du köra ut först i mötande körfält för att köra om bilen?',
+        choices:['Nej, jag väntar och bedömer läget på nytt senare.', 'Ja, om min bil accelererar snabbare.', 'Ja, om jag tutar före sidoförflyttningen.'],
+        explanation:'När föraren framför signalerar en avsikt att köra om måste den som följer bakom ta hänsyn till det innan en egen omkörning.', driveGoal:passGoal.sv},
+      en:{prompt:'The driver ahead signals left and prepares to overtake a tractor. May you pull into the oncoming lane first to overtake that driver?',
+        choices:['No. I wait and reassess later.', 'Yes, if my car accelerates faster.', 'Yes, if I sound my horn before moving sideways.'],
+        explanation:'The driver ahead has signalled an intention to overtake. This affects whether you can start an overtake from behind them.', driveGoal:passGoal.en},
+    },
     prompt:'Edessäsi ajava näyttää vasenta vilkkua ja valmistautuu ohittamaan traktoria. Saako sen takaa lähteä ensin vastaantulevan liikenteen kaistalle ohittamaan sitä?',
     choices:[
       'Ei, odotan ja arvioin tilanteen myöhemmin uudelleen.',
@@ -239,6 +442,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...pass, id:'maantie-sulkuviiva', section:'liite 4.1, K3',
+    translations:{
+      sv:{prompt:'Vägen är rak men för att köra om måste du korsa en spärrlinje som gäller i din färdriktning. När kör du om?',
+        choices:['Genast om raksträckan verkar tom.', 'Genast om fordonet framför är långsammare än en personbil.', 'Först där markeringen tillåter det och övriga förutsättningar är uppfyllda.'],
+        explanation:'Spärrlinjen gäller även om du själv bedömer att sikten är god.', driveGoal:passGoal.sv},
+      en:{prompt:'There is a straight stretch ahead, but overtaking would require crossing a solid barrier line that applies in your direction. When do you start?',
+        choices:['Immediately if the straight looks empty.', 'Immediately if the vehicle ahead is slower than a car.', 'Only where the marking permits it and the other conditions for overtaking are met.'],
+        explanation:'You must observe the solid line even if you consider the visibility good.', driveGoal:passGoal.en},
+    },
     prompt:'Näet suoran tieosuuden, mutta ohitus edellyttäisi oman ajosuuntasi sulkuviivan ylittämistä. Milloin lähdet?',
     choices:[
       'Heti, jos suora näyttää tyhjältä.',
@@ -249,6 +460,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...pass, id:'maantie-ohitettavan-nopeus', section:'33 §',
+    translations:{
+      sv:{prompt:'En bil är jämsides med dig och kör om på den mötande trafikens sida. Hastighetsgränsen höjs just där. Hur gör du?',
+        choices:['Jag ökar genast till den nya gränsen även om omkörningen tar längre tid.', 'Jag låter omkörningen avslutas utan att öka min fart.', 'Jag kör närmare mittlinjen för att förkorta omkörarens väg.'],
+        explanation:'Om du ökar farten blir fordonen kvar bredvid varandra längre. Låt det andra fordonet avsluta omkörningen säkert.', driveGoal:passGoal.sv},
+      en:{prompt:'Another car is beside you, overtaking in the oncoming lane. The speed limit increases at this point. What do you do?',
+        choices:['I accelerate to the new limit immediately even if the overtake takes longer.', 'I let the overtake finish without increasing my speed.', 'I move towards the centre line to shorten the other driver’s route.'],
+        explanation:'Accelerating would prolong the time spent side by side. Let the other driver complete the overtake safely.', driveGoal:passGoal.en},
+    },
     prompt:'Ajat maantiellä ja toinen auto on rinnallasi ohittamassa sinua vastaantulijoiden puolella. Rajoitus nousee juuri suuremmaksi. Mitä teet?',
     choices:[
       'Kiihdytän heti uuteen rajoitukseen, vaikka ohitus pidentyisi.',
@@ -259,6 +478,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...pass, id:'maantie-paluu-vilkku', section:'35 ja 48 §',
+    translations:{
+      sv:{prompt:'Du är förbi fordonet du körde om och har en säker lucka att återvända till. Hur visar du att du tänker flytta tillbaka till höger?',
+        choices:['Jag fortsätter blinka vänster tills jag är helt tillbaka till höger.', 'Jag blinkar höger innan jag byter körfält.', 'Jag går tillbaka utan att blinka eftersom omkörningen visade min avsikt.'],
+        explanation:'Återgången är också en sidoförflyttning. Högertecknet visar när du tänker gå tillbaka.', driveGoal:passGoal.sv},
+      en:{prompt:'You are ahead of the vehicle you passed and have a safe return gap. How do you signal your move back to the right?',
+        choices:['I keep signalling left until I am entirely back on the right.', 'I signal right before changing lanes.', 'I return without signalling because the overtake itself indicated my intention.'],
+        explanation:'Moving back is another lateral move. The right signal tells others when you intend to return.', driveGoal:passGoal.en},
+    },
     prompt:'Olet päässyt ohitettavan edelle ja paluuväli on turvallinen. Miten kerrot siirtymisestä takaisin oikealle?',
     choices:[
       'Jätän vasemman vilkun päälle, kunnes olen kokonaan oikealla.',
@@ -269,6 +496,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...pass, id:'maantie-nopeusraja', section:'5 § ja liite 3.3, C32',
+    translations:{
+      sv:{prompt:'På en landsväg med 80 km/h bedömer du att du hinner köra om bara om du ökar till 95 km/h. Vad är en lämplig lösning?',
+        choices:['Jag avstår från omkörningen.', 'Jag överskrider gränsen bara medan vi är jämsides.', 'Jag börjar köra om och litar på att den andra föraren saktar in.'],
+        explanation:'Hastighetsgränsen gäller också under omkörningen. Om planen kräver fortkörning är tillfället olämpligt.', driveGoal:passGoal.sv},
+      en:{prompt:'On an 80 km/h road you estimate you can complete an overtake only by reaching 95 km/h. What is the appropriate decision?',
+        choices:['I leave the overtake for another time.', 'I exceed the limit only while alongside.', 'I start overtaking and rely on the other driver slowing down.'],
+        explanation:'Overtaking does not change the speed limit. A plan that depends on speeding is not a suitable opportunity.', driveGoal:passGoal.en},
+    },
     prompt:'80 km/h maantiellä arvioit, että ehtisit ohittaa vain nostamalla nopeuden 95 kilometriin tunnissa. Mikä ratkaisu sopii tilanteeseen?',
     choices:[
       'Jätän ohituksen tekemättä.',
@@ -279,6 +514,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...pass, id:'maantie-pitka-yhdistelma', section:'32 ja 33 §',
+    translations:{
+      sv:{prompt:'Framför dig kör en lång fordonskombination. Varför kan omkörningssträckan som skulle räcka för en personbil vara för kort här?',
+        choices:['Sträckan beror bara på min egen hastighet.', 'En fordonskombination får alltid köras om i högre fart än annan trafik.', 'Hastighetsskillnaden måste räcka för att vinna hela kombinationens längd och en säker lucka för återgång.'],
+        explanation:'Du tillbringar längre tid jämsides med ett långt fordon. Under tiden hinner mötande trafik närmare.', driveGoal:passGoal.sv},
+      en:{prompt:'You are behind a long vehicle combination. Why might an overtaking distance that would suit passing a car be too short?',
+        choices:['Overtaking distance depends only on my speed.', 'A vehicle combination can always be passed at a higher speed than other traffic.', 'At the relative speed I must gain the full length of the combination plus a safe return gap.'],
+        explanation:'You spend longer alongside a long vehicle. Meanwhile oncoming traffic has time to get closer.', driveGoal:passGoal.en},
+    },
     prompt:'Edessä on pitkän ajoneuvoyhdistelmän perä. Miksi tavallista henkilöautoa varten arvioitu ohitusmatka voi olla liian lyhyt?',
     choices:[
       'Ohitusmatka riippuu vain oman auton nopeudesta.',
@@ -289,6 +532,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...meet, id:'maantie-lahestyminen', section:'5 ja 30 §',
+    translations:{
+      sv:{prompt:'Två bilar närmar sig varandra på en rak landsväg. Båda kör 80 km/h. Hur snabbt minskar avståndet mellan dem?',
+        choices:['Cirka 22 meter per sekund.', 'Cirka 11 meter per sekund.', 'Cirka 44 meter per sekund.'],
+        explanation:'Varje bil färdas cirka 22 meter på en sekund. När bilarna kör mot varandra minskar båda sträckorna utrymmet till mötet.', driveGoal:meetGoal.sv},
+      en:{prompt:'Two cars approach each other on a straight rural road, each at 80 km/h. How fast does the distance between them close?',
+        choices:['About 22 metres per second.', 'About 11 metres per second.', 'About 44 metres per second.'],
+        explanation:'Each car travels about 22 metres in one second. In opposite directions both distances reduce the space left before they meet.', driveGoal:meetGoal.en},
+    },
     prompt:'Suoralla maantiellä kaksi autoa lähestyy toisiaan kumpikin 80 km/h. Miten nopeasti niiden välinen matka pienenee?',
     choices:[
       'Noin 22 metriä sekunnissa.',
@@ -299,6 +550,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...meet, id:'maantie-este-omalla', section:'30 §',
+    translations:{
+      sv:{prompt:'Ett servicefordon står stilla i ditt körfält. För att passera måste du använda mötande körfält och en bil kommer emot. Vem väntar?',
+        choices:['Den mötande föraren eftersom jag är närmare hindret.', 'Jag väntar före hindret.', 'Den som kör den mindre bilen.'],
+        explanation:'Hindret är på din sida. Låt den mötande bilen passera innan du flyttar över till dess körfält.', driveGoal:meetGoal.sv},
+      en:{prompt:'A service vehicle is stopped in your lane. Passing it requires using the opposite lane and a car is coming towards you. Who waits?',
+        choices:['The oncoming driver because I am closer to the obstruction.', 'I wait before the obstruction.', 'Whichever driver has the smaller car.'],
+        explanation:'The obstruction is on your side. Leave room for the oncoming car to pass before entering its lane.', driveGoal:meetGoal.en},
+    },
     prompt:'Omalla kaistallasi on pysähtynyt huoltoauto. Sen ohitse mahtuu vain vastaantulijan kaistan kautta, ja vastaan tulee auto. Kumpi odottaa?',
     choices:[
       'Vastaantulija, koska olen lähempänä estettä.',
@@ -309,6 +568,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...meet, id:'maantie-sivutila', section:'29 ja 33 §',
+    translations:{
+      sv:{prompt:'En cyklist kör vid landsvägens kant och en lastbil kommer emot. Det finns inte säkert utrymme för alla tre i bredd. När kör du om?',
+        choices:['Jag saktar in bakom cyklisten och väntar tills det finns mer plats.', 'Jag passerar genast så nära cyklisten som möjligt.', 'Jag tutar och väntar mig att cyklisten lämnar vägen.'],
+        explanation:'En långsam trafikant behöver också ett säkert avstånd i sidled. Mötet och omkörningen kan ske vid olika tidpunkter.', driveGoal:meetGoal.sv},
+      en:{prompt:'A cyclist is riding at the road edge and a lorry is approaching. There is not enough room for all three road users side by side. How do you time your overtake?',
+        choices:['I slow behind the cyclist and wait until there is more room.', 'I pass immediately as close to the cyclist as possible.', 'I sound the horn and expect the cyclist to leave the road.'],
+        explanation:'Slower road users also need safe lateral clearance. You can meet the lorry and pass the cyclist at different times.', driveGoal:meetGoal.en},
+    },
     prompt:'Pyöräilijä ajaa maantien reunassa ja vastaan tulee kuorma-auto. Kolmelle rinnakkaiselle kulkijalle ei jää turvallista tilaa. Miten ajoitat ohituksen?',
     choices:[
       'Hidastan pyöräilijän taakse ja odotan väljempää kohtaa.',
@@ -319,6 +586,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...right, id:'maantie-kolmio-nopeus', section:'24 ja 25 § sekä liite 3.2, B5',
+    translations:{
+      sv:{prompt:'Du väntar vid ett väjningspliktsmärke och ska svänga höger ut på en landsväg med 80 km/h. Ett fordon från vänster är långt borta men närmar sig snabbt. Vad bedömer du?',
+        choices:['Om jag hinner svänga och accelerera utan att hindra fordonet.', 'Bara om framhjulen hinner ut på landsvägen före fordonet.', 'Bara hastighetsgränsen på landsvägen, inte fordonets rörelse.'],
+        explanation:'Även efter själva svängen behöver du tid och sträcka för att accelerera. Räkna med hela manövern.', driveGoal:rightGoal.sv},
+      en:{prompt:'You are at a give-way sign, turning right onto an 80 km/h rural road. A vehicle from the left is distant but approaching quickly. What do you assess?',
+        choices:['Whether I can turn and accelerate without impeding it.', 'Only whether my front wheels will reach the road before it does.', 'Only the posted limit, ignoring the vehicle’s movement.'],
+        explanation:'The instant you enter the road is only part of the manoeuvre. Accelerating also takes time and distance.', driveGoal:rightGoal.en},
+    },
     prompt:'Olet kärkikolmion takana kääntymässä oikealle 80 km/h maantielle. Vasemmalta tuleva on kaukana mutta lähestyy nopeasti. Mitä otat huomioon?',
     choices:[
       'Ehdinkö kääntyä ja kiihdyttää häiritsemättä sen kulkua.',
@@ -329,6 +604,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...left, id:'maantie-toinen-suunta', section:'24 § sekä liite 3.2, B5',
+    translations:{
+      sv:{prompt:'Du ska svänga vänster ut på landsvägen vid ett väjningspliktsmärke. En bil från vänster har just passerat anslutningen. Vad behöver du ännu kontrollera?',
+        choices:['Jag följer enbart den bortkörande bilens bakljus.', 'Jag kontrollerar bara riktningen som jag ska svänga åt.', 'Jag kontrollerar läget på nytt åt båda hållen innan jag korsar ett körfält och kör in i det andra.'],
+        explanation:'Vid vänstersvängen korsar du en färdväg och ansluter till en annan. Att den första bilen har passerat betyder inte att båda är fria.', driveGoal:leftGoal.sv},
+      en:{prompt:'You are turning left from a give-way sign onto a rural road. A car from the left has just passed the junction. What check remains?',
+        choices:['I watch only the departing car’s tail lights.', 'I check only the direction in which I am turning.', 'I check both directions again before crossing one lane and joining the other.'],
+        explanation:'A left turn crosses one traffic path and enters another. The first car passing does not clear both.', driveGoal:leftGoal.en},
+    },
     prompt:'Käännyt kolmion takaa vasemmalle maantielle. Vasemmalta tuleva auto on juuri ohittanut liittymän. Mikä tarkistus vielä tarvitaan?',
     choices:[
       'Seuraan vain poistuvan auton takavaloja.',
@@ -339,6 +622,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...right, id:'maantie-vilkku-maantiella', section:'4 ja 24 §',
+    translations:{
+      sv:{prompt:'En bil på landsvägen blinkar höger. Du väntar på sidovägen vid ett väjningspliktsmärke. Vilken observation avgör om du kan köra?',
+        choices:['Blinkern har blinkat minst två gånger.', 'Bilens rörelse och de andra trafikanternas lägen visar att luckan är säker.', 'Föraren har sett min blinkers.'],
+        explanation:'Tecknet kan ha lämnats på eller gälla en senare sväng. Kontrollera bilens faktiska färdväg och eventuell trafik bakom den.', driveGoal:rightGoal.sv},
+      en:{prompt:'An approaching car on the main road is signalling right. You are waiting at a give-way sign on the side road. Which observation determines whether you can go?',
+        choices:['The indicator has flashed at least twice.', 'The car’s movement and the positions of other road users show the gap is safe.', 'The driver has seen my indicator.'],
+        explanation:'The indicator may have been left on or may refer to a later turn. Check the car’s actual path and any traffic following it.', driveGoal:rightGoal.en},
+    },
     prompt:'Maantiellä lähestyvä auto vilkuttaa oikealle. Odotat kolmion takana sivutiellä. Mikä havainto ratkaisee, voitko lähteä?',
     choices:[
       'Vilkku on välähtänyt vähintään kaksi kertaa.',
@@ -349,6 +640,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...left, id:'maantie-kaarteen-leikkaus', section:'21 ja 22 §',
+    translations:{
+      sv:{prompt:'Du svänger vänster från en dubbelriktad sidoväg ut på en vanlig landsväg med ett körfält åt vartdera hållet. Var avslutar du svängen?',
+        choices:['I det närmaste körfältet till vänster om mittlinjen.', 'Till höger om mittlinjen i min nya färdriktning.', 'På mittlinjen tills jag har nått landsvägsfart.'],
+        explanation:'När du svänger korsar du mötande körfält och placerar dig i körfältet för din färdriktning.', driveGoal:leftGoal.sv},
+      en:{prompt:'You turn left from a two-way side road onto an ordinary rural road with one lane each way. Where do you finish the turn?',
+        choices:['In the nearest lane to the left of the centre line.', 'To the right of the centre line in my new direction of travel.', 'On the centre line until I reach rural driving speed.'],
+        explanation:'The turn takes you across the opposing lane and into the lane for your own direction.', driveGoal:leftGoal.en},
+    },
     prompt:'Käännyt kaksisuuntaiselta sivutieltä vasemmalle tavalliselle kaksikaistaiselle maantielle. Mille puolelle maantietä päätät käännöksen?',
     choices:[
       'Lähimmälle kaistalle keskiviivan vasemmalle puolelle.',
@@ -359,78 +658,182 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...phone, id:'huomio-handsfree', section:'98 §',
+    translations:{
+      sv:{prompt:'Du talar i handsfree. Samtalet kräver så mycket uppmärksamhet att du missar en vägvisare. Hur fortsätter du?',
+        choices:['Jag fortsätter samtalet eftersom båda händerna är fria.', 'Jag kommer överens om att ringa senare och koncentrerar mig på körningen.', 'Jag tar telefonen i handen för att höra bättre.'],
+        explanation:'Även innehållet i ett samtal kan dra uppmärksamheten från trafiken. Handsfree tar inte bort den risken.', driveGoal:phoneGoal.sv},
+      en:{prompt:'You are on a hands-free call. The conversation is so demanding that you miss a direction sign. How do you continue?',
+        choices:['I stay on the call because both hands are free.', 'I arrange to call back and concentrate on driving.', 'I pick up the phone to hear better.'],
+        explanation:'The conversation itself can draw your attention away from traffic. A hands-free device does not remove that distraction.', driveGoal:phoneGoal.en},
+    },
     prompt:'Puhut handsfree-puhelua. Huomaat, että seuraat vaativaa keskustelua niin tiiviisti, että liittymän opaste meni ohi. Miten jatkat?',
     choices:['Jään puheluun, koska molemmat käteni ovat vapaina.','Sovitaan uusi soittoaika ja keskityn ajamiseen.','Siirrän puhelimen käteen kuullakseni paremmin.'],
     correct:1, explanation:'Myös keskustelun sisältö voi viedä ajatukset liikenteestä. Kädet vapauttava laite ei poista tätä haittaa.',
   },
   {
     kind:'text', ...phone, id:'huomio-ilmoitukset', section:'3 ja 98 §',
+    translations:{
+      sv:{prompt:'Du väntar flera gruppmeddelanden under körningen. Hur kan du förbereda dig så att du inte frestas att titta på skärmen vid varje meddelande?',
+        choices:['Jag tystar aviseringarna och lägger undan telefonen innan jag kör.', 'Jag förstorar texten så att jag kan läsa aviseringarna på avstånd.', 'Jag har telefonen i knät så att jag slipper leta efter den.'],
+        explanation:'När aviseringarna inte kräver uppmärksamhet kan du följa vägen utan avbrott. Läs meddelandena när du har parkerat säkert.', driveGoal:phoneGoal.sv},
+      en:{prompt:'You expect several group messages during the drive. Which preparation reduces the temptation to check each notification?',
+        choices:['I silence notifications and put the phone away before setting off.', 'I enlarge the notification text so I can read it from farther away.', 'I keep the phone in my lap so I do not have to look for it.'],
+        explanation:'With notifications out of the way you can watch the road uninterrupted. Read the messages once safely parked.', driveGoal:phoneGoal.en},
+    },
     prompt:'Odotat ajomatkan aikana useita ryhmäviestejä. Mikä valmistelu vähentää houkutusta tarkistaa näyttö jokaisen viestin kohdalla?',
     choices:['Asetan ilmoitukset äänettömiksi ja puhelimen sivuun ennen lähtöä.','Suurennan ilmoitusten tekstiä, jotta luen ne kauempaa.','Pidän puhelinta sylissä, jotta sitä ei tarvitse etsiä.'],
     correct:0, explanation:'Kun ilmoitukset eivät vaadi huomiota, voit seurata tietä keskeytyksettä. Varaa viestien lukemiseen aika turvallisen pysäköinnin jälkeen.',
   },
   {
     kind:'text', ...phone, id:'huomio-kaksi-sekuntia', section:'5 ja 98 §',
+    translations:{
+      sv:{prompt:'Bilen håller 72 km/h, alltså 20 meter per sekund. Hur långt färdas den om du tittar på ett meddelande i två sekunder?',
+        choices:['Cirka 10 meter.', 'Cirka 20 meter.', 'Cirka 40 meter.'],
+        explanation:'På två sekunder färdas bilen 2 × 20 meter, alltså 40 meter. Under tiden kan bilen framför börja bromsa utan att du ser när det händer.', driveGoal:phoneGoal.sv},
+      en:{prompt:'The car is travelling steadily at 72 km/h, or 20 metres per second. How far does it travel during a two-second glance at a message?',
+        choices:['About 10 metres.', 'About 20 metres.', 'About 40 metres.'],
+        explanation:'In two seconds the car travels 2 × 20 metres, or 40 metres. The driver ahead could start braking without you seeing the start of it.', driveGoal:phoneGoal.en},
+    },
     prompt:'Auto kulkee tasaisesti 72 km/h eli 20 metriä sekunnissa. Kuinka pitkän matkan auto etenee, jos katsot viestiä kahden sekunnin ajan?',
     choices:['Noin 10 metriä.','Noin 20 metriä.','Noin 40 metriä.'],
     correct:2, explanation:'Kahdessa sekunnissa auto etenee 2 × 20 eli 40 metriä. Tänä aikana edellä ajava voi aloittaa jarrutuksen ilman, että näet sen alkua.',
   },
   {
     kind:'text', ...phone, id:'huomio-reitti', section:'5 ja 98 §',
+    translations:{
+      sv:{prompt:'Telefonens röstvägledning kommer för sent och du passerar avfarten. Hur rättar du till rutten säkert?',
+        choices:['Jag bromsar till stopp i körfältet och matar in adressen igen.', 'Jag fortsätter i mitt körfält och låter navigatorn räkna om rutten. Vid behov parkerar jag för att ändra inställningarna.', 'Jag backar till avfarten om spegeln är tom.'],
+        explanation:'En ny säker rutt ger dig tid att följa trafiken. Att ändra kartan eller adressen kan vänta tills du är parkerad.', driveGoal:phoneGoal.sv},
+      en:{prompt:'Your phone gives a spoken direction too late and you miss the exit. How do you correct the route safely?',
+        choices:['I brake to a stop in the lane and enter the address again.', 'I continue in my lane and let navigation recalculate. I park if I need to adjust it.', 'I reverse to the exit if the mirror is clear.'],
+        explanation:'Taking the next safe route leaves time to watch traffic. Editing a map or address can wait until you are parked.', driveGoal:phoneGoal.en},
+    },
     prompt:'Puhelimen ajo-ohje kuuluu liian myöhään ja liittymä jää taakse. Miten saat reitin korjattua turvallisesti?',
     choices:['Jarrutan ajokaistalle ja syötän osoitteen uudelleen.','Jatkan ajokaistallani ja annan opastuksen laskea reitin uudelleen. Tarvittaessa pysäköin säätöä varten.','Peruutan ohi ajamaani liittymään, jos peilissä ei näy autoa.'],
     correct:1, explanation:'Seuraava turvallinen reitti antaa aikaa havainnoida. Kartan tai osoitteen muokkaus voi odottaa paikkaan, jossa sen voi tehdä pysäköitynä.',
   },
   {
     kind:'text', ...passenger, id:'huomio-pudonnut', section:'3 ja 5 §',
+    translations:{
+      sv:{prompt:'Passagerarens glasögon faller ner vid passagerarens fötter. Passageraren ber dig titta efter dem. Du följer efter en bil. Vad svarar du?',
+        choices:['Jag ber passageraren leta själv eller vänta tills vi kan stanna säkert.', 'Jag tittar ner när bilen framför just har accelererat.', 'Jag böjer mig ner och låter passageraren hålla uppsikt över vägen.'],
+        explanation:'När du tittar ner försvinner bilen framför ur sikte. Du måste kunna följa trafiken även när passageraren behöver hjälp.', driveGoal:passengerGoal.sv},
+      en:{prompt:'Your passenger’s glasses fall into their footwell. They ask you to look where they landed. You are following another car. How do you respond?',
+        choices:['I ask them to look themselves or wait until we can stop safely.', 'I look down as soon as the car ahead accelerates.', 'I bend down to search and let the passenger watch the road.'],
+        explanation:'Looking down takes the vehicle ahead out of view. You still need to monitor traffic when a passenger needs help.', driveGoal:passengerGoal.en},
+    },
     prompt:'Matkustajan silmälasit putoavat hänen jalkatilaansa. Hän pyytää sinua katsomaan, mihin ne menivät. Edelläsi kulkee auto. Miten vastaat?',
     choices:['Pyydän häntä etsimään lasit itse tai odottamaan turvallista pysähdystä.','Katson alas, kun edellä ajava on juuri kiihdyttänyt.','Kumarrun etsimään laseja ja annan matkustajan seurata tietä.'],
     correct:0, explanation:'Alas katsominen vie edellä ajavan pois näkyvistä. Kuljettajan on pystyttävä seuraamaan liikennettä myös matkustajan tarvitessa apua.',
   },
   {
     kind:'text', ...passenger, id:'huomio-opastus', section:'3 ja 4 §',
+    translations:{
+      sv:{prompt:'Du närmar dig en obekant korsning. Passageraren har hittat rätt rutt på kartan. Vilken hjälp stöder din körning bäst?',
+        choices:['Passageraren håller kartan framför ratten.', 'Passageraren pekar ut svängen först när ni är framme vid den.', 'Passageraren säger gatans namn och svängriktningen högt i god tid.'],
+        explanation:'En kort anvisning i god tid ger dig tid att kontrollera trafiken, placera bilen och ge tecken med blicken på vägen.', driveGoal:passengerGoal.sv},
+      en:{prompt:'You are approaching an unfamiliar junction. Your passenger has found the route on the map. Which help best supports your driving?',
+        choices:['They hold the map in front of the steering wheel.', 'They point out the turn only when you reach it.', 'They tell me the street name and turn direction aloud in good time.'],
+        explanation:'A brief early instruction leaves time to check traffic, position the car and signal with your eyes on the road.', driveGoal:passengerGoal.en},
+    },
     prompt:'Vieras liittymä lähestyy. Matkustaja löysi kartasta oikean reitin. Millainen apu tukee ajamistasi parhaiten?',
     choices:['Hän pitää karttaa ohjauspyörän edessä.','Hän näyttää sopivan kääntymiskohdan vasta sen kohdalla.','Hän kertoo ajoissa kadun nimen ja kääntymissuunnan ääneen.'],
     correct:2, explanation:'Ajoissa annettu lyhyt ohje jättää sinulle aikaa tarkistaa liikenteen, ryhmittyä ja näyttää vilkkua katse tiessä.',
   },
   {
     kind:'text', ...passenger, id:'huomio-keskustelu', section:'3 ja 4 §',
+    translations:{
+      sv:{prompt:'Passageraren väntar på svaret på en svår fråga precis när du kommer till en livlig korsning. När svarar du?',
+        choices:['Jag svarar genast och följer bara bilen framför.', 'Jag ber passageraren vänta och fortsätter samtalet när trafiksituationen tillåter det.', 'Jag låter passageraren avgöra när jag kan köra in i korsningen.'],
+        explanation:'Ett krävande samtal kan dra tankarna från trafiken även när du tittar framåt. Ägna uppmärksamheten åt att bedöma korsningen.', driveGoal:passengerGoal.sv},
+      en:{prompt:'Your passenger expects an answer to a difficult question just as you reach a busy junction. When do you answer?',
+        choices:['I answer immediately and just watch the vehicle ahead.', 'I ask them to wait and resume the conversation when traffic permits.', 'I let my passenger decide when I can enter the junction.'],
+        explanation:'A demanding conversation can occupy your attention even when you look ahead. Use that attention to assess the junction.', driveGoal:passengerGoal.en},
+    },
     prompt:'Matkustaja odottaa vastausta vaikeaan kysymykseen juuri, kun saavut vilkkaaseen risteykseen. Miten ajoitat vastauksesi?',
     choices:['Vastaan heti ja seuraan vain edellä ajavan liikkeitä.','Pyydän odottamaan ja jatkan keskustelua, kun ajotilanne sen sallii.','Annan matkustajan päättää puolestani, milloin voin ajaa risteykseen.'],
     correct:1, explanation:'Vaativa keskustelu vie ajatuksia liikenteestä, vaikka katsoisit eteen. Käytä risteyksessä huomiosi liikenteen arviointiin.',
   },
   {
     kind:'text', ...passenger, id:'huomio-katseen-paluu', section:'4 ja 20 §',
+    translations:{
+      sv:{prompt:'Efter en kort blick åt sidan tittar du åter på bilen framför. Från början var avståndet stort. Vad kontrollerar du på nytt?',
+        choices:['Bilens aktuella hastighet och avståndet som är kvar.', 'Bara att min egen blinkers är avstängd.', 'Bara hastighetsgränsen eftersom säkerhetsavståndet är detsamma oavsett var jag tittar.'],
+        explanation:'Den förra observationen gällde en tidigare tidpunkt. Om bilen framför har saktat in kan avståndet ha krympt.', driveGoal:passengerGoal.sv},
+      en:{prompt:'After a brief glance sideways, you look back at the car ahead. The gap was initially long. What do you check again?',
+        choices:['Its current speed and the gap remaining.', 'Only whether my own indicator is off.', 'Only the speed limit because the following distance is unaffected by where I look.'],
+        explanation:'Your earlier observation is out of date. If the vehicle ahead slowed, the available gap may have shrunk.', driveGoal:passengerGoal.en},
+    },
     prompt:'Palaat hetkellisen sivulle katsomisen jälkeen seuraamaan edellä ajavaa. Väli oli ensin pitkä. Minkä asian tarkistat uudestaan?',
     choices:['Edellä ajavan nykyisen nopeuden ja jäljellä olevan välin.','Ainoastaan sen, onko oma suuntamerkkini pois päältä.','Vain nopeusrajoituksen, koska turvaväli säilyy katseen suunnasta riippumatta.'],
     correct:0, explanation:'Aiempi havainto kuvaa aiempaa hetkeä. Jos edellä ajava ehti hidastaa, käytettävissä oleva väli on voinut lyhentyä.',
   },
   {
     kind:'text', ...fatigue, id:'huomio-lahtovireys', section:'17 §',
+    translations:{
+      sv:{prompt:'Du har sovit väldigt lite och ögonen faller ihop redan före avfärden. Resan skulle bara ta tio minuter. Hur ordnar du den?',
+        choices:['Jag kör om jag före start väljer en bekant rutt.', 'Jag kör den korta sträckan utan paus så att jag inte hinner bli tröttare.', 'Jag skjuter upp avfärden eller ordnar skjuts med en förare som är i skick att köra.'],
+        explanation:'Också en kort resa kräver att du är i skick att köra. Ordna transporten innan du ger dig av när du redan vet att du är för trött.', driveGoal:fatigueGoal.sv},
+      en:{prompt:'You have had very little sleep and your eyes are closing before you even set off. The trip would take just ten minutes. How do you arrange it?',
+        choices:['I drive if I choose a familiar route beforehand.', 'I drive the short trip without stopping so fatigue has no time to increase.', 'I postpone the trip or arrange a lift with a fit driver.'],
+        explanation:'Even a short trip requires fitness to drive. Arrange transport before setting out when you already know you are too tired.', driveGoal:fatigueGoal.en},
+    },
     prompt:'Olet nukkunut hyvin vähän ja silmäsi painuvat kiinni jo ennen lähtöä. Matkaa olisi vain kymmenen minuuttia. Miten järjestät matkan?',
     choices:['Ajan, jos valitsen valmiiksi tutun reitin.','Ajan lyhyen matkan pysähtymättä, jotta väsymys ei ehdi lisääntyä.','Siirrän lähtöä tai järjestän kyydin ajokuntoisen kuljettajan kanssa.'],
     correct:2, explanation:'Lyhytkin matka edellyttää riittävää ajokuntoa. Ratkaise kuljetus ennen liikkeellelähtöä, kun tiedät jo olevasi liian väsynyt ajamaan.',
   },
   {
     kind:'text', ...fatigue, id:'huomio-vireysvahti', section:'17 §',
+    translations:{
+      sv:{prompt:'Bilen övervakar förarens vakenhet. Du får ingen varning trots att du märker att du nickar till. Vad grundar du beslutet att avbryta körningen på?',
+        choices:['Mina egna symtom. Jag tar mig till en säker plats och avbryter körningen.', 'Jag väntar på bilens första varning.', 'Jag väntar på att passageraren ser bilen passera mittlinjen.'],
+        explanation:'Det är föraren som ansvarar för sin körförmåga. Systemet kanske inte upptäcker tröttheten i tid.', driveGoal:fatigueGoal.sv},
+      en:{prompt:'Your car monitors driver alertness. It has given no warning even though you notice yourself nodding off. What do you base the decision to stop driving on?',
+        choices:['My own symptoms. I reach a safe place and stop driving.', 'I wait for the car’s first warning.', 'I wait for a passenger to see the car cross the centre line.'],
+        explanation:'The driver is responsible for being fit to drive. The system may not detect fatigue in time.', driveGoal:fatigueGoal.en},
+    },
     prompt:'Autossa on kuljettajan vireystilan valvonta. Et saa varoitusta, vaikka huomaat itse torkahtelevasi. Mihin perustat päätöksen keskeyttää ajo?',
     choices:['Omiin oireisiini. Siirryn turvalliseen paikkaan ja keskeytän ajon.','Vasta auton antamaan ensimmäiseen varoitukseen.','Siihen, havaitseeko matkustaja auton ylittäneen keskiviivan.'],
     correct:0, explanation:'Kuljettaja vastaa ajokunnostaan. Järjestelmä ei välttämättä havaitse väsymystä ajoissa.',
   },
   {
     kind:'text', ...fatigue, id:'huomio-tauon-jalkeen', section:'17 §',
+    translations:{
+      sv:{prompt:'Du har parkerat och tagit en paus men har fortfarande svårt att hålla ögonen öppna. När börjar du köra igen?',
+        choices:['Så fort tiden jag ställt in för pausen har gått ut.', 'Först när jag är pigg. Annars fortsätter jag vila eller ordnar en annan förare.', 'Så fort det finns en lucka i trafiken vid rastplatsens utfart.'],
+        explanation:'Pausens längd visar inte i sig att du är i skick att köra. Bedöm din vakenhet innan du återvänder till vägen.', driveGoal:fatigueGoal.sv},
+      en:{prompt:'You have parked and taken a break, but are still struggling to keep your eyes open. When do you drive again?',
+        choices:['As soon as the break timer runs out.', 'Only when alert. Otherwise I keep resting or arrange another driver.', 'As soon as a gap opens at the rest-area exit.'],
+        explanation:'The length of a stop alone does not establish fitness to drive. Assess your alertness before returning to the road.', driveGoal:fatigueGoal.en},
+    },
     prompt:'Olet pysäköinyt ja pitänyt tauon, mutta silmiesi auki pitäminen on edelleen vaikeaa. Milloin lähdet taas ajamaan?',
     choices:['Heti ajastimeen asetetun tauon päätyttyä.','Vasta virkeänä. Muuten jatkan lepoa tai järjestän toisen kuljettajan.','Heti kun levähdyspaikan liittymässä on vapaa väli.'],
     correct:1, explanation:'Pelkkä pysähdyksen kesto ei osoita ajokuntoa. Arvioi oma vireytesi ennen kuin palaat tielle.',
   },
   {
     kind:'text', ...fatigue, id:'huomio-yoajo', section:'4 ja 17 §',
+    translations:{
+      sv:{prompt:'Du planerar en lång hemresa efter arbetsdagen. Körningen skulle infalla när du vanligtvis sover. Vilken plan minskar risken för trötthet redan på förhand?',
+        choices:['Jag kör hela sträckan i ett svep innan jag hinner bli trött.', 'Jag väljer en väg där den höga hastighetsgränsen håller mig pigg.', 'Jag ser till att få tillräckligt med sömn, flyttar avresetiden och planerar rastplatser.'],
+        explanation:'Räkna med både tiden du har varit vaken och tiden på dygnet. Planera också så att du kan avbryta resan vid behov.', driveGoal:fatigueGoal.sv},
+      en:{prompt:'You plan a long return journey after work. You would be driving at a time when you normally sleep. Which plan reduces fatigue risk in advance?',
+        choices:['I drive the whole way in one go before I have time to get tired.', 'I choose a road with a high speed limit to keep me alert.', 'I arrange enough sleep before driving, change the departure time and plan rest stops.'],
+        explanation:'Take both time awake and time of day into account. Allow enough flexibility to stop the trip if needed.', driveGoal:fatigueGoal.en},
+    },
     prompt:'Suunnittelet pitkää paluumatkaa työpäivän jälkeen. Ajo osuisi aikaan, jolloin tavallisesti nukut. Mikä suunnitelma vähentää väsymysriskiä jo etukäteen?',
     choices:['Ajan koko matkan yhdellä kertaa ennen kuin ehdin väsyä.','Valitsen tien, jonka korkea nopeusrajoitus pitää mielen virkeänä.','Järjestän riittävästi unta ennen ajoa, siirrän lähtöaikaa ja suunnittelen taukopaikat.'],
     correct:2, explanation:'Ota matkan suunnittelussa huomioon sekä valvominen että vuorokaudenaika. Aikatauluun tarvitaan myös mahdollisuus keskeyttää ajo.',
   },
   {
     kind:'text', ...phone, id:'maantie-puhelin-teline', section:'98 §',
+    translations:{
+      sv:{prompt:'Telefonen sitter i en hållare och används för navigering. En ändring av rutten skulle kräva att du tittar bort från vägen länge. Vad gör du?',
+        choices:['Jag väntar med ändringen tills jag har stannat på en säker plats.', 'Jag ändrar under körning eftersom telefonen sitter i hållaren.', 'Jag kör tätt bakom bilen framför och följer skärmen.'],
+        explanation:'Även en fast monterad enhet kan störa körningen. Du kan ändra rutten när du har stannat på en lämplig plats.', driveGoal:phoneGoal.sv},
+      en:{prompt:'Your navigation phone is in a holder. Editing the route would mean looking away from the road for a long time. What do you do?',
+        choices:['I leave the change until I have stopped in a safe place.', 'I make the change while driving because the phone is mounted.', 'I drive close behind the car ahead and watch the screen.'],
+        explanation:'A mounted device can still impair driving. Change the route at a suitable stopping place.', driveGoal:phoneGoal.en},
+    },
     prompt:'Navigaattorina toimiva puhelin on telineessä. Reitin muokkaaminen vaatisi katseen siirtämistä pitkäksi aikaa pois tiestä. Mitä teet?',
     choices:[
       'Siirrän muokkauksen turvalliseen pysähdykseen.',
@@ -441,6 +844,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...phone, id:'maantie-viestin-lukeminen', section:'98 §',
+    translations:{
+      sv:{prompt:'Den som skickade meddelandet vill bara ha din ankomsttid bekräftad. Bilen är i rörelse på landsvägen. När läser du meddelandet på den handhållna telefonen?',
+        choices:['Så fort mittlinjen blir streckad.', 'När jag har sänkt farten med tio kilometer i timmen.', 'När jag har parkerat på en säker plats.'],
+        explanation:'Även ett kort svar skulle innebära att du håller telefonen i handen under körningen och tar uppmärksamhet från trafiken.', driveGoal:phoneGoal.sv},
+      en:{prompt:'The sender only wants confirmation of your arrival time. Your car is moving on a rural road. When do you read the message on your handheld phone?',
+        choices:['As soon as the centre line becomes broken.', 'When I have reduced my speed by ten kilometres per hour.', 'Once I have parked in a safe place.'],
+        explanation:'Even a quick response would involve holding the phone while driving and take attention away from traffic.', driveGoal:phoneGoal.en},
+    },
     prompt:'Viestin lähettäjä pyytää vain kuittaamaan saapumisajan. Auto liikkuu maantiellä. Milloin luet kädessä pidettävän puhelimen viestin?',
     choices:[
       'Heti kun tien keskiviiva muuttuu katkoviivaksi.',
@@ -451,6 +862,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...fatigue, id:'maantie-uni-oireet', section:'17 §',
+    translations:{
+      sv:{prompt:'På landsvägen märker du att ögonen faller ihop och att du upprepade gånger behöver korrigera för att hålla dig i körfältet. Vad gör du?',
+        choices:['Jag höjer farten för att förkorta körtiden.', 'Jag följer en lastbil på nära håll för att hålla samma linje.', 'Jag avbryter körningen på första säkra plats och vilar.'],
+        explanation:'Trötthet kan göra dig oförmögen att köra. Välj rastplats i tid medan du fortfarande kan parkera säkert.', driveGoal:fatigueGoal.sv},
+      en:{prompt:'On a rural road your eyes start to close and you have to make repeated corrections to stay in lane. What do you do?',
+        choices:['I increase speed to shorten the driving time.', 'I follow a lorry closely to stay on its path.', 'I stop driving at the first safe place and rest.'],
+        explanation:'Fatigue can leave you unfit to drive. Choose a stopping place early, while you can still park safely.', driveGoal:fatigueGoal.en},
+    },
     prompt:'Huomaat maantiellä, että silmät painuvat kiinni ja kaistalla pysyminen vaatii toistuvia korjauksia. Miten toimit?',
     choices:[
       'Nostan nopeutta, jotta ajoaika lyhenee.',
@@ -461,6 +880,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...passenger, id:'maantie-matkustajan-naytto', section:'3 ja 5 §',
+    translations:{
+      sv:{prompt:'Passageraren räcker dig ett kort att läsa medan du följer en långsammare bil. Hur svarar du?',
+        choices:['Jag läser genast eftersom kortet inte är en telefon.', 'Jag ber passageraren berätta vad det står eller visa kortet under pausen.', 'Jag minskar avståndet till bilen framför och läser snabbt.'],
+        explanation:'Även papper tar blicken från vägen. Håll uppsikt över bilens rörelser och bromsljus framför dig.', driveGoal:passengerGoal.sv},
+      en:{prompt:'Your passenger offers you a card to read while you follow a slower car. How do you respond?',
+        choices:['I read it at once because it is not a phone.', 'I ask them to tell me what it says or show it to me during a break.', 'I reduce the following distance and read it quickly.'],
+        explanation:'Paper also takes your eyes off the road. Keep the vehicle ahead and its brake lights in view.', driveGoal:passengerGoal.en},
+    },
     prompt:'Matkustaja ojentaa sinulle luettavaksi kortin samalla, kun ajat hitaamman auton perässä. Miten vastaat?',
     choices:[
       'Luen kortin heti, koska se ei ole puhelin.',
@@ -471,6 +898,14 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   },
   {
     kind:'text', ...summer, id:'maantie-nopeustuntuma', section:'5 § ja liite 3.3, C32',
+    translations:{
+      sv:{prompt:'Efter en lång motorvägssträcka känns farten på avfartsrampen redan mycket låg. Hur kontrollerar du vilken fart som är lämplig före en allt snävare kurva?',
+        choices:['Jag jämför mätaren med gränsen och anpassar farten också till kurvan och väggreppet.', 'Jag uppskattar farten enbart efter motorljudet.', 'Jag håller samma fart som bilen bakom så att avståndet inte minskar.'],
+        explanation:'Fartupplevelsen kan förändras efter lång körning i hög hastighet. Mätaren visar den verkliga farten och kurvan kan kräva lägre fart än gränsen.', driveGoal:summerGoal.sv},
+      en:{prompt:'After a long motorway stretch, your speed on the exit ramp already feels very low. How do you check what speed is suitable before a tightening bend?',
+        choices:['I compare the speedometer with the limit and adapt to the bend and grip as well.', 'I judge speed only by the sound of the engine.', 'I maintain the speed of the vehicle behind to keep the gap from shrinking.'],
+        explanation:'Your sense of speed can change after a long fast stretch. The speedometer shows your actual speed, and the bend may require a speed below the limit.', driveGoal:summerGoal.en},
+    },
     prompt:'Pitkän moottoritieosuuden jälkeen rampilla tuntuu siltä, että vauhti on jo hyvin pieni. Miten tarkistat sopivan nopeuden ennen kiristyvää kaarretta?',
     choices:[
       'Vertaan mittarilukemaa rajoitukseen ja sovitan nopeuden myös kaarteeseen ja pitoon.',
