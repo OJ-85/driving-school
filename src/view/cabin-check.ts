@@ -4,6 +4,8 @@ import {technicalChecks} from '../content/technical-checks'
 import {inspectionReading} from '../sim/technical-inspection'
 import type { Cabin } from '../sim/practice'
 import type { CabinAction } from '../sim/vehicle'
+import { cabinLabels } from '../content/cockpit-language'
+import type { LessonLanguage } from '../content/lesson-translations'
 
 import type { KeyLabel } from '../controls/bindings'
 
@@ -83,9 +85,19 @@ export function createCabinCheck(key: KeyLabel) {
     },
     next: () => queue.shift(),
     clear: () => { queue.length = 0 },
-    render(cabin: Cabin | undefined, readOnly: boolean) {
+    render(cabin: Cabin | undefined, readOnly: boolean, language: LessonLanguage = 'fi') {
       panel.hidden = !cabin
       if (!cabin) return
+      const copy = cabinLabels[language]
+      if (panel.lang !== language) {
+        panel.lang = language
+        panel.querySelector('legend')!.textContent = copy.title
+        document.getElementById('seat-label')!.textContent = copy.seat
+        for (const seat of ['seat-low','seat-middle','seat-high'] as const) {
+          panel.querySelector(`[data-cabin="${seat}"]`)!.textContent = copy[seat]
+        }
+        finish.textContent = copy.finish
+      }
       panel.disabled = readOnly
       renderTechnical(cabin.technical,readOnly)
       for (const button of buttons) {
@@ -94,12 +106,12 @@ export function createCabinCheck(key: KeyLabel) {
         if (action === 'finish') { button.hidden = readOnly; continue }
         const checked = action === 'door' ? cabin.door : action === 'belt' ? cabin.belt : action === cabin.seat
         button.setAttribute('aria-pressed', String(checked))
-        if (action === 'door') button.textContent = checked ? 'Ovi suljettu' : 'Sulje ovi'
-        if (action === 'belt') button.textContent = checked ? 'Vyö kiinnitetty' : 'Kiinnitä vyö'
+        if (action === 'door') button.textContent = checked ? copy.closed : copy.door
+        if (action === 'belt') button.textContent = checked ? copy.fastened : copy.belt
       }
-      const pending = [['mirror-left', `vasen (${key('mirror-left')})`], ['mirror-center', `keskimmäinen (${key('mirror-center')})`], ['mirror-right', `oikea (${key('mirror-right')})`]]
-        .filter(([id]) => !cabin.mirrors.includes(id)).map(([, label]) => label)
-      status.textContent = pending.length ? 'Tarkistettavat peilit · ' + pending.join(', ') : 'Kaikki kolme peiliä tarkistettu.'
+      const pending = (['mirror-left','mirror-center','mirror-right'] as const)
+        .filter(id => !cabin.mirrors.includes(id)).map(id => copy[id] + ' (' + key(id, language) + ')')
+      status.textContent = pending.length ? copy.pending + ' · ' + pending.join(', ') : copy.complete
     },
   }
 }

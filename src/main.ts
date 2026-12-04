@@ -26,7 +26,8 @@ import { nightLesson } from './view/exercises'
 import { schoolZone } from './sim/school-zone'
 import { advanceSession, authoredRecording, exampleConflict, hasAdjustableTraffic, needsCollisionEngine, newRecording, retryBeforeEvent, startRecording, startSession, type Recording, type Session } from './sim/replay'
 import { densityNames, isTrafficDensity } from './sim/junction-flow'
-import { course, steeringGuide, steeringTarget, type PracticeState } from './sim/practice'
+import { handlingCue, rejectedGearCue } from './view/handling-cues'
+import { course, type PracticeState } from './sim/practice'
 import { createDistractionPanel } from './view/distraction'
 import { discClockTime } from './sim/parking'
 import { assistActivity } from './sim/driver-assists'
@@ -274,7 +275,7 @@ function show(next: Mode, preloadPhysics = true) {
   media.resetSample()
   if (next === 'drive' && media.value.volume && (media.value.driving || media.value.navigation || media.value.indicators || (!exam && media.value.instructor))) sound.activate()
   mode = next
-  renderInstructor(next === 'drive' && !exam ? state : undefined, path.lessonNumber)
+  renderInstructor(next === 'drive' && !exam ? state : undefined, path.lessonNumber, handlingLanguage(state))
   keys.clear()
   pendingParkingBrake = undefined
   hornPointer = undefined
@@ -722,6 +723,12 @@ document.addEventListener('visibilitychange', () => {
 })
 new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canvas')!)
 
+function handlingLanguage(s: Session) {
+  if (s.world !== 'course' || archived || exam || theory.active || clips.active) return 'fi'
+  const variant = drills[s.variant]
+  return 'lesson' in variant && path.taskId === variant.id ? path.language : 'fi'
+}
+
 function practiceCue(s: PracticeState) {
   if (s.manual) {
     if (!s.manual.running) return `Moottori sammui. Pysäytä auto, paina kytkin pohjaan (${controls.label('clutchDown')}), valitse vapaa ja käynnistä moottori (${controls.label('restart')}).`
@@ -763,28 +770,11 @@ function practiceCue(s: PracticeState) {
   }
   if(s.exit) return drills.exit.brief
   if (s.cabin.technical) return 'Valmistele ohjaamo ja tee tekninen tarkastus ennen lähtöä.'
-  if (s.drill === 'inspection') return 'Säädä istuin ensin sopivalle korkeudelle. Tarkista peilit istuimen säädön jälkeen.'
-  if (s.phase === 'forward' && s.gear !== 'D') return `Pidä jarru pohjassa (${controls.label('brake')}) ja valitse D (${controls.label('drive')}).`
-  if (s.drill === 'steering') {
-    const target = steeringTarget(s)
-    const steer = steeringGuide(s)
-    const direction = steer < 0 ? `Ohjaa vasemmalle (${controls.label('steerLeft')}).` : steer > 0 ? `Ohjaa oikealle (${controls.label('steerRight')}).` : 'Vapauta ohjaus.'
-    const goal = s.gatesPassed < course.steeringGates.length ? (s.gatesPassed + 1) + '. portille' : 'Pysähdy suorassa keltaiseen ruutuun. Ruudun keskelle'
-    return direction + ' ' + goal + ' ' + Math.round(Math.hypot(s.x - target.x, s.z - target.z)) + ' m.'
-  }
-  if (s.drill === 'reverse' && s.eventTick === null && !(s.sawMirror && s.sawShoulder)) {
-    return s.sawMirror ? `Tarkista tila olan yli (${controls.label('shoulder-left')} tai ${controls.label('shoulder-right')}) ennen peruutusta.` : `Tarkista takana oleva tila peilistä (${controls.label('mirror-left')}, ${controls.label('mirror-center')} tai ${controls.label('mirror-right')}) ennen peruutusta.`
-  }
-  if (s.phase === 'reverse' && s.reverseEntry) return `Pysähdy siniseen ruutuun ja valitse jarru pohjassa P (${controls.label('park')}).`
-  if (s.phase === 'reverse' && s.gear !== 'R') return `Pidä jarru pohjassa (${controls.label('brake')}) ja valitse R (${controls.label('reverse')}). Tarkista tila takana.`
-  const forward = s.phase === 'forward'
-  const target = forward ? course.stopBay : course.reverseBay
-  const metres = Math.round(Math.hypot(s.x - target.x, s.z - target.z))
-  return (forward ? 'Pysähdy kokonaan keltaiseen ruutuun.' : 'Peruuta kokonaan siniseen ruutuun.') + ' Ruudun keskelle ' + metres + ' m.'
+  return handlingCue(s, handlingLanguage(s), controls.label)
 }
 function drivingCue(s: Session) {
   if (s.tick < rejectedGearUntil && s.world === 'course' && s.manual) return 'Paina kytkin pohjaan ja valitse ykkönen tai vapaa.'
-  if (s.tick < rejectedGearUntil) return 'Pysäytä auto kokonaan ja valitse vaihde uudelleen jarru pohjassa.'
+  if (s.tick < rejectedGearUntil) return rejectedGearCue(handlingLanguage(s))
   if (s.world === 'night-road' && s.animal) {
     if (s.spottedTick === null) return nightControls(true)
     const name = animalNames[s.animal.species]
@@ -907,7 +897,7 @@ function instruments(frame: Session) {
   attentionPanel.render(showAttention && frame.world==='overtaking' ? frame.distraction : undefined,frame.tick,mode==='drive')
   const inspecting = frame.world === 'course' && frame.drill === 'inspection'
   cabinCheck.renderExit(mode==='drive' || mode==='replay'?frame:undefined,mode!=='drive')
-  cabinCheck.render(inspecting && (mode === 'drive' || mode === 'replay') ? frame.cabin : undefined, mode !== 'drive')
+  cabinCheck.render(inspecting && (mode === 'drive' || mode === 'replay') ? frame.cabin : undefined, mode !== 'drive', handlingLanguage(frame))
   const trip = el('trip')
   trip.hidden = frame.world !== 'exam-road' && frame.world !== 'rural-tour'
   if (frame.world === 'exam-road' || frame.world==='rural-tour') trip.textContent = Math.round(frame.distance).toLocaleString('fi') + ' m'
@@ -1051,7 +1041,7 @@ function frame(time: number) {
     if (state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted' || !exam && (state.world !== 'street' || state.traffic.some(a => a.ambulance) || state.turner || state.tram || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) el('description').textContent = drivingCue(state)
     dirty = true
     if (state.outcome === 'driving') {
-      const instructor = exam ? undefined : renderInstructor(state, path.lessonNumber)
+      const instructor = exam ? undefined : renderInstructor(state, path.lessonNumber, handlingLanguage(state))
       liveHorn = sampledHorn ?? liveHorn
       sound.horn(liveHorn)
       sound.drive(state, instructor, !exam || spokenExamDirections)
@@ -1097,12 +1087,12 @@ function frame(time: number) {
     } else if (mode === 'replay') {
       cockpit.hidden = instrument.hidden = review.camera !== 'driver'
       instruments(review.state)
-      if (!developerView?.visible) render(review.state, review.camera, true, review.recording.version, review.head)
+      if (!developerView?.visible) render(review.state, review.camera, true, review.recording.version, review.head, handlingLanguage(review.state))
       developerView?.draw(review.state, review.recording, review.frameAt)
     } else {
       instruments(state)
       if (!developerView?.visible) render(state, mode === 'ready' ? 'overview' : mode === 'result' || mode === 'self-assessment' ? 'above' : 'driver',
-        false, recording.version, recording.inputs.at(-1)?.head)
+        false, recording.version, recording.inputs.at(-1)?.head, handlingLanguage(state))
       developerView?.draw(state, recording)
     }
     dirty = false

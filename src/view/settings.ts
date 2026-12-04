@@ -1,3 +1,4 @@
+import type { LessonLanguage } from '../content/lesson-translations'
 import { preferenceKeys } from '../controls/storage-keys'
 import { actions, actionNames, availableKeys, assignKey, defaultKeys, keyName, readBindings, type Action, type Bindings } from '../controls/bindings'
 
@@ -57,7 +58,7 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
   dialog.addEventListener('close', onClose)
   return {
     action(code: string) { return lookup.get(code) },
-    label(action: Action) { return keyName(bindings[action]) },
+    label(action: Action, language?: LessonLanguage) { return keyName(bindings[action], language) },
     get open() { return dialog.open },
   }
 }

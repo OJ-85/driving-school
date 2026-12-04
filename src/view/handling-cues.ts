@@ -1,0 +1,69 @@
+import type { LessonLanguage } from '../content/lesson-translations'
+import type { KeyLabel } from '../controls/bindings'
+import { course, steeringGuide, steeringTarget, type PracticeState } from '../sim/practice'
+
+const cues = {
+  fi: {
+    inspection: 'Säädä istuin ensin sopivalle korkeudelle. Tarkista peilit istuimen säädön jälkeen.',
+    rejected: 'Pysäytä auto kokonaan ja valitse vaihde uudelleen jarru pohjassa.',
+    gear: (brake:string, gear:string, key:string) => `Pidä jarru pohjassa (${brake}) ja valitse ${gear} (${key}).`,
+    rear: 'Tarkista tila takana.', left: 'Ohjaa vasemmalle', right: 'Ohjaa oikealle', release: 'Vapauta ohjaus.',
+    gate: (n:number, m:number) => `${n}. portille ${m} m.`,
+    straighten: 'Pysähdy suorassa keltaiseen ruutuun.', yellow: 'Pysähdy kokonaan keltaiseen ruutuun.', blue: 'Peruuta kokonaan siniseen ruutuun.',
+    centre: (m:number) => 'Ruudun keskelle ' + m + ' m.',
+    shoulder: (a:string,b:string) => `Tarkista tila olan yli (${a} tai ${b}) ennen peruutusta.`,
+    mirrors: (a:string,b:string,c:string) => `Tarkista takana oleva tila peilistä (${a}, ${b} tai ${c}) ennen peruutusta.`,
+    park: (p:string) => `Pysähdy siniseen ruutuun ja valitse jarru pohjassa P (${p}).`,
+  },
+  sv: {
+    inspection: 'Ställ först in sätet på en lämplig höjd. Kontrollera sedan speglarna.',
+    rejected: 'Stanna bilen helt och håll bromsen nedtryckt när du väljer växel igen.',
+    gear: (brake:string, gear:string, key:string) => `Håll bromsen nedtryckt (${brake}) och välj ${gear} (${key}).`,
+    rear: 'Kontrollera utrymmet bakom bilen.', left: 'Styr åt vänster', right: 'Styr åt höger', release: 'Släpp styrningen.',
+    gate: (n:number, m:number) => `${m} m till port ${n}.`,
+    straighten: 'Stanna med bilen rakt i den gula rutan.', yellow: 'Stanna med hela bilen i den gula rutan.', blue: 'Backa helt in i den blå rutan.',
+    centre: (m:number) => m + ' m till rutans mitt.',
+    shoulder: (a:string,b:string) => `Se över axeln (${a} eller ${b}) innan du backar.`,
+    mirrors: (a:string,b:string,c:string) => `Kontrollera utrymmet bakom bilen i en spegel (${a}, ${b} eller ${c}) innan du backar.`,
+    park: (p:string) => `Stanna i den blå rutan och välj P (${p}) med bromsen nedtryckt.`,
+  },
+  en: {
+    inspection: 'Adjust the seat to a comfortable height first. Then check the mirrors.',
+    rejected: 'Stop the car completely and hold the brake down before selecting the gear again.',
+    gear: (brake:string, gear:string, key:string) => `Hold the brake down (${brake}) and select ${gear} (${key}).`,
+    rear: 'Check the space behind you.', left: 'Steer left', right: 'Steer right', release: 'Release the steering control.',
+    gate: (n:number, m:number) => `${m} m to gate ${n}.`,
+    straighten: 'Straighten up and stop in the yellow bay.', yellow: 'Stop with the whole car inside the yellow bay.', blue: 'Reverse fully into the blue bay.',
+    centre: (m:number) => m + ' m to the centre of the bay.',
+    shoulder: (a:string,b:string) => `Look over your shoulder (${a} or ${b}) before reversing.`,
+    mirrors: (a:string,b:string,c:string) => `Check the space behind you in a mirror (${a}, ${b} or ${c}) before reversing.`,
+    park: (p:string) => `Stop in the blue bay and hold the brake down while selecting P (${p}).`,
+  },
+}
+
+export function rejectedGearCue(language: LessonLanguage) {
+  return cues[language].rejected
+}
+
+export function handlingCue(s: PracticeState, language: LessonLanguage, key: KeyLabel) {
+  const copy = cues[language]
+  if (s.drill === 'inspection') return copy.inspection
+  if (s.phase === 'forward' && s.gear !== 'D') return copy.gear(key('brake', language), 'D', key('drive', language))
+  if (s.drill === 'steering') {
+    const target = steeringTarget(s)
+    const metres = Math.round(Math.hypot(s.x - target.x, s.z - target.z))
+    const steer = steeringGuide(s)
+    const direction = steer < 0 ? copy.left + ' (' + key('steerLeft', language) + ').' : steer > 0 ? copy.right + ' (' + key('steerRight', language) + ').' : copy.release
+    const goal = s.gatesPassed < course.steeringGates.length ? copy.gate(s.gatesPassed + 1, metres) : copy.straighten + ' ' + copy.centre(metres)
+    return direction + ' ' + goal
+  }
+  if (s.drill === 'reverse' && s.eventTick === null) {
+    if (!s.sawMirror) return copy.mirrors(key('mirror-left', language), key('mirror-center', language), key('mirror-right', language))
+    if (!s.sawShoulder) return copy.shoulder(key('shoulder-left', language), key('shoulder-right', language))
+  }
+  if (s.phase === 'reverse' && s.reverseEntry) return copy.park(key('park', language))
+  if (s.phase === 'reverse' && s.gear !== 'R') return copy.gear(key('brake', language), 'R', key('reverse', language)) + ' ' + copy.rear
+  const forward = s.phase === 'forward'
+  const target = forward ? course.stopBay : course.reverseBay
+  return (forward ? copy.yellow : copy.blue) + ' ' + copy.centre(Math.round(Math.hypot(s.x - target.x, s.z - target.z)))
+}

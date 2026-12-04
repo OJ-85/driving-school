@@ -154,6 +154,10 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
       if (mode === 'drive') {
         el('stage').lang = language
         el('stage').textContent = lessonLabel + ' · ' + taskLabel
+        if (current.number <= 4) {
+          el('title').textContent = lessonArea(current, language)
+          el('title').lang = el('description').lang = language
+        }
         primary.textContent = copy.pause
       } else if (mode === 'paused') primary.textContent = copy.resume
       else if (mode === 'replay') primary.textContent = copy.toResults
@@ -200,6 +204,7 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
 
   return {
     openStandalone,
+    get language() { return lesson ? picker.language() : 'fi' as const },
     get lessonNumber() { return lesson?.number },
     get taskId() { return lesson?.tasks[index].id },
     get entryKmh() { return lesson?.tasks[index].entryKmh },

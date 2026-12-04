@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { bodyPoint, type DriveFrame } from '../sim/vehicle'
-import { gazeLabels, type Gaze, type HeadPose } from '../sim/observation'
+import type { Gaze, HeadPose } from '../sim/observation'
+import { cockpitGaze, cabinLabels } from '../content/cockpit-language'
+import type { LessonLanguage } from '../content/lesson-translations'
 
 // Each mirror looks backwards from its own mounting point. Angles face outward
 // from the longitudinal axis. Flip the sampled image once for mirror handedness.
@@ -39,13 +41,20 @@ export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene) {
   }
   return {
     hide,
-    draw(state: DriveFrame, exact: boolean, head?: HeadPose, grade = 0) {
+    draw(state: DriveFrame, exact: boolean, head?: HeadPose, grade = 0, language: LessonLanguage = 'fi') {
+      const labels = cockpitGaze[language]
+      if (layer.lang !== language) {
+        layer.lang = gazeReadout.lang = language
+        layer.setAttribute('aria-label', cabinLabels[language].mirrors)
+        for (const {mount, frame} of mirrors) frame.querySelector('span')!.textContent = labels[mount.id]
+        lastLayout = ''
+      }
       const gaze: Gaze = state.gaze
       const facingDash = !head || (Math.abs(head.yaw) < 12 && Math.abs(head.pitch) < 10)
       const rearView = (facingDash && gaze === 'forward') || gaze.startsWith('mirror-')
       if (!rearView) hide()
       gazeReadout.hidden = gaze === 'forward'
-      gazeReadout.textContent = gazeLabels[gaze]
+      gazeReadout.textContent = labels[gaze]
       if (!rearView) return
       layer.hidden = false
       const width = renderer.domElement.clientWidth
