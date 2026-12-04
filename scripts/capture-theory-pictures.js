@@ -53,16 +53,29 @@ async root => {
       await page.screenshot({path:'test-results/kuva-'+id+(examBatch === null ? '' : '-'+ticks)+'.png',clip})
     }
 
-    if (examBatch === 'lanes' || examBatch === 'motorway') {
-      const routes = examBatch === 'motorway' ? [
+    const batches = {
+      parking: [
+        ['koivula-stop-passenger',[130,200]],
+        ['koivula-park-shopping',[260,396]],
+        ['koivula-parking-disc',[330]],
+        ['koivula-parking-crosswalk',[302,399]],
+        ['koivula-parking-junction',[225,323]],
+        ['koivula-parking-angled',[175,306,416]],
+        ['koivula-parking-parallel',[5,246,404]],
+      ],
+      motorway: [
         ['rantavayla-koivula',[90,220,366,395,560,990,1201,1350,1940,2130]],
         ['rantavayla-kesa-120',[343,700,1136,1320,1450,1790]],
-      ] : [
+      ],
+      lanes: [
         ['koivula-roadworks-controller',[38,164,630,852,958,1420,1730]],
         ['koivula-detour-koskela',[228,625,1098]],
         ['koivula-bus-lane',[258,386,688]],
         ['koivula-zipper',[34,210,387]],
-      ]
+      ],
+    }
+    const routes = batches[examBatch]
+    if (routes) {
       for (const [id,shots] of routes) {
         await startDrive(id)
         await page.evaluate(id=>{
@@ -75,10 +88,30 @@ async root => {
           }
           let tick=0, signAt=null
           const cruise=id==='rantavayla-kesa-120' ? 118 : 83
+          // Brake and steer at the same landmarks as the parking lesson drives.
+          const parking = {
+            'koivula-stop-passenger': {stop:305,gasEnd:185,turn:[60,72],countersteer:[92,98]},
+            'koivula-park-shopping': {stop:420,gasEnd:185,turn:[60,72],countersteer:[92,98]},
+            'koivula-parking-disc': {stop:420,gasEnd:185,turn:[60,72],countersteer:[92,98]},
+            'koivula-parking-crosswalk': {stop:410,gasEnd:145,turn:[60,72],countersteer:[92,96]},
+            'koivula-parking-junction': {stop:500,gasEnd:185,turn:[60,72],countersteer:[92,98]},
+            'koivula-parking-angled': {stop:442,pulse:12,turn:[201,302]},
+            'koivula-parking-parallel': {stop:393,pulse:23,reverse:true,turn:[10,245],countersteer:[245,393]},
+          }[id]
           window.driveToPicture=target=>{
             for(;tick<target;tick++){
               const cue=get('description').textContent, speed=Number(get('speed').textContent)
-              if(id.startsWith('rantavayla-')){
+              if(parking){
+                const {stop,gasEnd,pulse,reverse,turn,countersteer}=parking
+                hold('KeyX',tick===0)
+                hold('Digit2',tick===2)
+                hold('ArrowLeft',id==='koivula-parking-junction' && tick>=320 && tick<326)
+                hold('ArrowDown',tick>=stop || !!reverse && tick===3)
+                hold('Digit6',!!reverse && tick===3)
+                hold('ArrowUp',gasEnd!==undefined ? tick>=8 && tick<gasEnd : tick>=10 && tick<stop && (tick<75 || tick%60<pulse))
+                hold('KeyD',tick>=turn[0] && tick<turn[1])
+                hold('KeyA',!!countersteer && tick>=countersteer[0] && tick<countersteer[1])
+              } else if(id.startsWith('rantavayla-')){
                 if(signAt===null && cue.includes('Koivula oikealle')) signAt=tick
                 const elapsed=signAt===null ? -1 : tick-signAt
                 const ramp=cue.includes('Hidasta Koivulan rampille')
