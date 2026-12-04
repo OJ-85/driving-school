@@ -50,6 +50,12 @@ interface BaseQuestion {
   reading?: TheorySource
   correct: number
 }
+interface PictureTranslation {
+  prompt:string
+  description:string
+  explanation:string
+  comparison?:{primaryLabel:string, referenceLabel:string, referenceDescription:string}
+}
 interface Scene {
   clip: string
   description: string
@@ -59,14 +65,29 @@ export type TheoryQuestion = BaseQuestion & (
     translations?:Partial<Record<Exclude<LessonLanguage,'fi'>, {prompt:string, choices:readonly string[], explanation:string, driveGoal:string}>>} |
   {kind:'picture', scene:{scenarioId:string, description:string, assists?:AssistSettings, entryKmh?:EntrySpeed}, comparison?:{
     primaryLabel:string, referenceLabel:string, reference:{id:string, description:string}
-  }} |
+  }, translations?:Partial<Record<Exclude<LessonLanguage,'fi'>, PictureTranslation>>} |
   {kind:'risk', scene:Scene, choices: readonly string[]}
 )
 
 export function localizedTheoryQuestion(question:TheoryQuestion, language:LessonLanguage): {question:TheoryQuestion, language:LessonLanguage} {
-  if (question.kind === 'text' && language !== 'fi') {
+  if (language === 'fi') return {question,language}
+  if (question.kind === 'text') {
     const translation = question.translations?.[language]
     if (translation) return {question:{...question,...translation},language}
+  }
+  if (question.kind === 'picture') {
+    const text = question.translations?.[language]
+    if (text && (!question.comparison || text.comparison)) {
+      const pair = question.comparison, labels = text.comparison
+      return {language,question:{
+        ...question,prompt:text.prompt,explanation:text.explanation,
+        scene:{...question.scene,description:text.description},
+        comparison:pair && labels ? {
+          primaryLabel:labels.primaryLabel,referenceLabel:labels.referenceLabel,
+          reference:{id:pair.reference.id,description:labels.referenceDescription},
+        } : undefined,
+      }}
+    }
   }
   return {question,language:'fi'}
 }

@@ -17,13 +17,14 @@ async root => {
     assert((await field('te-intro').innerText()).includes('på finska'),'Missing question language')
     await page.getByRole('button',{name:'Starta övningsprovet'}).click()
     assert(await field('te-clock').getAttribute('aria-label')==='Tid kvar','Wrong timer language')
-    // Fix two text slots so every run exercises translated and Finnish content.
+    // Use known cards to exercise translated text, a picture pair and Finnish fallback.
     await page.evaluate(()=>{
       const key='ajovuoro.theory-exam.v1', exam=JSON.parse(sessionStorage.getItem(key))
-      for(const [index,id] of ['liikennevalo-viiva','turvavali'].entries()){
+      for(const [index,id,order] of [[0,'liikennevalo-viiva',[2,0,1]],[1,'turvavali',[2,0,1]],
+        [15,'kuva-koivula-scooter-turn-186',[0,1]],[16,'kuva-course-braking-ice-50-stop',[0,1]]]){
         const previous=exam.items.findIndex(item=>item.id===id)
         if(previous>=0) exam.items[previous]=exam.items[index]
-        exam.items[index]={id,order:[2,0,1]}
+        exam.items[index]={id,order}
       }
       sessionStorage.setItem(key,JSON.stringify(exam))
     })
@@ -34,16 +35,27 @@ async root => {
     await field('te-next').click()
     assert(await field('te-title').getAttribute('lang')==='fi','Finnish fallback has wrong language')
     await field('te-jump').selectOption('15')
+    const pictures=field('theory-picture')
+    await pictures.locator('figure').nth(1).waitFor()
+    assert((await pictures.locator('figcaption').allTextContents()).join('/')==='Bilen står stilla/På väg mot korsningen','Wrong Swedish comparison captions')
+    assert((await pictures.locator('img').nth(1).getAttribute('alt')).startsWith('Vita streckade linjer'),'Wrong Swedish reference description')
     await page.getByLabel('Ja',{exact:true}).check()
     await field('te-leave').click()
     const before=await saved()
     await changeLanguage('en')
     await page.reload()
+    await page.route('**/kuva-koivula-scooter-turn-140-*.webp',route=>route.abort())
     await page.getByRole('button',{name:'Resume theory practice test'}).click()
     assert(await page.getByLabel('Yes',{exact:true}).isChecked(),'Picture answer lost')
     assert(await field('te-jump').locator('option:checked').innerText()==='16. Traffic situation picture · answered','Wrong jump label')
     assert(await field('theory-description').locator('summary').innerText()==='Description of the situation','Wrong description label')
-    assert(await field('theory-description').locator('p').getAttribute('lang')==='fi','Missing description language')
+    const description=field('theory-description').locator('p')
+    await field('theory-media-status').filter({hasText:'The picture could not be loaded.'}).waitFor()
+    assert(await description.getAttribute('lang')==='en' && await description.isVisible(),'Missing English fallback')
+    assert((await description.innerText()).includes('Stopped. The car has stopped') &&
+      (await description.innerText()).includes('On approach. White broken lines'),'Missing translated image description')
+    await field('te-jump').selectOption('16')
+    assert(await description.getAttribute('lang')==='fi','Untranslated picture has wrong content language')
     await field('te-jump').selectOption('0')
     assert((await field('te-title').innerText()).startsWith('The light is red.'),'Wrong resumed English question')
     assert(await page.getByLabel('Level with the main signal so I can see crossing traffic.').isChecked(),'Translated choice index lost')
@@ -62,6 +74,9 @@ async root => {
     const first=field('te-mistakes').locator('li').first()
     assert(await first.locator('strong').getAttribute('lang')==='en' && (await first.innerText()).includes('The stop line is binding'),'Missing English explanation')
     assert((await first.locator('a').innerText()).includes('section 74 and Annex 2, point 1'),'Wrong citation')
+    const pairReview=field('te-mistakes').locator('li').filter({hasText:'Does the difference between these two pictures'})
+    assert((await pairReview.innerText()).includes('The rider was in the mirror on the approach.'),'Wrong picture explanation')
+    assert((await pairReview.locator('a').innerText()).includes('sections 4 and 24'),'Wrong picture reference')
     const second=field('te-mistakes').locator('li').nth(1)
     assert(await second.locator('strong').getAttribute('lang')==='fi' && (await second.innerText()).includes('No answer.'),'Missing Finnish fallback')
     await field('te-again').click()
