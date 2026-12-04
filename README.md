@@ -403,8 +403,11 @@ playwright-cli run-code --filename tests/browser-full-exam.js
 node --import tsx scripts/full-exam-fixture.mjs --preview
 playwright-cli run-code --filename tests/browser-45-minute-exam.js
 playwright-cli run-code --filename tests/browser-performance.js
+playwright-cli run-code --filename tests/browser-moving-performance.js
 playwright-cli close
 ```
+
+Aja liikkuvan auton suorituskykytesti (`browser-moving-performance.js`) tuotantoversion esikatselussa kohdelaitteella, yksi selain kerrallaan. Testi avaa Harjuntien ajon ja mittaa viisi sekuntia kummallakin peiliasetuksella. Tuloksissa näkyvät näytönohjain, todellinen piirtoresoluutio, ajomatka, hitain sekunti ja kunkin peilin päivitysmäärä. Mittauksen hyväksymiseen tarvitaan vähintään 30 ajonäkymän kuvaa jokaisessa mitatussa sekunnissa, 1280 × 720 pikselin piirtoalue ja kolme päivittyvää peiliä.
 
 ## Harjoitusten lakiviitteet
 
