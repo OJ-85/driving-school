@@ -12,6 +12,12 @@ const fatigue = {driveId:'peltotie-fatigue', driveGoal:'Tunnista väsymyksen mer
 
 export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   {
+    kind:'text', ...fatigue, id:'maantie-levahdysalueen-tunnus', section:'17 § ja liite 3.7, G19',
+    prompt:'Vireytesi laskee Peltotiellä. Tien oikealla puolella on sinikehyksinen merkki, jossa on kuusi ja pöytä. Mihin se opastaa?',
+    choices:['Hätäpuhelimelle.','Ulkoilureitin lähtöpaikalle.','Levähdysalueelle, jossa voit pitää ajotauon.'],
+    correct:2, explanation:'G19 osoittaa levähdysalueen. Näytä suuntamerkki, hidasta ja siirry turvallisesti pysäköintipaikalle. Jatka vasta, kun olet ajokunnossa.',
+  },
+  {
     kind:'text', ...merge, id:'maantie-liittyja', section:'59 §',
     prompt:'Kaksi autoa lähestyy rinnakkain. Sinä olet kiihdytyskaistalla ja toinen moottoritien oikealla kaistalla. Kumpi sovittaa liittymisen?',
     choices:[

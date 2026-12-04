@@ -48,7 +48,7 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #sign-question{font-size:clamp(1.35rem,3vw,2rem);line-height:1.2;margin:.5rem 0 1.1rem}
 #sign-answer-form{display:grid;grid-template-columns:minmax(7rem,1fr) 2fr;gap:1rem}
 #sign-picture{display:grid;place-items:center;min-height:8rem;background:#fff;border:1px solid #c5d0c6;border-radius:.5rem}
-#sign-picture img{width:min(9rem,85%);height:9rem;object-fit:contain}
+#sign-picture img{width:94%;height:9rem;object-fit:contain}
 :is(#sign-answers,#theory-answers,#te-answers){min-width:0;margin:0;padding:0;border:0}
 :is(#sign-answers,#theory-answers,#te-answers) legend{font-weight:600;margin-bottom:.45rem}
 :is(#sign-answers,#theory-answers,#te-answers) label{display:flex;align-items:center;gap:.65rem;min-height:2.75rem;margin:.25rem 0;padding:.4rem .65rem;border:1px solid #94a89c;border-radius:.4rem;line-height:1.35;cursor:pointer}

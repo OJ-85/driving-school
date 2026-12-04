@@ -616,6 +616,9 @@ function overtakingGround(id:string) {
   drawRoad(scenery,road)
   const group = batchWorld(scenery)
   if (road.bay) {
+    const restArea = postedSign(signFace('G19',1.2,0.99))
+    restArea.position.set(map.roadHalfWidth+0.9,0,road.bay.southZ+4)
+    group.add(restArea)
     const sign = postedSign(signFace('E2',1))
     sign.position.set(map.roadHalfWidth+road.bay.width+0.6,0,road.bay.southZ-16)
     group.add(sign)
