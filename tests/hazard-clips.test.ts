@@ -1,6 +1,7 @@
 import { beforeAll,describe,expect,it } from 'vitest'
 import { clipFrames,clipResult,hazardClips } from '../src/learning/hazard-clips'
-import { prepareCollisions } from '../src/sim/collisions'
+import { viewObscured } from '../src/sim/condensation'
+import { pedestrianRadius, prepareCollisions } from '../src/sim/collisions'
 import { railway, trainBody, trainPhase } from '../src/sim/railway'
 import { nightRoad } from '../src/sim/night-road'
 import { crossingRoad } from '../src/content/road-scenarios'
@@ -27,6 +28,38 @@ function cueFrames(id: string) {
 }
 
 describe('timed hazard recognition',() => {
+  it('cues the first visible speed reading with the blower on and the glass still misted',()=>{
+    const {before,at,end}=cueFrames('koivukatu-huuruinen-lahto')
+    if(at.world!=='crossing' || end.world!=='crossing' || !at.glass || !end.glass) throw Error('Expected cold cabin')
+    expect(Math.round(before.speed*3.6)).toBe(0)
+    expect(Math.round(at.speed*3.6)).toBe(1)
+    expect(at.glass.blower && viewObscured(at.glass)).toBe(true)
+    expect(at.events.map(e=>e.rule)).toEqual(['mist'])
+    expect(end.speed).toBe(0)
+    expect(viewObscured(end.glass)).toBe(false)
+  })
+  it('places the pedestrian on the foggy approach path before the late braking ends in contact',()=>{
+    const {before,at,end}=cueFrames('koivukatu-sumu-ajolinjalla')
+    if(before.world!=='crossing' || at.world!=='crossing' || end.world!=='crossing') throw Error('Expected foggy crossing')
+    const pathEdge=at.x+0.9+pedestrianRadius
+    expect(before.walkerX).toBeGreaterThan(pathEdge)
+    expect(at.walkerX).toBeLessThanOrEqual(pathEdge)
+    expect(at.frontFog).toBe(true)
+    expect(at.brake).toBeGreaterThan(0)
+    expect(at.events).toEqual([])
+    expect(end).toMatchObject({outcome:'collision',events:[{tick:end.tick,rule:'contact'}]})
+  })
+  it('waits in low sun until the pedestrian has passed the middle of the road',()=>{
+    const {before,at,end}=cueFrames('koivukatu-vastavalo-keskiviiva')
+    if(before.world!=='crossing' || at.world!=='crossing' || end.world!=='crossing') throw Error('Expected low-sun crossing')
+    expect(before.walkerX).toBeGreaterThan(0)
+    expect(at.walkerX).toBeLessThanOrEqual(0)
+    expect(at).toMatchObject({speed:0,waitingForCar:false})
+    expect(at.z-2.2).toBeGreaterThan(crossingRoad.centerZ)
+    expect(end.speed).toBeGreaterThan(0)
+    expect(end.walkerX).toBeLessThan(at.walkerX)
+    expect(end.events).toEqual([])
+  })
   it('shows the left-hand car on a second look from beyond the snowbank',()=>{
     const clip=hazardClips.find(entry=>entry.id==='koivukatu-lumivallin-ohi')!
     const frames=clipFrames(clip), early=frames.find(f=>f.gaze==='left')
