@@ -1,7 +1,24 @@
 import names from './traffic-signs.json'
+import translations from './traffic-sign-translations.json'
+import type { LessonLanguage } from './lesson-translations'
 
 export type SignId = keyof typeof names
 export const signNames = names
+export function signName(id: SignId, language: LessonLanguage) {
+  return language === 'fi' ? names[id] : translations[id][language]
+}
+function normalise(text: string) {
+  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+}
+const searchIndex = (Object.keys(names) as SignId[]).map(id => ({
+  id, words: normalise([id, names[id], translations[id].sv, translations[id].en].join(' ')),
+  numbers: new Set(names[id].match(/\d+/g)),
+}))
+export function findSigns(group: string, query: string) {
+  const tokens = normalise(query.trim()).replace(/\b([a-i])\s+(?=\d)/g, '$1').split(/\s+/).filter(Boolean)
+  return searchIndex.filter(({id, words, numbers}) => id.startsWith(group) &&
+    tokens.every(token => /^\d+$/.test(token) ? numbers.has(token) : words.includes(token))).map(entry => entry.id)
+}
 export const signGroups = {
   A:'Varoitusmerkit', B:'Etuajo-oikeus- ja väistämismerkit', C:'Kielto- ja rajoitusmerkit',
   D:'Määräysmerkit', E:'Sääntömerkit', F:'Opastusmerkit', G:'Palvelukohteiden opastusmerkit', H:'Lisäkilvet',

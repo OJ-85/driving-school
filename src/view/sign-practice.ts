@@ -1,8 +1,17 @@
 import { signUrl, type SignId } from '../content/traffic-signs'
+import type { LessonLanguage } from '../content/lesson-translations'
+import { libraryText, translatedSignCard } from '../content/sign-library-text'
+import { trafficActEditions } from '../content/law-reviews'
 import { readProgress, savePassedTask } from '../learning/progress'
-import { answerLabel, signCards, signIds, signPassKey, signReference, signRound, type SignQuestion } from '../learning/sign-practice'
+import { answerLabel, signCards, signPassKey, signReference, signRound, type SignQuestion } from '../learning/sign-practice'
 
-export function createSignPractice(dialog: HTMLDialogElement, group: HTMLSelectElement) {
+export function signSource(link: HTMLAnchorElement, language: LessonLanguage) {
+  const act = trafficActEditions[language]
+  link.href = act.url
+  link.hreflang = act.language
+}
+
+export function createSignPractice(dialog: HTMLDialogElement, pool: () => SignId[], language: () => LessonLanguage) {
   const el = (id: string) => dialog.querySelector<HTMLElement>('#'+id)!
   const button = (id: string) => dialog.querySelector<HTMLButtonElement>('#'+id)!
   const catalog = el('sign-catalog'), panel = el('sign-practice'), picture = el('sign-picture')
@@ -14,31 +23,36 @@ export function createSignPractice(dialog: HTMLDialogElement, group: HTMLSelectE
   const passed = new Set<string>()
   let questions: SignQuestion[] = [], index = 0
 
-  const pool = () => signIds.filter(id => id.startsWith(group.value))
+  let loading = false
+  const copy = () => libraryText[language()]
   function updateMastery() {
     const ids = pool(), count = ids.filter(id => passed.has(signPassKey(id))).length
-    el('sign-mastery').textContent = 'Tunnistettu ' + count + '/' + ids.length + ' merkkiä'
+    start.disabled = loading || ids.length === 0
+    el('sign-mastery').textContent = ids.length ? copy().progress(count, ids.length) : copy().empty
   }
   async function readMastery() {
+    loading = true
     start.disabled = true
     try { for (const key of await readProgress()) passed.add(key) }
     catch { el('sign-storage').hidden = false }
-    finally { start.disabled = false; updateMastery() }
+    finally { loading = false; updateMastery() }
   }
   function showQuestion() {
     const question = questions[index]
     form.hidden = false
     feedback.hidden = next.hidden = repeat.hidden = again.hidden = true
-    el('sign-counter').textContent = 'Merkki ' + (index+1) + '/' + questions.length
+    el('sign-counter').textContent = copy().counter + ' ' + (index+1) + '/' + questions.length
     const guide = question.id.startsWith('F')
-    heading.textContent = guide ? 'Mitä tämä opastusmerkki kertoo?' : 'Mitä liikennemerkki tarkoittaa?'
+    heading.textContent = guide ? copy().guide : copy().question
     const image = new Image(144,144)
     if (guide && parseInt(question.id.slice(1),10) <= 27) image.className = 'guide-board'
-    image.alt = signCards[question.id].alt
+    const translated = translatedSignCard(question.id, language())
+    image.lang = translated ? language() : 'fi'
+    image.alt = (translated ?? signCards[question.id]).alt
     image.src = signUrl(question.id)
     picture.replaceChildren(image)
     const legend = document.createElement('legend')
-    legend.textContent = 'Valitse yksi vastaus'
+    legend.textContent = copy().choose
     options.replaceChildren(legend,...question.choices.map(id => {
       const row = document.createElement('label')
       const radio = document.createElement('input')
@@ -46,7 +60,7 @@ export function createSignPractice(dialog: HTMLDialogElement, group: HTMLSelectE
       radio.name = 'sign-answer'
       radio.value = id
       radio.required = true
-      row.append(radio,document.createTextNode(answerLabel(id)))
+      row.append(radio,document.createTextNode(answerLabel(id, language())))
       return row
     }))
     options.disabled = false
@@ -55,7 +69,7 @@ export function createSignPractice(dialog: HTMLDialogElement, group: HTMLSelectE
     heading.focus()
   }
   function begin(ids: SignId[]) {
-    questions = signRound(ids,passed)
+    questions = signRound(ids,passed,Math.random,language())
     index = 0
     catalog.hidden = true
     panel.hidden = false
@@ -85,18 +99,23 @@ export function createSignPractice(dialog: HTMLDialogElement, group: HTMLSelectE
     })
     submit.hidden = true
     feedback.hidden = next.hidden = false
-    next.textContent = index+1 === questions.length ? 'Näytä kierroksen tulos' : 'Seuraava merkki'
-    verdict.textContent = correct ? 'Oikein. ' + answerLabel(question.id) + '.' : 'Oikea vastaus on ”' + answerLabel(question.id) + '”.'
-    el('sign-explanation').textContent = signCards[question.id].explanation
-    el('sign-source').textContent = signReference(question.id)
+    next.textContent = index+1 === questions.length ? copy().result : copy().next
+    const label = answerLabel(question.id, language())
+    verdict.textContent = correct ? copy().correct + label + '.' : copy().answer + label + '.'
+    const translated = translatedSignCard(question.id, language())
+    el('sign-explanation').lang = translated ? language() : 'fi'
+    el('sign-explanation').textContent = (translated ?? signCards[question.id]).explanation
+    const source = el('sign-source') as HTMLAnchorElement
+    source.textContent = signReference(question.id, language())
+    signSource(source, language())
     verdict.focus()
   })
   next.addEventListener('click',() => {
     index++
     if (index < questions.length) { showQuestion(); return }
     const correct = questions.filter(q => q.answer === q.id).length
-    el('sign-counter').textContent = 'Kierroksen tulos'
-    heading.textContent = correct + '/' + questions.length + ' oikein'
+    el('sign-counter').textContent = copy().summary
+    heading.textContent = correct + '/' + questions.length + ' ' + copy().score
     form.hidden = feedback.hidden = next.hidden = true
     repeat.hidden = correct === questions.length
     again.hidden = false

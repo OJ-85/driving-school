@@ -1,22 +1,25 @@
-import { lawReviewLabel,signGroupReviewDates } from '../content/law-reviews'
+import { lawReviewLabel,signGroupReviewDates,trafficActEditions } from '../content/law-reviews'
 import { shuffled } from './shuffle'
 import cards from '../content/sign-practice.json'
 import names from '../content/traffic-signs.json'
-import type { SignId } from '../content/traffic-signs'
+import { signName, type SignId } from '../content/traffic-signs'
+import { libraryText } from '../content/sign-library-text'
+import type { LessonLanguage } from '../content/lesson-translations'
 
 export const signCards: Record<SignId,{alt:string,explanation:string}> = cards
 export const signIds = Object.keys(names) as SignId[]
 export const signPassKey = (id: SignId) => 'liikennemerkki/' + id
-export function answerLabel(id: SignId) {
+export function answerLabel(id: SignId, language: LessonLanguage = 'fi') {
+  if (language !== 'fi') return signName(id, language)
   if (id === 'H23.1') return 'Risteävä pyörätie on kaksisuuntainen'
   if (id === 'H23.2') return 'Tämä pyörätie on kaksisuuntainen'
   return names[id]
 }
-export function signReference(id: SignId) {
+export function signReference(id: SignId, language: LessonLanguage = 'fi') {
   const annex = {A:'3.1',B:'3.2',C:'3.3',D:'3.4',E:'3.5',F:'3.6',G:'3.7',H:'3.8',I:'3.9'} as const
-  const source = 'Tieliikennelaki 729/2018, liite ' + annex[id[0] as keyof typeof annex] + ', ' + id.split('_')[0]
+  const source = trafficActEditions[language].title + ', ' + libraryText[language].annex + ' ' + annex[id[0] as keyof typeof annex] + ', ' + id.split('_')[0]
   const checked = signGroupReviewDates.get(id[0])
-  return checked ? source + ' · ' + lawReviewLabel(checked) : source
+  return checked ? source + ' · ' + lawReviewLabel(checked,language) : source
 }
 
 const similar: SignId[][] = [
@@ -69,16 +72,16 @@ export interface SignQuestion {
   choices: SignId[]
   answer?: SignId
 }
-export function signRound(pool: SignId[], passed: ReadonlySet<string>, random = Math.random): SignQuestion[] {
+export function signRound(pool: SignId[], passed: ReadonlySet<string>, random = Math.random, language: LessonLanguage = 'fi'): SignQuestion[] {
   const deck = shuffled([...new Set(pool)],random)
   const learned = (id: SignId) => passed.has(signPassKey(id))
   const questions = [...deck.filter(id => !learned(id)),...deck.filter(learned)].slice(0,8)
   return questions.map(id => {
     const near = similar.flatMap(group => group.includes(id) ? group : [])
     const category = signIds.filter(other => other[0] === id[0])
-    const choices = [id], labels = new Set([answerLabel(id)])
+    const choices = [id], labels = new Set([answerLabel(id, language)])
     for (const other of [...shuffled(near,random),...shuffled(category,random),...shuffled(signIds,random)]) {
-      const label = answerLabel(other)
+      const label = answerLabel(other, language)
       if (labels.has(label)) continue
       choices.push(other)
       labels.add(label)
