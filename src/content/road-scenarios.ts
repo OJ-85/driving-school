@@ -1,6 +1,6 @@
 import { readTramRoad } from './tram-road'
 import { priorityRoad } from './priority-road'
-import { readRoundaboutNetwork } from './roundabout-network'
+import { readRoundaboutNetwork, readTwoLaneRoundabout } from './roundabout-network'
 import { readNarrowRoad, readSchoolRoad } from './residential-roads'
 import junctionFile from './junctions.json'
 import crossingFile from './crossings.json'
@@ -40,6 +40,7 @@ export type { FileVariant } from './scenario-file'
 
 export { junctionFile, crossingFile, school as schoolFile }
 export const roundaboutNetwork = readRoundaboutNetwork(roundabout)
+export const twoLaneRoundabout = readTwoLaneRoundabout(roundabout)
 export const schoolRoad = readSchoolRoad(school)
 export const narrowRoad = readNarrowRoad(narrowStreet)
 export const junctionNetwork = importJunction(junctionFile.map)
@@ -91,7 +92,10 @@ function steeredEntries<W extends SteeredWorld, V extends RoadScenario & { traff
 
 function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
   if (files['narrow-street'] !== narrowStreet) readNarrowRoad(files['narrow-street'])
-  if (files.roundabout !== roundabout) readRoundaboutNetwork(files.roundabout)
+  if (files.roundabout !== roundabout) {
+    readRoundaboutNetwork(files.roundabout)
+    readTwoLaneRoundabout(files.roundabout)
+  }
   if (files['lane-change'] !== laneChange) readLaneChangeRoad(files['lane-change'])
 
   if (files['rural-tour'] !== ruralTour) validateRuralTour(files['rural-tour'])

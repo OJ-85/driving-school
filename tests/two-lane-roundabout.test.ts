@@ -1,0 +1,80 @@
+import {beforeAll,expect,it} from 'vitest'
+import {assess} from '../src/learning/assessment'
+import {readTwoLaneRoundabout} from '../src/content/roundabout-network'
+import {prepareCollisions} from '../src/sim/collisions'
+import {newRecording,startRecording,reconstruct} from '../src/sim/replay'
+import {roundaboutSteering,roundabout,circulatingPose,circularPose,nearPuistotieExit} from '../src/sim/roundabout-road'
+import {stepRoundabout,type RoundaboutState} from '../src/sim/roundabout'
+import {neutral,type Input} from '../src/sim/vehicle'
+
+beforeAll(prepareCollisions)
+const variant=roundabout.scenarios.twoLane
+function drive(change:number,observe=true,signalExit=true) {
+  const record=newRecording(85,variant.id)
+  const start=startRecording(record)
+  if(start.world!=='roundabout'||!start.dual) throw Error('Expected Asemanaukio')
+  let s:RoundaboutState=start
+  while(s.outcome==='driving'){
+    const angle=Math.atan2(s.x,s.z)
+    const input:Input={...neutral,gas:s.speed<4.2,steer:roundaboutSteering(s)}
+    if(observe && s.tick===change+8) input.check='mirror-right'
+    if(observe && s.tick===change+20) input.check='shoulder-right'
+    if(s.tick===change+26) input.signal='right'
+    if(s.dual!.outerAt!==null && angle>1.65 && s.signal!=='right'){
+      if(signalExit && angle<2.35) input.signal='right'
+      if(!signalExit) input.steer=roundaboutSteering({...s,signal:'right'})
+    }
+    record.inputs.push(input)
+    s=stepRoundabout(s,input)
+  }
+  expect(reconstruct(record).at(-1)).toEqual(s)
+  return s
+}
+it.each([400,2300])('can wait for a gap or take another circuit before leaving for Puistotie, tick %i',change=>{
+  const s=drive(change)
+  expect(s).toMatchObject({outcome:'finished',events:[],dual:{exiting:true}})
+  expect(s.dual!.outerAt!).toBeGreaterThan(s.dual!.changeAt!)
+  expect(-s.z).toBeGreaterThanOrEqual(variant.layout.finishDistance)
+})
+it('distinguishes a forced brake from an actual side collision',()=>{
+  const cut=drive(0)
+  expect(cut).toMatchObject({outcome:'finished',events:[{rule:'outerGap'}]})
+  expect(assess(cut).suggestion).toBe(variant.id)
+  const hit=drive(30)
+  expect(hit.outcome).toBe('collision')
+  expect(hit.events.map(e=>e.rule)).toEqual(['outerGap','contact'])
+})
+it('requires a separate exit signal after the lane change has finished',()=>{
+  const s=drive(400,true,false)
+  expect(s).toMatchObject({outcome:'finished',events:[{rule:'signal'}]})
+})
+it('keeps guiding along the outer lane when the driver signals too late for Puistotie',()=>{
+  const start=startRecording(newRecording(85,variant.id))
+  if(start.world!=='roundabout'||!start.dual) throw Error('Expected Asemanaukio')
+  const s={...start,...circularPose(variant.layout.laneRadius,3.05),dual:{...start.dual,outerAt:320}}
+  expect(nearPuistotieExit(s)).toBe(false)
+  expect(roundaboutSteering({...s,signal:'right'})).toBe(roundaboutSteering({...s,signal:'off'}))
+})
+it('checks the right mirror and shoulder before crossing the divider',()=>{
+  const s=drive(400,false)
+  expect(s).toMatchObject({outcome:'finished',events:[{rule:'outerCheck',tick:s.dual!.changeAt}]})
+})
+it('scores an unsignalled lane change from actual steering inputs',()=>{
+  const start=startRecording(newRecording(85,variant.id))
+  if(start.world!=='roundabout') throw Error('Expected roundabout')
+  let s=start
+  while(s.outcome==='driving' && s.dual!.changeAt===null){
+    const steer=s.tick>=430 ? 1 : roundaboutSteering(s)
+    s=stepRoundabout(s,{...neutral,gas:s.speed<4.2,steer,check:s.tick===410?'mirror-right':s.tick===420?'shoulder-right':undefined})
+  }
+  expect(s.events).toContainEqual({rule:'outerSignal',tick:s.dual!.changeAt})
+})
+it('keeps the adjacent vehicle in the outer lane and rejects unusable lane widths',()=>{
+  for(const distance of [-9,0,50,500]){
+    const actor=circulatingPose(distance,variant.id)
+    expect(Math.hypot(actor.x,actor.z)).toBeCloseTo(variant.layout.laneRadius)
+  }
+  const bad=structuredClone(roundabout)
+  bad.scenarios.twoLane.layout.innerLaneRadius=bad.scenarios.twoLane.layout.laneRadius-.5
+  expect(()=>readTwoLaneRoundabout(bad)).toThrow('.layout')
+})

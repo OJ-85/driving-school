@@ -4,9 +4,10 @@ import { createTheoryPractice } from './view/theory-practice'
 import { signImages } from './view/traffic-sign'
 import { motorwayLimit } from './sim/motorway'
 import { motorway } from './content/motorway-road'
+import { roundaboutNetworkFor } from './sim/roundabout-road'
 import { ruralRoad, ruralTour, ruralTourCue } from './sim/rural-tour'
 import { currentSignedStreet, signedDriveCue } from './sim/signposted'
-import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, roundaboutNetwork, schoolRoad, turnRoads } from './content/road-scenarios'
+import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lightsAt, lineZ, type Input } from './sim/intersection'
 import { lightLabels } from './sim/traffic-lights'
 import { junctionWinter, leftViewBlocked } from './content/winter-junction'
@@ -797,7 +798,7 @@ function nightControls(animal = false) {
 }
 function streetAtCar(frame: Session) {
   switch (frame.world) {
-    case 'roundabout': return roundaboutNetwork.streetAt(bodyPoint(frame,0,-2.2))
+    case 'roundabout': return roundaboutNetworkFor(frame.scenarioId).streetAt(bodyPoint(frame,0,-2.2))
     case 'narrow-street': return narrowRoad.lane.street
     case 'school': return schoolRoad.lanes[schoolRoad.sectionAt(frame.z - 2.2)].street
     case 'departure': return departureRoad.lane.street

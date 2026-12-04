@@ -2,10 +2,12 @@ import type { FileVariant } from '../content/road-scenarios'
 import { circulatingApproachM, type AuthoredRoundabout } from '../content/authored-scenario'
 import { roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
-import { circulatingPose, onRoundaboutRoad, roundabout, roundaboutRoute } from './roundabout-road'
+import { stepTwoLaneRoundabout, startTwoLaneDrive, type TwoLaneDrive } from './two-lane-roundabout'
+import { circularPose, dualStartAngle, circulatingPose, onRoundaboutRoad, roundabout, roundaboutRoute } from './roundabout-road'
 import { bodyPoint, HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Pose, type Vehicle } from './vehicle'
 
 export interface RoundaboutState extends DriveFrame, Vehicle, Indicators {
+  dual?:TwoLaneDrive
   world: 'roundabout'
   scenarioId: string
   phase: 'approach' | 'ring' | 'past-first' | 'past-second' | 'exit'
@@ -20,11 +22,13 @@ export function startRoundabout(seed = roundabout.seed, variant: FileVariant<typ
   const [actor] = variant.traffic
   const trafficDistance = draft ? circulatingApproachM - draft.entryGapM : actor.distance + sample * actor.spawnSpread
   const trafficSpeed = draft ? draft.circulatingKmh / 3.6 : actor.speed
+  const dual='layout' in variant ? {dual:startTwoLaneDrive(),...circularPose(variant.layout.innerLaneRadius,dualStartAngle),
+    speed:variant.layout.startSpeed,steering:-Math.atan(2.65/variant.layout.innerLaneRadius),trafficDistance:-trafficDistance,phase:'ring' as const} : {}
   return {
     world: 'roundabout', scenarioId: variant.id, ...roundabout.spawn, heading: 0, tick: 0, gear: 'D', steering: 0, pedal: 0, brake: 0,
     speed:draft ? draft.carKmh / 3.6 : roundabout.spawn.speed,
     gaze: 'forward', signal: 'off', cancellationArmed: false, phase: 'approach', trafficDistance,
-    trafficSpeed, trafficCruise: trafficSpeed, braking: false, events: [], eventTick: null, outcome: 'driving',
+    trafficSpeed, trafficCruise: trafficSpeed, braking: false, events: [], eventTick: null, outcome: 'driving', ...dual,
   }
 }
 
@@ -50,6 +54,7 @@ function predictsMergeConflict(car: Vehicle, trafficDistance: number, trafficSpe
 
 export function stepRoundabout(prev: RoundaboutState, input: Input, version: 1 | 2 = 2): RoundaboutState {
   if (prev.outcome !== 'driving') return prev
+  if (prev.dual) return stepTwoLaneRoundabout(prev,input,version)
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
   const radius = Math.hypot(car.x, car.z)

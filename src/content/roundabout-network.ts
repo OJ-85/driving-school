@@ -105,3 +105,16 @@ export function readRoundaboutNetwork(file: typeof roundaboutFile) {
   }
   return {...network,arms,approach,firstExit,exit,circulation,ring,signs,streetAt,routes}
 }
+
+export function readTwoLaneRoundabout(file:typeof roundaboutFile) {
+  const {layout,traffic}=file.scenarios.twoLane
+  const {innerLaneRadius,laneRadius,islandRadius,outerRadius,flareStart,finishDistance,startSpeed,startAngleDegrees}=layout
+  const divider=(laneRadius+innerLaneRadius)/2
+  requireField(file.scenarios.twoLane.destination==='north' && islandRadius+1.5<innerLaneRadius && innerLaneRadius+1.5<divider && divider+1.5<laneRadius &&
+    laneRadius+1.5<outerRadius && layout.street.trim()!=='' && Number.isFinite(startAngleDegrees) &&
+    startSpeed>0 && startSpeed<=file.map.limit/3.6 && traffic.length===1 && traffic[0].speed>0 &&
+    traffic[0].speed<=file.map.limit/3.6 && traffic[0].distance>0,file.scenarios.twoLane.id+'.layout')
+  const map={...file.map,...layout}
+  const network=readRoundaboutNetwork({...file,map,spawn:{...file.spawn,z:flareStart+12},triggers:{...file.triggers,finishDistance}})
+  return {map,divider,network}
+}

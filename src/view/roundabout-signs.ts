@@ -14,10 +14,10 @@ function panel(width: number, height: number, draw: (ctx: CanvasRenderingContext
   return new T.Mesh(new T.PlaneGeometry(w,h), new T.MeshBasicMaterial({ map, transparent: true }))
 }
 
-export function roundaboutSigns() {
+export function roundaboutSigns(network=roundaboutNetwork,map=roundabout.map) {
   const signs = new T.Group()
-  const z = roundabout.map.yieldDistance
-  for (const arm of roundaboutNetwork.arms) {
+  const z = map.yieldDistance
+  for (const arm of network.arms) {
     const signX = arm.yieldWidth + 0.65
     const approach = new T.Group()
     const yieldSign = junctionSign('B5', false, signX, arm.yieldWidth, z)
@@ -27,8 +27,8 @@ export function roundaboutSigns() {
     approach.rotation.y = arm.index * Math.PI/2
     signs.add(approach)
   }
-  for (const arm of roundaboutNetwork.arms) {
-    if (arm === roundaboutNetwork.approach) continue
+  for (const arm of network.arms) {
+    if (arm === network.approach) continue
     const name = panel(256,64, ctx => {
       ctx.fillStyle = '#f6f3e7'
       ctx.fillRect(0,0,256,64)
@@ -37,7 +37,7 @@ export function roundaboutSigns() {
       ctx.textAlign = 'center'
       ctx.fillText(arm.outgoing.street.name,128,47,246)
     },1.8,0.45)
-    const location = arm.toWorld(-arm.outgoing.width-1.2, roundabout.map.flareStart+1)
+    const location = arm.toWorld(-arm.outgoing.width-1.2, map.flareStart+1)
     const sign = new T.Group()
     sign.position.set(location.x,0,location.z)
     sign.rotation.y = arm.index*Math.PI/2 + Math.PI

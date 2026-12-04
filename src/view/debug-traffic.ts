@@ -117,8 +117,8 @@ export function debugTraffic(s: Session) {
       if (s.yieldingAtSign) actors[0].action = s.oncomingSpeed > 0 ? 'Hidastaa B4-merkin kohdalla' : 'Odottaa B4-merkin kohdalla'
       break
     case 'roundabout':
-      add('Kiertoliittymän auto', s.braking ? 'Väistää liittyvää autoa' : 'Seuraa kiertoliittymän ajolinjaa', circulatingPose(s.trafficDistance),
-        [0.5,1,1.5,2].map(t => circulatingPose(s.trafficDistance + t*s.trafficSpeed)), s.braking)
+      add(s.dual ? 'Ulkokaistan auto' : 'Kiertoliittymän auto', s.braking ? 'Jarruttaa' : 'Seuraa kiertoliittymän ajolinjaa', circulatingPose(s.trafficDistance,s.scenarioId),
+        [0.5,1,1.5,2].map(t => circulatingPose(s.trafficDistance + t*s.trafficSpeed,s.scenarioId)), s.braking)
       break
     case 'night-road': {
       if (s.animal) {
