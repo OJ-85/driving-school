@@ -11,6 +11,7 @@ import { publicTransportQuestions } from './theory-public-transport'
 import { parkingQuestions } from './theory-parking'
 import { examPictures } from './theory-exam-pictures'
 import { parkingPictures } from './theory-parking-pictures'
+import { sideObservationPictures } from './theory-side-observations'
 import { motorwayPictures } from './theory-motorway-pictures'
 import { sharedStreetPictures } from './theory-shared-streets'
 import { seasonalRoadQuestions } from './theory-seasonal-roads'
@@ -109,6 +110,7 @@ export const theoryBank: TheoryQuestion[] = [
   ...seasonalRoadQuestions,
   ...lanePictures,
   ...motorwayPictures,
+  ...sideObservationPictures,
   ...parkingPictures,
   ...examPictures,
   {id:'kuva-koulu',kind:'picture',scene:{scenarioId:'koivula-school-zone',description:'Päiväsaikaan tien oikealla puolella on lapsia lähellä ajoradan reunaa.'},

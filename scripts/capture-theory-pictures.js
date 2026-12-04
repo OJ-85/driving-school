@@ -162,6 +162,20 @@ async root => {
     }
     // Still-image positions are relative to the beginning of each trimmed clip.
     const clipShots = new Map([
+      ['side-observations', [
+        ['kuva-tasku-peili','koivukatu-taskusta',24-15],
+        ['kuva-tasku-katve','koivukatu-taskusta',49-15],
+        ['kuva-tasku-sulkeutuva','koivukatu-taskusta',165-15],
+        ['kuva-ovi-varmistus','rata-pyora-ovella',120-112],
+        ['kuva-ovi-peili','rata-pyora-ovella',150-112],
+        ['kuva-ovi-rinnalla','rata-pyora-ovella',248-112],
+        ['kuva-ovi-ohittanut','rata-pyora-ovella',318-112],
+        ['kuva-kiihdytyskaista-sivuikkuna','rantavayla-rinnalla',144],
+        ['kuva-kiihdytyskaista-jaljessa','rantavayla-rinnalla',545],
+        ['kuva-kesaliittyma-peili','rantavayla-sulkeutuva-vali',835-650],
+        ['kuva-kesaliittyma-katve','rantavayla-sulkeutuva-vali',884-650],
+        ['kuva-kesaliittyma-ajolinja','rantavayla-sulkeutuva-vali',914-650],
+      ]],
       ['rural-junctions', [
         ['kuva-harjuntie-vasemmalta','harjuntie-lahikaista',180-80],
         ['kuva-harjuntie-sivutien-suu','harjuntie-lahikaista',242-80],
