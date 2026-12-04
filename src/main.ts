@@ -497,7 +497,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('daily-brief').hidden = !dailyBrief
   const language = path.preferredLanguage(), milestones = milestoneText[language]
   const technicalPractice = !exam && !archived && recording.scenarioId === drills.technical.id
-  const translatedPractice = !exam && !archived && (technicalPractice || recording.scenarioId === drills.cornerRuts.id || recording.scenarioId === ruralTour.scenarios.standard.id)
+  const translatedPractice = !exam && !archived && hasTranslatedPractice(visible)
   const practiceReady = next === 'ready' && !path.taskId && !editorPreview && !exam && (daily || picker.inFinlandPack || planPractice || translatedPractice)
   if ((planPractice || translatedPractice) && !archived && language !== 'fi') {
     const copy = progressCopy[language]
@@ -765,8 +765,13 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
   primary.focus()
 }
 
+function hasTranslatedPractice(frame:Session) {
+  return frame.world === 'course' && !!(frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
+    || frame.world === 'rural-tour' && frame.scenarioId === ruralTour.scenarios.standard.id
+}
+
 function feedbackLanguage() {
-  if (state.world === 'course' && (state.cabin.technical || state.cornerRun?.ruts) || state.world === 'rural-tour' && state.scenarioId === ruralTour.scenarios.standard.id) return path.preferredLanguage()
+  if (hasTranslatedPractice(state)) return path.preferredLanguage()
   return hasTranslatedAssessment(path.lessonNumber ?? planPractice?.lesson) ? cockpitLanguage() : 'fi'
 }
 
@@ -906,7 +911,7 @@ new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canva
 function cockpitLanguage() {
   if (archived) return archived.language
   const frame = mode === 'replay' ? review.state : state
-  if (exam || frame.world === 'course' && (frame.cabin.technical || frame.cornerRun?.ruts) || frame.world === 'rural-tour' && frame.scenarioId === ruralTour.scenarios.standard.id) return path.preferredLanguage()
+  if (exam || hasTranslatedPractice(frame)) return path.preferredLanguage()
   if (theory.active || clips.active) return path.preferredLanguage()
   if (path.lessonNumber === undefined && !planPractice) return 'fi'
   const active = mode === 'replay' ? review.recording : recording

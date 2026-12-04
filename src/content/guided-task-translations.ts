@@ -204,6 +204,14 @@ const translations: Partial<Record<string, Record<'sv' | 'en', TaskText>>> = {
     sv: { title: 'Bromssträcka på torr asfalt', brief: 'Tryck ned bromsen helt så snart övningen börjar och håll den nedtryckt tills bilen stannar.' },
     en: { title: 'Braking distance on dry asphalt', brief: 'Press the brake fully as soon as the exercise starts and hold it down until the car stops.' },
   },
+  'course-braking-wet': {
+    sv: { title: 'Bromssträcka på våt asfalt', brief: 'Tryck ned bromsen helt så snart övningen börjar och håll den nedtryckt tills bilen stannar.' },
+    en: { title: 'Braking distance on wet asphalt', brief: 'Press the brake fully as soon as the exercise starts and hold it down until the car stops.' },
+  },
+  'course-braking-snow': {
+    sv: { title: 'Bromssträcka på snö', brief: 'Tryck ned bromsen helt så snart övningen börjar och håll den nedtryckt tills bilen stannar.' },
+    en: { title: 'Braking distance on snow', brief: 'Press the brake fully as soon as the exercise starts and hold it down until the car stops.' },
+  },
   'course-braking-ice': {
     sv: { title: 'Bromssträcka på is', brief: 'Tryck ned bromsen helt så snart övningen börjar och håll den nedtryckt tills bilen stannar.' },
     en: { title: 'Braking distance on ice', brief: 'Press the brake fully as soon as the exercise starts and hold it down until the car stops.' },

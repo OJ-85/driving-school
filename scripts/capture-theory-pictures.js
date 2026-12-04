@@ -40,8 +40,11 @@ async root => {
     })
     const page = await ctx.newPage()
     async function startDrive(id, assists, entryKmh) {
+      // A locale fragment can otherwise leave the previous replay open on same-document navigation.
+      await page.goto('about:blank')
       await page.goto(root.url())
-      await page.getByLabel('Valitse harjoitus').selectOption(id)
+      await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-startup'),null,{polling:25})
+      await page.locator('#exercise').selectOption(id)
       if(language!=='fi'){
         await page.locator('#open-settings').evaluate(b=>b.click())
         await page.locator('#settings-language').evaluate((select,value)=>{
@@ -66,19 +69,24 @@ async root => {
       await page.locator('.viewport').screenshot({path:'test-results/kuva-'+id+(examBatch === null ? '' : '-'+ticks)+(language==='fi'?'':'-'+language)+'.png'})
     }
 
-    if(examBatch==='braking-speeds'){
+    if(examBatch==='braking-speeds' || examBatch==='braking-delay'){
       const readings=[]
-      for(const surface of ['dry','wet','snow','ice']){
-        for(const entry of [20,50]){
-          const id='course-braking-'+surface, name=id+'-'+entry
+      const compareDelay=examBatch==='braking-delay'
+      const surfaces=compareDelay ? ['dry','ice'] : ['dry','wet','snow','ice']
+      for(const surface of surfaces){
+        const setups=compareDelay ? [[50,30],[50,90]] : [[20,60],[50,60]]
+        for(const [entry,delayTicks] of setups){
+          const id='course-braking-'+surface
+          const name=compareDelay ? id+'-delay-'+delayTicks : id+'-'+entry
           await startDrive(id,undefined,entry)
-          await page.evaluate(()=>window.advanceCapture(60))
+          await page.evaluate(ticks=>window.advanceCapture(ticks),delayTicks)
           async function capture(moment){
+            if (compareDelay && await page.locator('#brake-distances').getAttribute('lang') !== language) throw Error('Wrong braking instrument language: '+name)
             await saveFrame(name,moment)
             const values=await page.locator('#before-brake,#after-brake,#speed').allTextContents()
-            readings.push([surface,entry,moment,...values])
+            readings.push(compareDelay ? [surface,delayTicks,moment,...values] : [surface,entry,moment,...values])
           }
-          if(surface === 'dry' || (surface === 'ice' ? entry === 20 : entry === 50)) await capture('coast')
+          if(compareDelay || surface === 'dry' || (surface === 'ice' ? entry === 20 : entry === 50)) await capture('coast')
           await page.keyboard.down('ArrowDown')
           await page.evaluate(()=>window.advanceCapture(30))
           await capture('brake')
