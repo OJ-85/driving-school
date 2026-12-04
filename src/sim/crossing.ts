@@ -1,6 +1,7 @@
 import { advanceCondensation, fullMist, viewObscured, type Condensation } from './condensation'
 import { crossingConditions } from '../content/crossing-road'
 import type { AuthoredCrossing } from '../content/authored-scenario'
+import { seasonalDeceleration, type SeasonalSurface } from '../content/seasonal-crossing'
 import { brakingSurfaces } from '../content/braking-surfaces'
 import { crossingFile, crossingRoad } from '../content/road-scenarios'
 import { pedestrianRadius, rapierContact, type ClosePass } from './collisions'
@@ -18,6 +19,7 @@ export interface CrossingState extends DriveFrame {
   authored?: AuthoredCrossing
   glass?: Condensation
   surface?: 'snow' | 'wet'
+  season?: SeasonalSurface
   pedal: number
   brake: number
   runStartedAt?: number | null
@@ -47,6 +49,7 @@ export function startCrossing(crossing: Crossing, seed: number, authored?: Autho
     ...(authored && {authored, speed:authored.carKmh / 3.6}),
     ...('coldCabin' in variant && variant.coldCabin && {speed:0,glass:{moisture:fullMist,blower:false}}),
     ...(conditions === 'fog' && {surface:'wet'}), ...(conditions === 'snowfall' && {surface:'snow'}),
+    ...((conditions === 'slush' || conditions === 'leaves') && {surface:'wet' as const, season:conditions}),
     ...('childRun' in variant && {runStartedAt:null}),
     pedal: 0, brake: 0, gaze: 'forward', signal: 'off', outcome: 'driving', eventTick: null,
     walkerX: crossingRoad.startX(variant, authored?.pavementOffset), walkSpeed: authored?.walkerSpeed ?? walker.speed + sample * walker.speedSpread,
@@ -81,7 +84,7 @@ export function crossingClosePass(ahead: number, carX: number, previousX: number
 
 export function stepCrossing(previous: CrossingState, input: Input, useRapier = true, detectClosePass = useRapier): CrossingState {
   if (previous.outcome !== 'driving') return previous
-  const grip = previous.surface && brakingSurfaces[previous.surface].deceleration
+  const grip = previous.season ? seasonalDeceleration(previous.season,previous.z) : previous.surface && brakingSurfaces[previous.surface].deceleration
   const motion = followLane(previous, input, grip === undefined ? undefined : grip - 0.45)
   const tick = previous.tick + 1
   const frontZ = motion.z - halfLength

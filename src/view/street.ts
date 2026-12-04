@@ -6,6 +6,7 @@ import { tramRoad } from '../content/road-scenarios'
 import { priorityRoad } from '../content/priority-road'
 import { practiceTrack } from '../content/course-scenarios'
 import { cornerPavement, cornerInner, cornerOuter, cornerEdges, cornerFinish, cornerRuts, ruts } from '../content/corner-track'
+import { seasonalPatches, type SeasonalSurface } from '../content/seasonal-crossing'
 import { brakingSurfaces, isBrakingSurface, type BrakingSurface } from '../content/braking-surfaces'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -267,7 +268,7 @@ function house(world: T.Group, x: number, z: number, color: number, angle: numbe
   box(home, 0x58685d, 0, 1.4, 5.04, 1.05, 2.2, 0.12)
 }
 
-function tree(world: T.Group, x: number, z: number, size: number, pine: boolean) {
+function tree(world: T.Group, x: number, z: number, size: number, pine: boolean, season?: SeasonalSurface) {
   box(world, pine ? 0x786952 : 0xe7dfc5, x, 1.9 * size, z, 0.38, 3.8 * size, 0.38)
   if (pine) {
     for (let i = 0; i < 3; i++) {
@@ -275,8 +276,8 @@ function tree(world: T.Group, x: number, z: number, size: number, pine: boolean)
         x, (3.4 + i * 1.6) * size, z, (2.1 - i * 0.42) * size, 4 * size, (2.1 - i * 0.42) * size)
     }
   } else {
-    part(world, crown, 0x7d9d59, x, 4.65 * size, z, 2.45 * size, 3.1 * size, 2.35 * size)
-    part(world, crown, 0x96ad63, x + size, 5.3 * size, z + 0.3, 1.6 * size, 2.4 * size, 1.7 * size)
+    part(world, crown, season === 'leaves' ? 0xb47c32 : season === 'slush' ? 0x878668 : 0x7d9d59, x, 4.65 * size, z, 2.45 * size, 3.1 * size, 2.35 * size)
+    part(world, crown, season === 'leaves' ? 0xce9742 : season === 'slush' ? 0xa3a384 : 0x96ad63, x + size, 5.3 * size, z + 0.3, 1.6 * size, 2.4 * size, 1.7 * size)
   }
 }
 
@@ -290,6 +291,43 @@ function drawRoad(world: T.Group, network: RoadGround, surface: BrakingSurface =
   for (const strip of network.surfaces) draw(strip, asphalt, -0.05, 0.1)
   for (const walk of network.pavements) draw(walk, snow ? 0xf1f3eb : 0xbeb9a6, 0.045, 0.13)
   if (!snow) for (const mark of network.markings) draw(mark, 0xeee9cd, 0.022, 0.018)
+}
+
+function drawSeasonalPatch(world:T.Group, season:SeasonalSurface) {
+  const {startZ,endZ} = seasonalPatches[season]
+  const right = crossingRoad.open.right
+  const length = startZ - endZ
+  let seed = 85
+  function random() {
+    seed = (Math.imul(seed,1664525) + 1013904223) >>> 0
+    return seed / 2**32
+  }
+  if (season === 'leaves') {
+    // Use one reusable faceted leaf shape. The static scene batches these meshes by colour.
+    const leaf = new T.SphereGeometry(1,5,2)
+    const shades = [0xab792e,0x95602e,0xcba04a,0x79502d]
+    for (let i=0; i<650; i++) {
+      const x = .14 + random()*(right-.28), z = endZ+.13+random()*(length-.26)
+      const size = .07 + random()*.06
+      part(world,leaf,shades[i%shades.length],x,.032,z,size,.017,size*.68).rotation.y = random()*Math.PI
+    }
+    return
+  }
+  // Dirty meltwater between the slush ridges leaves darker wheel tracks.
+  const ridge = new T.SphereGeometry(1,8,3)
+  const laneCentre = crossings.spawn.x
+  const trackHalfWidth = .21
+  const strips = [[.08,laneCentre-halfWheelTrack-trackHalfWidth],
+    [laneCentre-halfWheelTrack+trackHalfWidth,laneCentre+halfWheelTrack-trackHalfWidth],
+    [laneCentre+halfWheelTrack+trackHalfWidth,right-.08]]
+  for (const [left,edge] of strips) {
+    for (let i=0; i<40; i++) {
+      const z = endZ+1.1 + (length-2.2)*i/39
+      const x = (left+edge)/2 + (random()-.5)*.12
+      const width = (edge-left)*(.40+.12*random())
+      part(world,ridge,i%3 ? 0x9ca9a8 : 0xaebbb8,x,.015,z,width,.018+random()*.012,.6+random()*.5)
+    }
+  }
 }
 
 function addSnowbank(world: T.Group, bank: WinterJunction['bank']) {
@@ -314,11 +352,12 @@ function addSnowbank(world: T.Group, bank: WinterJunction['bank']) {
   world.add(bankMesh)
 }
 
-function makeWorld(network: RoadGround, extraLaneWidth = 0, surface: BrakingSurface = 'dry', bank?: WinterJunction['bank']) {
+function makeWorld(network: RoadGround, extraLaneWidth = 0, surface: BrakingSurface = 'dry', bank?: WinterJunction['bank'], season?: SeasonalSurface) {
   const winter = surface === 'snow'
   const world = new T.Group()
-  box(world, winter ? 0xe7eeed : 0x92a775, 0, -0.34, 0, 360, 0.5, 360)
+  box(world, winter ? 0xe7eeed : season ? 0x90885d : 0x92a775, 0, -0.34, 0, 360, 0.5, 360)
   drawRoad(world, network, surface)
+  if (season) drawSeasonalPatch(world,season)
   if (bank) addSnowbank(world, bank)
   const vergeWidth = (z: number) => network === departureRoad && Math.abs(z-departureRoad.bay.z) <= departureRoad.bay.length/2+4
     ? departureRoad.bay.width : extraLaneWidth
@@ -329,8 +368,8 @@ function makeWorld(network: RoadGround, extraLaneWidth = 0, surface: BrakingSurf
       house(world, sx * (15 + (i % 2) * 2), sz * distance, colors[(i + (sx > 0 ? 1 : 0)) % 4], sx * Math.PI / 2, winter)
       if (i > 0) house(world, sx * distance, sz * 16, colors[(i + 2) % 4], sz > 0 ? Math.PI : 0, winter)
       const vergeShift = sx === 1 && sz === 1 ? vergeWidth(distance) : 0
-      tree(world, sx * (9 + i % 2) + vergeShift, sz * (distance + 6), 0.9 + (i % 3) * 0.14, winter || i % 3 === 1)
-      tree(world, sx * (distance + 4), sz * 9.5, 0.88, winter || i % 2 === 0)
+      tree(world, sx * (9 + i % 2) + vergeShift, sz * (distance + 6), 0.9 + (i % 3) * 0.14, winter || i % 3 === 1, season)
+      tree(world, sx * (distance + 4), sz * 9.5, 0.88, winter || i % 2 === 0, season)
       tree(world, sx * (26 + i * 3), sz * distance, 1.25, true)
       box(world, winter ? 0xc3d0c3 : 0x6a885e, sx * 8.1 + vergeShift, 0.65, sz * (distance + 0.5), 1.2, 1.35, 7)
     }
@@ -1277,7 +1316,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     leadBrakeLights.visible = state.world === 'overtaking' && !!state.hardBrake && state.lead.braking
     const longSight = state.world === 'railway' || state.world === 'motorway' || state.world === 'rural-tour' || state.world === 'overtaking' || state.world === 'signposted'
     camera.far = longSight ? 1200 : 350
-    lightStreet(time,state,state.world === 'night-road' ? state.highBeam : undefined, longSight, view === 'driver')
+    lightStreet(time === 'slush' ? 'day' : time === 'leaves' ? 'dusk' : time,state,state.world === 'night-road' ? state.highBeam : undefined, longSight, view === 'driver')
     const low = lowQuality()
     const ratio = low ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.5)
     renderer.shadowMap.enabled = !low
@@ -1474,11 +1513,11 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       cycleway.position(state.cyclistZ, state.riderKind)
     } else if (state.world === 'crossing') {
       const variant = crossings.scenarios[state.crossing]
-      const layoutKey = (variant.stoppedVan ? 'screened-' : 'open-') + (state.surface ?? 'dry')
+      const layoutKey = (variant.stoppedVan ? 'screened-' : 'open-') + (state.season ?? state.surface ?? 'dry')
       let ground = crossingWorlds.get(layoutKey)
       if (!ground) {
         const layout = variant.stoppedVan ? crossingRoad.screened : crossingRoad.open
-        ground = makeWorld(layout, variant.stoppedVan ? crossingRoad.adjacentLane.width : 0, state.surface)
+        ground = makeWorld(layout, variant.stoppedVan ? crossingRoad.adjacentLane.width : 0, state.surface, undefined, state.season)
         ground.add(crossingFurniture(layout, layout.van, state.surface === 'snow'))
         crossingWorlds.set(layoutKey, ground)
         scene.add(ground)
