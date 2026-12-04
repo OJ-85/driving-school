@@ -5,6 +5,7 @@ import { inspectionQuestions } from './theory-inspection'
 import { publicTransportQuestions } from './theory-public-transport'
 import { parkingQuestions } from './theory-parking'
 import { examPictures } from './theory-exam-pictures'
+import { motorwayPictures } from './theory-motorway-pictures'
 import { lanePictures } from './theory-lane-pictures'
 import { roadPictures } from './theory-pictures'
 
@@ -91,6 +92,7 @@ export const theoryBank: TheoryQuestion[] = [
     explanation:'E10.1 päättää merkityn linja-autokaistan. Ennen mahdollista kaistanvaihtoa tarkistetaan peilit, katve ja väli.',section:'35 § ja liite 3.5, E10'},
   ...roadPictures,
   ...lanePictures,
+  ...motorwayPictures,
   ...examPictures,
   {id:'kuva-koulu',kind:'picture',scene:{scenarioId:'koivula-school-zone',description:'Päiväsaikaan tien oikealla puolella on lapsia lähellä ajoradan reunaa.'},
     prompt:'Pitääkö sinun noudattaa erityistä varovaisuutta jo tässä kohdassa?',correct:0,

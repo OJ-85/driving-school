@@ -53,8 +53,11 @@ async root => {
       await page.screenshot({path:'test-results/kuva-'+id+(examBatch === null ? '' : '-'+ticks)+'.png',clip})
     }
 
-    if (examBatch === 'lanes') {
-      const routes = [
+    if (examBatch === 'lanes' || examBatch === 'motorway') {
+      const routes = examBatch === 'motorway' ? [
+        ['rantavayla-koivula',[90,220,366,395,560,990,1201,1350,1940,2130]],
+        ['rantavayla-kesa-120',[343,700,1136,1320,1450,1790]],
+      ] : [
         ['koivula-roadworks-controller',[38,164,630,852,958,1420,1730]],
         ['koivula-detour-koskela',[228,625,1098]],
         ['koivula-bus-lane',[258,386,688]],
@@ -70,11 +73,26 @@ async root => {
             else held.delete(code)
             window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
           }
-          let tick=0
+          let tick=0, signAt=null
+          const cruise=id==='rantavayla-kesa-120' ? 118 : 83
           window.driveToPicture=target=>{
             for(;tick<target;tick++){
               const cue=get('description').textContent, speed=Number(get('speed').textContent)
-              if(id==='koivula-roadworks-controller'){
+              if(id.startsWith('rantavayla-')){
+                if(signAt===null && cue.includes('Koivula oikealle')) signAt=tick
+                const elapsed=signAt===null ? -1 : tick-signAt
+                const ramp=cue.includes('Hidasta Koivulan rampille')
+                hold('Digit1',tick===342)
+                hold('KeyQ',tick===365)
+                hold('KeyZ',tick===380)
+                hold('Digit3',elapsed===160)
+                hold('KeyE',elapsed===185)
+                hold('KeyX',elapsed===205)
+                hold('ArrowUp',tick>300 && speed<(ramp ? 56 : cruise))
+                hold('ArrowDown',ramp && speed>57)
+                hold('KeyA',cue.startsWith('Ohjaa vasemmalle'))
+                hold('KeyD',cue.startsWith('Ohjaa oikealle'))
+              } else if(id==='koivula-roadworks-controller'){
                 const wait=tick>=405 && cue.startsWith('Ohjaaja näyttää')
                 hold('ArrowUp',!wait && speed<28)
                 hold('ArrowDown',wait)
