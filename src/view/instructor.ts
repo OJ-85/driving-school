@@ -33,11 +33,14 @@ export function createInstructor() {
   const key = preferenceKeys.instructor
   let level: InstructorLevel = 'all'
   try { level = readInstructorLevel(localStorage.getItem(key)) } catch { /* Session-only settings. */ }
+  const storageNotice = document.querySelector<HTMLElement>('#instructor-status span')!
   select.value = level
   select.addEventListener('change', () => {
     level = readInstructorLevel(select.value)
-    try { localStorage.setItem(key, level) }
-    catch { document.getElementById('instructor-status')!.textContent = 'Valinta on käytössä tämän sivun sulkemiseen asti.' }
+    try {
+      localStorage.setItem(key, level)
+      storageNotice.hidden = true
+    } catch { storageNotice.hidden = false }
   })
 
   let source: number | readonly unknown[] | null | undefined

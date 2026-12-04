@@ -1,0 +1,43 @@
+import routeVoice from './route-voice.json'
+
+export const mediaSettingsText = {
+  fi: {
+    graphics: 'Grafiikka', quality: 'Kuvanlaatu', auto: 'Automaattinen', standard: 'Tavallinen', low: 'Kevyt',
+    mirrors: 'Peilien laatu', quickMirrors: 'Peilien tarkkuus ja päivitys', normalMirrors: 'Tavallinen · 20 Hz', lowMirrors: 'Kevyt · 10 Hz',
+    reduced: 'Kevyt kuvanlaatu pienentää piirtoresoluutiota ja poistaa varjot.',
+    automatic: 'Tavallinen kuvanlaatu käytössä. Peli keventää näkymää, jos kuvataajuus jää alle 30 kuvan sekunnissa.',
+    normal: 'Tavallinen kuvanlaatu käyttää tarkempaa piirtoresoluutiota ja varjoja.',
+    instructor: 'Opettaja', comments: 'Huomautukset harjoitusajossa', all: 'Kaikki huomautukset',
+    serious: 'Vain vakavat virheet ja vaaratilanteet', off: 'Pois käytöstä', exam: 'Koeajossa saat palautteen ajon jälkeen.',
+    sound: 'Ääni', volume: 'Äänenvoimakkuus', navigation: 'Puhutut reittiohjeet', instructorVoice: 'Opettajan puhe',
+    indicators: 'Vilkun ääni', driving: 'Ajoäänet (moottori, renkaat, ympäristö ja äänimerkki)',
+    preview: 'Kuuntele reittiohje', caption: routeVoice.start,
+    sessionMedia: 'Asetukset ovat käytössä tämän sivun sulkemiseen asti.', sessionInstructor: 'Valinta on käytössä tämän sivun sulkemiseen asti.',
+  },
+  sv: {
+    graphics: 'Grafik', quality: 'Bildkvalitet', auto: 'Automatisk', standard: 'Standard', low: 'Låg',
+    mirrors: 'Spegelkvalitet', quickMirrors: 'Speglarnas upplösning och uppdateringsfrekvens', normalMirrors: 'Standard · 20 Hz', lowMirrors: 'Låg · 10 Hz',
+    reduced: 'Låg bildkvalitet sänker upplösningen och stänger av skuggorna.',
+    automatic: 'Standardkvalitet används. Spelet sänker kvaliteten om bildfrekvensen ligger under 30 bilder per sekund.',
+    normal: 'Standardkvalitet använder högre upplösning och visar skuggor.',
+    instructor: 'Lärare', comments: 'Kommentarer under övningskörning', all: 'Alla kommentarer',
+    serious: 'Endast allvarliga fel och farliga situationer', off: 'Av', exam: 'Under körprovet får du respons efter körningen.',
+    sound: 'Ljud', volume: 'Volym', navigation: 'Talade vägvisningar på finska', instructorVoice: 'Lärarens röst på finska',
+    indicators: 'Blinkersljud', driving: 'Körljud (motor, däck, omgivning och signalhorn)',
+    preview: 'Lyssna på en väganvisning på finska', caption: 'Kör längs Koivukatu och följ huvudvägen till depån.',
+    sessionMedia: 'Inställningarna gäller tills du stänger sidan.', sessionInstructor: 'Ditt val gäller tills du stänger sidan.',
+  },
+  en: {
+    graphics: 'Graphics', quality: 'Graphics quality', auto: 'Automatic', standard: 'Standard', low: 'Low',
+    mirrors: 'Mirror quality', quickMirrors: 'Mirror resolution and refresh rate', normalMirrors: 'Standard · 20 Hz', lowMirrors: 'Low · 10 Hz',
+    reduced: 'Low quality reduces the rendering resolution and turns off shadows.',
+    automatic: 'Standard quality is active. The game lowers the quality if the frame rate stays below 30 frames per second.',
+    normal: 'Standard quality uses a higher rendering resolution and displays shadows.',
+    instructor: 'Instructor', comments: 'Comments during practice drives', all: 'All comments',
+    serious: 'Serious mistakes and hazards only', off: 'Off', exam: 'During a driving test, you receive feedback after the drive.',
+    sound: 'Audio', volume: 'Volume', navigation: 'Spoken directions in Finnish', instructorVoice: 'Instructor voice in Finnish',
+    indicators: 'Indicator sound', driving: 'Driving sounds (engine, tyres, surroundings and horn)',
+    preview: 'Play a route instruction in Finnish', caption: 'Drive along Koivukatu and follow the main road to the depot.',
+    sessionMedia: 'These settings apply until you close this page.', sessionInstructor: 'Your selection applies until you close this page.',
+  },
+}

@@ -1,3 +1,5 @@
+import type { LessonLanguage } from '../content/lesson-translations'
+import { mediaSettingsText } from '../content/media-settings-text'
 import { preferenceKeys } from '../controls/storage-keys'
 import { createGraphicsQuality, defaultMedia, readMedia, type MediaPreferences } from '../controls/media-preferences'
 
@@ -15,16 +17,39 @@ export function createMediaSettings(onChange: () => void) {
   const driving = document.getElementById('sound-driving') as HTMLInputElement
   const quality = createGraphicsQuality()
   const status = document.getElementById('graphics-status')!
+  const notice = document.getElementById('media-status')!
+  const soundLevel = document.getElementById('sound-level')!
+  const labels = Array.from(document.querySelectorAll<HTMLElement>('[data-media-text]'))
+  const sections = [graphics.closest('details')!, volume.closest('details')!,
+    document.getElementById('instructor-level')!.closest('details')!, quickMirrors, quickMirrors.labels![0], notice]
+  let language: LessonLanguage = 'fi'
+  let sessionOnly = false
+
   function describeQuality() {
-    status.textContent = quality.low ? 'Kevyt kuvanlaatu pienentää piirtoresoluutiota ja poistaa varjot.'
-      : prefs.graphics === 'auto' ? 'Tavallinen kuvanlaatu käytössä. Peli keventää näkymää, jos kuvataajuus jää alle 30 kuvan sekunnissa.'
-      : 'Tavallinen kuvanlaatu käyttää tarkempaa piirtoresoluutiota ja varjoja.'
+    const copy = mediaSettingsText[language]
+    status.textContent = quality.low ? copy.reduced : prefs.graphics === 'auto' ? copy.automatic : copy.normal
+  }
+
+  function describeVolume() {
+    soundLevel.textContent = (prefs.volume / 100).toLocaleString(language, { style: 'percent' })
+  }
+
+  function setLanguage(next: LessonLanguage) {
+    language = next
+    const copy = mediaSettingsText[language]
+    for (const label of labels) {
+      label.textContent = copy[label.dataset.mediaText as keyof typeof copy]
+    }
+    for (const section of sections) section.lang = language
+    describeQuality()
+    describeVolume()
+    notice.textContent = sessionOnly ? copy.sessionMedia : ''
   }
   function refresh() {
     graphics.value = prefs.graphics
     quickMirrors.value = mirrors.value = prefs.mirrors
     volume.value = String(prefs.volume)
-    document.getElementById('sound-level')!.textContent = prefs.volume + ' %'
+    describeVolume()
     navigation.checked = prefs.navigation
     instructor.checked = prefs.instructor
     indicators.checked = prefs.indicators
@@ -35,9 +60,11 @@ export function createMediaSettings(onChange: () => void) {
   function save(changes: Partial<MediaPreferences>) {
     prefs = { ...prefs, ...changes }
     refresh()
-    const notice = document.getElementById('media-status')!
-    try { localStorage.setItem(key, JSON.stringify({ version: 1, ...prefs })); notice.textContent = '' }
-    catch { notice.textContent = 'Asetukset ovat käytössä tämän sivun sulkemiseen asti.' }
+    try {
+      localStorage.setItem(key, JSON.stringify({ version: 1, ...prefs }))
+      sessionOnly = false
+    } catch { sessionOnly = true }
+    notice.textContent = sessionOnly ? mediaSettingsText[language].sessionMedia : ''
     onChange()
   }
   graphics.addEventListener('change', () => save({ graphics: graphics.value as MediaPreferences['graphics'] }))
@@ -51,6 +78,7 @@ export function createMediaSettings(onChange: () => void) {
   return {
     get value() { return prefs },
     get low() { return quality.low },
+    setLanguage,
     resetSample: quality.resetSample,
     sample(seconds: number) {
       const wasLow = quality.low

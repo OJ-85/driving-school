@@ -335,8 +335,8 @@
           <div><dt>Tauko</dt><dd><kbd data-control="pause">Esc</kbd></dd></div>
         </dl>
         <p id="control-note">Harjoituksessa auto seuraa omaa kaistaansa. Käytä ajamiseen näppäimistöä.</p>
-        <label for="mirror-quality">Peilien tarkkuus ja päivitys</label>
-        <select id="mirror-quality"><option value="standard">Tavallinen · 20 Hz</option><option value="low">Kevyt · 10 Hz</option></select>
+        <label for="mirror-quality" data-media-text="quickMirrors">Peilien tarkkuus ja päivitys</label>
+        <select id="mirror-quality"><option value="standard" data-media-text="normalMirrors">Tavallinen · 20 Hz</option><option value="low" data-media-text="lowMirrors">Kevyt · 10 Hz</option></select>
       </section>
       <button id="open-issue" class="secondary" type="button" aria-haspopup="dialog">Ilmoita virheestä</button>
       <p class="notice">Peli täydentää ajo-opetusta. Pelitunnit eivät kerrytä lakisääteisiä ajotunteja.</p>
@@ -498,30 +498,30 @@
       <option value="en" lang="en">English</option>
     </select>
     <details name="settings-panel" open>
-      <summary>Grafiikka</summary>
-      <label for="graphics-quality">Kuvanlaatu</label>
-      <select id="graphics-quality"><option value="auto">Automaattinen</option><option value="standard">Tavallinen</option><option value="low">Kevyt</option></select>
+      <summary data-media-text="graphics">Grafiikka</summary>
+      <label for="graphics-quality" data-media-text="quality">Kuvanlaatu</label>
+      <select id="graphics-quality"><option value="auto" data-media-text="auto">Automaattinen</option><option value="standard" data-media-text="standard">Tavallinen</option><option value="low" data-media-text="low">Kevyt</option></select>
       <p id="graphics-status"></p>
-      <label for="settings-mirrors">Peilien laatu</label>
-      <select id="settings-mirrors"><option value="standard">Tavallinen · 20 Hz</option><option value="low">Kevyt · 10 Hz</option></select>
+      <label for="settings-mirrors" data-media-text="mirrors">Peilien laatu</label>
+      <select id="settings-mirrors"><option value="standard" data-media-text="normalMirrors">Tavallinen · 20 Hz</option><option value="low" data-media-text="lowMirrors">Kevyt · 10 Hz</option></select>
     </details>
     <details name="settings-panel">
-      <summary>Opettaja</summary>
-      <label for="instructor-level">Huomautukset harjoitusajossa</label>
-      <select id="instructor-level"><option value="all">Kaikki huomautukset</option><option value="serious">Vain vakavat virheet ja vaaratilanteet</option><option value="off">Pois käytöstä</option></select>
-      <p>Koeajossa saat palautteen ajon jälkeen.</p>
-      <p id="instructor-status" role="status"></p>
+      <summary data-media-text="instructor">Opettaja</summary>
+      <label for="instructor-level" data-media-text="comments">Huomautukset harjoitusajossa</label>
+      <select id="instructor-level"><option value="all" data-media-text="all">Kaikki huomautukset</option><option value="serious" data-media-text="serious">Vain vakavat virheet ja vaaratilanteet</option><option value="off" data-media-text="off">Pois käytöstä</option></select>
+      <p data-media-text="exam">Koeajossa saat palautteen ajon jälkeen.</p>
+      <p id="instructor-status" role="status"><span data-media-text="sessionInstructor" hidden></span></p>
     </details>
     <details id="audio-panel" name="settings-panel">
-      <summary>Ääni</summary>
-      <label for="sound-volume">Äänenvoimakkuus</label>
+      <summary data-media-text="sound">Ääni</summary>
+      <label for="sound-volume" data-media-text="volume">Äänenvoimakkuus</label>
       <div class="volume-row"><input id="sound-volume" type="range" min="0" max="100" step="1"><output id="sound-level" for="sound-volume"></output></div>
-      <label><input id="sound-navigation" type="checkbox"> Puhutut reittiohjeet</label>
-      <label><input id="sound-instructor" type="checkbox"> Opettajan puhe</label>
-      <label><input id="sound-indicators" type="checkbox"> Vilkun ääni</label>
-      <label><input id="sound-driving" type="checkbox"> Ajoäänet (moottori, renkaat, ympäristö ja äänimerkki)</label>
-      <button id="sample-voice" type="button" class="secondary">Kuuntele reittiohje</button>
-      <p id="voice-sample-caption" hidden></p>
+      <label><input id="sound-navigation" type="checkbox"> <span data-media-text="navigation">Puhutut reittiohjeet</span></label>
+      <label><input id="sound-instructor" type="checkbox"> <span data-media-text="instructorVoice">Opettajan puhe</span></label>
+      <label><input id="sound-indicators" type="checkbox"> <span data-media-text="indicators">Vilkun ääni</span></label>
+      <label><input id="sound-driving" type="checkbox"> <span data-media-text="driving">Ajoäänet (moottori, renkaat, ympäristö ja äänimerkki)</span></label>
+      <button id="sample-voice" type="button" class="secondary" data-media-text="preview">Kuuntele reittiohje</button>
+      <p id="voice-sample-caption" data-media-text="caption" hidden></p>
     </details>
     <details name="settings-panel">
       <summary>Näppäimet</summary>
