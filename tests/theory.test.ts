@@ -55,6 +55,20 @@ describe('mixed theory practice',() => {
       else expect(hazardClips.find(entry => entry.id === q.scene.clip)).toBeDefined()
     }
   })
+  it('pairs comparison frames with a distinct picture and its matching accessible description',() => {
+    const pictures = theoryBank.filter(q => q.kind === 'picture')
+    for (const question of pictures) {
+      const pair = question.comparison
+      if (!pair) continue
+      const reference = pictures.find(q => q.id === pair.reference.id)
+      expect(reference,question.id).toBeDefined()
+      expect(pair.reference.id).not.toBe(question.id)
+      expect(pair.reference.description).toBe(reference?.scene.description)
+      expect(pair.primaryLabel.trim()).toBeTruthy()
+      expect(pair.referenceLabel.trim()).toBeTruthy()
+      expect(pair.referenceLabel).not.toBe(pair.primaryLabel)
+    }
+  })
   it('cites the applicable act and section for vehicle condition and belt use',() => {
     const citation = (id:string) => theoryCitation(theoryBank.find(question => question.id === id)!)
     expect(citation('lahto-lainattu')).toEqual({title:'Ajoneuvolaki 82/2021, 12 §',url:'https://www.finlex.fi/fi/lainsaadanto/2021/82'})

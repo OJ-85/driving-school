@@ -63,6 +63,12 @@ async root => {
         ['koivula-signposted-rantala',[665,2320,2908,2988,3180]],
       ],
       gravel: [['soratie-kelirikko',[7,1130,1603]]],
+      'handling-lessons': [
+        ['course-inspection',[6,28,58,87,117]],
+        ['course-start-stop',[13,143,310,490,635]],
+        ['course-steering',[175,480,660,810]],
+        ['course-reverse',[10,36,65,208,405,572,705]],
+      ],
       'braking-course': [
         ['course-braking-dry',[5,60,65]], ['course-braking-wet',[12,60,82]],
         ['course-braking-snow',[17,60,136]], ['course-braking-ice',[18,60,227]],
@@ -130,6 +136,28 @@ async root => {
                 hold('ArrowUp',gasEnd!==undefined ? tick>=8 && tick<gasEnd : tick>=10 && tick<stop && (tick<75 || tick%60<pulse))
                 hold('KeyD',tick>=turn[0] && tick<turn[1])
                 hold('KeyA',!!countersteer && tick>=countersteer[0] && tick<countersteer[1])
+              } else if(id==='course-inspection'){
+                if(tick===2 || tick===22) {
+                  const height=tick===2 ? 'seat-low' : 'seat-high'
+                  document.querySelector('[data-cabin="'+height+'"]').click()
+                }
+                hold('Digit1',tick>=45 && tick<65)
+                hold('Digit2',tick>=75 && tick<95)
+                hold('Digit3',tick>=105 && tick<125)
+              } else if(id==='course-start-stop' || id==='course-steering'){
+                const stop=/Ruudun keskelle [01] m/.test(cue)
+                hold('ArrowDown',tick<15 || stop)
+                hold('Digit8',tick===8)
+                hold('ArrowUp',tick>=15 && !stop && speed<9)
+                hold('KeyA',cue.includes('(A)'))
+                hold('KeyD',cue.includes('(D)'))
+              } else if(id==='course-reverse'){
+                const park=cue.includes('siniseen ruutuun ja valitse')
+                hold('Digit2',tick>=4 && tick<22 || tick>=560 && tick<590)
+                hold('KeyE',tick>=27 && tick<47 || tick>=390 && tick<415)
+                hold('ArrowDown',tick>=50 && tick<70 || park)
+                hold('Digit6',tick===55)
+                hold('ArrowUp',tick>=70 && !park && speed<6)
               } else if(id.startsWith('course-braking-')){
                 hold('ArrowDown',tick>=18)
               } else if(id==='course-avoidance-snow'){

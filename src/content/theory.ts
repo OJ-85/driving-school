@@ -10,6 +10,7 @@ import { signalQuestions } from './theory-signals'
 import { junctionQuestions } from './theory-junctions'
 import { conditionsQuestions } from './theory-conditions'
 import { coursePictures } from './theory-course-pictures'
+import { handlingPictures } from './theory-handling-pictures'
 import { ruralJunctionQuestions } from './theory-rural-junctions'
 import { ruralQuestions } from './theory-rural'
 import { inspectionQuestions } from './theory-inspection'
@@ -121,6 +122,7 @@ export const theoryBank: TheoryQuestion[] = [
   ...seasonalRoadQuestions,
   ...lanePictures,
   ...coursePictures,
+  ...handlingPictures,
   ...motorwayPictures,
   ...sideObservationPictures,
   ...crossingPictures,
