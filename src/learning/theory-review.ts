@@ -13,8 +13,8 @@ export function reviewDay(date = new Date()) {
   return Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()) / dayMs
 }
 
-export function reviewDateLabel(day: number) {
-  return new Date(day*dayMs).toLocaleDateString('fi-FI',{timeZone:'UTC'})
+export function reviewDateLabel(day: number, language = 'fi-FI') {
+  return new Date(day*dayMs).toLocaleDateString(language,{timeZone:'UTC'})
 }
 
 export function nextTheoryReview(id: string, previous: TheoryReview | undefined, correct: boolean, day: number): TheoryReview | undefined {

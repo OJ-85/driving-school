@@ -3,10 +3,14 @@ import { showAchievements } from './achievements'
 import { createProgressSharing } from './progress-sharing'
 import { createInstructorPlans } from './instructor-plans'
 import type { EntrySpeed } from '../content/braking-surfaces'
-import { examFailure } from '../learning/assessment'
+import { examFailure, translateSavedAssessment } from '../learning/assessment'
+import { assessmentText } from '../content/assessment-translations'
+import { driveHistoryText } from '../content/drive-history-text'
+import { guidedTaskText } from '../content/guided-task-translations'
+import { savedDriveTitle, savedLessonTask } from './saved-lesson'
 import { newestFirst, packReplay, progressByArea, unpackReplay, type DriveReport, type SavedReplay } from '../learning/history'
 import { readDriveProgress, readReplay, saveDrive } from '../learning/progress'
-import { needsCollisionEngine, type Recording } from '../sim/replay'
+import { advanceSession, startRecording, needsCollisionEngine, type Recording } from '../sim/replay'
 import { prepareCollisions } from '../sim/collisions'
 import { HZ } from '../sim/vehicle'
 import { exerciseChoices } from './exercises'
@@ -19,8 +23,7 @@ import { dailyProgress } from '../learning/daily-challenge'
 import { reviewDateLabel } from '../learning/theory-review'
 
 const el = (id: string) => document.getElementById(id)!
-const date = new Intl.DateTimeFormat('fi-FI', { dateStyle: 'short', timeStyle: 'medium' })
-const decimal = (n: number) => n.toLocaleString('fi-FI', { maximumFractionDigits: 1 })
+const decimal = (n: number, language: LessonLanguage) => n.toLocaleString(language, { maximumFractionDigits: 1 })
 
 export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number) => void, practice: (id: string, entryKmh?: EntrySpeed) => void, openExams: () => void, continueFinland: (id: string) => void, lessonLanguage: () => LessonLanguage) {
   const dialog = el('history') as HTMLDialogElement
@@ -30,6 +33,26 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   const pending = new Map<string, { replay: SavedReplay, passKey?: string, writing?: Promise<void> }>()
   let displayed = new Map<string, DriveReport>()
   let generation = 0
+  let summary = ''
+  const translations = new WeakMap<DriveReport, Partial<Record<LessonLanguage, DriveReport['assessment']>>>()
+
+  function updateLanguage() {
+    const language = lessonLanguage(), copy = driveHistoryText[language]
+    for (const [id, label] of [['open-history', copy.progress], ['history-title', copy.title],
+      ['history-save-status', copy.saveError], ['history-drives', copy.drives], ['history-replay', copy.replay],
+      ['history-trends-title', copy.trends], ['history-trends-help', copy.help]]) {
+      el(id).lang = language
+      el(id).textContent = label
+    }
+    const close = dialog.querySelector<HTMLButtonElement>('.history-heading button')!
+    close.lang = language
+    close.textContent = copy.close
+    for (const id of ['history-status','history-trends','history-weakest','history-practice','history-detail']) el(id).lang = language
+    picker.labels![0].textContent = copy.choose
+    el('history-trends').querySelectorAll('thead th').forEach((th,i) => { th.textContent = copy.columns[i] })
+  }
+  updateLanguage()
+  el('lesson-language').addEventListener('change', updateLanguage)
 
   const refreshSharing = createProgressSharing()
   const refreshPlans = createInstructorPlans(task => {
@@ -52,20 +75,25 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     return item.writing
   }
 
+  async function loadRecording(id: string) {
+    const saved = pending.get(id)?.replay ?? await readReplay(id)
+    if (!saved) throw new Error('Uusintaa ei löydy.')
+    if (needsCollisionEngine(saved.version)) await prepareCollisions()
+    return unpackReplay(saved)
+  }
+
   async function openReplay(tick?: number) {
     const report = displayed.get(picker.value)
     if (!report) return
     const request = ++generation
     try {
-      const saved = pending.get(report.id)?.replay ?? await readReplay(report.id)
-      if (!saved) throw new Error('Uusintaa ei löydy.')
-      if (needsCollisionEngine(saved.version)) await prepareCollisions()
+      const record = await loadRecording(report.id)
       if (!dialog.open || request !== generation) return
-      play(unpackReplay(saved), report, tick)
+      play(record, report, tick)
       dialog.close()
       el('play').focus()
     } catch {
-      if (request === generation) status.textContent = 'Tallennettua uusintaa ei voitu avata. Ajopalaute on luettavissa alla.'
+      if (request === generation) status.textContent = driveHistoryText[lessonLanguage()].unavailable
     }
   }
 
@@ -77,30 +105,67 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     dialog.querySelectorAll<HTMLButtonElement>('.history-sample').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.drive === id))
     })
-    const { assessment } = report
-    const outcome = { finished: 'Tehtävä päättyi', timeout: 'Aika päättyi', collision: 'Osuma', danger: 'Vaaratilanne', 'off-route': 'Reitti keskeytyi' }[report.outcome]
-    const activity = report.dailyDay !== undefined ? 'Päivän haaste ' + reviewDateLabel(report.dailyDay)
-      : report.lesson ? 'Tunti ' + report.lesson : 'Skenaario'
-    el('history-outcome').textContent = [activity, outcome,
-      decimal(report.ticks / HZ) + ' s', assessment.events.length + ' kirjattua tapahtumaa'].join(' · ')
-    el('saved-grades').replaceChildren(...assessment.scores.map(row => {
+    status.textContent = summary
+    const language = lessonLanguage(), copy = driveHistoryText[language]
+    const activity = report.dailyDay !== undefined ? copy.daily + ' ' + reviewDateLabel(report.dailyDay, language)
+      : report.lesson ? copy.lesson + ' ' + report.lesson : copy.scenario
+    el('history-outcome').textContent = [activity, copy.outcomes[report.outcome],
+      decimal(report.ticks / HZ, language) + ' s', copy.events(report.assessment.events.length)].join(' · ')
+    const cached = translations.get(report)?.[language]
+    if (cached || language === 'fi' || !savedLessonTask(report)) {
+      renderEvidence(report, cached ?? report.assessment, language)
+      return
+    }
+    // Read only the selected replay. The report remains usable if its recording is unavailable.
+    el('saved-grades').replaceChildren()
+    el('saved-events').replaceChildren()
+    el('saved-criterion').hidden = true
+    void loadEvidence(report, language)
+  }
+
+  async function loadEvidence(report: DriveReport, language: LessonLanguage) {
+    const selected = () => dialog.open && displayed.get(picker.value) === report && lessonLanguage() === language
+    let assessment = report.assessment
+    try {
+      const record = await loadRecording(report.id)
+      if (!selected()) return
+      if (record.scenarioId === report.scenarioId && record.inputs.length === report.ticks) {
+        let frame = startRecording(record)
+        for (const input of record.inputs) frame = advanceSession(frame, input, record.version)
+        assessment = translateSavedAssessment(report.assessment, frame, language)
+        translations.set(report, { ...translations.get(report), [language]: assessment })
+      }
+    } catch { /* Older reports can exist without a readable replay. */ }
+    if (selected()) renderEvidence(report, assessment, language)
+  }
+
+  function renderEvidence(report: DriveReport, assessment: DriveReport['assessment'], language: LessonLanguage) {
+    const copy = assessmentText[language]
+    el('saved-grades').replaceChildren(...assessment.scores.map((row, i) => {
       const group = document.createElement('div')
       const term = document.createElement('dt'), evidence = document.createElement('dd')
-      term.textContent = row.area + (row.grade ? ' · ' + row.grade + '/5' : '')
-      evidence.textContent = row.worst?.title ?? row.strength ?? 'Ei arviointinäyttöä'
+      term.textContent = copy.areas[row.area] + (row.grade ? ' · ' + row.grade + '/5' : '')
+      const original = report.assessment.scores[i]
+      const text = row.worst?.title ?? row.strength
+      evidence.textContent = text ?? copy.none
+      evidence.lang = text && text === (original.worst?.title ?? original.strength) ? 'fi' : language
       group.append(term, evidence)
       return group
     }))
-    const criterion = examFailure(assessment.scores.map(row => row.grade), assessment.events.some(e => e.severity === 'vaaratilanne'), false)
+    const criterion = examFailure(assessment.scores.map(row => row.grade), assessment.events.some(e => e.severity === 'vaaratilanne'), false, language)
     el('saved-criterion').hidden = !criterion
     el('saved-criterion').textContent = criterion
-    el('saved-events').replaceChildren(...assessment.events.map(event => {
+    el('saved-events').replaceChildren(...assessment.events.map((event, i) => {
       const item = document.createElement('li'), jump = document.createElement('button')
       jump.type = 'button'
       jump.className = 'secondary'
-      jump.textContent = decimal(event.tick / HZ) + ' s · ' + event.title
+      const original = report.assessment.events[i]
+      const title = document.createElement('span')
+      title.lang = event.title === original.title ? 'fi' : language
+      title.textContent = event.title
+      jump.append(decimal(event.tick / HZ, language) + ' s · ', title)
       jump.addEventListener('click', () => void openReplay(event.tick))
-      item.append(jump, ruleDetail(event))
+      item.append(jump, ruleDetail(event, language, event.tip === original.tip ? 'fi' : language))
       return item
     }))
   }
@@ -141,15 +206,17 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     })
     stops.querySelector('tbody')!.replaceChildren(...measured)
     stops.hidden = !measured.length
+    const historyCopy = driveHistoryText[language], assessment = assessmentText[language]
+    const date = new Intl.DateTimeFormat(language, { dateStyle: 'short', timeStyle: 'medium' })
     const { trends, weakest } = progressByArea(rows)
     const body = el('history-trends').querySelector('tbody')!
     body.replaceChildren(...trends.map(trend => {
       const tr = document.createElement('tr'), name = document.createElement('th')
       name.scope = 'row'
-      name.textContent = trend.area
+      name.textContent = assessment.areas[trend.area]
       tr.append(name)
       const samples = tr.insertCell()
-      if (!trend.samples.length) samples.textContent = 'Ei arvioita'
+      if (!trend.samples.length) samples.textContent = historyCopy.noGrades
       for (const { report, grade } of trend.samples) {
         const button = document.createElement('button')
         button.type = 'button'
@@ -157,12 +224,12 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
         button.dataset.drive = report.id
         button.textContent = String(grade)
         button.style.setProperty('--fill', grade * 20 + '%')
-        button.title = report.title + ' · ' + date.format(report.endedAt)
-        button.setAttribute('aria-label', trend.area + ' ' + grade + '/5 · ' + button.title)
+        button.title = savedDriveTitle(report, language) + ' · ' + date.format(report.endedAt)
+        button.setAttribute('aria-label', assessment.areas[trend.area] + ' ' + grade + '/5 · ' + button.title)
         button.addEventListener('click', () => { select(report.id); picker.focus() })
         samples.append(button)
       }
-      tr.insertCell().textContent = trend.average === null ? '–' : decimal(trend.average)
+      tr.insertCell().textContent = trend.average === null ? '–' : decimal(trend.average, language)
       return tr
     }))
     const button = el('history-practice')
@@ -170,13 +237,13 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     button.hidden = !suggestion
     el('history-weakest').hidden = !suggestion
     if (suggestion) {
-      el('history-weakest').textContent = 'Alin arvioiden keskiarvo · ' + weakest.area + ' · ' + decimal(weakest.average!) + '/5'
-      button.textContent = 'Harjoittele · ' + suggestion.title
-      button.title = weakest.area
+      el('history-weakest').textContent = historyCopy.lowest + ' · ' + assessment.areas[weakest.area] + ' · ' + decimal(weakest.average!, language) + '/5'
+      button.textContent = assessment.practise + ' · ' + guidedTaskText(suggestion, language).title
+      button.title = assessment.areas[weakest.area]
       button.onclick = () => { dialog.close(); practice(suggestion.id) }
     }
     picker.replaceChildren(...rows.map(row => new Option(date.format(row.endedAt) + ' · ' +
-      (row.dailyDay === undefined ? '' : 'Päivän haaste · ') + row.title, row.id)))
+      (row.dailyDay === undefined ? '' : historyCopy.daily + ' · ') + savedDriveTitle(row, language), row.id)))
     select(selectedId && displayed.has(selectedId) ? selectedId : rows[0].id)
   }
 
@@ -193,15 +260,16 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     el('instructor-plans').hidden = true
     openExams()
     const request = ++generation
-    status.textContent = 'Luetaan ajohistoriaa…'
+    const copy = driveHistoryText[lessonLanguage()]
+    status.textContent = copy.loading
     el('history-content').hidden = true
     await Promise.all([...pending.keys()].map(id => persist(sessionReports.get(id)!)))
     const stored = await readDriveProgress().catch(() => undefined)
     const readFailed = !stored
     if (!dialog.open || request !== generation) return
     const rows = [...availableReports(stored?.reports)].sort(newestFirst)
-    status.textContent = readFailed || pending.size ? 'Selaintallennus ei ole käytettävissä. Näet saatavilla olevat suoritukset.'
-      : rows.length ? 'Suorituksia tässä selaimessa · ' + rows.length : 'Ajohistoria on tyhjä. Tee harjoitus, niin näet sen arvion täällä.'
+    summary = readFailed || pending.size ? copy.partial : rows.length ? copy.count + ' · ' + rows.length : copy.empty
+    status.textContent = summary
     const passed = stored?.passed ?? new Set<string>()
     for (const item of pending.values()) if (item.passKey) passed.add(item.passKey)
     showAchievements(rows, passed, readFailed)

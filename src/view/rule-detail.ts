@@ -3,10 +3,13 @@ import type { RatedEvent } from '../learning/assessment'
 import { assessmentText } from '../content/assessment-translations'
 import type { LessonLanguage } from '../content/lesson-translations'
 
-export function ruleDetail(event:RatedEvent, language: LessonLanguage = 'fi') {
+export function ruleDetail(event:RatedEvent, language: LessonLanguage = 'fi', tipLanguage = language) {
   const copy = assessmentText[language]
   const detail=document.createElement('p')
-  detail.textContent=copy.severity[event.severity]+' · '+copy.areas[event.area]+'. '+event.tip+' '
+  const tip = document.createElement('span')
+  tip.lang = tipLanguage
+  tip.textContent = event.tip
+  detail.append(copy.severity[event.severity]+' · '+copy.areas[event.area]+'. ', tip, ' ')
   const section = event.section === assessmentText.fi.goal ? copy.goal : sectionLabel(event.section, language)
   if (event.lawCheckedOn) {
     const act = trafficActEditions[language]

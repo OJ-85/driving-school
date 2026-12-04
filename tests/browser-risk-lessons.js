@@ -104,15 +104,25 @@ async root => {
       },{task,locale,cues,missPedestrian})
     }
 
+    const historyCopy = {
+      fi:['Edistyminen','Ajohistoria on tyhjä','Ajoneuvon käsittely','Jalankulkija jäi havaitsematta','Tunti 18','Tallennettua uusintaa ei voitu avata'],
+      sv:['Framsteg','Körhistoriken är tom','Fordonshantering','Fotgängaren upptäcktes inte','Lektion 18','Den sparade reprisen kunde inte öppnas'],
+      en:['Progress','Your drive history is empty','Vehicle handling','Pedestrian not spotted','Lesson 18','The saved replay could not be opened'],
+    }[locale]
+    const openHistory = () => page.getByRole('button',{name:historyCopy[0],exact:true}).evaluate(node => node.click())
+    const closeHistory = () => page.locator('#history .history-heading button').evaluate(node => node.click())
+    await openHistory()
+    await page.locator('#history-status').filter({hasText:historyCopy[1]}).waitFor()
+    await closeHistory()
     let missedDrive, recordedTick, grades
     for (const [i,task] of ['snow','corner','dusk','night','van','snowbank'].entries()) {
       if (await lesson.inputValue() !== String(17+Math.floor(i/2))) throw Error('Wrong lesson for '+task)
       if (task === 'night') {
         await drive(task,true)
         await click('open-history')
-        await page.locator('#saved-events button').filter({hasText:'Jalankulkija jäi havaitsematta'}).waitFor()
+        await page.locator('#saved-events button').filter({hasText:historyCopy[3]}).waitFor()
         missedDrive = await page.locator('#history-drive').inputValue()
-        await page.locator('#history form[method="dialog"] button').first().evaluate(node => node.click())
+        await closeHistory()
         for (const [language,title] of [['fi','Jalankulkija jäi havaitsematta'],['sv','Fotgängaren upptäcktes inte'],['en','Pedestrian not spotted']]) {
           await page.locator('#lesson-language').selectOption(language)
           const nextGrades = await page.locator('#area-grades strong').allTextContents()
@@ -196,7 +206,7 @@ async root => {
     await click('open-history')
     await page.locator('#history-stops tbody tr').nth(3).waitFor()
     await page.reload()
-    await page.getByRole('button',{name:'Edistyminen',exact:true}).evaluate(node => node.click())
+    await openHistory()
     const stops = page.locator('#history-stops tbody tr')
     await stops.nth(3).waitFor()
     for (const [i,row] of (await stops.all()).entries()) {
@@ -217,8 +227,17 @@ async root => {
       (locale === 'sv' && !heading.includes('Bromssträcka på is'))) throw Error('Archive lost speed or translated surface')
     await click('primary')
     await page.locator('#history-content').waitFor()
+    await page.locator('#history-trends th').filter({hasText:historyCopy[2]}).waitFor()
+    const trend = page.locator('#history-trends button').first()
+    await trend.evaluate(button => button.click())
+    if (await page.locator('#history-drive').inputValue() !== await trend.getAttribute('data-drive')) throw Error('Trend opened a different drive')
     await page.locator('#history-drive').selectOption(missedDrive)
-    await page.locator('#saved-events button').filter({hasText:'Jalankulkija jäi havaitsematta'}).evaluate(node => node.click())
+    await page.locator('#history-outcome').filter({hasText:historyCopy[4]}).waitFor()
+    const savedEvent = page.locator('#saved-events button').filter({hasText:historyCopy[3]})
+    await savedEvent.waitFor()
+    const originalGrades = await page.locator('#saved-grades dt').allTextContents()
+    if (originalGrades.map(text => text.match(/\d\/5/)?.[0] ?? '–').join() !== grades.join()) throw Error('History grades differ from original')
+    await savedEvent.evaluate(node => node.click())
     await page.locator('#stage').filter({hasText:archived[0]}).waitFor()
     if (Number(await page.locator('#timeline').inputValue()) !== recordedTick) throw Error('Saved event opened at the wrong tick')
     if ((await page.locator('#area-grades strong').allTextContents()).join() !== grades.join()) throw Error('Saved grades changed')
@@ -228,6 +247,26 @@ async root => {
     await click('primary')
     await page.locator('#history-content').waitFor()
     if (await page.locator('#history-drive').inputValue() !== missedDrive) throw Error('Lost selection on return')
-    return {language:locale,lessons:[17,18,19,20], drives:11, distances, missedSighting:true, resume:true, independent:true}
+    // Remove only the replay from this disposable profile to exercise older report-only records.
+    await page.evaluate(id => new Promise((resolve,reject) => {
+      const open = indexedDB.open('ajovuoro')
+      open.onerror = () => reject(open.error)
+      open.onsuccess = () => {
+        const db = open.result
+        const tx = db.transaction('drive-replays','readwrite')
+        tx.objectStore('drive-replays').delete(id)
+        tx.oncomplete = () => { db.close(); resolve() }
+        tx.onabort = () => reject(tx.error)
+      }
+    }),missedDrive)
+    await page.reload()
+    await openHistory()
+    await page.locator('#history-content').waitFor()
+    await page.locator('#history-drive').selectOption(missedDrive)
+    await page.locator('#saved-events button span[lang="fi"]').filter({hasText:'Jalankulkija jäi havaitsematta'}).waitFor()
+    await click('history-replay')
+    await page.locator('#history-status').filter({hasText:historyCopy[5]}).waitFor()
+    if ((await page.locator('#saved-grades dt').allTextContents()).join() !== originalGrades.join()) throw Error('Report-only grades changed')
+    return {language:locale,lessons:[17,18,19,20], drives:11, distances, missedSighting:true, resume:true, independent:true, savedReports:true, reportOnly:true}
   } finally { await ctx.close() }
 }
