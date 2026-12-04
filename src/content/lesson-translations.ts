@@ -4,7 +4,7 @@ export type LessonLanguage = 'fi' | 'sv' | 'en'
 type Overview = Pick<Lesson, 'title' | 'goal' | 'summary'>
 
 export function hasTranslatedCockpit(number?: number) {
-  return number !== undefined && ((number >= 1 && number <= 8) || (number >= 17 && number <= 20))
+  return number !== undefined && ((number >= 1 && number <= 12) || (number >= 17 && number <= 20))
 }
 
 const areas: Record<string, {sv:string, en:string}> = {
