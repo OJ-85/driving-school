@@ -14,7 +14,7 @@ describe('traffic sign recognition',() => {
     }
   })
   it.each(['sv','en'] as const)('describes each translated sign distinctly within its group in %s', language => {
-    for (const group of ['A', 'B', 'C', 'D']) {
+    for (const group of ['A', 'B', 'C', 'D', 'E']) {
       const ids = signIds.filter(id => id.startsWith(group))
       const descriptions = new Set<string>()
       for (const id of ids) {
