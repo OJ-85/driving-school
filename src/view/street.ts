@@ -21,7 +21,7 @@ import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
 import { overtaking } from '../sim/overtaking'
 import { ruralEntry } from '../sim/rural-entry'
-import { laneChange } from '../sim/lane-change'
+import { busLaneSection, laneChange } from '../sim/lane-change'
 import { protectedTurnLights } from '../sim/traffic-lights'
 import { schoolZone, childrenAt } from '../sim/school-zone'
 import { roundabout, circulatingPose } from '../sim/roundabout-road'
@@ -939,7 +939,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let curbStreet: T.Group | undefined
   const parkingScenes = new Map<string,T.Group>()
   let busStopWorld: ReturnType<typeof busStopScene> | undefined
-  let stationStreet: T.Group | undefined
+  const stationStreets = new Map<boolean,T.Group>()
   const practiceLayouts = new Map<string, T.Group>()
   let roundGround: T.Group | undefined
   let narrowGround: ReturnType<typeof narrowStreetGround> | undefined
@@ -1352,10 +1352,28 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       bus.indicators[0].visible = flashing && (state.phase === 'indicating' || state.phase === 'leaving')
       bus.indicators[1].visible = flashing && state.phase === 'arriving'
     } else if (state.world === 'lane-change') {
-      if (!stationStreet) {
-        stationStreet = makeWorld(laneChangeRoad)
-        for (const side of [-1,1]) box(stationStreet,0x378465,side*(laneChange.map.laneWidth+0.45),0.7,laneChange.triggers.finishZ,0.2,1.4,0.2)
+      const signed = !!state.busLane
+      if (!stationStreets.has(signed)) {
+        const {startZ,endZ} = busLaneSection, {laneWidth} = laneChange.map
+        const markings = signed ? laneChangeRoad.markings.filter(m => m.x <= 0 || m.z > startZ || m.z < endZ)
+          .map(m => m.x === 0 && m.z < startZ && m.z > endZ ? {...m,width:0.25} : m) : laneChangeRoad.markings
+        const stationStreet = makeWorld({...laneChangeRoad,markings})
+        if (signed) {
+          for (const [id,z] of [['E9.1',startZ],['E10.1',endZ]] as const) {
+            const poleX = laneWidth+0.5, signX = laneWidth/2
+            box(stationStreet,0x849294,poleX,2.85,z,0.14,5.7,0.14)
+            box(stationStreet,0x849294,(poleX+signX)/2,5.6,z,poleX-signX,0.14,0.14)
+            const sign = signFace(id,1.1)
+            sign.position.set(signX,5.55,z+0.10)
+            stationStreet.add(sign)
+          }
+          for (let z=startZ-4; z>endZ+3; z-=24)
+            roadLabel(stationStreet,'BUS',laneWidth/2,0.035,z,2.3,4,null).rotation.x = -Math.PI/2
+        }
+        const finishZ = signed ? busLaneSection.finishZ : laneChange.triggers.finishZ
+        for (const side of [-1,1]) box(stationStreet,0x378465,side*(laneChange.map.laneWidth+0.45),0.7,finishZ,0.2,1.4,0.2)
         drawSpeedSigns(stationStreet,[{x:laneChange.map.laneWidth+0.6,z:laneChange.spawn.z-12,limit:laneChange.map.limit}])
+        stationStreets.set(signed,stationStreet)
         scene.add(stationStreet)
       }
       showCar(0,state.trafficX,state.trafficZ,0)
@@ -1388,7 +1406,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (motorwayScene) motorwayScene.ground.visible = state.world === 'motorway'
     if (ruralJunction) ruralJunction.visible = state.world === 'rural-entry'
     if (busStopWorld) busStopWorld.ground.visible = state.world === 'bus-stop'
-    if (stationStreet) stationStreet.visible = state.world === 'lane-change'
+    for (const [signed,ground] of stationStreets) ground.visible = state.world === 'lane-change' && !!state.busLane === signed
     const blink = indicatorBeat(state) % 2 === 0
     lamps[0].visible = blink && (state.hazardsSince != null || state.signal === 'left')
     lamps[1].visible = blink && (state.hazardsSince != null || state.signal === 'right')

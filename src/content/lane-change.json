@@ -23,6 +23,13 @@
     "signalLeadSeconds": 0.5
   },
   "scenarios": {
+    "busLane": {
+      "id":"koivula-bus-lane","title":"Linja-autokaista alkaa Asemakadulla",
+      "brief":"Jatkat henkilöautolla suoraan yksisuuntaista Asemakatua. Edessä oikea kaista muuttuu linja-autokaistaksi. Tarkkaile yläpuolisia merkkejä ja vasemmalta lähestyvää autoa. Valitse turvallinen väli ja jatka laillista kaistaa maalille.",
+      "targetLane":"left","busLane":{"startZ":-9,"endZ":-57,"finishZ":-78},
+      "traffic":[{"kind":"car","z":47,"speed":10.4,"spawnSpread":1.2}],
+      "goals":{"Liikennetilanteiden ennakointi ja hallinta":"Tarkistit vasemman peilin ja katveen ennen siirtymistä.","Muiden huomioiminen":"Annoit viereisen kaistan autolle tilaa ja näytit vilkkua.","Ajoneuvon käsittely":"Ajoit linja-autokaistan osuuden henkilöautolle sallitulla kaistalla."}
+    },
     "left": {
       "id": "koivula-lane-change-left",
       "title": "Kaistanvaihto vasemmalle",
@@ -66,6 +73,10 @@
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "sourceChecked": "2026-12-03",
   "rules": {
+    "reserved": {
+      "title":"Ajoit suoraan linja-autokaistalla","tip":"Siirry turvalliseen väliin ennen E9.1-merkkiä. Tässä ajat henkilöautolla suoraan ja kaista on varattu koko merkityn osuuden ajan.",
+      "area":"Ajoneuvon käsittely","severity":"virhe","section":"Liite 3.5, E9 ja E10"
+    },
     "mirror": {
       "title": "Sivupeili jäi tarkistamatta",
       "tip": "Tarkista vaihtosuunnan sivupeili ennen sivulle siirtymistä.",

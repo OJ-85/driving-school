@@ -1,14 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
-import { changeSteering, laneChange, startLaneChange, stepLaneChange } from '../src/sim/lane-change'
+import { busLaneSection, busLaneStage, changeSteering, laneChange, startLaneChange, stepLaneChange } from '../src/sim/lane-change'
 import { laneChangeRoad } from '../src/content/road-scenarios'
 import { assess } from '../src/learning/assessment'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { HZ, neutral, type Input } from '../src/sim/vehicle'
 
 beforeAll(prepareCollisions)
-function drive(side: 'left'|'right', wait: number, prepare: boolean) {
-  const variant = laneChange.scenarios[side], recording = newRecording(85,variant.id)
+function drive(side: 'left'|'right', wait: number, prepare: boolean, variant = laneChange.scenarios[side]) {
+  const recording = newRecording(85,variant.id)
   let state = startLaneChange(recording.seed,variant)
   while (state.outcome === 'driving') {
     const input: Input = {...neutral,gas:state.tick>=wait,steer:state.tick>=wait ? changeSteering(state) : 0}
@@ -21,6 +21,37 @@ function drive(side: 'left'|'right', wait: number, prepare: boolean) {
   return {state,recording}
 }
 describe('changing lanes on a one-way street', () => {
+  it('lets the faster car pass, changes lane before the bus lane and replays the complete drive',() => {
+    const {state,recording} = drive('left',5*HZ,true,laneChange.scenarios.busLane)
+    expect(state).toMatchObject({outcome:'finished',events:[],phase:'settled',busLane:true})
+    expect(busLaneStage(state)).toBe('after')
+    expect(reconstruct(recording).at(-1)).toEqual(state)
+  })
+  it('dates the first bus-lane incursion, retains it after E10.1 and reproduces it from the driving inputs',() => {
+    const variant = laneChange.scenarios.busLane, recording = newRecording(85,variant.id)
+    let state = startLaneChange(85,variant)
+    while (state.outcome === 'driving') {
+      const input = {...neutral,gas:true}
+      recording.inputs.push(input)
+      state = stepLaneChange(state,input)
+    }
+    expect(state.outcome).toBe('off-route')
+    expect(state.events.map(event => event.rule)).toEqual(['reserved'])
+    const frames = reconstruct(recording)
+    expect(frames.at(-1)).toEqual(state)
+    const tick = state.events[0].tick
+    expect(frames[tick-1].z-2.2).toBeGreaterThan(busLaneSection.startZ)
+    expect(frames[tick].z-2.2).toBeLessThanOrEqual(busLaneSection.startZ)
+    expect(assess(state).events[0].tick).toBe(tick)
+  })
+  it('uses the angled footprint at the centre line and permits the right lane beyond the end sign',() => {
+    const s = {...startLaneChange(85,laneChange.scenarios.busLane),phase:'settled' as const,speed:0,z:-25,x:-1.15}
+    expect(stepLaneChange(s,neutral).events).toEqual([])
+    expect(stepLaneChange({...s,heading:0.25},neutral).events.map(e => e.rule)).toEqual(['reserved'])
+    const after = {...s,z:busLaneSection.endZ-3,x:1.9}
+    expect(stepLaneChange(after,neutral)).toMatchObject({outcome:'driving',events:[]})
+    expect(stepLaneChange({...after,z:busLaneSection.finishZ},neutral)).toMatchObject({outcome:'finished',events:[]})
+  })
   it.each(['left','right'] as const)('checks the %s side, yields space and finishes aligned on the target lane', side => {
     const {state,recording} = drive(side,5*HZ,true)
     expect(state).toMatchObject({outcome:'finished',events:[],phase:'settled'})
