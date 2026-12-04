@@ -459,5 +459,23 @@
     "runs": [{ "ticks": 120, "gas": true, "signal": "left" }, { "ticks": 120, "brake": true }, { "ticks": 61, "brake": true, "look": -1 }, { "ticks": 179, "brake": true }],
     "explanation": "Ensimmäisen auton jälkeen vastakkaista kaistaa lähestyi vielä toinen auto. Arvioi myös sen etäisyys ja nopeus ennen vasemmalle kääntymistä.",
     "source": "Tieliikennelaki 729/2018, 24 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "koivukatu-lumivallin-ohi", "title": "Uusi havainto lumivallin ohi",
+    "scenarioId": "koivula-snowbank-yield", "version": 10, "seed": 85,
+    "start": 174, "onset": 361, "deadline": 428,
+    "runs": [{"ticks":180},{"ticks":83,"look":-1},{"ticks":87},{"ticks":10,"brake":true},{"ticks":68,"brake":true,"look":-1},{"ticks":114,"brake":true}],
+    "cue": "Merkitse hetki, jolloin kuljettaja tarkistaa vasemman sivukadun uudelleen ja näkee lähestyvän auton lumivallin ohi.",
+    "explanation": "Ensimmäisen katseen aikana valli peitti vasemman sivukadun. Lähempänä risteystä kuljettaja katsoi uudelleen vasemmalle. Sininen auto lähestyi risteystä, ja kuljettaja jäi odottamaan sen ohitusta.",
+    "source": "Tieliikennelaki 729/2018, 25 § ja liite 3.2, B5", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "koivukatu-stopin-jalkeen", "title": "Risteävä auto STOP-pysähdyksen jälkeen",
+    "scenarioId": "koivula-stop", "version": 10, "seed": 85,
+    "start": 304, "onset": 515, "deadline": 561,
+    "runs": [{"ticks":345},{"ticks":34,"brake":true},{"ticks":90,"brake":true,"look":1},{"ticks":132,"brake":true}],
+    "cue": "Merkitse hetki, jolloin oikealta tulevan auton keula saapuu pysähtyneen auton ajolinjalle.",
+    "explanation": "Kuljettaja pysähtyi viivan kohdalle. Vasemmalta tullut auto ohitti risteyksen, mutta oikealta lähestyi toinen auto. Se kulki pysähtyneen auton edestä. Myös sen kulku piti turvata.",
+    "source": "Tieliikennelaki 729/2018, liite 3.2, B6", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   }
 ]

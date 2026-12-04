@@ -1,3 +1,4 @@
+import { obstructedJunctionQuestions } from './theory-obstructed-junctions'
 import { urbanLaneQuestions } from './theory-urban-lanes'
 import { roadworksQuestions } from './theory-roadworks'
 import { emergencyQuestions } from './theory-emergency'
@@ -270,4 +271,5 @@ export const theoryBank: TheoryQuestion[] = [
     prompt:'Kuka voi jäädä huomaamatta kohtaamisen aikana?',
     choices:['Pysäkiltä lähtevän linja-auton kuljettaja.','Suojatielle pyöräilevä lapsi.','Oikealla pientareella kulkeva jalankulkija.'],correct:2,
     explanation:'Lähivaloilla näkyvä matka lyhenee. Sovita nopeus näkyvyyteen ja jätä jalankulkijalle turvallinen tila.',section:'5 ja 29 §'},
+  ...obstructedJunctionQuestions,
 ]
