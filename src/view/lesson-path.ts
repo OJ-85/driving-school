@@ -205,6 +205,7 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
 
   return {
     openStandalone,
+    preferredLanguage: picker.language,
     get language() { return lesson ? picker.language() : 'fi' as const },
     get lessonNumber() { return lesson?.number },
     get taskId() { return lesson?.tasks[index].id },

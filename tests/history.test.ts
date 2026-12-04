@@ -1,4 +1,5 @@
 import { learnerAchievements } from '../src/learning/achievements'
+import { assess, translateSavedAssessment } from '../src/learning/assessment'
 import { finlandIds, finlandPack, finlandProgress } from '../src/content/finland-pack'
 import { dailyChallenge, dailyProgress, dailyRecording } from '../src/learning/daily-challenge'
 import { lessons, taskKey } from '../src/learning/lessons'
@@ -24,6 +25,26 @@ function inspection(id: number, complete: boolean): DriveReport {
   s = stepPractice(s, { ...neutral, cabin: 'finish' })
   return { ...driveReport(s, 'course-inspection', 'Lähtötarkastus', 1), id: String(id), endedAt: id }
 }
+
+describe('saved lesson assessments', () => {
+  it('translates matching evidence while retaining historical scores, events and references', () => {
+    const end = stepPractice(startPractice('inspection'), { ...neutral, cabin: 'finish' })
+    const saved = structuredClone(assess(end))
+    const event = saved.events[0]
+    const historic = { ...event, tick: 0, title: 'Alkuperäinen havainto' }
+    saved.events.unshift(historic)
+    const row = saved.scores.find(score => score.area === event.area)!
+    row.grade = 2
+    event.lawCheckedOn = '2024-01-02'
+    const before = structuredClone(saved)
+    const translated = translateSavedAssessment(saved, end, 'en')
+    expect(translated.events[0]).toEqual(historic)
+    expect(translated.events[1]).toMatchObject({ title: assess(end, 'en').events[0].title, tick: event.tick, lawCheckedOn: '2024-01-02' })
+    expect(translated.events[1].title).not.toBe(event.title)
+    expect(translated.scores.find(score => score.area === event.area)).toMatchObject({ grade: 2, worst: translated.events[1] })
+    expect(saved).toEqual(before)
+  })
+})
 
 describe('daily driving challenge', () => {
   it('rotates at Helsinki midnight, including in summer, and fixes the seed for the whole date', () => {

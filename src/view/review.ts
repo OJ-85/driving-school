@@ -13,7 +13,7 @@ import { riskCueText } from '../content/risk-cue-text'
 import { ruralCueText } from '../content/rural-cue-text'
 import { HZ, junctions, lightsAt, yieldRight } from '../sim/intersection'
 import { junctionWinter } from '../content/winter-junction'
-import { assess } from '../learning/assessment'
+import { assess, translateSavedAssessment } from '../learning/assessment'
 import { showAssessment } from './assessment'
 import { assessmentText } from '../content/assessment-translations'
 import { junctionFeedback } from '../content/junction-feedback'
@@ -683,6 +683,11 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       recording = record
       assessment = savedReport ?? assess(end)
       const copy = assessmentText[language]
+      const toolbar = el('replay-tools')
+      toolbar.lang = language
+      toolbar.setAttribute('aria-label', copy.replayControls)
+      timeline.labels![0].textContent = copy.timeline
+      el('own-car-label').textContent = copy.ownCar
       const checks = observationLog(frames).map(({tick,gaze}) => ({tick,label:cockpitGaze[language][gaze]}))
       observations.labels![0].textContent=end.world==='course' && end.cabin.technical ? 'Havainnot ja tarkastuspäätökset' : copy.gaze
       if (end.world === 'course' && end.manual) {
@@ -936,7 +941,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         position = tick
         playing = false
         update()
-      }, language === 'fi' ? assessment : undefined,record,retry,language)
+      }, savedReport ? translateSavedAssessment(savedReport, end, language) : language === 'fi' ? assessment : undefined, record, retry, language)
       update()
     },
     reportContext() {
