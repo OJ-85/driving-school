@@ -187,6 +187,23 @@ async root => {
     }
     // Still-image positions are relative to the beginning of each trimmed clip.
     const clipShots = new Map([
+      ['crossing-observations', [
+        ['kuva-koulukatu-merkit','koulukatu-1',56],
+        ['kuva-koulukatu-lasten-suunta','koulukatu-1',155],
+        ['kuva-koulukatu-etaisyys','koulukatu-1',292],
+        ['kuva-juokseva-lapsi-reuna','koivukatu-juokseva-lapsi',49],
+        ['kuva-juokseva-lapsi-askeleet','koivukatu-juokseva-lapsi',123],
+        ['kuva-juokseva-lapsi-ajolinja','koivukatu-juokseva-lapsi',222],
+        ['kuva-iltasuojatie-valot','suojatie-ilta-1',41],
+        ['kuva-iltasuojatie-jarrutus','suojatie-ilta-1',127],
+        ['kuva-iltasuojatie-ylittaja','suojatie-ilta-1',230],
+        ['kuva-pakettiauto-nakoeste','suojatie-pakettiauto-1',22],
+        ['kuva-pakettiauto-keula','suojatie-pakettiauto-1',105],
+        ['kuva-pakettiauto-pysahdys','suojatie-pakettiauto-1',236],
+        ['kuva-lehmustie-rinnakkain','lehmustie-oikea-1',140],
+        ['kuva-lehmustie-sivuikkuna','lehmustie-oikea-1',174],
+        ['kuva-lehmustie-risteava','lehmustie-oikea-1',236],
+      ]],
       ['lane-and-surface-risks', [
         ['kuva-oikealta-katve','asemakatu-oikealta-ohi',22],
         ['kuva-oikealta-ohittanut','asemakatu-oikealta-ohi',142],
