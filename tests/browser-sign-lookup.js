@@ -44,6 +44,13 @@ async root => {
     const stripes = {fi:'kaksi punaista vinoraitaa', sv:'två röda snedstreck', en:'two diagonal red stripes'}
     const middle = {fi:'keskimmäinen', sv:'mellersta', en:'middle'}
     await studyCard('A', 'A28.2', 'A28.2', stripes[language], middle[language])
+    const interchange = {fi:'liittymästä 83', sv:'avfart 83', en:'exit 83'}
+    await studyCard('F', 'F1.3', 'F1.3', '1,5 km', interchange[language])
+    const busSide = {fi:'sivulta', sv:'från sidan', en:'side view'}
+    const byBus = {fi:'jatkaa linja-autolla', sv:'med buss', en:'by bus'}
+    await studyCard('F', 'F18.2', 'F18.2', busSide[language], byBus[language])
+    const nearerExit = {fi:'50 metrin päässä oikealla', sv:'50 meter åt höger', en:'50 metres to the right'}
+    await studyCard('F', 'F57.2', 'F57.2', '150 m', nearerExit[language])
     const angled = {fi:'vinoon kallistettua', sv:'snedställda', en:'slanted'}
     const bay = {fi:'vinojen ruutujen', sv:'sneda parkeringsrutan', en:'angled bay'}
     await studyCard('E', 'E4.3', 'E4.3', angled[language], bay[language])

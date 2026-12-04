@@ -3,6 +3,7 @@ import { warningSignCards } from './warning-sign-cards'
 import { prohibitionSignCards } from './prohibition-sign-cards'
 import { mandatorySignCards } from './mandatory-sign-cards'
 import { regulatorySignCards } from './regulatory-sign-cards'
+import { directionSignCards } from './direction-sign-cards'
 import { signGroups, type SignId } from './traffic-signs'
 
 export const libraryText = {
@@ -37,6 +38,7 @@ const translatedCards = {
   ...prohibitionSignCards,
   ...mandatorySignCards,
   ...regulatorySignCards,
+  ...directionSignCards,
   B1: {
     sv:['En gul kvadrat står på spets med en vit kant runtom.', 'Trafik från de korsande vägarna har väjningsplikt.'],
     en:['A yellow diamond has a white border.', 'Traffic entering from the intersecting roads must give way.'],

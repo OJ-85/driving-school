@@ -8,6 +8,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 | 2. Pelattava risteys | Suomenkielinen aloitus, kesäinen 3D-katu, kuljettajan kamera, sivuille katsominen, nopeusmittari ja uudelleenyritys (2.2, 3.1, 3.3, 4.6, 10.2, 16.5 osittain) | Aja risteyksen läpi selaimessa. Tarkista hallintalaitteet, tauko ja aloitus alusta. |
 | 3. Selittävä uusinta | Ajon syötteiden tallennus, kuljettajan ja yläkameran uusinta, aikaleima ja palaute lakiviitteineen (7.1, 8.3, 8.4, 8.6 osittain) | Toisto vastaa alkuperäistä myös syötteiden vaihtuessa. Selainpolku harjoituksesta palautteeseen ja uusintaan. |
 
+**Opastusmerkkien opiskelu kolmella kielellä (5.1, 5.4 ja osa vaatimuksesta 16.9).** Kaikkien 84 F-ryhmän merkkikuvan selitykset ja harjoituksen kuvaselosteet ovat suomeksi, ruotsiksi ja englanniksi. Oppija voi lukea kuvailusta esimerkiksi liittymän numeron ja etäisyyden, kaistanuolen suunnan tai lähimmän hätäuloskäynnin sijainnin.
+
 **Sääntömerkkien opiskelu kolmella kielellä (5.1, 5.4 ja osa vaatimuksesta 16.9).** Kaikkien 42 E-ryhmän merkkikuvan selitykset ja harjoituksen kuvaselosteet seuraavat kielivalintaa. Liityntäpysäköinnin yhteydet, pysäköintiruutujen suunnat, varatut kaistat ja erityissääntöjen päättymiskohdat voi tunnistaa myös ruotsiksi ja englanniksi.
 
 **Määräysmerkkien opiskelu kolmella kielellä (5.1, 5.4 ja osa vaatimuksesta 16.9).** Kaikkien 28 D-ryhmän merkkikuvan selitykset ja harjoituksen kuvaselosteet ovat suomeksi, ruotsiksi ja englanniksi. Kuvailu erottaa samansuuntaiset vaaka- ja kääntymisnuolet, rinnakkaisten väylien puolet sekä vähimmäisnopeuden alkamisen ja päättymisen.
