@@ -33,6 +33,16 @@ def wording(element):
     return " ".join(" ".join(element.itertext()).split())
 
 
+def image_hash(img, version, key, download):
+    path = img.get("src", "")
+    if not re.fullmatch(r"media/[A-Za-z0-9_.-]+", path):
+        raise ValueError(f"Unexpected Finlex media path for {key}")
+    picture = download(API + version + "/" + path, "image/*")
+    if not picture:
+        raise ValueError(f"Empty Finlex image for {key}")
+    return digest(picture)
+
+
 def source_hashes(references, download=fetch):
     root = ET.fromstring(download(API + ACT + "latest", "application/xml"))
     uri = root.find(f".//{NS}FRBRExpression/{NS}FRBRuri")
@@ -54,6 +64,20 @@ def source_hashes(references, download=fetch):
             if len(matches) != 1:
                 raise ValueError(f"Ambiguous section {key} §")
             parts = [wording(matches[0])]
+        elif re.fullmatch(r"liite3\.\d+", key):
+            heading = "Liite " + key.removeprefix("liite")
+            matches = [item for item in attachments if item.findtext(NS + "heading") == heading]
+            if not matches:
+                values[key] = None
+                continue
+            if len(matches) != 1 or matches[0].find(".//" + NS + "img") is None:
+                raise ValueError(f"Missing or ambiguous illustrated annex {key}")
+            parts = []
+            for content in matches[0].findall(NS + "content"):
+                for child in content:
+                    if wording(child):
+                        parts.append(wording(child))
+                    parts.extend(image_hash(img, version, key, download) for img in child.iter(NS + "img"))
         else:
             # Signal numbers repeat in other annexes. Restrict them to the traffic-light annex.
             signal = re.fullmatch(r"liite2-([0-9]+)", key)
@@ -81,14 +105,7 @@ def source_hashes(references, download=fetch):
             pictures = [img for item in entries[0] for img in item.iter(NS + "img")]
             if not pictures:
                 raise ValueError(f"Missing official artwork for {key}")
-            for img in pictures:
-                path = img.get("src", "")
-                if not re.fullmatch(r"media/[A-Za-z0-9_.-]+", path):
-                    raise ValueError(f"Unexpected Finlex media path for {key}")
-                picture = download(API + version + "/" + path, "image/*")
-                if not picture:
-                    raise ValueError(f"Empty Finlex image for {key}")
-                parts.append(digest(picture))
+            parts.extend(image_hash(img, version, key, download) for img in pictures)
         values[key] = digest("\n".join(parts).encode("utf-8"))
     return version, values
 
@@ -96,7 +113,7 @@ def source_hashes(references, download=fetch):
 def compare(register, actual):
     changed = [key for key, expected in register["provisions"].items() if actual[key] != expected]
     for key in changed:
-        affected = [item for review in register["reviews"] for kind in ("questions", "rules")
+        affected = [item for review in register["reviews"] for kind in ("questions", "rules", "signGroups")
                     for item, refs in review.get(kind, {}).items() if key in refs]
         status = "Current SHA-256: " + actual[key] if actual[key] else "Provision missing from this edition"
         print(f"Review {key}: {', '.join(affected)}\n  {status}")

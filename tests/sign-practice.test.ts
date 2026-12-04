@@ -44,6 +44,17 @@ describe('traffic sign recognition',() => {
       expect(new Set(q.choices.map(answerLabel)).size).toBe(4)
     }
   })
+  it('covers the current supplementary plates and distinguishes appearance from legal meaning',()=>{
+    const plates=signIds.filter(id=>id.startsWith('H'))
+    expect(plates).toHaveLength(47)
+    expect(plates).toEqual(expect.arrayContaining(['H12.14','H27','H17.1','H17.2','H17.3']))
+    expect(plates).not.toContain('H14')
+    expect(plates).not.toContain('H15')
+    expect(answerLabel('H19.1')).toBe(answerLabel('H19.2'))
+    expect(answerLabel('H22.1')).toBe(answerLabel('H22.2'))
+    expect(new Set(['H17.1','H17.2','H17.3'].map(id=>answerLabel(id as SignId))).size).toBe(3)
+    for (const id of plates) expect(signReference(id)).toContain('liite 3.8, '+id+' · Lakiviite tarkistettu')
+  })
   it('retains individual speed limits and generates a new question for a missed sign alone',() => {
     const speeds: SignId[] = ['C32_2','C32_3','C32_4','C32_5']
     const round = signRound(speeds,new Set(),() => 0)

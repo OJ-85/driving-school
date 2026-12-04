@@ -58,6 +58,24 @@ class FinlexSources(unittest.TestCase):
         self.assertNotEqual(original, fingerprint(xml, b"changed artwork"))
         self.assertIsNone(fingerprint(xml.replace("Liite 2", "Liite 9")))
 
+    def test_illustrated_annex_tracks_additions_and_the_order_of_its_text_and_artwork(self):
+        annex = """<hcontainer name="attachment"><heading>Liite 3.8</heading><content>
+        <p>H1 Direction</p><block><img src="media/1.gif"/></block>
+        <p>H2 Target</p><block><img src="media/2.gif"/></block></content></hcontainer>"""
+        xml = XML.replace("</body>", annex + "</body>")
+        def fingerprint(text):
+            return source_hashes(["liite3.8"], lambda url, accept: text.encode() if accept == "application/xml"
+                                 else url.rsplit("/", 1)[1].encode())[1]["liite3.8"]
+        baseline = fingerprint(xml)
+        self.assertIsNotNone(baseline)
+        self.assertEqual(baseline, fingerprint(xml.replace("Sign rule.", "Other annex amended.")))
+        self.assertNotEqual(baseline, fingerprint(xml.replace("H2 Target", "H2 Updated rule")))
+        self.assertNotEqual(baseline, fingerprint(xml.replace("<p>H2 Target</p>", "<p>H27 New plate</p><p>H2 Target</p>")))
+        self.assertNotEqual(baseline, fingerprint(xml.replace('<block><img src="media/1.gif"/></block>\n        <p>H2 Target</p>',
+                                                               '<p>H2 Target</p><block><img src="media/1.gif"/></block>')))
+        self.assertNotEqual(baseline, fingerprint(xml.replace("media/2.gif", "media/3.gif")))
+        self.assertIsNone(fingerprint(xml.replace("Liite 3.8", "Liite 3.7")))
+
     def test_flags_a_disappearing_section_and_rejects_wrong_editions_or_unusable_media(self):
         self.assertIsNone(self.hashes(XML.replace("5 §", "6 §"))["5"])
         self.assertIsNone(self.hashes(XML.replace("A9 Epätasainen tie", "A10 Töyssyjä"))["A9"])

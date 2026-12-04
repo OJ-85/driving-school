@@ -1,3 +1,4 @@
+import { lawReviewLabel,signGroupReviewDates } from '../content/law-reviews'
 import { shuffled } from './shuffle'
 import cards from '../content/sign-practice.json'
 import names from '../content/traffic-signs.json'
@@ -13,7 +14,9 @@ export function answerLabel(id: SignId) {
 }
 export function signReference(id: SignId) {
   const annex = {A:'3.1',B:'3.2',C:'3.3',D:'3.4',E:'3.5',G:'3.7',H:'3.8'} as const
-  return 'Tieliikennelaki 729/2018, liite ' + annex[id[0] as keyof typeof annex] + ', ' + id.split('_')[0]
+  const source = 'Tieliikennelaki 729/2018, liite ' + annex[id[0] as keyof typeof annex] + ', ' + id.split('_')[0]
+  const checked = signGroupReviewDates.get(id[0])
+  return checked ? source + ' · ' + lawReviewLabel(checked) : source
 }
 
 const similar: SignId[][] = [
@@ -31,7 +34,11 @@ const similar: SignId[][] = [
   ['D1.1','D1.2','D1.3','D1.4','D1.5','D1.6','D1.7','D1.8','D1.9'],
   ['D3.1','D3.2','D3.3','D2'], ['D4','D5','D6','D7.1','D7.2'],
   ['C32_5','D10','D11'], ['D10_2','D11_2','D10_3','D11_3','D10_4','D11_4'], ['E22','E23','E24','E25'],
-  ['H23.1','H23.2','A18','B7'],
+  ['H1','H2.1','H2.2','H2.3','H10'], ['H3','H4','H5'], ['H6','H7','H8'],
+  ['H9.1','H9.2','H10','H11'], ['H12.1','H12.2','H12.3','H12.4','H12.5','H12.6'],
+  ['H12.7','H12.13','H21'], ['H12.8','H12.9','H12.10','H12.11','H12.12','H12.14'],
+  ['H13.1','H13.2','E2'], ['H17.1','H17.2','H17.3','H18'], ['H18','H19.1','H19.2','H20','H21'],
+  ['H22.1','H22.2','B1','B2'], ['H23.1','H23.2','H27','A18','B7'], ['H24','H25'], ['H26','G21','G22'],
   ['E2','E3.1','E3.2','E3.3','E3.4','E3.5'], ['E4.1','E4.2','E4.3','E2'],
   ['E5','B3','B4'], ['E8','C41','C42'], ['E9.1','E9.2','E10.1','E10.2'],
   ['E11.1','E11.2','E12.1','E12.2','E7'], ['E13.1','E13.2','D5','E28'],
