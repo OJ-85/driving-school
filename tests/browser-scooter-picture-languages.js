@@ -30,6 +30,7 @@ async root => {
       await field('open-theory-exam').click()
       for(const [offset,tick] of ticks.entries()){
         await field('te-jump').selectOption(String(15+offset))
+        await field('te-go').click()
         const image=field('theory-picture').locator('img').first()
         await image.waitFor()
         const alt=await image.getAttribute('alt')

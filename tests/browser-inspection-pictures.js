@@ -44,6 +44,7 @@ async root => {
     const prompts=[]
     for(const [i,[name,correct]] of cases.entries()){
       await choose('te-jump',String(15+i))
+      await click('te-go')
       const img=el('theory-picture').locator('img')
       await img.waitFor()
       const picture=await img.evaluate(node=>({url:node.currentSrc,width:node.naturalWidth,height:node.naturalHeight,alt:node.alt}))

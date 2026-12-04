@@ -89,6 +89,7 @@ async root => {
       await field('te-questions').waitFor()
       for(const index of [15,16,17,18,19,20,65,66,67]){
         await select('te-jump',String(index))
+        await click('te-go')
         assert(await field('te-title').getAttribute('lang')===language,'Wrong question language at '+index+' for '+language+': '+await field('te-title').textContent())
         const desc=field('theory-description').locator('p')
         assert(await desc.getAttribute('lang')===language,'Wrong scene description language')

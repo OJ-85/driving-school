@@ -5,7 +5,11 @@ async root => {
     const page=await ctx.newPage(), errors=[]
     page.on('pageerror',err=>errors.push(err.message))
     const click=id=>page.locator('#'+id).click()
-    const jump=n=>page.locator('#te-jump').selectOption(String(n))
+    const picker=page.locator('#te-jump')
+    const jump=async n=>{
+      await picker.selectOption(String(n))
+      await click('te-go')
+    }
     const ready=()=>page.waitForFunction(()=>!document.documentElement.dataset.startup)
     const assert=(ok,message)=>{if(!ok) throw Error(message)}
     await page.clock.setFixedTime(new Date('2026-12-01T10:00:00Z'))
@@ -20,8 +24,24 @@ async root => {
     const selected=await page.locator('#te-answers input:checked').inputValue()
     await click('te-next'); await click('te-prev')
     assert(await page.locator('#te-answers input:checked').inputValue()===selected,'Revision lost')
+    const saved=()=>page.evaluate(()=>JSON.parse(sessionStorage.getItem('ajovuoro.theory-exam.v1')))
+    const before=await saved()
+    await picker.focus()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    assert(await picker.inputValue()==='2' && await picker.evaluate(n=>n===document.activeElement),'Arrow keys left the question list')
+    assert(await page.locator('#te-title').innerText()===one && (await saved()).index===0,'Browsing changed the current question')
+    await page.keyboard.press('Tab')
+    assert(await page.locator('#te-go').evaluate(n=>n===document.activeElement),'Open question missing from tab order')
+    await page.keyboard.press('Enter')
+    assert(await page.locator('#te-title').evaluate(n=>n===document.activeElement) && (await saved()).index===2,'Destination question did not receive focus')
+    assert((await saved()).deadline===before.deadline,'Navigation reset the timer')
+    await page.keyboard.press('Tab')
+    assert(await choices.first().evaluate(n=>n===document.activeElement),'Answer group unreachable from the question')
+    await page.keyboard.press('ArrowDown')
+    assert(await choices.nth(1).isChecked(),'Arrow key did not select the next answer')
     await jump(15)
-    await page.locator('#te-media img').waitFor()
+    await page.locator('#te-media img').first().waitFor()
     await jump(65)
     await click('theory-play')
     assert(await page.locator('#theory-play').innerText()==='Tauko','Risk clip failed to start')
@@ -33,7 +53,7 @@ async root => {
     await jump(0)
     assert(await page.locator('#te-title').innerText()===one && await page.locator('#te-answers input:checked').inputValue()===selected,'Reload lost answers')
     await click('te-finish')
-    assert((await page.locator('#te-count').innerText()).includes('69/70'),'Missing unanswered warning')
+    assert((await page.locator('#te-count').innerText()).includes('68/70'),'Missing unanswered warning')
     await click('te-back')
     const answerAll=key=>page.evaluate(key=>{
       const choices=()=>Array.from(document.querySelectorAll('#te-answers label'))
@@ -41,7 +61,7 @@ async root => {
       for(let i=0;i<70;i++){
         const jump=document.getElementById('te-jump')
         jump.selectedIndex=i
-        jump.dispatchEvent(new Event('change'))
+        document.getElementById('te-go').click()
         const prompt=document.getElementById('te-title').textContent
         const options=choices(), chosen=key ? options.find(o=>o.textContent===key[prompt]) : options[0]
         if(!chosen) throw Error('Answer key missing for '+prompt)

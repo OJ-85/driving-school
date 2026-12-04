@@ -391,8 +391,11 @@
           <button type="button" id="te-prev" data-te-copy="previous" class="secondary">Edellinen kysymys</button>
           <button type="button" id="te-next" data-te-copy="next">Seuraava kysymys</button>
         </div>
-        <label data-te-copy="jump" for="te-jump">Siirry kysymykseen</label>
-        <select id="te-jump"></select>
+        <form id="te-navigation">
+          <label data-te-copy="jump" for="te-jump">Valitse kysymys</label>
+          <select id="te-jump"></select>
+          <button type="submit" id="te-go" class="secondary" data-te-copy="openQuestion">Avaa kysymys</button>
+        </form>
         <button id="te-finish" data-te-copy="finish" type="button" class="secondary">Tarkista ja palauta</button>
       </div>
       <div id="te-confirm" hidden>

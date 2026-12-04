@@ -30,6 +30,7 @@ body.theory-text :is(#theory-panel,#theory-exam-panel){max-width:48rem;margin:au
 #theory-description p{white-space:pre-line}
 #te-clock{margin:.25rem 0;font-weight:650;font-variant-numeric:tabular-nums}
 #te-questions .sign-actions,#te-finish,#te-leave,#te-again{margin:.75rem 0}
+#te-go{margin-top:.5rem}
 #te-mistakes li{margin:.75rem 0}
 #theory-submit{margin-top:.8rem}
 #theory-feedback h2{font-size:1.2rem;line-height:1.35}
