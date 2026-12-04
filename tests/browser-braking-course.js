@@ -57,6 +57,17 @@ async root => {
       await page.getByRole('button',{name:'Näytä jarrutuksen alku'}).evaluate(b => b.click())
       const tick = Number(await page.locator('#timeline').inputValue())
       if (tick !== 19) throw Error('Wrong brake-onset replay tick: ' + tick)
+      await page.locator('#camera').evaluate(b => b.click())
+      await page.locator('#timeline').evaluate(slider => {
+        slider.value = slider.max
+        slider.dispatchEvent(new Event('input'))
+        window.advanceFrame()
+      })
+      const before = report.match(/Ennen jarrua ([\d,]+ m)/)
+      if (!before || !await page.locator('#brake-distances').isVisible() ||
+        await page.locator('#before-brake').innerText() !== 'Ennen jarrua ' + before[1] ||
+        await page.locator('#after-brake').innerText() !== 'Jarrun alusta ' + match[2] + ' m' ||
+        await page.locator('#speed').innerText() !== '0') throw Error('Stopped cockpit differs from the measured report')
       runs.push({surface, entryKmh, speed:match[1], distance:Number(match[2].replace(',','.')), tick})
       await page.locator('#primary').evaluate(b => b.click())
     }

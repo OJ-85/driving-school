@@ -168,6 +168,7 @@ h2{font-size:1rem;font-weight:700;margin:0 0 .6rem}
 #technical-check{margin:.65rem 0;padding:.6rem;border:1px solid #aeb9af;min-width:0}
 #technical-check p,#technical-log{margin:.4rem 0}
 #inspection-closeup{width:min(100%,32rem);height:auto;margin:.5rem 0;border-radius:.4rem}
+#brake-distances{align-self:center;display:grid;gap:.12rem;font-size:.86rem;line-height:1.15}
 #technical-log{padding-left:1.15rem;font-size:.9rem}
 .cabin-row{display:flex;gap:.35rem}
 .cabin-row button{flex:1;padding:.35rem .3rem;min-height:2.25rem}

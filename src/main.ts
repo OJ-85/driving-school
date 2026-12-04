@@ -38,7 +38,7 @@ import { course, type PracticeState } from './sim/practice'
 import { createDistractionPanel } from './view/distraction'
 import { discClockTime } from './sim/parking'
 import { assistActivity } from './sim/driver-assists'
-import { assistLabels } from './content/cockpit-language'
+import { assistLabels, brakeDistanceLabels } from './content/cockpit-language'
 import { brakingSurfaces, entrySpeeds, isEntrySpeed } from './content/braking-surfaces'
 import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { drills } from './content/course-scenarios'
@@ -333,7 +333,8 @@ try {
 }
 
 const clips = createHazardClips(() => { dirty = true },() => show(mode),() => controls.label('spotHazard'),sound)
-const theory = createTheoryPractice(() => { dirty = true },() => show(mode),() => !!render,exerciseTitle,({id,assists}) => {
+const theory = createTheoryPractice(() => { dirty = true },() => show(mode),() => !!render,exerciseTitle,({id,assists,entryKmh}) => {
+  if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
   if (assists) {
     assistAbs.checked = assists.abs
     assistEsc.checked = assists.esc
@@ -1130,6 +1131,16 @@ function instruments(frame: Session) {
   manualPanel.disabled = mode !== 'drive'
   el('manual-second').hidden = el('manual-third').hidden = !manual?.shift
   const language = cockpitLanguage()
+  const braking = frame.world === 'course' ? frame.braking : null
+  const distances = el('brake-distances')
+  distances.hidden = !braking
+  if (braking) {
+    const labels = brakeDistanceLabels[language]
+    distances.lang = language
+    const metres = (distance:number) => distance.toFixed(1).replace('.',language==='en'?'.':',')+' m'
+    el('before-brake').textContent = labels.before+' '+metres(braking.beforeBrake)
+    el('after-brake').textContent = labels.after+' '+metres(braking.afterBrake)
+  }
   const assistInstruments = el('assist-instruments')
   const assists = frame.world === 'course' ? frame.assists : undefined
   assistInstruments.hidden = !assists

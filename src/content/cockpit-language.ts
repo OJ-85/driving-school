@@ -1,6 +1,12 @@
 import { gazeLabels, type Gaze } from '../sim/observation'
 import type { LessonLanguage } from './lesson-translations'
 
+export const brakeDistanceLabels = {
+  fi:{before:'Ennen jarrua',after:'Jarrun alusta'},
+  sv:{before:'Före bromsning',after:'Sedan bromsstart'},
+  en:{before:'Before braking',after:'Since brake onset'},
+}
+
 export const assistLabels = {
   fi: {ready:'valmiina',off:'pois',braking:'ABS säätää',locked:'Pyörät lukossa',stabilizing:'ESC korjaa'},
   sv: {ready:'redo',off:'av',braking:'ABS reglerar',locked:'Hjulen låsta',stabilizing:'ESC ingriper'},

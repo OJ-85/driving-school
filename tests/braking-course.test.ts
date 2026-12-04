@@ -1,6 +1,8 @@
 import { beforeAll, expect, it } from 'vitest'
 import { courseFile, readCourseScenarios } from '../src/content/course-scenarios'
 import { entrySpeeds, stoppingDistances, type EntrySpeed } from '../src/content/braking-surfaces'
+import { brakingSpeedPictures } from '../src/content/theory-braking-speed-pictures'
+import { recommendedTheoryDrive } from '../src/learning/theory'
 import { packReplay, unpackReplay } from '../src/learning/history'
 import { prepareCourseCollisions } from '../src/sim/course-collisions'
 import { startPractice, stepPractice } from '../src/sim/practice'
@@ -44,6 +46,30 @@ it('compares the same one-second reaction interval and four braking distances at
     expect(slow[index]).toMatchObject({ reaction: 10, braking: 50 / a, total: 10 + 50 / a })
     expect(fast[index]).toMatchObject({ reaction: 20, braking: 200 / a, total: 20 + 200 / a })
   }
+})
+
+it('matches the pictured instruments and recommended setup to each recorded braking run', () => {
+  const verified = new Set<string>()
+  for (const variant of ['brakingDry','brakingWet','brakingSnow','brakingIce'] as const) {
+    for (const entryKmh of [20,50] as const) {
+      let state = startPractice(variant, entryKmh)
+      const id = courseFile.scenarios[variant].id
+      while (state.outcome === 'driving' && state.tick < 700) {
+        state = stepPractice(state, {...neutral,brake:state.tick >= 60})
+        const moment = state.tick === 60 ? 'coast' : state.tick === 90 ? 'brake' : state.outcome === 'finished' ? 'stop' : null
+        if (!moment) continue
+        const photo = brakingSpeedPictures.find(q => q.id === `kuva-${id}-${entryKmh}-${moment}`)
+        if (!photo) continue
+        const metres = (n:number) => n.toFixed(1).replace('.',',') + ' m'
+        expect(photo.scene.description).toContain(`Nopeus on ${Math.round(state.speed * 3.6)} km/h.`)
+        expect(photo.scene.description).toContain(`Ennen jarrua ${metres(state.braking!.beforeBrake)}, jarrun alusta ${metres(state.braking!.afterBrake)}.`)
+        expect(recommendedTheoryDrive(photo)).toMatchObject({id,entryKmh})
+        verified.add(photo.id)
+      }
+    }
+  }
+  expect(verified.size).toBe(21)
+  expect(verified.size).toBe(brakingSpeedPictures.length)
 })
 
 it('separates the approach from braking and measures a released pedal through to rest', () => {

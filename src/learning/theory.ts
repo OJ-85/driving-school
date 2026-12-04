@@ -1,4 +1,5 @@
 import type { AssistSettings } from '../sim/driver-assists'
+import type { EntrySpeed } from '../content/braking-surfaces'
 import { theoryBank, type TheoryQuestion, type TheoryKind } from '../content/theory'
 import { hazardClips } from './hazard-clips'
 import { shuffled } from './shuffle'
@@ -11,11 +12,12 @@ export interface TheoryDrive {
   id:string
   goal:string
   assists?:AssistSettings
+  entryKmh?:EntrySpeed
 }
 
 export function recommendedTheoryDrive(q: TheoryQuestion):TheoryDrive {
   if (q.kind === 'text') return {id:q.driveId,goal:q.driveGoal}
-  if (q.kind === 'picture') return {id:q.scene.scenarioId,assists:q.scene.assists,goal:'Aja kuvan liikennetilanne itse kuljettajan paikalta.'}
+  if (q.kind === 'picture') return {id:q.scene.scenarioId,assists:q.scene.assists,entryKmh:q.scene.entryKmh,goal:'Aja kuvan liikennetilanne itse kuljettajan paikalta.'}
   const clip = hazardClips.find(entry => entry.id === q.scene.clip)
   if (!clip) throw Error('Teoriakysymyksen ajo puuttuu: ' + q.id)
   return {id:clip.scenarioId,goal:'Aja sama liikennetilanne itse kuljettajan paikalta.'}
