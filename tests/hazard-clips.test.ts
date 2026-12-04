@@ -5,6 +5,7 @@ import { railway, trainBody, trainPhase } from '../src/sim/railway'
 import { nightRoad } from '../src/sim/night-road'
 import { crossingRoad } from '../src/content/road-scenarios'
 import { childrenAt } from '../src/sim/school-zone'
+import { junctionWinter, leftViewBlocked } from '../src/content/winter-junction'
 import { lightsAt, lineZ } from '../src/sim/intersection'
 import { ruralEntry } from '../src/sim/rural-entry'
 import { roadworks } from '../src/sim/roadworks'
@@ -26,6 +27,33 @@ function cueFrames(id: string) {
 }
 
 describe('timed hazard recognition',() => {
+  it('shows the left-hand car on a second look from beyond the snowbank',()=>{
+    const clip=hazardClips.find(entry=>entry.id==='koivukatu-lumivallin-ohi')!
+    const frames=clipFrames(clip), early=frames.find(f=>f.gaze==='left')
+    const {before,at,end}=cueFrames(clip.id)
+    if(early?.world!=='street' || before.world!=='street' || at.world!=='street' || end.world!=='street') throw Error('Expected junction')
+    const winter=junctionWinter(at.junction)!
+    expect(leftViewBlocked(early.x,early.z,{...winter,leftApproach:early.traffic[0]})).toBe(true)
+    expect(leftViewBlocked(at.x,at.z,{...winter,leftApproach:at.traffic[0]})).toBe(false)
+    expect([early.sawLeft,before.gaze,at.sawLeft,at.gaze]).toEqual([false,'forward',true,'left'])
+    expect(at.traffic[0].x+2.2).toBeLessThan(at.x-0.9)
+    expect(end.traffic[0].x-2.2).toBeGreaterThan(end.x+0.9)
+    expect(end.speed).toBe(0)
+    expect(end.events).toEqual([])
+  })
+  it('marks the second car entering the stopped car’s path until its rear clears',()=>{
+    const clip=hazardClips.find(entry=>entry.id==='koivukatu-stopin-jalkeen')!
+    const frames=clipFrames(clip),{before,at}=cueFrames(clip.id)
+    const last=frames[clip.deadline-clip.start], clear=frames[clip.deadline-clip.start+1]
+    if(before.world!=='street' || at.world!=='street' || last.world!=='street' || clear.world!=='street') throw Error('Expected junction')
+    expect([at.gaze,at.speed,at.stoppedAtLine]).toEqual(['forward',0,true])
+    expect(at.traffic[0].x-2.2).toBeGreaterThan(at.x+0.9)
+    expect(before.traffic[1].x-2.2).toBeGreaterThan(before.x+0.9)
+    expect(at.traffic[1].x-2.2).toBeLessThanOrEqual(at.x+0.9)
+    expect(last.traffic[1].x+2.2).toBeGreaterThanOrEqual(last.x-0.9)
+    expect(clear.traffic[1].x+2.2).toBeLessThan(clear.x-0.9)
+    expect(clear.events).toEqual([])
+  })
   it('marks the near-lane car reaching the side-road mouth while the right-turning driver waits',()=>{
     const {before,at,end}=cueFrames('harjuntie-lahikaista')
     if(before.world!=='rural-entry' || at.world!=='rural-entry' || end.world!=='rural-entry') throw Error('Expected rural junction')

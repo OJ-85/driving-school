@@ -162,6 +162,12 @@ async root => {
     }
     // Still-image positions are relative to the beginning of each trimmed clip.
     const clipShots = new Map([
+      ['obstructed-junctions', [
+        ['kuva-lumivalli-ensikatse','koivukatu-lumivallin-ohi',220-174],
+        ['kuva-lumivalli-uusi-katse','koivukatu-lumivallin-ohi',362-174],
+        ['kuva-stop-oikealta','koivukatu-stopin-jalkeen',410-304],
+        ['kuva-stop-ajolinjalla','koivukatu-stopin-jalkeen',538-304],
+      ]],
       ['side-observations', [
         ['kuva-tasku-peili','koivukatu-taskusta',24-15],
         ['kuva-tasku-katve','koivukatu-taskusta',49-15],
