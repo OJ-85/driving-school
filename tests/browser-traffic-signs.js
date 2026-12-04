@@ -25,7 +25,7 @@ async root => {
     await button('Liikennemerkit').click()
     const dialog = page.getByRole('dialog',{name:'Liikennemerkit'})
     const rows = dialog.getByRole('listitem')
-    if (await rows.count() !== 52) throw Error('Incomplete collection')
+    if (await rows.count() !== 84) throw Error('Incomplete collection')
     await page.waitForFunction(() => [...document.querySelectorAll('#sign-library img')].every(i => i.complete && i.naturalWidth))
     const all = await dialog.locator('img').evaluateAll(imgs => imgs.map(i => i.src))
     const pictures = await rows.evaluateAll(items => Object.fromEntries(items.map(item => {
@@ -33,6 +33,8 @@ async root => {
       const key = code === 'C32' ? code+'-'+item.textContent.match(/(\d+) km\/h/)[1] : code
       return [key,item.querySelector('img').src]
     })))
+    await dialog.getByLabel('Merkkiryhmä').selectOption('A')
+    if (await rows.count() !== 44 || !pictures.A27?.includes('.webp')) throw Error('Incomplete warning-sign group')
     await dialog.getByLabel('Merkkiryhmä').selectOption('B')
     if (await rows.count() !== 7 || !(await rows.allTextContents()).some(t => t.includes('Pakollinen pysäyttäminen'))) throw Error('Priority category')
     await page.keyboard.press('Escape')
@@ -59,10 +61,13 @@ async root => {
       if (scenario === 'koivula-roadworks-controller') await page.reload()
     }
     await context.setOffline(true)
-    const offline = await page.evaluate(async url => {
-      const response = await fetch(url)
-      return response.ok && response.headers.get('Content-Type').includes('image/svg+xml')
-    }, all.find(url => /\/E24-/.test(url)))
+    const offline = await page.evaluate(async urls => {
+      for (const [url, type] of urls) {
+        const response = await fetch(url)
+        if (!response.ok || response.headers.get('Content-Type')?.split(';')[0] !== type) return false
+      }
+      return true
+    }, [[pictures.E24,'image/svg+xml'],[pictures.A27,'image/webp']])
     if (!offline || errors.length) throw Error('Offline sign or browser errors: '+errors.join(', '))
     return {decoded:all.length,webgl:[...seen],offline}
   } finally {await context.close()}
