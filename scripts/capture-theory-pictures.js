@@ -63,6 +63,12 @@ async root => {
         ['koivula-signposted-rantala',[665,2320,2908,2988,3180]],
       ],
       gravel: [['soratie-kelirikko',[7,1130,1603]]],
+      'rural-driving': [
+        ['harjuntie-ennakoiva',[12,1470,1960,2020]],
+        ['koivula-overtaking-pass',[275,325,455,850,980,1020,1431,1470,1570]],
+        ['koivula-overtaking-meet',[32,225,250,420]],
+        ['peltotie-sudden-stop',[55,300,385,545,750]],
+      ],
       'manual-driving': [
         ['course-manual-launch',[4,18,38,64,170,290,415]],
         ['course-manual-gear-changes',[4,110,190,240,290,365,460,590,730]],
@@ -116,7 +122,7 @@ async root => {
             else held.delete(code)
             window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
           }
-          let tick=0, signAt=null, exitSignalled=false
+          let tick=0, signAt=null, exitSignalled=false, sawBrakeLights=false
           const clutch = value => {
             const pedal=get('clutch-pedal')
             pedal.value=String(value)
@@ -136,7 +142,26 @@ async root => {
           window.driveToPicture=target=>{
             for(;tick<target;tick++){
               const cue=get('description').textContent, speed=Number(get('speed').textContent)
-              if(parking){
+              if(id==='harjuntie-ennakoiva'){
+                const village=cue.includes('Kylätie')
+                hold('ArrowUp',speed<(village ? 38 : 52))
+                hold('ArrowDown',village && /merkki on (?:[1-9]|[1-3][0-9]) metrin/.test(cue) && speed>39)
+              } else if(id==='koivula-overtaking-pass' || id==='koivula-overtaking-meet'){
+                const pass=id==='koivula-overtaking-pass'
+                hold('ArrowUp',speed<(pass && tick>=280 ? 78 : 46))
+                hold('Digit1',pass && tick===288)
+                hold('KeyQ',pass && tick===300)
+                hold('KeyZ',pass && tick===315)
+                hold('Digit3',pass && tick===1430)
+                hold('KeyX',pass && tick===1445)
+                hold('KeyA',cue.startsWith('Ohjaa vasemmalle'))
+                hold('KeyD',cue.startsWith('Ohjaa oikealle'))
+              } else if(id==='peltotie-sudden-stop'){
+                const braking=cue.includes('jarruvalot palavat')
+                if(braking) sawBrakeLights=true
+                hold('ArrowDown',braking)
+                hold('ArrowUp',!braking && speed<(sawBrakeLights ? 35 : 49))
+              } else if(parking){
                 const {stop,gasEnd,pulse,reverse,turn,countersteer}=parking
                 hold('KeyX',tick===0)
                 hold('Digit2',tick===2)
