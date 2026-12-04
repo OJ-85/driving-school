@@ -1,3 +1,5 @@
+import { controllerText } from '../content/controller-text'
+import type { LessonLanguage } from '../content/lesson-translations'
 import type { Action } from './bindings'
 import type { Check } from '../sim/observation'
 import type { Devices, WheelProfile, wheelInput } from './wheel'
@@ -22,7 +24,7 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
   let lastMessage = ''
   let unavailable = false
 
-  return () => {
+  return (language: LessonLanguage = 'fi') => {
     let devices: readonly (DrivingGamepad | null)[] = []
     if (!unavailable) {
       try { devices = read() } catch { unavailable = true }
@@ -38,11 +40,10 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
     const changed = device !== next
     const disconnected = changed && device !== undefined
     device = next
-    const message = wheel ? 'Kalibroitu ratti käytössä: ' + wheel.name : pad ? 'Peliohjain käytössä: ' + pad.id
-      : unavailable ? 'Peliohjaimen käyttö ei ole mahdollista tässä selaimessa.'
-      : profile ? 'Liitä sekä kalibroitu ratti että polkimet.'
-      : devices.some(p => p?.connected) ? 'Selain ei tunnistanut ohjaimen vakioasettelua. Ratin ja polkimet voit kalibroida asetuksissa.'
-      : 'Kytke peliohjain ja paina sen painiketta.'
+    const copy = controllerText[language]
+    const message = wheel ? copy.usingWheel + wheel.name : pad ? copy.usingPad + pad.id
+      : unavailable ? copy.unavailable : profile ? copy.connectBoth
+      : devices.some(p => p?.connected) ? copy.nonstandard : copy.connect
     if (message !== lastMessage) { status(message); lastMessage = message }
     const down = new Set<number>()
     pad?.buttons.forEach((b, n) => { if (b.pressed) down.add(n) })

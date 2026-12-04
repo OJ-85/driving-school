@@ -89,7 +89,8 @@ const cockpit = el('cockpit')
 const instrument = document.querySelector<HTMLElement>('.instrument')!
 const keys = new Set<Action>()
 const mouseLook = createMouseLook(document.querySelector<HTMLElement>('.viewport')!)
-const pollGamepad = createGamepad(() => navigator.getGamepads(), message => { el('gamepad-status').textContent = message }, createWheelSettings())
+const wheelSettings = createWheelSettings()
+const pollGamepad = createGamepad(() => navigator.getGamepads(), message => { el('gamepad-status').textContent = message }, wheelSettings.poll)
 let padBrake = 0
 let mode: Mode = 'ready'
 const media = createMediaSettings(() => { sound.volume(); dirty = true })
@@ -192,6 +193,8 @@ function updateMenuLanguage() {
   open.textContent = heading.textContent = copy.settings
   close.textContent = copy.close
   languageLabel.textContent = copy.language
+  controls.setLanguage(language)
+  wheelSettings.setLanguage(language)
   media.setLanguage(language)
   renderOfflineSettings()
   renderDataControls()
@@ -1077,7 +1080,7 @@ function instruments(frame: Session) {
   indicator.classList.toggle('lit', indicatorBeat(frame) % 2 === 0)
 }
 function frame(time: number) {
-  const pad = pollGamepad()
+  const pad = pollGamepad(path.preferredLanguage())
   padBrake = pad.brake
   if (pad.disconnected && mode === 'drive') show('paused')
   else if (pad.actions.length && !document.hidden && !document.querySelector('dialog[open]')) {

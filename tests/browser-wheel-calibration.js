@@ -1,4 +1,11 @@
 async root => {
+  const language = await root.evaluate(() => new URL(location.href).searchParams.get('language') || 'fi')
+  const labels = {
+    fi: {settings:'Asetukset', close:'Sulje', wheel:'Ratti ja polkimet', start:'Tallenna keskiasento ja aloita', capture:'Tallenna asento', use:'Ota kalibrointi käyttöön', cancel:'Peru kalibrointi', forget:'Poista kalibrointi', movement:'Riittävää liikettä ei havaittu', opposite:'Käännä keskikohdan toiselle puolelle', distinct:'Kaasu ja jarru tarvitsevat eri', readings:'Ohjaus 50 % · Kaasu 50 % · Jarru 50 %'},
+    sv: {settings:'Inställningar', close:'Stäng', wheel:'Ratt och pedaler', start:'Spara mittläget och börja', capture:'Spara läget', use:'Använd kalibreringen', cancel:'Avbryt kalibreringen', forget:'Ta bort kalibreringen', movement:'För liten rörelse', opposite:'Vrid förbi mittläget', distinct:'Gas och broms behöver', readings:'Styrning 50 % · Gas 50 % · Broms 50 %'},
+    en: {settings:'Settings', close:'Close', wheel:'Wheel and pedals', start:'Capture centre and start', capture:'Capture position', use:'Use calibration', cancel:'Cancel calibration', forget:'Remove calibration', movement:'Too little movement', opposite:'Turn past the centre', distinct:'accelerator and brake need', readings:'Steering 50% · Accelerator 50% · Brake 50%'},
+  }
+  const copy = labels[language]
   const context = await root.context().browser().newContext()
   try {
     await context.addInitScript(() => {
@@ -17,36 +24,42 @@ async root => {
       window.pedals.buttons[0].value = b
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     }, [turn, gas, brake])
-    const panel = async () => {
-      await button('Asetukset').click()
-      if (!await page.locator('#wheel-panel').evaluate(el => el.open)) await page.getByText('Ratti ja polkimet', {exact: true}).click()
+    const panel = async (initial = false) => {
+      await button(initial ? 'Asetukset' : copy.settings).click()
+      if (initial) await page.locator('#settings-language').selectOption(language)
+      if (!await page.locator('#wheel-panel').evaluate(el => el.open)) await page.getByText(copy.wheel, {exact: true}).click()
     }
     const message = text => page.locator('#wheel-message').filter({hasText: text}).waitFor()
-    const capture = () => button('Tallenna asento').click()
-    await panel()
-    await button('Tallenna keskiasento ja aloita').click()
+    const capture = () => button(copy.capture).click()
+    await panel(true)
+    await button(copy.start).click()
     await capture()
-    await message('Riittävää liikettä ei havaittu')
+    await message(copy.movement)
+    const alternate = language === 'en' ? 'sv' : 'en'
+    await page.locator('#settings-language').selectOption(alternate)
+    await message(labels[alternate].movement)
+    await button(labels[alternate].capture).waitFor()
+    await page.locator('#settings-language').selectOption(language)
     await wheel(0.8); await capture()
-    await capture(); await message('Käännä keskikohdan toiselle puolelle')
+    await capture(); await message(copy.opposite)
     await wheel(-0.9); await capture()
     await wheel(0.1, -1); await capture()
-    await capture(); await message('Kaasu ja jarru tarvitsevat eri')
+    await capture(); await message(copy.distinct)
     await wheel(0.1, 1, 1); await capture()
     await wheel(-0.41, -0.02, 0.51)
-    const preview = page.locator('#wheel-live').filter({hasText: 'Ohjaus 50 % · Kaasu 50 % · Jarru 50 %'})
+    const preview = page.locator('#wheel-live').filter({hasText: copy.readings})
     await preview.waitFor()
-    await button('Ota kalibrointi käyttöön').click()
+    await button(copy.use).click()
     await page.evaluate(() => sessionStorage.setItem('reindexed', '1'))
     await page.reload()
     await panel()
     await message('USB-ratti')
-    await button('Tallenna keskiasento ja aloita').click()
-    await button('Peru kalibrointi').click()
+    await button(copy.start).click()
+    await button(copy.cancel).click()
     await wheel(-0.41, -0.02, 0.51)
     await preview.waitFor()
-    await button('Sulje').click()
-    await page.getByLabel('Valitse harjoitus').selectOption('course-start-stop')
+    await button(copy.close).click()
+    await page.locator('#exercise').selectOption('course-start-stop')
     await button('Aloita harjoitus').click()
     await wheel(0.1, 1, 0.51)
     await page.keyboard.press('8')
@@ -70,7 +83,7 @@ async root => {
     }
     await button('Sulje').click()
     await panel()
-    await button('Poista kalibrointi').click()
+    await button(copy.forget).click()
     if (await page.evaluate(() => localStorage.getItem('ajovuoro.wheel-calibration')) !== null) throw Error('Calibration was retained')
     return {separatePedals: true, reconnectedAfterReload: true, halfTravelRecorded: true, disconnectPaused: true}
   } finally { await context.close() }

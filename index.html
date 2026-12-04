@@ -523,32 +523,32 @@
       <button id="sample-voice" type="button" class="secondary" data-media-text="preview">Kuuntele reittiohje</button>
       <p id="voice-sample-caption" data-media-text="caption" hidden></p>
     </details>
-    <details name="settings-panel">
-      <summary>Näppäimet</summary>
-      <p>Valitse toiminnolle näppäin. Jos näppäin on jo käytössä, toiminnot vaihtavat näppäimiä keskenään.</p>
+    <details id="keyboard-panel" name="settings-panel">
+      <summary data-input-text="keys">Näppäimet</summary>
+      <p data-input-text="keyHelp">Valitse toiminnolle näppäin. Jos näppäin on jo käytössä, toiminnot vaihtavat näppäimiä keskenään.</p>
       <div id="key-list"></div>
       <p id="key-status" role="status"></p>
-      <button id="reset-keys" class="secondary" type="button">Palauta oletusnäppäimet</button>
+      <button id="reset-keys" class="secondary" type="button" data-input-text="resetKeys">Palauta oletusnäppäimet</button>
     </details>
-    <details name="settings-panel">
-      <summary>Peliohjain</summary>
+    <details id="gamepad-panel" name="settings-panel">
+      <summary data-input-text="gamepad">Peliohjain</summary>
       <p id="gamepad-status" role="status">Kytke peliohjain ja paina sen painiketta.</p>
       <dl>
-        <dt>Ohjaus ja polkimet</dt><dd>Ohjaa vasemmalla sauvalla. Oikea liipaisin on kaasu ja vasen jarru.</dd>
-        <dt>Vaihteet</dt><dd>Pidä jarrua painettuna. Oikean painikeryhmän alin painike valitsee D:n, oikea R:n, vasen N:n ja ylin P:n.</dd>
-        <dt>Vilkut ja havainnointi</dt><dd>Yläreunan painikkeet käyttävät vilkkuja. Valintapainike (Back / Select) kytkee hätävilkut. Katso sivulle oikealla sauvalla. Paina samalla sauvaa tarkistaaksesi katveen. Ristiohjaimen vasen, ylös ja oikea näyttävät vastaavat peilit.</dd>
-        <dt>Pimeäajo ja tauko</dt><dd>Vaihda valoja painamalla vasenta sauvaa. Ilmoita vaarahavainto ristiohjaimen alanuolella. Oikea valikkopainike keskeyttää ajon ja jatkaa sitä.</dd>
+        <dt data-input-text="steering">Ohjaus ja polkimet</dt><dd data-input-text="steeringHelp">Ohjaa vasemmalla sauvalla. Oikea liipaisin on kaasu ja vasen jarru.</dd>
+        <dt data-input-text="gears">Vaihteet</dt><dd data-input-text="gearHelp">Pidä jarrua painettuna. Oikean painikeryhmän alin painike valitsee D:n, oikea R:n, vasen N:n ja ylin P:n.</dd>
+        <dt data-input-text="observations">Vilkut ja havainnointi</dt><dd data-input-text="observationHelp">Yläreunan painikkeet käyttävät vilkkuja. Valintapainike (Back / Select) kytkee hätävilkut. Katso sivulle oikealla sauvalla. Paina samalla sauvaa tarkistaaksesi katveen. Ristiohjaimen vasen, ylös ja oikea näyttävät vastaavat peilit.</dd>
+        <dt data-input-text="night">Pimeäajo ja tauko</dt><dd data-input-text="nightHelp">Vaihda valoja painamalla vasenta sauvaa. Ilmoita vaarahavainto ristiohjaimen alanuolella. Oikea valikkopainike keskeyttää ajon ja jatkaa sitä.</dd>
       </dl>
     </details>
     <details id="wheel-panel" name="settings-panel">
-      <summary>Ratti ja polkimet</summary>
-      <p>Kytke ratti ja polkimet. Käytä ensin kumpaakin poljinta ja paina ratin painiketta, jotta selain tunnistaa laitteet. Keskitä sitten ratti ja vapauta polkimet.</p>
+      <summary data-input-text="wheel">Ratti ja polkimet</summary>
+      <p data-input-text="wheelHelp">Kytke ratti ja polkimet. Käytä ensin kumpaakin poljinta ja paina ratin painiketta, jotta selain tunnistaa laitteet. Keskitä sitten ratti ja vapauta polkimet.</p>
       <p id="wheel-message" role="status"></p>
       <p id="wheel-live" aria-label="Ratin ja polkimien lukemat"></p>
       <button id="wheel-capture" type="button" class="secondary">Tallenna keskiasento ja aloita</button>
-      <button id="wheel-cancel" type="button" class="secondary" hidden>Peru kalibrointi</button>
-      <button id="wheel-forget" type="button" class="secondary" hidden>Poista kalibrointi</button>
-      <p>Vaihda vaihdetta, käytä vilkkuja ja tarkista peilit näppäimistöllä.</p>
+      <button id="wheel-cancel" type="button" class="secondary" hidden data-input-text="cancel">Peru kalibrointi</button>
+      <button id="wheel-forget" type="button" class="secondary" hidden data-input-text="forget">Poista kalibrointi</button>
+      <p data-input-text="wheelKeys">Vaihda vaihdetta, käytä vilkkuja ja tarkista peilit näppäimistöllä.</p>
     </details>
     <details id="offline-panel" name="settings-panel">
       <summary>Käyttö ilman verkkoa</summary>

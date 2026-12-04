@@ -1,4 +1,11 @@
 async root => {
+  const language = await root.evaluate(() => new URL(location.href).searchParams.get('language') || 'fi')
+  const labels = {
+    fi: {panel:'Peliohjain', active:'Peliohjain käytössä: Testiohjain', close:'Sulje', steer:'Ohjaus ja polkimet'},
+    sv: {panel:'Spelkontroll', active:'Spelkontroll används: Testiohjain', close:'Stäng', steer:'Styrning och pedaler'},
+    en: {panel:'Gamepad', active:'Gamepad in use: Testiohjain', close:'Close', steer:'Steering and pedals'},
+  }
+  const copy = labels[language]
   const context = await root.context().browser().newContext()
   try {
     await context.addInitScript(() => {
@@ -14,10 +21,12 @@ async root => {
       window.testPad.buttons[n] = {pressed: v >= 0.5, value: v}
     }, [index, value])
     await button('Asetukset').click()
-    await page.getByText('Peliohjain', {exact: true}).click()
-    await page.locator('#gamepad-status').filter({hasText: 'Testiohjain'}).waitFor()
-    await button('Sulje').click()
-    await page.getByLabel('Valitse harjoitus').selectOption('course-start-stop')
+    await page.locator('#settings-language').selectOption(language)
+    await page.getByText(copy.panel, {exact: true}).click()
+    await page.getByText(copy.steer, {exact:true}).waitFor()
+    await page.locator('#gamepad-status').filter({hasText: copy.active}).waitFor()
+    await button(copy.close).click()
+    await page.locator('#exercise').selectOption('course-start-stop')
     await button('Aloita harjoitus').click()
     await press(6, 0.4)
     await press(0, 1)
