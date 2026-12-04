@@ -29,11 +29,14 @@ class FinlexSources(unittest.TestCase):
         self.assertEqual(baseline, self.hashes(XML.replace("Reviewed text.", "  Reviewed\n text. ")
                                               .replace("Another sign.", "Unrelated change.")))
         wording = self.hashes(XML.replace("Reviewed text.", "Amended text."))
-        register = {"provisions": baseline, "reviews": [{"questions": {"braking": ["5"], "warning": ["A9"]}}]}
+        register = {"provisions": baseline, "reviews": [{"questions": {"braking": ["5"], "warning": ["A9"]}},
+                                                        {"rules": {"crossings.mist": ["5"], "shared-street.limit": ["A9"]}}]}
         out = io.StringIO()
         with redirect_stdout(out):
             self.assertEqual(compare(register, wording), ["5"])
         self.assertIn("braking", out.getvalue())
+        self.assertIn("crossings.mist", out.getvalue())
+        self.assertNotIn("shared-street.limit", out.getvalue())
         self.assertNotIn("warning", out.getvalue())
         for new in [self.hashes(image=b"new artwork"), self.hashes(XML.replace("Sign rule.", "Amended sign rule."))]:
             self.assertNotEqual(baseline["A9"], new["A9"])

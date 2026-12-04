@@ -54,6 +54,18 @@ async root=>{
       const tick=await movement.getAttribute('value')
       await select.selectOption(tick)
       if(!tick || await page.locator('#timeline').inputValue()!==tick)throw Error('Missing replay event')
+      if(fast) {
+        const row=page.locator('#rule-events li').filter({hasText:'Nopeusrajoitus ylittyi'})
+        const citation=await row.locator('a').innerText(), checked=await row.locator('time').getAttribute('datetime')
+        if(!citation.includes('C32') || !checked) throw Error('Missing posted-limit reference')
+        await page.reload()
+        await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-startup'),null,{polling:25})
+        await page.locator('#open-history').evaluate(n=>n.click())
+        const saved=page.locator('#saved-events li').filter({hasText:'Nopeusrajoitus ylittyi'})
+        await saved.locator('time').waitFor({state:'attached'})
+        if(await saved.locator('a').innerText()!==citation || await saved.locator('time').getAttribute('datetime')!==checked)
+          throw Error('Saved report lost the original citation')
+      }
       runs.push({id,title,tick})
       await page.close()
     }

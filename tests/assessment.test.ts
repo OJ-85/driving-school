@@ -1,6 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCourseCollisions } from '../src/sim/course-collisions'
-import { areas, assess, examFailure, skillGoals } from '../src/learning/assessment'
+import { areas, assess, eventsFor, examFailure, skillGoals } from '../src/learning/assessment'
+import { startRoad } from '../src/sim/exam-route'
+import { sharedStreet } from '../src/sim/shared-street'
+import lawRegister from '../src/content/finlex-reviews.json'
 import { junctionRules, neutral, start, step } from '../src/sim/intersection'
 import { cycleTurn } from '../src/sim/cycle-turn'
 import { crossings } from '../src/sim/crossing'
@@ -16,6 +19,19 @@ import { exerciseChoices } from '../src/view/exercises'
 beforeAll(prepareCourseCollisions)
 
 describe('practice assessment', () => {
+  it('tracks the cited provisions for crossing and shared-street driving rules',()=>{
+    const mapped=Object.assign({},...lawRegister.reviews.map(review=>review.rules))
+    for (const [family,rules] of [['crossings',crossings.rules],['shared-street',sharedStreet.rules]] as const) {
+      for (const [key,rule] of Object.entries(rules)) {
+        const [sections,rest='']=rule.section.split('§')
+        const refs=[...(sections.match(/\d+/g)??[]),...(rest.match(/\b[A-Z]\d+\b/g)??[])]
+        expect(mapped[family+'.'+key]).toEqual(refs.length ? refs : undefined)
+      }
+    }
+    const exam=eventsFor({...startRoad(),events:[{tick:120,at:80,rule:'yield'},{tick:180,at:90,rule:'stop'}]})
+    expect(exam[0]).toMatchObject({section:'27 §, 1 mom.',lawCheckedOn:crossings.checked,practicePack:'crossing'})
+    expect(exam[1].lawCheckedOn).toBeUndefined()
+  })
   it('indexes every selectable exercise by at least one assessed skill', () => {
     for (const { id } of exerciseChoices) {
       const goals = Object.keys(skillGoals(startSession(id, 85)))
