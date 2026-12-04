@@ -72,6 +72,9 @@ async root => {
         ['koivula-parking-angled',[175,306,416]],
         ['koivula-parking-parallel',[5,246,404]],
       ],
+      'winter-motorway': [
+        ['rantavayla-talvi',[40,620,936,1018,1770,2130,2230]],
+      ],
       motorway: [
         ['rantavayla-koivula',[90,220,366,395,560,990,1201,1350,1940,2130]],
         ['rantavayla-kesa-120',[343,700,1136,1320,1450,1790]],
@@ -135,14 +138,15 @@ async root => {
                 if(signAt===null && cue.includes('Koivula oikealle')) signAt=tick
                 const elapsed=signAt===null ? -1 : tick-signAt
                 const ramp=cue.includes('Hidasta Koivulan rampille')
+                const reduced=id==='rantavayla-talvi' && (cue.includes('Vaihtuva merkki näyttää') || get('speed-limit').textContent==='80')
                 hold('Digit1',tick===342)
                 hold('KeyQ',tick===365)
                 hold('KeyZ',tick===380)
                 hold('Digit3',elapsed===160)
                 hold('KeyE',elapsed===185)
                 hold('KeyX',elapsed===205)
-                hold('ArrowUp',tick>300 && speed<(ramp ? 56 : cruise))
-                hold('ArrowDown',ramp && speed>57)
+                hold('ArrowUp',tick>300 && speed<(ramp ? 56 : reduced ? 76 : cruise))
+                hold('ArrowDown',ramp ? speed>57 : reduced && speed>77)
                 hold('KeyA',cue.startsWith('Ohjaa vasemmalle'))
                 hold('KeyD',cue.startsWith('Ohjaa oikealle'))
               } else if(id==='koivula-roadworks-controller'){

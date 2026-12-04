@@ -79,6 +79,13 @@
         "shared-street.through": ["44"]
       },
       "questions": {
+        "kuva-rantavayla-talvi-40": ["5", "8", "C32"],
+        "kuva-rantavayla-talvi-620": ["20", "C32"],
+        "kuva-rantavayla-talvi-936": ["8", "C32"],
+        "kuva-rantavayla-talvi-1018": ["8", "C32"],
+        "kuva-rantavayla-talvi-1770": ["5", "59", "C32"],
+        "kuva-rantavayla-talvi-2130": ["8", "C32"],
+        "kuva-rantavayla-talvi-2230": ["8", "C32"],
         "kuva-ennakointi-vastakaista": ["4", "48"],
         "kuva-ennakointi-keula-kaantyy": ["4", "24"],
         "kuva-ennakointi-kaantyjan-kylki": ["4", "5"],
