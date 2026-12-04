@@ -30,6 +30,7 @@ const sections: Record<string, {sv:string, en:string}> = {
   '4, 24 ja 48 §': {sv:'4, 24 och 48 §', en:'sections 4, 24 and 48'},
   '10 ja 35 §': {sv:'10 och 35 §', en:'sections 10 and 35'},
   '20 ja 35 § sekä liite 3.5, E30': {sv:'20 och 35 § samt bilaga 3.5, E30', en:'sections 20 and 35 and Annex 3.5, E30'},
+  '20 § ja liite 3.5, E30': {sv:'20 § och bilaga 3.5, E30', en:'section 20 and Annex 3.5, E30'},
   '8 ja 25 § sekä liite 3.2, B5': {sv:'8 och 25 § samt bilaga 3.2, B5', en:'sections 8 and 25 and Annex 3.2, B5'},
   '31 ja 32 §': {sv:'31 och 32 §', en:'sections 31 and 32'},
   '20, 30 ja 32 § sekä liite 4.1, K3': {sv:'20, 30 och 32 § samt bilaga 4.1, K3', en:'sections 20, 30 and 32 and Annex 4.1, K3'},
