@@ -73,12 +73,14 @@ async root => {
     }
     for(const village of ['Koskela','Rantala']){
       const {result,signs}=await drive()
-      if(result!=='Saavuit määränpäähän'||signs!==2) throw Error(village+' '+JSON.stringify({result,signs})+' '+await page.locator('#feedback').textContent())
+      if(result!=={fi:'Saavuit määränpäähän',sv:'Du nådde ditt mål',en:'You reached your destination'}[language]||signs!==2) throw Error(village+' '+JSON.stringify({result,signs})+' '+await page.locator('#feedback').textContent())
       await click('review')
       const turns=page.locator('#feedback-body button')
       if(await turns.count()!==2) throw Error('Missing replay decisions')
       await turns.nth(1).evaluate(node=>node.click())
-      if(Number(await page.locator('#timeline').inputValue())<=0 || !(await turns.nth(1).textContent()).includes(village)) throw Error('Replay lost the turn')
+      const direction = {fi:['vasemmalle','oikealle'],sv:['till vänster','till höger'],en:['left','right']}[language][village==='Koskela' ? 0 : 1]
+      const second = {fi:'2. liittymä',sv:'Korsning 2',en:'Junction 2'}[language]
+      if(Number(await page.locator('#timeline').inputValue())<=0 || await turns.nth(1).textContent() !== second+': '+village+' '+direction) throw Error('Replay lost the turn')
       await click('primary')
       if(village==='Koskela') await click('continue-lesson')
     }

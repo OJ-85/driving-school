@@ -31,9 +31,9 @@ async root => {
       await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1),n,{polling:25})
     }
     await page.locator('#lesson-language').selectOption(language)
-    async function drive(wait) {
+    async function drive(wait, stayBehind=false) {
       await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
-      return page.evaluate(({wait,cues,language})=>{
+      return page.evaluate(({wait,stayBehind,cues,language})=>{
         const get=id=>document.getElementById(id), held=new Set()
         function hold(code,on) {
           if (held.has(code)===on) return
@@ -44,7 +44,7 @@ async root => {
         get('primary').click()
         window.advanceFrame()
         if (wait && get('instructor-remark').lang !== language) throw Error('Wrong instructor language')
-        const required = wait === 9999 ? [cues.meet] : [cues.assess,cues.pass,cues.returned]
+        const required = stayBehind ? [cues.assess] : wait === 9999 ? [cues.meet] : [cues.assess,cues.pass,cues.returned]
         const seen = new Set()
         for (let t=0;t<3400 && get('review').hidden;t++) {
           const cue=get('description').textContent, speed=Number(get('speed').textContent)
@@ -62,15 +62,28 @@ async root => {
         for(const code of held) hold(code,false)
         if(get('review').hidden || (wait && seen.size !== required.length)) throw Error('Incomplete overtaking guidance: '+[...seen].join(', '))
         return get('feedback-title').textContent
-      },{wait,cues,language})
+      },{wait,stayBehind,cues,language})
     }
-    for (const [wait,title] of [[9999,'Turvallinen kohtaaminen'],[280,'Turvallinen ohitus']]) {
+    const titles = {fi:['Turvallinen kohtaaminen','Turvallinen ohitus'],sv:['Säkert möte','Säker omkörning'],en:['Oncoming traffic passed safely','Safe overtake']}[language]
+    for (const [wait,title] of [[9999,titles[0]],[280,titles[1]]]) {
+      if (wait === 280) {
+        await drive(9999,true)
+        const advice = {fi:'Turvallinen päätös voi olla jäädä perään',sv:'Det kan vara säkert att stanna bakom',en:'That can be the safe choice'}[language]
+        if (!(await page.locator('#feedback-body').textContent()).includes(advice) || await page.locator('#rule-events li').count()) {
+          throw Error('A safe decision to stay behind was reported incorrectly')
+        }
+      }
       const result=await drive(wait)
       if(result!==title) throw Error(result+' '+await page.locator('#feedback').textContent())
       await click('review')
       if(wait===280) {
         const observations=await page.locator('#observations').textContent()
-        for(const label of ['Vasen sivupeili','Vasemman olan yli','Oikea sivupeili']) if(!observations.includes(label)) throw Error('Replay lacks '+label)
+        const checks = {
+          fi:['Vasen sivupeili','Vasemman olan yli','Oikea sivupeili'],
+          sv:['Vänster sidospegel','Över vänster axel','Höger sidospegel'],
+          en:['Left side mirror','Over the left shoulder','Right side mirror'],
+        }
+        for(const label of checks[language]) if(!observations.includes(label)) throw Error('Replay lacks '+label)
       }
       await click('primary')
       if(wait===9999) await click('continue-lesson')

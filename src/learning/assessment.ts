@@ -31,6 +31,7 @@ import { drills, missingChecks } from '../sim/practice'
 import { assessmentText, handlingStrengths } from '../content/assessment-translations'
 import { junctionFeedback } from '../content/junction-feedback'
 import { cityRule, cityStrengths } from '../content/city-feedback'
+import { ruralRule, ruralStrengths } from '../content/rural-feedback'
 import cityLessons from '../content/city-lessons.json'
 import { residentialRule, residentialStrengths } from '../content/residential-feedback'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -145,14 +146,14 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       practicePack: e.rule === 'lane' || e.rule === 'edge' ? 'handling' : e.rule === 'limit' || e.rule === 'roughSpeed' ? 'speed' : 'rural',
     }))
     case 'signposted': return s.events.map(e => ({
-      ...rated(e.tick,e.rule==='closed' ? detour.closedRule : signposted.rules[e.rule]),
+      ...rated(e.tick,e.rule==='closed' ? detour.closedRule : ruralRule(s.world,e.rule,signposted.rules[e.rule],language)),
       practicePack: e.rule === 'edge' || e.rule === 'lane' ? 'handling' : 'route',
     }))
-    case 'overtaking': return s.events.map(e => rated(e.tick,overtaking.rules[e.rule]))
+    case 'overtaking': return s.events.map(e => rated(e.tick,ruralRule(s.world,e.rule,overtaking.rules[e.rule],language)))
     case 'motorway': return s.events.map(e => rated(e.tick,{
-      ...motorway.rules[e.rule],lawCheckedOn:ruleReviewDates.get('motorway.'+e.rule),
+      ...ruralRule(s.world,e.rule,motorway.rules[e.rule],language),lawCheckedOn:ruleReviewDates.get('motorway.'+e.rule),
     }))
-    case 'rural-entry': return s.events.map(e => rated(e.tick,ruralEntry.rules[e.rule]))
+    case 'rural-entry': return s.events.map(e => rated(e.tick,ruralRule(s.world,e.rule,ruralEntry.rules[e.rule],language)))
     case 'parking': return s.events.map(e => rated(e.tick,cityRule(s.world,e.rule,parking.rules[e.rule],language)))
     case 'shared-street': return s.events.map(e => sharedStreetEvent(s,e))
     case 'roadworks': return s.events.map(e => rated(e.tick,roadworks.rules[e.rule]))
@@ -252,6 +253,10 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
       const translations = cityStrengths[language][s.world]
       for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
     }
+  }
+  if (language !== 'fi' && (s.world === 'rural-entry' || s.world === 'overtaking' || s.world === 'signposted' || s.world === 'motorway')) {
+    const translations = ruralStrengths(s.scenarioId,language)
+    if (translations) for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
   }
   if (s.world === 'street' && language !== 'fi') {
     const copy = junctionFeedback[language]
