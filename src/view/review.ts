@@ -944,10 +944,11 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       }, savedReport ? translateSavedAssessment(savedReport, end, language) : language === 'fi' ? assessment : undefined, record, retry, language)
       update()
     },
-    reportContext() {
+    reportContext(language: LessonLanguage) {
       playing = false
       update()
-      return { record: recording, tick: Math.floor(position), events: assessment.events }
+      const displayEvents = language === 'fi' ? undefined : translateSavedAssessment(assessment, frames[frames.length - 1], language).events
+      return { record: recording, tick: Math.floor(position), events: assessment.events, displayEvents }
     },
     pause() {
       if (playing) { playing = false; update() }

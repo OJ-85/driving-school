@@ -8,6 +8,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 | 2. Pelattava risteys | Suomenkielinen aloitus, kesäinen 3D-katu, kuljettajan kamera, sivuille katsominen, nopeusmittari ja uudelleenyritys (2.2, 3.1, 3.3, 4.6, 10.2, 16.5 osittain) | Aja risteyksen läpi selaimessa. Tarkista hallintalaitteet, tauko ja aloitus alusta. |
 | 3. Selittävä uusinta | Ajon syötteiden tallennus, kuljettajan ja yläkameran uusinta, aikaleima ja palaute lakiviitteineen (7.1, 8.3, 8.4, 8.6 osittain) | Toisto vastaa alkuperäistä myös syötteiden vaihtuessa. Selainpolku harjoituksesta palautteeseen ja uusintaan. |
 
+**Virheilmoituksen kielet (16.6 ja osa vaatimuksesta 16.9).** Pelaaja voi valita tapahtuman, lukea ilmoitukseen tulevat ajotiedot ja valmistella GitHub-luonnoksen suomeksi, ruotsiksi tai englanniksi. Ladattu raportti sisältää sekä saman kuvauksen että alkuperäisen tapahtuman ja toistettavan ajon. Ilman käännöstä tapahtuma säilyy tallennetussa muodossa.
+
 **Näppäimistön ja ohjainten asetusten kielet (16.2, 16.9 ja 16.10).** Näppäintoimintojen nimet, näppäinten vaihtoviestit, peliohjaimen käyttöohjeet ja ratin kalibroinnin vaiheet seuraavat valittua kieltä. Kielen voi vaihtaa kesken kalibroinnin. Tallennetut sidonnat ja kalibrointi toimivat kaikilla kolmella kielellä.
 
 **Kuvan, äänen ja opettajan asetusten kielet (16.2, osa 16.9 ja 16.10).** Pelaaja voi säätää kuvan ja peilien laatua, ääniä sekä harjoitusajon huomautuksia suomeksi, ruotsiksi tai englanniksi. Suomenkielisen reittiohjeen ääninäytteellä on valitun kielen tekstitys. Kielenvaihto säilyttää valinnat ja automaattisen kuvanlaadun tilan.

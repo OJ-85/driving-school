@@ -68,10 +68,10 @@ async root => {
     await page.waitForFunction(() => Number(document.querySelector('#speed').textContent) >= 1)
     await page.evaluate(() => { window.pedals.connected = false })
     await button('Jatka ajoa').waitFor()
-    await button('Ilmoita virheestä').click()
-    await page.getByLabel('Mitä tapahtui ja mitä odotit?').fill('Ratin ja polkimien koeajo')
+    await page.locator('#open-issue').click()
+    await page.locator('#issue-description').fill('Ratin ja polkimien koeajo')
     const file = page.waitForEvent('download')
-    await button('Lataa raportti').click()
+    await page.locator('#download-issue').click()
     const stream = await (await file).createReadStream()
     let content = ''
     stream.setEncoding('utf8')
@@ -81,7 +81,7 @@ async root => {
     if (!inputs.some(i => i.selectGear === 'D' && half(i.brake)) || !inputs.some(i => half(i.gas) && half(i.steer))) {
       throw Error('Calibrated pedal and steering inputs missing from the replay')
     }
-    await button('Sulje').click()
+    await button(copy.close).click()
     await panel()
     await button(copy.forget).click()
     if (await page.evaluate(() => localStorage.getItem('ajovuoro.wheel-calibration')) !== null) throw Error('Calibration was retained')

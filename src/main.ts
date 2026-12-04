@@ -53,7 +53,8 @@ import { createReview, feedback } from './view/review'
 import { assessmentText, hasTranslatedAssessment } from './content/assessment-translations'
 import { savedDriveTitle, savedLessonTask } from './view/saved-lesson'
 import type { LessonLanguage } from './content/lesson-translations'
-import { createIssueReporter } from './view/issue-report'
+import { createIssueReporter, labelIssueButton } from './view/issue-report'
+import { issueReportText } from './content/issue-report-text'
 import { createLessonPath, type Mode } from './view/lesson-path'
 import { createScenarioPicker } from './view/scenario-picker'
 import { driveReport } from './learning/history'
@@ -148,7 +149,7 @@ examDirections.addEventListener('change',()=>{spokenExamDirections=examDirection
 let examKind:ExamKind='short'
 let examSeed:number|undefined
 function chooseExamRoute() {examSeed=nextExamSeed(examKind==='full'?examSeed:undefined)}
-let exam: ExamStageResult[] | undefined
+let exam: (ExamStageResult & { end: Session })[] | undefined
 let currentAttempt: ExamAttempt | undefined
 function openFailurePack(pack: FailurePackId) {
   const id = failurePacks[pack].exercises[0]
@@ -193,6 +194,7 @@ function updateMenuLanguage() {
   open.textContent = heading.textContent = copy.settings
   close.textContent = copy.close
   languageLabel.textContent = copy.language
+  labelIssueButton(language, mode === 'result' || mode === 'replay')
   controls.setLanguage(language)
   wheelSettings.setLanguage(language)
   media.setLanguage(language)
@@ -269,23 +271,42 @@ const history = createDriveHistory((record, report, tick, lessonNumber = report.
   picker.openPack('finland', id)
   path.openStandalone(id)
 }, path.preferredLanguage)
-function exerciseTitle(id: string) {
-  return exerciseChoices.find(item => item.id === id)?.title ?? examStageTitle(id) ?? id
+function exerciseTitle(id: string, language: LessonLanguage = 'fi') {
+  if (language !== 'fi') {
+    if (id === drills.examInspection.id) return language === 'sv' ? 'Kontroll före körprovet' : 'Driving test inspection'
+    if (id === examRoute.id) return language === 'sv' ? 'Provkörningsrutten i Koivula' : 'Koivula driving test route'
+  }
+  const task = exerciseChoices.find(item => item.id === id)
+  return task ? guidedTaskText(task, language).title : examStageTitle(id) ?? id
 }
-const issueDialog = createIssueReporter(() => {
+function reportTitles(record: Recording, language: LessonLanguage, examStage = false) {
+  const id = record.scenarioId
+  const title = record.authored?.title ?? (examStage ? examStageTitle(id) : undefined) ?? exerciseTitle(id)
+  const displayTitle = language === 'fi' ? title : record.authored?.title ?? exerciseTitle(id, language)
+  return { title, displayTitle }
+}
+const issueDialog = createIssueReporter(path.preferredLanguage, language => {
+  const copy = issueReportText[language]
   if (mode === 'replay') {
-    const run = review.reportContext()
-    return { view: el('stage').textContent || 'Uusinta', runs: [{ ...run, title: run.record.authored?.title ?? exerciseTitle(run.record.scenarioId) }] }
+    const run = review.reportContext(language)
+    const view = el('stage').textContent || issueReportText.fi.replay
+    const displayView = language === 'fi' ? view : archived ? assessmentText[language].savedReplay : copy.replay
+    return { view, displayView, runs: [{ ...run, ...reportTitles(run.record, language) }] }
   }
   if (exam && mode === 'result') {
-    return { view: 'Koeajon palaute', runs: exam.map(({ record, assessment }) => ({
-      title: examStageTitle(record.scenarioId) ?? record.scenarioId, record, tick: record.inputs.length, events: assessment.events,
+    return { view: issueReportText.fi.examResult, displayView: copy.examResult, runs: exam.map(({ record, assessment, end }) => ({
+      ...reportTitles(record, language, true), record, tick: record.inputs.length, events: assessment.events,
+      displayEvents: language === 'fi' ? undefined : eventsFor(end, language),
     })) }
   }
-  const view = !el('scene-error').hidden ? '3D-näkymän avaaminen epäonnistui' : el('stage').textContent || 'Harjoitus'
+  const startupError = !el('scene-error').hidden
+  const view = startupError ? issueReportText.fi.startup : el('stage').textContent || issueReportText.fi.ready
+  const displayView = language === 'fi' ? view : startupError ? copy.startup : editorPreview ? copy.editor
+    : exam ? copy.exam + ' · ' + copy[mode] : copy[mode]
   if (mode === 'drive') show('paused')
-  return { view, runs: [{ title: recording.authored?.title ?? exerciseTitle(recording.scenarioId), record: recording,
-    tick: state.tick, events: exam ? [] : eventsFor(state) }] }
+  return { view, displayView, runs: [{ ...reportTitles(recording, language), record: recording,
+    tick: state.tick, events: exam ? [] : eventsFor(state),
+    displayEvents: exam || language === 'fi' ? undefined : eventsFor(state, language) }] }
 })
 let render: ReturnType<typeof createStreet>
 try {
@@ -395,7 +416,7 @@ function show(next: Mode, preloadPhysics = true) {
   else if (manualLaunch || time === 'fog' || time === 'snowfall') el('control-note').lang = 'fi'
   el('details').hidden = next !== 'ready'
   const report = next === 'result' || next === 'replay'
-  el('open-issue').textContent = report ? 'Ilmoita palautteen virheestä' : 'Ilmoita virheestä'
+  labelIssueButton(path.preferredLanguage(), report)
   const reflecting = next === 'self-assessment'
   el('self-assessment').hidden = !reflecting
   primary.hidden = reflecting
@@ -1174,7 +1195,7 @@ function frame(time: number) {
       sound.drive(state, instructor, !exam || spokenExamDirections)
     } else {
       if (exam) {
-        exam.push(finishExamStage(state,recording))
+        exam.push({ ...finishExamStage(state, recording), end: state })
         if (examVerdict(exam,examKind,examSeed).complete) {
           currentAttempt = examAttempt(exam,examKind,examSeed)
           examHistory.record(currentAttempt)

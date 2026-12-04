@@ -48,10 +48,10 @@ async root => {
     await button('Pidä tauko').waitFor()
     await page.evaluate(() => { window.testPad.connected = false })
     await button('Jatka ajoa').waitFor()
-    await button('Ilmoita virheestä').click()
-    await page.getByLabel('Mitä tapahtui ja mitä odotit?').fill('Peliohjaimen koeajo')
+    await page.locator('#open-issue').click()
+    await page.locator('#issue-description').fill('Peliohjaimen koeajo')
     const file = page.waitForEvent('download')
-    await button('Lataa raportti').click()
+    await page.locator('#download-issue').click()
     const stream = await (await file).createReadStream()
     let content = ''
     stream.setEncoding('utf8')
