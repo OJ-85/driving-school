@@ -6,9 +6,11 @@ const pass = {driveId:'koivula-overtaking-pass', driveGoal:'Arvioi Peltotien ohi
 const meet = {driveId:'koivula-overtaking-meet', driveGoal:'Seuraa edellä ajavaa ja sovita ajosi kohtaavan liikenteen vaatiman tilan mukaan.'}
 const right = {driveId:'koivula-rural-right', driveGoal:'Valitse sivutieltä turvallinen väli maantielle oikealle kääntymiseen.'}
 const left = {driveId:'koivula-rural-left', driveGoal:'Tarkista maantien molemmat suunnat ja aja vasen käännös omalle kaistalle.'}
-const phone = {driveId:'peltotie-phone', driveGoal:'Aja Peltotiellä ja ajoita puhelinviestin lukeminen niin, että huomaat edellä ajavan jarrutuksen.'}
-const passenger = {driveId:'peltotie-passenger', driveGoal:'Pidä huomio edellä ajavassa, kun matkustaja tarjoaa luettavaa.'}
-const fatigue = {driveId:'peltotie-fatigue', driveGoal:'Tunnista väsymyksen merkit ja aja levähdyspaikalle turvallisesti.'}
+const attentionReading = {title:'Liikenneturva · Tarkkaamattomuus liikenteessä', url:'https://www.liikenneturva.fi/liikenteessa/tarkkaamattomuus/'}
+const phone = {reading:attentionReading, driveId:'peltotie-phone', driveGoal:'Jätä viesti odottamaan pysäköintiä ja seuraa edellä ajavan jarrutusta Peltotiellä.'}
+const passenger = {reading:attentionReading, driveId:'peltotie-passenger', driveGoal:'Pidä huomio edellä ajavassa, kun matkustaja tarjoaa luettavaa.'}
+const fatigue = {reading:{title:'Liikenneturva · Väsymys liikenteessä', url:'https://www.liikenneturva.fi/liikenteessa/vasymys-liikenteessa/'},
+  driveId:'peltotie-fatigue', driveGoal:'Tunnista väsymyksen merkit ja aja levähdyspaikalle turvallisesti.'}
 
 export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
   {
@@ -326,6 +328,78 @@ export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
       'Keskiviivan päälle, kunnes olen saavuttanut maantien nopeuden.',
     ],
     correct:1, explanation:'Käännöksessä ylitetään vastaantulijoiden kaista ja asetutaan oman suunnan kaistalle.',
+  },
+  {
+    kind:'text', ...phone, id:'huomio-handsfree', section:'98 §',
+    prompt:'Puhut handsfree-puhelua. Huomaat, että seuraat vaativaa keskustelua niin tiiviisti, että liittymän opaste meni ohi. Miten jatkat?',
+    choices:['Jään puheluun, koska molemmat käteni ovat vapaina.','Sovitaan uusi soittoaika ja keskityn ajamiseen.','Siirrän puhelimen käteen kuullakseni paremmin.'],
+    correct:1, explanation:'Myös keskustelun sisältö voi viedä ajatukset liikenteestä. Kädet vapauttava laite ei poista tätä haittaa.',
+  },
+  {
+    kind:'text', ...phone, id:'huomio-ilmoitukset', section:'3 ja 98 §',
+    prompt:'Odotat ajomatkan aikana useita ryhmäviestejä. Mikä valmistelu vähentää houkutusta tarkistaa näyttö jokaisen viestin kohdalla?',
+    choices:['Asetan ilmoitukset äänettömiksi ja puhelimen sivuun ennen lähtöä.','Suurennan ilmoitusten tekstiä, jotta luen ne kauempaa.','Pidän puhelinta sylissä, jotta sitä ei tarvitse etsiä.'],
+    correct:0, explanation:'Kun ilmoitukset eivät vaadi huomiota, voit seurata tietä keskeytyksettä. Varaa viestien lukemiseen aika turvallisen pysäköinnin jälkeen.',
+  },
+  {
+    kind:'text', ...phone, id:'huomio-kaksi-sekuntia', section:'5 ja 98 §',
+    prompt:'Auto kulkee tasaisesti 72 km/h eli 20 metriä sekunnissa. Kuinka pitkän matkan auto etenee, jos katsot viestiä kahden sekunnin ajan?',
+    choices:['Noin 10 metriä.','Noin 20 metriä.','Noin 40 metriä.'],
+    correct:2, explanation:'Kahdessa sekunnissa auto etenee 2 × 20 eli 40 metriä. Tänä aikana edellä ajava voi aloittaa jarrutuksen ilman, että näet sen alkua.',
+  },
+  {
+    kind:'text', ...phone, id:'huomio-reitti', section:'5 ja 98 §',
+    prompt:'Puhelimen ajo-ohje kuuluu liian myöhään ja liittymä jää taakse. Miten saat reitin korjattua turvallisesti?',
+    choices:['Jarrutan ajokaistalle ja syötän osoitteen uudelleen.','Jatkan ajokaistallani ja annan opastuksen laskea reitin uudelleen. Tarvittaessa pysäköin säätöä varten.','Peruutan ohi ajamaani liittymään, jos peilissä ei näy autoa.'],
+    correct:1, explanation:'Seuraava turvallinen reitti antaa aikaa havainnoida. Kartan tai osoitteen muokkaus voi odottaa paikkaan, jossa sen voi tehdä pysäköitynä.',
+  },
+  {
+    kind:'text', ...passenger, id:'huomio-pudonnut', section:'3 ja 5 §',
+    prompt:'Matkustajan silmälasit putoavat hänen jalkatilaansa. Hän pyytää sinua katsomaan, mihin ne menivät. Edelläsi kulkee auto. Miten vastaat?',
+    choices:['Pyydän häntä etsimään lasit itse tai odottamaan turvallista pysähdystä.','Katson alas, kun edellä ajava on juuri kiihdyttänyt.','Kumarrun etsimään laseja ja annan matkustajan seurata tietä.'],
+    correct:0, explanation:'Alas katsominen vie edellä ajavan pois näkyvistä. Kuljettajan on pystyttävä seuraamaan liikennettä myös matkustajan tarvitessa apua.',
+  },
+  {
+    kind:'text', ...passenger, id:'huomio-opastus', section:'3 ja 4 §',
+    prompt:'Vieras liittymä lähestyy. Matkustaja löysi kartasta oikean reitin. Millainen apu tukee ajamistasi parhaiten?',
+    choices:['Hän pitää karttaa ohjauspyörän edessä.','Hän näyttää sopivan kääntymiskohdan vasta sen kohdalla.','Hän kertoo ajoissa kadun nimen ja kääntymissuunnan ääneen.'],
+    correct:2, explanation:'Ajoissa annettu lyhyt ohje jättää sinulle aikaa tarkistaa liikenteen, ryhmittyä ja näyttää vilkkua katse tiessä.',
+  },
+  {
+    kind:'text', ...passenger, id:'huomio-keskustelu', section:'3 ja 4 §',
+    prompt:'Matkustaja odottaa vastausta vaikeaan kysymykseen juuri, kun saavut vilkkaaseen risteykseen. Miten ajoitat vastauksesi?',
+    choices:['Vastaan heti ja seuraan vain edellä ajavan liikkeitä.','Pyydän odottamaan ja jatkan keskustelua, kun ajotilanne sen sallii.','Annan matkustajan päättää puolestani, milloin voin ajaa risteykseen.'],
+    correct:1, explanation:'Vaativa keskustelu vie ajatuksia liikenteestä, vaikka katsoisit eteen. Käytä risteyksessä huomiosi liikenteen arviointiin.',
+  },
+  {
+    kind:'text', ...passenger, id:'huomio-katseen-paluu', section:'4 ja 20 §',
+    prompt:'Palaat hetkellisen sivulle katsomisen jälkeen seuraamaan edellä ajavaa. Väli oli ensin pitkä. Minkä asian tarkistat uudestaan?',
+    choices:['Edellä ajavan nykyisen nopeuden ja jäljellä olevan välin.','Ainoastaan sen, onko oma suuntamerkkini pois päältä.','Vain nopeusrajoituksen, koska turvaväli säilyy katseen suunnasta riippumatta.'],
+    correct:0, explanation:'Aiempi havainto kuvaa aiempaa hetkeä. Jos edellä ajava ehti hidastaa, käytettävissä oleva väli on voinut lyhentyä.',
+  },
+  {
+    kind:'text', ...fatigue, id:'huomio-lahtovireys', section:'17 §',
+    prompt:'Olet nukkunut hyvin vähän ja silmäsi painuvat kiinni jo ennen lähtöä. Matkaa olisi vain kymmenen minuuttia. Miten järjestät matkan?',
+    choices:['Ajan, jos valitsen valmiiksi tutun reitin.','Ajan lyhyen matkan pysähtymättä, jotta väsymys ei ehdi lisääntyä.','Siirrän lähtöä tai järjestän kyydin ajokuntoisen kuljettajan kanssa.'],
+    correct:2, explanation:'Lyhytkin matka edellyttää riittävää ajokuntoa. Ratkaise kuljetus ennen liikkeellelähtöä, kun tiedät jo olevasi liian väsynyt ajamaan.',
+  },
+  {
+    kind:'text', ...fatigue, id:'huomio-vireysvahti', section:'17 §',
+    prompt:'Autossa on kuljettajan vireystilan valvonta. Et saa varoitusta, vaikka huomaat itse torkahtelevasi. Mihin perustat päätöksen keskeyttää ajo?',
+    choices:['Omiin oireisiini. Siirryn turvalliseen paikkaan ja keskeytän ajon.','Vasta auton antamaan ensimmäiseen varoitukseen.','Siihen, havaitseeko matkustaja auton ylittäneen keskiviivan.'],
+    correct:0, explanation:'Kuljettaja vastaa ajokunnostaan. Järjestelmä ei välttämättä havaitse väsymystä ajoissa.',
+  },
+  {
+    kind:'text', ...fatigue, id:'huomio-tauon-jalkeen', section:'17 §',
+    prompt:'Olet pysäköinyt ja pitänyt tauon, mutta silmiesi auki pitäminen on edelleen vaikeaa. Milloin lähdet taas ajamaan?',
+    choices:['Heti ajastimeen asetetun tauon päätyttyä.','Vasta virkeänä. Muuten jatkan lepoa tai järjestän toisen kuljettajan.','Heti kun levähdyspaikan liittymässä on vapaa väli.'],
+    correct:1, explanation:'Pelkkä pysähdyksen kesto ei osoita ajokuntoa. Arvioi oma vireytesi ennen kuin palaat tielle.',
+  },
+  {
+    kind:'text', ...fatigue, id:'huomio-yoajo', section:'4 ja 17 §',
+    prompt:'Suunnittelet pitkää paluumatkaa työpäivän jälkeen. Ajo osuisi aikaan, jolloin tavallisesti nukut. Mikä suunnitelma vähentää väsymysriskiä jo etukäteen?',
+    choices:['Ajan koko matkan yhdellä kertaa ennen kuin ehdin väsyä.','Valitsen tien, jonka korkea nopeusrajoitus pitää mielen virkeänä.','Järjestän riittävästi unta ennen ajoa, siirrän lähtöaikaa ja suunnittelen taukopaikat.'],
+    correct:2, explanation:'Ota matkan suunnittelussa huomioon sekä valvominen että vuorokaudenaika. Aikatauluun tarvitaan myös mahdollisuus keskeyttää ajo.',
   },
   {
     kind:'text', ...phone, id:'maantie-puhelin-teline', section:'98 §',

@@ -91,6 +91,7 @@ async root => {
     await advance(1)
     assert(await page.locator('#clip-seek').inputValue() === '138' && await page.locator('#beam').textContent() === 'Kaukovalot','Trimmed night cue')
     const newClips = [
+      ['peltotie-puhelin',150-60], ['peltotie-kutsukortti',192-100], ['peltotie-vireys',90-8],
       ['koivukatu-ambulanssi',221-80],
       ['metsatie-peura',287-168], ['metsatie-poro',284-170],
       ['koivukatu-keltainen',120-10], ['pihlajakatu-kavennus',340-180], ['siltatie-ajolupa',894-745],
@@ -117,6 +118,12 @@ async root => {
       assert(Number(await page.locator('#clip-seek').inputValue()) === onset,'Wrong cue for '+id)
       if (id === 'koivukatu-ambulanssi') {
         assert(await page.evaluate(() => window.sirenEvents.join()) === 'start,stop,start,stop','Siren did not stop at clip end')
+      }
+      const attentionCue = {'peltotie-puhelin':'Puhelimeen saapui viesti','peltotie-kutsukortti':'Kutsu kesäjuhliin','peltotie-vireys':'Silmäluomet painuvat'}[id]
+      if (attentionCue) {
+        await advance(1)
+        assert(await page.locator('#attention-cue').isVisible() && (await page.locator('#attention-cue').textContent()).includes(attentionCue),'Wrong cockpit cue: '+id)
+        assert(await page.locator('#attention-panel button:visible').count() === 0,'Live driving controls in a clip')
       }
       if (id === 'peltotie-jarrutus-1') {
         const counts = await page.evaluate(onset => {

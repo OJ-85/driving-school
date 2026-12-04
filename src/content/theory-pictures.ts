@@ -5,6 +5,36 @@ export const theoryPictureUrl = (id: string) => files['../art/theory/'+id+'.webp
 
 export const roadPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   {
+    id:'kuva-peltotie-puhelin-viesti', kind:'picture', scene:{scenarioId:'peltotie-phone',description:'Ohjaamossa näkyy ilmoitus saapuneesta viestistä. Näkymä on eteenpäin, samalla kaistalla kulkee auto ja oma nopeus on 52 km/h.'},
+    prompt:'Voitko ottaa puhelimen käteen tarkistaaksesi viestin lähettäjän kuvan tilanteessa?', correct:1,
+    explanation:'Auto liikkuu maantiellä. Jätä viesti odottamaan pysäköintiä ja tarkkaile edellä ajavan liikkeitä.', section:'98 §',
+  },
+  {
+    id:'kuva-peltotie-puhelin-pysahdys', kind:'picture', scene:{scenarioId:'peltotie-phone',description:'Nopeus on 0 km/h ja vaihde D. Auto on omalla ajokaistalla kaksinkertaisen sulkuviivan oikealla puolella. Edessä on sininen auto ja vastakkaista kaistaa lähestyy toinen auto.'},
+    prompt:'Onko auto kuvassa pysäköity liikenteen ulkopuolelle viestin lukemista varten?', correct:1,
+    explanation:'Kuljettaja on pysähtynyt ajokaistalle seuraamaan liikennetilannetta. Varaudu liikenteen liikkeellelähtöön ja käsittele viesti sopivalla pysäköintipaikalla.', section:'3 ja 98 §',
+  },
+  {
+    id:'kuva-peltotie-kortti-tarjous', kind:'picture', scene:{scenarioId:'peltotie-passenger',description:'Tuulilasista näkyy edessä kulkeva auto. Ohjaamossa matkustaja tarjoaa kutsukorttia luettavaksi. Nopeusmittari näyttää 52 km/h.'},
+    prompt:'Voitko tässä vaiheessa pyytää matkustajaa kertomaan asian myöhemmin ja jatkaa edellä ajavan seuraamista?', correct:0,
+    explanation:'Kuljettaja katsoo vielä eteen. Kortin lukemisen voi siirtää tauolle, jolloin katsetta ei tarvitse irrottaa tiestä.', section:'3 ja 5 §',
+  },
+  {
+    id:'kuva-peltotie-kortti-lukeminen', kind:'picture', scene:{scenarioId:'peltotie-passenger',description:'Katse on oikealle tien sivuun. Kutsukortin teksti on näkyvissä, edellä ajanut auto on näkymän ulkopuolella ja nopeus on 50 km/h.'},
+    prompt:'Pystyykö kuljettaja kuvan katseensuunnasta näkemään edellä ajavan jarruvalojen syttymisen?', correct:1,
+    explanation:'Oikealle suunnatusta näkymästä puuttuu edessä oleva ajokaista. Palauta huomio tiehen ja arvioi ajoneuvojen väli uudelleen.', section:'4 ja 20 §',
+  },
+  {
+    id:'kuva-peltotie-vireys-oire', kind:'picture', scene:{scenarioId:'peltotie-fatigue',description:'Nopeus on 47 km/h. Teksti kertoo silmäluomien painumisesta ja toistuvasta haukottelusta. Tien oikealle puolelle avautuu levähdysalue.'},
+    prompt:'Onko väsymyksen vuoksi aihetta valmistautua siirtymään kuvassa näkyvälle levähdysalueelle?', correct:0,
+    explanation:'Vireyden heikkeneminen on huomattu jo ennen liittymää. Tarkista muu liikenne, näytä vilkkua ja hidasta ajoissa turvallista pysäköintiä varten.', section:'17 ja 48 §',
+  },
+  {
+    id:'kuva-peltotie-vireys-tauko', kind:'picture', scene:{scenarioId:'peltotie-fatigue',description:'Auto seisoo levähdysalueella maantien oikealla puolella. Mittari näyttää 0 km/h, vaihde on P ja ohjaamossa näkyy yhä väsymyksestä kertova teksti.'},
+    prompt:'Pitääkö kuljettajan arvioida vireytensä ennen kuin hän lähtee tästä paikasta uudelleen liikenteeseen?', correct:0,
+    explanation:'Pysäköinti mahdollistaa levon. Kuljettaja voi jatkaa matkaa itse vasta, kun hänen ajokuntonsa riittää turvalliseen ajoon.', section:'17 §',
+  },
+  {
     id:'kuva-koivukatu-ambulanssi-vasen', kind:'picture', scene:{scenarioId:'koivula-emergency-crossing',description:'Auto seisoo ennen risteystä. Vasemmalla poikkikadulla näkyy keltainen ensihoitoauto, jonka katolla palaa sininen valo. Sen keula osoittaa oikealle kohti risteystä.'},
     prompt:'Sireeni kuuluu. Voitko lähteä ambulanssin eteen sillä perusteella, että lähestyt sitä oikealta?', correct:1,
     explanation:'Anna hälytysääntä ja sinivaloja käyttävälle ambulanssille tilaa. Tässä tilanteessa sen ajoreitti kulkee suoraan oman kaistasi poikki.', section:'10 §',
