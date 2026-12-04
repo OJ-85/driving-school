@@ -76,7 +76,9 @@ self.addEventListener('fetch', event => {
   const request = event.request
   if (request.method !== 'GET' || request.headers.has('Range') || request.cache === 'no-store') return
   const url = new URL(request.url)
+  // Report links carry their language in the query and the snapshot in the fragment.
   url.search = ''
+  url.hash = ''
   if (request.mode === 'navigate' && [scope, urlFor('index.html'), urlFor('opettaja.html')].includes(url.href)) {
     event.respondWith(networkOrSaved(request, url.href === scope ? urlFor('index.html') : url.href))
     return

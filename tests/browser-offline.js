@@ -3,7 +3,7 @@ async root => {
   context.setDefaultTimeout(15000)
   try {
     let page = await context.newPage()
-    const base = root.url()
+    const base = await root.evaluate(() => new URL('.', location.href).href)
     const openSettings = async () => {
       await page.getByRole('button', { name: 'Asetukset', exact: true }).click()
       await page.locator('#offline-panel summary').click()
@@ -81,6 +81,12 @@ async root => {
     await page.locator('#offline-status').filter({ hasText: 'Peli on valmis' }).waitFor()
     await page.goto(base + 'opettaja.html')
     await page.locator('#report-status').filter({ hasText: 'Pyydä oppilaalta uusi linkki' }).waitFor()
+    const fragment = await page.evaluate(() => btoa(JSON.stringify({version:1,created:123,drives:1,grades:[[5],[],[],[]],observations:[]})).replaceAll('+','-').replaceAll('/','_').replace(/=+$/, ''))
+    await page.goto(base + 'opettaja.html?lang=sv#' + fragment)
+    await page.locator('#report-status').filter({hasText:'Sparade körningar · 1'}).waitFor()
+    await page.locator('#report-language').selectOption('en')
+    await page.reload()
+    await page.locator('#report-status').filter({hasText:'Total saved drives · 1'}).waitFor()
     return { installabilityErrors: 0, files: count, downloadRetried: true, oldPackPreserved: true, offlineLaunch: true, drive: true, theoryPicture: true, instructorPage: true }
   } finally { await context.close() }
 }

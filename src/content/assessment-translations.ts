@@ -1,6 +1,6 @@
 import type { LessonLanguage } from './lesson-translations'
 import type { CourseVariant } from './course-scenarios'
-import type { Area } from '../learning/areas'
+import { areaLabels, type Area } from '../learning/areas'
 
 export function hasTranslatedAssessment(lesson?: number) {
   return lesson !== undefined && lesson >= 1 && lesson <= 20
@@ -47,12 +47,7 @@ export const assessmentText = {
     inspectionRule: 'Lähtötarkastus jäi kesken',
     inspectionTip: (items:string) => `Tarkista ennen lähtöä vielä ${items}.`,
     retryCue: (start:string, title:string, lead:string) => `Ajo odottaa kohdassa ${start} s. Alkuperäinen tapahtuma ”${title}” oli ${lead} s myöhemmin.`,
-    areas: {
-      'Ajoneuvon käsittely': 'Ajoneuvon käsittely',
-      'Muiden huomioiminen': 'Muiden huomioiminen',
-      'Liikennetilanteiden ennakointi ja hallinta': 'Liikennetilanteiden ennakointi ja hallinta',
-      'Oman toiminnan hallinta': 'Oman toiminnan hallinta',
-    },
+    areas: areaLabels.fi,
     severity: {
       'vaaratilanne': 'vaaratilanne',
       'vakava virhe': 'vakava virhe',
@@ -106,12 +101,7 @@ export const assessmentText = {
     inspectionRule: 'Kontrollen före start blev ofullständig',
     inspectionTip: (items:string) => `Kontrollera även följande före start: ${items}.`,
     retryCue: (start:string, title:string, lead:string) => `Körningen är pausad vid ${start} s. Händelsen ”${title}” inträffade ${lead} s senare.`,
-    areas: {
-      'Ajoneuvon käsittely': 'Fordonshantering',
-      'Muiden huomioiminen': 'Hänsyn till andra',
-      'Liikennetilanteiden ennakointi ja hallinta': 'Förutse och hantera trafiksituationer',
-      'Oman toiminnan hallinta': 'Kontroll över det egna agerandet',
-    },
+    areas: areaLabels.sv,
     severity: {
       'vaaratilanne': 'farlig situation',
       'vakava virhe': 'allvarligt fel',
@@ -165,12 +155,7 @@ export const assessmentText = {
     inspectionRule: 'Pre-drive inspection incomplete',
     inspectionTip: (items:string) => `Before moving off, check the following: ${items}.`,
     retryCue: (start:string, title:string, lead:string) => `The drive is paused at ${start} s. The event “${title}” occurred ${lead} s later.`,
-    areas: {
-      'Ajoneuvon käsittely': 'Vehicle handling',
-      'Muiden huomioiminen': 'Consideration for others',
-      'Liikennetilanteiden ennakointi ja hallinta': 'Anticipating and managing traffic situations',
-      'Oman toiminnan hallinta': 'Managing your own actions',
-    },
+    areas: areaLabels.en,
     severity: {
       'vaaratilanne': 'dangerous situation',
       'vakava virhe': 'serious error',

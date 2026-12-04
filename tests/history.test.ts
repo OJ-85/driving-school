@@ -179,6 +179,23 @@ describe('shared instructor progress', () => {
     expect(summarizeProgress([], 123)).toBeUndefined()
   })
 
+  it('round-trips optional observation translations and keeps unusually long summaries readable by version 1 readers', () => {
+    const snapshot = summarizeProgress([inspection(1,false),inspection(2,false)], 123)!
+    const note = snapshot.observations[0]
+    note.titles = { sv: 'Kontrollen före start blev ofullständig', en: 'Pre-drive inspection incomplete' }
+    expect(readSnapshot(snapshotFragment(snapshot))).toEqual(snapshot)
+    for (const titles of [null, [], {en: 5}, {en: ''}, {en: 'x'.repeat(201)}, {fr: 'autre'}]) {
+      const row = {...snapshot, observations: [{...note, titles}]}
+      const bytes = new TextEncoder().encode(JSON.stringify(row))
+      expect(readSnapshot(btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/, ''))).toBeUndefined()
+    }
+    const long = '\u0001'.repeat(199) + 'x'
+    const notes = Array.from({length:5}, () => ({ ...note, title:long, titles:{en:long,sv:long} }))
+    const encoded = snapshotFragment({ ...snapshot, observations:notes })
+    expect(encoded.length).toBeLessThanOrEqual(12000)
+    expect(readSnapshot(encoded)?.observations).toEqual(notes.map(({area,title,count}) => ({area,title,count})))
+  })
+
   it('rejects malformed, oversized, unsupported and inconsistent report links', () => {
     const valid = summarizeProgress([inspection(1, false)], 123)!
     for (const fragment of ['', '%', 'a', 'Z'.repeat(12001), btoa('invalid JSON')]) {

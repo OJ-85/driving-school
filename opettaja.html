@@ -10,20 +10,25 @@
 </head>
 <body>
   <main>
-    <header><span>Ajovuoro · Opettajan näkymä</span><h1>Oppilaan edistyminen</h1></header>
+    <header><span id="report-view">Ajovuoro · Opettajan näkymä</span><h1 id="report-title">Oppilaan edistyminen</h1>
+      <div id="report-language-control" hidden><label for="report-language">Raportin kieli</label>
+      <select id="report-language"><option lang="fi" value="fi">Suomi</option><option lang="sv" value="sv">Svenska</option><option lang="en" value="en">English</option></select></div>
+    </header>
     <p id="report-status" role="status"></p>
-    <noscript>Ota JavaScript käyttöön nähdäksesi jaetun yhteenvedon.</noscript>
+    <noscript><p>Ota JavaScript käyttöön nähdäksesi jaetun yhteenvedon.</p>
+      <p lang="sv">Aktivera JavaScript för att läsa den delade sammanställningen.</p>
+      <p lang="en">Enable JavaScript to read the shared report.</p></noscript>
     <div id="report" hidden>
       <section>
-        <h2>Arviot osa-alueittain</h2>
-        <p>Viisi viimeisintä arviota kustakin osa-alueesta, vanhin ensin.</p>
+        <h2 id="report-grades-title">Arviot osa-alueittain</h2>
+        <p id="report-grades-help">Viisi viimeisintä arviota kustakin osa-alueesta, vanhin ensin.</p>
         <table>
           <thead><tr><th scope="col">Osa-alue</th><th scope="col">Arvosanat (1–5)</th><th scope="col">Keskiarvo</th></tr></thead>
           <tbody id="report-grades"></tbody>
         </table>
       </section>
       <section>
-        <h2>Toistuvat havainnot</h2>
+        <h2 id="report-observations-title">Toistuvat havainnot</h2>
         <p id="report-window"></p>
         <ol id="report-observations"></ol>
       </section>

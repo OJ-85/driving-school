@@ -55,7 +55,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   updateLanguage()
   el('lesson-language').addEventListener('change', updateLanguage)
 
-  const refreshSharing = createProgressSharing()
+  const refreshSharing = createProgressSharing(readTranslations)
   const refreshPlans = createInstructorPlans((task, lesson) => {
     dialog.close()
     practice(task.id, task.entryKmh, lesson)
@@ -128,22 +128,27 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   }
 
   async function translatedAssessment(report: DriveReport, language: LessonLanguage, needed: () => boolean) {
-    const cached = translations.get(report)?.[language]
-    if (cached || language === 'fi') return cached ?? report.assessment
+    if (language === 'fi') return report.assessment
+    return (await readTranslations(report, needed))?.[language] ?? report.assessment
+  }
+
+  async function readTranslations(report: DriveReport, needed: () => boolean) {
+    const cached = translations.get(report)
+    if (cached) return cached
     try {
       const record = await loadRecording(report.id)
-      if (!needed()) return report.assessment
-      const available = translations.get(report)?.[language]
+      if (!needed() || record.scenarioId !== report.scenarioId || record.inputs.length !== report.ticks) return
+      const available = translations.get(report)
       if (available) return available
-      if (record.scenarioId === report.scenarioId && record.inputs.length === report.ticks) {
-        let frame = startRecording(record)
-        for (const input of record.inputs) frame = advanceSession(frame, input, record.version)
-        const assessment = translateSavedAssessment(report.assessment, frame, language)
-        translations.set(report, { ...translations.get(report), [language]: assessment })
-        return assessment
+      let frame = startRecording(record)
+      for (const input of record.inputs) frame = advanceSession(frame, input, record.version)
+      const result = {
+        sv: translateSavedAssessment(report.assessment, frame, 'sv'),
+        en: translateSavedAssessment(report.assessment, frame, 'en'),
       }
+      translations.set(report, result)
+      return result
     } catch { /* Older reports can exist without a readable replay. */ }
-    return report.assessment
   }
 
   function renderEvidence(report: DriveReport, assessment: DriveReport['assessment'], language: LessonLanguage) {
@@ -192,7 +197,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       resume.onclick = () => { dialog.close(); continueFinland(next) }
     }
     el('finland-progress').hidden = false
-    refreshSharing(rows)
+    refreshSharing(rows, language)
     refreshPlans(rows, language)
     displayed = new Map(rows.map(row => [row.id, row]))
     el('history-content').hidden = !rows.length
