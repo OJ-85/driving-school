@@ -23,6 +23,8 @@ async root => {
       await click('guided-mode')
     }
     await guided()
+    const basicLocks = () => lesson.locator('option:disabled').evaluateAll(options => options.map(o => o.value).join(','))
+    const initialLocks = await basicLocks()
     await series.selectOption('risk')
     if (await lesson.inputValue() !== '17' || await lesson.locator('option:disabled').count() !== 3) throw Error('Wrong initial risk path')
 
@@ -88,6 +90,13 @@ async root => {
     const distances = []
     for (const [index,speed] of [20,50,20,50].entries()) {
       if (await lesson.inputValue() !== '20' || !(await page.locator('#description').innerText()).includes('Lähtönopeus '+speed+' km/h')) throw Error('Wrong guided braking setup')
+      const language = page.locator('#lesson-language')
+      for (const [locale, prefix] of [['sv','Starthastighet'],['en','Starting speed']]) {
+        await language.selectOption(locale)
+        const brief = await page.locator('#description').innerText()
+        if (!brief.startsWith(prefix+' '+speed+' km/h. ') || brief.match(/km\/h/g)?.length !== 1) throw Error('Wrong translated starting speed: '+brief)
+      }
+      await language.selectOption('fi')
       await drive('brake')
       const match = (await page.locator('#feedback-body').innerText()).match(/Jarrutusmatka nopeudesta [\d,]+ km\/h oli ([\d,]+) m/)
       if (!match) throw Error('Missing measured braking distance')
@@ -104,7 +113,8 @@ async root => {
     await page.locator('#lesson-access').filter({hasText:'Suoritettuja tunteja 4/4'}).waitFor()
     if (await page.locator('#continue-lesson').isVisible()) throw Error('Unexpected fifth lesson')
     await series.selectOption('basic')
-    if (await lesson.inputValue() !== '1' || await lesson.locator('option:disabled').count() !== 14) throw Error('Risk passes credited to the basic path')
+    if (await lesson.inputValue() !== '1' || await basicLocks() !== initialLocks) throw Error('Risk passes credited to the basic path')
+    await page.locator('#lesson-access').filter({hasText:'Suoritettuja tunteja 0/16'}).waitFor()
     await click('open-history')
     await page.locator('#history-stops tbody tr').nth(3).waitFor()
     await page.reload()

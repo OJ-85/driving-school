@@ -3,17 +3,19 @@ import { lessonPath, lessons, passedDrive, resumeIndex, skipKey, taskKey, type L
 import { readProgress, savePassedTask } from '../learning/progress'
 import { createEasBriefing } from './eas-briefing'
 import { createLessonPicker } from './lesson-picker'
-import { lessonOverview } from '../content/lesson-translations'
+import { lessonArea, lessonOverview } from '../content/lesson-translations'
+import { guidedTaskText, type GuidedTask } from '../content/guided-task-translations'
+import { progressCopy } from './lesson-progress-copy'
 import { riskLessons } from '../content/risk-lessons'
 import type { DriveFrame } from '../sim/vehicle'
 
 export type Mode = 'ready' | 'drive' | 'paused' | 'self-assessment' | 'result' | 'replay'
 const el = (id: string) => document.getElementById(id)!
 
-export function createLessonPath(choices: { id: string, title: string }[], selectExercise: (id?: string) => void) {
+export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: string) => void) {
   const picker = createLessonPicker(() => {
     updateOptions()
-    updateReading()
+    renderProgress()
   })
   const selector = picker.selector
   const showBriefing = createEasBriefing()
@@ -27,13 +29,14 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
   const advance = el('continue-lesson') as HTMLButtonElement
   const skipPanel = el('lesson-skip') as HTMLDetailsElement
   const skip = el('skip-lesson') as HTMLButtonElement
-  const titles = new Map(choices.map(({ id, title }) => [id, title]))
+  const exercises = new Map(choices.map(choice => [choice.id, choice]))
   const passed = new Set<string>()
   let lesson: Lesson | undefined
   let index = 0
-  let storageFailed = false
+  let storageError: 'readError' | 'skipError' | undefined
 
-  const label = (item: Lesson) => 'Tunti ' + item.number + ' · ' + item.title
+  let mode: Mode = 'ready'
+  let clean = false
   function updateOptions() {
     picker.update(activeSeries(), passed, lesson)
   }
@@ -60,7 +63,7 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
   readProgress().then(stored => {
     stored.forEach(key => passed.add(key))
     updateOptions()
-  }).catch(() => { storageFailed = true }).finally(() => { guided.disabled = false })
+  }).catch(() => { storageError = 'readError' }).finally(() => { guided.disabled = false })
 
   function resumeSeries() {
     const path = lessonPath(passed, activeSeries())
@@ -92,8 +95,8 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
     skip.disabled = true
     try { await savePassedTask(key) }
     catch {
-      storageFailed = true
-      el('storage-notice').textContent = 'Ohitus on käytössä tässä ikkunassa. Selain ei voinut tallentaa sitä.'
+      storageError = 'skipError'
+      el('storage-notice').textContent = progressCopy[picker.language()].skipError
       el('storage-notice').hidden = !lesson
     } finally { skip.disabled = false }
     passed.add(key)
@@ -115,6 +118,86 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
     el('primary').focus()
   })
 
+  function renderProgress() {
+    const picking = mode === 'ready' || mode === 'result'
+    solo.setAttribute('aria-pressed', String(!lesson))
+    guided.setAttribute('aria-pressed', String(!!lesson))
+    el('learning-mode').hidden = !picking
+    el('exercise-picker').hidden = !picking || !!lesson
+    el('lesson-picker').hidden = !picking || !lesson
+    el('lesson-outline').hidden = !picking || !lesson
+    advance.hidden = true
+    goal.hidden = !lesson || mode !== 'ready'
+    updateReading()
+    const language = picker.language()
+    const copy = progressCopy[language]
+    const notice = el('storage-notice')
+    notice.hidden = !lesson || !storageError
+    if (storageError) {
+      notice.lang = language
+      notice.textContent = copy[storageError]
+    }
+    // Shared controls also serve standalone drives. Each mode owns the language of its text.
+    for (const id of ['stage', 'title', 'description', 'primary', 'review']) el(id).removeAttribute('lang')
+    const review = el('review')
+    review.textContent = lesson ? copy.review : progressCopy.fi.review
+    if (!lesson) return
+    const current = lesson
+    const overview = lessonOverview(current, language)
+    const total = current.tasks.length
+    const task = current.tasks[index]
+    const taskLabel = copy.task + ' ' + (index + 1) + '/' + total
+    const lessonLabel = copy.lesson + ' ' + current.number
+    const primary = el('primary')
+    primary.lang = review.lang = language
+    if (!picking) {
+      if (mode === 'drive') {
+        el('stage').lang = language
+        el('stage').textContent = lessonLabel + ' · ' + taskLabel
+        primary.textContent = copy.pause
+      } else if (mode === 'paused') primary.textContent = copy.resume
+      else if (mode === 'replay') primary.textContent = copy.toResults
+      return
+    }
+
+    skipPanel.hidden = passed.has(skipKey(current)) || resumeIndex(current, passed) < 0
+    const outline = el('lesson-outline')
+    outline.lang = language
+    outline.setAttribute('aria-label', copy.outline)
+    const done = current.tasks.filter((_, i) => passed.has(taskKey(current, i))).length
+    el('lesson-progress').textContent = copy.tasks + ' · ' + done + '/' + total + ' ' + copy.countDone
+    el('lesson-tasks').replaceChildren(...current.tasks.map(({id,entryKmh}, i) => {
+      const item = document.createElement('li')
+      if (i === index) item.setAttribute('aria-current', 'step')
+      const text = guidedTaskText(exercises.get(id)!, language)
+      item.textContent = text.title + (entryKmh ? ' · ' + entryKmh + ' km/h' : '') + (passed.has(taskKey(current, i)) ? ' · ' + copy.doneItem : '')
+      return item
+    }))
+    const title = el('title'), description = el('description'), stage = el('stage')
+    title.lang = description.lang = stage.lang = language
+    const startSpeed = task.entryKmh ? copy.speed + ' ' + task.entryKmh + ' km/h. ' : ''
+    if (mode === 'ready') {
+      const text = guidedTaskText(exercises.get(task.id)!, language)
+      title.textContent = text.title
+      description.textContent = startSpeed + text.brief
+      stage.textContent = lessonArea(current, language) + ' · ' + taskLabel
+      primary.textContent = passed.has(taskKey(current, index)) ? copy.repeat : copy.start
+      el('details').hidden = true
+      return
+    }
+
+    const last = index === total - 1
+    stage.textContent = lessonLabel + ' · ' + overview.title
+    title.textContent = clean && last ? lessonLabel + ' ' + copy.done : taskLabel + (clean ? ' ' + copy.done : ' · ' + copy.practise)
+    description.textContent = startSpeed + (clean && last ? overview.summary : clean ? copy.passed : copy.failed)
+    primary.textContent = copy.retry
+    const series = activeSeries()
+    const next = series[series.indexOf(current) + 1]
+    advance.hidden = !clean || (last && !next)
+    advance.lang = language
+    advance.textContent = last && next ? copy.nextLesson + ' ' + next.number : copy.nextTask
+  }
+
   return {
     openStandalone,
     get lessonNumber() { return lesson?.number },
@@ -127,50 +210,10 @@ export function createLessonPath(choices: { id: string, title: string }[], selec
       updateOptions()
       return key
     },
-    render(mode: Mode, frame: DriveFrame) {
-      const picking = mode === 'ready' || mode === 'result'
-      solo.setAttribute('aria-pressed', String(!lesson))
-      guided.setAttribute('aria-pressed', String(!!lesson))
-      el('learning-mode').hidden = !picking
-      el('exercise-picker').hidden = !picking || !!lesson
-      el('lesson-picker').hidden = !picking || !lesson
-      el('lesson-outline').hidden = !picking || !lesson
-      el('storage-notice').hidden = !lesson || !storageFailed
-      advance.hidden = true
-      goal.hidden = !lesson || mode !== 'ready'
-      updateReading()
-      if (!lesson) return
-
-      const last = index === lesson.tasks.length - 1
-      const taskLabel = 'Tehtävä ' + (index + 1) + '/' + lesson.tasks.length
-      if (mode === 'drive') el('stage').textContent = 'Tunti ' + lesson.number + ' · ' + taskLabel
-      if (!picking) return
-
-      const current = lesson
-      skipPanel.hidden = passed.has(skipKey(current)) || resumeIndex(current, passed) < 0
-      const total = current.tasks.length
-      const done = current.tasks.filter((_, i) => passed.has(taskKey(current, i))).length
-      el('lesson-progress').textContent = 'Tunnin tehtävät · ' + done + '/' + total + ' suoritettu'
-      el('lesson-tasks').replaceChildren(...current.tasks.map(({id,entryKmh}, i) => {
-        const item = document.createElement('li')
-        if (i === index) item.setAttribute('aria-current', 'step')
-        item.textContent = titles.get(id) + (entryKmh ? ' · ' + entryKmh + ' km/h' : '') + (passed.has(taskKey(current, i)) ? ' · Suoritettu' : '')
-        return item
-      }))
-      el('stage').textContent = mode === 'ready' ? current.area + ' · ' + taskLabel : label(current)
-      if (mode === 'ready') {
-        el('details').hidden = true
-        el('primary').textContent = passed.has(taskKey(current, index)) ? 'Kertaa tehtävä' : 'Aloita tehtävä'
-        return
-      }
-      const clean = passedDrive(frame)
-      el('title').textContent = clean && last ? 'Tunti ' + current.number + ' suoritettu' : taskLabel + (clean ? ' suoritettu' : ' · Harjoittele uudelleen')
-      el('description').textContent = clean && last ? current.summary : clean ? 'Voit jatkaa seuraavaan tehtävään tai katsoa oman ajosi uusinnan.'
-        : 'Katso ajopalaute ja kokeile samaa tehtävää uudelleen.'
-      const series = activeSeries()
-      const next = series[series.indexOf(current) + 1]
-      advance.hidden = !clean || (last && !next)
-      advance.textContent = last && next ? 'Siirry tunnille ' + next.number : 'Seuraava tehtävä'
+    render(next: Mode, frame: DriveFrame) {
+      mode = next
+      clean = passedDrive(frame)
+      renderProgress()
     },
   }
 }
