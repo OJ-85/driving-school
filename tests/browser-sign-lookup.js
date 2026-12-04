@@ -44,6 +44,14 @@ async root => {
     const stripes = {fi:'kaksi punaista vinoraitaa', sv:'två röda snedstreck', en:'two diagonal red stripes'}
     const middle = {fi:'keskimmäinen', sv:'mellersta', en:'middle'}
     await studyCard('A', 'A28.2', 'A28.2', stripes[language], middle[language])
+    const angled = {fi:'vinoon kallistettua', sv:'snedställda', en:'slanted'}
+    const bay = {fi:'vinojen ruutujen', sv:'sneda parkeringsrutan', en:'angled bay'}
+    await studyCard('E', 'E4.3', 'E4.3', angled[language], bay[language])
+    const laneEnds = {fi:'kaistavaraus päättyy', sv:'upphör körfältet', en:'trams and taxis ends'}
+    await studyCard('E', 'E12.2', 'E12.2', 'TAXI', laneEnds[language])
+    const bicycles = {fi:'suuren polkupyörän', sv:'stor cykel', en:'large bicycle'}
+    const bicycleStreetEnds = {fi:'erityissäännöt päättyvät', sv:'särskilda regler upphör', en:'bicycle street end'}
+    await studyCard('E', 'E29', 'E29', bicycles[language], bicycleStreetEnds[language])
     const bikeLeft = {fi:'Polkupyörä on vasemmalla', sv:'En cykel syns till vänster', en:'A bicycle is on the left'}
     const cyclePathLeft = {fi:'pyöräilylle on varattu vasen', sv:'cykelbanan till vänster', en:'cycle path is on the left'}
     await studyCard('D', 'D7.1', 'D7.1', bikeLeft[language], cyclePathLeft[language])
