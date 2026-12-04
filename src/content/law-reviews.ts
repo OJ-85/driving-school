@@ -10,6 +10,17 @@ export const trafficActEditions = {
 }
 
 const sections: Record<string, {sv:string, en:string}> = {
+  '74 § ja liite 2, kohdat 1 ja 4': {sv:'74 § och bilaga 2, punkterna 1 och 4', en:'section 74 and Annex 2, points 1 and 4'},
+  '74 §': {sv:'74 §', en:'section 74'},
+  '28 ja 74 § sekä liite 2, kohta 2': {sv:'28 och 74 § och bilaga 2, punkt 2', en:'sections 28 and 74 and Annex 2, point 2'},
+  '27 ja 74 § sekä liite 2, kohta 2': {sv:'27 och 74 § och bilaga 2, punkt 2', en:'sections 27 and 74 and Annex 2, point 2'},
+  '24 ja 74 § sekä liite 2, kohta 2': {sv:'24 och 74 § och bilaga 2, punkt 2', en:'sections 24 and 74 and Annex 2, point 2'},
+  '5 ja 74 § sekä liite 2, kohta 3': {sv:'5 och 74 § och bilaga 2, punkt 3', en:'sections 5 and 74 and Annex 2, point 3'},
+  '74 § ja liite 2, kohta 4': {sv:'74 § och bilaga 2, punkt 4', en:'section 74 and Annex 2, point 4'},
+  '48 ja 74 § sekä liite 2, kohta 4': {sv:'48 och 74 § och bilaga 2, punkt 4', en:'sections 48 and 74 and Annex 2, point 4'},
+  '8 ja 74 § sekä liite 2, kohta 7 ja liite 3.2, B5': {sv:'8 och 74 § och bilaga 2, punkt 7 och bilaga 3.2, B5', en:'sections 8 and 74 and Annex 2, point 7 and Annex 3.2, B5'},
+  '8 ja 65 §': {sv:'8 och 65 §', en:'sections 8 and 65'},
+  '8 ja 74 § sekä liite 3.2, B5': {sv:'8 och 74 § och bilaga 3.2, B5', en:'sections 8 and 74 and Annex 3.2, B5'},
   '24 §': {sv:'24 §', en:'section 24'},
   '49 §': {sv:'49 §', en:'section 49'},
   '5 ja 49 §': {sv:'5 och 49 §', en:'sections 5 and 49'},

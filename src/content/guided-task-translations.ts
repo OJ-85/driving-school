@@ -96,6 +96,14 @@ const translations: Partial<Record<string, Record<'sv' | 'en', TaskText>>> = {
     sv: { title: 'Enfilig cirkulationsplats', brief: 'Kör in från Koivukatu och ta andra utfarten, rakt fram mot Puistotie. Lämna företräde åt bilen i cirkulationsplatsen. Blinka höger efter första utfarten.' },
     en: { title: 'Single-lane roundabout', brief: 'Enter from Koivukatu and take the second exit, straight ahead onto Puistotie. Give way to the car on the roundabout. Signal right after the first exit.' },
   },
+  'koivula-left-turn': {
+    sv:{title:'Vänstersväng över mötande trafik', brief:'Följ körfältspilen åt vänster in på Lehmustie. Håll dig till höger om spärrlinjen före korsningen. Kontrollera spegeln och den döda vinkeln till vänster, blinka och invänta en säker lucka i den mötande trafiken.'},
+    en:{title:'Left turn across oncoming traffic', brief:'Follow the lane arrow to turn left onto Lehmustie. Stay to the right of the solid line before the junction. Check the mirror and your left blind spot, signal and wait for a safe gap in oncoming traffic.'},
+  },
+  'koivula-roadworks-controller': {
+    sv:{title:'Trafikdirigering vid vägarbetet på Siltatie', brief:'Det högra körfältet är avstängt för grävarbete. Anpassa farten till arbetsplatsens hastighetsbegränsning, följ trafikdirigerarens stopptecken och vänta på din tur. När dirigenten har stigit åt sidan och gett tecken att köra, passera i det öppna körfältet och återgå till höger.'},
+    en:{title:'Traffic controller at the Siltatie roadworks', brief:'The right lane is closed for excavation. Observe the roadworks speed limit, obey the traffic controller’s stop signal and wait your turn. When the controller steps aside and signals you to proceed, pass in the open lane and return to the right.'},
+  },
   'koivula-signals-red': {
     sv: { title: 'Rött ljus i korsningen', brief: 'Närma dig stopplinjen. Vänta på grönt och kontrollera att korsningen är fri innan du kör vidare.' },
     en: { title: 'Red light at a junction', brief: 'Approach the stop line. Wait for green and check the junction is clear before crossing.' },

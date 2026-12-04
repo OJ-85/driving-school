@@ -1,6 +1,7 @@
-import { kindNames, theoryBank, theoryCitation, type TheoryQuestion } from '../content/theory'
+import { localizedTheoryQuestion, theoryBank, theoryCitation, type TheoryQuestion } from '../content/theory'
 import { theoryPictureUrl } from '../content/theory-pictures'
 import { clipFrames, hazardClips } from '../learning/hazard-clips'
+import { theoryPracticeText } from '../content/theory-practice-text'
 import { theoryExamText } from '../content/theory-exam-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { createTheoryExam } from './theory-exam'
@@ -32,7 +33,7 @@ function captionedPicture(image:HTMLImageElement, label:string) {
 }
 
 export function createTheoryPractice(redraw: () => void, restore: () => void, canRender: () => boolean,
-  driveTitle: (id:string) => string, openDrive: (suggestion:TheoryDrive) => void, audio: SirenPlayback, preferredLanguage: () => LessonLanguage) {
+  driveTitle: (id:string, language?:LessonLanguage) => string, openDrive: (suggestion:TheoryDrive) => void, audio: SirenPlayback, preferredLanguage: () => LessonLanguage) {
   const panel = el('theory-panel'), heading = el('theory-question'), feedback = el('theory-feedback')
   const description = el('theory-description') as HTMLDetailsElement
   const picture = el('theory-picture')
@@ -48,6 +49,11 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
 
   let mediaLanguage: LessonLanguage = 'fi'
   const mediaCopy = () => theoryExamText[mediaLanguage]
+
+  const copy = () => theoryPracticeText[preferredLanguage()]
+  const shared = () => theoryExamText[preferredLanguage()]
+  const choices = (q:TheoryQuestion) => q.kind === 'picture' ? shared().yesNo : answers(q)
+  const dateLabel = (day:number) => reviewDateLabel(day,{fi:'fi-FI',sv:'sv-FI',en:'en-GB'}[preferredLanguage()])
 
   function stopMedia() {
     generation++
@@ -111,17 +117,18 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
 
   function showQuestion() {
     stopMedia()
-    const {question} = round[index]
+    const {question,language} = localizedTheoryQuestion(round[index].question,preferredLanguage())
     form.hidden = false
     feedback.hidden = next.hidden = repeat.hidden = again.hidden = scores.hidden = summary.hidden = true
     const review = reviews.get(question.id)
     const due = review && review.dueDay <= reviewDay()
-    el('theory-counter').textContent = kindNames[question.kind] + ' · ' + (index+1) + '/' + round.length + (due ? ' · Välikertaus' : '')
+    el('theory-counter').textContent = shared().kinds[question.kind] + ' · ' + (index+1) + '/' + round.length + (due ? ' · ' + copy().review : '')
+    heading.lang = language
     heading.textContent = question.prompt
-    showTheoryAnswers(options,round[index],'theory-answer')
+    showTheoryAnswers(options,round[index],'theory-answer',choices(question),question.kind === 'picture' ? preferredLanguage() : language)
     options.disabled = submit.hidden = false
     submit.disabled = true
-    if (question.kind !== 'text') void scene(question)
+    if (question.kind !== 'text') void scene(question,preferredLanguage())
     heading.focus()
   }
   function showSchedule() {
@@ -130,8 +137,8 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     summary.hidden = !active.length
     if (!active.length) return
     const due = active.filter(review => review.dueDay <= day).length
-    summary.textContent = due ? 'Kerrattavissa nyt: ' + due + ' kpl.'
-      : 'Seuraava välikertaus ' + reviewDateLabel(Math.min(...active.map(review => review.dueDay))) + '.'
+    summary.textContent = due ? copy().due(due)
+      : copy().scheduled(dateLabel(Math.min(...active.map(review => review.dueDay))))
   }
   function begin(retryPool?: TheoryQuestion[]) {
     round = theoryRound(passed,retryPool ? {pool:retryPool} : {reviews})
@@ -140,8 +147,9 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     stopMedia()
     form.hidden = feedback.hidden = next.hidden = repeat.hidden = scores.hidden = true
     again.hidden = false
-    el('theory-counter').textContent = 'Välikertaus'
-    heading.textContent = 'Tämän päivän kysymykset on tehty'
+    el('theory-counter').textContent = copy().review
+    heading.lang = preferredLanguage()
+    heading.textContent = copy().done
     showSchedule()
     heading.focus()
   }
@@ -166,12 +174,17 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     document.body.classList.add('clips-open','theory-text')
     if (round.length) {
       // The learner is returning from a suggested drive. Keep the submitted answer and its feedback.
-      const {question} = round[index]
-      if (question.kind !== 'text') void scene(question)
-      el('theory-verdict').focus()
+      showQuestion()
+      showFeedback(round[index])
+      const schedule = el('theory-schedule')
+      if (!schedule.hidden) {
+        const review = reviews.get(round[index].question.id)
+        schedule.textContent = review ? copy().scheduled(dateLabel(review.dueDay)) : copy().reviewed
+      }
       return
     }
-    heading.textContent = 'Teoriaharjoitus'
+    heading.lang = preferredLanguage()
+    heading.textContent = copy().title
     heading.focus()
     void freshRound()
   })
@@ -187,8 +200,8 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
       else reviews.delete(question.id)
       const schedule = el('theory-schedule')
       schedule.hidden = !scheduled && !prior
-      schedule.textContent = scheduled ? 'Seuraava välikertaus ' + reviewDateLabel(scheduled.dueDay) + '.'
-        : prior ? 'Välikertaus suoritettu.' : ''
+      schedule.textContent = scheduled ? copy().scheduled(dateLabel(scheduled.dueDay))
+        : prior ? copy().reviewed : ''
     }
     showAnswerSchedule(nextTheoryReview(question.id,prior,correct,day))
     if (correct) passed.add(theoryPassKey(question.id))
@@ -199,30 +212,45 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
       unsaved = true
       el('theory-storage').hidden = false
     })
+    showFeedback(item)
+  })
+  function showFeedback(item:TheoryItem) {
+    const {question,language} = localizedTheoryQuestion(item.question,preferredLanguage())
+    const correct = item.answer === question.correct
     options.disabled = submit.hidden = true
     feedback.hidden = next.hidden = false
-    el('theory-verdict').textContent = (correct ? 'Oikein. ' : 'Oikea vastaus on: ') + answers(question)[question.correct]
+    const answer = document.createElement('span')
+    answer.lang = question.kind === 'picture' ? preferredLanguage() : language
+    answer.textContent = choices(question)[question.correct]
+    el('theory-verdict').replaceChildren(correct ? copy().correct : copy().correction,answer)
+    el('theory-reason').lang = language
     el('theory-reason').textContent = question.explanation
     const law = el('theory-law') as HTMLAnchorElement
-    const citation = theoryCitation(question)
+    law.lang = language
+    const citation = theoryCitation(question,language)
     law.href = citation.url
     law.textContent = citation.title
     const reading = el('theory-reading')
     reading.hidden = !question.reading
     if (question.reading) {
       const link = reading.querySelector('a')!
+      link.lang = 'fi'
       link.href = question.reading.url
       link.textContent = question.reading.title
     }
     el('theory-recommendation').hidden = correct
     if (!correct) {
       const suggestion = recommendedTheoryDrive(question)
+      el('theory-drive-goal').lang = language
       el('theory-drive-goal').textContent = suggestion.goal
-      drive.textContent = 'Avaa ajoharjoitus · ' + driveTitle(suggestion.id)
+      const title = document.createElement('span')
+      title.textContent = driveTitle(suggestion.id,preferredLanguage())
+      title.lang = title.textContent === driveTitle(suggestion.id) ? 'fi' : preferredLanguage()
+      drive.replaceChildren(copy().drive + ' · ',title)
     }
-    next.textContent = index+1 === round.length ? 'Näytä kierroksen tulos' : 'Seuraava kysymys'
+    next.textContent = index+1 === round.length ? copy().result : shared().next
     el('theory-verdict').focus()
-  })
+  }
   next.addEventListener('click',() => {
     if (round[index]?.answer === undefined) return
     index++
@@ -235,11 +263,12 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
       const items = round.filter(item => item.question.kind === kind)
       if (!items.length) return []
       const li = document.createElement('li')
-      li.textContent = kindNames[kind] + ' · ' + right(items) + '/' + items.length
+      li.textContent = shared().kinds[kind] + ' · ' + right(items) + '/' + items.length
       return [li]
     }))
-    heading.textContent = right(round) + '/' + round.length + ' oikein'
-    el('theory-counter').textContent = 'Kierroksen tulos'
+    heading.lang = preferredLanguage()
+    heading.textContent = right(round) + '/' + round.length + ' ' + shared().scored
+    el('theory-counter').textContent = copy().summary
     repeat.hidden = right(round) === round.length
     showSchedule()
     heading.focus()
@@ -256,7 +285,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     const item = round[index]
     if (!item || item.answer === undefined || item.answer === item.question.correct) return
     hidePanel()
-    open.textContent = 'Jatka teoriaharjoitusta'
+    open.textContent = copy().resume
     openDrive(recommendedTheoryDrive(item.question))
   })
   el('theory-leave').addEventListener('click',() => {
@@ -264,7 +293,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     form.hidden = feedback.hidden = next.hidden = repeat.hidden = again.hidden = scores.hidden = summary.hidden = true
     el('theory-counter').textContent = ''
     round = []
-    open.textContent = 'Teoriaharjoitus'
+    open.textContent = copy().title
     restore()
     open.focus()
   })
@@ -304,8 +333,21 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     saved = commit.catch(() => {})
     return commit
   },preferredLanguage)
+  function setLanguage() {
+    exam.setLanguage()
+    panel.lang = open.lang = preferredLanguage()
+    panel.setAttribute('aria-label',copy().title)
+    open.textContent = round.length ? copy().resume : copy().title
+    options.querySelector('legend')!.textContent = shared().choose
+    submit.textContent = copy().check
+    repeat.textContent = copy().retry
+    again.textContent = copy().again
+    el('theory-leave').textContent = shared().leave
+    el('theory-storage').textContent = copy().storage
+  }
+  setLanguage()
   return {
-    setExamLanguage:exam.setLanguage,
+    setLanguage,
     get active() { return !panel.hidden || exam.active },
     get frame() { return frames[Math.floor(position)] },
     get version() { return version },
