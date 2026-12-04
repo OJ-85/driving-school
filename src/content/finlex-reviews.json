@@ -67,6 +67,14 @@
         "shared-street.through": ["44"]
       },
       "questions": {
+        "kuva-harjuntie-vasemmalta": ["48", "B5"],
+        "kuva-harjuntie-sivutien-suu": ["25", "B5"],
+        "kuva-harjuntie-oma-kaista": ["5", "C32"],
+        "kuva-harjuntie-ensimmainen": ["B5"],
+        "kuva-harjuntie-oikealta": ["B5"],
+        "kuva-harjuntie-pieni-vali": ["B5"],
+        "riski-harjuntie-lahikaista": ["B5"],
+        "riski-harjuntie-kauempi": ["B5"],
         "riski-taskusta-liikkeelle": ["35"],
         "riski-pyora-ovella": ["41"],
         "riski-rantavayla-rinnalla": ["35", "59"],

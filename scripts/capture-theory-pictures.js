@@ -162,6 +162,14 @@ async root => {
     }
     // Still-image positions are relative to the beginning of each trimmed clip.
     const clipShots = new Map([
+      ['rural-junctions', [
+        ['kuva-harjuntie-vasemmalta','harjuntie-lahikaista',180-80],
+        ['kuva-harjuntie-sivutien-suu','harjuntie-lahikaista',242-80],
+        ['kuva-harjuntie-oma-kaista','harjuntie-lahikaista',610-80],
+        ['kuva-harjuntie-ensimmainen','harjuntie-kauempi-kaista',195-70],
+        ['kuva-harjuntie-oikealta','harjuntie-kauempi-kaista',278-70],
+        ['kuva-harjuntie-pieni-vali','harjuntie-kauempi-kaista',340-70],
+      ]],
       ['seasonal-crossings', [
         ['kuva-sohjo-lahestyminen','koivukatu-sohjoreuna',45-10],
         ['kuva-sohjo-reuna','koivukatu-sohjoreuna',116-10],

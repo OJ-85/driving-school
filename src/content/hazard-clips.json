@@ -321,6 +321,54 @@
     "source": "Tieliikennelaki 729/2018, 20 ja 45 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   },
   {
+    "id": "harjuntie-lahikaista", "title": "Maantien lähikaista oikealle käännyttäessä",
+    "scenarioId": "koivula-rural-right", "version": 2, "seed": 85,
+    "start": 80, "onset": 226, "deadline": 266,
+    "cue": "Seuraa vasemmalta tulevaa autoa. Merkitse hetki, jolloin sen keula saapuu Myllytien liittymän suulle.",
+    "runs": [
+      {"ticks":1,"signal":"right"},
+      {"ticks":113},
+      {"ticks":101,"look":-1},
+      {"ticks":50},
+      {"ticks":40,"look":1},
+      {"ticks":5},
+      {"ticks":118,"gas":true},
+      {"ticks":5,"gas":0.174},
+      {"ticks":107,"gas":0.174,"steer":1},
+      {"ticks":2,"gas":0.174},
+      {"ticks":1,"gas":0.174,"steer":1},
+      {"ticks":2,"gas":0.174},
+      {"ticks":2,"gas":true},
+      {"ticks":1,"gas":true,"steer":1},
+      {"ticks":11,"gas":true},
+      {"ticks":1,"gas":true,"steer":1},
+      {"ticks":60,"gas":true}
+    ],
+    "explanation": "Kuljettaja antoi lähikaistalla ajavan ohittaa liittymän. Hän tarkisti myös toisen suunnan ja kääntyi vapaaseen väliin auton taakse.",
+    "source": "Tieliikennelaki 729/2018, liite 3.2, B5", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "harjuntie-kauempi-kaista", "title": "Kauemman kaistan liikenne vasemmalle käännyttäessä",
+    "scenarioId": "koivula-rural-left", "version": 2, "seed": 85,
+    "start": 70, "onset": 230, "deadline": 299,
+    "cue": "Ensimmäinen auto ohittaa sivutien. Merkitse hetki, jolloin katse kääntyy oikealle ja näet kauemmalla kaistalla lähestyvän auton.",
+    "runs": [
+      {"ticks":1,"signal":"left"},
+      {"ticks":89},
+      {"ticks":9,"gas":true},
+      {"ticks":91,"gas":true,"look":-1},
+      {"ticks":18,"gas":true},
+      {"ticks":21,"gas":0.174},
+      {"ticks":45,"gas":0.174,"look":1},
+      {"ticks":6,"gas":0.174,"steer":-1,"look":1},
+      {"ticks":31,"gas":0.174,"steer":-1},
+      {"ticks":14,"gas":0.174,"steer":-1,"look":1},
+      {"ticks":47,"gas":0.174,"steer":-1,"check":"shoulder-right"}
+    ],
+    "explanation": "Lähikaista ehti vapautua. Kuljettaja jatkoi kuitenkin vasemmalle niin pieneen väliin, että oikealta tullut auto joutui jarruttamaan ja autot osuivat yhteen. Arvioi myös kaista, jolle käännyt.",
+    "source": "Tieliikennelaki 729/2018, liite 3.2, B5", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
     "id": "koivukatu-taskusta", "title": "Takaa tuleva auto pysäköintitaskun kohdalla",
     "scenarioId": "koivula-departure", "version": 5, "seed": 85,
     "start": 15, "onset": 136, "deadline": 195,
