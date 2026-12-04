@@ -1,34 +1,61 @@
 async root => {
+  const language = await root.evaluate(() => new URL(location.href).searchParams.get('language') || 'fi')
+  const labels = {
+    fi: {settings:'Asetukset', close:'Sulje', keys:'Näppäimet', gas:'Kaasu', brake:'Jarru', drive:'Ajovaihde D / ykkönen', mirror:'Oikea sivupeili', steer:'Ohjaus vasemmalle', left:'Vasen vilkku', right:'Oikea vilkku', pause:'Tauko', reset:'Palauta oletusnäppäimet', restored:'Oletusnäppäimet palautettu.', space:'Välilyönti'},
+    sv: {settings:'Inställningar', close:'Stäng', keys:'Tangenter', gas:'Gas', brake:'Broms', drive:'Körläge D / ettans växel', mirror:'Höger sidospegel', steer:'Styr åt vänster', left:'Vänster blinkers', right:'Höger blinkers', pause:'Paus', reset:'Återställ standardtangenter', restored:'Standardtangenterna har återställts.', space:'Mellanslag'},
+    en: {settings:'Settings', close:'Close', keys:'Keyboard', gas:'Accelerator', brake:'Brake', drive:'Drive D / first gear', mirror:'Right side mirror', steer:'Steer left', left:'Left indicator', right:'Right indicator', pause:'Pause', reset:'Restore default keys', restored:'Default keys restored.', space:'Space'},
+  }
+  const copy = labels[language]
   const context = await root.context().browser().newContext()
   try {
     const page = await context.newPage()
     page.setDefaultTimeout(20000)
     await page.goto(root.url())
     const button = name => page.getByRole('button', { name, exact: true })
-    const dialog = page.getByRole('dialog', { name: 'Asetukset', exact: true })
-    const openKeys = async () => {
-      await button('Asetukset').click()
-      if (!await dialog.getByLabel('Kaasu', { exact: true }).isVisible()) await dialog.getByText('Näppäimet', { exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: copy.settings, exact: true })
+    const openKeys = async (initial = false) => {
+      await button(initial ? 'Asetukset' : copy.settings).click()
+      if (initial) await page.locator('#settings-language').selectOption(language)
+      if (!await dialog.getByLabel(copy.gas, { exact: true }).isVisible()) await dialog.getByText(copy.keys, { exact: true }).click()
     }
     const binding = name => dialog.getByLabel(name, { exact: true })
     const cue = page.locator('#description')
     const key = page.keyboard
     const check = (condition, message) => { if (!condition) throw new Error(message) }
 
-    await openKeys()
+    await openKeys(true)
+    await page.evaluate(() => {
+      const save = Storage.prototype.setItem
+      Storage.prototype.setItem = function(key, value) {
+        if (key === 'ajovuoro.key-bindings') {
+          Storage.prototype.setItem = save
+          throw new DOMException('Simulated storage error', 'SecurityError')
+        }
+        return save.call(this, key, value)
+      }
+    })
+    await binding(copy.gas).selectOption({label:copy.space})
+    const temporary = {fi:'tämän sivun sulkemiseen asti', sv:'tills du stänger sidan', en:'until you close this page'}
+    await page.locator('#key-status').filter({hasText:temporary[language]}).waitFor()
     for (const [label, code] of [
-      ['Kaasu','KeyW'], ['Jarru','KeyS'], ['Ajovaihde D','KeyR'], ['Oikea sivupeili','KeyG'],
-      ['Ohjaus vasemmalle','KeyJ'], ['Vasen vilkku','KeyX'], ['Tauko','KeyP'],
+      [copy.gas,'KeyW'], [copy.brake,'KeyS'], [copy.drive,'KeyR'], [copy.mirror,'KeyG'],
+      [copy.steer,'KeyJ'], [copy.pause,'KeyP'],
     ]) await binding(label).selectOption(code)
-    check(await binding('Oikea vilkku').inputValue() === 'KeyZ', 'Occupied keys did not swap')
-    await button('Sulje').click()
+    await binding(copy.left).selectOption('KeyX')
+    const alternate = language === 'en' ? 'sv' : 'en'
+    await page.locator('#settings-language').selectOption(alternate)
+    await page.locator('#key-status').filter({hasText:labels[alternate].right}).waitFor()
+    await page.locator('#settings-language').selectOption(language)
+    await page.locator('#key-status').filter({hasText:copy.right}).waitFor()
+    check(await binding(copy.right).inputValue() === 'KeyZ', 'Occupied keys did not swap')
+    await button(copy.close).click()
     await page.reload()
     await openKeys()
-    check(await binding('Kaasu').inputValue() === 'KeyW' && await binding('Tauko').inputValue() === 'KeyP', 'Reload lost choices')
+    check(await binding(copy.gas).inputValue() === 'KeyW' && await binding(copy.pause).inputValue() === 'KeyP', 'Reload lost choices')
     await key.press('Escape')
     await dialog.waitFor({state:'hidden'})
 
-    await page.getByLabel('Valitse harjoitus').selectOption('course-inspection')
+    await page.locator('#exercise').selectOption('course-inspection')
     await button('Aloita harjoitus').click()
     await page.locator('#cabin-mirrors').filter({ hasText: 'oikea (G)' }).waitFor()
     await key.down('g')
@@ -40,7 +67,7 @@ async root => {
     await page.locator('#gaze').filter({hasText:'Oikea sivupeili'}).waitFor()
     await button('Palaa palautteeseen').click()
 
-    await page.getByLabel('Valitse harjoitus').selectOption('course-start-stop')
+    await page.locator('#exercise').selectOption('course-start-stop')
     await button('Aloita harjoitus').click()
     await cue.filter({ hasText:'(S) ja valitse D (R)' }).waitFor()
     await key.down('s'); await key.press('r')
@@ -55,8 +82,8 @@ async root => {
 
     await openKeys()
     await key.press('p')
-    await binding('Kaasu').selectOption('KeyI')
-    await button('Sulje').click()
+    await binding(copy.gas).selectOption('KeyI')
+    await button(copy.close).click()
     await button('Jatka ajoa').click()
     await key.down('w')
     await page.waitForTimeout(300)
@@ -69,11 +96,12 @@ async root => {
     await key.up('s')
     check(await page.locator('#feedback-title').textContent() === 'Tavoite saavutettu', 'Remapped drive failed')
     await openKeys()
-    await button('Palauta oletusnäppäimet').click()
-    await button('Sulje').click()
+    await button(copy.reset).click()
+    await page.locator('#key-status').filter({hasText:copy.restored}).waitFor()
+    await button(copy.close).click()
     await page.reload()
     await openKeys()
-    check(await binding('Kaasu').inputValue() === 'ArrowUp' && await binding('Tauko').inputValue() === 'Escape', 'Default reset was not saved')
+    check(await binding(copy.gas).inputValue() === 'ArrowUp' && await binding(copy.pause).inputValue() === 'Escape', 'Default reset was not saved')
     return { reassigned: true, conflictSwap: true, saved: true, completedDrive: true, mirrorReplay: true, restored: true }
   } finally { await context.close() }
 }

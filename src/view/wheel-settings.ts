@@ -1,14 +1,10 @@
+import { controllerText } from '../content/controller-text'
+import type { LessonLanguage } from '../content/lesson-translations'
 import { preferenceKeys } from '../controls/storage-keys'
 import { captureTravel, neutralControls, sameControl, validProfile, wheelInput, type Devices, type Travel, type WheelProfile } from '../controls/wheel'
 
-const instructions = {
-  left: 'Käännä ratti ääriasentoon vasemmalle ja pidä se siinä.',
-  right: 'Käännä sama ratti ääriasentoon oikealle ja pidä se siinä.',
-  gas: 'Keskitä ratti. Paina vain kaasupoljin pohjaan ja pidä se siinä.',
-  brake: 'Vapauta kaasu. Paina vain jarrupoljin pohjaan ja pidä se siinä.',
-  preview: 'Vapauta polkimet ja keskitä ratti. Tarkista alla olevat lukemat liikuttamalla kutakin hallintalaitetta.',
-}
-type Step = keyof typeof instructions
+type Step = 'left' | 'right' | 'gas' | 'brake' | 'preview'
+type Notice = 'active' | 'removed' | 'noWheel' | 'reconnect' | 'tooLittle' | 'opposite' | 'distinct' | 'cancelled'
 
 export function createWheelSettings() {
   const panel = document.getElementById('wheel-panel') as HTMLDetailsElement
@@ -25,38 +21,50 @@ export function createWheelSettings() {
   let step: Step | undefined, neutral: Travel[] = [], left: Travel | undefined, right = 0, gas: Travel | undefined
   let draft: WheelProfile | undefined
 
-  function display(text = '') {
-    capture.textContent = step === 'preview' ? 'Ota kalibrointi käyttöön' : step ? 'Tallenna asento' : 'Tallenna keskiasento ja aloita'
+  let copy = controllerText.fi
+  let notice: Notice | undefined
+  let sessionOnly = false
+  let percentSuffix = ' %'
+
+  function render() {
+    capture.textContent = step === 'preview' ? copy.use : step ? copy.capture : copy.start
     cancel.hidden = !step
     forget.hidden = !saved || !!step
-    message.textContent = [text, step ? instructions[step] : saved ? 'Tallennettu ratti: ' + saved.left.device : ''].filter(Boolean).join(' ')
+    message.textContent = [notice && copy[notice], sessionOnly && copy.session,
+      step ? copy[step] : saved && copy.savedWheel + saved.left.device].filter(Boolean).join(' ')
+    live.setAttribute('aria-label', copy.readings)
   }
-  function finish(text = '') {
+  function display(next?: Notice, temporary = false) {
+    notice = next
+    sessionOnly = temporary
+    render()
+  }
+  function finish(next?: Notice, temporary = false) {
     step = undefined
     draft = undefined
-    display(text)
+    display(next, temporary)
   }
   function store(profile?: WheelProfile) {
     saved = profile
-    let text = profile ? 'Kalibrointi on käytössä.' : 'Kalibrointi poistettiin.'
+    let temporary = false
     try {
       if (profile) localStorage.setItem(preferenceKeys.wheel, JSON.stringify(profile))
       else localStorage.removeItem(preferenceKeys.wheel)
-    } catch { text += ' Muutos koskee tätä istuntoa.' }
-    finish(text)
+    } catch { temporary = true }
+    finish(profile ? 'active' : 'removed', temporary)
   }
   capture.addEventListener('click', () => {
     if (!step) {
       neutral = neutralControls(devices)
       if (!neutral.some(t => t.kind === 'axis')) {
-        display('Rattia ei tunnistettu. Liikuta rattia ja paina sen painiketta. Jos kahdella laitteella on sama nimi, irrota toinen.')
+        display('noWheel')
         return
       }
       left = gas = undefined
       step = 'left'
     } else if (step === 'preview') {
       if (draft && wheelInput(draft, devices)) store(draft)
-      else display('Liitä kalibroitu laite uudelleen.')
+      else display('reconnect')
       return
     } else {
       const travel = captureTravel(neutral, devices, t => {
@@ -64,37 +72,45 @@ export function createWheelSettings() {
         if (step === 'right') return !!left && sameControl(t, left)
         return !!left && !sameControl(t, left)
       })
-      if (!travel) { display('Riittävää liikettä ei havaittu.'); return }
+      if (!travel) { display('tooLittle'); return }
       if (step === 'left') { left = travel; step = 'right' }
       else if (step === 'right' && left) {
-        if ((travel.end - left.rest) * (left.end - left.rest) >= 0) { display('Käännä keskikohdan toiselle puolelle.'); return }
+        if ((travel.end - left.rest) * (left.end - left.rest) >= 0) { display('opposite'); return }
         right = travel.end
         step = 'gas'
       } else if (step === 'gas') { gas = travel; step = 'brake' }
       else if (left && gas) {
         const profile: WheelProfile = {version: 1, left, right, gas, brake: travel}
-        if (!validProfile(profile)) { display('Kaasu ja jarru tarvitsevat eri liikesuunnat tai eri polkimet.'); return }
+        if (!validProfile(profile)) { display('distinct'); return }
         draft = profile
         step = 'preview'
       }
     }
     display()
   })
-  cancel.addEventListener('click', () => finish('Kalibrointi peruttiin.'))
+  cancel.addEventListener('click', () => finish('cancelled'))
   forget.addEventListener('click', () => store())
   dialog.addEventListener('close', () => finish())
   display()
 
-  return (connected: Devices) => {
+  function poll(connected: Devices) {
     devices = connected
     const active = saved && wheelInput(saved, devices)
     if (dialog.open && panel.open) {
       const sample = draft ? wheelInput(draft, devices) : !step ? active : undefined
-      const pct = (v: number) => Math.round(v * 100) + ' %'
-      const text = sample ? 'Ohjaus ' + pct(sample.steer) + ' · Kaasu ' + pct(sample.gas) + ' · Jarru ' + pct(sample.brake)
-        : (draft || (saved && !step)) ? 'Kalibroitua laitetta ei ole kytketty.' : ''
+      const pct = (v: number) => Math.round(v * 100) + percentSuffix
+      const text = sample ? copy.steering + ' ' + pct(sample.steer) + ' · ' + copy.throttle + ' ' + pct(sample.gas) + ' · ' + copy.pedal + ' ' + pct(sample.brake)
+        : (draft || (saved && !step)) ? copy.missing : ''
       if (live.textContent !== text) live.textContent = text
     }
     return saved ? {profile: saved, input: active} : undefined
+  }
+  return {
+    poll,
+    setLanguage(language: LessonLanguage) {
+      copy = controllerText[language]
+      percentSuffix = language === 'en' ? '%' : ' %'
+      render()
+    },
   }
 }

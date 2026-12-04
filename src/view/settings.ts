@@ -1,62 +1,92 @@
 import type { LessonLanguage } from '../content/lesson-translations'
 import { preferenceKeys } from '../controls/storage-keys'
-import { actions, actionNames, availableKeys, assignKey, defaultKeys, keyName, readBindings, type Action, type Bindings } from '../controls/bindings'
+import { inputSettingsText } from '../content/input-settings-text'
+import { keyActions, keyMessages } from '../content/key-settings-text'
+import { actions, availableKeys, assignKey, defaultKeys, keyName, readBindings, type Action, type Bindings } from '../controls/bindings'
 
 const storageKey = preferenceKeys.bindings
 export function createSettings(onOpen: () => void, onClose: () => void) {
   const dialog = document.getElementById('settings') as HTMLDialogElement
   const list = document.getElementById('key-list')!
   const status = document.getElementById('key-status')!
+  let language: LessonLanguage = 'fi'
+  let notice: 'changed' | 'reset' | { action: Action, key: string } | undefined
+  let sessionOnly = false
   let bindings: Bindings
   try { bindings = readBindings(localStorage.getItem(storageKey)) } catch { bindings = { ...defaultKeys } }
   const lookup = new Map<string, Action>()
   const selectors = new Map<Action, HTMLSelectElement>()
   const keycaps = Array.from(document.querySelectorAll<HTMLElement>('[data-control]'))
+  function renderNotice() {
+    const copy = keyMessages[language]
+    let text = ''
+    if (notice) {
+      text = typeof notice === 'string' ? copy[notice] : copy.swapped(keyActions[language][notice.action], keyName(notice.key, language))
+      if (sessionOnly) text += ' ' + copy.session
+    }
+    status.textContent = text
+  }
   function refresh() {
     lookup.clear()
     for (const action of actions) {
       lookup.set(bindings[action], action)
       selectors.get(action)!.value = bindings[action]
     }
-    for (const cap of keycaps) cap.textContent = keyName(bindings[cap.dataset.control as Action])
+    for (const cap of keycaps) cap.textContent = keyName(bindings[cap.dataset.control as Action], language)
   }
-  function apply(next: Bindings, message: string) {
+  function apply(next: Bindings, message: NonNullable<typeof notice>) {
+    notice = message
+    sessionOnly = false
     bindings = next
     refresh()
     try { localStorage.setItem(storageKey, JSON.stringify({ version: 1, keys: bindings })) }
-    catch { message += ' Muutokset ovat käytössä tämän sivun sulkemiseen asti.' }
-    status.textContent = message
+    catch { sessionOnly = true }
+    renderNotice()
   }
   for (const action of actions) {
     const row = document.createElement('div')
     const label = document.createElement('label')
-    label.textContent = actionNames[action]
     const select = document.createElement('select')
     select.id = 'binding-' + action
     label.htmlFor = select.id
-    select.replaceChildren(...availableKeys.map(code => new Option(keyName(code), code)))
+    select.replaceChildren(...availableKeys.map(code => new Option(code, code)))
     selectors.set(action, select)
     select.addEventListener('change', () => {
       const other = lookup.get(select.value)
       const message = other && other !== action
-        ? actionNames[other] + ' käyttää nyt näppäintä ' + keyName(bindings[action]) + '.'
-        : 'Näppäin vaihdettu.'
+        ? { action: other, key: bindings[action] }
+        : 'changed'
       apply(assignKey(bindings, action, select.value), message)
     })
     row.append(label, select)
     list.append(row)
   }
-  refresh()
+  const copyElements = Array.from(dialog.querySelectorAll<HTMLElement>('[data-input-text]'))
+  function setLanguage(next: LessonLanguage) {
+    language = next
+    const copy = inputSettingsText[language]
+    for (const id of ['keyboard-panel', 'gamepad-panel', 'wheel-panel']) document.getElementById(id)!.lang = language
+    for (const item of copyElements) item.textContent = copy[item.dataset.inputText as keyof typeof copy]
+    for (const [action, select] of selectors) {
+      select.labels![0].textContent = keyActions[language][action]
+      for (const option of Array.from(select.options)) option.textContent = keyName(option.value, language)
+    }
+    for (const cap of keycaps) cap.lang = language
+    refresh()
+    renderNotice()
+  }
   document.getElementById('open-settings')!.addEventListener('click', () => {
     onOpen()
-    status.textContent = ''
+    notice = undefined
+    renderNotice()
     dialog.showModal()
   })
   document.getElementById('reset-keys')!.addEventListener('click', () => {
-    apply({ ...defaultKeys }, 'Oletusnäppäimet palautettu.')
+    apply({ ...defaultKeys }, 'reset')
   })
   dialog.addEventListener('close', onClose)
   return {
+    setLanguage,
     action(code: string) { return lookup.get(code) },
     label(action: Action, language?: LessonLanguage) { return keyName(bindings[action], language) },
     get open() { return dialog.open },
