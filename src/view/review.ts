@@ -527,7 +527,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       }
       if (final.cornerRun?.entry) el('feedback-tip').textContent = risk.entrySpeed(final.cornerRun.entry.speedKmh.toLocaleString(language,{maximumFractionDigits:1}))
       if (final.cornerRun?.ruts?.firstChange != null) el('feedback-tip').textContent +=
-        ' Urakosketus muuttui ensimmäisen kerran ajassa ' + seconds(final.cornerRun.ruts.firstChange) + '.'
+        ' ' + risk.rutTime(seconds(final.cornerRun.ruts.firstChange,language))
       if (final.drill === 'avoidance') {
         const first = final.avoidanceStart
         el('feedback-tip').textContent = first
@@ -587,7 +587,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     horn(playing && (!!frame.horn || passedHorn))
     siren(playing ? frame : undefined)
     const ruts = frame.world === 'course' && frame.cornerRun?.ruts
-    el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(frames.length - 1,replayLanguage) + (ruts ? ' · Urapohjalla ' + ruts.onFloor + '/4 rengasta' : '')
+    el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(frames.length - 1,replayLanguage) + (ruts ? ' · ' + riskCueText[replayLanguage].ruts(ruts.onFloor) : '')
     if (frame.world === 'course' && frame.assists && assistActivity(frame.assists)) el('timestamp').textContent += ' · '+assistActivity(frame.assists)
     if (frame.world === 'night-road') el('timestamp').textContent += ' · ' + (frame.highBeam ? riskCueText[replayLanguage].high : riskCueText[replayLanguage].low)
     if(frame.world==='rural-tour' && frame.thaw) {
@@ -936,6 +936,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       el('rut-change').hidden = !(end.world === 'course' && end.cornerRun?.ruts?.firstChange != null)
       const cornerJump = end.world === 'course' && !!end.cornerRun?.entry
       const risk = riskReview[language]
+      el('rut-change').textContent = risk.rutChange
       jump.textContent = cornerJump ? risk.jumpCorner : avoidanceJump ? risk.jumpAvoidance : brakeJump ? risk.jumpBrake : copy.seekError
       jump.hidden = end.eventTick === null && !brakeJump && !avoidanceJump && !cornerJump
       position = Math.max(0, Math.min(end.tick, atTick ?? (end.eventTick ?? 0) - 2 * HZ))

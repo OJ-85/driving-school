@@ -2,6 +2,9 @@ import { beforeAll, expect, it } from 'vitest'
 import { corner, cornerRuts, rutCoverage, ruts } from '../src/content/corner-track'
 import { courseFile, readCourseScenarios } from '../src/content/course-scenarios'
 import { eventsFor } from '../src/learning/assessment'
+import { ruttedBendPictures } from '../src/content/theory-rutted-bend-pictures'
+import { localizedTheoryQuestion } from '../src/content/theory'
+import { theoryPictureUrl } from '../src/content/theory-pictures'
 import { packReplay, unpackReplay } from '../src/learning/history'
 import { prepareCollisions } from '../src/sim/collisions'
 import { cornerContact, rutContact } from '../src/sim/corner-course'
@@ -81,6 +84,39 @@ it('restores a mixed-grip corner and the first change in wheel contact', () => {
   expect(frames.at(-1)).toEqual(s)
   expect(drive('cornerSnow',prepared).s.outcome).toBe('off-route')
   expect(drive('cornerIce',prepared).s.tick).not.toBe(s.tick)
+})
+
+it('matches the rutted bend pictures to both recorded approaches and their translated comparisons',()=>{
+  const slower=reconstruct(drive('cornerRuts',prepared).record)
+  const faster=reconstruct(drive('cornerRuts',fast).record)
+  expect(faster.at(-1)).toMatchObject({outcome:'off-route',cornerRun:{edge:'outside'}})
+  expect(slower.at(-1)?.outcome).toBe('finished')
+  expect(ruttedBendPictures).toHaveLength(12)
+  expect(ruttedBendPictures.filter(q=>q.comparison)).toHaveLength(5)
+  for(const q of ruttedBendPictures){
+    const tick=Number(q.id.split('-').at(-1))
+    const frame=(q.id.includes('-fast-') ? faster : slower)[tick]
+    expect(frame).toMatchObject({tick,outcome:'driving',world:'course',variant:'cornerRuts'})
+    if(tick!==494) expect(q.scene.description+' '+q.prompt).toContain(Math.round(frame.speed*3.6)+' km/h')
+    for(const language of ['fi','sv','en'] as const){
+      const localized=localizedTheoryQuestion(q,language)
+      expect(localized.language).toBe(language)
+      const question=localized.question
+      if(question.kind!=='picture') throw Error(q.id)
+      expect(question.scene.scenarioId).toBe('course-corner-ruts')
+      expect(question.correct).toBe(q.correct)
+      expect(theoryPictureUrl(q.id,language)).toBeTruthy()
+      if(language!=='fi') expect(theoryPictureUrl(q.id,language)).not.toBe(theoryPictureUrl(q.id))
+      if(question.comparison){
+        const reference=ruttedBendPictures.find(row=>row.id===question.comparison!.reference.id)!
+        const translated=localizedTheoryQuestion(reference,language).question
+        if(translated.kind!=='picture') throw Error(reference.id)
+        expect(question.comparison.reference.description).toBe(translated.scene.description)
+      }
+    }
+  }
+  expect(slower[494]).toMatchObject({cornerRun:{ruts:{firstChange:494,onFloor:3}}})
+  expect(faster[308]).toMatchObject({cornerRun:{edge:null}})
 })
 
 it('checks the full car against both sides of the arc', () => {

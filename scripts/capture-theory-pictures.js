@@ -22,6 +22,7 @@ async root => {
     ['koivula-pedestrian-dusk',92], ['koivula-right',90],
   ]
   const examBatch = await root.evaluate(() => new URL(location.href).searchParams.get('pictureBatch'))
+  const language = await root.evaluate(() => ['#sv','#en'].includes(location.hash) ? location.hash.slice(1) : 'fi')
   const railwayBatch = examBatch === 'railway'
   const ctx = await root.context().browser().newContext({viewport:{width:1280,height:840},deviceScaleFactor:1})
   try {
@@ -41,6 +42,14 @@ async root => {
     async function startDrive(id, assists, entryKmh) {
       await page.goto(root.url())
       await page.getByLabel('Valitse harjoitus').selectOption(id)
+      if(language!=='fi'){
+        await page.locator('#open-settings').evaluate(b=>b.click())
+        await page.locator('#settings-language').evaluate((select,value)=>{
+          select.value=value
+          select.dispatchEvent(new Event('change',{bubbles:true}))
+        },language)
+        await page.locator('#settings form[method="dialog"] button').evaluate(b=>b.click())
+      }
       if (entryKmh !== undefined) await page.locator('#entry-speed').selectOption(String(entryKmh))
       if (assists) {
         await page.locator('#assist-abs').setChecked(assists.abs)
@@ -54,7 +63,7 @@ async root => {
     }
     async function saveFrame(id,ticks) {
       if (ticks !== 'stop' && await page.locator('#stage').textContent() !== 'Harjoitus käynnissä') throw Error('Drive ended before capture: '+id)
-      await page.locator('.viewport').screenshot({path:'test-results/kuva-'+id+(examBatch === null ? '' : '-'+ticks)+'.png'})
+      await page.locator('.viewport').screenshot({path:'test-results/kuva-'+id+(examBatch === null ? '' : '-'+ticks)+(language==='fi'?'':'-'+language)+'.png'})
     }
 
     if(examBatch==='braking-speeds'){
@@ -93,6 +102,8 @@ async root => {
     }
 
     const batches = {
+      'rutted-bend': [['course-corner-ruts',[7,119,338,443,494,530,600,700,822]]],
+      'rutted-bend-fast': [['course-corner-ruts',[238,294,308]]],
       'skid-comparisons': [
         ['course-driver-assists',[4,24,52,81,118],{abs:true,esc:true,suffix:'on'}],
         ['course-driver-assists',[24,52,81],{abs:false,esc:true,suffix:'no-abs'}],
@@ -163,7 +174,7 @@ async root => {
     if (routes) {
       for (const [id,shots,assists] of routes) {
         await startDrive(id,assists)
-        await page.evaluate(id=>{
+        await page.evaluate(({id,fastRuts})=>{
           const get=id=>document.getElementById(id), held=new Set()
           const hold=(code,on)=>{
             if(on===held.has(code)) return
@@ -293,10 +304,10 @@ async root => {
                 hold('KeyD',tick<6)
                 const icy = id==='course-avoidance-ice'
                 hold('KeyA',icy ? tick>=260 && tick<278 : tick>=210 && tick<224)
-              } else if(id==='course-corner-dry' || id==='course-corner-ice'){
+              } else if(id==='course-corner-dry' || id==='course-corner-ice' || fastRuts){
                 hold('ArrowUp',tick%30<5)
                 hold('KeyD',tick>=238 && tick<431 && tick%10<3)
-              } else if(id==='course-corner-snow'){
+              } else if(id==='course-corner-snow' || id==='course-corner-ruts'){
                 hold('ArrowDown',tick<120)
                 hold('ArrowUp',tick>=120 && tick%30<5)
                 hold('KeyD',tick>=326 && tick<630 && tick%10<6)
@@ -367,10 +378,11 @@ async root => {
               window.advanceCapture(1)
             }
           }
-        },id)
+        },{id,fastRuts:examBatch==='rutted-bend-fast'})
         for(const tick of shots) {
           await page.evaluate(tick=>window.driveToPicture(tick),tick)
-          await saveFrame(assists ? id+'-'+assists.suffix : id,tick)
+          const name=examBatch==='rutted-bend-fast' ? id+'-fast' : assists ? id+'-'+assists.suffix : id
+          await saveFrame(name,tick)
         }
       }
       return routes.reduce((count,[,shots])=>count+shots.length,0)
