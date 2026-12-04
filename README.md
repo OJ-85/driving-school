@@ -56,11 +56,11 @@ Avaa **Opetuspolku** ja valitse **Opetusjakso → Riskientunnistus**. Tunnilla 1
 
 Riskientunnistuksen voi aloittaa heti. Kummallakin opetusjaksolla on oma etenemisjärjestyksensä, ja selain muistaa viimeksi valitun jakson.
 
-**Riskiklipit** sisältää 14 ohjaamoajoa. Torikadulla voit merkitä hetken, jolloin edellä ajava bussi kääntyy pysäkille tai pysäkillä seisova bussi näyttää vasenta vilkkua. Koivukadulla seuraat, milloin raitiovaunun keula saavuttaa kaistasi. Palautteen **Näytä havaintohetki** ja **Näytä oma havainto** auttavat vertaamaan ajankohtia. Teoriaharjoituksessa on 13 riskikysymystä.
+**Riskiklipit** sisältää 16 ohjaamoajoa. Ratatiellä harjoittelet oikealta lähestyvän junan havaitsemista ja seuraat ylityskohdassa kulkevia vaunuja. Torikadulla voit merkitä hetken, jolloin edellä ajava bussi kääntyy pysäkille tai pysäkillä seisova bussi näyttää vasenta vilkkua. Koivukadulla seuraat, milloin raitiovaunun keula saavuttaa kaistasi. Palautteen **Näytä havaintohetki** ja **Näytä oma havainto** auttavat vertaamaan ajankohtia. Teoriaharjoituksessa on 15 riskikysymystä.
 
 **Teorian harjoituskoe** arpoo B-luokan 70 kysymystä. Vastausaikaa on 30 minuuttia. Voit ohittaa kysymyksen, palata siihen valikosta ja vaihtaa vastaustasi ennen palautusta. Samassa välilehdessä kesken jäänyttä koetta voi jatkaa myös sivun päivityksen jälkeen. Kello käy myös muualla sovelluksessa. Tuloksista näet kunkin osion hyväksymisrajan sekä perustelut virheisiin. [Traficom · Kuljettajantutkinto](https://www.traficom.fi/fi/autoilijat/ajokortit/kuljettajantutkinto)
 
-Teoriaharjoituksen 50 liikennetilannekuvaa on otettu pelin ohjaamosta. Katso kuvasta esimerkiksi pysäytysviivaa, oikeaa sivupeiliä tai nopeusmittaria ennen kyllä/ei-vastausta. Kuvan sanallisen kuvauksen voi avata kysymyksen alta. Kuvat näkyvät myös selaimessa, jossa 3D-ajo ei ole käytettävissä.
+Teoriaharjoituksen 53 liikennetilannekuvaa on otettu pelin ohjaamosta. Katso kuvasta esimerkiksi pysäytysviivaa, oikeaa sivupeiliä tai nopeusmittaria ennen kyllä/ei-vastausta. Kuvan sanallisen kuvauksen voi avata kysymyksen alta. Kuvat näkyvät myös selaimessa, jossa 3D-ajo ei ole käytettävissä.
 
 Nopeutta ja keliä käsittelevät teoriakysymykset yhdistävät pysähtymismatkan, turvavälin, pidon ja valojen käytön käytännön ajoharjoituksiin. Pysähtymismatkan laskutehtävien palautteesta pääset samaan Liikenneturvan laskuriin, johon jarrutusradan vertailu perustuu.
 
@@ -287,7 +287,7 @@ Risteyksen `control` valitsee tasa-arvoisen risteyksen, kolmion tai STOP-merkin.
 
 Tuotantoversio näyttää latausnäkymän heti HTML:n saavuttua. Palvelutyöntekijä tallentaa tarvittaessa ladatut, sisältötiivisteellä nimetyt JS-, CSS-, SVG-, WebP- ja äänitiedostot selaimen välimuistiin. Uusi versio siivoaa oman julkaisualueensa vanhat resurssit aktivoituessaan. Peli käynnistyy myös ilman palvelutyöntekijää.
 
-Teoriakuvien lähdeajot voi toistaa avoimessa esikatselussa komennolla `playwright-cli run-code --filename scripts/capture-theory-pictures.js`. Se tallentaa 800 × 600 pikselin PNG-kuvat hakemistoon `test-results/`. Julkaisukuvat ovat hakemistossa `src/art/theory/` samannimisinä häviöttöminä WebP-kuvina.
+Teoriakuvien lähdeajot voi toistaa avoimessa esikatselussa komennolla `playwright-cli run-code --filename scripts/capture-theory-pictures.js`. Ratatie-kuvasarjan voi valita lisäämällä esikatselun osoitteeseen `?pictureBatch=railway`. Se tallentaa 800 × 600 pikselin PNG-kuvat hakemistoon `test-results/`. Julkaisukuvat ovat hakemistossa `src/art/theory/` samannimisinä häviöttöminä WebP-kuvina.
 
 Aja `npm run build` ja käynnistä tuotantoversion paikallinen esikatselu komennolla `npm exec -- vite preview`. Alla olevat Playwright CLI -testit käyttävät tätä versiota. Ratatesti keskeyttää Rapier-paketin ensimmäisen latauksen ja tarkistaa latauksen uusinnan sekä vanhan ja uuden tallennemuodon.
 

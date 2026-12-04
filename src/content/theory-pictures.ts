@@ -5,6 +5,21 @@ export const theoryPictureUrl = (id: string) => files['../art/theory/'+id+'.webp
 
 export const roadPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   {
+    id:'kuva-koivula-railway-clear-55', kind:'picture', scene:{scenarioId:'koivula-railway-clear',description:'Maantien oikealla pientareella näkyy keltainen, punareunainen kolmio, jossa on höyryveturin kuva.'},
+    prompt:'Varoittaako kuvan veturimerkki edessä olevasta tasoristeyksestä, jossa ei ole puomeja?', correct:0,
+    explanation:'A26 varoittaa puomittomasta tasoristeyksestä. Sovita lähestymisnopeus niin, että voit pysähtyä ennen rataa.', section:'11 § ja liite 3.1, A26',
+  },
+  {
+    id:'kuva-koivula-railway-clear-642', kind:'picture', scene:{scenarioId:'koivula-railway-clear',description:'Ajoradan poikki kulkevien kiskojen vieressä on punareunainen keltainen vinoristi. Mittariston lukema on 10 km/h.'},
+    prompt:'Osoittaako kiskojen vieressä oleva yksinkertainen vinoristi yksiraiteisen rautatien tasoristeyksen?', correct:0,
+    explanation:'A29.1 merkitsee yksiraiteisen rautatien tasoristeyksen. Tarkista radan molemmat suunnat, vaikka et näkisi junaa suoraan edessäsi.', section:'11 § ja liite 3.1, A29.1',
+  },
+  {
+    id:'kuva-ratatie-vaunut', kind:'picture', scene:{scenarioId:'koivula-railway-train',description:'Auto on pysähtynyt ennen kiskoja. Junan keula on tien oikealla puolella, mutta vaunun kylki näkyy yhä oman kaistan edessä.'},
+    prompt:'Voitko jo lähteä ylittämään rataa, kun junan etuosa on kuvan mukaisesti ohittanut ajokaistasi?', correct:1,
+    explanation:'Vaunut kulkevat edelleen tien poikki. Odota junan perän ohitusta ja varmista, että rata ja sen takana oleva tila ovat vapaat.', section:'11 §',
+  },
+  {
     id:'kuva-koivula-stop', kind:'picture', scene:{scenarioId:'koivula-stop',description:'Oikealla on punainen STOP-merkki. Oman kaistan poikki kulkee yhtenäinen valkoinen pysäytysviiva.'},
     prompt:'Onko sinun pysähdyttävä kuvan viivan kohdalle, vaikka risteys näyttäisi vapaalta?', correct:0,
     explanation:'STOP-merkki velvoittaa pysäyttämään auton. Tässä pysähtymispaikan osoittaa ajorataan maalattu viiva.', section:'liite 3.2, B6',

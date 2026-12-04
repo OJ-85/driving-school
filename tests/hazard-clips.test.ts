@@ -1,6 +1,7 @@
 import { beforeAll,describe,expect,it } from 'vitest'
 import { clipFrames,clipResult,hazardClips } from '../src/learning/hazard-clips'
 import { prepareCollisions } from '../src/sim/collisions'
+import { railway, trainBody, trainPhase } from '../src/sim/railway'
 import { nightRoad } from '../src/sim/night-road'
 import { crossingRoad } from '../src/content/road-scenarios'
 import { childrenAt } from '../src/sim/school-zone'
@@ -15,6 +16,25 @@ function cueFrames(id: string) {
 }
 
 describe('timed hazard recognition',() => {
+  it('turns the view from the clear side to the approaching train, then stops before the track',() => {
+    const {before,at,end} = cueFrames('ratatie-oikealta')
+    if (at.world !== 'railway' || end.world !== 'railway') throw Error('Expected Ratatie')
+    expect([before.gaze,at.gaze,at.train?.direction]).toEqual(['left','right',-1])
+    expect(trainPhase(at.train)).toBe('approach')
+    expect(at.brake).toBe(0)
+    expect(end.speed).toBe(0)
+    expect(end.z-2.2).toBeGreaterThan(railway.map.crossbuckZ)
+    expect(end.events).toEqual([])
+  })
+  it('dates the cab passing the far verge while the remaining train still occupies the crossing',() => {
+    const {before,at,end} = cueFrames('ratatie-vaunut')
+    if (before.world !== 'railway' || at.world !== 'railway' || end.world !== 'railway') throw Error('Expected Ratatie')
+    expect(before.train!.x+trainBody.y).toBeLessThanOrEqual(railway.map.halfWidth)
+    expect(at.train!.x+trainBody.y).toBeGreaterThan(railway.map.halfWidth)
+    expect(trainPhase(at.train)).toBe('on-road')
+    expect(trainPhase(end.train)).toBe('clear')
+    expect([at.speed,end.z,end.events]).toEqual([0,at.z,[]])
+  })
   it('starts the arrival cue as the bus leaves its straight approach for the bay',() => {
     const {before,at,end} = cueFrames('torikatu-pysakille')
     if (before.world !== 'bus-stop' || at.world !== 'bus-stop' || end.world !== 'bus-stop') throw Error('Expected Torikatu')

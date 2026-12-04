@@ -22,7 +22,9 @@ async root => {
     ['koivula-pedestrian-dusk',92], ['koivula-right',90],
   ]
   const examBatch = await root.evaluate(() => new URL(location.href).searchParams.get('pictureBatch'))
-  const selected = examBatch === null ? shots : examShots.slice(Number(examBatch)*10,Number(examBatch)*10+10)
+  const railwayBatch = examBatch === 'railway'
+  const selected = railwayBatch ? [['koivula-railway-clear',55],['koivula-railway-clear',642,524]]
+    : examBatch === null ? shots : examShots.slice(Number(examBatch)*10,Number(examBatch)*10+10)
   const ctx = await root.context().browser().newContext({viewport:{width:1280,height:840},deviceScaleFactor:1})
   try {
     await ctx.addInitScript(() => {
@@ -38,7 +40,7 @@ async root => {
       }
     })
     const page = await ctx.newPage()
-    for (const [id,ticks] of selected) {
+    for (const [id,ticks,brakeFrom] of selected) {
       await page.goto(root.url())
       await page.getByLabel('Valitse harjoitus').selectOption(id)
       await page.addStyleTag({content:'.viewport{width:800px;height:600px;min-height:0;position:relative}'})
@@ -47,18 +49,24 @@ async root => {
       await page.waitForFunction(() => document.getElementById('stage').textContent === 'Harjoitus käynnissä',null,{polling:25})
       await page.evaluate(() => window.advanceCapture(1))
       await page.keyboard.down('ArrowUp')
-      await page.evaluate(ticks => window.advanceCapture(ticks),ticks)
+      await page.evaluate(ticks => window.advanceCapture(ticks),brakeFrom ?? ticks)
       await page.keyboard.up('ArrowUp')
+      if (brakeFrom !== undefined) {
+        await page.keyboard.down('ArrowDown')
+        await page.evaluate(ticks => window.advanceCapture(ticks),ticks-brakeFrom)
+        await page.keyboard.up('ArrowDown')
+      }
       if (await page.locator('#stage').textContent() !== 'Harjoitus käynnissä') throw Error('Drive ended before capture: '+id)
       const clip = await page.locator('.viewport').boundingBox()
       await page.screenshot({path:'test-results/kuva-'+id+(examBatch === null ? '' : '-'+ticks)+'.png',clip})
     }
-    if (examBatch !== null) return selected.length
+    if (examBatch !== null && !railwayBatch) return selected.length
     // Preserve the original three published stills at their authored replay positions.
     await page.goto(root.url())
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-startup'),null,{polling:25})
     await page.addStyleTag({content:'body.clips-open .viewport{width:800px;height:600px;min-height:0}'})
     await page.locator('#open-clips').evaluate(node => node.click())
-    const originals = [
+    const originals = railwayBatch ? [['kuva-ratatie-vaunut','ratatie-vaunut',670-515]] : [
       ['kuva-koulu','koulukatu-1',220], ['kuva-risteys','koivukatu-1',128],
       ['kuva-piennar','metsatie-1',735-420],
     ]
@@ -75,6 +83,6 @@ async root => {
       const clip = await page.locator('.viewport').boundingBox()
       await page.screenshot({path:'test-results/'+id+'.png',clip})
     }
-    return shots.length+originals.length
+    return selected.length+originals.length
   } finally { await ctx.close() }
 }
