@@ -9,6 +9,7 @@ import { summarizeProgress } from '../src/learning/share-progress'
 import { readSnapshot, snapshotFragment } from '../src/learning/instructor-snapshot'
 import { lessonEvidence } from '../src/learning/lesson-evidence'
 import { planLessons, teachingNotes } from '../src/content/instructor-plans'
+import { instructorNotes } from '../src/content/instructor-plan-translations'
 import { exerciseChoices } from '../src/view/exercises'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
@@ -107,6 +108,15 @@ describe('instructor lesson plans', () => {
     for (const lesson of planLessons) {
       expect(Object.values(teachingNotes[lesson.number]).every(note => note.trim().length > 0)).toBe(true)
       for (const task of lesson.tasks) expect(exerciseChoices.some(choice => choice.id === task.id)).toBe(true)
+    }
+  })
+
+  it.each(['sv','en'] as const)('provides preparation, observation and debrief notes for every plan in %s', language => {
+    for (const {number} of planLessons) {
+      for (const field of ['prepare','observe','debrief'] as const) {
+        expect(instructorNotes[language][number][field].trim()).not.toBe('')
+        expect(instructorNotes[language][number][field]).not.toBe(teachingNotes[number][field])
+      }
     }
   })
 

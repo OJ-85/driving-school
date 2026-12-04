@@ -26,7 +26,7 @@ import { reviewDateLabel } from '../learning/theory-review'
 const el = (id: string) => document.getElementById(id)!
 const decimal = (n: number, language: LessonLanguage) => n.toLocaleString(language, { maximumFractionDigits: 1 })
 
-export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number) => void, practice: (id: string, entryKmh?: EntrySpeed) => void, openExams: () => void, continueFinland: (id: string) => void, lessonLanguage: () => LessonLanguage) {
+export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number, lessonNumber?: number) => void, practice: (id: string, entryKmh?: EntrySpeed, lesson?: number) => void, openExams: () => void, continueFinland: (id: string) => void, lessonLanguage: () => LessonLanguage) {
   const dialog = el('history') as HTMLDialogElement
   const picker = el('history-drive') as HTMLSelectElement
   const status = el('history-status')
@@ -56,10 +56,10 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   el('lesson-language').addEventListener('change', updateLanguage)
 
   const refreshSharing = createProgressSharing()
-  const refreshPlans = createInstructorPlans(task => {
+  const refreshPlans = createInstructorPlans((task, lesson) => {
     dialog.close()
-    practice(task.id, task.entryKmh)
-  }, (id, tick) => { select(id); void openReplay(tick) })
+    practice(task.id, task.entryKmh, lesson)
+  }, (id, tick, lessonNumber) => { select(id); void openReplay(tick, lessonNumber) }, translatedAssessment)
 
   function persist(report: DriveReport) {
     const item = pending.get(report.id)
@@ -83,14 +83,14 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     return unpackReplay(saved)
   }
 
-  async function openReplay(tick?: number) {
+  async function openReplay(tick?: number, lessonNumber?: number) {
     const report = displayed.get(picker.value)
     if (!report) return
     const request = ++generation
     try {
       const record = await loadRecording(report.id)
       if (!dialog.open || request !== generation) return
-      play(record, report, tick)
+      play(record, report, tick, lessonNumber)
       dialog.close()
       el('play').focus()
     } catch {
@@ -121,23 +121,29 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     el('saved-grades').replaceChildren()
     el('saved-events').replaceChildren()
     el('saved-criterion').hidden = true
-    void loadEvidence(report, language)
+    const selected = () => dialog.open && displayed.get(picker.value) === report && lessonLanguage() === language
+    void translatedAssessment(report, language, selected).then(assessment => {
+      if (selected()) renderEvidence(report, assessment, language)
+    })
   }
 
-  async function loadEvidence(report: DriveReport, language: LessonLanguage) {
-    const selected = () => dialog.open && displayed.get(picker.value) === report && lessonLanguage() === language
-    let assessment = report.assessment
+  async function translatedAssessment(report: DriveReport, language: LessonLanguage, needed: () => boolean) {
+    const cached = translations.get(report)?.[language]
+    if (cached || language === 'fi') return cached ?? report.assessment
     try {
       const record = await loadRecording(report.id)
-      if (!selected()) return
+      if (!needed()) return report.assessment
+      const available = translations.get(report)?.[language]
+      if (available) return available
       if (record.scenarioId === report.scenarioId && record.inputs.length === report.ticks) {
         let frame = startRecording(record)
         for (const input of record.inputs) frame = advanceSession(frame, input, record.version)
-        assessment = translateSavedAssessment(report.assessment, frame, language)
+        const assessment = translateSavedAssessment(report.assessment, frame, language)
         translations.set(report, { ...translations.get(report), [language]: assessment })
+        return assessment
       }
     } catch { /* Older reports can exist without a readable replay. */ }
-    if (selected()) renderEvidence(report, assessment, language)
+    return report.assessment
   }
 
   function renderEvidence(report: DriveReport, assessment: DriveReport['assessment'], language: LessonLanguage) {
@@ -187,7 +193,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     }
     el('finland-progress').hidden = false
     refreshSharing(rows)
-    refreshPlans(rows)
+    refreshPlans(rows, language)
     displayed = new Map(rows.map(row => [row.id, row]))
     el('history-content').hidden = !rows.length
     if (!rows.length) return
