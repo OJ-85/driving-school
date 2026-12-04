@@ -148,6 +148,10 @@ const translations: Partial<Record<string, Record<'sv' | 'en', TaskText>>> = {
     sv: { title: 'Fickparkering', brief: 'Du startar bredvid den främre bilen. Blinka höger, kontrollera utrymmet bakom dig och backa in mellan bilarna. Du kan köra framåt för att rätta till läget. Stanna och välj P när du är klar.' },
     en: { title: 'Parallel parking', brief: 'Start alongside the front car. Signal right, check the space behind you and reverse between the two cars. You can pull forwards to adjust your position. Stop and select P when finished.' },
   },
+  'koivula-rural-tour': {
+    sv: { title: 'Från Harjuntie till Järvitie', brief: 'Kör längs landsvägen till Järvitie. Följ hastighetsgränserna genom byarna och håll dig i ditt körfält i kurvorna.' },
+    en: { title: 'From Harjuntie to Järvitie', brief: 'Follow the rural road to Järvitie. Watch the speed limits through the villages and stay in your lane around bends.' },
+  },
   'koivula-rural-right': {
     sv: { title: 'Högersväng in på en landsväg med 80 km/h', brief: 'Sväng höger från Myllytie in på Harjuntie. Vid väjningsmärket ska du ge företräde åt trafik från båda håll. Blinka, sväng in i ditt körfält och anpassa farten till landsvägstrafiken.' },
     en: { title: 'Turning right onto an 80 km/h road', brief: 'Turn right from Myllytie onto Harjuntie. At the give way sign, yield to traffic from both directions. Signal, turn into your lane and match your speed to the traffic.' },

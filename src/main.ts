@@ -497,9 +497,9 @@ function show(next: Mode, preloadPhysics = true) {
   el('daily-brief').hidden = !dailyBrief
   const language = path.preferredLanguage(), milestones = milestoneText[language]
   const technicalPractice = !exam && !archived && recording.scenarioId === drills.technical.id
-  const rutPractice = !exam && !archived && recording.scenarioId === drills.cornerRuts.id
-  const practiceReady = next === 'ready' && !path.taskId && !editorPreview && !exam && (daily || picker.inFinlandPack || planPractice || technicalPractice || rutPractice)
-  if ((planPractice || technicalPractice || rutPractice) && !archived && language !== 'fi') {
+  const translatedPractice = !exam && !archived && (technicalPractice || recording.scenarioId === drills.cornerRuts.id || recording.scenarioId === ruralTour.scenarios.standard.id)
+  const practiceReady = next === 'ready' && !path.taskId && !editorPreview && !exam && (daily || picker.inFinlandPack || planPractice || translatedPractice)
+  if ((planPractice || translatedPractice) && !archived && language !== 'fi') {
     const copy = progressCopy[language]
     primary.lang = el('review').lang = language
     el('review').textContent = copy.review
@@ -509,7 +509,7 @@ function show(next: Mode, preloadPhysics = true) {
         el('description').lang = el('stage').lang = language
         el('stage').textContent = copy.lesson + ' ' + planPractice.lesson
       }
-      if (technicalPractice || rutPractice) {
+      if (translatedPractice) {
         el('description').lang = language
         el('description').textContent = drivingCue(state)
       }
@@ -766,7 +766,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
 }
 
 function feedbackLanguage() {
-  if (state.world === 'course' && (state.cabin.technical || state.cornerRun?.ruts)) return path.preferredLanguage()
+  if (state.world === 'course' && (state.cabin.technical || state.cornerRun?.ruts) || state.world === 'rural-tour' && state.scenarioId === ruralTour.scenarios.standard.id) return path.preferredLanguage()
   return hasTranslatedAssessment(path.lessonNumber ?? planPractice?.lesson) ? cockpitLanguage() : 'fi'
 }
 
@@ -906,7 +906,7 @@ new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canva
 function cockpitLanguage() {
   if (archived) return archived.language
   const frame = mode === 'replay' ? review.state : state
-  if (exam || frame.world === 'course' && (frame.cabin.technical || frame.cornerRun?.ruts)) return path.preferredLanguage()
+  if (exam || frame.world === 'course' && (frame.cabin.technical || frame.cornerRun?.ruts) || frame.world === 'rural-tour' && frame.scenarioId === ruralTour.scenarios.standard.id) return path.preferredLanguage()
   if (theory.active || clips.active) return path.preferredLanguage()
   if (path.lessonNumber === undefined && !planPractice) return 'fi'
   const active = mode === 'replay' ? review.recording : recording

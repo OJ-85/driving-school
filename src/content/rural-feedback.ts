@@ -79,13 +79,19 @@ export const ruralReview = {
   },
 }
 
-const strengthGroup: Partial<Record<string,'entry' | 'meet' | 'pass' | 'signs' | 'motorway'>> = {
+const strengthGroup: Partial<Record<string,'tour' | 'entry' | 'meet' | 'pass' | 'signs' | 'motorway'>> = {
+  'koivula-rural-tour':'tour',
   'koivula-rural-right':'entry', 'koivula-rural-left':'entry',
   'koivula-overtaking-meet':'meet', 'koivula-overtaking-pass':'pass',
   'koivula-signposted-koskela':'signs', 'koivula-signposted-rantala':'signs', 'rantavayla-koivula':'motorway',
 }
 const strengths = {
   sv: {
+    tour: {
+      'Ajoneuvon käsittely': 'Du höll din körlinje på den kurviga landsvägen.',
+      'Muiden huomioiminen': 'Du stannade i ditt körfält vid möten.',
+      'Liikennetilanteiden ennakointi ja hallinta': 'Du anpassade farten till hastighetsgränserna i byarna.',
+    },
     entry: {
       'Ajoneuvon käsittely': 'Du svängde in i rätt körfält och fortsatte längs landsvägen.',
       'Muiden huomioiminen': 'Du blinkade och lämnade utrymme för landsvägstrafiken.',
@@ -112,6 +118,11 @@ const strengths = {
     },
   },
   en: {
+    tour: {
+      'Ajoneuvon käsittely': 'You held your line on the winding rural road.',
+      'Muiden huomioiminen': 'You stayed in your lane when meeting oncoming traffic.',
+      'Liikennetilanteiden ennakointi ja hallinta': 'You adjusted your speed to the village limits.',
+    },
     entry: {
       'Ajoneuvon käsittely': 'You turned into the correct lane and continued along the main road.',
       'Muiden huomioiminen': 'You signalled and left room for main road traffic.',
@@ -144,10 +155,17 @@ export function ruralStrengths(id:string, language:'sv' | 'en'): Partial<Record<
   return group && strengths[language][group]
 }
 
-type RuleFamily = 'rural-entry' | 'overtaking' | 'signposted' | 'motorway'
+type RuleFamily = 'rural-tour' | 'rural-entry' | 'overtaking' | 'signposted' | 'motorway'
 type RuleText = {title:string, tip:string}
 const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleText>>>> = {
   sv: {
+    'rural-tour': {
+      limit: {title:'Du överskred hastighetsgränsen', tip:'Läs den nya gränsen i god tid och sakta ner före märket.'},
+      lane: {title:'Du kom över i det mötande körfältet', tip:'Följ kurvan i ditt eget körfält.'},
+      edge: {title:'Bilen körde av vägen', tip:'Anpassa farten till kurvan och håll bilen på körbanan.'},
+      conflict: {title:'Det mötande körfältet var blockerat', tip:'Lämna det mötande körfältet fritt före mötet.'},
+      contact: {title:'Kollision med en mötande bil', tip:'Håll bilen i ditt eget körfält också i kurvor.'},
+    },
     'rural-entry': {
       look: {title:'Du kontrollerade inte båda hållen på landsvägen', tip:'Se åt vänster och höger precis innan du kör ut på landsvägen.'},
       signal: {title:'Blinkers saknades före svängen', tip:'Blinka åt det håll du ska svänga redan före korsningen.'},
@@ -191,6 +209,13 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
     },
   },
   en: {
+    'rural-tour': {
+      limit: {title:'You exceeded the speed limit', tip:'Read the new limit early and slow down before the sign.'},
+      lane: {title:'You moved into the opposing lane', tip:'Follow the bend within your lane.'},
+      edge: {title:'The car left the road', tip:'Adjust your speed for the bend and keep the car on the road.'},
+      conflict: {title:'You blocked the oncoming vehicle’s path', tip:'Leave the opposing lane clear before you meet.'},
+      contact: {title:'Collision with an oncoming car', tip:'Keep the car in your lane around bends as well.'},
+    },
     'rural-entry': {
       look: {title:'You missed a check along the main road', tip:'Look left and right just before joining the main road.'},
       signal: {title:'Turn signal missing', tip:'Signal in the direction of your turn before reaching the junction.'},

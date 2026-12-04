@@ -33,6 +33,7 @@ import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
 import { thawRoad, thawWheelNames } from '../sim/gravel-thaw'
 import { ruralTour } from '../sim/rural-tour'
+import { examRoadText } from '../content/exam-road-text'
 import { ruralEntry } from '../sim/rural-entry'
 import { discClockTime, roundedDiscMinute, parking, parkingCrosswalkPosition, parkingJunctionPosition, parkingSignAt } from '../sim/parking'
 import { signNames } from '../content/traffic-signs'
@@ -299,8 +300,9 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     return
   }
   if (final.world === 'rural-tour') {
-    el('feedback-title').textContent=final.outcome==='finished' ? 'Saavuit Järvitielle' : 'Maantieajo keskeytyi'
-    el('feedback-body').textContent='Ajettu maantieosuus '+(final.distance/1000).toLocaleString('fi',{maximumFractionDigits:1})+' km.'
+    const copy=examRoadText[language]
+    el('feedback-title').textContent=final.outcome==='finished' ? copy.ruralFinish : copy.ruralStop
+    el('feedback-body').textContent=copy.ruralDriven+' '+(final.distance/1000).toLocaleString(language,{maximumFractionDigits:1})+' km.'
     el('feedback-tip').textContent=''
     source.hidden=true
     return
