@@ -5,7 +5,7 @@
     "start": 0, "onset": 142, "deadline": 264,
     "runs": [{ "ticks": 320, "gas": true }],
     "explanation": "Oikealla ensimmäinen lapsi lähti kävelemään kohti ajoradan reunaa. Kevennä kaasua ja varaudu pysähtymään ennen lasten kohdalle ajamista.",
-    "source": "Tieliikennelaki 729/2018, 29 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "29 §"
   },
   {
     "id": "koivukatu-1", "title": "Koivukadun risteys",
@@ -13,7 +13,7 @@
     "start": 0, "onset": 116, "deadline": 183,
     "runs": [{ "ticks": 69, "gas": true }, { "ticks": 46, "gas": true, "look": -1 }, { "ticks": 54, "gas": true, "look": 1 }, { "ticks": 70, "gas": true }],
     "explanation": "Kun katse kääntyi oikealle, sivukadulta lähestyi sininen auto. Ajolinjat kohtasivat tasa-arvoisessa risteyksessä. Hidasta ja anna auton ajaa ensin.",
-    "source": "Tieliikennelaki 729/2018, 24 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "24 §"
   },
   {
     "id": "metsatie-1", "title": "Metsätie yöllä",
@@ -21,7 +21,7 @@
     "start": 420, "onset": 558, "deadline": 786,
     "runs": [{ "ticks": 219, "gas": true }, { "ticks": 338, "gas": true, "highBeam": false }, { "ticks": 296, "gas": true, "highBeam": true }],
     "explanation": "Vastaantulevan auton ohitettua kaukovalot valaisivat heijastimettoman jalankulkijan oikealla pientareella. Sovita nopeus näkyvyyteen ja jätä jalankulkijalle sivutilaa.",
-    "source": "Tieliikennelaki 729/2018, 5 ja 29 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "5 ja 29 §"
   },
   {
     "id": "suojatie-ilta-1", "title": "Koivukatu iltahämärässä",
@@ -30,7 +30,7 @@
     "cue": "Merkitse hetki, jolloin oikealta lähestyvä jalankulkija astuu ajoradalle.",
     "runs": [{ "ticks": 105, "gas": true }, { "ticks": 165, "brake": true }],
     "explanation": "Jalankulkija siirtyi jalkakäytävältä suojatielle. Kuljettaja alkoi jarruttaa jo ennen tätä hetkeä. Anna esteetön kulku myös ylitykseen valmistautuvalle jalankulkijalle.",
-    "source": "Tieliikennelaki 729/2018, 27 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "27 §"
   },
   {
     "id": "suojatie-pakettiauto-1", "title": "Koivukadun kaksikaistainen lähestyminen",
@@ -39,7 +39,7 @@
     "cue": "Merkitse hetki, jolloin erotat jalankulkijan pysähtyneen pakettiauton vierestä.",
     "runs": [{ "ticks": 150, "gas": true }, { "ticks": 185, "brake": true }],
     "explanation": "Pakettiauto peitti aluksi jalankulkijan. Viereistä kaistaa lähestyvä kuljettaja pysähtyi auton rinnalle. Pysähdystä tarvitaan tässä jo pysähtyneen auton takia.",
-    "source": "Tieliikennelaki 729/2018, 27 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "27 §"
   },
   {
     "id": "lehmustie-oikea-1", "title": "Kääntyminen Lehmustielle oikealle",
@@ -48,7 +48,7 @@
     "cue": "Merkitse hetki, jolloin näet oikean sivuikkunan kautta pyöräilijän ajavan kohti risteystä.",
     "runs": [{ "ticks": 110, "gas": true, "signal": "right" }, { "ticks": 94, "brake": true }, { "ticks": 49, "brake": true, "look": 1 }, { "ticks": 82, "brake": true }],
     "explanation": "Oikealle katsottaessa pyöräilijä ajoi auton vierellä kohti liittymää ja eteni auton edelle. Oikealle kääntyvän kuljettajan on annettava hänen jatkaa risteävän tien yli.",
-    "source": "Tieliikennelaki 729/2018, 24 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "24 §"
   },
   {
     "id": "koivukatu-juokseva-lapsi", "title": "Lapsi Koivukadun suojatien reunalla",
@@ -57,7 +57,7 @@
     "cue": "Seuraa oikealla seisovaa lasta. Merkitse hetki, jolloin hän lähtee juoksemaan kohti ajorataa.",
     "runs": [{ "ticks": 148, "gas": true }, { "ticks": 170, "brake": true }],
     "explanation": "Lapsi vaihtoi paikallaan seisomisesta juoksuun. Kuljettaja jarrutti ja pysähtyi ennen suojatietä lapsen ylittäessä ajolinjan.",
-    "source": "Tieliikennelaki 729/2018, 27 ja 29 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "27 ja 29 §"
   },
   {
     "id": "koivukatu-vilkuton", "title": "Vastaantulijan ajolinja",
@@ -66,7 +66,7 @@
     "cue": "Seuraa vastaantulijan keulaa. Merkitse hetki, jolloin auto alkaa kääntyä kohti ajolinjaasi.",
     "runs": [{ "ticks": 80, "gas": true }, { "ticks": 88 }, { "ticks": 152, "brake": true }],
     "explanation": "Vastaantulijan keula kääntyi kohti Lehmustietä ilman suuntamerkkiä. Kuljettaja hidasti ja jätti tilaa käännökselle.",
-    "source": "Tieliikennelaki 729/2018, 4, 24 ja 48 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "4, 24 ja 48 §"
   },
   {
     "id":"asemakatu-ohittava-ambulanssi", "title":"Ambulanssi ohittaa Asemakadulla",
@@ -86,7 +86,7 @@
       {"ticks":44,"gas":0.16,"look":-1}, {"ticks":79,"gas":0.16}, {"ticks":1,"gas":0.16,"steer":-1}, {"ticks":30,"gas":0.16}
     ],
     "explanation":"Kuljettaja tarkisti oikean kaistan, antoi siellä ajavan edetä ja siirtyi sen taakse. Ambulanssi ohitti vasemmalta. Oikealla pysyminen jätti tilaa myös ambulanssin takaosalle.",
-    "source":"Tieliikennelaki 729/2018, 10 ja 35 §", "url":"https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "10 ja 35 §"
   },
   {
     "id":"asemakatu-vetoketju", "title":"Kahden auton väli Asemakadulla",
@@ -105,7 +105,7 @@
       {"ticks":1,"gas":0.16,"steer":1}, {"ticks":105,"gas":0.16}, {"ticks":1,"gas":0.16,"steer":-1}, {"ticks":21,"gas":0.16}
     ],
     "explanation":"Ensimmäinen auto ehti edelle. Kuljettaja tarkisti myös taaemman auton sijainnin ja sovitti ajonsa niiden väliin kaistojen yhdistyessä.",
-    "source":"Tieliikennelaki 729/2018, 20 ja 35 § sekä liite 3.5, E30", "url":"https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "20 ja 35 § sekä liite 3.5, E30"
   },
   {
     "id":"puistoympyra-tulo", "title":"Väistämisvuoro Puistoympyrässä",
@@ -114,7 +114,7 @@
     "cue":"Seuraa kiertotilassa vasemmalta saapuvaa autoa. Merkitse hetki, jolloin sen keula on suoraan oman autosi edessä.",
     "runs":[{"ticks":95,"gas":true},{"ticks":132,"brake":true},{"ticks":65,"gas":true}],
     "explanation":"Keula ehti tulokaistan kohdalle ensin, mutta auton kylki ja perä kulkivat vielä edestä. Kuljettaja antoi koko auton jatkaa ja lähti liikkeelle turvalliseen väliin.",
-    "source":"Tieliikennelaki 729/2018, 8 ja 25 § sekä liite 3.2, B5", "url":"https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "8 ja 25 § sekä liite 3.2, B5"
   },
   {
     "id": "peltotie-ohitusvali", "title": "Ohitustilan arviointi Peltotiellä",
@@ -123,7 +123,7 @@
     "cue": "Seuraa vastaantulijaa. Merkitse hetki, jolloin koko vastaantuleva auto on sivuuttanut edelläsi ajavan auton.",
     "runs": [{"ticks":64,"gas":0.175},{"ticks":30,"gas":0.175,"look":-1,"signal":"left"},{"ticks":12,"gas":0.175,"signal":"left","steer":-0.8},{"ticks":24,"gas":0.175},{"ticks":12,"gas":0.175,"steer":0.8},{"ticks":164,"gas":0.175}],
     "explanation": "Vastaantulija oli jo edellä ajavan auton ja oman auton välisellä osuudella. Kuljettaja siirtyi keskiviivan yli ja vastaantulija joutui jarruttamaan. Turvallinen ratkaisu olisi ollut pysyä edellä ajavan takana.",
-    "source": "Tieliikennelaki 729/2018, 31 ja 32 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "31 ja 32 §"
   },
   {
     "id": "peltotie-perakkaiset", "title": "Kaksi peräkkäistä vastaantulijaa",
@@ -132,7 +132,7 @@
     "cue": "Seuraa ensimmäisen auton kohtaamista. Merkitse hetki, jolloin katse palaa eteen ja näet seuraavan vastaantulijan lähestyvän samaa kaistaa.",
     "runs": [{"ticks":218,"gas":0.175},{"ticks":61,"gas":0.175,"look":-1},{"ticks":255,"gas":0.175}],
     "explanation": "Ensimmäisen auton jälkeen vastakkaista kaistaa lähestyi vielä toinen auto. Kuljettaja jäi sulkuviivan oikealle puolelle ja säilytti välin edellä ajavaan kummankin kohtaamisen ajan.",
-    "source": "Tieliikennelaki 729/2018, 20, 30 ja 32 § sekä liite 4.1, K3", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "20, 30 ja 32 § sekä liite 4.1, K3"
   },
   {
     "id": "peltotie-puhelin", "title": "Viesti kesken ajon", "scenarioId": "peltotie-phone", "version": 2, "seed": 85,
@@ -140,7 +140,7 @@
     "cue": "Seuraa näkymää tuulilasin läpi. Merkitse hetki, jolloin ilmoitus saapuneesta viestistä ilmestyy ohjaamoon.",
     "runs": [{ "ticks": 40, "gas": true }, { "ticks": 171 }, { "ticks": 1, "attention": "defer" }, { "ticks": 43 }, { "ticks": 185, "brake": true }],
     "explanation": "Kuljettaja jätti viestin odottamaan. Katse pysyi tiessä, ja edellä ajavan jarrutus näkyi suoraan tuulilasin läpi. Kuljettaja pysähtyi auton taakse.",
-    "source": "Tieliikennelaki 729/2018, 20 ja 98 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "20 ja 98 §"
   },
   {
     "id": "peltotie-kutsukortti", "title": "Matkustajan kutsukortti", "scenarioId": "peltotie-passenger", "version": 2, "seed": 85,
@@ -148,7 +148,7 @@
     "cue": "Matkustaja tarjoaa luettavaa. Merkitse hetki, jolloin kuljettaja kääntää katseensa pois tiestä lukemaan korttia.",
     "runs": [{ "ticks": 40, "gas": true }, { "ticks": 151 }, { "ticks": 1, "attention": "engage" }, { "ticks": 73 }, { "ticks": 1, "attention": "return" }, { "ticks": 6 }, { "ticks": 168, "brake": true }],
     "explanation": "Kortti vei katseen oikealle. Edellä ajava aloitti jarrutuksen kuljettajan vielä lukiessa. Pyydä matkustajaa näyttämään kortti vasta pysähdyksissä.",
-    "source": "Tieliikennelaki 729/2018, 3 ja 5 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "3 ja 5 §"
   },
   {
     "id": "peltotie-vireys", "title": "Väsymys ennen levähdysaluetta", "scenarioId": "peltotie-fatigue", "version": 2, "seed": 85,
@@ -156,7 +156,7 @@
     "cue": "Merkitse hetki, jolloin ohjaamon teksti kertoo silmäluomien painumisesta ja toistuvasta haukottelusta.",
     "runs": [{ "ticks": 250 }, { "ticks": 20, "signal": "right" }, { "ticks": 5, "steer": 1 }, { "ticks": 70 }, { "ticks": 5, "steer": -1 }, { "ticks": 50 }, { "ticks": 91, "brake": true }, { "ticks": 1, "brake": true, "selectGear": "P" }],
     "explanation": "Kuljettaja huomasi väsymyksen ennen levähdysaluetta. Hän näytti suuntamerkin, siirtyi sivuun ja pysäköi auton kokonaan pois ajoradalta.",
-    "source": "Tieliikennelaki 729/2018, 17 ja 48 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "17 ja 48 §"
   },
   {
     "id": "peltotie-jarrutus-1", "title": "Edellä ajavan jarruvalot",
@@ -165,7 +165,7 @@
     "cue": "Seuraa sinisen auton perää. Merkitse hetki, jolloin sen jarruvalot syttyvät.",
     "runs": [{ "ticks": 40, "gas": true }, { "ticks": 214 }, { "ticks": 166, "brake": true }],
     "explanation": "Edellä ajava jarrutti voimakkaasti ja pysähtyi omalle kaistalle. Kuljettaja hidasti jarruvalojen sytyttyä, ja autojen väliin jäi pysähtymistilaa.",
-    "source": "Tieliikennelaki 729/2018, 20 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "20 §"
   },
   {
     "id": "metsatie-hirvi-1", "title": "Hirvi Metsätien pientareella",
@@ -174,7 +174,7 @@
     "cue": "Seuraa oikeaa piennarta. Merkitse hetki, jolloin hirvi lähtee liikkeelle kohti ajorataa.",
     "runs": [{ "ticks": 245, "gas": true }, { "ticks": 225, "brake": true }],
     "explanation": "Hirvi lähti oikealta pientareelta tielle. Kuljettaja jarrutti ja pysähtyi ennen ylityspaikkaa. Hämärässä nopeuden tulee jättää tilaa pysähtyä näkyvällä tieosuudella.",
-    "source": "Tieliikennelaki 729/2018, 5 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "5 §"
   },
   {
     "id": "metsatie-peura", "title": "Peura ylittää Metsätien keskiviivan",
@@ -183,7 +183,7 @@
     "cue": "Seuraa vasemmalta tulevaa peuraa. Merkitse hetki, jolloin sen vartalon keskikohta saavuttaa tien keskiviivan.",
     "runs": [{ "ticks": 170, "gas": true }, { "ticks": 9 }, { "ticks": 266, "brake": true }],
     "explanation": "Peura tuli vasemmalta oman kaistan puolelle. Kuljettaja oli jo pysähtynyt ja odotti, kunnes peura pääsi pois auton edestä.",
-    "source": "Tieliikennelaki 729/2018, 5 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "5 §"
   },
   {
     "id": "metsatie-poro", "title": "Poro lähtee liikkeelle ajokaistalta",
@@ -192,7 +192,7 @@
     "cue": "Poro seisoo edessäsi omalla kaistalla. Merkitse hetki, jolloin se alkaa kävellä vasemmalle.",
     "runs": [{ "ticks": 195, "gas": true }, { "ticks": 24 }, { "ticks": 371, "brake": true }],
     "explanation": "Poro oli jo este omalla kaistalla. Kuljettaja aloitti jarrutuksen ennen poron ensimmäistä askelta ja odotti, kunnes eläin oli poistunut ajolinjalta.",
-    "source": "Tieliikennelaki 729/2018, 5 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "5 §"
   },
   {
     "id": "torikatu-pysakille", "title": "Linja 11 saapuu pysäkille",
@@ -201,7 +201,7 @@
     "cue": "Seuraa edellä ajavan bussin ajolinjaa. Merkitse hetki, jolloin bussi alkaa kääntyä oikealle pysäkkisyvennykseen.",
     "runs": [{ "ticks": 20, "gas": true }, { "ticks": 118 }, { "ticks": 22, "brake": true }, { "ticks": 200 }],
     "explanation": "Bussi näytti oikeaa vilkkua ennen kuin sen ajolinja alkoi kaartua pysäkille. Oikealle kääntyvän bussin perä vei vielä tilaa ajokaistalta. Takana ajava hidasti ja säilytti välin.",
-    "source": "Tieliikennelaki 729/2018, 20 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "20 §"
   },
   {
     "id": "torikatu-pysakilta", "title": "Linja 11 lähtee pysäkiltä",
@@ -210,7 +210,7 @@
     "cue": "Katso pysäkillä seisovan bussin takavaloja. Merkitse hetki, jolloin sen vasen vilkku syttyy ensimmäisen kerran.",
     "runs": [{ "ticks": 50, "gas": true }, { "ticks": 80 }, { "ticks": 260, "brake": true }],
     "explanation": "Vasen vilkku ilmoitti lähdöstä ennen bussin liikkeellelähtöä. Torikadun rajoitus on 40 km/h. Pysäkkiä lähestynyt kuljettaja hidasti ja antoi bussille tilaa liittyä kaistalle.",
-    "source": "Tieliikennelaki 729/2018, 25 ja 26 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "25 ja 26 §"
   },
   {
     "id": "lehmustie-kiskot", "title": "Raitiovaunu Koivukadun kohdalla",
@@ -219,7 +219,7 @@
     "cue": "Seuraa vasemmalta tulevan vaunun etupäätä. Merkitse hetki, jolloin se saapuu sinun ajokaistasi kohdalle.",
     "runs": [{ "ticks": 90, "gas": true }, { "ticks": 20 }, { "ticks": 315, "brake": true }],
     "explanation": "Kuljettaja oli jo pysähtynyt, kun vaunun keula saavutti oman kaistan. Pitkän vaunun takaosa kulki saman kohdan yli myöhemmin. Odota ennen kiskoja, kunnes reitti on vapaa.",
-    "source": "Tieliikennelaki 729/2018, 11 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "11 §"
   },
   {
     "id": "ratatie-oikealta", "title": "Katse radan suuntaan Ratatiellä",
@@ -228,7 +228,7 @@
     "cue": "Kuljettaja tarkistaa ensin vasemman suunnan. Merkitse hetki, jolloin oikealle kääntyvä katse tuo lähestyvän junan näkyviin.",
     "runs": [{ "ticks": 400, "gas": true }, { "ticks": 85, "gas": true, "look": -1 }, { "ticks": 20, "gas": true, "look": 1 }, { "ticks": 40, "brake": true, "look": 1 }, { "ticks": 160, "brake": true }],
     "explanation": "Vasen radan suunta oli vapaa. Oikealta lähestyi juna. Kuljettaja jarrutti ja pysähtyi ennen tasoristeystä.",
-    "source": "Tieliikennelaki 729/2018, 11 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "11 §"
   },
   {
     "id": "ratatie-vaunut", "title": "Junan vaunut Ratatien kohdalla",
@@ -237,7 +237,7 @@
     "cue": "Seuraa vasemmalta tulevaa junaa. Merkitse hetki, jolloin keula ohittaa ajoradan oikean reunan mutta vaunut peittävät vielä ylityskohdan.",
     "runs": [{ "ticks": 479, "gas": true }, { "ticks": 401, "brake": true }],
     "explanation": "Keula oli jo tien oikealla puolella, kun vaunut kulkivat edelleen ajoradan poikki. Kuljettaja odotti myös viimeisen vaunun ohi. Tarkista molemmat suunnat uudelleen ennen ylitystä.",
-    "source": "Tieliikennelaki 729/2018, 11 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "11 §"
   },
   {
     "id": "koivukatu-ambulanssi", "title": "Ambulanssi Lehmustiellä",
@@ -246,7 +246,7 @@
     "cue": "Katso vasemmalta lähestyvää ambulanssia. Merkitse hetki, jolloin sen keula ylittää Koivukadun keskiviivan jatkeen ja tulee sinun kaistasi kohdalle.",
     "runs": [{ "ticks": 88, "gas": true }, { "ticks": 12 }, { "ticks": 260, "brake": true }],
     "explanation": "Kuljettaja ehti pysähtyä ennen risteystä. Ambulanssin keula tuli ensin oman kaistan kohdalle. Kuljettaja jätti risteyksen vapaaksi myös ambulanssin perälle.",
-    "source": "Tieliikennelaki 729/2018, 10 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "10 §"
   },
   {
     "id": "koivukatu-keltainen", "title": "Valonvaihdos Koivukadulla",
@@ -255,7 +255,7 @@
     "cue": "Seuraa ajosuuntasi opastinta. Merkitse hetki, jolloin vihreä sammuu ja keltainen syttyy.",
     "runs": [{ "ticks": 47, "gas": true }, { "ticks": 138 }, { "ticks": 150, "brake": true }],
     "explanation": "Valo vaihtui keltaiseksi auton lähestyessä viivaa. Pysähtymiseen oli riittävästi tilaa. Kuljettaja jarrutti ja jäi viivan taakse odottamaan.",
-    "source": "Tieliikennelaki 729/2018, 74 § ja liite 2, kohta 3", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "74 § ja liite 2, kohta 3"
   },
   {
     "id": "pihlajakatu-kavennus", "title": "Vastaantulija Pihlajakadun kavennuksessa",
@@ -264,7 +264,7 @@
     "cue": "Seuraa sinistä vastaantulijaa. Merkitse hetki, jolloin sen keula tulee lähimmän punaisen auton takapuskurin tasalle.",
     "runs": [{ "ticks": 142 }, { "ticks": 393, "brake": true }],
     "explanation": "Sinisen auton keula tuli autorivin päähän, mutta auto oli yhä kuljettajan edessä. Kuljettaja odotti punaisen auton takana ja jätti vastaantulijalle tilaa ajaa kokonaan ohi.",
-    "source": "Tieliikennelaki 729/2018, 30 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "30 §"
   },
   {
     "id": "siltatie-ajolupa", "title": "Ajovuoro Siltatien työmaalla",
@@ -273,7 +273,7 @@
     "cue": "Seuraa liikenteenohjaajaa oikealla. Merkitse hetki, jolloin hän siirtyy sivuun, kääntää pysäytysmerkin pois ja antaa kädellä ajoluvan.",
     "runs": [{ "ticks": 440, "gas": 0.09 }, { "ticks": 610, "brake": true }],
     "explanation": "Vastaantulija ehti ohittaa ohjaajan ennen ajolupaa. Kuljettaja odotti pysäytysmerkin edessä. Ajoluvan saatuaan hän voi tarkistaa avoimen kaistan ja valmistautua työalueen sivuuttamiseen.",
-    "source": "Tieliikennelaki 729/2018, 8 ja 65 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "8 ja 65 §"
   },
   {
     "id": "koivukatu-sohjoreuna", "title": "Jalankulkija astuu suojatielle kevätsohjossa",
@@ -282,7 +282,7 @@
     "cue": "Seuraa jalankulkijaa oikealla. Merkitse hetki, jolloin hän siirtyy jalkakäytävältä suojatielle.",
     "runs": [{"ticks":73,"gas":true},{"ticks":247,"brake":true}],
     "explanation": "Jalankulkija astui oikealta suojatielle. Kuljettaja oli aloittanut jarrutuksen jo märällä asfaltilla ennen sohjoa. Auto pysähtyi ja jalankulkija sai jatkaa.",
-    "source": "Tieliikennelaki 729/2018, 5 ja 27 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "5 ja 27 §"
   },
   {
     "id": "koivukatu-lehtijarrutus", "title": "Jalankulkija ajolinjalla syyshämärässä",
@@ -291,7 +291,7 @@
     "cue": "Seuraa jalankulkijaa suojatiellä. Merkitse hetki, jolloin hän tulee auton kulkureitille keulan oikean reunan kohdalle.",
     "runs": [{"ticks":138,"gas":true},{"ticks":101,"brake":true}],
     "explanation": "Jalankulkija oli jo suojatiellä kuljettajan aloittaessa jarrutuksen märillä lehdillä. Nopeutta jäi vielä, kun jalankulkija ehti auton eteen. Ajo päättyi osumaan.",
-    "source": "Tieliikennelaki 729/2018, 5 ja 27 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "5 ja 27 §"
   },
   {
     "id": "pihlajapiha-askel", "title": "Ensimmäinen askel Pihlajapihalla",
@@ -300,7 +300,7 @@
     "cue": "Seuraa oikealla seisovaa jalankulkijaa. Merkitse hetki, jolloin hän lähtee kävelemään kadun poikki.",
     "runs": [{"ticks":130},{"ticks":22,"brake":true},{"ticks":81,"gas":0.4},{"ticks":927,"gas":0.174}],
     "explanation": "Jalankulkija lähti oikealta jo ennen kuin hän oli auton ajolinjalla. Kuljettaja oli hidastanut ennen pihakatua ja jätti ylitykselle tilaa.",
-    "source": "Tieliikennelaki 729/2018, 43 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "43 §"
   },
   {
     "id": "kauppakuja-ajolinja", "title": "Liian nopea lähestyminen Kauppakujalla",
@@ -309,7 +309,7 @@
     "cue": "Jalankulkija kävelee oikealta vasemmalle. Merkitse hetki, jolloin hän tulee suoraan auton kulkureitille, keulan oikean reunan kohdalle.",
     "runs": [{"ticks":491,"gas":0.174}],
     "explanation": "Auto kulki alle 20 km/h, mutta jalankulkija joutui sen ajolinjalle eikä kuljettaja hidastanut. Ajo päättyi osumaan. Sovita vauhti jalankulkuun jo ennen kuin reitit kohtaavat.",
-    "source": "Tieliikennelaki 729/2018, 44 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "44 §"
   },
   {
     "id": "pyorakuja-pollarit", "title": "Pyöräilijä hidastaa pollarien luona",
@@ -318,7 +318,7 @@
     "cue": "Seuraa edellä ajavaa pyöräilijää. Merkitse hetki, jolloin hän saapuu pollarien kohdalle ja alkaa hidastaa.",
     "runs": [{"ticks":300},{"ticks":300,"gas":0.174},{"ticks":225}],
     "explanation": "Pyöräilijä hidasti pollarien kohdalla. Kuljettajalla oli tilaa keventää kaasua ja jatkaa pyöräilijän takana.",
-    "source": "Tieliikennelaki 729/2018, 20 ja 45 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "20 ja 45 §"
   },
   {
     "id": "harjuntie-lahikaista", "title": "Maantien lähikaista oikealle käännyttäessä",
@@ -345,7 +345,7 @@
       {"ticks":60,"gas":true}
     ],
     "explanation": "Kuljettaja antoi lähikaistalla ajavan ohittaa liittymän. Hän tarkisti myös toisen suunnan ja kääntyi vapaaseen väliin auton taakse.",
-    "source": "Tieliikennelaki 729/2018, liite 3.2, B5", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "liite 3.2, B5"
   },
   {
     "id": "harjuntie-kauempi-kaista", "title": "Kauemman kaistan liikenne vasemmalle käännyttäessä",
@@ -366,7 +366,7 @@
       {"ticks":47,"gas":0.174,"steer":-1,"check":"shoulder-right"}
     ],
     "explanation": "Lähikaista ehti vapautua. Kuljettaja jatkoi kuitenkin vasemmalle niin pieneen väliin, että oikealta tullut auto joutui jarruttamaan ja autot osuivat yhteen. Arvioi myös kaista, jolle käännyt.",
-    "source": "Tieliikennelaki 729/2018, liite 3.2, B5", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "liite 3.2, B5"
   },
   {
     "id": "koivukatu-taskusta", "title": "Takaa tuleva auto pysäköintitaskun kohdalla",
@@ -387,7 +387,7 @@
       {"ticks":23,"gas":true}
     ],
     "explanation": "Auto näkyi takaviistossa jo ennen liikkeellelähtöä. Se saavutti taskusta lähtevää autoa ja joutui jarruttamaan. Autot osuivat yhteen. Kuljettaja olisi voinut odottaa taskussa sen ohitusta.",
-    "source": "Tieliikennelaki 729/2018, 35 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "35 §"
   },
   {
     "id": "rata-pyora-ovella", "title": "Pyöräilijä kuljettajan oven vieressä",
@@ -407,7 +407,7 @@
       {"ticks":1,"cabin":"leave-vehicle"}
     ],
     "explanation": "Pyöräilijä tarvitsi tilaa koko ohituksen ajan. Kuljettaja piti oven kiinni ja avasi sen vasta pyöräilijän ohitettua. Pysäköidyn auton ovi voi ulottua suoraan ohittajan reitille.",
-    "source": "Tieliikennelaki 729/2018, 41 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "41 §"
   },
   {
     "id": "rantavayla-rinnalla", "title": "Ohittava auto liittymiskaistan vieressä",
@@ -432,7 +432,7 @@
       {"ticks":101,"gas":true}
     ],
     "explanation": "Moottoritiellä ajava ohitti ensin. Kuljettaja antoi sen edetä, sovitti nopeutensa, tarkisti välin uudelleen ja liittyi ohittaneen auton taakse.",
-    "source": "Tieliikennelaki 729/2018, 35 ja 59 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "35 ja 59 §"
   },
   {
     "id": "rantavayla-sulkeutuva-vali", "title": "Nopeasti sulkeutuva liittymisväli",
@@ -449,7 +449,7 @@
       {"ticks":36,"steer":-1}
     ],
     "explanation": "Vasemman kaistanvaihdon alkaessa takaa tuleva saavutti liittyjää nopeasti. Suuntamerkistä huolimatta väli ei riittänyt. Moottoritiellä ajava jarrutti ja autot osuivat toisiinsa.",
-    "source": "Tieliikennelaki 729/2018, 35 ja 59 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "35 ja 59 §"
   },
   {
     "id": "lehmustie-vasen-1", "title": "Kääntyminen Lehmustielle vasemmalle",
@@ -458,7 +458,7 @@
     "cue": "Seuraa ensimmäistä vastaantulijaa. Merkitse hetki, jolloin katse palaa eteen ja näet seuraavan lähestyvän auton.",
     "runs": [{ "ticks": 120, "gas": true, "signal": "left" }, { "ticks": 120, "brake": true }, { "ticks": 61, "brake": true, "look": -1 }, { "ticks": 179, "brake": true }],
     "explanation": "Ensimmäisen auton jälkeen vastakkaista kaistaa lähestyi vielä toinen auto. Arvioi myös sen etäisyys ja nopeus ennen vasemmalle kääntymistä.",
-    "source": "Tieliikennelaki 729/2018, 24 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "24 §"
   },
   {
     "id": "koivukatu-lumivallin-ohi", "title": "Uusi havainto lumivallin ohi",
@@ -467,7 +467,7 @@
     "runs": [{"ticks":180},{"ticks":83,"look":-1},{"ticks":87},{"ticks":10,"brake":true},{"ticks":68,"brake":true,"look":-1},{"ticks":114,"brake":true}],
     "cue": "Merkitse hetki, jolloin kuljettaja tarkistaa vasemman sivukadun uudelleen ja näkee lähestyvän auton lumivallin ohi.",
     "explanation": "Ensimmäisen katseen aikana valli peitti vasemman sivukadun. Lähempänä risteystä kuljettaja katsoi uudelleen vasemmalle. Sininen auto lähestyi risteystä, ja kuljettaja jäi odottamaan sen ohitusta.",
-    "source": "Tieliikennelaki 729/2018, 25 § ja liite 3.2, B5", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "25 § ja liite 3.2, B5"
   },
   {
     "id": "koivukatu-stopin-jalkeen", "title": "Risteävä auto STOP-pysähdyksen jälkeen",
@@ -476,7 +476,7 @@
     "runs": [{"ticks":345},{"ticks":34,"brake":true},{"ticks":90,"brake":true,"look":1},{"ticks":132,"brake":true}],
     "cue": "Merkitse hetki, jolloin oikealta tulevan auton keula saapuu pysähtyneen auton ajolinjalle.",
     "explanation": "Kuljettaja pysähtyi viivan kohdalle. Vasemmalta tullut auto ohitti risteyksen, mutta oikealta lähestyi toinen auto. Se kulki pysähtyneen auton edestä. Myös sen kulku piti turvata.",
-    "source": "Tieliikennelaki 729/2018, liite 3.2, B6", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "liite 3.2, B6"
   },
   {
     "id": "koivukatu-huuruinen-lahto", "title": "Liikkeelle huuruisin lasein",
@@ -485,7 +485,7 @@
     "cue": "Merkitse hetki, jolloin nopeusmittari näyttää ensimmäisen kerran liikettä, vaikka lasit ovat yhä huurussa.",
     "runs": [{"ticks":40},{"ticks":40,"demister":true},{"ticks":57,"gas":true},{"ticks":195,"brake":true}],
     "explanation": "Puhallus oli jo päällä, mutta lasit peittivät yhä näkyvyyttä auton lähtiessä liikkeelle. Kuljettaja pysäytti auton ja antoi puhalluksen jatkua paikallaan.",
-    "source": "Tieliikennelaki 729/2018, 5 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "5 §"
   },
   {
     "id": "koivukatu-sumu-ajolinjalla", "title": "Jalankulkija ajolinjalla sumussa",
@@ -494,7 +494,7 @@
     "cue": "Seuraa suojatietä sumun läpi. Merkitse hetki, jolloin oikealta kävelevä jalankulkija tulee auton ajolinjalle.",
     "runs": [{"ticks":75,"gas":true},{"ticks":90,"gas":true,"frontFog":true},{"ticks":64,"brake":true}],
     "explanation": "Jalankulkija jatkoi suojatiellä auton eteen. Etusumuvalot valaisivat tien lähialuetta. Jarrutus alkoi niin myöhään, että auto osui jalankulkijaan.",
-    "source": "Tieliikennelaki 729/2018, 5 ja 27 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "5 ja 27 §"
   },
   {
     "id": "koivukatu-vastavalo-keskiviiva", "title": "Suojatien ylitys vastavalossa",
@@ -503,7 +503,7 @@
     "cue": "Seuraa jalankulkijaa vastavalossa. Merkitse hetki, jolloin hän siirtyy ajoradan keskeltä vastaantulevien puolelle.",
     "runs": [{"ticks":130,"gas":true},{"ticks":220,"brake":true},{"ticks":75,"gas":true}],
     "explanation": "Kuljettaja pysähtyi ennen suojatietä ja seurasi kävelijän ylitystä. Jalankulkija ehti keskikohdan yli ennen kuin auto lähti uudelleen liikkeelle.",
-    "source": "Tieliikennelaki 729/2018, 27 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "27 §"
   },
   {
     "id": "asemakatu-oikealta-ohi",
@@ -547,8 +547,7 @@
       {"ticks":3,"gas":true}
     ],
     "explanation": "Oikean kaistan auto eteni ensin katveeseen ja sitten edelle. Kuljettaja antoi välin kasvaa ennen sivusiirtymää. Pelkkä perän sivuutus ei vielä takaa riittävää väliä.",
-    "source": "Tieliikennelaki 729/2018, 35 §",
-    "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "35 §"
   },
   {
     "id": "asemanaukio-ulkokaistan-auto",
@@ -570,8 +569,7 @@
       {"ticks":118,"gas":0.18,"steer":0.23}
     ],
     "explanation": "Kuljettaja näki auton oikealla, mutta siirtyi ulospäin liian pieneen väliin. Ulkokaistalla ajava joutui jarruttamaan ja autot osuivat yhteen. Sisäkaistalta vaihtava vastaa sivusiirtymän turvallisuudesta.",
-    "source": "Tieliikennelaki 729/2018, 35 §",
-    "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "35 §"
   },
   {
     "id": "soratie-uran-lahestyminen",
@@ -589,8 +587,7 @@
       {"ticks":215,"gas":0.25}
     ],
     "explanation": "Kuljettaja hidasti ennen kuin oikea eturengas osui uraan. Tässä harjoituksessa tavoitevauhti on enintään 20 km/h. Sovita vauhti tien kuntoon, jotta auto pysyy hallinnassa.",
-    "source": "Tieliikennelaki 729/2018, 5 §",
-    "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "5 §"
   },
   {
     "id": "koivukatu-sateessa-vasemmalta",
@@ -612,7 +609,6 @@
       {"ticks":51,"brake":true}
     ],
     "explanation": "Pyyhkimet olivat päällä ja kuljettaja havaitsi auton vasemmalla. Myöhäinen hidastus ei riittänyt antamaan sille tietä. Risteävä auto joutui jarruttamaan ennen törmäystä.",
-    "source": "Tieliikennelaki 729/2018, 25 § ja liite 3.2, B5",
-    "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+    "section": "25 § ja liite 3.2, B5"
   }
 ]

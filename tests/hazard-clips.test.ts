@@ -1,5 +1,7 @@
 import { beforeAll,describe,expect,it } from 'vitest'
 import { clipFrames,clipResult,hazardClips } from '../src/learning/hazard-clips'
+import { hazardClipTranslations } from '../src/content/hazard-clip-text'
+import { sectionLabel } from '../src/content/law-reviews'
 import { viewObscured } from '../src/sim/condensation'
 import { pedestrianRadius, prepareCollisions } from '../src/sim/collisions'
 import { railway, trainBody, trainPhase } from '../src/sim/railway'
@@ -28,6 +30,24 @@ function cueFrames(id: string) {
 }
 
 describe('timed hazard recognition',() => {
+  it('covers the catalog in Swedish and English with the same cues and legal references',()=>{
+    expect(Object.keys(hazardClipTranslations).sort()).toEqual(hazardClips.map(clip=>clip.id).sort())
+    for(const clip of hazardClips){
+      for(const language of ['sv','en'] as const){
+        const copy=hazardClipTranslations[clip.id]![language]
+        expect(copy.title.trim()).not.toBe('')
+        expect(copy.explanation.trim()).not.toBe('')
+        expect(copy.title).not.toBe(clip.title)
+        expect(copy.explanation).not.toBe(clip.explanation)
+        expect(Boolean(copy.cue?.trim())).toBe(Boolean(clip.cue))
+        if(clip.cue) expect(copy.cue).not.toBe(clip.cue)
+        const citation=sectionLabel(clip.section,language)
+        expect(citation.match(/\d+(?:\.\d+)*/g)).toEqual(clip.section.match(/\d+(?:\.\d+)*/g))
+        expect(citation).not.toMatch(/\b(ja|liite|kohta|sekä)\b/i)
+        if(language==='en') expect(citation).not.toContain('§')
+      }
+    }
+  })
   it('marks the passing car clearing the front before the driver moves into its lane',()=>{
     const {before,at,end}=cueFrames('asemakatu-oikealta-ohi')
     if(before.world!=='lane-change' || at.world!=='lane-change' || end.world!=='lane-change') throw Error('Expected two lanes')
