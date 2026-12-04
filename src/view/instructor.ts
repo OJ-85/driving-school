@@ -7,6 +7,13 @@ import voice from '../content/instructor-voice.json'
 import { HZ } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
 
+const riskOpenings: Partial<Record<InstructorCue, Record<'sv' | 'en', string>>> = {
+  'lesson-17': { sv:'Anpassa farten till det hala underlaget innan du väjer eller kör in i en kurva.', en:'Adjust your speed for the slippery surface before swerving or entering a bend.' },
+  'lesson-18': { sv:'Håll uppsikt över sikten och blända av i god tid.', en:'Watch how far you can see and dip your headlights in good time.' },
+  'lesson-19': { sv:'Sakta in innan sikten skyms och kontrollera området bakom sikthindret.', en:'Slow down before the obstruction and check the area hidden behind it.' },
+  'lesson-20': { sv:'Jämför hur starthastigheten och vägytan påverkar stoppsträckan.', en:'Compare how starting speed and road surface affect stopping distance.' },
+}
+
 export function createInstructor() {
   const panel = document.getElementById('instructor-remark')!
   const select = document.getElementById('instructor-level') as HTMLSelectElement
@@ -53,9 +60,10 @@ export function createInstructor() {
     panel.lang = 'fi'
     if (language !== 'fi' && opening) {
       const lesson = lessons.find(entry => entry.number === lessonNumber)
-      if (lesson) {
-        tip = lessonOverview(lesson, language).goal
-        heading = (language === 'sv' ? 'Lärare · Lektion ' : 'Instructor · Lesson ') + lesson.number
+      const translated = riskOpenings[opening]?.[language] ?? (lesson && lessonOverview(lesson, language).goal)
+      if (translated) {
+        tip = translated
+        heading = (language === 'sv' ? 'Lärare · Lektion ' : 'Instructor · Lesson ') + lessonNumber
         panel.lang = language
       }
     } else if (language !== 'fi' && cue === 'course-reverse') {

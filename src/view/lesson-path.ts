@@ -154,9 +154,12 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
       if (mode === 'drive') {
         el('stage').lang = language
         el('stage').textContent = lessonLabel + ' · ' + taskLabel
-        if (current.number <= 4) {
-          el('title').textContent = lessonArea(current, language)
-          el('title').lang = el('description').lang = language
+        if (current.number <= 4 || current.number >= 17) {
+          el('description').lang = language
+          if (task.id.startsWith('course-')) {
+            el('title').textContent = lessonArea({area: 'Harjoitusrata'}, language)
+            el('title').lang = language
+          }
         }
         primary.textContent = copy.pause
       } else if (mode === 'paused') primary.textContent = copy.resume
