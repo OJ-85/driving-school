@@ -1,5 +1,5 @@
 import { describe,expect,it } from 'vitest'
-import { theoryBank } from '../src/content/theory'
+import { theoryBank, theoryCitation } from '../src/content/theory'
 import { theoryPictureUrl } from '../src/content/theory-pictures'
 import { stoppingDistances, stoppingDistanceSource } from '../src/content/braking-surfaces'
 import { hazardClips } from '../src/learning/hazard-clips'
@@ -23,6 +23,11 @@ describe('mixed theory practice',() => {
       if (q.kind === 'picture') expect(theoryPictureUrl(q.id),q.id).toBeTruthy()
       else expect(hazardClips.find(entry => entry.id === q.scene.clip)).toBeDefined()
     }
+  })
+  it('cites the applicable act and section for vehicle condition and belt use',() => {
+    const citation = (id:string) => theoryCitation(theoryBank.find(question => question.id === id)!)
+    expect(citation('lahto-lainattu')).toEqual({title:'Ajoneuvolaki 82/2021, 12 §',url:'https://www.finlex.fi/fi/lainsaadanto/2021/82'})
+    expect(citation('lahto-vyo')).toEqual({title:'Tieliikennelaki 729/2018, 90 §',url:'https://www.finlex.fi/fi/lainsaadanto/2018/729'})
   })
   it('agrees with the braking exercise on the quoted reaction, snow and wet distances',() => {
     const at50 = stoppingDistances(50)

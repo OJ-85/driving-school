@@ -1,4 +1,4 @@
-import { kindNames, theoryBank, theoryLaw, type TheoryQuestion } from '../content/theory'
+import { kindNames, theoryBank, theoryCitation, type TheoryQuestion } from '../content/theory'
 import { theoryPictureUrl } from '../content/theory-pictures'
 import { clipFrames, hazardClips } from '../learning/hazard-clips'
 import { createTheoryExam } from './theory-exam'
@@ -171,8 +171,9 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     el('theory-verdict').textContent = (correct ? 'Oikein. ' : 'Oikea vastaus on: ') + answers(question)[question.correct]
     el('theory-reason').textContent = question.explanation
     const law = el('theory-law') as HTMLAnchorElement
-    law.href = theoryLaw
-    law.textContent = 'Tieliikennelaki 729/2018, ' + question.section
+    const citation = theoryCitation(question)
+    law.href = citation.url
+    law.textContent = citation.title
     const reading = el('theory-reading')
     reading.hidden = !question.reading
     if (question.reading) {
