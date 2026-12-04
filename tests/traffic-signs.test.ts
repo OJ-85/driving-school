@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { signGroups, signNames, signUrl, speedSigns, type SignId } from '../src/content/traffic-signs'
 
 it('resolves every named sign in its traffic-sign group and includes every bundled picture', () => {
-  const sources = Object.keys(import.meta.glob('../src/art/signs/*.svg')).map(path => path.split('/').pop()!.slice(0,-4))
+  const sources = Object.keys(import.meta.glob('../src/art/signs/*.{svg,webp}')).map(path => path.split('/').pop()!.replace(/\.[^.]+$/, ''))
   const ids = Object.keys(signNames) as SignId[]
   expect(ids.sort()).toEqual(sources.sort())
   for (const id of ids) {
