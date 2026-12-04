@@ -91,9 +91,9 @@ async root => {
     await advance(1)
     assert(await page.locator('#clip-seek').inputValue() === '138' && await page.locator('#beam').textContent() === 'Kaukovalot','Trimmed night cue')
     const newClips = [
-      ['puistoympyra-tulo',160-65], ['peltotie-ohitusvali',121-10], ['peltotie-perakkaiset',280-147],
+      ['asemakatu-vetoketju',276-20], ['puistoympyra-tulo',160-65], ['peltotie-ohitusvali',121-10], ['peltotie-perakkaiset',280-147],
       ['peltotie-puhelin',150-60], ['peltotie-kutsukortti',192-100], ['peltotie-vireys',90-8],
-      ['koivukatu-ambulanssi',221-80],
+      ['koivukatu-ambulanssi',221-80], ['asemakatu-ohittava-ambulanssi',516-18],
       ['metsatie-peura',287-168], ['metsatie-poro',284-170],
       ['koivukatu-keltainen',120-10], ['pihlajakatu-kavennus',340-180], ['siltatie-ajolupa',894-745],
       ['ratatie-oikealta',486-405], ['ratatie-vaunut',624-515],
@@ -103,11 +103,13 @@ async root => {
     ]
     for (const [id,onset] of newClips) {
       await page.locator('#clip-select').selectOption(id)
+      const sirenClip = id === 'koivukatu-ambulanssi' || id === 'asemakatu-ohittava-ambulanssi'
+      const initialEvents = sirenClip ? await page.evaluate(() => window.sirenEvents.length) : 0
       await start()
-      if (id === 'koivukatu-ambulanssi') {
+      if (sirenClip) {
         await advance(1)
         await click('clip-pause')
-        assert(await page.evaluate(() => window.sirenEvents.join()) === 'start,stop','Siren did not follow clip pause')
+        assert(await page.evaluate(offset => window.sirenEvents.slice(offset).join(),initialEvents) === 'start,stop','Siren did not follow clip pause')
         await click('clip-pause')
       }
       assert((await page.locator('#clip-instructions').textContent()).toLowerCase().includes('merkitse hetki'),'Missing targeted cue')
@@ -117,8 +119,8 @@ async root => {
       assert(await result() === 'Havaitsit vaaran ajoissa','Incorrect observation window: '+id)
       await click('clip-cue')
       assert(Number(await page.locator('#clip-seek').inputValue()) === onset,'Wrong cue for '+id)
-      if (id === 'koivukatu-ambulanssi') {
-        assert(await page.evaluate(() => window.sirenEvents.join()) === 'start,stop,start,stop','Siren did not stop at clip end')
+      if (sirenClip) {
+        assert(await page.evaluate(offset => window.sirenEvents.slice(offset).join(),initialEvents) === 'start,stop,start,stop','Siren did not stop at clip end')
       }
       const attentionCue = {'peltotie-puhelin':'Puhelimeen saapui viesti','peltotie-kutsukortti':'Kutsu kesäjuhliin','peltotie-vireys':'Silmäluomet painuvat'}[id]
       if (attentionCue) {

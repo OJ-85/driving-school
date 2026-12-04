@@ -170,6 +170,15 @@ async root => {
         ['kuva-metsatie-poro-tiella','metsatie-poro',260-170], ['kuva-metsatie-poro-vastakaista','metsatie-poro',515-170],
       ]],
       ['railway', [['kuva-ratatie-vaunut','ratatie-vaunut',670-515]]],
+      ['urban-hazards', [
+        ['kuva-asemakatu-auto-rinnalla','asemakatu-ohittava-ambulanssi',62-18],
+        ['kuva-asemakatu-oikea-tila','asemakatu-ohittava-ambulanssi',225-18],
+        ['kuva-asemakatu-ambulanssi-rinnalla','asemakatu-ohittava-ambulanssi',526-18],
+        ['kuva-asemakatu-ambulanssi-edella','asemakatu-ohittava-ambulanssi',648-18],
+        ['kuva-asemakatu-yhdistyminen','asemakatu-vetoketju',54-20],
+        ['kuva-asemakatu-taaempi','asemakatu-vetoketju',288-20],
+        ['kuva-asemakatu-jonovali','asemakatu-vetoketju',600-20],
+      ]],
       ['roundabout', [
         ['kuva-puistoympyra-tulo','puistoympyra-tulo',91-65],
         ['kuva-puistoympyra-rinnalla','puistoympyra-tulo',176-65],
@@ -218,6 +227,9 @@ async root => {
     for (const [id,clipId,frame] of originals) {
       await page.locator('#clip-select').selectOption(clipId)
       await page.waitForFunction(() => !document.getElementById('clip-start').disabled,null,{polling:25})
+      if (await page.locator('#clip-start').innerText() !== 'Käynnistä klippi') throw Error('Clip unavailable: '+clipId)
+      const last = Number(await page.locator('#clip-seek').getAttribute('max'))
+      if (frame < 0 || frame > last) throw Error('Missing capture frame: '+id)
       await page.locator('#clip-start').evaluate(node => node.click())
       await page.locator('#clip-seek').evaluate(node => window.advanceCapture(Number(node.max)+1))
       await page.locator('#clip-seek').evaluate((node,frame) => {

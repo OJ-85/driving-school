@@ -5,6 +5,41 @@ export const theoryPictureUrl = (id: string) => files['../art/theory/'+id+'.webp
 
 export const roadPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   {
+    id:'kuva-asemakatu-auto-rinnalla',kind:'picture',scene:{scenarioId:'koivula-emergency-behind',description:'Takapeili on korostettu. Sinisen auton kylkeä näkyy tuulilasin oikeassa alakulmassa aivan oman auton vieressä.'},
+    prompt:'Voitko siirtyä heti oikealle antamaan tilaa takaa tulevalle ambulanssille, kun sininen auto näkyy tässä kohdassa?',correct:1,
+    explanation:'Sininen auto on vielä vieressäsi. Anna sille tilaa edetä ja tarkista vapaa väli ennen kuin ohjaat oikealle.',section:'10 ja 35 §',
+  },
+  {
+    id:'kuva-asemakatu-oikea-tila',kind:'picture',scene:{scenarioId:'koivula-emergency-behind',description:'Oikea vilkku palaa. Sinisen auton perä näkyy edessä oikealla ja katkoviiva erottaa sen kaistan kuljettajan kaistasta.'},
+    prompt:'Pitääkö siniseen autoon säilyttää turvaväli myös silloin, kun siirryt sen taakse väistääksesi ambulanssia?',correct:0,
+    explanation:'Siirry vasta sellaiseen väliin, että voit seurata edellä ajavan liikkeitä ja tarvittaessa jarruttaa turvallisesti.',section:'10, 20 ja 35 §',
+  },
+  {
+    id:'kuva-asemakatu-ambulanssi-rinnalla',kind:'picture',scene:{scenarioId:'koivula-emergency-behind',description:'Vasemman sivuikkunan täyttää keltainen ambulanssi, jonka kyljessä lukee ENSIHOITO. Ambulanssin takapyörä näkyy sivulla.'},
+    prompt:'Onko koko ambulanssi jo ohittanut oman autosi?',correct:1,
+    explanation:'Kun näet kyljen vierelläsi, ajoneuvot ovat edelleen rinnakkain. Säilytä vakaa ajolinja ja anna ambulanssin peränkin edetä.',section:'10 §',
+  },
+  {
+    id:'kuva-asemakatu-ambulanssi-edella',kind:'picture',scene:{scenarioId:'koivula-emergency-behind',description:'Vasemman kaistan kohdalla näkyy ambulanssin keltainen takaosa. Omalla kaistalla edessä oikealla kulkee sininen auto.'},
+    prompt:'Saako ambulanssin perään vaihtava henkilöauto käyttää ambulanssin hälytysajoa perusteena sivuuttaa muun liikenteen väistämisvelvollisuudet?',correct:1,
+    explanation:'Ambulanssille annettu esteetön kulku koskee tässä tilanteessa ambulanssia. Sitä seuraava tavallinen auto vastaa omasta kaistanvaihdostaan ja noudattaa liikennesääntöjä.',section:'10 ja 35 §',
+  },
+  {
+    id:'kuva-asemakatu-yhdistyminen',kind:'picture',scene:{scenarioId:'koivula-zipper',description:'Oikealla on kaksi sinistä merkkiä. Lähimmässä kaksi punaista haaraa yhtyy yhdeksi nuoleksi. Sinistä autoa näkyy vasemmalla vieressä ja punainen auto peilissä.'},
+    prompt:'Kertooko lähin merkki, että molemmilta kaistoilta siirrytään jatkuvalle kaistalle vuorotellen?',correct:0,
+    explanation:'E30 osoittaa kahden ajokaistan yhdistymisen. Seuraa viereisen jonon järjestystä ja sovita nopeutesi turvalliseen väliin.',section:'liite 3.5, E30',
+  },
+  {
+    id:'kuva-asemakatu-taaempi',kind:'picture',scene:{scenarioId:'koivula-zipper',description:'Kuljettaja katsoo vasemman olan yli. Punaisen auton keula näkyy vasemmalla takaviistossa. Mittariston vasen vilkku on päällä.'},
+    prompt:'Antaako palava vilkku yksin varmuuden siitä, että kuvassa näkyvän punaisen auton eteen mahtuu?',correct:1,
+    explanation:'Vilkku kertoo aikomuksesta. Arvioi myös taaemman auton etäisyys ja lähestymisnopeus, jotta se voi jatkaa turvallisesti.',section:'35 ja 48 §',
+  },
+  {
+    id:'kuva-asemakatu-jonovali',kind:'picture',scene:{scenarioId:'koivula-zipper',description:'Sininen auto ajaa edessä ja punainen näkyy takapeilissä. Tien kapealla osuudella molemmilla reunoilla on reunapaalut.'},
+    prompt:'Onko kuvan järjestys yhdenmukainen sen kanssa, että kuljettaja on liittynyt vetoketjussa sinisen auton jälkeen ja ennen punaista?',correct:0,
+    explanation:'Sininen näkyy nyt tuulilasin ja punainen peilin kautta. Säilytä väli eteen myös sen jälkeen, kun jonot ovat yhdistyneet.',section:'20 § ja liite 3.5, E30',
+  },
+  {
     id:'kuva-puistoympyra-tulo',kind:'picture',scene:{scenarioId:'koivula-roundabout-third',description:'Ennen kiertotilaa oikealla on kärkikolmio ja sen alla sininen pyöreä merkki, jossa on valkoisia kiertäviä nuolia. Sininen auto lähestyy vasemmalta.'},
     prompt:'Osoittaako kärkikolmion alla oleva sininen merkki pakollisen kiertosuunnan?',correct:0,
     explanation:'D2 määrää kiertosuunnan. Sen yläpuolella oleva B5 osoittaa tulosuunnan väistämisvelvollisuuden.',section:'8 § sekä liitteet 3.2 ja 3.4, B5 ja D2',

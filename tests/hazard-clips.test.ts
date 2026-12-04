@@ -23,6 +23,29 @@ function cueFrames(id: string) {
 }
 
 describe('timed hazard recognition',() => {
+  it('shows the passing ambulance beside the driver after the right lane is clear',()=>{
+    const {before,at,end}=cueFrames('asemakatu-ohittava-ambulanssi')
+    if(before.world!=='lane-change'||at.world!=='lane-change'||end.world!=='lane-change') throw Error('Expected Asemakatu')
+    expect([before.gaze,at.gaze,at.phase]).toEqual(['forward','left','settled'])
+    expect(Math.abs(at.z-at.rearAmbulance!.z)).toBeLessThan(ambulanceBody.y)
+    expect(at.rearAmbulance!.passedAt).toBeNull()
+    expect(at.trafficZ+4.4).toBeLessThan(at.z)
+    expect(end.rearAmbulance!.passedAt!).toBeGreaterThan(at.tick)
+    expect(end.rearAmbulance!.speed).toBe(end.rearAmbulance!.cruise)
+    expect(end.events).toEqual([])
+  })
+  it('checks the following car before taking the space behind the first car at the signed merge',()=>{
+    const {before,at,end}=cueFrames('asemakatu-vetoketju')
+    if(before.world!=='lane-change'||at.world!=='lane-change'||end.world!=='lane-change') throw Error('Expected Asemakatu')
+    expect([before.gaze,at.gaze,at.phase]).toEqual(['forward','shoulder-left','approach'])
+    expect(at.signal).toBe('left')
+    for(const frame of [at,end]) {
+      expect(frame.trafficZ+4.4).toBeLessThan(frame.z)
+      expect(frame.zipper!.followerZ-4.4).toBeGreaterThan(frame.z)
+    }
+    expect(end.zipper!.followerSpeed).toBeLessThan(end.zipper!.cruise)
+    expect(end).toMatchObject({phase:'settled',events:[]})
+  })
   it('marks the nose crossing ahead and waits for the rear before moving off at the roundabout',()=>{
     const clip=hazardClips.find(c=>c.id==='puistoympyra-tulo')!
     const frames=clipFrames(clip)

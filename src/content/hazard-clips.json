@@ -69,6 +69,45 @@
     "source": "Tieliikennelaki 729/2018, 4, 24 ja 48 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   },
   {
+    "id":"asemakatu-ohittava-ambulanssi", "title":"Ambulanssi ohittaa Asemakadulla",
+    "scenarioId":"koivula-emergency-behind", "version":2, "seed":85,
+    "start":18, "onset":516, "deadline":560,
+    "cue":"Seuraa peileissä lähestyvää ambulanssia. Merkitse hetki, jolloin kuljettaja kääntää katseen vasemmalle ja näet ambulanssin sivuikkunasta rinnallasi.",
+    "runs":[
+      {"ticks":45}, {"ticks":25,"check":"mirror-center"}, {"ticks":75}, {"ticks":1,"signal":"right"},
+      {"ticks":1}, {"ticks":22,"check":"mirror-right"}, {"ticks":1}, {"ticks":22,"check":"shoulder-right"},
+      {"ticks":3}, {"ticks":12,"gas":true,"steer":1}, {"ticks":17,"gas":true}, {"ticks":1,"gas":true,"steer":1},
+      {"ticks":40,"gas":true}, {"ticks":85,"gas":0.16}, {"ticks":1,"gas":0.16,"steer":-1}, {"ticks":4,"gas":0.16},
+      {"ticks":1,"gas":0.16,"steer":-1}, {"ticks":4,"gas":0.16}, {"ticks":1,"gas":0.16,"steer":-1}, {"ticks":5,"gas":0.16},
+      {"ticks":1,"gas":0.16,"steer":-1}, {"ticks":4,"gas":0.16}, {"ticks":1,"gas":0.16,"steer":-1}, {"ticks":5,"gas":0.16},
+      {"ticks":1,"gas":0.16,"steer":-1}, {"ticks":6,"gas":0.16}, {"ticks":1,"gas":0.16,"steer":-1}, {"ticks":7,"gas":0.16},
+      {"ticks":1,"gas":0.16,"steer":-1}, {"ticks":10,"gas":0.16}, {"ticks":1,"gas":0.16,"steer":-1}, {"ticks":20,"gas":0.16},
+      {"ticks":1,"gas":0.16,"steer":-1}, {"ticks":90,"gas":0.16}, {"ticks":10,"gas":0.16,"look":-1}, {"ticks":1,"gas":0.16,"steer":1,"look":-1},
+      {"ticks":44,"gas":0.16,"look":-1}, {"ticks":79,"gas":0.16}, {"ticks":1,"gas":0.16,"steer":-1}, {"ticks":30,"gas":0.16}
+    ],
+    "explanation":"Kuljettaja tarkisti oikean kaistan, antoi siellä ajavan edetä ja siirtyi sen taakse. Ambulanssi ohitti vasemmalta. Oikealla pysyminen jätti tilaa myös ambulanssin takaosalle.",
+    "source":"Tieliikennelaki 729/2018, 10 ja 35 §", "url":"https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id":"asemakatu-vetoketju", "title":"Kahden auton väli Asemakadulla",
+    "scenarioId":"koivula-zipper", "version":2, "seed":85,
+    "start":20, "onset":276, "deadline":311,
+    "cue":"Seuraa vasemman jonon kahta autoa. Merkitse hetki, jolloin kuljettaja kääntyy katsomaan vasemman olan yli tarkistaakseen taaemman auton paikan.",
+    "runs":[
+      {"ticks":250}, {"ticks":1,"signal":"left"}, {"ticks":1}, {"ticks":22,"check":"mirror-left"},
+      {"ticks":1}, {"ticks":22,"check":"shoulder-left"}, {"ticks":3}, {"ticks":14,"gas":true,"steer":-1},
+      {"ticks":9,"gas":true}, {"ticks":1,"gas":true,"steer":-1}, {"ticks":46,"gas":true}, {"ticks":108,"gas":0.16},
+      {"ticks":1,"gas":0.16,"steer":1}, {"ticks":4,"gas":0.16}, {"ticks":1,"gas":0.16,"steer":1}, {"ticks":4,"gas":0.16},
+      {"ticks":1,"gas":0.16,"steer":1}, {"ticks":4,"gas":0.16}, {"ticks":1,"gas":0.16,"steer":1}, {"ticks":5,"gas":0.16},
+      {"ticks":1,"gas":0.16,"steer":1}, {"ticks":5,"gas":0.16}, {"ticks":1,"gas":0.16,"steer":1}, {"ticks":5,"gas":0.16},
+      {"ticks":1,"gas":0.16,"steer":1}, {"ticks":7,"gas":0.16}, {"ticks":1,"gas":0.16,"steer":1}, {"ticks":9,"gas":0.16},
+      {"ticks":1,"gas":0.16,"steer":1}, {"ticks":12,"gas":0.16}, {"ticks":1,"gas":0.16,"steer":1}, {"ticks":29,"gas":0.16},
+      {"ticks":1,"gas":0.16,"steer":1}, {"ticks":105,"gas":0.16}, {"ticks":1,"gas":0.16,"steer":-1}, {"ticks":21,"gas":0.16}
+    ],
+    "explanation":"Ensimmäinen auto ehti edelle. Kuljettaja tarkisti myös taaemman auton sijainnin ja sovitti ajonsa niiden väliin kaistojen yhdistyessä.",
+    "source":"Tieliikennelaki 729/2018, 20 ja 35 § sekä liite 3.5, E30", "url":"https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
     "id":"puistoympyra-tulo", "title":"Väistämisvuoro Puistoympyrässä",
     "scenarioId":"koivula-roundabout-third", "version":2, "seed":85,
     "start":65, "onset":160, "deadline":220,
