@@ -40,7 +40,10 @@ def source_hashes(references, download=fetch):
         raise ValueError("Finlex did not return a versioned Finnish consolidation of 729/2018")
     version = uri.attrib["value"]
     sections = root.findall(f".//{NS}body//{NS}section")
-    annexes = root.findall(f".//{NS}hcontainer[@name='attachment']/{NS}content")
+    attachments = root.findall(f".//{NS}hcontainer[@name='attachment']")
+    annexes = [content for item in attachments for content in item.findall(NS + "content")]
+    signals = [content for item in attachments if item.findtext(NS + "heading") == "Liite 2"
+               for content in item.findall(NS + "content")]
     values = {}
     for key in references:
         if key.isdigit():
@@ -52,17 +55,20 @@ def source_hashes(references, download=fetch):
                 raise ValueError(f"Ambiguous section {key} §")
             parts = [wording(matches[0])]
         else:
-            # Sign entries are consecutive paragraphs, pictures and captions in the annex.
+            # Signal numbers repeat in other annexes. Restrict them to the traffic-light annex.
+            signal = re.fullmatch(r"liite2-([0-9]+)", key)
+            label_key = signal.group(1) if signal else key
+            next_entry = r"^[0-9]+\s+\S" if signal else r"^(?:[A-Z][0-9]+(?:\.[0-9]+)?\s+\S|Liite\s+\d)"
             entries = []
-            for annex in annexes:
+            for annex in signals if signal else annexes:
                 children = list(annex)
                 for i, child in enumerate(children):
-                    if child.tag != NS + "p" or not wording(child).startswith(key + " "):
+                    if child.tag != NS + "p" or not wording(child).startswith(label_key + " "):
                         continue
                     entry = [child]
                     for item in children[i+1:]:
                         label = wording(item)
-                        if re.match(r"^(?:[A-Z][0-9]+(?:\.[0-9]+)?\s+\S|Liite\s+\d)", label):
+                        if re.match(next_entry, label):
                             break
                         entry.append(item)
                     entries.append(entry)

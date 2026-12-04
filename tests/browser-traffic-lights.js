@@ -27,7 +27,13 @@ async root => {
       if (drive === 'wait') {
         await page.locator('#feedback-body').filter({hasText:'Noudatit oman ajosuuntasi liikennevaloa'}).waitFor()
       } else {
+        const signal = drive === 'red' ? 1 : 3
+        const citation = page.getByRole('link',{name:'Tieliikennelaki 729/2018, 74 § ja liite 2, kohta '+signal,exact:true})
+        await citation.waitFor()
+        const datedRule = citation.locator('..').locator('time[datetime="2026-12-04"]')
+        await datedRule.waitFor()
         await button('Katso uusinta').click()
+        await datedRule.waitFor()
         const text = drive === 'red' ? 'Pysäytysviiva ylittyi punaisella' : 'Pysäytysviiva ylittyi keltaisella'
         await page.getByRole('button',{name:new RegExp(text)}).click()
         await page.locator('#timestamp').filter({hasText:drive === 'red' ? 'Oma opastin · Punainen' : 'Oma opastin · Keltainen'}).waitFor()
