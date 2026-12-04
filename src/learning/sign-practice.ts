@@ -13,7 +13,7 @@ export function answerLabel(id: SignId) {
   return names[id]
 }
 export function signReference(id: SignId) {
-  const annex = {A:'3.1',B:'3.2',C:'3.3',D:'3.4',E:'3.5',F:'3.6',G:'3.7',H:'3.8'} as const
+  const annex = {A:'3.1',B:'3.2',C:'3.3',D:'3.4',E:'3.5',F:'3.6',G:'3.7',H:'3.8',I:'3.9'} as const
   const source = 'Tieliikennelaki 729/2018, liite ' + annex[id[0] as keyof typeof annex] + ', ' + id.split('_')[0]
   const checked = signGroupReviewDates.get(id[0])
   return checked ? source + ' · ' + lawReviewLabel(checked) : source
@@ -53,6 +53,9 @@ const similar: SignId[][] = [
   ['F37','F38','F50','F51'], ['F39','F40','F41','F42','F47','F48'],
   ['F43','F44','F45','F49'], ['F46.1','F46.2','F47','F48'],
   ['F52','F53','F54.1','F54.2','F55.1','F55.2','F55.3','F55.4','F56.1','F56.2','F57.1','F57.2'],
+  ['I1','I2.1','I2.2','I3.1','I3.2','I3.3','I4'],
+  ['I5','I6','I7.1','I7.2','I8','I9','I11'],
+  ['I10.1','I10.2','I12.1','I12.2','I3.3'], ['I13','I14','I15','I16','I17.1','I17.2','I18','I19'],
   ['G1','G2','G3','G4','G5','G42'], ['G7','G8','G6'], ['G9','G21','G22','E21'],
   ['G10','G11.1','G11.2','G11.3','G11.4'], ['G12','G16','G17','G18','G35','G36'],
   ['G13','G14','G15'], ['G19','G20','E2','E21'], ['G23','G24','G25','G26','G28'],

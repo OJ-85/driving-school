@@ -25,7 +25,7 @@ async root => {
     await button('Liikennemerkit').click()
     const dialog = page.getByRole('dialog',{name:'Liikennemerkit'})
     const rows = dialog.getByRole('listitem')
-    if (await rows.count() !== 355) throw Error('Incomplete collection')
+    if (await rows.count() !== 381) throw Error('Incomplete collection')
     await page.waitForFunction(() => [...document.querySelectorAll('#sign-library img')].every(i => i.complete && i.naturalWidth))
     const all = await dialog.locator('img').evaluateAll(imgs => imgs.map(i => i.src))
     const pictures = await rows.evaluateAll(items => Object.fromEntries(items.map(item => {
@@ -48,6 +48,8 @@ async root => {
     await dialog.getByLabel('Merkkiryhmä').selectOption('H')
     if (await rows.count() !== 47 || !pictures['H12.14']?.includes('.webp') || !pictures.H27?.includes('.webp') ||
       pictures.H14 || pictures.H15) throw Error('Incorrect supplementary plates')
+    await dialog.getByLabel('Merkkiryhmä').selectOption('I')
+    if (await rows.count() !== 26 || !pictures['I3.3'] || !pictures.I19) throw Error('Incomplete traffic-control sign group')
     await dialog.getByLabel('Merkkiryhmä').selectOption('B')
     if (await rows.count() !== 7 || !(await rows.allTextContents()).some(t => t.includes('Pakollinen pysäyttäminen'))) throw Error('Priority category')
     await page.keyboard.press('Escape')
@@ -85,7 +87,7 @@ async root => {
         if (!response.ok || response.headers.get('Content-Type')?.split(';')[0] !== type) return false
       }
       return true
-    }, [[pictures.E24,'image/svg+xml'],[pictures.C48,'image/svg+xml'],[pictures.E29,'image/svg+xml'],[pictures.G42,'image/svg+xml'],[pictures.A27,'image/webp'],[pictures['H17.2'],'image/svg+xml'],[pictures.H27,'image/webp'],[pictures.F3,'image/webp'],[pictures['F57.2'],'image/webp']])
+    }, [[pictures.E24,'image/svg+xml'],[pictures.C48,'image/svg+xml'],[pictures.E29,'image/svg+xml'],[pictures.G42,'image/svg+xml'],[pictures.A27,'image/webp'],[pictures['H17.2'],'image/svg+xml'],[pictures.H27,'image/webp'],[pictures.F3,'image/webp'],[pictures['F57.2'],'image/webp'],[pictures.I1,'image/webp'],[pictures.I19,'image/webp']])
     if (!offline || errors.length) throw Error('Offline sign or browser errors: '+errors.join(', '))
     return {decoded:all.length,webgl:[...seen],offline}
   } finally {await context.close()}

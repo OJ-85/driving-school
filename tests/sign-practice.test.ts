@@ -53,6 +53,15 @@ describe('traffic sign recognition',() => {
     expect(new Set(transfers.map(answerLabel)).size).toBe(5)
     expect(answerLabel('F54.1')).toBe(answerLabel('F54.2'))
   })
+  it('covers traffic-control signs and distinguishes directional markers',()=>{
+    const controls = signIds.filter(id=>id.startsWith('I'))
+    expect(controls).toHaveLength(26)
+    expect([...new Set(controls.map(id=>id.split('.')[0]))]).toEqual(Array.from({length:19},(_,i)=>'I'+(i+1)))
+    for (const id of controls) expect(signReference(id)).toContain('liite 3.9, '+id+' · Lakiviite tarkistettu')
+    expect(answerLabel('I3.1')).not.toBe(answerLabel('I3.2'))
+    expect(answerLabel('I7.1')).not.toBe(answerLabel('I7.2'))
+    expect(answerLabel('I2.1')).toBe(answerLabel('I2.2'))
+  })
   it('covers the current supplementary plates and distinguishes appearance from legal meaning',()=>{
     const plates=signIds.filter(id=>id.startsWith('H'))
     expect(plates).toHaveLength(47)
