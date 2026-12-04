@@ -1,4 +1,10 @@
 async root => {
+  const language = await root.evaluate(() => new URL(location.href).searchParams.get('cityLanguage') || 'fi')
+  const labels = {
+    fi:{right:'oikeaa vilkkua',left:'vasenta vilkkua',leaving:'siirtyy ajokaistalle',route:'jatkaa Torikatua',boarding:'on pysäkillä'},
+    sv:{right:'blinkar höger',left:'blinkar vänster',leaving:'kör ut i körfältet',route:'fortsätter längs Torikatu',boarding:'står vid hållplatsen'},
+    en:{right:'signalling right',left:'signalling left',leaving:'pulling into the lane',route:'continues along Torikatu',boarding:'is at the stop'},
+  }
   const context = await root.context().browser().newContext()
   try {
     await context.addInitScript(() => {
@@ -24,9 +30,10 @@ async root => {
       await click('skip-lesson')
       await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1),n,{polling:25})
     }
-    async function drive(arrival, respond) {
+    await page.locator('#lesson-language').selectOption(language)
+    async function drive(arrival, respond, locale = language) {
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
-      return page.evaluate(({arrival,respond}) => {
+      return page.evaluate(({arrival,respond,copy,locale}) => {
         const get = id => document.getElementById(id)
         const held = new Set()
         function hold(code,on) {
@@ -37,37 +44,41 @@ async root => {
         }
         get('primary').click()
         window.advanceFrame()
+        if (respond && get('instructor-remark').lang !== locale) throw Error('Wrong opening language')
         const cues = new Set()
         for (let tick=0;tick<2800 && get('review').hidden;tick++) {
           const cue = get('description').textContent
           cues.add(cue)
-          const movingAway = cue.includes('jatkaa Torikatua')
+          const movingAway = cue.includes(copy.route)
           hold('ArrowUp',!respond || (arrival ? tick >= 360 : movingAway))
-          hold('ArrowDown',respond && !arrival && (cue.includes('vasenta vilkkua') || cue.includes('siirtyy ajokaistalle')))
+          hold('ArrowDown',respond && !arrival && (cue.includes(copy.left) || cue.includes(copy.leaving)))
           window.advanceFrame()
         }
         for (const code of held) hold(code,false)
         if (get('review').hidden) throw Error('Bus drive did not finish')
         return {result:get('feedback-title').textContent,cues:[...cues].join(' ')}
-      },{arrival,respond})
+      },{arrival,respond,copy:labels[locale],locale})
     }
     for (const arrival of [true,false]) {
       const {result,cues} = await drive(arrival,true)
-      if (result !== 'Turvallisesti pysäkin ohi' || !cues.includes(arrival?'oikeaa vilkkua':'vasenta vilkkua')) throw Error(result+' '+cues)
+      const copy = labels[language]
+      const stages = arrival ? [copy.right, copy.boarding] : [copy.left, copy.leaving, copy.route]
+      if (result !== 'Turvallisesti pysäkin ohi' || !stages.every(stage => cues.includes(stage))) throw Error(result+' '+cues)
       await click('review')
       await click('primary')
       if (arrival) await click('continue-lesson')
     }
+    await page.locator('#lesson-language').selectOption('fi')
     await page.locator('#lesson-progress').filter({hasText:'2/2 suoritettu'}).waitFor()
     await page.reload()
     await guided()
     if (!(await page.locator('#lesson option[value="11"]').textContent()).includes('Suoritettu')) throw Error('Missing saved lesson')
     await click('solo-mode')
     await page.getByLabel('Valitse harjoitus').selectOption('koivula-bus-departure')
-    await drive(false,false)
+    await drive(false,false,'fi')
     await click('review')
     await page.getByRole('button',{name:/Et antanut pysäkiltä lähtevälle bussille tilaa/}).first().evaluate(node => node.click())
     if (Number(await page.locator('#timeline').inputValue()) <= 0) throw Error('Missing yield event on replay')
-    return {lesson:11,arrival:true,departure:true,saved:true,replayedMissedYield:true}
+    return {lesson:11,language,arrival:true,departure:true,saved:true,replayedMissedYield:true}
   } finally { await context.close() }
 }

@@ -8,6 +8,10 @@ import { HZ } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
 
 const translatedOpenings: Partial<Record<InstructorCue, Record<'sv' | 'en', string>>> = {
+  'lesson-9': { sv:'Följ signalen för din färdriktning och förbered vänstersvängen i god tid.', en:'Watch the signal for your direction and prepare for the left turn in good time.' },
+  'lesson-10': { sv:'Kontrollera sidospegeln och döda vinkeln och välj en säker lucka i körfältet bredvid.', en:'Check your side mirror and blind spot and choose a safe gap in the adjacent lane.' },
+  'lesson-11': { sv:'Håll uppsikt över bussens blinkers och ge den utrymme vid hållplatsen.', en:'Watch the bus’s indicators and give it room at the stop.' },
+  'lesson-12': { sv:'Blinka, kör långsamt och parkera hela bilen innanför rutan. Kontrollera utrymmet bakom bilen innan du backar.', en:'Signal, drive slowly and park with the whole car inside the bay. Check the space behind you before reversing.' },
   'lesson-5': { sv:'Se åt båda hållen och var beredd att väja för trafik från höger.', en:'Look both ways and be ready to give way to traffic from the right.' },
   'lesson-6': { sv:'Kontrollera övergångsstället och cykelbanans fortsättning innan du kör över.', en:'Check the pedestrian crossing and the cycle crossing before you drive across.' },
   'lesson-7': { sv:'Identifiera väjningsmärket och vänta på en säker lucka i den korsande trafiken.', en:'Identify the priority sign and look for a safe gap in crossing traffic.' },

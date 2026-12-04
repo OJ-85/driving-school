@@ -9,7 +9,7 @@ import { ruralRoad, ruralTour, ruralTourCue } from './sim/rural-tour'
 import { currentSignedStreet, signedDriveCue } from './sim/signposted'
 import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lightsAt, lineZ, type Input } from './sim/intersection'
-import { lightLabels } from './sim/traffic-lights'
+import { cityCueText } from './content/city-cue-text'
 import { junctionWinter, leftViewBlocked } from './content/winter-junction'
 import { ambulanceCleared } from './sim/emergency-vehicle'
 import { tramCleared, tramEntering } from './sim/tram'
@@ -43,7 +43,7 @@ import { bodyPoint, indicatorBeat, type FogLights, type Gear, type Signal } from
 import { sharedStreetCue,sharedStreetLimit,sharedStreetZone } from './sim/shared-street'
 import { roadworks, roadworksCue, workLimit } from './sim/roadworks'
 import { railway, railwayCue } from './sim/railway'
-import { busCues } from './sim/bus-stop'
+
 import { schoolLesson, steeredLessons, exerciseChoices, motorwayCue, overtakingCue, ruralEntryCue, parkingCue, practiceLesson, junctionLesson, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
 import { createIssueReporter } from './view/issue-report'
@@ -809,12 +809,12 @@ function drivingCue(s: Session) {
   if (s.world === 'overtaking') return overtakingCue(s,controls.label)
   if (s.world === 'motorway') return motorwayCue(s,controls.label)
   if (s.world === 'rural-entry') return ruralEntryCue(s,controls.label)
-  if (s.world === 'parking') return parkingCue(s,controls.label)
+  if (s.world === 'parking') return parkingCue(s, controls.label, cockpitLanguage())
   if (s.world === 'shared-street') return sharedStreetCue(s)
   if (s.world === 'roadworks') return roadworksCue(s)
   if (s.world === 'railway') return railwayCue(s)
-  if (s.world === 'bus-stop') return busCues[s.phase]
-  if (s.world === 'lane-change') return laneChangeCue(s, controls.label)
+  if (s.world === 'bus-stop') return cityCueText[cockpitLanguage()].bus[s.phase]
+  if (s.world === 'lane-change') return laneChangeCue(s, controls.label, cockpitLanguage())
   if (s.world === 'crossing') return crossingCue(s, cockpitLanguage())
   const ambulance = s.traffic.find(actor => actor.ambulance)
   if (ambulance) {
@@ -837,7 +837,8 @@ function drivingCue(s: Session) {
   const lights = lightsAt(s.junction, s.tick)
   if (lights) {
     const metres = Math.ceil(s.z - 2.2 - lineZ)
-    return 'Oma opastin · ' + lightLabels[lights.player] + (s.z - 2.2 >= lineZ ? ' · Pysäytysviivaan ' + metres + ' m.' : ' · Pysäytysviiva ohitettu.')
+    const copy = cityCueText[cockpitLanguage()]
+    return [copy.signal, copy.lights[lights.player], s.z - 2.2 >= lineZ ? copy.line(metres) : copy.pastLine].join(' · ')
   }
   const winter = junctionWinter(s.junction)
   if (winter) {
@@ -979,7 +980,10 @@ function instruments(frame: Session) {
     restartButton.disabled = manual.running
   }
   if ('gear' in frame) el('gear').textContent = manual && frame.gear === 'D' ? String(manual.shift?.selected ?? 1) : frame.gear
-  indicator.textContent = hazards ? '◀ Hätävilkut ▶' : frame.signal === 'left' ? '◀ Vasen' : 'Oikea ▶'
+  const language = cockpitLanguage()
+  const indicators = cityCueText[language].indicators
+  indicator.lang = language
+  indicator.textContent = hazards ? indicators.hazards : frame.signal === 'left' ? indicators.left : indicators.right
   indicator.classList.toggle('hazards', hazards)
   indicator.classList.toggle('lit', indicatorBeat(frame) % 2 === 0)
 }

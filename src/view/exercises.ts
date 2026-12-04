@@ -11,7 +11,8 @@ import { roundaboutNavigation } from '../sim/roundabout-navigation'
 import { roundaboutSteering } from '../sim/roundabout-road'
 import type { RoundaboutState } from '../sim/roundabout'
 import type { LeftTurnState } from '../sim/left-turn'
-import { lightLabels, protectedTurnLights } from '../sim/traffic-lights'
+import { protectedTurnLights } from '../sim/traffic-lights'
+import { cityCueText } from '../content/city-cue-text'
 import type { CycleTurnState } from '../sim/cycle-turn'
 import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } from '../sim/crossing'
 import type { DepartureState } from '../sim/departure'
@@ -293,7 +294,8 @@ export function ruralEntryCue(s:RuralEntryState,key:KeyLabel = defaultLabel) {
   return hint + (s.entered ? ' Käänny rauhallisesti ' + side + ' omalle kaistalle.' : ' Katso molempiin suuntiin, näytä vilkkua ja käänny ' + side + ', kun väli riittää.')
 }
 
-export function parkingCue(s:ParkingState,key:KeyLabel = defaultLabel) {
+export function parkingCue(s:ParkingState, key:KeyLabel = defaultLabel, language:LessonLanguage = 'fi') {
+  const copy = cityCueText[language]
   if (s.disc?.arrival !== undefined) return 'Tarkista saapumisaika, aseta kiekko ja jätä auto kauppakäynnille.'
   const {target,reverseEntry,crosswalk,signedCurb,junction} = parkingRoads.get(s.scenarioId)!
   if (junction) {
@@ -311,30 +313,30 @@ export function parkingCue(s:ParkingState,key:KeyLabel = defaultLabel) {
   }
   const {inside,aligned} = parkingPosition(s)
   if (inside && aligned && (!reverseEntry || s.reversedIntoSpace)) return s.speed === 0
-    ? `Pidä jarru pohjassa ja valitse P (${key('park')}).`
-    : `Auto on ruudussa. Pysäytä jarrulla (${key('brake')}).`
-  if (inside) return 'Suorista auto ruudun suuntaan. Voit korjata asentoa eteen- tai taaksepäin.'
-  if (reverseEntry && !s.reversedIntoSpace && s.gear !== 'R') return `Tarkista tila takana. Paina jarrua ja valitse R (${key('reverse')}).`
-  if (!s.beganTurn && s.signal !== 'right') return `Näytä oikeaa vilkkua (${key('signalRight')}) ennen pysäköintiä.`
-  const distance = Math.hypot(s.x-target.x,s.z-target.z).toLocaleString('fi',{maximumFractionDigits:1})
-  const guide = reverseEntry ? 'Peruuta taskuun hitaasti. Oikaise ensin pyörät ja sitten auto vastakkaisella ohjauksella.'
-    : 'Ohjaa siniseen ruutuun ja suorista auto valkoisten viivojen suuntaan.'
-  return guide + ' Ruudun keskelle ' + distance + ' m.'
+    ? copy.park(key('park', language))
+    : copy.brake(key('brake', language))
+  if (inside) return copy.align
+  if (reverseEntry && !s.reversedIntoSpace && s.gear !== 'R') return copy.reverse(key('reverse', language))
+  if (!s.beganTurn && s.signal !== 'right') return copy.signalPark(key('signalRight', language))
+  const distance = Math.hypot(s.x-target.x,s.z-target.z).toLocaleString(language, {maximumFractionDigits:1})
+  return (reverseEntry ? copy.parallel : copy.bay) + ' ' + copy.centre(distance)
 }
 
-export function turnLightCaption(s: LeftTurnState) {
+export function turnLightCaption(s: LeftTurnState, language: LessonLanguage = 'fi') {
   if (s.signalOffsetSeconds === undefined) return ''
-  return 'Vasen nuolivalo · ' + lightLabels[protectedTurnLights(s.tick, s.signalOffsetSeconds).player]
+  const copy = cityCueText[language]
+  return copy.arrow + ' · ' + copy.lights[protectedTurnLights(s.tick, s.signalOffsetSeconds).player]
 }
 
 export function turnCue(s: CycleTurnState | LeftTurnState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi') {
   const cue = turnSteeringCue(s, action => key(action, language), language)
-  const caption = s.world === 'left-turn' && turnLightCaption(s)
+  const caption = s.world === 'left-turn' && turnLightCaption(s, language)
   return caption ? cue + ' ' + caption + '.' : cue
 }
 
 function turnSteeringCue(s: CycleTurnState | LeftTurnState, key: KeyLabel, language: LessonLanguage) {
   const copy = residentialCueText[language]
+  const city = cityCueText[language]
   const right = s.world === 'cycle-turn'
   const road = turnRoads[s.world]
   const { direction } = road
@@ -342,20 +344,20 @@ function turnSteeringCue(s: CycleTurnState | LeftTurnState, key: KeyLabel, langu
   const turnStart = 4.65 + laneZ + 0.24 * Math.max(0, s.speed)
   if (s.z > turnStart && !s.turning) {
     const prepare = right ? copy.prepareRight(key('mirror-right'), key('shoulder-right'), key('signalRight'))
-      : `Tarkista vasen peili (${key('mirror-left')}) ja katve (${key('shoulder-left')}). Näytä vasenta vilkkua (${key('signalLeft')}).`
+      : city.prepareLeft(key('mirror-left'), key('shoulder-left'), key('signalLeft'))
     if (!right && s.signalOffsetSeconds !== undefined) {
-      return prepare + ' Pysäytysviivaan ' + Math.max(0, Math.ceil(s.z - 2.2 - junctionNetwork.lineZ)) + ' m.'
+      return prepare + ' ' + city.line(Math.max(0, Math.ceil(s.z - 2.2 - junctionNetwork.lineZ)))
     }
-    return prepare + (right ? ' ' : ' Arvioi vastaantulevien väli. ') + copy.turnDistance(Math.ceil(s.z - turnStart))
+    return prepare + (right ? ' ' : ' ' + city.assessGap + ' ') + copy.turnDistance(Math.ceil(s.z - turnStart))
   }
   const exiting = right ? s.x > turnRoads['cycle-turn'].trackX + 0.25 : s.x < road.center.x - road.entrySide + 1.6
   const laneCorrection = exiting ? Math.max(-0.25, Math.min(0.25, (laneZ - s.z) * 0.24)) : 0
   const desired = direction * (Math.PI / 2 + laneCorrection)
   const predicted = s.heading + 0.23 * s.speed * Math.tan(s.steering) / 2.65
-  if (predicted < desired - 0.045) return right ? copy.cycleTurn(key('steerRight')) : `Ohjaa oikealle (${key('steerRight')}) suoristaaksesi auton kaistalle.`
+  if (predicted < desired - 0.045) return right ? copy.cycleTurn(key('steerRight')) : city.straightenRight(key('steerRight'))
   if (predicted > desired + 0.045) {
     if (right) return copy.straightenLeft(key('steerLeft'))
-    return `Ohjaa vasemmalle (${key('steerLeft')})` + (s.signalOffsetSeconds !== undefined ? ' Lehmustien oikealle kaistalle.' : ', kun vastaantulevien välissä on tilaa.')
+    return s.signalOffsetSeconds !== undefined ? city.leftArrow(key('steerLeft')) : city.leftGap(key('steerLeft'))
   }
   return copy.releaseTurn(road.exit.street.name)
 }
@@ -384,8 +386,8 @@ export function narrowStreetCue(s: NarrowStreetState, key: KeyLabel = defaultLab
   return guide + ' Pidä sivuvaraa pysäköityihin autoihin.'
 }
 
-export function laneChangeCue(s: LaneChangeState, key: KeyLabel = defaultLabel) {
-  const side = s.target === 'left' ? 'vasen' : 'oikea'
+export function laneChangeCue(s: LaneChangeState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi') {
+  const copy = cityCueText[language]
   const distance = Math.max(0, Math.ceil(s.z-laneChangeFinish(s)))
   if (s.rearAmbulance && s.phase === 'approach' && s.z-s.trafficZ < 5+s.speed*0.8)
     return `Hälytysääni ja sinivalot takana. Katso taustapeiliin (${key('mirror-center')}). Anna oikean kaistan auton edetä ja valitse väli sen takaa.`
@@ -393,18 +395,19 @@ export function laneChangeCue(s: LaneChangeState, key: KeyLabel = defaultLabel) 
     return 'E30: siirry vuorollasi. Pidä oikea kaista ja sovita nopeutesi vasemman jonon ensimmäisen auton mukaan. Seuraava auto jättää tilaa.'
   if (s.busLane && busLaneStage(s) === 'after') return 'Linja-autokaista on päättynyt. Jatka suoraan maalille.'
   if (s.phase === 'approach' && s.signal !== s.target) {
-    const mirror = key(s.target === 'left' ? 'mirror-left' : 'mirror-right')
-    const shoulder = key(s.target === 'left' ? 'shoulder-left' : 'shoulder-right')
-    const signal = key(s.target === 'left' ? 'signalLeft' : 'signalRight')
-    return `Tarkista ${side} sivupeili (${mirror}) ja katve (${shoulder}). Näytä ${side} vilkku (${signal}) ja valitse turvallinen väli.`
+    const mirror = key(s.target === 'left' ? 'mirror-left' : 'mirror-right', language)
+    const shoulder = key(s.target === 'left' ? 'shoulder-left' : 'shoulder-right', language)
+    const signal = key(s.target === 'left' ? 'signalLeft' : 'signalRight', language)
+    return copy.laneChecks(copy.side[s.target], mirror, shoulder, signal)
   }
   const steer = changeSteering(s)
-  const guide = steer < 0 ? `Ohjaa vasemmalle (${key('steerLeft')}).` : steer > 0 ? `Ohjaa oikealle (${key('steerRight')}).` : 'Vapauta ohjaus.'
+  const steering = residentialCueText[language]
+  const guide = steer < 0 ? steering.steerLeft(key('steerLeft', language)) : steer > 0 ? steering.steerRight(key('steerRight', language)) : steering.release
   if (s.rearAmbulance && s.phase === 'settled') {
     const passing = s.rearAmbulance.passedAt === null ? 'Pidä vasen kaista vapaana ambulanssille.' : 'Ambulanssi ohitti. Jatka oikeaa kaistaa.'
     return guide + ' ' + passing + ' Maaliin ' + distance + ' m.'
   }
-  return guide + (s.phase === 'settled' ? ' Pysy tavoitekaistalla.' : ' Siirry vasta, kun viereisellä kaistalla on tilaa.') + ' Maaliin ' + distance + ' m.'
+  return [guide, s.phase === 'settled' ? copy.settled : copy.adjacent, copy.finish(distance)].join(' ')
 }
 
 export function departureCue(s: DepartureState, key: KeyLabel = defaultLabel) {

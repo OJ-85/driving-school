@@ -1,7 +1,14 @@
 async root => {
+  const language = await root.evaluate(() => new URL(location.href).searchParams.get('cityLanguage') || 'fi')
+  const labels = {
+    fi:{bay:'siniseen ruutuun',parallel:'Peruuta taskuun',centre:'Ruudun keskelle',park:'valitse P (5)',reverse:'valitse R (6)'},
+    sv:{bay:'den blå rutan',parallel:'Backa långsamt',centre:'till rutans mitt',park:'välj P (Y)',reverse:'välj R (6)'},
+    en:{bay:'blue bay',parallel:'Reverse slowly',centre:'to the centre of the bay',park:'select P (Y)',reverse:'select R (6)'},
+  }
   const context = await root.context().browser().newContext()
   try {
-    await context.addInitScript(() => {
+    await context.addInitScript(language => {
+      if (language !== 'fi') localStorage.setItem('ajovuoro.key-bindings', JSON.stringify({version:1,keys:{park:'KeyY'}}))
       let time = 0, pending = []
       window.requestAnimationFrame = fn => pending.push(fn)
       window.advanceFrame = () => {
@@ -10,7 +17,7 @@ async root => {
         pending = []
         work.forEach(fn => fn(time))
       }
-    })
+    },language)
     const page = await context.newPage()
     const click = id => page.locator('#'+id).evaluate(node => node.click())
     const guided = async () => {
@@ -24,9 +31,10 @@ async root => {
       await click('skip-lesson')
       await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1),n,{polling:25})
     }
-    async function drive(key, unsafe = false, signedStop, discTime) {
+    await page.locator('#lesson-language').selectOption(language)
+    async function drive(key, unsafe = false, signedStop, discTime, guidedLesson = false) {
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
-      const title = await page.evaluate(({key,unsafe,signedStop,discTime}) => {
+      const title = await page.evaluate(({key,unsafe,signedStop,discTime,guidedLesson,locale,copy}) => {
         const get = id => document.getElementById(id)
         const held = new Set()
         function hold(code,on) {
@@ -42,7 +50,13 @@ async root => {
           {square:[200,392,414],angled:[201,302,442],parallel:[10,245,393],crosswalk:[60,72,unsafe ? 410 : 290]}[key]
         get('primary').click()
         window.advanceFrame()
+        let space = false, park = false, reverseGear = false
+        if (guidedLesson && get('instructor-remark').lang !== locale) throw Error('Wrong opening language')
         for (let t=0;t<stop+100 && get('review').hidden;t++) {
+          const cue = get('description').textContent
+          space ||= cue.includes(reverse ? copy.parallel : copy.bay) && cue.includes(copy.centre)
+          park ||= cue.includes(copy.park)
+          reverseGear ||= cue.includes(copy.reverse)
           hold('KeyX',(curb || !unsafe) && t===0)
           hold('Digit2',!unsafe && t===2)
           hold('ArrowDown',t>=stop || (reverse && t===3))
@@ -50,15 +64,16 @@ async root => {
           hold('ArrowUp',curb ? t>=8 && t<(signed ? 185 : 145) : t>=10 && t<stop && (t<75 || t%60<(reverse?23:12)))
           hold('KeyD',t>=turn && t<straighten)
           hold('KeyA',curb ? t>=92 && t<(signed && !(key==='junction' && stop===215) ? 98 : 96) : reverse && t>=straighten && t<stop)
-          hold('Digit5',t===stop+(signed ? 90 : 50))
+          hold(locale === 'fi' ? 'Digit5' : 'KeyY',t===stop+(signed ? 90 : 50))
           window.advanceFrame()
           if (discTime !== undefined && !get('disc-panel').hidden) break
         }
         for (const code of held) hold(code,false)
+        if (guidedLesson && !(space && park && (!reverse || reverseGear))) throw Error('Missing parking cues for '+key+' '+[space,park,reverseGear])
         if (discTime !== undefined && !get('disc-panel').hidden) return
         if (get('review').hidden) throw Error(key+' drive did not finish: '+get('description').textContent)
         return get('feedback-title').textContent
-      },{key,unsafe,signedStop,discTime})
+      },{key,unsafe,signedStop,discTime,guidedLesson,locale:language,copy:labels[language]})
       if (discTime === undefined) return title
       if (!(await page.locator('#disc-arrival').innerText()).includes('10.17')) throw Error('Missing arrival clock')
       await page.getByLabel('Kiekon aika').fill(discTime)
@@ -67,16 +82,18 @@ async root => {
       return page.locator('#feedback-title').innerText()
     }
     for (const key of ['square','angled','parallel']) {
-      const result = await drive(key)
+      const result = await drive(key,false,undefined,undefined,true)
       if (result !== 'Pysäköinti onnistui') throw Error(key+' '+result+' '+await page.locator('#feedback').textContent())
       await click('review')
       await click('primary')
       if (key !== 'parallel') await click('continue-lesson')
     }
+    await page.locator('#lesson-language').selectOption('fi')
     await page.locator('#lesson-progress').filter({hasText:'3/3 suoritettu'}).waitFor()
     await page.reload()
     await guided()
     if (!(await page.locator('#lesson option[value="12"]').textContent()).includes('Suoritettu')) throw Error('Missing saved parking lesson')
+    if (language !== 'fi') return {lesson:12,language,perpendicular:true,angled:true,parallel:true,saved:true}
     await click('solo-mode')
     await page.getByLabel('Valitse harjoitus').selectOption('koivula-parking-parallel')
     await drive('parallel',true)

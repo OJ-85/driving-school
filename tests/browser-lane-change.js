@@ -1,4 +1,10 @@
 async root => {
+  const language = await root.evaluate(() => new URL(location.href).searchParams.get('cityLanguage') || 'fi')
+  const labels = {
+    fi:{left:'Ohjaa vasemmalle',right:'Ohjaa oikealle',mirror:['vasen sivupeili','oikea sivupeili'],indicator:['Vasen','Oikea'],settled:'Pysy tavoitekaistalla'},
+    sv:{left:'Styr åt vänster',right:'Styr åt höger',mirror:['vänster sidospegel','höger sidospegel'],indicator:['Vänster','Höger'],settled:'Stanna i det nya körfältet'},
+    en:{left:'Steer left',right:'Steer right',mirror:['left mirror','right mirror'],indicator:['Left','Right'],settled:'Stay in the target lane'},
+  }
   const context = await root.context().browser().newContext()
   try {
     await context.addInitScript(() => {
@@ -24,9 +30,10 @@ async root => {
       await click('skip-lesson')
       await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1),n,{polling:25})
     }
-    async function drive(left, clean, straight = false, zipper = false, ambulance = false) {
+    await page.locator('#lesson-language').selectOption(language)
+    async function drive(left, clean, straight = false, zipper = false, ambulance = false, guidedLesson = false) {
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
-      return page.evaluate(({left,clean,straight,zipper,ambulance}) => {
+      return page.evaluate(({left,clean,straight,zipper,ambulance,guidedLesson,copy,locale}) => {
         const get = id => document.getElementById(id)
         const held = new Set()
         const hold = (code,on) => {
@@ -38,25 +45,30 @@ async root => {
         get('primary').click()
         window.advanceFrame()
         const wait = ambulance && clean ? 195 : clean ? 300 : 2
+        let mirror = false, indicator = false, settled = false
+        if (guidedLesson && get('instructor-remark').lang !== locale) throw Error('Wrong opening language')
         for (let t=0; t<1800 && get('review').hidden; t++) {
           const cue = get('description').textContent
+          mirror ||= cue.includes(copy.mirror[left ? 0 : 1])
+          indicator ||= !get('indicator').hidden && get('indicator').textContent.includes(copy.indicator[left ? 0 : 1])
+          settled ||= cue.includes(copy.settled)
           hold('Digit2',ambulance && t===110)
           hold(left?'Digit1':'Digit3',clean && t===wait-30)
           hold(left?'KeyQ':'KeyE',clean && t===wait-15)
           hold(left?'KeyZ':'KeyX',!straight && t===Math.max(0,wait-42))
           hold('ArrowUp',t>=wait && (!zipper || Number(get('speed').textContent) < 24))
-          hold('KeyA',!straight && t>=wait && cue.startsWith('Ohjaa vasemmalle'))
+          hold('KeyA',!straight && t>=wait && cue.startsWith(copy.left))
           const unsafeRight = ambulance && !clean && !straight && t<90
-          hold('KeyD',!straight && t>=wait && (unsafeRight || cue.startsWith('Ohjaa oikealle')))
+          hold('KeyD',!straight && t>=wait && (unsafeRight || cue.startsWith(copy.right)))
           window.advanceFrame()
         }
         for (const code of held) hold(code,false)
-        if (get('review').hidden) throw Error('Lane change did not end')
+        if (get('review').hidden || (guidedLesson && !(mirror && indicator && settled))) throw Error('Missing lane-change guidance or result')
         return get('feedback-title').textContent
-      },{left,clean,straight,zipper,ambulance})
+      },{left,clean,straight,zipper,ambulance,guidedLesson,copy:labels[guidedLesson ? language : 'fi'],locale:language})
     }
     for (const left of [true,false]) {
-      const result = await drive(left,true)
+      const result = await drive(left,true,false,false,false,true)
       if (result !== 'Turvallinen kaistanvaihto') throw Error(result)
       await click('review')
       const observations = await page.locator('#observations').textContent()
@@ -64,10 +76,12 @@ async root => {
       await click('primary')
       if (left) await click('continue-lesson')
     }
+    await page.locator('#lesson-language').selectOption('fi')
     await page.locator('#lesson-progress').filter({hasText:'2/2 suoritettu'}).waitFor()
     await page.reload()
     await guided()
     if (!(await page.locator('#lesson option[value="10"]').textContent()).includes('Suoritettu')) throw Error('Completion did not persist')
+    if (language !== 'fi') return {lesson:10,language,left:true,right:true,saved:true,replayedChecks:true}
     await click('solo-mode')
     await page.getByLabel('Valitse harjoitus').selectOption('koivula-lane-change-left')
     await drive(true,false)
