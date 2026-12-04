@@ -238,9 +238,9 @@ Ajotunnilla 16 liityt Rantaväylän liikenteeseen ja poistut Koivulan rampille. 
 
 Koivukadun vasemmassa ja oikeassa käännöksessä ajokaistanuoli (M1) osoittaa poistumissuunnan. Sulkuviiva (K3) on kuljettajan puolella katkoviivaa ja päättyy ennen risteystä. Uusintaversio 7 näyttää lähestymiskaistan merkinnät ja tallentaa erikseen sulkuviivan päälle ajon ja nuolen vastaisen poistumisen. Aiemmat käännösuusinnat käyttävät alkuperäistä tiemerkintää ja arviointia. [Tieliikennelaki, liitteet 4.1 ja 4.3](https://www.finlex.fi/fi/lainsaadanto/2018/729)
 
-## Oppituntien ja riskiklippien synkronointi laitteiden välillä
+## Oppimisen synkronointi laitteiden välillä
 
-Synkronointia tukevassa asennuksessa avaa **Asetukset → Oppituntien ja riskiklippien synkronointi**. Valitse **Luo synkronointitili**, näytä koodi ja tallenna se itsellesi. Valitse **Synkronoi edistyminen**. Syötä toisella laitteella sama koodi ja synkronoi. Kumpikin laite saa palvelimelta suoritettujen oppituntitehtävien, ohitettujen tuntien ja ajoissa havaittujen riskiklippien yhteisen listan. Synkronoi ensimmäinen laite uudelleen, kun haluat sille toisella laitteella tehdyt merkinnät. Koodi antaa pääsyn tiliin ja sen poistoon. Selain pitää sen vain avoimen sivun muistissa.
+Synkronointia tukevassa asennuksessa avaa **Asetukset → Oppimisen synkronointi**. Valitse **Luo synkronointitili**, näytä koodi ja tallenna se itsellesi. Valitse **Synkronoi edistyminen**. Syötä toisella laitteella sama koodi ja synkronoi. Kumpikin laite saa palvelimelta suoritettujen oppituntitehtävien, ohitettujen tuntien ja ajoissa havaittujen riskiklippien yhteisen listan. Oikein vastatut teoriakysymykset ja kertauspäivät siirtyvät samalla. Jos samaa kysymystä on harjoiteltu kahdella laitteella, viimeisin kertausaikataulun muutos ratkaisee. Synkronoi ensimmäinen laite uudelleen, kun haluat sille toisella laitteella tehdyt merkinnät. Koodi antaa pääsyn tiliin ja sen poistoon. Selain pitää sen vain avoimen sivun muistissa.
 
 **Palvelimen käyttöönotto.** Tavallinen julkaisu toimii staattisena ilman synkronointipalvelinta. Valinnainen palvelu käyttää Node.js:ää ja SQLite-tiedostoa. Voit kokeilla synkronointia ajamalla seuraavat komennot kahdessa PowerShell-päätteessä projektin juuresta.
 

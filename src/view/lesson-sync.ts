@@ -2,7 +2,8 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import { lessonSyncText } from '../content/lesson-sync-text'
 import { lessonCompletionKeys } from '../learning/lessons'
 import { clipCompletionKeys } from '../learning/hazard-catalog'
-import { readProgress, savePassedTasks } from '../learning/progress'
+import { applySyncedProgress, readSyncPayload } from '../learning/synced-progress'
+import { validTheoryCards } from '../learning/theory-sync'
 
 type Notice = 'created' | 'done' | 'deleted' | 'invalid' | 'failed' | 'local'
 
@@ -18,6 +19,7 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
   const create = button('sync-create'), merge = button('sync-merge'), remove = button('sync-delete'), reveal = button('sync-reveal')
   const status = document.getElementById('sync-status')!
   let busy = false, lessonCount = 0, clipCount: number | undefined, notice: Notice | undefined
+  let theoryCount: number | undefined
   panel.hidden = false
 
   function controls() {
@@ -38,6 +40,9 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
     status.textContent = notice === 'done'
       ? clipCount === undefined ? copy.lessonsOnly(lessonCount) : copy.done(lessonCount,clipCount)
       : notice ? copy[notice] : ''
+    if (notice === 'done' && clipCount !== undefined) {
+      status.textContent += ' ' + (theoryCount === undefined ? copy.noTheory : copy.theoryDone(theoryCount))
+    }
     controls()
   }
   code.addEventListener('input', () => { notice = undefined; render() })
@@ -64,17 +69,14 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
       const headers = new Headers()
       if (action !== 'create') headers.set('Authorization','Bearer '+token)
       if (action !== 'delete') headers.set('Content-Type','application/json')
-      const resource = {create:'accounts', merge:'merge', delete:'account'}[action]
-      const progress = action === 'merge' ? [...await readProgress()] : []
-      const payload = action === 'merge' ? {
-        keys: progress.filter(key => lessonCompletionKeys.has(key)),
-        clips: progress.filter(key => clipCompletionKeys.has(key)),
-      } : {}
-      const response = await fetch('/api/lesson-sync/'+resource, {
+      const payload = action === 'merge' ? await readSyncPayload() : undefined
+      const send = (resource: string, body?: unknown) => fetch('/api/lesson-sync/'+resource, {
         method:action === 'delete' ? 'DELETE' : 'POST', headers,
-        body:action === 'delete' ? undefined : JSON.stringify(payload),
+        body:JSON.stringify(body),
         credentials:'omit', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(15000),
       })
+      let response = await send({create:'accounts',merge:'merge-theory',delete:'account'}[action], action === 'create' ? {} : payload)
+      if (response.status === 404 && payload) response = await send('merge',{keys:payload.keys,clips:payload.clips})
       if (response.status === 401) { notice = 'invalid'; return }
       if (!response.ok) throw Error()
       if (action === 'delete') {
@@ -91,8 +93,10 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
         const result = await response.json()
         const lessons = knownMarks(result.keys,lessonCompletionKeys)
         const clips = result.clips === undefined ? [] : knownMarks(result.clips,clipCompletionKeys)
+        if (result.theory !== undefined && !validTheoryCards(result.theory)) throw Error()
         received = true
-        await savePassedTasks([...lessons,...clips])
+        await applySyncedProgress([...lessons,...clips],result.theory ?? [])
+        theoryCount = result.theory?.filter((card: {step: number | null}) => card.step !== null).length
         accept(lessons,clips)
         lessonCount = lessons.length
         clipCount = result.clips === undefined ? undefined : clips.length

@@ -1,6 +1,6 @@
 import {expect,it} from 'vitest'
 import {localizedTheoryQuestion,theoryBank,theoryCitation} from '../src/content/theory'
-import {theoryPictureUrl} from '../src/content/theory-pictures'
+import {theoryPictureUrl} from '../src/content/theory-picture-assets'
 import {ruralTourPictures} from '../src/content/theory-rural-tour-pictures'
 import {assess} from '../src/learning/assessment'
 import {startRuralTour} from '../src/sim/rural-tour'

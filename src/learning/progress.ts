@@ -3,13 +3,15 @@ import type { ExamAttempt } from './exam'
 import { nextTheoryReview, theoryPassKey, type TheoryReview } from './theory-review'
 
 const store = 'passed-tasks'
+export { store as passedTasks }
 const reports = 'drive-reports'
 const replays = 'drive-replays'
 const exams = 'exam-attempts'
-const theoryReviews = 'theory-reviews'
-function openProgress(): Promise<IDBDatabase> {
+export const theoryReviews = 'theory-reviews'
+export const theoryChanges = 'theory-review-changes'
+export function openProgress(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('ajovuoro', 4)
+    const request = indexedDB.open('ajovuoro', 5)
     request.onupgradeneeded = event => {
       if (event.oldVersion < 1) request.result.createObjectStore(store)
       if (event.oldVersion < 2) {
@@ -18,6 +20,7 @@ function openProgress(): Promise<IDBDatabase> {
       }
       if (event.oldVersion < 3) request.result.createObjectStore(exams, { keyPath: 'id' })
       if (event.oldVersion < 4) request.result.createObjectStore(theoryReviews, { keyPath: 'id' })
+      if (event.oldVersion < 5) request.result.createObjectStore(theoryChanges)
     }
     request.onerror = () => reject(request.error)
     request.onblocked = () => {
@@ -101,7 +104,7 @@ export async function saveTheoryAnswers(entries: {id:string,correct:boolean}[], 
   const db = await openProgress()
   try {
     return await new Promise<Map<string,TheoryReview | undefined>>((resolve,reject) => {
-      const tx = db.transaction([store,theoryReviews],'readwrite')
+      const tx = db.transaction([store,theoryReviews,theoryChanges],'readwrite')
       const queue = tx.objectStore(theoryReviews)
       const results = new Map<string,TheoryReview | undefined>()
       tx.oncomplete = () => resolve(results)
@@ -113,6 +116,10 @@ export async function saveTheoryAnswers(entries: {id:string,correct:boolean}[], 
           const next = nextTheoryReview(id,prior.result,correct,day)
           results.set(id,next)
           if (next !== prior.result) {
+            // Retain the last change even after the final review leaves the queue.
+            const changes = tx.objectStore(theoryChanges)
+            const stamp = changes.get(id)
+            stamp.onsuccess = () => changes.put(Math.max(Date.now(),(stamp.result ?? 0)+1),id)
             if (next) queue.put(next)
             else queue.delete(id)
           }

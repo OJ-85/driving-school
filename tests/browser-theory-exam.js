@@ -83,7 +83,7 @@ async root => {
     assert(lawLabels.some(label=>label.includes('Lakiviite tarkistettu')),'Missing review date on seasonal or shared-street feedback')
     assert(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('ajovuoro.theory-exam.v1')).ended)==='submitted','Finished exam remained editable')
     await page.waitForFunction(expected=>new Promise((resolve,reject)=>{
-      const request=indexedDB.open('ajovuoro',4)
+      const request=indexedDB.open('ajovuoro')
       request.onerror=()=>reject(request.error)
       request.onsuccess=()=>{
         const db=request.result, tx=db.transaction(['theory-reviews','passed-tasks'])

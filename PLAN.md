@@ -8,6 +8,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 | 2. Pelattava risteys | Suomenkielinen aloitus, kesäinen 3D-katu, kuljettajan kamera, sivuille katsominen, nopeusmittari ja uudelleenyritys (2.2, 3.1, 3.3, 4.6, 10.2, 16.5 osittain) | Aja risteyksen läpi selaimessa. Tarkista hallintalaitteet, tauko ja aloitus alusta. |
 | 3. Selittävä uusinta | Ajon syötteiden tallennus, kuljettajan ja yläkameran uusinta, aikaleima ja palaute lakiviitteineen (7.1, 8.3, 8.4, 8.6 osittain) | Toisto vastaa alkuperäistä myös syötteiden vaihtuessa. Selainpolku harjoituksesta palautteeseen ja uusintaan. |
 
+**Teoriakertausten tilisynkronointi (14 ja 15.4).** Laitteet yhdistävät kaikkien 850 kysymyksen oikein vastatut merkinnät. Kysymyskohtainen aikaleima välittää uudelle laitteelle kertausvaiheen, eräpäivän ja viimeisen kertauksen valmistumisen. Vanha jonokopio ei palauta jo suoritettua kertausta. Seuraava harjoituskierros käyttää yhdistettyä jonoa.
+
 **Riskiklippien tilisynkronointi (13.3 ja 15.4).** Oppija voi jatkaa riskiklippejä toisella laitteella. Synkronointi yhdistää ajoissa havaittujen klippien merkinnät ja päivittää klippivalikon laskurin. Aiemman version sovellus voi yhä synkronoida oppitunnit samalla tilillä. Jos palvelin tukee vain oppitunteja, uusi sovellus kertoo siitä.
 
 **Oppituntien tilisynkronointi (osa 15.4).** Oppija luo koodilla käytettävän tilin, yhdistää kahden laitteen suoritetut osatehtävät ja ohitetut tunnit ja jatkaa avautuneesta oppitunnista. Palvelin säilyttää koodista tiivisteen ja tallentaa merkinnät SQLiteen. Tilin poisto sulkee koodin palvelimella. Paikallinen opetuspolku toimii edelleen. Ajohistoria, uusinnat, koeyritykset ja teoriajonot odottavat myöhempiä synkronointiviipaleita.
