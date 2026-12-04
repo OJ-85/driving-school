@@ -12,6 +12,7 @@ import { junctionQuestions } from './theory-junctions'
 import { conditionsQuestions } from './theory-conditions'
 import { coursePictures } from './theory-course-pictures'
 import { brakingSpeedPictures } from './theory-braking-speed-pictures'
+import { brakingDelayPictures } from './theory-braking-delay-pictures'
 import { ruttedBendPictures } from './theory-rutted-bend-pictures'
 import { ruralTourPictures } from './theory-rural-tour-pictures'
 import { skidCoursePictures } from './theory-skid-course-pictures'
@@ -283,6 +284,7 @@ export const theoryBank: TheoryQuestion[] = [
   ...lanePictures,
   ...coursePictures,
   ...brakingSpeedPictures,
+  ...brakingDelayPictures,
   ...skidCoursePictures,
   ...ruttedBendPictures,
   ...ruralTourPictures,
