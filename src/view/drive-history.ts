@@ -8,7 +8,7 @@ import { assessmentText } from '../content/assessment-translations'
 import { driveHistoryText } from '../content/drive-history-text'
 import { milestoneText } from '../content/learner-milestones'
 import { guidedTaskText } from '../content/guided-task-translations'
-import { savedDriveTitle, savedLessonTask } from './saved-lesson'
+import { savedDriveTitle, savedTranslatedTask } from './saved-lesson'
 import { newestFirst, packReplay, progressByArea, unpackReplay, type DriveReport, type SavedReplay } from '../learning/history'
 import { readDriveProgress, readReplay, saveDrive } from '../learning/progress'
 import { advanceSession, startRecording, needsCollisionEngine, type Recording } from '../sim/replay'
@@ -113,7 +113,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     el('history-outcome').textContent = [activity, copy.outcomes[report.outcome],
       decimal(report.ticks / HZ, language) + ' s', copy.events(report.assessment.events.length)].join(' · ')
     const cached = translations.get(report)?.[language]
-    if (cached || language === 'fi' || !savedLessonTask(report)) {
+    if (cached || language === 'fi' || !savedTranslatedTask(report)) {
       renderEvidence(report, cached ?? report.assessment, language)
       return
     }

@@ -1,4 +1,6 @@
 import {technicalChecks} from '../content/technical-checks'
+import { inspectionPart } from '../content/inspection-language'
+import type { LessonLanguage } from '../content/lesson-translations'
 import type {CabinAction} from './vehicle'
 
 export interface TechnicalCheck {
@@ -25,4 +27,6 @@ export function inspectComponent(checks:TechnicalCheck[],action:CabinAction|unde
   }else return checks
   return checks.map((c,i)=>i===index?next:c)
 }
-export function inspectionReading(check:TechnicalCheck) {return technicalChecks[check.topic].readings[check.fault?1:0]}
+export function inspectionReading(check:TechnicalCheck, language:LessonLanguage = 'fi') {
+  return inspectionPart(check.topic,language).readings[check.fault ? 1 : 0]
+}

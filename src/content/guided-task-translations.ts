@@ -4,6 +4,10 @@ export interface GuidedTask { id: string, title: string, brief: string }
 type TaskText = Pick<GuidedTask, 'title' | 'brief'>
 
 const translations: Partial<Record<string, Record<'sv' | 'en', TaskText>>> = {
+  'course-technical-inspection': {
+    sv:{title:'Teknisk kontroll av bilen', brief:'Gör förarplatsen klar och kontrollera däck, strålkastare, kylvätska och varningslampa. Avgör utifrån dina observationer om bilen kan köras.'},
+    en:{title:'Vehicle condition check', brief:'Prepare the cockpit and check the tyres, headlights, coolant and warning light. Use your observations to decide whether the car is fit to drive.'},
+  },
   'koivula-tram-crossing': {
     sv: { title: 'Spårvagn från vänster', brief: 'Fortsätt rakt fram på Koivukatu över spåren på Lehmustie. Håll uppsikt över spårvagnen från vänster och välj en lucka där hela bilen hinner över utan att hindra den.' },
     en: { title: 'Tram approaching from the left', brief: 'Continue straight along Koivukatu across the tracks on Lehmustie. Watch the tram approaching from the left. Choose a gap that lets your whole car clear the tracks without holding up the tram.' },

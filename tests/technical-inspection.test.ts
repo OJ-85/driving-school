@@ -1,6 +1,7 @@
 import {expect,it} from 'vitest'
 import {technicalChecks} from '../src/content/technical-checks'
-import {assess} from '../src/learning/assessment'
+import {assess,translateSavedAssessment} from '../src/learning/assessment'
+import {inspectionPart,inspectionText} from '../src/content/inspection-language'
 import {examStagesFor,examVerdict,finishExamStage} from '../src/learning/exam'
 import {packReplay} from '../src/learning/history'
 import {playRecording} from '../src/sim/headless'
@@ -40,6 +41,23 @@ it.each(technicalChecks.map((part,topic)=>({part,topic})))('requires the assigne
     const frames=reconstruct(test.record)
     expect(frames[8]).toMatchObject({cabin:{technical:[{observed:false}]}})
     expect(frames[9]).toMatchObject({cabin:{technical:[{observed:true}]}})
+  }
+})
+it.each(technicalChecks.map((_,topic)=>topic))('preserves the decision and score when translating saved evidence for component %i',topic=>{
+  for(const fault of [false,true]){
+    const test=run(drills.examInspection.id,topic+(fault?(4<<topic):0))
+    cabin.forEach(test.input)
+    test.input({cabin:'inspect-component'})
+    const tick=test.input({cabin:fault?'approve-component':'hold-component'}).tick
+    const end=test.input({cabin:'finish'}), saved=assess(end)
+    for(const language of ['sv','en'] as const){
+      const part=inspectionPart(topic,language), copy=inspectionText[language]
+      const report=translateSavedAssessment(saved,end,language)
+      expect(report.events).toEqual([{...saved.events[0], tick,
+        title:part.name+' · '+(fault?copy.acceptedFault:copy.rejectedSound),
+        tip:part.readings[fault?1:0]+(fault?' '+part.remedy:'')}])
+      expect(report.scores.map(s=>s.grade)).toEqual(saved.scores.map(s=>s.grade))
+    }
   }
 })
 it('stops a defective car approved for departure and records the decision tick in the exam report',()=>{

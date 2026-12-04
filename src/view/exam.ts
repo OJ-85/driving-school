@@ -1,6 +1,9 @@
 import { examStageTitle, recommendedExamPacks, type ExamAttempt, type ExamStageResult, type SelfAssessment } from '../learning/exam'
 import { failurePacks, type FailurePackId } from '../content/failure-packs'
-import { areas, type Area, type Grade } from '../learning/assessment'
+import { areas, translateSavedAssessment, type Area, type Grade } from '../learning/assessment'
+import { inspectionText } from '../content/inspection-language'
+import type { LessonLanguage } from '../content/lesson-translations'
+import { progressCopy } from './lesson-progress-copy'
 import { HZ } from '../sim/vehicle'
 
 const el = (id: string) => document.getElementById(id)!
@@ -68,19 +71,24 @@ export function showExamPracticePacks(id: string, attempt: ExamAttempt, open: (i
   }))
 }
 
-export function showExamReport(stages: ExamStageResult[], attempt: ExamAttempt, openReplay: (index: number) => void, practice: (id: FailurePackId) => void) {
+export function showExamReport(stages: ExamStageResult[], attempt: ExamAttempt, openReplay: (index: number) => void, practice: (id: FailurePackId) => void, language:LessonLanguage = 'fi') {
   el('title').textContent = attempt.reason ? 'Koeajo hylätty' : 'Koeajo hyväksytty'
   el('description').textContent = examSummary(attempt)
   showExamGrades(el('exam-grades'), attempt)
   showExamPracticePacks('exam-practice-packs', attempt, practice)
-  el('exam-runs').replaceChildren(...stages.map(({ assessment, record }, index) => {
+  el('exam-runs').replaceChildren(...stages.map(({ assessment, record, inspection }, index) => {
     const row = document.createElement('li')
     const button = document.createElement('button')
     button.className = 'secondary'
     button.textContent = 'Katso uusinta · ' + (examStageTitle(record.scenarioId) ?? record.scenarioId)
     button.onclick = () => openReplay(index)
     row.append(button)
-    for (const event of assessment.events) {
+    if (inspection && language !== 'fi') {
+      row.lang = language
+      button.textContent = progressCopy[language].review+' · '+inspectionText[language].examTitle
+    }
+    const report = inspection ? translateSavedAssessment(assessment,inspection,language) : assessment
+    for (const event of report.events) {
       const detail = document.createElement('p')
       detail.textContent = event.title + ' · ' + event.tip
       row.append(detail)
