@@ -276,6 +276,24 @@
     "source": "Tieliikennelaki 729/2018, 8 ja 65 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   },
   {
+    "id": "koivukatu-sohjoreuna", "title": "Jalankulkija astuu suojatielle kevätsohjossa",
+    "scenarioId": "koivula-pedestrian-slush", "version": 9, "seed": 85,
+    "start": 10, "onset": 108, "deadline": 157,
+    "cue": "Seuraa jalankulkijaa oikealla. Merkitse hetki, jolloin hän siirtyy jalkakäytävältä suojatielle.",
+    "runs": [{"ticks":73,"gas":true},{"ticks":247,"brake":true}],
+    "explanation": "Jalankulkija astui oikealta suojatielle. Kuljettaja oli aloittanut jarrutuksen jo märällä asfaltilla ennen sohjoa. Auto pysähtyi ja jalankulkija sai jatkaa.",
+    "source": "Tieliikennelaki 729/2018, 5 ja 27 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "koivukatu-lehtijarrutus", "title": "Jalankulkija ajolinjalla syyshämärässä",
+    "scenarioId": "koivula-pedestrian-leaves", "version": 9, "seed": 85,
+    "start": 45, "onset": 174, "deadline": 207,
+    "cue": "Seuraa jalankulkijaa suojatiellä. Merkitse hetki, jolloin hän tulee auton kulkureitille keulan oikean reunan kohdalle.",
+    "runs": [{"ticks":138,"gas":true},{"ticks":101,"brake":true}],
+    "explanation": "Jalankulkija oli jo suojatiellä kuljettajan aloittaessa jarrutuksen märillä lehdillä. Nopeutta jäi vielä, kun jalankulkija ehti auton eteen. Ajo päättyi osumaan.",
+    "source": "Tieliikennelaki 729/2018, 5 ja 27 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
     "id": "pihlajapiha-askel", "title": "Ensimmäinen askel Pihlajapihalla",
     "scenarioId": "koivula-living-street", "version": 2, "seed": 85,
     "start": 245, "onset": 796, "deadline": 865,

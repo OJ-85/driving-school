@@ -54,6 +54,7 @@ async root => {
     }
 
     const batches = {
+      gravel: [['soratie-kelirikko',[7,1130,1603]]],
       parking: [
         ['koivula-stop-passenger',[130,200]],
         ['koivula-park-shopping',[260,396]],
@@ -111,6 +112,8 @@ async root => {
                 hold('ArrowUp',gasEnd!==undefined ? tick>=8 && tick<gasEnd : tick>=10 && tick<stop && (tick<75 || tick%60<pulse))
                 hold('KeyD',tick>=turn[0] && tick<turn[1])
                 hold('KeyA',!!countersteer && tick>=countersteer[0] && tick<countersteer[1])
+              } else if(id==='soratie-kelirikko'){
+                hold('ArrowUp',speed<32)
               } else if(id.startsWith('rantavayla-')){
                 if(signAt===null && cue.includes('Koivula oikealle')) signAt=tick
                 const elapsed=signAt===null ? -1 : tick-signAt
@@ -159,6 +162,14 @@ async root => {
     }
     // Still-image positions are relative to the beginning of each trimmed clip.
     const clipShots = new Map([
+      ['seasonal-crossings', [
+        ['kuva-sohjo-lahestyminen','koivukatu-sohjoreuna',45-10],
+        ['kuva-sohjo-reuna','koivukatu-sohjoreuna',116-10],
+        ['kuva-sohjo-pysahdys','koivukatu-sohjoreuna',263-10],
+        ['kuva-lehdet-ilta','koivukatu-lehtijarrutus',54-45],
+        ['kuva-lehdet-jarrutus','koivukatu-lehtijarrutus',142-45],
+        ['kuva-lehdet-ajolinja','koivukatu-lehtijarrutus',217-45],
+      ]],
       ['ambulance', [
         ['kuva-koivukatu-ambulanssi-vasen','koivukatu-ambulanssi',192-80],
         ['kuva-koivukatu-ambulanssi-edessa','koivukatu-ambulanssi',247-80],

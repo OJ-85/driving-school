@@ -12,6 +12,7 @@ import { ambulanceBody, ambulanceCleared } from '../src/sim/emergency-vehicle'
 import { attentionPhase } from '../src/sim/distraction'
 import { circulatingPose } from '../src/sim/roundabout-road'
 import { bodyPoint } from '../src/sim/vehicle'
+import { axlesOnPatch } from '../src/content/seasonal-crossing'
 import { tramHalfLength } from '../src/content/tram-road'
 
 beforeAll(prepareCollisions)
@@ -23,6 +24,31 @@ function cueFrames(id: string) {
 }
 
 describe('timed hazard recognition',() => {
+  it('marks the kerb crossing after the spring driver has braked before the slush',()=>{
+    const clip=hazardClips.find(entry=>entry.id==='koivukatu-sohjoreuna')!
+    const {before,at,end}=cueFrames(clip.id)
+    if(before.world!=='crossing' || at.world!=='crossing' || end.world!=='crossing') throw Error('Expected crossing')
+    const brake=clipFrames(clip).find(frame=>frame.world==='crossing' && frame.brake>0)
+    if(brake?.world!=='crossing') throw Error('Expected braking')
+    expect(axlesOnPatch('slush',brake.z)).toBe(0)
+    expect(before.walkerX).toBeGreaterThan(crossingRoad.open.right)
+    expect(at.walkerX).toBeLessThanOrEqual(crossingRoad.open.right)
+    expect(end.speed).toBe(0)
+    expect(end.z-2.2).toBeGreaterThan(crossingRoad.edge)
+    expect(end.events).toEqual([])
+  })
+  it('marks the walker reaching the car’s path after braking begins on wet leaves',()=>{
+    const clip=hazardClips.find(entry=>entry.id==='koivukatu-lehtijarrutus')!
+    const {before,at,end}=cueFrames(clip.id)
+    if(before.world!=='crossing' || at.world!=='crossing' || end.world!=='crossing') throw Error('Expected crossing')
+    const brake=clipFrames(clip).find(frame=>frame.world==='crossing' && frame.brake>0)
+    if(brake?.world!=='crossing') throw Error('Expected braking')
+    expect(axlesOnPatch('leaves',brake.z)).toBe(2)
+    expect(before.walkerX).toBeGreaterThan(at.x+.9)
+    expect(at.walkerX).toBeLessThanOrEqual(at.x+.9)
+    expect(at.z-2.2).toBeGreaterThan(crossingRoad.edge)
+    expect(end.outcome).toBe('collision')
+  })
   it('marks the first pedestrian step on Pihlajapiha while the driver leaves room to cross',()=>{
     const {before,at,end} = cueFrames('pihlajapiha-askel')
     if(before.world !== 'shared-street' || at.world !== 'shared-street' || end.world !== 'shared-street') throw Error('Expected Pihlajapiha')
