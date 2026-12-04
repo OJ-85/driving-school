@@ -23,10 +23,10 @@ async root => {
     }))
     const assert = (ok,message) => { if (!ok) throw Error(message) }
     const ids = ['riski-koulu','riski-risteys','riski-piennar','riski-iltasuojatie','riski-pakettiauto','riski-pyoratien-jatke','riski-toinen-vastaantulija','riski-juokseva-lapsi','riski-akkijarrutus','riski-vilkuton',
-      'riski-pysakille','riski-pysakilta','riski-kiskot','riski-juna-oikealta','riski-junan-pera','riski-pihlajakatu-kavennus','riski-siltatie-ajolupa','riski-valonvaihdos']
+      'riski-pysakille','riski-pysakilta','riski-kiskot','riski-juna-oikealta','riski-junan-pera','riski-pihlajakatu-kavennus','riski-siltatie-ajolupa','riski-valonvaihdos','riski-hirvi-pientareella','riski-peura-keskiviiva','riski-poro-kaistalla']
     const words = ['Mihin muutokseen','Mikä aiheuttaa','Kuka voi','Miksi kuljettaja aloittaa','Mikä näkyvyyttä rajoittava','Kenen kulku vaarantuisi','Mitä on tarkistettava ensimmäisen','Miksi nopeutta kannattaa sovittaa','Miksi edellä ajavan jarruvalojen','Miten toimit, kun vastaantulija',
-      'Miksi pidät väliä bussiin','Mitä pysäkillä seisovan bussin','Vaunun etuosa on juuri','Miksi kuljettaja jarruttaa katsottuaan','Junan keula on ohittanut','Miksi kuljettaja jää pysäköityjen','Milloin voit valmistautua ajamaan','Miksi kuljettaja päättää tässä ajossa']
-    const solution = [1,0,2,0,1,2,0,0,1,1,1,0,2,0,2,1,2,0]
+      'Miksi pidät väliä bussiin','Mitä pysäkillä seisovan bussin','Vaunun etuosa on juuri','Miksi kuljettaja jarruttaa katsottuaan','Junan keula on ohittanut','Miksi kuljettaja jää pysäköityjen','Milloin voit valmistautua ajamaan','Miksi kuljettaja päättää tässä ajossa','Miksi oikealla pientareella','Miksi kuljettaja odottaa edelleen','Mikä perustelee jarrutuksen']
+    const solution = [1,0,2,0,1,2,0,0,1,1,1,0,2,0,2,1,2,0,1,0,2]
     const openRound = async (tab,iso) => {
       await tab.clock.setFixedTime(new Date(iso+'T10:00:00Z'))
       await tab.goto(root.url())

@@ -87,6 +87,24 @@
     "source": "Tieliikennelaki 729/2018, 5 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   },
   {
+    "id": "metsatie-peura", "title": "Peura ylittää Metsätien keskiviivan",
+    "scenarioId": "metsatie-deer", "version": 11, "seed": 85,
+    "start": 168, "onset": 287, "deadline": 345,
+    "cue": "Seuraa vasemmalta tulevaa peuraa. Merkitse hetki, jolloin sen vartalon keskikohta saavuttaa tien keskiviivan.",
+    "runs": [{ "ticks": 170, "gas": true }, { "ticks": 9 }, { "ticks": 266, "brake": true }],
+    "explanation": "Peura tuli vasemmalta oman kaistan puolelle. Kuljettaja oli jo pysähtynyt ja odotti, kunnes peura pääsi pois auton edestä.",
+    "source": "Tieliikennelaki 729/2018, 5 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "metsatie-poro", "title": "Poro lähtee liikkeelle ajokaistalta",
+    "scenarioId": "metsatie-reindeer", "version": 11, "seed": 85,
+    "start": 170, "onset": 284, "deadline": 350,
+    "cue": "Poro seisoo edessäsi omalla kaistalla. Merkitse hetki, jolloin se alkaa kävellä vasemmalle.",
+    "runs": [{ "ticks": 195, "gas": true }, { "ticks": 24 }, { "ticks": 371, "brake": true }],
+    "explanation": "Poro oli jo este omalla kaistalla. Kuljettaja aloitti jarrutuksen ennen poron ensimmäistä askelta ja odotti, kunnes eläin oli poistunut ajolinjalta.",
+    "source": "Tieliikennelaki 729/2018, 5 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
     "id": "torikatu-pysakille", "title": "Linja 11 saapuu pysäkille",
     "scenarioId": "koivula-bus-arrival", "version": 2, "seed": 85,
     "start": 10, "onset": 103, "deadline": 183,
