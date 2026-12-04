@@ -1,5 +1,6 @@
 import { startExit } from './vehicle-exit'
-import routeVoice from '../content/route-voice.json'
+import { examRoadText } from '../content/exam-road-text'
+import type { LessonLanguage } from '../content/lesson-translations'
 import type { Recording } from './replay'
 import { examFile, examVariants, isVoiceCue, type ExamVariant, type VoiceCue } from '../content/exam-scenarios'
 import { activeExam } from '../content/road-scenarios'
@@ -61,15 +62,16 @@ export function visibleOncoming(s: RouteState) {
   return cars
 }
 
-export function roadCue(s: RouteState) {
-  if(s.parking?.exit) return 'Pysäköinti valmis. Varmista auto, tarkista vasen sivupeili ja katve ja poistu turvallisesti.'
+export function roadCue(s: RouteState, language:LessonLanguage = 'fi') {
+  const copy = examRoadText[language], routeVoice = copy.voice
+  if(s.parking?.exit) return copy.exit
   const cue = routeVoiceCue(s)
   if (cue === 'parking') return routeVoice[cue]
   const end = route.finish - s.distance
-  if (cue === 'arrival') return routeVoice[cue] + ' Ruudun keskelle ' + Math.max(0, Math.ceil(end)) + ' m.'
+  if (cue === 'arrival') return routeVoice[cue]+' '+copy.bay+' '+Math.max(0, Math.ceil(end))+' m.'
   const next = route.streets[streetIndex(s.distance + 2.2) + 1]
-  const instruction = cue ? routeVoice[cue] : next ? 'Seuraavana ' + next.name + '.' : 'Jatka varikolle.'
-  return instruction + ' Varikolle ' + (end / 1000).toLocaleString('fi', { maximumFractionDigits: 1 }) + ' km.'
+  const instruction = cue ? routeVoice[cue] : next ? copy.next+' '+next.name+'.' : copy.proceed
+  return instruction+' '+copy.depot+' '+(end/1000).toLocaleString(language,{maximumFractionDigits:1})+' km.'
 }
 
 export function stepRoad(s: RouteState, input: Input, version: Recording['version'] = 12): RouteState {

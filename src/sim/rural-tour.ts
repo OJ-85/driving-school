@@ -1,4 +1,6 @@
 import ruralTour from '../content/rural-tour.json'
+import { examRoadText } from '../content/exam-road-text'
+import type { LessonLanguage } from '../content/lesson-translations'
 import { generatedRoads,ruralRouteIndex } from '../content/generated-exam-roads'
 import { measureSteadyDriving, startEconomy, type EconomyDrive } from './economical-driving'
 import { thawRoad, trackThaw, type ThawDrive } from './gravel-thaw'
@@ -131,7 +133,7 @@ export function ruralVoiceCue(s:RuralTourState):keyof typeof ruralTour.voice | u
   const i=sectionAt(s.distance), section=sections[i]
   if(i && section.limit<80 && sections[i-1].limit===80 && s.distance-section.at<100) return 'kyla'
 }
-export function ruralTourCue(s:RuralTourState) {
+export function ruralTourCue(s:RuralTourState, language:LessonLanguage = 'fi') {
   if(s.thaw) {
     if(s.thaw.patch!==null) return thawRoad.patches[s.thaw.patch].name+' renkaiden alla. Pidä vauhti hitaana ja ajolinja vakaana.'
     const next=thawRoad.patches.find(p=>p.at+p.halfLength>s.distance-2.2)
@@ -145,6 +147,6 @@ export function ruralTourCue(s:RuralTourState) {
     if(!s.economy.limitEntry) return 'Kylätien '+sign.limit+' km/h -merkki on '+Math.max(0,Math.ceil(sign.at-s.distance-2.2))+' metrin päässä. Sovita vauhti ennen merkkiä.'
     return 'Jatka Kylätietä. Maaliin on '+Math.max(0,Math.ceil(villageRoad.finishDistance-s.distance))+' m.'
   }
-  const cue=ruralVoiceCue(s)
-  return (cue ? ruralTour.voice[cue] : 'Jatka maantietä Järvitielle.')+' Osuutta jäljellä '+(Math.max(0,ruralRoad(s).finishDistance-s.distance)/1000).toLocaleString('fi',{maximumFractionDigits:1})+' km.'
+  const cue=ruralVoiceCue(s), copy=examRoadText[language]
+  return (cue ? copy.rural[cue] : copy.continueRural)+' '+copy.remaining+' '+(Math.max(0,ruralRoad(s).finishDistance-s.distance)/1000).toLocaleString(language,{maximumFractionDigits:1})+' km.'
 }
