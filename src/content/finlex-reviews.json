@@ -1,5 +1,6 @@
 {
   "provisions": {
+    "liite3.8": "2cc39f80ad942fef1523a34cbd054722c1a4535c6919804f145978e49afbe885",
     "41": "7c6ba3f59aeba214cdde5154d6cc54c74bef1433505951f08209b46fc02412fd",
     "35": "370f6bb75b11677b534c4b62ccf7a4423c1b7f98e66549a65f4de6b4b8a20788",
     "59": "f415fd1b82c64be75fbc213a0b4aee7e0c01e7cf7d4c79609805fada83e0ab97",
@@ -46,6 +47,7 @@
     {
       "checked": "2026-12-04",
       "version": "20261079",
+      "signGroups": {"H": ["liite3.8"]},
       "rules": {
         "junction-rules.redLight": ["74", "liite2-1"],
         "junction-rules.amberLight": ["74", "liite2-3"],

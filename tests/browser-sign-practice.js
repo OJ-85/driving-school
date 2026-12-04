@@ -7,17 +7,24 @@ async root => {
     page.on('pageerror',e => errors.push(e.message))
     await page.goto(root.url())
     const button = name => page.getByRole('button',{name,exact:true})
+    const plateIds = new Map()
     const open = async () => {
       await button('Liikennemerkit').click()
       await page.getByLabel('Merkkiryhmä').selectOption('H')
+      const entries = await page.locator('#sign-library li').evaluateAll(rows =>
+        rows.map(row=>[row.querySelector('img').src,row.querySelector('span').textContent]))
+      for (const [src,id] of entries) plateIds.set(src,id)
+      if (plateIds.size!==47) throw Error('Incomplete supplementary plate group')
     }
     const start = () => button('Harjoittele merkkejä').click()
     const submit = button('Tarkista vastaus')
     const picture = page.locator('#sign-picture img')
     async function answer(correct) {
       const description = await picture.getAttribute('alt')
-      const expected = description.includes('pysäköintikiekon') ? 'Pysäköintiajan alkamisen osoittamisvelvollisuus' :
-        description.includes('polkupyörää') ? 'Risteävä pyörätie on kaksisuuntainen' : 'Tämä pyörätie on kaksisuuntainen'
+      const id = plateIds.get(await picture.evaluate(img=>img.src))
+      const expected = await page.locator('#sign-answers input').evaluateAll((inputs,id) =>
+        inputs.find(input=>input.value===id)?.labels[0].textContent,id)
+      if (!id || !expected) throw Error('No matching answer for plate '+id)
       const choices = page.getByRole('radio')
       if (await choices.count() !== 4 || !(await submit.isDisabled())) throw Error('Answer already submitted or missing choices')
       if (correct) await page.getByRole('radio',{name:expected,exact:true}).check()
@@ -35,12 +42,12 @@ async root => {
     await open()
     await start()
     const missed = await answer(false)
-    await button('Seuraava merkki').click()
-    await answer(true)
-    await button('Seuraava merkki').click()
-    await answer(true)
+    for (let i=1;i<8;i++) {
+      await button('Seuraava merkki').click()
+      await answer(true)
+    }
     await button('Näytä kierroksen tulos').click()
-    await page.getByRole('heading',{name:'2/3 oikein'}).waitFor()
+    await page.getByRole('heading',{name:'7/8 oikein'}).waitFor()
     await button('Kertaa väärin vastatut').click()
     if (await picture.getAttribute('alt') !== missed) throw Error('Wrong retry question')
     await answer(true)
@@ -48,18 +55,18 @@ async root => {
     await page.getByRole('heading',{name:'1/1 oikein'}).waitFor()
     if (!await button('Kertaa väärin vastatut').isHidden()) throw Error('Unnecessary retry')
     await button('Palaa merkkiluetteloon').click()
-    await page.locator('#sign-mastery').filter({hasText:'3/3'}).waitFor()
+    await page.locator('#sign-mastery').filter({hasText:'8/47'}).waitFor()
     if (await page.getByRole('listitem').filter({hasText:'H23.'}).count() !== 2) throw Error('Category lost')
     await page.keyboard.press('Escape')
     if (!await button('Liikennemerkit').evaluate(el => el === document.activeElement)) throw Error('Lost launch focus')
     await page.reload()
     await open()
-    await page.locator('#sign-mastery').filter({hasText:'3/3'}).waitFor()
+    await page.locator('#sign-mastery').filter({hasText:'8/47'}).waitFor()
     await page.getByLabel('Merkkiryhmä').selectOption('')
     await start()
     if (await page.locator('#sign-counter').innerText() !== 'Merkki 1/8') throw Error('Full round length')
     const overflow = await page.locator('#sign-library').evaluate(el => el.scrollWidth-el.clientWidth)
     if (overflow > 1 || errors.length) throw Error('Mobile layout or page error: '+[overflow,...errors])
-    return { mastered:'3/3',round:8,missedRetry:true,persisted:true }
+    return { mastered:'8/47',round:8,missedRetry:true,persisted:true }
   } finally { await context.close() }
 }

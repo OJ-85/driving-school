@@ -19,6 +19,7 @@ describe('mixed theory practice',() => {
     for (const review of reviewRegister.reviews) {
       expect(new Date(review.checked).toISOString().slice(0,10)).toBe(review.checked)
       expect(review.version).toMatch(/^\d{8}$/)
+      for (const refs of Object.values(review.signGroups ?? {})) refs.forEach(key=>tracked.add(key))
       for (const refs of Object.values(review.rules ?? {})) refs.forEach(key=>tracked.add(key))
       for (const [id,refs] of Object.entries(review.questions ?? {})) {
         expect(seen.has(id)).toBe(false)
