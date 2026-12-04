@@ -321,6 +321,48 @@
     "source": "Tieliikennelaki 729/2018, 20 ja 45 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   },
   {
+    "id": "rantavayla-rinnalla", "title": "Ohittava auto liittymiskaistan vieressä",
+    "scenarioId": "rantavayla-koivula", "version": 7, "seed": 85,
+    "start": 0, "onset": 121, "deadline": 186,
+    "cue": "Merkitse hetki, jolloin katse kääntyy vasemmalle ja näet viereistä kaistaa ohittavan auton sivuikkunasta.",
+    "runs": [
+      {"ticks":44},
+      {"ticks":46,"check":"mirror-left"},
+      {"ticks":30},
+      {"ticks":47,"look":-1},
+      {"ticks":102},
+      {"ticks":50,"gas":true},
+      {"ticks":11,"check":"mirror-left","gas":true},
+      {"ticks":1,"gas":true},
+      {"ticks":18,"gas":true,"check":"shoulder-left"},
+      {"ticks":1,"gas":true,"check":"shoulder-left","signal":"left"},
+      {"ticks":16,"gas":true,"check":"shoulder-left"},
+      {"ticks":13,"gas":true},
+      {"ticks":40,"gas":true,"steer":-0.15},
+      {"ticks":40,"gas":true,"steer":0.15},
+      {"ticks":101,"gas":true}
+    ],
+    "explanation": "Moottoritiellä ajava ohitti ensin. Kuljettaja antoi sen edetä, sovitti nopeutensa, tarkisti välin uudelleen ja liittyi ohittaneen auton taakse.",
+    "source": "Tieliikennelaki 729/2018, 35 ja 59 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "rantavayla-sulkeutuva-vali", "title": "Nopeasti sulkeutuva liittymisväli",
+    "scenarioId": "rantavayla-kesa-120", "version": 7, "seed": 85,
+    "start": 650, "onset": 852, "deadline": 910,
+    "cue": "Merkitse hetki, jolloin kuljettaja katsoo vasemman olan yli ja näet takaviistosta lähestyvän auton kaistalla, jolle kuljettaja aikoo liittyä.",
+    "runs": [
+      {"ticks":799},
+      {"ticks":15,"check":"mirror-left"},
+      {"ticks":1,"check":"mirror-left","signal":"left"},
+      {"ticks":36,"check":"mirror-left"},
+      {"ticks":18,"check":"shoulder-left"},
+      {"ticks":23,"check":"shoulder-left","steer":-1},
+      {"ticks":36,"steer":-1}
+    ],
+    "explanation": "Vasemman kaistanvaihdon alkaessa takaa tuleva saavutti liittyjää nopeasti. Suuntamerkistä huolimatta väli ei riittänyt. Moottoritiellä ajava jarrutti ja autot osuivat toisiinsa.",
+    "source": "Tieliikennelaki 729/2018, 35 ja 59 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
     "id": "lehmustie-vasen-1", "title": "Kääntyminen Lehmustielle vasemmalle",
     "scenarioId": "koivula-left-turn", "version": 7, "seed": 85,
     "start": 180, "onset": 302, "deadline": 402,

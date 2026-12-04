@@ -24,6 +24,30 @@ function cueFrames(id: string) {
 }
 
 describe('timed hazard recognition',() => {
+  it('shows the car alongside before the driver joins the gap behind it',()=>{
+    const {before,at,end}=cueFrames('rantavayla-rinnalla')
+    if(before.world!=='motorway' || at.world!=='motorway' || end.world!=='motorway') throw Error('Expected motorway')
+    expect(before.gaze).toBe('forward')
+    expect(at.gaze).toBe('left')
+    expect(at.phase).toBe('entry')
+    expect(Math.abs(at.z-at.traffic[1].z)).toBeLessThan(4.4)
+    expect(end.phase).toBe('main')
+    expect(end.traffic[1].z).toBeLessThan(end.z)
+    expect(end.traffic[2].z).toBeGreaterThan(end.z)
+    expect(end.events).toEqual([])
+  })
+  it('shows the closing car before the attempted merge forces it to brake',()=>{
+    const clip=hazardClips.find(entry=>entry.id==='rantavayla-sulkeutuva-vali')!
+    const {before,at,end}=cueFrames(clip.id)
+    if(before.world!=='motorway' || at.world!=='motorway' || end.world!=='motorway') throw Error('Expected motorway')
+    expect([before.gaze,at.gaze,at.signal,at.phase]).toEqual(['mirror-left','shoulder-left','left','entry'])
+    expect(at.traffic[2].z-at.z).toBeGreaterThan(0)
+    expect(at.traffic[2].speed-at.speed).toBeGreaterThan(20)
+    const brake=clipFrames(clip).find(frame=>frame.world==='motorway' && frame.traffic[2].braking)
+    expect(brake?.tick).toBeGreaterThan(at.tick)
+    expect(end.events).toEqual([{tick:brake?.tick,rule:'yield'},{tick:end.tick,rule:'contact'}])
+    expect(end.outcome).toBe('collision')
+  })
   it('marks the kerb crossing after the spring driver has braked before the slush',()=>{
     const clip=hazardClips.find(entry=>entry.id==='koivukatu-sohjoreuna')!
     const {before,at,end}=cueFrames(clip.id)
