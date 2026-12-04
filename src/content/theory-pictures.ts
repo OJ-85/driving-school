@@ -5,6 +5,36 @@ export const theoryPictureUrl = (id: string) => files['../art/theory/'+id+'.webp
 
 export const roadPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   {
+    id:'kuva-metsatie-hirvi-piennar', kind:'picture', scene:{scenarioId:'metsatie-moose',description:'Hämärän tien oikean reunaviivan ulkopuolella erottuu tumma hirvi metsän edessä. Mittarissa näkyvät rajoitus 60 ja nopeus 43 km/h.'},
+    prompt:'Riittääkö kuvan nopeusrajoituksen alittaminen yksin perusteeksi pitää nopeus ennallaan hirveä lähestyessä?', correct:1,
+    explanation:'Arvioi myös näkyvyys, eläimen sijainti ja pysähtymistila. Oikealla oleva hirvi voi liikkua omalle kaistallesi.', section:'5 §',
+  },
+  {
+    id:'kuva-metsatie-hirvi-edessa', kind:'picture', scene:{scenarioId:'metsatie-moose',description:'Suuri hirvi on ajovalojen keilassa oikealla ajokaistalla auton edessä. Mittari näyttää 1 km/h.'},
+    prompt:'Onko sinun varauduttava pysähtymään kokonaan, vaikka nopeutta on jäljellä vain 1 km/h?', correct:0,
+    explanation:'Hirvi tarvitsee yhä auton edessä olevan tilan. Pysäytä auto ajoissa ja odota, että voit jatkaa turvallisesti.', section:'5 §',
+  },
+  {
+    id:'kuva-metsatie-peura-vasen', kind:'picture', scene:{scenarioId:'metsatie-deer',description:'Vasemman reunaviivan tuntumassa erottuu pieni ruskea peura. Oma kaista näyttää vielä vapaalta. Mittarissa on 34 km/h.'},
+    prompt:'Voitko jättää vasemmalla näkyvän peuran huomiotta siihen asti, kun se saavuttaa keskiviivan?', correct:1,
+    explanation:'Peura voi jatkaa vastakkaisen kaistan yli eteesi. Sovita nopeus jo ensimmäisen havainnon perusteella, jotta jarrutukseen jää tilaa.', section:'5 §',
+  },
+  {
+    id:'kuva-metsatie-peura-kaista', kind:'picture', scene:{scenarioId:'metsatie-deer',description:'Peura on keskiviivan oikealla puolella ajovalojen valossa. Se on sivuttain auton edessä ja mittari näyttää nollaa.'},
+    prompt:'Onko sinun vielä odotettava, kun vasemmalta tullut peura on kuvan kohdassa?', correct:0,
+    explanation:'Peura on edelleen omalla ajolinjallasi. Varmista ennen liikkeellelähtöä, että eläin on poistunut edestäsi ja tie on vapaa.', section:'5 §',
+  },
+  {
+    id:'kuva-metsatie-poro-tiella', kind:'picture', scene:{scenarioId:'metsatie-reindeer',description:'Vaalea poro seisoo oikealla kaistalla ajovalojen keilassa. Auto liikkuu sitä kohti 27 km/h.'},
+    prompt:'Onko kuvan poro jo este, jonka eteen sinun on pystyttävä pysäyttämään auto?', correct:0,
+    explanation:'Poro on auton kulkureitillä jo seistessään paikallaan. Jarruta niin, että voit pysähtyä ennen eläintä, vaikka se jäisi paikoilleen.', section:'5 §',
+  },
+  {
+    id:'kuva-metsatie-poro-vastakaista', kind:'picture', scene:{scenarioId:'metsatie-reindeer',description:'Auto seisoo oikealla kaistalla. Poro näkyy vasemmalla kaistalla, keskiviivan toisella puolella. Sen takana alkaa tumma piennar.'},
+    prompt:'Onko keskiviivan vasemmalla puolella nyt vapaa ajolinja poron ohittamiseen?', correct:1,
+    explanation:'Vasemmalle siirtyminen veisi auton poron kohdalle. Seuraa sen liikettä, tarkista myös tien reunat ja jatka omalla kaistalla vasta, kun se on turvallista.', section:'5 ja 35 §',
+  },
+  {
     id:'kuva-koivula-railway-clear-55', kind:'picture', scene:{scenarioId:'koivula-railway-clear',description:'Maantien oikealla pientareella näkyy keltainen, punareunainen kolmio, jossa on höyryveturin kuva.'},
     prompt:'Varoittaako kuvan veturimerkki edessä olevasta tasoristeyksestä, jossa ei ole puomeja?', correct:0,
     explanation:'A26 varoittaa puomittomasta tasoristeyksestä. Sovita lähestymisnopeus niin, että voit pysähtyä ennen rataa.', section:'11 § ja liite 3.1, A26',

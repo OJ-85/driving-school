@@ -157,7 +157,8 @@ async root => {
       }
       return routes.reduce((count,[,shots])=>count+shots.length,0)
     }
-    const selected = railwayBatch ? [['koivula-railway-clear',55],['koivula-railway-clear',642,524]]
+    const wildlifeBatch = examBatch === 'wildlife'
+    const selected = wildlifeBatch ? [] : railwayBatch ? [['koivula-railway-clear',55],['koivula-railway-clear',642,524]]
       : examBatch === null ? shots : examShots.slice(Number(examBatch)*10,Number(examBatch)*10+10)
     for (const [id,ticks,brakeFrom] of selected) {
       await startDrive(id)
@@ -171,13 +172,17 @@ async root => {
       }
       await saveFrame(id,ticks)
     }
-    if (examBatch !== null && !railwayBatch) return selected.length
-    // Preserve the original three published stills at their authored replay positions.
+    if (examBatch !== null && !railwayBatch && !wildlifeBatch) return selected.length
+    // Replay stills use positions relative to the beginning of each trimmed clip.
     await page.goto(root.url())
     await page.waitForFunction(() => !document.documentElement.hasAttribute('data-startup'),null,{polling:25})
     await page.addStyleTag({content:'body.clips-open .viewport{width:800px;height:600px;min-height:0}'})
     await page.locator('#open-clips').evaluate(node => node.click())
-    const originals = railwayBatch ? [['kuva-ratatie-vaunut','ratatie-vaunut',670-515]] : [
+    const originals = wildlifeBatch ? [
+      ['kuva-metsatie-hirvi-piennar','metsatie-hirvi-1',218-140], ['kuva-metsatie-hirvi-edessa','metsatie-hirvi-1',345-140],
+      ['kuva-metsatie-peura-vasen','metsatie-peura',205-168], ['kuva-metsatie-peura-kaista','metsatie-peura',321-168],
+      ['kuva-metsatie-poro-tiella','metsatie-poro',260-170], ['kuva-metsatie-poro-vastakaista','metsatie-poro',515-170],
+    ] : railwayBatch ? [['kuva-ratatie-vaunut','ratatie-vaunut',670-515]] : [
       ['kuva-koulu','koulukatu-1',220], ['kuva-risteys','koivukatu-1',128],
       ['kuva-piennar','metsatie-1',735-420],
     ]
@@ -185,7 +190,7 @@ async root => {
       await page.locator('#clip-select').selectOption(clipId)
       await page.waitForFunction(() => !document.getElementById('clip-start').disabled,null,{polling:25})
       await page.locator('#clip-start').evaluate(node => node.click())
-      await page.evaluate(() => window.advanceCapture(450))
+      await page.locator('#clip-seek').evaluate(node => window.advanceCapture(Number(node.max)+1))
       await page.locator('#clip-seek').evaluate((node,frame) => {
         node.value = String(frame)
         node.dispatchEvent(new Event('input'))
