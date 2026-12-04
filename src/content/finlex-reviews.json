@@ -31,6 +31,9 @@
     }]
   },
   "provisions": {
+    "9": "fe245dcd9603379eb77d11d8b1557d8ffbe5873ec78dd2f6535e42d61a4925f2",
+    "E10": "7ebe547dad1fce71ab12ca23e5cd60dc3641ed5cf63374b7651719b447947024",
+    "E14": "fffc4ff333244dc049615a52dfb439ab2be14b9cab6f5f41fb09b761589e1b83",
     "17": "b4a4bcf67030b18b3667ea290e04f1e9b4a9f0f5e15d712bfa9755dba8b2e19f",
     "33": "1afc8b2f5fd58d9f689f2cb67b1894c123ac92e8e89a53add67dcf2713163403",
     "60": "fdf6f5b5ace7d9807867655afdf98dc55574461c21205827808fc42fead499e3",
@@ -116,6 +119,17 @@
       "checked": "2026-12-05",
       "version": "20261079",
       "questions": {
+        "turvavali": ["5", "20"],
+        "sumu": ["5"],
+        "suojatie": ["27"],
+        "jarvitie-kiertotie": ["48", "liite3.6"],
+        "siltatie-pysaytysmerkki": ["8", "65"],
+        "siltatie-rajoitus": ["9", "C32"],
+        "ratatie-juna": ["11"],
+        "ratatie-tila": ["11"],
+        "asemakatu-yksisuuntainen": ["35", "E14"],
+        "asemakatu-bussikaista": ["35", "E9"],
+        "asemakatu-bussikaista-paattyy": ["35", "E10"],
         "pysahdys-osat": ["5"],
         "reaktio-50": ["5"],
         "reaktio-katseviive": ["4", "5"],
