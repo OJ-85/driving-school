@@ -104,11 +104,15 @@ async root => {
       },{task,locale,cues,missPedestrian})
     }
 
+    let missedDrive, recordedTick, grades
     for (const [i,task] of ['snow','corner','dusk','night','van','snowbank'].entries()) {
       if (await lesson.inputValue() !== String(17+Math.floor(i/2))) throw Error('Wrong lesson for '+task)
       if (task === 'night') {
         await drive(task,true)
-        let recordedTick, grades
+        await click('open-history')
+        await page.locator('#saved-events button').filter({hasText:'Jalankulkija jäi havaitsematta'}).waitFor()
+        missedDrive = await page.locator('#history-drive').inputValue()
+        await page.locator('#history form[method="dialog"] button').first().evaluate(node => node.click())
         for (const [language,title] of [['fi','Jalankulkija jäi havaitsematta'],['sv','Fotgängaren upptäcktes inte'],['en','Pedestrian not spotted']]) {
           await page.locator('#lesson-language').selectOption(language)
           const nextGrades = await page.locator('#area-grades strong').allTextContents()
@@ -188,6 +192,7 @@ async root => {
     await series.selectOption('basic')
     if (await lesson.inputValue() !== '1' || await basicLocks() !== initialLocks) throw Error('Risk passes credited to the basic path')
     await page.locator('#lesson-access').filter({hasText:'Suoritettuja tunteja 0/16'}).waitFor()
+    await page.locator('#lesson-language').selectOption(locale)
     await click('open-history')
     await page.locator('#history-stops tbody tr').nth(3).waitFor()
     await page.reload()
@@ -201,8 +206,28 @@ async root => {
     const rows = page.locator('#history-drive option')
     if (await rows.count() !== 11) throw Error('Missing guided drives in history')
     await page.locator('#history-replay').evaluate(node => node.click())
-    await page.locator('#stage').filter({hasText:'Tallennettu uusinta'}).waitFor()
-    if (!(await page.locator('#title').innerText()).includes('50 km/h') || !(await page.locator('#conditions').innerText()).includes('jäinen')) throw Error('Archive lost speed or surface')
+    const archived = {
+      fi:['Tallennettu uusinta','Palaa edistymiseen','Jalankulkija jäi havaitsematta','Toista','Ajon aikajana'],
+      sv:['Sparad repris','Tillbaka till framstegen','Fotgängaren upptäcktes inte','Spela upp','Körningens tidslinje'],
+      en:['Saved replay','Return to progress','Pedestrian not spotted','Play','Drive timeline'],
+    }[locale]
+    await page.locator('#stage').filter({hasText:archived[0]}).waitFor()
+    const heading = await page.locator('#title').innerText()
+    if (!heading.includes('50 km/h') || (locale === 'en' && !heading.includes('Braking distance on ice')) ||
+      (locale === 'sv' && !heading.includes('Bromssträcka på is'))) throw Error('Archive lost speed or translated surface')
+    await click('primary')
+    await page.locator('#history-content').waitFor()
+    await page.locator('#history-drive').selectOption(missedDrive)
+    await page.locator('#saved-events button').filter({hasText:'Jalankulkija jäi havaitsematta'}).evaluate(node => node.click())
+    await page.locator('#stage').filter({hasText:archived[0]}).waitFor()
+    if (Number(await page.locator('#timeline').inputValue()) !== recordedTick) throw Error('Saved event opened at the wrong tick')
+    if ((await page.locator('#area-grades strong').allTextContents()).join() !== grades.join()) throw Error('Saved grades changed')
+    if (!(await page.locator('#rule-events').textContent()).includes(archived[2])) throw Error('Wrong saved event language')
+    if (await page.locator('#primary').textContent() !== archived[1] || await page.locator('#play').textContent() !== archived[3] ||
+      await page.locator('label[for="timeline"]').textContent() !== archived[4]) throw Error('Wrong archived controls')
+    await click('primary')
+    await page.locator('#history-content').waitFor()
+    if (await page.locator('#history-drive').inputValue() !== missedDrive) throw Error('Lost selection on return')
     return {language:locale,lessons:[17,18,19,20], drives:11, distances, missedSighting:true, resume:true, independent:true}
   } finally { await ctx.close() }
 }

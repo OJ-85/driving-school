@@ -144,6 +144,8 @@ Ohjatun ajo-opetuksen tunneilla 2–16 ensimmäistä tehtävää edeltää lyhyt
 
 Ohjattujen tuntien 1–20 ajopalautteen voi lukea suomeksi, ruotsiksi tai englanniksi. Voit vaihtaa kieltä myös ajon jälkeen ja tarkistaa, mikä havainto vaikutti arvosanaan. Uusinnassa voit siirtyä virheen kohdalle tai jatkaa harjoittelua hieman ennen tapahtumaa. Riskitunneilla myös mitatut nopeudet ja matkat, pimeän ajon havaintohetket sekä pysähtymismatkojen vertailu näkyvät valitulla kielellä.
 
+Edistyminen-valikosta avattu ohjatun ajon uusinta käyttää viimeksi valitsemaasi tuntikieltä. Valitse aiemman ajon tapahtuma siirtyäksesi suoraan sen kohdalle. Palaa edistymiseen -painike avaa saman suorituksen uudelleen.
+
 Opettaja kertoo suomeksi ohjatun tunnin alussa, mihin tehtävässä kannattaa kiinnittää huomiota. Harjoitusajossa opettaja antaa myös toimintaohjeita havaittuihin virheisiin. Puhuttu ohje näkyy aina tekstinä. **Asetukset → Ääni → Opettajan puhe** mykistää äänen ja säilyttää tekstin. **Asetukset → Opettaja** rajaa huomautukset halutessasi vakaviin virheisiin ja vaaratilanteisiin tai kytkee opettajan kokonaan pois. Valinnat säilyvät selaimessa. Kaikki kirjatut tapahtumat löytyvät ajopalautteesta.
 
 **Asetukset** tallentaa tähän selaimeen kuvan ja peilien laadun, äänenvoimakkuuden sekä ajonäppäimet. Automaattinen kuvanlaatu keventää näkymää, jos peli jää ajon aikana toistuvasti alle 30 kuvan sekuntinopeuden. Voit kytkeä vilkun äänen ja puhutut reittiohjeet erikseen pois päältä. Koeajon ja kiertoliittymän reittiohjeet näkyvät myös tekstinä.

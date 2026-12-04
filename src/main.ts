@@ -46,6 +46,9 @@ import { railway, railwayCue } from './sim/railway'
 import { schoolLesson, steeredLessons, exerciseChoices, motorwayCue, overtakingCue, ruralEntryCue, parkingCue, practiceLesson, junctionLesson, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
 import { assessmentText, hasTranslatedAssessment } from './content/assessment-translations'
+import { planLessons } from './content/instructor-plans'
+import { guidedTaskText } from './content/guided-task-translations'
+import type { LessonLanguage } from './content/lesson-translations'
 import { createIssueReporter } from './view/issue-report'
 import { createLessonPath, type Mode } from './view/lesson-path'
 import { createScenarioPicker } from './view/scenario-picker'
@@ -203,16 +206,28 @@ export async function enableDeveloperView() {
   developerView = createDeveloperView(() => { dirty = true })
 }
 const review = createReview(() => { dirty = true }, sound.activate, sound.horn, sound.siren)
-let archived: { id: string, previous: 'ready' | 'result' } | undefined
+let archived: { id: string, previous: 'ready' | 'result', language: LessonLanguage } | undefined
 const history = createDriveHistory((record, report, tick) => {
   if (mode !== 'ready' && mode !== 'result') return
-  review.open(record, tick, report.assessment, (at,title)=>retryPractice(record,at,title))
-  archived = { id: report.id, previous: mode }
+  const lesson = planLessons.find(item => item.number === report.lesson)
+  const guided = record.scenarioId === report.scenarioId && lesson?.tasks.some(task => task.id === report.scenarioId)
+  const task = guided ? exerciseChoices.find(item => item.id === report.scenarioId) : undefined
+  const language = task ? path.preferredLanguage() : 'fi'
+  const copy = assessmentText[language]
+  review.open(record, tick, report.assessment, (at,title) => retryPractice(record,at,title,language), language)
+  archived = { id: report.id, previous: mode, language }
   show('replay')
-  el('title').textContent = report.title
-  el('stage').textContent = 'Tallennettu uusinta'
-  primary.lang = 'fi'
-  primary.textContent = 'Palaa edistymiseen'
+  const title = el('title'), stage = el('stage'), description = el('description')
+  title.lang = stage.lang = primary.lang = language
+  title.textContent = report.title
+  if (task && language !== 'fi') {
+    const speed = record.entryKmh ?? report.braking?.entryKmh
+    title.textContent = guidedTaskText(task, language).title + (speed ? ' · ' + speed + ' km/h' : '')
+    description.textContent = copy.replayHelp
+  }
+  description.lang = language
+  stage.textContent = copy.savedReplay
+  primary.textContent = copy.toProgress
   el('play').focus()
 }, (id, entryKmh) => {
   if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
@@ -220,7 +235,7 @@ const history = createDriveHistory((record, report, tick) => {
 }, examHistory.open, id => {
   picker.openPack('finland', id)
   path.openStandalone(id)
-}, () => path.language)
+}, path.preferredLanguage)
 function exerciseTitle(id: string) {
   return exerciseChoices.find(item => item.id === id)?.title ?? examStageTitle(id) ?? id
 }
@@ -580,7 +595,7 @@ primary.addEventListener('click', async () => {
     show('drive')
   }
 })
-function retryPractice(source:Recording, tick:number, title:string) {
+function retryPractice(source:Recording, tick:number, title:string, language = feedbackLanguage()) {
   if ((exam && !archived) || !render || (mode !== 'result' && mode !== 'replay')) return
   if (archived || daily) {
     archived = undefined
@@ -597,7 +612,6 @@ function retryPractice(source:Recording, tick:number, title:string) {
   recording = retry.record
   state = retry.state
   show('paused')
-  const language = feedbackLanguage()
   const copy = assessmentText[language]
   el('title').lang = el('description').lang = language
   el('title').textContent = copy.retry
@@ -744,7 +758,8 @@ document.addEventListener('visibilitychange', () => {
 new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canvas')!)
 
 function cockpitLanguage() {
-  if (path.lessonNumber === undefined || archived || exam || theory.active || clips.active) return 'fi'
+  if (archived) return archived.language
+  if (path.lessonNumber === undefined || exam || theory.active || clips.active) return 'fi'
   const active = mode === 'replay' ? review.recording : recording
   return active.scenarioId === path.taskId ? path.language : 'fi'
 }

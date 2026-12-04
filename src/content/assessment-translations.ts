@@ -8,6 +8,8 @@ export function hasTranslatedAssessment(lesson?: number) {
 
 export const assessmentText = {
   fi: {
+    savedReplay: 'Tallennettu uusinta', toProgress: 'Palaa edistymiseen', replayHelp: 'Tarkastele ajoa aikajanalla tai vaihda kuvakulmaa.',
+    replayControls: 'Uusinnan hallinta', timeline: 'Ajon aikajana', ownCar: 'Oma auto',
     play: 'Toista', pause: 'Pysäytä', overhead: 'Vaihda yläkuvaan', cockpit: 'Vaihda ohjaamoon',
     gaze: 'Katsehavainnot', controls: 'Havainnot ja hallintalaitteet', seekCheck: 'Siirry havaintoon…', noChecks: 'Ei kirjattuja havaintoja', seekError: 'Näytä virhehetki',
     brakeOn: 'Seisontajarru kytketty', brakeOff: 'Seisontajarru vapautettu', hornOn: 'Äänimerkki alkoi', hornOff: 'Äänimerkki päättyi',
@@ -65,6 +67,8 @@ export const assessmentText = {
     },
   },
   sv: {
+    savedReplay: 'Sparad repris', toProgress: 'Tillbaka till framstegen', replayHelp: 'Granska körningen på tidslinjen eller byt kameravinkel.',
+    replayControls: 'Repriskontroller', timeline: 'Körningens tidslinje', ownCar: 'Din bil',
     play: 'Spela upp', pause: 'Pausa', overhead: 'Visa ovanifrån', cockpit: 'Visa från förarplatsen',
     gaze: 'Blickobservationer', controls: 'Observationer och reglage', seekCheck: 'Gå till en observation…', noChecks: 'Inga registrerade observationer', seekError: 'Visa felet',
     brakeOn: 'Parkeringsbromsen ansatt', brakeOff: 'Parkeringsbromsen lossad', hornOn: 'Ljudsignalen började', hornOff: 'Ljudsignalen slutade',
@@ -122,6 +126,8 @@ export const assessmentText = {
     },
   },
   en: {
+    savedReplay: 'Saved replay', toProgress: 'Return to progress', replayHelp: 'Use the timeline or switch camera angles to review your drive.',
+    replayControls: 'Replay controls', timeline: 'Drive timeline', ownCar: 'Your car',
     play: 'Play', pause: 'Pause', overhead: 'Switch to overhead view', cockpit: 'Switch to driver view',
     gaze: 'Observation checks', controls: 'Observations and controls', seekCheck: 'Go to an observation…', noChecks: 'No observations recorded', seekError: 'Show the error',
     brakeOn: 'Parking brake applied', brakeOff: 'Parking brake released', hornOn: 'Horn sounded', hornOff: 'Horn released',

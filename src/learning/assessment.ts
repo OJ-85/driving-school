@@ -310,6 +310,25 @@ export function assess(s: Session, language: LessonLanguage = 'fi') {
   return { scores, events, weakest, suggestion: weakest?.practiceId }
 }
 
+// Saved grades and evidence belong to the original drive. Translate only wording we can identify.
+export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: Session, language: LessonLanguage) {
+  if (language === 'fi') return saved
+  const original = eventsFor(end), localized = eventsFor(end, language)
+  const originalSkills = completedSkills(end, 'fi'), localizedSkills = completedSkills(end, language)
+  function translateEvent(event: RatedEvent) {
+    const index = original.findIndex(row => row.tick === event.tick && row.area === event.area &&
+      row.section === event.section && row.severity === event.severity && row.title === event.title && row.tip === event.tip)
+    const match = localized[index]
+    return match ? { ...event, title: match.title, tip: match.tip } : event
+  }
+  function translateScore(row: typeof saved.scores[number]) {
+    const strength = row.strength && row.strength === originalSkills[row.area] ? localizedSkills[row.area] ?? row.strength : row.strength
+    return { ...row, strength, worst: row.worst && translateEvent(row.worst) }
+  }
+  return { ...saved, scores: saved.scores.map(translateScore), events: saved.events.map(translateEvent),
+    weakest: saved.weakest && translateScore(saved.weakest) }
+}
+
 export function examFailure(grades: readonly (Grade | null)[], danger: boolean, interruptedByExaminer: boolean, language: LessonLanguage = 'fi') {
   const copy = assessmentText[language]
   if (interruptedByExaminer) return copy.interruption
