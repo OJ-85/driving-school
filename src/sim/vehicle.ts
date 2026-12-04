@@ -77,7 +77,7 @@ export function steerToLane(s: Vehicle, targetX: number) {
   return predicted > desired+0.02 ? -1 : predicted < desired-0.02 ? 1 : 0
 }
 
-export function moveVehicle(previous: Vehicle, input: Input, brakeDeceleration = 7.2, maxForwardSpeed = 9, grip?: number): Vehicle {
+export function moveVehicle(previous: Vehicle, input: Input, brakeDeceleration = 7.2, maxForwardSpeed = 9, grip?: number, rollingResistance = 0.45): Vehicle {
   const { pedal, brake } = pedals(previous, input)
   let gear = previous.gear
   const canShift = input.brake && previous.speed === 0
@@ -85,7 +85,7 @@ export function moveVehicle(previous: Vehicle, input: Input, brakeDeceleration =
   const steering = previous.steering + ((input.steer ?? 0) * 0.52 - previous.steering) * 0.065
   const thrust = gear === 'D' ? 2.6 : gear === 'R' ? -1.6 : 0
   const accelerated = previous.speed + (input.parkingBrake ? 0 : thrust * pedal / HZ)
-  const slowing = (0.45 + brakeDemand(brake, input.parkingBrake) * brakeDeceleration) / HZ
+  const slowing = (rollingResistance + brakeDemand(brake, input.parkingBrake) * brakeDeceleration) / HZ
   let speed = gear === 'P' ? 0 : Math.max(-3, Math.min(maxForwardSpeed, Math.sign(accelerated) * Math.max(0, Math.abs(accelerated) - slowing)))
   // Kinematic bicycle with a 2.65 m wheelbase, integrated at the mid-step heading.
   let turn = speed * Math.tan(steering) / (2.65 * HZ)

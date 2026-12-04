@@ -176,6 +176,8 @@ export const steeredLessons = new Map(Array.from(roadScenarios.steeredById, ([id
       other:'Sähköpotkulautailija', collision:'Osuma sähköpotkulautailijaan',
       review:'Seuraa sähköpotkulautailijaa pyörätiellä. Vertaa peili- ja katvehavaintoja käännöksen alkuun.',
     }),
+    ...(world==='rural-tour' && 'thaw' in variant && {kind:'Kelirikkoharjoitus',place:'Soratie',scene:'Pehmennyt soratie keväällä',
+      finished:'Kelirikko-osuus ajettu',other:'',review:'Vertaa nopeutta ja renkaiden sijaintia vauriokohdissa.'}),
     ...(world==='rural-tour' && 'economy' in variant && {kind:'Ennakoiva ajo',scene:'Harjuntien vapaa suora ja Kylätien nopeusrajoitus',
       finished:'Kylätie saavutettu',other:'',review:'Vertaa vauhtiasi vapaalla suoralla ja Kylätien 40-merkin kohdalla.'}),
     ...(world==='roundabout' && 'layout' in variant && {place:variant.layout.street,area:'Keskusta',scene:'Asemanaukion kaksikaistainen kiertoliittymä',

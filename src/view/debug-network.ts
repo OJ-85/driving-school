@@ -6,6 +6,7 @@ import { priorityRoad } from '../content/priority-road'
 import { practiceTrack } from '../content/course-scenarios'
 import { carriageway, motorwayEntrySign, motorwayRampSign, opposingRoad } from '../content/motorway-road'
 import { cornerPavement, cornerEdges, cornerFinish, cornerRuts } from '../content/corner-track'
+import { thawOutline, thawRoad } from '../sim/gravel-thaw'
 import { ruralRoad, ruralTour } from '../sim/rural-tour'
 import { sharedStreet,endSign } from '../sim/shared-street'
 import { roadworks, closedLane } from '../sim/roadworks'
@@ -136,6 +137,7 @@ export function debugNetwork(s: Session, version = 7) {
     const {pose:ruralPose,sections}=ruralRoad(s)
     for(let d=Math.floor(s.distance/12)*12-180;d<s.distance+185;d+=12) spine.push(ruralPose(d))
     road(spine,ruralTour.map.width)
+    if(s.thaw) for(const patch of thawRoad.patches) shape('obstacle',thawOutline(patch))
     for(const section of sections) if(Math.abs(section.at-s.distance)<185) shapes.push({kind:'speed-limit',points:[ruralPose(section.at,5)],width:0,limit:section.limit})
   } else if (s.world === 'signposted') {
     const road=signedRoadFor(s)

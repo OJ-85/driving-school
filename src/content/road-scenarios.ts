@@ -143,7 +143,7 @@ function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
     ...steeredEntries('narrow-street', files['narrow-street'], ids, cars =>
       cars.length === 1 && movingCar(cars[0]) && nonnegative(cars[0].spawnSpread)),
     ...steeredEntries('departure', files.departure, ids, cars => cars.length === 1 && movingCar(cars[0])),
-    ...steeredEntries('rural-tour',files['rural-tour'],ids,(actors,v)=>'economy' in v ? actors.length===0 : actors.length===1 && actors[0].kind==='oncoming'),
+    ...steeredEntries('rural-tour',files['rural-tour'],ids,(actors,v)=>'economy' in v || 'thaw' in v ? actors.length===0 : actors.length===1 && actors[0].kind==='oncoming'),
     ...steeredEntries('detour',files.detour,ids,actors=>actors.length===0),
     ...steeredEntries('signposted',files.signposted,ids,actors=>actors.length===0),
     ...steeredEntries('motorway',files.motorway,ids,cars=>cars.length>0 && cars.every(c=>c.kind==='car')),
