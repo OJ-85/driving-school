@@ -1086,7 +1086,7 @@ function instruments(frame: Session) {
     }
   } else discPanel.hidden = true
   const showAttention = clips.active || theory.active || mode==='drive' || (mode==='replay' && review.camera==='driver')
-  attentionPanel.render(showAttention && frame.world==='overtaking' ? frame.distraction : undefined,frame.tick,mode==='drive')
+  attentionPanel.render(showAttention && frame.world==='overtaking' ? frame.distraction : undefined,frame.tick,mode==='drive',cockpitLanguage())
   const inspecting = frame.world === 'course' && frame.drill === 'inspection'
   cabinCheck.renderExit(mode==='drive' || mode==='replay'?frame:undefined,mode!=='drive')
   cabinCheck.render(inspecting && (mode === 'drive' || mode === 'replay') ? frame.cabin : undefined, mode !== 'drive', cockpitLanguage())
