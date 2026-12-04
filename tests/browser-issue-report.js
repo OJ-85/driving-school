@@ -1,4 +1,11 @@
 async root => {
+  const language = await root.evaluate(() => new URL(location.href).searchParams.get('language') || 'fi')
+  const labels = {
+    fi: {open:'Ilmoita virheestä', feedback:'Ilmoita palautteen virheestä', close:'Sulje', select:'Ajohetki tai arvioitava tapahtuma', note:'Mitä tapahtui ja mitä odotit?', download:'Lataa raportti', draft:'Avaa luonnos GitHubissa', required:'Kuvaile havaitsemasi ongelma.', tick:'askel', saved:'Tallennettu uusinta', startup:'3D-näkymän avaaminen epäonnistui', start:'Aloita tehtävä', finish:'Päätä tarkastus', inspection:'Lähtötarkastus jäi kesken'},
+    sv: {open:'Rapportera ett fel', feedback:'Rapportera ett fel i responsen', close:'Stäng', select:'Tidpunkt eller händelse', note:'Vad hände och vad förväntade du dig?', download:'Ladda ner rapporten', draft:'Öppna utkast i GitHub', required:'Beskriv problemet du upptäckte.', tick:'steg', saved:'Sparad repris', startup:'3D-vyn kunde inte öppnas', start:'Starta uppgiften', finish:'Avsluta kontrollen', inspection:'Kontrollen före start blev ofullständig'},
+    en: {open:'Report an issue', feedback:'Report a feedback issue', close:'Close', select:'Driving moment or assessed event', note:'What happened and what did you expect?', download:'Download report', draft:'Open draft on GitHub', required:'Describe the problem you noticed.', tick:'tick', saved:'Saved replay', startup:'3D view failed to open', start:'Start task', finish:'Finish inspection', inspection:'Pre-drive inspection incomplete'},
+  }
+  const copy = labels[language]
   const context = await root.context().browser().newContext({ viewport: { width: 390, height: 844 } })
   try {
     let drafts = 0
@@ -9,13 +16,16 @@ async root => {
     const page = await context.newPage()
     await page.goto(root.url())
     const button = name => page.getByRole('button', { name, exact: true })
-    const dialog = page.getByRole('dialog', { name: 'Ilmoita virheestä' })
-    const picker = dialog.getByLabel('Ajohetki tai arvioitava tapahtuma')
-    const note = dialog.getByLabel('Mitä tapahtui ja mitä odotit?')
+    await button('Asetukset').click()
+    await page.locator('#settings-language').selectOption(language)
+    await button(copy.close).click()
+    const dialog = page.getByRole('dialog', { name: copy.open })
+    const picker = dialog.getByLabel(copy.select)
+    const note = dialog.getByLabel(copy.note)
     const write = 'Näyttikö peli väärän palautteen? A & B + 1'
     async function download() {
       const file = page.waitForEvent('download')
-      await dialog.getByRole('button', { name: 'Lataa raportti' }).click()
+      await dialog.getByRole('button', { name: copy.download }).click()
       const stream = await (await file).createReadStream()
       stream.setEncoding('utf8')
       let body = ''
@@ -26,47 +36,58 @@ async root => {
     await button('Aloita harjoitus').click()
     await page.keyboard.down('ArrowUp')
     await page.locator('#instructor-remark').filter({ hasText: 'Kevennä kaasua' }).waitFor()
-    await button('Ilmoita virheestä').click()
+    await button(copy.open).click()
     await page.keyboard.up('ArrowUp')
     await note.fill('   ')
-    await button('Avaa luonnos GitHubissa').click()
-    if (!await note.evaluate(input => !input.validity.valid) || drafts) throw new Error('Empty report submitted')
+    await button(copy.draft).click()
+    if (await note.evaluate(input => input.validationMessage) !== copy.required || drafts) throw new Error('Empty report submitted')
     await page.keyboard.press('Escape')
     await page.getByRole('heading', { name: 'Tauko', exact: true }).waitFor()
     await button('Jatka ajoa').click()
     await page.keyboard.down('ArrowUp')
     await button('Katso uusinta').waitFor()
     await page.keyboard.up('ArrowUp')
-    await button('Ilmoita palautteen virheestä').click()
+    await button(copy.feedback).click()
     const children = picker.locator('option').filter({ hasText: 'Vauhti lasten lähellä' })
     await picker.selectOption(await children.getAttribute('value'))
     await note.fill(write)
     const report = await download()
-    if (drafts || report.description !== write || report.replay.scenarioId !== 'koivula-school-zone' ||
+    if (drafts || report.language !== language || report.description !== write || report.replay.scenarioId !== 'koivula-school-zone' ||
       report.event.title !== 'Vauhti lasten lähellä' || report.tick !== report.event.tick ||
       !report.replay.runs.some(run => run.input.gas) ||
       report.replay.runs.reduce((ticks, run) => ticks + run.ticks, 0) < report.tick) throw new Error('Incorrect diagnostic export')
     const newTab = context.waitForEvent('page')
-    await button('Avaa luonnos GitHubissa').click()
+    await button(copy.draft).click()
     const draft = await newTab
     await draft.waitForURL('https://github.com/OJ-85/driving-school/issues/new?**')
     const query = await draft.evaluate(() => Object.fromEntries(new URL(location.href).searchParams))
-    const body = query.body
+    const body = query.body.replace(/\r\n/g, '\n')
     if (drafts !== 1 || !query.title.includes(report.event.title) ||
-      ![write, report.event.section, report.event.tip, '(askel ' + report.tick + ')', report.build].every(value => body.includes(value)) ||
-      Object.keys(query).sort().join() !== 'body,title') throw new Error('Incorrect GitHub draft')
+      ![write, report.event.section, report.event.tip, '(' + copy.tick + ' ' + report.tick + ')', report.build].every(value => body.includes(value)) ||
+      body !== write + '\n\n' + report.context.join('\n') || Object.keys(query).sort().join() !== 'body,title') throw new Error('Incorrect GitHub draft')
     await draft.close()
-    await dialog.getByRole('button', { name: 'Sulje' }).click()
+    await dialog.getByRole('button', { name: copy.close }).click()
     await page.getByLabel('Valitse harjoitus').selectOption('koivula-pedestrian')
-    await button('Edistyminen').click()
-    await button('Katso tallennettu uusinta').click()
-    await button('Näytä virhehetki').click()
+    await page.locator('#open-history').click()
+    await page.locator('#history-replay').click()
+    await page.locator('#jump').click()
     const tick = Number(await page.locator('#timeline').inputValue())
-    await button('Ilmoita palautteen virheestä').click()
+    await button(copy.feedback).click()
     await note.fill('Tallennetun ajon tarkistus')
     const archived = await download()
-    if (archived.view !== 'Tallennettu uusinta' || archived.replay.scenarioId !== report.replay.scenarioId ||
+    if (archived.view !== 'Tallennettu uusinta' || !archived.context[0].includes(copy.saved) || archived.replay.scenarioId !== report.replay.scenarioId ||
       archived.tick !== tick || JSON.stringify(report.replay) !== JSON.stringify(archived.replay)) throw new Error('Archived replay reported a different drive')
+    await page.reload()
+    await button('Opetuspolku').click()
+    await button(copy.start).click()
+    await button(copy.finish).click()
+    await button(copy.feedback).click()
+    const inspection = picker.locator('option').filter({hasText:copy.inspection})
+    await picker.selectOption(await inspection.getAttribute('value'))
+    await note.fill('Test & ÅÄÖ')
+    const guided = await download()
+    if (guided.event.title !== 'Lähtötarkastus jäi kesken' || !guided.context.some(line => line.includes(copy.inspection)) ||
+      guided.replay.scenarioId !== 'course-inspection' || guided.event.tick !== guided.tick) throw Error('Translated event lost its recorded evidence')
     await page.addInitScript(() => {
       const get = HTMLCanvasElement.prototype.getContext
       HTMLCanvasElement.prototype.getContext = function(type, ...rest) {
@@ -75,10 +96,10 @@ async root => {
     })
     await page.reload()
     await page.locator('#scene-error').waitFor()
-    await button('Ilmoita virheestä').click()
+    await button(copy.open).click()
     await note.fill('3D-näkymä ei avautunut')
     const startup = await download()
-    if (!startup.view.includes('3D-näkymän avaaminen epäonnistui') || startup.tick !== 0 ||
+    if (!startup.context[0].includes(copy.startup) || !startup.view.includes('3D-näkymän avaaminen epäonnistui') || startup.tick !== 0 ||
       startup.replay.runs.length) throw new Error('Startup issue unavailable')
     return { selectedRule: report.event.title, replayTick: tick, draftVerified: true, downloadVerified: true, archivedReplayVerified: true, startupError: true }
   } finally { await context.close() }

@@ -109,14 +109,14 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     })
     case 'exam-road': {
       const events: RatedEvent[] = s.events.map(e => {
-        const rule = e.rule === 'stop' ? reviewedJunction('stop') : e.rule === 'yield' || e.rule === 'contact' || e.rule === 'nearMiss'
-          ? reviewedCrossing(e.rule, e.closePass) : schoolRule(e.rule, examFile.triggers.cautionSpeed)
+        const rule = e.rule === 'stop' ? reviewedJunction('stop', undefined, undefined, language) : e.rule === 'yield' || e.rule === 'contact' || e.rule === 'nearMiss'
+          ? reviewedCrossing(e.rule, e.closePass, language) : schoolRule(e.rule, examFile.triggers.cautionSpeed)
         const practicePack = e.rule === 'stop' ? 'yielding' : e.rule === 'limit' || e.rule === 'children' ? 'speed' : 'crossing'
-        return { ...rated(e.tick, rule, ' · ' + (e.at / 1000).toLocaleString('fi') + ' km'), practicePack }
+        return { ...rated(e.tick, rule, ' · ' + (e.at / 1000).toLocaleString(language) + ' km'), practicePack }
       })
       if (s.parking) {
         const offset = s.tick - s.parking.tick
-        for (const event of eventsFor(s.parking)) events.push({ ...event, tick: offset + event.tick, practicePack: 'parking' })
+        for (const event of eventsFor(s.parking, language)) events.push({ ...event, tick: offset + event.tick, practicePack: 'parking' })
       }
       if (s.outcome === 'off-route') events.push(courseEvent(s.tick, 'Saapumisruutu ohitettiin', 'Pysähdy varikon keltaiseen ruutuun.', handling, 'virhe'))
       return events

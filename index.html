@@ -472,19 +472,19 @@
     <p>Merkkikuvat: Väylävirasto · CC0. <a href="https://www.finlex.fi/fi/lainsaadanto/2018/729" target="_blank" rel="noopener">Tieliikennelain liite 3</a></p>
   </dialog>
   <dialog id="issue-dialog" aria-labelledby="issue-heading">
-    <div class="history-heading"><h2 id="issue-heading">Ilmoita virheestä</h2>
-      <form method="dialog"><button class="secondary" type="submit">Sulje</button></form>
+    <div class="history-heading"><h2 id="issue-heading" data-issue-text="open">Ilmoita virheestä</h2>
+      <form method="dialog"><button class="secondary" type="submit" data-issue-text="close">Sulje</button></form>
     </div>
     <form id="issue-form" method="get" action="https://github.com/OJ-85/driving-school/issues/new" target="_blank" rel="noopener noreferrer">
-      <label for="issue-target">Ajohetki tai arvioitava tapahtuma</label>
+      <label for="issue-target" data-issue-text="target">Ajohetki tai arvioitava tapahtuma</label>
       <select id="issue-target"></select>
-      <label for="issue-description">Mitä tapahtui ja mitä odotit?</label>
+      <label for="issue-description" data-issue-text="description">Mitä tapahtui ja mitä odotit?</label>
       <textarea id="issue-description" rows="4" maxlength="500" required></textarea>
-      <details><summary>Ilmoituksen ajotiedot</summary><p id="issue-context"></p></details>
-      <p>GitHub avaa luonnoksen uuteen välilehteen. Julkaistu ilmoitus on julkinen. Voit liittää siihen ladattavan raportin, joka sisältää myös valitun ajon ohjaussyötteet.</p>
+      <details><summary data-issue-text="details">Ilmoituksen ajotiedot</summary><p id="issue-context"></p></details>
+      <p data-issue-text="sharing">GitHub avaa luonnoksen uuteen välilehteen. Julkaistu ilmoitus on julkinen. Voit liittää siihen ladattavan raportin, joka sisältää myös valitun ajon ohjaussyötteet.</p>
       <input type="hidden" name="title" id="issue-subject"><input type="hidden" name="body" id="issue-body">
-      <button type="submit">Avaa luonnos GitHubissa</button>
-      <button type="submit" class="secondary" id="download-issue">Lataa raportti</button>
+      <button type="submit" data-issue-text="draft">Avaa luonnos GitHubissa</button>
+      <button type="submit" class="secondary" id="download-issue" data-issue-text="download">Lataa raportti</button>
     </form>
   </dialog>
   <dialog id="settings" aria-labelledby="settings-title">

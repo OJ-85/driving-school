@@ -1,4 +1,11 @@
 async root => {
+  const language = await root.evaluate(() => new URL(location.href).searchParams.get('language') || 'fi')
+  const labels = {
+    fi:{settings:'Asetukset', close:'Sulje', feedback:'Ilmoita palautteen virheestä', open:'Ilmoita virheestä', target:'Ajohetki tai arvioitava tapahtuma', details:'Ilmoituksen ajotiedot', groups:'Lähtötarkastus,Koivulan koereitti', scenario:'Skenaario', contact:'Osuma jalankulkijaan'},
+    sv:{settings:'Inställningar', close:'Stäng', feedback:'Rapportera ett fel i responsen', open:'Rapportera ett fel', target:'Tidpunkt eller händelse', details:'Köruppgifter i rapporten', groups:'Kontroll före körprovet,Provkörningsrutten i Koivula', scenario:'Scenario', contact:'Kollision med fotgängaren'},
+    en:{settings:'Settings', close:'Close', feedback:'Report a feedback issue', open:'Report an issue', target:'Driving moment or assessed event', details:'Driving data in this report', groups:'Driving test inspection,Koivula driving test route', scenario:'Scenario', contact:'Collision with the pedestrian'},
+  }
+  const copy = labels[language]
   const context = await root.context().browser().newContext({ viewport: { width: 390, height: 844 } })
   try {
     await context.addInitScript(()=>{
@@ -43,23 +50,27 @@ async root => {
     await reveal.click()
     if (!await form.isVisible() || await report.isVisible() || await button('Uusi koeajo').isVisible()) throw new Error('Incomplete reflection revealed the result')
     await button('Asetukset').click()
-    await button('Sulje').click()
+    await page.locator('#settings-language').selectOption(language)
+    await button(copy.close).click()
     if (await form.getByLabel(areas[0], { exact: true }).inputValue() !== '5') throw new Error('Settings discarded partial reflection')
     for (let i = 1; i < areas.length; i++) await form.getByLabel(areas[i], { exact: true }).selectOption(ratings[i])
     await reveal.click()
     await title('Koeajo hylätty')
     if (!await report.evaluate(el => el.getBoundingClientRect().right <= document.documentElement.clientWidth)) throw new Error('Comparison extends past the mobile viewport')
-    await button('Ilmoita palautteen virheestä').click()
-    const issue = page.getByRole('dialog', { name: 'Ilmoita virheestä' })
-    const target = issue.getByLabel('Ajohetki tai arvioitava tapahtuma')
+    await button(copy.feedback).click()
+    const issue = page.getByRole('dialog', { name: copy.open })
+    const target = issue.getByLabel(copy.target)
     const groups = await target.locator('optgroup').evaluateAll(groups => groups.map(group => group.label))
-    if (groups.join() !== 'Lähtötarkastus,Koivulan koereitti') throw new Error('Exam report missing stage')
+    if (groups.join() !== copy.groups) throw new Error('Exam report missing stage')
     await target.selectOption(await target.locator('optgroup').first().locator('option').last().getAttribute('value'))
-    await issue.getByText('Ilmoituksen ajotiedot', { exact: true }).click()
-    await issue.locator('#issue-context').filter({ hasText: 'Skenaario: course-inspection' }).waitFor()
+    await issue.getByText(copy.details, { exact: true }).click()
+    await issue.locator('#issue-context').filter({ hasText: copy.scenario + ': course-inspection-exam' }).waitFor()
     await target.selectOption(await target.locator('optgroup').last().locator('option').last().getAttribute('value'))
-    await issue.locator('#issue-context').filter({ hasText: 'Osuma jalankulkijaan' }).waitFor()
-    await issue.getByRole('button', { name: 'Sulje' }).click()
+    await issue.locator('#issue-context').filter({ hasText: copy.contact }).waitFor()
+    await issue.getByRole('button', { name: copy.close }).click()
+    await button(copy.settings).click()
+    await page.locator('#settings-language').selectOption('fi')
+    await button('Sulje').click()
     const ownGrades = () => report.locator('tbody tr td:first-of-type').allTextContents()
     const expected = '5,En osaa arvioida,2,4'
     if ((await ownGrades()).join() !== expected) throw new Error('Report omitted learner ratings')
