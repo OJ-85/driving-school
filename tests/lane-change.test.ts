@@ -21,6 +21,41 @@ function drive(side: 'left'|'right', wait: number, prepare: boolean, variant = l
   return {state,recording}
 }
 describe('changing lanes on a one-way street', () => {
+  it.each(['alternate','cut','straight'] as const)('drives the narrowing and replays the queue in order (%s)', mode => {
+    const variant = laneChange.scenarios.zipper, recording = newRecording(85,variant.id)
+    let s = startLaneChange(85,variant)
+    const wait = mode === 'cut' ? 225 : 300
+    while (s.outcome === 'driving') {
+      const input: Input = {...neutral,gas:mode !== 'alternate' || (s.tick >= wait && s.speed < 6.8),
+        steer:s.tick >= wait && mode !== 'straight' ? changeSteering(s) : 0}
+      if (s.tick === wait-42) input.signal = 'left'
+      if (s.tick === wait-30) input.check = 'mirror-left'
+      if (s.tick === wait-15) input.check = 'shoulder-left'
+      recording.inputs.push(input)
+      s = stepLaneChange(s,input)
+    }
+    const frames = reconstruct(recording)
+    expect(frames.at(-1)).toEqual(s)
+    if (mode === 'alternate') {
+      expect(s).toMatchObject({outcome:'finished',events:[]})
+      expect(s.trafficZ+4.4).toBeLessThan(s.z)
+      expect(s.zipper!.followerZ-4.4).toBeGreaterThan(s.z)
+      expect(s.zipper!.followerSpeed).toBeLessThan(s.zipper!.cruise)
+    } else {
+      const rule = mode === 'cut' ? 'order' : 'kerb'
+      expect(s.outcome).toBe(mode === 'cut' ? 'finished' : 'collision')
+      expect(s.events.map(event => event.rule)).toEqual([rule])
+      const tick = s.events[0].tick
+      expect(frames[tick-1]).toMatchObject({events:[]})
+      expect(frames[tick]).toMatchObject({events:[{tick,rule}]})
+      expect(assess(s).events[0].tick).toBe(tick)
+    }
+  })
+  it('detects the rear car separately from the first car', () => {
+    const s = startLaneChange(85,laneChange.scenarios.zipper)
+    const besideFollower = {...s,z:s.zipper!.followerZ,x:s.trafficX}
+    expect(stepLaneChange(besideFollower,neutral)).toMatchObject({outcome:'collision',events:expect.arrayContaining([{tick:1,rule:'contact'}])})
+  })
   it('lets the faster car pass, changes lane before the bus lane and replays the complete drive',() => {
     const {state,recording} = drive('left',5*HZ,true,laneChange.scenarios.busLane)
     expect(state).toMatchObject({outcome:'finished',events:[],phase:'settled',busLane:true})

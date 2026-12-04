@@ -23,6 +23,13 @@
     "signalLeadSeconds": 0.5
   },
   "scenarios": {
+    "zipper": {
+      "id":"koivula-zipper","title":"Vetoketju Asemakadulla",
+      "brief":"Asemakadun kaksi kaistaa yhdistyvät E30-merkin jälkeen. Vasemmalla kulkee kaksi autoa. Anna ensimmäisen mennä ja sovita nopeutesi niin, että pääset sen taakse ennen toista autoa.",
+      "targetLane":"left","taper":{"signZ":24,"startZ":8,"endZ":-22},
+      "traffic":[{"kind":"car","z":37,"speed":7,"spawnSpread":0.6},{"kind":"car","z":55,"speed":8,"spawnSpread":0.8}],
+      "goals":{"Liikennetilanteiden ennakointi ja hallinta":"Tarkistit peilin ja katveen ennen siirtymistä.","Muiden huomioiminen":"Liityit vuorollasi kahden auton väliin.","Ajoneuvon käsittely":"Seurasit kapenevaa ajorataa jatkuvalle kaistalle."}
+    },
     "busLane": {
       "id":"koivula-bus-lane","title":"Linja-autokaista alkaa Asemakadulla",
       "brief":"Jatkat henkilöautolla suoraan yksisuuntaista Asemakatua. Edessä oikea kaista muuttuu linja-autokaistaksi. Tarkkaile yläpuolisia merkkejä ja vasemmalta lähestyvää autoa. Valitse turvallinen väli ja jatka laillista kaistaa maalille.",
@@ -73,6 +80,14 @@
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "sourceChecked": "2026-12-03",
   "rules": {
+    "slot": {
+      "title":"Takimmaiselle autolle jäi liian vähän tilaa","tip":"Tarkista myös välin takaosa peilistä ja katveesta ennen kuin liityt jonoon.",
+      "area":"Muiden huomioiminen","severity":"virhe","section":"20 ja 35 § sekä liite 3.5, E30"
+    },
+    "order": {
+      "title":"Sivuutit ensimmäisen auton vuoron","tip":"Anna vasemman jonon ensimmäisen auton edetä ja siirry sen taakse. Seuraava auto jättää sinulle tilaa.",
+      "area":"Muiden huomioiminen","severity":"virhe","section":"Liite 3.5, E30"
+    },
     "reserved": {
       "title":"Ajoit suoraan linja-autokaistalla","tip":"Siirry turvalliseen väliin ennen E9.1-merkkiä. Tässä ajat henkilöautolla suoraan ja kaista on varattu koko merkityn osuuden ajan.",
       "area":"Ajoneuvon käsittely","severity":"virhe","section":"Liite 3.5, E9 ja E10"

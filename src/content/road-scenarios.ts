@@ -120,7 +120,7 @@ function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
     ...steeredEntries('rural-entry', files['rural-entry'], ids, cars => cars.length === 2 && cars.every(car => car.kind === 'car')),
     ...steeredEntries('parking', files.parking, ids, cars => cars.every(car => car.kind === 'car' && car.speed === 0)),
     ...steeredEntries('bus-stop', files['bus-stop'], ids, buses => buses.length === 1 && buses[0].kind === 'bus'),
-    ...steeredEntries('lane-change', files['lane-change'], ids, cars => cars.length === 1 && cars[0].kind === 'car'),
+    ...steeredEntries('lane-change', files['lane-change'], ids, cars => cars.every(car => car.kind === 'car')),
   ]
   return new Map<string, typeof entries[number][1]>(entries)
 }

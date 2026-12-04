@@ -39,6 +39,9 @@ function passingTraffic(state: Session) {
       break
     case 'left-turn': state.traffic.forEach(a => vehicle(leftTurn.map.laneX, a.z, a.speed)); break
     case 'lane-change':
+      if (state.zipper) vehicle(state.trafficX,state.zipper.followerZ,state.zipper.followerSpeed)
+      vehicle(state.trafficX,state.trafficZ,state.trafficSpeed)
+      break
     case 'departure': vehicle(state.trafficX, state.trafficZ, state.trafficSpeed); break
     case 'narrow-street': vehicle(state.oncomingX, state.oncomingZ, state.oncomingSpeed); break
     case 'night-road': if (!state.animal) vehicle(nightRoad.traffic.oncoming.x, state.oncomingZ, nightRoad.traffic.oncoming.speed); break

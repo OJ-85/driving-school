@@ -151,7 +151,7 @@ export function debugNetwork(s: Session, version = 7) {
   } else if (s.world === 'bus-stop') {
     street(busRoad)
   } else if (s.world === 'lane-change') {
-    street(laneChangeRoad)
+    street(s.zipper ? laneChangeRoad.zipper : laneChangeRoad)
   } else if (s.world === 'school' || s.world === 'narrow-street') {
     const ground = s.world === 'school' ? schoolRoad : narrowRoad
     street(ground)
