@@ -135,7 +135,12 @@ for (const toggle of [assistAbs,assistEsc]) toggle.addEventListener('change', ()
 const densityPicker = el('traffic-density') as HTMLSelectElement
 for (const [value,name] of Object.entries(densityNames)) densityPicker.add(new Option(name,value))
 densityPicker.addEventListener('change', () => { resetDrive(); show('ready') })
-const picker = createScenarioPicker(exercise, () => { resetDrive(); show('ready') })
+let planPractice: { id: string, lesson: number } | undefined
+const picker = createScenarioPicker(exercise, () => {
+  planPractice = undefined
+  resetDrive()
+  show('ready')
+})
 let daily: DailyChallenge | undefined
 let editorPreview: AuthoredScenario | undefined
 let state = startSession(exercise.value)
@@ -161,7 +166,8 @@ const resetSelfAssessment = createSelfAssessment('self-assessment', answers => {
   show('result')
   el('title').focus()
 })
-const path = createLessonPath(exerciseChoices, id => {
+const path = createLessonPath(exerciseChoices, (id, planLesson) => {
+  planPractice = id && planLesson ? { id, lesson: planLesson } : undefined
   daily = undefined
   editorPreview = undefined
   exam = undefined
@@ -219,9 +225,9 @@ export async function enableDeveloperView() {
 }
 const review = createReview(() => { dirty = true }, sound.activate, sound.horn, sound.siren)
 let archived: { id: string, previous: 'ready' | 'result', language: LessonLanguage } | undefined
-const history = createDriveHistory((record, report, tick) => {
+const history = createDriveHistory((record, report, tick, lessonNumber = report.lesson) => {
   if (mode !== 'ready' && mode !== 'result') return
-  const guided = record.scenarioId === report.scenarioId && savedLessonTask(report)
+  const guided = record.scenarioId === report.scenarioId && savedLessonTask(report, lessonNumber)
   const language = guided ? path.preferredLanguage() : 'fi'
   const copy = assessmentText[language]
   review.open(record, tick, report.assessment, (at,title) => retryPractice(record,at,title,language), language)
@@ -229,15 +235,15 @@ const history = createDriveHistory((record, report, tick) => {
   show('replay')
   const title = el('title'), stage = el('stage'), description = el('description')
   title.lang = stage.lang = primary.lang = language
-  title.textContent = savedDriveTitle(report, language, record.entryKmh)
+  title.textContent = savedDriveTitle(report, language, record.entryKmh, lessonNumber)
   if (language !== 'fi') description.textContent = copy.replayHelp
   description.lang = language
   stage.textContent = copy.savedReplay
   primary.textContent = copy.toProgress
   el('play').focus()
-}, (id, entryKmh) => {
+}, (id, entryKmh, planLesson) => {
   if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
-  path.openStandalone(id)
+  path.openStandalone(id, planLesson)
 }, examHistory.open, id => {
   picker.openPack('finland', id)
   path.openStandalone(id)
@@ -304,7 +310,7 @@ function show(next: Mode, preloadPhysics = true) {
   media.resetSample()
   if (next === 'drive' && media.value.volume && (media.value.driving || media.value.navigation || media.value.indicators || (!exam && media.value.instructor))) sound.activate()
   mode = next
-  renderInstructor(next === 'drive' && !exam ? state : undefined, path.lessonNumber, cockpitLanguage())
+  renderInstructor(next === 'drive' && !exam ? state : undefined, path.lessonNumber ?? planPractice?.lesson, cockpitLanguage())
   keys.clear()
   pendingParkingBrake = undefined
   hornPointer = undefined
@@ -416,8 +422,21 @@ function show(next: Mode, preloadPhysics = true) {
   const dailyBrief = !!daily && (next === 'ready' || next === 'result')
   el('daily-brief').hidden = !dailyBrief
   const language = path.preferredLanguage(), milestones = milestoneText[language]
-  const packReady = next === 'ready' && !path.taskId && !editorPreview && !exam && (daily || picker.inFinlandPack)
-  if (packReady && language !== 'fi') {
+  const practiceReady = next === 'ready' && !path.taskId && !editorPreview && !exam && (daily || picker.inFinlandPack || planPractice)
+  if (planPractice && !archived && language !== 'fi') {
+    const copy = progressCopy[language]
+    primary.lang = el('review').lang = language
+    el('review').textContent = copy.review
+    if (next === 'drive') {
+      primary.textContent = copy.pause
+      el('description').lang = language
+      el('stage').lang = language
+      el('stage').textContent = copy.lesson + ' ' + planPractice.lesson
+    } else if (next === 'paused') primary.textContent = copy.resume
+    else if (next === 'result') primary.textContent = copy.retry
+    else if (next === 'replay') primary.textContent = copy.toResults
+  }
+  if (practiceReady && language !== 'fi') {
     const task = exerciseChoices.find(choice => choice.id === recording.scenarioId)!
     const text = guidedTaskText(task, language)
     for (const id of ['stage','title','description','primary']) el(id).lang = language
@@ -442,7 +461,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('assist-options').hidden = next !== 'ready' || visible.world !== 'course' || !visible.assists
   el('braking-options').hidden = !!exam || !!path.taskId || visible.world !== 'course' || !visible.braking
   if (visible.world === 'course' && visible.braking && (next === 'replay' || !path.taskId && (next === 'ready' || report))) {
-    const speedLabel = progressCopy[packReady ? language : 'fi'].speed
+    const speedLabel = progressCopy[practiceReady ? language : 'fi'].speed
     el('description').textContent = speedLabel + ' ' + visible.braking.entryKmh + ' km/h. ' + el('description').textContent
   }
   if (report && visible.world === 'street' && visible.flow) {
@@ -541,6 +560,7 @@ async function updateDailyProgress() {
     copy.attempts + ' ' + progress.attempts + '.', progress.partial ? copy.local : ''].filter(Boolean).join(' ')
 }
 function openDaily(challenge: DailyChallenge) {
+  planPractice = undefined
   daily = challenge
   resetDrive()
   el('daily-progress').textContent = milestoneText[path.preferredLanguage()].loading
@@ -550,6 +570,7 @@ function openDaily(challenge: DailyChallenge) {
 }
 el('open-daily').addEventListener('click', () => openDaily(dailyChallenge()))
 createScenarioEditor(draft => {
+  planPractice = undefined
   editorPreview = draft
   resetDrive()
   show('ready')
@@ -645,7 +666,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
 }
 
 function feedbackLanguage() {
-  return hasTranslatedAssessment(path.lessonNumber) ? cockpitLanguage() : 'fi'
+  return hasTranslatedAssessment(path.lessonNumber ?? planPractice?.lesson) ? cockpitLanguage() : 'fi'
 }
 
 function renderPracticeFeedback() {
@@ -783,9 +804,9 @@ new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canva
 
 function cockpitLanguage() {
   if (archived) return archived.language
-  if (path.lessonNumber === undefined || exam || theory.active || clips.active) return 'fi'
+  if ((path.lessonNumber === undefined && !planPractice) || exam || theory.active || clips.active) return 'fi'
   const active = mode === 'replay' ? review.recording : recording
-  return active.scenarioId === path.taskId ? path.language : 'fi'
+  return active.scenarioId === (path.taskId ?? planPractice?.id) ? path.preferredLanguage() : 'fi'
 }
 
 function practiceCue(s: PracticeState) {
@@ -1126,7 +1147,7 @@ function frame(time: number) {
     if (state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted' || !exam && (state.world !== 'street' || state.traffic.some(a => a.ambulance) || state.turner || state.tram || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) el('description').textContent = drivingCue(state)
     dirty = true
     if (state.outcome === 'driving') {
-      const instructor = exam ? undefined : renderInstructor(state, path.lessonNumber, cockpitLanguage())
+      const instructor = exam ? undefined : renderInstructor(state, path.lessonNumber ?? planPractice?.lesson, cockpitLanguage())
       liveHorn = sampledHorn ?? liveHorn
       sound.horn(liveHorn)
       sound.drive(state, instructor, !exam || spokenExamDirections)
