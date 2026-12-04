@@ -8,7 +8,7 @@ import { showTheoryAnswers } from './theory-answers'
 const el = (id: string) => document.getElementById(id)!
 const button = (id: string) => el(id) as HTMLButtonElement
 
-export function createTheoryExam(showMedia: (q?: TheoryQuestion) => void, restore: () => void,
+export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage?:LessonLanguage) => void, restore: () => void,
   saveAnswers: (items: TheoryItem[], endedAt: number) => Promise<void>, language: () => LessonLanguage) {
   const panel = el('theory-exam-panel'), open = button('open-theory-exam'), heading = el('te-title')
   const questions = el('te-questions'), confirm = el('te-confirm'), result = el('te-result'), intro = el('te-intro')
@@ -120,7 +120,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion) => void, restor
     jump.selectedIndex = index
     button('te-prev').disabled = index === 0
     button('te-next').hidden = index === items.length-1
-    showMedia(item.question)
+    showMedia(question,contentLanguage)
     heading.focus()
   }
   function enterAttempt() {

@@ -1,6 +1,7 @@
 import { describe,expect,it } from 'vitest'
 import { localizedTheoryQuestion, theoryBank, theoryCitation } from '../src/content/theory'
 import { signalQuestions } from '../src/content/theory-signals'
+import { scooterPictures } from '../src/content/theory-scooter-pictures'
 import { theoryPictureUrl } from '../src/content/theory-pictures'
 import reviewRegister from '../src/content/finlex-reviews.json'
 import { stoppingDistances, stoppingDistanceSource } from '../src/content/braking-surfaces'
@@ -56,6 +57,29 @@ describe('mixed theory practice',() => {
           expect(view.question[field].length).toBeGreaterThan(10)
         }
         expect(theoryCitation(view.question,language).title).not.toMatch(/liite|kohta| ja /)
+      }
+    }
+  })
+  it('keeps scooter image pairs, citations and answer keys together in each language',() => {
+    expect(scooterPictures).toHaveLength(11)
+    expect(scooterPictures.filter(q => q.comparison)).toHaveLength(2)
+    for (const original of scooterPictures) {
+      expect(localizedTheoryQuestion(original,'fi').question).toBe(original)
+      for (const locale of ['sv','en'] as const) {
+        const {question,language} = localizedTheoryQuestion(original,locale)
+        expect(language).toBe(locale)
+        if (question.kind !== 'picture') throw Error(original.id)
+        expect(question).toMatchObject({id:original.id,correct:original.correct,scene:{scenarioId:original.scene.scenarioId}})
+        expect(question.scene.description).not.toBe(original.scene.description)
+        expect(question.prompt).not.toBe(original.prompt)
+        expect(question.explanation).not.toBe(original.explanation)
+        expect(theoryCitation(question,locale).title).not.toContain(' ja ')
+        if (original.comparison) {
+          const ref = scooterPictures.find(q => q.id === original.comparison!.reference.id)!
+          expect(question.comparison?.reference).toEqual({id:ref.id,description:ref.translations![locale]!.description})
+          expect(question.comparison?.primaryLabel).not.toBe(original.comparison.primaryLabel)
+          expect(question.comparison?.referenceLabel).not.toBe(original.comparison.referenceLabel)
+        } else expect(question.comparison).toBeUndefined()
       }
     }
   })

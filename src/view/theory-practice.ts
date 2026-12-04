@@ -67,11 +67,11 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     document.body.classList.add('theory-text')
   }
 
-  async function scene(question: Exclude<TheoryQuestion,{kind:'text'}>, language:LessonLanguage = 'fi') {
-    mediaLanguage = language
-    el('theory-media').lang = language
+  async function scene(question: Exclude<TheoryQuestion,{kind:'text'}>, contentLanguage:LessonLanguage) {
+    mediaLanguage = preferredLanguage()
+    el('theory-media').lang = mediaLanguage
     description.querySelector('summary')!.textContent = mediaCopy().description
-    description.querySelector('p')!.lang = picture.lang = 'fi'
+    description.querySelector('p')!.lang = picture.lang = contentLanguage
     const current = generation
     const comparison = question.kind === 'picture' ? question.comparison : undefined
     description.querySelector('p')!.textContent = comparison
@@ -128,7 +128,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     showTheoryAnswers(options,round[index],'theory-answer',choices(question),question.kind === 'picture' ? preferredLanguage() : language)
     options.disabled = submit.hidden = false
     submit.disabled = true
-    if (question.kind !== 'text') void scene(question,preferredLanguage())
+    if (question.kind !== 'text') void scene(question,language)
     heading.focus()
   }
   function showSchedule() {
@@ -240,8 +240,8 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     }
     el('theory-recommendation').hidden = correct
     if (!correct) {
-      const suggestion = recommendedTheoryDrive(question)
-      el('theory-drive-goal').lang = language
+      const suggestion = recommendedTheoryDrive(question,preferredLanguage())
+      el('theory-drive-goal').lang = question.kind === 'picture' ? preferredLanguage() : language
       el('theory-drive-goal').textContent = suggestion.goal
       const title = document.createElement('span')
       title.textContent = driveTitle(suggestion.id,preferredLanguage())
@@ -313,9 +313,9 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   })
   window.addEventListener('blur',pause)
   document.addEventListener('visibilitychange',() => { if (document.hidden) pause() })
-  const exam = createTheoryExam(question => {
+  const exam = createTheoryExam((question,contentLanguage = 'fi') => {
     stopMedia()
-    if (question && question.kind !== 'text') void scene(question,preferredLanguage())
+    if (question && question.kind !== 'text') void scene(question,contentLanguage)
   },restore,(items,endedAt) => {
     const day = reviewDay(new Date(endedAt))
     const entries = items.filter(item => item.answer !== undefined).map(({question,answer}) => ({

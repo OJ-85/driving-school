@@ -1,4 +1,5 @@
 import type { AssistSettings } from '../sim/driver-assists'
+import type { LessonLanguage } from '../content/lesson-translations'
 import type { EntrySpeed } from '../content/braking-surfaces'
 import { theoryBank, type TheoryQuestion, type TheoryKind } from '../content/theory'
 import { hazardClips } from './hazard-clips'
@@ -15,9 +16,15 @@ export interface TheoryDrive {
   entryKmh?:EntrySpeed
 }
 
-export function recommendedTheoryDrive(q: TheoryQuestion):TheoryDrive {
+const pictureDriveGoal = {
+  fi:'Aja kuvan liikennetilanne itse kuljettajan paikalta.',
+  sv:'Kör själv trafiksituationen som visas på bilden.',
+  en:'Drive through the situation shown in the picture.',
+}
+
+export function recommendedTheoryDrive(q: TheoryQuestion, language:LessonLanguage = 'fi'):TheoryDrive {
   if (q.kind === 'text') return {id:q.driveId,goal:q.driveGoal}
-  if (q.kind === 'picture') return {id:q.scene.scenarioId,assists:q.scene.assists,entryKmh:q.scene.entryKmh,goal:'Aja kuvan liikennetilanne itse kuljettajan paikalta.'}
+  if (q.kind === 'picture') return {id:q.scene.scenarioId,assists:q.scene.assists,entryKmh:q.scene.entryKmh,goal:pictureDriveGoal[language]}
   const clip = hazardClips.find(entry => entry.id === q.scene.clip)
   if (!clip) throw Error('Teoriakysymyksen ajo puuttuu: ' + q.id)
   return {id:clip.scenarioId,goal:'Aja sama liikennetilanne itse kuljettajan paikalta.'}
