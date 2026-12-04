@@ -16,6 +16,8 @@ Puistoympyrässä valitset ensimmäisen, toisen tai kolmannen poistumisliittymä
 
 Lehmustien oikeassa käännöksessä voit asettaa pyöräilijän tai sähköpotkulautailijan nopeuden ja matkan pyörätien jatkeen alkuun. Vasemmassa käännöksessä säädät kahden vastaantulijan nopeuksia, ensimmäisen etäisyyttä risteykseen ja autojen puskuriväliä. Nuolivaloharjoituksessa voit myös valita valon ajon alussa.
 
+Piha- ja kävelykadulla voit valita jalankulkijan kävelyvauhdin ja ylityskohdan. Pyöräkadulla asetat pyöräilijän lähtöpaikan ja tavoitenopeuden ennen pollareita. Lähtöpaikka mitataan kadun alkumerkistä ajosuuntaan.
+
 **Testaa ajoa** avaa harjoituksen palautteineen ja uusintoineen. **Muokkaa skenaariota** palauttaa luonnokseen. Tallenna työ JSON-tiedostoksi ennen sivun sulkemista. Saman tiedoston voi avata toisessa selaimessa.
 
 Avaa **Skenaariot → Päivän haaste** ja aja päivän harjoitus alusta loppuun ilman kirjattuja virheitä. Kaikki saavat saman harjoituksen ja lähtötilanteen. Haaste vaihtuu keskiyöllä Suomen aikaa. Voit yrittää uudelleen ja avata suorituksen myöhemmin ajohistoriasta. Virhettä edeltävästä kohdasta jatkaminen avaa tavallisen harjoituksen.
@@ -325,6 +327,7 @@ playwright-cli run-code --filename tests/browser-roundabout.js
 playwright-cli run-code --filename tests/browser-roundabout-navigation.js
 playwright-cli run-code --filename tests/browser-two-lane-roundabout.js
 playwright-cli run-code --filename tests/browser-shared-streets.js
+playwright-cli run-code --filename tests/browser-shared-street-editor.js
 playwright-cli run-code --filename tests/browser-traffic-signs.js
 playwright-cli run-code --filename tests/browser-sign-practice.js
 playwright-cli run-code --filename tests/browser-theory.js

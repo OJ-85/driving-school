@@ -3,6 +3,7 @@ import junctions from '../content/junctions.json'
 import roundabout from '../content/roundabout.json'
 import { densityNames } from '../sim/junction-flow'
 import { cycleTurnDraft, leftTurnDraft, turnCarLength, turnLimits } from '../content/authored-turns'
+import { sharedStreetDraft, streetUserLimits } from '../content/authored-shared-street'
 import { lightLabels } from '../sim/traffic-lights'
 
 export function createScenarioEditor(preview: (draft: AuthoredScenario) => void) {
@@ -33,7 +34,8 @@ export function createScenarioEditor(preview: (draft: AuthoredScenario) => void)
     templateGroup('Risteykset', (Object.keys(junctions.scenarios) as (keyof typeof junctions.scenarios)[]).map(junctionDraft)),
     templateGroup('Puistoympyrä', (['first','standard','third'] as const).map(roundaboutDraft)),
     templateGroup('Kääntyminen Lehmustielle', [
-      cycleTurnDraft('standard'),cycleTurnDraft('scooter'),leftTurnDraft('standard'),leftTurnDraft('protected')]))
+      cycleTurnDraft('standard'),cycleTurnDraft('scooter'),leftTurnDraft('standard'),leftTurnDraft('protected')]),
+    templateGroup('Piha-, kävely- ja pyöräkadut', (['home','walk','cycle'] as const).map(sharedStreetDraft)))
   field('entryGapM').setAttribute('max', String(maxEntryGapM))
   field('circulatingKmh').setAttribute('max', String(roundabout.map.limit))
   field('riderDistanceM').setAttribute('max',String(turnLimits.riderDistance))
@@ -57,13 +59,21 @@ export function createScenarioEditor(preview: (draft: AuthoredScenario) => void)
       node.disabled = !(name in draft) || (name === 'density' && draft.kind === 'junction' && !adjustableJunction(draft.template))
       node.closest('label')!.hidden = node.disabled
     })
+    if (draft.kind === 'shared-street') {
+      const limits = streetUserLimits(draft.template)
+      field('streetUserKmh').setAttribute('min', String(limits.minKmh))
+      field('streetUserKmh').setAttribute('max', String(limits.maxKmh))
+      field('distancePastSignM').setAttribute('max', String(limits.maxDistanceM))
+    }
     if (draft.kind === 'cycle-turn') field('riderKmh').setAttribute('max',draft.template === 'scooter' ? '25' : '35')
     field('carKmh').setAttribute('max', String(maxEntryKmh[draft.kind]))
     const previous: Record<string, unknown> = { ...defaults }
     for (const [name, value] of Object.entries(draft)) {
       if (name === 'kind' || name === 'template' || name === 'formatVersion') continue
       const node = field(name)
-      if (!preserveEdits || node.disabled || !(name in previous) || node.value === String(previous[name])) {
+      if (!preserveEdits || node.disabled || !(name in previous) ||
+          ((name === 'streetUserKmh' || name === 'distancePastSignM') && (draft.template === 'cycle') !== (defaults.template === 'cycle')) ||
+          node.value === String(previous[name])) {
         node.value = String(value)
       }
     }

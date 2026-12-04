@@ -1,3 +1,4 @@
+import { streetUserLimits, type AuthoredSharedStreet } from './authored-shared-street'
 import file from './crossings.json'
 import junctions from './junctions.json'
 import roundabout from './roundabout.json'
@@ -48,12 +49,12 @@ export interface AuthoredRoundabout {
   circulatingKmh: number
   entryGapM: number
 }
-export type AuthoredScenario = AuthoredCrossing | AuthoredJunction | AuthoredRoundabout | AuthoredCycleTurn | AuthoredLeftTurn
+export type AuthoredScenario = AuthoredCrossing | AuthoredJunction | AuthoredRoundabout | AuthoredCycleTurn | AuthoredLeftTurn | AuthoredSharedStreet
 
 // The circulating car travels half a lap from the north arm to the player's south arm.
 export const circulatingApproachM = Math.PI * roundabout.map.laneRadius
 export const maxEntryGapM = Math.floor(circulatingApproachM * 10) / 10
-export const maxEntryKmh = {crosswalk:50, junction:43.2, roundabout:32.4, 'cycle-turn':32.4, 'left-turn':32.4}
+export const maxEntryKmh = {crosswalk:50, junction:43.2, roundabout:32.4, 'cycle-turn':32.4, 'left-turn':32.4, 'shared-street':steeredFiles['shared-street'].map.approachLimit}
 
 export function roundaboutDraft(template: RoundaboutTemplate): AuthoredRoundabout {
   const {title, brief, traffic} = roundabout.scenarios[template]
@@ -87,6 +88,16 @@ export function readAuthoredScenario(value: unknown): AuthoredScenario {
     const n = v[key]
     if (typeof n !== 'number' || !Number.isFinite(n) || n < min || n > max) throw Error(field + ' on sallitun välin ulkopuolella.')
     return n
+  }
+  if (v.kind === 'shared-street') {
+    if (typeof template !== 'string' || !Object.hasOwn(steeredFiles['shared-street'].scenarios, template))
+      throw Error('Tarkista katutyyppi.')
+    const key = template as AuthoredSharedStreet['template']
+    const limits = streetUserLimits(key)
+    return {formatVersion:1, kind:v.kind, template:key, title:label('title',100), brief:label('brief',800),
+      carKmh:number('carKmh',0,maxEntryKmh[v.kind],'Auton lähtönopeus'),
+      streetUserKmh:number('streetUserKmh',limits.minKmh,limits.maxKmh,'Kadun käyttäjän nopeus'),
+      distancePastSignM:number('distancePastSignM',0,limits.maxDistanceM,'Matka alkumerkistä')}
   }
   if (v.kind === 'cycle-turn' || v.kind === 'left-turn') {
     if (typeof template !== 'string' || !Object.hasOwn(steeredFiles[v.kind].scenarios,template)) throw Error('Tarkista kääntymistilanne.')
