@@ -1,6 +1,6 @@
 import { describe,expect,it } from 'vitest'
 import { answerLabel, signCards, signIds, signPassKey, signReference, signRound } from '../src/learning/sign-practice'
-import { signGroups, type SignId } from '../src/content/traffic-signs'
+import { signGroups, speedSigns, type SignId } from '../src/content/traffic-signs'
 import { translatedSignCard } from '../src/content/sign-library-text'
 
 describe('traffic sign recognition',() => {
@@ -13,17 +13,26 @@ describe('traffic sign recognition',() => {
       expect(signReference(id)).not.toContain('undefined')
     }
   })
-  it.each(['sv','en'] as const)('describes every warning sign and distinguishes its variants in %s', language => {
-    const warnings = signIds.filter(id => id.startsWith('A'))
-    const descriptions = new Set<string>()
-    for (const id of warnings) {
-      const card = translatedSignCard(id, language)
-      expect(card?.alt.trim(), id).toBeTruthy()
-      expect(card?.explanation.trim(), id).toBeTruthy()
-      expect(card?.explanation, id).not.toEqual(signCards[id].explanation)
-      descriptions.add(card!.alt)
+  it.each(['sv','en'] as const)('describes each warning and restriction sign distinctly in %s', language => {
+    for (const group of ['A', 'C']) {
+      const ids = signIds.filter(id => id.startsWith(group))
+      const descriptions = new Set<string>()
+      for (const id of ids) {
+        const card = translatedSignCard(id, language)
+        expect(card?.alt.trim(), id).toBeTruthy()
+        expect(card?.explanation.trim(), id).toBeTruthy()
+        expect(card?.explanation, id).not.toEqual(signCards[id].explanation)
+        descriptions.add(card!.alt)
+      }
+      expect(descriptions.size).toBe(ids.length)
     }
-    expect(descriptions.size).toBe(warnings.length)
+  })
+  it.each(['sv','en'] as const)('uses the pictured value for each speed limit in %s', language => {
+    for (const [limit, id] of Object.entries(speedSigns)) {
+      const card = translatedSignCard(id!, language)
+      expect(card?.alt.match(/\d+/g), id).toEqual([limit])
+      expect(card?.explanation, id).toContain(limit + ' km/h')
+    }
   })
   it('eventually asks every unlearned sign before filling rounds with previous successes',() => {
     const passed = new Set<string>()
