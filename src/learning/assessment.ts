@@ -30,6 +30,8 @@ import { schoolText, schoolZone } from '../sim/school-zone'
 import { drills, missingChecks } from '../sim/practice'
 import { assessmentText, handlingStrengths } from '../content/assessment-translations'
 import { junctionFeedback } from '../content/junction-feedback'
+import { cityRule, cityStrengths } from '../content/city-feedback'
+import cityLessons from '../content/city-lessons.json'
 import { residentialRule, residentialStrengths } from '../content/residential-feedback'
 import type { LessonLanguage } from '../content/lesson-translations'
 
@@ -37,6 +39,7 @@ import { areas, type Area } from './areas'
 import type { FailurePackId } from '../content/failure-packs'
 export { areas, type Area }
 const [handling, others, anticipation, self] = areas
+const cityTasks = new Set(cityLessons.flatMap(lesson => lesson.tasks))
 
 export const severityGrades = { 'vaaratilanne': 1, 'vakava virhe': 2, 'virhe': 3, 'huomio': 4 } as const
 type Severity = keyof typeof severityGrades
@@ -64,7 +67,7 @@ function reviewedJunction(key:keyof typeof junctionRules, control?:string, pass?
   const rule = junctionRules[key]
   const copy = junctionFeedback[language]
   const labels: Partial<Record<keyof typeof junctionRules, Pick<Rule,'title' | 'tip'>>> = copy.rules
-  const {title, tip:advice} = labels[key] ?? rule
+  const {title, tip:advice} = labels[key] ?? cityRule('shared',key,rule,language)
   const section=key==='yield' && (control==='B5' || control==='B6') ? junctionRules.yield.sections[control] : rule.section
   const tip=key==='yield' && control==='equal' ? copy.yieldRight+' '+advice : advice
   return {...withClearance({...rule,title,tip},pass,language),section,lawCheckedOn:ruleReviewDates.get('junction-rules.'+key)}
@@ -129,9 +132,13 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       }
       return rated(e.tick,rule)
     })
-    case 'left-turn': return s.events.map(e => rated(e.tick, leftTurn.rules[e.rule],
-      e.actor === undefined ? '' : ' · ' + (e.actor + 1) + '. auto'))
-    case 'cycle-turn': return s.events.map(e => rated(e.tick, residentialRule('turn',e.rule,cycleTurn.rules[e.rule],language)))
+    case 'left-turn': return s.events.map(e => rated(e.tick, cityRule(s.world,e.rule,leftTurn.rules[e.rule],language),
+      e.actor === undefined ? '' : language === 'fi' ? ' · ' + (e.actor + 1) + '. auto' : ' · ' + junctionFeedback[language].vehicle + ' ' + (e.actor + 1)))
+    case 'cycle-turn': return s.events.map(e => {
+      const rule = e.rule === 'solidLine' || e.rule === 'laneArrow' ? cityRule('shared',e.rule,cycleTurn.rules[e.rule],language)
+        : residentialRule('turn',e.rule,cycleTurn.rules[e.rule],language)
+      return rated(e.tick,rule)
+    })
     case 'crossing': return s.events.map(e => rated(e.tick, reviewedCrossing(e.rule,e.closePass,language)))
     case 'rural-tour': return s.events.map(e => ({
       ...rated(e.tick,ruralTour.rules[e.rule],' · '+(e.patch===undefined ? ruralRoad(s).sections[e.section].name : ruralTour.scenarios.thaw.thaw.patches[e.patch].name)),
@@ -146,12 +153,12 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       ...motorway.rules[e.rule],lawCheckedOn:ruleReviewDates.get('motorway.'+e.rule),
     }))
     case 'rural-entry': return s.events.map(e => rated(e.tick,ruralEntry.rules[e.rule]))
-    case 'parking': return s.events.map(e => rated(e.tick,parking.rules[e.rule]))
+    case 'parking': return s.events.map(e => rated(e.tick,cityRule(s.world,e.rule,parking.rules[e.rule],language)))
     case 'shared-street': return s.events.map(e => sharedStreetEvent(s,e))
     case 'roadworks': return s.events.map(e => rated(e.tick,roadworks.rules[e.rule]))
     case 'railway': return s.events.map(e => rated(e.tick,railway.rules[e.rule]))
-    case 'bus-stop': return s.events.map(e => rated(e.tick, busStop.rules[e.rule]))
-    case 'lane-change': return s.events.map(e => rated(e.tick, laneChange.rules[e.rule]))
+    case 'bus-stop': return s.events.map(e => rated(e.tick, cityRule(s.world,e.rule,busStop.rules[e.rule],language)))
+    case 'lane-change': return s.events.map(e => rated(e.tick, cityRule(s.world,e.rule,laneChange.rules[e.rule],language)))
     case 'departure': {
       const events = s.events.map(e => rated(e.tick, departure.rules[e.rule]))
       if (s.exit) events.push(rated(s.tick, {
@@ -238,6 +245,13 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
     const id = s.world === 'crossing' ? crossings.scenarios[s.crossing].id : s.scenarioId
     const translations = residentialStrengths[language][id]
     if (translations) for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
+  }
+  if (language !== 'fi' && (s.world === 'street' || s.world === 'left-turn' || s.world === 'lane-change' || s.world === 'bus-stop' || s.world === 'parking')) {
+    const id = s.world === 'street' ? junctions[s.junction].id : s.scenarioId
+    if (cityTasks.has(id)) {
+      const translations = cityStrengths[language][s.world]
+      for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
+    }
   }
   if (s.world === 'street' && language !== 'fi') {
     const copy = junctionFeedback[language]

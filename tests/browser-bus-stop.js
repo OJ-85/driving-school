@@ -63,7 +63,7 @@ async root => {
       const {result,cues} = await drive(arrival,true)
       const copy = labels[language]
       const stages = arrival ? [copy.right, copy.boarding] : [copy.left, copy.leaving, copy.route]
-      if (result !== 'Turvallisesti pysäkin ohi' || !stages.every(stage => cues.includes(stage))) throw Error(result+' '+cues)
+      if (result !== {fi:'Turvallisesti pysäkin ohi',sv:'Säker passage vid hållplatsen',en:'Bus stop passed safely'}[language] || !stages.every(stage => cues.includes(stage))) throw Error(result+' '+cues)
       await click('review')
       await click('primary')
       if (arrival) await click('continue-lesson')

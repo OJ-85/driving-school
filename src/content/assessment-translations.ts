@@ -2,11 +2,16 @@ import type { LessonLanguage } from './lesson-translations'
 import type { Area } from '../learning/areas'
 
 export function hasTranslatedAssessment(lesson?: number) {
-  return lesson !== undefined && lesson >= 1 && lesson <= 8
+  return lesson !== undefined && lesson >= 1 && lesson <= 12
 }
 
 export const assessmentText = {
   fi: {
+    play: 'Toista', pause: 'Pysäytä', overhead: 'Vaihda yläkuvaan', cockpit: 'Vaihda ohjaamoon',
+    gaze: 'Katsehavainnot', controls: 'Havainnot ja hallintalaitteet', seekCheck: 'Siirry havaintoon…', noChecks: 'Ei kirjattuja havaintoja', seekError: 'Näytä virhehetki',
+    brakeOn: 'Seisontajarru kytketty', brakeOff: 'Seisontajarru vapautettu', hornOn: 'Äänimerkki alkoi', hornOff: 'Äänimerkki päättyi',
+    hazardsOn: 'Hätävilkut päälle', hazardsOff: 'Hätävilkut pois', frontFogOn: 'Etusumuvalot päälle', frontFogOff: 'Etusumuvalot pois',
+    rearFogOn: 'Takasumuvalo päälle', rearFogOff: 'Takasumuvalo pois',
     interruption: 'Tutkinnon vastaanottaja keskeytti ajon turvallisuussyystä.',
     danger: 'Ajossa syntyi välitön vaaratilanne.',
     gradeOne: 'Yhden osa-alueen arvosana oli 1.',
@@ -59,6 +64,11 @@ export const assessmentText = {
     },
   },
   sv: {
+    play: 'Spela upp', pause: 'Pausa', overhead: 'Visa ovanifrån', cockpit: 'Visa från förarplatsen',
+    gaze: 'Blickobservationer', controls: 'Observationer och reglage', seekCheck: 'Gå till en observation…', noChecks: 'Inga registrerade observationer', seekError: 'Visa felet',
+    brakeOn: 'Parkeringsbromsen ansatt', brakeOff: 'Parkeringsbromsen lossad', hornOn: 'Ljudsignalen började', hornOff: 'Ljudsignalen slutade',
+    hazardsOn: 'Varningsblinkers på', hazardsOff: 'Varningsblinkers av', frontFogOn: 'Främre dimljus på', frontFogOff: 'Främre dimljus av',
+    rearFogOn: 'Bakre dimljus på', rearFogOff: 'Bakre dimljus av',
     interruption: 'Förarprövaren avbröt körningen av säkerhetsskäl.',
     danger: 'En omedelbar fara uppstod under körningen.',
     gradeOne: 'Ett område fick betyget 1.',
@@ -111,6 +121,11 @@ export const assessmentText = {
     },
   },
   en: {
+    play: 'Play', pause: 'Pause', overhead: 'Switch to overhead view', cockpit: 'Switch to driver view',
+    gaze: 'Observation checks', controls: 'Observations and controls', seekCheck: 'Go to an observation…', noChecks: 'No observations recorded', seekError: 'Show the error',
+    brakeOn: 'Parking brake applied', brakeOff: 'Parking brake released', hornOn: 'Horn sounded', hornOff: 'Horn released',
+    hazardsOn: 'Hazard lights on', hazardsOff: 'Hazard lights off', frontFogOn: 'Front fog lights on', frontFogOff: 'Front fog lights off',
+    rearFogOn: 'Rear fog light on', rearFogOff: 'Rear fog light off',
     interruption: 'The examiner stopped the drive for safety reasons.',
     danger: 'An immediate danger arose during the drive.',
     gradeOne: 'One area received a grade of 1.',

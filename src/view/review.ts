@@ -5,7 +5,8 @@ import { viewObscured } from '../sim/condensation'
 import {exitConfig,parkingBrakeApplied} from '../sim/vehicle-exit'
 import { inspectionSource,technicalChecks } from '../content/technical-checks'
 import { inspectionReading } from '../sim/technical-inspection'
-import { lightLabels } from '../sim/traffic-lights'
+import { cityCueText } from '../content/city-cue-text'
+import { cityReview } from '../content/city-feedback'
 import { HZ, junctions, lightsAt, yieldRight } from '../sim/intersection'
 import { junctionWinter } from '../content/winter-junction'
 import { assess } from '../learning/assessment'
@@ -19,7 +20,8 @@ import { lessonOverview, type LessonLanguage } from '../content/lesson-translati
 import { lessons } from '../learning/lessons'
 import { ruleDetail } from './rule-detail'
 import { reconstruct, type Recording, type Session } from '../sim/replay'
-import { gazeLabels, observationLog } from '../sim/observation'
+import { observationLog } from '../sim/observation'
+import { cockpitGaze } from '../content/cockpit-language'
 import { departure } from '../sim/departure'
 import { detour, signposted } from '../sim/signposted'
 import { overtaking } from '../sim/overtaking'
@@ -79,17 +81,19 @@ function crosswalkCaption(position: NonNullable<ReturnType<typeof parkingCrosswa
   return `${metres(position.distance)} m ${position.side === 'before' ? 'ennen suojatietä' : 'suojatien jälkeen'}`
 }
 
-function trafficActSource(reference: string, language: LessonLanguage) {
+function trafficActSource(reference: string, language: LessonLanguage, additional?: string) {
   const act = trafficActEditions[language]
   source.href = act.url
   source.hreflang = act.language
   const prefix = trafficAct.title + ', '
-  source.textContent = reference.startsWith(prefix) ? act.title + ', ' + sectionLabel(reference.slice(prefix.length), language) : reference
+  const label = (ref:string) => ref.startsWith(prefix) ? act.title + ', ' + sectionLabel(ref.slice(prefix.length), language) : ref
+  source.textContent = additional ? label(reference) + ' · ' + label(additional) : label(reference)
 }
 
 export function feedback(final: Session, seek?: (tick: number) => void, savedReport?: ReturnType<typeof assess>, recording?:Recording, retry?:RetryEvent, language: LessonLanguage = 'fi') {
   const report = savedReport ?? assess(final, language)
   const copy = assessmentText[language]
+  const city = cityReview[language]
   el('feedback').lang = language
   const list = el('rule-events')
   list.replaceChildren()
@@ -183,7 +187,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       el('feedback-tip').textContent = 'Vasemmalle kääntyvän kuljettajan tulee näyttää suuntamerkki ja väistää vastaantulevaa liikennettä. Seuraa silti auton ajolinjaa ja varaudu jarruttamaan.'
     }
     if (clean && junctions[final.junction].control === 'signals') {
-      el('feedback-body').textContent = 'Noudatit oman ajosuuntasi liikennevaloa ja ylitit risteyksen turvallisesti.'
+      el('feedback-body').textContent = city.signalClear
     }
     if (clean && junctionWinter(final.junction)) {
       el('feedback-body').textContent = 'Tarkistit vasemman sivukadun lumivallin ohi ja ylitit risteyksen häiritsemättä risteävää liikennettä.'
@@ -237,15 +241,12 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   }
   if (final.world === 'left-turn') {
     const clean = final.outcome === 'finished' && !final.events.length
-    el('feedback-title').textContent = clean ? 'Turvallinen vasen käännös' : 'Vasemman käännöksen palaute'
+    el('feedback-title').textContent = clean ? city.turnSuccess : city.turnHeading
     el('feedback-body').textContent = clean ? 'Valitsit sopivan välin. Vastaantulevat autot jatkoivat häiriöttä ja päädyit Lehmustien oikealle kaistalle.'
-      : final.outcome === 'timeout' ? 'Käännös jäi kesken.' : 'Tarkastele kääntymishetkeä ja vastaantulevien etäisyyttä uusinnassa.'
+      : final.outcome === 'timeout' ? city.turnTimeout : city.turnReview
     el('feedback-tip').textContent = ''
-    source.href = leftTurn.url
-    if (final.signalOffsetSeconds !== undefined) {
-      if (clean) el('feedback-body').textContent = 'Noudatit vasemman käännöksen nuolivaloa, tarkistit katveen ja ajoit Lehmustien oikealle kaistalle.'
-      source.textContent = leftTurn.source + ' · ' + leftTurn.signalSource
-    } else source.textContent = leftTurn.source
+    if (clean && final.signalOffsetSeconds !== undefined) el('feedback-body').textContent = city.turnClear
+    trafficActSource(leftTurn.source,language,final.signalOffsetSeconds !== undefined ? leftTurn.signalSource : undefined)
     return
   }
   if (final.world === 'cycle-turn') {
@@ -375,12 +376,11 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   }
   if (final.world === 'parking') {
     const clean = final.outcome === 'finished' && !final.events.length
-    el('feedback-title').textContent = clean ? 'Pysäköinti onnistui' : 'Pysäköinnin palaute'
-    el('feedback-body').textContent = clean ? 'Pysäytit koko auton tavoiteruutuun, suoristit sen ja valitsit P-asennon.'
-      : final.outcome === 'timeout' ? 'Pysäköinti jäi kesken ajan päättyessä.' : 'Katso uusinnasta ajolinja ja auton sijainti tapahtumahetkellä.'
+    el('feedback-title').textContent = clean ? city.parkSuccess : city.parkHeading
+    el('feedback-body').textContent = clean ? city.parkClear
+      : final.outcome === 'timeout' ? city.parkTimeout : city.parkReview
     el('feedback-tip').textContent = ''
-    source.textContent = parking.source
-    source.href = parking.url
+    trafficActSource(parking.source,language)
     const signed = parkingRoads.get(final.scenarioId)!.signedCurb
     if (signed) {
       const passenger = signed.task === 'passenger'
@@ -449,21 +449,20 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   }
   if (final.world === 'bus-stop') {
     const clean = final.outcome === 'finished' && !final.events.length
-    el('feedback-title').textContent = clean ? 'Turvallisesti pysäkin ohi' : 'Bussipysäkin palaute'
-    el('feedback-body').textContent = clean ? 'Sovitit nopeutesi bussin liikkeeseen ja jätit sille tilaa.'
-      : 'Tarkastele bussin suuntamerkkiä ja autojen väliä uusinnassa.'
+    el('feedback-title').textContent = clean ? city.busSuccess : city.busHeading
+    el('feedback-body').textContent = clean ? city.busClear
+      : city.busReview
     el('feedback-tip').textContent = ''
-    source.textContent = busStop.source
-    source.href = busStop.url
+    trafficActSource(busStop.source,language)
     return
   }
   if (final.world === 'lane-change') {
     const clean = final.outcome === 'finished' && !final.events.length
-    el('feedback-title').textContent = clean ? 'Turvallinen kaistanvaihto' : 'Kaistanvaihdon palaute'
-    el('feedback-body').textContent = clean ? 'Tarkistit peilin ja katveen, näytit vilkkua ja vaihdoit kaistaa turvalliseen väliin.'
-      : 'Tarkista uusinnasta autojen väli, suuntamerkki sekä peili- ja katvehavainnot siirtymisen alussa.'
+    el('feedback-title').textContent = clean ? city.laneSuccess : city.laneHeading
+    el('feedback-body').textContent = clean ? city.laneClear
+      : city.laneReview
     el('feedback-tip').textContent = ''
-    source.textContent = laneChange.source
+    trafficActSource(laneChange.source,language)
     if (final.rearAmbulance) {
       el('feedback-title').textContent = clean ? 'Annoit ambulanssille tilaa' : 'Hälytysajoneuvon väistämisen palaute'
       el('feedback-tip').textContent = 'Tarkista uusinnasta, missä oikean kaistan auto oli kaistanvaihdon alussa ja milloin koko ambulanssi oli ohittanut sinut.'
@@ -479,7 +478,6 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       el('feedback-tip').textContent = 'E9.1 aloittaa oikean kaistan varauksen ja E10.1 päättää sen. Suoraan ajavan henkilöauton paikka on tällä osuudella vasemmalla.'
       source.textContent = 'Tieliikennelaki 20, 35 ja 48 § sekä liite 3.5, E9 ja E10'
     }
-    source.href = laneChange.url
     return
   }
   if (final.world === 'departure') {
@@ -577,6 +575,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   let recording: Recording
   let assessment: ReturnType<typeof assess>
   let position = 0
+  let replayLanguage: LessonLanguage = 'fi'
   let playing = false
   let driver = false
 
@@ -587,7 +586,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     horn(playing && (!!frame.horn || passedHorn))
     siren(playing ? frame : undefined)
     const ruts = frame.world === 'course' && frame.cornerRun?.ruts
-    el('timestamp').textContent = seconds(index) + ' / ' + seconds(frames.length - 1) + (ruts ? ' · Urapohjalla ' + ruts.onFloor + '/4 rengasta' : '')
+    el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(frames.length - 1,replayLanguage) + (ruts ? ' · Urapohjalla ' + ruts.onFloor + '/4 rengasta' : '')
     if (frame.world === 'course' && frame.assists && assistActivity(frame.assists)) el('timestamp').textContent += ' · '+assistActivity(frame.assists)
     if (frame.world === 'night-road') el('timestamp').textContent += frame.highBeam ? ' · Kaukovalot' : ' · Lähivalot'
     if(frame.world==='rural-tour' && frame.thaw) {
@@ -631,10 +630,14 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       }
     }
     const lights = frame.world === 'street' && lightsAt(frame.junction, frame.tick)
-    if (lights) el('timestamp').textContent += ' · Oma opastin · ' + lightLabels[lights.player]
-    if (frame.world === 'left-turn' && frame.signalOffsetSeconds !== undefined) el('timestamp').textContent += ' · ' + turnLightCaption(frame)
-    play.textContent = playing ? 'Pysäytä' : 'Toista'
-    camera.textContent = driver ? 'Vaihda yläkuvaan' : 'Vaihda ohjaamoon'
+    if (lights) {
+      const copy = cityCueText[replayLanguage]
+      el('timestamp').textContent += ' · ' + copy.signal + ' · ' + copy.lights[lights.player]
+    }
+    if (frame.world === 'left-turn' && frame.signalOffsetSeconds !== undefined) el('timestamp').textContent += ' · ' + turnLightCaption(frame,replayLanguage)
+    const reviewCopy = assessmentText[replayLanguage]
+    play.textContent = playing ? reviewCopy.pause : reviewCopy.play
+    camera.textContent = driver ? reviewCopy.overhead : reviewCopy.cockpit
     redraw()
   }
   timeline.addEventListener('input', () => {
@@ -676,12 +679,14 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   })
   return {
     open(record: Recording, atTick?: number, savedReport?: ReturnType<typeof assess>, retry?:RetryEvent, language: LessonLanguage = 'fi') {
+      replayLanguage = language
       frames = reconstruct(record)
       const end = frames[frames.length - 1]
       recording = record
       assessment = savedReport ?? assess(end)
-      const checks = observationLog(frames).map(({tick,gaze}) => ({tick,label:gazeLabels[gaze] as string}))
-      observations.labels![0].textContent=end.world==='course' && end.cabin.technical ? 'Havainnot ja tarkastuspäätökset' : 'Katsehavainnot'
+      const copy = assessmentText[language]
+      const checks = observationLog(frames).map(({tick,gaze}) => ({tick,label:cockpitGaze[language][gaze]}))
+      observations.labels![0].textContent=end.world==='course' && end.cabin.technical ? 'Havainnot ja tarkastuspäätökset' : copy.gaze
       if (end.world === 'course' && end.manual) {
         observations.labels![0].textContent = 'Havainnot, vaihteet ja moottori'
         if (end.manual.hill?.rollbackTick != null) checks.push({tick:end.manual.hill.rollbackTick, label:'Auto vieri alamäkeen'})
@@ -886,43 +891,43 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.frontFog !== undefined || end.rearFog !== undefined || end.hazardsSince !== undefined || end.horn !== undefined || end.parkingBrake !== undefined || parked?.exit) {
-        if (!parked?.exit) observations.labels![0].textContent = 'Havainnot ja hallintalaitteet'
+        if (!parked?.exit) observations.labels![0].textContent = copy.controls
         let front = false, rear = false, hazards = false, hornHeld = false
         let brakeApplied = false
         for (const frame of frames) {
           const applied = parkingBrakeApplied(frame)
           if (applied !== brakeApplied) {
             brakeApplied = applied
-            checks.push({tick:frame.tick,label:applied ? 'Seisontajarru kytketty' : 'Seisontajarru vapautettu'})
+            checks.push({tick:frame.tick,label:applied ? copy.brakeOn : copy.brakeOff})
           }
           if (!!frame.horn !== hornHeld) {
             hornHeld = !!frame.horn
-            checks.push({tick:frame.tick,label:hornHeld ? 'Äänimerkki alkoi' : 'Äänimerkki päättyi'})
+            checks.push({tick:frame.tick,label:hornHeld ? copy.hornOn : copy.hornOff})
           }
           if ((frame.hazardsSince != null) !== hazards) {
             hazards = frame.hazardsSince != null
-            checks.push({tick:frame.tick,label:hazards ? 'Hätävilkut päälle' : 'Hätävilkut pois'})
+            checks.push({tick:frame.tick,label:hazards ? copy.hazardsOn : copy.hazardsOff})
           }
           if (!!frame.frontFog !== front) {
             front = !!frame.frontFog
-            checks.push({tick:frame.tick,label:front ? 'Etusumuvalot päälle' : 'Etusumuvalot pois'})
+            checks.push({tick:frame.tick,label:front ? copy.frontFogOn : copy.frontFogOff})
           }
           if (!!frame.rearFog !== rear) {
             rear = !!frame.rearFog
-            checks.push({tick:frame.tick,label:rear ? 'Takasumuvalo päälle' : 'Takasumuvalo pois'})
+            checks.push({tick:frame.tick,label:rear ? copy.rearFogOn : copy.rearFogOff})
           }
         }
         checks.sort((a,b) => a.tick-b.tick)
       }
-      observations.replaceChildren(new Option(checks.length ? 'Siirry havaintoon…' : 'Ei kirjattuja havaintoja', ''))
-      for (const {tick,label} of checks) observations.add(new Option(seconds(tick) + ' · ' + label,String(tick)))
+      observations.replaceChildren(new Option(checks.length ? copy.seekCheck : copy.noChecks, ''))
+      for (const {tick,label} of checks) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))
       observations.disabled = !checks.length
       timeline.max = String(frames.length - 1)
       const brakeJump = end.eventTick === null && end.world === 'course' && end.braking?.startTick != null
       const avoidanceJump = end.world === 'course' && !!end.avoidanceStart
       el('rut-change').hidden = !(end.world === 'course' && end.cornerRun?.ruts?.firstChange != null)
       const cornerJump = end.world === 'course' && !!end.cornerRun?.entry
-      jump.textContent = cornerJump ? 'Näytä kaarteen alku' : avoidanceJump ? 'Näytä väistön alku' : brakeJump ? 'Näytä jarrutuksen alku' : 'Näytä virhehetki'
+      jump.textContent = cornerJump ? 'Näytä kaarteen alku' : avoidanceJump ? 'Näytä väistön alku' : brakeJump ? 'Näytä jarrutuksen alku' : copy.seekError
       jump.hidden = end.eventTick === null && !brakeJump && !avoidanceJump && !cornerJump
       position = Math.max(0, Math.min(end.tick, atTick ?? (end.eventTick ?? 0) - 2 * HZ))
       driver = false
