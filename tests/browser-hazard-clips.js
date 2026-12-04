@@ -91,6 +91,7 @@ async root => {
     await advance(1)
     assert(await page.locator('#clip-seek').inputValue() === '138' && await page.locator('#beam').textContent() === 'Kaukovalot','Trimmed night cue')
     const newClips = [
+      ['koivukatu-taskusta',136-15], ['rata-pyora-ovella',245-112],
       ['rantavayla-rinnalla',121], ['rantavayla-sulkeutuva-vali',852-650],
       ['koivukatu-sohjoreuna',108-10], ['koivukatu-lehtijarrutus',174-45],
       ['pihlajapiha-askel',796-245], ['kauppakuja-ajolinja',387-93], ['pyorakuja-pollarit',486-96],
@@ -122,6 +123,13 @@ async root => {
       assert(await result() === 'Havaitsit vaaran ajoissa','Incorrect observation window: '+id)
       await click('clip-cue')
       assert(Number(await page.locator('#clip-seek').inputValue()) === onset,'Wrong cue for '+id)
+      if (id==='koivukatu-taskusta' || id==='rata-pyora-ovella') {
+        await advance(1)
+        const onCourse=id==='rata-pyora-ovella'
+        assert(await page.locator('#place').textContent()===(onCourse?'Harjoitusrata':'Koivukatu'),'Wrong clip location: '+id)
+        assert(await page.locator('#speed-limit').isHidden()===onCourse,'Wrong road limit: '+id)
+        assert(await page.locator('#gaze').textContent()===(onCourse?'Vasemmalle':'Vasemman olan yli'),'Wrong observation: '+id)
+      }
       if (sirenClip) {
         assert(await page.evaluate(offset => window.sirenEvents.slice(offset).join(),initialEvents) === 'start,stop,start,stop','Siren did not stop at clip end')
       }

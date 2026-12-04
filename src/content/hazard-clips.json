@@ -321,6 +321,47 @@
     "source": "Tieliikennelaki 729/2018, 20 ja 45 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   },
   {
+    "id": "koivukatu-taskusta", "title": "Takaa tuleva auto pysäköintitaskun kohdalla",
+    "scenarioId": "koivula-departure", "version": 5, "seed": 85,
+    "start": 15, "onset": 136, "deadline": 195,
+    "cue": "Katso taskusta lähtevän kuljettajan mukana. Merkitse hetki, jolloin hän tarkistaa vasemman katveen toistamiseen ja takaa tuleva auto on jo lähellä.",
+    "runs": [
+      {"ticks":9},
+      {"ticks":22,"check":"mirror-left"},
+      {"ticks":6},
+      {"ticks":1,"signal":"left"},
+      {"ticks":4},
+      {"ticks":12,"check":"shoulder-left"},
+      {"ticks":16,"check":"shoulder-left","gas":true,"steer":-0.8},
+      {"ticks":65,"gas":true,"steer":-0.8},
+      {"ticks":9,"check":"shoulder-left","gas":true,"steer":-0.8},
+      {"ticks":51,"check":"shoulder-left","gas":true},
+      {"ticks":23,"gas":true}
+    ],
+    "explanation": "Auto näkyi takaviistossa jo ennen liikkeellelähtöä. Se saavutti taskusta lähtevää autoa ja joutui jarruttamaan. Autot osuivat yhteen. Kuljettaja olisi voinut odottaa taskussa sen ohitusta.",
+    "source": "Tieliikennelaki 729/2018, 35 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "rata-pyora-ovella", "title": "Pyöräilijä kuljettajan oven vieressä",
+    "scenarioId": "course-safe-exit", "version": 2, "seed": 85,
+    "start": 112, "onset": 245, "deadline": 290,
+    "cue": "Pyöräilijä lähestyy pysäköityä autoa takaa. Merkitse hetki, jolloin katse kääntyy sivuikkunaan ja pyöräilijä on kuljettajan oven kohdalla.",
+    "runs": [
+      {"ticks":1,"parkingBrake":true},
+      {"ticks":1,"cabin":"stop-engine"},
+      {"ticks":127},
+      {"ticks":32,"check":"mirror-left"},
+      {"ticks":83,"check":"shoulder-left"},
+      {"ticks":34,"look":-1},
+      {"ticks":33},
+      {"ticks":1,"cabin":"open-driver-door"},
+      {"ticks":19},
+      {"ticks":1,"cabin":"leave-vehicle"}
+    ],
+    "explanation": "Pyöräilijä tarvitsi tilaa koko ohituksen ajan. Kuljettaja piti oven kiinni ja avasi sen vasta pyöräilijän ohitettua. Pysäköidyn auton ovi voi ulottua suoraan ohittajan reitille.",
+    "source": "Tieliikennelaki 729/2018, 41 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
     "id": "rantavayla-rinnalla", "title": "Ohittava auto liittymiskaistan vieressä",
     "scenarioId": "rantavayla-koivula", "version": 7, "seed": 85,
     "start": 0, "onset": 121, "deadline": 186,

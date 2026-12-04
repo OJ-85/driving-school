@@ -2,48 +2,11 @@ import { assess } from '../learning/assessment'
 import { packReplay, type SavedReplay } from '../learning/history'
 import { roadScenarios } from '../content/road-scenarios'
 import { prepareCollisions } from './collisions'
-import { isCheck, validHeadPose } from './observation'
+import { checkedInput, isPlainObject } from './drive-input'
 import { advanceSession, needsCollisionEngine, newRecording, startRecording, supportedReplayVersion, type Recording, type Session } from './replay'
-import { neutral, type Input } from './vehicle'
 
 export function scenarioIds() {
   return Object.values(roadScenarios).flatMap(index => [...index.keys()]).sort()
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype
-}
-
-const allowed: Record<Exclude<keyof Input, 'check' | 'head'>, readonly unknown[]> = {
-  parkingDisc:['none'],
-  gas: [true, false], brake: [true, false], look: [-1,0,1], steer: [-1,0,1],
-  selectGear: ['P','R','N','D'], signal: ['off','left','right'],
-  cabin: ['door','belt','seat-low','seat-middle','seat-high','inspect-component','approve-component','hold-component','parking-brake','stop-engine','open-driver-door','leave-vehicle','finish'],
-  parkingBrake: [true,false], horn: [true,false], hazardLights: [true,false], frontFog: [true,false], rearFog: [true,false], demister: [true,false], wipers: [true,false], highBeam: [true,false], spotHazard: [true,false], attention:['engage','defer','return'],
-}
-
-function validateInput(input: unknown, where: string): asserts input is Input {
-  if (!isPlainObject(input)) throw new Error(where + ' tarvitsee syöteobjektin.')
-  for (const [key, val] of Object.entries(input)) {
-    if (key === 'parkingDisc' && typeof val === 'number' && Number.isInteger(val) && val >= 0 && val < 1440) continue
-    if (typeof val === 'number' && (key === 'steer' || key === 'gas' || key === 'brake') &&
-        val >= (key === 'steer' ? -1 : 0) && val <= 1) continue
-    if (key === 'head' && (val === undefined || (validHeadPose(val) && input.look === 0 && input.check === undefined))) continue
-    if (key === 'check') {
-      if (val === undefined || (typeof val === 'string' && isCheck(val))) continue
-    } else if (Object.hasOwn(allowed, key)) {
-      if (val === undefined && !Object.hasOwn(neutral, key)) continue
-      if (allowed[key as keyof typeof allowed].includes(val)) continue
-    }
-    throw new Error(where + ' sisältää virheellisen ajosyötteen: ' + key)
-  }
-  if (!('gas' in input && 'brake' in input && 'look' in input)) throw new Error(where + ' tarvitsee gas-, brake- ja look-arvot.')
-}
-
-function checkedInput(value: unknown, where: string, partial: boolean) {
-  const input = partial && isPlainObject(value) ? { ...neutral, ...value } : value
-  validateInput(input, where)
-  return input
 }
 
 function simulationReport(record: Omit<Recording, 'inputs'>, state: Session) {

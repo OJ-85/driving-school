@@ -13,6 +13,7 @@ import { attentionPhase } from '../src/sim/distraction'
 import { circulatingPose } from '../src/sim/roundabout-road'
 import { bodyPoint } from '../src/sim/vehicle'
 import { axlesOnPatch } from '../src/content/seasonal-crossing'
+import { exitConfig, exitCyclistZ } from '../src/sim/vehicle-exit'
 import { tramHalfLength } from '../src/content/tram-road'
 
 beforeAll(prepareCollisions)
@@ -24,6 +25,32 @@ function cueFrames(id: string) {
 }
 
 describe('timed hazard recognition',() => {
+  it('shows the closing gap on a second shoulder check after pulling away',()=>{
+    const clip=hazardClips.find(entry=>entry.id==='koivukatu-taskusta')!
+    const frames=clipFrames(clip), {before,at,end}=cueFrames(clip.id)
+    const first=frames.find(frame=>frame.gaze==='shoulder-left')
+    if(first?.world!=='departure' || at.world!=='departure' || end.world!=='departure') throw Error('Expected curb departure')
+    expect(first.speed).toBe(0)
+    expect(first.trafficZ-first.z).toBeGreaterThan(at.trafficZ-at.z)
+    expect([before.gaze,at.gaze,at.signal]).toEqual(['forward','shoulder-left','left'])
+    expect(at.speed).toBeGreaterThan(0)
+    expect(at.trafficZ).toBeGreaterThan(at.z)
+    const braking=frames.find(frame=>frame.world==='departure' && frame.trafficBraking)
+    expect(braking?.tick).toBeGreaterThan(at.tick)
+    expect(end.events).toEqual([{tick:braking?.tick,rule:'traffic'},{tick:end.tick,rule:'collision'}])
+  })
+  it('keeps the driver’s door closed until the cyclist has passed its opening',()=>{
+    const clip=hazardClips.find(entry=>entry.id==='rata-pyora-ovella')!
+    const frames=clipFrames(clip), {before,at,end}=cueFrames(clip.id)
+    if(at.world!=='course' || !at.exit || end.world!=='course' || !end.exit) throw Error('Expected parked car')
+    expect([before.gaze,at.gaze,at.speed]).toEqual(['shoulder-left','left',0])
+    expect(Math.abs(exitCyclistZ(at.exit,at.tick))).toBeLessThan(0.5)
+    expect(at.exit.openedAt).toBeNull()
+    const open=frames.find(frame=>frame.world==='course' && frame.exit?.openedAt===frame.tick)
+    if(open?.world!=='course' || !open.exit) throw Error('Expected door opening')
+    expect(exitCyclistZ(open.exit,open.tick)).toBeLessThan(exitConfig.cyclist.clearAt)
+    expect(end).toMatchObject({outcome:'finished',exit:{engineOff:true,parkingBrake:true,leftAt:end.tick,events:[]}})
+  })
   it('shows the car alongside before the driver joins the gap behind it',()=>{
     const {before,at,end}=cueFrames('rantavayla-rinnalla')
     if(before.world!=='motorway' || at.world!=='motorway' || end.world!=='motorway') throw Error('Expected motorway')
