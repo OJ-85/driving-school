@@ -76,6 +76,17 @@ class FinlexSources(unittest.TestCase):
         self.assertNotEqual(baseline, fingerprint(xml.replace("media/2.gif", "media/3.gif")))
         self.assertIsNone(fingerprint(xml.replace("Liite 3.8", "Liite 3.7")))
 
+    def test_numbered_sign_variant_tracks_its_caption_artwork_and_shared_rule(self):
+        xml = XML.replace("A9 Epätasainen tie", "A29 Tasoristeys").replace("<p>A9</p>", "<p>A29.1</p><p>A29.2</p>")
+        def variant(source, image=b"crossing"):
+            return source_hashes(["A29.2"], lambda url, accept: source.encode() if accept == "application/xml" else image)[1]["A29.2"]
+        baseline = variant(xml)
+        self.assertIsNotNone(baseline)
+        self.assertNotEqual(baseline, variant(xml.replace("Sign rule.", "Amended rule.")))
+        self.assertNotEqual(baseline, variant(xml, b"new artwork"))
+        self.assertEqual(baseline, variant(xml.replace("Another sign.", "Different neighbouring rule.")))
+        self.assertIsNone(variant(xml.replace("<p>A29.2</p>", "")))
+
     def test_flags_a_disappearing_section_and_rejects_wrong_editions_or_unusable_media(self):
         self.assertIsNone(self.hashes(XML.replace("5 §", "6 §"))["5"])
         self.assertIsNone(self.hashes(XML.replace("A9 Epätasainen tie", "A10 Töyssyjä"))["A9"])

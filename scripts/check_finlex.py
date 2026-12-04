@@ -87,7 +87,13 @@ def source_hashes(references, download=fetch):
             for annex in signals if signal else annexes:
                 children = list(annex)
                 for i, child in enumerate(children):
-                    if child.tag != NS + "p" or not wording(child).startswith(label_key + " "):
+                    if child.tag != NS + "p":
+                        continue
+                    title = wording(child)
+                    named = title.startswith(label_key + " ")
+                    # Variants such as A29.2 have a caption under a shared heading and rule.
+                    family = not signal and "." in key and title.startswith(key.split(".")[0] + " ")
+                    if not (named or family):
                         continue
                     entry = [child]
                     for item in children[i+1:]:
@@ -95,7 +101,8 @@ def source_hashes(references, download=fetch):
                         if re.match(next_entry, label):
                             break
                         entry.append(item)
-                    entries.append(entry)
+                    if named or any(item.tag == NS + "p" and wording(item) == key for item in entry):
+                        entries.append(entry)
             if not entries:
                 values[key] = None
                 continue
