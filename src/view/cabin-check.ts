@@ -2,6 +2,7 @@ import {exitFrame,exitConfig} from '../sim/vehicle-exit'
 import type {Session} from '../sim/replay'
 import { inspectionPart, inspectionText } from '../content/inspection-language'
 import {inspectionReading} from '../sim/technical-inspection'
+import { drawInspection } from './inspection-closeup'
 import type { Cabin } from '../sim/practice'
 import type { CabinAction } from '../sim/vehicle'
 import { cabinLabels } from '../content/cockpit-language'
@@ -19,14 +20,17 @@ export function createCabinCheck(key: KeyLabel) {
   const log=document.getElementById('technical-log')!
   const inspect=panel.querySelector<HTMLButtonElement>('[data-cabin="inspect-component"]')!
   const finish=panel.querySelector<HTMLButtonElement>('[data-cabin="finish"]')!
-  let last:Cabin['technical'], lastLanguage:LessonLanguage | undefined
-  function renderTechnical(checks:Cabin['technical'],language:LessonLanguage) {
+  const closeup=document.getElementById('inspection-closeup') as HTMLCanvasElement
+  let last:Cabin['technical'], lastLanguage:LessonLanguage | undefined, lastReadOnly=false
+  function renderTechnical(checks:Cabin['technical'],language:LessonLanguage,readOnly:boolean) {
     technical.hidden=!checks
-    if(last===checks && lastLanguage===language) return
+    if(last===checks && lastLanguage===language && lastReadOnly===readOnly) return
+    lastReadOnly=readOnly
     last=checks
     lastLanguage=language
     const index=checks?.findIndex(c=>!c.answer) ?? -1
     finish.disabled=index>=0
+    closeup.hidden=true
     if(!checks) return
     const copy=inspectionText[language]
     const check=checks[index], part=check && inspectionPart(check.topic,language)
@@ -47,6 +51,14 @@ export function createCabinCheck(key: KeyLabel) {
       item.textContent=inspectionPart(c.topic,language).name+' · '+inspectionReading(c,language)+' '+(c.answer!.hold?copy.held:copy.approved)
       return item
     }))
+    // On a recorded decision frame the next component may already be pending.
+    const visible=check?.observed ? check : readOnly ? answered.at(-1) : undefined
+    if(visible) {
+      if(visible===check) reading.before(closeup)
+      else log.lastElementChild!.append(closeup)
+      drawInspection(closeup,visible,language)
+      closeup.hidden=false
+    }
   }
   const queue: CabinAction[] = []
   const exitPanel=document.getElementById('vehicle-exit') as HTMLFieldSetElement
@@ -103,7 +115,7 @@ export function createCabinCheck(key: KeyLabel) {
         finish.textContent = copy.finish
       }
       panel.disabled = readOnly
-      renderTechnical(cabin.technical,language)
+      renderTechnical(cabin.technical,language,readOnly)
       for (const button of buttons) {
         const action = button.dataset.cabin
         if (button.closest('#technical-check')) continue

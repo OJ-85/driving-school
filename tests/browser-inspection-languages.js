@@ -34,11 +34,14 @@ async root => {
         await page.waitForTimeout(100)
         await page.keyboard.up(key)
       }
+      const visual=page.locator('#inspection-closeup')
+      let tyrePicture
       for(const [i,name] of labels.topics.entries()){
         await text('technical-topic',name)
         if(!await action('finish').isDisabled()) throw Error('Early finish')
         await action('inspect-component').click()
         await text('technical-reading',labels.readings[i])
+        if(i===0) tyrePicture=await visual.evaluate(canvas=>canvas.toDataURL())
         if(i===1){
           const other=locale==='en'?'sv':'en'
           await language(other)
@@ -60,16 +63,20 @@ async root => {
       await observations.selectOption(tick)
       await text('technical-log',labels.readings[0])
       if(await page.locator('#timeline').inputValue()!==tick || !await action('finish').isDisabled()) throw Error('Wrong replay decision')
+      if(await visual.evaluate(canvas=>canvas.toDataURL())!==tyrePicture) throw Error('Decision frame lost its tyre condition')
       await page.reload()
       await page.locator('#open-history').click()
       await page.locator('#history-replay').click()
       await page.getByLabel(labels.observations).selectOption(tick)
       await text('technical-log',labels.readings[0])
+      if(await visual.evaluate(canvas=>canvas.toDataURL())!==tyrePicture) throw Error('Archived picture changed')
       await page.reload()
       await page.locator('#exam-mode').click()
       await page.locator('#primary').click()
       await action('inspect-component').click()
       await text('technical-reading',labels.readings[0])
+      await visual.waitFor()
+      if(await visual.evaluate(canvas=>canvas.toDataURL())!==tyrePicture) throw Error('Exam showed a different tyre condition')
       await page.locator('#ask-examiner').click()
       await text('description',locale==='en'?'Decide whether':'Bedöm')
       await page.locator('#primary').click()
