@@ -106,6 +106,7 @@ it('rejects unusable geometry, traffic and duplicate IDs on steered maps', () =>
   rejects('roundabout.map', f => { f.roundabout.map.laneRadius = f.roundabout.map.outerRadius })
   rejects('left-turn.triggers.finishX', f => { f['left-turn'].triggers.finishX = f['left-turn'].spawn.x + 1 })
   rejects('roadworks.map', f => { f.roadworks.map.controllerZ = f.roadworks.map.nearZ })
+  rejects('koivula-rural-tour.thaw', f => { f['rural-tour'].scenarios.thaw.thaw.patches[0].side = -1 })
   rejects('roadworks-controller.traffic', f => { f.roadworks.scenarios.controller.traffic[0].speed = 0 })
   rejects('railway.map', f => { f.railway.map.crossbuckZ = 0 })
   rejects('railway-train.traffic', f => { f.railway.scenarios.train.traffic[0].frontDistance = 0 })

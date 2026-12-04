@@ -100,8 +100,8 @@ export function eventsFor(s: Session): RatedEvent[] {
     case 'cycle-turn': return s.events.map(e => rated(e.tick, cycleTurn.rules[e.rule]))
     case 'crossing': return s.events.map(e => rated(e.tick, withClearance(crossings.rules[e.rule], e.closePass)))
     case 'rural-tour': return s.events.map(e => ({
-      ...rated(e.tick,ruralTour.rules[e.rule],' · '+ruralRoad(s).sections[e.section].name),
-      practicePack: e.rule === 'lane' || e.rule === 'edge' ? 'handling' : e.rule === 'limit' ? 'speed' : 'rural',
+      ...rated(e.tick,ruralTour.rules[e.rule],' · '+(e.patch===undefined ? ruralRoad(s).sections[e.section].name : ruralTour.scenarios.thaw.thaw.patches[e.patch].name)),
+      practicePack: e.rule === 'lane' || e.rule === 'edge' ? 'handling' : e.rule === 'limit' || e.rule === 'roughSpeed' ? 'speed' : 'rural',
     }))
     case 'signposted': return s.events.map(e => ({
       ...rated(e.tick,e.rule==='closed' ? detour.closedRule : signposted.rules[e.rule]),
@@ -202,7 +202,7 @@ function suggestedPractice(s: Session, area: Area) {
   if (s.world === 'course' && s.drill !== 'combined') return drills[s.variant].id
   if (s.world === 'crossing') return crossings.scenarios[s.crossing].id
   if (s.world === 'street' && s.junction !== 'right') return junctions[s.junction].id
-  if (s.world === 'rural-tour') return s.economy ? s.scenarioId : ruralTour.scenarios.standard.id
+  if (s.world === 'rural-tour') return s.economy || s.thaw ? s.scenarioId : ruralTour.scenarios.standard.id
   if (s.world === 'shared-street' || s.world === 'roundabout' || s.world === 'roadworks' || s.world === 'railway' || s.world === 'motorway' || s.world === 'lane-change' || s.world === 'bus-stop' || s.world === 'parking' || s.world === 'rural-entry' || s.world === 'overtaking' || s.world === 'signposted') return s.scenarioId
   if (area === handling) return drills.steering.id
   if (area === self) return drills.inspection.id

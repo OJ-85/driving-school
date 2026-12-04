@@ -16,6 +16,7 @@ import { departure } from '../sim/departure'
 import { detour, signposted } from '../sim/signposted'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
+import { thawRoad, thawWheelNames } from '../sim/gravel-thaw'
 import { ruralTour } from '../sim/rural-tour'
 import { ruralEntry } from '../sim/rural-entry'
 import { discClockTime, roundedDiscMinute, parking, parkingCrosswalkPosition, parkingJunctionPosition, parkingSignAt } from '../sim/parking'
@@ -256,6 +257,18 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     source.href = crossings.url
     source.textContent = final.glass ? 'Tieliikennelaki 729/2018, 5 ja 27 §'
       : final.runStartedAt !== undefined ? 'Tieliikennelaki 729/2018, 27 ja 29 §' : crossings.source
+    return
+  }
+  if (final.world === 'rural-tour' && final.thaw) {
+    el('feedback-title').textContent=final.outcome==='finished' ? 'Kelirikko-osuus ajettu' : 'Ajo Soratiellä keskeytyi'
+    el('feedback-body').textContent=thawRoad.patches.map((p,index)=>{
+      const entry=final.thaw!.entries.find(e=>e.index===index)
+      const result=entry ? kmh(entry.speed)+' km/h · '+thawWheelNames(entry.wheelMask) : final.distance>p.at+p.halfLength+2.2 ? 'ohitit kantavalta kohdalta' : 'kohta jäi ajamatta'
+      return p.name+' · '+result+'.'
+    }).join(' ')
+    el('feedback-tip').textContent='Harjoituksen tavoite pehmeällä kohdalla on enintään '+thawRoad.targetKmh+' km/h. Tarkista ajolinja ja nopeus uusinnasta.'
+    source.href=thawRoad.reading.url
+    source.textContent=thawRoad.reading.title
     return
   }
   if (final.world === 'rural-tour' && final.economy) {
@@ -559,6 +572,10 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     el('timestamp').textContent = seconds(index) + ' / ' + seconds(frames.length - 1) + (ruts ? ' · Urapohjalla ' + ruts.onFloor + '/4 rengasta' : '')
     if (frame.world === 'course' && frame.assists && assistActivity(frame.assists)) el('timestamp').textContent += ' · '+assistActivity(frame.assists)
     if (frame.world === 'night-road') el('timestamp').textContent += frame.highBeam ? ' · Kaukovalot' : ' · Lähivalot'
+    if(frame.world==='rural-tour' && frame.thaw) {
+      const t=frame.thaw
+      el('timestamp').textContent+=' · '+(t.patch===null ? 'Kantava sora' : thawRoad.patches[t.patch].name+' · '+thawWheelNames(t.wheelMask))+' · '+kmh(frame.speed)+' km/h'
+    }
     if (frame.world === 'crossing' && frame.season) {
       const wheels = 2 * axlesOnPatch(frame.season,frame.z)
       el('timestamp').textContent += ' · ' + seasonalPatches[frame.season].label + ' renkaiden alla: ' + wheels + '/4 · ' + kmh(frame.speed) + ' km/h'
@@ -654,6 +671,18 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
           if(frame.dual.changeAt===frame.tick) checks.push({tick:frame.tick,label:'Kaistanvaihto alkoi'})
           if(frame.dual.outerAt===frame.tick) checks.push({tick:frame.tick,label:'Auto ulkokaistalla'})
         }
+        checks.sort((a,b)=>a.tick-b.tick)
+      }
+      if(end.world==='rural-tour' && end.thaw) {
+        observations.labels![0].textContent='Havainnot ja kelirikkokohdat'
+        for(const [index,patch] of thawRoad.patches.entries()) {
+          const entry=end.thaw.entries.find(e=>e.index===index)
+          const clear=frames.find(f=>f.world==='rural-tour' && f.distance>patch.at+patch.halfLength+2.2)
+          if(entry) checks.push({tick:entry.tick,label:patch.name+' · ensikosketus'})
+          if(clear) checks.push({tick:clear.tick,label:patch.name+' · ohitettu'})
+        }
+        const brake=frames.find(f=>f.world==='rural-tour' && f.brake>0)
+        if(brake) checks.push({tick:brake.tick,label:'Ensimmäinen jarrutus'})
         checks.sort((a,b)=>a.tick-b.tick)
       }
       if (end.world==='rural-tour' && end.economy?.limitEntry) {

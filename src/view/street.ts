@@ -16,6 +16,7 @@ import { junctionWinter, type WinterJunction } from '../content/winter-junction'
 import { sharedStreet,endSign,type SharedStreetState } from '../sim/shared-street'
 import { roadworks, closedLane, controllerX } from '../sim/roadworks'
 import { railway, trainBody } from '../sim/railway'
+import { thawOutline, thawRoad } from '../sim/gravel-thaw'
 import { ruralTour, ruralRoad, ruralTraffic } from '../sim/rural-tour'
 import { carriageway, motorway, motorwayEntrySign, motorwayRampSign, opposingRoad, rampShift } from '../content/motorway-road'
 import { destinationBoard } from './destination-board'
@@ -727,17 +728,22 @@ function overtakingGround(id:string) {
   return group
 }
 
-function ruralTourGround(road:ReturnType<typeof ruralRoad>) {
+function ruralTourGround(road:ReturnType<typeof ruralRoad>, gravel:boolean) {
   const {pose:ruralPose,sectionAt:ruralSection,sections}=road
   const group=new T.Group(), length=384, width=ruralTour.map.width/2
   const chunks=new Map<number,T.Group>()
+  if(gravel) {
+    const warning=postedSign(signFace('A9',.98,.86))
+    warning.position.set(width+1.1,0,-thawRoad.warningAt)
+    group.add(warning)
+  }
   for(const s of sections) {
     const sign=ruralPose(s.at,width+1.1)
     drawSpeedSigns(group,[{...sign,limit:s.limit,yaw:-sign.heading}])
   }
   let displayed=-Infinity
-  function build(index:number) {
-    const scenery=new T.Group(), start=index*length, vertices:number[]=[], colors:number[]=[]
+  function build(chunkIndex:number) {
+    const scenery=new T.Group(), start=chunkIndex*length, vertices:number[]=[], colors:number[]=[]
     function ribbon(a:number,b:number,left:number,right:number,y:number,color:number) {
       const rgb=new T.Color(color)
       for(const [at,side] of [[a,left],[a,right],[b,left],[a,right],[b,right],[b,left]]) {
@@ -745,14 +751,42 @@ function ruralTourGround(road:ReturnType<typeof ruralRoad>) {
         vertices.push(p.x,y,p.z); colors.push(rgb.r,rgb.g,rgb.b)
       }
     }
+    // Concentric rings give the mud a ragged lip and a darker, shallow water surface inside it.
+    if(gravel) for(const [index,patch] of thawRoad.patches.entries()) {
+      if(Math.floor(patch.at/length)!==chunkIndex) continue
+      const rim=thawOutline(patch)
+      function vertex(i:number,scale:number,y:number,color:number) {
+        const p=rim[i%rim.length], rgb=new T.Color(color)
+        vertices.push(patch.side+(p.x-patch.side)*scale,y,-patch.at+(p.z+patch.at)*scale)
+        colors.push(rgb.r,rgb.g,rgb.b)
+      }
+      for(let i=0;i<rim.length;i++) {
+        const lip=1+.09*Math.sin(i*2.7), nextLip=1+.09*Math.sin((i+1)*2.7)
+        const mud=i%4 ? 0x594637 : 0x695742
+        vertex(i,lip,.021,mud); vertex(i,.76,.048,mud); vertex(i+1,nextLip,.021,mud)
+        vertex(i+1,nextLip,.021,mud); vertex(i,.76,.048,mud); vertex(i+1,.76,.048,mud)
+        vertex(i,.76,.048,mud); vertex(i,0,.022,index===0 ? 0x584b3e : 0x697671); vertex(i+1,.76,.048,mud)
+      }
+    }
     for(let d=start;d<start+length;d+=12) {
       const i=Math.round(d/12), village=sections[ruralSection(d)].limit<=60
       ribbon(d,d+12,-380,380,-.11,village ? 0x9ca87b : 0xabb17c)
       ribbon(d,d+12,-width-.7,width+.7,-.045,0x9b9985)
-      ribbon(d,d+12,-width,width,0,0x566064)
-      ribbon(d+1,d+4,-.055,.055,.018,0xf5eddb)
+      ribbon(d,d+12,-width,width,0,gravel ? 0x8e7c63 : 0x566064)
+      if(gravel) {
+        // Worn wheel paths run in both directions along the unmarked gravel road.
+        for(const lane of [-1,1]) for(const wheel of [-1,1]) {
+          const x=lane*width/2+wheel*halfWheelTrack
+          ribbon(d,d+12,x-.24,x+.24,.009,0x85745e)
+        }
+        for(let j=0;j<20;j++) {
+          const seed=Math.imul(i*20+j+63,2654435761)>>>0
+          const x=(seed%1000/1000*2-1)*(width-.14), at=d+((seed>>>12)%1000)*.011
+          ribbon(at,at+.08,x-.04,x+.04,.012,j%2 ? 0x9b8b73 : 0x706456)
+        }
+      } else ribbon(d+1,d+4,-.055,.055,.018,0xf5eddb)
       for(const side of [-1,1]) {
-        ribbon(d,d+12,side*(width-.15)-.055,side*(width-.15)+.055,.02,0xf5eddb)
+        if(!gravel) ribbon(d,d+12,side*(width-.15)-.055,side*(width-.15)+.055,.02,0xf5eddb)
         if((i+side)%3===0) {
           const p=ruralPose(d,side*(15+Math.abs(i*17)%49))
           tree(scenery,p.x,p.z,.8+Math.abs(i%4)*.13,i%3!==0)
@@ -1538,7 +1572,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       const road=ruralRoad(state)
       if(tourGround?.road!==road) {
         tourGround?.dispose()
-        tourGround=ruralTourGround(road)
+        tourGround=ruralTourGround(road,!!state.thaw)
         scene.add(tourGround.group)
       }
       tourGround.update(state.distance)

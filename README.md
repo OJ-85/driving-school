@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Harjoituksessa **Kelirikko Soratiellä** näet pehmeän ajouran ja veden täyttämän painanteen. Voit hidastaa ennen vauriota tai etsiä kantavan ajolinjan omalta puoleltasi. Uusinnasta näet, mikä rengas osui vaurioon ensin ja mikä ajonopeutesi oli sillä hetkellä.
+
 Koivukadun harjoituksissa **Sohjoa ennen suojatietä** ja **Märät lehdet syysillan suojatiellä** tien pito muuttuu kesken lähestymisen. Uusinnan havaintovalikosta löydät ensimmäisen jarrutuksen ja nopeuden liukkaan kohdan alussa. Molemmat kelit voi valita myös suojatien skenaarioeditorissa.
 
 Harjoituksessa **Pysäköinti kiekolla** ajat P-merkin ja sinisen 30 minuutin lisäkilven osoittamalle paikalle. Valitse jarru pohjassa P, tarkista saapumisaika ja aseta kiekko ennen kuin jätät auton. Palaute kertoo myös, milloin pysäköintiaika päättyy.
@@ -321,6 +323,7 @@ playwright-cli run-code --filename tests/browser-junctions.js
 playwright-cli run-code --filename tests/browser-winter-junction.js
 playwright-cli run-code --filename tests/browser-crossings.js
 playwright-cli run-code --filename tests/browser-seasonal-crossings.js
+playwright-cli run-code --filename tests/browser-gravel-thaw.js
 playwright-cli run-code --filename tests/browser-crossing-light.js
 playwright-cli run-code --filename tests/browser-night-road.js
 playwright-cli run-code --filename tests/browser-hazard-clips.js

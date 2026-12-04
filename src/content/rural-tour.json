@@ -166,6 +166,24 @@
     "timeLimitSeconds": 3300
   },
   "scenarios": {
+    "thaw": {
+      "id": "soratie-kelirikko", "title": "Kelirikko Soratiellä",
+      "brief": "Soratien pinta on pehmennyt keväällä. Edessä on pitkä pehmeä ura ja sen jälkeen veden täyttämä painanne. Hidasta ajoissa. Valitse kantava kohta omalta puoleltasi tai aja vaurion yli hitaasti. Harjoituksen tavoite vaurion kohdalla on enintään 20 km/h.",
+      "thaw": {
+        "sections":[{"at":0,"name":"Soratie","limit":50}], "finishDistance":310, "warningAt":18,
+        "entrySpeed":10, "targetKmh":20, "firmGrip":5.5, "softGrip":2.4,
+        "patches":[
+          {"name":"Pehmeä ajoura","at":193,"side":2.91,"halfLength":15,"halfWidth":0.55},
+          {"name":"Veden täyttämä painanne","at":247,"side":1.19,"halfLength":4,"halfWidth":0.79}
+        ],
+        "reading":{"title":"Elinvoimakeskus · Kevään kelirikko","url":"https://elinvoimakeskus.fi/w/tieverkolla-luvassa-p%C3%A4%C3%A4osin-normaali-kelirikkokev%C3%A4t-1"}
+      },
+      "traffic": [],
+      "goals": {
+        "Ajoneuvon käsittely":"Säilytit ajolinjan soratien omalla puolella.",
+        "Liikennetilanteiden ennakointi ja hallinta":"Valitsit kantavan ajolinjan tai sovitit vauhdin vaurion ylitykseen."
+      }
+    },
     "economy": {
       "id": "harjuntie-ennakoiva", "title": "Ennakoiva ajo kylään",
       "brief": "Aja Harjuntien vapaa suora tasaisella nopeudella. Kylätien alussa rajoitus laskee 60:stä 40 kilometriin tunnissa. Lue merkki ajoissa, kevennä kaasua ja jarruta tarvittaessa ennen merkkiä.",
@@ -221,6 +239,11 @@
     "jarvitie": "Olet saapumassa Järvitielle. Maantieosuus päättyy."
   },
   "rules": {
+    "roughSpeed": {
+      "title":"Vauhti oli liian suuri vaurion kohdalla",
+      "tip":"Tarkkaile tien pintaa ja hidasta ennen pehmeää kohtaa. Jätä kantavampaa ajolinjaa valitessasi tilaa myös tien keskelle ja reunaan.",
+      "area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe","section":"Tieliikennelaki 5 § ja harjoituksen tilannenopeustavoite"
+    },
     "speedCycle": {
       "title":"Jarrutit ja kiihdytit takaisin aiempaan vauhtiin",
       "tip":"Vapaalla suoralla voit pitää vauhdin tasaisena pienellä kaasun säädöllä. Vertaa nopeusmittaria ennen jarrutusta ja uuden kiihdytyksen jälkeen.",
