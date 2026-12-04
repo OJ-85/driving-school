@@ -25,6 +25,8 @@ const sections: Record<string, {sv:string, en:string}> = {
   '4 ja 24 §': {sv:'4 och 24 §', en:'sections 4 and 24'},
   '24, 48 ja 52 §': {sv:'24, 48 och 52 §', en:'sections 24, 48 and 52'},
   '5 ja 9 §': {sv:'5 och 9 §', en:'sections 5 and 9'},
+  '5 §': {sv:'5 §', en:'section 5'},
+  '5 ja 35 §': {sv:'5 och 35 §', en:'sections 5 and 35'},
   '24 §': {sv:'24 §', en:'section 24'},
   '49 §': {sv:'49 §', en:'section 49'},
   '5 ja 49 §': {sv:'5 och 49 §', en:'sections 5 and 49'},

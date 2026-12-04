@@ -28,6 +28,10 @@ const translations: Partial<Record<string, Record<'sv' | 'en', TaskText>>> = {
     sv: { title: 'Älg på landsvägen i skymningen', brief: 'Kör längs Metsätie i skymningen. Håll uppsikt över vägkanterna, markera när du ser djuret och anpassa farten så att du hinner stanna.' },
     en: { title: 'Moose on a rural road at dusk', brief: 'Drive along Metsätie at dusk. Watch the verges, mark the animal sighting and adjust your speed so that you can stop if necessary.' },
   },
+  'metsatie-deer': {
+    sv:{title:'Hjort på vänstra vägrenen',brief:'Håll också uppsikt över vägens vänstra kant. Markera när du upptäcker djuret och ge hjorten utrymme att korsa vägen.'},
+    en:{title:'Deer on the left verge',brief:'Watch the left edge of the road as well. Mark your animal sighting and give the deer room to cross.'},
+  },
   'metsatie-reindeer': {
     sv: { title: 'Ren i körfältet', brief: 'En ren står på vägen. Markera när du ser den, sakta in i god tid och vänta tills din väg är fri.' },
     en: { title: 'Reindeer in the lane', brief: 'A reindeer is standing in the road. Mark the sighting, slow down early and wait until your path is clear.' },

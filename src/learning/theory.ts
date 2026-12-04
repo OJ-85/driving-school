@@ -27,7 +27,8 @@ export function recommendedTheoryDrive(q: TheoryQuestion, language:LessonLanguag
   if (q.kind === 'picture') return {id:q.scene.scenarioId,assists:q.scene.assists,entryKmh:q.scene.entryKmh,goal:pictureDriveGoal[language]}
   const clip = hazardClips.find(entry => entry.id === q.scene.clip)
   if (!clip) throw Error('Teoriakysymyksen ajo puuttuu: ' + q.id)
-  return {id:clip.scenarioId,goal:'Aja sama liikennetilanne itse kuljettajan paikalta.'}
+  const goal = {fi:'Aja sama liikennetilanne itse kuljettajan paikalta.',sv:'Kör själv trafiksituationen som visas i klippet.',en:'Drive through the situation shown in the clip.'}
+  return {id:clip.scenarioId,goal:goal[language]}
 }
 
 export interface TheoryItem {

@@ -66,7 +66,8 @@ export type TheoryQuestion = BaseQuestion & (
   {kind:'picture', scene:{scenarioId:string, description:string, assists?:AssistSettings, entryKmh?:EntrySpeed}, comparison?:{
     primaryLabel:string, referenceLabel:string, reference:{id:string, description:string}
   }, translations?:Partial<Record<Exclude<LessonLanguage,'fi'>, PictureTranslation>>} |
-  {kind:'risk', scene:Scene, choices: readonly string[]}
+  {kind:'risk', scene:Scene, choices: readonly string[],
+    translations?:Partial<Record<Exclude<LessonLanguage,'fi'>, {prompt:string, description:string, choices:readonly string[], explanation:string}>>}
 )
 
 export function localizedTheoryQuestion(question:TheoryQuestion, language:LessonLanguage): {question:TheoryQuestion, language:LessonLanguage} {
@@ -74,6 +75,11 @@ export function localizedTheoryQuestion(question:TheoryQuestion, language:Lesson
   if (question.kind === 'text') {
     const translation = question.translations?.[language]
     if (translation) return {question:{...question,...translation},language}
+  }
+  if (question.kind === 'risk') {
+    const text = question.translations?.[language]
+    if (text) return {language,question:{...question,prompt:text.prompt,choices:text.choices,explanation:text.explanation,
+      scene:{...question.scene,description:text.description}}}
   }
   if (question.kind === 'picture') {
     const text = question.translations?.[language]
@@ -247,14 +253,44 @@ export const theoryBank: TheoryQuestion[] = [
     choices:['Ambulanssin takaosa tarvitsee vielä tilaa, ja myös muu risteävä liikenne on tarkistettava.','Kaikkien risteyksessä olevien on odotettava sireenin täydellistä vaimenemista.','Hälytysajoneuvon jälkeen saa lähteä vasta toisen kuljettajan äänimerkistä.'],correct:0,
     explanation:'Anna koko hälytysajoneuvon kulkea esteettä. Tarkista molemmat suunnat myös sen jälkeen, jotta havaitset mahdollisen toisen ajoneuvon.',section:'4 ja 10 §'},
   {id:'riski-hirvi-pientareella',kind:'risk',scene:{clip:'metsatie-hirvi-1',description:'Hämärässä hirvi seisoo aluksi oikean pientareen puolella. Se lähtee vasemmalle kohti ajokaistaa. Kuljettaja jarruttaa ja pysähtyy ennen hirven ylityspaikkaa.'},
+    translations:{
+      sv:{prompt:'Varför påverkar älgen på den högra vägrenen ditt val av hastighet redan innan den tar sitt första steg?',
+        description:'I skymningen står en älg på den högra vägrenen. Den börjar röra sig åt vänster mot körfältet. Föraren bromsar och stannar före den plats där älgen korsar vägen.',
+        choices:['En älg väjer alltid för en bil som närmar sig.', 'Djuret kan hinna ut i din färdväg innan bilen hinner stanna.', 'I skymningen gäller alltid samma sänkta hastighetsbegränsning längs hela vägen.'],
+        explanation:'Ett djur kan plötsligt ändra riktning. Sakta in i god tid så att du hinner följa djurets rörelser och har utrymme att stanna säkert.'},
+      en:{prompt:'Why does a moose on the right verge affect your choice of speed even before it takes its first step?',
+        description:'At dusk a moose stands on the right verge. It starts moving left towards the lane. The driver brakes and stops before the spot where the moose crosses.',
+        choices:['A moose always gives way to an approaching car.', 'The animal may enter your path before the car can stop.', 'At dusk the same reduced speed limit always applies along the entire road.'],
+        explanation:'An animal can change direction suddenly. Slow down early enough to leave time to see what it does and space to stop safely.'},
+    },
     prompt:'Miksi oikealla pientareella näkyvä hirvi vaikuttaa nopeuden valintaan jo ennen ensimmäistä askelta?',
     choices:['Hirvi antaa aina tilaa lähestyvälle autolle.','Eläin voi siirtyä ajolinjalle nopeammin kuin auto ehtii pysähtyä.','Hämärällä koko tieosuudella on aina sama alennettu nopeusrajoitus.'],correct:1,
     explanation:'Eläimen kulkusuunta voi muuttua äkisti. Hidasta ajoissa, jotta havaintoon ja turvalliseen pysäyttämiseen jää tilaa.',section:'5 §'},
   {id:'riski-peura-keskiviiva',kind:'risk',scene:{clip:'metsatie-peura',description:'Peura liikkuu vasemmalta pientareelta tien yli. Auton pysähtyessä peura on vasta keskiviivan tuntumassa ja jatkaa oikealle auton eteen.'},
+    translations:{
+      sv:{prompt:'Varför väntar föraren fortfarande när hjorten når mittlinjen från vänster?',
+        description:'En hjort korsar vägen från vänster vägren. När bilen stannar är hjorten vid mittlinjen och fortsätter åt höger framför bilen.',
+        choices:['Hjorten är på väg in i förarens eget körfält.', 'När hjorten passerar mittlinjen är bilens färdväg redan fri.', 'Man måste alltid växla mellan hel- och halvljus när ett djur passerar mittlinjen.'],
+        explanation:'Även när det vänstra körfältet är fritt kan hjorten vara i din färdväg. Följ djurets rörelser och kontrollera att vägen framför bilen är fri innan du kör vidare.'},
+      en:{prompt:'Why does the driver keep waiting when the deer reaches the centre line from the left?',
+        description:'A deer crosses from the left verge. When the car stops, the deer is only at the centre line and keeps moving to the right in front of the car.',
+        choices:['The deer is about to enter the driver’s own lane.', 'Once the deer crosses the centre line the driver’s path is clear.', 'You must always switch your headlights when an animal crosses the centre line.'],
+        explanation:'The other lane may be clear while the deer is still in your path. Follow its movement and check that the way ahead is clear before moving off.'},
+    },
     prompt:'Miksi kuljettaja odottaa edelleen, kun peura saavuttaa keskiviivan vasemmalta?',
     choices:['Peura on siirtymässä juuri auton omalle kaistalle.','Keskiviivan ylitys osoittaa, että auton ajolinja on jo vapaa.','Kaukovaloja täytyy vaihtaa aina eläimen ylittäessä keskiviivan.'],correct:0,
     explanation:'Vasemman kaistan vapautuminen ei vapauta omaa ajolinjaa. Seuraa peuran liikettä ja varmista ennen lähtöä, että reitti on vapaa.',section:'5 §'},
   {id:'riski-poro-kaistalla',kind:'risk',scene:{clip:'metsatie-poro',description:'Poro seisoo auton edessä oikealla ajokaistalla. Auto hidastaa jo ennen kuin poro ottaa ensimmäisen askeleensa vasemmalle. Kuljettaja pysähtyy ja antaa porolle tilaa.'},
+    translations:{
+      sv:{prompt:'Varför finns det skäl att börja bromsa innan renen rör sig?',
+        description:'En ren står i det högra körfältet framför bilen. Bilen saktar in redan innan renen tar sitt första steg åt vänster. Föraren stannar och ger djuret utrymme.',
+        choices:['Huvudets läge visar säkert att renen genast går undan.', 'Det behövs alltid mindre utrymme för att passera ett djur som rör sig än ett som står stilla.', 'Det finns redan ett synligt hinder i körfältet som du måste kunna stanna före.'],
+        explanation:'Du kan inte veta när renen går undan eller åt vilket håll den går. Sakta in för att kunna stanna och kontrollera att vägen är fri innan du fortsätter.'},
+      en:{prompt:'Why start braking before the reindeer moves?',
+        description:'A reindeer stands in the right lane ahead. The car slows before the reindeer takes its first step to the left. The driver stops and gives it room.',
+        choices:['The position of its head guarantees it will move away immediately.', 'Passing a moving animal always takes less space than passing a stationary one.', 'There is already a visible obstacle in the lane and you need to be able to stop before reaching it.'],
+        explanation:'You cannot tell when the reindeer will move away or which way it will go. Slow down to stop and check the available space before continuing.'},
+    },
     prompt:'Mikä perustelee jarrutuksen aloittamisen ennen kuin poro liikkuu?',
     choices:['Poro osoittaa päänsä asennolla varmasti poistuvansa heti.','Liikkuvan eläimen ohittamiseen tarvitaan aina vähemmän tilaa kuin seisovan.','Ajokaistalla on jo näkyvä este, jonka eteen on pystyttävä pysähtymään.'],correct:2,
     explanation:'Kuljettaja ei voi tietää, milloin poro väistyy tai mihin suuntaan se lähtee. Hidasta pysähtymistä varten ja tarkista vapaa tila ennen jatkamista.',section:'5 §'},

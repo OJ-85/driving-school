@@ -241,7 +241,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     el('theory-recommendation').hidden = correct
     if (!correct) {
       const suggestion = recommendedTheoryDrive(question,preferredLanguage())
-      el('theory-drive-goal').lang = question.kind === 'picture' ? preferredLanguage() : language
+      el('theory-drive-goal').lang = question.kind === 'text' ? language : preferredLanguage()
       el('theory-drive-goal').textContent = suggestion.goal
       const title = document.createElement('span')
       title.textContent = driveTitle(suggestion.id,preferredLanguage())
