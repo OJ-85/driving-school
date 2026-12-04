@@ -60,6 +60,8 @@ Avaa **Opetuspolku** ja valitse **Opetusjakso → Riskientunnistus**. Tunnilla 1
 
 Riskientunnistuksen voi aloittaa heti. Kummallakin opetusjaksolla on oma etenemisjärjestyksensä, ja selain muistaa viimeksi valitun jakson.
 
+**Erityiskatu**-harjoituksissa Pihlajapiha (E24) harjoittaa kävelyvauhtia ja esteettömän kulun antamista ilman suojatietä. Kauppakujalla (E26) ajat kiinteistölle sen ainoan ajokelpoisen yhteyden kautta ja pysähdyt portin sisäpuolelle. Pyöräkujalla (E28) seuraat pyöräilijän hidastumista pollarien luona. Uusinnassa voit palata kadun aloitusmerkkiin sekä jalankulkijan tai pyöräilijän liikkeellelähtöön.
+
 **Kaksikaistaisen ympyrän sisäkaistalta Puistotielle** alkaa Asemanaukion sisäkaistalta. Seuraa oikeaa peiliä ja katvetta, anna takaviistosta lähestyvälle autolle tilaa ja vaihda ulkokaistalle. Kaistanvaihtomerkin palauduttua näytä poistumismerkki ennen Puistotietä. Tarvittaessa voit kiertää uuden kierroksen. Uusinnassa voit palata kaistanvaihdon kohdalle.
 
 **Riskiklipit** sisältää 30 ohjaamoajoa. Asemakadulla näet vasemmalta ohittavan ambulanssin sivuikkunasta. Vetoketjuklipissä tarkistat vasemman olan yli taaemman auton paikan ennen yhdistyvälle kaistalle siirtymistä. Puistoympyrässä merkitset, milloin sininen auto tulee suoraan tulokohdan eteen, ja seuraat sen perän kulkua ennen liikkeellelähtöä. Ohitusklipissä seuraat vastaantulijaa, kun kuljettaja siirtyy vasemmalle. Toisessa klipissä arvioit, mitä ensimmäisen vastaantulijan jälkeen näkyy. Peltotiellä ajoitat viesti-ilmoituksen, katseen kääntymisen matkustajan korttiin ja väsymysoireiden ilmaantumisen. Ambulanssiklipissä merkitset hetken, jolloin vasemmalta tulevan ambulanssin keula saapuu kaistasi kohdalle. Metsätiellä seuraat hirven ensimmäistä askelta, peuran saapumista keskiviivalle ja ajokaistalla seisovan poron lähtöä liikkeelle. Koivukadulla merkitset vihreän vaihtumisen keltaiseksi ja seuraat auton pysähtymistä ennen viivaa. Pihlajakadulla seuraat vastaantulijan etenemistä lähimmän pysäköidyn auton kohdalle. Siltatiellä erotat vastaantulijan ohituksen liikenteenohjaajan myöhemmin antamasta ajoluvasta. Ratatiellä harjoittelet oikealta lähestyvän junan havaitsemista ja seuraat ylityskohdassa kulkevia vaunuja. Torikadulla voit merkitä hetken, jolloin edellä ajava bussi kääntyy pysäkille tai pysäkillä seisova bussi näyttää vasenta vilkkua. Koivukadulla seuraat, milloin raitiovaunun keula saavuttaa kaistasi. Palautteen **Näytä havaintohetki** ja **Näytä oma havainto** auttavat vertaamaan ajankohtia. Teoriaharjoituksessa on 30 riskikysymystä.
@@ -322,6 +324,7 @@ playwright-cli run-code --filename tests/browser-turn-contacts.js
 playwright-cli run-code --filename tests/browser-roundabout.js
 playwright-cli run-code --filename tests/browser-roundabout-navigation.js
 playwright-cli run-code --filename tests/browser-two-lane-roundabout.js
+playwright-cli run-code --filename tests/browser-shared-streets.js
 playwright-cli run-code --filename tests/browser-traffic-signs.js
 playwright-cli run-code --filename tests/browser-sign-practice.js
 playwright-cli run-code --filename tests/browser-theory.js

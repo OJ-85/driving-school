@@ -7,6 +7,7 @@ import { practiceTrack } from '../content/course-scenarios'
 import { carriageway, motorwayEntrySign, motorwayRampSign, opposingRoad } from '../content/motorway-road'
 import { cornerPavement, cornerEdges, cornerFinish, cornerRuts } from '../content/corner-track'
 import { ruralRoad, ruralTour } from '../sim/rural-tour'
+import { sharedStreet,endSign } from '../sim/shared-street'
 import { roadworks, closedLane } from '../sim/roadworks'
 import { railway } from '../sim/railway'
 import { signedRoadFor, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, schoolRoad, narrowRoad, junctionNetwork, roundaboutNetwork, twoLaneRoundabout, turnRoads } from '../content/road-scenarios'
@@ -27,7 +28,7 @@ interface MapGeometry {
 }
 export type MapShape = MapGeometry | {kind:'speed-limit', points:[Point], width:0, limit:number}
   | {kind:'meeting-sign', points:[Point], width:0, code:'B3'|'B4'}
-  | {kind:'junction-sign', points:[Point], width:0, code:'B1'|'B2'|'B5'|'E7'}
+  | {kind:'junction-sign', points:[Point], width:0, code:'B1'|'B2'|'B5'|'E7'|'E24'|'E25'|'E26'|'E27'|'E28'|'E29'}
 const origin = { x: 0, z: 0, heading: 0 }
 const point = (x: number, z: number) => ({ x, z })
 
@@ -154,6 +155,16 @@ export function debugNetwork(s: Session, version = 7) {
     const ground = parkingRoads.get(s.scenarioId)!
     street(ground)
     for (const car of ground.parked) rect('obstacle',0,0,1.8,4.4,car)
+  } else if(s.world==='shared-street') {
+    const {map}=sharedStreet
+    const north=s.sign==='E26'?map.exitZ:-125
+    rect('road',0,(125+north)/2,map.halfWidth*2,125-north)
+    if(s.sign==='E26'){
+      rect('road',-19,map.exitZ,38,map.halfWidth*2)
+      rect('road',0,(map.exitZ+map.yardEndZ)/2,map.gateHalfWidth*2,map.exitZ-map.yardEndZ)
+    }
+    for(const [code,z] of [[s.sign,map.entryZ],[endSign[s.sign],map.exitZ]] as const)
+      shapes.push({kind:'junction-sign',code,points:[{x:map.halfWidth+.42,z}],width:0})
   } else if (s.world === 'roadworks') {
     const {map} = roadworks
     rect('road',0,0,map.halfWidth*2,300)

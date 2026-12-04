@@ -120,6 +120,11 @@ const steeredTemplates = {
     finished:'Auto pysäköity',collision:'Osuma pysäköinnissä',
     review:'Tarkastele renkaiden ja korin ajolinjaa sekä auton sijaintia suhteessa ruutuun.',other:'Pysäköidyt autot',
   },
+  'shared-street': {
+    kind:'Erityiskatu',area:'Taajama',scene:'Kadun käyttö jalankulkijan tai pyöräilijän ehdoilla',
+    finished:'Määränpää saavutettu',collision:'Osuma kadun käyttäjään',
+    review:'Vertaa omaa nopeuttasi ja ajolinjaasi kadulla liikkuvaan henkilöön.',other:'',
+  },
   roadworks: {
     kind:'Tietyö',area:'Taajama',scene:'Siltatien yksikaistainen työmaa',
     finished:'Työmaa ohitettu',collision:'Osuma Siltatiellä',
@@ -150,6 +155,7 @@ const steeredTemplates = {
 export const steeredLessons = new Map(Array.from(roadScenarios.steeredById, ([id, { world, variant }]) =>
   [id, { ...steeredTemplates[world], id, title: variant.title, brief: variant.brief,
     place: world === 'departure' ? departureRoad.lane.street.name : steeredFiles[world].map.street,
+    ...('sign' in variant && 'name' in variant && world==='shared-street' && {place:variant.name,scene:variant.title}),
     ...(world === 'railway' && !variant.traffic.length && {other:''}),
     ...('taper' in variant && {kind:'Vetoketju',scene:'Asemakadun kaksi kaistaa yhdistyvät',finished:'Yhdistymiskohta ohitettu',
       review:'Seuraa uusinnassa vasemman jonon kahta autoa ja niiden väliin jäävää tilaa.'}),

@@ -94,6 +94,12 @@ export function debugTraffic(s: Session) {
     case 'rural-entry':
       s.traffic.forEach(a=>car(a.direction > 0 ? 'Auto lännestä' : 'Auto idästä',a.x,a.z,a.direction,0,a.speed,a.braking))
       break
+    case 'shared-street': {
+      const cyclist=s.sign==='E28',x=s.actorX,z=s.actorZ
+      add(cyclist?'Pyöräilijä':'Jalankulkija',s.waiting?'Odottaa auton väistämistä':s.actorSpeed===0?'Paikallaan':cyclist?'Ajaa pyöräkatua':'Ylittää katua',
+        {x,z},s.actorSpeed===0?[]:[cyclist?{x,z:z-2*s.actorSpeed}:{x:x-2*s.actorSpeed,z}],s.actorSpeed===0)
+      break
+    }
     case 'roadworks':
       car('Työmaan vastaantulija',-roadworks.map.halfWidth/2,s.oncomingZ,0,1,s.oncomingSpeed,false)
       add('Liikenteenohjaaja',s.released ? 'Antaa ajoluvan' : 'Näyttää pysäytysmerkkiä',

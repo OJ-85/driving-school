@@ -20,6 +20,7 @@ import { ruralTour } from '../sim/rural-tour'
 import { ruralEntry } from '../sim/rural-entry'
 import { discClockTime, roundedDiscMinute, parking, parkingCrosswalkPosition, parkingJunctionPosition, parkingSignAt } from '../sim/parking'
 import { signNames } from '../content/traffic-signs'
+import { sharedStreet } from '../sim/shared-street'
 import { roadworks, workLimit } from '../sim/roadworks'
 import { railway, trainPhase } from '../sim/railway'
 import { busStop } from '../sim/bus-stop'
@@ -391,6 +392,16 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     }
     return
   }
+  if(final.world==='shared-street') {
+    const variant=Object.values(sharedStreet.scenarios).find(v=>v.id===final.scenarioId)!
+    const clean=final.outcome==='finished' && !final.events.length
+    el('feedback-title').textContent=clean ? variant.name+' · turvallinen ajo' : variant.name+' · ajopalaute'
+    el('feedback-body').textContent=clean ? variant.goals['Muiden huomioiminen'] : 'Vertaa uusinnassa nopeuttasi, kadun merkkejä ja tilaa toisen liikkujan ympärillä.'
+    el('feedback-tip').textContent=variant.brief
+    source.href=sharedStreet.url
+    source.textContent=sharedStreet.source+', '+({E24:'43',E26:'44',E28:'45'}[final.sign])+' §'
+    return
+  }
   if (final.world === 'roadworks') {
     const clean = final.outcome === 'finished' && !final.events.length
     el('feedback-title').textContent = clean ? 'Työmaa ohitettu ajoluvalla' : 'Siltatien työmaan palaute'
@@ -717,6 +728,11 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         const cleared = frames.find(frame => frame.world === 'street' && frame.traffic.some(a => a.ambulance && ambulanceCleared(a,frame.x)))
         if (cleared) checks.push({tick:cleared.tick,label:'Ambulanssi ohitti ajolinjan'})
         checks.sort((a,b) => a.tick-b.tick)
+      }
+      if(end.world==='shared-street') {
+        if(end.enteredAt!==null) checks.push({tick:end.enteredAt,label:'Kadun aloitusmerkki'})
+        if(end.startedAt!==null) checks.push({tick:end.startedAt,label:end.sign==='E28'?'Pyöräilijä lähtee liikkeelle':'Jalankulkija lähtee ylittämään katua'})
+        checks.sort((a,b)=>a.tick-b.tick)
       }
       if (end.world === 'roadworks') {
         observations.labels![0].textContent = 'Havainnot ja työmaan liikenteenohjaus'

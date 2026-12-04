@@ -12,6 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { junctions, lightsAt, lineZ } from '../sim/intersection'
 import { signalJunction } from './junction-lights'
 import { junctionWinter, type WinterJunction } from '../content/winter-junction'
+import { sharedStreet,endSign,type SharedStreetState } from '../sim/shared-street'
 import { roadworks, closedLane, controllerX } from '../sim/roadworks'
 import { railway, trainBody } from '../sim/railway'
 import { ruralTour, ruralRoad, ruralTraffic } from '../sim/rural-tour'
@@ -359,6 +360,66 @@ function worksiteBarriers(scenery:T.Group, strip:typeof closedLane) {
       box(bed,0x484742,x,0.10,z,0.38,0.20,0.30)
     }
   }
+}
+
+function sharedStreetScenery(sign:SharedStreetState['sign']) {
+  const scenery=new T.Group(),{map}=sharedStreet
+  const {halfWidth,entryZ,exitZ,gateHalfWidth,yardEndZ}=map
+  box(scenery,0x93a678,0,-.25,0,320,.4,320)
+  const strip=(color:number,x:number,south:number,north:number,width:number,y=.015)=>{
+    box(scenery,color,x,y,(south+north)/2,width,.04,south-north)
+  }
+  strip(0x56595a,0,125,entryZ,halfWidth*2)
+  strip(sign==='E28'?0xa36653:0xb8a899,0,entryZ,exitZ,halfWidth*2)
+  if(sign==='E26'){
+    strip(0xb8a899,-19,exitZ+halfWidth,exitZ-halfWidth,38,.016)
+    strip(0xa6a49b,0,exitZ,yardEndZ,gateHalfWidth*2)
+    for(const side of [-1,1]) {
+      box(scenery,0x5c736b,side*(gateHalfWidth+.18),.78,exitZ,.3,1.56,.36)
+      box(scenery,0x8c9283,side*(gateHalfWidth+.18),.55,exitZ-4.1,.22,1.1,7.8)
+    }
+    house(scenery,0,yardEndZ-6,0xc28b72,0)
+  } else strip(0x56595a,0,exitZ,-125,halfWidth*2)
+  if(sign==='E28'){
+    for(const side of [-1,1]){
+      strip(0xc0b6a8,side*(halfWidth+1),105,-105,2,.075)
+      for(const z of [4,-2,-8]) box(scenery,0x565e58,side*(halfWidth+.15),.47,z,.2,.86,.2)
+    }
+  }else{
+    for(const z of [entryZ-4,9,-8]) {
+      box(scenery,0x766c56,-halfWidth-1,.38,z,.58,.16,2)
+      for(const offset of [-.7,.7]) box(scenery,0x474b45,-halfWidth-1,.18,z+offset,.32,.35,.15)
+    }
+  }
+  for(const side of [-1,1]) for(const z of [-58,-34,-10,17,43,69]){
+    if(sign==='E26' && side<0 && z===-34) continue
+    house(scenery,side*16,z,side>0?0xc29d80:0xb2b593,side*Math.PI/2)
+    tree(scenery,side*9,z+8,.8,side<0)
+  }
+  const ground=batchWorld(scenery)
+  for(const [code,z] of [[sign,entryZ],[endSign[sign],exitZ]] as const){
+    const board=postedSign(signFace(code,1.12,.8))
+    board.position.set(halfWidth+.42,0,z)
+    ground.add(board)
+  }
+  drawSpeedSigns(ground,[{x:halfWidth+.42,z:entryZ+10,limit:map.approachLimit}])
+  if(sign!=='E26') drawSpeedSigns(ground,[{x:halfWidth+.42,z:exitZ-3,limit:map.approachLimit}])
+  const walker=pedestrian(),rider=bicycle()
+  if(sign==='E28') ground.add(rider.bike)
+  else ground.add(walker.person)
+  return {ground,update(s:SharedStreetState){
+    if(sign==='E28'){
+      rider.bike.position.set(s.actorX,.06,s.actorZ)
+      for(const {leg,side} of rider.legs) leg.rotation.x=side*Math.sin(s.actorZ*2.5)*.36
+    }else{
+      walker.person.position.set(s.actorX,.04,s.actorZ)
+      for(const {hip,shoulder,side} of walker.limbs){
+        const stride=s.actorSpeed>0 ? Math.sin(s.actorX*5.8) : 0
+        hip.rotation.x=side*stride*.38
+        shoulder.rotation.x=-side*stride*.34
+      }
+    }
+  }}
 }
 
 function roadworksScenery() {
@@ -1115,6 +1176,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let busStopWorld: ReturnType<typeof busStopScene> | undefined
   type StationLayout = 'zipper'|'bus'|'ambulance'|'standard'
   const stationLayout = (state: {zipper?:unknown,busLane?:true,rearAmbulance?:unknown}): StationLayout => state.zipper ? 'zipper' : state.busLane ? 'bus' : state.rearAmbulance ? 'ambulance' : 'standard'
+  const sharedScenes=new Map<SharedStreetState['sign'],ReturnType<typeof sharedStreetScenery>>()
   let worksWorld:ReturnType<typeof roadworksScenery> | undefined
   let railwayWorld:ReturnType<typeof railwayScenery> | undefined
   const stationStreets = new Map<StationLayout,T.Group>()
@@ -1528,6 +1590,14 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       }
       if (road.junction) parkingScenes.get(state.scenarioId)!.getObjectByName('junction-clearance')!.visible = replay
       road.parked.forEach((car,i) => showCar(i,car.x,car.z,-car.heading))
+    } else if(state.world==='shared-street') {
+      let world=sharedScenes.get(state.sign)
+      if(!world){
+        world=sharedStreetScenery(state.sign)
+        sharedScenes.set(state.sign,world)
+        scene.add(world.ground)
+      }
+      world.update(state)
     } else if (state.world === 'roadworks') {
       if (!worksWorld) {
         worksWorld = roadworksScenery()
@@ -1621,6 +1691,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     for (const [road,ground] of signedGrounds) ground.visible=state.world==='signposted' && signedRoadFor(state)===road
     if (motorwayScene) motorwayScene.ground.visible = state.world === 'motorway'
     if (ruralJunction) ruralJunction.visible = state.world === 'rural-entry'
+    for(const [sign,world] of sharedScenes) world.ground.visible=state.world==='shared-street' && state.sign===sign
     if (worksWorld) worksWorld.ground.visible = state.world === 'roadworks'
     if (railwayWorld) railwayWorld.ground.visible = state.world === 'railway'
     if (busStopWorld) busStopWorld.ground.visible = state.world === 'bus-stop'
@@ -1657,14 +1728,14 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       camera.fov = 51
       camera.up.set(0, 0, -1)
       const centerZ = state.world === 'school' ? state.z - 7 : state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
-      const point = state.world === 'parking' ? parkingRoads.get(state.scenarioId)!.target : state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'railway' || state.world === 'roadworks' ? state : state.world === 'night-road' ? {x:state.x,z:state.z-14} :
+      const point = state.world === 'parking' ? parkingRoads.get(state.scenarioId)!.target : state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'railway' || state.world === 'shared-street' || state.world === 'roadworks' ? state : state.world === 'night-road' ? {x:state.x,z:state.z-14} :
         state.world === 'motorway' || state.world === 'exam-road' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'signposted' || state.world === 'rural-tour' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
       camera.position.set(point.x, currentExit ? Math.max(14,17/camera.aspect) : state.world === 'parking' ? Math.max(23,28/camera.aspect) : Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), point.z)
       camera.lookAt(point.x, 0, point.z)
     } else {
       camera.fov = 44
       const distance = Math.max(1, 1.45 / camera.aspect)
-      const centerZ = state.world === 'roadworks' || state.world === 'railway' || state.world === 'motorway' || state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'overtaking' || state.world === 'signposted' || state.world === 'rural-tour' ? state.z-6 : state.world === 'night-road' ? state.z-20 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
+      const centerZ = state.world === 'shared-street' || state.world === 'roadworks' || state.world === 'railway' || state.world === 'motorway' || state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'overtaking' || state.world === 'signposted' || state.world === 'rural-tour' ? state.z-6 : state.world === 'night-road' ? state.z-20 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
       const centerX = state.world === 'motorway' || state.world === 'signposted' || state.world === 'rural-tour' ? state.x : cornering ? -5 : 6
       camera.position.set(centerX + 30 * distance, 34 * distance, centerZ + 37 * distance)
       camera.lookAt(centerX, 0.6, centerZ)
