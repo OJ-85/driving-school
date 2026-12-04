@@ -1,10 +1,11 @@
 import {beforeAll,expect,it} from 'vitest'
-import {motorway,validateMotorway} from '../src/content/motorway-road'
+import {motorway,motorwayBoardLimit,validateMotorway,winterMotorway} from '../src/content/motorway-road'
 import {motorwayLimit,motorwaySteering,startMotorway,stepMotorway} from '../src/sim/motorway'
 import {neutral,type Input} from '../src/sim/vehicle'
 import {newRecording,reconstruct} from '../src/sim/replay'
 import {prepareCollisions} from '../src/sim/collisions'
 import {packReplay,unpackReplay} from '../src/learning/history'
+import {debugNetwork} from '../src/view/debug-network'
 import {assess} from '../src/learning/assessment'
 
 beforeAll(prepareCollisions)
@@ -15,7 +16,9 @@ function drive(exit=true,checks=true,route=variant,cruise=23) {
   let s=startMotorway(85,route)
   while(s.outcome==='driving') {
     const ramp=s.phase==='exit'
-    const input:Input={...neutral,gas:s.tick>300 && s.speed<(ramp?15.7:cruise),brake:ramp && s.speed>16,steer:motorwaySteering(s)}
+    const reduced = motorwayBoardLimit(s) === winterMotorway.variableSign.limit
+    const target = ramp ? 15.7 : reduced ? 21 : cruise
+    const input:Input={...neutral,gas:s.tick>300 && s.speed<target,brake:(ramp || reduced) && s.speed>target+0.3,steer:motorwaySteering(s)}
     if(checks && s.tick===342) input.check='mirror-left'
     if(checks && s.tick===365) input.check='shoulder-left'
     if(s.tick===380) input.signal='left'
@@ -58,6 +61,32 @@ it('assesses the same through-lane speed against the limit posted for each route
   expect(stepAtSpeed(motorway.scenarios.summer,34).events.map(e=>e.rule)).toContain('speed')
   const file=structuredClone(motorway)
   file.scenarios.summer.traffic[0].speed=35
+  expect(()=>validateMotorway(file)).toThrow()
+})
+
+it('changes the winter sign in advance and applies its limit at the post, including in saved replay',()=>{
+  const {s,recording}=drive(true,true,winterMotorway,26)
+  expect(s).toMatchObject({outcome:'finished',events:[]})
+  const frames=reconstruct(unpackReplay(packReplay(recording))).filter(f=>f.world==='motorway')
+  expect(frames.at(-1)).toEqual(s)
+  expect([...new Set(frames.map(f=>motorwayBoardLimit(f)))]).toEqual([100,80])
+  expect([...new Set(frames.map(f=>motorwayLimit(f)))]).toEqual([100,80,60])
+  const {z,changesAtZ}=winterMotorway.variableSign
+  expect(frames.some(f=>f.z<changesAtZ && f.z>z && motorwayBoardLimit(f)===80 && motorwayLimit(f)===100)).toBe(true)
+  function boardOnMap(z:number) {
+    return debugNetwork({...s,z}).find(shape=>shape.kind==='speed-limit' && shape.points[0].z===winterMotorway.variableSign.z)
+  }
+  expect(boardOnMap(changesAtZ+1)).toMatchObject({limit:100})
+  expect(boardOnMap(changesAtZ)).toMatchObject({limit:80})
+  expect(motorwayBoardLimit(start())).toBeNull()
+  const at={...startMotorway(85,winterMotorway),phase:'main' as const,x:1.9,z,speed:25,speedTicks:59,traffic:[]}
+  expect(stepMotorway({...at,z:z+1},neutral).events).toEqual([])
+  const violation=stepMotorway(at,neutral)
+  expect(assess(violation).events[0]).toMatchObject({section:'8 § ja liite 3.3, C32',lawCheckedOn:expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)})
+  expect(motorwayLimit({...at,z:z+0.01})).toBe(100)
+  expect(motorwayLimit(at)).toBe(80)
+  const file=structuredClone(motorway)
+  file.scenarios.winter.variableSign.changesAtZ=z-1
   expect(()=>validateMotorway(file)).toThrow()
 })
 

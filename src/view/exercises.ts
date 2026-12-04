@@ -14,7 +14,7 @@ import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } 
 import type { DepartureState } from '../sim/departure'
 import { overtaking, overtakingSteering,type OvertakingState } from '../sim/overtaking'
 import { motorwaySteering, type MotorwayState } from '../sim/motorway'
-import { motorway } from '../content/motorway-road'
+import { motorway, motorwayBoardLimit, winterMotorway } from '../content/motorway-road'
 import { ruralEntry, ruralEntrySteering, type RuralEntryState } from '../sim/rural-entry'
 import { parkingPosition, type ParkingState } from '../sim/parking'
 import { busLaneStage, zipperTaper, changeSteering, laneChangeFinish, type LaneChangeState } from '../sim/lane-change'
@@ -176,6 +176,8 @@ export const steeredLessons = new Map(Array.from(roadScenarios.steeredById, ([id
       other:'Sähköpotkulautailija', collision:'Osuma sähköpotkulautailijaan',
       review:'Seuraa sähköpotkulautailijaa pyörätiellä. Vertaa peili- ja katvehavaintoja käännöksen alkuun.',
     }),
+    ...(world==='motorway' && variant.id===winterMotorway.id && {scene:'Rantaväylän aurattu talvimoottoritie',
+      review:'Vertaa nopeuttasi vaihtuvan merkin kohdalla sekä Koivulan rampilla näkyvään rajoitukseen.'}),
     ...(world==='rural-tour' && 'thaw' in variant && {kind:'Kelirikkoharjoitus',place:'Soratie',scene:'Pehmennyt soratie keväällä',
       finished:'Kelirikko-osuus ajettu',other:'',review:'Vertaa nopeutta ja renkaiden sijaintia vauriokohdissa.'}),
     ...(world==='rural-tour' && 'economy' in variant && {kind:'Ennakoiva ajo',scene:'Harjuntien vapaa suora ja Kylätien nopeusrajoitus',
@@ -274,6 +276,9 @@ export function motorwayCue(s:MotorwayState,key:KeyLabel = defaultLabel) {
   if (s.phase === 'entry' || s.phase === 'merging') return hint + ' Sovita nopeus liittymisväliin. Tarkista vasen peili ja katve ja näytä vasenta vilkkua ennen siirtymistä.'
   if (s.phase === 'exit') return hint + ' Hidasta Koivulan rampille. Rampin rajoitus on 60 km/h.'
   if (s.z <= motorway.map.exitBoardZ) return hint + ' Koivula oikealle. Tarkista oikea peili ja katve, näytä vilkkua ja siirry hidastuskaistalle.'
+  if (s.scenarioId === winterMotorway.id && s.z > winterMotorway.variableSign.z && motorwayBoardLimit(s) === winterMotorway.variableSign.limit) {
+    return hint + ' Vaihtuva merkki näyttää ' + winterMotorway.variableSign.limit + ' km/h. Sovita nopeus merkille mennessä.'
+  }
   return hint + ' Pidä turvaväli ja seuraa Koivulan opasteita.'
 }
 

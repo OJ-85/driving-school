@@ -33,6 +33,11 @@ export const motorwayRampSign = {x:2*map.laneWidth+rampShift(map.rampSignZ)+1.2,
 export function motorwayEntrySign(limit:number) {
   return {x:2*map.laneWidth+1.3,z:motorway.spawn.z-28,limit}
 }
+export const winterMotorway = motorway.scenarios.winter
+export function motorwayBoardLimit(s:{scenarioId:string,z:number}) {
+  if (s.scenarioId !== winterMotorway.id) return null
+  return s.z <= winterMotorway.variableSign.changesAtZ ? winterMotorway.variableSign.limit : winterMotorway.limit
+}
 export function validateMotorway(file:typeof motorway) {
   const {map:m,spawn:s,triggers:t}=file
   const stations=[m.southZ,s.z,m.entryTaperZ,m.entryEndZ,m.exitBoardZ,m.exitStartZ,m.exitFullZ,m.splitZ,m.rampSignZ,t.finishZ,m.northZ]
@@ -41,6 +46,12 @@ export function validateMotorway(file:typeof motorway) {
     m.rampLimit>0 && t.checkSeconds>0 && t.followingSeconds>0,'moottoritien kartta')
   for (const v of Object.values(file.scenarios)) {
     requireField(Number.isFinite(v.limit) && v.limit>m.rampLimit,v.id+'.limit')
+    if ('variableSign' in v) {
+      const sign = v.variableSign
+      requireField(sign.changesAtZ < s.z && sign.changesAtZ > sign.z && sign.z < m.entryEndZ && sign.z > m.exitBoardZ &&
+        Number.isFinite(sign.x) && sign.x > m.laneWidth && sign.x < 2*m.laneWidth &&
+        sign.limit > m.rampLimit && sign.limit < v.limit, v.id+'.variableSign')
+    }
     requireField(v.traffic.every(a=>['left','right','opposing'].includes(a.lane) && Number.isFinite(a.z) &&
       Number.isFinite(a.spread) && a.spread>=0 && a.speed>0 && a.speed<=v.limit/3.6),v.id+'.traffic')
   }
