@@ -873,7 +873,7 @@ function instruments(frame: Session) {
     el('place').textContent = street.name
     limit.textContent = String(street.limit)
     limit.setAttribute('aria-label', 'Nopeusrajoitus ' + limit.textContent + ' km/h')
-  }
+  } else if (frame.world === 'course') el('place').textContent = course.street
   el('gear').hidden = !('gear' in frame)
   const indicator = el('indicator')
   const hazards = frame.hazardsSince != null
