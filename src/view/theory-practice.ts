@@ -4,7 +4,7 @@ import { clipFrames, hazardClips } from '../learning/hazard-clips'
 import { createTheoryExam } from './theory-exam'
 import { showTheoryAnswers } from './theory-answers'
 import { readTheoryProgress, saveTheoryAnswer, saveTheoryAnswers } from '../learning/progress'
-import { answers, recommendedTheoryDrive, submitTheory, theoryKinds, theoryRound, type TheoryItem } from '../learning/theory'
+import { answers, recommendedTheoryDrive, submitTheory, theoryKinds, theoryRound, type TheoryDrive, type TheoryItem } from '../learning/theory'
 import { nextTheoryReview, reviewDay, reviewDateLabel, theoryPassKey, type TheoryReview } from '../learning/theory-review'
 import { prepareCollisions } from '../sim/collisions'
 import { needsCollisionEngine, supportedReplayVersion, type Session } from '../sim/replay'
@@ -30,7 +30,7 @@ function captionedPicture(image:HTMLImageElement, label:string) {
 }
 
 export function createTheoryPractice(redraw: () => void, restore: () => void, canRender: () => boolean,
-  driveTitle: (id:string) => string, openDrive: (id:string) => void, audio: SirenPlayback) {
+  driveTitle: (id:string) => string, openDrive: (suggestion:TheoryDrive) => void, audio: SirenPlayback) {
   const panel = el('theory-panel'), heading = el('theory-question'), feedback = el('theory-feedback')
   const description = el('theory-description') as HTMLDetailsElement
   const picture = el('theory-picture')
@@ -248,7 +248,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     if (!item || item.answer === undefined || item.answer === item.question.correct) return
     hidePanel()
     open.textContent = 'Jatka teoriaharjoitusta'
-    openDrive(recommendedTheoryDrive(item.question).id)
+    openDrive(recommendedTheoryDrive(item.question))
   })
   el('theory-leave').addEventListener('click',() => {
     hidePanel()

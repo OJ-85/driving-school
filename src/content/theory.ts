@@ -10,6 +10,8 @@ import { signalQuestions } from './theory-signals'
 import { junctionQuestions } from './theory-junctions'
 import { conditionsQuestions } from './theory-conditions'
 import { coursePictures } from './theory-course-pictures'
+import { skidCoursePictures } from './theory-skid-course-pictures'
+import type { AssistSettings } from '../sim/driver-assists'
 import { handlingPictures } from './theory-handling-pictures'
 import { manualPictures } from './theory-manual-pictures'
 import { ruralDrivingPictures } from './theory-rural-driving-pictures'
@@ -51,7 +53,7 @@ interface Scene {
 }
 export type TheoryQuestion = BaseQuestion & (
   {kind:'text', choices: readonly string[], driveId:string, driveGoal:string} |
-  {kind:'picture', scene:{scenarioId:string, description:string}, comparison?:{
+  {kind:'picture', scene:{scenarioId:string, description:string, assists?:AssistSettings}, comparison?:{
     primaryLabel:string, referenceLabel:string, reference:{id:string, description:string}
   }} |
   {kind:'risk', scene:Scene, choices: readonly string[]}
@@ -125,6 +127,7 @@ export const theoryBank: TheoryQuestion[] = [
   ...seasonalRoadQuestions,
   ...lanePictures,
   ...coursePictures,
+  ...skidCoursePictures,
   ...handlingPictures,
   ...manualPictures,
   ...ruralDrivingPictures,

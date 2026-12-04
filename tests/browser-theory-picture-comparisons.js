@@ -45,6 +45,37 @@ async root => {
     await page.locator('#te-next').click()
     await media.locator('img').waitFor()
     assert(await figures.count() === 0 && !await description.evaluate(el => el.open),'Comparison leaked into single picture')
-    return {pairedImages:2, mobile:true, answeredWithReferenceUnavailable:true, singlePictureRestored:true}
+    await page.reload()
+    await page.locator('#open-theory').click()
+    await page.locator('#theory-form').waitFor()
+    await page.locator('#theory-leave').click()
+    // Schedule this card first among pictures in the next ordinary practice round.
+    await page.evaluate(()=>new Promise((resolve,reject)=>{
+      const open=indexedDB.open('ajovuoro')
+      open.onerror=()=>reject(open.error)
+      open.onsuccess=()=>{
+        const db=open.result, tx=db.transaction('theory-reviews','readwrite')
+        tx.objectStore('theory-reviews').put({id:'kuva-course-driver-assists-no-abs-24',step:0,dueDay:0})
+        tx.oncomplete=()=>{db.close();resolve()}
+        tx.onabort=()=>reject(tx.error)
+      }
+    }))
+    await page.locator('#open-theory').click()
+    for(let i=0;i<3;i++){
+      await page.locator('#theory-form').waitFor()
+      const target=(await page.locator('#theory-question').innerText()).startsWith('Kertooko sama nopeuslukema')
+      await page.locator('#theory-answers input[value="0"]').check()
+      await page.locator('#theory-submit').click()
+      if(target){
+        await page.locator('#theory-drive').click()
+        assert(await page.locator('#exercise').inputValue()==='course-driver-assists','Wrong recommended drive')
+        assert(!await page.locator('#assist-abs').isChecked() && await page.locator('#assist-esc').isChecked(),'Drive did not restore the primary picture settings')
+        await page.locator('#primary').click()
+        await page.locator('#assist-instruments').filter({hasText:'ABS pois · ESC valmiina'}).waitFor()
+        return {pairedImages:2,mobile:true,answeredWithReferenceUnavailable:true,singlePictureRestored:true,startedWithPictureAssists:true}
+      }
+      await page.locator('#theory-next').click()
+    }
+    throw Error('Due ABS comparison missing from practice round')
   } finally { await ctx.close() }
 }

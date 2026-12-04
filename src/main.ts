@@ -38,6 +38,7 @@ import { course, type PracticeState } from './sim/practice'
 import { createDistractionPanel } from './view/distraction'
 import { discClockTime } from './sim/parking'
 import { assistActivity } from './sim/driver-assists'
+import { assistLabels } from './content/cockpit-language'
 import { brakingSurfaces, entrySpeeds, isEntrySpeed } from './content/braking-surfaces'
 import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { drills } from './content/course-scenarios'
@@ -332,7 +333,13 @@ try {
 }
 
 const clips = createHazardClips(() => { dirty = true },() => show(mode),() => controls.label('spotHazard'),sound)
-const theory = createTheoryPractice(() => { dirty = true },() => show(mode),() => !!render,exerciseTitle,path.openStandalone,sound)
+const theory = createTheoryPractice(() => { dirty = true },() => show(mode),() => !!render,exerciseTitle,({id,assists}) => {
+  if (assists) {
+    assistAbs.checked = assists.abs
+    assistEsc.checked = assists.esc
+  }
+  path.openStandalone(id)
+},sound)
 
 async function preparePhysics() {
   const notice = el('physics-loading')
@@ -1123,6 +1130,16 @@ function instruments(frame: Session) {
   manualPanel.disabled = mode !== 'drive'
   el('manual-second').hidden = el('manual-third').hidden = !manual?.shift
   const language = cockpitLanguage()
+  const assistInstruments = el('assist-instruments')
+  const assists = frame.world === 'course' ? frame.assists : undefined
+  assistInstruments.hidden = !assists
+  if (assists) {
+    const labels = assistLabels[language]
+    const braking = assists.locked ? labels.locked : assists.absActive ? labels.braking : 'ABS '+(assists.abs ? labels.ready : labels.off)
+    const stability = assists.escActive ? labels.stabilizing : 'ESC '+(assists.esc ? labels.ready : labels.off)
+    assistInstruments.lang = language
+    assistInstruments.textContent = braking+' · '+stability
+  }
   const manualInstruments = el('manual-instruments')
   manualInstruments.hidden = !manual
   if (manual) {

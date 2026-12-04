@@ -38,9 +38,13 @@ async root => {
       }
     })
     const page = await ctx.newPage()
-    async function startDrive(id) {
+    async function startDrive(id, assists) {
       await page.goto(root.url())
       await page.getByLabel('Valitse harjoitus').selectOption(id)
+      if (assists) {
+        await page.locator('#assist-abs').setChecked(assists.abs)
+        await page.locator('#assist-esc').setChecked(assists.esc)
+      }
       await page.addStyleTag({content:'.viewport{width:800px;height:600px;min-height:0;position:relative}'})
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
       await page.locator('#primary').evaluate(node => node.click())
@@ -54,6 +58,15 @@ async root => {
     }
 
     const batches = {
+      'skid-comparisons': [
+        ['course-driver-assists',[4,24,52,81,118],{abs:true,esc:true,suffix:'on'}],
+        ['course-driver-assists',[24,52,81],{abs:false,esc:true,suffix:'no-abs'}],
+        ['course-driver-assists',[24,52,81],{abs:true,esc:false,suffix:'no-esc'}],
+        ['course-avoidance-dry',[160,212,292]],
+        ['course-avoidance-ice',[12,160,212,292]],
+        ['course-corner-dry',[35,209,293,410]],
+        ['course-corner-ice',[209,293]],
+      ],
       'scooter-turn': [['koivula-scooter-turn',[5,20,50,140,186,223,250,283,335,456,481]]],
       'night-and-snow': [
         ['metsatie-night-meeting',[54,286,370,545,604,667,862,942]],
@@ -113,8 +126,8 @@ async root => {
     }
     const routes = batches[examBatch]
     if (routes) {
-      for (const [id,shots] of routes) {
-        await startDrive(id)
+      for (const [id,shots,assists] of routes) {
+        await startDrive(id,assists)
         await page.evaluate(id=>{
           const get=id=>document.getElementById(id), held=new Set()
           const hold=(code,on)=>{
@@ -237,9 +250,17 @@ async root => {
                 hold('ArrowUp',tick>=70 && !park && speed<6)
               } else if(id.startsWith('course-braking-')){
                 hold('ArrowDown',tick>=18)
-              } else if(id==='course-avoidance-snow'){
+              } else if(id==='course-driver-assists'){
+                hold('ArrowDown',tick>=6 && tick<55)
+                hold('KeyD',tick>=6 && tick<55)
+                hold('KeyA',tick>=55 && tick<94)
+              } else if(id.startsWith('course-avoidance-')){
                 hold('KeyD',tick<6)
-                hold('KeyA',tick>=210 && tick<224)
+                const icy = id==='course-avoidance-ice'
+                hold('KeyA',icy ? tick>=260 && tick<278 : tick>=210 && tick<224)
+              } else if(id==='course-corner-dry' || id==='course-corner-ice'){
+                hold('ArrowUp',tick%30<5)
+                hold('KeyD',tick>=238 && tick<431 && tick%10<3)
               } else if(id==='course-corner-snow'){
                 hold('ArrowDown',tick<120)
                 hold('ArrowUp',tick>=120 && tick%30<5)
@@ -314,7 +335,7 @@ async root => {
         },id)
         for(const tick of shots) {
           await page.evaluate(tick=>window.driveToPicture(tick),tick)
-          await saveFrame(id,tick)
+          await saveFrame(assists ? id+'-'+assists.suffix : id,tick)
         }
       }
       return routes.reduce((count,[,shots])=>count+shots.length,0)
