@@ -1,4 +1,10 @@
 async root => {
+  const language = await root.evaluate(() => new URL(location.href).searchParams.get('ruralLanguage') || 'fi')
+  const cues = {
+    fi:{left:'Ohjaa vasemmalle', right:'Ohjaa oikealle', meet:'sulkuviivan oikealla', assess:'Arvioi vastaantulijat', pass:'ohitettuun peilistä', returned:'Jatka omalla kaistalla'},
+    sv:{left:'Styr åt vänster', right:'Styr åt höger', meet:'höger om spärrlinjen', assess:'Bedöm den mötande', pass:'omkörda bilen i spegeln', returned:'Fortsätt i ditt körfält'},
+    en:{left:'Steer left', right:'Steer right', meet:'right of the solid line', assess:'Assess the oncoming', pass:'passed in your mirror', returned:'Continue in your lane'},
+  }[language]
   const context = await root.context().browser().newContext()
   try {
     await context.addInitScript(() => {
@@ -24,9 +30,10 @@ async root => {
       await click('skip-lesson')
       await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1),n,{polling:25})
     }
+    await page.locator('#lesson-language').selectOption(language)
     async function drive(wait) {
       await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
-      return page.evaluate(wait=>{
+      return page.evaluate(({wait,cues,language})=>{
         const get=id=>document.getElementById(id), held=new Set()
         function hold(code,on) {
           if (held.has(code)===on) return
@@ -36,22 +43,26 @@ async root => {
         }
         get('primary').click()
         window.advanceFrame()
+        if (wait && get('instructor-remark').lang !== language) throw Error('Wrong instructor language')
+        const required = wait === 9999 ? [cues.meet] : [cues.assess,cues.pass,cues.returned]
+        const seen = new Set()
         for (let t=0;t<3400 && get('review').hidden;t++) {
           const cue=get('description').textContent, speed=Number(get('speed').textContent)
+          for (const stage of required) if (cue.includes(stage)) seen.add(stage)
           hold('Digit1',t===wait+8)
           hold('KeyQ',t===wait+20)
           hold('KeyZ',t===wait+35)
           hold('Digit3',t===wait+1150)
           hold('KeyX',t===wait+1165)
           hold('ArrowUp',speed<(t<wait?46:78))
-          hold('KeyA',cue.startsWith('Ohjaa vasemmalle'))
-          hold('KeyD',cue.startsWith('Ohjaa oikealle'))
+          hold('KeyA',cue.startsWith(cues.left))
+          hold('KeyD',cue.startsWith(cues.right))
           window.advanceFrame()
         }
         for(const code of held) hold(code,false)
-        if(get('review').hidden) throw Error('Overtaking task did not finish: '+get('description').textContent)
+        if(get('review').hidden || (wait && seen.size !== required.length)) throw Error('Incomplete overtaking guidance: '+[...seen].join(', '))
         return get('feedback-title').textContent
-      },wait)
+      },{wait,cues,language})
     }
     for (const [wait,title] of [[9999,'Turvallinen kohtaaminen'],[280,'Turvallinen ohitus']]) {
       const result=await drive(wait)
@@ -64,10 +75,12 @@ async root => {
       await click('primary')
       if(wait===9999) await click('continue-lesson')
     }
+    await page.locator('#lesson-language').selectOption('fi')
     await page.locator('#lesson-progress').filter({hasText:'2/2 suoritettu'}).waitFor()
     await page.reload()
     await guided()
     if(!(await page.locator('#lesson option[value="14"]').textContent()).includes('Suoritettu')) throw Error('Missing saved lesson')
+    if (language !== 'fi') return {lesson:14,language,metOncoming:true,passed:true,saved:true}
     await click('solo-mode')
     await page.getByLabel('Valitse harjoitus').selectOption('koivula-overtaking-pass')
     await drive(0)

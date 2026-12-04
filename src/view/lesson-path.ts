@@ -3,7 +3,7 @@ import { lessonPath, lessons, passedDrive, resumeIndex, skipKey, taskKey, type L
 import { readProgress, savePassedTask } from '../learning/progress'
 import { createEasBriefing } from './eas-briefing'
 import { createLessonPicker } from './lesson-picker'
-import { hasTranslatedCockpit, lessonArea, lessonOverview } from '../content/lesson-translations'
+import { lessonArea, lessonOverview } from '../content/lesson-translations'
 import { guidedTaskText, type GuidedTask } from '../content/guided-task-translations'
 import { progressCopy } from './lesson-progress-copy'
 import { riskLessons } from '../content/risk-lessons'
@@ -154,12 +154,10 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
       if (mode === 'drive') {
         el('stage').lang = language
         el('stage').textContent = lessonLabel + ' · ' + taskLabel
-        if (hasTranslatedCockpit(current.number)) {
-          el('description').lang = language
-          if (task.id.startsWith('course-')) {
-            el('title').textContent = lessonArea({area: 'Harjoitusrata'}, language)
-            el('title').lang = language
-          }
+        el('description').lang = language
+        if (task.id.startsWith('course-')) {
+          el('title').textContent = lessonArea({area: 'Harjoitusrata'}, language)
+          el('title').lang = language
         }
         primary.textContent = copy.pause
       } else if (mode === 'paused') primary.textContent = copy.resume
