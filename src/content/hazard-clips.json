@@ -132,6 +132,15 @@
     "source": "Tieliikennelaki 729/2018, 11 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   },
   {
+    "id": "koivukatu-keltainen", "title": "Valonvaihdos Koivukadulla",
+    "scenarioId": "koivula-signals-amber", "version": 10, "seed": 85,
+    "start": 10, "onset": 120, "deadline": 185,
+    "cue": "Seuraa ajosuuntasi opastinta. Merkitse hetki, jolloin vihreä sammuu ja keltainen syttyy.",
+    "runs": [{ "ticks": 47, "gas": true }, { "ticks": 138 }, { "ticks": 150, "brake": true }],
+    "explanation": "Valo vaihtui keltaiseksi auton lähestyessä viivaa. Pysähtymiseen oli riittävästi tilaa. Kuljettaja jarrutti ja jäi viivan taakse odottamaan.",
+    "source": "Tieliikennelaki 729/2018, 74 § ja liite 2, kohta 3", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
     "id": "pihlajakatu-kavennus", "title": "Vastaantulija Pihlajakadun kavennuksessa",
     "scenarioId": "koivula-narrow-street", "version": 2, "seed": 85,
     "start": 180, "onset": 340, "deadline": 390,
