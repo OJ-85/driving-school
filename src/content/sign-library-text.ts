@@ -6,7 +6,9 @@ import { regulatorySignCards } from './regulatory-sign-cards'
 import { directionSignCards } from './direction-sign-cards'
 import { serviceSignCards } from './service-sign-cards'
 import { supplementaryPlateCards } from './supplementary-plate-cards'
-import { signGroups, type SignId } from './traffic-signs'
+import { trafficControlSignCards } from './traffic-control-sign-cards'
+import finnishSignCards from './sign-practice.json'
+import { signGroups, type SignId, type TranslatedSignGroup } from './traffic-signs'
 
 export const libraryText = {
   fi: {
@@ -43,6 +45,7 @@ const translatedCards = {
   ...directionSignCards,
   ...serviceSignCards,
   ...supplementaryPlateCards,
+  ...trafficControlSignCards,
   B1: {
     sv:['En gul kvadrat står på spets med en vit kant runtom.', 'Trafik från de korsande vägarna har väjningsplikt.'],
     en:['A yellow diamond has a white border.', 'Traffic entering from the intersecting roads must give way.'],
@@ -71,10 +74,10 @@ const translatedCards = {
     sv:['En blå kvadrat visar en vit triangel, en cykel och en streckad linje.', 'När du kör ska du väja för cyklister som korsar körbanan på cykelbanans fortsättning.'],
     en:['A blue square shows a white triangle, a bicycle and a broken line.', 'When driving, give way to cyclists crossing the carriageway on the cycle crossing.'],
   },
-}
+} satisfies TranslatedSignGroup<keyof typeof signGroups>
 
-export function translatedSignCard(id: SignId, language: LessonLanguage) {
-  if (language === 'fi' || !Object.hasOwn(translatedCards, id)) return undefined
-  const [alt, explanation] = translatedCards[id as keyof typeof translatedCards][language]
+export function signStudyCard(id: SignId, language: LessonLanguage) {
+  if (language === 'fi') return finnishSignCards[id]
+  const [alt, explanation] = translatedCards[id][language]
   return {alt, explanation}
 }

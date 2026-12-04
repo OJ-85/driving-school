@@ -1,12 +1,13 @@
 import { describe,expect,it } from 'vitest'
 import { answerLabel, signCards, signIds, signPassKey, signReference, signRound } from '../src/learning/sign-practice'
 import { signGroups, speedSigns, type SignId } from '../src/content/traffic-signs'
-import { translatedSignCard } from '../src/content/sign-library-text'
+import { signStudyCard } from '../src/content/sign-library-text'
 
 describe('traffic sign recognition',() => {
   it('covers the entire library with visual descriptions and sign-specific sources',() => {
     expect(Object.keys(signCards).sort()).toEqual([...signIds].sort())
     for (const id of signIds) {
+      expect(signStudyCard(id, 'fi')).toEqual(signCards[id])
       expect(signCards[id].alt.length).toBeGreaterThan(20)
       expect(signCards[id].explanation.length).toBeGreaterThan(20)
       expect(signReference(id)).toContain(', ' + id.split('_')[0])
@@ -14,24 +15,24 @@ describe('traffic sign recognition',() => {
     }
   })
   it.each(['sv','en'] as const)('describes each translated sign distinctly within its group in %s', language => {
-    for (const group of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']) {
+    for (const group of Object.keys(signGroups)) {
       const ids = signIds.filter(id => id.startsWith(group))
       const descriptions = new Set<string>()
       for (const id of ids) {
-        const card = translatedSignCard(id, language)
-        expect(card?.alt.trim(), id).toBeTruthy()
-        expect(card?.explanation.trim(), id).toBeTruthy()
-        expect(card?.explanation, id).not.toEqual(signCards[id].explanation)
-        descriptions.add(card!.alt)
+        const card = signStudyCard(id, language)
+        expect(card.alt.trim(), id).toBeTruthy()
+        expect(card.explanation.trim(), id).toBeTruthy()
+        expect(card.explanation, id).not.toEqual(signCards[id].explanation)
+        descriptions.add(card.alt)
       }
       expect(descriptions.size).toBe(ids.length)
     }
   })
   it.each(['sv','en'] as const)('uses the pictured value for each speed limit in %s', language => {
     for (const [limit, id] of Object.entries(speedSigns)) {
-      const card = translatedSignCard(id!, language)
-      expect(card?.alt.match(/\d+/g), id).toEqual([limit])
-      expect(card?.explanation, id).toContain(limit + ' km/h')
+      const card = signStudyCard(id!, language)
+      expect(card.alt.match(/\d+/g), id).toEqual([limit])
+      expect(card.explanation, id).toContain(limit + ' km/h')
     }
   })
   it('eventually asks every unlearned sign before filling rounds with previous successes',() => {
