@@ -7,6 +7,7 @@ import { practiceTrack } from '../content/course-scenarios'
 import { carriageway, motorwayEntrySign, motorwayRampSign, opposingRoad } from '../content/motorway-road'
 import { cornerPavement, cornerEdges, cornerFinish, cornerRuts } from '../content/corner-track'
 import { ruralRoad, ruralTour } from '../sim/rural-tour'
+import { railway } from '../sim/railway'
 import { signpostedRoad, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, schoolRoad, narrowRoad, junctionNetwork, roundaboutNetwork, turnRoads } from '../content/road-scenarios'
 import { junctions, lineZ } from '../sim/intersection'
 import { junctionWinter } from '../content/winter-junction'
@@ -148,6 +149,9 @@ export function debugNetwork(s: Session, version = 7) {
     const ground = parkingRoads.get(s.scenarioId)!
     street(ground)
     for (const car of ground.parked) rect('obstacle',0,0,1.8,4.4,car)
+  } else if (s.world === 'railway') {
+    rect('road',0,70,railway.map.halfWidth*2,340)
+    for (const z of [-0.762,0.762]) shape('mark',[{x:-200,z},{x:200,z}],0.12)
   } else if (s.world === 'bus-stop') {
     street(busRoad)
   } else if (s.world === 'lane-change') {

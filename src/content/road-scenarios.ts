@@ -22,6 +22,7 @@ import ruralEntry from './rural-entry.json'
 import { readRuralEntryRoad } from './rural-entry-road'
 import parking from './parking.json'
 import { readParkingRoads } from './parking-road'
+import railway from './railway.json'
 import busStop from './bus-stop.json'
 import { readBusRoad } from './bus-road'
 import laneChange from './lane-change.json'
@@ -52,7 +53,7 @@ export const overtakingRoads = readOvertakingRoads(overtaking)
 export const signpostedRoad = readSignpostedRoad(signposted)
 validateRuralTour(ruralTour)
 validateMotorway(motorway)
-export const steeredFiles = { motorway, departure, 'rural-tour':ruralTour, signposted, overtaking, 'rural-entry':ruralEntry, parking, 'bus-stop':busStop, 'lane-change':laneChange, 'cycle-turn': cycleTurn, 'left-turn': leftTurn, 'narrow-street': narrowStreet, roundabout }
+export const steeredFiles = { railway, motorway, departure, 'rural-tour':ruralTour, signposted, overtaking, 'rural-entry':ruralEntry, parking, 'bus-stop':busStop, 'lane-change':laneChange, 'cycle-turn': cycleTurn, 'left-turn': leftTurn, 'narrow-street': narrowStreet, roundabout }
 export type SteeredWorld = keyof typeof steeredFiles
 
 type RoadFile<V extends Record<string, RoadScenario>> = ScenarioFile<V> & {
@@ -96,6 +97,13 @@ function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
   if (files['rural-entry'] !== ruralEntry) readRuralEntryRoad(files['rural-entry'])
   if (files.parking !== parking) readParkingRoads(files.parking)
   if (files['bus-stop'] !== busStop) readBusRoad(files['bus-stop'])
+  const {map:track,spawn,trainBody,triggers} = files.railway
+  requireField([track.halfWidth,track.limit,track.deckHalfWidth,track.crossbuckZ,track.warningZ,trainBody.x,trainBody.y,
+    triggers.observationDistance,triggers.observationSeconds].every(n => Number.isFinite(n) && n > 0) &&
+    spawn.x >= 0.9 && spawn.x+0.9 <= track.halfWidth && spawn.z > track.warningZ &&
+    track.warningZ > triggers.observationDistance && triggers.observationDistance > track.crossbuckZ &&
+    track.crossbuckZ > track.deckHalfWidth && track.deckHalfWidth >= trainBody.x &&
+    triggers.finishZ < -track.deckHalfWidth-2.2,'railway.map')
   const movingCar = (car: { kind: string, x: number, z: number }) =>
     car.kind === 'car' && Number.isFinite(car.x) && Number.isFinite(car.z)
   const entries = [
@@ -119,6 +127,8 @@ function indexSteered(files: typeof steeredFiles, ids: Set<string>) {
     ...steeredEntries('overtaking',files.overtaking,ids,actors=>actors[0]?.kind==='lead' && actors.length>1),
     ...steeredEntries('rural-entry', files['rural-entry'], ids, cars => cars.length === 2 && cars.every(car => car.kind === 'car')),
     ...steeredEntries('parking', files.parking, ids, cars => cars.every(car => car.kind === 'car' && car.speed === 0)),
+    ...steeredEntries('railway', files.railway, ids, trains => trains.length <= 1 && trains.every(train =>
+      train.kind === 'train' && train.speed > 0 && Number.isFinite(train.frontDistance) && train.frontDistance > track.halfWidth && nonnegative(train.spread))),
     ...steeredEntries('bus-stop', files['bus-stop'], ids, buses => buses.length === 1 && buses[0].kind === 'bus'),
     ...steeredEntries('lane-change', files['lane-change'], ids, cars => cars.every(car => car.kind === 'car')),
   ]

@@ -19,6 +19,7 @@ import { motorway } from '../content/motorway-road'
 import { ruralEntry } from '../sim/rural-entry'
 import { discClockTime, roundedDiscMinute, parking, parkingCrosswalkPosition, parkingJunctionPosition, parkingSignAt } from '../sim/parking'
 import { signNames } from '../content/traffic-signs'
+import { railway, trainPhase } from '../sim/railway'
 import { busStop } from '../sim/bus-stop'
 import { busLaneStage, laneChange } from '../sim/lane-change'
 import { crossings } from '../sim/crossing'
@@ -370,6 +371,15 @@ export function feedback(final: Session, seek?: (tick: number) => void, report =
     }
     return
   }
+  if (final.world === 'railway') {
+    const clean = final.outcome === 'finished' && !final.events.length
+    el('feedback-title').textContent = clean ? 'Turvallinen radan ylitys' : 'Tasoristeyksen palaute'
+    el('feedback-body').textContent = clean ? 'Tarkistit radan molempiin suuntiin ja ylitit vapaan radan.' : 'Vertaa uusinnassa havaintojasi ja junan sijaintia hetkeen, jolloin saavuit ylityskohtaan.'
+    el('feedback-tip').textContent = 'Sovita nopeus niin, että voit pysähtyä ennen rataa. Varmista myös, että radan takana on tilaa koko autolle.'
+    source.textContent = railway.source
+    source.href = railway.url
+    return
+  }
   if (final.world === 'bus-stop') {
     const clean = final.outcome === 'finished' && !final.events.length
     el('feedback-title').textContent = clean ? 'Turvallisesti pysäkin ohi' : 'Bussipysäkin palaute'
@@ -502,6 +512,10 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     el('timestamp').textContent = seconds(index) + ' / ' + seconds(frames.length - 1) + (ruts ? ' · Urapohjalla ' + ruts.onFloor + '/4 rengasta' : '')
     if (frame.world === 'course' && frame.assists && assistActivity(frame.assists)) el('timestamp').textContent += ' · '+assistActivity(frame.assists)
     if (frame.world === 'night-road') el('timestamp').textContent += frame.highBeam ? ' · Kaukovalot' : ' · Lähivalot'
+    if (frame.world === 'railway') {
+      const phase = trainPhase(frame.train)
+      el('timestamp').textContent += phase === 'on-road' ? ' · Juna tasoristeyksessä' : phase === 'approach' ? ' · Juna lähestyy' : ' · Rata vapaa'
+    }
     if (frame.world === 'lane-change' && frame.zipper) {
       const firstAhead = frame.z > frame.trafficZ
       const followerBehind = frame.z < frame.zipper.followerZ
@@ -641,6 +655,14 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         observations.labels![0].textContent = 'Havainnot ja ambulanssin kulku'
         const cleared = frames.find(frame => frame.world === 'street' && frame.traffic.some(a => a.ambulance && ambulanceCleared(a,frame.x)))
         if (cleared) checks.push({tick:cleared.tick,label:'Ambulanssi ohitti ajolinjan'})
+        checks.sort((a,b) => a.tick-b.tick)
+      }
+      if (end.world === 'railway' && end.train) {
+        observations.labels![0].textContent = 'Havainnot ja junan kulku'
+        const entered = frames.find(f => f.world === 'railway' && trainPhase(f.train) === 'on-road')
+        const cleared = frames.find(f => f.world === 'railway' && trainPhase(f.train) === 'clear')
+        if (entered) checks.push({tick:entered.tick,label:'Junan keula saapui tielle'})
+        if (cleared) checks.push({tick:cleared.tick,label:'Junan perä poistui tieltä'})
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'street' && end.tram) {

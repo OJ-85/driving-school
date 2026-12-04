@@ -12,7 +12,7 @@ export default defineConfig({
       if (filePath.endsWith('.webp')) return false
       // A missed roadside instruction affects the drive. Ship its artwork with the game code.
       const id = filePath.replaceAll('\\','/').match(/\/art\/signs\/([^/]+)\.svg$/)?.[1]
-      if (id) return /^(A17|B[1-6]|C32_[2-5]|D2|D5|E[1267]|E30|E(?:9|10)\.1|H19\.2|H23\.[12])$/.test(id)
+      if (id) return /^(A17|A26|A29\.1|B[1-6]|C32_[2-5]|D2|D5|E[1267]|E30|E(?:9|10)\.1|H19\.2|H23\.[12])$/.test(id)
     },
   },
   plugins: [{

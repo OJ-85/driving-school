@@ -45,6 +45,7 @@ function passingTraffic(state: Session) {
     case 'departure': vehicle(state.trafficX, state.trafficZ, state.trafficSpeed); break
     case 'narrow-street': vehicle(state.oncomingX, state.oncomingZ, state.oncomingSpeed); break
     case 'night-road': if (!state.animal) vehicle(nightRoad.traffic.oncoming.x, state.oncomingZ, nightRoad.traffic.oncoming.speed); break
+    case 'railway': if (state.train) vehicle(state.train.x,0,state.train.speed); break
     case 'bus-stop': vehicle(state.busX, state.busZ, state.busSpeed); break
     case 'roundabout': {
       const car = circulatingPose(state.trafficDistance)

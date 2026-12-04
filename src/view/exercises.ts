@@ -115,6 +115,11 @@ const steeredTemplates = {
     finished:'Auto pysäköity',collision:'Osuma pysäköinnissä',
     review:'Tarkastele renkaiden ja korin ajolinjaa sekä auton sijaintia suhteessa ruutuun.',other:'Pysäköidyt autot',
   },
+  railway: {
+    kind:'Tasoristeys',area:'Maantie',scene:'Ratatie ja yksiraiteinen rautatie',
+    finished:'Tasoristeys ylitetty',collision:'Törmäys tasoristeyksessä',
+    review:'Tarkastele radan suunnan havaintoja sekä junan sijaintia ylityksen alussa.',other:'Juna',
+  },
   'bus-stop': {
     kind:'Bussipysäkki', area:'Keskusta', scene:'Torikadun pysäkkisyvennys',
     finished:'Pysäkki ohitettu', collision:'Osuma linja-autoon',
@@ -135,6 +140,7 @@ const steeredTemplates = {
 export const steeredLessons = new Map(Array.from(roadScenarios.steeredById, ([id, { world, variant }]) =>
   [id, { ...steeredTemplates[world], id, title: variant.title, brief: variant.brief,
     place: world === 'departure' ? departureRoad.lane.street.name : steeredFiles[world].map.street,
+    ...(world === 'railway' && !variant.traffic.length && {other:''}),
     ...('taper' in variant && {kind:'Vetoketju',scene:'Asemakadun kaksi kaistaa yhdistyvät',finished:'Yhdistymiskohta ohitettu',
       review:'Seuraa uusinnassa vasemman jonon kahta autoa ja niiden väliin jäävää tilaa.'}),
     ...('busLane' in variant && {scene:'Asemakadun oikeanpuoleinen linja-autokaista',finished:'Asemakadun osuus ajettu',
