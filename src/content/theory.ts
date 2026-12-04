@@ -12,6 +12,7 @@ import { examPictures } from './theory-exam-pictures'
 import { parkingPictures } from './theory-parking-pictures'
 import { motorwayPictures } from './theory-motorway-pictures'
 import { sharedStreetPictures } from './theory-shared-streets'
+import { seasonalRoadQuestions } from './theory-seasonal-roads'
 import { lanePictures } from './theory-lane-pictures'
 import { roadPictures } from './theory-pictures'
 
@@ -102,6 +103,7 @@ export const theoryBank: TheoryQuestion[] = [
     explanation:'E10.1 päättää merkityn linja-autokaistan. Ennen mahdollista kaistanvaihtoa tarkistetaan peilit, katve ja väli.',section:'35 § ja liite 3.5, E10'},
   ...roadPictures,
   ...sharedStreetPictures,
+  ...seasonalRoadQuestions,
   ...lanePictures,
   ...motorwayPictures,
   ...parkingPictures,
