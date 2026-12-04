@@ -69,10 +69,15 @@ async root => {
     }
     for (const left of [true,false]) {
       const result = await drive(left,true,false,false,false,true)
-      if (result !== 'Turvallinen kaistanvaihto') throw Error(result)
+      if (result !== {fi:'Turvallinen kaistanvaihto',sv:'Säkert körfältsbyte',en:'Safe lane change'}[language]) throw Error(result)
       await click('review')
       const observations = await page.locator('#observations').textContent()
-      if (!observations.includes(left?'Vasen sivupeili':'Oikea sivupeili') || !observations.includes(left?'Vasemman olan yli':'Oikean olan yli')) throw Error('Missing side-specific replay checks')
+      const expected = {
+        fi: left ? ['Vasen sivupeili','Vasemman olan yli'] : ['Oikea sivupeili','Oikean olan yli'],
+        sv: left ? ['Vänster sidospegel','Över vänster axel'] : ['Höger sidospegel','Över höger axel'],
+        en: left ? ['Left side mirror','Over the left shoulder'] : ['Right side mirror','Over the right shoulder'],
+      }[language]
+      if (!expected.every(check => observations.includes(check))) throw Error('Missing side-specific replay checks')
       await click('primary')
       if (left) await click('continue-lesson')
     }

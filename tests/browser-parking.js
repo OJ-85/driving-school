@@ -83,7 +83,7 @@ async root => {
     }
     for (const key of ['square','angled','parallel']) {
       const result = await drive(key,false,undefined,undefined,true)
-      if (result !== 'Pysäköinti onnistui') throw Error(key+' '+result+' '+await page.locator('#feedback').textContent())
+      if (result !== {fi:'Pysäköinti onnistui',sv:'Parkeringen lyckades',en:'Parking completed'}[language]) throw Error(key+' '+result+' '+await page.locator('#feedback').textContent())
       await click('review')
       await click('primary')
       if (key !== 'parallel') await click('continue-lesson')

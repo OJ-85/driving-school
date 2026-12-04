@@ -72,9 +72,36 @@ async root => {
         return get('title').textContent
       },{kind,clean,copy:labels[locale],locale})
     }
+    await drive('red',false)
+    let faultTick, grades
+    for (const locale of ['fi','sv','en']) {
+      const expected = {
+        fi: ['Pysäytysviiva ylittyi punaisella','74 § ja liite 2, kohta 1','fi'],
+        sv: ['Stopplinjen passerades vid rött ljus','74 § och bilaga 2, punkt 1','sv'],
+        en: ['Stop line crossed on red','section 74 and Annex 2, point 1','fi'],
+      }[locale]
+      await page.locator('#lesson-language').selectOption(locale)
+      const event = page.locator('#rule-events li').filter({hasText:expected[0]})
+      const link = event.locator('a')
+      if (!(await link.textContent()).includes(expected[1]) || await link.getAttribute('hreflang') !== expected[2]) throw Error('Wrong red-light reference in '+locale)
+      const next = await page.locator('#area-grades strong').allTextContents()
+      if (grades && grades.join() !== next.join()) throw Error('Red-light grades changed with language')
+      grades = next
+      await click('review')
+      await event.getByRole('button',{name:new RegExp(expected[0])}).evaluate(node => node.click())
+      const tick = Number(await page.locator('#timeline').inputValue())
+      if (!tick || (faultTick !== undefined && tick !== faultTick) ||
+          !(await page.locator('#timestamp').textContent()).includes(labels[locale].light+' · '+labels[locale].red)) throw Error('Wrong replay signal at '+tick)
+      faultTick = tick
+      await click('primary')
+    }
+    await page.locator('#lesson-language').selectOption(language)
     for (const task of ['red','amber','turn']) {
       const result = await drive(task)
-      if (!result.includes(labels[language].done)) throw Error(result)
+      const expected = task === 'turn'
+        ? {fi:'Noudatit vasemman käännöksen',sv:'Du följde vänsterpilen',en:'You followed the left-turn arrow'}
+        : {fi:'Noudatit oman ajosuuntasi',sv:'Du följde signalen',en:'You followed the signal'}
+      if (!result.includes(labels[language].done) || !(await page.locator('#feedback-body').textContent()).includes(expected[language])) throw Error(result)
       if (task !== 'turn') await click('continue-lesson')
     }
     await page.locator('#lesson-language').selectOption('fi')

@@ -7,7 +7,12 @@ import lawRegister from '../src/content/finlex-reviews.json'
 import { junctionRules, neutral, start, step } from '../src/sim/intersection'
 import { cycleTurn, startCycleTurn } from '../src/sim/cycle-turn'
 import { crossings, startCrossing } from '../src/sim/crossing'
-import { leftTurn } from '../src/sim/left-turn'
+import { leftTurn, startLeftTurn } from '../src/sim/left-turn'
+import { busStop, startBusStop } from '../src/sim/bus-stop'
+import { laneChange, startLaneChange } from '../src/sim/lane-change'
+import { parking, startParking } from '../src/sim/parking'
+import cityLessons from '../src/content/city-lessons.json'
+import { sectionLabel } from '../src/content/law-reviews'
 import { departure, startDeparture } from '../src/sim/departure'
 import { narrowStreet } from '../src/sim/narrow-street'
 import { roundabout } from '../src/sim/roundabout-road'
@@ -85,7 +90,7 @@ describe('practice assessment', () => {
     expect(assess({...van,outcome:'finished'},language).scores[2].strength).toBeUndefined()
     const crossingEvents = (['pass','yield','nearMiss','contact'] as const).map((rule,tick) => ({rule,tick,
       ...(rule === 'nearMiss' && {closePass:{gap:0.19,speedKmh:22.6}})}))
-    const turnEvents = (['mirror','shoulder','signal','yield','contact','route'] as const).map((rule,tick) => ({rule,tick}))
+    const turnEvents = (['mirror','shoulder','signal','yield','contact','route','solidLine','laneArrow'] as const).map((rule,tick) => ({rule,tick}))
     const ringEvents = (['yield','contact','direction','route','exit','early','signal'] as const).map((rule,tick) => ({rule,tick}))
     for (const drive of [{...van,events:crossingEvents},{...turn,events:turnEvents},{...ring,events:ringEvents}]) {
       const original = assess(drive), translated = assess(drive,language)
@@ -103,6 +108,46 @@ describe('practice assessment', () => {
     expect(nearMiss.tip).toContain('23 km/h')
     expect(nearMiss.lawCheckedOn).toBe(crossings.checked)
     expect(eventsFor({...ring,events:ringEvents},language)[4].tip).toContain('Puistotie')
+  })
+  it.each(['sv','en'] as const)('translates all city lesson strengths while preserving the recorded grades in %s', language => {
+    for (const id of cityLessons.flatMap(lesson => lesson.tasks)) {
+      const completed = {...startSession(id,85),outcome:'finished' as const}
+      const original = assess(completed), translated = assess(completed,language)
+      for (const [i,row] of original.scores.entries()) {
+        expect(translated.scores[i].grade,id).toBe(row.grade)
+        if (row.strength) {
+          expect(translated.scores[i].strength,id).toBeTruthy()
+          expect(translated.scores[i].strength,id).not.toBe(row.strength)
+        }
+      }
+    }
+  })
+  it.each(['sv','en'] as const)('keeps city faults tied to the same vehicle, section, grade and replay tick in %s', language => {
+    const events = <K extends string>(keys:readonly K[]) => keys.map((rule,i) => ({rule,tick:60+i}))
+    const turn = {...startLeftTurn(85,leftTurn.scenarios.protected),
+      events:(Object.keys(leftTurn.rules) as (keyof typeof leftTurn.rules)[]).map((rule,i) => ({rule,tick:120+i,actor:rule === 'contact' ? 1 : undefined}))}
+    const drives = [
+      {...start(85,'signalsRed'),events:events(['amberLight','redLight'] as const)},
+      turn,
+      {...startLaneChange(85,laneChange.scenarios.left),events:events(['mirror','shoulder','signal','rear','front','contact','kerb','missed'] as const)},
+      {...startBusStop(85,busStop.scenarios.departure),events:events(['yield','distance','contact'] as const)},
+      {...startParking(parking.scenarios.parallel),events:events(['signal','rear','position','alignment','reverse','contact','kerb','route'] as const)},
+    ]
+    for (const drive of drives) {
+      const original = assess(drive), translated = assess(drive,language)
+      expect(translated.suggestion).toEqual(original.suggestion)
+      expect(translated.scores.map(row => row.grade)).toEqual(original.scores.map(row => row.grade))
+      for (const [i,event] of translated.events.entries()) {
+        const {title,tip,...facts} = original.events[i]
+        expect(event).toMatchObject(facts)
+        expect(event.title).not.toBe(title)
+        expect(event.tip).not.toBe(tip)
+        const section = sectionLabel(event.section,language)
+        if (language === 'en' || !/^\d+ §$/.test(event.section)) expect(section).not.toBe(event.section)
+      }
+    }
+    const contact = eventsFor(turn,language).find((_,i) => turn.events[i].rule === 'contact')!
+    expect(contact.title).toContain(language === 'sv' ? 'bil 2' : 'car 2')
   })
   it('indexes every selectable exercise by at least one assessed skill', () => {
     for (const { id } of exerciseChoices) {
