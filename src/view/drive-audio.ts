@@ -11,6 +11,8 @@ import type { InstructorCue } from '../learning/instructor'
 type DrivingCue = VoiceCue | RoundaboutVoice | `rural-tour/${keyof typeof ruralTour.voice}` | `signposted/${string}` | `instructor/${InstructorCue}`
 const voiceFiles = import.meta.glob<string>('../audio/fi/**/*.mp3', { eager: true, import: 'default', query: '?url&no-inline' })
 
+export type SirenPlayback = Pick<ReturnType<typeof createDriveAudio>, 'activateSiren' | 'siren'>
+
 // Audio follows the simulation. It never advances its clock or changes a recording.
 export function createDriveAudio(settings: () => MediaPreferences) {
   let context: AudioContext | undefined
@@ -139,6 +141,9 @@ export function createDriveAudio(settings: () => MediaPreferences) {
   }
   return {
     activate, stop, volume, horn, siren,
+    activateSiren(state?: Session) {
+      if (settings().driving && settings().volume && sirenLevels(state)) activate()
+    },
     preview() { activate(); void speak('start') },
     drive(state: Session, instructor?: InstructorCue,allowNavigation=true) {
       const prefs = settings()

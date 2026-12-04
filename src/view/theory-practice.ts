@@ -8,13 +8,14 @@ import { answers, recommendedTheoryDrive, submitTheory, theoryKinds, theoryRound
 import { nextTheoryReview, reviewDay, reviewDateLabel, theoryPassKey, type TheoryReview } from '../learning/theory-review'
 import { prepareCollisions } from '../sim/collisions'
 import { needsCollisionEngine, supportedReplayVersion, type Session } from '../sim/replay'
+import type { SirenPlayback } from './drive-audio'
 import { HZ } from '../sim/vehicle'
 
 const el = (id: string) => document.getElementById(id)!
 const button = (id: string) => el(id) as HTMLButtonElement
 
 export function createTheoryPractice(redraw: () => void, restore: () => void, canRender: () => boolean,
-  driveTitle: (id:string) => string, openDrive: (id:string) => void) {
+  driveTitle: (id:string) => string, openDrive: (id:string) => void, audio: SirenPlayback) {
   const panel = el('theory-panel'), heading = el('theory-question'), feedback = el('theory-feedback')
   const description = el('theory-description') as HTMLDetailsElement
   const picture = el('theory-picture')
@@ -30,6 +31,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
 
   function stopMedia() {
     generation++
+    if (playing) audio.siren()
     playing = false
     frames = []
     position = 0
@@ -237,12 +239,14 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   })
   function pause() {
     if (!playing) return
+    audio.siren()
     playing = false
     play.textContent = position >= frames.length-1 ? 'Toista uudelleen' : 'Jatka toistoa'
   }
   play.addEventListener('click',() => {
     if (playing) { pause(); return }
     if (position >= frames.length-1) position = 0
+    audio.activateSiren(frames[Math.floor(position)])
     playing = true
     play.textContent = 'Tauko'
     redraw()
@@ -277,6 +281,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
       if (!playing) return
       position = Math.min(position + elapsed*HZ,frames.length-1)
       if (position >= frames.length-1) pause()
+      else audio.siren(frames[Math.floor(position)])
       redraw()
     },
   }

@@ -3,6 +3,14 @@ async root => {
   const context = await root.context().browser().newContext()
   try {
     await context.addInitScript(() => {
+      window.sirenEvents = []
+      for (const method of ['start','stop']) {
+        const original = OscillatorNode.prototype[method]
+        OscillatorNode.prototype[method] = function(...args) {
+          if (this.type === 'triangle') window.sirenEvents.push(method)
+          return original.apply(this,args)
+        }
+      }
       let time = 0, pending = []
       window.requestAnimationFrame = fn => pending.push(fn)
       window.advanceClip = ticks => {
@@ -83,6 +91,7 @@ async root => {
     await advance(1)
     assert(await page.locator('#clip-seek').inputValue() === '138' && await page.locator('#beam').textContent() === 'Kaukovalot','Trimmed night cue')
     const newClips = [
+      ['koivukatu-ambulanssi',221-80],
       ['metsatie-peura',287-168], ['metsatie-poro',284-170],
       ['koivukatu-keltainen',120-10], ['pihlajakatu-kavennus',340-180], ['siltatie-ajolupa',894-745],
       ['ratatie-oikealta',486-405], ['ratatie-vaunut',624-515],
@@ -93,6 +102,12 @@ async root => {
     for (const [id,onset] of newClips) {
       await page.locator('#clip-select').selectOption(id)
       await start()
+      if (id === 'koivukatu-ambulanssi') {
+        await advance(1)
+        await click('clip-pause')
+        assert(await page.evaluate(() => window.sirenEvents.join()) === 'start,stop','Siren did not follow clip pause')
+        await click('clip-pause')
+      }
       assert((await page.locator('#clip-instructions').textContent()).toLowerCase().includes('merkitse hetki'),'Missing targeted cue')
       await advance(onset+10)
       await click('clip-react')
@@ -100,6 +115,9 @@ async root => {
       assert(await result() === 'Havaitsit vaaran ajoissa','Incorrect observation window: '+id)
       await click('clip-cue')
       assert(Number(await page.locator('#clip-seek').inputValue()) === onset,'Wrong cue for '+id)
+      if (id === 'koivukatu-ambulanssi') {
+        assert(await page.evaluate(() => window.sirenEvents.join()) === 'start,stop,start,stop','Siren did not stop at clip end')
+      }
       if (id === 'peltotie-jarrutus-1') {
         const counts = await page.evaluate(onset => {
           const seek = document.getElementById('clip-seek')

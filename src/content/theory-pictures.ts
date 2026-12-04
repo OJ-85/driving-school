@@ -5,6 +5,21 @@ export const theoryPictureUrl = (id: string) => files['../art/theory/'+id+'.webp
 
 export const roadPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   {
+    id:'kuva-koivukatu-ambulanssi-vasen', kind:'picture', scene:{scenarioId:'koivula-emergency-crossing',description:'Auto seisoo ennen risteystä. Vasemmalla poikkikadulla näkyy keltainen ensihoitoauto, jonka katolla palaa sininen valo. Sen keula osoittaa oikealle kohti risteystä.'},
+    prompt:'Sireeni kuuluu. Voitko lähteä ambulanssin eteen sillä perusteella, että lähestyt sitä oikealta?', correct:1,
+    explanation:'Anna hälytysääntä ja sinivaloja käyttävälle ambulanssille tilaa. Tässä tilanteessa sen ajoreitti kulkee suoraan oman kaistasi poikki.', section:'10 §',
+  },
+  {
+    id:'kuva-koivukatu-ambulanssi-edessa', kind:'picture', scene:{scenarioId:'koivula-emergency-crossing',description:'Keltaisen ensihoitoauton kylki näkyy tuulilasin keskellä poikittain ajosuuntaan nähden. Ambulanssin takapyörät ovat vielä keskiviivan jatkeen vasemmalla puolella. Oma nopeus on 0 km/h.'},
+    prompt:'Onko risteyksen poikki ajavalle ambulanssille edelleen jätettävä tilaa kuvan hetkellä?', correct:0,
+    explanation:'Ambulanssi on suoraan pysähtyneen auton ajolinjalla. Odota ennen risteystä ja anna sen jatkaa esteettä.', section:'10 §',
+  },
+  {
+    id:'kuva-koivukatu-ambulanssi-oikea', kind:'picture', scene:{scenarioId:'koivula-emergency-crossing',description:'Ensihoitoauto on tuulilasin oikealla puolella ja sen perä on jo ohittanut oman ajolinjan. Oma auto seisoo yhä ennen risteystä.'},
+    prompt:'Riittääkö yhden ambulanssin poistuminen ajolinjalta ainoaksi tarkistukseksi ennen liikkeellelähtöä?', correct:1,
+    explanation:'Tarkista myös sivukadut. Ambulanssin takaa voi lähestyä toinen ajoneuvo, jonka peittona ambulanssi hetkeä aiemmin oli.', section:'4 ja 10 §',
+  },
+  {
     id:'kuva-metsatie-hirvi-piennar', kind:'picture', scene:{scenarioId:'metsatie-moose',description:'Hämärän tien oikean reunaviivan ulkopuolella erottuu tumma hirvi metsän edessä. Mittarissa näkyvät rajoitus 60 ja nopeus 43 km/h.'},
     prompt:'Riittääkö kuvan nopeusrajoituksen alittaminen yksin perusteeksi pitää nopeus ennallaan hirveä lähestyessä?', correct:1,
     explanation:'Arvioi myös näkyvyys, eläimen sijainti ja pysähtymistila. Oikealla oleva hirvi voi liikkua omalle kaistallesi.', section:'5 §',

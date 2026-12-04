@@ -8,6 +8,7 @@ import { childrenAt } from '../src/sim/school-zone'
 import { lightsAt, lineZ } from '../src/sim/intersection'
 import { roadworks } from '../src/sim/roadworks'
 import { narrowStreet } from '../src/sim/narrow-street'
+import { ambulanceBody, ambulanceCleared } from '../src/sim/emergency-vehicle'
 import { tramHalfLength } from '../src/content/tram-road'
 
 beforeAll(prepareCollisions)
@@ -19,6 +20,19 @@ function cueFrames(id: string) {
 }
 
 describe('timed hazard recognition',() => {
+  it('times the ambulance entering the learner’s lane while the learner waits for the full body to pass',() => {
+    const {before,at,end} = cueFrames('koivukatu-ambulanssi')
+    if (before.world !== 'street' || at.world !== 'street' || end.world !== 'street') throw Error('Expected Koivukatu')
+    expect(at.traffic[0].ambulance).toBe(true)
+    expect(before.traffic[0].x+ambulanceBody.y).toBeLessThan(0)
+    expect(at.traffic[0].x+ambulanceBody.y).toBeGreaterThanOrEqual(0)
+    expect(at.speed).toBe(0)
+    expect(at.z-2.2).toBeGreaterThan(lineZ)
+    expect(ambulanceCleared(at.traffic[0],at.x)).toBe(false)
+    expect(ambulanceCleared(end.traffic[0],end.x)).toBe(true)
+    expect(end.z).toBe(at.z)
+    expect(end.events).toEqual([])
+  })
   it('dates the green-to-amber change before the driver brakes and stops behind the line',() => {
     const {before,at,end} = cueFrames('koivukatu-keltainen')
     if (before.world !== 'street' || at.world !== 'street' || end.world !== 'street') throw Error('Expected Koivukatu')
