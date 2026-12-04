@@ -140,7 +140,7 @@ Avaa **Edistyminen → Koehistoria** nähdäksesi aiemmat koeajosi ja montako ol
 
 **Asetukset → Omat tiedot** kokoaa selainprofiilin suoritukset, ajopalautteet, uusinnat, koeajot, teoriakertaukset ja asetukset yhteen JSON-tiedostoon. Jos jaat selainprofiilin toisen pelaajan kanssa, tiedosto sisältää molempien tulokset. Samassa näkymässä voit poistaa tallennetut tiedot pysyvästi. Vahvistuksen jälkeen tämän pelin avoimet välilehdet palaavat aloitukseen.
 
-Ohjatun ajo-opetuksen tunneilla 2–16 ensimmäistä tehtävää edeltää lyhyt **EAS-perusteet**-tietoisku. Esimerkiksi ennen kaistanvaihtoa pohdit, mihin peilistä kadonnut auto on voinut siirtyä. Tietoiskun voi lukea myös palaamalla tunnin alkuun.
+Ohjatun ajo-opetuksen tunneilla 2–16 ensimmäistä tehtävää edeltää lyhyt **EAS-perusteet**-tietoisku. Esimerkiksi ennen kaistanvaihtoa pohdit, mihin peilistä kadonnut auto on voinut siirtyä. Tietoiskun voi lukea suomeksi, ruotsiksi tai englanniksi. Valitse kieli tietoiskun omasta valikosta. Sama valinta säilyy seuraavilla tunneilla ja kun palaat myöhemmin samalla selaimella. Tietoiskun voi lukea myös palaamalla tunnin alkuun.
 
 Opettaja kertoo suomeksi ohjatun tunnin alussa, mihin tehtävässä kannattaa kiinnittää huomiota. Harjoitusajossa opettaja antaa myös toimintaohjeita havaittuihin virheisiin. Puhuttu ohje näkyy aina tekstinä. **Asetukset → Ääni → Opettajan puhe** mykistää äänen ja säilyttää tekstin. **Asetukset → Opettaja** rajaa huomautukset halutessasi vakaviin virheisiin ja vaaratilanteisiin tai kytkee opettajan kokonaan pois. Valinnat säilyvät selaimessa. Kaikki kirjatut tapahtumat löytyvät ajopalautteesta.
 

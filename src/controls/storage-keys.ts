@@ -4,4 +4,5 @@ export const preferenceKeys = {
   wheel: 'ajovuoro.wheel-calibration',
   instructor: 'ajovuoro.instructor-level',
   series: 'ajovuoro.lesson-series',
+  briefingLanguage: 'ajovuoro.briefing-language',
 } as const

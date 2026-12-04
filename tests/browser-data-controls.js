@@ -27,6 +27,7 @@ async root => {
       localStorage.setItem('ajovuoro.media', JSON.stringify({version:1, volume:21}))
       localStorage.setItem('ajovuoro.instructor-level', 'serious')
       localStorage.setItem('ajovuoro.lesson-series', 'risk')
+      localStorage.setItem('ajovuoro.briefing-language', 'sv')
       localStorage.setItem('ajovuoro.key-bindings', JSON.stringify({version:1,keys:{throttle:'KeyW'}}))
       const db = await new Promise((resolve,reject) => {
         const open = indexedDB.open('ajovuoro')
@@ -50,7 +51,8 @@ async root => {
     check(report.key === replay.key && report.key === report.value.id && replay.value.scenarioId === 'course-inspection' && replay.value.runs.length > 0, 'Lost report or replay')
     check(data['passed-tasks'].some(row => row.key === 'ohitettu/1' && row.value === true), 'Lost completion key')
     check(data['exam-attempts'][0].value.reason === 'Keskeytys' && data['theory-reviews'][0].value.dueDay === 20500, 'Missing exam or review')
-    check(Object.keys(first.preferences).length === 4 && first.preferences['ajovuoro.media'].volume === 21 && first.preferences['ajovuoro.instructor-level'] === 'serious' && !('other-game.theme' in first.preferences), 'Incorrect settings scope')
+    check(Object.keys(first.preferences).length === 5 && first.preferences['ajovuoro.media'].volume === 21 && first.preferences['ajovuoro.instructor-level'] === 'serious' && !('other-game.theme' in first.preferences), 'Incorrect settings scope')
+    check(first.preferences['ajovuoro.briefing-language'] === 'sv', 'Briefing language missing from export')
 
     page.once('dialog', d => d.dismiss())
     await erase.click()
