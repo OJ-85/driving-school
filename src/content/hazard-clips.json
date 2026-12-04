@@ -276,6 +276,33 @@
     "source": "Tieliikennelaki 729/2018, 8 ja 65 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
   },
   {
+    "id": "pihlajapiha-askel", "title": "Ensimmäinen askel Pihlajapihalla",
+    "scenarioId": "koivula-living-street", "version": 2, "seed": 85,
+    "start": 245, "onset": 796, "deadline": 865,
+    "cue": "Seuraa oikealla seisovaa jalankulkijaa. Merkitse hetki, jolloin hän lähtee kävelemään kadun poikki.",
+    "runs": [{"ticks":130},{"ticks":22,"brake":true},{"ticks":81,"gas":0.4},{"ticks":927,"gas":0.174}],
+    "explanation": "Jalankulkija lähti oikealta jo ennen kuin hän oli auton ajolinjalla. Kuljettaja oli hidastanut ennen pihakatua ja jätti ylitykselle tilaa.",
+    "source": "Tieliikennelaki 729/2018, 43 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "kauppakuja-ajolinja", "title": "Liian nopea lähestyminen Kauppakujalla",
+    "scenarioId": "koivula-pedestrian-street", "version": 2, "seed": 85,
+    "start": 93, "onset": 387, "deadline": 449,
+    "cue": "Jalankulkija kävelee oikealta vasemmalle. Merkitse hetki, jolloin hän tulee suoraan auton kulkureitille, keulan oikean reunan kohdalle.",
+    "runs": [{"ticks":491,"gas":0.174}],
+    "explanation": "Auto kulki alle 20 km/h, mutta jalankulkija joutui sen ajolinjalle eikä kuljettaja hidastanut. Ajo päättyi osumaan. Sovita vauhti jalankulkuun jo ennen kuin reitit kohtaavat.",
+    "source": "Tieliikennelaki 729/2018, 44 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
+    "id": "pyorakuja-pollarit", "title": "Pyöräilijä hidastaa pollarien luona",
+    "scenarioId": "koivula-bicycle-street", "version": 2, "seed": 85,
+    "start": 96, "onset": 486, "deadline": 569,
+    "cue": "Seuraa edellä ajavaa pyöräilijää. Merkitse hetki, jolloin hän saapuu pollarien kohdalle ja alkaa hidastaa.",
+    "runs": [{"ticks":300},{"ticks":300,"gas":0.174},{"ticks":225}],
+    "explanation": "Pyöräilijä hidasti pollarien kohdalla. Kuljettajalla oli tilaa keventää kaasua ja jatkaa pyöräilijän takana.",
+    "source": "Tieliikennelaki 729/2018, 20 ja 45 §", "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729"
+  },
+  {
     "id": "lehmustie-vasen-1", "title": "Kääntyminen Lehmustielle vasemmalle",
     "scenarioId": "koivula-left-turn", "version": 7, "seed": 85,
     "start": 180, "onset": 302, "deadline": 402,

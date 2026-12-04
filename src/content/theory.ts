@@ -11,6 +11,7 @@ import { parkingQuestions } from './theory-parking'
 import { examPictures } from './theory-exam-pictures'
 import { parkingPictures } from './theory-parking-pictures'
 import { motorwayPictures } from './theory-motorway-pictures'
+import { sharedStreetPictures } from './theory-shared-streets'
 import { lanePictures } from './theory-lane-pictures'
 import { roadPictures } from './theory-pictures'
 
@@ -100,6 +101,7 @@ export const theoryBank: TheoryQuestion[] = [
     choices:['Vain oikealle kääntyvät autot saavat käyttää kaistaa tästä alkaen.','Suoraan ajavan on heti vaihdettava oikealle.','Linja-autokaista päättyy, ja kaistaa voi jälleen käyttää tavalliseen ajoon.'],correct:2,
     explanation:'E10.1 päättää merkityn linja-autokaistan. Ennen mahdollista kaistanvaihtoa tarkistetaan peilit, katve ja väli.',section:'35 § ja liite 3.5, E10'},
   ...roadPictures,
+  ...sharedStreetPictures,
   ...lanePictures,
   ...motorwayPictures,
   ...parkingPictures,
@@ -113,6 +115,18 @@ export const theoryBank: TheoryQuestion[] = [
   {id:'kuva-piennar',kind:'picture',scene:{scenarioId:'metsatie-night-meeting',description:'Pimeän maantien oikealla pientareella näkyy jalankulkija ajovalojen valossa.'},
     prompt:'Onko jalankulkijalle jätettävä turvallinen sivuttaisetäisyys myös hänen kulkiessaan pientareella?',correct:0,
     explanation:'Ajoneuvon kuljettajan on annettava jalankulkijalle turvallinen tila tiellä. Valitse nopeus ja ajolinja sen mukaan.',section:'5 ja 29 §'},
+  {id:'riski-pihlajapiha-askel',kind:'risk',scene:{clip:'pihlajapiha-askel',description:'Oikeassa reunassa seissyt jalankulkija lähtee ylittämään pihakadun päällystettyä osaa. Kuljettaja lähestyy hitaasti. Jalankulkija pääsee vasemmalle puolelle ennen auton saapumista.'},
+    prompt:'Mitä jalankulkijan ensimmäinen askel tässä tilanteessa kertoo kuljettajalle?',
+    choices:['Jalankulkija on jäämässä odottamaan auton ohitusta.','Jalankulkijan reitti johtaa auton eteen, joten kuljettajan on jätettävä hänelle aikaa ja tilaa ylittää.','Jalankulkija on poistunut pihakadulta.'],correct:1,
+    explanation:'Jalankulkija kääntyi oikeasta reunasta kadun poikki. Alhainen lähestymisnopeus antoi hänelle tilaa jatkaa keskeytyksettä.',section:'43 §'},
+  {id:'riski-kauppakuja-ajolinja',kind:'risk',scene:{clip:'kauppakuja-ajolinja',description:'Kävelykadulla nopeusmittari näyttää noin 17 km/h. Oikealta lähtevä jalankulkija kävelee suoraan keulan eteen. Auto jatkaa samaa vauhtia ja osuu jalankulkijaan.'},
+    prompt:'Miksi Kauppakujan ajo päättyi osumaan, vaikka nopeus jäi alle 20 km/h?',
+    choices:['Jalankulkija sai ylittää kadun vain suojatien kohdalla.','Vaaran aiheutti yksinomaan se, että autolla oli tarkoitus mennä kotipihaan.','Kuljettaja jatkoi entisellä nopeudella, vaikka jalankulkijan reitti kulki keulan edestä.'],correct:2,
+    explanation:'Enimmäisnopeutta hitaampikin vauhti voi olla liian suuri. Kuljettajan tuli sovittaa nopeus jalankulkuun ja antaa kävelijän ylittää esteettä.',section:'44 §'},
+  {id:'riski-pyorakuja-pollarit',kind:'risk',scene:{clip:'pyorakuja-pollarit',description:'Pyöräilijä ajaa auton edellä punertavalla kadulla. Reunapollarien kohdalla pyörän eteneminen hidastuu. Kuljettaja keventää kaasua ja pysyy pyörän takana.'},
+    prompt:'Miten edellä olevan pyöräilijän hidastumiseen kannattaa vastata tässä kohdassa?',
+    choices:['Kevennän kaasua ja seuraan pyöräilijän vauhtia niin, että väli riittää myös uuteen hidastumiseen.','Pidän nopeuden ennallaan, kunnes puskurini on takarenkaan kohdalla.','Kiihdytän pyörän viereen ennen seuraavaa pollaria.'],correct:0,
+    explanation:'Pyöräilijän nopeus muuttui kesken katuosuuden. Valmiiksi jätetty väli auttaa sovittamaan oman nopeuden ilman äkillistä jarrutusta tai ahdasta ohitusta.',section:'20 ja 45 §'},
   {id:'riski-asemakatu-ambulanssi',kind:'risk',scene:{clip:'asemakatu-ohittava-ambulanssi',description:'Sireeni kuuluu takaa. Kuljettaja antaa oikealla ajavan sinisen auton edetä ja siirtyy sen taakse. Vasemmalle katsoessa keltaisen ambulanssin kylki on aivan oman auton vieressä. Lopuksi ambulanssin perä näkyy edessä vasemmalla.'},
     prompt:'Miksi kuljettaja pitää ajolinjansa oikealla vielä silloin, kun ambulanssin ohjaamo on jo ehtinyt edelle?',
     choices:['Ambulanssin takaosa tarvitsee vielä tilaa ohituksen loppuun.','Sininen auto on vaihtamassa vasemmalle heti ambulanssin perään.','Sireenin kuuluessa jokaisen auton on pysähdyttävä juuri siihen, missä se on.'],correct:0,

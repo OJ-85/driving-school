@@ -23,6 +23,35 @@ function cueFrames(id: string) {
 }
 
 describe('timed hazard recognition',() => {
+  it('marks the first pedestrian step on Pihlajapiha while the driver leaves room to cross',()=>{
+    const {before,at,end} = cueFrames('pihlajapiha-askel')
+    if(before.world !== 'shared-street' || at.world !== 'shared-street' || end.world !== 'shared-street') throw Error('Expected Pihlajapiha')
+    expect(before.startedAt).toBeNull()
+    expect(at.startedAt).toBe(at.tick)
+    expect(at.actorX).toBeLessThan(before.actorX)
+    expect(end.actorX).toBeLessThan(-3.7)
+    expect(end.events).toEqual([])
+  })
+  it('marks the walker reaching the car’s right edge before impact below 20 km/h',()=>{
+    const {before,at,end} = cueFrames('kauppakuja-ajolinja')
+    if(before.world !== 'shared-street' || at.world !== 'shared-street' || end.world !== 'shared-street') throw Error('Expected Kauppakuja')
+    expect(before.actorX).toBeGreaterThan(before.x+.9)
+    expect(at.actorX).toBeLessThanOrEqual(at.x+.9)
+    expect(at.z-2.2).toBeGreaterThan(at.actorZ)
+    expect(end.speed*3.6).toBeLessThan(20)
+    expect(end.outcome).toBe('collision')
+    expect(end.events.map(event=>event.rule)).toEqual(['pace','touch'])
+  })
+  it('marks the cyclist’s first deceleration at the bollards while the car keeps a following gap',()=>{
+    const {before,at,end} = cueFrames('pyorakuja-pollarit')
+    if(before.world !== 'shared-street' || at.world !== 'shared-street' || end.world !== 'shared-street') throw Error('Expected Pyöräkuja')
+    expect(before.actorSpeed).toBe(before.cruise)
+    expect(at.actorSpeed).toBeLessThan(before.actorSpeed)
+    expect(at.actorZ).toBeCloseTo(4,0)
+    expect(end.speed).toBeLessThan(at.speed)
+    expect(end.z-end.actorZ).toBeGreaterThan(5)
+    expect(end.events).toEqual([])
+  })
   it('shows the passing ambulance beside the driver after the right lane is clear',()=>{
     const {before,at,end}=cueFrames('asemakatu-ohittava-ambulanssi')
     if(before.world!=='lane-change'||at.world!=='lane-change'||end.world!=='lane-change') throw Error('Expected Asemakatu')
