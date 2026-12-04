@@ -1,4 +1,4 @@
-import { motorway, motorwayLaneX, onMotorway, rampShift } from '../content/motorway-road'
+import { motorway, motorwayLaneX, onMotorway, rampShift, winterMotorway } from '../content/motorway-road'
 import type { FileVariant } from '../content/scenario-file'
 import { roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
@@ -33,8 +33,11 @@ export function startMotorway(seed:number,v:FileVariant<typeof motorway>):Motorw
     signal:'off',cancellationArmed:false,gaze:'forward',tick:0,outcome:'driving',eventTick:null,mirrorAt:null,shoulderAt:null,
     mergedAt:null,exitAt:null,speedTicks:0,followingTicks:0,events:[]}
 }
-export const motorwayLimit = (s:Pick<MotorwayState,'z'|'x'|'mainLimit'>) =>
-  s.z<=map.rampSignZ && s.x>map.laneWidth ? map.rampLimit : s.mainLimit
+export function motorwayLimit(s:Pick<MotorwayState,'z'|'x'|'mainLimit'|'scenarioId'>) {
+  if (s.z <= map.rampSignZ && s.x > map.laneWidth) return map.rampLimit
+  if (s.scenarioId === winterMotorway.id && s.z <= winterMotorway.variableSign.z) return winterMotorway.variableSign.limit
+  return s.mainLimit
+}
 
 export function motorwaySteering(s:MotorwayState) {
   const openingExit = s.phase==='main' && s.z<map.exitFullZ && s.signal==='right'
@@ -80,6 +83,8 @@ export function stepMotorway(prev:MotorwayState,input:Input):MotorwayState {
   const lights=indicators(prev,input.signal,car.steering,phase==='main' && prev.signal==='left' || phase==='exit' && prev.signal==='right')
   const speedAlong=car.speed*Math.cos(car.heading)
   let following=false
+  const winterLimit = prev.scenarioId===winterMotorway.id && prev.z<=winterMotorway.variableSign.changesAtZ
+    ? winterMotorway.variableSign : undefined
   const traffic=prev.traffic.map(actor=>{
     const occupied=actor.direction===-1 && minX<actor.x+0.9 && maxX>actor.x-0.9
     const rearGap=actor.z-car.z-halfZ-2.2, closing=actor.speed-speedAlong
@@ -88,14 +93,21 @@ export function stepMotorway(prev:MotorwayState,input:Input):MotorwayState {
     const brakesForTraffic=actor.direction===-1 && prev.traffic.some(a=>a.x===actor.x && a.z<actor.z && a.speed<actor.speed &&
       actor.z-a.z-4.4 < 2+(actor.speed-a.speed)*1.2+(actor.speed-a.speed)**2/9)
     const braking=brakesForPlayer || brakesForTraffic
-    const speed=braking ? Math.max(0,actor.speed-4.8/HZ) : Math.min(actor.cruise,actor.speed+1.6/HZ)
+    let cruise=actor.cruise
+    if (winterLimit && actor.direction===-1) {
+      const metresToSign=Math.max(0,actor.z-winterLimit.z)
+      const posted=winterLimit.limit/3.6
+      // Approach the sign with a comfortable 2 m/s² deceleration.
+      cruise=Math.min(cruise,Math.sqrt(posted*posted + 4*metresToSign))
+    }
+    const speed=braking ? Math.max(0,actor.speed-4.8/HZ) : Math.max(actor.speed-2/HZ,Math.min(cruise,actor.speed+1.6/HZ))
     const z=actor.z+actor.direction*speed/HZ
     const frontGap=car.z-z-halfZ-2.2
     following ||= occupied && frontGap>=0 && frontGap<speedAlong*triggers.followingSeconds
-    return {...actor,z,speed,braking}
+    return {...actor,z,speed,braking:braking || speed<actor.speed}
   })
   const followingTicks=following ? prev.followingTicks+1 : 0
-  const speedTicks=car.speed*3.6>motorwayLimit({...car,mainLimit:prev.mainLimit}) ? prev.speedTicks+1 : 0
+  const speedTicks=car.speed*3.6>motorwayLimit({...car,mainLimit:prev.mainLimit,scenarioId:prev.scenarioId}) ? prev.speedTicks+1 : 0
   if(followingTicks>=HZ/2) record('gap')
   if(speedTicks>=HZ) record('speed')
   let outcome:DriveFrame['outcome']='driving'

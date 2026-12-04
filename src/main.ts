@@ -3,7 +3,7 @@ import { createSignLibrary } from './view/sign-library'
 import { createTheoryPractice } from './view/theory-practice'
 import { signImages } from './view/traffic-sign'
 import { motorwayLimit } from './sim/motorway'
-import { motorway } from './content/motorway-road'
+import { motorway, winterMotorway } from './content/motorway-road'
 import { roundaboutNetworkFor } from './sim/roundabout-road'
 import { ruralRoad, ruralTour, ruralTourCue } from './sim/rural-tour'
 import { currentSignedStreet, signedDriveCue } from './sim/signposted'
@@ -316,6 +316,7 @@ function show(next: Mode, preloadPhysics = true) {
   const surface = visible.world === 'course' ? visible.surface : visible.world === 'street' && junctionWinter(visible.junction) ? 'snow' : 'dry'
   const time = visible.world === 'night-road' ? (visible.animal ? 'dusk' : 'night') : visible.world === 'crossing' ? crossingEnvironment(visible) : 'day'
   el('conditions').textContent = 'rain' in visible && visible.rain ? 'Kesä · vesisade · märkä tie' : time === 'night' ? 'Kesä · pimeä' : time === 'dusk' ? 'Kesä · hämärä' :
+    visible.world === 'motorway' && visible.scenarioId === winterMotorway.id ? 'Talvi · aurattu kuiva tie' :
     visible.world === 'rural-tour' && visible.thaw ? 'Kevät · soratie · kelirikko' :
     visible.world === 'crossing' && visible.season ? seasonalPatches[visible.season].conditions :
     time === 'fog' ? 'Kesä · sumu · märkä tie' : time === 'snowfall' ? 'Talvi · lumisade · luminen tie' :

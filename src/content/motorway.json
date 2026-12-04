@@ -22,6 +22,22 @@
         "Muiden huomioiminen": "Liityit muun liikenteen väliin häiritsemättä sitä.",
         "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit kaistanvaihdot ja löysit Koivulan poistumisrampin." }
     },
+    "winter": {
+      "id": "rantavayla-talvi", "limit": 100, "title": "Talvimoottoritie · vaihtuva nopeusrajoitus",
+      "brief": "Rantaväylän auratulla tiellä on talvirajoitus 100 km/h. Seuraa vaihtuvaa nopeusrajoitusmerkkiä ja sovita nopeutesi uuteen rajoitukseen jo merkille tullessa. Poistu Koivulan rampille.",
+      "variableSign": { "x": 5.2, "z": -135, "changesAtZ": -5, "limit": 80 },
+      "traffic": [
+        {"kind":"car","lane":"right","z":-70,"speed":21,"spread":8},
+        {"kind":"car","lane":"right","z":174,"speed":25,"spread":5},
+        {"kind":"car","lane":"right","z":348,"speed":21.5,"spread":9},
+        {"kind":"car","lane":"left","z":242,"speed":26,"spread":6},
+        {"kind":"car","lane":"opposing","z":-440,"speed":23,"spread":12},
+        {"kind":"car","lane":"opposing","z":-770,"speed":25,"spread":10}
+      ],
+      "goals": { "Ajoneuvon käsittely": "Sovitit nopeutesi talvirajoitukseen, vaihtuvaan merkkiin ja rampille.",
+        "Muiden huomioiminen": "Valitsit turvallisen liittymisvälin talvimoottoritiellä.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Seurasit rajoituksen vaihtumista ja Koivulan poistumisopastetta." }
+    },
     "summer": {
       "id": "rantavayla-kesa-120", "limit": 120, "title": "Kesämoottoritie · 120 km/h",
       "brief": "Rantaväylän kesärajoitus on 120 km/h. Arvioi takaa lähestyvän auton nopeus kiihdytyskaistalla ja liity sopivaan väliin. Seuraa Koivulan opastetta ja hidasta erkanemiskaistalla ennen 60 km/h merkkiä.",
@@ -38,7 +54,7 @@
         "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit viereisen kaistan ennen liittymistä ja poistumista." }
     }
   },
-  "source": "Tieliikennelaki 729/2018, 20, 35, 48 ja 59–61 §", "sourceChecked":"2026-12-03", "url":"https://www.finlex.fi/fi/lainsaadanto/2018/729",
+  "source": "Tieliikennelaki 729/2018, 8, 20, 35, 48 ja 59–61 § sekä liite 3.3, C32", "sourceChecked":"2026-12-03", "url":"https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "rules": {
     "mergeLook":{"title":"Liittymissuunnan tarkistus puuttui","tip":"Tarkista vasen sivupeili ja vasen katve ennen liittymistä.","section":"35 § ja harjoituksen havainnointitavoite","area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe"},
     "exitLook":{"title":"Poistumissuunnan tarkistus puuttui","tip":"Tarkista oikea sivupeili ja oikea katve ennen siirtymistä hidastuskaistalle.","section":"35 § ja harjoituksen havainnointitavoite","area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe"},
@@ -49,7 +65,7 @@
     "contact":{"title":"Törmäys moottoritiellä","tip":"Seuraa liikennettä peileistä ja tarkista vapaa väli ennen siirtymistä.","section":"20 ja 35 §","area":"Muiden huomioiminen","severity":"vaaratilanne"},
     "route":{"title":"Auto poistui ajettavalta reitiltä","tip":"Pysy kaistalla ja seuraa Koivulan opasteita.","section":"Harjoituksen ajoreitti","area":"Ajoneuvon käsittely","severity":"vakava virhe"},
     "missedExit":{"title":"Koivulan liittymä jäi väliin","tip":"Jos ohitat liittymän, jatka seuraavaan liittymään. Suunnittele poistuminen opasteen kohdalla.","section":"59 ja 60 §","area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe"},
-    "speed":{"title":"Nopeusrajoitus ylittyi","tip":"Sovita nopeus opasteisiin ja hidasta erkanemiskaistalla ennen rampin alempaa rajoitusta.","section":"Harjoituksen nopeusrajoitus","area":"Ajoneuvon käsittely","severity":"virhe"},
+    "speed":{"title":"Nopeusrajoitus ylittyi","tip":"Tarkista rajoitus tienvarsimerkistä. Hidasta ennen alemman rajoituksen alkamista myös rampille ajaessasi.","section":"8 § ja liite 3.3, C32","area":"Ajoneuvon käsittely","severity":"virhe"},
     "reverse":{"title":"Peruutit moottoritiellä","tip":"Jatka ajosuunnassa seuraavaan liittymään.","section":"60 §","area":"Ajoneuvon käsittely","severity":"vaaratilanne"}
   }
 }

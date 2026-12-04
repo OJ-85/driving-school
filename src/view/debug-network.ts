@@ -4,7 +4,7 @@ import { approachMarkings } from '../content/road-network'
 import { tramRoad } from '../content/road-scenarios'
 import { priorityRoad } from '../content/priority-road'
 import { practiceTrack } from '../content/course-scenarios'
-import { carriageway, motorwayEntrySign, motorwayRampSign, opposingRoad } from '../content/motorway-road'
+import { carriageway, motorwayEntrySign, motorwayRampSign, motorwayBoardLimit, winterMotorway, opposingRoad } from '../content/motorway-road'
 import { cornerPavement, cornerEdges, cornerFinish, cornerRuts } from '../content/corner-track'
 import { thawOutline, thawRoad } from '../sim/gravel-thaw'
 import { ruralRoad, ruralTour } from '../sim/rural-tour'
@@ -147,6 +147,11 @@ export function debugNetwork(s: Session, version = 7) {
     street(overtakingRoads.get(s.scenarioId)!)
   } else if (s.world === 'motorway') {
     for (const {x,z,limit} of [motorwayEntrySign(s.mainLimit),motorwayRampSign]) shapes.push({kind:'speed-limit',points:[{x,z}],width:0,limit})
+    const display = motorwayBoardLimit(s)
+    if (display !== null) {
+      const {x,z} = winterMotorway.variableSign
+      shapes.push({kind:'speed-limit',points:[{x,z}],width:0,limit:display})
+    }
     for (const b of [...carriageway,opposingRoad]) shape('road',[{x:b.leftS,z:b.south},{x:b.rightS,z:b.south},{x:b.rightN,z:b.north},{x:b.leftN,z:b.north}])
   } else if (s.world === 'rural-entry') {
     street(ruralEntryRoad)

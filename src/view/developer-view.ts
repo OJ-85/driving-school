@@ -1,5 +1,6 @@
 import { eventsFor } from '../learning/assessment'
 import type { Recording, Session } from '../sim/replay'
+import { motorwayBoardLimit } from '../content/motorway-road'
 import { debugNetwork, type MapShape, type Point } from './debug-network'
 import { debugTraffic } from './debug-traffic'
 import './developer-view.css'
@@ -43,7 +44,8 @@ export function createDeveloperView(redraw: () => void) {
 
   function draw(s: Session, record: Recording, eventPosition: (tick: number) => Point | undefined) {
     if (panel.hidden || !canvas.clientWidth || !canvas.clientHeight) return
-    const layout = record.scenarioId + '/' + record.version
+    const boardLimit = s.world === 'motorway' ? motorwayBoardLimit(s) : null
+    const layout = record.scenarioId + '/' + record.version + '/' + (boardLimit ?? '')
     if (mapId !== layout) {
       mapId = layout
       shapes = debugNetwork(s,record.version)

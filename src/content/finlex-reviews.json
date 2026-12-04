@@ -53,6 +53,7 @@
       "version": "20261079",
       "signGroups": {"F": ["liite3.6"], "H": ["liite3.8"], "I": ["liite3.9"]},
       "rules": {
+        "motorway.speed": ["8", "C32"],
         "junction-rules.redLight": ["74", "liite2-1"],
         "junction-rules.amberLight": ["74", "liite2-3"],
         "junction-rules.priorityEnd": ["24", "B2"],

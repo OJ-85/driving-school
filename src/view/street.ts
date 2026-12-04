@@ -18,7 +18,7 @@ import { roadworks, closedLane, controllerX } from '../sim/roadworks'
 import { railway, trainBody } from '../sim/railway'
 import { thawOutline, thawRoad } from '../sim/gravel-thaw'
 import { ruralTour, ruralRoad, ruralTraffic } from '../sim/rural-tour'
-import { carriageway, motorway, motorwayEntrySign, motorwayRampSign, opposingRoad, rampShift } from '../content/motorway-road'
+import { carriageway, motorway, motorwayEntrySign, motorwayRampSign, motorwayBoardLimit, winterMotorway, opposingRoad, rampShift } from '../content/motorway-road'
 import { destinationBoard } from './destination-board'
 import { signedRoadFor, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, twoLaneRoundabout, turnRoads } from '../content/road-scenarios'
 import type { RoadStrip } from '../content/road-network'
@@ -653,7 +653,9 @@ function addRuralRoadside(scenery:T.Group,halfWidth:number,clearRight?:{fromX:nu
 function motorwayGround() {
   const scenery = new T.Group(), {map} = motorway, w = map.laneWidth
   const length = map.southZ-map.northZ, mid = (map.southZ+map.northZ)/2
-  box(scenery,0x93a269,0,-0.3,mid,500,0.5,length+180)
+  const summerVerge = new T.Group(), winterVerge = new T.Group()
+  box(summerVerge,0x93a269,0,-0.3,mid,500,0.5,length+180)
+  box(winterVerge,0xd1e0e5,0,-0.3,mid,500,0.5,length+180)
   function stripe(x:number,z:number,endX:number,endZ:number) {
     box(scenery,0xf5f2df,(x+endX)/2,0.017,(z+endZ)/2,0.15,0.018,Math.hypot(endX-x,endZ-z)).rotation.y=-Math.atan2(endX-x,z-endZ)
   }
@@ -683,7 +685,8 @@ function motorwayGround() {
     box(scenery,0x727d7b,divider,0.34,z,0.14,0.66,0.16)
     if((z-map.northZ-8)%36===0) {
       tree(scenery,19+rampShift(z)+3*Math.sin(z),z,1.3,true)
-      tree(scenery,-25-5*Math.cos(z),z,1.1,false)
+      tree(summerVerge,-25-5*Math.cos(z),z,1.1,false)
+      tree(winterVerge,-25-5*Math.cos(z),z,1.1,true)
     }
   }
   const boards=[{x:8,z:map.exitBoardZ},{x:13,z:map.splitZ+30}]
@@ -699,7 +702,21 @@ function motorwayGround() {
     ground.add(group)
     mainSigns.set(limit,group)
   }
-  return {ground,mainSigns}
+  const summerGround = batchWorld(summerVerge), winterGround = batchWorld(winterVerge)
+  ground.add(summerGround,winterGround)
+  const {variableSign} = winterMotorway
+  const board = new T.Group()
+  box(board,0x849294,0,1.7,0,0.12,3.4,0.12)
+  box(board,0x222829,0,3.3,0,1.78,1.78,0.18)
+  const faces = [winterMotorway.limit,variableSign.limit].map(limit => {
+    const face = speedFace(limit,1.58)
+    face.position.set(0,3.3,0.10)
+    board.add(face)
+    return {limit,face}
+  })
+  board.position.set(variableSign.x,0,variableSign.z)
+  ground.add(board)
+  return {ground,mainSigns,summerGround,winterGround,board,faces}
 }
 
 function overtakingGround(id:string) {
@@ -1608,6 +1625,11 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       state.oncoming.forEach((car,i)=>showCar(i+1,-overtaking.spawn.x,car.z,Math.PI))
     } else if (state.world === 'motorway') {
       if (!motorwayScene) {motorwayScene=motorwayGround();scene.add(motorwayScene.ground)}
+      const boardLimit = motorwayBoardLimit(state)
+      motorwayScene.winterGround.visible = state.scenarioId === winterMotorway.id
+      motorwayScene.summerGround.visible = !motorwayScene.winterGround.visible
+      motorwayScene.board.visible = boardLimit !== null
+      for (const {limit,face} of motorwayScene.faces) face.visible = limit === boardLimit
       for (const [limit,sign] of motorwayScene.mainSigns) sign.visible = limit === state.mainLimit
       state.traffic.forEach((car,i)=>showCar(i,car.x,car.z,car.direction===1 ? Math.PI : 0))
     } else if (state.world === 'rural-entry') {

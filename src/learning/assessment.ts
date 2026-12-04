@@ -131,7 +131,9 @@ export function eventsFor(s: Session): RatedEvent[] {
       practicePack: e.rule === 'edge' || e.rule === 'lane' ? 'handling' : 'route',
     }))
     case 'overtaking': return s.events.map(e => rated(e.tick,overtaking.rules[e.rule]))
-    case 'motorway': return s.events.map(e => rated(e.tick,motorway.rules[e.rule]))
+    case 'motorway': return s.events.map(e => rated(e.tick,{
+      ...motorway.rules[e.rule],lawCheckedOn:ruleReviewDates.get('motorway.'+e.rule),
+    }))
     case 'rural-entry': return s.events.map(e => rated(e.tick,ruralEntry.rules[e.rule]))
     case 'parking': return s.events.map(e => rated(e.tick,parking.rules[e.rule]))
     case 'shared-street': return s.events.map(e => sharedStreetEvent(s,e))

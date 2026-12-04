@@ -38,6 +38,7 @@ async root => {
         window.advanceFrame()
         let signAt=null, peak=0
         const limits=new Set()
+        let previewedReduction=false
         for(let t=0;t<4000 && get('review').hidden;t++) {
           const cue=get('description').textContent, speed=Number(get('speed').textContent)
           peak=Math.max(peak,speed)
@@ -50,15 +51,19 @@ async root => {
           hold('KeyE',takeExit && signAt!==null && t===signAt+185)
           hold('KeyX',takeExit && signAt!==null && t===signAt+205)
           const ramp=cue.includes('Hidasta Koivulan rampille')
-          hold('ArrowUp',t>300 && speed<(ramp?56:cruiseKmh))
-          hold('ArrowDown',ramp && speed>57)
+          const limit=Number(get('speed-limit').textContent)
+          const lowerAhead=cue.includes('Vaihtuva merkki näyttää 80')
+          if(lowerAhead && limit===100) previewedReduction=true
+          const reduced=lowerAhead || limit===80
+          hold('ArrowUp',t>300 && speed<(ramp?56:reduced?76:cruiseKmh))
+          hold('ArrowDown',ramp ? speed>57 : reduced && speed>77)
           hold('KeyA',cue.startsWith('Ohjaa vasemmalle'))
           hold('KeyD',cue.startsWith('Ohjaa oikealle'))
           window.advanceFrame()
         }
         for(const code of held) hold(code,false)
         if(get('review').hidden) throw Error('Motorway drive did not finish: '+get('description').textContent)
-        return {title:get('feedback-title').textContent,peak,limits:[...limits]}
+        return {title:get('feedback-title').textContent,peak,limits:[...limits],previewedReduction}
       },{takeExit,cruiseKmh})
     }
     const clean=await drive(true)
@@ -86,6 +91,12 @@ async root => {
     },end)
     if(await limitAt(false)!=='120' || await limitAt(true)!=='60') throw Error('Wrong limit in summer replay')
     await click('primary')
+    await picker.selectOption('rantavayla-talvi')
+    const winter=await drive(true,93)
+    if(winter.title!==clean.title || winter.limits.join()!=='100,80,60' || !winter.previewedReduction) throw Error(JSON.stringify(winter))
+    await click('review')
+    if(await limitAt(false)!=='100' || await limitAt(true)!=='60' || !(await page.locator('#conditions').innerText()).includes('Talvi')) throw Error('Wrong winter replay')
+    await click('primary')
     await picker.selectOption('rantavayla-koivula')
     const missed=await drive(false)
     if(missed.title!=='Koivulan liittymä jäi väliin') throw Error('Wrong missed exit result: '+missed)
@@ -93,6 +104,6 @@ async root => {
     await page.getByRole('button',{name:/Koivulan liittymä jäi väliin/}).first().evaluate(node=>node.click())
     const tick=Number(await page.locator('#timeline').inputValue())
     if(tick<=0) throw Error('Missing exit marker')
-    return {lesson:16,saved:true,clean,summer,missed,missedExitTick:tick}
+    return {lesson:16,saved:true,clean,summer,winter,missed,missedExitTick:tick}
   } finally {await context.close()}
 }
