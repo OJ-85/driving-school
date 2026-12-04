@@ -30,8 +30,10 @@ export function createSignPractice(dialog: HTMLDialogElement, group: HTMLSelectE
     form.hidden = false
     feedback.hidden = next.hidden = repeat.hidden = again.hidden = true
     el('sign-counter').textContent = 'Merkki ' + (index+1) + '/' + questions.length
-    heading.textContent = 'Mitä liikennemerkki tarkoittaa?'
+    const guide = question.id.startsWith('F')
+    heading.textContent = guide ? 'Mitä tämä opastusmerkki kertoo?' : 'Mitä liikennemerkki tarkoittaa?'
     const image = new Image(144,144)
+    if (guide && parseInt(question.id.slice(1),10) <= 27) image.className = 'guide-board'
     image.alt = signCards[question.id].alt
     image.src = signUrl(question.id)
     picture.replaceChildren(image)

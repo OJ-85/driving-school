@@ -44,6 +44,15 @@ describe('traffic sign recognition',() => {
       expect(new Set(q.choices.map(answerLabel)).size).toBe(4)
     }
   })
+  it('covers all 57 guide-sign entries and their illustrated variants in the reviewed annex',()=>{
+    const guides = signIds.filter(id=>id.startsWith('F'))
+    expect(guides).toHaveLength(84)
+    expect([...new Set(guides.map(id=>id.split('.')[0]))]).toEqual(Array.from({length:57},(_,i)=>'F'+(i+1)))
+    for (const id of guides) expect(signReference(id)).toContain('liite 3.6, '+id+' · Lakiviite tarkistettu')
+    const transfers = guides.filter(id=>id.startsWith('F18.'))
+    expect(new Set(transfers.map(answerLabel)).size).toBe(5)
+    expect(answerLabel('F54.1')).toBe(answerLabel('F54.2'))
+  })
   it('covers the current supplementary plates and distinguishes appearance from legal meaning',()=>{
     const plates=signIds.filter(id=>id.startsWith('H'))
     expect(plates).toHaveLength(47)

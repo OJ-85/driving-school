@@ -7,21 +7,25 @@ async root => {
     page.on('pageerror',e => errors.push(e.message))
     await page.goto(root.url())
     const button = name => page.getByRole('button',{name,exact:true})
-    const plateIds = new Map()
+    const signIds = new Map()
     const open = async () => {
       await button('Liikennemerkit').click()
-      await page.getByLabel('Merkkiryhmä').selectOption('H')
+      await selectGroup('H',47)
+    }
+    const selectGroup = async (group,count) => {
+      await page.getByLabel('Merkkiryhmä').selectOption(group)
       const entries = await page.locator('#sign-library li').evaluateAll(rows =>
         rows.map(row=>[row.querySelector('img').src,row.querySelector('span').textContent]))
-      for (const [src,id] of entries) plateIds.set(src,id)
-      if (plateIds.size!==47) throw Error('Incomplete supplementary plate group')
+      signIds.clear()
+      for (const [src,id] of entries) signIds.set(src,id)
+      if (signIds.size!==count) throw Error('Incomplete sign group '+group)
     }
     const start = () => button('Harjoittele merkkejä').click()
     const submit = button('Tarkista vastaus')
     const picture = page.locator('#sign-picture img')
-    async function answer(correct) {
+    async function answer(correct,annex="liite 3.8, H") {
       const description = await picture.getAttribute('alt')
-      const id = plateIds.get(await picture.evaluate(img=>img.src))
+      const id = signIds.get(await picture.evaluate(img=>img.src))
       const expected = await page.locator('#sign-answers input').evaluateAll((inputs,id) =>
         inputs.find(input=>input.value===id)?.labels[0].textContent,id)
       if (!id || !expected) throw Error('No matching answer for plate '+id)
@@ -34,7 +38,7 @@ async root => {
       }
       await submit.click()
       if (!(await page.locator('#sign-verdict').innerText()).includes(expected)) throw Error('Feedback has wrong meaning')
-      if (!(await page.locator('#sign-source').innerText()).includes('liite 3.8, H') ||
+      if (!(await page.locator('#sign-source').innerText()).includes(annex) ||
           !(await page.locator('#sign-source').getAttribute('href')).includes('finlex.fi')) throw Error('Missing source')
       if (!await choices.first().isDisabled() || !(await page.locator('#sign-explanation').innerText())) throw Error('Mutable or incomplete feedback')
       return description
@@ -62,6 +66,12 @@ async root => {
     await page.reload()
     await open()
     await page.locator('#sign-mastery').filter({hasText:'8/47'}).waitFor()
+    await selectGroup('F',84)
+    await start()
+    await page.getByRole('heading',{name:'Mitä tämä opastusmerkki kertoo?'}).waitFor()
+    await answer(true,'liite 3.6, F')
+    await button('Palaa merkkiluetteloon').click()
+    await page.locator('#sign-mastery').filter({hasText:'1/84'}).waitFor()
     await page.getByLabel('Merkkiryhmä').selectOption('')
     await start()
     if (await page.locator('#sign-counter').innerText() !== 'Merkki 1/8') throw Error('Full round length')
