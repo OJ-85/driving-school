@@ -19,6 +19,7 @@ import { manualPictures } from './theory-manual-pictures'
 import { ruralDrivingPictures } from './theory-rural-driving-pictures'
 import { ruralJunctionQuestions } from './theory-rural-junctions'
 import { ruralQuestions } from './theory-rural'
+import { inspectionPictures } from './theory-inspection-pictures'
 import { inspectionQuestions } from './theory-inspection'
 import { publicTransportQuestions } from './theory-public-transport'
 import { parkingQuestions } from './theory-parking'
@@ -32,7 +33,7 @@ import { sideObservationPictures } from './theory-side-observations'
 import { motorwayPictures } from './theory-motorway-pictures'
 import { sharedStreetPictures } from './theory-shared-streets'
 import { seasonalRoadQuestions } from './theory-seasonal-roads'
-import { lawReviewLabel, questionReviewDates, sectionLabel, trafficActEditions } from './law-reviews'
+import { lawReviewLabel, questionReviewDates, sectionLabel, trafficActEditions, vehicleActEditions } from './law-reviews'
 import type { LessonLanguage } from './lesson-translations'
 import { lanePictures } from './theory-lane-pictures'
 import { roadPictures } from './theory-pictures'
@@ -63,7 +64,7 @@ interface Scene {
 export type TheoryQuestion = BaseQuestion & (
   {kind:'text', choices: readonly string[], driveId:string, driveGoal:string,
     translations?:Partial<Record<Exclude<LessonLanguage,'fi'>, {prompt:string, choices:readonly string[], explanation:string, driveGoal:string}>>} |
-  {kind:'picture', scene:{scenarioId:string, description:string, assists?:AssistSettings, entryKmh?:EntrySpeed}, comparison?:{
+  {kind:'picture', scene:{scenarioId:string, description:string, assists?:AssistSettings, entryKmh?:EntrySpeed, inspectionSeed?:number}, comparison?:{
     primaryLabel:string, referenceLabel:string, reference:{id:string, description:string}
   }, translations?:Partial<Record<Exclude<LessonLanguage,'fi'>, PictureTranslation>>} |
   {kind:'risk', scene:Scene, choices: readonly string[],
@@ -99,7 +100,7 @@ export function localizedTheoryQuestion(question:TheoryQuestion, language:Lesson
 }
 
 export function theoryCitation(question: TheoryQuestion, language:LessonLanguage = 'fi'): TheorySource {
-  const law = question.law ?? trafficActEditions[language]
+  const law = question.law?.url === vehicleActEditions.fi.url ? vehicleActEditions[language] : question.law ?? trafficActEditions[language]
   const checked = questionReviewDates.get(question.id)
   return {title:law.title + ', ' + sectionLabel(question.section,language) + (checked ? ' · '+lawReviewLabel(checked,language) : ''), url:law.url}
 }
@@ -129,6 +130,7 @@ export const theoryBank: TheoryQuestion[] = [
   ...parkingQuestions,
   ...publicTransportQuestions,
   ...inspectionQuestions,
+  ...inspectionPictures,
   {id:'jarvitie-kiertotie',kind:'text',prompt:'Olet matkalla Koskelaan. Tuttua reittiä sulkee työmaa. Keltaisessa opasteessa lukee mustalla Koskela ja nuoli osoittaa oikealle. Miten jatkat?',
     driveId:'koivula-detour-koskela',driveGoal:'Etsi Koskelan opaste jokaisessa liittymässä ja palaa Järvitielle sillan jälkeen.',
     choices:['Jään odottamaan, kunnes tavallinen reitti avataan.','Seuraan Koskelan tilapäistä opastusta ja näytän suuntamerkin ennen käännöstä.','Ohitan aidan, jos työmaalla ei näy työntekijöitä.'],correct:1,

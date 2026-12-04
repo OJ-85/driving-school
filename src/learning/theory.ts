@@ -14,6 +14,7 @@ export interface TheoryDrive {
   goal:string
   assists?:AssistSettings
   entryKmh?:EntrySpeed
+  inspectionSeed?:number
 }
 
 const pictureDriveGoal = {
@@ -24,6 +25,12 @@ const pictureDriveGoal = {
 
 export function recommendedTheoryDrive(q: TheoryQuestion, language:LessonLanguage = 'fi'):TheoryDrive {
   if (q.kind === 'text') return {id:q.driveId,goal:q.driveGoal}
+  if (q.kind === 'picture' && q.scene.inspectionSeed !== undefined) {
+    const goal = {fi:'Tee kuvan kuntotarkastus ja päätä, vaatiiko havainto korjausta ennen ajoa.',
+      sv:'Gör kontrollen på bilden och avgör om något måste åtgärdas före körning.',
+      en:'Inspect the component shown and decide whether it needs attention before driving.'}
+    return {id:q.scene.scenarioId, inspectionSeed:q.scene.inspectionSeed, goal:goal[language]}
+  }
   if (q.kind === 'picture') return {id:q.scene.scenarioId,assists:q.scene.assists,entryKmh:q.scene.entryKmh,goal:pictureDriveGoal[language]}
   const clip = hazardClips.find(entry => entry.id === q.scene.clip)
   if (!clip) throw Error('Teoriakysymyksen ajo puuttuu: ' + q.id)

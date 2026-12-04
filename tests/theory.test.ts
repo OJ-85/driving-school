@@ -2,6 +2,8 @@ import { describe,expect,it } from 'vitest'
 import { localizedTheoryQuestion, theoryBank, theoryCitation } from '../src/content/theory'
 import { signalQuestions } from '../src/content/theory-signals'
 import { scooterPictures } from '../src/content/theory-scooter-pictures'
+import { inspectionPictures } from '../src/content/theory-inspection-pictures'
+import { assignedChecks } from '../src/sim/technical-inspection'
 import { theoryPictureUrl } from '../src/content/theory-pictures'
 import reviewRegister from '../src/content/finlex-reviews.json'
 import { stoppingDistances, stoppingDistanceSource } from '../src/content/braking-surfaces'
@@ -100,6 +102,38 @@ describe('mixed theory practice',() => {
         for (const [i,choice] of question.choices.entries()) expect(choice).not.toBe(original.choices[i])
       }
     }
+  })
+  it('opens the pictured component and condition first in a recommended inspection',()=>{
+    expect(inspectionPictures).toHaveLength(8)
+    const conditions=new Set<string>()
+    for(const original of inspectionPictures){
+      for(const locale of ['fi','sv','en'] as const){
+        const {question,language}=localizedTheoryQuestion(original,locale)
+        expect(language).toBe(locale)
+        expect(question.correct).toBe(original.correct)
+        expect(theoryBank).toContain(original)
+        if(question.kind!=='picture') throw Error(original.id)
+        const drive=recommendedTheoryDrive(question,locale)
+        expect(drive.id).toBe('course-technical-inspection')
+        expect(drive.inspectionSeed).toBeDefined()
+        const [first]=assignedChecks(drive.inspectionSeed!,true)
+        const topic=['tyres','lights','coolant','oil'][first.topic]
+        expect(original.id).toBe('kuva-inspection-'+topic+'-'+(first.fault?'fault':'sound'))
+        conditions.add(original.id)
+        const picture=theoryPictureUrl(question.id,locale)
+        expect(picture).toBeTruthy()
+        if(locale!=='fi'){
+          expect(question.prompt).not.toBe(original.prompt)
+          expect(question.scene.description).not.toBe(original.scene.description)
+          expect(question.explanation).not.toBe(original.explanation)
+          expect(picture!==theoryPictureUrl(question.id)).toBe(first.topic===0 || first.topic===3)
+        }
+        const citation=theoryCitation(question,locale)
+        expect(citation.url).toContain(locale==='sv'?'/sv/lagstiftning/2021/82':'/fi/lainsaadanto/2021/82')
+        expect(citation.title).toContain(locale==='en'?'section 12':'12 §')
+      }
+    }
+    expect(conditions.size).toBe(8)
   })
   it('keeps scooter image pairs, citations and answer keys together in each language',() => {
     expect(scooterPictures).toHaveLength(11)
