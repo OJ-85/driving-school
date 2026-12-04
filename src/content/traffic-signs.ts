@@ -5,6 +5,7 @@ export const signNames = names
 export const signGroups = {
   A:'Varoitusmerkit', B:'Etuajo-oikeus- ja väistämismerkit', C:'Kielto- ja rajoitusmerkit',
   D:'Määräysmerkit', E:'Sääntömerkit', F:'Opastusmerkit', G:'Palvelukohteiden opastusmerkit', H:'Lisäkilvet',
+  I:'Muut liikenteenohjaukseen tarkoitetut merkit',
 } as const
 const files = import.meta.glob<string>('../art/signs/*.{svg,webp}', {eager:true,import:'default',query:'?url'})
 export function signUrl(id: SignId) {

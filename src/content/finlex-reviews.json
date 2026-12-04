@@ -1,6 +1,7 @@
 {
   "provisions": {
     "liite3.6": "0ff80b08dcf1fde7b0b2f804dadbe4d882c9e5351c0b4dbf5db139e3661c78c1",
+    "liite3.9": "b92ab0c1a9230786ee3ae063be601342f5ee1b6807f65f9f7d5447fe4e59546c",
     "liite3.8": "2cc39f80ad942fef1523a34cbd054722c1a4535c6919804f145978e49afbe885",
     "41": "7c6ba3f59aeba214cdde5154d6cc54c74bef1433505951f08209b46fc02412fd",
     "35": "370f6bb75b11677b534c4b62ccf7a4423c1b7f98e66549a65f4de6b4b8a20788",
@@ -48,7 +49,7 @@
     {
       "checked": "2026-12-04",
       "version": "20261079",
-      "signGroups": {"F": ["liite3.6"], "H": ["liite3.8"]},
+      "signGroups": {"F": ["liite3.6"], "H": ["liite3.8"], "I": ["liite3.9"]},
       "rules": {
         "junction-rules.redLight": ["74", "liite2-1"],
         "junction-rules.amberLight": ["74", "liite2-3"],
