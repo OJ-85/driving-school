@@ -10,6 +10,7 @@ import { parkingQuestions } from '../src/content/theory-parking'
 import { inspectionQuestions } from '../src/content/theory-inspection'
 import { ruralQuestions } from '../src/content/theory-rural'
 import { urbanLaneQuestions } from '../src/content/theory-urban-lanes'
+import { conditionsQuestions } from '../src/content/theory-conditions'
 import { obstructedJunctionPictures } from '../src/content/theory-obstructed-junctions'
 import { scooterPictures } from '../src/content/theory-scooter-pictures'
 import { inspectionPictures } from '../src/content/theory-inspection-pictures'
@@ -48,7 +49,7 @@ describe('mixed theory practice',() => {
           const signals=q.section.match(/liite 2, koh(?:ta|dat) (\d+(?: ja \d+)*)/i)?.[1].match(/\d+/g) ?? []
           const signs=q.section.match(/\b[A-Z]\d+(?:\.\d+)?\b/g) ?? []
           expect(refs).toEqual([...sections,...signals.map(n=>'liite2-'+n),...signs])
-          refs.forEach(key=>tracked.add(key))
+          for (const key of refs) tracked.add(key)
         }
       }
       expect([...tracked].sort()).toEqual(Object.keys(register.provisions).sort())
@@ -95,6 +96,7 @@ describe('mixed theory practice',() => {
     ['pre-drive and vehicle inspections',inspectionQuestions,26],
     ['rural roads, motorways and driver attention',ruralQuestions,53],
     ['urban lanes, merging and narrow streets',urbanLaneQuestions,24],
+    ['braking, grip, visibility and lighting',conditionsQuestions,40],
   ] as const)('preserves answers, citations and practice for %s in each language',(_topic,questions,count) => {
     expect(questions).toHaveLength(count)
     for (const q of questions) {
@@ -272,15 +274,15 @@ describe('mixed theory practice',() => {
     expect(citation('lahto-lainattu')).toEqual({title:'Ajoneuvolaki 82/2021, 12 § · Lakiviite tarkistettu 4.12.2026',url:'https://www.finlex.fi/fi/lainsaadanto/2021/82'})
     expect(citation('lahto-vyo')).toEqual({title:'Tieliikennelaki 729/2018, 90 § · Lakiviite tarkistettu 4.12.2026',url:'https://www.finlex.fi/fi/lainsaadanto/2018/729'})
   })
-  it('agrees with the braking exercise on the quoted reaction, snow and wet distances',() => {
+  it.each(['fi','sv','en'] as const)('agrees with the braking exercise on reaction, snow and wet distances in %s',(language) => {
     const at50 = stoppingDistances(50)
     const snow = at50.find(row => row.label === 'Lumi')!, wet = at50.find(row => row.label === 'Märkä asfaltti')!
-    const card = (id: string) => theoryBank.find(q => q.id === id)!
+    const card = (id: string) => localizedTheoryQuestion(conditionsQuestions.find(q => q.id === id)!,language).question
     const reaction = card('reaktio-50'), total = card('pysahdys-lumi-50'), visibility = card('pysahdys-nakema-malli')
-    expect(answers(reaction)[reaction.correct]).toBe('Noin '+Math.round(snow.reaction)+' metriä.')
+    expect(answers(reaction)[reaction.correct]).toMatch(new RegExp(`\\b${Math.round(snow.reaction)}\\b`))
     expect(total.prompt).toContain(Math.round(snow.braking)+' m')
-    expect(answers(total)[total.correct]).toBe('Noin '+Math.round(snow.total)+' metriä.')
-    expect(visibility.prompt).toContain(Math.round(wet.total)+' m pysähtymismatkan')
+    expect(answers(total)[total.correct]).toMatch(new RegExp(`\\b${Math.round(snow.total)}\\b`))
+    expect(visibility.prompt).toContain(Math.round(wet.total)+' m')
     for (const q of [reaction,total,visibility]) expect(q.reading).toEqual(stoppingDistanceSource)
   })
   it('links every question to a selectable drive and every visual question to its original road',() => {

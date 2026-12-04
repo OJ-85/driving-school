@@ -18,6 +18,8 @@ export const vehicleActEditions = {
 const sections: Record<string, {sv:string, en:string}> = {
   '20 ja 30 § sekä liite 4.1, K3': {sv:'20 och 30 § samt bilaga 4.1, K3', en:'sections 20 and 30 and Annex 4.1, K3'},
   '4 ja 20 §': {sv:'4 och 20 §', en:'sections 4 and 20'},
+  '4 ja 27 §': {sv:'4 och 27 §', en:'sections 4 and 27'},
+  '4 ja 29 §': {sv:'4 och 29 §', en:'sections 4 and 29'},
   '12 §': {sv:'12 §', en:'section 12'},
   '17 §': {sv:'17 §', en:'section 17'},
   '4 ja 10 §': {sv:'4 och 10 §', en:'sections 4 and 10'},
