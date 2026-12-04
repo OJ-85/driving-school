@@ -56,6 +56,9 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 :is(#sign-answers,#theory-answers,#te-answers) label:has(:checked){outline:2px solid #315f48;outline-offset:-2px}
 :is(#sign-answers,#theory-answers,#te-answers) label.correct{background:#dcebdd}
 #sign-submit{grid-column:2}
+#sign-answer-form:has(.guide-board){grid-template-columns:minmax(0,1fr)}
+#sign-answer-form:has(.guide-board) #sign-submit{grid-column:1}
+#sign-picture img.guide-board{width:auto;height:auto;max-width:96%;max-height:12rem;margin:.5rem 0}
 #sign-feedback{border-top:1px solid #b9c9bc;margin-top:1rem;padding-top:1rem}
 #sign-verdict{margin:0;font-size:1.05rem}
 #sign-library #sign-explanation{font-size:1rem;color:#253b30}
