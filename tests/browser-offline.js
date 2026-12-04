@@ -4,15 +4,24 @@ async root => {
   try {
     let page = await context.newPage()
     const base = await root.evaluate(() => new URL('.', location.href).href)
-    const openSettings = async () => {
-      await page.getByRole('button', { name: 'Asetukset', exact: true }).click()
+    const language = await root.evaluate(() => new URL(location.href).searchParams.get('language') || 'fi')
+    const labels = {
+      fi: {settings:'Asetukset', absent:'Ladattavaa noin', failed:'ei voitu vahvistaa', ready:'Peli on valmis', older:'aiempi offline-versio', saved:'Peli ladattu'},
+      sv: {settings:'Inställningar', absent:'att ladda ner', failed:'kunde inte bekräftas', ready:'Spelet är klart', older:'äldre offlineversion', saved:'Spelet har laddats ner'},
+      en: {settings:'Settings', absent:'MB to download', failed:'could not be verified', ready:'ready to play offline', older:'older offline version', saved:'Game downloaded'},
+    }
+    const copy = labels[language]
+    const openSettings = async (name = copy.settings) => {
+      await page.getByRole('button', { name, exact: true }).click()
       await page.locator('#offline-panel summary').click()
     }
     await page.goto(base)
     await page.waitForFunction(() => !!navigator.serviceWorker.controller)
-    await openSettings()
+    await openSettings('Asetukset')
     const status = page.locator('#offline-status')
     await status.filter({ hasText: 'Ladattavaa noin' }).waitFor()
+    await page.locator('#settings-language').selectOption(language)
+    await status.filter({ hasText: copy.absent }).waitFor()
     // The CLI host uses a disposable persistent profile to exercise installability.
     const cdp = await root.context().newCDPSession(root)
     const manifest = await cdp.send('Page.getAppManifest')
@@ -21,12 +30,25 @@ async root => {
     if (eligibility.installabilityErrors.length) throw Error(JSON.stringify(eligibility.installabilityErrors))
     // Reject one file in the release and confirm that the pack never claims readiness.
     const marker = '**/offline-version.json'
-    await context.route(marker, route => route.fulfill({ contentType: 'application/json', body: '"different release"' }))
-    await page.locator('#offline-save').click()
-    await status.filter({ hasText: 'ei voitu vahvistaa' }).waitFor()
+    let releaseResponse
+    const responseGate = new Promise(resolve => { releaseResponse = resolve })
+    await context.route(marker, async route => {
+      await responseGate
+      await route.fulfill({ contentType: 'application/json', body: '"different release"' })
+    })
+    const alternate = language === 'en' ? 'sv' : 'en'
+    const saving = {fi:'Pidä sivu auki', sv:'Låt sidan vara öppen', en:'Keep this page open'}
+    try {
+      await page.locator('#offline-save').click()
+      await page.locator('#settings-language').selectOption(alternate)
+      await status.filter({hasText:saving[alternate]}).waitFor()
+      if (!await page.locator('#offline-save').isDisabled()) throw Error('Language change re-enabled an active download')
+      await page.locator('#settings-language').selectOption(language)
+    } finally { releaseResponse() }
+    await status.filter({ hasText: copy.failed }).waitFor()
     await context.unroute(marker)
     await page.locator('#offline-save').click()
-    await status.filter({ hasText: 'Peli on valmis' }).waitFor()
+    await status.filter({ hasText: copy.ready }).waitFor({timeout:180000})
     const count = await page.evaluate(async () => {
       const build = JSON.parse((await (await fetch('game-cache.js')).text()).split('\n')[0].replace('const build = ', ''))
       const cache = await caches.open('ajovuoro-offline:' + new URL('.', location.href).href)
@@ -42,10 +64,10 @@ async root => {
     })
     await page.locator('#offline-panel summary').click()
     await page.locator('#offline-panel summary').click()
-    await status.filter({ hasText: 'aiempi offline-versio' }).waitFor()
+    await status.filter({ hasText: copy.older }).waitFor()
     await context.route(marker, route => route.abort())
     await page.locator('#offline-save').click()
-    await status.filter({ hasText: 'ei voitu vahvistaa' }).waitFor()
+    await status.filter({ hasText: copy.failed }).waitFor()
     const previous = await page.evaluate(async () => {
       const cache = await caches.open('ajovuoro-offline:' + new URL('.', location.href).href)
       return (await (await cache.match('offline-version.json')).json()) === 'previous' && !!await cache.match('index.html')
@@ -53,7 +75,7 @@ async root => {
     if (!previous) throw Error('Failed update replaced existing offline release')
     await context.unroute(marker)
     await page.locator('#offline-save').click()
-    await status.filter({ hasText: 'Peli on valmis' }).waitFor()
+    await status.filter({ hasText: copy.ready }).waitFor({timeout:180000})
     await page.close()
     await context.setOffline(true)
     page = await context.newPage()
@@ -78,7 +100,8 @@ async root => {
     if (!picture) throw Error('No offline theory picture')
     await page.reload()
     await openSettings()
-    await page.locator('#offline-status').filter({ hasText: 'Peli on valmis' }).waitFor()
+    await page.locator('#offline-status').filter({ hasText: copy.ready }).waitFor()
+    if (!await page.getByRole('button', {name:copy.saved}).isDisabled()) throw Error('Ready download remained enabled')
     await page.goto(base + 'opettaja.html')
     await page.locator('#report-status').filter({ hasText: 'Pyydä oppilaalta uusi linkki' }).waitFor()
     const fragment = await page.evaluate(() => btoa(JSON.stringify({version:1,created:123,drives:1,grades:[[5],[],[],[]],observations:[]})).replaceAll('+','-').replaceAll('/','_').replace(/=+$/, ''))

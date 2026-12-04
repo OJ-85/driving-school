@@ -1,3 +1,5 @@
+import { localSettingsText } from '../content/local-settings-text'
+import type { LessonLanguage } from '../content/lesson-translations'
 import { theoryExamKey } from '../learning/theory-exam'
 import { preferenceKeys } from '../controls/storage-keys'
 import { clearProgress, exportProgress } from '../learning/progress'
@@ -13,11 +15,31 @@ function exportPreferences() {
   return values
 }
 
-export function setupDataControls() {
+type Notice = 'exported' | 'exportFailed' | 'eraseFailed' | 'erased' | 'partial'
+
+export function setupDataControls(language: () => LessonLanguage) {
+  const panel = document.getElementById('data-panel') as HTMLDetailsElement
   const download = document.getElementById('export-data') as HTMLButtonElement
   const erase = document.getElementById('erase-data') as HTMLButtonElement
   const status = document.getElementById('data-status')!
   const receipt = 'ajovuoro.data-removal-notice'
+  let notice: Notice | undefined
+  function render() {
+    const locale = language()
+    const copy = localSettingsText[locale]
+    panel.lang = locale
+    panel.querySelector('summary')!.textContent = copy.data
+    document.getElementById('data-stored')!.textContent = copy.stored
+    document.getElementById('data-sharing')!.textContent = copy.sharing
+    download.textContent = copy.download
+    erase.textContent = copy.erase
+    status.lang = locale
+    status.textContent = notice ? copy[notice] : ''
+  }
+  function show(next: Notice) {
+    notice = next
+    render()
+  }
   let reset: BroadcastChannel | undefined
   try { reset = new BroadcastChannel('ajovuoro.data-cleared') } catch { /* Single-tab storage environment. */ }
   try {
@@ -26,10 +48,19 @@ export function setupDataControls() {
       sessionStorage.removeItem(receipt)
       queueMicrotask(() => {
         document.getElementById('open-settings')!.click()
-        const panel = document.getElementById('data-panel') as HTMLDetailsElement
         panel.open = true
         panel.querySelector('summary')!.focus()
-        status.textContent = message
+        // Older versions also stored a plain Finnish receipt in this tab.
+        for (const locale of ['fi', 'sv', 'en'] as const) {
+          const outcome = (['erased', 'partial'] as const).find(key =>
+            message === locale + '.' + key || (locale === 'fi' && message === localSettingsText.fi[key]))
+          if (outcome) {
+            notice = outcome
+            status.lang = locale
+            status.textContent = localSettingsText[locale][outcome]
+            break
+          }
+        }
       })
     }
   } catch { /* The controls also work with session storage disabled. */ }
@@ -52,29 +83,32 @@ export function setupDataControls() {
       link.download = 'ajovuoro-omat-tiedot-' + file.exportedAt.slice(0, 10) + '.json'
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 30000)
-      status.textContent = 'Tiedosto on valmis ladattavaksi.'
-    } catch { status.textContent = 'Kaikkia tietoja ei voitu lukea. Tarkista selaimen tallennusoikeus ja yritä uudelleen.' }
+      show('exported')
+    } catch { show('exportFailed') }
     finally { busy(false) }
   })
 
   erase.addEventListener('click', async () => {
-    if (!window.confirm('Poistetaanko tältä selainprofiililta Ajovuoron kaikki suoritukset, ajohistoria, uusinnat, teoriatiedot ja asetukset? Poisto on pysyvä. Avoimet Ajovuoro-välilehdet palaavat aloitukseen.')) return
+    const locale = language()
+    const copy = localSettingsText[locale]
+    if (!window.confirm(copy.confirm)) return
     busy(true)
     try {
       await clearProgress()
     } catch {
-      status.textContent = 'Edistymistietojen poisto epäonnistui. Sulje muut Ajovuoro-välilehdet ja yritä uudelleen.'
+      show('eraseFailed')
       busy(false)
       return
     }
-    let message = 'Ajovuoron tiedot poistettiin tästä selainprofiilista.'
+    let outcome: 'erased' | 'partial' = 'erased'
     try {
       for (const key of Object.values(preferenceKeys)) localStorage.removeItem(key)
-    } catch { message = 'Edistyminen poistettiin. Asetusten poisto jäi kesken. Tarkista selaimen tallennusoikeus ja yritä uudelleen.' }
+    } catch { outcome = 'partial' }
     clearExamDraft()
     reset?.postMessage('reload')
-    try { sessionStorage.setItem(receipt, message) }
-    catch { window.alert(message) }
+    try { sessionStorage.setItem(receipt, locale + '.' + outcome) }
+    catch { window.alert(copy[outcome]) }
     location.reload()
   })
+  return render
 }

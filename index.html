@@ -491,6 +491,12 @@
     <div class="history-heading"><h2 id="settings-title">Asetukset</h2>
       <form method="dialog"><button class="secondary" type="submit" autofocus>Sulje</button></form>
     </div>
+    <label for="settings-language">Kieli</label>
+    <select id="settings-language">
+      <option value="fi" lang="fi">Suomi</option>
+      <option value="sv" lang="sv">Svenska</option>
+      <option value="en" lang="en">English</option>
+    </select>
     <details name="settings-panel" open>
       <summary>Grafiikka</summary>
       <label for="graphics-quality">Kuvanlaatu</label>
@@ -552,8 +558,8 @@
     </details>
     <details id="data-panel" name="settings-panel">
       <summary>Omat tiedot</summary>
-      <p>Ajovuoro tallentaa tähän selaimeen oppituntien suoritukset ja ohitukset, ajopalautteet, uusinnat, koeajot, teoriakertaukset ja peliasetukset. Samalla selainprofiililla pelaavat näkevät yhteiset tulokset.</p>
-      <p>Voit ladata tiedot omalle laitteellesi JSON-tiedostona. Tiedostosta näkee, miten olet ajanut ja vastannut. Päätät itse, kenelle annat sen.</p>
+      <p id="data-stored">Ajovuoro tallentaa tähän selaimeen oppituntien suoritukset ja ohitukset, ajopalautteet, uusinnat, koeajot, teoriakertaukset ja peliasetukset. Samalla selainprofiililla pelaavat näkevät yhteiset tulokset.</p>
+      <p id="data-sharing">Voit ladata tiedot omalle laitteellesi JSON-tiedostona. Tiedostosta näkee, miten olet ajanut ja vastannut. Päätät itse, kenelle annat sen.</p>
       <button id="export-data" type="button" class="secondary">Lataa omat tiedot</button>
       <button id="erase-data" type="button" class="secondary">Poista omat tiedot…</button>
       <p id="data-status" role="status"></p>

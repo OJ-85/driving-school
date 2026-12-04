@@ -1,3 +1,6 @@
+import { localSettingsText } from '../content/local-settings-text'
+import type { LessonLanguage } from '../content/lesson-translations'
+
 interface PackageReply { state: 'absent' | 'older' | 'ready' | 'failed', bytes?: number }
 
 function askWorker(worker: ServiceWorker, save: boolean): Promise<PackageReply> {
@@ -15,37 +18,49 @@ function askWorker(worker: ServiceWorker, save: boolean): Promise<PackageReply> 
   })
 }
 
-export function createOfflineSettings() {
+export function createOfflineSettings(language: () => LessonLanguage) {
   const panel = document.getElementById('offline-panel') as HTMLDetailsElement
   const button = document.getElementById('offline-save') as HTMLButtonElement
   const status = document.getElementById('offline-status')!
-  let generation = 0, saving = false
+  let generation = 0
+  let phase: PackageReply['state'] | 'idle' | 'unsupported' | 'saving' | 'checking' = 'idle'
+  let bytes = 0
+
+  function render() {
+    const locale = language()
+    const copy = localSettingsText[locale]
+    panel.lang = locale
+    panel.querySelector('summary')!.textContent = copy.offline
+    panel.querySelector('p')!.textContent = copy.offlineHelp
+    button.disabled = phase !== 'absent' && phase !== 'older' && phase !== 'failed'
+    button.textContent = phase === 'ready' ? copy.saved : phase === 'older' ? copy.update : copy.save
+    if (phase === 'absent' || phase === 'older') {
+      const mb = (bytes / 1000000).toLocaleString(locale, { maximumFractionDigits: 1 })
+      status.textContent = copy[phase](mb)
+    } else {
+      status.textContent = phase === 'idle' ? '' : copy[phase]
+    }
+  }
 
   async function refresh(save: boolean) {
-    if (saving || !panel.open) return
+    if (phase === 'saving' || !panel.open) return
     const request = ++generation
-    button.disabled = true
     if (!import.meta.env.PROD || !navigator.serviceWorker?.controller) {
-      status.textContent = 'Offline-lataus edellyttää palvelutyöntekijää. Avaa julkaistu peli HTTPS-yhteydellä tai paikallisesti ja salli sivustotietojen tallennus.'
+      phase = 'unsupported'
+      render()
       return
     }
-    saving = save
-    status.textContent = save ? 'Ladataan peliä. Pidä sivu auki, kunnes lataus valmistuu.' : 'Tarkistetaan offline-lataus…'
+    phase = save ? 'saving' : 'checking'
+    render()
     const result = await askWorker(navigator.serviceWorker.controller, save)
     if (request !== generation) return
-    saving = false
-    const mb = ((result.bytes ?? 0) / 1000000).toLocaleString('fi-FI', { maximumFractionDigits: 1 })
-    button.disabled = result.state === 'ready'
-    button.textContent = result.state === 'ready' ? 'Peli ladattu' : result.state === 'older' ? 'Päivitä offline-versio' : 'Lataa peli offline-käyttöön'
-    switch (result.state) {
-      case 'absent': status.textContent = 'Ladattavaa noin ' + mb + ' Mt.'; break
-      case 'ready': status.textContent = 'Peli on valmis käyttöön ilman verkkoa tällä laitteella.'; break
-      case 'older': status.textContent = 'Laitteella on aiempi offline-versio. Päivityksen koko on noin ' + mb + ' Mt.'; break
-      case 'failed': status.textContent = 'Offline-latausta ei voitu vahvistaa. Tarkista yhteys ja vapaa tila. Avaa peli tarvittaessa uudelleen ja yritä uudestaan.'; break
-    }
+    phase = result.state
+    bytes = result.bytes ?? 0
+    render()
   }
 
   panel.addEventListener('toggle', () => void refresh(false))
   button.addEventListener('click', () => void refresh(true))
   navigator.serviceWorker?.addEventListener('controllerchange', () => void refresh(false))
+  return render
 }
