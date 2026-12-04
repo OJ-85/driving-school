@@ -48,7 +48,8 @@ describe('mixed theory practice',() => {
           const sections=q.section.match(/^([\d ,ja]+)§/)?.[1].match(/\d+/g) ?? []
           const signals=q.section.match(/liite 2, koh(?:ta|dat) (\d+(?: ja \d+)*)/i)?.[1].match(/\d+/g) ?? []
           const signs=q.section.match(/\b[A-Z]\d+(?:\.\d+)?\b/g) ?? []
-          expect(refs).toEqual([...sections,...signals.map(n=>'liite2-'+n),...signs])
+          const wholeAnnex=q.section.match(/liite (3\.\d+)$/i)?.[1]
+          expect(refs).toEqual([...sections,...signals.map(n=>'liite2-'+n),...signs,...(wholeAnnex ? ['liite'+wholeAnnex] : [])])
           for (const key of refs) tracked.add(key)
         }
       }
@@ -97,13 +98,17 @@ describe('mixed theory practice',() => {
     ['rural roads, motorways and driver attention',ruralQuestions,53],
     ['urban lanes, merging and narrow streets',urbanLaneQuestions,24],
     ['braking, grip, visibility and lighting',conditionsQuestions,40],
-  ] as const)('preserves answers, citations and practice for %s in each language',(_topic,questions,count) => {
+  ] as const)('keeps the %s question bank at its authored size',(_topic,questions,count) => {
     expect(questions).toHaveLength(count)
+  })
+  it('preserves grading, citations and practice in every language for all multiple-choice questions',() => {
+    const questions=theoryBank.filter(q=>q.kind==='text')
+    expect(questions.length).toBeGreaterThanOrEqual(300)
     for (const q of questions) {
       expect(localizedTheoryQuestion(q,'fi').question).toBe(q)
       for (const language of ['sv','en'] as const) {
         const view = localizedTheoryQuestion(q,language)
-        expect(view.language).toBe(language)
+        expect(view.language,q.id).toBe(language)
         expect(view.question).toMatchObject({kind:'text',id:q.id,correct:q.correct,driveId:q.driveId,section:q.section})
         if (view.question.kind !== 'text') throw Error(q.id)
         expect(new Set(view.question.choices).size).toBe(q.choices.length)
