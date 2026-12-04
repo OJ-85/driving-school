@@ -160,6 +160,11 @@ const path = createLessonPath(exerciseChoices, id => {
 })
 const gears: Partial<Record<Action, Gear>> = { park: 'P', reverse: 'R', neutral: 'N', drive: 'D' }
 let pendingGear: { gear: Gear, brake: Input['brake'] } | undefined
+const manualPanel = el('manual-controls') as HTMLFieldSetElement
+const restartButton = el('manual-restart') as HTMLButtonElement
+const clutchPedal = el('clutch-pedal') as HTMLInputElement
+let pendingClutch: Input['clutch']
+let pendingRestart = false
 const hornSwitch = el('horn-switch') as HTMLButtonElement
 let hornPointer: number | undefined
 const hornButtonKeys = new Set<string>()
@@ -278,6 +283,8 @@ function show(next: Mode, preloadPhysics = true) {
   cabinCheck.clear()
   attentionPanel.clear()
   pendingDisc = undefined
+  pendingClutch = undefined
+  pendingRestart = false
   discPanel.hidden = true
   if (next !== 'paused' && next !== 'drive') discTime.value = ''
   attentionPanel.render(undefined,0,false)
@@ -311,10 +318,14 @@ function show(next: Mode, preloadPhysics = true) {
     visible.world === 'crossing' && visible.season ? seasonalPatches[visible.season].conditions :
     time === 'fog' ? 'Kesä · sumu · märkä tie' : time === 'snowfall' ? 'Talvi · lumisade · luminen tie' :
     time === 'low-sun' ? 'Kesä · matala aurinko' : visible.world === 'course' && visible.cornerRun?.ruts ? 'Talvi · jäiset polanneurat' : brakingSurfaces[surface ?? 'dry'].conditions
-  el('steer-keys').hidden = el('gear-keys').hidden = !manualSteering
+  const manualLaunch = visible.world === 'course' && !!visible.manual
+  el('steer-keys').hidden = !manualSteering
+  el('gear-keys').hidden = !manualSteering || manualLaunch
+  el('manual-keys').hidden = !manualLaunch
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
   el('control-note').textContent = manualSteering ? 'Valitse vaihde pysähdyksissä jarru pohjassa. Sammuta vilkku tarvittaessa painamalla samaa näppäintä uudelleen.' : 'Harjoituksessa auto seuraa omaa kaistaansa. Käytä ajamiseen näppäimistöä.'
+  if (manualLaunch) el('control-note').textContent = 'Kytkin jää valitsemaasi asentoon. Pidä nostonäppäintä painettuna tai säädä poljinta liukusäätimellä.'
   if (time === 'fog' || time === 'snowfall') {
     el('control-note').textContent += ` Etusumuvalot (${controls.label('frontFog')}) valaisevat tien reunoja auton lähellä. Takasumuvalo (${controls.label('rearFog')}) näkyy taaksepäin.`
   }
@@ -609,6 +620,7 @@ window.addEventListener('keydown', event => {
   }
   if (mode !== 'drive') return
   if (event.target instanceof Node && discPanel.contains(event.target)) return
+  if (event.target === clutchPedal && ['ArrowLeft','ArrowRight','Home','End'].includes(event.code)) return
   const gear = gears[action]
   if (!('gear' in state) && (gear || action === 'steerLeft' || action === 'steerRight')) return
   event.preventDefault()
@@ -641,7 +653,19 @@ hornSwitch.addEventListener('click', event => { if (!event.detail && mode === 'd
 demisterSwitch.addEventListener('click', () => { if (mode === 'drive') pressDriveAction('demister') })
 parkingBrakeSwitch.addEventListener('click', () => { if (mode === 'drive') pressDriveAction('parkingBrake') })
 el('hazard-switch').addEventListener('click', () => { if (mode === 'drive') pressDriveAction('hazardLights') })
+clutchPedal.addEventListener('input', () => { if (mode === 'drive') pendingClutch = Number(clutchPedal.value) / 100 })
+el('manual-first').addEventListener('click', () => pressDriveAction('drive'))
+el('manual-neutral').addEventListener('click', () => pressDriveAction('neutral'))
+restartButton.addEventListener('click', () => pressDriveAction('restart'))
 function pressDriveAction(action: Action) {
+  if (mode !== 'drive') return
+  if (action === 'clutchDown' || action === 'clutchLift' || action === 'restart') {
+    if (state.world !== 'course' || !state.manual) return
+    if (action === 'restart') pendingRestart = true
+    else if (action === 'clutchDown') pendingClutch = 1
+    else keys.add(action)
+    return
+  }
   const gear = gears[action]
   if (action === 'horn') { keys.add(action); pendingHorn = true }
   else if (action === 'parkingBrake') {
@@ -684,6 +708,12 @@ document.addEventListener('visibilitychange', () => {
 new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canvas')!)
 
 function practiceCue(s: PracticeState) {
+  if (s.manual) {
+    if (!s.manual.running) return `Moottori sammui. Pysäytä auto, paina kytkin pohjaan (${controls.label('clutchDown')}), valitse vapaa ja käynnistä moottori (${controls.label('restart')}).`
+    if (s.manual.launched) return 'Paina kytkin pohjaan ja pysäytä koko auto keltaiseen ruutuun. Valitse vapaa. Ruudun keskelle ' + Math.round(Math.hypot(s.x - course.stopBay.x, s.z - course.stopBay.z)) + ' m.'
+    if (s.gear === 'N') return `Paina kytkin pohjaan (${controls.label('clutchDown')}) ja valitse ykkönen (${controls.label('drive')}).`
+    return `Lisää kaasua ja nosta kytkintä (${controls.label('clutchLift')}). Pysäytä nosto tuntumaan, kunnes auto liikkuu, ja vapauta kytkin kokonaan.`
+  }
   if (s.cornerRun) {
     const contact = s.cornerRun.ruts ? ' Urapohjalla ' + s.cornerRun.ruts.onFloor + '/4 rengasta.' : ''
     if (!s.cornerRun.entry) return 'Sovita nopeus ennen oikeaa kaarretta. Kaarteeseen ' + Math.max(0, Math.round(s.z)) + ' m.' + contact
@@ -723,6 +753,7 @@ function practiceCue(s: PracticeState) {
   return (forward ? 'Pysähdy kokonaan keltaiseen ruutuun.' : 'Peruuta kokonaan siniseen ruutuun.') + ' Ruudun keskelle ' + metres + ' m.'
 }
 function drivingCue(s: Session) {
+  if (s.tick < rejectedGearUntil && s.world === 'course' && s.manual) return 'Paina kytkin pohjaan ja valitse ykkönen tai vapaa.'
   if (s.tick < rejectedGearUntil) return 'Pysäytä auto kokonaan ja valitse vaihde uudelleen jarru pohjassa.'
   if (s.world === 'night-road' && s.animal) {
     if (s.spottedTick === null) return nightControls(true)
@@ -885,7 +916,15 @@ function instruments(frame: Session) {
   hazardSwitch.disabled = mode !== 'drive'
   hazardSwitch.setAttribute('aria-pressed',String(hazards))
   indicator.hidden = !hazards && frame.signal === 'off'
-  if ('gear' in frame) el('gear').textContent = frame.gear
+  const manual = frame.world === 'course' ? frame.manual : undefined
+  manualPanel.hidden = !manual || (mode !== 'drive' && mode !== 'replay')
+  manualPanel.disabled = mode !== 'drive'
+  if (manual) {
+    clutchPedal.value = String(Math.round(manual.clutch * 100))
+    el('manual-status').textContent = (manual.running ? 'Moottori käy' : 'Moottori sammunut') + ' · Kytkin ' + clutchPedal.value + ' %'
+    restartButton.disabled = manual.running
+  }
+  if ('gear' in frame) el('gear').textContent = manual && frame.gear === 'D' ? '1' : frame.gear
   indicator.textContent = hazards ? '◀ Hätävilkut ▶' : frame.signal === 'left' ? '◀ Vasen' : 'Oikea ▶'
   indicator.classList.toggle('hazards', hazards)
   indicator.classList.toggle('lit', indicatorBeat(frame) % 2 === 0)
@@ -918,6 +957,11 @@ function frame(time: number) {
     let sampledHorn: boolean | undefined
     while (accumulator >= 1 / HZ && state.outcome === 'driving') {
       let consumed = pendingGear ? { ...input, selectGear: pendingGear.gear, brake: pendingGear.brake } : input
+      const clutch = pendingClutch ?? (keys.has('clutchLift') ? 'lift' : undefined)
+      if (clutch !== undefined) consumed = { ...consumed, clutch }
+      if (pendingRestart) consumed = { ...consumed, restart: true }
+      pendingRestart = false
+      pendingClutch = undefined
       const mouse = mouseLook.next()
       if (mouse && !input.look && !input.check) consumed = { ...consumed, ...mouse }
       const attention = attentionPanel.next()

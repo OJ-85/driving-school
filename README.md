@@ -1,5 +1,7 @@
 # Ajovuoro
 
+**Kytkin ja liikkeellelähtö** löytyy harjoitusvalikosta. Paina C, valitse ykkönen näppäimellä 8 ja lisää kaasua ylänuolella. Nosta kytkintä pitämällä L painettuna. Kun päästät näppäimen, poljin jää kohdalleen. Voit myös siirtää liukusäädintä. Pysäytä auto keltaiseen ruutuun kytkin pohjassa ja valitse vapaa näppäimellä 7. Jos moottori sammuu, pysähdy, paina kytkin pohjaan, valitse vapaa ja käynnistä näppäimellä I. Näppäimet voi vaihtaa asetuksissa.
+
 Harjoituksessa **Kelirikko Soratiellä** näet pehmeän ajouran ja veden täyttämän painanteen. Voit hidastaa ennen vauriota tai etsiä kantavan ajolinjan omalta puoleltasi. Uusinnasta näet, mikä rengas osui vaurioon ensin ja mikä ajonopeutesi oli sillä hetkellä.
 
 Koivukadun harjoituksissa **Sohjoa ennen suojatietä** ja **Märät lehdet syysillan suojatiellä** tien pito muuttuu kesken lähestymisen. Uusinnan havaintovalikosta löydät ensimmäisen jarrutuksen ja nopeuden liukkaan kohdan alussa. Molemmat kelit voi valita myös suojatien skenaarioeditorissa.

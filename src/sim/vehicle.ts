@@ -11,6 +11,8 @@ export interface FogLights {
   rearFog?: boolean
 }
 export interface Input extends FogLights {
+  clutch?: number | 'lift'
+  restart?: boolean
   parkingBrake?: boolean
   parkingDisc?: number | 'none'
   horn?: boolean
@@ -77,14 +79,16 @@ export function steerToLane(s: Vehicle, targetX: number) {
   return predicted > desired+0.02 ? -1 : predicted < desired-0.02 ? 1 : 0
 }
 
-export function moveVehicle(previous: Vehicle, input: Input, brakeDeceleration = 7.2, maxForwardSpeed = 9, grip?: number, rollingResistance = 0.45): Vehicle {
+export function moveVehicle(previous: Vehicle, input: Input, brakeDeceleration = 7.2, maxForwardSpeed = 9, grip?: number, rollingResistance = 0.45, clutchCoupling?: number): Vehicle {
   const { pedal, brake } = pedals(previous, input)
   let gear = previous.gear
   const canShift = input.brake && previous.speed === 0
   if (input.selectGear && (canShift || (input.selectGear === 'N' && gear !== 'P'))) gear = input.selectGear
   const steering = previous.steering + ((input.steer ?? 0) * 0.52 - previous.steering) * 0.065
   const thrust = gear === 'D' ? 2.6 : gear === 'R' ? -1.6 : 0
-  const accelerated = previous.speed + (input.parkingBrake ? 0 : thrust * pedal / HZ)
+  // A slipping clutch transmits a fraction of first gear's idle and accelerator torque.
+  const transmitted = clutchCoupling === undefined ? pedal : clutchCoupling * (0.28 + 0.72 * pedal)
+  const accelerated = previous.speed + (input.parkingBrake ? 0 : thrust * transmitted / HZ)
   const slowing = (rollingResistance + brakeDemand(brake, input.parkingBrake) * brakeDeceleration) / HZ
   let speed = gear === 'P' ? 0 : Math.max(-3, Math.min(maxForwardSpeed, Math.sign(accelerated) * Math.max(0, Math.abs(accelerated) - slowing)))
   // Kinematic bicycle with a 2.65 m wheelbase, integrated at the mid-step heading.
