@@ -187,6 +187,23 @@ async root => {
     }
     // Still-image positions are relative to the beginning of each trimmed clip.
     const clipShots = new Map([
+      ['public-transport', [
+        ['kuva-torikatu-ennen-pysakkia','torikatu-pysakille',37],
+        ['kuva-torikatu-bussin-pera','torikatu-pysakille',213],
+        ['kuva-torikatu-pysakkisyvennys','torikatu-pysakille',329],
+        ['kuva-torikatu-pysakilla','torikatu-pysakilta',38],
+        ['kuva-torikatu-lahtomerkki','torikatu-pysakilta',92],
+        ['kuva-torikatu-kaistalle','torikatu-pysakilta',209],
+        ['kuva-torikatu-bussin-jaljessa','torikatu-pysakilta',330],
+        ['kuva-lehmustie-kiskojen-suunta','lehmustie-kiskot',19],
+        ['kuva-lehmustie-vaunu-lahestyy','lehmustie-kiskot',109],
+        ['kuva-lehmustie-vaunu-ajolinjalla','lehmustie-kiskot',202],
+        ['kuva-lehmustie-vaunun-pera','lehmustie-kiskot',310],
+        ['kuva-ratatie-vasen-nakyma','ratatie-oikealta',24],
+        ['kuva-ratatie-oikea-nakyma','ratatie-oikealta',94],
+        ['kuva-ratatie-jarrutus','ratatie-oikealta',133],
+        ['kuva-ratatie-ennen-kiskoja','ratatie-oikealta',197],
+      ]],
       ['crossing-observations', [
         ['kuva-koulukatu-merkit','koulukatu-1',56],
         ['kuva-koulukatu-lasten-suunta','koulukatu-1',155],
