@@ -67,6 +67,18 @@
         "shared-street.through": ["44"]
       },
       "questions": {
+        "kuva-tasku-peili": ["35", "48"],
+        "kuva-tasku-katve": ["35", "48"],
+        "kuva-tasku-sulkeutuva": ["35"],
+        "kuva-ovi-varmistus": ["41"],
+        "kuva-ovi-peili": ["41"],
+        "kuva-ovi-rinnalla": ["41"],
+        "kuva-ovi-ohittanut": ["41"],
+        "kuva-kiihdytyskaista-sivuikkuna": ["35", "59"],
+        "kuva-kiihdytyskaista-jaljessa": ["20"],
+        "kuva-kesaliittyma-peili": ["35", "59"],
+        "kuva-kesaliittyma-katve": ["35", "59"],
+        "kuva-kesaliittyma-ajolinja": ["35", "59"],
         "kuva-harjuntie-vasemmalta": ["48", "B5"],
         "kuva-harjuntie-sivutien-suu": ["25", "B5"],
         "kuva-harjuntie-oma-kaista": ["5", "C32"],
