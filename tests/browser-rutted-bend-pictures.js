@@ -48,6 +48,7 @@ async root => {
     const prompts=[]
     for(const [i,[name,correct,reference]] of cases.entries()){
       await choose('te-jump',String(15+i))
+      await click('te-go')
       const panel=el('theory-picture'), images=panel.locator('img')
       await images.first().waitFor()
       const expected=reference?[name,reference]:[name]

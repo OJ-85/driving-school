@@ -183,7 +183,10 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
   })
   button('te-prev').addEventListener('click',()=>{ if (exam) move(exam.index-1) })
   button('te-next').addEventListener('click',()=>{ if (exam) move(exam.index+1) })
-  jump.addEventListener('change',()=>move(jump.selectedIndex))
+  el('te-navigation').addEventListener('submit',event=>{
+    event.preventDefault()
+    move(jump.selectedIndex)
+  })
   button('te-finish').addEventListener('click',()=>{
     if (!exam || !checkTime()) return
     showMedia()

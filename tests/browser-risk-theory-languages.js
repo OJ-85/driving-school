@@ -45,6 +45,7 @@ async root => {
         const expected=[]
         for(const [i,[id,correct]] of group.entries()){
           await choose('te-jump',String(65+i))
+          await click('te-go')
           await el('theory-play').waitFor()
           expected.push(await page.evaluate(({language,id,correct})=>{
             const title=document.getElementById('te-title'), desc=document.querySelector('#theory-description p')
