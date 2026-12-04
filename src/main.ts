@@ -76,13 +76,14 @@ import { createMediaSettings } from './view/media-settings'
 import { createOfflineSettings } from './view/offline-settings'
 import { createDriveAudio } from './view/drive-audio'
 import { isTechnicalInspection } from './content/technical-checks'
+import { examResultText } from './content/exam-result-text'
 import { inspectionPart, inspectionText } from './content/inspection-language'
 import { eventsFor } from './learning/assessment'
 import { roadCue } from './sim/exam-route'
 import { route, streetIndex } from './sim/exam-road'
 import { examRoadLesson } from './view/exercises'
 import { examAttempt, examNames, examStagesFor, examRoadDescription, nextExamSeed, examRoute, finishExamStage, type ExamKind, examStageTitle, examVerdict, type ExamAttempt, type ExamStageResult } from './learning/exam'
-import { createSelfAssessment, showExamReport } from './view/exam'
+import { createSelfAssessment, displayExamStage, showExamReport } from './view/exam'
 
 const el = (id: string) => document.getElementById(id)!
 const primary = el('primary') as HTMLButtonElement
@@ -157,8 +158,8 @@ function openFailurePack(pack: FailurePackId) {
   picker.openPack(pack, id)
   path.openStandalone(id)
 }
-const examHistory = createExamHistory(openFailurePack)
-const resetSelfAssessment = createSelfAssessment('self-assessment', answers => {
+const examHistory = createExamHistory(openFailurePack, () => path.preferredLanguage())
+const selfAssessment = createSelfAssessment('self-assessment', answers => {
   if (mode !== 'self-assessment' || !currentAttempt) return
   currentAttempt = { ...currentAttempt, answers }
   examHistory.record(currentAttempt)
@@ -203,6 +204,8 @@ function updateMenuLanguage() {
   renderSignLanguage()
   renderOfflineSettings()
   renderDataControls()
+  el('exam-save-status').lang = language
+  el('exam-save-status').textContent = examResultText[language].saving
   picker.setLanguage(language)
   el('open-daily').lang = language
   el('open-daily').textContent = driveHistoryText[language].daily
@@ -210,7 +213,8 @@ function updateMenuLanguage() {
 updateMenuLanguage()
 el('lesson-language').addEventListener('change', () => {
   updateMenuLanguage()
-  if (state.world === 'course' && state.cabin.technical && (mode === 'ready' || mode === 'paused' || mode === 'result')) show(mode)
+  if ((exam && (mode === 'self-assessment' || mode === 'result')) ||
+    (state.world === 'course' && state.cabin.technical && (mode === 'ready' || mode === 'paused' || mode === 'result'))) show(mode)
   else if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
   dirty = true
   if (state.world === 'night-road') showNightControls(!!state.animal)
@@ -533,7 +537,8 @@ function show(next: Mode, preloadPhysics = true) {
   if (preloadPhysics) void preparePhysics()
 }
 
-function renderExam(next: Mode, stages: ExamStageResult[]) {
+function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
+  const language = path.preferredLanguage(), copy = examResultText[language]
   const examStages=examStagesFor(examKind,examSeed)
   const stage = examStages[Math.min(stages.length, examStages.length - 1)]
   el('solo-mode').setAttribute('aria-pressed', 'false')
@@ -542,9 +547,17 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
   el('sample').hidden = el('review').hidden = true
   el('learning-mode').hidden = !(next === 'result' || next === 'ready' && !stages.length)
   el('leave').hidden = !(next === 'paused' || next === 'ready' && stages.length > 0)
-  if (next === 'self-assessment') return
+  if (next === 'self-assessment') {
+    el('title').lang = el('stage').lang = el('description').lang = language
+    el('title').textContent = copy.reflect
+    el('stage').textContent = copy[examKind]
+    el('description').textContent = copy.help
+    selfAssessment.render(language)
+    return
+  }
   if (next === 'replay') {
-    primary.textContent = 'Palaa koeajon palautteeseen'
+    primary.lang = language
+    primary.textContent = copy.back
     return
   }
   el('stage').textContent = examNames[examKind]+' · Tehtävä ' + Math.min(stages.length + 1, examStages.length) + '/' + examStages.length
@@ -557,18 +570,17 @@ function renderExam(next: Mode, stages: ExamStageResult[]) {
       : stage.instruction
   } else if (next === 'result') {
     el('feedback').hidden = true
-    el('stage').textContent = 'Koeajon palaute'
-    primary.textContent = 'Uusi koeajo'
+    el('stage').lang = primary.lang = language
+    el('stage').textContent = issueReportText[language].examResult
+    primary.textContent = copy.again
     showExamReport(stages, currentAttempt!, index => {
       const record = stages[index].record
       review.open(record, undefined, undefined, undefined, isTechnicalInspection(record.scenarioId) ? path.preferredLanguage() : 'fi')
       show('replay')
-      if (isTechnicalInspection(record.scenarioId)) {
-        el('title').lang = path.preferredLanguage()
-        el('title').textContent = inspectionText[path.preferredLanguage()].examTitle
-      } else el('title').textContent = examStageTitle(record.scenarioId) ?? record.scenarioId
+      el('title').lang = language
+      el('title').textContent = displayExamStage(record.scenarioId,language)
       el('play').focus()
-    }, openFailurePack, path.preferredLanguage())
+    }, openFailurePack, language)
   } else if (next === 'ready' && !stages.length) {
     el('details').hidden = true
     el('stage').textContent='Alkukeskustelu · Tutkinnon vastaanottaja'
@@ -1227,11 +1239,11 @@ function frame(time: number) {
       sound.drive(state, instructor, !exam || spokenExamDirections)
     } else {
       if (exam) {
-        exam.push({ ...finishExamStage(state, recording), end: state })
+        exam.push(finishExamStage(state, recording))
         if (examVerdict(exam,examKind,examSeed).complete) {
           currentAttempt = examAttempt(exam,examKind,examSeed)
           examHistory.record(currentAttempt)
-          resetSelfAssessment()
+          selfAssessment.reset()
           show('self-assessment')
           el('title').focus()
         } else {

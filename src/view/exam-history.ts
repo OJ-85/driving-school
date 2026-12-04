@@ -1,13 +1,13 @@
-import { examNames, examReadiness, type ExamAttempt } from '../learning/exam'
+import { examReadiness, type ExamAttempt } from '../learning/exam'
+import { examResultText } from '../content/exam-result-text'
+import type { LessonLanguage } from '../content/lesson-translations'
 import { newestFirst } from '../learning/history'
 import { readExamAttempts, saveExamAttempt } from '../learning/progress'
-import { createSelfAssessment, examSummary, showExamGrades, showExamPracticePacks } from './exam'
+import { createSelfAssessment, showExamSummary, showExamGrades, showExamPracticePacks } from './exam'
 import type { FailurePackId } from '../content/failure-packs'
 
 const el = (id: string) => document.getElementById(id)!
-const date = new Intl.DateTimeFormat('fi-FI', { dateStyle: 'short', timeStyle: 'medium' })
-
-export function createExamHistory(practice: (id: FailurePackId) => void) {
+export function createExamHistory(practice: (id: FailurePackId) => void, preferredLanguage:()=>LessonLanguage) {
   const dialog = el('history') as HTMLDialogElement
   const picker = el('history-exam') as HTMLSelectElement
   const meter = el('exam-streak') as HTMLProgressElement
@@ -29,7 +29,7 @@ export function createExamHistory(practice: (id: FailurePackId) => void) {
     void persist(attempt)
   }
 
-  const reset = createSelfAssessment('history-reflection', answers => {
+  const reflection = createSelfAssessment('history-reflection', answers => {
     const attempt = displayed.get(picker.value)
     if (!attempt || attempt.answers) return
     record({ ...attempt, answers })
@@ -39,17 +39,25 @@ export function createExamHistory(practice: (id: FailurePackId) => void) {
     const attempt = displayed.get(picker.value)
     el('history-reflection').hidden = !attempt || !!attempt.answers
     el('history-exam-detail').hidden = !attempt?.answers
-    reset()
+    const language = preferredLanguage()
+    reflection.reset()
+    reflection.render(language)
     if (attempt?.answers) {
-      el('history-exam-summary').textContent = examSummary(attempt)
-      showExamGrades(el('history-exam-grades'), attempt)
-      showExamPracticePacks('history-practice-packs', attempt, id => { dialog.close(); practice(id) })
+      showExamSummary(el('history-exam-summary'),attempt,language)
+      showExamGrades(el('history-exam-grades'), attempt,language)
+      showExamPracticePacks('history-practice-packs', attempt, id => { dialog.close(); practice(id) },language)
     }
   }
 
   async function open(selectedId?: string) {
     const request = ++generation
-    status.textContent = 'Luetaan koehistoriaa…'
+    const language = preferredLanguage(), copy = examResultText[language]
+    const date = new Intl.DateTimeFormat(language,{dateStyle:'short',timeStyle:'medium'})
+    const heading = el('exam-history-title')
+    heading.closest('section')!.lang = language
+    heading.textContent = copy.history
+    picker.labels![0].textContent = copy.chooseTest
+    status.textContent = copy.loading
     el('exam-history-content').hidden = true
     await Promise.all([...pending.values()].map(persist))
     let stored: ExamAttempt[] = []
@@ -64,15 +72,14 @@ export function createExamHistory(practice: (id: FailurePackId) => void) {
     const streak = readFailed ? null : examReadiness(rows)
     meter.hidden = streak === null
     meter.value = streak ?? 0
-    el('exam-readiness').textContent = readFailed ? 'Valmiusmittaria ei voitu ladata.'
-      : streak === null ? 'Täydennä puuttuva itsearviointi nähdäksesi valmiusmittarin.'
-      : 'Peräkkäisiä hyväksyttyjä koeajoja · ' + streak + '/3' + (streak === 3 ? ' · Tavoite saavutettu' : '')
-    status.textContent = readFailed || pending.size ? 'Selaintallennus ei ole käytettävissä. Näet saatavilla olevat koeajot.'
-      : rows.length ? 'Koeajoja tässä selaimessa · ' + rows.length : 'Et ole vielä ajanut koeajoa loppuun.'
+    el('exam-readiness').textContent = readFailed ? copy.unavailable : streak === null ? copy.needAnswers
+      : copy.streak+' · '+streak+'/3'+(streak === 3 ? ' · '+copy.reached : '')
+    status.textContent = readFailed || pending.size ? copy.storageError
+      : rows.length ? copy.count+' · '+rows.length : copy.empty
     el('exam-history-content').hidden = false
     el('exam-history-picker').hidden = !rows.length
-    picker.replaceChildren(...rows.map(attempt => new Option(date.format(attempt.endedAt) + ' · ' + examNames[attempt.kind ?? 'short'] + ' · ' +
-      (!attempt.answers ? 'Itsearviointi kesken' : attempt.reason ? 'Hylätty' : 'Hyväksytty'), attempt.id)))
+    picker.replaceChildren(...rows.map(attempt => new Option(date.format(attempt.endedAt) + ' · ' + copy[attempt.kind ?? 'short'] + ' · ' +
+      (!attempt.answers ? copy.pending : attempt.reason ? copy.failed : copy.passed), attempt.id)))
     if (selectedId && displayed.has(selectedId)) picker.value = selectedId
     select()
   }

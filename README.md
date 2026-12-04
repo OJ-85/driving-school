@@ -140,7 +140,7 @@ Avaa harjoitusvalikosta **Liikennemerkit**. Kirjastossa on 381 merkkikuvaa. Muid
 
 Valitse **Ilmoita virheestä** tai ajopalautteessa **Ilmoita palautteen virheestä**. Kohdista ilmoitus ajohetkeen tai tapahtumaan ja kuvaile, mitä odotit. Voit avata luonnoksen projektin GitHub Issues -lomakkeelle tarkistettavaksi ja julkaistavaksi. **Lataa raportti** tallentaa JSON-tiedoston, jonka voit liittää ilmoitukseen. Se sisältää valitun ajon pakatut ohjaussyötteet, simulaation siemenen, peliversion ja ajohetken. Kehittäjä voi toistaa tilanteen kutsuilla `unpackReplay(raportti.replay)` ja `reconstruct(tallenne)[raportti.tick]`. Ilmoituslomake ja luonnoksen ajotiedot seuraavat asetusten kielivalintaa. JSON-tiedoston `context` sisältää samat ajotiedot valitulla kielellä, ja `event` säilyttää alkuperäisen tapahtuman.
 
-Avaa **Edistyminen → Koehistoria** nähdäksesi aiemmat koeajosi ja montako olet läpäissyt peräkkäin. Tavoite on kolme hyväksyttyä koeajoa peräkkäin. Valitse koeajo päivämäärän perusteella nähdäksesi ajoajan, tuloksen perusteen sekä omat ja pelin arviot. Jos suljit sivun ennen itsearviointia, voit täydentää sen täällä.
+Avaa **Edistyminen → Koehistoria** nähdäksesi aiemmat koeajosi ja montako olet läpäissyt peräkkäin. Tavoite on kolme hyväksyttyä koeajoa peräkkäin. Valitse koeajo päivämäärän perusteella nähdäksesi ajoajan, tuloksen perusteen sekä omat ja pelin arviot. Jos suljit sivun ennen itsearviointia, voit täydentää sen täällä. Itsearviointi, arvosanojen vertailu, hylkäyssyyt ja harjoituspakettien nimet näkyvät myös ruotsiksi ja englanniksi. Kielenvaihto säilyttää jo valitut arviot.
 
 **Asetukset → Omat tiedot** kokoaa selainprofiilin suoritukset, ajopalautteet, uusinnat, koeajot, teoriakertaukset ja asetukset yhteen JSON-tiedostoon. Jos jaat selainprofiilin toisen pelaajan kanssa, tiedosto sisältää molempien tulokset. Samassa näkymässä voit poistaa tallennetut tiedot pysyvästi. Vahvistuksen jälkeen tämän pelin avoimet välilehdet palaavat aloitukseen.
 
@@ -398,6 +398,7 @@ playwright-cli run-code --filename tests/browser-exam-briefing.js
 playwright-cli run-code --filename tests/browser-technical-inspection.js
 playwright-cli run-code --filename tests/browser-inspection-languages.js
 playwright-cli run-code --filename tests/browser-exam.js
+playwright-cli run-code --filename tests/browser-exam-result-languages.js
 playwright-cli run-code --filename tests/browser-full-exam.js
 node --import tsx scripts/full-exam-fixture.mjs --preview
 playwright-cli run-code --filename tests/browser-45-minute-exam.js

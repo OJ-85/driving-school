@@ -1,7 +1,11 @@
-import { examStageTitle, recommendedExamPacks, type ExamAttempt, type ExamStageResult, type SelfAssessment } from '../learning/exam'
+import { examRoadDescription, examRoute, examStagesFor, examStageTitle, recommendedExamPacks, unfinishedReason, unsafeDepartureReason, type ExamAttempt, type finishExamStage, type SelfAssessment } from '../learning/exam'
 import { failurePacks, type FailurePackId } from '../content/failure-packs'
 import { areas, translateSavedAssessment, type Area, type Grade } from '../learning/assessment'
+import { assessmentText } from '../content/assessment-translations'
+import { examResultText, failurePackTitle } from '../content/exam-result-text'
+import { guidedTaskText } from '../content/guided-task-translations'
 import { inspectionText } from '../content/inspection-language'
+import { isTechnicalInspection } from '../content/technical-checks'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { progressCopy } from './lesson-progress-copy'
 import { HZ } from '../sim/vehicle'
@@ -11,20 +15,29 @@ const el = (id: string) => document.getElementById(id)!
 export function createSelfAssessment(id: string, submit: (answers: SelfAssessment) => void) {
   const form = el(id) as HTMLFormElement
   const fields = form.querySelector('div')!
-  const ratings = ['1 · Tarvitsen paljon harjoitusta', '2', '3', '4', '5 · Hallitsen itsenäisesti']
-  const inputs = areas.map((area, index) => {
+  const inputs = areas.map((_, index) => {
     const label = document.createElement('label')
-    label.textContent = area
     const select = document.createElement('select')
     select.id = id + '-rating-' + index
     label.htmlFor = select.id
     select.required = true
-    select.add(new Option('Valitse arvio', ''))
-    ratings.forEach((text, index) => select.add(new Option(text, String(index + 1))))
-    select.add(new Option('En osaa arvioida', 'unsure'))
+    for (const value of ['', '1', '2', '3', '4', '5', 'unsure']) select.add(new Option('',value))
     fields.append(label, select)
     return select
   })
+  function render(language: LessonLanguage) {
+    const copy = examResultText[language]
+    form.lang = language
+    if (form.hasAttribute('aria-label')) form.setAttribute('aria-label',copy.reflectionName)
+    const description = form.querySelector('p')
+    if (description) description.textContent = copy.help
+    form.querySelector('button')!.textContent = copy.submit
+    const options = [copy.choose,copy.low,'2','3','4',copy.high,copy.unsure]
+    inputs.forEach((select,index) => {
+      select.labels![0].textContent = assessmentText[language].areas[areas[index]]
+      options.forEach((text,i) => { select.options[i].text = text })
+    })
+  }
   form.addEventListener('submit', event => {
     event.preventDefault()
     const answers = new Map<Area, Grade | null>()
@@ -33,64 +46,98 @@ export function createSelfAssessment(id: string, submit: (answers: SelfAssessmen
     })
     submit(answers)
   })
-  return () => form.reset()
+  return {render,reset:() => form.reset()}
 }
 
-export function examSummary(attempt: ExamAttempt) {
+export function displayExamStage(id:string, language:LessonLanguage) {
+  const title = examStageTitle(id) ?? id
+  if (language === 'fi') return title
+  if (isTechnicalInspection(id)) return inspectionText[language].examTitle
+  if (id === examRoute.id) return language === 'sv' ? 'Provkörningsrutten i Koivula' : 'Koivula driving test route'
+  if (id === 'koivula-rural-tour-generated-v1' || id === 'koivula-rural-tour') return language === 'sv' ? 'Från Harjuntie till Järvitie' : 'Harjuntie to Järvitie'
+  return guidedTaskText({id,title,brief:''},language).title
+}
+
+export function showExamSummary(node:HTMLElement, attempt:ExamAttempt, language:LessonLanguage) {
+  const copy = examResultText[language]
+  const reason = attempt.reason
+  const key = (['interruption','danger','gradeOne','gradeTwos'] as const).find(id => assessmentText.fi[id] === reason)
+  const verdict = !reason ? copy.completed : reason === unsafeDepartureReason ? copy.unsafe
+    : reason === unfinishedReason ? copy.unfinished : key ? assessmentText[language][key] : reason
+  const message = document.createElement('span')
+  message.lang = reason && verdict === reason ? 'fi' : language
+  message.textContent = verdict
   const seconds = Math.round(attempt.ticks / HZ)
-  return (attempt.reason ?? 'Suoritit koko koeajon.') +
-    ' Ajoaika ' + Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' s.' + (attempt.route ? ' Reitti: '+attempt.route.description+'.' : '')
+  node.lang = language
+  node.replaceChildren(message,' '+copy.duration+' '+Math.floor(seconds/60)+' min '+seconds%60+' s.')
+  if (attempt.route) {
+    const {seed,description} = attempt.route
+    const stage = examStagesFor('full',seed)[3]
+    const currentRoute = description === examRoadDescription(seed)+' · '+stage.title
+    const route = document.createElement('span')
+    route.lang = currentRoute ? language : 'fi'
+    route.textContent = currentRoute ? examRoadDescription(seed,language)+' · '+displayExamStage(stage.id,language) : description
+    node.append(' '+copy.route+': ',route,'.')
+  }
 }
 
-export function showExamGrades(body: HTMLElement, attempt: ExamAttempt) {
+export function showExamGrades(body: HTMLElement, attempt: ExamAttempt, language:LessonLanguage) {
+  const copy = examResultText[language], table = body.closest('table')!
+  table.lang = language
+  table.caption!.textContent = body.id === 'exam-grades' ? assessmentText[language].heading : copy.grades
+  for (const [i,label] of [copy.area,copy.own,copy.game].entries()) table.tHead!.rows[0].cells[i].textContent=label
   body.replaceChildren(...attempt.scores.map(({ area, grade }) => {
     const row = document.createElement('tr')
     const label = document.createElement('th')
     label.scope = 'row'
-    label.textContent = area
+    label.textContent = assessmentText[language].areas[area]
     row.append(label)
-    row.insertCell().textContent = String(attempt.answers?.get(area) ?? 'En osaa arvioida')
-    row.insertCell().textContent = String(grade ?? 'Ei havaintoa')
+    row.insertCell().textContent = String(attempt.answers?.get(area) ?? copy.unsure)
+    row.insertCell().textContent = String(grade ?? copy.noEvidence)
     return row
   }))
 }
 
-export function showExamPracticePacks(id: string, attempt: ExamAttempt, open: (id: FailurePackId) => void) {
-  const packs = recommendedExamPacks(attempt)
+export function showExamPracticePacks(id:string, attempt:ExamAttempt, open:(id:FailurePackId)=>void, language:LessonLanguage) {
+  const packs = recommendedExamPacks(attempt), copy = examResultText[language]
   const section = el(id)
+  section.lang = language
   section.hidden = !packs.length
-  section.querySelector('h3, h4')!.textContent = attempt.practicePacks?.length
-    ? 'Harjoittele hylkäyksen jälkeen' : 'Harjoituksia tallennetun koeajon arvion perusteella'
+  section.querySelector('h3, h4')!.textContent = attempt.practicePacks?.length ? copy.practice : copy.recommended
   section.querySelector('div')!.replaceChildren(...packs.map(pack => {
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'secondary'
-    button.textContent = failurePacks[pack].title + ' · ' + failurePacks[pack].exercises.length + ' harjoitusta'
+    button.textContent = failurePackTitle(pack,language)+' · '+failurePacks[pack].exercises.length+' '+copy.exercises
     button.onclick = () => open(pack)
     return button
   }))
 }
 
-export function showExamReport(stages: ExamStageResult[], attempt: ExamAttempt, openReplay: (index: number) => void, practice: (id: FailurePackId) => void, language:LessonLanguage = 'fi') {
-  el('title').textContent = attempt.reason ? 'Koeajo hylätty' : 'Koeajo hyväksytty'
-  el('description').textContent = examSummary(attempt)
-  showExamGrades(el('exam-grades'), attempt)
-  showExamPracticePacks('exam-practice-packs', attempt, practice)
-  el('exam-runs').replaceChildren(...stages.map(({ assessment, record, inspection }, index) => {
+export function showExamReport(stages: ReturnType<typeof finishExamStage>[], attempt: ExamAttempt, openReplay: (index: number) => void, practice: (id: FailurePackId) => void, language:LessonLanguage) {
+  const copy = examResultText[language]
+  el('exam-report').lang = el('title').lang = language
+  el('title').textContent = attempt.reason ? copy.failTitle : copy.passTitle
+  showExamSummary(el('description'),attempt,language)
+  showExamGrades(el('exam-grades'),attempt,language)
+  showExamPracticePacks('exam-practice-packs',attempt,practice,language)
+  el('exam-report').querySelector('h2')!.textContent = copy.tasks
+  el('exam-runs').replaceChildren(...stages.map(({assessment,record,end},index) => {
     const row = document.createElement('li')
     const button = document.createElement('button')
     button.className = 'secondary'
-    button.textContent = 'Katso uusinta · ' + (examStageTitle(record.scenarioId) ?? record.scenarioId)
+    button.textContent = progressCopy[language].review+' · '+displayExamStage(record.scenarioId,language)
     button.onclick = () => openReplay(index)
     row.append(button)
-    if (inspection && language !== 'fi') {
-      row.lang = language
-      button.textContent = progressCopy[language].review+' · '+inspectionText[language].examTitle
-    }
-    const report = inspection ? translateSavedAssessment(assessment,inspection,language) : assessment
-    for (const event of report.events) {
+    const report = translateSavedAssessment(assessment,end,language)
+    for (const [i,event] of report.events.entries()) {
       const detail = document.createElement('p')
-      detail.textContent = event.title + ' · ' + event.tip
+      const title = document.createElement('span'), tip = document.createElement('span')
+      title.lang = event.title === assessment.events[i].title ? 'fi' : language
+      tip.lang = event.tip === assessment.events[i].tip ? 'fi' : language
+      title.textContent = event.title
+      tip.textContent = event.tip
+      detail.append(title,' · ',tip)
       row.append(detail)
     }
     return row

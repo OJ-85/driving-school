@@ -1,4 +1,5 @@
 import { areas, assess, examFailure, type Area, type Grade } from './assessment'
+import type { LessonLanguage } from '../content/lesson-translations'
 import { newReportId, newestFirst } from './history'
 import { generatedRoads,ruralRouteIndex } from '../content/generated-exam-roads'
 import { drills } from '../sim/practice'
@@ -35,9 +36,9 @@ export function examStagesFor(kind:ExamKind,seed?:number) {
   return [examStages[0],...tasks.map(v=>({id:v.id,title:v.title,instruction:v.brief})),examStages[1]]
 }
 
-export function examRoadDescription(seed:number) {
+export function examRoadDescription(seed:number, language:LessonLanguage = 'fi') {
   const road=generatedRoads[ruralRouteIndex(seed)]
-  return road.itinerary+' · '+(road.finishDistance/1000).toLocaleString('fi',{maximumFractionDigits:2})+' km'
+  return road.itinerary+' · '+(road.finishDistance/1000).toLocaleString(language,{maximumFractionDigits:2})+' km'
 }
 
 export function nextExamSeed(previous?:number) {
@@ -55,13 +56,13 @@ export interface ExamStageResult {
   assessment: ReturnType<typeof assess>
   outcome: Session['outcome']
   record: Recording
-  inspection?: Extract<Session,{world:'course'}>
+
   replacementCar?: boolean
   missedDirection?: boolean
   interruptedPack?: FailurePackId
 }
 
-export function finishExamStage(state:Session,record:Recording):ExamStageResult {
+export function finishExamStage(state:Session,record:Recording):ExamStageResult & {end:Session} {
   const missedDirection=state.world==='signposted' && state.outcome==='off-route' &&
     state.events.some(e=>e.rule==='direction') && !state.events.some(e=>e.rule==='edge')
   const replacementCar=state.world==='course' && state.cabin.technical?.some(c=>c.fault && c.answer?.hold)
@@ -71,7 +72,7 @@ export function finishExamStage(state:Session,record:Recording):ExamStageResult 
     if (state.world === 'exam-road' && (state.parking || state.outcome === 'off-route')) interruptedPack = 'parking'
     else if (state.outcome === 'off-route') interruptedPack = assessment.events.find(event => event.tick === state.tick && event.practicePack)?.practicePack
   }
-  return { assessment, outcome:state.outcome, record, ...(state.world==='course' && state.cabin.technical && {inspection:state}),
+  return { assessment, outcome:state.outcome, record, end:state,
     ...(replacementCar && {replacementCar:true}),
     ...(missedDirection && {missedDirection:true}), ...(interruptedPack && {interruptedPack}) }
 }
@@ -111,8 +112,8 @@ export interface ExamAttempt {
   answers?: SelfAssessment
 }
 
-const unsafeDepartureReason = 'Koe keskeytyi ennen ajoa. Hyväksyit viallisen tarkastuskohteen ajoon.'
-const unfinishedReason = 'Annettu tehtävä jäi kesken.'
+export const unsafeDepartureReason = 'Koe keskeytyi ennen ajoa. Hyväksyit viallisen tarkastuskohteen ajoon.'
+export const unfinishedReason = 'Annettu tehtävä jäi kesken.'
 
 function stagePack(stage: ExamStageResult): FailurePackId {
   const id = stage.record.scenarioId

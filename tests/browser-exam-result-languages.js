@@ -1,0 +1,91 @@
+// Run against a production preview with playwright-cli run-code.
+async root => {
+  const ctx=await root.context().browser().newContext({viewport:{width:390,height:844},serviceWorkers:'block'})
+  try{
+    await ctx.addInitScript(()=>{
+      const draw=crypto.getRandomValues.bind(crypto)
+      crypto.getRandomValues=a=>a instanceof Uint32Array && a.length===1 ? a.fill(60) : draw(a)
+    })
+    const page=await ctx.newPage()
+    const field=id=>page.locator('#'+id)
+    const has=(id,text)=>field(id).filter({hasText:text}).waitFor()
+    const language=async code=>{
+      await field('open-settings').click()
+      await field('settings-language').selectOption(code)
+      await page.locator('#settings form[method="dialog"] button').click()
+    }
+    const finishForms=async(id,answers)=>{
+      const fields=field(id).locator('select')
+      for(const [i,value] of answers.entries()) await fields.nth(i).selectOption(value)
+      await field(id).locator('button').click()
+    }
+
+    await page.goto(root.url())
+    await language('sv')
+    await field('exam-mode').click()
+    await field('exam-format').selectOption('full')
+    await field('primary').click()
+    for(const action of ['inspect-component','approve-component','finish']){
+      await page.locator('[data-cabin="'+action+'"]').click()
+    }
+    await has('stage','Fullständigt körprov')
+    await has('title','Bedöm din egen körning')
+    await field('self-assessment').getByLabel('Fordonshantering',{exact:true}).selectOption('2')
+    await language('en')
+    if(await field('self-assessment').getByLabel('Vehicle handling',{exact:true}).inputValue()!=='2') throw Error('Language change discarded a rating')
+    await finishForms('self-assessment',['2','unsure','4','5'])
+    await has('title','Driving test failed')
+    await has('description','You approved a faulty component for use.')
+    await has('description','Route:')
+    await has('exam-grades','Unable to assess')
+    await has('exam-practice-packs','Incomplete pre-drive inspection')
+    await has('exam-runs','fault approved for driving')
+    await language('sv')
+    await has('title','Underkänt körprov')
+    await has('exam-grades','Kan inte bedöma')
+    await has('exam-practice-packs','Ofullständig kontroll före start')
+    await field('open-history').click()
+    await has('exam-history-title','Tidigare körprov')
+    await has('exam-readiness','Godkända körprov i följd · 0/3')
+    await has('history-exam-summary','Du godkände en defekt komponent')
+    await field('history-practice-packs').locator('button').click()
+    if(await field('exercise-pack').inputValue()!=='inspection') throw Error('Wrong practice pack')
+    await has('exercise-pack','Ofullständig kontroll före start')
+
+    // Restore an unanswered attempt, an older short-format record and a three-pass streak.
+    await page.evaluate(async()=>{
+      const db=await new Promise((ok,fail)=>{
+        const req=indexedDB.open('ajovuoro')
+        req.onsuccess=()=>ok(req.result)
+        req.onerror=()=>fail(req.error)
+      })
+      const tx=db.transaction('exam-attempts','readwrite'), store=tx.objectStore('exam-attempts')
+      const req=store.getAll()
+      req.onsuccess=()=>{
+        const original=req.result[0]
+        if(!original?.answers) throw Error('Missing completed live test')
+        const base={...original,reason:null,practicePacks:[],route:undefined,kind:undefined}
+        for(let i=1;i<=3;i++) store.put({...base,id:'pass-'+i,endedAt:original.endedAt+i})
+        store.put({...base,id:'unanswered',endedAt:original.endedAt+4,answers:undefined})
+        store.put({...base,id:'old',endedAt:1,reason:'Vanha arvio',route:{seed:4,description:'Alkuperäinen reitti'}})
+      }
+      await new Promise((ok,fail)=>{tx.oncomplete=ok;tx.onabort=()=>fail(tx.error)})
+      db.close()
+    })
+    await page.reload()
+    await language('en')
+    await field('open-history').click()
+    await has('exam-readiness','Complete your outstanding self-assessment')
+    if(await field('history-exam-detail').isVisible()) throw Error('Result revealed before reflection')
+    await has('history-exam','Short driving test · Self-assessment pending')
+    await finishForms('history-reflection',['unsure','3','4','5'])
+    await has('exam-readiness','3/3 · Target reached')
+    await has('history-exam-summary','You completed the whole driving test.')
+    await has('history-exam-grades','Unable to assess')
+    await field('history-exam').selectOption('old')
+    await has('history-exam-summary','Vanha arvio')
+    await has('history-exam-summary','Alkuperäinen reitti')
+    if(await field('history-exam-summary').locator('span[lang="fi"]').count()!==2) throw Error('Legacy evidence lost its language')
+    return {fullTest:true,switchedWithRatings:true,practicePack:true,archivedReflection:true,streak:3,legacyEvidence:true}
+  }finally{await ctx.close()}
+}
