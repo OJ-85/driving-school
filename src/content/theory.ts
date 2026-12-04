@@ -1,6 +1,7 @@
 import { junctionQuestions } from './theory-junctions'
 import { conditionsQuestions } from './theory-conditions'
 import { ruralQuestions } from './theory-rural'
+import { inspectionQuestions } from './theory-inspection'
 import { parkingQuestions } from './theory-parking'
 import { examPictures } from './theory-exam-pictures'
 import { lanePictures } from './theory-lane-pictures'
@@ -8,14 +9,16 @@ import { roadPictures } from './theory-pictures'
 
 export type TheoryKind = 'text' | 'picture' | 'risk'
 export const kindNames = {text:'Monivalinta',picture:'Liikennetilannekuva',risk:'Riskientunnistus'} as const
-export const theoryLaw = 'https://www.finlex.fi/fi/lainsaadanto/2018/729'
+interface TheorySource {title:string, url:string}
+const trafficAct = {title:'Tieliikennelaki 729/2018', url:'https://www.finlex.fi/fi/lainsaadanto/2018/729'}
 
 interface BaseQuestion {
   id: string
   prompt: string
   explanation: string
   section: string
-  reading?: {title:string, url:string}
+  law?: TheorySource
+  reading?: TheorySource
   correct: number
 }
 interface Scene {
@@ -27,6 +30,11 @@ export type TheoryQuestion = BaseQuestion & (
   {kind:'picture', scene:{scenarioId:string, description:string}} |
   {kind:'risk', scene:Scene, choices: readonly string[]}
 )
+
+export function theoryCitation(question: TheoryQuestion): TheorySource {
+  const law = question.law ?? trafficAct
+  return {title:law.title + ', ' + question.section, url:law.url}
+}
 
 const school = 'koulukatu-1', junction = 'koivukatu-1', night = 'metsatie-1'
 export const theoryBank: TheoryQuestion[] = [
@@ -46,6 +54,7 @@ export const theoryBank: TheoryQuestion[] = [
   ...conditionsQuestions,
   ...ruralQuestions,
   ...parkingQuestions,
+  ...inspectionQuestions,
   {id:'jarvitie-kiertotie',kind:'text',prompt:'Olet matkalla Koskelaan. Tuttua reittiä sulkee työmaa. Keltaisessa opasteessa lukee mustalla Koskela ja nuoli osoittaa oikealle. Miten jatkat?',
     driveId:'koivula-detour-koskela',driveGoal:'Etsi Koskelan opaste jokaisessa liittymässä ja palaa Järvitielle sillan jälkeen.',
     choices:['Jään odottamaan, kunnes tavallinen reitti avataan.','Seuraan Koskelan tilapäistä opastusta ja näytän suuntamerkin ennen käännöstä.','Ohitan aidan, jos työmaalla ei näy työntekijöitä.'],correct:1,

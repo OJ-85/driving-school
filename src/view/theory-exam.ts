@@ -1,4 +1,4 @@
-import { kindNames, theoryLaw, type TheoryQuestion } from '../content/theory'
+import { kindNames, theoryCitation, type TheoryQuestion } from '../content/theory'
 import { answers, type TheoryItem } from '../learning/theory'
 import { gradeTheoryExam, newTheoryExam, packTheoryExam, readTheoryExam, theoryExamKey, type TheoryExam } from '../learning/theory-exam'
 import { showTheoryAnswers } from './theory-answers'
@@ -67,8 +67,9 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion) => void, restor
       learner.textContent = answer === undefined ? 'Ei vastausta.' : 'Vastasit: ' + choices[answer]
       correction.textContent = 'Oikea vastaus: ' + choices[question.correct]
       reason.textContent = question.explanation
-      law.href = theoryLaw
-      law.textContent = 'Tieliikennelaki 729/2018, ' + question.section
+      const citation = theoryCitation(question)
+      law.href = citation.url
+      law.textContent = citation.title
       law.target = '_blank'; law.rel = 'noopener'
       li.append(title,learner,correction,reason,law)
       return li
