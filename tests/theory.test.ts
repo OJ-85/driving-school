@@ -60,6 +60,27 @@ describe('mixed theory practice',() => {
       }
     }
   })
+  it('preserves grading, sources and driving recommendations for every translated risk question',()=>{
+    for(const original of theoryBank){
+      if(original.kind!=='risk') continue
+      expect(localizedTheoryQuestion(original,'fi').question).toBe(original)
+      for(const locale of ['sv','en'] as const){
+        const {question,language}=localizedTheoryQuestion(original,locale)
+        expect(language,original.id).toBe(locale)
+        if(question.kind!=='risk') throw Error(original.id)
+        expect(question).toMatchObject({id:original.id,section:original.section,correct:original.correct,scene:{clip:original.scene.clip}})
+        expect(recommendedTheoryDrive(question,locale).id).toBe(recommendedTheoryDrive(original).id)
+        expect(question.choices).toHaveLength(original.choices.length)
+        expect(new Set(question.choices).size).toBe(original.choices.length)
+        const source=[original.prompt,original.scene.description,...original.choices,original.explanation]
+        for(const [index,text] of [question.prompt,question.scene.description,...question.choices,question.explanation].entries()){
+          expect(text.trim().length).toBeGreaterThan(5)
+          expect(text).not.toBe(source[index])
+        }
+        expect(theoryCitation(question,locale).title).not.toMatch(/liite|kohta| ja | sekä /i)
+      }
+    }
+  })
   it('keeps all translated wildlife questions tied to the same picture or source recording',() => {
     const scenarios = ['metsatie-moose','metsatie-deer','metsatie-reindeer']
     const wildlife = theoryBank.filter(q => q.kind !== 'text' && scenarios.includes(recommendedTheoryDrive(q).id))
