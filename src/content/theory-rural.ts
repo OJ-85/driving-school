@@ -1,5 +1,9 @@
 import type { TheoryQuestion } from './theory'
 
+import ruralTour from './rural-tour.json'
+
+const village=ruralTour.scenarios.economy
+const economy={reading:village.economy.reading,driveId:village.id,driveGoal:'Pidä vauhti tasaisena Harjuntiellä ja sovita nopeus ennen Kylätien 40-merkkiä.'}
 const merge = {driveId:'rantavayla-koivula', driveGoal:'Valitse liittymisväli Rantaväylällä ja valmistaudu ajoissa Koivulan erkanemiskaistalle.'}
 const summer = {driveId:'rantavayla-kesa-120', driveGoal:'Arvioi nopeuseroja kesämoottoritien liikenteessä ja hidasta ajoissa Koivulan rampille.'}
 const pass = {driveId:'koivula-overtaking-pass', driveGoal:'Arvioi Peltotien ohituspaikka ja jätä turvallinen väli myös omalle kaistalle palatessa.'}
@@ -13,6 +17,30 @@ const fatigue = {reading:{title:'Liikenneturva · Väsymys liikenteessä', url:'
   driveId:'peltotie-fatigue', driveGoal:'Tunnista väsymyksen merkit ja aja levähdyspaikalle turvallisesti.'}
 
 export const ruralQuestions: Extract<TheoryQuestion,{kind:'text'}>[] = [
+  {
+    kind:'text',...economy,id:'ennakointi-kylan-merkki',section:'8 § ja liite 3.3, C32',
+    prompt:'Lähestyt 60 km/h -alueelta kylää. Missä kohdassa nopeuden on viimeistään oltava enintään 40 km/h, kun uusi rajoitus alkaa 40-merkistä?',
+    choices:['Ensimmäisen kylässä olevan talon kohdalla.','Merkin kohdalla.','Kun merkki poistuu taustapeilistä.'],
+    correct:1,explanation:'Alempi rajoitus alkaa merkin kohdalta. Havaitse merkki niin ajoissa, että voit hidastaa ennen sitä.',
+  },
+  {
+    kind:'text',...economy,id:'ennakointi-kaasun-kevennys',section:'4 ja 5 §',
+    prompt:'Näet alempaa nopeusrajoitusta osoittavan merkin kaukana edessä. Takana on hyvin tilaa. Miten lähestyt merkkiä taloudellisesti?',
+    choices:['Pidän kaasun ennallaan ja jarrutan voimakkaasti aivan merkin edessä.','Kiihdytän ensin, jotta voin rullata pidempään.','Kevennän kaasua ajoissa, seuraan nopeutta ja jarrutan tarvittaessa.'],
+    correct:2,explanation:'Kun huomaat muutoksen ajoissa, voit käyttää jo kertynyttä liike-energiaa etenemiseen nopeuden vähitellen alentuessa.',
+  },
+  {
+    kind:'text',...economy,id:'ennakointi-este',section:'4 ja 5 §',
+    prompt:'Harjoittelet tasaista ajamista. Pientareelta vierii pallo tielle ja sen perässä juoksee lapsi ajolinjallesi. Miten toimit?',
+    choices:['Jarrutan heti tilanteen vaatimalla voimalla.','Pidän nopeuden tasaisena ja annan äänimerkin.','Vapautan vain kaasun, jotta säästän energiaa.'],
+    correct:0,explanation:'Vaaran torjuminen edellyttää välitöntä reagointia. Tilanteen vaatima voimakas jarrutus kuuluu turvalliseen ajamiseen.',
+  },
+  {
+    kind:'text',...economy,id:'ennakointi-vapaa-suora',section:'4 ja 5 §',
+    prompt:'Ajat tyhjällä, tasaisella suoralla. Rajoitus ja näkyvyys pysyvät samoina. Mikä tapa kuluttaa yleensä vähiten energiaa samalla keskinopeudella?',
+    choices:['Jarrutan aina tavoitevauhdista ja kiihdytän ripeästi takaisin.','Pidän sopivan vauhdin tasaisena pienillä kaasun muutoksilla.','Painan kaasua ja jarrua yhtä aikaa vauhdin tasaamiseksi.'],
+    correct:1,explanation:'Jarrutus vähentää auton liike-energiaa. Menetetyn vauhdin hankkiminen uudella kiihdytyksellä vaatii energiaa.',
+  },
   {
     kind:'text', ...fatigue, id:'maantie-levahdysalueen-tunnus', section:'17 § ja liite 3.7, G19',
     prompt:'Vireytesi laskee Peltotiellä. Tien oikealla puolella on sinikehyksinen merkki, jossa on kuusi ja pöytä. Mihin se opastaa?',

@@ -166,6 +166,20 @@
     "timeLimitSeconds": 3300
   },
   "scenarios": {
+    "economy": {
+      "id": "harjuntie-ennakoiva", "title": "Ennakoiva ajo kylään",
+      "brief": "Aja Harjuntien vapaa suora tasaisella nopeudella. Kylätien alussa rajoitus laskee 60:stä 40 kilometriin tunnissa. Lue merkki ajoissa, kevennä kaasua ja jarruta tarvittaessa ennen merkkiä.",
+      "economy": {
+        "sections":[{"at":0,"name":"Harjuntie","limit":60},{"at":440,"name":"Kylätie","limit":40}],
+        "steadyEnd":260, "finishDistance":620,
+        "reading":{"title":"Liikenneturva · Turvallinen on myös taloudellista","url":"https://www.liikenneturva.fi/ajankohtaista/turvallinen-on-myos-taloudellista-aja-ennakoiden/"}
+      },
+      "traffic": [],
+      "goals": {
+        "Ajoneuvon käsittely":"Vältit jarrutusta seuranneet kiihdytykset takaisin aiempaan vauhtiin vapaalla suoralla.",
+        "Liikennetilanteiden ennakointi ja hallinta":"Sovitit nopeuden kylän alempaan rajoitukseen."
+      }
+    },
     "standard": {
       "id": "koivula-rural-tour",
       "title": "Harjuntieltä Järvitielle",
@@ -207,6 +221,11 @@
     "jarvitie": "Olet saapumassa Järvitielle. Maantieosuus päättyy."
   },
   "rules": {
+    "speedCycle": {
+      "title":"Jarrutit ja kiihdytit takaisin aiempaan vauhtiin",
+      "tip":"Vapaalla suoralla voit pitää vauhdin tasaisena pienellä kaasun säädöllä. Vertaa nopeusmittaria ennen jarrutusta ja uuden kiihdytyksen jälkeen.",
+      "area":"Ajoneuvon käsittely","severity":"huomio","section":"Harjoituksen taloudellisen ajon tavoite"
+    },
     "limit": {
       "title": "Nopeusrajoitus ylittyi",
       "tip": "Tarkista uusi rajoitus hyvissä ajoin ja hidasta ennen merkkiä.",
