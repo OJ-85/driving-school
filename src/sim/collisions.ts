@@ -1,3 +1,4 @@
+import railway from '../content/railway.json'
 import { ambulanceBody } from './emergency-vehicle'
 import type { World } from '@dimforge/rapier2d-deterministic-compat'
 import { tramHalfWidth, tramHalfLength } from '../content/tram-road'
@@ -11,7 +12,7 @@ export const pedestrianRadius = 0.25
 const car = { x: 0.9, y: 2.2 }
 export const riderFootprints = { bicycle: {x:0.32,y:0.9}, scooter: {x:0.30,y:0.60} }
 const footprints = {
-  car, ambulance:ambulanceBody, tram:{x:tramHalfWidth,y:tramHalfLength}, bus: { x: 1.25, y: 6 }, ...riderFootprints,
+  car, train:railway.trainBody, ambulance:ambulanceBody, tram:{x:tramHalfWidth,y:tramHalfLength}, bus: { x: 1.25, y: 6 }, ...riderFootprints,
   meetingSpace: { x: car.x + narrowStreet.map.meetingClearance, y: car.y },
   parkedSpace: { x: car.x + narrowStreet.map.clearanceTarget, y: car.y },
 }
@@ -19,7 +20,7 @@ async function initialize() {
   const R = await import('@dimforge/rapier2d-deterministic-compat')
   await R.init()
   const box = ({ x, y }: typeof car) => new R.Cuboid(x, y)
-  return { R, car: box(car), ambulance:box(ambulanceBody), tram:box(footprints.tram), bus: box(footprints.bus), bicycle: box(footprints.bicycle), scooter: box(footprints.scooter), pedestrian: new R.Ball(pedestrianRadius),
+  return { R, car: box(car), train:box(railway.trainBody), ambulance:box(ambulanceBody), tram:box(footprints.tram), bus: box(footprints.bus), bicycle: box(footprints.bicycle), scooter: box(footprints.scooter), pedestrian: new R.Ball(pedestrianRadius),
     meetingSpace: box(footprints.meetingSpace), parkedSpace: box(footprints.parkedSpace) }
 }
 let engine: Awaited<ReturnType<typeof initialize>> | undefined

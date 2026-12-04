@@ -8,6 +8,8 @@
   "A17": { "alt": "Punareunaisessa kolmiossa on kaksi pientä juoksevaa hahmoa.", "explanation": "Tien läheisyydessä liikkuu tavallista enemmän lapsia. Varaudu yllättävään liikkeeseen." },
   "A18": { "alt": "Punareunaisessa kolmiossa on musta polkupyörä.", "explanation": "Edessä voi tulla pyöräilijöitä ajolinjallesi. Tarkista tien reunat." },
   "A21": { "alt": "Punareunaisessa kolmiossa on kaksi paksua mustaa viivaa rastina.", "explanation": "Edessä on risteys, jossa väistät oikealta lähestyvää ajoneuvoa." },
+  "A26": { "alt": "Punareunaisessa keltaisessa kolmiossa on musta höyryveturi.", "explanation": "Edessä on puomiton tasoristeys. Lähesty niin, että voit pysähtyä ennen rataa, ja tarkista molemmat suunnat." },
+  "A29.1": { "alt": "Kaksi punareunaista keltaista lautaa muodostaa vinoristin.", "explanation": "Merkki osoittaa yksiraiteisen rautatien tasoristeyksen. Anna junalle esteetön kulku." },
   "A24": { "alt": "Punareunaisessa kolmiossa kolme kaarevaa nuolta muodostaa kehän.", "explanation": "Kolmio varoittaa edessä olevasta liikenneympyrästä." },
   "B1": { "alt": "Kärjellään seisovassa neliössä on keltainen keskusta ja valkoinen reunus.", "explanation": "Risteäviltä teiltä tuleville on osoitettu väistämisvelvollisuus." },
   "B2": { "alt": "Kärjellään seisovan keltaisen neliön yli kulkee musta vinoviiva.", "explanation": "Etuajo-oikeutettu tie päättyy. Tarkista seuraavan risteyksen väistämisjärjestys." },

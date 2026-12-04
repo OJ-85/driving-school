@@ -34,6 +34,7 @@ import { drills } from './content/course-scenarios'
 import { parkingBrakeApplied } from './sim/vehicle-exit'
 import { createCabinCheck } from './view/cabin-check'
 import { bodyPoint, indicatorBeat, type FogLights, type Gear, type Signal } from './sim/vehicle'
+import { railway, railwayCue } from './sim/railway'
 import { busCues } from './sim/bus-stop'
 import { schoolLesson, steeredLessons, exerciseChoices, motorwayCue, overtakingCue, ruralEntryCue, parkingCue, practiceLesson, junctionLesson, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
@@ -449,7 +450,7 @@ function selectedRecording() {
   const speed = path.taskId ? path.entryKmh : Number(entryPicker.value)
   const entryKmh = !exam && roadScenarios.courseById.get(id)?.task === 'braking' && isEntrySpeed(speed) ? speed : undefined
   const seededExamStage=id===drills.examInspection.id || id===ruralTour.scenarios.generated.id
-  const seed=exam && seededExamStage ? examSeed : (id===drills.technical.id || id===drills.exit.id) ? crypto.getRandomValues(new Uint32Array(1))[0] : undefined
+  const seed=exam && seededExamStage ? examSeed : (id===drills.technical.id || id===drills.exit.id || id===railway.scenarios.train.id) ? crypto.getRandomValues(new Uint32Array(1))[0] : undefined
   const assists = id === drills.assistComparison.id ? {abs:assistAbs.checked,esc:assistEsc.checked} : undefined
   return newRecording(seed, id, density, entryKmh, assists)
 }
@@ -738,6 +739,7 @@ function drivingCue(s: Session) {
   if (s.world === 'motorway') return motorwayCue(s,controls.label)
   if (s.world === 'rural-entry') return ruralEntryCue(s,controls.label)
   if (s.world === 'parking') return parkingCue(s,controls.label)
+  if (s.world === 'railway') return railwayCue(s)
   if (s.world === 'bus-stop') return busCues[s.phase]
   if (s.world === 'lane-change') return laneChangeCue(s, controls.label)
   if (s.world === 'crossing') return crossingCue(s)
@@ -802,6 +804,7 @@ function streetAtCar(frame: Session) {
     case 'motorway': return {name:frame.phase === 'exit' ? 'Koivulan ramppi' : motorway.map.street,limit:motorwayLimit(frame)}
     case 'rural-entry': return frame.entered ? ruralEntryRoad.east.street : ruralEntryRoad.approach.street
     case 'parking': return parkingRoads.get(frame.scenarioId)!.lane.street
+    case 'railway': return {name:railway.map.street,limit:railway.map.limit}
     case 'bus-stop': return busRoad.lane.street
     case 'lane-change': return laneChangeRoad.street
     case 'night-road': return {name:nightRoad.map.street,limit:nightRoad.map.limit}
