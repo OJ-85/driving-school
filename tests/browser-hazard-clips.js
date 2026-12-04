@@ -83,6 +83,7 @@ async root => {
     await advance(1)
     assert(await page.locator('#clip-seek').inputValue() === '138' && await page.locator('#beam').textContent() === 'Kaukovalot','Trimmed night cue')
     const newClips = [
+      ['pihlajakatu-kavennus',340-180], ['siltatie-ajolupa',894-745],
       ['ratatie-oikealta',486-405], ['ratatie-vaunut',624-515],
       ['torikatu-pysakille',103-10], ['torikatu-pysakilta',120-38], ['lehmustie-kiskot',231-76],
       ['metsatie-hirvi-1',235-140], ['suojatie-ilta-1',108-10], ['suojatie-pakettiauto-1',153-75],
@@ -94,7 +95,7 @@ async root => {
       assert((await page.locator('#clip-instructions').textContent()).toLowerCase().includes('merkitse hetki'),'Missing targeted cue')
       await advance(onset+10)
       await click('clip-react')
-      await advance(320)
+      await advance(Number(await page.locator('#clip-seek').getAttribute('max'))-onset)
       assert(await result() === 'Havaitsit vaaran ajoissa','Incorrect observation window: '+id)
       await click('clip-cue')
       assert(Number(await page.locator('#clip-seek').inputValue()) === onset,'Wrong cue for '+id)
