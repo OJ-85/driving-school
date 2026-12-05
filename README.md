@@ -146,6 +146,8 @@ Valitse **Ilmoita virheestä** tai ajopalautteessa **Ilmoita palautteen virheest
 
 Avaa **Edistyminen → Koehistoria** nähdäksesi aiemmat koeajosi ja montako olet läpäissyt peräkkäin. Tavoite on kolme hyväksyttyä koeajoa peräkkäin. Valitse koeajo päivämäärän perusteella nähdäksesi ajoajan, tuloksen perusteen sekä omat ja pelin arviot. Uusissa koeajoissa näet myös, missä tehtävässä osoitit vahvuuden ja mitä voit harjoitella kunkin osa-alueen vakavimman virheen perusteella. Voit avata alimman arvioidun osa-alueen harjoituksen myös hyväksytystä kokeesta. Jos suljit sivun ennen itsearviointia, voit täydentää sen täällä. Itsearviointi, arvosanojen vertailu, hylkäyssyyt ja harjoituspakettien nimet näkyvät myös ruotsiksi ja englanniksi. Kielenvaihto säilyttää jo valitut arviot.
 
+Tällä laitteella tallennetun uuden kokeen jokaisen ajetun osuuden voi katsoa uudelleen itsearvioinnin jälkeen. Valitse osuus alusta katsottavaksi tai tapahtuma siirtyäksesi suoraan sen ajohetkeen. Koeosuuksien tallenteet säilyvät selaimessa. Tilin synkronointi siirtää kokeen arviot ja harjoitussuositukset.
+
 **Asetukset → Omat tiedot** kokoaa selainprofiilin suoritukset, ajopalautteet, uusinnat, koeajot, teoriakertaukset ja asetukset yhteen JSON-tiedostoon. Jos jaat selainprofiilin toisen pelaajan kanssa, tiedosto sisältää molempien tulokset. Samassa näkymässä voit poistaa tallennetut tiedot pysyvästi. Vahvistuksen jälkeen tämän pelin avoimet välilehdet palaavat aloitukseen.
 
 Voit vaihtaa kielen asetuksista tai tuntivalikosta. Omien tietojen käsittely ja offline-pelin lataaminen toimivat suomeksi, ruotsiksi ja englanniksi. Poiston jälkeen näet kuittauksen samalla kielellä, jolla vahvistit poiston.

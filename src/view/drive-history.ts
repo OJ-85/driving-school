@@ -26,7 +26,7 @@ import { reviewDateLabel } from '../learning/theory-review'
 const el = (id: string) => document.getElementById(id)!
 const decimal = (n: number, language: LessonLanguage) => n.toLocaleString(language, { maximumFractionDigits: 1 })
 
-export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number, lessonNumber?: number) => void, practice: (id: string, entryKmh?: EntrySpeed, lesson?: number) => void, openExams: () => void, continueFinland: (id: string) => void, lessonLanguage: () => LessonLanguage) {
+export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number, lessonNumber?: number) => void, practice: (id: string, entryKmh?: EntrySpeed, lesson?: number) => void, openExams: (selectedExam?:string,focusId?:string) => void, continueFinland: (id: string) => void, lessonLanguage: () => LessonLanguage) {
   const dialog = el('history') as HTMLDialogElement
   const picker = el('history-drive') as HTMLSelectElement
   const status = el('history-status')
@@ -270,12 +270,12 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     return unique.values()
   }
 
-  async function open(selectedId?: string) {
+  async function open(selectedId?: string,selectedExam?:string,examFocus?:string) {
     if (!dialog.open) dialog.showModal()
     el('achievements').hidden = true
     el('finland-progress').hidden = true
     el('instructor-plans').hidden = true
-    openExams()
+    openExams(selectedExam,examFocus)
     const request = ++generation
     const copy = driveHistoryText[lessonLanguage()]
     status.textContent = copy.loading

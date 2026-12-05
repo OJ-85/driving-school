@@ -1,30 +1,45 @@
-import { examReadiness, type ExamAttempt } from '../learning/exam'
+import { examReadiness, packExamStages, type ExamAttempt, type ExamReplayArchive, type ExamReplaySummary } from '../learning/exam'
+import { driveHistoryText } from '../content/drive-history-text'
+import { needsCollisionEngine, type Recording } from '../sim/replay'
+import { prepareCollisions } from '../sim/collisions'
 import { examResultText } from '../content/exam-result-text'
 import type { LessonLanguage } from '../content/lesson-translations'
-import { newestFirst } from '../learning/history'
-import { readExamAttempts, saveExamAttempt } from '../learning/progress'
-import { createSelfAssessment, showExamSummary, showExamGrades, showExamPracticePacks } from './exam'
+import { newestFirst, unpackReplay } from '../learning/history'
+import { readExamAttempts, saveExamAttempt, readExamReplaySummaries, readExamReplay, saveExamReplays } from '../learning/progress'
+import { createSelfAssessment, showExamSummary, showExamGrades, showExamPracticePacks, showExamStages } from './exam'
 import type { FailurePackId } from '../content/failure-packs'
 
 const el = (id: string) => document.getElementById(id)!
-export function createExamHistory(openPack: (id: FailurePackId) => void, preferredLanguage:()=>LessonLanguage, openExercise:(id:string)=>void) {
+export function createExamHistory(openPack: (id: FailurePackId) => void, preferredLanguage:()=>LessonLanguage, openExercise:(id:string)=>void,
+  play:(id:string,origin:string,record:Recording,summary:ExamReplaySummary,language:LessonLanguage,tick?:number)=>void) {
   const dialog = el('history') as HTMLDialogElement
   const picker = el('history-exam') as HTMLSelectElement
   const meter = el('exam-streak') as HTMLProgressElement
   const status = el('exam-history-status')
   const pending = new Map<string, ExamAttempt>()
+  const recordings = new Map<string,{stages:ExamReplayArchive, writing?:Promise<void>}>()
   let displayed = new Map<string, ExamAttempt>()
   let generation = 0
+
+  function persistRecordings(id:string) {
+    const entry = recordings.get(id)
+    if (!entry) return
+    return entry.writing ??= saveExamReplays(id,entry.stages)
+      .then(() => { recordings.delete(id) })
+      .catch(() => { entry.writing = undefined })
+  }
 
   async function persist(attempt: ExamAttempt) {
     try {
       await saveExamAttempt(attempt)
       if (pending.get(attempt.id) === attempt) pending.delete(attempt.id)
+      await persistRecordings(attempt.id)
     } catch { /* Keep this attempt available for the next save. */ }
-    el('exam-save-status').hidden = !pending.size
+    el('exam-save-status').hidden = !pending.size && !recordings.size
   }
 
-  function record(attempt: ExamAttempt) {
+  function record(attempt: ExamAttempt, stages?:Parameters<typeof packExamStages>[0]) {
+    if (stages) recordings.set(attempt.id,{stages:packExamStages(stages)})
     pending.set(attempt.id, attempt)
     void persist(attempt)
   }
@@ -35,7 +50,11 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
     record({ ...attempt, answers })
     void open(attempt.id)
   })
-  function select() {
+  async function select(focusId?:string) {
+    const request = ++generation
+    const section = el('history-exam-stages'), list = el('history-exam-runs')
+    section.hidden = true
+    list.replaceChildren()
     const attempt = displayed.get(picker.value)
     el('history-reflection').hidden = !attempt || !!attempt.answers
     el('history-exam-detail').hidden = !attempt?.answers
@@ -46,10 +65,39 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
       showExamSummary(el('history-exam-summary'),attempt,language)
       showExamGrades(el('history-exam-grades'), attempt,language,id => { dialog.close(); openExercise(id) })
       showExamPracticePacks('history-practice-packs', attempt, id => { dialog.close(); openPack(id) },language)
+      try {
+        const stages = recordings.get(attempt.id)?.stages.map(stage => stage.summary) ?? await readExamReplaySummaries(attempt.id)
+        if (!dialog.open || request !== generation || !stages?.length) return
+        section.querySelector('h4')!.textContent = examResultText[language].tasks
+        showExamStages(list,'saved-exam-run',stages.map(summary => {
+          const original = summary.assessment.events
+          const events = language === 'fi' ? original : original.map((event,i) => ({...event,...summary[language][i]}))
+          return {scenarioId:summary.scenarioId,original,events}
+        }),language,(index,origin,tick) => void openReplay(attempt.id,index,origin,stages[index],language,tick))
+        section.hidden = false
+        if (focusId) document.getElementById(focusId)?.focus()
+      } catch {
+        if (request === generation) status.textContent = driveHistoryText[language].unavailable
+      }
     }
   }
 
-  async function open(selectedId?: string) {
+  async function openReplay(id:string,index:number,origin:string,summary:ExamReplaySummary,language:LessonLanguage,tick?:number) {
+    const request = ++generation
+    try {
+      const saved = recordings.get(id)?.stages[index]?.replay ?? await readExamReplay(id,index)
+      if (!saved || saved.scenarioId !== summary.scenarioId) throw Error('Missing stage recording')
+      if (needsCollisionEngine(saved.version)) await prepareCollisions()
+      if (!dialog.open || request !== generation) return
+      play(id,origin,unpackReplay(saved),summary,language,tick)
+      dialog.close()
+      el('play').focus()
+    } catch {
+      if (request === generation) status.textContent = driveHistoryText[language].unavailable
+    }
+  }
+
+  async function open(selectedId?: string,focusId?:string) {
     const request = ++generation
     const language = preferredLanguage(), copy = examResultText[language]
     const date = new Intl.DateTimeFormat(language,{dateStyle:'short',timeStyle:'medium'})
@@ -59,7 +107,11 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
     picker.labels![0].textContent = copy.chooseTest
     status.textContent = copy.loading
     el('exam-history-content').hidden = true
-    await Promise.all([...pending.values()].map(persist))
+    await Promise.all([
+      ...[...recordings.keys()].filter(id => !pending.has(id)).map(persistRecordings),
+      ...[...pending.values()].map(persist),
+    ])
+    el('exam-save-status').hidden = !pending.size && !recordings.size
     let stored: ExamAttempt[] = []
     let readFailed = false
     try { stored = await readExamAttempts() } catch { readFailed = true }
@@ -74,17 +126,17 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
     meter.value = streak ?? 0
     el('exam-readiness').textContent = readFailed ? copy.unavailable : streak === null ? copy.needAnswers
       : copy.streak+' · '+streak+'/3'+(streak === 3 ? ' · '+copy.reached : '')
-    status.textContent = readFailed || pending.size ? copy.storageError
+    status.textContent = readFailed || pending.size || recordings.size ? copy.storageError
       : rows.length ? copy.count+' · '+rows.length : copy.empty
     el('exam-history-content').hidden = false
     el('exam-history-picker').hidden = !rows.length
     picker.replaceChildren(...rows.map(attempt => new Option(date.format(attempt.endedAt) + ' · ' + copy[attempt.kind ?? 'short'] + ' · ' +
       (!attempt.answers ? copy.pending : attempt.reason ? copy.failed : copy.passed), attempt.id)))
     if (selectedId && displayed.has(selectedId)) picker.value = selectedId
-    select()
+    await select(focusId)
   }
 
-  picker.addEventListener('change', select)
+  picker.addEventListener('change', () => void select())
   dialog.addEventListener('close', () => { generation++ })
   return { open, record }
 }

@@ -41,7 +41,8 @@ async root => {
         open.onsuccess = () => resolve(open.result)
         open.onerror = () => reject(open.error)
       })
-      const tx = db.transaction(['passed-tasks','exam-attempts','theory-reviews','theory-review-changes'],'readwrite')
+      const tx = db.transaction(['passed-tasks','exam-attempts','exam-replays','theory-reviews','theory-review-changes'],'readwrite')
+      tx.objectStore('exam-replays').put({scenarioId:'course-inspection-exam',runs:[]},['local-exam',0])
       tx.objectStore('passed-tasks').put(true, 'ohitettu/1')
       tx.objectStore('exam-attempts').put({id:'local-exam', endedAt:1, reason:'Keskeytys'})
       tx.objectStore('theory-reviews').put({id:'test-review',step:0,dueDay:20500})
@@ -78,6 +79,7 @@ async root => {
     check(data['passed-tasks'].some(row => row.key === 'ohitettu/1' && row.value === true), 'Lost completion key')
     check(data['exam-attempts'][0].value.reason === 'Keskeytys' && data['theory-reviews'][0].value.dueDay === 20500, 'Missing exam or review')
     check(Object.keys(first.preferences).length === 5 && first.preferences['ajovuoro.media'].volume === 21 && first.preferences['ajovuoro.instructor-level'] === 'serious' && !('other-game.theme' in first.preferences), 'Incorrect settings scope')
+    check(JSON.stringify(data['exam-replays'][0].key) === JSON.stringify(['local-exam',0]) && data['exam-replays'][0].value.scenarioId === 'course-inspection-exam', 'Missing exam stage recording')
     check(data['theory-review-changes'][0].value === 1700000000000, 'Missing review change timestamp')
     check(first.preferences['ajovuoro.briefing-language'] === language, 'Briefing language missing from export')
 

@@ -1,6 +1,6 @@
 import { areas, assess, examFailure, translateSavedAssessment, type Area, type Grade } from './assessment'
 import type { LessonLanguage } from '../content/lesson-translations'
-import { newReportId, newestFirst } from './history'
+import { newReportId, newestFirst, packReplay } from './history'
 import { generatedRoads,ruralRouteIndex } from '../content/generated-exam-roads'
 import { drills } from '../sim/practice'
 import { examVariants } from '../content/exam-scenarios'
@@ -77,6 +77,18 @@ export function finishExamStage(state:Session,record:Recording):ExamStageResult 
     ...(replacementCar && {replacementCar:true}),
     ...(missedDirection && {missedDirection:true}), ...(interruptedPack && {interruptedPack}) }
 }
+
+export function packExamStages(stages: readonly ReturnType<typeof finishExamStage>[]) {
+  return stages.map(({record,end,assessment}) => {
+    const eventText = (language: 'sv' | 'en') => translateSavedAssessment(assessment,end,language).events.map(({title,tip}) => ({title,tip}))
+    return {
+      summary:{scenarioId:record.scenarioId,assessment,sv:eventText('sv'),en:eventText('en')},
+      replay:packReplay(record),
+    }
+  })
+}
+export type ExamReplayArchive = ReturnType<typeof packExamStages>
+export type ExamReplaySummary = ExamReplayArchive[number]['summary']
 
 export function examVerdict(stages: readonly ExamStageResult[],kind:ExamKind='short',seed?:number) {
   const scores = areas.map(area => {
