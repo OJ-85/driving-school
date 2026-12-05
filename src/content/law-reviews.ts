@@ -231,6 +231,7 @@ const sections: Record<string, {sv:string, en:string}> = {
   'liite 3.2, B5 ja liite 4.2, L2': {sv:'bilaga 3.2, B5 och bilaga 4.2, L2', en:'Annex 3.2, B5 and Annex 4.2, L2'},
   'liite 3.2, B6 ja liite 4.2, L1': {sv:'bilaga 3.2, B6 och bilaga 4.2, L1', en:'Annex 3.2, B6 and Annex 4.2, L1'},
   'Harjoituksen havainnointitehtävä': {sv:'Övningens observationsuppgift', en:'Observation task in this exercise'},
+  'Harjoituksen turvaväli pyöräilijään': {sv:'Övningens säkerhetsavstånd till cyklisten', en:'Cyclist clearance criterion for this exercise'},
   'Harjoituksen turvaväli risteyksessä': {sv:'Övningens säkerhetsavstånd i korsningen', en:'Junction clearance in this exercise'},
 }
 

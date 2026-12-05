@@ -3,8 +3,9 @@ async root=>{
     goal:'Let the cyclist cross Keskuskatu',title:'Cycle crossing on Keskuskatu',result:'You passed the cycle crossing',event:/The cyclist had to brake · Keskuskatu/}
   const unsigned={id:'koivula-unsigned-cycle-path',question:'pyora-suoraan-ilman-merkkia',prompt:'going straight on an ordinary street',wrong:'Always the motorist where a cycle path meets a carriageway.',
     goal:'Check how the cyclist approaching from the left',title:'From a cycle path onto the road',result:'Collision with the cyclist',event:/Collision with the cyclist · Keskuskatu/}
+  const closePass={...unsigned,release:269,result:'You passed the cycle path',event:/Near miss with the cyclist · Keskuskatu/}
   const results=[]
-  for(const exercise of [signed,unsigned]) results.push(await drive(exercise))
+  for(const exercise of [signed,unsigned,closePass]) results.push(await drive(exercise))
   return results
 
   async function drive(exercise) {
@@ -56,22 +57,30 @@ async root=>{
       await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
       await click('primary')
       await field('description').filter({hasText:exercise.goal}).waitFor()
-      await page.evaluate(isUnsigned=>{
+      await page.evaluate(release=>{
         const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
-        for(let t=0;t<480;t++){
-          const brake=isUnsigned && t>=120 && t<230
+        for(let t=0;t<600;t++){
+          const brake=release && t>=120 && t<release
           key('ArrowDown',brake)
-          key('ArrowUp',!brake && (!isUnsigned || t>=230 || t%100<15))
+          key('ArrowUp',!brake && (!release || t>=release || t%100<15))
           window.advancePractice()
         }
         key('ArrowUp',false)
         key('ArrowDown',false)
-      },exercise===unsigned)
+      },exercise===signed ? 0 : exercise.release ?? 230)
       await field('feedback-title').filter({hasText:exercise.result}).waitFor()
       if(exercise===unsigned) await field('feedback-tip').filter({hasText:'must give way to traffic on the road'}).waitFor()
       await click('review')
+      let evidence
       async function seek(){
         const event=field('rule-events').getByRole('button',{name:exercise.event})
+        if(exercise===closePass) {
+          const description=await event.locator('..').locator('p').innerText()
+          if(!/Clearance was .* cm at .* km\/h/.test(description) || !description.includes('Cyclist clearance criterion for this exercise'))
+            throw Error('Missing clearance feedback in English: '+description)
+          if(evidence && description!==evidence) throw Error('Saved clearance feedback changed')
+          evidence=description
+        }
         await event.evaluate(node=>node.click())
         await page.evaluate(()=>window.advancePractice())
         const tick=Number(await field('timeline').inputValue())
@@ -85,7 +94,7 @@ async root=>{
       await field('history-replay').waitFor()
       await click('history-replay')
       if(await seek()!==tick) throw Error('Event time changed in history')
-      return {scenario:exercise.id,tick,theoryPracticeAndHistory:true}
+      return {scenario:exercise.id,tick,evidence,theoryPracticeAndHistory:true}
     } finally {await ctx.close()}
   }
 }

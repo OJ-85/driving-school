@@ -90,6 +90,12 @@ export const freeTurnObservationText = {
   en:{mirror:'Check your right side mirror before turning right.',shoulder:'Look over your right shoulder before you start turning.',strength:'You checked the mirror and the blind spot on the side you turned towards.'},
 }
 
+export const freeCyclePassText = {
+  fi:{title:'Pyöräilijän sivuutus läheltä',tip:'Hidasta ennen pyörätietä ja jätä pyöräilijälle enemmän tilaa.'},
+  sv:{title:'Nära kollision med en cyklist',tip:'Sänk farten före cykelbanan och lämna mer utrymme åt cyklisten.'},
+  en:{title:'Near miss with the cyclist',tip:'Slow down before the cycle path and leave the cyclist more room.'},
+}
+
 export const freeCarPassText = {
   fi:{title:'Toisen auton sivuutus läheltä',tip:'Hidasta ajoissa ja jätä autojen väliin enemmän tilaa.',section:'Vapaan ajon turvaväli'},
   sv:{title:'Nära kollision med en annan bil',tip:'Sänk farten i god tid och lämna mer utrymme mellan bilarna.',section:'Säkerhetsavstånd i fri körning'},

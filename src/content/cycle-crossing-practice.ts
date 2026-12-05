@@ -19,7 +19,7 @@ export const unsignedCycleText = {
 }
 export const unsignedCycleLesson = {...cycleCrossingLesson, ...unsignedCycleText.fi, id:unsignedCycleId, kind:'Pyörätie', scene:'Pyörätie Keskuskadun molemmin puolin'}
 const cyclePractices = new Map([
-  [cycleCrossingId,{lesson:cycleCrossingLesson,text:cycleCrossingText,version:31 as const,section:'liite 3.2, B7'}],
-  [unsignedCycleId,{lesson:unsignedCycleLesson,text:unsignedCycleText,version:32 as const,section:'24 §, 4 mom.'}],
+  [cycleCrossingId,{lesson:cycleCrossingLesson,text:cycleCrossingText,originalVersion:31 as const,section:'liite 3.2, B7'}],
+  [unsignedCycleId,{lesson:unsignedCycleLesson,text:unsignedCycleText,originalVersion:32 as const,section:'24 §, 4 mom.'}],
 ])
 export function cyclePractice(id:string) { return cyclePractices.get(id) }
