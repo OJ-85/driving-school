@@ -16,6 +16,7 @@ import { inspectionPart, inspectionText } from '../content/inspection-language'
 import { inspectionReading } from '../sim/technical-inspection'
 import { ruralTour,ruralRoad } from '../sim/rural-tour'
 import { detour, signposted } from '../sim/signposted'
+import { cycleCrossingId } from '../content/cycle-crossing-practice'
 import { freeCycleStrength, freeTurnObservationText, freeCarPassText, freeSignalText, freeSpeedEvidence, freeText } from '../content/free-driving'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
@@ -134,7 +135,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       if (e.rule==='cycleYield' || e.rule==='cycleContact') {
         const key=e.rule==='cycleYield' ? 'yield' : 'contact'
         const rule=residentialRule('turn',key,cycleTurn.rules[key],language)
-        return {...rated(e.tick,{...rule,section:'liite 3.2, B7',lawCheckedOn:'2026-12-05'},suffix),practiceId:cycleTurn.scenarios.standard.id}
+        return {...rated(e.tick,{...rule,section:'liite 3.2, B7',lawCheckedOn:'2026-12-05'},suffix),practiceId:cycleCrossingId}
       }
       if (e.rule === 'walkerYield' || e.rule === 'walkerContact' || e.rule === 'walkerNearMiss') {
         const rule=e.rule === 'walkerYield' ? 'yield' : e.rule === 'walkerContact' ? 'contact' : 'nearMiss'
@@ -268,6 +269,7 @@ type Strengths = Partial<Record<Area, string>>
 // These goals also determine which exercises the learner can find for each area.
 export function skillGoals(s: Session): Strengths {
   switch (s.world) {
+    case 'free-drive': return s.scenarioId===cycleCrossingId ? {[others]:freeCycleStrength.fi} : {}
     case 'night-road': return { ...nightRoad.scenarios[s.variant].goals }
     case 'exam-road': return { ...examVariants[s.variant].goals }
     case 'course': return { ...drills[s.variant].goals }

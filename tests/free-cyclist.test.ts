@@ -34,7 +34,7 @@ it.each([[1,4.25,'cycleYield'],[-1,5.25,'cycleYield'],[1,3.75,'cycleContact'],[-
   expect(car.cyclist?.yielded).toBe(false)
   for(const lang of ['fi','sv','en'] as const) {
     const [event]=assess(car,lang).events
-    expect(event).toMatchObject({section:'liite 3.2, B7',practiceId:'koivula-cycle-turn',title:expect.stringContaining('Keskuskatu')})
+    expect(event).toMatchObject({section:'liite 3.2, B7',practiceId:'koivula-cycle-crossing',title:expect.stringContaining('Keskuskatu')})
   }
 })
 

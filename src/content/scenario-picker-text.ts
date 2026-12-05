@@ -43,6 +43,7 @@ const topics: Record<string, {sv:string, en:string}> = {
   Tietyö: { sv:'Vägarbete', en:'Roadworks' }, Tasoristeys: { sv:'Plankorsningar', en:'Level crossings' },
   Vetoketju: { sv:'Sammanvävning', en:'Merging in turn' }, Poistumisharjoitus: { sv:'Stiga ur bilen', en:'Getting out of the car' },
   Risteysharjoitus: { sv:'Korsningar', en:'Junctions' }, Bussipysäkki: { sv:'Busshållplatser', en:'Bus stops' },
+  'Pyörätien jatke': {sv:'Cykelöverfart', en:'Cycle crossing'},
   Kääntymisharjoitus: { sv:'Svängar', en:'Turning' }, Liikennevaloharjoitus: { sv:'Trafikljus', en:'Traffic lights' },
   Kaistanvaihto: { sv:'Körfältsbyte', en:'Lane changes' }, Pysäköinti: { sv:'Parkering', en:'Parking' },
   'Maantielle liittyminen': { sv:'Infart på landsväg', en:'Joining a rural road' }, Maantieharjoitus: { sv:'Landsvägskörning', en:'Rural driving' },
