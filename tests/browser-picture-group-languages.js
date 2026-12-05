@@ -54,6 +54,17 @@ async root => {
         review:{id:'kuva-rantavayla-talvi-936',prompt:'Can the roadside sign already show',
           en:'The new limit begins at the sign.',sv:'Den nya gränsen börjar vid märket.',drive:'rantavayla-talvi'},
       },
+      'public-transport':{
+        ids:[
+          ...['ennen-pysakkia','bussin-pera','pysakkisyvennys','pysakilla','lahtomerkki','kaistalle','bussin-jaljessa'].map(view => 'kuva-torikatu-'+view),
+          ...['kiskojen-suunta','vaunu-lahestyy','vaunu-ajolinjalla','vaunun-pera'].map(view => 'kuva-lehmustie-'+view),
+          ...['vasen-nakyma','oikea-nakyma','jarrutus','ennen-kiskoja','vaunut'].map(view => 'kuva-ratatie-'+view),
+          'kuva-koivula-bus-arrival-95','kuva-koivula-bus-departure-150',
+          'kuva-koivula-railway-clear-55','kuva-koivula-railway-clear-642',
+        ],
+        review:{id:'kuva-lehmustie-kiskojen-suunta',prompt:'Should you be ready to stop before the tracks',
+          en:'The tram is approaching from the left.',sv:'Spårvagnen närmar sig från vänster.',drive:'koivula-tram-crossing'},
+      },
       'skid-comparisons':{
         ids:[
           ...[4,24,52,81,118].map(tick => 'kuva-course-driver-assists-on-'+tick),

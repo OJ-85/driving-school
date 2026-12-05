@@ -101,11 +101,27 @@ export const examPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     id:'kuva-koivula-bus-arrival-95', kind:'picture', scene:{scenarioId:'koivula-bus-arrival',description:'Linja-auto on edellä oikealla lähellä pysäkkimerkkiä. Lähestyt sitä samalla kadulla.'},
+    translations:{
+      sv:{prompt:'Behöver du hålla tillräckligt avstånd ifall bussen framför dig saktar in vid hållplatsen?',
+        description:'En buss är framför dig till höger nära hållplatsmärket. Du närmar dig bussen på samma gata.',
+        explanation:'Håll sådant avstånd att du kan undvika att köra in i bussen bakifrån. Räkna med att den kan sakta in på väg till hållplatsen.'},
+      en:{prompt:'Must you leave room in case the bus ahead slows down for the stop?',
+        description:'A bus is ahead on the right near a bus stop sign. You are approaching it on the same street.',
+        explanation:'Keep enough distance to avoid a rear-end collision. Be ready for the bus to slow down as it approaches the stop.'},
+    },
     prompt:'Pitääkö sinun jättää tilaa siltä varalta, että kuvan linja-auto hidastaa pysäkille?', correct:0,
     explanation:'Etäisyyden tulee riittää peräänajon välttämiseen. Pysäkkiä lähestyvän bussin hidastumiseen on varauduttava.', section:'20 §',
   },
   {
     id:'kuva-koivula-bus-departure-150', kind:'picture', scene:{scenarioId:'koivula-bus-departure',description:'Bussi on oikealla pysäkin kohdalla. Mittaristossa näkyvä rajoitus on 40 km/h.'},
+    translations:{
+      sv:{prompt:'Får du öka farten för att stänga luckan om bussen på bilden signalerar att den tänker lämna hållplatsen?',
+        description:'Bussen står till höger vid hållplatsen. Instrumentpanelen visar att hastighetsgränsen är 40 km/h.',
+        explanation:'När gränsen är högst 60 km/h ska förare som närmar sig hållplatsen i samma eller ett angränsande körfält väja för en buss som signalerar att den tänker köra ut.'},
+      en:{prompt:'If the bus signals that it intends to leave this stop, may you accelerate to close the gap?',
+        description:'The bus is at the stop on the right. The dashboard shows a speed limit of 40 km/h.',
+        explanation:'Where the limit is 60 km/h or lower, drivers approaching the stop in the same or an adjacent lane must give way to a bus signalling that it intends to pull out.'},
+    },
     prompt:'Jos kuvan pysäkiltä lähtevä bussi näyttää suuntamerkkiä, saatko kiihdyttämällä sulkea sen välin?', correct:1,
     explanation:'Enintään 60 km/h -rajoituksella pysäkiltä lähtevälle, suuntamerkkiä näyttävälle linja-autolle on annettava esteetön kulku samalla tai viereisellä ajokaistalla lähestyttäessä.', section:'26 §',
   },
