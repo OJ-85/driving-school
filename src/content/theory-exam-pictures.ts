@@ -139,11 +139,27 @@ export const examPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     id:'kuva-koivula-roundabout-first-82', kind:'picture', scene:{scenarioId:'koivula-roundabout-first',description:'Olet liittymässä pieneen liikenneympyrään. Vasemmalta lähestyy auto kiertotilassa. Tavoitteesi on ensimmäinen poistumistie.'},
+    translations:{
+      sv:{prompt:'Ska du blinka höger i god tid när du ska ta den första avfarten?',
+        description:'Du är på väg in i en liten cirkulationsplats. En bil närmar sig från vänster inne i cirkulationsplatsen. Du ska ta den första avfarten.',
+        explanation:'Visa med blinkersen i god tid att du ska köra ut. Den första avfarten kommer direkt efter infarten.'},
+      en:{prompt:'Should you signal right in good time when you intend to take the first exit?',
+        description:'You are approaching a small roundabout. A circulating car is approaching from the left. You intend to take the first exit.',
+        explanation:'Signal in good time before leaving. The first exit comes up immediately after you enter.'},
+    },
     prompt:'Pitääkö ensimmäisestä poistumisesta ilmoittaa oikealla vilkulla riittävän aikaisin?', correct:0,
     explanation:'Näytä suuntamerkki hyvissä ajoin ennen poistumista. Ensimmäinen poistumistie tulee kohdalle heti liittymisen jälkeen.', section:'48 §',
   },
   {
     id:'kuva-koivula-roundabout-third-135', kind:'picture', scene:{scenarioId:'koivula-roundabout-third',description:'Sininen auto on liikenneympyrässä hyvin lähellä tulosuuntasi väistämisviivaa. Aiot jatkaa kolmanteen liittymään.'},
+    translations:{
+      sv:{prompt:'Får du köra in direkt framför bilen i cirkulationsplatsen för att du ska ta den tredje avfarten?',
+        description:'En blå bil i cirkulationsplatsen är mycket nära väjningslinjen vid din infart. Du tänker ta den tredje avfarten.',
+        explanation:'Din färdväg ändrar inte väjningsplikten vid infarten. Låt bilen i cirkulationsplatsen fortsätta obehindrat.'},
+      en:{prompt:'Does taking the third exit allow you to enter directly in front of the circulating car?',
+        description:'A blue car on the roundabout is very close to the give-way line at your entry. You intend to take the third exit.',
+        explanation:'Your choice of exit does not change your duty to give way on entry. Let the circulating car continue unhindered.'},
+    },
     prompt:'Antaako kolmas poistumistie sinulle luvan liittyä suoraan kuvassa kiertävän auton eteen?', correct:1,
     explanation:'Oma reittisi ei muuta väistämisvelvollisuutta liittyessä. Jätä kiertävälle ajoneuvolle esteetön kulku.', section:'25 § ja liite 3.2, B5',
   },

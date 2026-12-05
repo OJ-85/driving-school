@@ -266,6 +266,9 @@ describe('mixed theory practice',() => {
   describe.each([
     {group:'side observations',pictures:sideObservationPictures,count:12},
     {group:'rural junctions',pictures:ruralJunctionPictures,count:8},
+    {group:'roundabouts',pictures:theoryBank.filter(q => q.kind === 'picture').filter(q =>
+      (q.scene.scenarioId.startsWith('koivula-roundabout') || q.scene.scenarioId === 'asemanaukio-two-lane')
+      && !q.id.startsWith('kuva-ylhaalta-')),count:18},
     {group:'roadworks, detours and lane choice',pictures:lanePictures.filter(q => [
       'koivula-roadworks-controller','koivula-detour-koskela','koivula-bus-lane','koivula-zipper',
     ].includes(q.scene.scenarioId)),count:16},

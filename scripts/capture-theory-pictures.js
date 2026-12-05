@@ -64,9 +64,9 @@ async root => {
       await page.waitForFunction(() => document.getElementById('stage').textContent === 'Harjoitus käynnissä',null,{polling:25})
       await page.evaluate(() => window.advanceCapture(1))
     }
-    async function saveFrame(id,ticks) {
+    async function saveFrame(id,ticks,includeTick = examBatch !== null) {
       if (ticks !== 'stop' && await page.locator('#stage').textContent() !== 'Harjoitus käynnissä') throw Error('Drive ended before capture: '+id)
-      await page.locator('.viewport').screenshot({path:'test-results/kuva-'+id+(examBatch === null ? '' : '-'+ticks)+(language==='fi'?'':'-'+language)+'.png'})
+      await page.locator('.viewport').screenshot({path:'test-results/kuva-'+id+(includeTick ? '-'+ticks : '')+(language==='fi'?'':'-'+language)+'.png'})
     }
 
     if(examBatch==='braking-speeds' || examBatch==='braking-delay'){
@@ -404,6 +404,11 @@ async root => {
       return routes.reduce((count,[,shots])=>count+shots.length,0)
     }
     // Still-image positions are relative to the beginning of each trimmed clip.
+    const outerLaneShots = [
+      ['kuva-ulkokaista-peili','asemanaukio-ulkokaistan-auto',37-10],
+      ['kuva-ulkokaista-olkatarkistus','asemanaukio-ulkokaistan-auto',58-10],
+      ['kuva-ulkokaista-siirtyma','asemanaukio-ulkokaistan-auto',141-10],
+    ]
     const clipShots = new Map([
       ['traffic-decisions', [
         ['kuva-ennakointi-vastakaista','koivukatu-vilkuton',34],
@@ -460,9 +465,7 @@ async root => {
         ['kuva-oikealta-katve','asemakatu-oikealta-ohi',22],
         ['kuva-oikealta-ohittanut','asemakatu-oikealta-ohi',142],
         ['kuva-oikealta-vaihto','asemakatu-oikealta-ohi',414],
-        ['kuva-ulkokaista-peili','asemanaukio-ulkokaistan-auto',37-10],
-        ['kuva-ulkokaista-olkatarkistus','asemanaukio-ulkokaistan-auto',58-10],
-        ['kuva-ulkokaista-siirtyma','asemanaukio-ulkokaistan-auto',141-10],
+        ...outerLaneShots,
         ['kuva-ura-ennen-jarrua','soratie-uran-lahestyminen',965-943],
         ['kuva-ura-tavoitevauhti','soratie-uran-lahestyminen',1044-943],
         ['kuva-ura-oikeat-renkaat','soratie-uran-lahestyminen',1170-943],
@@ -561,6 +564,7 @@ async root => {
         ['kuva-asemakatu-jonovali','asemakatu-vetoketju',600-20],
       ]],
       ['roundabout', [
+        ...outerLaneShots,
         ['kuva-puistoympyra-tulo','puistoympyra-tulo',91-65],
         ['kuva-puistoympyra-rinnalla','puistoympyra-tulo',176-65],
         ['kuva-puistoympyra-tilaa','puistoympyra-tulo',270-65],
@@ -597,8 +601,10 @@ async root => {
     ] : clipShots.get(examBatch) ?? []
     const selected = railwayBatch ? [['koivula-railway-clear',55],['koivula-railway-clear',642,524]]
       : examBatch === 'rural-junctions' ? examShots.filter(([id]) => id === 'koivula-rural-right' || id === 'koivula-rural-left')
+      : examBatch === 'roundabout' ? [...shots,...examShots].filter(([id]) => id.startsWith('koivula-roundabout'))
       : examBatch === null ? shots : originals.length ? [] : examShots.slice(Number(examBatch)*10,Number(examBatch)*10+10)
-    for (const [id,ticks,brakeFrom] of selected) {
+    for (const shot of selected) {
+      const [id,ticks,brakeFrom] = shot
       await startDrive(id)
       await page.keyboard.down('ArrowUp')
       await page.evaluate(ticks => window.advanceCapture(ticks),brakeFrom ?? ticks)
@@ -611,7 +617,7 @@ async root => {
       if (examBatch === 'rural-junctions' && await page.locator('#parking-brake-switch').getAttribute('lang') !== language) {
         throw Error('Wrong cockpit language: '+id)
       }
-      await saveFrame(id,ticks)
+      await saveFrame(id,ticks,!shots.includes(shot))
     }
     if (!originals.length) return selected.length
     await page.goto('about:blank')

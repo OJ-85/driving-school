@@ -23,6 +23,16 @@ async root => {
         review:{id:'kuva-harjuntie-pieni-vali',prompt:'Should the driver have let the reddish-brown car',
           en:'The reddish-brown car has to brake',sv:'Den rödbruna bilen måste bromsa',drive:'koivula-rural-left'},
       },
+      roundabout:{
+        ids:[
+          'kuva-puistoympyra-tulo','kuva-puistoympyra-rinnalla','kuva-puistoympyra-tilaa',
+          'kuva-koivula-roundabout','kuva-koivula-roundabout-first-82','kuva-koivula-roundabout-third-135',
+          ...[25,150,360,480,600,850,1050,1150,1240].map(tick => 'kuva-asemanaukio-two-lane-'+tick),
+          'kuva-ulkokaista-peili','kuva-ulkokaista-olkatarkistus','kuva-ulkokaista-siirtyma',
+        ],
+        review:{id:'kuva-asemanaukio-two-lane-150',prompt:'Should you stay in the inner lane',
+          en:'Stay in your lane and look for a safe gap',sv:'Håll ditt körfält och leta efter en säker lucka',drive:'asemanaukio-two-lane'},
+      },
       lanes:{
         ids:[
           ...[38,164,630,852,958,1420,1730].map(tick => 'kuva-koivula-roadworks-controller-'+tick),
