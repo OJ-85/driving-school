@@ -61,13 +61,13 @@ async root => {
       await page.addStyleTag({content:'.viewport{width:800px;height:600px;min-height:0;position:relative}'})
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
       await page.locator('#primary').evaluate(node => node.click())
-      await page.waitForFunction(() => document.getElementById('stage').textContent === 'Harjoitus käynnissä',null,{polling:25})
+      await page.waitForFunction(() => !document.getElementById('cockpit').hidden && document.getElementById('leave').hidden,null,{polling:25})
       await page.evaluate(() => window.advanceCapture(1))
       // The first render requests sign faces. Let them load before stepping the recorded drive.
       await page.waitForFunction(() => document.querySelector('canvas').ariaBusy !== 'true',null,{polling:25})
     }
     async function saveFrame(id,ticks,includeTick = examBatch !== null) {
-      if (ticks !== 'stop' && await page.locator('#stage').textContent() !== 'Harjoitus käynnissä') throw Error('Drive ended before capture: '+id)
+      if (ticks !== 'stop' && await page.locator('#cockpit').evaluate(node => node.hidden || !document.getElementById('leave').hidden)) throw Error('Drive ended before capture: '+id)
       await page.locator('.viewport').screenshot({path:'test-results/kuva-'+id+(includeTick ? '-'+ticks : '')+(language==='fi'?'':'-'+language)+'.png'})
     }
 

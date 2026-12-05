@@ -51,6 +51,34 @@ check((await ids()).sort().join() === 'asemanaukio-two-lane,course-inspection,co
     check((await ids()).sort().join() === 'koivula-empty,koivula-priority-road,koivula-rain-yield,koivula-snowbank-yield,koivula-stop,koivula-unsignaled-turn', 'Junction subtypes')
     await button('Tyhjennä suodattimet').click()
     check((await ids()).join() === all.join(), 'Reset lost catalog entries or order')
-    return { exercises: all.length, combined: true, launch: true, recommendation: true, reset: true }
+    const choose = page.locator('#exercise')
+    await choose.selectOption('koivula-rain-yield')
+    const finnish = await choose.locator('option').allTextContents()
+    for (const [locale,name,title,filter,mode] of [
+      ['sv','Välj övning','Väjningsplikt i regn','Filtrera övningar','Scenarier'],
+      ['en','Choose an exercise','Giving way in the rain','Filter exercises','Scenarios'],
+    ]) {
+      await page.locator('#open-settings').click()
+      await page.locator('#settings-language').selectOption(locale)
+      await page.locator('#settings form[method="dialog"] button').click()
+      const current = page.getByLabel(name,{exact:true})
+      const options = await current.locator('option').allTextContents()
+      check(options.length === all.length && options.every((label,i) => label && label !== finnish[i]), 'Missing '+locale+' exercise title')
+      check(await current.inputValue() === 'koivula-rain-yield' && await page.locator('#title').innerText() === title, 'Language change lost the exercise')
+      check(await page.locator('#exercise-filters summary').innerText() === filter && await page.locator('#solo-mode').innerText() === mode, 'Wrong catalogue language')
+    }
+    await page.locator('#exercise-topic').selectOption('Risteysharjoitus')
+    const before = await choose.locator('option').evaluateAll(options => options.map(o => o.value))
+    await page.locator('#open-settings').click()
+    await page.locator('#settings-language').selectOption('sv')
+    await page.locator('#settings form[method="dialog"] button').click()
+    check(await choose.inputValue() === 'koivula-rain-yield' && await page.locator('#exercise-topic').inputValue() === 'Risteysharjoitus', 'Language change reset the filter')
+    check((await choose.locator('option').evaluateAll(options => options.map(o => o.value))).join() === before.join(), 'Language change altered the matching exercises')
+    await button('Starta övningen').click()
+    await page.locator('#description').filter({hasText:'Väj för korsande trafik från båda hållen.'}).waitFor()
+    await button('Pausa').click()
+    await button('Tillbaka till övningsvalet').click()
+    check(await choose.inputValue() === 'koivula-rain-yield','Leaving the paused drive lost the exercise')
+    return { exercises: all.length, combined: true, launch: true, recommendation: true, reset: true, catalogueLanguages:3 }
   } finally { await context.close() }
 }

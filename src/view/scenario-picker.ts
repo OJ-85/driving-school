@@ -36,7 +36,10 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
     afterPractice = show
     const option = exercise.options[exercise.selectedIndex + 1]
     next.hidden = !show || !isFailurePack(pack.value) || !option
-    if (!next.hidden) next.textContent = 'Seuraava harjoitus · ' + option.text
+    if (!next.hidden) {
+      next.lang = preferred
+      next.textContent = pickerText[preferred].next + ' · ' + option.text
+    }
   }
   function showSource() {
     const section = finlandSections.get(exercise.value)
@@ -53,7 +56,7 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
 
   function render(preferredId: string) {
     const inPack = pack.value === 'finland'
-    const language = inPack ? preferred : 'fi'
+    const language = preferred
     const copy = pickerText[language]
     pack.labels![0].lang = pack.lang = preferred
     pack.labels![0].textContent = pickerText[preferred].pack
@@ -104,7 +107,7 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
         }
         return group.childElementCount ? [group] : []
       }))
-    } else exercise.replaceChildren(...matches.map(item => new Option(item.title, item.id)))
+    } else exercise.replaceChildren(...matches.map(item => new Option(guidedTaskText(item, language).title, item.id)))
     if (matches.some(item => item.id === preferredId)) exercise.value = preferredId
     showSource()
     showNext(afterPractice)
@@ -142,7 +145,7 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
 
   return {
     showNext,
-    get inFinlandPack() { return pack.value === 'finland' },
+
     setLanguage(language: LessonLanguage) {
       preferred = language
       render(exercise.value)

@@ -1,9 +1,9 @@
 async root => {
   const language = await root.evaluate(() => new URL(location.href).searchParams.get('language') || 'fi')
   const labels = {
-    fi: {open:'Ilmoita virheestä', feedback:'Ilmoita palautteen virheestä', close:'Sulje', select:'Ajohetki tai arvioitava tapahtuma', note:'Mitä tapahtui ja mitä odotit?', download:'Lataa raportti', draft:'Avaa luonnos GitHubissa', required:'Kuvaile havaitsemasi ongelma.', tick:'askel', saved:'Tallennettu uusinta', startup:'3D-näkymän avaaminen epäonnistui', start:'Aloita tehtävä', finish:'Päätä tarkastus', inspection:'Lähtötarkastus jäi kesken'},
-    sv: {open:'Rapportera ett fel', feedback:'Rapportera ett fel i responsen', close:'Stäng', select:'Tidpunkt eller händelse', note:'Vad hände och vad förväntade du dig?', download:'Ladda ner rapporten', draft:'Öppna utkast i GitHub', required:'Beskriv problemet du upptäckte.', tick:'steg', saved:'Sparad repris', startup:'3D-vyn kunde inte öppnas', start:'Starta uppgiften', finish:'Avsluta kontrollen', inspection:'Kontrollen före start blev ofullständig'},
-    en: {open:'Report an issue', feedback:'Report a feedback issue', close:'Close', select:'Driving moment or assessed event', note:'What happened and what did you expect?', download:'Download report', draft:'Open draft on GitHub', required:'Describe the problem you noticed.', tick:'tick', saved:'Saved replay', startup:'3D view failed to open', start:'Start task', finish:'Finish inspection', inspection:'Pre-drive inspection incomplete'},
+    fi: {guided:'Opetuspolku', resumeDrive:'Jatka ajoa', paused:'Tauko', startDrive:'Aloita harjoitus', choose:'Valitse harjoitus', open:'Ilmoita virheestä', feedback:'Ilmoita palautteen virheestä', close:'Sulje', select:'Ajohetki tai arvioitava tapahtuma', note:'Mitä tapahtui ja mitä odotit?', download:'Lataa raportti', draft:'Avaa luonnos GitHubissa', required:'Kuvaile havaitsemasi ongelma.', tick:'askel', saved:'Tallennettu uusinta', startup:'3D-näkymän avaaminen epäonnistui', start:'Aloita tehtävä', finish:'Päätä tarkastus', inspection:'Lähtötarkastus jäi kesken'},
+    sv: {guided:'Lektionsplan', resumeDrive:'Fortsätt köra', paused:'Paus', startDrive:'Starta övningen', choose:'Välj övning', open:'Rapportera ett fel', feedback:'Rapportera ett fel i responsen', close:'Stäng', select:'Tidpunkt eller händelse', note:'Vad hände och vad förväntade du dig?', download:'Ladda ner rapporten', draft:'Öppna utkast i GitHub', required:'Beskriv problemet du upptäckte.', tick:'steg', saved:'Sparad repris', startup:'3D-vyn kunde inte öppnas', start:'Starta uppgiften', finish:'Avsluta kontrollen', inspection:'Kontrollen före start blev ofullständig'},
+    en: {guided:'Learning path', resumeDrive:'Resume driving', paused:'Paused', startDrive:'Start exercise', choose:'Choose an exercise', open:'Report an issue', feedback:'Report a feedback issue', close:'Close', select:'Driving moment or assessed event', note:'What happened and what did you expect?', download:'Download report', draft:'Open draft on GitHub', required:'Describe the problem you noticed.', tick:'tick', saved:'Saved replay', startup:'3D view failed to open', start:'Start task', finish:'Finish inspection', inspection:'Pre-drive inspection incomplete'},
   }
   const copy = labels[language]
   const context = await root.context().browser().newContext({ viewport: { width: 390, height: 844 } })
@@ -32,8 +32,8 @@ async root => {
       for await (const chunk of stream) body += chunk
       return JSON.parse(body)
     }
-    await page.getByLabel('Valitse harjoitus').selectOption('koivula-school-zone')
-    await button('Aloita harjoitus').click()
+    await page.getByLabel(copy.choose).selectOption('koivula-school-zone')
+    await button(copy.startDrive).click()
     await page.keyboard.down('ArrowUp')
     await page.locator('#instructor-remark').filter({ hasText: 'Kevennä kaasua' }).waitFor()
     await button(copy.open).click()
@@ -42,8 +42,8 @@ async root => {
     await button(copy.draft).click()
     if (await note.evaluate(input => input.validationMessage) !== copy.required || drafts) throw new Error('Empty report submitted')
     await page.keyboard.press('Escape')
-    await page.getByRole('heading', { name: 'Tauko', exact: true }).waitFor()
-    await button('Jatka ajoa').click()
+    await page.getByRole('heading', { name: copy.paused, exact: true }).waitFor()
+    await button(copy.resumeDrive).click()
     await page.keyboard.down('ArrowUp')
     await button('Katso uusinta').waitFor()
     await page.keyboard.up('ArrowUp')
@@ -67,7 +67,7 @@ async root => {
       body !== write + '\n\n' + report.context.join('\n') || Object.keys(query).sort().join() !== 'body,title') throw new Error('Incorrect GitHub draft')
     await draft.close()
     await dialog.getByRole('button', { name: copy.close }).click()
-    await page.getByLabel('Valitse harjoitus').selectOption('koivula-pedestrian')
+    await page.getByLabel(copy.choose).selectOption('koivula-pedestrian')
     await page.locator('#open-history').click()
     await page.locator('#history-replay').click()
     await page.locator('#jump').click()
@@ -78,7 +78,7 @@ async root => {
     if (archived.view !== 'Tallennettu uusinta' || !archived.context[0].includes(copy.saved) || archived.replay.scenarioId !== report.replay.scenarioId ||
       archived.tick !== tick || JSON.stringify(report.replay) !== JSON.stringify(archived.replay)) throw new Error('Archived replay reported a different drive')
     await page.reload()
-    await button('Opetuspolku').click()
+    await button(copy.guided).click()
     await button(copy.start).click()
     await button(copy.finish).click()
     await button(copy.feedback).click()

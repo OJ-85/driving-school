@@ -131,7 +131,7 @@ async page => {
     await readBriefing('Tie lapsen näkökulmasta')
     await language.selectOption('sv')
     await learner.reload()
-    await button('Opetuspolku').click()
+    await button('Lektionsplan').click()
     await heading('Utbildning för det första körkortet · Vägen ur barnets perspektiv').waitFor()
     if (await language.inputValue() !== 'sv') throw Error('Lost briefing language on reload')
     await language.selectOption('fi')

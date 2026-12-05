@@ -30,7 +30,7 @@ import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { riskReview } from './content/risk-feedback'
 import { riskCueText } from './content/risk-cue-text'
 import { milestoneText } from './content/learner-milestones'
-import { topicLabel } from './content/scenario-picker-text'
+import { pickerText, topicLabel } from './content/scenario-picker-text'
 import { driveHistoryText } from './content/drive-history-text'
 import { guidedTaskText } from './content/guided-task-translations'
 import { progressCopy } from './view/lesson-progress-copy'
@@ -244,6 +244,11 @@ function updateMenuLanguage() {
   el('exam-mode').textContent = issueReportText[language].exam
   el('exam-save-status').lang = language
   el('exam-save-status').textContent = examResultText[language].saving
+  const catalogCopy = pickerText[language]
+  el('learning-mode').lang = language
+  el('learning-mode').setAttribute('aria-label', catalogCopy.mode)
+  el('solo-mode').textContent = catalogCopy.solo
+  el('guided-mode').textContent = catalogCopy.guided
   picker.setLanguage(language)
   el('open-daily').lang = language
   el('open-daily').textContent = driveHistoryText[language].daily
@@ -251,8 +256,8 @@ function updateMenuLanguage() {
 updateMenuLanguage()
 el('lesson-language').addEventListener('change', () => {
   updateMenuLanguage()
-  if ((exam && (mode === 'self-assessment' || mode === 'result')) ||
-    (state.world === 'course' && state.cabin.technical && (mode === 'ready' || mode === 'paused' || mode === 'result'))) show(mode)
+  if (mode === 'ready' || mode === 'paused' || (exam && (mode === 'self-assessment' || mode === 'result')) ||
+    (state.world === 'course' && state.cabin.technical && mode === 'result')) show(mode)
   else if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
   dirty = true
   if (state.world === 'night-road') showNightControls(!!state.animal)
@@ -524,28 +529,33 @@ function show(next: Mode, preloadPhysics = true) {
   const language = path.preferredLanguage(), milestones = milestoneText[language]
   const technicalPractice = !exam && !archived && recording.scenarioId === drills.technical.id
   const translatedPractice = !exam && !archived && hasTranslatedPractice(visible)
-  const practiceReady = next === 'ready' && !path.taskId && !editorPreview && !exam && (daily || picker.inFinlandPack || planPractice || translatedPractice)
+  const practice = !editorPreview && !exam && !archived
+  const practiceReady = practice && !path.taskId && next === 'ready'
   if ((planPractice || translatedPractice) && !archived && language !== 'fi') {
     const copy = progressCopy[language]
     primary.lang = el('review').lang = language
     el('review').textContent = copy.review
-    if (next === 'drive' || next === 'paused') {
-      primary.textContent = next === 'drive' ? copy.pause : copy.resume
-      if (next === 'drive' && planPractice) {
-        el('description').lang = el('stage').lang = language
-        el('stage').textContent = copy.lesson + ' ' + planPractice.lesson
-      }
-      if (translatedPractice) {
-        el('description').lang = language
-        el('description').textContent = drivingCue(state)
-      }
-    } else if (next === 'result') {
+    if (next === 'drive') el('description').lang = language
+    if (next === 'result') {
       primary.textContent = copy.retry
       if (technicalPractice) {
         el('title').lang = language
         el('title').textContent = state.outcome === 'danger' ? inspectionText[language].danger : inspectionText[language].result
       }
     } else if (next === 'replay') primary.textContent = copy.toResults
+  }
+  if (practice && next === 'drive' && !path.taskId && language !== 'fi') {
+    el('stage').lang = primary.lang = language
+    el('stage').textContent = planPractice ? progressCopy[language].lesson + ' ' + planPractice.lesson : issueReportText[language].drive
+    primary.textContent = progressCopy[language].pause
+    if (visible.world === 'street') el('description').lang = language
+  }
+  if (practice && next === 'paused' && language !== 'fi') {
+    for (const id of ['stage','title','description','primary']) el(id).lang = language
+    el('stage').textContent = pickerText[language].paused
+    el('title').textContent = issueReportText[language].paused
+    el('description').textContent = translatedPractice ? drivingCue(state) : pickerText[language].resumeHelp
+    primary.textContent = progressCopy[language].resume
   }
   if (practiceReady && language !== 'fi') {
     const task = exerciseChoices.find(choice => choice.id === recording.scenarioId)!
@@ -556,8 +566,8 @@ function show(next: Mode, preloadPhysics = true) {
     el('stage').textContent = topicLabel(task.kind, language)
     primary.textContent = milestones.start
   }
-  el('leave').lang = dailyBrief ? language : 'fi'
-  el('leave').textContent = dailyBrief ? milestones.back : milestoneText.fi.back
+  el('leave').lang = practice ? language : 'fi'
+  el('leave').textContent = practice ? milestones.back : milestoneText.fi.back
   if (dailyBrief) {
     el('daily-brief').lang = language
     el('daily-brief').querySelector('p')!.textContent = milestones.dailyGoal
@@ -938,7 +948,7 @@ new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canva
 function cockpitLanguage() {
   if (archived) return archived.language
   const frame = mode === 'replay' ? review.state : state
-  if (exam || hasTranslatedPractice(frame)) return path.preferredLanguage()
+  if (exam || frame.world === 'street' || hasTranslatedPractice(frame)) return path.preferredLanguage()
   if (theory.active || clips.active) return path.preferredLanguage()
   if (path.lessonNumber === undefined && !planPractice) return 'fi'
   const active = mode === 'replay' ? review.recording : recording
@@ -1023,52 +1033,51 @@ function drivingCue(s: Session) {
   if (s.world === 'bus-stop') return cityCueText[cockpitLanguage()].bus[s.phase]
   if (s.world === 'lane-change') return laneChangeCue(s, controls.label, cockpitLanguage())
   if (s.world === 'crossing') return crossingCue(s, cockpitLanguage())
+  const language = cockpitLanguage()
+  const copy = residentialCueText[language]
   const ambulance = s.traffic.find(actor => actor.ambulance)
   if (ambulance) {
-    if (ambulanceCleared(ambulance,s.x)) return 'Ambulanssi ohitti ajolinjasi. Tarkista muu liikenne ja jatka turvallisesti.'
-    if (ambulance.yielding) return 'Ambulanssi jarruttaa. Vapauta sen ajolinja turvallisesti.'
-    const side = ambulance.direction > 0 ? 'vasemmalta' : 'oikealta'
-    return 'Hälytysääni ja sinivalot ' + side + '. Anna ambulanssille esteetön kulku.'
+    if (ambulanceCleared(ambulance,s.x)) return copy.ambulanceClear
+    if (ambulance.yielding) return copy.ambulanceBraking
+    return ambulance.direction > 0 ? copy.ambulanceLeft : copy.ambulanceRight
   }
   if (s.tram) {
-    if (tramCleared(s.tram,s.x)) return 'Vaunun perä on ohittanut ajolinjasi. Tarkista risteys ja jatka suoraan.'
-    if (s.tram.yielding) return 'Raitiovaunu jarruttaa. Vapauta kiskot turvallisesti.'
-    if (tramEntering(s.tram,s.x)) return 'Vaunu ylittää ajolinjasi. Odota, että myös sen perä on ohittanut kaistasi.'
-    return 'Raitiovaunu lähestyy vasemmalta. Anna sille esteetön kulku.'
+    if (tramCleared(s.tram,s.x)) return copy.tramClear
+    if (s.tram.yielding) return copy.tramBraking
+    if (tramEntering(s.tram,s.x)) return copy.tramCrossing
+    return copy.tramApproaching
   }
   if (s.turner) {
-    if (s.turner.turnStartedAt === null) return 'Vastaantulija lähestyy. Seuraa sen ajolinjaa.'
-    if (s.turner.x < s.x + 3.2) return 'Vastaantulija kääntyy ajolinjasi yli.'
-    return 'Vastaantulija jatkaa Lehmustielle. Varmista vapaa väli ja jatka suoraan.'
+    if (s.turner.turnStartedAt === null) return copy.turnApproaching
+    if (s.turner.x < s.x + 3.2) return copy.turnCrossing
+    return copy.turnClear
   }
   const lights = lightsAt(s.junction, s.tick)
   if (lights) {
     const metres = Math.ceil(s.z - 2.2 - lineZ)
-    const copy = cityCueText[cockpitLanguage()]
+    const copy = cityCueText[language]
     return [copy.signal, copy.lights[lights.player], s.z - 2.2 >= lineZ ? copy.line(metres) : copy.pastLine].join(' · ')
   }
   const winter = junctionWinter(s.junction)
   if (winter) {
-    const copy = riskCueText[cockpitLanguage()]
+    const copy = riskCueText[language]
     if (s.z - 2.2 < junctionNetwork.entryZ) return copy.across
     return leftViewBlocked(s.x,s.z,winter) ? copy.bank : copy.clearView
   }
   if (junctions[s.junction].control === 'priority-road') {
     const front = s.z - 2.2
     const [first,second] = priorityRoad.approaches
-    if (front > first.signZ) return 'Seuraa Koivukadun etuajo-oikeusmerkkejä.'
-    if (front > first.player.to.z) return 'B1: ajat etuajo-oikeutettua tietä. Varmista, että Lehmustien liikenne väistää.'
-    if (front > second.signZ) return 'Jatka Koivukatua. Tarkista tien merkit ennen Pajukatua.'
-    return 'B2: etuajo-oikeus päättyi. Väistä Pajukadun risteyksessä oikealta tulevaa liikennettä.'
+    if (front > first.signZ) return copy.prioritySigns
+    if (front > first.player.to.z) return copy.priorityRoad
+    if (front > second.signZ) return copy.priorityNext
+    return copy.priorityEnd
   }
-  const language = cockpitLanguage()
-  const copy = residentialCueText[language]
   if (junctions[s.junction].control === 'B6') {
     if (s.stoppedAtLine) return copy.stopped
     const metres = Math.ceil(s.z - 2.2 - lineZ)
     if (metres > 0) return copy.stop(metres)
   }
-  if (s.junction === 'yield') return copy.yield
+  if (junctions[s.junction].control === 'B5') return copy.yield
   return copy.sideStreets(controls.label('lookLeft', language), controls.label('lookRight', language))
 }
 function showBasicControls(frame: Session) {

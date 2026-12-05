@@ -1,9 +1,9 @@
 async root => {
   const language = await root.evaluate(() => new URL(location.href).searchParams.get('language') || 'fi')
   const labels = {
-    fi: {settings:'Asetukset', close:'Sulje', keys:'Näppäimet', gas:'Kaasu', brake:'Jarru', drive:'Ajovaihde D / ykkönen', mirror:'Oikea sivupeili', steer:'Ohjaus vasemmalle', left:'Vasen vilkku', right:'Oikea vilkku', pause:'Tauko', reset:'Palauta oletusnäppäimet', restored:'Oletusnäppäimet palautettu.', space:'Välilyönti'},
-    sv: {settings:'Inställningar', close:'Stäng', keys:'Tangenter', gas:'Gas', brake:'Broms', drive:'Körläge D / ettans växel', mirror:'Höger sidospegel', steer:'Styr åt vänster', left:'Vänster blinkers', right:'Höger blinkers', pause:'Paus', reset:'Återställ standardtangenter', restored:'Standardtangenterna har återställts.', space:'Mellanslag'},
-    en: {settings:'Settings', close:'Close', keys:'Keyboard', gas:'Accelerator', brake:'Brake', drive:'Drive D / first gear', mirror:'Right side mirror', steer:'Steer left', left:'Left indicator', right:'Right indicator', pause:'Pause', reset:'Restore default keys', restored:'Default keys restored.', space:'Space'},
+    fi: {pauseDrive:'Pidä tauko', resumeDrive:'Jatka ajoa', startDrive:'Aloita harjoitus', settings:'Asetukset', close:'Sulje', keys:'Näppäimet', gas:'Kaasu', brake:'Jarru', drive:'Ajovaihde D / ykkönen', mirror:'Oikea sivupeili', steer:'Ohjaus vasemmalle', left:'Vasen vilkku', right:'Oikea vilkku', pause:'Tauko', reset:'Palauta oletusnäppäimet', restored:'Oletusnäppäimet palautettu.', space:'Välilyönti'},
+    sv: {pauseDrive:'Pausa', resumeDrive:'Fortsätt köra', startDrive:'Starta övningen', settings:'Inställningar', close:'Stäng', keys:'Tangenter', gas:'Gas', brake:'Broms', drive:'Körläge D / ettans växel', mirror:'Höger sidospegel', steer:'Styr åt vänster', left:'Vänster blinkers', right:'Höger blinkers', pause:'Paus', reset:'Återställ standardtangenter', restored:'Standardtangenterna har återställts.', space:'Mellanslag'},
+    en: {pauseDrive:'Pause', resumeDrive:'Resume driving', startDrive:'Start exercise', settings:'Settings', close:'Close', keys:'Keyboard', gas:'Accelerator', brake:'Brake', drive:'Drive D / first gear', mirror:'Right side mirror', steer:'Steer left', left:'Left indicator', right:'Right indicator', pause:'Pause', reset:'Restore default keys', restored:'Default keys restored.', space:'Space'},
   }
   const copy = labels[language]
   const context = await root.context().browser().newContext()
@@ -56,35 +56,35 @@ async root => {
     await dialog.waitFor({state:'hidden'})
 
     await page.locator('#exercise').selectOption('course-inspection')
-    await button('Aloita harjoitus').click()
-    await page.locator('#cabin-mirrors').filter({ hasText: 'oikea (G)' }).waitFor()
+    await button(copy.startDrive).click()
+    await page.locator('#cabin-mirrors').filter({ hasText: {fi:'oikea (G)',sv:'höger (G)',en:'right (G)'}[language] }).waitFor()
     await key.down('g')
-    await page.locator('#gaze').filter({hasText:'Oikea sivupeili'}).waitFor()
+    await page.locator('#gaze').filter({hasText:copy.mirror}).waitFor()
     await key.up('g')
-    await button('Päätä tarkastus').click()
+    await page.locator('[data-cabin="finish"]').click()
     await button('Katso uusinta').click()
-    await page.getByLabel('Katsehavainnot').selectOption({index:1})
-    await page.locator('#gaze').filter({hasText:'Oikea sivupeili'}).waitFor()
+    await page.locator('#observations').selectOption({index:1})
+    await page.locator('#gaze').filter({hasText:copy.mirror}).waitFor()
     await button('Palaa palautteeseen').click()
 
     await page.locator('#exercise').selectOption('course-start-stop')
-    await button('Aloita harjoitus').click()
+    await button(copy.startDrive).click()
     await cue.filter({ hasText:'(S) ja valitse D (R)' }).waitFor()
     await key.down('s'); await key.press('r')
     await page.locator('#gear').filter({hasText:'D'}).waitFor()
     await key.up('s')
     await key.press('x')
-    await page.locator('#indicator').filter({hasText:'Vasen'}).waitFor()
+    await page.locator('#indicator').filter({hasText:{fi:'Vasen',sv:'Vänster',en:'Left'}[language]}).waitFor()
     await key.press('p')
-    await button('Jatka ajoa').waitFor()
+    await button(copy.resumeDrive).waitFor()
     await key.press('p')
-    await button('Pidä tauko').waitFor()
+    await button(copy.pauseDrive).waitFor()
 
     await openKeys()
     await key.press('p')
     await binding(copy.gas).selectOption('KeyI')
     await button(copy.close).click()
-    await button('Jatka ajoa').click()
+    await button(copy.resumeDrive).click()
     await key.down('w')
     await page.waitForTimeout(300)
     await key.up('w')

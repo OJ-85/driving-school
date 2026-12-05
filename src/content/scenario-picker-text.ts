@@ -3,6 +3,9 @@ import type { LessonLanguage } from './lesson-translations'
 export const pickerText = {
   fi: {
     pack: 'Harjoitusvalikoima', all: 'Kaikki harjoitukset', filters: 'Suodata harjoituksia',
+    mode:'Harjoittelutapa', solo:'Skenaariot', guided:'Opetuspolku',
+    next:'Seuraava harjoitus', paused:'Harjoitus tauolla',
+    resumeHelp:'Jatka samasta kohdasta, kun olet valmis.',
     topic: 'Aihe', area: 'Arvioitava osa-alue', choose: 'Valitse harjoitus',
     clear: 'Tyhjennä suodattimet', topics: 'Kaikki aiheet', areas: 'Kaikki osa-alueet',
     density: 'Liikennetiheys', traffic: { '':'Harjoituksen oletus', quiet:'Rauhallinen', busy:'Vilkas' },
@@ -10,6 +13,9 @@ export const pickerText = {
   },
   sv: {
     pack: 'Övningspaket', all: 'Alla övningar', filters: 'Filtrera övningar',
+    mode:'Övningsform', solo:'Scenarier', guided:'Lektionsplan',
+    next:'Nästa övning', paused:'Övningen är pausad',
+    resumeHelp:'Fortsätt där du slutade när du är redo.',
     topic: 'Ämne', area: 'Delområde som bedöms', choose: 'Välj övning',
     clear: 'Rensa filtren', topics: 'Alla ämnen', areas: 'Alla delområden',
     density: 'Trafiktäthet', traffic: { '':'Övningens standardval', quiet:'Lugn', busy:'Livlig' },
@@ -17,6 +23,9 @@ export const pickerText = {
   },
   en: {
     pack: 'Exercise collection', all: 'All exercises', filters: 'Filter exercises',
+    mode:'Practice mode', solo:'Scenarios', guided:'Learning path',
+    next:'Next exercise', paused:'Practice drive paused',
+    resumeHelp:'Resume from the same point when you are ready.',
     topic: 'Topic', area: 'Assessment area', choose: 'Choose an exercise',
     clear: 'Clear filters', topics: 'All topics', areas: 'All areas',
     density: 'Traffic density', traffic: { '':'Exercise default', quiet:'Light', busy:'Heavy' },
@@ -25,6 +34,14 @@ export const pickerText = {
 }
 
 const topics: Record<string, {sv:string, en:string}> = {
+  Nopeusharjoitus: { sv:'Hastighet', en:'Speed control' }, Käsittelyharjoitus: { sv:'Fordonsmanövrering', en:'Vehicle handling' },
+  Kiertoliittymäharjoitus: { sv:'Cirkulationsplatser', en:'Roundabouts' }, Kohtaamisharjoitus: { sv:'Mötande trafik', en:'Meeting oncoming traffic' },
+  Liikkeellelähtö: { sv:'Start från vägkanten', en:'Moving off' }, Kelirikkoharjoitus: { sv:'Tjällossning', en:'Thaw damage' },
+  'Ennakoiva ajo': { sv:'Förutseende körning', en:'Anticipatory driving' }, Maantieajo: { sv:'Körning på landsväg', en:'Driving on country roads' },
+  Kiertotieharjoitus: { sv:'Omledning', en:'Diversions' }, 'Itsenäinen reittiajo': { sv:'Självständig ruttkörning', en:'Independent route driving' },
+  Moottoritieharjoitus: { sv:'Motorvägskörning', en:'Motorways' }, Erityiskatu: { sv:'Särskilda gatutyper', en:'Special street types' },
+  Tietyö: { sv:'Vägarbete', en:'Roadworks' }, Tasoristeys: { sv:'Plankorsningar', en:'Level crossings' },
+  Vetoketju: { sv:'Sammanvävning', en:'Merging in turn' }, Poistumisharjoitus: { sv:'Stiga ur bilen', en:'Getting out of the car' },
   Risteysharjoitus: { sv:'Korsningar', en:'Junctions' }, Bussipysäkki: { sv:'Busshållplatser', en:'Bus stops' },
   Kääntymisharjoitus: { sv:'Svängar', en:'Turning' }, Liikennevaloharjoitus: { sv:'Trafikljus', en:'Traffic lights' },
   Kaistanvaihto: { sv:'Körfältsbyte', en:'Lane changes' }, Pysäköinti: { sv:'Parkering', en:'Parking' },

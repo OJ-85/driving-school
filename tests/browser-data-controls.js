@@ -107,7 +107,7 @@ async root => {
 
     const second = await context.newPage()
     await second.goto(root.url())
-    await second.getByRole('button',{name:'Opetuspolku',exact:true}).click()
+    await second.locator('#guided-mode').click()
     // Browser preferences have separate storage permissions from IndexedDB.
     await page.evaluate(() => {
       const remove = Storage.prototype.removeItem

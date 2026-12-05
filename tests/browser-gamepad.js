@@ -1,9 +1,9 @@
 async root => {
   const language = await root.evaluate(() => new URL(location.href).searchParams.get('language') || 'fi')
   const labels = {
-    fi: {panel:'Peliohjain', active:'Peliohjain käytössä: Testiohjain', close:'Sulje', steer:'Ohjaus ja polkimet'},
-    sv: {panel:'Spelkontroll', active:'Spelkontroll används: Testiohjain', close:'Stäng', steer:'Styrning och pedaler'},
-    en: {panel:'Gamepad', active:'Gamepad in use: Testiohjain', close:'Close', steer:'Steering and pedals'},
+    fi: {pauseDrive:'Pidä tauko', resumeDrive:'Jatka ajoa', startDrive:'Aloita harjoitus', panel:'Peliohjain', active:'Peliohjain käytössä: Testiohjain', close:'Sulje', steer:'Ohjaus ja polkimet'},
+    sv: {pauseDrive:'Pausa', resumeDrive:'Fortsätt köra', startDrive:'Starta övningen', panel:'Spelkontroll', active:'Spelkontroll används: Testiohjain', close:'Stäng', steer:'Styrning och pedaler'},
+    en: {pauseDrive:'Pause', resumeDrive:'Resume driving', startDrive:'Start exercise', panel:'Gamepad', active:'Gamepad in use: Testiohjain', close:'Close', steer:'Steering and pedals'},
   }
   const copy = labels[language]
   const context = await root.context().browser().newContext()
@@ -27,7 +27,7 @@ async root => {
     await page.locator('#gamepad-status').filter({hasText: copy.active}).waitFor()
     await button(copy.close).click()
     await page.locator('#exercise').selectOption('course-start-stop')
-    await button('Aloita harjoitus').click()
+    await button(copy.startDrive).click()
     await press(6, 0.4)
     await press(0, 1)
     await page.locator('#gear').filter({hasText: 'D'}).waitFor()
@@ -36,18 +36,18 @@ async root => {
     await page.evaluate(() => { window.testPad.axes[0] = 0.56 })
     await press(7, 0.65)
     await press(4, 1)
-    await page.locator('#indicator').filter({hasText: 'Vasen'}).waitFor()
+    await page.locator('#indicator').filter({hasText: {fi:'Vasen',sv:'Vänster',en:'Left'}[language]}).waitFor()
     await press(14, 1)
-    await page.locator('#gaze').filter({hasText: 'Vasen sivupeili'}).waitFor()
+    await page.locator('#gaze').filter({hasText: {fi:'Vasen sivupeili',sv:'Vänster sidospegel',en:'Left side mirror'}[language]}).waitFor()
     await page.waitForFunction(() => Number(document.querySelector('#speed').textContent) >= 1)
     await press(9, 1)
-    await button('Jatka ajoa').waitFor()
+    await button(copy.resumeDrive).waitFor()
     await press(9, 0)
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
     await press(9, 1)
-    await button('Pidä tauko').waitFor()
+    await button(copy.pauseDrive).waitFor()
     await page.evaluate(() => { window.testPad.connected = false })
-    await button('Jatka ajoa').waitFor()
+    await button(copy.resumeDrive).waitFor()
     await page.locator('#open-issue').click()
     await page.locator('#issue-description').fill('Peliohjaimen koeajo')
     const file = page.waitForEvent('download')
