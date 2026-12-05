@@ -58,6 +58,14 @@ export const examPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     id:'kuva-koivula-pedestrian-snowfall-125', kind:'picture', scene:{scenarioId:'koivula-pedestrian-snowfall',description:'Lumipeitteisen kadun reunassa on suojatiemerkki. Jalankulkija lähestyy ylityskohtaa.'},
+    translations:{
+      sv:{prompt:'Kan du känna igen övergångsstället på vägmärket även när snön täcker ränderna?',
+        description:'Vid den snötäckta gatans kant står ett märke för övergångsställe. En gående närmar sig övergångsstället.',
+        explanation:'Ett övergångsställe kan anges med vägmärke. När snön täcker vägmarkeringen gäller märket fortfarande.'},
+      en:{prompt:'Can you identify the pedestrian crossing by its sign even when snow covers the stripes?',
+        description:'A pedestrian crossing sign stands at the edge of the snow-covered street. A pedestrian is approaching the crossing.',
+        explanation:'A road sign can designate a pedestrian crossing. The crossing marked by the sign is still there when snow covers the painted stripes.'},
+    },
     prompt:'Tunnistatko suojatien liikennemerkistä myös silloin, kun lumi peittää raidat?', correct:0,
     explanation:'Suojatie voidaan osoittaa liikennemerkillä. Maalauksen peittyminen ei poista merkillä osoitettua suojatietä.', section:'2 ja 27 §',
   },

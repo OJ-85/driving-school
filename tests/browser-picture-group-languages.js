@@ -23,6 +23,15 @@ async root => {
         review:{id:'kuva-harjuntie-pieni-vali',prompt:'Should the driver have let the reddish-brown car',
           en:'The reddish-brown car has to brake',sv:'Den rödbruna bilen måste bromsa',drive:'koivula-rural-left'},
       },
+      'night-and-snow':{
+        ids:[
+          'kuva-piennar','kuva-koivula-pedestrian-snowfall-125',
+          ...[54,286,370,545,604,667,862,942].map(tick => 'kuva-metsatie-night-meeting-'+tick),
+          ...[48,113,184,257,398,576,747].map(tick => 'kuva-koivula-pedestrian-snowfall-'+tick),
+        ],
+        review:{id:'kuva-metsatie-night-meeting-286',prompt:'Must you switch to dipped headlights',
+          en:'Switch to dipped headlights early enough',sv:'Växla till halvljus i tid',drive:'metsatie-night-meeting'},
+      },
       motorway:{
         ids:[
           ...[90,220,366,395,560,990,1201,1350,1940,2130].map(tick => 'kuva-rantavayla-koivula-'+tick),
