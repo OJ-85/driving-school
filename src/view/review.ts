@@ -275,10 +275,9 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   if (final.world === 'left-turn') {
     const clean = final.outcome === 'finished' && !final.events.length
     el('feedback-title').textContent = clean ? city.turnSuccess : city.turnHeading
-    el('feedback-body').textContent = clean ? 'Valitsit sopivan välin. Vastaantulevat autot jatkoivat häiriöttä ja päädyit Lehmustien oikealle kaistalle.'
+    el('feedback-body').textContent = clean ? (final.signalOffsetSeconds===undefined ? city.turnGap : city.turnClear)
       : final.outcome === 'timeout' ? city.turnTimeout : city.turnReview
     el('feedback-tip').textContent = ''
-    if (clean && final.signalOffsetSeconds !== undefined) el('feedback-body').textContent = city.turnClear
     trafficActSource(leftTurn.source,language,final.signalOffsetSeconds !== undefined ? leftTurn.signalSource : undefined)
     return
   }

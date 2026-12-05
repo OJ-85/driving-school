@@ -99,7 +99,7 @@ async root => {
     for (const task of ['red','amber','turn']) {
       const result = await drive(task)
       const expected = task === 'turn'
-        ? {fi:'Noudatit vasemman käännöksen',sv:'Du följde vänsterpilen',en:'You followed the left-turn arrow'}
+        ? {fi:'Noudatit vasemman käännöksen',sv:'Du följde vänsterpilsignalen',en:'You followed the left-turn arrow'}
         : {fi:'Noudatit oman ajosuuntasi',sv:'Du följde signalen',en:'You followed the signal'}
       if (!result.includes(labels[language].done) || !(await page.locator('#feedback-body').textContent()).includes(expected[language])) throw Error(result)
       if (task !== 'turn') await click('continue-lesson')
