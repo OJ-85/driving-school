@@ -32,6 +32,19 @@ async root => {
         review:{id:'kuva-metsatie-night-meeting-286',prompt:'Must you switch to dipped headlights',
           en:'Switch to dipped headlights early enough',sv:'Växla till halvljus i tid',drive:'metsatie-night-meeting'},
       },
+      parking:{
+        ids:[
+          ...[130,200].map(tick => 'kuva-koivula-stop-passenger-'+tick),
+          ...[260,396].map(tick => 'kuva-koivula-park-shopping-'+tick),
+          'kuva-koivula-parking-disc-330','kuva-koivula-parking-square-65',
+          ...[302,399].map(tick => 'kuva-koivula-parking-crosswalk-'+tick),
+          ...[225,323].map(tick => 'kuva-koivula-parking-junction-'+tick),
+          ...[175,306,416].map(tick => 'kuva-koivula-parking-angled-'+tick),
+          ...[5,89,246,404].map(tick => 'kuva-koivula-parking-parallel-'+tick),
+        ],
+        review:{id:'kuva-koivula-stop-passenger-200',prompt:'May you stop briefly beyond the sign',
+          en:'Sign C38 prohibits parking.',sv:'C38 förbjuder parkering.',drive:'koivula-stop-passenger'},
+      },
       motorway:{
         ids:[
           ...[90,220,366,395,560,990,1201,1350,1940,2130].map(tick => 'kuva-rantavayla-koivula-'+tick),
@@ -134,6 +147,24 @@ async root => {
           })
           if (!frame.url.includes(frameId+'-'+locale+'-') || frame.width !== 800 || frame.height !== 600) throw Error('Wrong cockpit frame: '+frameId)
           if (!frame.alt || !description.includes(frame.alt)) throw Error('Wrong description: '+frameId)
+          if (frameId === 'kuva-koivula-stop-passenger-130') {
+            // A capture taken before sign textures load shows a bare post in this corner.
+            const visible = await images.nth(index).evaluate(img => {
+              const canvas = document.createElement('canvas')
+              canvas.width = canvas.height = 32
+              const context = canvas.getContext('2d')
+              context.drawImage(img,705,40,95,126,0,0,32,32)
+              const pixels = context.getImageData(0,0,32,32).data
+              let red = 0, blue = 0
+              for (let i=0; i<pixels.length; i+=4) {
+                const [r,g,b] = pixels.subarray(i,i+3)
+                if (r>180 && r>2*g && r>2*b) red++
+                if (b>90 && b>2*r && b>g) blue++
+              }
+              return red>100 && blue>100
+            })
+            if (!visible) throw Error('Missing no-stopping sign: '+locale)
+          }
           if (references[id] && (!frame.caption || !description.includes(frame.caption))) throw Error('Wrong caption: '+frameId)
           framesVerified++
         }

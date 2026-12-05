@@ -63,6 +63,8 @@ async root => {
       await page.locator('#primary').evaluate(node => node.click())
       await page.waitForFunction(() => document.getElementById('stage').textContent === 'Harjoitus käynnissä',null,{polling:25})
       await page.evaluate(() => window.advanceCapture(1))
+      // The first render requests sign faces. Let them load before stepping the recorded drive.
+      await page.waitForFunction(() => document.querySelector('canvas').ariaBusy !== 'true',null,{polling:25})
     }
     async function saveFrame(id,ticks,includeTick = examBatch !== null) {
       if (ticks !== 'stop' && await page.locator('#stage').textContent() !== 'Harjoitus käynnissä') throw Error('Drive ended before capture: '+id)
@@ -605,6 +607,7 @@ async root => {
       : examBatch === 'rural-junctions' ? examShots.filter(([id]) => id === 'koivula-rural-right' || id === 'koivula-rural-left')
       : examBatch === 'roundabout' ? [...shots,...examShots].filter(([id]) => id.startsWith('koivula-roundabout'))
       : examBatch === 'overtaking' ? examShots.filter(([id]) => id.startsWith('koivula-overtaking-'))
+      : examBatch === 'parking' ? examShots.filter(([id]) => id.startsWith('koivula-parking-'))
       : examBatch === 'night-and-snow' ? examShots.filter(([id]) => id === 'koivula-pedestrian-snowfall')
       : examBatch === null ? shots : routes || originals.length ? [] : examShots.slice(Number(examBatch)*10,Number(examBatch)*10+10)
     for (const shot of selected) {

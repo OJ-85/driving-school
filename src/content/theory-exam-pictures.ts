@@ -199,11 +199,27 @@ export const examPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     id:'kuva-koivula-parking-square-65', kind:'picture', scene:{scenarioId:'koivula-parking-square',description:'Kauppakadun oikealla puolella on merkittyjä pysäköintiruutuja ja P-merkki.'},
+    translations:{
+      sv:{prompt:'Får du lämna bilen i den markerade parkeringsrutan på bilden om en del av bilen står utanför rutan?',
+        description:'På höger sida av Kauppakatu finns markerade parkeringsrutor och ett P-märke.',
+        explanation:'Välj en tillräckligt stor plats och parkera hela bilen innanför linjerna.'},
+      en:{prompt:'May you leave the car in the marked bay shown here if part of the car sticks out?',
+        description:'Marked parking bays and a P sign are visible on the right-hand side of Kauppakatu.',
+        explanation:'Choose a large enough space and park the whole vehicle inside the marked bay.'},
+    },
     prompt:'Saako auton jättää kuvassa olevaan merkittyyn pysäköintiruutuun niin, että osa autosta jää ruudun ulkopuolelle?', correct:1,
     explanation:'Valitse riittävän suuri paikka ja pysäköi ajoneuvo kokonaan merkittyyn ruutuun.', section:'38 §',
   },
   {
     id:'kuva-koivula-parking-parallel-89', kind:'picture', scene:{scenarioId:'koivula-parking-parallel',description:'Oikealla on kadun suuntainen pysäköintipaikka. Oikeassa peilissä näkyy toinen ajoneuvo.'},
+    translations:{
+      sv:{prompt:'Måste du också kontrollera att det finns plats bakom bilen om du backar in på den här platsen?',
+        description:'Till höger finns en parkeringsplats längs gatan. Ett annat fordon syns i höger ytterbackspegel.',
+        explanation:'Kontrollera att du kan backa utan fara och utan att i onödan hindra andra.'},
+      en:{prompt:'Must you also check that the space behind you is clear before reversing into this bay?',
+        description:'A parallel parking space is visible on the right. Another vehicle can be seen in the right door mirror.',
+        explanation:'Check that you can reverse safely without unnecessarily obstructing anyone.'},
+    },
     prompt:'Onko sinun varmistettava vapaa tila myös takana, jos peruutat tähän paikkaan?', correct:0,
     explanation:'Peruuttaminen edellyttää varmistumista siitä, että liike onnistuu vaaratta ja muita tarpeettomasti estämättä.', section:'34 §',
   },
