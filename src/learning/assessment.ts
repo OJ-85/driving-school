@@ -48,7 +48,7 @@ type Severity = keyof typeof severityGrades
 export type Grade = 1 | 2 | 3 | 4 | 5
 
 interface Rule { title: string, tip: string, section: string, area: string, severity: string, lawCheckedOn?: string }
-export interface RatedEvent extends Rule { tick: number, area: Area, severity: Severity, practicePack?: FailurePackId }
+export interface RatedEvent extends Rule { tick: number, area: Area, severity: Severity, practicePack?: FailurePackId, titles?: Partial<Record<'sv'|'en',string>> }
 
 function rated(tick: number, rule: Rule, suffix = ''): RatedEvent {
   const { area, severity } = rule

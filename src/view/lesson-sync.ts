@@ -9,7 +9,8 @@ import { mergeExamHistory, readExamAttempts } from '../learning/progress'
 import type { ExamAttempt } from '../learning/exam'
 import { syncDrives } from './sync-drives'
 
-type Notice = 'created' | 'done' | 'deleted' | 'invalid' | 'failed' | 'local' | 'examFailed' | 'driveFailed'
+type Notice = 'created' | 'done' | 'deleted' | 'invalid' | 'failed' | 'local' | 'examFailed' | 'driveFailed' |
+  'linkReady' | 'revoked' | 'linkUnsupported' | 'copied' | 'manualCopy'
 
 async function syncExams(send: (resource:string,body:unknown) => Promise<Response>, accept: (attempts: ExamAttempt[]) => void) {
   async function request(body: unknown) {
@@ -52,6 +53,19 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
   const button = (id: string) => document.getElementById(id) as HTMLButtonElement
   const create = button('sync-create'), merge = button('sync-merge'), remove = button('sync-delete'), reveal = button('sync-reveal')
   const status = document.getElementById('sync-status')!
+  const share = button('sync-share'), revoke = button('sync-revoke'), copyLink = button('sync-copy-share')
+  const shareField = document.getElementById('sync-share-url') as HTMLInputElement
+  const preview = document.getElementById('sync-preview') as HTMLAnchorElement
+  const manageLink = button('manage-instructor-link')
+  manageLink.hidden = false
+  manageLink.addEventListener('click',() => {
+    (document.getElementById('history') as HTMLDialogElement).close()
+    button('open-settings').click()
+    panel.open = true
+    if (code.value.trim()) share.focus()
+    else code.focus()
+  })
+  let readerCode = ''
   let busy = false, lessonCount = 0, clipCount: number | undefined, notice: Notice | undefined
   let theoryCount: number | undefined, examCount: number | undefined
   let drives: Awaited<ReturnType<typeof syncDrives>> | undefined
@@ -61,16 +75,28 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
     code.readOnly = busy
     const hasCode = code.value.trim().length > 0
     create.disabled = busy || hasCode
-    merge.disabled = remove.disabled = busy || !hasCode
+    merge.disabled = remove.disabled = share.disabled = revoke.disabled = busy || !hasCode
+    copyLink.disabled = busy || !readerCode
     reveal.disabled = !hasCode
     reveal.textContent = lessonSyncText[language()][code.type === 'password' ? 'show' : 'hide']
   }
   function render() {
     const copy = lessonSyncText[language()]
     panel.lang = language()
+    manageLink.textContent = copy.manageLink
     for (const node of Array.from(panel.querySelectorAll<HTMLElement>('[data-sync]'))) {
       const label = copy[node.dataset.sync as keyof typeof copy]
       if (typeof label === 'string') node.textContent = label
+    }
+    document.getElementById('sync-share-result')!.hidden = !readerCode
+    if (readerCode) {
+      const url = new URL('opettaja.html',location.href)
+      url.searchParams.set('lang',language())
+      url.hash = 'live='+readerCode
+      shareField.value = preview.href = url.href
+    } else {
+      shareField.value = ''
+      preview.removeAttribute('href')
     }
     status.textContent = notice === 'done'
       ? clipCount === undefined ? copy.lessonsOnly(lessonCount) : copy.done(lessonCount,clipCount)
@@ -83,7 +109,20 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
     }
     controls()
   }
-  code.addEventListener('input', () => { notice = undefined; render() })
+  code.addEventListener('input', () => { readerCode = ''; notice = undefined; render() })
+  copyLink.addEventListener('click',async () => {
+    const link = shareField.value
+    if (!link) return
+    try {
+      await navigator.clipboard.writeText(link)
+      if (shareField.value === link) notice = 'copied'
+    } catch {
+      if (shareField.value !== link) return
+      shareField.focus(); shareField.select()
+      notice = 'manualCopy'
+    }
+    render()
+  })
   reveal.addEventListener('click', () => {
     code.type = code.type === 'password' ? 'text' : 'password'
     controls()
@@ -94,11 +133,13 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
   })
   document.getElementById('settings')!.addEventListener('close', () => { code.type = 'password'; controls() })
 
-  async function run(action: 'create' | 'merge' | 'delete') {
+  async function run(action: 'create' | 'merge' | 'delete' | 'share' | 'revoke') {
     if (busy) return
     const token = code.value.trim()
     if (action !== 'create' && !/^[A-Za-z0-9_-]{32}$/.test(token)) { notice = 'invalid'; render(); return }
     if (action === 'delete' && !window.confirm(lessonSyncText[language()].confirm)) return
+    if (action === 'revoke' && !window.confirm(lessonSyncText[language()].confirmRevoke)) return
+    const deleting = action === 'delete' || action === 'revoke'
     busy = true
     notice = undefined
     render()
@@ -106,19 +147,30 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
     try {
       const headers = new Headers()
       if (action !== 'create') headers.set('Authorization','Bearer '+token)
-      if (action !== 'delete') headers.set('Content-Type','application/json')
+      if (!deleting) headers.set('Content-Type','application/json')
       const payload = action === 'merge' ? await readSyncPayload() : undefined
       const send = (resource: string, body?: unknown) => fetch('/api/lesson-sync/'+resource, {
-        method:action === 'delete' ? 'DELETE' : 'POST', headers,
+        method:deleting ? 'DELETE' : 'POST', headers,
         body:JSON.stringify(body),
         credentials:'omit', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(resource === 'drive-history' ? 120000 : 15000),
       })
-      const body = payload ? {...payload,examHistory:true,driveHistory:true} : action === 'create' ? {} : undefined
-      let response = await send({create:'accounts',merge:'merge-theory',delete:'account'}[action],body)
+      const body = payload ? {...payload,examHistory:true,driveHistory:true} : deleting ? undefined : {}
+      const resource = {create:'accounts',merge:'merge-theory',delete:'account',share:'instructor-link',revoke:'instructor-link'}[action]
+      let response = await send(resource,body)
       if (response.status === 404 && payload) response = await send('merge',{keys:payload.keys,clips:payload.clips})
-      if (response.status === 401) { notice = 'invalid'; return }
+      if (response.status === 401) { readerCode = ''; notice = 'invalid'; return }
+      if (response.status === 404 && (action === 'share' || action === 'revoke')) { readerCode = ''; notice = 'linkUnsupported'; return }
       if (!response.ok) throw Error()
-      if (action === 'delete') {
+      if (action === 'share') {
+        const result = await response.json()
+        if (typeof result.code !== 'string' || !/^view_[A-Za-z0-9_-]{43}$/.test(result.code)) throw Error()
+        readerCode = result.code
+        notice = 'linkReady'
+      } else if (action === 'revoke') {
+        readerCode = ''
+        notice = 'revoked'
+      } else if (action === 'delete') {
+        readerCode = ''
         code.value = ''
         code.type = 'password'
         notice = 'deleted'
@@ -154,6 +206,8 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
     } catch { notice = received ? 'local' : 'failed' }
     finally { busy = false; render() }
   }
+  share.addEventListener('click', () => void run('share'))
+  revoke.addEventListener('click', () => void run('revoke'))
   create.addEventListener('click', () => void run('create'))
   merge.addEventListener('click', () => void run('merge'))
   remove.addEventListener('click', () => void run('delete'))

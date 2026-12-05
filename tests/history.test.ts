@@ -174,7 +174,8 @@ describe('shared instructor progress', () => {
     const rows = [6, 2, 4, 3, 5, 1].map(id => inspection(id, id % 2 === 0))
     const snapshot = summarizeProgress(rows, 123)!
     expect(snapshot).toEqual({ version: 1, created: 123, drives: 6, grades: [[], [], [], [5, 3, 5, 3, 5]],
-      observations: [{ area: 3, title: 'Lähtötarkastus jäi kesken', count: 2 }] })
+      observations: [{ area: 3, title: 'Lähtötarkastus jäi kesken', count: 2,
+        titles:{sv:'Kontrollen före start blev ofullständig',en:'Pre-drive inspection incomplete'} }] })
     expect(readSnapshot(snapshotFragment(snapshot))).toEqual(snapshot)
     expect(summarizeProgress([], 123)).toBeUndefined()
   })

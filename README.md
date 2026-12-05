@@ -60,6 +60,8 @@ Avaa **Edistyminen → Saavutukset** nähdäksesi ansaitut saavutukset ja puuttu
 
 Voit jakaa opettajalle päivätyn yhteenvedon kohdasta **Edistyminen → Jaa edistyminen opettajalle → Luo lukulinkki**. Tarkista yhteenvedon sisältö esikatselusta ja kopioi linkki. Sen saaja voi lukea arviot ja toistuvat havainnot erillisellä sivulla myös toisella laitteella. Linkin tiedot ovat mukana osoitteessa. Uusien ajojen jälkeen voit jakaa uuden yhteenvedon.
 
+Synkronointitilillä voit jakaa myös päivittyvän yhteenvedon. Avaa **Asetukset → Oppimisen synkronointi**, syötä tilikoodisi ja valitse **Luo tai näytä opettajan linkki**. Esikatsele yhteenveto ja kopioi lukulinkki opettajalle. Uudet harjoitusajot näkyvät samasta linkistä synkronoinnin jälkeen. Linkin saaja näkee ajomäärän, osa-aluearviot ja toistuvat havainnot. Voit perua pääsyn valitsemalla **Peru opettajan lukuoikeus**. Sama tilikoodi toimii toisellakin laitteella. Uuden linkin luominen perumisen jälkeen antaa uuden osoitteen. Tilin poistaminen sulkee myös sen opettajan linkin. Vanhojen ajojen havainnot näytetään alkuperäisellä kielellä, jos käännöstä ei ole tallennettu.
+
 Jaettu raportti avautuu oppilaan valitsemalla kielellä. Opettaja voi vaihtaa raportin kieltä sivun yläreunasta. Jos linkki on vanha tai oppilaan uusintatallenne puuttuu, havainto näkyy alkuperäisessä muodossaan. Jos offline-paketti on tallennettu opettajan selaimeen, koko lukulinkki avautuu myös ilman verkkoyhteyttä.
 
 Opetuslupaopettaja löytää kaikkien 20 tunnin suunnitelmat kohdasta **Edistyminen → Opetuslupaopettajan tuntisuunnitelmat**. Valitse tunti ennen ajoa ja palaa lopuksi keskustelukysymykseen. Jos sama havainto toistuu useassa ajossa, voit avata viimeisimmän esimerkin uusinnasta. Harjoituspainike avaa yksittäisen skenaarion. Moottoritietunnille on karttatehtävä.
@@ -257,7 +259,7 @@ $env:AJOVUORO_SYNC_PROXY = 'http://127.0.0.1:8787'
 npm run dev
 ```
 
-Julkaisussa aseta `VITE_LESSON_SYNC=1` ennen komentoa `npm run build`. Tarjoa `dist` HTTPS-yhteydellä ja ohjaa saman verkkotunnuksen `/api/lesson-sync/` palvelimelle säilyttäen polku ja Authorization-otsake. Palvelin kuuntelee paikallista osoitetta 127.0.0.1 portissa 8787. Portin voi vaihtaa muuttujalla `AJOVUORO_SYNC_PORT`. Tietokannan oletussijainti on käyttäjän kotihakemiston `.ajovuoro/lesson-sync.sqlite`. Muuttuja `AJOVUORO_SYNC_DB` valitsee pysyvän tiedoston julkisen sivuhakemiston ulkopuolelta. API-testi käynnistyy komennolla `npm run test:sync`. Kahden selainprofiilin testit `tests/browser-lesson-sync.js`, `tests/browser-exam-sync.js` ja `tests/browser-drive-sync.js` ajetaan erillistä testitietokantaa käyttävää julkaisun esikatselua vasten.
+Julkaisussa aseta `VITE_LESSON_SYNC=1` ennen komentoa `npm run build`. Tarjoa `dist` HTTPS-yhteydellä ja ohjaa saman verkkotunnuksen `/api/lesson-sync/` palvelimelle säilyttäen polku ja Authorization-otsake. Palvelin kuuntelee paikallista osoitetta 127.0.0.1 portissa 8787. Portin voi vaihtaa muuttujalla `AJOVUORO_SYNC_PORT`. Tietokannan oletussijainti on käyttäjän kotihakemiston `.ajovuoro/lesson-sync.sqlite`. Muuttuja `AJOVUORO_SYNC_DB` valitsee pysyvän tiedoston julkisen sivuhakemiston ulkopuolelta. API-testi käynnistyy komennolla `npm run test:sync`. Kahden selainprofiilin testit `tests/browser-lesson-sync.js`, `tests/browser-exam-sync.js`, `tests/browser-drive-sync.js` ja `tests/browser-live-instructor.js` ajetaan erillistä testitietokantaa käyttävää julkaisun esikatselua vasten.
 
 ## Kehitys
 

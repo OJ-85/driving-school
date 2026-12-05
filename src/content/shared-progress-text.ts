@@ -26,6 +26,8 @@ export const sharedReportText = {
   fi: {
     heading: 'Oppilaan edistyminen', view: 'Opettajan näkymä', language: 'Raportin kieli',
     invalid: 'Lukulinkki on puutteellinen tai sitä ei tunnistettu. Pyydä oppilaalta uusi linkki.',
+    refresh:'Päivitä yhteenveto', loading:'Haetaan oppilaan edistymistä…', empty:'Oppilas ei ole vielä synkronoinut harjoitusajoja.',
+    revoked:'Lukulinkki ei ole enää käytettävissä. Pyydä oppilaalta uusi linkki.', offline:'Yhteenvetoa ei voitu hakea. Tarkista yhteys ja päivitä yhteenveto.',
     status: (date:string,n:number) => `Jaettu tilanne ${date}. Tallennettuja ajoja yhteensä ${n}.`,
     grades: 'Arviot osa-alueittain', history: 'Viisi viimeisintä arviota kustakin osa-alueesta, vanhin ensin.',
     columns: ['Osa-alue','Arvosanat (1–5)','Keskiarvo'], none: 'Ei arvioita', observations: 'Toistuvat havainnot',
@@ -36,6 +38,8 @@ export const sharedReportText = {
   sv: {
     heading: 'Elevens framsteg', view: 'Lärarvy', language: 'Rapportens språk',
     invalid: 'Länken är ofullständig eller kunde inte läsas. Be eleven om en ny länk.',
+    refresh:'Uppdatera sammanställningen', loading:'Hämtar elevens framsteg…', empty:'Eleven har ännu inte synkroniserat några övningskörningar.',
+    revoked:'Läslänken är inte längre tillgänglig. Be eleven om en ny länk.', offline:'Sammanställningen kunde inte hämtas. Kontrollera anslutningen och uppdatera sidan.',
     status: (date:string,n:number) => `Sammanställning från ${date}. Sparade körningar · ${n}.`,
     grades: 'Vitsord per delområde', history: 'De fem senaste vitsorden i varje delområde, med det äldsta först.',
     columns: ['Delområde','Vitsord (1–5)','Medeltal'], none: 'Inga vitsord', observations: 'Återkommande observationer',
@@ -46,6 +50,8 @@ export const sharedReportText = {
   en: {
     heading: 'Learner progress', view: 'Instructor view', language: 'Report language',
     invalid: 'This link is incomplete or could not be read. Ask the learner for a new link.',
+    refresh:'Refresh summary', loading:'Loading learner progress…', empty:'The learner has not synced any practice drives yet.',
+    revoked:'This read-only link is no longer available. Ask the learner for a new link.', offline:'Could not load the summary. Check your connection and refresh.',
     status: (date:string,n:number) => `Shared on ${date}. Total saved drives · ${n}.`,
     grades: 'Grades by assessment area', history: 'The five most recent grades for each area, oldest first.',
     columns: ['Assessment area','Grades (1–5)','Average'], none: 'No grades', observations: 'Recurring observations',

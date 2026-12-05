@@ -12,6 +12,7 @@ import { examPageSize } from '../src/learning/exam-sync.ts'
 import { drivePageSize } from '../src/learning/drive-sync.ts'
 import { driveScenario } from '../src/sim/headless.ts'
 import { driveReport } from '../src/learning/history.ts'
+import { readSnapshot } from '../src/learning/instructor-snapshot.ts'
 
 test('two devices merge lesson progress, including concurrent and retried requests, across a restart', async t => {
   const dir = await mkdtemp(join(tmpdir(),'ajovuoro-sync-'))
@@ -91,10 +92,33 @@ test('two devices merge lesson progress, including concurrent and retried reques
   const retries = await Promise.all([history(code,{attempts:[pending]}),history(code,{attempts:[{...rated,answers:[5,5,5,5],ticks:999}]})])
   assert.ok(retries.every(response => response.status === 200))
   const drives = (account,body) => send('drive-history','POST',account,body)
+  async function share(owner) {
+    const response = await send('instructor-link','POST',owner,{})
+    assert.equal(response.status,200)
+    const result = await response.json()
+    assert.match(result.code,/^view_[A-Za-z0-9_-]{43}$/)
+    return result.code
+  }
+  const read = reader => send('instructor-report','GET',reader)
+  const reader = await share(code), otherReader = await share(other)
+  assert.equal(await share(code),reader)
+  assert.notEqual(otherReader,reader)
+  const empty = await read(reader)
+  assert.equal(empty.headers.get('Cache-Control'),'no-store')
+  assert.deepEqual(await empty.json(),{snapshot:null})
+  assert.equal((await read(code)).status,404)
+  assert.equal((await read(null)).status,404)
+  assert.equal((await drives(reader,{after:null})).status,401)
+  assert.equal((await merge(reader,[])).status,401)
+  assert.equal((await send('instructor-link','DELETE',reader)).status,401)
+  assert.equal((await send('account','DELETE',reader)).status,401)
   const simulation = await driveScenario('course-inspection',1,5,() => ({cabin:'finish'}),true)
   const id = '0'.repeat(32)
   const archive = JSON.parse(JSON.stringify({report:{...driveReport(simulation.report.state,'course-inspection','Lähtötarkastus',1),id},replay:simulation.replay}))
   assert.equal((await drives(code,archive)).status,200)
+  const firstSummary = readSnapshot((await (await read(reader)).json()).snapshot)
+  assert.equal(firstSummary.drives,1)
+  assert.deepEqual(Object.keys(firstSummary).sort(),['created','drives','grades','observations','version'])
   assert.equal((await drives(code,{...archive,report:{...archive.report,title:'Retried upload'}})).status,200)
   const invalid = 'f'.repeat(32)
   for (const replay of [{...archive.replay,scenarioId:'other'}, {...archive.replay,version:99},
@@ -108,6 +132,17 @@ test('two devices merge lesson progress, including concurrent and retried reques
   }
   await stop()
   await start()
+  assert.equal(await share(code),reader)
+  const latest = readSnapshot((await (await read(reader)).json()).snapshot)
+  assert.equal(latest.drives,drivePageSize+1)
+  assert.equal(latest.observations[0].count,5)
+  assert.equal(latest.observations[0].titles.en,'Pre-drive inspection incomplete')
+  assert.deepEqual(await (await read(otherReader)).json(),{snapshot:null})
+  assert.equal((await send('instructor-link','DELETE',code)).status,204)
+  assert.equal((await read(reader)).status,404)
+  const replacement = await share(code)
+  assert.notEqual(replacement,reader)
+  assert.equal((await read(reader)).status,404)
   assert.deepEqual(await (await drives(code,{id})).json(),archive)
   const driveList = await (await drives(code,{after:null})).json()
   assert.equal(driveList.ids.length,drivePageSize)
@@ -139,5 +174,7 @@ test('two devices merge lesson progress, including concurrent and retried reques
   assert.equal((await theory(code,[])).status,401)
   assert.equal((await history(code,{after:null})).status,401)
   assert.equal((await drives(code,{id})).status,401)
+  assert.equal((await read(replacement)).status,404)
+  assert.equal((await read(otherReader)).status,200)
   assert.equal((await merge(other,[second])).status,200)
 })

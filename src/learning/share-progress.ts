@@ -1,6 +1,6 @@
 import { areas } from './areas'
 import { newestFirst, progressByArea, type DriveReport } from './history'
-import type { InstructorSnapshot } from './instructor-snapshot'
+import type { InstructorSnapshot, ObservationTitles } from './instructor-snapshot'
 import { recurringObservations } from './lesson-evidence'
 
 export function sharedObservations(rows: readonly DriveReport[]) {
@@ -13,8 +13,14 @@ export function summarizeProgress(rows: readonly DriveReport[], created: number,
   return {
     version: 1, created, drives: rows.length,
     grades: trends.map(trend => trend.samples.map(sample => sample.grade)),
-    observations: recurring.map(({ event, count }) => ({
-      area: areas.indexOf(event.area), title: event.title.slice(0, 200), count,
-    })),
+    observations: recurring.map(({event,count}) => {
+      const titles: ObservationTitles = {}
+      for (const language of ['sv','en'] as const) {
+        const title = event.titles?.[language]
+        if (typeof title === 'string' && title.trim()) titles[language] = title.slice(0,200)
+      }
+      return {area:areas.indexOf(event.area), title:event.title.slice(0,200), count,
+        ...(Object.keys(titles).length && {titles})}
+    }),
   }
 }

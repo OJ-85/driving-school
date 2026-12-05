@@ -32,6 +32,7 @@ export function createProgressSharing(readTranslations: ReadTranslations) {
     preview.removeAttribute('href')
     const readings = new Map<string, ReturnType<ReadTranslations>>()
     await Promise.all(observations.map(async ({event,reportId}, i) => {
+      if (event.titles?.sv && event.titles.en) return
       const report = reports.find(row => row.id === reportId)!
       const reading = readings.get(reportId) ?? readTranslations(report, needed)
       readings.set(reportId, reading)
