@@ -1,5 +1,11 @@
 // Drive the rural encounter with real keyboard actions and reopen the saved sighting.
 async root => {
+  const language = await root.evaluate(() => new URL(location.href).searchParams.get('language') || 'fi')
+  const copy = {
+    fi:{dip:'Lähivalot', spot:'Jalankulkija havaittu', marker:'Jalankulkija havaittu', success:'Turvallinen kohtaaminen pimeässä', high:'Kaukovalot', saved:'Tallennettu uusinta', glare:'häikäisivät vastaantulijaa', missed:'jäi havaitsematta'},
+    sv:{dip:'Halvljus', spot:'Du har sett den gående', marker:'Fotgängaren observerad', success:'Säkert möte i mörker', high:'Helljus', saved:'Sparad repris', glare:'bländade en mötande förare', missed:'Fotgängaren upptäcktes inte'},
+    en:{dip:'Dipped headlights', spot:'Pedestrian spotted', marker:'Pedestrian spotted', success:'Oncoming traffic passed safely in the dark', high:'Main beam', saved:'Saved replay', glare:'dazzled an oncoming driver', missed:'Pedestrian not spotted'},
+  }[language]
   const context = await root.context().browser().newContext()
   try {
     await context.addInitScript(() => {
@@ -14,11 +20,13 @@ async root => {
     })
     const page = await context.newPage()
     await page.goto(root.url())
-    await page.getByLabel('Valitse harjoitus').selectOption('metsatie-night-meeting')
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-startup'), null, {polling:25})
+    await page.locator('#settings-language').evaluate((select, lang) => { select.value = lang; select.dispatchEvent(new Event('change', {bubbles:true})) }, language)
+    await page.locator('#exercise').selectOption('metsatie-night-meeting')
     const click = id => page.locator('#'+id).evaluate(node => node.click())
     await click('primary')
     await page.keyboard.down('ArrowUp')
-    const beams = await page.evaluate(() => {
+    const beams = await page.evaluate(dip => {
       const beam = document.getElementById('beam')
       const canvas = document.querySelector('canvas')
       function sample() {
@@ -37,9 +45,9 @@ async root => {
       window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyH'}))
       window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyH'}))
       window.advanceFrame()
-      if (beam.textContent !== 'Lähivalot') throw Error('Headlight switch did not dip the beams')
+      if (beam.textContent !== dip) throw Error('Headlight switch did not dip the beams')
       return { high,low:sample() }
-    })
+    },copy.dip)
     if (beams.high <= beams.low*1.1) throw Error('High beams failed to illuminate the road: '+JSON.stringify(beams))
     const advance = n => page.evaluate(n => { for (let i=0; i<n; i++) window.advanceFrame() },n)
     await advance(590)
@@ -47,15 +55,15 @@ async root => {
     await advance(1)
     await page.keyboard.press('f')
     await advance(1)
-    if (!(await page.locator('#description').textContent()).includes('Jalankulkija havaittu')) throw Error('Missing sighting')
+    if (!(await page.locator('#description').textContent()).includes(copy.spot)) throw Error('Missing sighting')
     await advance(460)
     await page.keyboard.up('ArrowUp')
-    await page.getByRole('heading',{name:'Turvallinen kohtaaminen pimeässä'}).waitFor()
+    await page.getByRole('heading',{name:copy.success}).waitFor()
     await click('review')
-    const sighting = await page.locator('#observations option').filter({hasText:'Jalankulkija havaittu'}).getAttribute('value')
+    const sighting = await page.locator('#observations option').filter({hasText:copy.marker}).getAttribute('value')
     async function seek() {
       await page.locator('#observations').selectOption(sighting)
-      if (await page.locator('#timeline').inputValue() !== sighting || !(await page.locator('#timestamp').textContent()).includes('Kaukovalot'))
+      if (await page.locator('#timeline').inputValue() !== sighting || !(await page.locator('#timestamp').textContent()).includes(copy.high))
         throw Error('Lost sighting or beam state')
     }
     await seek()
@@ -63,21 +71,24 @@ async root => {
     await click('open-history')
     await page.locator('#history-replay').waitFor()
     await page.reload()
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-startup'), null, {polling:25})
     await click('open-history')
+    await page.locator('#history-replay').waitFor()
     await click('history-replay')
-    await page.locator('#stage').filter({hasText:'Tallennettu uusinta'}).waitFor()
+    await page.locator('#stage').filter({hasText:copy.saved}).waitFor()
     await seek()
     await page.reload()
-    await page.getByLabel('Valitse harjoitus').selectOption('metsatie-night-meeting')
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-startup'), null, {polling:25})
+    await page.locator('#exercise').selectOption('metsatie-night-meeting')
     await click('primary')
     await page.keyboard.down('ArrowUp')
     await advance(1050)
     await page.keyboard.up('ArrowUp')
     await click('review')
     const events = page.locator('#rule-events')
-    await events.getByRole('button',{name:/häikäisivät vastaantulijaa/}).evaluate(node => node.click())
+    await events.getByRole('button',{name:copy.glare}).evaluate(node => node.click())
     const glare = Number(await page.locator('#timeline').inputValue())
-    await events.getByRole('button',{name:/jäi havaitsematta/}).evaluate(node => node.click())
+    await events.getByRole('button',{name:copy.missed}).evaluate(node => node.click())
     const missed = Number(await page.locator('#timeline').inputValue())
     if (!(missed > glare && glare > 0)) throw Error('Review did not seek to distinct events')
     return {beams,sighting,glare,missed}

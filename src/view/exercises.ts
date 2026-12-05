@@ -26,15 +26,17 @@ import { busLaneStage, zipperTaper, changeSteering, laneChangeFinish, type LaneC
 
 import { schoolText, schoolZone, type SchoolVariant } from '../sim/school-zone'
 import { defaultLabel, type KeyLabel } from '../controls/bindings'
-import { animalNames, nightRoad, type NightVariant } from '../sim/night-road'
+import { nightRoad, type NightVariant } from '../sim/night-road'
+import { nightDrivingText } from '../content/night-driving-text'
 
-export function nightLesson(key: NightVariant) {
+export function nightLesson(key: NightVariant, language: LessonLanguage = 'fi') {
+  const copy = nightDrivingText[language]
   if (key !== 'meeting') return {...nightRoad.scenarios[key],kind:'Eläinvaaraharjoitus',place:nightRoad.map.street,
-    area:'Maantie',scene:'Metsätie hämärässä',finished:'Maantieosuus ajettu',collision:'Osuma eläimeen',
-    review:'Vertaa eläimen liikettä omaan havaintoosi ja jarrutukseesi.',other:animalNames[key]}
+    area:'Maantie',scene:copy.duskScene,finished:'Maantieosuus ajettu',collision:'Osuma eläimeen',
+    review:'Vertaa eläimen liikettä omaan havaintoosi ja jarrutukseesi.',other:copy.names[key]}
   return { ...nightRoad.scenarios[key], kind:'Pimeän ajon harjoitus', place:nightRoad.map.street,
-    area:'Maantie', scene:'Valaisematon Metsätie', finished:'Maantieosuus ajettu', collision:'',
-    review:'Seuraa valojen vaihtoa ja jalankulkijan havaintohetkeä uusinnassa.', other:'Vastaantuleva auto' }
+    area:'Maantie', scene:copy.nightScene, finished:'Maantieosuus ajettu', collision:'',
+    review:'Seuraa valojen vaihtoa ja jalankulkijan havaintohetkeä uusinnassa.', other:copy.other }
 }
 
 export function examRoadLesson(variant: ExamVariant) {
@@ -231,7 +233,7 @@ export function practiceLesson(variant: CourseVariant) {
 }
 export const exerciseChoices = [...Array.from(roadScenarios.schoolById.values(), schoolLesson), ...Object.values(exercises), ...Array.from(steeredLessons.values()).filter(v=>v.id!==steeredFiles['rural-tour'].scenarios.generated.id), ...Object.values(junctionLessons), ...Object.keys(crossings.scenarios).map(key => crossingLesson(key as Crossing)),
   ...Array.from(roadScenarios.courseById.values()).filter(({ key }) => key !== 'combined' && key!=='examInspection').map(({ key }) => practiceLesson(key)),
-  ...Array.from(roadScenarios.nightById.values(),nightLesson)]
+  ...Array.from(roadScenarios.nightById.values(),key => nightLesson(key))]
 
 export function crossingCue(s: CrossingState, language: LessonLanguage = 'fi') {
   if (s.glass && viewObscured(s.glass)) return s.glass.blower

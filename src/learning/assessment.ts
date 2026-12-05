@@ -33,7 +33,8 @@ import { assessmentText, handlingStrengths } from '../content/assessment-transla
 import { junctionFeedback } from '../content/junction-feedback'
 import { cityRule, cityStrengths } from '../content/city-feedback'
 import { ruralRule, ruralStrengths } from '../content/rural-feedback'
-import { nightMeetingRules, riskReview } from '../content/risk-feedback'
+import { nightRules, riskReview } from '../content/risk-feedback'
+import { wildlifeStrengths } from '../content/night-driving-text'
 import cityLessons from '../content/city-lessons.json'
 import { residentialRule, residentialStrengths } from '../content/residential-feedback'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -105,7 +106,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
   switch (s.world) {
     case 'night-road': return s.events.map(e => {
       const rule = nightRoad.rules[e.rule]
-      const text = language !== 'fi' && (e.rule === 'glare' || e.rule === 'missed') ? nightMeetingRules[language][e.rule] : rule
+      const text = language === 'fi' ? rule : nightRules[language][e.rule]
       return rated(e.tick,{...rule,title:text.title,tip:text.tip})
     })
     case 'exam-road': {
@@ -248,9 +249,11 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
     const translations = handlingStrengths[language][s.variant]
     if (translations) for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
   }
-  if (s.world === 'night-road' && s.variant === 'meeting' && language !== 'fi') {
-    skills[others] = riskReview[language].nightBeamStrength
-    skills[anticipation] = riskReview[language].nightSpotStrength
+  if (s.world === 'night-road' && language !== 'fi') {
+    if (s.variant === 'meeting') {
+      skills[others] = riskReview[language].nightBeamStrength
+      skills[anticipation] = riskReview[language].nightSpotStrength
+    } else skills[anticipation] = wildlifeStrengths[language][s.variant]
   }
   if (language !== 'fi' && (s.world === 'crossing' || s.world === 'cycle-turn' || s.world === 'roundabout')) {
     const id = s.world === 'crossing' ? crossings.scenarios[s.crossing].id : s.scenarioId

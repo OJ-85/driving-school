@@ -22,7 +22,8 @@ import type { AuthoredScenario } from './content/authored-scenario'
 import { createScenarioEditor } from './view/scenario-editor'
 import { seasonalPatches } from './content/seasonal-crossing'
 import { crossingEnvironment } from './sim/crossing'
-import { animalNames, nightRoad } from './sim/night-road'
+import { nightRoad } from './sim/night-road'
+import { nightDrivingText } from './content/night-driving-text'
 import { nightLesson } from './view/exercises'
 import { schoolZone } from './sim/school-zone'
 import { advanceSession, authoredRecording, exampleConflict, hasAdjustableTraffic, needsCollisionEngine, newRecording, retryBeforeEvent, startRecording, startSession, type Recording, type Session } from './sim/replay'
@@ -261,7 +262,7 @@ updateMenuLanguage()
 el('lesson-language').addEventListener('change', () => {
   updateMenuLanguage()
   if (mode === 'ready' || mode === 'paused' || (exam && (mode === 'self-assessment' || mode === 'result')) ||
-    (state.world === 'course' && (state.cabin.technical || state.manual) && mode === 'result')) show(mode)
+    (mode === 'result' && (state.world === 'night-road' || (state.world === 'course' && (state.cabin.technical || state.manual))))) show(mode)
   else if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
   dirty = true
   if (state.world === 'night-road') showNightControls(!!state.animal)
@@ -454,7 +455,8 @@ function show(next: Mode, preloadPhysics = true) {
   dirty = true
   const driving = next === 'drive' || next === 'paused'
   const visible = next === 'replay' ? review.state : state
-  const lesson = visible.world === 'night-road' ? nightLesson(visible.variant) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
+  const sceneLanguage = visible.world === 'night-road' ? instrumentLanguage() : 'fi'
+  const lesson = visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
     : visible.world === 'course' ? practiceLesson(visible.variant) : visible.world === 'exam-road' ? examRoadLesson(visible.variant) : visible.world === 'school' ? schoolLesson(visible.variant) : steeredLessons.get(visible.scenarioId)!
   el('open-history').hidden = next !== 'ready' && next !== 'result'
   el('open-settings').hidden = next === 'replay'
@@ -462,12 +464,13 @@ function show(next: Mode, preloadPhysics = true) {
   el('leave').hidden = next !== 'paused'
   el('place').textContent = lesson.place
   const canvas = document.querySelector('canvas')!
-  canvas.lang = 'fi'
+  const nightCopy = nightDrivingText[sceneLanguage]
+  canvas.lang = el('environment').lang = el('conditions').lang = el('other-label').lang = sceneLanguage
   canvas.setAttribute('aria-label', lesson.scene)
-  el('environment').textContent = lesson.area
+  el('environment').textContent = lessonArea(lesson,sceneLanguage)
   const surface = visible.world === 'course' ? visible.surface : visible.world === 'street' && junctionWinter(visible.junction) ? 'snow' : 'dry'
   const time = visible.world === 'night-road' ? (visible.animal ? 'dusk' : 'night') : visible.world === 'crossing' ? crossingEnvironment(visible) : 'day'
-  el('conditions').textContent = 'rain' in visible && visible.rain ? 'Kesä · vesisade · märkä tie' : time === 'night' ? 'Kesä · pimeä' : time === 'dusk' ? 'Kesä · hämärä' :
+  el('conditions').textContent = 'rain' in visible && visible.rain ? 'Kesä · vesisade · märkä tie' : time === 'night' ? nightCopy.night : time === 'dusk' ? nightCopy.dusk :
     visible.world === 'motorway' && visible.scenarioId === winterMotorway.id ? 'Talvi · aurattu kuiva tie' :
     visible.world === 'rural-tour' && visible.thaw ? 'Kevät · soratie · kelirikko' :
     visible.world === 'crossing' && visible.season ? seasonalPatches[visible.season].conditions :
@@ -549,7 +552,7 @@ function show(next: Mode, preloadPhysics = true) {
       }
     } else if (next === 'replay') primary.textContent = copy.toResults
   }
-  if (practice && manualLaunch && !path.taskId && language !== 'fi' && (next === 'result' || next === 'replay')) {
+  if (practice && (manualLaunch || visible.world === 'night-road') && !path.taskId && language !== 'fi' && (next === 'result' || next === 'replay')) {
     el('stage').lang = el('title').lang = el('description').lang = language
     el('stage').textContent = issueReportText[language][next]
     el('title').textContent = exerciseTitle(recording.scenarioId, language)
@@ -817,7 +820,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
 
 function hasTranslatedPractice(frame:Session) {
   return frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
-    || frame.world === 'rural-entry'
+    || frame.world === 'night-road' || frame.world === 'rural-entry'
     || frame.world === 'rural-tour' && frame.scenarioId === ruralTour.scenarios.standard.id
 }
 
@@ -1024,8 +1027,9 @@ function drivingCue(s: Session) {
   if (s.tick < rejectedGearUntil) return rejectedGearCue(cockpitLanguage())
   if (s.world === 'night-road' && s.animal) {
     if (s.spottedTick === null) return nightControls(true)
-    const name = animalNames[s.animal.species]
-    return s.animal.clearedAt === null ? name+' havaittu. Hidasta ja jätä eläimelle tilaa.' : name+' ohitti ajolinjasi. Jatka, kun tie on vapaa.'
+    const wildlife = nightDrivingText[cockpitLanguage()]
+    const name = wildlife.names[s.animal.species]
+    return s.animal.clearedAt === null ? wildlife.slow(name) : wildlife.continue(name)
   }
   if (s.world === 'night-road') return s.spottedTick === null ? nightControls() : riskCueText[cockpitLanguage()].spotted
   if (s.world === 'exam-road') return roadCue(s,cockpitLanguage())
@@ -1120,9 +1124,9 @@ function showNightControls(animal: boolean) {
   note.textContent = nightControls(animal)
 }
 function nightControls(animal = false) {
-  if (animal) return `Tarkkaile tietä ja pientareita. Ilmoita eläinhavainto (${controls.label('spotHazard')}). Vaihda ajovaloja (${controls.label('headlights')}).`
   const language = cockpitLanguage()
-  return riskCueText[language].beam(controls.label('headlights', language), controls.label('spotHazard', language))
+  const lights = controls.label('headlights', language), spot = controls.label('spotHazard', language)
+  return animal ? nightDrivingText[language].watch(spot, lights) : riskCueText[language].beam(lights, spot)
 }
 function streetAtCar(frame: Session, language: LessonLanguage) {
   switch (frame.world) {

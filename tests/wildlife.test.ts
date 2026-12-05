@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest'
 import {readRoadScenarios} from '../src/content/road-scenarios'
-import {assess} from '../src/learning/assessment'
+import {assess,translateSavedAssessment} from '../src/learning/assessment'
 import {packReplay,unpackReplay} from '../src/learning/history'
 import {nightRoad,startNight,stepNight,type Species} from '../src/sim/night-road'
 import {advanceSession,newRecording,reconstruct,startRecording} from '../src/sim/replay'
@@ -41,7 +41,14 @@ describe.each(['moose','deer','reindeer'] as const)('Metsätie %s',species => {
     const {state:hit} = drive(species,false,true)
     expect(hit.outcome).toBe('collision')
     expect(hit.events).toEqual([{tick:hit.tick,rule:'animalContact'}])
-    expect(assess(hit).scores.some(row => row.grade === 1)).toBe(true)
+    const report = assess(hit)
+    expect(report.scores.some(row => row.grade === 1)).toBe(true)
+    for (const [language,title] of [['sv','Kollision med djuret'],['en','Collision with the animal']] as const) {
+      const localized = translateSavedAssessment(report,hit,language)
+      expect(localized.events[0]).toMatchObject({title,tick:hit.tick,severity:report.events[0].severity})
+      expect(localized.events[0].tip).not.toBe(report.events[0].tip)
+      expect(localized.scores.map(row => row.grade)).toEqual(report.scores.map(row => row.grade))
+    }
   })
   it('varies position with the recorded seed and rejects averted or out-of-range sightings', () => {
     const start = startNight(species,85)

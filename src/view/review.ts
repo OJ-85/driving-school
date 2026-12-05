@@ -9,7 +9,8 @@ import { inspectionReading } from '../sim/technical-inspection'
 import { cityCueText } from '../content/city-cue-text'
 import { cityReview } from '../content/city-feedback'
 import { ruralReview } from '../content/rural-feedback'
-import { riskCourseSummaries, riskReview } from '../content/risk-feedback'
+import { nightRules, riskCourseSummaries, riskReview } from '../content/risk-feedback'
+import { nightDrivingText } from '../content/night-driving-text'
 import { manualReview } from '../content/manual-driving-review'
 import { riskCueText } from '../content/risk-cue-text'
 import { ruralCueText } from '../content/rural-cue-text'
@@ -45,7 +46,7 @@ import { busStop } from '../sim/bus-stop'
 import { busLaneStage, laneChange } from '../sim/lane-change'
 import { seasonalPatches, axlesOnPatch } from '../content/seasonal-crossing'
 import { crossings } from '../sim/crossing'
-import { animalNames, nightRoad } from '../sim/night-road'
+import { nightRoad } from '../sim/night-road'
 import { ambulanceCleared } from '../sim/emergency-vehicle'
 import { tramCleared } from '../sim/tram'
 import { cycleTurn } from '../sim/cycle-turn'
@@ -138,13 +139,13 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   }
   if (final.world === 'night-road') {
     if (final.animal) {
-      const name = animalNames[final.animal.species]
-      el('feedback-title').textContent = final.outcome === 'collision' ? 'Osuma eläimeen' : final.outcome === 'timeout' ? 'Maantieosuus jäi kesken' :
-        final.events.length ? 'Eläinhavainto jäi ilmoittamatta' : 'Turvallinen eläinkohtaaminen'
-      el('feedback-body').textContent = final.spottedTick === null ? 'Ajosta puuttuu eläinhavainto.' : name+' havaittu ajassa '+seconds(final.spottedTick)+'.'
-      el('feedback-tip').textContent = 'Vertaa uusinnassa havaintoasi, jarrutustasi ja eläimen liikettä.'
-      source.href = nightRoad.url
-      source.textContent = 'Tieliikennelaki 729/2018, 5 §'
+      const wildlife = nightDrivingText[language], rules = language === 'fi' ? nightRoad.rules : nightRules[language]
+      const name = wildlife.names[final.animal.species]
+      el('feedback-title').textContent = final.outcome === 'collision' ? rules.animalContact.title : final.outcome === 'timeout' ? risk.nightTimeout :
+        final.events.length ? rules.animalMissed.title : wildlife.success
+      el('feedback-body').textContent = final.spottedTick === null ? wildlife.noSighting : wildlife.sighting(name, seconds(final.spottedTick,language))
+      el('feedback-tip').textContent = wildlife.review
+      trafficActSource('Tieliikennelaki 729/2018, 5 §',language)
       return
     }
     el('feedback-title').textContent = final.outcome === 'timeout' ? risk.nightTimeout : final.events.length ? risk.nightHeading : risk.nightSuccess
@@ -861,15 +862,18 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       }
       if (end.world === 'night-road') {
         const braking = end.animal && frames.find(f => f.world === 'night-road' && f.brake > 0)
-        if (braking) checks.push({tick:braking.tick,label:'Ensimmäinen jarrutus'})
+        const wildlife = nightDrivingText[language]
+        if (braking) checks.push({tick:braking.tick,label:wildlife.brake})
         for (const [i,frame] of frames.entries()) {
           const previous = frames[i-1]
           if (frame.world !== 'night-road' || previous?.world !== 'night-road') continue
           if (frame.highBeam !== previous.highBeam) checks.push({tick:i,label:frame.highBeam ? riskCueText[language].high : riskCueText[language].low})
-          const name = frame.animal ? animalNames[frame.animal.species] : 'Jalankulkija'
-          if (i === frame.spottedTick) checks.push({tick:i,label:frame.animal ? name+' havaittu' : riskReview[language].sightingMarker})
-          if (i === frame.animal?.startedAt) checks.push({tick:i,label:name+' lähti liikkeelle'})
-          if (i === frame.animal?.clearedAt) checks.push({tick:i,label:name+' ohitti ajolinjan'})
+          if (frame.animal) {
+            const name = wildlife.names[frame.animal.species]
+            if (i === frame.spottedTick) checks.push({tick:i,label:wildlife.spotted(name)})
+            if (i === frame.animal.startedAt) checks.push({tick:i,label:wildlife.moved(name)})
+            if (i === frame.animal.clearedAt) checks.push({tick:i,label:wildlife.cleared(name)})
+          } else if (i === frame.spottedTick) checks.push({tick:i,label:riskReview[language].sightingMarker})
         }
         checks.sort((a,b) => a.tick-b.tick)
       }
