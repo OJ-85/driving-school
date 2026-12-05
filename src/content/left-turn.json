@@ -110,6 +110,13 @@
       "area": "Muiden huomioiminen",
       "section": "24 §, 2 mom., 3 kohta"
     },
+    "nearMiss": {
+      "title": "Vastaantulevan auton sivuutus läheltä",
+      "tip": "Seuraa myös jonon seuraavaa autoa. Aloita käännös, kun sinulla on tilaa ylittää vastaantuleva kaista.",
+      "severity": "vaaratilanne",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "section": "Harjoituksen turvaväli risteyksessä"
+    },
     "contact": {
       "title": "Osuma vastaantulevaan autoon",
       "tip": "Odota omalla puolellasi ja varmista, että myös seuraavaan autoon jää tilaa.",

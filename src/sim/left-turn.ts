@@ -7,6 +7,7 @@ import { gazeTarget } from './observation'
 import type { Recording } from './replay'
 import { insideTurnRoute, exitsAgainstArrow, onTurnSolidLine } from './turn-route'
 import markingRules from '../content/turn-marking-rules.json'
+import { trackClosePass, type PassSample } from './close-pass'
 import { roadUserContact } from './collisions'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
@@ -19,6 +20,7 @@ interface OncomingCar {
   cruise: number
   brakingForPlayer: boolean
   brakingForLead: boolean
+  pendingPass?:PassSample
   amberCommitted?: boolean
 }
 type Rule = keyof typeof leftTurn.rules
@@ -32,7 +34,7 @@ export interface LeftTurnState extends DriveFrame, Vehicle, Indicators {
   turnComplete: boolean
   mirrorChecked: boolean
   shoulderChecked: boolean
-  events: { tick: number, rule: Rule, actor?: number }[]
+  events: { tick: number, rule: Rule, actor?: number, closePass?:PassSample['closePass'] }[]
 }
 
 export function startLeftTurn(seed = leftTurn.seed, variant: FileVariant<typeof leftTurn> = leftTurn.scenarios.standard): LeftTurnState {
@@ -49,7 +51,7 @@ export function startLeftTurn(seed = leftTurn.seed, variant: FileVariant<typeof 
   }
 }
 
-export function stepLeftTurn(prev: LeftTurnState, input: Input, version: Recording['version'] = 7): LeftTurnState {
+export function stepLeftTurn(prev: LeftTurnState, input: Input, version: Recording['version'] = 36): LeftTurnState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
@@ -122,6 +124,20 @@ export function stepLeftTurn(prev: LeftTurnState, input: Input, version: Recordi
   if (!onRoute) record(version >= 7 && exitsAgainstArrow(car,road) ? 'laneArrow' : 'route')
   const finished = car.x <= leftTurn.triggers.finishX && aligned && car.speed > 0
   const outcome = collision ? 'collision' : !onRoute ? 'off-route' : finished ? 'finished' : tick >= HZ * leftTurn.triggers.timeLimitSeconds ? 'timeout' : 'driving'
+  if (version>=36) {
+    for (const [i,actor] of traffic.entries()) {
+      // The leading and following car can be at different stages of a pass on the same frame.
+      const impact=collision && events.some(event=>event.tick===tick && event.rule==='contact' && event.actor===i)
+      const pose={x:leftTurn.map.laneX,z:actor.z,heading:Math.PI}
+      const pass=impact ? {} : trackClosePass(actor.pendingPass,car,pose,'car',road.approach.street.name,tick,outcome!=='driving')
+      if (pass.active) actor.pendingPass=pass.active
+      else delete actor.pendingPass
+      if (pass.completed) {
+        const event={tick:pass.completed.tick,rule:'nearMiss' as const,actor:i,closePass:pass.completed.closePass}
+        events=[...events,event].sort((a,b)=>a.tick-b.tick)
+      }
+    }
+  }
   return {
     ...prev, ...car, ...lights, traffic, tick, turning, turnComplete, mirrorChecked, shoulderChecked, gaze, events,
     ...(phases && {amberCommitted}), eventTick: events[0]?.tick ?? null, outcome,
