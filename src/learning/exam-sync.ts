@@ -27,30 +27,32 @@ function validEvidence(items: ExamEvidence[]) {
 export function validSharedExam(value: unknown): value is SharedExam {
   if (!value || typeof value !== 'object') return false
   const row = value as SharedExam
-  if (Object.keys(row).some(key => !['id','kind','endedAt','ticks','scores','reason','route','practicePacks','answers','evidence'].includes(key)) ||
+  if (Object.keys(row).some(key => !['id','kind','endedAt','ticks','scores','reason','route','practicePacks','answers','evidence','practiceId'].includes(key)) ||
       !validExamId(row.id) || !bounded(row.endedAt,8.64e15) || !bounded(row.ticks,Number.MAX_SAFE_INTEGER) ||
       !(row.reason === null || shortText(row.reason)) || ![undefined,'short','full'].includes(row.kind)) return false
   if (!Array.isArray(row.scores) || row.scores.length !== areas.length ||
       !areas.every(area => row.scores.some(score => score && Object.keys(score).length === 2 && score.area === area && grade(score.grade)))) return false
   return (row.route === undefined || (!!row.route && Object.keys(row.route).length === 2 && bounded(row.route.seed,0xffffffff) && shortText(row.route.description))) &&
     (row.practicePacks === undefined || (Array.isArray(row.practicePacks) && row.practicePacks.every(pack => typeof pack === 'string' && isFailurePack(pack)) && new Set(row.practicePacks).size === row.practicePacks.length)) &&
+    (row.practiceId === undefined || validExamId(row.practiceId)) &&
     (row.evidence === undefined || validEvidence(row.evidence)) &&
     (row.answers === undefined || (Array.isArray(row.answers) && row.answers.length === areas.length && row.answers.every(grade)))
 }
 
-export function packExam(attempt: ExamAttempt, includeEvidence = true): SharedExam {
+export function packExam(attempt: ExamAttempt, includeEvidence = true, includePractice = includeEvidence): SharedExam {
   const {id,kind,endedAt,ticks,scores,reason,route,practicePacks,answers} = attempt
   return {id,kind,endedAt,ticks,scores,reason,route,practicePacks,...(includeEvidence && attempt.evidence && {evidence:attempt.evidence}),
+    ...(includePractice && attempt.practiceId && {practiceId:attempt.practiceId}),
     answers:answers && areas.map(area => answers.get(area) ?? null)}
 }
 
 // The server accepts at most 40 attempts and 256 KiB of UTF-8 JSON per upload.
-export function* examUploads(attempts: readonly ExamAttempt[], includeEvidence: boolean) {
+export function* examUploads(attempts: readonly ExamAttempt[], includeEvidence: boolean, includePractice = includeEvidence) {
   const encoder = new TextEncoder()
-  const envelope = '{"attempts":[]}'.length
+  const envelope = JSON.stringify(includePractice ? {attempts:[],withPractice:true} : {attempts:[]}).length
   let batch: SharedExam[] = [], bytes = envelope
   for (const attempt of attempts) {
-    const row = packExam(attempt,includeEvidence)
+    const row = packExam(attempt,includeEvidence,includePractice)
     const size = encoder.encode(JSON.stringify(row)).length
     if (batch.length && (batch.length === examPageSize || bytes + 1 + size > 256 * 1024)) {
       yield batch

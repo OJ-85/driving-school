@@ -171,7 +171,7 @@ function openFailurePack(pack: FailurePackId) {
   picker.openPack(pack, id)
   path.openStandalone(id)
 }
-const examHistory = createExamHistory(openFailurePack, () => path.preferredLanguage())
+const examHistory = createExamHistory(openFailurePack, () => path.preferredLanguage(),id => path.openStandalone(id))
 const selfAssessment = createSelfAssessment('self-assessment', answers => {
   if (mode !== 'self-assessment' || !currentAttempt) return
   currentAttempt = { ...currentAttempt, answers }
@@ -201,7 +201,7 @@ const renderLessonSync = import.meta.env.VITE_LESSON_SYNC === '1' && window.isSe
     if (!exam || !currentAttempt || (mode !== 'self-assessment' && mode !== 'result')) return
     const saved = attempts.find(attempt => attempt.id === currentAttempt?.id)
     if (saved?.answers) {
-      currentAttempt = {...saved,evidence:saved.evidence ?? currentAttempt.evidence}
+      currentAttempt = {...saved,evidence:saved.evidence ?? currentAttempt.evidence,practiceId:saved.practiceId ?? currentAttempt.practiceId}
       show('result')
     }
   },updateDailyProgress) : undefined
@@ -663,7 +663,7 @@ function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
       el('title').lang = language
       el('title').textContent = displayExamStage(record.scenarioId,language)
       el('play').focus()
-    }, openFailurePack, language)
+    }, openFailurePack, language,id => path.openStandalone(id))
   } else if (next === 'ready' && !stages.length) {
     el('details').hidden = true
     showExamBriefing(examStages,examKind,examSeed,language)

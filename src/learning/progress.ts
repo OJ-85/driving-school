@@ -175,7 +175,8 @@ export async function saveExamAttempt(attempt: ExamAttempt) {
         // A delayed initial save or a retry from another tab must preserve submitted ratings.
         if (prior.result?.answers) return
         const evidence = prior.result?.evidence ?? attempt.evidence
-        store.put({...attempt,...(evidence && {evidence})})
+        const practiceId = prior.result?.practiceId ?? attempt.practiceId
+        store.put({...attempt,...(evidence && {evidence}),...(practiceId && {practiceId})})
       }
     })
   } finally { db.close() }
@@ -193,7 +194,8 @@ export async function mergeExamHistory(attempts: ExamAttempt[]) {
           // A reflection submitted here while the download was in flight may still need uploading.
           const answers = attempt.answers ?? prior.result?.answers
           const evidence = attempt.evidence ?? prior.result?.evidence
-          store.put({...attempt,...(answers && {answers}),...(evidence && {evidence})})
+          const practiceId = attempt.practiceId ?? prior.result?.practiceId
+          store.put({...attempt,...(answers && {answers}),...(evidence && {evidence}),...(practiceId && {practiceId})})
         }
       }
       tx.oncomplete = () => resolve()

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCourseCollisions } from '../src/sim/course-collisions'
 import { assess } from '../src/learning/assessment'
-import { examAttempt, examReadiness, examStages, examVerdict, finishExamStage, recommendedExamPacks, type ExamAttempt, type ExamStageResult } from '../src/learning/exam'
+import { examAttempt, examReadiness, examRecommendation, examStages, examVerdict, finishExamStage, recommendedExamPacks, type ExamAttempt, type ExamStageResult } from '../src/learning/exam'
 import { failurePacks } from '../src/content/failure-packs'
 import { examUploads, packExam, unpackExam, validSharedExam } from '../src/learning/exam-sync'
 import { exerciseChoices } from '../src/view/exercises'
@@ -49,7 +49,9 @@ describe('fixed residential exam', () => {
     const result = examVerdict(stages)
     expect(result).toMatchObject({ complete: true, reason: null })
     expect(result.scores.map(row => row.grade)).toEqual([5, 5, 5, 5])
-    const evidence = examAttempt(stages).evidence!
+    const attempt = examAttempt(stages)
+    expect(examRecommendation(attempt)).toBeUndefined()
+    const evidence = attempt.evidence!
     expect(evidence).toHaveLength(4)
     expect(evidence.every(row => row.kind === 'strength' && row.sv && row.en)).toBe(true)
     expect(evidence.find(row => row.area === areas[0])).toMatchObject({
@@ -76,6 +78,9 @@ describe('fixed residential exam', () => {
       ticks: stages[0].record.inputs.length + stages[1].record.inputs.length })
     expect(saved.answers).toBeUndefined()
     expect(saved.practicePacks).toEqual(['crossing'])
+    expect(examRecommendation(saved)).toEqual({area:areas[1],grade:1,practiceId:'koivula-pedestrian'})
+    expect(packExam(saved,true,false).practiceId).toBeUndefined()
+    expect(unpackExam(packExam(saved)).practiceId).toBe('koivula-pedestrian')
     const conflict = saved.evidence?.find(row => row.area === areas[1])
     expect(conflict).toMatchObject({kind:'improvement',scenarioId:examStages[1].id,
       fi:stages[1].assessment.scores.find(row => row.area === areas[1])!.worst!.tip})
@@ -98,6 +103,25 @@ describe('fixed residential exam', () => {
     })
   })
 
+  it.each([
+    ['limit','koivula-school-zone'], ['stop','koivula-stop'], ['yield','koivula-pedestrian'],
+  ] as const)('opens targeted practice after passing the road stage with a %s mistake', (rule,id) => {
+    const road = startRoad()
+    const stage = finishExamStage({...road,outcome:'finished',events:[{tick:120,rule,at:40}]},newRecording(85,examStages[1].id))
+    const attempt = examAttempt([drive(0),stage])
+    expect(attempt.reason).toBeNull()
+    expect(examRecommendation(attempt)?.practiceId).toBe(id)
+    expect(exerciseChoices.some(task => task.id === id)).toBe(true)
+  })
+
+  it('uses the weakest rated area for older grades and skips unassessed areas', () => {
+    const attempt: ExamAttempt = {id:'older',endedAt:1,reason:null,ticks:60,scores:[
+      {area:areas[0],grade:null},{area:areas[1],grade:4},{area:areas[3],grade:3},{area:areas[2],grade:3},
+    ]}
+    expect(examRecommendation(attempt)).toEqual({area:areas[2],grade:3,practiceId:'koivula-departure'})
+    expect(examRecommendation({...attempt,scores:[]})).toBeUndefined()
+  })
+
   it('keeps exam uploads within the byte limit with multilingual evidence', () => {
     const evidence = areas.flatMap(area => (['strength','improvement'] as const).map(kind =>
       ({area,kind,scenarioId:examStages[0].id,fi:'Ä'.repeat(500),sv:'Ö'.repeat(500),en:'A'.repeat(500)})))
@@ -107,7 +131,7 @@ describe('fixed residential exam', () => {
     const batches = [...examUploads(attempts,true)]
     expect(batches.length).toBeGreaterThan(2)
     expect(batches.flat().map(row => row.id)).toEqual(attempts.map(row => row.id))
-    for (const batch of batches) expect(new TextEncoder().encode(JSON.stringify({attempts:batch})).length).toBeLessThanOrEqual(256*1024)
+    for (const batch of batches) expect(new TextEncoder().encode(JSON.stringify({attempts:batch,withPractice:true})).length).toBeLessThanOrEqual(256*1024)
   })
 
   it('counts consecutive passes by finish time and restarts after a failure', () => {

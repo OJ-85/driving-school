@@ -17,7 +17,7 @@ const optionalText = (s: unknown) => s === undefined || text(s)
 function validEvent(row: RatedEvent, ticks: number) {
   return row && integer(row.tick,0,ticks) && areas.includes(row.area) &&
     ['huomio','virhe','vakava virhe','vaaratilanne'].includes(row.severity) &&
-    [row.title,row.tip,row.section].every(text) &&
+    [row.title,row.tip,row.section].every(text) && optionalText(row.practiceId) &&
     (row.titles === undefined || (isPlainObject(row.titles) && Object.entries(row.titles).every(([lang,title]) =>
       (lang === 'sv' || lang === 'en') && typeof title === 'string' && title.trim().length > 0 && title.length <= 200))) &&
     (row.lawCheckedOn === undefined || (typeof row.lawCheckedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.lawCheckedOn))) &&

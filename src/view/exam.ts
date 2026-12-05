@@ -1,4 +1,4 @@
-import { examRoadDescription, examRoute, examStagesFor, examStageTitle, recommendedExamPacks, unfinishedReason, unsafeDepartureReason, type ExamAttempt, type finishExamStage, type SelfAssessment } from '../learning/exam'
+import { examRecommendation, examRoadDescription, examRoute, examStagesFor, examStageTitle, recommendedExamPacks, unfinishedReason, unsafeDepartureReason, type ExamAttempt, type finishExamStage, type SelfAssessment } from '../learning/exam'
 import { failurePacks, type FailurePackId } from '../content/failure-packs'
 import { areas, translateSavedAssessment, type Area, type Grade } from '../learning/assessment'
 import { assessmentText } from '../content/assessment-translations'
@@ -10,6 +10,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import { progressCopy } from './lesson-progress-copy'
 import { HZ } from '../sim/vehicle'
 import { ruleDetail } from './rule-detail'
+import { exerciseChoices } from './exercises'
 
 const el = (id: string) => document.getElementById(id)!
 
@@ -82,7 +83,7 @@ export function showExamSummary(node:HTMLElement, attempt:ExamAttempt, language:
   }
 }
 
-export function showExamGrades(body: HTMLElement, attempt: ExamAttempt, language:LessonLanguage) {
+export function showExamGrades(body: HTMLElement, attempt: ExamAttempt, language:LessonLanguage, openExercise:(id:string)=>void) {
   const copy = examResultText[language], table = body.closest('table')!
   table.lang = language
   table.caption!.textContent = body.id === 'exam-grades' ? assessmentText[language].heading : copy.grades
@@ -98,6 +99,16 @@ export function showExamGrades(body: HTMLElement, attempt: ExamAttempt, language
     return row
   }))
   const live = body.id === 'exam-grades'
+  const next = el(live ? 'exam-next-practice' : 'history-exam-next-practice')
+  const recommendation = examRecommendation(attempt)
+  const task = recommendation && exerciseChoices.find(item => item.id === recommendation.practiceId)
+  next.hidden = !task
+  if (task && recommendation) {
+    next.querySelector('span')!.textContent = copy.nextPractice + ' · ' + assessmentText[language].areas[recommendation.area] + ' · ' + recommendation.grade + '/5'
+    const button = next.querySelector('button')!
+    button.textContent = assessmentText[language].practise + ' · ' + guidedTaskText(task,language).title
+    button.onclick = () => openExercise(task.id)
+  }
   const evidence = el(live ? 'exam-evidence' : 'history-exam-evidence')
   evidence.replaceChildren()
   evidence.hidden = !attempt.evidence?.length
@@ -136,13 +147,13 @@ export function showExamPracticePacks(id:string, attempt:ExamAttempt, open:(id:F
   }))
 }
 
-export function showExamReport(stages: ReturnType<typeof finishExamStage>[], attempt: ExamAttempt, openReplay: (index: number, origin: string, tick?: number) => void, practice: (id: FailurePackId) => void, language:LessonLanguage) {
+export function showExamReport(stages: ReturnType<typeof finishExamStage>[], attempt: ExamAttempt, openReplay: (index: number, origin: string, tick?: number) => void, openPack: (id: FailurePackId) => void, language:LessonLanguage, openExercise:(id:string)=>void) {
   const copy = examResultText[language]
   el('exam-report').lang = el('title').lang = language
   el('title').textContent = attempt.reason ? copy.failTitle : copy.passTitle
   showExamSummary(el('description'),attempt,language)
-  showExamGrades(el('exam-grades'),attempt,language)
-  showExamPracticePacks('exam-practice-packs',attempt,practice,language)
+  showExamGrades(el('exam-grades'),attempt,language,openExercise)
+  showExamPracticePacks('exam-practice-packs',attempt,openPack,language)
   el('exam-tasks-title').textContent = copy.tasks
   el('exam-runs').replaceChildren(...stages.map(({assessment,record,end},index) => {
     const row = document.createElement('li')

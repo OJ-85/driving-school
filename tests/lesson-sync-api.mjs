@@ -98,6 +98,11 @@ test('two devices merge lesson progress, including concurrent and retried reques
   }
   assert.equal((await evidenceHistory({attempts:[{...pending,evidence:[detail]}]})).status,200)
   assert.equal((await evidenceHistory({attempts:[{...rated,evidence:[{...detail,fi:'Myöhempi teksti.'}]}]})).status,200)
+  const practice = {...rated,evidence:[detail],practiceId:'course-steering'}
+  assert.equal((await evidenceHistory({attempts:[practice]})).status,400)
+  assert.equal((await evidenceHistory({attempts:[{...practice,practiceId:'invalid exercise'}],withPractice:true})).status,400)
+  assert.equal((await evidenceHistory({attempts:[practice],withPractice:true})).status,200)
+  assert.equal((await evidenceHistory({attempts:[rated],withPractice:true})).status,200)
   const drives = (account,body) => send('drive-history','POST',account,body)
   async function share(owner) {
     const response = await send('instructor-link','POST',owner,{})
@@ -172,6 +177,8 @@ test('two devices merge lesson progress, including concurrent and retried reques
   assert.deepEqual([...page.attempts,...last.attempts],[rated,...batch])
   const richPage = await (await evidenceHistory({after:null})).json()
   assert.deepEqual(richPage.attempts[0],{...rated,evidence:[detail]})
+  const practicePage = await (await evidenceHistory({after:null,withPractice:true})).json()
+  assert.deepEqual(practicePage.attempts[0],practice)
   assert.deepEqual(await (await history(other,{after:null})).json(),{attempts:[],next:null})
   assert.deepEqual((await (await theory(code,[])).json()).theory,[{...lapse,passed:true}])
   const keys = [first,second].sort()
