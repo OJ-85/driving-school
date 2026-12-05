@@ -17,6 +17,7 @@ import { brakingSpeedPictures } from '../src/content/theory-braking-speed-pictur
 import { overheadTrafficPictures } from '../src/content/theory-overhead-pictures'
 import { scooterPictures } from '../src/content/theory-scooter-pictures'
 import { sideObservationPictures } from '../src/content/theory-side-observations'
+import { lanePictures } from '../src/content/theory-lane-pictures'
 import { inspectionPictures } from '../src/content/theory-inspection-pictures'
 import { assignedChecks } from '../src/sim/technical-inspection'
 import { theoryPictureUrl } from '../src/content/theory-picture-assets'
@@ -265,6 +266,9 @@ describe('mixed theory practice',() => {
   describe.each([
     {group:'side observations',pictures:sideObservationPictures,count:12},
     {group:'rural junctions',pictures:ruralJunctionPictures,count:8},
+    {group:'roadworks, detours and lane choice',pictures:lanePictures.filter(q => [
+      'koivula-roadworks-controller','koivula-detour-koskela','koivula-bus-lane','koivula-zipper',
+    ].includes(q.scene.scenarioId)),count:16},
   ])('$group',({pictures,count}) => {
     it.each(['sv','en'] as const)('uses the matching cockpit frames and feedback in %s',locale => {
       expect(pictures).toHaveLength(count)

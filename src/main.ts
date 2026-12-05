@@ -40,7 +40,7 @@ import { course, type PracticeState } from './sim/practice'
 import { createDistractionPanel } from './view/distraction'
 import { discClockTime } from './sim/parking'
 import { assistActivity } from './sim/driver-assists'
-import { assistLabels, brakeDistanceLabels, visibilityText } from './content/cockpit-language'
+import { assistLabels, brakeDistanceLabels, speedLimitLabel, visibilityText } from './content/cockpit-language'
 import { brakingSurfaces, entrySpeeds, isEntrySpeed } from './content/braking-surfaces'
 import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { drills } from './content/course-scenarios'
@@ -1120,8 +1120,12 @@ function streetAtCar(frame: Session) {
   }
 }
 
+function instrumentLanguage() {
+  return archived?.language ?? path.preferredLanguage()
+}
+
 function instruments(frame: Session) {
-  const language = cockpitLanguage()
+  const language = instrumentLanguage()
   const arrival = frame.world === 'parking' ? frame.disc?.arrival : undefined
   if (mode === 'drive' && arrival !== undefined) {
     if (discPanel.hidden) {
@@ -1130,14 +1134,14 @@ function instruments(frame: Session) {
     }
   } else discPanel.hidden = true
   const showAttention = clips.active || theory.active || mode==='drive' || (mode==='replay' && review.camera==='driver')
-  attentionPanel.render(showAttention && frame.world==='overtaking' ? frame.distraction : undefined,frame.tick,mode==='drive',cockpitLanguage())
+  attentionPanel.render(showAttention && frame.world==='overtaking' ? frame.distraction : undefined,frame.tick,mode==='drive',language)
   const inspecting = frame.world === 'course' && frame.drill === 'inspection'
   cabinCheck.renderExit(mode==='drive' || mode==='replay'?frame:undefined,mode!=='drive')
-  cabinCheck.render(inspecting && (mode === 'drive' || mode === 'replay') ? frame.cabin : undefined, mode !== 'drive', cockpitLanguage())
+  cabinCheck.render(inspecting && (mode === 'drive' || mode === 'replay') ? frame.cabin : undefined, mode !== 'drive', language)
   const trip = el('trip')
   trip.hidden = frame.world !== 'exam-road' && frame.world !== 'rural-tour'
   if (frame.world === 'exam-road' || frame.world==='rural-tour') trip.textContent = Math.round(frame.distance).toLocaleString('fi') + ' m'
-  const visibility = visibilityText[path.preferredLanguage()]
+  const visibility = visibilityText[language]
   const rain = 'rain' in frame ? frame.rain : undefined
   el('front-fog').hidden = !frame.frontFog
   el('rear-fog').hidden = !frame.rearFog
@@ -1153,7 +1157,6 @@ function instruments(frame: Session) {
   if (rain) el('wiper-state').textContent = rain.wipers ? visibility.wipersOn : visibility.wipersOff
   el('beam').hidden = frame.world !== 'night-road'
   if (frame.world === 'night-road') {
-    const language = cockpitLanguage()
     el('beam').lang = language
     el('beam').textContent = frame.highBeam ? riskCueText[language].high : riskCueText[language].low
   }
@@ -1164,7 +1167,8 @@ function instruments(frame: Session) {
   if (street) {
     el('place').textContent = street.name
     limit.textContent = String(street.limit)
-    limit.setAttribute('aria-label', 'Nopeusrajoitus ' + limit.textContent + ' km/h')
+    limit.lang = language
+    limit.setAttribute('aria-label', speedLimitLabel[language] + ' ' + limit.textContent + ' km/h')
   } else if (frame.world === 'course') el('place').textContent = lessonArea({area:course.street},language)
   el('gear').hidden = !('gear' in frame)
   const indicator = el('indicator')
@@ -1368,12 +1372,12 @@ function frame(time: number) {
     } else if (mode === 'replay') {
       cockpit.hidden = instrument.hidden = review.camera !== 'driver'
       instruments(review.state)
-      if (!developerView?.visible) render(review.state, review.camera, true, review.recording.version, review.head, cockpitLanguage())
+      if (!developerView?.visible) render(review.state, review.camera, true, review.recording.version, review.head, instrumentLanguage())
       developerView?.draw(review.state, review.recording, review.frameAt)
     } else {
       instruments(state)
       if (!developerView?.visible) render(state, mode === 'ready' ? 'overview' : mode === 'result' || mode === 'self-assessment' ? 'above' : 'driver',
-        false, recording.version, recording.inputs.at(-1)?.head, cockpitLanguage())
+        false, recording.version, recording.inputs.at(-1)?.head, instrumentLanguage())
       developerView?.draw(state, recording)
     }
     dirty = false

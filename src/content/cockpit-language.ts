@@ -25,6 +25,8 @@ export const visibilityText = {
   },
 }
 
+export const speedLimitLabel = {fi:'Nopeusrajoitus',sv:'Hastighetsbegränsning',en:'Speed limit'}
+
 export const brakeDistanceLabels = {
   fi:{before:'Ennen jarrua',after:'Jarrun alusta'},
   sv:{before:'Före bromsning',after:'Sedan bromsstart'},

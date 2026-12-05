@@ -183,6 +183,13 @@ async root => {
     if (routes) {
       for (const [id,shots,assists] of routes) {
         await startDrive(id,assists)
+        if (examBatch === 'lanes') {
+          const limit = await page.locator('#speed-limit').getAttribute('aria-label')
+          const label = {fi:'Nopeusrajoitus',sv:'Hastighetsbegränsning',en:'Speed limit'}[language]
+          if (!limit?.startsWith(label+' ') || await page.locator('#parking-brake-switch').getAttribute('lang') !== language) {
+            throw Error('Wrong cockpit language: '+id)
+          }
+        }
         await page.evaluate(({id,fastRuts})=>{
           const get=id=>document.getElementById(id), held=new Set()
           const hold=(code,on)=>{
