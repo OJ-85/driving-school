@@ -1,4 +1,4 @@
-import { cycleCrossingId, cycleCrossingText } from './cycle-crossing-practice'
+import { cycleCrossingId, cycleCrossingText, unsignedCycleId, unsignedCycleText } from './cycle-crossing-practice'
 import type { TheoryQuestion } from './theory'
 
 type TextQuestion = Extract<TheoryQuestion,{kind:'text'}>
@@ -777,14 +777,14 @@ export const junctionQuestions: TextQuestion[] = [
     correct:2, explanation:'B7 osoittaa autoilijan väistämisvelvollisuuden jatkeella ylittävään pyöräilijään nähden. Huomaa merkki myös suoraan ajaessa.',
   },
   {
-    kind:'text', ...cycleCrossing, id:'pyora-suoraan-ilman-merkkia', section:'24 §',
+    kind:'text', driveId:unsignedCycleId, driveGoal:unsignedCycleText.fi.goal, id:'pyora-suoraan-ilman-merkkia', section:'24 §',
     translations:{
       sv:{prompt:'Du kör rakt fram på en vanlig gata. En cyklist kommer från en cykelbana för att korsa körbanan. Du lämnar ingen rondell och inga märken eller ljussignaler reglerar väjningsplikten. Vem ska väja?',
         choices:['Cyklisten som kommer från cykelbanan ut på körbanan.', 'Alltid den som har cyklisten på sin högra sida.', 'Alltid bilisten där en cykelbana möter en körbana.'],
-        explanation:'När bilisten inte har väjningsplikt på annan grund ska cyklisten som kommer från cykelbanan väja. Bilisten måste ändå förutse och undvika en kollision.', driveGoal:cycleCrossingGoal.sv},
+        explanation:'När bilisten inte har väjningsplikt på annan grund ska cyklisten som kommer från cykelbanan väja. Bilisten måste ändå förutse och undvika en kollision.', driveGoal:unsignedCycleText.sv.goal},
       en:{prompt:'You are going straight on an ordinary street. A cyclist is coming from a cycle path to cross the carriageway. You are not leaving a roundabout, and no signs or lights govern priority. Who must give way?',
         choices:['The cyclist entering the carriageway from the cycle path.', 'Always the driver who has the cyclist on their right.', 'Always the motorist where a cycle path meets a carriageway.'],
-        explanation:'When the driver has no other duty to give way, the cyclist entering from a cycle path must yield. The driver must still anticipate danger and avoid a collision.', driveGoal:cycleCrossingGoal.en},
+        explanation:'When the driver has no other duty to give way, the cyclist entering from a cycle path must yield. The driver must still anticipate danger and avoid a collision.', driveGoal:unsignedCycleText.en.goal},
     },
     prompt:'Ajat suoraan. Pyöräilijä on tulossa pyörätieltä ajoradan yli. Et poistu liikenneympyrästä, tulet tavallista katua eikä mikään merkki tai valo ohjaa väistämistä. Kenellä on väistämisvelvollisuus?',
     choices:[

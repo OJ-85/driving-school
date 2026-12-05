@@ -31,7 +31,7 @@ import { observationLog } from '../sim/observation'
 import { cockpitGaze } from '../content/cockpit-language'
 import { departure } from '../sim/departure'
 import { detour, signposted } from '../sim/signposted'
-import { cycleCrossingId, cycleCrossingText } from '../content/cycle-crossing-practice'
+import { cyclePractice, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { freeText } from '../content/free-driving'
 import { freeCue } from '../sim/free-driving'
 import { overtaking } from '../sim/overtaking'
@@ -144,13 +144,14 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     const copy = freeText[language]
     const impact = final.events.some(e=>e.rule==='cycleContact') ? residentialRule('turn','contact',cycleTurn.rules.contact,language).title :
       final.events.some(e=>e.rule==='walkerContact') ? residentialRule('crossing','contact',crossings.rules.contact,language).title : copy.contact
-    const practice=final.scenarioId===cycleCrossingId ? cycleCrossingText[language] : undefined
+    const exercise=cyclePractice(final.scenarioId)
+    const practice=exercise?.text[language]
     el('feedback-title').textContent = final.outcome === 'collision' ? impact : final.outcome === 'off-route' ? practice?.offRoute ?? copy.edge :
       final.outcome==='timeout' && practice ? practice.timeout : practice?.finished ?? copy.ended
     el('feedback-body').textContent = copy.distance+' · '+Math.round(final.distance)+' m'
-    el('feedback-tip').textContent = freeCue(final,language)
+    el('feedback-tip').textContent = final.cyclist?.entry ? unsignedCycleText[language].priority+' '+unsignedCycleText[language].tip : freeCue(final,language)
     source.hidden = !practice
-    if (practice) trafficActSource('Tieliikennelaki 729/2018, liite 3.2, B7',language)
+    if (exercise) trafficActSource('Tieliikennelaki 729/2018, '+exercise.section,language)
     return
   }
   if (final.world === 'night-road') {

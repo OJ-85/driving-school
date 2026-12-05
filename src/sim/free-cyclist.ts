@@ -12,6 +12,7 @@ export interface FreeCyclist {
   braking:boolean
   heldUp:boolean
   waitingSide:number
+  entry?:{committed:boolean,stationaryTicks:number,observed:boolean}
   yielded:boolean
 }
 export function startFreeCyclist(seed:number):FreeCyclist {
@@ -20,7 +21,29 @@ export function startFreeCyclist(seed:number):FreeCyclist {
   return {x:path.startX,speed:0,cruise:speed+sample*speedSpread,started:false,braking:false,heldUp:false,waitingSide:0,yielded:false}
 }
 
-export function advanceFreeCyclist(prev:FreeCyclist,car:Vehicle) {
+function cycleContact(car:Vehicle,x:number) {
+  return Math.abs(x-car.x)<3.5 && Math.abs(car.z-path.z)<3 && rapierContact(car,x,path.z,'bicycle',Math.PI/2)
+}
+
+// With no priority control the cyclist waits with the whole bicycle outside the carriageway.
+function advancePathEntry(prev:FreeCyclist,entry:NonNullable<FreeCyclist['entry']>,car:Vehicle,lookingLeft:boolean) {
+  const offset=car.z-path.z
+  const stopX=-path.halfRoad-riderFootprints.bicycle.y-0.3
+  const stationaryTicks=Math.abs(car.speed)<0.05 && offset>=6 ? entry.stationaryTicks+1 : 0
+  const gapOpen=offset< -5 || stationaryTicks>=HZ
+  const committed=entry.committed || gapOpen && prev.x>=stopX-0.5
+  const target=committed || gapOpen ? path.endX : stopX
+  const remaining=Math.max(0,target-prev.x)
+  const speed=Math.min(prev.cruise,prev.speed+1.8/HZ,Math.sqrt(4*remaining),remaining*HZ)
+  const x=Math.min(target,prev.x+speed/HZ)
+  const observed=entry.observed || lookingLeft && offset>2.2 && prev.x<car.x
+  const rider={...prev,x,speed:x===target ? 0 : speed,braking:!committed && !gapOpen && speed<prev.speed,
+    entry:{committed,stationaryTicks,observed}}
+  return {rider,contact:cycleContact(car,x)}
+}
+
+export function advanceFreeCyclist(prev:FreeCyclist,car:Vehicle,lookingLeft=false) {
+  if (prev.entry) return advancePathEntry(prev,prev.entry,car,lookingLeft)
   const offset=car.z-path.z, side=Math.sign(offset)
   const onStreet=Math.abs(car.x)<=path.halfRoad
   const forward=Math.cos(car.heading)*car.speed
@@ -38,7 +61,7 @@ export function advanceFreeCyclist(prev:FreeCyclist,car:Vehicle) {
   if (braking) speed=Math.min(Math.max(0,prev.speed-4/HZ),Math.max(0,gap-0.18)*HZ)
   const x=Math.min(path.endX,prev.x+speed/HZ)
   if (x===path.endX) speed=0
-  const contact=Math.abs(x-car.x)<3.5 && Math.abs(offset)<3 && rapierContact(car,x,path.z,'bicycle',Math.PI/2)
+  const contact=cycleContact(car,x)
   let waitingSide=prev.waitingSide
   const cyclistClear=x-bike.y>car.x+halfX
   if (!onStreet || Math.abs(offset)>22 || occupiesPath && !cyclistClear) waitingSide=0

@@ -7,7 +7,7 @@ import { motorway, winterMotorway } from './content/motorway-road'
 import { roundaboutNetworkFor } from './sim/roundabout-road'
 import { ruralRoad, ruralTour, ruralTourCue } from './sim/rural-tour'
 import { currentSignedStreet, signedDriveCue } from './sim/signposted'
-import { cycleCrossingId, cycleCrossingLesson } from './content/cycle-crossing-practice'
+import { cyclePractice } from './content/cycle-crossing-practice'
 import { freeDestinations, freeDriveId, freeLanes, freeLesson, freeText } from './content/free-driving'
 import { freeCue } from './sim/free-driving'
 import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, schoolRoad, turnRoads } from './content/road-scenarios'
@@ -481,7 +481,8 @@ function show(next: Mode, preloadPhysics = true) {
   const driving = next === 'drive' || next === 'paused'
   const visible = next === 'replay' ? review.state : state
   const sceneLanguage = visible.world === 'night-road' ? instrumentLanguage() : 'fi'
-  const lesson = visible.world==='free-drive' && visible.scenarioId===cycleCrossingId ? cycleCrossingLesson : visible.world === 'free-drive' ? freeLesson : visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
+  const crossingPractice=visible.world==='free-drive' ? cyclePractice(visible.scenarioId) : undefined
+  const lesson = visible.world === 'free-drive' ? crossingPractice?.lesson ?? freeLesson : visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
     : visible.world === 'course' ? practiceLesson(visible.variant) : visible.world === 'exam-road' ? examRoadLesson(visible.variant) : visible.world === 'school' ? schoolLesson(visible.variant) : steeredLessons.get(visible.scenarioId)!
   el('open-history').hidden = next !== 'ready' && next !== 'result'
   el('open-settings').hidden = next === 'replay'
@@ -577,7 +578,7 @@ function show(next: Mode, preloadPhysics = true) {
       }
     } else if (next === 'replay') primary.textContent = copy.toResults
   }
-  if (practice && (manualLaunch || visible.world === 'night-road' || visible.world==='free-drive' && visible.scenarioId===cycleCrossingId) && !path.taskId && language !== 'fi' && (next === 'result' || next === 'replay')) {
+  if (practice && (manualLaunch || visible.world === 'night-road' || crossingPractice) && !path.taskId && language !== 'fi' && (next === 'result' || next === 'replay')) {
     el('stage').lang = el('title').lang = el('description').lang = language
     el('stage').textContent = issueReportText[language][next]
     el('title').textContent = exerciseTitle(recording.scenarioId, language)

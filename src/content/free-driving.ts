@@ -11,6 +11,11 @@ export const freeCycleCrossing={
   signs:[{x:5.7,z:cycleCrossingZ+2,direction:1},{x:-5.7,z:cycleCrossingZ-2,direction:-1}],
   marks:[-1,1].flatMap(side=>Array.from({length:10},(_,i)=>({x:-4.5+i,z:cycleCrossingZ+side*1.5,width:0.5,length:0.5}))),
 }
+// The unsigned path ends at each kerb. Its surface does not extend across the road.
+export const unsignedPathEnds=[
+  {from:freeCycleCrossing.startX-2.5,to:-freeCycleCrossing.halfRoad},
+  {from:freeCycleCrossing.halfRoad,to:freeCycleCrossing.endX+2.5},
+]
 export function cycleTableHeight(z:number) {
   const {halfPath,ramp,height}=freeCycleCrossing
   return height*Math.max(0,Math.min(1,1-(Math.abs(z-cycleCrossingZ)-halfPath)/ramp))

@@ -18,6 +18,8 @@ Suojatien jälkeen pohjoiseen ajettaessa Keskuskadulla on korotettu pyörätien 
 
 Valitse **Pyörätien jatke Keskuskadulla**, jos haluat harjoitella juuri tätä ylitystä. Harjoitus alkaa auton lähestyessä jatketta ja päättyy, kun olet ajanut sen yli. Pääset samaan harjoitukseen myös B7-teoriakysymyksen väärästä vastauksesta ja vapaan ajon pyöräilijäpalautteesta.
 
+Harjoituksessa **Pyörätieltä ajoradalle** ajat samalla kadulla ilman väistämistä ohjaavaa merkkiä tai valoa. Vasemmalta lähestyvä pyöräilijä väistää ajoradan liikennettä. Seuraa, jääkö hän odottamaan vai lähteekö hän ylittämään katua, jos pysähdyt ennen pyörätietä. Myös tätä tilannetta koskevasta teoriakysymyksestä pääsee suoraan ajoon.
+
 Näytä suuntamerkki hyvissä ajoin valitsemaasi suuntaan myös silloin, kun poikkeat navigaattorin reitistä. Palaute kertoo kadun nimen ja erottaa puuttuvan, myöhäisen, vääränsuuntaisen ja kesken käännöksen sammutetun vilkun. Uusinnasta löydät kohdan, jossa auto siirtyi valitulle kadulle.
 
 Harjoituksessa **Vaihtaminen ajossa** ajat pitkän suoran vaihteilla 1, 2 ja 3. Valitse vaihde kytkin pohjassa näppäimillä 8, 9 ja 0 tai kojelaudan painikkeilla. Kierroslukumittari ja moottorin ääni kertovat välityksen muutoksesta. Hidasta ja kytke uudelleen kakkonen ennen pysähtymistä keltaiseen ruutuun. Uusinnan tapahtumista voit verrata vaihteen valintaa ja kytkimen nostoa ajossa.

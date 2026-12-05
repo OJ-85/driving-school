@@ -3,7 +3,7 @@ import { bodyPoint, type Pose } from '../sim/vehicle'
 import { approachMarkings } from '../content/road-network'
 import { tramRoad } from '../content/road-scenarios'
 import { priorityRoad } from '../content/priority-road'
-import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, freeCrossingPaint } from '../content/free-driving'
+import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, unsignedPathEnds, freeCrossingPaint } from '../content/free-driving'
 import { practiceTrack } from '../content/course-scenarios'
 import { carriageway, motorwayEntrySign, motorwayRampSign, motorwayBoardLimit, winterMotorway, opposingRoad } from '../content/motorway-road'
 import { cornerPavement, cornerEdges, cornerFinish, cornerRuts } from '../content/corner-track'
@@ -149,9 +149,13 @@ export function debugNetwork(s: Session, version = 7) {
     }
     if (s.cyclist) {
       const {z,startX,endX,halfPath,marks,signs}=freeCycleCrossing
-      rect('cycleway',(startX+endX)/2,z,endX-startX+5,2*halfPath)
-      for (const mark of marks) rect('mark',mark.x,mark.z,mark.width,mark.length)
-      for (const sign of signs) shapes.push({kind:'junction-sign',code:'B7',points:[sign],width:0})
+      if (s.cyclist.entry) {
+        for (const {from,to} of unsignedPathEnds) rect('cycleway',(from+to)/2,z,to-from,2*halfPath)
+      } else {
+        rect('cycleway',(startX+endX)/2,z,endX-startX+5,2*halfPath)
+        for (const mark of marks) rect('mark',mark.x,mark.z,mark.width,mark.length)
+        for (const sign of signs) shapes.push({kind:'junction-sign',code:'B7',points:[sign],width:0})
+      }
     }
     if (s.walker) for (const stripe of freeCrossingPaint.stripes) rect('mark',stripe.x,stripe.z,stripe.width,stripe.length)
     const signs=s.speedLimit===undefined ? freeRoad.signs : [...freeRoad.signs,...freeLimitSigns]
