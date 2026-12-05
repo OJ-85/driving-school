@@ -407,6 +407,7 @@ async root => {
     const routeCount = routes?.reduce((count,[,shots])=>count+shots.length,0) ?? 0
     // Still-image positions are relative to the beginning of each trimmed clip.
     const nightShoulder = ['kuva-piennar','metsatie-1',735-420]
+    const school = ['kuva-koulu','koulukatu-1',220]
     const outerLaneShots = [
       ['kuva-ulkokaista-peili','asemanaukio-ulkokaistan-auto',37-10],
       ['kuva-ulkokaista-olkatarkistus','asemanaukio-ulkokaistan-auto',58-10],
@@ -448,6 +449,7 @@ async root => {
         ['kuva-ratatie-ennen-kiskoja','ratatie-oikealta',197],
       ]],
       ['crossing-observations', [
+        school,
         ['kuva-koulukatu-merkit','koulukatu-1',56],
         ['kuva-koulukatu-lasten-suunta','koulukatu-1',155],
         ['kuva-koulukatu-etaisyys','koulukatu-1',292],
@@ -589,7 +591,7 @@ async root => {
       ]],
       ['night-and-snow',[nightShoulder]],
       [null, [
-        ['kuva-koulu','koulukatu-1',220], ['kuva-risteys','koivukatu-1',128],
+        school, ['kuva-risteys','koivukatu-1',128],
         nightShoulder,
       ]],
     ])
@@ -607,6 +609,10 @@ async root => {
       : examBatch === 'rural-junctions' ? examShots.filter(([id]) => id === 'koivula-rural-right' || id === 'koivula-rural-left')
       : examBatch === 'roundabout' ? [...shots,...examShots].filter(([id]) => id.startsWith('koivula-roundabout'))
       : examBatch === 'overtaking' ? examShots.filter(([id]) => id.startsWith('koivula-overtaking-'))
+      : examBatch === 'crossing-observations' ? [...shots,...examShots].filter(([id]) => [
+        'koivula-school-zone','koivula-stopped-at-crossing','koivula-pedestrian','koivula-pedestrian-dusk',
+        'koivula-pedestrian-night','koivula-cycle-turn',
+      ].includes(id))
       : examBatch === 'public-transport' ? examShots.filter(([id]) => id === 'koivula-bus-arrival' || id === 'koivula-bus-departure')
       : examBatch === 'parking' ? examShots.filter(([id]) => id.startsWith('koivula-parking-'))
       : examBatch === 'night-and-snow' ? examShots.filter(([id]) => id === 'koivula-pedestrian-snowfall')
@@ -624,6 +630,11 @@ async root => {
       }
       if (examBatch === 'rural-junctions' && await page.locator('#parking-brake-switch').getAttribute('lang') !== language) {
         throw Error('Wrong cockpit language: '+id)
+      }
+      if (id === 'koivula-school-zone' && ticks === 145) {
+        const speed = await page.locator('#speed').textContent()
+        const limit = await page.locator('#speed-limit').textContent()
+        if (speed !== '43' || limit !== '30') throw Error('School-zone exam readings changed: '+speed+' / '+limit)
       }
       await saveFrame(id,ticks,!shots.includes(shot))
     }

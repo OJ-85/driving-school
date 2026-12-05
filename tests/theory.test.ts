@@ -280,6 +280,9 @@ describe('mixed theory practice',() => {
     {group:'side observations',pictures:sideObservationPictures,count:12},
     {group:'rural junctions',pictures:ruralJunctionPictures,count:8},
     {group:'motorway',pictures:motorwayPictures,count:23},
+    {group:'school zones and crossings',pictures:theoryBank.filter(q => q.kind === 'picture').filter(q =>
+      !q.id.startsWith('kuva-ylhaalta-') && ['koivula-school-zone','koivula-running-child','koivula-stopped-at-crossing',
+        'koivula-pedestrian','koivula-pedestrian-dusk','koivula-pedestrian-night','koivula-cycle-turn'].includes(q.scene.scenarioId)),count:26},
     {group:'buses, trams and level crossings',pictures:theoryBank.filter(q => q.kind === 'picture').filter(q =>
       !q.id.startsWith('kuva-ylhaalta-') && ['koivula-bus-arrival','koivula-bus-departure','koivula-tram-crossing',
         'koivula-railway-train','koivula-railway-clear'].includes(q.scene.scenarioId)),count:20},

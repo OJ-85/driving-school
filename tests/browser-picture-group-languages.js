@@ -54,6 +54,20 @@ async root => {
         review:{id:'kuva-rantavayla-talvi-936',prompt:'Can the roadside sign already show',
           en:'The new limit begins at the sign.',sv:'Den nya gränsen börjar vid märket.',drive:'rantavayla-talvi'},
       },
+      'crossing-observations':{
+        ids:[
+          ...['merkit','lasten-suunta','etaisyys'].map(view => 'kuva-koulukatu-'+view),
+          ...['reuna','askeleet','ajolinja'].map(view => 'kuva-juokseva-lapsi-'+view),
+          ...['valot','jarrutus','ylittaja'].map(view => 'kuva-iltasuojatie-'+view),
+          ...['nakoeste','keula','pysahdys'].map(view => 'kuva-pakettiauto-'+view),
+          ...['rinnakkain','sivuikkuna','risteava'].map(view => 'kuva-lehmustie-'+view),
+          ...['cycle-turn','stopped-at-crossing','pedestrian-dusk','pedestrian-night','pedestrian-150',
+            'stopped-at-crossing-130','pedestrian-night-150','cycle-turn-117','school-zone-145','pedestrian-dusk-92'].map(view => 'kuva-koivula-'+view),
+          'kuva-koulu',
+        ],
+        review:{id:'kuva-koivula-school-zone-145',prompt:'Are you already exceeding the speed limit',
+          en:'The car is exceeding the current 30 km/h limit.',sv:'Bilen kör fortare än den gällande gränsen på 30 km/h.',drive:'koivula-school-zone'},
+      },
       'public-transport':{
         ids:[
           ...['ennen-pysakkia','bussin-pera','pysakkisyvennys','pysakilla','lahtomerkki','kaistalle','bussin-jaljessa'].map(view => 'kuva-torikatu-'+view),
