@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
+import { assess } from '../src/learning/assessment'
 import { prepareCollisions } from '../src/sim/collisions'
 import { leftTurn, startLeftTurn, stepLeftTurn, type LeftTurnState } from '../src/sim/left-turn'
 import { newRecording, reconstruct } from '../src/sim/replay'
@@ -46,6 +47,7 @@ describe('left turn across oncoming traffic', () => {
     expect(s).toMatchObject({outcome:'finished',events:[]})
     expect(cross!.traffic[1].z+2.2).toBeLessThanOrEqual(-junctionNetwork.lineZ + 0.00001)
     expect(cross!.traffic[1].speed).toBeLessThan(0.1)
+    expect(assess(s,'en').scores.map(row=>row.strength)).toContain('You followed the left-turn arrow and checked your blind spot.')
     expect(protectedTurnLights(cross!.tick, cross!.signalOffsetSeconds!).player).toBe('green')
     expect(reconstruct(record).at(-1)).toEqual(s)
     const violation = drive(0,true,7,'protected')
@@ -71,6 +73,8 @@ describe('left turn across oncoming traffic', () => {
     expect(cross!.traffic[1].z).toBeLessThan(cross!.z - 4)
     expect(s.z).toBeGreaterThan(-3.2)
     expect(s.z).toBeLessThan(-0.9)
+    expect(assess(s,'sv').scores.map(row=>row.strength)).toContain('Du kontrollerade spegeln och döda vinkeln före svängen.')
+    expect(assess(s,'en').scores.map(row=>row.strength)).toContain('You checked your mirror and blind spot before turning.')
     expect(reconstruct(record).at(-1)).toEqual(s)
   })
   it('also allows waiting until both oncoming cars have passed', () => {

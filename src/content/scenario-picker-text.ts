@@ -2,6 +2,7 @@ import type { LessonLanguage } from './lesson-translations'
 
 export const pickerText = {
   fi: {
+    environment:'Ympäristö',conditions:'Olosuhteet',summerDry:'Kesä · kuiva tie',oncoming:'Vastaantuleva liikenne',cyclist:'Pyöräilijä',scooter:'Sähköpotkulautailija',
     pack: 'Harjoitusvalikoima', all: 'Kaikki harjoitukset', filters: 'Suodata harjoituksia',
     mode:'Harjoittelutapa', solo:'Skenaariot', guided:'Opetuspolku',
     next:'Seuraava harjoitus', paused:'Harjoitus tauolla',
@@ -12,6 +13,7 @@ export const pickerText = {
     count: (n: number, total: number) => `Näytetään ${n}/${total} harjoitusta.`,
   },
   sv: {
+    environment:'Miljö',conditions:'Förhållanden',summerDry:'Sommar · torr väg',oncoming:'Mötande trafik',cyclist:'Cyklist',scooter:'Elsparkcyklist',
     pack: 'Övningspaket', all: 'Alla övningar', filters: 'Filtrera övningar',
     mode:'Övningsform', solo:'Scenarier', guided:'Lektionsplan',
     next:'Nästa övning', paused:'Övningen är pausad',
@@ -22,6 +24,7 @@ export const pickerText = {
     count: (n: number, total: number) => `Visar ${n} av ${total} övningar.`,
   },
   en: {
+    environment:'Environment',conditions:'Conditions',summerDry:'Summer · dry road',oncoming:'Oncoming traffic',cyclist:'Cyclist',scooter:'E-scooter rider',
     pack: 'Exercise collection', all: 'All exercises', filters: 'Filter exercises',
     mode:'Practice mode', solo:'Scenarios', guided:'Learning path',
     next:'Next exercise', paused:'Practice drive paused',

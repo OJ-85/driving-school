@@ -63,6 +63,19 @@ const crossingStrength = {
   en: 'You gave the pedestrian room to cross.',
 }
 
+const standardTurnStrengths = {
+  sv: {
+    'Ajoneuvon käsittely': 'Du avslutade svängen i höger körfält.',
+    'Muiden huomioiminen': 'Du visade att du tänkte svänga och gav den övriga trafiken utrymme.',
+    'Liikennetilanteiden ennakointi ja hallinta': 'Du kontrollerade spegeln och döda vinkeln före svängen.',
+  },
+  en: {
+    'Ajoneuvon käsittely': 'You finished the turn in the right lane.',
+    'Muiden huomioiminen': 'You signalled your turn and gave other traffic room.',
+    'Liikennetilanteiden ennakointi ja hallinta': 'You checked your mirror and blind spot before turning.',
+  },
+}
+
 export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Partial<Record<Area,string>>>>> = {
   sv: {
     'koivula-pedestrian': {'Muiden huomioiminen': crossingStrength.sv},
@@ -76,11 +89,8 @@ export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Pa
       'Muiden huomioiminen':'Du visade att du tänkte svänga och lät elsparkcyklisten fortsätta utan hinder.',
       'Liikennetilanteiden ennakointi ja hallinta':'Du kontrollerade spegeln och döda vinkeln före cykelöverfarten.',
     },
-    'koivula-cycle-turn': {
-      'Ajoneuvon käsittely': 'Du avslutade svängen i höger körfält.',
-      'Muiden huomioiminen': 'Du visade att du tänkte svänga och gav den övriga trafiken utrymme.',
-      'Liikennetilanteiden ennakointi ja hallinta': 'Du kontrollerade spegeln och döda vinkeln före svängen.',
-    },
+    'koivula-cycle-turn': standardTurnStrengths.sv,
+    'koivula-left-turn': standardTurnStrengths.sv,
     'koivula-roundabout': {
       'Ajoneuvon käsittely': 'Du höll dig i körfältet genom cirkulationsplatsen.',
       'Muiden huomioiminen': 'Du körde in utan att störa trafiken och blinkade före utfarten.',
@@ -100,11 +110,8 @@ export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Pa
       'Muiden huomioiminen':'You signalled your turn and let the e-scooter rider continue unhindered.',
       'Liikennetilanteiden ennakointi ja hallinta':'You checked the mirror and blind spot before the cycle crossing.',
     },
-    'koivula-cycle-turn': {
-      'Ajoneuvon käsittely': 'You finished the turn in the right lane.',
-      'Muiden huomioiminen': 'You signalled your turn and gave other traffic room.',
-      'Liikennetilanteiden ennakointi ja hallinta': 'You checked your mirror and blind spot before turning.',
-    },
+    'koivula-cycle-turn': standardTurnStrengths.en,
+    'koivula-left-turn': standardTurnStrengths.en,
     'koivula-roundabout': {
       'Ajoneuvon käsittely': 'You stayed in your lane through the roundabout.',
       'Muiden huomioiminen': 'You joined without disrupting traffic and signalled before leaving.',

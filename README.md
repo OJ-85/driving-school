@@ -228,7 +228,7 @@ Koivukadun kahdessa suojatieharjoituksessa jalankulkija lähestyy oikealta. Tois
 
 **Oikea käännös pyörätien jatkeen yli** alkaa Koivukadulta D-vaihteella. Tarkista oikea sivupeili (3) ja oikea katve (E), näytä oikeaa vilkkua (X) ja sovita vauhti takaoikealta lähestyvään pyöräilijään. Ohjaa itse D- ja A-näppäimillä Lehmustien oikealle kaistalle. Uusinnasta näet, missä pyöräilijä oli havaintosi tai mahdollisen virheen hetkellä.
 
-**Vasen käännös vastaantulevan liikenteen yli** alkaa Koivukadun keskiviivan vierestä. Tarkista peili ja vasen katve (Q), näytä vasenta vilkkua (Z) ja arvioi kahden vastaantulevan auton väli. Käänny A-näppäimellä ja suorista Lehmustien oikealle kaistalle. Palautteen tapahtumasta voit siirtyä hetkeen, jolloin vastaantuleva joutui jarruttamaan tai autot osuivat toisiinsa.
+**Vasen käännös vastaantulevan liikenteen yli** alkaa Koivukadun keskiviivan vierestä. Tarkista peili ja vasen katve (Q), näytä vasenta vilkkua (Z) ja arvioi kahden vastaantulevan auton väli. Käänny A-näppäimellä ja suorista Lehmustien oikealle kaistalle. Palautteen tapahtumasta voit siirtyä hetkeen, jolloin vastaantuleva joutui jarruttamaan tai autot osuivat toisiinsa. Tässä ja nuolivaloharjoituksessa ohjeet, ajopalaute ja ajohistoriasta avattu uusinta seuraavat kielivalintaasi. Tapahtuma kertoo, kumpaa vastaantulevaa autoa se koski. Nuolivalon tila näkyy uusinnan aikaleiman vieressä.
 
 **Yksikaistainen kiertoliittymä** vie Puistoympyrän toisesta poistumisliittymästä Puistotielle. Säädä nopeutta nuolinäppäimillä ja ohjaa A- ja D-näppäimillä. Anna ympyrässä ajavan auton jatkaa häiriöttä. Ohita ensimmäinen liittymä ja näytä oikeaa vilkkua X-näppäimellä ennen poistumista.
 

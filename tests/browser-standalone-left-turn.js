@@ -1,0 +1,86 @@
+async root=>{
+  const ctx=await root.context().browser().newContext()
+  try {
+    await ctx.addInitScript(()=>{
+      let time=0,pending=[]
+      window.requestAnimationFrame=fn=>pending.push(fn)
+      window.advanceTurn=()=>{
+        time+=1000/60+0.000001
+        const work=pending
+        pending=[]
+        work.forEach(fn=>fn(time))
+      }
+    })
+    const page=await ctx.newPage()
+    const field=id=>page.locator('#'+id)
+    const click=id=>field(id).evaluate(node=>node.click())
+    await page.goto(root.url())
+    await field('startup').waitFor({state:'hidden'})
+    async function setLanguage(language) {
+      await click('open-settings')
+      await field('settings-language').selectOption(language)
+      await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
+    }
+    async function drive(id,wait,language) {
+      await field('exercise').selectOption(id)
+      await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+      await click('primary')
+      return page.evaluate(({wait,language})=>{
+        const get=id=>document.getElementById(id)
+        const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
+        const [left,right]=language==='en' ? ['Steer left','Steer right'] : ['Styr åt vänster','Styr åt höger']
+        window.advanceTurn()
+        let sawArrow=false,steered=false
+        for(let t=0;t<1500 && get('review').hidden;t++) {
+          const cue=get('description').textContent
+          sawArrow ||= cue.includes('Vänster pilsignal')
+          steered ||= cue.startsWith(left)
+          key('ArrowDown',t<wait)
+          key('ArrowUp',t>=wait)
+          key('KeyZ',t===2)
+          key('Digit1',t===5)
+          key('KeyQ',t===10)
+          key('KeyA',cue.startsWith(left))
+          key('KeyD',cue.startsWith(right))
+          window.advanceTurn()
+        }
+        for(const code of ['ArrowUp','ArrowDown','KeyA','KeyD']) key(code,false)
+        if(get('review').hidden || !steered) throw Error('Missing turn guidance in '+language)
+        return sawArrow
+      },{wait,language})
+    }
+    await setLanguage('en')
+    await field('exercise').selectOption('koivula-left-turn')
+    await field('title').filter({hasText:'Left turn across oncoming traffic'}).waitFor()
+    if(await field('environment').textContent()!=='Residential area' || await field('conditions').textContent()!=='Summer · dry road') throw Error('Wrong English scene details')
+    await drive('koivula-left-turn',100,'en')
+    await field('feedback-body').filter({hasText:'You chose a safe gap'}).waitFor()
+    await field('feedback').filter({hasText:'You checked your mirror and blind spot before turning.'}).waitFor()
+    await setLanguage('sv')
+    await field('feedback-body').filter({hasText:'Du valde en säker lucka'}).waitFor()
+    await drive('koivula-left-turn',240,'sv')
+    await click('review')
+    const second=field('rule-events').getByRole('button',{name:/Kollision med en mötande bil · bil 2/})
+    await second.evaluate(node=>node.click())
+    const secondCarTick=Number(await field('timeline').inputValue())
+    if(secondCarTick!==560) throw Error('Wrong second car event: '+secondCarTick)
+    await click('primary')
+    const sawArrow=await drive('koivula-protected-left',0,'sv')
+    if(!sawArrow) throw Error('Missing Swedish arrow guidance')
+    await click('review')
+    const event=field('rule-events').getByRole('button',{name:/Stopplinjen passerades vid rött ljus/})
+    await event.evaluate(node=>node.click())
+    const tick=Number(await field('timeline').inputValue())
+    if(!tick || !(await field('timestamp').textContent()).includes('Vänster pilsignal · Rött')) throw Error('Wrong Swedish replay signal')
+    await page.reload()
+    await field('startup').waitFor({state:'hidden'})
+    await setLanguage('en')
+    await click('open-history')
+    await field('history-replay').waitFor()
+    await click('history-replay')
+    const saved=field('rule-events').getByRole('button',{name:/Stop line crossed on red/})
+    await saved.evaluate(node=>node.click())
+    if(Number(await field('timeline').inputValue())!==tick || !(await field('timestamp').textContent()).includes('Left-turn arrow · Red')) throw Error('Saved arrow or event time changed')
+    return {safeGap:true,secondCarTick,swedishArrow:true,savedEnglishRedTick:tick}
+  } finally {await ctx.close()}
+}

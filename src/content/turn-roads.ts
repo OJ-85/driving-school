@@ -3,6 +3,10 @@ import type leftFile from './left-turn.json'
 import { containsLanePoint, type importJunction, type RoadStrip } from './road-network'
 import { requireField } from './scenario-file'
 
+export function isTurnWorld(world:string | undefined):world is 'cycle-turn' | 'left-turn' {
+  return world==='cycle-turn' || world==='left-turn'
+}
+
 export function readTurnRoads(network: ReturnType<typeof importJunction>, mapId: string,
   cycle: typeof cycleFile, left: typeof leftFile) {
   const approach = network.player

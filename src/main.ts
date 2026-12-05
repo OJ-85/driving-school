@@ -10,6 +10,7 @@ import { currentSignedStreet, signedDriveCue } from './sim/signposted'
 import { cyclePractice } from './content/cycle-crossing-practice'
 import { freeDestinations, freeDriveId, freeLanes, freeLesson, freeText } from './content/free-driving'
 import { freeCue } from './sim/free-driving'
+import { isTurnWorld } from './content/turn-roads'
 import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lightsAt, lineZ, type Input } from './sim/intersection'
 import { cityCueText } from './content/city-cue-text'
@@ -268,6 +269,9 @@ function updateMenuLanguage() {
   el('exam-save-status').lang = language
   el('exam-save-status').textContent = examResultText[language].saving
   const catalogCopy = pickerText[language]
+  el('details').lang=language
+  el('environment-label').textContent=catalogCopy.environment
+  el('conditions-label').textContent=catalogCopy.conditions
   el('learning-mode').lang = language
   el('learning-mode').setAttribute('aria-label', catalogCopy.mode)
   el('solo-mode').textContent = catalogCopy.solo
@@ -280,7 +284,7 @@ updateMenuLanguage()
 el('lesson-language').addEventListener('change', () => {
   updateMenuLanguage()
   if (mode === 'ready' || mode === 'paused' || (exam && (mode === 'self-assessment' || mode === 'result')) ||
-    (mode === 'result' && (state.world === 'free-drive' || state.world === 'cycle-turn' || state.world === 'night-road' || (state.world === 'course' && (state.cabin.technical || state.manual))))) show(mode)
+    (mode === 'result' && (state.world === 'free-drive' || isTurnWorld(state.world) || state.world === 'night-road' || (state.world === 'course' && (state.cabin.technical || state.manual))))) show(mode)
   else if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
   dirty = true
   if (state.world === 'night-road') showNightControls(!!state.animal)
@@ -480,7 +484,8 @@ function show(next: Mode, preloadPhysics = true) {
   dirty = true
   const driving = next === 'drive' || next === 'paused'
   const visible = next === 'replay' ? review.state : state
-  const sceneLanguage = visible.world === 'night-road' ? instrumentLanguage() : 'fi'
+  const turn = visible.world==='left-turn' || visible.world==='cycle-turn' ? visible : undefined
+  const sceneLanguage = visible.world === 'night-road' || turn ? instrumentLanguage() : 'fi'
   const crossingPractice=visible.world==='free-drive' ? cyclePractice(visible.scenarioId) : undefined
   const lesson = visible.world === 'free-drive' ? crossingPractice?.lesson ?? freeLesson : visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
     : visible.world === 'course' ? practiceLesson(visible.variant) : visible.world === 'exam-road' ? examRoadLesson(visible.variant) : visible.world === 'school' ? schoolLesson(visible.variant) : steeredLessons.get(visible.scenarioId)!
@@ -492,7 +497,7 @@ function show(next: Mode, preloadPhysics = true) {
   const canvas = document.querySelector('canvas')!
   const nightCopy = nightDrivingText[sceneLanguage]
   canvas.lang = el('environment').lang = el('conditions').lang = el('other-label').lang = sceneLanguage
-  canvas.setAttribute('aria-label', lesson.scene)
+  canvas.setAttribute('aria-label', turn && sceneLanguage!=='fi' ? exerciseTitle(turn.scenarioId,sceneLanguage) : lesson.scene)
   el('environment').textContent = lessonArea(lesson,sceneLanguage)
   const surface = visible.world === 'course' ? visible.surface : visible.world === 'street' && junctionWinter(visible.junction) ? 'snow' : 'dry'
   const time = visible.world === 'night-road' ? (visible.animal ? 'dusk' : 'night') : visible.world === 'crossing' ? crossingEnvironment(visible) : 'day'
@@ -509,6 +514,11 @@ function show(next: Mode, preloadPhysics = true) {
   el('shift-keys').hidden = visible.world !== 'course' || !visible.manual?.shift
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
+  if (turn) {
+    const copy=pickerText[sceneLanguage]
+    el('conditions').textContent=copy.summerDry
+    el('other-label').textContent=turn.world==='left-turn' ? copy.oncoming : turn.riderKind==='scooter' ? copy.scooter : copy.cyclist
+  }
   showBasicControls(visible)
   if (visible.world === 'night-road') showNightControls(!!visible.animal)
   el('details').hidden = next !== 'ready'
@@ -578,7 +588,7 @@ function show(next: Mode, preloadPhysics = true) {
       }
     } else if (next === 'replay') primary.textContent = copy.toResults
   }
-  if (practice && (manualLaunch || visible.world === 'night-road' || visible.world==='cycle-turn' || crossingPractice) && !path.taskId && language !== 'fi' && (next === 'result' || next === 'replay')) {
+  if (practice && (manualLaunch || visible.world === 'night-road' || turn || crossingPractice) && !path.taskId && language !== 'fi' && (next === 'result' || next === 'replay')) {
     el('stage').lang = el('title').lang = el('description').lang = language
     el('stage').textContent = issueReportText[language][next]
     el('title').textContent = exerciseTitle(recording.scenarioId, language)
@@ -880,7 +890,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
 }
 
 function hasTranslatedPractice(frame:Session) {
-  return frame.world === 'free-drive' || frame.world === 'cycle-turn' || frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
+  return frame.world === 'free-drive' || isTurnWorld(frame.world) || frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
     || frame.world === 'night-road' || frame.world === 'rural-entry'
     || frame.world === 'rural-tour' && frame.scenarioId === ruralTour.scenarios.standard.id
 }
