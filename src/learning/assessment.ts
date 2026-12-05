@@ -11,6 +11,7 @@ import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
 import { departure } from '../sim/departure'
 import {exitConfig} from '../sim/vehicle-exit'
+import {examRoadText} from '../content/exam-road-text'
 import { inspectionPart, inspectionText } from '../content/inspection-language'
 import { inspectionReading } from '../sim/technical-inspection'
 import { ruralTour,ruralRoad } from '../sim/rural-tour'
@@ -184,7 +185,9 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         manualCopy.rollbackTip, handling, 'virhe'))
       for (const tick of s.manual?.stalls ?? []) events.push(courseEvent(tick, manualCopy.stall,
         manualCopy.stallTip, handling, 'virhe'))
-      for(const event of s.exit?.events ?? []) events.push(rated(event.tick,exitConfig.rules[event.rule]))
+      for (const event of s.exit?.events ?? []) events.push(rated(event.tick,{
+        ...exitConfig.rules[event.rule], ...examRoadText[language].exitRules[event.rule],
+      }))
       if (s.uncheckedReverseTick !== null) events.push(courseEvent(s.uncheckedReverseTick, copy.reverseRule, copy.reverseTip, anticipation, 'virhe'))
       if (s.contact) events.push(courseEvent(s.tick, s.contact === 'cone' ? copy.coneRule : copy.edgeRule,
         copy.contactTip, handling, 'vakava virhe'))

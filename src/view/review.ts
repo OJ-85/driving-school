@@ -155,22 +155,31 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     return
   }
   const parked=final.world==='course'?final:final.world==='exam-road'?final.parking:null
-  if(parked?.exit){
-    const exit=parked.exit
-    el('feedback-title').textContent=exit.leftAt!==null?'Poistuit autosta':final.outcome==='danger'?'Ovi esti pyöräilijän kulun':'Poistuminen jäi kesken'
-    el('feedback-body').textContent=exit.events.length?exit.events.map(e=>exitConfig.rules[e.rule].title+'. '+exitConfig.rules[e.rule].tip).join(' '):
-      exit.leftAt!==null?drills.exit.summary:'Tarkasta auton tila ja sivulla kulkeva liikenne.'
-    el('feedback-tip').textContent=final.world==='exam-road'?'Ajomatka '+(final.distance/1000).toLocaleString('fi',{maximumFractionDigits:2})+' km.':''
-    source.textContent=exitConfig.source;source.href=exitConfig.url;source.hidden=false
+  const examCopy = examRoadText[language]
+  const distanceDriven = (metres:number) => examCopy.distance + ' ' + (metres/1000).toLocaleString(language,{maximumFractionDigits:2}) + ' km.'
+  if (parked?.exit) {
+    const exit = parked.exit
+    el('feedback-title').textContent = exit.leftAt !== null ? examCopy.leftCar : final.outcome === 'danger' ? examCopy.blockedCyclist : examCopy.incompleteExit
+    el('feedback-body').textContent = exit.events.length ? exit.events.map(e => {
+      const rule = examCopy.exitRules[e.rule]
+      return rule.title + '. ' + rule.tip
+    }).join(' ') : exit.leftAt !== null ? examCopy.safeExit : examCopy.checkExit
+    el('feedback-tip').textContent = final.world === 'exam-road' ? distanceDriven(final.distance) : ''
+    const act = trafficActEditions[language]
+    source.textContent = sectionLabel(exitConfig.source,language)
+    source.href = act.language === 'fi' ? exitConfig.url : act.url
+    source.hreflang = act.language
+    source.hidden = false
     return
   }
   if (final.world === 'exam-road') {
-    el('feedback-title').textContent = final.outcome === 'finished' ? 'Saavuit varikolle' : 'Koereitti keskeytyi'
-    el('feedback-body').textContent = 'Ajomatka ' + (final.distance / 1000).toLocaleString('fi', { maximumFractionDigits: 2 }) + ' km.'
-    el('feedback-tip').textContent = final.outcome === 'danger' ? 'Jalankulkijan läheltä sivuuttaminen keskeytti koeajon.' :
-      final.outcome === 'off-route' ? 'Pysäytä auto varikon keltaiseen ruutuun.' : ''
-    source.textContent = 'Tieliikennelaki 729/2018'
-    source.href = schoolZone.url
+    el('feedback-title').textContent = final.outcome === 'finished' ? examCopy.arrived : examCopy.interrupted
+    el('feedback-body').textContent = distanceDriven(final.distance)
+    el('feedback-tip').textContent = final.outcome === 'danger' ? examCopy.closePass : final.outcome === 'off-route' ? examCopy.stopInBay : ''
+    const act = trafficActEditions[language]
+    source.textContent = act.title
+    source.href = act.url
+    source.hreflang = act.language
     return
   }
   if (final.world === 'street' && (final.junction !== 'right' || final.events[0]?.rule === 'nearMiss' && final.outcome !== 'collision')) {
@@ -765,11 +774,12 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       }
       const parked=end.world==='course'?end:end.world==='exam-road'?end.parking:null
       if(parked?.exit){
-        observations.labels![0].textContent='Havainnot ja autosta poistuminen'
+        const copy = examRoadText[language]
+        observations.labels![0].textContent=copy.exitChecks
         const offset=end.tick-parked.tick
         const {openedAt,leftAt}=parked.exit
-        if(openedAt!==null) checks.push({tick:offset+openedAt,label:'Kuljettajan ovi avattiin'})
-        if(leftAt!==null) checks.push({tick:offset+leftAt,label:'Autosta poistuttiin'})
+        if(openedAt!==null) checks.push({tick:offset+openedAt,label:copy.openedDoor})
+        if(leftAt!==null) checks.push({tick:offset+leftAt,label:copy.exitMarker})
         checks.sort((a,b)=>a.tick-b.tick)
       }
       if(end.world==='course' && end.cabin.technical){

@@ -83,7 +83,6 @@ import { createInstructor } from './view/instructor'
 import { createMediaSettings } from './view/media-settings'
 import { createOfflineSettings } from './view/offline-settings'
 import { createDriveAudio } from './view/drive-audio'
-import { isTechnicalInspection } from './content/technical-checks'
 import { examResultText } from './content/exam-result-text'
 import { examBriefingText } from './content/exam-briefing-text'
 import { examStageInstruction, showExamBriefing } from './view/exam-briefing'
@@ -166,6 +165,7 @@ let examSeed:number|undefined
 function chooseExamRoute() {examSeed=nextExamSeed(examKind==='full'?examSeed:undefined)}
 let exam: (ExamStageResult & { end: Session })[] | undefined
 let currentAttempt: ExamAttempt | undefined
+let examReplayOrigin: string | undefined
 function openFailurePack(pack: FailurePackId) {
   const id = failurePacks[pack].exercises[0]
   picker.openPack(pack, id)
@@ -655,9 +655,10 @@ function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
     el('feedback').hidden = true
     el('stage').textContent = issueReportText[language].examResult
     primary.textContent = copy.again
-    showExamReport(stages, currentAttempt!, index => {
-      const record = stages[index].record
-      review.open(record, undefined, undefined, undefined, isTechnicalInspection(record.scenarioId) ? path.preferredLanguage() : 'fi')
+    showExamReport(stages, currentAttempt!, (index,origin,tick) => {
+      const { record, assessment } = stages[index]
+      examReplayOrigin = origin
+      review.open(record,tick,assessment,undefined,language)
       show('replay')
       el('title').lang = language
       el('title').textContent = displayExamStage(record.scenarioId,language)
@@ -774,8 +775,11 @@ primary.addEventListener('click', async () => {
     archived = undefined
     show(previous)
     void history.open(id)
-  } else if (mode === 'replay') show('result')
-  else if (mode === 'drive') show('paused')
+  } else if (mode === 'replay') {
+    show('result')
+    if (exam && examReplayOrigin) el(examReplayOrigin).focus()
+    examReplayOrigin = undefined
+  } else if (mode === 'drive') show('paused')
   else {
     if (daily && mode !== 'paused') {
       const today = dailyChallenge()

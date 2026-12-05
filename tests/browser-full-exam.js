@@ -130,7 +130,7 @@ async page => {
     if (run.title !== 'Koeajo hyväksytty' || run.streets.length !== 6 || !run.parkingFrames ||
       run.grades.length !== 4 || run.grades.some(([own, game]) => own !== '1' || game !== '5')) throw new Error(JSON.stringify(run))
     await learner.evaluate(() => {
-      document.querySelector('#exam-runs li:last-child button').click()
+      document.querySelector('#exam-runs > li:last-child > button').click()
       const timeline = document.getElementById('timeline')
       timeline.value = String(Number(timeline.max)-1)
       timeline.dispatchEvent(new Event('input'))

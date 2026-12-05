@@ -111,7 +111,7 @@ async root=>{
     if(await page.locator('#title').textContent()!==labels.pass) throw Error(await page.locator('#exam-runs').textContent())
     const duration=await page.locator('#description').textContent()
     if(!duration.includes(selected) || !new RegExp(labels.time+' 4[5-9] min').test(duration)) throw Error(duration)
-    const replays=page.locator('#exam-runs button')
+    const replays=page.locator('#exam-runs > li > button')
     if(await replays.count()!==6) throw Error('Missing stage replay')
     await replays.nth(2).evaluate(node=>node.click())
     await page.locator('#timeline').evaluate(node=>{node.value=String(Number(node.max)-120);node.dispatchEvent(new Event('input'))})
