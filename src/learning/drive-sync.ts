@@ -1,0 +1,60 @@
+import type { DriveReport, SavedReplay } from './history'
+import type { RatedEvent } from './assessment'
+import { areas } from './areas'
+import { checkedInput, isPlainObject } from '../sim/drive-input'
+import { HZ } from '../sim/vehicle'
+import { startRecording } from '../sim/replay'
+import { isBrakingSurface, isEntrySpeed } from '../content/braking-surfaces'
+import { isFailurePack } from '../content/failure-packs'
+
+export interface SharedDrive { report: DriveReport, replay: SavedReplay }
+export const drivePageSize = 100
+export const validDriveId = (id: unknown): id is string => typeof id === 'string' && /^[a-f0-9]{32}$/.test(id)
+const integer = (n: unknown, min: number, max: number) => typeof n === 'number' && Number.isSafeInteger(n) && n >= min && n <= max
+const text = (s: unknown) => typeof s === 'string' && s.length <= 4096
+const optionalText = (s: unknown) => s === undefined || text(s)
+
+function validEvent(row: RatedEvent, ticks: number) {
+  return row && integer(row.tick,0,ticks) && areas.includes(row.area) &&
+    ['huomio','virhe','vakava virhe','vaaratilanne'].includes(row.severity) &&
+    [row.title,row.tip,row.section].every(text) &&
+    (row.lawCheckedOn === undefined || (typeof row.lawCheckedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.lawCheckedOn))) &&
+    (row.practicePack === undefined || (typeof row.practicePack === 'string' && isFailurePack(row.practicePack)))
+}
+
+function validReport(row: DriveReport) {
+  if (!row || !validDriveId(row.id) || !integer(row.endedAt,0,8.64e15) ||
+      !text(row.title) || !text(row.scenarioId) || !integer(row.ticks,0,3600*HZ) ||
+      !['finished','danger','collision','off-route','timeout'].includes(row.outcome) ||
+      (row.lesson !== undefined && !integer(row.lesson,1,1000)) ||
+      (row.dailyDay !== undefined && !Number.isSafeInteger(row.dailyDay))) return false
+  const stop = row.braking
+  if (stop !== undefined && (!stop || !isBrakingSurface(stop.surface) || !isEntrySpeed(stop.entryKmh) ||
+      ![stop.beforeBrake,stop.afterBrake].every(n => Number.isFinite(n) && n >= 0))) return false
+  const a = row.assessment
+  if (!a || !Array.isArray(a.events) || !a.events.every(event => validEvent(event,row.ticks)) ||
+      !Array.isArray(a.scores) || a.scores.length !== areas.length || !optionalText(a.suggestion)) return false
+  const validScore = (score: typeof a.scores[number]) => score && areas.includes(score.area) &&
+    (score.grade === null || integer(score.grade,1,5)) && optionalText(score.strength) &&
+    optionalText(score.practiceId) && (score.worst === undefined || validEvent(score.worst,row.ticks))
+  return a.scores.every(validScore) && new Set(a.scores.map(score => score.area)).size === areas.length &&
+    (a.weakest === undefined || validScore(a.weakest))
+}
+
+export function validSharedDrive(value: unknown): value is SharedDrive {
+  if (!isPlainObject(value) || Object.keys(value).length !== 2) return false
+  const report = value.report as DriveReport, replay = value.replay as SavedReplay
+  if (!validReport(report) || !replay || replay.scenarioId !== report.scenarioId ||
+      !Number.isSafeInteger(replay.seed) || !Array.isArray(replay.runs) || replay.runs.length > report.ticks) return false
+  try {
+    // Check version-specific options with the replay player, without expanding the input runs.
+    startRecording(replay)
+    let ticks = 0
+    for (const run of replay.runs) {
+      if (!run || !integer(run.ticks,1,report.ticks-ticks)) return false
+      checkedInput(run.input,'Uusinta',false)
+      ticks += run.ticks
+    }
+    return ticks === report.ticks
+  } catch { return false }
+}

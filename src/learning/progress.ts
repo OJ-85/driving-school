@@ -215,6 +215,34 @@ export async function readDriveProgress() {
   } finally { db.close() }
 }
 
+export async function savedDriveIds() {
+  const db = await openProgress()
+  try {
+    return await new Promise<Set<string>>((resolve,reject) => {
+      const tx = db.transaction([reports,replays])
+      const reportKeys = tx.objectStore(reports).getAllKeys(), replayKeys = tx.objectStore(replays).getAllKeys()
+      tx.oncomplete = () => {
+        const paired = new Set(replayKeys.result)
+        resolve(new Set(reportKeys.result.filter((id): id is string => typeof id === 'string' && paired.has(id))))
+      }
+      tx.onabort = () => reject(tx.error)
+    })
+  } finally { db.close() }
+}
+
+export async function readSavedDrive(id: string) {
+  const db = await openProgress()
+  try {
+    return await new Promise<{report:DriveReport,replay:SavedReplay}>((resolve,reject) => {
+      const tx = db.transaction([reports,replays])
+      const report = tx.objectStore(reports).get(id), replay = tx.objectStore(replays).get(id)
+      tx.oncomplete = () => report.result && replay.result
+        ? resolve({report:report.result,replay:replay.result}) : reject(Error('Ajotallenne puuttuu.'))
+      tx.onabort = () => reject(tx.error)
+    })
+  } finally { db.close() }
+}
+
 export function readReplay(id: string): Promise<SavedReplay | undefined> {
   return readHistory(replays, store => store.get(id))
 }

@@ -13,6 +13,8 @@ import { mergeTheoryCard, validTheoryCards } from '../src/learning/theory-sync.t
 
 import { examPageSize, validExamId, validSharedExam } from '../src/learning/exam-sync.ts'
 
+import { drivePageSize, validDriveId, validSharedDrive } from '../src/learning/drive-sync.ts'
+
 const prefix = '/api/lesson-sync/'
 
 class RequestError extends Error {
@@ -59,6 +61,10 @@ export function createLessonSyncServer(filename) {
     CREATE TABLE IF NOT EXISTS exam_history (
       account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
       attempt TEXT NOT NULL, result TEXT NOT NULL, PRIMARY KEY(account,attempt)
+    );
+    CREATE TABLE IF NOT EXISTS drive_history (
+      account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+      drive TEXT NOT NULL, archive TEXT NOT NULL, PRIMARY KEY(account,drive)
     );`)
   const create = db.prepare('INSERT INTO accounts(id) VALUES (?)')
   const find = db.prepare('SELECT id FROM accounts WHERE id=?')
@@ -71,6 +77,9 @@ export function createLessonSyncServer(filename) {
   const putExam = db.prepare(`INSERT INTO exam_history(account,attempt,result) VALUES (?,?,?)
     ON CONFLICT(account,attempt) DO UPDATE SET result=json_set(exam_history.result,'$.answers',json_extract(excluded.result,'$.answers'))
     WHERE json_type(exam_history.result,'$.answers') IS NULL AND json_type(excluded.result,'$.answers')='array'`)
+  const driveIds = db.prepare('SELECT drive FROM drive_history WHERE account=? AND drive>? ORDER BY drive LIMIT ?')
+  const getDrive = db.prepare('SELECT archive FROM drive_history WHERE account=? AND drive=?')
+  const putDrive = db.prepare('INSERT INTO drive_history(account,drive,archive) VALUES (?,?,?) ON CONFLICT DO NOTHING')
   function syncCards(id, incoming) {
     const cards = new Map(listCards.all(id).map(row => {
       const card = JSON.parse(row.card)
@@ -125,6 +134,7 @@ export function createLessonSyncServer(filename) {
         if (input.clips !== undefined) result.clips = marks.filter(key => clipCompletionKeys.has(key))
         if (withTheory) result.theory = theory
         if (input.examHistory === true) result.examHistory = true
+        if (input.driveHistory === true) result.driveHistory = true
         response.end(JSON.stringify(result))
       } else if (request.method === 'POST' && request.url === prefix+'exam-history') {
         const input = await readJson(request,256 * 1024)
@@ -144,6 +154,23 @@ export function createLessonSyncServer(filename) {
           const rows = examPage.all(id,input.after ?? '',examPageSize+1)
           const attempts = rows.slice(0,examPageSize).map(row => JSON.parse(row.result))
           response.end(JSON.stringify({attempts,next:rows.length > examPageSize ? attempts.at(-1).id : null}))
+        } else throw new RequestError(400)
+      } else if (request.method === 'POST' && request.url === prefix+'drive-history') {
+        account(request)
+        const input = await readJson(request,64 * 1024 * 1024)
+        const id = account(request)
+        if (!input || typeof input !== 'object') throw new RequestError(400)
+        if (Object.keys(input).length === 1 && (input.after === null || validDriveId(input.after))) {
+          const rows = driveIds.all(id,input.after ?? '',drivePageSize+1)
+          const ids = rows.slice(0,drivePageSize).map(row => row.drive)
+          response.end(JSON.stringify({ids,next:rows.length > drivePageSize ? ids.at(-1) : null}))
+        } else if (Object.keys(input).length === 1 && validDriveId(input.id)) {
+          const row = getDrive.get(id,input.id)
+          if (!row) throw new RequestError(404)
+          response.end(row.archive)
+        } else if (validSharedDrive(input)) {
+          putDrive.run(id,input.report.id,JSON.stringify(input))
+          response.end('{}')
         } else throw new RequestError(400)
       } else if (request.method === 'DELETE' && request.url === prefix+'account') {
         remove.run(account(request))

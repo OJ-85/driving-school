@@ -8,6 +8,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 | 2. Pelattava risteys | Suomenkielinen aloitus, kesäinen 3D-katu, kuljettajan kamera, sivuille katsominen, nopeusmittari ja uudelleenyritys (2.2, 3.1, 3.3, 4.6, 10.2, 16.5 osittain) | Aja risteyksen läpi selaimessa. Tarkista hallintalaitteet, tauko ja aloitus alusta. |
 | 3. Selittävä uusinta | Ajon syötteiden tallennus, kuljettajan ja yläkameran uusinta, aikaleima ja palaute lakiviitteineen (7.1, 8.3, 8.4, 8.6 osittain) | Toisto vastaa alkuperäistä myös syötteiden vaihtuessa. Selainpolku harjoituksesta palautteeseen ja uusintaan. |
 
+**Harjoitusajojen ja uusintojen tilisynkronointi (8 ja 15.4).** Oppija voi avata toisella laitteella alkuperäisen ajopalautteen ja toistaa sen ajon. Palvelin luettelee tallennetunnisteet sivuittain. Vain puuttuvat ajot siirretään. Ajopalaute ja pakattu uusinta tallentuvat yhdessä sekä palvelimelle että laitteelle.
+
 **Koeajohistorian tilisynkronointi (15.4).** Lyhyiden ja täysien koeajojen arkisto, reitti, arviot ja harjoittelusuositukset siirtyvät toiselle laitteelle. Oppija voi jättää itsearvioinnin ensimmäisellä laitteella kesken ja tehdä sen toisella. Palvelin säilyttää ensimmäisen sille lähetetyn itsearvioinnin. Arkisto siirtyy sivuissa, joten yhdistettävien koeajojen kokonaismäärä ei rajoitu yhteen pyyntöön.
 
 **Teoriakertausten tilisynkronointi (14 ja 15.4).** Laitteet yhdistävät kaikkien 850 kysymyksen oikein vastatut merkinnät. Kysymyskohtainen aikaleima välittää uudelle laitteelle kertausvaiheen, eräpäivän ja viimeisen kertauksen valmistumisen. Vanha jonokopio ei palauta jo suoritettua kertausta. Seuraava harjoituskierros käyttää yhdistettyä jonoa.
