@@ -285,7 +285,12 @@ let rejectedGearUntil = 0
 let accumulator = 0
 let last = 0
 let dirty = true
-signImages.onLoad = () => { dirty = true }
+const streetCanvas = document.querySelector('canvas')!
+signImages.onStart = () => { streetCanvas.ariaBusy = 'true' }
+signImages.onLoad = () => {
+  streetCanvas.ariaBusy = 'false'
+  dirty = true
+}
 let recording = newRecording()
 let developerView: ReturnType<typeof import('./view/developer-view').createDeveloperView> | undefined
 export async function enableDeveloperView() {
