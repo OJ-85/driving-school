@@ -602,6 +602,7 @@ async root => {
     const selected = railwayBatch ? [['koivula-railway-clear',55],['koivula-railway-clear',642,524]]
       : examBatch === 'rural-junctions' ? examShots.filter(([id]) => id === 'koivula-rural-right' || id === 'koivula-rural-left')
       : examBatch === 'roundabout' ? [...shots,...examShots].filter(([id]) => id.startsWith('koivula-roundabout'))
+      : examBatch === 'overtaking' ? examShots.filter(([id]) => id.startsWith('koivula-overtaking-'))
       : examBatch === null ? shots : originals.length ? [] : examShots.slice(Number(examBatch)*10,Number(examBatch)*10+10)
     for (const shot of selected) {
       const [id,ticks,brakeFrom] = shot
