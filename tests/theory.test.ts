@@ -18,6 +18,7 @@ import { overheadTrafficPictures } from '../src/content/theory-overhead-pictures
 import { scooterPictures } from '../src/content/theory-scooter-pictures'
 import { sideObservationPictures } from '../src/content/theory-side-observations'
 import { lanePictures } from '../src/content/theory-lane-pictures'
+import { ruralDrivingPictures } from '../src/content/theory-rural-driving-pictures'
 import { inspectionPictures } from '../src/content/theory-inspection-pictures'
 import { assignedChecks } from '../src/sim/technical-inspection'
 import { theoryPictureUrl } from '../src/content/theory-picture-assets'
@@ -207,6 +208,7 @@ describe('mixed theory practice',() => {
     ['braking delay',brakingDelayPictures,12,8,true],
     ['braking speed',brakingSpeedPictures,21,8,true],
     ['overhead traffic',overheadTrafficPictures,18,9,false],
+    ['rural driving',ruralDrivingPictures,22,5,true],
   ] as const)('shows each %s picture, comparison and practice route in all three languages',(_topic,pictures,count,pairs,hasInstruments)=>{
     expect(pictures).toHaveLength(count)
     expect(pictures.filter(q=>q.comparison)).toHaveLength(pairs)
@@ -266,6 +268,9 @@ describe('mixed theory practice',() => {
   describe.each([
     {group:'side observations',pictures:sideObservationPictures,count:12},
     {group:'rural junctions',pictures:ruralJunctionPictures,count:8},
+    {group:'rural driving and overtaking',pictures:theoryBank.filter(q => q.kind === 'picture').filter(q => [
+      'harjuntie-ennakoiva','koivula-overtaking-pass','koivula-overtaking-meet','peltotie-sudden-stop',
+    ].includes(q.scene.scenarioId)),count:29},
     {group:'roundabouts',pictures:theoryBank.filter(q => q.kind === 'picture').filter(q =>
       (q.scene.scenarioId.startsWith('koivula-roundabout') || q.scene.scenarioId === 'asemanaukio-two-lane')
       && !q.id.startsWith('kuva-ylhaalta-')),count:18},

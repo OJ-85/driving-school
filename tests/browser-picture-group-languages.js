@@ -23,6 +23,24 @@ async root => {
         review:{id:'kuva-harjuntie-pieni-vali',prompt:'Should the driver have let the reddish-brown car',
           en:'The reddish-brown car has to brake',sv:'Den rödbruna bilen måste bromsa',drive:'koivula-rural-left'},
       },
+      overtaking:{
+        ids:[
+          ...['vastaantulija','ajolinja','jonossa','sivuikkuna','seuraava'].map(view => 'kuva-ohitus-'+view),
+          ...[12,1470,1960,2020].map(tick => 'kuva-harjuntie-ennakoiva-'+tick),
+          ...[140,275,325,455,850,980,1020,1431,1470,1570].map(tick => 'kuva-koivula-overtaking-pass-'+tick),
+          ...[32,100,225,250,420].map(tick => 'kuva-koivula-overtaking-meet-'+tick),
+          ...[55,300,385,545,750].map(tick => 'kuva-peltotie-sudden-stop-'+tick),
+        ],
+        references:{
+          'kuva-harjuntie-ennakoiva-2020':'kuva-harjuntie-ennakoiva-1960',
+          'kuva-koivula-overtaking-pass-1020':'kuva-koivula-overtaking-pass-980',
+          'kuva-koivula-overtaking-pass-1570':'kuva-koivula-overtaking-pass-1470',
+          'kuva-koivula-overtaking-meet-420':'kuva-koivula-overtaking-meet-225',
+          'kuva-peltotie-sudden-stop-385':'kuva-peltotie-sudden-stop-300',
+        },
+        review:{id:'kuva-koivula-overtaking-pass-1570',prompt:'Does the change in the position',
+          en:'Continue in the right lane',sv:'Fortsätt i det högra körfältet',drive:'koivula-overtaking-pass'},
+      },
       roundabout:{
         ids:[
           'kuva-puistoympyra-tulo','kuva-puistoympyra-rinnalla','kuva-puistoympyra-tilaa',
@@ -44,7 +62,8 @@ async root => {
           en:'Wait for permission to proceed',sv:'Vänta på klartecken',drive:'koivula-roadworks-controller'},
       },
     }
-    const {ids,review} = groups[batch]
+    const {ids,review,references = {}} = groups[batch]
+    let framesVerified = 0
     const language = async locale => {
       await field('open-settings').click()
       await field('settings-language').selectOption(locale)
@@ -71,13 +90,22 @@ async root => {
       for (const [i,id] of ids.entries()) {
         await field('te-jump').selectOption(String(15+i))
         await field('te-go').click()
-        const image = field('theory-picture').locator('img')
-        const frame = await image.evaluate(async img => {
-          await img.decode()
-          return {url:img.currentSrc,alt:img.alt,width:img.naturalWidth,height:img.naturalHeight}
-        })
-        if (!frame.url.includes(id+'-'+locale+'-') || frame.width !== 800 || frame.height !== 600) throw Error('Wrong cockpit frame: '+id)
-        if (!frame.alt || !(await field('theory-description').textContent()).includes(frame.alt)) throw Error('Wrong description: '+id)
+        const images = field('theory-picture').locator('img')
+        const expected = references[id] ? [id,references[id]] : [id]
+        await images.nth(expected.length-1).waitFor()
+        if (await images.count() !== expected.length) throw Error('Wrong number of frames: '+id)
+        const description = await field('theory-description').textContent()
+        for (const [index,frameId] of expected.entries()) {
+          const frame = await images.nth(index).evaluate(async img => {
+            await img.decode()
+            return {url:img.currentSrc,alt:img.alt,width:img.naturalWidth,height:img.naturalHeight,
+              caption:img.closest('figure')?.querySelector('figcaption')?.textContent}
+          })
+          if (!frame.url.includes(frameId+'-'+locale+'-') || frame.width !== 800 || frame.height !== 600) throw Error('Wrong cockpit frame: '+frameId)
+          if (!frame.alt || !description.includes(frame.alt)) throw Error('Wrong description: '+frameId)
+          if (references[id] && (!frame.caption || !description.includes(frame.caption))) throw Error('Wrong caption: '+frameId)
+          framesVerified++
+        }
         if (await field('te-title').getAttribute('lang') !== locale) throw Error('Wrong question language: '+id)
         if (await field('theory-picture').evaluate(node => node.scrollWidth > node.clientWidth+1)) throw Error('Picture overflow: '+id)
       }
@@ -113,6 +141,6 @@ async root => {
     await field('open-theory').click()
     await field('theory-reason').filter({hasText:review.sv}).waitFor()
     if (!await field('theory-answers').getByLabel('Nej',{exact:true}).isChecked()) throw Error('Lost answer on return')
-    return {pictures:ids.length,locales:['sv','en'],framesVerified:ids.length*2,mobile:true,feedback:true,recommendedDrive:review.drive}
+    return {pictures:ids.length,locales:['sv','en'],framesVerified,mobile:true,feedback:true,recommendedDrive:review.drive}
   } finally { await ctx.close() }
 }

@@ -129,11 +129,27 @@ export const examPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     id:'kuva-koivula-overtaking-meet-100', kind:'picture', scene:{scenarioId:'koivula-overtaking-meet',description:'Maantien keskellä kulkee kaksi yhtenäistä viivaa. Edellä näkyy samaan suuntaan ajava auto.'},
+    translations:{
+      sv:{prompt:'Får du korsa den dubbla spärrlinjen på bilden för en vanlig omkörning?',
+        description:'Två heldragna linjer löper längs landsvägens mitt. En bil kör framför dig i samma riktning.',
+        explanation:'Du får inte korsa en spärrlinje på din sida som skiljer körriktningarna åt för en vanlig omkörning. Anpassa farten till bilen framför dig.'},
+      en:{prompt:'May you cross the double solid line shown here for an ordinary overtake?',
+        description:'Two solid lines run down the middle of the road. A car is travelling ahead of you in the same direction.',
+        explanation:'For an ordinary overtake, you must stay on your side of a solid line separating opposing traffic. Match your speed to the vehicle ahead.'},
+    },
     prompt:'Saatko ylittää kuvan kaksoissulkuviivan tavallista ohitusta varten?', correct:1,
     explanation:'Ajoneuvon puolella olevaa ajosuuntia erottavaa sulkuviivaa ei saa ylittää tavallista ohitusta varten. Sovita nopeus edellä ajavan mukaan.', section:'8 § ja tiemerkintä K3',
   },
   {
     id:'kuva-koivula-overtaking-pass-140', kind:'picture', scene:{scenarioId:'koivula-overtaking-pass',description:'Suoralla maantiellä keskiviiva on katkoviiva. Edellä kulkee auto.'},
+    translations:{
+      sv:{prompt:'Måste du också bedöma hur lång fri sträcka du behöver för omkörningen innan du korsar mittlinjen?',
+        description:'Mittlinjen på den raka landsvägen är streckad. En bil kör framför dig.',
+        explanation:'En streckad linje räcker inte för att en omkörning ska vara säker. Kontrollera sikten, den fria sträckan och att du kan återvända till din sida.'},
+      en:{prompt:'Must you also judge how much clear road you need to overtake before crossing this centre line?',
+        description:'A broken centre line runs along the straight road. A car is travelling ahead of you.',
+        explanation:'A broken line alone does not make an overtake safe. Check your view, the clear distance ahead and whether you can return to your side safely.'},
+    },
     prompt:'Onko sinun arvioitava myös ohitukseen tarvittava vapaa matka ennen kuvan keskiviivan ylittämistä?', correct:0,
     explanation:'Katkoviiva ei yksin tee ohituksesta turvallista. Varmista näkyvyys, vapaa tila ja mahdollisuus palata omalle puolelle.', section:'32 §',
   },
