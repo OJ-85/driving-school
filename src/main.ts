@@ -40,7 +40,7 @@ import { course, type PracticeState } from './sim/practice'
 import { createDistractionPanel } from './view/distraction'
 import { discClockTime } from './sim/parking'
 import { assistActivity } from './sim/driver-assists'
-import { assistLabels, brakeDistanceLabels, speedLimitLabel, visibilityText } from './content/cockpit-language'
+import { assistLabels, brakeDistanceLabels, manualControlText, speedLimitLabel, visibilityText } from './content/cockpit-language'
 import { brakingSurfaces, entrySpeeds, isEntrySpeed } from './content/braking-surfaces'
 import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { drills } from './content/course-scenarios'
@@ -256,7 +256,7 @@ el('lesson-language').addEventListener('change', () => {
   else if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
   dirty = true
   if (state.world === 'night-road') showNightControls(!!state.animal)
-  else if (path.lessonNumber !== undefined || state.world === 'crossing') showBasicControls(state)
+  else if (path.lessonNumber !== undefined || state.world === 'crossing' || (state.world === 'course' && state.manual)) showBasicControls(state)
 })
 const gears: Partial<Record<Action, Gear>> = { park: 'P', reverse: 'R', neutral: 'N', drive: 'D' }
 let pendingGear: { gear: Gear, brake: Input['brake'] } | undefined
@@ -466,9 +466,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
   showBasicControls(visible)
-  if (manualLaunch) el('control-note').textContent = 'Kytkin jää valitsemaasi asentoon. Pidä nostonäppäintä painettuna tai säädä poljinta liukusäätimellä.'
   if (visible.world === 'night-road') showNightControls(!!visible.animal)
-  else if (manualLaunch) el('control-note').lang = 'fi'
   el('details').hidden = next !== 'ready'
   const report = next === 'result' || next === 'replay'
   labelIssueButton(path.preferredLanguage(), report)
@@ -1070,6 +1068,12 @@ function drivingCue(s: Session) {
 }
 function showBasicControls(frame: Session) {
   const note = el('control-note')
+  if (frame.world === 'course' && frame.manual) {
+    const language = instrumentLanguage()
+    note.lang = language
+    note.textContent = manualControlText[language].help
+    return
+  }
   const weather = frame.world === 'crossing' ? crossingEnvironment(frame) : undefined
   const fogLights = weather === 'fog' || weather === 'snowfall'
   const language = fogLights ? path.preferredLanguage() : cockpitLanguage()
@@ -1219,13 +1223,20 @@ function instruments(frame: Session) {
   manualInstruments.hidden = !manual
   if (manual) {
     clutchPedal.value = String(Math.round(manual.clutch * 100))
-    const labels = cityCueText[language].manual
+    const labels = cityCueText[language].manual, panelCopy = manualControlText[language]
+    if (manualPanel.lang !== language) {
+      manualPanel.lang = language
+      for (const node of Array.from(document.querySelectorAll<HTMLElement>('[data-manual]'))) {
+        node.lang = language
+        node.textContent = panelCopy[node.dataset.manual as keyof typeof panelCopy]
+      }
+    }
     manualInstruments.lang = language
     const engine = !manual.running ? labels.stalled : manual.shift ? manual.shift.rpm + ' ' + labels.rpm : ''
     manualInstruments.textContent = labels.clutch + ' ' + clutchPedal.value + ' %' + (engine ? ' · ' + engine : '')
-    el('manual-status').textContent = (manual.running ? 'Moottori käy' : 'Moottori sammunut') + ' · Kytkin ' + clutchPedal.value + ' %'
-      + (manual.shift ? ' · ' + manual.shift.rpm + ' r/min · Vaiheet ' + manual.shift.engagedAt.length + '/4' : '')
-      + (manual.hill ? ' · Nousu ' + Math.round(manual.hill.grade * 100) + ' % · Suurin vierintä ' + manual.hill.maxRollback.toLocaleString('fi', {maximumFractionDigits:2}) + ' m' : '')
+    el('manual-status').textContent = (manual.running ? panelCopy.running : labels.stalled) + ' · ' + labels.clutch + ' ' + clutchPedal.value + ' %'
+      + (manual.shift ? ' · ' + manual.shift.rpm + ' ' + labels.rpm + ' · ' + panelCopy.changes + ' ' + manual.shift.engagedAt.length + '/4' : '')
+      + (manual.hill ? ' · ' + panelCopy.grade + ' ' + Math.round(manual.hill.grade * 100) + ' % · ' + panelCopy.rollback + ' ' + manual.hill.maxRollback.toLocaleString(language, {maximumFractionDigits:2}) + ' m' : '')
     restartButton.disabled = manual.running
   }
   if ('gear' in frame) el('gear').textContent = manual && frame.gear === 'D' ? String(manual.shift?.selected ?? 1) : frame.gear

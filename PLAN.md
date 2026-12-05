@@ -8,6 +8,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 | 2. Pelattava risteys | Suomenkielinen aloitus, kesäinen 3D-katu, kuljettajan kamera, sivuille katsominen, nopeusmittari ja uudelleenyritys (2.2, 3.1, 3.3, 4.6, 10.2, 16.5 osittain) | Aja risteyksen läpi selaimessa. Tarkista hallintalaitteet, tauko ja aloitus alusta. |
 | 3. Selittävä uusinta | Ajon syötteiden tallennus, kuljettajan ja yläkameran uusinta, aikaleima ja palaute lakiviitteineen (7.1, 8.3, 8.4, 8.6 osittain) | Toisto vastaa alkuperäistä myös syötteiden vaihtuessa. Selainpolku harjoituksesta palautteeseen ja uusintaan. |
 
+**Käsivaihteisen auton kuvakysymykset (14.3 ja 16.9).** Oppija harjoittelee liikkeellelähtöä, vaihteiden vaihtoa ja mäkilähtöä 23 kuvakysymyksessä suomeksi, ruotsiksi tai englanniksi. Vertailukuvista näkee kierrosluvun muutoksen ja seisontajarrun vapauttamisen seurauksen. Myös harjoitusajon kytkin- ja vaihdepaneeli seuraa kielivalintaa. Pankin 500 kuvakysymyksestä 235 on kolmikielisiä.
+
 **Ennakoiva maantieajo ja ohitus kuvakokeessa (14.3 ja 16.9).** Oppija harjoittelee ohitustilan, vastaantulijoiden, turvavälin ja kylän nopeusrajoituksen arviointia 29 kuvakysymyksessä. Viidessä tehtävässä voi verrata saman ajon kahta hetkeä. Molempien kuvien selitteet, kuvaukset ja ohjaamotekstit seuraavat kysymyksen kieltä. Pankin 500 kuvakysymyksestä 212 on kolmikielisiä.
 
 **Liikenneympyrät kuvakokeessa (14.3 ja 16.9).** Puistoympyrän ja kaksikaistaisen Asemanaukion 18 ohjaamokuvaa harjoittavat väistämistä tulossa, ulkokaistan tarkistamista, vilkun ajoitusta ja turvallista poistumista. Kysymykset, kuvaukset, ohjaamokuvat ja palautteet ovat suomeksi, ruotsiksi ja englanniksi. Pankin 500 kuvakysymyksestä 183 on kolmikielisiä.

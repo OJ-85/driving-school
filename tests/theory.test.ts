@@ -19,6 +19,7 @@ import { scooterPictures } from '../src/content/theory-scooter-pictures'
 import { sideObservationPictures } from '../src/content/theory-side-observations'
 import { lanePictures } from '../src/content/theory-lane-pictures'
 import { ruralDrivingPictures } from '../src/content/theory-rural-driving-pictures'
+import { manualPictures } from '../src/content/theory-manual-pictures'
 import { inspectionPictures } from '../src/content/theory-inspection-pictures'
 import { assignedChecks } from '../src/sim/technical-inspection'
 import { theoryPictureUrl } from '../src/content/theory-picture-assets'
@@ -209,6 +210,7 @@ describe('mixed theory practice',() => {
     ['braking speed',brakingSpeedPictures,21,8,true],
     ['overhead traffic',overheadTrafficPictures,18,9,false],
     ['rural driving',ruralDrivingPictures,22,5,true],
+    ['manual transmission',manualPictures,23,2,true],
   ] as const)('shows each %s picture, comparison and practice route in all three languages',(_topic,pictures,count,pairs,hasInstruments)=>{
     expect(pictures).toHaveLength(count)
     expect(pictures.filter(q=>q.comparison)).toHaveLength(pairs)
