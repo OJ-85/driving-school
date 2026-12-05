@@ -54,7 +54,7 @@ Valitse **Edellä ajava jarruttaa äkisti** harjoitellaksesi turvaväliä Peltot
 
 Valitse **Lapsi juoksee suojatielle** harjoitellaksesi Koivukadun ylityspaikan lähestymistä. Uusinnan havaintovalikossa voit siirtyä ensimmäiseen jarrutukseesi ja siihen hetkeen, jolloin lapsi lähti liikkeelle. Riskiklipissä **Lapsi Koivukadun suojatien reunalla** voit harjoitella saman liikkeen havaitsemista kuljettajan paikalta.
 
-Avaa verkkoyhteyden aikana **Asetukset → Käyttö ilman verkkoa → Lataa peli offline-käyttöön**. Kun peli ilmoittaa olevansa valmis, voit sulkea sen ja avata uudelleen samalla laitteella ilman yhteyttä. Lataus sisältää ajoharjoitukset, teoriakuvat ja äänet. Voit asentaa Ajovuoron selaimen sovellusvalikosta tai lisätä sen aloitusnäytölle. Avaa sama asetus päivittääksesi aiemmin ladatun version. Offline-lataus toimii tuotantoversiossa HTTPS-yhteydellä tai paikallisessa esikatselussa.
+Avaa verkkoyhteyden aikana **Asetukset → Käyttö ilman verkkoa → Lataa peli offline-käyttöön**. Pidä sivu auki ja seuraa latauksen edistymistä. Kun peli ilmoittaa olevansa valmis, voit sulkea sen ja avata uudelleen samalla laitteella ilman yhteyttä. Lataus sisältää ajoharjoitukset, teoriakuvat ja äänet. Voit asentaa Ajovuoron selaimen sovellusvalikosta tai lisätä sen aloitusnäytölle. Avaa sama asetus päivittääksesi aiemmin ladatun version. Offline-lataus toimii tuotantoversiossa HTTPS-yhteydellä tai paikallisessa esikatselussa.
 
 Avaa **Edistyminen → Saavutukset** nähdäksesi ansaitut saavutukset ja puuttuvat suoritukset. Voit ansaita saavutuksen puhtaalla harjoitusajolla, suorittamalla opetuspolun tunnit 1–4, saamalla viitosen jokaiselta arviointialueelta tai vastaamalla oikein kymmeneen eri teoriakysymykseen. Aiemmat tähän selaimeen tallennetut suoritukset lasketaan mukaan.
 
@@ -275,6 +275,8 @@ npm run dev
 `npm test` ajaa simulaation Vitestillä ilman selainta. `npm run build` tarkistaa TypeScript-tyypit ja tuottaa staattisen sivuston hakemistoon `dist/`.
 
 Tuotantokäännöksen jälkeen `npm run test:browser -- chrome` avaa selaimen, ajaa suojatieharjoituksen ja tarkistaa palautteen sekä IndexedDB:stä avatun uusinnan. Valitse selaimeksi `chrome`, `edge`, `firefox` tai macOS:ssä `safari`. Salli Safarin automaatio kerran komennolla `safaridriver --enable`. Testi käynnistää ja sulkee paikallisen esikatselupalvelimen. Se ajaa lisäksi harjoitusradalla kartioon ja tarkistaa törmäyshetken uusinnasta. Tämä ajo käyttää WebAssembly-pohjaista törmäysmallia.
+
+Lisää komentoon `--offline`, esimerkiksi `npm run test:browser -- firefox --offline`, kun haluat tarkistaa tallennetun julkaisun. Testi lataa pelin asetuksista, pysäyttää paikallisen palvelimen ja avaa uuden välilehden. Se ajaa molemmat harjoitukset ja avaa tallennetun uusinnan ilman palvelinyhteyttä.
 
 Voit valita Chromen, Edgen tai Firefoxin pääversion, esimerkiksi `npm run test:browser -- firefox 160`. Selenium Manager hankkii tarvittaessa selaimen ja ajurin. Käytä vanhemman Edgen rinnakkaistestiin Linuxia. Testi tulostaa todellisen selainversion ja käyttöjärjestelmän sekä tarkistaa pyydetyn pääversion ennen ajoa.
 

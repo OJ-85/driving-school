@@ -9,6 +9,7 @@ const urlFor = path => new URL(path, scope).href
 const packaged = new Set(Object.keys(build.offline).map(urlFor))
 const saved = url => caches.match(url, { cacheName: offlineName }).catch(() => undefined)
 let downloading
+const downloadPorts = new Set()
 
 async function packageStatus() {
   const marker = await saved(urlFor('offline-version.json'))
@@ -18,26 +19,39 @@ async function packageStatus() {
 
 async function downloadPackage() {
   const cache = await caches.open(offlineName)
-  // addAll replaces the shell, assets and version marker in one transaction.
-  // Integrity checks also reject an HTML fallback or files from a later deployment.
-  await cache.addAll(Object.entries(build.offline).map(([path, integrity]) =>
-    new Request(urlFor(path), { cache: 'reload', integrity })))
+  const request = path => new Request(urlFor(path), { cache: 'reload', integrity: build.offline[path] })
+  // Each asset URL names immutable content. Stage those files without changing the
+  // installed entry pages; a single large addAll can exhaust browser network slots.
+  const batchSize = 24
+  for (let first = 0; first < build.files.length; first += batchSize) {
+    const batch = build.files.slice(first, first + batchSize)
+    await cache.addAll(batch.map(request))
+    for (const port of downloadPorts) {
+      port.postMessage({ completed: first + batch.length, total: packaged.size })
+    }
+  }
+  // Replace all stable URLs together, including the release marker. A failed
+  // download leaves the previous entry pages and everything they reference usable.
+  const shell = Object.keys(build.offline).filter(path => !resources.has(urlFor(path)))
+  await cache.addAll(shell.map(request))
   const keys = await cache.keys()
   await Promise.all(keys.filter(key => !packaged.has(key.url)).map(key => cache.delete(key)))
 }
 
 self.addEventListener('message', event => {
   const action = event.data
-  const port = event.ports[0]
+  const [port, progress] = event.ports
   if (!port || !event.source?.url?.startsWith(scope) || (action !== 'offline-status' && action !== 'offline-save')) return
   event.waitUntil((async () => {
     try {
       if (action === 'offline-save') {
+        if (progress) downloadPorts.add(progress)
         downloading ??= downloadPackage().finally(() => { downloading = undefined })
         await downloading
       }
       port.postMessage({ state: await packageStatus(), bytes: build.bytes })
     } catch { port.postMessage({ state: 'failed' }) }
+    finally { downloadPorts.delete(progress) }
   })())
 })
 

@@ -3,17 +3,25 @@ import type { LessonLanguage } from '../content/lesson-translations'
 
 interface PackageReply { state: 'absent' | 'older' | 'ready' | 'failed', bytes?: number }
 
-function askWorker(worker: ServiceWorker, save: boolean): Promise<PackageReply> {
+function askWorker(worker: ServiceWorker, save: boolean, progress: (fraction: number) => void): Promise<PackageReply> {
   const channel = new MessageChannel()
+  const updates = save ? new MessageChannel() : undefined
   return new Promise(resolve => {
     function finish(reply: PackageReply) {
       clearTimeout(timer)
       channel.port1.close()
+      updates?.port1.close()
       resolve(reply)
     }
-    const timer = setTimeout(() => finish({ state: 'failed' }), save ? 180000 : 5000)
+    const timeout = () => setTimeout(() => finish({ state: 'failed' }), save ? 180000 : 5000)
+    let timer = timeout()
     channel.port1.onmessage = event => finish(event.data)
-    try { worker.postMessage(save ? 'offline-save' : 'offline-status', [channel.port2]) }
+    if (updates) updates.port1.onmessage = ({ data }) => {
+      clearTimeout(timer)
+      timer = timeout()
+      progress(data.completed / data.total)
+    }
+    try { worker.postMessage(save ? 'offline-save' : 'offline-status', updates ? [channel.port2, updates.port2] : [channel.port2]) }
     catch { finish({ state: 'failed' }) }
   })
 }
@@ -25,6 +33,7 @@ export function createOfflineSettings(language: () => LessonLanguage) {
   let generation = 0
   let phase: PackageReply['state'] | 'idle' | 'unsupported' | 'saving' | 'checking' = 'idle'
   let bytes = 0
+  let completedFraction = 0
 
   function render() {
     const locale = language()
@@ -37,6 +46,8 @@ export function createOfflineSettings(language: () => LessonLanguage) {
     if (phase === 'absent' || phase === 'older') {
       const mb = (bytes / 1000000).toLocaleString(locale, { maximumFractionDigits: 1 })
       status.textContent = copy[phase](mb)
+    } else if (phase === 'saving' && completedFraction > 0) {
+      status.textContent = copy.saving + ' ' + completedFraction.toLocaleString(locale, { style: 'percent' })
     } else {
       status.textContent = phase === 'idle' ? '' : copy[phase]
     }
@@ -51,8 +62,14 @@ export function createOfflineSettings(language: () => LessonLanguage) {
       return
     }
     phase = save ? 'saving' : 'checking'
+    completedFraction = 0
     render()
-    const result = await askWorker(navigator.serviceWorker.controller, save)
+    const result = await askWorker(navigator.serviceWorker.controller, save, fraction => {
+      const next = Math.floor(fraction * 10) / 10
+      if (request !== generation || completedFraction === next) return
+      completedFraction = next
+      render()
+    })
     if (request !== generation) return
     phase = result.state
     bytes = result.bytes ?? 0

@@ -6,9 +6,9 @@ async root => {
     const base = await root.evaluate(() => new URL('.', location.href).href)
     const language = await root.evaluate(() => new URL(location.href).searchParams.get('language') || 'fi')
     const labels = {
-      fi: {settings:'Asetukset', absent:'Ladattavaa noin', failed:'ei voitu vahvistaa', ready:'Peli on valmis', older:'aiempi offline-versio', saved:'Peli ladattu'},
-      sv: {settings:'Inställningar', absent:'att ladda ner', failed:'kunde inte bekräftas', ready:'Spelet är klart', older:'äldre offlineversion', saved:'Spelet har laddats ner'},
-      en: {settings:'Settings', absent:'MB to download', failed:'could not be verified', ready:'ready to play offline', older:'older offline version', saved:'Game downloaded'},
+      fi: {picture:'Liikennetilannekuva', pause:'Pidä tauko', settings:'Asetukset', absent:'Ladattavaa noin', failed:'ei voitu vahvistaa', ready:'Peli on valmis', older:'aiempi offline-versio', saved:'Peli ladattu'},
+      sv: {picture:'Bildfråga', pause:'Pausa', settings:'Inställningar', absent:'att ladda ner', failed:'kunde inte bekräftas', ready:'Spelet är klart', older:'äldre offlineversion', saved:'Spelet har laddats ner'},
+      en: {picture:'Traffic situation picture', pause:'Pause', settings:'Settings', absent:'MB to download', failed:'could not be verified', ready:'ready to play offline', older:'older offline version', saved:'Game downloaded'},
     }
     const copy = labels[language]
     const openSettings = async (name = copy.settings) => {
@@ -42,24 +42,31 @@ async root => {
       await page.locator('#offline-save').click()
       await page.locator('#settings-language').selectOption(alternate)
       await status.filter({hasText:saving[alternate]}).waitFor()
+      await status.filter({hasText:/\d+\s*%/}).waitFor({timeout:180000})
       if (!await page.locator('#offline-save').isDisabled()) throw Error('Language change re-enabled an active download')
       await page.locator('#settings-language').selectOption(language)
     } finally { releaseResponse() }
-    await status.filter({ hasText: copy.failed }).waitFor()
+    await status.filter({ hasText: copy.failed }).waitFor({timeout:180000})
     await context.unroute(marker)
     await page.locator('#offline-save').click()
     await status.filter({ hasText: copy.ready }).waitFor({timeout:180000})
     const count = await page.evaluate(async () => {
       const build = JSON.parse((await (await fetch('game-cache.js')).text()).split('\n')[0].replace('const build = ', ''))
       const cache = await caches.open('ajovuoro-offline:' + new URL('.', location.href).href)
-      const missing = await Promise.all(Object.keys(build.offline).map(async file => await cache.match(file) ? null : file))
-      if (missing.some(Boolean)) throw Error('Missing ' + missing.filter(Boolean).join(', '))
-      return missing.length
+      const urls = new Set((await cache.keys()).map(request => request.url))
+      const files = Object.keys(build.offline)
+      const missing = files.filter(file => !urls.has(new URL(file, location.href).href))
+      if (missing.length) throw Error('Missing ' + missing.join(', '))
+      return files.length
     })
 
     // Simulate an existing release. A failed refresh must preserve its last working shell and marker.
     await page.evaluate(async () => {
       const cache = await caches.open('ajovuoro-offline:' + new URL('.', location.href).href)
+      const shell = await cache.match('index.html')
+      await cache.put('index.html', new Response(await shell.text(), {
+        headers:{'Content-Type':'text/html', 'X-Test-Release':'previous'},
+      }))
       await cache.put('offline-version.json', new Response('"previous"'))
     })
     await page.locator('#offline-panel summary').click()
@@ -67,10 +74,11 @@ async root => {
     await status.filter({ hasText: copy.older }).waitFor()
     await context.route(marker, route => route.abort())
     await page.locator('#offline-save').click()
-    await status.filter({ hasText: copy.failed }).waitFor()
+    await status.filter({ hasText: copy.failed }).waitFor({timeout:180000})
     const previous = await page.evaluate(async () => {
       const cache = await caches.open('ajovuoro-offline:' + new URL('.', location.href).href)
-      return (await (await cache.match('offline-version.json')).json()) === 'previous' && !!await cache.match('index.html')
+      return (await (await cache.match('offline-version.json')).json()) === 'previous'
+        && (await cache.match('index.html')).headers.get('X-Test-Release') === 'previous'
     })
     if (!previous) throw Error('Failed update replaced existing offline release')
     await context.unroute(marker)
@@ -80,16 +88,16 @@ async root => {
     await context.setOffline(true)
     page = await context.newPage()
     const response = await page.goto(base)
-    if (!response.fromServiceWorker()) throw Error('Offline startup bypassed service worker')
+    if (!response.fromServiceWorker() || response.headers()['x-test-release']) throw Error('Offline startup did not use the updated shell')
     await page.locator('#primary').click()
-    await page.getByRole('button', { name: 'Pidä tauko' }).click()
+    await page.getByRole('button', { name: copy.pause }).click()
     await page.reload()
     await page.locator('#open-theory').click()
     let picture = false
     for (let i = 0; i < 6; i++) {
       await page.locator('#theory-form').waitFor()
-      if ((await page.locator('#theory-counter').innerText()).startsWith('Liikennetilannekuva')) {
-        await page.locator('#theory-picture img').evaluate(image => image.decode())
+      if ((await page.locator('#theory-counter').innerText()).startsWith(copy.picture)) {
+        await page.locator('#theory-picture img').first().evaluate(image => image.decode())
         picture = true
         break
       }

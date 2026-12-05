@@ -9,7 +9,9 @@ import firefox from 'selenium-webdriver/firefox.js'
 import { preview } from 'vite'
 
 const browsers = { chrome: Browser.CHROME, edge: Browser.EDGE, firefox: Browser.FIREFOX, safari: Browser.SAFARI }
-const [browser, version] = process.argv.slice(2)
+const args = process.argv.slice(2)
+const offline = args.includes('--offline')
+const [browser, version] = args.filter(arg => arg !== '--offline')
 assert.ok(Object.hasOwn(browsers, browser), 'Choose chrome, edge, firefox or safari')
 assert.ok(version === undefined || version === 'stable' || /^[1-9]\d*$/.test(version), 'Use stable or a browser major version')
 
@@ -51,13 +53,46 @@ try {
     return tick
   }
 
-  await driver.get('http://127.0.0.1:' + server.httpServer.address().port)
+  const base = 'http://127.0.0.1:' + server.httpServer.address().port
+  async function reload() {
+    // Firefox WebDriver's refresh forces a cache bypass. Exercise an ordinary
+    // reload, which keeps the installed service worker in the navigation path.
+    const document = await byId('primary')
+    await driver.executeScript('location.reload()')
+    await driver.wait(until.stalenessOf(document), 45000)
+  }
+  await driver.get(base)
   await driver.wait(() => driver.executeScript("return !document.documentElement.hasAttribute('data-startup')"), 45000)
   const glVersion = await driver.executeScript(() => {
     const gl = document.querySelector('canvas').getContext('webgl2')
     return gl && !gl.isContextLost() && document.getElementById('scene-error').hidden && gl.getParameter(gl.VERSION)
   })
   assert.ok(glVersion, 'The game could not render its WebGL 2 scene')
+  if (offline) {
+    await driver.wait(() => driver.executeScript('return !!navigator.serviceWorker.controller'), 45000)
+    await click('open-settings')
+    await (await visible(By.css('#offline-panel summary'))).click()
+    const save = await visible(By.id('offline-save'))
+    await driver.wait(until.elementIsEnabled(save), 10000)
+    await save.click()
+    const status = await byId('offline-status')
+    await driver.wait(async () => {
+      const message = await status.getText()
+      assert.doesNotMatch(message, /ei voitu vahvistaa/, 'Offline package failed to save')
+      return message.includes('Peli on valmis')
+    }, 190000, 'Offline package did not finish downloading')
+    // Keep the WebDriver session alive while replacing the game's tab. No origin server
+    // remains to satisfy navigation, lazy collision code, or a later history reload.
+    await server.close()
+    const original = await driver.getWindowHandle()
+    await driver.switchTo().newWindow('tab')
+    const fresh = await driver.getWindowHandle()
+    await driver.switchTo().window(original)
+    await driver.close()
+    await driver.switchTo().window(fresh)
+    await driver.get(base + '/?offline-check=1')
+    await driver.wait(() => driver.executeScript("return !!navigator.serviceWorker.controller && !document.documentElement.hasAttribute('data-startup')"), 45000)
+  }
   await new Select(await byId('exercise')).selectByValue('koivula-stopped-at-crossing')
   await driver.wait(until.elementIsEnabled(await byId('primary')), 45000)
   await click('primary')
@@ -75,13 +110,13 @@ try {
   // Wait for the history dialog to finish persisting this attempt before reloading.
   await click('open-history')
   await visible(By.id('history-replay'))
-  await driver.navigate().refresh()
+  await reload()
   await click('open-history')
   await click('history-replay')
   await driver.wait(async () => (await byId('stage').getProperty('textContent')) === 'Tallennettu uusinta', 45000)
   assert.equal(await seekPass(), tick, 'Archived replay changed the event frame')
   // The crossing uses lane-following physics. A manually steered lesson also loads Rapier's WASM.
-  await driver.navigate().refresh()
+  await reload()
   await new Select(await visible(By.id('exercise'))).selectByValue('course-steering')
   await driver.wait(until.elementIsEnabled(await byId('primary')), 45000)
   await click('primary')
@@ -97,7 +132,7 @@ try {
   assert.ok(coneTick > 0)
   assert.equal(coneTick, Number(await byId('timeline').getAttribute('max')), 'Replay did not reach the collision')
 
-  const result = glVersion + ' · crosswalk and archived replay at tick ' + tick + ', WASM cone collision at tick ' + coneTick
+  const result = glVersion + (offline ? ' · offline' : '') + ' · crosswalk and archived replay at tick ' + tick + ', WASM cone collision at tick ' + coneTick
   console.log(result)
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, '- ' + name + ' ' + actual + ' (' + caps.getPlatform() + '): ' + result + '\n')
   if (version === 'stable' && process.env.GITHUB_OUTPUT) {
@@ -112,7 +147,7 @@ try {
   throw error
 } finally {
   try { await driver?.quit() } finally {
-    await server.close()
+    if (server.httpServer.listening) await server.close()
     if (profile) await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
   }
 }
