@@ -20,6 +20,8 @@ Valitse **Pyörätien jatke Keskuskadulla**, jos haluat harjoitella juuri tätä
 
 Harjoituksessa **Pyörätieltä ajoradalle** ajat samalla kadulla ilman väistämistä ohjaavaa merkkiä tai valoa. Vasemmalta lähestyvä pyöräilijä väistää ajoradan liikennettä. Seuraa, jääkö hän odottamaan vai lähteekö hän ylittämään katua, jos pysähdyt ennen pyörätietä. Myös tätä tilannetta koskevasta teoriakysymyksestä pääsee suoraan ajoon.
 
+Keskuskadun molemmissa pyörätieharjoituksissa ja vapaassa ajossa palaute näyttää myös pyöräilijän läheltä piti -tilanteet. Harjoituksen arviointiraja on enintään 50 senttimetrin väli ja vähintään 15 km/h ajonopeus lähimmällä hetkellä. Tapahtuman valitseminen näyttää uusinnassa juuri tämän hetken.
+
 Näytä suuntamerkki hyvissä ajoin valitsemaasi suuntaan myös silloin, kun poikkeat navigaattorin reitistä. Palaute kertoo kadun nimen ja erottaa puuttuvan, myöhäisen, vääränsuuntaisen ja kesken käännöksen sammutetun vilkun. Uusinnasta löydät kohdan, jossa auto siirtyi valitulle kadulle.
 
 Harjoituksessa **Vaihtaminen ajossa** ajat pitkän suoran vaihteilla 1, 2 ja 3. Valitse vaihde kytkin pohjassa näppäimillä 8, 9 ja 0 tai kojelaudan painikkeilla. Kierroslukumittari ja moottorin ääni kertovat välityksen muutoksesta. Hidasta ja kytke uudelleen kakkonen ennen pysähtymistä keltaiseen ruutuun. Uusinnan tapahtumista voit verrata vaihteen valintaa ja kytkimen nostoa ajossa.

@@ -145,7 +145,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33
   freeDestination?: FreeDestination
   authored?: AuthoredScenario
   assists?: AssistSettings
@@ -177,14 +177,14 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
   }
   if (scenarioId === freeDriveId) {
     if (density !== undefined && !isTrafficDensity(density)) throw Error('Virheellinen vapaan ajon liikennetiheys.')
-    return {version:30,scenarioId,seed:seed ?? defaultSeed(scenarioId),freeDestination:'library',...(density && {trafficDensity:density}),inputs:[]}
+    return {version:33,scenarioId,seed:seed ?? defaultSeed(scenarioId),freeDestination:'library',...(density && {trafficDensity:density}),inputs:[]}
   }
   if (density !== undefined) {
     if (!isTrafficDensity(density) || !hasAdjustableTraffic(scenarioId)) throw new Error('Liikennetiheys ei sovi tähän harjoitukseen.')
     return {version:10,scenarioId,seed:seed ?? defaultSeed(scenarioId),trafficDensity:density,inputs:[]}
   }
   const practice=cyclePractice(scenarioId)
-  if (practice) return {version:practice.version,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
+  if (practice) return {version:33,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
   if (roadScenarios.nightById.has(scenarioId)) return {version:11,scenarioId,seed:seed ?? nightRoad.seed,inputs:[]}
   if (roadScenarios.examById.has(scenarioId)) return {version:12,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
   const world = roadScenarios.steeredById.get(scenarioId)?.world
@@ -217,7 +217,7 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 32
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 33
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown}) {
@@ -225,11 +225,11 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
   const version=record.version
   const practice=cyclePractice(record.scenarioId)
   if (version===31 || version===32 || practice) {
-    if (version!==practice?.version || record.freeDestination!==undefined || record.trafficDensity!==undefined ||
+    if (!practice || (version!==33 && version!==practice.originalVersion) || record.freeDestination!==undefined || record.trafficDensity!==undefined ||
       record.authored!==undefined || record.assists!==undefined || record.entryKmh!==undefined) throw Error('Virheellinen pyörätien jatkeen harjoitustallenne.')
-    return startCycleCrossingPractice(record.seed,record.scenarioId)
+    return startCycleCrossingPractice(record.seed,record.scenarioId,version===33 ? 33 : 30)
   }
-  const freeVersion=version===21 || version===22 || version===23 || version===24 || version===25 || version===26 || version===27 || version===28 || version===29 || version===30
+  const freeVersion=version===21 || version===22 || version===23 || version===24 || version===25 || version===26 || version===27 || version===28 || version===29 || version===30 || version===33
   if (freeVersion || record.scenarioId === freeDriveId || record.freeDestination !== undefined) {
     const destination = freeDestinations.findIndex(place => place === record.freeDestination)
     const density=record.trafficDensity

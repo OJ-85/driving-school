@@ -12,19 +12,20 @@ import { advanceFreeWalker, startFreeWalker, type FreeWalker } from './free-cros
 import { assessTurnSignal, type SignalFault, type TurnSignals } from './free-turn-signal'
 import { checkFreeStop, type FreeStopState } from './free-stop'
 import { observeFreeTurn, type TurnObservation, type TurnObservationFault } from './free-turn-observation'
-import { checkFreeCarPasses, type FreeCarPass } from './free-car-pass'
+import { checkFreeCarPasses, checkFreePass, type FreeCarPass, type FreePass } from './free-car-pass'
 
 import { advanceFreeCyclist, startFreeCyclist, type FreeCyclist } from './free-cyclist'
 
 type Rule = 'edge' | 'lane' | 'yield' | 'contact' | 'stop' | 'stopYield' | 'cycleYield' | 'cycleContact'
 type FreeDriveEvent = {tick:number,street:string} & ({rule:Rule | 'walkerYield' | 'walkerContact'} |
-  {rule:'speed',limit?:number,speedKmh?:number} | {rule:'walkerNearMiss',closePass:ClosePass} | {rule:'signal',signalFault:SignalFault} | ({rule:'carNearMiss'} & FreeCarPass) | TurnObservationFault)
+  {rule:'speed',limit?:number,speedKmh?:number} | {rule:'walkerNearMiss',closePass:ClosePass} | {rule:'signal',signalFault:SignalFault} | ({rule:'carNearMiss'} & FreeCarPass) | ({rule:'cycleNearMiss'} & FreePass) | TurnObservationFault)
 export interface FreeDriveState extends Vehicle, DriveFrame, Indicators {
   world:'free-drive'
   scenarioId:string
   neighbour?:NeighbourCar
   districtTraffic?:DistrictTraffic
   carPasses?:readonly FreeCarPass[]
+  cyclePass?:FreePass | null
   cyclist?:FreeCyclist
   walker?:FreeWalker
   turnObservation?:TurnObservation
@@ -39,20 +40,20 @@ export interface FreeDriveState extends Vehicle, DriveFrame, Indicators {
   wrongLane:number
   events:readonly FreeDriveEvent[]
 }
-export function startFreeDrive(destination:number,seed=85,version:21|22|23|24|25|26|27|28|29|30=30,density:TrafficDensity='quiet'):FreeDriveState {
+export function startFreeDrive(destination:number,seed=85,version:21|22|23|24|25|26|27|28|29|30|33=33,density:TrafficDensity='quiet'):FreeDriveState {
   if (!Number.isInteger(destination) || destination < 0 || destination >= freeDestinations.length) throw Error('Unknown free driving destination')
   const lane = freeLanes.findIndex(lane => lane.from.id === 'south' && lane.to.id === 'square')
   return {world:'free-drive',scenarioId:freeDriveId,destination,lane,arrived:false,x:2.5,z:68,heading:0,gear:'D',
     speed:0,pedal:0,brake:0,steering:0,signal:'off',cancellationArmed:false,gaze:'forward',distance:0,events:[],
     speeding:0,wrongLane:0,tick:0,eventTick:null,outcome:'driving',...(version>=22 && {neighbour:startNeighbourCar(seed)}),
     ...(version>=23 && {turnSignals:{since:0,demonstrated:false}}),...(version>=24 && {walker:startFreeWalker(seed)}),
-    ...(version>=30 && {cyclist:startFreeCyclist(seed)}),
+    ...(version>=30 && {cyclist:startFreeCyclist(seed)}),...(version>=33 && {cyclePass:null}),
     ...(version>=29 && {turnObservation:{approach:lane,checks:[],demonstrated:false}}),
     ...(version>=25 && {speedLimit:freeLanes[lane].street.limit}),...(version>=28 && {carPasses:[]}),...(version>=27 && density==='busy' && {districtTraffic:{seed,cars:[]}}),...(version>=26 && {stop:{stopped:false,demonstrated:false}})}
 }
 
-export function startCycleCrossingPractice(seed:number,scenarioId=cycleCrossingId):FreeDriveState {
-  const state=startFreeDrive(0,seed,30)
+export function startCycleCrossingPractice(seed:number,scenarioId=cycleCrossingId,version:30|33=33):FreeDriveState {
+  const state=startFreeDrive(0,seed,version)
   const lane=freeLanes.findIndex(lane=>lane.from.id==='square' && lane.to.id==='north')
   return {...state,scenarioId,lane,z:freeCycleCrossing.z+21,speed:5,
     cyclist:{...state.cyclist!,started:true,x:-14,speed:2,
@@ -144,6 +145,13 @@ export function stepFreeDrive(prev:FreeDriveState,input:Input):FreeDriveState {
     else if (car.z<=freeCycleCrossing.z-8) outcome='finished'
     else if (tick>=90*HZ) outcome='timeout'
   }
+  let cyclePass=prev.cyclePass
+  if (cyclePass!==undefined && cycle) {
+    const rider={x:cycle.rider.x,z:freeCycleCrossing.z,heading:Math.PI/2}
+    const pass=cycle.contact ? {} : checkFreePass(cyclePass,car,rider,'bicycle',current.street.name,tick,outcome!=='driving')
+    cyclePass=pass.active ?? null
+    if (pass.completed) events=[...events,{...pass.completed,rule:'cycleNearMiss' as const}].sort((a,b)=>a.tick-b.tick)
+  }
   const turn = prev.turnSignals && assessTurnSignal(prev,prev.turnSignals,car,input.signal,prev.lane,lane,tick)
   if (turn?.fault) events=[...events,{tick,rule:'signal',street:current.street.name,signalFault:turn.fault}]
   const observation=turn && prev.turnObservation && observeFreeTurn(prev.turnObservation,turn,car,gaze,lane,tick)
@@ -152,7 +160,7 @@ export function stepFreeDrive(prev:FreeDriveState,input:Input):FreeDriveState {
   const target = freeDestinations[prev.destination]
   const node = target && freeRoad.nodes.get(target)
   const arrived = prev.arrived || !!node && Math.hypot(car.x-node.x,car.z-node.z)<9
-  return {...prev,...car,...lights,...(stop && {stop:stop.state}),...(prev.speedLimit!==undefined && {speedLimit}),...(turn && {turnSignals:turn.tracker}),...(observation && {turnObservation:observation.state}),...(crossing && {walker:crossing.walker}),...(cycle && {cyclist:cycle.rider}),...(neighbour && {neighbour}),...(carPasses && {carPasses}),...(districtTraffic && {districtTraffic}),lane,arrived,tick,events,speeding,wrongLane,outcome,
+  return {...prev,...car,...lights,...(stop && {stop:stop.state}),...(prev.speedLimit!==undefined && {speedLimit}),...(turn && {turnSignals:turn.tracker}),...(observation && {turnObservation:observation.state}),...(crossing && {walker:crossing.walker}),...(cycle && {cyclist:cycle.rider}),...(cyclePass!==undefined && {cyclePass}),...(neighbour && {neighbour}),...(carPasses && {carPasses}),...(districtTraffic && {districtTraffic}),lane,arrived,tick,events,speeding,wrongLane,outcome,
     distance:prev.distance+Math.hypot(car.x-prev.x,car.z-prev.z),eventTick:events[0]?.tick??null,gaze}
 }
 export function freeNavigation(state:FreeDriveState) {

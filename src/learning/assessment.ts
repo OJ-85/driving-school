@@ -17,7 +17,7 @@ import { inspectionReading } from '../sim/technical-inspection'
 import { ruralTour,ruralRoad } from '../sim/rural-tour'
 import { detour, signposted } from '../sim/signposted'
 import { cycleCrossingId, unsignedCycleId, unsignedCycleText } from '../content/cycle-crossing-practice'
-import { freeCycleStrength, freeTurnObservationText, freeCarPassText, freeSignalText, freeSpeedEvidence, freeText } from '../content/free-driving'
+import { freeCyclePassText, freeCycleStrength, freeTurnObservationText, freeCarPassText, freeSignalText, freeSpeedEvidence, freeText } from '../content/free-driving'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
 import { ruralEntry } from '../sim/rural-entry'
@@ -128,9 +128,12 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         const rule=residentialRule('turn',e.missed,cycleTurn.rules[e.missed],language)
         return {...rated(e.tick,{...rule,tip:freeTurnObservationText[language][e.missed]},suffix),practiceId:cycleTurn.scenarios.standard.id}
       }
-      if (e.rule === 'carNearMiss') {
-        const rule={...junctionRules.nearMiss,...freeCarPassText[language]}
-        return rated(e.tick,withClearance(rule,e.closePass,language),suffix)
+      if (e.rule === 'carNearMiss' || e.rule==='cycleNearMiss') {
+        const cyclist=e.rule==='cycleNearMiss'
+        const text=cyclist ? {...freeCyclePassText[language],section:'Harjoituksen turvaväli pyöräilijään'} : freeCarPassText[language]
+        const rule={...junctionRules.nearMiss,...text}
+        const event=rated(e.tick,withClearance(rule,e.closePass,language),suffix)
+        return cyclist ? {...event,practiceId:s.scenarioId===unsignedCycleId ? unsignedCycleId : cycleCrossingId} : event
       }
       if (e.rule==='cycleYield' || e.rule==='cycleContact') {
         const key=e.rule==='cycleYield' ? 'yield' : 'contact'

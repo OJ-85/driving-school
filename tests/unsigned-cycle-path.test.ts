@@ -42,14 +42,14 @@ it.each(['pass','let cross','restart early'] as const)('drives the unsigned cycl
 
 it('leaves the carriageway unmarked and restores each layout from its own recording version',()=>{
   const record=newRecording(85,unsignedCycleId)
-  expect(record.version).toBe(32)
-  const shapes=debugNetwork(startRecording(record),32)
+  expect(record.version).toBe(33)
+  const shapes=debugNetwork(startRecording({...record,version:32}),32)
   expect(shapes.filter(s=>s.kind==='cycleway')).toHaveLength(2)
   expect(shapes.filter(s=>s.kind==='cycleway').every(s=>s.points.every(p=>p.x<=-path.halfRoad) || s.points.every(p=>p.x>=path.halfRoad))).toBe(true)
   expect(shapes.some(s=>s.kind==='junction-sign' && s.code==='B7')).toBe(false)
   expect(shapes.some(s=>s.kind==='mark' && s.points.every(p=>Math.abs(p.z-path.z)<2))).toBe(false)
   const signed=newRecording(85,cycleCrossingId)
-  expect(debugNetwork(startRecording(signed),31).filter(s=>s.kind==='junction-sign' && s.code==='B7')).toHaveLength(2)
+  expect(debugNetwork(startRecording({...signed,version:31}),31).filter(s=>s.kind==='junction-sign' && s.code==='B7')).toHaveLength(2)
   for(const invalid of [{...signed,version:32},{...record,version:31},{...record,trafficDensity:'busy'}])
     expect(()=>startRecording(invalid)).toThrow()
 })

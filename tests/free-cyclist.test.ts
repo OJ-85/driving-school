@@ -29,7 +29,7 @@ it.each([[1,4.25,'cycleYield'],[-1,5.25,'cycleYield'],[1,3.75,'cycleContact'],[-
   'assesses approach %i at %s m/s as %s',(side,speed,rule)=>{
   let car:FreeDriveState={...startFreeDrive(0),x:side*2.5,z:path.z+side*20.8,heading:side===1 ? 0 : Math.PI,speed}
   for(let t=0;t<700 && car.outcome==='driving' && side*(car.z-path.z)>-8;t++) car=stepFreeDrive(car,{...neutral,gas:car.speed<speed})
-  expect(car.events.map(e=>e.rule)).toEqual([rule])
+  expect(car.events.map(e=>e.rule)).toEqual(rule==='cycleYield' ? ['cycleYield','cycleNearMiss'] : [rule])
   expect(car.outcome).toBe(rule==='cycleContact' ? 'collision' : 'driving')
   expect(car.cyclist?.yielded).toBe(false)
   for(const lang of ['fi','sv','en'] as const) {
