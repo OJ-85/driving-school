@@ -10,13 +10,14 @@ import { cityCueText } from '../content/city-cue-text'
 import { cityReview } from '../content/city-feedback'
 import { ruralReview } from '../content/rural-feedback'
 import { riskCourseSummaries, riskReview } from '../content/risk-feedback'
+import { manualReview } from '../content/manual-driving-review'
 import { riskCueText } from '../content/risk-cue-text'
 import { ruralCueText } from '../content/rural-cue-text'
 import { HZ, junctions, lightsAt, yieldRight } from '../sim/intersection'
 import { junctionWinter } from '../content/winter-junction'
 import { assess, translateSavedAssessment } from '../learning/assessment'
 import { showAssessment } from './assessment'
-import { assessmentText } from '../content/assessment-translations'
+import { assessmentText, handlingStrengths } from '../content/assessment-translations'
 import { junctionFeedback } from '../content/junction-feedback'
 import { residentialReview } from '../content/residential-feedback'
 import { sectionLabel, trafficAct, trafficActEditions } from '../content/law-reviews'
@@ -497,20 +498,22 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       const success = final.outcome === 'finished' && final.eventTick === null
       el('feedback-title').textContent = success ? copy.success : copy.again
       const body = el('feedback-body')
+      const manualCopy = manualReview[language]
       const task = drills[final.variant]
       const lesson = language !== 'fi' && 'lesson' in task ? lessons.find(row => row.number === task.lesson.number) : undefined
-      const summary = language === 'fi' ? task.summary : riskCourseSummaries[language][final.variant] ?? (lesson ? lessonOverview(lesson,language).summary : task.summary)
+      const manualSummary = final.manual && language !== 'fi' ? handlingStrengths[language][final.variant]?.['Ajoneuvon käsittely'] : undefined
+      const summary = language === 'fi' ? task.summary : manualSummary ?? riskCourseSummaries[language][final.variant] ?? (lesson ? lessonOverview(lesson,language).summary : task.summary)
       body.textContent = success ? summary : final.outcome === 'timeout' ? copy.timeout :
         final.contact === 'cone' ? copy.cone : final.contact === 'edge' ? copy.edge :
         final.drill === 'inspection' ? copy.missing + ' · ' + missingChecks(final.cabin).map(item => copy.checks[item]).join(', ') :
-        final.manual?.shift ? 'Kytketyt vaiheet ' + final.manual.shift.engagedAt.length + '/4. Tarkista vaihteet ja nopeus uusinnasta.' :
-        final.manual?.hill ? 'Varmistit auton tavoiteruudussa. Tarkastele mäkilähdön tapahtumia uusinnassa.' :
-        final.manual ? 'Pysähdyit tavoiteruutuun. Moottorin sammumisia ajon aikana: ' + final.manual.stalls.length + '.' :
+        final.manual?.shift ? manualCopy.shiftReport(final.manual.shift.engagedAt.length) :
+        final.manual?.hill ? manualCopy.hillReport :
+        final.manual ? manualCopy.launchReport(final.manual.stalls.length) :
         final.cornerRun ? risk.cornerReview :
         final.drill === 'steering' || final.drill === 'avoidance' ? copy.gates : copy.reverse
       el('feedback-tip').textContent = success ? '' : guidedTaskText(task, language).brief
-      if (final.manual?.hill) el('feedback-tip').textContent = 'Suurin vierintä alamäkeen ' +
-        final.manual.hill.maxRollback.toLocaleString('fi', { maximumFractionDigits: 2 }) + ' m. Moottorin sammumisia ' + final.manual.stalls.length + '.'
+      if (final.manual?.hill) el('feedback-tip').textContent = manualCopy.hillStats(
+        final.manual.hill.maxRollback.toLocaleString(language, { maximumFractionDigits: 2 }), final.manual.stalls.length)
       if(final.cabin.technical) {
         const labels=inspectionText[language]
         const notes=final.cabin.technical.map(check=>{
@@ -696,19 +699,20 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       const checks = observationLog(frames).map(({tick,gaze}) => ({tick,label:cockpitGaze[language][gaze]}))
       observations.labels![0].textContent=end.world==='course' && end.cabin.technical ? inspectionText[language].observations : copy.gaze
       if (end.world === 'course' && end.manual) {
-        observations.labels![0].textContent = 'Havainnot, vaihteet ja moottori'
-        if (end.manual.hill?.rollbackTick != null) checks.push({tick:end.manual.hill.rollbackTick, label:'Auto vieri alamäkeen'})
+        const manualCopy = manualReview[language]
+        observations.labels![0].textContent = manualCopy.observations
+        if (end.manual.hill?.rollbackTick != null) checks.push({tick:end.manual.hill.rollbackTick, label:manualCopy.rollback})
         for (const [index, frame] of frames.entries()) {
           const prior = frames[index - 1]
           if (frame.world !== 'course' || !frame.manual || prior?.world !== 'course' || !prior.manual) continue
           if (frame.manual.shift && (frame.gear !== prior.gear || frame.manual.shift.selected !== prior.manual.shift?.selected))
-            checks.push({tick:frame.tick, label:frame.gear === 'N' ? 'Vapaa valittu' : 'Vaihde ' + frame.manual.shift.selected + ' valittu'})
+            checks.push({tick:frame.tick, label:frame.gear === 'N' ? manualCopy.neutral : manualCopy.selected(frame.manual.shift.selected)})
           if (frame.manual.shift && frame.manual.shift.engagedAt.at(-1) === frame.tick)
-            checks.push({tick:frame.tick, label:'Vaihde ' + frame.manual.shift.selected + ' kytketty ajossa'})
-          if (!frame.manual.shift && frame.gear !== prior.gear) checks.push({tick:frame.tick, label:frame.gear === 'N' ? 'Vapaa valittu' : 'Ykkönen valittu'})
+            checks.push({tick:frame.tick, label:manualCopy.engaged(frame.manual.shift.selected)})
+          if (!frame.manual.shift && frame.gear !== prior.gear) checks.push({tick:frame.tick, label:frame.gear === 'N' ? manualCopy.neutral : manualCopy.first})
           if (frame.manual.running !== prior.manual.running) checks.push({tick:frame.tick,
-            label:frame.manual.running ? 'Moottori käynnistettiin' : 'Moottori sammui'})
-          if (frame.manual.launched && !prior.manual.launched) checks.push({tick:frame.tick, label:'Kytkin vapautettu ajossa'})
+            label:frame.manual.running ? manualCopy.restarted : manualCopy.stall})
+          if (frame.manual.launched && !prior.manual.launched) checks.push({tick:frame.tick, label:manualCopy.released})
         }
         checks.sort((a,b) => a.tick-b.tick)
       }

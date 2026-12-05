@@ -1,5 +1,5 @@
 import { beforeAll, expect, it } from 'vitest'
-import { assess } from '../src/learning/assessment'
+import { assess, translateSavedAssessment } from '../src/learning/assessment'
 import { packReplay } from '../src/learning/history'
 import { prepareCollisions } from '../src/sim/collisions'
 import { playRecording } from '../src/sim/headless'
@@ -58,7 +58,14 @@ it('reports a missed shift sequence in the bay and stalls in an unsuitable gear'
   const initial = startPractice('gearChanges')
   const missed = advanceSession({...initial,z:course.shiftBay.z},neutral)
   expect(missed).toMatchObject({outcome:'off-route',eventTick:1})
-  expect(assess(missed).events[0]).toMatchObject({tick:1})
+  const report = assess(missed)
+  expect(report.events[0]).toMatchObject({tick:1, title:'Vaihdesarja jäi kesken'})
+  for (const [language, title] of [['sv','Växelföljden blev ofullständig'], ['en','Gear sequence incomplete']] as const) {
+    const saved = translateSavedAssessment(report, missed, language)
+    expect(saved.events).toEqual(assess(missed, language).events)
+    expect(saved.events[0]).toMatchObject({tick:1, title, severity:report.events[0].severity})
+    expect(saved.scores.map(score => score.grade)).toEqual(report.scores.map(score => score.grade))
+  }
   const selected = advanceSession(initial,{...neutral,clutch:1,manualGear:3})
   expect(advanceSession(selected,{...neutral,clutch:0})).toMatchObject({manual:{running:false, stalls:[2]}})
 })
