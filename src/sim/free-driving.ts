@@ -5,15 +5,18 @@ import { gazeTarget } from './observation'
 import { bodyPoint, HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
 import { advanceNeighbourCar, startNeighbourCar, type NeighbourCar } from './free-traffic'
-import { rapierContact } from './collisions'
+import { rapierContact, type ClosePass } from './collisions'
+import { advanceFreeWalker, startFreeWalker, type FreeWalker } from './free-crossing'
 import { assessTurnSignal, type SignalFault, type TurnSignals } from './free-turn-signal'
 
 type Rule = 'edge' | 'speed' | 'lane' | 'yield' | 'contact'
-type FreeDriveEvent = {tick:number,street:string} & ({rule:Rule} | {rule:'signal',signalFault:SignalFault})
+type FreeDriveEvent = {tick:number,street:string} & ({rule:Rule | 'walkerYield' | 'walkerContact'} |
+  {rule:'walkerNearMiss',closePass:ClosePass} | {rule:'signal',signalFault:SignalFault})
 export interface FreeDriveState extends Vehicle, DriveFrame, Indicators {
   world:'free-drive'
   scenarioId:string
   neighbour?:NeighbourCar
+  walker?:FreeWalker
   turnSignals?:TurnSignals
   destination:number
   lane:number
@@ -23,13 +26,13 @@ export interface FreeDriveState extends Vehicle, DriveFrame, Indicators {
   wrongLane:number
   events:readonly FreeDriveEvent[]
 }
-export function startFreeDrive(destination:number,seed=85,version:21|22|23=23):FreeDriveState {
+export function startFreeDrive(destination:number,seed=85,version:21|22|23|24=24):FreeDriveState {
   if (!Number.isInteger(destination) || destination < 0 || destination >= freeDestinations.length) throw Error('Unknown free driving destination')
   const lane = freeLanes.findIndex(lane => lane.from.id === 'south' && lane.to.id === 'square')
   return {world:'free-drive',scenarioId:freeDriveId,destination,lane,arrived:false,x:2.5,z:68,heading:0,gear:'D',
     speed:0,pedal:0,brake:0,steering:0,signal:'off',cancellationArmed:false,gaze:'forward',distance:0,events:[],
     speeding:0,wrongLane:0,tick:0,eventTick:null,outcome:'driving',...(version>=22 && {neighbour:startNeighbourCar(seed)}),
-    ...(version===23 && {turnSignals:{since:0,demonstrated:false}})}
+    ...(version>=23 && {turnSignals:{since:0,demonstrated:false}}),...(version===24 && {walker:startFreeWalker(seed)})}
 }
 
 function occupiedLane(car:Vehicle, previous:number) {
@@ -73,13 +76,26 @@ export function stepFreeDrive(prev:FreeDriveState,input:Input):FreeDriveState {
       outcome='collision'
     }
   }
+  const crossing = prev.walker && advanceFreeWalker(prev.walker,prev,car)
+  if (crossing) {
+    const event = {tick,street:current.street.name}
+    if (crossing.walker.blocked && !prev.walker!.blocked && !events.some(e=>e.rule==='walkerYield')) {
+      events=[...events,{...event,rule:'walkerYield'}]
+    }
+    if (crossing.contact) {
+      events=[...events,{...event,rule:'walkerContact'}]
+      outcome='collision'
+    } else if (crossing.pass && !events.some(e=>e.rule==='walkerNearMiss')) {
+      events=[...events,{...event,rule:'walkerNearMiss',closePass:crossing.pass}]
+    }
+  }
   const turn = prev.turnSignals && assessTurnSignal(prev,prev.turnSignals,car,input.signal,prev.lane,lane,tick)
   if (turn?.fault) events=[...events,{tick,rule:'signal',street:current.street.name,signalFault:turn.fault}]
   const lights = turn?.lights ?? indicators(prev,input.signal,car.steering)
   const target = freeDestinations[prev.destination]
   const node = target && freeRoad.nodes.get(target)
   const arrived = prev.arrived || !!node && Math.hypot(car.x-node.x,car.z-node.z)<9
-  return {...prev,...car,...lights,...(turn && {turnSignals:turn.tracker}),...(neighbour && {neighbour}),lane,arrived,tick,events,speeding,wrongLane,outcome,
+  return {...prev,...car,...lights,...(turn && {turnSignals:turn.tracker}),...(crossing && {walker:crossing.walker}),...(neighbour && {neighbour}),lane,arrived,tick,events,speeding,wrongLane,outcome,
     distance:prev.distance+Math.hypot(car.x-prev.x,car.z-prev.z),eventTick:events[0]?.tick??null,gaze:gazeTarget(input)}
 }
 export function freeNavigation(state:FreeDriveState) {

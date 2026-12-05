@@ -20,7 +20,7 @@ import { assess, translateSavedAssessment } from '../learning/assessment'
 import { showAssessment } from './assessment'
 import { assessmentText, handlingStrengths } from '../content/assessment-translations'
 import { junctionFeedback } from '../content/junction-feedback'
-import { residentialReview } from '../content/residential-feedback'
+import { residentialReview, residentialRule } from '../content/residential-feedback'
 import { sectionLabel, trafficAct, trafficActEditions } from '../content/law-reviews'
 import { guidedTaskText } from '../content/guided-task-translations'
 import { lessonOverview, type LessonLanguage } from '../content/lesson-translations'
@@ -141,7 +141,8 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   }
   if (final.world === 'free-drive') {
     const copy = freeText[language]
-    el('feedback-title').textContent = final.outcome === 'collision' ? copy.contact : final.outcome === 'off-route' ? copy.edge : copy.ended
+    const impact = final.events.some(e=>e.rule==='walkerContact') ? residentialRule('crossing','contact',crossings.rules.contact,language).title : copy.contact
+    el('feedback-title').textContent = final.outcome === 'collision' ? impact : final.outcome === 'off-route' ? copy.edge : copy.ended
     el('feedback-body').textContent = copy.distance+' · '+Math.round(final.distance)+' m'
     el('feedback-tip').textContent = freeCue(final,language)
     source.hidden = true

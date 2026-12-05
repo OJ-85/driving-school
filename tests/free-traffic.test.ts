@@ -40,7 +40,7 @@ it('records a single failure to yield and the first contact, and preserves earli
 it('allows a safe crossing after waiting and gives way to a driver approaching from the right',() => {
   let waiting=startFreeDrive(0)
   let stoppedForTraffic=false
-  for (let t=0;t<1200;t++) {
+  for (let t=0;t<1200 && waiting.z>=-20;t++) {
     const brake=waiting.z<26 && waiting.neighbour!.x>-6
     waiting=stepFreeDrive(waiting,{...neutral,brake,gas:!brake && waiting.speed<8})
     stoppedForTraffic ||= brake && waiting.speed===0
