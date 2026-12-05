@@ -1,9 +1,9 @@
 async root => {
   const language = await root.evaluate(() => new URL(location.href).searchParams.get('language') || 'fi')
   const labels = {
-    fi: {settings:'Asetukset', close:'Sulje', wheel:'Ratti ja polkimet', start:'Tallenna keskiasento ja aloita', capture:'Tallenna asento', use:'Ota kalibrointi käyttöön', cancel:'Peru kalibrointi', forget:'Poista kalibrointi', movement:'Riittävää liikettä ei havaittu', opposite:'Käännä keskikohdan toiselle puolelle', distinct:'Kaasu ja jarru tarvitsevat eri', readings:'Ohjaus 50 % · Kaasu 50 % · Jarru 50 %'},
-    sv: {settings:'Inställningar', close:'Stäng', wheel:'Ratt och pedaler', start:'Spara mittläget och börja', capture:'Spara läget', use:'Använd kalibreringen', cancel:'Avbryt kalibreringen', forget:'Ta bort kalibreringen', movement:'För liten rörelse', opposite:'Vrid förbi mittläget', distinct:'Gas och broms behöver', readings:'Styrning 50 % · Gas 50 % · Broms 50 %'},
-    en: {settings:'Settings', close:'Close', wheel:'Wheel and pedals', start:'Capture centre and start', capture:'Capture position', use:'Use calibration', cancel:'Cancel calibration', forget:'Remove calibration', movement:'Too little movement', opposite:'Turn past the centre', distinct:'accelerator and brake need', readings:'Steering 50% · Accelerator 50% · Brake 50%'},
+    fi: {resumeDrive:'Jatka ajoa', startDrive:'Aloita harjoitus', settings:'Asetukset', close:'Sulje', wheel:'Ratti ja polkimet', start:'Tallenna keskiasento ja aloita', capture:'Tallenna asento', use:'Ota kalibrointi käyttöön', cancel:'Peru kalibrointi', forget:'Poista kalibrointi', movement:'Riittävää liikettä ei havaittu', opposite:'Käännä keskikohdan toiselle puolelle', distinct:'Kaasu ja jarru tarvitsevat eri', readings:'Ohjaus 50 % · Kaasu 50 % · Jarru 50 %'},
+    sv: {resumeDrive:'Fortsätt köra', startDrive:'Starta övningen', settings:'Inställningar', close:'Stäng', wheel:'Ratt och pedaler', start:'Spara mittläget och börja', capture:'Spara läget', use:'Använd kalibreringen', cancel:'Avbryt kalibreringen', forget:'Ta bort kalibreringen', movement:'För liten rörelse', opposite:'Vrid förbi mittläget', distinct:'Gas och broms behöver', readings:'Styrning 50 % · Gas 50 % · Broms 50 %'},
+    en: {resumeDrive:'Resume driving', startDrive:'Start exercise', settings:'Settings', close:'Close', wheel:'Wheel and pedals', start:'Capture centre and start', capture:'Capture position', use:'Use calibration', cancel:'Cancel calibration', forget:'Remove calibration', movement:'Too little movement', opposite:'Turn past the centre', distinct:'accelerator and brake need', readings:'Steering 50% · Accelerator 50% · Brake 50%'},
   }
   const copy = labels[language]
   const context = await root.context().browser().newContext()
@@ -60,14 +60,14 @@ async root => {
     await preview.waitFor()
     await button(copy.close).click()
     await page.locator('#exercise').selectOption('course-start-stop')
-    await button('Aloita harjoitus').click()
+    await button(copy.startDrive).click()
     await wheel(0.1, 1, 0.51)
     await page.keyboard.press('8')
     await page.locator('#gear').filter({hasText: 'D'}).waitFor()
     await wheel(-0.41, -0.02, 0)
     await page.waitForFunction(() => Number(document.querySelector('#speed').textContent) >= 1)
     await page.evaluate(() => { window.pedals.connected = false })
-    await button('Jatka ajoa').waitFor()
+    await button(copy.resumeDrive).waitFor()
     await page.locator('#open-issue').click()
     await page.locator('#issue-description').fill('Ratin ja polkimien koeajo')
     const file = page.waitForEvent('download')

@@ -64,7 +64,7 @@ async root => {
     await page.keyboard.press('Escape')
     await frames(48)
     if (await glass.textContent()!==labels[1] || !await button.isDisabled()) throw Error('Paused glass advanced')
-    await page.getByRole('button',{name:'Jatka ajoa',exact:true}).evaluate(b=>b.click())
+    await page.getByRole('button',{name:{fi:'Jatka ajoa',sv:'Fortsätt köra',en:'Resume driving'}[language],exact:true}).evaluate(b=>b.click())
     await frames(20)
     if (await glass.textContent()!==labels[2]) throw Error('Missing partial visibility reading')
     await frames(27)

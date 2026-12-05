@@ -135,7 +135,7 @@ async page => {
     await keyboard.up('ArrowDown')
     await next(5)
     await learner.reload()
-    await button('Opetuspolku').click()
+    await learner.locator('#guided-mode').click()
     if (await learner.locator('#lesson').inputValue() !== '5') throw new Error('Resume did not reach lesson 5')
     return { language, completed: [1, 2, 3, 4], resumedLesson: 5, inspectionReplay: true }
   } catch (error) {

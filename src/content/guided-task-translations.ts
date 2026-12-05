@@ -4,6 +4,194 @@ export interface GuidedTask { id: string, title: string, brief: string }
 type TaskText = Pick<GuidedTask, 'title' | 'brief'>
 
 const translations: Partial<Record<string, Record<'sv' | 'en', TaskText>>> = {
+  'koivula-school-zone': {
+    sv:{title:'Förbi skolan', brief:'Kör längs Koulukatu förbi skolgrinden. Följ hastighetsmärkena och håll uppsikt över barnen på gångbanan. I den här övningen är målet högst 20 km/h vid barnen.'},
+    en:{title:'Passing the school', brief:'Drive along Koulukatu past the school gate. Watch the speed limit signs and the children on the pavement. The target in this exercise is no more than 20 km/h alongside the children.'},
+  },
+  'koivula-practice': {
+    sv:{title:'Start och backning', brief:'Kör in i den gula rutan och stanna. Backa sedan in i den blå rutan och välj P.'},
+    en:{title:'Moving off and reversing', brief:'Drive into the yellow bay and stop. Then reverse into the blue bay and select P.'},
+  },
+  'asemanaukio-two-lane': {
+    sv:{title:'Från inre körfältet till Puistotie', brief:'Du börjar i det inre körfältet i cirkulationsplatsen på Asemanaukio. En bil närmar sig i det yttre körfältet till höger. Kontrollera spegeln och döda vinkeln till höger, välj en ledig lucka och blinka höger före körfältsbytet. Kör ut från det yttre körfältet till Puistotie. Kör ett varv till om du inte hinner köra ut säkert.'},
+    en:{title:'From the inner lane to the Puistotie exit', brief:'Start in the inner lane of the Asemanaukio roundabout. A car is approaching in the outer lane on your right. Check your mirror and right blind spot, choose a clear gap and signal right before changing lanes. Exit from the outer lane onto Puistotie. Go around again if you cannot exit safely.'},
+  },
+  'koivula-roundabout-first': {
+    sv:{title:'Första avfarten', brief:'Kör från Koivukatu in i Puistoympyrä. Ta första avfarten till den östra delen av Lehmustie. Väj för trafiken i cirkulationsplatsen och blinka höger innan du kör ut.'},
+    en:{title:'First exit', brief:'Enter Puistoympyrä from Koivukatu. Take the first exit onto the eastern branch of Lehmustie. Give way to traffic on the roundabout and signal right before leaving.'},
+  },
+  'koivula-roundabout-third': {
+    sv:{title:'Tredje avfarten', brief:'Kör från Koivukatu in i Puistoympyrä. Ta tredje avfarten till den västra delen av Lehmustie. Väj för trafiken i cirkulationsplatsen och blinka höger innan du kör ut.'},
+    en:{title:'Third exit', brief:'Enter Puistoympyrä from Koivukatu. Take the third exit onto the western branch of Lehmustie. Give way to traffic on the roundabout and signal right before leaving.'},
+  },
+  'koivula-narrow-street': {
+    sv:{title:'Möte på en smal gata', brief:'Tre parkerade bilar tar upp plats på din sida av Pihlajakatu. Bedöm avståndet till den mötande bilen, välj när du kan passera de parkerade bilarna och återgå sedan till din sida.'},
+    en:{title:'Meeting traffic on a narrow street', brief:'Three parked cars narrow your side of Pihlajakatu. Judge the distance to the oncoming car, choose when to pass the parked cars and return to your side of the street.'},
+  },
+  'koivula-narrow-priority': {
+    sv:{title:'Företräde på en smal gata', brief:'I din riktning står märke B3 och i motsatt riktning B4. Kontrollera att den mötande bilen lämnar dig plats. Passera raden av bilar och återgå till din sida.'},
+    en:{title:'Priority on a narrow street', brief:'Sign B3 faces you and B4 faces the oncoming driver. Check that the other car is leaving you room. Pass the row of cars and return to your side of the street.'},
+  },
+  'koivula-narrow-yield': {
+    sv:{title:'Väj på en smal gata', brief:'I din riktning står märke B4 och i motsatt riktning B3. Låt vid behov den mötande bilen passera avsmalningen först. Välj ett säkert tillfälle att köra förbi raden av bilar.'},
+    en:{title:'Giving way on a narrow street', brief:'Sign B4 faces you and B3 faces the oncoming driver. Let the other car through the narrow section first when necessary. Choose a safe time to pass the row of cars.'},
+  },
+  'soratie-kelirikko': {
+    sv:{title:'Tjällossning på Soratie', brief:'Våren har mjukat upp grusvägen. Ett långt mjukt spår följs av en vattenfylld grop. Sakta in i god tid. Välj fast underlag på din sida eller kör långsamt över skadan. I övningen är målet högst 20 km/h vid skadan.'},
+    en:{title:'Spring thaw on Soratie', brief:'The spring thaw has softened the gravel road. A long soft rut is followed by a water-filled hollow. Slow down early. Choose firm ground on your side or drive slowly over the damage. The exercise target is no more than 20 km/h at the damaged section.'},
+  },
+  'harjuntie-ennakoiva': {
+    sv:{title:'Planera farten inför byn', brief:'Håll jämn fart på Harjunties fria raksträcka. I början av Kylätie sänks gränsen från 60 till 40 km/h. Läs märket i god tid, lätta på gasen och bromsa vid behov före märket.'},
+    en:{title:'Planning your speed into the village', brief:'Maintain a steady speed along the clear straight on Harjuntie. At the start of Kylätie the limit drops from 60 to 40 km/h. Read the sign early, ease off the accelerator and brake before the sign if needed.'},
+  },
+  'koivula-detour-koskela': {
+    sv:{title:'Omledning till Koskela', brief:'Järvitie är avstängd på grund av ett broarbete. Följ de gula skyltarna mot Koskela längs byvägarna, återvänd till Järvitie efter arbetet och fortsätt mot Koskela.'},
+    en:{title:'Diversion to Koskela', brief:'Järvitie is closed for bridge works. Follow the yellow signs to Koskela along the village roads. Rejoin Järvitie beyond the works and continue towards Koskela.'},
+  },
+  'rantavayla-talvi': {
+    sv:{title:'Vintermotorväg med variabel hastighetsgräns', brief:'På den plogade Rantaväylä är vintergränsen 100 km/h. Följ det variabla hastighetsmärket och anpassa farten till den nya gränsen redan när du når märket. Ta avfarten till Koivula.'},
+    en:{title:'Winter motorway with a variable speed limit', brief:'The ploughed Rantaväylä motorway has a winter limit of 100 km/h. Watch the variable speed sign and adjust your speed to the new limit by the time you reach it. Take the Koivula exit.'},
+  },
+  'rantavayla-kesa-120': {
+    sv:{title:'Sommarmotorväg med 120 km/h', brief:'Sommargränsen på Rantaväylä är 120 km/h. Bedöm från accelerationsfältet farten på bilen som närmar sig bakifrån och välj en lämplig lucka. Följ skylten till Koivula och sakta in i retardationsfältet före 60-märket.'},
+    en:{title:'Summer motorway at 120 km/h', brief:'The summer limit on Rantaväylä is 120 km/h. From the acceleration lane, judge the speed of the car approaching from behind and merge into a suitable gap. Follow the sign to Koivula and slow down in the deceleration lane before the 60 km/h sign.'},
+  },
+  'peltotie-phone': {
+    sv:{title:'Telefonen på Peltotie', brief:'Ett meddelande kommer till din telefon medan du kör. Bestäm hur du ska agera och håll uppsikt över farten på bilen framför.'},
+    en:{title:'A phone message on Peltotie', brief:'A message arrives on your phone while you are driving. Decide how to respond and watch the speed of the car ahead.'},
+  },
+  'peltotie-passenger': {
+    sv:{title:'Passageraren vill ha din uppmärksamhet', brief:'Passageraren vill visa dig ett inbjudningskort. Anpassa ditt agerande till trafiken och håll ett säkert avstånd till bilen framför.'},
+    en:{title:'A passenger asks for your attention', brief:'Your passenger wants to show you an invitation. Respond with the traffic situation in mind and maintain a safe following distance.'},
+  },
+  'peltotie-fatigue': {
+    sv:{title:'Trötthet på landsvägen', brief:'Du kör längs Peltotie efter en lång dag. Lägg märke till tecknen på trötthet. Till höger visar en skylt med en gran och ett bord en rastplats. Ett P-märke anger var du kan parkera.'},
+    en:{title:'Tiredness on a country road', brief:'You are driving along Peltotie after a long day. Recognise the signs of tiredness. A sign on the right showing a spruce and a table marks a rest area. A P sign shows where to park.'},
+  },
+  'koivula-parking-disc': {
+    sv:{title:'Parkering med parkeringsskiva', brief:'Parkera på en markerad plats på Kauppakatu för att handla. Läs tilläggstavlan under P-märket. Blinka höger, stanna vid kanten och välj P. Ange parkeringens början innan du lämnar bilen.'},
+    en:{title:'Parking with a parking disc', brief:'Park in a marked space on Kauppakatu to visit the shop. Read the supplementary plate below the P sign. Signal right, stop at the edge and select P. Set your parking start time before leaving the car.'},
+  },
+  'koivula-parking-junction': {
+    sv:{title:'Parkering nära en T-korsning', brief:'Pajakatu ansluter från vänster till Kauppakatu. Välj en plats vid Kauppakatus högra kant nära hörnhuset, före eller efter sidogatan. Föreställ dig hur sidogatans körbanekanter förlängs över korsningen. Ge tecken, stanna och bekräfta platsen genom att välja P.'},
+    en:{title:'Parking near a T-junction', brief:'Pajakatu joins Kauppakatu from the left. Choose a space on the right of Kauppakatu near the corner house, before or after the side street. Judge where the edges of the side street would extend across the junction. Signal, stop and confirm your position by selecting P.'},
+  },
+  'koivula-stop-passenger': {
+    sv:{title:'Släpp av en passagerare där skyltarna tillåter', brief:'Passageraren stiger ur vid butiken och du fortsätter genast. Läs märkena på höger sida och välj en plats för ett kort stopp. Blinka höger, stanna vid kanten och välj P för att släppa av passageraren.'},
+    en:{title:'Dropping off a passenger where signs permit', brief:'Your passenger will get out by the shop and you will continue straight away. Read the signs on the right and choose a place for a brief stop. Signal right, stop at the edge and select P to confirm the drop-off.'},
+  },
+  'koivula-park-shopping': {
+    sv:{title:'Välj en plats för ett butiksbesök', brief:'Du lämnar bilen medan du handlar. Följ märkena på höger sida och välj en tillåten parkeringsplats framför butiken. Blinka höger, stanna vid kanten och bekräfta platsen genom att välja P.'},
+    en:{title:'Choosing a space for a shopping trip', brief:'You will leave the car while you shop. Follow the signs on the right and choose a place in front of the shop where parking is permitted. Signal right, stop at the edge and select P to confirm your space.'},
+  },
+  'koivula-parking-crosswalk': {
+    sv:{title:'Gatuparkering före ett övergångsställe', brief:'Parkera vid butiken intill höger kantsten före övergångsstället. Ge tecken, bedöm avståndet från bilens front till övergångsställets början och lämna minst fem meter fritt. Bekräfta parkeringen genom att välja P.'},
+    en:{title:'Roadside parking before a pedestrian crossing', brief:'Park by the shop against the right kerb before the crossing. Signal and judge the distance from the front of the car to the start of the crossing. Leave at least five metres clear. Select P to confirm.'},
+  },
+  'koivula-living-street': {
+    sv:{title:'Fotgängare på en gårdsgata', brief:'Kör genom Pihlajapiha. Sakta in före gårdsgatans märke, ge fotgängaren som korsar gatan fri passage och fortsätt förbi märket som anger gårdsgatans slut.'},
+    en:{title:'A pedestrian on a residential shared street', brief:'Drive through Pihlajapiha. Slow down for the residential shared street sign, give the pedestrian room to cross and continue past the sign marking the end of the shared street.'},
+  },
+  'koivula-pedestrian-street': {
+    sv:{title:'Hem via en gågata', brief:'Du ska hem till Kauppakuja. Den enda körbara förbindelsen till fastigheten går via gågatan. Låt fotgängaren gå över. Där gatan svänger åt vänster kör du rakt fram genom porten och stannar med hela bilen innanför.'},
+    en:{title:'Reaching home via a pedestrian street', brief:'You are going home to Kauppakuja. The pedestrian street is the only vehicle access to your property. Let the pedestrian cross. Where the street bends left, drive straight through the gate and stop with the whole car inside.'},
+  },
+  'koivula-bicycle-street': {
+    sv:{title:'Följ cyklistens fart', brief:'Följ cyklisten på Pyöräkuja. Lägg märke till hur cyklisten saktar in vid pollarna. Håll tillräckligt avstånd och fortsätt till märket för cykelgatans slut.'},
+    en:{title:'Following a cyclist’s pace', brief:'Follow the cyclist on Pyöräkuja. Watch for the cyclist slowing by the bollards. Leave enough room and continue to the sign marking the end of the bicycle street.'},
+  },
+  'koivula-railway-train': {
+    sv:{title:'Tåg vid en plankorsning utan bommar', brief:'Kör längs Ratatie till den enkelspåriga plankorsningen. Den saknar bommar och varningsljus. Kontrollera båda riktningarna, lämna tåget fri passage och korsa spåret först när du kan köra över utan dröjsmål.'},
+    en:{title:'A train at a level crossing without barriers', brief:'Follow Ratatie to the single-track level crossing. It has no barriers or warning lights. Check both directions, give the train room to pass and cross only when you can clear the track without delay.'},
+  },
+  'koivula-railway-clear': {
+    sv:{title:'Kontrollera spåret vid en öppen plankorsning', brief:'Närma dig plankorsningen på Ratatie så att du kan stanna före spåret. Titta åt båda hållen från en plats med god sikt. Kör över utan uppehåll när vägen är fri.'},
+    en:{title:'Checking a level crossing without barriers', brief:'Approach the Ratatie level crossing at a speed that lets you stop before the track. Check both directions from a place with a good view. Cross in one movement once the route is clear.'},
+  },
+  'koivula-emergency-behind': {
+    sv:{title:'Utryckningsfordon bakifrån', brief:'Du kör i vänster körfält på Asemakatu. En ambulans närmar sig bakifrån under utryckning. Titta i backspegeln och kontrollera trafiken i höger körfält. Välj en säker lucka, ge tecken och låt ambulansen passera till vänster.'},
+    en:{title:'An emergency vehicle behind you', brief:'You are in the left lane on Asemakatu. An ambulance on an emergency call is approaching from behind. Look in the interior mirror and check the right lane. Choose a safe gap, signal and let the ambulance pass on the left.'},
+  },
+  'koivula-zipper': {
+    sv:{title:'Blixtlåsprincipen på Asemakatu', brief:'Asemakatus två körfält går ihop efter märke E30. Två bilar kör i vänster körfält. Låt den första köra före och anpassa farten så att du kommer in bakom den och före den andra bilen.'},
+    en:{title:'Merging in turn on Asemakatu', brief:'The two lanes on Asemakatu merge beyond sign E30. Two cars are travelling on the left. Let the first one go ahead and adjust your speed to merge behind it and before the second car.'},
+  },
+  'koivula-bus-lane': {
+    sv:{title:'Busskörfältet börjar på Asemakatu', brief:'Du fortsätter rakt fram med personbil på enkelriktade Asemakatu. Höger körfält blir ett busskörfält längre fram. Följ märkena ovanför körbanan och bilen som närmar sig från vänster. Välj en säker lucka och fortsätt till målet i ett tillåtet körfält.'},
+    en:{title:'A bus lane begins on Asemakatu', brief:'Continue straight in a passenger car on one-way Asemakatu. The right lane becomes a bus lane ahead. Watch the overhead signs and the car approaching on the left. Choose a safe gap and continue to the finish in a permitted lane.'},
+  },
+  'koivula-priority-road': {
+    sv:{title:'Förkörsrätten upphör', brief:'Fortsätt rakt fram på Koivukatu över Lehmustie och Pajukatu. Håll uppsikt över trafiken från sidogatorna och se efter var förkörsrätten upphör.'},
+    en:{title:'The end of a priority road', brief:'Continue straight along Koivukatu across Lehmustie and Pajukatu. Watch the traffic on the side streets and look for the point where your priority ends.'},
+  },
+  'koivula-unsignaled-turn': {
+    sv:{title:'Mötande bil svänger utan att blinka', brief:'Fortsätt rakt fram på Koivukatu. Följ den mötande bilens färdlinje och anpassa farten så att du hinner stanna vid behov.'},
+    en:{title:'An oncoming car turns without signalling', brief:'Continue straight along Koivukatu. Watch the path of the oncoming car and adjust your speed so you can stop if necessary.'},
+  },
+  'koivula-rain-yield': {
+    sv:{title:'Väjningsplikt i regn', brief:'Slå på vindrutetorkarna och sakta in på den våta asfalten före väjningspliktsmärket. Kontrollera trafiken på Lehmustie åt båda hållen och välj en säker lucka.'},
+    en:{title:'Giving way in the rain', brief:'Switch on the wipers and slow down on the wet asphalt before the give way sign. Check traffic on Lehmustie in both directions and choose a safe gap.'},
+  },
+  'koivula-pedestrian-night': {
+    sv:{title:'Övergångsställe i mörker', brief:'Närma dig det upplysta övergångsstället med halvljus. Kontrollera också de mörkare partierna mellan gatlyktornas ljusfält.'},
+    en:{title:'A pedestrian crossing after dark', brief:'Approach the lit crossing with dipped headlights. Also check the darker stretches between the pools of light from the street lamps.'},
+  },
+  'koivula-pedestrian-low-sun': {
+    sv:{title:'Övergångsställe i motljus', brief:'Den låga solen lyser längs Koivukatu. Sakta in i god tid så att du hinner upptäcka fotgängaren som närmar sig från höger och lämna fri passage.'},
+    en:{title:'A pedestrian crossing in low sunlight', brief:'The low sun shines along Koivukatu. Slow down early enough to spot the pedestrian approaching from the right and give them room to cross.'},
+  },
+  'koivula-pedestrian-fog': {
+    sv:{title:'Övergångsställe i dimma', brief:'Tät morgondimma ligger över Koivukatu och asfalten är våt. Sakta in före övergångsstället och håll uppsikt över den högra kanten där en fotgängare närmar sig.'},
+    en:{title:'A pedestrian crossing in fog', brief:'There is dense morning fog on Koivukatu and the asphalt is wet. Slow down before the crossing and watch the right edge, where a pedestrian is approaching.'},
+  },
+  'koivula-pedestrian-slush': {
+    sv:{title:'Snömodd före övergångsstället', brief:'Smältvatten har gjort Koivukatu våt. Det ligger modd i körfältet före övergångsstället. Börja sakta in på asfalten där greppet är bättre och ge fotgängaren från höger fri passage.'},
+    en:{title:'Slush before a pedestrian crossing', brief:'Meltwater has soaked Koivukatu. There is slush in the lane before the crossing. Start slowing on the asphalt where grip is better and give the pedestrian from the right room to cross.'},
+  },
+  'koivula-pedestrian-leaves': {
+    sv:{title:'Våta löv på väg mot övergångsstället', brief:'Det skymmer på Koivukatu och våta löv ligger före övergångsstället. Håll uppsikt över vägbanan och gångbanan till höger. Anpassa farten så att fotgängaren kan gå över.'},
+    en:{title:'Wet leaves at an autumn crossing', brief:'At dusk on Koivukatu there are wet leaves before the crossing. Watch the road surface and the pavement on the right. Adjust your approach so the pedestrian can cross.'},
+  },
+  'koivula-running-child': {
+    sv:{title:'Ett barn springer ut på övergångsstället', brief:'Ett barn står på gångbanan nära övergångsstället. Följ barnets rörelser och anpassa farten så att du kan ge barnet plats att gå över.'},
+    en:{title:'A child runs onto a crossing', brief:'A child is standing on the pavement near the crossing. Watch their movements and adjust your approach speed so you can give them room to cross.'},
+  },
+  'course-safe-exit': {
+    sv:{title:'Stig ur bilen säkert', brief:'Bilen är parkerad med växelväljaren i P. Säkra bilen, kontrollera trafiken på förarsidan och stig ur säkert.'},
+    en:{title:'Getting out of the car safely', brief:'The car is parked with the selector in P. Secure the car, check traffic on the driver’s side and get out safely.'},
+  },
+  'course-manual-launch': {
+    sv:{title:'Koppling och start', brief:'Trampa ned kopplingen helt och lägg i ettan. Ge gas, lyft kopplingen till dragläget och släpp upp den när bilen rullar. Stanna i den gula rutan och lägg i friläge.'},
+    en:{title:'Clutch control and moving off', brief:'Press the clutch fully down and select first gear. Apply the accelerator, lift the clutch to the biting point and release it as the car moves. Stop in the yellow bay and select neutral.'},
+  },
+  'course-manual-gear-changes': {
+    sv:{title:'Växla under körning', brief:'Starta på ettan och öka farten på den långa raksträckan. Växla till tvåan och sedan trean. Sakta in före målrutan och växla ned till tvåan. Stanna i den gula rutan och lägg i friläge.'},
+    en:{title:'Changing gear on the move', brief:'Move off in first and accelerate along the long straight. Change up to second and third. Slow down before the finish bay and change back to second. Stop in the yellow bay and select neutral.'},
+  },
+  'course-manual-hill-start': {
+    sv:{title:'Start i backe med parkeringsbroms', brief:'Bilen står i uppförsbacke med parkeringsbromsen ilagd. Trampa ned kopplingen, lägg i ettan, ge gas och hitta dragläget. Lossa parkeringsbromsen och kör uppför. Stanna i den gula rutan, dra åt parkeringsbromsen och lägg i friläge.'},
+    en:{title:'Hill start with the parking brake', brief:'The car is waiting uphill with its parking brake on. Press the clutch, select first gear, apply the accelerator and find the biting point. Release the parking brake and move uphill. Stop in the yellow bay, apply the parking brake and select neutral.'},
+  },
+  'course-avoidance-dry': {
+    sv:{title:'Undanmanöver på torr asfalt', brief:'Startfarten är 30 km/h. Väj för konraden genom porten till höger och återgå till din färdlinje genom den sista porten. Anpassa fart och styrning till greppet på banan.'},
+    en:{title:'Obstacle avoidance on dry asphalt', brief:'Start at 30 km/h. Avoid the row of cones through the gate on the right, then return to your original path through the final gate. Adjust your speed and steering to the grip available.'},
+  },
+  'course-driver-assists': {
+    sv:{title:'ABS och antisladdsystem på snö', brief:'Välj förarstöden före start. Startfarten är 30 km/h. Bromsa och väj för konraden genom porten till höger. Gå sedan tillbaka åt vänster genom den andra porten. I återkopplingen kan du jämföra samma körning med olika inställningar.'},
+    en:{title:'ABS and stability control on snow', brief:'Choose your driver assists before starting. Start at 30 km/h. Brake and steer around the row of cones through the right-hand gate. Then move back left through the second gate. The feedback shows how the same drive unfolds with different settings.'},
+  },
+  'course-avoidance-ice': {
+    sv:{title:'Undanmanöver på is', brief:'Startfarten är 30 km/h. Väj för konraden genom porten till höger och återgå till din färdlinje genom den sista porten. Anpassa fart och styrning till greppet på banan.'},
+    en:{title:'Obstacle avoidance on ice', brief:'Start at 30 km/h. Avoid the row of cones through the gate on the right, then return to your original path through the final gate. Adjust your speed and steering to the grip available.'},
+  },
+  'course-corner-dry': {
+    sv:{title:'Kurvkörning på torr asfalt', brief:'Startfarten är 30 km/h. Anpassa farten före högerkurvan, håll hela bilen mellan kantlinjerna och räta upp bilen mot mållinjen.'},
+    en:{title:'Cornering on dry asphalt', brief:'Start at 30 km/h. Adjust your speed before the right-hand bend, keep the whole car between the edge lines and straighten up for the finish line.'},
+  },
+  'course-corner-snow': {
+    sv:{title:'Kurvkörning på snö', brief:'Startfarten är 30 km/h. Anpassa farten före högerkurvan, håll hela bilen mellan kantlinjerna och räta upp bilen mot mållinjen.'},
+    en:{title:'Cornering on snow', brief:'Start at 30 km/h. Adjust your speed before the right-hand bend, keep the whole car between the edge lines and straighten up for the finish line.'},
+  },
   'course-technical-inspection': {
     sv:{title:'Teknisk kontroll av bilen', brief:'Gör förarplatsen klar och kontrollera däck, strålkastare, kylvätska och varningslampa. Avgör utifrån dina observationer om bilen kan köras.'},
     en:{title:'Vehicle condition check', brief:'Prepare the cockpit and check the tyres, headlights, coolant and warning light. Use your observations to decide whether the car is fit to drive.'},

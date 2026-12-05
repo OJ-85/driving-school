@@ -82,9 +82,9 @@ describe('Finland scenario pack', () => {
     for (const id of finlandIds) expect(exerciseChoices.some(item => item.id === id)).toBe(true)
   })
 
-  it.each(['sv','en'] as const)('has a title, briefing and topic in %s for every selectable Finland challenge', language => {
-    for (const id of finlandIds) {
-      const exercise = exerciseChoices.find(item => item.id === id)!
+  it.each(['sv','en'] as const)('has a title, briefing and topic in %s for every selectable exercise', language => {
+    for (const exercise of exerciseChoices) {
+      const id = exercise.id
       const text = guidedTaskText(exercise, language)
       expect(text.title, id).not.toBe(exercise.title)
       expect(text.brief, id).not.toBe(exercise.brief)
