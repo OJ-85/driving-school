@@ -136,7 +136,8 @@ export function createDeveloperView(redraw: () => void) {
       numbers.push(i+1); groups.set(e.tick,numbers)
     })
     for (const [tick,numbers] of groups) {
-      const position = eventPosition(tick)
+      const pass=s.world==='free-drive' && s.events[numbers[0]-1]
+      const position = eventPosition(tick) ?? (pass && pass.rule==='carNearMiss' ? pass.position : undefined)
       if (!position) continue
       const {x,y} = screen(position)
       ctx.strokeStyle = '#ff8dab'; ctx.lineWidth = 2

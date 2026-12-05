@@ -4,6 +4,8 @@ Valitse **Vapaa ajo**, kun haluat tutustua Koivulan kuuteen asuinkatuun. Voit aj
 
 Valitse ennen lähtöä **Rauhallinen** tai **Vilkas** liikenne. Rauhallisessa ajossa yksi auto kiertää Torikadun ja Eteläkadun kautta. Vilkkaassa ajossa Eteläkadulle ja Kirjastokadulle liittyy kummallekin yksi auto, kun saavut lähistölle ja tiellä on tilaa. Autot käyttävät vilkkua, pitävät välin edellä ajavaan ja väistävät risteyksissä. Jos ajat oikealta tulevan eteen ja pakotat sen jarruttamaan, saat palautteen väistämisestä. Törmäys päättää ajon. Uusinta näyttää autojen sijainnit tapahtumahetkellä.
 
+Vapaa ajo kirjaa läheltä piti -tilanteen, jos autojen korien väli jää enintään 50 senttimetriin ja ajat lähimmällä hetkellä vähintään 15 km/h. Nämä ovat harjoituksen arviointirajoja. Kun autot ovat erkaantuneet, palautteesta näet mitatun välin ja nopeuden. Tapahtuman valitseminen vie uusinnan lähimmän sivuutuksen kohdalle.
+
 Torikadun molempien korttelien keskiosuudella rajoitus on 40 km/h. Ennen risteystä se laskee 30 km/h:iin. Mittariston rajoitus vaihtuu auton keulan saavuttaessa merkin. Jos ajat ylinopeutta, palaute kertoo kadun, voimassa olleen rajoituksen ja ylityksen suuruuden.
 
 Torikadun kummassakin päässä on STOP-merkki. Pysäytä auto viivan kohdalle ja anna Koivukadun tai Puistokadun liikenteen kulkea ennen kääntymistä. Palaute kertoo erikseen, jos ylitit viivan pysähtymättä tai pakotit risteävän auton jarruttamaan. Myös kiertävä auto pysähtyy omalla STOP-viivallaan.

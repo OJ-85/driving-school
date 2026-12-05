@@ -10,15 +10,17 @@ import { rapierContact, type ClosePass } from './collisions'
 import { advanceFreeWalker, startFreeWalker, type FreeWalker } from './free-crossing'
 import { assessTurnSignal, type SignalFault, type TurnSignals } from './free-turn-signal'
 import { checkFreeStop, type FreeStopState } from './free-stop'
+import { checkFreeCarPasses, type FreeCarPass } from './free-car-pass'
 
 type Rule = 'edge' | 'lane' | 'yield' | 'contact' | 'stop' | 'stopYield'
 type FreeDriveEvent = {tick:number,street:string} & ({rule:Rule | 'walkerYield' | 'walkerContact'} |
-  {rule:'speed',limit?:number,speedKmh?:number} | {rule:'walkerNearMiss',closePass:ClosePass} | {rule:'signal',signalFault:SignalFault})
+  {rule:'speed',limit?:number,speedKmh?:number} | {rule:'walkerNearMiss',closePass:ClosePass} | {rule:'signal',signalFault:SignalFault} | ({rule:'carNearMiss'} & FreeCarPass))
 export interface FreeDriveState extends Vehicle, DriveFrame, Indicators {
   world:'free-drive'
   scenarioId:string
   neighbour?:NeighbourCar
   districtTraffic?:DistrictTraffic
+  carPasses?:readonly FreeCarPass[]
   walker?:FreeWalker
   turnSignals?:TurnSignals
   destination:number
@@ -31,14 +33,14 @@ export interface FreeDriveState extends Vehicle, DriveFrame, Indicators {
   wrongLane:number
   events:readonly FreeDriveEvent[]
 }
-export function startFreeDrive(destination:number,seed=85,version:21|22|23|24|25|26|27=27,density:TrafficDensity='quiet'):FreeDriveState {
+export function startFreeDrive(destination:number,seed=85,version:21|22|23|24|25|26|27|28=28,density:TrafficDensity='quiet'):FreeDriveState {
   if (!Number.isInteger(destination) || destination < 0 || destination >= freeDestinations.length) throw Error('Unknown free driving destination')
   const lane = freeLanes.findIndex(lane => lane.from.id === 'south' && lane.to.id === 'square')
   return {world:'free-drive',scenarioId:freeDriveId,destination,lane,arrived:false,x:2.5,z:68,heading:0,gear:'D',
     speed:0,pedal:0,brake:0,steering:0,signal:'off',cancellationArmed:false,gaze:'forward',distance:0,events:[],
     speeding:0,wrongLane:0,tick:0,eventTick:null,outcome:'driving',...(version>=22 && {neighbour:startNeighbourCar(seed)}),
     ...(version>=23 && {turnSignals:{since:0,demonstrated:false}}),...(version>=24 && {walker:startFreeWalker(seed)}),
-    ...(version>=25 && {speedLimit:freeLanes[lane].street.limit}),...(version===27 && density==='busy' && {districtTraffic:{seed,cars:[]}}),...(version>=26 && {stop:{stopped:false,demonstrated:false}})}
+    ...(version>=25 && {speedLimit:freeLanes[lane].street.limit}),...(version>=28 && {carPasses:[]}),...(version>=27 && density==='busy' && {districtTraffic:{seed,cars:[]}}),...(version>=26 && {stop:{stopped:false,demonstrated:false}})}
 }
 
 function occupiedLane(car:Vehicle, previous:number) {
@@ -82,15 +84,23 @@ export function stepFreeDrive(prev:FreeDriveState,input:Input):FreeDriveState {
   const stop=prev.stop && checkFreeStop(prev.stop,prev,car,approach,lane!==prev.lane)
   if (stop?.missed) events=[...events,{tick,rule:'stop',street:approach.street.name}]
   let neighbour=prev.neighbour, districtTraffic=prev.districtTraffic
+  let carPasses=prev.carPasses
   if (neighbour) {
     const traffic=districtTraffic ? nearbyTraffic(districtTraffic,car,neighbour) : [neighbour]
     const next=traffic.map(actor=>advanceNeighbourCar(actor,car,current,!!prev.stop,traffic))
     neighbour=next[0]
     if (districtTraffic) districtTraffic={...districtTraffic,cars:next.slice(1)}
     if (next.some((actor,i)=>actor.forced && !traffic[i].forced)) report(prev.stop && freeStops.has(current) ? 'stopYield' : 'yield')
-    if (next.some(actor=>Math.hypot(car.x-actor.x,car.z-actor.z)<5 && rapierContact(car,actor.x,actor.z,'car',actor.heading))) {
+    const impact=next.find(actor=>Math.hypot(car.x-actor.x,car.z-actor.z)<5 && rapierContact(car,actor.x,actor.z,'car',actor.heading))
+    if (impact) {
       report('contact')
       outcome='collision'
+    }
+    if (carPasses) {
+      const others=impact ? next.filter(actor=>actor!==impact) : next
+      const passes=checkFreeCarPasses(carPasses,car,others,current.street.name,tick,outcome!=='driving')
+      carPasses=passes.active
+      if (passes.completed.length) events=[...events,...passes.completed.map(pass=>({...pass,rule:'carNearMiss' as const}))].sort((a,b)=>a.tick-b.tick)
     }
   }
   const crossing = prev.walker && advanceFreeWalker(prev.walker,prev,car)
@@ -112,7 +122,7 @@ export function stepFreeDrive(prev:FreeDriveState,input:Input):FreeDriveState {
   const target = freeDestinations[prev.destination]
   const node = target && freeRoad.nodes.get(target)
   const arrived = prev.arrived || !!node && Math.hypot(car.x-node.x,car.z-node.z)<9
-  return {...prev,...car,...lights,...(stop && {stop:stop.state}),...(prev.speedLimit!==undefined && {speedLimit}),...(turn && {turnSignals:turn.tracker}),...(crossing && {walker:crossing.walker}),...(neighbour && {neighbour}),...(districtTraffic && {districtTraffic}),lane,arrived,tick,events,speeding,wrongLane,outcome,
+  return {...prev,...car,...lights,...(stop && {stop:stop.state}),...(prev.speedLimit!==undefined && {speedLimit}),...(turn && {turnSignals:turn.tracker}),...(crossing && {walker:crossing.walker}),...(neighbour && {neighbour}),...(carPasses && {carPasses}),...(districtTraffic && {districtTraffic}),lane,arrived,tick,events,speeding,wrongLane,outcome,
     distance:prev.distance+Math.hypot(car.x-prev.x,car.z-prev.z),eventTick:events[0]?.tick??null,gaze:gazeTarget(input)}
 }
 export function freeNavigation(state:FreeDriveState) {

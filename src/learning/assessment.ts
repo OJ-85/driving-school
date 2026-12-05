@@ -16,7 +16,7 @@ import { inspectionPart, inspectionText } from '../content/inspection-language'
 import { inspectionReading } from '../sim/technical-inspection'
 import { ruralTour,ruralRoad } from '../sim/rural-tour'
 import { detour, signposted } from '../sim/signposted'
-import { freeSignalText, freeSpeedEvidence, freeText } from '../content/free-driving'
+import { freeCarPassText, freeSignalText, freeSpeedEvidence, freeText } from '../content/free-driving'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
 import { ruralEntry } from '../sim/rural-entry'
@@ -121,6 +121,10 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         const tip=freeSpeedEvidence[language](e.limit,over)+' '+rule.tip
         return {...rated(e.tick,{...rule,tip,section:'8 § ja liite 3.3, C32',lawCheckedOn:'2026-12-05'},suffix+' · '+e.limit+' km/h'),
           practiceId:signposted.scenarios.koskela.id}
+      }
+      if (e.rule === 'carNearMiss') {
+        const rule={...junctionRules.nearMiss,...freeCarPassText[language]}
+        return rated(e.tick,withClearance(rule,e.closePass,language),suffix)
       }
       if (e.rule === 'walkerYield' || e.rule === 'walkerContact' || e.rule === 'walkerNearMiss') {
         const rule=e.rule === 'walkerYield' ? 'yield' : e.rule === 'walkerContact' ? 'contact' : 'nearMiss'
