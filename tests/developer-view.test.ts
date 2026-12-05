@@ -2,6 +2,7 @@ import { beforeAll, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
 import { startSession } from '../src/sim/replay'
 import { startRoad } from '../src/sim/exam-route'
+import { startFreeDrive } from '../src/sim/free-driving'
 import { crossings, startCrossing, stepCrossing } from '../src/sim/crossing'
 import { startRoundabout } from '../src/sim/roundabout'
 import { circulatingPose } from '../src/sim/roundabout-road'
@@ -13,7 +14,7 @@ import { debugTraffic } from '../src/view/debug-traffic'
 beforeAll(prepareCollisions)
 
 it('maps every exercise and its actors into finite world coordinates', () => {
-  for (const state of [...exerciseChoices.map(choice => startSession(choice.id)), startRoad()]) {
+  for (const state of [...exerciseChoices.map(choice => startSession(choice.id)), startRoad(), startFreeDrive(1)]) {
     const shapes = debugNetwork(state)
     expect(shapes.some(shape => shape.kind === 'road')).toBe(true)
     const points = [...shapes.flatMap(s => s.points), ...debugTraffic(state).flatMap(a => [a.position, ...a.path])]

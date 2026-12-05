@@ -1455,6 +1455,7 @@ function frame(time: number) {
         practiceStatistics?.record(report, practiceCheckpoint)
         if (daily) void updateDailyProgress()
         show('result')
+        if (freeDriving) el('title').focus()
       }
     }
   } else if (theory.active) theory.advance(elapsed)

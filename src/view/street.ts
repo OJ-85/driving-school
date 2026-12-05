@@ -883,7 +883,7 @@ function freeDrivingGround() {
       plate.rotation.y=Math.atan2(-side*seg.dx,-side*seg.dz)
     }
   }
-  drawSpeedSigns(ground,[{x:6.5,z:55,limit:30}])
+  drawSpeedSigns(ground,freeRoad.signs)
   return batchWorld(ground)
 }
 

@@ -19,7 +19,7 @@ const streets = importRoadNetwork({
 })
 // The road strips meet at node centres. Fill the entire crossing, including the outside of a corner.
 const crossings = [...streets.nodes.values()].map(({x,z}) => ({x,z,width:10,length:10,heading:0}))
-export const freeRoad = {...streets,crossings,surfaces:[...streets.surfaces,...crossings]}
+export const freeRoad = {...streets,crossings,surfaces:[...streets.surfaces,...crossings],signs:[{x:6.5,z:55,limit:30}]}
 export const freeLanes = [...freeRoad.outgoing.values()].flatMap(outgoing => [...outgoing.values()])
 const edges = freeLanes.map(lane => ({from:lane.from.id,to:lane.to.id,length:lane.length,lane}))
 // Approach the next intersection in the direction of travel. An alternate turn there can start a new route.

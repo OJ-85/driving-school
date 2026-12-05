@@ -3,6 +3,7 @@ import { bodyPoint, type Pose } from '../sim/vehicle'
 import { approachMarkings } from '../content/road-network'
 import { tramRoad } from '../content/road-scenarios'
 import { priorityRoad } from '../content/priority-road'
+import { freeRoad } from '../content/free-driving'
 import { practiceTrack } from '../content/course-scenarios'
 import { carriageway, motorwayEntrySign, motorwayRampSign, motorwayBoardLimit, winterMotorway, opposingRoad } from '../content/motorway-road'
 import { cornerPavement, cornerEdges, cornerFinish, cornerRuts } from '../content/corner-track'
@@ -139,6 +140,9 @@ export function debugNetwork(s: Session, version = 7) {
     road(spine,ruralTour.map.width)
     if(s.thaw) for(const patch of thawRoad.patches) shape('obstacle',thawOutline(patch))
     for(const section of sections) if(Math.abs(section.at-s.distance)<185) shapes.push({kind:'speed-limit',points:[ruralPose(section.at,5)],width:0,limit:section.limit})
+  } else if (s.world === 'free-drive') {
+    street(freeRoad)
+    for (const {x,z,limit} of freeRoad.signs) shapes.push({kind:'speed-limit',points:[{x,z}],width:0,limit})
   } else if (s.world === 'signposted') {
     const road=signedRoadFor(s)
     street(road)
