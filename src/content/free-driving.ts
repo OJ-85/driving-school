@@ -63,6 +63,12 @@ export const freeSpeedEvidence = {
   en:(limit:number,over:string)=>`The limit was ${limit} km/h. Your speed was ${over} km/h over the limit.`,
 }
 
+export const freeCarPassText = {
+  fi:{title:'Toisen auton sivuutus läheltä',tip:'Hidasta ajoissa ja jätä autojen väliin enemmän tilaa.',section:'Vapaan ajon turvaväli'},
+  sv:{title:'Nära kollision med en annan bil',tip:'Sänk farten i god tid och lämna mer utrymme mellan bilarna.',section:'Säkerhetsavstånd i fri körning'},
+  en:{title:'Near miss with another car',tip:'Slow down earlier and leave more space between the cars.',section:'Free-driving clearance criterion'},
+}
+
 export const freeSignalText = {
   fi:{missing:'Kääntymisen suuntamerkki puuttui',late:'Suuntamerkki tuli liian myöhään',wrong:'Suuntamerkki osoitti väärään suuntaan',cancelled:'Suuntamerkki sammui kesken käännöksen',strength:'Näytit suuntamerkin ajoissa valitsemaasi kääntymissuuntaan.'},
   sv:{missing:'Blinkers saknades vid svängen',late:'Du blinkade för sent',wrong:'Du blinkade åt fel håll',cancelled:'Blinkersen slocknade mitt i svängen',strength:'Du blinkade i god tid åt det håll du svängde.'},

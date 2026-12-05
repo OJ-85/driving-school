@@ -66,7 +66,7 @@ it('preserves traffic in packed replays and rejects incompatible metadata',async
   expect((await playRecording(packReplay(busy))).state).toEqual(frames.at(-1))
   const quiet=newRecording(85,freeDriveId,'quiet')
   quiet.inputs=busy.inputs
-  expect(reconstruct(quiet)).toEqual(reconstruct({...quiet,version:26,trafficDensity:undefined}))
+  expect(reconstruct({...quiet,version:27})).toEqual(reconstruct({...quiet,version:26,trafficDensity:undefined}))
   expect(()=>startRecording({...busy,version:26})).toThrow()
   expect(()=>startRecording({...busy,trafficDensity:'unknown'})).toThrow()
   expect(()=>startRecording({...busy,entryKmh:30})).toThrow()
