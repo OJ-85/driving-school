@@ -62,6 +62,15 @@ async root => {
         review:{id:'kuva-koivula-signposted-koskela-620',prompt:'You are heading to Koskela.',
           en:'The arrow beside Koskela',sv:'Pilen vid Koskela',drive:'koivula-signposted-koskela'},
       },
+      'shared-streets':{
+        ids:[
+          ...['merkki','reuna','ylitys','vasen'].map(view => 'kuva-pihlajapiha-'+view),
+          ...['merkki','nopeus','edessa'].map(view => 'kuva-kauppakuja-'+view),
+          ...['rajoitus','seuranta','pollarit','vali'].map(view => 'kuva-pyorakuja-'+view),
+        ],
+        review:{id:'kuva-pyorakuja-pollarit',prompt:'Should you leave room for the cyclist',
+          en:'Give the cyclist room to choose their path.',sv:'Ge cyklisten utrymme att välja sin färdlinje.',drive:'koivula-bicycle-street'},
+      },
       weather:{
         ids:[
           ...['puhallus','liikkeella','odotus'].map(view => 'kuva-huuru-'+view),
