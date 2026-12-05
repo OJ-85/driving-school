@@ -16,7 +16,7 @@ import { inspectionPart, inspectionText } from '../content/inspection-language'
 import { inspectionReading } from '../sim/technical-inspection'
 import { ruralTour,ruralRoad } from '../sim/rural-tour'
 import { detour, signposted } from '../sim/signposted'
-import { freeTurnObservationText, freeCarPassText, freeSignalText, freeSpeedEvidence, freeText } from '../content/free-driving'
+import { freeCycleStrength, freeTurnObservationText, freeCarPassText, freeSignalText, freeSpeedEvidence, freeText } from '../content/free-driving'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
 import { ruralEntry } from '../sim/rural-entry'
@@ -130,6 +130,11 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       if (e.rule === 'carNearMiss') {
         const rule={...junctionRules.nearMiss,...freeCarPassText[language]}
         return rated(e.tick,withClearance(rule,e.closePass,language),suffix)
+      }
+      if (e.rule==='cycleYield' || e.rule==='cycleContact') {
+        const key=e.rule==='cycleYield' ? 'yield' : 'contact'
+        const rule=residentialRule('turn',key,cycleTurn.rules[key],language)
+        return {...rated(e.tick,{...rule,section:'liite 3.2, B7',lawCheckedOn:'2026-12-05'},suffix),practiceId:cycleTurn.scenarios.standard.id}
       }
       if (e.rule === 'walkerYield' || e.rule === 'walkerContact' || e.rule === 'walkerNearMiss') {
         const rule=e.rule === 'walkerYield' ? 'yield' : e.rule === 'walkerContact' ? 'contact' : 'nearMiss'
@@ -295,12 +300,13 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
     const anticipationSkills=[]
     if (s.stop?.demonstrated) anticipationSkills.push(language==='fi' ? junctions.stop.goals[anticipation] : junctionFeedback[language].stopStrength)
     if (s.turnObservation?.demonstrated) anticipationSkills.push(freeTurnObservationText[language].strength)
+    const othersStrength=s.walker?.yielded ? (language==='fi' ? crossings.scenarios.walking.goals[others] :
+      residentialStrengths[language][crossings.scenarios.walking.id]?.[others]) : s.turnSignals?.demonstrated ? freeSignalText[language].strength : undefined
+    const cycleStrength=s.cyclist?.yielded ? freeCycleStrength[language] : undefined
     return {
       ...(s.distance >= 90 && {[handling]:freeText[language].strength}),
       ...(anticipationSkills.length>0 && {[anticipation]:anticipationSkills.join(' ')}),
-      ...(s.turnSignals?.demonstrated && {[others]:freeSignalText[language].strength}),
-      ...(s.walker?.yielded && {[others]:language==='fi' ? crossings.scenarios.walking.goals[others] :
-        residentialStrengths[language][crossings.scenarios.walking.id]?.[others]}),
+      ...((othersStrength || cycleStrength) && {[others]:[othersStrength,cycleStrength].filter(Boolean).join(' ')}),
     }
   }
   const skills = skillGoals(s)

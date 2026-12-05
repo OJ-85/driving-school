@@ -1,4 +1,4 @@
-import { freeCrossing } from '../content/free-driving'
+import { freeCrossing, freeCycleCrossing } from '../content/free-driving'
 import {exitFrame,exitConfig} from '../sim/vehicle-exit'
 import { ruralTraffic } from '../sim/rural-tour'
 import { overtaking } from '../sim/overtaking'
@@ -81,6 +81,11 @@ export function debugTraffic(s: Session) {
         const intent=actors[actors.length-1]
         if (actor.brakingForStop) intent.action=actor.speed===0 ? 'Pysähtynyt pysäytysviivalle' : 'Jarruttaa STOP-merkille'
         else if (actor.brakingForTraffic) intent.action='Väistää muuta liikennettä'
+      }
+      if (s.cyclist) {
+        const {x,speed,braking}=s.cyclist, {z,endX}=freeCycleCrossing
+        add('Keskuskadun pyöräilijä',braking ? 'Jarruttaa oman auton vuoksi' : x===endX ? 'Ylitys päättynyt' : speed>0 ? 'Ajaa pyörätietä' : 'Odottaa',
+          {x,z},[{x:Math.min(endX,x+2*speed),z}],braking || speed===0)
       }
       if (s.walker) walker('Keskuskadun jalankulkija',x=>({x,z:freeCrossing.z}),s.walker.x,s.walker.speed,s.walker.blocked,s.walker.started,freeCrossing.endX)
       break

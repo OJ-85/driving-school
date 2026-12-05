@@ -41,7 +41,7 @@ export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene) {
   }
   return {
     hide,
-    draw(state: DriveFrame, exact: boolean, head?: HeadPose, grade = 0, language: LessonLanguage = 'fi') {
+    draw(state: DriveFrame, exact: boolean, head?: HeadPose, grade = 0, language: LessonLanguage = 'fi', elevation = 0) {
       const labels = cockpitGaze[language]
       if (layer.lang !== language) {
         layer.lang = gazeReadout.lang = language
@@ -85,7 +85,7 @@ export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene) {
         for (const { mount, camera, target } of mirrors) {
           const point = bodyPoint(state, mount.x, mount.z)
           const direction = mount.yaw - state.heading
-          camera.position.set(point.x, mount.y - grade * point.z, point.z)
+          camera.position.set(point.x, mount.y + elevation - grade * point.z, point.z)
           camera.lookAt(point.x + Math.sin(direction), camera.position.y - 0.06 - grade * Math.cos(direction), point.z + Math.cos(direction))
           renderer.setRenderTarget(target)
           renderer.render(scene, camera)

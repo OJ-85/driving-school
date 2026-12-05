@@ -5,6 +5,16 @@ import { shortestPath } from './shortest-path'
 export const freeDriveId = 'koivula-free-drive-v1'
 export const freeCrossing = {z:-45,halfWidth:5,startX:6.5,endX:-6.5}
 export const freeCrossingPaint = crossingPaint(-freeCrossing.halfWidth,freeCrossing.halfWidth,freeCrossing.z,3)
+const cycleCrossingZ=-69
+export const freeCycleCrossing={
+  z:cycleCrossingZ,halfRoad:5,halfPath:1.75,ramp:1.2,height:0.14,startX:-16,endX:20,
+  signs:[{x:5.7,z:cycleCrossingZ+2,direction:1},{x:-5.7,z:cycleCrossingZ-2,direction:-1}],
+  marks:[-1,1].flatMap(side=>Array.from({length:10},(_,i)=>({x:-4.5+i,z:cycleCrossingZ+side*1.5,width:0.5,length:0.5}))),
+}
+export function cycleTableHeight(z:number) {
+  const {halfPath,ramp,height}=freeCycleCrossing
+  return height*Math.max(0,Math.min(1,1-(Math.abs(z-cycleCrossingZ)-halfPath)/ramp))
+}
 export const freeDestinations = ['none','library','park','market'] as const
 export type FreeDestination = typeof freeDestinations[number]
 const rows = [
@@ -61,6 +71,12 @@ export const freeSpeedEvidence = {
   fi:(limit:number,over:string)=>`Rajoitus oli ${limit} km/h. Ylitys oli ${over} km/h.`,
   sv:(limit:number,over:string)=>`Gränsen var ${limit} km/h. Du körde ${over} km/h över gränsen.`,
   en:(limit:number,over:string)=>`The limit was ${limit} km/h. Your speed was ${over} km/h over the limit.`,
+}
+
+export const freeCycleStrength={
+  fi:'Annoit pyöräilijän ylittää Keskuskadun esteettä.',
+  sv:'Du lät cyklisten korsa Keskuskatu utan hinder.',
+  en:'You gave the cyclist room to cross Keskuskatu.',
 }
 
 export const freeTurnObservationText = {

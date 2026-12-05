@@ -141,7 +141,8 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   }
   if (final.world === 'free-drive') {
     const copy = freeText[language]
-    const impact = final.events.some(e=>e.rule==='walkerContact') ? residentialRule('crossing','contact',crossings.rules.contact,language).title : copy.contact
+    const impact = final.events.some(e=>e.rule==='cycleContact') ? residentialRule('turn','contact',cycleTurn.rules.contact,language).title :
+      final.events.some(e=>e.rule==='walkerContact') ? residentialRule('crossing','contact',crossings.rules.contact,language).title : copy.contact
     el('feedback-title').textContent = final.outcome === 'collision' ? impact : final.outcome === 'off-route' ? copy.edge : copy.ended
     el('feedback-body').textContent = copy.distance+' · '+Math.round(final.distance)+' m'
     el('feedback-tip').textContent = freeCue(final,language)
