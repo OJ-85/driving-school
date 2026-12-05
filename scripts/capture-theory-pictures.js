@@ -299,14 +299,14 @@ async root => {
                 hold('Digit2',tick>=75 && tick<95)
                 hold('Digit3',tick>=105 && tick<125)
               } else if(id==='course-start-stop' || id==='course-steering'){
-                const stop=/Ruudun keskelle [01] m/.test(cue)
+                const stop=/Ruudun keskelle [01] m|\b[01] m (?:till rutans mitt|to the centre of the bay)/.test(cue)
                 hold('ArrowDown',tick<15 || stop)
                 hold('Digit8',tick===8)
                 hold('ArrowUp',tick>=15 && !stop && speed<9)
                 hold('KeyA',cue.includes('(A)'))
                 hold('KeyD',cue.includes('(D)'))
               } else if(id==='course-reverse'){
-                const park=cue.includes('siniseen ruutuun ja valitse')
+                const park=/siniseen ruutuun ja valitse|blå rutan och välj P|blue bay and hold the brake/.test(cue)
                 hold('Digit2',tick>=4 && tick<22 || tick>=560 && tick<590)
                 hold('KeyE',tick>=27 && tick<47 || tick>=390 && tick<415)
                 hold('ArrowDown',tick>=50 && tick<70 || park)
