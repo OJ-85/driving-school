@@ -280,6 +280,8 @@ describe('mixed theory practice',() => {
     {group:'side observations',pictures:sideObservationPictures,count:12},
     {group:'rural junctions',pictures:ruralJunctionPictures,count:8},
     {group:'motorway',pictures:motorwayPictures,count:23},
+    {group:'signposted routes',pictures:theoryBank.filter(q => q.kind === 'picture').filter(q =>
+      q.scene.scenarioId.startsWith('koivula-signposted-')),count:11},
     {group:'weather and seasonal surfaces',pictures:theoryBank.filter(q => q.kind === 'picture').filter(q =>
       !q.id.startsWith('kuva-ylhaalta-') && ['koivula-pedestrian-slush','koivula-pedestrian-leaves','soratie-kelirikko',
         'koivula-rain-yield','koivula-pedestrian-cold-start','koivula-pedestrian-fog','koivula-pedestrian-low-sun'].includes(q.scene.scenarioId)),count:27},
