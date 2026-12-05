@@ -1,8 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { assess } from '../src/learning/assessment'
-import { prepareCollisions } from '../src/sim/collisions'
+import { leftTurnDraft } from '../src/content/authored-turns'
+import { packReplay } from '../src/learning/history'
+import { playRecording } from '../src/sim/headless'
+import { assess, eventsFor } from '../src/learning/assessment'
+import { collisionEngine, prepareCollisions } from '../src/sim/collisions'
 import { leftTurn, startLeftTurn, stepLeftTurn, type LeftTurnState } from '../src/sim/left-turn'
-import { newRecording, reconstruct } from '../src/sim/replay'
+import { authoredRecording, newRecording, reconstruct, startRecording, type Recording } from '../src/sim/replay'
 import { HZ, neutral, type Input } from '../src/sim/vehicle'
 import { protectedTurnLights } from '../src/sim/traffic-lights'
 import { junctionNetwork } from '../src/content/road-scenarios'
@@ -10,11 +13,11 @@ import { turnCue } from '../src/view/exercises'
 
 beforeAll(prepareCollisions)
 
-function drive(waitTicks: number, prepare = true, version: 1 | 2 | 3 | 4 | 7 = 7, variant: keyof typeof leftTurn.scenarios = 'standard') {
-  const record = newRecording(85, leftTurn.scenarios[variant].id)
-  expect(record.version).toBe(7)
+function drive(waitTicks: number, prepare = true, version: Recording['version'] = 36,
+  variant: keyof typeof leftTurn.scenarios = 'standard', edited?: Recording) {
+  const record = edited ?? newRecording(85, leftTurn.scenarios[variant].id)
   record.version = version
-  let s = startLeftTurn(record.seed, leftTurn.scenarios[variant])
+  let s = startRecording(record) as LeftTurnState
   let cross: LeftTurnState | undefined
   while (s.outcome === 'driving') {
     const cue = turnCue(s)
@@ -31,6 +34,52 @@ function drive(waitTicks: number, prepare = true, version: 1 | 2 | 3 | 4 | 7 = 7
 }
 
 describe('left turn across oncoming traffic', () => {
+  it.each([
+    ['standard',false,22,0,250,22], ['standard',false,234,1,559,39], ['protected',false,14,0,222,7],
+    ['standard',true,88,1,414,44], ['protected',true,24,0,259,14],
+  ] as const)('measures a pass in %s (edited %s) after %i ticks', async (variant,edited,delay,actor,tick,cm) => {
+    const source = edited ? authoredRecording({...leftTurnDraft(variant),firstDistanceM:32,oncomingGapM:25})
+      : newRecording(85,leftTurn.scenarios[variant].id)
+    expect(source.version).toBe(edited ? 37 : 36)
+    const {s,record} = drive(delay,true,source.version,variant,source)
+    expect(s.outcome).toBe('finished')
+    const passes = s.events.filter(event => event.closePass)
+    expect(passes).toHaveLength(1)
+    expect(passes[0]).toMatchObject({tick,actor,rule:'nearMiss'})
+    const packed = packReplay(record)
+    const frame = (await playRecording(packed,tick)).state as LeftTurnState
+    const shapes = collisionEngine()
+    const gap = shapes.car.contactShape({x:frame.x,y:frame.z},frame.heading,shapes.car,
+      {x:leftTurn.map.laneX,y:frame.traffic[actor].z},Math.PI,1)!.distance
+    expect(passes[0].closePass!.gap).toBeCloseTo(gap,5)
+    expect(Math.round(gap*100)).toBe(cm)
+    expect(passes[0].closePass!.speedKmh).toBeCloseTo(frame.speed*3.6)
+    for (const [language,suffix] of [['fi',(actor+1)+'. auto'],['sv','bil '+(actor+1)],['en','car '+(actor+1)]] as const) {
+      const row = eventsFor(s,language).find(event => event.tick===tick && event.severity==='vaaratilanne')
+      expect(row?.title).toContain(suffix)
+      expect(row?.tip).toContain(cm+' cm')
+      expect(row?.tip).toContain(Math.round(frame.speed*3.6)+' km/h')
+      expect(row?.practiceId).toBe(record.scenarioId)
+    }
+    expect((await playRecording(packed)).state).toEqual(s)
+    const old = reconstruct({...record,version:edited ? 18 : 7}).at(-1) as LeftTurnState
+    expect(old.events).toEqual(s.events.filter(event => !event.closePass))
+    expect(old.traffic).toEqual(s.traffic)
+    expect(old.x).toBe(s.x)
+  })
+  it.each([[0,0],[240,1]])('records contact without a near miss after %i ticks', (delay,actor) => {
+    const {s} = drive(delay)
+    expect(s.outcome).toBe('collision')
+    expect(s.events.find(event=>event.rule==='contact')?.actor).toBe(actor)
+    expect(s.events.some(event=>event.closePass)).toBe(false)
+  })
+  it('rejects mismatched left-turn recording headers', () => {
+    const original = newRecording(85,leftTurn.scenarios.standard.id)
+    const edited = authoredRecording(leftTurnDraft('protected'))
+    for (const invalid of [{...original,version:37},{...edited,version:36},{...edited,authored:undefined},
+      {...original,trafficDensity:'busy'},{...original,scenarioId:'koivula-cycle-turn'},{...edited,scenarioId:original.scenarioId}])
+      expect(()=>startRecording(invalid)).toThrow()
+  })
   it('protects the left arrow from both oncoming and cross traffic throughout its cycle', () => {
     for (let second=0; second<42; second++) {
       const lights = protectedTurnLights(second*HZ,0)

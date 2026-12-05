@@ -23,6 +23,8 @@ async root => {
       ['koivula-cycle-turn', 9, 221, 'Osuma pyöräilijään'],
       ['koivula-scooter-turn', 0, 161, 'Sähköpotkulautailija joutui jarruttamaan'],
       ['koivula-scooter-turn', 15, 215, 'Osuma sähköpotkulautailijaan'],
+      ['koivula-left-turn', 22, 250, 'Vastaantulevan auton sivuutus läheltä · 1. auto'],
+      ['koivula-left-turn', 234, 559, 'Vastaantulevan auton sivuutus läheltä · 2. auto'],
       ['koivula-left-turn', 0, 198, 'Osuma vastaantulevaan autoon · 1. auto'],
       ['koivula-left-turn', 240, 560, 'Osuma vastaantulevaan autoon · 2. auto'],
       ['koivula-cycle-turn', 330, 573, 'Käännös poistui ajoreitiltä', 544],
@@ -52,7 +54,7 @@ async root => {
       await event.evaluate(button => button.click())
       const timeline = page.locator('#timeline')
       const end = Number(await timeline.getAttribute('max'))
-      const closePass=title.endsWith('sivuutus läheltä')
+      const closePass=title.includes('sivuutus läheltä')
       if (closePass) {
         const detail=await event.locator('..').locator('p').innerText()
         if (!/Väli oli .* cm ja ajonopeus .* km\/h/.test(detail)) throw Error('Missing clearance: '+detail)
