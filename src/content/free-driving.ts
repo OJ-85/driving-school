@@ -24,6 +24,24 @@ const streets = importRoadNetwork({
 const crossings = [...streets.nodes.values()].map(({x,z}) => ({x,z,width:10,length:10,heading:0}))
 export const freeRoad = {...streets,crossings,surfaces:[...streets.surfaces,...crossings],signs:[{x:6.5,z:55,limit:30}]}
 export const freeLanes = [...freeRoad.outgoing.values()].flatMap(outgoing => [...outgoing.values()])
+// Distances run from the junction centre along each directed lane.
+const torikatuSigns = freeLanes.map(lane => {
+  if (lane.street.name !== 'Torikatu') return []
+  const verge = lane.street.width / 2 + 0.8
+  return [{at:16,limit:40},{at:lane.length-16,limit:30}].map(sign => ({
+    ...sign, x:lane.from.x+lane.dx*sign.at-lane.dz*verge, z:lane.from.z+lane.dz*sign.at+lane.dx*verge,
+    yaw:Math.atan2(-lane.dx,-lane.dz),
+  }))
+})
+export const freeLimitSigns = torikatuSigns.flat()
+export function freeLimitAt(laneIndex:number, front:{x:number,z:number}) {
+  const lane=freeLanes[laneIndex]
+  const at=(front.x-lane.from.x)*lane.dx+(front.z-lane.from.z)*lane.dz
+  let limit=lane.street.limit
+  for (const sign of torikatuSigns[laneIndex]) if (at>=sign.at) limit=sign.limit
+  return limit
+}
+
 const edges = freeLanes.map(lane => ({from:lane.from.id,to:lane.to.id,length:lane.length,lane}))
 // Approach the next intersection in the direction of travel. An alternate turn there can start a new route.
 const nextTurns = freeLanes.map(lane => freeDestinations.map(destination => {
@@ -33,6 +51,12 @@ const nextTurns = freeLanes.map(lane => freeDestinations.map(destination => {
 }))
 export function freeTurn(lane:number,destination:number) {
   return nextTurns[lane][destination]
+}
+
+export const freeSpeedEvidence = {
+  fi:(limit:number,over:string)=>`Rajoitus oli ${limit} km/h. Ylitys oli ${over} km/h.`,
+  sv:(limit:number,over:string)=>`Gränsen var ${limit} km/h. Du körde ${over} km/h över gränsen.`,
+  en:(limit:number,over:string)=>`The limit was ${limit} km/h. Your speed was ${over} km/h over the limit.`,
 }
 
 export const freeSignalText = {

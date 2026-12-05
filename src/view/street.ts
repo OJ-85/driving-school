@@ -1,4 +1,4 @@
-import { freeRoad, freeCrossing, freeCrossingPaint } from '../content/free-driving'
+import { freeRoad, freeLimitSigns, freeCrossing, freeCrossingPaint } from '../content/free-driving'
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import type { HeadPose } from '../sim/observation'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -1307,6 +1307,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const overtakingScenes = new Map<string,T.Group>()
   let tourGround:ReturnType<typeof ruralTourGround> | undefined
   let freeGround:T.Group | undefined
+  let freeSpeedSigns:T.Group | undefined
   let freeCrosswalk:T.Group | undefined
   const signedGrounds=new Map<ReturnType<typeof signedRoadFor>,T.Group>()
   let motorwayScene: ReturnType<typeof motorwayGround> | undefined
@@ -1670,6 +1671,12 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         walkStride(state.walker.blocked || state.walker.x===freeCrossing.endX ? 0 : Math.sin((freeCrossing.startX-state.walker.x)*5.8))
       }
       if (freeCrosswalk) freeCrosswalk.visible=!!state.walker
+      if (state.speedLimit!==undefined && !freeSpeedSigns) {
+        freeSpeedSigns=new T.Group()
+        drawSpeedSigns(freeSpeedSigns,freeLimitSigns)
+        freeGround.add(freeSpeedSigns)
+      }
+      if (freeSpeedSigns) freeSpeedSigns.visible=state.speedLimit!==undefined
       if (state.neighbour) showCar(0,state.neighbour.x,state.neighbour.z,-state.neighbour.heading)
     } else if (state.world === 'signposted') {
       const road=signedRoadFor(state)

@@ -1188,7 +1188,10 @@ function streetAtCar(frame: Session, language: LessonLanguage) {
     case 'school': return schoolRoad.lanes[schoolRoad.sectionAt(frame.z - 2.2)].street
     case 'departure': return departureRoad.lane.street
     case 'rural-tour': return ruralRoad(frame).sections[ruralRoad(frame).sectionAt(frame.distance+2.2)]
-    case 'free-drive': return freeLanes[frame.lane].street
+    case 'free-drive': {
+      const street=freeLanes[frame.lane].street
+      return {name:street.name,limit:frame.speedLimit ?? street.limit}
+    }
     case 'signposted': return currentSignedStreet(frame)
     case 'overtaking': return overtakingRoads.get(frame.scenarioId)!.lane.street
     case 'motorway': return {name:frame.phase === 'exit' ? koivulaRampLabel[language] : motorway.map.street,limit:motorwayLimit(frame)}
