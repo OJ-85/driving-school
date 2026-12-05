@@ -1,6 +1,6 @@
 # Ajovuoro
 
-Valitse **Vapaa ajo**, kun haluat tutustua Koivulan kuuteen asuinkatuun. Voit ajaa omaa reittiä tai valita navigaattorista kirjaston, puiston tai torin. Jos käännyt toiselle kadulle, saat uudet ajo-ohjeet. Perillä voit jatkaa ajamista. Valitse **Päätä ajo** nähdäksesi ajomatkan ja tapahtumat. Ajohistoriasta voit palata tapahtuman ajohetkeen.
+Valitse **Vapaa ajo**, kun haluat tutustua Koivulan kuuteen asuinkatuun. Voit ajaa omaa reittiä tai valita navigaattorista kirjaston, puiston tai torin. Navigaattori kertoo suomeksi seuraavan käännöksen ja kadun nimen sekä ilmoittaa saapumisesta. Jos valitset toisen kadun, kuulet päivitetyn ohjeen. Tekstiohjeet näkyvät valitsemallasi kielellä myös silloin, kun mykistät puhutut reittiohjeet ääniasetuksissa. Perillä voit jatkaa ajamista. Valitse **Päätä ajo** nähdäksesi ajomatkan ja tapahtumat. Ajohistoriasta voit palata tapahtuman ajohetkeen.
 
 Harjoituksessa **Vaihtaminen ajossa** ajat pitkän suoran vaihteilla 1, 2 ja 3. Valitse vaihde kytkin pohjassa näppäimillä 8, 9 ja 0 tai kojelaudan painikkeilla. Kierroslukumittari ja moottorin ääni kertovat välityksen muutoksesta. Hidasta ja kytke uudelleen kakkonen ennen pysähtymistä keltaiseen ruutuun. Uusinnan tapahtumista voit verrata vaihteen valintaa ja kytkimen nostoa ajossa.
 

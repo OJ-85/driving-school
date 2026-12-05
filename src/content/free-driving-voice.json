@@ -1,0 +1,21 @@
+{
+  "ahead": "Jatka seuraavasta risteyksestä suoraan.",
+  "left-Kirjastokatu": "Käänny seuraavasta risteyksestä vasemmalle Kirjastokadulle.",
+  "right-Kirjastokatu": "Käänny seuraavasta risteyksestä oikealle Kirjastokadulle.",
+  "left-Torikatu": "Käänny seuraavasta risteyksestä vasemmalle Torikadulle.",
+  "right-Torikatu": "Käänny seuraavasta risteyksestä oikealle Torikadulle.",
+  "left-Eteläkatu": "Käänny seuraavasta risteyksestä vasemmalle Eteläkadulle.",
+  "right-Eteläkatu": "Käänny seuraavasta risteyksestä oikealle Eteläkadulle.",
+  "left-Koivukatu": "Käänny seuraavasta risteyksestä vasemmalle Koivukadulle.",
+  "right-Koivukatu": "Käänny seuraavasta risteyksestä oikealle Koivukadulle.",
+  "left-Keskuskatu": "Käänny seuraavasta risteyksestä vasemmalle Keskuskadulle.",
+  "right-Keskuskatu": "Käänny seuraavasta risteyksestä oikealle Keskuskadulle.",
+  "left-Puistokatu": "Käänny seuraavasta risteyksestä vasemmalle Puistokadulle.",
+  "right-Puistokatu": "Käänny seuraavasta risteyksestä oikealle Puistokadulle.",
+  "approach-library": "Jatka suoraan kirjastolle.",
+  "approach-park": "Jatka suoraan puistoon.",
+  "approach-market": "Jatka suoraan torille.",
+  "arrived-library": "Olet saapunut kirjastolle.",
+  "arrived-park": "Olet saapunut puistoon.",
+  "arrived-market": "Olet saapunut torille."
+}
