@@ -58,7 +58,10 @@ function passingTraffic(state: Session) {
       vehicle(car.x, car.z, state.trafficSpeed)
       break
     }
-    case 'free-drive': if (state.neighbour) vehicle(state.neighbour.x,state.neighbour.z,state.neighbour.speed); break
+    case 'free-drive':
+      if (state.neighbour) vehicle(state.neighbour.x,state.neighbour.z,state.neighbour.speed)
+      state.districtTraffic?.cars.forEach(a=>vehicle(a.x,a.z,a.speed))
+      break
     case 'rural-tour': ruralTraffic(state, 60).forEach(a => vehicle(a.x, a.z, a.speed)); break
     case 'exam-road': visibleOncoming(state).forEach(a => vehicle(a.x, a.z, a.speed)); break
     case 'overtaking':

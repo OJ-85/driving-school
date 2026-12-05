@@ -1,10 +1,11 @@
 import { freeDestinations, freeDriveId, freeLanes, freeLimitAt, freeRoad, freeStops, freeText, freeTurn } from '../content/free-driving'
+import type { TrafficDensity } from './junction-flow'
 import freeVoice from '../content/free-driving-voice.json'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { gazeTarget } from './observation'
 import { bodyPoint, HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
-import { advanceNeighbourCar, startNeighbourCar, type NeighbourCar } from './free-traffic'
+import { advanceNeighbourCar, nearbyTraffic, startNeighbourCar, type DistrictTraffic, type NeighbourCar } from './free-traffic'
 import { rapierContact, type ClosePass } from './collisions'
 import { advanceFreeWalker, startFreeWalker, type FreeWalker } from './free-crossing'
 import { assessTurnSignal, type SignalFault, type TurnSignals } from './free-turn-signal'
@@ -17,6 +18,7 @@ export interface FreeDriveState extends Vehicle, DriveFrame, Indicators {
   world:'free-drive'
   scenarioId:string
   neighbour?:NeighbourCar
+  districtTraffic?:DistrictTraffic
   walker?:FreeWalker
   turnSignals?:TurnSignals
   destination:number
@@ -29,14 +31,14 @@ export interface FreeDriveState extends Vehicle, DriveFrame, Indicators {
   wrongLane:number
   events:readonly FreeDriveEvent[]
 }
-export function startFreeDrive(destination:number,seed=85,version:21|22|23|24|25|26=26):FreeDriveState {
+export function startFreeDrive(destination:number,seed=85,version:21|22|23|24|25|26|27=27,density:TrafficDensity='quiet'):FreeDriveState {
   if (!Number.isInteger(destination) || destination < 0 || destination >= freeDestinations.length) throw Error('Unknown free driving destination')
   const lane = freeLanes.findIndex(lane => lane.from.id === 'south' && lane.to.id === 'square')
   return {world:'free-drive',scenarioId:freeDriveId,destination,lane,arrived:false,x:2.5,z:68,heading:0,gear:'D',
     speed:0,pedal:0,brake:0,steering:0,signal:'off',cancellationArmed:false,gaze:'forward',distance:0,events:[],
     speeding:0,wrongLane:0,tick:0,eventTick:null,outcome:'driving',...(version>=22 && {neighbour:startNeighbourCar(seed)}),
     ...(version>=23 && {turnSignals:{since:0,demonstrated:false}}),...(version>=24 && {walker:startFreeWalker(seed)}),
-    ...(version>=25 && {speedLimit:freeLanes[lane].street.limit}),...(version===26 && {stop:{stopped:false,demonstrated:false}})}
+    ...(version>=25 && {speedLimit:freeLanes[lane].street.limit}),...(version===27 && density==='busy' && {districtTraffic:{seed,cars:[]}}),...(version>=26 && {stop:{stopped:false,demonstrated:false}})}
 }
 
 function occupiedLane(car:Vehicle, previous:number) {
@@ -79,10 +81,14 @@ export function stepFreeDrive(prev:FreeDriveState,input:Input):FreeDriveState {
   const approach=freeLanes[prev.lane]
   const stop=prev.stop && checkFreeStop(prev.stop,prev,car,approach,lane!==prev.lane)
   if (stop?.missed) events=[...events,{tick,rule:'stop',street:approach.street.name}]
-  const neighbour = prev.neighbour && advanceNeighbourCar(prev.neighbour,car,current,!!prev.stop)
+  let neighbour=prev.neighbour, districtTraffic=prev.districtTraffic
   if (neighbour) {
-    if (neighbour.forced && !prev.neighbour?.forced) report(prev.stop && freeStops.has(current) ? 'stopYield' : 'yield')
-    if (Math.hypot(car.x-neighbour.x,car.z-neighbour.z)<5 && rapierContact(car,neighbour.x,neighbour.z,'car',neighbour.heading)) {
+    const traffic=districtTraffic ? nearbyTraffic(districtTraffic,car,neighbour) : [neighbour]
+    const next=traffic.map(actor=>advanceNeighbourCar(actor,car,current,!!prev.stop,traffic))
+    neighbour=next[0]
+    if (districtTraffic) districtTraffic={...districtTraffic,cars:next.slice(1)}
+    if (next.some((actor,i)=>actor.forced && !traffic[i].forced)) report(prev.stop && freeStops.has(current) ? 'stopYield' : 'yield')
+    if (next.some(actor=>Math.hypot(car.x-actor.x,car.z-actor.z)<5 && rapierContact(car,actor.x,actor.z,'car',actor.heading))) {
       report('contact')
       outcome='collision'
     }
@@ -106,7 +112,7 @@ export function stepFreeDrive(prev:FreeDriveState,input:Input):FreeDriveState {
   const target = freeDestinations[prev.destination]
   const node = target && freeRoad.nodes.get(target)
   const arrived = prev.arrived || !!node && Math.hypot(car.x-node.x,car.z-node.z)<9
-  return {...prev,...car,...lights,...(stop && {stop:stop.state}),...(prev.speedLimit!==undefined && {speedLimit}),...(turn && {turnSignals:turn.tracker}),...(crossing && {walker:crossing.walker}),...(neighbour && {neighbour}),lane,arrived,tick,events,speeding,wrongLane,outcome,
+  return {...prev,...car,...lights,...(stop && {stop:stop.state}),...(prev.speedLimit!==undefined && {speedLimit}),...(turn && {turnSignals:turn.tracker}),...(crossing && {walker:crossing.walker}),...(neighbour && {neighbour}),...(districtTraffic && {districtTraffic}),lane,arrived,tick,events,speeding,wrongLane,outcome,
     distance:prev.distance+Math.hypot(car.x-prev.x,car.z-prev.z),eventTick:events[0]?.tick??null,gaze:gazeTarget(input)}
 }
 export function freeNavigation(state:FreeDriveState) {

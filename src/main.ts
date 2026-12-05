@@ -154,6 +154,7 @@ const picker = createScenarioPicker(exercise, () => {
   resetDrive()
   show('ready')
 })
+const freeDensity = el('free-traffic-density') as HTMLSelectElement
 const freeDestination = el('free-destination') as HTMLSelectElement
 let freeDriving = false
 let finishFreeDrive = false
@@ -257,6 +258,8 @@ function updateMenuLanguage() {
   el('free-mode').textContent = free.mode
   el('free-route').lang = el('free-finish').lang = language
   el('free-route').querySelector('label')!.textContent = free.destination
+  freeDensity.labels![0].textContent = pickerText[language].density
+  for (const option of Array.from(freeDensity.options)) if (isTrafficDensity(option.value)) option.textContent = pickerText[language].traffic[option.value]
   Array.from(freeDestination.options).forEach((option,i) => { option.textContent = free.places[i] })
   el('free-finish').textContent = free.finish
   el('exam-mode').lang = language
@@ -718,7 +721,7 @@ function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
 }
 
 function selectedRecording() {
-  if (freeDriving) return {...newRecording(undefined,freeDriveId),freeDestination:freeDestinations[freeDestination.selectedIndex]}
+  if (freeDriving) return {...newRecording(undefined,freeDriveId,freeDensity.value==='busy' ? 'busy' : undefined),freeDestination:freeDestinations[freeDestination.selectedIndex]}
   if (editorPreview) return authoredRecording(editorPreview)
   if (daily) return dailyRecording(daily)
   const id = exam ? examStagesFor(examKind,examSeed)[exam.length].id : path.taskId ?? exercise.value
@@ -794,6 +797,7 @@ el('free-mode').addEventListener('click',() => {
   path.openStandalone(freeDriveId)
   freeDestination.focus()
 })
+freeDensity.addEventListener('change',() => { resetDrive(); show('ready') })
 freeDestination.addEventListener('change',() => { resetDrive(); show('ready') })
 el('free-finish').addEventListener('click',() => { if (freeDriving && mode === 'drive') finishFreeDrive=true })
 el('exam-mode').addEventListener('click', () => {path.openStandalone();beginExam()})
@@ -853,7 +857,10 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
       assistAbs.checked = source.assists.abs
       assistEsc.checked = source.assists.esc
     }
-    if (source.freeDestination) freeDestination.selectedIndex = freeDestinations.indexOf(source.freeDestination)
+    if (source.freeDestination) {
+      freeDestination.selectedIndex = freeDestinations.indexOf(source.freeDestination)
+      freeDensity.value = source.trafficDensity ?? 'quiet'
+    }
     path.openStandalone(source.scenarioId)
   }
   developerView?.reset()
