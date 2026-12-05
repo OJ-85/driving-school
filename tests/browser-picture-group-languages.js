@@ -3,23 +3,38 @@ async root => {
   const ctx = await root.context().browser().newContext({viewport:{width:390,height:844},serviceWorkers:'block'})
   try {
     const page = await ctx.newPage(), field = id => page.locator('#'+id)
-    const rural = await root.evaluate(() => new URL(location.href).searchParams.get('pictureBatch') === 'rural-junctions')
-    const review = rural ? {
-      id:'kuva-harjuntie-pieni-vali', prompt:'Should the driver have let the reddish-brown car',
-      en:'The reddish-brown car has to brake', sv:'Den rödbruna bilen måste bromsa', drive:'koivula-rural-left',
-    } : {
-      id:'kuva-ovi-rinnalla', prompt:'Does the cyclist still need',
-      en:'Let the whole bicycle pass.', sv:'Låt hela cykeln passera.', drive:'course-safe-exit',
+    const batch = await root.evaluate(() => new URL(location.href).searchParams.get('pictureBatch')) ?? 'side-observations'
+    const groups = {
+      'side-observations':{
+        ids:[
+          'kuva-tasku-peili','kuva-tasku-katve','kuva-tasku-sulkeutuva','kuva-ovi-varmistus',
+          'kuva-ovi-peili','kuva-ovi-rinnalla','kuva-ovi-ohittanut','kuva-kiihdytyskaista-sivuikkuna',
+          'kuva-kiihdytyskaista-jaljessa','kuva-kesaliittyma-peili','kuva-kesaliittyma-katve','kuva-kesaliittyma-ajolinja',
+        ],
+        review:{id:'kuva-ovi-rinnalla',prompt:'Does the cyclist still need',en:'Let the whole bicycle pass.',
+          sv:'Låt hela cykeln passera.',drive:'course-safe-exit'},
+      },
+      'rural-junctions':{
+        ids:[
+          'kuva-harjuntie-vasemmalta','kuva-harjuntie-sivutien-suu','kuva-harjuntie-oma-kaista',
+          'kuva-harjuntie-ensimmainen','kuva-harjuntie-oikealta','kuva-harjuntie-pieni-vali',
+          'kuva-koivula-rural-right-75','kuva-koivula-rural-left-80',
+        ],
+        review:{id:'kuva-harjuntie-pieni-vali',prompt:'Should the driver have let the reddish-brown car',
+          en:'The reddish-brown car has to brake',sv:'Den rödbruna bilen måste bromsa',drive:'koivula-rural-left'},
+      },
+      lanes:{
+        ids:[
+          ...[38,164,630,852,958,1420,1730].map(tick => 'kuva-koivula-roadworks-controller-'+tick),
+          ...[228,625,1098].map(tick => 'kuva-koivula-detour-koskela-'+tick),
+          ...[258,386,688].map(tick => 'kuva-koivula-bus-lane-'+tick),
+          ...[34,210,387].map(tick => 'kuva-koivula-zipper-'+tick),
+        ],
+        review:{id:'kuva-koivula-roadworks-controller-852',prompt:'Must you keep waiting',
+          en:'Wait for permission to proceed',sv:'Vänta på klartecken',drive:'koivula-roadworks-controller'},
+      },
     }
-    const ids = rural ? [
-      'kuva-harjuntie-vasemmalta','kuva-harjuntie-sivutien-suu','kuva-harjuntie-oma-kaista',
-      'kuva-harjuntie-ensimmainen','kuva-harjuntie-oikealta','kuva-harjuntie-pieni-vali',
-      'kuva-koivula-rural-right-75','kuva-koivula-rural-left-80',
-    ] : [
-      'kuva-tasku-peili','kuva-tasku-katve','kuva-tasku-sulkeutuva','kuva-ovi-varmistus',
-      'kuva-ovi-peili','kuva-ovi-rinnalla','kuva-ovi-ohittanut','kuva-kiihdytyskaista-sivuikkuna',
-      'kuva-kiihdytyskaista-jaljessa','kuva-kesaliittyma-peili','kuva-kesaliittyma-katve','kuva-kesaliittyma-ajolinja',
-    ]
+    const {ids,review} = groups[batch]
     const language = async locale => {
       await field('open-settings').click()
       await field('settings-language').selectOption(locale)
