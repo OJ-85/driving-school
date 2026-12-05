@@ -76,6 +76,7 @@ import { createWheelSettings } from './view/wheel-settings'
 import { createSettings } from './view/settings'
 import { localSettingsText } from './content/local-settings-text'
 import { setupDataControls } from './view/data-controls'
+import { setupPracticeStatistics } from './view/practice-statistics'
 import { setupLessonSync } from './view/lesson-sync'
 import { createInstructor } from './view/instructor'
 import { createMediaSettings } from './view/media-settings'
@@ -190,6 +191,7 @@ const path = createLessonPath(exerciseChoices, (id, planLesson, inspectionSeed) 
 const renderSignLanguage = createSignLibrary(path.preferredLanguage)
 const renderOfflineSettings = createOfflineSettings(path.preferredLanguage)
 const renderDataControls = setupDataControls(path.preferredLanguage)
+const practiceStatistics = import.meta.env.VITE_PRACTICE_STATS === '1' ? setupPracticeStatistics(path.preferredLanguage) : undefined
 const renderLessonSync = import.meta.env.VITE_LESSON_SYNC === '1' && window.isSecureContext
   ? setupLessonSync(path.preferredLanguage, (lessons, completedClips) => {
     path.acceptSyncedTasks(lessons)
@@ -240,6 +242,7 @@ function updateMenuLanguage() {
   renderSignLanguage()
   renderOfflineSettings()
   renderDataControls()
+  practiceStatistics?.render()
   renderLessonSync?.()
   el('exam-mode').lang = language
   el('exam-mode').textContent = issueReportText[language].exam
@@ -298,6 +301,7 @@ signImages.onLoad = () => {
   dirty = true
 }
 let recording = newRecording()
+let practiceCheckpoint = -1
 let developerView: ReturnType<typeof import('./view/developer-view').createDeveloperView> | undefined
 export async function enableDeveloperView() {
   const { createDeveloperView } = await import('./view/developer-view')
@@ -689,6 +693,7 @@ function selectedRecording() {
   return newRecording(seed, id, density, entryKmh, assists)
 }
 function resetDrive() {
+  practiceCheckpoint = -1
   recording = selectedRecording()
   state = startRecording(recording)
   developerView?.reset()
@@ -800,6 +805,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
   const retry = retryBeforeEvent(source,tick,developerView?.capture)
   recording = retry.record
   state = retry.state
+  practiceCheckpoint = state.tick
   show('paused')
   const copy = assessmentText[language]
   el('title').lang = el('description').lang = language
@@ -1387,6 +1393,7 @@ function frame(time: number) {
         const report = driveReport(state, task.id, title, path.lessonNumber)
         if (daily) report.dailyDay = daily.day
         history.record(report, recording, path.finish(state))
+        practiceStatistics?.record(report, practiceCheckpoint)
         if (daily) void updateDailyProgress()
         show('result')
       }

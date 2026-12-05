@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "pretest": "npm run test:sync",
     "test": "vitest run",
-    "test:sync": "node --experimental-sqlite --import tsx --test tests/lesson-sync-api.mjs",
+    "test:sync": "node --experimental-sqlite --import tsx --test tests/lesson-sync-api.mjs tests/practice-statistics-api.mjs",
+    "stats:report": "node --experimental-sqlite --import tsx scripts/practice-statistics.mjs",
     "test:browser": "node tests/compatibility.mjs",
     "build": "npm run typecheck && vite build"
   },

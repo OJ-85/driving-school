@@ -7,7 +7,10 @@ import './src/content/road-scenarios.ts'
 
 export default defineConfig({
   server: {
-    proxy: process.env.AJOVUORO_SYNC_PROXY ? { '/api/lesson-sync/': process.env.AJOVUORO_SYNC_PROXY } : undefined,
+    proxy: process.env.AJOVUORO_SYNC_PROXY ? {
+      '/api/lesson-sync/': process.env.AJOVUORO_SYNC_PROXY,
+      '/api/practice-statistics': process.env.AJOVUORO_SYNC_PROXY,
+    } : undefined,
   },
   build: {
     rollupOptions: { input: { index: 'index.html', instructor: 'opettaja.html' } },

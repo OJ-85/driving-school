@@ -16,6 +16,7 @@ import { examPageSize, validExamId, validSharedExam } from '../src/learning/exam
 import { drivePageSize, validDriveId, validSharedDrive } from '../src/learning/drive-sync.ts'
 
 import { instructorLinks } from './instructor-links.mjs'
+import { createPracticeCounter } from './practice-statistics.mjs'
 
 const prefix = '/api/lesson-sync/'
 
@@ -46,7 +47,7 @@ function validMarks(marks, allowed) {
   return Array.isArray(marks) && marks.length <= allowed.size && marks.every(key => allowed.has(key))
 }
 
-export function createLessonSyncServer(filename) {
+export function createLessonSyncServer(filename, {practiceStats = false} = {}) {
   const db = new DatabaseSync(filename)
   db.exec(`PRAGMA foreign_keys=ON;
     PRAGMA busy_timeout=5000;
@@ -68,6 +69,7 @@ export function createLessonSyncServer(filename) {
       account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
       drive TEXT NOT NULL, archive TEXT NOT NULL, PRIMARY KEY(account,drive)
     );`)
+  const countPractice = practiceStats ? createPracticeCounter(db) : undefined
   const instructors = instructorLinks(db)
   const create = db.prepare('INSERT INTO accounts(id) VALUES (?)')
   const find = db.prepare('SELECT id FROM accounts WHERE id=?')
@@ -109,7 +111,10 @@ export function createLessonSyncServer(filename) {
     response.setHeader('Content-Type', 'application/json')
     response.setHeader('X-Content-Type-Options', 'nosniff')
     try {
-      if (request.method === 'POST' && request.url === prefix+'accounts') {
+      if (countPractice && request.method === 'POST' && request.url === '/api/practice-statistics') {
+        if (!countPractice(await readJson(request,512))) throw new RequestError(400)
+        response.writeHead(204).end()
+      } else if (request.method === 'POST' && request.url === prefix+'accounts') {
         const input = await readJson(request)
         if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length) throw new RequestError(400)
         const code = randomBytes(24).toString('base64url')
@@ -206,6 +211,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const filename = process.env.AJOVUORO_SYNC_DB || join(homedir(), '.ajovuoro', 'lesson-sync.sqlite')
   mkdirSync(dirname(filename), { recursive: true, mode: 0o700 })
   const port = Number(process.env.AJOVUORO_SYNC_PORT || 8787)
-  const server = createLessonSyncServer(filename)
+  const server = createLessonSyncServer(filename, {practiceStats:process.env.AJOVUORO_PRACTICE_STATS === '1'})
   server.listen(port, '127.0.0.1', () => console.log('Lesson sync listening on port', server.address().port))
 }

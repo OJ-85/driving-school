@@ -590,6 +590,11 @@
       <summary>Omat tiedot</summary>
       <p id="data-stored">Ajovuoro tallentaa tähän selaimeen oppituntien suoritukset ja ohitukset, ajopalautteet, uusinnat, koeajot, teoriakertaukset ja peliasetukset. Samalla selainprofiililla pelaavat näkevät yhteiset tulokset.</p>
       <p id="data-sharing">Voit ladata tiedot omalle laitteellesi JSON-tiedostona. Tiedostosta näkee, miten olet ajanut ja vastannut. Päätät itse, kenelle annat sen.</p>
+      <div id="practice-statistics" hidden>
+        <label><input id="share-practice-statistics" type="checkbox" aria-describedby="statistics-help"> <span id="statistics-label"></span></label>
+        <p id="statistics-help"></p>
+        <p id="statistics-status" role="status"></p>
+      </div>
       <button id="export-data" type="button" class="secondary">Lataa omat tiedot</button>
       <button id="erase-data" type="button" class="secondary">Poista omat tiedot…</button>
       <p id="data-status" role="status"></p>
