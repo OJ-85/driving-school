@@ -181,7 +181,7 @@ async root => {
         ['koivula-zipper',[34,210,387]],
       ],
     }
-    const routes = batches[examBatch]
+    const routes = examBatch === 'weather' ? batches.gravel : batches[examBatch]
     if (routes) {
       for (const [id,shots,assists] of routes) {
         await startDrive(id,assists)
@@ -595,6 +595,11 @@ async root => {
         nightShoulder,
       ]],
     ])
+    clipShots.set('weather', [
+      ...clipShots.get('visibility-crossings'),
+      ...clipShots.get('seasonal-crossings'),
+      ...clipShots.get('lane-and-surface-risks').filter(([,clip]) => clip === 'soratie-uran-lahestyminen' || clip === 'koivukatu-sateessa-vasemmalta'),
+    ])
     const originals = examBatch==='emergency' ? [
       ...clipShots.get('ambulance'),
       ['kuva-koivukatu-ambulanssi-lahestyminen','koivukatu-ambulanssi',0],
@@ -614,6 +619,8 @@ async root => {
         'koivula-pedestrian-night','koivula-cycle-turn',
       ].includes(id))
       : examBatch === 'public-transport' ? examShots.filter(([id]) => id === 'koivula-bus-arrival' || id === 'koivula-bus-departure')
+      : examBatch === 'weather' ? examShots.filter(([id]) => ['koivula-rain-yield','koivula-pedestrian-fog',
+        'koivula-pedestrian-low-sun','koivula-pedestrian-cold-start'].includes(id))
       : examBatch === 'parking' ? examShots.filter(([id]) => id.startsWith('koivula-parking-'))
       : examBatch === 'night-and-snow' ? examShots.filter(([id]) => id === 'koivula-pedestrian-snowfall')
       : examBatch === null ? shots : routes || originals.length ? [] : examShots.slice(Number(examBatch)*10,Number(examBatch)*10+10)

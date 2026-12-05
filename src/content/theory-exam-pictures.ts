@@ -18,6 +18,14 @@ export const examPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     id:'kuva-koivula-rain-yield-125', kind:'picture', scene:{scenarioId:'koivula-rain-yield',description:'Tuulilasissa on sadepisaroita. Risteyksen oikealla puolella on kärkikolmio.'},
+    translations:{
+      sv:{prompt:'Upphör din skyldighet att väja för korsande trafik när sikten genom vindrutan blir sämre?',
+        description:'Det finns regndroppar på vindrutan. Till höger vid korsningen står ett väjningspliktsmärke.',
+        explanation:'Märket anger väjningsplikt. Använd vindrutetorkarna och anpassa farten efter hur bra du ser den korsande gatan.'},
+      en:{prompt:'Does poor visibility through the windscreen remove your duty to give way to crossing traffic?',
+        description:'Raindrops cover the windscreen. A give way sign stands on the right at the junction.',
+        explanation:'The sign requires you to give way. Use the wipers and adjust your approach to how well you can see the cross street.'},
+    },
     prompt:'Poistaako tuulilasin heikentynyt näkyvyys velvollisuutesi väistää risteävää liikennettä?', correct:1,
     explanation:'Kärkikolmio määrää väistämään. Käytä pyyhkimiä ja sovita lähestyminen siihen, miten hyvin näet risteävän kadun.', section:'5 § ja liite 3.2, B5',
   },
@@ -56,11 +64,27 @@ export const examPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     id:'kuva-koivula-pedestrian-fog-90', kind:'picture', scene:{scenarioId:'koivula-pedestrian-fog',description:'Harmaassa sumussa suojatie näkyy heikosti. Lähivalot valaisevat vain osan edessä olevasta tiestä.'},
+    translations:{
+      sv:{prompt:'Kan du välja fart enbart efter hastighetsmärket när du ser en så kort sträcka av vägen?',
+        description:'Övergångsstället syns svagt i den grå dimman. Halvljuset lyser bara upp en del av vägen framför bilen.',
+        explanation:'I dimma kan en säker fart ligga under hastighetsgränsen. Du behöver kunna stanna inom den sträcka av vägen som du ser.'},
+      en:{prompt:'Can you choose your speed solely from the speed limit sign when the visible stretch of road is this short?',
+        description:'The crossing is barely visible in the grey fog. The dipped headlights illuminate only part of the road ahead.',
+        explanation:'In fog, a safe speed may be below the limit. You need to be able to stop within the stretch of road you can see.'},
+    },
     prompt:'Voitko valita nopeuden yksinomaan rajoitusmerkin mukaan, kun tien näkyvä osuus lyhenee näin?', correct:1,
     explanation:'Sumussa turvallinen nopeus voi olla rajoitusta pienempi. Pysäyttämiseen tarvittavan matkan on mahduttava näkyvälle tieosuudelle.', section:'5 §',
   },
   {
     id:'kuva-koivula-pedestrian-low-sun-120', kind:'picture', scene:{scenarioId:'koivula-pedestrian-low-sun',description:'Matala aurinko paistaa edestä ja suojatien raidat erottuvat heikosti.'},
+    translations:{
+      sv:{prompt:'Finns det skäl att sakta in redan innan du når övergångsstället som skyms av motljuset?',
+        description:'Den låga solen lyser framifrån och övergångsställets ränder syns svagt.',
+        explanation:'Motljuset gör fotgängaren svårare att upptäcka. Ge dig tid att se vad som händer och att stanna om det behövs.'},
+      en:{prompt:'Is there reason to slow down before reaching the crossing obscured by glare?',
+        description:'The low sun shines from ahead and the crossing stripes are hard to make out.',
+        explanation:'Glare makes the pedestrian harder to see. Give yourself time to look and to stop if necessary.'},
+    },
     prompt:'Onko tässä syytä hidastaa jo ennen häikäisyn peittämää ylityskohtaa?', correct:0,
     explanation:'Vastavalo heikentää jalankulkijan erottumista. Jätä aikaa havainnointiin ja tarvittaessa pysähtymiseen.', section:'5 ja 27 §',
   },
@@ -79,6 +103,14 @@ export const examPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     id:'kuva-koivula-pedestrian-cold-start-6', kind:'picture', scene:{scenarioId:'koivula-pedestrian-cold-start',description:'Auto seisoo ja tuulilasi on läpeensä huurussa. Ajoradan reunoja on vaikea erottaa.'},
+    translations:{
+      sv:{prompt:'Kan du köra iväg enbart utifrån vad du ser i sidospeglarna?',
+        description:'Bilen står stilla och hela vindrutan är immig. Körbanans kanter är svåra att urskilja.',
+        explanation:'Se till att sikten framåt är tillräcklig innan du kör iväg. Rikta varm luft mot vindrutan och vänta tills du ser ordentligt.'},
+      en:{prompt:'Can you move off relying only on the view in your side mirrors?',
+        description:'The car is stationary and the whole windscreen is misted. The edges of the road are hard to make out.',
+        explanation:'Make sure you can see far enough ahead before moving off. Direct warm air onto the windscreen and wait for the view to clear.'},
+    },
     prompt:'Voitko lähteä kuvan autolla liikkeelle pelkästään sivupeilien näkymän perusteella?', correct:1,
     explanation:'Varmista ennen liikkeellelähtöä riittävä näkyvyys ajosuuntaan. Suuntaa lämmin puhallus lasille ja odota näkymän kirkastumista.', section:'3 ja 5 §',
   },

@@ -54,6 +54,22 @@ async root => {
         review:{id:'kuva-rantavayla-talvi-936',prompt:'Can the roadside sign already show',
           en:'The new limit begins at the sign.',sv:'Den nya gränsen börjar vid märket.',drive:'rantavayla-talvi'},
       },
+      weather:{
+        ids:[
+          ...['puhallus','liikkeella','odotus'].map(view => 'kuva-huuru-'+view),
+          ...['valot','ajolinjalla'].map(view => 'kuva-sumu-'+view),
+          ...['lahestyminen','odotus','keskikohta'].map(view => 'kuva-vastavalo-'+view),
+          ...['lahestyminen','reuna','pysahdys'].map(view => 'kuva-sohjo-'+view),
+          ...['ilta','jarrutus','ajolinja'].map(view => 'kuva-lehdet-'+view),
+          ...[7,1130,1603].map(step => 'kuva-soratie-kelirikko-'+step),
+          ...['ennen-jarrua','tavoitevauhti','oikeat-renkaat'].map(view => 'kuva-ura-'+view),
+          ...['oikea','vasen','ajolinja'].map(view => 'kuva-saderisteys-'+view),
+          'kuva-koivula-rain-yield-125','kuva-koivula-pedestrian-fog-90',
+          'kuva-koivula-pedestrian-low-sun-120','kuva-koivula-pedestrian-cold-start-6',
+        ],
+        review:{id:'kuva-huuru-liikkeella',prompt:'Should you stop here',
+          en:'The car is already moving',sv:'Bilen rullar redan',drive:'koivula-pedestrian-cold-start'},
+      },
       'crossing-observations':{
         ids:[
           ...['merkit','lasten-suunta','etaisyys'].map(view => 'kuva-koulukatu-'+view),
