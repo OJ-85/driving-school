@@ -54,6 +54,20 @@ async root => {
         review:{id:'kuva-rantavayla-talvi-936',prompt:'Can the roadside sign already show',
           en:'The new limit begins at the sign.',sv:'Den nya gränsen börjar vid märket.',drive:'rantavayla-talvi'},
       },
+      'handling-lessons':{
+        ids:[
+          ...[6,28,58,87,117].map(tick => 'kuva-course-inspection-'+tick),
+          ...[13,143,310,490,635].map(tick => 'kuva-course-start-stop-'+tick),
+          ...[175,480,660,810].map(tick => 'kuva-course-steering-'+tick),
+          ...[10,36,65,208,405,572,705].map(tick => 'kuva-course-reverse-'+tick),
+        ],
+        references:{
+          'kuva-course-inspection-28':'kuva-course-inspection-6',
+          'kuva-course-reverse-572':'kuva-course-reverse-10',
+        },
+        review:{id:'kuva-course-reverse-572',prompt:'Has the car moved closer to the blue bay',
+          en:'The blue bay now fills more of the same mirror.',sv:'Den blå rutan tar nu upp mer plats i samma innerbackspegel.',drive:'course-reverse'},
+      },
       'manual-driving':{
         ids:[
           ...[4,18,38,64,170,290,415].map(tick => 'kuva-course-manual-launch-'+tick),
