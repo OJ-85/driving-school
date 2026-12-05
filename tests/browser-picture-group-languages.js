@@ -1,9 +1,21 @@
-// Exercise the twelve mirror and shoulder views through the production exam and review interfaces.
+// Verify a set of localized pictures through the production exam and review interfaces.
 async root => {
   const ctx = await root.context().browser().newContext({viewport:{width:390,height:844},serviceWorkers:'block'})
   try {
     const page = await ctx.newPage(), field = id => page.locator('#'+id)
-    const ids = [
+    const rural = await root.evaluate(() => new URL(location.href).searchParams.get('pictureBatch') === 'rural-junctions')
+    const review = rural ? {
+      id:'kuva-harjuntie-pieni-vali', prompt:'Should the driver have let the reddish-brown car',
+      en:'The reddish-brown car has to brake', sv:'Den rödbruna bilen måste bromsa', drive:'koivula-rural-left',
+    } : {
+      id:'kuva-ovi-rinnalla', prompt:'Does the cyclist still need',
+      en:'Let the whole bicycle pass.', sv:'Låt hela cykeln passera.', drive:'course-safe-exit',
+    }
+    const ids = rural ? [
+      'kuva-harjuntie-vasemmalta','kuva-harjuntie-sivutien-suu','kuva-harjuntie-oma-kaista',
+      'kuva-harjuntie-ensimmainen','kuva-harjuntie-oikealta','kuva-harjuntie-pieni-vali',
+      'kuva-koivula-rural-right-75','kuva-koivula-rural-left-80',
+    ] : [
       'kuva-tasku-peili','kuva-tasku-katve','kuva-tasku-sulkeutuva','kuva-ovi-varmistus',
       'kuva-ovi-peili','kuva-ovi-rinnalla','kuva-ovi-ohittanut','kuva-kiihdytyskaista-sivuikkuna',
       'kuva-kiihdytyskaista-jaljessa','kuva-kesaliittyma-peili','kuva-kesaliittyma-katve','kuva-kesaliittyma-ajolinja',
@@ -47,35 +59,35 @@ async root => {
       await field('te-leave').click()
     }
 
-    // Make the cyclist-at-the-door question due, then answer incorrectly and follow its recommendation.
-    await page.evaluate(() => new Promise((resolve,reject) => {
+    // Answer a due question incorrectly and follow its recommendation.
+    await page.evaluate(id => new Promise((resolve,reject) => {
       const open = indexedDB.open('ajovuoro')
       open.onerror = () => reject(open.error)
       open.onsuccess = () => {
         const db = open.result, tx = db.transaction('theory-reviews','readwrite')
-        tx.objectStore('theory-reviews').put({id:'kuva-ovi-rinnalla',step:0,dueDay:0})
+        tx.objectStore('theory-reviews').put({id,step:0,dueDay:0})
         tx.oncomplete = () => { db.close(); resolve() }
         tx.onabort = () => { db.close(); reject(tx.error) }
       }
-    }))
+    }),review.id)
     await field('open-theory').click()
     await field('theory-form').waitFor()
     for (let i=0; i<3; i++) {
-      if ((await field('theory-question').innerText()).startsWith('Does the cyclist still need')) break
-      if (i===2) throw Error('Due cyclist question missing')
+      if ((await field('theory-question').innerText()).startsWith(review.prompt)) break
+      if (i===2) throw Error('Due question missing: '+review.id)
       await field('theory-answers').locator('input').first().check()
       await field('theory-submit').click()
       await field('theory-next').click()
     }
     await field('theory-answers').getByLabel('No',{exact:true}).check()
     await field('theory-submit').click()
-    await field('theory-reason').filter({hasText:'Let the whole bicycle pass.'}).waitFor()
+    await field('theory-reason').filter({hasText:review.en}).waitFor()
     await field('theory-drive').click()
-    if (await field('exercise').inputValue() !== 'course-safe-exit') throw Error('Incorrect recommended drive')
+    if (await field('exercise').inputValue() !== review.drive) throw Error('Incorrect recommended drive')
     await language('sv')
     await field('open-theory').click()
-    await field('theory-reason').filter({hasText:'Låt hela cykeln passera.'}).waitFor()
+    await field('theory-reason').filter({hasText:review.sv}).waitFor()
     if (!await field('theory-answers').getByLabel('Nej',{exact:true}).isChecked()) throw Error('Lost answer on return')
-    return {pictures:ids.length,locales:['sv','en'],framesVerified:24,mobile:true,feedback:true,recommendedDrive:'course-safe-exit'}
+    return {pictures:ids.length,locales:['sv','en'],framesVerified:ids.length*2,mobile:true,feedback:true,recommendedDrive:review.drive}
   } finally { await ctx.close() }
 }

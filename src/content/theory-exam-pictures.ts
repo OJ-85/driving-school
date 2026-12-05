@@ -103,11 +103,27 @@ export const examPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     id:'kuva-koivula-rural-right-75', kind:'picture', scene:{scenarioId:'koivula-rural-right',description:'Olet sivutiellä kärkikolmion takana. Maantie kulkee kuvan poikki ja olet kääntymässä oikealle.'},
+    translations:{
+      sv:{prompt:'Måste du väja för trafiken som kommer från vänster på landsvägen även när du svänger höger?',
+        description:'Du är på en sidoväg vid ett väjningspliktsmärke. Landsvägen går tvärs över bilden och du ska svänga höger.',
+        explanation:'Väjningspliktsmärket betyder att du ska väja för fordon på den korsande vägen. Sväng höger när luckan är tillräcklig.'},
+      en:{prompt:'Must you give way to traffic coming from the left on the main road even when you are turning right?',
+        description:'You are on a side road at a give-way sign. The main road runs across the picture and you are about to turn right.',
+        explanation:'The give-way sign requires you to give way to vehicles on the crossing road. Turn right when there is a sufficient gap.'},
+    },
     prompt:'Onko sinun väistettävä vasemmalta tulevaa maantieliikennettä myös oikealle kääntyessäsi?', correct:0,
     explanation:'Kärkikolmio velvoittaa väistämään risteävän tien ajoneuvoja. Liity oikealle vasta, kun väli riittää.', section:'liite 3.2, B5',
   },
   {
     id:'kuva-koivula-rural-left-80', kind:'picture', scene:{scenarioId:'koivula-rural-left',description:'Lähestyt maantietä kolmiorivillä merkityltä sivutieltä. Aiot kääntyä vasemmalle.'},
+    translations:{
+      sv:{prompt:'Räcker det att kontrollera trafiken från vänster när du ska svänga vänster här?',
+        description:'Du närmar dig landsvägen från en sidoväg med en rad väjningstrianglar. Du tänker svänga vänster.',
+        explanation:'Du korsar det närmaste körfältet och svänger in i det bortre. Kontrollera att det finns en tillräcklig lucka åt båda hållen.'},
+      en:{prompt:'When turning left here, is it enough to check only for cars approaching from the left?',
+        description:'You approach the main road from a side road marked with a row of give-way triangles. You intend to turn left.',
+        explanation:'You cross the near lane and join the far lane. Check that there is a sufficient gap in both directions.'},
+    },
     prompt:'Riittääkö tässä vasemmalle kääntyessäsi vain vasemmalta lähestyvien autojen tarkistus?', correct:1,
     explanation:'Käännös ylittää lähimmän kaistan ja liittyy kauemmalle kaistalle. Tarkista riittävä väli kummastakin suunnasta.', section:'25 § ja liite 3.2, B5',
   },
