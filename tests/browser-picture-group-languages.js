@@ -54,6 +54,23 @@ async root => {
         review:{id:'kuva-rantavayla-talvi-936',prompt:'Can the roadside sign already show',
           en:'The new limit begins at the sign.',sv:'Den nya gränsen börjar vid märket.',drive:'rantavayla-talvi'},
       },
+      'braking-course':{
+        ids:[
+          ...[5,60,65].map(tick => 'kuva-course-braking-dry-'+tick),
+          ...[12,60,82].map(tick => 'kuva-course-braking-wet-'+tick),
+          ...[17,60,136].map(tick => 'kuva-course-braking-snow-'+tick),
+          ...[18,60,227].map(tick => 'kuva-course-braking-ice-'+tick),
+          ...[14,124,206,270].map(tick => 'kuva-course-avoidance-snow-'+tick),
+          ...[10,122,335].map(tick => 'kuva-course-corner-snow-'+tick),
+        ],
+        references:{
+          'kuva-course-braking-wet-60':'kuva-course-braking-dry-60',
+          'kuva-course-braking-ice-60':'kuva-course-braking-snow-60',
+        },
+        review:{id:'kuva-course-braking-wet-60',prompt:'Both cars started braking at the same speed',
+          en:'The speedometer reads 16 km/h on wet asphalt',sv:'På den våta banan visar mätaren 16 km/h',
+          drive:'course-braking-wet',entryKmh:30},
+      },
       'handling-lessons':{
         ids:[
           ...[6,28,58,87,117].map(tick => 'kuva-course-inspection-'+tick),
@@ -213,6 +230,7 @@ async root => {
     await field('theory-reason').filter({hasText:review.en}).waitFor()
     await field('theory-drive').click()
     if (await field('exercise').inputValue() !== review.drive) throw Error('Incorrect recommended drive')
+    if (review.entryKmh !== undefined && await field('entry-speed').inputValue() !== String(review.entryKmh)) throw Error('Incorrect recommended entry speed')
     await language('sv')
     await field('open-theory').click()
     await field('theory-reason').filter({hasText:review.sv}).waitFor()
