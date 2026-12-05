@@ -12,20 +12,21 @@ import { advanceFreeWalker, startFreeWalker, type FreeWalker } from './free-cros
 import { assessTurnSignal, type SignalFault, type TurnSignals } from './free-turn-signal'
 import { checkFreeStop, type FreeStopState } from './free-stop'
 import { observeFreeTurn, type TurnObservation, type TurnObservationFault } from './free-turn-observation'
-import { checkFreeCarPasses, checkFreePass, type FreeCarPass, type FreePass } from './free-car-pass'
+import { checkFreeCarPasses, type FreeCarPass } from './free-car-pass'
+import { trackClosePass, type PassSample } from './close-pass'
 
 import { advanceFreeCyclist, startFreeCyclist, type FreeCyclist } from './free-cyclist'
 
 type Rule = 'edge' | 'lane' | 'yield' | 'contact' | 'stop' | 'stopYield' | 'cycleYield' | 'cycleContact'
 type FreeDriveEvent = {tick:number,street:string} & ({rule:Rule | 'walkerYield' | 'walkerContact'} |
-  {rule:'speed',limit?:number,speedKmh?:number} | {rule:'walkerNearMiss',closePass:ClosePass} | {rule:'signal',signalFault:SignalFault} | ({rule:'carNearMiss'} & FreeCarPass) | ({rule:'cycleNearMiss'} & FreePass) | TurnObservationFault)
+  {rule:'speed',limit?:number,speedKmh?:number} | {rule:'walkerNearMiss',closePass:ClosePass} | {rule:'signal',signalFault:SignalFault} | ({rule:'carNearMiss'} & FreeCarPass) | ({rule:'cycleNearMiss'} & PassSample) | TurnObservationFault)
 export interface FreeDriveState extends Vehicle, DriveFrame, Indicators {
   world:'free-drive'
   scenarioId:string
   neighbour?:NeighbourCar
   districtTraffic?:DistrictTraffic
   carPasses?:readonly FreeCarPass[]
-  cyclePass?:FreePass | null
+  cyclePass?:PassSample | null
   cyclist?:FreeCyclist
   walker?:FreeWalker
   turnObservation?:TurnObservation
@@ -148,7 +149,7 @@ export function stepFreeDrive(prev:FreeDriveState,input:Input):FreeDriveState {
   let cyclePass=prev.cyclePass
   if (cyclePass!==undefined && cycle) {
     const rider={x:cycle.rider.x,z:freeCycleCrossing.z,heading:Math.PI/2}
-    const pass=cycle.contact ? {} : checkFreePass(cyclePass,car,rider,'bicycle',current.street.name,tick,outcome!=='driving')
+    const pass=cycle.contact ? {} : trackClosePass(cyclePass,car,rider,'bicycle',current.street.name,tick,outcome!=='driving')
     cyclePass=pass.active ?? null
     if (pass.completed) events=[...events,{...pass.completed,rule:'cycleNearMiss' as const}].sort((a,b)=>a.tick-b.tick)
   }

@@ -4,7 +4,7 @@ import { freeCycleCrossing, freeCyclePassText, freeDriveId } from '../src/conten
 import { eventsFor } from '../src/learning/assessment'
 import { packReplay } from '../src/learning/history'
 import { prepareCollisions } from '../src/sim/collisions'
-import { checkFreePass } from '../src/sim/free-car-pass'
+import { trackClosePass } from '../src/sim/close-pass'
 import { startFreeDrive, type FreeDriveState } from '../src/sim/free-driving'
 import { playRecording } from '../src/sim/headless'
 import { newRecording, reconstruct } from '../src/sim/replay'
@@ -58,8 +58,8 @@ it.each([[freeDriveId,30,2331],[cycleCrossingId,31,191],[unsignedCycleId,32,430]
 it('distinguishes low speed, contact, and ending while approaching or separating',()=>{
   const rider={x:0,z:0,heading:Math.PI/2}
   const car={...startFreeDrive(0),x:2,z:0,speed:5}
-  const closest=checkFreePass(null,car,rider,'bicycle','Keskuskatu',1,false).active!
-  const finish=(x:number,speed=5)=>checkFreePass({...closest,closePass:{...closest.closePass,speedKmh:speed*3.6}},{...car,x,speed},rider,'bicycle','Keskuskatu',2,true)
+  const closest=trackClosePass(null,car,rider,'bicycle','Keskuskatu',1,false).active!
+  const finish=(x:number,speed=5)=>trackClosePass({...closest,closePass:{...closest.closePass,speedKmh:speed*3.6}},{...car,x,speed},rider,'bicycle','Keskuskatu',2,true)
   expect(finish(1.7)).toEqual({})
   expect(finish(1.99)).toEqual({})
   expect(finish(2.05).completed).toEqual(closest)

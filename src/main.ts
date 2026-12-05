@@ -280,7 +280,7 @@ updateMenuLanguage()
 el('lesson-language').addEventListener('change', () => {
   updateMenuLanguage()
   if (mode === 'ready' || mode === 'paused' || (exam && (mode === 'self-assessment' || mode === 'result')) ||
-    (mode === 'result' && (state.world === 'free-drive' || state.world === 'night-road' || (state.world === 'course' && (state.cabin.technical || state.manual))))) show(mode)
+    (mode === 'result' && (state.world === 'free-drive' || state.world === 'cycle-turn' || state.world === 'night-road' || (state.world === 'course' && (state.cabin.technical || state.manual))))) show(mode)
   else if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
   dirty = true
   if (state.world === 'night-road') showNightControls(!!state.animal)
@@ -578,7 +578,7 @@ function show(next: Mode, preloadPhysics = true) {
       }
     } else if (next === 'replay') primary.textContent = copy.toResults
   }
-  if (practice && (manualLaunch || visible.world === 'night-road' || crossingPractice) && !path.taskId && language !== 'fi' && (next === 'result' || next === 'replay')) {
+  if (practice && (manualLaunch || visible.world === 'night-road' || visible.world==='cycle-turn' || crossingPractice) && !path.taskId && language !== 'fi' && (next === 'result' || next === 'replay')) {
     el('stage').lang = el('title').lang = el('description').lang = language
     el('stage').textContent = issueReportText[language][next]
     el('title').textContent = exerciseTitle(recording.scenarioId, language)
@@ -880,7 +880,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
 }
 
 function hasTranslatedPractice(frame:Session) {
-  return frame.world === 'free-drive' || frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
+  return frame.world === 'free-drive' || frame.world === 'cycle-turn' || frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
     || frame.world === 'night-road' || frame.world === 'rural-entry'
     || frame.world === 'rural-tour' && frame.scenarioId === ruralTour.scenarios.standard.id
 }

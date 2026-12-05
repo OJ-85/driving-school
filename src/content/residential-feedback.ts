@@ -71,6 +71,11 @@ export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Pa
       'Muiden huomioiminen': crossingStrength.sv,
       'Liikennetilanteiden ennakointi ja hallinta': 'Du stannade bredvid bilen som skymde sikten.',
     },
+    'koivula-scooter-turn': {
+      'Ajoneuvon käsittely':'Du avslutade svängen i höger körfält på Lehmustie.',
+      'Muiden huomioiminen':'Du visade att du tänkte svänga och lät elsparkcyklisten fortsätta utan hinder.',
+      'Liikennetilanteiden ennakointi ja hallinta':'Du kontrollerade spegeln och döda vinkeln före cykelöverfarten.',
+    },
     'koivula-cycle-turn': {
       'Ajoneuvon käsittely': 'Du avslutade svängen i höger körfält.',
       'Muiden huomioiminen': 'Du visade att du tänkte svänga och gav den övriga trafiken utrymme.',
@@ -89,6 +94,11 @@ export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Pa
     'koivula-stopped-at-crossing': {
       'Muiden huomioiminen': crossingStrength.en,
       'Liikennetilanteiden ennakointi ja hallinta': 'You stopped beside the vehicle blocking your view.',
+    },
+    'koivula-scooter-turn': {
+      'Ajoneuvon käsittely':'You finished the turn in the right lane on Lehmustie.',
+      'Muiden huomioiminen':'You signalled your turn and let the e-scooter rider continue unhindered.',
+      'Liikennetilanteiden ennakointi ja hallinta':'You checked the mirror and blind spot before the cycle crossing.',
     },
     'koivula-cycle-turn': {
       'Ajoneuvon käsittely': 'You finished the turn in the right lane.',
@@ -118,6 +128,10 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string, RuleT
       mirror: {title:'Höger sidospegel kontrollerades inte', tip:'Se i höger sidospegel före svängen och följ trafiken som närmar sig på cykelbanan.'},
       shoulder: {title:'Döda vinkeln till höger kontrollerades inte', tip:'Se över höger axel innan du svänger mot cykelbanan.'},
       signal: {title:'Höger blinkers saknades', tip:'Blinka åt höger i god tid och låt blinkern vara på under svängen.'},
+      scooterYield:{title:'Elsparkcyklisten måste bromsa',tip:'Låt elsparkcyklisten som kör rakt fram passera innan du svänger.'},
+      scooterContact:{title:'Kollision med elsparkcyklisten',tip:'Kontrollera döda vinkeln till höger och lämna utrymme för elsparkcyklisten.'},
+      nearMiss:{title:'Nära kollision med en cyklist',tip:'Följ cyklisten till höger och lämna utrymme för cyklisten när du svänger.'},
+      scooterNearMiss:{title:'Nära kollision med en elsparkcyklist',tip:'Kontrollera var elsparkcyklisten är till höger och lämna utrymme när du svänger.'},
       yield: {title:'Cyklisten måste bromsa', tip:'Följ cyklistens rörelse och låt cyklisten fortsätta rakt fram utan att behöva bromsa.'},
       contact: {title:'Kollision med cyklisten', tip:'Ge cyklisten utrymme innan du korsar cyklistens färdlinje.'},
       route: {title:'Bilen lämnade rutten i svängen', tip:'Börja i höger körfält och sväng in i höger körfält på Lehmustie. Håll bilen på körbanan.'},
@@ -143,6 +157,10 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string, RuleT
       mirror: {title:'Right mirror check missed', tip:'Check your right mirror before turning and watch approaching traffic on the cycle path.'},
       shoulder: {title:'Right blind spot check missed', tip:'Look over your right shoulder before turning towards the cycle path.'},
       signal: {title:'Right turn signal missing', tip:'Signal right in good time and keep the indicator on through the turn.'},
+      scooterYield:{title:'The e-scooter rider had to brake',tip:'Let the e-scooter rider continue straight through the junction before turning across their path.'},
+      scooterContact:{title:'Collision with the e-scooter rider',tip:'Check the blind spot on your right and leave the e-scooter rider room to cross.'},
+      nearMiss:{title:'Near miss with the cyclist',tip:'Track the cyclist on your right and leave room for their path as you turn.'},
+      scooterNearMiss:{title:'Near miss with the e-scooter rider',tip:'Check the e-scooter rider’s position on your right and leave room for their path as you turn.'},
       yield: {title:'The cyclist had to brake', tip:'Watch the cyclist and let them continue straight ahead without having to brake.'},
       contact: {title:'Collision with the cyclist', tip:'Leave room for the cyclist before crossing their path.'},
       route: {title:'The turn went off route', tip:'Start in the right lane and turn into the right lane of Lehmustie. Keep the car on the road.'},

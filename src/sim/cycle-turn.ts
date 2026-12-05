@@ -2,6 +2,7 @@ import type { FileVariant } from '../content/road-scenarios'
 import cycleFile from '../content/cycle-turn.json'
 import { turnRoads } from '../content/road-scenarios'
 import { gazeTarget } from './observation'
+import { trackClosePass, type PassSample } from './close-pass'
 import { riderFootprints, roadUserContact } from './collisions'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 import type { Recording } from './replay'
@@ -22,7 +23,8 @@ export interface CycleTurnState extends DriveFrame, Vehicle, Indicators {
   turning: boolean
   mirrorChecked: boolean
   shoulderChecked: boolean
-  events: { tick: number, rule: Rule }[]
+  pendingPass?:PassSample
+  events: { tick: number, rule: Rule, closePass?:PassSample['closePass'] }[]
 }
 
 export function startCycleTurn(seed = cycleTurn.seed, variant: FileVariant<typeof cycleTurn> = cycleTurn.scenarios.standard): CycleTurnState {
@@ -39,7 +41,7 @@ export function startCycleTurn(seed = cycleTurn.seed, variant: FileVariant<typeo
 }
 
 
-export function stepCycleTurn(prev: CycleTurnState, input: Input, version: Recording['version'] = 7): CycleTurnState {
+export function stepCycleTurn(prev: CycleTurnState, input: Input, version: Recording['version'] = 34): CycleTurnState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
@@ -81,8 +83,18 @@ export function stepCycleTurn(prev: CycleTurnState, input: Input, version: Recor
   if (!onRoute) record(version >= 7 && exitsAgainstArrow(car,road) ? 'laneArrow' : 'route')
   const finished = car.x >= cycleTurn.triggers.finishX && aligned && car.speed > 0
   const outcome = contact ? 'collision' : !onRoute ? 'off-route' : finished ? 'finished' : tick >= cycleTurn.triggers.timeLimitSeconds * HZ ? 'timeout' : 'driving'
+  let pendingPass=prev.pendingPass
+  if (version>=34) {
+    const rider={x:trackX,z:cyclistZ,heading:0}
+    const pass=contact ? {} : trackClosePass(pendingPass,car,rider,prev.riderKind,road.exit.street.name,tick,outcome!=='driving')
+    pendingPass=pass.active
+    if (pass.completed) {
+      const rule:Rule=prev.riderKind==='scooter' ? 'scooterNearMiss' : 'nearMiss'
+      events=[...events,{tick:pass.completed.tick,rule,closePass:pass.completed.closePass}].sort((a,b)=>a.tick-b.tick)
+    }
+  }
   return {
-    ...prev, ...car, ...lights, tick, gaze, turning, mirrorChecked, shoulderChecked, cyclistZ, cyclistSpeed,
+    ...prev, ...car, ...lights,...(version>=34 && {pendingPass}), tick, gaze, turning, mirrorChecked, shoulderChecked, cyclistZ, cyclistSpeed,
     yielding, events, outcome, eventTick: events[0]?.tick ?? null,
   }
 }

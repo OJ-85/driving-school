@@ -199,6 +199,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'cycle-turn': return s.events.map(e => {
       const rule = e.rule === 'solidLine' || e.rule === 'laneArrow' ? cityRule('shared',e.rule,cycleTurn.rules[e.rule],language)
         : residentialRule('turn',e.rule,cycleTurn.rules[e.rule],language)
+      if (e.closePass) return {...rated(e.tick,withClearance(rule,e.closePass,language)),practiceId:s.scenarioId}
       return rated(e.tick,rule)
     })
     case 'crossing': return s.events.map(e => rated(e.tick, reviewedCrossing(e.rule,e.closePass,language)))

@@ -145,7 +145,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35
   freeDestination?: FreeDestination
   authored?: AuthoredScenario
   assists?: AssistSettings
@@ -188,7 +188,8 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
   if (roadScenarios.nightById.has(scenarioId)) return {version:11,scenarioId,seed:seed ?? nightRoad.seed,inputs:[]}
   if (roadScenarios.examById.has(scenarioId)) return {version:12,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
   const world = roadScenarios.steeredById.get(scenarioId)?.world
-  const version = roadScenarios.crossingById.has(scenarioId) || scriptedJunctions.has(scenarioId) ? 9 : world === 'departure' ? 5 : world === 'cycle-turn' || world === 'left-turn' ? 7 : hasAdjustableTraffic(scenarioId) ? 10 : vehicleScenarios.has(scenarioId) ? 2 : 1
+  if (world==='cycle-turn') return {version:34,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
+  const version = roadScenarios.crossingById.has(scenarioId) || scriptedJunctions.has(scenarioId) ? 9 : world === 'departure' ? 5 : world === 'left-turn' ? 7 : hasAdjustableTraffic(scenarioId) ? 10 : vehicleScenarios.has(scenarioId) ? 2 : 1
   return { version, scenarioId, seed: seed ?? defaultSeed(scenarioId), inputs: [] }
 }
 
@@ -203,7 +204,7 @@ function authoredHeader(draft: AuthoredScenario): Pick<Recording,'version'|'scen
       const file = steeredFiles['shared-street']
       return {version:19, scenarioId:file.scenarios[draft.template].id, seed:file.seed}
     }
-    case 'cycle-turn': return {version:18,scenarioId:steeredFiles['cycle-turn'].scenarios[draft.template].id,seed:steeredFiles['cycle-turn'].seed}
+    case 'cycle-turn': return {version:35,scenarioId:steeredFiles['cycle-turn'].scenarios[draft.template].id,seed:steeredFiles['cycle-turn'].seed}
     case 'left-turn': return {version:18,scenarioId:steeredFiles['left-turn'].scenarios[draft.template].id,seed:steeredFiles['left-turn'].seed}
     case 'roundabout': return {version:17,scenarioId:roundabout.scenarios[draft.template].id,seed:roundabout.seed}
     case 'junction': return {version:16,scenarioId:junctions[draft.template].id,seed:draft.seed}
@@ -217,7 +218,7 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 33
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 35
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown}) {
@@ -237,10 +238,16 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
       record.assists !== undefined || (density !== undefined && (version<27 || !isTrafficDensity(density))) || record.entryKmh !== undefined) throw Error('Virheellinen vapaan ajon tallenne.')
     return startFreeDrive(destination,record.seed,version,density)
   }
+  if (version===34) {
+    if (roadScenarios.steeredById.get(record.scenarioId)?.world!=='cycle-turn' || record.authored!==undefined ||
+      record.entryKmh!==undefined || record.trafficDensity!==undefined || record.assists!==undefined) throw Error('Virheellinen oikean käännöksen tallenne.')
+    return startSession(record.scenarioId,record.seed)
+  }
   if (record.version >= 15 || record.authored !== undefined) {
     const draft = readAuthoredScenario(record.authored)
     const header = authoredHeader(draft)
-    if (record.version !== header.version || record.scenarioId !== header.scenarioId || (draft.kind !== 'crosswalk' && record.seed !== header.seed) ||
+    const oldRiderTurn=version===18 && draft.kind==='cycle-turn'
+    if ((!oldRiderTurn && version!==header.version) || record.scenarioId !== header.scenarioId || (draft.kind !== 'crosswalk' && record.seed !== header.seed) ||
       record.trafficDensity !== undefined || record.entryKmh !== undefined || record.assists !== undefined)
       throw Error('Skenaarioeditorin tallenne ei vastaa harjoitusta.')
     if (draft.kind === 'night-road') return startAuthoredNight(draft,record.seed)

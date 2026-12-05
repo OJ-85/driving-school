@@ -73,6 +73,7 @@ const sections: Record<string, {sv:string, en:string}> = {
   '8 ja 74 § sekä liite 2, kohta 7 ja liite 3.2, B5': {sv:'8 och 74 § och bilaga 2, punkt 7 och bilaga 3.2, B5', en:'sections 8 and 74 and Annex 2, point 7 and Annex 3.2, B5'},
   '8 ja 65 §': {sv:'8 och 65 §', en:'sections 8 and 65'},
   '8 ja 74 § sekä liite 3.2, B5': {sv:'8 och 74 § och bilaga 3.2, B5', en:'sections 8 and 74 and Annex 3.2, B5'},
+  '24 § 2 mom. 1 kohta ja 52 §': {sv:'24 § 2 mom. 1 punkten och 52 §', en:'section 24, subsection 2, point 1 and section 52'},
   '24 ja 52 §': {sv:'24 och 52 §', en:'sections 24 and 52'},
   '4 §': {sv:'4 §', en:'section 4'},
   '24 §, 4 mom.': {sv:'24 § 4 mom.', en:'section 24, subsection 4'},
@@ -231,6 +232,7 @@ const sections: Record<string, {sv:string, en:string}> = {
   'liite 3.2, B5 ja liite 4.2, L2': {sv:'bilaga 3.2, B5 och bilaga 4.2, L2', en:'Annex 3.2, B5 and Annex 4.2, L2'},
   'liite 3.2, B6 ja liite 4.2, L1': {sv:'bilaga 3.2, B6 och bilaga 4.2, L1', en:'Annex 3.2, B6 and Annex 4.2, L1'},
   'Harjoituksen havainnointitehtävä': {sv:'Övningens observationsuppgift', en:'Observation task in this exercise'},
+  'Harjoituksen turvaväli sähköpotkulautailijaan': {sv:'Övningens säkerhetsavstånd till elsparkcyklisten', en:'E-scooter clearance criterion for this exercise'},
   'Harjoituksen turvaväli pyöräilijään': {sv:'Övningens säkerhetsavstånd till cyklisten', en:'Cyclist clearance criterion for this exercise'},
   'Harjoituksen turvaväli risteyksessä': {sv:'Övningens säkerhetsavstånd i korsningen', en:'Junction clearance in this exercise'},
 }
