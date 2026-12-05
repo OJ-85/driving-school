@@ -4,22 +4,55 @@ import { lessonCompletionKeys } from '../learning/lessons'
 import { clipCompletionKeys } from '../learning/hazard-catalog'
 import { applySyncedProgress, readSyncPayload } from '../learning/synced-progress'
 import { validTheoryCards } from '../learning/theory-sync'
+import { examPageSize, packExam, unpackExam, validSharedExam, type SharedExam } from '../learning/exam-sync'
+import { mergeExamHistory, readExamAttempts } from '../learning/progress'
+import type { ExamAttempt } from '../learning/exam'
 
-type Notice = 'created' | 'done' | 'deleted' | 'invalid' | 'failed' | 'local'
+type Notice = 'created' | 'done' | 'deleted' | 'invalid' | 'failed' | 'local' | 'examFailed'
+
+async function syncExams(send: (resource:string,body:unknown) => Promise<Response>, accept: (attempts: ExamAttempt[]) => void) {
+  async function request(body: unknown) {
+    const response = await send('exam-history',body)
+    if (!response.ok) throw Error()
+    return response.json()
+  }
+  const local = await readExamAttempts()
+  for (let i=0; i<local.length; i+=examPageSize) {
+    await request({attempts:local.slice(i,i+examPageSize).map(packExam)})
+  }
+  let after: string | null = null, count = 0
+  do {
+    const page = await request({after})
+    const attempts: SharedExam[] = page.attempts
+    if (!Array.isArray(attempts) || attempts.length > examPageSize || !attempts.every(validSharedExam)) throw Error()
+    for (const attempt of attempts) {
+      if (after !== null && attempt.id <= after) throw Error()
+      after = attempt.id
+    }
+    if (page.next !== null && (attempts.length !== examPageSize || page.next !== after)) throw Error()
+    const history = attempts.map(unpackExam)
+    await mergeExamHistory(history)
+    accept(history)
+    count += attempts.length
+    after = page.next
+  } while (after !== null)
+  return count
+}
 
 function knownMarks(marks: unknown, allowed: ReadonlySet<string>): string[] {
   if (!Array.isArray(marks) || marks.some(key => typeof key !== 'string')) throw Error()
   return marks.filter(key => allowed.has(key))
 }
 
-export function setupLessonSync(language: () => LessonLanguage, accept: (lessons: string[], clips: string[]) => void) {
+export function setupLessonSync(language: () => LessonLanguage, accept: (lessons: string[], clips: string[]) => void,
+  acceptExams: (attempts: ExamAttempt[]) => void) {
   const panel = document.getElementById('lesson-sync') as HTMLDetailsElement
   const code = document.getElementById('sync-code') as HTMLInputElement
   const button = (id: string) => document.getElementById(id) as HTMLButtonElement
   const create = button('sync-create'), merge = button('sync-merge'), remove = button('sync-delete'), reveal = button('sync-reveal')
   const status = document.getElementById('sync-status')!
   let busy = false, lessonCount = 0, clipCount: number | undefined, notice: Notice | undefined
-  let theoryCount: number | undefined
+  let theoryCount: number | undefined, examCount: number | undefined
   panel.hidden = false
 
   function controls() {
@@ -42,6 +75,7 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
       : notice ? copy[notice] : ''
     if (notice === 'done' && clipCount !== undefined) {
       status.textContent += ' ' + (theoryCount === undefined ? copy.noTheory : copy.theoryDone(theoryCount))
+      status.textContent += ' ' + (examCount === undefined ? copy.noExams : copy.examsDone(examCount))
     }
     controls()
   }
@@ -75,7 +109,8 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
         body:JSON.stringify(body),
         credentials:'omit', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(15000),
       })
-      let response = await send({create:'accounts',merge:'merge-theory',delete:'account'}[action], action === 'create' ? {} : payload)
+      const body = payload ? {...payload,examHistory:true} : action === 'create' ? {} : undefined
+      let response = await send({create:'accounts',merge:'merge-theory',delete:'account'}[action],body)
       if (response.status === 404 && payload) response = await send('merge',{keys:payload.keys,clips:payload.clips})
       if (response.status === 401) { notice = 'invalid'; return }
       if (!response.ok) throw Error()
@@ -100,6 +135,11 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
         accept(lessons,clips)
         lessonCount = lessons.length
         clipCount = result.clips === undefined ? undefined : clips.length
+        examCount = undefined
+        if (result.examHistory === true) {
+          try { examCount = await syncExams(send,acceptExams) }
+          catch { notice = 'examFailed'; return }
+        }
         notice = 'done'
       }
     } catch { notice = received ? 'local' : 'failed' }

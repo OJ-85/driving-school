@@ -242,6 +242,8 @@ Koivukadun vasemmassa ja oikeassa käännöksessä ajokaistanuoli (M1) osoittaa 
 
 Synkronointia tukevassa asennuksessa avaa **Asetukset → Oppimisen synkronointi**. Valitse **Luo synkronointitili**, näytä koodi ja tallenna se itsellesi. Valitse **Synkronoi edistyminen**. Syötä toisella laitteella sama koodi ja synkronoi. Kumpikin laite saa palvelimelta suoritettujen oppituntitehtävien, ohitettujen tuntien ja ajoissa havaittujen riskiklippien yhteisen listan. Oikein vastatut teoriakysymykset ja kertauspäivät siirtyvät samalla. Jos samaa kysymystä on harjoiteltu kahdella laitteella, viimeisin kertausaikataulun muutos ratkaisee. Synkronoi ensimmäinen laite uudelleen, kun haluat sille toisella laitteella tehdyt merkinnät. Koodi antaa pääsyn tiliin ja sen poistoon. Selain pitää sen vain avoimen sivun muistissa.
 
+Koeajojen aiemmat tulokset ja itsearvioinnit löytyvät synkronoinnin jälkeen Edistyminen-näkymästä. Voit tehdä avoimen itsearvioinnin kummalla tahansa laitteella. Jos molemmilla laitteilla on annettu arviot samaan koeajoon, palvelin säilyttää ensimmäisen vastaanottamansa vastauksen. Harjoitusajojen palaute ja uusinnat ovat edelleen laitekohtaisia.
+
 **Palvelimen käyttöönotto.** Tavallinen julkaisu toimii staattisena ilman synkronointipalvelinta. Valinnainen palvelu käyttää Node.js:ää ja SQLite-tiedostoa. Voit kokeilla synkronointia ajamalla seuraavat komennot kahdessa PowerShell-päätteessä projektin juuresta.
 
 ```powershell
@@ -255,7 +257,7 @@ $env:AJOVUORO_SYNC_PROXY = 'http://127.0.0.1:8787'
 npm run dev
 ```
 
-Julkaisussa aseta `VITE_LESSON_SYNC=1` ennen komentoa `npm run build`. Tarjoa `dist` HTTPS-yhteydellä ja ohjaa saman verkkotunnuksen `/api/lesson-sync/` palvelimelle säilyttäen polku ja Authorization-otsake. Palvelin kuuntelee paikallista osoitetta 127.0.0.1 portissa 8787. Portin voi vaihtaa muuttujalla `AJOVUORO_SYNC_PORT`. Tietokannan oletussijainti on käyttäjän kotihakemiston `.ajovuoro/lesson-sync.sqlite`. Muuttuja `AJOVUORO_SYNC_DB` valitsee pysyvän tiedoston julkisen sivuhakemiston ulkopuolelta. API-testi käynnistyy komennolla `npm run test:sync`. Kahden selainprofiilin testi on `tests/browser-lesson-sync.js` ja se ajetaan erillistä testitietokantaa käyttävää julkaisun esikatselua vasten.
+Julkaisussa aseta `VITE_LESSON_SYNC=1` ennen komentoa `npm run build`. Tarjoa `dist` HTTPS-yhteydellä ja ohjaa saman verkkotunnuksen `/api/lesson-sync/` palvelimelle säilyttäen polku ja Authorization-otsake. Palvelin kuuntelee paikallista osoitetta 127.0.0.1 portissa 8787. Portin voi vaihtaa muuttujalla `AJOVUORO_SYNC_PORT`. Tietokannan oletussijainti on käyttäjän kotihakemiston `.ajovuoro/lesson-sync.sqlite`. Muuttuja `AJOVUORO_SYNC_DB` valitsee pysyvän tiedoston julkisen sivuhakemiston ulkopuolelta. API-testi käynnistyy komennolla `npm run test:sync`. Kahden selainprofiilin testit `tests/browser-lesson-sync.js` ja `tests/browser-exam-sync.js` ajetaan erillistä testitietokantaa käyttävää julkaisun esikatselua vasten.
 
 ## Kehitys
 

@@ -1,0 +1,35 @@
+import type { ExamAttempt } from './exam'
+import type { Grade } from './assessment'
+import { areas } from './areas'
+import { isFailurePack } from '../content/failure-packs'
+
+export type SharedExam = Omit<ExamAttempt,'answers'> & { answers?: (Grade | null)[] }
+export const examPageSize = 40
+export const validExamId = (id: unknown): id is string => typeof id === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(id)
+const grade = (n: unknown) => n === null || (typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 5)
+const bounded = (n: unknown, max: number) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= max
+const shortText = (s: unknown) => typeof s === 'string' && s.length <= 512
+
+export function validSharedExam(value: unknown): value is SharedExam {
+  if (!value || typeof value !== 'object') return false
+  const row = value as SharedExam
+  if (Object.keys(row).some(key => !['id','kind','endedAt','ticks','scores','reason','route','practicePacks','answers'].includes(key)) ||
+      !validExamId(row.id) || !bounded(row.endedAt,8.64e15) || !bounded(row.ticks,Number.MAX_SAFE_INTEGER) ||
+      !(row.reason === null || shortText(row.reason)) || ![undefined,'short','full'].includes(row.kind)) return false
+  if (!Array.isArray(row.scores) || row.scores.length !== areas.length ||
+      !areas.every(area => row.scores.some(score => score && Object.keys(score).length === 2 && score.area === area && grade(score.grade)))) return false
+  return (row.route === undefined || (!!row.route && Object.keys(row.route).length === 2 && bounded(row.route.seed,0xffffffff) && shortText(row.route.description))) &&
+    (row.practicePacks === undefined || (Array.isArray(row.practicePacks) && row.practicePacks.every(pack => typeof pack === 'string' && isFailurePack(pack)) && new Set(row.practicePacks).size === row.practicePacks.length)) &&
+    (row.answers === undefined || (Array.isArray(row.answers) && row.answers.length === areas.length && row.answers.every(grade)))
+}
+
+export function packExam(attempt: ExamAttempt): SharedExam {
+  const {id,kind,endedAt,ticks,scores,reason,route,practicePacks,answers} = attempt
+  return {id,kind,endedAt,ticks,scores,reason,route,practicePacks,
+    answers:answers && areas.map(area => answers.get(area) ?? null)}
+}
+
+export function unpackExam(row: SharedExam): ExamAttempt {
+  const {answers,...rest} = row
+  return {...rest,...(answers && {answers:new Map(areas.map((area,i) => [area,answers[i]]))})}
+}

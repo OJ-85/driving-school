@@ -7,6 +7,8 @@ import test from 'node:test'
 import { lessons, taskKey, skipKey } from '../src/learning/lessons.ts'
 import { createLessonSyncServer } from '../scripts/lesson-sync.mjs'
 import { theoryIds } from '../src/learning/theory-sync.ts'
+import { areas } from '../src/learning/areas.ts'
+import { examPageSize } from '../src/learning/exam-sync.ts'
 
 test('two devices merge lesson progress, including concurrent and retried requests, across a restart', async t => {
   const dir = await mkdtemp(join(tmpdir(),'ajovuoro-sync-'))
@@ -71,8 +73,29 @@ test('two devices merge lesson progress, including concurrent and retried reques
   assert.equal((await theory(code,[due,due])).status,400)
   const all = [...theoryIds].map(id => ({...due,id}))
   assert.equal((await (await theory(other,all)).json()).theory.length,all.length)
+  const history = (account,body) => send('exam-history','POST',account,body)
+  const pending = {id:'exam-000',endedAt:1,ticks:60,reason:null,scores:areas.map(area => ({area,grade:4}))}
+  const rated = {...pending,answers:[null,2,3,5]}
+  const batch = Array.from({length:examPageSize},(_,i) => ({...pending,id:'exam-'+String(i+1).padStart(3,'0')}))
+  assert.equal((await history(code,{attempts:[pending,...batch]})).status,400)
+  for (const bad of [{...rated,answers:[0,1,1,1]},{...rated,scores:[]},{...rated,route:{seed:-1,description:'x'}},{...rated,inputs:[]}]) {
+    assert.equal((await history(code,{attempts:[pending,bad]})).status,400)
+  }
+  assert.deepEqual(await (await history(code,{after:null})).json(),{attempts:[],next:null})
+  assert.equal((await history(code,{attempts:batch})).status,200)
+  assert.equal((await history(code,{attempts:[pending]})).status,200)
+  assert.equal((await history(code,{attempts:[rated]})).status,200)
+  const retries = await Promise.all([history(code,{attempts:[pending]}),history(code,{attempts:[{...rated,answers:[5,5,5,5],ticks:999}]})])
+  assert.ok(retries.every(response => response.status === 200))
   await stop()
   await start()
+  const page = await (await history(code,{after:null})).json()
+  assert.equal(page.attempts.length,examPageSize)
+  assert.equal(page.next,page.attempts.at(-1).id)
+  const last = await (await history(code,{after:page.next})).json()
+  assert.equal(last.next,null)
+  assert.deepEqual([...page.attempts,...last.attempts],[rated,...batch])
+  assert.deepEqual(await (await history(other,{after:null})).json(),{attempts:[],next:null})
   assert.deepEqual((await (await theory(code,[])).json()).theory,[{...lapse,passed:true}])
   const keys = [first,second].sort()
   assert.deepEqual(await (await merge(code,[])).json(),{keys})
@@ -81,5 +104,6 @@ test('two devices merge lesson progress, including concurrent and retried reques
   assert.equal((await send('account','DELETE',code)).status,204)
   assert.equal((await merge(code,[first])).status,401)
   assert.equal((await theory(code,[])).status,401)
+  assert.equal((await history(code,{after:null})).status,401)
   assert.equal((await merge(other,[second])).status,200)
 })
