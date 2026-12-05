@@ -20,7 +20,7 @@ it('waits for a driver on Keskuskatu, then crosses the marked road once',()=>{
 })
 
 it.each([1,-1])('gives the pedestrian room from approach %i and credits the completed crossing',side=>{
-  let car={...startFreeDrive(0),x:side*2.5,z:freeCrossing.z+side*35,heading:side===1 ? 0 : Math.PI}
+  let car={...startFreeDrive(0),x:side*2.5,z:freeCrossing.z+side*(side===1 ? 35 : 18),heading:side===1 ? 0 : Math.PI}
   let stopped=false
   for (let i=0;i<2500 && side*(car.z-freeCrossing.z)>-10;i++) {
     const brake=side*(car.z-freeCrossing.z)<13 && car.walker!.x>freeCrossing.endX
@@ -42,11 +42,11 @@ it('accepts a slow northbound approach that leaves room without stopping',()=>{
 })
 
 it('records one obstruction, allows walking to resume, and distinguishes a measured close pass',()=>{
-  let south={...startFreeDrive(0),x:-2.5,z:-80,heading:Math.PI,speed:4}
+  let south={...startFreeDrive(0),x:-2.5,z:-63,heading:Math.PI,speed:2.6}
   let held=false
   for(let i=0;i<1200 && south.walker!.x>freeCrossing.endX;i++) {
     const prev=south
-    south=stepFreeDrive(south,{...neutral,gas:south.speed<4})
+    south=stepFreeDrive(south,{...neutral,gas:south.speed<2.6})
     held ||= south.walker!.blocked && south.walker!.x===prev.walker!.x
   }
   expect(held).toBe(true)

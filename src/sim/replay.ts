@@ -143,7 +143,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30
   freeDestination?: FreeDestination
   authored?: AuthoredScenario
   assists?: AssistSettings
@@ -175,7 +175,7 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
   }
   if (scenarioId === freeDriveId) {
     if (density !== undefined && !isTrafficDensity(density)) throw Error('Virheellinen vapaan ajon liikennetiheys.')
-    return {version:29,scenarioId,seed:seed ?? defaultSeed(scenarioId),freeDestination:'library',...(density && {trafficDensity:density}),inputs:[]}
+    return {version:30,scenarioId,seed:seed ?? defaultSeed(scenarioId),freeDestination:'library',...(density && {trafficDensity:density}),inputs:[]}
   }
   if (density !== undefined) {
     if (!isTrafficDensity(density) || !hasAdjustableTraffic(scenarioId)) throw new Error('Liikennetiheys ei sovi tähän harjoitukseen.')
@@ -213,13 +213,13 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 29
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 30
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown}) {
   if (!supportedReplayVersion(record.version)) throw new Error('Tuntematon uusintaversio tai skenaario.')
   const version=record.version
-  const freeVersion=version===21 || version===22 || version===23 || version===24 || version===25 || version===26 || version===27 || version===28 || version===29
+  const freeVersion=version===21 || version===22 || version===23 || version===24 || version===25 || version===26 || version===27 || version===28 || version===29 || version===30
   if (freeVersion || record.scenarioId === freeDriveId || record.freeDestination !== undefined) {
     const destination = freeDestinations.findIndex(place => place === record.freeDestination)
     const density=record.trafficDensity

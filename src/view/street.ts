@@ -1,4 +1,4 @@
-import { freeRoad, freeStops, freeLimitSigns, freeCrossing, freeCrossingPaint } from '../content/free-driving'
+import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, cycleTableHeight, freeCrossing, freeCrossingPaint } from '../content/free-driving'
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import type { HeadPose } from '../sim/observation'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -854,6 +854,27 @@ function ruralTourGround(road:ReturnType<typeof ruralRoad>, gravel:boolean) {
   return {group,road,update,dispose}
 }
 
+function freeCycleway() {
+  const group=new T.Group(), rider=bicycle()
+  const {z,halfPath,halfRoad,ramp,height,startX,endX,marks,signs}=freeCycleCrossing
+  const length=endX-startX+5
+  box(group,0x806964,(startX+endX)/2,height/2,z,length,height,2*halfPath)
+  for (const side of [-1,1]) {
+    const slope=box(group,0x605e58,0,height/2-0.02,z+side*(halfPath+ramp/2),halfRoad*2,0.04,Math.hypot(ramp,height))
+    slope.rotation.x=side*Math.atan2(height,ramp)
+  }
+  for (const mark of marks) box(group,0xf5f2e7,mark.x,height+0.006,mark.z,mark.width,0.01,mark.length)
+  for (const {x,z,direction} of signs) {
+    const sign=postedSign(signFace('B7',0.75))
+    sign.position.set(x,0,z)
+    sign.rotation.y=direction===1 ? 0 : Math.PI
+    group.add(sign)
+  }
+  rider.bike.rotation.y=-Math.PI/2
+  group.add(rider.bike)
+  return {group,rider}
+}
+
 function freeDrivingGround() {
   const ground = new T.Group()
   box(ground,0xa6af76,0,-0.27,0,290,0.36,290)
@@ -1309,6 +1330,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let freeGround:T.Group | undefined
   let freeSpeedSigns:T.Group | undefined
   let freeStopSigns:T.Group | undefined
+  let freeCycle:ReturnType<typeof freeCycleway> | undefined
   let freeCrosswalk:T.Group | undefined
   const signedGrounds=new Map<ReturnType<typeof signedRoadFor>,T.Group>()
   let motorwayScene: ReturnType<typeof motorwayGround> | undefined
@@ -1662,6 +1684,15 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         freeGround = freeDrivingGround()
         scene.add(freeGround)
       }
+      if (state.cyclist) {
+        if (!freeCycle) {
+          freeCycle=freeCycleway()
+          freeGround.add(freeCycle.group)
+        }
+        freeCycle.rider.bike.position.set(state.cyclist.x,freeCycleCrossing.height,freeCycleCrossing.z)
+        for (const {leg,side} of freeCycle.rider.legs) leg.rotation.x=side*Math.sin(state.cyclist.x*2.5)*0.36
+      }
+      if (freeCycle) freeCycle.group.visible=!!state.cyclist
       if (state.walker) {
         if (!freeCrosswalk) {
           freeCrosswalk=crossingFurniture(freeCrossingPaint)
@@ -1919,7 +1950,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       exitModels.update(currentExit.z,currentExit.exit.openedAt!==null,currentExit.exit.leftAt!==null)
     }
     if(exitModels) exitModels.group.visible=!!currentExit
-    player.position.set(state.x, -grade * state.z, state.z)
+    const tableHeight=state.world==='free-drive' && state.cyclist && Math.abs(state.x)<=freeCycleCrossing.halfRoad ? cycleTableHeight(state.z) : 0
+    player.position.set(state.x,tableHeight-grade*state.z,state.z)
     player.rotation.x = Math.atan(grade)
     player.rotation.y = -state.heading
     player.visible = view !== 'driver'
@@ -1929,7 +1961,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       const eye = bodyPoint(state, -0.34, -0.45)
       const seat = state.world === 'course' ? state.cabin.seat : null
       const eyeHeight = seat === 'seat-low' ? 1.23 : seat === 'seat-high' ? 1.53 : 1.38
-      camera.position.set(eye.x, eyeHeight - grade * eye.z, eye.z)
+      camera.position.set(eye.x, eyeHeight + tableHeight - grade * eye.z, eye.z)
       const turn = headPose ? headPose.yaw / 180 : {
         forward: 0, up: 0, down: 0, left: -0.42, right: 0.42, 'shoulder-left': -0.77, 'shoulder-right': 0.77,
         'mirror-left': 0, 'mirror-center': 0, 'mirror-right': 0,
@@ -1959,7 +1991,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (lowSun?.sun.visible && view === 'driver' && crossingGround) lowSun.drawGlare(renderer,camera,crossingGround,person)
     if (shower) shower.glass.visible = false
     if (mistedWindows) mistedWindows.panes.visible = false
-    if (view === 'driver') mirrors.draw(state, replay, headPose, grade, language)
+    if (view === 'driver') mirrors.draw(state, replay, headPose, grade, language, tableHeight)
     else mirrors.hide()
   }
 }

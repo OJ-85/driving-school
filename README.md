@@ -14,6 +14,8 @@ Torikadun kummassakin päässä on STOP-merkki. Pysäytä auto viivan kohdalle j
 
 Torikadulta pohjoiseen Keskuskadulla on suojatie. Jalankulkija lähtee ylittämään katua, kun lähestyt suojatietä jommastakummasta suunnasta. Anna hänen jatkaa esteettä. Palautteesta voit avata uusinnan, jos jalankulkija joutui pysähtymään, ajoit liian läheltä tai osuit häneen.
 
+Suojatien jälkeen pohjoiseen ajettaessa Keskuskadulla on korotettu pyörätien jatke. Sininen B7-merkki näkyy kummastakin ajosuunnasta. Seuraa sivulta lähestyvää pyöräilijää ja anna hänen ylittää katu esteettä. Jos pyöräilijä joutuu jarruttamaan tai osut häneen, palautteesta pääsee kyseiseen ajohetkeen. [Tieliikennelaki, liite 3.2, B7](https://www.finlex.fi/fi/lainsaadanto/2018/729).
+
 Näytä suuntamerkki hyvissä ajoin valitsemaasi suuntaan myös silloin, kun poikkeat navigaattorin reitistä. Palaute kertoo kadun nimen ja erottaa puuttuvan, myöhäisen, vääränsuuntaisen ja kesken käännöksen sammutetun vilkun. Uusinnasta löydät kohdan, jossa auto siirtyi valitulle kadulle.
 
 Harjoituksessa **Vaihtaminen ajossa** ajat pitkän suoran vaihteilla 1, 2 ja 3. Valitse vaihde kytkin pohjassa näppäimillä 8, 9 ja 0 tai kojelaudan painikkeilla. Kierroslukumittari ja moottorin ääni kertovat välityksen muutoksesta. Hidasta ja kytke uudelleen kakkonen ennen pysähtymistä keltaiseen ruutuun. Uusinnan tapahtumista voit verrata vaihteen valintaa ja kytkimen nostoa ajossa.
