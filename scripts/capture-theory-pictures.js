@@ -607,6 +607,7 @@ async root => {
       : examBatch === 'rural-junctions' ? examShots.filter(([id]) => id === 'koivula-rural-right' || id === 'koivula-rural-left')
       : examBatch === 'roundabout' ? [...shots,...examShots].filter(([id]) => id.startsWith('koivula-roundabout'))
       : examBatch === 'overtaking' ? examShots.filter(([id]) => id.startsWith('koivula-overtaking-'))
+      : examBatch === 'public-transport' ? examShots.filter(([id]) => id === 'koivula-bus-arrival' || id === 'koivula-bus-departure')
       : examBatch === 'parking' ? examShots.filter(([id]) => id.startsWith('koivula-parking-'))
       : examBatch === 'night-and-snow' ? examShots.filter(([id]) => id === 'koivula-pedestrian-snowfall')
       : examBatch === null ? shots : routes || originals.length ? [] : examShots.slice(Number(examBatch)*10,Number(examBatch)*10+10)
