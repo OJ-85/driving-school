@@ -16,6 +16,7 @@ import { brakingDelayPictures } from '../src/content/theory-braking-delay-pictur
 import { brakingSpeedPictures } from '../src/content/theory-braking-speed-pictures'
 import { overheadTrafficPictures } from '../src/content/theory-overhead-pictures'
 import { scooterPictures } from '../src/content/theory-scooter-pictures'
+import { sideObservationPictures } from '../src/content/theory-side-observations'
 import { inspectionPictures } from '../src/content/theory-inspection-pictures'
 import { assignedChecks } from '../src/sim/technical-inspection'
 import { theoryPictureUrl } from '../src/content/theory-picture-assets'
@@ -257,6 +258,22 @@ describe('mixed theory practice',() => {
           expect(question.comparison?.referenceLabel).not.toBe(original.comparison.referenceLabel)
         } else expect(question.comparison).toBeUndefined()
       }
+    }
+  })
+  it.each(['sv','en'] as const)('uses the matching cockpit frame and feedback for all side-observation pictures in %s',locale => {
+    expect(sideObservationPictures).toHaveLength(12)
+    for (const original of sideObservationPictures) {
+      const {question,language} = localizedTheoryQuestion(original,locale)
+      expect(language).toBe(locale)
+      if (question.kind !== 'picture') throw Error(original.id)
+      expect(question.prompt).not.toBe(original.prompt)
+      expect(question.scene.description).not.toBe(original.scene.description)
+      expect(question.explanation).not.toBe(original.explanation)
+      expect(question.correct).toBe(original.correct)
+      expect(question.section).toBe(original.section)
+      expect(recommendedTheoryDrive(question,locale).id).toBe(original.scene.scenarioId)
+      expect(theoryPictureUrl(original.id,locale)).toBeTruthy()
+      expect(theoryPictureUrl(original.id,locale)).not.toBe(theoryPictureUrl(original.id))
     }
   })
   it('has unique ids, distinct choices, valid answers, explanations and source frames',() => {
