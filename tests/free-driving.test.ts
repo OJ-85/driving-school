@@ -84,6 +84,7 @@ it('can drive to the library via the park, through four connected junctions, usi
     arrived:true,outcome:'driving',streets:['Keskuskatu','Torikatu','Puistokatu','Kirjastokatu'],
   })
   expect(car.distance).toBeGreaterThan(390)
+  expect(car.events.filter(e=>e.rule==='signal').map(e=>e.street)).toEqual(['Torikatu','Puistokatu','Kirjastokatu'])
 })
 
 it('keeps driving on arrival, records speed on the actual street, and replays voluntary completion',() => {

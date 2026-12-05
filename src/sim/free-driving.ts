@@ -6,26 +6,30 @@ import { bodyPoint, HZ, indicators, moveVehicle, type DriveFrame, type Indicator
 
 import { advanceNeighbourCar, startNeighbourCar, type NeighbourCar } from './free-traffic'
 import { rapierContact } from './collisions'
+import { assessTurnSignal, type SignalFault, type TurnSignals } from './free-turn-signal'
 
 type Rule = 'edge' | 'speed' | 'lane' | 'yield' | 'contact'
+type FreeDriveEvent = {tick:number,street:string} & ({rule:Rule} | {rule:'signal',signalFault:SignalFault})
 export interface FreeDriveState extends Vehicle, DriveFrame, Indicators {
   world:'free-drive'
   scenarioId:string
   neighbour?:NeighbourCar
+  turnSignals?:TurnSignals
   destination:number
   lane:number
   arrived:boolean
   distance:number
   speeding:number
   wrongLane:number
-  events:ReadonlyArray<{tick:number,rule:Rule,street:string}>
+  events:readonly FreeDriveEvent[]
 }
-export function startFreeDrive(destination:number,seed=85,withTraffic=true):FreeDriveState {
+export function startFreeDrive(destination:number,seed=85,version:21|22|23=23):FreeDriveState {
   if (!Number.isInteger(destination) || destination < 0 || destination >= freeDestinations.length) throw Error('Unknown free driving destination')
   const lane = freeLanes.findIndex(lane => lane.from.id === 'south' && lane.to.id === 'square')
   return {world:'free-drive',scenarioId:freeDriveId,destination,lane,arrived:false,x:2.5,z:68,heading:0,gear:'D',
     speed:0,pedal:0,brake:0,steering:0,signal:'off',cancellationArmed:false,gaze:'forward',distance:0,events:[],
-    speeding:0,wrongLane:0,tick:0,eventTick:null,outcome:'driving',...(withTraffic && {neighbour:startNeighbourCar(seed)})}
+    speeding:0,wrongLane:0,tick:0,eventTick:null,outcome:'driving',...(version>=22 && {neighbour:startNeighbourCar(seed)}),
+    ...(version===23 && {turnSignals:{since:0,demonstrated:false}})}
 }
 
 function occupiedLane(car:Vehicle, previous:number) {
@@ -69,10 +73,13 @@ export function stepFreeDrive(prev:FreeDriveState,input:Input):FreeDriveState {
       outcome='collision'
     }
   }
+  const turn = prev.turnSignals && assessTurnSignal(prev,prev.turnSignals,car,input.signal,prev.lane,lane,tick)
+  if (turn?.fault) events=[...events,{tick,rule:'signal',street:current.street.name,signalFault:turn.fault}]
+  const lights = turn?.lights ?? indicators(prev,input.signal,car.steering)
   const target = freeDestinations[prev.destination]
   const node = target && freeRoad.nodes.get(target)
   const arrived = prev.arrived || !!node && Math.hypot(car.x-node.x,car.z-node.z)<9
-  return {...prev,...car,...indicators(prev,input.signal,car.steering),...(neighbour && {neighbour}),lane,arrived,tick,events,speeding,wrongLane,outcome,
+  return {...prev,...car,...lights,...(turn && {turnSignals:turn.tracker}),...(neighbour && {neighbour}),lane,arrived,tick,events,speeding,wrongLane,outcome,
     distance:prev.distance+Math.hypot(car.x-prev.x,car.z-prev.z),eventTick:events[0]?.tick??null,gaze:gazeTarget(input)}
 }
 export function freeNavigation(state:FreeDriveState) {
