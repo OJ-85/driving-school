@@ -82,6 +82,9 @@ export function createLessonSyncServer(filename, {practiceStats = false} = {}) {
   const putExam = db.prepare(`INSERT INTO exam_history(account,attempt,result) VALUES (?,?,?)
     ON CONFLICT(account,attempt) DO UPDATE SET result=json_set(exam_history.result,'$.answers',json_extract(excluded.result,'$.answers'))
     WHERE json_type(exam_history.result,'$.answers') IS NULL AND json_type(excluded.result,'$.answers')='array'`)
+  const fillExamEvidence = db.prepare(`UPDATE exam_history SET result=json_set(result,'$.evidence',json(?))
+    WHERE account=? AND attempt=? AND json_type(result,'$.evidence') IS NULL
+      AND json_extract(result,'$.ticks')=? AND json_extract(result,'$.endedAt')=?`)
   const driveIds = db.prepare('SELECT drive FROM drive_history WHERE account=? AND drive>? ORDER BY drive LIMIT ?')
   const getDrive = db.prepare('SELECT archive FROM drive_history WHERE account=? AND drive=?')
   const putDrive = db.prepare('INSERT INTO drive_history(account,drive,archive) VALUES (?,?,?) ON CONFLICT DO NOTHING')
@@ -142,16 +145,22 @@ export function createLessonSyncServer(filename, {practiceStats = false} = {}) {
         if (input.clips !== undefined) result.clips = marks.filter(key => clipCompletionKeys.has(key))
         if (withTheory) result.theory = theory
         if (input.examHistory === true) result.examHistory = true
+        if (input.examEvidence === true) result.examEvidence = true
         if (input.driveHistory === true) result.driveHistory = true
         response.end(JSON.stringify(result))
-      } else if (request.method === 'POST' && request.url === prefix+'exam-history') {
+      } else if (request.method === 'POST' && [prefix+'exam-history',prefix+'exam-history-evidence'].includes(request.url)) {
+        const evidence = request.url === prefix+'exam-history-evidence'
         const input = await readJson(request,256 * 1024)
         const id = account(request)
         if (!input || Object.keys(input).length !== 1) throw new RequestError(400)
         if (Array.isArray(input.attempts) && input.attempts.length <= examPageSize && input.attempts.every(validSharedExam)) {
           db.exec('BEGIN IMMEDIATE')
           try {
-            for (const attempt of input.attempts) putExam.run(id,attempt.id,JSON.stringify(attempt))
+            for (const attempt of input.attempts) {
+              if (!evidence && attempt.evidence !== undefined) throw new RequestError(400)
+              putExam.run(id,attempt.id,JSON.stringify(attempt))
+              if (attempt.evidence) fillExamEvidence.run(JSON.stringify(attempt.evidence),id,attempt.id,attempt.ticks,attempt.endedAt)
+            }
             db.exec('COMMIT')
           } catch (error) {
             db.exec('ROLLBACK')
@@ -160,7 +169,11 @@ export function createLessonSyncServer(filename, {practiceStats = false} = {}) {
           response.end('{}')
         } else if (input.after === null || validExamId(input.after)) {
           const rows = examPage.all(id,input.after ?? '',examPageSize+1)
-          const attempts = rows.slice(0,examPageSize).map(row => JSON.parse(row.result))
+          const attempts = rows.slice(0,examPageSize).map(row => {
+            const attempt = JSON.parse(row.result)
+            if (!evidence) delete attempt.evidence
+            return attempt
+          })
           response.end(JSON.stringify({attempts,next:rows.length > examPageSize ? attempts.at(-1).id : null}))
         } else throw new RequestError(400)
       } else if (request.method === 'POST' && request.url === prefix+'drive-history') {

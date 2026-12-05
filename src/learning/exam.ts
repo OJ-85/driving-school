@@ -1,4 +1,4 @@
-import { areas, assess, examFailure, type Area, type Grade } from './assessment'
+import { areas, assess, examFailure, translateSavedAssessment, type Area, type Grade } from './assessment'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { newReportId, newestFirst } from './history'
 import { generatedRoads,ruralRouteIndex } from '../content/generated-exam-roads'
@@ -56,6 +56,7 @@ export interface ExamStageResult {
   assessment: ReturnType<typeof assess>
   outcome: Session['outcome']
   record: Recording
+  end?: Session
 
   replacementCar?: boolean
   missedDirection?: boolean
@@ -100,6 +101,15 @@ export function examVerdict(stages: readonly ExamStageResult[],kind:ExamKind='sh
 }
 
 export type SelfAssessment = ReadonlyMap<Area, Grade | null>
+export interface ExamEvidence {
+  area: Area
+  kind: 'strength' | 'improvement'
+  scenarioId: string
+  fi: string
+  sv?: string
+  en?: string
+}
+
 export interface ExamAttempt {
   kind?: ExamKind // Attempts saved before the full exam are short exams.
   id: string
@@ -109,6 +119,7 @@ export interface ExamAttempt {
   scores: ReturnType<typeof examVerdict>['scores']
   reason: string | null
   practicePacks?: FailurePackId[]
+  evidence?: ExamEvidence[]
   answers?: SelfAssessment
 }
 
@@ -157,11 +168,37 @@ export function recommendedExamPacks(attempt: ExamAttempt): FailurePackId[] {
   return [...new Set(packs)]
 }
 
+function examEvidence(stages: readonly ExamStageResult[]): ExamEvidence[] {
+  const selected = new Map<string,{grade:Grade, evidence:ExamEvidence}>()
+  for (const {assessment,record,end} of stages) {
+    const translated = end && {
+      sv:translateSavedAssessment(assessment,end,'sv'), en:translateSavedAssessment(assessment,end,'en'),
+    }
+    for (const [i,row] of assessment.scores.entries()) {
+      if (row.grade === null) continue
+      const kind = row.worst ? 'improvement' : 'strength'
+      const fi = row.worst?.tip ?? row.strength
+      const key = row.area + '|' + kind
+      const prior = selected.get(key)
+      // Strengths tie at grade five. For mistakes a lower grade means a more severe event.
+      if (!fi || (prior && prior.grade <= row.grade)) continue
+      const item: ExamEvidence = {area:row.area,kind,scenarioId:record.scenarioId,fi}
+      for (const language of ['sv','en'] as const) {
+        const score = translated?.[language].scores[i]
+        const text = score?.worst?.tip ?? score?.strength
+        if (text && text !== fi) item[language] = text
+      }
+      selected.set(key,{grade:row.grade,evidence:item})
+    }
+  }
+  return Array.from(selected.values(),row => row.evidence)
+}
+
 export function examAttempt(stages: readonly ExamStageResult[],kind:ExamKind='short',seed?:number): ExamAttempt {
   const { scores, reason, complete } = examVerdict(stages,kind,seed)
   if (!complete) throw new Error('Koeajo on kesken.')
   const route=kind==='full' && seed!==undefined ? {seed,description:examRoadDescription(seed)+' · '+examStagesFor(kind,seed)[3].title} : undefined
-  return { kind,...(route && {route}), id: newReportId(), endedAt: Date.now(), scores, reason,
+  return { kind,...(route && {route}), id: newReportId(), endedAt: Date.now(), scores, reason, evidence:examEvidence(stages),
     ...(reason && {practicePacks: failedStagePacks(stages, reason)}),
     ticks: stages.reduce((total, stage) => total + stage.record.inputs.length, 0) }
 }

@@ -173,7 +173,9 @@ export async function saveExamAttempt(attempt: ExamAttempt) {
       const prior = store.get(attempt.id)
       prior.onsuccess = () => {
         // A delayed initial save or a retry from another tab must preserve submitted ratings.
-        if (!prior.result?.answers) store.put(attempt)
+        if (prior.result?.answers) return
+        const evidence = prior.result?.evidence ?? attempt.evidence
+        store.put({...attempt,...(evidence && {evidence})})
       }
     })
   } finally { db.close() }
@@ -190,7 +192,8 @@ export async function mergeExamHistory(attempts: ExamAttempt[]) {
         prior.onsuccess = () => {
           // A reflection submitted here while the download was in flight may still need uploading.
           const answers = attempt.answers ?? prior.result?.answers
-          store.put(answers ? {...attempt,answers} : attempt)
+          const evidence = attempt.evidence ?? prior.result?.evidence
+          store.put({...attempt,...(answers && {answers}),...(evidence && {evidence})})
         }
       }
       tx.oncomplete = () => resolve()

@@ -4,7 +4,7 @@ import { lessonCompletionKeys } from '../learning/lessons'
 import { clipCompletionKeys } from '../learning/hazard-catalog'
 import { applySyncedProgress, readSyncPayload } from '../learning/synced-progress'
 import { validTheoryCards } from '../learning/theory-sync'
-import { examPageSize, packExam, unpackExam, validSharedExam, type SharedExam } from '../learning/exam-sync'
+import { examPageSize, examUploads, unpackExam, validSharedExam, type SharedExam } from '../learning/exam-sync'
 import { mergeExamHistory, readExamAttempts } from '../learning/progress'
 import type { ExamAttempt } from '../learning/exam'
 import { syncDrives } from './sync-drives'
@@ -12,16 +12,14 @@ import { syncDrives } from './sync-drives'
 type Notice = 'created' | 'done' | 'deleted' | 'invalid' | 'failed' | 'local' | 'examFailed' | 'driveFailed' |
   'linkReady' | 'revoked' | 'linkUnsupported' | 'copied' | 'manualCopy'
 
-async function syncExams(send: (resource:string,body:unknown) => Promise<Response>, accept: (attempts: ExamAttempt[]) => void) {
+async function syncExams(send: (resource:string,body:unknown) => Promise<Response>, accept: (attempts: ExamAttempt[]) => void, evidence:boolean) {
   async function request(body: unknown) {
-    const response = await send('exam-history',body)
+    const response = await send(evidence ? 'exam-history-evidence' : 'exam-history',body)
     if (!response.ok) throw Error()
     return response.json()
   }
   const local = await readExamAttempts()
-  for (let i=0; i<local.length; i+=examPageSize) {
-    await request({attempts:local.slice(i,i+examPageSize).map(packExam)})
-  }
+  for (const attempts of examUploads(local,evidence)) await request({attempts})
   let after: string | null = null, count = 0
   do {
     const page = await request({after})
@@ -154,7 +152,7 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
         body:JSON.stringify(body),
         credentials:'omit', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(resource === 'drive-history' ? 120000 : 15000),
       })
-      const body = payload ? {...payload,examHistory:true,driveHistory:true} : deleting ? undefined : {}
+      const body = payload ? {...payload,examHistory:true,examEvidence:true,driveHistory:true} : deleting ? undefined : {}
       const resource = {create:'accounts',merge:'merge-theory',delete:'account',share:'instructor-link',revoke:'instructor-link'}[action]
       let response = await send(resource,body)
       if (response.status === 404 && payload) response = await send('merge',{keys:payload.keys,clips:payload.clips})
@@ -193,7 +191,7 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
         clipCount = result.clips === undefined ? undefined : clips.length
         examCount = undefined
         if (result.examHistory === true) {
-          try { examCount = await syncExams(send,acceptExams) }
+          try { examCount = await syncExams(send,acceptExams,result.examEvidence === true) }
           catch { notice = 'examFailed'; return }
         }
         drives = undefined
