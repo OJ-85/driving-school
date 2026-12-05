@@ -21,17 +21,17 @@ async root=>{
       await field('settings-language').selectOption(language)
       await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
     }
-    async function drive(id,wait,language) {
+    async function drive(id,wait,language,checkLiveCaption=false) {
       await field('exercise').selectOption(id)
       await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
       await click('primary')
-      return page.evaluate(({wait,language})=>{
+      await page.evaluate(()=>window.advanceTurn())
+      const advance=(from,to,language)=>page.evaluate(({from,to,wait,language})=>{
         const get=id=>document.getElementById(id)
         const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
         const [left,right]=language==='en' ? ['Steer left','Steer right'] : ['Styr åt vänster','Styr åt höger']
-        window.advanceTurn()
         let sawArrow=false,steered=false
-        for(let t=0;t<1500 && get('review').hidden;t++) {
+        for(let t=from;t<to && get('review').hidden;t++) {
           const cue=get('description').textContent
           sawArrow ||= cue.includes('Vänster pilsignal')
           steered ||= cue.startsWith(left)
@@ -45,14 +45,32 @@ async root=>{
           window.advanceTurn()
         }
         for(const code of ['ArrowUp','ArrowDown','KeyA','KeyD']) key(code,false)
-        if(get('review').hidden || !steered) throw Error('Missing turn guidance in '+language)
-        return sawArrow
-      },{wait,language})
+        return {sawArrow,steered,finished:!get('review').hidden}
+      },{from,to,wait,language})
+      let part=await advance(0,checkLiveCaption ? 270 : 1500,language)
+      if(checkLiveCaption) {
+        const panel=field('instructor-remark')
+        const readCaption=async(lang,heading,tip)=>{
+          if(await panel.getAttribute('lang')!==lang || await panel.locator('strong').textContent()!==heading ||
+            !(await panel.textContent()).includes(tip)) throw Error('Incorrect live caption: '+await panel.textContent())
+        }
+        await readCaption('en','Instructor · Near miss with an oncoming car · car 1','Clearance was 22 cm at 32 km/h.')
+        await setLanguage('sv')
+        if(await panel.textContent()) throw Error('The instructor kept speaking during the pause')
+        await click('primary')
+        await readCaption('sv','Lärare · Nära kollision med en mötande bil · bil 1','Avståndet var 22 cm och hastigheten 32 km/h.')
+        const rest=await advance(270,1500,'sv')
+        part={...rest,steered:part.steered || rest.steered}
+      }
+      if(!part.finished || !part.steered) throw Error('Missing turn guidance in '+language)
+      return part.sawArrow
     }
     await setLanguage('en')
     await field('exercise').selectOption('koivula-left-turn')
     await field('title').filter({hasText:'Left turn across oncoming traffic'}).waitFor()
     if(await field('environment').textContent()!=='Residential area' || await field('conditions').textContent()!=='Summer · dry road') throw Error('Wrong English scene details')
+    await drive('koivula-left-turn',22,'en',true)
+    await setLanguage('en')
     await drive('koivula-left-turn',100,'en')
     await field('feedback-body').filter({hasText:'You chose a safe gap'}).waitFor()
     await field('feedback').filter({hasText:'You checked your mirror and blind spot before turning.'}).waitFor()
@@ -81,6 +99,6 @@ async root=>{
     const saved=field('rule-events').getByRole('button',{name:/Stop line crossed on red/})
     await saved.evaluate(node=>node.click())
     if(Number(await field('timeline').inputValue())!==tick || !(await field('timestamp').textContent()).includes('Left-turn arrow · Red')) throw Error('Saved arrow or event time changed')
-    return {safeGap:true,secondCarTick,swedishArrow:true,savedEnglishRedTick:tick}
+    return {liveCaptionLanguages:['en','sv'],liveClearanceCm:22,safeGap:true,secondCarTick,swedishArrow:true,savedEnglishRedTick:tick}
   } finally {await ctx.close()}
 }
