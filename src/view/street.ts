@@ -1,4 +1,4 @@
-import { freeRoad } from '../content/free-driving'
+import { freeRoad, freeCrossing, freeCrossingPaint } from '../content/free-driving'
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import type { HeadPose } from '../sim/observation'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -1307,6 +1307,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const overtakingScenes = new Map<string,T.Group>()
   let tourGround:ReturnType<typeof ruralTourGround> | undefined
   let freeGround:T.Group | undefined
+  let freeCrosswalk:T.Group | undefined
   const signedGrounds=new Map<ReturnType<typeof signedRoadFor>,T.Group>()
   let motorwayScene: ReturnType<typeof motorwayGround> | undefined
   let ruralJunction: T.Group | undefined
@@ -1349,6 +1350,12 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   }
   const crossingWorlds = new Map<string, T.Group>()
   const { person, limbs } = pedestrian()
+  function walkStride(stride:number) {
+    for (const { hip, shoulder, side } of limbs) {
+      hip.rotation.x = side * stride * 0.38
+      shoulder.rotation.x = -side * stride * 0.34
+    }
+  }
   scene.add(person)
   scene.add(sun, sun.target, street)
   let exitModels:ReturnType<typeof parkedExitModels>|undefined
@@ -1490,7 +1497,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (ambulance) ambulance.group.visible = false
     if (tramway) tramway.group.visible = state.world === 'street' && !!state.tram
     if (cycleway) cycleway.group.visible = state.world === 'cycle-turn'
-    person.visible = state.world === 'crossing'
+    person.visible = state.world === 'crossing' || state.world === 'free-drive' && !!state.walker
     let crossingGround: T.Group | undefined
     for (const ground of crossingWorlds.values()) ground.visible = false
     for (const model of trafficModels) model.visible = false
@@ -1637,10 +1644,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       person.position.set(state.walkerX, 0, crossingRoad.centerZ)
       const stride = child && state.walkerX === crossingRoad.endX ? 0
         : Math.sin((crossingRoad.startX(variant, state.authored?.pavementOffset) - state.walkerX) * 5.8) * (child ? 1.5 : 1)
-      for (const { hip, shoulder, side } of limbs) {
-        hip.rotation.x = side * stride * 0.38
-        shoulder.rotation.x = -side * stride * 0.34
-      }
+      walkStride(stride)
     } else if (state.world === 'rural-tour') {
       const road=ruralRoad(state)
       if(tourGround?.road!==road) {
@@ -1655,6 +1659,17 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         freeGround = freeDrivingGround()
         scene.add(freeGround)
       }
+      if (state.walker) {
+        if (!freeCrosswalk) {
+          freeCrosswalk=crossingFurniture(freeCrossingPaint)
+          freeGround.add(freeCrosswalk)
+        }
+        person.scale.setScalar(1)
+        person.rotation.y=Math.PI/2
+        person.position.set(state.walker.x,0,freeCrossing.z)
+        walkStride(state.walker.blocked || state.walker.x===freeCrossing.endX ? 0 : Math.sin((freeCrossing.startX-state.walker.x)*5.8))
+      }
+      if (freeCrosswalk) freeCrosswalk.visible=!!state.walker
       if (state.neighbour) showCar(0,state.neighbour.x,state.neighbour.z,-state.neighbour.heading)
     } else if (state.world === 'signposted') {
       const road=signedRoadFor(state)

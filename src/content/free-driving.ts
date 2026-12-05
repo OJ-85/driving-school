@@ -1,7 +1,10 @@
 import { importRoadNetwork } from './road-network'
+import { crossingPaint } from './crossing-road'
 import { shortestPath } from './shortest-path'
 
 export const freeDriveId = 'koivula-free-drive-v1'
+export const freeCrossing = {z:-45,halfWidth:5,startX:6.5,endX:-6.5}
+export const freeCrossingPaint = crossingPaint(-freeCrossing.halfWidth,freeCrossing.halfWidth,freeCrossing.z,3)
 export const freeDestinations = ['none','library','park','market'] as const
 export type FreeDestination = typeof freeDestinations[number]
 const rows = [
