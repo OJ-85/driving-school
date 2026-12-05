@@ -260,21 +260,28 @@ describe('mixed theory practice',() => {
       }
     }
   })
-  it.each(['sv','en'] as const)('uses the matching cockpit frame and feedback for all side-observation pictures in %s',locale => {
-    expect(sideObservationPictures).toHaveLength(12)
-    for (const original of sideObservationPictures) {
-      const {question,language} = localizedTheoryQuestion(original,locale)
-      expect(language).toBe(locale)
-      if (question.kind !== 'picture') throw Error(original.id)
-      expect(question.prompt).not.toBe(original.prompt)
-      expect(question.scene.description).not.toBe(original.scene.description)
-      expect(question.explanation).not.toBe(original.explanation)
-      expect(question.correct).toBe(original.correct)
-      expect(question.section).toBe(original.section)
-      expect(recommendedTheoryDrive(question,locale).id).toBe(original.scene.scenarioId)
-      expect(theoryPictureUrl(original.id,locale)).toBeTruthy()
-      expect(theoryPictureUrl(original.id,locale)).not.toBe(theoryPictureUrl(original.id))
-    }
+  const ruralJunctionPictures = theoryBank.filter(q => q.kind === 'picture').filter(q =>
+    q.scene.scenarioId === 'koivula-rural-right' || q.scene.scenarioId === 'koivula-rural-left')
+  describe.each([
+    {group:'side observations',pictures:sideObservationPictures,count:12},
+    {group:'rural junctions',pictures:ruralJunctionPictures,count:8},
+  ])('$group',({pictures,count}) => {
+    it.each(['sv','en'] as const)('uses the matching cockpit frames and feedback in %s',locale => {
+      expect(pictures).toHaveLength(count)
+      for (const original of pictures) {
+        const {question,language} = localizedTheoryQuestion(original,locale)
+        expect(language).toBe(locale)
+        if (question.kind !== 'picture') throw Error(original.id)
+        expect(question.prompt).not.toBe(original.prompt)
+        expect(question.scene.description).not.toBe(original.scene.description)
+        expect(question.explanation).not.toBe(original.explanation)
+        expect(question.correct).toBe(original.correct)
+        expect(question.section).toBe(original.section)
+        expect(recommendedTheoryDrive(question,locale).id).toBe(original.scene.scenarioId)
+        expect(theoryPictureUrl(original.id,locale)).toBeTruthy()
+        expect(theoryPictureUrl(original.id,locale)).not.toBe(theoryPictureUrl(original.id))
+      }
+    })
   })
   it('has unique ids, distinct choices, valid answers, explanations and source frames',() => {
     expect(theoryBank.filter(q=>q.kind==='picture').length).toBeGreaterThanOrEqual(500)

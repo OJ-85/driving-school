@@ -589,6 +589,7 @@ async root => {
       ['kuva-asemakatu-ambulanssi-vaihdon-jalkeen','asemakatu-ohittava-ambulanssi',375],
     ] : clipShots.get(examBatch) ?? []
     const selected = railwayBatch ? [['koivula-railway-clear',55],['koivula-railway-clear',642,524]]
+      : examBatch === 'rural-junctions' ? examShots.filter(([id]) => id === 'koivula-rural-right' || id === 'koivula-rural-left')
       : examBatch === null ? shots : originals.length ? [] : examShots.slice(Number(examBatch)*10,Number(examBatch)*10+10)
     for (const [id,ticks,brakeFrom] of selected) {
       await startDrive(id)
@@ -600,9 +601,13 @@ async root => {
         await page.evaluate(ticks => window.advanceCapture(ticks),ticks-brakeFrom)
         await page.keyboard.up('ArrowDown')
       }
+      if (examBatch === 'rural-junctions' && await page.locator('#parking-brake-switch').getAttribute('lang') !== language) {
+        throw Error('Wrong cockpit language: '+id)
+      }
       await saveFrame(id,ticks)
     }
     if (!originals.length) return selected.length
+    await page.goto('about:blank')
     await page.goto(root.url())
     await page.waitForFunction(() => !document.documentElement.hasAttribute('data-startup'),null,{polling:25})
     await page.addStyleTag({content:'body.clips-open .viewport{width:800px;height:600px;min-height:0}'})

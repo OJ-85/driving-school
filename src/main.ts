@@ -790,6 +790,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
 
 function hasTranslatedPractice(frame:Session) {
   return frame.world === 'course' && !!(frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
+    || frame.world === 'rural-entry'
     || frame.world === 'rural-tour' && frame.scenarioId === ruralTour.scenarios.standard.id
 }
 
