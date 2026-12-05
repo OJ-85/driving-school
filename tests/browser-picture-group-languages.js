@@ -84,6 +84,33 @@ async root => {
         review:{id:'kuva-siltatie-vastaantulija',prompt:'Should you remain stopped',
           en:'The stop signal still applies',sv:'Stopptecknet gäller även',drive:'koivula-roadworks-controller'},
       },
+      'junctions-and-lanes':{
+        ids:[
+          ...['yhdistyminen','taaempi','jonovali'].map(view => 'kuva-asemakatu-'+view),
+          ...['stop','yield','snowbank-yield','priority-road','snowbank-yield-145','empty-120','stop-155','priority-road-100',
+            'departure-50','lane-change-left-70','lane-change-right-110','right-90'].map(view => 'kuva-koivula-'+view),
+          'kuva-risteys',...['katve','ohittanut','vaihto'].map(view => 'kuva-oikealta-'+view),
+        ],
+        review:{id:'kuva-asemakatu-yhdistyminen',prompt:'Does the nearer sign',
+          en:'Sign E30 marks the merging',sv:'Märke E30 visar',drive:'koivula-zipper'},
+      },
+      attention:{
+        ids:['puhelin-viesti','puhelin-pysahdys','kortti-tarjous','kortti-lukeminen','vireys-oire','vireys-tauko'].map(view => 'kuva-peltotie-'+view),
+        review:{id:'kuva-peltotie-kortti-tarjous',prompt:'Can you ask the passenger',
+          en:'You are still looking ahead.',sv:'Föraren tittar fortfarande framåt.',drive:'peltotie-passenger'},
+      },
+      wildlife:{
+        ids:['hirvi-piennar','hirvi-edessa','peura-vasen','peura-kaista','poro-tiella','poro-vastakaista'].map(view => 'kuva-metsatie-'+view),
+        review:{id:'kuva-metsatie-hirvi-edessa',prompt:'Should you be ready to stop completely',
+          en:'The moose still needs the space',sv:'Älgen behöver fortfarande utrymmet',drive:'metsatie-moose'},
+      },
+      'scooter-turn':{
+        ids:[5,20,50,140,186,223,250,283,335,456,481].map(step => 'kuva-koivula-scooter-turn-'+step),
+        references:{'kuva-koivula-scooter-turn-186':'kuva-koivula-scooter-turn-140',
+          'kuva-koivula-scooter-turn-335':'kuva-koivula-scooter-turn-250'},
+        review:{id:'kuva-koivula-scooter-turn-5',prompt:'Does the turn shown by your lane arrow',
+          en:'Turning right takes the car across',sv:'När du svänger höger kör du över',drive:'koivula-scooter-turn'},
+      },
       weather:{
         ids:[
           ...['puhallus','liikkeella','odotus'].map(view => 'kuva-huuru-'+view),

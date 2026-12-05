@@ -14,11 +14,11 @@ async root => {
     await page.goto(root.url())
     await changeLanguage('sv')
     await page.getByRole('button',{name:'Övningsprov i teori',exact:true}).click()
-    assert((await field('te-intro').innerText()).includes('på finska'),'Missing question language')
+    assert((await field('te-intro').innerText()).includes('Du har 30 minuter på dig.'),'Missing Swedish exam instructions')
     await page.getByRole('button',{name:'Starta övningsprovet'}).click()
     assert(await field('te-clock').getAttribute('aria-label')==='Tid kvar','Wrong timer language')
     assert(await page.getByRole('button',{name:'Öppna frågan',exact:true}).isVisible(),'Missing Swedish question navigation')
-    // Use known cards to exercise translated text, a picture pair and Finnish fallback.
+    // Use known cards to exercise translated text, a picture pair and a priority-road question.
     await page.evaluate(()=>{
       const key='ajovuoro.theory-exam.v1', exam=JSON.parse(sessionStorage.getItem(key))
       for(const [index,id,order] of [[0,'liikennevalo-viiva',[2,0,1]],[1,'turvavali',[2,0,1]],
@@ -59,7 +59,7 @@ async root => {
       (await description.innerText()).includes('On approach. White broken lines'),'Missing translated image description')
     await field('te-jump').selectOption('16')
     await field('te-go').click()
-    assert(await description.getAttribute('lang')==='fi','Untranslated picture has wrong content language')
+    assert(await description.getAttribute('lang')==='en' && (await field('te-title').innerText()).startsWith('Can the speed limit on the dashboard'), 'Wrong priority-road question after language change')
     await field('te-jump').selectOption('0')
     await field('te-go').click()
     assert((await field('te-title').innerText()).startsWith('The light is red.'),'Wrong resumed English question')

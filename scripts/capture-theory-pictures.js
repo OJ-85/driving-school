@@ -595,6 +595,11 @@ async root => {
         nightShoulder,
       ]],
     ])
+    clipShots.set('junctions-and-lanes', [
+      ...clipShots.get(null).filter(([id]) => id === 'kuva-risteys'),
+      ...clipShots.get('lane-and-surface-risks').filter(([,clip]) => clip === 'asemakatu-oikealta-ohi'),
+      ...clipShots.get('urban-hazards').filter(([,clip]) => clip === 'asemakatu-vetoketju'),
+    ])
     clipShots.set('weather', [
       ...clipShots.get('visibility-crossings'),
       ...clipShots.get('seasonal-crossings'),
@@ -614,6 +619,10 @@ async root => {
       : examBatch === 'rural-junctions' ? examShots.filter(([id]) => id === 'koivula-rural-right' || id === 'koivula-rural-left')
       : examBatch === 'roundabout' ? [...shots,...examShots].filter(([id]) => id.startsWith('koivula-roundabout'))
       : examBatch === 'overtaking' ? examShots.filter(([id]) => id.startsWith('koivula-overtaking-'))
+      : examBatch === 'junctions-and-lanes' ? [...shots,...examShots].filter(([id]) => [
+        'koivula-stop','koivula-yield','koivula-snowbank-yield','koivula-priority-road','koivula-empty',
+        'koivula-right','koivula-departure','koivula-lane-change-left','koivula-lane-change-right',
+      ].includes(id))
       : examBatch === 'traffic-decisions' ? [...shots,...examShots].filter(([id]) => [
         'koivula-left-turn','koivula-narrow-priority','koivula-narrow-yield',
         'koivula-signals-red','koivula-signals-amber','koivula-protected-left',

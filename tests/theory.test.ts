@@ -327,6 +327,44 @@ describe('mixed theory practice',() => {
       }
     })
   })
+  it.each(['sv','en'] as const)('provides the entire picture bank in %s',locale => {
+    const pictures = theoryBank.filter(q => q.kind === 'picture')
+    expect(pictures.length).toBeGreaterThanOrEqual(500)
+    for (const original of pictures) {
+      const {question,language} = localizedTheoryQuestion(original,locale)
+      expect(language,original.id).toBe(locale)
+      if (question.kind !== 'picture') throw Error(original.id)
+      expect(question.correct).toBe(original.correct)
+      expect(question.section).toBe(original.section)
+      expect(question.scene.scenarioId).toBe(original.scene.scenarioId)
+      expect(recommendedTheoryDrive(question,locale).id).toBe(recommendedTheoryDrive(original).id)
+      for (const [source,translated] of [[original.prompt,question.prompt],[original.scene.description,question.scene.description],
+        [original.explanation,question.explanation]]) {
+        expect(translated.trim().length,original.id).toBeGreaterThan(5)
+        expect(translated,original.id).not.toBe(source)
+      }
+      const frames = [original.id]
+      if (original.comparison) {
+        const pair = question.comparison
+        expect(pair?.reference.id,original.id).toBe(original.comparison.reference.id)
+        expect(pair?.reference.description).not.toBe(original.comparison.reference.description)
+        const labels = original.translations?.[locale]?.comparison
+        expect(labels?.primaryLabel.trim(),original.id).toBeTruthy()
+        expect(labels?.referenceLabel.trim(),original.id).toBeTruthy()
+        expect(pair?.primaryLabel).toBe(labels?.primaryLabel)
+        expect(pair?.referenceLabel).toBe(labels?.referenceLabel)
+        frames.push(original.comparison.reference.id)
+      }
+      for (const id of frames) {
+        const url = theoryPictureUrl(id,locale)
+        expect(url,id).toBeTruthy()
+        // The overhead views and these four component photos contain no dashboard text.
+        if (id.startsWith('kuva-ylhaalta-') || /^kuva-inspection-(lights|coolant)-(sound|fault)$/.test(id)) continue
+        expect(url,id).not.toBe(theoryPictureUrl(id))
+        expect(url,id).not.toBe(theoryPictureUrl(id,locale === 'sv' ? 'en' : 'sv'))
+      }
+    }
+  })
   it('has unique ids, distinct choices, valid answers, explanations and source frames',() => {
     expect(theoryBank.filter(q=>q.kind==='picture').length).toBeGreaterThanOrEqual(500)
     expect(new Set(theoryBank.map(q => q.id)).size).toBe(theoryBank.length)
