@@ -71,6 +71,19 @@ async root => {
         review:{id:'kuva-pyorakuja-pollarit',prompt:'Should you leave room for the cyclist',
           en:'Give the cyclist room to choose their path.',sv:'Ge cyklisten utrymme att välja sin färdlinje.',drive:'koivula-bicycle-street'},
       },
+      'traffic-decisions':{
+        ids:[
+          ...['vastakaista','keula-kaantyy','kaantyjan-kylki'].map(view => 'kuva-ennakointi-'+view),
+          ...['este-omalla','keula-nakyy','vastaantulija-rinnalla'].map(view => 'kuva-pihlajakatu-'+view),
+          ...['ensimmainen-ohittaa','sivulle','toinen-lahestyy'].map(view => 'kuva-lehmustie-'+view),
+          ...['pysayta','vastaantulija','ohjaaja-sivussa'].map(view => 'kuva-siltatie-'+view),
+          ...['ennen-valonvaihtoa','keltainen-viiva','viivan-taakse'].map(view => 'kuva-koivukatu-'+view),
+          ...['left-turn','narrow-priority','narrow-yield','signals-red-120','signals-amber-110','protected-left-110',
+            'left-turn-96','narrow-priority-115','narrow-yield-100'].map(view => 'kuva-koivula-'+view),
+        ],
+        review:{id:'kuva-siltatie-vastaantulija',prompt:'Should you remain stopped',
+          en:'The stop signal still applies',sv:'Stopptecknet gäller även',drive:'koivula-roadworks-controller'},
+      },
       weather:{
         ids:[
           ...['puhallus','liikkeella','odotus'].map(view => 'kuva-huuru-'+view),

@@ -614,6 +614,10 @@ async root => {
       : examBatch === 'rural-junctions' ? examShots.filter(([id]) => id === 'koivula-rural-right' || id === 'koivula-rural-left')
       : examBatch === 'roundabout' ? [...shots,...examShots].filter(([id]) => id.startsWith('koivula-roundabout'))
       : examBatch === 'overtaking' ? examShots.filter(([id]) => id.startsWith('koivula-overtaking-'))
+      : examBatch === 'traffic-decisions' ? [...shots,...examShots].filter(([id]) => [
+        'koivula-left-turn','koivula-narrow-priority','koivula-narrow-yield',
+        'koivula-signals-red','koivula-signals-amber','koivula-protected-left',
+      ].includes(id))
       : examBatch === 'crossing-observations' ? [...shots,...examShots].filter(([id]) => [
         'koivula-school-zone','koivula-stopped-at-crossing','koivula-pedestrian','koivula-pedestrian-dusk',
         'koivula-pedestrian-night','koivula-cycle-turn',

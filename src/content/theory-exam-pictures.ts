@@ -3,16 +3,40 @@ import type { TheoryQuestion } from './theory'
 export const examPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   {
     id:'kuva-koivula-signals-red-120', kind:'picture', scene:{scenarioId:'koivula-signals-red',description:'Punainen opastin palaa ennen risteystä. Ajoradan poikki kulkee valkoinen viiva.'},
+    translations:{
+      sv:{prompt:'Får du köra över stopplinjen mot rött om bilen på sidogatan stannar?',
+        description:'Trafikljuset före korsningen visar rött. En vit linje löper tvärs över körbanan.',
+        explanation:'Rött ljus betyder att du ska stanna före stopplinjen oavsett vad bilen på sidogatan gör.'},
+      en:{prompt:'May you cross the stop line while the light is red if the car on the side street stops?',
+        description:'The traffic light before the junction is red. A white line runs across the carriageway.',
+        explanation:'A red light requires you to stop before the stop line regardless of what the car on the side street does.'},
+    },
     prompt:'Saatko ylittää kuvan pysäytysviivan punaisen valon palaessa, jos sivukadun auto pysähtyy?', correct:1,
     explanation:'Punainen valo velvoittaa pysähtymään ennen pysäytysviivaa sivukadun auton toiminnasta riippumatta.', section:'8 § ja liite 2',
   },
   {
     id:'kuva-koivula-signals-amber-110', kind:'picture', scene:{scenarioId:'koivula-signals-amber',description:'Oikealla on vihreä valo. Risteyksessä näkyy sivusuunnassa sininen ajoneuvo.'},
+    translations:{
+      sv:{prompt:'Måste du försäkra dig om att din färdväg är fri även när ljuset visar grönt?',
+        description:'Trafikljuset till höger visar grönt. Vid korsningen syns ett blått fordon på den korsande gatan.',
+        explanation:'Grönt ljus tillåter dig att köra. Du måste fortfarande ta hänsyn till fordonet vid korsningen.'},
+      en:{prompt:'Even with a green light, must you check that your path is clear?',
+        description:'The traffic light on the right is green. A blue vehicle is visible on the cross street at the junction.',
+        explanation:'Green allows you to proceed. You still need to take the vehicle at the junction into account.'},
+    },
     prompt:'Onko sinun vihreästä valosta huolimatta varmistettava, että ajoreittisi on vapaa?', correct:0,
     explanation:'Vihreä valo sallii ajon. Risteyksessä olevaan ajoneuvoon on silti varauduttava.', section:'3 ja 8 §',
   },
   {
     id:'kuva-koivula-protected-left-110', kind:'picture', scene:{scenarioId:'koivula-protected-left',description:'Vasemmalle osoittava nuolivalo on punainen. Kaistan edessä näkyy pysäytysviiva.'},
+    translations:{
+      sv:{prompt:'Gäller den röda pilsignalen på bilden den som ska svänga vänster?',
+        description:'Pilsignalen som pekar åt vänster visar rött. En stopplinje syns längre fram i körfältet.',
+        explanation:'Pilsignalen gäller trafiken i pilens riktning. Vänta före stopplinjen när vänsterpilen är röd.'},
+      en:{prompt:'Does the red arrow signal in the picture apply to a driver turning left?',
+        description:'The left arrow signal is red. A stop line is visible ahead in the lane.',
+        explanation:'The arrow controls traffic heading in the direction it points. Wait before the stop line while the left arrow is red.'},
+    },
     prompt:'Koskeeko kuvan punainen nuolivalo vasemmalle kääntyvää kuljettajaa?', correct:0,
     explanation:'Nuoli ohjaa osoittamansa suunnan liikennettä. Odota ennen pysäytysviivaa, kun vasen nuoli on punainen.', section:'8 § ja liite 2',
   },
@@ -274,6 +298,14 @@ export const examPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     id:'kuva-koivula-left-turn-96', kind:'picture', scene:{scenarioId:'koivula-left-turn',description:'Vastaantuleva auto näkyy edessä ja aiot kääntyä vasemmalle sivukadulle.'},
+    translations:{
+      sv:{prompt:'Får du svänga framför den mötande bilen bara för att du redan har placerat dig intill mittlinjen?',
+        description:'En mötande bil syns framför dig och du tänker svänga vänster in på en sidogata.',
+        explanation:'Placeringen förbereder dig för svängen. Ge mötande trafik utrymme innan du korsar det motsatta körfältet.'},
+      en:{prompt:'May you turn in front of the oncoming car just because you have already positioned your car beside the centre line?',
+        description:'An oncoming car is visible ahead and you intend to turn left into a side street.',
+        explanation:'Your position prepares you for the turn. Give oncoming traffic room before crossing its lane.'},
+    },
     prompt:'Voitko kääntyä vastaantulijan eteen sillä perusteella, että olet jo ryhmittynyt keskiviivan viereen?', correct:1,
     explanation:'Ryhmittyminen valmistaa käännöstä. Ennen vastaantulevan kaistan ylitystä on annettava tilaa vastaantulevalle liikenteelle.', section:'24 §',
   },
@@ -305,11 +337,27 @@ export const examPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     id:'kuva-koivula-narrow-priority-115', kind:'picture', scene:{scenarioId:'koivula-narrow-priority',description:'Pysäköity punainen auto kaventaa ajotilaa kadun oikeassa reunassa.'},
+    translations:{
+      sv:{prompt:'Behöver du även lämna utrymme i sidled till den parkerade bilen när du kör förbi den?',
+        description:'En röd parkerad bil begränsar utrymmet vid gatans högra kant.',
+        explanation:'Välj fart och färdlinje så att du kan passera den parkerade bilen på säkert avstånd.'},
+      en:{prompt:'Do you also need to leave clearance on the parked car’s side as you pass it?',
+        description:'A red parked car narrows the space at the right edge of the street.',
+        explanation:'Choose a speed and path that let you pass the parked vehicle safely.'},
+    },
     prompt:'Tarvitsetko sivusuunnassa tilaa myös pysäköidyn auton puolella, kun sivuutat sen?', correct:0,
     explanation:'Sovita nopeus ja ajolinja niin, että pysäköidyn ajoneuvon sivuuttaminen onnistuu turvallisesti.', section:'3 ja 5 §',
   },
   {
     id:'kuva-koivula-narrow-yield-100', kind:'picture', scene:{scenarioId:'koivula-narrow-yield',description:'Kadun oikeassa reunassa on pysäköity auto. Samalla puolella näkyy pyöreä väistämisvelvollisuutta kohtaamistilanteessa osoittava merkki.'},
+    translations:{
+      sv:{prompt:'Får du tvinga en mötande förare att väja vid det här märket om du hinner fram till avsmalningen först?',
+        description:'En bil är parkerad vid gatans högra kant. På samma sida syns ett runt märke som anger väjningsplikt vid möte.',
+        explanation:'Märke B4 innebär att du ska väja vid möte. Vänta före avsmalningen om det inte finns plats för ett säkert möte.'},
+      en:{prompt:'May you force an oncoming driver to give way at this sign if you reach the narrow section first?',
+        description:'A car is parked at the right edge of the street. On the same side a round sign indicates that you must give way to oncoming traffic.',
+        explanation:'Sign B4 requires you to give way to oncoming vehicles. Wait before the narrow section if there is too little space to pass one another safely.'},
+    },
     prompt:'Saako kuvan kohtaamismerkin ohittaa vastaantulijaa pakottaen, jos oma auto ehtii ensin kavennuksen alkuun?', correct:1,
     explanation:'B4 osoittaa väistämisvelvollisuuden kohdattaessa. Odota ennen kavennusta, jos vastaantulijan kanssa ei mahdu kohtaamaan turvallisesti.', section:'liite 3.2, B4',
   },

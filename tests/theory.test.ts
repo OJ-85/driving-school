@@ -280,6 +280,9 @@ describe('mixed theory practice',() => {
     {group:'side observations',pictures:sideObservationPictures,count:12},
     {group:'rural junctions',pictures:ruralJunctionPictures,count:8},
     {group:'motorway',pictures:motorwayPictures,count:23},
+    {group:'turns, narrow streets and traffic control',pictures:theoryBank.filter(q => q.kind === 'picture').filter(q =>
+      !q.id.startsWith('kuva-ylhaalta-') && ['koivula-unsignaled-turn','koivula-left-turn','koivula-narrow-street','koivula-narrow-priority',
+        'koivula-narrow-yield','koivula-roadworks-controller','koivula-signals-amber','koivula-signals-red','koivula-protected-left'].includes(q.scene.scenarioId)),count:31},
     {group:'shared streets',pictures:theoryBank.filter(q => q.kind === 'picture').filter(q =>
       !q.id.startsWith('kuva-ylhaalta-') && ['koivula-living-street','koivula-pedestrian-street','koivula-bicycle-street'].includes(q.scene.scenarioId)),count:11},
     {group:'signposted routes',pictures:theoryBank.filter(q => q.kind === 'picture').filter(q =>
