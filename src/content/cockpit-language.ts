@@ -46,6 +46,8 @@ export const manualControlText = {
   },
 }
 
+export const koivulaRampLabel = {fi:'Koivulan ramppi',sv:'Ramp till Koivula',en:'Koivula exit ramp'}
+
 export const speedLimitLabel = {fi:'Nopeusrajoitus',sv:'Hastighetsbegränsning',en:'Speed limit'}
 
 export const brakeDistanceLabels = {

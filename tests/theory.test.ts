@@ -20,6 +20,7 @@ import { sideObservationPictures } from '../src/content/theory-side-observations
 import { lanePictures } from '../src/content/theory-lane-pictures'
 import { ruralDrivingPictures } from '../src/content/theory-rural-driving-pictures'
 import { manualPictures } from '../src/content/theory-manual-pictures'
+import { motorwayPictures } from '../src/content/theory-motorway-pictures'
 import { inspectionPictures } from '../src/content/theory-inspection-pictures'
 import { assignedChecks } from '../src/sim/technical-inspection'
 import { theoryPictureUrl } from '../src/content/theory-picture-assets'
@@ -270,6 +271,7 @@ describe('mixed theory practice',() => {
   describe.each([
     {group:'side observations',pictures:sideObservationPictures,count:12},
     {group:'rural junctions',pictures:ruralJunctionPictures,count:8},
+    {group:'motorway',pictures:motorwayPictures,count:23},
     {group:'rural driving and overtaking',pictures:theoryBank.filter(q => q.kind === 'picture').filter(q => [
       'harjuntie-ennakoiva','koivula-overtaking-pass','koivula-overtaking-meet','peltotie-sudden-stop',
     ].includes(q.scene.scenarioId)),count:29},

@@ -110,6 +110,13 @@ async root => {
     for(const label of checks[language]) {
       if(!observations.includes(label)) throw Error('Missing replay observation '+label)
     }
+    const rampName=await page.locator('#timeline').evaluate(node=>{
+      node.value=node.max
+      node.dispatchEvent(new Event('input',{bubbles:true}))
+      window.advanceFrame()
+      return document.getElementById('place').textContent
+    })
+    if(rampName!=={fi:'Koivulan ramppi',sv:'Ramp till Koivula',en:'Koivula exit ramp'}[language]) throw Error('Wrong ramp location: '+rampName)
     await click('primary')
     await page.locator('#lesson-language').selectOption('fi')
     await page.reload()

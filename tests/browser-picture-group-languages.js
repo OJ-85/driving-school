@@ -23,6 +23,15 @@ async root => {
         review:{id:'kuva-harjuntie-pieni-vali',prompt:'Should the driver have let the reddish-brown car',
           en:'The reddish-brown car has to brake',sv:'Den rödbruna bilen måste bromsa',drive:'koivula-rural-left'},
       },
+      motorway:{
+        ids:[
+          ...[90,220,366,395,560,990,1201,1350,1940,2130].map(tick => 'kuva-rantavayla-koivula-'+tick),
+          ...[343,700,1136,1320,1450,1790].map(tick => 'kuva-rantavayla-kesa-120-'+tick),
+          ...[40,620,936,1018,1770,2130,2230].map(tick => 'kuva-rantavayla-talvi-'+tick),
+        ],
+        review:{id:'kuva-rantavayla-talvi-936',prompt:'Can the roadside sign already show',
+          en:'The new limit begins at the sign.',sv:'Den nya gränsen börjar vid märket.',drive:'rantavayla-talvi'},
+      },
       'manual-driving':{
         ids:[
           ...[4,18,38,64,170,290,415].map(tick => 'kuva-course-manual-launch-'+tick),

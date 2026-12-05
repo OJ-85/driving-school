@@ -40,7 +40,7 @@ import { course, type PracticeState } from './sim/practice'
 import { createDistractionPanel } from './view/distraction'
 import { discClockTime } from './sim/parking'
 import { assistActivity } from './sim/driver-assists'
-import { assistLabels, brakeDistanceLabels, manualControlText, speedLimitLabel, visibilityText } from './content/cockpit-language'
+import { assistLabels, brakeDistanceLabels, koivulaRampLabel, manualControlText, speedLimitLabel, visibilityText } from './content/cockpit-language'
 import { brakingSurfaces, entrySpeeds, isEntrySpeed } from './content/braking-surfaces'
 import { collisionsReady, prepareCollisions } from './sim/collisions'
 import { drills } from './content/course-scenarios'
@@ -1092,7 +1092,7 @@ function nightControls(animal = false) {
   const language = cockpitLanguage()
   return riskCueText[language].beam(controls.label('headlights', language), controls.label('spotHazard', language))
 }
-function streetAtCar(frame: Session) {
+function streetAtCar(frame: Session, language: LessonLanguage) {
   switch (frame.world) {
     case 'roundabout': return roundaboutNetworkFor(frame.scenarioId).streetAt(bodyPoint(frame,0,-2.2))
     case 'narrow-street': return narrowRoad.lane.street
@@ -1101,7 +1101,7 @@ function streetAtCar(frame: Session) {
     case 'rural-tour': return ruralRoad(frame).sections[ruralRoad(frame).sectionAt(frame.distance+2.2)]
     case 'signposted': return currentSignedStreet(frame)
     case 'overtaking': return overtakingRoads.get(frame.scenarioId)!.lane.street
-    case 'motorway': return {name:frame.phase === 'exit' ? 'Koivulan ramppi' : motorway.map.street,limit:motorwayLimit(frame)}
+    case 'motorway': return {name:frame.phase === 'exit' ? koivulaRampLabel[language] : motorway.map.street,limit:motorwayLimit(frame)}
     case 'rural-entry': return frame.entered ? ruralEntryRoad.east.street : ruralEntryRoad.approach.street
     case 'parking': return parkingRoads.get(frame.scenarioId)!.lane.street
     case 'shared-street': return frame.sign==='E26' && sharedStreetZone(frame)==='beyond' ? undefined : {name:frame.name,limit:sharedStreetLimit(frame)}
@@ -1166,7 +1166,7 @@ function instruments(frame: Session) {
   }
   speed.textContent = String(Math.round(Math.abs(frame.speed) * 3.6))
   const limit = el('speed-limit')
-  const street = streetAtCar(frame)
+  const street = streetAtCar(frame,language)
   limit.hidden = !street
   if (street) {
     el('place').textContent = street.name
