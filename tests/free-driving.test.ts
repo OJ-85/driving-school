@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { freeDestinations, freeDriveId, freeLanes, freeTurn } from '../src/content/free-driving'
-import { freeCue, startFreeDrive, stepFreeDrive } from '../src/sim/free-driving'
+import { freeCue, freeNavigation, startFreeDrive, stepFreeDrive } from '../src/sim/free-driving'
+import freeVoice from '../src/content/free-driving-voice.json'
 import { newRecording, reconstruct, startRecording } from '../src/sim/replay'
 import { playRecording } from '../src/sim/headless'
 import { packReplay } from '../src/learning/history'
@@ -16,6 +17,24 @@ it('preserves the selected destination through a packed headless replay and reje
   expect(result.state).toMatchObject({world:'free-drive',destination:3,outcome:'finished'})
   expect(() => startRecording({...record,freeDestination:'unknown'})).toThrow()
   expect(() => startRecording({...record,version:1})).toThrow()
+})
+
+it('provides a matching Finnish recording and caption for every approach, destination and arrival',() => {
+  const spoken = new Set<string>()
+  const transcripts:Record<string,string> = freeVoice
+  expect(freeNavigation(startFreeDrive(0))).toBeUndefined()
+  for (const [lane] of freeLanes.entries()) for (const destination of [1,2,3]) {
+    for (const arrived of [false,true]) {
+      const state = {...startFreeDrive(destination),lane,arrived}
+      const cue = freeNavigation(state)!
+      expect(transcripts[cue.voice]).toBeTruthy()
+      expect(freeCue(state,'fi')).toContain(transcripts[cue.voice])
+      spoken.add(cue.voice)
+    }
+  }
+  expect([...spoken].sort()).toEqual(Object.keys(transcripts).sort())
+  expect(Object.keys(import.meta.glob('/src/audio/fi/free-driving/*.mp3',{query:'?url'})).sort())
+    .toEqual([...spoken].map(cue=>'/src/audio/fi/free-driving/'+cue+'.mp3').sort())
 })
 
 it('routes from every legal approach to each destination and allows the driver to take a different turn',() => {

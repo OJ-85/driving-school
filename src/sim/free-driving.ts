@@ -1,4 +1,5 @@
 import { freeDestinations, freeDriveId, freeLanes, freeRoad, freeText, freeTurn } from '../content/free-driving'
+import freeVoice from '../content/free-driving-voice.json'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { gazeTarget } from './observation'
 import { bodyPoint, HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
@@ -62,15 +63,28 @@ export function stepFreeDrive(prev:FreeDriveState,input:Input):FreeDriveState {
   return {...prev,...car,...indicators(prev,input.signal,car.steering),lane,arrived,tick,events,speeding,wrongLane,outcome,
     distance:prev.distance+Math.hypot(car.x-prev.x,car.z-prev.z),eventTick:events[0]?.tick??null,gaze:gazeTarget(input)}
 }
+export function freeNavigation(state:FreeDriveState) {
+  const destination = freeDestinations[state.destination]
+  if (destination === 'none') return
+  const lane = freeLanes[state.lane]
+  if (state.arrived) return {voice:'arrived-'+destination,action:'arrived' as const,street:lane.street.name}
+  const next = freeTurn(state.lane,state.destination)
+  if (!next) return {voice:'approach-'+destination,action:'ahead' as const,street:lane.street.name}
+  const cross = lane.dx*next.dz-lane.dz*next.dx
+  const action = cross>0.5 ? 'right' : cross< -0.5 ? 'left' : 'ahead'
+  return {voice:action==='ahead' ? 'ahead' : action+'-'+next.street.name,action,street:next.street.name} as const
+}
+const finnishInstructions:Readonly<Record<string,string>> = freeVoice
+
 export function freeCue(state:FreeDriveState,language:LessonLanguage) {
   const copy = freeText[language], lane = freeLanes[state.lane]
   const street = copy.road+' · '+lane.street.name+' · '+lane.street.limit+' km/h'
-  if (!state.destination) return street
+  const instruction = freeNavigation(state)
+  if (!instruction) return street
   const destination = copy.places[state.destination]
-  if (state.arrived) return copy.arrived+' · '+destination+' · '+street
-  const next = freeTurn(state.lane,state.destination)
+  const caption = language === 'fi' ? finnishInstructions[instruction.voice] : copy[instruction.action]
+  if (state.arrived) return caption+' · '+destination+' · '+street
   const metres = Math.max(0,Math.round((lane.to.x-state.x)*lane.dx+(lane.to.z-state.z)*lane.dz))
-  const cross = next ? lane.dx*next.dz-lane.dz*next.dx : 0
-  const turn = cross>0.5 ? copy.right : cross< -0.5 ? copy.left : copy.ahead
-  return destination+' · '+metres+' m · '+turn+' · '+(next?.street.name??lane.street.name)
+  const namesStreet = language === 'fi' && (instruction.action === 'left' || instruction.action === 'right')
+  return destination+' · '+metres+' m · '+caption+(namesStreet ? '' : ' · '+instruction.street)
 }

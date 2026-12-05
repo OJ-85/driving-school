@@ -8,6 +8,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 | 2. Pelattava risteys | Suomenkielinen aloitus, kesäinen 3D-katu, kuljettajan kamera, sivuille katsominen, nopeusmittari ja uudelleenyritys (2.2, 3.1, 3.3, 4.6, 10.2, 16.5 osittain) | Aja risteyksen läpi selaimessa. Tarkista hallintalaitteet, tauko ja aloitus alusta. |
 | 3. Selittävä uusinta | Ajon syötteiden tallennus, kuljettajan ja yläkameran uusinta, aikaleima ja palaute lakiviitteineen (7.1, 8.3, 8.4, 8.6 osittain) | Toisto vastaa alkuperäistä myös syötteiden vaihtuessa. Selainpolku harjoituksesta palautteeseen ja uusintaan. |
 
+**Vapaan ajon puheopastus (4.7).** Koivulan navigaattori ilmoittaa seuraavan käännöksen ja kadun, viimeisen lähestymisen sekä saapumisen kirjastolle, puistoon tai torille. Jos kuljettaja valitsee toisen kadun, seuraava puheohje perustuu toteutuneeseen reittiin. Jokaisella ohjeella on paikallinen suomenkielinen äänite ja vastaava tekstiohje. Ääniasetusten reittipuheen mykistys säilyttää ruudulla näkyvän opastuksen.
+
 **Vapaa ajo Koivulassa (pelitilat, 4.1 ja 4.7).** Neljän korttelin asuinalueella oppija ajaa vapaasti kuudella kadulla. Navigaattori laskee reitin kirjastolle, puistoon tai torille ja päivittää ohjeen toteutuneen ajosuunnan mukaan. Ajon voi päättää itse ja avata palautteen tapahtumat uusinnasta myös myöhemmin. Ensimmäinen alue on rauhallinen, ilman muuta liikennettä.
 
 **Koeosuuksien paikallinen uusinta (11.8).** Itsearvioinnin jälkeen oppija voi koehistoriasta avata minkä tahansa tallennetun osuuden tai siirtyä suoraan arvioituun tapahtumaan. Uusinta säilyttää ajohetken ja alkuperäisen reitin myös selaimen uudelleenkäynnistyksen jälkeen. Laitteen omien tietojen vienti ja poisto kattavat koeosuuksien tallenteet.

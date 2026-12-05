@@ -1,3 +1,4 @@
+import { freeNavigation } from '../sim/free-driving'
 import { ruralVoiceCue, ruralTour } from '../sim/rural-tour'
 import { roundaboutNavigation, type RoundaboutVoice } from '../sim/roundabout-navigation'
 import type { MediaPreferences } from '../controls/media-preferences'
@@ -8,7 +9,7 @@ import type { Session } from '../sim/replay'
 
 import type { InstructorCue } from '../learning/instructor'
 
-type DrivingCue = VoiceCue | RoundaboutVoice | `rural-tour/${keyof typeof ruralTour.voice}` | `signposted/${string}` | `instructor/${InstructorCue}`
+type DrivingCue = VoiceCue | RoundaboutVoice | `rural-tour/${keyof typeof ruralTour.voice}` | `signposted/${string}` | `instructor/${InstructorCue}` | `free-driving/${string}`
 const voiceFiles = import.meta.glob<string>('../audio/fi/**/*.mp3', { eager: true, import: 'default', query: '?url&no-inline' })
 
 export type SirenPlayback = Pick<ReturnType<typeof createDriveAudio>, 'activateSiren' | 'siren'>
@@ -24,6 +25,7 @@ export function createDriveAudio(settings: () => MediaPreferences) {
   let driving: ReturnType<typeof startDrivingSounds> | undefined
   let revision = 0, lastBeat = -1
   let lastCue: DrivingCue | undefined
+  let lastFreeApproach:number | undefined
   const clips = new Map<DrivingCue, Promise<AudioBuffer>>()
   function volume() {
     if (master && context) master.gain.setTargetAtTime(settings().volume / 100, context.currentTime, 0.015)
@@ -100,6 +102,7 @@ export function createDriveAudio(settings: () => MediaPreferences) {
     driving = undefined
     stopSpeech()
     lastCue = undefined
+    lastFreeApproach = undefined
     lastBeat = resumeBeat
   }
   async function speak(cue: DrivingCue) {
@@ -157,9 +160,18 @@ export function createDriveAudio(settings: () => MediaPreferences) {
       }
       const navigation=allowNavigation && prefs.navigation && prefs.volume>0
       let cue: DrivingCue | undefined
+      let freeApproach:number | undefined
       if (navigation && state.world==='signposted' && state.tick<7*HZ) cue=`signposted/${state.detour ? 'koivula-signposted-koskela' : state.scenarioId}`
       else if (prefs.instructor && prefs.volume && instructor) cue = `instructor/${instructor}`
       else if (navigation) {
+        if (state.world === 'free-drive') {
+          const instruction = freeNavigation(state)
+          if (instruction) {
+            cue = `free-driving/${instruction.voice}`
+            // Adjacent intersections can need the same instruction. Arrival is announced once for the trip.
+            if (!state.arrived) freeApproach = state.lane
+          }
+        }
         if (state.world==='rural-tour') {
           const instruction=ruralVoiceCue(state)
           if(instruction) cue=`rural-tour/${instruction}`
@@ -167,9 +179,10 @@ export function createDriveAudio(settings: () => MediaPreferences) {
         if (state.world === 'exam-road') cue = routeVoiceCue(state)
         if (state.world === 'roundabout') cue = roundaboutNavigation(state).voice
       }
-      if (cue && cue !== lastCue) void speak(cue)
+      if (cue && (cue !== lastCue || freeApproach !== lastFreeApproach)) void speak(cue)
       // Discard a delayed fetch when the car has already passed the instruction.
-      if (!cue && lastCue && (!speech || lastCue.startsWith('instructor/'))) stopSpeech()
+      if (!cue && lastCue && (!speech || lastCue.startsWith('instructor/') || lastCue.startsWith('free-driving/'))) stopSpeech()
+      lastFreeApproach = freeApproach
       lastCue = cue
       const beat = prefs.indicators && prefs.volume ? indicatorBeat(state) : -1
       if (beat >= 0 && beat !== lastBeat) click(beat % 2 === 0)
