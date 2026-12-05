@@ -1,15 +1,39 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { prepareCollisions } from '../src/sim/collisions'
+import { collisionEngine, prepareCollisions } from '../src/sim/collisions'
 import { startRoundabout, stepRoundabout, type RoundaboutState } from '../src/sim/roundabout'
 import { circulatingPose, roundabout, roundaboutSteering } from '../src/sim/roundabout-road'
-import { authoredRecording, newRecording, reconstruct, startRecording } from '../src/sim/replay'
+import { authoredRecording, newRecording, reconstruct, startRecording, type Recording } from '../src/sim/replay'
 import { readAuthoredScenario, roundaboutDraft, type RoundaboutTemplate } from '../src/content/authored-scenario'
 import { playRecording } from '../src/sim/headless'
 import { packReplay } from '../src/learning/history'
-import { assess } from '../src/learning/assessment'
+import { assess, eventsFor } from '../src/learning/assessment'
 import { neutral, type Input } from '../src/sim/vehicle'
 
 beforeAll(prepareCollisions)
+
+async function verifyPass(s:RoundaboutState,record:Recording,tick:number,cm:number) {
+  expect(s.outcome).toBe('finished')
+  const passes = s.events.filter(event=>event.closePass)
+  expect(passes).toHaveLength(1)
+  expect(passes[0]).toMatchObject({tick,rule:'nearMiss'})
+  const saved = packReplay(record)
+  const frame = (await playRecording(saved,tick)).state as RoundaboutState
+  const actor = circulatingPose(frame.trafficDistance,frame.scenarioId), shapes=collisionEngine()
+  const gap = shapes.car.contactShape({x:frame.x,y:frame.z},frame.heading,shapes.car,{x:actor.x,y:actor.z},actor.heading,1)!.distance
+  expect(passes[0].closePass!.gap).toBeCloseTo(gap,5)
+  expect(Math.round(gap*100)).toBe(cm)
+  expect(passes[0].closePass!.speedKmh).toBeCloseTo(frame.speed*3.6)
+  for(const language of ['fi','sv','en'] as const) {
+    const row=eventsFor(s,language).find(e=>e.tick===tick && e.severity==='vaaratilanne')
+    expect(row?.tip).toContain(cm+' cm')
+    expect(row?.tip).toContain(Math.round(frame.speed*3.6)+' km/h')
+    expect(row?.practiceId).toBe(record.scenarioId)
+  }
+  expect((await playRecording(saved)).state).toEqual(s)
+  const legacy=reconstruct({...record,version:record.authored ? 17 : 2}).at(-1) as RoundaboutState
+  expect(legacy.events).toEqual(s.events.filter(e=>!e.closePass))
+  expect(legacy.trafficDistance).toBe(s.trafficDistance)
+}
 
 describe('authored roundabout exercises', () => {
   function run(template: RoundaboutTemplate, entryGapM: number) {
@@ -36,6 +60,11 @@ describe('authored roundabout exercises', () => {
     expect(s.events.map(event => event.rule)).toEqual(['yield','contact'])
     expect((await playRecording(JSON.parse(JSON.stringify(packReplay(record))))).state).toEqual(s)
   })
+  it('replays the measured pass in an edited third-exit drive',async()=>{
+    const {s,record}=run('third',19)
+    expect(record.version).toBe(39)
+    await verifyPass(s,record,203,35)
+  })
   it('uses the edited speeds, isolates the draft and rejects incompatible replay metadata', () => {
     const draft = {...roundaboutDraft('standard'),carKmh:18,circulatingKmh:10.8}
     const record = authoredRecording(draft)
@@ -43,14 +72,14 @@ describe('authored roundabout exercises', () => {
     expect(startRecording(record)).toMatchObject({speed:5,trafficSpeed:3,trafficCruise:3})
     for (const change of [{entryGapM:-1},{entryGapM:32},{carKmh:33},{circulatingKmh:Infinity},{circulatingKmh:0},{template:'constructor'}])
       expect(() => readAuthoredScenario({...draft,...change})).toThrow()
-    for (const change of [{version:16},{authored:undefined},{scenarioId:roundabout.scenarios.first.id},{trafficDensity:'busy'},{seed:0}])
+    for (const change of [{version:16},{version:38},{version:37},{authored:undefined},{scenarioId:roundabout.scenarios.first.id},{trafficDensity:'busy'},{seed:0}])
       expect(() => startRecording({...record,...change})).toThrow()
   })
 })
 
-function drive(wait: number, signal: 'early' | 'timely' | 'none', version: 1 | 2 = 2) {
+function drive(wait: number, signal: 'early' | 'timely' | 'none', version: Recording['version'] = 38) {
   const record = newRecording(85, roundabout.scenarios.standard.id)
-  expect(record.version).toBe(2)
+  expect(record.version).toBe(38)
   record.version = version
   let s = startRoundabout(record.seed)
   let startedSignal = false
@@ -68,6 +97,12 @@ function drive(wait: number, signal: 'early' | 'timely' | 'none', version: 1 | 2
   return { s, phases: [...phases], record }
 }
 describe('single-lane roundabout, second exit', () => {
+  it('opens the near miss on the closest approach to the circulating car',async()=>{
+    const {s,record}=drive(24,'timely')
+    await verifyPass(s,record,309,23)
+    expect(()=>startRecording({...record,scenarioId:'koivula-left-turn'})).toThrow()
+    expect(()=>startRecording({...record,version:39})).toThrow()
+  })
   it('lets the driver wait for a gap, circulate and signal for the second exit', () => {
     const { s, phases, record } = drive(230,'timely')
     expect(s,JSON.stringify(s)).toMatchObject({ outcome: 'finished', events: [] })
@@ -81,6 +116,7 @@ describe('single-lane roundabout, second exit', () => {
     const { s, record } = drive(0, 'timely', version)
     expect(s).toMatchObject({ outcome: 'collision', tick: 193 })
     expect(s.events).toContainEqual({ rule: 'contact', tick: 193 })
+    expect(s.events.some(event=>event.closePass)).toBe(false)
     expect(reconstruct(record).at(-1)).toEqual(s)
     const event = s.events.find(e => e.rule === 'yield')
     expect(event,JSON.stringify(s)).toBeDefined()

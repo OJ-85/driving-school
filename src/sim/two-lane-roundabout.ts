@@ -2,7 +2,7 @@ import {twoLaneRoundabout} from '../content/road-scenarios'
 import {roadUserContact} from './collisions'
 import {gazeTarget} from './observation'
 import type {RoundaboutState} from './roundabout'
-import {circulatingPose,roundabout} from './roundabout-road'
+import {circulatingPose,innerBodyRadius,roundabout} from './roundabout-road'
 import {bodyPoint,HZ,indicators,moveVehicle,type Input} from './vehicle'
 
 export interface TwoLaneDrive {
@@ -17,14 +17,14 @@ export function startTwoLaneDrive():TwoLaneDrive {
   return {changing:false,mirrorAt:null,shoulderAt:null,changeAt:null,outerAt:null,exiting:false}
 }
 
-export function stepTwoLaneRoundabout(s:RoundaboutState,input:Input,version:1|2):RoundaboutState {
+export function stepTwoLaneRoundabout(s:RoundaboutState,input:Input,version:1|2,measureBody:boolean):RoundaboutState {
   const {map,divider,network}=twoLaneRoundabout
   const car=moveVehicle(s,input,7.2,map.limit/3.6,8), tick=s.tick+1
   const gaze=gazeTarget(input), dual={...s.dual!}
   const angle=Math.atan2(car.x,car.z), radius=Math.hypot(car.x,car.z)
   const corners=[-.9,.9].flatMap(x=>[-2.2,2.2].map(z=>bodyPoint(car,x,z)))
   const radii=corners.map(p=>Math.hypot(p.x,p.z))
-  const innerEdge=Math.min(...radii), outerEdge=Math.max(...radii)
+  const innerEdge=measureBody ? innerBodyRadius(car) : Math.min(...radii), outerEdge=Math.max(...radii)
   let events=s.events
   function record(rule:keyof typeof roundabout.rules) {
     if(!events.some(e=>e.rule===rule)) events=[...events,{rule,tick}]
@@ -75,7 +75,7 @@ export function stepTwoLaneRoundabout(s:RoundaboutState,input:Input,version:1|2)
   if(settled && lights.signal==='right') { lights.signal='off'; lights.cancellationArmed=false }
   let outcome:RoundaboutState['outcome']='driving'
   if(roadUserContact(car,other.x,other.z,'car',version,other.heading)) {record('contact');outcome='collision'}
-  else if(corners.some((p,i)=>radii[i]<map.islandRadius || radii[i]>map.outerRadius && !network.arms.some(arm=>arm.contains(p.x,p.z)))) {
+  else if(innerEdge<map.islandRadius || corners.some((p,i)=>radii[i]>map.outerRadius && !network.arms.some(arm=>arm.contains(p.x,p.z)))) {
     record('route');outcome='off-route'
   } else if(radius>map.flareStart && !(car.z<0 && -car.z>Math.abs(car.x) && car.x>0)) {record('exit');outcome='off-route'}
   else if(radius<=map.outerRadius && tangent<-.8) {record('direction');outcome='off-route'}

@@ -188,6 +188,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       e.parkedIndex === undefined ? '' : ' · ' + (e.parkedIndex + 1) + '. pysäköity auto'))
     case 'roundabout': return s.events.map(e => {
       const rule = residentialRule('ring',e.rule,roundabout.rules[e.rule],language)
+      if (e.closePass) return {...rated(e.tick,withClearance(rule,e.closePass,language)),practiceId:s.scenarioId}
       if (e.rule === 'exit') return rated(e.tick,{...rule,tip:roundaboutNavigation(s,undefined,language).destination})
       if (e.rule === 'early' && roundaboutNavigation(s).exitNumber === 3) {
         return rated(e.tick,{...rule,title:'Poistumismerkki liian aikaisin',tip:'Näytä oikeaa vilkkua ohitettuasi toisen liittymän.'})

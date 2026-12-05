@@ -103,6 +103,7 @@
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
   "sourceChecked": "2026-12-02",
   "rules": {
+    "nearMiss":{"title":"Kiertotilassa ajavan auton sivuutus läheltä","tip":"Seuraa kiertotilassa ajavan auton kulkua ja jätä ajolinjojen väliin enemmän tilaa.","severity":"vaaratilanne","area":"Liikennetilanteiden ennakointi ja hallinta","section":"Harjoituksen turvaväli risteyksessä"},
     "outerCheck":{"title":"Ulkokaistan havainnointi jäi puutteelliseksi","tip":"Tarkista oikea sivupeili ja oikea katve ennen siirtymistä ulkokaistalle.","severity":"virhe","area":"Liikennetilanteiden ennakointi ja hallinta","section":"35 § ja harjoituksen havainnointitavoite"},
     "outerSignal":{"title":"Kaistanvaihdon suuntamerkki puuttui","tip":"Näytä oikeaa vilkkua jo ennen sivusiirtymää.","severity":"virhe","area":"Muiden huomioiminen","section":"48 §"},
     "outerGap":{"title":"Ulkokaistalla ajava joutui jarruttamaan","tip":"Sovita vauhtisi ja anna rinnalla tai takaviistossa ajavan edetä ennen sivusiirtymää.","severity":"vakava virhe","area":"Muiden huomioiminen","section":"35 §"},

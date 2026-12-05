@@ -144,6 +144,7 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string, RuleT
       route: {title:'Bilen lämnade rutten i svängen', tip:'Börja i höger körfält och sväng in i höger körfält på Lehmustie. Håll bilen på körbanan.'},
     },
     ring: {
+      nearMiss:{title:'Nära kollision med en bil i cirkulationsplatsen',tip:'Följ bilen i cirkulationsplatsen och lämna mer utrymme mellan era färdlinjer.'},
       yield: {title:'En bil i cirkulationsplatsen måste bromsa', tip:'Välj en lucka där trafiken i cirkulationsplatsen kan hålla sin hastighet.'},
       contact: {title:'Bilarna kolliderade', tip:'Kontrollera var den närmande bilen är och lämna utrymme mellan era färdlinjer.'},
       direction: {title:'Fel körriktning i cirkulationsplatsen', tip:'Kör motsols runt rondellen i pilarnas riktning på märke D2.'},
@@ -173,6 +174,7 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string, RuleT
       route: {title:'The turn went off route', tip:'Start in the right lane and turn into the right lane of Lehmustie. Keep the car on the road.'},
     },
     ring: {
+      nearMiss:{title:'Near miss with a car on the roundabout',tip:'Watch the circulating car and leave more space between your paths.'},
       yield: {title:'A driver on the roundabout had to brake', tip:'Choose a gap that lets circulating traffic maintain its speed.'},
       contact: {title:'The cars collided', tip:'Check the approaching car’s position and leave space between your paths.'},
       direction: {title:'Wrong direction on the roundabout', tip:'Drive anticlockwise around the central island, following the arrows on sign D2.'},
