@@ -135,7 +135,7 @@ async root=>{
     await page.locator('#timeline').evaluate(node=>{node.value=String(Number(node.max)-120);node.dispatchEvent(new Event('input'))})
     if(Number(await page.locator('#timeline').inputValue())<=100000) throw Error('Saved rural stage ended early')
     await click('primary')
-    await page.waitForFunction(()=>document.activeElement?.id==='saved-exam-run-2')
+    await page.waitForFunction(()=>document.activeElement?.id==='saved-exam-run-2',null,{polling:25})
     if(audio.size!==3) throw Error('Missing rural navigation audio: '+[...audio].join(', '))
     return {duration,stages:titles,replays:6,history:true,ruralAudio:[...audio]}
   }finally{await ctx.close()}
