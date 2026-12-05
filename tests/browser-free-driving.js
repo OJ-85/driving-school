@@ -64,6 +64,9 @@ async root => {
       await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
       await page.getByRole('button',{name:mode,exact:true}).evaluate(node=>node.click())
       if(await field('title').textContent()!==title || !await field('free-destination').getByRole('option',{name:destination}).count()) throw Error('Missing '+language+' navigation')
+      const density=field('free-traffic-density')
+      const [label,heavy]=language==='fi' ? ['Liikennetiheys','Vilkas'] : ['Trafiktäthet','Livlig']
+      if (!await page.getByLabel(label,{exact:true}).and(density).count() || !await density.getByRole('option',{name:heavy}).count()) throw Error('Missing '+language+' traffic controls')
       if(!await field('free-mode').evaluate(node=>node.getBoundingClientRect().right<=document.documentElement.clientWidth)) throw Error('Mode menu exceeds the viewport')
       await click('solo-mode')
     }

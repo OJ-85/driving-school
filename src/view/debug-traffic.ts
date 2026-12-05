@@ -74,9 +74,14 @@ export function debugTraffic(s: Session) {
       })
       break
     case 'free-drive': {
-      const actor=s.neighbour
-      if (actor) car('Torikatua kiertävä auto',actor.x,actor.z,Math.sin(actor.heading),-Math.cos(actor.heading),actor.speed,actor.braking)
-      if (actor?.brakingForStop) actors[0].action=actor.speed===0 ? 'Pysähtynyt pysäytysviivalle' : 'Jarruttaa STOP-merkille'
+      for (const actor of [s.neighbour,...s.districtTraffic?.cars ?? []]) {
+        if (!actor) continue
+        const name=actor.district==='market' ? 'Eteläkadun auto' : actor.district==='library' ? 'Kirjastokadun auto' : 'Torikatua kiertävä auto'
+        car(name,actor.x,actor.z,Math.sin(actor.heading),-Math.cos(actor.heading),actor.speed,actor.braking)
+        const intent=actors[actors.length-1]
+        if (actor.brakingForStop) intent.action=actor.speed===0 ? 'Pysähtynyt pysäytysviivalle' : 'Jarruttaa STOP-merkille'
+        else if (actor.brakingForTraffic) intent.action='Väistää muuta liikennettä'
+      }
       if (s.walker) walker('Keskuskadun jalankulkija',x=>({x,z:freeCrossing.z}),s.walker.x,s.walker.speed,s.walker.blocked,s.walker.started,freeCrossing.endX)
       break
     }

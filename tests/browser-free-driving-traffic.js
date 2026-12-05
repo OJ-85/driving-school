@@ -1,5 +1,5 @@
 async root => {
-  async function encounter(pedestrian) {
+  async function encounter(pedestrian,busy=false) {
     const ctx=await root.context().browser().newContext()
     try {
       await ctx.addInitScript(()=>{
@@ -23,6 +23,10 @@ async root => {
       await field('settings-language').selectOption('en')
       await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
       await click('free-mode')
+      const density=field('free-traffic-density')
+      if (await density.inputValue()!=='quiet' || !await density.getByRole('option',{name:'Heavy',exact:true}).count()) throw Error('Free driving density choices')
+      if (busy) await density.selectOption('busy')
+      await field('developer-extent').selectOption('network')
       await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
       await click('primary')
       await page.evaluate(pedestrian=>{
@@ -35,6 +39,12 @@ async root => {
       },pedestrian)
       const picture=()=>field('developer-map').evaluate(canvas=>canvas.toDataURL())
       const finalPicture=await picture()
+      const districtLabels=['Eteläkadun auto','Kirjastokadun auto']
+      const assertDistricts=async()=>{
+        const list=await field('developer-traffic').innerText()
+        for (const label of districtLabels) if (list.includes(label)!==busy) throw Error('Unexpected traffic for '+label+' in '+list)
+      }
+      await assertDistricts()
       const impact=pedestrian ? 'Collision with the pedestrian' : 'Collision with another car'
       const actor=pedestrian ? 'Keskuskadun jalankulkija' : 'Torikatua kiertävä auto'
       await field('developer-traffic').filter({hasText:actor}).waitFor()
@@ -53,13 +63,15 @@ async root => {
       await page.reload()
       await field('startup').waitFor({state:'hidden'})
       await sizeMap()
+      await field('developer-extent').selectOption('network')
       await click('open-history')
       await field('history-replay').waitFor()
       await click('history-replay')
       await field('timeline').waitFor()
       if (!pedestrian && await eventTick('Crossing traffic had to brake')!==yieldTick || await eventTick(impact)!==contact || await picture()!==finalPicture) throw Error('Saved replay changed the encounter')
+      await assertDistricts()
       return {yieldTick,contact,matchingTrafficMap:true}
     } finally { await ctx.close() }
   }
-  return {car:await encounter(false),pedestrian:await encounter(true)}
+  return {car:await encounter(false),pedestrian:await encounter(true),busy:await encounter(true,true)}
 }

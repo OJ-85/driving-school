@@ -2,7 +2,7 @@
 
 Valitse **Vapaa ajo**, kun haluat tutustua Koivulan kuuteen asuinkatuun. Voit ajaa omaa reittiä tai valita navigaattorista kirjaston, puiston tai torin. Navigaattori kertoo suomeksi seuraavan käännöksen ja kadun nimen sekä ilmoittaa saapumisesta. Jos valitset toisen kadun, kuulet päivitetyn ohjeen. Tekstiohjeet näkyvät valitsemallasi kielellä myös silloin, kun mykistät puhutut reittiohjeet ääniasetuksissa. Perillä voit jatkaa ajamista. Valitse **Päätä ajo** nähdäksesi ajomatkan ja tapahtumat. Ajohistoriasta voit palata tapahtuman ajohetkeen.
 
-Koivulassa kiertää toinen auto Torikadun ja Eteläkadun kautta. Se käyttää vilkkua, jarruttaa edellä ajavan takana ja väistää oikealta saapuvaa liikennettä. Jos ajat oikealta tulevan eteen ja pakotat sen jarruttamaan, saat palautteen väistämisestä. Törmäys päättää ajon. Uusinnassa voit katsoa kummankin auton sijainnin tapahtumahetkellä.
+Valitse ennen lähtöä **Rauhallinen** tai **Vilkas** liikenne. Rauhallisessa ajossa yksi auto kiertää Torikadun ja Eteläkadun kautta. Vilkkaassa ajossa Eteläkadulle ja Kirjastokadulle liittyy kummallekin yksi auto, kun saavut lähistölle ja tiellä on tilaa. Autot käyttävät vilkkua, pitävät välin edellä ajavaan ja väistävät risteyksissä. Jos ajat oikealta tulevan eteen ja pakotat sen jarruttamaan, saat palautteen väistämisestä. Törmäys päättää ajon. Uusinta näyttää autojen sijainnit tapahtumahetkellä.
 
 Torikadun molempien korttelien keskiosuudella rajoitus on 40 km/h. Ennen risteystä se laskee 30 km/h:iin. Mittariston rajoitus vaihtuu auton keulan saavuttaessa merkin. Jos ajat ylinopeutta, palaute kertoo kadun, voimassa olleen rajoituksen ja ylityksen suuruuden.
 

@@ -1386,6 +1386,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     leadBrakeLights.add(lens)
   }
   other.add(leadBrakeLights)
+  const districtModels=new Map<string,{model:T.Group,brakes:T.Group,indicator:T.Group}>()
   const trafficModels = [other]
   function showCar(i: number, x: number, z: number, rotation: number) {
     while (trafficModels.length <= i) {
@@ -1690,6 +1691,24 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       }
       if (freeStopSigns) freeStopSigns.visible=!!state.stop
       if (state.neighbour) showCar(0,state.neighbour.x,state.neighbour.z,-state.neighbour.heading)
+      for (const {model} of districtModels.values()) model.visible=false
+      for (const actor of state.districtTraffic?.cars ?? []) {
+        const district=actor.district!
+        let parts=districtModels.get(district)
+        if (!parts) {
+          const model=car(district==='market' ? 0xa95d4c : 0x698068)
+          const brakes=leadBrakeLights.clone(), indicator=neighbourIndicator.clone()
+          model.add(brakes,indicator)
+          freeGround.add(model)
+          parts={model,brakes,indicator}
+          districtModels.set(district,parts)
+        }
+        parts.model.visible=true
+        parts.model.position.set(actor.x,0,actor.z)
+        parts.model.rotation.y=-actor.heading
+        parts.brakes.visible=actor.braking
+        parts.indicator.visible=actor.signalling && Math.floor(state.tick/20)%2===0
+      }
     } else if (state.world === 'signposted') {
       const road=signedRoadFor(state)
       if (!signedGrounds.has(road)) {
