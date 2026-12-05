@@ -9,6 +9,9 @@ import { createLessonSyncServer } from '../scripts/lesson-sync.mjs'
 import { theoryIds } from '../src/learning/theory-sync.ts'
 import { areas } from '../src/learning/areas.ts'
 import { examPageSize } from '../src/learning/exam-sync.ts'
+import { drivePageSize } from '../src/learning/drive-sync.ts'
+import { driveScenario } from '../src/sim/headless.ts'
+import { driveReport } from '../src/learning/history.ts'
 
 test('two devices merge lesson progress, including concurrent and retried requests, across a restart', async t => {
   const dir = await mkdtemp(join(tmpdir(),'ajovuoro-sync-'))
@@ -87,8 +90,38 @@ test('two devices merge lesson progress, including concurrent and retried reques
   assert.equal((await history(code,{attempts:[rated]})).status,200)
   const retries = await Promise.all([history(code,{attempts:[pending]}),history(code,{attempts:[{...rated,answers:[5,5,5,5],ticks:999}]})])
   assert.ok(retries.every(response => response.status === 200))
+  const drives = (account,body) => send('drive-history','POST',account,body)
+  const simulation = await driveScenario('course-inspection',1,5,() => ({cabin:'finish'}),true)
+  const id = '0'.repeat(32)
+  const archive = JSON.parse(JSON.stringify({report:{...driveReport(simulation.report.state,'course-inspection','Lähtötarkastus',1),id},replay:simulation.replay}))
+  assert.equal((await drives(code,archive)).status,200)
+  assert.equal((await drives(code,{...archive,report:{...archive.report,title:'Retried upload'}})).status,200)
+  const invalid = 'f'.repeat(32)
+  for (const replay of [{...archive.replay,scenarioId:'other'}, {...archive.replay,version:99},
+    {...archive.replay,runs:[{ticks:1e9,input:{}}]}, {...archive.replay,runs:[{ticks:1,input:{gas:'bad',brake:false,look:0}}]}]) {
+    assert.equal((await drives(code,{report:{...archive.report,id:invalid},replay})).status,400)
+  }
+  assert.equal((await drives(code,{report:{...archive.report,id:invalid,assessment:{scores:[]}},replay:archive.replay})).status,400)
+  assert.equal((await drives(code,{id:invalid})).status,404)
+  for (let i=1;i<=drivePageSize;i++) {
+    assert.equal((await drives(code,{...archive,report:{...archive.report,id:i.toString(16).padStart(32,'0')}})).status,200)
+  }
   await stop()
   await start()
+  assert.deepEqual(await (await drives(code,{id})).json(),archive)
+  const driveList = await (await drives(code,{after:null})).json()
+  assert.equal(driveList.ids.length,drivePageSize)
+  assert.equal(driveList.next,driveList.ids.at(-1))
+  assert.deepEqual(await (await drives(code,{after:driveList.next})).json(),{ids:[drivePageSize.toString(16).padStart(32,'0')],next:null})
+  assert.equal((await drives(other,{id})).status,404)
+  assert.deepEqual(await (await drives(other,{after:null})).json(),{ids:[],next:null})
+  const braking = await driveScenario('course-braking-ice',42,600,state => ({brake:state.tick>=12}),true,undefined,50)
+  const measured = JSON.parse(JSON.stringify({
+    report:{...driveReport(braking.report.state,braking.report.scenarioId,'Jarrutus jäällä'),dailyDay:20000},replay:braking.replay}))
+  assert.equal(measured.report.braking.entryKmh,50)
+  assert.ok(measured.report.braking.afterBrake > 0)
+  assert.equal((await drives(other,measured)).status,200)
+  assert.deepEqual(await (await drives(other,{id:measured.report.id})).json(),measured)
   const page = await (await history(code,{after:null})).json()
   assert.equal(page.attempts.length,examPageSize)
   assert.equal(page.next,page.attempts.at(-1).id)
@@ -105,5 +138,6 @@ test('two devices merge lesson progress, including concurrent and retried reques
   assert.equal((await merge(code,[first])).status,401)
   assert.equal((await theory(code,[])).status,401)
   assert.equal((await history(code,{after:null})).status,401)
+  assert.equal((await drives(code,{id})).status,401)
   assert.equal((await merge(other,[second])).status,200)
 })

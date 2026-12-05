@@ -7,8 +7,9 @@ import { validTheoryCards } from '../learning/theory-sync'
 import { examPageSize, packExam, unpackExam, validSharedExam, type SharedExam } from '../learning/exam-sync'
 import { mergeExamHistory, readExamAttempts } from '../learning/progress'
 import type { ExamAttempt } from '../learning/exam'
+import { syncDrives } from './sync-drives'
 
-type Notice = 'created' | 'done' | 'deleted' | 'invalid' | 'failed' | 'local' | 'examFailed'
+type Notice = 'created' | 'done' | 'deleted' | 'invalid' | 'failed' | 'local' | 'examFailed' | 'driveFailed'
 
 async function syncExams(send: (resource:string,body:unknown) => Promise<Response>, accept: (attempts: ExamAttempt[]) => void) {
   async function request(body: unknown) {
@@ -45,7 +46,7 @@ function knownMarks(marks: unknown, allowed: ReadonlySet<string>): string[] {
 }
 
 export function setupLessonSync(language: () => LessonLanguage, accept: (lessons: string[], clips: string[]) => void,
-  acceptExams: (attempts: ExamAttempt[]) => void) {
+  acceptExams: (attempts: ExamAttempt[]) => void, refreshDrives: () => void) {
   const panel = document.getElementById('lesson-sync') as HTMLDetailsElement
   const code = document.getElementById('sync-code') as HTMLInputElement
   const button = (id: string) => document.getElementById(id) as HTMLButtonElement
@@ -53,6 +54,7 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
   const status = document.getElementById('sync-status')!
   let busy = false, lessonCount = 0, clipCount: number | undefined, notice: Notice | undefined
   let theoryCount: number | undefined, examCount: number | undefined
+  let drives: Awaited<ReturnType<typeof syncDrives>> | undefined
   panel.hidden = false
 
   function controls() {
@@ -76,6 +78,8 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
     if (notice === 'done' && clipCount !== undefined) {
       status.textContent += ' ' + (theoryCount === undefined ? copy.noTheory : copy.theoryDone(theoryCount))
       status.textContent += ' ' + (examCount === undefined ? copy.noExams : copy.examsDone(examCount))
+      status.textContent += ' ' + (drives ? copy.drivesDone(drives.shared) : copy.noDrives)
+      if (drives?.skipped) status.textContent += ' ' + copy.drivesSkipped(drives.skipped)
     }
     controls()
   }
@@ -107,9 +111,9 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
       const send = (resource: string, body?: unknown) => fetch('/api/lesson-sync/'+resource, {
         method:action === 'delete' ? 'DELETE' : 'POST', headers,
         body:JSON.stringify(body),
-        credentials:'omit', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(15000),
+        credentials:'omit', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(resource === 'drive-history' ? 120000 : 15000),
       })
-      const body = payload ? {...payload,examHistory:true} : action === 'create' ? {} : undefined
+      const body = payload ? {...payload,examHistory:true,driveHistory:true} : action === 'create' ? {} : undefined
       let response = await send({create:'accounts',merge:'merge-theory',delete:'account'}[action],body)
       if (response.status === 404 && payload) response = await send('merge',{keys:payload.keys,clips:payload.clips})
       if (response.status === 401) { notice = 'invalid'; return }
@@ -139,6 +143,11 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
         if (result.examHistory === true) {
           try { examCount = await syncExams(send,acceptExams) }
           catch { notice = 'examFailed'; return }
+        }
+        drives = undefined
+        if (result.driveHistory === true) {
+          try { drives = await syncDrives(send); refreshDrives() }
+          catch { notice = 'driveFailed'; return }
         }
         notice = 'done'
       }

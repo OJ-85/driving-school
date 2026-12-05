@@ -200,7 +200,7 @@ const renderLessonSync = import.meta.env.VITE_LESSON_SYNC === '1' && window.isSe
       currentAttempt = saved
       show('result')
     }
-  }) : undefined
+  },updateDailyProgress) : undefined
 const settingsLanguage = el('settings-language') as HTMLSelectElement
 const lessonLanguage = el('lesson-language') as HTMLSelectElement
 settingsLanguage.addEventListener('change', () => {
