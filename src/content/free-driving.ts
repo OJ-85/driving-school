@@ -32,6 +32,12 @@ export function freeTurn(lane:number,destination:number) {
   return nextTurns[lane][destination]
 }
 
+export const freeSignalText = {
+  fi:{missing:'Kääntymisen suuntamerkki puuttui',late:'Suuntamerkki tuli liian myöhään',wrong:'Suuntamerkki osoitti väärään suuntaan',cancelled:'Suuntamerkki sammui kesken käännöksen',strength:'Näytit suuntamerkin ajoissa valitsemaasi kääntymissuuntaan.'},
+  sv:{missing:'Blinkers saknades vid svängen',late:'Du blinkade för sent',wrong:'Du blinkade åt fel håll',cancelled:'Blinkersen slocknade mitt i svängen',strength:'Du blinkade i god tid åt det håll du svängde.'},
+  en:{missing:'Turn signal missing',late:'Turn signal started too late',wrong:'Turn signal indicated the wrong direction',cancelled:'Turn signal cancelled during the turn',strength:'You signalled in good time for the turn you took.'},
+}
+
 export const freeText = {
   fi:{mode:'Vapaa ajo',title:'Vapaa ajo Koivulassa',brief:'Valitse määränpää tai aja ilman opastusta. Voit kääntyä mille kadulle tahansa ja päättää ajon itse.',
     destination:'Navigaattori',places:['Ei opastusta','Kirjasto','Puisto','Tori'],finish:'Päätä ajo',ended:'Vapaan ajon palaute',arrived:'Määränpää saavutettu',ahead:'Jatka suoraan',left:'Käänny vasemmalle',right:'Käänny oikealle',road:'Nykyinen katu',distance:'Ajettu matka',contact:'Osuma toiseen autoon',contactTip:'Seuraa toisen auton ajolinjaa ja jätä turvallinen väli.',edge:'Auto poistui ajoradalta',strength:'Pidit auton ajoradalla ja noudatit nopeusrajoitusta.',review:'Tarkastele reittiä ja ajon aikana kirjattuja havaintoja.'},

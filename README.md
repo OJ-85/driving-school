@@ -4,6 +4,8 @@ Valitse **Vapaa ajo**, kun haluat tutustua Koivulan kuuteen asuinkatuun. Voit aj
 
 Koivulassa kiertää toinen auto Torikadun ja Eteläkadun kautta. Se käyttää vilkkua, jarruttaa edellä ajavan takana ja väistää oikealta saapuvaa liikennettä. Jos ajat oikealta tulevan eteen ja pakotat sen jarruttamaan, saat palautteen väistämisestä. Törmäys päättää ajon. Uusinnassa voit katsoa kummankin auton sijainnin tapahtumahetkellä.
 
+Näytä suuntamerkki hyvissä ajoin valitsemaasi suuntaan myös silloin, kun poikkeat navigaattorin reitistä. Palaute kertoo kadun nimen ja erottaa puuttuvan, myöhäisen, vääränsuuntaisen ja kesken käännöksen sammutetun vilkun. Uusinnasta löydät kohdan, jossa auto siirtyi valitulle kadulle.
+
 Harjoituksessa **Vaihtaminen ajossa** ajat pitkän suoran vaihteilla 1, 2 ja 3. Valitse vaihde kytkin pohjassa näppäimillä 8, 9 ja 0 tai kojelaudan painikkeilla. Kierroslukumittari ja moottorin ääni kertovat välityksen muutoksesta. Hidasta ja kytke uudelleen kakkonen ennen pysähtymistä keltaiseen ruutuun. Uusinnan tapahtumista voit verrata vaihteen valintaa ja kytkimen nostoa ajossa.
 
 **Mäkilähtö seisontajarrulla** alkaa kuuden prosentin nousussa seisontajarru kytkettynä. Hae ykkösellä kytkimen tuntuma, lisää kaasua ja vapauta seisontajarru näppäimellä K. Pysäytä auto keltaiseen ruutuun, kytke seisontajarru ja valitse vapaa. Mittaristo ja palaute näyttävät suurimman vierintämatkan alamäkeen. Uusinnasta löydät vierinnän, seisontajarrun käytön ja mahdolliset sammumiset.
