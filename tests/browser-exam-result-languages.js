@@ -30,7 +30,7 @@ async root => {
     }
     await has('stage','Fullständigt körprov')
     await has('title','Bedöm din egen körning')
-    if (await field('exam-evidence').isVisible()) throw Error('Feedback revealed before reflection')
+    if (await field('exam-evidence').isVisible() || await field('exam-next-practice').isVisible()) throw Error('Feedback revealed before reflection')
     await field('self-assessment').getByLabel('Fordonshantering',{exact:true}).selectOption('2')
     await language('en')
     if(await field('self-assessment').getByLabel('Vehicle handling',{exact:true}).inputValue()!=='2') throw Error('Language change discarded a rating')
@@ -42,11 +42,13 @@ async root => {
     await has('exam-practice-packs','Incomplete pre-drive inspection')
     await has('exam-runs','fault approved for driving')
     await has('exam-evidence','What to practise')
+    await has('exam-next-practice','Vehicle condition check')
     if (!await field('exam-evidence').locator('li span[lang="en"]').count()) throw Error('Missing inspection advice in English')
     await language('sv')
     await has('title','Underkänt körprov')
     await has('exam-grades','Kan inte bedöma')
     await has('exam-practice-packs','Ofullständig kontroll före start')
+    await has('exam-next-practice','Teknisk kontroll av bilen')
     await field('open-history').click()
     await has('exam-history-title','Tidigare körprov')
     await has('exam-readiness','Godkända körprov i följd · 0/3')
@@ -69,7 +71,7 @@ async root => {
       req.onsuccess=()=>{
         const original=req.result[0]
         if(!original?.answers) throw Error('Missing completed live test')
-        const base={...original,reason:null,practicePacks:[],route:undefined,kind:undefined,evidence:undefined}
+        const base={...original,reason:null,practicePacks:[],route:undefined,kind:undefined,evidence:undefined,practiceId:undefined}
         for(let i=1;i<=3;i++) store.put({...base,id:'pass-'+i,endedAt:original.endedAt+i})
         store.put({...base,id:'unanswered',endedAt:original.endedAt+4,answers:undefined})
         store.put({...base,id:'old',endedAt:1,reason:'Vanha arvio',route:{seed:4,description:'Alkuperäinen reitti'}})

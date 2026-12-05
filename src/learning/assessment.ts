@@ -51,7 +51,7 @@ type Severity = keyof typeof severityGrades
 export type Grade = 1 | 2 | 3 | 4 | 5
 
 interface Rule { title: string, tip: string, section: string, area: string, severity: string, lawCheckedOn?: string }
-export interface RatedEvent extends Rule { tick: number, area: Area, severity: Severity, practicePack?: FailurePackId, titles?: Partial<Record<'sv'|'en',string>> }
+export interface RatedEvent extends Rule { tick: number, area: Area, severity: Severity, practicePack?: FailurePackId, practiceId?: string, titles?: Partial<Record<'sv'|'en',string>> }
 
 function rated(tick: number, rule: Rule, suffix = ''): RatedEvent {
   const { area, severity } = rule
@@ -187,9 +187,9 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         manualCopy.rollbackTip, handling, 'virhe'))
       for (const tick of s.manual?.stalls ?? []) events.push(courseEvent(tick, manualCopy.stall,
         manualCopy.stallTip, handling, 'virhe'))
-      for (const event of s.exit?.events ?? []) events.push(rated(event.tick,{
-        ...exitConfig.rules[event.rule], ...examRoadText[language].exitRules[event.rule],
-      }))
+      for (const event of s.exit?.events ?? []) events.push({
+        ...rated(event.tick,{...exitConfig.rules[event.rule], ...examRoadText[language].exitRules[event.rule]}), practiceId:drills.exit.id,
+      })
       if (s.uncheckedReverseTick !== null) events.push(courseEvent(s.uncheckedReverseTick, copy.reverseRule, copy.reverseTip, anticipation, 'virhe'))
       if (s.contact) events.push(courseEvent(s.tick, s.contact === 'cone' ? copy.coneRule : copy.edgeRule,
         copy.contactTip, handling, 'vakava virhe'))
@@ -207,8 +207,10 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       }
       if (s.drill === 'inspection' && (s.outcome === 'finished' || s.outcome==='danger')) {
         const missing = missingChecks(s.cabin)
-        if (missing.length) events.push(courseEvent(s.tick, copy.inspectionRule,
-          copy.inspectionTip(missing.map(item => copy.checks[item]).join(', ')), self, 'virhe'))
+        if (missing.length) events.push({
+          ...courseEvent(s.tick, copy.inspectionRule, copy.inspectionTip(missing.map(item => copy.checks[item]).join(', ')), self, 'virhe'),
+          practiceId:drills.inspection.id,
+        })
       }
       return events
     }
@@ -294,10 +296,16 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
   return skills
 }
 
-function suggestedPractice(s: Session, area: Area) {
+function suggestedPractice(s: Session, area: Area, event: RatedEvent) {
+  if (event.practiceId) return event.practiceId
   if (s.world === 'night-road') return nightRoad.scenarios[s.variant].id
   if (s.world === 'school') return schoolZone.scenarios[s.variant].id
-  if(s.world==='exam-road' && s.parking?.exit?.events.some(e=>exitConfig.rules[e.rule].area===area)) return drills.exit.id
+  if (s.world === 'exam-road') {
+    if (event.practicePack === 'speed') return schoolZone.scenarios.standard.id
+    if (event.practicePack === 'yielding') return junctions.stop.id
+    if (event.practicePack === 'crossing') return crossings.scenarios.walking.id
+    return drills.reverse.id
+  }
   if (s.world === 'course' && s.cabin.technical) return drills.technical.id
   if (s.world === 'course' && s.drill !== 'combined') return drills[s.variant].id
   if (s.world === 'crossing') return crossings.scenarios[s.crossing].id
@@ -321,7 +329,7 @@ export function assess(s: Session, language: LessonLanguage = 'fi') {
       !prior || severityGrades[event.severity] < severityGrades[prior.severity] ? event : prior, undefined)
     const strength = worst ? undefined : skills[area]
     const grade: Grade | null = worst ? severityGrades[worst.severity] : strength ? 5 : null
-    return { area, grade, strength, worst, practiceId: worst ? suggestedPractice(s, area) : undefined }
+    return { area, grade, strength, worst, practiceId: worst ? suggestedPractice(s, area, worst) : undefined }
   })
   const weakest = scores.filter(row => row.worst).sort((a, b) => a.grade! - b.grade!)[0]
   return { scores, events, weakest, suggestion: weakest?.practiceId }

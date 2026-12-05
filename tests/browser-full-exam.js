@@ -34,7 +34,7 @@ async page => {
       if (match && response.ok()) clips.push(match[1])
     })
     await learner.goto(page.url())
-    const drive = () => learner.evaluate(async () => {
+    const drive = (omitMirror=false) => learner.evaluate(async omitMirror => {
       const byId = id => document.getElementById(id)
       const frame = () => window.examFrame()
       const key = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true }))
@@ -53,7 +53,7 @@ async page => {
       for (const action of ['door','seat-middle','belt']) {
         document.querySelector('[data-cabin="'+action+'"]').click(); frame()
       }
-      for (const code of ['Digit1','Digit2','Digit3']) tap(code)
+      for (const code of omitMirror ? ['Digit1','Digit2'] : ['Digit1','Digit2','Digit3']) tap(code)
       window.checkTyres()
       document.querySelector('[data-cabin="finish"]').click(); frame()
       await window.waitForCourse()
@@ -115,8 +115,26 @@ async page => {
       return { title: byId('title').textContent, duration: byId('description').textContent,
         grades, report: byId('exam-runs').textContent,
         streets: [...streets], parkingFrames, distance: byId('trip').textContent }
-    })
+    },omitMirror)
     const clickButton = name => learner.getByRole('button', { name, exact: true }).evaluate(button => button.click())
+    if (await page.evaluate(() => new URL(location.href).searchParams.has('recommendation'))) {
+      await learner.locator('#startup').waitFor({state:'hidden'})
+      const run = await drive(true)
+      if (run.title !== 'Koeajo hyväksytty' || run.grades[3][1] !== '3') throw Error(JSON.stringify(run.grades))
+      for (const origin of ['exam-next-practice','history-exam-next-practice']) {
+        if (origin.startsWith('history')) {
+          await learner.reload()
+          await learner.locator('#startup').waitFor({state:'hidden'})
+          await clickButton('Edistyminen')
+        }
+        const next = learner.locator('#'+origin)
+        await next.filter({hasText:'Oman toiminnan hallinta · 3/5'}).waitFor()
+        await next.getByRole('button',{name:'Harjoittele · Ajoasento ja lähtötarkastus'}).evaluate(node=>node.click())
+        if (await learner.locator('#exercise').inputValue() !== 'course-inspection') throw Error('Wrong practice after a missed mirror check')
+        if (await learner.locator('#exam-mode').getAttribute('aria-pressed') === 'true') throw Error('Still in exam mode')
+      }
+      return {passed:true,grade:3,practice:'course-inspection',live:true,history:true}
+    }
     let run
     for (let count = 1; count <= 3; count++) {
       await learner.locator('#startup').waitFor({ state: 'hidden' })

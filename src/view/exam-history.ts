@@ -7,7 +7,7 @@ import { createSelfAssessment, showExamSummary, showExamGrades, showExamPractice
 import type { FailurePackId } from '../content/failure-packs'
 
 const el = (id: string) => document.getElementById(id)!
-export function createExamHistory(practice: (id: FailurePackId) => void, preferredLanguage:()=>LessonLanguage) {
+export function createExamHistory(openPack: (id: FailurePackId) => void, preferredLanguage:()=>LessonLanguage, openExercise:(id:string)=>void) {
   const dialog = el('history') as HTMLDialogElement
   const picker = el('history-exam') as HTMLSelectElement
   const meter = el('exam-streak') as HTMLProgressElement
@@ -44,8 +44,8 @@ export function createExamHistory(practice: (id: FailurePackId) => void, preferr
     reflection.render(language)
     if (attempt?.answers) {
       showExamSummary(el('history-exam-summary'),attempt,language)
-      showExamGrades(el('history-exam-grades'), attempt,language)
-      showExamPracticePacks('history-practice-packs', attempt, id => { dialog.close(); practice(id) },language)
+      showExamGrades(el('history-exam-grades'), attempt,language,id => { dialog.close(); openExercise(id) })
+      showExamPracticePacks('history-practice-packs', attempt, id => { dialog.close(); openPack(id) },language)
     }
   }
 

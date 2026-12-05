@@ -52,6 +52,7 @@ async root => {
     await has(second,'history-exam-summary','You approved a faulty component for use.')
     await has(second,'history-exam-evidence','What to practise')
     const advice = await field(second,'history-exam-evidence').innerText()
+    await has(second,'history-exam-next-practice','Vehicle condition check')
     await second.locator('#history form[method="dialog"] button').first().click()
     await settings(second)
     await sync(second)
@@ -71,6 +72,7 @@ async root => {
     await field(second,'open-history').click()
     await has(second,'history-exam-summary','You approved a faulty component for use.')
     if (await field(second,'history-exam-evidence').innerText() !== advice) throw Error('Reload lost synced feedback')
+    await has(second,'history-exam-next-practice','Vehicle condition check')
     // An older short-test profile can span several upload and download pages.
     await first.evaluate(() => new Promise((resolve,reject) => {
       const open = indexedDB.open('ajovuoro')
@@ -79,7 +81,7 @@ async root => {
         const db = open.result, tx = db.transaction('exam-attempts','readwrite')
         const store = tx.objectStore('exam-attempts'), read = store.getAll()
         read.onsuccess = () => {
-          const {kind,route,evidence,...prior} = read.result[0]
+          const {kind,route,evidence,practiceId,...prior} = read.result[0]
           for (let i=0; i<42; i++) store.put({...prior,id:'historical-'+i,endedAt:prior.endedAt-i-1})
         }
         tx.oncomplete = () => { db.close(); resolve() }

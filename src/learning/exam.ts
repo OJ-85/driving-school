@@ -6,7 +6,7 @@ import { drills } from '../sim/practice'
 import { examVariants } from '../content/exam-scenarios'
 import { activeExam, roadScenarios, steeredFiles } from '../content/road-scenarios'
 import type { Recording, Session } from '../sim/replay'
-import { isFailurePack, type FailurePackId } from '../content/failure-packs'
+import { failurePacks, isFailurePack, type FailurePackId } from '../content/failure-packs'
 
 export const examRoute = examVariants[activeExam]
 export const examStages = [
@@ -120,6 +120,7 @@ export interface ExamAttempt {
   reason: string | null
   practicePacks?: FailurePackId[]
   evidence?: ExamEvidence[]
+  practiceId?: string
   answers?: SelfAssessment
 }
 
@@ -168,6 +169,21 @@ export function recommendedExamPacks(attempt: ExamAttempt): FailurePackId[] {
   return [...new Set(packs)]
 }
 
+function weakestExamArea(scores: ExamAttempt['scores']) {
+  // Keep the first area in assessment order when grades are tied.
+  return scores.filter((row): row is {area:Area,grade:Grade} => row.grade !== null && row.grade < 5)
+    .sort((a,b) => a.grade - b.grade || areas.indexOf(a.area) - areas.indexOf(b.area))[0]
+}
+
+export function examRecommendation(attempt: ExamAttempt) {
+  const weakest = weakestExamArea(attempt.scores)
+  if (!weakest) return
+  const defaults: Record<Area,FailurePackId> = {
+    [areas[0]]:'handling', [areas[1]]:'yielding', [areas[2]]:'observation', [areas[3]]:'inspection',
+  }
+  return {area:weakest.area,grade:weakest.grade,practiceId:attempt.practiceId ?? failurePacks[defaults[weakest.area]].exercises[0]}
+}
+
 function examEvidence(stages: readonly ExamStageResult[]): ExamEvidence[] {
   const selected = new Map<string,{grade:Grade, evidence:ExamEvidence}>()
   for (const {assessment,record,end} of stages) {
@@ -198,7 +214,11 @@ export function examAttempt(stages: readonly ExamStageResult[],kind:ExamKind='sh
   const { scores, reason, complete } = examVerdict(stages,kind,seed)
   if (!complete) throw new Error('Koeajo on kesken.')
   const route=kind==='full' && seed!==undefined ? {seed,description:examRoadDescription(seed)+' · '+examStagesFor(kind,seed)[3].title} : undefined
+  const weakest = weakestExamArea(scores)
+  const practiceId = weakest && stages.flatMap(stage => stage.assessment.scores)
+    .find(row => row.area === weakest.area && row.grade === weakest.grade)?.practiceId
   return { kind,...(route && {route}), id: newReportId(), endedAt: Date.now(), scores, reason, evidence:examEvidence(stages),
+    ...(practiceId && {practiceId}),
     ...(reason && {practicePacks: failedStagePacks(stages, reason)}),
     ticks: stages.reduce((total, stage) => total + stage.record.inputs.length, 0) }
 }

@@ -12,14 +12,14 @@ import { syncDrives } from './sync-drives'
 type Notice = 'created' | 'done' | 'deleted' | 'invalid' | 'failed' | 'local' | 'examFailed' | 'driveFailed' |
   'linkReady' | 'revoked' | 'linkUnsupported' | 'copied' | 'manualCopy'
 
-async function syncExams(send: (resource:string,body:unknown) => Promise<Response>, accept: (attempts: ExamAttempt[]) => void, evidence:boolean) {
-  async function request(body: unknown) {
-    const response = await send(evidence ? 'exam-history-evidence' : 'exam-history',body)
+async function syncExams(send: (resource:string,body:unknown) => Promise<Response>, accept: (attempts: ExamAttempt[]) => void, evidence:boolean, withPractice:boolean) {
+  async function request(body: {attempts:SharedExam[]} | {after:string | null}) {
+    const response = await send(evidence ? 'exam-history-evidence' : 'exam-history',withPractice ? {...body,withPractice:true} : body)
     if (!response.ok) throw Error()
     return response.json()
   }
   const local = await readExamAttempts()
-  for (const attempts of examUploads(local,evidence)) await request({attempts})
+  for (const attempts of examUploads(local,evidence,withPractice)) await request({attempts})
   let after: string | null = null, count = 0
   do {
     const page = await request({after})
@@ -152,7 +152,7 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
         body:JSON.stringify(body),
         credentials:'omit', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(resource === 'drive-history' ? 120000 : 15000),
       })
-      const body = payload ? {...payload,examHistory:true,examEvidence:true,driveHistory:true} : deleting ? undefined : {}
+      const body = payload ? {...payload,examHistory:true,examEvidence:true,examPractice:true,driveHistory:true} : deleting ? undefined : {}
       const resource = {create:'accounts',merge:'merge-theory',delete:'account',share:'instructor-link',revoke:'instructor-link'}[action]
       let response = await send(resource,body)
       if (response.status === 404 && payload) response = await send('merge',{keys:payload.keys,clips:payload.clips})
@@ -191,7 +191,7 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
         clipCount = result.clips === undefined ? undefined : clips.length
         examCount = undefined
         if (result.examHistory === true) {
-          try { examCount = await syncExams(send,acceptExams,result.examEvidence === true) }
+          try { examCount = await syncExams(send,acceptExams,result.examEvidence === true,result.examEvidence === true && result.examPractice === true) }
           catch { notice = 'examFailed'; return }
         }
         drives = undefined
