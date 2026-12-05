@@ -272,6 +272,8 @@ describe('mixed theory practice',() => {
     {group:'side observations',pictures:sideObservationPictures,count:12},
     {group:'rural junctions',pictures:ruralJunctionPictures,count:8},
     {group:'motorway',pictures:motorwayPictures,count:23},
+    {group:'night driving and snowfall',pictures:theoryBank.filter(q => q.kind === 'picture').filter(q =>
+      q.scene.scenarioId === 'metsatie-night-meeting' || q.scene.scenarioId === 'koivula-pedestrian-snowfall'),count:17},
     {group:'rural driving and overtaking',pictures:theoryBank.filter(q => q.kind === 'picture').filter(q => [
       'harjuntie-ennakoiva','koivula-overtaking-pass','koivula-overtaking-meet','peltotie-sudden-stop',
     ].includes(q.scene.scenarioId)),count:29},

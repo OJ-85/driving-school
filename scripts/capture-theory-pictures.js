@@ -401,9 +401,10 @@ async root => {
           await saveFrame(name,tick)
         }
       }
-      return routes.reduce((count,[,shots])=>count+shots.length,0)
     }
+    const routeCount = routes?.reduce((count,[,shots])=>count+shots.length,0) ?? 0
     // Still-image positions are relative to the beginning of each trimmed clip.
+    const nightShoulder = ['kuva-piennar','metsatie-1',735-420]
     const outerLaneShots = [
       ['kuva-ulkokaista-peili','asemanaukio-ulkokaistan-auto',37-10],
       ['kuva-ulkokaista-olkatarkistus','asemanaukio-ulkokaistan-auto',58-10],
@@ -584,9 +585,10 @@ async root => {
         ['kuva-peltotie-vireys-oire','peltotie-vireys',130-8],
         ['kuva-peltotie-vireys-tauko','peltotie-vireys',492-8],
       ]],
+      ['night-and-snow',[nightShoulder]],
       [null, [
         ['kuva-koulu','koulukatu-1',220], ['kuva-risteys','koivukatu-1',128],
-        ['kuva-piennar','metsatie-1',735-420],
+        nightShoulder,
       ]],
     ])
     const originals = examBatch==='emergency' ? [
@@ -603,7 +605,8 @@ async root => {
       : examBatch === 'rural-junctions' ? examShots.filter(([id]) => id === 'koivula-rural-right' || id === 'koivula-rural-left')
       : examBatch === 'roundabout' ? [...shots,...examShots].filter(([id]) => id.startsWith('koivula-roundabout'))
       : examBatch === 'overtaking' ? examShots.filter(([id]) => id.startsWith('koivula-overtaking-'))
-      : examBatch === null ? shots : originals.length ? [] : examShots.slice(Number(examBatch)*10,Number(examBatch)*10+10)
+      : examBatch === 'night-and-snow' ? examShots.filter(([id]) => id === 'koivula-pedestrian-snowfall')
+      : examBatch === null ? shots : routes || originals.length ? [] : examShots.slice(Number(examBatch)*10,Number(examBatch)*10+10)
     for (const shot of selected) {
       const [id,ticks,brakeFrom] = shot
       await startDrive(id)
@@ -620,7 +623,7 @@ async root => {
       }
       await saveFrame(id,ticks,!shots.includes(shot))
     }
-    if (!originals.length) return selected.length
+    if (!originals.length) return routeCount+selected.length
     await page.goto('about:blank')
     await page.goto(root.url())
     await page.waitForFunction(() => !document.documentElement.hasAttribute('data-startup'),null,{polling:25})
@@ -652,6 +655,6 @@ async root => {
       const clip = await page.locator('.viewport').boundingBox()
       await page.screenshot({path:'test-results/'+id+(language==='fi'?'':'-'+language)+'.png',clip})
     }
-    return selected.length+originals.length
+    return routeCount+selected.length+originals.length
   } finally { await ctx.close() }
 }
