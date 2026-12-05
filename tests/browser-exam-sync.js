@@ -37,7 +37,7 @@ async root => {
 
     await settings(second)
     await field(second,'sync-code').fill(code)
-    const endpoint = '**/api/lesson-sync/exam-history'
+    const endpoint = '**/api/lesson-sync/exam-history-evidence'
     await second.route(endpoint,route => route.abort())
     await sync(second,'Driving test history sync was interrupted')
     await second.unroute(endpoint)
@@ -50,12 +50,15 @@ async root => {
     for (const [i,value] of ['2','unsure','4','5'].entries()) await form.locator('select').nth(i).selectOption(value)
     await form.locator('button').click()
     await has(second,'history-exam-summary','You approved a faulty component for use.')
+    await has(second,'history-exam-evidence','What to practise')
+    const advice = await field(second,'history-exam-evidence').innerText()
     await second.locator('#history form[method="dialog"] button').first().click()
     await settings(second)
     await sync(second)
     await sync(first)
     await close(first)
     await has(first,'title','Driving test failed')
+    if (await field(first,'exam-evidence').innerText() !== advice) throw Error('Device feedback differs')
     await field(first,'open-history').click()
     await has(first,'history-exam-summary','Route:')
     await has(first,'history-practice-packs','Incomplete pre-drive inspection')
@@ -67,6 +70,7 @@ async root => {
     await second.reload()
     await field(second,'open-history').click()
     await has(second,'history-exam-summary','You approved a faulty component for use.')
+    if (await field(second,'history-exam-evidence').innerText() !== advice) throw Error('Reload lost synced feedback')
     // An older short-test profile can span several upload and download pages.
     await first.evaluate(() => new Promise((resolve,reject) => {
       const open = indexedDB.open('ajovuoro')
@@ -75,7 +79,7 @@ async root => {
         const db = open.result, tx = db.transaction('exam-attempts','readwrite')
         const store = tx.objectStore('exam-attempts'), read = store.getAll()
         read.onsuccess = () => {
-          const {kind,route,...prior} = read.result[0]
+          const {kind,route,evidence,...prior} = read.result[0]
           for (let i=0; i<42; i++) store.put({...prior,id:'historical-'+i,endedAt:prior.endedAt-i-1})
         }
         tx.oncomplete = () => { db.close(); resolve() }
@@ -93,6 +97,7 @@ async root => {
     await has(second,'exam-history-status','43')
     await field(second,'history-exam').selectOption('historical-41')
     if (!(await field(second,'history-exam').locator('option:checked').innerText()).includes('Short driving test')) throw Error('Legacy test format lost')
-    return {fullTest:true,interruptedSyncRetried:true,reflectionTransferred:true,ratings,persisted:true,archived:43}
+    if (await field(second,'history-exam-evidence').isVisible()) throw Error('Legacy exam acquired observations')
+    return {fullTest:true,interruptedSyncRetried:true,reflectionTransferred:true,evidenceTransferred:true,ratings,persisted:true,archived:43}
   } finally { await Promise.all([a.close(),b.close()]) }
 }

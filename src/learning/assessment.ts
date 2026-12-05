@@ -98,9 +98,10 @@ function courseEvent(tick: number, title: string, tip: string, area: Area, sever
   return { tick, title, tip, area, severity, section: 'Harjoitusradan tavoite' }
 }
 
-function schoolRule(key: keyof typeof schoolZone.rules, cautionSpeed = schoolZone.triggers.cautionSpeed) {
+function schoolRule(key: keyof typeof schoolZone.rules, language: LessonLanguage, cautionSpeed = schoolZone.triggers.cautionSpeed) {
   const rule = schoolZone.rules[key]
-  return { ...rule, tip: schoolText(rule.tip, cautionSpeed) }
+  const text = language === 'fi' ? rule : examRoadText[language].schoolRules[key]
+  return { ...rule, title:text.title, tip:schoolText(text.tip,cautionSpeed) }
 }
 
 export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEvent[] {
@@ -113,7 +114,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'exam-road': {
       const events: RatedEvent[] = s.events.map(e => {
         const rule = e.rule === 'stop' ? reviewedJunction('stop', undefined, undefined, language) : e.rule === 'yield' || e.rule === 'contact' || e.rule === 'nearMiss'
-          ? reviewedCrossing(e.rule, e.closePass, language) : schoolRule(e.rule, examFile.triggers.cautionSpeed)
+          ? reviewedCrossing(e.rule, e.closePass, language) : schoolRule(e.rule, language, examFile.triggers.cautionSpeed)
         const practicePack = e.rule === 'stop' ? 'yielding' : e.rule === 'limit' || e.rule === 'children' ? 'speed' : 'crossing'
         return { ...rated(e.tick, rule, ' · ' + (e.at / 1000).toLocaleString(language) + ' km'), practicePack }
       })
@@ -121,7 +122,8 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         const offset = s.tick - s.parking.tick
         for (const event of eventsFor(s.parking, language)) events.push({ ...event, tick: offset + event.tick, practicePack: 'parking' })
       }
-      if (s.outcome === 'off-route') events.push(courseEvent(s.tick, 'Saapumisruutu ohitettiin', 'Pysähdy varikon keltaiseen ruutuun.', handling, 'virhe'))
+      if (s.outcome === 'off-route') events.push(courseEvent(s.tick, language === 'fi' ? 'Saapumisruutu ohitettiin' : examRoadText[language].missedBay,
+        language === 'fi' ? 'Pysähdy varikon keltaiseen ruutuun.' : examRoadText[language].stopInBay, handling, 'virhe'))
       return events
     }
     case 'street': {
@@ -129,7 +131,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       return s.events.map(e => rated(e.tick, reviewedJunction(e.rule, junctions[s.junction].control, e.closePass, language),
         (e.side ? ' · ' + copy[e.side] : '') + (s.flow && e.actor !== undefined ? ' · ' + copy.vehicle + ' ' + (e.actor+1) : '')))
     }
-    case 'school': return s.events.map(e => rated(e.tick, schoolRule(e.rule),
+    case 'school': return s.events.map(e => rated(e.tick, schoolRule(e.rule,language),
       e.rule === 'limit' ? ' · ' + e.limit + ' km/h' : ''))
     case 'narrow-street': return s.events.map(e => rated(e.tick, narrowStreet.rules[e.rule],
       e.parkedIndex === undefined ? '' : ' · ' + (e.parkedIndex + 1) + '. pysäköity auto'))
@@ -251,6 +253,12 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
     if (s.cabin.technical && skills[self]) skills[self] = inspectionText[language].strength
     const translations = handlingStrengths[language][s.variant]
     if (translations) for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
+  }
+  if (s.world === 'exam-road' && language !== 'fi') {
+    const copy = examRoadText[language]
+    skills[handling] = copy.handlingStrength
+    skills[others] = copy.trafficStrength
+    skills[anticipation] = copy.anticipationStrength
   }
   if (s.world === 'night-road' && language !== 'fi') {
     if (s.variant === 'meeting') {

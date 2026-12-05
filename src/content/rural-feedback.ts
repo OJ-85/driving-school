@@ -80,7 +80,7 @@ export const ruralReview = {
 }
 
 const strengthGroup: Partial<Record<string,'tour' | 'entry' | 'meet' | 'pass' | 'signs' | 'motorway'>> = {
-  'koivula-rural-tour':'tour',
+  'koivula-rural-tour':'tour', 'koivula-rural-tour-generated-v1':'tour',
   'koivula-rural-right':'entry', 'koivula-rural-left':'entry',
   'koivula-overtaking-meet':'meet', 'koivula-overtaking-pass':'pass',
   'koivula-signposted-koskela':'signs', 'koivula-signposted-rantala':'signs', 'rantavayla-koivula':'motorway',

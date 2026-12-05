@@ -201,7 +201,7 @@ const renderLessonSync = import.meta.env.VITE_LESSON_SYNC === '1' && window.isSe
     if (!exam || !currentAttempt || (mode !== 'self-assessment' && mode !== 'result')) return
     const saved = attempts.find(attempt => attempt.id === currentAttempt?.id)
     if (saved?.answers) {
-      currentAttempt = saved
+      currentAttempt = {...saved,evidence:saved.evidence ?? currentAttempt.evidence}
       show('result')
     }
   },updateDailyProgress) : undefined

@@ -19,6 +19,14 @@ export const examRoadText = {
   },
   sv:{
     arrived:'Du kom fram till depån', interrupted:'Körningen på provrutten avbröts', distance:'Körsträcka',
+    schoolRules:{
+      limit:{title:'Hastighetsgränsen överskreds',tip:'Släpp gasen i god tid och bromsa vid behov. Den nya hastighetsgränsen gäller från vägmärket.'},
+      children:{title:'För hög fart nära barnen',tip:'Sänk farten innan du når barnen så att du hinner reagera om ett barn går ut i vägen. Övningens mål är högst {cautionSpeed} km/h här.'},
+    },
+    missedBay:'Du passerade rutan där du skulle stanna',
+    handlingStrength:'Du stannade vid depån och backade in i parkeringsrutan.',
+    trafficStrength:'Du gav fotgängarna utrymme och körde lugnt förbi skolan.',
+    anticipationStrength:'Du följde vägmärkena längs hela rutten.',
     closePass:'Provet avbröts när du körde för nära en fotgängare.', stopInBay:'Stanna i den gula rutan vid depån.',
     leftCar:'Du lämnade bilen', blockedCyclist:'Dörren blockerade cyklistens väg', incompleteExit:'Du hann inte lämna bilen',
     safeExit:'Du säkrade bilen och steg ur utan att störa övrig trafik.', checkExit:'Kontrollera bilen och trafiken bredvid den.',
@@ -46,6 +54,14 @@ export const examRoadText = {
   },
   en:{
     arrived:'You reached the depot', interrupted:'The test route ended early', distance:'Distance driven',
+    schoolRules:{
+      limit:{title:'Speed limit exceeded',tip:'Ease off the accelerator in good time and brake if needed. The new speed limit applies from the sign.'},
+      children:{title:'Too fast near the children',tip:'Slow down before you reach the children so you can react if one steps into the road. The target for this exercise is at most {cautionSpeed} km/h here.'},
+    },
+    missedBay:'You passed the stopping bay',
+    handlingStrength:'You stopped at the depot and reversed into the parking bay.',
+    trafficStrength:'You gave pedestrians room and passed the school at a cautious speed.',
+    anticipationStrength:'You followed the traffic signs throughout the route.',
     closePass:'The driving test ended because you passed too close to a pedestrian.', stopInBay:'Stop in the yellow bay at the depot.',
     leftCar:'You left the car', blockedCyclist:'The door blocked the cyclist’s path', incompleteExit:'You did not finish leaving the car',
     safeExit:'You secured the car and got out without disrupting other traffic.', checkExit:'Check the car and the traffic alongside it.',

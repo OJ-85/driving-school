@@ -30,6 +30,7 @@ async root => {
     }
     await has('stage','Fullständigt körprov')
     await has('title','Bedöm din egen körning')
+    if (await field('exam-evidence').isVisible()) throw Error('Feedback revealed before reflection')
     await field('self-assessment').getByLabel('Fordonshantering',{exact:true}).selectOption('2')
     await language('en')
     if(await field('self-assessment').getByLabel('Vehicle handling',{exact:true}).inputValue()!=='2') throw Error('Language change discarded a rating')
@@ -40,6 +41,8 @@ async root => {
     await has('exam-grades','Unable to assess')
     await has('exam-practice-packs','Incomplete pre-drive inspection')
     await has('exam-runs','fault approved for driving')
+    await has('exam-evidence','What to practise')
+    if (!await field('exam-evidence').locator('li span[lang="en"]').count()) throw Error('Missing inspection advice in English')
     await language('sv')
     await has('title','Underkänt körprov')
     await has('exam-grades','Kan inte bedöma')
@@ -48,6 +51,8 @@ async root => {
     await has('exam-history-title','Tidigare körprov')
     await has('exam-readiness','Godkända körprov i följd · 0/3')
     await has('history-exam-summary','Du godkände en defekt komponent')
+    const advice = await field('exam-evidence').textContent()
+    if (!advice.includes('Utvecklingsområden') || await field('history-exam-evidence').textContent() !== advice) throw Error('Exam history changed the evidence')
     await field('history-practice-packs').locator('button').click()
     if(await field('exercise-pack').inputValue()!=='inspection') throw Error('Wrong practice pack')
     await has('exercise-pack','Ofullständig kontroll före start')
@@ -64,7 +69,7 @@ async root => {
       req.onsuccess=()=>{
         const original=req.result[0]
         if(!original?.answers) throw Error('Missing completed live test')
-        const base={...original,reason:null,practicePacks:[],route:undefined,kind:undefined}
+        const base={...original,reason:null,practicePacks:[],route:undefined,kind:undefined,evidence:undefined}
         for(let i=1;i<=3;i++) store.put({...base,id:'pass-'+i,endedAt:original.endedAt+i})
         store.put({...base,id:'unanswered',endedAt:original.endedAt+4,answers:undefined})
         store.put({...base,id:'old',endedAt:1,reason:'Vanha arvio',route:{seed:4,description:'Alkuperäinen reitti'}})
@@ -84,6 +89,7 @@ async root => {
     await has('history-exam-grades','Unable to assess')
     await field('history-exam').selectOption('old')
     await has('history-exam-summary','Vanha arvio')
+    if (await field('history-exam-evidence').isVisible()) throw Error('Legacy exam acquired evidence')
     await has('history-exam-summary','Alkuperäinen reitti')
     if(await field('history-exam-summary').locator('span[lang="fi"]').count()!==2) throw Error('Legacy evidence lost its language')
     return {fullTest:true,switchedWithRatings:true,practicePack:true,archivedReflection:true,streak:3,legacyEvidence:true}

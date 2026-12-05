@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCourseCollisions } from '../src/sim/course-collisions'
 import { assess } from '../src/learning/assessment'
-import { examAttempt, examReadiness, examStages, examVerdict, recommendedExamPacks, type ExamAttempt, type ExamStageResult } from '../src/learning/exam'
+import { examAttempt, examReadiness, examStages, examVerdict, finishExamStage, recommendedExamPacks, type ExamAttempt, type ExamStageResult } from '../src/learning/exam'
 import { failurePacks } from '../src/content/failure-packs'
+import { examUploads, packExam, unpackExam, validSharedExam } from '../src/learning/exam-sync'
 import { exerciseChoices } from '../src/view/exercises'
 import { areas } from '../src/learning/areas'
 import { startRoad } from '../src/sim/exam-route'
@@ -30,7 +31,7 @@ function drive(index: number, inputAt = cleanInput): ExamStageResult {
     state = advanceSession(state, input)
   }
   expect(reconstruct(record).at(-1)).toEqual(state)
-  return { assessment: assess(state), outcome: state.outcome, record }
+  return { assessment: assess(state), outcome: state.outcome, record, end:state }
 }
 
 describe('fixed residential exam', () => {
@@ -48,6 +49,12 @@ describe('fixed residential exam', () => {
     const result = examVerdict(stages)
     expect(result).toMatchObject({ complete: true, reason: null })
     expect(result.scores.map(row => row.grade)).toEqual([5, 5, 5, 5])
+    const evidence = examAttempt(stages).evidence!
+    expect(evidence).toHaveLength(4)
+    expect(evidence.every(row => row.kind === 'strength' && row.sv && row.en)).toBe(true)
+    expect(evidence.find(row => row.area === areas[0])).toMatchObject({
+      scenarioId:examStages[1].id,en:'You stopped at the depot and reversed into the parking bay.',
+    })
   })
   it('interrupts a collision at the crossing and retains the earlier inspection error', () => {
     const stages = [drive(0,s=>s.tick<6?{}:cleanInput(s)), drive(1, () => ({ gas: true }))]
@@ -69,7 +76,40 @@ describe('fixed residential exam', () => {
       ticks: stages[0].record.inputs.length + stages[1].record.inputs.length })
     expect(saved.answers).toBeUndefined()
     expect(saved.practicePacks).toEqual(['crossing'])
+    const conflict = saved.evidence?.find(row => row.area === areas[1])
+    expect(conflict).toMatchObject({kind:'improvement',scenarioId:examStages[1].id,
+      fi:stages[1].assessment.scores.find(row => row.area === areas[1])!.worst!.tip})
+    expect(conflict?.en).toBeTruthy()
+    expect(validSharedExam(packExam(saved))).toBe(true)
+    expect(unpackExam(packExam(saved)).evidence).toEqual(saved.evidence)
+    expect(packExam(saved,false).evidence).toBeUndefined()
   })
+  it('keeps a demonstrated strength alongside the most severe later mistake in the same area', () => {
+    const entry = startSession('koivula-rural-right',85), tour = startSession('koivula-rural-tour-generated-v1',85)
+    if (entry.world !== 'rural-entry' || tour.world !== 'rural-tour') throw Error('Expected rural exam stages')
+    const entryStage = finishExamStage({...entry,outcome:'finished',events:[{tick:1,rule:'signal'}]},newRecording(85,entry.scenarioId))
+    const tourStage = finishExamStage({...tour,outcome:'finished'},newRecording(85,tour.scenarioId))
+    const collision = drive(1, () => ({gas:true}))
+    const evidence = examAttempt([entryStage,tourStage,collision],'full').evidence!.filter(item => item.area === areas[1])
+    expect(evidence).toHaveLength(2)
+    expect(evidence.find(item => item.kind === 'strength')).toMatchObject({scenarioId:tour.scenarioId,en:expect.any(String)})
+    expect(evidence.find(item => item.kind === 'improvement')).toMatchObject({
+      scenarioId:examStages[1].id, fi:collision.assessment.scores.find(row => row.area === areas[1])!.worst!.tip,
+    })
+  })
+
+  it('keeps exam uploads within the byte limit with multilingual evidence', () => {
+    const evidence = areas.flatMap(area => (['strength','improvement'] as const).map(kind =>
+      ({area,kind,scenarioId:examStages[0].id,fi:'Ä'.repeat(500),sv:'Ö'.repeat(500),en:'A'.repeat(500)})))
+    const attempts = Array.from({length:42},(_,i) => ({
+      id:String(i),scores:areas.map(area => ({area,grade:3 as const})),endedAt:i,reason:null,ticks:60,evidence,
+    }))
+    const batches = [...examUploads(attempts,true)]
+    expect(batches.length).toBeGreaterThan(2)
+    expect(batches.flat().map(row => row.id)).toEqual(attempts.map(row => row.id))
+    for (const batch of batches) expect(new TextEncoder().encode(JSON.stringify({attempts:batch})).length).toBeLessThanOrEqual(256*1024)
+  })
+
   it('counts consecutive passes by finish time and restarts after a failure', () => {
     const pass = (endedAt: number): ExamAttempt => ({ id: String(endedAt), endedAt, ticks: 20,
       scores: [], reason: null, answers: new Map() })

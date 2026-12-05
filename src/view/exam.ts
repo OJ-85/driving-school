@@ -97,6 +97,27 @@ export function showExamGrades(body: HTMLElement, attempt: ExamAttempt, language
     row.insertCell().textContent = String(grade ?? copy.noEvidence)
     return row
   }))
+  const live = body.id === 'exam-grades'
+  const evidence = el(live ? 'exam-evidence' : 'history-exam-evidence')
+  evidence.replaceChildren()
+  evidence.hidden = !attempt.evidence?.length
+  for (const kind of ['strength','improvement'] as const) {
+    const list = document.createElement('ul')
+    for (const item of attempt.evidence ?? []) {
+      if (item.kind !== kind) continue
+      const row = document.createElement('li'), text = document.createElement('span')
+      const label = document.createElement('strong')
+      label.textContent = assessmentText[language].areas[item.area] + ' · ' + displayExamStage(item.scenarioId,language)
+      text.lang = item[language] ? language : 'fi'
+      text.textContent = item[language] ?? item.fi
+      row.append(label,document.createElement('br'),text)
+      list.append(row)
+    }
+    if (!list.childElementCount) continue
+    const heading = document.createElement(live ? 'h2' : 'h4')
+    heading.textContent = copy[kind]
+    evidence.append(heading,list)
+  }
 }
 
 export function showExamPracticePacks(id:string, attempt:ExamAttempt, open:(id:FailurePackId)=>void, language:LessonLanguage) {
@@ -122,7 +143,7 @@ export function showExamReport(stages: ReturnType<typeof finishExamStage>[], att
   showExamSummary(el('description'),attempt,language)
   showExamGrades(el('exam-grades'),attempt,language)
   showExamPracticePacks('exam-practice-packs',attempt,practice,language)
-  el('exam-report').querySelector('h2')!.textContent = copy.tasks
+  el('exam-tasks-title').textContent = copy.tasks
   el('exam-runs').replaceChildren(...stages.map(({assessment,record,end},index) => {
     const row = document.createElement('li')
     const stageId = 'exam-run-' + index
