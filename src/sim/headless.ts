@@ -1,14 +1,14 @@
 import { assess } from '../learning/assessment'
 import { packReplay, type SavedReplay } from '../learning/history'
 import { roadScenarios } from '../content/road-scenarios'
-import { cycleCrossingId } from '../content/cycle-crossing-practice'
+import { cycleCrossingId, unsignedCycleId } from '../content/cycle-crossing-practice'
 import { freeDriveId } from '../content/free-driving'
 import { prepareCollisions } from './collisions'
 import { checkedInput, isPlainObject } from './drive-input'
 import { advanceSession, needsCollisionEngine, newRecording, startRecording, supportedReplayVersion, type Recording, type Session } from './replay'
 
 export function scenarioIds() {
-  return Object.values(roadScenarios).flatMap(index => [...index.keys()]).concat(freeDriveId,cycleCrossingId).sort()
+  return Object.values(roadScenarios).flatMap(index => [...index.keys()]).concat(freeDriveId,cycleCrossingId,unsignedCycleId).sort()
 }
 
 function simulationReport(record: Omit<Recording, 'inputs'>, state: Session) {

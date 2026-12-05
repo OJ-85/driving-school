@@ -1,4 +1,4 @@
-import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, cycleTableHeight, freeCrossing, freeCrossingPaint } from '../content/free-driving'
+import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, unsignedPathEnds, cycleTableHeight, freeCrossing, freeCrossingPaint } from '../content/free-driving'
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import type { HeadPose } from '../sim/observation'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -855,24 +855,26 @@ function ruralTourGround(road:ReturnType<typeof ruralRoad>, gravel:boolean) {
 }
 
 function freeCycleway() {
-  const group=new T.Group(), rider=bicycle()
+  const group=new T.Group(), signed=new T.Group(), unsigned=new T.Group(), rider=bicycle()
   const {z,halfPath,halfRoad,ramp,height,startX,endX,marks,signs}=freeCycleCrossing
   const length=endX-startX+5
-  box(group,0x806964,(startX+endX)/2,height/2,z,length,height,2*halfPath)
+  box(signed,0x806964,(startX+endX)/2,height/2,z,length,height,2*halfPath)
   for (const side of [-1,1]) {
-    const slope=box(group,0x605e58,0,height/2-0.02,z+side*(halfPath+ramp/2),halfRoad*2,0.04,Math.hypot(ramp,height))
+    const slope=box(signed,0x605e58,0,height/2-0.02,z+side*(halfPath+ramp/2),halfRoad*2,0.04,Math.hypot(ramp,height))
     slope.rotation.x=side*Math.atan2(height,ramp)
   }
-  for (const mark of marks) box(group,0xf5f2e7,mark.x,height+0.006,mark.z,mark.width,0.01,mark.length)
+  for (const mark of marks) box(signed,0xf5f2e7,mark.x,height+0.006,mark.z,mark.width,0.01,mark.length)
   for (const {x,z,direction} of signs) {
     const sign=postedSign(signFace('B7',0.75))
     sign.position.set(x,0,z)
     sign.rotation.y=direction===1 ? 0 : Math.PI
-    group.add(sign)
+    signed.add(sign)
   }
+  for (const {from,to} of unsignedPathEnds) box(unsigned,0x806964,(from+to)/2,0.015,z,to-from,0.03,2*halfPath)
+  group.add(signed,unsigned)
   rider.bike.rotation.y=-Math.PI/2
   group.add(rider.bike)
-  return {group,rider}
+  return {group,rider,signed,unsigned}
 }
 
 function freeDrivingGround() {
@@ -1689,7 +1691,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
           freeCycle=freeCycleway()
           freeGround.add(freeCycle.group)
         }
-        freeCycle.rider.bike.position.set(state.cyclist.x,freeCycleCrossing.height,freeCycleCrossing.z)
+        freeCycle.unsigned.visible=!!state.cyclist.entry
+        freeCycle.signed.visible=!state.cyclist.entry
+        freeCycle.rider.bike.position.set(state.cyclist.x,state.cyclist.entry ? 0 : freeCycleCrossing.height,freeCycleCrossing.z)
         for (const {leg,side} of freeCycle.rider.legs) leg.rotation.x=side*Math.sin(state.cyclist.x*2.5)*0.36
       }
       if (freeCycle) freeCycle.group.visible=!!state.cyclist
@@ -1950,7 +1954,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       exitModels.update(currentExit.z,currentExit.exit.openedAt!==null,currentExit.exit.leftAt!==null)
     }
     if(exitModels) exitModels.group.visible=!!currentExit
-    const tableHeight=state.world==='free-drive' && state.cyclist && Math.abs(state.x)<=freeCycleCrossing.halfRoad ? cycleTableHeight(state.z) : 0
+    const tableHeight=state.world==='free-drive' && state.cyclist && !state.cyclist.entry && Math.abs(state.x)<=freeCycleCrossing.halfRoad ? cycleTableHeight(state.z) : 0
     player.position.set(state.x,tableHeight-grade*state.z,state.z)
     player.rotation.x = Math.atan(grade)
     player.rotation.y = -state.heading

@@ -7,12 +7,13 @@ import { drills } from '../content/course-scenarios'
 import { roadScenarios } from '../content/road-scenarios'
 import ruralTour from '../content/rural-tour.json'
 import { isTechnicalInspection } from '../content/technical-checks'
-import { cycleCrossingId, cycleCrossingLesson } from '../content/cycle-crossing-practice'
+import { cyclePractice } from '../content/cycle-crossing-practice'
 import { freeDriveId, freeLesson, freeText } from '../content/free-driving'
 
 export function savedTranslatedTask(report: DriveReport, lessonNumber = report.lesson) {
   if (report.scenarioId === freeDriveId) return freeLesson
-  if (report.scenarioId===cycleCrossingId) return cycleCrossingLesson
+  const practice=cyclePractice(report.scenarioId)
+  if (practice) return practice.lesson
   const lesson = planLessons.find(item => item.number === lessonNumber)
   const course = Object.values(drills).find(drill => drill.id === report.scenarioId)
   const translatedCourse = course && (course.task === 'braking' || course.task === 'manual' || course.task === 'shifting' || course.id === drills.cornerRuts.id)

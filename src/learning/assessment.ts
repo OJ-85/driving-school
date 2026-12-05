@@ -16,7 +16,7 @@ import { inspectionPart, inspectionText } from '../content/inspection-language'
 import { inspectionReading } from '../sim/technical-inspection'
 import { ruralTour,ruralRoad } from '../sim/rural-tour'
 import { detour, signposted } from '../sim/signposted'
-import { cycleCrossingId } from '../content/cycle-crossing-practice'
+import { cycleCrossingId, unsignedCycleId, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { freeCycleStrength, freeTurnObservationText, freeCarPassText, freeSignalText, freeSpeedEvidence, freeText } from '../content/free-driving'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
@@ -135,6 +135,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       if (e.rule==='cycleYield' || e.rule==='cycleContact') {
         const key=e.rule==='cycleYield' ? 'yield' : 'contact'
         const rule=residentialRule('turn',key,cycleTurn.rules[key],language)
+        if (s.scenarioId===unsignedCycleId) return {...rated(e.tick,{...rule,tip:unsignedCycleText[language].tip,section:'4 §',lawCheckedOn:'2026-12-05'},suffix),practiceId:unsignedCycleId}
         return {...rated(e.tick,{...rule,section:'liite 3.2, B7',lawCheckedOn:'2026-12-05'},suffix),practiceId:cycleCrossingId}
       }
       if (e.rule === 'walkerYield' || e.rule === 'walkerContact' || e.rule === 'walkerNearMiss') {
@@ -269,7 +270,7 @@ type Strengths = Partial<Record<Area, string>>
 // These goals also determine which exercises the learner can find for each area.
 export function skillGoals(s: Session): Strengths {
   switch (s.world) {
-    case 'free-drive': return s.scenarioId===cycleCrossingId ? {[others]:freeCycleStrength.fi} : {}
+    case 'free-drive': return s.scenarioId===unsignedCycleId ? {[anticipation]:unsignedCycleText.fi.strength} : s.scenarioId===cycleCrossingId ? {[others]:freeCycleStrength.fi} : {}
     case 'night-road': return { ...nightRoad.scenarios[s.variant].goals }
     case 'exam-road': return { ...examVariants[s.variant].goals }
     case 'course': return { ...drills[s.variant].goals }
@@ -300,6 +301,7 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
   if (s.outcome !== 'finished') return {}
   if (s.world === 'free-drive') {
     const anticipationSkills=[]
+    if (s.cyclist?.entry?.observed) anticipationSkills.push(unsignedCycleText[language].strength)
     if (s.stop?.demonstrated) anticipationSkills.push(language==='fi' ? junctions.stop.goals[anticipation] : junctionFeedback[language].stopStrength)
     if (s.turnObservation?.demonstrated) anticipationSkills.push(freeTurnObservationText[language].strength)
     const othersStrength=s.walker?.yielded ? (language==='fi' ? crossings.scenarios.walking.goals[others] :

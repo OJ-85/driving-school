@@ -84,7 +84,7 @@ export function debugTraffic(s: Session) {
       }
       if (s.cyclist) {
         const {x,speed,braking}=s.cyclist, {z,endX}=freeCycleCrossing
-        add('Keskuskadun pyöräilijä',braking ? 'Jarruttaa oman auton vuoksi' : x===endX ? 'Ylitys päättynyt' : speed>0 ? 'Ajaa pyörätietä' : 'Odottaa',
+        add('Keskuskadun pyöräilijä',s.cyclist.entry && !s.cyclist.entry.committed && (braking || speed===0) ? 'Väistää ajoradan liikennettä' : braking ? 'Jarruttaa oman auton vuoksi' : x===endX ? 'Ylitys päättynyt' : speed>0 ? 'Ajaa pyörätietä' : 'Odottaa',
           {x,z},[{x:Math.min(endX,x+2*speed),z}],braking || speed===0)
       }
       if (s.walker) walker('Keskuskadun jalankulkija',x=>({x,z:freeCrossing.z}),s.walker.x,s.walker.speed,s.walker.blocked,s.walker.started,freeCrossing.endX)

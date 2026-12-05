@@ -1,4 +1,4 @@
-import { cycleCrossingId, cycleCrossingText } from './cycle-crossing-practice'
+import { cycleCrossingId, cycleCrossingText, unsignedCycleId, unsignedCycleText } from './cycle-crossing-practice'
 import type { LessonLanguage } from './lesson-translations'
 
 export interface GuidedTask { id: string, title: string, brief: string }
@@ -6,6 +6,7 @@ type TaskText = Pick<GuidedTask, 'title' | 'brief'>
 
 const translations: Partial<Record<string, Record<'sv' | 'en', TaskText>>> = {
   [cycleCrossingId]:cycleCrossingText,
+  [unsignedCycleId]:unsignedCycleText,
   'koivula-school-zone': {
     sv:{title:'Förbi skolan', brief:'Kör längs Koulukatu förbi skolgrinden. Följ hastighetsmärkena och håll uppsikt över barnen på gångbanan. I den här övningen är målet högst 20 km/h vid barnen.'},
     en:{title:'Passing the school', brief:'Drive along Koulukatu past the school gate. Watch the speed limit signs and the children on the pavement. The target in this exercise is no more than 20 km/h alongside the children.'},
