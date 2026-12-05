@@ -16,6 +16,7 @@ import { inspectionPart, inspectionText } from '../content/inspection-language'
 import { inspectionReading } from '../sim/technical-inspection'
 import { ruralTour,ruralRoad } from '../sim/rural-tour'
 import { detour, signposted } from '../sim/signposted'
+import { freeText } from '../content/free-driving'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
 import { ruralEntry } from '../sim/rural-entry'
@@ -106,6 +107,7 @@ function schoolRule(key: keyof typeof schoolZone.rules, language: LessonLanguage
 
 export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEvent[] {
   switch (s.world) {
+    case 'free-drive': return s.events.map(e => rated(e.tick,ruralRule('signposted',e.rule,signposted.rules[e.rule],language),' · '+e.street))
     case 'night-road': return s.events.map(e => {
       const rule = nightRoad.rules[e.rule]
       const text = language === 'fi' ? rule : nightRules[language][e.rule]
@@ -250,6 +252,7 @@ export function skillGoals(s: Session): Strengths {
 
 function completedSkills(s: Session, language: LessonLanguage): Strengths {
   if (s.outcome !== 'finished') return {}
+  if (s.world === 'free-drive') return s.distance >= 90 ? {[handling]:freeText[language].strength} : {}
   const skills = skillGoals(s)
   if (s.world === 'course' && language !== 'fi') {
     if (s.cabin.technical && skills[self]) skills[self] = inspectionText[language].strength

@@ -1,3 +1,4 @@
+import { freeRoad } from '../content/free-driving'
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import type { HeadPose } from '../sim/observation'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -853,6 +854,39 @@ function ruralTourGround(road:ReturnType<typeof ruralRoad>, gravel:boolean) {
   return {group,road,update,dispose}
 }
 
+function freeDrivingGround() {
+  const ground = new T.Group()
+  box(ground,0xa6af76,0,-0.27,0,290,0.36,290)
+  drawRoad(ground,freeRoad)
+  for (const x of [-45,45]) for (const z of [-45,45]) {
+    house(ground,x-17,z-19,0xc3ac8e,0)
+    house(ground,x+16,z+19,0xc18e76,Math.PI)
+    tree(ground,x+19,z-20,1.3,false)
+    tree(ground,x-14,z+17,1.1,true)
+  }
+  // Each arrival has a landmark visible from the street.
+  house(ground,-91,-103,0xd3bd95,0)
+  roadLabel(ground,'KIRJASTO',-91,3.8,-97.8,5.2,0.9)
+  for (let i=0;i<5;i++) tree(ground,83+6*i,-101-(i%2)*5,1.2,i%2===0)
+  roadLabel(ground,'PUISTO',90,1.8,-98,3.2,0.7)
+  for (const x of [83,90,97]) {
+    box(ground,0x806848,x,0.55,101,2.4,1.1,1.4)
+    box(ground,0xbc6452,x,2.2,101,2.8,0.2,2)
+  }
+  roadLabel(ground,'TORI',90,1.6,98,3,0.75).rotation.y=Math.PI
+  for (const seg of freeRoad.segments) {
+    for (const side of [-1,1]) {
+      const node=side===1 ? seg.to : seg.from
+      const x=node.x+side*(seg.dz*6.3-seg.dx*9), z=node.z-side*(seg.dx*6.3+seg.dz*9)
+      box(ground,0x828579,x,1.15,z,0.08,2.3,0.08)
+      const plate=roadLabel(ground,seg.street.name,x,2.1,z,2.5,0.48)
+      plate.rotation.y=Math.atan2(-side*seg.dx,-side*seg.dz)
+    }
+  }
+  drawSpeedSigns(ground,freeRoad.signs)
+  return batchWorld(ground)
+}
+
 function signpostedGround(state: Extract<Session,{world:"signposted"}>) {
   const signpostedRoad=signedRoadFor(state)
   const scenery=new T.Group()
@@ -1272,6 +1306,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let rural: ReturnType<typeof ruralGround> | undefined
   const overtakingScenes = new Map<string,T.Group>()
   let tourGround:ReturnType<typeof ruralTourGround> | undefined
+  let freeGround:T.Group | undefined
   const signedGrounds=new Map<ReturnType<typeof signedRoadFor>,T.Group>()
   let motorwayScene: ReturnType<typeof motorwayGround> | undefined
   let ruralJunction: T.Group | undefined
@@ -1438,7 +1473,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       sun.position.copy(sun.target.position).addScaledVector(lowSunDirection,80)
       const eye = bodyPoint(state,-0.34,-0.45)
       lowSun.positionAt(eye.x,eye.z)
-    } else if (state.world === 'motorway' || state.world === 'exam-road' || state.world === 'rural-tour' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'signposted') {
+    } else if (state.world === 'motorway' || state.world === 'exam-road' || state.world === 'rural-tour' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'free-drive' || state.world === 'signposted') {
       sun.target.position.set(state.x, 0, state.z)
       sun.position.set(state.x - 35, 60, state.z - 26)
     } else {
@@ -1612,6 +1647,11 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       }
       tourGround.update(state.distance)
       ruralTraffic(state,530).forEach((a,i)=>showCar(i,a.x,a.z,-a.heading))
+    } else if (state.world === 'free-drive') {
+      if (!freeGround) {
+        freeGround = freeDrivingGround()
+        scene.add(freeGround)
+      }
     } else if (state.world === 'signposted') {
       const road=signedRoadFor(state)
       if (!signedGrounds.has(road)) {
@@ -1802,6 +1842,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     for (const [id,ground] of parkingScenes) ground.visible = state.world === 'parking' && state.scenarioId === id
     for (const [id,ground] of overtakingScenes) ground.visible = state.world === 'overtaking' && state.scenarioId === id
     if(tourGround) tourGround.group.visible=state.world==='rural-tour'
+    if (freeGround) freeGround.visible = state.world === 'free-drive'
     for (const [road,ground] of signedGrounds) ground.visible=state.world==='signposted' && signedRoadFor(state)===road
     if (motorwayScene) motorwayScene.ground.visible = state.world === 'motorway'
     if (ruralJunction) ruralJunction.visible = state.world === 'rural-entry'
@@ -1844,14 +1885,14 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       camera.up.set(0, 0, -1)
       const centerZ = state.world === 'school' ? state.z - 7 : state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
       const point = state.world === 'parking' ? parkingRoads.get(state.scenarioId)!.target : state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'railway' || state.world === 'shared-street' || state.world === 'roadworks' ? state : state.world === 'night-road' ? {x:state.x,z:state.z-14} :
-        state.world === 'motorway' || state.world === 'exam-road' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'signposted' || state.world === 'rural-tour' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
+        state.world === 'motorway' || state.world === 'exam-road' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'free-drive' || state.world === 'signposted' || state.world === 'rural-tour' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
       camera.position.set(point.x, currentExit ? Math.max(14,17/camera.aspect) : state.world === 'parking' ? Math.max(23,28/camera.aspect) : Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), point.z)
       camera.lookAt(point.x, 0, point.z)
     } else {
       camera.fov = 44
       const distance = Math.max(1, 1.45 / camera.aspect)
-      const centerZ = state.world === 'shared-street' || state.world === 'roadworks' || state.world === 'railway' || state.world === 'motorway' || state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'overtaking' || state.world === 'signposted' || state.world === 'rural-tour' ? state.z-6 : state.world === 'night-road' ? state.z-20 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
-      const centerX = state.world === 'motorway' || state.world === 'signposted' || state.world === 'rural-tour' ? state.x : cornering ? -5 : 6
+      const centerZ = state.world === 'shared-street' || state.world === 'roadworks' || state.world === 'railway' || state.world === 'motorway' || state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'overtaking' || state.world === 'free-drive' || state.world === 'signposted' || state.world === 'rural-tour' ? state.z-6 : state.world === 'night-road' ? state.z-20 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
+      const centerX = state.world === 'motorway' || state.world === 'free-drive' || state.world === 'signposted' || state.world === 'rural-tour' ? state.x : cornering ? -5 : 6
       camera.position.set(centerX + 30 * distance, 34 * distance, centerZ + 37 * distance)
       camera.lookAt(centerX, 0.6, centerZ)
     }

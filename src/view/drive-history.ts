@@ -1,3 +1,4 @@
+import { freeDriveId, freeText } from '../content/free-driving'
 import { ruleDetail } from './rule-detail'
 import { showAchievements } from './achievements'
 import { createProgressSharing } from './progress-sharing'
@@ -108,7 +109,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     })
     status.textContent = summary
     const language = lessonLanguage(), copy = driveHistoryText[language]
-    const activity = report.dailyDay !== undefined ? copy.daily + ' ' + reviewDateLabel(report.dailyDay, language)
+    const activity = report.scenarioId === freeDriveId ? freeText[language].mode : report.dailyDay !== undefined ? copy.daily + ' ' + reviewDateLabel(report.dailyDay, language)
       : report.lesson ? copy.lesson + ' ' + report.lesson : copy.scenario
     el('history-outcome').textContent = [activity, copy.outcomes[report.outcome],
       decimal(report.ticks / HZ, language) + ' s', copy.events(report.assessment.events.length)].join(' · ')

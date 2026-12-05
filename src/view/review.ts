@@ -31,6 +31,8 @@ import { observationLog } from '../sim/observation'
 import { cockpitGaze } from '../content/cockpit-language'
 import { departure } from '../sim/departure'
 import { detour, signposted } from '../sim/signposted'
+import { freeText } from '../content/free-driving'
+import { freeCue } from '../sim/free-driving'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
 import { thawRoad, thawWheelNames } from '../sim/gravel-thaw'
@@ -136,6 +138,14 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     }
     list.append(item)
     list.hidden = false
+  }
+  if (final.world === 'free-drive') {
+    const copy = freeText[language]
+    el('feedback-title').textContent = final.outcome === 'off-route' ? copy.edge : copy.ended
+    el('feedback-body').textContent = copy.distance+' · '+Math.round(final.distance)+' m'
+    el('feedback-tip').textContent = freeCue(final,language)
+    source.hidden = true
+    return
   }
   if (final.world === 'night-road') {
     if (final.animal) {
