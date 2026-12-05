@@ -72,6 +72,11 @@ export function debugTraffic(s: Session) {
         if (a.yieldingAtSign) actors[i].action = 'Väistää etuajo-oikeutettua tietä'
       })
       break
+    case 'free-drive': {
+      const actor=s.neighbour
+      if (actor) car('Torikatua kiertävä auto',actor.x,actor.z,Math.sin(actor.heading),-Math.cos(actor.heading),actor.speed,actor.braking)
+      break
+    }
     case 'left-turn':
       s.traffic.forEach((a,i) => car('Vastaantuleva ' + (i+1), leftTurn.map.laneX, a.z, 0, 1, a.speed, a.brakingForPlayer, a.brakingForLead))
       break

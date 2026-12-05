@@ -107,7 +107,15 @@ function schoolRule(key: keyof typeof schoolZone.rules, language: LessonLanguage
 
 export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEvent[] {
   switch (s.world) {
-    case 'free-drive': return s.events.map(e => rated(e.tick,ruralRule('signposted',e.rule,signposted.rules[e.rule],language),' · '+e.street))
+    case 'free-drive': return s.events.map(e => {
+      const suffix = ' · '+e.street
+      if (e.rule === 'yield') return {...rated(e.tick,reviewedJunction('yield','equal',undefined,language),suffix),practiceId:junctions.right.id}
+      if (e.rule === 'contact') {
+        const copy = freeText[language]
+        return rated(e.tick,{...junctionRules.collision,title:copy.contact,tip:copy.contactTip,section:'4 §',lawCheckedOn:'2026-12-05'},suffix)
+      }
+      return rated(e.tick,ruralRule('signposted',e.rule,signposted.rules[e.rule],language),suffix)
+    })
     case 'night-road': return s.events.map(e => {
       const rule = nightRoad.rules[e.rule]
       const text = language === 'fi' ? rule : nightRules[language][e.rule]

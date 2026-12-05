@@ -141,7 +141,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   }
   if (final.world === 'free-drive') {
     const copy = freeText[language]
-    el('feedback-title').textContent = final.outcome === 'off-route' ? copy.edge : copy.ended
+    el('feedback-title').textContent = final.outcome === 'collision' ? copy.contact : final.outcome === 'off-route' ? copy.edge : copy.ended
     el('feedback-body').textContent = copy.distance+' · '+Math.round(final.distance)+' m'
     el('feedback-tip').textContent = freeCue(final,language)
     source.hidden = true

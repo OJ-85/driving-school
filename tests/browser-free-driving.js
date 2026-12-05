@@ -21,6 +21,7 @@ async root => {
     await click('free-mode')
     if(await field('title').textContent()!=='Free driving in Koivula' || await field('exercise-picker').isVisible()) throw Error('Free driving entry')
     await field('free-destination').selectOption('2')
+    await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await click('primary')
     await field('description').filter({hasText:'Park'}).waitFor()
     await page.evaluate(()=>{
