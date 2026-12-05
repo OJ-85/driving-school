@@ -63,7 +63,7 @@ import { createIssueReporter, labelIssueButton } from './view/issue-report'
 import { issueReportText } from './content/issue-report-text'
 import { createLessonPath, type Mode } from './view/lesson-path'
 import { createScenarioPicker } from './view/scenario-picker'
-import { driveReport } from './learning/history'
+import { driveReport, type DriveReport } from './learning/history'
 import { createDriveHistory } from './view/drive-history'
 import { createExamHistory } from './view/exam-history'
 import { failurePacks, type FailurePackId } from './content/failure-packs'
@@ -171,7 +171,9 @@ function openFailurePack(pack: FailurePackId) {
   picker.openPack(pack, id)
   path.openStandalone(id)
 }
-const examHistory = createExamHistory(openFailurePack, () => path.preferredLanguage(),id => path.openStandalone(id))
+const examHistory = createExamHistory(openFailurePack, () => path.preferredLanguage(),id => path.openStandalone(id),
+  (id,origin,record,summary,language,tick) => openSavedReplay(record,summary.assessment,language,
+    displayExamStage(summary.scenarioId,language),() => { void history.open(undefined,id,origin) },tick))
 const selfAssessment = createSelfAssessment('self-assessment', answers => {
   if (mode !== 'self-assessment' || !currentAttempt) return
   currentAttempt = { ...currentAttempt, answers }
@@ -309,23 +311,28 @@ export async function enableDeveloperView() {
   developerView = createDeveloperView(() => { dirty = true })
 }
 const review = createReview(() => { dirty = true }, sound.activate, sound.horn, sound.siren)
-let archived: { id: string, previous: 'ready' | 'result', language: LessonLanguage } | undefined
-const history = createDriveHistory((record, report, tick, lessonNumber = report.lesson) => {
+let archived: { previous:'ready' | 'result', language:LessonLanguage, returnToHistory:()=>void } | undefined
+function openSavedReplay(record:Recording, assessment:DriveReport['assessment'], language:LessonLanguage, titleText:string,
+  returnToHistory:()=>void, tick?:number, retry?:(tick:number,title:string)=>void) {
   if (mode !== 'ready' && mode !== 'result') return
-  const translated = record.scenarioId === report.scenarioId && savedTranslatedTask(report, lessonNumber)
-  const language = translated ? path.preferredLanguage() : 'fi'
   const copy = assessmentText[language]
-  review.open(record, tick, report.assessment, (at,title) => retryPractice(record,at,title,language), language)
-  archived = { id: report.id, previous: mode, language }
+  review.open(record,tick,assessment,retry,language)
+  archived = { previous:mode,language,returnToHistory }
   show('replay')
   const title = el('title'), stage = el('stage'), description = el('description')
   title.lang = stage.lang = primary.lang = language
-  title.textContent = savedDriveTitle(report, language, record.entryKmh, lessonNumber)
+  title.textContent = titleText
   if (language !== 'fi') description.textContent = copy.replayHelp
   description.lang = language
   stage.textContent = copy.savedReplay
   primary.textContent = copy.toProgress
   el('play').focus()
+}
+const history = createDriveHistory((record, report, tick, lessonNumber = report.lesson) => {
+  const translated = record.scenarioId === report.scenarioId && savedTranslatedTask(report, lessonNumber)
+  const language = translated ? path.preferredLanguage() : 'fi'
+  openSavedReplay(record,report.assessment,language,savedDriveTitle(report,language,record.entryKmh,lessonNumber),
+    () => { void history.open(report.id) },tick,(at,title) => retryPractice(record,at,title,language))
 }, (id, entryKmh, planLesson) => {
   if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
   path.openStandalone(id, planLesson)
@@ -771,10 +778,10 @@ el('leave').addEventListener('click', () => {
 })
 primary.addEventListener('click', async () => {
   if (mode === 'replay' && archived) {
-    const { id, previous } = archived
+    const { previous, returnToHistory } = archived
     archived = undefined
     show(previous)
-    void history.open(id)
+    returnToHistory()
   } else if (mode === 'replay') {
     show('result')
     if (exam && examReplayOrigin) el(examReplayOrigin).focus()
@@ -1384,7 +1391,7 @@ function frame(time: number) {
         exam.push(finishExamStage(state, recording))
         if (examVerdict(exam,examKind,examSeed).complete) {
           currentAttempt = examAttempt(exam,examKind,examSeed)
-          examHistory.record(currentAttempt)
+          examHistory.record(currentAttempt,exam)
           selfAssessment.reset()
           show('self-assessment')
           el('title').focus()

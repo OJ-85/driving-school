@@ -1,5 +1,5 @@
 import type { DriveReport, SavedReplay } from './history'
-import type { ExamAttempt } from './exam'
+import type { ExamAttempt, ExamReplayArchive, ExamReplaySummary } from './exam'
 import { nextTheoryReview, theoryPassKey, type TheoryReview } from './theory-review'
 
 const store = 'passed-tasks'
@@ -7,11 +7,12 @@ export { store as passedTasks }
 const reports = 'drive-reports'
 const replays = 'drive-replays'
 const exams = 'exam-attempts'
+const examReplays = 'exam-replays'
 export const theoryReviews = 'theory-reviews'
 export const theoryChanges = 'theory-review-changes'
 export function openProgress(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('ajovuoro', 5)
+    const request = indexedDB.open('ajovuoro', 6)
     request.onupgradeneeded = event => {
       if (event.oldVersion < 1) request.result.createObjectStore(store)
       if (event.oldVersion < 2) {
@@ -21,6 +22,7 @@ export function openProgress(): Promise<IDBDatabase> {
       if (event.oldVersion < 3) request.result.createObjectStore(exams, { keyPath: 'id' })
       if (event.oldVersion < 4) request.result.createObjectStore(theoryReviews, { keyPath: 'id' })
       if (event.oldVersion < 5) request.result.createObjectStore(theoryChanges)
+      if (event.oldVersion < 6) request.result.createObjectStore(examReplays)
     }
     request.onerror = () => reject(request.error)
     request.onblocked = () => {
@@ -160,6 +162,32 @@ async function readHistory<T>(name: string, query: (store: IDBObjectStore) => ID
 
 export function readExamAttempts(): Promise<ExamAttempt[]> {
   return readHistory(exams, store => store.getAll())
+}
+
+export async function saveExamReplays(id:string, stages:ExamReplayArchive) {
+  const db = await openProgress()
+  try {
+    await new Promise<void>((resolve,reject) => {
+      const tx = db.transaction(examReplays,'readwrite'), store = tx.objectStore(examReplays)
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(tx.error)
+      try {
+        store.put(stages.map(stage => stage.summary),id)
+        stages.forEach((stage,index) => store.put(stage.replay,[id,index]))
+      } catch (error) {
+        tx.abort()
+        reject(error)
+      }
+    })
+  } finally { db.close() }
+}
+
+export function readExamReplaySummaries(id:string): Promise<ExamReplaySummary[] | undefined> {
+  return readHistory(examReplays,store => store.get(id))
+}
+
+export function readExamReplay(id:string,index:number): Promise<SavedReplay | undefined> {
+  return readHistory(examReplays,store => store.get([id,index]))
 }
 
 export async function saveExamAttempt(attempt: ExamAttempt) {

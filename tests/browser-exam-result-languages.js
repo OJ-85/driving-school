@@ -24,6 +24,14 @@ async root => {
     await language('sv')
     await field('exam-mode').click()
     await field('exam-format').selectOption('full')
+    await page.evaluate(() => {
+      const put = IDBObjectStore.prototype.put
+      window.restoreExamStorage = () => { IDBObjectStore.prototype.put = put }
+      IDBObjectStore.prototype.put = function(value,...keys) {
+        if (this.name === 'exam-replays' && Array.isArray(keys[0])) throw new DOMException('Simulated quota limit','QuotaExceededError')
+        return put.call(this,value,...keys)
+      }
+    })
     await field('primary').click()
     for(const action of ['inspect-component','approve-component','finish']){
       await page.locator('[data-cabin="'+action+'"]').click()
@@ -53,6 +61,23 @@ async root => {
     await has('exam-history-title','Tidigare körprov')
     await has('exam-readiness','Godkända körprov i följd · 0/3')
     await has('history-exam-summary','Du godkände en defekt komponent')
+    await has('history-exam-runs','Kontroll före körprovet')
+    const storageState = () => page.evaluate(async () => {
+      const db = await new Promise(resolve => { const r = indexedDB.open('ajovuoro'); r.onsuccess = () => resolve(r.result) })
+      const tx = db.transaction(['exam-replays','exam-attempts'])
+      const count = tx.objectStore('exam-replays').count(), attempts = tx.objectStore('exam-attempts').getAll()
+      await new Promise(resolve => { tx.oncomplete = resolve })
+      db.close()
+      return {count:count.result,answered:!!attempts.result[0]?.answers}
+    })
+    const failed = await storageState()
+    if (failed.count !== 0 || !failed.answered) throw Error('Partial stage archive or lost grades after quota failure')
+    await field('saved-exam-run-0').click()
+    await field('timeline').waitFor()
+    await page.evaluate(() => window.restoreExamStorage())
+    await field('primary').click()
+    await page.waitForFunction(() => document.activeElement?.id === 'saved-exam-run-0')
+    if ((await storageState()).count !== 2) throw Error('Recording was not recovered after storage became available')
     const advice = await field('exam-evidence').textContent()
     if (!advice.includes('Utvecklingsområden') || await field('history-exam-evidence').textContent() !== advice) throw Error('Exam history changed the evidence')
     await field('history-practice-packs').locator('button').click()
@@ -91,6 +116,7 @@ async root => {
     await has('history-exam-grades','Unable to assess')
     await field('history-exam').selectOption('old')
     await has('history-exam-summary','Vanha arvio')
+    if (await field('history-exam-stages').isVisible()) throw Error('Legacy exam acquired a replay')
     if (await field('history-exam-evidence').isVisible()) throw Error('Legacy exam acquired evidence')
     await has('history-exam-summary','Alkuperäinen reitti')
     if(await field('history-exam-summary').locator('span[lang="fi"]').count()!==2) throw Error('Legacy evidence lost its language')

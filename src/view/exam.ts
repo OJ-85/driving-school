@@ -1,6 +1,6 @@
 import { examRecommendation, examRoadDescription, examRoute, examStagesFor, examStageTitle, recommendedExamPacks, unfinishedReason, unsafeDepartureReason, type ExamAttempt, type finishExamStage, type SelfAssessment } from '../learning/exam'
 import { failurePacks, type FailurePackId } from '../content/failure-packs'
-import { areas, translateSavedAssessment, type Area, type Grade } from '../learning/assessment'
+import { areas, translateSavedAssessment, type RatedEvent, type Area, type Grade } from '../learning/assessment'
 import { assessmentText } from '../content/assessment-translations'
 import { examResultText, failurePackTitle } from '../content/exam-result-text'
 import { guidedTaskText } from '../content/guided-task-translations'
@@ -155,9 +155,17 @@ export function showExamReport(stages: ReturnType<typeof finishExamStage>[], att
   showExamGrades(el('exam-grades'),attempt,language,openExercise)
   showExamPracticePacks('exam-practice-packs',attempt,openPack,language)
   el('exam-tasks-title').textContent = copy.tasks
-  el('exam-runs').replaceChildren(...stages.map(({assessment,record,end},index) => {
+  showExamStages(el('exam-runs'),'exam-run',stages.map(({assessment,record,end}) => ({
+    scenarioId:record.scenarioId, original:assessment.events, events:translateSavedAssessment(assessment,end,language).events,
+  })),language,openReplay)
+}
+
+export function showExamStages(list: HTMLElement, prefix: string,
+  stages: {scenarioId:string, original:RatedEvent[], events:RatedEvent[]}[], language:LessonLanguage,
+  openReplay:(index:number,origin:string,tick?:number)=>void) {
+  list.replaceChildren(...stages.map(({scenarioId,original,events},index) => {
     const row = document.createElement('li')
-    const stageId = 'exam-run-' + index
+    const stageId = prefix + '-' + index
     function replayButton(id: string, tick?: number) {
       const button = document.createElement('button')
       button.type = 'button'
@@ -167,23 +175,21 @@ export function showExamReport(stages: ReturnType<typeof finishExamStage>[], att
       return button
     }
     const stage = replayButton(stageId)
-    stage.textContent = progressCopy[language].review+' · '+displayExamStage(record.scenarioId,language)
+    stage.textContent = progressCopy[language].review+' · '+displayExamStage(scenarioId,language)
     row.append(stage)
-    const report = translateSavedAssessment(assessment,end,language)
-    const events = document.createElement('ul')
-    for (const [i,event] of report.events.entries()) {
+    const eventList = document.createElement('ul')
+    for (const [i,event] of events.entries()) {
       const item = document.createElement('li')
       const button = replayButton(stageId + '-event-' + i,event.tick)
       const title = document.createElement('span')
-      const original = assessment.events[i]
-      title.lang = event.title === original.title ? 'fi' : language
+      title.lang = event.title === original[i].title ? 'fi' : language
       title.textContent = event.title
       const time = (event.tick / HZ).toLocaleString(language,{minimumFractionDigits:1,maximumFractionDigits:1})
       button.append(time + ' s · ',title)
-      item.append(button,ruleDetail(event,language,event.tip === original.tip ? 'fi' : language))
-      events.append(item)
+      item.append(button,ruleDetail(event,language,event.tip === original[i].tip ? 'fi' : language))
+      eventList.append(item)
     }
-    if (events.childElementCount) row.append(events)
+    if (eventList.childElementCount) row.append(eventList)
     return row
   }))
 }
