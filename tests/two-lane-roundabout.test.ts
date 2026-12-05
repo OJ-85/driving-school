@@ -1,11 +1,12 @@
 import {beforeAll,expect,it} from 'vitest'
 import {assess} from '../src/learning/assessment'
+import {twoLaneRoundabout} from '../src/content/road-scenarios'
 import {readTwoLaneRoundabout} from '../src/content/roundabout-network'
 import {prepareCollisions} from '../src/sim/collisions'
 import {newRecording,startRecording,reconstruct} from '../src/sim/replay'
 import {roundaboutSteering,roundabout,circulatingPose,circularPose,nearPuistotieExit} from '../src/sim/roundabout-road'
 import {stepRoundabout,type RoundaboutState} from '../src/sim/roundabout'
-import {neutral,type Input} from '../src/sim/vehicle'
+import {bodyPoint,neutral,type Input} from '../src/sim/vehicle'
 
 beforeAll(prepareCollisions)
 const variant=roundabout.scenarios.twoLane
@@ -43,6 +44,41 @@ it('distinguishes a forced brake from an actual side collision',()=>{
   const hit=drive(30)
   expect(hit.outcome).toBe('collision')
   expect(hit.events.map(e=>e.rule)).toEqual(['outerGap','contact'])
+})
+it('measures a close lane change independently of the circulating driver braking',()=>{
+  const s=drive(15)
+  expect(s.outcome).toBe('finished')
+  expect(s.events.map(e=>e.rule)).toEqual(['outerGap','nearMiss'])
+  const pass=s.events.find(e=>e.rule==='nearMiss')!
+  expect(pass.tick).toBe(236)
+  expect(Math.round(pass.closePass!.gap*100)).toBe(48)
+  expect(Math.round(pass.closePass!.speedKmh)).toBe(15)
+})
+it('locates the inside edge of a rotated car between its corners',()=>{
+  const start=startRecording(newRecording(85,variant.id)) as RoundaboutState
+  const {islandRadius}=variant.layout
+  for (const angle of [0,0.7,-1.3]) {
+    const state={...start,...circularPose(islandRadius+0.85,angle),speed:0,gear:'P' as const}
+    for(const x of [-0.9,0.9]) for(const z of [-2.2,2.2]) {
+      const corner=bodyPoint(state,x,z)
+      expect(Math.hypot(corner.x,corner.z)).toBeGreaterThan(islandRadius)
+    }
+    expect(stepRoundabout(state,neutral)).toMatchObject({outcome:'off-route',events:[{rule:'route',tick:1}]})
+    expect(stepRoundabout(state,neutral,2).outcome).toBe('driving')
+    const clear={...state,...circularPose(islandRadius+0.95,angle)}
+    expect(stepRoundabout(clear,neutral).outcome).toBe('driving')
+  }
+})
+it('finishes the lane change once the entire inside flank clears the divider',()=>{
+  const start=startRecording(newRecording(85,variant.id)) as RoundaboutState
+  const other=circulatingPose(start.trafficDistance,variant.id)
+  const angle=Math.atan2(other.x,other.z)+Math.PI
+  const state={...start,...circularPose(twoLaneRoundabout.divider+0.85,angle),speed:0,gear:'P' as const,
+    dual:{...start.dual!,changing:true,changeAt:0},signal:'right' as const}
+  expect(stepRoundabout(state,neutral)).toMatchObject({outcome:'driving',dual:{outerAt:null,changing:true},signal:'right'})
+  expect(stepRoundabout(state,neutral,2).dual!.outerAt).toBe(1)
+  const clear={...state,...circularPose(twoLaneRoundabout.divider+0.95,angle)}
+  expect(stepRoundabout(clear,neutral)).toMatchObject({dual:{outerAt:1,changing:false},signal:'off'})
 })
 it('requires a separate exit signal after the lane change has finished',()=>{
   const s=drive(400,true,false)

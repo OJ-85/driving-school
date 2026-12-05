@@ -1,9 +1,11 @@
 import type { FileVariant } from '../content/road-scenarios'
 import { circulatingApproachM, type AuthoredRoundabout } from '../content/authored-scenario'
+import { trackClosePass, type PassSample } from './close-pass'
+import type { Recording } from './replay'
 import { roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
 import { stepTwoLaneRoundabout, startTwoLaneDrive, type TwoLaneDrive } from './two-lane-roundabout'
-import { circularPose, dualStartAngle, circulatingPose, onRoundaboutRoad, roundabout, roundaboutRoute } from './roundabout-road'
+import { circularPose, dualStartAngle, circulatingPose, innerBodyRadius, onRoundaboutRoad, roundaboutNetworkFor, roundabout, roundaboutRoute } from './roundabout-road'
 import { bodyPoint, HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Pose, type Vehicle } from './vehicle'
 
 export interface RoundaboutState extends DriveFrame, Vehicle, Indicators {
@@ -15,7 +17,8 @@ export interface RoundaboutState extends DriveFrame, Vehicle, Indicators {
   trafficDistance: number
   trafficSpeed: number
   braking: boolean
-  events: { tick: number, rule: keyof typeof roundabout.rules }[]
+  pendingPass?: PassSample
+  events: { tick: number, rule: keyof typeof roundabout.rules, closePass?:PassSample['closePass'] }[]
 }
 export function startRoundabout(seed = roundabout.seed, variant: FileVariant<typeof roundabout> = roundabout.scenarios.standard, draft?: AuthoredRoundabout): RoundaboutState {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
@@ -52,9 +55,26 @@ function predictsMergeConflict(car: Vehicle, trafficDistance: number, trafficSpe
   return false
 }
 
-export function stepRoundabout(prev: RoundaboutState, input: Input, version: 1 | 2 = 2): RoundaboutState {
+export function stepRoundabout(prev: RoundaboutState, input: Input, version: Recording['version'] = 38): RoundaboutState {
   if (prev.outcome !== 'driving') return prev
-  if (prev.dual) return stepTwoLaneRoundabout(prev,input,version)
+  const collisionVersion = version===1 ? 1 : 2
+  const next = prev.dual ? stepTwoLaneRoundabout(prev,input,collisionVersion,version>=38)
+    : stepSingleLaneRoundabout(prev,input,collisionVersion)
+  if (version<38) return next
+  const actor = circulatingPose(next.trafficDistance,next.scenarioId)
+  const pass = next.outcome==='collision' ? {} : trackClosePass(prev.pendingPass,next,actor,'car',
+    roundaboutNetworkFor(next.scenarioId).ring.name,next.tick,next.outcome!=='driving')
+  if (pass.active) next.pendingPass = pass.active
+  else delete next.pendingPass
+  if (pass.completed) {
+    const event = {tick:pass.completed.tick,rule:'nearMiss' as const,closePass:pass.completed.closePass}
+    next.events = [...next.events,event].sort((a,b)=>a.tick-b.tick)
+    next.eventTick = next.events[0].tick
+  }
+  return next
+}
+
+function stepSingleLaneRoundabout(prev:RoundaboutState,input:Input,version:1 | 2):RoundaboutState {
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
   const radius = Math.hypot(car.x, car.z)
@@ -101,10 +121,7 @@ export function stepRoundabout(prev: RoundaboutState, input: Input, version: 1 |
   const contact = touchesTraffic(car, circulatingPose(trafficDistance), version)
   if (contact) record('contact')
   // The island can touch the middle of a side even when all four corners clear it.
-  const cos = Math.cos(car.heading), sin = Math.sin(car.heading)
-  const lateral = Math.max(0, Math.abs(car.x * cos + car.z * sin) - 0.9)
-  const lengthwise = Math.max(0, Math.abs(-car.x * sin + car.z * cos) - 2.2)
-  const cutsIsland = Math.hypot(lateral, lengthwise) < roundabout.map.islandRadius
+  const cutsIsland = innerBodyRadius(car) < roundabout.map.islandRadius
   const outside = cutsIsland || corners.some(p => !onRoundaboutRoad(p)) ||
     corners.some(p => Math.abs(p.z) > roundabout.map.flareStart && p.x < 0) || corners.some(p => p.x*dx+p.z*dz > roundabout.map.flareStart && p.z*dx-p.x*dz < 0) || car.z > roundabout.spawn.z + 6
   const wrongWay = radius < roundabout.map.outerRadius && tangentSpeed < -0.8

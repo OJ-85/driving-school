@@ -23,6 +23,7 @@ async root => {
       ['koivula-cycle-turn', 9, 221, 'Osuma pyöräilijään'],
       ['koivula-scooter-turn', 0, 161, 'Sähköpotkulautailija joutui jarruttamaan'],
       ['koivula-scooter-turn', 15, 215, 'Osuma sähköpotkulautailijaan'],
+      ['koivula-roundabout', 24, 309, 'Kiertotilassa ajavan auton sivuutus läheltä'],
       ['koivula-left-turn', 22, 250, 'Vastaantulevan auton sivuutus läheltä · 1. auto'],
       ['koivula-left-turn', 234, 559, 'Vastaantulevan auton sivuutus läheltä · 2. auto'],
       ['koivula-left-turn', 0, 198, 'Osuma vastaantulevaan autoon · 1. auto'],

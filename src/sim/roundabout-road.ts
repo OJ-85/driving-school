@@ -36,6 +36,13 @@ export const dualStartAngle=twoLaneRoundabout.map.startAngleDegrees*Math.PI/180
 export function circularPose(radius:number,angle:number):Pose {
   return {x:radius*Math.sin(angle),z:radius*Math.cos(angle),heading:Math.PI/2-angle}
 }
+// Distance from the island centre to the nearest point of the rotated car body.
+export function innerBodyRadius(car:Pose) {
+  const cos=Math.cos(car.heading), sin=Math.sin(car.heading)
+  const lateral=Math.max(0,Math.abs(car.x*cos+car.z*sin)-0.9)
+  const lengthwise=Math.max(0,Math.abs(-car.x*sin+car.z*cos)-2.2)
+  return Math.hypot(lateral,lengthwise)
+}
 export function roundaboutNetworkFor(id:string) {
   return id===dualId ? twoLaneRoundabout.network : roundaboutNetwork
 }
