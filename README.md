@@ -1,5 +1,7 @@
 # Ajovuoro
 
+Valitse **Vapaa ajo**, kun haluat tutustua Koivulan kuuteen asuinkatuun. Voit ajaa omaa reittiä tai valita navigaattorista kirjaston, puiston tai torin. Jos käännyt toiselle kadulle, saat uudet ajo-ohjeet. Perillä voit jatkaa ajamista. Valitse **Päätä ajo** nähdäksesi ajomatkan ja tapahtumat. Ajohistoriasta voit palata tapahtuman ajohetkeen.
+
 Harjoituksessa **Vaihtaminen ajossa** ajat pitkän suoran vaihteilla 1, 2 ja 3. Valitse vaihde kytkin pohjassa näppäimillä 8, 9 ja 0 tai kojelaudan painikkeilla. Kierroslukumittari ja moottorin ääni kertovat välityksen muutoksesta. Hidasta ja kytke uudelleen kakkonen ennen pysähtymistä keltaiseen ruutuun. Uusinnan tapahtumista voit verrata vaihteen valintaa ja kytkimen nostoa ajossa.
 
 **Mäkilähtö seisontajarrulla** alkaa kuuden prosentin nousussa seisontajarru kytkettynä. Hae ykkösellä kytkimen tuntuma, lisää kaasua ja vapauta seisontajarru näppäimellä K. Pysäytä auto keltaiseen ruutuun, kytke seisontajarru ja valitse vapaa. Mittaristo ja palaute näyttävät suurimman vierintämatkan alamäkeen. Uusinnasta löydät vierinnän, seisontajarrun käytön ja mahdolliset sammumiset.

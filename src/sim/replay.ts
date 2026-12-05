@@ -39,7 +39,10 @@ import { startRoad, stepRoad, type RouteState } from './exam-route'
 
 import { startAuthoredNight, startNight, stepNight, nightRoad, type NightState } from './night-road'
 
-export type Session = State | PracticeState | DepartureState | LaneChangeState | SharedStreetState | RoadworksState | RailwayState | BusStopState | ParkingState | MotorwayState | RuralEntryState | OvertakingState | SignpostedState | RuralTourState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState | NightState
+import { freeDestinations, freeDriveId, type FreeDestination } from '../content/free-driving'
+import { startFreeDrive, stepFreeDrive, type FreeDriveState } from './free-driving'
+
+export type Session = State | PracticeState | DepartureState | LaneChangeState | SharedStreetState | RoadworksState | RailwayState | BusStopState | ParkingState | MotorwayState | RuralEntryState | OvertakingState | SignpostedState | RuralTourState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState | NightState | FreeDriveState
 function defaultSeed(id: string) {
   if (roadScenarios.nightById.has(id)) return nightRoad.seed
   if (roadScenarios.examById.has(id)) return examFile.seed
@@ -56,6 +59,7 @@ export function hasAdjustableTraffic(id: string) {
 }
 
 export function startSession(id: string, seed = defaultSeed(id)): Session {
+  if (id === freeDriveId) return startFreeDrive(1)
   const night = roadScenarios.nightById.get(id)
   if (night !== undefined) return startNight(night,seed)
   const exam = roadScenarios.examById.get(id)
@@ -113,6 +117,7 @@ export function advanceSession(state: Session, input: Input, version: Recording[
 }
 
 function advanceWorld(state: Session, input: Input, version: Recording['version']): Session {
+  if (state.world === 'free-drive') return stepFreeDrive(state,input)
   if (state.world === 'night-road') return stepNight(state,input)
   if (state.world === 'exam-road') return stepRoad(state, input, version)
   const vehicleVersion = version === 1 ? 1 : 2
@@ -138,7 +143,8 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21
+  freeDestination?: FreeDestination
   authored?: AuthoredScenario
   assists?: AssistSettings
   entryKmh?: EntrySpeed
@@ -173,13 +179,14 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
   }
   if (roadScenarios.nightById.has(scenarioId)) return {version:11,scenarioId,seed:seed ?? nightRoad.seed,inputs:[]}
   if (roadScenarios.examById.has(scenarioId)) return {version:12,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
+  if (scenarioId === freeDriveId) return {version:21,scenarioId,seed:seed ?? defaultSeed(scenarioId),freeDestination:'library',inputs:[]}
   const world = roadScenarios.steeredById.get(scenarioId)?.world
   const version = roadScenarios.crossingById.has(scenarioId) || scriptedJunctions.has(scenarioId) ? 9 : world === 'departure' ? 5 : world === 'cycle-turn' || world === 'left-turn' ? 7 : hasAdjustableTraffic(scenarioId) ? 10 : vehicleScenarios.has(scenarioId) ? 2 : 1
   return { version, scenarioId, seed: seed ?? defaultSeed(scenarioId), inputs: [] }
 }
 
 export function needsCollisionEngine(version: Recording['version']) {
-  return version !== 1 && version !== 11 && version !== 20
+  return version !== 1 && version !== 11 && version !== 20 && version !== 21
 }
 
 function authoredHeader(draft: AuthoredScenario): Pick<Recording,'version'|'scenarioId'|'seed'> {
@@ -203,11 +210,17 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 20
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 21
 }
 
-export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown}) {
+export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown}) {
   if (!supportedReplayVersion(record.version)) throw new Error('Tuntematon uusintaversio tai skenaario.')
+  if (record.version === 21 || record.scenarioId === freeDriveId || record.freeDestination !== undefined) {
+    const destination = freeDestinations.findIndex(place => place === record.freeDestination)
+    if (record.version !== 21 || record.scenarioId !== freeDriveId || destination < 0 || record.authored !== undefined ||
+      record.assists !== undefined || record.trafficDensity !== undefined || record.entryKmh !== undefined) throw Error('Virheellinen vapaan ajon tallenne.')
+    return startFreeDrive(destination)
+  }
   if (record.version >= 15 || record.authored !== undefined) {
     const draft = readAuthoredScenario(record.authored)
     const header = authoredHeader(draft)

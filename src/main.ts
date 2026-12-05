@@ -7,6 +7,8 @@ import { motorway, winterMotorway } from './content/motorway-road'
 import { roundaboutNetworkFor } from './sim/roundabout-road'
 import { ruralRoad, ruralTour, ruralTourCue } from './sim/rural-tour'
 import { currentSignedStreet, signedDriveCue } from './sim/signposted'
+import { freeDestinations, freeDriveId, freeLanes, freeLesson, freeText } from './content/free-driving'
+import { freeCue } from './sim/free-driving'
 import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lightsAt, lineZ, type Input } from './sim/intersection'
 import { cityCueText } from './content/city-cue-text'
@@ -152,6 +154,9 @@ const picker = createScenarioPicker(exercise, () => {
   resetDrive()
   show('ready')
 })
+const freeDestination = el('free-destination') as HTMLSelectElement
+let freeDriving = false
+let finishFreeDrive = false
 let daily: DailyChallenge | undefined
 let editorPreview: AuthoredScenario | undefined
 let state = startSession(exercise.value)
@@ -187,7 +192,8 @@ const path = createLessonPath(exerciseChoices, (id, planLesson, inspectionSeed) 
   daily = undefined
   editorPreview = undefined
   exam = undefined
-  if (id) picker.reveal(id)
+  freeDriving = id === freeDriveId
+  if (id && !freeDriving) picker.reveal(id)
   resetDrive()
   show('ready')
 })
@@ -247,6 +253,12 @@ function updateMenuLanguage() {
   renderDataControls()
   practiceStatistics?.render()
   renderLessonSync?.()
+  const free = freeText[language]
+  el('free-mode').textContent = free.mode
+  el('free-route').lang = el('free-finish').lang = language
+  el('free-route').querySelector('label')!.textContent = free.destination
+  Array.from(freeDestination.options).forEach((option,i) => { option.textContent = free.places[i] })
+  el('free-finish').textContent = free.finish
   el('exam-mode').lang = language
   el('exam-mode').textContent = issueReportText[language].exam
   el('exam-save-status').lang = language
@@ -264,7 +276,7 @@ updateMenuLanguage()
 el('lesson-language').addEventListener('change', () => {
   updateMenuLanguage()
   if (mode === 'ready' || mode === 'paused' || (exam && (mode === 'self-assessment' || mode === 'result')) ||
-    (mode === 'result' && (state.world === 'night-road' || (state.world === 'course' && (state.cabin.technical || state.manual))))) show(mode)
+    (mode === 'result' && (state.world === 'free-drive' || state.world === 'night-road' || (state.world === 'course' && (state.cabin.technical || state.manual))))) show(mode)
   else if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
   dirty = true
   if (state.world === 'night-road') showNightControls(!!state.animal)
@@ -341,6 +353,7 @@ const history = createDriveHistory((record, report, tick, lessonNumber = report.
   path.openStandalone(id)
 }, path.preferredLanguage)
 function exerciseTitle(id: string, language: LessonLanguage = 'fi') {
+  if (id === freeDriveId) return freeText[language].title
   if (language !== 'fi') {
     if (id === drills.examInspection.id) return inspectionText[language].examTitle
     if (id === examRoute.id) return language === 'sv' ? 'Provkörningsrutten i Koivula' : 'Koivula driving test route'
@@ -431,7 +444,7 @@ function show(next: Mode, preloadPhysics = true) {
   if (next === 'drive' && media.value.volume && (media.value.driving || media.value.navigation || media.value.indicators || (!exam && media.value.instructor))) sound.activate()
   mode = next
   if (next !== 'paused') askingExaminer = false
-  renderInstructor(next === 'drive' && !exam ? state : undefined, path.lessonNumber ?? planPractice?.lesson, cockpitLanguage())
+  renderInstructor(next === 'drive' && !exam && !freeDriving ? state : undefined, path.lessonNumber ?? planPractice?.lesson, cockpitLanguage())
   keys.clear()
   pendingParkingBrake = undefined
   hornPointer = undefined
@@ -439,6 +452,7 @@ function show(next: Mode, preloadPhysics = true) {
   pendingHorn = false
   liveHorn = false
   mouseLook.setDriving(next === 'drive')
+  finishFreeDrive = false
   cabinCheck.clear()
   attentionPanel.clear()
   pendingDisc = undefined
@@ -463,7 +477,7 @@ function show(next: Mode, preloadPhysics = true) {
   const driving = next === 'drive' || next === 'paused'
   const visible = next === 'replay' ? review.state : state
   const sceneLanguage = visible.world === 'night-road' ? instrumentLanguage() : 'fi'
-  const lesson = visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
+  const lesson = visible.world === 'free-drive' ? freeLesson : visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
     : visible.world === 'course' ? practiceLesson(visible.variant) : visible.world === 'exam-road' ? examRoadLesson(visible.variant) : visible.world === 'school' ? schoolLesson(visible.variant) : steeredLessons.get(visible.scenarioId)!
   el('open-history').hidden = next !== 'ready' && next !== 'result'
   el('open-settings').hidden = next === 'replay'
@@ -545,7 +559,7 @@ function show(next: Mode, preloadPhysics = true) {
   const technicalPractice = !exam && !archived && recording.scenarioId === drills.technical.id
   const translatedPractice = !exam && !archived && hasTranslatedPractice(visible)
   const practice = !editorPreview && !exam && !archived
-  const practiceReady = practice && !path.taskId && next === 'ready'
+  const practiceReady = practice && !freeDriving && !path.taskId && next === 'ready'
   if ((planPractice || translatedPractice) && !archived && language !== 'fi') {
     const copy = progressCopy[language]
     primary.lang = el('review').lang = language
@@ -599,7 +613,7 @@ function show(next: Mode, preloadPhysics = true) {
     primary.lang = language
     primary.textContent = next === 'ready' ? milestones.startDaily : progressCopy[language].retry
   }
-  picker.showNext(next === 'result' && !editorPreview && !exam && !path.taskId)
+  picker.showNext(next === 'result' && !freeDriving && !editorPreview && !exam && !path.taskId)
   el('traffic-options').hidden = !!editorPreview || !!exam || !!path.taskId || !hasAdjustableTraffic(exercise.value)
   el('assist-options').hidden = next !== 'ready' || visible.world !== 'course' || !visible.assists
   el('braking-options').hidden = !!exam || !!path.taskId || visible.world !== 'course' || !visible.braking
@@ -614,6 +628,23 @@ function show(next: Mode, preloadPhysics = true) {
   el('exam-format-picker').hidden=el('exam-briefing').hidden=el('exam-itinerary').hidden
   el('ask-examiner').hidden=!(exam && !archived && next==='drive')
   el('change-exam-route').hidden=el('exam-itinerary').hidden || examKind!=='full'
+  el('free-mode').setAttribute('aria-pressed',String(freeDriving))
+  el('free-route').hidden = !freeDriving || next !== 'ready'
+  el('free-finish').hidden = !freeDriving || next !== 'drive'
+  if (freeDriving) {
+    el('solo-mode').setAttribute('aria-pressed','false')
+    for (const id of ['exercise-picker','traffic-options','details']) el(id).hidden = true
+    if (!archived && visible.world === 'free-drive') {
+      const copy = freeText[language]
+      for (const id of ['title','stage','description','primary','review']) el(id).lang = language
+      el('review').textContent = progressCopy[language].review
+      el('stage').textContent = copy.mode
+      el('title').textContent = next === 'result' ? copy.ended : copy.title
+      el('description').textContent = next === 'ready' ? copy.brief : next === 'replay' ? copy.review : freeCue(visible,language)
+      primary.textContent = next === 'paused' ? progressCopy[language].resume : next === 'drive' ? progressCopy[language].pause :
+        next === 'ready' ? milestones.start : next === 'replay' ? progressCopy[language].toResults : progressCopy[language].retry
+    }
+  }
   el('exam-mode').setAttribute('aria-pressed', String(!!exam))
   el('exam-report').hidden = !exam || next !== 'result'
   if (exam && !archived) renderExam(next, exam)
@@ -687,6 +718,7 @@ function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
 }
 
 function selectedRecording() {
+  if (freeDriving) return {...newRecording(undefined,freeDriveId),freeDestination:freeDestinations[freeDestination.selectedIndex]}
   if (editorPreview) return authoredRecording(editorPreview)
   if (daily) return dailyRecording(daily)
   const id = exam ? examStagesFor(examKind,examSeed)[exam.length].id : path.taskId ?? exercise.value
@@ -719,6 +751,7 @@ async function updateDailyProgress() {
     copy.attempts + ' ' + progress.attempts + '.', progress.partial ? copy.local : ''].filter(Boolean).join(' ')
 }
 function openDaily(challenge: DailyChallenge) {
+  freeDriving = false
   planPractice = undefined
   daily = challenge
   resetDrive()
@@ -729,6 +762,7 @@ function openDaily(challenge: DailyChallenge) {
 }
 el('open-daily').addEventListener('click', () => openDaily(dailyChallenge()))
 createScenarioEditor(draft => {
+  freeDriving = false
   planPractice = undefined
   editorPreview = draft
   resetDrive()
@@ -756,6 +790,12 @@ function beginExam() {
   show('ready')
   el('title').focus()
 }
+el('free-mode').addEventListener('click',() => {
+  path.openStandalone(freeDriveId)
+  freeDestination.focus()
+})
+freeDestination.addEventListener('change',() => { resetDrive(); show('ready') })
+el('free-finish').addEventListener('click',() => { if (freeDriving && mode === 'drive') finishFreeDrive=true })
 el('exam-mode').addEventListener('click', () => {path.openStandalone();beginExam()})
 el('ask-examiner').addEventListener('click',()=>{
   if(!exam || mode!=='drive') return
@@ -763,13 +803,13 @@ el('ask-examiner').addEventListener('click',()=>{
   show('paused')
   el('title').focus()
 })
-el('solo-mode').addEventListener('click', () => { if (exam || daily || editorPreview) path.openStandalone() })
+el('solo-mode').addEventListener('click', () => { if (freeDriving || exam || daily || editorPreview) path.openStandalone() })
 el('suggested-practice').addEventListener('click', () => {
   const suggested = el('suggested-practice').dataset.exercise
   if (mode === 'result' && suggested) path.openStandalone(suggested)
 })
 el('leave').addEventListener('click', () => {
-  if (exam || daily || editorPreview) { path.openStandalone(); return }
+  if (freeDriving || exam || daily || editorPreview) { path.openStandalone(); return }
   practiceInspectionSeed = undefined
   resetDrive()
   show('ready')
@@ -813,6 +853,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
       assistAbs.checked = source.assists.abs
       assistEsc.checked = source.assists.esc
     }
+    if (source.freeDestination) freeDestination.selectedIndex = freeDestinations.indexOf(source.freeDestination)
     path.openStandalone(source.scenarioId)
   }
   developerView?.reset()
@@ -830,7 +871,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
 }
 
 function hasTranslatedPractice(frame:Session) {
-  return frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
+  return frame.world === 'free-drive' || frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
     || frame.world === 'night-road' || frame.world === 'rural-entry'
     || frame.world === 'rural-tour' && frame.scenarioId === ruralTour.scenarios.standard.id
 }
@@ -1043,6 +1084,7 @@ function drivingCue(s: Session) {
     return s.animal.clearedAt === null ? wildlife.slow(name) : wildlife.continue(name)
   }
   if (s.world === 'night-road') return s.spottedTick === null ? nightControls() : riskCueText[cockpitLanguage()].spotted
+  if (s.world === 'free-drive') return freeCue(s,cockpitLanguage())
   if (s.world === 'exam-road') return roadCue(s,cockpitLanguage())
   if (s.world === 'cycle-turn' || s.world === 'left-turn') return turnCue(s, controls.label, cockpitLanguage())
   if (s.world === 'school') {
@@ -1146,6 +1188,7 @@ function streetAtCar(frame: Session, language: LessonLanguage) {
     case 'school': return schoolRoad.lanes[schoolRoad.sectionAt(frame.z - 2.2)].street
     case 'departure': return departureRoad.lane.street
     case 'rural-tour': return ruralRoad(frame).sections[ruralRoad(frame).sectionAt(frame.distance+2.2)]
+    case 'free-drive': return freeLanes[frame.lane].street
     case 'signposted': return currentSignedStreet(frame)
     case 'overtaking': return overtakingRoads.get(frame.scenarioId)!.lane.street
     case 'motorway': return {name:frame.phase === 'exit' ? koivulaRampLabel[language] : motorway.map.street,limit:motorwayLimit(frame)}
@@ -1336,7 +1379,8 @@ function frame(time: number) {
         pendingDisc = undefined
       }
       if (attention) consumed = {...consumed,attention}
-      const cabin = cabinCheck.next()
+      const cabin = finishFreeDrive ? 'finish' : cabinCheck.next()
+      finishFreeDrive = false
       if (cabin) consumed = { ...consumed, cabin }
       if (pendingHorn || keys.has('horn') || hornPointer !== undefined || hornButtonKeys.size) {
         consumed = { ...consumed, horn:true }
@@ -1382,7 +1426,7 @@ function frame(time: number) {
     if (state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted' || !exam && (state.world !== 'street' || state.traffic.some(a => a.ambulance) || state.turner || state.tram || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) el('description').textContent = drivingCue(state)
     dirty = true
     if (state.outcome === 'driving') {
-      const instructor = exam ? undefined : renderInstructor(state, path.lessonNumber ?? planPractice?.lesson, cockpitLanguage())
+      const instructor = exam || freeDriving ? undefined : renderInstructor(state, path.lessonNumber ?? planPractice?.lesson, cockpitLanguage())
       liveHorn = sampledHorn ?? liveHorn
       sound.horn(liveHorn)
       sound.drive(state, instructor, !exam || spokenExamDirections)
@@ -1403,7 +1447,7 @@ function frame(time: number) {
       } else if (editorPreview) {
         show('result')
       } else {
-        const task = exerciseChoices.find(item => item.id === recording.scenarioId)!
+        const task = state.world === 'free-drive' ? freeLesson : exerciseChoices.find(item => item.id === recording.scenarioId)!
         const title = state.world === 'course' && state.braking ? `${task.title} · ${state.braking.entryKmh} km/h` : task.title
         const report = driveReport(state, task.id, title, path.lessonNumber)
         if (daily) report.dailyDay = daily.day

@@ -7,8 +7,10 @@ import { drills } from '../content/course-scenarios'
 import { roadScenarios } from '../content/road-scenarios'
 import ruralTour from '../content/rural-tour.json'
 import { isTechnicalInspection } from '../content/technical-checks'
+import { freeDriveId, freeLesson, freeText } from '../content/free-driving'
 
 export function savedTranslatedTask(report: DriveReport, lessonNumber = report.lesson) {
+  if (report.scenarioId === freeDriveId) return freeLesson
   const lesson = planLessons.find(item => item.number === lessonNumber)
   const course = Object.values(drills).find(drill => drill.id === report.scenarioId)
   const translatedCourse = course && (course.task === 'braking' || course.task === 'manual' || course.task === 'shifting' || course.id === drills.cornerRuts.id)
@@ -19,6 +21,7 @@ export function savedTranslatedTask(report: DriveReport, lessonNumber = report.l
 }
 
 export function savedDriveTitle(report: DriveReport, language: LessonLanguage, entryKmh = report.braking?.entryKmh, lessonNumber = report.lesson) {
+  if (report.scenarioId === freeDriveId) return freeText[language].title
   const task = savedTranslatedTask(report, lessonNumber)
   if (!task || language === 'fi') return report.title
   const speed = entryKmh ? ' · ' + entryKmh + ' km/h' : report.title.match(/ · \d+ km\/h$/)?.[0] ?? ''

@@ -88,8 +88,13 @@
       <nav id="learning-mode" aria-label="Harjoittelutapa">
         <button id="solo-mode" type="button" aria-pressed="true">Skenaariot</button>
         <button id="guided-mode" type="button" aria-pressed="false" disabled>Opetuspolku</button>
+        <button id="free-mode" type="button" aria-pressed="false">Vapaa ajo</button>
         <button id="exam-mode" type="button" aria-pressed="false">Koeajo</button>
       </nav>
+      <div id="free-route" hidden>
+        <label for="free-destination">Navigaattori</label>
+        <select id="free-destination"><option value="0">Ei opastusta</option><option value="1" selected>Kirjasto</option><option value="2">Puisto</option><option value="3">Tori</option></select>
+      </div>
       <div id="lesson-picker" hidden>
         <label for="lesson-language">Tuntivalikon ja tietoiskujen kieli</label>
         <select id="lesson-language">
@@ -300,6 +305,7 @@
         <button id="continue-lesson" type="button" hidden>Seuraava tehtävä</button>
         <button id="review" type="button" hidden>Katso uusinta</button>
         <button id="sample" class="secondary" type="button" hidden>Katso esimerkkivirhe</button>
+        <button id="free-finish" type="button" class="secondary" hidden>Päätä ajo</button>
         <button id="primary" type="button">Aloita harjoitus</button>
         <button id="ask-examiner" type="button" class="secondary" hidden>Kysy ajo-ohjeesta</button>
         <button id="leave" type="button" class="secondary" hidden>Palaa harjoitusvalintaan</button>
