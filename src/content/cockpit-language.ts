@@ -25,6 +25,27 @@ export const visibilityText = {
   },
 }
 
+export const manualControlText = {
+  fi:{
+    title:'Kytkin ja vaihde', pedal:'Kytkinpoljin (% painettuna)', first:'Ykkönen', second:'Kakkonen', third:'Kolmonen',
+    neutral:'Vapaa', restart:'Käynnistä moottori', running:'Moottori käy', changes:'Vaiheet', grade:'Nousu', rollback:'Suurin vierintä',
+    shiftKeys:'Kakkonen / kolmonen', manualKeys:'Kytkin pohjaan / nosto · vapaa / ykkönen · käynnistys',
+    help:'Kytkin jää valitsemaasi asentoon. Pidä nostonäppäintä painettuna tai säädä poljinta liukusäätimellä.',
+  },
+  sv:{
+    title:'Koppling och växel', pedal:'Kopplingspedal (% nedtryckt)', first:'Ettan', second:'Tvåan', third:'Trean',
+    neutral:'Friläge', restart:'Starta motorn', running:'Motorn är i gång', changes:'Steg', grade:'Lutning', rollback:'Längsta rullning bakåt',
+    shiftKeys:'Tvåan / trean', manualKeys:'Koppling ned / upp · friläge / ettan · starta motorn',
+    help:'Kopplingen stannar i det läge du väljer. Håll ned tangenten för att släppa upp den eller justera pedalen med skjutreglaget.',
+  },
+  en:{
+    title:'Clutch and gear', pedal:'Clutch pedal (% pressed)', first:'First gear', second:'Second gear', third:'Third gear',
+    neutral:'Neutral', restart:'Start engine', running:'Engine running', changes:'Steps', grade:'Gradient', rollback:'Maximum rollback',
+    shiftKeys:'Second / third gear', manualKeys:'Press / raise clutch · neutral / first gear · start engine',
+    help:'The clutch stays where you set it. Hold the clutch lift key to raise it or adjust the pedal with the slider.',
+  },
+}
+
 export const speedLimitLabel = {fi:'Nopeusrajoitus',sv:'Hastighetsbegränsning',en:'Speed limit'}
 
 export const brakeDistanceLabels = {

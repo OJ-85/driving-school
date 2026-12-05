@@ -23,6 +23,19 @@ async root => {
         review:{id:'kuva-harjuntie-pieni-vali',prompt:'Should the driver have let the reddish-brown car',
           en:'The reddish-brown car has to brake',sv:'Den rödbruna bilen måste bromsa',drive:'koivula-rural-left'},
       },
+      'manual-driving':{
+        ids:[
+          ...[4,18,38,64,170,290,415].map(tick => 'kuva-course-manual-launch-'+tick),
+          ...[4,110,190,240,290,365,460,590,730].map(tick => 'kuva-course-manual-gear-changes-'+tick),
+          ...[5,120,260,340,455,630,950].map(tick => 'kuva-course-manual-hill-start-'+tick),
+        ],
+        references:{
+          'kuva-course-manual-gear-changes-460':'kuva-course-manual-gear-changes-365',
+          'kuva-course-manual-hill-start-120':'kuva-course-manual-hill-start-5',
+        },
+        review:{id:'kuva-course-manual-hill-start-120',prompt:'Must you stop the rolling car',
+          en:'Apply the footbrake',sv:'Trampa på fotbromsen',drive:'course-manual-hill-start'},
+      },
       overtaking:{
         ids:[
           ...['vastaantulija','ajolinja','jonossa','sivuikkuna','seuraava'].map(view => 'kuva-ohitus-'+view),

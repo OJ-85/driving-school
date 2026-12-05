@@ -69,7 +69,20 @@ async root => {
         el('timeline').value = mark.value
         el('timeline').dispatchEvent(new Event('input')); frame()
         check(el('manual-controls').disabled && status().includes('sammunut') && cockpitReadout.textContent.includes('Moottori sammunut'), 'Replay did not restore stalled engine')
-        return { recovery: true, reachedBay: true, replayStallTick: Number(mark.value) }
+        const option = el('settings-language')
+        for (const [locale,stalled,first,restart] of [
+          ['sv','Motorstopp','Ettan','Starta motorn'],
+          ['en','Engine stalled','First gear','Start engine'],
+          ['fi','Moottori sammunut','Ykkönen','Käynnistä moottori'],
+        ]) {
+          option.value = locale
+          option.dispatchEvent(new Event('change',{bubbles:true}))
+          frame()
+          check(el('manual-controls').lang === locale && status().includes(stalled), 'Wrong replay engine status: '+locale)
+          check(el('manual-first').textContent === first && el('manual-restart').textContent === restart, 'Wrong manual buttons: '+locale)
+          check(cockpitReadout.textContent.includes(stalled) && el('manual-controls').disabled, 'Stall lost on language change')
+        }
+        return { recovery: true, reachedBay: true, replayStallTick: Number(mark.value), controlLanguages:3 }
       }, hill)
     }
     const result = { flat:await run(false), hill:await run(true) }
