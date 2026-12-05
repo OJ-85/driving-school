@@ -147,12 +147,16 @@ export const riskCourseSummaries: Record<Exclude<LessonLanguage,'fi'>, Partial<R
   },
 }
 
-export const nightMeetingRules = {
+export const nightRules = {
   sv: {
+    animalContact: {title:'Kollision med djuret', tip:'Sänk farten så snart du ser ett djur nära vägen. Lämna utrymme för att stanna före djuret.'},
+    animalMissed: {title:'Djuret markerades inte', tip:'Håll uppsikt över båda vägrenarna och markera djuret innan du passerar det.'},
     glare: {title:'Helljuset bländade en mötande förare', tip:'Blända av i god tid och behåll halvljuset tills ni har passerat varandra.'},
     missed: {title:'Fotgängaren upptäcktes inte', tip:'Anpassa hastigheten till sikten och håll uppsikt över vägens högra kant.'},
   },
   en: {
+    animalContact: {title:'Collision with the animal', tip:'Slow down as soon as you see an animal near the road. Leave enough room to stop before reaching it.'},
+    animalMissed: {title:'Animal sighting not marked', tip:'Watch both verges and mark the animal before you pass it.'},
     glare: {title:'Your main beam dazzled an oncoming driver', tip:'Dip your headlights in good time and keep them dipped until the oncoming vehicle has passed.'},
     missed: {title:'Pedestrian not spotted', tip:'Adjust your speed to the visibility and watch the right-hand edge of the road.'},
   },

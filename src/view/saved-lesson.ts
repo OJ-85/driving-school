@@ -4,6 +4,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import type { DriveReport } from '../learning/history'
 import { exerciseChoices } from './exercises'
 import { drills } from '../content/course-scenarios'
+import { roadScenarios } from '../content/road-scenarios'
 import ruralTour from '../content/rural-tour.json'
 import { isTechnicalInspection } from '../content/technical-checks'
 
@@ -11,7 +12,7 @@ export function savedTranslatedTask(report: DriveReport, lessonNumber = report.l
   const lesson = planLessons.find(item => item.number === lessonNumber)
   const course = Object.values(drills).find(drill => drill.id === report.scenarioId)
   const translatedCourse = course && (course.task === 'braking' || course.task === 'manual' || course.task === 'shifting' || course.id === drills.cornerRuts.id)
-  if (translatedCourse || report.scenarioId === ruralTour.scenarios.standard.id || isTechnicalInspection(report.scenarioId)
+  if (translatedCourse || roadScenarios.nightById.has(report.scenarioId) || report.scenarioId === ruralTour.scenarios.standard.id || isTechnicalInspection(report.scenarioId)
     || lesson?.tasks.some(task => task.id === report.scenarioId)) {
     return exerciseChoices.find(item => item.id === report.scenarioId)
   }

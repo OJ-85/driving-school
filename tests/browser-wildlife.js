@@ -1,4 +1,11 @@
 async root => {
+  const language = await root.evaluate(() => new URL(location.href).searchParams.get('language') || 'fi')
+  const labels = {
+    fi:{names:['Hirvi','Peura','Poro'], dusk:'hämärä', pause:'Pidä tauko', space:'Välilyönti', success:'Turvallinen eläinkohtaaminen', collision:'Osuma eläimeen', spotted:' havaittu', brake:'Ensimmäinen jarrutus', moved:' lähti liikkeelle', cleared:' ohitti ajolinjan'},
+    sv:{names:['Älgen','Hjorten','Renen'], dusk:'skymning', pause:'Pausa', space:'Mellanslag', success:'Säkert möte med djuret', collision:'Kollision med djuret', spotted:' upptäcktes', brake:'Första inbromsningen', moved:' började röra sig', cleared:' passerade körlinjen'},
+    en:{names:['Moose','Deer','Reindeer'], dusk:'dusk', pause:'Pause', space:'Space', success:'Animal passed safely', collision:'Collision with the animal', spotted:' spotted', brake:'First braking input', moved:' started moving', cleared:' cleared the driving line'},
+  }
+  const copy = labels[language]
   const ctx = await root.context().browser().newContext()
   try {
     await ctx.addInitScript(() => {
@@ -12,14 +19,19 @@ async root => {
       }
     })
     const page = await ctx.newPage(), results = []
-    for (const [species,name] of [['moose','Hirvi'],['deer','Peura'],['reindeer','Poro']]) {
+    for (const [index,species] of ['moose','deer','reindeer'].entries()) {
+      const name = copy.names[index]
       for (const safe of [true,false]) {
         await page.goto(root.url())
-        await page.getByLabel('Valitse harjoitus').selectOption('metsatie-'+species)
+        await page.waitForFunction(() => !document.documentElement.hasAttribute('data-startup'), null, {polling:25})
+        await page.locator('#settings-language').evaluate((select, lang) => { select.value = lang; select.dispatchEvent(new Event('change', {bubbles:true})) }, language)
+        await page.locator('#binding-spotHazard').evaluate(select => { select.value = 'Space'; select.dispatchEvent(new Event('change',{bubbles:true})) })
+        await page.locator('#exercise').selectOption('metsatie-'+species)
         await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
-        if (!(await page.locator('#conditions').textContent()).includes('hämärä')) throw Error('Expected dusk')
+        if (!(await page.locator('#conditions').textContent()).includes(copy.dusk)) throw Error('Expected dusk')
         await page.locator('#primary').evaluate(el=>el.click())
-        await page.waitForFunction(()=>document.getElementById('primary').textContent.includes('tauko'),null,{polling:25})
+        await page.waitForFunction(pause=>document.getElementById('primary').textContent.includes(pause),copy.pause,{polling:25})
+        if (!(await page.locator('#description').textContent()).includes('('+copy.space+')')) throw Error('Missing sighting key')
         const feedback = await page.evaluate(safe => {
           const key = (code,on) => window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
           const get = id => document.getElementById(id)
@@ -29,7 +41,7 @@ async root => {
               key('ArrowDown', wait)
               key('ArrowUp', !wait)
             }
-            if (t===145 || t===150) key('KeyF',t===145 && safe)
+            if (t===145 || t===150) key('Space',t===145 && safe)
             window.advance()
           }
           key('ArrowDown',false)
@@ -39,22 +51,33 @@ async root => {
           get('review').click()
           return title
         },safe)
-        if (feedback !== (safe ? 'Turvallinen eläinkohtaaminen' : 'Osuma eläimeen')) throw Error(species+' '+feedback)
+        if (feedback !== (safe ? copy.success : copy.collision)) throw Error(species+' '+feedback)
         if (safe) {
           const observations = page.locator('#observations')
-          for (const label of [name+' havaittu','Ensimmäinen jarrutus',name+' lähti liikkeelle',name+' ohitti ajolinjan']) {
+          for (const label of [name+copy.spotted,copy.brake,name+copy.moved,name+copy.cleared]) {
             const tick = await observations.locator('option').filter({hasText:label}).getAttribute('value')
             await observations.selectOption(tick)
             if (await page.locator('#timeline').inputValue() !== tick) throw Error(label)
           }
         } else {
-          await page.locator('#rule-events').getByRole('button',{name:/Osuma eläimeen/}).evaluate(el=>el.click())
+          await page.locator('#rule-events').getByRole('button',{name:copy.collision}).evaluate(el=>el.click())
           const timeline = page.locator('#timeline')
           if (await timeline.inputValue() !== await timeline.getAttribute('max')) throw Error('Collision frame')
         }
         results.push([species,feedback])
       }
     }
+    const alternate = language === 'sv' ? 'en' : 'sv'
+    await page.reload()
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-startup'), null, {polling:25})
+    await page.locator('#settings-language').evaluate((select, lang) => { select.value = lang; select.dispatchEvent(new Event('change', {bubbles:true})) }, alternate)
+    await page.locator('#open-history').evaluate(el => el.click())
+    const event = page.locator('#saved-events li').filter({hasText:labels[alternate].collision}).getByRole('button')
+    await event.evaluate(el => el.click())
+    const timeline = page.locator('#timeline')
+    await timeline.waitFor()
+    if (await timeline.inputValue() !== await timeline.getAttribute('max')) throw Error('Saved collision frame')
+    if (await page.locator('#feedback-title').textContent() !== labels[alternate].collision) throw Error('Saved collision language')
     return results
   } finally { await ctx.close() }
 }
