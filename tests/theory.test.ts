@@ -21,6 +21,7 @@ import { lanePictures } from '../src/content/theory-lane-pictures'
 import { ruralDrivingPictures } from '../src/content/theory-rural-driving-pictures'
 import { manualPictures } from '../src/content/theory-manual-pictures'
 import { handlingPictures } from '../src/content/theory-handling-pictures'
+import { coursePictures } from '../src/content/theory-course-pictures'
 import { motorwayPictures } from '../src/content/theory-motorway-pictures'
 import { inspectionPictures } from '../src/content/theory-inspection-pictures'
 import { assignedChecks } from '../src/sim/technical-inspection'
@@ -214,6 +215,7 @@ describe('mixed theory practice',() => {
     ['rural driving',ruralDrivingPictures,22,5,true],
     ['manual transmission',manualPictures,23,2,true],
     ['handling lessons',handlingPictures,21,2,true],
+    ['braking course',coursePictures,19,2,true],
   ] as const)('shows each %s picture, comparison and practice route in all three languages',(_topic,pictures,count,pairs,hasInstruments)=>{
     expect(pictures).toHaveLength(count)
     expect(pictures.filter(q=>q.comparison)).toHaveLength(pairs)
