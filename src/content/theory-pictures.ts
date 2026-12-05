@@ -284,6 +284,14 @@ export const roadPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     id:'kuva-koivula-left-turn', kind:'picture', scene:{scenarioId:'koivula-left-turn',description:'Omalla kaistalla on vasemmalle osoittava valkoinen nuoli. Vastakkaisella kaistalla lähestyy sininen auto.'},
+    translations:{
+      sv:{prompt:'Visar körfältspilen att du ska svänga vänster från det här körfältet?',
+        description:'En vit pil i ditt körfält pekar åt vänster. En blå bil närmar sig i det motsatta körfältet.',
+        explanation:'Pilen visar den tillåtna färdriktningen för en personbil från körfältet. Kontrollera också den mötande trafiken innan du korsar dess färdväg.'},
+      en:{prompt:'Does the lane arrow show that this lane is for turning left?',
+        description:'A white arrow in your lane points left. A blue car is approaching in the oncoming lane.',
+        explanation:'The arrow shows the permitted direction for a passenger car leaving this lane. Check for oncoming traffic before crossing its path.'},
+    },
     prompt:'Osoittaako kuvan ajokaistanuoli, että tästä kaistasta käännytään vasemmalle?', correct:0,
     explanation:'Nuoli osoittaa sallitun poistumissuunnan henkilöautolle. Tarkista myös vastaantuleva liikenne ennen kuin ylität sen ajolinjan.', section:'8 ja 24 §, tiemerkintä M1',
   },
@@ -315,11 +323,27 @@ export const roadPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
   },
   {
     id:'kuva-koivula-narrow-priority', kind:'picture', scene:{scenarioId:'koivula-narrow-priority',description:'Oikealla olevassa sinisessä merkissä on valkoinen nuoli ylöspäin ja punainen alaspäin. Edessä on pysäköity auto.'},
+    translations:{
+      sv:{prompt:'Anger det blå märket med pilar att du har företräde framför mötande trafik?',
+        description:'På det blå märket till höger pekar en vit pil uppåt och en röd pil nedåt. En parkerad bil står framför dig.',
+        explanation:'Märke B3 ger trafik i din riktning företräde på den här smala sträckan. Kontrollera före passagen att mötet kan ske säkert.'},
+      en:{prompt:'Does the blue sign with arrows give your direction priority over oncoming traffic?',
+        description:'The blue sign on the right has a white upward arrow and a red downward arrow. A parked car is ahead.',
+        explanation:'Sign B3 gives your direction priority on this narrow section. Before passing the parked car, check that it is safe to meet the oncoming vehicle.'},
+    },
     prompt:'Osoittaako kuvan sininen nuolimerkki suunnallesi etuajo-oikeuden kohdattaessa?', correct:0,
     explanation:'B3 antaa suunnallesi etuajo-oikeuden tässä kapeassa tienkohdassa. Tarkista ennen sivuuttamista, että kohtaaminen onnistuu turvallisesti.', section:'liite 3.2, B3',
   },
   {
     id:'kuva-koivula-narrow-yield', kind:'picture', scene:{scenarioId:'koivula-narrow-yield',description:'Pysäköity auto kaventaa ajoa oikealla. Pyöreässä keltapohjaisessa merkissä on punainen nuoli ylöspäin ja musta alaspäin.'},
+    translations:{
+      sv:{prompt:'Kan du kräva att den mötande föraren väntar med hänvisning till att märket med pilar ger dig företräde?',
+        description:'En parkerad bil begränsar utrymmet till höger. På det runda gula märket pekar en röd pil uppåt och en svart pil nedåt.',
+        explanation:'Märke B4 innebär att du ska väja för mötande trafik i den smala passagen. Bedöm utrymmet innan du kör förbi de parkerade bilarna.'},
+      en:{prompt:'Can you insist that the oncoming driver waits on the grounds that this sign gives you priority?',
+        description:'A parked car narrows the space on the right. The round yellow sign has a red upward arrow and a black downward arrow.',
+        explanation:'Sign B4 requires you to give way to oncoming traffic at the narrow section. Assess the space before passing the parked vehicles.'},
+    },
     prompt:'Voitko vaatia vastaantulijaa odottamaan sillä perusteella, että kuvassa oleva nuolimerkki antaa sinulle etuajo-oikeuden?', correct:1,
     explanation:'Kuvan B4 velvoittaa sinun suunnastasi tulevan väistämään vastaantulijaa kapeassa kohdassa. Arvioi tila ennen pysäköityjen autojen sivuuttamista.', section:'liite 3.2, B4',
   },
