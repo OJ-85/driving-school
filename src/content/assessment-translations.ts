@@ -173,6 +173,9 @@ export const assessmentText = {
 
 export const handlingStrengths: Record<Exclude<LessonLanguage,'fi'>, Partial<Record<CourseVariant,Partial<Record<Area,string>>>>> = {
   sv: {
+    manual: {'Ajoneuvon käsittely':'Du startade på ettan och stannade i målrutan med motorn i gång.'},
+    hillStart: {'Ajoneuvon käsittely':'Du startade kontrollerat i backen och säkrade bilen i målrutan.'},
+    gearChanges: {'Ajoneuvon käsittely':'Du växlade upp när farten ökade, växlade ned till tvåan efter att ha sänkt farten och stannade i rutan.'},
     brakingDry: {'Ajoneuvon käsittely':'Du stannade bilen på banans torra asfalt.'},
     brakingIce: {'Ajoneuvon käsittely':'Du stannade bilen på is på den avstängda banan.'},
     avoidanceSnow: {'Ajoneuvon käsittely':'Du väjde för hindret och återvände till din körlinje.'},
@@ -192,6 +195,9 @@ export const handlingStrengths: Record<Exclude<LessonLanguage,'fi'>, Partial<Rec
     },
   },
   en: {
+    manual: {'Ajoneuvon käsittely':'You moved off in first and stopped in the target bay with the engine running.'},
+    hillStart: {'Ajoneuvon käsittely':'You made a controlled hill start and secured the car in the target bay.'},
+    gearChanges: {'Ajoneuvon käsittely':'You shifted up as you accelerated, slowed down before shifting back to second, and stopped in the bay.'},
     brakingDry: {'Ajoneuvon käsittely':'You stopped the car on the dry asphalt of the course.'},
     brakingIce: {'Ajoneuvon käsittely':'You stopped the car on ice on the closed course.'},
     avoidanceSnow: {'Ajoneuvon käsittely':'You avoided the obstacle and returned to your original path.'},

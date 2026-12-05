@@ -29,6 +29,7 @@ import { advanceSession, authoredRecording, exampleConflict, hasAdjustableTraffi
 import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { riskReview } from './content/risk-feedback'
 import { riskCueText } from './content/risk-cue-text'
+import { manualDrivingText } from './content/manual-driving-text'
 import { milestoneText } from './content/learner-milestones'
 import { pickerText, topicLabel } from './content/scenario-picker-text'
 import { driveHistoryText } from './content/drive-history-text'
@@ -257,7 +258,7 @@ updateMenuLanguage()
 el('lesson-language').addEventListener('change', () => {
   updateMenuLanguage()
   if (mode === 'ready' || mode === 'paused' || (exam && (mode === 'self-assessment' || mode === 'result')) ||
-    (state.world === 'course' && state.cabin.technical && mode === 'result')) show(mode)
+    (state.world === 'course' && (state.cabin.technical || state.manual) && mode === 'result')) show(mode)
   else if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
   dirty = true
   if (state.world === 'night-road') showNightControls(!!state.animal)
@@ -544,6 +545,13 @@ function show(next: Mode, preloadPhysics = true) {
       }
     } else if (next === 'replay') primary.textContent = copy.toResults
   }
+  if (practice && manualLaunch && !path.taskId && language !== 'fi' && (next === 'result' || next === 'replay')) {
+    el('stage').lang = el('title').lang = el('description').lang = language
+    el('stage').textContent = issueReportText[language][next]
+    el('title').textContent = exerciseTitle(recording.scenarioId, language)
+    const duration = (state.tick / HZ).toLocaleString(language, {maximumFractionDigits: 1})
+    el('description').textContent = next === 'result' ? examResultText[language].duration + ' · ' + duration + ' s' : assessmentText[language].replayHelp
+  }
   if (practice && next === 'drive' && !path.taskId && language !== 'fi') {
     el('stage').lang = primary.lang = language
     el('stage').textContent = planPractice ? progressCopy[language].lesson + ' ' + planPractice.lesson : issueReportText[language].drive
@@ -802,7 +810,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
 }
 
 function hasTranslatedPractice(frame:Session) {
-  return frame.world === 'course' && !!(frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
+  return frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
     || frame.world === 'rural-entry'
     || frame.world === 'rural-tour' && frame.scenarioId === ruralTour.scenarios.standard.id
 }
@@ -959,25 +967,29 @@ function practiceCue(s: PracticeState) {
   const language = cockpitLanguage()
   const copy = riskCueText[language]
   if (s.manual) {
-    if (!s.manual.running) return `Moottori sammui. Pysäytä auto, paina kytkin pohjaan (${controls.label('clutchDown')}), valitse vapaa ja käynnistä moottori (${controls.label('restart')}).`
-    if (s.manual.shift) {
-      const {engagedAt, rejected} = s.manual.shift
-      if (rejected && s.tick - rejected.tick < 2 * HZ) return rejected.reason === 'speed' ? 'Hidasta ennen pienemmän vaihteen valintaa.' : 'Paina kytkin pohjaan ennen vaihteen valintaa.'
+    const manual = s.manual
+    const cue = manualDrivingText[language]
+    if (!manual.running) return cue.restart(controls.label('clutchDown', language), controls.label('restart', language))
+    if (manual.shift) {
+      const {engagedAt, rejected} = manual.shift
+      if (rejected && s.tick - rejected.tick < 2 * HZ) return rejected.reason === 'speed' ? cue.slow : cue.clutch
       const distance = Math.round(s.z - course.shiftBay.z)
-      const stages = [
-        `Lähde ykkösellä (${controls.label('drive')}). Nosta kytkin kokonaan auton liikkuessa.`,
-        `Kiihdytä noin 15 km/h. Vapauta kaasu, paina kytkin pohjaan ja valitse kakkonen (${controls.label('second')}). Nosta kytkin ja jatka kiihdytystä.`,
-        `Kiihdytä noin 24 km/h ja vaihda kolmoselle (${controls.label('third')}). Nosta kytkin kokonaan.`,
-        distance > 50 ? 'Jatka kolmosella. Ruudun keskelle ' + distance + ' m.' : `Hidasta noin 18 km/h ja vaihda takaisin kakkoselle (${controls.label('second')}). Nosta kytkin ajon aikana.`,
-      ]
-      return stages[engagedAt.length] ?? 'Pysäytä auto keltaiseen ruutuun kytkin pohjassa ja valitse vapaa. Ruudun keskelle ' + distance + ' m.'
+      switch (engagedAt.length) {
+        case 0: return cue.first(controls.label('drive', language))
+        case 1: return cue.second(controls.label('second', language))
+        case 2: return cue.third(controls.label('third', language))
+        case 3: return distance > 50 ? cue.holdThird + ' ' + cue.distance(distance) : cue.downshift(controls.label('second', language))
+        default: return cue.shiftStop + ' ' + cue.distance(distance)
+      }
     }
-    if (s.manual.hill && s.speed < -0.02) return 'Auto vierii alamäkeen. Pysäytä auto jarrulla ja varmista se seisontajarrulla ennen uutta lähtöä.'
-    if (s.manual.hill && s.manual.launched) return 'Pysäytä auto ruutuun kytkin pohjassa, kytke seisontajarru ja valitse vapaa. Ruudun keskelle ' + Math.round(Math.hypot(s.x - course.stopBay.x, s.z - course.stopBay.z)) + ' m.'
-    if (s.manual.hill && s.gear === 'D' && s.parkingBrake) return `Lisää kaasua ja nosta kytkintä tuntumaan. Vapauta seisontajarru (${controls.label('parkingBrake')}) ja jatka nostoa, kun auto liikkuu ylämäkeen.`
-    if (s.manual.launched) return 'Paina kytkin pohjaan ja pysäytä koko auto keltaiseen ruutuun. Valitse vapaa. Ruudun keskelle ' + Math.round(Math.hypot(s.x - course.stopBay.x, s.z - course.stopBay.z)) + ' m.'
-    if (s.gear === 'N') return `Paina kytkin pohjaan (${controls.label('clutchDown')}) ja valitse ykkönen (${controls.label('drive')}).`
-    return `Lisää kaasua ja nosta kytkintä (${controls.label('clutchLift')}). Pysäytä nosto tuntumaan, kunnes auto liikkuu, ja vapauta kytkin kokonaan.`
+    if (manual.hill && s.speed < -0.02) return cue.rolling
+    if (manual.launched) {
+      const distance = Math.round(Math.hypot(s.x - course.stopBay.x, s.z - course.stopBay.z))
+      return (manual.hill ? cue.hillStop : cue.stop) + ' ' + cue.distance(distance)
+    }
+    if (manual.hill && s.gear === 'D' && s.parkingBrake) return cue.hillBite(controls.label('parkingBrake', language))
+    if (s.gear === 'N') return cue.selectFirst(controls.label('clutchDown', language), controls.label('drive', language))
+    return cue.bite(controls.label('clutchLift', language))
   }
   if (s.cornerRun) {
     const contact = s.cornerRun.ruts ? ' ' + copy.ruts(s.cornerRun.ruts.onFloor) : ''
@@ -1002,7 +1014,7 @@ function practiceCue(s: PracticeState) {
   return handlingCue(s, language, controls.label)
 }
 function drivingCue(s: Session) {
-  if (s.tick < rejectedGearUntil && s.world === 'course' && s.manual) return 'Paina kytkin pohjaan ja valitse ykkönen tai vapaa.'
+  if (s.tick < rejectedGearUntil && s.world === 'course' && s.manual) return manualDrivingText[cockpitLanguage()].rejected
   if (s.tick < rejectedGearUntil) return rejectedGearCue(cockpitLanguage())
   if (s.world === 'night-road' && s.animal) {
     if (s.spottedTick === null) return nightControls(true)

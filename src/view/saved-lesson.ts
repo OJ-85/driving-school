@@ -9,8 +9,10 @@ import { isTechnicalInspection } from '../content/technical-checks'
 
 export function savedTranslatedTask(report: DriveReport, lessonNumber = report.lesson) {
   const lesson = planLessons.find(item => item.number === lessonNumber)
-  const braking = Object.values(drills).some(drill => drill.task === 'braking' && drill.id === report.scenarioId)
-  if (braking || report.scenarioId === drills.cornerRuts.id || report.scenarioId === ruralTour.scenarios.standard.id || isTechnicalInspection(report.scenarioId) || lesson?.tasks.some(task => task.id === report.scenarioId)) {
+  const course = Object.values(drills).find(drill => drill.id === report.scenarioId)
+  const translatedCourse = course && (course.task === 'braking' || course.task === 'manual' || course.task === 'shifting' || course.id === drills.cornerRuts.id)
+  if (translatedCourse || report.scenarioId === ruralTour.scenarios.standard.id || isTechnicalInspection(report.scenarioId)
+    || lesson?.tasks.some(task => task.id === report.scenarioId)) {
     return exerciseChoices.find(item => item.id === report.scenarioId)
   }
 }
