@@ -54,6 +54,14 @@ async root => {
         review:{id:'kuva-rantavayla-talvi-936',prompt:'Can the roadside sign already show',
           en:'The new limit begins at the sign.',sv:'Den nya gränsen börjar vid märket.',drive:'rantavayla-talvi'},
       },
+      signposted:{
+        ids:[
+          ...[620,1240,2280,2962,3052,3260].map(step => 'kuva-koivula-signposted-koskela-'+step),
+          ...[665,2320,2908,2988,3180].map(step => 'kuva-koivula-signposted-rantala-'+step),
+        ],
+        review:{id:'kuva-koivula-signposted-koskela-620',prompt:'You are heading to Koskela.',
+          en:'The arrow beside Koskela',sv:'Pilen vid Koskela',drive:'koivula-signposted-koskela'},
+      },
       weather:{
         ids:[
           ...['puhallus','liikkeella','odotus'].map(view => 'kuva-huuru-'+view),
