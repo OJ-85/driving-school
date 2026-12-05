@@ -3,7 +3,7 @@ import { bodyPoint, type Pose } from '../sim/vehicle'
 import { approachMarkings } from '../content/road-network'
 import { tramRoad } from '../content/road-scenarios'
 import { priorityRoad } from '../content/priority-road'
-import { freeRoad, freeCrossingPaint } from '../content/free-driving'
+import { freeRoad, freeLimitSigns, freeCrossingPaint } from '../content/free-driving'
 import { practiceTrack } from '../content/course-scenarios'
 import { carriageway, motorwayEntrySign, motorwayRampSign, motorwayBoardLimit, winterMotorway, opposingRoad } from '../content/motorway-road'
 import { cornerPavement, cornerEdges, cornerFinish, cornerRuts } from '../content/corner-track'
@@ -143,7 +143,8 @@ export function debugNetwork(s: Session, version = 7) {
   } else if (s.world === 'free-drive') {
     street(freeRoad)
     if (s.walker) for (const stripe of freeCrossingPaint.stripes) rect('mark',stripe.x,stripe.z,stripe.width,stripe.length)
-    for (const {x,z,limit} of freeRoad.signs) shapes.push({kind:'speed-limit',points:[{x,z}],width:0,limit})
+    const signs=s.speedLimit===undefined ? freeRoad.signs : [...freeRoad.signs,...freeLimitSigns]
+    for (const {x,z,limit} of signs) shapes.push({kind:'speed-limit',points:[{x,z}],width:0,limit})
   } else if (s.world === 'signposted') {
     const road=signedRoadFor(s)
     street(road)

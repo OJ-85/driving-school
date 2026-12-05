@@ -1,4 +1,4 @@
-import { freeDestinations, freeDriveId, freeLanes, freeRoad, freeText, freeTurn } from '../content/free-driving'
+import { freeDestinations, freeDriveId, freeLanes, freeLimitAt, freeRoad, freeText, freeTurn } from '../content/free-driving'
 import freeVoice from '../content/free-driving-voice.json'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { gazeTarget } from './observation'
@@ -9,9 +9,9 @@ import { rapierContact, type ClosePass } from './collisions'
 import { advanceFreeWalker, startFreeWalker, type FreeWalker } from './free-crossing'
 import { assessTurnSignal, type SignalFault, type TurnSignals } from './free-turn-signal'
 
-type Rule = 'edge' | 'speed' | 'lane' | 'yield' | 'contact'
+type Rule = 'edge' | 'lane' | 'yield' | 'contact'
 type FreeDriveEvent = {tick:number,street:string} & ({rule:Rule | 'walkerYield' | 'walkerContact'} |
-  {rule:'walkerNearMiss',closePass:ClosePass} | {rule:'signal',signalFault:SignalFault})
+  {rule:'speed',limit?:number,speedKmh?:number} | {rule:'walkerNearMiss',closePass:ClosePass} | {rule:'signal',signalFault:SignalFault})
 export interface FreeDriveState extends Vehicle, DriveFrame, Indicators {
   world:'free-drive'
   scenarioId:string
@@ -23,16 +23,18 @@ export interface FreeDriveState extends Vehicle, DriveFrame, Indicators {
   arrived:boolean
   distance:number
   speeding:number
+  speedLimit?:number
   wrongLane:number
   events:readonly FreeDriveEvent[]
 }
-export function startFreeDrive(destination:number,seed=85,version:21|22|23|24=24):FreeDriveState {
+export function startFreeDrive(destination:number,seed=85,version:21|22|23|24|25=25):FreeDriveState {
   if (!Number.isInteger(destination) || destination < 0 || destination >= freeDestinations.length) throw Error('Unknown free driving destination')
   const lane = freeLanes.findIndex(lane => lane.from.id === 'south' && lane.to.id === 'square')
   return {world:'free-drive',scenarioId:freeDriveId,destination,lane,arrived:false,x:2.5,z:68,heading:0,gear:'D',
     speed:0,pedal:0,brake:0,steering:0,signal:'off',cancellationArmed:false,gaze:'forward',distance:0,events:[],
     speeding:0,wrongLane:0,tick:0,eventTick:null,outcome:'driving',...(version>=22 && {neighbour:startNeighbourCar(seed)}),
-    ...(version>=23 && {turnSignals:{since:0,demonstrated:false}}),...(version===24 && {walker:startFreeWalker(seed)})}
+    ...(version>=23 && {turnSignals:{since:0,demonstrated:false}}),...(version>=24 && {walker:startFreeWalker(seed)}),
+    ...(version===25 && {speedLimit:freeLanes[lane].street.limit})}
 }
 
 function occupiedLane(car:Vehicle, previous:number) {
@@ -60,11 +62,15 @@ export function stepFreeDrive(prev:FreeDriveState,input:Input):FreeDriveState {
   const lane = occupiedLane(car,prev.lane), current = freeLanes[lane]
   const x = car.x-current.from.x, z = car.z-current.from.z
   const along = x*current.dx + z*current.dz
-  const speeding = Math.abs(car.speed)*3.6 > current.street.limit ? prev.speeding+1 : 0
+  const speedLimit = prev.speedLimit===undefined ? current.street.limit : freeLimitAt(lane,bodyPoint(car,0,-2.2))
+  const speedKmh = Math.abs(car.speed)*3.6
+  const priorSpeeding = prev.speedLimit!==undefined && speedLimit!==prev.speedLimit ? 0 : prev.speeding
+  const speeding = speedKmh>speedLimit ? priorSpeeding+1 : 0
   const wrongLane = car.speed > 0.5 && along>7 && along<current.length-7 && z*current.dx-x*current.dz < -0.5 ? prev.wrongLane+1 : 0
   let events = prev.events
   function report(rule:Rule) { events=[...events,{tick,rule,street:current.street.name}] }
-  if (speeding === HZ) report('speed')
+  if (speeding === HZ) events=[...events,{tick,rule:'speed',street:current.street.name,
+    ...(prev.speedLimit!==undefined && {limit:speedLimit,speedKmh})}]
   if (wrongLane === HZ) report('lane')
   let outcome:FreeDriveState['outcome'] = input.cabin === 'finish' ? 'finished' : 'driving'
   if ([-0.9,0.9].some(x => [-2.2,2.2].some(z => !onRoad(bodyPoint(car,x,z))))) { report('edge'); outcome='off-route' }
@@ -95,7 +101,7 @@ export function stepFreeDrive(prev:FreeDriveState,input:Input):FreeDriveState {
   const target = freeDestinations[prev.destination]
   const node = target && freeRoad.nodes.get(target)
   const arrived = prev.arrived || !!node && Math.hypot(car.x-node.x,car.z-node.z)<9
-  return {...prev,...car,...lights,...(turn && {turnSignals:turn.tracker}),...(crossing && {walker:crossing.walker}),...(neighbour && {neighbour}),lane,arrived,tick,events,speeding,wrongLane,outcome,
+  return {...prev,...car,...lights,...(prev.speedLimit!==undefined && {speedLimit}),...(turn && {turnSignals:turn.tracker}),...(crossing && {walker:crossing.walker}),...(neighbour && {neighbour}),lane,arrived,tick,events,speeding,wrongLane,outcome,
     distance:prev.distance+Math.hypot(car.x-prev.x,car.z-prev.z),eventTick:events[0]?.tick??null,gaze:gazeTarget(input)}
 }
 export function freeNavigation(state:FreeDriveState) {
@@ -113,7 +119,7 @@ const finnishInstructions:Readonly<Record<string,string>> = freeVoice
 
 export function freeCue(state:FreeDriveState,language:LessonLanguage) {
   const copy = freeText[language], lane = freeLanes[state.lane]
-  const street = copy.road+' · '+lane.street.name+' · '+lane.street.limit+' km/h'
+  const street = copy.road+' · '+lane.street.name+' · '+(state.speedLimit ?? lane.street.limit)+' km/h'
   const instruction = freeNavigation(state)
   if (!instruction) return street
   const destination = copy.places[state.destination]

@@ -22,28 +22,36 @@ async root => {
     await field('free-destination').selectOption('1') // The navigator asks for a left turn.
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await click('primary')
-    await page.evaluate(()=>{
+    const displayed=await page.evaluate(()=>{
+      const limits=[]
       const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
-      for (let t=1;t<=990;t++) {
-        key('ArrowUp',t<150 || t%100<18)
+      for (let t=1;t<=1340;t++) {
+        key('ArrowUp',t<150 || t%100<18 || t>=900 && t<1110)
         key('KeyD',t>=776 && t<859)
         if (t===820 || t===821) key('KeyX',t===820)
         window.advanceTurnFrame()
+        const limit=document.getElementById('speed-limit').textContent
+        if (limits.at(-1)!==limit) limits.push(limit)
       }
       key('ArrowUp',false)
       document.getElementById('free-finish').click()
       window.advanceTurnFrame()
+      return limits
     })
+    if (displayed.join()!=='30,40,30') throw Error('Unexpected dashboard limits '+displayed)
     const label='Turn signal started too late · Torikatu'
     await field('rule-events').filter({hasText:label}).waitFor()
     await click('review')
-    const seek=async ()=>{
+    const seek=async (label)=>{
       const event=field('rule-events').getByRole('button',{name:new RegExp(label)})
       if (await event.count()!==1) throw Error('Expected one late signal on the actual exit street')
       await event.evaluate(node=>node.click())
       return Number(await field('timeline').inputValue())
     }
-    const tick=await seek()
+    const tick=await seek(label)
+    const speedTicks=[]
+    for (const limit of [40,30]) speedTicks.push(await seek('Speed limit exceeded · Torikatu · '+limit+' km/h'))
+    if (!(tick<speedTicks[0] && speedTicks[0]<speedTicks[1])) throw Error('Speed report lost a limit change')
     if (tick<=820 || tick>=990) throw Error('Replay did not seek to the confirmed turn')
     await page.reload()
     await field('startup').waitFor({state:'hidden'})
@@ -51,7 +59,10 @@ async root => {
     await field('history-replay').waitFor()
     await click('history-replay')
     await field('timeline').waitFor()
-    if (await seek()!==tick) throw Error('Saved turn time changed')
-    return {actualExit:'Torikatu',lateSignalTick:tick,restored:true}
+    if (await seek(label)!==tick) throw Error('Saved turn time changed')
+    for (const [i,limit] of [40,30].entries()) {
+      if (await seek('Speed limit exceeded · Torikatu · '+limit+' km/h')!==speedTicks[i]) throw Error('Saved speeding event changed')
+    }
+    return {actualExit:'Torikatu',lateSignalTick:tick,displayed,speedTicks,restored:true}
   } finally { await ctx.close() }
 }

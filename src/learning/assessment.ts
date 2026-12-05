@@ -16,7 +16,7 @@ import { inspectionPart, inspectionText } from '../content/inspection-language'
 import { inspectionReading } from '../sim/technical-inspection'
 import { ruralTour,ruralRoad } from '../sim/rural-tour'
 import { detour, signposted } from '../sim/signposted'
-import { freeSignalText, freeText } from '../content/free-driving'
+import { freeSignalText, freeSpeedEvidence, freeText } from '../content/free-driving'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
 import { ruralEntry } from '../sim/rural-entry'
@@ -110,6 +110,14 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'free-drive': return s.events.map(e => {
       const suffix = ' · '+e.street
       if (e.rule === 'yield') return {...rated(e.tick,reviewedJunction('yield','equal',undefined,language),suffix),practiceId:junctions.right.id}
+      if (e.rule === 'speed' && e.limit!==undefined && e.speedKmh!==undefined) {
+        const rule=ruralRule('signposted','speed',signposted.rules.speed,language)
+        const excess=e.speedKmh-e.limit
+        const over=excess<1 ? '< 1' : excess.toLocaleString(language,{maximumFractionDigits:1})
+        const tip=freeSpeedEvidence[language](e.limit,over)+' '+rule.tip
+        return {...rated(e.tick,{...rule,tip,section:'8 § ja liite 3.3, C32',lawCheckedOn:'2026-12-05'},suffix+' · '+e.limit+' km/h'),
+          practiceId:signposted.scenarios.koskela.id}
+      }
       if (e.rule === 'walkerYield' || e.rule === 'walkerContact' || e.rule === 'walkerNearMiss') {
         const rule=e.rule === 'walkerYield' ? 'yield' : e.rule === 'walkerContact' ? 'contact' : 'nearMiss'
         const pass=e.rule === 'walkerNearMiss' ? e.closePass : undefined
