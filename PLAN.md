@@ -8,6 +8,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 | 2. Pelattava risteys | Suomenkielinen aloitus, kesäinen 3D-katu, kuljettajan kamera, sivuille katsominen, nopeusmittari ja uudelleenyritys (2.2, 3.1, 3.3, 4.6, 10.2, 16.5 osittain) | Aja risteyksen läpi selaimessa. Tarkista hallintalaitteet, tauko ja aloitus alusta. |
 | 3. Selittävä uusinta | Ajon syötteiden tallennus, kuljettajan ja yläkameran uusinta, aikaleima ja palaute lakiviitteineen (7.1, 8.3, 8.4, 8.6 osittain) | Toisto vastaa alkuperäistä myös syötteiden vaihtuessa. Selainpolku harjoituksesta palautteeseen ja uusintaan. |
 
+**Koeajon tapahtumasta suoraan uusintaan (8.3, 8.4 ja 16.10).** Itsearvioinnin jälkeen lyhyen ja täyden koeajon raportin jokainen arvioitu tapahtuma avaa kyseisen osuuden uusinnan tapahtumahetkellä. Tapahtuman yhteydessä näkyvät vakavuus, arviointialue, toimintaohje ja sääntöviite. Kameran voi vaihtaa samalla hetkellä. Raporttiin palatessa näppäimistökohdistus palautuu valittuun tapahtumaan tai osuuteen.
+
 **Metsätien ajoharjoitukset kolmella kielellä (12.5 ja 16.9).** Valojen vaihto, jalankulkijan ja eläinten havainto-ohjeet sekä ajopalaute noudattavat oppijan kielivalintaa. Hirven, peuran ja poron kohtaamisissa uusinta näyttää havainnon, jarrutuksen ja eläimen liikkeen myös ruotsiksi ja englanniksi.
 
 **Evästeettömät harjoitustilastot (15.3 ja 16.11).** Oppija voi valita yhteisiin tilastoihin osallistumisen suomeksi, ruotsiksi tai englanniksi. Palvelin kasvattaa laskuria harjoituksen, lopputuloksen, ensimmäisen virheen arviointialueen ja karkean ajankohdan perusteella. Ylläpitäjä voi tarkistaa ongelmakohtien määrät suhteessa kaikkiin lähetettyihin harjoitussuorituksiin paikallisesta SQLite-raportista.

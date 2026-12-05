@@ -86,9 +86,15 @@ async root => {
       for(const field of await page.locator('#self-assessment select').all()) await field.selectOption('4')
       await page.locator('#self-assessment button').click()
       await text('exam-runs',labels.error)
-      await page.locator('#exam-runs button').click()
+      const decision = page.locator('#exam-runs ul button').filter({hasText:labels.error})
+      await decision.click()
       await page.getByLabel(labels.observations).waitFor()
       await text('rule-events',labels.error)
+      const decisionTick = await page.locator('#timeline').inputValue()
+      const marker = await page.locator('#observations option').filter({hasText:locale==='en'?'approved for use':'godkänd för körning'}).getAttribute('value')
+      if (decisionTick !== marker) throw Error('Inspection replay did not open at the approval decision')
+      await page.locator('#primary').click()
+      if (!await decision.evaluate(node=>node === document.activeElement)) throw Error('Lost the selected inspection event')
     }finally{await ctx.close()}
   }
   return {languages:['sv','en'],practiceComponents:4,archivedDecision:true,failedExamReplay:true}

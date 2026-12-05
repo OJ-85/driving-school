@@ -45,7 +45,7 @@ async root=>{
     for(const field of await page.locator('#self-assessment select').all()) await field.selectOption('4')
     await button('Näytä koeajon tulos').click()
     await page.getByRole('heading',{name:'Koeajo hylätty'}).waitFor()
-    if(await page.locator('#exam-runs button').count()!==1 || !(await page.locator('#exam-runs').textContent()).includes('vika hyväksyttiin ajoon')) throw Error('Incorrect interruption report')
+    if(await page.locator('#exam-runs > li > button').count()!==1 || !(await page.locator('#exam-runs').textContent()).includes('vika hyväksyttiin ajoon')) throw Error('Incorrect interruption report')
     await page.locator('#exam-practice-packs button').click()
     const exercise=page.getByLabel('Valitse harjoitus')
     if(await exercise.inputValue()!=='course-technical-inspection' || await exercise.locator('option').count()!==2)

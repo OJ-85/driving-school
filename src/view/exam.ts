@@ -9,6 +9,7 @@ import { isTechnicalInspection } from '../content/technical-checks'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { progressCopy } from './lesson-progress-copy'
 import { HZ } from '../sim/vehicle'
+import { ruleDetail } from './rule-detail'
 
 const el = (id: string) => document.getElementById(id)!
 
@@ -114,7 +115,7 @@ export function showExamPracticePacks(id:string, attempt:ExamAttempt, open:(id:F
   }))
 }
 
-export function showExamReport(stages: ReturnType<typeof finishExamStage>[], attempt: ExamAttempt, openReplay: (index: number) => void, practice: (id: FailurePackId) => void, language:LessonLanguage) {
+export function showExamReport(stages: ReturnType<typeof finishExamStage>[], attempt: ExamAttempt, openReplay: (index: number, origin: string, tick?: number) => void, practice: (id: FailurePackId) => void, language:LessonLanguage) {
   const copy = examResultText[language]
   el('exam-report').lang = el('title').lang = language
   el('title').textContent = attempt.reason ? copy.failTitle : copy.passTitle
@@ -124,22 +125,33 @@ export function showExamReport(stages: ReturnType<typeof finishExamStage>[], att
   el('exam-report').querySelector('h2')!.textContent = copy.tasks
   el('exam-runs').replaceChildren(...stages.map(({assessment,record,end},index) => {
     const row = document.createElement('li')
-    const button = document.createElement('button')
-    button.className = 'secondary'
-    button.textContent = progressCopy[language].review+' · '+displayExamStage(record.scenarioId,language)
-    button.onclick = () => openReplay(index)
-    row.append(button)
-    const report = translateSavedAssessment(assessment,end,language)
-    for (const [i,event] of report.events.entries()) {
-      const detail = document.createElement('p')
-      const title = document.createElement('span'), tip = document.createElement('span')
-      title.lang = event.title === assessment.events[i].title ? 'fi' : language
-      tip.lang = event.tip === assessment.events[i].tip ? 'fi' : language
-      title.textContent = event.title
-      tip.textContent = event.tip
-      detail.append(title,' · ',tip)
-      row.append(detail)
+    const stageId = 'exam-run-' + index
+    function replayButton(id: string, tick?: number) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'secondary'
+      button.id = id
+      button.onclick = () => openReplay(index,id,tick)
+      return button
     }
+    const stage = replayButton(stageId)
+    stage.textContent = progressCopy[language].review+' · '+displayExamStage(record.scenarioId,language)
+    row.append(stage)
+    const report = translateSavedAssessment(assessment,end,language)
+    const events = document.createElement('ul')
+    for (const [i,event] of report.events.entries()) {
+      const item = document.createElement('li')
+      const button = replayButton(stageId + '-event-' + i,event.tick)
+      const title = document.createElement('span')
+      const original = assessment.events[i]
+      title.lang = event.title === original.title ? 'fi' : language
+      title.textContent = event.title
+      const time = (event.tick / HZ).toLocaleString(language,{minimumFractionDigits:1,maximumFractionDigits:1})
+      button.append(time + ' s · ',title)
+      item.append(button,ruleDetail(event,language,event.tip === original.tip ? 'fi' : language))
+      events.append(item)
+    }
+    if (events.childElementCount) row.append(events)
     return row
   }))
 }
