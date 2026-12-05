@@ -63,6 +63,12 @@ export const freeSpeedEvidence = {
   en:(limit:number,over:string)=>`The limit was ${limit} km/h. Your speed was ${over} km/h over the limit.`,
 }
 
+export const freeTurnObservationText = {
+  fi:{mirror:'Katso oikeaan sivupeiliin ennen oikealle kääntymistä.',shoulder:'Tarkista oikea katve katsomalla olan yli ennen käännöstä.',strength:'Tarkistit peilin ja kääntymissuunnan katveen ennen käännöstä.'},
+  sv:{mirror:'Titta i höger sidospegel innan du svänger höger.',shoulder:'Kontrollera döda vinkeln över höger axel innan du svänger.',strength:'Du kontrollerade spegeln och döda vinkeln på den sida du svängde åt.'},
+  en:{mirror:'Check your right side mirror before turning right.',shoulder:'Look over your right shoulder before you start turning.',strength:'You checked the mirror and the blind spot on the side you turned towards.'},
+}
+
 export const freeCarPassText = {
   fi:{title:'Toisen auton sivuutus läheltä',tip:'Hidasta ajoissa ja jätä autojen väliin enemmän tilaa.',section:'Vapaan ajon turvaväli'},
   sv:{title:'Nära kollision med en annan bil',tip:'Sänk farten i god tid och lämna mer utrymme mellan bilarna.',section:'Säkerhetsavstånd i fri körning'},

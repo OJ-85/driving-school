@@ -29,7 +29,7 @@ it.each([
   ['cancelled',{700:{signal:'right'},858:{signal:'off'}}],
   ['missing',{700:{signal:'right',hazardLights:true}}],
 ] as const)('assesses a %s signal once on the street actually taken',(fault,actions) => {
-  const end=reconstruct(drive('right',actions)).at(-1)!
+  const end=reconstruct(drive('right',{690:{check:'mirror-right'},695:{check:'shoulder-right'},...actions})).at(-1)!
   if (end.world!=='free-drive') throw Error('Wrong world')
   expect(end.outcome).toBe('finished')
   expect(end.events).toEqual([{tick:expect.any(Number),rule:'signal',street:'Torikatu',signalFault:fault}])
@@ -41,7 +41,7 @@ it.each([
 })
 
 it.each(['right','left'] as const)('credits an early %s signal and preserves the drive in a packed replay',async direction => {
-  const record=drive(direction,{700:{signal:direction}})
+  const record=drive(direction,{690:{check:direction==='left' ? 'mirror-left' : 'mirror-right'},695:{check:direction==='left' ? 'shoulder-left' : 'shoulder-right'},700:{signal:direction}})
   const end=reconstruct(record).at(-1)!
   if (end.world!=='free-drive') throw Error('Wrong world')
   expect(end.outcome).toBe('finished')
@@ -50,6 +50,43 @@ it.each(['right','left'] as const)('credits an early %s signal and preserves the
   expect(end.events).toEqual([])
   expect(assess(end,'en').scores.some(s=>s.grade===5 && s.strength===freeSignalText.en.strength)).toBe(true)
   expect((await playRecording(packReplay(record))).state).toEqual(end)
+})
+
+it.each([
+  ['right','mirror-right', 125,[]], ['left','mirror-left',-125,[]], ['left','mirror-center',-125,[]],
+  ['right','mirror-center',125,['mirror']], ['left','mirror-right',-125,['mirror']],
+  ['right','mirror-right',-125,['shoulder']], ['left','mirror-left',60,['shoulder']],
+] as const)('checks observations on the actual %s exit after %s and a head turn of %i degrees', async (side,mirror,yaw,expected)=>{
+  const record=drive(side,{690:{check:mirror},695:{head:{yaw,pitch:0}},700:{signal:side}})
+  const frames=reconstruct(record)
+  const end=frames.at(-1)!
+  if (end.world!=='free-drive') throw Error('Wrong world')
+  const faults=end.events.filter(e=>e.rule==='turnObservation')
+  expect(faults.map(e=>e.missed)).toEqual(expected)
+  expect(end.turnObservation?.demonstrated).toBe(!expected.length)
+  if (faults.length) {
+    const [fault]=faults, onset=frames[fault.tick]
+    expect(fault).toMatchObject({street:'Torikatu',side,position:{x:onset.x,z:onset.z}})
+    for (const language of ['fi','sv','en'] as const) {
+      const report=assess(end,language)
+      expect(report.events[0].title).toContain('Torikatu')
+      expect(report.suggestion).toBe(side==='right' ? 'koivula-cycle-turn' : 'koivula-left-turn')
+    }
+  } else expect(assess(end,'en').scores.some(s=>s.grade===5 && s.strength?.includes('blind spot'))).toBe(true)
+  expect((await playRecording(packReplay(record))).state).toEqual(end)
+})
+
+it('rejects checks from the wrong approach or during the bend and replays the earlier assessment',async()=>{
+  const record=drive('right',{
+    90:{check:'mirror-right'},100:{check:'shoulder-right'},700:{signal:'right'},
+    792:{check:'mirror-right'},799:{check:'shoulder-right'},
+  })
+  const end=reconstruct(record).at(-1)!
+  if (end.world!=='free-drive') throw Error('Wrong world')
+  expect(end.events.map(e=>[e.tick,e.rule])).toEqual([[792,'turnObservation'],[792,'turnObservation']])
+  const old=await playRecording(packReplay({...record,version:28}))
+  expect(old.state).toMatchObject({world:'free-drive',events:[],x:end.x,z:end.z})
+  expect(old.state).not.toHaveProperty('turnObservation')
 })
 
 it('only scores confirmed turns and keeps the original scores for old recordings',async () => {

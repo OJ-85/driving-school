@@ -16,7 +16,7 @@ import { inspectionPart, inspectionText } from '../content/inspection-language'
 import { inspectionReading } from '../sim/technical-inspection'
 import { ruralTour,ruralRoad } from '../sim/rural-tour'
 import { detour, signposted } from '../sim/signposted'
-import { freeCarPassText, freeSignalText, freeSpeedEvidence, freeText } from '../content/free-driving'
+import { freeTurnObservationText, freeCarPassText, freeSignalText, freeSpeedEvidence, freeText } from '../content/free-driving'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
 import { ruralEntry } from '../sim/rural-entry'
@@ -121,6 +121,11 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         const tip=freeSpeedEvidence[language](e.limit,over)+' '+rule.tip
         return {...rated(e.tick,{...rule,tip,section:'8 § ja liite 3.3, C32',lawCheckedOn:'2026-12-05'},suffix+' · '+e.limit+' km/h'),
           practiceId:signposted.scenarios.koskela.id}
+      }
+      if (e.rule === 'turnObservation') {
+        if (e.side==='left') return {...rated(e.tick,cityRule('left-turn',e.missed,leftTurn.rules[e.missed],language),suffix),practiceId:leftTurn.scenarios.standard.id}
+        const rule=residentialRule('turn',e.missed,cycleTurn.rules[e.missed],language)
+        return {...rated(e.tick,{...rule,tip:freeTurnObservationText[language][e.missed]},suffix),practiceId:cycleTurn.scenarios.standard.id}
       }
       if (e.rule === 'carNearMiss') {
         const rule={...junctionRules.nearMiss,...freeCarPassText[language]}
@@ -286,12 +291,17 @@ export function skillGoals(s: Session): Strengths {
 
 function completedSkills(s: Session, language: LessonLanguage): Strengths {
   if (s.outcome !== 'finished') return {}
-  if (s.world === 'free-drive') return {
-    ...(s.distance >= 90 && {[handling]:freeText[language].strength}),
-    ...(s.stop?.demonstrated && {[anticipation]:language==='fi' ? junctions.stop.goals[anticipation] : junctionFeedback[language].stopStrength}),
-    ...(s.turnSignals?.demonstrated && {[others]:freeSignalText[language].strength}),
-    ...(s.walker?.yielded && {[others]:language==='fi' ? crossings.scenarios.walking.goals[others] :
-      residentialStrengths[language][crossings.scenarios.walking.id]?.[others]}),
+  if (s.world === 'free-drive') {
+    const anticipationSkills=[]
+    if (s.stop?.demonstrated) anticipationSkills.push(language==='fi' ? junctions.stop.goals[anticipation] : junctionFeedback[language].stopStrength)
+    if (s.turnObservation?.demonstrated) anticipationSkills.push(freeTurnObservationText[language].strength)
+    return {
+      ...(s.distance >= 90 && {[handling]:freeText[language].strength}),
+      ...(anticipationSkills.length>0 && {[anticipation]:anticipationSkills.join(' ')}),
+      ...(s.turnSignals?.demonstrated && {[others]:freeSignalText[language].strength}),
+      ...(s.walker?.yielded && {[others]:language==='fi' ? crossings.scenarios.walking.goals[others] :
+        residentialStrengths[language][crossings.scenarios.walking.id]?.[others]}),
+    }
   }
   const skills = skillGoals(s)
   if (s.world === 'course' && language !== 'fi') {

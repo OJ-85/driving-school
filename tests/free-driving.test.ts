@@ -7,6 +7,7 @@ import { newRecording, reconstruct, startRecording } from '../src/sim/replay'
 import { playRecording } from '../src/sim/headless'
 import { packReplay } from '../src/learning/history'
 import { neutral } from '../src/sim/vehicle'
+import type { Check } from '../src/sim/observation'
 import { assess } from '../src/learning/assessment'
 
 beforeAll(prepareCollisions)
@@ -70,6 +71,7 @@ it('can drive to the library via the park, through four connected junctions, usi
     [92.5,-82],[91,-88],[87,-91],[81,-92.5],[0,-92.5],[-85,-92.5]]
   let car=startFreeDrive(1), waypoint=0
   const streets = new Set<string>()
+  const checks:Partial<Record<number,Check>>={970:'mirror-left',975:'shoulder-left',980:'mirror-right',990:'shoulder-right'}
   for (let t=0;t<12000 && !car.arrived && car.outcome==='driving';t++) {
     const [x,z]=waypoints[waypoint]
     if (Math.hypot(x-car.x,z-car.z)<4 && waypoint<waypoints.length-1) waypoint++
@@ -77,12 +79,16 @@ it('can drive to the library via the park, through four connected junctions, usi
     const bearing=Math.atan2(toX-car.x,car.z-toZ)
     const difference=bearing-car.heading
     const steer=Math.max(-1,Math.min(1,2.6*Math.atan2(Math.sin(difference),Math.cos(difference))))
-    car=stepFreeDrive(car,{...neutral,gas:car.speed<3.2,steer})
+    car=stepFreeDrive(car,{...neutral,gas:car.speed<3.2,steer,check:checks[t]})
     streets.add(freeLanes[car.lane].street.name)
   }
   expect({arrived:car.arrived,outcome:car.outcome,streets:[...streets]}).toEqual({
     arrived:true,outcome:'driving',streets:['Keskuskatu','Torikatu','Puistokatu','Kirjastokatu'],
   })
+  const observations=car.events.filter(e=>e.rule==='turnObservation')
+  expect(observations.map(e=>[e.street,e.missed])).toEqual([
+    ['Puistokatu','mirror'],['Puistokatu','shoulder'],['Kirjastokatu','mirror'],['Kirjastokatu','shoulder'],
+  ])
   expect(car.distance).toBeGreaterThan(390)
   expect(car.events.filter(e=>e.rule==='signal').map(e=>e.street)).toEqual(['Torikatu','Puistokatu','Kirjastokatu'])
 })

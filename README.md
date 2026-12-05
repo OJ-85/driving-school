@@ -6,6 +6,8 @@ Valitse ennen lähtöä **Rauhallinen** tai **Vilkas** liikenne. Rauhallisessa a
 
 Vapaa ajo kirjaa läheltä piti -tilanteen, jos autojen korien väli jää enintään 50 senttimetriin ja ajat lähimmällä hetkellä vähintään 15 km/h. Nämä ovat harjoituksen arviointirajoja. Kun autot ovat erkaantuneet, palautteesta näet mitatun välin ja nopeuden. Tapahtuman valitseminen vie uusinnan lähimmän sivuutuksen kohdalle.
 
+Ennen käännöstä tarkista kääntymispuolen peili ja katve. Vasemmalle kääntyessä myös taustapeili kelpaa. Vapaa ajo tunnistaa havainnot risteystä edeltävillä 35 metrillä ennen käännöksen alkua. Voit tarkistaa katveen olkapainikkeella tai kääntämällä näkymää olan yli. Palautteesta näet erikseen puuttuneen peili- ja katvetarkistuksen. Tapahtuma avaa uusinnan käännöksen alusta.
+
 Torikadun molempien korttelien keskiosuudella rajoitus on 40 km/h. Ennen risteystä se laskee 30 km/h:iin. Mittariston rajoitus vaihtuu auton keulan saavuttaessa merkin. Jos ajat ylinopeutta, palaute kertoo kadun, voimassa olleen rajoituksen ja ylityksen suuruuden.
 
 Torikadun kummassakin päässä on STOP-merkki. Pysäytä auto viivan kohdalle ja anna Koivukadun tai Puistokadun liikenteen kulkea ennen kääntymistä. Palaute kertoo erikseen, jos ylitit viivan pysähtymättä tai pakotit risteävän auton jarruttamaan. Myös kiertävä auto pysähtyy omalla STOP-viivallaan.
