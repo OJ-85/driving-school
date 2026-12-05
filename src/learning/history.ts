@@ -1,4 +1,4 @@
-import { areas, assess, type Grade } from './assessment'
+import { areas, assess, eventsFor, type Grade } from './assessment'
 import { supportedReplayVersion, type Recording, type Session } from '../sim/replay'
 import type { Input } from '../sim/vehicle'
 import type { PracticeState } from '../sim/practice'
@@ -25,6 +25,15 @@ export function driveReport(s: Session, scenarioId: string, title: string, lesso
   if (s.outcome === 'driving') throw new Error('Ajoharjoitus on kesken.')
   const id = newReportId()
   const report: DriveReport = { id, endedAt: Date.now(), scenarioId, title, lesson, ticks: s.tick, outcome: s.outcome, assessment: assess(s) }
+  if (report.assessment.events.length) {
+    for (const language of ['sv','en'] as const) {
+      const translated = eventsFor(s,language)
+      report.assessment.events.forEach((event,i) => {
+        const title = translated[i]?.title
+        if (title && title !== event.title) (event.titles ??= {})[language] = title.slice(0,200)
+      })
+    }
+  }
   if (s.world === 'course' && s.braking && s.outcome === 'finished') {
     const { entryKmh, surface, beforeBrake, afterBrake } = s.braking
     report.braking = { entryKmh, surface, beforeBrake, afterBrake }

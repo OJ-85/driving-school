@@ -1,11 +1,14 @@
 import { sharedReportText } from './content/shared-progress-text'
 import { areas, areaLabels } from './learning/areas'
-import { readSnapshot } from './learning/instructor-snapshot'
+import { readSnapshot, type InstructorSnapshot } from './learning/instructor-snapshot'
 
 const el = (id: string) => document.getElementById(id)!
 const picker = el('report-language') as HTMLSelectElement
 
-function render() {
+let revision = 0, lastView = ''
+
+async function render() {
+  const request = ++revision
   const requested = new URL(location.href).searchParams.get('lang')
   const language = requested === 'sv' || requested === 'en' ? requested : 'fi'
   const copy = sharedReportText[language], names = areaLabels[language]
@@ -19,10 +22,37 @@ function render() {
   el('report-grades-help').textContent = copy.history
   el('report-observations-title').textContent = copy.observations
   document.querySelectorAll('thead th').forEach((th,i) => { th.textContent = copy.columns[i] })
-  const data = readSnapshot(location.hash.slice(1))
+  const fragment = location.hash.slice(1)
+  const code = /^live=(view_[A-Za-z0-9_-]{43})$/.exec(fragment)?.[1]
+  const refresh = el('refresh-report') as HTMLButtonElement
+  refresh.hidden = !code
+  refresh.textContent = copy.refresh
+  let data: InstructorSnapshot | undefined, message = copy.invalid
+  if (code) {
+    refresh.disabled = true
+    if (lastView !== location.href || el('report').hidden) {
+      el('report').hidden = true
+      el('report-status').textContent = copy.loading
+    }
+    try {
+      const response = await fetch('/api/lesson-sync/instructor-report',{
+        headers:{Authorization:'Bearer '+code}, credentials:'omit', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(15000),
+      })
+      if (response.status === 404) message = copy.revoked
+      else if (!response.ok) message = copy.offline
+      else {
+        const {snapshot} = await response.json()
+        if (snapshot === null) message = copy.empty
+        else if (typeof snapshot === 'string') data = readSnapshot(snapshot)
+      }
+    } catch { message = copy.offline }
+    if (request !== revision) return
+    refresh.disabled = false
+  } else data = readSnapshot(fragment)
+  lastView = location.href
   el('report').hidden = !data
   if (!data) {
-    el('report-status').textContent = copy.invalid
+    el('report-status').textContent = message
     el('report-grades').replaceChildren()
     el('report-observations').replaceChildren()
     return
@@ -59,6 +89,13 @@ picker.addEventListener('change', () => {
   history.replaceState(null, '', url.href)
   render()
 })
+function refreshLive() {
+  if (location.hash.startsWith('#live=') && !document.hidden) void render()
+}
+el('refresh-report').addEventListener('click', render)
+document.addEventListener('visibilitychange',refreshLive)
+window.addEventListener('pageshow', event => { if (event.persisted) refreshLive() })
+window.setInterval(refreshLive,60000)
 window.addEventListener('hashchange', render)
 window.addEventListener('popstate', render)
 render()

@@ -15,6 +15,8 @@ import { examPageSize, validExamId, validSharedExam } from '../src/learning/exam
 
 import { drivePageSize, validDriveId, validSharedDrive } from '../src/learning/drive-sync.ts'
 
+import { instructorLinks } from './instructor-links.mjs'
+
 const prefix = '/api/lesson-sync/'
 
 class RequestError extends Error {
@@ -66,6 +68,7 @@ export function createLessonSyncServer(filename) {
       account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
       drive TEXT NOT NULL, archive TEXT NOT NULL, PRIMARY KEY(account,drive)
     );`)
+  const instructors = instructorLinks(db)
   const create = db.prepare('INSERT INTO accounts(id) VALUES (?)')
   const find = db.prepare('SELECT id FROM accounts WHERE id=?')
   const remove = db.prepare('DELETE FROM accounts WHERE id=?')
@@ -172,6 +175,20 @@ export function createLessonSyncServer(filename) {
           putDrive.run(id,input.report.id,JSON.stringify(input))
           response.end('{}')
         } else throw new RequestError(400)
+      } else if (request.method === 'POST' && request.url === prefix+'instructor-link') {
+        const input = await readJson(request)
+        if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length) throw new RequestError(400)
+        const owner = account(request)
+        const code = instructors.create(owner,request.headers.authorization.slice(7))
+        response.end(JSON.stringify({code}))
+      } else if (request.method === 'DELETE' && request.url === prefix+'instructor-link') {
+        instructors.revoke(account(request))
+        response.writeHead(204).end()
+      } else if (request.method === 'GET' && request.url === prefix+'instructor-report') {
+        const code = /^Bearer (view_[A-Za-z0-9_-]{43})$/.exec(request.headers.authorization ?? '')?.[1]
+        const snapshot = code && instructors.read(code)
+        if (snapshot === undefined) throw new RequestError(404)
+        response.end(JSON.stringify({snapshot:snapshot || null}))
       } else if (request.method === 'DELETE' && request.url === prefix+'account') {
         remove.run(account(request))
         response.writeHead(204).end()

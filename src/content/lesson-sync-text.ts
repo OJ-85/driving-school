@@ -1,5 +1,9 @@
 export const lessonSyncText = {
   fi:{
+    manageLink:'Hallitse päivittyvää lukulinkkiä…', instructorHeading:'Opettajan lukuoikeus', instructorHelp:'Linkin saaja näkee synkronoitujen harjoitusajojen määrän, viimeisimmät osa-aluearviot ja toistuvat havainnot. Sama linkki päivittyy, kun synkronoit lisää ajoja. Voit perua lukuoikeuden millä tahansa laitteella tilikoodillasi.',
+    share:'Luo tai näytä opettajan linkki', revoke:'Peru opettajan lukuoikeus…', linkLabel:'Päivittyvä lukulinkki', copyLink:'Kopioi lukulinkki', preview:'Avaa opettajan näkymä',
+    linkReady:'Opettajan lukulinkki on valmis jaettavaksi.', revoked:'Opettajan lukuoikeus on peruttu.', confirmRevoke:'Poistetaanko käytöstä tämän tilin opettajan lukulinkki kaikilta sen saaneilta?',
+    linkUnsupported:'Tämä palvelin ei tue opettajan päivittyvää lukulinkkiä.', copied:'Lukulinkki kopioitu.', manualCopy:'Kopioi valittu lukulinkki selaimen kopiointitoiminnolla.',
     title:'Oppimisen synkronointi', help:'Luo tili tai käytä toisen laitteesi tilikoodia. Synkronointi yhdistää suoritettujen oppituntitehtävien merkinnät, ohitetut tunnit, ajoissa havaitut riskiklipit sekä teoriakysymysten suoritusmerkinnät ja kertausaikataulut. Myös aiemmat koeajot, reitit, tulokset ja itsearvioinnit yhdistetään. Myös harjoitusajojen palautteet ja niiden toistamiseen tarvittavat ajosyötteet siirtyvät tilille.',
     secret:'Tallenna tilikoodi itsellesi. Koodilla voi lukea ja muuttaa tilin tietoja sekä poistaa tilin. Syötä koodi uudelleen sivun lataamisen jälkeen.',
     code:'Tilikoodi', create:'Luo synkronointitili', merge:'Synkronoi edistyminen', remove:'Poista synkronointitili…', show:'Näytä koodi', hide:'Piilota koodi',
@@ -13,6 +17,10 @@ export const lessonSyncText = {
     invalid:'Tarkista tilikoodi. Tiliä ei löytynyt.', failed:'Synkronointi epäonnistui. Tarkista yhteys ja yritä uudelleen.', local:'Palvelin vastaanotti merkinnät, mutta tallennus tälle laitteelle epäonnistui. Yritä synkronointia uudelleen.',
   },
   sv:{
+    manageLink:'Hantera läslänken som uppdateras…', instructorHeading:'Lärarens läsbehörighet', instructorHelp:'Den som har länken ser antalet synkroniserade övningskörningar, de senaste vitsorden per delområde och återkommande observationer. Samma länk uppdateras när du synkroniserar fler körningar. Du kan återkalla behörigheten från vilken enhet som helst med din kontokod.',
+    share:'Skapa eller visa lärarens länk', revoke:'Återkalla lärarens läsbehörighet…', linkLabel:'Läslänk som uppdateras', copyLink:'Kopiera läslänken', preview:'Öppna lärarvyn',
+    linkReady:'Lärarens läslänk är klar att delas.', revoked:'Lärarens läsbehörighet har återkallats.', confirmRevoke:'Vill du inaktivera kontots läslänk för alla som har fått den?',
+    linkUnsupported:'Den här servern stöder inte en läslänk som uppdateras.', copied:'Läslänken har kopierats.', manualCopy:'Kopiera den markerade läslänken med webbläsarens kopieringsfunktion.',
     title:'Synkronisera framsteg mellan enheter', help:'Skapa ett konto eller använd kontokoden från din andra enhet. Synkroniseringen slår ihop avklarade lektionsuppgifter, överhoppade lektioner, avklarade riskklipp, rätt besvarade teorifrågor och repetitionsdatum. Tidigare körprov med rutter, resultat och självbedömningar synkroniseras också. Responsen från övningskörningarna och de körkommandon som behövs för repriserna överförs också till kontot.',
     secret:'Spara kontokoden för eget bruk. Den som har koden kan läsa och ändra kontots uppgifter och radera kontot. Ange koden igen när sidan har laddats om.',
     code:'Kontokod', create:'Skapa synkroniseringskonto', merge:'Synkronisera framsteg', remove:'Radera synkroniseringskontot…', show:'Visa kod', hide:'Dölj kod',
@@ -26,6 +34,10 @@ export const lessonSyncText = {
     invalid:'Kontrollera kontokoden. Kontot hittades inte.', failed:'Synkroniseringen misslyckades. Kontrollera anslutningen och försök igen.', local:'Servern tog emot markeringarna, men de kunde inte sparas på enheten. Försök synkronisera igen.',
   },
   en:{
+    manageLink:'Manage updating instructor link…', instructorHeading:'Instructor access', instructorHelp:'Anyone with the link can see your synced practice-drive count, recent grades for each assessment area, and recurring observations. The same link updates when you sync more drives. You can revoke access from any device with your account code.',
+    share:'Create or show instructor link', revoke:'Revoke instructor access…', linkLabel:'Updating read-only link', copyLink:'Copy read-only link', preview:'Open instructor view',
+    linkReady:'Your instructor link is ready to share.', revoked:'Instructor access revoked.', confirmRevoke:'Disable this account’s instructor link for everyone who has received it?',
+    linkUnsupported:'This server does not support updating instructor links.', copied:'Read-only link copied.', manualCopy:'Use your browser’s copy command to copy the selected link.',
     title:'Sync learning progress', help:'Create an account or enter the account code from your other device. Sync merges completed lesson tasks, skipped lessons, completed hazard clips, correctly answered theory questions and review schedules. Sync also includes past driving tests, routes, results and self-assessments. Sync uploads practice-drive feedback and the recorded driving inputs needed to replay each drive.',
     secret:'Save your account code privately. Anyone with the code can read or change the account and delete it. Enter it again after reloading the page.',
     code:'Account code', create:'Create sync account', merge:'Sync progress', remove:'Delete sync account…', show:'Show code', hide:'Hide code',

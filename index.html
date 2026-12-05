@@ -572,6 +572,18 @@
       <button id="sync-reveal" type="button" class="secondary"></button>
       <button id="sync-merge" data-sync="merge" type="button"></button>
       <button id="sync-delete" data-sync="remove" type="button" class="secondary"></button>
+      <fieldset>
+        <legend data-sync="instructorHeading"></legend>
+        <p data-sync="instructorHelp"></p>
+        <button id="sync-share" data-sync="share" type="button" class="secondary"></button>
+        <button id="sync-revoke" data-sync="revoke" type="button" class="secondary"></button>
+        <div id="sync-share-result" hidden>
+          <label for="sync-share-url" data-sync="linkLabel"></label>
+          <input id="sync-share-url" type="text" readonly translate="no" spellcheck="false">
+          <button id="sync-copy-share" data-sync="copyLink" type="button" class="secondary"></button>
+          <a id="sync-preview" data-sync="preview" target="_blank" rel="noopener noreferrer"></a>
+        </div>
+      </fieldset>
       <p id="sync-status" role="status"></p>
     </details>
     <details id="data-panel" name="settings-panel">
@@ -686,6 +698,7 @@
         <summary>Jaa edistyminen opettajalle</summary>
         <p>Linkin saaja näkee tallennettujen ajojen määrän, osa-alueiden viimeisimmät arvosanat ja toistuvat havainnot. Linkki näyttää tilanteen luontihetkellä. Myöhemmistä ajoista voit luoda uuden linkin.</p>
         <button type="button" class="secondary" id="create-share">Luo lukulinkki</button>
+        <button type="button" class="secondary" id="manage-instructor-link" hidden></button>
         <div id="share-result" hidden>
           <label for="share-url">Opettajan lukulinkki</label>
           <input type="url" readonly id="share-url">

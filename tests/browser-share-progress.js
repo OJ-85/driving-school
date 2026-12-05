@@ -87,7 +87,15 @@ async page => {
       const open = indexedDB.open('ajovuoro')
       open.onerror = () => reject(open.error)
       open.onsuccess = () => {
-        const db = open.result, tx = db.transaction('drive-replays','readwrite')
+        const db = open.result, tx = db.transaction(['drive-reports','drive-replays'],'readwrite')
+        const cursor = tx.objectStore('drive-reports').openCursor()
+        cursor.onsuccess = () => {
+          const row = cursor.result
+          if (!row) return
+          for (const event of row.value.assessment.events) delete event.titles
+          row.update(row.value)
+          row.continue()
+        }
         tx.objectStore('drive-replays').clear()
         tx.oncomplete = () => { db.close(); resolve() }
         tx.onabort = () => reject(tx.error)
