@@ -74,15 +74,21 @@ export function createDeveloperView(redraw: () => void) {
         ctx.beginPath()
         if (shape.kind === 'junction-sign') {
           if (shape.code === 'E7') ctx.rect(x-12,y-7,24,14)
+          else if (shape.code === 'B6') {
+            for (let i=0;i<8;i++) {
+              const angle=(i+0.5)*Math.PI/4
+              ctx.lineTo(x+11*Math.cos(angle),y+11*Math.sin(angle))
+            }
+          }
           else if (shape.code === 'B5') { ctx.moveTo(x-11,y-7); ctx.lineTo(x+11,y-7); ctx.lineTo(x,y+11) }
           else { ctx.moveTo(x,y-12); ctx.lineTo(x+12,y); ctx.lineTo(x,y+12); ctx.lineTo(x-12,y) }
           ctx.closePath()
         } else if (priority) ctx.rect(x-9,y-9,18,18)
         else ctx.arc(x,y,9,0,Math.PI*2)
-        ctx.fillStyle = priority ? '#17569a' : '#ffe27b'; ctx.fill()
+        ctx.fillStyle = shape.kind==='junction-sign' && shape.code==='B6' ? '#ba332b' : priority ? '#17569a' : '#ffe27b'; ctx.fill()
         ctx.lineWidth = 2; ctx.strokeStyle = priority ? '#ffffff' : '#aa342a'; ctx.stroke()
         ctx.font = 'bold 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-        ctx.fillStyle = priority ? '#ffffff' : '#172328'
+        ctx.fillStyle = priority || shape.kind==='junction-sign' && shape.code==='B6' ? '#ffffff' : '#172328'
         ctx.fillText(shape.kind === 'speed-limit' ? String(shape.limit) : shape.code,x,y)
         ctx.restore()
         continue

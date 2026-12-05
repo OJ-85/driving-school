@@ -76,6 +76,7 @@ export function debugTraffic(s: Session) {
     case 'free-drive': {
       const actor=s.neighbour
       if (actor) car('Torikatua kiertävä auto',actor.x,actor.z,Math.sin(actor.heading),-Math.cos(actor.heading),actor.speed,actor.braking)
+      if (actor?.brakingForStop) actors[0].action=actor.speed===0 ? 'Pysähtynyt pysäytysviivalle' : 'Jarruttaa STOP-merkille'
       if (s.walker) walker('Keskuskadun jalankulkija',x=>({x,z:freeCrossing.z}),s.walker.x,s.walker.speed,s.walker.blocked,s.walker.started,freeCrossing.endX)
       break
     }

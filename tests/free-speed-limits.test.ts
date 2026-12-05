@@ -33,7 +33,7 @@ it('changes the limit at the right-side signs on both blocks in both directions'
 
 it('allows 35 km/h between signs and slowing for the 30 km/h approach',()=>{
   let car=startFreeDrive(0), highest=0
-  for(let tick=1;tick<=2200 && car.x<83;tick++) {
+  for(let tick=1;tick<=2200 && car.x<78;tick++) {
     const target=car.speedLimit===40 && car.x<64 ? 36 : 28
     const base={...neutral,gas:tick<150 || tick%100<18,steer:tick>=776 && tick<859 ? 1 : 0,signal:tick===700 ? 'right' as const : undefined}
     const speed=car.speed*3.6
@@ -41,7 +41,7 @@ it('allows 35 km/h between signs and slowing for the 30 km/h approach',()=>{
     if(car.speedLimit===40) highest=Math.max(highest,car.speed*3.6)
   }
   expect(highest).toBeGreaterThan(35)
-  expect(car.x).toBeGreaterThan(82)
+  expect(car.x).toBeGreaterThan(77)
   expect(car.speedLimit).toBe(30)
   expect(car.events).toEqual([])
 })
@@ -54,9 +54,9 @@ it('ties each speeding event to its posted limit and restores earlier maps and s
   record.inputs.push({...neutral,cabin:'finish'})
   const frames=reconstruct(record), end=frames.at(-1)!
   if(end.world!=='free-drive') throw Error('Wrong world')
-  expect(end.events.map(e=>e.rule==='speed' && e.limit)).toEqual([40,30])
-  for(const event of end.events) {
-    if(event.rule!=='speed') throw Error('Expected speeding')
+  const speeding=end.events.filter(e=>e.rule==='speed')
+  expect(speeding.map(e=>e.limit)).toEqual([40,30])
+  for(const event of speeding) {
     const at=frames[event.tick]
     if(at.world!=='free-drive') throw Error('Wrong frame')
     expect(event.speedKmh).toBeCloseTo(at.speed*3.6)

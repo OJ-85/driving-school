@@ -143,7 +143,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26
   freeDestination?: FreeDestination
   authored?: AuthoredScenario
   assists?: AssistSettings
@@ -179,7 +179,7 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
   }
   if (roadScenarios.nightById.has(scenarioId)) return {version:11,scenarioId,seed:seed ?? nightRoad.seed,inputs:[]}
   if (roadScenarios.examById.has(scenarioId)) return {version:12,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
-  if (scenarioId === freeDriveId) return {version:25,scenarioId,seed:seed ?? defaultSeed(scenarioId),freeDestination:'library',inputs:[]}
+  if (scenarioId === freeDriveId) return {version:26,scenarioId,seed:seed ?? defaultSeed(scenarioId),freeDestination:'library',inputs:[]}
   const world = roadScenarios.steeredById.get(scenarioId)?.world
   const version = roadScenarios.crossingById.has(scenarioId) || scriptedJunctions.has(scenarioId) ? 9 : world === 'departure' ? 5 : world === 'cycle-turn' || world === 'left-turn' ? 7 : hasAdjustableTraffic(scenarioId) ? 10 : vehicleScenarios.has(scenarioId) ? 2 : 1
   return { version, scenarioId, seed: seed ?? defaultSeed(scenarioId), inputs: [] }
@@ -210,13 +210,13 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 25
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 26
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown}) {
   if (!supportedReplayVersion(record.version)) throw new Error('Tuntematon uusintaversio tai skenaario.')
   const version=record.version
-  const freeVersion=version===21 || version===22 || version===23 || version===24 || version===25
+  const freeVersion=version===21 || version===22 || version===23 || version===24 || version===25 || version===26
   if (freeVersion || record.scenarioId === freeDriveId || record.freeDestination !== undefined) {
     const destination = freeDestinations.findIndex(place => place === record.freeDestination)
     if (!freeVersion || record.scenarioId !== freeDriveId || destination < 0 || record.authored !== undefined ||

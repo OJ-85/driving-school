@@ -3,7 +3,7 @@ import { bodyPoint, type Pose } from '../sim/vehicle'
 import { approachMarkings } from '../content/road-network'
 import { tramRoad } from '../content/road-scenarios'
 import { priorityRoad } from '../content/priority-road'
-import { freeRoad, freeLimitSigns, freeCrossingPaint } from '../content/free-driving'
+import { freeRoad, freeStops, freeLimitSigns, freeCrossingPaint } from '../content/free-driving'
 import { practiceTrack } from '../content/course-scenarios'
 import { carriageway, motorwayEntrySign, motorwayRampSign, motorwayBoardLimit, winterMotorway, opposingRoad } from '../content/motorway-road'
 import { cornerPavement, cornerEdges, cornerFinish, cornerRuts } from '../content/corner-track'
@@ -30,7 +30,7 @@ interface MapGeometry {
 }
 export type MapShape = MapGeometry | {kind:'speed-limit', points:[Point], width:0, limit:number}
   | {kind:'meeting-sign', points:[Point], width:0, code:'B3'|'B4'}
-  | {kind:'junction-sign', points:[Point], width:0, code:'B1'|'B2'|'B5'|'E7'|'E24'|'E25'|'E26'|'E27'|'E28'|'E29'}
+  | {kind:'junction-sign', points:[Point], width:0, code:'B1'|'B2'|'B5'|'B6'|'E7'|'E24'|'E25'|'E26'|'E27'|'E28'|'E29'}
 const origin = { x: 0, z: 0, heading: 0 }
 const point = (x: number, z: number) => ({ x, z })
 
@@ -142,6 +142,11 @@ export function debugNetwork(s: Session, version = 7) {
     for(const section of sections) if(Math.abs(section.at-s.distance)<185) shapes.push({kind:'speed-limit',points:[ruralPose(section.at,5)],width:0,limit:section.limit})
   } else if (s.world === 'free-drive') {
     street(freeRoad)
+    if (s.stop) for (const [lane,control] of freeStops) {
+      const pose={...lane.to,heading:Math.atan2(lane.dx,-lane.dz)}
+      rect('mark',lane.width/2,control.setback-0.2,lane.width-0.1,0.4,pose)
+      shapes.push({kind:'junction-sign',code:'B6',points:[bodyPoint(pose,control.signX,control.setback)],width:0})
+    }
     if (s.walker) for (const stripe of freeCrossingPaint.stripes) rect('mark',stripe.x,stripe.z,stripe.width,stripe.length)
     const signs=s.speedLimit===undefined ? freeRoad.signs : [...freeRoad.signs,...freeLimitSigns]
     for (const {x,z,limit} of signs) shapes.push({kind:'speed-limit',points:[{x,z}],width:0,limit})
