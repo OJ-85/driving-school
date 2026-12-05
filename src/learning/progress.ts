@@ -179,6 +179,26 @@ export async function saveExamAttempt(attempt: ExamAttempt) {
   } finally { db.close() }
 }
 
+// The server keeps the first submitted self-assessment for each attempt.
+export async function mergeExamHistory(attempts: ExamAttempt[]) {
+  const db = await openProgress()
+  try {
+    await new Promise<void>((resolve,reject) => {
+      const tx = db.transaction(exams,'readwrite'), store = tx.objectStore(exams)
+      for (const attempt of attempts) {
+        const prior = store.get(attempt.id)
+        prior.onsuccess = () => {
+          // A reflection submitted here while the download was in flight may still need uploading.
+          const answers = attempt.answers ?? prior.result?.answers
+          store.put(answers ? {...attempt,answers} : attempt)
+        }
+      }
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(tx.error)
+    })
+  } finally { db.close() }
+}
+
 export async function readDriveProgress() {
   const db = await openProgress()
   try {

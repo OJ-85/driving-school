@@ -11,6 +11,8 @@ import { clipCompletionKeys } from '../src/learning/hazard-catalog.ts'
 
 import { mergeTheoryCard, validTheoryCards } from '../src/learning/theory-sync.ts'
 
+import { examPageSize, validExamId, validSharedExam } from '../src/learning/exam-sync.ts'
+
 const prefix = '/api/lesson-sync/'
 
 class RequestError extends Error {
@@ -53,6 +55,10 @@ export function createLessonSyncServer(filename) {
     CREATE TABLE IF NOT EXISTS theory_progress (
       account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
       question TEXT NOT NULL, card TEXT NOT NULL, PRIMARY KEY(account, question)
+    );
+    CREATE TABLE IF NOT EXISTS exam_history (
+      account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+      attempt TEXT NOT NULL, result TEXT NOT NULL, PRIMARY KEY(account,attempt)
     );`)
   const create = db.prepare('INSERT INTO accounts(id) VALUES (?)')
   const find = db.prepare('SELECT id FROM accounts WHERE id=?')
@@ -61,6 +67,10 @@ export function createLessonSyncServer(filename) {
   const list = db.prepare('SELECT task FROM completions WHERE account=? ORDER BY task')
   const listCards = db.prepare('SELECT card FROM theory_progress WHERE account=? ORDER BY question')
   const putCard = db.prepare('INSERT INTO theory_progress VALUES (?,?,?) ON CONFLICT(account,question) DO UPDATE SET card=excluded.card')
+  const examPage = db.prepare('SELECT result FROM exam_history WHERE account=? AND attempt>? ORDER BY attempt LIMIT ?')
+  const putExam = db.prepare(`INSERT INTO exam_history(account,attempt,result) VALUES (?,?,?)
+    ON CONFLICT(account,attempt) DO UPDATE SET result=json_set(exam_history.result,'$.answers',json_extract(excluded.result,'$.answers'))
+    WHERE json_type(exam_history.result,'$.answers') IS NULL AND json_type(excluded.result,'$.answers')='array'`)
   function syncCards(id, incoming) {
     const cards = new Map(listCards.all(id).map(row => {
       const card = JSON.parse(row.card)
@@ -114,7 +124,27 @@ export function createLessonSyncServer(filename) {
         const result = { keys: marks.filter(key => lessonCompletionKeys.has(key)) }
         if (input.clips !== undefined) result.clips = marks.filter(key => clipCompletionKeys.has(key))
         if (withTheory) result.theory = theory
+        if (input.examHistory === true) result.examHistory = true
         response.end(JSON.stringify(result))
+      } else if (request.method === 'POST' && request.url === prefix+'exam-history') {
+        const input = await readJson(request,256 * 1024)
+        const id = account(request)
+        if (!input || Object.keys(input).length !== 1) throw new RequestError(400)
+        if (Array.isArray(input.attempts) && input.attempts.length <= examPageSize && input.attempts.every(validSharedExam)) {
+          db.exec('BEGIN IMMEDIATE')
+          try {
+            for (const attempt of input.attempts) putExam.run(id,attempt.id,JSON.stringify(attempt))
+            db.exec('COMMIT')
+          } catch (error) {
+            db.exec('ROLLBACK')
+            throw error
+          }
+          response.end('{}')
+        } else if (input.after === null || validExamId(input.after)) {
+          const rows = examPage.all(id,input.after ?? '',examPageSize+1)
+          const attempts = rows.slice(0,examPageSize).map(row => JSON.parse(row.result))
+          response.end(JSON.stringify({attempts,next:rows.length > examPageSize ? attempts.at(-1).id : null}))
+        } else throw new RequestError(400)
       } else if (request.method === 'DELETE' && request.url === prefix+'account') {
         remove.run(account(request))
         response.writeHead(204).end()
