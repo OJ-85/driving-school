@@ -1,3 +1,4 @@
+import { cycleCrossingId, cycleCrossingText } from './cycle-crossing-practice'
 import type { TheoryQuestion } from './theory'
 
 type TextQuestion = Extract<TheoryQuestion,{kind:'text'}>
@@ -758,14 +759,14 @@ export const junctionQuestions: TextQuestion[] = [
     correct:1, explanation:'Lapsen liikesuunta voi muuttua nopeasti. Lapsia lähestyvän kuljettajan on oltava erityisen varovainen.',
   },
   {
-    kind:'text', ...cycleCrossing, id:'pyora-jatkeen-merkki', section:'liite 3.2, B7',
+    kind:'text', driveId:cycleCrossingId, driveGoal:cycleCrossingText.fi.goal, id:'pyora-jatkeen-merkki', section:'liite 3.2, B7',
     translations:{
       sv:{prompt:'Du kör rakt fram. Före en fortsättning på en cykelbana finns märke B7 som anger väjningsplikt vid en plats där cyklister korsar vägen. En cyklist håller på att korsa körbanan där. Vad gör du?',
         choices:['Jag kräver att cyklisten leder cykeln för att jag ska väja.', 'Jag väjer bara om jag ska svänga.', 'Jag väjer för cyklisten.'],
-        explanation:'B7 anger att du ska väja för cyklister som korsar körbanan på fortsättningen på cykelbanan. Lägg märke till märket också när du kör rakt fram.', driveGoal:cycleCrossingGoal.sv},
+        explanation:'B7 anger att du ska väja för cyklister som korsar körbanan på fortsättningen på cykelbanan. Lägg märke till märket också när du kör rakt fram.', driveGoal:cycleCrossingText.sv.goal},
       en:{prompt:'You are driving straight ahead. Sign B7 before the continuation of a cycle path requires drivers to give way at this cycle crossing. A cyclist is riding across there. What do you do?',
         choices:['I insist the cyclist walk the bike before I give way.', 'I give way only if I am turning.', 'I give way to the cyclist.'],
-        explanation:'B7 requires drivers to give way to cyclists crossing on the continuation of the cycle path. Look for the sign even when going straight ahead.', driveGoal:cycleCrossingGoal.en},
+        explanation:'B7 requires drivers to give way to cyclists crossing on the continuation of the cycle path. Look for the sign even when going straight ahead.', driveGoal:cycleCrossingText.en.goal},
     },
     prompt:'Ajat suoraan ja ennen pyörätien jatketta on merkki B7, väistämisvelvollisuus pyöräilijän tienylityspaikassa. Pyöräilijä on ylittämässä ajorataa jatkeella. Mitä teet?',
     choices:[

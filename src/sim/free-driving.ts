@@ -1,4 +1,5 @@
-import { freeDestinations, freeDriveId, freeLanes, freeLimitAt, freeRoad, freeStops, freeText, freeTurn } from '../content/free-driving'
+import { cycleCrossingId, cycleCrossingText } from '../content/cycle-crossing-practice'
+import { freeCycleCrossing, freeDestinations, freeDriveId, freeLanes, freeLimitAt, freeRoad, freeStops, freeText, freeTurn } from '../content/free-driving'
 import type { TrafficDensity } from './junction-flow'
 import freeVoice from '../content/free-driving-voice.json'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -50,6 +51,14 @@ export function startFreeDrive(destination:number,seed=85,version:21|22|23|24|25
     ...(version>=25 && {speedLimit:freeLanes[lane].street.limit}),...(version>=28 && {carPasses:[]}),...(version>=27 && density==='busy' && {districtTraffic:{seed,cars:[]}}),...(version>=26 && {stop:{stopped:false,demonstrated:false}})}
 }
 
+export function startCycleCrossingPractice(seed:number):FreeDriveState {
+  const state=startFreeDrive(0,seed,30)
+  const lane=freeLanes.findIndex(lane=>lane.from.id==='square' && lane.to.id==='north')
+  return {...state,scenarioId:cycleCrossingId,lane,z:freeCycleCrossing.z+21,speed:5,
+    cyclist:{...state.cyclist!,started:true,x:-14,speed:2},
+    turnObservation:{approach:lane,checks:[],demonstrated:false}}
+}
+
 function occupiedLane(car:Vehicle, previous:number) {
   let best = previous, error = Infinity
   const dx = Math.sin(car.heading), dz = -Math.cos(car.heading)
@@ -85,7 +94,7 @@ export function stepFreeDrive(prev:FreeDriveState,input:Input):FreeDriveState {
   if (speeding === HZ) events=[...events,{tick,rule:'speed',street:current.street.name,
     ...(prev.speedLimit!==undefined && {limit:speedLimit,speedKmh})}]
   if (wrongLane === HZ) report('lane')
-  let outcome:FreeDriveState['outcome'] = input.cabin === 'finish' ? 'finished' : 'driving'
+  let outcome:FreeDriveState['outcome'] = input.cabin === 'finish' && prev.scenarioId===freeDriveId ? 'finished' : 'driving'
   if ([-0.9,0.9].some(x => [-2.2,2.2].some(z => !onRoad(bodyPoint(car,x,z))))) { report('edge'); outcome='off-route' }
   const approach=freeLanes[prev.lane]
   const stop=prev.stop && checkFreeStop(prev.stop,prev,car,approach,lane!==prev.lane)
@@ -128,6 +137,11 @@ export function stepFreeDrive(prev:FreeDriveState,input:Input):FreeDriveState {
       events=[...events,{...event,rule:'walkerNearMiss',closePass:crossing.pass}]
     }
   }
+  if (prev.scenarioId===cycleCrossingId && outcome==='driving') {
+    if (car.x<0 || car.z>freeCycleCrossing.z+26) outcome='off-route'
+    else if (car.z<=freeCycleCrossing.z-8) outcome='finished'
+    else if (tick>=90*HZ) outcome='timeout'
+  }
   const turn = prev.turnSignals && assessTurnSignal(prev,prev.turnSignals,car,input.signal,prev.lane,lane,tick)
   if (turn?.fault) events=[...events,{tick,rule:'signal',street:current.street.name,signalFault:turn.fault}]
   const gaze=gazeTarget(input)
@@ -154,6 +168,7 @@ export function freeNavigation(state:FreeDriveState) {
 const finnishInstructions:Readonly<Record<string,string>> = freeVoice
 
 export function freeCue(state:FreeDriveState,language:LessonLanguage) {
+  if (state.scenarioId===cycleCrossingId) return cycleCrossingText[language].goal
   const copy = freeText[language], lane = freeLanes[state.lane]
   const street = copy.road+' · '+lane.street.name+' · '+(state.speedLimit ?? lane.street.limit)+' km/h'
   const instruction = freeNavigation(state)
