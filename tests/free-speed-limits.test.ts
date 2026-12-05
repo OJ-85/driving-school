@@ -6,10 +6,15 @@ import { prepareCollisions } from '../src/sim/collisions'
 import { freeCue, startFreeDrive, stepFreeDrive } from '../src/sim/free-driving'
 import { playRecording } from '../src/sim/headless'
 import { newRecording, reconstruct } from '../src/sim/replay'
-import { neutral } from '../src/sim/vehicle'
+import { neutral, type Input } from '../src/sim/vehicle'
 import { debugNetwork } from '../src/view/debug-network'
 
 beforeAll(prepareCollisions)
+
+function turnCheck(tick:number):Input['check'] {
+  if (tick===690) return 'mirror-right'
+  if (tick===695) return 'shoulder-right'
+}
 
 it('changes the limit at the right-side signs on both blocks in both directions',()=>{
   const marked=freeLanes.filter(lane=>lane.street.name==='Torikatu')
@@ -35,7 +40,7 @@ it('allows 35 km/h between signs and slowing for the 30 km/h approach',()=>{
   let car=startFreeDrive(0), highest=0
   for(let tick=1;tick<=2200 && car.x<78;tick++) {
     const target=car.speedLimit===40 && car.x<64 ? 36 : 28
-    const base={...neutral,gas:tick<150 || tick%100<18,steer:tick>=776 && tick<859 ? 1 : 0,signal:tick===700 ? 'right' as const : undefined}
+    const base={...neutral,check:turnCheck(tick),gas:tick<150 || tick%100<18,steer:tick>=776 && tick<859 ? 1 : 0,signal:tick===700 ? 'right' as const : undefined}
     const speed=car.speed*3.6
     car=stepFreeDrive(car,tick<945 ? base : {...base,gas:speed<target,brake:speed>target+0.3})
     if(car.speedLimit===40) highest=Math.max(highest,car.speed*3.6)
@@ -49,7 +54,7 @@ it('allows 35 km/h between signs and slowing for the 30 km/h approach',()=>{
 it('ties each speeding event to its posted limit and restores earlier maps and scoring',async()=>{
   const record=newRecording(85,freeDriveId)
   record.freeDestination='none'
-  for(let tick=1;tick<=1340;tick++) record.inputs.push({...neutral,gas:tick<150 || tick%100<18 || tick>=900 && tick<1110,
+  for(let tick=1;tick<=1340;tick++) record.inputs.push({...neutral,check:turnCheck(tick),gas:tick<150 || tick%100<18 || tick>=900 && tick<1110,
     steer:tick>=776 && tick<859 ? 1 : 0,signal:tick===700 ? 'right' : undefined})
   record.inputs.push({...neutral,cabin:'finish'})
   const frames=reconstruct(record), end=frames.at(-1)!

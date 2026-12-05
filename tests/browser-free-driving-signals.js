@@ -28,6 +28,8 @@ async root => {
       for (let t=1;t<=1340;t++) {
         key('ArrowUp',t<150 || t%100<18 || t>=900 && t<1110)
         key('KeyD',t>=776 && t<859)
+        if (t===690 || t===698) key('Digit3',t===690)
+        if (t===810 || t===816) key('KeyE',t===810)
         if (t===820 || t===821) key('KeyX',t===820)
         window.advanceTurnFrame()
         const limit=document.getElementById('speed-limit').textContent
@@ -49,6 +51,10 @@ async root => {
       return Number(await field('timeline').inputValue())
     }
     const tick=await seek(label)
+    const shoulder='Right blind spot check missed · Torikatu'
+    const observationTick=await seek(shoulder)
+    const missedMirror=await field('rule-events').getByRole('button',{name:/Right mirror check missed/}).count()
+    if (observationTick<=776 || observationTick>=810 || observationTick>=tick || missedMirror) throw Error('Turn observation mismatch '+JSON.stringify({observationTick,tick,missedMirror}))
     const stop='Stop line crossed without stopping · Torikatu'
     const stopTick=await seek(stop)
     const speedTicks=[]
@@ -61,10 +67,10 @@ async root => {
     await field('history-replay').waitFor()
     await click('history-replay')
     await field('timeline').waitFor()
-    if (await seek(label)!==tick || await seek(stop)!==stopTick) throw Error('Saved turn or STOP time changed')
+    if (await seek(label)!==tick || await seek(shoulder)!==observationTick || await seek(stop)!==stopTick) throw Error('Saved turn or STOP time changed')
     for (const [i,limit] of [40,30].entries()) {
       if (await seek('Speed limit exceeded · Torikatu · '+limit+' km/h')!==speedTicks[i]) throw Error('Saved speeding event changed')
     }
-    return {actualExit:'Torikatu',lateSignalTick:tick,displayed,speedTicks,stopTick,restored:true}
+    return {actualExit:'Torikatu',lateSignalTick:tick,observationTick,displayed,speedTicks,stopTick,restored:true}
   } finally { await ctx.close() }
 }

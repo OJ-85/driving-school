@@ -36,10 +36,12 @@ export function assessTurnSignal(previous:Indicators, tracker:TurnSignals, car:V
   const aligned=Math.abs(angle)>=alignedWithExit
   const lights=indicators(previous,request,car.steering,!bending || aligned)
   const since=lights.signal===previous.signal ? tracker.since : tick
+  let started:Turn['side'] | undefined, confirmed:Turn['side'] | undefined
   let turn=tracker.turn
   if (bending) {
     const side=angle<0 ? 'left' : 'right'
     if (turn?.side!==side) {
+      started=side
       turn={approachLane,side,fault:initialFault(lights.signal,side,tick-since)}
     } else if (turn.fault==='missing' && lights.signal!=='off') {
       turn={...turn,fault:lights.signal===side ? 'late' : 'wrong'}
@@ -55,10 +57,11 @@ export function assessTurnSignal(previous:Indicators, tracker:TurnSignals, car:V
     // Score only a confirmed exit onto a different street. A swerve or missed navigation cue is not a turn.
     if (current.from===approach.to && cross!==0 && car.speed>0) {
       const side=cross<0 ? 'left' : 'right'
+      confirmed=side
       fault=turn?.side===side ? turn.fault : 'missing'
       if (!fault) demonstrated=true
     }
     turn=undefined
   }
-  return {lights,tracker:{since,demonstrated,turn},fault}
+  return {lights,tracker:{since,demonstrated,turn},fault,approachLane,started,confirmed}
 }
