@@ -59,7 +59,7 @@ export function hasAdjustableTraffic(id: string) {
 }
 
 export function startSession(id: string, seed = defaultSeed(id)): Session {
-  if (id === freeDriveId) return startFreeDrive(1)
+  if (id === freeDriveId) return startFreeDrive(1,seed)
   const night = roadScenarios.nightById.get(id)
   if (night !== undefined) return startNight(night,seed)
   const exam = roadScenarios.examById.get(id)
@@ -143,7 +143,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22
   freeDestination?: FreeDestination
   authored?: AuthoredScenario
   assists?: AssistSettings
@@ -179,7 +179,7 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
   }
   if (roadScenarios.nightById.has(scenarioId)) return {version:11,scenarioId,seed:seed ?? nightRoad.seed,inputs:[]}
   if (roadScenarios.examById.has(scenarioId)) return {version:12,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
-  if (scenarioId === freeDriveId) return {version:21,scenarioId,seed:seed ?? defaultSeed(scenarioId),freeDestination:'library',inputs:[]}
+  if (scenarioId === freeDriveId) return {version:22,scenarioId,seed:seed ?? defaultSeed(scenarioId),freeDestination:'library',inputs:[]}
   const world = roadScenarios.steeredById.get(scenarioId)?.world
   const version = roadScenarios.crossingById.has(scenarioId) || scriptedJunctions.has(scenarioId) ? 9 : world === 'departure' ? 5 : world === 'cycle-turn' || world === 'left-turn' ? 7 : hasAdjustableTraffic(scenarioId) ? 10 : vehicleScenarios.has(scenarioId) ? 2 : 1
   return { version, scenarioId, seed: seed ?? defaultSeed(scenarioId), inputs: [] }
@@ -210,16 +210,16 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 21
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 22
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown}) {
   if (!supportedReplayVersion(record.version)) throw new Error('Tuntematon uusintaversio tai skenaario.')
-  if (record.version === 21 || record.scenarioId === freeDriveId || record.freeDestination !== undefined) {
+  if (record.version === 22 || record.version === 21 || record.scenarioId === freeDriveId || record.freeDestination !== undefined) {
     const destination = freeDestinations.findIndex(place => place === record.freeDestination)
-    if (record.version !== 21 || record.scenarioId !== freeDriveId || destination < 0 || record.authored !== undefined ||
+    if ((record.version !== 21 && record.version !== 22) || record.scenarioId !== freeDriveId || destination < 0 || record.authored !== undefined ||
       record.assists !== undefined || record.trafficDensity !== undefined || record.entryKmh !== undefined) throw Error('Virheellinen vapaan ajon tallenne.')
-    return startFreeDrive(destination)
+    return startFreeDrive(destination,record.seed,record.version === 22)
   }
   if (record.version >= 15 || record.authored !== undefined) {
     const draft = readAuthoredScenario(record.authored)

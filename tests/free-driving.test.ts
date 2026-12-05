@@ -1,4 +1,5 @@
-import { expect, it } from 'vitest'
+import { beforeAll, expect, it } from 'vitest'
+import { prepareCollisions } from '../src/sim/collisions'
 import { freeDestinations, freeDriveId, freeLanes, freeTurn } from '../src/content/free-driving'
 import { freeCue, freeNavigation, startFreeDrive, stepFreeDrive } from '../src/sim/free-driving'
 import freeVoice from '../src/content/free-driving-voice.json'
@@ -7,6 +8,8 @@ import { playRecording } from '../src/sim/headless'
 import { packReplay } from '../src/learning/history'
 import { neutral } from '../src/sim/vehicle'
 import { assess } from '../src/learning/assessment'
+
+beforeAll(prepareCollisions)
 
 it('preserves the selected destination through a packed headless replay and rejects mismatched headers',async () => {
   const record = newRecording(123456,freeDriveId)

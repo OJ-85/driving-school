@@ -1366,6 +1366,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     return pair
   })
   const other = car(0x407b9c)
+  const neighbourIndicator = lamps[0].clone()
+  other.add(neighbourIndicator)
   const leadBrakeLights = new T.Group()
   const redLens = new T.MeshBasicMaterial({color:0xff3020})
   for (const x of [-0.65, 0.65, 0]) {
@@ -1417,7 +1419,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (rain && !shower) shower = createRain(scene)
     shower?.update(rain,state,state.tick,view === 'driver')
     const time = rain ? 'rain' : state.world === 'night-road' ? (state.animal ? 'dusk' : 'night') : state.world === 'crossing' ? crossingEnvironment(state) : 'day'
-    leadBrakeLights.visible = state.world === 'overtaking' && !!state.hardBrake && state.lead.braking
+    leadBrakeLights.visible = state.world === 'free-drive' ? !!state.neighbour?.braking : state.world === 'overtaking' && !!state.hardBrake && state.lead.braking
+    neighbourIndicator.visible = state.world === 'free-drive' && !!state.neighbour?.signalling && Math.floor(state.tick/20)%2===0
     const longSight = state.world === 'railway' || state.world === 'motorway' || state.world === 'rural-tour' || state.world === 'overtaking' || state.world === 'signposted'
     camera.far = longSight ? 1200 : 350
     lightStreet(time === 'slush' ? 'day' : time === 'leaves' ? 'dusk' : time,state,state.world === 'night-road' ? state.highBeam : undefined, longSight, view === 'driver')
@@ -1652,6 +1655,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         freeGround = freeDrivingGround()
         scene.add(freeGround)
       }
+      if (state.neighbour) showCar(0,state.neighbour.x,state.neighbour.z,-state.neighbour.heading)
     } else if (state.world === 'signposted') {
       const road=signedRoadFor(state)
       if (!signedGrounds.has(road)) {

@@ -33,10 +33,12 @@ async root => {
     await field('startup').waitFor({state:'hidden'})
     await click('free-mode')
     await field('free-destination').selectOption('1')
+    await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await field('primary').focus()
     await page.keyboard.press('Enter')
     await step(3)
     await heard(1,'vasemmalle Torikadulle')
+    await step(150) // Let the car from the right clear the first junction.
     await page.keyboard.down('ArrowUp')
     await step(560)
     await page.keyboard.up('ArrowUp')
