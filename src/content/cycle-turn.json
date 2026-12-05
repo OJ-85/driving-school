@@ -91,6 +91,16 @@
       "area": "Muiden huomioiminen",
       "section": "24 §, 2 mom., 1 kohta"
     },
+    "nearMiss": {
+      "title": "Pyöräilijän sivuutus läheltä",
+      "tip": "Seuraa oikealta lähestyvää pyöräilijää ja jätä hänen ajolinjalleen tilaa kääntyessäsi.",
+      "severity": "vaaratilanne", "area": "Liikennetilanteiden ennakointi ja hallinta", "section": "Harjoituksen turvaväli pyöräilijään"
+    },
+    "scooterNearMiss": {
+      "title": "Sähköpotkulautailijan sivuutus läheltä",
+      "tip": "Tarkista sähköpotkulautailijan sijainti oikealla ja jätä hänen ajolinjalleen tilaa kääntyessäsi.",
+      "severity": "vaaratilanne", "area": "Liikennetilanteiden ennakointi ja hallinta", "section": "Harjoituksen turvaväli sähköpotkulautailijaan"
+    },
     "scooterYield": {
       "title": "Sähköpotkulautailija joutui jarruttamaan",
       "tip": "Anna pyörätietä suoraan jatkavan sähköpotkulautailijan ohittaa liittymä ennen kuin käännyt hänen ajolinjalleen.",

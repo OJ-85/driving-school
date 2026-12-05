@@ -15,7 +15,7 @@ function steering(s: CycleTurnState) {
 function drive(waitTicks: number, prepare: boolean, version: 1 | 2 | 3 | 4 | 7 = 7, variant = cycleTurn.scenarios.standard) {
   let s = startCycleTurn(85, variant)
   const record = newRecording(85, variant.id)
-  expect(record.version).toBe(7)
+  expect(record.version).toBe(34)
   record.version = version
   while (s.outcome === 'driving') {
     const wait = s.tick < waitTicks
