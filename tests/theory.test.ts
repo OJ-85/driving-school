@@ -22,6 +22,7 @@ import { ruralDrivingPictures } from '../src/content/theory-rural-driving-pictur
 import { manualPictures } from '../src/content/theory-manual-pictures'
 import { handlingPictures } from '../src/content/theory-handling-pictures'
 import { coursePictures } from '../src/content/theory-course-pictures'
+import { skidCoursePictures } from '../src/content/theory-skid-course-pictures'
 import { motorwayPictures } from '../src/content/theory-motorway-pictures'
 import { inspectionPictures } from '../src/content/theory-inspection-pictures'
 import { assignedChecks } from '../src/sim/technical-inspection'
@@ -216,6 +217,7 @@ describe('mixed theory practice',() => {
     ['manual transmission',manualPictures,23,2,true],
     ['handling lessons',handlingPictures,21,2,true],
     ['braking course',coursePictures,19,2,true],
+    ['skid course',skidCoursePictures,24,8,true],
   ] as const)('shows each %s picture, comparison and practice route in all three languages',(_topic,pictures,count,pairs,hasInstruments)=>{
     expect(pictures).toHaveLength(count)
     expect(pictures.filter(q=>q.comparison)).toHaveLength(pairs)
@@ -226,7 +228,9 @@ describe('mixed theory practice',() => {
         expect(language).toBe(locale)
         expect(theoryBank.find(q=>q.id===original.id)).toBe(original)
         expect(question.correct).toBe(original.correct)
-        expect(recommendedTheoryDrive(question,locale)).toMatchObject({id:original.scene.scenarioId,entryKmh:original.scene.entryKmh})
+        expect(recommendedTheoryDrive(question,locale)).toMatchObject({
+          id:original.scene.scenarioId,entryKmh:original.scene.entryKmh,assists:original.scene.assists,
+        })
         expect(theoryPictureUrl(question.id,locale)).toBeTruthy()
         if(locale!=='fi') expect(theoryPictureUrl(question.id,locale) !== theoryPictureUrl(question.id)).toBe(hasInstruments)
         if(question.comparison){

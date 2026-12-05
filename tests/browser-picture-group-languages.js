@@ -54,6 +54,30 @@ async root => {
         review:{id:'kuva-rantavayla-talvi-936',prompt:'Can the roadside sign already show',
           en:'The new limit begins at the sign.',sv:'Den nya gränsen börjar vid märket.',drive:'rantavayla-talvi'},
       },
+      'skid-comparisons':{
+        ids:[
+          ...[4,24,52,81,118].map(tick => 'kuva-course-driver-assists-on-'+tick),
+          ...[24,52,81].map(tick => 'kuva-course-driver-assists-no-abs-'+tick),
+          ...[24,52,81].map(tick => 'kuva-course-driver-assists-no-esc-'+tick),
+          ...[160,212,292].map(tick => 'kuva-course-avoidance-dry-'+tick),
+          ...[12,160,212,292].map(tick => 'kuva-course-avoidance-ice-'+tick),
+          ...[35,209,293,410].map(tick => 'kuva-course-corner-dry-'+tick),
+          ...[209,293].map(tick => 'kuva-course-corner-ice-'+tick),
+        ],
+        references:{
+          'kuva-course-driver-assists-no-abs-24':'kuva-course-driver-assists-on-24',
+          'kuva-course-driver-assists-no-abs-52':'kuva-course-driver-assists-on-52',
+          'kuva-course-driver-assists-no-esc-52':'kuva-course-driver-assists-on-52',
+          'kuva-course-driver-assists-no-esc-81':'kuva-course-driver-assists-on-81',
+          'kuva-course-avoidance-ice-160':'kuva-course-avoidance-dry-160',
+          'kuva-course-avoidance-ice-292':'kuva-course-avoidance-dry-292',
+          'kuva-course-corner-ice-209':'kuva-course-corner-dry-209',
+          'kuva-course-corner-ice-293':'kuva-course-corner-dry-293',
+        },
+        review:{id:'kuva-course-driver-assists-no-abs-52',prompt:'Do the pictures show a difference in the car’s heading',
+          en:'Compare the position of the house in the windscreen.',sv:'Jämför husets läge i vindrutan.',
+          drive:'course-driver-assists',assists:{abs:false,esc:true}},
+      },
       'braking-course':{
         ids:[
           ...[5,60,65].map(tick => 'kuva-course-braking-dry-'+tick),
@@ -230,6 +254,9 @@ async root => {
     await field('theory-reason').filter({hasText:review.en}).waitFor()
     await field('theory-drive').click()
     if (await field('exercise').inputValue() !== review.drive) throw Error('Incorrect recommended drive')
+    for (const [assist,enabled] of Object.entries(review.assists ?? {})) {
+      if (await field('assist-'+assist).isChecked() !== enabled) throw Error('Incorrect recommended '+assist+' setting')
+    }
     if (review.entryKmh !== undefined && await field('entry-speed').inputValue() !== String(review.entryKmh)) throw Error('Incorrect recommended entry speed')
     await language('sv')
     await field('open-theory').click()
