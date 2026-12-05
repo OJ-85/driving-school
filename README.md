@@ -6,6 +6,8 @@ Koivulassa kiertää toinen auto Torikadun ja Eteläkadun kautta. Se käyttää 
 
 Torikadun molempien korttelien keskiosuudella rajoitus on 40 km/h. Ennen risteystä se laskee 30 km/h:iin. Mittariston rajoitus vaihtuu auton keulan saavuttaessa merkin. Jos ajat ylinopeutta, palaute kertoo kadun, voimassa olleen rajoituksen ja ylityksen suuruuden.
 
+Torikadun kummassakin päässä on STOP-merkki. Pysäytä auto viivan kohdalle ja anna Koivukadun tai Puistokadun liikenteen kulkea ennen kääntymistä. Palaute kertoo erikseen, jos ylitit viivan pysähtymättä tai pakotit risteävän auton jarruttamaan. Myös kiertävä auto pysähtyy omalla STOP-viivallaan.
+
 Torikadulta pohjoiseen Keskuskadulla on suojatie. Jalankulkija lähtee ylittämään katua, kun lähestyt suojatietä jommastakummasta suunnasta. Anna hänen jatkaa esteettä. Palautteesta voit avata uusinnan, jos jalankulkija joutui pysähtymään, ajoit liian läheltä tai osuit häneen.
 
 Näytä suuntamerkki hyvissä ajoin valitsemaasi suuntaan myös silloin, kun poikkeat navigaattorin reitistä. Palaute kertoo kadun nimen ja erottaa puuttuvan, myöhäisen, vääränsuuntaisen ja kesken käännöksen sammutetun vilkun. Uusinnasta löydät kohdan, jossa auto siirtyi valitulle kadulle.

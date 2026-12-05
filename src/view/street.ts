@@ -1,4 +1,4 @@
-import { freeRoad, freeLimitSigns, freeCrossing, freeCrossingPaint } from '../content/free-driving'
+import { freeRoad, freeStops, freeLimitSigns, freeCrossing, freeCrossingPaint } from '../content/free-driving'
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import type { HeadPose } from '../sim/observation'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -1308,6 +1308,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let tourGround:ReturnType<typeof ruralTourGround> | undefined
   let freeGround:T.Group | undefined
   let freeSpeedSigns:T.Group | undefined
+  let freeStopSigns:T.Group | undefined
   let freeCrosswalk:T.Group | undefined
   const signedGrounds=new Map<ReturnType<typeof signedRoadFor>,T.Group>()
   let motorwayScene: ReturnType<typeof motorwayGround> | undefined
@@ -1677,6 +1678,17 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         freeGround.add(freeSpeedSigns)
       }
       if (freeSpeedSigns) freeSpeedSigns.visible=state.speedLimit!==undefined
+      if (state.stop && !freeStopSigns) {
+        freeStopSigns=new T.Group()
+        for (const [lane,control] of freeStops) {
+          const sign=junctionSign('B6',false,control.signX,lane.width,control.setback)
+          sign.position.set(lane.to.x,0,lane.to.z)
+          sign.rotation.y=-Math.atan2(lane.dx,-lane.dz)
+          freeStopSigns.add(sign)
+        }
+        freeGround.add(freeStopSigns)
+      }
+      if (freeStopSigns) freeStopSigns.visible=!!state.stop
       if (state.neighbour) showCar(0,state.neighbour.x,state.neighbour.z,-state.neighbour.heading)
     } else if (state.world === 'signposted') {
       const road=signedRoadFor(state)

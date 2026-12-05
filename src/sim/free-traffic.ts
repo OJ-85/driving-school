@@ -1,4 +1,4 @@
-import { freeRoad } from '../content/free-driving'
+import { freeRoad, freeStops } from '../content/free-driving'
 import { yieldsTo, type Lane } from '../content/road-network'
 import { HZ, type Pose, type Vehicle } from './vehicle'
 import { roadUserContact } from './collisions'
@@ -45,6 +45,8 @@ export interface NeighbourCar extends Pose {
   signalling:boolean
   braking:boolean
   forced:boolean
+  stopTicks?:number
+  brakingForStop?:boolean
 }
 export function startNeighbourCar(seed:number):NeighbourCar {
   const distance=18+(seed>>>0)%17
@@ -56,10 +58,22 @@ function remaining(at:Pose,lane:Lane) {
   return (lane.to.x-at.x)*lane.dx+(lane.to.z-at.z)*lane.dz
 }
 
-export function advanceNeighbourCar(prev:NeighbourCar,player:Vehicle,approach:Lane):NeighbourCar {
+function givesWay(lane:Lane,other:Lane,signed:boolean) {
+  if (signed && freeStops.has(other)) return false
+  return yieldsTo(lane,other,signed && freeStops.has(lane) ? 'B6' : 'equal')
+}
+
+export function advanceNeighbourCar(prev:NeighbourCar,player:Vehicle,approach:Lane,signed=false):NeighbourCar {
   const {section:{lane,turningLeft}}=routeAt(prev.distance)
   const junction=remaining(prev,lane), playerGap=remaining(player,approach)
-  let desired=cruise, forced=false
+  let forced=false
+  const stop=signed ? freeStops.get(lane) : undefined
+  let stopTicks=stop ? prev.stopTicks ?? 0 : 0
+  // Aim the front bumper slightly short of the painted line.
+  const haltDistance=stop ? stop.setback+2.2+0.25 : 7.4
+  const spaceToHalt=Math.max(0,junction-haltDistance)
+  const stopSpeed=stop && stopTicks<HZ/2 ? Math.min(cruise,Math.sqrt(2*braking*spaceToHalt),spaceToHalt*HZ) : cruise
+  let desired=stopSpeed
   const nearby=Math.hypot(prev.x-player.x,prev.z-player.z)<45
   if (nearby) {
     const dx=Math.sin(prev.heading), dz=-Math.cos(prev.heading)
@@ -74,12 +88,11 @@ export function advanceNeighbourCar(prev:NeighbourCar,player:Vehicle,approach:La
     const sameJunction=lane.to.id===approach.to.id && junction>0 && playerGap>=-6
     const oncoming=lane.dx*approach.dx+lane.dz*approach.dz < -0.9
     forced=prev.forced && sameJunction && playerGap<7.2
-    const owesPriority=sameJunction && (yieldsTo(lane,approach,'equal') || turningLeft && oncoming)
+    const owesPriority=sameJunction && (givesWay(lane,approach,signed) || turningLeft && oncoming)
     if (owesPriority && player.speed>0.4) {
       const enter=(playerGap-7.2)/player.speed, clear=(playerGap+7.2)/player.speed
       if (enter<(junction+7.2)/Math.max(prev.speed,2)+0.8 && clear>(junction-7.2)/cruise-0.8) {
-        const space=Math.max(0,junction-7.4)
-        desired=Math.min(desired,Math.sqrt(2*braking*space),space*HZ)
+        desired=Math.min(desired,Math.sqrt(2*braking*spaceToHalt),spaceToHalt*HZ)
       }
     }
     // Even a car with priority tries to avoid a driver occupying its path.
@@ -89,12 +102,13 @@ export function advanceNeighbourCar(prev:NeighbourCar,player:Vehicle,approach:La
       const other={x:player.x+Math.sin(player.heading)*player.speed*t,z:player.z-Math.cos(player.heading)*player.speed*t,heading:player.heading}
       if (!roadUserContact(other,ahead.x,ahead.z,'car',1,ahead.heading)) continue
       desired=0
-      forced ||= sameJunction && playerGap<7.2 && yieldsTo(approach,lane,'equal')
+      forced ||= sameJunction && playerGap<7.2 && givesWay(approach,lane,signed)
       break
     }
   }
   const speed=Math.max(prev.speed-braking/HZ,Math.min(desired,prev.speed+2/HZ))
+  if (stop && speed===0 && junction>=stop.setback+2.2 && spaceToHalt<=1.75) stopTicks=Math.min(HZ/2,stopTicks+1)
   const distance=(prev.distance+speed/HZ)%circuitLength
   const {x,z,heading,signalling}=routeAt(distance)
-  return {distance,x,z,heading,signalling,speed,braking:desired<cruise-0.05,forced}
+  return {distance,x,z,heading,signalling,speed,braking:desired<cruise-0.05,forced,...(stop && {stopTicks,brakingForStop:stopSpeed<cruise-0.05 && desired===stopSpeed})}
 }

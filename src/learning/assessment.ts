@@ -110,6 +110,10 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'free-drive': return s.events.map(e => {
       const suffix = ' · '+e.street
       if (e.rule === 'yield') return {...rated(e.tick,reviewedJunction('yield','equal',undefined,language),suffix),practiceId:junctions.right.id}
+      if (e.rule === 'stop' || e.rule === 'stopYield') {
+        const rule=reviewedJunction(e.rule==='stop' ? 'stop' : 'yield','B6',undefined,language)
+        return {...rated(e.tick,rule,suffix),practiceId:junctions.stop.id}
+      }
       if (e.rule === 'speed' && e.limit!==undefined && e.speedKmh!==undefined) {
         const rule=ruralRule('signposted','speed',signposted.rules.speed,language)
         const excess=e.speedKmh-e.limit
@@ -280,6 +284,7 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
   if (s.outcome !== 'finished') return {}
   if (s.world === 'free-drive') return {
     ...(s.distance >= 90 && {[handling]:freeText[language].strength}),
+    ...(s.stop?.demonstrated && {[anticipation]:language==='fi' ? junctions.stop.goals[anticipation] : junctionFeedback[language].stopStrength}),
     ...(s.turnSignals?.demonstrated && {[others]:freeSignalText[language].strength}),
     ...(s.walker?.yielded && {[others]:language==='fi' ? crossings.scenarios.walking.goals[others] :
       residentialStrengths[language][crossings.scenarios.walking.id]?.[others]}),

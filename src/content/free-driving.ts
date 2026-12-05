@@ -24,6 +24,10 @@ const streets = importRoadNetwork({
 const crossings = [...streets.nodes.values()].map(({x,z}) => ({x,z,width:10,length:10,heading:0}))
 export const freeRoad = {...streets,crossings,surfaces:[...streets.surfaces,...crossings],signs:[{x:6.5,z:55,limit:30}]}
 export const freeLanes = [...freeRoad.outgoing.values()].flatMap(outgoing => [...outgoing.values()])
+export const freeStops = new Map(freeLanes.filter(lane=>lane.street.name==='Torikatu' && lane.to.id!=='square').map(lane=>[
+  lane,{setback:8,signX:lane.street.width/2+0.65},
+] as const))
+
 // Distances run from the junction centre along each directed lane.
 const torikatuSigns = freeLanes.map(lane => {
   if (lane.street.name !== 'Torikatu') return []

@@ -49,9 +49,11 @@ async root => {
       return Number(await field('timeline').inputValue())
     }
     const tick=await seek(label)
+    const stop='Stop line crossed without stopping · Torikatu'
+    const stopTick=await seek(stop)
     const speedTicks=[]
     for (const limit of [40,30]) speedTicks.push(await seek('Speed limit exceeded · Torikatu · '+limit+' km/h'))
-    if (!(tick<speedTicks[0] && speedTicks[0]<speedTicks[1])) throw Error('Speed report lost a limit change')
+    if (!(tick<speedTicks[0] && speedTicks[0]<stopTick && stopTick<speedTicks[1])) throw Error('Event order approaching STOP changed')
     if (tick<=820 || tick>=990) throw Error('Replay did not seek to the confirmed turn')
     await page.reload()
     await field('startup').waitFor({state:'hidden'})
@@ -59,10 +61,10 @@ async root => {
     await field('history-replay').waitFor()
     await click('history-replay')
     await field('timeline').waitFor()
-    if (await seek(label)!==tick) throw Error('Saved turn time changed')
+    if (await seek(label)!==tick || await seek(stop)!==stopTick) throw Error('Saved turn or STOP time changed')
     for (const [i,limit] of [40,30].entries()) {
       if (await seek('Speed limit exceeded · Torikatu · '+limit+' km/h')!==speedTicks[i]) throw Error('Saved speeding event changed')
     }
-    return {actualExit:'Torikatu',lateSignalTick:tick,displayed,speedTicks,restored:true}
+    return {actualExit:'Torikatu',lateSignalTick:tick,displayed,speedTicks,stopTick,restored:true}
   } finally { await ctx.close() }
 }
