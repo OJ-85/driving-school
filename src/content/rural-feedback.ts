@@ -160,6 +160,8 @@ type RuleText = {title:string, tip:string}
 const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleText>>>> = {
   sv: {
     'rural-tour': {
+      roughSpeed: {title:'Farten var för hög vid skadan i vägen', tip:'Håll ögonen på vägytan och sakta ner före det mjuka partiet. Lämna utrymme åt mitten och kanten när du väljer en fastare färdlinje.'},
+      speedCycle: {title:'Du bromsade och accelererade tillbaka till samma fart', tip:'På en fri raksträcka kan du hålla jämn fart med små gasjusteringar. Jämför hastighetsmätaren före inbromsningen och efter accelerationen.'},
       limit: {title:'Du överskred hastighetsgränsen', tip:'Läs den nya gränsen i god tid och sakta ner före märket.'},
       lane: {title:'Du kom över i det mötande körfältet', tip:'Följ kurvan i ditt eget körfält.'},
       edge: {title:'Bilen körde av vägen', tip:'Anpassa farten till kurvan och håll bilen på körbanan.'},
@@ -175,6 +177,10 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
       speed: {title:'Du överskred hastighetsgränsen', tip:'Lätta på gasen och håll den gällande hastighetsbegränsningen.'},
     },
     'overtaking': {
+      phone: {title:'Du använde telefonen i handen under körningen', tip:'Låt meddelandet vänta tills du har parkerat på ett säkert ställe.'},
+      passenger: {title:'Du läste passagerarens inbjudan under körningen', tip:'Be passageraren visa inbjudan under en paus och följ trafiken.'},
+      restSignal: {title:'Blinkers saknades när du svängde in på rastplatsen', tip:'Blinka höger innan du kör åt sidan.'},
+      fatigue: {title:'Du fortsatte köra trött förbi rastplatsen', tip:'Känn igen upprepade gäspningar och tunga ögonlock. Parkera på ett säkert ställe och vila.'},
       following: {title:'Avståndet till bilen framför blev för kort', tip:'Anpassa hastigheten till bilen framför och lämna utrymme för att bromsa.'},
       solid: {title:'Du korsade spärrlinjen', tip:'Stanna till höger om spärrlinjen och vänta på en lämplig omkörningssträcka.'},
       outCheck: {title:'Du missade en kontroll före omkörningen', tip:'Kontrollera vänster sidospegel och döda vinkeln till vänster innan du kör ut.'},
@@ -188,6 +194,7 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
       speed: {title:'Du överskred hastighetsgränsen', tip:'Håll landsvägens hastighetsbegränsning även under omkörningen.'},
     },
     'signposted': {
+      closed: {title:'Du körde in i omvägens avspärrning', tip:'Kontrollera pilen på den gula Koskela-skylten före korsningen. Det är förbjudet att köra in på den avstängda delen av Järvitie.'},
       direction: {title:'Du valde en annan väg', tip:'Jämför ditt mål med ortnamnen och pilarna på orienteringstavlan.'},
       edge: {title:'Bilen lämnade körbanan', tip:'Sakta in före svängen och håll bilen på körbanan.'},
       lane: {title:'Du körde in i det mötande körfältet', tip:'Avsluta svängen i körfältet för din färdriktning.'},
@@ -210,6 +217,8 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
   },
   en: {
     'rural-tour': {
+      roughSpeed: {title:'Too fast over the damaged surface', tip:'Watch the road surface and slow down before the soft patch. Leave room towards the centre and edge when you choose a firmer line.'},
+      speedCycle: {title:'You braked and then sped back up to the same speed', tip:'On a clear straight, hold an even speed with small throttle changes. Compare the speedometer before braking and after accelerating again.'},
       limit: {title:'You exceeded the speed limit', tip:'Read the new limit early and slow down before the sign.'},
       lane: {title:'You moved into the opposing lane', tip:'Follow the bend within your lane.'},
       edge: {title:'The car left the road', tip:'Adjust your speed for the bend and keep the car on the road.'},
@@ -225,6 +234,10 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
       speed: {title:'Speed limit exceeded', tip:'Ease off the accelerator and stay within the posted limit.'},
     },
     'overtaking': {
+      phone: {title:'You used a hand-held phone while driving', tip:'Leave the message until you have parked somewhere safe.'},
+      passenger: {title:'You read the passenger’s invitation while driving', tip:'Ask the passenger to show it during a break and keep watching the traffic.'},
+      restSignal: {title:'No signal when pulling into the rest area', tip:'Signal right before moving over to the side.'},
+      fatigue: {title:'You drove on past the rest area while tired', tip:'Recognise repeated yawning and heavy eyelids. Park somewhere safe and rest.'},
       following: {title:'Following distance too short', tip:'Match your speed to the vehicle ahead and leave room to brake.'},
       solid: {title:'You crossed the solid line', tip:'Stay to the right of the solid line and wait for a suitable place to overtake.'},
       outCheck: {title:'Check missed before overtaking', tip:'Check your left mirror and left blind spot before pulling out.'},
@@ -238,6 +251,7 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
       speed: {title:'Speed limit exceeded', tip:'Stay within the rural road speed limit throughout the overtake.'},
     },
     'signposted': {
+      closed: {title:'You drove into the detour barrier', tip:'Check the arrow on the yellow Koskela sign before the junction. You must not drive onto the closed section of Järvitie.'},
       direction: {title:'You took a different route', tip:'Match your destination to the place names and arrows on the direction sign.'},
       edge: {title:'The car left the carriageway', tip:'Slow down before the turn and keep the car on the road.'},
       lane: {title:'You entered the oncoming lane', tip:'Finish the turn in the lane for your direction of travel.'},

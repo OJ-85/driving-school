@@ -705,7 +705,9 @@ function show(next: Mode, preloadPhysics = true) {
     const text = guidedTaskText(task, language)
     for (const id of ['stage','title','description','primary']) el(id).lang = language
     el('title').textContent = text.title
-    el('description').textContent = text.brief
+    // Say so up front when the drive itself will run in Finnish.
+    const finnishDrive = !translatedPractice && !planPractice && visible.world !== 'street'
+    el('description').textContent = text.brief + (finnishDrive ? ' ' + pickerText[language].finnishOnly : '')
     el('stage').textContent = topicLabel(task.kind, language)
     primary.textContent = milestones.start
   }
