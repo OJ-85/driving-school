@@ -36,7 +36,7 @@ import roundabout from './roundabout.json'
 import narrowStreet from './narrow-street.json'
 import school from './school-zone.json'
 import { examFile, readExamScenarios } from './exam-scenarios'
-import { indexScenarios, nonnegative, requireField, text, type RoadScenario, type ScenarioFile } from './scenario-file'
+import { indexScenarios, nonnegative, requireField, type RoadScenario, type ScenarioFile } from './scenario-file'
 export type { FileVariant } from './scenario-file'
 
 export { junctionFile, crossingFile, school as schoolFile }

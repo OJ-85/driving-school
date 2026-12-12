@@ -38,11 +38,12 @@ function validReport(row: DriveReport) {
 
 export function validSavedAssessment(a: DriveReport['assessment'], ticks: number) {
   if (!a || !Array.isArray(a.events) || !a.events.every(event => validEvent(event,ticks)) ||
-      !Array.isArray(a.scores) || a.scores.length !== areas.length || !optionalText(a.suggestion)) return false
+      !Array.isArray(a.scores) || a.scores.length < 1 || a.scores.length > areas.length || !optionalText(a.suggestion)) return false
   const validScore = (score: typeof a.scores[number]) => score && areas.includes(score.area) &&
     (score.grade === null || integer(score.grade,1,5)) && optionalText(score.strength) &&
     optionalText(score.practiceId) && (score.worst === undefined || validEvent(score.worst,ticks))
-  return a.scores.every(validScore) && new Set(a.scores.map(score => score.area)).size === areas.length &&
+  // Drives saved before an assessment area existed lack its row; readers fill it in with withAllAreas.
+  return a.scores.every(validScore) && new Set(a.scores.map(score => score.area)).size === a.scores.length &&
     (a.weakest === undefined || validScore(a.weakest))
 }
 

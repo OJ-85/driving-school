@@ -341,3 +341,21 @@ export function exampleConflict() {
   }
   return record
 }
+
+function sameInput(a: Input, b: Input) {
+  const keys = Object.keys(a) as (keyof Input)[]
+  if (keys.length !== Object.keys(b).length) return false
+  return keys.every(key => {
+    const x = a[key], y = b[key]
+    return x === y || (typeof x === 'object' && typeof y === 'object' && JSON.stringify(x) === JSON.stringify(y))
+  })
+}
+
+/**
+ * Record one tick. A repeated input reuses the previous tick's object, so a long drive keeps one
+ * pointer per tick instead of a new input object (most ticks repeat the one before).
+ */
+export function recordInput(inputs: Input[], input: Input) {
+  const last = inputs[inputs.length - 1]
+  inputs.push(last && sameInput(last, input) ? last : input)
+}

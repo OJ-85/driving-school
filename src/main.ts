@@ -33,7 +33,7 @@ import { nightLesson } from './view/exercises'
 import { schoolZone } from './sim/school-zone'
 import { screenedCrossingText } from './content/screened-crossing-text'
 import { schoolZoneText } from './content/school-zone-text'
-import { advanceSession, authoredRecording, exampleConflict, hasAdjustableTraffic, needsCollisionEngine, newRecording, retryBeforeEvent, startRecording, startSession, type Recording, type Session } from './sim/replay'
+import { advanceSession, authoredRecording, exampleConflict, hasAdjustableTraffic, needsCollisionEngine, newRecording, recordInput, retryBeforeEvent, startRecording, startSession, type Recording, type Session } from './sim/replay'
 import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { riskReview } from './content/risk-feedback'
 import { riskCueText } from './content/risk-cue-text'
@@ -1662,7 +1662,7 @@ function drawFrame(time: number) {
           consumed = { ...manual, ...ruralAutopilot(state) }
         }
       }
-      recording.inputs.push(consumed)
+      recordInput(recording.inputs, consumed)
       const wasManual = 'gear' in state
       state = advanceSession(state, consumed, recording.version)
       developerView?.capture(state)

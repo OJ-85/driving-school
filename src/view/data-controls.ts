@@ -3,6 +3,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import type { TheoryExam, theoryExamRecord } from '../learning/theory-exam'
 import { theoryExamKey } from '../learning/theory-exam-key'
 import { currentDataReset, dataResetKey, practiceStatisticsKey, preferenceKeys } from '../controls/storage-keys'
+import { exportVersion, migrateExport, NewerExportError } from '../learning/save-format'
 import { clearProgress, exportProgress, importProgress } from '../learning/progress'
 
 function exportPreferences() {
@@ -18,7 +19,7 @@ function exportPreferences() {
 
 const receiptOutcomes = ['erased','partial','draftPartial','bothPartial','imported'] as const
 type ReceiptOutcome = typeof receiptOutcomes[number]
-type Notice = 'exported' | 'exportFailed' | 'eraseFailed' | 'importFailed' | 'importPartial' | 'importCancelled' | ReceiptOutcome
+type Notice = 'exported' | 'exportFailed' | 'eraseFailed' | 'importFailed' | 'importNewer' | 'importPartial' | 'importCancelled' | ReceiptOutcome
 
 export function setupDataControls(language: () => LessonLanguage, exportExam: () => Promise<ReturnType<typeof theoryExamRecord> | undefined>,
   restoreExam: (attempt?: TheoryExam) => Promise<void>) {
@@ -99,7 +100,7 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
   download.addEventListener('click', async () => {
     busy(true)
     try {
-      const file = { format: 'ajovuoro', version: 1, exportedAt: new Date().toISOString(),
+      const file = { format: 'ajovuoro', version: exportVersion, exportedAt: new Date().toISOString(),
         preferences: exportPreferences(), privacy: {practiceStatistics: localStorage.getItem(practiceStatisticsKey) === 'true'},
         theoryExam: await exportExam(), progress: await exportProgress() }
       const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type:'application/json' }))
@@ -121,8 +122,7 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
     busy(true)
     let progressRestored = false
     try {
-      const file = JSON.parse(await chosen.text())
-      if (file?.format !== 'ajovuoro' || file.version !== 1) throw new Error('Tuntematon tiedostomuoto.')
+      const file = migrateExport(JSON.parse(await chosen.text())) as any
       let attempt: TheoryExam | undefined
       if (file.theoryExam !== undefined) {
         const { readTheoryExam, theoryExamRecord } = await import('../learning/theory-exam')
@@ -149,7 +149,7 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
       saveReceipt(language(),'imported')
       reloading = true
       location.reload()
-    } catch { show(progressRestored ? 'importPartial' : 'importFailed') }
+    } catch (error) { show(progressRestored ? 'importPartial' : error instanceof NewerExportError ? 'importNewer' : 'importFailed') }
     finally { if (!reloading) busy(false) }
   })
 
