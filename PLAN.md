@@ -576,7 +576,9 @@ Työpöytäselainten ajot 3.12.2026 (16.4). Jokaisessa alla olevassa versiossa s
 | Edge | 158.0.4370.45 | 157.0.4341.60 |
 | Firefox | 161.0.1 ja 160.0.1 | |
 
-Chromen version 157 Windows-testiselain ei käynnistynyt tällä koneella. macOS:n Safarin kaksi uusinta versiota odottavat todennusta.
+Chromen version 157 Windows-testiselain ei käynnistynyt tällä koneella.
+
+Safari 27.2 läpäisi suojatie-, uusinta- ja kartiokokeet Apple Silicon -koneilla macOS 15:ssä ja 26:ssa 12.12.2026. Ajo onnistui myös uudessa välilehdessä esikatselupalvelimen sulkemisen jälkeen. Suojatien tapahtuma löytyi tallennetusta uusinnasta alkuperäisellä askeleella 202 kummassakin käyttöjärjestelmässä. Intel-virtuaalikoneen WebGL 2 -konteksti menetettiin jo erillisellä tyhjällä piirtoalueella kaikilla kolmella virrankäyttöasetuksella. Teoriakokeen vastaus säilyi samalla koneella kysymystä vaihdettaessa. Safarin edellisen pääversion 26 ajotesti on vielä avoin. [macOS-ajojen tulokset](https://github.com/OJ-85/driving-school/actions/runs/48965709293).
 
 **Neljän kohdeselaimen julkaisukäännös (16.4).** WebDriver-testi ajaa saman suojatieharjoituksen valitussa selaimessa (Chrome, Edge, Firefox tai macOS:n Safari). Selain avaa 3D-näkymän ja peilit, käyttää kaasua ja näyttää palautteen pysähtyneen auton ohittamisesta. Testi hakee saman tapahtuman uusinnasta myös sivun uudelleenlatauksen jälkeen. Virhetilanteen kuvakaappaus tallentuu test-results-hakemistoon.
 
