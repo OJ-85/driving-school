@@ -44,3 +44,18 @@ describe('keyboard steering', () => {
     expect(stickSteer(1, 25)).toBeLessThan(0.15)
   })
 })
+
+describe('analog input', () => {
+  it('reaches 90 % of a stick or pedal input far sooner than keyboard smoothing', () => {
+    const ticksTo90 = (analog: boolean) => {
+      let car: Vehicle = { x: 0, z: 0, heading: 0, speed: 5, gear: 'D', steering: 0, pedal: 0, brake: 0 }
+      for (let tick = 1; tick < 120; tick++) {
+        car = moveVehicle(car, { gas: 1, brake: false, look: 0, steer: 1, ...(analog && { analog: true as const }) }, 7.2, 30)
+        if (car.steering >= 0.9 * 0.52 && car.pedal >= 0.9) return tick
+      }
+      return Infinity
+    }
+    expect(ticksTo90(false)).toBeGreaterThan(30)
+    expect(ticksTo90(true)).toBeLessThanOrEqual(6)
+  })
+})

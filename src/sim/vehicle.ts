@@ -30,6 +30,8 @@ export interface Input extends FogLights {
   check?: Check
   head?: HeadPose
   steer?: number
+  /** Set when steering and pedals come from a stick, wheel or trigger, which need no keyboard smoothing. */
+  analog?: true
   selectGear?: Gear
   signal?: Signal
 }
@@ -85,7 +87,7 @@ export function moveVehicle(previous: Vehicle, input: Input, brakeDeceleration =
   let gear = previous.gear
   const canShift = input.brake && previous.speed === 0
   if (input.selectGear && (canShift || (input.selectGear === 'N' && gear !== 'P'))) gear = input.selectGear
-  const steering = previous.steering + ((input.steer ?? 0) * 0.52 - previous.steering) * 0.065
+  const steering = previous.steering + ((input.steer ?? 0) * 0.52 - previous.steering) * (input.analog ? 0.35 : 0.065)
   const thrust = gear === 'D' ? 2.6 : gear === 'R' ? -1.6 : 0
   // A slipping clutch transmits a fraction of first gear's idle and accelerator torque.
   const transmitted = manual ? manual.coupling * (0.28 + 0.72 * pedal) : pedal
@@ -139,9 +141,11 @@ export function overlapsRoadUser(pose: Pose, x: number, z: number, halfWidth: nu
     Math.abs(-dx * s + dz * c) < 2.2 + halfWidth * as + halfLength * ac
 }
 
+// Keyboard pedals are on/off, so they ease in. Analog pedals already carry the driver's
+// own movement and only get a short lag that hides frame-to-frame jitter.
 export function pedals(previous: { pedal: number, brake: number }, input: Input) {
   return {
-    pedal: previous.pedal + ((input.brake ? 0 : Number(input.gas)) - previous.pedal) * 0.065,
-    brake: previous.brake + (Number(input.brake) - previous.brake) * 0.18,
+    pedal: previous.pedal + ((input.brake ? 0 : Number(input.gas)) - previous.pedal) * (input.analog ? 0.35 : 0.065),
+    brake: previous.brake + (Number(input.brake) - previous.brake) * (input.analog ? 0.5 : 0.18),
   }
 }

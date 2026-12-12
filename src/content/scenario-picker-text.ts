@@ -4,7 +4,8 @@ export const pickerText = {
   fi: {
     environment:'Ympäristö',conditions:'Olosuhteet',summerDry:'Kesä · kuiva tie',oncoming:'Vastaantuleva liikenne',cyclist:'Pyöräilijä',scooter:'Sähköpotkulautailija',
     pack: 'Harjoitusvalikoima', all: 'Kaikki harjoitukset', filters: 'Suodata harjoituksia',
-    mode:'Harjoittelutapa', solo:'Skenaariot', guided:'Opetuspolku',
+    mode:'Harjoittelutapa', solo:'Skenaariot', guided:'Opetuspolku', tools:'Teoria ja työkalut',
+    touch:'Ajaminen vaatii näppäimistön, peliohjaimen tai rattiohjaimen. Kosketusnäytöllä voit harjoitella teoriaa, liikennemerkkejä ja riskiklippejä Skenaariot-näkymän Teoria ja työkalut -valikosta.',
     next:'Seuraava harjoitus', paused:'Harjoitus tauolla',
     resumeHelp:'Jatka samasta kohdasta, kun olet valmis.',
     topic: 'Aihe', area: 'Arvioitava osa-alue', choose: 'Valitse harjoitus',
@@ -15,7 +16,8 @@ export const pickerText = {
   sv: {
     environment:'Miljö',conditions:'Förhållanden',summerDry:'Sommar · torr väg',oncoming:'Mötande trafik',cyclist:'Cyklist',scooter:'Elsparkcyklist',
     pack: 'Övningspaket', all: 'Alla övningar', filters: 'Filtrera övningar',
-    mode:'Övningsform', solo:'Scenarier', guided:'Lektionsplan',
+    mode:'Övningsform', solo:'Scenarier', guided:'Lektionsplan', tools:'Teori och verktyg',
+    touch:'Körning kräver tangentbord, handkontroll eller ratt. På pekskärm kan du öva teori, vägmärken och riskklipp via menyn Teori och verktyg under Scenarier.',
     next:'Nästa övning', paused:'Övningen är pausad',
     resumeHelp:'Fortsätt där du slutade när du är redo.',
     topic: 'Ämne', area: 'Delområde som bedöms', choose: 'Välj övning',
@@ -26,7 +28,8 @@ export const pickerText = {
   en: {
     environment:'Environment',conditions:'Conditions',summerDry:'Summer · dry road',oncoming:'Oncoming traffic',cyclist:'Cyclist',scooter:'E-scooter rider',
     pack: 'Exercise collection', all: 'All exercises', filters: 'Filter exercises',
-    mode:'Practice mode', solo:'Scenarios', guided:'Learning path',
+    mode:'Practice mode', solo:'Scenarios', guided:'Learning path', tools:'Theory and tools',
+    touch:'Driving needs a keyboard, gamepad or steering wheel. On a touch screen you can practise theory, road signs and hazard clips from the Theory and tools menu under Scenarios.',
     next:'Next exercise', paused:'Practice drive paused',
     resumeHelp:'Resume from the same point when you are ready.',
     topic: 'Topic', area: 'Assessment area', choose: 'Choose an exercise',

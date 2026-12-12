@@ -68,6 +68,7 @@ import { createIssueReporter, labelIssueButton } from './view/issue-report'
 import { issueReportText } from './content/issue-report-text'
 import { createLessonPath, type Mode } from './view/lesson-path'
 import { createScenarioPicker } from './view/scenario-picker'
+import { passedDrive } from './learning/lessons'
 import { driveReport, type DriveReport } from './learning/history'
 import { createDriveHistory } from './view/drive-history'
 import { createExamHistory } from './view/exam-history'
@@ -279,6 +280,10 @@ function updateMenuLanguage() {
   el('learning-mode').setAttribute('aria-label', catalogCopy.mode)
   el('solo-mode').textContent = catalogCopy.solo
   el('guided-mode').textContent = catalogCopy.guided
+  el('tools-summary').lang = language
+  el('tools-summary').textContent = catalogCopy.tools
+  el('touch-notice').lang = language
+  el('touch-notice').textContent = catalogCopy.touch
   picker.setLanguage(language)
   el('open-daily').lang = language
   el('open-daily').textContent = driveHistoryText[language].daily
@@ -457,6 +462,7 @@ function show(next: Mode, preloadPhysics = true) {
   if (next === 'drive' && media.value.volume && (media.value.driving || media.value.navigation || media.value.indicators || (!exam && media.value.instructor))) sound.activate()
   mode = next
   if (next !== 'paused') askingExaminer = false
+  el('drive-panel').dataset.mode = next
   // Starting a drive moves focus into the 3D view; pausing or finishing moves it to the new heading so it is announced.
   // Callers that focus something more specific afterwards still win.
   queueMicrotask(() => {
@@ -555,7 +561,8 @@ function show(next: Mode, preloadPhysics = true) {
   labelIssueButton(path.preferredLanguage(), report)
   const reflecting = next === 'self-assessment'
   el('self-assessment').hidden = !reflecting
-  primary.hidden = reflecting
+  primary.hidden = reflecting || touchBlocked()
+  el('touch-notice').hidden = !touchBlocked()
   el('controls').hidden = report || reflecting
   el('feedback').hidden = !report
   el('replay-tools').hidden = next !== 'replay'
@@ -658,7 +665,7 @@ function show(next: Mode, preloadPhysics = true) {
     primary.lang = language
     primary.textContent = next === 'ready' ? milestones.startDaily : progressCopy[language].retry
   }
-  picker.showNext(next === 'result' && !freeDriving && !editorPreview && !exam && !path.taskId)
+  picker.showNext(next === 'result' && !freeDriving && !editorPreview && !exam && !path.taskId && !daily, next === 'result' && passedDrive(state))
   el('traffic-options').hidden = !!editorPreview || !!exam || !!path.taskId || !hasAdjustableTraffic(exercise.value)
   el('assist-options').hidden = next !== 'ready' || visible.world !== 'course' || !visible.assists
   el('braking-options').hidden = !!exam || !!path.taskId || visible.world !== 'course' || !visible.braking
@@ -762,6 +769,20 @@ function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
   }
 }
 
+// Automated browser scripts expect the tool buttons to be visible without opening the menu.
+if (navigator.webdriver) (el('tools-menu') as HTMLDetailsElement).open = true
+// The game can't be driven by touch. On a touch-only device the drive button gives way to a
+// notice until a key press or a controller shows that the device can drive after all.
+const touchOnly = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches
+let drivingDeviceSeen = false
+const touchBlocked = () => touchOnly && !drivingDeviceSeen && mode === 'ready'
+function drivingDeviceFound() {
+  if (drivingDeviceSeen) return
+  drivingDeviceSeen = true
+  primary.hidden = el('self-assessment').hidden === false
+  el('touch-notice').hidden = true
+}
+window.addEventListener('keydown', drivingDeviceFound, { capture: true, once: true })
 const fixedSeeds = navigator.webdriver || new URLSearchParams(location.search).get('seed') === 'fixed'
 function selectedRecording() {
   if (freeDriving) return {...newRecording(undefined,freeDriveId,freeDensity.value==='busy' ? 'busy' : undefined),freeDestination:freeDestinations[freeDestination.selectedIndex]}
@@ -1397,6 +1418,7 @@ function instruments(frame: Session) {
 }
 function frame(time: number) {
   const pad = pollGamepad(path.preferredLanguage())
+  if (pad.connected && !drivingDeviceSeen) drivingDeviceFound()
   padBrake = pad.brake
   if (pad.disconnected && mode === 'drive') show('paused')
   else if (pad.actions.length && !document.hidden && !document.querySelector('dialog[open]')) {
@@ -1428,6 +1450,8 @@ function frame(time: number) {
         keySteer = keyboardSteering ? keyboardSteer(keySteer, steerKey, state.speed) : 0
         consumed = { ...consumed, steer: keyboardSteering ? keySteer : pad.wheel ? pad.steer : stickSteer(pad.steer, state.speed) }
       }
+      // A connected pad or wheel with no driving keys held drives the car directly, without keyboard smoothing.
+      if (pad.connected && !keyboardSteering && !keys.has('gas') && !keys.has('brake')) consumed = { ...consumed, analog: true }
       if (pendingRatio !== undefined) consumed = { ...consumed, manualGear:pendingRatio }
       pendingRatio = undefined
       const clutch = pendingClutch ?? (keys.has('clutchLift') ? 'lift' : undefined)

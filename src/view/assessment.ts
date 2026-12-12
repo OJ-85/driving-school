@@ -7,7 +7,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 const el = (id: string) => document.getElementById(id)!
 
 
-export function showAssessment(report: ReturnType<typeof assess>, replay: boolean, language: LessonLanguage = 'fi') {
+export function showAssessment(report: ReturnType<typeof assess>, replay: boolean, language: LessonLanguage = 'fi', current?: string) {
   const copy = assessmentText[language]
   const panel = el('assessment') as HTMLDetailsElement
   panel.open = !replay
@@ -32,9 +32,11 @@ export function showAssessment(report: ReturnType<typeof assess>, replay: boolea
   el('improvement').hidden = !tip
   el('improvement').textContent = tip ? copy.improvement + ' · ' + tip.tip : ''
   const suggestion = el('suggested-practice')
-  suggestion.hidden = !tip || replay
-  if (report.suggestion) {
-    const id = report.suggestion
+  // Suggesting the exercise that was just driven is no next step; the retry button covers it.
+  const suggested = report.suggestion !== current ? report.suggestion : undefined
+  suggestion.hidden = !tip || replay || !suggested
+  if (suggested) {
+    const id = suggested
     suggestion.dataset.exercise = id
     const task = exerciseChoices.find(item => item.id === id)!
     suggestion.textContent = copy.practise + ' · ' + guidedTaskText(task, language).title
