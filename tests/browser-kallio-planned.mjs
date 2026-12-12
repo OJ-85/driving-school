@@ -96,6 +96,16 @@ export default async function plannedDrive(page,base) {
   await page.waitForFunction(()=>document.getElementById('drive-panel').dataset.mode==='replay',null,{polling:25})
   assert.equal(Number(await page.locator('#timeline').getAttribute('max')),ticks)
   assert.equal(Number(await page.locator('#timeline').inputValue()),1378)
+  const observations=page.locator('#observations')
+  assert.match(await page.locator('label[for=observations]').innerText(),/Observations and controls/)
+  assert.equal(await observations.locator('option[value="1393"]').count(),1)
+  assert.match(await observations.locator('option[value="1393"]').textContent(),/Over the right shoulder · Right indicator on/)
+  for (const [tick,label] of [[1267,'Approach position · 1.3 m'],[1378,'Right turn began · Neljäs linja'],
+    [1393,'Right indicator on'],[1467,'Entered · Neljäs linja'],[1542,'Indicator off']]) {
+    await observations.selectOption(String(tick))
+    assert.equal(Number(await page.locator('#timeline').inputValue()),tick)
+    assert.ok((await page.locator('#timestamp').innerText()).includes(label),label)
+  }
   await page.locator('#rule-events button').filter({hasText:'Too far left before a right turn'}).evaluate(el=>el.click())
   assert.equal(Number(await page.locator('#timeline').inputValue()),1267)
   assert.match(await page.locator('#timestamp').innerText(),/Keep towards the right edge/)

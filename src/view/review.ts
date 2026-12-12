@@ -39,6 +39,7 @@ import { kallioText } from '../content/kallio-approach'
 import { kallioYieldText } from '../content/kallio-crossings'
 import { plannedText, routeLabel } from '../content/kallio-route-drive'
 import { kallioDrivingHint } from './driving-speech'
+import { kallioReplayChecks } from './kallio-replay'
 import { freeCue } from '../sim/free-driving'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
@@ -652,6 +653,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   let assessment: ReturnType<typeof assess>
   let position = 0
   let replayLanguage: LessonLanguage = 'fi'
+  let kallioChecks:Map<number,string>|undefined
   let playing = false
   let driver = false
 
@@ -663,7 +665,10 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     siren(playing ? frame : undefined)
     const ruts = frame.world === 'course' && frame.cornerRun?.ruts
     el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(lastIndex(),replayLanguage) + (ruts ? ' · ' + riskCueText[replayLanguage].ruts(ruts.onFloor) : '')
-    if (frame.world==='kallio') el('timestamp').textContent += ' · '+kallioDrivingHint(frame,replayLanguage)
+    if (frame.world==='kallio') {
+      const moment=kallioChecks?.get(index)
+      el('timestamp').textContent += ' · '+kallioDrivingHint(frame,replayLanguage)+(moment ? ' · '+moment : '')
+    }
     if (frame.world === 'school') {
       const school = schoolZoneText[replayLanguage]
       el('timestamp').textContent += ' · ' + schoolSpeed(frame.speed, replayLanguage) + ' · ' + school.sign + ' ' + postedLimit(frame.z) + ' km/h'
@@ -1106,9 +1111,12 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         }
         checks.sort((a,b) => a.tick-b.tick)
       }
-      observations.replaceChildren(new Option(checks.length ? copy.seekCheck : copy.noChecks, ''))
-      for (const {tick,label} of checks) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))
-      observations.disabled = !checks.length
+      kallioChecks=end.world==='kallio' && end.turnSignals ? kallioReplayChecks(frames,record.inputs,checks,language) : undefined
+      if (kallioChecks) observations.labels![0].textContent=copy.controls
+      const options=kallioChecks ? Array.from(kallioChecks,([tick,label])=>({tick,label})) : checks
+      observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
+      for (const {tick,label} of options) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))
+      observations.disabled = !options.length
       timeline.max = String(frames.length - 1)
       playback = ReplayFrames.fromFrames(record, frames)
       const brakeJump = end.eventTick === null && end.world === 'course' && end.braking?.startTick != null
