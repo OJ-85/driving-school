@@ -43,11 +43,42 @@ async function readJson(request, maxBytes = 16 * 1024) {
 
 const digest = code => createHash('sha256').update(code).digest('hex')
 
+// Abuse limits for a publicly hosted server. Each can be tuned with an environment variable.
+export const defaultLimits = {
+  accountsPerHour: Number(process.env.AJOVUORO_SYNC_ACCOUNTS_PER_HOUR || 10),
+  requestsPerMinute: Number(process.env.AJOVUORO_SYNC_REQUESTS_PER_MINUTE || 1200),
+  drivesPerAccount: Number(process.env.AJOVUORO_SYNC_DRIVES_PER_ACCOUNT || 3000),
+  examsPerAccount: Number(process.env.AJOVUORO_SYNC_EXAMS_PER_ACCOUNT || 2000),
+  concurrentUploads: Number(process.env.AJOVUORO_SYNC_CONCURRENT_UPLOADS || 4),
+  statisticsPerMinute: Number(process.env.AJOVUORO_SYNC_STATISTICS_PER_MINUTE || 60),
+}
+
+// A fixed-window counter per key. Old windows are dropped as they expire.
+function rateLimiter(limit, windowMs) {
+  const windows = new Map()
+  return key => {
+    const now = Date.now()
+    if (windows.size > 50000) for (const [k, w] of windows) if (now - w.start >= windowMs) windows.delete(k)
+    let w = windows.get(key)
+    if (!w || now - w.start >= windowMs) windows.set(key, w = { start: now, count: 0 })
+    return ++w.count <= limit
+  }
+}
+
+// Behind a reverse proxy, set AJOVUORO_SYNC_TRUST_PROXY=1 so limits apply to the client, not the proxy.
+const clientAddress = request => (process.env.AJOVUORO_SYNC_TRUST_PROXY === '1'
+  ? request.headers['x-forwarded-for']?.split(',')[0].trim() : undefined) || request.socket.remoteAddress || 'unknown'
+
 function validMarks(marks, allowed) {
   return Array.isArray(marks) && marks.length <= allowed.size && marks.every(key => allowed.has(key))
 }
 
-export function createLessonSyncServer(filename, {practiceStats = false} = {}) {
+export function createLessonSyncServer(filename, {practiceStats = false, limits: overrides = {}} = {}) {
+  const limits = {...defaultLimits, ...overrides}
+  const accountsAllowed = rateLimiter(limits.accountsPerHour, 60 * 60 * 1000)
+  const requestAllowed = rateLimiter(limits.requestsPerMinute, 60 * 1000)
+  const statisticsAllowed = rateLimiter(limits.statisticsPerMinute, 60 * 1000)
+  let uploads = 0
   const db = new DatabaseSync(filename)
   db.exec(`PRAGMA foreign_keys=ON;
     PRAGMA busy_timeout=5000;
@@ -88,6 +119,8 @@ export function createLessonSyncServer(filename, {practiceStats = false} = {}) {
   const fillExamPractice = db.prepare(`UPDATE exam_history SET result=json_set(result,'$.practiceId',?)
     WHERE account=? AND attempt=? AND json_type(result,'$.practiceId') IS NULL
       AND json_extract(result,'$.ticks')=? AND json_extract(result,'$.endedAt')=?`)
+  const driveCount = db.prepare('SELECT count(*) AS n FROM drive_history WHERE account=?')
+  const examCount = db.prepare('SELECT count(*) AS n FROM exam_history WHERE account=?')
   const driveIds = db.prepare('SELECT drive FROM drive_history WHERE account=? AND drive>? ORDER BY drive LIMIT ?')
   const getDrive = db.prepare('SELECT archive FROM drive_history WHERE account=? AND drive=?')
   const putDrive = db.prepare('INSERT INTO drive_history(account,drive,archive) VALUES (?,?,?) ON CONFLICT DO NOTHING')
@@ -118,10 +151,13 @@ export function createLessonSyncServer(filename, {practiceStats = false} = {}) {
     response.setHeader('Content-Type', 'application/json')
     response.setHeader('X-Content-Type-Options', 'nosniff')
     try {
+      if (!requestAllowed(clientAddress(request))) throw new RequestError(429)
       if (countPractice && request.method === 'POST' && request.url === '/api/practice-statistics') {
+        if (!statisticsAllowed(clientAddress(request))) throw new RequestError(429)
         if (!countPractice(await readJson(request,512))) throw new RequestError(400)
         response.writeHead(204).end()
       } else if (request.method === 'POST' && request.url === prefix+'accounts') {
+        if (!accountsAllowed(clientAddress(request))) throw new RequestError(429)
         const input = await readJson(request)
         if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length) throw new RequestError(400)
         const code = randomBytes(24).toString('base64url')
@@ -170,6 +206,8 @@ export function createLessonSyncServer(filename, {practiceStats = false} = {}) {
               if (attempt.evidence) fillExamEvidence.run(JSON.stringify(attempt.evidence),id,attempt.id,attempt.ticks,attempt.endedAt)
               if (attempt.practiceId) fillExamPractice.run(attempt.practiceId,id,attempt.id,attempt.ticks,attempt.endedAt)
             }
+            // Re-sent attempts update in place; only new ones can push an account over its cap.
+            if (examCount.get(id).n > limits.examsPerAccount) throw new RequestError(507)
             db.exec('COMMIT')
           } catch (error) {
             db.exec('ROLLBACK')
@@ -188,7 +226,11 @@ export function createLessonSyncServer(filename, {practiceStats = false} = {}) {
         } else throw new RequestError(400)
       } else if (request.method === 'POST' && request.url === prefix+'drive-history') {
         account(request)
-        const input = await readJson(request,64 * 1024 * 1024)
+        // Large archives are parsed on the main thread, so only a few may be read at once.
+        if (uploads >= limits.concurrentUploads) throw new RequestError(503)
+        uploads++
+        let input
+        try { input = await readJson(request,64 * 1024 * 1024) } finally { uploads-- }
         const id = account(request)
         if (!input || typeof input !== 'object') throw new RequestError(400)
         if (Object.keys(input).length === 1 && (input.after === null || validDriveId(input.after))) {
@@ -200,6 +242,7 @@ export function createLessonSyncServer(filename, {practiceStats = false} = {}) {
           if (!row) throw new RequestError(404)
           response.end(row.archive)
         } else if (validSharedDrive(input)) {
+          if (!getDrive.get(id,input.report.id) && driveCount.get(id).n >= limits.drivesPerAccount) throw new RequestError(507)
           putDrive.run(id,input.report.id,JSON.stringify(input))
           response.end('{}')
         } else throw new RequestError(400)
