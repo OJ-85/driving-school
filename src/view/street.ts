@@ -55,6 +55,7 @@ import { visibleOncoming } from '../sim/exam-route'
 import { examCrosswalk, roadPose, route } from '../sim/exam-road'
 import { comfort, easeTurn } from '../controls/comfort'
 import { createHorizon } from './horizon'
+import { createGpuSweep } from './gpu-sweep'
 
 type View = 'overview' | 'driver' | 'above'
 const paint = new Map<number, T.MeshStandardMaterial>()
@@ -1323,6 +1324,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   renderer.toneMappingExposure = 1.1
   const scene = new T.Scene()
   const sun = new T.DirectionalLight()
+  const sweepGpu = createGpuSweep(scene)
+  // A lost WebGL context can come back; without preventDefault the browser never restores it.
+  canvas.addEventListener('webglcontextlost', event => event.preventDefault())
   let fogLights: ReturnType<typeof createFogLights> | undefined
   let lowSun: ReturnType<typeof createLowSun> | undefined
   let snow: ReturnType<typeof createSnowfall> | undefined
@@ -2010,6 +2014,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     camera.updateProjectionMatrix()
     renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
+    sweepGpu()
     if (lowSun?.sun.visible && view === 'driver' && crossingGround) lowSun.drawGlare(renderer,camera,crossingGround,person)
     if (shower) shower.glass.visible = false
     if (mistedWindows) mistedWindows.panes.visible = false
