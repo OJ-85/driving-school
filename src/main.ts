@@ -265,6 +265,10 @@ function updateMenuLanguage() {
   const language = path.preferredLanguage()
   settingsLanguage.value = language
   const copy = localSettingsText[language]
+  const sceneError = el('scene-error')
+  sceneError.lang = language
+  sceneError.querySelector('p')!.textContent = copy.sceneError
+  sceneError.querySelector('summary')!.textContent = copy.technicalDetails
   const settings = el('settings')
   const languageLabel = settings.querySelector<HTMLLabelElement>('label[for="settings-language"]')!
   const heading = el('settings-title')
@@ -447,6 +451,7 @@ let render: ReturnType<typeof createStreet>
 try {
   render = createStreet(document.querySelector('canvas')!, () => media.low)
 } catch (error) {
+  el('scene-error-detail').textContent = error instanceof Error ? error.message : String(error)
   el('scene-error').hidden = false
   primary.disabled = true
   el('open-clips').setAttribute('disabled','')

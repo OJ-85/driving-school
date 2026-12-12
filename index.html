@@ -84,7 +84,10 @@
           <section><h3>Sääntötapahtumat</h3><p id="developer-events"></p></section></div>
       </section>
       <div id="frame-error" role="alert" hidden><p></p><button type="button">Lataa sivu uudelleen</button></div>
-      <div id="scene-error" role="alert" hidden>3D-näkymän avaaminen epäonnistui. Käytä WebGL2:ta tukevaa selainta ja ota laitteistokiihdytys käyttöön.</div>
+      <div id="scene-error" role="alert" hidden>
+        <p>3D-näkymän avaaminen epäonnistui. Tarkista selaimen WebGL 2 -tuki ja laitteistokiihdytys.</p>
+        <details><summary>Tekniset tiedot</summary><code id="scene-error-detail"></code></details>
+      </div>
     </section>
     <aside id="drive-panel" aria-label="Harjoituksen ohjeet">
       <nav id="learning-mode" aria-label="Harjoittelutapa">

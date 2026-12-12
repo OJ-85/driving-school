@@ -1,6 +1,7 @@
 export const localSettingsText = {
   fi: {
     settings: 'Asetukset', close: 'Sulje', language: 'Kieli',
+    sceneError: '3D-näkymän avaaminen epäonnistui. Tarkista selaimen WebGL 2 -tuki ja laitteistokiihdytys.', technicalDetails: 'Tekniset tiedot',
     data: 'Omat tiedot',
     stored: 'Ajovuoro tallentaa tähän selaimeen oppituntien suoritukset ja ohitukset, ajopalautteet, uusinnat, koeajot, teoriakertaukset ja peliasetukset. Samalla selainprofiililla pelaavat näkevät yhteiset tulokset.',
     sharing: 'Voit ladata tiedot omalle laitteellesi JSON-tiedostona. Tiedosto sisältää koeajojen itsearviot ja tässä välilehdessä avoinna olevan teoriakokeen vastaukset. Päätät itse, kenelle annat sen.',
@@ -27,6 +28,7 @@ export const localSettingsText = {
   },
   sv: {
     settings: 'Inställningar', close: 'Stäng', language: 'Språk',
+    sceneError: '3D-vyn kunde inte öppnas. Kontrollera att webbläsaren stöder WebGL 2 och att maskinvaruacceleration är aktiverad.', technicalDetails: 'Teknisk information',
     data: 'Mina uppgifter',
     stored: 'Ajovuoro sparar genomförda och överhoppade lektioner, körrespons, repriser, körprov, teorirepetition och spelinställningar i den här webbläsaren. Alla som använder samma webbläsarprofil ser de gemensamma resultaten.',
     sharing: 'Du kan ladda ner uppgifterna som en JSON-fil. Filen innehåller dina självbedömningar från körproven och svaren i det teoriprov som är öppet i den här fliken. Du bestämmer vem du delar den med.',
@@ -53,6 +55,7 @@ export const localSettingsText = {
   },
   en: {
     settings: 'Settings', close: 'Close', language: 'Language',
+    sceneError: 'The 3D view could not open. Check that the browser supports WebGL 2 and that hardware acceleration is enabled.', technicalDetails: 'Technical details',
     data: 'My data',
     stored: 'Ajovuoro saves completed and skipped lessons, driving feedback, replays, driving tests, theory reviews and game settings in this browser. Everyone who uses this browser profile can see the shared results.',
     sharing: 'You can download your data as a JSON file. The file includes your driving test self-assessments and the answers from the theory exam open in this tab. You choose who to share it with.',
