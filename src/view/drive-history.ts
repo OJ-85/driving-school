@@ -39,14 +39,25 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   let summary = ''
   const translations = new WeakMap<DriveReport, Partial<Record<LessonLanguage, DriveReport['assessment']>>>()
 
+  function updateSaveStatus() {
+    const notice = el('history-save-status')
+    notice.hidden = pending.size === 0
+    if (notice.hidden) return
+    const language = lessonLanguage()
+    notice.lang = language
+    const copy = driveHistoryText[language]
+    notice.textContent = [...pending.values()].some(entry => !entry.writing) ? copy.saveError : copy.saving
+  }
+
   function updateLanguage() {
     const language = lessonLanguage(), copy = driveHistoryText[language]
     for (const [id, label] of [['open-history', copy.progress], ['history-title', copy.title],
-      ['history-save-status', copy.saveError], ['history-drives', copy.drives], ['history-replay', copy.replay],
+      ['history-drives', copy.drives], ['history-replay', copy.replay],
       ['history-trends-title', copy.trends], ['history-trends-help', copy.help]]) {
       el(id).lang = language
       el(id).textContent = label
     }
+    updateSaveStatus()
     const close = dialog.querySelector<HTMLButtonElement>('.history-heading button')!
     close.lang = language
     close.textContent = copy.close
@@ -71,9 +82,8 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
         pending.delete(report.id)
       }).catch(() => {
         item.writing = undefined
-      }).finally(() => {
-        el('history-save-status').hidden = !Array.from(pending.values()).some(entry => !entry.writing)
-      })
+      }).finally(updateSaveStatus)
+      updateSaveStatus()
     }
     return item.writing
   }

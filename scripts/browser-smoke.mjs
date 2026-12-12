@@ -14,6 +14,7 @@ const smoke = [
   'tests/browser-theory-loading.js',
   'tests/browser-startup.mjs',
   'tests/browser-offline-languages.js',
+  'tests/browser-manual-launch.js',
   'tests/browser-crossings.js',
   'tests/browser-demister.js',
 ]

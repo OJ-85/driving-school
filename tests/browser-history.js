@@ -58,7 +58,7 @@ async page => {
       }
     })
     await button('Päätä tarkastus').click()
-    await learner.locator('#history-save-status').waitFor()
+    await learner.locator('#history-save-status').filter({ hasText: 'tallennus epäonnistui' }).waitFor()
     const beforeRetry = await learner.evaluate(() => new Promise((resolve, reject) => {
       const open = indexedDB.open('ajovuoro')
       open.onerror = () => reject(open.error)
