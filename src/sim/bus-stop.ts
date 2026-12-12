@@ -1,5 +1,7 @@
 import busStop from '../content/bus-stop.json'
 import { busRoad, type FileVariant } from '../content/road-scenarios'
+import { trackClosePass, type PassSample } from './close-pass'
+import type { Recording } from './replay'
 import { roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
 import { HZ, followLane, type DriveFrame, type Input } from './vehicle'
@@ -21,7 +23,8 @@ export interface BusStopState extends DriveFrame {
   dwellTicks:number
   approachingAtSignal:boolean
   waiting:boolean
-  events:ReadonlyArray<{tick:number,rule:Rule}>
+  pendingPass?:PassSample
+  events:ReadonlyArray<{tick:number,rule:Rule,closePass?:PassSample['closePass']}>
 }
 
 // Smooth paths meet the lane and the bay with the bus facing along the kerb.
@@ -46,7 +49,7 @@ export function startBusStop(seed:number, variant:FileVariant<typeof busStop>): 
     events:[],eventTick:null,outcome:'driving'}
 }
 
-export function stepBusStop(prev:BusStopState,input:Input): BusStopState {
+export function stepBusStop(prev:BusStopState,input:Input,version:Recording['version']=41): BusStopState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick+1, car = followLane(prev,input), {stopZ, turnDistance} = busStop.map
   let {phase, phaseTick, busSpeed, busZ, approachingAtSignal} = prev
@@ -83,8 +86,20 @@ export function stepBusStop(prev:BusStopState,input:Input): BusStopState {
     outcome = 'collision'
   } else if (car.z <= busStop.triggers.finishZ) outcome = 'finished'
   else if (tick >= HZ*busStop.triggers.timeLimitSeconds) outcome = 'timeout'
-  return {...prev,...car,...pose,busSpeed,phase,phaseTick,approachingAtSignal,waiting,
+  const next:BusStopState = {...prev,...car,...pose,busSpeed,phase,phaseTick,approachingAtSignal,waiting,
     tick,gaze:gazeTarget(input),events,eventTick:events[0]?.tick ?? null,outcome}
+  if (version>=41) {
+    const bus = {x:pose.busX,z:busZ,heading:pose.busHeading}
+    const pass = trackClosePass(prev.pendingPass,next,bus,'bus',busStop.map.street,tick,outcome!=='driving')
+    if (pass.active) next.pendingPass=pass.active
+    else delete next.pendingPass
+    if (pass.completed && outcome!=='collision') {
+      const event = {tick:pass.completed.tick,rule:'nearMiss' as const,closePass:pass.completed.closePass}
+      next.events=[...events,event].sort((a,b)=>a.tick-b.tick)
+      next.eventTick=next.events[0].tick
+    }
+  }
+  return next
 }
 
 export const busCues:Record<Phase,string> = {

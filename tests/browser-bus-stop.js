@@ -31,9 +31,9 @@ async root => {
       await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1),n,{polling:25})
     }
     await page.locator('#lesson-language').selectOption(language)
-    async function drive(arrival, respond, locale = language) {
+    async function drive(arrival, respond, locale = language, gasAt = 0) {
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
-      return page.evaluate(({arrival,respond,copy,locale}) => {
+      return page.evaluate(({arrival,respond,copy,locale,gasAt}) => {
         const get = id => document.getElementById(id)
         const held = new Set()
         function hold(code,on) {
@@ -50,14 +50,14 @@ async root => {
           const cue = get('description').textContent
           cues.add(cue)
           const movingAway = cue.includes(copy.route)
-          hold('ArrowUp',!respond || (arrival ? tick >= 360 : movingAway))
+          hold('ArrowUp',respond ? (arrival ? tick >= 360 : movingAway) : tick >= gasAt)
           hold('ArrowDown',respond && !arrival && (cue.includes(copy.left) || cue.includes(copy.leaving)))
           window.advanceFrame()
         }
         for (const code of held) hold(code,false)
         if (get('review').hidden) throw Error('Bus drive did not finish')
         return {result:get('feedback-title').textContent,cues:[...cues].join(' ')}
-      },{arrival,respond,copy:labels[locale],locale})
+      },{arrival,respond,copy:labels[locale],locale,gasAt})
     }
     for (const arrival of [true,false]) {
       const {result,cues} = await drive(arrival,true)
@@ -79,6 +79,14 @@ async root => {
     await click('review')
     await page.getByRole('button',{name:/Et antanut pysäkiltä lähtevälle bussille tilaa/}).first().evaluate(node => node.click())
     if (Number(await page.locator('#timeline').inputValue()) <= 0) throw Error('Missing yield event on replay')
-    return {lesson:11,language,arrival:true,departure:true,saved:true,replayedMissedYield:true}
+    await click('primary')
+    await page.locator('#exercise').selectOption('koivula-bus-arrival')
+    await drive(true,false,'fi',63)
+    await click('review')
+    const nearMiss=page.locator('#rule-events').getByRole('button',{name:/Bussi sivuutettiin liian läheltä/})
+    await nearMiss.evaluate(node=>node.click())
+    const closePassTick=Number(await page.locator('#timeline').inputValue())
+    if (closePassTick!==309) throw Error('Wrong bus clearance replay frame: '+closePassTick)
+    return {lesson:11,language,arrival:true,departure:true,saved:true,replayedMissedYield:true,closePassTick}
   } finally { await context.close() }
 }
