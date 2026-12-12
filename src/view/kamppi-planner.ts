@@ -1,0 +1,118 @@
+import { findStreetRoute, type Leg } from '../content/kallio-routing'
+import { kamppiGraph, kamppiPlaces, kamppiSteps, type KamppiMap } from '../content/kamppi-routing'
+import type { LessonLanguage } from '../content/lesson-translations'
+import { routeVoice, words } from './route-preview'
+
+const copy={
+  fi:{swap:'Vaihda lähtö ja määränpää',unnamed:'nimetön tie',car:'Henkilöauto',legend:'Sininen viiva näyttää henkilöauton reitin pisteestä A pisteeseen B. Karttaharjoitus perustuu rajattuun karttaotteeseen.'},
+  sv:{swap:'Byt start och mål',unnamed:'namnlös väg',car:'Personbil',legend:'Den blå linjen visar rutten för en personbil från A till B. Kartövningen bygger på ett begränsat kartutsnitt.'},
+  en:{swap:'Swap start and destination',unnamed:'unnamed road',car:'Passenger car',legend:'The blue line shows the passenger car route from A to B. This map exercise uses a limited street map.'},
+}
+
+function traceRoute(svg:SVGSVGElement,legs:Leg[],map:KamppiMap) {
+  const ns='http://www.w3.org/2000/svg'
+  const outline=document.createElementNS(ns,'path')
+  outline.setAttribute('d','M'+legs[0].start.join(',')+legs.map(l=>'L'+l.end.join(',')).join(''))
+  outline.setAttribute('fill','none')
+  outline.setAttribute('stroke-linejoin','round')
+  outline.setAttribute('stroke','white')
+  outline.setAttribute('stroke-width','11')
+  const line=outline.cloneNode() as SVGPathElement
+  line.setAttribute('stroke','#1248a1')
+  line.setAttribute('stroke-width','7')
+  line.setAttribute('data-route','')
+  svg.append(outline,line)
+  const start=legs[0].start,end=legs[legs.length-1].end
+  const clamp=(n:number,size:number)=>Math.max(20-size/2,Math.min(n,size/2-20))
+  const points=[start,end].map(([x,y])=>[clamp(x,map.width),clamp(y,map.height)])
+  // Use leaders where an endpoint is on the map border or markers would overlap.
+  if (Math.hypot(points[0][0]-points[1][0],points[0][1]-points[1][1])<40) {
+    points[1][1]=points[0][1]+(points[0][1]>0 ? -42 : 42)
+  }
+  for (const [i,[x,y]] of points.entries()) {
+    const marker=document.createElementNS(ns,'g')
+    const pin=document.createElementNS(ns,'path'),dot=document.createElementNS(ns,'circle'),label=document.createElementNS(ns,'text')
+    marker.setAttribute('transform','translate('+x+' '+y+')')
+    const target=i ? end : start
+    pin.setAttribute('d','M0 0L'+(target[0]-x)+','+(target[1]-y))
+    pin.setAttribute('stroke','#112c42')
+    pin.setAttribute('stroke-width','4')
+    dot.setAttribute('r','17')
+    dot.setAttribute('fill','#112c42')
+    dot.setAttribute('stroke','white')
+    dot.setAttribute('stroke-width','2')
+    label.setAttribute('text-anchor','middle')
+    label.setAttribute('y','8')
+    label.setAttribute('font-size','23')
+    label.setAttribute('fill','white')
+    label.textContent=i ? 'B' : 'A'
+    marker.append(pin,dot,label)
+    svg.append(marker)
+  }
+}
+
+export function createKamppiPlanner(map:KamppiMap,language:()=>LessonLanguage,volume:()=>number,redraw:()=>void) {
+  const graph=kamppiGraph(map)
+  const panel=document.querySelector<HTMLDetailsElement>('#kamppi-planner')!
+  const from=document.querySelector<HTMLSelectElement>('#kamppi-from')!,to=document.querySelector<HTMLSelectElement>('#kamppi-to')!
+  const swap=document.getElementById('kamppi-swap')!,list=document.getElementById('kamppi-directions')!
+  const info=document.getElementById('kamppi-info')!
+  const {silence,updateVoice}=routeVoice(panel,list,document.querySelector<HTMLButtonElement>('#kamppi-listen')!,language,volume)
+  const nodes=new Map(kamppiPlaces(graph.places,'fi').map(p=>[p.id,p.nodes]))
+  swap.addEventListener('click',()=>{
+    const start=from.value
+    from.value=to.value
+    to.value=start
+    redraw()
+  })
+  for (const select of [from,to]) select.addEventListener('change',redraw)
+  panel.addEventListener('toggle',redraw)
+  panel.hidden=false
+
+  function render() {
+    const lang=language(),t=words[lang],places=kamppiPlaces(graph.places,lang)
+    panel.querySelector('summary')!.textContent=t.title
+    panel.querySelector('label[for=kamppi-from]')!.textContent=t.from
+    panel.querySelector('label[for=kamppi-to]')!.textContent=t.to
+    swap.textContent=copy[lang].swap
+    for (const [select,defaultId] of [[from,'Mannerheimintie · pohjoisreuna'],[to,'Annankatu / Eerikinkatu']] as const) {
+      const selected=select.value || defaultId
+      select.replaceChildren(...places.map(p=>new Option(p.label,p.id)))
+      select.value=selected
+    }
+  }
+
+  function draw(svg:SVGSVGElement) {
+    silence()
+    document.getElementById('kamppi-street-choice')!.hidden=panel.open
+    list.replaceChildren()
+    list.hidden=true
+    updateVoice()
+    if (!panel.open) return
+    const lang=language(),t=words[lang],local=copy[lang]
+    const legs=findStreetRoute(graph,nodes.get(from.value)!,nodes.get(to.value)!)
+    const metres=(n:number)=>Math.round(n).toLocaleString(lang)+' m'
+    const distance=legs?.reduce((sum,leg)=>sum+leg.length,0)
+    info.textContent=distance ? [local.car,t.distance,metres(distance)].join(' · ') : legs ? t.same : t.missing
+    svg.setAttribute('aria-label',[from.selectedOptions[0].text,to.selectedOptions[0].text,info.textContent].join(' · '))
+    if (!legs?.length) {
+      document.getElementById('kamppi-legend')!.hidden=true
+      return
+    }
+    traceRoute(svg,legs,map)
+    document.getElementById('kamppi-legend')!.textContent=local.legend
+    for (const {maneuver,road,length,exit} of kamppiSteps(graph,legs)) {
+      const li=document.createElement('li')
+      const name=(lang==='sv' && road.sv) || road.name || local.unnamed
+      const action=exit ? {fi:'Liikenneympyrästä '+exit+'. liittymä',sv:'I cirkulationsplatsen, ta avfart '+exit+' mot',
+        en:'At the roundabout take exit '+exit+' onto'}[lang] : t[maneuver]
+      const direction=road.roundabout ? {fi:'Jatka liikenneympyrässä pisteeseen B',sv:'Fortsätt i cirkulationsplatsen till B',
+        en:'Follow the roundabout to B'}[lang] : action+(lang==='fi' ? ' · ' : ' ')+name
+      li.textContent=direction+' · '+metres(length)
+      list.append(li)
+    }
+    list.hidden=false
+    updateVoice()
+  }
+  return {render,draw,get active(){return panel.open}}
+}

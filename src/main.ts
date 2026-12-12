@@ -258,7 +258,7 @@ const renderKallioMap = createKallioMap(path.preferredLanguage,selection=>{
     path.openStandalone(kallioYieldId)
     el('title').focus()
   })
-const renderKamppiMap = createKamppiMap(path.preferredLanguage)
+const renderKamppiMap = createKamppiMap(path.preferredLanguage,()=>media.value.navigation ? media.value.volume/100 : 0)
 const renderDataControls = setupDataControls(path.preferredLanguage, () => theory.exportExam(), attempt => theory.restoreExam(attempt))
 const practiceStatistics = import.meta.env.VITE_PRACTICE_STATS === '1' ? setupPracticeStatistics(path.preferredLanguage) : undefined
 const renderLessonSync = import.meta.env.VITE_LESSON_SYNC === '1' && window.isSecureContext

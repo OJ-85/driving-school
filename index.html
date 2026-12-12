@@ -504,10 +504,20 @@
   </dialog>
   <dialog id="kamppi-map" aria-labelledby="kamppi-title">
     <h2 id="kamppi-title" tabindex="-1" autofocus></h2>
-    <label for="kamppi-street"></label><select id="kamppi-street" disabled></select>
+    <details id="kamppi-planner" hidden>
+      <summary></summary>
+      <div class="kallio-endpoints">
+        <div><label for="kamppi-from"></label><select id="kamppi-from"></select></div>
+        <div><label for="kamppi-to"></label><select id="kamppi-to"></select></div>
+      </div>
+      <button id="kamppi-swap" type="button" class="secondary"></button>
+      <button id="kamppi-listen" type="button" class="secondary" hidden></button>
+    </details>
+    <div id="kamppi-street-choice"><label for="kamppi-street"></label><select id="kamppi-street" disabled></select></div>
+    <p id="kamppi-info" role="status"></p>
+    <ol id="kamppi-directions" hidden></ol>
     <svg id="kamppi-drawing" role="img" aria-describedby="kamppi-legend"></svg>
     <p id="kamppi-legend"></p>
-    <p id="kamppi-info" role="status"></p>
     <p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://github.com/OJ-85/driving-school/tree/main/data/osm">ODbL 1.0</a></p>
     <form method="dialog"><button class="secondary"></button></form>
   </dialog>

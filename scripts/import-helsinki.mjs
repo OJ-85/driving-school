@@ -444,11 +444,14 @@ export function importArea(source,version) {
     if (lanes.estimated) report.estimatedLanes.push(w.id)
     if (!t.maxspeed) report.missingLimit.push(w.id)
     w.nodes.forEach(point)
-    const noCars = ['no','private'].includes(t.motor_vehicle ?? t.vehicle ?? t.access)
+    const access = t.motor_vehicle ?? t.vehicle ?? t.access
+    const noCars = ['no','private'].includes(access)
     roads.push({id:w.id,nodes:w.nodes,name:t.name ?? null,sv:t['name:sv'] ?? null,highway:t.highway,
       direction:lanes.direction,limit:t.maxspeed ?? null,forward:lanes.forward,backward:lanes.backward,
       ...(lanes.estimated ? {estimatedLanes:true} : {}),...(lanes.shared ? {sharedLane:true} : {}),
       ...(noCars ? {cars:false,transit:['yes','designated'].includes(t.psv ?? t.bus)} : {}),
+      ...(['destination','delivery'].includes(access) ? {access} : {}),
+      ...(t.junction==='roundabout' ? {roundabout:true} : {}),
       ...(t.embedded_rails ? {rails:t.embedded_rails} : {}),
       ...(t.bridge && t.bridge !== 'no' ? {bridge:true} : {}), ...(t.layer ? {layer:Number(t.layer)} : {})})
   }

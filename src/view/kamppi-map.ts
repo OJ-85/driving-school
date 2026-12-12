@@ -1,13 +1,7 @@
 import type { LessonLanguage } from '../content/lesson-translations'
 
 // Street map of the Kamppi–Mannerheimintie OSM extract (data/osm/kamppi-v1.json, backlog B-67/B-82).
-type Side = {lanes:number,turn:string[]|null,tram:boolean[]|null,bus:number}|null
-type Road = {id:number,nodes:number[],name:string|null,sv:string|null,direction:number|null,limit:string|null,
-  forward:Side,backward:Side,cars?:boolean,estimatedLanes?:boolean,sharedLane?:boolean}
-export type KamppiMap = {version:string,width:number,height:number,nodes:Record<string,number[]>,roads:Road[],
-  tram:{id:number,nodes:number[]}[],controls:{id:number,kind:string}[],
-  stops:{id:number,kind:string,name:string|null,sv:string|null,point:number[]}[],
-  turns:unknown[],buildings:{id:string,outer:number[][][],inner:number[][][]}[]}
+import type { KamppiMap, KamppiRoad as Road } from '../content/kamppi-routing'
 
 const copy = {
   fi:{title:'Helsinki · Kampin ja Mannerheimintien katukartta',street:'Korosta katu',close:'Sulje',loading:'Ladataan karttaa…',
@@ -27,7 +21,7 @@ const copy = {
 export function streetSummary(map:KamppiMap,name:string,language:LessonLanguage) {
   const t = copy[language]
   const roads = map.roads.filter(r => r.name === name)
-  const sides = roads.flatMap(r => [r.forward,r.backward]).filter((s):s is NonNullable<Side> => !!s)
+  const sides = roads.flatMap(r => [r.forward,r.backward]).filter(s => s!==null)
   const counts = [...new Set(sides.map(s => s.lanes))].sort((a,b) => a-b)
   const nodes = new Set(roads.flatMap(r => r.nodes))
   const facts = [
@@ -43,13 +37,14 @@ export function streetSummary(map:KamppiMap,name:string,language:LessonLanguage)
   return facts.filter(Boolean)
 }
 
-export function createKamppiMap(language:() => LessonLanguage) {
+export function createKamppiMap(language:() => LessonLanguage,volume:()=>number) {
   const dialog = document.querySelector<HTMLDialogElement>('#kamppi-map')!
   const open = document.getElementById('open-kamppi-map')!
   const select = dialog.querySelector<HTMLSelectElement>('#kamppi-street')!
   const drawing = dialog.querySelector('svg')!
   const info = dialog.querySelector<HTMLElement>('[role=status]')!
   let data:KamppiMap|undefined
+  let planner:ReturnType<typeof import('./kamppi-planner').createKamppiPlanner>|undefined
   let failed = false
 
   function draw(map:KamppiMap) {
@@ -67,7 +62,7 @@ export function createKamppiMap(language:() => LessonLanguage) {
     for (const b of map.buildings)
       add('path',{d:[...b.outer,...b.inner].map(r => 'M'+r.map(p => p.join(',')).join('L')+'Z').join(' '),
         fill:'#c3cabc',stroke:'#8f9b90','stroke-width':0.6,'fill-rule':'evenodd'})
-    const selected = select.value
+    const selected = planner?.active ? '' : select.value
     const lanes = (r:Road) => r.sharedLane ? 1 : (r.forward?.lanes ?? 0)+(r.backward?.lanes ?? 0)
     for (const road of [...map.roads.filter(r => r.name !== selected),...map.roads.filter(r => r.name === selected)]) {
       const active = road.name === selected
@@ -75,7 +70,7 @@ export function createKamppiMap(language:() => LessonLanguage) {
         .setAttribute('data-way',String(road.id))
     }
     for (const track of map.tram) line(track.nodes,'#2b2b2b',0.9,{'stroke-dasharray':'4 2'})
-    for (const c of map.controls) if (c.kind === 'signals' || c.kind === 'crossing' && (c as {crossing?:string}).crossing === 'traffic_signals') {
+    for (const c of map.controls) if (c.kind === 'signals' || c.kind === 'crossing' && c.crossing === 'traffic_signals') {
       const [x,z] = map.nodes[c.id]
       add('circle',{cx:x,cy:z,r:1.8,fill:'#c8312b',stroke:'white','stroke-width':0.5})
     }
@@ -87,7 +82,11 @@ export function createKamppiMap(language:() => LessonLanguage) {
     drawing.replaceChildren(...parts)
     const lang = language(), name = select.selectedOptions[0]?.text ?? ''
     drawing.setAttribute('aria-label',copy[lang].title+' · '+name)
+    const legend=dialog.querySelector<HTMLElement>('#kamppi-legend')!
+    legend.textContent=copy[lang].legend
+    legend.hidden=false
     info.textContent = [name,...streetSummary(map,selected,lang)].join(' · ')
+    planner?.draw(drawing)
   }
 
   function render() {
@@ -103,6 +102,7 @@ export function createKamppiMap(language:() => LessonLanguage) {
     select.replaceChildren(...[...streets].sort((a,b) => a[1].localeCompare(b[1],lang)).map(([id,name]) => new Option(name,id)))
     select.value = previous || 'Mannerheimintie'
     select.disabled = false
+    planner?.render()
     if (dialog.open) draw(data)
   }
 
@@ -111,7 +111,12 @@ export function createKamppiMap(language:() => LessonLanguage) {
     dialog.showModal()
     render()
     if (data) return
-    try { data = (await import('../../data/osm/kamppi-v1.json')).default as unknown as KamppiMap }
+    try {
+      const [source,ui]=await Promise.all([import('../../data/osm/kamppi-v1.json'),import('./kamppi-planner')])
+      const map=source.default as unknown as KamppiMap
+      planner ??= ui.createKamppiPlanner(map,language,volume,()=>{ if (dialog.open) draw(map) })
+      data=map
+    }
     catch { failed = true }
     render()
   })
