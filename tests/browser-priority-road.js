@@ -31,6 +31,8 @@ async root => {
           sawB2 ||= cue.startsWith('B2:')
           if (sawB2 && beganWait === undefined) beganWait = t
           const wait = giveWay && beganWait !== undefined && t-beganWait < 300
+          // Junctions grade a look both ways before the bonnet enters (B-05).
+          key('ArrowLeft', t < 8); key('ArrowRight', t >= 8 && t < 16)
           key('ArrowDown',wait)
           key('ArrowUp',!wait && Number(el('speed').textContent)<29)
           window.advanceFrame()

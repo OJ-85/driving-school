@@ -27,16 +27,19 @@ async root => {
       await page.waitForFunction(()=>document.getElementById('primary').textContent.includes('tauko'),null,{polling:25})
       const seen=await page.evaluate(clean=>{
         const key=(code,on)=>window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
-        let cues='', cockpit=''
+        let cues='', cockpit='', driving=false
         window.advance(1)
         for(let t=0;t<1400 && document.getElementById('review').hidden;) {
-          const rightUntil=clean ? 9 : 40, leftFrom=clean ? 235 : 40, leftUntil=clean ? 249 : 80
+          // Keyboard steering builds up gradually at speed, so the clean run holds each key longer
+          // and then drives on past the finish instead of coasting.
+          const rightUntil=clean ? 22 : 40, leftFrom=clean ? 230 : 40, leftUntil=clean ? 255 : 80
+          if(clean && t>=275 && !driving) { key('ArrowUp',true); driving=true }
           const brakeFrom=clean ? 0 : 6, brakeUntil=clean ? 12 : 25
           if(t===0 || t===rightUntil) key('KeyD',t===0)
           if(t===brakeFrom || t===brakeUntil) key('ArrowDown',t===brakeFrom)
           if(t===leftFrom || t===leftUntil) key('KeyA',t===leftFrom)
           if(!clean && t===81) key('ArrowUp',true)
-          const ticks=t<=leftUntil ? 1 : 5
+          const ticks=t<=leftUntil+40 ? 1 : 5
           window.advance(ticks)
           if(t===8 || t===18 || t===36){
             cues+=document.getElementById('description').textContent
