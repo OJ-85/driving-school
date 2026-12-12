@@ -2,6 +2,7 @@ import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, unsignedPathEnd
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } from '../content/kallio-approach'
 import { kallioSharedPaths, sharedPathWidth } from '../content/kallio-shared-paths'
 import { kallioBusStops, stopSidewalkWidth } from '../content/kallio-bus-stops'
+import { kallioRails } from '../content/kallio-tracks'
 import { kallioRiderPose } from '../sim/kallio-cyclist'
 import { approachCrossingStripes, mappedCrossingStripes, kallioRoadsideSigns, kallioWalker, kallioWalkerPoint, crossingHeading } from '../content/kallio-crossings'
 import { networkBuildings, networkSegments, plannedJunctions, plannedJunctionRadius, plannedRoadWidth, recordedKallioRoute, routePoint, type PlannedRoute } from '../content/kallio-route-drive'
@@ -910,8 +911,9 @@ function plannedMarkings(route:PlannedRoute,legacyBay=false) {
   return batchWorld(marks)
 }
 
-export function kallioBusStopScenery() {
+export function kallioTransitScenery() {
   const group=new T.Group()
+  for (const rail of kallioRails) kallioRibbon(group,rail,0.08,0x939b9a,-0.009)
   for (const stop of kallioBusStops) {
     const sign=postedSign(signFace('E6',1,0.55))
     sign.position.set(stop.point[0],0,stop.point[1])
@@ -1506,7 +1508,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let tourGround:ReturnType<typeof ruralTourGround> | undefined
   let freeGround:T.Group | undefined
   let kallioScene:T.Group | undefined
-  let kallioStops:T.Group | undefined
+  let kallioTransit:T.Group | undefined
   let kallioRider:ReturnType<typeof bicycle>|undefined
   let kallioNetwork:T.Group | undefined, routePaint:T.Group | undefined, paintedRoute:PlannedRoute | undefined
   let freeSpeedSigns:T.Group | undefined
@@ -1941,8 +1943,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       }
       if (state.route) {
         if (!kallioNetwork) { kallioNetwork=kallioGround(true); scene.add(kallioNetwork) }
-        if (state.reserveBusStops && !kallioStops) { kallioStops=kallioBusStopScenery(); kallioNetwork.add(kallioStops) }
-        if (kallioStops) kallioStops.visible=!!state.reserveBusStops
+        if (state.reserveTransitSpace && !kallioTransit) { kallioTransit=kallioTransitScenery(); kallioNetwork.add(kallioTransit) }
+        if (kallioTransit) kallioTransit.visible=!!state.reserveTransitSpace
         if (state.cyclist) {
           if (!kallioRider) { kallioRider=bicycle(); kallioNetwork.add(kallioRider.bike) }
           const {x,z,heading}=kallioRiderPose(state.cyclist.at)

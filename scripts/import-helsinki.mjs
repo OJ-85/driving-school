@@ -12,6 +12,7 @@ const crossingsFile = new URL('kallio-crossings-v1.osm.json',directory)
 const signsFile = new URL('kallio-crossing-signs-v1.osm.json',directory)
 const sharedPathsFile = new URL('kallio-shared-paths-v1.osm.json',directory)
 const busStopsFile = new URL('kallio-bus-stops-v1.osm.json',directory)
+const tramTracksFile = new URL('kallio-tram-tracks-v1.osm.json',directory)
 const roadClasses = new Set(['primary','secondary','tertiary','unclassified','residential','living_street'])
 
 // Keep geometry, object versions and the tags used by this street map.
@@ -116,6 +117,25 @@ export function extractBusStops(raw) {
           return {id,version,lat,lon}
         })}}
     })
+}
+
+export function extractTramTracks(raw) {
+  const nodes=new Map(raw.elements.filter(n=>n.type==='node').map(n=>[n.id,n]))
+  const {minlat,maxlat,minlon,maxlon}=raw.bounds
+  const overlaps=(a,b)=>Math.max(a.lon,b.lon)>=minlon && Math.min(a.lon,b.lon)<=maxlon &&
+    Math.max(a.lat,b.lat)>=minlat && Math.min(a.lat,b.lat)<=maxlat
+  return raw.elements.filter(w=>w.type==='way' && w.tags?.railway==='tram' &&
+    w.nodes.slice(1).some((id,i)=>overlaps(nodes.get(id),nodes.get(w.nodes[i])))).map(w=>({
+      id:w.id,version:w.version,gauge:w.tags.gauge,railway:w.tags.railway,nodes:w.nodes.map(id=>{
+        const {lat,lon,version}=nodes.get(id)
+        return {id,version,lat,lon}
+      })}))
+}
+export function tramTrackGeometry(tracks,map) {
+  return {width:map.width,height:map.height,tracks:tracks.map(t=>{
+    if (t.gauge!=='1000') throw Error('Unreviewed tram track gauge on '+t.id)
+    return {id:t.id,gauge:Number(t.gauge)/1000,points:t.nodes.map(n=>project(n,map.origin))}
+  })}
 }
 
 export function busStopGeometry(records,map) {
@@ -318,7 +338,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const signs=raw ? extractCrossingSigns(raw,result) : JSON.parse(readFileSync(signsFile,'utf8'))
   const sharedPaths=raw ? extractSharedPaths(raw) : JSON.parse(readFileSync(sharedPathsFile,'utf8'))
   const busStops=raw ? extractBusStops(raw) : JSON.parse(readFileSync(busStopsFile,'utf8'))
+  const tramTracks=raw ? extractTramTracks(raw) : JSON.parse(readFileSync(tramTracksFile,'utf8'))
   if (input) {
+    writeFileSync(tramTracksFile,JSON.stringify(tramTracks)+'\n')
     writeFileSync(busStopsFile,JSON.stringify(busStops)+'\n')
     writeFileSync(sharedPathsFile,JSON.stringify(sharedPaths)+'\n')
     writeFileSync(signsFile,JSON.stringify(signs)+'\n')
@@ -328,6 +350,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     writeFileSync(architectureFile,JSON.stringify(architecture)+'\n')
   }
   writeFileSync(mapFile,JSON.stringify(result)+'\n')
+  writeFileSync(new URL('kallio-tram-tracks-v1.json',directory),JSON.stringify(tramTrackGeometry(tramTracks,result))+'\n')
   writeFileSync(new URL('kallio-bus-stops-v1.json',directory),JSON.stringify(busStopGeometry(busStops,result))+'\n')
   writeFileSync(new URL('kallio-shared-paths-v1.json',directory),JSON.stringify(sharedPathGeometry(sharedPaths,result))+'\n')
   const geometry=crossingGeometry(crossings,result)

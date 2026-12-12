@@ -3,11 +3,26 @@ import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { expect, it } from 'vitest'
 import { busStopGeometry, extractBusStops, extractSharedPaths, sharedPathGeometry } from '../scripts/import-helsinki.mjs'
+import { extractTramTracks, tramTrackGeometry } from '../scripts/import-helsinki.mjs'
 import { churchApproach, crossingGeometry, crossingSignGeometry, drivingNetwork, extractCrossings, extractCrossingSigns, importMap } from '../scripts/import-helsinki.mjs'
 
 const dir = new URL('../data/osm/', import.meta.url)
 const packed = readFileSync(new URL('kallio-v1.osm.json.gz',dir))
 const source = JSON.parse(gunzipSync(packed))
+
+it('rebuilds the five operating metre-gauge tram ways including tracks crossing the edge of the extract',()=>{
+  const tracks=JSON.parse(readFileSync(new URL('kallio-tram-tracks-v1.osm.json',dir)))
+  const geometry=tramTrackGeometry(tracks,importMap(source))
+  expect(JSON.stringify(geometry)+'\n').toBe(readFileSync(new URL('kallio-tram-tracks-v1.json',dir),'utf8'))
+  expect(geometry.tracks.map(t=>t.id)).toEqual([130267483,327275819,327275848,327275881,327275981])
+  expect(geometry.tracks.every(t=>t.gauge===1)).toBe(true)
+  const nodes=[[-2,0],[2,0],[2,2],[3,3]].map(([lon,lat],i)=>({id:i+1,type:'node',version:2,lon,lat,user:'ignored'}))
+  const tram={id:5,type:'way',version:3,tags:{railway:'tram',gauge:'1000'},nodes:[1,2]}
+  const raw={bounds:{minlon:-1,maxlon:1,minlat:-1,maxlat:1},elements:[...nodes,tram,{...tram,id:6,nodes:[3,4]},
+    {...tram,id:7,tags:{railway:'construction',construction:'tram'}}]}
+  expect(extractTramTracks(raw)).toEqual([{id:5,version:3,gauge:'1000',railway:'tram',
+    nodes:nodes.slice(0,2).map(({id,version,lat,lon})=>({id,version,lat,lon}))}])
+})
 
 it('rebuilds the bus stop from the mapped waiting point and its sidewalk, independently of its stop name',()=>{
   const read=name=>JSON.parse(readFileSync(new URL(name,dir)))

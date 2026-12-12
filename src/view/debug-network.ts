@@ -26,12 +26,13 @@ export type Point = Pick<Pose, 'x' | 'z'>
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } from '../content/kallio-approach'
 import { kallioSharedPaths, sharedPathWidth } from '../content/kallio-shared-paths'
 import { kallioBusStops, stopSidewalkWidth } from '../content/kallio-bus-stops'
+import { kallioRails } from '../content/kallio-tracks'
 import { approachCrossingStripes, mappedCrossingStripes, kallioRoadsideSigns } from '../content/kallio-crossings'
 import { networkSegments, plannedRoadWidth, recordedKallioRoute, routePoint } from '../content/kallio-route-drive'
 
 interface MapGeometry {
   points: Point[]
-  kind: 'road' | 'pavement' | 'cycleway' | 'island' | 'mark' | 'obstacle' | 'route'
+  kind: 'road' | 'pavement' | 'cycleway' | 'rail' | 'island' | 'mark' | 'obstacle' | 'route'
   width: number // Metres. A zero width denotes a filled polygon.
 }
 export type MapShape = MapGeometry | {kind:'speed-limit', points:[Point], width:0, limit:number}
@@ -66,7 +67,8 @@ export function debugNetwork(s: Session, version = 7) {
   if (s.world==='kallio' && s.route) {
     const route=recordedKallioRoute(s)
     for (const seg of networkSegments) road([seg,point(seg.x+seg.dx*seg.length,seg.z+seg.dz*seg.length)],plannedRoadWidth)
-    if (s.reserveBusStops) for (const stop of kallioBusStops) {
+    if (s.reserveTransitSpace) for (const rail of kallioRails) shape('rail',rail.map(([x,z])=>point(x,z)),0.08)
+    if (s.reserveTransitSpace) for (const stop of kallioBusStops) {
       for (const path of stop.sidewalk) shape('pavement',path.map(([x,z])=>point(x,z)),stopSidewalkWidth)
       shapes.push({kind:'junction-sign',points:[point(stop.point[0],stop.point[1])],width:0,code:'E6'})
     }

@@ -15,7 +15,7 @@ export interface KallioState extends DriveFrame, Vehicle, Indicators {
   scenarioId:string
   route?:KallioEndpoints
   legacyBay?:true
-  reserveBusStops?:true
+  reserveTransitSpace?:true
   walker?:FreeWalker
   cyclist?:KallioCyclist
   pedestrians?:readonly {site:RouteCrossing; walker:FreeWalker; approachTick?:number}[]
@@ -43,7 +43,7 @@ export function kallioNavigationPhase(state:KallioState) {
 
 export function startKallio(route?:KallioEndpoints,seed=85,version:2|45|46|47|48|49|50|51=51):KallioState {
   const legacyBay=version===2
-  const layout={...(legacyBay && {legacyBay:true as const}),...(route && version>=51 && {reserveBusStops:true as const})}
+  const layout={...(legacyBay && {legacyBay:true as const}),...(route && version>=51 && {reserveTransitSpace:true as const})}
   const plan=route && recordedKallioRoute({route,...layout})
   const pose=plan ? routePoint(plan,3,plannedRoadWidth/4) : approachPoint(8,approachWidth/4)
   const pedestrians=plan && version>=46 ? plan.walkingSites

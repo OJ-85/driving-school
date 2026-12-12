@@ -4,6 +4,7 @@ import { kallioCrossingSigns, kallioCrossings, kallioYieldText } from '../conten
 import { kallioSharedPaths } from '../content/kallio-shared-paths'
 import { busStopLabel, kallioBusStops } from '../content/kallio-bus-stops'
 import busStopIcon from '../art/signs/E6.svg?url'
+import { kallioRails } from '../content/kallio-tracks'
 
 const sharedPathKey={
   fi:'Ruskea katkoviiva näyttää yhdistetyn pyörätien ja jalkakäytävän. Väylä haarautuu Itäiselle Papinkadulle ja Agricolankadun suojatielle.',
@@ -94,6 +95,8 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:(sele
         untilArrow -= length
       }
     }
+    for (const rail of kallioRails)
+      path('M'+rail.map(p=>p.join(',')).join('L'),'none','#414949',0.35).setAttribute('data-tram-rail','')
     for (const crossing of kallioCrossings) {
       const [x,z]=crossing.point
       const outline=crossing.construction ? '#773823' : '#173951'
@@ -139,7 +142,8 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:(sele
     dialog.querySelector('#kallio-sign-label')!.textContent=signKey[lang].label+' ('+kallioCrossingSigns.length+')'
     signNote.textContent=signKey[lang].note
     dialog.querySelector('#kallio-path-key')!.textContent=sharedPathKey[lang]
-    dialog.querySelector('#kallio-stop-key')!.textContent=kallioBusStops.map(s=>busStopLabel(s,lang)).join(' · ')
+    const tracks={fi:'Ohuet harmaat viivat näyttävät raitiovaunukiskot.',sv:'De tunna grå linjerna visar spårvagnsspåren.',en:'Thin grey lines show the tram tracks.'}
+    dialog.querySelector('#kallio-stop-key')!.textContent=kallioBusStops.map(s=>busStopLabel(s,lang)).join(' · ')+'. '+tracks[lang]
     crossingDrive.textContent=kallioYieldText[lang].title
     open.lang = dialog.lang = lang
     open.textContent = dialog.querySelector('h2')!.textContent = t.title

@@ -10,6 +10,8 @@ Tämä hakemisto sisältää Helsingin alueiden tieverkon ja rakennusten lähdea
 
 **Tavaramerkit.** Raitiovaunut ja bussit käyttävät yleisiä värejä. HSL:n värityksiä ja logoja ei käytetä.
 
+`kallio-tram-tracks-v1.osm.json` sisältää saman otteen viiden raitiotieosuuden solmut, versiot ja 1 000 millimetrin raideleveyden. Tuonti tuottaa metriset keskiviivat tiedostoon `kallio-tram-tracks-v1.json`. Piirto rajaa radan karttaikkunaan ja asettaa kiskot raideleveyden päähän toisistaan. Harjoitusruudun paikka jättää keskiviivan molemmille puolille tilaa pelin 2,3 metriä leveän raitiovaunun rungolle ja lisäksi puolen metrin mallinnusvaran. [Tieliikennelain 37 §](https://www.finlex.fi/fi/lainsaadanto/2018/729?language=fin)
+
 `kallio-bus-stops-v1.osm.json` sisältää Agricolankadun pysäkin H2340 odotuspaikan (solmu 12651679830, versio 4) ja jalkakäytävän (tieosa 30240570, versio 11). Otteessa odotuspaikka sijaitsee Kaarlenkadun tieosan 75731410 länsipuolella. Pysäkillä ei lähteen mukaan ole katosta eikä penkkiä. Tuonti tuottaa metriset koordinaatit tiedostoon `kallio-bus-stops-v1.json`. E6-merkin sijainti perustuu odotuspaikan solmuun. Merkin suunta ja jalkakäytävän kahden metrin leveys ovat arvioita. Aineistosta puuttuvat pysäkkikorokkeen ja pysäkkiä rajaavien tiemerkintöjen mitat. Harjoitus varaa pysäkin puoleiselta kaistalta 12 metriä kumpaankin suuntaan merkin kohdalta. [Tieliikennelain liite 3.5, E6](https://www.finlex.fi/fi/lainsaadanto/2018/729?language=fin)
 
 Kun lähdeaineisto päivitetään uudempaan otteeseen, kirjaa otteen päivämäärä ja tiiviste tänne ja nosta kartta-aineiston versiota, jotta vanhat uusinnat toistuvat samoin (backlog B-67, B-81).

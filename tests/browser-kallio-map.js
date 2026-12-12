@@ -29,7 +29,8 @@ async page => {
   const stop=page.locator('#kallio-drawing image[data-bus-stop="H2340"]')
   const stopKey=page.locator('#kallio-stop-key')
   await stopKey.filter({hasText:'Linja-autopysäkki H2340 · Agricolankatu (Kaarlenkatu)'}).waitFor()
-  if (await stop.locator('title').textContent()!==await stopKey.textContent()) throw Error('Missing bus stop name and street')
+  if (await stop.locator('title').textContent()!=='Linja-autopysäkki H2340 · Agricolankatu (Kaarlenkatu)' ||
+    await page.locator('#kallio-drawing [data-tram-rail]').count()!==10) throw Error('Missing mapped stop or tram rails')
   const sharedPaths=page.locator('#kallio-drawing [data-shared-path]')
   await pathKey.filter({hasText:'yhdistetyn pyörätien ja jalkakäytävän'}).waitFor()
   if ((await sharedPaths.evaluateAll(nodes=>nodes.map(n=>n.dataset.sharedPath))).join()!=='24303954,24304060') throw Error('Missing shared path branch')
@@ -88,11 +89,11 @@ async page => {
   await instructions.getByText('Turn right onto Neljäs linja · 28 m').waitFor()
   await start.selectOption('edge-75731410-1-1')
   await end.selectOption('1525997464')
-  await instructions.getByText('Stop in the green bay · 41 m to point B · Before bus stop H2340').waitFor()
+  await instructions.getByText('Drive between the blue finish markers in the right lane. Keep the tram tracks clear.').waitFor()
   await stopKey.filter({hasText:'Bus stop H2340 · Agricolankatu (Kaarlenkatu)'}).waitFor()
   if (!await stop.getAttribute('href') || !await stop.isVisible()) throw Error('Bus stop missing from planned route map')
   if (await page.locator('#kallio-map').evaluate(el=>el.scrollWidth>el.clientWidth+1)) throw Error('Mobile route controls overflow')
   await page.locator('#drive-kallio-route').click()
-  await page.locator('#description').filter({hasText:'Before bus stop H2340'}).waitFor()
+  await page.locator('#description').filter({hasText:'Keep the tram tracks clear.'}).waitFor()
   return {streets:8,places:13,routeMetres:225,oneWay:'Viides linja',turnBan:1155924}
 }
