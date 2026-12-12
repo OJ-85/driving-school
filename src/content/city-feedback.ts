@@ -141,6 +141,9 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
       route: {title:'Du lämnade rutten i vänstersvängen', tip:'Stanna på din sida före korsningen och räta upp bilen i höger körfält på Lehmustie.'},
     },
     'lane-change': {
+      nearMiss:{title:'Nära kollision med bilen i körfältet bredvid',tip:'Bedöm bilens hastighet och lämna mer utrymme mellan era färdlinjer.'},
+      followerNearMiss:{title:'Nära kollision med nästa bil i kön',tip:'Kontrollera även var nästa bil i kön befinner sig innan du byter till körfältet som fortsätter.'},
+      ambulanceNearMiss:{title:'Nära kollision med ambulansen',tip:'Följ ambulansen i speglarna och lämna utrymme längs dess färdlinje.'},
       mirror: {title:'Sidospegeln kontrollerades inte', tip:'Kontrollera sidospegeln på den sida du ska flytta dig mot.'},
       shoulder: {title:'Döda vinkeln kontrollerades inte', tip:'Se över axeln på den sida du ska byta till strax innan du börjar flytta dig.'},
       signal: {title:'Blinkers vid körfältsbytet', tip:'Blinka åt det håll du ska byta innan du börjar flytta dig och håll blinkern på under bytet.'},
@@ -184,6 +187,9 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
       route: {title:'The left turn went off route', tip:'Stay on your side before the junction and straighten up in the right lane on Lehmustie.'},
     },
     'lane-change': {
+      nearMiss:{title:'Near miss with the car in the adjacent lane',tip:'Judge the other car’s speed and leave more space between your paths.'},
+      followerNearMiss:{title:'Near miss with the following car in the merging queue',tip:'Check where the next car in the queue is before moving into the continuing lane.'},
+      ambulanceNearMiss:{title:'Near miss with the ambulance',tip:'Follow the ambulance in your mirrors and leave room for its path.'},
       mirror: {title:'Side mirror check missed', tip:'Check the side mirror on the side you are moving towards.'},
       shoulder: {title:'Blind spot check missed', tip:'Look over your shoulder on the side you are moving towards just before moving across.'},
       signal: {title:'Lane-change signal timing', tip:'Signal in the direction of the change before moving across and keep the indicator on until the change is complete.'},

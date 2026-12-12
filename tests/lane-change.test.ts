@@ -1,12 +1,14 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { prepareCollisions } from '../src/sim/collisions'
+import { collisionEngine, prepareCollisions } from '../src/sim/collisions'
+import { playRecording } from '../src/sim/headless'
+import { packReplay } from '../src/learning/history'
 import { busLaneSection, busLaneStage, changeSteering, laneChange, startLaneChange, stepLaneChange } from '../src/sim/lane-change'
 import { ambulanceBody } from '../src/sim/emergency-vehicle'
 import { sirenLevels } from '../src/view/driving-sounds'
 import { laneChangeRoad } from '../src/content/road-scenarios'
-import { assess } from '../src/learning/assessment'
-import { newRecording, reconstruct } from '../src/sim/replay'
-import { HZ, neutral, type Input } from '../src/sim/vehicle'
+import { assess, eventsFor } from '../src/learning/assessment'
+import { newRecording, reconstruct, startRecording } from '../src/sim/replay'
+import { HZ, neutral, steerToLane, type Input } from '../src/sim/vehicle'
 
 beforeAll(prepareCollisions)
 function drive(side: 'left'|'right', wait: number, prepare: boolean, variant = laneChange.scenarios[side]) {
@@ -23,6 +25,58 @@ function drive(side: 'left'|'right', wait: number, prepare: boolean, variant = l
   return {state,recording}
 }
 describe('changing lanes on a one-way street', () => {
+  it.each([
+    ['left',93,183,2],['right',44,128,4],['busLane',93,183,2],['rearAmbulance',160,601,5],
+  ] as const)('measures the closest frame with the correct vehicle in %s',async (variant,wait,tick,cm)=>{
+    const scenario=laneChange.scenarios[variant], record=newRecording(85,scenario.id)
+    expect(record.version).toBe(40)
+    let s=startLaneChange(85,scenario)
+    while(s.outcome==='driving'){
+      const target=s.rearAmbulance && s.tick<650 ? 0.15 : s.trafficX
+      const input:Input={...neutral,gas:s.tick>=wait,steer:s.tick<wait ? 0 : steerToLane(s,target)}
+      record.inputs.push(input)
+      s=stepLaneChange(s,input,record.version)
+    }
+    const rule=s.rearAmbulance ? 'ambulanceNearMiss' : 'nearMiss'
+    const passes=s.events.filter(e=>e.rule===rule)
+    expect(s.outcome).toBe('finished')
+    expect(passes).toHaveLength(1)
+    expect(passes[0].tick).toBe(tick)
+    const saved=packReplay(record), frame=(await playRecording(saved,tick)).state
+    if(frame.world!=='lane-change') throw Error('Expected Asemakatu')
+    const actor=frame.rearAmbulance ?? {x:frame.trafficX,z:frame.trafficZ}
+    const shapes=collisionEngine(), shape=frame.rearAmbulance ? shapes.ambulance : shapes.car
+    const gap=shapes.car.contactShape({x:frame.x,y:frame.z},frame.heading,shape,{x:actor.x,y:actor.z},0,1)!.distance
+    expect(passes[0].closePass!.gap).toBeCloseTo(gap,5)
+    expect(Math.round(gap*100)).toBe(cm)
+    expect(passes[0].closePass!.speedKmh).toBeCloseTo(frame.speed*3.6)
+    for(const language of ['fi','en','sv'] as const){
+      const row=eventsFor(s,language).find(e=>e.tick===tick && e.severity==='vaaratilanne')
+      expect(row?.practiceId).toBe(s.scenarioId)
+      expect(row?.tip).toContain(cm+' cm')
+      expect(row?.tip).toContain(Math.round(frame.speed*3.6)+' km/h')
+    }
+    expect((await playRecording(saved)).state).toEqual(s)
+    const old=reconstruct({...record,version:2}).at(-1)
+    expect(old).toMatchObject({outcome:s.outcome,x:s.x,z:s.z,trafficZ:s.trafficZ,events:s.events.filter(e=>!e.closePass)})
+  })
+  it.each([0.24,0.8,-0.01])('distinguishes a close pass, safe gap and contact with the following zipper car (%s m)',gap=>{
+    const base=startLaneChange(85,laneChange.scenarios.zipper)
+    let state:typeof base={...base,x:base.trafficX+1.8+gap,z:30,speed:8,trafficZ:-40,zipper:{...base.zipper!,followerZ:30,followerSpeed:3}}
+    while(state.tick<195 && state.outcome==='driving') state=stepLaneChange(state,{...neutral,gas:true})
+    const passes=state.events.filter(e=>e.closePass)
+    if(gap===0.24){
+      expect(passes).toHaveLength(1)
+      expect(passes[0]).toMatchObject({rule:'followerNearMiss',tick:1})
+      expect(passes[0].closePass!.gap).toBeCloseTo(gap,5)
+    } else expect(passes).toEqual([])
+    expect(state.outcome).toBe(gap<0?'collision':'driving')
+  })
+  it('rejects a lane-change recording with incompatible scenario or settings',()=>{
+    const record=newRecording(85,laneChange.scenarios.right.id)
+    for(const invalid of [{...record,scenarioId:'koivula-left-turn'},{...record,version:38},{...record,assists:{}},{...record,entryKmh:30}])
+      expect(()=>startRecording(invalid)).toThrow()
+  })
   it.each(['alternate','cut','straight'] as const)('drives the narrowing and replays the queue in order (%s)', mode => {
     const variant = laneChange.scenarios.zipper, recording = newRecording(85,variant.id)
     let s = startLaneChange(85,variant)
