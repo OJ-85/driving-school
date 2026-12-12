@@ -1,6 +1,7 @@
 import { departureRoad, type FileVariant } from '../content/road-scenarios'
 import departure from '../content/curb-departure.json'
 import type { Recording } from './replay'
+import { trackClosePass, type PassSample } from './close-pass'
 import { pavementContact, roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
 import { HZ, bodyPoint, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Pose, type Vehicle } from './vehicle'
@@ -18,7 +19,8 @@ export interface DepartureState extends DriveFrame, Vehicle, Indicators {
   mirrorChecked: boolean
   shoulderChecked: boolean
   movingSince: number | null
-  events: ReadonlyArray<{ tick: number, rule: DepartureRule }>
+  pendingPass?: PassSample
+  events: ReadonlyArray<{ tick: number, rule: DepartureRule, closePass?:PassSample['closePass'] }>
   exit: 'kerb' | 'wrong-lane' | null
 }
 
@@ -50,7 +52,7 @@ function roadExit(pose: Pose, limits: typeof bounds, usePavement: boolean): Depa
   return null
 }
 
-export function stepDeparture(prev: DepartureState, input: Input, version: Recording['version'] = 5): DepartureState {
+export function stepDeparture(prev: DepartureState, input: Input, version: Recording['version'] = 42): DepartureState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
@@ -90,8 +92,20 @@ export function stepDeparture(prev: DepartureState, input: Input, version: Recor
   else if (exit) outcome = 'off-route'
   else if (car.speed > 0 && inLane && aligned && car.z <= departure.triggers.finishZ) outcome = 'finished'
   else if (tick >= HZ * departure.triggers.timeLimitSeconds) outcome = 'timeout'
-  return {
+  const next:DepartureState = {
     ...prev, ...car, ...lights, tick, gaze, mirrorChecked, shoulderChecked, movingSince, events,
     trafficZ, trafficSpeed, trafficBraking: mustBrake, outcome, exit, eventTick: events[0]?.tick ?? (exit ? tick : null),
   }
+  if (version>=42 && movingSince!==null) {
+    const other={x:prev.trafficX,z:trafficZ,heading:0}
+    const pass=collision ? {} : trackClosePass(prev.pendingPass,car,other,'car',departureRoad.lane.street.name,tick,outcome!=='driving',trafficSpeed)
+    if (pass.active) next.pendingPass=pass.active
+    else delete next.pendingPass
+    if (pass.completed) {
+      const event={tick:pass.completed.tick,rule:'nearMiss' as const,closePass:pass.completed.closePass}
+      next.events=[...events,event].sort((a,b)=>a.tick-b.tick)
+      next.eventTick=next.events[0].tick
+    }
+  }
+  return next
 }

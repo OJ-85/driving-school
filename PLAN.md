@@ -8,6 +8,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 | 2. Pelattava risteys | Suomenkielinen aloitus, kesäinen 3D-katu, kuljettajan kamera, sivuille katsominen, nopeusmittari ja uudelleenyritys (2.2, 3.1, 3.3, 4.6, 10.2, 16.5 osittain) | Aja risteyksen läpi selaimessa. Tarkista hallintalaitteet, tauko ja aloitus alusta. |
 | 3. Selittävä uusinta | Ajon syötteiden tallennus, kuljettajan ja yläkameran uusinta, aikaleima ja palaute lakiviitteineen (7.1, 8.3, 8.4, 8.6 osittain) | Toisto vastaa alkuperäistä myös syötteiden vaihtuessa. Selainpolku harjoituksesta palautteeseen ja uusintaan. |
 
+**Liikkeellelähdön sivuutusväli Koivukadulla (7.10, 7.11 ja 8.3).** Pysäköintitaskusta lähdettäessä arviointi mittaa välin takaa tulevaan autoon myös silloin, kun oppija itse liikkuu hitaasti. Palaute kertoo välin ja molempien autojen nopeudet lähimmällä hetkellä. Tapahtuma säilyy ajohistorian uusinnassa. Tallenneversio 42 ottaa arvioinnin käyttöön uusissa liikkeellelähdöissä.
+
 **Torikadun pysäkin uusinta ja itsenäinen harjoittelu (6.7, 8.4 ja 16.9).** Oppija voi hypätä uusinnassa bussin suuntamerkin, pysähtymisen, vapaan tilan odottamisen ja kaistalle lähdön kohdalle. Ohjaamo, palaute ja ajohistoriasta avattu uusinta seuraavat kielivalintaa molemmissa pysäkkiharjoituksissa.
 
 **Bussin sivuutusväli Torikadun pysäkillä (6.7, 7.10 ja 8.3).** Arviointi mittaa auton ja kääntyvän bussin korien välisen pienimmän etäisyyden. Oppija näkee välin ja oman nopeutensa ja voi avata lähimmän hetken uusinnassa. Tallenneversio 41 lisää arvioinnin pysäkkiharjoituksiin. Vanhojen tallenteiden pisteytys säilyy.

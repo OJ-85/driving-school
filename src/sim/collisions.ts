@@ -6,7 +6,7 @@ import type { RoadStrip } from '../content/road-network'
 import narrowStreet from '../content/narrow-street.json'
 import { overlapsRoadUser, type Pose } from './vehicle'
 
-export interface ClosePass { gap: number, speedKmh: number }
+export interface ClosePass { gap: number, speedKmh: number, otherSpeedKmh?: number }
 export const pedestrianRadius = 0.25
 
 const car = { x: 0.9, y: 2.2 }

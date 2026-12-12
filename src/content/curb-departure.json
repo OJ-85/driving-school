@@ -81,6 +81,13 @@
       "area": "Muiden huomioiminen",
       "section": "35 §"
     },
+    "nearMiss": {
+      "title": "Liian pieni väli takaa tulevaan autoon",
+      "tip": "Odota taskussa, kunnes lähestyvä auto on ohittanut sinut ja kaistalla on tilaa.",
+      "severity": "vaaratilanne",
+      "area": "Muiden huomioiminen",
+      "section": "Harjoituksen sivuutusväli liikkeellelähdössä"
+    },
     "collision": {
       "title": "Autot osuivat toisiinsa",
       "tip": "Tarkista viereinen tila ja odota vapaa väli ennen siirtymistä.",

@@ -235,10 +235,19 @@ export const cityStrengths: Record<'sv' | 'en', Record<CityWorld, Partial<Record
   },
 }
 
-type RuleFamily = Exclude<CityWorld, 'street'> | 'shared'
+type RuleFamily = Exclude<CityWorld, 'street'> | 'shared' | 'departure'
 type RuleText = {title:string, tip:string}
 const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleText>>>> = {
   sv: {
+    departure: {
+      mirror:{title:'Spegelkontroll saknades',tip:'Kontrollera trafiken bakifrån i backspegeln eller vänster sidospegel innan du kör ut.'},
+      shoulder:{title:'Vänster döda vinkel kontrollerades inte',tip:'Se över vänster axel innan du kör ut.'},
+      signal:{title:'Vänster blinkers saknades vid starten',tip:'Blinka vänster innan du kör ut så att andra hinner se vad du tänker göra.'},
+      earlyCancel:{title:'Blinkersen släcktes under utfarten',tip:'Behåll vänster blinkers tills du har kommit in i körfältet.'},
+      traffic:{title:'Bilen bakom fick bromsa',tip:'Låt bilen bakifrån passera innan du kör ut i dess färdlinje.'},
+      nearMiss:{title:'För kort avstånd till bilen bakifrån',tip:'Vänta i fickan tills bilen har passerat och det finns utrymme i körfältet.'},
+      collision:{title:'Bilarna kolliderade',tip:'Kontrollera utrymmet bredvid bilen och vänta på en säker lucka.'},
+    },
     'shared': {
       redLight: {title:'Stopplinjen passerades vid rött ljus', tip:'Vänta på grönt innan du passerar stopplinjen.'},
       amberLight: {title:'Stopplinjen passerades vid gult ljus', tip:'Bedöm om du kan stanna säkert när signalen växlar till gult. Stanna om det kan ske utan fara eller olägenhet.'},
@@ -292,6 +301,15 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
     },
   },
   en: {
+    departure: {
+      mirror:{title:'Mirror check missed',tip:'Check traffic behind you in the rear-view or left mirror before pulling out.'},
+      shoulder:{title:'Left blind spot unchecked',tip:'Look over your left shoulder before pulling out.'},
+      signal:{title:'Left indicator missing when pulling out',tip:'Signal left before moving so others have time to see your intention.'},
+      earlyCancel:{title:'Indicator cancelled while pulling out',tip:'Keep signalling left until you have moved into the lane.'},
+      traffic:{title:'The car behind had to brake',tip:'Let the approaching car pass the bay before moving into its path.'},
+      nearMiss:{title:'Too little clearance from the car approaching from behind',tip:'Wait in the bay until the approaching car has passed and there is room in the lane.'},
+      collision:{title:'The cars collided',tip:'Check the space beside you and wait for a safe gap before pulling out.'},
+    },
     'shared': {
       redLight: {title:'Stop line crossed on red', tip:'Wait for green before crossing the stop line.'},
       amberLight: {title:'Stop line crossed on amber', tip:'When the light changes to amber, judge whether you can stop safely. Stop if you can do so without danger or inconvenience.'},
