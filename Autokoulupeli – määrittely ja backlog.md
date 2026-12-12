@@ -61,7 +61,7 @@ Pelaaja, joka läpäisee pelin koeajon kolme kertaa peräkkäin, tuntee ajokokee
 - Realistinen ajofysiikka, vauriomallinnus tai kilpa-ajo.
 - Virallinen asema opetuksena tai simulaattorina.
 - Muut ajokorttiluokat (AM, A, C) ensimmäisissä versioissa.
-- Oikeiden kaupunkien tarkka mallinnus. Kartta on keksitty suomalainen kaupunki.
+- Kokonaisten kaupunkien mallinnus. Helsingin alueet tuodaan OpenStreetMapista (rajatut alueet, katso E4). Muut kartat ovat keksittyä Koivulaa.
 - Moninpeli.
 
 ## Pelin rakenne
@@ -288,6 +288,8 @@ Jokainen tarina on valmis, kun sillä on automaattitesti tai kirjattu käsin teh
 | 4.13 | Raitiotie ja pysäkit | P2 | L |
 | 4.14 | Tasoristeys | P2 | M |
 | 4.15 | Pihakatu, kävelykatu, pyöräkatu | P2 | M |
+
+Helsingin alueet tuodaan OpenStreetMapista tarinan 4.2 tuontiputkella (päätös 12.12.2026). OSM-aineisto on ODbL-lisensoitua: peli näyttää tekstin "© OpenStreetMap contributors" linkkeineen aloitusnäkymän tekijätiedoissa ja jokaisessa Helsingin ajossa, ja pelin mukana toimitettava johdettu aineisto on saatavilla ODbL-lisenssillä hakemistossa `data/osm/`. HSL:n värityksiä ja logoja ei käytetä ilman lupaa. Liikennemerkit noudattavat Väyläviraston kuvia kuten muuallakin.
 
 ### E5 Merkit, valot ja tiemerkinnät
 
