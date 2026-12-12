@@ -113,6 +113,8 @@ const narrowStrengths={
 
 export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Partial<Record<Area,string>>>>> = {
   sv: {
+    'koivula-school-zone': {'Liikennetilanteiden ennakointi ja hallinta':'Du följde de växlande hastighetsgränserna.',
+      'Muiden huomioiminen':'Du sänkte farten till övningens målhastighet vid barnen.'},
     'koivula-pedestrian': {'Muiden huomioiminen': crossingStrength.sv},
     'koivula-pedestrian-dusk': {'Muiden huomioiminen': crossingStrength.sv},
     'koivula-stopped-at-crossing': {
@@ -144,6 +146,8 @@ export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Pa
     },
   },
   en: {
+    'koivula-school-zone': {'Liikennetilanteiden ennakointi ja hallinta':'You followed the changing speed limits.',
+      'Muiden huomioiminen':'You slowed to the exercise target as you passed the children.'},
     'koivula-pedestrian': {'Muiden huomioiminen': crossingStrength.en},
     'koivula-pedestrian-dusk': {'Muiden huomioiminen': crossingStrength.en},
     'koivula-stopped-at-crossing': {

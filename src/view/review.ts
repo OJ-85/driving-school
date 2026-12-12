@@ -64,7 +64,8 @@ import { drills, missingChecks } from '../sim/practice'
 import { showStoppingComparison } from './stopping-comparison'
 import { driverAssistsSource, stoppingDistanceSource } from '../content/braking-surfaces'
 
-import { schoolZone } from '../sim/school-zone'
+import { schoolZoneText } from '../content/school-zone-text'
+import { nearChildren, postedLimit, schoolZone } from '../sim/school-zone'
 
 const kmh = (speed:number) => (speed*3.6).toLocaleString('fi',{minimumFractionDigits:1,maximumFractionDigits:1})
 const el = (id: string) => document.getElementById(id)!
@@ -92,6 +93,10 @@ function junctionCaption(position: NonNullable<ReturnType<typeof parkingJunction
 function crosswalkCaption(position: NonNullable<ReturnType<typeof parkingCrosswalkPosition>>) {
   if (position.side === 'on') return 'Auto suojatiellä'
   return `${metres(position.distance)} m ${position.side === 'before' ? 'ennen suojatietä' : 'suojatien jälkeen'}`
+}
+
+function schoolSpeed(metresPerSecond: number, language: LessonLanguage) {
+  return schoolZoneText[language].speed + ' ' + (metresPerSecond * 3.6).toLocaleString(language,{maximumFractionDigits:1}) + ' km/h'
 }
 
 function narrowTraffic(frame:NarrowStreetState) {
@@ -242,12 +247,11 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   }
   if (final.world === 'school') {
     const clean = final.outcome === 'finished' && !final.events.length
-    el('feedback-title').textContent = clean ? 'Turvallinen koulun ohitus' : 'Koulukadun palaute'
-    el('feedback-body').textContent = clean ? 'Noudatit nopeusrajoituksia ja ohitit lapset rauhallisella nopeudella.'
-      : final.outcome === 'timeout' ? 'Ajo koulun ohi jäi kesken.' : 'Vertaa uusinnassa ajonopeuttasi tien merkkeihin ja lasten sijaintiin.'
+    const school = schoolZoneText[language]
+    el('feedback-title').textContent = clean ? school.safe : school.heading
+    el('feedback-body').textContent = clean ? school.success : final.outcome === 'timeout' ? school.timeout : school.review
     el('feedback-tip').textContent = ''
-    source.href = schoolZone.url
-    source.textContent = schoolZone.source
+    trafficActSource(schoolZone.source, language)
     return
   }
   if (final.world === 'narrow-street') {
@@ -620,6 +624,11 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     siren(playing ? frame : undefined)
     const ruts = frame.world === 'course' && frame.cornerRun?.ruts
     el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(frames.length - 1,replayLanguage) + (ruts ? ' · ' + riskCueText[replayLanguage].ruts(ruts.onFloor) : '')
+    if (frame.world === 'school') {
+      const school = schoolZoneText[replayLanguage]
+      el('timestamp').textContent += ' · ' + schoolSpeed(frame.speed, replayLanguage) + ' · ' + school.sign + ' ' + postedLimit(frame.z) + ' km/h'
+      if (nearChildren(frame.z, frame.children)) el('timestamp').textContent += ' · ' + school.target + ' ' + schoolZone.triggers.cautionSpeed + ' km/h'
+    }
     if (frame.world === 'course' && frame.assists && assistActivity(frame.assists)) el('timestamp').textContent += ' · '+assistActivity(frame.assists)
     if (frame.world === 'night-road') el('timestamp').textContent += ' · ' + (frame.highBeam ? riskCueText[replayLanguage].high : riskCueText[replayLanguage].low)
     if(frame.world==='rural-tour' && frame.thaw) {
@@ -755,6 +764,22 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
           if (frame.manual.running !== prior.manual.running) checks.push({tick:frame.tick,
             label:frame.manual.running ? manualCopy.restarted : manualCopy.stall})
           if (frame.manual.launched && !prior.manual.launched) checks.push({tick:frame.tick, label:manualCopy.released})
+        }
+        checks.sort((a,b) => a.tick-b.tick)
+      }
+      if (end.world === 'school') {
+        const school = schoolZoneText[language]
+        observations.labels![0].textContent = school.observations
+        for (let i=1; i<frames.length; i++) {
+          const previous = frames[i-1], frame = frames[i]
+          if (previous.world !== 'school' || frame.world !== 'school') continue
+          const limit = postedLimit(frame.z), near = nearChildren(frame.z, frame.children)
+          const speed = ' · ' + schoolSpeed(frame.speed, language)
+          if (postedLimit(previous.z) !== limit) checks.push({tick:frame.tick, label:school.sign + ' ' + limit + ' km/h' + speed})
+          if (near !== nearChildren(previous.z, previous.children)) {
+            const label = near ? school.approachingChildren + ' · ' + school.target + ' ' + schoolZone.triggers.cautionSpeed + ' km/h' : school.clear
+            checks.push({tick:frame.tick, label:label + speed})
+          }
         }
         checks.sort((a,b) => a.tick-b.tick)
       }
