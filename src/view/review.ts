@@ -27,6 +27,7 @@ import { lessonOverview, type LessonLanguage } from '../content/lesson-translati
 import { lessons } from '../learning/lessons'
 import { ruleDetail } from './rule-detail'
 import { reconstruct, type Recording, type Session } from '../sim/replay'
+import { ReplayFrames } from '../sim/replay-frames'
 import { observationLog } from '../sim/observation'
 import { cockpitGaze } from '../content/cockpit-language'
 import { curbDepartureText } from '../content/curb-departure-text'
@@ -610,7 +611,9 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
 }
 
 export function createReview(redraw: () => void, activateAudio: () => void, horn: (pressed: boolean) => void, siren: (state?: Session) => void) {
-  let frames: Session[] = []
+  let playback: ReplayFrames | undefined
+  const frameAt = (index: number) => playback!.at(index)!
+  const lastIndex = () => playback!.length - 1
   let recording: Recording
   let assessment: ReturnType<typeof assess>
   let position = 0
@@ -621,11 +624,11 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   function update(passedHorn = false) {
     const index = Math.floor(position)
     timeline.value = String(index)
-    const frame = frames[index]
+    const frame = frameAt(index)
     horn(playing && (!!frame.horn || passedHorn))
     siren(playing ? frame : undefined)
     const ruts = frame.world === 'course' && frame.cornerRun?.ruts
-    el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(frames.length - 1,replayLanguage) + (ruts ? ' · ' + riskCueText[replayLanguage].ruts(ruts.onFloor) : '')
+    el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(lastIndex(),replayLanguage) + (ruts ? ' · ' + riskCueText[replayLanguage].ruts(ruts.onFloor) : '')
     if (frame.world === 'school') {
       const school = schoolZoneText[replayLanguage]
       el('timestamp').textContent += ' · ' + schoolSpeed(frame.speed, replayLanguage) + ' · ' + school.sign + ' ' + postedLimit(frame.z) + ' km/h'
@@ -709,7 +712,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     update()
   })
   play.addEventListener('click', () => {
-    if (position >= frames.length - 1) position = 0
+    if (position >= lastIndex()) position = 0
     playing = !playing
     if (playing) activateAudio()
     update()
@@ -719,13 +722,13 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     update()
   })
   jump.addEventListener('click', () => {
-    const end = frames[frames.length - 1]
+    const end = playback!.last
     position = (end.world === 'course' ? end.cornerRun?.entry?.tick ?? end.avoidanceStart?.tick : null) ?? end.eventTick ?? (end.world === 'course' ? end.braking?.startTick : null) ?? 0
     playing = false
     update()
   })
   el('rut-change').addEventListener('click', () => {
-    const end = frames[frames.length - 1]
+    const end = playback!.last
     const tick = end.world === 'course' ? end.cornerRun?.ruts?.firstChange : null
     if (tick == null) return
     position = tick
@@ -743,7 +746,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   return {
     open(record: Recording, atTick?: number, savedReport?: ReturnType<typeof assess>, retry?:RetryEvent, language: LessonLanguage = 'fi') {
       replayLanguage = language
-      frames = reconstruct(record)
+      // Analyse every tick once, then keep only keyframes for playback.
+      const frames = reconstruct(record)
       const end = frames[frames.length - 1]
       recording = record
       assessment = savedReport ?? assess(end)
@@ -1071,6 +1075,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       for (const {tick,label} of checks) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))
       observations.disabled = !checks.length
       timeline.max = String(frames.length - 1)
+      playback = ReplayFrames.fromFrames(record, frames)
       const brakeJump = end.eventTick === null && end.world === 'course' && end.braking?.startTick != null
       const avoidanceJump = end.world === 'course' && !!end.avoidanceStart
       el('rut-change').hidden = !(end.world === 'course' && end.cornerRun?.ruts?.firstChange != null)
@@ -1092,7 +1097,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     reportContext(language: LessonLanguage) {
       playing = false
       update()
-      const displayEvents = language === 'fi' ? undefined : translateSavedAssessment(assessment, frames[frames.length - 1], language).events
+      const displayEvents = language === 'fi' ? undefined : translateSavedAssessment(assessment, playback!.last, language).events
       return { record: recording, tick: Math.floor(position), events: assessment.events, displayEvents }
     },
     pause() {
@@ -1101,15 +1106,15 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     advance(secondsElapsed: number) {
       if (!playing) return
       const first = Math.floor(position) + 1
-      position = Math.min(frames.length - 1, position + secondsElapsed * HZ)
-      if (position >= frames.length - 1) playing = false
+      position = Math.min(lastIndex(), position + secondsElapsed * HZ)
+      if (position >= lastIndex()) playing = false
       let passedHorn = false
-      for (let i = first; i < Math.floor(position); i++) passedHorn ||= !!frames[i].horn
+      for (let i = first; i < Math.floor(position); i++) passedHorn ||= !!frameAt(i).horn
       update(passedHorn)
     },
-    frameAt(tick: number) { return frames[tick] },
+    frameAt(tick: number) { return playback?.at(tick) },
     get recording() { return recording },
-    get state() { return frames[Math.floor(position)] },
+    get state() { return frameAt(Math.floor(position)) },
     get head() { return recording.inputs[Math.floor(position) - 1]?.head },
     get camera(): 'above' | 'driver' { return driver ? 'driver' : 'above' },
   }
