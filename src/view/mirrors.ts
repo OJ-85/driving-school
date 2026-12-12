@@ -12,7 +12,9 @@ const mounts = [
   { id: 'mirror-right', x: 0.98, y: 1.06, z: -0.6, yaw: 0.36, aspect: 2.55 },
 ] as const
 
-export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene) {
+/** `lowGraphics` is the overall graphics setting: when it is low, the mirrors are lightweight too. */
+export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene, lowGraphics: () => boolean = () => false) {
+  const size = new T.Vector2()
   const layer = document.getElementById('mirrors')!
   const gazeReadout = document.getElementById('gaze')!
   const quality = document.getElementById('mirror-quality') as HTMLSelectElement
@@ -59,10 +61,10 @@ export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene) {
       gazeReadout.textContent = labels[gaze]
       if (!rearView) return
       layer.hidden = false
-      const width = renderer.domElement.clientWidth
-      const height = renderer.domElement.clientHeight
-      const key = [width, height, gaze, quality.value].join(',')
-      const lightweight = quality.value === 'low'
+      // The renderer's own size avoids forcing a layout every frame.
+      const { width, height } = renderer.getSize(size)
+      const lightweight = quality.value === 'low' || lowGraphics()
+      const key = [width, height, gaze, lightweight].join(',')
       if (key !== lastLayout) {
         const bounds = layer.getBoundingClientRect()
         screen.right = width
@@ -74,13 +76,13 @@ export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene) {
           quad.scale.set(rect.width, rect.height, 1)
           quad.position.set(rect.left - bounds.left + rect.width / 2,
             height - (rect.top - bounds.top + rect.height / 2), 0)
-          if (quality.value !== lastQuality) {
+          if (String(lightweight) !== lastQuality) {
             const pixels = lightweight ? 160 : 320
             target.setSize(pixels, Math.round(pixels / mount.aspect))
           }
         }
         lastLayout = key
-        lastQuality = quality.value
+        lastQuality = String(lightweight)
         lastTick = -Infinity
       }
       if (exact || state.tick < lastTick || state.tick - lastTick >= (lightweight ? 6 : 3)) {

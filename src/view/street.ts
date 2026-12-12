@@ -1399,7 +1399,8 @@ function batchWorld(world: T.Group) {
 
 export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolean) {
   let headTurn: number | undefined, headTurnAt = 0
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' })
+  // Multisampling is fixed when the context is created, so a low setting at start-up turns it off for the session.
+  const renderer = new T.WebGLRenderer({ canvas, antialias: !lowQuality(), powerPreference: 'low-power' })
   renderer.shadowMap.enabled = !lowQuality()
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.type = T.PCFShadowMap
@@ -1541,7 +1542,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const signals = new Map<'circle' | 'arrow', ReturnType<typeof signalJunction>>()
   scene.add(player, other)
   const camera = new T.PerspectiveCamera(67, 1, 0.1, 350)
-  const mirrors = createMirrors(renderer, scene)
+  const mirrors = createMirrors(renderer, scene, lowQuality)
   let width = 0
   let height = 0
   // Reading clientWidth every frame forces a layout after the HUD updates; watch the size instead.
