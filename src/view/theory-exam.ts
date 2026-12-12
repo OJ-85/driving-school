@@ -56,6 +56,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     persist()
     updateOpen()
     stopTimer()
+    setWarning(0)
     if (!panel.hidden) showResult(exam)
     void saveAnswers(exam.items,expired ? exam.deadline : Date.now()).catch(()=>{
       reportNotice('reviewStorage')
@@ -109,29 +110,27 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     heading.focus()
   }
   // Warnings at five and one minute, each with a one-press extension (WCAG 2.2.1).
-  const warning = el('te-time-warning'), extend = el('te-extend') as HTMLButtonElement
-  let warned = 0
+  const warning = el('te-time-warning'), extend = button('te-extend')
+  function setWarning(minutes: number) {
+    const message = minutes ? copy().warning(minutes) : ''
+    if (warning.textContent !== message) warning.textContent = message
+    extend.hidden = !minutes
+  }
   extend.addEventListener('click', () => {
-    if (!exam || exam.ended) return
+    if (!exam || !checkTime()) return
     exam.deadline += 5 * 60 * 1000
     persist()
-    warning.hidden = true
-    warned = 0
     checkTime()
+    heading.focus()
   })
   function checkTime() {
-    if (!exam || exam.ended) { warning.hidden = true; return false }
+    if (!exam || exam.ended) return false
     const seconds = Math.ceil((exam.deadline-Date.now())/1000)
-    if (seconds <= 0) { warning.hidden = true; finish(true); return false }
+    if (seconds <= 0) { finish(true); return false }
+    if (panel.hidden) return true
     clock.textContent = copy().time + ' ' + Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2,'0')
     const due = seconds <= 60 ? 1 : seconds <= 300 ? 5 : 0
-    if (due && due !== warned) {
-      warned = due
-      warning.lang = language()
-      warning.querySelector('span')!.textContent = copy().warning(due)
-      extend.textContent = copy().extend
-      warning.hidden = false
-    } else if (!due) { warned = 0; warning.hidden = true }
+    setWarning(due)
     return true
   }
   function optionLabel(item: TheoryItem,index: number) {
@@ -235,6 +234,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     showMedia()
     el('theory-form').before(el('theory-media'))
     panel.hidden = true
+    setWarning(0)
     document.body.classList.remove('clips-open','theory-text')
     el('drive-panel').hidden = false
     restore()

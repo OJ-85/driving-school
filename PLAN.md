@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Ajastetun teoriakokeen lisäaika (14.5, 16.9 ja 16.10) toimii myös näppäimistöllä. Lisäajan jälkeen kohdistus palaa nykyisen kysymyksen tai palautusvahvistuksen otsikkoon. Selaintesti tarkistaa määräajan ja vastausten säilymisen, varoituksen kielen vaihdon sekä lisäajan poistumisen, kun koe on palautettu tai aika on päättynyt.
+
 | Viipale | Tulos | Todennus |
 | --- | --- | --- |
 | 1. Päätön risteys | TypeScript-projekti, kiinteä 60 Hz askel, siemenestä alustuva oikealta tuleva auto, kaasun ja jarrun vaikutus, ensimmäinen sääntö datana (1.1, 1.2, 1.5, 1.8, 2.1, 6.6, 7.1, 7.3, 7.11 osittain) | Sama siemen ja syötteet tuottavat saman tilan. Ajo toisen eteen ja turvallinen ylitys testataan erikseen. |
