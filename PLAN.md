@@ -8,6 +8,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 | 2. Pelattava risteys | Suomenkielinen aloitus, kesäinen 3D-katu, kuljettajan kamera, sivuille katsominen, nopeusmittari ja uudelleenyritys (2.2, 3.1, 3.3, 4.6, 10.2, 16.5 osittain) | Aja risteyksen läpi selaimessa. Tarkista hallintalaitteet, tauko ja aloitus alusta. |
 | 3. Selittävä uusinta | Ajon syötteiden tallennus, kuljettajan ja yläkameran uusinta, aikaleima ja palaute lakiviitteineen (7.1, 8.3, 8.4, 8.6 osittain) | Toisto vastaa alkuperäistä myös syötteiden vaihtuessa. Selainpolku harjoituksesta palautteeseen ja uusintaan. |
 
+**Asemakadun itsenäinen harjoittelu ruotsiksi ja englanniksi (8.3, 8.4 ja 16.9).** Kaistanvaihtojen, vuorottelun, linja-autokaistan ja takaa lähestyvän ambulanssin ajo-ohjeet ja palaute seuraavat valittua kieltä. Uusinta näyttää jonojärjestyksen, varatun kaistan rajat ja ambulanssin ohitushetken myös ajohistoriasta kielenvaihdon jälkeen.
+
 **Sivuutusväli Asemakadun kaistanvaihdoissa (7.10, 7.11 ja 8.3).** Arviointi seuraa viereisen kaistan autoa, vuorottelujonon seuraavaa autoa ja takaa lähestyvää ambulanssia erikseen. Läheltä piti -tilanteen palaute näyttää lähimmän hetken, ajoneuvojen välin ja oppijan ajonopeuden. Tallenneversio 40 säilyttää uuden arvioinnin, ja vanhat ajot toistuvat aiemmilla säännöillä.
 
 **Kiertoliittymien itsenäinen harjoittelu ruotsiksi ja englanniksi (8.3, 8.4 ja 16.9).** Puistoympyrän kolme poistumisreittiä ja Asemanaukion kaistanvaihto käyttävät valittua kieltä ajo-ohjeissa, palautteessa ja tallennetussa uusinnassa. Asemanaukiolla oppija voi paikantaa kaistanvaihdon alun ja ulkokaistalle asettumisen myös kielenvaihdon jälkeen.

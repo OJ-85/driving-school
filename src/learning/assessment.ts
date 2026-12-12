@@ -34,7 +34,7 @@ import { schoolText, schoolZone } from '../sim/school-zone'
 import { drills, missingChecks } from '../sim/practice'
 import { assessmentText, handlingStrengths } from '../content/assessment-translations'
 import { junctionFeedback } from '../content/junction-feedback'
-import { cityRule, cityStrengths } from '../content/city-feedback'
+import { cityRule, cityStrengths, laneVariantStrengths } from '../content/city-feedback'
 import { ruralRule, ruralStrengths } from '../content/rural-feedback'
 import { nightRules, riskReview } from '../content/risk-feedback'
 import { wildlifeStrengths } from '../content/night-driving-text'
@@ -351,8 +351,8 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
   }
   if (language !== 'fi' && (s.world === 'street' || s.world === 'left-turn' || s.world === 'lane-change' || s.world === 'bus-stop' || s.world === 'parking')) {
     const id = s.world === 'street' ? junctions[s.junction].id : s.scenarioId
-    if (cityTasks.has(id)) {
-      const translations = cityStrengths[language][s.world]
+    if (s.world==='lane-change' || cityTasks.has(id)) {
+      const translations = (s.world==='lane-change' && laneVariantStrengths[language][id]) || cityStrengths[language][s.world]
       for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
     }
   }

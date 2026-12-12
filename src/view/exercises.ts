@@ -401,10 +401,10 @@ export function laneChangeCue(s: LaneChangeState, key: KeyLabel = defaultLabel, 
   const copy = cityCueText[language]
   const distance = Math.max(0, Math.ceil(s.z-laneChangeFinish(s)))
   if (s.rearAmbulance && s.phase === 'approach' && s.z-s.trafficZ < 5+s.speed*0.8)
-    return `Hälytysääni ja sinivalot takana. Katso taustapeiliin (${key('mirror-center')}). Anna oikean kaistan auton edetä ja valitse väli sen takaa.`
+    return copy.ambulanceApproach(key('mirror-center',language))
   if (s.zipper && s.phase === 'approach' && (s.z > zipperTaper.startZ+8 || s.z-s.trafficZ < 5+s.speed*0.8))
-    return 'E30: siirry vuorollasi. Pidä oikea kaista ja sovita nopeutesi vasemman jonon ensimmäisen auton mukaan. Seuraava auto jättää tilaa.'
-  if (s.busLane && busLaneStage(s) === 'after') return 'Linja-autokaista on päättynyt. Jatka suoraan maalille.'
+    return copy.zipperApproach
+  if (s.busLane && busLaneStage(s) === 'after') return copy.busLaneEnded
   if (s.phase === 'approach' && s.signal !== s.target) {
     const mirror = key(s.target === 'left' ? 'mirror-left' : 'mirror-right', language)
     const shoulder = key(s.target === 'left' ? 'shoulder-left' : 'shoulder-right', language)
@@ -415,8 +415,8 @@ export function laneChangeCue(s: LaneChangeState, key: KeyLabel = defaultLabel, 
   const steering = residentialCueText[language]
   const guide = steer < 0 ? steering.steerLeft(key('steerLeft', language)) : steer > 0 ? steering.steerRight(key('steerRight', language)) : steering.release
   if (s.rearAmbulance && s.phase === 'settled') {
-    const passing = s.rearAmbulance.passedAt === null ? 'Pidä vasen kaista vapaana ambulanssille.' : 'Ambulanssi ohitti. Jatka oikeaa kaistaa.'
-    return guide + ' ' + passing + ' Maaliin ' + distance + ' m.'
+    const passing = s.rearAmbulance.passedAt === null ? copy.ambulancePassing : copy.ambulancePassed
+    return [guide,passing,copy.finish(distance)].join(' ')
   }
   return [guide, s.phase === 'settled' ? copy.settled : copy.adjacent, copy.finish(distance)].join(' ')
 }
