@@ -8,12 +8,14 @@ const offlineName = 'ajovuoro-offline:' + scope
 const urlFor = path => new URL(path, scope).href
 const packaged = new Set(Object.keys(build.offline).map(urlFor))
 const saved = url => caches.match(url, { cacheName: offlineName }).catch(() => undefined)
-let downloading
-const downloadPorts = new Set()
+let lastDownload = Promise.resolve()
+const queued = new Map()
+const downloadPorts = new Map()
 
 // Translated theory pictures are most of the package. Save only the languages the
 // learner uses; Finnish pictures stay because every language falls back to them.
 const languagesKey = 'offline-languages.json'
+const releaseLanguagesKey = version => urlFor('offline-languages-' + encodeURIComponent(version) + '.json')
 const pictureLanguage = path => path.match(/-(sv|en)-[\w-]{8}\.webp$/)?.[1]
 const wantedPaths = languages => Object.keys(build.offline).filter(path => {
   const language = pictureLanguage(path)
@@ -21,20 +23,28 @@ const wantedPaths = languages => Object.keys(build.offline).filter(path => {
 })
 const sizeOf = paths => paths.reduce((sum, path) => sum + (build.sizes?.[path] ?? 0), 0)
 
-async function savedLanguages() {
+async function installedPackage() {
   const marker = await saved(urlFor('offline-version.json'))
-  if (!marker || await marker.json() !== build.version) return []
-  const list = await saved(urlFor(languagesKey))
-  // Packages saved before per-language downloads hold every picture.
-  return list ? await list.json() : ['fi', 'sv', 'en']
+  if (!marker) return
+  const version = await marker.json()
+  const list = await saved(releaseLanguagesKey(version)) ?? await saved(urlFor(languagesKey))
+  if (list) return {version, languages:[...new Set(['fi', ...await list.json()])]}
+  // The oldest packages included all languages. A later installer could write
+  // the current shell and then fail before writing its list. Check the actual files.
+  const all = ['fi','sv','en']
+  if (version !== build.version) return {version, languages:all}
+  const cache = await caches.open(offlineName)
+  const keys = new Set((await cache.keys()).map(key => key.url))
+  const complete = all.filter(language => wantedPaths([language]).every(path => keys.has(urlFor(path))))
+  if (complete.length) return {version, languages:complete}
 }
 
 async function packageStatus(language) {
-  const marker = await saved(urlFor('offline-version.json'))
+  const installed = await installedPackage()
   const wanted = languages => ({ bytes: sizeOf(wantedPaths(languages)) })
-  if (!marker) return { state: 'absent', ...wanted([language]) }
-  const languages = await savedLanguages()
-  if (!languages.length) return { state: 'older', ...wanted([language]) }
+  if (!installed) return { state: 'absent', ...wanted([language]) }
+  const {version, languages} = installed
+  if (version !== build.version) return { state: 'older', ...wanted([...languages,language]) }
   if (languages.includes(language)) return { state: 'ready', ...wanted(languages) }
   const have = new Set(wantedPaths(languages))
   const missing = wantedPaths([...languages, language]).filter(path => !have.has(path))
@@ -49,7 +59,8 @@ async function matchesRelease(cache, path) {
 }
 
 async function downloadPackage(language) {
-  const languages = [...new Set([...await savedLanguages(), language])]
+  const installed = await installedPackage()
+  const languages = [...new Set([...(installed?.languages ?? ['fi']), language])]
   const paths = new Set(wantedPaths(languages))
   const files = build.files.filter(path => paths.has(path))
   const keep = new Set([...paths].map(urlFor))
@@ -64,18 +75,33 @@ async function downloadPackage(language) {
     const reusable = await Promise.all(batch.map(path => staged.has(urlFor(path)) && matchesRelease(cache, path)))
     const missing = batch.filter((_, index) => !reusable[index])
     if (missing.length) await cache.addAll(missing.map(request))
-    for (const port of downloadPorts) {
-      port.postMessage({ completed: first + batch.length, total: keep.size })
+    for (const [port, requested] of downloadPorts) {
+      // Keep queued tabs alive without showing another language's percentage.
+      port.postMessage({ completed: requested === language ? first + batch.length : 0, total: keep.size })
     }
   }
-  // Replace all stable URLs together, including the release marker. A failed
-  // download leaves the previous entry pages and everything they reference usable.
+  const list = releaseLanguagesKey(build.version)
+  const saveList = () => cache.put(list, new Response(JSON.stringify(languages)))
+  const newRelease = installed?.version !== build.version
+  // The shell and its marker change atomically. Stage a new release's list first.
+  // When extending the installed release, publish its extra languages after the shell succeeds.
+  if (newRelease) await saveList()
   const shell = Object.keys(build.offline).filter(path => !resources.has(urlFor(path)))
   await cache.addAll(shell.map(request))
-  await cache.put(urlFor(languagesKey), new Response(JSON.stringify(languages)))
-  keep.add(urlFor(languagesKey))
+  if (!newRelease) await saveList()
+  keep.add(list)
   const keys = await cache.keys()
   await Promise.all(keys.filter(key => !keep.has(key.url)).map(key => cache.delete(key)))
+  for (const client of await self.clients.matchAll({type:'window'})) client.postMessage('offline-package-updated')
+}
+
+function saveLanguage(language) {
+  if (!queued.has(language)) {
+    const job = lastDownload.then(() => downloadPackage(language)).finally(() => queued.delete(language))
+    queued.set(language, job)
+    lastDownload = job.catch(() => {})
+  }
+  return queued.get(language)
 }
 
 self.addEventListener('message', event => {
@@ -86,9 +112,8 @@ self.addEventListener('message', event => {
   event.waitUntil((async () => {
     try {
       if (action === 'offline-save') {
-        if (progress) downloadPorts.add(progress)
-        downloading ??= downloadPackage(language).finally(() => { downloading = undefined })
-        await downloading
+        if (progress) downloadPorts.set(progress,language)
+        await saveLanguage(language)
       }
       port.postMessage(await packageStatus(language))
     } catch { port.postMessage({ state: 'failed' }) }

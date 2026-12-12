@@ -56,7 +56,8 @@ export function createOfflineSettings(language: () => LessonLanguage) {
   async function refresh(save: boolean) {
     if (phase === 'saving' || !panel.open) return
     const request = ++generation
-    if (!import.meta.env.PROD || !navigator.serviceWorker?.controller) {
+    const worker = navigator.serviceWorker?.controller
+    if (!import.meta.env.PROD || !worker) {
       phase = 'unsupported'
       render()
       return
@@ -64,13 +65,20 @@ export function createOfflineSettings(language: () => LessonLanguage) {
     phase = save ? 'saving' : 'checking'
     completedFraction = 0
     render()
-    const result = await askWorker(navigator.serviceWorker.controller, save, language(), fraction => {
+    const requestedLanguage = language()
+    const result = await askWorker(worker, save, requestedLanguage, fraction => {
       const next = Math.floor(fraction * 10) / 10
       if (request !== generation || completedFraction === next) return
       completedFraction = next
       render()
     })
     if (request !== generation) return
+    if (requestedLanguage !== language() || worker !== navigator.serviceWorker.controller) {
+      phase = 'idle'
+      render()
+      await refresh(false)
+      return
+    }
     phase = result.state
     bytes = result.bytes ?? 0
     render()
@@ -79,6 +87,9 @@ export function createOfflineSettings(language: () => LessonLanguage) {
   panel.addEventListener('toggle', () => void refresh(false))
   button.addEventListener('click', () => void refresh(true))
   navigator.serviceWorker?.addEventListener('controllerchange', () => void refresh(false))
+  navigator.serviceWorker?.addEventListener('message', event => {
+    if (event.source === navigator.serviceWorker.controller && event.data === 'offline-package-updated') void refresh(false)
+  })
   // Translated pictures download per language, so the package status follows the UI language.
   let shownLanguage = language()
   return () => {

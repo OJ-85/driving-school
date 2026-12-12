@@ -4,6 +4,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 
 Omien tietojen tuonti (14.5 ja 15.3) palauttaa teoriakokeen kysymykset, vastausjärjestyksen, valinnat ja alkuperäisen määräajan. Jos välilehdessä on eri koe, oppija vahvistaa korvaamisen. Ilman koetta tehty varmuuskopio säilyttää nykyisen kokeen. Vanhentuneen kokeen voi avata tuloksena.
 
+Offline-pelin kielipaketit (16.9 ja 16.14) säilyvät julkaisua päivitettäessä. Asetukset näyttävät valitun kielen lataustilan myös silloin, kun kieltä vaihdetaan kesken latauksen. Selaintesti pyytää ruotsin ja englannin paketit eri välilehdissä ja avaa kummankin kielen kuvan ilman verkkoyhteyttä.
+
 Alkulatauksen selainmittaus (1.4 ja 16.3) kattaa uuden oppijan ensimmäisen oppitunnin sekä risteysajon. Mittaus päättyy, kun oven sulkeminen tai kaasun painaminen näkyy pelissä. Sivu ja selaimen välimuistia hallitseva service worker jakavat 20 Mbit/s yhteyden, jonka vasteisiin lisätään 40 ms viive. Chromessa ja Edgessä ensimmäinen oppitunti siirsi 0,82 Mt ja risteysajo 0,80 Mt. Oppitunti vastasi 3,29–4,25 sekunnissa ja risteysajo 1,81 sekunnissa. CI tarkistaa 15 sekunnin ja 10 Mt:n rajat sekä sen, että ajo käynnistyy lataamatta teoriaosiota. Mittauksen voi toistaa tuotantokäännöksellä komennolla `npm run test:smoke -- tests/browser-startup.mjs`.
 
 Opettajan lukulinkin viisi viimeisintä ajoa (15.5 ja 16.9) käyttävät oppijan ajohistorian harjoitusnimiä opettajan valitsemalla kielellä. Jarrutusharjoituksen lähtönopeus säilyy kieltä vaihdettaessa. Selaintestit avaavat päivätyn ja päivittyvän linkin erillisessä opettajan selainprofiilissa. Palvelintesti tarkistaa myös aiemmin jaetun päivittyvän linkin ilman uutta ajoa.
