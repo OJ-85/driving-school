@@ -840,7 +840,19 @@ async function updateDailyProgress() {
   if (daily !== requested) return
   const copy = milestoneText[path.preferredLanguage()]
   el('daily-progress').textContent = [progress.completed ? copy.complete : copy.incomplete,
-    copy.attempts + ' ' + progress.attempts + '.', progress.partial ? copy.local : ''].filter(Boolean).join(' ')
+    progress.firstTry ? copy.firstTry : '', copy.attempts + ' ' + progress.attempts + '.',
+    progress.streak ? copy.streak(progress.streak) : '', progress.partial ? copy.local : ''].filter(Boolean).join(' ')
+  const days = el('daily-days')
+  days.setAttribute('aria-label', copy.recent)
+  days.replaceChildren(...progress.recent.map((mark, i) => {
+    const item = document.createElement('li')
+    item.className = mark
+    const date = new Date((requested.day - 13 + i) * 86_400_000)
+    item.title = date.toLocaleDateString(path.preferredLanguage() === 'fi' ? 'fi-FI' : path.preferredLanguage() === 'sv' ? 'sv-FI' : 'en-GB', { day: 'numeric', month: 'numeric', timeZone: 'UTC' })
+      + ': ' + (mark === 'clean' ? copy.dayClean : mark === 'tried' ? copy.dayTried : copy.dayNone)
+    item.setAttribute('aria-label', item.title)
+    return item
+  }))
 }
 function openDaily(challenge: DailyChallenge) {
   freeDriving = false
@@ -1127,11 +1139,16 @@ function pressDriveAction(action: Action) {
   } else if (gear) {
     pendingRatio = undefined
     if ('gear' in state) pendingGear = { gear, brake: keys.has('brake') || padBrake || false }
+  } else if (comfort.latchPedals && (action === 'gas' || action === 'brake')) {
+    // Latched pedals: a press switches the pedal on or off, and either pedal releases the other.
+    const on = !keys.has(action)
+    keys.delete('gas'); keys.delete('brake')
+    if (on) keys.add(action)
   } else keys.add(action)
 }
 window.addEventListener('keyup', event => {
   const action = controls.action(event.code)
-  if (action) keys.delete(action)
+  if (action && !(comfort.latchPedals && (action === 'gas' || action === 'brake'))) keys.delete(action)
 })
 window.addEventListener('blur', () => {
   if (mode === 'drive') show('paused')
@@ -1515,7 +1532,8 @@ function drawFrame(time: number) {
   const elapsed = last ? Math.min((time - last) / 1000, 0.15) : 0
   if (mode === 'drive') {
     media.sample(last ? (time - last) / 1000 : 0)
-    accumulator += elapsed
+    // A slower game speed stretches real time only; the recorded ticks stay the same.
+    accumulator += elapsed * comfort.gameSpeed
     const input: Input = {
       gas: keys.has('gas') || pad.gas || false, brake: keys.has('brake') || pad.brake || false,
       look: pad.look, check: pad.check,

@@ -22,12 +22,25 @@ export function dailyRecording({ scenarioId, seed }: DailyChallenge) {
   return newRecording(seed, scenarioId, undefined, braking ? 30 : undefined)
 }
 
+export type DayMark = 'clean' | 'tried' | 'none'
+
+/** Today's attempts, plus a day streak, a first-try mark and the last 14 days for a reason to come back. */
 export function dailyProgress(reports: Iterable<DriveReport>, day: number) {
-  let attempts = 0, completed = false
+  const byDay = new Map<number, DriveReport[]>()
   for (const report of reports) {
-    if (report.dailyDay !== day) continue
-    attempts++
-    if (report.outcome === 'finished' && !report.assessment.events.length) completed = true
+    if (report.dailyDay === undefined || report.dailyDay > day || report.dailyDay < day - 400) continue
+    const list = byDay.get(report.dailyDay) ?? []
+    list.push(report)
+    byDay.set(report.dailyDay, list)
   }
-  return { attempts, completed }
+  const clean = (report: DriveReport) => report.outcome === 'finished' && !report.assessment.events.length
+  const mark = (d: number): DayMark => byDay.get(d)?.some(clean) ? 'clean' : byDay.has(d) ? 'tried' : 'none'
+  const today = byDay.get(day) ?? []
+  const completed = today.some(clean)
+  const first = [...today].sort((a, b) => a.endedAt - b.endedAt)[0]
+  // A streak still counts today before the challenge is driven, so it starts from yesterday.
+  let streak = 0
+  for (let d = completed ? day : day - 1; mark(d) === 'clean'; d--) streak++
+  const recent = Array.from({ length: 14 }, (_, i) => mark(day - 13 + i))
+  return { attempts: today.length, completed, firstTry: !!first && clean(first), streak, recent }
 }

@@ -70,8 +70,20 @@ describe('daily driving challenge', () => {
   it('counts completed attempts once supplied by history and credits clean finishes on the chosen date', () => {
     const clean = inspection(1, true), missed = inspection(2, false)
     const rows = [clean, {...clean, dailyDay:41}, {...missed, dailyDay:42}, {...clean, dailyDay:42, outcome:'timeout' as const}]
-    expect(dailyProgress(rows,42)).toEqual({attempts:2, completed:false})
-    expect(dailyProgress([...rows,{...clean, dailyDay:42}],42)).toEqual({attempts:3, completed:true})
+    expect(dailyProgress(rows,42)).toMatchObject({attempts:2, completed:false, firstTry:false})
+    expect(dailyProgress([...rows,{...clean, dailyDay:42}],42)).toMatchObject({attempts:3, completed:true})
+  })
+
+  it('counts a day streak, a first-try finish and the last two weeks', () => {
+    const clean = inspection(1, true)
+    const day = (d: number, at: number, ok = true) => ({...(ok ? clean : inspection(2, false)), id:'r'+d+at, dailyDay:d, endedAt:at})
+    const earlier = [day(39, 1), day(40, 1), day(41, 1, false), day(41, 2)]
+    expect(dailyProgress(earlier, 42)).toMatchObject({streak:3, completed:false, firstTry:false})
+    const today = dailyProgress([...earlier, day(42, 5)], 42)
+    expect(today).toMatchObject({streak:4, completed:true, firstTry:true})
+    expect(today.recent.slice(-5)).toEqual(['none', 'clean', 'clean', 'clean', 'clean'])
+    expect(dailyProgress([...earlier, day(42, 1, false), day(42, 3)], 42).firstTry).toBe(false)
+    expect(dailyProgress([day(40, 1)], 42).streak).toBe(0)
   })
 })
 

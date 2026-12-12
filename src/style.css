@@ -330,3 +330,9 @@ header :focus-visible,.instrument :focus-visible,#mirrors :focus-visible{outline
 #road-caption{position:absolute;left:50%;bottom:6.5rem;transform:translateX(-50%);max-width:min(40rem,86%);background:rgba(10,22,18,.86);color:#fff;padding:.45rem .8rem;border-radius:.4rem;font-size:1.05rem;line-height:1.35;z-index:4;pointer-events:none;text-align:center}
 #road-caption .speaker{display:block;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#ffd27a}
 #siren-direction{position:absolute;left:50%;top:10.5rem;transform:translateX(-50%);margin:0;background:#b3261e;color:#fff;font-weight:700;padding:.3rem .7rem;border-radius:.4rem;z-index:4;pointer-events:none}
+.daily-days{display:flex;gap:.25rem;list-style:none;padding:0;margin:.4rem 0 0}
+.daily-days li{width:1.1rem;height:1.1rem;border-radius:.2rem;background:#e3e9e3;border:1px solid #b7c4b7}
+.daily-days li.tried{background:#f1d79a;border-color:#c9a24b}
+.daily-days li.clean{background:#3f8a5a;border-color:#2c6642}
+.daily-days li:last-child{outline:2px solid #1d3a2a;outline-offset:1px}
+#settings details h3{font-size:1rem;margin:1rem 0 .2rem}
