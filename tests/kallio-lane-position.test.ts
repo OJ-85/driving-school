@@ -54,7 +54,7 @@ it('requires a continuous second of forward motion and rearms after the driver r
 })
 
 it('replays a recovered lane error at its measured frame and preserves version 51 grading',async()=>{
-  const {state,frames}=await controllerDrive(ends,{laneOffsetAt:along=>along>14 && along<66 ? -1.6 : 1.75})
+  const {state,frames}=await controllerDrive(ends,{laneOffsetAt:along=>along>48 && along<76 ? -1.6 : 1.75})
   expect(state).toMatchObject({outcome:'finished',events:[{rule:'lane',street:'Kaarlenkatu'}]})
   const recorded=packReplay({...newRecording(85,plannedKallioId),kallioRoute:ends,inputs:frames.flatMap(f=>Array(6).fill(f)).slice(0,state.tick)})
   const [event]=state.events

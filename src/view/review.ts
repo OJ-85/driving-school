@@ -165,11 +165,12 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     el('feedback-body').textContent = (final.route ? routeLabel(final.route,language) : t.street)+' · '+Math.round(Math.abs(final.speed)*3.6)+' km/h'
     const crossing=final.walker || final.pedestrians?.some(p=>p.walker.started)
     const signalEvent=report.events.find(e=>e.section===signposted.rules.signal.section)
-    const cycleIncident=final.events.find(e=>e.rule==='cycleContact') ?? final.events.find(e=>e.rule==='cycleNearMiss')
-    if (cycleIncident) {
-      el('feedback-tip').textContent=report.events[final.events.indexOf(cycleIncident)].tip
-      source.hidden=cycleIncident.rule!=='cycleContact'
-      if (!source.hidden) trafficActSource('Tieliikennelaki 729/2018, 4 §',language)
+    const incident=final.events.find(e=>e.rule==='cycleContact' || e.rule==='carContact') ??
+      (final.outcome!=='collision' && final.events.find(e=>e.rule==='cycleNearMiss' || e.rule==='carNearMiss'))
+    if (incident) {
+      el('feedback-tip').textContent=report.events[final.events.indexOf(incident)].tip
+      source.hidden=incident.rule==='cycleNearMiss'
+      if (!source.hidden) trafficActSource('Tieliikennelaki 729/2018, '+(incident.rule==='cycleContact' ? '4 §' : '30 §'),language)
       return
     }
     const signalled=!!(signalEvent || final.turnSignals?.correct)
@@ -667,7 +668,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(lastIndex(),replayLanguage) + (ruts ? ' · ' + riskCueText[replayLanguage].ruts(ruts.onFloor) : '')
     if (frame.world==='kallio') {
       const moment=kallioChecks?.get(index)
-      el('timestamp').textContent += ' · '+kallioDrivingHint(frame,replayLanguage)+(moment ? ' · '+moment : '')
+      const hint=kallioDrivingHint(frame,replayLanguage)
+      el('timestamp').textContent += ' · '+hint+(moment && !hint.endsWith(moment) ? ' · '+moment : '')
     }
     if (frame.world === 'school') {
       const school = schoolZoneText[replayLanguage]

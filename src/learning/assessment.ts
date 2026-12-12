@@ -136,6 +136,12 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'kallio': {
       const t=(s.route ? plannedText : kallioText)[language]
       return s.events.map(e=>{
+        if (e.rule==='carContact' || e.rule==='carNearMiss') {
+          const rule=e.rule==='carContact' ? residentialRule('narrow','oncoming',narrowStreet.rules.oncoming,language) :
+            withClearance({...junctionRules.nearMiss,...freeCarPassText[language],section:narrowStreet.rules.meetingSpace.section},e.closePass,language)
+          const street=(language==='sv' && e.sv) || e.street || t.street
+          return {...rated(e.tick,{...rule,lawCheckedOn:'2026-12-12'},' · '+street),practiceId:s.scenarioId}
+        }
         if (e.rule==='lane' || (e.rule==='speed' && 'speedKmh' in e)) {
           const rule=ruralRule('signposted',e.rule,signposted.rules[e.rule],language)
           const street=(language==='sv' && e.sv) || e.street || t.street

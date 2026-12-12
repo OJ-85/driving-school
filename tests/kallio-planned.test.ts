@@ -52,7 +52,7 @@ it('places pedestrians on the approaching driver’s right and keeps version 45 
 it('signals and yields on all 119 routes and restores all six pedestrians on the busiest routes',async()=>{
   const graph=buildStreetGraph(network,bans)
   let drives=0,count=0,signed=0,routes=0,turns=0
-  let cyclistRoutes=0
+  let cyclistRoutes=0,oncomingRoutes=0
   const signedSites=new Set<number>()
   for (const a of graph.places) for (const b of graph.places) {
     const ends={from:a.id,to:b.id}
@@ -60,6 +60,11 @@ it('signals and yields on all 119 routes and restores all six pedestrians on the
     const {state,frames,yieldTick}=await controllerDrive(ends)
     expect(state).toMatchObject({outcome:'finished',events:[]})
     const route=plannedRoute(ends)
+    if (startKallio(ends).oncoming) {
+      oncomingRoutes++
+      expect(ends.from).toBe('edge-75731410-1-1')
+      expect(state.oncoming).toBeUndefined()
+    }
     const expectedTurns=route.steps.filter(s=>s.maneuver==='left' || s.maneuver==='right').length
     expect(state.turnSignals?.correct).toBe(expectedTurns)
     expect(state.turnObservation?.correct).toBe(expectedTurns)
@@ -97,6 +102,7 @@ it('signals and yields on all 119 routes and restores all six pedestrians on the
   }
   expect({drives,count,signed,locations:signedSites.size}).toEqual({drives:91,count:227,signed:108,locations:5})
   expect(cyclistRoutes).toBe(36)
+  expect(oncomingRoutes).toBe(12)
   expect({routes,turns}).toEqual({routes:119,turns:102})
 },45_000)
 
@@ -217,7 +223,7 @@ it('plays an original version 2 gamepad drive to its original bay and uses the r
   const ends={from:'1525997449',to:'1525997444'}
   const record={...newRecording(85,plannedKallioId),version:2 as const,kallioRoute:ends}
   const old=plannedRoute(ends,true),current=plannedRoute(ends)
-  expect(newRecording(85,plannedKallioId).version).toBe(54)
+  expect(newRecording(85,plannedKallioId).version).toBe(55)
   expect(old.bayStart-current.bayStart).toBeGreaterThan(12)
   let s=startKallio(ends,85,2)
   while (s.outcome==='driving' && s.tick<4000) {

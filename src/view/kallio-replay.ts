@@ -1,4 +1,5 @@
 import type { LessonLanguage } from '../content/lesson-translations'
+import { kallioMeetingText } from '../content/kallio-route-drive'
 import { kallioTurnSignal } from '../sim/kallio-turn-signal'
 import type { Recording, Session } from '../sim/replay'
 
@@ -34,6 +35,10 @@ export function kallioReplayChecks(frames:readonly Session[],inputs:Recording['i
     const prior=frames[i-1],frame=frames[i]
     if (prior.world!=='kallio' || frame.world!=='kallio') continue
     if (frame.signal!==prior.signal) add(frame.tick,copy.signal[frame.signal])
+    if (frame.oncoming && prior.oncoming) {
+      if (frame.oncoming.braking && !prior.oncoming.braking) add(frame.tick,kallioMeetingText[language].braking)
+      if (prior.oncoming.at>prior.along && frame.oncoming.at<=frame.along) add(frame.tick,kallioMeetingText[language].meeting)
+    }
     // Resolve only the frame where the approach ends. The same geometry as the
     // assessment distinguishes a completed turn from reversing or continuing straight.
     if (!prior.turnSignals?.approach || frame.turnSignals?.approach) continue

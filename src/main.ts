@@ -652,7 +652,7 @@ function show(next: Mode, preloadPhysics = true) {
   }[next]
   for (const [i, id] of ['stage', 'title', 'description', 'primary'].entries()) el(id).textContent = content[i]
   if (kallio && next==='result' && (kallio.outcome==='off-route' || kallio.outcome==='timeout')) el('title').textContent=(kallio.route ? plannedText : kallioText)[sceneLanguage].miss
-  if ((kallio?.walker || kallio?.pedestrians) && next==='result') el('title').textContent=kallioDrivingHint(kallio,sceneLanguage)
+  if ((kallio?.walker || kallio?.pedestrians || kallio?.oncoming) && next==='result') el('title').textContent=kallioDrivingHint(kallio,sceneLanguage)
   path.render(next, state)
   const editing = !!editorPreview && (next === 'ready' || next === 'result' || next === 'paused')
   el('edit-preview').hidden = !editing
