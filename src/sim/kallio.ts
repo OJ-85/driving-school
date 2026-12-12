@@ -1,5 +1,5 @@
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, kallioId, stopZone, streetPosition } from '../content/kallio-approach'
-import { inPlannedJunction, onCarriageway, plannedKallioId, plannedRoadWidth, plannedRoute, routePoint, routePosition, type KallioEndpoints, type PlannedRoute, type RouteCrossing } from '../content/kallio-route-drive'
+import { inPlannedJunction, onCarriageway, plannedKallioId, plannedRoadWidth, recordedKallioRoute, routePoint, routePosition, type KallioEndpoints, type PlannedRoute, type RouteCrossing } from '../content/kallio-route-drive'
 import { churchCrossing, kallioWalker, crossingHeading, kallioYieldId } from '../content/kallio-crossings'
 import { pavementContact, pedestrianRadius, type ClosePass } from './collisions'
 import { advanceFreeWalker, startFreeWalker, type FreeWalker } from './free-crossing'
@@ -15,6 +15,7 @@ export interface KallioState extends DriveFrame, Vehicle, Indicators {
   scenarioId:string
   route?:KallioEndpoints
   legacyBay?:true
+  reserveBusStops?:true
   walker?:FreeWalker
   cyclist?:KallioCyclist
   pedestrians?:readonly {site:RouteCrossing; walker:FreeWalker; approachTick?:number}[]
@@ -40,14 +41,15 @@ export function kallioNavigationPhase(state:KallioState) {
   return 'church-bay'
 }
 
-export function startKallio(route?:KallioEndpoints,seed=85,version:2|45|46|47|48|49|50=50):KallioState {
+export function startKallio(route?:KallioEndpoints,seed=85,version:2|45|46|47|48|49|50|51=51):KallioState {
   const legacyBay=version===2
-  const plan=route && plannedRoute(route,legacyBay)
+  const layout={...(legacyBay && {legacyBay:true as const}),...(route && version>=51 && {reserveBusStops:true as const})}
+  const plan=route && recordedKallioRoute({route,...layout})
   const pose=plan ? routePoint(plan,3,plannedRoadWidth/4) : approachPoint(8,approachWidth/4)
   const pedestrians=plan && version>=46 ? plan.walkingSites
     .filter(site=>version>=47 || site.signId===undefined)
     .map(site=>({site,walker:startFreeWalker(seed+site.id,kallioWalker.startX)})) : []
-  return {...pose,world:'kallio',scenarioId:route ? plannedKallioId : kallioId,...(route && {route}),...(legacyBay && {legacyBay:true}),
+  return {...pose,world:'kallio',scenarioId:route ? plannedKallioId : kallioId,...(route && {route}),...layout,
     ...(plan?.cyclingSite && version>=50 && {cyclist:startKallioCyclist(seed)}),
     ...(pedestrians.length>0 && {pedestrians}),...(plan && version>=48 && {turnSignals:{since:0,correct:0}}),
     ...(plan && version>=49 && {turnObservation:{correct:0,checks:[]}}),tick:0,along:route ? 3 : 8,fastTicks:0,
@@ -83,7 +85,7 @@ function insideDestination(car:Vehicle,route:PlannedRoute,along:number) {
 }
 
 export function plannedNavigation(state:KallioState) {
-  const route=plannedRoute(state.route!,state.legacyBay)
+  const route=recordedKallioRoute(state)
   const upcoming=route.steps.findIndex(s=>s.at>state.along)
   const stepIndex=(upcoming<0 ? route.steps.length : upcoming)-1
   const current=route.steps[stepIndex],next=route.steps[stepIndex+1]
@@ -103,7 +105,7 @@ export function plannedNavigation(state:KallioState) {
 }
 
 function stepPlanned(prev:KallioState,car:Vehicle,input:Input):KallioState {
-  const route=plannedRoute(prev.route!,prev.legacyBay),pos=routePosition(route,car),tick=prev.tick+1
+  const route=recordedKallioRoute(prev),pos=routePosition(route,car),tick=prev.tick+1
   const fastTicks=Math.abs(car.speed)*3.6>30 ? prev.fastTicks+1 : 0
   let events=prev.events,outcome:KallioState['outcome']='driving'
   const turn=prev.turnSignals && kallioTurnSignal(car,prev,prev.turnSignals,input.signal,tick)

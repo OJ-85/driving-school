@@ -176,9 +176,12 @@ it('drives the three-street default route using steering and pedals and replays 
 it('keeps the full stopping area clear of crossings and junctions over every connected endpoint pair',()=>{
   const graph=buildStreetGraph(network,bans)
   let unchanged=0,moved=0,through=0
+  const stopChanges=[]
   for (const from of graph.places) for (const to of graph.places) {
     if (!findStreetRoute(graph,from.id,to.id)?.length) continue
     const ends={from:from.id,to:to.id},route=plannedRoute(ends)
+    const previous=plannedRoute(ends,false,false)
+    if (previous.bayStart!==route.bayStart || previous.through!==route.through) stopChanges.push(ends)
     if (route.through) {
       through++
       expect(route.bayStart).toBeGreaterThan(3)
@@ -200,13 +203,14 @@ it('keeps the full stopping area clear of crossings and junctions over every con
     }
   }
   expect({unchanged,moved,through}).toEqual({unchanged:41,moved:58,through:20})
+  expect(stopChanges).toEqual([{from:'edge-75731410-1-1',to:'1525997464'}])
 })
 
 it('plays an original version 2 gamepad drive to its original bay and uses the relocated bay in new recordings',async()=>{
   const ends={from:'1525997449',to:'1525997444'}
   const record={...newRecording(85,plannedKallioId),version:2 as const,kallioRoute:ends}
   const old=plannedRoute(ends,true),current=plannedRoute(ends)
-  expect(newRecording(85,plannedKallioId).version).toBe(50)
+  expect(newRecording(85,plannedKallioId).version).toBe(51)
   expect(old.bayStart-current.bayStart).toBeGreaterThan(12)
   let s=startKallio(ends,85,2)
   while (s.outcome==='driving' && s.tick<4000) {

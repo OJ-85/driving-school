@@ -2,6 +2,7 @@ import network from '../../data/osm/kallio-drive-network-v1.json'
 import bans from '../../data/osm/kallio-turns-v1.osm.json'
 import crossings from '../../data/osm/kallio-crossings-v1.json'
 import signs from '../../data/osm/kallio-crossing-signs-v1.json'
+import { busStopBayClearance, kallioBusStops } from './kallio-bus-stops'
 import { buildStreetGraph, findStreetRoute, routeSteps, placeName, type Leg } from './kallio-routing'
 import type { LessonLanguage } from './lesson-translations'
 import type { Pose } from '../sim/vehicle'
@@ -66,14 +67,19 @@ for (const row of graph.outgoing.values()) for (const leg of row) {
 // Reserve the right lane on the final street. Project each modelled crossing
 // onto the local road axes, including its full width on an oblique approach.
 // The five metres before a crossing follow the direction of travel.
-function stoppingBay(segments:Segment[],lastStreet:number,length:number) {
-  const blocked:{start:number;end:number}[]=[]
+function stoppingBay(segments:Segment[],lastStreet:number,length:number,reserveBusStops:boolean) {
+  const blocked:{start:number;end:number;stop?:string}[]=[]
   const laneWidth=plannedRoadWidth/2
   for (const s of segments) {
     if (s.at+s.length<=lastStreet) continue
-    const exclude=(start:number,end:number)=>{
+    const exclude=(start:number,end:number,stop?:string)=>{
       if (end>=0 && start<=s.length)
-        blocked.push({start:s.at+Math.max(0,start),end:s.at+Math.min(s.length,end)})
+        blocked.push({start:s.at+Math.max(0,start),end:s.at+Math.min(s.length,end),stop})
+    }
+    if (reserveBusStops) for (const stop of kallioBusStops) {
+      if (s.road.id!==stop.road || s.dx*stop.travel[0]+s.dz*stop.travel[1]<=0) continue
+      const along=(stop.roadPoint[0]-s.x)*s.dx+(stop.roadPoint[1]-s.z)*s.dz
+      exclude(along-busStopBayClearance,along+busStopBayClearance,stop.ref)
     }
     for (const {point:[x,z],axis:[dx,dz]} of crossings) {
       const along=(x-s.x)*s.dx+(z-s.z)*s.dz, right=(z-s.z)*s.dx-(x-s.x)*s.dz
@@ -91,17 +97,19 @@ function stoppingBay(segments:Segment[],lastStreet:number,length:number) {
     }
   }
   let end=length-1
+  let beforeBusStop:string|undefined
   for (const zone of blocked.sort((a,b)=>b.end-a.end)) {
     if (zone.start>end) continue
     if (zone.end<end-9-0.1) break
     end=Math.min(end,zone.start-0.1)
+    if (zone.stop) beforeBusStop=zone.stop
   }
-  if (end-9>=Math.max(lastStreet,6)) return {bayStart:end-9,bayEnd:end,through:false}
+  if (end-9>=Math.max(lastStreet,6)) return {bayStart:end-9,bayEnd:end,through:false,beforeBusStop}
   // A short final street can be entirely inside the junction/crossing buffers.
   return {bayStart:length-3,bayEnd:length-3,through:true}
 }
 
-function makeRoute(legs:Leg[],legacy:boolean) {
+function makeRoute(legs:Leg[],legacy:boolean,reserveBusStops:boolean) {
   let length=0
   const segments=legs.map(leg=>{
     const s=segment(leg,length)
@@ -114,7 +122,8 @@ function makeRoute(legs:Leg[],legacy:boolean) {
     at+=step.length
     return {...step,at:start}
   })
-  const arrival=legacy ? {bayStart:length-10,bayEnd:length-1,through:false} : stoppingBay(segments,steps[steps.length-1].at,length)
+  const arrival=legacy ? {bayStart:length-10,bayEnd:length-1,through:false,beforeBusStop:undefined} :
+    stoppingBay(segments,steps[steps.length-1].at,length,reserveBusStops)
   const walkingSites=legs.flatMap((leg,i)=>{
     const s=segments[i],at=s.at+s.length
     // Leave room to see the pedestrian after spawning and to finish the encounter before the arrival.
@@ -142,17 +151,20 @@ function makeRoute(legs:Leg[],legacy:boolean) {
 export type PlannedRoute = ReturnType<typeof makeRoute>
 export type RouteCrossing=PlannedRoute['walkingSites'][number]
 const routes=new Map<string,PlannedRoute>()
-export function plannedRoute(selection:KallioEndpoints,legacy=false):PlannedRoute {
-  const key=selection.from+'/'+selection.to+(legacy ? '/v2' : '')
+export function plannedRoute(selection:KallioEndpoints,legacy=false,reserveBusStops=true):PlannedRoute {
+  const key=selection.from+'/'+selection.to+(legacy ? '/v2' : reserveBusStops ? '/v51' : '/v45')
   const cached=routes.get(key)
   if (cached) return cached
   if (!graph.places.some(p=>p.id===selection.from) || !graph.places.some(p=>p.id===selection.to))
     throw Error('Tuntematon Kallion reittipiste.')
   const legs=findStreetRoute(graph,selection.from,selection.to)
   if (!legs?.length) throw Error('Kallion pisteiden välillä ei ole ajoreittiä.')
-  const result=makeRoute(legs,legacy)
+  const result=makeRoute(legs,legacy,reserveBusStops)
   routes.set(key,result)
   return result
+}
+export function recordedKallioRoute(state:{route?:KallioEndpoints;legacyBay?:true;reserveBusStops?:true}) {
+  return plannedRoute(state.route!,state.legacyBay,!!state.reserveBusStops)
 }
 export function routePoint(route:PlannedRoute,at:number,right=0) {
   const s=route.segments.find(s=>at<s.at+s.length) ?? route.segments[route.segments.length-1]
@@ -221,7 +233,9 @@ export function plannedLesson(language:LessonLanguage='fi') {
 }
 export function arrivalDescription(route:PlannedRoute,language:LessonLanguage) {
   const t=arrivalText[language]
-  return route.through ? t.through : t.bay+' · '+Math.round(route.length-route.arrivalAt)+' m '+t.toB
+  if (route.through) return t.through
+  const location=route.beforeBusStop ? ' · '+{fi:'Ennen pysäkkiä',sv:'Före hållplats',en:'Before bus stop'}[language]+' '+route.beforeBusStop : ''
+  return t.bay+' · '+Math.round(route.length-route.arrivalAt)+' m '+t.toB+location
 }
 export function streetName(road:Leg['road'],language:LessonLanguage) {
   return (language==='sv' && road.sv || road.name) ?? ''

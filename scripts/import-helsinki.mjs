@@ -11,6 +11,7 @@ const turnsFile = new URL('kallio-turns-v1.osm.json',directory)
 const crossingsFile = new URL('kallio-crossings-v1.osm.json',directory)
 const signsFile = new URL('kallio-crossing-signs-v1.osm.json',directory)
 const sharedPathsFile = new URL('kallio-shared-paths-v1.osm.json',directory)
+const busStopsFile = new URL('kallio-bus-stops-v1.osm.json',directory)
 const roadClasses = new Set(['primary','secondary','tertiary','unclassified','residential','living_street'])
 
 // Keep geometry, object versions and the tags used by this street map.
@@ -96,6 +97,50 @@ export function extractSharedPaths(raw) {
   const keys=['highway','foot','bicycle','segregated','surface','name','name:sv']
   return {nodes,ways:ways.map(({id,version,nodes,tags})=>({id,version,nodes,
     tags:Object.fromEntries(keys.filter(k=>tags[k]!==undefined).map(k=>[k,tags[k]]))}))}
+}
+
+export function extractBusStops(raw) {
+  const {minlat,maxlat,minlon,maxlon}=raw.bounds
+  const nodes=new Map(raw.elements.filter(n=>n.type==='node').map(n=>[n.id,n]))
+  const sidewalks=raw.elements.filter(w=>w.type==='way' && w.tags?.footway==='sidewalk')
+  return raw.elements.filter(n=>n.type==='node' && n.tags?.highway==='bus_stop' && n.tags.bus==='yes' &&
+    n.tags.public_transport==='platform' && n.lat>=minlat && n.lat<=maxlat && n.lon>=minlon && n.lon<=maxlon)
+    .map(({id,version,lat,lon,tags})=>{
+      const ways=sidewalks.filter(w=>w.nodes.includes(id))
+      if (ways.length!==1) throw Error('Expected one mapped sidewalk at stop '+id)
+      const [way]=ways
+      return {id,version,lat,lon,tags:Object.fromEntries(
+        ['highway','bus','public_transport','name','name:sv','ref','bench','shelter'].filter(k=>tags[k]!==undefined).map(k=>[k,tags[k]])),
+        sidewalk:{id:way.id,version:way.version,surface:way.tags.surface,nodes:way.nodes.map(key=>{
+          const {id,version,lat,lon}=nodes.get(key)
+          return {id,version,lat,lon}
+        })}}
+    })
+}
+
+export function busStopGeometry(records,map) {
+  // The mapped waiting point is on a sidewalk. Its stop name is not the street name.
+  // This association was checked against the pinned street and sidewalk geometry.
+  const stopRoads=new Map([[12651679830,75731410]])
+  const stops=records.map(n=>{
+    const road=map.roads.find(r=>r.id===stopRoads.get(n.id))
+    if (!road) throw Error('Unreviewed bus stop '+n.id)
+    const point=project(n,map.origin),[x,z]=point
+    const candidates=road.nodes.slice(1).flatMap((id,i)=>{
+      const a=map.nodes[road.nodes[i]],b=map.nodes[id]
+      const length=Math.hypot(b[0]-a[0],b[1]-a[1])
+      if (!length) return []
+      const dx=(b[0]-a[0])/length,dz=(b[1]-a[1])/length
+      const u=(x-a[0])*dx+(z-a[1])*dz,right=(z-a[1])*dx-(x-a[0])*dz,side=Math.sign(right)
+      if (u<0 || u>length || !side || (road.direction && road.direction!==side)) return []
+      return [{gap:Math.abs(right),roadPoint:[cm(a[0]+u*dx),cm(a[1]+u*dz)],travel:[dx*side,dz*side]}]
+    }).sort((a,b)=>a.gap-b.gap)
+    const nearest=candidates[0]
+    if (!nearest || nearest.gap>12) throw Error('Bus stop is not beside its assigned road: '+n.id)
+    return {id:n.id,ref:n.tags.ref,name:n.tags.name,sv:n.tags['name:sv'],point,road:road.id,street:road.name,streetSv:road.sv,
+      roadPoint:nearest.roadPoint,travel:nearest.travel.map(v=>Number(v.toFixed(7))),sidewalk:n.sidewalk.nodes.map(node=>project(node,map.origin))}
+  })
+  return {width:map.width,height:map.height,stops}
 }
 
 export function sharedPathGeometry(source,map) {
@@ -272,7 +317,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const crossings=raw ? extractCrossings(raw,result) : JSON.parse(readFileSync(crossingsFile,'utf8'))
   const signs=raw ? extractCrossingSigns(raw,result) : JSON.parse(readFileSync(signsFile,'utf8'))
   const sharedPaths=raw ? extractSharedPaths(raw) : JSON.parse(readFileSync(sharedPathsFile,'utf8'))
+  const busStops=raw ? extractBusStops(raw) : JSON.parse(readFileSync(busStopsFile,'utf8'))
   if (input) {
+    writeFileSync(busStopsFile,JSON.stringify(busStops)+'\n')
     writeFileSync(sharedPathsFile,JSON.stringify(sharedPaths)+'\n')
     writeFileSync(signsFile,JSON.stringify(signs)+'\n')
     writeFileSync(crossingsFile,JSON.stringify(crossings)+'\n')
@@ -281,6 +328,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     writeFileSync(architectureFile,JSON.stringify(architecture)+'\n')
   }
   writeFileSync(mapFile,JSON.stringify(result)+'\n')
+  writeFileSync(new URL('kallio-bus-stops-v1.json',directory),JSON.stringify(busStopGeometry(busStops,result))+'\n')
   writeFileSync(new URL('kallio-shared-paths-v1.json',directory),JSON.stringify(sharedPathGeometry(sharedPaths,result))+'\n')
   const geometry=crossingGeometry(crossings,result)
   writeFileSync(new URL('kallio-crossings-v1.json',directory),JSON.stringify(geometry)+'\n')

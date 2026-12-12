@@ -2,12 +2,30 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { expect, it } from 'vitest'
-import { extractSharedPaths, sharedPathGeometry } from '../scripts/import-helsinki.mjs'
+import { busStopGeometry, extractBusStops, extractSharedPaths, sharedPathGeometry } from '../scripts/import-helsinki.mjs'
 import { churchApproach, crossingGeometry, crossingSignGeometry, drivingNetwork, extractCrossings, extractCrossingSigns, importMap } from '../scripts/import-helsinki.mjs'
 
 const dir = new URL('../data/osm/', import.meta.url)
 const packed = readFileSync(new URL('kallio-v1.osm.json.gz',dir))
 const source = JSON.parse(gunzipSync(packed))
+
+it('rebuilds the bus stop from the mapped waiting point and its sidewalk, independently of its stop name',()=>{
+  const read=name=>JSON.parse(readFileSync(new URL(name,dir)))
+  const stops=read('kallio-bus-stops-v1.osm.json'),[stop]=stops,walk=stop.sidewalk
+  expect(stop).toMatchObject({id:12651679830,version:4,tags:{shelter:'no',bench:'no'},sidewalk:{id:30240570,version:11}})
+  const platform={type:'node',...walk.nodes.find(n=>n.id===stop.id),tags:{...stop.tags,unrelated:'ignored'},user:'unused'}
+  const raw={bounds:source.bounds,elements:[...walk.nodes.filter(n=>n.id!==stop.id).map(n=>({type:'node',...n})),platform,
+    {...platform,id:1,lat:0},{...platform,id:2,tags:{...stop.tags,bus:'no'}},
+    {...platform,id:3,tags:{highway:'bus_stop',public_transport:'stop_position'}},
+    {type:'way',id:walk.id,version:walk.version,nodes:walk.nodes.map(n=>n.id),tags:{footway:'sidewalk',surface:walk.surface}}]}
+  expect(extractBusStops(raw)).toEqual(stops)
+  const geometry=busStopGeometry(stops,importMap(source))
+  expect(JSON.stringify(geometry)+'\n').toBe(readFileSync(new URL('kallio-bus-stops-v1.json',dir),'utf8'))
+  expect(geometry.stops).toMatchObject([{point:[82.67,-12.87],street:'Kaarlenkatu',name:'Agricolankatu',road:75731410}])
+  const [{point,roadPoint,travel}]=geometry.stops
+  expect(Math.hypot(...travel)).toBeCloseTo(1,6)
+  expect((point[1]-roadPoint[1])*travel[0]-(point[0]-roadPoint[0])*travel[1]).toBeCloseTo(7.86,2)
+})
 
 it('preserves both branches, their common fork and their two connections to mapped roads',()=>{
   const map=importMap(source)
