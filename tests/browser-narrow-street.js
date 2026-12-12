@@ -5,6 +5,8 @@ async page => {
   const button = name => page.getByRole('button', { name, exact: true })
   const review = button('Katso uusinta')
   const description = page.locator('#description')
+  await page.locator('#startup').waitFor({state:'hidden'})
+  await page.locator('#solo-mode').click()
   await page.getByLabel('Valitse harjoitus').selectOption('koivula-narrow-street')
   await button('Aloita harjoitus').click()
   await page.getByRole('button', { name: 'Pidä tauko', exact: true }).waitFor()

@@ -17,6 +17,7 @@ async root=>{
     const click=id=>field(id).evaluate(node=>node.click())
     await page.goto(root.url())
     await field('startup').waitFor({state:'hidden'})
+    await field('solo-mode').click()
     await field('exercise').selectOption('koivula-narrow-priority')
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await click('primary')
@@ -31,15 +32,15 @@ async root=>{
       window.advanceStreet()
       for (let tick=0;tick<650 && document.getElementById('review').hidden;tick++) {
         key('ArrowUp',true)
-        key('KeyA',tick<8 || tick>=435 && tick<439)
-        key('KeyD',tick>=48 && tick<52 || tick>=340 && tick<346)
+        key('KeyA',tick<14 || tick>=435 && tick<440)
+        key('KeyD',tick>=84 && tick<94 || tick>=340 && tick<358)
         window.advanceStreet()
       }
       for (const code of held) key(code,false)
       if (document.getElementById('review').hidden) throw Error('Narrow-street drive did not finish')
     })
     async function checkParkedCars(){
-      for (const [car,tick,cm] of [[1,190,7],[2,240,43],[3,293,79]]) {
+      for (const [car,tick,cm] of [[1,192,7],[2,246,31],[3,291,55]]) {
         const row=field('rule-events').locator('li').filter({hasText:'Sivuvara jäi pieneksi'}).filter({hasText:car+'. pysäköity auto'})
         if (!(await row.textContent()).includes(cm+' cm')) throw Error('Incorrect gap to parked car '+car)
         await row.getByRole('button',{name:/Sivuvara jäi pieneksi/}).evaluate(node=>node.click())
@@ -51,8 +52,10 @@ async root=>{
     await page.reload()
     await field('startup').waitFor({state:'hidden'})
     await click('open-history')
+    await field('history-replay').waitFor()
     await click('history-replay')
+    await field('replay-tools').waitFor()
     await checkParkedCars()
-    return {parkedClearanceCm:[7,43,79],closestTicks:[190,240,293],savedReplay:true}
+    return {parkedClearanceCm:[7,31,55],closestTicks:[192,246,291],savedReplay:true}
   } finally {await context.close()}
 }

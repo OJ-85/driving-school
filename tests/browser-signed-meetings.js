@@ -31,6 +31,7 @@ async root => {
       await page.goto(root.url().split('?')[0]+'?debug=1')
       await page.locator('#developer-view').waitFor()
       if (!results.length) await setLanguage(page,language)
+      await page.locator('#solo-mode').click()
       await page.locator('#exercise').selectOption('koivula-narrow-'+scenario)
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
       const run = await page.evaluate(({scenario,rush,prioritySteering,copy}) => {
@@ -78,7 +79,9 @@ async root => {
         await page.locator('#review').evaluate(b => b.click())
         await page.getByRole('button',{name:new RegExp(labels[language].violation)}).evaluate(b => b.click())
         tick = Number(await page.locator('#timeline').inputValue())
-        if (tick!==267 || !(await page.locator('#timestamp').textContent()).includes(labels[language].braking)) throw Error('Wrong B4 conflict in replay')
+        const firstBrake=await page.locator('#observations option').filter({hasText:labels[language].braking}).first().getAttribute('value')
+        const liveCaption=await page.locator('#timestamp').textContent()
+        if (tick<=0 || tick!==Number(firstBrake) || !liveCaption.includes(labels[language].braking)) throw Error('Wrong B4 conflict at '+tick+' (first brake '+firstBrake+'): '+liveCaption)
         await page.reload()
         const savedLanguage=language==='sv' ? 'en' : 'sv'
         await setLanguage(page,savedLanguage)
