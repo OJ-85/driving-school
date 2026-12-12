@@ -78,6 +78,11 @@ function box(parent: T.Object3D, color: number, x: number, y: number, z: number,
   return part(parent, cube, color, x, y, z, w, h, d)
 }
 
+// Every car shares one wheel shape. Lamps glow a little: Finnish law keeps dipped
+// headlights on whenever a car is driven, so lit lamps are right in all conditions.
+const carWheel = new T.CylinderGeometry(0.35, 0.35, 0.19, 10)
+const headLamp = new T.MeshStandardMaterial({ color: 0xffe6ae, emissive: 0xffe2a0, emissiveIntensity: 0.9, flatShading: true })
+const tailLamp = new T.MeshStandardMaterial({ color: 0xbc4538, emissive: 0xd8281c, emissiveIntensity: 0.6, flatShading: true })
 function car(color: number) {
   const group = new T.Group()
   box(group, 0x253337, 0, 0.39, 0, 1.7, 0.18, 4.2)
@@ -86,12 +91,9 @@ function car(color: number) {
   box(group, color, 0, 1.44, 0.2, 1.5, 0.11, 2.35)
   for (const side of [-1, 1]) {
     box(group, color, side * 0.742, 1.08, 0.2, 0.04, 0.58, 0.12)
-    box(group, 0xffe6ae, side * 0.62, 0.76, -2.21, 0.4, 0.17, 0.04)
-    box(group, 0xbc4538, side * 0.65, 0.76, 2.21, 0.35, 0.16, 0.04)
-    for (const z of axlePositions) {
-      const wheel = new T.CylinderGeometry(0.35, 0.35, 0.19, 10)
-      part(group, wheel, 0x253037, side * halfWheelTrack, 0.35, z, 1, 1, 1).rotation.z = Math.PI / 2
-    }
+    box(group, 0xffe6ae, side * 0.62, 0.76, -2.21, 0.4, 0.17, 0.04).material = headLamp
+    box(group, 0xbc4538, side * 0.65, 0.76, 2.21, 0.35, 0.16, 0.04).material = tailLamp
+    for (const z of axlePositions) part(group, carWheel, 0x253037, side * halfWheelTrack, 0.35, z, 1, 1, 1).rotation.z = Math.PI / 2
   }
   return group
 }
@@ -839,7 +841,7 @@ function ruralTourGround(road:ReturnType<typeof ruralRoad>, gravel:boolean) {
     displayed=current
     for(const [index,chunk] of chunks) if(Math.abs(index-current)>3) {
       group.remove(chunk)
-      chunk.traverse(o=>{if(o instanceof T.Mesh) o.geometry.dispose()})
+      chunk.traverse(o=>{if(o instanceof T.Mesh && o.geometry!==carWheel) o.geometry.dispose()})
       chunks.delete(index)
     }
     for(let i=current-3;i<=current+3;i++) if(!chunks.has(i)) {
@@ -848,7 +850,7 @@ function ruralTourGround(road:ReturnType<typeof ruralRoad>, gravel:boolean) {
     }
   }
   function dispose() {
-    for(const chunk of chunks.values()) chunk.traverse(o=>{if(o instanceof T.Mesh) o.geometry.dispose()})
+    for(const chunk of chunks.values()) chunk.traverse(o=>{if(o instanceof T.Mesh && o.geometry!==carWheel) o.geometry.dispose()})
     roadMaterial.dispose()
     group.removeFromParent()
   }

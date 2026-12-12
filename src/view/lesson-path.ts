@@ -214,11 +214,11 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
     }
 
     const last = index === total - 1
+    const series = activeSeries()
     stage.textContent = lessonLabel + ' · ' + overview.title
     title.textContent = clean && last ? lessonLabel + ' ' + copy.done : taskLabel + (clean ? ' ' + copy.done : ' · ' + copy.practise)
-    description.textContent = startSpeed + (clean && last ? overview.summary : clean ? copy.passed : finishedWithNotes ? copy.noted : copy.failed)
+    description.textContent = startSpeed + (clean && last ? overview.summary + (series[series.indexOf(current) + 1] ? '' : ' ' + copy.capstone) : clean ? copy.passed : finishedWithNotes ? copy.noted : copy.failed)
     primary.textContent = copy.retry
-    const series = activeSeries()
     const next = series[series.indexOf(current) + 1]
     advance.hidden = !clean || (last && !next)
     advance.lang = language
@@ -233,6 +233,8 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
       if (lesson) renderProgress()
     },
     preferredLanguage: picker.language,
+    /** Completed lessons in the basic driving series, for the exam readiness hint. */
+    completedLessons() { return lessonPath(passed, lessons).filter(entry => entry.status === 'complete').length },
     get language() { return lesson ? picker.language() : 'fi' as const },
     get lessonNumber() { return lesson?.number },
     get taskId() { return lesson?.tasks[index].id },

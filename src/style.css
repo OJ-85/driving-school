@@ -323,3 +323,4 @@ header :focus-visible,.instrument :focus-visible,#mirrors :focus-visible{outline
 @media(max-width:24rem){header{height:auto;min-height:3.6rem;flex-wrap:wrap;row-gap:.4rem;padding:.5rem .65rem}.header-actions{flex-wrap:wrap}}
 /* With large text the instrument cluster wraps instead of growing over the mirrors. */
 .instrument{flex-wrap:wrap;max-width:calc(100% - 2rem)}
+#exam-readiness{margin:0 0 .8rem;padding:.6rem .8rem;background:#eef2ea;border-left:.22rem solid #5a7d6c}
