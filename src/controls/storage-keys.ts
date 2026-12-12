@@ -4,12 +4,14 @@ export function currentDataReset(): string | null | undefined {
   try { return localStorage.getItem(dataResetKey) } catch { return undefined }
 }
 
+// A backup records this profile's choice separately from settings that can be imported.
+export const practiceStatisticsKey = 'ajovuoro.practice-statistics'
+
 export const preferenceKeys = {
   bindings: 'ajovuoro.key-bindings',
   media: 'ajovuoro.media',
   wheel: 'ajovuoro.wheel-calibration',
   instructor: 'ajovuoro.instructor-level',
-  practiceStatistics: 'ajovuoro.practice-statistics',
   series: 'ajovuoro.lesson-series',
   briefingLanguage: 'ajovuoro.briefing-language',
   learningMode: 'ajovuoro.learning-mode',
