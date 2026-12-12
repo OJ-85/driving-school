@@ -10,14 +10,22 @@ async page => {
   await button('Päätä tarkastus').click()
   await page.locator('#improvement').filter({ hasText: 'istuin' }).waitFor()
   check((await grades()).join(',') === '–,–,–,3/5', 'Incomplete inspection grades')
-  await button('Harjoittele · Ajoasento ja lähtötarkastus').click()
+  // The lesson task is the same exercise, so no duplicate practice suggestion is shown.
+  check(await button('Harjoittele · Ajoasento ja lähtötarkastus').count() === 0, 'Suggested the exercise just driven')
+  await button('Skenaariot').click()
   await page.getByLabel('Valitse harjoitus').waitFor()
-  check(await page.getByLabel('Valitse harjoitus').inputValue() === 'course-inspection', 'Recommendation opened the wrong task')
 
   await page.getByLabel('Valitse harjoitus').selectOption('koivula-right')
   await button('Aloita harjoitus').click()
   await page.keyboard.down('ArrowDown')
-  await page.waitForTimeout(6500)
+  await page.waitForTimeout(4500)
+  // Every junction grades the left-right scan, so look both ways while waiting.
+  for (const side of ['ArrowLeft', 'ArrowRight']) {
+    await page.keyboard.down(side)
+    await page.waitForTimeout(700)
+    await page.keyboard.up(side)
+  }
+  await page.waitForTimeout(600)
   await page.keyboard.up('ArrowDown')
   await page.keyboard.down('ArrowUp')
   await button('Katso esimerkkivirhe').waitFor()
@@ -27,7 +35,8 @@ async page => {
   check(await page.locator('#area-grades').getByText(/Vahvuus/).count() === 1, 'Missing strength')
   await button('Katso esimerkkivirhe').click()
   await page.locator('#assessment summary').click()
-  check((await grades()).join(',') === '–,1/5,–,–', 'Sample report did not switch')
+  // The sample driver never scans left and right, so observation is graded too.
+  check((await grades()).join(',') === '–,1/5,4/5,–', 'Sample report did not switch: ' + (await grades()).join(','))
   await page.locator('#grade-criterion').filter({ hasText: 'vaaratilanne' }).waitFor()
   await page.getByRole('button', { name: /Törmäys risteyksessä/ }).click()
   const crash = Number(await page.locator('#timeline').inputValue())
@@ -37,5 +46,5 @@ async page => {
   await button('Palaa palautteeseen').click()
   check((await grades()).join(',') === own.join(','), 'Returning from sample changed learner grades')
   check(!(await page.locator('#grade-criterion').isVisible()), 'Sample risk leaked into learner report')
-  return { inspection: 3, cleanCrossing: 5, sampleCollision: 1, replayTick: crash, recommendedPractice: 'course-inspection' }
+  return { inspection: 3, cleanCrossing: 5, sampleCollision: 1, replayTick: crash, recommendedPractice: null }
 }

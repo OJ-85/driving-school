@@ -1,0 +1,53 @@
+// Runs a smoke subset of the tests/browser-*.js scripts against a production preview.
+// Usage: npm run test:smoke [-- tests/browser-flow.js ...]
+// Set PLAYWRIGHT_CHROMIUM to use a Chrome or Chromium binary other than Playwright's own.
+import { readFile } from 'node:fs/promises'
+import { chromium } from 'playwright'
+import { preview } from 'vite'
+
+const smoke = [
+  'tests/browser-flow.js',
+  'tests/browser-assessment.js',
+  'tests/browser-data-controls.js',
+  'tests/browser-crossings.js',
+  'tests/browser-daily-challenge.js',
+]
+const files = process.argv.slice(2).length ? process.argv.slice(2) : smoke
+const server = await preview({ preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
+const address = server.httpServer.address()
+const base = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : 4173}/`
+const browser = await chromium.launch({
+  executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined,
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+})
+let failed = 0
+try {
+  for (const file of files) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+    const page = await context.newPage()
+    const errors = []
+    page.on('pageerror', error => errors.push(error.message))
+    const started = Date.now()
+    try {
+      await page.goto(base)
+      // Each script is a single `async page => {}` expression, as playwright-cli run-code expects.
+      const run = new Function('return (' + (await readFile(file, 'utf8')).trim().replace(/;$/, '') + ')')()
+      let timer
+      const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timed out after 150 s')), 150_000) })
+      const result = await Promise.race([run(page), limit]).finally(() => clearTimeout(timer))
+      if (errors.length) throw new Error('page errors: ' + errors.join(' | '))
+      console.log(`ok   ${file} (${((Date.now() - started) / 1000).toFixed(1)} s) ${JSON.stringify(result ?? null)}`)
+    } catch (error) {
+      failed++
+      console.log(`FAIL ${file} (${((Date.now() - started) / 1000).toFixed(1)} s)\n     ${String(error?.message ?? error).split('\n').slice(0, 4).join('\n     ')}`)
+    }
+    await context.close()
+  }
+} finally {
+  await browser.close()
+  await new Promise(resolve => server.httpServer.close(resolve))
+}
+if (failed) {
+  console.log(`${failed} of ${files.length} browser scripts failed.`)
+  process.exitCode = 1
+}

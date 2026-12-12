@@ -29,7 +29,14 @@ async page => {
   await page.getByRole('button', { name: 'Palaa palautteeseen' }).click()
   await retry.click()
   await page.keyboard.down('ArrowDown')
-  await page.waitForTimeout(6500)
+  await page.waitForTimeout(4500)
+  // Every junction grades the left-right scan, so look both ways while waiting.
+  for (const side of ['ArrowLeft', 'ArrowRight']) {
+    await page.keyboard.down(side)
+    await page.waitForTimeout(700)
+    await page.keyboard.up(side)
+  }
+  await page.waitForTimeout(600)
   await page.keyboard.up('ArrowDown')
   await page.keyboard.down('ArrowUp')
   await retry.waitFor({ timeout: 45000 })
