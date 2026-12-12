@@ -181,6 +181,7 @@ export function createLessonSyncServer(filename, {practiceStats = false, limits:
       if (!requestAllowed(clientAddress(request))) throw new RequestError(429)
       if (countPractice && request.method === 'POST' && request.url === '/api/practice-statistics') {
         if (!statisticsAllowed(clientAddress(request))) throw new RequestError(429)
+        if (['cookie','authorization','referer'].some(header => request.headers[header] !== undefined)) throw new RequestError(400)
         if (!countPractice(await readJson(request,512))) throw new RequestError(400)
         response.writeHead(204).end()
       } else if (request.method === 'POST' && request.url === prefix+'accounts') {

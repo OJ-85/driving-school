@@ -12,13 +12,14 @@ const browsers = { chrome: Browser.CHROME, edge: Browser.EDGE, firefox: Browser.
 const args = process.argv.slice(2)
 const offline = args.includes('--offline')
 const checkFallback = args.includes('--check-no-gpu')
-const [browser, version] = args.filter(arg => arg !== '--offline' && arg !== '--check-no-gpu')
-assert.ok(!(offline && checkFallback), 'Run the graphics fallback and offline driving checks separately')
+const statistics = args.includes('--statistics')
+const [browser, version] = args.filter(arg => !['--offline','--check-no-gpu','--statistics'].includes(arg))
+assert.ok([offline, checkFallback, statistics].filter(Boolean).length <= 1, 'Run offline, graphics fallback and statistics checks separately')
 assert.ok(Object.hasOwn(browsers, browser), 'Choose chrome, edge, firefox or safari')
 assert.ok(version === undefined || version === 'stable' || /^[1-9]\d*$/.test(version), 'Use stable or a browser major version')
 
-const server = await preview({ preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
-let driver, profile
+const collector = statistics ? await (await import('./statistics-transport.mjs')).startStatisticsCheck() : undefined
+let server, driver, profile
 async function checkCompatibility() {
   const builder = new Builder().forBrowser(browsers[browser], version)
   if (browser === 'firefox' && process.env.FIREFOX_BIN) {
@@ -124,6 +125,7 @@ async function checkCompatibility() {
     await driver.wait(() => driver.executeScript("return !!navigator.serviceWorker.controller && !document.documentElement.hasAttribute('data-startup')"), 45000)
   }
   await new Select(await byId('exercise')).selectByValue('koivula-stopped-at-crossing')
+  if (collector) await collector.enable(driver, visible)
   await driver.wait(until.elementIsEnabled(await byId('primary')), 45000)
   await click('primary')
   await driver.actions().keyDown(Key.ARROW_UP).perform()
@@ -131,6 +133,7 @@ async function checkCompatibility() {
   await visible(By.id('review'))
   await driver.actions().keyUp(Key.ARROW_UP).perform()
   assert.match(await byId('rule-events').getText(), /Pysähtynyt auto ohitettiin/)
+  if (collector) await collector.verifyDrive(driver)
   await click('review')
   const tick = await seekPass()
   await click('camera')
@@ -162,7 +165,7 @@ async function checkCompatibility() {
   assert.ok(coneTick > 0)
   assert.equal(coneTick, Number(await byId('timeline').getAttribute('max')), 'Replay did not reach the collision')
 
-  const result = glVersion + (offline ? ' · offline' : '') + ' · crosswalk and archived replay at tick ' + tick + ', WASM cone collision at tick ' + coneTick
+  const result = glVersion + (offline ? ' · offline' : '') + (statistics ? ' · cookie-free statistics verified' : '') + ' · crosswalk and archived replay at tick ' + tick + ', WASM cone collision at tick ' + coneTick
   console.log(result)
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, 'graphics=available\n')
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, '- ' + name + ' ' + actual + ' (' + caps.getPlatform() + '): ' + result + '\n')
@@ -172,6 +175,7 @@ async function checkCompatibility() {
 }
 
 try {
+  server = await preview({ preview: { host: '127.0.0.1', port: 0, proxy: collector?.proxy }, logLevel: 'error' })
   await checkCompatibility()
 } catch (error) {
   if (driver) {
@@ -182,7 +186,8 @@ try {
   throw error
 } finally {
   try { await driver?.quit() } finally {
-    if (server.httpServer.listening) await server.close()
+    if (server?.httpServer.listening) await server.close()
+    await collector?.close()
     if (profile) await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
   }
 }
