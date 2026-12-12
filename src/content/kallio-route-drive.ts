@@ -167,6 +167,16 @@ function makeRoute(legs:Leg[],legacy:boolean,reserveTransitSpace:boolean) {
   return {segments,steps,length,...arrival,arrivalAt:(arrival.bayStart+arrival.bayEnd)/2,walkingSites,cyclingSite,hasTurns}
 }
 export type PlannedRoute = ReturnType<typeof makeRoute>
+// The uninterrupted two-way approach from the north edge of Kaarlenkatu.
+export function hasKallioOncoming(route:PlannedRoute) {
+  const first=route.segments[0]
+  return first.road.id===75731410 && first.road.direction===0 && first.dz>0 && first.length>=100
+}
+export const kallioMeetingText={
+  fi:{preview:'Vastaantuleva auto Kaarlenkadulla',approach:'Auto tulee vastaan. Pysy oikealla.',braking:'Vastaantulija jarruttaa.',waiting:'Vastaantulija odottaa.',meeting:'Autot rinnakkain'},
+  sv:{preview:'Mötande bil på Karlsgatan',approach:'Mötande bil. Håll till höger.',braking:'Den mötande bilen bromsar.',waiting:'Den mötande bilen väntar.',meeting:'Bilarna sida vid sida'},
+  en:{preview:'Oncoming car on Kaarlenkatu',approach:'Oncoming car. Keep right.',braking:'The oncoming car is braking.',waiting:'The oncoming car is waiting.',meeting:'Cars side by side'},
+}
 export type RouteCrossing=PlannedRoute['walkingSites'][number]
 const routes=new Map<string,PlannedRoute>()
 export function plannedRoute(selection:KallioEndpoints,legacy=false,reserveTransitSpace=true):PlannedRoute {

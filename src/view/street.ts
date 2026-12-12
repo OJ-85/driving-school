@@ -1641,7 +1641,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (rain && !shower) shower = createRain(scene)
     shower?.update(rain,state,state.tick,view === 'driver')
     const time = rain ? 'rain' : state.world === 'night-road' ? (state.animal ? 'dusk' : 'night') : state.world === 'crossing' ? crossingEnvironment(state) : 'day'
-    leadBrakeLights.visible = state.world === 'free-drive' ? !!state.neighbour?.braking : state.world === 'overtaking' && !!state.hardBrake && state.lead.braking
+    leadBrakeLights.visible = state.world === 'kallio' ? !!state.oncoming?.braking :
+      state.world === 'free-drive' ? !!state.neighbour?.braking : state.world === 'overtaking' && !!state.hardBrake && state.lead.braking
     neighbourIndicator.visible = state.world === 'free-drive' && !!state.neighbour?.signalling && Math.floor(state.tick/20)%2===0
     const longSight = state.world === 'railway' || state.world === 'motorway' || state.world === 'rural-tour' || state.world === 'overtaking' || state.world === 'signposted'
     camera.far = longSight ? 1200 : 350
@@ -1934,6 +1935,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         parts.indicator.visible=actor.signalling && Math.floor(state.tick/20)%2===0
       }
     } else if (state.world === 'kallio') {
+      if (state.oncoming) showCar(0,state.oncoming.x,state.oncoming.z,-state.oncoming.heading)
       if (state.walker) {
         const {x,z}=kallioWalkerPoint(state.walker.x)
         person.scale.setScalar(1)

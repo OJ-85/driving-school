@@ -1,7 +1,8 @@
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, kallioId, stopZone, streetPosition } from '../content/kallio-approach'
-import { inPlannedJunction, mappedSpeedLimit, onCarriageway, opposingLane, plannedKallioId, plannedRoadWidth, recordedKallioRoute, routePoint, routePosition, type KallioEndpoints, type PlannedRoute, type RouteCrossing } from '../content/kallio-route-drive'
+import { hasKallioOncoming, inPlannedJunction, mappedSpeedLimit, onCarriageway, opposingLane, plannedKallioId, plannedRoadWidth, recordedKallioRoute, routePoint, routePosition, type KallioEndpoints, type PlannedRoute, type RouteCrossing } from '../content/kallio-route-drive'
 import { churchCrossing, kallioWalker, crossingHeading, kallioYieldId } from '../content/kallio-crossings'
-import { pavementContact, pedestrianRadius, type ClosePass } from './collisions'
+import { pavementContact, pedestrianRadius, rapierContact, type ClosePass } from './collisions'
+import { advanceKallioOncoming, startKallioOncoming, type KallioOncoming } from './kallio-oncoming'
 import { advanceFreeWalker, startFreeWalker, type FreeWalker } from './free-crossing'
 import { kallioTurnSignal, type KallioSignalEvent, type KallioSignals } from './kallio-turn-signal'
 import { observeKallioTurn, type KallioObservation, type KallioObservationEvent } from './kallio-turn-observation'
@@ -12,7 +13,7 @@ import { trackClosePass } from './close-pass'
 import { bodyPoint, HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
 type StreetEvent={tick:number,street:string|null,sv:string|null} & (
-  {rule:'lane',over:number} | {rule:'speed',speedKmh:number,limit:number})
+  {rule:'lane',over:number} | {rule:'speed',speedKmh:number,limit:number} | {rule:'carContact'|'carNearMiss'})
 type KallioEvent={tick:number,rule:'kerb'|'miss'|'speed'|'yield'|'contact'|'nearMiss'|'cycleContact'|'cycleNearMiss'}
   | StreetEvent | KallioSignalEvent | KallioObservationEvent | TurnPositionEvent
 
@@ -24,6 +25,7 @@ export interface KallioState extends DriveFrame, Vehicle, Indicators {
   reserveTransitSpace?:true
   walker?:FreeWalker
   cyclist?:KallioCyclist
+  oncoming?:KallioOncoming
   pedestrians?:readonly {site:RouteCrossing; walker:FreeWalker; approachTick?:number}[]
   along:number
   fastTicks:number
@@ -50,7 +52,7 @@ export function kallioNavigationPhase(state:KallioState) {
   return 'church-bay'
 }
 
-export function startKallio(route?:KallioEndpoints,seed=85,version:2|45|46|47|48|49|50|51|52|53|54=54):KallioState {
+export function startKallio(route?:KallioEndpoints,seed=85,version:2|45|46|47|48|49|50|51|52|53|54|55=55):KallioState {
   const legacyBay=version===2
   const layout={...(legacyBay && {legacyBay:true as const}),...(route && version>=51 && {reserveTransitSpace:true as const})}
   const plan=route && recordedKallioRoute({route,...layout})
@@ -59,6 +61,7 @@ export function startKallio(route?:KallioEndpoints,seed=85,version:2|45|46|47|48
     .filter(site=>version>=47 || site.signId===undefined)
     .map(site=>({site,walker:startFreeWalker(seed+site.id,kallioWalker.startX)})) : []
   return {...pose,world:'kallio',scenarioId:route ? plannedKallioId : kallioId,...(route && {route}),...layout,
+    ...(plan && version>=55 && hasKallioOncoming(plan) && {oncoming:startKallioOncoming(plan,seed)}),
     ...(plan && version>=54 && {turnPosition:{correct:0}}),
     ...(plan && version>=53 && {speedLimit:mappedSpeedLimit(routePosition(plan,pose).segment.road)}),
     ...(plan && version>=52 && {opposingTicks:0}),...(plan?.cyclingSite && version>=50 && {cyclist:startKallioCyclist(seed)}),
@@ -156,6 +159,13 @@ function stepPlanned(prev:KallioState,car:Vehicle,input:Input):KallioState {
       impact=true
     }
   }
+  let oncoming=prev.oncoming && advanceKallioOncoming(prev.oncoming,route,car)
+  const entry=route.segments[0].road
+  if (oncoming && Math.hypot(car.x-oncoming.x,car.z-oncoming.z)<6 && rapierContact(car,oncoming.x,oncoming.z,'car',oncoming.heading)) {
+    oncoming={...oncoming,pass:null}
+    events=[...events,{tick,rule:'carContact',street:entry.name,sv:entry.sv}]
+    impact=true
+  }
   if (impact) outcome='collision'
   else if ([-2.2,2.2].some(z=>[-0.9,0.9].some(x=>!onCarriageway(bodyPoint(car,x,z))))) {
     outcome='collision'; events=[...events,{tick,rule:'kerb'}]
@@ -175,6 +185,12 @@ function stepPlanned(prev:KallioState,car:Vehicle,input:Input):KallioState {
     if (pass.completed) events=[...events,{tick:pass.completed.tick,rule:'cycleNearMiss' as const,
       crossingId:site.id,closePass:pass.completed.closePass}].sort((a,b)=>a.tick-b.tick)
   }
+  if (oncoming && !impact) {
+    const pass=trackClosePass(oncoming.pass,car,oncoming,'car',entry.name!,tick,outcome!=='driving',oncoming.speed)
+    oncoming={...oncoming,pass:pass.active ?? null}
+    if (pass.completed) events=[...events,{tick:pass.completed.tick,rule:'carNearMiss' as const,
+      street:entry.name,sv:entry.sv,closePass:pass.completed.closePass}].sort((a,b)=>a.tick-b.tick)
+  }
   let opposingTicks=prev.opposingTicks
   if (opposingTicks!==undefined) {
     const lane=outcome==='driving' && opposingLane(car)
@@ -185,7 +201,7 @@ function stepPlanned(prev:KallioState,car:Vehicle,input:Input):KallioState {
     }
   }
   return {...prev,...car,...(opposingTicks!==undefined && {opposingTicks}),...(cyclist && {cyclist}),...(turn?.lights ?? indicators(prev,input.signal,car.steering)),...(turn && {turnSignals:turn.tracker}),
-    ...(observation && {turnObservation:observation.state}),...(positioning && {turnPosition:positioning.state}),gaze,along:pos.at,
+    ...(prev.oncoming && {oncoming}),...(observation && {turnObservation:observation.state}),...(positioning && {turnPosition:positioning.state}),gaze,along:pos.at,
     ...(speedLimit!==undefined && {speedLimit}),fastTicks,tick,events,outcome,eventTick:impact ? tick : events[0]?.tick ?? null,...(pedestrians && {pedestrians})}
 }
 export function stepKallio(prev:KallioState,input:Input):KallioState {

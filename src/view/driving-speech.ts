@@ -10,7 +10,9 @@ import { roundaboutNavigation, type RoundaboutVoice } from '../sim/roundabout-na
 import { ruralTour, ruralVoiceCue } from '../sim/rural-tour'
 import { HZ } from '../sim/vehicle'
 import { kallioNavigationPhase, plannedNavigation, type KallioState } from '../sim/kallio'
-import { arrivalText, recordedKallioRoute, plannedText, speedCue, streetName, turnPositionText } from '../content/kallio-route-drive'
+import { arrivalText, kallioMeetingText, recordedKallioRoute, plannedText, speedCue, streetName, turnPositionText } from '../content/kallio-route-drive'
+import { residentialRule } from '../content/residential-feedback'
+import narrowStreet from '../content/narrow-street.json'
 import { positioningDistance } from '../sim/kallio-turn-position'
 import { cyclistPathEnd } from '../sim/kallio-cyclist'
 import type turnVoice from '../content/kallio-turn-voice.json'
@@ -43,6 +45,7 @@ function plannedInstruction(state:KallioState,language:LessonLanguage) {
 export function kallioDrivingHint(state:KallioState,language:LessonLanguage) {
   if (state.route) {
     const t=plannedText[language]
+    if (state.events.some(e=>e.rule==='carContact')) return residentialRule('narrow','oncoming',narrowStreet.rules.oncoming,language).title
     if (state.events.some(e=>e.rule==='cycleContact')) return kallioCyclistText[language].contact
     if (state.events.some(e=>e.rule==='contact')) return kallioYieldText[language].contact
     if (state.outcome!=='driving') return state.outcome==='finished' ? t.finish : state.outcome==='collision' ? t.kerb : t.miss
@@ -54,6 +57,10 @@ export function kallioDrivingHint(state:KallioState,language:LessonLanguage) {
     if (state.speedLimit!==undefined && state.fastTicks>=HZ) navigation+=' · '+speedCue(state.speedLimit,language)
     if (state.opposingTicks===HZ) {
       navigation+=' · '+{fi:'Palaa turvallisesti oikealle.',sv:'Återgå till höger sida när det är säkert.',en:'Move back to the right when safe.'}[language]
+    }
+    if (state.oncoming && state.oncoming.at>=state.along && state.oncoming.at-state.along<=45) {
+      const {braking,speed}=state.oncoming
+      navigation+=' · '+kallioMeetingText[language][!braking ? 'approach' : speed>0 ? 'braking' : 'waiting']
     }
     if (state.cyclist && state.cyclist.at<cyclistPathEnd) {
       const remaining=recordedKallioRoute(state).cyclingSite!.at-state.along

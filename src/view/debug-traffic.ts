@@ -104,6 +104,10 @@ export function debugTraffic(s: Session) {
       s.traffic.forEach((a,i) => car('Vastaantuleva ' + (i+1), leftTurn.map.laneX, a.z, 0, 1, a.speed, a.brakingForPlayer, a.brakingForLead))
       break
     case 'kallio':
+      if (s.oncoming) {
+        const {x,z,heading,speed,braking}=s.oncoming
+        car('Kaarlenkadun vastaantulija',x,z,Math.sin(heading),-Math.cos(heading),speed,braking)
+      }
       if (s.cyclist) {
         const {at,speed,committed}=s.cyclist
         const end=committed ? cyclistPathEnd : cyclistStopAt
