@@ -124,7 +124,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
   if (state.world === 'exam-road') return stepRoad(state, input, version)
   const vehicleVersion = version === 1 ? 1 : 2
   if (state.world === 'school') return stepSchool(state, input)
-  if (state.world === 'narrow-street') return stepNarrowStreet(state, input, vehicleVersion)
+  if (state.world === 'narrow-street') return stepNarrowStreet(state, input, version)
   if (state.world === 'roundabout') return stepRoundabout(state, input, version)
   if (state.world === 'left-turn') return stepLeftTurn(state, input, version)
   if (state.world === 'cycle-turn') return stepCycleTurn(state, input, version)
@@ -145,7 +145,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43
   freeDestination?: FreeDestination
   authored?: AuthoredScenario
   assists?: AssistSettings
@@ -162,7 +162,7 @@ const scriptedJunctions = new Set(Object.values(junctions)
   .filter(j => 'tram' in j || 'turningCar' in j || j.traffic.some(actor => actor.kind === 'ambulance')).map(j => j.id))
 
 const clearanceVersions = new Map<string,Recording['version']>([
-  ['cycle-turn',34],['left-turn',36],['roundabout',38],['lane-change',40],['bus-stop',41],['departure',42],
+  ['cycle-turn',34],['left-turn',36],['roundabout',38],['lane-change',40],['bus-stop',41],['departure',42],['narrow-street',43],
 ])
 
 const stockClearanceVersions = new Set(clearanceVersions.values())
@@ -225,7 +225,7 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 42
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 43
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown}) {

@@ -1,6 +1,7 @@
 import { narrowRoad, type FileVariant } from '../content/road-scenarios'
 import narrowStreet from '../content/narrow-street.json'
-import { roadUserContact } from './collisions'
+import type { Recording } from './replay'
+import { collisionEngine, roadUserContact, type ClosePass } from './collisions'
 import { gazeTarget } from './observation'
 import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
@@ -21,7 +22,8 @@ export interface NarrowStreetState extends DriveFrame, Vehicle, Indicators {
   outShoulder: boolean
   backMirror: boolean
   backShoulder: boolean
-  events: { tick: number, rule: Rule, parkedIndex?: number }[]
+  clearanceMinima?: Partial<Record<number | 'oncoming', {tick:number, measurement:ClosePass}>>
+  events: { tick: number, rule: Rule, parkedIndex?: number, closePass?:ClosePass }[]
 }
 
 const halfWidth = 0.9, halfLength = 2.2
@@ -68,7 +70,7 @@ export function shouldWaitForOncoming(s: NarrowStreetState) {
   return oncomingTime <= timeToClear
 }
 
-export function stepNarrowStreet(prev: NarrowStreetState, input: Input, version: 1 | 2 = 2): NarrowStreetState {
+export function stepNarrowStreet(prev: NarrowStreetState, input: Input, version: Recording['version'] = 43): NarrowStreetState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
@@ -127,15 +129,31 @@ export function stepNarrowStreet(prev: NarrowStreetState, input: Input, version:
   if (emergency && !yieldingAtSign && oncomingSpeed < prev.oncomingSpeed) {
     record(signs?.player.code === 'B4' ? 'signedYield' : signs ? 'blockedPass' : 'yield')
   }
-  let contact = roadUserContact(car, prev.oncomingX, oncomingZ, 'car', version)
+  const physics = version===1 ? 1 : 2
+  let minima = prev.clearanceMinima
+  function recordClearance(x:number,z:number,parkedIndex?:number) {
+    record(parkedIndex===undefined ? 'meetingSpace' : 'clearance',parkedIndex)
+    if (version<43) return
+    const limit=parkedIndex===undefined ? narrowStreet.map.meetingClearance : narrowStreet.map.clearanceTarget
+    const shape=collisionEngine().car
+    const sample=shape.contactShape({x:car.x,y:car.z},car.heading,shape,{x,y:z},0,limit+0.001)
+    if (!sample) return
+    const actor=parkedIndex ?? 'oncoming', previous=minima?.[actor]
+    const gap=Math.max(0,sample.distance)
+    if (previous && previous.measurement.gap<=gap) return
+    const measurement:ClosePass={gap,speedKmh:Math.abs(car.speed)*3.6}
+    if (parkedIndex===undefined) measurement.otherSpeedKmh=oncomingSpeed*3.6
+    minima={...minima,[actor]:{tick,measurement}}
+  }
+  let contact = roadUserContact(car, prev.oncomingX, oncomingZ, 'car', physics)
   if (contact) record('oncoming')
-  else if (roadUserContact(car, prev.oncomingX, oncomingZ, 'meetingSpace', version)) record('meetingSpace')
+  else if (roadUserContact(car, prev.oncomingX, oncomingZ, 'meetingSpace', physics)) recordClearance(prev.oncomingX,oncomingZ)
   narrowRoad.parked.forEach(({x,z}, i) => {
-    if (roadUserContact(car, x, z, 'car', version)) {
+    if (roadUserContact(car, x, z, 'car', physics)) {
       record('parked', i)
       contact = true
-    } else if (roadUserContact(car, x, z, 'parkedSpace', version)) {
-      record('clearance', i)
+    } else if (roadUserContact(car, x, z, 'parkedSpace', physics)) {
+      recordClearance(x,z,i)
     }
   })
   const edge = Math.abs(car.x) + extentX > narrowRoad.lane.width || car.z > narrowStreet.spawn.z + 8
@@ -145,7 +163,15 @@ export function stepNarrowStreet(prev: NarrowStreetState, input: Input, version:
   if (atFinish && !home) record('return')
   const outcome = contact ? 'collision' : edge || (atFinish && !home) ? 'off-route' : atFinish ? 'finished'
     : tick >= HZ * narrowStreet.triggers.timeLimitSeconds ? 'timeout' : 'driving'
-  return { ...prev, ...car, ...lights, tick, gaze, oncomingZ, oncomingSpeed, braking, movedOut, returning,
+  // Coach at the first intrusion. Once the drive ends, point each warning to its closest frame.
+  if (outcome!=='driving' && minima) {
+    const samples=minima
+    events=events.map(event=>{
+      const sample=event.rule==='meetingSpace' ? samples.oncoming : event.rule==='clearance' && event.parkedIndex!==undefined ? samples[event.parkedIndex] : undefined
+      return sample ? {...event,tick:sample.tick,closePass:sample.measurement} : event
+    }).sort((a,b)=>a.tick-b.tick)
+  }
+  return { ...prev, ...car, ...lights, ...(minima && {clearanceMinima:minima}), tick, gaze, oncomingZ, oncomingSpeed, braking, movedOut, returning,
     ...(signs?.player.code === 'B3' ? {yieldingAtSign} : {}),
     outMirror, outShoulder, backMirror, backShoulder, events, eventTick: events[0]?.tick ?? null, outcome }
 }
