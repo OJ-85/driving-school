@@ -4,6 +4,7 @@ async page => {
   page.setDefaultTimeout(30000)
   const button = name => page.getByRole('button', { name, exact: true })
   const choose = async id => {
+    await page.locator('#solo-mode').click()
     await page.getByLabel('Valitse harjoitus').selectOption(id)
     await button('Aloita harjoitus').click()
     await page.getByLabel('Nopeusrajoitus 30 km/h', { exact:true }).waitFor()

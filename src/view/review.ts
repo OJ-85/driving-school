@@ -49,7 +49,8 @@ import { railway, trainPhase } from '../sim/railway'
 import { busStop } from '../sim/bus-stop'
 import { busLaneStage, laneChange } from '../sim/lane-change'
 import { seasonalPatches, axlesOnPatch } from '../content/seasonal-crossing'
-import { crossings } from '../sim/crossing'
+import { screenedCrossingText } from '../content/screened-crossing-text'
+import { crossings, vanFront, vanScreensWalker, walkerOnFarPavement } from '../sim/crossing'
 import { nightRoad } from '../sim/night-road'
 import { ambulanceCleared } from '../sim/emergency-vehicle'
 import { tramCleared } from '../sim/tram'
@@ -305,6 +306,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       : final.outcome === 'timeout' ? crossing.crossingTimeout : crossing.crossingReview
     el('feedback-tip').textContent = final.runStartedAt != null
       ? 'Vertaa uusinnan havaintovalikosta lapsen juoksun alkua oman jarrutuksesi ajoitukseen.' : ''
+    if (crossings.scenarios[final.crossing].stoppedVan) el('feedback-tip').textContent = screenedCrossingText[language].review
     if (final.season) el('feedback-tip').textContent = 'Vertaa uusinnassa jarrutuksen alkua siihen, milloin renkaat saavuttivat liukkaan kohdan.'
     trafficActSource(final.glass ? 'Tieliikennelaki 729/2018, 5 ja 27 §'
       : final.runStartedAt !== undefined ? 'Tieliikennelaki 729/2018, 27 ja 29 §' : crossings.source, language)
@@ -635,6 +637,10 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       const t=frame.thaw
       el('timestamp').textContent+=' · '+(t.patch===null ? 'Kantava sora' : thawRoad.patches[t.patch].name+' · '+thawWheelNames(t.wheelMask))+' · '+kmh(frame.speed)+' km/h'
     }
+    if (frame.world === 'crossing' && crossings.scenarios[frame.crossing].stoppedVan) {
+      const copy = screenedCrossingText[replayLanguage]
+      el('timestamp').textContent += ' · ' + (walkerOnFarPavement(frame) ? copy.pavement : vanScreensWalker(frame) ? copy.blocked : copy.visible)
+    }
     if (frame.world === 'crossing' && frame.season) {
       const wheels = 2 * axlesOnPatch(frame.season,frame.z)
       el('timestamp').textContent += ' · ' + seasonalPatches[frame.season].label + ' renkaiden alla: ' + wheels + '/4 · ' + kmh(frame.speed) + ' km/h'
@@ -961,6 +967,20 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.push({tick:end.turner.turnStartedAt,label:'Vastaantulija aloitti käännöksen'})
         const brake = frames.find(frame => frame.world === 'street' && frame.brake > 0)
         if (brake) checks.push({tick:brake.tick,label:'Ensimmäinen jarrutus'})
+        checks.sort((a,b) => a.tick-b.tick)
+      }
+      if (end.world === 'crossing' && crossings.scenarios[end.crossing].stoppedVan) {
+        const copy = screenedCrossingText[language]
+        observations.labels![0].textContent = copy.observations
+        for (let i=1; i<frames.length; i++) {
+          const previous = frames[i-1], frame = frames[i]
+          if (previous.world !== 'crossing' || frame.world !== 'crossing') continue
+          if (frame.stoppedBeside && !previous.stoppedBeside) checks.push({tick:frame.tick,label:copy.stopped})
+          if (previous.z - 2.2 >= vanFront && frame.z - 2.2 < vanFront) checks.push({tick:frame.tick,label:copy.passed})
+          const screened = vanScreensWalker(frame)
+          if (screened !== vanScreensWalker(previous)) checks.push({tick:frame.tick,label:screened ? copy.blocked : copy.visible})
+          if (walkerOnFarPavement(frame) && !walkerOnFarPavement(previous)) checks.push({tick:frame.tick,label:copy.pavement})
+        }
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'crossing' && end.runStartedAt != null) {

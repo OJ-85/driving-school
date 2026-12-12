@@ -6,7 +6,7 @@ import { brakingSurfaces } from '../content/braking-surfaces'
 import { crossingFile, crossingRoad } from '../content/road-scenarios'
 import { pedestrianRadius, rapierContact, type ClosePass } from './collisions'
 import { gazeTarget } from './observation'
-import { followLane, HZ, type DriveFrame, type Input } from './vehicle'
+import { driverEye, followLane, HZ, type DriveFrame, type Input } from './vehicle'
 
 const van = crossingRoad.screened.van
 export const crossings = { ...crossingFile, map:{ ...crossingFile.map, centerZ:crossingRoad.centerZ } }
@@ -37,6 +37,23 @@ export const crossingEdge = crossingRoad.edge
 
 export function crossingEnvironment(frame: CrossingState) {
   return frame.authored?.conditions ?? crossingConditions(crossings.scenarios[frame.crossing])
+}
+
+export function walkerOnFarPavement(frame: CrossingState) {
+  return frame.walkerX + pedestrianRadius <= crossingRoad.farKerbX
+}
+
+// Project the sight line from the cockpit to the pedestrian's torso through the
+// parked van's cargo body. Both endpoints are at heights covered by that body.
+export function vanScreensWalker(frame: CrossingState) {
+  if (!crossings.scenarios[frame.crossing].stoppedVan) return false
+  const eye = driverEye(frame), cargo = van.cargo
+  const front = cargo.z - cargo.length/2, rear = cargo.z + cargo.length/2
+  if (eye.z < front) return false
+  const slope = (eye.x - frame.walkerX) / (eye.z - crossingRoad.centerZ)
+  const xAt = (z:number) => frame.walkerX + (z - crossingRoad.centerZ) * slope
+  const a = xAt(front), b = xAt(Math.min(eye.z, rear))
+  return Math.min(a,b) <= cargo.x + cargo.width/2 && Math.max(a,b) >= cargo.x - cargo.width/2
 }
 
 export function startCrossing(crossing: Crossing, seed: number, authored?: AuthoredCrossing): CrossingState {

@@ -130,6 +130,10 @@ export function bodyPoint(pose: Pose, x: number, z: number) {
   return { x: pose.x + x * c - z * s, z: pose.z + x * s + z * c }
 }
 
+export function driverEye(pose: Pose) {
+  return bodyPoint(pose, -0.34, -0.45)
+}
+
 // Separating axes for the player body and another road user facing along the z axis.
 export function overlapsRoadUser(pose: Pose, x: number, z: number, halfWidth: number, halfLength: number) {
   const c = Math.cos(pose.heading), s = Math.sin(pose.heading)

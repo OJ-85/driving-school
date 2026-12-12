@@ -8,6 +8,8 @@ Tienäkymän tekstitys (4.7, 9.8 ja 16.10) seuraa kuultavan reittiohjeen tai ope
 
 Koulukadun harjoituksessa (8.3, 8.4 ja 16.9) oppija voi tarkistaa oman nopeutensa kummankin nopeusrajoitusmerkin kohdalla sekä lasten ohituksen alussa ja lopussa. Uusinta näyttää voimassa olevan rajoituksen ja lasten kohdalla myös harjoituksen tavoitenopeuden. Samat hetket löytyvät tallennetusta ajosta. Ajo-ohjeet, palaute ja uusinta ovat saatavilla suomeksi, ruotsiksi ja englanniksi.
 
+Pysähtyneen pakettiauton kohdalla (7.4, 8.4 ja 16.9) opettajan ohje huomioi pysähdyksen, näkyvyyden ja jalankulkijan etenemisen. Uusinnassa oppija voi verrata pysähtymistään ja pakettiauton etureunan ohitusta hetkeen, jolloin auton kori ei enää peittänyt näkölinjaa jalankulkijaan. Samat tapahtumat löytyvät historiasta avatusta ajosta suomeksi, ruotsiksi ja englanniksi.
+
 | Viipale | Tulos | Todennus |
 | --- | --- | --- |
 | 1. Päätön risteys | TypeScript-projekti, kiinteä 60 Hz askel, siemenestä alustuva oikealta tuleva auto, kaasun ja jarrun vaikutus, ensimmäinen sääntö datana (1.1, 1.2, 1.5, 1.8, 2.1, 6.6, 7.1, 7.3, 7.11 osittain) | Sama siemen ja syötteet tuottavat saman tilan. Ajo toisen eteen ja turvallinen ylitys testataan erikseen. |

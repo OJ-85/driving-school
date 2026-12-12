@@ -59,7 +59,8 @@ export function readCrossingRoad(network: ReturnType<typeof importJunction>, map
     ...crossingPaint(left,right,centerZ,map.depth) }
   const screened = { surfaces:[...network.surfaces, surface],
     pavements:network.pavements.map(p => p === nearWalk ? { ...p, x:p.x+width, lane:adjacentLane } : p),
-    markings:[...markings, ...divider.filter(clearPaint).map(m => ({...m,x:right}))], right:outer, van,
+    markings:[...markings, ...divider.filter(clearPaint).map(m => ({...m,x:right}))], right:outer,
+    van:{...van, cargo:{x:van.x, z:van.z + van.length/8, width:van.width, length:van.length*0.75}},
     ...crossingPaint(left,outer,centerZ,map.depth) }
   for (const variant of Object.values(file.scenarios)) {
     crossingConditions(variant)
@@ -80,5 +81,5 @@ export function readCrossingRoad(network: ReturnType<typeof importJunction>, map
   function startX(variant: typeof file.scenarios[keyof typeof file.scenarios], offset = variant.traffic[0].pavementOffset) {
     return walkX((variant.stoppedVan ? outer : right) + offset)
   }
-  return { lane, adjacentLane, centerZ, edge, endX, startX, vanFront, open, screened }
+  return { lane, adjacentLane, centerZ, edge, endX, farKerbX:left, startX, vanFront, open, screened }
 }

@@ -16,7 +16,8 @@ import type { LeftTurnState } from '../sim/left-turn'
 import { protectedTurnLights } from '../sim/traffic-lights'
 import { cityCueText } from '../content/city-cue-text'
 import type { CycleTurnState } from '../sim/cycle-turn'
-import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } from '../sim/crossing'
+import { screenedCrossingText } from '../content/screened-crossing-text'
+import { crossings, crossingEdge, vanFront, vanScreensWalker, walkerOnFarPavement, type Crossing, type CrossingState } from '../sim/crossing'
 import { isTurnWorld } from '../content/turn-roads'
 import { narrowStreetText } from '../content/narrow-street-text'
 import { curbDepartureText } from '../content/curb-departure-text'
@@ -250,7 +251,12 @@ export function crossingCue(s: CrossingState, language: LessonLanguage = 'fi') {
   const screened = crossings.scenarios[s.crossing].stoppedVan
   const distance = Math.ceil(s.z - 2.2 - (screened ? vanFront : crossingEdge))
   const copy = riskCueText[language]
-  if (screened && s.stoppedBeside) return copy.stopped
+  if (screened && s.z + 2.2 < crossingEdge - crossings.map.depth) return screenedCrossingText[language].behind
+  if (screened && s.stoppedBeside) {
+    const guidance = screenedCrossingText[language]
+    if (vanScreensWalker(s)) return guidance.obstructed
+    return walkerOnFarPavement(s) ? guidance.clear : guidance.waiting
+  }
   if (distance <= 0) return copy.crossing
   return screened ? copy.besideVan(distance) : copy.pedestrian(distance)
 }
