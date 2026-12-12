@@ -13,3 +13,10 @@ thead{font-size:.875rem}
 ol{padding-left:1.4rem}
 li{margin:.65rem 0;overflow-wrap:anywhere}
 @media(max-width:32rem){th,td{font-size:.875rem;padding:.45rem .15rem;overflow-wrap:anywhere}}
+#report-plans{margin-top:2rem;border-top:2px solid #315f48}
+#report-plans label{display:block;font-weight:600;margin:.5rem 0 .25rem}
+#report-plans select{font:inherit;max-width:100%;padding:.2rem .4rem}
+#report-plans h3{font-size:1.05rem;margin:1rem 0 .25rem}
+#report-plans dt{font-weight:600;margin-top:.6rem}
+#report-plans dd{margin:.15rem 0 0}
+#report-help{background:#e7eee2;border-left:4px solid #315f48;padding:.6rem .8rem}

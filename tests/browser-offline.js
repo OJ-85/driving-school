@@ -141,7 +141,7 @@ async root => {
     await page.locator('#offline-status').filter({ hasText: copy.ready }).waitFor()
     if (!await page.getByRole('button', {name:copy.saved}).isDisabled()) throw Error('Ready download remained enabled')
     await page.goto(base + 'opettaja.html')
-    await page.locator('#report-status').filter({ hasText: 'Pyydä oppilaalta uusi linkki' }).waitFor()
+    await page.locator('#report-help').filter({ hasText: 'Jaa edistyminen opettajalle' }).waitFor()
     const fragment = await page.evaluate(() => btoa(JSON.stringify({version:1,created:123,drives:1,grades:[[5],[],[],[]],observations:[]})).replaceAll('+','-').replaceAll('/','_').replace(/=+$/, ''))
     await page.goto(base + 'opettaja.html?lang=sv#' + fragment)
     await page.locator('#report-status').filter({hasText:'Sparade körningar · 1'}).waitFor()

@@ -1,4 +1,8 @@
 import { sharedReportText } from './content/shared-progress-text'
+import { driveHistoryText } from './content/drive-history-text'
+import { planLessons } from './content/instructor-plans'
+import { instructorNotes } from './content/instructor-plan-translations'
+import { lessonOverview, type LessonLanguage } from './content/lesson-translations'
 import { areas, areaLabels } from './learning/areas'
 import { readSnapshot, type InstructorSnapshot } from './learning/instructor-snapshot'
 
@@ -21,7 +25,11 @@ async function render() {
   el('report-grades-title').textContent = copy.grades
   el('report-grades-help').textContent = copy.history
   el('report-observations-title').textContent = copy.observations
-  document.querySelectorAll('thead th').forEach((th,i) => { th.textContent = copy.columns[i] })
+  el('report-grades').closest('table')!.querySelectorAll('thead th').forEach((th,i) => { th.textContent = copy.columns[i] })
+  el('report-recent').closest('table')!.querySelectorAll('thead th').forEach((th,i) => { th.textContent = copy.recentColumns[i] })
+  el('report-recent-title').textContent = copy.recent
+  el('report-help').textContent = copy.howTo
+  renderPlans(language)
   const fragment = location.hash.slice(1)
   const code = /^live=(view_[A-Za-z0-9_-]{43})$/.exec(fragment)?.[1]
   const refresh = el('refresh-report') as HTMLButtonElement
@@ -51,10 +59,13 @@ async function render() {
   } else data = readSnapshot(fragment)
   lastView = location.href
   el('report').hidden = !data
+  el('report-help').hidden = !!data
   if (!data) {
-    el('report-status').textContent = message
+    // A bare page is not an error: it explains how to get a link instead.
+    el('report-status').textContent = fragment ? message : ''
     el('report-grades').replaceChildren()
     el('report-observations').replaceChildren()
+    el('report-recent').replaceChildren()
     return
   }
   const date = new Intl.DateTimeFormat(language, {dateStyle:'long', timeStyle:'short'})
@@ -80,7 +91,46 @@ async function render() {
     item.append(title, ' · ' + copy.frequency(note.count, windowSize) + ' (' + names[areas[note.area]] + ')')
     return item
   }))
+  const recent = data.recent ?? [], outcomes: Record<string, string> = driveHistoryText[language].outcomes
+  el('report-recent-section').hidden = !recent.length
+  el('report-recent').replaceChildren(...recent.map(drive => {
+    const row = document.createElement('tr'), when = document.createElement('th'), title = document.createElement('span')
+    when.scope = 'row'
+    when.textContent = date.format(drive.ended)
+    // Exercise titles are stored in Finnish.
+    title.lang = 'fi'
+    title.textContent = drive.title
+    const name = row.insertCell()
+    name.append(title, drive.lesson ? ' · ' + copy.lesson(drive.lesson) : '')
+    row.insertBefore(when, name)
+    row.insertCell().textContent = (outcomes[drive.outcome] ?? drive.outcome) + ' · ' + copy.faults(drive.faults)
+    return row
+  }))
 }
+
+// Lesson plans are static content, so they work without a learner link.
+const planPicker = el('report-plan') as HTMLSelectElement
+let planLanguage: LessonLanguage | undefined
+function renderPlans(language: LessonLanguage) {
+  const copy = sharedReportText[language]
+  if (planLanguage !== language) {
+    const selected = planPicker.selectedIndex
+    planLanguage = language
+    el('report-plans-title').textContent = copy.plans
+    planPicker.labels![0].textContent = copy.choosePlan
+    planPicker.replaceChildren(...planLessons.map(lesson => new Option(lesson.number + '. ' + lessonOverview(lesson, language).title, String(lesson.number))))
+    planPicker.selectedIndex = Math.max(0, selected)
+    el('report-plans').querySelectorAll('dt').forEach((term, i) => { term.textContent = copy.planHeadings[i] })
+  }
+  const lesson = planLessons[planPicker.selectedIndex], notes = instructorNotes[language][lesson.number]
+  const overview = lessonOverview(lesson, language)
+  el('report-plan-title').textContent = lesson.number + '. ' + overview.title
+  el('report-plan-goal').textContent = overview.goal
+  el('report-plan-prepare').textContent = notes.prepare
+  el('report-plan-observe').textContent = notes.observe
+  el('report-plan-debrief').textContent = notes.debrief
+}
+planPicker.addEventListener('change', () => { if (planLanguage) renderPlans(planLanguage) })
 
 picker.addEventListener('change', () => {
   const url = new URL(location.href)

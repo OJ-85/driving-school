@@ -22,5 +22,9 @@ export function summarizeProgress(rows: readonly DriveReport[], created: number,
       return {area:areas.indexOf(event.area), title:event.title.slice(0,200), count,
         ...(Object.keys(titles).length && {titles})}
     }),
+    recent: [...rows].sort(newestFirst).slice(0, 5).map(row => ({
+      title: row.title.slice(0,200), ended: row.endedAt, outcome: row.outcome, faults: row.assessment.events.length,
+      ...(row.lesson !== undefined && {lesson: row.lesson}),
+    })),
   }
 }
