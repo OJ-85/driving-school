@@ -55,7 +55,7 @@ export function createStreetLighting(scene: T.Scene, sun: T.DirectionalLight) {
   return (time: TimeOfDay, pose: { x:number, z:number, heading:number }, ruralBeam?: boolean, longSight = false, driver = true) => {
     const reducedVisibility = time === 'fog' || time === 'snowfall'
     fog.density = reducedVisibility && driver ? (time === 'fog' ? 0.046 : 0.032) :
-      longSight ? 0.00115 : time === 'rain' ? 0.018 : 0.009
+      longSight ? 0.0019 : time === 'rain' ? 0.018 : 0.009
     if (current !== time) {
       const p = profiles[time]
       sky.setHex(p.sky)

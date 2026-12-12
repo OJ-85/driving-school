@@ -1,15 +1,16 @@
 import type { LessonLanguage } from '../content/lesson-translations'
 import { preferenceKeys } from './storage-keys'
 
-export type Comfort = { fov: number, deadZone: number, reducedMotion: boolean, captions: boolean }
+export type Comfort = { fov: number, deadZone: number, reducedMotion: boolean, captions: boolean, latchPedals: boolean, gameSpeed: number }
 export const fovRange = { min: 55, max: 90 } as const
+export const gameSpeeds = [1, 0.75, 0.5]
 export const deadZoneRange = { min: 0.04, max: 0.3 } as const
 
 function systemReducedMotion() {
   try { return matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false }
 }
 export function defaultComfort(): Comfort {
-  return { fov: 69, deadZone: 0.12, reducedMotion: systemReducedMotion(), captions: true }
+  return { fov: 69, deadZone: 0.12, reducedMotion: systemReducedMotion(), captions: true, latchPedals: false, gameSpeed: 1 }
 }
 const clamp = (value: unknown, min: number, max: number, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback
@@ -24,6 +25,8 @@ export function readComfort(raw: string | null): Comfort {
       deadZone: clamp(saved.deadZone, deadZoneRange.min, deadZoneRange.max, base.deadZone),
       reducedMotion: typeof saved.reducedMotion === 'boolean' ? saved.reducedMotion : base.reducedMotion,
       captions: typeof saved.captions === 'boolean' ? saved.captions : base.captions,
+      latchPedals: typeof saved.latchPedals === 'boolean' ? saved.latchPedals : base.latchPedals,
+      gameSpeed: gameSpeeds.includes(saved.gameSpeed) ? saved.gameSpeed : base.gameSpeed,
     }
   } catch { return base }
 }
@@ -46,9 +49,9 @@ export function stickValue(value = 0, deadZone = comfort.deadZone) {
 }
 
 const text = {
-  fi: { title: 'Liike ja mukavuus', fov: 'Näkökentän leveys', motion: 'Vähennä liikettä (katse kääntyy heti, ei liu’u)', deadZone: 'Peliohjaimen sauvan kuollut alue', captions: 'Tekstitys tienäkymässä (reittiohjeet, opettaja ja hälytysajoneuvon suunta)', saved: 'Asetus tallennettu.', session: 'Asetus on voimassa vain tämän istunnon ajan.' },
-  sv: { title: 'Rörelse och komfort', fov: 'Synfältets bredd', motion: 'Minska rörelse (blicken vänds direkt utan att glida)', deadZone: 'Spelkontrollens dödzon', captions: 'Textning i vägvyn (vägbeskrivning, lärare och utryckningsfordonets riktning)', saved: 'Inställningen har sparats.', session: 'Inställningen gäller bara under den här sessionen.' },
-  en: { title: 'Motion and comfort', fov: 'Field of view', motion: 'Reduce motion (head turns cut instead of panning)', deadZone: 'Gamepad stick dead zone', captions: 'Captions over the road (directions, instructor and emergency vehicle direction)', saved: 'Setting saved.', session: 'This setting lasts only for this session.' },
+  fi: { title: 'Liike ja mukavuus', fov: 'Näkökentän leveys', motion: 'Vähennä liikettä (katse kääntyy heti, ei liu’u)', deadZone: 'Peliohjaimen sauvan kuollut alue', captions: 'Tekstitys tienäkymässä (reittiohjeet, opettaja ja hälytysajoneuvon suunta)', motor: 'Motoriikka', latch: 'Kaasu ja jarru painalluksella päälle ja pois (ei tarvitse pitää pohjassa)', speed: 'Pelin nopeus', speed1: 'Normaali', speed75: '75 %', speed50: '50 %', saved: 'Asetus tallennettu.', session: 'Asetus on voimassa vain tämän istunnon ajan.' },
+  sv: { title: 'Rörelse och komfort', fov: 'Synfältets bredd', motion: 'Minska rörelse (blicken vänds direkt utan att glida)', deadZone: 'Spelkontrollens dödzon', captions: 'Textning i vägvyn (vägbeskrivning, lärare och utryckningsfordonets riktning)', motor: 'Motorik', latch: 'Gas och broms slås på och av med ett tryck (behöver inte hållas ned)', speed: 'Spelhastighet', speed1: 'Normal', speed75: '75 %', speed50: '50 %', saved: 'Inställningen har sparats.', session: 'Inställningen gäller bara under den här sessionen.' },
+  en: { title: 'Motion and comfort', fov: 'Field of view', motion: 'Reduce motion (head turns cut instead of panning)', deadZone: 'Gamepad stick dead zone', captions: 'Captions over the road (directions, instructor and emergency vehicle direction)', motor: 'Motor control', latch: 'Gas and brake switch on and off with one press (no need to hold)', speed: 'Game speed', speed1: 'Normal', speed75: '75%', speed50: '50%', saved: 'Setting saved.', session: 'This setting lasts only for this session.' },
 } satisfies Record<LessonLanguage, Record<string, string>>
 
 export function createComfortSettings(onChange: () => void) {
@@ -58,6 +61,8 @@ export function createComfortSettings(onChange: () => void) {
   const deadZoneValue = document.getElementById('comfort-dead-zone-value')!
   const motion = document.getElementById('comfort-motion') as HTMLInputElement
   const captions = document.getElementById('road-captions') as HTMLInputElement
+  const latch = document.getElementById('comfort-latch') as HTMLInputElement
+  const speed = document.getElementById('comfort-speed') as HTMLSelectElement
   const status = document.getElementById('comfort-status')!
   const labels = Array.from(document.querySelectorAll<HTMLElement>('[data-comfort-text]'))
   let language: LessonLanguage = 'fi'
@@ -68,6 +73,8 @@ export function createComfortSettings(onChange: () => void) {
     deadZoneValue.textContent = Math.round(comfort.deadZone * 100) + ' %'
     motion.checked = comfort.reducedMotion
     captions.checked = comfort.captions
+    latch.checked = comfort.latchPedals
+    speed.value = String(comfort.gameSpeed)
   }
   function save() {
     let message = text[language].saved
@@ -81,6 +88,8 @@ export function createComfortSettings(onChange: () => void) {
   deadZone.addEventListener('input', () => { comfort.deadZone = clamp(Number(deadZone.value) / 100, deadZoneRange.min, deadZoneRange.max, 0.12); save() })
   motion.addEventListener('change', () => { comfort.reducedMotion = motion.checked; save() })
   captions.addEventListener('change', () => { comfort.captions = captions.checked; save() })
+  latch.addEventListener('change', () => { comfort.latchPedals = latch.checked; save() })
+  speed.addEventListener('change', () => { comfort.gameSpeed = Number(speed.value); save() })
   render()
   return {
     setLanguage(next: LessonLanguage) {

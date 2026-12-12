@@ -10,7 +10,7 @@ export const milestoneText = {
     packDone: 'suoritettu', winter: 'Talvi', start: 'Aloita harjoitus', back: 'Palaa harjoitusvalintaan',
     dailyGoal: 'Aja harjoitus alusta loppuun ilman kirjattuja virheitä. Haaste vaihtuu keskiyöllä Suomen aikaa.',
     loading: 'Luetaan päivän suorituksia…', startDaily: 'Aloita päivän haaste', complete: 'Haaste suoritettu.',
-    incomplete: 'Tavoite vielä saavuttamatta.', attempts: 'Yrityksiä', local: 'Näytetään tämän ikkunan suoritukset.',
+    incomplete: 'Tavoite vielä saavuttamatta.', attempts: 'Yrityksiä', streak: (n: number) => `Putki: ${n} ${n === 1 ? 'päivä' : 'päivää'} peräkkäin.`, firstTry: 'Ensimmäisellä yrityksellä!', recent: 'Viimeiset 14 päivää', dayClean: 'suoritettu', dayTried: 'yritetty', dayNone: 'ei ajettu', local: 'Näytetään tämän ikkunan suoritukset.',
   },
   sv: {
     achievements: 'Prestationer', earned: 'Uppnått', known: 'Bekräftat', remaining: 'Återstår att öva på',
@@ -23,7 +23,7 @@ export const milestoneText = {
     packDone: 'genomförda', winter: 'Vinter', start: 'Starta övningen', back: 'Tillbaka till övningsvalet',
     dailyGoal: 'Kör övningen från början till slut utan registrerade fel. Utmaningen byts vid midnatt finsk tid.',
     loading: 'Läser in dagens körningar…', startDaily: 'Starta dagens utmaning', complete: 'Utmaningen är klar.',
-    incomplete: 'Målet är ännu inte nått.', attempts: 'Antal försök', local: 'Här visas körningarna i det här fönstret.',
+    incomplete: 'Målet är ännu inte nått.', attempts: 'Antal försök', streak: (n: number) => `Svit: ${n} ${n === 1 ? 'dag' : 'dagar'} i rad.`, firstTry: 'På första försöket!', recent: 'De senaste 14 dagarna', dayClean: 'klarad', dayTried: 'försökt', dayNone: 'inte körd', local: 'Här visas körningarna i det här fönstret.',
   },
   en: {
     achievements: 'Achievements', earned: 'Earned', known: 'Confirmed', remaining: 'Still to practise',
@@ -36,6 +36,6 @@ export const milestoneText = {
     packDone: 'completed', winter: 'Winter', start: 'Start exercise', back: 'Return to exercise selection',
     dailyGoal: 'Drive the exercise from start to finish without any recorded errors. The challenge changes at midnight Finnish time.',
     loading: 'Loading today’s drives…', startDaily: 'Start daily challenge', complete: 'Challenge completed.',
-    incomplete: 'Goal still to reach.', attempts: 'Attempts', local: 'Showing drives available in this window.',
+    incomplete: 'Goal still to reach.', attempts: 'Attempts', streak: (n: number) => `Streak: ${n} ${n === 1 ? 'day' : 'days'} in a row.`, firstTry: 'First try!', recent: 'Last 14 days', dayClean: 'completed', dayTried: 'tried', dayNone: 'not driven', local: 'Showing drives available in this window.',
   },
 }

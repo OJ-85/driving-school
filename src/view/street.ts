@@ -54,6 +54,7 @@ import { examVariants } from '../content/exam-scenarios'
 import { visibleOncoming } from '../sim/exam-route'
 import { examCrosswalk, roadPose, route } from '../sim/exam-road'
 import { comfort, easeTurn } from '../controls/comfort'
+import { createHorizon } from './horizon'
 
 type View = 'overview' | 'driver' | 'above'
 const paint = new Map<number, T.MeshStandardMaterial>()
@@ -1329,6 +1330,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let shower: ReturnType<typeof createRain> | undefined
   let wetStreet: T.Group | undefined
   const lightStreet = createStreetLighting(scene,sun)
+  const horizon = createHorizon(scene)
   const streetFog = scene.fog
   sun.position.set(-35, 60, -26)
   sun.castShadow = true
@@ -1469,6 +1471,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     neighbourIndicator.visible = state.world === 'free-drive' && !!state.neighbour?.signalling && Math.floor(state.tick/20)%2===0
     const longSight = state.world === 'railway' || state.world === 'motorway' || state.world === 'rural-tour' || state.world === 'overtaking' || state.world === 'signposted'
     camera.far = longSight ? 1200 : 350
+    horizon(longSight && view === 'driver', state.x, state.z)
     lightStreet(time === 'slush' ? 'day' : time === 'leaves' ? 'dusk' : time,state,state.world === 'night-road' ? state.highBeam : undefined, longSight, view === 'driver')
     const low = lowQuality()
     const ratio = low ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.5)

@@ -162,6 +162,7 @@
         <h2 id="daily-title"></h2>
         <p>Aja harjoitus alusta loppuun ilman kirjattuja virheitä. Haaste vaihtuu keskiyöllä Suomen aikaa.</p>
         <p id="daily-progress" role="status"></p>
+        <ol id="daily-days" class="daily-days"></ol>
       </section>
       <section id="eas-briefing" aria-labelledby="eas-title" hidden>
         <h2 id="eas-title"><span id="eas-heading">EAS-perusteet</span> · <span id="eas-topic"></span></h2>
@@ -539,6 +540,10 @@
       <label><input id="comfort-motion" type="checkbox"> <span data-comfort-text="motion">Vähennä liikettä (katse kääntyy heti, ei liu’u)</span></label>
       <label for="comfort-dead-zone" data-comfort-text="deadZone">Peliohjaimen sauvan kuollut alue</label>
       <div class="range-row"><input id="comfort-dead-zone" type="range" min="4" max="30" step="1"> <output id="comfort-dead-zone-value" for="comfort-dead-zone"></output></div>
+      <h3 data-comfort-text="motor">Motoriikka</h3>
+      <label><input id="comfort-latch" type="checkbox"> <span data-comfort-text="latch">Kaasu ja jarru painalluksella päälle ja pois (ei tarvitse pitää pohjassa)</span></label>
+      <label for="comfort-speed" data-comfort-text="speed">Pelin nopeus</label>
+      <select id="comfort-speed"><option value="1" data-comfort-text="speed1">Normaali</option><option value="0.75" data-comfort-text="speed75">75 %</option><option value="0.5" data-comfort-text="speed50">50 %</option></select>
       <p id="comfort-status" role="status"></p>
     </details>
     <details name="settings-panel">
