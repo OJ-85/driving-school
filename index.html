@@ -101,15 +101,15 @@
       </div>
       <div id="lesson-picker" hidden>
         <label for="lesson-language">Tuntivalikon ja tietoiskujen kieli</label>
-        <select id="lesson-language">
+        <select id="lesson-language" autocomplete="off">
           <option value="fi" lang="fi">Suomi</option>
           <option value="sv" lang="sv">Svenska</option>
           <option value="en" lang="en">English</option>
         </select>
         <label for="lesson-series">Opetusjakso</label>
-        <select id="lesson-series"><option value="basic">Ajo-opetus</option><option value="risk">Riskientunnistus</option></select>
+        <select id="lesson-series" autocomplete="off"><option value="basic">Ajo-opetus</option><option value="risk">Riskientunnistus</option></select>
         <label for="lesson">Valitse oppitunti</label>
-        <select id="lesson" aria-describedby="lesson-access"></select>
+        <select id="lesson" autocomplete="off" aria-describedby="lesson-access"></select>
         <p id="lesson-access"></p>
         <p id="lesson-goal" hidden></p>
       </div>
@@ -522,7 +522,7 @@
       <form method="dialog"><button class="secondary" type="submit" autofocus>Sulje</button></form>
     </div>
     <label for="settings-language">Kieli</label>
-    <select id="settings-language">
+    <select id="settings-language" autocomplete="off">
       <option value="fi" lang="fi">Suomi</option>
       <option value="sv" lang="sv">Svenska</option>
       <option value="en" lang="en">English</option>
