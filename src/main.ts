@@ -1619,7 +1619,7 @@ function drawFrame(time: number) {
       }
     }
     let sampledHorn: boolean | undefined
-    const tickBefore = state.tick
+    const previousFrame = state
     while (accumulator >= 1 / HZ && state.outcome === 'driving') {
       const once = pending
       pending = {}
@@ -1679,7 +1679,9 @@ function drawFrame(time: number) {
       el('description').textContent = drivingHint
     }
     // Draw only when the simulation moved; on fast displays most frames have no new tick.
-    if (state.tick !== tickBefore || state.outcome !== 'driving') dirty = true
+    if (state.tick !== previousFrame.tick || state.outcome !== 'driving') dirty = true
+    // Include the final simulation step before the result screen stops the driving loops.
+    if (state.tick !== previousFrame.tick) sound.events(previousFrame,state)
     if (state.outcome === 'driving') {
       const language = cockpitLanguage()
       const instructor = exam || freeDriving ? undefined : renderInstructor(state, path.lessonNumber ?? planPractice?.lesson, language)

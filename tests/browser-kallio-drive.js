@@ -4,9 +4,20 @@ async root => {
     await context.addInitScript(()=>{
       let queue=[], time=0
       window.kallioClips=[]
+      window.kallioEffects=0
+      // Navigation uses decoded recordings. Impact bursts use the same generated
+      // noise buffer as the driving loop, but play it once through a filter.
+      const recordings=new WeakSet()
+      const decode=AudioContext.prototype.decodeAudioData
+      AudioContext.prototype.decodeAudioData=async function(...args) {
+        const buffer=await decode.apply(this,args)
+        recordings.add(buffer)
+        return buffer
+      }
       const start=AudioBufferSourceNode.prototype.start
       AudioBufferSourceNode.prototype.start=function(...args) {
-        if (!this.loop && this.buffer?.duration>1 && this.buffer.getChannelData(0).some(sample=>Math.abs(sample)>0.01))
+        if (!this.loop && !recordings.has(this.buffer)) window.kallioEffects++
+        if (!this.loop && recordings.has(this.buffer) && this.buffer.duration>1 && this.buffer.getChannelData(0).some(sample=>Math.abs(sample)>0.01))
           window.kallioClips.push(document.getElementById('description').textContent)
         return start.apply(this,args)
       }
@@ -84,6 +95,7 @@ async root => {
     await page.keyboard.up('ArrowUp')
     await result('Kontakt med kantstenen')
     if (await page.evaluate(()=>window.kallioClips.length)!==3) throw Error('Muted retry played a navigation clip')
+    if (!await page.evaluate(()=>window.kallioEffects>0)) throw Error('Muting directions also silenced the kerb impact')
     await click('review')
     await click('jump')
     const tick=Number(await page.locator('#timeline').inputValue())

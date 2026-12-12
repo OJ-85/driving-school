@@ -39,6 +39,9 @@ function passingTraffic(state: Session) {
     pan = Math.max(-1, Math.min(1, (dx * Math.cos(state.heading) + dz * Math.sin(state.heading)) / Math.max(3, distance)))
   }
   switch (state.world) {
+    case 'kallio':
+      if (state.oncoming) vehicle(state.oncoming.x,state.oncoming.z,state.oncoming.speed)
+      break
     case 'street':
     case 'motorway':
     case 'rural-entry':

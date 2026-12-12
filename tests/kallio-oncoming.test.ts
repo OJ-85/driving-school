@@ -8,6 +8,7 @@ import { startKallio, stepKallio } from '../src/sim/kallio'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { HZ, neutral } from '../src/sim/vehicle'
 import { debugTraffic } from '../src/view/debug-traffic'
+import { drivingSoundLevels } from '../src/view/driving-sounds'
 import { kallioDrivingHint } from '../src/view/driving-speech'
 import { kallioReplayChecks } from '../src/view/kallio-replay'
 import { controllerDrive } from './kallio-controller'
@@ -49,10 +50,12 @@ it('brakes to a stop before an obstruction and moves off only after the lane cle
   expect(state.oncoming!.at-state.along-4.4).toBeGreaterThan(1.7)
   expect(kallioDrivingHint(state,'en')).toContain('The oncoming car is waiting.')
   expect(debugTraffic(state)[0]).toMatchObject({action:'Odottaa omaa autoa',waiting:true})
+  expect(drivingSoundLevels(state).trafficGain).toBe(0)
   const resumed=stepKallio({...state,...routePoint(route,32,1.75)},neutral)
   expect(resumed.oncoming?.braking).toBe(false)
   expect(resumed.oncoming!.speed).toBeGreaterThan(0)
   expect(resumed.oncoming!.at).toBeLessThan(state.oncoming!.at)
+  expect(drivingSoundLevels(resumed).trafficGain).toBeGreaterThan(0)
   expect(resumed.events).toEqual([])
 })
 
