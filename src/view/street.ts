@@ -1460,6 +1460,12 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const mirrors = createMirrors(renderer, scene)
   let width = 0
   let height = 0
+  // Reading clientWidth every frame forces a layout after the HUD updates; watch the size instead.
+  const canvasSize = { width: Math.max(canvas.clientWidth, 1), height: Math.max(canvas.clientHeight, 1) }
+  new ResizeObserver(([entry]) => {
+    canvasSize.width = Math.max(Math.round(entry.contentRect.width), 1)
+    canvasSize.height = Math.max(Math.round(entry.contentRect.height), 1)
+  }).observe(canvas)
   return (state: Session, view: View, replay = false, version = 7, headPose?: HeadPose, language: LessonLanguage = 'fi') => {
     // In the overhead replay, camera altitude alone should not obscure the road layout.
     scene.fog = view === 'above' ? null : streetFog
@@ -1484,9 +1490,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     const ratio = low ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.5)
     renderer.shadowMap.enabled = !low
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
-    if (canvas.clientWidth !== width || canvas.clientHeight !== height) {
-      width = Math.max(canvas.clientWidth, 1)
-      height = Math.max(canvas.clientHeight, 1)
+    if (canvasSize.width !== width || canvasSize.height !== height) {
+      width = canvasSize.width
+      height = canvasSize.height
       renderer.setSize(width, height, false)
       camera.aspect = width / height
     }
