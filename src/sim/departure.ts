@@ -52,13 +52,23 @@ function roadExit(pose: Pose, limits: typeof bounds, usePavement: boolean): Depa
   return null
 }
 
+function halfLengthAlongRoad(heading:number) {
+  return 2.2 * Math.abs(Math.cos(heading)) + 0.9 * Math.abs(Math.sin(heading))
+}
+
+export function departureTrafficPosition(state:DepartureState) {
+  const extent = halfLengthAlongRoad(state.heading) + 2.2
+  const offset = state.trafficZ - state.z
+  return offset > extent ? 'behind' : offset < -extent ? 'ahead' : 'alongside'
+}
+
 export function stepDeparture(prev: DepartureState, input: Input, version: Recording['version'] = 42): DepartureState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
   const car = moveVehicle(prev, input)
   const gaze = gazeTarget(input)
   const halfX = 0.9 * Math.abs(Math.cos(car.heading)) + 2.2 * Math.abs(Math.sin(car.heading))
-  const halfZ = 2.2 * Math.abs(Math.cos(car.heading)) + 0.9 * Math.abs(Math.sin(car.heading))
+  const halfZ = halfLengthAlongRoad(car.heading)
   const limits = version >= 5 ? bounds : originalBounds
   const inLane = car.x + halfX <= limits.roadEdge && car.x - halfX >= limits.centerX
   const aligned = Math.cos(car.heading) >= Math.cos(0.15)

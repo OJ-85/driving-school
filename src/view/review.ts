@@ -29,7 +29,8 @@ import { ruleDetail } from './rule-detail'
 import { reconstruct, type Recording, type Session } from '../sim/replay'
 import { observationLog } from '../sim/observation'
 import { cockpitGaze } from '../content/cockpit-language'
-import { departure } from '../sim/departure'
+import { curbDepartureText } from '../content/curb-departure-text'
+import { departure, departureTrafficPosition } from '../sim/departure'
 import { detour, signposted } from '../sim/signposted'
 import { cyclePractice, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { freeText } from '../content/free-driving'
@@ -509,13 +510,12 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   }
   if (final.world === 'departure') {
     const clean = final.outcome === 'finished' && !final.events.length
-    el('feedback-title').textContent = clean ? 'Turvallinen liikkeellelähtö' : 'Liikkeellelähdön palaute'
-    el('feedback-body').textContent = clean ? 'Tarkistit peilin ja katveen, näytit vasenta vilkkua ja jätit takaa tulevalle tilaa.'
-      : final.exit === 'kerb' ? 'Auto osui reunakiveen.' : final.exit === 'wrong-lane' ? 'Siirryit vastaantulevien kaistalle.'
-      : final.outcome === 'timeout' ? 'Harjoituksen ajoaika päättyi.' : 'Tarkastele lähdön tapahtumia uusinnassa.'
-    el('feedback-tip').textContent = final.exit ? 'Ohjaa loivasti ajokaistan keskelle ja suorista auto.' : ''
-    source.href = departure.url
-    source.textContent = departure.source
+    const copy=curbDepartureText[language]
+    el('feedback-title').textContent = clean ? copy.success : copy.heading
+    el('feedback-body').textContent = clean ? copy.clear : final.exit === 'kerb' ? copy.kerb : final.exit === 'wrong-lane' ? copy.wrongLane
+      : final.outcome === 'timeout' ? copy.timeout : copy.review
+    el('feedback-tip').textContent = final.exit ? copy.exitTip : ''
+    trafficActSource(departure.source,language)
     return
   }
   if (final.world === 'course') {
@@ -635,6 +635,10 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       const phase = trainPhase(frame.train)
       el('timestamp').textContent += phase === 'on-road' ? ' · Juna tasoristeyksessä' : phase === 'approach' ? ' · Juna lähestyy' : ' · Rata vapaa'
     }
+    if (frame.world==='departure') {
+      const copy=curbDepartureText[replayLanguage]
+      el('timestamp').textContent += ' · '+copy.position[departureTrafficPosition(frame)]+(frame.trafficBraking ? ' · '+copy.braking : '')
+    }
     if (frame.world === 'bus-stop') {
       const bus=cityReview[replayLanguage].bus
       el('timestamp').textContent += ' · '+bus.phases[frame.phase]+(frame.waiting ? ' · '+bus.waiting : '')
@@ -747,6 +751,22 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
           if (frame.manual.launched && !prior.manual.launched) checks.push({tick:frame.tick, label:manualCopy.released})
         }
         checks.sort((a,b) => a.tick-b.tick)
+      }
+      if (end.world==='departure') {
+        const copy=curbDepartureText[language]
+        observations.labels![0].textContent=copy.observations
+        if (end.movingSince!==null) checks.push({tick:end.movingSince,label:copy.moved})
+        let previousPosition:ReturnType<typeof departureTrafficPosition> | undefined
+        let braking=false
+        for (const frame of frames) {
+          if (frame.world!=='departure') continue
+          const position=departureTrafficPosition(frame)
+          if (previousPosition && previousPosition!==position) checks.push({tick:frame.tick,label:copy.position[position]})
+          if (frame.trafficBraking && !braking) checks.push({tick:frame.tick,label:copy.braking})
+          previousPosition=position
+          braking=frame.trafficBraking
+        }
+        checks.sort((a,b)=>a.tick-b.tick)
       }
       if (end.world==='bus-stop') {
         const bus=cityReview[language].bus
