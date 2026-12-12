@@ -1489,6 +1489,7 @@ function drawFrame(time: number) {
       }
     }
     let sampledHorn: boolean | undefined
+    const tickBefore = state.tick
     while (accumulator >= 1 / HZ && state.outcome === 'driving') {
       let consumed = pendingGear ? { ...input, selectGear: pendingGear.gear, brake: pendingGear.brake } : input
       if ('gear' in state) {
@@ -1558,7 +1559,8 @@ function drawFrame(time: number) {
       accumulator -= 1 / HZ
     }
     if (state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted' || !exam && (state.world !== 'street' || state.traffic.some(a => a.ambulance) || state.turner || state.tram || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) el('description').textContent = drivingCue(state)
-    dirty = true
+    // Draw only when the simulation moved; on fast displays most frames have no new tick.
+    if (state.tick !== tickBefore || state.outcome !== 'driving') dirty = true
     if (state.outcome === 'driving') {
       const instructor = exam || freeDriving ? undefined : renderInstructor(state, path.lessonNumber ?? planPractice?.lesson, cockpitLanguage())
       liveHorn = sampledHorn ?? liveHorn

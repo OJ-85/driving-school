@@ -12,7 +12,7 @@ export function createLowSun(scene: T.Scene) {
   scene.add(sun)
   const overlay = new T.Scene()
   const material = new T.ShaderMaterial({
-    uniforms:{ sunInView:{value:new T.Vector3()}, projectionInverse:{value:new T.Matrix4()} },
+    uniforms:{ sunInView:{value:new T.Vector3()}, projectionInverse:{value:new T.Matrix4()}, strength:{value:0} },
     transparent:true, depthWrite:false, depthTest:false,
     vertexShader:`
       uniform mat4 projectionInverse;
@@ -23,11 +23,12 @@ export function createLowSun(scene: T.Scene) {
       }`,
     fragmentShader:`
       uniform vec3 sunInView;
+      uniform float strength;
       varying vec3 ray;
       void main() {
         float facing = max(0., dot(normalize(ray), sunInView));
         float veil = 0.52 * pow(facing, 11.) + 0.30 * pow(facing, 140.);
-        gl_FragColor = vec4(1., 0.84, 0.56, veil);
+        gl_FragColor = vec4(1., 0.84, 0.56, veil * strength);
         #include <colorspace_fragment>
       }`,
   })
@@ -37,17 +38,27 @@ export function createLowSun(scene: T.Scene) {
   const forward = new T.Vector3()
   const sight = new T.Raycaster(undefined,lowSunDirection,0,skyDistance)
   const hits: T.Intersection[] = []
+  // Glare fades in and out over about 200 ms as posts and trees pass the sun, instead of flashing.
+  let strength = 0, lastDraw = 0
 
   return {
     sun,
     drawGlare(renderer: Pick<T.WebGLRenderer,'autoClear' | 'render'>, camera: T.PerspectiveCamera, street: T.Group, walker: T.Group) {
       // The street and walker have current world matrices after the main scene pass.
-      if (camera.getWorldDirection(forward).dot(lowSunDirection) <= 0) return
-      sight.ray.origin.copy(camera.position)
-      hits.length = 0
-      sight.intersectObject(street,true,hits)
-      sight.intersectObject(walker,true,hits)
-      if (hits.length) return
+      const now = performance.now()
+      const step = Math.min(1, (now - lastDraw) / 200)
+      lastDraw = now
+      let visible = camera.getWorldDirection(forward).dot(lowSunDirection) > 0
+      if (visible) {
+        sight.ray.origin.copy(camera.position)
+        hits.length = 0
+        sight.intersectObject(street,true,hits)
+        sight.intersectObject(walker,true,hits)
+        visible = !hits.length
+      }
+      strength = visible ? Math.min(1, strength + step) : Math.max(0, strength - step)
+      if (strength === 0) return
+      material.uniforms.strength.value = strength
       material.uniforms.sunInView.value.copy(lowSunDirection).transformDirection(camera.matrixWorldInverse)
       material.uniforms.projectionInverse.value.copy(camera.projectionMatrixInverse)
       renderer.autoClear = false
