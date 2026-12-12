@@ -186,8 +186,13 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     }
     case 'school': return s.events.map(e => rated(e.tick, schoolRule(e.rule,language),
       e.rule === 'limit' ? ' · ' + e.limit + ' km/h' : ''))
-    case 'narrow-street': return s.events.map(e => rated(e.tick, narrowStreet.rules[e.rule],
-      e.parkedIndex === undefined ? '' : ' · ' + (e.parkedIndex + 1) + '. pysäköity auto'))
+    case 'narrow-street': return s.events.map(e => {
+      const rule=residentialRule('narrow',e.rule,narrowStreet.rules[e.rule],language)
+      const n=(e.parkedIndex ?? 0)+1
+      const suffix=e.parkedIndex===undefined ? '' : ' · '+(language==='fi' ? n+'. pysäköity auto' : language==='sv' ? 'parkerad bil '+n : 'parked car '+n)
+      const row=rated(e.tick,withClearance(rule,e.closePass,language),suffix)
+      return e.closePass ? {...row,practiceId:s.scenarioId} : row
+    })
     case 'roundabout': return s.events.map(e => {
       const rule = residentialRule('ring',e.rule,roundabout.rules[e.rule],language)
       if (e.closePass) return {...rated(e.tick,withClearance(rule,e.closePass,language)),practiceId:s.scenarioId}

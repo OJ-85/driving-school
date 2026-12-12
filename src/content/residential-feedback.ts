@@ -166,9 +166,14 @@ export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Pa
 }
 
 type RuleText = {title:string, tip:string}
-type RuleFamily = 'crossing' | 'turn' | 'ring'
+type RuleFamily = 'crossing' | 'turn' | 'ring' | 'narrow'
 const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string, RuleText>>>> = {
   sv: {
+    narrow:{
+      clearance:{title:'För litet avstånd till en parkerad bil',tip:'Lämna plats för att en bildörr kan öppnas. I övningen är målet 0,8 meter.'},
+      meetingSpace:{title:'För litet avstånd vid mötet',tip:'Lämna mer utrymme mellan bilarna eller vänta före hindret. Målet i den här övningen är minst 0,5 meter.'},
+      parked:{title:'Kollision med en parkerad bil',tip:'Sakta in och lämna tillräckligt med utrymme för hela bilen när du passerar.'},
+    },
     crossing: {
       pass: {title:'Du körde förbi den stannade bilen utan att stanna', tip:'Stanna bredvid bilen, kontrollera sikten över övergångsstället och fortsätt när det är säkert.'},
       yield: {title:'Fotgängaren hindrades', tip:'Sakta in före övergångsstället så att fotgängaren kan fortsätta obehindrat.'},
@@ -204,6 +209,11 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string, RuleT
     },
   },
   en: {
+    narrow:{
+      clearance:{title:'Too little clearance from a parked car',tip:'Leave room for a door to open. The clearance target in this exercise is 0.8 metres.'},
+      meetingSpace:{title:'Too little clearance from the oncoming car',tip:'Leave more space between the cars or wait before the obstruction. The goal in this exercise is at least 0.5 metres.'},
+      parked:{title:'Collision with a parked car',tip:'Slow down and leave room for the full width of your car as you pass.'},
+    },
     crossing: {
       pass: {title:'You passed the stopped vehicle without stopping', tip:'Stop alongside the vehicle, check that you can see the crossing and continue when it is safe.'},
       yield: {title:'The pedestrian was blocked', tip:'Slow down before the crossing so the pedestrian can keep walking freely.'},

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { prepareCollisions } from '../src/sim/collisions'
+import { collisionEngine, prepareCollisions } from '../src/sim/collisions'
 import { approachingLastCar, behindParkedRow, narrowStreet, narrowStreetSteering, shouldWaitForOncoming, startNarrowStreet, stepNarrowStreet, type NarrowStreetState } from '../src/sim/narrow-street'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { eventsFor } from '../src/learning/assessment'
@@ -79,9 +79,9 @@ describe('meeting on a narrow residential street', () => {
     expect(hit.events).toContainEqual({ tick: 1, rule: 'parked', parkedIndex: i })
     expect(stepNarrowStreet(hit, neutral)).toBe(hit)
   })
-  it.each([1, 2] as const)('replays the first parked car impact at tick 177 in version %i', version => {
+  it.each([1, 2, 43] as const)('replays the first parked car impact at tick 177 in version %i', version => {
     const record = newRecording(85, narrowStreet.scenarios.standard.id)
-    expect(record.version).toBe(2)
+    expect(record.version).toBe(43)
     record.version = version
     let s = startNarrowStreet(record.seed)
     const input = { ...neutral, gas: true }
@@ -91,6 +91,50 @@ describe('meeting on a narrow residential street', () => {
     }
     expect(s).toMatchObject({ outcome: 'collision', tick: 177, events: [{ rule: 'parked', parkedIndex: 0, tick: 177 }] })
     expect(reconstruct(record).at(-1)).toEqual(s)
+  })
+  it.each([
+    ['priority',0,[190,240,293],[7,43,79]],
+    ['standard',275,[476],[5]],
+    ['yield',480,[681],[3]],
+  ] as const)('replays the minimum clearance for each vehicle on the %s street', (key,wait,ticks,cm)=>{
+    const variant=narrowStreet.scenarios[key], record=newRecording(85,variant.id)
+    let s=startNarrowStreet(85,variant)
+    while(s.outcome==='driving'){
+      const t=s.tick, braking=wait>0 && t>=2 && t<wait
+      const steer=wait===0 ? (t<8 || t>=435 && t<439 ? -1 : t>=48 && t<52 || t>=340 && t<346 ? 1 : 0)
+        : t<2 ? -1 : braking ? 0 : narrowStreetSteering(s)
+      const input:Input={...neutral,gas:!braking,brake:braking,steer}
+      record.inputs.push(input)
+      s=stepNarrowStreet(s,input,record.version)
+    }
+    expect(s.outcome).toBe('finished')
+    const frames=reconstruct(unpackReplay(packReplay(record))) as NarrowStreetState[]
+    expect(frames.at(-1)).toEqual(s)
+    const old=reconstruct({...record,version:2}).at(-1) as NarrowStreetState
+    const passes=s.events.filter(e=>e.closePass)
+    expect(passes.map(e=>e.tick)).toEqual(ticks)
+    const shape=collisionEngine().car
+    passes.forEach((event,i)=>{
+      const frame=frames[event.tick], parked=event.parkedIndex
+      const actor=parked===undefined ? {x:frame.oncomingX,z:frame.oncomingZ} : narrowRoad.parked[parked]
+      const gap=shape.contactShape({x:frame.x,y:frame.z},frame.heading,shape,{x:actor.x,y:actor.z},0,1)!.distance
+      expect(event.closePass!.gap).toBeCloseTo(gap,5)
+      expect(Math.round(gap*100)).toBe(cm[i])
+      expect(event.closePass!.speedKmh).toBeCloseTo(frame.speed*3.6)
+      if (parked===undefined) expect(event.closePass!.otherSpeedKmh).toBeCloseTo(frame.oncomingSpeed*3.6)
+      else expect(parked).toBe(i)
+      const first=frames.find(f=>f.events.some(e=>e.rule===event.rule && e.parkedIndex===parked))!
+      expect(first.tick).toBeLessThanOrEqual(event.tick)
+      expect(old.events.find(e=>e.rule===event.rule && e.parkedIndex===parked)?.tick).toBe(first.tick)
+      expect(first.events.find(e=>e.rule===event.rule && e.parkedIndex===parked)?.tick).toBe(first.tick)
+      for (const language of ['fi','sv','en'] as const) {
+        const row=eventsFor(s,language).find(e=>e.tick===event.tick && e.practiceId===variant.id)
+        expect(row?.tip).toContain(cm[i]+' cm')
+      }
+    })
+    expect(old.outcome).toBe(s.outcome)
+    expect(old.events.filter(e=>e.rule==='clearance' || e.rule==='meetingSpace')).toHaveLength(passes.length)
+    expect(old.events.every(e=>!e.closePass)).toBe(true)
   })
   it('accepts a safe moving pass if the driver can clear the entire row ahead of distant traffic', () => {
     let s = { ...startNarrowStreet(85), oncomingZ: -160 }

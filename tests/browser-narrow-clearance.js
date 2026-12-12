@@ -1,0 +1,58 @@
+// Pass each parked car at a different distance, then seek to all three frames from history.
+async root=>{
+  const context=await root.context().browser().newContext()
+  try {
+    await context.addInitScript(()=>{
+      let time=0, callbacks=[]
+      window.requestAnimationFrame=fn=>callbacks.push(fn)
+      window.advanceStreet=()=>{
+        time+=1000/60+0.000001
+        const next=callbacks
+        callbacks=[]
+        next.forEach(fn=>fn(time))
+      }
+    })
+    const page=await context.newPage()
+    const field=id=>page.locator('#'+id)
+    const click=id=>field(id).evaluate(node=>node.click())
+    await page.goto(root.url())
+    await field('startup').waitFor({state:'hidden'})
+    await field('exercise').selectOption('koivula-narrow-priority')
+    await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+    await click('primary')
+    await page.evaluate(()=>{
+      const held=new Set()
+      function key(code,down){
+        if (held.has(code)===down) return
+        if (down) held.add(code)
+        else held.delete(code)
+        window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
+      }
+      window.advanceStreet()
+      for (let tick=0;tick<650 && document.getElementById('review').hidden;tick++) {
+        key('ArrowUp',true)
+        key('KeyA',tick<8 || tick>=435 && tick<439)
+        key('KeyD',tick>=48 && tick<52 || tick>=340 && tick<346)
+        window.advanceStreet()
+      }
+      for (const code of held) key(code,false)
+      if (document.getElementById('review').hidden) throw Error('Narrow-street drive did not finish')
+    })
+    async function checkParkedCars(){
+      for (const [car,tick,cm] of [[1,190,7],[2,240,43],[3,293,79]]) {
+        const row=field('rule-events').locator('li').filter({hasText:'Sivuvara jäi pieneksi'}).filter({hasText:car+'. pysäköity auto'})
+        if (!(await row.textContent()).includes(cm+' cm')) throw Error('Incorrect gap to parked car '+car)
+        await row.getByRole('button',{name:/Sivuvara jäi pieneksi/}).evaluate(node=>node.click())
+        if (Number(await field('timeline').inputValue())!==tick) throw Error('Incorrect closest frame for parked car '+car)
+      }
+    }
+    await click('review')
+    await checkParkedCars()
+    await page.reload()
+    await field('startup').waitFor({state:'hidden'})
+    await click('open-history')
+    await click('history-replay')
+    await checkParkedCars()
+    return {parkedClearanceCm:[7,43,79],closestTicks:[190,240,293],savedReplay:true}
+  } finally {await context.close()}
+}
