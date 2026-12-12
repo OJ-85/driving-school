@@ -6,14 +6,15 @@ import { tsImport } from 'tsx/esm/api'
 async function controllerFrames(ends,options,expected='finished') {
   const {controllerDrive}=await tsImport('./kallio-controller.ts',import.meta.url)
   const {state,frames:inputs,yieldTick}=await controllerDrive(ends,options)
-  const frames=inputs.map(({steer,gas,brake,signal})=>({axis:steer===0 ? 0 : Math.sign(steer)*0.12+steer*0.88,gas:Number(gas),brake:Number(brake),signal}))
+  const frames=inputs.map(({steer,gas,brake,signal,check})=>({axis:steer===0 ? 0 : Math.sign(steer)*0.12+steer*0.88,gas:Number(gas),brake:Number(brake),signal,check}))
   assert.equal(state.outcome,expected)
   return {frames,ticks:state.tick,yieldTick}
 }
 
 export default async function plannedDrive(page,base) {
   const endpoints={from:'1525997449',to:'1525997444'}
-  const {frames,ticks,yieldTick}=await controllerFrames(endpoints,{signalAt:tick=>tick===1392 ? 'right' : undefined})
+  const {frames,ticks,yieldTick}=await controllerFrames(endpoints,{signalAt:tick=>tick===1392 ? 'right' : undefined,
+    observeAt:tick=>tick===1086 ? {check:'mirror-right'} : tick===1392 ? {check:'shoulder-right'} : {}})
   await page.addInitScript(()=>{
     const pad={index:0,id:'Kallio test controller',connected:true,mapping:'standard',axes:[0,0,0,0],
       buttons:Array.from({length:17},()=>({pressed:false,value:0}))}
@@ -24,6 +25,10 @@ export default async function plannedDrive(page,base) {
       if (input) {
         pad.axes[0]=input.axis; pad.buttons[7].value=input.gas; pad.buttons[6].value=input.brake
         pad.buttons[4].pressed=input.signal==='left'; pad.buttons[5].pressed=input.signal==='right'
+        pad.buttons[14].pressed=input.check==='mirror-left'; pad.buttons[15].pressed=input.check==='mirror-right'
+        pad.buttons[12].pressed=input.check==='mirror-center'
+        pad.axes[2]=input.check==='shoulder-left' ? -1 : input.check==='shoulder-right' ? 1 : 0
+        pad.buttons[11].pressed=!!pad.axes[2]
       }
       time+=100+0.000001
       const current=queue; queue=[]
@@ -60,6 +65,7 @@ export default async function plannedDrive(page,base) {
   assert.match(await page.locator('#kallio-directions').innerText(),/Stop in the green bay · 19 m to point B/)
   await click('drive-kallio-route')
   assert.match(await page.locator('#description').innerText(),/Agricolankatu.*→.*Suonionkatu/)
+  assert.match(await page.locator('#description').innerText(),/Check your mirror and the blind spot/)
   await page.locator('#primary:not([disabled])').focus()
   await page.keyboard.press('Enter')
   await page.evaluate(()=>window.kallioFrame())
@@ -73,12 +79,16 @@ export default async function plannedDrive(page,base) {
   assert.equal(await page.locator('#feedback-title').innerText(),'You reached your destination')
   assert.match(await page.locator('#rule-events').innerText(),/Turn signal started too late · Neljäs linja/)
   assert.match(await page.locator('#rule-events').innerText(),/The signal came on 0\.17 s after the turn began/)
+  assert.match(await page.locator('#rule-events').innerText(),/Right blind spot checked too late · Neljäs linja/)
+  assert.match(await page.locator('#rule-events').innerText(),/The check came 0\.17 s after the turn began/)
   await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
   await reopen()
   await click('open-history')
-  await page.locator('#saved-events button').filter({hasText:'Turn signal started too late · Neljäs linja'}).evaluate(el=>el.click())
+  await page.locator('#saved-events button').filter({hasText:'Right blind spot checked too late · Neljäs linja'}).evaluate(el=>el.click())
   await page.waitForFunction(()=>document.getElementById('drive-panel').dataset.mode==='replay',null,{polling:25})
   assert.equal(Number(await page.locator('#timeline').getAttribute('max')),ticks)
+  assert.equal(Number(await page.locator('#timeline').inputValue()),1383)
+  await page.locator('#rule-events button').filter({hasText:'Turn signal started too late · Neljäs linja'}).evaluate(el=>el.click())
   assert.equal(Number(await page.locator('#timeline').inputValue()),1470)
   assert.ok(yieldTick>0)
   await page.locator('#timeline').evaluate((el,tick)=>{el.value=String(tick);el.dispatchEvent(new Event('input'))},yieldTick)

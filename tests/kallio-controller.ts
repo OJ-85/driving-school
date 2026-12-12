@@ -4,13 +4,14 @@ import { startKallio, stepKallio } from '../src/sim/kallio'
 import { neutral, type Input } from '../src/sim/vehicle'
 
 // Drive through the normal steering, pedal and indicator inputs.
-export async function controllerDrive(ends:KallioEndpoints,options:{ignoreCrossings?:number[];seed?:number;version?:45|46|47|48;speed?:number;signalAt?:(tick:number)=>Input['signal']}={}) {
+export async function controllerDrive(ends:KallioEndpoints,options:{ignoreCrossings?:number[];seed?:number;version?:45|46|47|48|49;speed?:number;
+  signalAt?:(tick:number)=>Input['signal'];observeAt?:(tick:number)=>Pick<Input,'check'|'head'>}={}) {
   await prepareCollisions()
   const route=plannedRoute(ends),frames=[]
   const sharpTurns=route.steps.filter(s=>s.maneuver==='left' || s.maneuver==='right').filter(s=>
     Math.cos(routePoint(route,s.at+0.01).heading-routePoint(route,s.at-0.01).heading)<-0.5)
-  let state=startKallio(ends,options.seed ?? 85,options.version ?? 48)
-  let yieldTick=0,lastSignal=-1
+  let state=startKallio(ends,options.seed ?? 85,options.version ?? 49)
+  let yieldTick=0,lastSignal=-1,lastMirror=-1,lastShoulder=-1
   while (state.outcome==='driving' && state.tick<9000) {
     const sharp=sharpTurns.find(s=>s.at>=state.along && s.at-state.along<=18)
     const lookAhead=sharp ? (sharp.maneuver==='left' ? 16 : 12) : 7
@@ -29,7 +30,18 @@ export async function controllerDrive(ends:KallioEndpoints,options:{ignoreCrossi
       signal=next.maneuver
       lastSignal=next.at
     }
-    const input={...neutral,analog:true as const,steer,gas,brake,...(signal && {signal})}
+    let observation:Pick<Input,'check'|'head'>={}
+    if (options.observeAt) observation=options.observeAt(state.tick)
+    else if (state.turnObservation && next && (next.maneuver==='left' || next.maneuver==='right')) {
+      if (next.at-state.along<=25 && next.at!==lastMirror) {
+        observation={check:next.maneuver==='right' ? 'mirror-right' : 'mirror-left'}
+        lastMirror=next.at
+      } else if (next.at-state.along<=18 && next.at!==lastShoulder) {
+        observation={check:next.maneuver==='right' ? 'shoulder-right' : 'shoulder-left'}
+        lastShoulder=next.at
+      }
+    }
+    const input={...neutral,analog:true as const,steer,gas,brake,...(signal && {signal}),...observation}
     if (!yieldTick && walker?.walker.started && state.speed===0 && brake) yieldTick=state.tick
     frames.push(input)
     for (let i=0;i<6 && state.outcome==='driving';i++) state=stepKallio(state,input)
