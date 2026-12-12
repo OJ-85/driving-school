@@ -72,15 +72,19 @@ async root => {
       throw Error('Retry fetched ' + requested.length + ' immutable files; expected only the missing and damaged files')
     }
     requested.length = 0
-    const count = await page.evaluate(async () => {
+    const count = await page.evaluate(async language => {
       const build = JSON.parse((await (await fetch('game-cache.js')).text()).split('\n')[0].replace('const build = ', ''))
       const cache = await caches.open('ajovuoro-offline:' + new URL('.', location.href).href)
       const urls = new Set((await cache.keys()).map(request => request.url))
-      const files = Object.keys(build.offline)
+      // Only the chosen language's translated pictures are saved.
+      const other = file => (file.match(/-(sv|en)-[\w-]{8}\.webp$/)?.[1] ?? language) !== language
+      const files = Object.keys(build.offline).filter(file => !other(file))
       const missing = files.filter(file => !urls.has(new URL(file, location.href).href))
       if (missing.length) throw Error('Missing ' + missing.join(', '))
+      const extra = Object.keys(build.offline).filter(file => other(file) && urls.has(new URL(file, location.href).href))
+      if (extra.length) throw Error('Saved other-language pictures: ' + extra.length)
       return files.length
-    })
+    }, language)
 
     // Simulate an existing release. A failed refresh must preserve its last working shell and marker.
     await page.evaluate(async () => {

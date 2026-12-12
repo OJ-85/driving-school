@@ -3,7 +3,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 
 interface PackageReply { state: 'absent' | 'older' | 'ready' | 'failed', bytes?: number }
 
-function askWorker(worker: ServiceWorker, save: boolean, progress: (fraction: number) => void): Promise<PackageReply> {
+function askWorker(worker: ServiceWorker, save: boolean, language: LessonLanguage, progress: (fraction: number) => void): Promise<PackageReply> {
   const channel = new MessageChannel()
   const updates = save ? new MessageChannel() : undefined
   return new Promise(resolve => {
@@ -21,7 +21,7 @@ function askWorker(worker: ServiceWorker, save: boolean, progress: (fraction: nu
       timer = timeout()
       progress(data.completed / data.total)
     }
-    try { worker.postMessage(save ? 'offline-save' : 'offline-status', updates ? [channel.port2, updates.port2] : [channel.port2]) }
+    try { worker.postMessage((save ? 'offline-save:' : 'offline-status:') + language, updates ? [channel.port2, updates.port2] : [channel.port2]) }
     catch { finish({ state: 'failed' }) }
   })
 }
@@ -64,7 +64,7 @@ export function createOfflineSettings(language: () => LessonLanguage) {
     phase = save ? 'saving' : 'checking'
     completedFraction = 0
     render()
-    const result = await askWorker(navigator.serviceWorker.controller, save, fraction => {
+    const result = await askWorker(navigator.serviceWorker.controller, save, language(), fraction => {
       const next = Math.floor(fraction * 10) / 10
       if (request !== generation || completedFraction === next) return
       completedFraction = next
@@ -79,5 +79,12 @@ export function createOfflineSettings(language: () => LessonLanguage) {
   panel.addEventListener('toggle', () => void refresh(false))
   button.addEventListener('click', () => void refresh(true))
   navigator.serviceWorker?.addEventListener('controllerchange', () => void refresh(false))
-  return render
+  // Translated pictures download per language, so the package status follows the UI language.
+  let shownLanguage = language()
+  return () => {
+    render()
+    if (shownLanguage === language()) return
+    shownLanguage = language()
+    if (phase !== 'idle' && phase !== 'unsupported') void refresh(false)
+  }
 }
