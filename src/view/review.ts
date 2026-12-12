@@ -172,7 +172,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       return
     }
     const signalled=!!(signalEvent || final.turnSignals?.correct)
-    const streetEvent=final.events.find(e=>e.rule==='lane') ?? final.events.find(e=>e.rule==='speed' && 'speedKmh' in e)
+    const streetEvent=final.events.find(e=>e.rule==='lane') ?? final.events.find(e=>e.rule==='turnPosition' || (e.rule==='speed' && 'speedKmh' in e))
     if (streetEvent && !final.events.some(e=>e.rule==='contact' || e.rule==='nearMiss' || e.rule==='yield' || e.rule==='kerb')) {
       const event=report.events[final.events.indexOf(streetEvent)]
       el('feedback-tip').textContent=event.tip

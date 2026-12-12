@@ -62,16 +62,19 @@ const approachStrips=directedLegs.filter(l=>plannedJunctions.some(j=>j.id===l.to
   return strips
 })
 
-export function observationApproach(car:Pose) {
-  let nearest=Infinity,key:string|undefined
+export function approachPosition(car:Pose) {
+  let nearest=Infinity,position:{key:string;right:number;remaining:number;heading:number}|undefined
   for (const s of approachStrips) {
     if (Math.cos(car.heading-s.heading)<0.85) continue
     const x=car.x-s.x,z=car.z-s.z,u=projection(s,car)
     if (s.at+u < -observationDistance) continue
     const gap=(x-s.dx*u)**2+(z-s.dz*u)**2
-    if (gap<=plannedRoadWidth**2/4 && gap<nearest) {nearest=gap; key=s.key}
+    if (gap<=plannedRoadWidth**2/4 && gap<nearest) {
+      nearest=gap
+      position={key:s.key,right:z*s.dx-x*s.dz,remaining:-(s.at+u),heading:s.heading}
+    }
   }
-  return key
+  return position
 }
 export const networkSegments:Segment[] = []
 const seen = new Set<string>()
@@ -249,6 +252,20 @@ export const turnObservationBrief={
   fi:'Tarkista peili ja kääntymissuunnan katve ennen kuin alat kääntää ohjauspyörää.',
   sv:'Kontrollera spegeln och döda vinkeln åt det håll du ska svänga innan du börjar vrida på ratten.',
   en:'Check your mirror and the blind spot on the side you are turning towards before you steer.',
+}
+export const turnPositionText={
+  fi:{left:'Ryhmity keskilinjan oikealle puolelle.',right:'Ryhmity ajoradan oikeaan reunaan.',
+    overlap:'Auto ulottui vastaantulevien puolelle ennen käännöstä',
+    rightFault:'Lähestyit oikeaa käännöstä liian vasemmalla',strength:'Ryhmittyminen ennen käännöstä onnistui.',
+    evidence:(metres:number,right:string)=>`Kun risteykseen oli ${metres} m, auton keskikohta oli ${right} m keskilinjan oikealla puolella.`},
+  sv:{left:'Placera bilen strax till höger om mittlinjen.',right:'Håll mot körbanans högra kant.',
+    overlap:'En del av bilen var på mötande trafiks sida före svängen',
+    rightFault:'Du låg för långt till vänster före högersvängen',strength:'Du placerade bilen rätt före svängen.',
+    evidence:(metres:number,right:string)=>`När det var ${metres} m till korsningen låg bilens mitt ${right} m till höger om mittlinjen.`},
+  en:{left:'Position the car just to the right of the centreline.',right:'Keep towards the right edge of the road.',
+    overlap:'Part of your car crossed the centreline before the turn',
+    rightFault:'Too far left before a right turn',strength:'You positioned the car correctly before turning.',
+    evidence:(metres:number,right:string)=>`With ${metres} m to the junction, the centre of your car was ${right} m to the right of the centreline.`},
 }
 export function turnSignalTiming(leadSeconds:number,language:LessonLanguage) {
   const seconds=Math.abs(leadSeconds).toLocaleString(language,{maximumFractionDigits:2})

@@ -20,7 +20,7 @@ import { detour, signposted } from '../sim/signposted'
 import { cycleCrossingId, unsignedCycleId, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { kallioText } from '../content/kallio-approach'
 import { kallioYieldText, signedCrossingText } from '../content/kallio-crossings'
-import { lanePositionTip, lateTurnChecks, recordedKallioRoute, plannedText, speedReading, turnCheckTiming, turnSignalTiming } from '../content/kallio-route-drive'
+import { lanePositionTip, lateTurnChecks, recordedKallioRoute, plannedText, speedReading, turnCheckTiming, turnPositionText, turnSignalTiming } from '../content/kallio-route-drive'
 import type { TurnCheck } from '../sim/observation'
 import { HZ } from '../sim/vehicle'
 import type { SignalFault } from '../sim/turn-signal'
@@ -142,6 +142,15 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
           const tip=e.rule==='lane' ? lanePositionTip(e.over,language) : speedReading(e.speedKmh,e.limit,language)+' '+rule.tip
           const section=e.rule==='lane' ? rule.section : '8 § ja liite 3.3, C32 ja C34'
           return {...rated(e.tick,{...rule,tip,section,lawCheckedOn:'2026-12-12'},' · '+street),practiceId:s.scenarioId}
+        }
+        if (e.rule==='turnPosition') {
+          const rule=cityRule('left-turn','position',leftTurn.rules.position,language)
+          const copy=turnPositionText[language]
+          const title=e.overlapsCentre ? copy.overlap : e.side==='left' ? rule.title : copy.rightFault
+          const evidence=copy.evidence(Math.round(e.remaining),e.right.toLocaleString(language,{maximumFractionDigits:1}))
+          const tip=evidence+' '+copy[e.side]
+          const street=(language==='sv' && e.sv) || e.street
+          return {...rated(e.tick,{...rule,title,tip,lawCheckedOn:'2026-12-12'},' · '+street),practiceId:s.scenarioId}
         }
         if (e.rule==='turnObservation') {
           const suffix=' · '+((language==='sv' && e.sv) || e.street)
@@ -395,7 +404,9 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
     if ((s.walker?.yielded || s.pedestrians?.some(p=>p.walker.yielded)) && !s.events.some(e=>e.rule==='yield' || e.rule==='nearMiss'))
       strengths.push(kallioYieldText[language].strength)
     if (s.turnSignals?.correct && !s.events.some(e=>e.rule==='signal')) strengths.push(freeSignalText[language].strength)
-    return {[handling]:(s.route ? plannedText : kallioText)[language].finish,...(strengths.length>0 && {[others]:strengths.join(' ')}),
+    const positioned=s.turnPosition?.correct && !s.events.some(e=>e.rule==='turnPosition')
+    const finish=(s.route ? plannedText : kallioText)[language].finish
+    return {[handling]:positioned ? finish+'. '+turnPositionText[language].strength : finish,...(strengths.length>0 && {[others]:strengths.join(' ')}),
       ...(s.turnObservation?.correct && !s.events.some(e=>e.rule==='turnObservation') ? {[anticipation]:freeTurnObservationText[language].strength} : {})}
   }
   if (s.world === 'free-drive') {

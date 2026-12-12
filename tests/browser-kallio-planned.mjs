@@ -37,7 +37,8 @@ export async function installKallioController(page) {
 }
 export default async function plannedDrive(page,base) {
   const endpoints={from:'1525997449',to:'1525997444'}
-  const {frames,ticks,yieldTick}=await controllerFrames(endpoints,{signalAt:tick=>tick===1392 ? 'right' : undefined,
+  const {frames,ticks,yieldTick}=await controllerFrames(endpoints,{laneOffsetAt:d=>d>55 && d<76 ? 1.3 : 1.75,
+    signalAt:tick=>tick===1392 ? 'right' : undefined,
     observeAt:tick=>tick===1086 ? {check:'mirror-right'} : tick===1392 ? {check:'shoulder-right'} : {}})
   await installKallioController(page)
   const click=id=>page.locator('#'+id).evaluate(el=>el.click())
@@ -81,19 +82,25 @@ export default async function plannedDrive(page,base) {
   assert.ok([...seen].some(line=>line.includes('Turn right · Neljäs linja')))
   assert.ok([...seen].some(line=>line.includes('Give the pedestrian room to cross')))
   assert.equal(await page.locator('#feedback-title').innerText(),'You reached your destination')
+  assert.match(await page.locator('#rule-events').innerText(),/Too far left before a right turn · Neljäs linja/)
+  assert.match(await page.locator('#feedback-tip').innerText(),/1\.3 m to the right of the centreline/)
+  assert.match(await page.locator('#source').innerText(),/section 21/i)
   assert.match(await page.locator('#rule-events').innerText(),/Turn signal started too late · Neljäs linja/)
-  assert.match(await page.locator('#rule-events').innerText(),/The signal came on 0\.17 s after the turn began/)
+  assert.match(await page.locator('#rule-events').innerText(),/The signal came on 0\.25 s after the turn began/)
   assert.match(await page.locator('#rule-events').innerText(),/Right blind spot checked too late · Neljäs linja/)
-  assert.match(await page.locator('#rule-events').innerText(),/The check came 0\.17 s after the turn began/)
+  assert.match(await page.locator('#rule-events').innerText(),/The check came 0\.25 s after the turn began/)
   await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
   await reopen()
   await click('open-history')
   await page.locator('#saved-events button').filter({hasText:'Right blind spot checked too late · Neljäs linja'}).evaluate(el=>el.click())
   await page.waitForFunction(()=>document.getElementById('drive-panel').dataset.mode==='replay',null,{polling:25})
   assert.equal(Number(await page.locator('#timeline').getAttribute('max')),ticks)
-  assert.equal(Number(await page.locator('#timeline').inputValue()),1383)
+  assert.equal(Number(await page.locator('#timeline').inputValue()),1378)
+  await page.locator('#rule-events button').filter({hasText:'Too far left before a right turn'}).evaluate(el=>el.click())
+  assert.equal(Number(await page.locator('#timeline').inputValue()),1267)
+  assert.match(await page.locator('#timestamp').innerText(),/Keep towards the right edge/)
   await page.locator('#rule-events button').filter({hasText:'Turn signal started too late · Neljäs linja'}).evaluate(el=>el.click())
-  assert.equal(Number(await page.locator('#timeline').inputValue()),1470)
+  assert.equal(Number(await page.locator('#timeline').inputValue()),1467)
   assert.ok(yieldTick>0)
   await page.locator('#timeline').evaluate((el,tick)=>{el.value=String(tick);el.dispatchEvent(new Event('input'))},yieldTick)
   assert.match(await page.locator('#timestamp').innerText(),/Give the pedestrian room to cross/)

@@ -10,7 +10,8 @@ import { roundaboutNavigation, type RoundaboutVoice } from '../sim/roundabout-na
 import { ruralTour, ruralVoiceCue } from '../sim/rural-tour'
 import { HZ } from '../sim/vehicle'
 import { kallioNavigationPhase, plannedNavigation, type KallioState } from '../sim/kallio'
-import { arrivalText, recordedKallioRoute, plannedText, speedCue, streetName } from '../content/kallio-route-drive'
+import { arrivalText, recordedKallioRoute, plannedText, speedCue, streetName, turnPositionText } from '../content/kallio-route-drive'
+import { positioningDistance } from '../sim/kallio-turn-position'
 import { cyclistPathEnd } from '../sim/kallio-cyclist'
 import type turnVoice from '../content/kallio-turn-voice.json'
 import { kallioText, stopZone } from '../content/kallio-approach'
@@ -45,8 +46,11 @@ export function kallioDrivingHint(state:KallioState,language:LessonLanguage) {
     if (state.events.some(e=>e.rule==='cycleContact')) return kallioCyclistText[language].contact
     if (state.events.some(e=>e.rule==='contact')) return kallioYieldText[language].contact
     if (state.outcome!=='driving') return state.outcome==='finished' ? t.finish : state.outcome==='collision' ? t.kerb : t.miss
-    const {text,metres}=plannedInstruction(state,language)
+    const {text,metres,recording}=plannedInstruction(state,language)
     let navigation=text+(metres ? ' · '+metres+' m' : '')
+    if (state.turnPosition && metres>=positioningDistance && (recording==='kallio/left' || recording==='kallio/right')) {
+      navigation+=' · '+turnPositionText[language][recording==='kallio/left' ? 'left' : 'right']
+    }
     if (state.speedLimit!==undefined && state.fastTicks>=HZ) navigation+=' · '+speedCue(state.speedLimit,language)
     if (state.opposingTicks===HZ) {
       navigation+=' · '+{fi:'Palaa turvallisesti oikealle.',sv:'Återgå till höger sida när det är säkert.',en:'Move back to the right when safe.'}[language]
