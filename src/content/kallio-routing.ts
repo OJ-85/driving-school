@@ -1,4 +1,5 @@
 import { shortestPath } from './shortest-path'
+import { clipSegment } from './clip-segment'
 import type { LessonLanguage } from './lesson-translations'
 
 interface Road { id:number; nodes:number[]; name:string|null; sv:string|null; direction:number }
@@ -17,22 +18,6 @@ export function placeName(place:Place,language:LessonLanguage) {
 export interface Leg { from:string; to:string; start:Point; end:Point; length:number; road:Road }
 interface Graph { places:Place[]; outgoing:Map<string,Leg[]>; bans:TurnBan[] }
 
-// Clip each segment before building connections. An off-map bend cannot join two map edges.
-function clip(a:number[], b:number[], half:number[]) {
-  let low = 0, high = 1
-  for (const axis of [0,1]) {
-    const delta = b[axis]-a[axis]
-    if (!delta) {
-      if (Math.abs(a[axis]) > half[axis]) return
-      continue
-    }
-    const first = (-half[axis]-a[axis])/delta, last = (half[axis]-a[axis])/delta
-    low = Math.max(low,Math.min(first,last))
-    high = Math.min(high,Math.max(first,last))
-  }
-  if (low < high) return [low,high]
-}
-
 export function buildStreetGraph(map:StreetMap,bans:TurnBan[]):Graph {
   const outgoing = new Map<string,Leg[]>(), nodes = new Map<string,Place>()
   const half = [map.width/2,map.height/2]
@@ -45,7 +30,7 @@ export function buildStreetGraph(map:StreetMap,bans:TurnBan[]):Graph {
   for (const road of map.roads) {
     for (let i=1;i<road.nodes.length;i++) {
       const a = map.nodes[road.nodes[i-1]], b = map.nodes[road.nodes[i]]
-      const range = clip(a,b,half)
+      const range = clipSegment(a,b,half)
       if (!range) continue
       const ends = range.map((fraction,index) => {
         const id = fraction === 0 ? String(road.nodes[i-1]) : fraction === 1 ? String(road.nodes[i]) : `edge-${road.id}-${i}-${index}`

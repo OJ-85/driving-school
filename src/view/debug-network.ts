@@ -24,6 +24,7 @@ import { depotOrigin, depotX } from '../sim/exam-route'
 
 export type Point = Pick<Pose, 'x' | 'z'>
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } from '../content/kallio-approach'
+import { kallioSharedPaths, sharedPathWidth } from '../content/kallio-shared-paths'
 import { approachCrossingStripes, mappedCrossingStripes, kallioRoadsideSigns } from '../content/kallio-crossings'
 import { networkSegments, plannedRoadWidth, plannedRoute, routePoint } from '../content/kallio-route-drive'
 
@@ -59,6 +60,8 @@ export function debugNetwork(s: Session, version = 7) {
     }
     for (const [x,z] of steering ? gateCones : track.cones) rect('obstacle', x, z, 0.48, 0.48, pose)
   }
+  if (s.world==='kallio') for (const path of kallioSharedPaths)
+    shape('cycleway',path.points.map(([x,z])=>point(x,z)),sharedPathWidth)
   if (s.world==='kallio' && s.route) {
     const route=plannedRoute(s.route,s.legacyBay)
     for (const seg of networkSegments) road([seg,point(seg.x+seg.dx*seg.length,seg.z+seg.dz*seg.length)],plannedRoadWidth)

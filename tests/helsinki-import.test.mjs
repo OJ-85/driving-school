@@ -2,11 +2,33 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { expect, it } from 'vitest'
+import { extractSharedPaths, sharedPathGeometry } from '../scripts/import-helsinki.mjs'
 import { churchApproach, crossingGeometry, crossingSignGeometry, drivingNetwork, extractCrossings, extractCrossingSigns, importMap } from '../scripts/import-helsinki.mjs'
 
 const dir = new URL('../data/osm/', import.meta.url)
 const packed = readFileSync(new URL('kallio-v1.osm.json.gz',dir))
 const source = JSON.parse(gunzipSync(packed))
+
+it('preserves both branches, their common fork and their two connections to mapped roads',()=>{
+  const map=importMap(source)
+  const paths=JSON.parse(readFileSync(new URL('kallio-shared-paths-v1.osm.json',dir)))
+  const [main,branch]=paths.ways
+  expect(paths.nodes).toHaveLength(15)
+  expect(main).toMatchObject({id:24303954,version:11})
+  expect(branch).toMatchObject({id:24304060,version:8})
+  expect(main.nodes.filter(id=>branch.nodes.includes(id))).toEqual([263336372])
+  const roadNodes=new Set(map.roads.flatMap(r=>r.nodes))
+  expect(paths.nodes.filter(n=>roadNodes.has(n.id)).map(n=>n.id)).toEqual([423745761,1525997449])
+  expect(map.roads.some(r=>paths.ways.some(w=>w.id===r.id))).toBe(false)
+  const geometry=sharedPathGeometry(paths,map)
+  expect(JSON.stringify(geometry)+'\n').toBe(readFileSync(new URL('kallio-shared-paths-v1.json',dir),'utf8'))
+  for (const [i,way] of paths.ways.entries()) for (const [j,id] of way.nodes.entries())
+    if (roadNodes.has(id)) expect(geometry.paths[i].points[j]).toEqual(map.nodes[id])
+  const way={...main,type:'way',user:'unused',tags:{...main.tags,unrelated:'unused'}}
+  const raw={elements:[...paths.nodes.map(n=>({...n,type:'node',user:'unused'})),way,{...branch,type:'way'},
+    {...way,id:99,tags:{...way.tags,segregated:'yes'}},{...way,id:100,tags:{...way.tags,foot:'no'}}]}
+  expect(extractSharedPaths(raw)).toEqual(paths)
+})
 
 it('rebuilds the versioned Kallio geometry byte for byte without the OSM API', () => {
   expect(createHash('sha256').update(packed).digest('hex')).toBe('f78225e54ebd1830c7374e11ccb27c2d4e10d93d4bd495c7450826b51c738f12')

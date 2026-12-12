@@ -1,5 +1,6 @@
 import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, unsignedPathEnds, cycleTableHeight, freeCrossing, freeCrossingPaint } from '../content/free-driving'
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } from '../content/kallio-approach'
+import { kallioSharedPaths, sharedPathWidth } from '../content/kallio-shared-paths'
 import { approachCrossingStripes, mappedCrossingStripes, kallioRoadsideSigns, kallioWalker, kallioWalkerPoint, crossingHeading } from '../content/kallio-crossings'
 import { networkBuildings, networkSegments, plannedJunctions, plannedJunctionRadius, plannedRoadWidth, plannedRoute, routePoint, type PlannedRoute } from '../content/kallio-route-drive'
 import { postedSign, signFace, speedFace } from './traffic-sign'
@@ -907,7 +908,7 @@ function plannedMarkings(route:PlannedRoute,legacyBay=false) {
   return batchWorld(marks)
 }
 
-function kallioGround(planned=false) {
+export function kallioGround(planned=false) {
   const group = new T.Group()
   for (const {x,z,yaw} of kallioRoadsideSigns(planned)) {
     const sign=postedSign(signFace('E1',0.72))
@@ -921,6 +922,13 @@ function kallioGround(planned=false) {
       const [x,z]=points[i-1], [ex,ez]=points[i]
       box(group,color,(x+ex)/2,y,(z+ez)/2,width,0.03,Math.hypot(ex-x,ez-z)+0.4).rotation.y=-Math.atan2(ex-x,z-ez)
     }
+  }
+  // Keep the shared asphalt between the grass and the carriageway, including at the crossing.
+  const pathCap=new T.CylinderGeometry(1,1,1,16)
+  for (const {points} of kallioSharedPaths) {
+    ribbon(points,sharedPathWidth,0x78766c,-0.048)
+    for (const [x,z] of points.slice(1,-1))
+      part(group,pathCap,0x78766c,x,-0.049,z,sharedPathWidth/2,0.03,sharedPathWidth/2)
   }
   if (planned) {
     // Joined strips and round ends form the same road surface used by the tyre/body checks.

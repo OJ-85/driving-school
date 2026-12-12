@@ -10,6 +10,7 @@ const architectureFile = new URL('kallio-buildings-v1.osm.json',directory)
 const turnsFile = new URL('kallio-turns-v1.osm.json',directory)
 const crossingsFile = new URL('kallio-crossings-v1.osm.json',directory)
 const signsFile = new URL('kallio-crossing-signs-v1.osm.json',directory)
+const sharedPathsFile = new URL('kallio-shared-paths-v1.osm.json',directory)
 const roadClasses = new Set(['primary','secondary','tertiary','unclassified','residential','living_street'])
 
 // Keep geometry, object versions and the tags used by this street map.
@@ -84,6 +85,26 @@ const cm = value => Math.round(value*100)/100
 function project(node,origin) {
   const longitudeScale = metres * Math.cos(origin.lat*Math.PI/180)
   return [cm((node.lon-origin.lon)*longitudeScale),cm((origin.lat-node.lat)*metres)]
+}
+
+export function extractSharedPaths(raw) {
+  const ways=raw.elements.filter(w=>w.type==='way' && w.tags?.highway==='cycleway' &&
+    w.tags.foot==='designated' && w.tags.bicycle==='designated' && w.tags.segregated==='no')
+  const nodeIds=new Set(ways.flatMap(w=>w.nodes))
+  const nodes=raw.elements.filter(n=>n.type==='node' && nodeIds.has(n.id))
+    .map(({id,version,lon,lat})=>({id,version,lon,lat}))
+  const keys=['highway','foot','bicycle','segregated','surface','name','name:sv']
+  return {nodes,ways:ways.map(({id,version,nodes,tags})=>({id,version,nodes,
+    tags:Object.fromEntries(keys.filter(k=>tags[k]!==undefined).map(k=>[k,tags[k]]))}))}
+}
+
+export function sharedPathGeometry(source,map) {
+  const nodes=new Map(source.nodes.map(n=>[n.id,project(n,map.origin)]))
+  const paths=source.ways.map(w=>{
+    if (w.nodes.length<2 || !w.nodes.every(id=>nodes.has(id))) throw Error('Incomplete shared path '+w.id)
+    return {id:w.id,points:w.nodes.map(id=>nodes.get(id))}
+  })
+  return {width:map.width,height:map.height,paths}
 }
 
 export function extractCrossingSigns(raw,map) {
@@ -250,7 +271,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const result = importMap(source)
   const crossings=raw ? extractCrossings(raw,result) : JSON.parse(readFileSync(crossingsFile,'utf8'))
   const signs=raw ? extractCrossingSigns(raw,result) : JSON.parse(readFileSync(signsFile,'utf8'))
+  const sharedPaths=raw ? extractSharedPaths(raw) : JSON.parse(readFileSync(sharedPathsFile,'utf8'))
   if (input) {
+    writeFileSync(sharedPathsFile,JSON.stringify(sharedPaths)+'\n')
     writeFileSync(signsFile,JSON.stringify(signs)+'\n')
     writeFileSync(crossingsFile,JSON.stringify(crossings)+'\n')
     writeFileSync(turnsFile,JSON.stringify(extractTurns(raw,result.roads))+'\n')
@@ -258,6 +281,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     writeFileSync(architectureFile,JSON.stringify(architecture)+'\n')
   }
   writeFileSync(mapFile,JSON.stringify(result)+'\n')
+  writeFileSync(new URL('kallio-shared-paths-v1.json',directory),JSON.stringify(sharedPathGeometry(sharedPaths,result))+'\n')
   const geometry=crossingGeometry(crossings,result)
   writeFileSync(new URL('kallio-crossings-v1.json',directory),JSON.stringify(geometry)+'\n')
   writeFileSync(new URL('kallio-crossing-signs-v1.json',directory),JSON.stringify(crossingSignGeometry(signs,result,geometry))+'\n')
