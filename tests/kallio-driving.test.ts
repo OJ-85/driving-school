@@ -1,6 +1,7 @@
 import { beforeAll, expect, it } from 'vitest'
 import { kallioId, approachPoint, approachWidth, stopZone, streetPosition } from '../src/content/kallio-approach'
-import { approachCrossingStripes } from '../src/content/kallio-crossings'
+import { approachCrossingStripes, churchWalkerPoint, kallioYieldId, kallioYieldText } from '../src/content/kallio-crossings'
+import { debugTraffic } from '../src/view/debug-traffic'
 import { prepareCollisions } from '../src/sim/collisions'
 import { neutral } from '../src/sim/vehicle'
 import { assess } from '../src/learning/assessment'
@@ -60,4 +61,52 @@ it('requires the whole car in the right lane and distinguishes speeding from pas
   while (state.outcome==='driving') state=stepKallio(state,{...neutral,gas:true})
   expect(state.outcome).toBe('off-route')
   expect(state.events.map(e=>e.rule)).toEqual(['speed','miss'])
+})
+
+it('waits for the pedestrian, drives through the mapped crossing and earns credit in the stopping bay',async()=>{
+  let stoppedBeforeCrossing=false
+  const {report,replay}=await driveScenario(kallioYieldId,85,1600,s=>{
+    if (s.world!=='kallio' || !s.walker) throw Error('Missing Kallio pedestrian')
+    const wait=s.walker.started && s.walker.x>0 && s.along>=36
+    if (wait && s.speed===0 && s.along<44) stoppedBeforeCrossing=true
+    return {...neutral,gas:s.along<60 && s.speed<6 && !wait,brake:wait || s.along>=60}
+  },true)
+  expect(stoppedBeforeCrossing).toBe(true)
+  expect(report.state).toMatchObject({outcome:'finished',speed:0,walker:{yielded:true},events:[]})
+  expect(assess(report.state,'en').scores).toContainEqual(expect.objectContaining({grade:5,strength:kallioYieldText.en.strength}))
+  expect((await playRecording(replay)).state).toEqual(report.state)
+  const waiting=(await playRecording(replay,430)).state
+  if (waiting.world!=='kallio' || !waiting.walker) throw Error('Missing replay pedestrian')
+  expect(debugTraffic(waiting)[0]).toMatchObject({action:'Ylittää suojatietä',position:churchWalkerPoint(waiting.walker.x)})
+  expect(navigationSpeech(waiting,'sv')).toMatchObject({recording:'kallio/church-yield',text:kallioYieldText.sv.cue})
+})
+
+it('distinguishes obstructing the crossing from a pedestrian collision and restores the impact frame',async()=>{
+  const {report,replay}=await driveScenario(kallioYieldId,85,750,s=>({...neutral,gas:s.tick<220}),true)
+  expect(report.state).toMatchObject({outcome:'collision',tick:426,eventTick:426,events:[{tick:421,rule:'yield'},{tick:426,rule:'contact'}]})
+  const marked=assess(report.state,'en')
+  expect(marked.events[1]).toMatchObject({severity:'vaaratilanne',section:'27 §, 1 mom.',practiceId:kallioYieldId})
+  expect(marked.suggestion).toBe(kallioYieldId)
+  expect((await playRecording(replay,425)).state.outcome).toBe('driving')
+  expect((await playRecording(replay,426)).state).toEqual(report.state)
+})
+
+it('lets the pedestrian cross when the learner stops early and stays outside the approach trigger',async()=>{
+  let waited=false
+  const {report}=await driveScenario(kallioYieldId,85,1800,s=>{
+    if (s.world!=='kallio' || !s.walker) throw Error('Missing Kallio pedestrian')
+    const hold=s.along>=19 && s.walker.x>0
+    if (hold && s.speed===0 && s.walker.x<2 && s.along<26) waited=true
+    return {...neutral,gas:!hold && s.along<60 && s.speed<6,brake:hold || s.along>=60}
+  },false)
+  expect(waited).toBe(true)
+  expect(report.state).toMatchObject({outcome:'finished',walker:{yielded:true},events:[]})
+})
+
+it('records the clearance and speed of a near miss on the walking line',async()=>{
+  const {report,replay}=await driveScenario(kallioYieldId,85,510,s=>({...neutral,
+    gas:s.tick<220 || s.tick>=356,brake:s.tick>=315 && s.tick<356}),true)
+  expect(report.state).toMatchObject({outcome:'driving',events:[{tick:497,rule:'nearMiss',closePass:{gap:expect.closeTo(0.108,2),speedKmh:expect.closeTo(22.84,1)}}]})
+  expect(assess(report.state).events[0]).toMatchObject({practiceId:kallioYieldId,severity:'vaaratilanne'})
+  expect((await playRecording(replay)).state).toEqual(report.state)
 })

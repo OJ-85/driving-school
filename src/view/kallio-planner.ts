@@ -76,6 +76,7 @@ export function createPlanner(map:Parameters<typeof buildStreetGraph>[0],languag
     drive.hidden = !active
     drive.disabled = true
     document.getElementById('open-kallio-drive')!.hidden=active
+    document.getElementById('open-kallio-yield')!.hidden=active
     updateVoice()
     if (!active) return
     const route = findStreetRoute(graph,from.value,to.value)

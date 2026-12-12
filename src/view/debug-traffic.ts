@@ -1,4 +1,5 @@
 import { freeCrossing, freeCycleCrossing } from '../content/free-driving'
+import { churchWalker, churchWalkerPoint } from '../content/kallio-crossings'
 import { neighbourPoseAhead } from '../sim/free-traffic'
 import {exitFrame,exitConfig} from '../sim/vehicle-exit'
 import { ruralTraffic } from '../sim/rural-tour'
@@ -100,6 +101,9 @@ export function debugTraffic(s: Session) {
     }
     case 'left-turn':
       s.traffic.forEach((a,i) => car('Vastaantuleva ' + (i+1), leftTurn.map.laneX, a.z, 0, 1, a.speed, a.brakingForPlayer, a.brakingForLead))
+      break
+    case 'kallio':
+      if (s.walker) walker('Itäisen Papinkadun jalankulkija',churchWalkerPoint,s.walker.x,s.walker.speed,s.walker.blocked,s.walker.started,churchWalker.endX)
       break
     case 'cycle-turn': car(s.riderKind === 'scooter' ? 'Sähköpotkulautailija' : 'Pyöräilijä', cycleTurn.map.trackX, s.cyclistZ, 0, -1, s.cyclistSpeed, s.yielding); break
     case 'rural-tour':

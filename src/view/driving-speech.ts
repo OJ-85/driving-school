@@ -13,14 +13,15 @@ import { kallioNavigationPhase, plannedNavigation, type KallioState } from '../s
 import { plannedText, streetName } from '../content/kallio-route-drive'
 import type turnVoice from '../content/kallio-turn-voice.json'
 import { kallioText, stopZone } from '../content/kallio-approach'
+import { kallioYieldText } from '../content/kallio-crossings'
 import finnishKallioVoice from '../content/kallio-voice.json'
 
 type Recording = VoiceCue | RoundaboutVoice | `rural-tour/${keyof typeof ruralTour.voice}` | `signposted/${string}` | `free-driving/${string}` | `instructor/${InstructorCue}` | `kallio/${keyof typeof finnishKallioVoice | keyof typeof turnVoice}`
 
 const kallioVoice = {
   fi:finnishKallioVoice,
-  sv:{'church-approach':'Följ Östra Prästgatan till kyrkan. Håll dig i höger körfält.','church-bay':'Sakta ner och kör helt in i den gröna rutan.','church-stop':'Stanna bilen här.'},
-  en:{'church-approach':'Follow Itäinen Papinkatu to the church. Stay in the right lane.','church-bay':'Slow down and pull fully into the green bay.','church-stop':'Stop the car here.'},
+  sv:{'church-yield':kallioYieldText.sv.cue,'church-approach':'Följ Östra Prästgatan till kyrkan. Håll dig i höger körfält.','church-bay':'Sakta ner och kör helt in i den gröna rutan.','church-stop':'Stanna bilen här.'},
+  en:{'church-yield':kallioYieldText.en.cue,'church-approach':'Follow Itäinen Papinkatu to the church. Stay in the right lane.','church-bay':'Slow down and pull fully into the green bay.','church-stop':'Stop the car here.'},
 }
 
 export interface DrivingSpeech {
@@ -44,6 +45,8 @@ export function kallioDrivingHint(state:KallioState,language:LessonLanguage) {
     return text+(metres ? ' · '+metres+' m' : '')
   }
   const phase = kallioNavigationPhase(state), t = kallioText[language]
+  if (state.events.some(e=>e.rule==='contact')) return kallioYieldText[language].contact
+  if (phase==='church-yield') return kallioVoice[language][phase]
   if (!phase) return state.outcome==='finished' ? t.finish : state.outcome==='collision' ? t.kerb : t.miss
   const remaining = Math.round(stopZone.start-state.along)
   const toBay = {fi:'Ruutuun',sv:'Till rutan',en:'To the bay'}[language]

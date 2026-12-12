@@ -1,6 +1,6 @@
 import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, unsignedPathEnds, cycleTableHeight, freeCrossing, freeCrossingPaint } from '../content/free-driving'
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } from '../content/kallio-approach'
-import { approachCrossingStripes } from '../content/kallio-crossings'
+import { approachCrossingStripes, churchWalker, churchWalkerPoint, crossingHeading } from '../content/kallio-crossings'
 import { networkBuildings, networkSegments, plannedJunctions, plannedJunctionRadius, plannedRoadWidth, plannedRoute, routePoint, type PlannedRoute } from '../content/kallio-route-drive'
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import type { HeadPose } from '../sim/observation'
@@ -1672,7 +1672,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (ambulance) ambulance.group.visible = false
     if (tramway) tramway.group.visible = state.world === 'street' && !!state.tram
     if (cycleway) cycleway.group.visible = state.world === 'cycle-turn'
-    person.visible = state.world === 'crossing' || state.world === 'free-drive' && !!state.walker
+    person.visible = state.world === 'crossing' || (state.world === 'free-drive' || state.world === 'kallio') && !!state.walker
     let crossingGround: T.Group | undefined
     for (const ground of crossingWorlds.values()) ground.visible = false
     for (const model of trafficModels) model.visible = false
@@ -1893,6 +1893,13 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         parts.indicator.visible=actor.signalling && Math.floor(state.tick/20)%2===0
       }
     } else if (state.world === 'kallio') {
+      if (state.walker) {
+        const {x,z}=churchWalkerPoint(state.walker.x)
+        person.scale.setScalar(1)
+        person.rotation.y=Math.PI/2-crossingHeading
+        person.position.set(x,0,z)
+        walkStride(state.walker.blocked || state.walker.x===churchWalker.endX ? 0 : Math.sin((churchWalker.startX-state.walker.x)*5.8))
+      }
       if (state.route) {
         if (!kallioNetwork) { kallioNetwork=kallioGround(true); scene.add(kallioNetwork) }
         const route=plannedRoute(state.route)

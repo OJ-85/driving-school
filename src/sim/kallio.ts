@@ -1,6 +1,8 @@
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, kallioId, stopZone, streetPosition } from '../content/kallio-approach'
 import { inPlannedJunction, onCarriageway, plannedKallioId, plannedRoadWidth, plannedRoute, routePoint, routePosition, type KallioEndpoints, type PlannedRoute } from '../content/kallio-route-drive'
-import { pavementContact } from './collisions'
+import { churchCrossing, churchWalker, crossingHeading, kallioYieldId } from '../content/kallio-crossings'
+import { pavementContact, type ClosePass } from './collisions'
+import { advanceFreeWalker, startFreeWalker, type FreeWalker } from './free-crossing'
 import { gazeTarget } from './observation'
 import { bodyPoint, HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
@@ -8,9 +10,10 @@ export interface KallioState extends DriveFrame, Vehicle, Indicators {
   world:'kallio'
   scenarioId:string
   route?:KallioEndpoints
+  walker?:FreeWalker
   along:number
   fastTicks:number
-  events:readonly {tick:number,rule:'kerb'|'miss'|'speed'}[]
+  events:readonly {tick:number,rule:'kerb'|'miss'|'speed'|'yield'|'contact'|'nearMiss',closePass?:ClosePass}[]
 }
 const contact = pavementContact(approachKerbs)
 function fitsInBay(car:Vehicle,roadHeading:number) {
@@ -22,6 +25,7 @@ function fitsInBay(car:Vehicle,roadHeading:number) {
 
 export function kallioNavigationPhase(state:KallioState) {
   if (state.outcome!=='driving') return
+  if (state.walker && state.walker.x>crossingLocal(state).x-1.6) return 'church-yield'
   if (stopZone.start-state.along>25) return 'church-approach'
   if (state.along>=stopZone.start && fitsInBay(state,streetPosition(state).heading)) return 'church-stop'
   return 'church-bay'
@@ -33,6 +37,15 @@ export function startKallio(route?:KallioEndpoints):KallioState {
     gear:'D',speed:0,steering:0,pedal:0,brake:0,gaze:'forward',signal:'off',cancellationArmed:false,
     outcome:'driving',events:[],eventTick:null}
 }
+export function startKallioYield(seed:number):KallioState {
+  return {...startKallio(),scenarioId:kallioYieldId,walker:startFreeWalker(seed,churchWalker.startX)}
+}
+
+function crossingLocal(car:Vehicle) {
+  const {point:[x,z],axis:[dx,dz]}=churchCrossing
+  return {x:(car.x-x)*dx+(car.z-z)*dz,z:(car.z-z)*dx-(car.x-x)*dz,heading:car.heading-crossingHeading,speed:car.speed}
+}
+
 function insideDestination(car:Vehicle,route:PlannedRoute,along:number) {
   if (along<route.bayStart || Math.cos(car.heading-routePoint(route,along).heading)<0.9) return false
   return [-2.2,2.2].every(z=>[-0.9,0.9].every(x=>{
@@ -75,11 +88,17 @@ export function stepKallio(prev:KallioState,input:Input):KallioState {
   const pos = streetPosition(car), tick = prev.tick+1
   const fastTicks = Math.abs(car.speed)*3.6 > kallioBlock.limit ? prev.fastTicks+1 : 0
   let events = prev.events, outcome:KallioState['outcome'] = 'driving'
+  // The pedestrian also crosses if the learner holds back outside the approach trigger.
+  const walker=prev.walker && !prev.walker.started && tick>=8*HZ ? {...prev.walker,started:true} : prev.walker
+  const crossing=walker && advanceFreeWalker(walker,crossingLocal(prev),crossingLocal(car),churchWalker)
   if (fastTicks===HZ && !events.some(e=>e.rule==='speed')) events = [...events,{tick,rule:'speed'}]
-  if (contact(car)) { outcome='collision'; events=[...events,{tick,rule:'kerb'}] }
+  if (crossing?.walker.blocked && !events.some(e=>e.rule==='yield')) events=[...events,{tick,rule:'yield'}]
+  if (crossing?.pass && !events.some(e=>e.rule==='nearMiss')) events=[...events,{tick,rule:'nearMiss',closePass:crossing.pass}]
+  if (crossing?.contact) { outcome='collision'; events=[...events,{tick,rule:'contact'}] }
+  else if (contact(car)) { outcome='collision'; events=[...events,{tick,rule:'kerb'}] }
   else if (pos.at>stopZone.end+2.2 || pos.at<=1 || tick>=120*HZ) {
     outcome=tick>=120*HZ ? 'timeout' : 'off-route'; events=[...events,{tick,rule:'miss'}]
   } else if (car.speed===0 && fitsInBay(car,pos.heading)) outcome='finished'
   return {...prev,...car,...indicators(prev,input.signal,car.steering),gaze:gazeTarget(input),along:pos.at,
-    tick,fastTicks,events,outcome,eventTick:events[0]?.tick ?? null}
+    tick,fastTicks,events,outcome,eventTick:crossing?.contact ? tick : events[0]?.tick ?? null,...(crossing && {walker:crossing.walker})}
 }

@@ -1,7 +1,28 @@
 import crossings from '../../data/osm/kallio-crossings-v1.json'
-import { approachWidth, kallioBlock } from './kallio-approach'
+import { approachWidth, kallioBlock, kallioLesson } from './kallio-approach'
+import type { LessonLanguage } from './lesson-translations'
 
 export { crossings as kallioCrossings }
+
+export const kallioYieldId='helsinki-kallio-v1-church-crossing'
+export const churchCrossing=crossings.find(c=>c.id===315726910)!
+export const churchWalker={z:0,halfWidth:approachWidth/2,startX:4.3,endX:-4.3,triggerDistance:18,yieldDistance:30}
+export const crossingHeading=Math.atan2(churchCrossing.axis[1],churchCrossing.axis[0])
+
+export function churchWalkerPoint(offset:number) {
+  const {point:[x,z],axis:[dx,dz]}=churchCrossing
+  return {x:x+offset*dx,z:z+offset*dz}
+}
+
+export const kallioYieldText={
+  fi:{title:'Väistä jalankulkijaa Kalliossa',brief:'Aja Itäistä Papinkatua. Anna oikealta tulevalle jalankulkijalle esteetön kulku ja pysäytä auto suojatien jälkeen vihreään ruutuun.',cue:'Anna jalankulkijalle esteetön kulku suojatiellä.',contact:'Osuma jalankulkijaan',strength:'Annoit jalankulkijan ylittää tien esteettä.'},
+  sv:{title:'Väj för en fotgängare i Berghäll',brief:'Kör längs Östra Prästgatan. Ge fotgängaren från höger fri passage och stanna i den gröna rutan efter övergångsstället.',cue:'Ge fotgängaren fri passage på övergångsstället.',contact:'Kollision med en fotgängare',strength:'Du lät fotgängaren gå över gatan obehindrat.'},
+  en:{title:'Give way to a pedestrian in Kallio',brief:'Follow Itäinen Papinkatu. Give the pedestrian approaching from the right room to cross, then stop in the green bay beyond the crossing.',cue:'Give the pedestrian room to cross.',contact:'Contact with a pedestrian',strength:'You let the pedestrian cross unhindered.'},
+}
+export function kallioYieldLesson(language:LessonLanguage='fi') {
+  const t=kallioYieldText[language]
+  return {...kallioLesson(language),id:kallioYieldId,title:t.title,brief:t.brief,scene:t.title}
+}
 
 // Modelled paint dimensions on the seven-metre carriageway. The path supplies
 // the direction across the street, perpendicular to the long side of each bar.
