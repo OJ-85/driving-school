@@ -9,6 +9,8 @@ const smoke = [
   'tests/browser-flow.js',
   'tests/browser-assessment.js',
   'tests/browser-data-controls.js',
+  'tests/browser-theory-loading.js',
+  'tests/browser-resource-loading.js',
   'tests/browser-crossings.js',
   'tests/browser-demister.js',
 ]

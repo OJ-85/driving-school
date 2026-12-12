@@ -462,14 +462,17 @@ try {
 
 const clips = createHazardClips(() => { dirty = true },() => show(mode),() => controls.label('spotHazard'),sound,path.preferredLanguage)
 lessonLanguage.addEventListener('change',clips.setLanguage)
-const theory = lazyTheoryPractice(() => { dirty = true },() => show(mode),() => !!render,exerciseTitle,({id,assists,entryKmh,inspectionSeed}) => {
-  if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
-  if (assists) {
-    assistAbs.checked = assists.abs
-    assistEsc.checked = assists.esc
-  }
-  path.openStandalone(id,undefined,inspectionSeed)
-},sound,path.preferredLanguage)
+const theory = lazyTheoryPractice(path.preferredLanguage, async () => {
+  const { createTheoryPractice } = await import('./view/theory-practice')
+  return createTheoryPractice(() => { dirty = true },() => show(mode),() => !!render,exerciseTitle,({id,assists,entryKmh,inspectionSeed}) => {
+    if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
+    if (assists) {
+      assistAbs.checked = assists.abs
+      assistEsc.checked = assists.esc
+    }
+    path.openStandalone(id,undefined,inspectionSeed)
+  },sound,path.preferredLanguage)
+})
 lessonLanguage.addEventListener('change',theory.setLanguage)
 
 async function preparePhysics() {

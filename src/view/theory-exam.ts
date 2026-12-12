@@ -185,7 +185,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
   }
   setLanguage()
   if (exam && !exam.ended) timer = window.setInterval(checkTime,250)
-  open.addEventListener('click',()=>{
+  function openExam() {
     panel.hidden = false
     el('drive-panel').hidden = true
     document.body.classList.add('clips-open','theory-text')
@@ -198,7 +198,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     heading.focus()
     if (exam?.ended) showResult(exam)
     else if (exam) enterAttempt()
-  })
+  }
   button('te-start').addEventListener('click',start)
   button('te-again').addEventListener('click',start)
   options.addEventListener('change',event=>{
@@ -242,6 +242,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
   })
   document.addEventListener('visibilitychange',()=>{ if (!document.hidden) checkTime() })
   return {
+    openExam,
     setLanguage,
     exportAttempt: () => exam && theoryExamRecord(exam),
     restoreAttempt(attempt = exam) {

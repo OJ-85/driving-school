@@ -123,15 +123,17 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
     try {
       const file = JSON.parse(await chosen.text())
       if (file?.format !== 'ajovuoro' || file.version !== 1) throw new Error('Tuntematon tiedostomuoto.')
-      // The theory exam module carries the question bank, so it loads only for a restore.
-      const { readTheoryExam, theoryExamRecord } = await import('../learning/theory-exam')
-      const attempt = readTheoryExam(JSON.stringify(file.theoryExam) ?? null)
-      if (file.theoryExam !== undefined && !attempt) throw new Error('Virheellinen teoriakoe.')
-      const existing = await exportExam()
-      if (attempt && existing && JSON.stringify(existing) !== JSON.stringify(theoryExamRecord(attempt))
-        && !window.confirm(localSettingsText[language()].replaceExam)) {
-        show('importCancelled')
-        return
+      let attempt: TheoryExam | undefined
+      if (file.theoryExam !== undefined) {
+        const { readTheoryExam, theoryExamRecord } = await import('../learning/theory-exam')
+        attempt = readTheoryExam(JSON.stringify(file.theoryExam))
+        if (!attempt) throw new Error('Virheellinen teoriakoe.')
+        const existing = await exportExam()
+        if (existing && JSON.stringify(existing) !== JSON.stringify(theoryExamRecord(attempt))
+          && !window.confirm(localSettingsText[language()].replaceExam)) {
+          show('importCancelled')
+          return
+        }
       }
       await importProgress(file.progress)
       progressRestored = true
