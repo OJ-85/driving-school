@@ -1,6 +1,7 @@
 import network from '../../data/osm/kallio-drive-network-v1.json'
 import bans from '../../data/osm/kallio-turns-v1.osm.json'
 import crossings from '../../data/osm/kallio-crossings-v1.json'
+import signs from '../../data/osm/kallio-crossing-signs-v1.json'
 import { buildStreetGraph, findStreetRoute, routeSteps, placeName, type Leg } from './kallio-routing'
 import type { LessonLanguage } from './lesson-translations'
 import type { Pose } from '../sim/vehicle'
@@ -85,11 +86,21 @@ function makeRoute(legs:Leg[],legacy:boolean) {
     const s=segments[i],at=s.at+s.length
     // Leave room to see the pedestrian after spawning and to finish the encounter before the arrival.
     if (at<=20 || at>=arrival.bayStart-12) return []
-    const c=crossings.find(c=>String(c.id)===leg.to && c.marked && !c.construction && c.roads.includes(leg.road.id))
+    const c=crossings.find(c=>String(c.id)===leg.to && !c.construction && c.roads.includes(leg.road.id))
     if (!c) return []
+    // At crossings without mapped paint, the driver must see the front of a mapped
+    // sign and drive across its walking line. A turn away at a shared node can miss it.
+    const next=segments[i+1]
+    const sign=!c.marked && next ? signs.find(p=>{
+      if (p.crossing!==c.id || p.yaw===null) return false
+      const nx=Math.sin(p.yaw),nz=Math.cos(p.yaw)
+      return -(nx*s.dx+nz*s.dz)>=Math.SQRT1_2 && -(nx*next.dx+nz*next.dz)>=Math.SQRT1_2
+    }) : undefined
+    if (!c.marked && !sign) return []
     const right=c.axis[1]*s.dx-c.axis[0]*s.dz>=0 ? 1 : -1
     const axis=c.axis.map(v=>v*right)
-    return [{id:c.id,point:c.point,axis,heading:Math.atan2(axis[1],axis[0]),at,street:leg.road.name,sv:leg.road.sv}]
+    return [{id:c.id,point:c.point,axis,heading:Math.atan2(axis[1],axis[0]),at,street:leg.road.name,sv:leg.road.sv,
+      ...(sign && {signId:sign.id})}]
   })
   return {segments,steps,length,...arrival,arrivalAt:(arrival.bayStart+arrival.bayEnd)/2,walkingSites}
 }

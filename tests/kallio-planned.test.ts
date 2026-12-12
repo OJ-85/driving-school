@@ -14,6 +14,7 @@ import { packReplay } from '../src/learning/history'
 import { playRecording } from '../src/sim/headless'
 import { navigationSpeech } from '../src/view/driving-speech'
 import crossings from '../data/osm/kallio-crossings-v1.json'
+import signs from '../data/osm/kallio-crossing-signs-v1.json'
 import network from '../data/osm/kallio-drive-network-v1.json'
 import bans from '../data/osm/kallio-turns-v1.osm.json'
 import { buildStreetGraph, findStreetRoute } from '../src/content/kallio-routing'
@@ -47,9 +48,10 @@ it('places pedestrians on the approaching driver’s right and keeps version 45 
   expect((await playRecording(packReplay(record))).state).toEqual(saved.state)
 })
 
-it('finishes every route with pedestrian traffic and restores all four actors on the busiest route',async()=>{
+it('finishes every route with pedestrian traffic and restores all six actors on the busiest routes',async()=>{
   const graph=buildStreetGraph(network,bans)
-  let drives=0,count=0
+  let drives=0,count=0,signed=0
+  const signedSites=new Set<number>()
   for (const a of graph.places) for (const b of graph.places) {
     const ends={from:a.id,to:b.id}
     if (!findStreetRoute(graph,a.id,b.id)?.length || !plannedRoute(ends).walkingSites.length) continue
@@ -59,7 +61,20 @@ it('finishes every route with pedestrian traffic and restores all four actors on
     expect(actors.every(p=>p.walker.started)).toBe(true)
     drives++
     count+=actors.length
-    if (actors.length!==4) continue
+    for (const {site} of actors) {
+      if (site.signId===undefined) continue
+      const sign=signs.find(p=>p.id===site.signId)!
+      const crossing=crossings.find(c=>c.id===site.id)!
+      expect(crossing).toMatchObject({marked:false,construction:false})
+      expect(sign.crossing).toBe(crossing.id)
+      const route=plannedRoute(ends)
+      const approach=routePoint(route,site.at-0.01)
+      const towardDriver=Math.cos(approach.heading+sign.yaw!)
+      expect(towardDriver).toBeGreaterThanOrEqual(Math.SQRT1_2)
+      signedSites.add(site.id)
+      signed++
+    }
+    if (actors.length!==6) continue
     expect(assess(state,'en').scores).toContainEqual(expect.objectContaining({grade:5,strength:kallioYieldText.en.strength}))
     const record={...newRecording(85,plannedKallioId),kallioRoute:ends,inputs:frames.flatMap(frame=>Array(6).fill(frame)).slice(0,state.tick)}
     const saved=packReplay(record),mid=(await playRecording(saved,yieldTick)).state
@@ -67,8 +82,8 @@ it('finishes every route with pedestrian traffic and restores all four actors on
     expect(debugTraffic(mid).filter(actor=>actor.action==='Ylittää suojatietä')).toHaveLength(1)
     expect((await playRecording(saved)).state).toEqual(state)
   }
-  expect({drives,count}).toEqual({drives:82,count:119})
-})
+  expect({drives,count,signed,locations:signedSites.size}).toEqual({drives:91,count:227,signed:108,locations:5})
+},45_000)
 
 it('records a measured near miss and restores obstruction and contact on the actual street',async()=>{
   const ends={from:'1525997449',to:'1525997444'}
@@ -84,13 +99,38 @@ it('records a measured near miss and restores obstruction and contact on the act
   expect((await playRecording(saved)).state).toEqual(state)
 })
 
-it('retains a fault at the second crossing when the learner yields elsewhere on the same drive',async()=>{
-  const {state}=await controllerDrive({from:'edge-75731410-1-1',to:'edge-36732482-2-0'},{ignoreCrossings:[315726910],speed:4.75})
+it('restores a version 46 fault at the second crossing when the learner yielded elsewhere',async()=>{
+  const ends={from:'edge-75731410-1-1',to:'edge-36732482-2-0'}
+  const {state,frames}=await controllerDrive(ends,{version:46,ignoreCrossings:[315726910],speed:4.75})
   expect(state).toMatchObject({outcome:'finished',events:[{tick:2839,rule:'nearMiss',crossingId:315726910}]})
   expect(state.pedestrians?.filter(p=>p.walker.yielded).map(p=>p.site.id)).toEqual([316250676,426945072])
   const report=assess(state,'en')
   expect(report.events[0].title).toContain('Itäinen Papinkatu')
   expect(report.scores.every(row=>!row.strength)).toBe(true)
+  const saved=packReplay({...newRecording(85,plannedKallioId),version:46,kallioRoute:ends,inputs:frames.flatMap(f=>Array(6).fill(f)).slice(0,state.tick)})
+  expect((await playRecording(saved)).state).toEqual(state)
+})
+
+it('uses the facing sign on each approach and restores impact and localized feedback at a sign-only crossing',async()=>{
+  const ends={from:'1525997449',to:'edge-37933106-1-0'}
+  const reversed={from:ends.to,to:ends.from}
+  const actor=startKallio(ends).pedestrians![0]
+  expect(actor.site).toMatchObject({id:316258302,signId:3100964801,street:'Agricolankatu'})
+  expect(startKallio(reversed).pedestrians![0].site).toMatchObject({id:316258302,signId:2059744034})
+  const oneSign={from:'1525997447',to:'edge-36732482-2-0'}
+  expect(plannedRoute(oneSign).walkingSites.map(s=>s.id)).toContain(426945083)
+  expect(plannedRoute({from:oneSign.to,to:oneSign.from}).walkingSites.map(s=>s.id)).not.toContain(426945083)
+  expect(startRecording({...newRecording(85,plannedKallioId),version:46,kallioRoute:ends})).not.toHaveProperty('pedestrians')
+  const {state,frames}=await controllerDrive(ends,{speed:7.8,ignoreCrossings:[actor.site.id]})
+  expect(state).toMatchObject({outcome:'collision',tick:642,events:[{tick:642,rule:'contact',crossingId:316258302}]})
+  const saved=packReplay({...newRecording(85,plannedKallioId),kallioRoute:ends,inputs:frames.flatMap(f=>Array(6).fill(f)).slice(0,state.tick)})
+  expect((await playRecording(saved,641)).state.outcome).toBe('driving')
+  expect((await playRecording(saved)).state).toEqual(state)
+  for (const lang of ['fi','sv','en'] as const) {
+    const event=assess(state,lang).events[0]
+    expect(event.tip).toContain('E1')
+    expect(event.title).toContain(lang==='sv' ? 'Agricolagatan' : 'Agricolankatu')
+  }
 })
 it('drives the three-street default route using steering and pedals and replays its turn and arrival',async()=>{
   const record=newRecording(85,plannedKallioId),route=plannedRoute(record.kallioRoute!)
@@ -150,7 +190,7 @@ it('plays an original version 2 gamepad drive to its original bay and uses the r
   const ends={from:'1525997449',to:'1525997444'}
   const record={...newRecording(85,plannedKallioId),version:2 as const,kallioRoute:ends}
   const old=plannedRoute(ends,true),current=plannedRoute(ends)
-  expect(newRecording(85,plannedKallioId).version).toBe(46)
+  expect(newRecording(85,plannedKallioId).version).toBe(47)
   expect(old.bayStart-current.bayStart).toBeGreaterThan(12)
   let s=startKallio(ends,true)
   while (s.outcome==='driving' && s.tick<4000) {

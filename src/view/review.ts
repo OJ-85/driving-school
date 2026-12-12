@@ -165,7 +165,10 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     const crossing=final.walker || final.pedestrians?.some(p=>p.walker.started)
     el('feedback-tip').textContent = crossing ? kallioYieldText[language].cue : t.review
     source.hidden = !crossing
-    if (crossing) trafficActSource('Tieliikennelaki 729/2018, 27 §',language)
+    if (crossing) {
+      const signed=final.pedestrians?.some(p=>p.site.signId!==undefined && p.walker.started)
+      trafficActSource('Tieliikennelaki 729/2018, 27 §',language,signed ? 'Tieliikennelaki 729/2018, 2 §' : undefined)
+    }
     return
   }
   if (final.world === 'free-drive') {

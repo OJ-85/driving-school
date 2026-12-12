@@ -33,10 +33,12 @@ export function kallioNavigationPhase(state:KallioState) {
   return 'church-bay'
 }
 
-export function startKallio(route?:KallioEndpoints,legacyBay=false,pedestrianSeed:number|null=85):KallioState {
+export function startKallio(route?:KallioEndpoints,legacyBay=false,pedestrianSeed:number|null=85,includeSigned=true):KallioState {
   const plan=route && plannedRoute(route,legacyBay)
   const pose=plan ? routePoint(plan,3,plannedRoadWidth/4) : approachPoint(8,approachWidth/4)
-  const pedestrians=plan && !legacyBay && pedestrianSeed!==null ? plan.walkingSites.map(site=>({site,walker:startFreeWalker(pedestrianSeed+site.id,kallioWalker.startX)})) : []
+  const pedestrians=plan && !legacyBay && pedestrianSeed!==null ? plan.walkingSites
+    .filter(site=>includeSigned || site.signId===undefined)
+    .map(site=>({site,walker:startFreeWalker(pedestrianSeed+site.id,kallioWalker.startX)})) : []
   return {...pose,world:'kallio',scenarioId:route ? plannedKallioId : kallioId,...(route && {route}),...(legacyBay && {legacyBay:true}),
     ...(pedestrians.length>0 && {pedestrians}),tick:0,along:route ? 3 : 8,fastTicks:0,
     gear:'D',speed:0,steering:0,pedal:0,brake:0,gaze:'forward',signal:'off',cancellationArmed:false,
