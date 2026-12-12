@@ -1,10 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { prepareCollisions } from '../src/sim/collisions'
+import { pedestrianRadius, prepareCollisions } from '../src/sim/collisions'
 import { axlesOnPatch, seasonalDeceleration, seasonalPatches } from '../src/content/seasonal-crossing'
-import { crossings, crossingEdge, startCrossing, stepCrossing, vanFront, type Crossing, type CrossingState } from '../src/sim/crossing'
+import { crossingRoad } from '../src/content/road-scenarios'
+import { crossings, crossingEdge, startCrossing, stepCrossing, vanFront, vanScreensWalker, walkerOnFarPavement, type Crossing, type CrossingState } from '../src/sim/crossing'
 import { neutral, type Input } from '../src/sim/vehicle'
 import { authoredRecording, newRecording, reconstruct, startRecording } from '../src/sim/replay'
 import { crossingDraft, readAuthoredScenario } from '../src/content/authored-scenario'
+import { crossingCue } from '../src/view/exercises'
 import { playRecording } from '../src/sim/headless'
 import { packReplay } from '../src/learning/history'
 
@@ -159,6 +161,22 @@ describe('Koivukadun suojatie', () => {
     expect(s.stoppedBeside).toBe(true)
     expect(s.outcome).toBe('finished')
     expect(s.events).toEqual([])
+  })
+  it('uses the van body and cockpit eye to distinguish a screened pedestrian from a clear sight line', () => {
+    const s = startCrossing('screened', 85)
+    const cargo = crossingRoad.screened.van.cargo
+    const toRight = {...s, walkerX:cargo.x + cargo.width, z:cargo.z + cargo.length}
+    expect(vanScreensWalker(toRight)).toBe(true)
+    const stopped = stepCrossing({...toRight, speed:0}, brake)
+    expect(stopped.stoppedBeside).toBe(true)
+    expect(crossingCue(stopped,'en')).toContain('The van blocks part of your view')
+    expect(crossingCue({...stopped,walkerX:s.x},'en')).toContain('The pedestrian is crossing')
+    expect(vanScreensWalker({...toRight, walkerX:s.x})).toBe(false)
+    expect(vanScreensWalker({...toRight, z:vanFront})).toBe(false)
+    expect(vanScreensWalker({...toRight, crossing:'walking'})).toBe(false)
+    const atKerb = {...s, walkerX:crossingRoad.farKerbX - pedestrianRadius}
+    expect(walkerOnFarPavement(atKerb)).toBe(true)
+    expect(walkerOnFarPavement({...atKerb,walkerX:atKerb.walkerX + 0.01})).toBe(false)
   })
   it('rejects a distant stop and a rolling pass, and checks yielding again after a valid stop', () => {
     const s = startCrossing('screened', 85)

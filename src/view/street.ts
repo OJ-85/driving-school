@@ -45,7 +45,7 @@ import { createLowSun, lowSunDirection } from './low-sun'
 import { createMistedWindows } from './condensation'
 import { createRain } from './rain'
 import { createStreetLighting, streetLamps } from './street-lighting'
-import { axlePositions, bodyPoint, indicatorBeat, halfWheelTrack } from '../sim/vehicle'
+import { axlePositions, bodyPoint, driverEye, indicatorBeat, halfWheelTrack } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
 import { createMirrors } from './mirrors'
 import { roadLabel } from './road-label'
@@ -1011,7 +1011,7 @@ function priorityRoadGround() {
   return group
 }
 
-function crossingFurniture(paint: typeof examCrosswalk, parkedVan?: RoadStrip, covered = false) {
+function crossingFurniture(paint: typeof examCrosswalk, parkedVan?: typeof crossingRoad.screened.van, covered = false) {
   const group = new T.Group()
   if (!covered) for (const stripe of paint.stripes) {
     box(group, 0xf6f3e5, stripe.x, 0.043, stripe.z, stripe.width, 0.024, stripe.length)
@@ -1025,7 +1025,8 @@ function crossingFurniture(paint: typeof examCrosswalk, parkedVan?: RoadStrip, c
   if (parkedVan) {
     const van = car(0x407b9c)
     van.scale.set(parkedVan.width / 1.8, 1, parkedVan.length / 4.4)
-    box(van, 0x407b9c, 0, 1.45, 0.55, 1.79, 1.55, 3.15)
+    const cargo = parkedVan.cargo
+    box(group, 0x407b9c, cargo.x, 1.45, cargo.z, cargo.width, 1.55, cargo.length)
     for (const side of [-1, 1]) box(van, 0xdb5142, side * 0.76, 0.98, 2.14, 0.18, 0.45, 0.1)
     van.position.set(parkedVan.x, 0, parkedVan.z)
     group.add(van)
@@ -1523,7 +1524,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (time === 'low-sun' && lowSun) {
       sun.target.position.set(state.x,0,state.z)
       sun.position.copy(sun.target.position).addScaledVector(lowSunDirection,80)
-      const eye = bodyPoint(state,-0.34,-0.45)
+      const eye = driverEye(state)
       lowSun.positionAt(eye.x,eye.z)
     } else if (state.world === 'motorway' || state.world === 'exam-road' || state.world === 'rural-tour' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'free-drive' || state.world === 'signposted') {
       sun.target.position.set(state.x, 0, state.z)
@@ -1977,7 +1978,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     camera.up.set(0, 1, 0)
     if (view === 'driver') {
       camera.fov = comfort.fov
-      const eye = bodyPoint(state, -0.34, -0.45)
+      const eye = driverEye(state)
       const seat = state.world === 'course' ? state.cabin.seat : null
       const eyeHeight = seat === 'seat-low' ? 1.23 : seat === 'seat-high' ? 1.53 : 1.38
       camera.position.set(eye.x, eyeHeight + tableHeight - grade * eye.z, eye.z)
