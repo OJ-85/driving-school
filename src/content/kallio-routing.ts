@@ -2,7 +2,7 @@ import { shortestPath } from './shortest-path'
 import { clipSegment } from './clip-segment'
 import type { LessonLanguage } from './lesson-translations'
 
-interface Road { id:number; nodes:number[]; name:string|null; sv:string|null; direction:number }
+interface Road { id:number; nodes:number[]; name:string|null; sv:string|null; direction:number; limit?:string|null }
 interface StreetMap { width:number; height:number; nodes:Record<string,number[]>; roads:Road[] }
 interface TurnBan { from:number; via:number; to:number }
 type Point = [number,number]

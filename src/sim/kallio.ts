@@ -1,5 +1,5 @@
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, kallioId, stopZone, streetPosition } from '../content/kallio-approach'
-import { inPlannedJunction, onCarriageway, opposingLane, plannedKallioId, plannedRoadWidth, recordedKallioRoute, routePoint, routePosition, type KallioEndpoints, type PlannedRoute, type RouteCrossing } from '../content/kallio-route-drive'
+import { inPlannedJunction, mappedSpeedLimit, onCarriageway, opposingLane, plannedKallioId, plannedRoadWidth, recordedKallioRoute, routePoint, routePosition, type KallioEndpoints, type PlannedRoute, type RouteCrossing } from '../content/kallio-route-drive'
 import { churchCrossing, kallioWalker, crossingHeading, kallioYieldId } from '../content/kallio-crossings'
 import { pavementContact, pedestrianRadius, type ClosePass } from './collisions'
 import { advanceFreeWalker, startFreeWalker, type FreeWalker } from './free-crossing'
@@ -9,6 +9,11 @@ import { gazeTarget } from './observation'
 import { advanceKallioCyclist, kallioCycleContact, kallioRiderPose, startKallioCyclist, type KallioCyclist } from './kallio-cyclist'
 import { trackClosePass } from './close-pass'
 import { bodyPoint, HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
+
+type StreetEvent={tick:number,street:string|null,sv:string|null} & (
+  {rule:'lane',over:number} | {rule:'speed',speedKmh:number,limit:number})
+type KallioEvent={tick:number,rule:'kerb'|'miss'|'speed'|'yield'|'contact'|'nearMiss'|'cycleContact'|'cycleNearMiss'}
+  | StreetEvent | KallioSignalEvent | KallioObservationEvent
 
 export interface KallioState extends DriveFrame, Vehicle, Indicators {
   world:'kallio'
@@ -21,10 +26,11 @@ export interface KallioState extends DriveFrame, Vehicle, Indicators {
   pedestrians?:readonly {site:RouteCrossing; walker:FreeWalker; approachTick?:number}[]
   along:number
   fastTicks:number
+  speedLimit?:number
   opposingTicks?:number
   turnSignals?:KallioSignals
   turnObservation?:KallioObservation
-  events:readonly (({tick:number,rule:'kerb'|'miss'|'speed'|'yield'|'contact'|'nearMiss'|'cycleContact'|'cycleNearMiss'}|{tick:number,rule:'lane',street:string|null,sv:string|null,over:number}|KallioSignalEvent|KallioObservationEvent)&{closePass?:ClosePass,crossingId?:number})[]
+  events:readonly (KallioEvent & {closePass?:ClosePass,crossingId?:number})[]
 }
 const contact = pavementContact(approachKerbs)
 function fitsInBay(car:Vehicle,roadHeading:number) {
@@ -42,7 +48,7 @@ export function kallioNavigationPhase(state:KallioState) {
   return 'church-bay'
 }
 
-export function startKallio(route?:KallioEndpoints,seed=85,version:2|45|46|47|48|49|50|51|52=52):KallioState {
+export function startKallio(route?:KallioEndpoints,seed=85,version:2|45|46|47|48|49|50|51|52|53=53):KallioState {
   const legacyBay=version===2
   const layout={...(legacyBay && {legacyBay:true as const}),...(route && version>=51 && {reserveTransitSpace:true as const})}
   const plan=route && recordedKallioRoute({route,...layout})
@@ -51,6 +57,7 @@ export function startKallio(route?:KallioEndpoints,seed=85,version:2|45|46|47|48
     .filter(site=>version>=47 || site.signId===undefined)
     .map(site=>({site,walker:startFreeWalker(seed+site.id,kallioWalker.startX)})) : []
   return {...pose,world:'kallio',scenarioId:route ? plannedKallioId : kallioId,...(route && {route}),...layout,
+    ...(plan && version>=53 && {speedLimit:mappedSpeedLimit(routePosition(plan,pose).segment.road)}),
     ...(plan && version>=52 && {opposingTicks:0}),...(plan?.cyclingSite && version>=50 && {cyclist:startKallioCyclist(seed)}),
     ...(pedestrians.length>0 && {pedestrians}),...(plan && version>=48 && {turnSignals:{since:0,correct:0}}),
     ...(plan && version>=49 && {turnObservation:{correct:0,checks:[]}}),tick:0,along:route ? 3 : 8,fastTicks:0,
@@ -107,14 +114,20 @@ export function plannedNavigation(state:KallioState) {
 
 function stepPlanned(prev:KallioState,car:Vehicle,input:Input):KallioState {
   const route=recordedKallioRoute(prev),pos=routePosition(route,car),tick=prev.tick+1
-  const fastTicks=Math.abs(car.speed)*3.6>30 ? prev.fastTicks+1 : 0
+  const road=pos.segment.road,speedKmh=Math.abs(car.speed)*3.6
+  const speedLimit=prev.speedLimit===undefined ? undefined : mappedSpeedLimit(road)
+  const priorTicks=speedLimit===prev.speedLimit ? prev.fastTicks : 0
+  const fastTicks=speedKmh>(speedLimit ?? 30) ? priorTicks+1 : 0
   let events=prev.events,outcome:KallioState['outcome']='driving'
   const turn=prev.turnSignals && kallioTurnSignal(car,prev,prev.turnSignals,input.signal,tick)
   if (turn?.event) events=[...events,turn.event]
   const gaze=gazeTarget(input)
   const observation=turn && prev.turnObservation && observeKallioTurn(prev.turnObservation,turn,car,gaze,tick)
   if (observation?.faults.length) events=[...events,...observation.faults].sort((a,b)=>a.tick-b.tick)
-  if (fastTicks===HZ && !events.some(e=>e.rule==='speed')) events=[...events,{tick,rule:'speed'}]
+  if (fastTicks===HZ) {
+    if (speedLimit!==undefined) events=[...events,{tick,rule:'speed',street:road.name,sv:road.sv,speedKmh,limit:speedLimit}]
+    else if (!events.some(e=>e.rule==='speed')) events=[...events,{tick,rule:'speed'}]
+  }
   let impact=false
   const pedestrians=prev.pedestrians?.map(actor=>{
     const {site}=actor
@@ -167,7 +180,7 @@ function stepPlanned(prev:KallioState,car:Vehicle,input:Input):KallioState {
   }
   return {...prev,...car,...(opposingTicks!==undefined && {opposingTicks}),...(cyclist && {cyclist}),...(turn?.lights ?? indicators(prev,input.signal,car.steering)),...(turn && {turnSignals:turn.tracker}),
     ...(observation && {turnObservation:observation.state}),gaze,along:pos.at,
-    fastTicks,tick,events,outcome,eventTick:impact ? tick : events[0]?.tick ?? null,...(pedestrians && {pedestrians})}
+    ...(speedLimit!==undefined && {speedLimit}),fastTicks,tick,events,outcome,eventTick:impact ? tick : events[0]?.tick ?? null,...(pedestrians && {pedestrians})}
 }
 export function stepKallio(prev:KallioState,input:Input):KallioState {
   const car = moveVehicle(prev,input)

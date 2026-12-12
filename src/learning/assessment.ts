@@ -20,7 +20,7 @@ import { detour, signposted } from '../sim/signposted'
 import { cycleCrossingId, unsignedCycleId, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { kallioText } from '../content/kallio-approach'
 import { kallioYieldText, signedCrossingText } from '../content/kallio-crossings'
-import { lanePositionTip, lateTurnChecks, recordedKallioRoute, plannedText, turnCheckTiming, turnSignalTiming } from '../content/kallio-route-drive'
+import { lanePositionTip, lateTurnChecks, recordedKallioRoute, plannedText, speedReading, turnCheckTiming, turnSignalTiming } from '../content/kallio-route-drive'
 import type { TurnCheck } from '../sim/observation'
 import { HZ } from '../sim/vehicle'
 import type { SignalFault } from '../sim/turn-signal'
@@ -136,10 +136,12 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'kallio': {
       const t=(s.route ? plannedText : kallioText)[language]
       return s.events.map(e=>{
-        if (e.rule==='lane') {
-          const rule=ruralRule('signposted','lane',signposted.rules.lane,language)
+        if (e.rule==='lane' || (e.rule==='speed' && 'speedKmh' in e)) {
+          const rule=ruralRule('signposted',e.rule,signposted.rules[e.rule],language)
           const street=(language==='sv' && e.sv) || e.street || t.street
-          return {...rated(e.tick,{...rule,tip:lanePositionTip(e.over,language),lawCheckedOn:'2026-12-12'},' · '+street),practiceId:s.scenarioId}
+          const tip=e.rule==='lane' ? lanePositionTip(e.over,language) : speedReading(e.speedKmh,e.limit,language)+' '+rule.tip
+          const section=e.rule==='lane' ? rule.section : '8 § ja liite 3.3, C32 ja C34'
+          return {...rated(e.tick,{...rule,tip,section,lawCheckedOn:'2026-12-12'},' · '+street),practiceId:s.scenarioId}
         }
         if (e.rule==='turnObservation') {
           const suffix=' · '+((language==='sv' && e.sv) || e.street)

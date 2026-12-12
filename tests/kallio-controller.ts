@@ -1,13 +1,14 @@
 import { plannedRoute, routePoint, type KallioEndpoints } from '../src/content/kallio-route-drive'
 import { prepareCollisions } from '../src/sim/collisions'
+import { stickSteer } from '../src/controls/steering'
 import { startKallio, stepKallio } from '../src/sim/kallio'
 import { neutral, type Input } from '../src/sim/vehicle'
 
 // Drive through the normal steering, pedal and indicator inputs.
-export async function controllerDrive(ends:KallioEndpoints,options:{ignoreCrossings?:number[];releaseCyclistAt?:number;seed?:number;version?:45|46|47|48|49|50|51|52;speed?:number;laneOffsetAt?:(along:number)=>number;
-  signalAt?:(tick:number)=>Input['signal'];observeAt?:(tick:number)=>Pick<Input,'check'|'head'>}={}) {
+export async function controllerDrive(ends:KallioEndpoints,options:{ignoreCrossings?:number[];releaseCyclistAt?:number;seed?:number;version?:45|46|47|48|49|50|51|52|53;speed?:number;laneOffsetAt?:(along:number)=>number;
+  gamepad?:boolean;signalAt?:(tick:number)=>Input['signal'];observeAt?:(tick:number)=>Pick<Input,'check'|'head'>}={}) {
   await prepareCollisions()
-  const route=plannedRoute(ends,false,(options.version ?? 52)>=51),frames=[]
+  const route=plannedRoute(ends,false,(options.version ?? 53)>=51),frames=[]
   const sharpTurns=route.steps.filter(s=>s.maneuver==='left' || s.maneuver==='right').filter(s=>
     Math.cos(routePoint(route,s.at+0.01).heading-routePoint(route,s.at-0.01).heading)<-0.5)
   let state=startKallio(ends,options.seed ?? 85,options.version)
@@ -49,7 +50,10 @@ export async function controllerDrive(ends:KallioEndpoints,options:{ignoreCrossi
     const input={...neutral,analog:true as const,steer,gas,brake,...(signal && {signal}),...observation}
     if (!yieldTick && walker?.walker.started && state.speed===0 && brake) yieldTick=state.tick
     frames.push(input)
-    for (let i=0;i<6 && state.outcome==='driving';i++) state=stepKallio(state,input)
+    for (let i=0;i<6 && state.outcome==='driving';i++) {
+      const applied=options.gamepad ? {...input,steer:stickSteer(input.steer,state.speed)} : input
+      state=stepKallio(state,applied)
+    }
   }
   return {state,frames,yieldTick}
 }
