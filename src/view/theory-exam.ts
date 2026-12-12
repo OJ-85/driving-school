@@ -97,11 +97,30 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     }))
     heading.focus()
   }
+  // Warnings at five and one minute, each with a one-press extension (WCAG 2.2.1).
+  const warning = el('te-time-warning'), extend = el('te-extend') as HTMLButtonElement
+  let warned = 0
+  extend.addEventListener('click', () => {
+    if (!exam || exam.ended) return
+    exam.deadline += 5 * 60 * 1000
+    persist()
+    warning.hidden = true
+    warned = 0
+    checkTime()
+  })
   function checkTime() {
-    if (!exam || exam.ended) return false
+    if (!exam || exam.ended) { warning.hidden = true; return false }
     const seconds = Math.ceil((exam.deadline-Date.now())/1000)
-    if (seconds <= 0) { finish(true); return false }
+    if (seconds <= 0) { warning.hidden = true; finish(true); return false }
     clock.textContent = copy().time + ' ' + Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2,'0')
+    const due = seconds <= 60 ? 1 : seconds <= 300 ? 5 : 0
+    if (due && due !== warned) {
+      warned = due
+      warning.lang = language()
+      warning.querySelector('span')!.textContent = copy().warning(due)
+      extend.textContent = copy().extend
+      warning.hidden = false
+    } else if (!due) { warned = 0; warning.hidden = true }
     return true
   }
   function optionLabel(item: TheoryItem,index: number) {
