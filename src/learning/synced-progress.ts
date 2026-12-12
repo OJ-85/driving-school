@@ -1,14 +1,17 @@
 import { openProgress, passedTasks, theoryChanges, theoryReviews } from './progress'
 import { theoryPassKey, type TheoryReview } from './theory-review'
-import { mergeTheoryCard, theoryIds, type TheoryCard } from './theory-sync'
+import type { TheoryCard } from './theory-sync'
 import { lessonCompletionKeys } from './lessons'
 import { clipCompletionKeys } from './hazard-catalog'
 
 const stores = [passedTasks,theoryReviews,theoryChanges]
 
+// The question ids come with the question bank, which loads on first sync rather than at startup.
+const theorySync = () => import('./theory-sync')
+
 // Read all parts in one transaction. Run the callback while the transaction
 // is active so an answer saved during a network request joins the merge.
-function readSnapshot(tx: IDBTransaction, use: (marks: string[], cards: Map<string,TheoryCard>) => void) {
+function readSnapshot(tx: IDBTransaction, theoryIds: ReadonlySet<string>, use: (marks: string[], cards: Map<string,TheoryCard>) => void) {
   const keys = tx.objectStore(passedTasks).getAllKeys()
   const queue: IDBRequest<TheoryReview[]> = tx.objectStore(theoryReviews).getAll()
   const changes = tx.objectStore(theoryChanges)
@@ -30,11 +33,12 @@ function readSnapshot(tx: IDBTransaction, use: (marks: string[], cards: Map<stri
 }
 
 export async function readSyncPayload() {
+  const { theoryIds } = await theorySync()
   const db = await openProgress()
   try {
     return await new Promise<{keys:string[],clips:string[],theory:TheoryCard[]}>((resolve,reject) => {
       const tx = db.transaction(stores)
-      readSnapshot(tx,(marks,cards) => resolve({
+      readSnapshot(tx,theoryIds,(marks,cards) => resolve({
         keys:marks.filter(key => lessonCompletionKeys.has(key)),
         clips:marks.filter(key => clipCompletionKeys.has(key)),
         theory:[...cards.values()],
@@ -45,13 +49,14 @@ export async function readSyncPayload() {
 }
 
 export async function applySyncedProgress(marks: string[], cards: TheoryCard[]) {
+  const { theoryIds, mergeTheoryCard } = await theorySync()
   const db = await openProgress()
   try {
     await new Promise<void>((resolve,reject) => {
       const tx = db.transaction(stores,'readwrite')
       const passed = tx.objectStore(passedTasks)
       for (const key of marks) passed.put(true,key)
-      readSnapshot(tx,(_,local) => {
+      readSnapshot(tx,theoryIds,(_,local) => {
         for (const incoming of cards) {
           const prior = local.get(incoming.id), card = mergeTheoryCard(prior,incoming)
           if (card.passed && !prior?.passed) passed.put(true,theoryPassKey(card.id))

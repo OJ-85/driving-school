@@ -2,7 +2,8 @@ import { theoryBank, type TheoryKind } from '../content/theory'
 import { answers, theoryItem, theoryKinds, type TheoryItem } from './theory'
 import { shuffled } from './shuffle'
 
-export const theoryExamKey = 'ajovuoro.theory-exam.v1'
+import { theoryExamKey } from './theory-exam-key'
+export { theoryExamKey }
 export const examMinutes = 30
 export const sections: Record<TheoryKind,{count:number,minimum:number}> = {
   text:{count:15,minimum:11}, picture:{count:50,minimum:43}, risk:{count:5,minimum:4},

@@ -3,7 +3,6 @@ import { lessonSyncText } from '../content/lesson-sync-text'
 import { lessonCompletionKeys } from '../learning/lessons'
 import { clipCompletionKeys } from '../learning/hazard-catalog'
 import { applySyncedProgress, readSyncPayload } from '../learning/synced-progress'
-import { knownTheoryCards } from '../learning/theory-sync'
 import { examPageSize, examUploads, unpackExam, validExamId, validSharedExam, type SharedExam } from '../learning/exam-sync'
 import { mergeExamHistory, readExamAttempts, savedExamReplayIds } from '../learning/progress'
 import type { ExamAttempt } from '../learning/exam'
@@ -198,7 +197,8 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
         const result = await response.json()
         const lessons = knownMarks(result.keys,lessonCompletionKeys)
         const clips = result.clips === undefined ? [] : knownMarks(result.clips,clipCompletionKeys)
-        const theory = result.theory === undefined ? undefined : knownTheoryCards(result.theory)
+        const theory = result.theory === undefined ? undefined
+          : (await import('../learning/theory-sync')).knownTheoryCards(result.theory)
         if (result.theory !== undefined && !theory) throw Error()
         received = true
         await applySyncedProgress([...lessons,...clips],theory ?? [])
