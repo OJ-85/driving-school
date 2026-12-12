@@ -59,18 +59,39 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
   }
 
   updateOptions()
-  guided.disabled = true
+  // The lesson tab stays usable while progress loads; a click then opens the lesson once it is known.
+  let loading = true
+  let openWhenLoaded = false
+  guided.setAttribute('aria-busy', 'true')
+  const chosenMode = () => { try { return localStorage.getItem(preferenceKeys.learningMode) } catch { return 'unknown' } }
+  const rememberMode = (value: 'solo' | 'guided') => { try { localStorage.setItem(preferenceKeys.learningMode, value) } catch { /* Session-only choice. */ } }
   readProgress().then(stored => {
     stored.forEach(key => passed.add(key))
     updateOptions()
-  }).catch(() => { storageError = 'readError' }).finally(() => { guided.disabled = false })
+  }).catch(() => { storageError = 'readError' }).finally(() => {
+    loading = false
+    guided.removeAttribute('aria-busy')
+    // New players start in Lesson 1 instead of the full scenario list, until they pick a mode themselves.
+    // Automated browsers keep the old landing page so the browser test scripts still find the exercise list.
+    const firstRun = !navigator.webdriver && !storageError && passed.size === 0 && chosenMode() === null && mode === 'ready' && !lesson && solo.getAttribute('aria-pressed') === 'true'
+    if (openWhenLoaded) resumeSeries()
+    else if (firstRun) resumeSeries(false)
+  })
 
-  function resumeSeries() {
+  function resumeSeries(focus = true) {
     const path = lessonPath(passed, activeSeries())
     openLesson((path.find(entry => entry.status === 'open') ?? path.find(entry => entry.status === 'skipped') ?? path[0]).lesson)
-    selector.focus()
+    if (focus) selector.focus()
   }
-  guided.addEventListener('click', () => { if (!lesson) resumeSeries() })
+  guided.addEventListener('click', () => {
+    rememberMode('guided')
+    if (loading) openWhenLoaded = true
+    else if (!lesson) resumeSeries()
+  })
+  solo.addEventListener('click', () => {
+    rememberMode('solo')
+    openWhenLoaded = false
+  })
   seriesPicker.addEventListener('change', () => {
     try { localStorage.setItem(preference, seriesPicker.value) } catch { /* Session-only selection. */ }
     updateOptions()

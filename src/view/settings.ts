@@ -10,7 +10,7 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
   const list = document.getElementById('key-list')!
   const status = document.getElementById('key-status')!
   let language: LessonLanguage = 'fi'
-  let notice: 'changed' | 'reset' | { action: Action, key: string } | undefined
+  let notice: 'changed' | 'reset' | 'pending' | { action: Action, key: string } | undefined
   let sessionOnly = false
   let bindings: Bindings
   try { bindings = readBindings(localStorage.getItem(storageKey)) } catch { bindings = { ...defaultKeys } }
@@ -51,13 +51,35 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
     label.htmlFor = select.id
     select.replaceChildren(...availableKeys.map(code => new Option(code, code)))
     selectors.set(action, select)
-    select.addEventListener('change', () => {
+    // Arrow keys change a closed select one option at a time. Applying each step would swap
+    // keys away from other actions, so keyboard browsing waits for Enter or leaving the list.
+    let browsing = false, pending = false
+    function commit() {
+      browsing = pending = false
+      if (select.value === bindings[action]) return
       const other = lookup.get(select.value)
       const message = other && other !== action
         ? { action: other, key: bindings[action] }
         : 'changed'
       apply(assignKey(bindings, action, select.value), message)
+    }
+    select.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); commit() }
+      else if (event.key === 'Escape' && pending) {
+        event.preventDefault()
+        browsing = pending = false
+        select.value = bindings[action]
+        notice = undefined
+        renderNotice()
+      } else if (!event.altKey && (event.key.startsWith('Arrow') || ['Home', 'End', 'PageUp', 'PageDown'].includes(event.key) || event.key.length === 1)) browsing = true
     })
+    select.addEventListener('change', () => {
+      if (!browsing) return commit()
+      pending = true
+      notice = 'pending'
+      renderNotice()
+    })
+    select.addEventListener('blur', () => { if (pending) commit(); browsing = false })
     row.append(label, select)
     list.append(row)
   }

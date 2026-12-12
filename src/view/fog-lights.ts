@@ -9,9 +9,9 @@ export function createFogLights(scene: T.Scene) {
     const lens = new T.Mesh(new T.BoxGeometry(0.26,0.12,0.06), whiteLens)
     lens.position.set(side*0.68,0.49,-2.22)
     frontLenses.add(lens)
-    const beam = new T.SpotLight(0xfff3cf,185,21,0.70,0.78)
+    const beam = new T.SpotLight(0xfff3cf,80,21,0.70,0.78)
     beam.position.copy(lens.position)
-    beam.target.position.set(side*3,-0.25,-11)
+    beam.target.position.set(side*3,-0.25,-13)
     front.add(beam,beam.target)
   }
   front.add(frontLenses)

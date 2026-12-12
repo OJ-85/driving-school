@@ -1,3 +1,4 @@
+import { scanned } from './scan'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
 import { HZ, junctions, lineZ, neutral, start, step, type Input, type State } from '../src/sim/intersection'
@@ -10,9 +11,9 @@ function drive(key: keyof typeof junctions, control: (s: State) => Input) {
   const recording = newRecording(85, junctions[key].id)
   const frames = [state]
   while (state.outcome === 'driving') {
-    const input = control(state)
+    const input = scanned(state.tick, control(state))
     recording.inputs.push(input)
-    state = step(state, input)
+    state = step(state, input, true, true, true)
     frames.push(state)
   }
   return { state, recording, frames }
@@ -79,5 +80,27 @@ describe('MVP junctions', () => {
     expect(frames[stopIndex - 1].speed).toBeGreaterThan(0)
     expect(frames[stopIndex].speed).toBe(0)
     expect(reconstruct(JSON.parse(JSON.stringify(recording)))).toEqual(frames)
+  })
+})
+
+describe('side-street scan grading', () => {
+  it('grades the scan in every unsignalled junction from replay version 44 and keeps older replays unchanged', () => {
+    for (const key of ['right', 'yield', 'stop', 'priority'] as const) {
+      const record = newRecording(85, junctions[key].id)
+      expect(record.version).toBe(44)
+      record.inputs = Array.from({ length: 200 }, () => ({ ...neutral, gas: true }))
+      const graded = reconstruct(record).at(-1)!
+      const legacy = reconstruct({ ...record, version: 10 }).at(-1)!
+      if (graded.world !== 'street' || legacy.world !== 'street') throw Error('Expected junction')
+      expect(graded.events.map(e => e.rule)).toContain('scan')
+      expect(legacy.events.map(e => e.rule)).not.toContain('scan')
+    }
+  })
+  it('does not ask for a scan at traffic lights', () => {
+    const record = newRecording(85, junctions.signalsRed.id)
+    record.inputs = Array.from({ length: 200 }, () => ({ ...neutral, brake: true }))
+    const final = reconstruct(record).at(-1)!
+    if (final.world !== 'street') throw Error('Expected junction')
+    expect(final.events.map(e => e.rule)).not.toContain('scan')
   })
 })

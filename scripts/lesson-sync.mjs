@@ -9,7 +9,7 @@ import { lessonCompletionKeys } from '../src/learning/lessons.ts'
 
 import { clipCompletionKeys } from '../src/learning/hazard-catalog.ts'
 
-import { mergeTheoryCard, validTheoryCards } from '../src/learning/theory-sync.ts'
+import { knownTheoryCards, mergeTheoryCard, theoryIds } from '../src/learning/theory-sync.ts'
 
 import { examPageSize, validExamId, validSharedExam } from '../src/learning/exam-sync.ts'
 
@@ -103,7 +103,8 @@ export function createLessonSyncServer(filename, {practiceStats = false} = {}) {
       putCard.run(id,card.id,JSON.stringify(merged))
       cards.set(card.id,merged)
     }
-    return [...cards.values()]
+    // Stored cards for questions this build no longer has are not sent back.
+    return [...cards.values()].filter(card => theoryIds.has(card.id))
   }
   function account(request) {
     const code = /^Bearer ([A-Za-z0-9_-]{32})$/.exec(request.headers.authorization ?? '')?.[1]
@@ -131,14 +132,14 @@ export function createLessonSyncServer(filename, {practiceStats = false} = {}) {
         const input = await readJson(request,withTheory ? 256 * 1024 : undefined)
         if (!validMarks(input?.keys, lessonCompletionKeys) ||
             (input.clips !== undefined && !validMarks(input.clips, clipCompletionKeys)) ||
-            (withTheory && !validTheoryCards(input.theory))) throw new RequestError(400)
+            (withTheory && !knownTheoryCards(input.theory))) throw new RequestError(400)
         let marks, theory
         db.exec('BEGIN IMMEDIATE')
         try {
           const id = account(request)
           for (const key of [...input.keys, ...(input.clips ?? [])]) add.run(id,key)
           marks = list.all(id).map(row => row.task)
-          if (withTheory) theory = syncCards(id,input.theory)
+          if (withTheory) theory = syncCards(id,knownTheoryCards(input.theory))
           db.exec('COMMIT')
         } catch (error) {
           db.exec('ROLLBACK')

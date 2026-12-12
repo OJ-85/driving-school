@@ -75,15 +75,15 @@ export const keyActions: Record<LessonLanguage, Record<Action, string>> = {
 
 export const keyMessages = {
   fi: {
-    changed: 'Näppäin vaihdettu.', reset: 'Oletusnäppäimet palautettu.', session: 'Muutokset ovat käytössä tämän sivun sulkemiseen asti.',
+    changed: 'Näppäin vaihdettu.', pending: 'Vahvista valinta Enterillä tai siirtymällä pois valikosta. Esc peruu.', reset: 'Oletusnäppäimet palautettu.', session: 'Muutokset ovat käytössä tämän sivun sulkemiseen asti.',
     swapped: (action: string, key: string) => action + ' käyttää nyt näppäintä ' + key + '.',
   },
   sv: {
-    changed: 'Tangenten har ändrats.', reset: 'Standardtangenterna har återställts.', session: 'Ändringarna gäller tills du stänger sidan.',
+    changed: 'Tangenten har ändrats.', pending: 'Bekräfta valet med Enter eller genom att lämna listan. Esc ångrar.', reset: 'Standardtangenterna har återställts.', session: 'Ändringarna gäller tills du stänger sidan.',
     swapped: (action: string, key: string) => action + ' använder nu tangenten ' + key + '.',
   },
   en: {
-    changed: 'Key changed.', reset: 'Default keys restored.', session: 'These changes apply until you close this page.',
+    changed: 'Key changed.', pending: 'Press Enter or leave the list to confirm. Esc cancels.', reset: 'Default keys restored.', session: 'These changes apply until you close this page.',
     swapped: (action: string, key: string) => action + ' now uses the ' + key + ' key.',
   },
 }

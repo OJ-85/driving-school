@@ -1,3 +1,4 @@
+import { scanned } from './scan'
 import { beforeAll, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
 import { HZ, junctions, neutral, start, step, type State } from '../src/sim/intersection'
@@ -95,9 +96,9 @@ it('seeks to a generated car after earlier cars have left, including packed hist
   let s = startRecording(record) as State
   const frames = [s]
   while (s.outcome === 'driving') {
-    const input = s.tick < 1550 ? wait : go
+    const input = scanned(s.tick, s.tick < 1550 ? wait : go)
     record.inputs.push(input)
-    s = step(s,input)
+    s = step(s,input,true,true,true)
     frames.push(s)
   }
   const event = s.events.find(e => e.rule === 'yield')!
@@ -108,7 +109,7 @@ it('seeks to a generated car after earlier cars have left, including packed hist
   expect(debugTraffic(at).some(c => c.number === event.actor! + 1)).toBe(true)
   expect(eventsFor(s)[0].title).toContain('auto ' + (event.actor!+1))
   const packed = packReplay(record)
-  expect(packed).toMatchObject({version:10,trafficDensity:'busy'})
+  expect(packed).toMatchObject({version:44,trafficDensity:'busy'})
   expect(reconstruct(unpackReplay(JSON.parse(JSON.stringify(packed))))).toEqual(frames)
   expect((await playRecording({replay:packed},event.tick)).state).toEqual(at)
 })

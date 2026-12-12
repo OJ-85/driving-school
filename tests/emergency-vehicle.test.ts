@@ -1,3 +1,4 @@
+import { scanned } from './scan'
 import { beforeAll, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
 import { ambulanceBody, ambulanceCleared } from '../src/sim/emergency-vehicle'
@@ -9,13 +10,14 @@ beforeAll(prepareCollisions)
 
 it.each([
   {wait:320, boost:9999, outcome:'finished', rules:[]},
-  {wait:0, boost:9999, outcome:'finished', rules:['emergencyYield']},
+  // Since replay version 44 scripted junctions also flag close passes.
+  {wait:0, boost:9999, outcome:'finished', rules:['emergencyYield','nearMiss']},
   {wait:0, boost:95, outcome:'collision', rules:['emergencyYield','emergencyContact']},
 ])('replays the ambulance from its seed and controls with wait=$wait and boost=$boost', ({wait,boost,outcome,rules}) => {
   const record = newRecording(85,junctions.emergency.id)
   let state = startRecording(record)
   while (state.outcome === 'driving') {
-    const input = {...neutral,brake:state.tick < wait,gas:state.tick >= wait && (state.tick < boost || state.tick > 280)}
+    const input = scanned(state.tick, {...neutral,brake:state.tick < wait,gas:state.tick >= wait && (state.tick < boost || state.tick > 280)})
     record.inputs.push(input)
     state = advanceSession(state,input,record.version)
   }

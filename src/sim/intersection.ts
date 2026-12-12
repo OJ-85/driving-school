@@ -76,7 +76,8 @@ function clearance(dx: number, dz: number, halfX: number, halfZ: number) {
   return Math.hypot(Math.max(0, Math.abs(dx) - halfX), Math.max(0, Math.abs(dz) - halfZ))
 }
 
-export function step(previous: State, input: Input, useRapier = true, detectClosePass = useRapier): State {
+// From replay version 44 every unsignalled junction grades the side-street scan, not only the ones marked in content.
+export function step(previous: State, input: Input, useRapier = true, detectClosePass = useRapier, scanEveryJunction = false): State {
   if (previous.outcome !== 'driving') return previous
   const tick = previous.tick + 1
   const winter = junctionWinter(previous.junction)
@@ -109,7 +110,8 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
     if (lights?.player === 'red' || lights?.player === 'red-amber') record('redLight')
     if (lights?.player === 'amber' && !amberCommitted) record('amberLight')
   }
-  if (definition.checkBothSides && approaching && frontZ < junctionNetwork.entryZ && !(sawLeft && sawRight)) {
+  const gradeScan = definition.checkBothSides || (scanEveryJunction && control !== 'signals')
+  if (gradeScan && approaching && frontZ < junctionNetwork.entryZ && !(sawLeft && sawRight)) {
     record(winter && !sawLeft ? 'snowbank' : 'scan')
   }
 
