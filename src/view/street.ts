@@ -1807,11 +1807,27 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         }
         // Keep shopfronts and their columns beyond the widest parking apron.
         const shopX = road.outerEdge+7
-        box(ground,0xd8be99,shopX,2.4,0,8,4.8,25)
-        box(ground,0x4c5f60,shopX,4.90,0,8.4,0.25,25.5)
-        for (const z of [-9,-4.5,0,4.5,9]) {
-          box(ground,0x557886,shopX-4.03,1.8,z,0.1,2.7,3.8)
-          box(ground,0xac684d,shopX-4.35,3.4,z,0.8,0.17,4.2)
+        // A row of shop buildings along Kauppakatu: varied heights, awnings and upper-floor windows.
+        const blocks = [
+          {z:-52,length:24,height:7.6,wall:0xc9b8a0,awning:0x4f7a5a},
+          {z:-26,length:25,height:6.2,wall:0xb8836a,awning:0x8a4b3d},
+          {z:0,length:25,height:4.8,wall:0xd8be99,awning:0xac684d},
+          {z:26,length:25,height:9.2,wall:0xa9b3ae,awning:0x3f5d7a},
+          {z:52,length:24,height:6.8,wall:0xd6c7a1,awning:0x7a6a3c},
+        ]
+        for (const {z:blockZ,length,height,wall,awning} of blocks) {
+          box(ground,wall,shopX,height/2,blockZ,8,height,length)
+          box(ground,0x4c5f60,shopX,height+0.1,blockZ,8.4,0.25,length+0.5)
+          for (let z = blockZ-length/2+3; z < blockZ+length/2-1; z += 4.5) {
+            box(ground,0x557886,shopX-4.03,1.8,z,0.1,2.7,3.8)
+            box(ground,awning,shopX-4.35,3.4,z,0.8,0.17,4.2)
+            for (let y = 5.2; y < height-0.6; y += 2.6) box(ground,0x6d8792,shopX-4.03,y,z,0.1,1.3,1.6)
+          }
+        }
+        // Street lamps just in front of the shops, clear of the parking aprons.
+        for (const z of [-58,-38,-18,18,38,58]) {
+          box(ground,0x3d4448,shopX-5,2.2,z,0.12,4.4,0.12)
+          box(ground,0xf0e3b0,shopX-5.3,4.4,z,0.7,0.12,0.3)
         }
         if (road.signedCurb) {
           const {noStoppingZ,noParkingZ,parkingPlaceZ} = road.signedCurb
