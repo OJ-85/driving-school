@@ -9,9 +9,19 @@ export type DrivingGamepad = Pick<Gamepad, 'index' | 'mapping' | 'id' | 'connect
 
 const buttons: ReadonlyArray<readonly [number, Action]> = [
   [0, 'drive'], [1, 'reverse'], [2, 'neutral'], [3, 'park'],
-  [4, 'signalLeft'], [5, 'signalRight'], [8, 'hazardLights'], [9, 'pause'],
+  [5, 'signalRight'], [8, 'hazardLights'], [9, 'pause'],
   [10, 'headlights'], [13, 'spotHazard'],
 ]
+/** Left bumper held: the face buttons, the D-pad and Back reach the rarer switches. A short tap still signals left. */
+const LAYER = 4
+const layered: ReadonlyArray<readonly [number, Action]> = [
+  [0, 'restart'], [1, 'parkingBrake'], [2, 'second'], [3, 'third'],
+  [12, 'wipers'], [14, 'frontFog'], [15, 'demister'], [8, 'rearFog'],
+]
+/** Held on the layer, the D-pad down button sounds the horn. */
+const HORN = 13
+/** Outside a drive, A takes the main step and B goes back. */
+export type MenuPress = 'primary' | 'leave'
 
 const stick = (value?: number) => stickValue(value)
 
@@ -21,6 +31,8 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
   let previous = new Set<number>()
   let lastMessage = ''
   let unavailable = false
+  let layerUsed = false
+  let clutchStick = false
 
   return (language: LessonLanguage = 'fi') => {
     let devices: readonly (DrivingGamepad | null)[] = []
@@ -45,12 +57,27 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
     if (message !== lastMessage) { status(message); lastMessage = message }
     const down = new Set<number>()
     pad?.buttons.forEach((b, n) => { if (b.pressed) down.add(n) })
-    const actions = changed ? [] : buttons.filter(([n]) => down.has(n) && !previous.has(n)).map(([, action]) => action)
+    const layer = down.has(LAYER)
+    const pressed = (n: number) => !changed && down.has(n) && !previous.has(n)
+    const map = layer ? [...layered, ...buttons.filter(([n]) => !layered.some(([m]) => m === n) && n !== HORN)] : buttons
+    const actions = map.filter(([n]) => pressed(n)).map(([, action]) => action)
+    if (layer && (actions.length || down.has(HORN))) layerUsed = true
+    // Releasing the bumper without using the layer signals left, as the bumper alone always did.
+    if (!changed && !layer && previous.has(LAYER) && !layerUsed) actions.push('signalLeft')
+    if (!layer) layerUsed = false
+    const menu: MenuPress | undefined = layer ? undefined : pressed(0) ? 'primary' : pressed(1) ? 'leave' : undefined
+    const horn = layer && down.has(HORN)
     previous = down
+    // Pulling the right stick down presses the clutch; once used, the stick drives the clutch like a pedal.
+    const pull = Math.max(0, pad?.axes[3] ?? 0)
+    if (changed) clutchStick = false
+    if (pull > 0.3) clutchStick = true
+    const stickClutch = clutchStick ? Math.min(1, Math.max(0, (pull - 0.2) / 0.75)) : undefined
     const horizontal = pad?.axes[2] ?? 0
     const look = horizontal < -0.5 ? -1 : horizontal > 0.5 ? 1 : 0
     let check: Check | undefined
-    if (down.has(11) && look) check = look < 0 ? 'shoulder-left' : 'shoulder-right'
+    if (layer) check = undefined
+    else if (down.has(11) && look) check = look < 0 ? 'shoulder-left' : 'shoulder-right'
     else if (down.has(14)) check = 'mirror-left'
     else if (down.has(15)) check = 'mirror-right'
     else if (down.has(12)) check = 'mirror-center'
@@ -59,6 +86,6 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
       return value > 0.02 ? Math.min(value, 1) : 0
     }
     return { actions, disconnected, gas: wheel?.gas ?? trigger(7), brake: wheel?.brake ?? trigger(6),
-      steer: wheel?.steer ?? stick(pad?.axes[0]), clutch: wheel?.clutch, wheel: !!wheel, connected: !!(wheel || pad), look, check } as const
+      steer: wheel?.steer ?? stick(pad?.axes[0]), clutch: wheel?.clutch ?? (wheel ? undefined : stickClutch), wheel: !!wheel, menu, horn, connected: !!(wheel || pad), look, check } as const
   }
 }
