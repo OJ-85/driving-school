@@ -9,6 +9,34 @@ const copy={
   en:{swap:'Swap start and destination',unnamed:'unnamed road',car:'Passenger car',legend:'The blue line shows the passenger car route from A to B. This map exercise uses a limited street map.'},
 }
 
+const laneCopy={
+  fi:{lane:'Kaista',or:' tai ',order:'vasemmalta',left:'Pysy vasemmalla',right:'Pysy oikealla'},
+  sv:{lane:'Körfält',or:' eller ',order:'från vänster',left:'Håll till vänster på',right:'Håll till höger på'},
+  en:{lane:'Lane',or:' or ',order:'from the left',left:'Keep left onto',right:'Keep right onto'},
+}
+
+function laneDiagram(choice:NonNullable<ReturnType<typeof kamppiSteps>[number]['choice']>,lang:LessonLanguage) {
+  const t=laneCopy[lang],ns='http://www.w3.org/2000/svg'
+  const row=document.createElement('span')
+  row.className='kamppi-lanes'
+  const strip=document.createElement('span')
+  strip.setAttribute('aria-hidden','true')
+  for (const [i,arrows] of choice.arrows.entries()) {
+    const lane=document.createElementNS(ns,'svg')
+    lane.setAttribute('viewBox','0 0 32 36')
+    if (choice.lanes.includes(i+1)) lane.setAttribute('data-selected','')
+    for (const arrow of arrows) {
+      const path=document.createElementNS(ns,'path')
+      path.setAttribute('d',arrow==='through' ? 'M16 31V5M10 11L16 5L22 11' : 'M16 31V23Q16 16 24 16H28M23 11L28 16L23 21')
+      if (arrow==='left') path.setAttribute('transform','translate(32 0) scale(-1 1)')
+      lane.append(path)
+    }
+    strip.append(lane)
+  }
+  row.append(strip,t.lane+' '+choice.lanes.join(t.or)+' '+t.order+'. ')
+  return row
+}
+
 function traceRoute(svg:SVGSVGElement,legs:Leg[],map:KamppiMap) {
   const ns='http://www.w3.org/2000/svg'
   const outline=document.createElementNS(ns,'path')
@@ -101,14 +129,17 @@ export function createKamppiPlanner(map:KamppiMap,language:()=>LessonLanguage,vo
     }
     traceRoute(svg,legs,map)
     document.getElementById('kamppi-legend')!.textContent=local.legend
-    for (const {maneuver,road,length,exit} of kamppiSteps(graph,legs)) {
+    for (const {maneuver,road,length,exit,choice,fork} of kamppiSteps(graph,legs)) {
       const li=document.createElement('li')
       const name=(lang==='sv' && road.sv) || road.name || local.unnamed
-      const action=exit ? {fi:'Liikenneympyrästä '+exit+'. liittymä',sv:'I cirkulationsplatsen, ta avfart '+exit+' mot',
+      let action=exit ? {fi:'Liikenneympyrästä '+exit+'. liittymä',sv:'I cirkulationsplatsen, ta avfart '+exit+' mot',
         en:'At the roundabout take exit '+exit+' onto'}[lang] : t[maneuver]
+      if (choice?.move==='through' && lang==='en') action='Continue straight on'
+      if (fork && (maneuver==='left' || maneuver==='right')) action=laneCopy[lang][maneuver]
       const direction=road.roundabout ? {fi:'Jatka liikenneympyrässä pisteeseen B',sv:'Fortsätt i cirkulationsplatsen till B',
         en:'Follow the roundabout to B'}[lang] : action+(lang==='fi' ? ' · ' : ' ')+name
-      li.textContent=direction+' · '+metres(length)
+      if (choice) li.append(laneDiagram(choice,lang))
+      li.append(direction+' · '+metres(length))
       list.append(li)
     }
     list.hidden=false

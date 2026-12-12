@@ -32,7 +32,7 @@ export function kamppiGraph(map:KamppiMap) {
   // Keep unnamed links for routing but only offer identifiable endpoints.
   graph.places=graph.places.map(p=>({...p,roads:p.roads.filter(r=>r.name)}))
     .filter(p=>p.roads.length>=(p.side ? 1 : 2))
-  return graph
+  return {...graph,profiles:new Map(roads.map(r=>[r.id,r]))}
 }
 
 export function kamppiPlaces(places:Place[],language:LessonLanguage) {
@@ -62,11 +62,38 @@ function bearing(legs:Leg[],reverse:boolean) {
   return Math.atan2(dx,-dz)
 }
 
-export function kamppiSteps(graph:ReturnType<typeof kamppiGraph>,legs:Leg[]) {
+type Graph=ReturnType<typeof kamppiGraph>
+function laneChoice(graph:Graph,entry:Leg,exit:Leg) {
+  const road=graph.profiles.get(entry.road.id)!
+  // Arrows describe the approach in the direction of travel. Way fragments
+  // ending before the junction do not by themselves locate an exit.
+  const side=entry.to===String(road.nodes.at(-1)) ? road.forward :
+    entry.to===String(road.nodes[0]) ? road.backward : null
+  if (!side?.turn || side.lanes<2 || side.bus || side.turn.length!==side.lanes || !road.name || !exit.road.name) return
+  const arrows=side.turn.map(lane=>lane.split(';'))
+  if (arrows.some(lane=>lane.some(a=>!['left','through','right'].includes(a)))) return
+  const branches=graph.outgoing.get(entry.to)!.filter(l=>l.to!==entry.from)
+  const onward=branches.filter(l=>l.road.name===road.name)
+  if (branches.length<2 || onward.length!==1) return
+  // At shallow forks such as Kaivokatu / Asema-aukio, compare the branches
+  // with each other. Both can look straight relative to the arriving street.
+  const delta=bearing([exit],false)-bearing(onward,false)
+  const degrees=Math.atan2(Math.sin(delta),Math.cos(delta))*180/Math.PI
+  if (exit.to!==onward[0].to && (Math.abs(degrees)<5 || Math.abs(degrees)>150)) return
+  const move:'through'|'left'|'right'=exit.to===onward[0].to ? 'through' : degrees<0 ? 'left' : 'right'
+  const lanes=arrows.flatMap((directions,i)=>directions.includes(move) ? [i+1] : [])
+  if (!lanes.length || lanes.length===side.lanes) return
+  return {arrows,lanes,move,junction:entry.to} as const
+}
+
+export function kamppiSteps(graph:Graph,legs:Leg[]) {
   const groups:Leg[][]=[]
-  for (const leg of legs) {
+  const choices=new Map<Leg,NonNullable<ReturnType<typeof laneChoice>>>()
+  for (const [i,leg] of legs.entries()) {
+    const choice=i ? laneChoice(graph,legs[i-1],leg) : undefined
+    if (choice) choices.set(leg,choice)
     const group=groups.at(-1)
-    if (group && group[0].road.name===leg.road.name && group[0].road.roundabout===leg.road.roundabout) group.push(leg)
+    if (!choice && group && group[0].road.name===leg.road.name && group[0].road.roundabout===leg.road.roundabout) group.push(leg)
     else groups.push([leg])
   }
   const length=(group:Leg[])=>group.reduce((sum,leg)=>sum+leg.length,0)
@@ -77,7 +104,10 @@ export function kamppiSteps(graph:ReturnType<typeof kamppiGraph>,legs:Leg[]) {
     // Count each exit node passed after entering, including the chosen exit.
     // Do not announce a separate turn for every short way around the island.
     const exit=circle.filter(l=>graph.outgoing.get(l.to)?.some(e=>!e.road.roundabout)).length
-    const maneuver=previous && !exit ? junctionManeuver(bearing(previous,true),bearing(group,false)) : 'follow' as const
-    return [{road:group[0].road,length:length(group)+length(circle),maneuver,exit}]
+    const choice=choices.get(group[0])
+    const angle=previous && !exit ? junctionManeuver(bearing(previous,true),bearing(group,false)) : 'follow' as const
+    const maneuver=choice ? choice.move==='through' ? 'straight' as const : choice.move : angle
+    const fork=angle==='straight' && (maneuver==='left' || maneuver==='right')
+    return [{road:group[0].road,length:length(group)+length(circle),maneuver,exit,choice,fork}]
   })
 }

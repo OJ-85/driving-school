@@ -27,11 +27,18 @@ export default async function kamppiPlanner(page,base) {
   await info.filter({hasText:'Reitin pituus · 751 m'}).waitFor()
   assert.equal(await from.locator('option').count(),79)
   assert.equal(await route.count(),1)
-  assert.deepEqual(await directions.allTextContents(),['Lähde liikkeelle · Mannerheimintie · 359 m',
-    'Käänny oikealle · Simonkatu · 250 m','Käänny vasemmalle · Annankatu · 142 m'])
+  assert.deepEqual(await directions.allTextContents(),['Lähde liikkeelle · Mannerheimintie · 159 m',
+    'Kaista 2 vasemmalta. Jatka suoraan · Mannerheimintie · 53 m',
+    'Kaista 3 tai 4 vasemmalta. Jatka suoraan · Mannerheimintie · 147 m',
+    'Kaista 3 vasemmalta. Käänny oikealle · Simonkatu · 250 m','Käänny vasemmalle · Annankatu · 142 m'])
+  const lanes=page.locator('.kamppi-lanes')
+  assert.deepEqual(await lanes.evaluateAll(rows=>rows.map(row=>Array.from(row.querySelectorAll('svg'),
+    svg=>svg.hasAttribute('data-selected')))),[[false,true],[false,false,true,true],[false,false,true]])
+  assert.equal(await lanes.first().locator('svg[data-selected] path').count(),2)
   assert.deepEqual(await page.locator('#kamppi-drawing text').allTextContents(),['A','B'])
   await listen.click()
-  assert.ok(await page.evaluate(()=>window.preview.lang==='fi-FI' && window.preview.volume===0.65 && window.preview.text.includes('Simonkatu')))
+  assert.ok(await page.evaluate(()=>window.preview.lang==='fi-FI' && window.preview.volume===0.65 &&
+    window.preview.text.includes('Kaista 3 vasemmalta. Käänny oikealle · Simonkatu')))
   await swap.click()
   assert.equal(await page.evaluate(()=>window.preview),null)
   assert.match(await info.innerText(),/ei ole ajoreittiä/)
@@ -51,7 +58,7 @@ export default async function kamppiPlanner(page,base) {
     await open.click()
     assert.equal(await route.count(),1)
     if (language==='sv') {
-      assert.equal(await directions.nth(1).innerText(),'Sväng höger in på Simonsgatan · 250 m')
+      assert.equal(await directions.nth(3).textContent(),'Körfält 3 från vänster. Sväng höger in på Simonsgatan · 250 m')
       await listen.click()
       assert.equal(await page.evaluate(()=>window.preview.lang),'sv-SE')
       await page.keyboard.press('Escape')
@@ -59,7 +66,12 @@ export default async function kamppiPlanner(page,base) {
   }
   await page.setViewportSize({width:360,height:720})
   assert.equal(await listen.isVisible(),false)
+  assert.ok(await page.locator('#kamppi-map').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  await from.selectOption('Kaivokatu / Keskuskatu')
+  await to.selectOption('Asema-aukio / Postikatu')
+  assert.equal(await directions.nth(1).textContent(),'Lane 2 from the left. Keep right onto Asema-aukio · 90 m')
   await from.selectOption('Albertinkatu · eteläreuna')
+  await to.selectOption('Annankatu / Eerikinkatu')
   assert.equal(await directions.nth(1).innerText(),'At the roundabout take exit 2 onto Malminrinne · 116 m')
   assert.equal(await directions.nth(2).innerText(),'At the roundabout take exit 1 onto Malminkatu · 78 m')
   assert.ok(await page.locator('#kamppi-map').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
