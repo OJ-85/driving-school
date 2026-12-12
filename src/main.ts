@@ -13,6 +13,7 @@ import { freeCue } from './sim/free-driving'
 import { isTurnWorld } from './content/turn-roads'
 import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lightsAt, lineZ, type Input } from './sim/intersection'
+import { curbDepartureText } from './content/curb-departure-text'
 import { cityReview } from './content/city-feedback'
 import { cityCueText } from './content/city-cue-text'
 import { junctionWinter, leftViewBlocked } from './content/winter-junction'
@@ -285,7 +286,7 @@ updateMenuLanguage()
 el('lesson-language').addEventListener('change', () => {
   updateMenuLanguage()
   if (mode === 'ready' || mode === 'paused' || (exam && (mode === 'self-assessment' || mode === 'result')) ||
-    (mode === 'result' && (state.world === 'free-drive' || isTurnWorld(state.world) || state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'roundabout' || state.world === 'night-road' || (state.world === 'course' && (state.cabin.technical || state.manual))))) show(mode)
+    (mode === 'result' && (state.world === 'free-drive' || isTurnWorld(state.world) || state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'departure' || state.world === 'roundabout' || state.world === 'night-road' || (state.world === 'course' && (state.cabin.technical || state.manual))))) show(mode)
   else if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
   dirty = true
   if (state.world === 'night-road') showNightControls(!!state.animal)
@@ -489,7 +490,8 @@ function show(next: Mode, preloadPhysics = true) {
   const ring = visible.world==='roundabout' ? visible : undefined
   const laneChange = visible.world==='lane-change' ? visible : undefined
   const bus = visible.world==='bus-stop' ? visible : undefined
-  const translatedScene = turn ?? ring ?? laneChange ?? bus
+  const departure = visible.world==='departure' ? visible : undefined
+  const translatedScene = turn ?? ring ?? laneChange ?? bus ?? departure
   const sceneLanguage = visible.world === 'night-road' || translatedScene ? instrumentLanguage() : 'fi'
   const crossingPractice=visible.world==='free-drive' ? cyclePractice(visible.scenarioId) : undefined
   const lesson = visible.world === 'free-drive' ? crossingPractice?.lesson ?? freeLesson : visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
@@ -529,9 +531,9 @@ function show(next: Mode, preloadPhysics = true) {
     el('conditions').textContent=pickerText[sceneLanguage].summerDry
     el('other-label').textContent=ring.dual ? copy.outerCar : copy.circulatingCar
   }
-  if (laneChange || bus) {
+  if (laneChange || bus || departure) {
     el('conditions').textContent=pickerText[sceneLanguage].summerDry
-    el('other-label').textContent=bus ? cityReview[sceneLanguage].bus.line : cityCueText[sceneLanguage].adjacentCar
+    el('other-label').textContent=departure ? curbDepartureText[sceneLanguage].other : bus ? cityReview[sceneLanguage].bus.line : cityCueText[sceneLanguage].adjacentCar
   }
   showBasicControls(visible)
   if (visible.world === 'night-road') showNightControls(!!visible.animal)
@@ -904,7 +906,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
 }
 
 function hasTranslatedPractice(frame:Session) {
-  return frame.world === 'free-drive' || isTurnWorld(frame.world) || frame.world === 'lane-change' || frame.world === 'bus-stop' || frame.world === 'roundabout' || frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
+  return frame.world === 'free-drive' || isTurnWorld(frame.world) || frame.world === 'lane-change' || frame.world === 'bus-stop' || frame.world === 'departure' || frame.world === 'roundabout' || frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
     || frame.world === 'night-road' || frame.world === 'rural-entry'
     || frame.world === 'rural-tour' && frame.scenarioId === ruralTour.scenarios.standard.id
 }
@@ -1128,7 +1130,7 @@ function drivingCue(s: Session) {
   if (s.world === 'narrow-street') return narrowStreetCue(s, controls.label)
   if (s.world === 'roundabout') return roundaboutCue(s, controls.label, cockpitLanguage())
   if (s.world === 'course') return practiceCue(s)
-  if (s.world === 'departure') return departureCue(s, controls.label)
+  if (s.world === 'departure') return departureCue(s, controls.label, cockpitLanguage())
   if (s.world === 'rural-tour') return ruralTourCue(s,cockpitLanguage())
   if (s.world === 'signposted') return signedDriveCue(s, cockpitLanguage())
   if (s.world === 'overtaking') return overtakingCue(s, controls.label, cockpitLanguage())

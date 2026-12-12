@@ -17,6 +17,7 @@ import { protectedTurnLights } from '../sim/traffic-lights'
 import { cityCueText } from '../content/city-cue-text'
 import type { CycleTurnState } from '../sim/cycle-turn'
 import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } from '../sim/crossing'
+import { curbDepartureText } from '../content/curb-departure-text'
 import type { DepartureState } from '../sim/departure'
 import { overtaking, overtakingSteering,type OvertakingState } from '../sim/overtaking'
 import { motorwaySteering, type MotorwayState } from '../sim/motorway'
@@ -421,10 +422,11 @@ export function laneChangeCue(s: LaneChangeState, key: KeyLabel = defaultLabel, 
   return [guide, s.phase === 'settled' ? copy.settled : copy.adjacent, copy.finish(distance)].join(' ')
 }
 
-export function departureCue(s: DepartureState, key: KeyLabel = defaultLabel) {
-  if (s.movingSince === null) return 'Tarkista takaa tulevat ja katve. Näytä vasenta vilkkua ennen lähtöä.'
+export function departureCue(s: DepartureState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi') {
+  const copy=curbDepartureText[language]
+  if (s.movingSince === null) return copy.check
   const desired = Math.max(-0.3, Math.min(0.3, (s.trafficX - s.x) * 0.24))
-  if (s.heading > desired + 0.07) return `Ohjaa vasemmalle (${key('steerLeft')}) kohti oikean ajokaistan keskiosaa.`
-  if (s.heading < desired - 0.07) return `Ohjaa oikealle (${key('steerRight')}) ja suorista auto ajokaistan suuntaiseksi.`
-  return 'Vapauta ohjausnäppäin ja jatka rauhallisesti eteenpäin.'
+  if (s.heading > desired + 0.07) return copy.left(key('steerLeft',language))
+  if (s.heading < desired - 0.07) return copy.right(key('steerRight',language))
+  return copy.straight
 }

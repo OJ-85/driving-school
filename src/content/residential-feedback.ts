@@ -120,6 +120,10 @@ export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Pa
       'Liikennetilanteiden ennakointi ja hallinta':'Du kontrollerade spegeln och döda vinkeln före cykelöverfarten.',
     },
     'koivula-cycle-turn': standardTurnStrengths.sv,
+    'koivula-departure': {
+      'Ajoneuvon käsittely':'Du rätade upp bilen i ditt körfält.', 'Muiden huomioiminen':'Du blinkade och lämnade utrymme för bilen bakifrån.',
+      'Liikennetilanteiden ennakointi ja hallinta':'Du kontrollerade spegeln och döda vinkeln innan du körde ut.',
+    },
     'koivula-left-turn': standardTurnStrengths.sv,
     'koivula-roundabout': singleLaneStrengths.sv,
     'koivula-roundabout-first': {...singleLaneStrengths.sv, 'Oman toiminnan hallinta':'Du följde rutten till den första avfarten.'},
@@ -144,6 +148,10 @@ export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Pa
       'Liikennetilanteiden ennakointi ja hallinta':'You checked the mirror and blind spot before the cycle crossing.',
     },
     'koivula-cycle-turn': standardTurnStrengths.en,
+    'koivula-departure': {
+      'Ajoneuvon käsittely':'You straightened up in your lane.', 'Muiden huomioiminen':'You signalled and left room for the car approaching from behind.',
+      'Liikennetilanteiden ennakointi ja hallinta':'You checked your mirror and blind spot before pulling out.',
+    },
     'koivula-left-turn': standardTurnStrengths.en,
     'koivula-roundabout': singleLaneStrengths.en,
     'koivula-roundabout-first': {...singleLaneStrengths.en, 'Oman toiminnan hallinta':'You followed the route to the first exit.'},

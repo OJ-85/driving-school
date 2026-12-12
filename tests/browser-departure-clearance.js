@@ -1,5 +1,11 @@
 // Pull out using the steering cues and replay the closest approach to the passing car.
 async root => {
+  const language=await root.evaluate(()=>new URL(location.href).searchParams.get('departureLanguage') || 'fi')
+  const labels={
+    fi:{left:'Ohjaa vasemmalle',right:'Ohjaa oikealle',title:'Liikkeellelähtö tien reunasta',near:'Liian pieni väli takaa tulevaan autoon',clear:'Turvallinen liikkeellelähtö',alongside:'Toinen auto kohdalla',ahead:'Toinen auto kokonaan edellä',braking:'Toinen auto jarruttaa',moved:'Lähdit liikkeelle'},
+    sv:{left:'Styr åt vänster',right:'Styr åt höger',title:'Start från vägkanten',near:'För kort avstånd till bilen bakifrån',clear:'Säker start från vägkanten',alongside:'Den andra bilen är i höjd med dig',ahead:'Hela den andra bilen är framför dig',braking:'Den andra bilen bromsar',moved:'Du började köra'},
+    en:{left:'Steer left',right:'Steer right',title:'Moving off from the kerb',near:'Too little clearance from the car approaching from behind',clear:'Safe departure from the kerb',alongside:'Other car alongside',ahead:'Other car fully ahead',braking:'Other car braking',moved:'You started moving'},
+  }
   const context=await root.context().browser().newContext()
   try {
     await context.addInitScript(()=>{
@@ -16,12 +22,19 @@ async root => {
     await page.goto(root.url())
     const field=id=>page.locator('#'+id)
     const click=id=>field(id).evaluate(node=>node.click())
-    async function drive(wait){
+    async function setLanguage(lang){
+      await field('startup').waitFor({state:'hidden'})
+      await field('open-settings').click()
+      await field('settings-language').selectOption(lang)
+      await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
+    }
+    async function drive(wait,lang){
       await field('startup').waitFor({state:'hidden'})
       await field('exercise').selectOption('koivula-departure')
       await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+      await field('title').filter({hasText:labels[lang].title}).waitFor()
       await click('primary')
-      await page.evaluate(wait=>{
+      await page.evaluate(({wait,copy})=>{
         const field=id=>document.getElementById(id)
         const held=new Set()
         function key(code,down){
@@ -37,33 +50,52 @@ async root => {
           key('KeyQ',tick===10)
           key('KeyZ',tick===15)
           key('ArrowUp',tick>=wait)
-          key('KeyA',cue.startsWith('Ohjaa vasemmalle'))
-          key('KeyD',cue.startsWith('Ohjaa oikealle'))
+          key('KeyA',cue.startsWith(copy.left))
+          key('KeyD',cue.startsWith(copy.right))
           window.advanceDeparture()
         }
         for(const code of held) key(code,false)
         if(field('review').hidden) throw Error('Curb departure did not finish')
-      },wait)
+      },{wait,copy:labels[lang]})
     }
-    await drive(135)
-    const title='Liian pieni väli takaa tulevaan autoon'
+    await setLanguage(language)
+    await drive(135,language)
+    const title=labels[language].near
     await field('feedback').filter({hasText:title}).waitFor()
     await click('review')
-    async function seekPass(){
-      await field('rule-events').getByRole('button',{name:new RegExp(title)}).evaluate(node=>node.click())
+    async function jump(label){
+      const option=field('observations').locator('option').filter({hasText:label}).first()
+      const tick=await option.getAttribute('value')
+      await field('observations').selectOption(tick)
+      if (await field('timeline').inputValue()!==tick) throw Error('Wrong marker time: '+label)
+      return Number(tick)
+    }
+    async function seekPass(lang){
+      await field('rule-events').getByRole('button',{name:new RegExp(labels[lang].near)}).evaluate(node=>node.click())
       if(await field('timeline').inputValue()!=='245') throw Error('Wrong curb departure replay frame')
       const feedback=await field('rule-events').textContent()
       if(!['35 cm','12 km/h','27 km/h'].every(value=>feedback.includes(value))) throw Error('Missing clearance or vehicle speed')
     }
-    await seekPass()
+    await seekPass(language)
+    const moved=await jump(labels[language].moved)
+    const alongside=await jump(labels[language].alongside)
+    const cleared=await jump(labels[language].ahead)
+    if (moved!==145 || alongside!==158 || cleared!==253 || !(await field('timestamp').textContent()).includes(labels[language].ahead)) throw Error('Passing car position was incorrect')
     await page.reload()
-    await field('startup').waitFor({state:'hidden'})
+    const savedLanguage=language==='sv' ? 'en' : 'sv'
+    await setLanguage(savedLanguage)
     await click('open-history')
     await click('history-replay')
-    await seekPass()
+    await seekPass(savedLanguage)
+    if (await jump(labels[savedLanguage].moved)!==moved || await jump(labels[savedLanguage].ahead)!==cleared) throw Error('Saved departure markers changed')
     await page.reload()
-    await drive(300)
-    await field('feedback-title').filter({hasText:'Turvallinen liikkeellelähtö'}).waitFor()
-    return {closestTick:245,clearanceCm:35,learnerKmh:12,passingCarKmh:27,savedReplay:true,safeDeparture:true}
+    await drive(46,savedLanguage)
+    await click('review')
+    const brake=await jump(labels[savedLanguage].braking)
+    if (brake!==172 || !(await field('timestamp').textContent()).includes(labels[savedLanguage].braking)) throw Error('Missing approaching car braking')
+    await page.reload()
+    await drive(300,savedLanguage)
+    await field('feedback-title').filter({hasText:labels[savedLanguage].clear}).waitFor()
+    return {language,savedLanguage,closestTick:245,clearanceCm:35,learnerKmh:12,passingCarKmh:27,moved,alongside,cleared,brake,safeDeparture:true}
   } finally { await context.close() }
 }

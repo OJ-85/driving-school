@@ -9,6 +9,7 @@ import { nightRoad } from '../sim/night-road'
 import type { ClosePass } from '../sim/collisions'
 import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
+import { curbDepartureText } from '../content/curb-departure-text'
 import { departure } from '../sim/departure'
 import {exitConfig} from '../sim/vehicle-exit'
 import {examRoadText} from '../content/exam-road-text'
@@ -237,14 +238,15 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       return e.closePass ? {...row,practiceId:s.scenarioId} : row
     })
     case 'departure': {
+      const copy=curbDepartureText[language]
       const events = s.events.map(e => {
         const rule=cityRule(s.world,e.rule,departure.rules[e.rule],language)
         const row=rated(e.tick,withClearance(rule,e.closePass,language))
         return e.closePass ? {...row,practiceId:s.scenarioId} : row
       })
       if (s.exit) events.push(rated(s.tick, {
-        title: s.exit === 'kerb' ? 'Osuma reunakiveen' : 'Auto siirtyi vastaantulevien kaistalle',
-        tip: 'Sovita ohjaus pysäköintitaskun ja oman kaistan leveyteen.', section: 'Harjoituksen ajolinja',
+        title: s.exit === 'kerb' ? copy.kerbEvent : copy.laneEvent,
+        tip: copy.lineTip, section: 'Harjoituksen ajolinja',
         area: handling, severity: 'vakava virhe',
       }))
       return events
@@ -353,7 +355,7 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
       skills[anticipation] = riskReview[language].nightSpotStrength
     } else skills[anticipation] = wildlifeStrengths[language][s.variant]
   }
-  if (language !== 'fi' && (s.world === 'crossing' || s.world === 'cycle-turn' || s.world === 'left-turn' || s.world === 'roundabout')) {
+  if (language !== 'fi' && (s.world === 'crossing' || s.world === 'departure' || s.world === 'cycle-turn' || s.world === 'left-turn' || s.world === 'roundabout')) {
     const id = s.world === 'crossing' ? crossings.scenarios[s.crossing].id : s.scenarioId
     const translations = residentialStrengths[language][id]
     if (translations) for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
