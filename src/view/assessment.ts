@@ -22,6 +22,8 @@ export function showAssessment(report: ReturnType<typeof assess>, replay: boolea
     name.append(copy.areas[row.area], grade)
     const evidence = document.createElement('dd')
     evidence.textContent = row.worst ? row.worst.title : row.strength ? copy.strength + ' · ' + row.strength : copy.none
+    // Areas this exercise did not measure stay listed but recede, so the graded ones stand out.
+    group.classList.toggle('unassessed', !row.grade && !row.worst)
     group.append(name, evidence)
     return group
   }))
