@@ -78,7 +78,8 @@ async function render() {
   }
   const date = new Intl.DateTimeFormat(language, {dateStyle:'long', timeStyle:'short'})
   const decimal = new Intl.NumberFormat(language, {maximumFractionDigits:1})
-  el('report-status').textContent = copy.status(date.format(data.created), data.drives)
+  // A dated link is frozen at sharing time; a live link refreshes from the sync server.
+  el('report-status').textContent = copy.status(date.format(data.created), data.drives) + (code ? '' : ' ' + copy.frozen)
   el('report-grades').replaceChildren(...areas.map((area, i) => {
     const row = document.createElement('tr'), label = document.createElement('th')
     label.scope = 'row'

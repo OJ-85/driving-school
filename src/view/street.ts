@@ -1343,6 +1343,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(2048, 2048)
   sun.shadow.bias = -0.0004
+  // Offsets along the surface normal remove acne on slanted roofs and window slabs (one shadow texel is about 5 cm).
+  sun.shadow.normalBias = 0.04
   const street = makeWorld(junctionNetwork)
   const turnMarkings = new Map<keyof typeof turnRoads,T.Group>()
   let rural: ReturnType<typeof ruralGround> | undefined

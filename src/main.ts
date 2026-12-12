@@ -1,4 +1,5 @@
 import './style.css'
+import { driveHudText } from './content/drive-hud-text'
 import { lazySignLibrary } from './view/lazy-sign-library'
 import { lazyTheoryPractice } from './view/lazy-theory'
 import { signImages } from './view/traffic-sign'
@@ -291,6 +292,9 @@ function updateMenuLanguage() {
     el(id).textContent = keyActions[language][action]
   }
   el('demister-switch').setAttribute('aria-label',keyActions[language].demister)
+  el('auto-steer').lang = language
+  el('auto-steer').textContent = driveHudText[language].autoSteer
+  el('auto-steer').title = driveHudText[language].autoSteerHelp
   el('glass-state').lang = el('wiper-state').lang = language
   controls.setLanguage(language)
   wheelSettings.setLanguage(language)
@@ -861,7 +865,10 @@ async function updateDailyProgress() {
     const date = new Date((requested.day - 13 + i) * 86_400_000)
     item.title = date.toLocaleDateString(path.preferredLanguage() === 'fi' ? 'fi-FI' : path.preferredLanguage() === 'sv' ? 'sv-FI' : 'en-GB', { day: 'numeric', month: 'numeric', timeZone: 'UTC' })
       + ': ' + (mark === 'clean' ? copy.dayClean : mark === 'tried' ? copy.dayTried : copy.dayNone)
-    item.setAttribute('aria-label', item.title)
+    const label = document.createElement('span')
+    label.className = 'sr-only'
+    label.textContent = item.title
+    item.append(label)
     return item
   }))
 }
@@ -1395,10 +1402,12 @@ function instruments(frame: Session) {
   cabinCheck.renderExit(mode==='drive' || mode==='replay'?frame:undefined,mode!=='drive')
   cabinCheck.render(inspecting && (mode === 'drive' || mode === 'replay') ? frame.cabin : undefined, mode !== 'drive', language)
   const trip = el('trip')
-  trip.hidden = frame.world !== 'exam-road' && frame.world !== 'rural-tour'
+  trip.hidden = el('trip-label').hidden = frame.world !== 'exam-road' && frame.world !== 'rural-tour'
   if (frame.world === 'exam-road' || frame.world==='rural-tour') trip.textContent = Math.round(frame.distance).toLocaleString('fi') + ' m'
   const visibility = visibilityText[language]
   const rain = 'rain' in frame ? frame.rain : undefined
+  // Gear-less worlds steer themselves: say so, since the steering keys do nothing there.
+  el('auto-steer').hidden = 'gear' in frame
   el('front-fog').hidden = !frame.frontFog
   el('rear-fog').hidden = !frame.rearFog
   const glass = frame.world === 'crossing' ? frame.glass : undefined
@@ -1441,7 +1450,7 @@ function instruments(frame: Session) {
     limit.lang = language
     limit.setAttribute('aria-label', speedLimitLabel[language] + ' ' + limit.textContent + ' km/h')
   } else if (frame.world === 'course') el('place').textContent = lessonArea({area:course.street},language)
-  el('gear').hidden = !('gear' in frame)
+  el('gear').hidden = el('gear-label').hidden = !('gear' in frame)
   const indicator = el('indicator')
   const hazards = frame.hazardsSince != null
   const hazardSwitch = el('hazard-switch') as HTMLButtonElement
