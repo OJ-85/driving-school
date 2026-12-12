@@ -1,6 +1,7 @@
 import { localSettingsText } from '../content/local-settings-text'
 import type { LessonLanguage } from '../content/lesson-translations'
-import { readTheoryExam, theoryExamKey, theoryExamRecord, type TheoryExam } from '../learning/theory-exam'
+import type { TheoryExam, theoryExamRecord } from '../learning/theory-exam'
+import { theoryExamKey } from '../learning/theory-exam-key'
 import { currentDataReset, dataResetKey, practiceStatisticsKey, preferenceKeys } from '../controls/storage-keys'
 import { clearProgress, exportProgress, importProgress } from '../learning/progress'
 
@@ -19,8 +20,8 @@ const receiptOutcomes = ['erased','partial','draftPartial','bothPartial','import
 type ReceiptOutcome = typeof receiptOutcomes[number]
 type Notice = 'exported' | 'exportFailed' | 'eraseFailed' | 'importFailed' | 'importPartial' | 'importCancelled' | ReceiptOutcome
 
-export function setupDataControls(language: () => LessonLanguage, exportExam: () => ReturnType<typeof theoryExamRecord> | undefined,
-  restoreExam: (attempt?: TheoryExam) => void) {
+export function setupDataControls(language: () => LessonLanguage, exportExam: () => Promise<ReturnType<typeof theoryExamRecord> | undefined>,
+  restoreExam: (attempt?: TheoryExam) => Promise<void>) {
   const panel = document.getElementById('data-panel') as HTMLDetailsElement
   const download = document.getElementById('export-data') as HTMLButtonElement
   const erase = document.getElementById('erase-data') as HTMLButtonElement
@@ -100,7 +101,7 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
     try {
       const file = { format: 'ajovuoro', version: 1, exportedAt: new Date().toISOString(),
         preferences: exportPreferences(), privacy: {practiceStatistics: localStorage.getItem(practiceStatisticsKey) === 'true'},
-        theoryExam: exportExam(), progress: await exportProgress() }
+        theoryExam: await exportExam(), progress: await exportProgress() }
       const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type:'application/json' }))
       const link = document.createElement('a')
       link.href = url
@@ -122,9 +123,11 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
     try {
       const file = JSON.parse(await chosen.text())
       if (file?.format !== 'ajovuoro' || file.version !== 1) throw new Error('Tuntematon tiedostomuoto.')
+      // The theory exam module carries the question bank, so it loads only for a restore.
+      const { readTheoryExam, theoryExamRecord } = await import('../learning/theory-exam')
       const attempt = readTheoryExam(JSON.stringify(file.theoryExam) ?? null)
       if (file.theoryExam !== undefined && !attempt) throw new Error('Virheellinen teoriakoe.')
-      const existing = exportExam()
+      const existing = await exportExam()
       if (attempt && existing && JSON.stringify(existing) !== JSON.stringify(theoryExamRecord(attempt))
         && !window.confirm(localSettingsText[language()].replaceExam)) {
         show('importCancelled')
@@ -140,7 +143,7 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
           localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value))
         }
       }
-      restoreExam(attempt)
+      await restoreExam(attempt)
       saveReceipt(language(),'imported')
       reloading = true
       location.reload()

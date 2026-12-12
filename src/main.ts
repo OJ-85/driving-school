@@ -1,6 +1,6 @@
 import './style.css'
 import { createSignLibrary } from './view/sign-library'
-import { createTheoryPractice } from './view/theory-practice'
+import { lazyTheoryPractice } from './view/lazy-theory'
 import { signImages } from './view/traffic-sign'
 import { motorwayLimit } from './sim/motorway'
 import { motorway, winterMotorway } from './content/motorway-road'
@@ -461,7 +461,7 @@ try {
 
 const clips = createHazardClips(() => { dirty = true },() => show(mode),() => controls.label('spotHazard'),sound,path.preferredLanguage)
 lessonLanguage.addEventListener('change',clips.setLanguage)
-const theory = createTheoryPractice(() => { dirty = true },() => show(mode),() => !!render,exerciseTitle,({id,assists,entryKmh,inspectionSeed}) => {
+const theory = lazyTheoryPractice(() => { dirty = true },() => show(mode),() => !!render,exerciseTitle,({id,assists,entryKmh,inspectionSeed}) => {
   if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
   if (assists) {
     assistAbs.checked = assists.abs
