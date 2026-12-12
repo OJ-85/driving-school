@@ -1561,6 +1561,12 @@ const frameErrorText = {
   sv: { message: 'Ett oväntat fel inträffade och körningen stoppades. Ladda om sidan för att fortsätta. Sparade resultat finns kvar.', reload: 'Ladda om sidan' },
   en: { message: 'An unexpected error stopped the drive. Reload the page to continue. Saved progress is kept.', reload: 'Reload the page' },
 }
+/** Gamepad A takes the main step on the drive panel and B goes back, using whichever buttons are showing. */
+function pressMenuButton(press: 'primary' | 'leave') {
+  const order = press === 'primary' ? ['continue-lesson', 'primary'] : ['leave']
+  const target = order.map(id => el(id) as HTMLButtonElement).find(button => !button.hidden && !button.disabled && button.offsetParent !== null)
+  target?.click()
+}
 function drawFrame(time: number) {
   const pad = pollGamepad(path.preferredLanguage())
   if (pad.connected && !drivingDeviceSeen) drivingDeviceFound()
@@ -1570,6 +1576,7 @@ function drawFrame(time: number) {
     if (pad.actions.includes('pause') && (mode === 'drive' || mode === 'paused')) show(mode === 'drive' ? 'paused' : 'drive')
     else if (mode === 'drive') pad.actions.forEach(pressDriveAction)
   }
+  if (pad.menu && mode !== 'drive' && !document.hidden && !document.querySelector('dialog[open]')) pressMenuButton(pad.menu)
   const elapsed = last ? Math.min((time - last) / 1000, 0.15) : 0
   if (mode === 'drive') {
     media.sample(last ? (time - last) / 1000 : 0)
@@ -1618,7 +1625,7 @@ function drawFrame(time: number) {
       if (cabin) consumed = { ...consumed, cabin }
       const { gear: _gear, clutch: _clutch, horn: pendingHorn, ...oneShot } = once
       consumed = { ...consumed, ...oneShot }
-      if (pendingHorn || keys.has('horn') || hornPointer !== undefined || hornButtonKeys.size) {
+      if (pendingHorn || keys.has('horn') || pad.horn || hornPointer !== undefined || hornButtonKeys.size) {
         consumed = { ...consumed, horn:true }
       }
       sampledHorn = !!consumed.horn || !!sampledHorn
