@@ -1,5 +1,5 @@
 import type { LessonLanguage } from '../content/lesson-translations'
-import { buildStreetGraph, findStreetRoute, routeSteps, placeName } from '../content/kallio-routing'
+import { buildStreetGraph, findStreetRoute, placeName } from '../content/kallio-routing'
 import { arrivalDescription, plannedRoadWidth, plannedRoute, routePoint, type KallioEndpoints } from '../content/kallio-route-drive'
 import bans from '../../data/osm/kallio-turns-v1.osm.json'
 
@@ -91,8 +91,8 @@ export function createPlanner(map:Parameters<typeof buildStreetGraph>[0],languag
     const start = from.selectedOptions[0].text, end = to.selectedOptions[0].text
     info.textContent = t.distance+' · '+distance
     svg.setAttribute('aria-label',t.from+' · '+start+' — '+t.to+' · '+end+' · '+distance)
-    const instructions = routeSteps(route).map(s=>t[s.maneuver]+(language()==='fi' ? ' · ' : ' ')+(language()==='sv' && s.road.sv || s.road.name)+' · '+metres(s.length))
     const driveRoute=plannedRoute({from:from.value,to:to.value})
+    const instructions=driveRoute.steps.map(s=>t[s.maneuver]+(language()==='fi' ? ' · ' : ' ')+(language()==='sv' && s.road.sv || s.road.name)+' · '+metres(Math.min(s.length,driveRoute.arrivalAt-s.at)))
     for (const text of [...instructions,arrivalDescription(driveRoute,language())]) {
       const li = document.createElement('li')
       li.textContent = text
@@ -100,17 +100,26 @@ export function createPlanner(map:Parameters<typeof buildStreetGraph>[0],languag
     }
     const ns = 'http://www.w3.org/2000/svg'
     const line = document.createElementNS(ns,'path')
-    line.setAttribute('d','M'+[route[0].start,...route.map(l=>l.end)].map(p=>p.join(',')).join('L'))
+    const trace=(points:{x:number;z:number}[])=>'M'+points.map(p=>p.x+','+p.z).join('L')
+    const finish=routePoint(driveRoute,driveRoute.arrivalAt)
+    line.setAttribute('d',trace([...driveRoute.segments.filter(s=>s.at<driveRoute.arrivalAt),finish]))
     line.setAttribute('fill','none')
     line.setAttribute('stroke','#8b2821')
     line.setAttribute('stroke-width','3')
     line.setAttribute('stroke-linejoin','round')
     line.setAttribute('data-route','')
     svg.append(line)
+    const rest=document.createElementNS(ns,'path')
+    rest.setAttribute('d',trace([finish,...driveRoute.segments.filter(s=>s.at>driveRoute.arrivalAt),routePoint(driveRoute,driveRoute.length)]))
+    rest.setAttribute('fill','none')
+    rest.setAttribute('stroke','#8b2821')
+    rest.setAttribute('stroke-width','1.4')
+    rest.setAttribute('stroke-dasharray','2 2')
+    svg.append(rest)
     const arrival=document.createElementNS(ns,'path')
     const points=driveRoute.through ? [0,plannedRoadWidth/2].map(right=>routePoint(driveRoute,driveRoute.bayStart,right)) :
       Array.from({length:10},(_,i)=>routePoint(driveRoute,driveRoute.bayStart+i,plannedRoadWidth/4))
-    arrival.setAttribute('d','M'+points.map(p=>p.x+','+p.z).join('L'))
+    arrival.setAttribute('d',trace(points))
     arrival.setAttribute('stroke',driveRoute.through ? '#1760ac' : '#167040')
     arrival.setAttribute('stroke-width',driveRoute.through ? '2' : String(plannedRoadWidth/2))
     arrival.setAttribute('fill','none')

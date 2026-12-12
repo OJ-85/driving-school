@@ -81,7 +81,7 @@ function makeRoute(legs:Leg[],legacy:boolean) {
     return {...step,at:start}
   })
   const arrival=legacy ? {bayStart:length-10,bayEnd:length-1,through:false} : stoppingBay(segments,steps[steps.length-1].at,length)
-  return {segments,steps,length,...arrival}
+  return {segments,steps,length,...arrival,arrivalAt:(arrival.bayStart+arrival.bayEnd)/2}
 }
 export type PlannedRoute = ReturnType<typeof makeRoute>
 const routes=new Map<string,PlannedRoute>()
@@ -139,7 +139,7 @@ export function plannedLesson(language:LessonLanguage='fi') {
 }
 export function arrivalDescription(route:PlannedRoute,language:LessonLanguage) {
   const t=arrivalText[language]
-  return route.through ? t.through : t.bay+' · '+Math.round(route.length-(route.bayStart+route.bayEnd)/2)+' m '+t.toB
+  return route.through ? t.through : t.bay+' · '+Math.round(route.length-route.arrivalAt)+' m '+t.toB
 }
 export function streetName(road:Leg['road'],language:LessonLanguage) {
   return (language==='sv' && road.sv || road.name) ?? ''
