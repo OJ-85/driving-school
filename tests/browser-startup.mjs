@@ -35,19 +35,22 @@ async function meteredOrigin(upstream) {
   return {
     url:'http://127.0.0.1:' + server.address().port, paths,
     bytes:() => [...sockets].reduce((total, socket) => total + socket.bytesWritten, 0),
-    close:() => new Promise(resolve => server.close(resolve)),
+    close:() => new Promise(resolve => {
+      server.close(resolve)
+      server.closeAllConnections()
+    }),
   }
 }
 
-export default async function checkStartup(root) {
+export default async function checkStartup(root, base) {
   async function measure(lesson) {
     const context = await root.context().browser().newContext()
-    const network = await meteredOrigin(new URL(root.url()).origin)
+    const network = await meteredOrigin(new URL(base).origin)
     try {
       // New learners land on Lesson 1. Automated browsers normally land in the scenario list.
       if (lesson) await context.addInitScript(() => Object.defineProperty(navigator,'webdriver',{get:() => false}))
       const page = await context.newPage()
-      await page.goto(network.url)
+      await page.goto(network.url, {waitUntil:'commit'})
       if (lesson) {
         await page.getByRole('button',{name:'Aloita tehtävä',exact:true}).click()
         await page.locator('[data-cabin="door"]').click()
