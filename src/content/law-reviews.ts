@@ -168,6 +168,7 @@ const sections: Record<string, {sv:string, en:string}> = {
   'Merkki D2': {sv:'Märke D2', en:'Sign D2'},
   'Harjoituksen havainnointitavoite': {sv:'Övningens observationsmål', en:'Observation objective in this exercise'},
   'Harjoituksen ajolinja': {sv:'Övningens körlinje', en:'Driving line in this exercise'},
+  'Harjoituksen reitti ja 35 §': {sv:'Övningens rutt och 35 §', en:'Route in this exercise and section 35'},
   'Harjoituksen reitti': {sv:'Övningens rutt', en:'Route in this exercise'},
   '24 §, 1 mom.': {sv:'24 § 1 mom.', en:'section 24, subsection 1'},
   '24 ja 25 §': {sv:'24 och 25 §', en:'sections 24 and 25'},

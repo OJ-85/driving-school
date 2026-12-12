@@ -10,19 +10,19 @@ const arrivals = ['roundabout-first','roundabout-second','roundabout-third'] as 
 export function roundaboutNavigation(state: RoundaboutState, signalKey?: string, language: LessonLanguage = 'fi') {
   const {exitNumber,target} = roundaboutRoute(state.scenarioId)
   const street = target.outgoing.street.name
+  const copy = residentialCueText[language]
   if(state.dual) {
-    const destination='Poistu ulkokaistalta pohjoiseen Puistotielle.'
+    const destination=copy.twoLane.destination
     const angle=Math.atan2(state.x,state.z)
-    let instruction='Jatka sisäkaistalla. Tarkista oikea peili ja katve. Kun väli on turvallinen, näytä oikeaa vilkkua ja ohjaa ulkokaistalle.'
-    if(state.dual.exiting) instruction='Suorista auto Puistotien oikealle kaistalle.'
-    else if(state.dual.changing) instruction='Säilytä turvaväli ja vie kaistanvaihto loppuun.'
+    let instruction=copy.twoLane.inner
+    if(state.dual.exiting) instruction=copy.twoLane.exit
+    else if(state.dual.changing) instruction=copy.twoLane.changing
     else if(state.dual.outerAt!==null) instruction=angle>Math.PI/2 && angle<3*Math.PI/4 || nearPuistotieExit(state) ?
-      'Seuraava haara on Puistotie. Näytä oikeaa vilkkua ja poistu, jos voit tehdä sen turvallisesti.' :
-      'Jatka ulkokaistaa Puistotien poistumiseen. Näytä poistumismerkki edellisen haaran jälkeen.'
+      copy.twoLane.nextExit :
+      copy.twoLane.outer
     return {exitNumber,destination,instruction,voice:undefined}
   }
   const arrival = arrivals[exitNumber-1]
-  const copy = residentialCueText[language]
   const destination = copy.voice[arrival] + ' ' + copy.destination(street)
   const signal = copy.signalRight + (signalKey ? ' ('+signalKey+')' : '') + '.'
   let instruction: string, voice: RoundaboutVoice | undefined

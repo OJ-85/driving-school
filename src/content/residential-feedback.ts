@@ -12,6 +12,11 @@ export const residentialReview = {
     turnSuccess: 'Turvallinen oikea käännös',
     turnHeading: 'Oikean käännöksen palaute',
     turnTimeout: 'Käännös jäi kesken.',
+    dualClear:'Vaihdoit sisäkaistalta ulkokaistalle turvalliseen väliin ja poistuit Puistotielle.',
+    dualReview:'Tarkista uusinnasta oma kaistanvaihtosi ja ulkokaistalla ajaneen auton sijainti.',
+    laneObservations:'Havainnot ja kaistanvaihto',
+    changeStarted:'Kaistanvaihto alkoi',
+    inOuterLane:'Auto ulkokaistalla',
     ringSuccess: 'Turvallinen ajo kiertoliittymässä',
     ringHeading: 'Kiertoliittymän palaute',
     ringTimeout: 'Kiertoliittymäharjoitus jäi kesken.',
@@ -30,6 +35,11 @@ export const residentialReview = {
     turnSuccess: 'Säker högersväng',
     turnHeading: 'Respons på högersvängen',
     turnTimeout: 'Du hann inte slutföra svängen.',
+    dualClear:'Du hittade en säker lucka i det yttre körfältet, bytte körfält och körde ut på Puistotie.',
+    dualReview:'Se i reprisen var bilen i det yttre körfältet befann sig när du bytte körfält.',
+    laneObservations:'Observationer och körfältsbyte',
+    changeStarted:'Körfältsbytet började',
+    inOuterLane:'Bilen i det yttre körfältet',
     ringSuccess: 'Säker körning i cirkulationsplatsen',
     ringHeading: 'Respons på cirkulationsplatsen',
     ringTimeout: 'Du hann inte slutföra övningen i cirkulationsplatsen.',
@@ -48,6 +58,11 @@ export const residentialReview = {
     turnSuccess: 'Safe right turn',
     turnHeading: 'Right turn feedback',
     turnTimeout: 'Time ran out before you completed the turn.',
+    dualClear:'You found a safe gap in the outer lane, changed lanes and exited onto Puistotie.',
+    dualReview:'Use the replay to check where the other car was when you moved into the outer lane.',
+    laneObservations:'Observations and lane change',
+    changeStarted:'Lane change started',
+    inOuterLane:'Car established in the outer lane',
     ringSuccess: 'Roundabout passed safely',
     ringHeading: 'Roundabout feedback',
     ringTimeout: 'Time ran out before you completed the roundabout exercise.',
@@ -76,6 +91,21 @@ const standardTurnStrengths = {
   },
 }
 
+const singleLaneStrengths = {
+  sv: {
+    'Ajoneuvon käsittely': 'Du höll dig i körfältet genom cirkulationsplatsen.',
+    'Muiden huomioiminen': 'Du körde in utan att störa trafiken och blinkade före utfarten.',
+    'Liikennetilanteiden ennakointi ja hallinta': 'Du körde i rätt riktning runt rondellen.',
+    'Oman toiminnan hallinta': 'Du följde rutten till den andra avfarten.',
+  },
+  en: {
+    'Ajoneuvon käsittely': 'You stayed in your lane through the roundabout.',
+    'Muiden huomioiminen': 'You joined without disrupting traffic and signalled before leaving.',
+    'Liikennetilanteiden ennakointi ja hallinta': 'You drove around the island in the correct direction.',
+    'Oman toiminnan hallinta': 'You followed the route to the second exit.',
+  },
+}
+
 export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Partial<Record<Area,string>>>>> = {
   sv: {
     'koivula-pedestrian': {'Muiden huomioiminen': crossingStrength.sv},
@@ -91,11 +121,14 @@ export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Pa
     },
     'koivula-cycle-turn': standardTurnStrengths.sv,
     'koivula-left-turn': standardTurnStrengths.sv,
-    'koivula-roundabout': {
-      'Ajoneuvon käsittely': 'Du höll dig i körfältet genom cirkulationsplatsen.',
-      'Muiden huomioiminen': 'Du körde in utan att störa trafiken och blinkade före utfarten.',
-      'Liikennetilanteiden ennakointi ja hallinta': 'Du körde i rätt riktning runt rondellen.',
-      'Oman toiminnan hallinta': 'Du följde rutten till den andra avfarten.',
+    'koivula-roundabout': singleLaneStrengths.sv,
+    'koivula-roundabout-first': {...singleLaneStrengths.sv, 'Oman toiminnan hallinta':'Du följde rutten till den första avfarten.'},
+    'koivula-roundabout-third': {...singleLaneStrengths.sv, 'Oman toiminnan hallinta':'Du följde rutten till den tredje avfarten.'},
+    'asemanaukio-two-lane': {
+      'Ajoneuvon käsittely':'Du höll dig på den tvåfiliga körbanan.',
+      'Muiden huomioiminen':'Du bytte körfält utan att hindra trafiken i det yttre körfältet.',
+      'Liikennetilanteiden ennakointi ja hallinta':'Du kontrollerade det yttre körfältet innan du började byta körfält.',
+      'Oman toiminnan hallinta':'Du körde ut på Puistotie från det yttre körfältet.',
     },
   },
   en: {
@@ -112,11 +145,14 @@ export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Pa
     },
     'koivula-cycle-turn': standardTurnStrengths.en,
     'koivula-left-turn': standardTurnStrengths.en,
-    'koivula-roundabout': {
-      'Ajoneuvon käsittely': 'You stayed in your lane through the roundabout.',
-      'Muiden huomioiminen': 'You joined without disrupting traffic and signalled before leaving.',
-      'Liikennetilanteiden ennakointi ja hallinta': 'You drove around the island in the correct direction.',
-      'Oman toiminnan hallinta': 'You followed the route to the second exit.',
+    'koivula-roundabout': singleLaneStrengths.en,
+    'koivula-roundabout-first': {...singleLaneStrengths.en, 'Oman toiminnan hallinta':'You followed the route to the first exit.'},
+    'koivula-roundabout-third': {...singleLaneStrengths.en, 'Oman toiminnan hallinta':'You followed the route to the third exit.'},
+    'asemanaukio-two-lane': {
+      'Ajoneuvon käsittely':'You stayed on the two-lane carriageway.',
+      'Muiden huomioiminen':'You changed lanes without obstructing traffic in the outer lane.',
+      'Liikennetilanteiden ennakointi ja hallinta':'You checked the outer lane before moving across.',
+      'Oman toiminnan hallinta':'You exited onto Puistotie from the outer lane.',
     },
   },
 }
@@ -145,6 +181,11 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string, RuleT
     },
     ring: {
       nearMiss:{title:'Nära kollision med en bil i cirkulationsplatsen',tip:'Följ bilen i cirkulationsplatsen och lämna mer utrymme mellan era färdlinjer.'},
+      earlyThird:{title:'Blinkers visades för tidigt',tip:'Blinka höger efter att du passerat den andra avfarten.'},
+      outerCheck:{title:'Observationen före bytet till yttre körfältet var otillräcklig',tip:'Kontrollera höger sidospegel och döda vinkeln innan du byter till det yttre körfältet.'},
+      outerSignal:{title:'Blinkers saknades vid körfältsbytet',tip:'Blinka höger innan du börjar flytta dig i sidled.'},
+      outerGap:{title:'Föraren i det yttre körfältet måste bromsa',tip:'Anpassa hastigheten och låt bilen bredvid eller snett bakom dig passera innan du byter körfält.'},
+      outerExit:{title:'Du körde ut direkt från det inre körfältet',tip:'Byt först till det yttre körfältet när det är säkert. Fortsätt ett varv till om det saknas utrymme.'},
       yield: {title:'En bil i cirkulationsplatsen måste bromsa', tip:'Välj en lucka där trafiken i cirkulationsplatsen kan hålla sin hastighet.'},
       contact: {title:'Bilarna kolliderade', tip:'Kontrollera var den närmande bilen är och lämna utrymme mellan era färdlinjer.'},
       direction: {title:'Fel körriktning i cirkulationsplatsen', tip:'Kör motsols runt rondellen i pilarnas riktning på märke D2.'},
@@ -175,6 +216,11 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string, RuleT
     },
     ring: {
       nearMiss:{title:'Near miss with a car on the roundabout',tip:'Watch the circulating car and leave more space between your paths.'},
+      earlyThird:{title:'Exit signal given too early',tip:'Signal right after passing the second exit.'},
+      outerCheck:{title:'Observations before moving into the outer lane were incomplete',tip:'Check your right mirror and blind spot before moving into the outer lane.'},
+      outerSignal:{title:'Lane change signal missing',tip:'Signal right before you start moving across.'},
+      outerGap:{title:'The driver in the outer lane had to brake',tip:'Adjust your speed and let the car alongside or just behind you pass before changing lanes.'},
+      outerExit:{title:'You exited directly from the inner lane',tip:'Move safely into the outer lane first. Continue around the roundabout if there is too little space.'},
       yield: {title:'A driver on the roundabout had to brake', tip:'Choose a gap that lets circulating traffic maintain its speed.'},
       contact: {title:'The cars collided', tip:'Check the approaching car’s position and leave space between your paths.'},
       direction: {title:'Wrong direction on the roundabout', tip:'Drive anticlockwise around the central island, following the arrows on sign D2.'},

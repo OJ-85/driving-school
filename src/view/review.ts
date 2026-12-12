@@ -265,8 +265,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     el('feedback-body').textContent = clean ? ring.ringClear(exitNumber,target.outgoing.street.name)
       : final.outcome === 'timeout' ? ring.ringTimeout : ring.ringReview
     if(final.dual) {
-      el('feedback-body').textContent=clean ? 'Vaihdoit sisäkaistalta ulkokaistalle turvalliseen väliin ja poistuit Puistotielle.' :
-        'Tarkista uusinnasta oma kaistanvaihtosi ja ulkokaistalla ajaneen auton sijainti.'
+      el('feedback-body').textContent=clean ? ring.dualClear : ring.dualReview
     }
     el('feedback-tip').textContent = ''
     trafficActSource(final.dual ? 'Tieliikennelaki 729/2018, 35 ja 48 §' : roundabout.source, language)
@@ -743,11 +742,12 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.sort((a,b) => a.tick-b.tick)
       }
       if(end.world==='roundabout' && end.dual) {
-        observations.labels![0].textContent='Havainnot ja kaistanvaihto'
+        const ring = residentialReview[language]
+        observations.labels![0].textContent=ring.laneObservations
         for(const frame of frames) {
           if(frame.world!=='roundabout' || !frame.dual) continue
-          if(frame.dual.changeAt===frame.tick) checks.push({tick:frame.tick,label:'Kaistanvaihto alkoi'})
-          if(frame.dual.outerAt===frame.tick) checks.push({tick:frame.tick,label:'Auto ulkokaistalla'})
+          if(frame.dual.changeAt===frame.tick) checks.push({tick:frame.tick,label:ring.changeStarted})
+          if(frame.dual.outerAt===frame.tick) checks.push({tick:frame.tick,label:ring.inOuterLane})
         }
         checks.sort((a,b)=>a.tick-b.tick)
       }
