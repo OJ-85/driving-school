@@ -111,7 +111,21 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
         }
         return group.childElementCount ? [group] : []
       }))
-    } else exercise.replaceChildren(...matches.map(item => new Option(guidedTaskText(item, language).title, item.id)))
+    } else if (failure || topic.value) exercise.replaceChildren(...matches.map(item => new Option(guidedTaskText(item, language).title, item.id)))
+    else {
+      // The full list groups exercises by topic, in the order each topic first appears.
+      const groups = new Map<string, HTMLOptGroupElement>()
+      for (const item of matches) {
+        let group = groups.get(item.topic)
+        if (!group) {
+          group = document.createElement('optgroup')
+          group.label = topicLabel(item.topic, language)
+          groups.set(item.topic, group)
+        }
+        group.append(new Option(guidedTaskText(item, language).title, item.id))
+      }
+      exercise.replaceChildren(...groups.values())
+    }
     if (matches.some(item => item.id === preferredId)) exercise.value = preferredId
     showSource()
     showNext(afterPractice)
