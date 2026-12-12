@@ -1,3 +1,9 @@
+// This local marker lets a restored tab recognize exam answers saved before deletion.
+export const dataResetKey = 'ajovuoro.data-reset'
+export function currentDataReset(): string | null | undefined {
+  try { return localStorage.getItem(dataResetKey) } catch { return undefined }
+}
+
 export const preferenceKeys = {
   bindings: 'ajovuoro.key-bindings',
   media: 'ajovuoro.media',
