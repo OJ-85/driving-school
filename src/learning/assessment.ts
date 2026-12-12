@@ -225,7 +225,11 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'shared-street': return s.events.map(e => sharedStreetEvent(s,e))
     case 'roadworks': return s.events.map(e => rated(e.tick,roadworks.rules[e.rule]))
     case 'railway': return s.events.map(e => rated(e.tick,railway.rules[e.rule]))
-    case 'bus-stop': return s.events.map(e => rated(e.tick, cityRule(s.world,e.rule,busStop.rules[e.rule],language)))
+    case 'bus-stop': return s.events.map(e => {
+      const rule=cityRule(s.world,e.rule,busStop.rules[e.rule],language)
+      const row=rated(e.tick,withClearance(rule,e.closePass,language))
+      return e.closePass ? {...row,practiceId:s.scenarioId} : row
+    })
     case 'lane-change': return s.events.map(e => {
       const rule=cityRule(s.world,e.rule,laneChange.rules[e.rule],language)
       const row=rated(e.tick,withClearance(rule,e.closePass,language))

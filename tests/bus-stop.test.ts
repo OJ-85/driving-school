@@ -2,9 +2,11 @@ import { beforeAll, expect, it } from 'vitest'
 import { readBusRoad } from '../src/content/bus-road'
 import { busRoad } from '../src/content/road-scenarios'
 import { busStop, startBusStop, stepBusStop, type BusStopState } from '../src/sim/bus-stop'
-import { prepareCollisions } from '../src/sim/collisions'
-import { assess } from '../src/learning/assessment'
-import { newRecording, reconstruct } from '../src/sim/replay'
+import { playRecording } from '../src/sim/headless'
+import { packReplay } from '../src/learning/history'
+import { collisionEngine, prepareCollisions } from '../src/sim/collisions'
+import { assess, eventsFor } from '../src/learning/assessment'
+import { newRecording, reconstruct, startRecording } from '../src/sim/replay'
 import { HZ, neutral } from '../src/sim/vehicle'
 
 beforeAll(prepareCollisions)
@@ -59,6 +61,37 @@ it('detects short following distance and contact with the full bus body', () => 
   const hit = stepBusStop({...base,z:base.busZ+7.8},neutral)
   expect(hit).toMatchObject({outcome:'collision',events:[{rule:'contact'}]})
 })
+it('measures the turning bus at the closest replay frame and preserves earlier scores', async () => {
+  const scenario=busStop.scenarios.arrival, recording=newRecording(85,scenario.id)
+  expect(recording.version).toBe(41)
+  let state=startBusStop(85,scenario)
+  while (state.outcome==='driving') {
+    const input={...neutral,gas:state.tick>=63}
+    recording.inputs.push(input)
+    state=stepBusStop(state,input,recording.version)
+  }
+  expect(state.events.map(event=>event.rule)).toEqual(['distance','nearMiss'])
+  const event=state.events[1], saved=packReplay(recording)
+  expect(event.tick).toBe(309)
+  const frame=(await playRecording(saved,event.tick)).state
+  if (frame.world!=='bus-stop') throw Error('Expected Torikatu bus stop')
+  expect(frame.busHeading).toBeGreaterThan(0)
+  const shapes=collisionEngine()
+  const gap=shapes.car.contactShape({x:frame.x,y:frame.z},frame.heading,shapes.bus,{x:frame.busX,y:frame.busZ},frame.busHeading,1)!.distance
+  expect(event.closePass?.gap).toBeCloseTo(gap,5)
+  expect(Math.round(gap*100)).toBe(28)
+  expect(event.closePass?.speedKmh).toBeCloseTo(frame.speed*3.6)
+  for (const language of ['fi','sv','en'] as const) {
+    const row=eventsFor(state,language).find(e=>e.tick===event.tick)
+    expect(row?.practiceId).toBe(scenario.id)
+    expect(row?.tip).toContain('28 cm')
+    expect(row?.tip).toContain('43 km/h')
+  }
+  expect((await playRecording(saved)).state).toEqual(state)
+  expect(reconstruct({...recording,version:2}).at(-1)).toMatchObject({outcome:'finished',z:state.z,events:[state.events[0]]})
+  expect(()=>startRecording({...recording,scenarioId:'koivula-left-turn'})).toThrow()
+})
+
 it('rejects a bus stop where the bus would leave the paved bay or the scenario uses an inapplicable limit', () => {
   const file = structuredClone(busStop)
   file.map.bay.nearZ = -15

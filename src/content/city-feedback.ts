@@ -265,6 +265,7 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
     'bus-stop': {
       yield: {title:'Bussen fick inte utrymme att lämna hållplatsen', tip:'Sakta in när bussen blinkar vänster och ge den plats att köra ut.'},
       distance: {title:'Avståndet till bussen blev för kort', tip:'Lätta på gasen i god tid och lämna utrymme att bromsa bakom bussen.'},
+      nearMiss: {title:'Nära kollision med bussen', tip:'Följ bussens rörelse och sakta in i god tid så att hela bussen får plats.'},
       contact: {title:'Kollision med bussen', tip:'Anpassa hastigheten till bussen framför dig och stanna vid behov.'},
     },
     'parking': {
@@ -317,6 +318,7 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
     'bus-stop': {
       yield: {title:'You did not give the departing bus room', tip:'Slow down when the bus signals left and give it room to pull out.'},
       distance: {title:'Following distance behind the bus was too short', tip:'Ease off the accelerator early and leave space to brake behind the bus.'},
+      nearMiss: {title:'Near miss with the bus', tip:'Watch how the bus moves and slow down early to leave room for its full length.'},
       contact: {title:'Collision with the bus', tip:'Match your speed to the bus ahead and stop if necessary.'},
     },
     'parking': {

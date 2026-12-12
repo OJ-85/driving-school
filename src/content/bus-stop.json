@@ -83,6 +83,13 @@
       "severity": "virhe",
       "section": "20 § ja harjoituksen turvavälitavoite"
     },
+    "nearMiss": {
+      "title": "Bussi sivuutettiin liian läheltä",
+      "tip": "Seuraa bussin liikettä ja hidasta ajoissa, jotta koko bussille jää tilaa.",
+      "area": "Liikennetilanteiden ennakointi ja hallinta",
+      "severity": "vaaratilanne",
+      "section": "Harjoituksen sivuutusväli pysäkillä"
+    },
     "contact": {
       "title": "Osuma linja-autoon",
       "tip": "Sovita nopeus edellä ajavan liikkeeseen ja pysähdy tarvittaessa.",

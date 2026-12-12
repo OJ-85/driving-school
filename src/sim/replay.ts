@@ -139,13 +139,13 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
   if (state.world === 'shared-street') return stepSharedStreet(state,input)
   if (state.world === 'roadworks') return stepRoadworks(state,input)
   if (state.world === 'railway') return stepRailway(state,input)
-  if (state.world === 'bus-stop') return stepBusStop(state,input)
+  if (state.world === 'bus-stop') return stepBusStop(state,input,version)
   if (state.world === 'lane-change') return stepLaneChange(state,input,version)
   return state.world === 'course' ? stepPractice(state, input, vehicleVersion) : step(state, input, version >= 3, version >= 10)
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41
   freeDestination?: FreeDestination
   authored?: AuthoredScenario
   assists?: AssistSettings
@@ -162,7 +162,7 @@ const scriptedJunctions = new Set(Object.values(junctions)
   .filter(j => 'tram' in j || 'turningCar' in j || j.traffic.some(actor => actor.kind === 'ambulance')).map(j => j.id))
 
 const clearanceVersions = new Map<string,Recording['version']>([
-  ['cycle-turn',34],['left-turn',36],['roundabout',38],['lane-change',40],
+  ['cycle-turn',34],['left-turn',36],['roundabout',38],['lane-change',40],['bus-stop',41],
 ])
 
 export function newRecording(seed?: number, scenarioId = scenario.id, density?: TrafficDensity, entryKmh?: EntrySpeed, assists?: AssistSettings): Recording {
@@ -223,7 +223,7 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 40
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 41
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown}) {
@@ -243,7 +243,7 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
       record.assists !== undefined || (density !== undefined && (version<27 || !isTrafficDensity(density))) || record.entryKmh !== undefined) throw Error('Virheellinen vapaan ajon tallenne.')
     return startFreeDrive(destination,record.seed,version,density)
   }
-  if (version===34 || version===36 || version===38 || version===40) {
+  if (version===34 || version===36 || version===38 || version===40 || version===41) {
     const world=roadScenarios.steeredById.get(record.scenarioId)?.world
     if (!world || clearanceVersions.get(world)!==version || record.authored!==undefined ||
       record.entryKmh!==undefined || record.trafficDensity!==undefined || record.assists!==undefined) throw Error('Virheellinen kääntymisharjoituksen tallenne.')

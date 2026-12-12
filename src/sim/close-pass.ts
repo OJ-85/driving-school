@@ -1,6 +1,6 @@
 import junctions from '../content/junctions.json'
 import { collisionEngine, type ClosePass } from './collisions'
-import type { Pose, Vehicle } from './vehicle'
+import type { Pose } from './vehicle'
 
 export interface PassSample {
   tick:number
@@ -9,11 +9,11 @@ export interface PassSample {
   closePass:ClosePass
 }
 // Keep the closest sampled frame until the road users separate. Contact cancels the pending pass.
-export function trackClosePass(previous:PassSample | null | undefined,car:Vehicle,other:Pose,kind:'car'|'bicycle'|'scooter'|'ambulance',street:string,tick:number,ending:boolean):{active?:PassSample,completed?:PassSample} {
+export function trackClosePass(previous:PassSample | null | undefined,car:Pose & {speed:number},other:Pose,kind:'bus'|'car'|'bicycle'|'scooter'|'ambulance',street:string,tick:number,ending:boolean):{active?:PassSample,completed?:PassSample} {
   const {nearMissClearance,nearMissSpeedKmh}=junctions.triggers
   let gap=Infinity
   // Include the diagonal of each body and the exit threshold before testing their outlines.
-  const searchRadius = kind==='ambulance' ? 6.5 : 6
+  const searchRadius = kind==='bus' ? 10 : kind==='ambulance' ? 6.5 : 6
   if (Math.hypot(car.x-other.x,car.z-other.z)<searchRadius) {
     const shapes=collisionEngine()
     gap=shapes.car.contactShape({x:car.x,y:car.z},car.heading,shapes[kind],{x:other.x,y:other.z},other.heading,nearMissClearance+0.25)?.distance ?? Infinity
