@@ -1670,7 +1670,7 @@ function drawFrame(time: number) {
         const title = state.world === 'course' && state.braking ? `${task.title} · ${state.braking.entryKmh} km/h` : task.title
         const report = driveReport(state, task.id, title, path.lessonNumber)
         if (daily) report.dailyDay = daily.day
-        history.record(report, recording, path.finish(state))
+        history.record(report, recording, path.finish(state, practiceCheckpoint >= 0))
         practiceStatistics?.record(report, practiceCheckpoint)
         if (daily) void updateDailyProgress()
         show('result')
