@@ -89,7 +89,8 @@ async root => {
     if (language !== 'fi') {
       const field=id=>page.locator('#'+id)
       const setLanguage=async lang=>{
-        await click('open-settings')
+        await field('startup').waitFor({state:'hidden'})
+        await field('open-settings').click()
         await field('settings-language').selectOption(lang)
         await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
       }
