@@ -82,6 +82,7 @@
         <div class="debug-readouts"><section><h3>Liikkujien aikeet</h3><p id="developer-traffic"></p></section>
           <section><h3>Sääntötapahtumat</h3><p id="developer-events"></p></section></div>
       </section>
+      <div id="frame-error" role="alert" hidden><p></p><button type="button">Lataa sivu uudelleen</button></div>
       <div id="scene-error" role="alert" hidden>3D-näkymän avaaminen epäonnistui. Käytä WebGL2:ta tukevaa selainta ja ota laitteistokiihdytys käyttöön.</div>
     </section>
     <aside id="drive-panel" aria-label="Harjoituksen ohjeet">
@@ -309,6 +310,7 @@
         <button id="sample" class="secondary" type="button" hidden>Katso esimerkkivirhe</button>
         <button id="free-finish" type="button" class="secondary" hidden>Päätä ajo</button>
         <button id="primary" type="button">Aloita harjoitus</button>
+        <button id="restart-drive" type="button" class="secondary" hidden>Aloita alusta</button>
         <button id="ask-examiner" type="button" class="secondary" hidden>Kysy ajo-ohjeesta</button>
         <button id="leave" type="button" class="secondary" hidden>Palaa harjoitusvalintaan</button>
         <button id="edit-preview" type="button" class="secondary" hidden>Muokkaa skenaariota</button>
@@ -349,6 +351,7 @@
           <div><dt>Tarkista peilit</dt><dd><kbd data-control="mirror-left">1</kbd> <kbd data-control="mirror-center">2</kbd> <kbd data-control="mirror-right">3</kbd> tai paina peiliä hiirellä.</dd></div>
           <div><dt>Katso olan yli</dt><dd><kbd data-control="shoulder-left">Q</kbd> <kbd data-control="shoulder-right">E</kbd></dd></div>
           <div><dt>Tauko</dt><dd><kbd data-control="pause">Esc</kbd></dd></div>
+          <div><dt>Aloita alusta</dt><dd><kbd data-control="retry">R</kbd></dd></div>
         </dl>
         <p id="control-note">Harjoituksessa auto seuraa omaa kaistaansa. Käytä ajamiseen näppäimistöä.</p>
         <label for="mirror-quality" data-media-text="quickMirrors">Peilien tarkkuus ja päivitys</label>
