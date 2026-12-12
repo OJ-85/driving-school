@@ -40,3 +40,19 @@ it('pauses and releases controls when a separate pedal unit disappears', () => {
   devices = [wheel, {...pedals, index: 3}]
   expect(read()).toMatchObject({steer: -1, gas: 0, disconnected: false})
 })
+
+it('reads an optional clutch pedal as pressed travel', () => {
+  const wheel: DrivingGamepad = { id: 'Ratti', mapping: '', index: 0, connected: true, axes: [0], buttons: [] }
+  const pedals: DrivingGamepad = { id: 'Polkimet', mapping: '', index: 1, connected: true, axes: [1, 1, 1], buttons: [] }
+  const pedal = (channel: number) => ({device: pedals.id, kind: 'axis' as const, channel, rest: 1, end: -1})
+  const base: WheelProfile = {version: 1, left: {device: wheel.id, kind: 'axis', channel: 0, rest: 0, end: -1}, right: 1,
+    gas: pedal(0), brake: pedal(1)}
+  const profile = {...base, clutch: pedal(2)}
+  expect(validProfile(profile)).toBe(true)
+  expect(validProfile({...base, clutch: pedal(1)})).toBe(false)
+  expect(wheelInput(base, [wheel, pedals])!.clutch).toBeUndefined()
+  expect(wheelInput(profile, [wheel, pedals])!.clutch).toBe(0)
+  expect(wheelInput(profile, [wheel, {...pedals, axes: [1, 1, -1]}])!.clutch).toBe(1)
+  const read = createGamepad(() => [wheel, {...pedals, axes: [1, 1, 0]}], () => {}, pads => ({profile, input: wheelInput(profile, pads)}))
+  expect(read().clutch).toBeCloseTo(0.5, 1)
+})

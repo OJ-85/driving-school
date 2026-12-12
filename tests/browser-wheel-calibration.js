@@ -46,6 +46,8 @@ async root => {
     await wheel(0.1, -1); await capture()
     await capture(); await message(copy.distinct)
     await wheel(0.1, 1, 1); await capture()
+    // No clutch pedal on this set: capture with the pedals released to skip the step.
+    await wheel(0.1, 1, 0); await capture()
     await wheel(-0.41, -0.02, 0.51)
     const preview = page.locator('#wheel-live').filter({hasText: copy.readings})
     await preview.waitFor()
