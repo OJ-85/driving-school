@@ -31,6 +31,7 @@ import { nightRoad } from './sim/night-road'
 import { nightDrivingText } from './content/night-driving-text'
 import { nightLesson } from './view/exercises'
 import { schoolZone } from './sim/school-zone'
+import { schoolZoneText } from './content/school-zone-text'
 import { advanceSession, authoredRecording, exampleConflict, hasAdjustableTraffic, needsCollisionEngine, newRecording, retryBeforeEvent, startRecording, startSession, type Recording, type Session } from './sim/replay'
 import { densityNames, isTrafficDensity } from './sim/junction-flow'
 import { riskReview } from './content/risk-feedback'
@@ -535,7 +536,8 @@ function show(next: Mode, preloadPhysics = true) {
   const departure = visible.world==='departure' ? visible : undefined
   const narrow = visible.world==='narrow-street' ? visible : undefined
   const translatedScene = turn ?? ring ?? laneChange ?? bus ?? departure ?? narrow
-  const sceneLanguage = visible.world === 'night-road' || translatedScene ? instrumentLanguage() : 'fi'
+  const school = visible.world === 'school'
+  const sceneLanguage = school || visible.world === 'night-road' || translatedScene ? instrumentLanguage() : 'fi'
   const crossingPractice=visible.world==='free-drive' ? cyclePractice(visible.scenarioId) : undefined
   const lesson = visible.world === 'free-drive' ? crossingPractice?.lesson ?? freeLesson : visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
     : visible.world === 'course' ? practiceLesson(visible.variant) : visible.world === 'exam-road' ? examRoadLesson(visible.variant) : visible.world === 'school' ? schoolLesson(visible.variant) : steeredLessons.get(visible.scenarioId)!
@@ -547,7 +549,7 @@ function show(next: Mode, preloadPhysics = true) {
   const canvas = document.querySelector('canvas')!
   const nightCopy = nightDrivingText[sceneLanguage]
   canvas.lang = el('environment').lang = el('conditions').lang = el('other-label').lang = sceneLanguage
-  canvas.setAttribute('aria-label', translatedScene && sceneLanguage!=='fi' ? exerciseTitle(translatedScene.scenarioId,sceneLanguage) : lesson.scene)
+  canvas.setAttribute('aria-label', translatedScene && sceneLanguage!=='fi' ? exerciseTitle(translatedScene.scenarioId,sceneLanguage) : school ? schoolZoneText[sceneLanguage].scene : lesson.scene)
   el('environment').textContent = lessonArea(lesson,sceneLanguage)
   const surface = visible.world === 'course' ? visible.surface : visible.world === 'street' && junctionWinter(visible.junction) ? 'snow' : 'dry'
   const time = visible.world === 'night-road' ? (visible.animal ? 'dusk' : 'night') : visible.world === 'crossing' ? crossingEnvironment(visible) : 'day'
@@ -564,6 +566,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('shift-keys').hidden = visible.world !== 'course' || !visible.manual?.shift
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
+  if (school) el('conditions').textContent = pickerText[sceneLanguage].summerDry
   if (turn) {
     const copy=pickerText[sceneLanguage]
     el('conditions').textContent=copy.summerDry
@@ -649,7 +652,7 @@ function show(next: Mode, preloadPhysics = true) {
       }
     } else if (next === 'replay') primary.textContent = copy.toResults
   }
-  if (practice && (manualLaunch || visible.world === 'night-road' || translatedScene || crossingPractice) && !path.taskId && language !== 'fi' && (next === 'result' || next === 'replay')) {
+  if (practice && (manualLaunch || visible.world === 'night-road' || school || translatedScene || crossingPractice) && !path.taskId && language !== 'fi' && (next === 'result' || next === 'replay')) {
     el('stage').lang = el('title').lang = el('description').lang = language
     el('stage').textContent = issueReportText[language][next]
     el('title').textContent = exerciseTitle(recording.scenarioId, language)
@@ -990,7 +993,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
 }
 
 function hasTranslatedPractice(frame:Session) {
-  return frame.world === 'free-drive' || hasTranslatedStreetPractice(frame.world) || frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
+  return frame.world === 'school' || frame.world === 'free-drive' || hasTranslatedStreetPractice(frame.world) || frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
     || frame.world === 'night-road' || frame.world === 'rural-entry'
     || frame.world === 'rural-tour' && frame.scenarioId === ruralTour.scenarios.standard.id
 }
@@ -1237,9 +1240,10 @@ function drivingCue(s: Session) {
   if (s.world === 'exam-road') return roadCue(s,cockpitLanguage())
   if (s.world === 'cycle-turn' || s.world === 'left-turn') return turnCue(s, controls.label, cockpitLanguage())
   if (s.world === 'school') {
-    if (s.z - 2.2 > schoolRoad.signs[1].z) return `Edessä rajoitus ${schoolRoad.signs[1].limit} km/h. Sovita nopeus ennen merkkiä.`
-    if (s.children.some(child => s.z + 2.2 >= child.z - schoolZone.triggers.clearanceDistance)) return `Lapsia portin kohdalla. Harjoituksen tavoite lasten lähellä on enintään ${schoolZone.triggers.cautionSpeed} km/h.`
-    return 'Jatka Koulukatua ja seuraa nopeusrajoitusmerkkejä.'
+    const copy = schoolZoneText[cockpitLanguage()]
+    if (s.z - 2.2 > schoolRoad.signs[1].z) return copy.approach(schoolRoad.signs[1].limit)
+    if (s.children.some(child => s.z + 2.2 >= child.z - schoolZone.triggers.clearanceDistance)) return copy.children(schoolZone.triggers.cautionSpeed)
+    return copy.continueRoad
   }
   if (s.world === 'narrow-street') return narrowStreetCue(s, controls.label, cockpitLanguage())
   if (s.world === 'roundabout') return roundaboutCue(s, controls.label, cockpitLanguage())

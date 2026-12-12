@@ -1,3 +1,4 @@
+import schoolZone from './school-zone.json'
 import { cycleCrossingId, cycleCrossingText, unsignedCycleId, unsignedCycleText } from './cycle-crossing-practice'
 import type { LessonLanguage } from './lesson-translations'
 
@@ -8,8 +9,8 @@ const translations: Partial<Record<string, Record<'sv' | 'en', TaskText>>> = {
   [cycleCrossingId]:cycleCrossingText,
   [unsignedCycleId]:unsignedCycleText,
   'koivula-school-zone': {
-    sv:{title:'Förbi skolan', brief:'Kör längs Koulukatu förbi skolgrinden. Följ hastighetsmärkena och håll uppsikt över barnen på gångbanan. I den här övningen är målet högst 20 km/h vid barnen.'},
-    en:{title:'Passing the school', brief:'Drive along Koulukatu past the school gate. Watch the speed limit signs and the children on the pavement. The target in this exercise is no more than 20 km/h alongside the children.'},
+    sv:{title:'Förbi skolan', brief:`Kör längs Koulukatu förbi skolgrinden. Följ hastighetsmärkena och håll uppsikt över barnen på gångbanan. I den här övningen är målet högst ${schoolZone.triggers.cautionSpeed} km/h vid barnen.`},
+    en:{title:'Passing the school', brief:`Drive along Koulukatu past the school gate. Watch the speed limit signs and the children on the pavement. The target in this exercise is no more than ${schoolZone.triggers.cautionSpeed} km/h alongside the children.`},
   },
   'koivula-practice': {
     sv:{title:'Start och backning', brief:'Kör in i den gula rutan och stanna. Backa sedan in i den blå rutan och välj P.'},

@@ -360,8 +360,8 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
       skills[anticipation] = riskReview[language].nightSpotStrength
     } else skills[anticipation] = wildlifeStrengths[language][s.variant]
   }
-  if (language !== 'fi' && (s.world === 'crossing' || s.world === 'departure' || s.world === 'narrow-street' || s.world === 'cycle-turn' || s.world === 'left-turn' || s.world === 'roundabout')) {
-    const id = s.world === 'crossing' ? crossings.scenarios[s.crossing].id : s.scenarioId
+  if (language !== 'fi' && (s.world === 'school' || s.world === 'crossing' || s.world === 'departure' || s.world === 'narrow-street' || s.world === 'cycle-turn' || s.world === 'left-turn' || s.world === 'roundabout')) {
+    const id = s.world === 'school' ? schoolZone.scenarios[s.variant].id : s.world === 'crossing' ? crossings.scenarios[s.crossing].id : s.scenarioId
     const translations = residentialStrengths[language][id]
     if (translations) for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
   }

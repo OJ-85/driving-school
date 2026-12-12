@@ -2,6 +2,8 @@ async page => {
   await page.reload()
   page.setDefaultTimeout(45000)
   const button = name => page.getByRole('button', { name, exact: true })
+  await page.locator('#startup').waitFor({state:'hidden'})
+  await page.locator('#solo-mode').click()
   await page.getByLabel('Valitse harjoitus').selectOption('koivula-school-zone')
   await button('Aloita harjoitus').click()
   const limit = page.locator('#speed-limit')
