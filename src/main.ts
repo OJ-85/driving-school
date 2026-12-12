@@ -91,6 +91,7 @@ import { createMediaSettings } from './view/media-settings'
 import { createComfortSettings } from './controls/comfort'
 import { createSlipMeter } from './view/tyre-slip'
 import { createRoadCaptions } from './view/road-captions'
+import { ruralAutopilot, ruralSkipTarget } from './sim/rural-autopilot'
 import { navigationSpeech, type DrivingSpeech } from './view/driving-speech'
 import { comfort } from './controls/comfort'
 import { createOfflineSettings } from './view/offline-settings'
@@ -124,6 +125,19 @@ const sound = createDriveAudio(() => media.value)
 const comfortSettings = createComfortSettings(() => { dirty = true })
 const measureSlip = createSlipMeter()
 const roadCaptions = createRoadCaptions(() => comfort.captions)
+// The full exam's rural leg can fast-forward to the next situation. An autopilot keeps lane and
+// speed while the sim runs eight times faster; its inputs are recorded, so replays stay exact.
+let skipTarget: number | undefined
+const ruralSkip = el('rural-skip') as HTMLButtonElement
+const skipText = {
+  fi: { skip: 'Siirry seuraavaan tilanteeseen', take: 'Ota ohjaus', note: 'Ajetaan tyhjä tieosuus nopeutettuna. Ota ohjaus koska tahansa kaasulla, jarrulla tai ohjauksella.' },
+  sv: { skip: 'Hoppa till nästa situation', take: 'Ta över styrningen', note: 'Den tomma vägsträckan körs snabbare. Ta över när som helst med gas, broms eller styrning.' },
+  en: { skip: 'Skip to the next situation', take: 'Take control', note: 'Driving the empty stretch at speed. Take over any time with gas, brake or steering.' },
+}
+ruralSkip.addEventListener('click', () => {
+  skipTarget = skipTarget === undefined && state.world === 'rural-tour' ? ruralSkipTarget(state) : undefined
+  el('viewport').focus()
+})
 let gripHeld = -1, rumbledAt = 0
 // Tyres at the grip limit shake a gamepad that supports it, at most ten times a second.
 function rumble(slip: number) {
@@ -478,6 +492,7 @@ el('retry-physics').addEventListener('click', preparePhysics)
 
 function show(next: Mode, preloadPhysics = true) {
   if (next !== 'drive' && next !== 'paused') roadCaptions.reset()
+  skipTarget = undefined
   const previous = mode
   sound.stop(next === 'drive' && mode === 'paused' ? indicatorBeat(state) : -1)
   media.resetSample()
@@ -1406,6 +1421,14 @@ function instruments(frame: Session) {
   el('wiper-state').hidden = !rain
   if (rain) el('wiper-state').textContent = rain.wipers ? visibility.wipersOn : visibility.wipersOff
   roadCaptions.render(mode === 'drive' ? frame : undefined, cockpitLanguage())
+  const canSkip = mode === 'drive' && !!exam && frame.world === 'rural-tour' && (skipTarget !== undefined || ruralSkipTarget(frame) !== undefined)
+  ruralSkip.hidden = !canSkip
+  if (canSkip) {
+    const copy = skipText[cockpitLanguage()]
+    ruralSkip.textContent = skipTarget === undefined ? copy.skip : copy.take
+    ruralSkip.title = copy.note
+    ruralSkip.lang = cockpitLanguage()
+  }
   const slip = mode === 'drive' || mode === 'replay' ? measureSlip(frame) : 0
   gripHeld = slip > 0.25 ? frame.tick + HZ / 2 : mode === 'drive' || mode === 'replay' ? gripHeld : -1
   el('grip-warning').hidden = frame.tick > gripHeld
@@ -1539,6 +1562,7 @@ function drawFrame(time: number) {
     media.sample(last ? (time - last) / 1000 : 0)
     // A slower game speed stretches real time only; the recorded ticks stay the same.
     accumulator += elapsed * comfort.gameSpeed
+    if (skipTarget !== undefined) accumulator += elapsed * 7
     const input: Input = {
       gas: keys.has('gas') || pad.gas || false, brake: keys.has('brake') || pad.brake || false,
       look: pad.look, check: pad.check,
@@ -1609,10 +1633,19 @@ function drawFrame(time: number) {
       pendingSighting = false
       pendingGear = undefined
       pendingSignal = undefined
+      if (skipTarget !== undefined && state.world === 'rural-tour') {
+        // Any driving input from the learner ends the skip and hands control back.
+        if (input.gas || input.brake || steerKey || Math.abs(pad.steer) > 0.25) skipTarget = undefined
+        else {
+          const { analog: _analog, ...manual } = consumed
+          consumed = { ...manual, ...ruralAutopilot(state) }
+        }
+      }
       recording.inputs.push(consumed)
       const wasManual = 'gear' in state
       state = advanceSession(state, consumed, recording.version)
       developerView?.capture(state)
+      if (skipTarget !== undefined && (state.world !== 'rural-tour' || state.distance >= skipTarget || state.outcome !== 'driving')) skipTarget = undefined
       if (!wasManual && 'gear' in state) {
         show('drive')
         break
