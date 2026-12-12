@@ -6,6 +6,11 @@ async root => {
     en: {guided:'Learning path', resumeDrive:'Resume driving', paused:'Paused', startDrive:'Start exercise', choose:'Choose an exercise', open:'Report an issue', feedback:'Report a feedback issue', close:'Close', select:'Driving moment or assessed event', note:'What happened and what did you expect?', download:'Download report', draft:'Open draft on GitHub', required:'Describe the problem you noticed.', tick:'tick', saved:'Saved replay', startup:'3D view failed to open', start:'Start task', finish:'Finish inspection', inspection:'Pre-drive inspection incomplete'},
   }
   const copy = labels[language]
+  const school = {
+    fi: {limit:'Kevennä kaasua',children:'Vauhti lasten lähellä',advice:'Hidasta jo ennen'},
+    sv: {limit:'Släpp gasen',children:'För hög fart nära barnen',advice:'Sänk farten innan'},
+    en: {limit:'Ease off the accelerator',children:'Too fast near the children',advice:'Slow down before'},
+  }[language]
   const context = await root.context().browser().newContext({ viewport: { width: 390, height: 844 } })
   try {
     let drafts = 0
@@ -35,7 +40,7 @@ async root => {
     await page.getByLabel(copy.choose).selectOption('koivula-school-zone')
     await button(copy.startDrive).click()
     await page.keyboard.down('ArrowUp')
-    await page.locator('#instructor-remark').filter({ hasText: 'Kevennä kaasua' }).waitFor()
+    await page.locator('#instructor-remark').filter({ hasText: school.limit }).waitFor()
     await button(copy.open).click()
     await page.keyboard.up('ArrowUp')
     await note.fill('   ')
@@ -45,10 +50,10 @@ async root => {
     await page.getByRole('heading', { name: copy.paused, exact: true }).waitFor()
     await button(copy.resumeDrive).click()
     await page.keyboard.down('ArrowUp')
-    await button('Katso uusinta').waitFor()
+    await page.locator('#review').waitFor()
     await page.keyboard.up('ArrowUp')
     await button(copy.feedback).click()
-    const children = picker.locator('option').filter({ hasText: 'Vauhti lasten lähellä' })
+    const children = picker.locator('option').filter({ hasText: school.children })
     await picker.selectOption(await children.getAttribute('value'))
     await note.fill(write)
     const report = await download()
@@ -62,8 +67,8 @@ async root => {
     await draft.waitForURL('https://github.com/OJ-85/driving-school/issues/new?**')
     const query = await draft.evaluate(() => Object.fromEntries(new URL(location.href).searchParams))
     const body = query.body.replace(/\r\n/g, '\n')
-    if (drafts !== 1 || !query.title.includes(report.event.title) ||
-      ![write, report.event.section, report.event.tip, '(' + copy.tick + ' ' + report.tick + ')', report.build].every(value => body.includes(value)) ||
+    if (drafts !== 1 || !query.title.includes(school.children) ||
+      ![write, school.children, school.advice, '(' + copy.tick + ' ' + report.tick + ')', report.build].every(value => body.includes(value)) ||
       body !== write + '\n\n' + report.context.join('\n') || Object.keys(query).sort().join() !== 'body,title') throw new Error('Incorrect GitHub draft')
     await draft.close()
     await dialog.getByRole('button', { name: copy.close }).click()
@@ -96,10 +101,14 @@ async root => {
     })
     await page.reload()
     await page.locator('#scene-error').waitFor()
+    if (await page.locator('#scene-error').getAttribute('lang') !== language) throw Error('Wrong startup error language')
+    await page.locator('#scene-error summary').click()
+    const reason = await page.locator('#scene-error-detail').innerText()
+    if (!/WebGL/i.test(reason)) throw Error('Missing WebGL diagnostic')
     await button(copy.open).click()
     await note.fill('3D-näkymä ei avautunut')
     const startup = await download()
-    if (!startup.context[0].includes(copy.startup) || !startup.view.includes('3D-näkymän avaaminen epäonnistui') || startup.tick !== 0 ||
+    if (!startup.context[0].includes(copy.startup) || !startup.context[0].includes(reason) || !startup.view.includes('3D-näkymän avaaminen epäonnistui') || startup.tick !== 0 ||
       startup.replay.runs.length) throw new Error('Startup issue unavailable')
     return { selectedRule: report.event.title, replayTick: tick, draftVerified: true, downloadVerified: true, archivedReplayVerified: true, startupError: true }
   } finally { await context.close() }

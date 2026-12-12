@@ -428,7 +428,7 @@ const issueDialog = createIssueReporter(path.preferredLanguage, language => {
   const copy = issueReportText[language]
   if (mode === 'replay') {
     const run = review.reportContext(language)
-    const view = el('stage').textContent || issueReportText.fi.replay
+    const view = archived ? assessmentText.fi.savedReplay : el('stage').textContent || issueReportText.fi.replay
     const displayView = language === 'fi' ? view : archived ? assessmentText[language].savedReplay : copy.replay
     return { view, displayView, runs: [{ ...run, ...reportTitles(run.record, language) }] }
   }
@@ -443,7 +443,8 @@ const issueDialog = createIssueReporter(path.preferredLanguage, language => {
   const displayView = language === 'fi' ? view : startupError ? copy.startup : editorPreview ? copy.editor
     : exam ? copy.exam + ' · ' + copy[mode] : copy[mode]
   if (mode === 'drive') show('paused')
-  return { view, displayView, runs: [{ ...reportTitles(recording, language), record: recording,
+  const reason = startupError && el('scene-error-detail').textContent
+  return { view, displayView: reason ? displayView + ' · ' + reason : displayView, runs: [{ ...reportTitles(recording, language), record: recording,
     tick: state.tick, events: exam ? [] : eventsFor(state),
     displayEvents: exam || language === 'fi' ? undefined : eventsFor(state, language) }] }
 })

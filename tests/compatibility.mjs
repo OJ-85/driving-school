@@ -68,9 +68,25 @@ try {
     return gl && !gl.isContextLost() && document.getElementById('scene-error').hidden && gl.getParameter(gl.VERSION)
   })
   if (!glVersion) {
-    const available = await driver.executeScript(() => !!document.createElement('canvas').getContext('webgl2'))
+    const probes = await driver.executeScript(() => {
+      return ['low-power','default','high-performance'].map(powerPreference => {
+        const gl = document.createElement('canvas').getContext('webgl2',{powerPreference})
+        if (!gl) return {powerPreference,context:false}
+        const shader = gl.createShader(gl.VERTEX_SHADER)
+        if (shader) {
+          gl.shaderSource(shader,'#version 300 es\nvoid main() { gl_Position = vec4(0.0); }')
+          gl.compileShader(shader)
+        }
+        const probe = {powerPreference, version:gl.getParameter(gl.VERSION), lost:gl.isContextLost(),
+          high:gl.getShaderPrecisionFormat(gl.VERTEX_SHADER,gl.HIGH_FLOAT)?.precision,
+          medium:gl.getShaderPrecisionFormat(gl.VERTEX_SHADER,gl.MEDIUM_FLOAT)?.precision,
+          compiled:!!shader && gl.getShaderParameter(shader,gl.COMPILE_STATUS)}
+        gl.getExtension('WEBGL_lose_context')?.loseContext()
+        return probe
+      })
+    })
     const reason = await byId('scene-error-detail').getProperty('textContent')
-    assert.fail((available ? 'The game failed to initialize its WebGL 2 scene' : 'This browser could not create a WebGL 2 context on a blank canvas') + ': ' + reason)
+    assert.fail('WebGL 2 scene startup failed: ' + reason + '\nWebGL probes: ' + JSON.stringify(probes))
   }
   if (offline) {
     await driver.wait(() => driver.executeScript('return !!navigator.serviceWorker.controller'), 45000)
