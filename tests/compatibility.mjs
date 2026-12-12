@@ -107,14 +107,24 @@ async function checkCompatibility() {
     await click('open-settings')
     await (await visible(By.css('#offline-panel summary'))).click()
     const save = await visible(By.id('offline-save'))
-    await driver.wait(until.elementIsEnabled(save), 10000)
-    await save.click()
+    const language = new Select(await byId('settings-language'))
     const status = await byId('offline-status')
-    await driver.wait(async () => {
+    const waitForStatus = text => driver.wait(async () => {
       const message = await status.getText()
-      assert.doesNotMatch(message, /ei voitu vahvistaa/, 'Offline package failed to save')
-      return message.includes('Peli on valmis')
-    }, 190000, 'Offline package did not finish downloading')
+      assert.doesNotMatch(message, /ei voitu vahvistaa|kunde inte bekräftas|could not be verified/, 'Offline package failed to save')
+      return message.includes(text)
+    }, 190000, 'Missing offline status: ' + text)
+    await language.selectByValue('sv')
+    await waitForStatus('att ladda ner')
+    await save.click()
+    await language.selectByValue('en')
+    await waitForStatus('MB to download')
+    await save.click()
+    await waitForStatus('ready to play offline')
+    await language.selectByValue('sv')
+    await waitForStatus('Spelet är klart')
+    await language.selectByValue('fi')
+    await waitForStatus('Peli on valmis')
     // Keep the WebDriver session alive while replacing the game's tab. No origin server
     // remains to satisfy navigation, lazy collision code, or a later history reload.
     await server.close()
@@ -126,6 +136,21 @@ async function checkCompatibility() {
     await driver.switchTo().window(fresh)
     await driver.get(base + '/?offline-check=1')
     await driver.wait(() => driver.executeScript("return !!navigator.serviceWorker.controller && !document.documentElement.hasAttribute('data-startup')"), 45000)
+    const pictures = await driver.executeAsyncScript(done => {
+      (async () => {
+        const cache = await caches.open('ajovuoro-offline:' + new URL('.',location.href).href)
+        const files = (await cache.keys()).map(key => key.url)
+        for (const language of ['sv','en']) {
+          const url = files.find(url => new RegExp('-'+language+'-[\\w-]{8}\\.webp$').test(url))
+          if (!url) return false
+          const picture = new Image()
+          picture.src = url
+          await picture.decode()
+        }
+        return true
+      })().then(done, () => done(false))
+    })
+    assert.ok(pictures, 'The saved Swedish and English theory pictures must open offline')
   }
   await new Select(await byId('exercise')).selectByValue('koivula-stopped-at-crossing')
   if (collector) await collector.enable(driver, visible)

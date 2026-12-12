@@ -87,25 +87,27 @@ async root => {
     }, language)
 
     // Simulate an existing release. A failed refresh must preserve its last working shell and marker.
-    await page.evaluate(async () => {
+    await page.evaluate(async language => {
       const cache = await caches.open('ajovuoro-offline:' + new URL('.', location.href).href)
       const shell = await cache.match('index.html')
       await cache.put('index.html', new Response(await shell.text(), {
         headers:{'Content-Type':'text/html', 'X-Test-Release':'previous'},
       }))
       await cache.put('offline-version.json', new Response('"previous"'))
-    })
+      await cache.put('offline-languages.json', new Response(JSON.stringify([language])))
+    }, language)
     await page.locator('#offline-panel summary').click()
     await page.locator('#offline-panel summary').click()
     await status.filter({ hasText: copy.older }).waitFor()
     await context.route(marker, route => route.abort())
     await page.locator('#offline-save').click()
     await status.filter({ hasText: copy.failed }).waitFor({timeout:180000})
-    const previous = await page.evaluate(async () => {
+    const previous = await page.evaluate(async language => {
       const cache = await caches.open('ajovuoro-offline:' + new URL('.', location.href).href)
       return (await (await cache.match('offline-version.json')).json()) === 'previous'
         && (await cache.match('index.html')).headers.get('X-Test-Release') === 'previous'
-    })
+        && JSON.stringify(await (await cache.match('offline-languages.json')).json()) === JSON.stringify([language])
+    }, language)
     if (!previous) throw Error('Failed update replaced existing offline release')
     await context.unroute(marker)
     await page.locator('#offline-save').click()
@@ -121,7 +123,7 @@ async root => {
     await page.getByRole('button', { name: copy.pause }).click()
     await page.reload()
     await page.locator('#solo-mode').click()
-    await page.locator('#tools-summary').click()
+    if (!await page.locator('#open-theory').isVisible()) await page.locator('#tools-summary').click()
     await page.locator('#open-theory').click()
     let picture = false
     for (let i = 0; i < 6; i++) {

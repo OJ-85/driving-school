@@ -8,6 +8,8 @@ on:
       - '.github/workflows/safari.yml'
       - 'tests/compatibility.mjs'
       - 'tests/statistics-transport.mjs'
+      - 'scripts/resource-worker.js'
+      - 'src/view/offline-settings.ts'
       - 'src/view/lazy-theory.ts'
       - 'src/view/theory-practice.ts'
       - 'src/view/theory-exam.ts'
