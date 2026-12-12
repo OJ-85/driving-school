@@ -65,7 +65,7 @@ async function checkCompatibility() {
     return tick
   }
 
-  const base = 'http://127.0.0.1:' + server.httpServer.address().port
+  const base = new URL(server.config.base, 'http://127.0.0.1:' + server.httpServer.address().port).href
   async function reload() {
     // Firefox WebDriver's refresh forces a cache bypass. Exercise an ordinary
     // reload, which keeps the installed service worker in the navigation path.
@@ -76,7 +76,7 @@ async function checkCompatibility() {
   // Probe before loading the game so a renderer regression cannot qualify the host for the fallback.
   let noWorkingContext = false
   if (checkFallback) {
-    await driver.get(base + '/ajovuoro.svg')
+    await driver.get(base + 'ajovuoro.svg')
     noWorkingContext = await driver.executeScript(() => ['low-power','default','high-performance'].every(powerPreference => {
       const canvas = document.createElementNS('http://www.w3.org/1999/xhtml','canvas')
       const gl = canvas.getContext('webgl2',{powerPreference})
@@ -104,6 +104,15 @@ async function checkCompatibility() {
   }
   if (offline) {
     await driver.wait(() => driver.executeScript('return !!navigator.serviceWorker.controller'), 45000)
+    const installation = await driver.executeAsyncScript(done => {
+      (async () => {
+        const registration = await navigator.serviceWorker.getRegistration()
+        const url = document.querySelector('link[rel="manifest"]').href
+        const manifest = await fetch(url).then(response => response.json())
+        return [registration.scope, new URL(manifest.scope,url).href, new URL(manifest.start_url,url).href]
+      })().then(done, () => done([]))
+    })
+    assert.deepEqual(installation,[base,base,base], 'The installed game must start inside its release scope')
     await click('open-settings')
     await (await visible(By.css('#offline-panel summary'))).click()
     const save = await visible(By.id('offline-save'))
@@ -140,7 +149,7 @@ async function checkCompatibility() {
     await driver.switchTo().window(original)
     await driver.close()
     await driver.switchTo().window(fresh)
-    await driver.get(base + '/?offline-check=1')
+    await driver.get(base + '?offline-check=1')
     await driver.wait(() => driver.executeScript("return !!navigator.serviceWorker.controller && !document.documentElement.hasAttribute('data-startup')"), 45000)
     const pictures = await driver.executeAsyncScript(done => {
       (async () => {
@@ -206,6 +215,7 @@ async function checkCompatibility() {
   await (await visible(By.css('#share-progress summary'))).click()
   await click('create-share')
   const link = await (await visible(By.id('preview-share'))).getAttribute('href')
+  assert.equal(link.split(/[?#]/)[0], new URL('opettaja.html',base).href)
   await driver.get(link)
   const language = new Select(await visible(By.id('report-language')))
   for (const [locale, titles] of [
@@ -226,7 +236,7 @@ async function checkCompatibility() {
 }
 
 try {
-  server = await preview({ preview: { host: '127.0.0.1', port: 0, proxy: collector?.proxy }, logLevel: 'error' })
+  server = await preview({ base: process.env.AJOVUORO_PREVIEW_BASE || '/', preview: { host: '127.0.0.1', port: 0, proxy: collector?.proxy }, logLevel: 'error' })
   await checkCompatibility()
 } catch (error) {
   if (driver) {

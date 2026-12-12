@@ -305,6 +305,14 @@ Lue yhteenveto palvelimella komennolla `npm run stats:report -- <SQLite-tiedosto
 
 ## Kehitys
 
+### Staattinen julkaisu GitHub Pagesiin
+
+Valitse arkiston **Settings → Pages → Build and deployment → Source → GitHub Actions**. Käynnistä sitten **Actions → GitHub Pages release → Run workflow** päähaarasta tai julkaise GitHub Release halutusta versiosta. Sivuston osoite näkyy onnistuneen `deploy`-työn yhteenvedossa. Staattisessa julkaisussa toimivat paikallinen edistyminen, offline-peli ja päivätty opettajan lukulinkki. Laitteiden välistä synkronointia varten tarvitaan erillinen palvelin.
+
+Työnkulku rakentaa `dist/`-hakemiston suhteellisilla osoitteilla ja testaa sen arkiston nimisessä alihakemistossa. Selain tallentaa kielipaketit, palvelin sammutetaan ja selain avaa pelin, uusinnan sekä opettajan raportin uudelleen. Julkaisu käyttää samaa testattua pakettia. Vetopyynnössä työnkulku tarkistaa julkaisumuutokset ja tuottaa ladattavan `github-pages`-paketin. [GitHub Pagesin työnkulut](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
+
+### Paikallinen kehitys
+
 Harjoitusrata, koereitti, kääntymisharjoitukset, tien reunasta lähtö, kapea katu, kiertoliittymä, suojatiet ja risteykset, joissa on muuta liikennettä, käyttävät determinististä Rapier 2D WASM -kirjastoa. Ohjattava auto liikkuu pyörämallin mukaan. Suoraan ajettavissa risteys- ja suojatieharjoituksissa auto seuraa omaa kaistaansa. Rapier testaa auton 1,8 × 4,4 metrin korin radan rajoja, kartioita, pyöräilijää, jalankulkijaa sekä liikkuvia ja pysäköityjä autoja vasten. Kapealla kadulla leveämpi tarkistusalue mittaa myös sivuvaran. Selain lataa kirjaston näitä harjoituksia ja niiden uusintoja varten. Kutsu ennen vastaavaa päätöntä ajoa `await prepareCollisions()` moduulista `src/sim/collisions.ts`. Versio 1 käyttää alkuperäistä laskentaa. Versiossa 2 Rapier tarkistaa radan esteet ja katuajon ajoneuvot. Versio 3 lisää poikittaisliikenteen ja jalankulkijat myös uusintoihin. Käännösten versio 4 tarkistaa koko kääntyneen auton korin osuman tieverkosta muodostettuihin jalkakäytävien reunoihin. Versiot 1–3 käyttävät aikaisempaa ajolinjan rajatarkistusta. Tien reunasta lähdön versio 5 tunnistaa myös auton kyljen osuman pysäköintitaskun kulmaan. Aiemmat lähtötallenteet tarkistavat auton neljä kulmaa. [Rapierin JavaScript-ohje](https://rapier.rs/docs/user_guides/javascript/getting_started_js/)
 
 Asenna Node.js 24 ja aja projektihakemistossa:
