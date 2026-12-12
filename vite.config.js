@@ -2,10 +2,20 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { defineConfig } from 'vite'
+import wasm from 'vite-plugin-wasm'
 // Reject invalid bundled scenarios before starting the dev server or producing a release.
 import './src/content/road-scenarios.ts'
 
+// Browsers load Rapier's WebAssembly as a separate, streaming-compiled file instead of the
+// base64 copy inside the compat package (about 0.4 MB smaller gzipped). Node tools and tests
+// keep the compat package, which runs without a wasm loader. Both builds share the same
+// deterministic Rust core, so collision results and replays are identical.
+const browserRapier = !process.env.VITEST
+
 export default defineConfig({
+  resolve: browserRapier ? {
+    alias: [{ find: /^@dimforge\/rapier2d-deterministic-compat$/, replacement: '@dimforge/rapier2d-deterministic' }],
+  } : undefined,
   server: {
     proxy: process.env.AJOVUORO_SYNC_PROXY ? {
       '/api/lesson-sync/': process.env.AJOVUORO_SYNC_PROXY,
@@ -21,11 +31,11 @@ export default defineConfig({
       if (id) return /^(A9|A11|C1|A17|A26|A29\.1|B[1-6]|C32(?:_[2-9])?|D2|D5|E[1267]|E2[4-9]|E30|E(?:9|10|14)\.1|G19|H19\.2|H23\.[12])$/.test(id)
     },
   },
-  plugins: [{
+  plugins: [...(browserRapier ? [wasm()] : []), {
     name: 'game-resource-cache',
     apply: 'build',
     writeBundle({ dir }, bundle) {
-      const files = Object.keys(bundle).filter(file => file.startsWith('assets/') && /\.(js|css|mp3|svg|webp)$/.test(file)).sort()
+      const files = Object.keys(bundle).filter(file => file.startsWith('assets/') && /\.(js|css|mp3|svg|webp|wasm)$/.test(file)).sort()
       const offline = {}
       let bytes = 0
       function describe(path, content) {

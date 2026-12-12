@@ -75,6 +75,7 @@ function usable(response, url) {
   if (url.endsWith('.css')) return type.startsWith('text/css')
   if (url.endsWith('.svg')) return type.split(';')[0] === 'image/svg+xml'
   if (url.endsWith('.webp')) return type.split(';')[0] === 'image/webp'
+  if (url.endsWith('.wasm')) return type.split(';')[0] === 'application/wasm'
   return type.startsWith('audio/')
 }
 
