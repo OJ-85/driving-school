@@ -23,6 +23,12 @@ header{height:4.5rem;background:#172d29;color:#f7f7ed;display:flex;align-items:c
 .kallio-endpoints{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.6rem;margin-top:.5rem}
 .kallio-endpoints select{width:100%;min-width:0}
 #kallio-directions,#kamppi-directions{padding-left:1.6rem}
+#kamppi-directions li+li{margin-top:.55rem}
+.kamppi-lanes{display:flex;flex-wrap:wrap;gap:.3rem .6rem;align-items:center;font-size:.925rem;font-weight:650;margin-bottom:.2rem}
+.kamppi-lanes span{display:inline-flex;overflow:hidden;border-radius:.3rem}
+.kamppi-lanes svg{width:2rem;height:2.25rem;background:#d7dfdc;stroke:#50605e;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.kamppi-lanes svg+svg{border-left:1px dashed white}
+.kamppi-lanes svg[data-selected]{background:#075343;stroke:white;box-shadow:inset 0 -3px #f5be5d}
 #kallio-drawing,#kamppi-drawing{display:block;width:100%;margin-top:.8rem;background:#e6ede1;border:1px solid #96a394}
 .map-credit{padding:.5rem 1.3rem;font-size:.8rem}
 #kallio-drive-credit{position:absolute;bottom:.3rem;left:.4rem;background:#fff;color:#24534a;padding:.15rem .4rem;font-size:.75rem;z-index:2}

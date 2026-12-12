@@ -20,7 +20,8 @@ it('offers one choice per junction and keeps carriageways separate while finding
   const route=findStreetRoute(graph,start,end)!
   expect(route[0].from).toBe('edge-29507724-4-0')
   expect(kamppiSteps(graph,route).map(s=>[s.maneuver,s.road.sv,Math.round(s.length)])).toEqual([
-    ['follow','Mannerheimvägen',359],['right','Simonsgatan',250],['left','Annegatan',142],
+    ['follow','Mannerheimvägen',159],['straight','Mannerheimvägen',53],['straight','Mannerheimvägen',147],
+    ['right','Simonsgatan',250],['left','Annegatan',142],
   ])
   expect(findStreetRoute(graph,end,start)).toBeUndefined()
   expect(findStreetRoute(graph,start,start)).toEqual([])
@@ -28,7 +29,39 @@ it('offers one choice per junction and keeps carriageways separate while finding
   expect(findStreetRoute(graph,start,postikatu)?.at(-1)?.to).toBe('317704521')
   expect(findStreetRoute(graph,nodes('Bulevardi · eteläreuna'),postikatu)?.at(-1)?.to).toBe('175882281')
   const station=findStreetRoute(graph,start,nodes('Kaivokatu · itäreuna'))!
-  expect(kamppiSteps(graph,station)[1]).toMatchObject({maneuver:'left',road:{name:'Postikatu'}})
+  expect(kamppiSteps(graph,station)[2]).toMatchObject({maneuver:'left',road:{name:'Postikatu'},choice:{lanes:[1,2]}})
+})
+
+it('distinguishes a shared lane, two through lanes and a dedicated right lane on Mannerheimintie',()=>{
+  const route=findStreetRoute(graph,start,end)!
+  const steps=kamppiSteps(graph,route)
+  expect(steps.map(s=>s.choice?.lanes)).toEqual([undefined,[2],[3,4],[3],undefined])
+  expect(steps[1].choice).toMatchObject({arrows:[['left'],['through','right']],move:'through'})
+  expect(steps[3].choice).toMatchObject({arrows:[['through'],['through'],['right']],move:'right'})
+  expect(steps.reduce((n,s)=>n+s.length,0)).toBeCloseTo(route.reduce((n,l)=>n+l.length,0))
+  const shorter=findStreetRoute(graph,start,nodes('Mannerheimintie / Postikatu'))!
+  expect(kamppiSteps(graph,shorter).some(s=>s.choice?.junction==='317704521')).toBe(false)
+})
+
+it('takes the right branch at Asema-aukio even though its first segment looks straight',()=>{
+  const kaivo=nodes('Kaivokatu / Keskuskatu')
+  const station=findStreetRoute(graph,kaivo,nodes('Asema-aukio / Postikatu'))!
+  const onward=findStreetRoute(graph,kaivo,nodes('Kaivokatu / Mannerheimintie'))!
+  expect(kamppiSteps(graph,station)[1]).toMatchObject({fork:true,maneuver:'right',choice:{lanes:[2],junction:'25413719'}})
+  expect(kamppiSteps(graph,onward)[1]).toMatchObject({fork:false,maneuver:'straight',choice:{lanes:[1],junction:'25413719'}})
+})
+
+it('uses the travel side and withholds lane advice when the approach has ambiguous arrows or a bus lane',()=>{
+  const side={lanes:2,turn:['through','right'],tram:null,bus:0}
+  const road={...map.roads[0],name:'Main',nodes:[2,1],id:1,direction:0,backward:side,forward:{...side,turn:['left','through']}}
+  const exits=[{...road,id:2,nodes:[2,3]},{...road,id:3,name:'Branch',nodes:[2,4]}]
+  for (const backward of [side,{...side,bus:1},{...side,turn:['none','right']},{...side,turn:['right']},{...side,turn:['through;right','right']}]) {
+    const net=kamppiGraph({...map,nodes:{1:[0,1],2:[0,0],3:[0,-1],4:[1,0]},roads:[{...road,backward},...exits],turns:[]})
+    const legs=findStreetRoute(net,'1','4')!
+    const turn=kamppiSteps(net,legs)[1]
+    expect(turn.maneuver).toBe('right')
+    expect(turn.choice?.lanes).toEqual(backward===side ? [2] : undefined)
+  }
 })
 
 it('keeps only through car lanes and clips all legs at the edge of the map',()=>{

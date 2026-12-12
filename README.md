@@ -2,6 +2,8 @@
 
 Valitse **Skenaariot → Teoria ja työkalut → Helsinki · Kampin ja Mannerheimintien katukartta → Suunnittele reitti**. Oletusreitti alkaa Mannerheimintien pohjoisreunalta ja kulkee Simonkatua Annankadulle. Kokeile vaihtaa lähtö ja määränpää keskenään. Yksisuuntaiset kadut, kääntymisrajoitukset ja kartan rajaus vaikuttavat siihen, löytyykö paluureittiä. Kun valitset lähtöpaikaksi **Albertinkatu · eteläreuna** ja määränpääksi **Annankatu / Eerikinkatu**, voit harjoitella kahden liikenneympyrän poistumisohjeita.
 
+Reittiohjeiden nuolet näyttävät tulosuunnan kaistat vasemmalta oikealle. Tummanvihreä tausta ja keltainen alaviiva osoittavat reitille sopivat kaistat. Esimerkiksi Mannerheimintiellä Postikadun kohdalla voit jatkaa suoraan kolmatta tai neljättä kaistaa. Kokeile sitten reittiä **Kaivokatu / Keskuskatu → Asema-aukio / Postikatu**. Oikea kaista vie Asema-aukiolle, vaikka haarat kulkevat aluksi lähes rinnakkain.
+
 Kampin kartalla voit tutkia reittiä ja kuunnella ohjeet, jos laitteessa on valitun kielen paikallinen puheääni ja puhutut reittiohjeet ovat käytössä. Ajoa voit harjoitella Kallion kartalla. Kartat on tarkoitettu harjoitteluun, eivät liikenteessä navigointiin.
 
 Valitse **Skenaariot → Teoria ja työkalut → Helsinki · Kallion katukartta**, kun haluat tutustua kirkon ympäristön kahdeksaan katuun. Valitse katu nähdäksesi sen sijainnin, nopeusrajoituksen ja yksisuuntaisten osuuksien ajosuunnan. [Kartan lähde ja versio](data/osm/README.md)
