@@ -25,7 +25,7 @@ function clearance(car:Pose,x:number,z:number) {
   return Math.hypot(lateral,longitudinal)-pedestrianRadius
 }
 
-const defaultCrossing={...freeCrossing,triggerDistance:30}
+const defaultCrossing={...freeCrossing,triggerDistance:30,yieldDistance:16}
 type MovingCar=Pose & {speed:number}
 export function advanceFreeWalker(prev:FreeWalker,previousCar:MovingCar,car:MovingCar,crossing=defaultCrossing) {
   const offset=car.z-crossing.z
@@ -48,7 +48,7 @@ export function advanceFreeWalker(prev:FreeWalker,previousCar:MovingCar,car:Movi
   const side=Math.sign(offset)
   let yieldApproach=prev.yieldApproach
   if (!onStreet || Math.abs(offset)>30) yieldApproach=0
-  else if (started && Math.abs(car.speed)*3.6<crossingFile.triggers.nearMissSpeedKmh && Math.abs(offset)>=4 && Math.abs(offset)<=16 &&
+  else if (started && Math.abs(car.speed)*3.6<crossingFile.triggers.nearMissSpeedKmh && Math.abs(offset)>=4 && Math.abs(offset)<=crossing.yieldDistance &&
     side*Math.cos(car.heading)>0.7 && (prev.x-car.x)>-1.15) yieldApproach=side
   const leftCrossing=yieldApproach!==0 && yieldApproach*(previousCar.z-crossing.z)>=-4 && yieldApproach*offset < -4
   const yielded=prev.yielded || leftCrossing && onStreet && x<car.x-1.15

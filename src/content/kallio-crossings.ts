@@ -6,7 +6,7 @@ export { crossings as kallioCrossings }
 
 export const kallioYieldId='helsinki-kallio-v1-church-crossing'
 export const churchCrossing=crossings.find(c=>c.id===315726910)!
-export const churchWalker={z:0,halfWidth:approachWidth/2,startX:4.3,endX:-4.3,triggerDistance:18}
+export const churchWalker={z:0,halfWidth:approachWidth/2,startX:4.3,endX:-4.3,triggerDistance:18,yieldDistance:30}
 export const crossingHeading=Math.atan2(churchCrossing.axis[1],churchCrossing.axis[0])
 
 export function churchWalkerPoint(offset:number) {

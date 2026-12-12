@@ -91,6 +91,18 @@ it('distinguishes obstructing the crossing from a pedestrian collision and resto
   expect((await playRecording(replay,426)).state).toEqual(report.state)
 })
 
+it('lets the pedestrian cross when the learner stops early and stays outside the approach trigger',async()=>{
+  let waited=false
+  const {report}=await driveScenario(kallioYieldId,85,1800,s=>{
+    if (s.world!=='kallio' || !s.walker) throw Error('Missing Kallio pedestrian')
+    const hold=s.along>=19 && s.walker.x>0
+    if (hold && s.speed===0 && s.walker.x<2 && s.along<26) waited=true
+    return {...neutral,gas:!hold && s.along<60 && s.speed<6,brake:hold || s.along>=60}
+  },false)
+  expect(waited).toBe(true)
+  expect(report.state).toMatchObject({outcome:'finished',walker:{yielded:true},events:[]})
+})
+
 it('records the clearance and speed of a near miss on the walking line',async()=>{
   const {report,replay}=await driveScenario(kallioYieldId,85,510,s=>({...neutral,
     gas:s.tick<220 || s.tick>=356,brake:s.tick>=315 && s.tick<356}),true)

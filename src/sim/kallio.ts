@@ -88,7 +88,9 @@ export function stepKallio(prev:KallioState,input:Input):KallioState {
   const pos = streetPosition(car), tick = prev.tick+1
   const fastTicks = Math.abs(car.speed)*3.6 > kallioBlock.limit ? prev.fastTicks+1 : 0
   let events = prev.events, outcome:KallioState['outcome'] = 'driving'
-  const crossing=prev.walker && advanceFreeWalker(prev.walker,crossingLocal(prev),crossingLocal(car),churchWalker)
+  // The pedestrian also crosses if the learner holds back outside the approach trigger.
+  const walker=prev.walker && !prev.walker.started && tick>=8*HZ ? {...prev.walker,started:true} : prev.walker
+  const crossing=walker && advanceFreeWalker(walker,crossingLocal(prev),crossingLocal(car),churchWalker)
   if (fastTicks===HZ && !events.some(e=>e.rule==='speed')) events = [...events,{tick,rule:'speed'}]
   if (crossing?.walker.blocked && !events.some(e=>e.rule==='yield')) events=[...events,{tick,rule:'yield'}]
   if (crossing?.pass && !events.some(e=>e.rule==='nearMiss')) events=[...events,{tick,rule:'nearMiss',closePass:crossing.pass}]
