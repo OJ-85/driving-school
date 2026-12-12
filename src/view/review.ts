@@ -162,9 +162,10 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     const t = (final.route ? plannedText : kallioText)[language]
     el('feedback-title').textContent = kallioDrivingHint(final,language)
     el('feedback-body').textContent = (final.route ? routeLabel(final.route,language) : t.street)+' · '+Math.round(Math.abs(final.speed)*3.6)+' km/h'
-    el('feedback-tip').textContent = final.walker ? kallioYieldText[language].cue : t.review
-    source.hidden = !final.walker
-    if (final.walker) trafficActSource('Tieliikennelaki 729/2018, 27 §',language)
+    const crossing=final.walker || final.pedestrians?.some(p=>p.walker.started)
+    el('feedback-tip').textContent = crossing ? kallioYieldText[language].cue : t.review
+    source.hidden = !crossing
+    if (crossing) trafficActSource('Tieliikennelaki 729/2018, 27 §',language)
     return
   }
   if (final.world === 'free-drive') {

@@ -1,7 +1,7 @@
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, kallioId, stopZone, streetPosition } from '../content/kallio-approach'
-import { inPlannedJunction, onCarriageway, plannedKallioId, plannedRoadWidth, plannedRoute, routePoint, routePosition, type KallioEndpoints, type PlannedRoute } from '../content/kallio-route-drive'
-import { churchCrossing, churchWalker, crossingHeading, kallioYieldId } from '../content/kallio-crossings'
-import { pavementContact, type ClosePass } from './collisions'
+import { inPlannedJunction, onCarriageway, plannedKallioId, plannedRoadWidth, plannedRoute, routePoint, routePosition, type KallioEndpoints, type PlannedRoute, type RouteCrossing } from '../content/kallio-route-drive'
+import { churchCrossing, kallioWalker, crossingHeading, kallioYieldId } from '../content/kallio-crossings'
+import { pavementContact, pedestrianRadius, type ClosePass } from './collisions'
 import { advanceFreeWalker, startFreeWalker, type FreeWalker } from './free-crossing'
 import { gazeTarget } from './observation'
 import { bodyPoint, HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
@@ -12,9 +12,10 @@ export interface KallioState extends DriveFrame, Vehicle, Indicators {
   route?:KallioEndpoints
   legacyBay?:true
   walker?:FreeWalker
+  pedestrians?:readonly {site:RouteCrossing; walker:FreeWalker; approachTick?:number}[]
   along:number
   fastTicks:number
-  events:readonly {tick:number,rule:'kerb'|'miss'|'speed'|'yield'|'contact'|'nearMiss',closePass?:ClosePass}[]
+  events:readonly {tick:number,rule:'kerb'|'miss'|'speed'|'yield'|'contact'|'nearMiss',closePass?:ClosePass,crossingId?:number}[]
 }
 const contact = pavementContact(approachKerbs)
 function fitsInBay(car:Vehicle,roadHeading:number) {
@@ -32,19 +33,33 @@ export function kallioNavigationPhase(state:KallioState) {
   return 'church-bay'
 }
 
-export function startKallio(route?:KallioEndpoints,legacyBay=false):KallioState {
-  const pose=route ? routePoint(plannedRoute(route,legacyBay),3,plannedRoadWidth/4) : approachPoint(8,approachWidth/4)
-  return {...pose,world:'kallio',scenarioId:route ? plannedKallioId : kallioId,...(route && {route}),...(legacyBay && {legacyBay:true}),tick:0,along:route ? 3 : 8,fastTicks:0,
+export function startKallio(route?:KallioEndpoints,legacyBay=false,pedestrianSeed:number|null=85):KallioState {
+  const plan=route && plannedRoute(route,legacyBay)
+  const pose=plan ? routePoint(plan,3,plannedRoadWidth/4) : approachPoint(8,approachWidth/4)
+  const pedestrians=plan && !legacyBay && pedestrianSeed!==null ? plan.walkingSites.map(site=>({site,walker:startFreeWalker(pedestrianSeed+site.id,kallioWalker.startX)})) : []
+  return {...pose,world:'kallio',scenarioId:route ? plannedKallioId : kallioId,...(route && {route}),...(legacyBay && {legacyBay:true}),
+    ...(pedestrians.length>0 && {pedestrians}),tick:0,along:route ? 3 : 8,fastTicks:0,
     gear:'D',speed:0,steering:0,pedal:0,brake:0,gaze:'forward',signal:'off',cancellationArmed:false,
     outcome:'driving',events:[],eventTick:null}
 }
 export function startKallioYield(seed:number):KallioState {
-  return {...startKallio(),scenarioId:kallioYieldId,walker:startFreeWalker(seed,churchWalker.startX)}
+  return {...startKallio(),scenarioId:kallioYieldId,walker:startFreeWalker(seed,kallioWalker.startX)}
 }
 
-function crossingLocal(car:Vehicle) {
-  const {point:[x,z],axis:[dx,dz]}=churchCrossing
-  return {x:(car.x-x)*dx+(car.z-z)*dz,z:(car.z-z)*dx-(car.x-x)*dz,heading:car.heading-crossingHeading,speed:car.speed}
+function crossingLocal(car:Vehicle,site:Pick<RouteCrossing,'point'|'axis'>=churchCrossing,heading=crossingHeading) {
+  const {point:[x,z],axis:[dx,dz]}=site
+  return {x:(car.x-x)*dx+(car.z-z)*dz,z:(car.z-z)*dx-(car.x-x)*dz,heading:car.heading-heading,speed:car.speed}
+}
+
+function pedestrianEvents(previous:KallioState['events'],step:ReturnType<typeof advanceFreeWalker>,tick:number,crossingId?:number) {
+  let events=previous
+  const where=crossingId===undefined ? {} : {crossingId}
+  if (step.walker.blocked && !events.some(e=>e.crossingId===crossingId && e.rule==='yield'))
+    events=[...events,{...where,tick,rule:'yield'}]
+  if (step.pass && !events.some(e=>e.crossingId===crossingId && e.rule==='nearMiss'))
+    events=[...events,{...where,tick,rule:'nearMiss',closePass:step.pass}]
+  if (step.contact) events=[...events,{...where,tick,rule:'contact'}]
+  return events
 }
 
 function insideDestination(car:Vehicle,route:PlannedRoute,along:number) {
@@ -60,6 +75,11 @@ export function plannedNavigation(state:KallioState) {
   const upcoming=route.steps.findIndex(s=>s.at>state.along)
   const stepIndex=(upcoming<0 ? route.steps.length : upcoming)-1
   const current=route.steps[stepIndex],next=route.steps[stepIndex+1]
+  // The mapped path is oriented from the centreline toward the driver's right.
+  // Keep the cue until the whole pedestrian has cleared that half of the carriageway.
+  const pedestrian=state.pedestrians?.find(({site,walker})=>site.at>=state.along-2 && site.at-state.along<=28 && walker.x> -pedestrianRadius)
+  if (pedestrian && (!next || pedestrian.site.at<=next.at))
+    return {action:'yield' as const,road:current.road,metres:Math.max(0,Math.ceil(pedestrian.site.at-state.along)),approach:pedestrian.site.id}
   if (next && next.at-state.along<=28)
     return {action:next.maneuver,road:next.road,metres:Math.ceil(next.at-state.along),approach:stepIndex+1}
   const distance=route.bayStart-state.along
@@ -75,7 +95,20 @@ function stepPlanned(prev:KallioState,car:Vehicle,input:Input):KallioState {
   const fastTicks=Math.abs(car.speed)*3.6>30 ? prev.fastTicks+1 : 0
   let events=prev.events,outcome:KallioState['outcome']='driving'
   if (fastTicks===HZ && !events.some(e=>e.rule==='speed')) events=[...events,{tick,rule:'speed'}]
-  if ([-2.2,2.2].some(z=>[-0.9,0.9].some(x=>!onCarriageway(bodyPoint(car,x,z))))) {
+  let impact=false
+  const pedestrians=prev.pedestrians?.map(actor=>{
+    const {site}=actor
+    const remaining=site.at-pos.at
+    if (!actor.walker.started && (remaining>35 || remaining < -4)) return actor
+    const approachTick=actor.approachTick ?? tick
+    const walker=!actor.walker.started && tick-approachTick>=8*HZ ? {...actor.walker,started:true} : actor.walker
+    const step=advanceFreeWalker(walker,crossingLocal(prev,site,site.heading),crossingLocal(car,site,site.heading),kallioWalker)
+    events=pedestrianEvents(events,step,tick,site.id)
+    if (step.contact) impact=true
+    return {site,walker:step.walker,approachTick}
+  })
+  if (impact) outcome='collision'
+  else if ([-2.2,2.2].some(z=>[-0.9,0.9].some(x=>!onCarriageway(bodyPoint(car,x,z))))) {
     outcome='collision'; events=[...events,{tick,rule:'kerb'}]
   } else if ((pos.distance>plannedRoadWidth/2+1 && !inPlannedJunction(car)) || tick>=300*HZ || pos.at>=route.length) {
     outcome=tick>=300*HZ ? 'timeout' : 'off-route'; events=[...events,{tick,rule:'miss'}]
@@ -88,7 +121,7 @@ function stepPlanned(prev:KallioState,car:Vehicle,input:Input):KallioState {
   } else if (car.speed===0 && insideDestination(car,route,pos.at)) outcome='finished'
   else if (!prev.legacyBay && pos.at>route.bayEnd+2.2) { outcome='off-route'; events=[...events,{tick,rule:'miss'}] }
   return {...prev,...car,...indicators(prev,input.signal,car.steering),gaze:gazeTarget(input),along:pos.at,
-    fastTicks,tick,events,outcome,eventTick:events[0]?.tick ?? null}
+    fastTicks,tick,events,outcome,eventTick:impact ? tick : events[0]?.tick ?? null,...(pedestrians && {pedestrians})}
 }
 export function stepKallio(prev:KallioState,input:Input):KallioState {
   const car = moveVehicle(prev,input)
@@ -98,11 +131,10 @@ export function stepKallio(prev:KallioState,input:Input):KallioState {
   let events = prev.events, outcome:KallioState['outcome'] = 'driving'
   // The pedestrian also crosses if the learner holds back outside the approach trigger.
   const walker=prev.walker && !prev.walker.started && tick>=8*HZ ? {...prev.walker,started:true} : prev.walker
-  const crossing=walker && advanceFreeWalker(walker,crossingLocal(prev),crossingLocal(car),churchWalker)
+  const crossing=walker && advanceFreeWalker(walker,crossingLocal(prev),crossingLocal(car),kallioWalker)
   if (fastTicks===HZ && !events.some(e=>e.rule==='speed')) events = [...events,{tick,rule:'speed'}]
-  if (crossing?.walker.blocked && !events.some(e=>e.rule==='yield')) events=[...events,{tick,rule:'yield'}]
-  if (crossing?.pass && !events.some(e=>e.rule==='nearMiss')) events=[...events,{tick,rule:'nearMiss',closePass:crossing.pass}]
-  if (crossing?.contact) { outcome='collision'; events=[...events,{tick,rule:'contact'}] }
+  if (crossing) events=pedestrianEvents(events,crossing,tick)
+  if (crossing?.contact) outcome='collision'
   else if (contact(car)) { outcome='collision'; events=[...events,{tick,rule:'kerb'}] }
   else if (pos.at>stopZone.end+2.2 || pos.at<=1 || tick>=120*HZ) {
     outcome=tick>=120*HZ ? 'timeout' : 'off-route'; events=[...events,{tick,rule:'miss'}]

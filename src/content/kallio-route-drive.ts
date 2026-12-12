@@ -81,9 +81,20 @@ function makeRoute(legs:Leg[],legacy:boolean) {
     return {...step,at:start}
   })
   const arrival=legacy ? {bayStart:length-10,bayEnd:length-1,through:false} : stoppingBay(segments,steps[steps.length-1].at,length)
-  return {segments,steps,length,...arrival,arrivalAt:(arrival.bayStart+arrival.bayEnd)/2}
+  const walkingSites=legs.flatMap((leg,i)=>{
+    const s=segments[i],at=s.at+s.length
+    // Leave room to see the pedestrian after spawning and to finish the encounter before the arrival.
+    if (at<=20 || at>=arrival.bayStart-12) return []
+    const c=crossings.find(c=>String(c.id)===leg.to && c.marked && !c.construction && c.roads.includes(leg.road.id))
+    if (!c) return []
+    const right=c.axis[1]*s.dx-c.axis[0]*s.dz>=0 ? 1 : -1
+    const axis=c.axis.map(v=>v*right)
+    return [{id:c.id,point:c.point,axis,heading:Math.atan2(axis[1],axis[0]),at,street:leg.road.name,sv:leg.road.sv}]
+  })
+  return {segments,steps,length,...arrival,arrivalAt:(arrival.bayStart+arrival.bayEnd)/2,walkingSites}
 }
 export type PlannedRoute = ReturnType<typeof makeRoute>
+export type RouteCrossing=PlannedRoute['walkingSites'][number]
 const routes=new Map<string,PlannedRoute>()
 export function plannedRoute(selection:KallioEndpoints,legacy=false):PlannedRoute {
   const key=selection.from+'/'+selection.to+(legacy ? '/v2' : '')
