@@ -16,6 +16,11 @@ header{height:4.5rem;background:#172d29;color:#f7f7ed;display:flex;align-items:c
 #kallio-map::backdrop{background:#10241dcc}
 #kallio-map h2{margin-top:0}
 #kallio-map label,#kallio-map select{display:block}
+#kallio-planner{margin-bottom:.8rem}
+#kallio-planner summary{cursor:pointer;font-weight:650}
+.kallio-endpoints{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.6rem;margin-top:.5rem}
+.kallio-endpoints select{width:100%;min-width:0}
+#kallio-directions{padding-left:1.6rem}
 #kallio-drawing{display:block;width:100%;margin-top:.8rem;background:#e6ede1;border:1px solid #96a394}
 .map-credit{padding:.5rem 1.3rem;font-size:.8rem}
 #kallio-drive-credit{position:absolute;bottom:.3rem;left:.4rem;background:#fff;color:#24534a;padding:.15rem .4rem;font-size:.75rem;z-index:2}

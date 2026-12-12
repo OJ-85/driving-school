@@ -7,6 +7,7 @@ const directory = new URL('../data/osm/', import.meta.url)
 const sourceFile = new URL('kallio-v1.osm.json.gz', directory)
 const mapFile = new URL('kallio-v1.json', directory)
 const architectureFile = new URL('kallio-buildings-v1.osm.json',directory)
+const turnsFile = new URL('kallio-turns-v1.osm.json',directory)
 const roadClasses = new Set(['primary','secondary','tertiary','unclassified','residential','living_street'])
 
 // Keep geometry, object versions and the tags used by this street map.
@@ -26,6 +27,20 @@ export function extractSource(raw) {
   const nodes = raw.elements.filter(e => e.type === 'node' && nodeIds.has(e.id))
     .map(({type,id,version,lat,lon}) => ({type,id,version,lat,lon}))
   return {bounds:raw.bounds, elements:[...nodes,...features]}
+}
+
+export function extractTurns(raw, roads) {
+  const included = new Set(roads.map(road => road.id))
+  const turns = []
+  for (const relation of raw.elements.filter(e => e.type === 'relation' && e.tags?.type === 'restriction')) {
+    const member = (role,type) => relation.members.find(m => m.role === role && m.type === type)?.ref
+    const from = member('from','way'), to = member('to','way'), via = member('via','node')
+    if (!included.has(from) || !included.has(to)) continue
+    if (!via || relation.members.length !== 3 || relation.tags.restriction !== 'no_left_turn')
+      throw Error('Unsupported turn restriction ' + relation.id)
+    turns.push({id:relation.id, version:relation.version, restriction:relation.tags.restriction, from, via, to})
+  }
+  return turns
 }
 
 function joinRings(ways) {
@@ -145,6 +160,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const architecture = raw ? buildingSource(raw) : JSON.parse(readFileSync(architectureFile,'utf8'))
   const result = importMap(source)
   if (input) {
+    writeFileSync(turnsFile,JSON.stringify(extractTurns(raw,result.roads))+'\n')
     writeFileSync(sourceFile,gzipSync(JSON.stringify(source),{level:9}))
     writeFileSync(architectureFile,JSON.stringify(architecture)+'\n')
   }

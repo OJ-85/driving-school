@@ -245,7 +245,8 @@ const path = createLessonPath(exerciseChoices, (id, planLesson, inspectionSeed) 
 })
 const renderSignLanguage = lazySignLibrary(path.preferredLanguage)
 const renderOfflineSettings = createOfflineSettings(path.preferredLanguage)
-const renderKallioMap = createKallioMap(path.preferredLanguage,()=>{ path.openStandalone(kallioId); el('title').focus() })
+const renderKallioMap = createKallioMap(path.preferredLanguage,()=>{ path.openStandalone(kallioId); el('title').focus() },
+  ()=>media.value.navigation ? media.value.volume/100 : 0)
 const renderDataControls = setupDataControls(path.preferredLanguage, () => theory.exportExam(), attempt => theory.restoreExam(attempt))
 const practiceStatistics = import.meta.env.VITE_PRACTICE_STATS === '1' ? setupPracticeStatistics(path.preferredLanguage) : undefined
 const renderLessonSync = import.meta.env.VITE_LESSON_SYNC === '1' && window.isSecureContext
