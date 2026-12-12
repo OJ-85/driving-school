@@ -7,6 +7,7 @@ import { lessonArea, lessonOverview } from '../content/lesson-translations'
 import { guidedTaskText, type GuidedTask } from '../content/guided-task-translations'
 import { progressCopy } from './lesson-progress-copy'
 import { riskLessons } from '../content/risk-lessons'
+import { lessonExtras } from '../content/lesson-extras'
 import type { DriveFrame } from '../sim/vehicle'
 
 export type Mode = 'ready' | 'drive' | 'paused' | 'self-assessment' | 'result' | 'replay'
@@ -198,6 +199,21 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
       if (i === index) item.setAttribute('aria-current', 'step')
       const text = guidedTaskText(exercises.get(id)!, language)
       item.textContent = text.title + (entryKmh ? ' · ' + entryKmh + ' km/h' : '') + (passed.has(taskKey(current, i)) ? ' · ' + copy.doneItem : '')
+      return item
+    }))
+    const extras = el('lesson-extras') as HTMLDetailsElement
+    const extraIds = (lessonExtras[current.number] ?? []).filter(id => exercises.has(id))
+    extras.hidden = !extraIds.length
+    extras.querySelector('summary')!.textContent = copy.extras
+    extras.querySelector('p')!.textContent = copy.extrasHelp
+    extras.querySelector('ul')!.replaceChildren(...extraIds.map(id => {
+      const item = document.createElement('li'), start = document.createElement('button')
+      start.type = 'button'
+      start.className = 'secondary'
+      start.textContent = guidedTaskText(exercises.get(id)!, language).title
+      // Extra practice opens as a standalone drive; the guided tab returns to this lesson.
+      start.addEventListener('click', () => openStandalone(id))
+      item.append(start)
       return item
     }))
     const title = el('title'), description = el('description'), stage = el('stage')

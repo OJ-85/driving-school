@@ -1,0 +1,22 @@
+import { expect, it } from 'vitest'
+import { lessonExtras } from '../src/content/lesson-extras'
+import { lessons } from '../src/learning/lessons'
+import { riskLessons } from '../src/content/risk-lessons'
+import { exerciseChoices } from '../src/view/exercises'
+
+it('offers existing extra exercises outside each lesson core', () => {
+  const all = [...lessons, ...riskLessons]
+  const ids = new Set(exerciseChoices.map(choice => choice.id))
+  for (const lesson of all) {
+    const extras = lessonExtras[lesson.number]
+    expect(extras?.length, 'lesson ' + lesson.number).toBeGreaterThan(0)
+    expect(extras.length).toBeLessThanOrEqual(4)
+    for (const id of extras) {
+      expect(ids.has(id), id).toBe(true)
+      expect(lesson.tasks.some(task => task.id === id), id).toBe(false)
+    }
+  }
+  expect(Object.keys(lessonExtras).map(Number).sort((a, b) => a - b)).toEqual(all.map(lesson => lesson.number).sort((a, b) => a - b))
+  const used = Object.values(lessonExtras).flat()
+  expect(new Set(used).size).toBe(used.length)
+})
