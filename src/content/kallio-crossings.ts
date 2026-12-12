@@ -1,8 +1,19 @@
 import crossings from '../../data/osm/kallio-crossings-v1.json'
+import crossingSigns from '../../data/osm/kallio-crossing-signs-v1.json'
 import { approachWidth, kallioBlock, kallioLesson } from './kallio-approach'
 import type { LessonLanguage } from './lesson-translations'
 
-export { crossings as kallioCrossings }
+export { crossings as kallioCrossings, crossingSigns as kallioCrossingSigns }
+
+const roadsideSigns=crossingSigns.flatMap(({point:[x,z],crossing,yaw})=>{
+  if (yaw===null) return []
+  const roads=crossings.find(c=>c.id===crossing)!.roads
+  return [{x,z,yaw,roads}]
+})
+const churchSigns=roadsideSigns.filter(sign=>sign.roads.some(id=>kallioBlock.wayIds.includes(id)))
+export function kallioRoadsideSigns(planned:boolean) {
+  return planned ? roadsideSigns : churchSigns
+}
 
 export const kallioYieldId='helsinki-kallio-v1-church-crossing'
 export const churchCrossing=crossings.find(c=>c.id===315726910)!

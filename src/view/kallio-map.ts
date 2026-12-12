@@ -1,6 +1,12 @@
 import type { LessonLanguage } from '../content/lesson-translations'
 import type { KallioEndpoints } from '../content/kallio-route-drive'
-import { kallioCrossings, kallioYieldText } from '../content/kallio-crossings'
+import { kallioCrossingSigns, kallioCrossings, kallioYieldText } from '../content/kallio-crossings'
+
+const signKey={
+  fi:{label:'Näytä suojatiemerkit',note:'Siniset neliöt näyttävät liikennemerkkien sijainnit. Ajonäkymän merkkien suunnat ovat arvioita.'},
+  sv:{label:'Visa vägmärken för övergångsställen',note:'Blå rutor visar vägmärkenas lägen. Deras riktningar i körvyn är uppskattade.'},
+  en:{label:'Show pedestrian crossing signs',note:'Blue squares show sign locations. Sign directions in the driving view are estimated.'},
+}
 
 const crossingKey = {
   fi:{label:'Suojatiet valitulla kadulla',legend:['◆ Merkitty suojatie','◇ Merkintätieto puuttuu','× Liittyvä kulkuväylä rakenteilla']},
@@ -20,6 +26,8 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:(sele
   const open = document.getElementById('open-kallio-map')!
   const select = dialog.querySelector<HTMLSelectElement>('#kallio-street')!
   const drawing = dialog.querySelector('svg')!
+  const showSigns=dialog.querySelector<HTMLInputElement>('#kallio-show-signs')!
+  const signNote=dialog.querySelector<HTMLElement>('#kallio-sign-note')!
   const info = dialog.querySelector<HTMLElement>('[role=status]')!
   const drive = document.getElementById('open-kallio-drive')!
   drive.addEventListener('click',()=>{ dialog.close(); chooseDrive() })
@@ -80,9 +88,16 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:(sele
       if (crossing.construction)
         path(`M${x-1.6},${z-1.6}l3.2,3.2m0,-3.2l-3.2,3.2`,'none',outline,0.9)
     }
+    if (showSigns.checked) for (const {id,point:[x,z]} of kallioCrossingSigns) {
+      const marker=path(`M${x-1.6},${z-1.6}h3.2v3.2h-3.2Z`,'#155ab2','white',0.6)
+      marker.setAttribute('data-crossing-sign',String(id))
+    }
+    signNote.hidden=!showSigns.checked
     drawing.replaceChildren(...parts)
     const t = copy[language()], name = select.selectedOptions[0].text
     drawing.setAttribute('aria-label',t.title+' · '+name)
+    if (showSigns.checked) drawing.setAttribute('aria-describedby',signNote.id)
+    else drawing.removeAttribute('aria-describedby')
     const limits = [...new Set(roads.map(r => r.limit).filter(Boolean))]
     const key=crossingKey[language()]
     const counts=[selectedCrossings.filter(c=>c.marked && !c.construction).length,
@@ -95,6 +110,8 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:(sele
   }
   function render() {
     const lang = language(), t = copy[lang]
+    dialog.querySelector('#kallio-sign-label')!.textContent=signKey[lang].label+' ('+kallioCrossingSigns.length+')'
+    signNote.textContent=signKey[lang].note
     crossingDrive.textContent=kallioYieldText[lang].title
     open.lang = dialog.lang = lang
     open.textContent = dialog.querySelector('h2')!.textContent = t.title
@@ -127,5 +144,6 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:(sele
     render()
   })
   select.addEventListener('change',() => { if (data) draw(data) })
+  showSigns.addEventListener('change',()=>{ if (data) draw(data) })
   return render
 }

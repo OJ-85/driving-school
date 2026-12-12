@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { expect, it } from 'vitest'
-import { churchApproach, crossingGeometry, drivingNetwork, extractCrossings, importMap } from '../scripts/import-helsinki.mjs'
+import { churchApproach, crossingGeometry, crossingSignGeometry, drivingNetwork, extractCrossings, extractCrossingSigns, importMap } from '../scripts/import-helsinki.mjs'
 
 const dir = new URL('../data/osm/', import.meta.url)
 const packed = readFileSync(new URL('kallio-v1.osm.json.gz',dir))
@@ -41,6 +41,31 @@ it('rebuilds mapped crossings from the offline extract and preserves shared stre
   const raw={elements:[node,{...node,id:11},{...node,id:15},way,...[12,14].map(id=>({type:'node',id,lon:id,lat:0}))]}
   const area={nodes:{10:[0,0],11:[55,0],15:[3,3]},width:100,height:90,roads:[{id:1,nodes:[10,11]}]}
   expect(extractCrossings(raw,area)).toMatchObject([{id:10,version:3,markings:null,path:{id:99,neighbours:[{id:12},{id:14}]}}])
+})
+
+it('retains all mapped E1 positions and models facing only for a clear nearby crossing',()=>{
+  const map=importMap(source)
+  const read=name=>JSON.parse(readFileSync(new URL(name,dir)))
+  const records=read('kallio-crossing-signs-v1.osm.json')
+  const crossings=read('kallio-crossings-v1.json')
+  const signs=crossingSignGeometry(records,map,crossings)
+  expect(JSON.stringify(signs)+'\n').toBe(readFileSync(new URL('kallio-crossing-signs-v1.json',dir),'utf8'))
+  expect(new Set(signs.map(s=>s.id)).size).toBe(22)
+  expect(signs.filter(s=>s.yaw!==null)).toHaveLength(16)
+  for (const sign of signs) {
+    if (sign.crossing===null) { expect(sign.yaw).toBeNull(); continue }
+    const crossing=crossings.find(c=>c.id===sign.crossing)
+    const [dx,dz]=crossing.axis
+    const side=Math.sign((sign.point[0]-crossing.point[0])*dx+(sign.point[1]-crossing.point[1])*dz)
+    // The local +Z normal of the artwork points towards the traffic using this verge.
+    expect(Math.sin(sign.yaw)).toBeCloseTo(-dz*side,4)
+    expect(Math.cos(sign.yaw)).toBeCloseTo(dx*side,4)
+  }
+  // An off-network path, an ambiguous junction and a pole near the extract edge.
+  for (const id of [2434897619,3090471583,3090471590]) expect(signs.find(s=>s.id===id).crossing).toBeNull()
+  const node={type:'node',id:10,version:2,...map.origin,tags:{traffic_sign:'FI:511;FI:521'},user:'unused'}
+  const raw={bounds:source.bounds,elements:[node,{...node,id:11,lat:0},{...node,id:12,tags:{traffic_sign:'FI:5110'}}]}
+  expect(extractCrossingSigns(raw,map)).toEqual({signs:[{id:10,version:2,...map.origin,code:'FI:511'}],candidates:[]})
 })
 
 it('joins split outer rings, preserves reverse travel, and rejects broken references', () => {

@@ -9,6 +9,7 @@ const mapFile = new URL('kallio-v1.json', directory)
 const architectureFile = new URL('kallio-buildings-v1.osm.json',directory)
 const turnsFile = new URL('kallio-turns-v1.osm.json',directory)
 const crossingsFile = new URL('kallio-crossings-v1.osm.json',directory)
+const signsFile = new URL('kallio-crossing-signs-v1.osm.json',directory)
 const roadClasses = new Set(['primary','secondary','tertiary','unclassified','residential','living_street'])
 
 // Keep geometry, object versions and the tags used by this street map.
@@ -78,6 +79,51 @@ export function crossingGeometry(records,map) {
   })
 }
 
+const metres = Math.PI * 6371008.8 / 180
+const cm = value => Math.round(value*100)/100
+function project(node,origin) {
+  const longitudeScale = metres * Math.cos(origin.lat*Math.PI/180)
+  return [cm((node.lon-origin.lon)*longitudeScale),cm((origin.lat-node.lat)*metres)]
+}
+
+export function extractCrossingSigns(raw,map) {
+  const {minlat,maxlat,minlon,maxlon}=raw.bounds
+  const nodes=raw.elements.filter(n=>n.type==='node')
+  const signs=nodes.filter(n=>n.tags?.traffic_sign?.split(/[;,]/).some(code=>code.trim()==='FI:511')
+    && n.lat>=minlat && n.lat<=maxlat && n.lon>=minlon && n.lon<=maxlon)
+  const location=({id,version,lat,lon})=>({id,version,lat,lon})
+  const positions=signs.map(n=>project(n,map.origin))
+  // Nearby crossings on paths outside the driving network also compete for a pole at a corner.
+  const candidates=nodes.filter(n=>{
+    if (n.tags?.highway!=='crossing') return false
+    const [x,z]=project(n,map.origin)
+    return positions.some(([sx,sz])=>Math.hypot(sx-x,sz-z)<=14)
+  })
+  return {signs:signs.map(n=>({...location(n),code:'FI:511'})),candidates:candidates.map(location)}
+}
+
+export function crossingSignGeometry(source,map,crossings) {
+  const candidates=source.candidates.map(n=>({id:n.id,point:project(n,map.origin)}))
+  return source.signs.map(n=>{
+    const point=project(n,map.origin)
+    const nearest=candidates.map(c=>({id:c.id,distance:Math.hypot(point[0]-c.point[0],point[1]-c.point[1])}))
+      .sort((a,b)=>a.distance-b.distance)
+    const first=nearest[0]
+    const crossing=crossings.find(c=>c.id===first?.id)
+    if (crossing && first.distance<=12 && (!nearest[1] || nearest[1].distance-first.distance>=2)) {
+      const [dx,dz]=crossing.axis
+      const x=point[0]-crossing.point[0], z=point[1]-crossing.point[1]
+      const side=x*dx+z*dz
+      if (Math.abs(side)>=3 && Math.abs(x*dz-z*dx)<=4.5) {
+        // The original nodes have no facing tag. Model the face seen by right-hand traffic.
+        const yaw=Math.atan2(-dz*Math.sign(side),dx*Math.sign(side))
+        return {id:n.id,point,crossing:crossing.id,yaw:Number(yaw.toFixed(5))}
+      }
+    }
+    return {id:n.id,point,crossing:null,yaw:null}
+  })
+}
+
 function joinRings(ways) {
   const remaining = ways.map(w => [...w.nodes])
   const rings = []
@@ -101,12 +147,10 @@ export function importMap(source) {
   const {minlat,minlon,maxlat,maxlon} = source.bounds
   if (!(minlat < maxlat && minlon < maxlon)) throw Error('Invalid map bounds')
   const origin = {lat:(minlat + maxlat)/2, lon:(minlon + maxlon)/2}
-  const metres = Math.PI * 6371008.8 / 180
   const longitudeScale = metres * Math.cos(origin.lat*Math.PI/180)
-  const cm = value => Math.round(value*100)/100
   const nodes = Object.fromEntries(source.elements.filter(e => e.type === 'node').map(n => {
     if (!Number.isFinite(n.lon) || !Number.isFinite(n.lat)) throw Error('Invalid OSM node ' + n.id)
-    return [n.id,[cm((n.lon-origin.lon)*longitudeScale),cm((origin.lat-n.lat)*metres)]]
+    return [n.id,project(n,origin)]
   }))
   const ways = new Map(source.elements.filter(e => e.type === 'way').map(w => [w.id,w]))
   for (const w of ways.values()) {
@@ -205,14 +249,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const architecture = raw ? buildingSource(raw) : JSON.parse(readFileSync(architectureFile,'utf8'))
   const result = importMap(source)
   const crossings=raw ? extractCrossings(raw,result) : JSON.parse(readFileSync(crossingsFile,'utf8'))
+  const signs=raw ? extractCrossingSigns(raw,result) : JSON.parse(readFileSync(signsFile,'utf8'))
   if (input) {
+    writeFileSync(signsFile,JSON.stringify(signs)+'\n')
     writeFileSync(crossingsFile,JSON.stringify(crossings)+'\n')
     writeFileSync(turnsFile,JSON.stringify(extractTurns(raw,result.roads))+'\n')
     writeFileSync(sourceFile,gzipSync(JSON.stringify(source),{level:9}))
     writeFileSync(architectureFile,JSON.stringify(architecture)+'\n')
   }
   writeFileSync(mapFile,JSON.stringify(result)+'\n')
-  writeFileSync(new URL('kallio-crossings-v1.json',directory),JSON.stringify(crossingGeometry(crossings,result))+'\n')
+  const geometry=crossingGeometry(crossings,result)
+  writeFileSync(new URL('kallio-crossings-v1.json',directory),JSON.stringify(geometry)+'\n')
+  writeFileSync(new URL('kallio-crossing-signs-v1.json',directory),JSON.stringify(crossingSignGeometry(signs,result,geometry))+'\n')
   const church=churchApproach(result,architecture)
   writeFileSync(new URL('kallio-church-approach-v1.json',directory),JSON.stringify(church)+'\n')
   writeFileSync(new URL('kallio-drive-network-v1.json',directory),JSON.stringify(drivingNetwork(result,architecture,church))+'\n')

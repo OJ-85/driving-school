@@ -1,6 +1,6 @@
 import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, unsignedPathEnds, cycleTableHeight, freeCrossing, freeCrossingPaint } from '../content/free-driving'
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } from '../content/kallio-approach'
-import { approachCrossingStripes, mappedCrossingStripes, kallioWalker, kallioWalkerPoint, crossingHeading } from '../content/kallio-crossings'
+import { approachCrossingStripes, mappedCrossingStripes, kallioRoadsideSigns, kallioWalker, kallioWalkerPoint, crossingHeading } from '../content/kallio-crossings'
 import { networkBuildings, networkSegments, plannedJunctions, plannedJunctionRadius, plannedRoadWidth, plannedRoute, routePoint, type PlannedRoute } from '../content/kallio-route-drive'
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import type { HeadPose } from '../sim/observation'
@@ -909,6 +909,12 @@ function plannedMarkings(route:PlannedRoute,legacyBay=false) {
 
 function kallioGround(planned=false) {
   const group = new T.Group()
+  for (const {x,z,yaw} of kallioRoadsideSigns(planned)) {
+    const sign=postedSign(signFace('E1',0.72))
+    sign.position.set(x,0,z)
+    sign.rotation.y=yaw
+    group.add(sign)
+  }
   box(group,0x9ca881,0,-0.23,0,500,0.36,500)
   function ribbon(points:number[][],width:number,color:number,y:number) {
     for (let i=1;i<points.length;i++) {
