@@ -349,6 +349,18 @@ export function readReplay(id: string): Promise<SavedReplay | undefined> {
   return readHistory(replays, store => store.get(id))
 }
 
+/** Replays are the bulk of saved data. Only the newest ones are kept; every report and its grades stay. */
+export const keptReplays = 400
+function pruneReplays(tx: IDBTransaction) {
+  const rows: IDBRequest<DriveReport[]> = tx.objectStore(reports).getAll()
+  const keys = tx.objectStore(replays).getAllKeys()
+  keys.onsuccess = () => {
+    const withReplay = new Set(keys.result)
+    const oldest = rows.result.filter(report => withReplay.has(report.id)).sort((a, b) => b.endedAt - a.endedAt).slice(keptReplays)
+    for (const report of oldest) tx.objectStore(replays).delete(report.id)
+  }
+}
+
 export async function saveDrive(report: DriveReport, replay: SavedReplay, passKey?: string) {
   const db = await openProgress()
   try {
@@ -358,8 +370,11 @@ export async function saveDrive(report: DriveReport, replay: SavedReplay, passKe
       tx.onabort = () => reject(tx.error)
       try {
         tx.objectStore(reports).put(report)
-        tx.objectStore(replays).put(replay, report.id)
+        const saved = tx.objectStore(replays)
+        saved.put(replay, report.id)
         if (passKey) tx.objectStore(store).put(true, passKey)
+        const count = saved.count()
+        count.onsuccess = () => { if (count.result > keptReplays) pruneReplays(tx) }
       } catch (error) {
         tx.abort()
         reject(error)
