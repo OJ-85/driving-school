@@ -22,6 +22,7 @@ import { thawOutline, thawRoad } from '../sim/gravel-thaw'
 import { ruralTour, ruralRoad, ruralTraffic } from '../sim/rural-tour'
 import { carriageway, motorway, motorwayEntrySign, motorwayRampSign, motorwayBoardLimit, winterMotorway, opposingRoad, rampShift } from '../content/motorway-road'
 import { destinationBoard } from './destination-board'
+import { aboveFocus } from './world-views'
 import { signedRoadFor, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, twoLaneRoundabout, turnRoads } from '../content/road-scenarios'
 import type { RoadStrip } from '../content/road-network'
 import { junctionSign } from './junction-sign'
@@ -2024,8 +2025,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       camera.fov = 51
       camera.up.set(0, 0, -1)
       const centerZ = state.world === 'school' ? state.z - 7 : state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
-      const point = state.world === 'parking' ? parkingRoads.get(state.scenarioId)!.target : state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'railway' || state.world === 'shared-street' || state.world === 'roadworks' ? state : state.world === 'night-road' ? {x:state.x,z:state.z-14} :
-        state.world === 'motorway' || state.world === 'exam-road' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'free-drive' || state.world === 'signposted' || state.world === 'rural-tour' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
+      const focus = aboveFocus[state.world]
+      const point = typeof focus === 'function' ? focus(state) : focus === 'car' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
       camera.position.set(point.x, currentExit ? Math.max(14,17/camera.aspect) : state.world === 'parking' ? Math.max(23,28/camera.aspect) : Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), point.z)
       camera.lookAt(point.x, 0, point.z)
     } else {
