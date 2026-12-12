@@ -350,6 +350,8 @@ Avaa kehityspalvelimen osoite lisäämällä loppuun `?debug=1` (esimerkiksi `ht
 
 Keltainen nuoli näyttää oman auton paikan ja suunnan. Numero yhdistää liikkujan sen aikeeseen kartan alla. Nuoli näyttää kahden sekunnin liikesuunnan nykyvauhdilla. Oranssi merkki kertoo esimerkiksi väistämisestä tai jarrutuksesta. Vaaleanpunainen E-merkki näyttää oman auton paikan sääntötapahtuman hetkellä. Tapahtumaluettelossa näkyvät sama tunnus, simulaatioaskel ja tapahtuman nimi. Uusinnan aikajanalla kartta näyttää valitun askeleen liikenteen ja siihen mennessä kirjatut tapahtumat.
 
+Vapaassa ajossa auton nuoli seuraa sen omaa ajokaistaa myös risteyksen kaarteessa. Liikkujien aikeista näet, milloin auto vilkuttaa vasemmalle. Pysähtyneen auton kohdalla näkyy pelkkä sijaintimerkki.
+
 ### Skenaariotiedostot
 
 Risteykset, suojatiet, liikkeellelähtö, oikea ja vasen käännös, kapea katu, kiertoliittymä, kouluympäristö, harjoitusrata ja koereitti käyttävät muotoa `formatVersion: 1`. Tiedostot löytyvät [sisältöhakemistosta](src/content). Kartta määrittää yhteisen lähtöpaikan ja aikarajan. Harjoitusradalla tehtävä voi valita oman lähtöpaikan. Lisää saman kartan harjoitus uutena kohteena `scenarios`-objektiin. Harjoitusvalikko ja taitosuodatin käyttävät yksittäisten harjoitusten tietoja. Koeajo valitsee reitin omasta tiedostostaan.

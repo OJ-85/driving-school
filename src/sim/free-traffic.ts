@@ -61,6 +61,11 @@ export interface NeighbourCar extends Pose {
   brakingForTraffic?:boolean
   brakingForStop?:boolean
 }
+
+export function neighbourPoseAhead(car: NeighbourCar, seconds: number): Pose {
+  return circuitFor(car).routeAt(car.distance + seconds * car.speed)
+}
+
 export function startNeighbourCar(seed:number):NeighbourCar {
   const distance=18+(seed>>>0)%17
   const {x,z,heading,signalling}=marketCircuit.routeAt(distance)
@@ -114,7 +119,7 @@ export function advanceNeighbourCar(prev:NeighbourCar,player:Vehicle,approach:La
     const reactionTime=prev.speed/braking+0.5
     for (let t=0.15;t<=reactionTime;t+=0.15) {
       const ahead=routeAt(prev.distance+Math.max(prev.speed,1)*t)
-      const predicted=peer ? circuitFor(peer).routeAt(peer.distance+peer.speed*t) : {x:other.x+Math.sin(other.heading)*other.speed*t,z:other.z-Math.cos(other.heading)*other.speed*t,heading:other.heading}
+      const predicted=peer ? neighbourPoseAhead(peer,t) : {x:other.x+Math.sin(other.heading)*other.speed*t,z:other.z-Math.cos(other.heading)*other.speed*t,heading:other.heading}
       if (!roadUserContact(predicted,ahead.x,ahead.z,'car',1,ahead.heading)) continue
       desired=0
       if (!peer) forced ||= sameJunction && otherGap<7.2 && givesWay(otherLane,lane,signed)

@@ -1,4 +1,5 @@
 import { freeCrossing, freeCycleCrossing } from '../content/free-driving'
+import { neighbourPoseAhead } from '../sim/free-traffic'
 import {exitFrame,exitConfig} from '../sim/vehicle-exit'
 import { ruralTraffic } from '../sim/rural-tour'
 import { overtaking } from '../sim/overtaking'
@@ -32,10 +33,12 @@ export function debugTraffic(s: Session) {
   function add(name: string, action: string, position: Point, path: Point[], waiting = false) {
     actors.push({ name, action, position, path, waiting })
   }
-  function car(name: string, x: number, z: number, dx: number, dz: number, speed: number, braking: boolean, following = false) {
-    const action = braking ? (speed > 0 ? 'Jarruttaa oman auton vuoksi' : 'Odottaa omaa autoa') :
+  function carAction(speed: number, braking: boolean, following = false) {
+    return braking ? (speed > 0 ? 'Jarruttaa oman auton vuoksi' : 'Odottaa omaa autoa') :
       following ? 'Säilyttää välin edellä ajavaan' : speed > 0 ? 'Jatkaa ajolinjaa' : 'Paikallaan'
-    add(name, action, {x,z}, [{x:x+2*speed*dx, z:z+2*speed*dz}], braking || following || speed === 0)
+  }
+  function car(name: string, x: number, z: number, dx: number, dz: number, speed: number, braking: boolean, following = false) {
+    add(name, carAction(speed,braking,following), {x,z}, [{x:x+2*speed*dx, z:z+2*speed*dz}], braking || following || speed === 0)
   }
   function walker(name: string, at: (x: number) => Point, x: number, speed: number, waiting: boolean, activated: boolean, endX = -5.4) {
     const moving = activated && !waiting && x > endX && speed > 0
@@ -77,10 +80,15 @@ export function debugTraffic(s: Session) {
       for (const actor of [s.neighbour,...s.districtTraffic?.cars ?? []]) {
         if (!actor) continue
         const name=actor.district==='market' ? 'Eteläkadun auto' : actor.district==='library' ? 'Kirjastokadun auto' : 'Torikatua kiertävä auto'
-        car(name,actor.x,actor.z,Math.sin(actor.heading),-Math.cos(actor.heading),actor.speed,actor.braking)
-        const intent=actors[actors.length-1]
-        if (actor.brakingForStop) intent.action=actor.speed===0 ? 'Pysähtynyt pysäytysviivalle' : 'Jarruttaa STOP-merkille'
-        else if (actor.brakingForTraffic) intent.action='Väistää muuta liikennettä'
+        let action=carAction(actor.speed,actor.braking)
+        if (actor.brakingForStop) action=actor.speed===0 ? 'Pysähtynyt pysäytysviivalle' : 'Jarruttaa STOP-merkille'
+        else if (actor.brakingForTraffic) action='Väistää muuta liikennettä'
+        if (actor.signalling) action+=' · Vilkuttaa vasemmalle'
+        const path=actor.speed===0 ? [] : [0.5,1,1.5,2].map(seconds=>{
+          const {x,z}=neighbourPoseAhead(actor,seconds)
+          return {x,z}
+        })
+        add(name,action,{x:actor.x,z:actor.z},path,actor.braking || actor.speed===0)
       }
       if (s.cyclist) {
         const {x,speed,braking}=s.cyclist, {z,endX}=freeCycleCrossing

@@ -29,14 +29,25 @@ async root => {
       await field('developer-extent').selectOption('network')
       await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
       await click('primary')
-      await page.evaluate(pedestrian=>{
+      const turn=await page.evaluate(({pedestrian,busy})=>{
+        let captured, signallingFrames=0
         for (let t=1;t<=(pedestrian ? 1400 : 550);t++) {
           const gas=!pedestrian || t>240 && (t<445 || t%100<18)
           window.dispatchEvent(new KeyboardEvent(gas?'keydown':'keyup',{code:'ArrowUp',bubbles:true}))
           window.advanceTraffic()
+          if (busy && !captured) {
+            const intents=document.getElementById('developer-traffic').textContent
+            signallingFrames=/Eteläkadun auto[^\n]*Vilkuttaa vasemmalle/.test(intents) ? signallingFrames+1 : 0
+            if (signallingFrames===100) {
+              const tick=Number(document.getElementById('developer-frame').textContent.split(' ').at(-1))
+              captured={tick,intents,image:document.getElementById('developer-map').toDataURL()}
+            }
+          }
         }
         window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowUp',bubbles:true}))
-      },pedestrian)
+        return captured
+      },{pedestrian,busy})
+      if (busy && !turn) throw Error('Missing indicated district turn on the live map')
       const picture=()=>field('developer-map').evaluate(canvas=>canvas.toDataURL())
       const finalPicture=await picture()
       const districtLabels=['Eteläkadun auto','Kirjastokadun auto']
@@ -70,7 +81,15 @@ async root => {
       await field('timeline').waitFor()
       if (!pedestrian && await eventTick('Crossing traffic had to brake')!==yieldTick || await eventTick(impact)!==contact || await picture()!==finalPicture) throw Error('Saved replay changed the encounter')
       await assertDistricts()
-      return {yieldTick,contact,matchingTrafficMap:true}
+      if (turn) {
+        await field('timeline').evaluate((slider,tick)=>{
+          slider.value=String(tick)
+          slider.dispatchEvent(new Event('input'))
+          window.advanceTraffic()
+        },turn.tick)
+        if (await picture()!==turn.image || await field('developer-traffic').textContent()!==turn.intents) throw Error('Saved turn differs from the live map')
+      }
+      return {yieldTick,contact,matchingTrafficMap:true,...(turn && {turnTick:turn.tick})}
     } finally { await ctx.close() }
   }
   return {car:await encounter(false),pedestrian:await encounter(true),busy:await encounter(true,true)}
