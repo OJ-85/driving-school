@@ -7,15 +7,16 @@ const copy = {
 }
 type MapData = typeof import('../../data/osm/kallio-v1.json')
 
-export function createKallioMap(language:() => LessonLanguage, chooseDrive:()=>void) {
+export function createKallioMap(language:() => LessonLanguage, chooseDrive:()=>void,volume:()=>number) {
   const dialog = document.querySelector<HTMLDialogElement>('#kallio-map')!
   const open = document.getElementById('open-kallio-map')!
-  const select = dialog.querySelector('select')!
+  const select = dialog.querySelector<HTMLSelectElement>('#kallio-street')!
   const drawing = dialog.querySelector('svg')!
   const info = dialog.querySelector<HTMLElement>('[role=status]')!
   const drive = document.getElementById('open-kallio-drive')!
   drive.addEventListener('click',()=>{ dialog.close(); chooseDrive() })
   let data: MapData | undefined
+  let planner:ReturnType<typeof import('./kallio-planner').createPlanner>|undefined
   let failed = false
 
   function draw(map:MapData) {
@@ -42,7 +43,7 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:()=>v
     }
     const roads = map.roads.filter(r => r.name === selected)
     for (const road of [...map.roads.filter(r => r.name !== selected),...roads]) {
-      const active = road.name === selected
+      const active = !planner?.active && road.name === selected
       path('M'+road.nodes.map(point).join('L'),'none',active ? '#154e48' : '#738478',active ? 6.5 : 3.5)
       if (!active || !road.direction) continue
       // Space arrowheads by distance along the way, including bends and short segments.
@@ -64,12 +65,13 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:()=>v
     drawing.setAttribute('aria-label',t.title+' · '+name)
     const limits = [...new Set(roads.map(r => r.limit).filter(Boolean))]
     info.textContent = [name, ...limits.map(limit => limit+' km/h'), roads.some(r=>r.direction) ? t.one : t.two].join(' · ')
+    planner?.draw(drawing)
   }
   function render() {
     const lang = language(), t = copy[lang]
     open.lang = dialog.lang = lang
     open.textContent = dialog.querySelector('h2')!.textContent = t.title
-    dialog.querySelector('label')!.textContent = t.street
+    dialog.querySelector('label[for=kallio-street]')!.textContent = t.street
     dialog.querySelector('form button')!.textContent = t.close
     drive.textContent = {fi:'Avaa Itäisen Papinkadun ajoharjoitus',sv:'Öppna körövningen på Östra Prästgatan',en:'Open the Itäinen Papinkatu driving exercise'}[lang]
     if (!data) { info.textContent = failed ? t.error : t.loading; return }
@@ -78,6 +80,7 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:()=>v
     select.replaceChildren(...[...streets].sort((a,b)=>a[1].localeCompare(b[1],lang)).map(([id,name])=>new Option(name,id)))
     select.value = previous || 'Itäinen Papinkatu'
     select.disabled = false
+    planner?.render()
     if (dialog.open) draw(data)
   }
   open.addEventListener('click',async () => {
@@ -85,7 +88,13 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:()=>v
     dialog.showModal()
     render()
     if (data) return
-    try { data = (await import('../../data/osm/kallio-v1.json')).default }
+    try {
+      const [map,ui] = await Promise.all([import('../../data/osm/kallio-v1.json'),import('./kallio-planner')])
+      if (!data) {
+        planner = ui.createPlanner(map.default,language,volume,()=>{ if (dialog.open) draw(map.default) })
+        data = map.default
+      }
+    }
     catch { failed = true }
     render()
   })

@@ -478,10 +478,18 @@
   <footer class="map-credit"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></footer>
   <dialog id="kallio-map" aria-labelledby="kallio-title">
     <h2 id="kallio-title" tabindex="-1" autofocus></h2>
-    <label for="kallio-street"></label>
-    <select id="kallio-street" disabled></select>
+    <details id="kallio-planner" hidden>
+      <summary></summary>
+      <div class="kallio-endpoints">
+        <div><label for="kallio-from"></label><select id="kallio-from"></select></div>
+        <div><label for="kallio-to"></label><select id="kallio-to"></select></div>
+      </div>
+    </details>
+    <div id="kallio-street-choice"><label for="kallio-street"></label><select id="kallio-street" disabled></select></div>
     <svg id="kallio-drawing" role="img"></svg>
     <p id="kallio-info" role="status"></p>
+    <ol id="kallio-directions" hidden></ol>
+    <button id="kallio-listen" type="button" class="secondary" hidden></button>
     <button id="open-kallio-drive" type="button"></button>
     <p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://github.com/OJ-85/driving-school/tree/main/data/osm">ODbL 1.0</a></p>
     <form method="dialog"><button class="secondary"></button></form>
