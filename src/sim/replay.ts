@@ -118,30 +118,42 @@ export function advanceSession(state: Session, input: Input, version: Recording[
   return active && next.signal !== 'off' ? {...next,signal:'off'} : next
 }
 
+type World = Session['world']
+type Stepper<W extends World> = (state: Extract<Session, { world: W }>, input: Input, version: Recording['version']) => Session
+
+/**
+ * One simulation step per world. A new world (for example an imported city district) adds its
+ * stepper here; the compiler then checks that every world in `Session` has one.
+ * Steppers that take no version ignore it, so their replays are version-independent.
+ */
+const steppers: { [W in World]: Stepper<W> } = {
+  'free-drive': (state, input) => stepFreeDrive(state, input),
+  'night-road': (state, input) => stepNight(state, input),
+  'exam-road': (state, input, version) => stepRoad(state, input, version),
+  school: (state, input) => stepSchool(state, input),
+  'narrow-street': (state, input, version) => stepNarrowStreet(state, input, version),
+  roundabout: (state, input, version) => stepRoundabout(state, input, version),
+  'left-turn': (state, input, version) => stepLeftTurn(state, input, version),
+  'cycle-turn': (state, input, version) => stepCycleTurn(state, input, version),
+  crossing: (state, input, version) => stepCrossing(state, input, version >= 3, version >= 9),
+  departure: (state, input, version) => stepDeparture(state, input, version),
+  'rural-tour': (state, input) => stepRuralTour(state, input),
+  signposted: (state, input) => stepSignposted(state, input),
+  overtaking: (state, input) => stepOvertaking(state, input),
+  motorway: (state, input) => stepMotorway(state, input),
+  'rural-entry': (state, input) => stepRuralEntry(state, input),
+  parking: (state, input) => stepParking(state, input),
+  'shared-street': (state, input) => stepSharedStreet(state, input),
+  roadworks: (state, input) => stepRoadworks(state, input),
+  railway: (state, input) => stepRailway(state, input),
+  'bus-stop': (state, input, version) => stepBusStop(state, input, version),
+  'lane-change': (state, input, version) => stepLaneChange(state, input, version),
+  course: (state, input, version) => stepPractice(state, input, version === 1 ? 1 : 2),
+  street: (state, input, version) => step(state, input, version >= 3, version >= 10, version >= 44),
+}
+
 function advanceWorld(state: Session, input: Input, version: Recording['version']): Session {
-  if (state.world === 'free-drive') return stepFreeDrive(state,input)
-  if (state.world === 'night-road') return stepNight(state,input)
-  if (state.world === 'exam-road') return stepRoad(state, input, version)
-  const vehicleVersion = version === 1 ? 1 : 2
-  if (state.world === 'school') return stepSchool(state, input)
-  if (state.world === 'narrow-street') return stepNarrowStreet(state, input, version)
-  if (state.world === 'roundabout') return stepRoundabout(state, input, version)
-  if (state.world === 'left-turn') return stepLeftTurn(state, input, version)
-  if (state.world === 'cycle-turn') return stepCycleTurn(state, input, version)
-  if (state.world === 'crossing') return stepCrossing(state, input, version >= 3, version >= 9)
-  if (state.world === 'departure') return stepDeparture(state, input, version)
-  if (state.world === 'rural-tour') return stepRuralTour(state,input)
-  if (state.world === 'signposted') return stepSignposted(state,input)
-  if (state.world === 'overtaking') return stepOvertaking(state,input)
-  if (state.world === 'motorway') return stepMotorway(state,input)
-  if (state.world === 'rural-entry') return stepRuralEntry(state,input)
-  if (state.world === 'parking') return stepParking(state,input)
-  if (state.world === 'shared-street') return stepSharedStreet(state,input)
-  if (state.world === 'roadworks') return stepRoadworks(state,input)
-  if (state.world === 'railway') return stepRailway(state,input)
-  if (state.world === 'bus-stop') return stepBusStop(state,input,version)
-  if (state.world === 'lane-change') return stepLaneChange(state,input,version)
-  return state.world === 'course' ? stepPractice(state, input, vehicleVersion) : step(state, input, version >= 3, version >= 10, version >= 44)
+  return (steppers[state.world] as Stepper<World>)(state as never, input, version)
 }
 
 export interface Recording {
