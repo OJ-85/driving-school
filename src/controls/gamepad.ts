@@ -1,3 +1,4 @@
+import { stickValue } from './comfort'
 import { controllerText } from '../content/controller-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import type { Action } from './bindings'
@@ -12,10 +13,7 @@ const buttons: ReadonlyArray<readonly [number, Action]> = [
   [10, 'headlights'], [13, 'spotHazard'],
 ]
 
-function stick(value = 0) {
-  const magnitude = Math.abs(value)
-  return magnitude <= 0.12 ? 0 : Math.sign(value) * Math.min(1, (magnitude - 0.12) / 0.88)
-}
+const stick = (value?: number) => stickValue(value)
 
 export function createGamepad(read: () => Devices, status: (message: string) => void,
   calibratedWheel?: (devices: Devices) => { profile: WheelProfile, input: ReturnType<typeof wheelInput> } | undefined) {

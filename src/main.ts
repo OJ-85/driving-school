@@ -87,6 +87,8 @@ import { setupPracticeStatistics } from './view/practice-statistics'
 import { setupLessonSync } from './view/lesson-sync'
 import { createInstructor } from './view/instructor'
 import { createMediaSettings } from './view/media-settings'
+import { createComfortSettings } from './controls/comfort'
+import { createSlipMeter } from './view/tyre-slip'
 import { createOfflineSettings } from './view/offline-settings'
 import { createDriveAudio } from './view/drive-audio'
 import { examResultText } from './content/exam-result-text'
@@ -115,6 +117,19 @@ let padBrake = 0
 let mode: Mode = 'ready'
 const media = createMediaSettings(() => { sound.volume(); dirty = true })
 const sound = createDriveAudio(() => media.value)
+const comfortSettings = createComfortSettings(() => { dirty = true })
+const measureSlip = createSlipMeter()
+let gripHeld = -1, rumbledAt = 0
+// Tyres at the grip limit shake a gamepad that supports it, at most ten times a second.
+function rumble(slip: number) {
+  const now = performance.now()
+  if (now - rumbledAt < 100) return
+  rumbledAt = now
+  for (const pad of navigator.getGamepads?.() ?? []) {
+    const actuator = (pad as (Gamepad & { vibrationActuator?: { playEffect?: (type: string, params: object) => Promise<unknown> } }) | null)?.vibrationActuator
+    actuator?.playEffect?.('dual-rumble', { duration: 110, strongMagnitude: 0.35 * slip, weakMagnitude: 0.8 * slip })?.catch(() => undefined)
+  }
+}
 const renderInstructor = createInstructor()
 const controls = createSettings(() => { if (mode === 'drive') show('paused') }, () => {
   el('voice-sample-caption').hidden = true
@@ -255,6 +270,7 @@ function updateMenuLanguage() {
   controls.setLanguage(language)
   wheelSettings.setLanguage(language)
   media.setLanguage(language)
+  comfortSettings.setLanguage(language)
   renderSignLanguage()
   renderOfflineSettings()
   renderDataControls()
@@ -982,8 +998,13 @@ function openReview(sample: boolean) {
 }
 el('review').addEventListener('click', () => openReview(false))
 el('sample').addEventListener('click', () => openReview(true))
+// A held Ctrl blocks driving keys (browser shortcuts) unless the player bound Ctrl to an action.
+function modifierBlocks(event: KeyboardEvent) {
+  if (event.metaKey || event.altKey) return true
+  return event.ctrlKey && !controls.action('ControlLeft') && !controls.action('ControlRight')
+}
 window.addEventListener('keydown', event => {
-  if (controls.open || issueDialog.open || (el('scenario-editor') as HTMLDialogElement).open || event.ctrlKey || event.metaKey || event.altKey) return
+  if (controls.open || issueDialog.open || (el('scenario-editor') as HTMLDialogElement).open || modifierBlocks(event)) return
   const action = controls.action(event.code)
   // Unbound Space or Enter must not press whatever button last had focus while driving.
   if (!action && mode === 'drive' && (event.code === 'Space' || event.code === 'Enter') && event.target instanceof HTMLButtonElement) event.preventDefault()
@@ -1358,6 +1379,11 @@ function instruments(frame: Session) {
   el('wiper-keys').hidden = !rain
   el('wiper-state').hidden = !rain
   if (rain) el('wiper-state').textContent = rain.wipers ? visibility.wipersOn : visibility.wipersOff
+  const slip = mode === 'drive' || mode === 'replay' ? measureSlip(frame) : 0
+  gripHeld = slip > 0.25 ? frame.tick + HZ / 2 : mode === 'drive' || mode === 'replay' ? gripHeld : -1
+  el('grip-warning').hidden = frame.tick > gripHeld
+  el('grip-warning').textContent = visibility.grip
+  if (mode === 'drive' && slip > 0.15) rumble(slip)
   el('beam').hidden = frame.world !== 'night-road'
   if (frame.world === 'night-road') {
     el('beam').lang = language

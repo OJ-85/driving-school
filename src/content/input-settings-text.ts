@@ -1,7 +1,7 @@
 export const inputSettingsText = {
   fi: {
     keys: 'Näppäimet',
-    keyHelp: 'Valitse toiminnolle näppäin. Jos näppäin on jo käytössä, toiminnot vaihtavat näppäimiä keskenään.',
+    keyHelp: 'Valitse toiminnolle näppäin. Jos näppäin on jo käytössä, toiminnot vaihtavat näppäimiä keskenään. Esc keskeyttää aina, ja W ja S toimivat kaasuna ja jarruna, ellei niitä ole valittu muuhun.',
     resetKeys: 'Palauta oletusnäppäimet',
     gamepad: 'Peliohjain',
     steering: 'Ohjaus ja polkimet',
@@ -20,7 +20,7 @@ export const inputSettingsText = {
   },
   sv: {
     keys: 'Tangenter',
-    keyHelp: 'Välj en tangent för varje funktion. Om tangenten redan används byter funktionerna tangenter med varandra.',
+    keyHelp: 'Välj en tangent för varje funktion. Om tangenten redan används byter funktionerna tangenter med varandra. Esc pausar alltid, och W och S fungerar som gas och broms om de inte används till annat.',
     resetKeys: 'Återställ standardtangenter',
     gamepad: 'Spelkontroll',
     steering: 'Styrning och pedaler',
@@ -39,7 +39,7 @@ export const inputSettingsText = {
   },
   en: {
     keys: 'Keyboard',
-    keyHelp: 'Choose a key for each action. If the key is already assigned, the two actions swap keys.',
+    keyHelp: 'Choose a key for each action. If the key is already assigned, the two actions swap keys. Esc always pauses, and W and S work as gas and brake unless assigned to something else.',
     resetKeys: 'Restore default keys',
     gamepad: 'Gamepad',
     steering: 'Steering and pedals',

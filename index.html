@@ -70,7 +70,7 @@
         <button id="attention-engage" type="button" class="secondary"></button>
       </section>
       <div id="cockpit" hidden aria-hidden="true"><div class="wheel"></div></div>
-      <div class="instrument" hidden><button type="button" id="hazard-switch" aria-label="Hätävilkut" aria-pressed="false" title="Hätävilkut"><span aria-hidden="true">△</span></button><button type="button" id="parking-brake-switch" aria-label="Seisontajarru" aria-pressed="false">Seisontajarru</button><button type="button" id="horn-switch" aria-label="Äänimerkki" aria-pressed="false">Torvi</button><span id="speed-limit" role="img" hidden></span><span id="front-fog" hidden>Etusumuvalot</span><span id="rear-fog" hidden>Takasumuvalo</span><button type="button" id="demister-switch" aria-label="Huurteenpoisto" aria-pressed="false" hidden>Huurteenpoisto</button><span id="glass-state" hidden></span><span id="wiper-state" hidden></span><span id="beam" hidden></span><span id="indicator" hidden></span><span id="assist-instruments" hidden></span><span id="brake-distances" hidden><span id="before-brake"></span><span id="after-brake"></span></span><span id="manual-instruments" hidden></span><strong id="gear" aria-label="Vaihde" hidden>P</strong><span id="speed">0</span><small>km/h</small></div>
+      <div class="instrument" hidden><button type="button" id="hazard-switch" aria-label="Hätävilkut" aria-pressed="false" title="Hätävilkut"><span aria-hidden="true">△</span></button><button type="button" id="parking-brake-switch" aria-label="Seisontajarru" aria-pressed="false">Seisontajarru</button><button type="button" id="horn-switch" aria-label="Äänimerkki" aria-pressed="false">Torvi</button><span id="speed-limit" role="img" hidden></span><span id="front-fog" hidden>Etusumuvalot</span><span id="rear-fog" hidden>Takasumuvalo</span><button type="button" id="demister-switch" aria-label="Huurteenpoisto" aria-pressed="false" hidden>Huurteenpoisto</button><span id="glass-state" hidden></span><span id="wiper-state" hidden></span><span id="grip-warning" hidden></span><span id="beam" hidden></span><span id="indicator" hidden></span><span id="assist-instruments" hidden></span><span id="brake-distances" hidden><span id="before-brake"></span><span id="after-brake"></span></span><span id="manual-instruments" hidden></span><strong id="gear" aria-label="Vaihde" hidden>P</strong><span id="speed">0</span><small>km/h</small></div>
       <section id="developer-view" aria-label="Kehittäjänäkymä" hidden>
         <div class="debug-toolbar">
           <h2>Simulaatiokartta</h2>
@@ -531,6 +531,15 @@
       <label for="settings-mirrors" data-media-text="mirrors">Peilien laatu</label>
       <select id="settings-mirrors"><option value="standard" data-media-text="normalMirrors">Tavallinen · 20 Hz</option><option value="low" data-media-text="lowMirrors">Kevyt · 10 Hz</option></select>
     </details>
+    <details id="comfort-panel" name="settings-panel">
+      <summary data-comfort-text="title">Liike ja mukavuus</summary>
+      <label for="comfort-fov" data-comfort-text="fov">Näkökentän leveys</label>
+      <div class="range-row"><input id="comfort-fov" type="range" min="55" max="90" step="1"> <output id="comfort-fov-value" for="comfort-fov"></output></div>
+      <label><input id="comfort-motion" type="checkbox"> <span data-comfort-text="motion">Vähennä liikettä (katse kääntyy heti, ei liu’u)</span></label>
+      <label for="comfort-dead-zone" data-comfort-text="deadZone">Peliohjaimen sauvan kuollut alue</label>
+      <div class="range-row"><input id="comfort-dead-zone" type="range" min="4" max="30" step="1"> <output id="comfort-dead-zone-value" for="comfort-dead-zone"></output></div>
+      <p id="comfort-status" role="status"></p>
+    </details>
     <details name="settings-panel">
       <summary data-media-text="instructor">Opettaja</summary>
       <label for="instructor-level" data-media-text="comments">Huomautukset harjoitusajossa</label>
@@ -551,7 +560,7 @@
     </details>
     <details id="keyboard-panel" name="settings-panel">
       <summary data-input-text="keys">Näppäimet</summary>
-      <p data-input-text="keyHelp">Valitse toiminnolle näppäin. Jos näppäin on jo käytössä, toiminnot vaihtavat näppäimiä keskenään.</p>
+      <p data-input-text="keyHelp">Valitse toiminnolle näppäin. Jos näppäin on jo käytössä, toiminnot vaihtavat näppäimiä keskenään. Esc keskeyttää aina, ja W ja S toimivat kaasuna ja jarruna, ellei niitä ole valittu muuhun.</p>
       <div id="key-list"></div>
       <p id="key-status" role="status"></p>
       <button id="reset-keys" class="secondary" type="button" data-input-text="resetKeys">Palauta oletusnäppäimet</button>

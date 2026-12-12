@@ -1,4 +1,5 @@
 import type { Session } from '../sim/replay'
+import { createSlipMeter } from './tyre-slip'
 import { emergencySignalPhase } from '../sim/emergency-vehicle'
 import { junctionWinter } from '../content/winter-junction'
 import { nightRoad } from '../sim/night-road'
@@ -130,6 +131,9 @@ export function startDrivingSounds(context: AudioContext, target: GainNode, nois
     return { frequency: filter.frequency, gain: level.gain }
   }
   const tires = noiseBand('bandpass', mix), wind = noiseBand('lowpass', mix), passing = noiseBand('bandpass', stereo)
+  // A narrow high band over the rolling noise reads as tyre scrub at the grip limit.
+  const scrub = noiseBand('bandpass', mix), measureSlip = createSlipMeter()
+  scrub.frequency.value = 2400
   engine.start()
   source.start()
   let previousTick = -Infinity, previousSpeech = false
@@ -146,6 +150,9 @@ export function startDrivingSounds(context: AudioContext, target: GainNode, nois
       set(tires.gain, sound.tireGain)
       set(wind.frequency, sound.windHz)
       set(wind.gain, sound.windGain)
+      const slip = measureSlip(state)
+      set(scrub.frequency, 2100 + 900 * slip)
+      set(scrub.gain, 0.28 * slip)
       set(passing.frequency, sound.trafficHz)
       set(passing.gain, sound.trafficGain)
       set(stereo.pan, sound.trafficPan)
