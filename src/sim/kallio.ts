@@ -3,6 +3,7 @@ import { inPlannedJunction, onCarriageway, plannedKallioId, plannedRoadWidth, pl
 import { churchCrossing, kallioWalker, crossingHeading, kallioYieldId } from '../content/kallio-crossings'
 import { pavementContact, pedestrianRadius, type ClosePass } from './collisions'
 import { advanceFreeWalker, startFreeWalker, type FreeWalker } from './free-crossing'
+import { kallioTurnSignal, type KallioSignalEvent, type KallioSignals } from './kallio-turn-signal'
 import { gazeTarget } from './observation'
 import { bodyPoint, HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
@@ -15,7 +16,8 @@ export interface KallioState extends DriveFrame, Vehicle, Indicators {
   pedestrians?:readonly {site:RouteCrossing; walker:FreeWalker; approachTick?:number}[]
   along:number
   fastTicks:number
-  events:readonly {tick:number,rule:'kerb'|'miss'|'speed'|'yield'|'contact'|'nearMiss',closePass?:ClosePass,crossingId?:number}[]
+  turnSignals?:KallioSignals
+  events:readonly (({tick:number,rule:'kerb'|'miss'|'speed'|'yield'|'contact'|'nearMiss'}|KallioSignalEvent)&{closePass?:ClosePass,crossingId?:number})[]
 }
 const contact = pavementContact(approachKerbs)
 function fitsInBay(car:Vehicle,roadHeading:number) {
@@ -33,14 +35,15 @@ export function kallioNavigationPhase(state:KallioState) {
   return 'church-bay'
 }
 
-export function startKallio(route?:KallioEndpoints,legacyBay=false,pedestrianSeed:number|null=85,includeSigned=true):KallioState {
+export function startKallio(route?:KallioEndpoints,seed=85,version:2|45|46|47|48=48):KallioState {
+  const legacyBay=version===2
   const plan=route && plannedRoute(route,legacyBay)
   const pose=plan ? routePoint(plan,3,plannedRoadWidth/4) : approachPoint(8,approachWidth/4)
-  const pedestrians=plan && !legacyBay && pedestrianSeed!==null ? plan.walkingSites
-    .filter(site=>includeSigned || site.signId===undefined)
-    .map(site=>({site,walker:startFreeWalker(pedestrianSeed+site.id,kallioWalker.startX)})) : []
+  const pedestrians=plan && version>=46 ? plan.walkingSites
+    .filter(site=>version>=47 || site.signId===undefined)
+    .map(site=>({site,walker:startFreeWalker(seed+site.id,kallioWalker.startX)})) : []
   return {...pose,world:'kallio',scenarioId:route ? plannedKallioId : kallioId,...(route && {route}),...(legacyBay && {legacyBay:true}),
-    ...(pedestrians.length>0 && {pedestrians}),tick:0,along:route ? 3 : 8,fastTicks:0,
+    ...(pedestrians.length>0 && {pedestrians}),...(plan && version>=48 && {turnSignals:{since:0,correct:0}}),tick:0,along:route ? 3 : 8,fastTicks:0,
     gear:'D',speed:0,steering:0,pedal:0,brake:0,gaze:'forward',signal:'off',cancellationArmed:false,
     outcome:'driving',events:[],eventTick:null}
 }
@@ -96,6 +99,8 @@ function stepPlanned(prev:KallioState,car:Vehicle,input:Input):KallioState {
   const route=plannedRoute(prev.route!,prev.legacyBay),pos=routePosition(route,car),tick=prev.tick+1
   const fastTicks=Math.abs(car.speed)*3.6>30 ? prev.fastTicks+1 : 0
   let events=prev.events,outcome:KallioState['outcome']='driving'
+  const turn=prev.turnSignals && kallioTurnSignal(car,prev,prev.turnSignals,input.signal,tick)
+  if (turn?.event) events=[...events,turn.event]
   if (fastTicks===HZ && !events.some(e=>e.rule==='speed')) events=[...events,{tick,rule:'speed'}]
   let impact=false
   const pedestrians=prev.pedestrians?.map(actor=>{
@@ -122,7 +127,7 @@ function stepPlanned(prev:KallioState,car:Vehicle,input:Input):KallioState {
       }))) outcome='finished'
   } else if (car.speed===0 && insideDestination(car,route,pos.at)) outcome='finished'
   else if (!prev.legacyBay && pos.at>route.bayEnd+2.2) { outcome='off-route'; events=[...events,{tick,rule:'miss'}] }
-  return {...prev,...car,...indicators(prev,input.signal,car.steering),gaze:gazeTarget(input),along:pos.at,
+  return {...prev,...car,...(turn?.lights ?? indicators(prev,input.signal,car.steering)),...(turn && {turnSignals:turn.tracker}),gaze:gazeTarget(input),along:pos.at,
     fastTicks,tick,events,outcome,eventTick:impact ? tick : events[0]?.tick ?? null,...(pedestrians && {pedestrians})}
 }
 export function stepKallio(prev:KallioState,input:Input):KallioState {

@@ -1,7 +1,8 @@
 import { freeLanes } from '../content/free-driving'
-import { HZ, indicators, type Indicators, type Signal, type Vehicle } from './vehicle'
+import { indicators, type Indicators, type Signal, type Vehicle } from './vehicle'
+import { signalAtTurnStart, signalDuringTurn, type SignalFault } from './turn-signal'
 
-export type SignalFault = 'missing' | 'late' | 'wrong' | 'cancelled'
+export type { SignalFault } from './turn-signal'
 interface Turn {
   approachLane: number
   side: Exclude<Signal,'off'>
@@ -13,16 +14,8 @@ export interface TurnSignals {
   turn?: Turn
 }
 
-// Half a second of advance notice is a simulator scoring threshold.
-const advanceTicks = HZ / 2
 const startAngle = 0.12
 const alignedWithExit = Math.PI / 2 - 0.22
-
-function initialFault(signal:Signal, side:Turn['side'], lead:number):SignalFault | undefined {
-  if (signal==='off') return 'missing'
-  if (signal!==side) return 'wrong'
-  if (lead<advanceTicks) return 'late'
-}
 
 export function assessTurnSignal(previous:Indicators, tracker:TurnSignals, car:Vehicle, request:Signal | undefined,
   previousLane:number, currentLane:number, tick:number) {
@@ -42,11 +35,10 @@ export function assessTurnSignal(previous:Indicators, tracker:TurnSignals, car:V
     const side=angle<0 ? 'left' : 'right'
     if (turn?.side!==side) {
       started=side
-      turn={approachLane,side,fault:initialFault(lights.signal,side,tick-since)}
-    } else if (turn.fault==='missing' && lights.signal!=='off') {
-      turn={...turn,fault:lights.signal===side ? 'late' : 'wrong'}
-    } else if (!turn.fault && lights.signal!==side && !aligned) {
-      turn={...turn,fault:lights.signal==='off' ? 'cancelled' : 'wrong'}
+      turn={approachLane,side,fault:signalAtTurnStart(lights.signal,side,tick-since)}
+    } else {
+      const fault=signalDuringTurn(turn.fault,lights.signal,side,aligned)
+      if (turn.fault!==fault) turn={...turn,fault}
     }
   } else if (current===approach && (!nearJunction || Math.abs(angle)<startAngle/2)) {
     turn=undefined

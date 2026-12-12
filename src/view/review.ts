@@ -34,7 +34,7 @@ import { curbDepartureText } from '../content/curb-departure-text'
 import { departure, departureTrafficPosition } from '../sim/departure'
 import { detour, signposted } from '../sim/signposted'
 import { cyclePractice, unsignedCycleText } from '../content/cycle-crossing-practice'
-import { freeText } from '../content/free-driving'
+import { freeSignalText, freeText } from '../content/free-driving'
 import { kallioText } from '../content/kallio-approach'
 import { kallioYieldText } from '../content/kallio-crossings'
 import { plannedText, routeLabel } from '../content/kallio-route-drive'
@@ -110,13 +110,13 @@ function narrowTraffic(frame:NarrowStreetState) {
   return frame.braking ? 'braking' : 'moving'
 }
 
-function trafficActSource(reference: string, language: LessonLanguage, additional?: string) {
+function trafficActSource(reference: string, language: LessonLanguage, ...additional:(string|undefined)[]) {
   const act = trafficActEditions[language]
   source.href = act.url
   source.hreflang = act.language
   const prefix = trafficAct.title + ', '
   const label = (ref:string) => ref.startsWith(prefix) ? act.title + ', ' + sectionLabel(ref.slice(prefix.length), language) : ref
-  source.textContent = additional ? label(reference) + ' · ' + label(additional) : label(reference)
+  source.textContent = [reference,...additional].filter((s):s is string=>!!s).map(label).join(' · ')
 }
 
 export function feedback(final: Session, seek?: (tick: number) => void, savedReport?: ReturnType<typeof assess>, recording?:Recording, retry?:RetryEvent, language: LessonLanguage = 'fi') {
@@ -163,12 +163,14 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     el('feedback-title').textContent = kallioDrivingHint(final,language)
     el('feedback-body').textContent = (final.route ? routeLabel(final.route,language) : t.street)+' · '+Math.round(Math.abs(final.speed)*3.6)+' km/h'
     const crossing=final.walker || final.pedestrians?.some(p=>p.walker.started)
-    el('feedback-tip').textContent = crossing ? kallioYieldText[language].cue : t.review
-    source.hidden = !crossing
+    const signalEvent=report.events.find(e=>e.section===signposted.rules.signal.section)
+    const signalled=!!(signalEvent || final.turnSignals?.correct)
+    el('feedback-tip').textContent = crossing ? kallioYieldText[language].cue : signalEvent?.tip ?? (signalled ? freeSignalText[language].strength : t.review)
+    source.hidden = !crossing && !signalled
     if (crossing) {
       const signed=final.pedestrians?.some(p=>p.site.signId!==undefined && p.walker.started)
-      trafficActSource('Tieliikennelaki 729/2018, 27 §',language,signed ? 'Tieliikennelaki 729/2018, 2 §' : undefined)
-    }
+      trafficActSource('Tieliikennelaki 729/2018, 27 §',language,signed ? 'Tieliikennelaki 729/2018, 2 §' : undefined,signalled ? 'Tieliikennelaki 729/2018, 48 §' : undefined)
+    } else if (signalled) trafficActSource('Tieliikennelaki 729/2018, 48 §',language)
     return
   }
   if (final.world === 'free-drive') {
