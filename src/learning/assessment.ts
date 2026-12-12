@@ -19,7 +19,7 @@ import { ruralTour,ruralRoad } from '../sim/rural-tour'
 import { detour, signposted } from '../sim/signposted'
 import { cycleCrossingId, unsignedCycleId, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { kallioText } from '../content/kallio-approach'
-import { kallioYieldText } from '../content/kallio-crossings'
+import { kallioYieldText, signedCrossingText } from '../content/kallio-crossings'
 import { plannedText } from '../content/kallio-route-drive'
 import { freeCyclePassText, freeCycleStrength, freeTurnObservationText, freeCarPassText, freeSignalText, freeSpeedEvidence, freeText } from '../content/free-driving'
 import { overtaking } from '../sim/overtaking'
@@ -127,7 +127,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         const event=e.rule==='yield' || e.rule==='nearMiss' || e.rule==='contact'
           ? rated(e.tick,reviewedCrossing(e.rule,e.closePass,language),' · '+(street || t.street))
           : courseEvent(e.tick,t[e.rule],t.tip,handling,e.rule==='kerb' ? 'vakava virhe' : 'virhe')
-        return {...event,practiceId:s.scenarioId}
+        return {...event,...(site?.signId!==undefined && {tip:signedCrossingText[language].tip+' '+event.tip}),practiceId:s.scenarioId}
       })
     }
     case 'free-drive': return s.events.map(e => {

@@ -3,11 +3,11 @@ import { tsImport } from 'tsx/esm/api'
 
 // Generate standard gamepad inputs outside the browser. The production app receives only
 // stick and pedal positions and must reconstruct the same route from the learner's selections.
-async function controllerFrames(ends) {
+async function controllerFrames(ends,options,expected='finished') {
   const {controllerDrive}=await tsImport('./kallio-controller.ts',import.meta.url)
-  const {state,frames:inputs,yieldTick}=await controllerDrive(ends)
+  const {state,frames:inputs,yieldTick}=await controllerDrive(ends,options)
   const frames=inputs.map(({steer,gas,brake})=>({axis:steer===0 ? 0 : Math.sign(steer)*0.12+steer*0.88,gas:Number(gas),brake:Number(brake)}))
-  assert.equal(state.outcome,'finished')
+  assert.equal(state.outcome,expected)
   return {frames,ticks:state.tick,yieldTick}
 }
 
@@ -30,6 +30,13 @@ export default async function plannedDrive(page,base) {
   })
   const click=id=>page.locator('#'+id).evaluate(el=>el.click())
   const ready=()=>page.waitForFunction(()=>!document.documentElement.hasAttribute('data-startup'),null,{polling:25})
+  const reopen=async()=>{
+    // The test advances animation frames itself. Wait for the new app to be usable
+    // independently of the browser's load event for every image and sound.
+    await page.reload({waitUntil:'domcontentloaded',timeout:60_000})
+    await ready()
+  }
+  await page.setViewportSize({width:960,height:640})
   await page.goto(base)
   await ready()
   await click('open-settings')
@@ -62,7 +69,7 @@ export default async function plannedDrive(page,base) {
   assert.ok([...seen].some(line=>line.includes('Give the pedestrian room to cross')))
   assert.equal(await page.locator('#feedback-title').innerText(),'You reached your destination')
   await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
-  await page.reload(); await ready()
+  await reopen()
   await click('open-history'); await click('history-replay')
   await page.waitForFunction(()=>document.getElementById('drive-panel').dataset.mode==='replay',null,{polling:25})
   assert.equal(Number(await page.locator('#timeline').getAttribute('max')),ticks)
@@ -72,7 +79,7 @@ export default async function plannedDrive(page,base) {
   await page.locator('#timeline').evaluate(el=>{el.value=el.max;el.dispatchEvent(new Event('input'))})
   assert.match(await page.locator('#timestamp').innerText(),/You reached your destination/)
   assert.match(await page.locator('#feedback-body').textContent(),/Agricolankatu.*→.*Suonionkatu/)
-  await page.reload(); await ready()
+  await reopen()
   await click('open-kallio-map')
   await page.locator('#kallio-planner:not([hidden]) summary').evaluate(el=>el.click())
   const shortRoute={from:'edge-36732490-5-0',to:'1525997447'}
@@ -87,5 +94,27 @@ export default async function plannedDrive(page,base) {
   assert.ok(passageCues.some(line=>line.includes('Drive between the blue finish markers')))
   assert.equal(await page.locator('#feedback-title').innerText(),'You reached your destination')
   assert.doesNotMatch(await page.locator('#feedback-body').innerText(),/ · 0 km\/h$/)
-  return {metres:132,turn:'right onto Neljäs linja',archivedTicks:ticks,throughTicks:passage.ticks}
+  await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
+  await reopen()
+  await click('open-kallio-map')
+  await page.locator('#kallio-planner:not([hidden]) summary').evaluate(el=>el.click())
+  const signedRoute={from:'1525997449',to:'edge-37933106-1-0'}
+  await start.selectOption(signedRoute.from); await end.selectOption(signedRoute.to)
+  assert.match(await page.locator('#kallio-info').innerText(),/Crossings to recognize by the E1 sign · 1/)
+  await click('drive-kallio-route')
+  const impact=await controllerFrames(signedRoute,{speed:7.8,ignoreCrossings:[316258302]},'collision')
+  await page.locator('#primary:not([disabled])').focus()
+  await page.keyboard.press('Enter')
+  await page.evaluate(()=>window.kallioFrame())
+  const signedCues=await page.evaluate(batch=>batch.map(frame=>window.kallioFrame(frame)),impact.frames)
+  assert.ok(signedCues.some(line=>line.includes('Give the pedestrian room to cross')))
+  assert.match(await page.locator('#rule-events').innerText(),/E1 sign/)
+  assert.match(await page.locator('#source').innerText(),/27.*\b2\b/)
+  await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
+  await reopen(); await click('open-history')
+  await page.locator('#saved-events button').filter({hasText:'Agricolankatu'}).first().evaluate(button=>button.click())
+  await page.waitForFunction(()=>document.getElementById('drive-panel').dataset.mode==='replay',null,{polling:25})
+  assert.equal(Number(await page.locator('#timeline').inputValue()),impact.ticks)
+  assert.match(await page.locator('#timestamp').innerText(),/Contact with a pedestrian/)
+  return {metres:132,turn:'right onto Neljäs linja',archivedTicks:ticks,throughTicks:passage.ticks,signedImpactTick:impact.ticks}
 }

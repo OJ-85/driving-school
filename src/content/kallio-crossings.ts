@@ -20,6 +20,12 @@ export const churchCrossing=crossings.find(c=>c.id===315726910)!
 export const kallioWalker={z:0,halfWidth:approachWidth/2,startX:4.3,endX:-4.3,triggerDistance:18,yieldDistance:30}
 export const crossingHeading=Math.atan2(churchCrossing.axis[1],churchCrossing.axis[0])
 
+export const signedCrossingText={
+  fi:{label:'E1-merkistä tunnistettavia suojateitä',tip:'E1-merkki osoittaa tässä suojatien.'},
+  sv:{label:'Övergångsställen att känna igen på märke E1',tip:'Märke E1 visar var övergångsstället finns här.'},
+  en:{label:'Crossings to recognize by the E1 sign',tip:'The E1 sign identifies this pedestrian crossing.'},
+}
+
 export function kallioWalkerPoint(offset:number,site:Pick<typeof churchCrossing,'point'|'axis'>=churchCrossing) {
   const {point:[x,z],axis:[dx,dz]}=site
   return {x:x+offset*dx,z:z+offset*dz}
