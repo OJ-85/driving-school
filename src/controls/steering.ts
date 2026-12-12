@@ -35,3 +35,14 @@ export function stickSteer(value: number, speed: number) {
   // Allow a little more than the keyboard budget since a stick can be held part-way.
   return value * Math.min(1, limit * 1.6)
 }
+
+/**
+ * Holding the clutch-lift key raises the pedal slowly for the first fifth of a second,
+ * then faster and faster. Short taps give fine control near the biting point; holding the
+ * key down lets the clutch up quickly, which stalls the engine without enough gas.
+ */
+export function keyboardClutch(clutch: number, heldTicks: number) {
+  const slowTicks = 12, fullRateTicks = 36
+  const rate = heldTicks < slowTicks ? 0.6 : Math.min(2.4, 0.6 + (heldTicks - slowTicks) * 1.8 / (fullRateTicks - slowTicks))
+  return Math.max(0, clutch - rate / HZ)
+}

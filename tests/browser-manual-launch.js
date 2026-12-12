@@ -24,7 +24,7 @@ async root => {
       await page.locator('#exercise option[value="course-manual-launch"]').waitFor({state:'attached'})
       await page.locator('#settings-language').evaluate((select, lang) => { select.value = lang; select.dispatchEvent(new Event('change', {bubbles:true})) }, language)
       await page.locator('#exercise').selectOption(hill ? 'course-manual-hill-start' : 'course-manual-launch')
-      await page.waitForFunction(() => !document.getElementById('primary').disabled, null, { polling: 25 })
+      await page.waitForFunction(() => { window.advanceManual(); return !document.getElementById('primary').disabled }, null, { polling: 25 })
       return page.evaluate(({hill, copy, language}) => {
         const el = id => document.getElementById(id)
         const frame = window.advanceManual
@@ -57,9 +57,9 @@ async root => {
         click('manual-first'); key('ArrowUp',true); pedal(hill ? 25 : 45)
         if (hill) click('parking-brake-switch')
         for (let i=0; i<15; i++) frame(8)
-        key('KeyL',true)
-        for (let i=0; i<7; i++) frame(8)
-        key('KeyL',false)
+        for (let i=0; i<16 && el('clutch-pedal').value !== '0'; i++) {
+          key('KeyL',true); frame(8); key('KeyL',false); frame(8)
+        }
         check(el('clutch-pedal').value === '0','Keyboard clutch lift')
         for (let i=0; i<150; i++) {
           const match = new RegExp(copy.distance).exec(el('description').textContent)
@@ -101,15 +101,16 @@ async root => {
     await page.locator('#exercise option[value="course-manual-launch"]').waitFor({state:'attached'})
     await page.locator('#settings-language').evaluate((select, lang) => { select.value = lang; select.dispatchEvent(new Event('change', {bubbles:true})) }, archivedLanguage)
     await page.locator('#open-history').evaluate(button => button.click())
-    await page.waitForFunction(text => document.getElementById('saved-events').textContent.includes(text), labels[archivedLanguage].rolled, {polling:25})
+    await page.waitForFunction(text => (window.advanceManual(), document.getElementById('saved-events')).textContent.includes(text), labels[archivedLanguage].rolled, {polling:25})
     await page.locator('#history-replay').evaluate(button => button.click())
     await page.waitForFunction(({lang, stall}) => {
+      window.advanceManual()
       const tools = document.getElementById('replay-tools')
       return !tools.hidden && tools.lang === lang && document.getElementById('observations').textContent.includes(stall)
     }, {lang:archivedLanguage, stall:labels[archivedLanguage].stall}, {polling:25})
     await page.goto(root.url())
     await page.locator('#exercise').selectOption('course-start-stop')
-    await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+    await page.waitForFunction(()=>{ window.advanceManual(); return !document.getElementById('primary').disabled },null,{polling:25})
     await page.evaluate(()=>{ document.getElementById('primary').click(); window.advanceManual(); window.advanceManual() })
     if (!await page.locator('#manual-instruments').isHidden()) throw Error('Manual readout on an automatic drive')
     if (errors.length) throw Error(errors.join(', '))
