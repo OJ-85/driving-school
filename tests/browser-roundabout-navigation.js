@@ -40,11 +40,14 @@ async root => {
       await page.locator('#open-settings').evaluate(node=>node.click())
       await page.locator('#settings-language').selectOption(language)
       await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
+      await page.locator('#solo-mode').evaluate(node=>node.click())
       await page.locator('#exercise').selectOption(id)
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
       await page.evaluate(() => {document.getElementById('primary').click(); window.advanceFrame()})
       await page.waitForFunction(() => window.spoken === 1,null,{polling:25})
       if (!files.has(route)) throw Error('Missing spoken arrival for '+route)
+      const caption = page.locator('#road-caption')
+      if (!await caption.isVisible() || await caption.getAttribute('lang') !== language || !(await caption.locator('.caption-text').innerText()).includes(exit)) throw Error('Missing localized road caption for '+route)
       if (!(await page.locator('#description').innerText()).includes(exit)) throw Error('Missing '+exit)
       // Yield to the browser at the exit instruction so its audio can finish loading.
       const drive = async stage => page.evaluate(({route,stage,left,right,passed}) => {
@@ -57,7 +60,9 @@ async root => {
           key('ArrowUp',true)
         }
         let signalled = false
-        for (let i=0;i<1100 && byId('review').hidden;i++) {
+        // At roundabout speeds the keyboard can follow each steering cue through the exit.
+        for (let i=0;i<2000 && byId('review').hidden;i++) {
+          key('ArrowUp',Number(byId('speed').textContent) < 18)
           const cue = byId('description').textContent
           if (!stage && passed && cue.includes(passed)) return
           if (!signalled && (route === 'first' || stage)) {
@@ -74,6 +79,8 @@ async root => {
       if (route !== 'first') {
         await page.waitForFunction(() => window.spoken === 2,null,{polling:25})
         if (!files.has('leave')) throw Error('Missing spoken exit instruction for '+route)
+        const leave = language === 'en' ? 'Take the next exit.' : 'Poistu seuraavasta liittymästä.'
+        if (await caption.locator('.caption-text').innerText() !== leave) throw Error('Missing exit caption for '+route)
         await drive(1)
       }
       await page.getByRole('heading',{name:heading}).waitFor()

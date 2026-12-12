@@ -1,5 +1,7 @@
 import type { LessonLanguage } from '../content/lesson-translations'
 import type { Session } from '../sim/replay'
+import { HZ } from '../sim/vehicle'
+import type { DrivingSpeech } from './driving-speech'
 
 export type SirenDirection = 'ahead' | 'behind' | 'left' | 'right'
 const copy = {
@@ -31,15 +33,18 @@ export function createRoadCaptions(enabled: () => boolean) {
   const speakerTag = strip.querySelector<HTMLElement>('.speaker')!
   const line = strip.querySelector<HTMLElement>('.caption-text')!
   const siren = document.getElementById('siren-direction')!
-  let shown = '', until = 0
+  let shown: DrivingSpeech | undefined, until = -1, spokenUntil = -1
   return {
-    say(speaker: 'route' | 'instructor', text: string, tick: number, language: LessonLanguage, hz: number) {
-      const key = speaker + text
-      if (!text || key === shown) return
-      shown = key
-      until = tick + 6 * hz
+    say(cue: DrivingSpeech | undefined, tick: number, language: LessonLanguage, hint?: string) {
+      if (cue && cue.recording === shown?.recording && cue.approach === shown.approach && cue.text === shown.text && strip.lang === language) return
+      shown = cue
+      // Give a spoken line its reading time before returning to the visual driving instructions.
+      if (!cue && (!hint || tick <= spokenUntil || (hint === line.textContent && strip.lang === language))) return
+      const speaker = cue?.recording.startsWith('instructor/') ? 'instructor' : 'route'
+      if (cue) spokenUntil = tick + 6 * HZ
       speakerTag.textContent = copy[language][speaker]
-      line.textContent = text
+      line.textContent = cue?.text ?? hint ?? ''
+      until = tick + 6 * HZ
       strip.lang = language
     },
     render(state: Session | undefined, language: LessonLanguage) {
@@ -48,10 +53,11 @@ export function createRoadCaptions(enabled: () => boolean) {
       const direction = on && state ? sirenDirection(state) : undefined
       siren.hidden = !direction
       if (direction) {
-        siren.textContent = `${arrows[direction]} ${copy[language].siren} ${copy[language][direction]}`
-        siren.lang = language
+        const text = `${arrows[direction]} ${copy[language].siren} ${copy[language][direction]}`
+        if (siren.lang !== language) siren.lang = language
+        if (siren.textContent !== text) siren.textContent = text
       }
     },
-    reset() { shown = ''; until = 0; strip.hidden = siren.hidden = true },
+    reset() { shown = undefined; spokenUntil = until = -1; line.textContent = ''; strip.hidden = siren.hidden = true },
   }
 }

@@ -177,6 +177,13 @@ export function freeNavigation(state:FreeDriveState) {
 }
 const finnishInstructions:Readonly<Record<string,string>> = freeVoice
 
+export function freeNavigationCaption(state:FreeDriveState, instruction:NonNullable<ReturnType<typeof freeNavigation>>, language:LessonLanguage) {
+  if (language === 'fi') return finnishInstructions[instruction.voice]
+  const copy = freeText[language]
+  const target = state.arrived || instruction.voice.startsWith('approach-') ? copy.places[state.destination] : instruction.street
+  return copy[instruction.action] + ' · ' + target
+}
+
 export function freeCue(state:FreeDriveState,language:LessonLanguage) {
   const practice=cyclePractice(state.scenarioId)
   if (practice) return practice.text[language].goal

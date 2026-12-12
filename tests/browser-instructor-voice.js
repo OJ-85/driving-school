@@ -26,6 +26,11 @@ async root => {
       await button('Asetukset').click()
       if (!await page.locator('#sound-instructor').isVisible()) await page.locator('#settings').getByText('Ääni',{exact:true}).click()
     }
+    const roadRemark = async caption => {
+      const strip = page.locator('#road-caption')
+      if (!await strip.isVisible() || await strip.locator('.speaker').textContent() !== 'Opettaja' ||
+          !(await strip.locator('.caption-text').innerText()).includes(caption)) throw Error('Expected '+caption+' over the road, saw '+await strip.textContent())
+    }
     const audible = async caption => {
       await page.waitForFunction(caption => {
         const probe = window.instructorAudio
@@ -42,12 +47,14 @@ async root => {
     await button('Opetuspolku').click()
     await button('Aloita tehtävä').click()
     await audible('Valmistele ohjaamo lähtöä varten.')
+    await roadRemark('Valmistele ohjaamo lähtöä varten.')
     await settings()
     if (await page.locator('#instructor-remark').textContent() || !await page.evaluate(() => window.instructorAudio.stops)) {
       throw new Error('Pausing left the caption or audio active')
     }
     await page.reload()
     const school = async () => {
+      await page.locator('#solo-mode').click()
       await page.getByLabel('Valitse harjoitus').selectOption('koivula-school-zone')
       await button('Aloita harjoitus').click()
       await page.keyboard.down('ArrowUp')
@@ -66,6 +73,7 @@ async root => {
     requests.length = 0
     await school()
     await page.waitForTimeout(300)
+    await roadRemark('Kevennä kaasua ajoissa')
     if (requests.length || await page.evaluate(() => window.instructorAudio.captions.length)) throw new Error('Muted instructor played audio')
     return { lessonOpening:true, liveCorrection:true, audibleSamples:true, captionsWhileMuted:true, pause:true }
   } finally { await context.close() }

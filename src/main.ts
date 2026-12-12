@@ -90,6 +90,7 @@ import { createMediaSettings } from './view/media-settings'
 import { createComfortSettings } from './controls/comfort'
 import { createSlipMeter } from './view/tyre-slip'
 import { createRoadCaptions } from './view/road-captions'
+import { navigationSpeech, type DrivingSpeech } from './view/driving-speech'
 import { comfort } from './controls/comfort'
 import { createOfflineSettings } from './view/offline-settings'
 import { createDriveAudio } from './view/drive-audio'
@@ -1617,15 +1618,23 @@ function drawFrame(time: number) {
       }
       accumulator -= 1 / HZ
     }
-    if (state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted' || !exam && (state.world !== 'street' || state.traffic.some(a => a.ambulance) || state.turner || state.tram || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) { const cue = drivingCue(state); el('description').textContent = cue; roadCaptions.say('route', cue, state.tick, cockpitLanguage(), HZ) }
+    let drivingHint: string | undefined
+    if (state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted' || !exam && (state.world !== 'street' || state.traffic.some(a => a.ambulance) || state.turner || state.tram || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) {
+      drivingHint = drivingCue(state)
+      el('description').textContent = drivingHint
+    }
     // Draw only when the simulation moved; on fast displays most frames have no new tick.
     if (state.tick !== tickBefore || state.outcome !== 'driving') dirty = true
     if (state.outcome === 'driving') {
-      const instructor = exam || freeDriving ? undefined : renderInstructor(state, path.lessonNumber ?? planPractice?.lesson, cockpitLanguage())
-      if (instructor) roadCaptions.say('instructor', el('instructor-remark').lastChild?.textContent ?? '', state.tick, cockpitLanguage(), HZ)
+      const language = cockpitLanguage()
+      const instructor = exam || freeDriving ? undefined : renderInstructor(state, path.lessonNumber ?? planPractice?.lesson, language)
+      const remark: DrivingSpeech | undefined = instructor && {
+        recording:`instructor/${instructor}`, text:el('instructor-remark').lastChild?.textContent ?? '',
+      }
       liveHorn = sampledHorn ?? liveHorn
       sound.horn(liveHorn)
-      sound.drive(state, instructor, !exam || spokenExamDirections)
+      const caption = sound.drive(state, navigationSpeech(state, language), remark, !exam || spokenExamDirections)
+      roadCaptions.say(caption, state.tick, language, state.world === 'free-drive' && state.scenarioId === freeDriveId ? undefined : drivingHint)
     } else {
       if (exam) {
         exam.push(finishExamStage(state, recording))
