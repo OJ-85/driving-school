@@ -50,6 +50,7 @@
   </header>
   <main>
     <section class="viewport" id="viewport" tabindex="-1" aria-label="Harjoituksen 3D-näkymä">
+      <div id="road-caption" aria-hidden="true" hidden><span class="speaker"></span><span class="caption-text"></span></div><p id="siren-direction" aria-live="polite" hidden></p>
       <canvas aria-label="Koivukadun ja Lehmustien risteys"></canvas>
       <div id="mirrors" role="group" aria-label="Ohjaamon peilit" hidden>
         <div class="mirror left" id="mirror-left"><span>Vasen sivupeili</span></div>
@@ -555,6 +556,7 @@
       <label><input id="sound-instructor" type="checkbox"> <span data-media-text="instructorVoice">Opettajan puhe</span></label>
       <label><input id="sound-indicators" type="checkbox"> <span data-media-text="indicators">Vilkun ääni</span></label>
       <label><input id="sound-driving" type="checkbox"> <span data-media-text="driving">Ajoäänet (moottori, renkaat, ympäristö ja äänimerkki)</span></label>
+      <label><input id="road-captions" type="checkbox"> <span data-comfort-text="captions">Tekstitys tienäkymässä (reittiohjeet, opettaja ja hälytysajoneuvon suunta)</span></label>
       <button id="sample-voice" type="button" class="secondary" data-media-text="preview">Kuuntele reittiohje</button>
       <p id="voice-sample-caption" data-media-text="caption" hidden></p>
     </details>

@@ -87,12 +87,19 @@ export function drivingSoundLevels(state: Session) {
     ? tireTone[car.thaw.wheels ? 'mud' : 'gravel'] : tireTone[surface ?? 'dry']
   const engineOff = car.world === 'course' && (car.drill === 'inspection' || car.exit?.engineOff || car.manual?.running === false)
   const traffic = passingTraffic(state)
+  const engineHz = car.world === 'course' && car.manual?.shift ? car.manual.shift.rpm / 30 : 29 + Math.min(speed, 27) * 1.65 + 27 * car.pedal
   return {
-    engineHz: car.world === 'course' && car.manual?.shift ? car.manual.shift.rpm / 30 : 29 + Math.min(speed, 27) * 1.65 + 27 * car.pedal,
+    engineHz,
     engineGain: engineOff ? 0 : 0.055 + 0.075 * car.pedal + 0.014 * rolling,
+    // Small speakers drop the 29–76 Hz fundamental, so a load-dependent harmonic body carries the engine.
+    bodyHz: Math.min(400, Math.max(100, engineHz * 3.5)),
+    bodyGain: engineOff ? 0 : 0.018 + 0.05 * car.pedal + 0.012 * rolling,
     tireHz: tire.hz + 430 * rolling, tireGain: tire.gain * Math.sqrt(rolling),
-    windHz: 320 + 820 * rolling,
-    windGain: 0.047 + 0.012 * Math.sin(state.tick / HZ * 0.7) + 0.12 * rolling,
+    // Wind sits below the tyre band and fades to a faint outdoor ambience when the car stands still.
+    windHz: 160 + 520 * rolling,
+    windGain: 0.01 + 0.004 * Math.sin(state.tick / HZ * 0.7) + 0.15 * rolling * rolling,
+    // Rain patter on the roof; the wipers add their own sweep sound.
+    rainGain: 'rain' in car && car.rain ? 0.045 + 0.02 * rolling : 0,
     trafficGain: 0.55 * traffic.level, trafficHz: 440 + 1700 * traffic.level, trafficPan: traffic.pan,
   }
 }
@@ -117,6 +124,13 @@ export function startDrivingSounds(context: AudioContext, target: GainNode, nois
   engine.frequency.value = 29
   engineLevel.gain.value = 0
   engine.connect(engineLevel).connect(mix)
+  const body = context.createOscillator(), bodyFilter = context.createBiquadFilter(), bodyLevel = context.createGain()
+  body.type = 'sawtooth'
+  body.frequency.value = 100
+  bodyFilter.type = 'lowpass'
+  bodyFilter.frequency.value = 650
+  bodyLevel.gain.value = 0
+  body.connect(bodyFilter).connect(bodyLevel).connect(mix)
   const source = context.createBufferSource()
   source.buffer = noise
   source.loop = true
@@ -133,8 +147,11 @@ export function startDrivingSounds(context: AudioContext, target: GainNode, nois
   const tires = noiseBand('bandpass', mix), wind = noiseBand('lowpass', mix), passing = noiseBand('bandpass', stereo)
   // A narrow high band over the rolling noise reads as tyre scrub at the grip limit.
   const scrub = noiseBand('bandpass', mix), measureSlip = createSlipMeter()
+  const patter = noiseBand('highpass', mix)
+  patter.frequency.value = 3800
   scrub.frequency.value = 2400
   engine.start()
+  body.start()
   source.start()
   let previousTick = -Infinity, previousSpeech = false
   return {
@@ -146,6 +163,8 @@ export function startDrivingSounds(context: AudioContext, target: GainNode, nois
       function set(param: AudioParam, value: number) { param.setTargetAtTime(value, now, 0.045) }
       set(engine.frequency, sound.engineHz)
       set(engineLevel.gain, sound.engineGain)
+      set(body.frequency, sound.bodyHz)
+      set(bodyLevel.gain, sound.bodyGain)
       set(tires.frequency, sound.tireHz)
       set(tires.gain, sound.tireGain)
       set(wind.frequency, sound.windHz)
@@ -153,6 +172,7 @@ export function startDrivingSounds(context: AudioContext, target: GainNode, nois
       const slip = measureSlip(state)
       set(scrub.frequency, 2100 + 900 * slip)
       set(scrub.gain, 0.28 * slip)
+      set(patter.gain, sound.rainGain)
       set(passing.frequency, sound.trafficHz)
       set(passing.gain, sound.trafficGain)
       set(stereo.pan, sound.trafficPan)
@@ -163,8 +183,9 @@ export function startDrivingSounds(context: AudioContext, target: GainNode, nois
       mix.gain.cancelScheduledValues(now)
       mix.gain.setTargetAtTime(0, now, 0.008)
       engine.stop(now + 0.04)
+      body.stop(now + 0.04)
       source.stop(now + 0.04)
-      source.onended = () => { engine.disconnect(); source.disconnect(); mix.disconnect(); stereo.disconnect() }
+      source.onended = () => { engine.disconnect(); body.disconnect(); source.disconnect(); mix.disconnect(); stereo.disconnect() }
     },
   }
 }
