@@ -13,6 +13,7 @@ import { freeCue } from './sim/free-driving'
 import { isTurnWorld } from './content/turn-roads'
 import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lightsAt, lineZ, type Input } from './sim/intersection'
+import { cityReview } from './content/city-feedback'
 import { cityCueText } from './content/city-cue-text'
 import { junctionWinter, leftViewBlocked } from './content/winter-junction'
 import { ambulanceCleared } from './sim/emergency-vehicle'
@@ -284,7 +285,7 @@ updateMenuLanguage()
 el('lesson-language').addEventListener('change', () => {
   updateMenuLanguage()
   if (mode === 'ready' || mode === 'paused' || (exam && (mode === 'self-assessment' || mode === 'result')) ||
-    (mode === 'result' && (state.world === 'free-drive' || isTurnWorld(state.world) || state.world === 'lane-change' || state.world === 'roundabout' || state.world === 'night-road' || (state.world === 'course' && (state.cabin.technical || state.manual))))) show(mode)
+    (mode === 'result' && (state.world === 'free-drive' || isTurnWorld(state.world) || state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'roundabout' || state.world === 'night-road' || (state.world === 'course' && (state.cabin.technical || state.manual))))) show(mode)
   else if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
   dirty = true
   if (state.world === 'night-road') showNightControls(!!state.animal)
@@ -487,7 +488,8 @@ function show(next: Mode, preloadPhysics = true) {
   const turn = visible.world==='left-turn' || visible.world==='cycle-turn' ? visible : undefined
   const ring = visible.world==='roundabout' ? visible : undefined
   const laneChange = visible.world==='lane-change' ? visible : undefined
-  const translatedScene = turn ?? ring ?? laneChange
+  const bus = visible.world==='bus-stop' ? visible : undefined
+  const translatedScene = turn ?? ring ?? laneChange ?? bus
   const sceneLanguage = visible.world === 'night-road' || translatedScene ? instrumentLanguage() : 'fi'
   const crossingPractice=visible.world==='free-drive' ? cyclePractice(visible.scenarioId) : undefined
   const lesson = visible.world === 'free-drive' ? crossingPractice?.lesson ?? freeLesson : visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
@@ -527,9 +529,9 @@ function show(next: Mode, preloadPhysics = true) {
     el('conditions').textContent=pickerText[sceneLanguage].summerDry
     el('other-label').textContent=ring.dual ? copy.outerCar : copy.circulatingCar
   }
-  if (laneChange) {
+  if (laneChange || bus) {
     el('conditions').textContent=pickerText[sceneLanguage].summerDry
-    el('other-label').textContent=cityCueText[sceneLanguage].adjacentCar
+    el('other-label').textContent=bus ? cityReview[sceneLanguage].bus.line : cityCueText[sceneLanguage].adjacentCar
   }
   showBasicControls(visible)
   if (visible.world === 'night-road') showNightControls(!!visible.animal)
@@ -902,7 +904,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
 }
 
 function hasTranslatedPractice(frame:Session) {
-  return frame.world === 'free-drive' || isTurnWorld(frame.world) || frame.world === 'lane-change' || frame.world === 'roundabout' || frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
+  return frame.world === 'free-drive' || isTurnWorld(frame.world) || frame.world === 'lane-change' || frame.world === 'bus-stop' || frame.world === 'roundabout' || frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
     || frame.world === 'night-road' || frame.world === 'rural-entry'
     || frame.world === 'rural-tour' && frame.scenarioId === ruralTour.scenarios.standard.id
 }
