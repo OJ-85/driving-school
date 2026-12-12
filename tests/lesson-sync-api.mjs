@@ -3,6 +3,7 @@ import { once } from 'node:events'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 import { lessons, taskKey, skipKey } from '../src/learning/lessons.ts'
 import { createLessonSyncServer } from '../scripts/lesson-sync.mjs'
@@ -162,10 +163,23 @@ test('two devices merge lesson progress, including concurrent and retried reques
   assert.equal((await examReplay(code,{id:pending.id,index:0})).status,404)
   assert.equal((await examReplay(code,{...part,index:1})).status,200)
   assert.equal((await drives(code,archive)).status,200)
-  const firstSummary = readSnapshot((await (await read(reader)).json()).snapshot)
+  let firstSummary = readSnapshot((await (await read(reader)).json()).snapshot)
   assert.equal(firstSummary.drives,1)
   assert.deepEqual(Object.keys(firstSummary).sort(),['created','drives','grades','observations','recent','version'])
   assert.equal(firstSummary.recent.length,1)
+  assert.equal(firstSummary.recent[0].titles.en,'Driving position and pre-drive checks')
+  // An existing live reader must receive the new projection even without another upload.
+  await stop()
+  const legacyDb = new DatabaseSync(join(dir,'accounts.sqlite'))
+  try {
+    const old = {...firstSummary, recent:firstSummary.recent.map(({titles, ...drive}) => drive)}
+    legacyDb.prepare('UPDATE instructor_links SET snapshot=? WHERE snapshot IS NOT NULL AND snapshot != ?')
+      .run(Buffer.from(JSON.stringify(old)).toString('base64url'),'')
+    legacyDb.exec('PRAGMA user_version=0')
+  } finally { legacyDb.close() }
+  await start()
+  firstSummary = readSnapshot((await (await read(reader)).json()).snapshot)
+  assert.equal(firstSummary.recent[0].titles.sv,'Körställning och kontroll före start')
   assert.equal((await drives(code,{...archive,report:{...archive.report,title:'Retried upload'}})).status,200)
   const invalid = 'f'.repeat(32)
   for (const replay of [{...archive.replay,scenarioId:'other'}, {...archive.replay,version:99},

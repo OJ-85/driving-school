@@ -1,6 +1,6 @@
 import { sharingText } from '../content/shared-progress-text'
 import type { LessonLanguage } from '../content/lesson-translations'
-import { snapshotFragment, type ObservationTitles } from '../learning/instructor-snapshot'
+import { snapshotFragment, type ReportTitles } from '../learning/instructor-snapshot'
 import { sharedObservations, summarizeProgress } from '../learning/share-progress'
 import type { DriveReport } from '../learning/history'
 
@@ -38,7 +38,7 @@ export function createProgressSharing(readTranslations: ReadTranslations) {
       readings.set(reportId, reading)
       const translated = await reading
       const index = report.assessment.events.indexOf(event)
-      const titles: ObservationTitles = {}
+      const titles: ReportTitles = {}
       for (const locale of ['sv','en'] as const) {
         const title = translated?.[locale]?.events[index]?.title
         if (title && title !== event.title) titles[locale] = title.slice(0,200)

@@ -12,6 +12,10 @@ export function instructorLinks(db) {
   );
   CREATE TRIGGER IF NOT EXISTS refresh_instructor_summary AFTER INSERT ON drive_history
   BEGIN UPDATE instructor_links SET snapshot=NULL WHERE account=NEW.account; END;`)
+  // Rebuild previously cached summaries from the learner's drives on the next read.
+  if (db.prepare('PRAGMA user_version').get().user_version === 0) {
+    db.exec('BEGIN IMMEDIATE; UPDATE instructor_links SET snapshot=NULL; PRAGMA user_version=1; COMMIT;')
+  }
   const getOrCreate = db.prepare(`INSERT INTO instructor_links(account,salt,reader) VALUES (?,?,?)
     ON CONFLICT(account) DO UPDATE SET salt=instructor_links.salt RETURNING salt`)
   const remove = db.prepare('DELETE FROM instructor_links WHERE account=?')

@@ -4,6 +4,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 
 Omien tietojen tuonti (14.5 ja 15.3) palauttaa teoriakokeen kysymykset, vastausjärjestyksen, valinnat ja alkuperäisen määräajan. Jos välilehdessä on eri koe, oppija vahvistaa korvaamisen. Ilman koetta tehty varmuuskopio säilyttää nykyisen kokeen. Vanhentuneen kokeen voi avata tuloksena.
 
+Opettajan lukulinkin viisi viimeisintä ajoa (15.5 ja 16.9) käyttävät oppijan ajohistorian harjoitusnimiä opettajan valitsemalla kielellä. Jarrutusharjoituksen lähtönopeus säilyy kieltä vaihdettaessa. Selaintestit avaavat päivätyn ja päivittyvän linkin erillisessä opettajan selainprofiilissa. Palvelintesti tarkistaa myös aiemmin jaetun päivittyvän linkin ilman uutta ajoa.
+
 Ajastetun teoriakokeen lisäaika (14.5, 16.9 ja 16.10) toimii myös näppäimistöllä. Lisäajan jälkeen kohdistus palaa nykyisen kysymyksen tai palautusvahvistuksen otsikkoon. Selaintesti tarkistaa määräajan ja vastausten säilymisen, varoituksen kielen vaihdon sekä lisäajan poistumisen, kun koe on palautettu tai aika on päättynyt.
 
 Tienäkymän tekstitys (4.7, 9.8 ja 16.10) seuraa kuultavan reittiohjeen tai opettajan huomautuksen vaihtumista. Vapaassa ajossa jäljellä oleva matka päivittyy sivupaneelissa. Uusi risteys voi toistaa saman ohjeen, ja väärän käännöksen jälkeen tekstitys vaihtuu uuden reitin mukaiseksi. Mykistetyn äänen ohjeet voi edelleen lukea tienäkymästä.

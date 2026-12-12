@@ -1,6 +1,6 @@
 import { areas } from './areas'
 
-export type ObservationTitles = Partial<Record<'sv' | 'en', string>>
+export type ReportTitles = Partial<Record<'sv' | 'en', string>>
 
 // The order of areas in version 1 is part of the shared-link format.
 export interface InstructorSnapshot {
@@ -8,12 +8,12 @@ export interface InstructorSnapshot {
   created: number
   drives: number
   grades: number[][]
-  observations: { area: number, title: string, count: number, titles?: ObservationTitles }[]
+  observations: { area: number, title: string, count: number, titles?: ReportTitles }[]
   /** Added later and optional, so older links stay readable. Newest first, at most five. */
   recent?: RecentDrive[]
 }
 
-export interface RecentDrive { title: string, ended: number, outcome: string, faults: number, lesson?: number }
+export interface RecentDrive { title: string, titles?: ReportTitles, ended: number, outcome: string, faults: number, lesson?: number }
 
 const fragmentLimit = 12000
 
@@ -26,7 +26,8 @@ export function snapshotFragment(snapshot: InstructorSnapshot) {
   const full = encode(snapshot)
   if (full.length <= fragmentLimit) return full
   // Keep the original report readable by existing version 1 readers.
-  const plain = { ...snapshot, observations: snapshot.observations.map(({area,title,count}) => ({area,title,count})) }
+  const plain = { ...snapshot, observations: snapshot.observations.map(({area,title,count}) => ({area,title,count})),
+    recent: snapshot.recent?.map(({titles: _titles, ...drive}) => drive) }
   const shorter = encode(plain)
   if (shorter.length <= fragmentLimit) return shorter
   const { recent: _recent, ...core } = plain
@@ -35,6 +36,11 @@ export function snapshotFragment(snapshot: InstructorSnapshot) {
 
 function validTitle(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0 && value.length <= 200
+}
+
+function validTranslations(titles: unknown) {
+  return titles === undefined || (titles !== null && typeof titles === 'object' && !Array.isArray(titles) &&
+    Object.entries(titles).every(([lang, title]) => (lang === 'sv' || lang === 'en') && validTitle(title)))
 }
 
 function integer(value: unknown, min: number, max: number): value is number {
@@ -57,11 +63,10 @@ export function readSnapshot(fragment: string): InstructorSnapshot | undefined {
     for (const note of row.observations) {
       if (!integer(note?.area, 0, areas.length - 1) || !integer(note.count, 2, limit) ||
           !validTitle(note.title)) return
-      if (note.titles !== undefined && (!note.titles || typeof note.titles !== 'object' || Array.isArray(note.titles) ||
-          Object.entries(note.titles).some(([lang, title]) => (lang !== 'sv' && lang !== 'en') || !validTitle(title)))) return
+      if (!validTranslations(note.titles)) return
     }
     if (row.recent !== undefined && (!Array.isArray(row.recent) || row.recent.length > 5 || !row.recent.every((drive: RecentDrive) =>
-      validTitle(drive?.title) && integer(drive.ended, 0, 8640000000000000) && typeof drive.outcome === 'string' &&
+      validTitle(drive?.title) && validTranslations(drive.titles) && integer(drive.ended, 0, 8640000000000000) && typeof drive.outcome === 'string' &&
       /^[a-z-]{1,30}$/.test(drive.outcome) && integer(drive.faults, 0, 999) && (drive.lesson === undefined || integer(drive.lesson, 1, 99))))) return
     return row
   } catch { return }

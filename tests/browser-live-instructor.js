@@ -50,6 +50,8 @@ async root => {
     await teacher.locator('#report-language').selectOption('en')
     await report('Total saved drives · 2')
     await teacher.locator('#report-observations li').filter({hasText:'Pre-drive inspection incomplete'}).waitFor()
+    const recentTitles = await teacher.locator('#report-recent span[lang="en"]').allTextContents()
+    if (recentTitles.length !== 2 || recentTitles.some(title => title !== 'Driving position and pre-drive checks')) throw Error('Recent drives lost their English titles')
     if (!(await teacher.locator('#report-grades').textContent()).includes('3 · 3')) throw Error('Missing archived grades')
     await view.setOffline(true)
     await teacher.locator('#refresh-report').click()

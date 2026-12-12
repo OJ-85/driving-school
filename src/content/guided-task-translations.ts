@@ -411,5 +411,9 @@ const translations: Partial<Record<string, Record<'sv' | 'en', TaskText>>> = {
 }
 
 export function guidedTaskText(task: GuidedTask, language: LessonLanguage): TaskText {
-  return language === 'fi' ? task : translations[task.id]?.[language] ?? task
+  return language === 'fi' ? task : translatedTask(task.id, language) ?? task
+}
+
+export function translatedTask(id: string, language: 'sv' | 'en') {
+  return translations[id]?.[language]
 }
