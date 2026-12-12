@@ -27,6 +27,7 @@ import { createHazardClips } from './view/hazard-clips'
 import type { AuthoredScenario } from './content/authored-scenario'
 import { createScenarioEditor } from './view/scenario-editor'
 import { createKallioMap } from './view/kallio-map'
+import { createKamppiMap } from './view/kamppi-map'
 import { kallioBlock, kallioId, kallioLesson, kallioText } from './content/kallio-approach'
 import { kallioYieldId, kallioYieldLesson } from './content/kallio-crossings'
 import { arrivalDescription, defaultKallioRoute, plannedKallioId, plannedLesson, recordedKallioRoute, plannedText, routeLabel, routePosition, streetName, turnObservationBrief } from './content/kallio-route-drive'
@@ -257,6 +258,7 @@ const renderKallioMap = createKallioMap(path.preferredLanguage,selection=>{
     path.openStandalone(kallioYieldId)
     el('title').focus()
   })
+const renderKamppiMap = createKamppiMap(path.preferredLanguage)
 const renderDataControls = setupDataControls(path.preferredLanguage, () => theory.exportExam(), attempt => theory.restoreExam(attempt))
 const practiceStatistics = import.meta.env.VITE_PRACTICE_STATS === '1' ? setupPracticeStatistics(path.preferredLanguage) : undefined
 const renderLessonSync = import.meta.env.VITE_LESSON_SYNC === '1' && window.isSecureContext
@@ -317,6 +319,7 @@ function updateMenuLanguage() {
   renderSignLanguage()
   renderOfflineSettings()
   renderKallioMap()
+  renderKamppiMap()
   renderDataControls()
   practiceStatistics?.render()
   renderLessonSync?.()

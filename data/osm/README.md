@@ -19,6 +19,7 @@ Kun lähdeaineisto päivitetään uudempaan otteeseen, kirjaa otteen päivämä�
 | Alue | Ote | Pakatun lähteen SHA-256 |
 | --- | --- | --- |
 | Kallion kirkon ympäristö, Helsinki | 12.12.2026 · `kallio-v1.osm.json.gz` | `f78225e54ebd1830c7374e11ccb27c2d4e10d93d4bd495c7450826b51c738f12` |
+| Kamppi–Mannerheimintie, Helsinki | 12.12.2026 · `kamppi-v1.osm.json.gz` | `4b3e3b8167fed2b93f4ac33590095b11a2308d3bb157fb6f7bae05da4a2ca0f4` |
 
 Ensimmäinen ote kattaa noin 249 × 200 metriä. Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Kallion katukartta** näyttää kahdeksan kadun geometrian, yksisuuntaisten osuuksien suunnat ja rakennusten pohjat. Pohjoinen on ylhäällä. Katujen piirtoleveydet ovat kaavakuvan viivoja. Kartasta voi avata Itäisen Papinkadun ajoharjoituksen.
 
@@ -39,3 +40,16 @@ Reittiajo varaa suojatielle seitsemän kertaa kolmen metrin alueen kävelysuunna
 `kallio-crossings-v1.osm.json` sisältää saman otteen 15 suojatiesolmua, jotka sijaitsevat kartan rajojen sisällä ajettavalla kadulla. Kahdeksalla on maalausta osoittava tagi. Seitsemältä puuttuu tieto maalauksesta. Kahdessa merkityssä kohdassa liittyvä jalankulkuväylä on merkitty rakenteilla olevaksi. Tuonti tuottaa näistä kartan käyttämän tiedoston `kallio-crossings-v1.json`. Kirkkoajossa suojatien paikka perustuu solmuun 315726910 ja suunta jalankulkuväylän 37101063 viereisiin solmuihin. Raitojen lukumäärä ja mitat ovat mallinnettuja.
 
 `kallio-crossing-signs-v1.osm.json` sisältää 22 suojatiemerkkiä (vanha tunnus FI:511, nykyinen E1) ja niiden lähistön suojatiesolmujen sijainnit. Katukartta näyttää jokaisen merkin sijainnin. Tuonti vertaa myös ajoverkon ulkopuolisia suojateitä. Ajonäkymään valitaan merkki, kun lähin suojatie on ajettavalla kadulla enintään 12 metrin päässä ja seuraava suojatie vähintään kaksi metriä kauempana. Merkin sivuttaisetäisyyden tulee olla vähintään kolme metriä ja etäisyyden suojatien kävelylinjasta enintään 4,5 metriä. Näin syntyvässä tiedostossa `kallio-crossing-signs-v1.json` on 16 mallinnettua suuntaa ja kuusi pelkkää karttasijaintia. Lähde ei sisällä suuntatietoa. Ajonäkymän suunta perustuu tien puoleen ja suojatien kävelysuuntaan. [E1 Suojatie ja aiempi numero 511](https://liikennemerkkeja.fi/tulosta/e1-suojatie)
+
+## Alueet ja Kampin ote
+
+`areas.json` luettelee tuotavat alueet (backlog B-82). Ensimmäisenä laajempana alueena on Kamppi–Mannerheimintie: raitiovaunut, liikennevalot, bussikaistat, yksisuuntaiset kadut ja kaistaopasteet. Kallio–Hakaniemi, Länsisatama–Jätkäsaari ja Kehä I on merkitty myöhemmiksi.
+
+Kampin ote kattaa noin 885 × 723 metriä (rajaus 24.929–24.945 E, 60.1660–60.1725 N). [OSM API:n aluerajauksen](https://api.openstreetmap.org/api/0.6/map.json?bbox=24.9290,60.1660,24.9450,60.1725) vastauksen SHA-256 oli `2d70f8e0c1f5f2668e8bb0fc821875c9a47f84c2c9ac6feaacb66a392a5fed74`. Pakattu lähde `kamppi-v1.osm.json.gz` säilyttää ajettavat kadut, raitiotiet, rakennukset, kääntymisrajoitukset, liikennevalo-, suojatie- ja väistämissolmut sekä pysäkit. Muokkaajatiedot ja muut tagit jätetään pois.
+
+Suorita `node scripts/import-helsinki.mjs --area kamppi`. Komento muodostaa pakatusta lähteestä ilman verkkoyhteyttä tiedostot:
+
+- `kamppi-v1.json`: kaistatason tieverkko. Jokaisella tieosalla on ajosuunnittain kaistamäärä, kaistaopasteet (`turn:lanes`), raitiovaunun kaistat (`tram:lanes`) ja bussikaistojen määrä. "Forward" seuraa OSM-tieosan solmujärjestystä. Lisäksi tiedostossa ovat raitiotiet, liikennevalot, suojatiet, väistämis- ja pysäkkimerkit, pysäkit, kääntymisrajoitukset ja rakennusten pohjat korkeuksineen. Koordinaatit ovat metrejä otteen keskipisteestä, X itään ja Z etelään.
+- `kamppi-v1-report.json`: tarkistusraportti. Se luettelee ristiriitaiset kaistatagit, tieosat joiden kaistamäärä on arvioitu (kaksisuuntainen, yksi kaista kumpaankin suuntaan), puuttuvat nopeusrajoitukset, otteen sisälle jäävät umpipäät ja ohitetut rakennukset. Raportin kohdat ovat ehdokkaita käsin tehtäville täydennyksille.
+
+Uuden API-vastauksen voi tuoda antamalla sen tiedostopolun komennon perään. Tiivisteen on vastattava `areas.json`-tiedostoa, muuten tuonti vaatii uuden karttaversion. Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Kampin ja Mannerheimintien katukartta** näyttää otteen kadut kaistamäärän mukaisella leveydellä, raitiotiet, liikennevalot ja pysäkit.

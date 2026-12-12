@@ -325,7 +325,218 @@ export function drivingNetwork(map,architecture,church) {
     buildings:buildings.map(b=>driveBuilding(b,map,architecture))}
 }
 
+// ---------------------------------------------------------------------------
+// Area extracts (data/osm/areas.json). Kallio above keeps its own pinned pipeline.
+// An area extract keeps the tags a lane-level network needs (B-67): lane counts per
+// direction, turn lanes, bus and tram lanes, signals, crossings, stops, tram track
+// and turn restrictions. The importer also writes a validation report.
+
+const areaRoadTags = ['highway','name','name:sv','maxspeed','oneway','junction','lanes','lanes:forward','lanes:backward',
+  'turn:lanes','turn:lanes:forward','turn:lanes:backward','tram:lanes','tram:lanes:forward','tram:lanes:backward',
+  'lanes:bus','lanes:bus:forward','lanes:bus:backward','lanes:psv','lanes:psv:forward','lanes:psv:backward',
+  'access','vehicle','motor_vehicle','psv','bus','tram','embedded_rails','cycleway','cycleway:left','cycleway:right',
+  'cycleway:both','bridge','layer','oneway:psv','oneway:bus']
+const areaNodeTags = ['highway','crossing','crossing:markings','traffic_signals','traffic_signals:direction','direction',
+  'railway','public_transport','bus','tram','name','name:sv']
+const areaBuildingTags = ['building','height','building:levels','name','type']
+const controlKinds = {traffic_signals:'signals',crossing:'crossing',give_way:'give_way',stop:'stop'}
+const pick = (tags,keys) => Object.fromEntries(keys.filter(k => tags?.[k] !== undefined).map(k => [k,tags[k]]))
+const isBuilding = e => e.tags?.building && e.tags.building !== 'no'
+const isTram = e => e.type === 'way' && e.tags?.railway === 'tram'
+const isStop = n => n.tags?.railway === 'tram_stop' || n.tags?.highway === 'bus_stop' ||
+  (n.tags?.public_transport === 'platform' && (n.tags.bus === 'yes' || n.tags.tram === 'yes'))
+const inside = (n,b) => n.lat >= b.minlat && n.lat <= b.maxlat && n.lon >= b.minlon && n.lon <= b.maxlon
+
+export function extractAreaSource(raw,bounds=raw.bounds) {
+  const roads = raw.elements.filter(e => e.type === 'way' && roadClasses.has(e.tags?.highway))
+  const roadIds = new Set(roads.map(w => w.id))
+  const relations = raw.elements.filter(e => e.type === 'relation' && isBuilding(e) && e.tags.type === 'multipolygon')
+  const outlines = new Set(relations.flatMap(r => r.members.filter(m => m.type === 'way').map(m => m.ref)))
+  const restrictions = raw.elements.filter(e => e.type === 'relation' && e.tags?.type === 'restriction' &&
+    e.members.some(m => m.role === 'from' && roadIds.has(m.ref)) && e.members.some(m => m.role === 'to' && roadIds.has(m.ref)))
+  const ways = raw.elements.filter(e => e.type === 'way' && (roadIds.has(e.id) || isTram(e) || isBuilding(e) || outlines.has(e.id)))
+  const wayNodes = new Set(ways.flatMap(w => w.nodes))
+  const nodes = raw.elements.filter(e => e.type === 'node' && (wayNodes.has(e.id) || (inside(e,bounds) && isStop(e))))
+  return {bounds,elements:[
+    ...nodes.map(({id,version,lat,lon,tags}) => {
+      const kept = pick(tags,areaNodeTags)
+      return {type:'node',id,version,lat,lon,...(Object.keys(kept).length ? {tags:kept} : {})}
+    }),
+    ...ways.map(({id,version,nodes,tags}) => ({type:'way',id,version,nodes,
+      tags:pick(tags,roadIds.has(id) ? areaRoadTags : isTram({type:'way',tags}) ? ['railway','name','embedded'] : areaBuildingTags)})),
+    ...[...relations,...restrictions].map(({id,version,members,tags}) => ({type:'relation',id,version,
+      members:members.map(({type,ref,role}) => ({type,ref,role})),
+      tags:pick(tags,tags.type === 'restriction' ? ['type','restriction','except'] : areaBuildingTags)})),
+  ]}
+}
+
+const count = value => value === undefined ? null : /^\d+$/.test(value) ? Number(value) : NaN
+const split = value => value === undefined ? null : value.split('|')
+
+// Per-direction lanes. "forward" follows the OSM way's node order.
+export function laneProfile(tags) {
+  const one = tags.oneway ?? (tags.junction === 'roundabout' ? 'yes' : 'no')
+  if (!['yes','true','1','-1','no','false','0','reversible'].includes(one)) throw Error('Unsupported oneway '+one)
+  const direction = one === '-1' ? -1 : ['yes','true','1'].includes(one) ? 1 : one === 'reversible' ? null : 0
+  const issues = []
+  const total = count(tags.lanes)
+  if (Number.isNaN(total)) issues.push('lanes='+tags.lanes)
+  let forward = count(tags['lanes:forward']), backward = count(tags['lanes:backward'])
+  const estimated = !tags.lanes && forward === null && backward === null
+  let shared = false
+  if (direction === 1 || direction === -1) {
+    const lanes = (direction === 1 ? forward : backward) ?? (Number.isNaN(total) ? null : total) ?? 1
+    ;[forward,backward] = direction === 1 ? [lanes,0] : [0,lanes]
+  } else if (direction === 0) {
+    if (forward === null && backward === null) {
+      const n = Number.isNaN(total) || total === null ? 2 : total
+      // lanes=1 on a two-way street is a single shared lane: both directions use it.
+      if (n === 1) { forward = 1; backward = 1; shared = true }
+      else {
+        if (n % 2) issues.push('odd lanes='+n+' without lanes:forward/backward')
+        forward = Math.ceil(n/2); backward = Math.floor(n/2)
+      }
+    }
+    else if (forward === null) forward = total !== null && !Number.isNaN(total) ? total-backward : 1
+    else if (backward === null) backward = total !== null && !Number.isNaN(total) ? total-forward : 1
+    if (!shared && total !== null && !Number.isNaN(total) && forward+backward !== total)
+      issues.push('lanes='+total+' but forward '+forward+' + backward '+backward)
+  } else { forward = 0; backward = 0 }
+  const oneTag = (base,side) => direction === 1 && side === 'forward' || direction === -1 && side === 'backward'
+    ? tags[base+':'+side] ?? tags[base] : tags[base+':'+side]
+  const side = name => {
+    const lanes = name === 'forward' ? forward : backward
+    if (!lanes) return null
+    const turn = split(oneTag('turn:lanes',name)), tram = split(oneTag('tram:lanes',name))
+    for (const [key,list] of [['turn:lanes',turn],['tram:lanes',tram]])
+      if (list && list.length !== lanes) issues.push(key+' '+name+' has '+list.length+' entries for '+lanes+' lanes')
+    const bus = count(oneTag('lanes:bus',name) ?? oneTag('lanes:psv',name)) ?? 0
+    if (Number.isNaN(bus) || bus > lanes) issues.push('bus lanes '+name+' exceed '+lanes+' lanes')
+    return {lanes,turn:turn?.map(t => t || 'none') ?? null,tram:tram?.map(t => ['designated','yes','1'].includes(t)) ?? null,
+      bus:Number.isNaN(bus) ? 0 : bus}
+  }
+  return {direction,estimated,shared,forward:side('forward'),backward:side('backward'),issues}
+}
+
+function closedRings(ways,report,id) {
+  try { return joinRings(ways) }
+  catch (error) { report.skippedBuildings.push({id,reason:error.message}); return null }
+}
+
+export function importArea(source,version) {
+  const {minlat,minlon,maxlat,maxlon} = source.bounds
+  if (!(minlat < maxlat && minlon < maxlon)) throw Error('Invalid map bounds')
+  const origin = {lat:(minlat + maxlat)/2, lon:(minlon + maxlon)/2}
+  const longitudeScale = metres * Math.cos(origin.lat*Math.PI/180)
+  const width = cm((maxlon-minlon)*longitudeScale), height = cm((maxlat-minlat)*metres)
+  const osmNodes = new Map(source.elements.filter(e => e.type === 'node').map(n => [n.id,n]))
+  const ways = new Map(source.elements.filter(e => e.type === 'way').map(w => [w.id,w]))
+  const report = {version,laneIssues:[],estimatedLanes:[],missingLimit:[],deadEnds:[],skippedBuildings:[],unsupportedTurns:[]}
+  const used = new Set()
+  const point = id => { used.add(id); return project(osmNodes.get(id),origin) }
+  for (const w of ways.values()) if (w.nodes.some(id => !osmNodes.has(id))) throw Error('Incomplete OSM way '+w.id)
+
+  const roads = []
+  for (const w of ways.values()) {
+    if (!roadClasses.has(w.tags.highway)) continue
+    const t = w.tags, lanes = laneProfile(t)
+    for (const issue of lanes.issues) report.laneIssues.push({way:w.id,issue})
+    if (lanes.estimated) report.estimatedLanes.push(w.id)
+    if (!t.maxspeed) report.missingLimit.push(w.id)
+    w.nodes.forEach(point)
+    const noCars = ['no','private'].includes(t.motor_vehicle ?? t.vehicle ?? t.access)
+    roads.push({id:w.id,nodes:w.nodes,name:t.name ?? null,sv:t['name:sv'] ?? null,highway:t.highway,
+      direction:lanes.direction,limit:t.maxspeed ?? null,forward:lanes.forward,backward:lanes.backward,
+      ...(lanes.estimated ? {estimatedLanes:true} : {}),...(lanes.shared ? {sharedLane:true} : {}),
+      ...(noCars ? {cars:false,transit:['yes','designated'].includes(t.psv ?? t.bus)} : {}),
+      ...(t.embedded_rails ? {rails:t.embedded_rails} : {}),
+      ...(t.bridge && t.bridge !== 'no' ? {bridge:true} : {}), ...(t.layer ? {layer:Number(t.layer)} : {})})
+  }
+  const roadNodes = new Map()
+  for (const r of roads) for (const id of r.nodes) roadNodes.set(id,(roadNodes.get(id) ?? 0)+1)
+  // An end that no other road shares, well inside the extract, is a dead end or a gap in the data.
+  for (const r of roads) for (const id of [r.nodes[0],r.nodes.at(-1)]) {
+    const n = osmNodes.get(id), [x,z] = project(n,origin)
+    if (roadNodes.get(id) === 1 && Math.abs(x) < width/2-10 && Math.abs(z) < height/2-10 &&
+      n.tags?.highway !== 'turning_circle') report.deadEnds.push({way:r.id,node:id})
+  }
+
+  const tram = [...ways.values()].filter(w => w.tags.railway === 'tram').map(w => {
+    w.nodes.forEach(point)
+    return {id:w.id,nodes:w.nodes,...(w.tags.embedded ? {embedded:w.tags.embedded} : {})}
+  })
+  const controls = [...osmNodes.values()].filter(n => controlKinds[n.tags?.highway] && roadNodes.has(n.id)).map(n => ({
+    id:n.id,kind:controlKinds[n.tags.highway],
+    ...(n.tags.crossing ? {crossing:n.tags.crossing} : {}),
+    ...(n.tags['crossing:markings'] ? {markings:n.tags['crossing:markings']} : {}),
+    ...(n.tags['traffic_signals:direction'] ?? n.tags.direction ? {facing:n.tags['traffic_signals:direction'] ?? n.tags.direction} : {}),
+  }))
+  controls.forEach(c => point(c.id))
+  const stops = [...osmNodes.values()].filter(isStop).map(n => ({id:n.id,
+    kind:n.tags.railway === 'tram_stop' || n.tags.tram === 'yes' ? 'tram' : 'bus',
+    name:n.tags.name ?? null,sv:n.tags['name:sv'] ?? null,point:project(n,origin)}))
+
+  const roadIds = new Set(roads.map(r => r.id))
+  const turns = []
+  for (const r of source.elements.filter(e => e.type === 'relation' && e.tags.type === 'restriction')) {
+    const from = r.members.filter(m => m.role === 'from'), to = r.members.filter(m => m.role === 'to')
+    const via = r.members.filter(m => m.role === 'via')
+    const ok = from.length === 1 && to.length === 1 && via.length > 0 && roadIds.has(from[0].ref) && roadIds.has(to[0].ref) &&
+      (via.length === 1 && via[0].type === 'node' ? roadNodes.has(via[0].ref) : via.every(m => m.type === 'way' && roadIds.has(m.ref)))
+    if (!ok || !/^(no|only)_/.test(r.tags.restriction ?? '')) { report.unsupportedTurns.push(r.id); continue }
+    turns.push({id:r.id,restriction:r.tags.restriction,from:from[0].ref,
+      via:via[0].type === 'node' ? {node:via[0].ref} : {ways:via.map(m => m.ref)},to:to[0].ref,
+      ...(r.tags.except ? {except:r.tags.except} : {})})
+  }
+
+  const buildings = [], members = new Set()
+  const footprint = (id,tags,outer,inner) => {
+    const levels = Number(tags['building:levels']), h = parseFloat(tags.height)
+    const ring = ids => ids.map(point)
+    buildings.push({id,outer:outer.map(ring),inner:inner.map(ring),
+      ...(Number.isFinite(h) ? {height:h} : {}),...(Number.isFinite(levels) ? {levels} : {})})
+  }
+  for (const r of source.elements.filter(e => e.type === 'relation' && e.tags.type === 'multipolygon')) {
+    const parts = r.members.filter(m => m.type === 'way')
+    if (parts.some(m => !ways.has(m.ref))) { report.skippedBuildings.push({id:'r'+r.id,reason:'members outside the extract'}); continue }
+    parts.forEach(m => members.add(m.ref))
+    const rings = role => closedRings(parts.filter(m => (m.role || 'outer') === role).map(m => ways.get(m.ref)),report,'r'+r.id)
+    const outer = rings('outer'), inner = outer && rings('inner')
+    if (outer?.length && inner) footprint('r'+r.id,r.tags,outer,inner)
+  }
+  for (const w of ways.values()) {
+    if (!isBuilding(w) || members.has(w.id)) continue
+    const outer = closedRings([w],report,'w'+w.id)
+    if (outer) footprint('w'+w.id,w.tags,outer,[])
+  }
+  const nodes = Object.fromEntries([...used].sort((a,b) => a-b).map(id => [id,project(osmNodes.get(id),origin)]))
+  return {map:{version,origin,width,height,nodes,roads,tram,controls,stops,turns,buildings},report}
+}
+
+export function readAreas() {
+  return JSON.parse(readFileSync(new URL('areas.json',directory),'utf8')).areas
+}
+
+function runArea(name,input) {
+  const area = readAreas().find(a => a.id === name)
+  if (!area?.version) throw Error('Unknown or unimported area '+name)
+  const packed = new URL(area.version+'.osm.json.gz',directory)
+  let source
+  if (input) {
+    const bytes = readFileSync(input)
+    if (createHash('sha256').update(bytes).digest('hex') !== area.responseSha256)
+      throw Error('This API response differs from the pinned '+area.version+' extract. Use a new map version for updated data.')
+    source = extractAreaSource(JSON.parse(bytes),area.bounds)
+    writeFileSync(packed,gzipSync(JSON.stringify(source),{level:9}))
+  } else source = JSON.parse(gunzipSync(readFileSync(packed)).toString())
+  const {map,report} = importArea(source,area.version)
+  writeFileSync(new URL(area.version+'.json',directory),JSON.stringify(map)+'\n')
+  writeFileSync(new URL(area.version+'-report.json',directory),JSON.stringify(report,null,1)+'\n')
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const areaFlag = process.argv.indexOf('--area')
+  if (areaFlag > 0) { runArea(process.argv[areaFlag+1],process.argv[areaFlag+2]); process.exit(0) }
   const input = process.argv[2]
   const bytes = input && readFileSync(input)
   if (bytes && createHash('sha256').update(bytes).digest('hex') !== 'd8c8543f6aa5b6a1fec65bb79b1ab764ef64829f0a32ceddd10743ac89a258b1')
