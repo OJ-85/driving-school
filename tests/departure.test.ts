@@ -1,5 +1,6 @@
 import { packReplay, unpackReplay } from '../src/learning/history'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { departureCue } from '../src/view/exercises'
 import { eventsFor } from '../src/learning/assessment'
 import { playRecording } from '../src/sim/headless'
 import { collisionEngine, prepareCollisions } from '../src/sim/collisions'
@@ -35,6 +36,22 @@ function drive(prepare: Input[], cancelEarly = false) {
 const setup: Input[] = [{ ...neutral, check: 'mirror-left' }, { ...neutral, check: 'shoulder-left' }, { ...neutral, signal: 'left' }]
 
 describe('departure from the right curb', () => {
+  it('shows the remaining preparation using the active bindings and the passing car’s position',()=>{
+    let state=startDeparture()
+    const cue=()=>departureCue(state,(action,lang)=>lang+'-'+action,'en')
+    expect(cue()).toContain('rear-view mirror (en-mirror-center) or left mirror (en-mirror-left)')
+    state=stepDeparture(state,{...neutral,check:'shoulder-left'})
+    expect(cue()).toContain('en-mirror-center')
+    state=stepDeparture(state,{...neutral,check:'mirror-center'})
+    expect(cue()).toContain('Signal left before moving off (en-signalLeft)')
+    state=stepDeparture(state,{...neutral,signal:'left'})
+    expect(cue()).toContain('Judge the approaching car')
+    while(state.trafficZ>state.z) state=stepDeparture(state,neutral)
+    expect(cue()).toContain('Wait in the bay')
+    while(state.trafficZ>state.z-5) state=stepDeparture(state,neutral)
+    expect(cue()).toContain('Check once more')
+    expect(state.events).toEqual([])
+  })
   it('assesses a complete safe merge and reproduces all frames and the automatic cancellation', () => {
     const { state, frames, recording } = drive(setup)
     expect(state).toMatchObject({ outcome: 'finished', signal: 'off', eventTick: null, events: [] })

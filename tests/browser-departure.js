@@ -2,6 +2,8 @@
 async page => {
   page.setDefaultTimeout(15000)
   await page.reload()
+  await page.locator('#startup').waitFor({state:'hidden'})
+  await page.locator('#solo-mode').click()
   await page.getByLabel('Valitse harjoitus').selectOption({ label: 'Liikkeellelähtö tien reunasta' })
   await page.getByRole('button', { name: 'Aloita harjoitus' }).click()
   await page.getByRole('button', { name: 'Pidä tauko', exact: true }).waitFor()

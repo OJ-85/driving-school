@@ -6,6 +6,11 @@ async root => {
     sv:{left:'Styr åt vänster',right:'Styr åt höger',title:'Start från vägkanten',near:'För kort avstånd till bilen bakifrån',clear:'Säker start från vägkanten',alongside:'Den andra bilen är i höjd med dig',ahead:'Hela den andra bilen är framför dig',braking:'Den andra bilen bromsar',moved:'Du började köra'},
     en:{left:'Steer left',right:'Steer right',title:'Moving off from the kerb',near:'Too little clearance from the car approaching from behind',clear:'Safe departure from the kerb',alongside:'Other car alongside',ahead:'Other car fully ahead',braking:'Other car braking',moved:'You started moving'},
   }
+  const prompts={
+    fi:['Tarkista takaa tuleva liikenne','Tarkista vasen katve','Sammuta hätävilkut','Näytä vasenta vilkkua','Arvioi lähestyvän auton nopeus','Odota taskussa','Tarkista vielä, että kaistalla on tilaa'],
+    sv:['Kontrollera trafiken bakifrån','Se över vänster axel','Släck varningsblinkersen','Blinka vänster','Bedöm bilens hastighet','Vänta i fickan','Kontrollera en gång till'],
+    en:['Check traffic behind you','Look over your left shoulder','Switch off the hazard lights','Signal left before moving off','Judge the approaching car','Wait in the bay','Check once more that there is room'],
+  }
   const context=await root.context().browser().newContext()
   try {
     await context.addInitScript(()=>{
@@ -30,11 +35,12 @@ async root => {
     }
     async function drive(wait,lang){
       await field('startup').waitFor({state:'hidden'})
+      await field('solo-mode').click()
       await field('exercise').selectOption('koivula-departure')
       await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
       await field('title').filter({hasText:labels[lang].title}).waitFor()
       await click('primary')
-      await page.evaluate(({wait,copy})=>{
+      await page.evaluate(({wait,copy,prompts})=>{
         const field=id=>document.getElementById(id)
         const held=new Set()
         function key(code,down){
@@ -44,19 +50,25 @@ async root => {
           window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
         }
         window.advanceDeparture()
+        const seen=new Set()
+        let depart=false
         for(let tick=0;tick<1500 && field('review').hidden;tick++){
           const cue=field('description').textContent
+          for(const prompt of prompts) if(cue.includes(prompt)) seen.add(prompt)
+          depart ||= wait==='safe' ? cue.includes(prompts[6]) : tick>=wait
           key('Digit1',tick===5)
           key('KeyQ',tick===10)
-          key('KeyZ',tick===15)
-          key('ArrowUp',tick>=wait)
+          key('KeyB',tick===14 || tick===19)
+          key('KeyZ',tick===23)
+          key('ArrowUp',depart)
           key('KeyA',cue.startsWith(copy.left))
           key('KeyD',cue.startsWith(copy.right))
           window.advanceDeparture()
         }
         for(const code of held) key(code,false)
         if(field('review').hidden) throw Error('Curb departure did not finish')
-      },{wait,copy:labels[lang]})
+        if (wait==='safe' && seen.size!==prompts.length) throw Error('Missing preparation instruction: '+prompts.filter(p=>!seen.has(p)).join(', '))
+      },{wait,copy:labels[lang],prompts:prompts[lang]})
     }
     await setLanguage(language)
     await drive(135,language)
@@ -74,7 +86,7 @@ async root => {
       await field('rule-events').getByRole('button',{name:new RegExp(labels[lang].near)}).evaluate(node=>node.click())
       if(await field('timeline').inputValue()!=='245') throw Error('Wrong curb departure replay frame')
       const feedback=await field('rule-events').textContent()
-      if(!['35 cm','12 km/h','27 km/h'].every(value=>feedback.includes(value))) throw Error('Missing clearance or vehicle speed')
+      if(!['32 cm','12 km/h','27 km/h'].every(value=>feedback.includes(value))) throw Error('Missing clearance or vehicle speed')
     }
     await seekPass(language)
     const moved=await jump(labels[language].moved)
@@ -85,17 +97,20 @@ async root => {
     const savedLanguage=language==='sv' ? 'en' : 'sv'
     await setLanguage(savedLanguage)
     await click('open-history')
+    await field('history-replay').waitFor()
     await click('history-replay')
+    await field('replay-tools').waitFor()
     await seekPass(savedLanguage)
     if (await jump(labels[savedLanguage].moved)!==moved || await jump(labels[savedLanguage].ahead)!==cleared) throw Error('Saved departure markers changed')
     await page.reload()
     await drive(46,savedLanguage)
     await click('review')
     const brake=await jump(labels[savedLanguage].braking)
-    if (brake!==172 || !(await field('timestamp').textContent()).includes(labels[savedLanguage].braking)) throw Error('Missing approaching car braking')
+    if (brake!==170 || !(await field('timestamp').textContent()).includes(labels[savedLanguage].braking)) throw Error('Missing approaching car braking')
     await page.reload()
-    await drive(300,savedLanguage)
-    await field('feedback-title').filter({hasText:labels[savedLanguage].clear}).waitFor()
-    return {language,savedLanguage,closestTick:245,clearanceCm:35,learnerKmh:12,passingCarKmh:27,moved,alongside,cleared,brake,safeDeparture:true}
+    await setLanguage(language)
+    await drive('safe',language)
+    await field('feedback-title').filter({hasText:labels[language].clear}).waitFor()
+    return {language,savedLanguage,closestTick:245,clearanceCm:32,learnerKmh:12,passingCarKmh:27,moved,alongside,cleared,brake,safeDeparture:true}
   } finally { await context.close() }
 }

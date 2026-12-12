@@ -20,7 +20,7 @@ import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } 
 import { isTurnWorld } from '../content/turn-roads'
 import { narrowStreetText } from '../content/narrow-street-text'
 import { curbDepartureText } from '../content/curb-departure-text'
-import type { DepartureState } from '../sim/departure'
+import { departureTrafficPosition, type DepartureState } from '../sim/departure'
 import { overtaking, overtakingSteering,type OvertakingState } from '../sim/overtaking'
 import { motorwaySteering, type MotorwayState } from '../sim/motorway'
 import { motorway, motorwayBoardLimit, winterMotorway } from '../content/motorway-road'
@@ -428,7 +428,15 @@ export function laneChangeCue(s: LaneChangeState, key: KeyLabel = defaultLabel, 
 
 export function departureCue(s: DepartureState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi') {
   const copy=curbDepartureText[language]
-  if (s.movingSince === null) return copy.check
+  if (s.movingSince === null) {
+    const position=departureTrafficPosition(s)
+    let instruction=copy.gap[position]
+    if (!s.mirrorChecked) instruction=copy.mirror(key('mirror-center',language),key('mirror-left',language))
+    else if (!s.shoulderChecked) instruction=copy.shoulder(key('shoulder-left',language))
+    else if (s.hazardsSince!=null) instruction=copy.hazards(key('hazardLights',language))
+    else if (s.signal!=='left') instruction=copy.signal(key('signalLeft',language))
+    return copy.position[position]+'. '+instruction
+  }
   const desired = Math.max(-0.3, Math.min(0.3, (s.trafficX - s.x) * 0.24))
   if (s.heading > desired + 0.07) return copy.left(key('steerLeft',language))
   if (s.heading < desired - 0.07) return copy.right(key('steerRight',language))
