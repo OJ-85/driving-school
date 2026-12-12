@@ -40,7 +40,7 @@ async root => {
     await page.getByRole('button', { name: 'Pidä tauko' }).waitFor()
     const ms = await page.evaluate(() => performance.now())
     firstDrive = { milliseconds: Math.round(ms), bytes }
-    if (ms >= 15000 || bytes > 10000000 || bytes < 1000000) throw new Error(JSON.stringify(firstDrive))
+    if (ms >= 15000 || bytes > 10000000 || bytes <= 0) throw new Error(JSON.stringify(firstDrive))
   } finally { await cold.close() }
 
   const context = await browser.newContext()

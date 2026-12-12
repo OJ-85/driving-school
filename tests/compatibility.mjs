@@ -48,6 +48,15 @@ async function checkCompatibility() {
     return element
   }
   const click = async id => (await visible(By.id(id))).click()
+  async function answerTheoryQuestion() {
+    await click('open-theory-exam')
+    await click('te-start')
+    const answer = By.css('#te-answers input')
+    await (await visible(answer)).click()
+    await click('te-next')
+    await click('te-prev')
+    assert.ok(await (await visible(answer)).isSelected(), 'Theory exam lost the answer')
+  }
   const seekPass = async () => {
     const event = await visible(By.xpath("//ul[@id='rule-events']//button[contains(., 'Pysähtynyt auto ohitettiin')]"))
     await event.click()
@@ -87,13 +96,7 @@ async function checkCompatibility() {
     assert.ok(noWorkingContext,'WebGL 2 scene startup failed: ' + reason)
     await visible(By.id('scene-error'))
     assert.ok(reason && !await (await byId('primary')).isEnabled(), 'Expected a diagnostic and disabled driving')
-    await click('open-theory-exam')
-    await click('te-start')
-    const answer = By.css('#te-answers input')
-    await (await visible(answer)).click()
-    await click('te-next')
-    await click('te-prev')
-    assert.ok(await (await visible(answer)).isSelected(), 'Theory exam lost the answer without WebGL')
+    await answerTheoryQuestion()
     const outcome = name + ' ' + actual + ' · no working WebGL 2 context before startup. Driving disabled, startup diagnostic and theory exam verified.'
     console.log(outcome)
     if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY,'- ' + outcome + '\n')
@@ -166,6 +169,8 @@ async function checkCompatibility() {
   assert.equal(coneTick, Number(await byId('timeline').getAttribute('max')), 'Replay did not reach the collision')
 
   await click('primary')
+  await answerTheoryQuestion()
+  await click('te-leave')
   await click('open-history')
   await (await visible(By.css('#share-progress summary'))).click()
   await click('create-share')

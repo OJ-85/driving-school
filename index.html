@@ -473,6 +473,14 @@
       <button id="clip-leave" type="button" class="secondary">Palaa harjoitusvalintaan</button>
     </aside>
   </main>
+  <dialog id="theory-loading" aria-labelledby="theory-loading-title" aria-describedby="theory-loading-status">
+    <h2 id="theory-loading-title"></h2>
+    <p id="theory-loading-status" role="status"></p>
+    <form method="dialog">
+      <button id="theory-loading-back" type="submit" class="secondary" autofocus>Takaisin</button>
+      <button id="theory-loading-reload" type="button" hidden>Lataa sivu uudelleen</button>
+    </form>
+  </dialog>
   <dialog id="sign-library" aria-labelledby="sign-heading">
     <div class="history-heading"><h2 id="sign-heading" data-sign-text="title">Liikennemerkit</h2>
       <form method="dialog"><button class="secondary" type="submit" data-sign-text="close">Sulje</button></form>

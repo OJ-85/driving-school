@@ -168,7 +168,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     finally { again.disabled = false }
     if (generation === request) begin()
   }
-  open.addEventListener('click',() => {
+  function openPractice() {
     panel.hidden = false
     el('drive-panel').hidden = true
     document.body.classList.add('clips-open','theory-text')
@@ -187,7 +187,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     heading.textContent = copy().title
     heading.focus()
     void freshRound()
-  })
+  }
   options.addEventListener('change',() => { submit.disabled = false })
   form.addEventListener('submit',event => {
     event.preventDefault()
@@ -347,6 +347,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   }
   setLanguage()
   return {
+    openPractice, openExam: exam.openExam,
     setLanguage,
     exportExam: exam.exportAttempt,
     restoreExam: exam.restoreAttempt,

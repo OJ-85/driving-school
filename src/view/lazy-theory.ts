@@ -1,34 +1,65 @@
+import { theoryEntryText } from '../content/theory-entry-text'
+import type { LessonLanguage } from '../content/lesson-translations'
+import { theoryExamKey } from '../learning/theory-exam-key'
 import type { createTheoryPractice } from './theory-practice'
 
 type Practice = ReturnType<typeof createTheoryPractice>
 
-// The theory question bank is about 1.4 MB of text. Parse it after the landing
-// screen is up instead of before, and wait for it if a theory panel opens first.
-export function lazyTheoryPractice(...args: Parameters<typeof createTheoryPractice>) {
-  let real: Practice | undefined
-  let loading: Promise<Practice> | undefined
-  const load = () => loading ??= import('./theory-practice').then(module => real = module.createTheoryPractice(...args))
-
-  for (const id of ['open-theory', 'open-theory-exam']) {
-    const button = document.getElementById(id) as HTMLButtonElement | null
-    button?.addEventListener('click', event => {
-      if (real) return
-      event.stopImmediatePropagation()
-      button.setAttribute('aria-busy', 'true')
-      void load().then(() => {
-        button.removeAttribute('aria-busy')
-        button.click()
-      })
-    }, { capture: true })
+export function lazyTheoryPractice(language: () => LessonLanguage, initialize: () => Promise<Practice>) {
+  const practice = document.getElementById('open-theory')!, exam = document.getElementById('open-theory-exam')!
+  const dialog = document.getElementById('theory-loading') as HTMLDialogElement
+  const status = document.getElementById('theory-loading-status')!
+  const reload = document.getElementById('theory-loading-reload')!
+  let real: Practice | undefined, loading: Promise<Practice> | undefined
+  let latest = 0
+  function load() {
+    return loading ??= initialize().then(controller => real = controller)
   }
-  const idle = (run: () => void) => 'requestIdleCallback' in window ? requestIdleCallback(run, { timeout: 3000 }) : setTimeout(run, 1500)
-  idle(() => void load())
+  function hasSavedExam() {
+    try { return sessionStorage.getItem(theoryExamKey) !== null } catch { return false }
+  }
+  function setLanguage() {
+    if (real) { real.setLanguage(); return }
+    const locale = language(), copy = theoryEntryText[locale]
+    practice.lang = exam.lang = locale
+    practice.textContent = copy.practice
+    exam.textContent = copy.exam
+  }
+  async function open(mode: 'practice' | 'exam') {
+    const request = ++latest
+    let controller = real
+    if (!controller) {
+      const locale = language(), copy = theoryEntryText[locale]
+      dialog.lang = locale
+      document.getElementById('theory-loading-title')!.textContent = copy[mode]
+      document.getElementById('theory-loading-back')!.textContent = copy.back
+      reload.textContent = copy.reload
+      reload.hidden = true
+      status.textContent = copy.loading
+      dialog.showModal()
+      try { controller = await load() } catch {
+        if (dialog.open && request === latest) { status.textContent = copy.failed; reload.hidden = false }
+        return
+      }
+      if (!dialog.open || request !== latest) return
+      dialog.close()
+    }
+    if (mode === 'practice') controller.openPractice()
+    else controller.openExam()
+  }
+  practice.addEventListener('click', () => void open('practice'))
+  exam.addEventListener('click', () => void open('exam'))
+  reload.addEventListener('click', () => location.reload())
+  setLanguage()
+  // A restored timed exam must keep its deadline even when its panel stays closed.
+  if (hasSavedExam()) void load().catch(() => { /* Opening the panel offers recovery. */ })
 
   return {
-    load,
-    setLanguage() { real?.setLanguage() },
-    async exportExam() { return (await load()).exportExam() },
-    async restoreExam(...attempt: Parameters<Practice['restoreExam']>) { (await load()).restoreExam(...attempt) },
+    setLanguage,
+    async exportExam() { return real || hasSavedExam() ? (await load()).exportExam() : undefined },
+    async restoreExam(attempt?: Parameters<Practice['restoreExam']>[0]) {
+      if (attempt || real || hasSavedExam()) (await load()).restoreExam(attempt)
+    },
     get active() { return real?.active ?? false },
     get frame() { return real?.frame },
     get version() { return real?.version },

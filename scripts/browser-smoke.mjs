@@ -2,6 +2,8 @@
 // Usage: npm run test:smoke [-- tests/browser-flow.js ...]
 // Set PLAYWRIGHT_CHROMIUM to use a Chrome or Chromium binary other than Playwright's own.
 import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 
@@ -9,6 +11,8 @@ const smoke = [
   'tests/browser-flow.js',
   'tests/browser-assessment.js',
   'tests/browser-data-controls.js',
+  'tests/browser-theory-loading.js',
+  'tests/browser-startup.mjs',
   'tests/browser-crossings.js',
   'tests/browser-demister.js',
 ]
@@ -29,12 +33,14 @@ try {
     page.on('pageerror', error => errors.push(error.message))
     const started = Date.now()
     try {
-      await page.goto(base)
-      // Each script is a single `async page => {}` expression, as playwright-cli run-code expects.
-      const run = new Function('return (' + (await readFile(file, 'utf8')).trim().replace(/;$/, '') + ')')()
+      // Node fixtures own their origin and navigation. Browser-only scripts use the normal preview.
+      const fixture = file.endsWith('.mjs')
+      if (!fixture) await page.goto(base)
+      const run = fixture ? (await import(pathToFileURL(resolve(file)).href)).default
+        : new Function('return (' + (await readFile(file, 'utf8')).trim().replace(/;$/, '') + ')')()
       let timer
       const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timed out after 150 s')), 150_000) })
-      const result = await Promise.race([run(page), limit]).finally(() => clearTimeout(timer))
+      const result = await Promise.race([run(page, base), limit]).finally(() => clearTimeout(timer))
       if (errors.length) throw new Error('page errors: ' + errors.join(' | '))
       console.log(`ok   ${file} (${((Date.now() - started) / 1000).toFixed(1)} s) ${JSON.stringify(result ?? null)}`)
     } catch (error) {
