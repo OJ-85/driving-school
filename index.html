@@ -399,10 +399,11 @@
     <aside id="theory-exam-panel" aria-label="B-luokan teorian harjoituskoe" hidden>
       <p id="te-counter" hidden></p>
       <p id="te-clock" role="timer" aria-label="Aikaa jäljellä" hidden></p>
-      <p id="te-time-warning" role="alert" hidden><span></span> <button type="button" class="secondary" id="te-extend">Lisää 5 minuuttia</button></p>
+      <div id="te-time-warning" role="alert"></div>
+      <button type="button" class="secondary" id="te-extend" data-te-copy="extend" hidden>Lisää 5 minuuttia</button>
       <h1 id="te-title" tabindex="-1">B-luokan teorian harjoituskoe</h1>
       <div id="te-intro">
-        <p data-te-copy="instructions">Vastausaika on 30 minuuttia. Voit vaihtaa vastauksiasi palautukseen asti. Ajan päättyessä koe palautuu automaattisesti.</p>
+        <p data-te-copy="instructions">Vastausaika on 30 minuuttia. Aikavaroituksen yhteydessä voit lisätä aikaa viisi minuuttia kerrallaan. Voit vaihtaa vastauksiasi palautukseen asti. Ajan päättyessä koe palautuu automaattisesti.</p>
         <p><span data-te-copy="requirements">Hyväksytty tulos edellyttää vähintään 11/15 monivalintavastausta, 43/50 kuvavastausta ja 4/5 riskivastausta oikein.</span> <a data-te-copy="source" hreflang="fi" href="https://www.traficom.fi/fi/autoilijat/ajokortit/kuljettajantutkinto" target="_blank" rel="noopener">Traficomin arviointiperusteet</a></p>
         <button id="te-start" data-te-copy="start" type="button">Aloita harjoituskoe</button>
       </div>

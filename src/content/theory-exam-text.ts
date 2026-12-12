@@ -3,7 +3,7 @@ import { kindNames } from './theory'
 export const theoryExamText = {
   fi:{
     title:'B-luokan teorian harjoituskoe', open:'Teorian harjoituskoe', resume:'Jatka teorian harjoituskoetta', result:'Teorian harjoituskokeen tulos',
-    instructions:'Vastausaika on 30 minuuttia. Voit vaihtaa vastauksiasi palautukseen asti. Ajan päättyessä koe palautuu automaattisesti.',
+    instructions:'Vastausaika on 30 minuuttia. Aikavaroituksen yhteydessä voit lisätä aikaa viisi minuuttia kerrallaan. Voit vaihtaa vastauksiasi palautukseen asti. Ajan päättyessä koe palautuu automaattisesti.',
     requirements:'Hyväksytty tulos edellyttää vähintään 11/15 monivalintavastausta, 43/50 kuvavastausta ja 4/5 riskivastausta oikein.',
     source:'Traficomin arviointiperusteet', start:'Aloita harjoituskoe', choose:'Valitse yksi vastaus', previous:'Edellinen kysymys', next:'Seuraava kysymys',
     jump:'Valitse kysymys', openQuestion:'Avaa kysymys', finish:'Tarkista ja palauta', back:'Palaa vastauksiin', submit:'Palauta koe', mistakes:'Tarkastele virheitä ja vastaamatta jääneitä',
@@ -17,7 +17,7 @@ export const theoryExamText = {
   },
   sv:{
     title:'Övningsprov i teori för kategori B', open:'Övningsprov i teori', resume:'Fortsätt övningsprovet i teori', result:'Resultat för övningsprovet i teori',
-    instructions:'Du har 30 minuter på dig. Du kan ändra dina svar tills du lämnar in provet. När tiden går ut lämnas provet in automatiskt.',
+    instructions:'Du har 30 minuter på dig. När en tidsvarning visas kan du lägga till fem minuter åt gången. Du kan ändra dina svar tills du lämnar in provet. När tiden går ut lämnas provet in automatiskt.',
     requirements:'För godkänt krävs minst 11 av 15 rätt på flervalsfrågorna, 43 av 50 på bildfrågorna och 4 av 5 på riskfrågorna.',
     source:'Traficoms bedömningsgrunder (på finska)', start:'Starta övningsprovet', choose:'Välj ett svar', previous:'Föregående fråga', next:'Nästa fråga',
     jump:'Välj fråga', openQuestion:'Öppna frågan', finish:'Granska och lämna in', back:'Tillbaka till svaren', submit:'Lämna in provet', mistakes:'Granska felaktiga och obesvarade frågor',
@@ -31,7 +31,7 @@ export const theoryExamText = {
   },
   en:{
     title:'Category B theory practice test', open:'Theory practice test', resume:'Resume theory practice test', result:'Theory practice test result',
-    instructions:'You have 30 minutes. You can change your answers until you submit the test. The test is submitted automatically when time runs out.',
+    instructions:'You have 30 minutes. When a time warning appears, you can add five minutes at a time. You can change your answers until you submit the test. The test is submitted automatically when time runs out.',
     requirements:'To pass, you need at least 11 of 15 multiple-choice answers, 43 of 50 picture answers and 4 of 5 hazard answers correct.',
     source:'Traficom assessment criteria (in Finnish)', start:'Start practice test', choose:'Choose one answer', previous:'Previous question', next:'Next question',
     jump:'Choose a question', openQuestion:'Open question', finish:'Review and submit', back:'Back to answers', submit:'Submit test', mistakes:'Review incorrect and unanswered questions',
