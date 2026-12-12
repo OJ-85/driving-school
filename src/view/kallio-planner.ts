@@ -89,9 +89,11 @@ export function createPlanner(map:Parameters<typeof buildStreetGraph>[0],languag
     drive.disabled = false
     const distance = metres(route.reduce((total,leg)=>total+leg.length,0))
     const start = from.selectedOptions[0].text, end = to.selectedOptions[0].text
-    info.textContent = t.distance+' · '+distance
-    svg.setAttribute('aria-label',t.from+' · '+start+' — '+t.to+' · '+end+' · '+distance)
     const driveRoute=plannedRoute({from:from.value,to:to.value})
+    const pedestrians={fi:'Jalankulkijoita reitillä',sv:'Fotgängare längs rutten',en:'Pedestrians on this drive'}[language()]
+    const count=driveRoute.walkingSites.length
+    info.textContent = t.distance+' · '+distance+(count ? ' · '+pedestrians+' · '+count : '')
+    svg.setAttribute('aria-label',t.from+' · '+start+' — '+t.to+' · '+end+' · '+info.textContent)
     const instructions=driveRoute.steps.map(s=>t[s.maneuver]+(language()==='fi' ? ' · ' : ' ')+(language()==='sv' && s.road.sv || s.road.name)+' · '+metres(Math.min(s.length,driveRoute.arrivalAt-s.at)))
     for (const text of [...instructions,arrivalDescription(driveRoute,language())]) {
       const li = document.createElement('li')

@@ -1,6 +1,6 @@
 import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, unsignedPathEnds, cycleTableHeight, freeCrossing, freeCrossingPaint } from '../content/free-driving'
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } from '../content/kallio-approach'
-import { approachCrossingStripes, mappedCrossingStripes, churchWalker, churchWalkerPoint, crossingHeading } from '../content/kallio-crossings'
+import { approachCrossingStripes, mappedCrossingStripes, kallioWalker, kallioWalkerPoint, crossingHeading } from '../content/kallio-crossings'
 import { networkBuildings, networkSegments, plannedJunctions, plannedJunctionRadius, plannedRoadWidth, plannedRoute, routePoint, type PlannedRoute } from '../content/kallio-route-drive'
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import type { HeadPose } from '../sim/observation'
@@ -1504,7 +1504,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let examRoad: ReturnType<typeof examScenery> | undefined
   const pupils: ReturnType<typeof pedestrian>[] = []
   const walkers: ReturnType<typeof pedestrian>[] = []
-  function examPerson(pool: typeof pupils, index: number, x: number, z: number, rotation: number, stride: number) {
+  const routeWalkers:ReturnType<typeof pedestrian>[]=[]
+  function placePedestrian(parent:T.Group,pool: typeof pupils, index: number, x: number, z: number, rotation: number, stride: number) {
     let model = pool[index]
     const child = pool === pupils
     if (!model) {
@@ -1512,7 +1513,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       model = child ? pedestrian(coat, coat) : pedestrian()
       if (child) model.person.scale.setScalar(0.78)
       pool[index] = model
-      examRoad!.group.add(model.person)
+      parent.add(model.person)
     }
     model.person.visible = true
     model.person.position.set(x, child ? 0.09 : 0, z)
@@ -1709,13 +1710,13 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       const gate = roadPose(route.schoolGate)
       childrenAt(state.schoolTicks, examVariants[state.variant].traffic.children).forEach(({x, z, stride}, i) => {
         const position = bodyPoint(gate, x, z)
-        examPerson(pupils, i, position.x, position.z, Math.PI / 2 - gate.heading, stride)
+        placePedestrian(examRoad!.group,pupils, i, position.x, position.z, Math.PI / 2 - gate.heading, stride)
       })
       let visibleWalkers = 0
       for (const walker of state.walkers) {
         if (Math.abs(walker.at - state.distance) >= 150) continue
         const point = roadPose(walker.at, walker.x)
-        examPerson(walkers, visibleWalkers++, point.x, point.z, Math.PI / 2 - point.heading, Math.sin((walker.startX - walker.x) * 5.8))
+        placePedestrian(examRoad.group,walkers, visibleWalkers++, point.x, point.z, Math.PI / 2 - point.heading, Math.sin((walker.startX - walker.x) * 5.8))
       }
       visibleOncoming(state).forEach((point, i) => showCar(i, point.x, point.z, Math.PI - point.heading))
     } else if (state.world === 'night-road') {
@@ -1901,14 +1902,21 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       }
     } else if (state.world === 'kallio') {
       if (state.walker) {
-        const {x,z}=churchWalkerPoint(state.walker.x)
+        const {x,z}=kallioWalkerPoint(state.walker.x)
         person.scale.setScalar(1)
         person.rotation.y=Math.PI/2-crossingHeading
         person.position.set(x,0,z)
-        walkStride(state.walker.blocked || state.walker.x===churchWalker.endX ? 0 : Math.sin((churchWalker.startX-state.walker.x)*5.8))
+        walkStride(state.walker.blocked || state.walker.x===kallioWalker.endX ? 0 : Math.sin((kallioWalker.startX-state.walker.x)*5.8))
       }
       if (state.route) {
         if (!kallioNetwork) { kallioNetwork=kallioGround(true); scene.add(kallioNetwork) }
+        const actors=state.pedestrians ?? []
+        for (const [i,{site,walker}] of actors.entries()) {
+          const p=kallioWalkerPoint(walker.x,site)
+          const stride=walker.blocked || walker.x===kallioWalker.endX ? 0 : Math.sin((kallioWalker.startX-walker.x)*5.8)
+          placePedestrian(kallioNetwork,routeWalkers,i,p.x,p.z,Math.PI/2-site.heading,stride)
+        }
+        for (let i=actors.length;i<routeWalkers.length;i++) routeWalkers[i].person.visible=false
         const route=plannedRoute(state.route,state.legacyBay)
         if (route!==paintedRoute) {
           if (routePaint) {

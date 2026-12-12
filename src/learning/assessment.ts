@@ -122,8 +122,10 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'kallio': {
       const t=(s.route ? plannedText : kallioText)[language]
       return s.events.map(e=>{
+        const site=e.crossingId===undefined ? undefined : s.pedestrians?.find(p=>p.site.id===e.crossingId)?.site
+        const street=site && ((language==='sv' && site.sv) || site.street)
         const event=e.rule==='yield' || e.rule==='nearMiss' || e.rule==='contact'
-          ? rated(e.tick,reviewedCrossing(e.rule,e.closePass,language),' · '+t.street)
+          ? rated(e.tick,reviewedCrossing(e.rule,e.closePass,language),' · '+(street || t.street))
           : courseEvent(e.tick,t[e.rule],t.tip,handling,e.rule==='kerb' ? 'vakava virhe' : 'virhe')
         return {...event,practiceId:s.scenarioId}
       })
@@ -317,7 +319,7 @@ type Strengths = Partial<Record<Area, string>>
 // These goals also determine which exercises the learner can find for each area.
 export function skillGoals(s: Session): Strengths {
   switch (s.world) {
-    case 'kallio': return {[handling]:(s.route ? plannedText : kallioText).fi.finish,...(s.walker && {[others]:kallioYieldText.fi.strength})}
+    case 'kallio': return {[handling]:(s.route ? plannedText : kallioText).fi.finish,...((s.walker || s.pedestrians?.length) && {[others]:kallioYieldText.fi.strength})}
     case 'free-drive': return s.scenarioId===unsignedCycleId ? {[anticipation]:unsignedCycleText.fi.strength} : s.scenarioId===cycleCrossingId ? {[others]:freeCycleStrength.fi} : {}
     case 'night-road': return { ...nightRoad.scenarios[s.variant].goals }
     case 'exam-road': return { ...examVariants[s.variant].goals }
@@ -348,7 +350,7 @@ export function skillGoals(s: Session): Strengths {
 function completedSkills(s: Session, language: LessonLanguage): Strengths {
   if (s.outcome !== 'finished') return {}
   if (s.world === 'kallio') return {[handling]:(s.route ? plannedText : kallioText)[language].finish,
-    ...(s.walker?.yielded && !s.events.some(e=>e.rule==='yield' || e.rule==='nearMiss') && {[others]:kallioYieldText[language].strength})}
+    ...((s.walker?.yielded || s.pedestrians?.some(p=>p.walker.yielded)) && !s.events.some(e=>e.rule==='yield' || e.rule==='nearMiss') && {[others]:kallioYieldText[language].strength})}
   if (s.world === 'free-drive') {
     const anticipationSkills=[]
     if (s.cyclist?.entry?.observed) anticipationSkills.push(unsignedCycleText[language].strength)

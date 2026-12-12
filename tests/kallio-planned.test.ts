@@ -1,4 +1,9 @@
-import { expect, it } from 'vitest'
+import { beforeAll, expect, it } from 'vitest'
+import { prepareCollisions } from '../src/sim/collisions'
+import { controllerDrive } from './kallio-controller'
+import { assess } from '../src/learning/assessment'
+import { debugTraffic } from '../src/view/debug-traffic'
+import { kallioWalkerPoint, kallioYieldText } from '../src/content/kallio-crossings'
 import { defaultKallioRoute, plannedKallioId, plannedRoute, routePoint } from '../src/content/kallio-route-drive'
 import { kallioId } from '../src/content/kallio-approach'
 import { plannedNavigation, startKallio, stepKallio } from '../src/sim/kallio'
@@ -13,6 +18,72 @@ import bans from '../data/osm/kallio-turns-v1.osm.json'
 import { buildStreetGraph, findStreetRoute } from '../src/content/kallio-routing'
 import { plannedJunctions, plannedJunctionRadius } from '../src/content/kallio-route-drive'
 
+beforeAll(prepareCollisions)
+
+it('places pedestrians on the approaching driver’s right and keeps version 45 drives free of actors',async()=>{
+  const reverse={from:'1525997449',to:'1525997444'}
+  const a=startKallio(defaultKallioRoute).pedestrians![0],b=startKallio(reverse).pedestrians![0]
+  expect(startKallio(reverse,false,526).pedestrians![0].walker.speed).not.toBe(b.walker.speed)
+  expect(startRecording({...newRecording(85,plannedKallioId),kallioRoute:reverse})).toEqual(startKallio(reverse))
+  expect(a.site.id).toBe(b.site.id)
+  expect(a.site.axis).toEqual(b.site.axis.map(v=>-v))
+  for (const actor of [a,b]) {
+    const p=kallioWalkerPoint(actor.walker.x,actor.site)
+    expect(Math.hypot(p.x-actor.site.point[0],p.z-actor.site.point[1])).toBeCloseTo(4.3)
+  }
+  const saved=await controllerDrive(reverse,{version:45})
+  const record={...newRecording(85,plannedKallioId),version:45 as const,kallioRoute:reverse,
+    inputs:saved.frames.flatMap(frame=>Array(6).fill(frame)).slice(0,saved.state.tick)}
+  expect(saved.state).toMatchObject({outcome:'finished',tick:1583})
+  expect(saved.state.pedestrians).toBeUndefined()
+  expect((await playRecording(packReplay(record))).state).toEqual(saved.state)
+})
+
+it('finishes every route with pedestrian traffic and restores all four actors on the busiest route',async()=>{
+  const graph=buildStreetGraph(network,bans)
+  let drives=0,count=0
+  for (const a of graph.places) for (const b of graph.places) {
+    const ends={from:a.id,to:b.id}
+    if (!findStreetRoute(graph,a.id,b.id)?.length || !plannedRoute(ends).walkingSites.length) continue
+    const {state,frames,yieldTick}=await controllerDrive(ends)
+    expect(state).toMatchObject({outcome:'finished',events:[]})
+    const actors=state.pedestrians!
+    expect(actors.every(p=>p.walker.started)).toBe(true)
+    drives++
+    count+=actors.length
+    if (actors.length!==4) continue
+    expect(assess(state,'en').scores).toContainEqual(expect.objectContaining({grade:5,strength:kallioYieldText.en.strength}))
+    const record={...newRecording(85,plannedKallioId),kallioRoute:ends,inputs:frames.flatMap(frame=>Array(6).fill(frame)).slice(0,state.tick)}
+    const saved=packReplay(record),mid=(await playRecording(saved,yieldTick)).state
+    expect(mid.world==='kallio' && mid.pedestrians?.filter(p=>p.walker.started)).toHaveLength(1)
+    expect(debugTraffic(mid).filter(actor=>actor.action==='Ylittää suojatietä')).toHaveLength(1)
+    expect((await playRecording(saved)).state).toEqual(state)
+  }
+  expect({drives,count}).toEqual({drives:82,count:119})
+})
+
+it('records a measured near miss and restores obstruction and contact on the actual street',async()=>{
+  const ends={from:'1525997449',to:'1525997444'}
+  const near=await controllerDrive(ends,{ignoreCrossings:[315726910],speed:4.75})
+  expect(near.state.events).toEqual([{tick:482,crossingId:315726910,rule:'nearMiss',closePass:{gap:expect.closeTo(0.498,2),speedKmh:expect.closeTo(17.02,1)}}])
+  const {state,frames}=await controllerDrive(ends,{ignoreCrossings:[315726910],speed:7.8})
+  expect(state).toMatchObject({outcome:'collision',tick:365,eventTick:365,events:[{tick:361,rule:'yield',crossingId:315726910},{tick:365,rule:'contact',crossingId:315726910}]})
+  const event=assess(state,'sv').events[1]
+  expect(event.title).toContain('Östra Prästgatan')
+  expect(event.practiceId).toBe(plannedKallioId)
+  const saved=packReplay({...newRecording(85,plannedKallioId),kallioRoute:ends,inputs:frames.flatMap(frame=>Array(6).fill(frame)).slice(0,365)})
+  expect((await playRecording(saved,364)).state.outcome).toBe('driving')
+  expect((await playRecording(saved)).state).toEqual(state)
+})
+
+it('retains a fault at the second crossing when the learner yields elsewhere on the same drive',async()=>{
+  const {state}=await controllerDrive({from:'edge-75731410-1-1',to:'edge-36732482-2-0'},{ignoreCrossings:[315726910],speed:4.75})
+  expect(state).toMatchObject({outcome:'finished',events:[{tick:2839,rule:'nearMiss',crossingId:315726910}]})
+  expect(state.pedestrians?.filter(p=>p.walker.yielded).map(p=>p.site.id)).toEqual([316250676,426945072])
+  const report=assess(state,'en')
+  expect(report.events[0].title).toContain('Itäinen Papinkatu')
+  expect(report.scores.every(row=>!row.strength)).toBe(true)
+})
 it('drives the three-street default route using steering and pedals and replays its turn and arrival',async()=>{
   const record=newRecording(85,plannedKallioId),route=plannedRoute(record.kallioRoute!)
   const phases=new Set<string>()
@@ -24,12 +95,13 @@ it('drives the three-street default route using steering and pedals and replays 
     const target=routePoint(route,Math.min(route.length,state.along+7),1.75)
     const dx=target.x-state.x,dz=target.z-state.z,angle=Math.atan2(dx,-dz)-state.heading
     const steer=Math.max(-1,Math.min(1,Math.atan2(5.3*Math.sin(angle),Math.hypot(dx,dz))/0.52))
-    const stop=(route.bayStart+route.bayEnd)/2
+    const actor=state.pedestrians?.find(p=>p.site.at>state.along && p.walker.x>0)
+    const stop=actor ? actor.site.at-9 : route.arrivalAt
     const input={...neutral,analog:true as const,steer,gas:state.speed<4.2 && state.along<stop-0.8,brake:state.along>=stop-state.speed**2/13-0.4}
     record.inputs.push(input)
     state=stepKallio(state,input)
   }
-  expect([...phases]).toEqual(['follow','straight','right','bay','stop'])
+  expect([...phases]).toEqual(['follow','yield','straight','right','bay','stop'])
   expect(state).toMatchObject({outcome:'finished',speed:0,events:[]})
   const replay=packReplay(record)
   expect((await playRecording(replay)).state).toEqual(state)
@@ -70,7 +142,7 @@ it('plays an original version 2 gamepad drive to its original bay and uses the r
   const ends={from:'1525997449',to:'1525997444'}
   const record={...newRecording(85,plannedKallioId),version:2 as const,kallioRoute:ends}
   const old=plannedRoute(ends,true),current=plannedRoute(ends)
-  expect(newRecording(85,plannedKallioId).version).toBe(45)
+  expect(newRecording(85,plannedKallioId).version).toBe(46)
   expect(old.bayStart-current.bayStart).toBeGreaterThan(12)
   let s=startKallio(ends,true)
   while (s.outcome==='driving' && s.tick<4000) {

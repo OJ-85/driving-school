@@ -1,6 +1,6 @@
 import { beforeAll, expect, it } from 'vitest'
 import { kallioId, approachPoint, approachWidth, stopZone, streetPosition } from '../src/content/kallio-approach'
-import { approachCrossingStripes, churchWalkerPoint, kallioYieldId, kallioYieldText } from '../src/content/kallio-crossings'
+import { approachCrossingStripes, kallioWalkerPoint, kallioYieldId, kallioYieldText } from '../src/content/kallio-crossings'
 import { debugTraffic } from '../src/view/debug-traffic'
 import { prepareCollisions } from '../src/sim/collisions'
 import { neutral } from '../src/sim/vehicle'
@@ -77,7 +77,7 @@ it('waits for the pedestrian, drives through the mapped crossing and earns credi
   expect((await playRecording(replay)).state).toEqual(report.state)
   const waiting=(await playRecording(replay,430)).state
   if (waiting.world!=='kallio' || !waiting.walker) throw Error('Missing replay pedestrian')
-  expect(debugTraffic(waiting)[0]).toMatchObject({action:'Ylittää suojatietä',position:churchWalkerPoint(waiting.walker.x)})
+  expect(debugTraffic(waiting)[0]).toMatchObject({action:'Ylittää suojatietä',position:kallioWalkerPoint(waiting.walker.x)})
   expect(navigationSpeech(waiting,'sv')).toMatchObject({recording:'kallio/church-yield',text:kallioYieldText.sv.cue})
 })
 

@@ -33,6 +33,7 @@ export interface DrivingSpeech {
 function plannedInstruction(state:KallioState,language:LessonLanguage) {
   const {action,road,metres,approach}=plannedNavigation(state)
   const t=plannedText[language]
+  if (action==='yield') return {recording:'kallio/church-yield' as const,text:kallioVoice[language]['church-yield'],metres,approach}
   const cue=action==='stop' ? 'church-stop' : action==='bay' ? 'church-bay' : action
   const text=action==='through' ? arrivalText[language].through : action==='bay' || action==='stop' ? t[action] : t[action]+' · '+streetName(road,language)
   return {recording:`kallio/${cue}` as const,text,metres,approach}
@@ -40,6 +41,7 @@ function plannedInstruction(state:KallioState,language:LessonLanguage) {
 export function kallioDrivingHint(state:KallioState,language:LessonLanguage) {
   if (state.route) {
     const t=plannedText[language]
+    if (state.events.some(e=>e.rule==='contact')) return kallioYieldText[language].contact
     if (state.outcome!=='driving') return state.outcome==='finished' ? t.finish : state.outcome==='collision' ? t.kerb : t.miss
     const {text,metres}=plannedInstruction(state,language)
     return text+(metres ? ' · '+metres+' m' : '')
