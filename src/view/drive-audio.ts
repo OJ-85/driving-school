@@ -22,7 +22,6 @@ export function createDriveAudio(settings: () => MediaPreferences) {
   let revision = 0, lastBeat = -1
   let lastCue: DrivingCue | undefined
   let lastFreeApproach:number | undefined
-  let previousFrame: Session | undefined
   const clips = new Map<DrivingCue, Promise<AudioBuffer>>()
   function volume() {
     if (master && context) master.gain.setTargetAtTime(settings().volume / 100, context.currentTime, 0.015)
@@ -121,7 +120,6 @@ export function createDriveAudio(settings: () => MediaPreferences) {
     lastCue = undefined
     lastFreeApproach = undefined
     lastBeat = resumeBeat
-    previousFrame = undefined
   }
   async function speak(cue: DrivingCue) {
     stopSpeech()
@@ -205,18 +203,21 @@ export function createDriveAudio(settings: () => MediaPreferences) {
       if (settings().driving && settings().volume && sirenLevels(state)) activate()
     },
     preview() { activate(); void speak('start') },
+    events(previous: Session, state: Session) {
+      const prefs = settings()
+      if (!prefs.driving || !prefs.volume || !master || context?.state !== 'running') return
+      for (const sound of eventSounds(previous, state)) oneShot(sound)
+    },
     drive(state: Session, route: DrivingSpeech | undefined, instructor: DrivingSpeech | undefined, allowNavigation=true) {
       const prefs = settings()
       siren(state)
       if (prefs.driving && prefs.volume && master && context?.state === 'running') {
         driving ??= startDrivingSounds(context, master, noise ??= roadNoise(context))
         driving.update(state, !!speech)
-        for (const sound of eventSounds(previousFrame, state)) oneShot(sound)
       } else if (driving) {
         driving.stop()
         driving = undefined
       }
-      previousFrame = state
       const navigation = allowNavigation && prefs.navigation && prefs.volume ? route : undefined
       const teacher = prefs.instructor && prefs.volume ? instructor : undefined
       const spoken = state.world === 'signposted' ? navigation ?? teacher : teacher ?? navigation

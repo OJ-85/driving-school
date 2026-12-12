@@ -41,6 +41,26 @@ export default async function plannedDrive(page,base) {
     signalAt:tick=>tick===1392 ? 'right' : undefined,
     observeAt:tick=>tick===1086 ? {check:'mirror-right'} : tick===1392 ? {check:'shoulder-right'} : {}})
   await installKallioController(page)
+  await page.addInitScript(()=>{
+    // Observe real Web Audio calls without changing their timing or output.
+    const probe=window.kallioAudio={leftmost:0,impacts:0}
+    const create=AudioContext.prototype.createStereoPanner
+    AudioContext.prototype.createStereoPanner=function(){
+      const node=create.call(this)
+      const set=node.pan.setTargetAtTime.bind(node.pan)
+      node.pan.setTargetAtTime=(value,...args)=>{
+        probe.leftmost=Math.min(probe.leftmost,value)
+        return set(value,...args)
+      }
+      return node
+    }
+    const start=OscillatorNode.prototype.start
+    OscillatorNode.prototype.start=function(...args){
+      // The collision thump is the sine oscillator in the driving mix.
+      if (this.type==='sine') probe.impacts++
+      return start.apply(this,args)
+    }
+  })
   const click=id=>page.locator('#'+id).evaluate(el=>el.click())
   const ready=()=>page.waitForFunction(()=>!document.documentElement.hasAttribute('data-startup'),null,{polling:25})
   const reopen=async()=>{
@@ -48,6 +68,12 @@ export default async function plannedDrive(page,base) {
     // independently of the browser's load event for every image and sound.
     await page.reload({waitUntil:'domcontentloaded',timeout:60_000})
     await ready()
+  }
+  const toggleDrivingSound=async enabled=>{
+    await click('open-settings')
+    await click('sound-driving')
+    assert.equal(await page.locator('#sound-driving').isChecked(),enabled)
+    await page.locator('#settings form[method=dialog] button').evaluate(el=>el.click())
   }
   await page.setViewportSize({width:960,height:640})
   await page.goto(base)
@@ -131,6 +157,9 @@ export default async function plannedDrive(page,base) {
   await page.evaluate(()=>window.kallioFrame())
   const passageCues=await page.evaluate(batch=>batch.map(frame=>window.kallioFrame(frame)),passage.frames)
   assert.ok(passageCues.some(line=>line.includes('Oncoming car. Keep right.')))
+  const mix=await page.evaluate(()=>window.kallioAudio)
+  assert.ok(mix.leftmost< -0.9)
+  assert.equal(mix.impacts,0)
   assert.ok(passageCues.some(line=>line.includes('Drive between the blue finish markers')))
   assert.ok(passageCues.some(line=>line.includes('Move back to the right when safe')))
   assert.ok(passageCues.some(line=>line.includes('Drive between the blue finish markers') && !line.includes('Move back')))
@@ -155,6 +184,7 @@ export default async function plannedDrive(page,base) {
   assert.match(await page.locator('#timestamp').innerText(),/Slow down · 30 km\/h/)
   assert.match(await page.locator('#rule-events').innerText(),/Your speed was 3\d(\.\d)? km\/h\. The limit was 30 km\/h/)
   await reopen()
+  await toggleDrivingSound(false)
   await click('open-kallio-map')
   await page.locator('#kallio-planner:not([hidden]) summary').evaluate(el=>el.click())
   const signedRoute={from:'1525997449',to:'edge-37933106-1-0'}
@@ -167,6 +197,7 @@ export default async function plannedDrive(page,base) {
   await page.evaluate(()=>window.kallioFrame())
   const signedCues=await page.evaluate(batch=>batch.map(frame=>window.kallioFrame(frame)),impact.frames)
   assert.ok(signedCues.some(line=>line.includes('Give the pedestrian room to cross')))
+  assert.equal(await page.evaluate(()=>window.kallioAudio.impacts),0)
   assert.match(await page.locator('#rule-events').innerText(),/E1 sign/)
   assert.match(await page.locator('#source').innerText(),/27.*\b2\b/)
   await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
@@ -176,6 +207,7 @@ export default async function plannedDrive(page,base) {
   assert.equal(Number(await page.locator('#timeline').inputValue()),impact.ticks)
   assert.match(await page.locator('#timestamp').innerText(),/Contact with a pedestrian/)
   await reopen()
+  await toggleDrivingSound(true)
   await click('open-kallio-map')
   await page.locator('#kallio-planner:not([hidden]) summary').evaluate(el=>el.click())
   await start.selectOption(shortRoute.from); await end.selectOption(shortRoute.to)
@@ -187,6 +219,7 @@ export default async function plannedDrive(page,base) {
   const warnings=await page.evaluate(batch=>batch.map(frame=>window.kallioFrame(frame)),crash.frames)
   assert.ok(warnings.some(line=>line.includes('The oncoming car is braking.')))
   assert.equal(await page.locator('#feedback-title').innerText(),'Collision with the oncoming car')
+  assert.equal(await page.evaluate(()=>window.kallioAudio.impacts),1)
   assert.match(await page.locator('#feedback-tip').innerText(),/Stay on your side/)
   assert.match(await page.locator('#source').innerText(),/section 30/i)
   await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
@@ -195,6 +228,7 @@ export default async function plannedDrive(page,base) {
   await page.waitForFunction(()=>document.getElementById('drive-panel').dataset.mode==='replay',null,{polling:25})
   assert.equal(Number(await page.locator('#timeline').inputValue()),crash.ticks)
   assert.match(await page.locator('#timestamp').innerText(),/Collision with the oncoming car/)
+  assert.equal(await page.evaluate(()=>window.kallioAudio.impacts),0)
   assert.equal(await observations.locator('option').filter({hasText:'The oncoming car is braking.'}).count(),1)
   return {metres:132,turn:'right onto Neljäs linja',archivedTicks:ticks,throughTicks:passage.ticks,signedImpactTick:impact.ticks,oncomingImpactTick:crash.ticks}
 }
