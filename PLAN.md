@@ -8,6 +8,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 | 2. Pelattava risteys | Suomenkielinen aloitus, kesäinen 3D-katu, kuljettajan kamera, sivuille katsominen, nopeusmittari ja uudelleenyritys (2.2, 3.1, 3.3, 4.6, 10.2, 16.5 osittain) | Aja risteyksen läpi selaimessa. Tarkista hallintalaitteet, tauko ja aloitus alusta. |
 | 3. Selittävä uusinta | Ajon syötteiden tallennus, kuljettajan ja yläkameran uusinta, aikaleima ja palaute lakiviitteineen (7.1, 8.3, 8.4, 8.6 osittain) | Toisto vastaa alkuperäistä myös syötteiden vaihtuessa. Selainpolku harjoituksesta palautteeseen ja uusintaan. |
 
+**Pihlajakadun kohtaamisharjoitukset kolmella kielellä (8.3, 8.4 ja 16.9).** Merkitön katu ja B3- ja B4-harjoitukset käyttävät valittua kieltä ohjauksessa ja palautteessa. Uusinnassa voi tarkistaa sivuttaissiirtymät sekä erottaa vastaantulijan hidastamisen ja odottamisen B4-merkillä jarrutuksesta, johon oppijan ajolinja pakotti. Ajohistoria palauttaa samat tapahtumahetket myös kielenvaihdon jälkeen.
+
 **Pihlajakadun sivu- ja kohtaamisvälit (7.10, 7.11, 8.3 ja 8.4).** Opettaja huomauttaa heti, kun sivuvara jää liian pieneksi. Loppuraportti näyttää jokaiselle pysäköidylle autolle erikseen pienimmän mitatun välin ja oman nopeuden. Kohtaamisessa näkyy myös vastaantulijan nopeus. Uusinta avautuu lähimmän ohituksen kohdalle. Aiemmat tallenteet säilyttävät alkuperäisen huomautushetken.
 
 **Liikkeellelähdön ohjaus ja uusinta Koivukadulla (8.3, 8.4 ja 16.9).** Oppija voi harjoitella taskusta lähtöä suomeksi, ruotsiksi ja englanniksi. Uusinta merkitsee liikkeellelähdön sekä hetket, jolloin toinen auto jarruttaa, on kohdalla tai on kokonaan auton edellä. Ajohistoriasta avattu uusinta näyttää samat hetket valitulla kielellä.

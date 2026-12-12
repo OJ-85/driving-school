@@ -2,12 +2,11 @@ import { guidedTaskText } from '../content/guided-task-translations'
 import { planLessons } from '../content/instructor-plans'
 import type { LessonLanguage } from '../content/lesson-translations'
 import type { DriveReport } from '../learning/history'
-import { exerciseChoices } from './exercises'
+import { exerciseChoices, hasTranslatedStreetPractice } from './exercises'
 import { drills } from '../content/course-scenarios'
 import { roadScenarios } from '../content/road-scenarios'
 import ruralTour from '../content/rural-tour.json'
 import { isTechnicalInspection } from '../content/technical-checks'
-import { isTurnWorld } from '../content/turn-roads'
 import { cyclePractice } from '../content/cycle-crossing-practice'
 import { freeDriveId, freeLesson, freeText } from '../content/free-driving'
 
@@ -19,7 +18,7 @@ export function savedTranslatedTask(report: DriveReport, lessonNumber = report.l
   const course = Object.values(drills).find(drill => drill.id === report.scenarioId)
   const translatedCourse = course && (course.task === 'braking' || course.task === 'manual' || course.task === 'shifting' || course.id === drills.cornerRuts.id)
   const world = roadScenarios.steeredById.get(report.scenarioId)?.world
-  if (translatedCourse || isTurnWorld(world) || world==='roundabout' || world==='lane-change' || world==='bus-stop' || world==='departure' || roadScenarios.nightById.has(report.scenarioId) || report.scenarioId === ruralTour.scenarios.standard.id || isTechnicalInspection(report.scenarioId)
+  if (translatedCourse || hasTranslatedStreetPractice(world) || roadScenarios.nightById.has(report.scenarioId) || report.scenarioId === ruralTour.scenarios.standard.id || isTechnicalInspection(report.scenarioId)
     || lesson?.tasks.some(task => task.id === report.scenarioId)) {
     return exerciseChoices.find(item => item.id === report.scenarioId)
   }

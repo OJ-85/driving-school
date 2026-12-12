@@ -106,6 +106,11 @@ const singleLaneStrengths = {
   },
 }
 
+const narrowStrengths={
+  sv:{'Ajoneuvon käsittely':'Du styrde förbi bilraden och återgick till din sida.', 'Muiden huomioiminen':'Du gav den mötande bilen utrymme och blinkade när du flyttade dig i sidled.', 'Liikennetilanteiden ennakointi ja hallinta':'Du kontrollerade speglar och döda vinklar innan du flyttade dig i sidled.'},
+  en:{'Ajoneuvon käsittely':'You steered past the parked cars and returned to your side.', 'Muiden huomioiminen':'You gave the oncoming driver room and signalled your changes of position.', 'Liikennetilanteiden ennakointi ja hallinta':'You checked your mirrors and blind spots before moving sideways.'},
+}
+
 export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Partial<Record<Area,string>>>>> = {
   sv: {
     'koivula-pedestrian': {'Muiden huomioiminen': crossingStrength.sv},
@@ -124,6 +129,9 @@ export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Pa
       'Ajoneuvon käsittely':'Du rätade upp bilen i ditt körfält.', 'Muiden huomioiminen':'Du blinkade och lämnade utrymme för bilen bakifrån.',
       'Liikennetilanteiden ennakointi ja hallinta':'Du kontrollerade spegeln och döda vinkeln innan du körde ut.',
     },
+    'koivula-narrow-street':narrowStrengths.sv,
+    'koivula-narrow-priority':{...narrowStrengths.sv,'Muiden huomioiminen':'Du tolkade B3 och passerade den mötande bilen säkert.'},
+    'koivula-narrow-yield':{...narrowStrengths.sv,'Muiden huomioiminen':'Du lämnade den mötande bilen utrymme vid B4 när det behövdes.'},
     'koivula-left-turn': standardTurnStrengths.sv,
     'koivula-roundabout': singleLaneStrengths.sv,
     'koivula-roundabout-first': {...singleLaneStrengths.sv, 'Oman toiminnan hallinta':'Du följde rutten till den första avfarten.'},
@@ -152,6 +160,9 @@ export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Pa
       'Ajoneuvon käsittely':'You straightened up in your lane.', 'Muiden huomioiminen':'You signalled and left room for the car approaching from behind.',
       'Liikennetilanteiden ennakointi ja hallinta':'You checked your mirror and blind spot before pulling out.',
     },
+    'koivula-narrow-street':narrowStrengths.en,
+    'koivula-narrow-priority':{...narrowStrengths.en,'Muiden huomioiminen':'You interpreted B3 and passed the oncoming car safely.'},
+    'koivula-narrow-yield':{...narrowStrengths.en,'Muiden huomioiminen':'You made room for the oncoming driver at B4 when needed.'},
     'koivula-left-turn': standardTurnStrengths.en,
     'koivula-roundabout': singleLaneStrengths.en,
     'koivula-roundabout-first': {...singleLaneStrengths.en, 'Oman toiminnan hallinta':'You followed the route to the first exit.'},
@@ -170,6 +181,18 @@ type RuleFamily = 'crossing' | 'turn' | 'ring' | 'narrow'
 const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string, RuleText>>>> = {
   sv: {
     narrow:{
+      yield:{title:'Den mötande bilen fick bromsa',tip:'När hindret är på din sida, lämna utrymme för mötande trafik. Vänta vid behov före bilraden.'},
+      oncoming:{title:'Kollision med den mötande bilen',tip:'Håll dig på din sida tills den mötande bilen har passerat mötesplatsen.'},
+      outMirror:{title:'Spegelkontroll saknades före passagen',tip:'Kontrollera backspegeln eller vänster sidospegel innan du styr ut.'},
+      outShoulder:{title:'Vänster döda vinkel kontrollerades inte',tip:'Se över vänster axel innan du styr ut för att passera bilraden.'},
+      backMirror:{title:'Spegelkontroll saknades före återgången',tip:'Kontrollera backspegeln eller höger sidospegel när du närmar dig den sista bilen.'},
+      backShoulder:{title:'Höger döda vinkel kontrollerades inte',tip:'Kontrollera utrymmet till höger innan du återgår till din sida.'},
+      outSignal:{title:'Vänster blinkers saknades',tip:'Blinka vänster innan du styr ut för att passera bilraden.'},
+      backSignal:{title:'Höger blinkers saknades',tip:'Blinka höger innan du återgår till din sida.'},
+      edge:{title:'Bilen passerade vägkanten',tip:'Anpassa hastigheten till utrymmet och håll hela bilen på körbanan.'},
+      return:{title:'Du återgick inte helt till din sida',tip:'Räta upp bilen på höger sida när du har passerat den sista parkerade bilen.'},
+      signedYield:{title:'Du väjde inte vid B4',tip:'Låt den mötande bilen passera först om ni inte kan mötas säkert.'},
+      blockedPass:{title:'Du körde ut framför en bil i det smala avsnittet',tip:'Kontrollera även vid B3 att den mötande bilen kan ge plats. Låt en bil som redan är i avsnittet köra ut säkert.'},
       clearance:{title:'För litet avstånd till en parkerad bil',tip:'Lämna plats för att en bildörr kan öppnas. I övningen är målet 0,8 meter.'},
       meetingSpace:{title:'För litet avstånd vid mötet',tip:'Lämna mer utrymme mellan bilarna eller vänta före hindret. Målet i den här övningen är minst 0,5 meter.'},
       parked:{title:'Kollision med en parkerad bil',tip:'Sakta in och lämna tillräckligt med utrymme för hela bilen när du passerar.'},
@@ -210,6 +233,18 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string, RuleT
   },
   en: {
     narrow:{
+      yield:{title:'The oncoming driver had to brake',tip:'When the obstruction is on your side, leave room for oncoming traffic. Wait before the parked cars if needed.'},
+      oncoming:{title:'Collision with the oncoming car',tip:'Stay on your side until the oncoming car has passed the meeting point.'},
+      outMirror:{title:'Mirror check missed before moving out',tip:'Check the rear-view or left mirror before moving out.'},
+      outShoulder:{title:'Left blind spot unchecked',tip:'Check over your left shoulder before steering around the parked cars.'},
+      backMirror:{title:'Mirror check missed before moving back',tip:'Check the rear-view or right mirror as you approach the last parked car.'},
+      backShoulder:{title:'Right blind spot unchecked',tip:'Check the space on your right before returning to your side.'},
+      outSignal:{title:'Left indicator missing',tip:'Signal left before moving out to pass the parked cars.'},
+      backSignal:{title:'Right indicator missing',tip:'Signal right before returning to your side.'},
+      edge:{title:'Your car crossed the road edge',tip:'Adjust your speed to the space available and keep the full width of your car on the road.'},
+      return:{title:'You did not finish returning to your side',tip:'Once past the last parked car, straighten up on the right side of the street.'},
+      signedYield:{title:'You did not give way at B4',tip:'Let the oncoming car through first if there is too little space to pass safely.'},
+      blockedPass:{title:'You pulled out in front of a car already in the narrow section',tip:'Even at B3, check that the other car can give you space. Let a car already in the narrow section leave it safely.'},
       clearance:{title:'Too little clearance from a parked car',tip:'Leave room for a door to open. The clearance target in this exercise is 0.8 metres.'},
       meetingSpace:{title:'Too little clearance from the oncoming car',tip:'Leave more space between the cars or wait before the obstruction. The goal in this exercise is at least 0.5 metres.'},
       parked:{title:'Collision with a parked car',tip:'Slow down and leave room for the full width of your car as you pass.'},
