@@ -14,7 +14,7 @@ import { nightDrivingText } from '../content/night-driving-text'
 import { manualReview } from '../content/manual-driving-review'
 import { riskCueText } from '../content/risk-cue-text'
 import { ruralCueText } from '../content/rural-cue-text'
-import { HZ, junctions, lightsAt, yieldRight } from '../sim/intersection'
+import { HZ, junctions, lightsAt, rightJunctionIncident, yieldRight } from '../sim/intersection'
 import { junctionWinter } from '../content/winter-junction'
 import { assess, translateSavedAssessment } from '../learning/assessment'
 import { showAssessment } from './assessment'
@@ -213,7 +213,8 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     source.hreflang = act.language
     return
   }
-  if (final.world === 'street' && (final.junction !== 'right' || final.events[0]?.rule === 'nearMiss' && final.outcome !== 'collision')) {
+  const rightIncident = final.world === 'street' && final.junction === 'right' ? rightJunctionIncident(final) : undefined
+  if (final.world === 'street' && (final.junction !== 'right' || rightIncident?.rule === 'nearMiss')) {
     const clean = final.outcome === 'finished' && !final.events.length
     const empty = junctions[final.junction].checkBothSides && !final.traffic.length
     const junction = junctionFeedback[language]
@@ -598,15 +599,14 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     el('feedback-tip').textContent = final.contact ? 'Tarkista uusinnasta auton asento. Kokeile samaa kohtaa pienemmällä nopeudella.' : ''
     return
   }
-  const incident = final.outcome === 'collision' ? final.events.find(e => e.rule === 'collision') : final.events[0]
-  const conflict = incident !== undefined
   const completed = final.outcome === 'finished'
   const junction = junctionFeedback[language]
-  el('feedback-title').textContent = conflict ? junction.rightTitle : completed ? junction.rightSuccess : junction.incomplete
-  el('feedback-body').textContent = conflict
-    ? `${seconds(incident.tick, language)} · ${final.outcome === 'collision' ? junction.collision : junction.rightExplanation}`
+  el('feedback-title').textContent = rightIncident ? junction.rightTitle : completed ? junction.rightSuccess : junction.incomplete
+  el('feedback-body').textContent = rightIncident
+    ? `${seconds(rightIncident.tick, language)} · ${final.outcome === 'collision' ? junction.collision : junction.rightExplanation}`
     : completed ? junction.rightClear : junction.waitRight
-  el('feedback-tip').textContent = conflict ? junction.rightGuidance : ''
+  el('feedback-tip').textContent = rightIncident ? junction.rightGuidance :
+    final.events.some(event => event.rule === 'scan') ? junction.rules.scan.tip : ''
   trafficActSource(yieldRight.source, language)
 }
 

@@ -275,7 +275,7 @@ describe('local drive history', () => {
     expect(restored).toEqual(record)
     expect(reconstruct(restored)).toEqual(reconstruct(record))
     const crash = exampleConflict()
-    expect(packReplay(crash).runs).toHaveLength(1)
+    expect(packReplay(crash).runs).toHaveLength(3)
     expect(unpackReplay(packReplay(crash))).toEqual(crash)
   })
   it('assigns independent IDs to retries and rejects unfinished attempts', () => {

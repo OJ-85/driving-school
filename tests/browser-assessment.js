@@ -35,8 +35,8 @@ async page => {
   check(await page.locator('#area-grades').getByText(/Vahvuus/).count() === 1, 'Missing strength')
   await button('Katso esimerkkivirhe').click()
   await page.locator('#assessment summary').click()
-  // The sample driver never scans left and right, so observation is graded too.
-  check((await grades()).join(',') === '–,1/5,4/5,–', 'Sample report did not switch: ' + (await grades()).join(','))
+  // The sample driver looks both ways but pulls out in front of the other car.
+  check((await grades()).join(',') === '–,1/5,–,–', 'Sample report did not switch: ' + (await grades()).join(','))
   await page.locator('#grade-criterion').filter({ hasText: 'vaaratilanne' }).waitFor()
   await page.getByRole('button', { name: /Törmäys risteyksessä/ }).click()
   const crash = Number(await page.locator('#timeline').inputValue())

@@ -50,6 +50,11 @@ export interface State extends DriveFrame {
   sawRight: boolean
 }
 
+export function rightJunctionIncident(state: State) {
+  if (state.outcome === 'collision') return state.events.find(event => event.rule === 'collision')
+  return state.events.find(event => event.rule === 'yield' || event.rule === 'nearMiss')
+}
+
 export function start(seed = junctionFile.seed, junction: Junction = 'right', density?: TrafficDensity): State {
   const sample = ((Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
   const definition = junctions[junction]
