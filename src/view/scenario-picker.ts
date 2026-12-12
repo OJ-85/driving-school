@@ -30,12 +30,16 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
   const count = document.getElementById('filter-count')!
   const next = document.getElementById('next-pack-exercise') as HTMLButtonElement
   let afterPractice = false
+  let afterCleanRun = false
   let preferred: LessonLanguage = 'fi'
 
-  function showNext(show: boolean) {
+  // A failure pack always offers its next exercise; any other list offers it after a clean run.
+  function showNext(show: boolean, clean = afterCleanRun) {
     afterPractice = show
+    afterCleanRun = clean
     const option = exercise.options[exercise.selectedIndex + 1]
-    next.hidden = !show || !isFailurePack(pack.value) || !option
+    next.hidden = !show || !(isFailurePack(pack.value) || clean) || !option
+    next.classList.toggle('secondary', !clean)
     if (!next.hidden) {
       next.lang = preferred
       next.textContent = pickerText[preferred].next + ' · ' + option.text

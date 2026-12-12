@@ -143,12 +143,15 @@
         </div>
         <p id="filter-count" role="status"></p>
         <button id="next-pack-exercise" type="button" class="secondary" hidden></button>
-        <button id="open-daily" type="button" class="secondary">Päivän haaste</button>
-        <button id="open-scenario-editor" type="button" class="secondary" aria-haspopup="dialog">Skenaarioeditori</button>
-        <button id="open-signs" type="button" class="secondary" aria-haspopup="dialog">Liikennemerkit</button>
-        <button id="open-clips" type="button" class="secondary" aria-controls="clip-panel">Riskiklipit</button>
-        <button id="open-theory-exam" type="button" class="secondary" aria-controls="theory-exam-panel">Teorian harjoituskoe</button>
-        <button id="open-theory" type="button" class="secondary" aria-controls="theory-panel">Teoriaharjoitus</button>
+        <details id="tools-menu">
+          <summary id="tools-summary">Teoria ja työkalut</summary>
+          <button id="open-daily" type="button" class="secondary">Päivän haaste</button>
+          <button id="open-scenario-editor" type="button" class="secondary" aria-haspopup="dialog">Skenaarioeditori</button>
+          <button id="open-signs" type="button" class="secondary" aria-haspopup="dialog">Liikennemerkit</button>
+          <button id="open-clips" type="button" class="secondary" aria-controls="clip-panel">Riskiklipit</button>
+          <button id="open-theory-exam" type="button" class="secondary" aria-controls="theory-exam-panel">Teorian harjoituskoe</button>
+          <button id="open-theory" type="button" class="secondary" aria-controls="theory-panel">Teoriaharjoitus</button>
+        </details>
       </div>
       <div class="section-label"><b aria-hidden="true"></b><span id="stage">Risteysharjoitus</span></div>
       <h1 id="title" tabindex="-1">Tasa-arvoinen risteys</h1>
@@ -190,10 +193,6 @@
       <p id="storage-notice" role="status" hidden>Selain ei voinut lukea oppituntien aiempia suorituksia.</p>
       <p id="history-save-status" role="status" hidden>Ajohistoriaan tallennus epäonnistui. Suoritus on käytössä tässä ikkunassa. Tallennusta yritetään uudelleen, kun avaat edistymisnäkymän.</p>
       <p id="exam-save-status" role="status" hidden>Koeajon tallennus on kesken. Pidä sivu auki ja avaa Edistyminen yrittääksesi uudelleen.</p>
-      <div id="details" class="details">
-        <div><span id="environment-label">Ympäristö</span><strong id="environment">Asuntoalue</strong></div>
-        <div><span id="conditions-label">Olosuhteet</span><strong id="conditions">Kesä · kuiva tie</strong></div>
-      </div>
       <fieldset id="cabin-check" hidden>
         <legend>Lähtötarkastus</legend>
         <div class="cabin-row"><button data-cabin="door" type="button" class="secondary">Sulje ovi</button>
@@ -302,6 +301,7 @@
         <select id="observations"></select>
       </section>
       <p id="physics-loading" role="status" hidden></p>
+      <p id="touch-notice" hidden>Ajaminen vaatii näppäimistön, peliohjaimen tai rattiohjaimen.</p>
       <div id="actions">
         <button id="retry-physics" class="secondary" type="button" hidden>Yritä latausta uudelleen</button>
         <button id="continue-lesson" type="button" hidden>Seuraava tehtävä</button>
@@ -312,6 +312,11 @@
         <button id="ask-examiner" type="button" class="secondary" hidden>Kysy ajo-ohjeesta</button>
         <button id="leave" type="button" class="secondary" hidden>Palaa harjoitusvalintaan</button>
         <button id="edit-preview" type="button" class="secondary" hidden>Muokkaa skenaariota</button>
+      </div>
+      <!-- Environment details follow the actions so Start stays near the exercise description. -->
+      <div id="details" class="details">
+        <div><span id="environment-label">Ympäristö</span><strong id="environment">Asuntoalue</strong></div>
+        <div><span id="conditions-label">Olosuhteet</span><strong id="conditions">Kesä · kuiva tie</strong></div>
       </div>
       <section id="lesson-outline" aria-label="Oppitunnin eteneminen" hidden>
         <h2 id="lesson-progress"></h2>
