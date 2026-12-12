@@ -265,6 +265,10 @@ function updateMenuLanguage() {
   const language = path.preferredLanguage()
   settingsLanguage.value = language
   const copy = localSettingsText[language]
+  const sceneError = el('scene-error')
+  sceneError.lang = language
+  sceneError.querySelector('p')!.textContent = copy.sceneError
+  sceneError.querySelector('summary')!.textContent = copy.technicalDetails
   const settings = el('settings')
   const languageLabel = settings.querySelector<HTMLLabelElement>('label[for="settings-language"]')!
   const heading = el('settings-title')
@@ -424,7 +428,7 @@ const issueDialog = createIssueReporter(path.preferredLanguage, language => {
   const copy = issueReportText[language]
   if (mode === 'replay') {
     const run = review.reportContext(language)
-    const view = el('stage').textContent || issueReportText.fi.replay
+    const view = archived ? assessmentText.fi.savedReplay : el('stage').textContent || issueReportText.fi.replay
     const displayView = language === 'fi' ? view : archived ? assessmentText[language].savedReplay : copy.replay
     return { view, displayView, runs: [{ ...run, ...reportTitles(run.record, language) }] }
   }
@@ -439,7 +443,8 @@ const issueDialog = createIssueReporter(path.preferredLanguage, language => {
   const displayView = language === 'fi' ? view : startupError ? copy.startup : editorPreview ? copy.editor
     : exam ? copy.exam + ' · ' + copy[mode] : copy[mode]
   if (mode === 'drive') show('paused')
-  return { view, displayView, runs: [{ ...reportTitles(recording, language), record: recording,
+  const reason = startupError && el('scene-error-detail').textContent
+  return { view, displayView: reason ? displayView + ' · ' + reason : displayView, runs: [{ ...reportTitles(recording, language), record: recording,
     tick: state.tick, events: exam ? [] : eventsFor(state),
     displayEvents: exam || language === 'fi' ? undefined : eventsFor(state, language) }] }
 })
@@ -447,6 +452,7 @@ let render: ReturnType<typeof createStreet>
 try {
   render = createStreet(document.querySelector('canvas')!, () => media.low)
 } catch (error) {
+  el('scene-error-detail').textContent = error instanceof Error ? error.message : String(error)
   el('scene-error').hidden = false
   primary.disabled = true
   el('open-clips').setAttribute('disabled','')

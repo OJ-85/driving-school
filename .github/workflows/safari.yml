@@ -1,0 +1,41 @@
+name: Safari compatibility
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - '.github/workflows/safari.yml'
+      - 'tests/compatibility.mjs'
+      - 'package-lock.json'
+      - 'vite.config.js'
+permissions:
+  contents: read
+jobs:
+  safari:
+    name: Safari on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: sudo /usr/bin/safaridriver --enable
+      - id: drive
+        run: npm run test:browser -- safari ${{ matrix.runner == 'macos-15-intel' && '--check-no-gpu' || '' }}
+      - if: steps.drive.outputs.graphics == 'available'
+        run: npm run test:browser -- safari --offline
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: safari-${{ matrix.runner }}
+          path: test-results/safari.png
+          if-no-files-found: ignore

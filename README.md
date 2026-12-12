@@ -310,6 +310,8 @@ npm run dev
 
 Tuotantokäännöksen jälkeen `npm run test:browser -- chrome` avaa selaimen, ajaa suojatieharjoituksen ja tarkistaa palautteen sekä IndexedDB:stä avatun uusinnan. Valitse selaimeksi `chrome`, `edge`, `firefox` tai macOS:ssä `safari`. Salli Safarin automaatio kerran komennolla `safaridriver --enable`. Testi käynnistää ja sulkee paikallisen esikatselupalvelimen. Se ajaa lisäksi harjoitusradalla kartioon ja tarkistaa törmäyshetken uusinnasta. Tämä ajo käyttää WebAssembly-pohjaista törmäysmallia.
 
+GitHub Actionsin **Safari compatibility** ajaa tuotantokäännöksen macOS:n omassa Safarissa julkaisun `v*`-tagista, työnkulun käsikäynnistyksellä sekä testin, työnkulun tai sen käännösriippuvuuksien muuttuessa vetopyynnössä. Työn yhteenvedossa näkyvät selaimen todellinen versio sekä suojatien ja kartio-osuman uusinta-askeleet. Intel-virtuaalikoneessa testi tutkii myös WebGL 2 -tuen ennen pelin avaamista. Jos kone ei saa toimivaa kontekstia, testi tarkistaa käynnistysvirheen, ajon eston ja teoriakokeen vastauksen säilymisen. Graafiseen ajoon pystyvät koneet ajavat molemmat harjoitukset myös ilman verkkoa.
+
 Lisää komentoon `--offline`, esimerkiksi `npm run test:browser -- firefox --offline`, kun haluat tarkistaa tallennetun julkaisun. Testi lataa pelin asetuksista, pysäyttää paikallisen palvelimen ja avaa uuden välilehden. Se ajaa molemmat harjoitukset ja avaa tallennetun uusinnan ilman palvelinyhteyttä.
 
 Voit valita Chromen, Edgen tai Firefoxin pääversion, esimerkiksi `npm run test:browser -- firefox 160`. Selenium Manager hankkii tarvittaessa selaimen ja ajurin. Käytä vanhemman Edgen rinnakkaistestiin Linuxia. Testi tulostaa todellisen selainversion ja käyttöjärjestelmän sekä tarkistaa pyydetyn pääversion ennen ajoa.

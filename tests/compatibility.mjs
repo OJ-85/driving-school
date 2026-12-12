@@ -11,13 +11,15 @@ import { preview } from 'vite'
 const browsers = { chrome: Browser.CHROME, edge: Browser.EDGE, firefox: Browser.FIREFOX, safari: Browser.SAFARI }
 const args = process.argv.slice(2)
 const offline = args.includes('--offline')
-const [browser, version] = args.filter(arg => arg !== '--offline')
+const checkFallback = args.includes('--check-no-gpu')
+const [browser, version] = args.filter(arg => arg !== '--offline' && arg !== '--check-no-gpu')
+assert.ok(!(offline && checkFallback), 'Run the graphics fallback and offline driving checks separately')
 assert.ok(Object.hasOwn(browsers, browser), 'Choose chrome, edge, firefox or safari')
 assert.ok(version === undefined || version === 'stable' || /^[1-9]\d*$/.test(version), 'Use stable or a browser major version')
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 let driver, profile
-try {
+async function checkCompatibility() {
   const builder = new Builder().forBrowser(browsers[browser], version)
   if (browser === 'firefox' && process.env.FIREFOX_BIN) {
     builder.setFirefoxOptions(new firefox.Options().setBinary(process.env.FIREFOX_BIN))
@@ -61,13 +63,41 @@ try {
     await driver.executeScript('location.reload()')
     await driver.wait(until.stalenessOf(document), 45000)
   }
+  // Probe before loading the game so a renderer regression cannot qualify the host for the fallback.
+  let noWorkingContext = false
+  if (checkFallback) {
+    await driver.get(base + '/ajovuoro.svg')
+    noWorkingContext = await driver.executeScript(() => ['low-power','default','high-performance'].every(powerPreference => {
+      const canvas = document.createElementNS('http://www.w3.org/1999/xhtml','canvas')
+      const gl = canvas.getContext('webgl2',{powerPreference})
+      const lost = !gl || (!gl.getParameter(gl.VERSION) && gl.isContextLost())
+      gl?.getExtension('WEBGL_lose_context')?.loseContext()
+      return lost
+    }))
+  }
   await driver.get(base)
   await driver.wait(() => driver.executeScript("return !document.documentElement.hasAttribute('data-startup')"), 45000)
   const glVersion = await driver.executeScript(() => {
     const gl = document.querySelector('canvas').getContext('webgl2')
     return gl && !gl.isContextLost() && document.getElementById('scene-error').hidden && gl.getParameter(gl.VERSION)
   })
-  assert.ok(glVersion, 'The game could not render its WebGL 2 scene')
+  if (!glVersion) {
+    const reason = await byId('scene-error-detail').getProperty('textContent')
+    assert.ok(noWorkingContext,'WebGL 2 scene startup failed: ' + reason)
+    await visible(By.id('scene-error'))
+    assert.ok(reason && !await (await byId('primary')).isEnabled(), 'Expected a diagnostic and disabled driving')
+    await click('open-theory-exam')
+    await click('te-start')
+    const answer = By.css('#te-answers input')
+    await (await visible(answer)).click()
+    await click('te-next')
+    await click('te-prev')
+    assert.ok(await (await visible(answer)).isSelected(), 'Theory exam lost the answer without WebGL')
+    const outcome = name + ' ' + actual + ' · no working WebGL 2 context before startup. Driving disabled, startup diagnostic and theory exam verified.'
+    console.log(outcome)
+    if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY,'- ' + outcome + '\n')
+    return
+  }
   if (offline) {
     await driver.wait(() => driver.executeScript('return !!navigator.serviceWorker.controller'), 45000)
     await click('open-settings')
@@ -134,10 +164,15 @@ try {
 
   const result = glVersion + (offline ? ' · offline' : '') + ' · crosswalk and archived replay at tick ' + tick + ', WASM cone collision at tick ' + coneTick
   console.log(result)
+  if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, 'graphics=available\n')
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, '- ' + name + ' ' + actual + ' (' + caps.getPlatform() + '): ' + result + '\n')
   if (version === 'stable' && process.env.GITHUB_OUTPUT) {
     await appendFile(process.env.GITHUB_OUTPUT, 'previous=' + (Number.parseInt(actual, 10) - 1) + '\n')
   }
+}
+
+try {
+  await checkCompatibility()
 } catch (error) {
   if (driver) {
     await mkdir('test-results', { recursive: true })
