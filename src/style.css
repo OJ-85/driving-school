@@ -290,7 +290,8 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #demister-switch,#parking-brake-switch,#horn-switch{align-self:center;min-height:2.35rem;padding:0 .45rem;border:1px solid #9db8a8;background:#253938;color:white;touch-action:none;user-select:none}
 #demister-switch[aria-pressed="true"]::before,#parking-brake-switch[aria-pressed="true"]::before{content:"✓ ";font-weight:bold}
 #demister-switch[aria-pressed="true"],#parking-brake-switch[aria-pressed="true"],#horn-switch[aria-pressed="true"]{background:#ffde84;color:#26382d}
-#front-fog,#rear-fog{font-size:.875rem}
+#front-fog,#rear-fog,#auto-steer{font-size:.875rem}
+#auto-steer{color:#cfe3d6;align-self:center;border:1px solid #6f8c7d;border-radius:.3rem;padding:.1rem .35rem}
 #front-fog{color:#abedbd}
 #rear-fog{color:#ffcb78}
 #speed-limit{align-self:center;border:.2rem solid #b72427;border-radius:50%;background:#ffdf60;color:#191c19;font-weight:750;width:2rem;height:2rem;text-align:center;line-height:1.6rem;box-sizing:border-box}
@@ -339,3 +340,6 @@ header :focus-visible,.instrument :focus-visible,#mirrors :focus-visible{outline
 .daily-days li.clean{background:#3f8a5a;border-color:#2c6642}
 .daily-days li:last-child{outline:2px solid #1d3a2a;outline-offset:1px}
 #settings details h3{font-size:1rem;margin:1rem 0 .2rem}
+
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#exercise-filters summary{min-height:24px;line-height:24px}
