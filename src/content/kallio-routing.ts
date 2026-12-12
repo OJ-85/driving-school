@@ -2,9 +2,9 @@ import { shortestPath } from './shortest-path'
 import { clipSegment } from './clip-segment'
 import type { LessonLanguage } from './lesson-translations'
 
-interface Road { id:number; nodes:number[]; name:string|null; sv:string|null; direction:number; limit?:string|null }
+interface Road { id:number; nodes:number[]; name:string|null; sv:string|null; direction:number; limit?:string|null; roundabout?:boolean }
 interface StreetMap { width:number; height:number; nodes:Record<string,number[]>; roads:Road[] }
-interface TurnBan { from:number; via:number; to:number }
+interface TurnBan { from:number; via:number; to:number; only?:boolean }
 type Point = [number,number]
 type Side = 'north'|'east'|'south'|'west'
 export interface Place { id:string; point:Point; roads:Road[]; side?:Side }
@@ -57,17 +57,20 @@ export function buildStreetGraph(map:StreetMap,bans:TurnBan[]):Graph {
   return {places,outgoing,bans}
 }
 
-export function findStreetRoute(graph:Graph,origin:string,destination:string):Leg[]|undefined {
-  if (origin === destination) return []
+export function findStreetRoute(graph:Graph,origin:string|string[],destination:string|string[]):Leg[]|undefined {
+  const starts=typeof origin==='string' ? [origin] : origin
+  const ends=new Set(typeof destination==='string' ? [destination] : destination)
+  if (starts.some(id=>ends.has(id))) return []
   // The legal exits depend on the arriving way. Preserve that state in the shortest-path graph.
-  const arrival = (leg:Leg) => leg.to === destination ? 'finish' : [leg.road.id,leg.from,leg.to].join('/')
+  const arrival = (leg:Leg) => ends.has(leg.to) ? 'finish' : [leg.road.id,leg.from,leg.to].join('/')
   const transition = (from:string,leg:Leg) => ({from,to:arrival(leg),length:leg.length,leg})
-  const transitions = (graph.outgoing.get(origin) ?? []).map(leg=>transition('start',leg))
+  const transitions = starts.flatMap(id=>graph.outgoing.get(id) ?? []).map(leg=>transition('start',leg))
   for (const row of graph.outgoing.values()) for (const incoming of row) {
-    if (incoming.to === destination) continue
+    if (ends.has(incoming.to)) continue
     for (const exit of graph.outgoing.get(incoming.to) ?? []) {
       if (exit.to === incoming.from) continue
-      if (graph.bans.some(b=>b.from===incoming.road.id && String(b.via)===incoming.to && b.to===exit.road.id)) continue
+      if (graph.bans.some(b=>b.from===incoming.road.id && String(b.via)===incoming.to &&
+        (b.only ? b.to!==exit.road.id : b.to===exit.road.id))) continue
       transitions.push(transition(arrival(incoming),exit))
     }
   }
@@ -75,7 +78,7 @@ export function findStreetRoute(graph:Graph,origin:string,destination:string):Le
 }
 
 export type Maneuver = 'follow'|'straight'|'left'|'right'
-export function junctionManeuver(entry:number,exit:number) {
+export function junctionManeuver(entry:number,exit:number):Exclude<Maneuver,'follow'> {
   const angle=exit-entry
   const signed=Math.atan2(Math.sin(angle),Math.cos(angle))*180/Math.PI
   if (Math.abs(signed)<25) return 'straight'
