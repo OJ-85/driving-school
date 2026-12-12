@@ -6,6 +6,8 @@ import { advanceFreeWalker, startFreeWalker, type FreeWalker } from './free-cros
 import { kallioTurnSignal, type KallioSignalEvent, type KallioSignals } from './kallio-turn-signal'
 import { observeKallioTurn, type KallioObservation, type KallioObservationEvent } from './kallio-turn-observation'
 import { gazeTarget } from './observation'
+import { advanceKallioCyclist, kallioCycleContact, kallioRiderPose, startKallioCyclist, type KallioCyclist } from './kallio-cyclist'
+import { trackClosePass } from './close-pass'
 import { bodyPoint, HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
 export interface KallioState extends DriveFrame, Vehicle, Indicators {
@@ -14,12 +16,13 @@ export interface KallioState extends DriveFrame, Vehicle, Indicators {
   route?:KallioEndpoints
   legacyBay?:true
   walker?:FreeWalker
+  cyclist?:KallioCyclist
   pedestrians?:readonly {site:RouteCrossing; walker:FreeWalker; approachTick?:number}[]
   along:number
   fastTicks:number
   turnSignals?:KallioSignals
   turnObservation?:KallioObservation
-  events:readonly (({tick:number,rule:'kerb'|'miss'|'speed'|'yield'|'contact'|'nearMiss'}|KallioSignalEvent|KallioObservationEvent)&{closePass?:ClosePass,crossingId?:number})[]
+  events:readonly (({tick:number,rule:'kerb'|'miss'|'speed'|'yield'|'contact'|'nearMiss'|'cycleContact'|'cycleNearMiss'}|KallioSignalEvent|KallioObservationEvent)&{closePass?:ClosePass,crossingId?:number})[]
 }
 const contact = pavementContact(approachKerbs)
 function fitsInBay(car:Vehicle,roadHeading:number) {
@@ -37,7 +40,7 @@ export function kallioNavigationPhase(state:KallioState) {
   return 'church-bay'
 }
 
-export function startKallio(route?:KallioEndpoints,seed=85,version:2|45|46|47|48|49=49):KallioState {
+export function startKallio(route?:KallioEndpoints,seed=85,version:2|45|46|47|48|49|50=50):KallioState {
   const legacyBay=version===2
   const plan=route && plannedRoute(route,legacyBay)
   const pose=plan ? routePoint(plan,3,plannedRoadWidth/4) : approachPoint(8,approachWidth/4)
@@ -45,6 +48,7 @@ export function startKallio(route?:KallioEndpoints,seed=85,version:2|45|46|47|48
     .filter(site=>version>=47 || site.signId===undefined)
     .map(site=>({site,walker:startFreeWalker(seed+site.id,kallioWalker.startX)})) : []
   return {...pose,world:'kallio',scenarioId:route ? plannedKallioId : kallioId,...(route && {route}),...(legacyBay && {legacyBay:true}),
+    ...(plan?.cyclingSite && version>=50 && {cyclist:startKallioCyclist(seed)}),
     ...(pedestrians.length>0 && {pedestrians}),...(plan && version>=48 && {turnSignals:{since:0,correct:0}}),
     ...(plan && version>=49 && {turnObservation:{correct:0,checks:[]}}),tick:0,along:route ? 3 : 8,fastTicks:0,
     gear:'D',speed:0,steering:0,pedal:0,brake:0,gaze:'forward',signal:'off',cancellationArmed:false,
@@ -120,6 +124,16 @@ function stepPlanned(prev:KallioState,car:Vehicle,input:Input):KallioState {
     if (step.contact) impact=true
     return {site,walker:step.walker,approachTick}
   })
+  let cyclist=prev.cyclist
+  const site=route.cyclingSite
+  if (cyclist && site) {
+    const walker=pedestrians!.find(p=>p.site.id===site.id)!.walker
+    cyclist=advanceKallioCyclist(cyclist,site,car,pos.at,walker.x)
+    if (kallioCycleContact(car,kallioRiderPose(cyclist.at))) {
+      events=[...events,{tick,rule:'cycleContact',crossingId:site.id}]
+      impact=true
+    }
+  }
   if (impact) outcome='collision'
   else if ([-2.2,2.2].some(z=>[-0.9,0.9].some(x=>!onCarriageway(bodyPoint(car,x,z))))) {
     outcome='collision'; events=[...events,{tick,rule:'kerb'}]
@@ -133,7 +147,13 @@ function stepPlanned(prev:KallioState,car:Vehicle,input:Input):KallioState {
       }))) outcome='finished'
   } else if (car.speed===0 && insideDestination(car,route,pos.at)) outcome='finished'
   else if (!prev.legacyBay && pos.at>route.bayEnd+2.2) { outcome='off-route'; events=[...events,{tick,rule:'miss'}] }
-  return {...prev,...car,...(turn?.lights ?? indicators(prev,input.signal,car.steering)),...(turn && {turnSignals:turn.tracker}),
+  if (cyclist && site) {
+    const pass=trackClosePass(cyclist.pass,car,kallioRiderPose(cyclist.at),'bicycle',site.street!,tick,outcome!=='driving')
+    cyclist={...cyclist,pass:pass.active ?? null}
+    if (pass.completed) events=[...events,{tick:pass.completed.tick,rule:'cycleNearMiss' as const,
+      crossingId:site.id,closePass:pass.completed.closePass}].sort((a,b)=>a.tick-b.tick)
+  }
+  return {...prev,...car,...(cyclist && {cyclist}),...(turn?.lights ?? indicators(prev,input.signal,car.steering)),...(turn && {turnSignals:turn.tracker}),
     ...(observation && {turnObservation:observation.state}),gaze,along:pos.at,
     fastTicks,tick,events,outcome,eventTick:impact ? tick : events[0]?.tick ?? null,...(pedestrians && {pedestrians})}
 }

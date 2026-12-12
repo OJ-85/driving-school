@@ -136,7 +136,8 @@ function makeRoute(legs:Leg[],legacy:boolean) {
       ...(sign && {signId:sign.id})}]
   })
   const hasTurns=steps.some(s=>s.maneuver==='left' || s.maneuver==='right')
-  return {segments,steps,length,...arrival,arrivalAt:(arrival.bayStart+arrival.bayEnd)/2,walkingSites,hasTurns}
+  const cyclingSite=walkingSites.find(site=>site.id===1525997449)
+  return {segments,steps,length,...arrival,arrivalAt:(arrival.bayStart+arrival.bayEnd)/2,walkingSites,cyclingSite,hasTurns}
 }
 export type PlannedRoute = ReturnType<typeof makeRoute>
 export type RouteCrossing=PlannedRoute['walkingSites'][number]

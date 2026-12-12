@@ -10,10 +10,11 @@ import { roundaboutNavigation, type RoundaboutVoice } from '../sim/roundabout-na
 import { ruralTour, ruralVoiceCue } from '../sim/rural-tour'
 import { HZ } from '../sim/vehicle'
 import { kallioNavigationPhase, plannedNavigation, type KallioState } from '../sim/kallio'
-import { arrivalText, plannedText, streetName } from '../content/kallio-route-drive'
+import { arrivalText, plannedRoute, plannedText, streetName } from '../content/kallio-route-drive'
+import { cyclistPathEnd } from '../sim/kallio-cyclist'
 import type turnVoice from '../content/kallio-turn-voice.json'
 import { kallioText, stopZone } from '../content/kallio-approach'
-import { kallioYieldText } from '../content/kallio-crossings'
+import { kallioCyclistText, kallioYieldText } from '../content/kallio-crossings'
 import finnishKallioVoice from '../content/kallio-voice.json'
 
 type Recording = VoiceCue | RoundaboutVoice | `rural-tour/${keyof typeof ruralTour.voice}` | `signposted/${string}` | `free-driving/${string}` | `instructor/${InstructorCue}` | `kallio/${keyof typeof finnishKallioVoice | keyof typeof turnVoice}`
@@ -41,10 +42,17 @@ function plannedInstruction(state:KallioState,language:LessonLanguage) {
 export function kallioDrivingHint(state:KallioState,language:LessonLanguage) {
   if (state.route) {
     const t=plannedText[language]
+    if (state.events.some(e=>e.rule==='cycleContact')) return kallioCyclistText[language].contact
     if (state.events.some(e=>e.rule==='contact')) return kallioYieldText[language].contact
     if (state.outcome!=='driving') return state.outcome==='finished' ? t.finish : state.outcome==='collision' ? t.kerb : t.miss
     const {text,metres}=plannedInstruction(state,language)
-    return text+(metres ? ' · '+metres+' m' : '')
+    const navigation=text+(metres ? ' · '+metres+' m' : '')
+    if (state.cyclist && state.cyclist.at<cyclistPathEnd) {
+      const remaining=plannedRoute(state.route).cyclingSite!.at-state.along
+      if (remaining>=-2 && remaining<=28)
+        return navigation+' · '+kallioCyclistText[language][state.cyclist.committed ? 'crossing' : 'approach']
+    }
+    return navigation
   }
   const phase = kallioNavigationPhase(state), t = kallioText[language]
   if (state.events.some(e=>e.rule==='contact')) return kallioYieldText[language].contact

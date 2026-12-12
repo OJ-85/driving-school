@@ -1,5 +1,5 @@
 import type { LessonLanguage } from '../content/lesson-translations'
-import { signedCrossingText } from '../content/kallio-crossings'
+import { kallioCyclistText, signedCrossingText } from '../content/kallio-crossings'
 import { buildStreetGraph, findStreetRoute, placeName } from '../content/kallio-routing'
 import { arrivalDescription, plannedRoadWidth, plannedRoute, routePoint, type KallioEndpoints } from '../content/kallio-route-drive'
 import bans from '../../data/osm/kallio-turns-v1.osm.json'
@@ -95,7 +95,8 @@ export function createPlanner(map:Parameters<typeof buildStreetGraph>[0],languag
     const count=driveRoute.walkingSites.length
     const signed=driveRoute.walkingSites.filter(s=>s.signId!==undefined).length
     const signHint=signedCrossingText[language()].label
-    info.textContent = t.distance+' · '+distance+(count ? ' · '+pedestrians+' · '+count : '')+(signed ? ' · '+signHint+' · '+signed : '')
+    info.textContent = t.distance+' · '+distance+(count ? ' · '+pedestrians+' · '+count : '')+(signed ? ' · '+signHint+' · '+signed : '')+
+      (driveRoute.cyclingSite ? ' · '+kallioCyclistText[language()].preview : '')
     svg.setAttribute('aria-label',t.from+' · '+start+' — '+t.to+' · '+end+' · '+info.textContent)
     const instructions=driveRoute.steps.map(s=>t[s.maneuver]+(language()==='fi' ? ' · ' : ' ')+(language()==='sv' && s.road.sv || s.road.name)+' · '+metres(Math.min(s.length,driveRoute.arrivalAt-s.at)))
     for (const text of [...instructions,arrivalDescription(driveRoute,language())]) {

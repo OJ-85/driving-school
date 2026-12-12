@@ -4,13 +4,13 @@ import { startKallio, stepKallio } from '../src/sim/kallio'
 import { neutral, type Input } from '../src/sim/vehicle'
 
 // Drive through the normal steering, pedal and indicator inputs.
-export async function controllerDrive(ends:KallioEndpoints,options:{ignoreCrossings?:number[];seed?:number;version?:45|46|47|48|49;speed?:number;
+export async function controllerDrive(ends:KallioEndpoints,options:{ignoreCrossings?:number[];releaseCyclistAt?:number;seed?:number;version?:45|46|47|48|49|50;speed?:number;
   signalAt?:(tick:number)=>Input['signal'];observeAt?:(tick:number)=>Pick<Input,'check'|'head'>}={}) {
   await prepareCollisions()
   const route=plannedRoute(ends),frames=[]
   const sharpTurns=route.steps.filter(s=>s.maneuver==='left' || s.maneuver==='right').filter(s=>
     Math.cos(routePoint(route,s.at+0.01).heading-routePoint(route,s.at-0.01).heading)<-0.5)
-  let state=startKallio(ends,options.seed ?? 85,options.version ?? 49)
+  let state=startKallio(ends,options.seed ?? 85,options.version)
   let yieldTick=0,lastSignal=-1,lastMirror=-1,lastShoulder=-1
   while (state.outcome==='driving' && state.tick<9000) {
     const sharp=sharpTurns.find(s=>s.at>=state.along && s.at-state.along<=18)
@@ -21,7 +21,9 @@ export async function controllerDrive(ends:KallioEndpoints,options:{ignoreCrossi
     // At a bend the back of the car can approach the walking line after its nose clears it.
     const clearAt=options.version===46 ? 0 : -1.5
     const walker=state.pedestrians?.find(p=>p.site.at>state.along && p.walker.x>clearAt && !options.ignoreCrossings?.includes(p.site.id))
-    const stopAt=walker ? walker.site.at-9 : route.through ? Infinity : route.arrivalAt
+    const waitForRider=state.cyclist && options.releaseCyclistAt!==undefined && state.cyclist.at<options.releaseCyclistAt
+    const stopAt=Math.min(walker ? walker.site.at-9 : Infinity,waitForRider ? route.cyclingSite!.at-9 : Infinity,
+      route.through ? Infinity : route.arrivalAt)
     const gas=state.speed<(options.speed ?? 4.2) && state.along<stopAt-0.8,brake=state.along>=stopAt-state.speed**2/13-0.4
     const next=route.steps.find(s=>s.at>state.along)
     let signal:Input['signal']

@@ -164,6 +164,13 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     el('feedback-body').textContent = (final.route ? routeLabel(final.route,language) : t.street)+' · '+Math.round(Math.abs(final.speed)*3.6)+' km/h'
     const crossing=final.walker || final.pedestrians?.some(p=>p.walker.started)
     const signalEvent=report.events.find(e=>e.section===signposted.rules.signal.section)
+    const cycleIncident=final.events.find(e=>e.rule==='cycleContact') ?? final.events.find(e=>e.rule==='cycleNearMiss')
+    if (cycleIncident) {
+      el('feedback-tip').textContent=report.events[final.events.indexOf(cycleIncident)].tip
+      source.hidden=cycleIncident.rule!=='cycleContact'
+      if (!source.hidden) trafficActSource('Tieliikennelaki 729/2018, 4 §',language)
+      return
+    }
     const signalled=!!(signalEvent || final.turnSignals?.correct)
     el('feedback-tip').textContent = crossing ? kallioYieldText[language].cue : signalEvent?.tip ?? (signalled ? freeSignalText[language].strength : t.review)
     source.hidden = !crossing && !signalled

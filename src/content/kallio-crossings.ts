@@ -26,6 +26,12 @@ export const signedCrossingText={
   en:{label:'Crossings to recognize by the E1 sign',tip:'The E1 sign identifies this pedestrian crossing.'},
 }
 
+export const kallioCyclistText={
+  fi:{preview:'Pyöräilijä Agricolankadun suojatien kohdalla',approach:'Seuraa myös pyörätieltä lähestyvää pyöräilijää.',crossing:'Pyöräilijä ylittää ajorataa.',contact:'Osuma pyöräilijään'},
+  sv:{preview:'Cyklist vid övergångsstället på Agricolagatan',approach:'Håll också uppsikt över cyklisten som närmar sig på cykelbanan.',crossing:'Cyklisten korsar körbanan.',contact:'Kollision med en cyklist'},
+  en:{preview:'Cyclist at the Agricolankatu crossing',approach:'Watch the cyclist approaching on the shared path.',crossing:'The cyclist is crossing the road.',contact:'Contact with a cyclist'},
+}
+
 export function kallioWalkerPoint(offset:number,site:Pick<typeof churchCrossing,'point'|'axis'>=churchCrossing) {
   const {point:[x,z],axis:[dx,dz]}=site
   return {x:x+offset*dx,z:z+offset*dz}
