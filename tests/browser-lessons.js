@@ -63,7 +63,10 @@ async page => {
       await end.waitFor()
       await learner.keyboard.up('ArrowUp')
     }
-    await button('Opetuspolku').click()
+    await button('Skenaariot').focus()
+    await learner.keyboard.press('Tab')
+    if (!await button('Opetuspolku').evaluate(node => node === document.activeElement)) throw Error('Lesson path missing from keyboard navigation')
+    await learner.keyboard.press('Enter')
     const picker = learner.getByLabel('Valitse oppitunti')
     const skip = async n => {
       await learner.locator('#lesson-skip summary').click()
