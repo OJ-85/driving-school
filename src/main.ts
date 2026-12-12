@@ -29,7 +29,7 @@ import { createScenarioEditor } from './view/scenario-editor'
 import { createKallioMap } from './view/kallio-map'
 import { kallioBlock, kallioId, kallioLesson, kallioText } from './content/kallio-approach'
 import { kallioYieldId, kallioYieldLesson } from './content/kallio-crossings'
-import { arrivalDescription, defaultKallioRoute, plannedKallioId, plannedLesson, plannedRoute, plannedText, routeLabel, routePosition, streetName } from './content/kallio-route-drive'
+import { arrivalDescription, defaultKallioRoute, plannedKallioId, plannedLesson, plannedRoute, plannedText, routeLabel, routePosition, streetName, turnObservationBrief } from './content/kallio-route-drive'
 import { seasonalPatches } from './content/seasonal-crossing'
 import { crossingEnvironment } from './sim/crossing'
 import { nightRoad } from './sim/night-road'
@@ -759,7 +759,12 @@ function show(next: Mode, preloadPhysics = true) {
   el('exam-mode').setAttribute('aria-pressed', String(!!exam))
   el('exam-report').hidden = !exam || next !== 'result'
   if (exam && !archived) renderExam(next, exam)
-  if (kallio?.route && next==='ready') el('description').textContent=routeLabel(kallio.route,sceneLanguage)+' · '+arrivalDescription(plannedRoute(kallio.route,kallio.legacyBay),sceneLanguage)
+  if (kallio?.route && next==='ready') {
+    const route=plannedRoute(kallio.route,kallio.legacyBay)
+    const brief=[routeLabel(kallio.route,sceneLanguage),arrivalDescription(route,sceneLanguage)]
+    if (kallio.turnObservation && route.hasTurns) brief.push(turnObservationBrief[sceneLanguage])
+    el('description').textContent=brief.join(' · ')
+  }
   if (preloadPhysics) void preparePhysics()
 }
 

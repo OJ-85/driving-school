@@ -20,7 +20,8 @@ import { detour, signposted } from '../sim/signposted'
 import { cycleCrossingId, unsignedCycleId, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { kallioText } from '../content/kallio-approach'
 import { kallioYieldText, signedCrossingText } from '../content/kallio-crossings'
-import { plannedRoute, plannedText, turnSignalTiming } from '../content/kallio-route-drive'
+import { lateTurnChecks, plannedRoute, plannedText, turnCheckTiming, turnSignalTiming } from '../content/kallio-route-drive'
+import type { TurnCheck } from '../sim/observation'
 import { HZ } from '../sim/vehicle'
 import type { SignalFault } from '../sim/turn-signal'
 import { freeCyclePassText, freeCycleStrength, freeTurnObservationText, freeCarPassText, freeSignalText, freeSpeedEvidence, freeText } from '../content/free-driving'
@@ -124,11 +125,26 @@ function turnSignalEvent(tick:number,fault:SignalFault,street:string,language:Le
   return rated(tick,{...rule,title:freeSignalText[language][fault],lawCheckedOn:'2026-12-05'},street)
 }
 
+function turnObservationEvent(tick:number,side:'left'|'right',missed:TurnCheck,suffix:string,language:LessonLanguage) {
+  if (side==='left') return rated(tick,cityRule('left-turn',missed,leftTurn.rules[missed],language),suffix)
+  const rule=residentialRule('turn',missed,cycleTurn.rules[missed],language)
+  return rated(tick,{...rule,tip:freeTurnObservationText[language][missed]},suffix)
+}
+
 export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEvent[] {
   switch (s.world) {
     case 'kallio': {
       const t=(s.route ? plannedText : kallioText)[language]
       return s.events.map(e=>{
+        if (e.rule==='turnObservation') {
+          const suffix=' · '+((language==='sv' && e.sv) || e.street)
+          const event=turnObservationEvent(e.tick,e.side,e.missed,suffix,language)
+          if (e.checkedAt!==undefined) {
+            event.title=lateTurnChecks[language][e.missed==='mirror' ? 'mirror' : e.side]+suffix
+            event.tip=turnCheckTiming((e.checkedAt-e.tick)/HZ,language)+' '+event.tip
+          }
+          return {...event,practiceId:s.scenarioId}
+        }
         if (e.rule==='signal') {
           const street=(language==='sv' && e.sv) || e.street
           const event=turnSignalEvent(e.tick,e.signalFault,' · '+street,language)
@@ -159,9 +175,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
           practiceId:signposted.scenarios.koskela.id}
       }
       if (e.rule === 'turnObservation') {
-        if (e.side==='left') return {...rated(e.tick,cityRule('left-turn',e.missed,leftTurn.rules[e.missed],language),suffix),practiceId:leftTurn.scenarios.standard.id}
-        const rule=residentialRule('turn',e.missed,cycleTurn.rules[e.missed],language)
-        return {...rated(e.tick,{...rule,tip:freeTurnObservationText[language][e.missed]},suffix),practiceId:cycleTurn.scenarios.standard.id}
+        return {...turnObservationEvent(e.tick,e.side,e.missed,suffix,language),practiceId:e.side==='left' ? leftTurn.scenarios.standard.id : cycleTurn.scenarios.standard.id}
       }
       if (e.rule === 'carNearMiss' || e.rule==='cycleNearMiss') {
         const cyclist=e.rule==='cycleNearMiss'
@@ -331,7 +345,8 @@ type Strengths = Partial<Record<Area, string>>
 export function skillGoals(s: Session): Strengths {
   switch (s.world) {
     case 'kallio': return {[handling]:(s.route ? plannedText : kallioText).fi.finish,
-      ...(s.route && s.turnSignals && plannedRoute(s.route).steps.some(step=>step.maneuver==='left' || step.maneuver==='right') && {[others]:freeSignalText.fi.strength}),
+      ...(s.route && s.turnSignals && plannedRoute(s.route).hasTurns && {
+        [others]:freeSignalText.fi.strength,...(s.turnObservation && {[anticipation]:freeTurnObservationText.fi.strength})}),
       ...((s.walker || s.pedestrians?.length) && {[others]:kallioYieldText.fi.strength})}
     case 'free-drive': return s.scenarioId===unsignedCycleId ? {[anticipation]:unsignedCycleText.fi.strength} : s.scenarioId===cycleCrossingId ? {[others]:freeCycleStrength.fi} : {}
     case 'night-road': return { ...nightRoad.scenarios[s.variant].goals }
@@ -367,7 +382,8 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
     if ((s.walker?.yielded || s.pedestrians?.some(p=>p.walker.yielded)) && !s.events.some(e=>e.rule==='yield' || e.rule==='nearMiss'))
       strengths.push(kallioYieldText[language].strength)
     if (s.turnSignals?.correct && !s.events.some(e=>e.rule==='signal')) strengths.push(freeSignalText[language].strength)
-    return {[handling]:(s.route ? plannedText : kallioText)[language].finish,...(strengths.length>0 && {[others]:strengths.join(' ')})}
+    return {[handling]:(s.route ? plannedText : kallioText)[language].finish,...(strengths.length>0 && {[others]:strengths.join(' ')}),
+      ...(s.turnObservation?.correct && !s.events.some(e=>e.rule==='turnObservation') ? {[anticipation]:freeTurnObservationText[language].strength} : {})}
   }
   if (s.world === 'free-drive') {
     const anticipationSkills=[]

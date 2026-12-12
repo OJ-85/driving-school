@@ -1,10 +1,10 @@
 import { freeLanes } from '../content/free-driving'
-import { isCheck, type Check, type Gaze } from './observation'
+import { isCheck, turnCheck, type Check, type Gaze, type TurnObservationFault } from './observation'
+export type { TurnObservationFault } from './observation'
 import type { assessTurnSignal } from './free-turn-signal'
 import type { Vehicle } from './vehicle'
 
 type Side='left'|'right'
-type CheckKind='mirror'|'shoulder'
 interface Bend {
   side:Side
   tick:number
@@ -17,15 +17,6 @@ export interface TurnObservation {
   bend?:Bend
   demonstrated:boolean
 }
-export interface TurnObservationFault {
-  rule:'turnObservation'
-  side:Side
-  missed:CheckKind
-  tick:number
-  street:string
-  position:{x:number,z:number}
-}
-
 export function observeFreeTurn(previous:TurnObservation,turn:ReturnType<typeof assessTurnSignal>,car:Vehicle,gaze:Gaze,
   currentLane:number,tick:number) {
   const approach=freeLanes[turn.approachLane]
@@ -38,8 +29,8 @@ export function observeFreeTurn(previous:TurnObservation,turn:ReturnType<typeof 
   if (side && (turn.started || bend?.side!==side)) bend={side,tick,position:{x:car.x,z:car.z},checks}
   if (turn.confirmed && bend) {
     const {side,tick,position,checks}=bend
-    const mirror=checks.includes(side==='left' ? 'mirror-left' : 'mirror-right') || side==='left' && checks.includes('mirror-center')
-    const shoulder=checks.includes(side==='left' ? 'shoulder-left' : 'shoulder-right')
+    const observed=checks.map(gaze=>turnCheck(side,gaze))
+    const mirror=observed.includes('mirror'), shoulder=observed.includes('shoulder')
     const street=freeLanes[currentLane].street.name
     if (!mirror) faults.push({rule:'turnObservation',missed:'mirror',side,tick,street,position})
     if (!shoulder) faults.push({rule:'turnObservation',missed:'shoulder',side,tick,street,position})

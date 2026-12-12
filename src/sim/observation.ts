@@ -12,6 +12,19 @@ export const gazeLabels = {
 } as const
 export type Gaze = keyof typeof gazeLabels
 export type Check = Extract<Gaze, `mirror-${string}` | `shoulder-${string}`>
+export type TurnCheck='mirror'|'shoulder'
+export interface TurnObservationFault {
+  rule:'turnObservation'
+  side:'left'|'right'
+  missed:TurnCheck
+  tick:number
+  street:string
+  position:{x:number;z:number}
+}
+export function turnCheck(side:'left'|'right',gaze:Gaze):TurnCheck|undefined {
+  if (gaze===`shoulder-${side}`) return 'shoulder'
+  if (gaze===`mirror-${side}` || (side==='left' && gaze==='mirror-center')) return 'mirror'
+}
 export interface HeadPose { yaw: number, pitch: number } // Degrees relative to the forward cockpit view.
 export const headLimits = { yaw: 150, pitch: 45 } as const
 export function validHeadPose(value: unknown): value is HeadPose {

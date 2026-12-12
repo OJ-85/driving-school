@@ -26,9 +26,36 @@ type Segment = ReturnType<typeof segment>
 const directedLegs=[...graph.outgoing.values()].flat()
 export const kallioTurnJunctions=plannedJunctions.map(j=>({
   id:j.id,x:j.point[0],z:j.point[1],
-  entries:directedLegs.filter(l=>l.to===j.id).map(l=>segment(l,0)),
+  entries:directedLegs.filter(l=>l.to===j.id).map(l=>({...segment(l,0),key:l.from+'>'+l.to})),
   exits:(graph.outgoing.get(j.id) ?? []).map(l=>segment(l,0)),
 }))
+// Walk upstream along actual street geometry. Stop at the preceding junction so a check
+// for one intersection cannot carry through it to a second intersection on the same road.
+const observationDistance=35
+const approachStrips=directedLegs.filter(l=>plannedJunctions.some(j=>j.id===l.to)).flatMap(entry=>{
+  const strips=[]
+  let distance=0,leg:Leg|undefined=entry
+  while (leg && distance<observationDistance) {
+    distance+=leg.length
+    strips.push({...segment(leg,-distance),key:entry.from+'>'+entry.to})
+    const {from,to}:Leg=leg
+    if (plannedJunctions.some(j=>j.id===from)) break
+    leg=directedLegs.find(l=>l.to===from && l.from!==to && l.road.name===entry.road.name)
+  }
+  return strips
+})
+
+export function observationApproach(car:Pose) {
+  let nearest=Infinity,key:string|undefined
+  for (const s of approachStrips) {
+    if (Math.cos(car.heading-s.heading)<0.85) continue
+    const x=car.x-s.x,z=car.z-s.z,u=projection(s,car)
+    if (s.at+u < -observationDistance) continue
+    const gap=(x-s.dx*u)**2+(z-s.dz*u)**2
+    if (gap<=plannedRoadWidth**2/4 && gap<nearest) {nearest=gap; key=s.key}
+  }
+  return key
+}
 export const networkSegments:Segment[] = []
 const seen = new Set<string>()
 for (const row of graph.outgoing.values()) for (const leg of row) {
@@ -108,7 +135,8 @@ function makeRoute(legs:Leg[],legacy:boolean) {
     return [{id:c.id,point:c.point,axis,heading:Math.atan2(axis[1],axis[0]),at,street:leg.road.name,sv:leg.road.sv,
       ...(sign && {signId:sign.id})}]
   })
-  return {segments,steps,length,...arrival,arrivalAt:(arrival.bayStart+arrival.bayEnd)/2,walkingSites}
+  const hasTurns=steps.some(s=>s.maneuver==='left' || s.maneuver==='right')
+  return {segments,steps,length,...arrival,arrivalAt:(arrival.bayStart+arrival.bayEnd)/2,walkingSites,hasTurns}
 }
 export type PlannedRoute = ReturnType<typeof makeRoute>
 export type RouteCrossing=PlannedRoute['walkingSites'][number]
@@ -160,6 +188,22 @@ export const arrivalText={
   fi:{through:'Aja sinisten maalimerkkien välistä oikeaa kaistaa pitkin.',bay:'Pysähdy vihreään ruutuun',toB:'pisteeseen B'},
   sv:{through:'Kör mellan de blå målmarkeringarna i höger körfält.',bay:'Stanna i den gröna rutan',toB:'till punkt B'},
   en:{through:'Drive between the blue finish markers in the right lane.',bay:'Stop in the green bay',toB:'to point B'},
+}
+export function turnCheckTiming(delaySeconds:number,language:LessonLanguage) {
+  if (!delaySeconds) return {fi:'Tarkistus osui käännöksen alkuhetkeen.',sv:'Kontrollen gjordes när svängen började.',en:'The check came as the turn began.'}[language]
+  const seconds=delaySeconds.toLocaleString(language,{maximumFractionDigits:2})
+  return {fi:`Tarkistus tehtiin ${seconds} s käännöksen alkamisen jälkeen.`,sv:`Kontrollen gjordes ${seconds} s efter att svängen började.`,
+    en:`The check came ${seconds} s after the turn began.`}[language]
+}
+export const lateTurnChecks={
+  fi:{mirror:'Peili tarkistettiin liian myöhään',left:'Vasen katve tarkistettiin liian myöhään',right:'Oikea katve tarkistettiin liian myöhään'},
+  sv:{mirror:'Spegeln kontrollerades för sent',left:'Döda vinkeln på vänster sida kontrollerades för sent',right:'Döda vinkeln på höger sida kontrollerades för sent'},
+  en:{mirror:'Mirror checked too late',left:'Left blind spot checked too late',right:'Right blind spot checked too late'},
+}
+export const turnObservationBrief={
+  fi:'Tarkista peili ja kääntymissuunnan katve ennen kuin alat kääntää ohjauspyörää.',
+  sv:'Kontrollera spegeln och döda vinkeln åt det håll du ska svänga innan du börjar vrida på ratten.',
+  en:'Check your mirror and the blind spot on the side you are turning towards before you steer.',
 }
 export function turnSignalTiming(leadSeconds:number,language:LessonLanguage) {
   const seconds=Math.abs(leadSeconds).toLocaleString(language,{maximumFractionDigits:2})
