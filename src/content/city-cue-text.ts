@@ -3,6 +3,11 @@ import { lightLabels } from '../sim/traffic-lights'
 
 export const cityCueText = {
   fi: {
+    adjacentCar:'Viereisen kaistan auto',
+    ambulanceApproach:(key:string) => `Hälytysääni ja sinivalot takana. Katso taustapeiliin (${key}). Anna oikean kaistan auton edetä ja valitse väli sen takaa.`,
+    zipperApproach:'E30: siirry vuorollasi. Pidä oikea kaista ja sovita nopeutesi vasemman jonon ensimmäisen auton mukaan. Seuraava auto jättää tilaa.',
+    busLaneEnded:'Linja-autokaista on päättynyt. Jatka suoraan maalille.',
+    ambulancePassing:'Pidä vasen kaista vapaana ambulanssille.', ambulancePassed:'Ambulanssi ohitti. Jatka oikeaa kaistaa.',
     lights: lightLabels,
     side: {left:'vasen', right:'oikea'},
     indicators: {left:'◀ Vasen', right:'Oikea ▶', hazards:'◀ Hätävilkut ▶'},
@@ -31,6 +36,11 @@ export const cityCueText = {
     centre: (m:string) => `Ruudun keskelle ${m} m.`,
   },
   sv: {
+    adjacentCar:'Bil i körfältet bredvid',
+    ambulanceApproach:(key:string) => `Sirenen och blåljusen kommer bakifrån. Titta i backspegeln (${key}). Låt bilen i höger körfält passera och välj en lucka bakom den.`,
+    zipperApproach:'Vid E30 går köerna ihop växelvis. Stanna i höger körfält och anpassa hastigheten till den första bilen i vänster kö. Nästa bil lämnar plats åt dig.',
+    busLaneEnded:'Busskörfältet har upphört. Fortsätt rakt fram till målet.',
+    ambulancePassing:'Håll vänster körfält fritt för ambulansen.', ambulancePassed:'Ambulansen har passerat. Fortsätt i höger körfält.',
     lights: {red:'Rött', 'red-amber':'Rött och gult', green:'Grönt', amber:'Gult'},
     side: {left:'vänster', right:'höger'},
     indicators: {left:'◀ Vänster', right:'Höger ▶', hazards:'◀ Varningsblinkers ▶'},
@@ -65,6 +75,11 @@ export const cityCueText = {
     centre: (m:string) => `${m} m till rutans mitt.`,
   },
   en: {
+    adjacentCar:'Car in the adjacent lane',
+    ambulanceApproach:(key:string) => `A siren and blue lights are approaching from behind. Check the rear-view mirror (${key}). Let the car in the right lane go ahead and choose a gap behind it.`,
+    zipperApproach:'At E30 the queues merge in turn. Stay in the right lane and match your speed to the first car in the left lane. The next car leaves room for you.',
+    busLaneEnded:'The bus lane has ended. Continue straight to the finish.',
+    ambulancePassing:'Keep the left lane clear for the ambulance.', ambulancePassed:'The ambulance has passed. Continue in the right lane.',
     lights: {red:'Red', 'red-amber':'Red and amber', green:'Green', amber:'Amber'},
     side: {left:'left', right:'right'},
     indicators: {left:'◀ Left', right:'Right ▶', hazards:'◀ Hazard lights ▶'},

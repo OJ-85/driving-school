@@ -65,7 +65,7 @@ async root => {
         for (const code of held) hold(code,false)
         if (get('review').hidden || (guidedLesson && !(mirror && indicator && settled))) throw Error('Missing lane-change guidance or result')
         return get('feedback-title').textContent
-      },{left,clean,straight,zipper,ambulance,guidedLesson,copy:labels[guidedLesson ? language : 'fi'],locale:language,waitTicks})
+      },{left,clean,straight,zipper,ambulance,guidedLesson,copy:labels[language],locale:language,waitTicks})
     }
     for (const left of [true,false]) {
       const result = await drive(left,true,false,false,false,true)
@@ -86,7 +86,53 @@ async root => {
     await page.reload()
     await guided()
     if (!(await page.locator('#lesson option[value="10"]').textContent()).includes('Suoritettu')) throw Error('Completion did not persist')
-    if (language !== 'fi') return {lesson:10,language,left:true,right:true,saved:true,replayedChecks:true}
+    if (language !== 'fi') {
+      const field=id=>page.locator('#'+id)
+      const setLanguage=async lang=>{
+        await click('open-settings')
+        await field('settings-language').selectOption(lang)
+        await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
+      }
+      await click('solo-mode')
+      await setLanguage(language)
+      const copy=language==='sv' ? {
+        car:'Bil i körfältet bredvid', reserved:'Du fortsatte rakt fram i busskörfältet', sign:'Höger körfält reserverat',
+        zipper:'Du körde in när det var din tur', between:'Mellan bilarna i kön', rear:'Ambulansens bakre del passerade bilen',
+        ambulance:'Du gav ambulansen plats', passed:'Ambulansen har passerat',
+      } : {
+        car:'Car in the adjacent lane', reserved:'You continued straight in the bus lane', sign:'Right lane reserved',
+        zipper:'You merged in turn', between:'Between the two cars in the queue', rear:'Rear of the ambulance passed your car',
+        ambulance:'You made room for the ambulance', passed:'Ambulance has passed',
+      }
+      await field('exercise').selectOption('koivula-bus-lane')
+      if(await field('other-label').textContent()!==copy.car) throw Error('Wrong adjacent vehicle label')
+      await drive(true,false,true)
+      await click('review')
+      await field('rule-events').getByRole('button',{name:new RegExp(copy.reserved)}).evaluate(node=>node.click())
+      if(!(await field('timestamp').textContent()).includes(copy.sign)) throw Error('Missing bus-lane replay status')
+      await page.reload()
+      await field('exercise').selectOption('koivula-zipper')
+      if(await drive(true,true,false,true)!==copy.zipper) throw Error('Missing clean zipper result')
+      await click('review')
+      await field('timeline').evaluate(node=>{node.value=node.max;node.dispatchEvent(new Event('input'))})
+      if(!(await field('timestamp').textContent()).includes(copy.between)) throw Error('Missing zipper replay position')
+      await page.reload()
+      await field('exercise').selectOption('koivula-emergency-behind')
+      if(await drive(false,true,false,false,true)!==copy.ambulance) throw Error('Missing clean ambulance result')
+      await click('review')
+      const at=await field('observations').locator('option').filter({hasText:copy.rear}).getAttribute('value')
+      await field('observations').selectOption(at)
+      if(!(await field('timestamp').textContent()).includes(copy.passed)) throw Error('Missing ambulance pass')
+      await page.reload()
+      await setLanguage(language==='sv' ? 'en' : 'sv')
+      await click('open-history')
+      await click('history-replay')
+      const marker=language==='sv' ? 'Rear of the ambulance passed your car' : 'Ambulansens bakre del passerade bilen'
+      const saved=await field('observations').locator('option').filter({hasText:marker}).getAttribute('value')
+      await field('observations').selectOption(saved)
+      if(saved!==at || await field('timeline').inputValue()!==at) throw Error('Archived ambulance pass time changed')
+      return {lesson:10,language,busLane:true,zipper:true,ambulancePassTick:at,savedPassTick:saved}
+    }
     await click('solo-mode')
     await page.getByLabel('Valitse harjoitus').selectOption('koivula-lane-change-left')
     await drive(true,true,false,false,false,false,93)

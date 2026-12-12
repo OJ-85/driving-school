@@ -93,6 +93,8 @@ describe('changing lanes on a one-way street', () => {
     const frames = reconstruct(recording)
     expect(frames.at(-1)).toEqual(s)
     if (mode === 'alternate') {
+      expect(assess(s,'en').scores.map(row=>row.strength)).toContain('You took your turn and merged between the two cars.')
+      expect(assess(s,'sv').scores.map(row=>row.strength)).toContain('Du tog din plats mellan de två bilarna när det var din tur.')
       expect(s).toMatchObject({outcome:'finished',events:[]})
       expect(s.trafficZ+4.4).toBeLessThan(s.z)
       expect(s.zipper!.followerZ-4.4).toBeGreaterThan(s.z)
@@ -116,6 +118,7 @@ describe('changing lanes on a one-way street', () => {
     const {state,recording} = drive('left',5*HZ,true,laneChange.scenarios.busLane)
     expect(state).toMatchObject({outcome:'finished',events:[],phase:'settled',busLane:true})
     expect(busLaneStage(state)).toBe('after')
+    expect(assess(state,'en').scores.map(row=>row.strength)).toContain('You used a permitted lane throughout the reserved section.')
     expect(reconstruct(recording).at(-1)).toEqual(state)
   })
   it('dates the first bus-lane incursion, retains it after E10.1 and reproduces it from the driving inputs',() => {
@@ -151,6 +154,7 @@ describe('changing lanes on a one-way street', () => {
     const {state,recording} = drive('right',wait,true,laneChange.scenarios.rearAmbulance)
     expect(state.outcome).toBe(outcome)
     expect(state.events.map(event => event.rule)).toEqual(rules)
+    if (!rules.length) expect(assess(state,'sv').scores.map(row=>row.strength)).toContain('Du rätade upp bilen i höger körfält så att ambulansen kunde passera.')
     expect(assess(state).events.map(event => event.tick)).toEqual(state.events.map(event => event.tick))
     const frames = reconstruct(recording)
     expect(frames.at(-1)).toEqual(state)

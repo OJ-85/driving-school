@@ -246,7 +246,7 @@ Harjoituksessa **Liikenteenohjaaja Siltatien työmaalla** odotat C1-pysäytysmer
 
 Ratatiellä voit harjoitella puomitonta tasoristeystä lähestyvän junan kanssa tai vapaalla radalla. Tarkista molemmat suunnat ennen kiskoja. Uusinnan havaintovalikosta näet, milloin junan keula saapui tielle ja milloin viimeinen vaunu ohitti sen.
 
-Harjoituksessa **Vetoketju Asemakadulla** kaksi kaistaa yhdistyy yhdeksi. Anna vasemman jonon ensimmäisen auton edetä ja liity sen taakse. Uusinta näyttää, missä järjestyksessä autot ajoivat. Asemakadun kaistanvaihtojen palautteesta näet myös läheltä sivuutetun ajoneuvon, pienimmän välin ja oman nopeutesi. Valitse tapahtuma nähdäksesi ajoneuvojen sijainnit juuri silloin.
+Harjoituksessa **Vetoketju Asemakadulla** kaksi kaistaa yhdistyy yhdeksi. Anna vasemman jonon ensimmäisen auton edetä ja liity sen taakse. Uusinta näyttää, missä järjestyksessä autot ajoivat. Asemakadun kaistanvaihtojen palautteesta näet myös läheltä sivuutetun ajoneuvon, pienimmän välin ja oman nopeutesi. Valitse tapahtuma nähdäksesi ajoneuvojen sijainnit juuri silloin. Voit ajaa tehtävät suomeksi, ruotsiksi tai englanniksi. Uusinta näyttää valitulla kielellä myös jonojärjestyksen, linja-autokaistan varauksen ja ambulanssin ohitushetken.
 
 Harjoituksessa **Linja-autokaista alkaa Asemakadulla** ajat henkilöautolla suoraan. Lue kaistan yläpuoliset merkit, tarkista vasen peili ja katve ja valitse turvallinen väli ennen linja-autokaistan alkua. Uusinnassa voit palata ensimmäiseen hetkeen, jolloin autosi ulottui varatulle kaistalle.
 
