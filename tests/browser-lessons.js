@@ -63,7 +63,17 @@ async page => {
       await end.waitFor()
       await learner.keyboard.up('ArrowUp')
     }
-    await button('Opetuspolku').click()
+    async function checkSideStreets(left, right) {
+      for (const [key, name] of [['ArrowLeft', left], ['ArrowRight', right]]) {
+        await learner.keyboard.down(key)
+        await learner.locator('#gaze').filter({ hasText: name }).waitFor()
+        await learner.keyboard.up(key)
+      }
+    }
+    await button('Skenaariot').focus()
+    await learner.keyboard.press('Tab')
+    if (!await button('Opetuspolku').evaluate(node => node === document.activeElement)) throw Error('Lesson path missing from keyboard navigation')
+    await learner.keyboard.press('Enter')
     const picker = learner.getByLabel('Valitse oppitunti')
     const skip = async n => {
       await learner.locator('#lesson-skip summary').click()
@@ -95,11 +105,7 @@ async page => {
 
     await button('Försök igen').click()
     await learner.locator('#description[lang="sv"]').filter({hasText:'Kontrollera sidogatorna'}).waitFor()
-    for (const [key, name] of [['ArrowLeft','Åt vänster'], ['ArrowRight','Åt höger']]) {
-      await learner.keyboard.down(key)
-      await learner.locator('#gaze').filter({ hasText: name }).waitFor()
-      await learner.keyboard.up(key)
-    }
+    await checkSideStreets('Åt vänster','Åt höger')
     await finish()
     await heading('Lektionens uppgifter · 1/2 genomförda').waitFor()
     await button('Nästa uppgift').click()
@@ -118,6 +124,7 @@ async page => {
     await heading('Tasa-arvoinen risteys').waitFor()
     await button('Aloita tehtävä').click()
     await learner.keyboard.down('ArrowDown')
+    await checkSideStreets('Vasemmalle','Oikealle')
     await learner.waitForTimeout(6500)
     await learner.keyboard.up('ArrowDown')
     await finish()
