@@ -37,14 +37,16 @@ export function createStreetLighting(scene: T.Scene, sun: T.DirectionalLight) {
   }
   const beams: T.SpotLight[] = []
   for (const side of [-1,1]) {
-    const beam = new T.SpotLight(0xfff0d7, 450, 49, 0.31, 0.62)
+    // A softer falloff than inverse-square spreads the beam down the road instead of
+    // concentrating it in a bright pool just ahead of the bonnet.
+    const beam = new T.SpotLight(0xfff0d7, 90, 49, 0.31, 0.62, 1.3)
     beam.position.set(side*0.65,0.72,-2.16)
-    beam.target.position.set(side*1.35,-0.65,-22)
+    beam.target.position.set(side*1.35,-0.65,-30)
     beams.push(beam)
     headlights.add(beam,beam.target)
   }
   // The near field stays lit while the main beams reach farther down the rural road.
-  const nearBeam = new T.SpotLight(0xfff0d7,95,24,0.65,0.9)
+  const nearBeam = new T.SpotLight(0xfff0d7,40,24,0.65,0.9)
   nearBeam.position.set(0,0.72,-2.16)
   nearBeam.target.position.set(0,-0.5,-9)
   headlights.add(nearBeam,nearBeam.target)
@@ -72,9 +74,10 @@ export function createStreetLighting(scene: T.Scene, sun: T.DirectionalLight) {
       for (const beam of beams) {
         beam.distance = ruralBeam ? nightRoad.triggers.highSight + 25 : 49
         // Twilight already provides fill light across the road and shoulders.
-        beam.intensity = (ruralBeam ? 3600 : 450) * (time === 'dusk' && ruralBeam !== undefined ? 0.18 : 1)
+        beam.intensity = (ruralBeam ? 720 : 90) * (time === 'dusk' && ruralBeam !== undefined ? 0.18 : 1)
         beam.angle = ruralBeam ? 0.19 : 0.31
-        beam.target.position.y = ruralBeam ? 0.65 : -0.65
+        // Low beam aims at the road about 30 m ahead instead of pooling just in front of the bonnet.
+        beam.target.position.y = ruralBeam ? 0.65 : -0.45
       }
       headlights.position.set(pose.x,0,pose.z)
       headlights.rotation.y = -pose.heading

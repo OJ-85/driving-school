@@ -71,7 +71,16 @@ test('two devices merge lesson progress, including concurrent and retried reques
   assert.ok(concurrent.every(response => response.status === 200))
   assert.deepEqual((await (await theory(code,[due])).json()).theory,[graduated])
   assert.deepEqual((await (await theory(code,[lapse])).json()).theory,[{...lapse,passed:true}])
-  for (const bad of [{...due,id:'unknown'},{...due,step:3},{...due,updated:-1},{...due,dueDay:0.5}]) {
+  // A card for a removed or renamed question is dropped, not a reason to reject the sync.
+  assert.deepEqual((await (await theory(code,[{...due,id:'removed-question'}])).json()).theory,[{...lapse,passed:true}])
+  // A card stored before its question was removed is not sent back to clients that would reject it.
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(join(dir,'accounts.sqlite'))
+  const owner = db.prepare("SELECT account FROM theory_progress WHERE question='turvavali'").get().account
+  db.prepare('INSERT INTO theory_progress VALUES (?,?,?)').run(owner,'removed-question',JSON.stringify({...due,id:'removed-question'}))
+  db.close()
+  assert.deepEqual((await (await theory(code,[])).json()).theory,[{...lapse,passed:true}])
+  for (const bad of [{...due,id:7},{...due,step:3},{...due,updated:-1},{...due,dueDay:0.5}]) {
     assert.equal((await theory(code,[bad],[skipKey(lessons[2])])).status,400)
   }
   assert.equal((await theory(code,[due,due])).status,400)

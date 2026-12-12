@@ -20,12 +20,14 @@ export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene) {
   const screen = new T.OrthographicCamera(0, 1, 1, 0, 0.1, 10)
   screen.position.z = 1
   const mirrors = mounts.map(mount => {
-    const target = new T.WebGLRenderTarget(1, 1)
+    // Matching the screen's colour space avoids recompiling every shader when the renderer
+    // switches between the mirrors and the main view.
+    const target = new T.WebGLRenderTarget(1, 1, { colorSpace: T.SRGBColorSpace })
     target.texture.repeat.x = -1
     target.texture.offset.x = 1
     const camera = new T.PerspectiveCamera(29, mount.aspect, 0.12, 180)
     const quad = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({
-      map: target.texture, depthTest: false, depthWrite: false, toneMapped: false,
+      map: target.texture, depthTest: false, depthWrite: false,
     }))
     overlay.add(quad)
     return { mount, camera, target, quad, frame: document.getElementById(mount.id)! }

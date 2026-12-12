@@ -97,6 +97,7 @@ import { eventsFor } from './learning/assessment'
 import { roadCue } from './sim/exam-route'
 import { route, streetIndex } from './sim/exam-road'
 import { examRoadLesson } from './view/exercises'
+import { keyboardSteer, stickSteer } from './controls/steering'
 import { examAttempt, examStagesFor, nextExamSeed, examRoute, finishExamStage, type ExamKind, examStageTitle, examVerdict, type ExamAttempt, type ExamStageResult } from './learning/exam'
 import { createSelfAssessment, displayExamStage, showExamReport } from './view/exam'
 
@@ -104,6 +105,7 @@ const el = (id: string) => document.getElementById(id)!
 const primary = el('primary') as HTMLButtonElement
 const speed = el('speed')
 const cockpit = el('cockpit')
+const steeringWheel = cockpit.querySelector<HTMLElement>('.wheel')!
 const instrument = document.querySelector<HTMLElement>('.instrument')!
 const keys = new Set<Action>()
 const mouseLook = createMouseLook(document.querySelector<HTMLElement>('.viewport')!)
@@ -317,6 +319,7 @@ let pendingBeam: boolean | undefined
 let pendingSighting = false
 let rejectedGearUntil = 0
 let accumulator = 0
+let keySteer = 0
 let last = 0
 let dirty = true
 const streetCanvas = document.querySelector('canvas')!
@@ -449,11 +452,20 @@ async function preparePhysics() {
 el('retry-physics').addEventListener('click', preparePhysics)
 
 function show(next: Mode, preloadPhysics = true) {
+  const previous = mode
   sound.stop(next === 'drive' && mode === 'paused' ? indicatorBeat(state) : -1)
   media.resetSample()
   if (next === 'drive' && media.value.volume && (media.value.driving || media.value.navigation || media.value.indicators || (!exam && media.value.instructor))) sound.activate()
   mode = next
   if (next !== 'paused') askingExaminer = false
+  // Starting a drive moves focus into the 3D view; pausing or finishing moves it to the new heading so it is announced.
+  // Callers that focus something more specific afterwards still win.
+  queueMicrotask(() => {
+    if (mode !== next) return
+    if (next === 'drive') el('viewport').focus({ preventScroll: true })
+    else if (previous === 'drive' && (next === 'paused' || next === 'result' || next === 'self-assessment') && (document.activeElement === document.body || document.activeElement === el('viewport')))
+      el('title').focus({ preventScroll: true })
+  })
   renderInstructor(next === 'drive' && !exam && !freeDriving ? state : undefined, path.lessonNumber ?? planPractice?.lesson, cockpitLanguage())
   keys.clear()
   pendingParkingBrake = undefined
@@ -482,6 +494,7 @@ function show(next: Mode, preloadPhysics = true) {
   pendingSighting = false
   rejectedGearUntil = 0
   accumulator = 0
+  keySteer = 0
   last = 0
   dirty = true
   const driving = next === 'drive' || next === 'paused'
@@ -548,7 +561,8 @@ function show(next: Mode, preloadPhysics = true) {
   el('replay-tools').hidden = next !== 'replay'
   el('review').hidden = next !== 'result'
   el('sample').hidden = !!editorPreview || state.world !== 'street' || state.junction !== 'right' || next !== 'result' || state.eventTick !== null
-  primary.classList.toggle('secondary', next === 'result')
+  // While driving, Pause is a quiet secondary action; the 3D view holds focus so Space and Enter can't press it.
+  primary.classList.toggle('secondary', next === 'result' || next === 'drive')
   if (next === 'result' && !exam) renderPracticeFeedback()
   cockpit.hidden = instrument.hidden = !driving
   const content = {
@@ -748,6 +762,7 @@ function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
   }
 }
 
+const fixedSeeds = navigator.webdriver || new URLSearchParams(location.search).get('seed') === 'fixed'
 function selectedRecording() {
   if (freeDriving) return {...newRecording(undefined,freeDriveId,freeDensity.value==='busy' ? 'busy' : undefined),freeDestination:freeDestinations[freeDestination.selectedIndex]}
   if (editorPreview) return authoredRecording(editorPreview)
@@ -762,7 +777,9 @@ function selectedRecording() {
   let seed:number|undefined
   if (exam && seededExamStage) seed=examSeed
   else if (id===drills.technical.id && practiceInspectionSeed!==undefined) seed=practiceInspectionSeed
-  else if (randomized) seed=crypto.getRandomValues(new Uint32Array(1))[0]
+  // Every standalone, lesson and exam attempt gets new traffic timing so retries test observation, not memory.
+  // The seed is recorded, so replays stay exact. ?seed=fixed and automated browsers keep the authored seeds.
+  else if (randomized || !fixedSeeds) seed=crypto.getRandomValues(new Uint32Array(1))[0]
   const assists = id === drills.assistComparison.id ? {abs:assistAbs.checked,esc:assistEsc.checked} : undefined
   return newRecording(seed, id, density, entryKmh, assists)
 }
@@ -934,6 +951,8 @@ el('sample').addEventListener('click', () => openReview(true))
 window.addEventListener('keydown', event => {
   if (controls.open || issueDialog.open || (el('scenario-editor') as HTMLDialogElement).open || event.ctrlKey || event.metaKey || event.altKey) return
   const action = controls.action(event.code)
+  // Unbound Space or Enter must not press whatever button last had focus while driving.
+  if (!action && mode === 'drive' && (event.code === 'Space' || event.code === 'Enter') && event.target instanceof HTMLButtonElement) event.preventDefault()
   if (!action) return
   if (clips.active) {
     if (clips.running && (action === 'spotHazard' || action === 'pause')) {
@@ -1367,6 +1386,8 @@ function instruments(frame: Session) {
       + (manual.hill ? ' · ' + panelCopy.grade + ' ' + Math.round(manual.hill.grade * 100) + ' % · ' + panelCopy.rollback + ' ' + manual.hill.maxRollback.toLocaleString(language, {maximumFractionDigits:2}) + ' m' : '')
     restartButton.disabled = manual.running
   }
+  // About 15:1 steering ratio, so full lock is one and a quarter turns of the wheel.
+  steeringWheel.style.transform = 'rotate(' + ('steering' in frame ? frame.steering * 15 : 0).toFixed(3) + 'rad)'
   if ('gear' in frame) el('gear').textContent = manual && frame.gear === 'D' ? String(manual.shift?.selected ?? 1) : frame.gear
   const indicators = cityCueText[language].indicators
   indicator.lang = language
@@ -1390,8 +1411,8 @@ function frame(time: number) {
       gas: keys.has('gas') || pad.gas || false, brake: keys.has('brake') || pad.brake || false,
       look: pad.look, check: pad.check,
     }
-    if ('gear' in state) input.steer = keys.has('steerRight') || keys.has('steerLeft')
-      ? Number(keys.has('steerRight')) - Number(keys.has('steerLeft')) : pad.steer
+    const steerKey = (Number(keys.has('steerRight')) - Number(keys.has('steerLeft'))) as -1 | 0 | 1
+    const keyboardSteering = keys.has('steerRight') || keys.has('steerLeft') || keySteer !== 0
     // The most recently pressed observation key wins while it is held.
     for (const key of keys) {
       if (isCheck(key) || key === 'lookLeft' || key === 'lookRight') {
@@ -1402,6 +1423,11 @@ function frame(time: number) {
     let sampledHorn: boolean | undefined
     while (accumulator >= 1 / HZ && state.outcome === 'driving') {
       let consumed = pendingGear ? { ...input, selectGear: pendingGear.gear, brake: pendingGear.brake } : input
+      if ('gear' in state) {
+        // Keys and sticks steer less at road speed; a calibrated wheel maps one to one.
+        keySteer = keyboardSteering ? keyboardSteer(keySteer, steerKey, state.speed) : 0
+        consumed = { ...consumed, steer: keyboardSteering ? keySteer : pad.wheel ? pad.steer : stickSteer(pad.steer, state.speed) }
+      }
       if (pendingRatio !== undefined) consumed = { ...consumed, manualGear:pendingRatio }
       pendingRatio = undefined
       const clutch = pendingClutch ?? (keys.has('clutchLift') ? 'lift' : undefined)

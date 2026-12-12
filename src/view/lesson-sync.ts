@@ -3,8 +3,8 @@ import { lessonSyncText } from '../content/lesson-sync-text'
 import { lessonCompletionKeys } from '../learning/lessons'
 import { clipCompletionKeys } from '../learning/hazard-catalog'
 import { applySyncedProgress, readSyncPayload } from '../learning/synced-progress'
-import { validTheoryCards } from '../learning/theory-sync'
-import { examPageSize, examUploads, unpackExam, validSharedExam, type SharedExam } from '../learning/exam-sync'
+import { knownTheoryCards } from '../learning/theory-sync'
+import { examPageSize, examUploads, unpackExam, validExamId, validSharedExam, type SharedExam } from '../learning/exam-sync'
 import { mergeExamHistory, readExamAttempts } from '../learning/progress'
 import type { ExamAttempt } from '../learning/exam'
 import { syncDrives } from './sync-drives'
@@ -23,13 +23,15 @@ async function syncExams(send: (resource:string,body:unknown) => Promise<Respons
   let after: string | null = null, count = 0
   do {
     const page = await request({after})
-    const attempts: SharedExam[] = page.attempts
-    if (!Array.isArray(attempts) || attempts.length > examPageSize || !attempts.every(validSharedExam)) throw Error()
-    for (const attempt of attempts) {
+    const listed: unknown = page.attempts
+    if (!Array.isArray(listed) || listed.length > examPageSize || !listed.every(attempt => validExamId(attempt?.id))) throw Error()
+    for (const attempt of listed) {
       if (after !== null && attempt.id <= after) throw Error()
       after = attempt.id
     }
-    if (page.next !== null && (attempts.length !== examPageSize || page.next !== after)) throw Error()
+    if (page.next !== null && (listed.length !== examPageSize || page.next !== after)) throw Error()
+    // An attempt this build cannot read, such as one from a newer version, is skipped instead of failing the sync.
+    const attempts: SharedExam[] = listed.filter(validSharedExam)
     const history = attempts.map(unpackExam)
     await mergeExamHistory(history)
     accept(history)
@@ -182,10 +184,11 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
         const result = await response.json()
         const lessons = knownMarks(result.keys,lessonCompletionKeys)
         const clips = result.clips === undefined ? [] : knownMarks(result.clips,clipCompletionKeys)
-        if (result.theory !== undefined && !validTheoryCards(result.theory)) throw Error()
+        const theory = result.theory === undefined ? undefined : knownTheoryCards(result.theory)
+        if (result.theory !== undefined && !theory) throw Error()
         received = true
-        await applySyncedProgress([...lessons,...clips],result.theory ?? [])
-        theoryCount = result.theory?.filter((card: {step: number | null}) => card.step !== null).length
+        await applySyncedProgress([...lessons,...clips],theory ?? [])
+        theoryCount = theory?.filter(card => card.step !== null).length
         accept(lessons,clips)
         lessonCount = lessons.length
         clipCount = result.clips === undefined ? undefined : clips.length

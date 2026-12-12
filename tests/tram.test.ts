@@ -1,3 +1,4 @@
+import { scanned } from './scan'
 import { beforeAll, expect, it } from 'vitest'
 import { junctionFile, readRoadScenarios, tramRoad } from '../src/content/road-scenarios'
 import { tramHalfLength } from '../src/content/tram-road'
@@ -16,9 +17,9 @@ it.each([
   let s = start(85, 'tramCrossing')
   const record = newRecording(85,junctions.tramCrossing.id)
   while (s.outcome === 'driving') {
-    const input = {...neutral,brake:s.tick < wait,gas:s.tick >= wait && (s.tick < boost || s.tick > 280)}
+    const input = scanned(s.tick, {...neutral,brake:s.tick < wait,gas:s.tick >= wait && (s.tick < boost || s.tick > 280)})
     record.inputs.push(input)
-    s = step(s,input)
+    s = step(s,input,true,true,true)
   }
   expect(s.outcome).toBe(outcome)
   expect(s.events.map(event => event.rule)).toEqual(rules)

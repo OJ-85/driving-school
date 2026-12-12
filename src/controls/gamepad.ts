@@ -61,6 +61,6 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
       return value > 0.02 ? Math.min(value, 1) : 0
     }
     return { actions, disconnected, gas: wheel?.gas ?? trigger(7), brake: wheel?.brake ?? trigger(6),
-      steer: wheel?.steer ?? stick(pad?.axes[0]), look, check } as const
+      steer: wheel?.steer ?? stick(pad?.axes[0]), wheel: !!wheel, look, check } as const
   }
 }

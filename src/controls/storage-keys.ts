@@ -6,4 +6,5 @@ export const preferenceKeys = {
   practiceStatistics: 'ajovuoro.practice-statistics',
   series: 'ajovuoro.lesson-series',
   briefingLanguage: 'ajovuoro.briefing-language',
+  learningMode: 'ajovuoro.learning-mode',
 } as const

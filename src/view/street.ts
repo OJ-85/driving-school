@@ -67,7 +67,8 @@ function part(parent: T.Object3D, geometry: T.BufferGeometry, color: number,
   const mesh = new T.Mesh(geometry, material(color))
   mesh.position.set(x, y, z)
   mesh.scale.set(width, height, depth)
-  mesh.castShadow = true
+  // Paint and other flat ground layers only receive shadows; a cast shadow makes them read as raised kerbs.
+  mesh.castShadow = !(height <= 0.03 && y < 0.6)
   mesh.receiveShadow = true
   parent.add(mesh)
   return mesh
@@ -1285,18 +1286,22 @@ function practiceGround(layout: CourseLayout, track: ReturnType<typeof practiceT
 
 function batchWorld(world: T.Group) {
   world.updateMatrixWorld(true)
-  const batches = new Map<T.Material, T.BufferGeometry[]>()
+  // Batches are split by material and by whether the parts cast shadows, so flat paint stays shadowless.
+  const batches = new Map<T.Material, Map<boolean, T.BufferGeometry[]>>()
   world.traverse(item => {
     if (!(item instanceof T.Mesh)) return
     const shape = item.geometry.index ? item.geometry.toNonIndexed() : item.geometry.clone()
     shape.applyMatrix4(item.matrixWorld)
-    if (!batches.has(item.material)) batches.set(item.material, [])
-    batches.get(item.material)!.push(shape)
+    if (!batches.has(item.material)) batches.set(item.material, new Map())
+    const byShadow = batches.get(item.material)!
+    if (!byShadow.has(item.castShadow)) byShadow.set(item.castShadow, [])
+    byShadow.get(item.castShadow)!.push(shape)
   })
   const scenery = new T.Group()
-  for (const [mat, shapes] of batches) {
+  for (const [mat, byShadow] of batches) for (const [castShadow, shapes] of byShadow) {
     const mesh = new T.Mesh(mergeGeometries(shapes), mat)
-    mesh.castShadow = mesh.receiveShadow = true
+    mesh.castShadow = castShadow
+    mesh.receiveShadow = true
     scenery.add(mesh)
     shapes.forEach(shape => shape.dispose())
   }
@@ -1308,6 +1313,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   renderer.shadowMap.enabled = !lowQuality()
   renderer.shadowMap.autoUpdate = false
   renderer.shadowMap.type = T.PCFShadowMap
+  // Filmic tone mapping keeps headlight and fog-light pools from clipping to flat white.
+  renderer.toneMapping = T.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.1
   const scene = new T.Scene()
   const sun = new T.DirectionalLight()
   let fogLights: ReturnType<typeof createFogLights> | undefined

@@ -1,3 +1,4 @@
+import { scanned } from './scan'
 import { beforeAll, expect, it } from 'vitest'
 import { junctionFile, junctionNetwork, readRoadScenarios } from '../src/content/road-scenarios'
 import { prepareCollisions } from '../src/sim/collisions'
@@ -27,9 +28,9 @@ it.each([0,85,29001])('replays a safe response and a collision for seed %i', see
     let state = start(seed, 'unsignaledTurn')
     while (state.outcome === 'driving') {
       const brake = wait && state.turner!.turnStartedAt !== null && state.turner!.x < state.x + 4
-      const input = {...neutral,brake,gas:!brake && (state.tick < 80 || state.turner!.x >= state.x + 4 || !wait)}
+      const input = scanned(state.tick, {...neutral,brake,gas:!brake && (state.tick < 80 || state.turner!.x >= state.x + 4 || !wait)})
       record.inputs.push(input)
-      state = step(state,input)
+      state = step(state,input,true,true,true)
     }
     expect(state.outcome).toBe(wait ? 'finished' : 'collision')
     expect(state.events.map(event => event.rule)).toEqual(wait ? [] : ['turnContact'])

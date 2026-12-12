@@ -54,7 +54,7 @@ it.each([
   [0, 199, 0, 'left'], [13, 256, 1, 'right'], [130, 473, 2, 'left'], [204, 540, 3, 'right'],
 ] as const)('replays the correct cross-traffic vehicle after %i braking ticks', (delay, tick, actor, side) => {
   const record = newRecording(85, 'koivula-yield')
-  expect(record.version).toBe(10)
+  expect(record.version).toBe(44)
   record.inputs = Array.from({ length: tick }, (_, i) => ({ ...neutral, gas: i >= delay, brake: i < delay }))
   for (const version of [1, 3] as const) {
     const frames = reconstruct({ ...record, version })
@@ -96,4 +96,15 @@ it('starts at the original seed and configuration for early events', () => {
 
 it('rejects a recording from an unknown scenario', () => {
   expect(() => reconstruct({ ...newRecording(), scenarioId: 'other' })).toThrow()
+})
+
+it('starts and records every exercise with a random retry seed', async () => {
+  const { exerciseChoices } = await import('../src/view/exercises')
+  for (const seed of [1, 2 ** 31 + 7, 4294967295]) {
+    for (const { id } of exerciseChoices) {
+      const record = newRecording(seed, id)
+      record.inputs = Array.from({ length: 120 }, () => ({ ...neutral, gas: true }))
+      expect(reconstruct(record).length, id).toBe(121)
+    }
+  }
 })

@@ -24,6 +24,17 @@ export function validTheoryCards(value: unknown): value is TheoryCard[] {
 }
 
 // Independent devices may make changes at the same instant. Prefer an active,
+/**
+ * Cards for questions this build no longer has are dropped one by one, so removing or
+ * renaming a question never blocks sync. Malformed or duplicated cards still reject the list.
+ */
+export function knownTheoryCards(value: unknown): TheoryCard[] | undefined {
+  if (!Array.isArray(value) || value.length > 20000) return undefined
+  if (!value.every(card => card && typeof card === 'object' && typeof card.id === 'string' && card.id.length <= 200)) return undefined
+  const known = value.filter(card => theoryIds.has(card.id))
+  return validTheoryCards(known) ? known : undefined
+}
+
 // earlier review on a tie. Passing a question is a separate, permanent mark.
 export function mergeTheoryCard(local: TheoryCard | undefined, incoming: TheoryCard): TheoryCard {
   if (!local) return incoming

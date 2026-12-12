@@ -1,3 +1,4 @@
+import { scanned } from './scan'
 import { beforeAll, expect, it } from 'vitest'
 import data from '../src/content/priority-road.json'
 import { priorityRoad, readPriorityRoad } from '../src/content/priority-road'
@@ -15,9 +16,9 @@ function drive(seed: number, decision: 'yield'|'continue'|'wait-upstream') {
   const frames = [s]
   while (s.outcome === 'driving') {
     const wait = decision === 'yield' && s.z < -32 && s.traffic[1].x > -4 || decision === 'wait-upstream' && s.tick < 500
-    const input = {...neutral,brake:wait,gas:!wait && Math.round(s.speed*3.6)<29}
+    const input = scanned(s.tick, {...neutral,brake:wait,gas:!wait && Math.round(s.speed*3.6)<29})
     record.inputs.push(input)
-    s = step(s,input)
+    s = step(s,input,true,true,true)
     frames.push(s)
   }
   return {s,frames,record}
