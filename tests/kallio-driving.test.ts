@@ -5,8 +5,22 @@ import { neutral } from '../src/sim/vehicle'
 import { assess } from '../src/learning/assessment'
 import { driveScenario, playRecording } from '../src/sim/headless'
 import { startKallio, stepKallio } from '../src/sim/kallio'
+import { kallioDrivingHint, navigationSpeech } from '../src/view/driving-speech'
 
 beforeAll(prepareCollisions)
+it('gives directions from the current pose and asks for a stop only when the whole car fits',()=>{
+  const start = startKallio()
+  const at = (along:number,right=1.75)=>({...start,...approachPoint(along,right),along})
+  expect(kallioDrivingHint(start,'en')).toBe('Follow Itäinen Papinkatu to the church. Stay in the right lane. · To the bay 48 m')
+  expect(navigationSpeech(at(stopZone.start-25.1),'sv')?.recording).toBe('kallio/church-approach')
+  for (const pose of [at(stopZone.start-25),at(stopZone.start+1),at(stopZone.end-1),at(62,-1.75),{...at(62),heading:at(62).heading+Math.PI}]) {
+    expect(navigationSpeech(pose,'sv')).toEqual({recording:'kallio/church-bay',text:'Sakta ner och kör helt in i den gröna rutan.'})
+  }
+  expect(navigationSpeech(at(62),'fi')).toEqual({recording:'kallio/church-stop',text:'Pysäytä auto tähän.'})
+  const finish = stepKallio(at(62),neutral)
+  expect(navigationSpeech(finish,'en')).toBeUndefined()
+  expect(kallioDrivingHint(finish,'en')).toBe('You stopped in the bay')
+})
 it('drives the imported bend, coasts below 30 and stops fully inside the marked lane',async()=>{
   const {report,replay}=await driveScenario(kallioId,85,900,s=>{
     if (s.world!=='kallio') throw Error('Wrong world')

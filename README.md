@@ -4,7 +4,7 @@ Valitse **Skenaariot → Teoria ja työkalut → Helsinki · Kallion katukartta*
 
 Valitse kartasta **Suunnittele reitti** ja valitse lähtöpaikka A ja määränpää B. Kartta näyttää lyhimmän ajoreitin otteen sisällä, matkan metreinä ja kääntymisohjeet. Jos laitteessa on valitun kielen paikallinen puheääni ja puhutut reittiohjeet ovat käytössä, voit kuunnella ohjeet.
 
-Valitse kartasta **Avaa Itäisen Papinkadun ajoharjoitus** tai skenaariovalikosta **Pysähdy Kallion kirkon kohdalla**. Aja oikealla kaistalla enintään 30 km/h ja pysäytä koko auto vihreään ruutuun. Osuma reunakiveen päättää ajon. Uusinnassa voit palata osumahetkeen.
+Valitse kartasta **Avaa Itäisen Papinkadun ajoharjoitus** tai skenaariovalikosta **Pysähdy Kallion kirkon kohdalla**. Aja oikealla kaistalla enintään 30 km/h. Opastus näyttää matkan ruutuun ja kehottaa hidastamaan, kun ruutuun on 25 metriä. Pysäytysohje tulee, kun auto mahtuu kokonaan vihreään ruutuun. Ohjeet kuuluvat suomeksi, ja niiden teksti seuraa kielivalintaa. Osuma reunakiveen päättää ajon. Uusinnan aikajanalta näet kyseisen hetken ohjeen tai ajon päättäneen tapahtuman.
 
 Valitse **Vapaa ajo**, kun haluat tutustua Koivulan kuuteen asuinkatuun. Voit ajaa omaa reittiä tai valita navigaattorista kirjaston, puiston tai torin. Navigaattori kertoo suomeksi seuraavan käännöksen ja kadun nimen sekä ilmoittaa saapumisesta. Jos valitset toisen kadun, kuulet päivitetyn ohjeen. Tekstiohjeet näkyvät valitsemallasi kielellä myös silloin, kun mykistät puhutut reittiohjeet ääniasetuksissa. Perillä voit jatkaa ajamista. Valitse **Päätä ajo** nähdäksesi ajomatkan ja tapahtumat. Ajohistoriasta voit palata tapahtuman ajohetkeen.
 

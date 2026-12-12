@@ -36,6 +36,7 @@ import { detour, signposted } from '../sim/signposted'
 import { cyclePractice, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { freeText } from '../content/free-driving'
 import { kallioText } from '../content/kallio-approach'
+import { kallioDrivingHint } from './driving-speech'
 import { freeCue } from '../sim/free-driving'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
@@ -638,6 +639,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     siren(playing ? frame : undefined)
     const ruts = frame.world === 'course' && frame.cornerRun?.ruts
     el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(lastIndex(),replayLanguage) + (ruts ? ' · ' + riskCueText[replayLanguage].ruts(ruts.onFloor) : '')
+    if (frame.world==='kallio') el('timestamp').textContent += ' · '+kallioDrivingHint(frame,replayLanguage)
     if (frame.world === 'school') {
       const school = schoolZoneText[replayLanguage]
       el('timestamp').textContent += ' · ' + schoolSpeed(frame.speed, replayLanguage) + ' · ' + school.sign + ' ' + postedLimit(frame.z) + ' km/h'

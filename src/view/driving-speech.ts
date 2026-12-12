@@ -9,8 +9,17 @@ import type { Session } from '../sim/replay'
 import { roundaboutNavigation, type RoundaboutVoice } from '../sim/roundabout-navigation'
 import { ruralTour, ruralVoiceCue } from '../sim/rural-tour'
 import { HZ } from '../sim/vehicle'
+import { kallioNavigationPhase, type KallioState } from '../sim/kallio'
+import { kallioText, stopZone } from '../content/kallio-approach'
+import finnishKallioVoice from '../content/kallio-voice.json'
 
-type Recording = VoiceCue | RoundaboutVoice | `rural-tour/${keyof typeof ruralTour.voice}` | `signposted/${string}` | `free-driving/${string}` | `instructor/${InstructorCue}`
+type Recording = VoiceCue | RoundaboutVoice | `rural-tour/${keyof typeof ruralTour.voice}` | `signposted/${string}` | `free-driving/${string}` | `instructor/${InstructorCue}` | `kallio/${keyof typeof finnishKallioVoice}`
+
+const kallioVoice = {
+  fi:finnishKallioVoice,
+  sv:{'church-approach':'Följ Östra Prästgatan till kyrkan. Håll dig i höger körfält.','church-bay':'Sakta ner och kör helt in i den gröna rutan.','church-stop':'Stanna bilen här.'},
+  en:{'church-approach':'Follow Itäinen Papinkatu to the church. Stay in the right lane.','church-bay':'Slow down and pull fully into the green bay.','church-stop':'Stop the car here.'},
+}
 
 export interface DrivingSpeech {
   recording: Recording
@@ -18,8 +27,21 @@ export interface DrivingSpeech {
   approach?: number
 }
 
+export function kallioDrivingHint(state:KallioState,language:LessonLanguage) {
+  const phase = kallioNavigationPhase(state), t = kallioText[language]
+  if (!phase) return state.outcome==='finished' ? t.finish : state.outcome==='collision' ? t.kerb : t.miss
+  const remaining = Math.round(stopZone.start-state.along)
+  const toBay = {fi:'Ruutuun',sv:'Till rutan',en:'To the bay'}[language]
+  return kallioVoice[language][phase]+(remaining>0 ? ' · '+toBay+' '+remaining+' m' : '')
+}
+
 export function navigationSpeech(state: Session, language: LessonLanguage): DrivingSpeech | undefined {
   switch (state.world) {
+    case 'kallio': {
+      const phase = kallioNavigationPhase(state)
+      if (phase) return {recording:`kallio/${phase}`,text:kallioVoice[language][phase]}
+      break
+    }
     case 'free-drive': {
       const turn = freeNavigation(state)
       if (turn) return {recording:`free-driving/${turn.voice}`, text:freeNavigationCaption(state, turn, language),

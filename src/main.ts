@@ -27,7 +27,7 @@ import { createHazardClips } from './view/hazard-clips'
 import type { AuthoredScenario } from './content/authored-scenario'
 import { createScenarioEditor } from './view/scenario-editor'
 import { createKallioMap } from './view/kallio-map'
-import { kallioBlock, kallioId, kallioLesson, kallioText, stopZone } from './content/kallio-approach'
+import { kallioBlock, kallioId, kallioLesson, kallioText } from './content/kallio-approach'
 import { seasonalPatches } from './content/seasonal-crossing'
 import { crossingEnvironment } from './sim/crossing'
 import { nightRoad } from './sim/night-road'
@@ -97,7 +97,7 @@ import { createComfortSettings } from './controls/comfort'
 import { createSlipMeter } from './view/tyre-slip'
 import { createRoadCaptions } from './view/road-captions'
 import { ruralAutopilot, ruralSkipTarget } from './sim/rural-autopilot'
-import { navigationSpeech, type DrivingSpeech } from './view/driving-speech'
+import { kallioDrivingHint, navigationSpeech, type DrivingSpeech } from './view/driving-speech'
 import { comfort } from './controls/comfort'
 import { createOfflineSettings } from './view/offline-settings'
 import { createDriveAudio } from './view/drive-audio'
@@ -1251,7 +1251,7 @@ function practiceCue(s: PracticeState) {
   return handlingCue(s, language, controls.label)
 }
 function drivingCue(s: Session) {
-  if (s.world==='kallio') return kallioText[cockpitLanguage()].goal+' · '+Math.max(0,Math.round(stopZone.start-s.along))+' m'
+  if (s.world==='kallio') return kallioDrivingHint(s,cockpitLanguage())
   if (s.tick < rejectedGearUntil && s.world === 'course' && s.manual) return manualDrivingText[cockpitLanguage()].rejected
   if (s.tick < rejectedGearUntil) return rejectedGearCue(cockpitLanguage())
   if (s.world === 'night-road' && s.animal) {
