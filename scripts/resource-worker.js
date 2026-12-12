@@ -11,10 +11,34 @@ const saved = url => caches.match(url, { cacheName: offlineName }).catch(() => u
 let downloading
 const downloadPorts = new Set()
 
-async function packageStatus() {
+// Translated theory pictures are most of the package. Save only the languages the
+// learner uses; Finnish pictures stay because every language falls back to them.
+const languagesKey = 'offline-languages.json'
+const pictureLanguage = path => path.match(/-(sv|en)-[\w-]{8}\.webp$/)?.[1]
+const wantedPaths = languages => Object.keys(build.offline).filter(path => {
+  const language = pictureLanguage(path)
+  return !language || languages.includes(language)
+})
+const sizeOf = paths => paths.reduce((sum, path) => sum + (build.sizes?.[path] ?? 0), 0)
+
+async function savedLanguages() {
   const marker = await saved(urlFor('offline-version.json'))
-  if (!marker) return 'absent'
-  return await marker.json() === build.version ? 'ready' : 'older'
+  if (!marker || await marker.json() !== build.version) return []
+  const list = await saved(urlFor(languagesKey))
+  // Packages saved before per-language downloads hold every picture.
+  return list ? await list.json() : ['fi', 'sv', 'en']
+}
+
+async function packageStatus(language) {
+  const marker = await saved(urlFor('offline-version.json'))
+  const wanted = languages => ({ bytes: sizeOf(wantedPaths(languages)) })
+  if (!marker) return { state: 'absent', ...wanted([language]) }
+  const languages = await savedLanguages()
+  if (!languages.length) return { state: 'older', ...wanted([language]) }
+  if (languages.includes(language)) return { state: 'ready', ...wanted(languages) }
+  const have = new Set(wantedPaths(languages))
+  const missing = wantedPaths([...languages, language]).filter(path => !have.has(path))
+  return { state: 'absent', bytes: sizeOf(missing) }
 }
 
 async function matchesRelease(cache, path) {
@@ -24,42 +48,49 @@ async function matchesRelease(cache, path) {
   return 'sha256-' + btoa(String.fromCharCode(...new Uint8Array(hash))) === build.offline[path]
 }
 
-async function downloadPackage() {
+async function downloadPackage(language) {
+  const languages = [...new Set([...await savedLanguages(), language])]
+  const paths = new Set(wantedPaths(languages))
+  const files = build.files.filter(path => paths.has(path))
+  const keep = new Set([...paths].map(urlFor))
   const cache = await caches.open(offlineName)
   const request = path => new Request(urlFor(path), { cache: 'reload', integrity: build.offline[path] })
   // Each asset URL names immutable content. Stage those files without changing the
   // installed entry pages; a single large addAll can exhaust browser network slots.
   const staged = new Set((await cache.keys()).map(key => key.url))
   const batchSize = 24
-  for (let first = 0; first < build.files.length; first += batchSize) {
-    const batch = build.files.slice(first, first + batchSize)
+  for (let first = 0; first < files.length; first += batchSize) {
+    const batch = files.slice(first, first + batchSize)
     const reusable = await Promise.all(batch.map(path => staged.has(urlFor(path)) && matchesRelease(cache, path)))
     const missing = batch.filter((_, index) => !reusable[index])
     if (missing.length) await cache.addAll(missing.map(request))
     for (const port of downloadPorts) {
-      port.postMessage({ completed: first + batch.length, total: packaged.size })
+      port.postMessage({ completed: first + batch.length, total: keep.size })
     }
   }
   // Replace all stable URLs together, including the release marker. A failed
   // download leaves the previous entry pages and everything they reference usable.
   const shell = Object.keys(build.offline).filter(path => !resources.has(urlFor(path)))
   await cache.addAll(shell.map(request))
+  await cache.put(urlFor(languagesKey), new Response(JSON.stringify(languages)))
+  keep.add(urlFor(languagesKey))
   const keys = await cache.keys()
-  await Promise.all(keys.filter(key => !packaged.has(key.url)).map(key => cache.delete(key)))
+  await Promise.all(keys.filter(key => !keep.has(key.url)).map(key => cache.delete(key)))
 }
 
 self.addEventListener('message', event => {
-  const action = event.data
+  const [action, requested] = String(event.data).split(':')
+  const language = ['fi', 'sv', 'en'].includes(requested) ? requested : 'fi'
   const [port, progress] = event.ports
   if (!port || !event.source?.url?.startsWith(scope) || (action !== 'offline-status' && action !== 'offline-save')) return
   event.waitUntil((async () => {
     try {
       if (action === 'offline-save') {
         if (progress) downloadPorts.add(progress)
-        downloading ??= downloadPackage().finally(() => { downloading = undefined })
+        downloading ??= downloadPackage(language).finally(() => { downloading = undefined })
         await downloading
       }
-      port.postMessage({ state: await packageStatus(), bytes: build.bytes })
+      port.postMessage(await packageStatus(language))
     } catch { port.postMessage({ state: 'failed' }) }
     finally { downloadPorts.delete(progress) }
   })())
