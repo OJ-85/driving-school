@@ -219,6 +219,9 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #area-grades strong{white-space:nowrap;color:#214c3f;font-variant-numeric:tabular-nums}
 #area-grades dd,#assessment .grade-note{font-size:.81rem;color:#526257}
 #area-grades dd{margin-top:.15rem}
+#area-grades>div.unassessed{padding:.2rem 0;color:#5f6b63}
+#area-grades>div.unassessed strong{color:#5f6b63;font-weight:400}
+#area-grades>div.unassessed dd{font-size:.78rem;color:#5f6b63}
 #grade-criterion{font-weight:650}
 #assessment a{color:#235841}
 #suggested-practice{width:100%;margin:.3rem 0;font-size:.88rem}
