@@ -1,3 +1,4 @@
+import { withAllAreas } from '../learning/save-format'
 import { drivePageSize, validDriveId, validSharedDrive } from '../learning/drive-sync'
 import { readSavedDrive, savedDriveIds, saveDrive } from '../learning/progress'
 
@@ -26,7 +27,7 @@ export async function syncDrives(send: (resource:string,body:unknown) => Promise
     if (!local.has(id)) {
       const drive = await request({id})
       if (!validSharedDrive(drive) || drive.report.id !== id) { skipped++; continue }
-      await saveDrive(drive.report,drive.replay)
+      await saveDrive({...drive.report,assessment:withAllAreas(drive.report.assessment)},drive.replay)
     }
     shared++
   }

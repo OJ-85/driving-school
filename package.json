@@ -11,6 +11,7 @@
     "sim": "node --import tsx scripts/simulate.mjs",
     "sync:server": "node --experimental-sqlite --import tsx scripts/lesson-sync.mjs",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
     "pretest": "npm run test:sync",
     "test": "vitest run",
     "test:sync": "node --experimental-sqlite --import tsx --test tests/lesson-sync-api.mjs tests/practice-statistics-api.mjs",
@@ -26,11 +27,14 @@
     "three": "^0.183.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/three": "^0.183.0",
+    "eslint": "^10.17.0",
     "playwright": "1.63.0",
     "selenium-webdriver": "4.51.0",
     "tsx": "^4.23.15",
     "typescript": "~5.9.3",
+    "typescript-eslint": "^8.75.0",
     "vite": "^7.3.0",
     "vite-plugin-wasm": "3.6.0",
     "vitest": "^4.0.0"

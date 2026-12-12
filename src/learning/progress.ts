@@ -1,5 +1,6 @@
 import type { DriveReport, SavedReplay } from './history'
 import type { ExamAttempt, ExamReplayArchive, ExamReplaySummary } from './exam'
+import { withAllAreas } from './save-format'
 import { nextTheoryReview, theoryPassKey, type TheoryReview } from './theory-review'
 
 const store = 'passed-tasks'
@@ -308,7 +309,7 @@ export async function readDriveProgress() {
       const rows: IDBRequest<DriveReport[]> = tx.objectStore(reports).getAll()
       const keys = tx.objectStore(store).getAllKeys()
       tx.oncomplete = () => resolve({
-        reports: rows.result,
+        reports: rows.result.map(report => ({ ...report, assessment: withAllAreas(report.assessment) })),
         passed: new Set(keys.result.filter((key): key is string => typeof key === 'string')),
       })
       tx.onabort = () => reject(tx.error)
@@ -338,7 +339,7 @@ export async function readSavedDrive(id: string) {
       const tx = db.transaction([reports,replays])
       const report = tx.objectStore(reports).get(id), replay = tx.objectStore(replays).get(id)
       tx.oncomplete = () => report.result && replay.result
-        ? resolve({report:report.result,replay:replay.result}) : reject(Error('Ajotallenne puuttuu.'))
+        ? resolve({report:{...report.result,assessment:withAllAreas(report.result.assessment)},replay:replay.result}) : reject(Error('Ajotallenne puuttuu.'))
       tx.onabort = () => reject(tx.error)
     })
   } finally { db.close() }
