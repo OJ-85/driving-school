@@ -28,7 +28,7 @@ function drive(index: number, inputAt = cleanInput): ExamStageResult {
   while (state.outcome === 'driving') {
     const input = { ...neutral, ...inputAt(state) }
     record.inputs.push(input)
-    state = advanceSession(state, input)
+    state = advanceSession(state, input, 12)
   }
   expect(reconstruct(record).at(-1)).toEqual(state)
   return { assessment: assess(state), outcome: state.outcome, record, end:state }

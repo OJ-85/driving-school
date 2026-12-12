@@ -96,7 +96,7 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
   if (course) return startPractice(course.key,undefined,seed)
   throw new Error('Tuntematon skenaario.')
 }
-export function advanceSession(state: Session, input: Input, version: Recording['version'] = 12): Session {
+export function advanceSession(state: Session, input: Input, version: Recording['version']): Session {
   if (state.outcome !== 'driving') return state
   if (!!state.horn !== !!input.horn) state = { ...state, horn: !!input.horn }
   if (input.parkingBrake !== undefined && input.parkingBrake !== state.parkingBrake) {

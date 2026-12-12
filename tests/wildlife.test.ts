@@ -16,7 +16,7 @@ function drive(species: Species, brake: boolean, report: boolean) {
     const wait = brake && distance < 33 && state.animal.clearedAt === null
     const input = {...neutral,brake:wait,gas:!wait,spotHazard:report && state.spottedTick === null && distance <= 44}
     record.inputs.push(input)
-    state = advanceSession(state,input)
+    state = advanceSession(state,input, 12)
   }
   if (state.world !== 'night-road' || !state.animal) throw Error('Expected wildlife replay')
   return {state,record}
