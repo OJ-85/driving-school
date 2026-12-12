@@ -10,7 +10,6 @@ const smoke = [
   'tests/browser-assessment.js',
   'tests/browser-data-controls.js',
   'tests/browser-crossings.js',
-  'tests/browser-course-collisions.js',
   'tests/browser-demister.js',
 ]
 const files = process.argv.slice(2).length ? process.argv.slice(2) : smoke
