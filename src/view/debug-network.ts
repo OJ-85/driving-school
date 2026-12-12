@@ -24,6 +24,7 @@ import { depotOrigin, depotX } from '../sim/exam-route'
 
 export type Point = Pick<Pose, 'x' | 'z'>
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } from '../content/kallio-approach'
+import { approachCrossingStripes } from '../content/kallio-crossings'
 import { networkSegments, plannedRoadWidth, plannedRoute, routePoint } from '../content/kallio-route-drive'
 
 interface MapGeometry {
@@ -66,6 +67,7 @@ export function debugNetwork(s: Session, version = 7) {
   } else if (s.world==='kallio') {
     for (const line of [...kallioBlock.streets,kallioBlock.centerline]) road(line.map(([x,z])=>point(x,z)),approachWidth)
     for (const strip of approachKerbs) rect('pavement',0,0,strip.width,strip.length,strip)
+    for (const stripe of approachCrossingStripes) rect('mark',0,0,stripe.width,stripe.length,stripe)
     shape('mark',Array.from({length:stopZone.end-stopZone.start+1},(_,i)=>approachPoint(stopZone.start+i,approachWidth/4)),approachWidth/2)
   } else if (s.world === 'course' && s.cornerRun) {
     shape('road', cornerPavement)

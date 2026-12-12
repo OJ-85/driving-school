@@ -4,6 +4,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 
 Helsingin reitinhaku (4.2 ja 4.7) yhdistää katukartan viisi risteystä ja kahdeksan kartan reunakohtaa suunnatuksi verkoksi. Oppija voi ajaa valitun reitin katujen ja risteysten läpi määränpään harjoitusruutuun. Sijainti määrää seuraavan katu- ja kääntymisohjeen. Ajotallenne sitoo molemmat päätepisteet karttaversioon, joten uusinta näyttää myös muun kuin oletusreitin. Itäisen Papinkadun erillisessä ajossa suomenkieliset tallenteet ohjaavat kirkolle, hidastamaan ja pysähtymään. Molemmissa harjoituksissa suomen-, ruotsin- ja englanninkieliset tekstit seuraavat myös uusinnan aikajanaa.
 
+Kallion suojatiet (4.2 ja 4.4). Katukartta näyttää 15 suojatietä ja valitun kadun tiedot kolmella kielellä. Itäisen Papinkadun kirkkoajossa maalauksen suunta perustuu suojatien ylittävän jalankulkuväylän geometriaan. Seuraava viipale tuo jalankulkijan ja väistämispalautteen tähän paikkaan.
+
 Helsingin karttatuonti (4.2) tuo Kallion kirkon ympäristön OSM-otteen metreiksi ja näyttää sen skenaariovalikon katukartassa. Ensimmäinen ajettava osuus seuraa Itäisen Papinkadun viittä OSM-tieosaa. Oppija ohjaa ja jarruttaa auton kokonaan oikean kaistan harjoitusruutuun. Piirto ja törmäystarkistus käyttävät samoja reunakiviä. Selaintesti ajaa onnistuneen pysähdyksen ja avaa reunakiviosuman tallennetun uusinnan. [Aineisto, rajaus ja toisto-ohje](data/osm/README.md)
 
 Ajonaikainen näppäimistökäyttö (16.10). Ajon alkaessa kohdistus siirtyy tienäkymään. Oppija voi siirtyä kojelaudan painikkeeseen ja käyttää sitä Enterillä tai välilyönnillä, kun näppäimeen ei ole sidottu ajotoimintoa. Selaintesti kytkee seisontajarrun ajossa, vapauttaa sen tauon jälkeen ja tarkistaa kummankin hetken tallennetusta uusinnasta.

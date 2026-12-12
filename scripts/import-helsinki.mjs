@@ -8,6 +8,7 @@ const sourceFile = new URL('kallio-v1.osm.json.gz', directory)
 const mapFile = new URL('kallio-v1.json', directory)
 const architectureFile = new URL('kallio-buildings-v1.osm.json',directory)
 const turnsFile = new URL('kallio-turns-v1.osm.json',directory)
+const crossingsFile = new URL('kallio-crossings-v1.osm.json',directory)
 const roadClasses = new Set(['primary','secondary','tertiary','unclassified','residential','living_street'])
 
 // Keep geometry, object versions and the tags used by this street map.
@@ -41,6 +42,40 @@ export function extractTurns(raw, roads) {
     turns.push({id:relation.id, version:relation.version, restriction:relation.tags.restriction, from, via, to})
   }
   return turns
+}
+
+export function extractCrossings(raw,map) {
+  const nodes = new Map(raw.elements.filter(e=>e.type==='node').map(n=>[n.id,n]))
+  const paths = raw.elements.filter(e=>e.type==='way' && ['footway','cycleway','construction'].includes(e.tags?.highway))
+  const records = []
+  for (const n of nodes.values()) {
+    if (n.tags?.highway!=='crossing' || !map.nodes[n.id]) continue
+    const [x,z]=map.nodes[n.id]
+    if (Math.abs(x)>map.width/2 || Math.abs(z)>map.height/2 || !map.roads.some(r=>r.nodes.includes(n.id))) continue
+    const matches=paths.filter(w=>w.nodes.includes(n.id))
+    if (matches.length!==1) throw Error('Ambiguous crossing path at '+n.id)
+    const path=matches[0], index=path.nodes.indexOf(n.id)
+    if (!index || index===path.nodes.length-1) throw Error('Incomplete crossing path at '+n.id)
+    const neighbours=[path.nodes[index-1],path.nodes[index+1]].map(id=>{
+      const {lon,lat}=nodes.get(id)
+      return {id,lon,lat}
+    })
+    records.push({id:n.id,version:n.version,crossing:n.tags.crossing,markings:n.tags['crossing:markings']??null,
+      path:{id:path.id,version:path.version,highway:path.tags.highway,construction:path.tags.construction??null,neighbours}})
+  }
+  return records
+}
+
+export function crossingGeometry(records,map) {
+  return records.map(r=>{
+    const [a,b]=r.path.neighbours
+    const dx=(b.lon-a.lon)*Math.cos(map.origin.lat*Math.PI/180), dz=a.lat-b.lat
+    const length=Math.hypot(dx,dz)
+    const roads=map.roads.filter(w=>w.nodes.includes(r.id)).map(w=>w.id)
+    if (!length || !roads.length) throw Error('Invalid crossing geometry at '+r.id)
+    return {id:r.id,point:map.nodes[r.id],axis:[dx/length,dz/length].map(v=>Number(v.toFixed(5))),roads,
+      marked:r.crossing==='marked' || ['yes','zebra'].includes(r.markings),construction:r.path.highway==='construction'}
+  })
 }
 
 function joinRings(ways) {
@@ -169,12 +204,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const source = raw ? extractSource(raw) : JSON.parse(gunzipSync(readFileSync(sourceFile)).toString())
   const architecture = raw ? buildingSource(raw) : JSON.parse(readFileSync(architectureFile,'utf8'))
   const result = importMap(source)
+  const crossings=raw ? extractCrossings(raw,result) : JSON.parse(readFileSync(crossingsFile,'utf8'))
   if (input) {
+    writeFileSync(crossingsFile,JSON.stringify(crossings)+'\n')
     writeFileSync(turnsFile,JSON.stringify(extractTurns(raw,result.roads))+'\n')
     writeFileSync(sourceFile,gzipSync(JSON.stringify(source),{level:9}))
     writeFileSync(architectureFile,JSON.stringify(architecture)+'\n')
   }
   writeFileSync(mapFile,JSON.stringify(result)+'\n')
+  writeFileSync(new URL('kallio-crossings-v1.json',directory),JSON.stringify(crossingGeometry(crossings,result))+'\n')
   const church=churchApproach(result,architecture)
   writeFileSync(new URL('kallio-church-approach-v1.json',directory),JSON.stringify(church)+'\n')
   writeFileSync(new URL('kallio-drive-network-v1.json',directory),JSON.stringify(drivingNetwork(result,architecture,church))+'\n')

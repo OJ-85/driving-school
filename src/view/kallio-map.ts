@@ -1,5 +1,12 @@
 import type { LessonLanguage } from '../content/lesson-translations'
 import type { KallioEndpoints } from '../content/kallio-route-drive'
+import { kallioCrossings } from '../content/kallio-crossings'
+
+const crossingKey = {
+  fi:{label:'Suojatiet valitulla kadulla',legend:['◆ Merkitty suojatie','◇ Merkintätieto puuttuu','× Liittyvä kulkuväylä rakenteilla']},
+  sv:{label:'Övergångsställen på vald gata',legend:['◆ Markerat övergångsställe','◇ Uppgift om markering saknas','× Anslutande passage under byggnad']},
+  en:{label:'Crossings on the selected street',legend:['◆ Marked crossing','◇ Markings unspecified','× Connecting path under construction']},
+}
 
 const copy = {
   fi:{title:'Helsinki · Kallion katukartta',street:'Korosta katu',close:'Sulje',loading:'Ladataan karttaa…',error:'Kartta ei latautunut. Avaa kartta uudelleen.',one:'Nuolet näyttävät yksisuuntaisten osuuksien ajosuunnan.',two:'Kaksisuuntainen katu.'},
@@ -43,6 +50,8 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:(sele
       path(rings.map(r => 'M'+r.map(point).join('L')+'Z').join(' '),'#c3cabc','#8f9b90',0.5)
     }
     const roads = map.roads.filter(r => r.name === selected)
+    const roadIds=new Set(roads.map(r=>r.id))
+    const selectedCrossings=kallioCrossings.filter(c=>c.roads.some(id=>roadIds.has(id)))
     for (const road of [...map.roads.filter(r => r.name !== selected),...roads]) {
       const active = !planner?.active && road.name === selected
       path('M'+road.nodes.map(point).join('L'),'none',active ? '#154e48' : '#738478',active ? 6.5 : 3.5)
@@ -61,11 +70,25 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:(sele
         untilArrow -= length
       }
     }
+    for (const crossing of kallioCrossings) {
+      const [x,z]=crossing.point
+      const outline=crossing.construction ? '#773823' : '#173951'
+      const diamond=path(`M${x},${z-2.4}l2.4,2.4 -2.4,2.4 -2.4,-2.4Z`,crossing.marked && !crossing.construction ? outline : 'white',outline,0.7)
+      diamond.setAttribute('data-crossing',String(crossing.id))
+      if (crossing.construction)
+        path(`M${x-1.6},${z-1.6}l3.2,3.2m0,-3.2l-3.2,3.2`,'none',outline,0.9)
+    }
     drawing.replaceChildren(...parts)
     const t = copy[language()], name = select.selectedOptions[0].text
     drawing.setAttribute('aria-label',t.title+' · '+name)
     const limits = [...new Set(roads.map(r => r.limit).filter(Boolean))]
-    info.textContent = [name, ...limits.map(limit => limit+' km/h'), roads.some(r=>r.direction) ? t.one : t.two].join(' · ')
+    const key=crossingKey[language()]
+    const counts=[selectedCrossings.filter(c=>c.marked && !c.construction).length,
+      selectedCrossings.filter(c=>!c.marked && !c.construction).length, selectedCrossings.filter(c=>c.construction).length]
+    const breakdown=key.legend.map((label,i)=>label+' '+counts[i]).join(' · ')
+    dialog.querySelector<HTMLElement>('#kallio-crossing-key')!.hidden=!planner?.active
+    info.textContent = [name, ...limits.map(limit => limit+' km/h'), roads.some(r=>r.direction) ? t.one : t.two,
+      key.label+' · '+selectedCrossings.length,breakdown].join(' · ')
     planner?.draw(drawing)
   }
   function render() {
@@ -75,6 +98,7 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:(sele
     dialog.querySelector('label[for=kallio-street]')!.textContent = t.street
     dialog.querySelector('form button')!.textContent = t.close
     drive.textContent = {fi:'Avaa Itäisen Papinkadun ajoharjoitus',sv:'Öppna körövningen på Östra Prästgatan',en:'Open the Itäinen Papinkatu driving exercise'}[lang]
+    dialog.querySelector('#kallio-crossing-key')!.textContent=crossingKey[lang].legend.join(' · ')
     if (!data) { info.textContent = failed ? t.error : t.loading; return }
     const previous = select.value
     const streets = new Map(data.roads.filter(r=>r.name).map(r=>[r.name,lang==='sv' ? r.sv || r.name : r.name]))
