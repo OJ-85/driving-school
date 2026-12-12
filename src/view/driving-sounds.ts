@@ -17,8 +17,15 @@ export function sirenLevels(state?: Session) {
   if (!actor) return
   const dx = actor.x-state.x, dz = actor.z-state.z, distance = Math.hypot(dx,dz)
   if (distance >= 100) return
-  return {hz:emergencySignalPhase(state.tick) ? 720 : 540, gain:0.14*(1-distance/100)**2,
+  return {hz:emergencySignalPhase(state.tick) ? 720 : 540, distance, gain:0.14*(1-distance/100)**2,
     pan:Math.max(-1,Math.min(1,(dx*Math.cos(state.heading)+dz*Math.sin(state.heading))/Math.max(3,distance)))}
+}
+
+/** Pitch factor for a source closing in (higher) or moving away (lower), from two distance samples. */
+export function dopplerFactor(before: {distance: number, tick: number} | undefined, distance: number, tick: number, hz = 60) {
+  if (!before || tick <= before.tick || tick - before.tick > hz) return 1
+  const closing = (before.distance - distance) * hz / (tick - before.tick)
+  return Math.max(0.85, Math.min(1.15, 343 / (343 - Math.max(-60, Math.min(60, closing)))))
 }
 
 function passingTraffic(state: Session) {

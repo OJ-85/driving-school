@@ -1,7 +1,7 @@
 import type { DrivingSpeech } from './driving-speech'
 import type { MediaPreferences } from '../controls/media-preferences'
 import { indicatorBeat } from '../sim/vehicle'
-import { roadNoise, sirenLevels, startDrivingSounds } from './driving-sounds'
+import { dopplerFactor, roadNoise, sirenLevels, startDrivingSounds } from './driving-sounds'
 import { eventSounds, type EventSound } from './event-sounds'
 import type { Session } from '../sim/replay'
 
@@ -33,7 +33,14 @@ export function createDriveAudio(settings: () => MediaPreferences) {
         context = new AudioContext()
         master = context.createGain()
         master.gain.value = settings().volume / 100
-        master.connect(context.destination)
+        // A limiter keeps overlapping horn, siren, road noise and voice from clipping.
+        const limiter = context.createDynamicsCompressor()
+        limiter.threshold.value = -6
+        limiter.knee.value = 4
+        limiter.ratio.value = 20
+        limiter.attack.value = 0.003
+        limiter.release.value = 0.12
+        master.connect(limiter).connect(context.destination)
       }
       if (context.state !== 'running') void context.resume().catch(() => {})
     } catch { /* The same route instructions remain visible without audio output. */ }
@@ -46,28 +53,41 @@ export function createDriveAudio(settings: () => MediaPreferences) {
   function horn(pressed: boolean) {
     if (pressed && settings().driving && settings().volume && context?.state === 'running' && master) {
       if (stopHorn) return
-      const tone = context.createOscillator(), envelope = context.createGain()
-      tone.type = 'sawtooth'
-      tone.frequency.value = 415
+      // A car horn is two close notes; a low-pass filter takes the buzz off the raw sawtooth.
+      const tones = [415, 494].map(hz => {
+        const tone = context!.createOscillator()
+        tone.type = 'sawtooth'
+        tone.frequency.value = hz
+        return tone
+      })
+      const filter = context.createBiquadFilter(), envelope = context.createGain()
+      filter.type = 'lowpass'
+      filter.frequency.value = 1800
+      filter.Q.value = 0.9
       const at = context.currentTime
       envelope.gain.setValueAtTime(0, at)
-      envelope.gain.setTargetAtTime(0.085, at, 0.006)
-      tone.connect(envelope).connect(master)
-      tone.onended = () => { tone.disconnect(); envelope.disconnect() }
-      tone.start(at)
+      envelope.gain.setTargetAtTime(0.07, at, 0.006)
+      filter.connect(envelope).connect(master)
+      for (const tone of tones) tone.connect(filter)
+      tones[0].onended = () => { for (const tone of tones) tone.disconnect(); filter.disconnect(); envelope.disconnect() }
+      for (const tone of tones) tone.start(at)
       const audio = context
       stopHorn = () => {
         const released = audio.currentTime
         envelope.gain.setTargetAtTime(0, released, 0.006)
-        tone.stop(released + 0.03)
+        for (const tone of tones) tone.stop(released + 0.03)
       }
     } else if (stopHorn) {
       stopHorn()
       stopHorn = undefined
     }
   }
+  let sirenSample: {distance: number, tick: number} | undefined
   function siren(state?: Session) {
     const sound = settings().driving && settings().volume && sirenLevels(state)
+    // The pitch rises while the ambulance closes in and drops once it has passed.
+    const pitch = sound && state ? dopplerFactor(sirenSample, sound.distance, state.tick) : 1
+    sirenSample = sound && state ? {distance: sound.distance, tick: state.tick} : undefined
     if (!sound || !master || context?.state !== 'running') {
       if (sirenNodes && context) {
         const {tone,level,stereo} = sirenNodes
@@ -82,13 +102,13 @@ export function createDriveAudio(settings: () => MediaPreferences) {
       const tone = context.createOscillator(), level = context.createGain(), stereo = context.createStereoPanner()
       tone.type = 'triangle'
       level.gain.value = 0
-      tone.frequency.value = sound.hz
+      tone.frequency.value = sound.hz * pitch
       tone.connect(level).connect(stereo).connect(master)
       tone.start()
       sirenNodes = {tone,level,stereo}
     }
     const now = context.currentTime
-    sirenNodes.tone.frequency.setTargetAtTime(sound.hz,now,0.028)
+    sirenNodes.tone.frequency.setTargetAtTime(sound.hz * pitch,now,0.028)
     sirenNodes.level.gain.setTargetAtTime(sound.gain,now,0.04)
     sirenNodes.stereo.pan.setTargetAtTime(sound.pan,now,0.04)
   }

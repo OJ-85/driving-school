@@ -7,7 +7,8 @@ async root => {
       AudioNode.prototype.connect = function(...args) {
         const to = args[0]
         if (to instanceof GainNode && this instanceof BiquadFilterNode && this.type === 'bandpass' && !probe.tires) probe.tires = to
-        if (this instanceof GainNode && to === this.context.destination) {
+        // The master gain reaches the speakers through a limiter.
+        if ((this instanceof GainNode || this instanceof DynamicsCompressorNode) && to === this.context.destination) {
           const analyser = this.context.createAnalyser()
           original.call(this, analyser)
           const data = new Float32Array(analyser.fftSize)
