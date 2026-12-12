@@ -241,7 +241,7 @@ const path = createLessonPath(exerciseChoices, (id, planLesson, inspectionSeed) 
 })
 const renderSignLanguage = createSignLibrary(path.preferredLanguage)
 const renderOfflineSettings = createOfflineSettings(path.preferredLanguage)
-const renderDataControls = setupDataControls(path.preferredLanguage, () => theory.exportExam())
+const renderDataControls = setupDataControls(path.preferredLanguage, () => theory.exportExam(), attempt => theory.restoreExam(attempt))
 const practiceStatistics = import.meta.env.VITE_PRACTICE_STATS === '1' ? setupPracticeStatistics(path.preferredLanguage) : undefined
 const renderLessonSync = import.meta.env.VITE_LESSON_SYNC === '1' && window.isSecureContext
   ? setupLessonSync(path.preferredLanguage, (lessons, completedClips) => {
