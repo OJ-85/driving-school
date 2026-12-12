@@ -36,6 +36,7 @@ import { detour, signposted } from '../sim/signposted'
 import { cyclePractice, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { freeText } from '../content/free-driving'
 import { kallioText } from '../content/kallio-approach'
+import { kallioYieldText } from '../content/kallio-crossings'
 import { plannedText, routeLabel } from '../content/kallio-route-drive'
 import { kallioDrivingHint } from './driving-speech'
 import { freeCue } from '../sim/free-driving'
@@ -159,10 +160,11 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   }
   if (final.world === 'kallio') {
     const t = (final.route ? plannedText : kallioText)[language]
-    el('feedback-title').textContent = final.outcome==='finished' ? t.finish : final.outcome==='collision' ? t.kerb : t.miss
+    el('feedback-title').textContent = kallioDrivingHint(final,language)
     el('feedback-body').textContent = (final.route ? routeLabel(final.route,language) : t.street)+' · '+Math.round(Math.abs(final.speed)*3.6)+' km/h'
-    el('feedback-tip').textContent = t.review
-    source.hidden = true
+    el('feedback-tip').textContent = final.walker ? kallioYieldText[language].cue : t.review
+    source.hidden = !final.walker
+    if (final.walker) trafficActSource('Tieliikennelaki 729/2018, 27 §',language)
     return
   }
   if (final.world === 'free-drive') {

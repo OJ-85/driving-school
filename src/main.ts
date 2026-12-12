@@ -28,6 +28,7 @@ import type { AuthoredScenario } from './content/authored-scenario'
 import { createScenarioEditor } from './view/scenario-editor'
 import { createKallioMap } from './view/kallio-map'
 import { kallioBlock, kallioId, kallioLesson, kallioText } from './content/kallio-approach'
+import { kallioYieldId, kallioYieldLesson } from './content/kallio-crossings'
 import { defaultKallioRoute, plannedKallioId, plannedLesson, plannedRoute, plannedText, routeLabel, routePosition, streetName } from './content/kallio-route-drive'
 import { seasonalPatches } from './content/seasonal-crossing'
 import { crossingEnvironment } from './sim/crossing'
@@ -252,7 +253,10 @@ const renderKallioMap = createKallioMap(path.preferredLanguage,selection=>{
   path.openStandalone(selection ? plannedKallioId : kallioId)
   el('title').focus()
 },
-  ()=>media.value.navigation ? media.value.volume/100 : 0)
+  ()=>media.value.navigation ? media.value.volume/100 : 0,()=>{
+    path.openStandalone(kallioYieldId)
+    el('title').focus()
+  })
 const renderDataControls = setupDataControls(path.preferredLanguage, () => theory.exportExam(), attempt => theory.restoreExam(attempt))
 const practiceStatistics = import.meta.env.VITE_PRACTICE_STATS === '1' ? setupPracticeStatistics(path.preferredLanguage) : undefined
 const renderLessonSync = import.meta.env.VITE_LESSON_SYNC === '1' && window.isSecureContext
@@ -559,7 +563,7 @@ function show(next: Mode, preloadPhysics = true) {
   const screened = visible.world === 'crossing' && visible.crossing === 'screened'
   const sceneLanguage = school || screened || visible.world === 'night-road' || translatedScene ? instrumentLanguage() : 'fi'
   const crossingPractice=visible.world==='free-drive' ? cyclePractice(visible.scenarioId) : undefined
-  const lesson = kallio ? (kallio.route ? plannedLesson(sceneLanguage) : kallioLesson(sceneLanguage)) : visible.world === 'free-drive' ? crossingPractice?.lesson ?? freeLesson : visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
+  const lesson = kallio ? (kallio.route ? plannedLesson(sceneLanguage) : kallio.walker ? kallioYieldLesson(sceneLanguage) : kallioLesson(sceneLanguage)) : visible.world === 'free-drive' ? crossingPractice?.lesson ?? freeLesson : visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
     : visible.world === 'course' ? practiceLesson(visible.variant) : visible.world === 'exam-road' ? examRoadLesson(visible.variant) : visible.world === 'school' ? schoolLesson(visible.variant) : steeredLessons.get(visible.scenarioId)!
   el('open-history').hidden = next !== 'ready' && next !== 'result'
   el('open-settings').hidden = next === 'replay'
@@ -645,6 +649,7 @@ function show(next: Mode, preloadPhysics = true) {
   }[next]
   for (const [i, id] of ['stage', 'title', 'description', 'primary'].entries()) el(id).textContent = content[i]
   if (kallio && next==='result' && (kallio.outcome==='off-route' || kallio.outcome==='timeout')) el('title').textContent=(kallio.route ? plannedText : kallioText)[sceneLanguage].miss
+  if (kallio?.walker && next==='result') el('title').textContent=kallioDrivingHint(kallio,sceneLanguage)
   path.render(next, state)
   const editing = !!editorPreview && (next === 'ready' || next === 'result' || next === 'paused')
   el('edit-preview').hidden = !editing

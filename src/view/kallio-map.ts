@@ -1,6 +1,6 @@
 import type { LessonLanguage } from '../content/lesson-translations'
 import type { KallioEndpoints } from '../content/kallio-route-drive'
-import { kallioCrossings } from '../content/kallio-crossings'
+import { kallioCrossings, kallioYieldText } from '../content/kallio-crossings'
 
 const crossingKey = {
   fi:{label:'Suojatiet valitulla kadulla',legend:['◆ Merkitty suojatie','◇ Merkintätieto puuttuu','× Liittyvä kulkuväylä rakenteilla']},
@@ -15,7 +15,7 @@ const copy = {
 }
 type MapData = typeof import('../../data/osm/kallio-v1.json')
 
-export function createKallioMap(language:() => LessonLanguage, chooseDrive:(selection?:KallioEndpoints)=>void,volume:()=>number) {
+export function createKallioMap(language:() => LessonLanguage, chooseDrive:(selection?:KallioEndpoints)=>void,volume:()=>number,chooseCrossing:()=>void) {
   const dialog = document.querySelector<HTMLDialogElement>('#kallio-map')!
   const open = document.getElementById('open-kallio-map')!
   const select = dialog.querySelector<HTMLSelectElement>('#kallio-street')!
@@ -23,6 +23,8 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:(sele
   const info = dialog.querySelector<HTMLElement>('[role=status]')!
   const drive = document.getElementById('open-kallio-drive')!
   drive.addEventListener('click',()=>{ dialog.close(); chooseDrive() })
+  const crossingDrive=document.getElementById('open-kallio-yield')!
+  crossingDrive.addEventListener('click',()=>{ dialog.close(); chooseCrossing() })
   let data: MapData | undefined
   let planner:ReturnType<typeof import('./kallio-planner').createPlanner>|undefined
   let failed = false
@@ -93,6 +95,7 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:(sele
   }
   function render() {
     const lang = language(), t = copy[lang]
+    crossingDrive.textContent=kallioYieldText[lang].title
     open.lang = dialog.lang = lang
     open.textContent = dialog.querySelector('h2')!.textContent = t.title
     dialog.querySelector('label[for=kallio-street]')!.textContent = t.street

@@ -2,7 +2,7 @@
 
 Valitse **Skenaariot → Teoria ja työkalut → Helsinki · Kallion katukartta**, kun haluat tutustua kirkon ympäristön kahdeksaan katuun. Valitse katu nähdäksesi sen sijainnin, nopeusrajoituksen ja yksisuuntaisten osuuksien ajosuunnan. [Kartan lähde ja versio](data/osm/README.md)
 
-Kartassa näkyvät myös suojatiet. Täysi vinoneliö tarkoittaa merkittyä suojatietä, avoimesta puuttuu tieto tiemerkinnästä ja rasti kertoo liittyvän kulkuväylän rakennustyöstä. Itäisen Papinkadun kirkkoajossa näet suojatien raidat ennen pysähdysruutua.
+Kartassa näkyvät myös suojatiet. Täysi vinoneliö tarkoittaa merkittyä suojatietä, avoimesta puuttuu tieto tiemerkinnästä ja rasti kertoo liittyvän kulkuväylän rakennustyöstä. Valitse **Väistä jalankulkijaa Kalliossa** harjoitellaksesi Itäisellä Papinkadulla. Anna oikealta tulevalle jalankulkijalle tilaa, jatka ylityksen jälkeen ja pysäytä auto vihreään ruutuun. Voit palata ajohistoriasta väistämistilanteen uusintaan.
 
 Valitse kartasta **Suunnittele reitti** ja valitse lähtöpaikka A ja määränpää B. Kartta näyttää lyhimmän ajoreitin otteen sisällä, matkan metreinä ja kääntymisohjeet. Jos laitteessa on valitun kielen paikallinen puheääni ja puhutut reittiohjeet ovat käytössä, voit kuunnella ohjeet.
 

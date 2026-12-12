@@ -8,11 +8,13 @@ import { isTechnicalInspection } from '../content/technical-checks'
 import { cyclePractice } from '../content/cycle-crossing-practice'
 import { freeDriveId, freeLesson } from '../content/free-driving'
 import { kallioId, kallioLesson } from '../content/kallio-approach'
+import { kallioYieldId, kallioYieldLesson } from '../content/kallio-crossings'
 import { plannedKallioId, plannedLesson } from '../content/kallio-route-drive'
 
 export function savedTranslatedTask(report: DriveReport, lessonNumber = report.lesson) {
   if (report.scenarioId === freeDriveId) return freeLesson
   if (report.scenarioId === kallioId) return kallioLesson()
+  if (report.scenarioId === kallioYieldId) return kallioYieldLesson()
   if (report.scenarioId === plannedKallioId) return plannedLesson()
   const practice=cyclePractice(report.scenarioId)
   if (practice) return practice.lesson

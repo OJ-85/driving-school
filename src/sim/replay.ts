@@ -41,8 +41,9 @@ import { startAuthoredNight, startNight, stepNight, nightRoad, type NightState }
 
 import { freeDestinations, freeDriveId, type FreeDestination } from '../content/free-driving'
 import { kallioId } from '../content/kallio-approach'
+import { kallioYieldId } from '../content/kallio-crossings'
 import { defaultKallioRoute, plannedKallioId, type KallioEndpoints } from '../content/kallio-route-drive'
-import { startKallio, stepKallio, type KallioState } from './kallio'
+import { startKallio, startKallioYield, stepKallio, type KallioState } from './kallio'
 import { cyclePractice } from '../content/cycle-crossing-practice'
 import { startCycleCrossingPractice, startFreeDrive, stepFreeDrive, type FreeDriveState } from './free-driving'
 
@@ -64,6 +65,7 @@ export function hasAdjustableTraffic(id: string) {
 
 export function startSession(id: string, seed = defaultSeed(id)): Session {
   if (id === kallioId) return startKallio()
+  if (id === kallioYieldId) return startKallioYield(seed)
   if (id === plannedKallioId) return startKallio(defaultKallioRoute)
   if (cyclePractice(id)) return startCycleCrossingPractice(seed,id)
   if (id === freeDriveId) return startFreeDrive(1,seed)
@@ -176,7 +178,7 @@ export interface Recording {
 }
 
 const vehicleScenarios = new Set([...Array.from(roadScenarios.courseById).filter(([, entry]) => entry.task !== 'inspection').map(([id]) => id),
-  ...roadScenarios.steeredById.keys(),kallioId])
+  ...roadScenarios.steeredById.keys(),kallioId,kallioYieldId])
 const scriptedJunctions = new Set(Object.values(junctions)
   .filter(j => 'tram' in j || 'turningCar' in j || j.traffic.some(actor => actor.kind === 'ambulance')).map(j => j.id))
 
@@ -255,9 +257,10 @@ export function supportedReplayVersion(value: unknown): value is Recording['vers
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown, kallioRoute?:unknown}) {
   if (!supportedReplayVersion(record.version)) throw new Error('Tuntematon uusintaversio tai skenaario.')
   const version=record.version
-  if (record.scenarioId===kallioId || record.scenarioId===plannedKallioId || record.kallioRoute!==undefined) {
+  if (record.scenarioId===kallioId || record.scenarioId===kallioYieldId || record.scenarioId===plannedKallioId || record.kallioRoute!==undefined) {
     if (version!==2 || record.trafficDensity!==undefined || record.freeDestination!==undefined || record.authored!==undefined || record.assists!==undefined || record.entryKmh!==undefined) throw Error('Virheellinen Kallion ajotallenne.')
     if (record.scenarioId===kallioId && record.kallioRoute===undefined) return startKallio()
+    if (record.scenarioId===kallioYieldId && record.kallioRoute===undefined) return startKallioYield(record.seed)
     const route=record.kallioRoute
     if (record.scenarioId!==plannedKallioId || !route || typeof route!=='object' || !('from' in route) || typeof route.from!=='string' || !('to' in route) || typeof route.to!=='string') throw Error('Virheellinen Kallion reittivalinta.')
     return startKallio({from:route.from,to:route.to})
