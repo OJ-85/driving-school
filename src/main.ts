@@ -1,5 +1,5 @@
 import './style.css'
-import { createSignLibrary } from './view/sign-library'
+import { lazySignLibrary } from './view/lazy-sign-library'
 import { lazyTheoryPractice } from './view/lazy-theory'
 import { signImages } from './view/traffic-sign'
 import { motorwayLimit } from './sim/motorway'
@@ -240,7 +240,7 @@ const path = createLessonPath(exerciseChoices, (id, planLesson, inspectionSeed) 
   resetDrive()
   show('ready')
 })
-const renderSignLanguage = createSignLibrary(path.preferredLanguage)
+const renderSignLanguage = lazySignLibrary(path.preferredLanguage)
 const renderOfflineSettings = createOfflineSettings(path.preferredLanguage)
 const renderDataControls = setupDataControls(path.preferredLanguage, () => theory.exportExam(), attempt => theory.restoreExam(attempt))
 const practiceStatistics = import.meta.env.VITE_PRACTICE_STATS === '1' ? setupPracticeStatistics(path.preferredLanguage) : undefined
