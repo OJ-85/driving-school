@@ -1598,7 +1598,9 @@ function drawFrame(time: number) {
       if (pad.connected && !keyboardSteering && !keys.has('gas') && !keys.has('brake')) consumed = { ...consumed, analog: true }
       if (pendingRatio !== undefined) consumed = { ...consumed, manualGear:pendingRatio }
       pendingRatio = undefined
-      const clutch = pendingClutch ?? (keys.has('clutchLift') ? 'lift' : undefined)
+      // A calibrated clutch pedal drives the clutch directly unless a clutch key is in use.
+      const pedalClutch = 'manual' in state && state.manual && !keys.has('clutchLift') ? pad.clutch : undefined
+      const clutch = pendingClutch ?? (keys.has('clutchLift') ? 'lift' : pedalClutch)
       if (clutch !== undefined) consumed = { ...consumed, clutch }
       if (pendingRestart) consumed = { ...consumed, restart: true }
       pendingRestart = false

@@ -14,6 +14,8 @@ export interface WheelProfile {
   right: number
   gas: Travel
   brake: Travel
+  /** Optional: a wheel set without a clutch pedal uses the keyboard clutch. */
+  clutch?: Travel
 }
 
 export function sameControl(a: Travel, b: Travel) {
@@ -71,7 +73,8 @@ export function validProfile(p: WheelProfile) {
   return p?.version === 1 && valid(p.left) && p.left.kind === 'axis' &&
     valid({...p.left, end: p.right}) && opposite(p.left.end, p.left.rest, p.right) &&
     valid(p.gas) && valid(p.brake) && !sameControl(p.left, p.gas) && !sameControl(p.left, p.brake) &&
-    (!sameControl(p.gas, p.brake) || (p.gas.rest === p.brake.rest && opposite(p.gas.end, p.gas.rest, p.brake.end)))
+    (!sameControl(p.gas, p.brake) || (p.gas.rest === p.brake.rest && opposite(p.gas.end, p.gas.rest, p.brake.end))) &&
+    (p.clutch === undefined || (valid(p.clutch) && [p.left, p.gas, p.brake].every(t => !sameControl(t, p.clutch!))))
 }
 
 function fraction(raw: number, rest: number, end: number) {
@@ -86,11 +89,15 @@ export function wheelInput(profile: WheelProfile, devices: Devices) {
   if (!wheel || !accelerator || !pedal) return
   const turn = value(wheel, profile.left), gas = value(accelerator, profile.gas), brake = value(pedal, profile.brake)
   if (![turn, gas, brake].every(Number.isFinite)) return
+  const clutchDevice = profile.clutch && deviceFor(devices, profile.clutch.device)
+  const clutchRaw = clutchDevice && profile.clutch ? value(clutchDevice, profile.clutch) : NaN
   return {
     id: 'wheel:' + [wheel.index, accelerator.index, pedal.index].join('/'),
     name: wheel.id,
     steer: fraction(turn, profile.left.rest, profile.right) - fraction(turn, profile.left.rest, profile.left.end),
     gas: fraction(gas, profile.gas.rest, profile.gas.end),
     brake: fraction(brake, profile.brake.rest, profile.brake.end),
+    // 1 is fully pressed, which disconnects the engine, as in the simulation.
+    clutch: profile.clutch && Number.isFinite(clutchRaw) ? fraction(clutchRaw, profile.clutch.rest, profile.clutch.end) : undefined,
   }
 }

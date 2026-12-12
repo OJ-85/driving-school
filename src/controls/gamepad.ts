@@ -32,7 +32,7 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
     const profile = calibration?.profile
     const supported = (pad: DrivingGamepad | null): pad is DrivingGamepad =>
       !!pad?.connected && pad.mapping === 'standard' &&
-      (!profile || (pad.id !== profile.left.device && pad.id !== profile.gas.device && pad.id !== profile.brake.device))
+      (!profile || ![profile.left, profile.gas, profile.brake, profile.clutch].some(t => t?.device === pad.id))
     const pad = wheel ? undefined : devices.find(p => supported(p) && p.index === device) ?? devices.find(supported)
     const next = wheel?.id ?? pad?.index
     const changed = device !== next
@@ -59,6 +59,6 @@ export function createGamepad(read: () => Devices, status: (message: string) => 
       return value > 0.02 ? Math.min(value, 1) : 0
     }
     return { actions, disconnected, gas: wheel?.gas ?? trigger(7), brake: wheel?.brake ?? trigger(6),
-      steer: wheel?.steer ?? stick(pad?.axes[0]), wheel: !!wheel, connected: !!(wheel || pad), look, check } as const
+      steer: wheel?.steer ?? stick(pad?.axes[0]), clutch: wheel?.clutch, wheel: !!wheel, connected: !!(wheel || pad), look, check } as const
   }
 }

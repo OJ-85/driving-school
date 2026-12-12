@@ -3,7 +3,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import { preferenceKeys } from '../controls/storage-keys'
 import { captureTravel, neutralControls, sameControl, validProfile, wheelInput, type Devices, type Travel, type WheelProfile } from '../controls/wheel'
 
-type Step = 'left' | 'right' | 'gas' | 'brake' | 'preview'
+type Step = 'left' | 'right' | 'gas' | 'brake' | 'clutch' | 'preview'
 type Notice = 'active' | 'removed' | 'noWheel' | 'reconnect' | 'tooLittle' | 'opposite' | 'distinct' | 'cancelled'
 
 export function createWheelSettings() {
@@ -18,7 +18,7 @@ export function createWheelSettings() {
     if (validProfile(data)) saved = data
   } catch { /* Use session settings when storage is unavailable. */ }
   let devices: Devices = []
-  let step: Step | undefined, neutral: Travel[] = [], left: Travel | undefined, right = 0, gas: Travel | undefined
+  let step: Step | undefined, neutral: Travel[] = [], left: Travel | undefined, right = 0, gas: Travel | undefined, brake: Travel | undefined
   let draft: WheelProfile | undefined
 
   let copy = controllerText.fi
@@ -60,7 +60,7 @@ export function createWheelSettings() {
         display('noWheel')
         return
       }
-      left = gas = undefined
+      left = gas = brake = undefined
       step = 'left'
     } else if (step === 'preview') {
       if (draft && wheelInput(draft, devices)) store(draft)
@@ -72,15 +72,20 @@ export function createWheelSettings() {
         if (step === 'right') return !!left && sameControl(t, left)
         return !!left && !sameControl(t, left)
       })
-      if (!travel) { display('tooLittle'); return }
+      // The clutch step is optional: no pedal movement means the wheel set has none.
+      if (!travel && step !== 'clutch') { display('tooLittle'); return }
       if (step === 'left') { left = travel; step = 'right' }
-      else if (step === 'right' && left) {
+      else if (step === 'right' && left && travel) {
         if ((travel.end - left.rest) * (left.end - left.rest) >= 0) { display('opposite'); return }
         right = travel.end
         step = 'gas'
       } else if (step === 'gas') { gas = travel; step = 'brake' }
-      else if (left && gas) {
-        const profile: WheelProfile = {version: 1, left, right, gas, brake: travel}
+      else if (step === 'brake' && left && gas && travel) {
+        if (!validProfile({version: 1, left, right, gas, brake: travel})) { display('distinct'); return }
+        brake = travel
+        step = 'clutch'
+      } else if (left && gas && brake) {
+        const profile: WheelProfile = {version: 1, left, right, gas, brake, ...(travel && {clutch: travel})}
         if (!validProfile(profile)) { display('distinct'); return }
         draft = profile
         step = 'preview'
@@ -100,6 +105,7 @@ export function createWheelSettings() {
       const sample = draft ? wheelInput(draft, devices) : !step ? active : undefined
       const pct = (v: number) => Math.round(v * 100) + percentSuffix
       const text = sample ? copy.steering + ' ' + pct(sample.steer) + ' · ' + copy.throttle + ' ' + pct(sample.gas) + ' · ' + copy.pedal + ' ' + pct(sample.brake)
+        + (sample.clutch === undefined ? '' : ' · ' + copy.clutchPedal + ' ' + pct(sample.clutch))
         : (draft || (saved && !step)) ? copy.missing : ''
       if (live.textContent !== text) live.textContent = text
     }
