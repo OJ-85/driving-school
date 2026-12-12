@@ -106,7 +106,7 @@ import { eventsFor } from './learning/assessment'
 import { roadCue } from './sim/exam-route'
 import { route, streetIndex } from './sim/exam-road'
 import { examRoadLesson } from './view/exercises'
-import { keyboardSteer, stickSteer } from './controls/steering'
+import { keyboardClutch, keyboardSteer, stickSteer } from './controls/steering'
 import { examAttempt, examStagesFor, nextExamSeed, examRoute, finishExamStage, type ExamKind, examStageTitle, examVerdict, type ExamAttempt, type ExamStageResult } from './learning/exam'
 import { createSelfAssessment, displayExamStage, showExamReport } from './view/exam'
 
@@ -365,6 +365,7 @@ let pendingSighting = false
 let rejectedGearUntil = 0
 let accumulator = 0
 let keySteer = 0
+let clutchHeld = 0
 let last = 0
 let dirty = true
 const streetCanvas = document.querySelector('canvas')!
@@ -1604,7 +1605,10 @@ function drawFrame(time: number) {
       pendingRatio = undefined
       // A calibrated clutch pedal drives the clutch directly unless a clutch key is in use.
       const pedalClutch = 'manual' in state && state.manual && !keys.has('clutchLift') ? pad.clutch : undefined
-      const clutch = pendingClutch ?? (keys.has('clutchLift') ? 'lift' : pedalClutch)
+      // The lift key speeds up the longer it is held, so a careless launch can stall.
+      clutchHeld = keys.has('clutchLift') ? clutchHeld + 1 : 0
+      const liftedClutch = clutchHeld && 'manual' in state && state.manual ? keyboardClutch(state.manual.clutch, clutchHeld) : undefined
+      const clutch = pendingClutch ?? liftedClutch ?? pedalClutch
       if (clutch !== undefined) consumed = { ...consumed, clutch }
       if (pendingRestart) consumed = { ...consumed, restart: true }
       pendingRestart = false
