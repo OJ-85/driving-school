@@ -1,0 +1,91 @@
+import type { LessonLanguage } from '../content/lesson-translations'
+
+const copy = {
+  fi:{title:'Helsinki · Kallion katukartta',street:'Korosta katu',close:'Sulje',loading:'Ladataan karttaa…',error:'Kartta ei latautunut. Avaa kartta uudelleen.',one:'Nuolet näyttävät yksisuuntaisten osuuksien ajosuunnan.',two:'Kaksisuuntainen katu.'},
+  sv:{title:'Helsingfors · Gatukarta över Berghäll',street:'Markera en gata',close:'Stäng',loading:'Laddar kartan…',error:'Kartan kunde inte laddas. Öppna den igen.',one:'Pilarna visar körriktningen på enkelriktade avsnitt.',two:'Dubbelriktad gata.'},
+  en:{title:'Helsinki · Kallio street map',street:'Highlight a street',close:'Close',loading:'Loading map…',error:'The map could not be loaded. Open it again to retry.',one:'Arrows show the direction of travel on one-way sections.',two:'Two-way street.'},
+}
+type MapData = typeof import('../../data/osm/kallio-v1.json')
+
+export function createKallioMap(language:() => LessonLanguage) {
+  const dialog = document.querySelector<HTMLDialogElement>('#kallio-map')!
+  const open = document.getElementById('open-kallio-map')!
+  const select = dialog.querySelector('select')!
+  const drawing = dialog.querySelector('svg')!
+  const info = dialog.querySelector<HTMLElement>('[role=status]')!
+  let data: MapData | undefined
+  let failed = false
+
+  function draw(map:MapData) {
+    const nodes:Record<string,number[]> = map.nodes
+    const point = (id:number) => nodes[id].join(',')
+    const selected = select.value
+    const parts:SVGPathElement[] = []
+    function path(d:string,fill:string,stroke:string,width:number) {
+      const shape = document.createElementNS('http://www.w3.org/2000/svg','path')
+      shape.setAttribute('d',d)
+      shape.setAttribute('fill',fill)
+      shape.setAttribute('fill-rule','evenodd')
+      shape.setAttribute('stroke',stroke)
+      shape.setAttribute('stroke-width',String(width))
+      shape.setAttribute('stroke-linecap','round')
+      shape.setAttribute('stroke-linejoin','round')
+      parts.push(shape)
+      return shape
+    }
+    drawing.setAttribute('viewBox',[-map.width/2,-map.height/2,map.width,map.height].join(' '))
+    for (const building of map.buildings) {
+      const rings = [...building.outer,...building.inner]
+      path(rings.map(r => 'M'+r.map(point).join('L')+'Z').join(' '),'#c3cabc','#8f9b90',0.5)
+    }
+    const roads = map.roads.filter(r => r.name === selected)
+    for (const road of [...map.roads.filter(r => r.name !== selected),...roads]) {
+      const active = road.name === selected
+      path('M'+road.nodes.map(point).join('L'),'none',active ? '#154e48' : '#738478',active ? 6.5 : 3.5)
+      if (!active || !road.direction) continue
+      // Space arrowheads by distance along the way, including bends and short segments.
+      let untilArrow = 4
+      for (let i=1;i<road.nodes.length;i++) {
+        const [x,z] = nodes[road.nodes[i-1]], [endX,endZ] = nodes[road.nodes[i]]
+        const dx = endX-x, dz = endZ-z, length = Math.hypot(dx,dz)
+        while (untilArrow <= length && length > 0) {
+          const arrow = path('M-2.8,-1.9 L0,0 L-2.8,1.9','none','#fff',1.2)
+          const angle = Math.atan2(dz*road.direction,dx*road.direction)*180/Math.PI
+          arrow.setAttribute('transform',`translate(${x+dx*untilArrow/length} ${z+dz*untilArrow/length}) rotate(${angle})`)
+          untilArrow += 12
+        }
+        untilArrow -= length
+      }
+    }
+    drawing.replaceChildren(...parts)
+    const t = copy[language()], name = select.selectedOptions[0].text
+    drawing.setAttribute('aria-label',t.title+' · '+name)
+    const limits = [...new Set(roads.map(r => r.limit).filter(Boolean))]
+    info.textContent = [name, ...limits.map(limit => limit+' km/h'), roads.some(r=>r.direction) ? t.one : t.two].join(' · ')
+  }
+  function render() {
+    const lang = language(), t = copy[lang]
+    open.lang = dialog.lang = lang
+    open.textContent = dialog.querySelector('h2')!.textContent = t.title
+    dialog.querySelector('label')!.textContent = t.street
+    dialog.querySelector('button')!.textContent = t.close
+    if (!data) { info.textContent = failed ? t.error : t.loading; return }
+    const previous = select.value
+    const streets = new Map(data.roads.filter(r=>r.name).map(r=>[r.name,lang==='sv' ? r.sv || r.name : r.name]))
+    select.replaceChildren(...[...streets].sort((a,b)=>a[1].localeCompare(b[1],lang)).map(([id,name])=>new Option(name,id)))
+    select.value = previous || 'Itäinen Papinkatu'
+    select.disabled = false
+    if (dialog.open) draw(data)
+  }
+  open.addEventListener('click',async () => {
+    failed = false
+    dialog.showModal()
+    render()
+    if (data) return
+    try { data = (await import('../../data/osm/kallio-v1.json')).default }
+    catch { failed = true }
+    render()
+  })
+  select.addEventListener('change',() => { if (data) draw(data) })
+  return render
+}

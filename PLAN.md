@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Helsingin karttatuonnin ensimmäinen viipale (4.2) tuo Kallion kirkon ympäristön OSM-otteen metreiksi ja näyttää sen skenaariovalikon katukartassa. Sama versioitu aineisto sisältää kadut, ajosuunnat ja rakennusten pohjat. Seuraava viipale yhdistää aineiston 3D-ympäristöön ja ajon törmäysmalliin. [Aineisto, rajaus ja toisto-ohje](data/osm/README.md)
+
 Ajonaikainen näppäimistökäyttö (16.10). Ajon alkaessa kohdistus siirtyy tienäkymään. Oppija voi siirtyä kojelaudan painikkeeseen ja käyttää sitä Enterillä tai välilyönnillä, kun näppäimeen ei ole sidottu ajotoimintoa. Selaintesti kytkee seisontajarrun ajossa, vapauttaa sen tauon jälkeen ja tarkistaa kummankin hetken tallennetusta uusinnasta.
 
 Staattisen julkaisun työnkulku (16.7) tuottaa GitHub Pages -paketin. Ennen julkaisua selain avaa tuotantokäännöksen arkiston alihakemistosta, tallentaa offline-pelin ja avaa opettajan raportin ilman verkkoyhteyttä. Ylläpitäjä käynnistää julkaisun päähaarasta tai GitHub Releasesta. Viiden oppijan pelitesti (16.8) on erillinen MVP:n hyväksymisehto.

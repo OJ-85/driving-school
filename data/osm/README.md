@@ -12,6 +12,12 @@ Tämä hakemisto sisältää Helsingin alueiden tieverkon ja rakennusten lähdea
 
 Kun lähdeaineisto päivitetään uudempaan otteeseen, kirjaa otteen päivämäärä ja tiiviste tänne ja nosta kartta-aineiston versiota, jotta vanhat uusinnat toistuvat samoin (backlog B-67, B-81).
 
-| Alue | Ote | Tiiviste |
+| Alue | Ote | Pakatun lähteen SHA-256 |
 | --- | --- | --- |
-| (ei vielä tuotu) | | |
+| Kallion kirkon ympäristö, Helsinki | 12.12.2026 · `kallio-v1.osm.json.gz` | `f78225e54ebd1830c7374e11ccb27c2d4e10d93d4bd495c7450826b51c738f12` |
+
+Ensimmäinen ote kattaa noin 249 × 200 metriä. Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Kallion katukartta** näyttää kahdeksan kadun geometrian, yksisuuntaisten osuuksien suunnat ja rakennusten pohjat. Pohjoinen on ylhäällä. Katujen piirtoleveydet ovat kaavakuvan viivoja. Karttaa voi tarkastella ennen ensimmäisen Helsingin ajoharjoituksen toteutusta.
+
+[OSM API:n aluerajaus](https://api.openstreetmap.org/api/0.6/map.json?bbox=24.9477,60.1834,24.9522,60.1852) palautti vastauksen, jonka SHA-256 oli `d8c8543f6aa5b6a1fec65bb79b1ab764ef64829f0a32ceddd10743ac89a258b1`. Pakattu lähde säilyttää käytetyt OSM-tunnisteet, versiot, solmut, rakennusrelaation jäsenet ja kartan tarvitsemat tagit. Rajan ylittävät viivat ja renkaat säilyvät kokonaisina. Näkymä rajaa ne karttaikkunaan.
+
+Suorita arkiston juuressa `node scripts/import-helsinki.mjs`. Komento muodostaa pakatusta lähteestä tiedoston `data/osm/kallio-v1.json` ilman verkkoyhteyttä. X kasvaa itään ja Z etelään metreinä otteen keskipisteestä. Tiet säilyttävät yhteisten solmujen tunnisteet. Rakennusten ulko- ja sisärenkaat tallennetaan erikseen. Johdetun tiedoston SHA-256 on `681c4f390ea3e43db401f51ab9ca7cfa1529d0877ae3a90bcdb738ed3509eba8`.
