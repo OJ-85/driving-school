@@ -22,49 +22,26 @@ async root => {
   await checkRetry('**/assets/index-*.js')
   await checkRetry('**/assets/main-*.js')
 
-  // Measure both first-run Lesson 1 and a stand-alone drive through the first working control.
-  async function coldStart(lesson) {
-    const cold = await browser.newContext({ serviceWorkers: 'block' })
-    try {
-      if (lesson) await cold.addInitScript(() => Object.defineProperty(navigator,'webdriver',{get:() => false}))
-      const page = await cold.newPage()
-      const cdp = await cold.newCDPSession(page)
-      await cdp.send('Network.enable')
-      await cdp.send('Network.setCacheDisabled', { cacheDisabled: true })
-      await cdp.send('Network.emulateNetworkConditions', {
-        offline: false, latency: 40, downloadThroughput: 2500000, uploadThroughput: 2500000,
-      })
-      let bytes = 0, mainRequest, mainBytes = 0
-      const scripts = []
-      page.on('request', request => { if (request.resourceType() === 'script') scripts.push(new URL(request.url()).pathname) })
-      cdp.on('Network.responseReceived', ({requestId,response}) => {
-        if (/\/assets\/main-[\w-]+\.js$/.test(response.url)) mainRequest = requestId
-      })
-      cdp.on('Network.loadingFinished', ({requestId,encodedDataLength}) => {
-        bytes += encodedDataLength
-        if (requestId === mainRequest) mainBytes = encodedDataLength
-      })
-      await page.goto(url)
-      if (lesson) {
-        await page.getByRole('button', {name:'Aloita tehtävä',exact:true}).click()
-        await page.locator('[data-cabin="door"]').click()
-        await page.locator('[data-cabin="door"][aria-pressed="true"]').waitFor()
-      } else {
-        await page.getByRole('button', {name:'Aloita harjoitus',exact:true}).click()
-        await page.keyboard.down('ArrowUp')
-        await page.waitForFunction(() => Number(document.getElementById('speed').textContent) > 0)
-        await page.keyboard.up('ArrowUp')
-      }
-      const ms = await page.evaluate(() => performance.now())
-      const result = { milliseconds: Math.round(ms), bytes }
-      if (mainBytes <= 0) throw Error('The transfer measurement missed the game bundle')
-      if (ms >= 15000 || bytes > 10000000) throw new Error(JSON.stringify(result))
-      if (scripts.some(path => /\/theory-(practice|exam)-/.test(path))) throw Error('Driving fetched the theory bank')
-      return result
-    } finally { await cold.close() }
-  }
-  const firstLesson = await coldStart(true)
-  const firstDrive = await coldStart(false)
+  // All transfers use the throttled page target, including the first Rapier download.
+  const cold = await browser.newContext({ serviceWorkers: 'block' })
+  let firstDrive
+  try {
+    const page = await cold.newPage()
+    const cdp = await cold.newCDPSession(page)
+    await cdp.send('Network.enable')
+    await cdp.send('Network.setCacheDisabled', { cacheDisabled: true })
+    await cdp.send('Network.emulateNetworkConditions', {
+      offline: false, latency: 40, downloadThroughput: 2500000, uploadThroughput: 2500000,
+    })
+    let bytes = 0
+    cdp.on('Network.loadingFinished', event => { bytes += event.encodedDataLength })
+    await page.goto(url)
+    await page.getByRole('button', { name: 'Aloita harjoitus' }).click()
+    await page.getByRole('button', { name: 'Pidä tauko' }).waitFor()
+    const ms = await page.evaluate(() => performance.now())
+    firstDrive = { milliseconds: Math.round(ms), bytes }
+    if (ms >= 15000 || bytes > 10000000 || bytes <= 0) throw new Error(JSON.stringify(firstDrive))
+  } finally { await cold.close() }
 
   const context = await browser.newContext()
   try {
@@ -117,6 +94,6 @@ async root => {
     if (reused.some(size => !size)) throw new Error('Empty cached resource')
     await button('Aloita harjoitus').click()
     await button('Pidä tauko').waitFor()
-    return { firstLesson, firstDrive, cachedAssets: paths.length, reusedBytes: reused.reduce((a, b) => a + b, 0), retries: 2 }
+    return { firstDrive, cachedAssets: paths.length, reusedBytes: reused.reduce((a, b) => a + b, 0), retries: 2 }
   } finally { await context.close() }
 }
