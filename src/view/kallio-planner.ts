@@ -120,7 +120,11 @@ export function createPlanner(map:Parameters<typeof buildStreetGraph>[0],languag
     info.textContent = t.distance+' · '+distance+(count ? ' · '+pedestrians+' · '+count : '')+(signed ? ' · '+signHint+' · '+signed : '')+
       (driveRoute.cyclingSite ? ' · '+kallioCyclistText[language()].preview : '')+
       (hasKallioOncoming(driveRoute) ? ' · '+kallioMeetingText[language()].preview : '')
-    const instructions=driveRoute.steps.map(s=>t[s.maneuver]+(language()==='fi' ? ' · ' : ' ')+(language()==='sv' && s.road.sv || s.road.name)+' · '+metres(Math.min(s.length,driveRoute.arrivalAt-s.at)))
+    const instructions=driveRoute.steps.map((s,i,steps)=>{
+      const sameRoad=s.road.name===steps[i-1]?.road.name
+      const action=language()==='en' && sameRoad && s.maneuver==='straight' ? 'Continue straight on' : t[s.maneuver]
+      return action+(language()==='fi' ? ' · ' : ' ')+(language()==='sv' && s.road.sv || s.road.name)+' · '+metres(Math.min(s.length,driveRoute.arrivalAt-s.at))
+    })
     for (const text of [...instructions,arrivalDescription(driveRoute,language())]) {
       const li = document.createElement('li')
       li.textContent = text

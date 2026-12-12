@@ -165,7 +165,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57
   freeDestination?: FreeDestination
   kallioRoute?: KallioEndpoints
   authored?: AuthoredScenario
@@ -214,7 +214,7 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
     return {version:scanGradedVersion,scenarioId,seed:seed ?? defaultSeed(scenarioId),trafficDensity:density,inputs:[]}
   }
   const practice=cyclePractice(scenarioId)
-  if (scenarioId===plannedKallioId) return {version:56,scenarioId,seed:seed ?? defaultSeed(scenarioId),kallioRoute:{...defaultKallioRoute},inputs:[]}
+  if (scenarioId===plannedKallioId) return {version:57,scenarioId,seed:seed ?? defaultSeed(scenarioId),kallioRoute:{...defaultKallioRoute},inputs:[]}
   if (practice) return {version:33,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
   if (roadScenarios.nightById.has(scenarioId)) return {version:11,scenarioId,seed:seed ?? nightRoad.seed,inputs:[]}
   if (roadScenarios.examById.has(scenarioId)) return {version:12,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
@@ -251,13 +251,13 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 56
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 57
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown, kallioRoute?:unknown}) {
   if (!supportedReplayVersion(record.version)) throw new Error('Tuntematon uusintaversio tai skenaario.')
   const version=record.version
-  const plannedVersion=version===45 || version===46 || version===47 || version===48 || version===49 || version===50 || version===51 || version===52 || version===53 || version===54 || version===55 || version===56
+  const plannedVersion=version===45 || version===46 || version===47 || version===48 || version===49 || version===50 || version===51 || version===52 || version===53 || version===54 || version===55 || version===56 || version===57
   if (plannedVersion || record.scenarioId===kallioId || record.scenarioId===kallioYieldId || record.scenarioId===plannedKallioId || record.kallioRoute!==undefined) {
     if ((version!==2 && !(plannedVersion && record.scenarioId===plannedKallioId)) || record.trafficDensity!==undefined || record.freeDestination!==undefined || record.authored!==undefined || record.assists!==undefined || record.entryKmh!==undefined) throw Error('Virheellinen Kallion ajotallenne.')
     if (record.scenarioId===kallioId && record.kallioRoute===undefined) return startKallio()

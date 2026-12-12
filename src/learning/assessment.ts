@@ -140,7 +140,10 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         if (e.rule==='turnBan') {
           const ban=kallioTurnBans.find(b=>b.id===e.restriction)!
           const streets=streetName(ban.from,language)+' → '+streetName(ban.to,language)
-          return {...rated(e.tick,{...turnBanRule,...turnBanText[language]},' · '+streets),practiceId:s.scenarioId}
+          const text=turnBanText[language]
+          const straight=recordedKallioRoute(s).turnBans.find(b=>b.ban.id===e.restriction)?.straight
+          const tip=text.rule+' '+(straight ? text.straight : text.right)
+          return {...rated(e.tick,{...turnBanRule,title:text.title,tip},' · '+streets),practiceId:s.scenarioId}
         }
         if (e.rule==='carContact' || e.rule==='carNearMiss') {
           const rule=e.rule==='carContact' ? residentialRule('narrow','oncoming',narrowStreet.rules.oncoming,language) :

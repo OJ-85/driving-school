@@ -4,7 +4,7 @@ import crossings from '../../data/osm/kallio-crossings-v1.json'
 import signs from '../../data/osm/kallio-crossing-signs-v1.json'
 import { busStopExclusions } from './kallio-bus-stops'
 import { tramExclusions } from './kallio-tracks'
-import { buildStreetGraph, findStreetRoute, routeSteps, placeName, type Leg } from './kallio-routing'
+import { buildStreetGraph, findStreetRoute, junctionManeuver, routeSteps, placeName, type Leg } from './kallio-routing'
 import type { LessonLanguage } from './lesson-translations'
 import type { Pose } from '../sim/vehicle'
 
@@ -30,6 +30,7 @@ export function speedReading(speedKmh:number,limit:number,language:LessonLanguag
 const graph = buildStreetGraph(network,bans)
 export const plannedJunctionRadius=7
 export const plannedJunctions=graph.places.filter(p=>!p.side)
+const junctionIds=new Set(plannedJunctions.map(j=>j.id))
 export const networkBuildings = network.buildings
 export function routeLabel(selection:KallioEndpoints,language:LessonLanguage) {
   return [selection.from,selection.to].map(id=>placeName(graph.places.find(p=>p.id===id)!,language)).join(' → ')
@@ -141,7 +142,8 @@ function stoppingBay(segments:Segment[],lastStreet:number,length:number,reserveT
   return {bayStart:length-3,bayEnd:length-3,through:true,blockedByTracks}
 }
 
-function makeRoute(legs:Leg[],legacy:boolean,reserveTransitSpace:boolean) {
+type RouteLayout=2|45|51|57
+function makeRoute(legs:Leg[],layout:RouteLayout) {
   let length=0
   const segments=legs.map(leg=>{
     const s=segment(leg,length)
@@ -149,13 +151,15 @@ function makeRoute(legs:Leg[],legacy:boolean,reserveTransitSpace:boolean) {
     return s
   })
   let at=0
-  const steps=routeSteps(legs).map(step=>{
+  // A street can continue through several junctions. The arrival belongs on the
+  // final block, even when the previous block has the same street name.
+  const steps=routeSteps(legs,layout>=57 ? junctionIds : undefined).map(step=>{
     const start=at
     at+=step.length
     return {...step,at:start}
   })
-  const arrival=legacy ? {bayStart:length-10,bayEnd:length-1,through:false,blockedByTracks:false} :
-    stoppingBay(segments,steps[steps.length-1].at,length,reserveTransitSpace)
+  const arrival=layout===2 ? {bayStart:length-10,bayEnd:length-1,through:false,blockedByTracks:false} :
+    stoppingBay(segments,steps[steps.length-1].at,length,layout>=51)
   const walkingSites=legs.flatMap((leg,i)=>{
     const s=segments[i],at=s.at+s.length
     // Leave room to see the pedestrian after spawning and to finish the encounter before the arrival.
@@ -180,7 +184,9 @@ function makeRoute(legs:Leg[],legacy:boolean,reserveTransitSpace:boolean) {
   const turnBans=legs.flatMap((leg,i)=>{
     const at=segments[i].at+leg.length
     const ban=kallioTurnBans.find(b=>b.entry===leg.from+'>'+leg.to)
-    return ban && at<arrival.bayStart ? [{ban,at}] : []
+    if (!ban || at>=arrival.bayStart) return []
+    const straight=junctionManeuver(segments[i].heading,segments[i+1].heading)==='straight'
+    return [{ban,at,straight}]
   })
   const cyclingSite=walkingSites.find(site=>site.id===1525997449)
   return {segments,steps,length,...arrival,arrivalAt:(arrival.bayStart+arrival.bayEnd)/2,walkingSites,cyclingSite,hasTurns,turnBans}
@@ -198,20 +204,20 @@ export const kallioMeetingText={
 }
 export type RouteCrossing=PlannedRoute['walkingSites'][number]
 const routes=new Map<string,PlannedRoute>()
-export function plannedRoute(selection:KallioEndpoints,legacy=false,reserveTransitSpace=true):PlannedRoute {
-  const key=selection.from+'/'+selection.to+(legacy ? '/v2' : reserveTransitSpace ? '/v51' : '/v45')
+export function plannedRoute(selection:KallioEndpoints,layout:RouteLayout=57):PlannedRoute {
+  const key=selection.from+'/'+selection.to+'/v'+layout
   const cached=routes.get(key)
   if (cached) return cached
   if (!graph.places.some(p=>p.id===selection.from) || !graph.places.some(p=>p.id===selection.to))
     throw Error('Tuntematon Kallion reittipiste.')
   const legs=findStreetRoute(graph,selection.from,selection.to)
   if (!legs?.length) throw Error('Kallion pisteiden välillä ei ole ajoreittiä.')
-  const result=makeRoute(legs,legacy,reserveTransitSpace)
+  const result=makeRoute(legs,layout)
   routes.set(key,result)
   return result
 }
-export function recordedKallioRoute(state:{route?:KallioEndpoints;legacyBay?:true;reserveTransitSpace?:true}) {
-  return plannedRoute(state.route!,state.legacyBay,!!state.reserveTransitSpace)
+export function recordedKallioRoute(state:{route?:KallioEndpoints;legacyBay?:true;reserveTransitSpace?:true;junctionSteps?:true}) {
+  return plannedRoute(state.route!,state.junctionSteps ? 57 : state.legacyBay ? 2 : state.reserveTransitSpace ? 51 : 45)
 }
 export function routePoint(route:PlannedRoute,at:number,right=0) {
   const s=route.segments.find(s=>at<s.at+s.length) ?? route.segments[route.segments.length-1]

@@ -25,7 +25,7 @@ const prohibited={
 
 it('warns only on drives continuing through the restricted approach',()=>{
   const graph=buildStreetGraph(network,bans)
-  let blocked=0,warned=0
+  let blocked=0,right=0,straight=0
   for (const a of graph.places) for (const b of graph.places) {
     const legs=findStreetRoute(graph,a.id,b.id)
     if (!legs?.length) {
@@ -36,11 +36,17 @@ it('warns only on drives continuing through the restricted approach',()=>{
     if (!plan.turnBans.length) continue
     expect(plan.turnBans).toHaveLength(1)
     expect(plan.turnBans[0].ban.id).toBe(1155924)
-    expect(b.id).toBe(ends.to)
-    expect(plan.steps.at(-1)).toMatchObject({maneuver:'right',road:{name:'Siltasaarenkatu'}})
-    warned++
+    if (plan.turnBans[0].straight) {
+      expect(b.id).toBe('edge-38026874-1-1')
+      expect(plan.steps.at(-1)).toMatchObject({maneuver:'straight',road:{name:'Neljäs linja'}})
+      straight++
+    } else {
+      expect(b.id).toBe(ends.to)
+      expect(plan.steps.at(-1)).toMatchObject({maneuver:'right',road:{name:'Siltasaarenkatu'}})
+      right++
+    }
   }
-  expect({blocked,warned}).toEqual({blocked:25,warned:5})
+  expect({blocked,right,straight}).toEqual({blocked:25,right:5,straight:5})
 })
 
 it('faces C18 towards the incoming lane with an unobstructed view from the car',()=>{

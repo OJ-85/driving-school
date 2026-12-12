@@ -1,17 +1,17 @@
-import { plannedRoute, routePoint, type KallioEndpoints } from '../src/content/kallio-route-drive'
+import { recordedKallioRoute, routePoint, type KallioEndpoints } from '../src/content/kallio-route-drive'
 import { prepareCollisions } from '../src/sim/collisions'
 import { stickSteer } from '../src/controls/steering'
 import { startKallio, stepKallio } from '../src/sim/kallio'
 import { neutral, type Input } from '../src/sim/vehicle'
 
 // Drive through the normal steering, pedal and indicator inputs.
-export async function controllerDrive(ends:KallioEndpoints,options:{ignoreCrossings?:number[];releaseCyclistAt?:number;seed?:number;version?:45|46|47|48|49|50|51|52|53|54|55|56;speed?:number;laneOffsetAt?:(along:number)=>number;
+export async function controllerDrive(ends:KallioEndpoints,options:{ignoreCrossings?:number[];releaseCyclistAt?:number;seed?:number;version?:45|46|47|48|49|50|51|52|53|54|55|56|57;speed?:number;laneOffsetAt?:(along:number)=>number;
   gamepad?:boolean;steerAt?:(along:number,heading:number)=>number;signalAt?:(tick:number)=>Input['signal'];observeAt?:(tick:number)=>Pick<Input,'check'|'head'>}={}) {
   await prepareCollisions()
-  const route=plannedRoute(ends,false,(options.version ?? 56)>=51),frames=[]
+  let state=startKallio(ends,options.seed ?? 85,options.version)
+  const route=recordedKallioRoute(state),frames=[]
   const sharpTurns=route.steps.filter(s=>s.maneuver==='left' || s.maneuver==='right').filter(s=>
     Math.cos(routePoint(route,s.at+0.01).heading-routePoint(route,s.at-0.01).heading)<-0.5)
-  let state=startKallio(ends,options.seed ?? 85,options.version)
   let yieldTick=0,lastSignal=-1,lastMirror=-1,lastShoulder=-1
   while (state.outcome==='driving' && state.tick<9000) {
     const sharp=sharpTurns.find(s=>s.at>=state.along && s.at-state.along<=18)
