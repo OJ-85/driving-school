@@ -140,12 +140,12 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
   if (state.world === 'roadworks') return stepRoadworks(state,input)
   if (state.world === 'railway') return stepRailway(state,input)
   if (state.world === 'bus-stop') return stepBusStop(state,input)
-  if (state.world === 'lane-change') return stepLaneChange(state,input)
+  if (state.world === 'lane-change') return stepLaneChange(state,input,version)
   return state.world === 'course' ? stepPractice(state, input, vehicleVersion) : step(state, input, version >= 3, version >= 10)
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40
   freeDestination?: FreeDestination
   authored?: AuthoredScenario
   assists?: AssistSettings
@@ -160,6 +160,10 @@ const vehicleScenarios = new Set([...Array.from(roadScenarios.courseById).filter
   ...roadScenarios.steeredById.keys()])
 const scriptedJunctions = new Set(Object.values(junctions)
   .filter(j => 'tram' in j || 'turningCar' in j || j.traffic.some(actor => actor.kind === 'ambulance')).map(j => j.id))
+
+const clearanceVersions = new Map<string,Recording['version']>([
+  ['cycle-turn',34],['left-turn',36],['roundabout',38],['lane-change',40],
+])
 
 export function newRecording(seed?: number, scenarioId = scenario.id, density?: TrafficDensity, entryKmh?: EntrySpeed, assists?: AssistSettings): Recording {
   if (roadScenarios.courseById.get(scenarioId)?.key === 'assistComparison') {
@@ -188,8 +192,8 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
   if (roadScenarios.nightById.has(scenarioId)) return {version:11,scenarioId,seed:seed ?? nightRoad.seed,inputs:[]}
   if (roadScenarios.examById.has(scenarioId)) return {version:12,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
   const world = roadScenarios.steeredById.get(scenarioId)?.world
-  if (world==='roundabout') return {version:38,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
-  if (world==='cycle-turn' || world==='left-turn') return {version:world==='cycle-turn' ? 34 : 36,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
+  const clearanceVersion = world && clearanceVersions.get(world)
+  if (clearanceVersion) return {version:clearanceVersion,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
   const version = roadScenarios.crossingById.has(scenarioId) || scriptedJunctions.has(scenarioId) ? 9 : world === 'departure' ? 5 : hasAdjustableTraffic(scenarioId) ? 10 : vehicleScenarios.has(scenarioId) ? 2 : 1
   return { version, scenarioId, seed: seed ?? defaultSeed(scenarioId), inputs: [] }
 }
@@ -219,7 +223,7 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 39
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 40
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown}) {
@@ -239,9 +243,9 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
       record.assists !== undefined || (density !== undefined && (version<27 || !isTrafficDensity(density))) || record.entryKmh !== undefined) throw Error('Virheellinen vapaan ajon tallenne.')
     return startFreeDrive(destination,record.seed,version,density)
   }
-  if (version===34 || version===36 || version===38) {
-    const world=version===38 ? 'roundabout' : version===34 ? 'cycle-turn' : 'left-turn'
-    if (roadScenarios.steeredById.get(record.scenarioId)?.world!==world || record.authored!==undefined ||
+  if (version===34 || version===36 || version===38 || version===40) {
+    const world=roadScenarios.steeredById.get(record.scenarioId)?.world
+    if (!world || clearanceVersions.get(world)!==version || record.authored!==undefined ||
       record.entryKmh!==undefined || record.trafficDensity!==undefined || record.assists!==undefined) throw Error('Virheellinen kääntymisharjoituksen tallenne.')
     return startSession(record.scenarioId,record.seed)
   }

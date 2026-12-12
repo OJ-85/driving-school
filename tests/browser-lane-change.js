@@ -31,9 +31,9 @@ async root => {
       await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1),n,{polling:25})
     }
     await page.locator('#lesson-language').selectOption(language)
-    async function drive(left, clean, straight = false, zipper = false, ambulance = false, guidedLesson = false) {
+    async function drive(left, clean, straight = false, zipper = false, ambulance = false, guidedLesson = false, waitTicks) {
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
-      return page.evaluate(({left,clean,straight,zipper,ambulance,guidedLesson,copy,locale}) => {
+      return page.evaluate(({left,clean,straight,zipper,ambulance,guidedLesson,copy,locale,waitTicks}) => {
         const get = id => document.getElementById(id)
         const held = new Set()
         const hold = (code,on) => {
@@ -44,7 +44,7 @@ async root => {
         }
         get('primary').click()
         window.advanceFrame()
-        const wait = ambulance && clean ? 195 : clean ? 300 : 2
+        const wait = waitTicks ?? (ambulance && clean ? 195 : clean ? 300 : 2)
         let mirror = false, indicator = false, settled = false
         if (guidedLesson && get('instructor-remark').lang !== locale) throw Error('Wrong opening language')
         for (let t=0; t<1800 && get('review').hidden; t++) {
@@ -65,7 +65,7 @@ async root => {
         for (const code of held) hold(code,false)
         if (get('review').hidden || (guidedLesson && !(mirror && indicator && settled))) throw Error('Missing lane-change guidance or result')
         return get('feedback-title').textContent
-      },{left,clean,straight,zipper,ambulance,guidedLesson,copy:labels[guidedLesson ? language : 'fi'],locale:language})
+      },{left,clean,straight,zipper,ambulance,guidedLesson,copy:labels[guidedLesson ? language : 'fi'],locale:language,waitTicks})
     }
     for (const left of [true,false]) {
       const result = await drive(left,true,false,false,false,true)
@@ -88,6 +88,14 @@ async root => {
     if (!(await page.locator('#lesson option[value="10"]').textContent()).includes('Suoritettu')) throw Error('Completion did not persist')
     if (language !== 'fi') return {lesson:10,language,left:true,right:true,saved:true,replayedChecks:true}
     await click('solo-mode')
+    await page.getByLabel('Valitse harjoitus').selectOption('koivula-lane-change-left')
+    await drive(true,true,false,false,false,false,93)
+    await click('review')
+    const near=page.locator('#rule-events').getByRole('button',{name:/Viereisen kaistan auto sivuutettiin läheltä/})
+    await near.evaluate(node=>node.click())
+    const detail=await near.locator('..').textContent()
+    if(await page.locator('#timeline').inputValue()!=='183' || !detail.includes('Väli oli 2 cm ja ajonopeus 28 km/h')) throw Error('Wrong adjacent-car frame or clearance: '+detail)
+    await page.reload()
     await page.getByLabel('Valitse harjoitus').selectOption('koivula-lane-change-left')
     await drive(true,false)
     await click('review')

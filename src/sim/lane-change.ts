@@ -3,11 +3,14 @@ import { laneChangeRoad, type FileVariant } from '../content/road-scenarios'
 import { pavementContact as intersectsStrips, roadUserContact } from './collisions'
 import { advanceRearAmbulance, type RearAmbulance } from './emergency-vehicle'
 import { gazeTarget } from './observation'
+import { trackClosePass, type PassSample } from './close-pass'
+import type { Recording } from './replay'
 import { HZ, indicators, moveVehicle, steerToLane, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
 export {laneChange}
 type Side = 'left' | 'right'
 type Rule = keyof typeof laneChange.rules
+type PassRule = 'nearMiss' | 'followerNearMiss' | 'ambulanceNearMiss'
 export interface LaneChangeState extends DriveFrame, Vehicle, Indicators {
   world:'lane-change'
   scenarioId:string
@@ -24,7 +27,8 @@ export interface LaneChangeState extends DriveFrame, Vehicle, Indicators {
   trafficSpeed:number
   trafficCruise:number
   trafficBraking:boolean
-  events:ReadonlyArray<{tick:number,rule:Rule}>
+  pendingPasses?:Partial<Record<PassRule,PassSample>>
+  events:ReadonlyArray<{tick:number,rule:Rule,closePass?:PassSample['closePass']}>
 }
 const hitsKerb = intersectsStrips(laneChangeRoad.pavements)
 const hitsTaperKerb = intersectsStrips(laneChangeRoad.zipper.pavements)
@@ -63,7 +67,7 @@ export function changeSteering(s: LaneChangeState) {
   return steerToLane(s,s.trafficX)
 }
 
-export function stepLaneChange(prev: LaneChangeState, input: Input): LaneChangeState {
+export function stepLaneChange(prev: LaneChangeState, input: Input, version:Recording['version']=40): LaneChangeState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick+1, car = moveVehicle(prev,input), gaze = gazeTarget(input)
   const cos = Math.cos(car.heading), sin = Math.sin(car.heading)
@@ -139,6 +143,27 @@ export function stepLaneChange(prev: LaneChangeState, input: Input): LaneChangeS
     else if (inTarget || (prev.busLane && phase === 'settled' && car.x >= halfX && Math.abs(car.heading) < 0.10)) outcome = 'finished'
     else { record('missed'); outcome = 'off-route' }
   } else if (tick >= laneChange.triggers.timeLimitSeconds*HZ) outcome = 'timeout'
-  return {...prev,...car,...lights,tick,gaze,phase,signalSince,mirrorTick,shoulderTick,trafficZ,trafficSpeed,trafficBraking,
+  const next:LaneChangeState = {...prev,...car,...lights,tick,gaze,phase,signalSince,mirrorTick,shoulderTick,trafficZ,trafficSpeed,trafficBraking,
     ...(ambulance && {rearAmbulance:ambulance}),...(zipper && {zipper}),outcome,events,eventTick:events[0]?.tick ?? null}
+  if (version>=40) measurePassingClearance(next)
+  return next
+}
+
+function measurePassingClearance(state:LaneChangeState) {
+  const active:Partial<Record<PassRule,PassSample>> = {}
+  function measure(rule:PassRule,x:number,z:number) {
+    const kind = rule==='ambulanceNearMiss' ? 'ambulance' : 'car'
+    const pass = trackClosePass(state.pendingPasses?.[rule],state,{x,z,heading:0},kind,laneChange.map.street,state.tick,state.outcome!=='driving')
+    if (pass.active) active[rule]=pass.active
+    if (pass.completed) {
+      const event={tick:pass.completed.tick,rule,closePass:pass.completed.closePass}
+      state.events=[...state.events,event].sort((a,b)=>a.tick-b.tick)
+      state.eventTick=state.events[0].tick
+    }
+  }
+  measure('nearMiss',state.trafficX,state.trafficZ)
+  if (state.zipper) measure('followerNearMiss',state.trafficX,state.zipper.followerZ)
+  if (state.rearAmbulance) measure('ambulanceNearMiss',state.rearAmbulance.x,state.rearAmbulance.z)
+  if (Object.keys(active).length) state.pendingPasses=active
+  else delete state.pendingPasses
 }

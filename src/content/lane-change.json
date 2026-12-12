@@ -111,6 +111,18 @@
       "title":"Ajoit suoraan linja-autokaistalla","tip":"Siirry turvalliseen väliin ennen E9.1-merkkiä. Tässä ajat henkilöautolla suoraan ja kaista on varattu koko merkityn osuuden ajan.",
       "area":"Ajoneuvon käsittely","severity":"virhe","section":"Liite 3.5, E9 ja E10"
     },
+    "nearMiss": {
+      "title":"Viereisen kaistan auto sivuutettiin läheltä","tip":"Arvioi viereisen auton nopeus ja jätä ajolinjojen väliin enemmän tilaa.",
+      "area":"Liikennetilanteiden ennakointi ja hallinta","severity":"vaaratilanne","section":"Harjoituksen sivuutusväli kaistanvaihdossa"
+    },
+    "followerNearMiss": {
+      "title":"Vuorottelujonon seuraava auto sivuutettiin läheltä","tip":"Tarkista myös jonon seuraavan auton sijainti ennen siirtymistä jatkuvalle kaistalle.",
+      "area":"Liikennetilanteiden ennakointi ja hallinta","severity":"vaaratilanne","section":"Harjoituksen sivuutusväli kaistanvaihdossa"
+    },
+    "ambulanceNearMiss": {
+      "title":"Ambulanssi sivuutettiin läheltä","tip":"Seuraa ambulanssin sijaintia peileistä ja jätä sen ajolinjalle tilaa.",
+      "area":"Liikennetilanteiden ennakointi ja hallinta","severity":"vaaratilanne","section":"Harjoituksen sivuutusväli kaistanvaihdossa"
+    },
     "mirror": {
       "title": "Sivupeili jäi tarkistamatta",
       "tip": "Tarkista vaihtosuunnan sivupeili ennen sivulle siirtymistä.",
