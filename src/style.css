@@ -327,3 +327,6 @@ header :focus-visible,.instrument :focus-visible,#mirrors :focus-visible{outline
 #exam-readiness{margin:0 0 .8rem;padding:.6rem .8rem;background:#eef2ea;border-left:.22rem solid #5a7d6c}
 
 #grip-warning{color:#ffd27a;font-weight:700}
+#road-caption{position:absolute;left:50%;bottom:6.5rem;transform:translateX(-50%);max-width:min(40rem,86%);background:rgba(10,22,18,.86);color:#fff;padding:.45rem .8rem;border-radius:.4rem;font-size:1.05rem;line-height:1.35;z-index:4;pointer-events:none;text-align:center}
+#road-caption .speaker{display:block;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#ffd27a}
+#siren-direction{position:absolute;left:50%;top:10.5rem;transform:translateX(-50%);margin:0;background:#b3261e;color:#fff;font-weight:700;padding:.3rem .7rem;border-radius:.4rem;z-index:4;pointer-events:none}

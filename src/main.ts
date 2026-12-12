@@ -89,6 +89,8 @@ import { createInstructor } from './view/instructor'
 import { createMediaSettings } from './view/media-settings'
 import { createComfortSettings } from './controls/comfort'
 import { createSlipMeter } from './view/tyre-slip'
+import { createRoadCaptions } from './view/road-captions'
+import { comfort } from './controls/comfort'
 import { createOfflineSettings } from './view/offline-settings'
 import { createDriveAudio } from './view/drive-audio'
 import { examResultText } from './content/exam-result-text'
@@ -119,6 +121,7 @@ const media = createMediaSettings(() => { sound.volume(); dirty = true })
 const sound = createDriveAudio(() => media.value)
 const comfortSettings = createComfortSettings(() => { dirty = true })
 const measureSlip = createSlipMeter()
+const roadCaptions = createRoadCaptions(() => comfort.captions)
 let gripHeld = -1, rumbledAt = 0
 // Tyres at the grip limit shake a gamepad that supports it, at most ten times a second.
 function rumble(slip: number) {
@@ -472,6 +475,7 @@ async function preparePhysics() {
 el('retry-physics').addEventListener('click', preparePhysics)
 
 function show(next: Mode, preloadPhysics = true) {
+  if (next !== 'drive' && next !== 'paused') roadCaptions.reset()
   const previous = mode
   sound.stop(next === 'drive' && mode === 'paused' ? indicatorBeat(state) : -1)
   media.resetSample()
@@ -1379,6 +1383,7 @@ function instruments(frame: Session) {
   el('wiper-keys').hidden = !rain
   el('wiper-state').hidden = !rain
   if (rain) el('wiper-state').textContent = rain.wipers ? visibility.wipersOn : visibility.wipersOff
+  roadCaptions.render(mode === 'drive' ? frame : undefined, cockpitLanguage())
   const slip = mode === 'drive' || mode === 'replay' ? measureSlip(frame) : 0
   gripHeld = slip > 0.25 ? frame.tick + HZ / 2 : mode === 'drive' || mode === 'replay' ? gripHeld : -1
   el('grip-warning').hidden = frame.tick > gripHeld
@@ -1594,11 +1599,12 @@ function drawFrame(time: number) {
       }
       accumulator -= 1 / HZ
     }
-    if (state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted' || !exam && (state.world !== 'street' || state.traffic.some(a => a.ambulance) || state.turner || state.tram || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) el('description').textContent = drivingCue(state)
+    if (state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted' || !exam && (state.world !== 'street' || state.traffic.some(a => a.ambulance) || state.turner || state.tram || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) { const cue = drivingCue(state); el('description').textContent = cue; roadCaptions.say('route', cue, state.tick, cockpitLanguage(), HZ) }
     // Draw only when the simulation moved; on fast displays most frames have no new tick.
     if (state.tick !== tickBefore || state.outcome !== 'driving') dirty = true
     if (state.outcome === 'driving') {
       const instructor = exam || freeDriving ? undefined : renderInstructor(state, path.lessonNumber ?? planPractice?.lesson, cockpitLanguage())
+      if (instructor) roadCaptions.say('instructor', el('instructor-remark').lastChild?.textContent ?? '', state.tick, cockpitLanguage(), HZ)
       liveHorn = sampledHorn ?? liveHorn
       sound.horn(liveHorn)
       sound.drive(state, instructor, !exam || spokenExamDirections)

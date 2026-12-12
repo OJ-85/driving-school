@@ -26,7 +26,7 @@ describe('key fallbacks', () => {
 describe('comfort settings', () => {
   it('clamps saved values and falls back on damaged data', () => {
     expect(readComfort(JSON.stringify({ version: 1, fov: 200, deadZone: 0, reducedMotion: true })))
-      .toEqual({ fov: 90, deadZone: 0.04, reducedMotion: true })
+      .toEqual({ fov: 90, deadZone: 0.04, reducedMotion: true, captions: true })
     expect(readComfort('{').fov).toBe(69)
   })
   it('eases a head turn over roughly 120 ms unless motion is reduced', () => {
