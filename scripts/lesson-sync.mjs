@@ -70,9 +70,19 @@ function rateLimiter(limit, windowMs) {
 const clientAddress = request => (process.env.AJOVUORO_SYNC_TRUST_PROXY === '1'
   ? request.headers['x-forwarded-for']?.split(',')[0].trim() : undefined) || request.socket.remoteAddress || 'unknown'
 
-function validMarks(marks, allowed) {
-  return Array.isArray(marks) && marks.length <= allowed.size && marks.every(key => allowed.has(key))
+// The API version clients can check in the X-Ajovuoro-Sync header.
+export const syncApiVersion = 1
+// Keys from newer or older content are well formed but unknown here. They are ignored rather than
+// rejected, so a client and server built from different content versions can still sync.
+const markPatterns = {
+  lesson: /^(ohitettu\/\d{1,3}|\d{1,3}\/[a-z0-9-]{1,60}(\/\d{1,3})?)$/,
+  clip: /^riskiklippi\/[a-z0-9-]{1,60}$/,
 }
+function validMarks(marks, allowed, pattern) {
+  return Array.isArray(marks) && marks.length <= allowed.size + 100 &&
+    marks.every(key => allowed.has(key) || (typeof key === 'string' && pattern.test(key)))
+}
+const knownOnly = (marks, allowed) => (marks ?? []).filter(key => allowed.has(key))
 
 export function createLessonSyncServer(filename, {practiceStats = false, limits: overrides = {}} = {}) {
   const limits = {...defaultLimits, ...overrides}
@@ -166,6 +176,7 @@ export function createLessonSyncServer(filename, {practiceStats = false, limits:
     response.setHeader('Cache-Control', 'no-store')
     response.setHeader('Content-Type', 'application/json')
     response.setHeader('X-Content-Type-Options', 'nosniff')
+    response.setHeader('X-Ajovuoro-Sync', String(syncApiVersion))
     try {
       if (!requestAllowed(clientAddress(request))) throw new RequestError(429)
       if (countPractice && request.method === 'POST' && request.url === '/api/practice-statistics') {
@@ -182,14 +193,14 @@ export function createLessonSyncServer(filename, {practiceStats = false, limits:
       } else if (request.method === 'POST' && [prefix+'merge',prefix+'merge-theory'].includes(request.url)) {
         const withTheory = request.url === prefix+'merge-theory'
         const input = await readJson(request,withTheory ? 256 * 1024 : undefined)
-        if (!validMarks(input?.keys, lessonCompletionKeys) ||
-            (input.clips !== undefined && !validMarks(input.clips, clipCompletionKeys)) ||
+        if (!validMarks(input?.keys, lessonCompletionKeys, markPatterns.lesson) ||
+            (input.clips !== undefined && !validMarks(input.clips, clipCompletionKeys, markPatterns.clip)) ||
             (withTheory && !knownTheoryCards(input.theory))) throw new RequestError(400)
         let marks, theory
         db.exec('BEGIN IMMEDIATE')
         try {
           const id = account(request)
-          for (const key of [...input.keys, ...(input.clips ?? [])]) add.run(id,key)
+          for (const key of [...knownOnly(input.keys, lessonCompletionKeys), ...knownOnly(input.clips, clipCompletionKeys)]) add.run(id,key)
           marks = list.all(id).map(row => row.task)
           if (withTheory) theory = syncCards(id,knownTheoryCards(input.theory))
           db.exec('COMMIT')

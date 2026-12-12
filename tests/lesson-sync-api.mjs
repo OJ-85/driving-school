@@ -55,7 +55,12 @@ test('two devices merge lesson progress, including concurrent and retried reques
   assert.equal((await merge(code,['x'.repeat(20000)])).status,413)
   assert.equal((await fetch(base+'accounts',{method:'POST',body:'{}'})).status,415)
   assert.equal((await merge(code,[skipKey(lessons[2]),'teoria/example'])).status,400)
-  assert.equal((await merge(code,[skipKey(lessons[2])],['riskiklippi/unknown'])).status,400)
+  // Well-formed marks from other content versions are ignored instead of failing the sync.
+  const mixed = await merge(await create(),[skipKey(lessons[2]),'99/tuleva-tehtava'],['riskiklippi/unknown'])
+  assert.equal(mixed.status,200)
+  assert.equal(mixed.headers.get('x-ajovuoro-sync'),'1')
+  const merged = await mixed.json()
+  assert.ok(merged.keys.includes(skipKey(lessons[2])) && !merged.keys.includes('99/tuleva-tehtava') && !merged.clips.includes('riskiklippi/unknown'))
   assert.equal((await merge(code,[],[first])).status,400)
   assert.equal((await merge(code,[clip])).status,400)
   const theory = (account,cards,keys=[]) => send('merge-theory','POST',account,{keys,clips:[],theory:cards})
