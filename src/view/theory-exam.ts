@@ -1,6 +1,6 @@
 import { localizedTheoryQuestion, theoryCitation, type TheoryQuestion } from '../content/theory'
 import { answers, type TheoryItem } from '../learning/theory'
-import { gradeTheoryExam, newTheoryExam, packTheoryExam, readTheoryExam, theoryExamKey, type TheoryExam } from '../learning/theory-exam'
+import { gradeTheoryExam, newTheoryExam, packTheoryExam, readTheoryExam, theoryExamRecord, theoryExamKey, type TheoryExam } from '../learning/theory-exam'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { theoryExamText } from '../content/theory-exam-text'
 import { showTheoryAnswers } from './theory-answers'
@@ -230,5 +230,9 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     open.focus()
   })
   document.addEventListener('visibilitychange',()=>{ if (!document.hidden) checkTime() })
-  return {setLanguage,get active(){return !panel.hidden}}
+  return {
+    setLanguage,
+    exportAttempt: () => exam && theoryExamRecord(exam),
+    get active() { return !panel.hidden },
+  }
 }

@@ -25,6 +25,27 @@ async root => {
       for await (const chunk of stream) json += chunk
       return JSON.parse(json)
     }
+    await page.locator('#solo-mode').click()
+    if (!await page.locator('#tools-menu').evaluate(menu => menu.open)) await page.locator('#tools-summary').click()
+    await page.locator('#open-theory-exam').click()
+    await page.locator('#te-start').click()
+    await page.locator('#te-answers input').first().check()
+    await page.locator('#te-next').click()
+    const theoryExam = await page.evaluate(() => JSON.parse(sessionStorage.getItem('ajovuoro.theory-exam.v1')))
+    // The last answer can still be exported if the browser cannot save it to session storage.
+    await page.evaluate(() => {
+      const write = Storage.prototype.setItem
+      Storage.prototype.setItem = function(key, value) {
+        if (key === 'ajovuoro.theory-exam.v1') {
+          Storage.prototype.setItem = write
+          throw new DOMException('Storage full', 'QuotaExceededError')
+        }
+        return write.call(this, key, value)
+      }
+    })
+    await page.locator('#te-answers input').nth(1).check()
+    theoryExam.items[1].answer = Number(await page.locator('#te-answers input:checked').inputValue())
+    await page.locator('#te-leave').click()
     await button('Opetuspolku').click()
     await button('Aloita tehtävä').click()
     await button('Päätä tarkastus').click()
@@ -44,7 +65,9 @@ async root => {
       const tx = db.transaction(['passed-tasks','exam-attempts','exam-replays','theory-reviews','theory-review-changes'],'readwrite')
       tx.objectStore('exam-replays').put({scenarioId:'course-inspection-exam',runs:[]},['local-exam',0])
       tx.objectStore('passed-tasks').put(true, 'ohitettu/1')
-      tx.objectStore('exam-attempts').put({id:'local-exam', endedAt:1, reason:'Keskeytys'})
+      tx.objectStore('exam-attempts').put({id:'local-exam', endedAt:1, reason:'Keskeytys',
+        answers:new Map([['Ajoneuvon käsittely',4],['Muiden huomioiminen',null],['Liikennetilanteiden ennakointi ja hallinta',3],['Oman toiminnan hallinta',5]])})
+      tx.objectStore('exam-attempts').put({id:'pending-exam', endedAt:2})
       tx.objectStore('theory-reviews').put({id:'test-review',step:0,dueDay:20500})
       tx.objectStore('theory-review-changes').put(1700000000000,'test-review')
       await new Promise((resolve,reject) => { tx.oncomplete = resolve; tx.onabort = () => reject(tx.error) })
@@ -78,7 +101,12 @@ async root => {
     check(report.key === replay.key && report.key === report.value.id && replay.value.scenarioId === 'course-inspection' && replay.value.runs.length > 0, 'Lost report or replay')
     check(data['passed-tasks'].some(row => row.key === 'ohitettu/1' && row.value === true), 'Lost completion key')
     check(data['exam-attempts'][0].value.reason === 'Keskeytys' && data['theory-reviews'][0].value.dueDay === 20500, 'Missing exam or review')
-    check(Object.keys(first.preferences).length === 5 && first.preferences['ajovuoro.media'].volume === 21 && first.preferences['ajovuoro.instructor-level'] === 'serious' && !('other-game.theme' in first.preferences), 'Incorrect settings scope')
+    const grades = data['exam-attempts'][0].value.answers
+    check(Object.keys(grades).length === 4 && grades['Ajoneuvon käsittely'] === 4 && grades['Muiden huomioiminen'] === null &&
+      grades['Liikennetilanteiden ennakointi ja hallinta'] === 3 && grades['Oman toiminnan hallinta'] === 5, 'Lost self-assessment grades')
+    check(!('answers' in data['exam-attempts'][1].value), 'Pending self-assessment turned into a submission')
+    check(JSON.stringify(first.theoryExam) === JSON.stringify(theoryExam), 'Theory exam differs from the current attempt')
+    check(Object.keys(first.preferences).length === 6 && first.preferences['ajovuoro.learning-mode'] === 'guided' && first.preferences['ajovuoro.media'].volume === 21 && first.preferences['ajovuoro.instructor-level'] === 'serious' && !('other-game.theme' in first.preferences), 'Incorrect settings scope')
     check(JSON.stringify(data['exam-replays'][0].key) === JSON.stringify(['local-exam',0]) && data['exam-replays'][0].value.scenarioId === 'course-inspection-exam', 'Missing exam stage recording')
     check(data['theory-review-changes'][0].value === 1700000000000, 'Missing review change timestamp')
     check(first.preferences['ajovuoro.briefing-language'] === language, 'Briefing language missing from export')
@@ -133,12 +161,13 @@ async root => {
     check(await page.locator('#settings-language').inputValue() === 'fi', 'Cleared language preference survived the reload')
     const empty = await getFile()
     check(Object.keys(empty.progress).length === Object.keys(data).length && Object.values(empty.progress).every(rows => rows.length === 0), 'Some history survived deletion')
+    check(!('theoryExam' in empty), 'Deleted theory exam remained in the export')
     check(Object.keys(empty.preferences).length === 0 && await page.evaluate(() => localStorage.getItem('other-game.theme')) === 'violet', 'Deletion affected wrong settings')
     await second.getByRole('button',{name:'Opetuspolku',exact:true}).click()
     check(await second.locator('#lesson').inputValue() === '1', 'Other tab kept stale lesson progress')
     await button('Sulje').click()
     await button('Edistyminen').click()
     await page.locator('#history-status').filter({hasText:'Ajohistoria on tyhjä'}).waitFor()
-    return { fullExport:true, cancelled:true, rollback:true, partialDeletionRetried:true, erased:true, crossTab:true, unrelatedDataPreserved:true }
+    return { fullExport:true, selfAssessmentGrades:4, theoryQuestions:theoryExam.items.length, unsavedAnswer:true, cancelled:true, rollback:true, partialDeletionRetried:true, erased:true, crossTab:true, unrelatedDataPreserved:true }
   } finally { await context.close() }
 }

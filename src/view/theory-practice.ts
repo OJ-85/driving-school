@@ -348,6 +348,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   setLanguage()
   return {
     setLanguage,
+    exportExam: exam.exportAttempt,
     get active() { return !panel.hidden || exam.active },
     get frame() { return frames[Math.floor(position)] },
     get version() { return version },

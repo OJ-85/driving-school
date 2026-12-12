@@ -45,7 +45,14 @@ export async function exportProgress() {
         return { name, keys: records.getAllKeys(), values: records.getAll() }
       })
       tx.oncomplete = () => resolve(Object.fromEntries(pending.map(({name, keys, values}) => [
-        name, keys.result.map((key, index) => ({ key, value: values.result[index] })),
+        name, keys.result.map((key, index) => {
+          const value = values.result[index]
+          // Self-assessments use a Map in IndexedDB. Keep the area names and explicit null grades in JSON.
+          if (name === exams && value.answers instanceof Map) {
+            return { key, value: { ...value, answers: Object.fromEntries(value.answers) } }
+          }
+          return { key, value }
+        }),
       ])))
       tx.onabort = () => reject(tx.error)
     })
