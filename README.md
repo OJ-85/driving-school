@@ -8,6 +8,8 @@ Kartassa näkyvät myös suojatiet. Täysi vinoneliö tarkoittaa merkittyä suoj
 
 Valitse kartasta **Suunnittele reitti** ja valitse lähtöpaikka A ja määränpää B. Kartta näyttää lyhimmän ajoreitin otteen sisällä, matkan metreinä ja kääntymisohjeet. Jos laitteessa on valitun kielen paikallinen puheääni ja puhutut reittiohjeet ovat käytössä, voit kuunnella ohjeet.
 
+Valitse lähtöpaikaksi **Neljäs linja / Suonionkatu** ja määränpääksi **Siltasaarenkatu · eteläreuna**. Huomaa merkki C18 ennen risteystä ja käänny reittiohjeen mukaan oikealle. Jos käännyt vasemmalle Itäiselle Papinkadulle, voit palata uusinnassa sekä merkin lähestymiseen että käännökseen. Kääntymiskielto perustuu kartta-aineistoon. Merkin paikka on arvioitu harjoitusta varten. [Tieliikennelain liite 3.3, merkki C18](https://www.finlex.fi/fi/lainsaadanto/2018/729)
+
 Valitse lähtöpaikaksi **Kaarlenkatu · pohjoisreuna**, kun haluat harjoitella vastaantulevan auton kohtaamista. Pysy oikealla ja jätä autojen väliin tilaa. Voit palata uusinnassa hetkeen, jolloin autot ovat rinnakkain tai vastaantulija alkaa jarruttaa. Läheltä piti -tilanteen palautteessa näet pienimmän välin ja molempien autojen nopeudet. [Tieliikennelain 30 §](https://www.finlex.fi/fi/lainsaadanto/2018/729)
 
 Jos haluat harjoitella pyöräilijän kohtaamista, valitse lähtöpaikaksi **Agricolankatu / Kaarlenkatu / Viides linja** ja määränpääksi **Neljäs linja / Suonionkatu**. Agricolankadun suojatietä lähestyy jalankulkijan lisäksi pyöräilijä kartan ruskealla katkoviivalla merkityltä väylältä. Seuraa, jääkö pyöräilijä odottamaan vai lähteekö hän ylittämään ajorataa. Osuman tai läheltä sivuutuksen voi avata ajohistoriasta.

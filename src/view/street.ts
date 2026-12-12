@@ -5,7 +5,7 @@ import { kallioBusStops, stopSidewalkWidth } from '../content/kallio-bus-stops'
 import { kallioRails } from '../content/kallio-tracks'
 import { kallioRiderPose } from '../sim/kallio-cyclist'
 import { approachCrossingStripes, mappedCrossingStripes, kallioRoadsideSigns, kallioWalker, kallioWalkerPoint, crossingHeading } from '../content/kallio-crossings'
-import { networkBuildings, networkSegments, plannedJunctions, plannedJunctionRadius, plannedRoadWidth, recordedKallioRoute, routePoint, type PlannedRoute } from '../content/kallio-route-drive'
+import { kallioTurnBans, networkBuildings, networkSegments, plannedJunctions, plannedJunctionRadius, plannedRoadWidth, recordedKallioRoute, routePoint, type PlannedRoute } from '../content/kallio-route-drive'
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import type { HeadPose } from '../sim/observation'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -911,6 +911,17 @@ function plannedMarkings(route:PlannedRoute,legacyBay=false) {
   return batchWorld(marks)
 }
 
+export function kallioRestrictionSigns() {
+  const group=new T.Group()
+  for (const {x,z,heading,code} of kallioTurnBans) {
+    const sign=postedSign(signFace(code,0.9))
+    sign.position.set(x,0,z)
+    sign.rotation.y=-heading
+    group.add(sign)
+  }
+  return batchWorld(group)
+}
+
 export function kallioTransitScenery() {
   const group=new T.Group()
   for (const rail of kallioRails) kallioRibbon(group,rail,0.08,0x939b9a,-0.009)
@@ -1509,6 +1520,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let freeGround:T.Group | undefined
   let kallioScene:T.Group | undefined
   let kallioTransit:T.Group | undefined
+  let kallioRestrictions:T.Group | undefined
   let kallioRider:ReturnType<typeof bicycle>|undefined
   let kallioNetwork:T.Group | undefined, routePaint:T.Group | undefined, paintedRoute:PlannedRoute | undefined
   let freeSpeedSigns:T.Group | undefined
@@ -1947,6 +1959,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         if (!kallioNetwork) { kallioNetwork=kallioGround(true); scene.add(kallioNetwork) }
         if (state.reserveTransitSpace && !kallioTransit) { kallioTransit=kallioTransitScenery(); kallioNetwork.add(kallioTransit) }
         if (kallioTransit) kallioTransit.visible=!!state.reserveTransitSpace
+        if (state.enforceTurnBans && !kallioRestrictions) { kallioRestrictions=kallioRestrictionSigns(); kallioNetwork.add(kallioRestrictions) }
+        if (kallioRestrictions) kallioRestrictions.visible=!!state.enforceTurnBans
         if (state.cyclist) {
           if (!kallioRider) { kallioRider=bicycle(); kallioNetwork.add(kallioRider.bike) }
           const {x,z,heading}=kallioRiderPose(state.cyclist.at)

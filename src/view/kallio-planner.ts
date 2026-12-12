@@ -1,7 +1,9 @@
 import type { LessonLanguage } from '../content/lesson-translations'
 import { kallioCyclistText, signedCrossingText } from '../content/kallio-crossings'
 import { buildStreetGraph, findStreetRoute, placeName } from '../content/kallio-routing'
-import { arrivalDescription, hasKallioOncoming, kallioMeetingText, plannedRoadWidth, plannedRoute, routePoint, type KallioEndpoints } from '../content/kallio-route-drive'
+import { arrivalDescription, hasKallioOncoming, kallioMeetingText, kallioTurnBans, plannedRoadWidth, plannedRoute, routePoint, type KallioEndpoints } from '../content/kallio-route-drive'
+import { turnBanLabel } from '../content/kallio-turn-ban'
+import { signUrl } from '../content/traffic-signs'
 import bans from '../../data/osm/kallio-turns-v1.osm.json'
 
 const words = {
@@ -80,9 +82,29 @@ export function createPlanner(map:Parameters<typeof buildStreetGraph>[0],languag
     document.getElementById('open-kallio-yield')!.hidden=active
     updateVoice()
     if (!active) return
+    const ns = 'http://www.w3.org/2000/svg'
+    function showRestriction(ban:typeof kallioTurnBans[number]) {
+      const marker=document.createElementNS(ns,'image')
+      marker.setAttribute('href',signUrl(ban.code))
+      marker.setAttribute('x',String(ban.x-5))
+      marker.setAttribute('y',String(ban.z-5))
+      marker.setAttribute('width','10')
+      marker.setAttribute('height','10')
+      marker.setAttribute('data-turn-ban',String(ban.id))
+      const title=document.createElementNS(ns,'title')
+      title.textContent=turnBanLabel(ban,language())
+      marker.append(title)
+      svg.append(marker)
+      info.textContent+=' · '+title.textContent
+    }
     const route = findStreetRoute(graph,from.value,to.value)
     if (!route?.length) {
       info.textContent = route ? t.same : t.missing
+      // Only explain a ban if lifting that restriction alone connects the endpoints.
+      if (!route) for (const ban of kallioTurnBans) {
+        const remaining=bans.filter(b=>b.id!==ban.id)
+        if (findStreetRoute({...graph,bans:remaining},from.value,to.value)?.length) showRestriction(ban)
+      }
       svg.setAttribute('aria-label',t.title+' · '+info.textContent)
       return
     }
@@ -98,14 +120,12 @@ export function createPlanner(map:Parameters<typeof buildStreetGraph>[0],languag
     info.textContent = t.distance+' · '+distance+(count ? ' · '+pedestrians+' · '+count : '')+(signed ? ' · '+signHint+' · '+signed : '')+
       (driveRoute.cyclingSite ? ' · '+kallioCyclistText[language()].preview : '')+
       (hasKallioOncoming(driveRoute) ? ' · '+kallioMeetingText[language()].preview : '')
-    svg.setAttribute('aria-label',t.from+' · '+start+' — '+t.to+' · '+end+' · '+info.textContent)
     const instructions=driveRoute.steps.map(s=>t[s.maneuver]+(language()==='fi' ? ' · ' : ' ')+(language()==='sv' && s.road.sv || s.road.name)+' · '+metres(Math.min(s.length,driveRoute.arrivalAt-s.at)))
     for (const text of [...instructions,arrivalDescription(driveRoute,language())]) {
       const li = document.createElement('li')
       li.textContent = text
       list.append(li)
     }
-    const ns = 'http://www.w3.org/2000/svg'
     const line = document.createElementNS(ns,'path')
     const trace=(points:{x:number;z:number}[])=>'M'+points.map(p=>p.x+','+p.z).join('L')
     const finish=routePoint(driveRoute,driveRoute.arrivalAt)
@@ -144,6 +164,8 @@ export function createPlanner(map:Parameters<typeof buildStreetGraph>[0],languag
       svg.append(circle,letter)
     }
     svg.append(arrival)
+    for (const {ban} of driveRoute.turnBans) showRestriction(ban)
+    svg.setAttribute('aria-label',t.from+' · '+start+' — '+t.to+' · '+end+' · '+info.textContent)
     updateVoice()
   }
   return {render,draw,get active(){return details.open}}

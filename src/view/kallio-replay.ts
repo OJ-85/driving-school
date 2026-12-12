@@ -1,5 +1,7 @@
 import type { LessonLanguage } from '../content/lesson-translations'
-import { kallioMeetingText } from '../content/kallio-route-drive'
+import { kallioMeetingText, recordedKallioRoute } from '../content/kallio-route-drive'
+import { turnBanCueDistance } from '../content/kallio-turn-ban'
+import { signName } from '../content/sign-name'
 import { kallioTurnSignal } from '../sim/kallio-turn-signal'
 import type { Recording, Session } from '../sim/replay'
 
@@ -25,6 +27,8 @@ const turnLabels={
 export function kallioReplayChecks(frames:readonly Session[],inputs:Recording['inputs'],
   checks:readonly {tick:number;label:string}[],language:LessonLanguage) {
   const copy=turnLabels[language]
+  const start=frames[0]
+  const restrictions=start?.world==='kallio' && start.enforceTurnBans ? recordedKallioRoute(start).turnBans : []
   const labels=new Map<number,string>()
   function add(tick:number,label:string) {
     const previous=labels.get(tick)
@@ -35,6 +39,10 @@ export function kallioReplayChecks(frames:readonly Session[],inputs:Recording['i
     const prior=frames[i-1],frame=frames[i]
     if (prior.world!=='kallio' || frame.world!=='kallio') continue
     if (frame.signal!==prior.signal) add(frame.tick,copy.signal[frame.signal])
+    for (const {at,ban} of restrictions) {
+      if (prior.along<at-turnBanCueDistance && frame.along>=at-turnBanCueDistance)
+        add(frame.tick,ban.code+' · '+signName(ban.code,language))
+    }
     if (frame.oncoming && prior.oncoming) {
       if (frame.oncoming.braking && !prior.oncoming.braking) add(frame.tick,kallioMeetingText[language].braking)
       if (prior.oncoming.at>prior.along && frame.oncoming.at<=frame.along) add(frame.tick,kallioMeetingText[language].meeting)

@@ -14,6 +14,8 @@ import { arrivalText, kallioMeetingText, recordedKallioRoute, plannedText, speed
 import { residentialRule } from '../content/residential-feedback'
 import narrowStreet from '../content/narrow-street.json'
 import { positioningDistance } from '../sim/kallio-turn-position'
+import { turnBanCueDistance, turnBanText } from '../content/kallio-turn-ban'
+import { signName } from '../content/sign-name'
 import { cyclistPathEnd } from '../sim/kallio-cyclist'
 import type turnVoice from '../content/kallio-turn-voice.json'
 import { kallioText, stopZone } from '../content/kallio-approach'
@@ -45,12 +47,17 @@ function plannedInstruction(state:KallioState,language:LessonLanguage) {
 export function kallioDrivingHint(state:KallioState,language:LessonLanguage) {
   if (state.route) {
     const t=plannedText[language]
+    if (state.events.some(e=>e.rule==='turnBan')) return turnBanText[language].title
     if (state.events.some(e=>e.rule==='carContact')) return residentialRule('narrow','oncoming',narrowStreet.rules.oncoming,language).title
     if (state.events.some(e=>e.rule==='cycleContact')) return kallioCyclistText[language].contact
     if (state.events.some(e=>e.rule==='contact')) return kallioYieldText[language].contact
     if (state.outcome!=='driving') return state.outcome==='finished' ? t.finish : state.outcome==='collision' ? t.kerb : t.miss
     const {text,metres,recording}=plannedInstruction(state,language)
     let navigation=text+(metres ? ' · '+metres+' m' : '')
+    if (state.enforceTurnBans) {
+      const upcoming=recordedKallioRoute(state).turnBans.find(b=>b.at>=state.along && b.at-state.along<=turnBanCueDistance)
+      if (upcoming) navigation+=' · '+upcoming.ban.code+' · '+signName(upcoming.ban.code,language)
+    }
     if (state.turnPosition && metres>=positioningDistance && (recording==='kallio/left' || recording==='kallio/right')) {
       navigation+=' · '+turnPositionText[language][recording==='kallio/left' ? 'left' : 'right']
     }

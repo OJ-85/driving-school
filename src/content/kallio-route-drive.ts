@@ -62,6 +62,20 @@ const approachStrips=directedLegs.filter(l=>plannedJunctions.some(j=>j.id===l.to
   return strips
 })
 
+// OSM specifies the prohibited movement, not the location of the signpost.
+// Place the exercise sign on the right, following the bend in the last 12 m.
+export const kallioTurnBans=bans.filter(b=>b.restriction==='no_left_turn').map(b=>{
+  const junction=kallioTurnJunctions.find(j=>j.id===String(b.via))!
+  const entry=junction.entries.find(e=>e.road.id===b.from)!
+  const exit=junction.exits.find(e=>e.road.id===b.to)!
+  const setback=12
+  const strip=approachStrips.find(s=>s.key===entry.key && s.at<=-setback && s.at+s.length>=-setback)!
+  const u=-setback-strip.at,right=plannedRoadWidth/2+0.7
+  return {id:b.id,junction:junction.id,entry:entry.key,exit:exit.road.id,
+    from:entry.road,to:exit.road,code:'C18' as const,
+    x:strip.x+strip.dx*u-strip.dz*right,z:strip.z+strip.dz*u+strip.dx*right,heading:strip.heading}
+})
+
 export function approachPosition(car:Pose) {
   let nearest=Infinity,position:{key:string;right:number;remaining:number;heading:number}|undefined
   for (const s of approachStrips) {
@@ -163,8 +177,13 @@ function makeRoute(legs:Leg[],legacy:boolean,reserveTransitSpace:boolean) {
       ...(sign && {signId:sign.id})}]
   })
   const hasTurns=steps.some(s=>s.maneuver==='left' || s.maneuver==='right')
+  const turnBans=legs.flatMap((leg,i)=>{
+    const at=segments[i].at+leg.length
+    const ban=kallioTurnBans.find(b=>b.entry===leg.from+'>'+leg.to)
+    return ban && at<arrival.bayStart ? [{ban,at}] : []
+  })
   const cyclingSite=walkingSites.find(site=>site.id===1525997449)
-  return {segments,steps,length,...arrival,arrivalAt:(arrival.bayStart+arrival.bayEnd)/2,walkingSites,cyclingSite,hasTurns}
+  return {segments,steps,length,...arrival,arrivalAt:(arrival.bayStart+arrival.bayEnd)/2,walkingSites,cyclingSite,hasTurns,turnBans}
 }
 export type PlannedRoute = ReturnType<typeof makeRoute>
 // The uninterrupted two-way approach from the north edge of Kaarlenkatu.
