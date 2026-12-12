@@ -17,15 +17,25 @@ async function packageStatus() {
   return await marker.json() === build.version ? 'ready' : 'older'
 }
 
+async function matchesRelease(cache, path) {
+  const response = await cache.match(urlFor(path))
+  if (!response || !response.ok) return false
+  const hash = await crypto.subtle.digest('SHA-256', await response.arrayBuffer())
+  return 'sha256-' + btoa(String.fromCharCode(...new Uint8Array(hash))) === build.offline[path]
+}
+
 async function downloadPackage() {
   const cache = await caches.open(offlineName)
   const request = path => new Request(urlFor(path), { cache: 'reload', integrity: build.offline[path] })
   // Each asset URL names immutable content. Stage those files without changing the
   // installed entry pages; a single large addAll can exhaust browser network slots.
+  const staged = new Set((await cache.keys()).map(key => key.url))
   const batchSize = 24
   for (let first = 0; first < build.files.length; first += batchSize) {
     const batch = build.files.slice(first, first + batchSize)
-    await cache.addAll(batch.map(request))
+    const reusable = await Promise.all(batch.map(path => staged.has(urlFor(path)) && matchesRelease(cache, path)))
+    const missing = batch.filter((_, index) => !reusable[index])
+    if (missing.length) await cache.addAll(missing.map(request))
     for (const port of downloadPorts) {
       port.postMessage({ completed: first + batch.length, total: packaged.size })
     }
