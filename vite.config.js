@@ -23,7 +23,11 @@ export default defineConfig({
     } : undefined,
   },
   build: {
-    rollupOptions: { input: { index: 'index.html', instructor: 'opettaja.html' } },
+    rollupOptions: {
+      input: { index: 'index.html', instructor: 'opettaja.html' },
+      // three.js changes far less often than the game: a separate chunk stays cached across game updates.
+      output: { manualChunks: id => id.includes('/node_modules/three/') ? 'three' : undefined },
+    },
     assetsInlineLimit(filePath) {
       if (filePath.endsWith('.webp')) return false
       // A missed roadside instruction affects the drive. Ship its artwork with the game code.
