@@ -1,4 +1,4 @@
-import { kallioTurnJunctions, observationApproach } from '../content/kallio-route-drive'
+import { approachPosition, kallioTurnJunctions } from '../content/kallio-route-drive'
 import type { kallioTurnSignal } from './kallio-turn-signal'
 import { isCheck, turnCheck, type Check, type Gaze, type TurnObservationFault } from './observation'
 import type { Vehicle } from './vehicle'
@@ -22,7 +22,7 @@ export function observeKallioTurn(previous:KallioObservation,turn:ReturnType<typ
   // street from the mapped approach even when the learner pauses to let a pedestrian pass.
   let entry=exit?.entry
   if (!entry && approach) entry=kallioTurnJunctions[approach.junction].entries[approach.entry].key
-  if (!entry && car.speed>=0 && (isCheck(gaze) || previous.entry)) entry=observationApproach(car)
+  if (!entry && car.speed>=0 && (isCheck(gaze) || previous.entry)) entry=approachPosition(car)?.key
   let checks=entry && previous.entry===entry ? previous.checks : []
   if (entry && isCheck(gaze) && !checks.some(c=>c.gaze===gaze)) checks=[...checks,{gaze,tick}]
   const started=exit?.started ?? approach?.bend?.started

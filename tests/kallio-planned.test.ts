@@ -63,6 +63,7 @@ it('signals and yields on all 119 routes and restores all six pedestrians on the
     const expectedTurns=route.steps.filter(s=>s.maneuver==='left' || s.maneuver==='right').length
     expect(state.turnSignals?.correct).toBe(expectedTurns)
     expect(state.turnObservation?.correct).toBe(expectedTurns)
+    expect(state.turnPosition?.correct).toBe(expectedTurns)
     routes++
     turns+=expectedTurns
     const actors=state.pedestrians ?? []
@@ -216,7 +217,7 @@ it('plays an original version 2 gamepad drive to its original bay and uses the r
   const ends={from:'1525997449',to:'1525997444'}
   const record={...newRecording(85,plannedKallioId),version:2 as const,kallioRoute:ends}
   const old=plannedRoute(ends,true),current=plannedRoute(ends)
-  expect(newRecording(85,plannedKallioId).version).toBe(53)
+  expect(newRecording(85,plannedKallioId).version).toBe(54)
   expect(old.bayStart-current.bayStart).toBeGreaterThan(12)
   let s=startKallio(ends,85,2)
   while (s.outcome==='driving' && s.tick<4000) {
