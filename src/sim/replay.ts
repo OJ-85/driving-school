@@ -41,6 +41,7 @@ import { startAuthoredNight, startNight, stepNight, nightRoad, type NightState }
 
 import { freeDestinations, freeDriveId, type FreeDestination } from '../content/free-driving'
 import { kallioId } from '../content/kallio-approach'
+import { defaultKallioRoute, plannedKallioId, type KallioEndpoints } from '../content/kallio-route-drive'
 import { startKallio, stepKallio, type KallioState } from './kallio'
 import { cyclePractice } from '../content/cycle-crossing-practice'
 import { startCycleCrossingPractice, startFreeDrive, stepFreeDrive, type FreeDriveState } from './free-driving'
@@ -63,6 +64,7 @@ export function hasAdjustableTraffic(id: string) {
 
 export function startSession(id: string, seed = defaultSeed(id)): Session {
   if (id === kallioId) return startKallio()
+  if (id === plannedKallioId) return startKallio(defaultKallioRoute)
   if (cyclePractice(id)) return startCycleCrossingPractice(seed,id)
   if (id === freeDriveId) return startFreeDrive(1,seed)
   const night = roadScenarios.nightById.get(id)
@@ -163,6 +165,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 export interface Recording {
   version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44
   freeDestination?: FreeDestination
+  kallioRoute?: KallioEndpoints
   authored?: AuthoredScenario
   assists?: AssistSettings
   entryKmh?: EntrySpeed
@@ -209,6 +212,7 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
     return {version:scanGradedVersion,scenarioId,seed:seed ?? defaultSeed(scenarioId),trafficDensity:density,inputs:[]}
   }
   const practice=cyclePractice(scenarioId)
+  if (scenarioId===plannedKallioId) return {version:2,scenarioId,seed:seed ?? defaultSeed(scenarioId),kallioRoute:{...defaultKallioRoute},inputs:[]}
   if (practice) return {version:33,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
   if (roadScenarios.nightById.has(scenarioId)) return {version:11,scenarioId,seed:seed ?? nightRoad.seed,inputs:[]}
   if (roadScenarios.examById.has(scenarioId)) return {version:12,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
@@ -248,12 +252,15 @@ export function supportedReplayVersion(value: unknown): value is Recording['vers
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 44
 }
 
-export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown}) {
+export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown, kallioRoute?:unknown}) {
   if (!supportedReplayVersion(record.version)) throw new Error('Tuntematon uusintaversio tai skenaario.')
   const version=record.version
-  if (record.scenarioId===kallioId) {
+  if (record.scenarioId===kallioId || record.scenarioId===plannedKallioId || record.kallioRoute!==undefined) {
     if (version!==2 || record.trafficDensity!==undefined || record.freeDestination!==undefined || record.authored!==undefined || record.assists!==undefined || record.entryKmh!==undefined) throw Error('Virheellinen Kallion ajotallenne.')
-    return startKallio()
+    if (record.scenarioId===kallioId && record.kallioRoute===undefined) return startKallio()
+    const route=record.kallioRoute
+    if (record.scenarioId!==plannedKallioId || !route || typeof route!=='object' || !('from' in route) || typeof route.from!=='string' || !('to' in route) || typeof route.to!=='string') throw Error('Virheellinen Kallion reittivalinta.')
+    return startKallio({from:route.from,to:route.to})
   }
   const practice=cyclePractice(record.scenarioId)
   if (version===31 || version===32 || practice) {

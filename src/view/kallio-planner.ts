@@ -1,25 +1,28 @@
 import type { LessonLanguage } from '../content/lesson-translations'
-import { buildStreetGraph, findStreetRoute, routeSteps, type Place } from '../content/kallio-routing'
+import { buildStreetGraph, findStreetRoute, routeSteps, placeName } from '../content/kallio-routing'
+import type { KallioEndpoints } from '../content/kallio-route-drive'
 import bans from '../../data/osm/kallio-turns-v1.osm.json'
 
 const words = {
-  fi:{title:'Suunnittele reitti',from:'A · Lähtö',to:'B · Määränpää',north:'pohjoisreuna',east:'itäreuna',south:'eteläreuna',west:'länsireuna',
+  fi:{title:'Suunnittele reitti',from:'A · Lähtö',to:'B · Määränpää',
     same:'Valitse eri lähtöpaikka ja määränpää.',missing:'Näiden paikkojen välillä ei ole ajoreittiä tässä karttaotteessa.',distance:'Reitin pituus',
     follow:'Lähde liikkeelle',straight:'Jatka suoraan',left:'Käänny vasemmalle',right:'Käänny oikealle',arrive:'Saavut määränpäähän',listen:'Kuuntele reittiohjeet',stop:'Lopeta kuuntelu'},
-  sv:{title:'Planera en rutt',from:'A · Start',to:'B · Mål',north:'norra kanten',east:'östra kanten',south:'södra kanten',west:'västra kanten',
+  sv:{title:'Planera en rutt',from:'A · Start',to:'B · Mål',
     same:'Välj olika platser för start och mål.',missing:'Det finns ingen körväg mellan platserna inom detta kartutsnitt.',distance:'Ruttens längd',
     follow:'Följ',straight:'Fortsätt rakt fram på',left:'Sväng vänster in på',right:'Sväng höger in på',arrive:'Framme vid målet',listen:'Lyssna på vägbeskrivningen',stop:'Sluta lyssna'},
-  en:{title:'Plan a route',from:'A · Start',to:'B · Destination',north:'north edge',east:'east edge',south:'south edge',west:'west edge',
+  en:{title:'Plan a route',from:'A · Start',to:'B · Destination',
     same:'Choose a different start and destination.',missing:'No driving route connects these places within this map extract.',distance:'Route length',
     follow:'Follow',straight:'Continue straight onto',left:'Turn left onto',right:'Turn right onto',arrive:'Arrive at',listen:'Listen to directions',stop:'Stop listening'},
 }
 
-export function createPlanner(map:Parameters<typeof buildStreetGraph>[0],language:()=>LessonLanguage,volume:()=>number,redraw:()=>void) {
+export function createPlanner(map:Parameters<typeof buildStreetGraph>[0],language:()=>LessonLanguage,volume:()=>number,redraw:()=>void,choose:(selection:KallioEndpoints)=>void) {
   const graph = buildStreetGraph(map,bans)
   const details = document.querySelector<HTMLDetailsElement>('#kallio-planner')!
   const from = document.querySelector<HTMLSelectElement>('#kallio-from')!, to = document.querySelector<HTMLSelectElement>('#kallio-to')!
   const info = document.getElementById('kallio-info')!, list = document.getElementById('kallio-directions')!
   const listen = document.querySelector<HTMLButtonElement>('#kallio-listen')!
+  const drive = document.querySelector<HTMLButtonElement>('#drive-kallio-route')!
+  drive.addEventListener('click',()=>choose({from:from.value,to:to.value}))
   const synth = window.speechSynthesis
   let utterance:SpeechSynthesisUtterance|undefined
   function voice() {
@@ -51,16 +54,13 @@ export function createPlanner(map:Parameters<typeof buildStreetGraph>[0],languag
   from.addEventListener('change',redraw)
   to.addEventListener('change',redraw)
   details.hidden = false
-  function placeName(place:Place) {
-    const names = place.roads.map(r=>(language()==='sv' && r.sv || r.name)!).sort((a,b)=>a.localeCompare(b,language()))
-    return names.join(' / ') + (place.side ? ' · '+words[language()][place.side] : '')
-  }
   function render() {
     const t = words[language()]
     details.querySelector('summary')!.textContent = t.title
     details.querySelector('label[for=kallio-from]')!.textContent = t.from
     details.querySelector('label[for=kallio-to]')!.textContent = t.to
-    const options = graph.places.map(place=>({id:place.id,label:placeName(place)})).sort((a,b)=>a.label.localeCompare(b.label,language()))
+    drive.textContent={fi:'Aja valittu reitti',sv:'Kör den valda rutten',en:'Drive selected route'}[language()]
+    const options = graph.places.map(place=>({id:place.id,label:placeName(place,language())})).sort((a,b)=>a.label.localeCompare(b.label,language()))
     for (const [select,defaultId] of [[from,'1525997431'],[to,'edge-75718296-2-1']] as const) {
       const previous = select.value
       select.replaceChildren(...options.map(p=>new Option(p.label,p.id)))
@@ -73,6 +73,9 @@ export function createPlanner(map:Parameters<typeof buildStreetGraph>[0],languag
     document.getElementById('kallio-street-choice')!.hidden = active
     list.replaceChildren()
     list.hidden = !active
+    drive.hidden = !active
+    drive.disabled = true
+    document.getElementById('open-kallio-drive')!.hidden=active
     updateVoice()
     if (!active) return
     const route = findStreetRoute(graph,from.value,to.value)
@@ -82,6 +85,7 @@ export function createPlanner(map:Parameters<typeof buildStreetGraph>[0],languag
       return
     }
     const metres = (length:number)=>Math.round(length).toLocaleString(language())+' m'
+    drive.disabled = false
     const distance = metres(route.reduce((total,leg)=>total+leg.length,0))
     const start = from.selectedOptions[0].text, end = to.selectedOptions[0].text
     info.textContent = t.distance+' · '+distance

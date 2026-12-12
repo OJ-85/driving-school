@@ -24,6 +24,7 @@ import { depotOrigin, depotX } from '../sim/exam-route'
 
 export type Point = Pick<Pose, 'x' | 'z'>
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } from '../content/kallio-approach'
+import { networkSegments, plannedRoadWidth, plannedRoute, routePoint } from '../content/kallio-route-drive'
 
 interface MapGeometry {
   points: Point[]
@@ -57,7 +58,12 @@ export function debugNetwork(s: Session, version = 7) {
     }
     for (const [x,z] of steering ? gateCones : track.cones) rect('obstacle', x, z, 0.48, 0.48, pose)
   }
-  if (s.world==='kallio') {
+  if (s.world==='kallio' && s.route) {
+    const route=plannedRoute(s.route)
+    for (const seg of networkSegments) road([seg,point(seg.x+seg.dx*seg.length,seg.z+seg.dz*seg.length)],plannedRoadWidth)
+    shape('route',[...route.segments,routePoint(route,route.length)],0.8)
+    shape('mark',Array.from({length:10},(_,i)=>routePoint(route,route.bayStart+i,plannedRoadWidth/4)),plannedRoadWidth/2)
+  } else if (s.world==='kallio') {
     for (const line of [...kallioBlock.streets,kallioBlock.centerline]) road(line.map(([x,z])=>point(x,z)),approachWidth)
     for (const strip of approachKerbs) rect('pavement',0,0,strip.width,strip.length,strip)
     shape('mark',Array.from({length:stopZone.end-stopZone.start+1},(_,i)=>approachPoint(stopZone.start+i,approachWidth/4)),approachWidth/2)

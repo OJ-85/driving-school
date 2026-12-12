@@ -36,6 +36,7 @@ import { detour, signposted } from '../sim/signposted'
 import { cyclePractice, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { freeText } from '../content/free-driving'
 import { kallioText } from '../content/kallio-approach'
+import { plannedText, routeLabel } from '../content/kallio-route-drive'
 import { kallioDrivingHint } from './driving-speech'
 import { freeCue } from '../sim/free-driving'
 import { overtaking } from '../sim/overtaking'
@@ -157,9 +158,9 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     list.hidden = false
   }
   if (final.world === 'kallio') {
-    const t = kallioText[language]
+    const t = (final.route ? plannedText : kallioText)[language]
     el('feedback-title').textContent = final.outcome==='finished' ? t.finish : final.outcome==='collision' ? t.kerb : t.miss
-    el('feedback-body').textContent = t.street+' · '+Math.round(Math.abs(final.speed)*3.6)+' km/h'
+    el('feedback-body').textContent = (final.route ? routeLabel(final.route,language) : t.street)+' · '+Math.round(Math.abs(final.speed)*3.6)+' km/h'
     el('feedback-tip').textContent = t.review
     source.hidden = true
     return

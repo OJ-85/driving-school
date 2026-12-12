@@ -4,12 +4,13 @@ import { roadScenarios } from '../content/road-scenarios'
 import { cycleCrossingId, unsignedCycleId } from '../content/cycle-crossing-practice'
 import { freeDriveId } from '../content/free-driving'
 import { kallioId } from '../content/kallio-approach'
+import { plannedKallioId } from '../content/kallio-route-drive'
 import { prepareCollisions } from './collisions'
 import { checkedInput, isPlainObject } from './drive-input'
 import { advanceSession, needsCollisionEngine, newRecording, startRecording, supportedReplayVersion, type Recording, type Session } from './replay'
 
 export function scenarioIds() {
-  return Object.values(roadScenarios).flatMap(index => [...index.keys()]).concat(freeDriveId,cycleCrossingId,unsignedCycleId,kallioId).sort()
+  return Object.values(roadScenarios).flatMap(index => [...index.keys()]).concat(freeDriveId,cycleCrossingId,unsignedCycleId,kallioId,plannedKallioId).sort()
 }
 
 function simulationReport(record: Omit<Recording, 'inputs'>, state: Session) {
@@ -37,7 +38,7 @@ export async function playRecording(data: unknown, tick?: number) {
   const { version, scenarioId, seed } = record
   if (!supportedReplayVersion(version)) throw new Error('Uusinnan versio ei ole tuettu.')
   if (typeof scenarioId !== 'string' || typeof seed !== 'number' || !Number.isSafeInteger(seed)) throw new Error('Tarkista uusinnan skenaario ja siemen.')
-  let state = startRecording({scenarioId,seed,version,trafficDensity:record.trafficDensity,entryKmh:record.entryKmh,assists:record.assists,authored:record.authored,freeDestination:record.freeDestination})
+  let state = startRecording({scenarioId,seed,version,trafficDensity:record.trafficDensity,entryKmh:record.entryKmh,assists:record.assists,authored:record.authored,freeDestination:record.freeDestination,kallioRoute:record.kallioRoute})
   let runs: SavedReplay['runs']
   if (Array.isArray(record.runs)) {
     runs = record.runs.map((run, i) => {

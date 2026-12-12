@@ -1,5 +1,6 @@
 import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, unsignedPathEnds, cycleTableHeight, freeCrossing, freeCrossingPaint } from '../content/free-driving'
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } from '../content/kallio-approach'
+import { networkBuildings, networkSegments, plannedJunctions, plannedJunctionRadius, plannedRoadWidth, plannedRoute, routePoint, type PlannedRoute } from '../content/kallio-route-drive'
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import type { HeadPose } from '../sim/observation'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -885,7 +886,20 @@ function freeCycleway() {
   return {group,rider,signed,unsigned}
 }
 
-function kallioGround() {
+function plannedMarkings(route:PlannedRoute) {
+  const marks=new T.Group()
+  for (let at=5;at<route.bayStart;at+=9) {
+    const p=routePoint(route,at,plannedRoadWidth/4)
+    box(marks,0xc0dfc9,p.x,0.008,p.z,0.18,0.018,1.3).rotation.y=-p.heading
+  }
+  for (let at=route.bayStart;at<route.bayEnd;at++) {
+    const p=routePoint(route,at+0.5,plannedRoadWidth/4)
+    box(marks,0x52876c,p.x,0.008,p.z,plannedRoadWidth/2,0.018,1.04).rotation.y=-p.heading
+  }
+  return batchWorld(marks)
+}
+
+function kallioGround(planned=false) {
   const group = new T.Group()
   box(group,0x9ca881,0,-0.23,0,500,0.36,500)
   function ribbon(points:number[][],width:number,color:number,y:number) {
@@ -894,21 +908,38 @@ function kallioGround() {
       box(group,color,(x+ex)/2,y,(z+ez)/2,width,0.03,Math.hypot(ex-x,ez-z)+0.4).rotation.y=-Math.atan2(ex-x,z-ez)
     }
   }
-  for (const street of [kallioBlock.centerline,...kallioBlock.streets]) ribbon(street,approachWidth,0x535756,-0.02)
-  for (const [i,strip] of approachKerbs.entries()) {
+  if (planned) {
+    // Joined strips and round ends form the same road surface used by the tyre/body checks.
+    const cap=new T.CylinderGeometry(1,1,1,24)
+    for (const {point:[x,z]} of plannedJunctions)
+      part(group,cap,0x535756,x,-0.022,z,plannedJunctionRadius,0.03,plannedJunctionRadius)
+    const junctions=new Set<string>()
+    for (const s of networkSegments) {
+      box(group,0x535756,s.x+s.dx*s.length/2,-0.02,s.z+s.dz*s.length/2,plannedRoadWidth,0.03,s.length).rotation.y=-s.heading
+      for (const u of [0,s.length]) {
+        const x=s.x+s.dx*u,z=s.z+s.dz*u,key=x.toFixed(3)+'/'+z.toFixed(3)
+        if (junctions.has(key)) continue
+        junctions.add(key)
+        part(group,cap,0x535756,x,-0.021,z,plannedRoadWidth/2,0.03,plannedRoadWidth/2)
+      }
+    }
+  } else {
+    for (const street of [kallioBlock.centerline,...kallioBlock.streets]) ribbon(street,approachWidth,0x535756,-0.02)
+    const bay = Array.from({length:stopZone.end-stopZone.start+1},(_,i)=>approachPoint(stopZone.start+i,approachWidth/4))
+    ribbon(bay.map(p=>[p.x,p.z]),approachWidth/2,0x52876c,0.006)
+  }
+  for (const [i,strip] of (planned ? [] : approachKerbs).entries()) {
     box(group,0xc0baaa,strip.x,0.07,strip.z,strip.width,0.14,strip.length).rotation.y=-strip.heading
     const side=i%2 ? 1 : -1
     box(group,0xb6b1a3,strip.x+side*Math.cos(strip.heading),0.045,strip.z+side*Math.sin(strip.heading),2,0.09,strip.length+0.15).rotation.y=-strip.heading
   }
-  const bay = Array.from({length:stopZone.end-stopZone.start+1},(_,i)=>approachPoint(stopZone.start+i,approachWidth/4))
-  ribbon(bay.map(p=>[p.x,p.z]),approachWidth/2,0x52876c,0.006)
   const ring = (coords:number[][]) => coords.map(([x,z])=>new T.Vector2(x,-z))
   function walls(shape:T.Shape,base:number,height:number,color:number) {
     const geometry = new T.ExtrudeGeometry(shape,{depth:height-base,bevelEnabled:false})
     geometry.rotateX(-Math.PI/2)
     part(group,geometry,color,0,base,0,1,1,1)
   }
-  for (const building of kallioBlock.buildings) {
+  for (const building of planned ? [...kallioBlock.buildings,...networkBuildings] : kallioBlock.buildings) {
     for (const outer of building.outer) {
       const shape = new T.Shape(ring(outer))
       // The pinned block contains only single-outer footprints (including any courtyard rings).
@@ -1435,6 +1466,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let tourGround:ReturnType<typeof ruralTourGround> | undefined
   let freeGround:T.Group | undefined
   let kallioScene:T.Group | undefined
+  let kallioNetwork:T.Group | undefined, routePaint:T.Group | undefined, paintedRoute:PlannedRoute | undefined
   let freeSpeedSigns:T.Group | undefined
   let freeStopSigns:T.Group | undefined
   let freeCycle:ReturnType<typeof freeCycleway> | undefined
@@ -1857,7 +1889,17 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         parts.indicator.visible=actor.signalling && Math.floor(state.tick/20)%2===0
       }
     } else if (state.world === 'kallio') {
-      if (!kallioScene) { kallioScene=kallioGround(); scene.add(kallioScene) }
+      if (state.route) {
+        if (!kallioNetwork) { kallioNetwork=kallioGround(true); scene.add(kallioNetwork) }
+        const route=plannedRoute(state.route)
+        if (route!==paintedRoute) {
+          if (routePaint) {
+            kallioNetwork.remove(routePaint)
+            routePaint.traverse(o=>{if(o instanceof T.Mesh) o.geometry.dispose()})
+          }
+          routePaint=plannedMarkings(route); kallioNetwork.add(routePaint); paintedRoute=route
+        }
+      } else if (!kallioScene) { kallioScene=kallioGround(); scene.add(kallioScene) }
     } else if (state.world === 'signposted') {
       const road=signedRoadFor(state)
       if (!signedGrounds.has(road)) {
@@ -2065,7 +2107,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     for (const [id,ground] of overtakingScenes) ground.visible = state.world === 'overtaking' && state.scenarioId === id
     if(tourGround) tourGround.group.visible=state.world==='rural-tour'
     if (freeGround) freeGround.visible = state.world === 'free-drive'
-    if (kallioScene) kallioScene.visible = state.world === 'kallio'
+    if (kallioScene) kallioScene.visible = state.world === 'kallio' && !state.route
+    if (kallioNetwork) kallioNetwork.visible = state.world === 'kallio' && !!state.route
     for (const [road,ground] of signedGrounds) ground.visible=state.world==='signposted' && signedRoadFor(state)===road
     if (motorwayScene) motorwayScene.ground.visible = state.world === 'motorway'
     if (ruralJunction) ruralJunction.visible = state.world === 'rural-entry'

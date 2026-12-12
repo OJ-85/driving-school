@@ -1,4 +1,5 @@
 import { shortestPath } from './shortest-path'
+import type { LessonLanguage } from './lesson-translations'
 
 interface Road { id:number; nodes:number[]; name:string|null; sv:string|null; direction:number }
 interface StreetMap { width:number; height:number; nodes:Record<string,number[]>; roads:Road[] }
@@ -6,6 +7,13 @@ interface TurnBan { from:number; via:number; to:number }
 type Point = [number,number]
 type Side = 'north'|'east'|'south'|'west'
 export interface Place { id:string; point:Point; roads:Road[]; side?:Side }
+export function placeName(place:Place,language:LessonLanguage) {
+  const sides={fi:{north:'pohjoisreuna',east:'itäreuna',south:'eteläreuna',west:'länsireuna'},
+    sv:{north:'norra kanten',east:'östra kanten',south:'södra kanten',west:'västra kanten'},
+    en:{north:'north edge',east:'east edge',south:'south edge',west:'west edge'}}
+  const names=place.roads.map(r=>(language==='sv' && r.sv || r.name)!).sort((a,b)=>a.localeCompare(b,language))
+  return names.join(' / ')+(place.side ? ' · '+sides[language][place.side] : '')
+}
 export interface Leg { from:string; to:string; start:Point; end:Point; length:number; road:Road }
 interface Graph { places:Place[]; outgoing:Map<string,Leg[]>; bans:TurnBan[] }
 
