@@ -182,10 +182,13 @@ describe('learner achievements', () => {
 })
 
 describe('shared instructor progress', () => {
-  it('shares only grades and recurring observations from the relevant windows', () => {
+  it('shares grades, recurring observations and the latest drives from the relevant windows', () => {
     const rows = [6, 2, 4, 3, 5, 1].map(id => inspection(id, id % 2 === 0))
     const snapshot = summarizeProgress(rows, 123)!
-    expect(snapshot).toEqual({ version: 1, created: 123, drives: 6, grades: [[], [], [], [5, 3, 5, 3, 5]],
+    expect(snapshot.recent!.map(drive => [drive.ended, drive.faults])).toEqual([[6, 0], [5, 1], [4, 0], [3, 1], [2, 0]])
+    expect(snapshot.recent![0]).toMatchObject({ title: rows[0].title, ended: 6, outcome: rows[0].outcome, faults: 0 })
+    const { recent: _recent, ...core } = snapshot
+    expect(core).toEqual({ version: 1, created: 123, drives: 6, grades: [[], [], [], [5, 3, 5, 3, 5]],
       observations: [{ area: 3, title: 'Lähtötarkastus jäi kesken', count: 2,
         titles:{sv:'Kontrollen före start blev ofullständig',en:'Pre-drive inspection incomplete'} }] })
     expect(readSnapshot(snapshotFragment(snapshot))).toEqual(snapshot)
@@ -207,6 +210,9 @@ describe('shared instructor progress', () => {
     const encoded = snapshotFragment({ ...snapshot, observations:notes })
     expect(encoded.length).toBeLessThanOrEqual(12000)
     expect(readSnapshot(encoded)?.observations).toEqual(notes.map(({area,title,count}) => ({area,title,count})))
+    // Links made before the latest drives were added stay readable.
+    const { recent: _recent, ...older } = snapshot
+    expect(readSnapshot(snapshotFragment(older))).toEqual(older)
   })
 
   it('rejects malformed, oversized, unsupported and inconsistent report links', () => {
@@ -215,7 +221,9 @@ describe('shared instructor progress', () => {
       expect(readSnapshot(fragment)).toBeUndefined()
     }
     for (const change of [{ version: 2 }, { drives: 0 }, { created: 1e17 }, { grades: [[], [], [], [6]] },
-      { grades: [[], [], [], [4, 5]] }, { observations: [{ area: 0, count: 2, title: 'Havainto' }] }]) {
+      { grades: [[], [], [], [4, 5]] }, { observations: [{ area: 0, count: 2, title: 'Havainto' }] },
+      { recent: [{ title: '', ended: 1, outcome: 'finished', faults: 0 }] }, { recent: [{ title: 'Ajo', ended: 1, outcome: '<b>', faults: 0 }] },
+      { recent: Array(6).fill({ title: 'Ajo', ended: 1, outcome: 'finished', faults: 0 }) }]) {
       expect(readSnapshot(btoa(JSON.stringify({ ...valid, ...change })))).toBeUndefined()
     }
   })

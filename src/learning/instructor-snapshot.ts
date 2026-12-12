@@ -9,7 +9,11 @@ export interface InstructorSnapshot {
   drives: number
   grades: number[][]
   observations: { area: number, title: string, count: number, titles?: ObservationTitles }[]
+  /** Added later and optional, so older links stay readable. Newest first, at most five. */
+  recent?: RecentDrive[]
 }
+
+export interface RecentDrive { title: string, ended: number, outcome: string, faults: number, lesson?: number }
 
 const fragmentLimit = 12000
 
@@ -22,7 +26,11 @@ export function snapshotFragment(snapshot: InstructorSnapshot) {
   const full = encode(snapshot)
   if (full.length <= fragmentLimit) return full
   // Keep the original report readable by existing version 1 readers.
-  return encode({ ...snapshot, observations: snapshot.observations.map(({area,title,count}) => ({area,title,count})) })
+  const plain = { ...snapshot, observations: snapshot.observations.map(({area,title,count}) => ({area,title,count})) }
+  const shorter = encode(plain)
+  if (shorter.length <= fragmentLimit) return shorter
+  const { recent: _recent, ...core } = plain
+  return encode(core)
 }
 
 function validTitle(value: unknown): value is string {
@@ -52,6 +60,9 @@ export function readSnapshot(fragment: string): InstructorSnapshot | undefined {
       if (note.titles !== undefined && (!note.titles || typeof note.titles !== 'object' || Array.isArray(note.titles) ||
           Object.entries(note.titles).some(([lang, title]) => (lang !== 'sv' && lang !== 'en') || !validTitle(title)))) return
     }
+    if (row.recent !== undefined && (!Array.isArray(row.recent) || row.recent.length > 5 || !row.recent.every((drive: RecentDrive) =>
+      validTitle(drive?.title) && integer(drive.ended, 0, 8640000000000000) && typeof drive.outcome === 'string' &&
+      /^[a-z-]{1,30}$/.test(drive.outcome) && integer(drive.faults, 0, 999) && (drive.lesson === undefined || integer(drive.lesson, 1, 99))))) return
     return row
   } catch { return }
 }

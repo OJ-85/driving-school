@@ -696,23 +696,6 @@
       <p>Harjoitus on suoritettu, kun olet ajanut sen loppuun ilman kirjattuja virheitä.</p>
       <button id="continue-finland" type="button" class="secondary"></button>
     </details>
-    <details id="instructor-plans">
-      <summary>Opetuslupaopettajan tuntisuunnitelmat</summary>
-      <label for="plan-lesson">Valitse tuntisuunnitelma</label>
-      <select id="plan-lesson"></select>
-      <dl>
-        <dt>Tunnin tavoite</dt><dd id="plan-goal"></dd>
-        <dt>Ennen harjoitusta</dt><dd id="plan-prepare"></dd>
-        <dt>Seuraa tunnilla</dt><dd id="plan-observe"></dd>
-        <dt>Keskustelkaa lopuksi</dt><dd id="plan-debrief"></dd>
-      </dl>
-      <h3>Simulaattoriharjoitukset</h3>
-      <ol id="plan-tasks"></ol>
-      <h3>Oppilaan toistuvat havainnot</h3>
-      <p id="plan-evidence"></p>
-      <p id="plan-no-repeat" hidden>Sama havainto ei toistunut eri ajoissa.</p>
-      <ul id="plan-observations"></ul>
-    </details>
     <section aria-labelledby="exam-history-title">
       <h3 id="exam-history-title">Koehistoria</h3>
       <p id="exam-history-status" role="status"></p>
@@ -784,6 +767,24 @@
         <ul id="saved-events"></ul>
       </section>
     </div>
+    <!-- Teacher content sits last; the teacher page (opettaja.html) has the same plans. -->
+    <details id="instructor-plans">
+      <summary>Opetuslupaopettajan tuntisuunnitelmat</summary>
+      <label for="plan-lesson">Valitse tuntisuunnitelma</label>
+      <select id="plan-lesson"></select>
+      <dl>
+        <dt>Tunnin tavoite</dt><dd id="plan-goal"></dd>
+        <dt>Ennen harjoitusta</dt><dd id="plan-prepare"></dd>
+        <dt>Seuraa tunnilla</dt><dd id="plan-observe"></dd>
+        <dt>Keskustelkaa lopuksi</dt><dd id="plan-debrief"></dd>
+      </dl>
+      <h3>Simulaattoriharjoitukset</h3>
+      <ol id="plan-tasks"></ol>
+      <h3>Oppilaan toistuvat havainnot</h3>
+      <p id="plan-evidence"></p>
+      <p id="plan-no-repeat" hidden>Sama havainto ei toistunut eri ajoissa.</p>
+      <ul id="plan-observations"></ul>
+    </details>
   </dialog>
   <script type="module" src="/src/startup.ts"></script>
 </body>

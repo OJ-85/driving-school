@@ -164,7 +164,8 @@ test('two devices merge lesson progress, including concurrent and retried reques
   assert.equal((await drives(code,archive)).status,200)
   const firstSummary = readSnapshot((await (await read(reader)).json()).snapshot)
   assert.equal(firstSummary.drives,1)
-  assert.deepEqual(Object.keys(firstSummary).sort(),['created','drives','grades','observations','version'])
+  assert.deepEqual(Object.keys(firstSummary).sort(),['created','drives','grades','observations','recent','version'])
+  assert.equal(firstSummary.recent.length,1)
   assert.equal((await drives(code,{...archive,report:{...archive.report,title:'Retried upload'}})).status,200)
   const invalid = 'f'.repeat(32)
   for (const replay of [{...archive.replay,scenarioId:'other'}, {...archive.replay,version:99},
