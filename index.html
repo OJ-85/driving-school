@@ -58,7 +58,8 @@
         <div class="mirror right" id="mirror-right"><span>Oikea sivupeili</span></div>
       </div>
       <span id="gaze" hidden></span>
-      <div class="location"><span class="pin" aria-hidden="true"></span> Koivula <span class="divider">/</span> <span id="place">Koivukatu</span><span id="trip-label" class="sr-only" hidden>Etäisyys lähtöpaikasta</span><span id="trip" hidden></span></div>
+      <div class="location"><span class="pin" aria-hidden="true"></span> <span id="district-city">Koivula</span> <span class="divider">/</span> <span id="place">Koivukatu</span><span id="trip-label" class="sr-only" hidden>Etäisyys lähtöpaikasta</span><span id="trip" hidden></span></div>
+      <a id="kallio-drive-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" hidden>© OpenStreetMap contributors</a>
       <form id="disc-panel" hidden aria-label="Pysäköintikiekko">
         <p id="disc-arrival"></p>
         <label>Kiekon aika <input id="disc-time" type="time" step="60"></label>
@@ -481,6 +482,7 @@
     <select id="kallio-street" disabled></select>
     <svg id="kallio-drawing" role="img"></svg>
     <p id="kallio-info" role="status"></p>
+    <button id="open-kallio-drive" type="button"></button>
     <p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://github.com/OJ-85/driving-school/tree/main/data/osm">ODbL 1.0</a></p>
     <form method="dialog"><button class="secondary"></button></form>
   </dialog>

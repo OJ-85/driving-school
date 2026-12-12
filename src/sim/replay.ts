@@ -40,10 +40,12 @@ import { startRoad, stepRoad, type RouteState } from './exam-route'
 import { startAuthoredNight, startNight, stepNight, nightRoad, type NightState } from './night-road'
 
 import { freeDestinations, freeDriveId, type FreeDestination } from '../content/free-driving'
+import { kallioId } from '../content/kallio-approach'
+import { startKallio, stepKallio, type KallioState } from './kallio'
 import { cyclePractice } from '../content/cycle-crossing-practice'
 import { startCycleCrossingPractice, startFreeDrive, stepFreeDrive, type FreeDriveState } from './free-driving'
 
-export type Session = State | PracticeState | DepartureState | LaneChangeState | SharedStreetState | RoadworksState | RailwayState | BusStopState | ParkingState | MotorwayState | RuralEntryState | OvertakingState | SignpostedState | RuralTourState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState | NightState | FreeDriveState
+export type Session = State | PracticeState | DepartureState | LaneChangeState | SharedStreetState | RoadworksState | RailwayState | BusStopState | ParkingState | MotorwayState | RuralEntryState | OvertakingState | SignpostedState | RuralTourState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState | NightState | FreeDriveState | KallioState
 function defaultSeed(id: string) {
   if (roadScenarios.nightById.has(id)) return nightRoad.seed
   if (roadScenarios.examById.has(id)) return examFile.seed
@@ -60,6 +62,7 @@ export function hasAdjustableTraffic(id: string) {
 }
 
 export function startSession(id: string, seed = defaultSeed(id)): Session {
+  if (id === kallioId) return startKallio()
   if (cyclePractice(id)) return startCycleCrossingPractice(seed,id)
   if (id === freeDriveId) return startFreeDrive(1,seed)
   const night = roadScenarios.nightById.get(id)
@@ -127,6 +130,7 @@ type Stepper<W extends World> = (state: Extract<Session, { world: W }>, input: I
  * Steppers that take no version ignore it, so their replays are version-independent.
  */
 const steppers: { [W in World]: Stepper<W> } = {
+  kallio:stepKallio,
   'free-drive': (state, input) => stepFreeDrive(state, input),
   'night-road': (state, input) => stepNight(state, input),
   'exam-road': (state, input, version) => stepRoad(state, input, version),
@@ -169,7 +173,7 @@ export interface Recording {
 }
 
 const vehicleScenarios = new Set([...Array.from(roadScenarios.courseById).filter(([, entry]) => entry.task !== 'inspection').map(([id]) => id),
-  ...roadScenarios.steeredById.keys()])
+  ...roadScenarios.steeredById.keys(),kallioId])
 const scriptedJunctions = new Set(Object.values(junctions)
   .filter(j => 'tram' in j || 'turningCar' in j || j.traffic.some(actor => actor.kind === 'ambulance')).map(j => j.id))
 
@@ -247,6 +251,10 @@ export function supportedReplayVersion(value: unknown): value is Recording['vers
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown}) {
   if (!supportedReplayVersion(record.version)) throw new Error('Tuntematon uusintaversio tai skenaario.')
   const version=record.version
+  if (record.scenarioId===kallioId) {
+    if (version!==2 || record.trafficDensity!==undefined || record.freeDestination!==undefined || record.authored!==undefined || record.assists!==undefined || record.entryKmh!==undefined) throw Error('Virheellinen Kallion ajotallenne.')
+    return startKallio()
+  }
   const practice=cyclePractice(record.scenarioId)
   if (version===31 || version===32 || practice) {
     if (!practice || (version!==33 && version!==practice.originalVersion) || record.freeDestination!==undefined || record.trafficDensity!==undefined ||

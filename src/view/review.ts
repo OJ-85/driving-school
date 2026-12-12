@@ -35,6 +35,7 @@ import { departure, departureTrafficPosition } from '../sim/departure'
 import { detour, signposted } from '../sim/signposted'
 import { cyclePractice, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { freeText } from '../content/free-driving'
+import { kallioText } from '../content/kallio-approach'
 import { freeCue } from '../sim/free-driving'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
@@ -153,6 +154,14 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     }
     list.append(item)
     list.hidden = false
+  }
+  if (final.world === 'kallio') {
+    const t = kallioText[language]
+    el('feedback-title').textContent = final.outcome==='finished' ? t.finish : final.outcome==='collision' ? t.kerb : t.miss
+    el('feedback-body').textContent = t.street+' · '+Math.round(Math.abs(final.speed)*3.6)+' km/h'
+    el('feedback-tip').textContent = t.review
+    source.hidden = true
+    return
   }
   if (final.world === 'free-drive') {
     const copy = freeText[language]

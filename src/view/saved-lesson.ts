@@ -7,9 +7,11 @@ import ruralTour from '../content/rural-tour.json'
 import { isTechnicalInspection } from '../content/technical-checks'
 import { cyclePractice } from '../content/cycle-crossing-practice'
 import { freeDriveId, freeLesson } from '../content/free-driving'
+import { kallioId, kallioLesson } from '../content/kallio-approach'
 
 export function savedTranslatedTask(report: DriveReport, lessonNumber = report.lesson) {
   if (report.scenarioId === freeDriveId) return freeLesson
+  if (report.scenarioId === kallioId) return kallioLesson()
   const practice=cyclePractice(report.scenarioId)
   if (practice) return practice.lesson
   const lesson = planLessons.find(item => item.number === lessonNumber)

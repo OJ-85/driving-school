@@ -1,4 +1,5 @@
 import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, unsignedPathEnds, cycleTableHeight, freeCrossing, freeCrossingPaint } from '../content/free-driving'
+import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } from '../content/kallio-approach'
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import type { HeadPose } from '../sim/observation'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -883,6 +884,87 @@ function freeCycleway() {
   return {group,rider,signed,unsigned}
 }
 
+function kallioGround() {
+  const group = new T.Group()
+  box(group,0x9ca881,0,-0.23,0,500,0.36,500)
+  function ribbon(points:number[][],width:number,color:number,y:number) {
+    for (let i=1;i<points.length;i++) {
+      const [x,z]=points[i-1], [ex,ez]=points[i]
+      box(group,color,(x+ex)/2,y,(z+ez)/2,width,0.03,Math.hypot(ex-x,ez-z)+0.4).rotation.y=-Math.atan2(ex-x,z-ez)
+    }
+  }
+  for (const street of [kallioBlock.centerline,...kallioBlock.streets]) ribbon(street,approachWidth,0x535756,-0.02)
+  for (const [i,strip] of approachKerbs.entries()) {
+    box(group,0xc0baaa,strip.x,0.07,strip.z,strip.width,0.14,strip.length).rotation.y=-strip.heading
+    const side=i%2 ? 1 : -1
+    box(group,0xb6b1a3,strip.x+side*Math.cos(strip.heading),0.045,strip.z+side*Math.sin(strip.heading),2,0.09,strip.length+0.15).rotation.y=-strip.heading
+  }
+  const bay = Array.from({length:stopZone.end-stopZone.start+1},(_,i)=>approachPoint(stopZone.start+i,approachWidth/4))
+  ribbon(bay.map(p=>[p.x,p.z]),approachWidth/2,0x52876c,0.006)
+  const ring = (coords:number[][]) => coords.map(([x,z])=>new T.Vector2(x,-z))
+  function walls(shape:T.Shape,base:number,height:number,color:number) {
+    const geometry = new T.ExtrudeGeometry(shape,{depth:height-base,bevelEnabled:false})
+    geometry.rotateX(-Math.PI/2)
+    part(group,geometry,color,0,base,0,1,1,1)
+  }
+  for (const building of kallioBlock.buildings) {
+    for (const outer of building.outer) {
+      const shape = new T.Shape(ring(outer))
+      // The pinned block contains only single-outer footprints (including any courtyard rings).
+      for (const inner of building.inner) shape.holes.push(new T.Path(ring(inner)))
+      const church = building.id==='w20013689'
+      walls(shape,0,building.height,church ? 0xa59c8f : 0xc3b49d)
+      // Recess-coloured window strips supply scale. Facade details are illustrative.
+      for (let i=1;i<outer.length;i++) {
+        const [x,z]=outer[i-1], [ex,ez]=outer[i]
+        const dx=ex-x, dz=ez-z, count=Math.floor(Math.hypot(dx,dz)/(church ? 4.5 : 3.4))
+        for (let col=0;col<count;col++) {
+          const fraction=(col+0.5)/count
+          for (let y=church ? 6 : 2;y<building.height-1;y+=church ? 8 : 3.2)
+            box(group,church ? 0x56574f : 0x5c7375,x+dx*fraction,y,z+dz*fraction,church ? 1.4 : 1.6,church ? 3.7 : 1.55,0.18).rotation.y=-Math.atan2(dz,dx)
+        }
+      }
+    }
+  }
+  for (const p of kallioBlock.parts) {
+    const eave=p.height-p.roofHeight
+    walls(new T.Shape(ring(p.ring)),p.base,eave,0xaca393)
+    if (!p.roofHeight) continue
+    const outline=p.ring.slice(0,-1)
+    const cx=outline.reduce((sum,v)=>sum+v[0],0)/outline.length
+    const cz=outline.reduce((sum,v)=>sum+v[1],0)/outline.length
+    // Keep the ridge of the gabled nave along its longest wall.
+    const axes=outline.map(([x,z],i)=>new T.Vector2(p.ring[i+1][0]-x,p.ring[i+1][1]-z))
+    const axis=axes.reduce((longest,v)=>v.lengthSq()>longest.lengthSq() ? v : longest).normalize()
+    const positions:number[]=[]
+    const clockwise=T.ShapeUtils.isClockWise(ring(outline))
+    for (let i=0;i<outline.length;i++) {
+      const [x,z]=outline[i], [ex,ez]=p.ring[i+1]
+      const peak=(px:number,pz:number)=>{
+        const along=p.roof==='gabled' ? (px-cx)*axis.x+(pz-cz)*axis.y : 0
+        return [cx+axis.x*along,p.height,cz+axis.y*along]
+      }
+      const a=[x,eave,z], b=[ex,eave,ez]
+      const tri=(a:number[],b:number[],c:number[])=>positions.push(...a,...(clockwise ? c : b),...(clockwise ? b : c))
+      if (p.roof==='dome') {
+        const mid=(px:number,pz:number)=>[cx+(px-cx)*0.7,eave+p.roofHeight*0.71,cz+(pz-cz)*0.7]
+        const c=mid(x,z), d=mid(ex,ez)
+        tri(a,b,c); tri(c,b,d); tri(c,d,[cx,p.height,cz])
+      } else {
+        const c=peak(x,z), d=peak(ex,ez)
+        tri(a,b,c)
+        if (p.roof==='gabled') tri(c,b,d)
+      }
+    }
+    const roof=new T.BufferGeometry()
+    roof.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+    roof.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(positions.length/3*2),2))
+    roof.computeVertexNormals()
+    part(group,roof,0x88a195,0,0,0,1,1,1)
+  }
+  return batchWorld(group)
+}
+
 function freeDrivingGround() {
   const ground = new T.Group()
   box(ground,0xa6af76,0,-0.27,0,290,0.36,290)
@@ -1351,6 +1433,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const overtakingScenes = new Map<string,T.Group>()
   let tourGround:ReturnType<typeof ruralTourGround> | undefined
   let freeGround:T.Group | undefined
+  let kallioScene:T.Group | undefined
   let freeSpeedSigns:T.Group | undefined
   let freeStopSigns:T.Group | undefined
   let freeCycle:ReturnType<typeof freeCycleway> | undefined
@@ -1532,7 +1615,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       sun.position.copy(sun.target.position).addScaledVector(lowSunDirection,80)
       const eye = driverEye(state)
       lowSun.positionAt(eye.x,eye.z)
-    } else if (state.world === 'motorway' || state.world === 'exam-road' || state.world === 'rural-tour' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'free-drive' || state.world === 'signposted') {
+    } else if (state.world === 'motorway' || state.world === 'exam-road' || state.world === 'rural-tour' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'kallio' || state.world === 'free-drive' || state.world === 'signposted') {
       sun.target.position.set(state.x, 0, state.z)
       sun.position.set(state.x - 35, 60, state.z - 26)
     } else {
@@ -1766,6 +1849,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         parts.brakes.visible=actor.braking
         parts.indicator.visible=actor.signalling && Math.floor(state.tick/20)%2===0
       }
+    } else if (state.world === 'kallio') {
+      if (!kallioScene) { kallioScene=kallioGround(); scene.add(kallioScene) }
     } else if (state.world === 'signposted') {
       const road=signedRoadFor(state)
       if (!signedGrounds.has(road)) {
@@ -1973,6 +2058,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     for (const [id,ground] of overtakingScenes) ground.visible = state.world === 'overtaking' && state.scenarioId === id
     if(tourGround) tourGround.group.visible=state.world==='rural-tour'
     if (freeGround) freeGround.visible = state.world === 'free-drive'
+    if (kallioScene) kallioScene.visible = state.world === 'kallio'
     for (const [road,ground] of signedGrounds) ground.visible=state.world==='signposted' && signedRoadFor(state)===road
     if (motorwayScene) motorwayScene.ground.visible = state.world === 'motorway'
     if (ruralJunction) ruralJunction.visible = state.world === 'rural-entry'
@@ -2019,14 +2105,14 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       camera.up.set(0, 0, -1)
       const centerZ = state.world === 'school' ? state.z - 7 : state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
       const point = state.world === 'parking' ? parkingRoads.get(state.scenarioId)!.target : state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'railway' || state.world === 'shared-street' || state.world === 'roadworks' ? state : state.world === 'night-road' ? {x:state.x,z:state.z-14} :
-        state.world === 'motorway' || state.world === 'exam-road' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'free-drive' || state.world === 'signposted' || state.world === 'rural-tour' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
+        state.world === 'motorway' || state.world === 'exam-road' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'kallio' || state.world === 'free-drive' || state.world === 'signposted' || state.world === 'rural-tour' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
       camera.position.set(point.x, currentExit ? Math.max(14,17/camera.aspect) : state.world === 'parking' ? Math.max(23,28/camera.aspect) : Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), point.z)
       camera.lookAt(point.x, 0, point.z)
     } else {
       camera.fov = 44
       const distance = Math.max(1, 1.45 / camera.aspect)
-      const centerZ = state.world === 'shared-street' || state.world === 'roadworks' || state.world === 'railway' || state.world === 'motorway' || state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'overtaking' || state.world === 'free-drive' || state.world === 'signposted' || state.world === 'rural-tour' ? state.z-6 : state.world === 'night-road' ? state.z-20 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
-      const centerX = state.world === 'motorway' || state.world === 'free-drive' || state.world === 'signposted' || state.world === 'rural-tour' ? state.x : cornering ? -5 : 6
+      const centerZ = state.world === 'shared-street' || state.world === 'roadworks' || state.world === 'railway' || state.world === 'motorway' || state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'overtaking' || state.world === 'kallio' || state.world === 'free-drive' || state.world === 'signposted' || state.world === 'rural-tour' ? state.z-6 : state.world === 'night-road' ? state.z-20 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
+      const centerX = state.world === 'motorway' || state.world === 'kallio' || state.world === 'free-drive' || state.world === 'signposted' || state.world === 'rural-tour' ? state.x : cornering ? -5 : 6
       camera.position.set(centerX + 30 * distance, 34 * distance, centerZ + 37 * distance)
       camera.lookAt(centerX, 0.6, centerZ)
     }

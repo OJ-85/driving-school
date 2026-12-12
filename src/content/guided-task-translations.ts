@@ -1,4 +1,5 @@
 import schoolZone from './school-zone.json'
+import { kallioId, kallioText } from './kallio-approach'
 import { cycleCrossingId, cycleCrossingText, unsignedCycleId, unsignedCycleText } from './cycle-crossing-practice'
 import type { LessonLanguage } from './lesson-translations'
 
@@ -6,6 +7,7 @@ export interface GuidedTask { id: string, title: string, brief: string }
 type TaskText = Pick<GuidedTask, 'title' | 'brief'>
 
 const translations: Partial<Record<string, Record<'sv' | 'en', TaskText>>> = {
+  [kallioId]:kallioText,
   [cycleCrossingId]:cycleCrossingText,
   [unsignedCycleId]:unsignedCycleText,
   'koivula-school-zone': {

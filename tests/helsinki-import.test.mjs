@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { expect, it } from 'vitest'
-import { importMap } from '../scripts/import-helsinki.mjs'
+import { churchApproach, importMap } from '../scripts/import-helsinki.mjs'
 
 const dir = new URL('../data/osm/', import.meta.url)
 const packed = readFileSync(new URL('kallio-v1.osm.json.gz',dir))
@@ -17,6 +17,11 @@ it('rebuilds the versioned Kallio geometry byte for byte without the OSM API', (
   expect(new Set(map.roads.map(r=>r.name)).size).toBe(8)
   expect(map.roads.filter(r=>r.name === 'Viides linja').map(r=>r.direction)).toEqual([1,1,1])
   expect(map.buildings.find(b=>b.id === 'r6518')).toMatchObject({outer:[expect.any(Array)],inner:[expect.any(Array)]})
+  const block = churchApproach(map,JSON.parse(readFileSync(new URL('kallio-buildings-v1.osm.json',dir),'utf8')))
+  expect(JSON.stringify(block)+'\n').toBe(readFileSync(new URL('kallio-church-approach-v1.json',dir),'utf8'))
+  expect(block.buildings.some(b=>b.id==='w20013689')).toBe(true)
+  expect(block.buildings.every(b=>b.outer.length===1)).toBe(true)
+  expect(block.parts.find(p=>p.id===485546770)).toMatchObject({base:60,height:70,roof:'pyramidal'})
 })
 
 it('joins split outer rings, preserves reverse travel, and rejects broken references', () => {
