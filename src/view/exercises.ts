@@ -17,6 +17,8 @@ import { protectedTurnLights } from '../sim/traffic-lights'
 import { cityCueText } from '../content/city-cue-text'
 import type { CycleTurnState } from '../sim/cycle-turn'
 import { crossings, crossingEdge, vanFront, type Crossing, type CrossingState } from '../sim/crossing'
+import { isTurnWorld } from '../content/turn-roads'
+import { narrowStreetText } from '../content/narrow-street-text'
 import { curbDepartureText } from '../content/curb-departure-text'
 import type { DepartureState } from '../sim/departure'
 import { overtaking, overtakingSteering,type OvertakingState } from '../sim/overtaking'
@@ -381,21 +383,23 @@ export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel, 
   return guide + ' ' + roundaboutNavigation(s, key('signalRight', language), language).instruction
 }
 
-export function narrowStreetCue(s: NarrowStreetState, key: KeyLabel = defaultLabel) {
-  const sign = narrowRoad.meetings.get(s.scenarioId)?.player.code
-  if (s.x >= narrowStreet.spawn.x - 0.35 && s.z > narrowStreet.map.parkedZ[0] && shouldWaitForOncoming(s)) {
-    if (sign === 'B4') return 'B4: anna vastaantulevan sivuuttaa kapea kohta ensin. Odota omalla puolellasi.'
-    if (sign === 'B3') return 'B3: vastaantuleva on jo liian lähellä kapeikkoa. Odota turvallista väliä.'
-    return 'Pysy omalla puolellasi ja hidasta. Odota ennen autoriviä, kunnes vastaantuleva on ohittanut sinut.'
-  }
-  const steer = narrowStreetSteering(s)
-  const guide = steer < 0 ? `Ohjaa vasemmalle (${key('steerLeft')}).` : steer > 0 ? `Ohjaa oikealle (${key('steerRight')}).` : 'Vapauta ohjaus.'
-  if (s.returning) return guide + ' Suorista auto oikealle puolelle katua.'
-  if (behindParkedRow(s)) return guide + ` Autorivi ohitettu. Näytä oikeaa vilkkua (${key('signalRight')}) ja palaa omalle puolellesi.`
-  if (approachingLastCar(s)) return guide + ` Tarkista oikea peili (${key('mirror-right')}) ja katve (${key('shoulder-right')}) ennen paluuta.`
-  const approach = sign === 'B3' ? 'B3: varmista, että vastaantuleva antaa tilaa.' : sign === 'B4' ? 'B4: tarkista, että ehdit sivuuttaa esteen turvallisesti.' : 'Tie vapaa.'
-  if (!s.movedOut) return guide + ' ' + approach + ` Tarkista vasen peili (${key('mirror-left')}) ja katve (${key('shoulder-left')}) ja näytä vasenta vilkkua (${key('signalLeft')}).`
-  return guide + ' Pidä sivuvaraa pysäköityihin autoihin.'
+export function hasTranslatedStreetPractice(world:string | undefined) {
+  return isTurnWorld(world) || world==='roundabout' || world==='lane-change' || world==='bus-stop' || world==='departure' || world==='narrow-street'
+}
+
+export function narrowStreetCue(s:NarrowStreetState, key:KeyLabel=defaultLabel, language:LessonLanguage='fi') {
+  const sign=narrowRoad.meetings.get(s.scenarioId)?.player.code
+  const copy=narrowStreetText[language]
+  if (s.x >= narrowStreet.spawn.x - 0.35 && s.z > narrowStreet.map.parkedZ[0] && shouldWaitForOncoming(s))
+    return sign==='B4' ? copy.waitB4 : sign==='B3' ? copy.waitB3 : copy.wait
+  const steer=narrowStreetSteering(s)
+  const steering=residentialCueText[language]
+  const guide=steer<0 ? steering.steerLeft(key('steerLeft',language)) : steer>0 ? steering.steerRight(key('steerRight',language)) : steering.release
+  if (s.returning) return guide+' '+copy.straighten
+  if (behindParkedRow(s)) return guide+' '+copy.rowClear(key('signalRight',language))
+  if (approachingLastCar(s)) return guide+' '+copy.back(key('mirror-right',language),key('shoulder-right',language))
+  if (!s.movedOut) return guide+' '+copy.approach[sign ?? 'unsigned']+' '+copy.out(key('mirror-left',language),key('shoulder-left',language),key('signalLeft',language))
+  return guide+' '+copy.passing
 }
 
 export function laneChangeCue(s: LaneChangeState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi') {

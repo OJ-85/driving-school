@@ -10,7 +10,6 @@ import { currentSignedStreet, signedDriveCue } from './sim/signposted'
 import { cyclePractice } from './content/cycle-crossing-practice'
 import { freeDestinations, freeDriveId, freeLanes, freeLesson, freeText } from './content/free-driving'
 import { freeCue } from './sim/free-driving'
-import { isTurnWorld } from './content/turn-roads'
 import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lightsAt, lineZ, type Input } from './sim/intersection'
 import { curbDepartureText } from './content/curb-departure-text'
@@ -59,7 +58,7 @@ import { sharedStreetCue,sharedStreetLimit,sharedStreetZone } from './sim/shared
 import { roadworks, roadworksCue, workLimit } from './sim/roadworks'
 import { railway, railwayCue } from './sim/railway'
 
-import { schoolLesson, steeredLessons, exerciseChoices, motorwayCue, overtakingCue, ruralEntryCue, parkingCue, practiceLesson, junctionLesson, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
+import { hasTranslatedStreetPractice, schoolLesson, steeredLessons, exerciseChoices, motorwayCue, overtakingCue, ruralEntryCue, parkingCue, practiceLesson, junctionLesson, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
 import { assessmentText, hasTranslatedAssessment } from './content/assessment-translations'
 import { savedDriveTitle, savedTranslatedTask } from './view/saved-lesson'
@@ -286,7 +285,7 @@ updateMenuLanguage()
 el('lesson-language').addEventListener('change', () => {
   updateMenuLanguage()
   if (mode === 'ready' || mode === 'paused' || (exam && (mode === 'self-assessment' || mode === 'result')) ||
-    (mode === 'result' && (state.world === 'free-drive' || isTurnWorld(state.world) || state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'departure' || state.world === 'roundabout' || state.world === 'night-road' || (state.world === 'course' && (state.cabin.technical || state.manual))))) show(mode)
+    (mode === 'result' && (state.world === 'free-drive' || hasTranslatedStreetPractice(state.world) || state.world === 'night-road' || (state.world === 'course' && (state.cabin.technical || state.manual))))) show(mode)
   else if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
   dirty = true
   if (state.world === 'night-road') showNightControls(!!state.animal)
@@ -491,7 +490,8 @@ function show(next: Mode, preloadPhysics = true) {
   const laneChange = visible.world==='lane-change' ? visible : undefined
   const bus = visible.world==='bus-stop' ? visible : undefined
   const departure = visible.world==='departure' ? visible : undefined
-  const translatedScene = turn ?? ring ?? laneChange ?? bus ?? departure
+  const narrow = visible.world==='narrow-street' ? visible : undefined
+  const translatedScene = turn ?? ring ?? laneChange ?? bus ?? departure ?? narrow
   const sceneLanguage = visible.world === 'night-road' || translatedScene ? instrumentLanguage() : 'fi'
   const crossingPractice=visible.world==='free-drive' ? cyclePractice(visible.scenarioId) : undefined
   const lesson = visible.world === 'free-drive' ? crossingPractice?.lesson ?? freeLesson : visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
@@ -531,9 +531,9 @@ function show(next: Mode, preloadPhysics = true) {
     el('conditions').textContent=pickerText[sceneLanguage].summerDry
     el('other-label').textContent=ring.dual ? copy.outerCar : copy.circulatingCar
   }
-  if (laneChange || bus || departure) {
+  if (laneChange || bus || departure || narrow) {
     el('conditions').textContent=pickerText[sceneLanguage].summerDry
-    el('other-label').textContent=departure ? curbDepartureText[sceneLanguage].other : bus ? cityReview[sceneLanguage].bus.line : cityCueText[sceneLanguage].adjacentCar
+    el('other-label').textContent=narrow ? pickerText[sceneLanguage].oncoming : departure ? curbDepartureText[sceneLanguage].other : bus ? cityReview[sceneLanguage].bus.line : cityCueText[sceneLanguage].adjacentCar
   }
   showBasicControls(visible)
   if (visible.world === 'night-road') showNightControls(!!visible.animal)
@@ -906,7 +906,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
 }
 
 function hasTranslatedPractice(frame:Session) {
-  return frame.world === 'free-drive' || isTurnWorld(frame.world) || frame.world === 'lane-change' || frame.world === 'bus-stop' || frame.world === 'departure' || frame.world === 'roundabout' || frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
+  return frame.world === 'free-drive' || hasTranslatedStreetPractice(frame.world) || frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
     || frame.world === 'night-road' || frame.world === 'rural-entry'
     || frame.world === 'rural-tour' && frame.scenarioId === ruralTour.scenarios.standard.id
 }
@@ -1127,7 +1127,7 @@ function drivingCue(s: Session) {
     if (s.children.some(child => s.z + 2.2 >= child.z - schoolZone.triggers.clearanceDistance)) return `Lapsia portin kohdalla. Harjoituksen tavoite lasten lähellä on enintään ${schoolZone.triggers.cautionSpeed} km/h.`
     return 'Jatka Koulukatua ja seuraa nopeusrajoitusmerkkejä.'
   }
-  if (s.world === 'narrow-street') return narrowStreetCue(s, controls.label)
+  if (s.world === 'narrow-street') return narrowStreetCue(s, controls.label, cockpitLanguage())
   if (s.world === 'roundabout') return roundaboutCue(s, controls.label, cockpitLanguage())
   if (s.world === 'course') return practiceCue(s)
   if (s.world === 'departure') return departureCue(s, controls.label, cockpitLanguage())

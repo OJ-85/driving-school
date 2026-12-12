@@ -58,7 +58,8 @@ import { leftTurn } from '../sim/left-turn'
 import { turnLightCaption } from './exercises'
 import { roundabout, roundaboutRoute } from '../sim/roundabout-road'
 import { narrowRoad, parkingRoads, signedRoadFor } from '../content/road-scenarios'
-import { narrowStreet } from '../sim/narrow-street'
+import { narrowStreetText } from '../content/narrow-street-text'
+import { narrowStreet, type NarrowStreetState } from '../sim/narrow-street'
 import { drills, missingChecks } from '../sim/practice'
 import { showStoppingComparison } from './stopping-comparison'
 import { driverAssistsSource, stoppingDistanceSource } from '../content/braking-surfaces'
@@ -91,6 +92,11 @@ function junctionCaption(position: NonNullable<ReturnType<typeof parkingJunction
 function crosswalkCaption(position: NonNullable<ReturnType<typeof parkingCrosswalkPosition>>) {
   if (position.side === 'on') return 'Auto suojatiellä'
   return `${metres(position.distance)} m ${position.side === 'before' ? 'ennen suojatietä' : 'suojatien jälkeen'}`
+}
+
+function narrowTraffic(frame:NarrowStreetState) {
+  if (frame.yieldingAtSign) return frame.oncomingSpeed===0 ? 'waiting' : 'yielding'
+  return frame.braking ? 'braking' : 'moving'
 }
 
 function trafficActSource(reference: string, language: LessonLanguage, additional?: string) {
@@ -245,17 +251,13 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     return
   }
   if (final.world === 'narrow-street') {
-    const clean = final.outcome === 'finished' && !final.events.length
-    el('feedback-title').textContent = clean ? 'Turvallinen kohtaaminen' : 'Kapean kadun palaute'
-    el('feedback-body').textContent = clean ? 'Annoit vastaantulevalle tilaa, säilytit sivuvaran ja palasit omalle puolellesi.'
-      : final.outcome === 'timeout' ? 'Pysäköityjen autojen sivuuttaminen jäi kesken.' : 'Tarkastele tapahtumahetkellä autojen etäisyyksiä ja ajolinjaasi.'
-    el('feedback-tip').textContent = ''
-    const meeting = narrowRoad.meetings.get(final.scenarioId)
-    if (meeting && clean) el('feedback-body').textContent = meeting.player.code === 'B3'
-      ? 'Arvioit kohtaamistilan B3-merkin kohdalla ja palasit turvallisesti omalle puolellesi.'
-      : 'Noudatit B4-merkin väistämisvelvollisuutta ja palasit turvallisesti omalle puolellesi.'
-    source.href = narrowStreet.url
-    source.textContent = narrowStreet.source + (meeting ? ' sekä merkit B3 ja B4' : '')
+    const clean = final.outcome==='finished' && !final.events.length
+    const copy=narrowStreetText[language]
+    const sign=narrowRoad.meetings.get(final.scenarioId)?.player.code
+    el('feedback-title').textContent=clean ? copy.success : copy.heading
+    el('feedback-body').textContent=clean ? copy.clean[sign ?? 'unsigned'] : final.outcome==='timeout' ? copy.timeout : copy.review
+    el('feedback-tip').textContent=''
+    trafficActSource(narrowStreet.source+(sign ? ' sekä merkit B3 ja B4' : ''),language)
     return
   }
   if (final.world === 'roundabout') {
@@ -635,6 +637,10 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       const phase = trainPhase(frame.train)
       el('timestamp').textContent += phase === 'on-road' ? ' · Juna tasoristeyksessä' : phase === 'approach' ? ' · Juna lähestyy' : ' · Rata vapaa'
     }
+    if (frame.world==='narrow-street') {
+      const sign=narrowRoad.meetings.get(frame.scenarioId)?.player.code
+      el('timestamp').textContent+=' · '+(sign ? sign+' · ' : '')+narrowStreetText[replayLanguage].traffic[narrowTraffic(frame)]
+    }
     if (frame.world==='departure') {
       const copy=curbDepartureText[replayLanguage]
       el('timestamp').textContent += ' · '+copy.position[departureTrafficPosition(frame)]+(frame.trafficBraking ? ' · '+copy.braking : '')
@@ -751,6 +757,19 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
           if (frame.manual.launched && !prior.manual.launched) checks.push({tick:frame.tick, label:manualCopy.released})
         }
         checks.sort((a,b) => a.tick-b.tick)
+      }
+      if (end.world==='narrow-street') {
+        const copy=narrowStreetText[language]
+        observations.labels![0].textContent=copy.observations
+        for (let i=1;i<frames.length;i++) {
+          const frame=frames[i], previous=frames[i-1]
+          if (frame.world!=='narrow-street' || previous.world!=='narrow-street') continue
+          if (frame.movedOut && !previous.movedOut) checks.push({tick:frame.tick,label:copy.moved})
+          if (frame.returning && !previous.returning) checks.push({tick:frame.tick,label:copy.returned})
+          const traffic=narrowTraffic(frame)
+          if (traffic!==narrowTraffic(previous)) checks.push({tick:frame.tick,label:copy.traffic[traffic]})
+        }
+        checks.sort((a,b)=>a.tick-b.tick)
       }
       if (end.world==='departure') {
         const copy=curbDepartureText[language]
