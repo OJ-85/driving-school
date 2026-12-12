@@ -2,7 +2,7 @@ import { localSettingsText } from '../content/local-settings-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { theoryExamKey, type theoryExamRecord } from '../learning/theory-exam'
 import { currentDataReset, dataResetKey, preferenceKeys } from '../controls/storage-keys'
-import { clearProgress, exportProgress } from '../learning/progress'
+import { clearProgress, exportProgress, importProgress } from '../learning/progress'
 
 function exportPreferences() {
   const values: Record<string, unknown> = {}
@@ -17,12 +17,14 @@ function exportPreferences() {
 
 const eraseOutcomes = ['erased','partial','draftPartial','bothPartial'] as const
 type EraseOutcome = typeof eraseOutcomes[number]
-type Notice = 'exported' | 'exportFailed' | 'eraseFailed' | EraseOutcome
+type Notice = 'exported' | 'exportFailed' | 'eraseFailed' | 'imported' | 'importFailed' | EraseOutcome
 
 export function setupDataControls(language: () => LessonLanguage, exportExam: () => ReturnType<typeof theoryExamRecord> | undefined) {
   const panel = document.getElementById('data-panel') as HTMLDetailsElement
   const download = document.getElementById('export-data') as HTMLButtonElement
   const erase = document.getElementById('erase-data') as HTMLButtonElement
+  const restore = document.getElementById('import-data') as HTMLButtonElement
+  const restoreFile = document.getElementById('import-data-file') as HTMLInputElement
   const status = document.getElementById('data-status')!
   const receipt = 'ajovuoro.data-removal-notice'
   let notice: Notice | undefined
@@ -35,6 +37,7 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
     document.getElementById('data-sharing')!.textContent = copy.sharing
     download.textContent = copy.download
     erase.textContent = copy.erase
+    restore.textContent = copy.restore
     status.lang = locale
     status.textContent = notice ? copy[notice] : ''
   }
@@ -89,7 +92,7 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
     const latest = currentDataReset()
     if (event.persisted && latest !== undefined && latest !== initialReset) resetThisTab()
   })
-  function busy(value: boolean) { download.disabled = erase.disabled = value }
+  function busy(value: boolean) { download.disabled = erase.disabled = restore.disabled = value }
 
   download.addEventListener('click', async () => {
     busy(true)
@@ -104,6 +107,30 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
       setTimeout(() => URL.revokeObjectURL(url), 30000)
       show('exported')
     } catch { show('exportFailed') }
+    finally { busy(false) }
+  })
+
+  restore.addEventListener('click', () => restoreFile.click())
+  restoreFile.addEventListener('change', async () => {
+    const chosen = restoreFile.files?.[0]
+    restoreFile.value = ''
+    if (!chosen) return
+    busy(true)
+    try {
+      const file = JSON.parse(await chosen.text())
+      if (file?.format !== 'ajovuoro' || file.version !== 1) throw new Error('Tuntematon tiedostomuoto.')
+      await importProgress(file.progress)
+      // Only this game's own preference keys are restored; anything else in the file is ignored.
+      if (file.preferences && typeof file.preferences === 'object') {
+        for (const key of Object.values(preferenceKeys)) {
+          if (!(key in file.preferences)) continue
+          const value = file.preferences[key]
+          try { localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value)) } catch { /* Keep the progress that was restored. */ }
+        }
+      }
+      show('imported')
+      setTimeout(() => location.reload(), 1200)
+    } catch { show('importFailed') }
     finally { busy(false) }
   })
 

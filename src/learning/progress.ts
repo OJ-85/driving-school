@@ -59,6 +59,56 @@ export async function exportProgress() {
   } finally { db.close() }
 }
 
+/** Store names an export may restore, and whether each keeps its key inside the value. */
+export const importableStores = { [store]: false, [reports]: true, [replays]: false, [exams]: true,
+  [theoryReviews]: true, [theoryChanges]: false, [examReplays]: false } as const
+
+type ExportRow = { key: IDBValidKey, value: unknown }
+const validKey = (key: unknown): key is IDBValidKey => typeof key === 'string' || (typeof key === 'number' && Number.isFinite(key))
+  || (Array.isArray(key) && key.length > 0 && key.every(validKey))
+
+/** Checks a data export's progress section and returns only rows that fit the known stores. */
+export function importRows(progress: unknown) {
+  if (!progress || typeof progress !== 'object' || Array.isArray(progress)) throw new Error('Tiedostosta puuttuvat edistymistiedot.')
+  const rows: Record<string, ExportRow[]> = {}
+  for (const [name, inline] of Object.entries(importableStores)) {
+    const list = (progress as Record<string, unknown>)[name]
+    if (list === undefined) continue
+    if (!Array.isArray(list)) throw new Error('Virheellinen tietovarasto: ' + name)
+    rows[name] = list.filter((row): row is ExportRow => !!row && typeof row === 'object' && validKey(row.key) && row.value !== undefined
+      && (!inline || (!!row.value && typeof row.value === 'object' && (row.value as { id?: unknown }).id === row.key)))
+  }
+  return rows
+}
+
+/** Merges exported rows into this browser's progress; rows with the same key are replaced. */
+export async function importProgress(progress: unknown) {
+  const rows = importRows(progress)
+  const db = await openProgress()
+  try {
+    const names = Object.keys(rows).filter(name => db.objectStoreNames.contains(name))
+    if (!names.length) return 0
+    let count = 0
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(names, 'readwrite')
+      for (const name of names) {
+        const records = tx.objectStore(name)
+        for (const { key, value } of rows[name]) {
+          // Self-assessment answers are a Map in IndexedDB and a plain object in the export.
+          const stored = name === exams && value && typeof value === 'object' && 'answers' in value && value.answers && typeof value.answers === 'object' && !(value.answers instanceof Map)
+            ? { ...value, answers: new Map(Object.entries(value.answers as Record<string, unknown>)) } : value
+          if (records.keyPath === null) records.put(stored, key)
+          else records.put(stored)
+          count++
+        }
+      }
+      tx.oncomplete = () => resolve()
+      tx.onabort = tx.onerror = () => reject(tx.error)
+    })
+    return count
+  } finally { db.close() }
+}
+
 export async function clearProgress() {
   const db = await openProgress()
   try {

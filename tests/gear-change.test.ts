@@ -56,7 +56,7 @@ it('requires engaged gears in motion, protects downshifts, and reproduces all fo
 
 it('reports a missed shift sequence in the bay and stalls in an unsuitable gear', () => {
   const initial = startPractice('gearChanges')
-  const missed = advanceSession({...initial,z:course.shiftBay.z},neutral)
+  const missed = advanceSession({...initial,z:course.shiftBay.z},neutral, 12)
   expect(missed).toMatchObject({outcome:'off-route',eventTick:1})
   const report = assess(missed)
   expect(report.events[0]).toMatchObject({tick:1, title:'Vaihdesarja jäi kesken'})
@@ -66,6 +66,6 @@ it('reports a missed shift sequence in the bay and stalls in an unsuitable gear'
     expect(saved.events[0]).toMatchObject({tick:1, title, severity:report.events[0].severity})
     expect(saved.scores.map(score => score.grade)).toEqual(report.scores.map(score => score.grade))
   }
-  const selected = advanceSession(initial,{...neutral,clutch:1,manualGear:3})
-  expect(advanceSession(selected,{...neutral,clutch:0})).toMatchObject({manual:{running:false, stalls:[2]}})
+  const selected = advanceSession(initial,{...neutral,clutch:1,manualGear:3}, 12)
+  expect(advanceSession(selected,{...neutral,clutch:0}, 12)).toMatchObject({manual:{running:false, stalls:[2]}})
 })
