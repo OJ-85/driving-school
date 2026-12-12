@@ -10,7 +10,8 @@ const smoke = [
   'tests/browser-assessment.js',
   'tests/browser-data-controls.js',
   'tests/browser-crossings.js',
-  'tests/browser-daily-challenge.js',
+  'tests/browser-course-collisions.js',
+  'tests/browser-demister.js',
 ]
 const files = process.argv.slice(2).length ? process.argv.slice(2) : smoke
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
