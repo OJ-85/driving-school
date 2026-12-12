@@ -54,6 +54,7 @@ async root => {
     await button('Katso uusinta').waitFor()
     await page.evaluate(async () => {
       localStorage.setItem('other-game.theme', 'violet')
+      localStorage.setItem('ajovuoro.practice-statistics', 'true')
       localStorage.setItem('ajovuoro.media', JSON.stringify({version:1, volume:21}))
       localStorage.setItem('ajovuoro.instructor-level', 'serious')
       localStorage.setItem('ajovuoro.lesson-series', 'risk')
@@ -97,6 +98,7 @@ async root => {
     const first = await getFile(true)
     await page.locator('#data-status').filter({hasText:copy.ready}).waitFor()
     const data = first.progress
+    check(first.privacy?.practiceStatistics === true && !('ajovuoro.practice-statistics' in first.preferences), 'Opt-in must be visible separately from portable settings')
     const report = data['drive-reports'][0]
     const replay = data['drive-replays'][0]
     check(first.version === 1 && first.format === 'ajovuoro' && Number.isFinite(Date.parse(first.exportedAt)), 'Unknown export')
@@ -164,6 +166,7 @@ async root => {
     check(await receipt.getAttribute('lang') === language, 'Receipt language was lost')
     check(await page.locator('#settings-language').inputValue() === 'fi', 'Cleared language preference survived the reload')
     const empty = await getFile()
+    check(empty.privacy.practiceStatistics === false, 'Statistics opt-in survived erasure')
     check(Object.keys(empty.progress).length === Object.keys(data).length && Object.values(empty.progress).every(rows => rows.length === 0), 'Some history survived deletion')
     check(!('theoryExam' in empty), 'Deleted theory exam remained in the export')
     check(Object.keys(empty.preferences).length === 0 && await page.evaluate(() => localStorage.getItem('other-game.theme')) === 'violet', 'Deletion affected wrong settings')
@@ -236,6 +239,7 @@ async root => {
     }
     await importAndReload(first)
     const recovered = await getFile()
+    check(recovered.privacy.practiceStatistics === false, 'Restoring the downloaded backup enabled statistics')
     check(JSON.stringify(recovered.theoryExam) === JSON.stringify(first.theoryExam), 'Import changed deadline, position, order or answers')
     check(JSON.stringify(recovered.progress) === JSON.stringify(first.progress), 'Restored progress differs from export')
     const marker = await page.evaluate(() => localStorage.getItem('ajovuoro.data-reset'))
@@ -246,9 +250,12 @@ async root => {
     const cancelledImport = {fi:'Tuonti peruutettiin',sv:'Importen avbröts',en:'Import cancelled'}
     await restored.filter({hasText:cancelledImport[language]}).waitFor()
     check(JSON.stringify((await getFile()).theoryExam) === JSON.stringify(first.theoryExam), 'Cancelled import overwrote the current attempt')
-    const {theoryExam: omitted, ...withoutExam} = first
-    await importAndReload(withoutExam)
-    check(JSON.stringify((await getFile()).theoryExam) === JSON.stringify(omitted), 'A backup without an exam erased the current one')
+    const omitted = first.theoryExam
+    await importAndReload({format:first.format,version:first.version,progress:data,
+      preferences:{...first.preferences,'ajovuoro.practice-statistics':true}})
+    const fromLegacy = await getFile()
+    check(fromLegacy.privacy.practiceStatistics === false, 'Legacy portable settings enabled statistics')
+    check(JSON.stringify(fromLegacy.theoryExam) === JSON.stringify(omitted), 'A backup without an exam erased the current one')
     await openRestoredExam()
     check(await page.locator('#te-jump').inputValue() === '1' &&
       Number(await page.locator('#te-answers input:checked').inputValue()) === omitted.items[1].answer, 'The learner could not resume at the restored answer')

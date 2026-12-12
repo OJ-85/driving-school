@@ -1,7 +1,7 @@
 import { localSettingsText } from '../content/local-settings-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { readTheoryExam, theoryExamKey, theoryExamRecord, type TheoryExam } from '../learning/theory-exam'
-import { currentDataReset, dataResetKey, preferenceKeys } from '../controls/storage-keys'
+import { currentDataReset, dataResetKey, practiceStatisticsKey, preferenceKeys } from '../controls/storage-keys'
 import { clearProgress, exportProgress, importProgress } from '../learning/progress'
 
 function exportPreferences() {
@@ -99,7 +99,8 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
     busy(true)
     try {
       const file = { format: 'ajovuoro', version: 1, exportedAt: new Date().toISOString(),
-        preferences: exportPreferences(), theoryExam: exportExam(), progress: await exportProgress() }
+        preferences: exportPreferences(), privacy: {practiceStatistics: localStorage.getItem(practiceStatisticsKey) === 'true'},
+        theoryExam: exportExam(), progress: await exportProgress() }
       const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type:'application/json' }))
       const link = document.createElement('a')
       link.href = url
@@ -131,7 +132,7 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
       }
       await importProgress(file.progress)
       progressRestored = true
-      // Only this game's own preference keys are restored; anything else in the file is ignored.
+      // Older exports mixed the statistics opt-in into preferences. Only portable settings belong here.
       if (file.preferences && typeof file.preferences === 'object') {
         for (const key of Object.values(preferenceKeys)) {
           if (!(key in file.preferences)) continue
@@ -161,7 +162,7 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
     }
     reloading = true
     let preferencesCleared = true
-    for (const key of Object.values(preferenceKeys)) {
+    for (const key of [practiceStatisticsKey, ...Object.values(preferenceKeys)]) {
       try { localStorage.removeItem(key) } catch { preferencesCleared = false }
     }
     let draftsCleared = clearExamDraft()

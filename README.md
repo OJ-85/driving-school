@@ -289,7 +289,7 @@ Julkaisussa aseta `VITE_LESSON_SYNC=1` ennen komentoa `npm run build`. Tarjoa `d
 
 ### Harjoitusten ongelmakohdat
 
-Valinnainen tilastointi toimii myös ilman synkronointitiliä. Oppija voi ottaa sen käyttöön tai pois kohdasta **Asetukset → Omat tiedot → Osallistu harjoitustilastoihin**. Osallistuminen on aluksi pois päältä. Valinta koskee tällä selainprofiililla tehtäviä tulevia harjoitussuorituksia. Verkkokatkon aikana valmistuvia ajoja ei lähetetä myöhemmin.
+Valinnainen tilastointi toimii myös ilman synkronointitiliä. Oppija voi ottaa sen käyttöön tai pois kohdasta **Asetukset → Omat tiedot → Osallistu harjoitustilastoihin**. Osallistuminen on aluksi pois päältä. Valinta koskee tällä selainprofiililla tehtäviä tulevia harjoitussuorituksia. Varmuuskopion `privacy.practiceStatistics` kertoo vientihetken valinnan. Tietoja tuotaessa tilastointi noudattaa kohdeprofiilissa tehtyä valintaa myös vanhoilla varmuuskopioilla. Omien tietojen poisto nollaa valinnan. Verkkokatkon aikana valmistuvia ajoja ei lähetetä myöhemmin.
 
 Ota palvelimella käyttöön `AJOVUORO_PRACTICE_STATS=1` ja käynnistä `npm run sync:server`. Aseta pelikäännökselle `VITE_PRACTICE_STATS=1`. Ohjaa saman verkkotunnuksen `/api/practice-statistics` palvelimelle ja jätä tämän polun pyynnöt pois välityspalvelimen henkilötietoja sisältävistä pääsylokeista. Paikallinen `AJOVUORO_SYNC_PROXY` välittää myös tilastopyynnöt.
 

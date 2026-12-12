@@ -6,12 +6,29 @@ async root => {
     const page = await context.newPage()
     const endpoint = '/api/practice-statistics'
     const requests = []
-    page.on('request', request => { if (request.url().endsWith(endpoint)) requests.push(request) })
+    context.on('request', request => { if (request.url().endsWith(endpoint)) requests.push(request) })
     const check = (v, message) => { if (!v) throw Error(message) }
     const consent = page.locator('#share-practice-statistics')
-    const settings = async () => {
-      await page.locator('#open-settings').click()
-      if (!await consent.isVisible()) await page.locator('#data-panel summary').click()
+    const consentKey = 'ajovuoro.practice-statistics'
+    async function importBackup(file) {
+      const reload = page.waitForEvent('domcontentloaded')
+      const input = page.locator('#import-data-file')
+      if (typeof file === 'string') {
+        await input.setInputFiles(file)
+      } else {
+        await input.evaluate((input, backup) => {
+          const files = new DataTransfer()
+          files.items.add(new File([JSON.stringify(backup)],'ajovuoro.json',{type:'application/json'}))
+          input.files = files.files
+          input.dispatchEvent(new Event('change'))
+        }, file)
+      }
+      await reload
+      await page.locator('#export-data').waitFor()
+    }
+    const settings = async (tab = page) => {
+      await tab.locator('#open-settings').click()
+      if (!await tab.locator('#share-practice-statistics').isVisible()) await tab.locator('#data-panel summary').click()
     }
     const close = () => page.locator('#settings form[method="dialog"] button').click()
     const start = async () => {
@@ -29,12 +46,23 @@ async root => {
       await page.locator('#settings-language').selectOption(language)
       await page.getByRole('checkbox',{name,exact:true}).waitFor()
     }
+    const legacy = {format:'ajovuoro',version:1,progress:{},preferences:{[consentKey]:true}}
+    await importBackup(legacy)
     await close()
     await start()
     await finish()
     await settings()
-    check(requests.length === 0,'Unconsented drive sent a statistic')
+    check(requests.length === 0 && !await consent.isChecked(),'Importing a legacy opt-in allowed a drive to send statistics')
+    const peer = await context.newPage()
+    await peer.goto(root.url())
+    await settings(peer)
     await consent.check()
+    await peer.waitForFunction(() => document.getElementById('share-practice-statistics').checked)
+    await importBackup({...legacy,preferences:{[consentKey]:false},privacy:{practiceStatistics:false}})
+    check(await consent.isChecked(), 'An imported opt-out replaced the local choice')
+    const downloading = page.waitForEvent('download')
+    await page.locator('#export-data').click()
+    const backupPath = await (await downloading).path()
     await close()
     await page.reload()
     await start()
@@ -62,12 +90,19 @@ async root => {
     check(cleanSample.result === 'finished' && cleanSample.area === null && cleanSample.seconds === null,'Unexpected details on a clean drive')
     await settings()
     check(await consent.isChecked(), 'Consent did not survive reload')
-    await consent.uncheck()
     await close()
     await page.reload()
     await start()
+    await peer.locator('#share-practice-statistics').uncheck()
+    await page.waitForFunction(() => !document.getElementById('share-practice-statistics').checked)
     await finish()
-    check(requests.length === 2,'Replay or opted-out drive incremented the counter')
-    return {sample, cleanSample, noCookie:true, noReferrer:true, defaultOff:true, optedOut:true}
+    await settings()
+    await importBackup(backupPath)
+    check(!await consent.isChecked() && !await peer.locator('#share-practice-statistics').isChecked(), 'Reimporting a backup reactivated sharing')
+    await close()
+    await start()
+    await finish()
+    check(requests.length === 2,'Replay, cross-tab withdrawal or restored backup incremented the counter')
+    return {sample, cleanSample, noCookie:true, noReferrer:true, defaultOff:true, backupConsentIgnored:true, crossTabWithdrawal:true}
   } finally { await context.close() }
 }
