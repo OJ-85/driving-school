@@ -107,23 +107,29 @@ async function checkCompatibility() {
     await click('open-settings')
     await (await visible(By.css('#offline-panel summary'))).click()
     const save = await visible(By.id('offline-save'))
-    const language = new Select(await byId('settings-language'))
+    const language = await visible(By.id('settings-language'))
+    async function selectLanguage(value) {
+      // The offline controls and the selector are at opposite ends of a scrolling dialog.
+      // SafariDriver clicks the option without first scrolling its parent select into view.
+      await driver.executeScript("arguments[0].scrollIntoView({block:'center'})", language)
+      await new Select(language).selectByValue(value)
+    }
     const status = await byId('offline-status')
     const waitForStatus = text => driver.wait(async () => {
       const message = await status.getText()
       assert.doesNotMatch(message, /ei voitu vahvistaa|kunde inte bekräftas|could not be verified/, 'Offline package failed to save')
       return message.includes(text)
     }, 190000, 'Missing offline status: ' + text)
-    await language.selectByValue('sv')
+    await selectLanguage('sv')
     await waitForStatus('att ladda ner')
     await save.click()
-    await language.selectByValue('en')
+    await selectLanguage('en')
     await waitForStatus('MB to download')
     await save.click()
     await waitForStatus('ready to play offline')
-    await language.selectByValue('sv')
+    await selectLanguage('sv')
     await waitForStatus('Spelet är klart')
-    await language.selectByValue('fi')
+    await selectLanguage('fi')
     await waitForStatus('Peli on valmis')
     // Keep the WebDriver session alive while replacing the game's tab. No origin server
     // remains to satisfy navigation, lazy collision code, or a later history reload.
