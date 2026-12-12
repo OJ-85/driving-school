@@ -8,9 +8,7 @@ export type TranslatedSignGroup<Group extends keyof typeof signGroups> = Record<
   Record<Exclude<LessonLanguage, 'fi'>, readonly [alt: string, explanation: string]>
 >
 export const signNames = names
-export function signName(id: SignId, language: LessonLanguage) {
-  return language === 'fi' ? names[id] : translations[id][language]
-}
+export { signName } from './sign-name'
 function normalise(text: string) {
   return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 }

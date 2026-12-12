@@ -74,6 +74,7 @@ export function createDeveloperView(redraw: () => void) {
         ctx.beginPath()
         if (shape.kind === 'junction-sign') {
           if (blueSign) ctx.rect(x-9,y-9,18,18)
+          else if (shape.code === 'C18') ctx.arc(x,y,11,0,Math.PI*2)
           else if (shape.code === 'E6' || shape.code === 'E7') ctx.rect(x-12,y-7,24,14)
           else if (shape.code === 'B6') {
             for (let i=0;i<8;i++) {

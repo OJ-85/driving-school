@@ -39,7 +39,7 @@ export function kallioTurnSignal(car:Vehicle,previous:Indicators,tracker:KallioS
   let approach=tracker.approach ?? approaching(car)
   let correct=tracker.correct, lights=indicators(previous,request,car.steering)
   let event:KallioSignalEvent|undefined
-  let confirmed:{entry:string;junction:string;side:Side;street:string;sv:string|null;started:number}|undefined
+  let confirmed:{entry:string;exit:number;junction:string;side:Side;street:string;sv:string|null;started:number}|undefined
   if (approach) {
     const junction=kallioTurnJunctions[approach.junction],entry=junction.entries[approach.entry]
     const x=car.x-junction.x,z=car.z-junction.z
@@ -62,7 +62,7 @@ export function kallioTurnSignal(car:Vehicle,previous:Indicators,tracker:KallioS
       if (exit) {
         const side=junctionManeuver(entry.heading,exit.heading)
         if (exit.road.name && exit.road.name!==entry.road.name && bend?.side===side) {
-          confirmed={entry:entry.key,junction:junction.id,side,street:exit.road.name,sv:exit.road.sv,started:bend.started}
+          confirmed={entry:entry.key,exit:exit.road.id,junction:junction.id,side,street:exit.road.name,sv:exit.road.sv,started:bend.started}
           if (bend.fault) event={tick,rule:'signal',junction:junction.id,street:exit.road.name,sv:exit.road.sv,side,
             signalFault:bend.fault,started:bend.started,...(bend.fault==='late' && bend.signalTick!==undefined && {signalLeadTicks:bend.started-bend.signalTick})}
           else correct++

@@ -20,7 +20,8 @@ import { detour, signposted } from '../sim/signposted'
 import { cycleCrossingId, unsignedCycleId, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { kallioText } from '../content/kallio-approach'
 import { kallioYieldText, signedCrossingText } from '../content/kallio-crossings'
-import { lanePositionTip, lateTurnChecks, recordedKallioRoute, plannedText, speedReading, turnCheckTiming, turnPositionText, turnSignalTiming } from '../content/kallio-route-drive'
+import { kallioTurnBans, lanePositionTip, lateTurnChecks, recordedKallioRoute, plannedText, speedReading, streetName, turnCheckTiming, turnPositionText, turnSignalTiming } from '../content/kallio-route-drive'
+import { turnBanRule, turnBanText } from '../content/kallio-turn-ban'
 import type { TurnCheck } from '../sim/observation'
 import { HZ } from '../sim/vehicle'
 import type { SignalFault } from '../sim/turn-signal'
@@ -136,6 +137,11 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'kallio': {
       const t=(s.route ? plannedText : kallioText)[language]
       return s.events.map(e=>{
+        if (e.rule==='turnBan') {
+          const ban=kallioTurnBans.find(b=>b.id===e.restriction)!
+          const streets=streetName(ban.from,language)+' → '+streetName(ban.to,language)
+          return {...rated(e.tick,{...turnBanRule,...turnBanText[language]},' · '+streets),practiceId:s.scenarioId}
+        }
         if (e.rule==='carContact' || e.rule==='carNearMiss') {
           const rule=e.rule==='carContact' ? residentialRule('narrow','oncoming',narrowStreet.rules.oncoming,language) :
             withClearance({...junctionRules.nearMiss,...freeCarPassText[language],section:narrowStreet.rules.meetingSpace.section},e.closePass,language)

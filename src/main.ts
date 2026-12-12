@@ -30,7 +30,7 @@ import { createKallioMap } from './view/kallio-map'
 import { createKamppiMap } from './view/kamppi-map'
 import { kallioBlock, kallioId, kallioLesson, kallioText } from './content/kallio-approach'
 import { kallioYieldId, kallioYieldLesson } from './content/kallio-crossings'
-import { arrivalDescription, defaultKallioRoute, plannedKallioId, plannedLesson, recordedKallioRoute, plannedText, routeLabel, routePosition, streetName, turnObservationBrief } from './content/kallio-route-drive'
+import { arrivalDescription, defaultKallioRoute, plannedKallioId, plannedLesson, recordedKallioRoute, routeLabel, routePosition, streetName, turnObservationBrief } from './content/kallio-route-drive'
 import { seasonalPatches } from './content/seasonal-crossing'
 import { crossingEnvironment } from './sim/crossing'
 import { nightRoad } from './sim/night-road'
@@ -651,8 +651,7 @@ function show(next: Mode, preloadPhysics = true) {
     replay: ['Uusinta', 'Oma ajo', lesson.review, 'Palaa palautteeseen'],
   }[next]
   for (const [i, id] of ['stage', 'title', 'description', 'primary'].entries()) el(id).textContent = content[i]
-  if (kallio && next==='result' && (kallio.outcome==='off-route' || kallio.outcome==='timeout')) el('title').textContent=(kallio.route ? plannedText : kallioText)[sceneLanguage].miss
-  if ((kallio?.walker || kallio?.pedestrians || kallio?.oncoming) && next==='result') el('title').textContent=kallioDrivingHint(kallio,sceneLanguage)
+  if (kallio && next==='result') el('title').textContent=kallioDrivingHint(kallio,sceneLanguage)
   path.render(next, state)
   const editing = !!editorPreview && (next === 'ready' || next === 'result' || next === 'paused')
   el('edit-preview').hidden = !editing

@@ -5,10 +5,10 @@ import { startKallio, stepKallio } from '../src/sim/kallio'
 import { neutral, type Input } from '../src/sim/vehicle'
 
 // Drive through the normal steering, pedal and indicator inputs.
-export async function controllerDrive(ends:KallioEndpoints,options:{ignoreCrossings?:number[];releaseCyclistAt?:number;seed?:number;version?:45|46|47|48|49|50|51|52|53|54|55;speed?:number;laneOffsetAt?:(along:number)=>number;
-  gamepad?:boolean;signalAt?:(tick:number)=>Input['signal'];observeAt?:(tick:number)=>Pick<Input,'check'|'head'>}={}) {
+export async function controllerDrive(ends:KallioEndpoints,options:{ignoreCrossings?:number[];releaseCyclistAt?:number;seed?:number;version?:45|46|47|48|49|50|51|52|53|54|55|56;speed?:number;laneOffsetAt?:(along:number)=>number;
+  gamepad?:boolean;steerAt?:(along:number,heading:number)=>number;signalAt?:(tick:number)=>Input['signal'];observeAt?:(tick:number)=>Pick<Input,'check'|'head'>}={}) {
   await prepareCollisions()
-  const route=plannedRoute(ends,false,(options.version ?? 55)>=51),frames=[]
+  const route=plannedRoute(ends,false,(options.version ?? 56)>=51),frames=[]
   const sharpTurns=route.steps.filter(s=>s.maneuver==='left' || s.maneuver==='right').filter(s=>
     Math.cos(routePoint(route,s.at+0.01).heading-routePoint(route,s.at-0.01).heading)<-0.5)
   let state=startKallio(ends,options.seed ?? 85,options.version)
@@ -20,7 +20,7 @@ export async function controllerDrive(ends:KallioEndpoints,options:{ignoreCrossi
     const lookAhead=sharp ? (sharp.maneuver==='left' ? 16 : 15.5) : exitingRight ? 4 : 7
     const target=routePoint(route,Math.min(route.length,state.along+lookAhead),options.laneOffsetAt?.(state.along) ?? 1.75)
     const dx=target.x-state.x,dz=target.z-state.z,turn=Math.atan2(dx,-dz)-state.heading
-    const steer=Math.max(-1,Math.min(1,Math.atan2(5.3*Math.sin(turn),Math.hypot(dx,dz))/0.52))
+    const steer=options.steerAt?.(state.along,state.heading) ?? Math.max(-1,Math.min(1,Math.atan2(5.3*Math.sin(turn),Math.hypot(dx,dz))/0.52))
     // At a bend the back of the car can approach the walking line after its nose clears it.
     const clearAt=options.version===46 ? 0 : -1.5
     const walker=state.pedestrians?.find(p=>p.site.at>state.along && p.walker.x>clearAt && !options.ignoreCrossings?.includes(p.site.id))
