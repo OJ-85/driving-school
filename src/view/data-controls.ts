@@ -1,6 +1,6 @@
 import { localSettingsText } from '../content/local-settings-text'
 import type { LessonLanguage } from '../content/lesson-translations'
-import { theoryExamKey } from '../learning/theory-exam'
+import { theoryExamKey, type theoryExamRecord } from '../learning/theory-exam'
 import { preferenceKeys } from '../controls/storage-keys'
 import { clearProgress, exportProgress } from '../learning/progress'
 
@@ -17,7 +17,7 @@ function exportPreferences() {
 
 type Notice = 'exported' | 'exportFailed' | 'eraseFailed' | 'erased' | 'partial'
 
-export function setupDataControls(language: () => LessonLanguage) {
+export function setupDataControls(language: () => LessonLanguage, exportExam: () => ReturnType<typeof theoryExamRecord> | undefined) {
   const panel = document.getElementById('data-panel') as HTMLDetailsElement
   const download = document.getElementById('export-data') as HTMLButtonElement
   const erase = document.getElementById('erase-data') as HTMLButtonElement
@@ -76,7 +76,7 @@ export function setupDataControls(language: () => LessonLanguage) {
     busy(true)
     try {
       const file = { format: 'ajovuoro', version: 1, exportedAt: new Date().toISOString(),
-        preferences: exportPreferences(), progress: await exportProgress() }
+        preferences: exportPreferences(), theoryExam: exportExam(), progress: await exportProgress() }
       const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type:'application/json' }))
       const link = document.createElement('a')
       link.href = url

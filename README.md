@@ -172,7 +172,7 @@ Avaa **Edistyminen → Koehistoria** nähdäksesi aiemmat koeajosi ja montako ol
 
 Tällä laitteella tallennetun uuden kokeen jokaisen ajetun osuuden voi katsoa uudelleen itsearvioinnin jälkeen. Valitse osuus alusta katsottavaksi tai tapahtuma siirtyäksesi suoraan sen ajohetkeen. Koeosuuksien tallenteet säilyvät selaimessa. Tilin synkronointi siirtää kokeen arviot ja harjoitussuositukset.
 
-**Asetukset → Omat tiedot** kokoaa selainprofiilin suoritukset, ajopalautteet, uusinnat, koeajot, teoriakertaukset ja asetukset yhteen JSON-tiedostoon. Jos jaat selainprofiilin toisen pelaajan kanssa, tiedosto sisältää molempien tulokset. Samassa näkymässä voit poistaa tallennetut tiedot pysyvästi. Vahvistuksen jälkeen tämän pelin avoimet välilehdet palaavat aloitukseen.
+**Asetukset → Omat tiedot** kokoaa selainprofiilin suoritukset, ajopalautteet, uusinnat, koeajot, teoriakertaukset ja asetukset yhteen JSON-tiedostoon. Koeajon itsearviosta näet arvosanan arviointialueittain. Vienti sisältää myös tämän välilehden teoriakokeen kysymystunnisteet, vastausvaihtoehtojen järjestyksen, valitut vastaukset ja määräajan. Jos jaat selainprofiilin toisen pelaajan kanssa, tiedosto sisältää molempien tulokset. Samassa näkymässä voit poistaa tallennetut tiedot pysyvästi. Vahvistuksen jälkeen tämän pelin avoimet välilehdet palaavat aloitukseen.
 
 Voit vaihtaa kielen asetuksista tai tuntivalikosta. Omien tietojen käsittely ja offline-pelin lataaminen toimivat suomeksi, ruotsiksi ja englanniksi. Poiston jälkeen näet kuittauksen samalla kielellä, jolla vahvistit poiston.
 

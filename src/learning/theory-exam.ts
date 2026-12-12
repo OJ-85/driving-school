@@ -28,8 +28,11 @@ export function gradeTheoryExam(items: TheoryItem[]) {
     return {kind,correct,...sections[kind],passed:correct >= sections[kind].minimum}
   })
 }
-export function packTheoryExam({items,deadline,index,ended}: TheoryExam) {
-  return JSON.stringify({deadline,index,ended,items:items.map(({question,order,answer}) => ({id:question.id,order,answer}))})
+export function theoryExamRecord({items,deadline,index,ended}: TheoryExam) {
+  return {deadline,index,ended,items:items.map(({question,order,answer}) => ({id:question.id,order,answer}))}
+}
+export function packTheoryExam(exam: TheoryExam) {
+  return JSON.stringify(theoryExamRecord(exam))
 }
 export function readTheoryExam(raw: string | null): TheoryExam | undefined {
   if (!raw) return
