@@ -13,7 +13,7 @@ import { playRecording } from '../src/sim/headless'
 
 const ends={from:'edge-75731410-1-1',to:'1525997464'},[stop]=kallioBusStops
 it('reserves the stop on its serving side and uses a through finish where the lane carries trams',()=>{
-  const route=plannedRoute(ends),previous=plannedRoute(ends,false,false)
+  const route=plannedRoute(ends),previous=plannedRoute(ends,45)
   const at=routePosition(route,{x:stop.roadPoint[0],z:stop.roadPoint[1]}).at
   expect(previous.bayStart-at).toBeCloseTo(0.75,2)
   expect(route).toMatchObject({through:true,blockedByTracks:true})
@@ -27,7 +27,7 @@ it('reserves the stop on its serving side and uses a through finish where the la
 
 it.each([50,51] as const)('drives and reopens the version %i finish at its original location',async version=>{
   const {state,frames}=await controllerDrive(ends,{version})
-  const route=plannedRoute(ends,false,version>=51)
+  const route=plannedRoute(ends,version>=51 ? 51 : 45)
   expect(state).toMatchObject({outcome:'finished',events:[]})
   if (version===51) expect(state.speed).toBeGreaterThan(0)
   else expect(state.speed).toBe(0)

@@ -24,6 +24,7 @@ export interface KallioState extends DriveFrame, Vehicle, Indicators {
   route?:KallioEndpoints
   legacyBay?:true
   reserveTransitSpace?:true
+  junctionSteps?:true
   enforceTurnBans?:true
   walker?:FreeWalker
   cyclist?:KallioCyclist
@@ -54,9 +55,10 @@ export function kallioNavigationPhase(state:KallioState) {
   return 'church-bay'
 }
 
-export function startKallio(route?:KallioEndpoints,seed=85,version:2|45|46|47|48|49|50|51|52|53|54|55|56=56):KallioState {
+export function startKallio(route?:KallioEndpoints,seed=85,version:2|45|46|47|48|49|50|51|52|53|54|55|56|57=57):KallioState {
   const legacyBay=version===2
-  const layout={...(legacyBay && {legacyBay:true as const}),...(route && version>=51 && {reserveTransitSpace:true as const})}
+  const layout={...(legacyBay && {legacyBay:true as const}),...(route && version>=51 && {reserveTransitSpace:true as const}),
+    ...(route && version>=57 && {junctionSteps:true as const})}
   const plan=route && recordedKallioRoute({route,...layout})
   const pose=plan ? routePoint(plan,3,plannedRoadWidth/4) : approachPoint(8,approachWidth/4)
   const pedestrians=plan && version>=46 ? plan.walkingSites

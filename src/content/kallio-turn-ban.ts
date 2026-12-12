@@ -8,9 +8,12 @@ export const turnBanRule={
 }
 export const turnBanCueDistance=28
 export const turnBanText={
-  fi:{title:'Käännyit vasemmalle kiellosta huolimatta',tip:'Merkki C18 kieltää vasemmalle kääntymisen tässä risteyksessä. Seuraa reittiä ja käänny oikealle Siltasaarenkadulle.'},
-  sv:{title:'Du svängde vänster trots förbudet',tip:'Märke C18 förbjuder vänstersväng i den här korsningen. Följ rutten och sväng höger in på Broholmsgatan.'},
-  en:{title:'You made a prohibited left turn',tip:'Sign C18 prohibits a left turn at this junction. Follow the route and turn right onto Siltasaarenkatu.'},
+  fi:{title:'Käännyit vasemmalle kiellosta huolimatta',rule:'Merkki C18 kieltää vasemmalle kääntymisen tässä risteyksessä.',
+    straight:'Jatka suoraan Neljättä linjaa.',right:'Seuraa reittiä ja käänny oikealle Siltasaarenkadulle.'},
+  sv:{title:'Du svängde vänster trots förbudet',rule:'Märke C18 förbjuder vänstersväng i den här korsningen.',
+    straight:'Fortsätt rakt fram på Fjärde Linjen.',right:'Följ rutten och sväng höger in på Broholmsgatan.'},
+  en:{title:'You made a prohibited left turn',rule:'Sign C18 prohibits a left turn at this junction.',
+    straight:'Continue straight on Neljäs linja.',right:'Follow the route and turn right onto Siltasaarenkatu.'},
 }
 export function turnBanLabel(ban:typeof kallioTurnBans[number],language:LessonLanguage) {
   return ban.code+' · '+signName(ban.code,language)+' · '+streetName(ban.from,language)+' → '+streetName(ban.to,language)

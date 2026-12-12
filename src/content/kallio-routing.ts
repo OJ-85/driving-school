@@ -82,11 +82,11 @@ export function junctionManeuver(entry:number,exit:number) {
   return signed>0 ? 'right' : 'left'
 }
 
-export function routeSteps(legs:Leg[]) {
+export function routeSteps(legs:Leg[],junctions?:ReadonlySet<string>) {
   const steps:{road:Road; maneuver:Maneuver; length:number}[] = []
   for (const [i,leg] of legs.entries()) {
     const previous = legs[i-1], step = steps.at(-1)
-    if (step && step.road.name === leg.road.name) { step.length += leg.length; continue }
+    if (step && step.road.name === leg.road.name && !junctions?.has(leg.from)) { step.length += leg.length; continue }
     let maneuver:Maneuver = 'follow'
     if (previous) {
       const bearing = (l:Leg) => Math.atan2(l.end[1]-l.start[1],l.end[0]-l.start[0])
