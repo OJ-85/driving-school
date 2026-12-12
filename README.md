@@ -88,6 +88,8 @@ Synkronointitilillä voit jakaa myös päivittyvän yhteenvedon. Avaa **Asetukse
 
 Jaettu raportti avautuu oppilaan valitsemalla kielellä. Opettaja voi vaihtaa raportin kieltä sivun yläreunasta. Jos linkki on vanha tai oppilaan uusintatallenne puuttuu, havainto näkyy alkuperäisessä muodossaan. Jos offline-paketti on tallennettu opettajan selaimeen, koko lukulinkki avautuu myös ilman verkkoyhteyttä.
 
+Viiden viimeisimmän ajon harjoitusnimet seuraavat opettajan kielivalintaa sekä päivätyssä että päivittyvässä yhteenvedossa. Jarrutusharjoituksessa nimen lopussa näkyy lähtönopeus. Jos käännöstä ei ole mukana esimerkiksi aiemmin jaetussa päivätyssä linkissä, opettaja näkee tallennetun nimen.
+
 Opetuslupaopettaja löytää kaikkien 20 tunnin suunnitelmat kohdasta **Edistyminen → Opetuslupaopettajan tuntisuunnitelmat**. Valitse tunti ennen ajoa ja palaa lopuksi keskustelukysymykseen. Jos sama havainto toistuu useassa ajossa, voit avata viimeisimmän esimerkin uusinnasta. Harjoituspainike avaa yksittäisen skenaarion. Moottoritietunnille on karttatehtävä.
 
 Tuntivalikon kieli koskee myös opettajan suunnitelmaa, harjoituspainikkeita ja toistuvien havaintojen tarkastelua. Suunnitelmasta voi avata itsenäisen harjoituksen ilman, että opetuspolun tunti vaihtuu. Jos aiemman ajon uusinta puuttuu, havainnon voi silti lukea alkuperäisessä muodossaan.

@@ -1,6 +1,4 @@
-import { guidedTaskText } from '../content/guided-task-translations'
 import { planLessons } from '../content/instructor-plans'
-import type { LessonLanguage } from '../content/lesson-translations'
 import type { DriveReport } from '../learning/history'
 import { exerciseChoices, hasTranslatedStreetPractice } from './exercises'
 import { drills } from '../content/course-scenarios'
@@ -8,7 +6,7 @@ import { roadScenarios } from '../content/road-scenarios'
 import ruralTour from '../content/rural-tour.json'
 import { isTechnicalInspection } from '../content/technical-checks'
 import { cyclePractice } from '../content/cycle-crossing-practice'
-import { freeDriveId, freeLesson, freeText } from '../content/free-driving'
+import { freeDriveId, freeLesson } from '../content/free-driving'
 
 export function savedTranslatedTask(report: DriveReport, lessonNumber = report.lesson) {
   if (report.scenarioId === freeDriveId) return freeLesson
@@ -22,12 +20,4 @@ export function savedTranslatedTask(report: DriveReport, lessonNumber = report.l
     || lesson?.tasks.some(task => task.id === report.scenarioId)) {
     return exerciseChoices.find(item => item.id === report.scenarioId)
   }
-}
-
-export function savedDriveTitle(report: DriveReport, language: LessonLanguage, entryKmh = report.braking?.entryKmh, lessonNumber = report.lesson) {
-  if (report.scenarioId === freeDriveId) return freeText[language].title
-  const task = savedTranslatedTask(report, lessonNumber)
-  if (!task || language === 'fi') return report.title
-  const speed = entryKmh ? ' · ' + entryKmh + ' km/h' : report.title.match(/ · \d+ km\/h$/)?.[0] ?? ''
-  return guidedTaskText(task, language).title + speed
 }

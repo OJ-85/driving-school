@@ -59,6 +59,11 @@ async page => {
       const grades = teacher.getByRole('row', { name: new RegExp(expected.area) })
       check(await grades.locator('td').first().textContent() === '3 · 3', 'Shared grades differ from saved drives')
       await teacher.locator('#report-observations li').filter({hasText:expected.note+' · '+expected.repeat}).waitFor()
+      const exercise = {fi:'Ajoasento ja lähtötarkastus',sv:'Körställning och kontroll före start',en:'Driving position and pre-drive checks'}[locale]
+      const recent = teacher.locator('#report-recent span[lang="'+locale+'"]')
+      check((await recent.allTextContents()).join('|') === [exercise,exercise].join('|'), 'Wrong recent exercise titles in ' + locale)
+      const outcome = await teacher.locator('#report-recent tr').first().locator('td').last().textContent()
+      check(outcome.endsWith(locale === 'fi' ? '1 havainto' : '1 observation'), 'Incorrect observation count in ' + locale)
       check(await teacher.locator('#report-observations span').getAttribute('lang') === locale, 'Wrong observation language')
       check(await teacher.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Report overflows mobile viewport')
       check(teacher.url().split('#')[1] === url.split('#')[1], 'Language switch changed the report')
@@ -68,7 +73,8 @@ async page => {
     check(!requested.some(path => path.includes('/assets/main-') || path.includes('rapier') || path.includes(url.split('#')[1])), 'Unexpected game or report payload request')
     check(await teacher.evaluate(async () => (await indexedDB.databases()).length === 0), 'Report initialized learner storage')
     const legacy = await teacher.evaluate(() => {
-      const snapshot = {version:1,created:123,drives:2,grades:[[],[],[],[3,3]],observations:[{area:3,title:'Alkuperäinen havainto',count:2}]}
+      const snapshot = {version:1,created:123,drives:2,grades:[[],[],[],[3,3]],observations:[{area:3,title:'Alkuperäinen havainto',count:2}],
+        recent:[{title:'Alkuperäinen ajo',ended:122,outcome:'finished',faults:0}]}
       const bytes = new TextEncoder().encode(JSON.stringify(snapshot))
       return location.origin + location.pathname + '#' + btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/, '')
     })
@@ -76,6 +82,7 @@ async page => {
     await teacher.locator('#report-status').filter({hasText:labels.fi.count}).waitFor()
     await selector.selectOption('sv')
     await teacher.locator('#report-observations span[lang="fi"]').filter({hasText:'Alkuperäinen havainto'}).waitFor()
+    await teacher.locator('#report-recent span[lang="fi"]').filter({hasText:'Alkuperäinen ajo'}).waitFor()
     await teacher.goto(teacher.url().split('#')[0] + '#invalid')
     await teacher.locator('#report-status').filter({hasText:labels.sv.invalid}).waitFor()
     check(!await teacher.locator('#report').isVisible(), 'Stale report visible after malformed link')

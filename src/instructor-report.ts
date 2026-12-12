@@ -4,12 +4,20 @@ import { planLessons } from './content/instructor-plans'
 import { instructorNotes } from './content/instructor-plan-translations'
 import { lessonOverview, type LessonLanguage } from './content/lesson-translations'
 import { areas, areaLabels } from './learning/areas'
-import { readSnapshot, type InstructorSnapshot } from './learning/instructor-snapshot'
+import { readSnapshot, type InstructorSnapshot, type ReportTitles } from './learning/instructor-snapshot'
 
 const el = (id: string) => document.getElementById(id)!
 const picker = el('report-language') as HTMLSelectElement
 
 let revision = 0, lastView = ''
+
+function reportTitle(row: {title:string, titles?:ReportTitles}, language: LessonLanguage) {
+  const span = document.createElement('span')
+  const translated = language !== 'fi' && row.titles?.[language]
+  span.lang = translated ? language : 'fi'
+  span.textContent = translated || row.title
+  return span
+}
 
 async function render() {
   const request = ++revision
@@ -84,24 +92,18 @@ async function render() {
   const windowSize = Math.min(data.drives, 5)
   el('report-window').textContent = windowSize < 2 ? copy.oneDrive : copy.window(windowSize) + ' ' + (data.observations.length ? copy.included : copy.noRepeat)
   el('report-observations').replaceChildren(...data.observations.map(note => {
-    const item = document.createElement('li'), title = document.createElement('span')
-    const translated = language !== 'fi' && note.titles?.[language]
-    title.lang = translated ? language : 'fi'
-    title.textContent = translated || note.title
-    item.append(title, ' · ' + copy.frequency(note.count, windowSize) + ' (' + names[areas[note.area]] + ')')
+    const item = document.createElement('li')
+    item.append(reportTitle(note, language), ' · ' + copy.frequency(note.count, windowSize) + ' (' + names[areas[note.area]] + ')')
     return item
   }))
   const recent = data.recent ?? [], outcomes: Record<string, string> = driveHistoryText[language].outcomes
   el('report-recent-section').hidden = !recent.length
   el('report-recent').replaceChildren(...recent.map(drive => {
-    const row = document.createElement('tr'), when = document.createElement('th'), title = document.createElement('span')
+    const row = document.createElement('tr'), when = document.createElement('th')
     when.scope = 'row'
     when.textContent = date.format(drive.ended)
-    // Exercise titles are stored in Finnish.
-    title.lang = 'fi'
-    title.textContent = drive.title
     const name = row.insertCell()
-    name.append(title, drive.lesson ? ' · ' + copy.lesson(drive.lesson) : '')
+    name.append(reportTitle(drive, language), drive.lesson ? ' · ' + copy.lesson(drive.lesson) : '')
     row.insertBefore(when, name)
     row.insertCell().textContent = (outcomes[drive.outcome] ?? drive.outcome) + ' · ' + copy.faults(drive.faults)
     return row

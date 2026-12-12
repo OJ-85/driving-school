@@ -215,6 +215,20 @@ describe('shared instructor progress', () => {
     expect(readSnapshot(snapshotFragment(older))).toEqual(older)
   })
 
+  it('shares translated exercise titles and braking speeds while retaining unknown drive titles', () => {
+    const base = inspection(1, true)
+    const rows = [
+      {...base, scenarioId:'course-braking-ice', title:'Jarrutusmatka jäällä · 50 km/h'},
+      {...base, scenarioId:'koivula-free-drive-v1', title:'Vapaa ajo Koivulassa'},
+      {...base, scenarioId:'retired-exercise', title:'Vanha harjoitus'},
+    ]
+    const drives = readSnapshot(snapshotFragment(summarizeProgress(rows,123)!))!.recent!
+    expect(drives[0].titles).toEqual({sv:'Bromssträcka på is · 50 km/h', en:'Braking distance on ice · 50 km/h'})
+    expect(drives[1].titles?.en).toBe('Free driving in Koivula')
+    expect(drives[2].title).toBe('Vanha harjoitus')
+    expect(drives[2].titles).toBeUndefined()
+  })
+
   it('rejects malformed, oversized, unsupported and inconsistent report links', () => {
     const valid = summarizeProgress([inspection(1, false)], 123)!
     for (const fragment of ['', '%', 'a', 'Z'.repeat(12001), btoa('invalid JSON')]) {
@@ -223,6 +237,7 @@ describe('shared instructor progress', () => {
     for (const change of [{ version: 2 }, { drives: 0 }, { created: 1e17 }, { grades: [[], [], [], [6]] },
       { grades: [[], [], [], [4, 5]] }, { observations: [{ area: 0, count: 2, title: 'Havainto' }] },
       { recent: [{ title: '', ended: 1, outcome: 'finished', faults: 0 }] }, { recent: [{ title: 'Ajo', ended: 1, outcome: '<b>', faults: 0 }] },
+      { recent: [{title:'Ajo', ended:1, outcome:'finished', faults:0, titles:{sv:4}}] },
       { recent: Array(6).fill({ title: 'Ajo', ended: 1, outcome: 'finished', faults: 0 }) }]) {
       expect(readSnapshot(btoa(JSON.stringify({ ...valid, ...change })))).toBeUndefined()
     }

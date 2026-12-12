@@ -1,6 +1,6 @@
 export const lessonSyncText = {
   fi:{
-    manageLink:'Hallitse päivittyvää lukulinkkiä…', instructorHeading:'Opettajan lukuoikeus', instructorHelp:'Linkin saaja näkee synkronoitujen harjoitusajojen määrän, viimeisimmät osa-aluearviot ja toistuvat havainnot. Sama linkki päivittyy, kun synkronoit lisää ajoja. Voit perua lukuoikeuden millä tahansa laitteella tilikoodillasi.',
+    manageLink:'Hallitse päivittyvää lukulinkkiä…', instructorHeading:'Opettajan lukuoikeus', instructorHelp:'Linkin saaja näkee synkronoitujen harjoitusajojen määrän, viimeisimmät osa-aluearviot ja toistuvat havainnot. Viidestä viimeisimmästä ajosta näkyvät myös ajankohta, harjoitus, mahdollinen tuntinumero, tulos ja havaintojen määrä. Sama linkki päivittyy, kun synkronoit lisää ajoja. Voit perua lukuoikeuden millä tahansa laitteella tilikoodillasi.',
     share:'Luo tai näytä opettajan linkki', revoke:'Peru opettajan lukuoikeus…', linkLabel:'Päivittyvä lukulinkki', copyLink:'Kopioi lukulinkki', preview:'Avaa opettajan näkymä',
     linkReady:'Opettajan lukulinkki on valmis jaettavaksi.', revoked:'Opettajan lukuoikeus on peruttu.', confirmRevoke:'Poistetaanko käytöstä tämän tilin opettajan lukulinkki kaikilta sen saaneilta?',
     linkUnsupported:'Tämä palvelin ei tue opettajan päivittyvää lukulinkkiä.', copied:'Lukulinkki kopioitu.', manualCopy:'Kopioi valittu lukulinkki selaimen kopiointitoiminnolla.',
@@ -18,7 +18,7 @@ export const lessonSyncText = {
     invalid:'Tarkista tilikoodi. Tiliä ei löytynyt.', failed:'Synkronointi epäonnistui. Tarkista yhteys ja yritä uudelleen.', local:'Palvelin vastaanotti merkinnät, mutta tallennus tälle laitteelle epäonnistui. Yritä synkronointia uudelleen.',
   },
   sv:{
-    manageLink:'Hantera läslänken som uppdateras…', instructorHeading:'Lärarens läsbehörighet', instructorHelp:'Den som har länken ser antalet synkroniserade övningskörningar, de senaste vitsorden per delområde och återkommande observationer. Samma länk uppdateras när du synkroniserar fler körningar. Du kan återkalla behörigheten från vilken enhet som helst med din kontokod.',
+    manageLink:'Hantera läslänken som uppdateras…', instructorHeading:'Lärarens läsbehörighet', instructorHelp:'Den som har länken ser antalet synkroniserade övningskörningar, de senaste vitsorden per delområde och återkommande observationer. För de fem senaste körningarna visas även tidpunkt, övning, eventuellt lektionsnummer, resultat och antal observationer. Samma länk uppdateras när du synkroniserar fler körningar. Du kan återkalla behörigheten från vilken enhet som helst med din kontokod.',
     share:'Skapa eller visa lärarens länk', revoke:'Återkalla lärarens läsbehörighet…', linkLabel:'Läslänk som uppdateras', copyLink:'Kopiera läslänken', preview:'Öppna lärarvyn',
     linkReady:'Lärarens läslänk är klar att delas.', revoked:'Lärarens läsbehörighet har återkallats.', confirmRevoke:'Vill du inaktivera kontots läslänk för alla som har fått den?',
     linkUnsupported:'Den här servern stöder inte en läslänk som uppdateras.', copied:'Läslänken har kopierats.', manualCopy:'Kopiera den markerade läslänken med webbläsarens kopieringsfunktion.',
@@ -36,7 +36,7 @@ export const lessonSyncText = {
     invalid:'Kontrollera kontokoden. Kontot hittades inte.', failed:'Synkroniseringen misslyckades. Kontrollera anslutningen och försök igen.', local:'Servern tog emot markeringarna, men de kunde inte sparas på enheten. Försök synkronisera igen.',
   },
   en:{
-    manageLink:'Manage updating instructor link…', instructorHeading:'Instructor access', instructorHelp:'Anyone with the link can see your synced practice-drive count, recent grades for each assessment area, and recurring observations. The same link updates when you sync more drives. You can revoke access from any device with your account code.',
+    manageLink:'Manage updating instructor link…', instructorHeading:'Instructor access', instructorHelp:'Anyone with the link can see your synced practice-drive count, recent grades for each assessment area, and recurring observations. For your five latest drives, it also shows the time, exercise, lesson number if applicable, outcome and number of observations. The same link updates when you sync more drives. You can revoke access from any device with your account code.',
     share:'Create or show instructor link', revoke:'Revoke instructor access…', linkLabel:'Updating read-only link', copyLink:'Copy read-only link', preview:'Open instructor view',
     linkReady:'Your instructor link is ready to share.', revoked:'Instructor access revoked.', confirmRevoke:'Disable this account’s instructor link for everyone who has received it?',
     linkUnsupported:'This server does not support updating instructor links.', copied:'Read-only link copied.', manualCopy:'Use your browser’s copy command to copy the selected link.',

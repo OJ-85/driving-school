@@ -63,7 +63,8 @@ import { railway, railwayCue } from './sim/railway'
 import { hasTranslatedStreetPractice, schoolLesson, steeredLessons, exerciseChoices, motorwayCue, overtakingCue, ruralEntryCue, parkingCue, practiceLesson, junctionLesson, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
 import { assessmentText, hasTranslatedAssessment } from './content/assessment-translations'
-import { savedDriveTitle, savedTranslatedTask } from './view/saved-lesson'
+import { savedTranslatedTask } from './view/saved-lesson'
+import { savedDriveTitle } from './learning/saved-drive-title'
 import { lessonArea, type LessonLanguage } from './content/lesson-translations'
 import { keyActions } from './content/key-settings-text'
 import { createIssueReporter, labelIssueButton } from './view/issue-report'
@@ -400,7 +401,7 @@ function openSavedReplay(record:Recording, assessment:DriveReport['assessment'],
 const history = createDriveHistory((record, report, tick, lessonNumber = report.lesson) => {
   const translated = record.scenarioId === report.scenarioId && savedTranslatedTask(report, lessonNumber)
   const language = translated ? path.preferredLanguage() : 'fi'
-  openSavedReplay(record,report.assessment,language,savedDriveTitle(report,language,record.entryKmh,lessonNumber),
+  openSavedReplay(record,report.assessment,language,savedDriveTitle(report,language,record.entryKmh),
     () => { void history.open(report.id) },tick,(at,title) => retryPractice(record,at,title,language))
 }, (id, entryKmh, planLesson) => {
   if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
