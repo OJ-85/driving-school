@@ -6,7 +6,7 @@ async root => {
     const base = await root.evaluate(() => new URL('.', location.href).href)
     const language = await root.evaluate(() => new URL(location.href).searchParams.get('language') || 'fi')
     const labels = {
-      fi: {picture:'Liikennetilannekuva', pause:'Pidä tauko', settings:'Asetukset', absent:'Ladattavaa noin', failed:'ei voitu vahvistaa', ready:'Peli on valmis', older:'aiempi offline-versio', saved:'Peli ladattu'},
+      fi: {picture:'Liikennetilannekuva', pause:'Pidä tauko', settings:'Asetukset', absent:'Ladattavaa enintään', failed:'ei voitu vahvistaa', ready:'Peli on valmis', older:'aiempi offline-versio', saved:'Peli ladattu'},
       sv: {picture:'Bildfråga', pause:'Pausa', settings:'Inställningar', absent:'att ladda ner', failed:'kunde inte bekräftas', ready:'Spelet är klart', older:'äldre offlineversion', saved:'Spelet har laddats ner'},
       en: {picture:'Traffic situation picture', pause:'Pause', settings:'Settings', absent:'MB to download', failed:'could not be verified', ready:'ready to play offline', older:'older offline version', saved:'Game downloaded'},
     }
@@ -19,7 +19,7 @@ async root => {
     await page.waitForFunction(() => !!navigator.serviceWorker.controller)
     await openSettings('Asetukset')
     const status = page.locator('#offline-status')
-    await status.filter({ hasText: 'Ladattavaa noin' }).waitFor()
+    await status.filter({ hasText: 'Ladattavaa enintään' }).waitFor()
     await page.locator('#settings-language').selectOption(language)
     await status.filter({ hasText: copy.absent }).waitFor()
     // The CLI host uses a disposable persistent profile to exercise installability.
@@ -48,8 +48,30 @@ async root => {
     } finally { releaseResponse() }
     await status.filter({ hasText: copy.failed }).waitFor({timeout:180000})
     await context.unroute(marker)
+    // An interrupted save has all immutable files staged but no usable shell. Remove
+    // the physics binary and damage an image while preserving its original URL.
+    const damaged = await page.evaluate(async () => {
+      const cache = await caches.open('ajovuoro-offline:' + new URL('.', location.href).href)
+      const keys = await cache.keys()
+      const wasm = keys.find(key => key.url.endsWith('.wasm'))
+      const image = keys.find(key => key.url.endsWith('.webp'))
+      if (!wasm || !image || await cache.match('index.html')) throw Error('Unexpected interrupted package')
+      await cache.delete(wasm)
+      await cache.put(image, new Response('damaged', { headers: { 'Content-Type': 'image/webp' } }))
+      return [wasm.url, image.url].sort()
+    })
+    const requested = []
+    const assets = '**/assets/**'
+    await context.route(assets, route => {
+      requested.push(route.request().url())
+      return route.continue()
+    })
     await page.locator('#offline-save').click()
     await status.filter({ hasText: copy.ready }).waitFor({timeout:180000})
+    if (JSON.stringify(requested.sort()) !== JSON.stringify(damaged)) {
+      throw Error('Retry fetched ' + requested.length + ' immutable files; expected only the missing and damaged files')
+    }
+    requested.length = 0
     const count = await page.evaluate(async () => {
       const build = JSON.parse((await (await fetch('game-cache.js')).text()).split('\n')[0].replace('const build = ', ''))
       const cache = await caches.open('ajovuoro-offline:' + new URL('.', location.href).href)
@@ -84,6 +106,8 @@ async root => {
     await context.unroute(marker)
     await page.locator('#offline-save').click()
     await status.filter({ hasText: copy.ready }).waitFor({timeout:180000})
+    if (requested.length) throw Error('Update re-downloaded ' + requested.length + ' unchanged assets')
+    await context.unroute(assets)
     await page.close()
     await context.setOffline(true)
     page = await context.newPage()
@@ -92,6 +116,8 @@ async root => {
     await page.locator('#primary').click()
     await page.getByRole('button', { name: copy.pause }).click()
     await page.reload()
+    await page.locator('#solo-mode').click()
+    await page.locator('#tools-summary').click()
     await page.locator('#open-theory').click()
     let picture = false
     for (let i = 0; i < 6; i++) {
@@ -118,6 +144,6 @@ async root => {
     await page.locator('#report-language').selectOption('en')
     await page.reload()
     await page.locator('#report-status').filter({hasText:'Total saved drives · 1'}).waitFor()
-    return { installabilityErrors: 0, files: count, downloadRetried: true, oldPackPreserved: true, offlineLaunch: true, drive: true, theoryPicture: true, instructorPage: true }
+    return { installabilityErrors: 0, files: count, repairedAssets: damaged.length, unchangedAssetTransfers: requested.length, downloadRetried: true, oldPackPreserved: true, offlineLaunch: true, drive: true, theoryPicture: true, instructorPage: true }
   } finally { await context.close() }
 }
