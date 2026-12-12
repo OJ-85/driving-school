@@ -31,7 +31,7 @@ async page => {
   if (!await page.locator('#kallio-drawing path[transform]').count()) throw Error('Missing travel arrows')
   await planner.click()
   await info.filter({hasText:'Reitin pituus · 225 m'}).waitFor()
-  await instructions.getByText('Käänny oikealle · Viides linja · 73 m').waitFor()
+  await instructions.getByText('Käänny oikealle · Viides linja · 67 m').waitFor()
   if (await start.locator('option').count()!==13 || await page.locator('#kallio-drawing [data-route]').count()!==1) throw Error('Missing route geometry or endpoints')
   await listen.click()
   if (!await page.evaluate(()=>window.routeSpeech?.lang==='fi-FI' && window.routeSpeech.volume===0.65 && window.routeSpeech.text.includes('Viides linja'))) throw Error('Incorrect spoken preview')
@@ -48,7 +48,7 @@ async page => {
   await page.locator('#settings-language').selectOption('sv')
   await page.keyboard.press('Escape')
   await page.getByRole('button',{name:'Helsingfors · Gatukarta över Berghäll'}).click()
-  await instructions.getByText('Sväng höger in på Fjärde Linjen · 46 m').waitFor()
+  await instructions.getByText('Sväng höger in på Fjärde Linjen · 28 m').waitFor()
   if (await listen.isVisible()) throw Error('Offered a voice in the wrong language')
   await planner.click()
   await info.filter({hasText:'Femte Linjen'}).waitFor()
@@ -66,7 +66,7 @@ async page => {
   await info.filter({hasText:'Connecting path under construction 1'}).waitFor()
   await page.setViewportSize({width:360,height:720})
   await planner.click()
-  await instructions.getByText('Turn right onto Neljäs linja · 46 m').waitFor()
+  await instructions.getByText('Turn right onto Neljäs linja · 28 m').waitFor()
   if (await page.locator('#kallio-map').evaluate(el=>el.scrollWidth>el.clientWidth+1)) throw Error('Mobile route controls overflow')
   return {streets:8,places:13,routeMetres:225,oneWay:'Viides linja',turnBan:1155924}
 }

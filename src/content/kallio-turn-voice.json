@@ -2,5 +2,6 @@
   "follow": "Seuraa merkittyä reittiä ja pysy oikealla kaistalla.",
   "straight": "Jatka seuraavasta risteyksestä suoraan.",
   "left": "Käänny seuraavasta risteyksestä vasemmalle.",
-  "right": "Käänny seuraavasta risteyksestä oikealle."
+  "right": "Käänny seuraavasta risteyksestä oikealle.",
+  "through": "Aja sinisten maalimerkkien välistä oikeaa kaistaa pitkin."
 }

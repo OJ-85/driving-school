@@ -10,6 +10,7 @@ export interface KallioState extends DriveFrame, Vehicle, Indicators {
   world:'kallio'
   scenarioId:string
   route?:KallioEndpoints
+  legacyBay?:true
   walker?:FreeWalker
   along:number
   fastTicks:number
@@ -31,9 +32,9 @@ export function kallioNavigationPhase(state:KallioState) {
   return 'church-bay'
 }
 
-export function startKallio(route?:KallioEndpoints):KallioState {
-  const pose=route ? routePoint(plannedRoute(route),3,plannedRoadWidth/4) : approachPoint(8,approachWidth/4)
-  return {...pose,world:'kallio',scenarioId:route ? plannedKallioId : kallioId,...(route && {route}),tick:0,along:route ? 3 : 8,fastTicks:0,
+export function startKallio(route?:KallioEndpoints,legacyBay=false):KallioState {
+  const pose=route ? routePoint(plannedRoute(route,legacyBay),3,plannedRoadWidth/4) : approachPoint(8,approachWidth/4)
+  return {...pose,world:'kallio',scenarioId:route ? plannedKallioId : kallioId,...(route && {route}),...(legacyBay && {legacyBay:true}),tick:0,along:route ? 3 : 8,fastTicks:0,
     gear:'D',speed:0,steering:0,pedal:0,brake:0,gaze:'forward',signal:'off',cancellationArmed:false,
     outcome:'driving',events:[],eventTick:null}
 }
@@ -55,7 +56,7 @@ function insideDestination(car:Vehicle,route:PlannedRoute,along:number) {
 }
 
 export function plannedNavigation(state:KallioState) {
-  const route=plannedRoute(state.route!)
+  const route=plannedRoute(state.route!,state.legacyBay)
   const upcoming=route.steps.findIndex(s=>s.at>state.along)
   const stepIndex=(upcoming<0 ? route.steps.length : upcoming)-1
   const current=route.steps[stepIndex],next=route.steps[stepIndex+1]
@@ -63,14 +64,14 @@ export function plannedNavigation(state:KallioState) {
     return {action:next.maneuver,road:next.road,metres:Math.ceil(next.at-state.along),approach:stepIndex+1}
   const distance=route.bayStart-state.along
   if (!next && distance<=25) {
-    const action=insideDestination(state,route,state.along) ? 'stop' : 'bay'
+    const action=route.through ? 'through' : insideDestination(state,route,state.along) ? 'stop' : 'bay'
     return {action,road:current.road,metres:Math.max(0,Math.ceil(distance)),approach:stepIndex} as const
   }
   return {action:'follow',road:current.road,metres:Math.ceil(next ? next.at-state.along : distance),approach:stepIndex} as const
 }
 
 function stepPlanned(prev:KallioState,car:Vehicle,input:Input):KallioState {
-  const route=plannedRoute(prev.route!),pos=routePosition(route,car),tick=prev.tick+1
+  const route=plannedRoute(prev.route!,prev.legacyBay),pos=routePosition(route,car),tick=prev.tick+1
   const fastTicks=Math.abs(car.speed)*3.6>30 ? prev.fastTicks+1 : 0
   let events=prev.events,outcome:KallioState['outcome']='driving'
   if (fastTicks===HZ && !events.some(e=>e.rule==='speed')) events=[...events,{tick,rule:'speed'}]
@@ -78,7 +79,14 @@ function stepPlanned(prev:KallioState,car:Vehicle,input:Input):KallioState {
     outcome='collision'; events=[...events,{tick,rule:'kerb'}]
   } else if ((pos.distance>plannedRoadWidth/2+1 && !inPlannedJunction(car)) || tick>=300*HZ || pos.at>=route.length) {
     outcome=tick>=300*HZ ? 'timeout' : 'off-route'; events=[...events,{tick,rule:'miss'}]
+  } else if (route.through) {
+    if (prev.along<route.bayStart && pos.at>=route.bayStart && car.speed>0 && Math.cos(car.heading-pos.segment.heading)>0.9 &&
+      [-2.2,2.2].every(z=>[-0.9,0.9].every(x=>{
+        const {right}=routePosition(route,bodyPoint(car,x,z))
+        return right>=0 && right<=plannedRoadWidth/2
+      }))) outcome='finished'
   } else if (car.speed===0 && insideDestination(car,route,pos.at)) outcome='finished'
+  else if (!prev.legacyBay && pos.at>route.bayEnd+2.2) { outcome='off-route'; events=[...events,{tick,rule:'miss'}] }
   return {...prev,...car,...indicators(prev,input.signal,car.steering),gaze:gazeTarget(input),along:pos.at,
     fastTicks,tick,events,outcome,eventTick:events[0]?.tick ?? null}
 }

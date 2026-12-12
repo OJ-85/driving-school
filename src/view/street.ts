@@ -1,6 +1,6 @@
 import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, unsignedPathEnds, cycleTableHeight, freeCrossing, freeCrossingPaint } from '../content/free-driving'
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } from '../content/kallio-approach'
-import { approachCrossingStripes, churchWalker, churchWalkerPoint, crossingHeading } from '../content/kallio-crossings'
+import { approachCrossingStripes, mappedCrossingStripes, churchWalker, churchWalkerPoint, crossingHeading } from '../content/kallio-crossings'
 import { networkBuildings, networkSegments, plannedJunctions, plannedJunctionRadius, plannedRoadWidth, plannedRoute, routePoint, type PlannedRoute } from '../content/kallio-route-drive'
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import type { HeadPose } from '../sim/observation'
@@ -887,8 +887,10 @@ function freeCycleway() {
   return {group,rider,signed,unsigned}
 }
 
-function plannedMarkings(route:PlannedRoute) {
+function plannedMarkings(route:PlannedRoute,legacyBay=false) {
   const marks=new T.Group()
+  if (!legacyBay) for (const s of mappedCrossingStripes)
+    box(marks,0xe9e6d9,s.x,0.012,s.z,s.width,0.018,s.length).rotation.y=-s.heading
   for (let at=5;at<route.bayStart;at+=9) {
     const p=routePoint(route,at,plannedRoadWidth/4)
     box(marks,0xc0dfc9,p.x,0.008,p.z,0.18,0.018,1.3).rotation.y=-p.heading
@@ -896,6 +898,11 @@ function plannedMarkings(route:PlannedRoute) {
   for (let at=route.bayStart;at<route.bayEnd;at++) {
     const p=routePoint(route,at+0.5,plannedRoadWidth/4)
     box(marks,0x52876c,p.x,0.008,p.z,plannedRoadWidth/2,0.018,1.04).rotation.y=-p.heading
+  }
+  if (route.through) for (const right of [0,plannedRoadWidth/2]) {
+    const p=routePoint(route,route.bayStart,right)
+    box(marks,0x297ccc,p.x,0.65,p.z,0.16,1.3,0.16)
+    box(marks,0xedf6fc,p.x,0.95,p.z,0.17,0.15,0.17)
   }
   return batchWorld(marks)
 }
@@ -1902,13 +1909,13 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       }
       if (state.route) {
         if (!kallioNetwork) { kallioNetwork=kallioGround(true); scene.add(kallioNetwork) }
-        const route=plannedRoute(state.route)
+        const route=plannedRoute(state.route,state.legacyBay)
         if (route!==paintedRoute) {
           if (routePaint) {
             kallioNetwork.remove(routePaint)
             routePaint.traverse(o=>{if(o instanceof T.Mesh) o.geometry.dispose()})
           }
-          routePaint=plannedMarkings(route); kallioNetwork.add(routePaint); paintedRoute=route
+          routePaint=plannedMarkings(route,state.legacyBay); kallioNetwork.add(routePaint); paintedRoute=route
         }
       } else if (!kallioScene) { kallioScene=kallioGround(); scene.add(kallioScene) }
     } else if (state.world === 'signposted') {

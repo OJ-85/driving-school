@@ -10,7 +10,7 @@ import { roundaboutNavigation, type RoundaboutVoice } from '../sim/roundabout-na
 import { ruralTour, ruralVoiceCue } from '../sim/rural-tour'
 import { HZ } from '../sim/vehicle'
 import { kallioNavigationPhase, plannedNavigation, type KallioState } from '../sim/kallio'
-import { plannedText, streetName } from '../content/kallio-route-drive'
+import { arrivalText, plannedText, streetName } from '../content/kallio-route-drive'
 import type turnVoice from '../content/kallio-turn-voice.json'
 import { kallioText, stopZone } from '../content/kallio-approach'
 import { kallioYieldText } from '../content/kallio-crossings'
@@ -34,7 +34,7 @@ function plannedInstruction(state:KallioState,language:LessonLanguage) {
   const {action,road,metres,approach}=plannedNavigation(state)
   const t=plannedText[language]
   const cue=action==='stop' ? 'church-stop' : action==='bay' ? 'church-bay' : action
-  const text=action==='bay' || action==='stop' ? t[action] : t[action]+' · '+streetName(road,language)
+  const text=action==='through' ? arrivalText[language].through : action==='bay' || action==='stop' ? t[action] : t[action]+' · '+streetName(road,language)
   return {recording:`kallio/${cue}` as const,text,metres,approach}
 }
 export function kallioDrivingHint(state:KallioState,language:LessonLanguage) {
