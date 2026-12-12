@@ -25,7 +25,7 @@ async root => {
       await page.locator('#settings-language').evaluate((select, lang) => { select.value = lang; select.dispatchEvent(new Event('change', {bubbles:true})) }, language)
       await page.locator('#exercise').selectOption(hill ? 'course-manual-hill-start' : 'course-manual-launch')
       await page.waitForFunction(() => { window.advanceManual(); return !document.getElementById('primary').disabled }, null, { polling: 25 })
-      return page.evaluate(({hill, copy, language}) => {
+      const result = await page.evaluate(({hill, copy, language}) => {
         const el = id => document.getElementById(id)
         const frame = window.advanceManual
         const check = (v, msg) => { if (!v) throw Error(msg) }
@@ -72,6 +72,7 @@ async root => {
         click('manual-neutral'); key('ArrowDown',false)
         check(hill ? el('feedback-tip').textContent.includes(copy.hillCount) : el('feedback-body').textContent.includes(copy.flatCount), 'Recovered finish: '+el('feedback-body').textContent)
         check(el('rule-events').textContent.includes(copy.stall), 'Missing stall in assessment')
+        check(!el('history-save-status').hidden, 'Drive history must indicate the pending save')
         click('review')
         if (hill) check([...el('observations').options].some(o => o.textContent.includes(copy.rolled)), 'Rollback missing from replay')
         const mark = [...el('observations').options].find(o => o.textContent.includes(copy.stall))
@@ -91,9 +92,12 @@ async root => {
           check(el('manual-controls').lang === locale && status().includes(stalled), 'Wrong replay engine status: '+locale)
           check(el('manual-first').textContent === first && el('manual-restart').textContent === restart, 'Wrong manual buttons: '+locale)
           check(cockpitReadout.textContent.includes(stalled) && el('manual-controls').disabled, 'Stall lost on language change')
+          check(el('history-save-status').lang === locale, 'Pending save message did not follow the language')
         }
         return { recovery: true, reachedBay: true, replayStallTick: Number(mark.value), controlLanguages:3 }
       }, {hill, copy:labels[language], language})
+      await page.waitForFunction(() => document.getElementById('history-save-status').hidden, null, {polling:25})
+      return result
     }
     const result = { flat:await run(false), hill:await run(true) }
     await page.goto(root.url())

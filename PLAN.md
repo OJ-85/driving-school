@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Ajohistorian tallennus (1.6 ja 15.1) näyttää oppijalle, milloin ajon ja uusinnan kirjoitus selaimeen on vielä kesken. Selaintesti ajaa manuaaliautolla tasamaalla ja mäessä, odottaa tallennuksen valmistumista ja avaa mäkilähdön uusinnan uudelleen ladatulta sivulta.
+
 Omien tietojen tuonti (14.5 ja 15.3) palauttaa teoriakokeen kysymykset, vastausjärjestyksen, valinnat ja alkuperäisen määräajan. Jos välilehdessä on eri koe, oppija vahvistaa korvaamisen. Ilman koetta tehty varmuuskopio säilyttää nykyisen kokeen. Vanhentuneen kokeen voi avata tuloksena.
 
 Offline-pelin kielipaketit (16.9 ja 16.14) säilyvät julkaisua päivitettäessä. Asetukset näyttävät valitun kielen lataustilan myös silloin, kun kieltä vaihdetaan kesken latauksen. Selaintesti pyytää ruotsin ja englannin paketit eri välilehdissä ja avaa kummankin kielen kuvan ilman verkkoyhteyttä.
