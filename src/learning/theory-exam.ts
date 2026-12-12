@@ -31,8 +31,8 @@ export function gradeTheoryExam(items: TheoryItem[]) {
 export function theoryExamRecord({items,deadline,index,ended}: TheoryExam) {
   return {deadline,index,ended,items:items.map(({question,order,answer}) => ({id:question.id,order,answer}))}
 }
-export function packTheoryExam(exam: TheoryExam) {
-  return JSON.stringify(theoryExamRecord(exam))
+export function packTheoryExam(exam: TheoryExam, reset?: string | null) {
+  return JSON.stringify({...theoryExamRecord(exam), ...(reset && {reset})})
 }
 export function readTheoryExam(raw: string | null): TheoryExam | undefined {
   if (!raw) return

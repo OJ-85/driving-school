@@ -1,7 +1,7 @@
 import { localSettingsText } from '../content/local-settings-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { theoryExamKey, type theoryExamRecord } from '../learning/theory-exam'
-import { preferenceKeys } from '../controls/storage-keys'
+import { currentDataReset, dataResetKey, preferenceKeys } from '../controls/storage-keys'
 import { clearProgress, exportProgress } from '../learning/progress'
 
 function exportPreferences() {
@@ -15,7 +15,9 @@ function exportPreferences() {
   return values
 }
 
-type Notice = 'exported' | 'exportFailed' | 'eraseFailed' | 'erased' | 'partial'
+const eraseOutcomes = ['erased','partial','draftPartial','bothPartial'] as const
+type EraseOutcome = typeof eraseOutcomes[number]
+type Notice = 'exported' | 'exportFailed' | 'eraseFailed' | EraseOutcome
 
 export function setupDataControls(language: () => LessonLanguage, exportExam: () => ReturnType<typeof theoryExamRecord> | undefined) {
   const panel = document.getElementById('data-panel') as HTMLDetailsElement
@@ -40,19 +42,19 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
     notice = next
     render()
   }
-  let reset: BroadcastChannel | undefined
-  try { reset = new BroadcastChannel('ajovuoro.data-cleared') } catch { /* Single-tab storage environment. */ }
+  let channel: BroadcastChannel | undefined
+  try { channel = new BroadcastChannel('ajovuoro.data-cleared') } catch { /* Single-tab storage environment. */ }
   try {
     const message = sessionStorage.getItem(receipt)
     if (message) {
-      sessionStorage.removeItem(receipt)
+      try { sessionStorage.removeItem(receipt) } catch { /* Show the receipt even if it cannot be dismissed from storage. */ }
       queueMicrotask(() => {
         document.getElementById('open-settings')!.click()
         panel.open = true
         panel.querySelector('summary')!.focus()
         // Older versions also stored a plain Finnish receipt in this tab.
         for (const locale of ['fi', 'sv', 'en'] as const) {
-          const outcome = (['erased', 'partial'] as const).find(key =>
+          const outcome = eraseOutcomes.find(key =>
             message === locale + '.' + key || (locale === 'fi' && message === localSettingsText.fi[key]))
           if (outcome) {
             notice = outcome
@@ -65,11 +67,28 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
     }
   } catch { /* The controls also work with session storage disabled. */ }
   function clearExamDraft() {
-    try { sessionStorage.removeItem(theoryExamKey) } catch { /* No tab storage available. */ }
+    try { sessionStorage.removeItem(theoryExamKey); return true } catch { return false }
   }
-  if (reset) reset.onmessage = event => {
-    if (event.data === 'reload') { clearExamDraft(); location.reload() }
+  function saveReceipt(locale: LessonLanguage, outcome: EraseOutcome) {
+    try { sessionStorage.setItem(receipt, locale + '.' + outcome) }
+    catch { window.alert(localSettingsText[locale][outcome]) }
   }
+  const initialReset = currentDataReset()
+  let reloading = false
+  function resetThisTab() {
+    if (reloading) return
+    reloading = true
+    if (!clearExamDraft()) saveReceipt(language(),'draftPartial')
+    location.reload()
+  }
+  if (channel) channel.onmessage = event => { if (event.data === 'reload') resetThisTab() }
+  window.addEventListener('storage', event => {
+    if (event.key === dataResetKey && event.newValue !== initialReset) resetThisTab()
+  })
+  window.addEventListener('pageshow', event => {
+    const latest = currentDataReset()
+    if (event.persisted && latest !== undefined && latest !== initialReset) resetThisTab()
+  })
   function busy(value: boolean) { download.disabled = erase.disabled = value }
 
   download.addEventListener('click', async () => {
@@ -100,14 +119,20 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
       busy(false)
       return
     }
-    let outcome: 'erased' | 'partial' = 'erased'
+    reloading = true
+    let preferencesCleared = true
+    for (const key of Object.values(preferenceKeys)) {
+      try { localStorage.removeItem(key) } catch { preferencesCleared = false }
+    }
+    let draftsCleared = clearExamDraft()
     try {
-      for (const key of Object.values(preferenceKeys)) localStorage.removeItem(key)
-    } catch { outcome = 'partial' }
-    clearExamDraft()
-    reset?.postMessage('reload')
-    try { sessionStorage.setItem(receipt, locale + '.' + outcome) }
-    catch { window.alert(copy[outcome]) }
+      const marker = crypto.getRandomValues(new Uint32Array(3)).join('-')
+      localStorage.setItem(dataResetKey, marker)
+    } catch { draftsCleared = false }
+    try { channel?.postMessage('reload') } catch { /* The storage event also notifies other tabs. */ }
+    const outcome = draftsCleared ? (preferencesCleared ? 'erased' : 'partial')
+      : (preferencesCleared ? 'draftPartial' : 'bothPartial')
+    saveReceipt(locale,outcome)
     location.reload()
   })
   return render

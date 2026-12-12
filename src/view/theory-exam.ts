@@ -3,6 +3,7 @@ import { answers, type TheoryItem } from '../learning/theory'
 import { gradeTheoryExam, newTheoryExam, packTheoryExam, readTheoryExam, theoryExamRecord, theoryExamKey, type TheoryExam } from '../learning/theory-exam'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { theoryExamText } from '../content/theory-exam-text'
+import { currentDataReset } from '../controls/storage-keys'
 import { showTheoryAnswers } from './theory-answers'
 
 const el = (id: string) => document.getElementById(id)!
@@ -15,7 +16,14 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
   const options = el('te-answers') as HTMLFieldSetElement, jump = el('te-jump') as HTMLSelectElement
   const clock = el('te-clock'), counter = el('te-counter'), notice = el('te-storage')
   let exam: TheoryExam | undefined, timer: number | undefined
-  try { exam = readTheoryExam(sessionStorage.getItem(theoryExamKey)) } catch { /* Memory-only tab. */ }
+  const reset = currentDataReset()
+  try {
+    const raw = sessionStorage.getItem(theoryExamKey)
+    if (raw && reset !== undefined) {
+      if ((JSON.parse(raw)?.reset ?? null) === reset) exam = readTheoryExam(raw)
+      else sessionStorage.removeItem(theoryExamKey)
+    }
+  } catch { /* The tab can still run an exam in memory. */ }
 
   const copy = () => theoryExamText[language()]
   const answerLabels = (q:TheoryQuestion) => q.kind === 'picture' ? copy().yesNo : answers(q)
@@ -32,7 +40,8 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
   }
   function persist() {
     try {
-      if (exam) sessionStorage.setItem(theoryExamKey,packTheoryExam(exam))
+      if (reset === undefined) { reportNotice('storage'); return }
+      if (exam) sessionStorage.setItem(theoryExamKey,packTheoryExam(exam,reset))
       else sessionStorage.removeItem(theoryExamKey)
     } catch {
       reportNotice('storage')
@@ -41,6 +50,8 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
   function stopTimer() { window.clearInterval(timer); timer = undefined }
   function finish(expired: boolean) {
     if (!exam || exam.ended) return
+    const latestReset = currentDataReset()
+    if (reset !== undefined && latestReset !== undefined && latestReset !== reset) return
     exam.ended = expired ? 'expired' : 'submitted'
     persist()
     updateOpen()

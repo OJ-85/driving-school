@@ -153,6 +153,8 @@ async root => {
     await page.locator('#data-status').filter({hasText:copy.partial}).waitFor()
     const partial = await getFile()
     check(Object.values(partial.progress).every(rows => rows.length === 0) && partial.preferences['ajovuoro.media'].volume === 21, 'Wrong partial-deletion notice')
+    check(Object.keys(partial.preferences).length === 1 && !partial.theoryExam, 'One blocked setting prevented other data from being erased')
+    await page.locator('#settings-language').selectOption(language)
     page.once('dialog', d => d.accept())
     await erase.click()
     const receipt = page.locator('#data-status').filter({hasText:copy.erased})
