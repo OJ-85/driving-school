@@ -1,4 +1,5 @@
 import type { LessonLanguage } from '../content/lesson-translations'
+import type { KallioEndpoints } from '../content/kallio-route-drive'
 
 const copy = {
   fi:{title:'Helsinki · Kallion katukartta',street:'Korosta katu',close:'Sulje',loading:'Ladataan karttaa…',error:'Kartta ei latautunut. Avaa kartta uudelleen.',one:'Nuolet näyttävät yksisuuntaisten osuuksien ajosuunnan.',two:'Kaksisuuntainen katu.'},
@@ -7,7 +8,7 @@ const copy = {
 }
 type MapData = typeof import('../../data/osm/kallio-v1.json')
 
-export function createKallioMap(language:() => LessonLanguage, chooseDrive:()=>void,volume:()=>number) {
+export function createKallioMap(language:() => LessonLanguage, chooseDrive:(selection?:KallioEndpoints)=>void,volume:()=>number) {
   const dialog = document.querySelector<HTMLDialogElement>('#kallio-map')!
   const open = document.getElementById('open-kallio-map')!
   const select = dialog.querySelector<HTMLSelectElement>('#kallio-street')!
@@ -91,7 +92,7 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:()=>v
     try {
       const [map,ui] = await Promise.all([import('../../data/osm/kallio-v1.json'),import('./kallio-planner')])
       if (!data) {
-        planner = ui.createPlanner(map.default,language,volume,()=>{ if (dialog.open) draw(map.default) })
+        planner = ui.createPlanner(map.default,language,volume,()=>{ if (dialog.open) draw(map.default) },selection=>{dialog.close(); chooseDrive(selection)})
         data = map.default
       }
     }

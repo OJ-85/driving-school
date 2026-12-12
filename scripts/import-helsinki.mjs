@@ -135,12 +135,7 @@ export function churchApproach(map,architecture) {
     Math.min(...coords.map(p=>p[axis])) <= Math.max(...centerline.map(p=>p[axis]))+45 &&
     Math.max(...coords.map(p=>p[axis])) >= Math.min(...centerline.map(p=>p[axis]))-45)
   const streets = map.roads.filter(r=>!wayIds.includes(r.id) && near(points(r.nodes))).map(r=>points(r.nodes))
-  const buildings = map.buildings.filter(b=>near(points(b.outer.flat()))).map(b=>{
-    const record = architecture.buildings.find(r=>r.id===b.id)
-    // Missing heights and storey-to-metre conversions are visual estimates.
-    const height = Number(record?.height) || Number(record?.levels)*3 || (b.id==='w20013689' ? 18 : 12)
-    return {id:b.id,height,outer:b.outer.map(points),inner:b.inner.map(points)}
-  })
+  const buildings = map.buildings.filter(b=>near(points(b.outer.flat()))).map(b=>driveBuilding(b,map,architecture))
   const metres = Math.PI*6371008.8/180
   const parts = architecture.parts.map(p=>({id:p.id,height:Number(p.height),base:Number(p.minHeight ?? 0),
     roof:p.roof ?? null,roofHeight:Number(p.roofHeight ?? 0),ring:p.nodes.map(([,lon,lat])=>[
@@ -148,6 +143,21 @@ export function churchApproach(map,architecture) {
       Math.round((map.origin.lat-lat)*metres*100)/100,
     ])}))
   return {map:map.version,wayIds,limit:30,centerline,streets,buildings,parts}
+}
+
+function driveBuilding(b,map,architecture) {
+  const record = architecture.buildings.find(r=>r.id===b.id)
+  // Missing heights and storey-to-metre conversions are visual estimates.
+  const height = Number(record?.height) || Number(record?.levels)*3 || (b.id==='w20013689' ? 18 : 12)
+  const points = ids => ids.map(id=>map.nodes[id])
+  return {id:b.id,height,outer:b.outer.map(points),inner:b.inner.map(points)}
+}
+
+export function drivingNetwork(map,architecture,church) {
+  const ids = new Set(map.roads.flatMap(r=>r.nodes))
+  const buildings = map.buildings.filter(b=>!church.buildings.some(c=>c.id===b.id))
+  return {width:map.width,height:map.height,roads:map.roads,nodes:Object.fromEntries([...ids].map(id=>[id,map.nodes[id]])),
+    buildings:buildings.map(b=>driveBuilding(b,map,architecture))}
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -165,5 +175,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     writeFileSync(architectureFile,JSON.stringify(architecture)+'\n')
   }
   writeFileSync(mapFile,JSON.stringify(result)+'\n')
-  writeFileSync(new URL('kallio-church-approach-v1.json',directory),JSON.stringify(churchApproach(result,architecture))+'\n')
+  const church=churchApproach(result,architecture)
+  writeFileSync(new URL('kallio-church-approach-v1.json',directory),JSON.stringify(church)+'\n')
+  writeFileSync(new URL('kallio-drive-network-v1.json',directory),JSON.stringify(drivingNetwork(result,architecture,church))+'\n')
 }

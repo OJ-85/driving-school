@@ -1,5 +1,6 @@
 import { cycleCrossingLesson, unsignedCycleLesson } from '../content/cycle-crossing-practice'
 import { kallioLesson } from '../content/kallio-approach'
+import { plannedLesson } from '../content/kallio-route-drive'
 import { riskCueText } from '../content/risk-cue-text'
 import { residentialCueText } from '../content/residential-cue-text'
 import { ruralCueText } from '../content/rural-cue-text'
@@ -237,7 +238,7 @@ export function practiceLesson(variant: CourseVariant) {
   return { ...exercises.course, id, title, brief, finished: drill === 'inspection' ? 'Lähtötarkastus päättynyt' : 'Rata suoritettu',
     review: drill === 'inspection' ? 'Seuraa ohjaamon säätöjä ja peilien tarkistuksia aikajanalla.' : 'Tarkastele ajolinjaa ja pysähtymispaikkaa radalla.' }
 }
-export const exerciseChoices = [...Array.from(roadScenarios.schoolById.values(), schoolLesson), ...Object.values(exercises), ...Array.from(steeredLessons.values()).filter(v=>v.id!==steeredFiles['rural-tour'].scenarios.generated.id), ...Object.values(junctionLessons), cycleCrossingLesson, unsignedCycleLesson, kallioLesson(), ...Object.keys(crossings.scenarios).map(key => crossingLesson(key as Crossing)),
+export const exerciseChoices = [...Array.from(roadScenarios.schoolById.values(), schoolLesson), ...Object.values(exercises), ...Array.from(steeredLessons.values()).filter(v=>v.id!==steeredFiles['rural-tour'].scenarios.generated.id), ...Object.values(junctionLessons), cycleCrossingLesson, unsignedCycleLesson, kallioLesson(), plannedLesson(), ...Object.keys(crossings.scenarios).map(key => crossingLesson(key as Crossing)),
   ...Array.from(roadScenarios.courseById.values()).filter(({ key }) => key !== 'combined' && key!=='examInspection').map(({ key }) => practiceLesson(key)),
   ...Array.from(roadScenarios.nightById.values(),key => nightLesson(key))]
 

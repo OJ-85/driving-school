@@ -19,6 +19,7 @@ import { ruralTour,ruralRoad } from '../sim/rural-tour'
 import { detour, signposted } from '../sim/signposted'
 import { cycleCrossingId, unsignedCycleId, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { kallioText } from '../content/kallio-approach'
+import { plannedText } from '../content/kallio-route-drive'
 import { freeCyclePassText, freeCycleStrength, freeTurnObservationText, freeCarPassText, freeSignalText, freeSpeedEvidence, freeText } from '../content/free-driving'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
@@ -117,7 +118,10 @@ function schoolRule(key: keyof typeof schoolZone.rules, language: LessonLanguage
 
 export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEvent[] {
   switch (s.world) {
-    case 'kallio': return s.events.map(e=>({...courseEvent(e.tick,kallioText[language][e.rule],kallioText[language].tip,handling,e.rule==='kerb' ? 'vakava virhe' : 'virhe'),practiceId:s.scenarioId}))
+    case 'kallio': {
+      const t=(s.route ? plannedText : kallioText)[language]
+      return s.events.map(e=>({...courseEvent(e.tick,t[e.rule],t.tip,handling,e.rule==='kerb' ? 'vakava virhe' : 'virhe'),practiceId:s.scenarioId}))
+    }
     case 'free-drive': return s.events.map(e => {
       const suffix = ' · '+e.street
       if (e.rule === 'yield') return {...rated(e.tick,reviewedJunction('yield','equal',undefined,language),suffix),practiceId:junctions.right.id}
@@ -307,7 +311,7 @@ type Strengths = Partial<Record<Area, string>>
 // These goals also determine which exercises the learner can find for each area.
 export function skillGoals(s: Session): Strengths {
   switch (s.world) {
-    case 'kallio': return {[handling]:kallioText.fi.finish}
+    case 'kallio': return {[handling]:(s.route ? plannedText : kallioText).fi.finish}
     case 'free-drive': return s.scenarioId===unsignedCycleId ? {[anticipation]:unsignedCycleText.fi.strength} : s.scenarioId===cycleCrossingId ? {[others]:freeCycleStrength.fi} : {}
     case 'night-road': return { ...nightRoad.scenarios[s.variant].goals }
     case 'exam-road': return { ...examVariants[s.variant].goals }
@@ -337,7 +341,7 @@ export function skillGoals(s: Session): Strengths {
 
 function completedSkills(s: Session, language: LessonLanguage): Strengths {
   if (s.outcome !== 'finished') return {}
-  if (s.world === 'kallio') return {[handling]:kallioText[language].finish}
+  if (s.world === 'kallio') return {[handling]:(s.route ? plannedText : kallioText)[language].finish}
   if (s.world === 'free-drive') {
     const anticipationSkills=[]
     if (s.cyclist?.entry?.observed) anticipationSkills.push(unsignedCycleText[language].strength)

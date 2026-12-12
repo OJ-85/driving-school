@@ -9,11 +9,13 @@ import type { Session } from '../sim/replay'
 import { roundaboutNavigation, type RoundaboutVoice } from '../sim/roundabout-navigation'
 import { ruralTour, ruralVoiceCue } from '../sim/rural-tour'
 import { HZ } from '../sim/vehicle'
-import { kallioNavigationPhase, type KallioState } from '../sim/kallio'
+import { kallioNavigationPhase, plannedNavigation, type KallioState } from '../sim/kallio'
+import { plannedText, streetName } from '../content/kallio-route-drive'
+import type turnVoice from '../content/kallio-turn-voice.json'
 import { kallioText, stopZone } from '../content/kallio-approach'
 import finnishKallioVoice from '../content/kallio-voice.json'
 
-type Recording = VoiceCue | RoundaboutVoice | `rural-tour/${keyof typeof ruralTour.voice}` | `signposted/${string}` | `free-driving/${string}` | `instructor/${InstructorCue}` | `kallio/${keyof typeof finnishKallioVoice}`
+type Recording = VoiceCue | RoundaboutVoice | `rural-tour/${keyof typeof ruralTour.voice}` | `signposted/${string}` | `free-driving/${string}` | `instructor/${InstructorCue}` | `kallio/${keyof typeof finnishKallioVoice | keyof typeof turnVoice}`
 
 const kallioVoice = {
   fi:finnishKallioVoice,
@@ -27,7 +29,20 @@ export interface DrivingSpeech {
   approach?: number
 }
 
+function plannedInstruction(state:KallioState,language:LessonLanguage) {
+  const {action,road,metres,approach}=plannedNavigation(state)
+  const t=plannedText[language]
+  const cue=action==='stop' ? 'church-stop' : action==='bay' ? 'church-bay' : action
+  const text=action==='bay' || action==='stop' ? t[action] : t[action]+' · '+streetName(road,language)
+  return {recording:`kallio/${cue}` as const,text,metres,approach}
+}
 export function kallioDrivingHint(state:KallioState,language:LessonLanguage) {
+  if (state.route) {
+    const t=plannedText[language]
+    if (state.outcome!=='driving') return state.outcome==='finished' ? t.finish : state.outcome==='collision' ? t.kerb : t.miss
+    const {text,metres}=plannedInstruction(state,language)
+    return text+(metres ? ' · '+metres+' m' : '')
+  }
   const phase = kallioNavigationPhase(state), t = kallioText[language]
   if (!phase) return state.outcome==='finished' ? t.finish : state.outcome==='collision' ? t.kerb : t.miss
   const remaining = Math.round(stopZone.start-state.along)
@@ -38,6 +53,7 @@ export function kallioDrivingHint(state:KallioState,language:LessonLanguage) {
 export function navigationSpeech(state: Session, language: LessonLanguage): DrivingSpeech | undefined {
   switch (state.world) {
     case 'kallio': {
+      if (state.route) return state.outcome==='driving' ? plannedInstruction(state,language) : undefined
       const phase = kallioNavigationPhase(state)
       if (phase) return {recording:`kallio/${phase}`,text:kallioVoice[language][phase]}
       break
