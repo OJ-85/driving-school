@@ -1,5 +1,6 @@
 import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, unsignedPathEnds, cycleTableHeight, freeCrossing, freeCrossingPaint } from '../content/free-driving'
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } from '../content/kallio-approach'
+import { approachCrossingStripes } from '../content/kallio-crossings'
 import { networkBuildings, networkSegments, plannedJunctions, plannedJunctionRadius, plannedRoadWidth, plannedRoute, routePoint, type PlannedRoute } from '../content/kallio-route-drive'
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import type { HeadPose } from '../sim/observation'
@@ -925,6 +926,8 @@ function kallioGround(planned=false) {
     }
   } else {
     for (const street of [kallioBlock.centerline,...kallioBlock.streets]) ribbon(street,approachWidth,0x535756,-0.02)
+    for (const stripe of approachCrossingStripes)
+      box(group,0xe9e6d9,stripe.x,0.008,stripe.z,stripe.width,0.018,stripe.length).rotation.y=-stripe.heading
     const bay = Array.from({length:stopZone.end-stopZone.start+1},(_,i)=>approachPoint(stopZone.start+i,approachWidth/4))
     ribbon(bay.map(p=>[p.x,p.z]),approachWidth/2,0x52876c,0.006)
   }

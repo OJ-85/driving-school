@@ -2,6 +2,8 @@
 
 Valitse **Skenaariot → Teoria ja työkalut → Helsinki · Kallion katukartta**, kun haluat tutustua kirkon ympäristön kahdeksaan katuun. Valitse katu nähdäksesi sen sijainnin, nopeusrajoituksen ja yksisuuntaisten osuuksien ajosuunnan. [Kartan lähde ja versio](data/osm/README.md)
 
+Kartassa näkyvät myös suojatiet. Täysi vinoneliö tarkoittaa merkittyä suojatietä, avoimesta puuttuu tieto tiemerkinnästä ja rasti kertoo liittyvän kulkuväylän rakennustyöstä. Itäisen Papinkadun kirkkoajossa näet suojatien raidat ennen pysähdysruutua.
+
 Valitse kartasta **Suunnittele reitti** ja valitse lähtöpaikka A ja määränpää B. Kartta näyttää lyhimmän ajoreitin otteen sisällä, matkan metreinä ja kääntymisohjeet. Jos laitteessa on valitun kielen paikallinen puheääni ja puhutut reittiohjeet ovat käytössä, voit kuunnella ohjeet.
 
 Valitse **Aja valittu reitti** ja aloita harjoitus. Ohjaa auto itse katujen ja risteysten läpi. Vaaleat reittimerkit näyttävät ajolinjan, ja suomenkielinen puhe sekä valitun kielen teksti kertovat seuraavan käännöksen. Pysäytä auto kokonaan oikean kaistan vihreään ruutuun ennen valittua määränpäätä. Väärä katu tai poistuminen ajoradalta päättää harjoituksen. Ajohistoria säilyttää valitun reitin uusintaa varten.

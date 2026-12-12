@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { expect, it } from 'vitest'
-import { churchApproach, drivingNetwork, importMap } from '../scripts/import-helsinki.mjs'
+import { churchApproach, crossingGeometry, drivingNetwork, extractCrossings, importMap } from '../scripts/import-helsinki.mjs'
 
 const dir = new URL('../data/osm/', import.meta.url)
 const packed = readFileSync(new URL('kallio-v1.osm.json.gz',dir))
@@ -24,6 +24,23 @@ it('rebuilds the versioned Kallio geometry byte for byte without the OSM API', (
   expect(block.buildings.some(b=>b.id==='w20013689')).toBe(true)
   expect(block.buildings.every(b=>b.outer.length===1)).toBe(true)
   expect(block.parts.find(p=>p.id===485546770)).toMatchObject({base:60,height:70,roof:'pyramidal'})
+})
+
+it('rebuilds mapped crossings from the offline extract and preserves shared streets and construction status',()=>{
+  const map=importMap(source)
+  const records=JSON.parse(readFileSync(new URL('kallio-crossings-v1.osm.json',dir)))
+  const crossings=crossingGeometry(records,map)
+  expect(JSON.stringify(crossings)+'\n').toBe(readFileSync(new URL('kallio-crossings-v1.json',dir),'utf8'))
+  expect(new Set(crossings.map(c=>c.id)).size).toBe(15)
+  expect(crossings.filter(c=>c.marked)).toHaveLength(8)
+  expect(crossings.filter(c=>c.construction).map(c=>c.id)).toEqual([431463282,431463290])
+  expect(crossings.find(c=>c.id===1525997449)?.roads).toEqual([24786093,37101067])
+  expect(crossings.find(c=>c.id===315726910)).toMatchObject({point:[1.01,47.21],axis:[0.80464,0.59377],marked:true,construction:false})
+  const node={type:'node',id:10,version:3,tags:{highway:'crossing',crossing:'uncontrolled'}}
+  const way={type:'way',id:99,version:1,tags:{highway:'footway'},nodes:[12,10,14]}
+  const raw={elements:[node,{...node,id:11},{...node,id:15},way,...[12,14].map(id=>({type:'node',id,lon:id,lat:0}))]}
+  const area={nodes:{10:[0,0],11:[55,0],15:[3,3]},width:100,height:90,roads:[{id:1,nodes:[10,11]}]}
+  expect(extractCrossings(raw,area)).toMatchObject([{id:10,version:3,markings:null,path:{id:99,neighbours:[{id:12},{id:14}]}}])
 })
 
 it('joins split outer rings, preserves reverse travel, and rejects broken references', () => {

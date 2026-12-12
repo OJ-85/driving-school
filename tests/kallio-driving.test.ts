@@ -1,5 +1,6 @@
 import { beforeAll, expect, it } from 'vitest'
-import { kallioId, approachPoint, stopZone } from '../src/content/kallio-approach'
+import { kallioId, approachPoint, approachWidth, stopZone, streetPosition } from '../src/content/kallio-approach'
+import { approachCrossingStripes } from '../src/content/kallio-crossings'
 import { prepareCollisions } from '../src/sim/collisions'
 import { neutral } from '../src/sim/vehicle'
 import { assess } from '../src/learning/assessment'
@@ -8,6 +9,19 @@ import { startKallio, stepKallio } from '../src/sim/kallio'
 import { kallioDrivingHint, navigationSpeech } from '../src/view/driving-speech'
 
 beforeAll(prepareCollisions)
+it('paints the mapped church crossing across both lanes and clear of the stopping bay',()=>{
+  expect(approachCrossingStripes).toHaveLength(8)
+  const positions=approachCrossingStripes.map(streetPosition)
+  expect(Math.min(...positions.map(p=>p.right))).toBeLessThan(-2.8)
+  expect(Math.max(...positions.map(p=>p.right))).toBeGreaterThan(2.8)
+  for (const [i,stripe] of approachCrossingStripes.entries()) {
+    const p=positions[i]
+    expect(Math.abs(p.right)+stripe.width/2).toBeLessThan(approachWidth/2)
+    expect(p.at-stripe.length/2).toBeGreaterThan(8)
+    expect(p.at+stripe.length/2).toBeLessThan(stopZone.start)
+    expect(Math.abs(Math.cos(p.heading-stripe.heading))).toBeGreaterThan(0.95)
+  }
+})
 it('gives directions from the current pose and asks for a stop only when the whole car fits',()=>{
   const start = startKallio()
   const at = (along:number,right=1.75)=>({...start,...approachPoint(along,right),along})
