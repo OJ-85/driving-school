@@ -1,6 +1,7 @@
 import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, unsignedPathEnds, cycleTableHeight, freeCrossing, freeCrossingPaint } from '../content/free-driving'
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } from '../content/kallio-approach'
 import { kallioSharedPaths, sharedPathWidth } from '../content/kallio-shared-paths'
+import { kallioRiderPose } from '../sim/kallio-cyclist'
 import { approachCrossingStripes, mappedCrossingStripes, kallioRoadsideSigns, kallioWalker, kallioWalkerPoint, crossingHeading } from '../content/kallio-crossings'
 import { networkBuildings, networkSegments, plannedJunctions, plannedJunctionRadius, plannedRoadWidth, plannedRoute, routePoint, type PlannedRoute } from '../content/kallio-route-drive'
 import { postedSign, signFace, speedFace } from './traffic-sign'
@@ -1491,6 +1492,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let tourGround:ReturnType<typeof ruralTourGround> | undefined
   let freeGround:T.Group | undefined
   let kallioScene:T.Group | undefined
+  let kallioRider:ReturnType<typeof bicycle>|undefined
   let kallioNetwork:T.Group | undefined, routePaint:T.Group | undefined, paintedRoute:PlannedRoute | undefined
   let freeSpeedSigns:T.Group | undefined
   let freeStopSigns:T.Group | undefined
@@ -1924,6 +1926,14 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       }
       if (state.route) {
         if (!kallioNetwork) { kallioNetwork=kallioGround(true); scene.add(kallioNetwork) }
+        if (state.cyclist) {
+          if (!kallioRider) { kallioRider=bicycle(); kallioNetwork.add(kallioRider.bike) }
+          const {x,z,heading}=kallioRiderPose(state.cyclist.at)
+          kallioRider.bike.position.set(x,0,z)
+          kallioRider.bike.rotation.y=-heading
+          for (const {leg,side} of kallioRider.legs) leg.rotation.x=side*0.52*Math.sin(state.cyclist.at*2.7)
+        }
+        if (kallioRider) kallioRider.bike.visible=!!state.cyclist
         const actors=state.pedestrians ?? []
         for (const [i,{site,walker}] of actors.entries()) {
           const p=kallioWalkerPoint(walker.x,site)

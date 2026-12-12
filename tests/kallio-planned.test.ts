@@ -51,6 +51,7 @@ it('places pedestrians on the approaching driver’s right and keeps version 45 
 it('signals and yields on all 119 routes and restores all six pedestrians on the busiest routes',async()=>{
   const graph=buildStreetGraph(network,bans)
   let drives=0,count=0,signed=0,routes=0,turns=0
+  let cyclistRoutes=0
   const signedSites=new Set<number>()
   for (const a of graph.places) for (const b of graph.places) {
     const ends={from:a.id,to:b.id}
@@ -64,6 +65,11 @@ it('signals and yields on all 119 routes and restores all six pedestrians on the
     routes++
     turns+=expectedTurns
     const actors=state.pedestrians ?? []
+    if (state.cyclist) {
+      cyclistRoutes++
+      expect(route.cyclingSite?.id).toBe(1525997449)
+      expect(state.cyclist.at).toBeGreaterThan(0)
+    }
     expect(actors.every(p=>p.walker.started)).toBe(true)
     if (actors.length) drives++
     count+=actors.length
@@ -88,6 +94,7 @@ it('signals and yields on all 119 routes and restores all six pedestrians on the
     expect((await playRecording(saved)).state).toEqual(state)
   }
   expect({drives,count,signed,locations:signedSites.size}).toEqual({drives:91,count:227,signed:108,locations:5})
+  expect(cyclistRoutes).toBe(36)
   expect({routes,turns}).toEqual({routes:119,turns:102})
 },45_000)
 
@@ -199,7 +206,7 @@ it('plays an original version 2 gamepad drive to its original bay and uses the r
   const ends={from:'1525997449',to:'1525997444'}
   const record={...newRecording(85,plannedKallioId),version:2 as const,kallioRoute:ends}
   const old=plannedRoute(ends,true),current=plannedRoute(ends)
-  expect(newRecording(85,plannedKallioId).version).toBe(49)
+  expect(newRecording(85,plannedKallioId).version).toBe(50)
   expect(old.bayStart-current.bayStart).toBeGreaterThan(12)
   let s=startKallio(ends,85,2)
   while (s.outcome==='driving' && s.tick<4000) {

@@ -153,6 +153,12 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         }
         const site=e.crossingId===undefined ? undefined : s.pedestrians?.find(p=>p.site.id===e.crossingId)?.site
         const street=site && ((language==='sv' && site.sv) || site.street)
+        if (e.rule==='cycleContact' || e.rule==='cycleNearMiss') {
+          const rule=e.rule==='cycleContact' ? {...residentialRule('turn','contact',cycleTurn.rules.contact,language),
+            section:'4 §',tip:unsignedCycleText[language].tip,lawCheckedOn:'2026-12-12'} :
+            withClearance({...junctionRules.nearMiss,...freeCyclePassText[language],section:'Harjoituksen turvaväli pyöräilijään'},e.closePass,language)
+          return {...rated(e.tick,rule,' · '+street),practiceId:s.scenarioId}
+        }
         const event=e.rule==='yield' || e.rule==='nearMiss' || e.rule==='contact'
           ? rated(e.tick,reviewedCrossing(e.rule,e.closePass,language),' · '+(street || t.street))
           : courseEvent(e.tick,t[e.rule],t.tip,handling,e.rule==='kerb' ? 'vakava virhe' : 'virhe')

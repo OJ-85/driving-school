@@ -8,6 +8,8 @@ Kartassa näkyvät myös suojatiet. Täysi vinoneliö tarkoittaa merkittyä suoj
 
 Valitse kartasta **Suunnittele reitti** ja valitse lähtöpaikka A ja määränpää B. Kartta näyttää lyhimmän ajoreitin otteen sisällä, matkan metreinä ja kääntymisohjeet. Jos laitteessa on valitun kielen paikallinen puheääni ja puhutut reittiohjeet ovat käytössä, voit kuunnella ohjeet.
 
+Jos haluat harjoitella pyöräilijän kohtaamista, valitse lähtöpaikaksi **Agricolankatu / Kaarlenkatu / Viides linja** ja määränpääksi **Neljäs linja / Suonionkatu**. Agricolankadun suojatietä lähestyy jalankulkijan lisäksi pyöräilijä kartan ruskealla katkoviivalla merkityltä väylältä. Seuraa, jääkö pyöräilijä odottamaan vai lähteekö hän ylittämään ajorataa. Osuman tai läheltä sivuutuksen voi avata ajohistoriasta.
+
 Valitse **Aja valittu reitti** ja aloita harjoitus. Kartta kertoo jalankulkijoiden määrän ja sen, montako suojatietä tunnistat E1-merkistä. Tarkkaile tien reunaa myös silloin, kun ajoradalla ei näy raitoja. Seuraa vaaleita reittimerkkejä ja anna suojatielle tulevalle jalankulkijalle tilaa. Väistämisohjeen jälkeen opastus jatkuu kohti seuraavaa käännöstä tai määränpäätä. Pysäytä koko auto vihreään ruutuun tai aja kartan ohjeen mukaan sinisten maalimerkkien välistä. Ajohistoriasta voit palata tapahtumahetkeen ja katsoa, missä auto ja jalankulkija silloin olivat.
 
 Kallion reittiajossa tarkista peili ja kääntymispuolen katve ennen käännöstä. Oikealle kääntyessä tarkista oikea sivupeili. Vasemmalle kääntyessä voit käyttää vasenta sivupeiliä tai taustapeiliä. Katveen voit tarkistaa olkatarkistuksella tai kääntämällä näkymää olan yli. Palautteesta näet puuttuneet tarkistukset ja käännöksen aikana tehdyn tarkistuksen ajankohdan. Valitse tapahtuma ajohistoriasta palataksesi käännöksen alkuun.

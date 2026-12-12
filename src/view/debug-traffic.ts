@@ -1,5 +1,6 @@
 import { freeCrossing, freeCycleCrossing } from '../content/free-driving'
 import { kallioWalker, kallioWalkerPoint } from '../content/kallio-crossings'
+import { cyclistPathEnd, cyclistStopAt, kallioRiderPose } from '../sim/kallio-cyclist'
 import { neighbourPoseAhead } from '../sim/free-traffic'
 import {exitFrame,exitConfig} from '../sim/vehicle-exit'
 import { ruralTraffic } from '../sim/rural-tour'
@@ -103,6 +104,14 @@ export function debugTraffic(s: Session) {
       s.traffic.forEach((a,i) => car('Vastaantuleva ' + (i+1), leftTurn.map.laneX, a.z, 0, 1, a.speed, a.brakingForPlayer, a.brakingForLead))
       break
     case 'kallio':
+      if (s.cyclist) {
+        const {at,speed,committed}=s.cyclist
+        const end=committed ? cyclistPathEnd : cyclistStopAt
+        const action=at===cyclistPathEnd ? 'Ylitys päättynyt' : committed ? 'Ylittää ajorataa' :
+          speed>0 ? 'Lähestyy ajorataa pyörätietä pitkin' : at>0 ? 'Odottaa ylitysvuoroa' : 'Odottaa pyörätiellä'
+        add('Agricolankadun pyöräilijä',action,kallioRiderPose(at),
+          speed>0 ? [0.5,1,1.5,2].map(t=>kallioRiderPose(Math.min(end,at+t*speed))) : [],speed===0)
+      }
       for (const actor of s.pedestrians ?? []) {
         const {site,walker:person}=actor
         walker('Jalankulkija · '+site.street,x=>kallioWalkerPoint(x,site),person.x,person.speed,person.blocked,person.started,kallioWalker.endX)

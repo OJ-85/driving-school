@@ -3,7 +3,7 @@ import { tsImport } from 'tsx/esm/api'
 
 // Generate standard gamepad inputs outside the browser. The production app receives only
 // stick and pedal positions and must reconstruct the same route from the learner's selections.
-async function controllerFrames(ends,options,expected='finished') {
+export async function controllerFrames(ends,options,expected='finished') {
   const {controllerDrive}=await tsImport('./kallio-controller.ts',import.meta.url)
   const {state,frames:inputs,yieldTick}=await controllerDrive(ends,options)
   const frames=inputs.map(({steer,gas,brake,signal,check})=>({axis:steer===0 ? 0 : Math.sign(steer)*0.12+steer*0.88,gas:Number(gas),brake:Number(brake),signal,check}))
@@ -11,10 +11,7 @@ async function controllerFrames(ends,options,expected='finished') {
   return {frames,ticks:state.tick,yieldTick}
 }
 
-export default async function plannedDrive(page,base) {
-  const endpoints={from:'1525997449',to:'1525997444'}
-  const {frames,ticks,yieldTick}=await controllerFrames(endpoints,{signalAt:tick=>tick===1392 ? 'right' : undefined,
-    observeAt:tick=>tick===1086 ? {check:'mirror-right'} : tick===1392 ? {check:'shoulder-right'} : {}})
+export async function installKallioController(page) {
   await page.addInitScript(()=>{
     const pad={index:0,id:'Kallio test controller',connected:true,mapping:'standard',axes:[0,0,0,0],
       buttons:Array.from({length:17},()=>({pressed:false,value:0}))}
@@ -36,6 +33,12 @@ export default async function plannedDrive(page,base) {
       return document.getElementById('description').textContent
     }
   })
+}
+export default async function plannedDrive(page,base) {
+  const endpoints={from:'1525997449',to:'1525997444'}
+  const {frames,ticks,yieldTick}=await controllerFrames(endpoints,{signalAt:tick=>tick===1392 ? 'right' : undefined,
+    observeAt:tick=>tick===1086 ? {check:'mirror-right'} : tick===1392 ? {check:'shoulder-right'} : {}})
+  await installKallioController(page)
   const click=id=>page.locator('#'+id).evaluate(el=>el.click())
   const ready=()=>page.waitForFunction(()=>!document.documentElement.hasAttribute('data-startup'),null,{polling:25})
   const reopen=async()=>{

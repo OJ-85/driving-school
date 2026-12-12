@@ -13,6 +13,7 @@ const smoke = [
   'tests/browser-kallio-map.js',
   'tests/browser-kallio-drive.js',
   'tests/browser-kallio-planned.mjs',
+  'tests/browser-kallio-cyclist.mjs',
   'tests/browser-assessment.js',
   'tests/browser-data-controls.js',
   'tests/browser-theory-loading.js',
