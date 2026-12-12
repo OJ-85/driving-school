@@ -305,6 +305,8 @@ Lue yhteenveto palvelimella komennolla `npm run stats:report -- <SQLite-tiedosto
 
 ## Kehitys
 
+[Viiden oppijan pelitesti](PELITESTI.md) sisältää risteysuusinnan tehtävän, opetuspolun havainnoinnin ja täytettävän tuloslomakkeen.
+
 ### Staattinen julkaisu GitHub Pagesiin
 
 Valitse arkiston **Settings → Pages → Build and deployment → Source → GitHub Actions**. Käynnistä sitten **Actions → GitHub Pages release → Run workflow** päähaarasta tai julkaise GitHub Release halutusta versiosta. Sivuston osoite näkyy onnistuneen `deploy`-työn yhteenvedossa. Staattisessa julkaisussa toimivat paikallinen edistyminen, offline-peli ja päivätty opettajan lukulinkki. Laitteiden välistä synkronointia varten tarvitaan erillinen palvelin.

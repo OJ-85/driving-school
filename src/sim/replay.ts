@@ -345,9 +345,12 @@ export function reconstruct(record: Recording) {
 
 export function exampleConflict() {
   const record = newRecording()
-  const input = { ...neutral, gas: true }
   let state = startRecording(record)
   while (state.outcome === 'driving') {
+    // The driver checks both sides but proceeds into the other car's path.
+    // The replay's first error is the failure to yield.
+    const look = state.tick < HZ / 2 ? -1 : state.tick < HZ ? 1 : 0
+    const input: Input = { ...neutral, gas: true, look }
     record.inputs.push(input)
     state = advanceSession(state, input, record.version)
   }

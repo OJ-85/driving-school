@@ -11,7 +11,7 @@ import { cyclePractice } from './content/cycle-crossing-practice'
 import { freeDestinations, freeDriveId, freeLanes, freeLesson, freeText } from './content/free-driving'
 import { freeCue } from './sim/free-driving'
 import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, schoolRoad, turnRoads } from './content/road-scenarios'
-import { HZ, junctions, lightsAt, lineZ, type Input } from './sim/intersection'
+import { HZ, junctions, lightsAt, lineZ, rightJunctionIncident, type Input } from './sim/intersection'
 import { curbDepartureText } from './content/curb-departure-text'
 import { cityReview } from './content/city-feedback'
 import { cityCueText } from './content/city-cue-text'
@@ -599,7 +599,8 @@ function show(next: Mode, preloadPhysics = true) {
   el('feedback').hidden = !report
   el('replay-tools').hidden = next !== 'replay'
   el('review').hidden = next !== 'result'
-  el('sample').hidden = !!editorPreview || state.world !== 'street' || state.junction !== 'right' || next !== 'result' || state.eventTick !== null
+  el('sample').hidden = !!editorPreview || next !== 'result' || state.world !== 'street' || state.junction !== 'right' ||
+    !!rightJunctionIncident(state)
   // While driving, Pause is a quiet secondary action; the 3D view holds focus so Space and Enter can't press it.
   primary.classList.toggle('secondary', next === 'result' || next === 'drive')
   if (next === 'result' && !exam) renderPracticeFeedback()

@@ -23,7 +23,9 @@ it('reconstructs every tick, including pedal changes and side views, from serial
 it('locates the first conflict in the example and preserves it through the end', () => {
   const frames = reconstruct(exampleConflict())
   const end = frames[frames.length - 1]
-  expect(end.eventTick).toBeGreaterThan(0)
+  expect(end).toMatchObject({world:'street', sawLeft:true, sawRight:true, events:[
+    {tick:end.eventTick, rule:'yield', side:'right'}, {tick:end.tick, rule:'collision', side:'right'},
+  ]})
   const event = end.eventTick!
   expect(frames[event - 1].eventTick).toBeNull()
   expect(frames.slice(event).every(frame => frame.eventTick === event)).toBe(true)
