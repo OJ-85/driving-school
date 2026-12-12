@@ -3,6 +3,10 @@ import type { Area } from '../learning/areas'
 
 export const cityReview = {
   fi: {
+    bus:{
+      line:'Linja 11', observations:'Havainnot ja bussin liikkeet', waiting:'Bussi odottaa tilaa',
+      phases:{arriving:'Oikea vilkku · bussi saapuu pysäkille',boarding:'Bussi pysäkillä',indicating:'Vasen vilkku · bussi valmistautuu lähtöön',leaving:'Bussi siirtyy kaistalle',route:'Bussi ajokaistalla'},
+    },
     lane:{
       ambulanceClear:'Annoit ambulanssille tilaa',
       ambulanceHeading:'Hälytysajoneuvon väistämisen palaute',
@@ -47,6 +51,10 @@ export const cityReview = {
     parkReview: 'Katso uusinnasta ajolinja ja auton sijainti tapahtumahetkellä.',
   },
   sv: {
+    bus:{
+      line:'Linje 11', observations:'Observationer och bussens rörelser', waiting:'Bussen väntar på utrymme',
+      phases:{arriving:'Höger blinkers · bussen kör in till hållplatsen',boarding:'Bussen står vid hållplatsen',indicating:'Vänster blinkers · bussen förbereder sig för att köra ut',leaving:'Bussen kör ut i körfältet',route:'Bussen är i körfältet'},
+    },
     lane:{
       ambulanceClear:'Du gav ambulansen plats',
       ambulanceHeading:'Respons på mötet med ambulansen bakifrån',
@@ -91,6 +99,10 @@ export const cityReview = {
     parkReview: 'Granska din färdlinje och bilens läge vid händelsen i reprisen.',
   },
   en: {
+    bus:{
+      line:'Route 11', observations:'Observations and bus movements', waiting:'Bus waiting for space',
+      phases:{arriving:'Right indicator · bus approaching the stop',boarding:'Bus at the stop',indicating:'Left indicator · bus preparing to leave',leaving:'Bus pulling into the lane',route:'Bus in the lane'},
+    },
     lane:{
       ambulanceClear:'You made room for the ambulance',
       ambulanceHeading:'Feedback on giving way to the ambulance',

@@ -635,6 +635,10 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       const phase = trainPhase(frame.train)
       el('timestamp').textContent += phase === 'on-road' ? ' · Juna tasoristeyksessä' : phase === 'approach' ? ' · Juna lähestyy' : ' · Rata vapaa'
     }
+    if (frame.world === 'bus-stop') {
+      const bus=cityReview[replayLanguage].bus
+      el('timestamp').textContent += ' · '+bus.phases[frame.phase]+(frame.waiting ? ' · '+bus.waiting : '')
+    }
     if (frame.world === 'lane-change' && frame.rearAmbulance) {
       const a = frame.rearAmbulance
       const lane=cityReview[replayLanguage].lane
@@ -743,6 +747,18 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
           if (frame.manual.launched && !prior.manual.launched) checks.push({tick:frame.tick, label:manualCopy.released})
         }
         checks.sort((a,b) => a.tick-b.tick)
+      }
+      if (end.world==='bus-stop') {
+        const bus=cityReview[language].bus
+        observations.labels![0].textContent=bus.observations
+        let wasWaiting=false
+        for (const frame of frames) {
+          if (frame.world!=='bus-stop') continue
+          if (frame.tick===frame.phaseTick) checks.push({tick:frame.tick,label:bus.phases[frame.phase]})
+          if (frame.waiting && !wasWaiting) checks.push({tick:frame.tick,label:bus.waiting})
+          wasWaiting=frame.waiting
+        }
+        checks.sort((a,b)=>a.tick-b.tick)
       }
       if(end.world==='roundabout' && end.dual) {
         const ring = residentialReview[language]

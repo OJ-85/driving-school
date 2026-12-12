@@ -19,7 +19,7 @@ export function savedTranslatedTask(report: DriveReport, lessonNumber = report.l
   const course = Object.values(drills).find(drill => drill.id === report.scenarioId)
   const translatedCourse = course && (course.task === 'braking' || course.task === 'manual' || course.task === 'shifting' || course.id === drills.cornerRuts.id)
   const world = roadScenarios.steeredById.get(report.scenarioId)?.world
-  if (translatedCourse || isTurnWorld(world) || world==='roundabout' || world==='lane-change' || roadScenarios.nightById.has(report.scenarioId) || report.scenarioId === ruralTour.scenarios.standard.id || isTechnicalInspection(report.scenarioId)
+  if (translatedCourse || isTurnWorld(world) || world==='roundabout' || world==='lane-change' || world==='bus-stop' || roadScenarios.nightById.has(report.scenarioId) || report.scenarioId === ruralTour.scenarios.standard.id || isTechnicalInspection(report.scenarioId)
     || lesson?.tasks.some(task => task.id === report.scenarioId)) {
     return exerciseChoices.find(item => item.id === report.scenarioId)
   }
