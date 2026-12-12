@@ -1,9 +1,11 @@
 import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, unsignedPathEnds, cycleTableHeight, freeCrossing, freeCrossingPaint } from '../content/free-driving'
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } from '../content/kallio-approach'
 import { kallioSharedPaths, sharedPathWidth } from '../content/kallio-shared-paths'
+import { kallioBusStops, stopSidewalkWidth } from '../content/kallio-bus-stops'
+import { kallioRails } from '../content/kallio-tracks'
 import { kallioRiderPose } from '../sim/kallio-cyclist'
 import { approachCrossingStripes, mappedCrossingStripes, kallioRoadsideSigns, kallioWalker, kallioWalkerPoint, crossingHeading } from '../content/kallio-crossings'
-import { networkBuildings, networkSegments, plannedJunctions, plannedJunctionRadius, plannedRoadWidth, plannedRoute, routePoint, type PlannedRoute } from '../content/kallio-route-drive'
+import { networkBuildings, networkSegments, plannedJunctions, plannedJunctionRadius, plannedRoadWidth, recordedKallioRoute, routePoint, type PlannedRoute } from '../content/kallio-route-drive'
 import { postedSign, signFace, speedFace } from './traffic-sign'
 import type { HeadPose } from '../sim/observation'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -909,6 +911,26 @@ function plannedMarkings(route:PlannedRoute,legacyBay=false) {
   return batchWorld(marks)
 }
 
+export function kallioTransitScenery() {
+  const group=new T.Group()
+  for (const rail of kallioRails) kallioRibbon(group,rail,0.08,0x939b9a,-0.009)
+  for (const stop of kallioBusStops) {
+    const sign=postedSign(signFace('E6',1,0.55))
+    sign.position.set(stop.point[0],0,stop.point[1])
+    sign.rotation.y=Math.atan2(-stop.travel[0],-stop.travel[1])
+    group.add(sign)
+    for (const points of stop.sidewalk) kallioRibbon(group,points,stopSidewalkWidth,0x89877e,-0.047)
+  }
+  return batchWorld(group)
+}
+
+function kallioRibbon(group:T.Group,points:number[][],width:number,color:number,y:number) {
+  for (let i=1;i<points.length;i++) {
+    const [x,z]=points[i-1], [ex,ez]=points[i]
+    box(group,color,(x+ex)/2,y,(z+ez)/2,width,0.03,Math.hypot(ex-x,ez-z)+0.4).rotation.y=-Math.atan2(ex-x,z-ez)
+  }
+}
+
 export function kallioGround(planned=false) {
   const group = new T.Group()
   for (const {x,z,yaw} of kallioRoadsideSigns(planned)) {
@@ -918,16 +940,10 @@ export function kallioGround(planned=false) {
     group.add(sign)
   }
   box(group,0x9ca881,0,-0.23,0,500,0.36,500)
-  function ribbon(points:number[][],width:number,color:number,y:number) {
-    for (let i=1;i<points.length;i++) {
-      const [x,z]=points[i-1], [ex,ez]=points[i]
-      box(group,color,(x+ex)/2,y,(z+ez)/2,width,0.03,Math.hypot(ex-x,ez-z)+0.4).rotation.y=-Math.atan2(ex-x,z-ez)
-    }
-  }
   // Keep the shared asphalt between the grass and the carriageway, including at the crossing.
   const pathCap=new T.CylinderGeometry(1,1,1,16)
   for (const {points} of kallioSharedPaths) {
-    ribbon(points,sharedPathWidth,0x78766c,-0.048)
+    kallioRibbon(group,points,sharedPathWidth,0x78766c,-0.048)
     for (const [x,z] of points.slice(1,-1))
       part(group,pathCap,0x78766c,x,-0.049,z,sharedPathWidth/2,0.03,sharedPathWidth/2)
   }
@@ -947,11 +963,11 @@ export function kallioGround(planned=false) {
       }
     }
   } else {
-    for (const street of [kallioBlock.centerline,...kallioBlock.streets]) ribbon(street,approachWidth,0x535756,-0.02)
+    for (const street of [kallioBlock.centerline,...kallioBlock.streets]) kallioRibbon(group,street,approachWidth,0x535756,-0.02)
     for (const stripe of approachCrossingStripes)
       box(group,0xe9e6d9,stripe.x,0.008,stripe.z,stripe.width,0.018,stripe.length).rotation.y=-stripe.heading
     const bay = Array.from({length:stopZone.end-stopZone.start+1},(_,i)=>approachPoint(stopZone.start+i,approachWidth/4))
-    ribbon(bay.map(p=>[p.x,p.z]),approachWidth/2,0x52876c,0.006)
+    kallioRibbon(group,bay.map(p=>[p.x,p.z]),approachWidth/2,0x52876c,0.006)
   }
   for (const [i,strip] of (planned ? [] : approachKerbs).entries()) {
     box(group,0xc0baaa,strip.x,0.07,strip.z,strip.width,0.14,strip.length).rotation.y=-strip.heading
@@ -1492,6 +1508,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let tourGround:ReturnType<typeof ruralTourGround> | undefined
   let freeGround:T.Group | undefined
   let kallioScene:T.Group | undefined
+  let kallioTransit:T.Group | undefined
   let kallioRider:ReturnType<typeof bicycle>|undefined
   let kallioNetwork:T.Group | undefined, routePaint:T.Group | undefined, paintedRoute:PlannedRoute | undefined
   let freeSpeedSigns:T.Group | undefined
@@ -1926,6 +1943,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       }
       if (state.route) {
         if (!kallioNetwork) { kallioNetwork=kallioGround(true); scene.add(kallioNetwork) }
+        if (state.reserveTransitSpace && !kallioTransit) { kallioTransit=kallioTransitScenery(); kallioNetwork.add(kallioTransit) }
+        if (kallioTransit) kallioTransit.visible=!!state.reserveTransitSpace
         if (state.cyclist) {
           if (!kallioRider) { kallioRider=bicycle(); kallioNetwork.add(kallioRider.bike) }
           const {x,z,heading}=kallioRiderPose(state.cyclist.at)
@@ -1941,7 +1960,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
           placePedestrian(kallioNetwork,routeWalkers,i,p.x,p.z,Math.PI/2-site.heading,stride)
         }
         for (let i=actors.length;i<routeWalkers.length;i++) routeWalkers[i].person.visible=false
-        const route=plannedRoute(state.route,state.legacyBay)
+        const route=recordedKallioRoute(state)
         if (route!==paintedRoute) {
           if (routePaint) {
             kallioNetwork.remove(routePaint)

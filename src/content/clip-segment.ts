@@ -13,3 +13,21 @@ export function clipSegment(a:number[], b:number[], half:number[]) {
   }
   if (low < high) return [low,high]
 }
+
+export function clipPolyline(points:number[][],half:number[]) {
+  const sections:number[][][]=[]
+  let current:number[][]|undefined
+  for (let i=1;i<points.length;i++) {
+    const a=points[i-1], b=points[i], interval=clipSegment(a,b,half)
+    if (!interval) { current=undefined; continue }
+    const [start,end]=interval
+    const at=(t:number)=>t===0 ? a : t===1 ? b : a.map((v,axis)=>v+t*(b[axis]-v))
+    if (!current || start>0) {
+      current=[at(start)]
+      sections.push(current)
+    }
+    current.push(at(end))
+    if (end<1) current=undefined
+  }
+  return sections
+}

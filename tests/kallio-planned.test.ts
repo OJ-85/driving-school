@@ -16,6 +16,7 @@ import { navigationSpeech } from '../src/view/driving-speech'
 import crossings from '../data/osm/kallio-crossings-v1.json'
 import signs from '../data/osm/kallio-crossing-signs-v1.json'
 import network from '../data/osm/kallio-drive-network-v1.json'
+import { kallioTracks, tramClearance } from '../src/content/kallio-tracks'
 import bans from '../data/osm/kallio-turns-v1.osm.json'
 import { buildStreetGraph, findStreetRoute } from '../src/content/kallio-routing'
 import { plannedJunctions, plannedJunctionRadius } from '../src/content/kallio-route-drive'
@@ -176,9 +177,12 @@ it('drives the three-street default route using steering and pedals and replays 
 it('keeps the full stopping area clear of crossings and junctions over every connected endpoint pair',()=>{
   const graph=buildStreetGraph(network,bans)
   let unchanged=0,moved=0,through=0
+  const stopChanges=[]
   for (const from of graph.places) for (const to of graph.places) {
     if (!findStreetRoute(graph,from.id,to.id)?.length) continue
     const ends={from:from.id,to:to.id},route=plannedRoute(ends)
+    const previous=plannedRoute(ends,false,false)
+    if (previous.bayStart!==route.bayStart || previous.through!==route.through) stopChanges.push(ends)
     if (route.through) {
       through++
       expect(route.bayStart).toBeGreaterThan(3)
@@ -190,6 +194,11 @@ it('keeps the full stopping area clear of crossings and junctions over every con
     expect(route.bayStart).toBeGreaterThanOrEqual(route.steps.at(-1)!.at)
     for (let i=0;i<=18;i++) for (const right of [0,1.75,3.5]) {
       const p=routePoint(route,route.bayStart+i/2,right)
+      for (const {line} of kallioTracks) for (let j=1;j<line.length;j++) {
+        const [x,z]=line[j-1],dx=line[j][0]-x,dz=line[j][1]-z
+        const t=Math.max(0,Math.min(1,((p.x-x)*dx+(p.z-z)*dz)/(dx*dx+dz*dz)))
+        if (Math.hypot(p.x-x-t*dx,p.z-z-t*dz)<tramClearance) throw Error('Bay blocks track on '+from.id+' → '+to.id)
+      }
       if (plannedJunctions.some(j=>Math.hypot(p.x-j.point[0],p.z-j.point[1])<plannedJunctionRadius+5))
         throw Error('Bay beside a junction on '+from.id+' → '+to.id)
       for (let ahead=0;ahead<=5;ahead+=0.5) {
@@ -199,14 +208,15 @@ it('keeps the full stopping area clear of crossings and junctions over every con
       }
     }
   }
-  expect({unchanged,moved,through}).toEqual({unchanged:41,moved:58,through:20})
+  expect({unchanged,moved,through}).toEqual({unchanged:35,moved:57,through:27})
+  expect(stopChanges).toHaveLength(7)
 })
 
 it('plays an original version 2 gamepad drive to its original bay and uses the relocated bay in new recordings',async()=>{
   const ends={from:'1525997449',to:'1525997444'}
   const record={...newRecording(85,plannedKallioId),version:2 as const,kallioRoute:ends}
   const old=plannedRoute(ends,true),current=plannedRoute(ends)
-  expect(newRecording(85,plannedKallioId).version).toBe(50)
+  expect(newRecording(85,plannedKallioId).version).toBe(51)
   expect(old.bayStart-current.bayStart).toBeGreaterThan(12)
   let s=startKallio(ends,85,2)
   while (s.outcome==='driving' && s.tick<4000) {

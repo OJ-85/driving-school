@@ -6,7 +6,7 @@ import { debugTraffic } from './debug-traffic'
 import './developer-view.css'
 
 const el = (id: string) => document.getElementById(id)!
-const colors = { road: '#445560', pavement: '#637471', cycleway: '#936955', island: '#192f2d', mark: '#b2bd9b', obstacle: '#d3b687', route: '#95bcf5' }
+const colors = { road: '#445560', pavement: '#637471', cycleway: '#936955', rail:'#aab5b4', island: '#192f2d', mark: '#b2bd9b', obstacle: '#d3b687', route: '#95bcf5' }
 interface Bounds { x: number, z: number, width: number, height: number }
 function networkBounds(shapes: MapShape[]): Bounds {
   let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity
@@ -74,7 +74,7 @@ export function createDeveloperView(redraw: () => void) {
         ctx.beginPath()
         if (shape.kind === 'junction-sign') {
           if (blueSign) ctx.rect(x-9,y-9,18,18)
-          else if (shape.code === 'E7') ctx.rect(x-12,y-7,24,14)
+          else if (shape.code === 'E6' || shape.code === 'E7') ctx.rect(x-12,y-7,24,14)
           else if (shape.code === 'B6') {
             for (let i=0;i<8;i++) {
               const angle=(i+0.5)*Math.PI/4

@@ -10,7 +10,7 @@ import { roundaboutNavigation, type RoundaboutVoice } from '../sim/roundabout-na
 import { ruralTour, ruralVoiceCue } from '../sim/rural-tour'
 import { HZ } from '../sim/vehicle'
 import { kallioNavigationPhase, plannedNavigation, type KallioState } from '../sim/kallio'
-import { arrivalText, plannedRoute, plannedText, streetName } from '../content/kallio-route-drive'
+import { arrivalText, recordedKallioRoute, plannedText, streetName } from '../content/kallio-route-drive'
 import { cyclistPathEnd } from '../sim/kallio-cyclist'
 import type turnVoice from '../content/kallio-turn-voice.json'
 import { kallioText, stopZone } from '../content/kallio-approach'
@@ -48,7 +48,7 @@ export function kallioDrivingHint(state:KallioState,language:LessonLanguage) {
     const {text,metres}=plannedInstruction(state,language)
     const navigation=text+(metres ? ' · '+metres+' m' : '')
     if (state.cyclist && state.cyclist.at<cyclistPathEnd) {
-      const remaining=plannedRoute(state.route).cyclingSite!.at-state.along
+      const remaining=recordedKallioRoute(state).cyclingSite!.at-state.along
       if (remaining>=-2 && remaining<=28)
         return navigation+' · '+kallioCyclistText[language][state.cyclist.committed ? 'crossing' : 'approach']
     }

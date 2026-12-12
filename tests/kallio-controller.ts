@@ -4,10 +4,10 @@ import { startKallio, stepKallio } from '../src/sim/kallio'
 import { neutral, type Input } from '../src/sim/vehicle'
 
 // Drive through the normal steering, pedal and indicator inputs.
-export async function controllerDrive(ends:KallioEndpoints,options:{ignoreCrossings?:number[];releaseCyclistAt?:number;seed?:number;version?:45|46|47|48|49|50;speed?:number;
+export async function controllerDrive(ends:KallioEndpoints,options:{ignoreCrossings?:number[];releaseCyclistAt?:number;seed?:number;version?:45|46|47|48|49|50|51;speed?:number;
   signalAt?:(tick:number)=>Input['signal'];observeAt?:(tick:number)=>Pick<Input,'check'|'head'>}={}) {
   await prepareCollisions()
-  const route=plannedRoute(ends),frames=[]
+  const route=plannedRoute(ends,false,(options.version ?? 51)>=51),frames=[]
   const sharpTurns=route.steps.filter(s=>s.maneuver==='left' || s.maneuver==='right').filter(s=>
     Math.cos(routePoint(route,s.at+0.01).heading-routePoint(route,s.at-0.01).heading)<-0.5)
   let state=startKallio(ends,options.seed ?? 85,options.version)

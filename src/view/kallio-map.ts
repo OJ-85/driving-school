@@ -2,6 +2,9 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import type { KallioEndpoints } from '../content/kallio-route-drive'
 import { kallioCrossingSigns, kallioCrossings, kallioYieldText } from '../content/kallio-crossings'
 import { kallioSharedPaths } from '../content/kallio-shared-paths'
+import { busStopLabel, kallioBusStops } from '../content/kallio-bus-stops'
+import busStopIcon from '../art/signs/E6.svg?url'
+import { kallioRails } from '../content/kallio-tracks'
 
 const sharedPathKey={
   fi:'Ruskea katkoviiva näyttää yhdistetyn pyörätien ja jalkakäytävän. Väylä haarautuu Itäiselle Papinkadulle ja Agricolankadun suojatielle.',
@@ -48,7 +51,7 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:(sele
     const nodes:Record<string,number[]> = map.nodes
     const point = (id:number) => nodes[id].join(',')
     const selected = select.value
-    const parts:SVGPathElement[] = []
+    const parts:SVGElement[] = []
     function path(d:string,fill:string,stroke:string,width:number) {
       const shape = document.createElementNS('http://www.w3.org/2000/svg','path')
       shape.setAttribute('d',d)
@@ -92,6 +95,8 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:(sele
         untilArrow -= length
       }
     }
+    for (const rail of kallioRails)
+      path('M'+rail.map(p=>p.join(',')).join('L'),'none','#414949',0.35).setAttribute('data-tram-rail','')
     for (const crossing of kallioCrossings) {
       const [x,z]=crossing.point
       const outline=crossing.construction ? '#773823' : '#173951'
@@ -105,10 +110,23 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:(sele
       marker.setAttribute('data-crossing-sign',String(id))
     }
     signNote.hidden=!showSigns.checked
+    for (const stop of kallioBusStops) {
+      const marker=document.createElementNS('http://www.w3.org/2000/svg','image')
+      marker.setAttribute('href',busStopIcon)
+      marker.setAttribute('x',String(stop.point[0]-4))
+      marker.setAttribute('y',String(stop.point[1]-2.2))
+      marker.setAttribute('width','8')
+      marker.setAttribute('height','4.4')
+      marker.setAttribute('data-bus-stop',stop.ref)
+      const title=document.createElementNS(marker.namespaceURI,'title')
+      title.textContent=busStopLabel(stop,language())
+      marker.append(title)
+      parts.push(marker)
+    }
     drawing.replaceChildren(...parts)
     const t = copy[language()], name = select.selectedOptions[0].text
     drawing.setAttribute('aria-label',t.title+' · '+name)
-    drawing.setAttribute('aria-describedby',showSigns.checked ? 'kallio-path-key '+signNote.id : 'kallio-path-key')
+    drawing.setAttribute('aria-describedby','kallio-path-key kallio-stop-key'+(showSigns.checked ? ' '+signNote.id : ''))
     const limits = [...new Set(roads.map(r => r.limit).filter(Boolean))]
     const key=crossingKey[language()]
     const counts=[selectedCrossings.filter(c=>c.marked && !c.construction).length,
@@ -124,6 +142,8 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:(sele
     dialog.querySelector('#kallio-sign-label')!.textContent=signKey[lang].label+' ('+kallioCrossingSigns.length+')'
     signNote.textContent=signKey[lang].note
     dialog.querySelector('#kallio-path-key')!.textContent=sharedPathKey[lang]
+    const tracks={fi:'Ohuet harmaat viivat näyttävät raitiovaunukiskot.',sv:'De tunna grå linjerna visar spårvagnsspåren.',en:'Thin grey lines show the tram tracks.'}
+    dialog.querySelector('#kallio-stop-key')!.textContent=kallioBusStops.map(s=>busStopLabel(s,lang)).join(' · ')+'. '+tracks[lang]
     crossingDrive.textContent=kallioYieldText[lang].title
     open.lang = dialog.lang = lang
     open.textContent = dialog.querySelector('h2')!.textContent = t.title

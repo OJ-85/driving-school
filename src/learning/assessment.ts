@@ -20,7 +20,7 @@ import { detour, signposted } from '../sim/signposted'
 import { cycleCrossingId, unsignedCycleId, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { kallioText } from '../content/kallio-approach'
 import { kallioYieldText, signedCrossingText } from '../content/kallio-crossings'
-import { lateTurnChecks, plannedRoute, plannedText, turnCheckTiming, turnSignalTiming } from '../content/kallio-route-drive'
+import { lateTurnChecks, recordedKallioRoute, plannedText, turnCheckTiming, turnSignalTiming } from '../content/kallio-route-drive'
 import type { TurnCheck } from '../sim/observation'
 import { HZ } from '../sim/vehicle'
 import type { SignalFault } from '../sim/turn-signal'
@@ -351,7 +351,7 @@ type Strengths = Partial<Record<Area, string>>
 export function skillGoals(s: Session): Strengths {
   switch (s.world) {
     case 'kallio': return {[handling]:(s.route ? plannedText : kallioText).fi.finish,
-      ...(s.route && s.turnSignals && plannedRoute(s.route).hasTurns && {
+      ...(s.route && s.turnSignals && recordedKallioRoute(s).hasTurns && {
         [others]:freeSignalText.fi.strength,...(s.turnObservation && {[anticipation]:freeTurnObservationText.fi.strength})}),
       ...((s.walker || s.pedestrians?.length) && {[others]:kallioYieldText.fi.strength})}
     case 'free-drive': return s.scenarioId===unsignedCycleId ? {[anticipation]:unsignedCycleText.fi.strength} : s.scenarioId===cycleCrossingId ? {[others]:freeCycleStrength.fi} : {}
