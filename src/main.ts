@@ -29,7 +29,7 @@ import { createScenarioEditor } from './view/scenario-editor'
 import { createKallioMap } from './view/kallio-map'
 import { kallioBlock, kallioId, kallioLesson, kallioText } from './content/kallio-approach'
 import { kallioYieldId, kallioYieldLesson } from './content/kallio-crossings'
-import { defaultKallioRoute, plannedKallioId, plannedLesson, plannedRoute, plannedText, routeLabel, routePosition, streetName } from './content/kallio-route-drive'
+import { arrivalDescription, defaultKallioRoute, plannedKallioId, plannedLesson, plannedRoute, plannedText, routeLabel, routePosition, streetName } from './content/kallio-route-drive'
 import { seasonalPatches } from './content/seasonal-crossing'
 import { crossingEnvironment } from './sim/crossing'
 import { nightRoad } from './sim/night-road'
@@ -759,7 +759,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('exam-mode').setAttribute('aria-pressed', String(!!exam))
   el('exam-report').hidden = !exam || next !== 'result'
   if (exam && !archived) renderExam(next, exam)
-  if (kallio?.route && next==='ready') el('description').textContent=routeLabel(kallio.route,sceneLanguage)+' · '+lesson.brief
+  if (kallio?.route && next==='ready') el('description').textContent=routeLabel(kallio.route,sceneLanguage)+' · '+arrivalDescription(plannedRoute(kallio.route,kallio.legacyBay),sceneLanguage)
   if (preloadPhysics) void preparePhysics()
 }
 
@@ -1375,7 +1375,7 @@ function nightControls(animal = false) {
 }
 function streetAtCar(frame: Session, language: LessonLanguage) {
   switch (frame.world) {
-    case 'kallio': return {name:frame.route ? streetName(routePosition(plannedRoute(frame.route),frame).segment.road,language) : kallioText[language].street,limit:kallioBlock.limit}
+    case 'kallio': return {name:frame.route ? streetName(routePosition(plannedRoute(frame.route,frame.legacyBay),frame).segment.road,language) : kallioText[language].street,limit:kallioBlock.limit}
     case 'roundabout': return roundaboutNetworkFor(frame.scenarioId).streetAt(bodyPoint(frame,0,-2.2))
     case 'narrow-street': return narrowRoad.lane.street
     case 'school': return schoolRoad.lanes[schoolRoad.sectionAt(frame.z - 2.2)].street

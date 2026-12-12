@@ -6,7 +6,7 @@ Kartassa näkyvät myös suojatiet. Täysi vinoneliö tarkoittaa merkittyä suoj
 
 Valitse kartasta **Suunnittele reitti** ja valitse lähtöpaikka A ja määränpää B. Kartta näyttää lyhimmän ajoreitin otteen sisällä, matkan metreinä ja kääntymisohjeet. Jos laitteessa on valitun kielen paikallinen puheääni ja puhutut reittiohjeet ovat käytössä, voit kuunnella ohjeet.
 
-Valitse **Aja valittu reitti** ja aloita harjoitus. Ohjaa auto itse katujen ja risteysten läpi. Vaaleat reittimerkit näyttävät ajolinjan, ja suomenkielinen puhe sekä valitun kielen teksti kertovat seuraavan käännöksen. Pysäytä auto kokonaan oikean kaistan vihreään ruutuun ennen valittua määränpäätä. Väärä katu tai poistuminen ajoradalta päättää harjoituksen. Ajohistoria säilyttää valitun reitin uusintaa varten.
+Valitse **Aja valittu reitti** ja aloita harjoitus. Ohjaa auto katujen ja risteysten läpi. Vaaleat reittimerkit näyttävät ajolinjan, ja suomenkielinen puhe sekä valitun kielen teksti kertovat seuraavan käännöksen. Kartan viimeinen ohje kertoo, missä harjoitus päättyy. Pysäytä koko auto vihreään ruutuun. Jos suojateiden ja risteysten väliin ei mahdu ruutua viimeisellä kadulla, aja oikeaa kaistaa sinisten maalimerkkien välistä. Ajohistoria säilyttää reitin ja alkuperäisen saapumistavan uusintaa varten.
 
 Valitse kartasta **Avaa Itäisen Papinkadun ajoharjoitus** tai skenaariovalikosta **Pysähdy Kallion kirkon kohdalla**. Aja oikealla kaistalla enintään 30 km/h. Opastus näyttää matkan ruutuun ja kehottaa hidastamaan, kun ruutuun on 25 metriä. Pysäytysohje tulee, kun auto mahtuu kokonaan vihreään ruutuun. Ohjeet kuuluvat suomeksi, ja niiden teksti seuraa kielivalintaa. Osuma reunakiveen päättää ajon. Uusinnan aikajanalta näet kyseisen hetken ohjeen tai ajon päättäneen tapahtuman.
 

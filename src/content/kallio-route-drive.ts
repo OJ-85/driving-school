@@ -1,5 +1,6 @@
 import network from '../../data/osm/kallio-drive-network-v1.json'
 import bans from '../../data/osm/kallio-turns-v1.osm.json'
+import crossings from '../../data/osm/kallio-crossings-v1.json'
 import { buildStreetGraph, findStreetRoute, routeSteps, placeName, type Leg } from './kallio-routing'
 import type { LessonLanguage } from './lesson-translations'
 import type { Pose } from '../sim/vehicle'
@@ -28,7 +29,45 @@ for (const row of graph.outgoing.values()) for (const leg of row) {
   if (!seen.has(key)) { seen.add(key); networkSegments.push(segment(leg,0)) }
 }
 
-function makeRoute(legs:Leg[]) {
+// Reserve the right lane on the final street. Project each modelled crossing
+// onto the local road axes, including its full width on an oblique approach.
+// The five metres before a crossing follow the direction of travel.
+function stoppingBay(segments:Segment[],lastStreet:number,length:number) {
+  const blocked:{start:number;end:number}[]=[]
+  const laneWidth=plannedRoadWidth/2
+  for (const s of segments) {
+    if (s.at+s.length<=lastStreet) continue
+    const exclude=(start:number,end:number)=>{
+      if (end>=0 && start<=s.length)
+        blocked.push({start:s.at+Math.max(0,start),end:s.at+Math.min(s.length,end)})
+    }
+    for (const {point:[x,z],axis:[dx,dz]} of crossings) {
+      const along=(x-s.x)*s.dx+(z-s.z)*s.dz, right=(z-s.z)*s.dx-(x-s.x)*s.dz
+      const parallel=Math.abs(dx*s.dx+dz*s.dz), across=Math.abs(dz*s.dx-dx*s.dz)
+      const halfAlong=laneWidth*parallel+1.5*across, halfAcross=laneWidth*across+1.5*parallel
+      if (right+halfAcross>=0 && right-halfAcross<=laneWidth) exclude(along-halfAlong-5,along+halfAlong)
+    }
+    for (const {point:[x,z]} of plannedJunctions) {
+      const along=(x-s.x)*s.dx+(z-s.z)*s.dz, right=(z-s.z)*s.dx-(x-s.x)*s.dz
+      const gap=Math.max(0,-right,right-laneWidth)
+      const radius=plannedJunctionRadius+5
+      if (gap>=radius) continue
+      const reach=Math.sqrt(radius*radius-gap*gap)
+      exclude(along-reach,along+reach)
+    }
+  }
+  let end=length-1
+  for (const zone of blocked.sort((a,b)=>b.end-a.end)) {
+    if (zone.start>end) continue
+    if (zone.end<end-9-0.1) break
+    end=Math.min(end,zone.start-0.1)
+  }
+  if (end-9>=Math.max(lastStreet,6)) return {bayStart:end-9,bayEnd:end,through:false}
+  // A short final street can be entirely inside the junction/crossing buffers.
+  return {bayStart:length-3,bayEnd:length-3,through:true}
+}
+
+function makeRoute(legs:Leg[],legacy:boolean) {
   let length=0
   const segments=legs.map(leg=>{
     const s=segment(leg,length)
@@ -41,19 +80,20 @@ function makeRoute(legs:Leg[]) {
     at+=step.length
     return {...step,at:start}
   })
-  return {segments,steps,length,bayStart:length-10,bayEnd:length-1}
+  const arrival=legacy ? {bayStart:length-10,bayEnd:length-1,through:false} : stoppingBay(segments,steps[steps.length-1].at,length)
+  return {segments,steps,length,...arrival}
 }
 export type PlannedRoute = ReturnType<typeof makeRoute>
 const routes=new Map<string,PlannedRoute>()
-export function plannedRoute(selection:KallioEndpoints):PlannedRoute {
-  const key=selection.from+'/'+selection.to
+export function plannedRoute(selection:KallioEndpoints,legacy=false):PlannedRoute {
+  const key=selection.from+'/'+selection.to+(legacy ? '/v2' : '')
   const cached=routes.get(key)
   if (cached) return cached
   if (!graph.places.some(p=>p.id===selection.from) || !graph.places.some(p=>p.id===selection.to))
     throw Error('Tuntematon Kallion reittipiste.')
   const legs=findStreetRoute(graph,selection.from,selection.to)
   if (!legs?.length) throw Error('Kallion pisteiden välillä ei ole ajoreittiä.')
-  const result=makeRoute(legs)
+  const result=makeRoute(legs,legacy)
   routes.set(key,result)
   return result
 }
@@ -84,13 +124,22 @@ export function routePosition(route:PlannedRoute,p:Pick<Pose,'x'|'z'>) {
   return {at,right,segment,distance:Math.sqrt(best)}
 }
 export const plannedText = {
-  fi:{title:'Aja suunniteltu reitti Kalliossa',brief:'Seuraa reittiohjeita ja pysäytä auto määränpään vihreään ruutuun.',street:'Kallion reitti',finish:'Saavuit määränpäähän',kerb:'Auto poistui ajoradalta',miss:'Reitti jäi kesken',speed:'Nopeus ylitti 30 km/h',tip:'Seuraa seuraavaa katuohjetta ja pysy ajoradalla.',review:'Vertaa auton sijaintia annettuun reittiohjeeseen.',follow:'Seuraa katua',left:'Käänny vasemmalle',right:'Käänny oikealle',straight:'Jatka suoraan',bay:'Hidasta ja aja määränpään vihreään ruutuun.',stop:'Pysäytä auto tähän.'},
-  sv:{title:'Kör den planerade rutten i Berghäll',brief:'Följ vägbeskrivningen och stanna i den gröna rutan vid målet.',street:'Rutten i Berghäll',finish:'Du kom fram till målet',kerb:'Bilen lämnade körbanan',miss:'Rutten blev ofullständig',speed:'Hastigheten översteg 30 km/h',tip:'Följ nästa anvisning och håll dig på körbanan.',review:'Jämför bilens läge med ruttanvisningen.',follow:'Följ gatan',left:'Sväng vänster',right:'Sväng höger',straight:'Fortsätt rakt fram',bay:'Sakta ner och kör in i den gröna rutan vid målet.',stop:'Stanna bilen här.'},
-  en:{title:'Drive your planned Kallio route',brief:'Follow the directions and stop in the green bay at your destination.',street:'Kallio route',finish:'You reached your destination',kerb:'The car left the carriageway',miss:'Route incomplete',speed:'Speed exceeded 30 km/h',tip:'Follow the next street instruction and stay on the carriageway.',review:'Compare the position of the car with the route instruction.',follow:'Follow',left:'Turn left',right:'Turn right',straight:'Continue straight',bay:'Slow down and pull into the green destination bay.',stop:'Stop the car here.'},
+  fi:{title:'Aja suunniteltu reitti Kalliossa',brief:'Seuraa reittiohjeita kartassa merkittyyn päättymiskohtaan.',street:'Kallion reitti',finish:'Saavuit määränpäähän',kerb:'Auto poistui ajoradalta',miss:'Reitti jäi kesken',speed:'Nopeus ylitti 30 km/h',tip:'Seuraa seuraavaa katuohjetta ja pysy ajoradalla.',review:'Vertaa auton sijaintia annettuun reittiohjeeseen.',follow:'Seuraa katua',left:'Käänny vasemmalle',right:'Käänny oikealle',straight:'Jatka suoraan',bay:'Hidasta ja aja määränpään vihreään ruutuun.',stop:'Pysäytä auto tähän.'},
+  sv:{title:'Kör den planerade rutten i Berghäll',brief:'Följ vägbeskrivningen till målet som visas på kartan.',street:'Rutten i Berghäll',finish:'Du kom fram till målet',kerb:'Bilen lämnade körbanan',miss:'Rutten blev ofullständig',speed:'Hastigheten översteg 30 km/h',tip:'Följ nästa anvisning och håll dig på körbanan.',review:'Jämför bilens läge med ruttanvisningen.',follow:'Följ gatan',left:'Sväng vänster',right:'Sväng höger',straight:'Fortsätt rakt fram',bay:'Sakta ner och kör in i den gröna rutan vid målet.',stop:'Stanna bilen här.'},
+  en:{title:'Drive your planned Kallio route',brief:'Follow the directions to the finish shown on the map.',street:'Kallio route',finish:'You reached your destination',kerb:'The car left the carriageway',miss:'Route incomplete',speed:'Speed exceeded 30 km/h',tip:'Follow the next street instruction and stay on the carriageway.',review:'Compare the position of the car with the route instruction.',follow:'Follow',left:'Turn left',right:'Turn right',straight:'Continue straight',bay:'Slow down and pull into the green destination bay.',stop:'Stop the car here.'},
+}
+export const arrivalText={
+  fi:{through:'Aja sinisten maalimerkkien välistä oikeaa kaistaa pitkin.',bay:'Pysähdy vihreään ruutuun',toB:'pisteeseen B'},
+  sv:{through:'Kör mellan de blå målmarkeringarna i höger körfält.',bay:'Stanna i den gröna rutan',toB:'till punkt B'},
+  en:{through:'Drive between the blue finish markers in the right lane.',bay:'Stop in the green bay',toB:'to point B'},
 }
 export function plannedLesson(language:LessonLanguage='fi') {
   const t=plannedText[language]
   return {...t,id:plannedKallioId,kind:'Käsittelyharjoitus',area:language==='sv'?'Helsingfors':'Helsinki',place:t.street,scene:t.title,finished:t.finish,collision:t.kerb,other:''}
+}
+export function arrivalDescription(route:PlannedRoute,language:LessonLanguage) {
+  const t=arrivalText[language]
+  return route.through ? t.through : t.bay+' · '+Math.round(route.length-(route.bayStart+route.bayEnd)/2)+' m '+t.toB
 }
 export function streetName(road:Leg['road'],language:LessonLanguage) {
   return (language==='sv' && road.sv || road.name) ?? ''

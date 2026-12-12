@@ -1,18 +1,18 @@
 import type { LessonLanguage } from '../content/lesson-translations'
 import { buildStreetGraph, findStreetRoute, routeSteps, placeName } from '../content/kallio-routing'
-import type { KallioEndpoints } from '../content/kallio-route-drive'
+import { arrivalDescription, plannedRoadWidth, plannedRoute, routePoint, type KallioEndpoints } from '../content/kallio-route-drive'
 import bans from '../../data/osm/kallio-turns-v1.osm.json'
 
 const words = {
   fi:{title:'Suunnittele reitti',from:'A · Lähtö',to:'B · Määränpää',
     same:'Valitse eri lähtöpaikka ja määränpää.',missing:'Näiden paikkojen välillä ei ole ajoreittiä tässä karttaotteessa.',distance:'Reitin pituus',
-    follow:'Lähde liikkeelle',straight:'Jatka suoraan',left:'Käänny vasemmalle',right:'Käänny oikealle',arrive:'Saavut määränpäähän',listen:'Kuuntele reittiohjeet',stop:'Lopeta kuuntelu'},
+    follow:'Lähde liikkeelle',straight:'Jatka suoraan',left:'Käänny vasemmalle',right:'Käänny oikealle',listen:'Kuuntele reittiohjeet',stop:'Lopeta kuuntelu'},
   sv:{title:'Planera en rutt',from:'A · Start',to:'B · Mål',
     same:'Välj olika platser för start och mål.',missing:'Det finns ingen körväg mellan platserna inom detta kartutsnitt.',distance:'Ruttens längd',
-    follow:'Följ',straight:'Fortsätt rakt fram på',left:'Sväng vänster in på',right:'Sväng höger in på',arrive:'Framme vid målet',listen:'Lyssna på vägbeskrivningen',stop:'Sluta lyssna'},
+    follow:'Följ',straight:'Fortsätt rakt fram på',left:'Sväng vänster in på',right:'Sväng höger in på',listen:'Lyssna på vägbeskrivningen',stop:'Sluta lyssna'},
   en:{title:'Plan a route',from:'A · Start',to:'B · Destination',
     same:'Choose a different start and destination.',missing:'No driving route connects these places within this map extract.',distance:'Route length',
-    follow:'Follow',straight:'Continue straight onto',left:'Turn left onto',right:'Turn right onto',arrive:'Arrive at',listen:'Listen to directions',stop:'Stop listening'},
+    follow:'Follow',straight:'Continue straight onto',left:'Turn left onto',right:'Turn right onto',listen:'Listen to directions',stop:'Stop listening'},
 }
 
 export function createPlanner(map:Parameters<typeof buildStreetGraph>[0],language:()=>LessonLanguage,volume:()=>number,redraw:()=>void,choose:(selection:KallioEndpoints)=>void) {
@@ -92,7 +92,8 @@ export function createPlanner(map:Parameters<typeof buildStreetGraph>[0],languag
     info.textContent = t.distance+' · '+distance
     svg.setAttribute('aria-label',t.from+' · '+start+' — '+t.to+' · '+end+' · '+distance)
     const instructions = routeSteps(route).map(s=>t[s.maneuver]+(language()==='fi' ? ' · ' : ' ')+(language()==='sv' && s.road.sv || s.road.name)+' · '+metres(s.length))
-    for (const text of [...instructions,t.arrive+' · '+end]) {
+    const driveRoute=plannedRoute({from:from.value,to:to.value})
+    for (const text of [...instructions,arrivalDescription(driveRoute,language())]) {
       const li = document.createElement('li')
       li.textContent = text
       list.append(li)
@@ -106,6 +107,14 @@ export function createPlanner(map:Parameters<typeof buildStreetGraph>[0],languag
     line.setAttribute('stroke-linejoin','round')
     line.setAttribute('data-route','')
     svg.append(line)
+    const arrival=document.createElementNS(ns,'path')
+    const points=driveRoute.through ? [0,plannedRoadWidth/2].map(right=>routePoint(driveRoute,driveRoute.bayStart,right)) :
+      Array.from({length:10},(_,i)=>routePoint(driveRoute,driveRoute.bayStart+i,plannedRoadWidth/4))
+    arrival.setAttribute('d','M'+points.map(p=>p.x+','+p.z).join('L'))
+    arrival.setAttribute('stroke',driveRoute.through ? '#1760ac' : '#167040')
+    arrival.setAttribute('stroke-width',driveRoute.through ? '2' : String(plannedRoadWidth/2))
+    arrival.setAttribute('fill','none')
+    arrival.setAttribute('data-arrival',driveRoute.through ? 'through' : 'bay')
     // Keep endpoint letters legible even when the real endpoint lies on the map border.
     for (const [label,point] of [['A',route[0].start],['B',route[route.length-1].end]] as const) {
       const x = Math.max(-map.width/2+5,Math.min(map.width/2-5,point[0]))
@@ -118,6 +127,7 @@ export function createPlanner(map:Parameters<typeof buildStreetGraph>[0],languag
       letter.textContent = label
       svg.append(circle,letter)
     }
+    svg.append(arrival)
     updateVoice()
   }
   return {render,draw,get active(){return details.open}}
