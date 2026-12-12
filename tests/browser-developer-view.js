@@ -32,10 +32,9 @@ async root => {
       const expect = (ok, message) => { if (!ok) throw Error(message) }
       byId('primary').click(); frame()
       for (let i=0; i<800 && byId('review').hidden; i++) {
-        const cue = byId('description').textContent
         if (!i) key('ArrowUp',true)
-        key('KeyA',cue.startsWith('Ohjaa vasemmalle'))
-        key('KeyD',cue.startsWith('Ohjaa oikealle'))
+        // Start the left turn early to cross the first oncoming car's path.
+        if (i===120) key('KeyA',true)
         frame()
       }
       const liveEvents = byId('developer-events').textContent

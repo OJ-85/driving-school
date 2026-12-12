@@ -2,11 +2,11 @@ import { beforeAll, expect, it } from 'vitest'
 import { prepareCollisions } from '../src/sim/collisions'
 import { startSession } from '../src/sim/replay'
 import { startRoad } from '../src/sim/exam-route'
-import { startFreeDrive } from '../src/sim/free-driving'
+import { startFreeDrive, stepFreeDrive } from '../src/sim/free-driving'
 import { crossings, startCrossing, stepCrossing } from '../src/sim/crossing'
 import { startRoundabout } from '../src/sim/roundabout'
 import { circulatingPose } from '../src/sim/roundabout-road'
-import { neutral } from '../src/sim/vehicle'
+import { HZ, neutral } from '../src/sim/vehicle'
 import { exerciseChoices } from '../src/view/exercises'
 import { debugNetwork } from '../src/view/debug-network'
 import { debugTraffic } from '../src/view/debug-traffic'
@@ -40,4 +40,41 @@ it('draws the circulating vehicle along its curved route at its current speed', 
   const actor = debugTraffic(state)[0]
   expect(actor.position).toEqual(circulatingPose(state.trafficDistance))
   expect(actor.path.at(-1)).toEqual(circulatingPose(state.trafficDistance + 2*state.trafficSpeed))
+})
+
+it('draws each neighbourhood car around the last turn of its circuit', () => {
+  let state = stepFreeDrive(startFreeDrive(1,85,27,'busy'),neutral)
+  state = stepFreeDrive({...state,z:-22},neutral)
+  const cars = (s: typeof state) => [s.neighbour!, ...s.districtTraffic!.cars]
+  const frames = [state]
+  const checked = new Set<number>()
+  let sawStop = false
+  for (let tick = 0; tick < 6000 && checked.size < 3; tick++) {
+    const previous = cars(state)
+    state = stepFreeDrive(state,neutral)
+    frames.push(state)
+    if (frames.length > 2*HZ+1) frames.shift()
+    cars(state).forEach((current,i) => {
+      if (!sawStop && current.brakingForStop && current.speed === 0) {
+        expect(debugTraffic(state)[i]).toMatchObject({waiting:true, path:[], action:expect.stringContaining('Pysähtynyt pysäytysviivalle')})
+        sawStop = true
+      }
+      if (current.distance >= previous[i].distance || checked.has(i)) return
+      const start = cars(frames[0])[i]
+      const intent = debugTraffic(frames[0])[i]
+      expect(start.signalling).toBe(true)
+      expect(intent.position).toEqual({x:start.x,z:start.z})
+      expect(intent.path).toHaveLength(4)
+      for (const [j,point] of intent.path.entries()) {
+        const actual = cars(frames[(j+1)*HZ/2])[i]
+        expect(actual.speed).toBe(start.speed)
+        expect(point.x).toBeCloseTo(actual.x,8)
+        expect(point.z).toBeCloseTo(actual.z,8)
+      }
+      expect(intent.action).toContain('vasemmalle')
+      checked.add(i)
+    })
+  }
+  expect(checked.size).toBe(3)
+  expect(sawStop).toBe(true)
 })
