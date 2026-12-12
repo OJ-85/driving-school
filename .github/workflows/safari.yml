@@ -29,8 +29,10 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: sudo /usr/bin/safaridriver --enable
-      - run: npm run test:browser -- safari
-      - run: npm run test:browser -- safari --offline
+      - id: drive
+        run: npm run test:browser -- safari ${{ matrix.runner == 'macos-15-intel' && '--check-no-gpu' || '' }}
+      - if: steps.drive.outputs.graphics == 'available'
+        run: npm run test:browser -- safari --offline
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
