@@ -202,6 +202,7 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string, RuleT
       parked:{title:'Kollision med en parkerad bil',tip:'Sakta in och lämna tillräckligt med utrymme för hela bilen när du passerar.'},
     },
     crossing: {
+      mist: {title:'Du körde med immiga rutor', tip:'Rikta varm luft mot rutorna. Vänta på stället tills du ser körbanan och dess kanter, och håll sikten god också under körningen.'},
       pass: {title:'Du körde förbi den stannade bilen utan att stanna', tip:'Stanna bredvid bilen, kontrollera sikten över övergångsstället och fortsätt när det är säkert.'},
       yield: {title:'Fotgängaren hindrades', tip:'Sakta in före övergångsstället så att fotgängaren kan fortsätta obehindrat.'},
       nearMiss: {title:'Nära kollision på övergångsstället', tip:'Sakta in före övergångsstället och ge fotgängaren mer utrymme innan du fortsätter.'},
@@ -254,6 +255,7 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string, RuleT
       parked:{title:'Collision with a parked car',tip:'Slow down and leave room for the full width of your car as you pass.'},
     },
     crossing: {
+      mist: {title:'You drove with misted windows', tip:'Direct warm air at the windows. Wait where you are until you can see the road and its edges, and keep the view clear while driving.'},
       pass: {title:'You passed the stopped vehicle without stopping', tip:'Stop alongside the vehicle, check that you can see the crossing and continue when it is safe.'},
       yield: {title:'The pedestrian was blocked', tip:'Slow down before the crossing so the pedestrian can keep walking freely.'},
       nearMiss: {title:'Near miss at the pedestrian crossing', tip:'Slow down before the crossing and leave more space for the pedestrian before moving on.'},

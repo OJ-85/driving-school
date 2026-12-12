@@ -87,14 +87,20 @@ function reviewedCrossing(key:keyof typeof crossings.rules, pass?:ClosePass, lan
   return {...withClearance(rule,pass,language),lawCheckedOn:ruleReviewDates.get('crossings.'+key)}
 }
 
-function sharedStreetEvent(s:SharedStreetState,event:SharedStreetState['events'][number]) {
-  const key=event.rule, rule=sharedStreet.rules[key]
+const signedLimitTip = {
+  fi: 'Seuraa nopeusrajoitusmerkin lukemaa ja sovita vauhti ennen merkkiä.',
+  sv: 'Läs hastighetsbegränsningsmärket och anpassa farten före märket.',
+  en: 'Read the speed limit sign and adjust your speed before it.',
+}
+
+function sharedStreetEvent(s:SharedStreetState,event:SharedStreetState['events'][number],language:LessonLanguage) {
+  const key=event.rule, rule=cityRule('shared-street',key,sharedStreet.rules[key],language)
   let section=rule.section
   if (key==='limit' && event.limitSign) section=sharedStreet.rules.limit.sections[event.limitSign]
   if ((key==='pace' || key==='blocked') && s.sign!=='E28') section=sharedStreet.rules[key].sections[s.sign]
   const lawCheckedOn=ruleReviewDates.get('shared-street.'+key)
   const {title,area,severity}=rule
-  const tip=event.limitSign==='C32' ? 'Seuraa nopeusrajoitusmerkin lukemaa ja sovita vauhti ennen merkkiä.' : rule.tip
+  const tip=event.limitSign==='C32' ? signedLimitTip[language] : rule.tip
   return rated(event.tick,{title,tip,area,severity,section,...(lawCheckedOn && {lawCheckedOn})})
 }
 
@@ -220,7 +226,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       practicePack: e.rule === 'lane' || e.rule === 'edge' ? 'handling' : e.rule === 'limit' || e.rule === 'roughSpeed' ? 'speed' : 'rural',
     }))
     case 'signposted': return s.events.map(e => ({
-      ...rated(e.tick,e.rule==='closed' ? detour.closedRule : ruralRule(s.world,e.rule,signposted.rules[e.rule],language)),
+      ...rated(e.tick,e.rule==='closed' ? ruralRule(s.world,'closed',detour.closedRule,language) : ruralRule(s.world,e.rule,signposted.rules[e.rule],language)),
       practicePack: e.rule === 'edge' || e.rule === 'lane' ? 'handling' : 'route',
     }))
     case 'overtaking': return s.events.map(e => rated(e.tick,ruralRule(s.world,e.rule,overtaking.rules[e.rule],language)))
@@ -229,9 +235,9 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     }))
     case 'rural-entry': return s.events.map(e => rated(e.tick,ruralRule(s.world,e.rule,ruralEntry.rules[e.rule],language)))
     case 'parking': return s.events.map(e => rated(e.tick,cityRule(s.world,e.rule,parking.rules[e.rule],language)))
-    case 'shared-street': return s.events.map(e => sharedStreetEvent(s,e))
-    case 'roadworks': return s.events.map(e => rated(e.tick,roadworks.rules[e.rule]))
-    case 'railway': return s.events.map(e => rated(e.tick,railway.rules[e.rule]))
+    case 'shared-street': return s.events.map(e => sharedStreetEvent(s,e,language))
+    case 'roadworks': return s.events.map(e => rated(e.tick,cityRule(s.world,e.rule,roadworks.rules[e.rule],language)))
+    case 'railway': return s.events.map(e => rated(e.tick,cityRule(s.world,e.rule,railway.rules[e.rule],language)))
     case 'bus-stop': return s.events.map(e => {
       const rule=cityRule(s.world,e.rule,busStop.rules[e.rule],language)
       const row=rated(e.tick,withClearance(rule,e.closePass,language))
