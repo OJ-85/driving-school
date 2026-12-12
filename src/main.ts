@@ -1034,8 +1034,8 @@ function modifierBlocks(event: KeyboardEvent) {
 window.addEventListener('keydown', event => {
   if (controls.open || issueDialog.open || (el('scenario-editor') as HTMLDialogElement).open || modifierBlocks(event)) return
   const action = controls.action(event.code)
-  // Unbound Space or Enter must not press whatever button last had focus while driving.
-  if (!action && mode === 'drive' && (event.code === 'Space' || event.code === 'Enter') && event.target instanceof HTMLButtonElement) event.preventDefault()
+  // Keep unbound Space from scrolling the driving view. Focused controls retain native keyboard activation.
+  if (!action && mode === 'drive' && event.code === 'Space' && event.target === el('viewport')) event.preventDefault()
   if (!action) return
   if (clips.active) {
     if (clips.running && (action === 'spotHazard' || action === 'pause')) {

@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Ajonaikainen näppäimistökäyttö (16.10). Ajon alkaessa kohdistus siirtyy tienäkymään. Oppija voi siirtyä kojelaudan painikkeeseen ja käyttää sitä Enterillä tai välilyönnillä, kun näppäimeen ei ole sidottu ajotoimintoa. Selaintesti kytkee seisontajarrun ajossa, vapauttaa sen tauon jälkeen ja tarkistaa kummankin hetken tallennetusta uusinnasta.
+
 Staattisen julkaisun työnkulku (16.7) tuottaa GitHub Pages -paketin. Ennen julkaisua selain avaa tuotantokäännöksen arkiston alihakemistosta, tallentaa offline-pelin ja avaa opettajan raportin ilman verkkoyhteyttä. Ylläpitäjä käynnistää julkaisun päähaarasta tai GitHub Releasesta. Viiden oppijan pelitesti (16.8) on erillinen MVP:n hyväksymisehto.
 
 Vapaan ajon kehittäjäkartta (1.7 ja 6.1) piirtää muiden autojen kahden sekunnin ajolinjan niiden omalta reitiltä ja näyttää suuntamerkin. Testi vertaa jokaisen auton nuolta toteutuneeseen käännökseen puolen sekunnin välein. Selaintesti vertaa vilkkaan liikenteen karttaa tallennetun ajon samaan hetkeen.
