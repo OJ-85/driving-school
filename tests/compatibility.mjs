@@ -67,7 +67,10 @@ try {
     const gl = document.querySelector('canvas').getContext('webgl2')
     return gl && !gl.isContextLost() && document.getElementById('scene-error').hidden && gl.getParameter(gl.VERSION)
   })
-  assert.ok(glVersion, 'The game could not render its WebGL 2 scene')
+  if (!glVersion) {
+    const available = await driver.executeScript(() => !!document.createElement('canvas').getContext('webgl2'))
+    assert.fail(available ? 'The game failed to initialize its WebGL 2 scene' : 'This browser could not create a WebGL 2 context on a blank canvas')
+  }
   if (offline) {
     await driver.wait(() => driver.executeScript('return !!navigator.serviceWorker.controller'), 45000)
     await click('open-settings')
