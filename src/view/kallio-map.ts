@@ -7,12 +7,14 @@ const copy = {
 }
 type MapData = typeof import('../../data/osm/kallio-v1.json')
 
-export function createKallioMap(language:() => LessonLanguage) {
+export function createKallioMap(language:() => LessonLanguage, chooseDrive:()=>void) {
   const dialog = document.querySelector<HTMLDialogElement>('#kallio-map')!
   const open = document.getElementById('open-kallio-map')!
   const select = dialog.querySelector('select')!
   const drawing = dialog.querySelector('svg')!
   const info = dialog.querySelector<HTMLElement>('[role=status]')!
+  const drive = document.getElementById('open-kallio-drive')!
+  drive.addEventListener('click',()=>{ dialog.close(); chooseDrive() })
   let data: MapData | undefined
   let failed = false
 
@@ -68,7 +70,8 @@ export function createKallioMap(language:() => LessonLanguage) {
     open.lang = dialog.lang = lang
     open.textContent = dialog.querySelector('h2')!.textContent = t.title
     dialog.querySelector('label')!.textContent = t.street
-    dialog.querySelector('button')!.textContent = t.close
+    dialog.querySelector('form button')!.textContent = t.close
+    drive.textContent = {fi:'Avaa Itäisen Papinkadun ajoharjoitus',sv:'Öppna körövningen på Östra Prästgatan',en:'Open the Itäinen Papinkatu driving exercise'}[lang]
     if (!data) { info.textContent = failed ? t.error : t.loading; return }
     const previous = select.value
     const streets = new Map(data.roads.filter(r=>r.name).map(r=>[r.name,lang==='sv' ? r.sv || r.name : r.name]))

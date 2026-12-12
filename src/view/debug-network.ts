@@ -23,6 +23,8 @@ import { examCrosswalk, route, roadPose } from '../sim/exam-road'
 import { depotOrigin, depotX } from '../sim/exam-route'
 
 export type Point = Pick<Pose, 'x' | 'z'>
+import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } from '../content/kallio-approach'
+
 interface MapGeometry {
   points: Point[]
   kind: 'road' | 'pavement' | 'cycleway' | 'island' | 'mark' | 'obstacle' | 'route'
@@ -55,7 +57,11 @@ export function debugNetwork(s: Session, version = 7) {
     }
     for (const [x,z] of steering ? gateCones : track.cones) rect('obstacle', x, z, 0.48, 0.48, pose)
   }
-  if (s.world === 'course' && s.cornerRun) {
+  if (s.world==='kallio') {
+    for (const line of [...kallioBlock.streets,kallioBlock.centerline]) road(line.map(([x,z])=>point(x,z)),approachWidth)
+    for (const strip of approachKerbs) rect('pavement',0,0,strip.width,strip.length,strip)
+    shape('mark',Array.from({length:stopZone.end-stopZone.start+1},(_,i)=>approachPoint(stopZone.start+i,approachWidth/4)),approachWidth/2)
+  } else if (s.world === 'course' && s.cornerRun) {
     shape('road', cornerPavement)
     if (s.cornerRun.ruts) for (const rut of cornerRuts) shape('mark', [...rut.innerFloor, ...[...rut.outerFloor].reverse()])
     for (const mark of [...cornerEdges, cornerFinish]) rect('mark', 0, 0, mark.width, mark.length, mark)

@@ -2,7 +2,7 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
-Helsingin karttatuonnin ensimmäinen viipale (4.2) tuo Kallion kirkon ympäristön OSM-otteen metreiksi ja näyttää sen skenaariovalikon katukartassa. Sama versioitu aineisto sisältää kadut, ajosuunnat ja rakennusten pohjat. Seuraava viipale yhdistää aineiston 3D-ympäristöön ja ajon törmäysmalliin. [Aineisto, rajaus ja toisto-ohje](data/osm/README.md)
+Helsingin karttatuonti (4.2) tuo Kallion kirkon ympäristön OSM-otteen metreiksi ja näyttää sen skenaariovalikon katukartassa. Ensimmäinen ajettava osuus seuraa Itäisen Papinkadun viittä OSM-tieosaa. Oppija ohjaa ja jarruttaa auton kokonaan oikean kaistan harjoitusruutuun. Piirto ja törmäystarkistus käyttävät samoja reunakiviä. Selaintesti ajaa onnistuneen pysähdyksen ja avaa reunakiviosuman tallennetun uusinnan. [Aineisto, rajaus ja toisto-ohje](data/osm/README.md)
 
 Ajonaikainen näppäimistökäyttö (16.10). Ajon alkaessa kohdistus siirtyy tienäkymään. Oppija voi siirtyä kojelaudan painikkeeseen ja käyttää sitä Enterillä tai välilyönnillä, kun näppäimeen ei ole sidottu ajotoimintoa. Selaintesti kytkee seisontajarrun ajossa, vapauttaa sen tauon jälkeen ja tarkistaa kummankin hetken tallennetusta uusinnasta.
 

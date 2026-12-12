@@ -16,7 +16,9 @@ Kun lähdeaineisto päivitetään uudempaan otteeseen, kirjaa otteen päivämä�
 | --- | --- | --- |
 | Kallion kirkon ympäristö, Helsinki | 12.12.2026 · `kallio-v1.osm.json.gz` | `f78225e54ebd1830c7374e11ccb27c2d4e10d93d4bd495c7450826b51c738f12` |
 
-Ensimmäinen ote kattaa noin 249 × 200 metriä. Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Kallion katukartta** näyttää kahdeksan kadun geometrian, yksisuuntaisten osuuksien suunnat ja rakennusten pohjat. Pohjoinen on ylhäällä. Katujen piirtoleveydet ovat kaavakuvan viivoja. Karttaa voi tarkastella ennen ensimmäisen Helsingin ajoharjoituksen toteutusta.
+Ensimmäinen ote kattaa noin 249 × 200 metriä. Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Kallion katukartta** näyttää kahdeksan kadun geometrian, yksisuuntaisten osuuksien suunnat ja rakennusten pohjat. Pohjoinen on ylhäällä. Katujen piirtoleveydet ovat kaavakuvan viivoja. Kartasta voi avata Itäisen Papinkadun ajoharjoituksen.
+
+Sama tuontikomento tuottaa myös ajoharjoituksen tiedoston `kallio-church-approach-v1.json`. Sen reitti seuraa viittä Itäisen Papinkadun tieosaa. Tiedosto `kallio-buildings-v1.osm.json` sisältää saman päivätyn API-vastauksen rakennus- ja kerroskorkeudet sekä kirkon neljän rakennusosan lähdetiedot. Kirkon tornin ylin osa ulottuu OSM-tiedon mukaan 70 metriin. Kerrosluvun muunnos metreiksi, puuttuvat korkeudet, ikkunat, tien seitsemän metrin leveys, reunakivet ja vihreä pysähdysruutu ovat ajoharjoituksen mallinnusratkaisuja. Tallenteen skenaariotunnus sitoo ajon tähän karttaversioon.
 
 [OSM API:n aluerajaus](https://api.openstreetmap.org/api/0.6/map.json?bbox=24.9477,60.1834,24.9522,60.1852) palautti vastauksen, jonka SHA-256 oli `d8c8543f6aa5b6a1fec65bb79b1ab764ef64829f0a32ceddd10743ac89a258b1`. Pakattu lähde säilyttää käytetyt OSM-tunnisteet, versiot, solmut, rakennusrelaation jäsenet ja kartan tarvitsemat tagit. Rajan ylittävät viivat ja renkaat säilyvät kokonaisina. Näkymä rajaa ne karttaikkunaan.
 

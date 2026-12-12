@@ -6,6 +6,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 const directory = new URL('../data/osm/', import.meta.url)
 const sourceFile = new URL('kallio-v1.osm.json.gz', directory)
 const mapFile = new URL('kallio-v1.json', directory)
+const architectureFile = new URL('kallio-buildings-v1.osm.json',directory)
 const roadClasses = new Set(['primary','secondary','tertiary','unclassified','residential','living_street'])
 
 // Keep geometry, object versions and the tags used by this street map.
@@ -90,13 +91,63 @@ export function importMap(source) {
     nodes,roads,buildings}
 }
 
+// A replay pins the route as well as the map. Only ship the surrounding block with this exercise.
+function buildingSource(raw) {
+  const nodes = new Map(raw.elements.filter(e=>e.type==='node').map(n=>[n.id,n]))
+  const buildings = raw.elements.filter(e=>e.type==='way' && e.tags?.building && (e.tags.height || e.tags['building:levels']))
+    .map(w=>({id:'w'+w.id,version:w.version,height:w.tags.height,levels:w.tags['building:levels']}))
+  const parts = [438660865,485546769,485546770,485546771].map(id=>{
+    const w=raw.elements.find(e=>e.type==='way' && e.id===id)
+    if (!w?.tags?.height || w.nodes[0]!==w.nodes.at(-1)) throw Error('Incomplete church building part '+id)
+    return {id,version:w.version,height:w.tags.height,minHeight:w.tags.min_height,roof:w.tags['roof:shape'],
+      roofHeight:w.tags['roof:height'],nodes:w.nodes.map(id=>{const n=nodes.get(id);return [id,n.lon,n.lat]})}
+  })
+  return {buildings,parts}
+}
+
+export function churchApproach(map,architecture) {
+  const wayIds = [139217739,74314737,37101068,37101066,37101067]
+  const route = []
+  for (const id of wayIds) {
+    const way = map.roads.find(r=>r.id===id)
+    if (!way || way.name!=='Itäinen Papinkatu' || way.limit!=='30' || way.direction < 0 ||
+      (route.length && route.at(-1)!==way.nodes[0])) throw Error('Kallio approach has changed at way '+id)
+    route.push(...way.nodes.slice(route.length ? 1 : 0))
+  }
+  const points = ids => ids.map(id=>map.nodes[id])
+  const centerline = points(route)
+  const near = coords => [0,1].every(axis =>
+    Math.min(...coords.map(p=>p[axis])) <= Math.max(...centerline.map(p=>p[axis]))+45 &&
+    Math.max(...coords.map(p=>p[axis])) >= Math.min(...centerline.map(p=>p[axis]))-45)
+  const streets = map.roads.filter(r=>!wayIds.includes(r.id) && near(points(r.nodes))).map(r=>points(r.nodes))
+  const buildings = map.buildings.filter(b=>near(points(b.outer.flat()))).map(b=>{
+    const record = architecture.buildings.find(r=>r.id===b.id)
+    // Missing heights and storey-to-metre conversions are visual estimates.
+    const height = Number(record?.height) || Number(record?.levels)*3 || (b.id==='w20013689' ? 18 : 12)
+    return {id:b.id,height,outer:b.outer.map(points),inner:b.inner.map(points)}
+  })
+  const metres = Math.PI*6371008.8/180
+  const parts = architecture.parts.map(p=>({id:p.id,height:Number(p.height),base:Number(p.minHeight ?? 0),
+    roof:p.roof ?? null,roofHeight:Number(p.roofHeight ?? 0),ring:p.nodes.map(([,lon,lat])=>[
+      Math.round((lon-map.origin.lon)*metres*Math.cos(map.origin.lat*Math.PI/180)*100)/100,
+      Math.round((map.origin.lat-lat)*metres*100)/100,
+    ])}))
+  return {map:map.version,wayIds,limit:30,centerline,streets,buildings,parts}
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const input = process.argv[2]
   const bytes = input && readFileSync(input)
   if (bytes && createHash('sha256').update(bytes).digest('hex') !== 'd8c8543f6aa5b6a1fec65bb79b1ab764ef64829f0a32ceddd10743ac89a258b1')
     throw Error('This API response differs from the pinned Kallio v1 extract. Use a new map version for updated data.')
-  const source = bytes ? extractSource(JSON.parse(bytes)) : JSON.parse(gunzipSync(readFileSync(sourceFile)).toString())
+  const raw = bytes && JSON.parse(bytes)
+  const source = raw ? extractSource(raw) : JSON.parse(gunzipSync(readFileSync(sourceFile)).toString())
+  const architecture = raw ? buildingSource(raw) : JSON.parse(readFileSync(architectureFile,'utf8'))
   const result = importMap(source)
-  if (input) writeFileSync(sourceFile,gzipSync(JSON.stringify(source),{level:9}))
+  if (input) {
+    writeFileSync(sourceFile,gzipSync(JSON.stringify(source),{level:9}))
+    writeFileSync(architectureFile,JSON.stringify(architecture)+'\n')
+  }
   writeFileSync(mapFile,JSON.stringify(result)+'\n')
+  writeFileSync(new URL('kallio-church-approach-v1.json',directory),JSON.stringify(churchApproach(result,architecture))+'\n')
 }
