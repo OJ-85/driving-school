@@ -1,6 +1,13 @@
 import type { LessonLanguage } from '../content/lesson-translations'
 import type { KallioEndpoints } from '../content/kallio-route-drive'
 import { kallioCrossingSigns, kallioCrossings, kallioYieldText } from '../content/kallio-crossings'
+import { kallioSharedPaths } from '../content/kallio-shared-paths'
+
+const sharedPathKey={
+  fi:'Ruskea katkoviiva näyttää yhdistetyn pyörätien ja jalkakäytävän. Väylä haarautuu Itäiselle Papinkadulle ja Agricolankadun suojatielle.',
+  sv:'Den bruna streckade linjen visar den gemensamma gång- och cykelbanan. Den förgrenar sig till Östra Prästgatan och övergångsstället vid Agricolagatan.',
+  en:'Brown dashes show the shared walking and cycling path. Its branches lead to Itäinen Papinkatu and the crossing at Agricolankatu.',
+}
 
 const signKey={
   fi:{label:'Näytä suojatiemerkit',note:'Siniset neliöt näyttävät liikennemerkkien sijainnit. Ajonäkymän merkkien suunnat ovat arvioita.'},
@@ -60,6 +67,11 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:(sele
       path(rings.map(r => 'M'+r.map(point).join('L')+'Z').join(' '),'#c3cabc','#8f9b90',0.5)
     }
     const roads = map.roads.filter(r => r.name === selected)
+    for (const section of kallioSharedPaths) {
+      const trace=path('M'+section.points.map(p=>p.join(',')).join('L'),'none','#753f20',1.8)
+      trace.setAttribute('stroke-dasharray','3 3')
+      trace.setAttribute('data-shared-path',String(section.id))
+    }
     const roadIds=new Set(roads.map(r=>r.id))
     const selectedCrossings=kallioCrossings.filter(c=>c.roads.some(id=>roadIds.has(id)))
     for (const road of [...map.roads.filter(r => r.name !== selected),...roads]) {
@@ -96,8 +108,7 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:(sele
     drawing.replaceChildren(...parts)
     const t = copy[language()], name = select.selectedOptions[0].text
     drawing.setAttribute('aria-label',t.title+' · '+name)
-    if (showSigns.checked) drawing.setAttribute('aria-describedby',signNote.id)
-    else drawing.removeAttribute('aria-describedby')
+    drawing.setAttribute('aria-describedby',showSigns.checked ? 'kallio-path-key '+signNote.id : 'kallio-path-key')
     const limits = [...new Set(roads.map(r => r.limit).filter(Boolean))]
     const key=crossingKey[language()]
     const counts=[selectedCrossings.filter(c=>c.marked && !c.construction).length,
@@ -112,6 +123,7 @@ export function createKallioMap(language:() => LessonLanguage, chooseDrive:(sele
     const lang = language(), t = copy[lang]
     dialog.querySelector('#kallio-sign-label')!.textContent=signKey[lang].label+' ('+kallioCrossingSigns.length+')'
     signNote.textContent=signKey[lang].note
+    dialog.querySelector('#kallio-path-key')!.textContent=sharedPathKey[lang]
     crossingDrive.textContent=kallioYieldText[lang].title
     open.lang = dialog.lang = lang
     open.textContent = dialog.querySelector('h2')!.textContent = t.title
