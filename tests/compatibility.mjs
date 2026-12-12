@@ -165,7 +165,22 @@ async function checkCompatibility() {
   assert.ok(coneTick > 0)
   assert.equal(coneTick, Number(await byId('timeline').getAttribute('max')), 'Replay did not reach the collision')
 
-  const result = glVersion + (offline ? ' · offline' : '') + (statistics ? ' · cookie-free statistics verified' : '') + ' · crosswalk and archived replay at tick ' + tick + ', WASM cone collision at tick ' + coneTick
+  await click('primary')
+  await click('open-history')
+  await (await visible(By.css('#share-progress summary'))).click()
+  await click('create-share')
+  const link = await (await visible(By.id('preview-share'))).getAttribute('href')
+  await driver.get(link)
+  const language = new Select(await visible(By.id('report-language')))
+  for (const [locale, titles] of [
+    ['sv', ['Styrning och körlinje', 'En bil har stannat före övergångsstället']],
+    ['en', ['Steering and positioning', 'A vehicle has stopped before the crossing']],
+  ]) {
+    await language.selectByValue(locale)
+    const recent = await driver.findElements(By.css(`#report-recent span[lang="${locale}"]`))
+    assert.deepEqual(await Promise.all(recent.map(title => title.getText())), titles)
+  }
+  const result = glVersion + (offline ? ' · offline' : '') + (statistics ? ' · cookie-free statistics verified' : '') + ' · crosswalk and archived replay at tick ' + tick + ', WASM cone collision at tick ' + coneTick + ', instructor report in Swedish and English'
   console.log(result)
   if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, 'graphics=available\n')
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, '- ' + name + ' ' + actual + ' (' + caps.getPlatform() + '): ' + result + '\n')
