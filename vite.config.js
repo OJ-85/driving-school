@@ -37,9 +37,11 @@ export default defineConfig({
     writeBundle({ dir }, bundle) {
       const files = Object.keys(bundle).filter(file => file.startsWith('assets/') && /\.(js|css|mp3|svg|webp|wasm)$/.test(file)).sort()
       const offline = {}
+      const sizes = {}
       let bytes = 0
       function describe(path, content) {
-        bytes += Buffer.byteLength(content)
+        sizes[path] = Buffer.byteLength(content)
+        bytes += sizes[path]
         offline[path] = 'sha256-' + createHash('sha256').update(content).digest('base64')
       }
       // Read final bytes after Vite has resolved preload references across chunks.
@@ -47,12 +49,16 @@ export default defineConfig({
         'ajovuoro-192.png', 'ajovuoro-512.png', ...files]) {
         describe(path, readFileSync(join(dir, path)))
       }
+      // Traffic-situation pictures (not signs) compress 2–3× better as lossy WebP with no visible change.
+      const lossless = files.filter(path => path.startsWith('assets/kuva-') && path.endsWith('.webp')
+        && readFileSync(join(dir, path)).subarray(12, 16).toString('latin1') === 'VP8L')
+      if (lossless.length) this.error('Re-encode lossless WebP pictures as lossy (quality 85): ' + lossless.join(', '))
       const version = createHash('sha256').update(JSON.stringify(offline)).digest('hex').slice(0, 16)
       const marker = JSON.stringify(version)
       describe('offline-version.json', marker)
       writeFileSync(join(dir, 'offline-version.json'), marker)
       const worker = readFileSync(new URL('./scripts/resource-worker.js', import.meta.url), 'utf8')
-      writeFileSync(join(dir, 'game-cache.js'), 'const build = ' + JSON.stringify({ version, files, offline, bytes }) + '\n' + worker)
+      writeFileSync(join(dir, 'game-cache.js'), 'const build = ' + JSON.stringify({ version, files, offline, sizes, bytes }) + '\n' + worker)
     },
   }],
 })
