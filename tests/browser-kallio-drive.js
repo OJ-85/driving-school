@@ -3,6 +3,13 @@ async root => {
   try {
     await context.addInitScript(()=>{
       let queue=[], time=0
+      window.kallioClips=[]
+      const start=AudioBufferSourceNode.prototype.start
+      AudioBufferSourceNode.prototype.start=function(...args) {
+        if (!this.loop && this.buffer?.duration>1 && this.buffer.getChannelData(0).some(sample=>Math.abs(sample)>0.01))
+          window.kallioClips.push(document.getElementById('description').textContent)
+        return start.apply(this,args)
+      }
       window.requestAnimationFrame=fn=>queue.push(fn)
       window.framesForDrive=count=>{
         // Simulate at 60 Hz with up to six physics steps per rendered frame.
@@ -17,6 +24,8 @@ async root => {
       }
     })
     const page=await context.newPage()
+    const requests=[]
+    page.on('request',req=>{ if (/church-(approach|bay|stop)-.*\.mp3$/.test(req.url())) requests.push(req.url()) })
     page.setDefaultTimeout(20000)
     const ready=()=>page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
     const click=id=>page.locator('#'+id).evaluate(el=>el.click())
@@ -31,25 +40,50 @@ async root => {
     await click('open-kallio-drive')
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     if (await page.locator('#exercise').inputValue()!=='helsinki-kallio-v1-church-approach') throw Error('Map did not select the exercise')
-    await click('primary')
+    await page.locator('#primary').focus()
+    await page.keyboard.press('Enter')
     await frames(2)
     if (!await page.locator('#kallio-drive-credit').isVisible() || await page.locator('#district-city').innerText()!=='Helsinki') throw Error('Missing Helsinki drive attribution')
+    const cues=['Seuraa Itäistä Papinkatua','Hidasta ja aja kokonaan','Pysäytä auto tähän.']
+    async function cue(i) {
+      await page.waitForFunction(({i,text})=>window.kallioClips.length===i+1 && window.kallioClips[i].includes(text),{i,text:cues[i]},{polling:25})
+      if (!(await page.locator('#road-caption .caption-text').innerText()).includes(cues[i])) throw Error('Caption differs from the active navigation clip')
+    }
+    await cue(0)
     await page.keyboard.down('ArrowUp')
     await frames(220)
     await page.keyboard.up('ArrowUp')
-    await frames(367)
+    await frames(130)
+    await cue(1)
+    await frames(237)
+    await cue(2)
     await page.keyboard.down('ArrowDown')
     await frames(65)
     await page.keyboard.up('ArrowDown')
     await result('Pysähdyit ruutuun')
+    if (requests.length!==3) throw Error('Repeated or missing Kallio recording')
+    await click('review')
+    for (const [tick,text] of [[580,cues[2]],[340,cues[1]],[10,cues[0]]]) {
+      await page.locator('#timeline').evaluate((el,tick)=>{el.value=String(tick); el.dispatchEvent(new Event('input'))},tick)
+      if (!(await page.locator('#timestamp').innerText()).includes(text)) throw Error('Replay did not restore the direction at tick '+tick)
+    }
+    if (await page.evaluate(()=>window.kallioClips.length)!==3) throw Error('Scrubbing replay played live navigation')
+    await click('primary')
+    await click('open-settings')
+    await page.locator('#settings-language').selectOption('sv')
+    await page.locator('#sound-navigation').evaluate(el=>{if(el.checked)el.click()})
+    await page.locator('#settings form[method="dialog"] button').evaluate(el=>el.click())
     await click('primary')
     await frames(2)
+    if (!(await page.locator('#description').innerText()).includes('Följ Östra Prästgatan') ||
+      !(await page.locator('#road-caption .caption-text').innerText()).includes('Följ Östra Prästgatan')) throw Error('Muted guidance lost the Swedish directions')
     await page.keyboard.down('ArrowUp')
     await page.keyboard.down('d')
     await frames(220)
     await page.keyboard.up('d')
     await page.keyboard.up('ArrowUp')
-    await result('Osuma reunakiveen')
+    await result('Kontakt med kantstenen')
+    if (await page.evaluate(()=>window.kallioClips.length)!==3) throw Error('Muted retry played a navigation clip')
     await click('review')
     await click('jump')
     const tick=Number(await page.locator('#timeline').inputValue())
@@ -57,11 +91,12 @@ async root => {
     await page.reload()
     await ready()
     await click('open-history')
-    const savedContact=page.locator('#saved-events button').filter({hasText:'Osuma reunakiveen'})
+    const savedContact=page.locator('#saved-events button').filter({hasText:'Kontakt med kantstenen'})
     await savedContact.waitFor()
     await savedContact.evaluate(button=>button.click())
     await page.waitForFunction(()=>document.getElementById('drive-panel').dataset.mode==='replay',null,{polling:25})
     if (Number(await page.locator('#timeline').inputValue())!==tick || !await page.locator('#kallio-drive-credit').isVisible()) throw Error('Archived Helsinki collision did not restore')
-    return {cleanStop:true,archivedContactTick:tick}
+    if (!(await page.locator('#timestamp').innerText()).includes('Kontakt med kantstenen')) throw Error('Archived collision still gives an active driving instruction')
+    return {cleanStop:true,navigationClips:3,replayCues:3,archivedContactTick:tick}
   } finally { await context.close() }
 }
