@@ -23,6 +23,21 @@ export function createRain(scene: T.Scene) {
         float inward = period - outward;
         return elapsed >= inward ? elapsed-inward : elapsed >= outward ? elapsed-outward : 10000.;
       }
+      // x: bead coverage faded over its life, y: highlight
+      vec2 layer(vec2 p, vec2 scale, vec2 shift, float salt) {
+        vec2 grid = p * scale + shift;
+        vec2 cell = floor(grid);
+        float seed = hash(cell + salt);
+        if (hash(cell + salt + 31.) < 0.38) return vec2(0.);
+        float size = 0.55 + 0.9 * hash(cell + salt + 13.);
+        float life = fract(tick/(75.+80.*seed) + seed);
+        vec2 center = vec2(0.2+0.6*seed, 0.78-0.52*life) + (hash(cell + salt + 5.) - 0.5) * vec2(0.1, 0.);
+        vec2 drop = (fract(grid)-center)*vec2(1.,0.74)/size;
+        float fade = sin(life*3.14159);
+        float bead = 1.-smoothstep(0.065,0.13,length(drop));
+        float highlight = 1.-smoothstep(0.015,0.08,length(drop-vec2(-0.03,0.04)));
+        return vec2(bead * fade, highlight * fade);
+      }
       void main() {
         vec2 arm = pane - vec2(-0.25, -0.75);
         float angle = atan(arm.y, arm.x);
@@ -32,16 +47,14 @@ export function createRain(scene: T.Scene) {
         if (fraction >= 0. && fraction <= 1. && radius < 1.28 && radius > 0.12) {
           age = min(lastPass(tick-start, fraction), lastPass(tick-previous, fraction));
         }
-        vec2 grid = pane * vec2(29., 25.);
-        vec2 cell = floor(grid);
-        float seed = hash(cell);
-        float life = fract(tick/(75.+80.*seed) + seed);
-        vec2 center = vec2(0.17+0.65*seed, 0.78-0.52*life);
-        vec2 drop = (fract(grid)-center)*vec2(1.,0.74);
-        float bead = 1.-smoothstep(0.065,0.13,length(drop));
-        float highlight = 1.-smoothstep(0.015,0.08,length(drop-vec2(-0.03,0.04)));
+        // Two offset layers with skipped cells and varied sizes hide the underlying grid.
+        vec2 bead = layer(pane, vec2(29., 25.), vec2(0.), 0.);
+        vec2 small = layer(pane + vec2(0.37, 0.21), vec2(47., 41.), vec2(0.5, 0.33), 7.);
+        float seed = hash(floor(pane * vec2(29., 25.)));
+        float beadAlpha = max(bead.x, small.x * 0.8);
+        float highlight = max(bead.y, small.y);
         float wet = smoothstep(5.+seed*65., 65.+seed*75., age);
-        float alpha = wet*(0.075+bead*0.52*sin(life*3.14159));
+        float alpha = wet*(0.075+beadAlpha*0.52);
         float phase = clamp((tick-start)/period,0.,1.);
         float bladeAngle = 0.12+2.85*(1.-abs(2.*phase-1.));
         vec2 dir = vec2(cos(bladeAngle),sin(bladeAngle));

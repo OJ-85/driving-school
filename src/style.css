@@ -92,6 +92,7 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #settings summary{font-weight:650;cursor:pointer}
 #settings details>label{display:block;margin:.75rem 0 .25rem}
 #settings details>button{margin-top:.65rem}
+#settings .range-row{display:flex;align-items:center;gap:.6rem}#settings .range-row input{flex:1}#settings .range-row output{min-width:3.5rem;font-variant-numeric:tabular-nums}
 #settings details p,#media-status{font-size:.875rem;color:#42594b}
 #media-status:empty{margin:0}
 .volume-row{display:flex;align-items:center;gap:1rem}
@@ -324,3 +325,5 @@ header :focus-visible,.instrument :focus-visible,#mirrors :focus-visible{outline
 /* With large text the instrument cluster wraps instead of growing over the mirrors. */
 .instrument{flex-wrap:wrap;max-width:calc(100% - 2rem)}
 #exam-readiness{margin:0 0 .8rem;padding:.6rem .8rem;background:#eef2ea;border-left:.22rem solid #5a7d6c}
+
+#grip-warning{color:#ffd27a;font-weight:700}

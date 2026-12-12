@@ -2,7 +2,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import { preferenceKeys } from '../controls/storage-keys'
 import { inputSettingsText } from '../content/input-settings-text'
 import { keyActions, keyMessages } from '../content/key-settings-text'
-import { actions, availableKeys, assignKey, defaultKeys, keyName, readBindings, type Action, type Bindings } from '../controls/bindings'
+import { actions, availableKeys, assignKey, defaultKeys, fallbackAction, keyName, loadLayoutNames, readBindings, type Action, type Bindings } from '../controls/bindings'
 
 const storageKey = preferenceKeys.bindings
 export function createSettings(onOpen: () => void, onClose: () => void) {
@@ -107,9 +107,10 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
     apply({ ...defaultKeys }, 'reset')
   })
   dialog.addEventListener('close', onClose)
+  void loadLayoutNames().then(found => { if (found) setLanguage(language) })
   return {
     setLanguage,
-    action(code: string) { return lookup.get(code) },
+    action(code: string) { return lookup.get(code) ?? fallbackAction(code, bound => lookup.get(bound)) },
     label(action: Action, language?: LessonLanguage) { return keyName(bindings[action], language) },
     get open() { return dialog.open },
   }

@@ -26,14 +26,46 @@ export const actionNames: Record<Action, string> = {
 
 const specialKeys: Record<string, string> = {
   ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'Välilyönti', Escape: 'Esc',
+  ShiftLeft: 'Vasen Shift', ShiftRight: 'Oikea Shift', ControlLeft: 'Vasen Ctrl', ControlRight: 'Oikea Ctrl',
 }
-export const availableKeys = [...Object.keys(specialKeys),
+const modifierNames: Record<string, [sv: string, en: string]> = {
+  ShiftLeft: ['Vänster Shift', 'Left Shift'], ShiftRight: ['Höger Shift', 'Right Shift'],
+  ControlLeft: ['Vänster Ctrl', 'Left Ctrl'], ControlRight: ['Höger Ctrl', 'Right Ctrl'],
+}
+// US-layout fallbacks; the keyboard's own characters replace them when the browser shares its layout.
+const punctuation: Record<string, string> = {
+  Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']',
+  Minus: '-', Equal: '=', Backslash: '\\', IntlBackslash: '<', Backquote: '`',
+}
+const layoutNames = new Map<string, string>()
+/** Reads the keyboard's own characters for punctuation keys where the browser offers them. */
+export async function loadLayoutNames() {
+  const keyboard = (navigator as Navigator & { keyboard?: { getLayoutMap?: () => Promise<Map<string, string>> } }).keyboard
+  try {
+    const map = await keyboard?.getLayoutMap?.()
+    if (!map) return false
+    for (const code of Object.keys(punctuation)) {
+      const name = map.get(code)
+      if (name) layoutNames.set(code, name.toUpperCase())
+    }
+    return true
+  } catch { return false }
+}
+/** Keys that work while unbound: Esc always pauses, and W/S mirror the pedals. */
+const fallbackKeys: Record<string, Action> = { Escape: 'pause', KeyW: 'gas', KeyS: 'brake' }
+export function fallbackAction(code: string, bound: (code: string) => Action | undefined) {
+  const action = fallbackKeys[code]
+  return action && !bound(code) ? action : undefined
+}
+export const availableKeys = [...Object.keys(specialKeys), ...Object.keys(punctuation),
   ...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', letter => 'Key' + letter),
   ...Array.from('0123456789', digit => 'Digit' + digit),
   ...Array.from('0123456789', digit => 'Numpad' + digit),
 ]
 export function keyName(code: string, language: LessonLanguage = 'fi') {
   if (code === 'Space' && language !== 'fi') return language === 'sv' ? 'Mellanslag' : 'Space'
+  if (modifierNames[code] && language !== 'fi') return modifierNames[code][language === 'sv' ? 0 : 1]
+  if (punctuation[code]) return layoutNames.get(code) ?? punctuation[code]
   return specialKeys[code] ?? code.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ')
 }
 export const defaultLabel: KeyLabel = (action, language) => keyName(defaultKeys[action], language)

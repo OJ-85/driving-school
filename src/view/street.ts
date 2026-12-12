@@ -53,6 +53,7 @@ import { examScenery } from './exam-road'
 import { examVariants } from '../content/exam-scenarios'
 import { visibleOncoming } from '../sim/exam-route'
 import { examCrosswalk, roadPose, route } from '../sim/exam-road'
+import { comfort, easeTurn } from '../controls/comfort'
 
 type View = 'overview' | 'driver' | 'above'
 const paint = new Map<number, T.MeshStandardMaterial>()
@@ -1311,6 +1312,7 @@ function batchWorld(world: T.Group) {
 }
 
 export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolean) {
+  let headTurn: number | undefined, headTurnAt = 0
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' })
   renderer.shadowMap.enabled = !lowQuality()
   renderer.shadowMap.autoUpdate = false
@@ -1971,7 +1973,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     player.visible = view !== 'driver'
     camera.up.set(0, 1, 0)
     if (view === 'driver') {
-      camera.fov = 69
+      camera.fov = comfort.fov
       const eye = bodyPoint(state, -0.34, -0.45)
       const seat = state.world === 'course' ? state.cabin.seat : null
       const eyeHeight = seat === 'seat-low' ? 1.23 : seat === 'seat-high' ? 1.53 : 1.38
@@ -1980,7 +1982,10 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         forward: 0, up: 0, down: 0, left: -0.42, right: 0.42, 'shoulder-left': -0.77, 'shoulder-right': 0.77,
         'mirror-left': 0, 'mirror-center': 0, 'mirror-right': 0,
       }[state.gaze]
-      const yaw = state.heading + Math.PI * turn
+      const now = performance.now()
+      headTurn = easeTurn(headTurn, turn, now - headTurnAt, !!headPose || comfort.reducedMotion)
+      headTurnAt = now
+      const yaw = state.heading + Math.PI * headTurn
       const rise = headPose ? Math.tan(headPose.pitch * Math.PI / 180 - Math.atan(0.07)) : -0.07
       camera.lookAt(camera.position.x + Math.sin(yaw), camera.position.y + rise + grade * Math.cos(yaw), camera.position.z - Math.cos(yaw))
     } else if (view === 'above') {
