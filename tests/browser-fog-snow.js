@@ -60,6 +60,8 @@ async root => {
       await page.keyboard.down('ArrowLeft')
       await page.evaluate(()=>window.advance())
       await page.keyboard.up('ArrowLeft')
+      // Head turns ease back to the front; let the view settle before comparing frames.
+      await page.evaluate(()=>{for(let i=0;i<12;i++) window.advance(8)})
       const before = await sample()
       await page.evaluate(()=>window.advance(8))
       const after = await sample()
@@ -75,7 +77,7 @@ async root => {
         if (!(await page.locator('#conditions').innerText()).includes(label)) throw Error('Lost '+label)
         if (await page.locator('#camera').textContent() === 'Vaihda ohjaamoon') await click('camera')
         const marker = Number(await page.locator('#observations option').filter({hasText:'Vasemmalle'}).getAttribute('value'))
-        for (const [offset,saved] of [[10,after],[1,before]]) {
+        for (const [offset,saved] of [[106,after],[97,before]]) {
           await page.locator('#timeline').evaluate((slider,i)=>{
             slider.value=String(i)
             slider.dispatchEvent(new Event('input',{bubbles:true}))
