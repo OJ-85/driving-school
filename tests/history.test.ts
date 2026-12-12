@@ -284,3 +284,14 @@ describe('local drive history', () => {
     expect(() => driveReport(startPractice(), 'koivula-practice', 'Rata')).toThrow()
   })
 })
+
+describe('daily first try with equal times', () => {
+  it('does not count a clean drive as the first try when a failed attempt ended at the same moment', async () => {
+    const { dailyProgress } = await import('../src/learning/daily-challenge')
+    const base = { scenarioId: 'x', title: 'x', ticks: 1, dailyDay: 42, endedAt: 1000 }
+    const clean = { ...base, id: 'b', outcome: 'finished', assessment: { events: [], scores: [] } }
+    const failed = { ...base, id: 'a', outcome: 'finished', assessment: { events: [{}], scores: [] } }
+    expect(dailyProgress([clean, failed] as any, 42).firstTry).toBe(false)
+    expect(dailyProgress([clean] as any, 42).firstTry).toBe(true)
+  })
+})

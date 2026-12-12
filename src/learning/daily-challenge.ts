@@ -37,10 +37,12 @@ export function dailyProgress(reports: Iterable<DriveReport>, day: number) {
   const mark = (d: number): DayMark => byDay.get(d)?.some(clean) ? 'clean' : byDay.has(d) ? 'tried' : 'none'
   const today = byDay.get(day) ?? []
   const completed = today.some(clean)
-  const first = [...today].sort((a, b) => a.endedAt - b.endedAt)[0]
+  // First try: the earliest clean drive has no other attempt before it (or at the same moment).
+  const firstClean = today.filter(clean).sort((a, b) => a.endedAt - b.endedAt)[0]
+  const firstTry = !!firstClean && !today.some(report => report !== firstClean && report.endedAt <= firstClean.endedAt)
   // A streak still counts today before the challenge is driven, so it starts from yesterday.
   let streak = 0
   for (let d = completed ? day : day - 1; mark(d) === 'clean'; d--) streak++
   const recent = Array.from({ length: 14 }, (_, i) => mark(day - 13 + i))
-  return { attempts: today.length, completed, firstTry: !!first && clean(first), streak, recent }
+  return { attempts: today.length, completed, firstTry, streak, recent }
 }
