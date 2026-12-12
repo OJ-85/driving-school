@@ -881,7 +881,7 @@ function beginExam() {
   resetDrive()
   show('ready')
   // A soft hint for players who haven't done the basic lessons yet; the exam stays open to everyone.
-  const readiness = el('exam-readiness'), language = path.preferredLanguage(), done = path.completedLessons()
+  const readiness = el('exam-readiness-hint'), language = path.preferredLanguage(), done = path.completedLessons()
   readiness.hidden = done >= 8
   readiness.lang = language
   readiness.textContent = examReadinessText[language](done)

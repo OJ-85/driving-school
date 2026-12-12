@@ -5,20 +5,23 @@ import { clipCompletionKeys } from '../learning/hazard-catalog'
 import { applySyncedProgress, readSyncPayload } from '../learning/synced-progress'
 import { knownTheoryCards } from '../learning/theory-sync'
 import { examPageSize, examUploads, unpackExam, validExamId, validSharedExam, type SharedExam } from '../learning/exam-sync'
-import { mergeExamHistory, readExamAttempts } from '../learning/progress'
+import { mergeExamHistory, readExamAttempts, savedExamReplayIds } from '../learning/progress'
 import type { ExamAttempt } from '../learning/exam'
+import { syncExamReplay } from './sync-exam-replays'
 import { syncDrives } from './sync-drives'
 
 type Notice = 'created' | 'done' | 'deleted' | 'invalid' | 'failed' | 'local' | 'examFailed' | 'driveFailed' |
   'linkReady' | 'revoked' | 'linkUnsupported' | 'copied' | 'manualCopy'
 
-async function syncExams(send: (resource:string,body:unknown) => Promise<Response>, accept: (attempts: ExamAttempt[]) => void, evidence:boolean, withPractice:boolean) {
+async function syncExams(send: (resource:string,body:unknown) => Promise<Response>, accept: (attempts: ExamAttempt[]) => void, evidence:boolean, withPractice:boolean, withReplays:boolean) {
   async function request(body: {attempts:SharedExam[]} | {after:string | null}) {
-    const response = await send(evidence ? 'exam-history-evidence' : 'exam-history',withPractice ? {...body,withPractice:true} : body)
+    const response = await send(evidence ? 'exam-history-evidence' : 'exam-history',{...body,...(withPractice && {withPractice:true}),...(withReplays && 'after' in body && {withReplays:true})})
     if (!response.ok) throw Error()
     return response.json()
   }
   const local = await readExamAttempts()
+  const replayIds = withReplays ? await savedExamReplayIds() : undefined
+  let shared = 0, skipped = 0
   for (const attempts of examUploads(local,evidence,withPractice)) await request({attempts})
   let after: string | null = null, count = 0
   do {
@@ -35,10 +38,19 @@ async function syncExams(send: (resource:string,body:unknown) => Promise<Respons
     const history = attempts.map(unpackExam)
     await mergeExamHistory(history)
     accept(history)
+    if (replayIds) {
+      if (!page.replays || typeof page.replays !== 'object' || Array.isArray(page.replays)) throw Error('Missing replay list')
+      for (const attempt of history) {
+        const status = Object.hasOwn(page.replays,attempt.id) ? page.replays[attempt.id] : undefined
+        const result = await syncExamReplay(send,attempt,replayIds.has(attempt.id),status)
+        if (result === 'shared') shared++
+        if (result === 'skipped') skipped++
+      }
+    }
     count += attempts.length
     after = page.next
   } while (after !== null)
-  return count
+  return {count,shared:withReplays ? shared : undefined,skipped}
 }
 
 function knownMarks(marks: unknown, allowed: ReadonlySet<string>): string[] {
@@ -67,7 +79,7 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
   })
   let readerCode = ''
   let busy = false, lessonCount = 0, clipCount: number | undefined, notice: Notice | undefined
-  let theoryCount: number | undefined, examCount: number | undefined
+  let theoryCount: number | undefined, exams: Awaited<ReturnType<typeof syncExams>> | undefined
   let drives: Awaited<ReturnType<typeof syncDrives>> | undefined
   panel.hidden = false
 
@@ -103,7 +115,9 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
       : notice ? copy[notice] : ''
     if (notice === 'done' && clipCount !== undefined) {
       status.textContent += ' ' + (theoryCount === undefined ? copy.noTheory : copy.theoryDone(theoryCount))
-      status.textContent += ' ' + (examCount === undefined ? copy.noExams : copy.examsDone(examCount))
+      status.textContent += ' ' + (exams === undefined ? copy.noExams : copy.examsDone(exams.count))
+      if (exams) status.textContent += ' ' + (exams.shared === undefined ? copy.noExamReplays : copy.examReplaysDone(exams.shared))
+      if (exams?.skipped) status.textContent += ' ' + copy.examReplaysSkipped(exams.skipped)
       status.textContent += ' ' + (drives ? copy.drivesDone(drives.shared) : copy.noDrives)
       if (drives?.skipped) status.textContent += ' ' + copy.drivesSkipped(drives.skipped)
     }
@@ -152,9 +166,9 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
       const send = (resource: string, body?: unknown) => fetch('/api/lesson-sync/'+resource, {
         method:deleting ? 'DELETE' : 'POST', headers,
         body:JSON.stringify(body),
-        credentials:'omit', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(resource === 'drive-history' ? 120000 : 15000),
+        credentials:'omit', cache:'no-store', redirect:'error', signal:AbortSignal.timeout(resource === 'drive-history' || resource === 'exam-replay' ? 120000 : 15000),
       })
-      const body = payload ? {...payload,examHistory:true,examEvidence:true,examPractice:true,driveHistory:true} : deleting ? undefined : {}
+      const body = payload ? {...payload,examHistory:true,examEvidence:true,examPractice:true,examReplays:true,driveHistory:true} : deleting ? undefined : {}
       const resource = {create:'accounts',merge:'merge-theory',delete:'account',share:'instructor-link',revoke:'instructor-link'}[action]
       let response = await send(resource,body)
       if (response.status === 404 && payload) response = await send('merge',{keys:payload.keys,clips:payload.clips})
@@ -192,9 +206,9 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
         accept(lessons,clips)
         lessonCount = lessons.length
         clipCount = result.clips === undefined ? undefined : clips.length
-        examCount = undefined
+        exams = undefined
         if (result.examHistory === true) {
-          try { examCount = await syncExams(send,acceptExams,result.examEvidence === true,result.examEvidence === true && result.examPractice === true) }
+          try { exams = await syncExams(send,acceptExams,result.examEvidence === true,result.examEvidence === true && result.examPractice === true,result.examEvidence === true && result.examReplays === true) }
           catch { notice = 'examFailed'; return }
         }
         drives = undefined

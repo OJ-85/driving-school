@@ -324,7 +324,7 @@ header :focus-visible,.instrument :focus-visible,#mirrors :focus-visible{outline
 @media(max-width:24rem){header{height:auto;min-height:3.6rem;flex-wrap:wrap;row-gap:.4rem;padding:.5rem .65rem}.header-actions{flex-wrap:wrap}}
 /* With large text the instrument cluster wraps instead of growing over the mirrors. */
 .instrument{flex-wrap:wrap;max-width:calc(100% - 2rem)}
-#exam-readiness{margin:0 0 .8rem;padding:.6rem .8rem;background:#eef2ea;border-left:.22rem solid #5a7d6c}
+#exam-readiness-hint{margin:0 0 .8rem;padding:.6rem .8rem;background:#eef2ea;border-left:.22rem solid #5a7d6c}
 
 #grip-warning{color:#ffd27a;font-weight:700}
 #road-caption{position:absolute;left:50%;bottom:6.5rem;transform:translateX(-50%);max-width:min(40rem,86%);background:rgba(10,22,18,.86);color:#fff;padding:.45rem .8rem;border-radius:.4rem;font-size:1.05rem;line-height:1.35;z-index:4;pointer-events:none;text-align:center}

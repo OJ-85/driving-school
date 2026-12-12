@@ -136,6 +136,26 @@ test('two devices merge lesson progress, including concurrent and retried reques
   const simulation = await driveScenario('course-inspection',1,5,() => ({cabin:'finish'}),true)
   const id = '0'.repeat(32)
   const archive = JSON.parse(JSON.stringify({report:{...driveReport(simulation.report.state,'course-inspection','Lähtötarkastus',1),id},replay:simulation.replay}))
+  const examReplay = (owner,body) => send('exam-replay','POST',owner,body)
+  const stage = {
+    summary:{scenarioId:archive.replay.scenarioId,assessment:archive.report.assessment},
+    replay:{...archive.replay,runs:[{...archive.replay.runs[0],ticks:30}]},
+  }
+  stage.summary.en = stage.summary.sv = stage.summary.assessment.events.map(({title,tip}) => ({title,tip}))
+  const part = {id:pending.id,index:0,total:2,stage}
+  const replayPage = async () => (await evidenceHistory({after:null,withReplays:true})).json()
+  assert.equal((await examReplay(reader,part)).status,401)
+  assert.equal((await examReplay(other,part)).status,404)
+  assert.equal((await examReplay(code,{...part,index:1})).status,409)
+  assert.equal((await examReplay(code,{...part,total:1})).status,400)
+  const damaged = {...stage,replay:{...stage.replay,version:-123}}
+  assert.equal((await examReplay(code,{...part,stage:damaged})).status,400)
+  assert.deepEqual((await replayPage()).replays,{})
+  const uploaded = await Promise.all([examReplay(code,part),examReplay(code,part)])
+  assert.ok(uploaded.every(response => response.status === 200))
+  assert.deepEqual((await replayPage()).replays,{[pending.id]:{saved:1,total:2}})
+  assert.equal((await examReplay(code,{id:pending.id,index:0})).status,404)
+  assert.equal((await examReplay(code,{...part,index:1})).status,200)
   assert.equal((await drives(code,archive)).status,200)
   const firstSummary = readSnapshot((await (await read(reader)).json()).snapshot)
   assert.equal(firstSummary.drives,1)
@@ -186,6 +206,9 @@ test('two devices merge lesson progress, including concurrent and retried reques
   assert.deepEqual([...page.attempts,...last.attempts],[rated,...batch])
   const richPage = await (await evidenceHistory({after:null})).json()
   assert.deepEqual(richPage.attempts[0],{...rated,evidence:[detail]})
+  assert.deepEqual((await replayPage()).replays,{[pending.id]:{saved:2,total:2}})
+  assert.deepEqual(await (await examReplay(code,{id:pending.id,index:1})).json(),stage)
+  assert.equal(Object.hasOwn(richPage,'replays'),false)
   const practicePage = await (await evidenceHistory({after:null,withPractice:true})).json()
   assert.deepEqual(practicePage.attempts[0],practice)
   assert.deepEqual(await (await history(other,{after:null})).json(),{attempts:[],next:null})
@@ -199,6 +222,7 @@ test('two devices merge lesson progress, including concurrent and retried reques
   assert.equal((await theory(code,[])).status,401)
   assert.equal((await history(code,{after:null})).status,401)
   assert.equal((await drives(code,{id})).status,401)
+  assert.equal((await examReplay(code,{id:pending.id,index:0})).status,401)
   assert.equal((await read(replacement)).status,404)
   assert.equal((await read(otherReader)).status,200)
   assert.equal((await merge(other,[second])).status,200)

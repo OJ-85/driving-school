@@ -56,6 +56,8 @@ async root => {
     await second.locator('#sync-code').fill(token)
     await sync(second,'Teorifrågor i repetitionskön 1')
     await close(second)
+    await second.locator('#solo-mode').click()
+    if (!await second.locator('#tools-menu').evaluate(menu => menu.open)) await second.locator('#tools-summary').click()
     await second.locator('#open-clips').click()
     await second.locator('#clip-progress').filter({hasText:'1/50'}).waitFor()
     assert((await second.locator('#clip-select option[value="koulukatu-1"]').textContent()).includes(' · '),'Completed clip missing from training menu')

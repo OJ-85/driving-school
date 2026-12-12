@@ -13,6 +13,7 @@ import { knownTheoryCards, mergeTheoryCard, theoryIds } from '../src/learning/th
 
 import { examPageSize, validExamId, validSharedExam } from '../src/learning/exam-sync.ts'
 
+import { examStageTicks, maxExamStages } from '../src/learning/exam-replay-sync.ts'
 import { drivePageSize, validDriveId, validSharedDrive } from '../src/learning/drive-sync.ts'
 
 import { instructorLinks } from './instructor-links.mjs'
@@ -96,6 +97,11 @@ export function createLessonSyncServer(filename, {practiceStats = false, limits:
       account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
       attempt TEXT NOT NULL, result TEXT NOT NULL, PRIMARY KEY(account,attempt)
     );
+    CREATE TABLE IF NOT EXISTS exam_stages (
+      account TEXT NOT NULL, attempt TEXT NOT NULL, stage INTEGER NOT NULL, total INTEGER NOT NULL,
+      ticks INTEGER NOT NULL, archive TEXT NOT NULL, PRIMARY KEY(account,attempt,stage),
+      FOREIGN KEY(account,attempt) REFERENCES exam_history(account,attempt) ON DELETE CASCADE
+    );
     CREATE TABLE IF NOT EXISTS drive_history (
       account TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
       drive TEXT NOT NULL, archive TEXT NOT NULL, PRIMARY KEY(account,drive)
@@ -110,6 +116,10 @@ export function createLessonSyncServer(filename, {practiceStats = false, limits:
   const listCards = db.prepare('SELECT card FROM theory_progress WHERE account=? ORDER BY question')
   const putCard = db.prepare('INSERT INTO theory_progress VALUES (?,?,?) ON CONFLICT(account,question) DO UPDATE SET card=excluded.card')
   const examPage = db.prepare('SELECT result FROM exam_history WHERE account=? AND attempt>? ORDER BY attempt LIMIT ?')
+  const examTicks = db.prepare("SELECT json_extract(result,'$.ticks') AS ticks FROM exam_history WHERE account=? AND attempt=?")
+  const stageStatus = db.prepare('SELECT count(*) AS saved, max(total) AS total, sum(ticks) AS ticks FROM exam_stages WHERE account=? AND attempt=?')
+  const getStage = db.prepare('SELECT archive FROM exam_stages WHERE account=? AND attempt=? AND stage=?')
+  const putStage = db.prepare('INSERT INTO exam_stages(account,attempt,stage,total,ticks,archive) VALUES (?,?,?,?,?,?)')
   const putExam = db.prepare(`INSERT INTO exam_history(account,attempt,result) VALUES (?,?,?)
     ON CONFLICT(account,attempt) DO UPDATE SET result=json_set(exam_history.result,'$.answers',json_extract(excluded.result,'$.answers'))
     WHERE json_type(exam_history.result,'$.answers') IS NULL AND json_type(excluded.result,'$.answers')='array'`)
@@ -138,6 +148,12 @@ export function createLessonSyncServer(filename, {practiceStats = false, limits:
     }
     // Stored cards for questions this build no longer has are not sent back.
     return [...cards.values()].filter(card => theoryIds.has(card.id))
+  }
+  async function readArchive(request) {
+    account(request)
+    if (uploads >= limits.concurrentUploads) throw new RequestError(503)
+    uploads++
+    try { return await readJson(request,64 * 1024 * 1024) } finally { uploads-- }
   }
   function account(request) {
     const code = /^Bearer ([A-Za-z0-9_-]{32})$/.exec(request.headers.authorization ?? '')?.[1]
@@ -187,6 +203,7 @@ export function createLessonSyncServer(filename, {practiceStats = false, limits:
         if (input.examHistory === true) result.examHistory = true
         if (input.examEvidence === true) result.examEvidence = true
         if (input.examPractice === true) result.examPractice = true
+        if (input.examReplays === true) result.examReplays = true
         if (input.driveHistory === true) result.driveHistory = true
         response.end(JSON.stringify(result))
       } else if (request.method === 'POST' && [prefix+'exam-history',prefix+'exam-history-evidence'].includes(request.url)) {
@@ -195,7 +212,8 @@ export function createLessonSyncServer(filename, {practiceStats = false, limits:
         const id = account(request)
         if (!input || typeof input !== 'object') throw new RequestError(400)
         const withPractice = evidence && input.withPractice === true
-        if (Object.keys(input).length !== (withPractice ? 2 : 1)) throw new RequestError(400)
+        const withReplays = evidence && Object.hasOwn(input,'after') && input.withReplays === true
+        if (Object.keys(input).length !== 1 + Number(withPractice) + Number(withReplays)) throw new RequestError(400)
         if (Array.isArray(input.attempts) && input.attempts.length <= examPageSize && input.attempts.every(validSharedExam)) {
           db.exec('BEGIN IMMEDIATE')
           try {
@@ -222,15 +240,43 @@ export function createLessonSyncServer(filename, {practiceStats = false, limits:
             if (!withPractice) delete attempt.practiceId
             return attempt
           })
-          response.end(JSON.stringify({attempts,next:rows.length > examPageSize ? attempts.at(-1).id : null}))
+          const page = {attempts,next:rows.length > examPageSize ? attempts.at(-1).id : null}
+          if (withReplays) {
+            page.replays = Object.create(null)
+            for (const attempt of attempts) {
+              const {saved,total} = stageStatus.get(id,attempt.id)
+              if (saved) page.replays[attempt.id] = {saved,total}
+            }
+          }
+          response.end(JSON.stringify(page))
         } else throw new RequestError(400)
+      } else if (request.method === 'POST' && request.url === prefix+'exam-replay') {
+        const input = await readArchive(request)
+        const owner = account(request)
+        if (!input || !validExamId(input.id) || !Number.isInteger(input.index) || input.index < 0 || input.index >= maxExamStages) throw new RequestError(400)
+        const {id:attempt,index,total} = input
+        const exam = examTicks.get(owner,attempt)
+        if (!exam) throw new RequestError(404)
+        const prior = stageStatus.get(owner,attempt)
+        if (Object.keys(input).length === 2) {
+          if (prior.saved !== prior.total || index >= prior.saved) throw new RequestError(404)
+          response.end(getStage.get(owner,attempt,index).archive)
+        } else {
+          const ticks = examStageTicks(input.stage)
+          if (Object.keys(input).length !== 4 || ticks === undefined || !Number.isInteger(total) || total <= index || total > maxExamStages) throw new RequestError(400)
+          if ((prior.saved && total !== prior.total) || index > prior.saved) throw new RequestError(409)
+          const archive = JSON.stringify(input.stage)
+          if (index < prior.saved) {
+            if (getStage.get(owner,attempt,index).archive !== archive) throw new RequestError(409)
+          } else {
+            const duration = (prior.ticks ?? 0) + ticks
+            if (duration > exam.ticks || (index + 1 === total && duration !== exam.ticks)) throw new RequestError(400)
+            putStage.run(owner,attempt,index,total,ticks,archive)
+          }
+          response.end('{}')
+        }
       } else if (request.method === 'POST' && request.url === prefix+'drive-history') {
-        account(request)
-        // Large archives are parsed on the main thread, so only a few may be read at once.
-        if (uploads >= limits.concurrentUploads) throw new RequestError(503)
-        uploads++
-        let input
-        try { input = await readJson(request,64 * 1024 * 1024) } finally { uploads-- }
+        const input = await readArchive(request)
         const id = account(request)
         if (!input || typeof input !== 'object') throw new RequestError(400)
         if (Object.keys(input).length === 1 && (input.after === null || validDriveId(input.after))) {

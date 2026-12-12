@@ -33,12 +33,15 @@ function validReport(row: DriveReport) {
   const stop = row.braking
   if (stop !== undefined && (!stop || !isBrakingSurface(stop.surface) || !isEntrySpeed(stop.entryKmh) ||
       ![stop.beforeBrake,stop.afterBrake].every(n => Number.isFinite(n) && n >= 0))) return false
-  const a = row.assessment
-  if (!a || !Array.isArray(a.events) || !a.events.every(event => validEvent(event,row.ticks)) ||
+  return validSavedAssessment(row.assessment,row.ticks)
+}
+
+export function validSavedAssessment(a: DriveReport['assessment'], ticks: number) {
+  if (!a || !Array.isArray(a.events) || !a.events.every(event => validEvent(event,ticks)) ||
       !Array.isArray(a.scores) || a.scores.length !== areas.length || !optionalText(a.suggestion)) return false
   const validScore = (score: typeof a.scores[number]) => score && areas.includes(score.area) &&
     (score.grade === null || integer(score.grade,1,5)) && optionalText(score.strength) &&
-    optionalText(score.practiceId) && (score.worst === undefined || validEvent(score.worst,row.ticks))
+    optionalText(score.practiceId) && (score.worst === undefined || validEvent(score.worst,ticks))
   return a.scores.every(validScore) && new Set(a.scores.map(score => score.area)).size === areas.length &&
     (a.weakest === undefined || validScore(a.weakest))
 }
@@ -46,17 +49,21 @@ function validReport(row: DriveReport) {
 export function validSharedDrive(value: unknown): value is SharedDrive {
   if (!isPlainObject(value) || Object.keys(value).length !== 2) return false
   const report = value.report as DriveReport, replay = value.replay as SavedReplay
-  if (!validReport(report) || !replay || replay.scenarioId !== report.scenarioId ||
-      !Number.isSafeInteger(replay.seed) || !Array.isArray(replay.runs) || replay.runs.length > report.ticks) return false
+  return validReport(report) && replay?.scenarioId === report.scenarioId && savedReplayTicks(replay) === report.ticks
+}
+
+export function savedReplayTicks(replay: SavedReplay): number | undefined {
+  const maxTicks = 3600 * HZ
+  if (!replay || !Number.isSafeInteger(replay.seed) || !Array.isArray(replay.runs) || replay.runs.length > maxTicks) return
   try {
     // Check version-specific options with the replay player, without expanding the input runs.
     startRecording(replay)
     let ticks = 0
     for (const run of replay.runs) {
-      if (!run || !integer(run.ticks,1,report.ticks-ticks)) return false
+      if (!run || !integer(run.ticks,1,maxTicks-ticks)) return
       checkedInput(run.input,'Uusinta',false)
       ticks += run.ticks
     }
-    return ticks === report.ticks
-  } catch { return false }
+    return ticks
+  } catch { return undefined }
 }
