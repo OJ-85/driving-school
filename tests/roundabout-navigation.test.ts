@@ -47,6 +47,11 @@ it.each(routes)('navigates, assesses and replays exit $exit', ({variant,exit,sig
   }
   expect([...spoken]).toEqual(exit === 1 ? [arrival] : [arrival,'roundabout-leave'])
   expect(state).toMatchObject({outcome:'finished',events:[]})
+  for(const [language,ordinal] of [['sv',['första','andra','tredje'][exit-1]],['en',['first','second','third'][exit-1]]] as const) {
+    const scores=assess(state,language).scores
+    expect(scores.find(row=>row.area==='Oman toiminnan hallinta')?.strength).toContain(ordinal)
+    expect(roundaboutNavigation(startRoundabout(record.seed,variant),undefined,language).instruction).toContain(ordinal)
+  }
   expect(reconstruct(unpackReplay(packReplay(record))).at(-1)).toEqual(state)
   const noSignal = {...record,inputs:record.inputs.map(input => ({...input,signal:undefined}))}
   const missedSignal=reconstruct(noSignal).at(-1)!
@@ -84,6 +89,8 @@ it('explains an early signal for the third exit even after the first exit has pa
     state = stepRoundabout(state,input)
   }
   expect(state.outcome).toBe('finished')
+  expect(eventsFor(state,'sv').find(e=>e.title==='Blinkers visades för tidigt')?.tip).toContain('den andra avfarten')
+  expect(eventsFor(state,'en').find(e=>e.title==='Exit signal given too early')?.tip).toContain('second exit')
   expect(eventsFor(state)).toContainEqual(expect.objectContaining({
     title:'Poistumismerkki liian aikaisin',tip:'Näytä oikeaa vilkkua ohitettuasi toisen liittymän.',
   }))

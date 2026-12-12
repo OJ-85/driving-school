@@ -191,7 +191,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       if (e.closePass) return {...rated(e.tick,withClearance(rule,e.closePass,language)),practiceId:s.scenarioId}
       if (e.rule === 'exit') return rated(e.tick,{...rule,tip:roundaboutNavigation(s,undefined,language).destination})
       if (e.rule === 'early' && roundaboutNavigation(s).exitNumber === 3) {
-        return rated(e.tick,{...rule,title:'Poistumismerkki liian aikaisin',tip:'Näytä oikeaa vilkkua ohitettuasi toisen liittymän.'})
+        return rated(e.tick,residentialRule('ring','earlyThird',{...rule,title:'Poistumismerkki liian aikaisin',tip:'Näytä oikeaa vilkkua ohitettuasi toisen liittymän.'},language))
       }
       return rated(e.tick,rule)
     })
