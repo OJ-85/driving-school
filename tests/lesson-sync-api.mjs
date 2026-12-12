@@ -203,3 +203,23 @@ test('two devices merge lesson progress, including concurrent and retried reques
   assert.equal((await read(otherReader)).status,200)
   assert.equal((await merge(other,[second])).status,200)
 })
+
+test('limits account creation and request rate for a public server', async t => {
+  const dir = await mkdtemp(join(tmpdir(),'ajovuoro-sync-limits-'))
+  const server = createLessonSyncServer(join(dir,'accounts.sqlite'),{limits:{accountsPerHour:2,requestsPerMinute:6}})
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  t.after(async () => {
+    const stopped = once(server,'close')
+    server.close()
+    await stopped
+    await rm(dir,{recursive:true,force:true})
+  })
+  const base = 'http://127.0.0.1:'+server.address().port+'/api/lesson-sync/'
+  const create = () => fetch(base+'accounts',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+  assert.deepEqual([(await create()).status,(await create()).status,(await create()).status],[201,201,429])
+  const merge = () => fetch(base+'merge',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"keys":[]}'})
+  const statuses = []
+  for (let i = 0; i < 4; i++) statuses.push((await merge()).status)
+  assert.deepEqual(statuses,[401,401,401,429])
+})
