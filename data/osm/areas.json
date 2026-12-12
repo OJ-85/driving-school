@@ -1,0 +1,26 @@
+{
+  "note": "Helsinki areas imported from OpenStreetMap (backlog B-82). Bounds are WGS84. An area with a version has a pinned extract in this directory; the others are planned.",
+  "areas": [
+    {
+      "id": "kallio",
+      "name": "Kallion kirkon ympäristö",
+      "bounds": {"minlat": 60.1834, "minlon": 24.9477, "maxlat": 60.1852, "maxlon": 24.9522},
+      "version": "kallio-v1",
+      "extracted": "2026-12-12",
+      "responseSha256": "d8c8543f6aa5b6a1fec65bb79b1ab764ef64829f0a32ceddd10743ac89a258b1",
+      "pipeline": "kallio"
+    },
+    {
+      "id": "kamppi",
+      "name": "Kamppi–Mannerheimintie",
+      "goals": ["trams", "signals", "bus lanes", "one-way streets", "turn lanes"],
+      "bounds": {"minlat": 60.166, "minlon": 24.929, "maxlat": 60.1725, "maxlon": 24.945},
+      "version": "kamppi-v1",
+      "extracted": "2026-12-12",
+      "responseSha256": "2d70f8e0c1f5f2668e8bb0fc821875c9a47f84c2c9ac6feaacb66a392a5fed74"
+    },
+    {"id": "kallio-hakaniemi", "name": "Kallio–Hakaniemi", "goals": ["one-way streets", "trams", "cyclists"], "status": "later"},
+    {"id": "lansisatama", "name": "Länsisatama–Jätkäsaari", "goals": ["harbour traffic", "Länsiväylä start"], "status": "later"},
+    {"id": "keha-i", "name": "Kehä I", "goals": ["signalised arterial", "interchanges", "weaving"], "status": "later"}
+  ]
+}
