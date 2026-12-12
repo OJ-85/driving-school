@@ -1,0 +1,20 @@
+import { parkingRoads } from '../content/road-scenarios'
+import type { Session } from '../sim/replay'
+
+type World = Session['world']
+type Point = { x: number, z: number }
+/** 'car' follows the learner's car; 'scene' frames the exercise's fixed junction or course. */
+export type AboveFocus = 'car' | 'scene' | ((state: Session) => Point)
+
+/**
+ * Where the overhead replay camera looks, per world. The compiler requires an entry for every
+ * world, so a new world (an imported city district) decides its overhead framing here.
+ */
+export const aboveFocus: { [W in World]: AboveFocus } = {
+  parking: state => parkingRoads.get((state as Extract<Session, { world: 'parking' }>).scenarioId)!.target,
+  'night-road': state => ({ x: state.x, z: state.z - 14 }),
+  'lane-change': 'car', 'bus-stop': 'car', railway: 'car', 'shared-street': 'car', roadworks: 'car',
+  motorway: 'car', 'exam-road': 'car', 'rural-entry': 'car', overtaking: 'car', 'free-drive': 'car', signposted: 'car', 'rural-tour': 'car',
+  street: 'scene', course: 'scene', departure: 'scene', crossing: 'scene', 'cycle-turn': 'scene', 'left-turn': 'scene',
+  roundabout: 'scene', 'narrow-street': 'scene', school: 'scene',
+}
