@@ -37,6 +37,7 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
 
   let mode: Mode = 'ready'
   let clean = false
+  let finishedWithNotes = false
   function updateOptions() {
     picker.update(activeSeries(), passed, lesson)
   }
@@ -215,7 +216,7 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
     const last = index === total - 1
     stage.textContent = lessonLabel + ' · ' + overview.title
     title.textContent = clean && last ? lessonLabel + ' ' + copy.done : taskLabel + (clean ? ' ' + copy.done : ' · ' + copy.practise)
-    description.textContent = startSpeed + (clean && last ? overview.summary : clean ? copy.passed : copy.failed)
+    description.textContent = startSpeed + (clean && last ? overview.summary : clean ? copy.passed : finishedWithNotes ? copy.noted : copy.failed)
     primary.textContent = copy.retry
     const series = activeSeries()
     const next = series[series.indexOf(current) + 1]
@@ -246,6 +247,7 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
     render(next: Mode, frame: DriveFrame) {
       mode = next
       clean = passedDrive(frame)
+      finishedWithNotes = !clean && frame.outcome === 'finished'
       renderProgress()
     },
   }

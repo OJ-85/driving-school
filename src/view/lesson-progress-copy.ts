@@ -9,6 +9,7 @@ export const progressCopy = {
     readError: 'Selain ei voinut lukea oppituntien aiempia suorituksia.',
     skipError: 'Ohitus on käytössä tässä ikkunassa. Selain ei voinut tallentaa sitä.',
     failed: 'Katso ajopalaute ja kokeile samaa tehtävää uudelleen.',
+    noted: 'Ajo päättyi, mutta siitä kirjattiin virhe tai huomio. Tehtävä hyväksytään, kun ajosta ei kirjata yhtään huomautusta. Palautteessa näet, mikä kirjattiin.',
   },
   sv: {
     lesson: 'Lektion', task: 'Uppgift', outline: 'Lektionens framsteg', tasks: 'Lektionens uppgifter',
@@ -20,6 +21,7 @@ export const progressCopy = {
     readError: 'Webbläsaren kunde inte läsa dina tidigare lektionsresultat.',
     skipError: 'Lektionen är överhoppad i det här fönstret. Webbläsaren kunde inte spara ändringen.',
     failed: 'Läs återkopplingen och försök sedan med samma uppgift igen.',
+    noted: 'Du körde hela vägen, men ett fel eller en anmärkning registrerades. Uppgiften godkänns när körningen inte har några anmärkningar. Återkopplingen visar vad som registrerades.',
   },
   en: {
     lesson: 'Lesson', task: 'Task', outline: 'Lesson progress', tasks: 'Lesson tasks',
@@ -31,5 +33,6 @@ export const progressCopy = {
     readError: 'The browser could not load your previous lesson progress.',
     skipError: 'The lesson is skipped in this window. The browser could not save the change.',
     failed: 'Read the driving feedback and try the same task again.',
+    noted: 'You reached the end, but a mistake or note was recorded. The task is accepted when a drive has no notes at all. The feedback shows what was recorded.',
   },
 }

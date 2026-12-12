@@ -36,6 +36,7 @@ export const keyActions: Record<LessonLanguage, Record<Action, string>> = {
     neutral: 'Friläge N',
     drive: 'Körläge D / ettans växel',
     pause: 'Paus',
+    retry: 'Börja om övningen',
   },
   en: {
     gas: 'Accelerator',
@@ -70,6 +71,7 @@ export const keyActions: Record<LessonLanguage, Record<Action, string>> = {
     neutral: 'Neutral N',
     drive: 'Drive D / first gear',
     pause: 'Pause',
+    retry: 'Restart the exercise',
   },
 }
 

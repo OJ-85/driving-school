@@ -463,6 +463,9 @@ function show(next: Mode, preloadPhysics = true) {
   mode = next
   if (next !== 'paused') askingExaminer = false
   el('drive-panel').dataset.mode = next
+  el('restart-drive').hidden = next !== 'paused' || !!exam
+  el('restart-drive').lang = path.preferredLanguage()
+  el('restart-drive').textContent = pickerText[path.preferredLanguage()].restart
   // Starting a drive moves focus into the 3D view; pausing or finishing moves it to the new heading so it is announced.
   // Callers that focus something more specific afterwards still win.
   queueMicrotask(() => {
@@ -985,6 +988,11 @@ window.addEventListener('keydown', event => {
     }
     return
   }
+  if (action === 'retry' && canRestartDrive()) {
+    event.preventDefault()
+    if (!event.repeat) restartDrive()
+    return
+  }
   if (action === 'pause' && (mode === 'drive' || mode === 'paused')) {
     event.preventDefault()
     if (!event.repeat) show(mode === 'drive' ? 'paused' : 'drive')
@@ -997,6 +1005,8 @@ window.addEventListener('keydown', event => {
   if (!('gear' in state) && (gear || action === 'steerLeft' || action === 'steerRight')) return
   event.preventDefault()
   if (!event.repeat) pressDriveAction(action)
+  // A key held through a pause has no fresh keydown, so its repeats restore held controls.
+  else if (holdActions.has(action)) keys.add(action)
 })
 hornSwitch.addEventListener('pointerdown', event => {
   if (mode !== 'drive' || !event.isPrimary || event.button !== 0) return
@@ -1031,6 +1041,17 @@ el('manual-second').addEventListener('click', () => pressDriveAction('second'))
 el('manual-third').addEventListener('click', () => pressDriveAction('third'))
 el('manual-neutral').addEventListener('click', () => pressDriveAction('neutral'))
 restartButton.addEventListener('click', () => pressDriveAction('restart'))
+const holdActions = new Set<Action>(['gas','brake','steerLeft','steerRight','lookLeft','lookRight','mirror-left','mirror-center','mirror-right','shoulder-left','shoulder-right','horn'])
+function canRestartDrive() {
+  return !exam && (mode === 'drive' || mode === 'paused' || mode === 'result') && !!render
+}
+// Restarts the current exercise from the beginning. The unfinished attempt is not recorded.
+function restartDrive() {
+  if (!canRestartDrive()) return
+  resetDrive()
+  show('drive')
+}
+el('restart-drive').addEventListener('click', restartDrive)
 function pressDriveAction(action: Action) {
   if (mode !== 'drive') return
   if (action === 'second' || action === 'third') {
@@ -1339,6 +1360,7 @@ function instruments(frame: Session) {
   if (street) {
     el('place').textContent = street.name
     limit.textContent = String(street.limit)
+    limit.classList.toggle('three-digits', street.limit >= 100)
     limit.lang = language
     limit.setAttribute('aria-label', speedLimitLabel[language] + ' ' + limit.textContent + ' km/h')
   } else if (frame.world === 'course') el('place').textContent = lessonArea({area:course.street},language)
@@ -1416,7 +1438,31 @@ function instruments(frame: Session) {
   indicator.classList.toggle('hazards', hazards)
   indicator.classList.toggle('lit', indicatorBeat(frame) % 2 === 0)
 }
+// One failing frame must not freeze the game silently: pause, explain and offer a reload.
 function frame(time: number) {
+  try {
+    drawFrame(time)
+  } catch (error) {
+    console.error(error)
+    try { if (mode === 'drive') show('paused') } catch { /* The notice below still appears. */ }
+    const notice = el('frame-error')
+    notice.lang = path.preferredLanguage()
+    notice.querySelector('p')!.textContent = frameErrorText[path.preferredLanguage()].message
+    const reload = notice.querySelector('button')!
+    reload.textContent = frameErrorText[path.preferredLanguage()].reload
+    notice.hidden = false
+    reload.focus({ preventScroll: true })
+    return
+  }
+  requestAnimationFrame(frame)
+}
+el('frame-error').querySelector('button')!.addEventListener('click', () => location.reload())
+const frameErrorText = {
+  fi: { message: 'Pelissä tapahtui odottamaton virhe, ja ajo pysäytettiin. Lataa sivu uudelleen jatkaaksesi. Tallennetut suoritukset säilyvät.', reload: 'Lataa sivu uudelleen' },
+  sv: { message: 'Ett oväntat fel inträffade och körningen stoppades. Ladda om sidan för att fortsätta. Sparade resultat finns kvar.', reload: 'Ladda om sidan' },
+  en: { message: 'An unexpected error stopped the drive. Reload the page to continue. Saved progress is kept.', reload: 'Reload the page' },
+}
+function drawFrame(time: number) {
   const pad = pollGamepad(path.preferredLanguage())
   if (pad.connected && !drivingDeviceSeen) drivingDeviceFound()
   padBrake = pad.brake
@@ -1574,7 +1620,6 @@ function frame(time: number) {
     }
     dirty = false
   }
-  requestAnimationFrame(frame)
 }
 // The landing screen and legacy archives can be used without the physics download.
 show('ready', false)

@@ -37,7 +37,11 @@ export function createDistractionPanel() {
     next() { const action=pending; pending=undefined; return action },
     render(d: Distraction | undefined,tick:number,live:boolean,language:LessonLanguage = 'fi') {
       const phase = d && attentionPhase(d,tick)
+      const wasHidden = panel.hidden
       panel.hidden = !d || phase==='waiting' || phase==='over'
+      // Keyboard and screen-reader users land on the prompt's answer when it appears, and back
+      // in the driving view when it goes, so the five-second choice doesn't need a Tab hunt.
+      if (panel.hidden && !wasHidden && panel.contains(document.activeElement)) document.getElementById('viewport')?.focus({preventScroll:true})
       if (!d || panel.hidden) return
       reading = phase==='reading'
       panel.classList.toggle('reading',reading)
@@ -51,6 +55,7 @@ export function createDistractionPanel() {
       dismiss.hidden = !live || phase==='tired'
       engage.textContent = d.kind==='phone' ? copy.readPhone : copy.readCard
       dismiss.textContent = reading ? copy.road : d.kind==='phone' ? copy.deferPhone : copy.deferCard
+      if (wasHidden && live && !dismiss.hidden) dismiss.focus({preventScroll:true})
     },
   }
 }

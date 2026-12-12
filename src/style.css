@@ -295,7 +295,8 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 .wheel{position:absolute;left:35%;width:26%;aspect-ratio:1;border:clamp(.65rem,1.3vw,1.2rem) solid #162321;border-radius:50%;top:-24%}
 .wheel::before{content:'';position:absolute;left:0;right:0;top:50%;height:clamp(.45rem,.9vw,.8rem);margin-top:calc(clamp(.45rem,.9vw,.8rem) / -2);background:#162321}
 .wheel::after{content:'';position:absolute;left:50%;top:calc(-1 * clamp(.65rem,1.3vw,1.2rem));width:clamp(.4rem,.8vw,.7rem);height:clamp(.65rem,1.3vw,1.2rem);margin-left:calc(clamp(.4rem,.8vw,.7rem) / -2);background:#e8b04a;border-radius:.15rem}
-#scene-error{position:absolute;top:40%;margin:1.2rem;background:#fff;padding:1rem;border-radius:.5rem}
+#scene-error,#frame-error{position:absolute;top:40%;margin:1.2rem;background:#fff;padding:1rem;border-radius:.5rem;z-index:5}
+#frame-error p{margin:0 0 .7rem}
 [hidden]{display:none!important}
 #mirrors{position:absolute;inset:0;pointer-events:none}
 .mouse-look>canvas{cursor:grab}
@@ -316,3 +317,9 @@ select{display:block;width:100%;margin-top:.28rem;border:1px solid #94a89c;borde
 /* Before a drive the primary action stays in view at the bottom of the window. */
 #drive-panel[data-mode=ready] #actions{position:sticky;bottom:0;z-index:2;background:#f6f7f1;padding:.6rem 0;box-shadow:0 -.7rem .7rem -.7rem #172d2933}
 #touch-notice{margin:0 0 .8rem;padding:.75rem .9rem;background:#fcf4df;border-left:.22rem solid #b5781d;color:#392e1b}
+/* The default ring is below 3:1 on the dark header and instrument cluster. */
+header :focus-visible,.instrument :focus-visible,#mirrors :focus-visible{outline-color:#f5be5d}
+#speed-limit.three-digits{font-size:.72rem;letter-spacing:-.04em}
+@media(max-width:24rem){header{height:auto;min-height:3.6rem;flex-wrap:wrap;row-gap:.4rem;padding:.5rem .65rem}.header-actions{flex-wrap:wrap}}
+/* With large text the instrument cluster wraps instead of growing over the mirrors. */
+.instrument{flex-wrap:wrap;max-width:calc(100% - 2rem)}
