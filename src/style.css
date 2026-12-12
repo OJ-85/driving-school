@@ -12,6 +12,13 @@ header{height:4.5rem;background:#172d29;color:#f7f7ed;display:flex;align-items:c
 #theory-loading,#settings,#history,#issue-dialog,#sign-library,#scenario-editor{width:min(52rem,94vw);max-height:88svh;padding:clamp(1rem,3vw,2.2rem);border:1px solid #9faea1;border-radius:.75rem;background:#f6f7f1;color:#172d29}
 #theory-loading::backdrop,#settings::backdrop,#history::backdrop,#issue-dialog::backdrop,#sign-library::backdrop,#scenario-editor::backdrop{background:#10241dcc}
 #theory-loading{width:min(28rem,94vw)}
+#kallio-map{width:min(38rem,94vw);max-height:90svh;padding:1.4rem;border:1px solid #9faea1;border-radius:.75rem;color:#172d29;background:#f6f7f1}
+#kallio-map::backdrop{background:#10241dcc}
+#kallio-map h2{margin-top:0}
+#kallio-map label,#kallio-map select{display:block}
+#kallio-drawing{display:block;width:100%;margin-top:.8rem;background:#e6ede1;border:1px solid #96a394}
+.map-credit{padding:.5rem 1.3rem;font-size:.8rem}
+.map-credit a,#kallio-map a{color:#315d4a}
 #scenario-editor label{display:grid;gap:.25rem;margin:.75rem 0}
 #scenario-editor input,#scenario-editor textarea{width:100%;min-width:0;font:inherit;padding:.45rem}
 #scenario-editor textarea{resize:vertical}

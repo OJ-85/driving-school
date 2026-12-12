@@ -26,6 +26,7 @@ import { hazardPlayerText } from './content/hazard-clip-text'
 import { createHazardClips } from './view/hazard-clips'
 import type { AuthoredScenario } from './content/authored-scenario'
 import { createScenarioEditor } from './view/scenario-editor'
+import { createKallioMap } from './view/kallio-map'
 import { seasonalPatches } from './content/seasonal-crossing'
 import { crossingEnvironment } from './sim/crossing'
 import { nightRoad } from './sim/night-road'
@@ -243,6 +244,7 @@ const path = createLessonPath(exerciseChoices, (id, planLesson, inspectionSeed) 
 })
 const renderSignLanguage = lazySignLibrary(path.preferredLanguage)
 const renderOfflineSettings = createOfflineSettings(path.preferredLanguage)
+const renderKallioMap = createKallioMap(path.preferredLanguage)
 const renderDataControls = setupDataControls(path.preferredLanguage, () => theory.exportExam(), attempt => theory.restoreExam(attempt))
 const practiceStatistics = import.meta.env.VITE_PRACTICE_STATS === '1' ? setupPracticeStatistics(path.preferredLanguage) : undefined
 const renderLessonSync = import.meta.env.VITE_LESSON_SYNC === '1' && window.isSecureContext
@@ -302,6 +304,7 @@ function updateMenuLanguage() {
   comfortSettings.setLanguage(language)
   renderSignLanguage()
   renderOfflineSettings()
+  renderKallioMap()
   renderDataControls()
   practiceStatistics?.render()
   renderLessonSync?.()

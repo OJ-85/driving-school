@@ -10,6 +10,7 @@ import { preview } from 'vite'
 const smoke = [
   'tests/browser-flow.js',
   'tests/browser-playtest.js',
+  'tests/browser-kallio-map.js',
   'tests/browser-assessment.js',
   'tests/browser-data-controls.js',
   'tests/browser-theory-loading.js',
