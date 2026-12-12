@@ -14,10 +14,12 @@ async root => {
     const button = name => page.getByRole('button', { name, exact:true })
     const check = (v, message) => { if (!v) throw new Error(message) }
     const erase = button(copy.erase)
-    const getFile = async () => {
+    let backupPath
+    const getFile = async (keepFile = false) => {
       const waiting = page.waitForEvent('download')
       await page.locator('#export-data').click()
       const file = await waiting
+      if (keepFile) backupPath = await file.path()
       check(/^ajovuoro-omat-tiedot-.*\.json$/.test(file.suggestedFilename()), 'Wrong filename')
       const stream = await file.createReadStream()
       stream.setEncoding('utf8')
@@ -92,7 +94,7 @@ async root => {
     await button(copy.download).click()
     const exportError = {fi:'Kaikkia tietoja ei voitu lukea', sv:'Alla uppgifter kunde inte läsas', en:'Some data could not be read'}
     await page.locator('#data-status').filter({hasText:exportError[language]}).waitFor()
-    const first = await getFile()
+    const first = await getFile(true)
     await page.locator('#data-status').filter({hasText:copy.ready}).waitFor()
     const data = first.progress
     const report = data['drive-reports'][0]
@@ -170,6 +172,100 @@ async root => {
     await button('Sulje').click()
     await button('Edistyminen').click()
     await page.locator('#history-status').filter({hasText:'Ajohistoria on tyhjä'}).waitFor()
-    return { fullExport:true, selfAssessmentGrades:4, theoryQuestions:theoryExam.items.length, unsavedAnswer:true, cancelled:true, rollback:true, partialDeletionRetried:true, erased:true, crossTab:true, unrelatedDataPreserved:true }
+    await page.reload()
+    await page.locator('#solo-mode').click()
+    await page.locator('#open-settings').click()
+    await page.locator('#data-panel summary').click()
+    async function importFile(file) {
+      if (file === first) {
+        const choosing = page.waitForEvent('filechooser')
+        await page.locator('#import-data').click()
+        await (await choosing).setFiles(backupPath)
+        return
+      }
+      await page.locator('#import-data-file').evaluate((input, data) => {
+        const files = new DataTransfer()
+        files.items.add(new File([JSON.stringify(data)],'backup.json',{type:'application/json'}))
+        input.files = files.files
+        input.dispatchEvent(new Event('change'))
+      }, file)
+    }
+    const restored = page.locator('#data-status')
+    await importFile({...first, theoryExam:{...first.theoryExam,index:-1}})
+    await restored.filter({hasText:'Tiedostoa ei voitu tuoda'}).waitFor()
+    const afterInvalid = await getFile()
+    check(!afterInvalid.theoryExam && Object.values(afterInvalid.progress).every(rows => !rows.length), 'Invalid exam partially restored the backup')
+    await page.evaluate(() => {
+      const put = IDBObjectStore.prototype.put
+      IDBObjectStore.prototype.put = function(...args) {
+        if (this.name === 'exam-attempts') {
+          IDBObjectStore.prototype.put = put
+          throw new DOMException('Write failed','UnknownError')
+        }
+        return put.apply(this,args)
+      }
+    })
+    await importFile(first)
+    await restored.filter({hasText:'Tiedostoa ei voitu tuoda'}).waitFor()
+    const afterAbort = await getFile()
+    check(!afterAbort.theoryExam && Object.values(afterAbort.progress).every(rows => !rows.length), 'Failed import committed some progress rows')
+    await page.evaluate(() => {
+      const write = Storage.prototype.setItem
+      Storage.prototype.setItem = function(key, value) {
+        if (key === 'ajovuoro.theory-exam.v1') {
+          Storage.prototype.setItem = write
+          throw new DOMException('Storage full','QuotaExceededError')
+        }
+        return write.call(this,key,value)
+      }
+    })
+    await importFile(first)
+    await restored.filter({hasText:'Edistymistiedot tuotiin'}).waitFor()
+    check(!(await getFile()).theoryExam, 'A failed restore replaced the current exam')
+    async function importAndReload(file) {
+      const reload = page.waitForEvent('domcontentloaded')
+      await importFile(file)
+      await reload
+      await page.locator('#export-data').waitFor()
+    }
+    async function openRestoredExam() {
+      await page.getByRole('dialog',{name:copy.settings,exact:true}).locator('form[method="dialog"] button').first().click()
+      await page.locator('#solo-mode').click()
+      if (!await page.locator('#tools-menu').evaluate(menu => menu.open)) await page.locator('#tools-summary').click()
+      await page.locator('#open-theory-exam').click()
+    }
+    await importAndReload(first)
+    const recovered = await getFile()
+    check(JSON.stringify(recovered.theoryExam) === JSON.stringify(first.theoryExam), 'Import changed deadline, position, order or answers')
+    check(JSON.stringify(recovered.progress) === JSON.stringify(first.progress), 'Restored progress differs from export')
+    const marker = await page.evaluate(() => localStorage.getItem('ajovuoro.data-reset'))
+    check(marker && await page.evaluate(() => JSON.parse(sessionStorage.getItem('ajovuoro.theory-exam.v1')).reset) === marker, 'Restored exam was not bound to the current deletion marker')
+    const overdue = {...first, theoryExam:{...first.theoryExam,deadline:Date.now()-1000}}
+    page.once('dialog', d => d.dismiss())
+    await importFile(overdue)
+    const cancelledImport = {fi:'Tuonti peruutettiin',sv:'Importen avbröts',en:'Import cancelled'}
+    await restored.filter({hasText:cancelledImport[language]}).waitFor()
+    check(JSON.stringify((await getFile()).theoryExam) === JSON.stringify(first.theoryExam), 'Cancelled import overwrote the current attempt')
+    const {theoryExam: omitted, ...withoutExam} = first
+    await importAndReload(withoutExam)
+    check(JSON.stringify((await getFile()).theoryExam) === JSON.stringify(omitted), 'A backup without an exam erased the current one')
+    await openRestoredExam()
+    check(await page.locator('#te-jump').inputValue() === '1' &&
+      Number(await page.locator('#te-answers input:checked').inputValue()) === omitted.items[1].answer, 'The learner could not resume at the restored answer')
+    await page.locator('#te-leave').click()
+    await page.locator('#open-settings').click()
+    const submitted = {...first,theoryExam:{...omitted,ended:'submitted'}}
+    page.once('dialog', d => d.accept())
+    await importAndReload(submitted)
+    await openRestoredExam()
+    await page.locator('#te-result').waitFor()
+    check(await page.locator('#te-questions').isHidden(), 'A submitted exam became editable')
+    await page.locator('#te-leave').click()
+    await page.locator('#open-settings').click()
+    await importAndReload(overdue)
+    await page.waitForFunction(() => JSON.parse(sessionStorage.getItem('ajovuoro.theory-exam.v1')).ended === 'expired')
+    await openRestoredExam()
+    await page.locator('#te-result').waitFor()
+    return { fullExport:true, selfAssessmentGrades:4, theoryQuestions:theoryExam.items.length, unsavedAnswer:true, cancelled:true, rollback:true, partialDeletionRetried:true, erased:true, crossTab:true, unrelatedDataPreserved:true, restored:true, expiredResult:true }
   } finally { await context.close() }
 }

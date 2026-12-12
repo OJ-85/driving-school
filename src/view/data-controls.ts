@@ -1,6 +1,6 @@
 import { localSettingsText } from '../content/local-settings-text'
 import type { LessonLanguage } from '../content/lesson-translations'
-import { theoryExamKey, type theoryExamRecord } from '../learning/theory-exam'
+import { readTheoryExam, theoryExamKey, theoryExamRecord, type TheoryExam } from '../learning/theory-exam'
 import { currentDataReset, dataResetKey, preferenceKeys } from '../controls/storage-keys'
 import { clearProgress, exportProgress, importProgress } from '../learning/progress'
 
@@ -15,11 +15,12 @@ function exportPreferences() {
   return values
 }
 
-const eraseOutcomes = ['erased','partial','draftPartial','bothPartial'] as const
-type EraseOutcome = typeof eraseOutcomes[number]
-type Notice = 'exported' | 'exportFailed' | 'eraseFailed' | 'imported' | 'importFailed' | EraseOutcome
+const receiptOutcomes = ['erased','partial','draftPartial','bothPartial','imported'] as const
+type ReceiptOutcome = typeof receiptOutcomes[number]
+type Notice = 'exported' | 'exportFailed' | 'eraseFailed' | 'importFailed' | 'importPartial' | 'importCancelled' | ReceiptOutcome
 
-export function setupDataControls(language: () => LessonLanguage, exportExam: () => ReturnType<typeof theoryExamRecord> | undefined) {
+export function setupDataControls(language: () => LessonLanguage, exportExam: () => ReturnType<typeof theoryExamRecord> | undefined,
+  restoreExam: (attempt?: TheoryExam) => void) {
   const panel = document.getElementById('data-panel') as HTMLDetailsElement
   const download = document.getElementById('export-data') as HTMLButtonElement
   const erase = document.getElementById('erase-data') as HTMLButtonElement
@@ -57,7 +58,7 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
         panel.querySelector('summary')!.focus()
         // Older versions also stored a plain Finnish receipt in this tab.
         for (const locale of ['fi', 'sv', 'en'] as const) {
-          const outcome = eraseOutcomes.find(key =>
+          const outcome = receiptOutcomes.find(key =>
             message === locale + '.' + key || (locale === 'fi' && message === localSettingsText.fi[key]))
           if (outcome) {
             notice = outcome
@@ -72,7 +73,7 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
   function clearExamDraft() {
     try { sessionStorage.removeItem(theoryExamKey); return true } catch { return false }
   }
-  function saveReceipt(locale: LessonLanguage, outcome: EraseOutcome) {
+  function saveReceipt(locale: LessonLanguage, outcome: ReceiptOutcome) {
     try { sessionStorage.setItem(receipt, locale + '.' + outcome) }
     catch { window.alert(localSettingsText[locale][outcome]) }
   }
@@ -116,22 +117,34 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
     restoreFile.value = ''
     if (!chosen) return
     busy(true)
+    let progressRestored = false
     try {
       const file = JSON.parse(await chosen.text())
       if (file?.format !== 'ajovuoro' || file.version !== 1) throw new Error('Tuntematon tiedostomuoto.')
+      const attempt = readTheoryExam(JSON.stringify(file.theoryExam) ?? null)
+      if (file.theoryExam !== undefined && !attempt) throw new Error('Virheellinen teoriakoe.')
+      const existing = exportExam()
+      if (attempt && existing && JSON.stringify(existing) !== JSON.stringify(theoryExamRecord(attempt))
+        && !window.confirm(localSettingsText[language()].replaceExam)) {
+        show('importCancelled')
+        return
+      }
       await importProgress(file.progress)
+      progressRestored = true
       // Only this game's own preference keys are restored; anything else in the file is ignored.
       if (file.preferences && typeof file.preferences === 'object') {
         for (const key of Object.values(preferenceKeys)) {
           if (!(key in file.preferences)) continue
           const value = file.preferences[key]
-          try { localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value)) } catch { /* Keep the progress that was restored. */ }
+          localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value))
         }
       }
-      show('imported')
-      setTimeout(() => location.reload(), 1200)
-    } catch { show('importFailed') }
-    finally { busy(false) }
+      restoreExam(attempt)
+      saveReceipt(language(),'imported')
+      reloading = true
+      location.reload()
+    } catch { show(progressRestored ? 'importPartial' : 'importFailed') }
+    finally { if (!reloading) busy(false) }
   })
 
   erase.addEventListener('click', async () => {

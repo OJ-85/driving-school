@@ -91,19 +91,24 @@ export async function importProgress(progress: unknown) {
     let count = 0
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(names, 'readwrite')
-      for (const name of names) {
-        const records = tx.objectStore(name)
-        for (const { key, value } of rows[name]) {
-          // Self-assessment answers are a Map in IndexedDB and a plain object in the export.
-          const stored = name === exams && value && typeof value === 'object' && 'answers' in value && value.answers && typeof value.answers === 'object' && !(value.answers instanceof Map)
-            ? { ...value, answers: new Map(Object.entries(value.answers as Record<string, unknown>)) } : value
-          if (records.keyPath === null) records.put(stored, key)
-          else records.put(stored)
-          count++
-        }
-      }
       tx.oncomplete = () => resolve()
-      tx.onabort = tx.onerror = () => reject(tx.error)
+      tx.onabort = () => reject(tx.error)
+      try {
+        for (const name of names) {
+          const records = tx.objectStore(name)
+          for (const { key, value } of rows[name]) {
+            // Self-assessment answers are a Map in IndexedDB and a plain object in the export.
+            const stored = name === exams && value && typeof value === 'object' && 'answers' in value && value.answers && typeof value.answers === 'object' && !(value.answers instanceof Map)
+              ? { ...value, answers: new Map(Object.entries(value.answers as Record<string, unknown>)) } : value
+            if (records.keyPath === null) records.put(stored, key)
+            else records.put(stored)
+            count++
+          }
+        }
+      } catch (error) {
+        tx.abort()
+        reject(error)
+      }
     })
     return count
   } finally { db.close() }

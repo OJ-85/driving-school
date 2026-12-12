@@ -244,6 +244,13 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
   return {
     setLanguage,
     exportAttempt: () => exam && theoryExamRecord(exam),
+    restoreAttempt(attempt = exam) {
+      if (!attempt) return
+      if (reset === undefined || currentDataReset() !== reset) throw new Error('Teoriakokeen tallennustila ei ole käytettävissä.')
+      sessionStorage.setItem(theoryExamKey,packTheoryExam(attempt,reset))
+      exam = attempt
+      stopTimer()
+    },
     get active() { return !panel.hidden },
   }
 }
