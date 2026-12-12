@@ -189,6 +189,12 @@ export async function saveExamReplays(id:string, stages:ExamReplayArchive) {
   } finally { db.close() }
 }
 
+export async function savedExamReplayIds() {
+  // Strings index complete archives. Array keys belong to individual recordings and sort after strings.
+  const keys = await readHistory(examReplays, store => store.getAllKeys(IDBKeyRange.upperBound('\uffff')))
+  return new Set(keys.filter((id): id is string => typeof id === 'string'))
+}
+
 export function readExamReplaySummaries(id:string): Promise<ExamReplaySummary[] | undefined> {
   return readHistory(examReplays,store => store.get(id))
 }

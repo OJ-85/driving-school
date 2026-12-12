@@ -41,16 +41,33 @@ async root => {
     await second.route(endpoint,route => route.abort())
     await sync(second,'Driving test history sync was interrupted')
     await second.unroute(endpoint)
-    await sync(second)
+    const recordings = '**/api/lesson-sync/exam-replay'
+    await second.route(recordings,route => route.abort())
+    await sync(second,'Driving test history sync was interrupted')
+    await second.unroute(recordings)
+    await sync(second,'Driving tests with synced recordings: 1')
     await close(second)
     await field(second,'open-history').click()
     await has(second,'history-exam','Full driving test · Self-assessment pending')
+    if (await field(second,'history-exam-stages').isVisible()) throw Error('Replay revealed before reflection')
     if (await field(second,'history-exam-detail').isVisible()) throw Error('Grades revealed before reflection')
     const form = field(second,'history-reflection')
     for (const [i,value] of ['2','unsure','4','5'].entries()) await form.locator('select').nth(i).selectOption(value)
     await form.locator('button').click()
     await has(second,'history-exam-summary','You approved a faulty component for use.')
     await has(second,'history-exam-evidence','What to practise')
+    async function replayEvent(page) {
+      const event = page.locator('#history-exam-runs ul button').first()
+      await event.click()
+      const timeline = field(page,'timeline')
+      await timeline.waitFor()
+      const tick = Number(await timeline.inputValue())
+      if (!(tick > 0)) throw Error('Expected the recorded inspection event')
+      await field(page,'primary').click()
+      await event.waitFor()
+      return tick
+    }
+    const eventTick = await replayEvent(second)
     const advice = await field(second,'history-exam-evidence').innerText()
     await has(second,'history-exam-next-practice','Vehicle condition check')
     await second.locator('#history form[method="dialog"] button').first().click()
@@ -64,6 +81,7 @@ async root => {
     await has(first,'history-exam-summary','Route:')
     await has(first,'history-practice-packs','Incomplete pre-drive inspection')
     await has(first,'exam-readiness','0/3')
+    if (await replayEvent(first) !== eventTick) throw Error('Transferred replay opened at a different tick')
     const ratings = await first.locator('#history-exam-grades tr td:nth-child(2)').allTextContents()
     if (ratings.join('|') !== '2|Unable to assess|4|5') throw Error('Incorrect synced ratings '+ratings)
     if (await first.locator('#history-exam option').count() !== 1) throw Error('Duplicated driving test')
@@ -72,6 +90,7 @@ async root => {
     await field(second,'open-history').click()
     await has(second,'history-exam-summary','You approved a faulty component for use.')
     if (await field(second,'history-exam-evidence').innerText() !== advice) throw Error('Reload lost synced feedback')
+    if (await replayEvent(second) !== eventTick) throw Error('Reload lost the transferred replay')
     await has(second,'history-exam-next-practice','Vehicle condition check')
     // An older short-test profile can span several upload and download pages.
     await first.evaluate(() => new Promise((resolve,reject) => {
@@ -100,6 +119,6 @@ async root => {
     await field(second,'history-exam').selectOption('historical-41')
     if (!(await field(second,'history-exam').locator('option:checked').innerText()).includes('Short driving test')) throw Error('Legacy test format lost')
     if (await field(second,'history-exam-evidence').isVisible()) throw Error('Legacy exam acquired observations')
-    return {fullTest:true,interruptedSyncRetried:true,reflectionTransferred:true,evidenceTransferred:true,ratings,persisted:true,archived:43}
+    return {fullTest:true,eventTick,interruptedSyncRetried:true,reflectionTransferred:true,evidenceTransferred:true,ratings,persisted:true,archived:43}
   } finally { await Promise.all([a.close(),b.close()]) }
 }

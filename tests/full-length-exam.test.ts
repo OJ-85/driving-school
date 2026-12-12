@@ -1,11 +1,12 @@
 import {beforeAll,expect,it} from 'vitest'
 import {prepareCollisions} from '../src/sim/collisions'
-import {examAttempt,examPlans,examVerdict,finishExamStage,type ExamStageResult} from '../src/learning/exam'
+import {examAttempt,examPlans,examVerdict,finishExamStage,packExamStages,type ExamStageResult} from '../src/learning/exam'
 import {advanceSession,newRecording,reconstruct,startRecording} from '../src/sim/replay'
 import {ruralPose,ruralSection,ruralTour,ruralTourCue,ruralVoiceCue,ruralTraffic,startRuralTour,stepRuralTour} from '../src/sim/rural-tour'
 import {validateRuralTour} from '../src/content/rural-tour-road'
 import {signposted,startSignposted,stepSignposted} from '../src/sim/signposted'
 import {neutral} from '../src/sim/vehicle'
+import {examStageTicks} from '../src/learning/exam-replay-sync'
 import driver from '../scripts/full-exam-driver'
 beforeAll(prepareCollisions)
 
@@ -28,6 +29,8 @@ it('drives the full exam through six graded stages in about 45 simulation minute
       s=advanceSession(s,input,record.version)
     }
     const result=finishExamStage(s,record)
+    const [stage] = packExamStages([result])
+    expect(examStageTicks(JSON.parse(JSON.stringify(stage)))).toBe(s.tick)
     expect(result).toMatchObject({outcome:'finished',assessment:{events:[]}})
     if(s.world==='rural-tour'){
       expect(s.distance).toBeGreaterThanOrEqual(ruralTour.triggers.finishDistance)
