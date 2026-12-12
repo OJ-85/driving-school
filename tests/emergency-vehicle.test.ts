@@ -50,3 +50,11 @@ it('positions and alternates the emergency signal even when a blocked ambulance 
   expect(sirenLevels({...s,traffic:[{...actor,x:s.x+110}]})).toBeUndefined()
   expect(sirenLevels(start(85,'right'))).toBeUndefined()
 })
+
+it('raises the siren pitch while it closes in and lowers it once it moves away', async () => {
+  const { dopplerFactor } = await import('../src/view/driving-sounds')
+  expect(dopplerFactor(undefined, 50, 10)).toBe(1)
+  expect(dopplerFactor({distance: 50, tick: 0}, 50 - 20 / 60, 1)).toBeGreaterThan(1.05)
+  expect(dopplerFactor({distance: 50, tick: 0}, 50 + 20 / 60, 1)).toBeLessThan(0.95)
+  expect(dopplerFactor({distance: 50, tick: 0}, 40, 200)).toBe(1)
+})
