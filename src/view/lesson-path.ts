@@ -39,6 +39,7 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
   let mode: Mode = 'ready'
   let clean = false
   let finishedWithNotes = false
+  let rewoundDrive = false
   function updateOptions() {
     picker.update(activeSeries(), passed, lesson)
   }
@@ -233,7 +234,7 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
     const series = activeSeries()
     stage.textContent = lessonLabel + ' · ' + overview.title
     title.textContent = clean && last ? lessonLabel + ' ' + copy.done : taskLabel + (clean ? ' ' + copy.done : ' · ' + copy.practise)
-    description.textContent = startSpeed + (clean && last ? overview.summary + (series[series.indexOf(current) + 1] ? '' : ' ' + copy.capstone) : clean ? copy.passed : finishedWithNotes ? copy.noted : copy.failed)
+    description.textContent = startSpeed + (clean && last ? overview.summary + (series[series.indexOf(current) + 1] ? '' : ' ' + copy.capstone) : clean ? copy.passed : rewoundDrive ? copy.rewound : finishedWithNotes ? copy.noted : copy.failed)
     primary.textContent = copy.retry
     const next = series[series.indexOf(current) + 1]
     advance.hidden = !clean || (last && !next)
@@ -255,8 +256,10 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
     get lessonNumber() { return lesson?.number },
     get taskId() { return lesson?.tasks[index].id },
     get entryKmh() { return lesson?.tasks[index].entryKmh },
-    finish(frame: DriveFrame) {
-      if (!lesson || !passedDrive(frame)) return
+    /** Marks the lesson task passed. A drive continued from a rewind point does not count. */
+    finish(frame: DriveFrame, rewound = false) {
+      rewoundDrive = rewound && passedDrive(frame)
+      if (!lesson || rewound || !passedDrive(frame)) return
       const key = taskKey(lesson, index)
       passed.add(key)
       updateOptions()
@@ -264,7 +267,8 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
     },
     render(next: Mode, frame: DriveFrame) {
       mode = next
-      clean = passedDrive(frame)
+      if (next === 'drive' || next === 'ready') rewoundDrive = false
+      clean = passedDrive(frame) && !rewoundDrive
       finishedWithNotes = !clean && frame.outcome === 'finished'
       renderProgress()
     },

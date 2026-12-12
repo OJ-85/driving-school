@@ -11,6 +11,7 @@ export const progressCopy = {
     skipError: 'Ohitus on käytössä tässä ikkunassa. Selain ei voinut tallentaa sitä.',
     failed: 'Katso ajopalaute ja kokeile samaa tehtävää uudelleen.',
     capstone: 'Opetusjakso on käyty. Seuraavaksi voit kokeilla koeajoa, riskientunnistuksen jaksoa tai teorian harjoituskoetta.',
+    rewound: 'Ajo jatkui palautuskohdasta, joten tehtävää ei vielä hyväksytty. Aja tehtävä alusta asti ilman huomautuksia.',
     noted: 'Ajo päättyi, mutta siitä kirjattiin virhe tai huomio. Tehtävä hyväksytään, kun ajosta ei kirjata yhtään huomautusta. Palautteessa näet, mikä kirjattiin.',
   },
   sv: {
@@ -25,6 +26,7 @@ export const progressCopy = {
     skipError: 'Lektionen är överhoppad i det här fönstret. Webbläsaren kunde inte spara ändringen.',
     failed: 'Läs återkopplingen och försök sedan med samma uppgift igen.',
     capstone: 'Du har gått igenom hela serien. Prova nu körprovet, serien om riskidentifiering eller teorins övningsprov.',
+    rewound: 'Körningen fortsatte från en återställningspunkt, så uppgiften är inte godkänd än. Kör uppgiften från början utan anmärkningar.',
     noted: 'Du körde hela vägen, men ett fel eller en anmärkning registrerades. Uppgiften godkänns när körningen inte har några anmärkningar. Återkopplingen visar vad som registrerades.',
   },
   en: {
@@ -39,6 +41,7 @@ export const progressCopy = {
     skipError: 'The lesson is skipped in this window. The browser could not save the change.',
     failed: 'Read the driving feedback and try the same task again.',
     capstone: 'You have finished this series. Next, try the driving test, the hazard-recognition series or the theory practice test.',
+    rewound: 'This drive continued from a rewind point, so the task is not accepted yet. Drive it from the start with no notes.',
     noted: 'You reached the end, but a mistake or note was recorded. The task is accepted when a drive has no notes at all. The feedback shows what was recorded.',
   },
 }
