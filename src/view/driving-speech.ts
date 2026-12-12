@@ -46,7 +46,10 @@ export function kallioDrivingHint(state:KallioState,language:LessonLanguage) {
     if (state.events.some(e=>e.rule==='contact')) return kallioYieldText[language].contact
     if (state.outcome!=='driving') return state.outcome==='finished' ? t.finish : state.outcome==='collision' ? t.kerb : t.miss
     const {text,metres}=plannedInstruction(state,language)
-    const navigation=text+(metres ? ' · '+metres+' m' : '')
+    let navigation=text+(metres ? ' · '+metres+' m' : '')
+    if (state.opposingTicks===HZ) {
+      navigation+=' · '+{fi:'Palaa turvallisesti oikealle.',sv:'Återgå till höger sida när det är säkert.',en:'Move back to the right when safe.'}[language]
+    }
     if (state.cyclist && state.cyclist.at<cyclistPathEnd) {
       const remaining=recordedKallioRoute(state).cyclingSite!.at-state.along
       if (remaining>=-2 && remaining<=28)

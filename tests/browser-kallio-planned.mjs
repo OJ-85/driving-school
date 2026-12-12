@@ -8,7 +8,7 @@ export async function controllerFrames(ends,options,expected='finished') {
   const {state,frames:inputs,yieldTick}=await controllerDrive(ends,options)
   const frames=inputs.map(({steer,gas,brake,signal,check})=>({axis:steer===0 ? 0 : Math.sign(steer)*0.12+steer*0.88,gas:Number(gas),brake:Number(brake),signal,check}))
   assert.equal(state.outcome,expected)
-  return {frames,ticks:state.tick,yieldTick}
+  return {frames,ticks:state.tick,yieldTick,laneTick:state.events.find(e=>e.rule==='lane')?.tick}
 }
 
 export async function installKallioController(page) {
@@ -102,19 +102,30 @@ export default async function plannedDrive(page,base) {
   await reopen()
   await click('open-kallio-map')
   await page.locator('#kallio-planner:not([hidden]) summary').evaluate(el=>el.click())
-  const shortRoute={from:'edge-36732490-5-0',to:'1525997447'}
+  const shortRoute={from:'edge-75731410-1-1',to:'1525997464'}
   await start.selectOption(shortRoute.from); await end.selectOption(shortRoute.to)
   await click('drive-kallio-route')
   assert.match(await page.locator('#description').innerText(),/Drive between the blue finish markers/)
-  const passage=await controllerFrames(shortRoute)
+  const passage=await controllerFrames(shortRoute,{laneOffsetAt:along=>along>14 && along<66 ? -1.6 : 1.75})
   await page.locator('#primary:not([disabled])').focus()
   await page.keyboard.press('Enter')
   await page.evaluate(()=>window.kallioFrame())
   const passageCues=await page.evaluate(batch=>batch.map(frame=>window.kallioFrame(frame)),passage.frames)
   assert.ok(passageCues.some(line=>line.includes('Drive between the blue finish markers')))
+  assert.ok(passageCues.some(line=>line.includes('Move back to the right when safe')))
+  assert.ok(passageCues.some(line=>line.includes('Drive between the blue finish markers') && !line.includes('Move back')))
   assert.equal(await page.locator('#feedback-title').innerText(),'You reached your destination')
   assert.doesNotMatch(await page.locator('#feedback-body').innerText(),/ · 0 km\/h$/)
+  assert.match(await page.locator('#rule-events').innerText(),/You entered the oncoming lane · Kaarlenkatu/)
+  assert.match(await page.locator('#feedback-tip').innerText(),/to the left of the centreline/)
+  assert.match(await page.locator('#source').innerText(),/19/)
   await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
+  await reopen()
+  await click('open-history')
+  await page.locator('#saved-events button').filter({hasText:'You entered the oncoming lane · Kaarlenkatu'}).evaluate(button=>button.click())
+  await page.waitForFunction(()=>document.getElementById('drive-panel').dataset.mode==='replay',null,{polling:25})
+  assert.equal(Number(await page.locator('#timeline').inputValue()),passage.laneTick)
+  assert.match(await page.locator('#timestamp').innerText(),/Move back to the right when safe/)
   await reopen()
   await click('open-kallio-map')
   await page.locator('#kallio-planner:not([hidden]) summary').evaluate(el=>el.click())

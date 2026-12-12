@@ -184,13 +184,30 @@ export function inPlannedJunction(p:Pick<Pose,'x'|'z'>) {
   return plannedJunctions.some(j=>(p.x-j.point[0])**2+(p.z-j.point[1])**2<=plannedJunctionRadius**2)
 }
 export function routePosition(route:PlannedRoute,p:Pick<Pose,'x'|'z'>) {
-  let best=Infinity,at=0,right=0,segment=route.segments[0]
-  for (const s of route.segments) {
+  return nearestPosition(route.segments,p)
+}
+function nearestPosition(segments:Segment[],p:Pick<Pose,'x'|'z'>) {
+  let best=Infinity,at=0,right=0,segment=segments[0]
+  for (const s of segments) {
     const u=projection(s,p),dx=p.x-s.x,dz=p.z-s.z
     const gap=(dx-s.dx*u)**2+(dz-s.dz*u)**2
     if (gap<best) { best=gap; at=s.at+u; right=dz*s.dx-dx*s.dz; segment=s }
   }
   return {at,right,segment,distance:Math.sqrt(best)}
+}
+export function opposingLane(car:Pose) {
+  if (inPlannedJunction(car)) return
+  const {segment,right,distance}=nearestPosition(networkSegments,car)
+  const alignment=Math.cos(car.heading-segment.heading)
+  if (segment.road.direction!==0 || distance>plannedRoadWidth/2 || Math.abs(alignment)<0.85) return
+  const over=-right*Math.sign(alignment)
+  if (over>0.5) return {street:segment.road.name,sv:segment.road.sv,over}
+}
+export function lanePositionTip(over:number,language:LessonLanguage) {
+  const metres=over.toLocaleString(language,{maximumFractionDigits:1})
+  return {fi:`Auton keskikohta oli ${metres} m tien keskilinjan vasemmalla puolella. Pidä auto kaksisuuntaisen kadun oikealla puolella.`,
+    sv:`Bilens mitt var ${metres} m till vänster om vägens mittlinje. Håll till höger på en dubbelriktad gata.`,
+    en:`The centre of your car was ${metres} m to the left of the centreline. Keep to the right on a two-way street.`}[language]
 }
 export const plannedText = {
   fi:{title:'Aja suunniteltu reitti Kalliossa',brief:'Seuraa reittiohjeita kartassa merkittyyn päättymiskohtaan.',street:'Kallion reitti',finish:'Saavuit määränpäähän',kerb:'Auto poistui ajoradalta',miss:'Reitti jäi kesken',speed:'Nopeus ylitti 30 km/h',tip:'Seuraa seuraavaa katuohjetta ja pysy ajoradalla.',review:'Vertaa auton sijaintia annettuun reittiohjeeseen.',follow:'Seuraa katua',left:'Käänny vasemmalle',right:'Käänny oikealle',straight:'Jatka suoraan',bay:'Hidasta ja aja määränpään vihreään ruutuun.',stop:'Pysäytä auto tähän.'},
