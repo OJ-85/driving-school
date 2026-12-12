@@ -293,6 +293,8 @@ Valinnainen tilastointi toimii myös ilman synkronointitiliä. Oppija voi ottaa 
 
 Ota palvelimella käyttöön `AJOVUORO_PRACTICE_STATS=1` ja käynnistä `npm run sync:server`. Aseta pelikäännökselle `VITE_PRACTICE_STATS=1`. Ohjaa saman verkkotunnuksen `/api/practice-statistics` palvelimelle ja jätä tämän polun pyynnöt pois välityspalvelimen henkilötietoja sisältävistä pääsylokeista. Paikallinen `AJOVUORO_SYNC_PROXY` välittää myös tilastopyynnöt.
 
+Välitä alkuperäiset `Cookie`-, `Authorization`- ja `Referer`-otsakkeet muuttamattomina tilastopalvelulle. Jos yksikin niistä saapuu palvelulle, se vastaa HTTP-koodilla 400 ennen harjoitustietojen lukemista eikä kasvata laskuria. Voit tarkistaa tilastoinnin todellisella selaimella tilastot sallivasta käännöksestä esimerkiksi komennolla `npm run test:browser -- safari --statistics`. Testi varmistaa ensin, että palvelu hylkää evästeellisen vertailupyynnön, ja tarkistaa sitten oppijan salliman ajon tilastopyynnön.
+
 Lue yhteenveto palvelimella komennolla `npm run stats:report -- <SQLite-tiedosto>`. JSON-raportin `attempts` kertoo lähetettyjen harjoitussuoritusten määrän ja `withProblems` niiden suoritusten määrän, joissa oli virhe tai tehtävä jäi kesken. `locations` ryhmittelee ensimmäisen virheen arviointialueen, ajon lopputuloksen ja kymmenen sekunnin aikavälin mukaan. `fromSecond: 300` kattaa viisi minuuttia ja sitä myöhemmät tapahtumat. Jos keskeytyneessä suorituksessa ei ole arvioitua virhettä, ajankohta on tehtävän päättymisaika. Virhettä edeltävästä uusintakohdasta jatkettaessa huomioidaan jatkokohdan jälkeen syntyneet virheet. Laskureihin ei tallenneta ajo-, tili- tai laitetunnisteita, kellonaikoja, IP-osoitteita eikä yksittäisten ajojen tietueita.
 
 ## Kehitys

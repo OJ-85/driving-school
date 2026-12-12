@@ -40,12 +40,15 @@ test('practice counts are opt-in at the server, validate the fixed vocabulary an
     if (server?.listening) await stop()
     await rm(dir, {recursive:true, force:true})
   })
-  const post = sample => fetch(endpoint, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(sample)})
+  const post = (sample, headers = {}) => fetch(endpoint, {method:'POST', headers:{'Content-Type':'application/json', ...headers}, body:JSON.stringify(sample)})
   const sample = {scenario:'course-inspection', result:'mistake', area:'Oman toiminnan hallinta', seconds:10}
   await start(false)
   assert.equal((await post(sample)).status,404)
   await stop()
   await start(true)
+  for (const headers of [{Cookie:'fixture=1'}, {Authorization:'Bearer fixture'}, {Referer:'https://example.test/lesson'}]) {
+    assert.equal((await post(sample, headers)).status,400)
+  }
   for (const bad of [null, {...sample, learner:'test'}, {...sample, scenario:'custom'}, {...sample, area:'name'},
     {...sample, seconds:11}, {...sample, seconds:310}, {...sample, result:'finished'}, {...sample, area:null}]) {
     assert.equal((await post(bad)).status,400)
