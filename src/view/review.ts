@@ -172,11 +172,12 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       return
     }
     const signalled=!!(signalEvent || final.turnSignals?.correct)
-    const lane=report.events.find(e=>e.section===signposted.rules.lane.section)
-    if (lane && !final.events.some(e=>e.rule==='contact' || e.rule==='nearMiss' || e.rule==='yield' || e.rule==='kerb')) {
-      el('feedback-tip').textContent=lane.tip
+    const streetEvent=final.events.find(e=>e.rule==='lane') ?? final.events.find(e=>e.rule==='speed' && 'speedKmh' in e)
+    if (streetEvent && !final.events.some(e=>e.rule==='contact' || e.rule==='nearMiss' || e.rule==='yield' || e.rule==='kerb')) {
+      const event=report.events[final.events.indexOf(streetEvent)]
+      el('feedback-tip').textContent=event.tip
       source.hidden=false
-      trafficActSource('Tieliikennelaki 729/2018, 19 §',language)
+      trafficActSource('Tieliikennelaki 729/2018, '+(streetEvent.rule==='lane' ? '19 §' : event.section),language)
       return
     }
     el('feedback-tip').textContent = crossing ? kallioYieldText[language].cue : signalEvent?.tip ?? (signalled ? freeSignalText[language].strength : t.review)

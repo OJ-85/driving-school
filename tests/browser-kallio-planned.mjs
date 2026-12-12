@@ -5,10 +5,11 @@ import { tsImport } from 'tsx/esm/api'
 // stick and pedal positions and must reconstruct the same route from the learner's selections.
 export async function controllerFrames(ends,options,expected='finished') {
   const {controllerDrive}=await tsImport('./kallio-controller.ts',import.meta.url)
-  const {state,frames:inputs,yieldTick}=await controllerDrive(ends,options)
+  const {state,frames:inputs,yieldTick}=await controllerDrive(ends,{...options,gamepad:true})
   const frames=inputs.map(({steer,gas,brake,signal,check})=>({axis:steer===0 ? 0 : Math.sign(steer)*0.12+steer*0.88,gas:Number(gas),brake:Number(brake),signal,check}))
   assert.equal(state.outcome,expected)
-  return {frames,ticks:state.tick,yieldTick,laneTick:state.events.find(e=>e.rule==='lane')?.tick}
+  return {frames,ticks:state.tick,yieldTick,laneTick:state.events.find(e=>e.rule==='lane')?.tick,
+    speedTick:state.events.find(e=>e.rule==='speed')?.tick}
 }
 
 export async function installKallioController(page) {
@@ -106,7 +107,7 @@ export default async function plannedDrive(page,base) {
   await start.selectOption(shortRoute.from); await end.selectOption(shortRoute.to)
   await click('drive-kallio-route')
   assert.match(await page.locator('#description').innerText(),/Drive between the blue finish markers/)
-  const passage=await controllerFrames(shortRoute,{laneOffsetAt:along=>along>14 && along<66 ? -1.6 : 1.75})
+  const passage=await controllerFrames(shortRoute,{speed:9.5,laneOffsetAt:along=>along>14 && along<66 ? -1.6 : 1.75})
   await page.locator('#primary:not([disabled])').focus()
   await page.keyboard.press('Enter')
   await page.evaluate(()=>window.kallioFrame())
@@ -126,6 +127,10 @@ export default async function plannedDrive(page,base) {
   await page.waitForFunction(()=>document.getElementById('drive-panel').dataset.mode==='replay',null,{polling:25})
   assert.equal(Number(await page.locator('#timeline').inputValue()),passage.laneTick)
   assert.match(await page.locator('#timestamp').innerText(),/Move back to the right when safe/)
+  await page.locator('#rule-events button').filter({hasText:'Speed limit exceeded · Kaarlenkatu'}).evaluate(button=>button.click())
+  assert.equal(Number(await page.locator('#timeline').inputValue()),passage.speedTick)
+  assert.match(await page.locator('#timestamp').innerText(),/Slow down · 30 km\/h/)
+  assert.match(await page.locator('#rule-events').innerText(),/Your speed was 3\d(\.\d)? km\/h\. The limit was 30 km\/h/)
   await reopen()
   await click('open-kallio-map')
   await page.locator('#kallio-planner:not([hidden]) summary').evaluate(el=>el.click())

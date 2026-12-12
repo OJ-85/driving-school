@@ -1383,7 +1383,7 @@ function nightControls(animal = false) {
 }
 function streetAtCar(frame: Session, language: LessonLanguage) {
   switch (frame.world) {
-    case 'kallio': return {name:frame.route ? streetName(routePosition(recordedKallioRoute(frame),frame).segment.road,language) : kallioText[language].street,limit:kallioBlock.limit}
+    case 'kallio': return {name:frame.route ? streetName(routePosition(recordedKallioRoute(frame),frame).segment.road,language) : kallioText[language].street,limit:frame.speedLimit ?? kallioBlock.limit}
     case 'roundabout': return roundaboutNetworkFor(frame.scenarioId).streetAt(bodyPoint(frame,0,-2.2))
     case 'narrow-street': return narrowRoad.lane.street
     case 'school': return schoolRoad.lanes[schoolRoad.sectionAt(frame.z - 2.2)].street

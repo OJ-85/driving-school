@@ -12,6 +12,21 @@ export const plannedKallioId = 'helsinki-kallio-v1-planned-route'
 export interface KallioEndpoints { from:string; to:string }
 export const defaultKallioRoute:KallioEndpoints = {from:'1525997431',to:'edge-75718296-2-1'}
 export const plannedRoadWidth = 7
+export function mappedSpeedLimit(road:Leg['road']) {
+  const limit=Number(road.limit)
+  if (!Number.isFinite(limit) || limit<=0) throw Error('Virheellinen nopeusrajoitus kadulla '+road.id)
+  return limit
+}
+export function speedCue(limit:number,language:LessonLanguage) {
+  return {fi:'Hidasta',sv:'Sänk farten',en:'Slow down'}[language]+' · '+limit+' km/h'
+}
+export function speedReading(speedKmh:number,limit:number,language:LessonLanguage) {
+  const speed=speedKmh.toLocaleString(language,{maximumFractionDigits:1})
+  const reading=Number(speedKmh.toFixed(1))===limit ? '> '+limit : speed
+  return {fi:`Nopeutesi oli ${reading} km/h. Rajoitus oli ${limit} km/h.`,
+    sv:`Din hastighet var ${reading} km/h. Hastighetsgränsen var ${limit} km/h.`,
+    en:`Your speed was ${reading} km/h. The limit was ${limit} km/h.`}[language]
+}
 const graph = buildStreetGraph(network,bans)
 export const plannedJunctionRadius=7
 export const plannedJunctions=graph.places.filter(p=>!p.side)
