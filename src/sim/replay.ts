@@ -145,7 +145,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42
   freeDestination?: FreeDestination
   authored?: AuthoredScenario
   assists?: AssistSettings
@@ -162,8 +162,10 @@ const scriptedJunctions = new Set(Object.values(junctions)
   .filter(j => 'tram' in j || 'turningCar' in j || j.traffic.some(actor => actor.kind === 'ambulance')).map(j => j.id))
 
 const clearanceVersions = new Map<string,Recording['version']>([
-  ['cycle-turn',34],['left-turn',36],['roundabout',38],['lane-change',40],['bus-stop',41],
+  ['cycle-turn',34],['left-turn',36],['roundabout',38],['lane-change',40],['bus-stop',41],['departure',42],
 ])
+
+const stockClearanceVersions = new Set(clearanceVersions.values())
 
 export function newRecording(seed?: number, scenarioId = scenario.id, density?: TrafficDensity, entryKmh?: EntrySpeed, assists?: AssistSettings): Recording {
   if (roadScenarios.courseById.get(scenarioId)?.key === 'assistComparison') {
@@ -194,7 +196,7 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
   const world = roadScenarios.steeredById.get(scenarioId)?.world
   const clearanceVersion = world && clearanceVersions.get(world)
   if (clearanceVersion) return {version:clearanceVersion,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
-  const version = roadScenarios.crossingById.has(scenarioId) || scriptedJunctions.has(scenarioId) ? 9 : world === 'departure' ? 5 : hasAdjustableTraffic(scenarioId) ? 10 : vehicleScenarios.has(scenarioId) ? 2 : 1
+  const version = roadScenarios.crossingById.has(scenarioId) || scriptedJunctions.has(scenarioId) ? 9 : hasAdjustableTraffic(scenarioId) ? 10 : vehicleScenarios.has(scenarioId) ? 2 : 1
   return { version, scenarioId, seed: seed ?? defaultSeed(scenarioId), inputs: [] }
 }
 
@@ -223,7 +225,7 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 41
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 42
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown}) {
@@ -243,10 +245,10 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
       record.assists !== undefined || (density !== undefined && (version<27 || !isTrafficDensity(density))) || record.entryKmh !== undefined) throw Error('Virheellinen vapaan ajon tallenne.')
     return startFreeDrive(destination,record.seed,version,density)
   }
-  if (version===34 || version===36 || version===38 || version===40 || version===41) {
+  if (stockClearanceVersions.has(version)) {
     const world=roadScenarios.steeredById.get(record.scenarioId)?.world
     if (!world || clearanceVersions.get(world)!==version || record.authored!==undefined ||
-      record.entryKmh!==undefined || record.trafficDensity!==undefined || record.assists!==undefined) throw Error('Virheellinen kääntymisharjoituksen tallenne.')
+      record.entryKmh!==undefined || record.trafficDensity!==undefined || record.assists!==undefined) throw Error('Virheellinen ajoharjoituksen tallenne.')
     return startSession(record.scenarioId,record.seed)
   }
   if (record.version >= 15 || record.authored !== undefined) {

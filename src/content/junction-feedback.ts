@@ -23,6 +23,7 @@ export const junctionFeedback = {
     right: 'oikealta',
     vehicle: 'auto',
     belowOne: 'alle 1',
+    otherSpeed:(speed:number)=>`Toisen auton nopeus oli ${speed} km/h.`,
     measurement: (gap:string, speed:number) => `Väli oli ${gap} cm ja ajonopeus ${speed} km/h.`,
     rules: {
       scan: rules.scan,
@@ -57,6 +58,7 @@ export const junctionFeedback = {
     right: 'från höger',
     vehicle: 'bil',
     belowOne: 'under 1',
+    otherSpeed:(speed:number)=>`Den andra bilens hastighet var ${speed} km/h.`,
     measurement: (gap:string, speed:number) => `Avståndet var ${gap} cm och hastigheten ${speed} km/h.`,
     rules: {
       scan: {title:'Sidogatorna kontrollerades inte åt båda hållen', tip:'Se åt vänster och höger innan bilens front når korsningen.'},
@@ -91,6 +93,7 @@ export const junctionFeedback = {
     right: 'from the right',
     vehicle: 'car',
     belowOne: 'under 1',
+    otherSpeed:(speed:number)=>`The other car was travelling at ${speed} km/h.`,
     measurement: (gap:string, speed:number) => `Clearance was ${gap} cm at ${speed} km/h.`,
     rules: {
       scan: {title:'Side-street checks incomplete', tip:'Look left and right before the front of the car enters the junction.'},

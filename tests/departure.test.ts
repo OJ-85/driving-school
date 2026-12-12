@@ -1,8 +1,10 @@
 import { packReplay, unpackReplay } from '../src/learning/history'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { prepareCollisions } from '../src/sim/collisions'
+import { eventsFor } from '../src/learning/assessment'
+import { playRecording } from '../src/sim/headless'
+import { collisionEngine, prepareCollisions } from '../src/sim/collisions'
 import { departure, startDeparture, stepDeparture, type DepartureState } from '../src/sim/departure'
-import { newRecording, reconstruct } from '../src/sim/replay'
+import { newRecording, reconstruct, startRecording } from '../src/sim/replay'
 import { HZ, indicators, neutral, type Input } from '../src/sim/vehicle'
 
 beforeAll(prepareCollisions)
@@ -71,9 +73,9 @@ describe('departure from the right curb', () => {
     expect(parked).toMatchObject({ outcome: 'driving', events: [], movingSince: null })
     expect(parked.trafficZ).toBeLessThan(parked.z)
   })
-  it.each([1, 2, 3, 4, 5] as const)('replays the approaching car collision at tick 228 in version %i', version => {
+  it.each([1, 2, 3, 4, 5, 42] as const)('replays the approaching car collision at tick 228 in version %i', version => {
     const record = newRecording(85, departure.scenarios.standard.id)
-    expect(record.version).toBe(5)
+    expect(record.version).toBe(42)
     record.version = version
     let s = startDeparture()
     while (s.outcome === 'driving') {
@@ -84,6 +86,47 @@ describe('departure from the right curb', () => {
     expect(s).toMatchObject({ outcome: 'collision', tick: 228, exit: null })
     expect(s.events.at(-1)).toEqual({ rule: 'collision', tick: 228 })
     expect(reconstruct(record).at(-1)).toEqual(s)
+  })
+  it.each([[46,235,17,22,23],[135,245,35,12,27]] as const)('measures both vehicles at the closest frame after departing at %i',async(wait,tick,cm,own,other)=>{
+    const record=newRecording(85,departure.scenarios.standard.id)
+    let state=startDeparture()
+    while(state.outcome==='driving'){
+      const input=state.tick<wait ? setup[state.tick] ?? neutral : mergeInput(state)
+      if(state.tick>=wait && state.movingSince===null) input.steer=0
+      record.inputs.push(input)
+      state=stepDeparture(state,input,record.version)
+    }
+    const passes=state.events.filter(e=>e.rule==='nearMiss')
+    expect(state.outcome).toBe('finished')
+    expect(passes).toHaveLength(1)
+    expect(passes[0].tick).toBe(tick)
+    const saved=packReplay(record), frame=(await playRecording(saved,tick)).state
+    if(frame.world!=='departure') throw Error('Expected Koivukatu departure')
+    const shapes=collisionEngine()
+    const gap=shapes.car.contactShape({x:frame.x,y:frame.z},frame.heading,shapes.car,{x:frame.trafficX,y:frame.trafficZ},0,1)!.distance
+    expect(passes[0].closePass).toEqual({gap:expect.closeTo(gap,5),speedKmh:frame.speed*3.6,otherSpeedKmh:frame.trafficSpeed*3.6})
+    for(const language of ['fi','sv','en'] as const){
+      const row=eventsFor(state,language).find(e=>e.tick===tick)
+      expect(row?.practiceId).toBe(state.scenarioId)
+      expect(row?.tip).toContain(cm+' cm')
+      expect(row?.tip).toContain(own+' km/h')
+      expect(row?.tip).toContain(other+' km/h')
+    }
+    expect((await playRecording(saved)).state).toEqual(state)
+    const old=reconstruct({...record,version:5}).at(-1)
+    expect(old).toMatchObject({outcome:state.outcome,z:state.z,events:state.events.filter(e=>!e.closePass)})
+    expect(()=>startRecording({...record,scenarioId:'koivula-bus-arrival'})).toThrow()
+  })
+  it('allows a close, slow encounter when both vehicles are below the exercise speed threshold',()=>{
+    let state:DepartureState={...startDeparture(),x:3.9,tick:20,movingSince:1,trafficZ:37,trafficSpeed:3,trafficCruise:3}
+    let entered=false
+    while(state.tick<350){
+      state=stepDeparture(state,neutral)
+      entered ||= !!state.pendingPass
+    }
+    expect(entered).toBe(true)
+    expect(state.pendingPass).toBeUndefined()
+    expect(state.events).toEqual([])
   })
   it('distinguishes vehicle contact from striking the end of the bay and leaving the lane', () => {
     const s = startDeparture()

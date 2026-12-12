@@ -67,7 +67,8 @@ function withClearance(rule: Rule, pass?: ClosePass, language: LessonLanguage = 
   if (!pass) return rule
   const copy = junctionFeedback[language]
   const gap = pass.gap < 0.01 ? copy.belowOne : String(Math.round(pass.gap * 100))
-  return { ...rule, tip: copy.measurement(gap, Math.round(pass.speedKmh)) + ' ' + rule.tip }
+  const other=pass.otherSpeedKmh===undefined ? '' : ' '+copy.otherSpeed(Math.round(pass.otherSpeedKmh))
+  return { ...rule, tip: copy.measurement(gap, Math.round(pass.speedKmh)) + other + ' ' + rule.tip }
 }
 
 function reviewedJunction(key:keyof typeof junctionRules, control?:string, pass?:ClosePass, language:LessonLanguage = 'fi') {
@@ -236,7 +237,11 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       return e.closePass ? {...row,practiceId:s.scenarioId} : row
     })
     case 'departure': {
-      const events = s.events.map(e => rated(e.tick, departure.rules[e.rule]))
+      const events = s.events.map(e => {
+        const rule=cityRule(s.world,e.rule,departure.rules[e.rule],language)
+        const row=rated(e.tick,withClearance(rule,e.closePass,language))
+        return e.closePass ? {...row,practiceId:s.scenarioId} : row
+      })
       if (s.exit) events.push(rated(s.tick, {
         title: s.exit === 'kerb' ? 'Osuma reunakiveen' : 'Auto siirtyi vastaantulevien kaistalle',
         tip: 'Sovita ohjaus pysäköintitaskun ja oman kaistan leveyteen.', section: 'Harjoituksen ajolinja',

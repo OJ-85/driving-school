@@ -9,7 +9,7 @@ export interface PassSample {
   closePass:ClosePass
 }
 // Keep the closest sampled frame until the road users separate. Contact cancels the pending pass.
-export function trackClosePass(previous:PassSample | null | undefined,car:Pose & {speed:number},other:Pose,kind:'bus'|'car'|'bicycle'|'scooter'|'ambulance',street:string,tick:number,ending:boolean):{active?:PassSample,completed?:PassSample} {
+export function trackClosePass(previous:PassSample | null | undefined,car:Pose & {speed:number},other:Pose,kind:'bus'|'car'|'bicycle'|'scooter'|'ambulance',street:string,tick:number,ending:boolean,otherSpeed?:number):{active?:PassSample,completed?:PassSample} {
   const {nearMissClearance,nearMissSpeedKmh}=junctions.triggers
   let gap=Infinity
   // Include the diagonal of each body and the exit threshold before testing their outlines.
@@ -21,11 +21,13 @@ export function trackClosePass(previous:PassSample | null | undefined,car:Pose &
   if (gap<=0) return {}
   if (gap<=nearMissClearance && (!previous || gap<previous.closePass.gap)) {
     if (ending) return {}
-    return {active:{tick,street,position:{x:car.x,z:car.z},closePass:{gap,speedKmh:Math.abs(car.speed)*3.6}}}
+    const closePass:ClosePass={gap,speedKmh:Math.abs(car.speed)*3.6}
+    if (otherSpeed!==undefined) closePass.otherSpeedKmh=Math.abs(otherSpeed)*3.6
+    return {active:{tick,street,position:{x:car.x,z:car.z},closePass}}
   }
   if (!previous) return {}
   // A wider exit threshold avoids splitting one encounter when the clearance fluctuates.
   if (gap>nearMissClearance+0.25 || ending && gap>previous.closePass.gap+0.0001)
-    return previous.closePass.speedKmh>=nearMissSpeedKmh ? {completed:previous} : {}
+    return Math.max(previous.closePass.speedKmh,previous.closePass.otherSpeedKmh ?? 0)>=nearMissSpeedKmh ? {completed:previous} : {}
   return ending ? {} : {active:previous}
 }
