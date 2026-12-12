@@ -90,6 +90,13 @@ export function findStreetRoute(graph:Graph,origin:string,destination:string):Le
 }
 
 export type Maneuver = 'follow'|'straight'|'left'|'right'
+export function junctionManeuver(entry:number,exit:number) {
+  const angle=exit-entry
+  const signed=Math.atan2(Math.sin(angle),Math.cos(angle))*180/Math.PI
+  if (Math.abs(signed)<25) return 'straight'
+  return signed>0 ? 'right' : 'left'
+}
+
 export function routeSteps(legs:Leg[]) {
   const steps:{road:Road; maneuver:Maneuver; length:number}[] = []
   for (const [i,leg] of legs.entries()) {
@@ -98,9 +105,7 @@ export function routeSteps(legs:Leg[]) {
     let maneuver:Maneuver = 'follow'
     if (previous) {
       const bearing = (l:Leg) => Math.atan2(l.end[1]-l.start[1],l.end[0]-l.start[0])
-      const angle = bearing(leg)-bearing(previous)
-      const signed = Math.atan2(Math.sin(angle),Math.cos(angle))*180/Math.PI
-      maneuver = Math.abs(signed)<25 ? 'straight' : signed>0 ? 'right' : 'left'
+      maneuver = junctionManeuver(bearing(previous),bearing(leg))
     }
     steps.push({road:leg.road,maneuver,length:leg.length})
   }

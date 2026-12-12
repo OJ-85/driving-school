@@ -6,14 +6,14 @@ import { tsImport } from 'tsx/esm/api'
 async function controllerFrames(ends,options,expected='finished') {
   const {controllerDrive}=await tsImport('./kallio-controller.ts',import.meta.url)
   const {state,frames:inputs,yieldTick}=await controllerDrive(ends,options)
-  const frames=inputs.map(({steer,gas,brake})=>({axis:steer===0 ? 0 : Math.sign(steer)*0.12+steer*0.88,gas:Number(gas),brake:Number(brake)}))
+  const frames=inputs.map(({steer,gas,brake,signal})=>({axis:steer===0 ? 0 : Math.sign(steer)*0.12+steer*0.88,gas:Number(gas),brake:Number(brake),signal}))
   assert.equal(state.outcome,expected)
   return {frames,ticks:state.tick,yieldTick}
 }
 
 export default async function plannedDrive(page,base) {
   const endpoints={from:'1525997449',to:'1525997444'}
-  const {frames,ticks,yieldTick}=await controllerFrames(endpoints)
+  const {frames,ticks,yieldTick}=await controllerFrames(endpoints,{signalAt:tick=>tick===1392 ? 'right' : undefined})
   await page.addInitScript(()=>{
     const pad={index:0,id:'Kallio test controller',connected:true,mapping:'standard',axes:[0,0,0,0],
       buttons:Array.from({length:17},()=>({pressed:false,value:0}))}
@@ -21,7 +21,10 @@ export default async function plannedDrive(page,base) {
     let time=0,queue=[]
     window.requestAnimationFrame=fn=>queue.push(fn)
     window.kallioFrame=(input)=>{
-      if (input) { pad.axes[0]=input.axis; pad.buttons[7].value=input.gas; pad.buttons[6].value=input.brake }
+      if (input) {
+        pad.axes[0]=input.axis; pad.buttons[7].value=input.gas; pad.buttons[6].value=input.brake
+        pad.buttons[4].pressed=input.signal==='left'; pad.buttons[5].pressed=input.signal==='right'
+      }
       time+=100+0.000001
       const current=queue; queue=[]
       current.forEach(fn=>fn(time))
@@ -68,11 +71,15 @@ export default async function plannedDrive(page,base) {
   assert.ok([...seen].some(line=>line.includes('Turn right · Neljäs linja')))
   assert.ok([...seen].some(line=>line.includes('Give the pedestrian room to cross')))
   assert.equal(await page.locator('#feedback-title').innerText(),'You reached your destination')
+  assert.match(await page.locator('#rule-events').innerText(),/Turn signal started too late · Neljäs linja/)
+  assert.match(await page.locator('#rule-events').innerText(),/The signal came on 0\.17 s after the turn began/)
   await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
   await reopen()
-  await click('open-history'); await click('history-replay')
+  await click('open-history')
+  await page.locator('#saved-events button').filter({hasText:'Turn signal started too late · Neljäs linja'}).evaluate(el=>el.click())
   await page.waitForFunction(()=>document.getElementById('drive-panel').dataset.mode==='replay',null,{polling:25})
   assert.equal(Number(await page.locator('#timeline').getAttribute('max')),ticks)
+  assert.equal(Number(await page.locator('#timeline').inputValue()),1470)
   assert.ok(yieldTick>0)
   await page.locator('#timeline').evaluate((el,tick)=>{el.value=String(tick);el.dispatchEvent(new Event('input'))},yieldTick)
   assert.match(await page.locator('#timestamp').innerText(),/Give the pedestrian room to cross/)

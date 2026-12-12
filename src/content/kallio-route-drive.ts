@@ -23,6 +23,12 @@ function segment(leg:Leg,at:number) {
   return {x,z,dx,dz,at,length:leg.length,heading:Math.atan2(dx,-dz),road:leg.road}
 }
 type Segment = ReturnType<typeof segment>
+const directedLegs=[...graph.outgoing.values()].flat()
+export const kallioTurnJunctions=plannedJunctions.map(j=>({
+  id:j.id,x:j.point[0],z:j.point[1],
+  entries:directedLegs.filter(l=>l.to===j.id).map(l=>segment(l,0)),
+  exits:(graph.outgoing.get(j.id) ?? []).map(l=>segment(l,0)),
+}))
 export const networkSegments:Segment[] = []
 const seen = new Set<string>()
 for (const row of graph.outgoing.values()) for (const leg of row) {
@@ -154,6 +160,15 @@ export const arrivalText={
   fi:{through:'Aja sinisten maalimerkkien välistä oikeaa kaistaa pitkin.',bay:'Pysähdy vihreään ruutuun',toB:'pisteeseen B'},
   sv:{through:'Kör mellan de blå målmarkeringarna i höger körfält.',bay:'Stanna i den gröna rutan',toB:'till punkt B'},
   en:{through:'Drive between the blue finish markers in the right lane.',bay:'Stop in the green bay',toB:'to point B'},
+}
+export function turnSignalTiming(leadSeconds:number,language:LessonLanguage) {
+  const seconds=Math.abs(leadSeconds).toLocaleString(language,{maximumFractionDigits:2})
+  if (!leadSeconds) return {fi:'Vilkun ja käännöksen alku osuivat samalle hetkelle.',sv:'Blinkersen slogs på när svängen började.',en:'The signal came on as the turn began.'}[language]
+  return {
+    fi:leadSeconds>0 ? `Vilkku syttyi ${seconds} s ennen käännöksen alkua. Harjoituksen vähimmäisennakko on 0,5 s.` : `Vilkku syttyi ${seconds} s käännöksen alkamisen jälkeen.`,
+    sv:leadSeconds>0 ? `Blinkersen slogs på ${seconds} s innan svängen började. Övningen kräver minst 0,5 s framförhållning.` : `Blinkersen slogs på ${seconds} s efter att svängen började.`,
+    en:leadSeconds>0 ? `The signal came on ${seconds} s before the turn began. This exercise requires at least 0.5 s of advance notice.` : `The signal came on ${seconds} s after the turn began.`,
+  }[language]
 }
 export function plannedLesson(language:LessonLanguage='fi') {
   const t=plannedText[language]
