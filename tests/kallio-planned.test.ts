@@ -3,6 +3,7 @@ import { prepareCollisions } from '../src/sim/collisions'
 import { controllerDrive } from './kallio-controller'
 import { assess } from '../src/learning/assessment'
 import { debugTraffic } from '../src/view/debug-traffic'
+import { debugNetwork } from '../src/view/debug-network'
 import { kallioWalkerPoint, kallioYieldText } from '../src/content/kallio-crossings'
 import { defaultKallioRoute, plannedKallioId, plannedRoute, routePoint } from '../src/content/kallio-route-drive'
 import { kallioId } from '../src/content/kallio-approach'
@@ -19,6 +20,13 @@ import { buildStreetGraph, findStreetRoute } from '../src/content/kallio-routing
 import { plannedJunctions, plannedJunctionRadius } from '../src/content/kallio-route-drive'
 
 beforeAll(prepareCollisions)
+
+it('shows mapped E1 signs on the church approach and the full driving network',()=>{
+  const signs=(route?:typeof defaultKallioRoute)=>debugNetwork(startKallio(route)).filter(s=>s.kind==='junction-sign' && s.code==='E1')
+  expect(signs()).toHaveLength(5)
+  expect(signs().map(s=>s.points[0])).toContainEqual({x:4.57,z:52.98})
+  expect(signs(defaultKallioRoute)).toHaveLength(16)
+})
 
 it('places pedestrians on the approaching driver’s right and keeps version 45 drives free of actors',async()=>{
   const reverse={from:'1525997449',to:'1525997444'}

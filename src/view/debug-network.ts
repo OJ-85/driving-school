@@ -24,7 +24,7 @@ import { depotOrigin, depotX } from '../sim/exam-route'
 
 export type Point = Pick<Pose, 'x' | 'z'>
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } from '../content/kallio-approach'
-import { approachCrossingStripes, mappedCrossingStripes } from '../content/kallio-crossings'
+import { approachCrossingStripes, mappedCrossingStripes, kallioRoadsideSigns } from '../content/kallio-crossings'
 import { networkSegments, plannedRoadWidth, plannedRoute, routePoint } from '../content/kallio-route-drive'
 
 interface MapGeometry {
@@ -34,7 +34,7 @@ interface MapGeometry {
 }
 export type MapShape = MapGeometry | {kind:'speed-limit', points:[Point], width:0, limit:number}
   | {kind:'meeting-sign', points:[Point], width:0, code:'B3'|'B4'}
-  | {kind:'junction-sign', points:[Point], width:0, code:'B1'|'B2'|'B5'|'B6'|'B7'|'E7'|'E24'|'E25'|'E26'|'E27'|'E28'|'E29'}
+  | {kind:'junction-sign', points:[Point], width:0, code:'B1'|'B2'|'B5'|'B6'|'B7'|'E1'|'E7'|'E24'|'E25'|'E26'|'E27'|'E28'|'E29'}
 const origin = { x: 0, z: 0, heading: 0 }
 const point = (x: number, z: number) => ({ x, z })
 
@@ -234,5 +234,7 @@ export function debugNetwork(s: Session, version = 7) {
       for (const car of narrowRoad.parked) rect('obstacle', 0, 0, car.width, car.length, car)
     }
   }
+  if (s.world==='kallio') for (const {x,z} of kallioRoadsideSigns(!!s.route))
+    shapes.push({kind:'junction-sign',code:'E1',points:[{x,z}],width:0})
   return shapes
 }

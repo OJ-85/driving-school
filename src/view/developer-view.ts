@@ -70,10 +70,10 @@ export function createDeveloperView(redraw: () => void) {
       if (shape.kind === 'speed-limit' || shape.kind === 'meeting-sign' || shape.kind === 'junction-sign') {
         const {x,y} = screen(shape.points[0])
         ctx.save()
-        const blueSign = shape.kind === 'meeting-sign' && shape.code === 'B3' || shape.kind==='junction-sign' && shape.code==='B7'
+        const blueSign = shape.kind === 'meeting-sign' && shape.code === 'B3' || shape.kind==='junction-sign' && (shape.code==='B7' || shape.code==='E1')
         ctx.beginPath()
         if (shape.kind === 'junction-sign') {
-          if (shape.code === 'B7') ctx.rect(x-9,y-9,18,18)
+          if (blueSign) ctx.rect(x-9,y-9,18,18)
           else if (shape.code === 'E7') ctx.rect(x-12,y-7,24,14)
           else if (shape.code === 'B6') {
             for (let i=0;i<8;i++) {

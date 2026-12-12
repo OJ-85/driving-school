@@ -4,6 +4,8 @@ Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20mä�
 
 Helsingin reitinhaku (4.2 ja 4.7) yhdistää katukartan viisi risteystä ja kahdeksan kartan reunakohtaa suunnatuksi verkoksi. Oppija voi ajaa valitun reitin katujen ja risteysten läpi kartassa merkittyyn päättymiskohtaan. Sijainti määrää seuraavan katu- ja kääntymisohjeen. Ajotallenne sitoo molemmat päätepisteet karttaversioon, joten uusinta näyttää myös muun kuin oletusreitin. Itäisen Papinkadun erillisessä ajossa suomenkieliset tallenteet ohjaavat kirkolle, hidastamaan ja pysähtymään. Molemmissa harjoituksissa suomen-, ruotsin- ja englanninkieliset tekstit seuraavat myös uusinnan aikajanaa.
 
+Kallion suojatiemerkit (4.2 ja 5.3). Katukartan valinnainen taso näyttää kaikki 22 otteeseen merkittyä liikennemerkkipaikkaa. Reittiajossa näkyy 16 merkkiä ja kirkon lähestymisessä viisi. Merkkien suunnat arvioidaan paikallisesta suojatiegeometriasta.
+
 Jalankulkijat Kallion reittiajossa (6.3, 6.6 ja 7.4). Version 46 ajoissa jalankulkija odottaa kuljettajan oikealla puolella ja ylittää kadun merkittyä suojatietä pitkin. 82 reitillä on yhdestä neljään kohtaamista. Liikkeellelähtö riippuu auton lähestymisestä ja odotusajasta. Tallenteen siemen määrää kävelynopeudet. Palaute kertoo tapahtumakadun ja uusinta palauttaa jokaisen jalankulkijan paikan.
 
 Reitin päättäminen Kalliossa (4.4, 4.7 ja 5.3). Pysähdysruudun paikka määräytyy viimeisen kadun suojateiden ja mallinnettujen risteysten mukaan. 99 reitillä pysähdytään ruutuun. Muilla 20 reitillä ajetaan sinisten maalimerkkien välistä. Kartta ja ajo käyttävät samaa määränpään geometriaa. Version 2 tallenteissa säilyy alkuperäinen ruutu. Versio 45 säilyttää siirretyt ruudut ja alkuperäisen liikennetilanteen.
