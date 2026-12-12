@@ -3,6 +3,7 @@ import { prepareCollisions } from '../src/sim/collisions'
 import { freeDestinations, freeDriveId, freeLanes, freeTurn } from '../src/content/free-driving'
 import { freeCue, freeNavigation, startFreeDrive, stepFreeDrive } from '../src/sim/free-driving'
 import freeVoice from '../src/content/free-driving-voice.json'
+import { navigationSpeech } from '../src/view/driving-speech'
 import { newRecording, reconstruct, startRecording } from '../src/sim/replay'
 import { playRecording } from '../src/sim/headless'
 import { packReplay } from '../src/learning/history'
@@ -33,6 +34,7 @@ it('provides a matching Finnish recording and caption for every approach, destin
       const cue = freeNavigation(state)!
       expect(transcripts[cue.voice]).toBeTruthy()
       expect(freeCue(state,'fi')).toContain(transcripts[cue.voice])
+      expect(navigationSpeech(state,'fi')).toEqual({recording:'free-driving/'+cue.voice, text:transcripts[cue.voice], approach:arrived ? undefined : lane})
       spoken.add(cue.voice)
     }
   }

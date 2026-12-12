@@ -1,16 +1,11 @@
-import { freeNavigation } from '../sim/free-driving'
-import { ruralVoiceCue, ruralTour } from '../sim/rural-tour'
-import { roundaboutNavigation, type RoundaboutVoice } from '../sim/roundabout-navigation'
+import type { DrivingSpeech } from './driving-speech'
 import type { MediaPreferences } from '../controls/media-preferences'
-import { routeVoiceCue, type VoiceCue } from '../sim/exam-route'
-import { HZ, indicatorBeat } from '../sim/vehicle'
+import { indicatorBeat } from '../sim/vehicle'
 import { roadNoise, sirenLevels, startDrivingSounds } from './driving-sounds'
 import { eventSounds, type EventSound } from './event-sounds'
 import type { Session } from '../sim/replay'
 
-import type { InstructorCue } from '../learning/instructor'
-
-type DrivingCue = VoiceCue | RoundaboutVoice | `rural-tour/${keyof typeof ruralTour.voice}` | `signposted/${string}` | `instructor/${InstructorCue}` | `free-driving/${string}`
+type DrivingCue = DrivingSpeech['recording']
 const voiceFiles = import.meta.glob<string>('../audio/fi/**/*.mp3', { eager: true, import: 'default', query: '?url&no-inline' })
 
 export type SirenPlayback = Pick<ReturnType<typeof createDriveAudio>, 'activateSiren' | 'siren'>
@@ -190,7 +185,7 @@ export function createDriveAudio(settings: () => MediaPreferences) {
       if (settings().driving && settings().volume && sirenLevels(state)) activate()
     },
     preview() { activate(); void speak('start') },
-    drive(state: Session, instructor?: InstructorCue,allowNavigation=true) {
+    drive(state: Session, route: DrivingSpeech | undefined, instructor: DrivingSpeech | undefined, allowNavigation=true) {
       const prefs = settings()
       siren(state)
       if (prefs.driving && prefs.volume && master && context?.state === 'running') {
@@ -202,27 +197,10 @@ export function createDriveAudio(settings: () => MediaPreferences) {
         driving = undefined
       }
       previousFrame = state
-      const navigation=allowNavigation && prefs.navigation && prefs.volume>0
-      let cue: DrivingCue | undefined
-      let freeApproach:number | undefined
-      if (navigation && state.world==='signposted' && state.tick<7*HZ) cue=`signposted/${state.detour ? 'koivula-signposted-koskela' : state.scenarioId}`
-      else if (prefs.instructor && prefs.volume && instructor) cue = `instructor/${instructor}`
-      else if (navigation) {
-        if (state.world === 'free-drive') {
-          const instruction = freeNavigation(state)
-          if (instruction) {
-            cue = `free-driving/${instruction.voice}`
-            // Adjacent intersections can need the same instruction. Arrival is announced once for the trip.
-            if (!state.arrived) freeApproach = state.lane
-          }
-        }
-        if (state.world==='rural-tour') {
-          const instruction=ruralVoiceCue(state)
-          if(instruction) cue=`rural-tour/${instruction}`
-        }
-        if (state.world === 'exam-road') cue = routeVoiceCue(state)
-        if (state.world === 'roundabout') cue = roundaboutNavigation(state).voice
-      }
+      const navigation = allowNavigation && prefs.navigation && prefs.volume ? route : undefined
+      const teacher = prefs.instructor && prefs.volume ? instructor : undefined
+      const spoken = state.world === 'signposted' ? navigation ?? teacher : teacher ?? navigation
+      const cue = spoken?.recording, freeApproach = spoken?.approach
       if (cue && (cue !== lastCue || freeApproach !== lastFreeApproach)) void speak(cue)
       // Discard a delayed fetch when the car has already passed the instruction.
       if (!cue && lastCue && (!speech || lastCue.startsWith('instructor/') || lastCue.startsWith('free-driving/'))) stopSpeech()
@@ -231,6 +209,7 @@ export function createDriveAudio(settings: () => MediaPreferences) {
       const beat = prefs.indicators && prefs.volume ? indicatorBeat(state) : -1
       if (beat >= 0 && beat !== lastBeat) click(beat % 2 === 0)
       lastBeat = beat
+      return spoken ?? (state.world === 'signposted' ? route ?? instructor : instructor ?? route)
     },
   }
 }

@@ -38,11 +38,14 @@ async root => {
     await page.keyboard.press('Enter')
     await step(3)
     await heard(1,'vasemmalle Torikadulle')
+    const strip=field('road-caption'), line=strip.locator('.caption-text')
+    if (!await strip.isVisible() || await line.innerText()!=='Käänny seuraavasta risteyksestä vasemmalle Torikadulle.') throw Error('Road caption does not match the first spoken turn')
     await step(150) // Let the car from the right clear the first junction.
     await page.keyboard.down('ArrowUp')
     await step(560)
     await page.keyboard.up('ArrowUp')
     await heard(2,'vasemmalle Kirjastokadulle')
+    if (await line.textContent()!=='Käänny seuraavasta risteyksestä vasemmalle Kirjastokadulle.') throw Error('Road caption did not follow the reroute')
     if (!requests.some(url=>url.includes('left-Torikatu')) || !requests.some(url=>url.includes('left-Kirjastokatu'))) throw Error('Wrong street recording after the missed turn')
     await step(12)
     await click('primary')
@@ -54,6 +57,7 @@ async root => {
     await click('primary')
     await step(6)
     await field('description').filter({hasText:'Nykyinen katu'}).waitFor()
+    if (await strip.isVisible()) throw Error('Road caption showed guidance without a destination')
     await click('primary')
     await click('leave')
     await click('open-settings')
@@ -64,6 +68,9 @@ async root => {
     await click('primary')
     await step(6)
     await field('description').filter({hasText:'oikealle Torikadulle'}).waitFor()
+    if (!await strip.isVisible() || await line.innerText()!=='Käänny seuraavasta risteyksestä oikealle Torikadulle.') throw Error('Missing caption for muted guidance')
+    await step(370)
+    if (await strip.isVisible()) throw Error('A stationary car kept repeating the same turn caption')
     if (await page.evaluate(()=>window.freeSpeech.length)!==2 || requests.length!==2) throw Error('Unexpected repeated or muted speech')
     return {decodedPrompts:2,rerouted:true,mutedCaptions:true,noDestination:true}
   } finally { await ctx.close() }
