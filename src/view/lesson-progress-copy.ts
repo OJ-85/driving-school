@@ -1,6 +1,7 @@
 export const progressCopy = {
   fi: {
     lesson: 'Tunti', task: 'Tehtävä', outline: 'Oppitunnin eteneminen', tasks: 'Tunnin tehtävät',
+    extras: 'Lisäharjoitukset', extrasHelp: 'Vapaaehtoisia harjoituksia samasta aiheesta. Tunti suoritetaan ilman niitäkin.',
     done: 'suoritettu', countDone: 'suoritettu', doneItem: 'Suoritettu', practise: 'Harjoittele uudelleen',
     start: 'Aloita tehtävä', repeat: 'Kertaa tehtävä', retry: 'Yritä uudelleen',
     nextTask: 'Seuraava tehtävä', nextLesson: 'Siirry tunnille', review: 'Katso uusinta', toResults: 'Palaa palautteeseen',
@@ -14,6 +15,7 @@ export const progressCopy = {
   },
   sv: {
     lesson: 'Lektion', task: 'Uppgift', outline: 'Lektionens framsteg', tasks: 'Lektionens uppgifter',
+    extras: 'Extra övningar', extrasHelp: 'Frivilliga övningar i samma ämne. Lektionen blir klar även utan dem.',
     done: 'genomförd', countDone: 'genomförda', doneItem: 'Genomförd', practise: 'Öva igen',
     start: 'Starta uppgiften', repeat: 'Repetera uppgiften', retry: 'Försök igen',
     nextTask: 'Nästa uppgift', nextLesson: 'Gå till lektion', review: 'Visa reprisen', toResults: 'Tillbaka till återkopplingen',
@@ -27,6 +29,7 @@ export const progressCopy = {
   },
   en: {
     lesson: 'Lesson', task: 'Task', outline: 'Lesson progress', tasks: 'Lesson tasks',
+    extras: 'Extra practice', extrasHelp: 'Optional exercises on the same topic. The lesson is complete without them.',
     done: 'completed', countDone: 'completed', doneItem: 'Completed', practise: 'Practise again',
     start: 'Start task', repeat: 'Practise task again', retry: 'Try again',
     nextTask: 'Next task', nextLesson: 'Go to lesson', review: 'Watch replay', toResults: 'Return to feedback',
