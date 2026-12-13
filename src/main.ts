@@ -135,11 +135,26 @@ const keys = new Set<Action>()
 const mouseLook = createMouseLook(document.querySelector<HTMLElement>('.viewport')!)
 const wheelSettings = createWheelSettings()
 const pollGamepad = createGamepad(() => navigator.getGamepads(), message => { el('gamepad-status').textContent = message }, wheelSettings.poll)
-let padBrake = 0
+/** Live input and frame-loop state, reset when the mode changes (B-54: one place instead of loose module variables). */
+const live = {
+  padBrake: 0,
+  /** Tick until which the grip warning stays shown (-1 when off), and when the gamepad last rumbled (ms). */
+  gripHeld: -1, rumbledAt: 0,
+  hornPointer: undefined as number | undefined,
+  liveHorn: false,
+  /** One-shot inputs from buttons and keys, applied on the next simulation tick and then cleared. */
+  pending: {} as PendingInput,
+  rejectedGearUntil: 0,
+  accumulator: 0,
+  keySteer: 0,
+  clutchHeld: 0,
+  last: 0,
+  dirty: true,
+}
 let mode: Mode = 'ready'
-const media = createMediaSettings(() => { sound.volume(); dirty = true })
+const media = createMediaSettings(() => { sound.volume(); live.dirty = true })
 const sound = createDriveAudio(() => media.value)
-const comfortSettings = createComfortSettings(() => { dirty = true })
+const comfortSettings = createComfortSettings(() => { live.dirty = true })
 const measureSlip = createSlipMeter()
 const roadCaptions = createRoadCaptions(() => comfort.captions)
 // The full exam's rural leg can fast-forward to the next situation. An autopilot keeps lane and
@@ -155,12 +170,11 @@ ruralSkip.addEventListener('click', () => {
   skipTarget = skipTarget === undefined && state.world === 'rural-tour' ? ruralSkipTarget(state) : undefined
   el('viewport').focus()
 })
-let gripHeld = -1, rumbledAt = 0
 // Tyres at the grip limit shake a gamepad that supports it, at most ten times a second.
 function rumble(slip: number) {
   const now = performance.now()
-  if (now - rumbledAt < 100) return
-  rumbledAt = now
+  if (now - live.rumbledAt < 100) return
+  live.rumbledAt = now
   for (const pad of navigator.getGamepads?.() ?? []) {
     const actuator = (pad as (Gamepad & { vibrationActuator?: { playEffect?: (type: string, params: object) => Promise<unknown> } }) | null)?.vibrationActuator
     actuator?.playEffect?.('dual-rumble', { duration: 110, strongMagnitude: 0.35 * slip, weakMagnitude: 0.8 * slip })?.catch(() => undefined)
@@ -188,7 +202,7 @@ const discTime = el('disc-time') as HTMLInputElement
 discPanel.addEventListener('submit', event => {
   event.preventDefault()
   if (mode !== 'drive' || state.world !== 'parking' || state.disc?.arrival === undefined) return
-  pending.parkingDisc = discTime.value ? discTime.valueAsNumber/60000 : 'none'
+  live.pending.parkingDisc = discTime.value ? discTime.valueAsNumber/60000 : 'none'
 })
 const cabinCheck = createCabinCheck(controls.label)
 const exercise = el('exercise') as HTMLSelectElement
@@ -377,7 +391,7 @@ el('lesson-language').addEventListener('change', () => {
   if (mode === 'ready' || mode === 'paused' || (editorPreview && mode==='result') || (exam && (mode === 'self-assessment' || mode === 'result')) ||
     (mode === 'result' && (state.world === 'free-drive' || hasTranslatedStreetPractice(state.world) || state.world === 'night-road' || (state.world === 'course' && (state.cabin.technical || state.manual))))) show(mode)
   else if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
-  dirty = true
+  live.dirty = true
   showBasicControls(state)
 })
 const gears: Partial<Record<Action, Gear>> = { park: 'P', reverse: 'R', neutral: 'N', drive: 'D' }
@@ -385,33 +399,23 @@ const manualPanel = el('manual-controls') as HTMLFieldSetElement
 const restartButton = el('manual-restart') as HTMLButtonElement
 const clutchPedal = el('clutch-pedal') as HTMLInputElement
 const hornSwitch = el('horn-switch') as HTMLButtonElement
-let hornPointer: number | undefined
 const hornButtonKeys = new Set<string>()
-let liveHorn = false
 const parkingBrakeSwitch = el('parking-brake-switch') as HTMLButtonElement
 const demisterSwitch = el('demister-switch') as HTMLButtonElement
-/** One-shot inputs from buttons and keys, applied on the next simulation tick and then cleared. */
-let pending: PendingInput = {}
-let rejectedGearUntil = 0
-let accumulator = 0
-let keySteer = 0
-let clutchHeld = 0
-let last = 0
-let dirty = true
 const streetCanvas = document.querySelector('canvas')!
 signImages.onStart = () => { streetCanvas.ariaBusy = 'true' }
 signImages.onLoad = () => {
   streetCanvas.ariaBusy = 'false'
-  dirty = true
+  live.dirty = true
 }
 let recording = newRecording()
 let practiceCheckpoint = -1
 let developerView: ReturnType<typeof import('./view/developer-view').createDeveloperView> | undefined
 export async function enableDeveloperView() {
   const { createDeveloperView } = await import('./view/developer-view')
-  developerView = createDeveloperView(() => { dirty = true })
+  developerView = createDeveloperView(() => { live.dirty = true })
 }
-const review = createReview(() => { dirty = true }, sound.activate, sound.horn, sound.siren)
+const review = createReview(() => { live.dirty = true }, sound.activate, sound.horn, sound.siren)
 let archived: { previous:'ready' | 'result', language:LessonLanguage, returnToHistory:()=>void } | undefined
 function openSavedReplay(record:Recording, assessment:DriveReport['assessment'], language:LessonLanguage, titleText:string,
   returnToHistory:()=>void, tick?:number, retry?:(tick:number,title:string)=>void) {
@@ -490,11 +494,11 @@ try {
   console.error(error)
 }
 
-const clips = createHazardClips(() => { dirty = true },() => show(mode),() => controls.label('spotHazard'),sound,path.preferredLanguage)
+const clips = createHazardClips(() => { live.dirty = true },() => show(mode),() => controls.label('spotHazard'),sound,path.preferredLanguage)
 lessonLanguage.addEventListener('change',clips.setLanguage)
 const theory = lazyTheoryPractice(path.preferredLanguage, async () => {
   const { createTheoryPractice } = await import('./view/theory-practice')
-  return createTheoryPractice(() => { dirty = true },() => show(mode),() => !!render,exerciseTitle,({id,assists,entryKmh,inspectionSeed}) => {
+  return createTheoryPractice(() => { live.dirty = true },() => show(mode),() => !!render,exerciseTitle,({id,assists,entryKmh,inspectionSeed}) => {
     if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
     if (assists) {
       assistAbs.checked = assists.abs
@@ -560,10 +564,10 @@ function show(next: Mode, preloadPhysics = true) {
   })
   renderInstructor(next === 'drive' && !exam && !freeDriving ? state : undefined, path.lessonNumber ?? planPractice?.lesson, cockpitLanguage())
   keys.clear()
-  pending = {}
-  hornPointer = undefined
+  live.pending = {}
+  live.hornPointer = undefined
   hornButtonKeys.clear()
-  liveHorn = false
+  live.liveHorn = false
   mouseLook.setDriving(next === 'drive')
   finishFreeDrive = false
   cabinCheck.clear()
@@ -571,11 +575,11 @@ function show(next: Mode, preloadPhysics = true) {
   discPanel.hidden = true
   if (next !== 'paused' && next !== 'drive') discTime.value = ''
   attentionPanel.render(undefined,0,false)
-  rejectedGearUntil = 0
-  accumulator = 0
-  keySteer = 0
-  last = 0
-  dirty = true
+  live.rejectedGearUntil = 0
+  live.accumulator = 0
+  live.keySteer = 0
+  live.last = 0
+  live.dirty = true
   const driving = next === 'drive' || next === 'paused'
   const visible = next === 'replay' ? review.state : state
   const turn = visible.world==='left-turn' || visible.world==='cycle-turn' ? visible : undefined
@@ -1161,12 +1165,12 @@ window.addEventListener('keydown', event => {
 })
 hornSwitch.addEventListener('pointerdown', event => {
   if (mode !== 'drive' || !event.isPrimary || event.button !== 0) return
-  hornPointer = event.pointerId
+  live.hornPointer = event.pointerId
   hornSwitch.setPointerCapture(event.pointerId)
-  pending.horn = true
+  live.pending.horn = true
 })
 function releaseHornPointer(event: PointerEvent) {
-  if (hornPointer === event.pointerId) hornPointer = undefined
+  if (live.hornPointer === event.pointerId) live.hornPointer = undefined
 }
 hornSwitch.addEventListener('pointerup', releaseHornPointer)
 hornSwitch.addEventListener('pointercancel', releaseHornPointer)
@@ -1175,18 +1179,18 @@ hornSwitch.addEventListener('keydown', event => {
   if (mode !== 'drive' || (event.code !== 'Enter' && event.code !== 'Space')) return
   event.preventDefault()
   event.stopPropagation()
-  if (!event.repeat) { hornButtonKeys.add(event.code); pending.horn = true }
+  if (!event.repeat) { hornButtonKeys.add(event.code); live.pending.horn = true }
 })
 hornSwitch.addEventListener('keyup', event => {
   if (hornButtonKeys.delete(event.code)) event.preventDefault()
 })
 hornSwitch.addEventListener('blur', () => hornButtonKeys.clear())
 // Assistive technology may activate a button without a pointer or keyboard event.
-hornSwitch.addEventListener('click', event => { if (!event.detail && mode === 'drive') pending.horn = true })
+hornSwitch.addEventListener('click', event => { if (!event.detail && mode === 'drive') live.pending.horn = true })
 demisterSwitch.addEventListener('click', () => { if (mode === 'drive') pressDriveAction('demister') })
 parkingBrakeSwitch.addEventListener('click', () => { if (mode === 'drive') pressDriveAction('parkingBrake') })
 el('hazard-switch').addEventListener('click', () => { if (mode === 'drive') pressDriveAction('hazardLights') })
-clutchPedal.addEventListener('input', () => { if (mode === 'drive') pending.clutch = Number(clutchPedal.value) / 100 })
+clutchPedal.addEventListener('input', () => { if (mode === 'drive') live.pending.clutch = Number(clutchPedal.value) / 100 })
 el('manual-first').addEventListener('click', () => pressDriveAction('drive'))
 el('manual-second').addEventListener('click', () => pressDriveAction('second'))
 el('manual-third').addEventListener('click', () => pressDriveAction('third'))
@@ -1207,41 +1211,41 @@ function pressDriveAction(action: Action) {
   if (mode !== 'drive') return
   if (action === 'second' || action === 'third') {
     if (state.world === 'course' && state.manual?.shift) {
-      pending.manualGear = action === 'second' ? 2 : 3
-      delete pending.gear
+      live.pending.manualGear = action === 'second' ? 2 : 3
+      delete live.pending.gear
     }
     return
   }
   if (action === 'clutchDown' || action === 'clutchLift' || action === 'restart') {
     if (state.world !== 'course' || !state.manual) return
-    if (action === 'restart') pending.restart = true
-    else if (action === 'clutchDown') pending.clutch = 1
+    if (action === 'restart') live.pending.restart = true
+    else if (action === 'clutchDown') live.pending.clutch = 1
     else keys.add(action)
     return
   }
   const gear = gears[action]
-  if (action === 'horn') { keys.add(action); pending.horn = true }
+  if (action === 'horn') { keys.add(action); live.pending.horn = true }
   else if (action === 'parkingBrake') {
-    pending.parkingBrake = !(pending.parkingBrake ?? parkingBrakeApplied(state))
+    live.pending.parkingBrake = !(live.pending.parkingBrake ?? parkingBrakeApplied(state))
   } else if (action === 'hazardLights') {
-    pending.hazardLights = !(pending.hazardLights ?? (state.hazardsSince != null))
+    live.pending.hazardLights = !(live.pending.hazardLights ?? (state.hazardsSince != null))
   } else if (action === 'frontFog' || action === 'rearFog') {
-    pending[action] = !(pending[action] ?? state[action])
+    live.pending[action] = !(live.pending[action] ?? state[action])
   } else if (action === 'demister') {
-    if (state.world === 'crossing' && state.glass) pending.demister = !(pending.demister ?? state.glass.blower)
+    if (state.world === 'crossing' && state.glass) live.pending.demister = !(live.pending.demister ?? state.glass.blower)
   } else if (action === 'wipers') {
-    if ('rain' in state && state.rain) pending.wipers = !(pending.wipers ?? state.rain.wipers)
+    if ('rain' in state && state.rain) live.pending.wipers = !(live.pending.wipers ?? state.rain.wipers)
   } else if (action === 'headlights' || action === 'spotHazard') {
     if (state.world !== 'night-road') return
-    if (action === 'headlights') pending.highBeam = !(pending.highBeam ?? state.highBeam)
-    else pending.spotHazard = true
+    if (action === 'headlights') live.pending.highBeam = !(live.pending.highBeam ?? state.highBeam)
+    else live.pending.spotHazard = true
   } else if (action === 'signalLeft' || action === 'signalRight') {
-    if (pending.hazardLights ?? (state.hazardsSince != null)) return
+    if (live.pending.hazardLights ?? (state.hazardsSince != null)) return
     const request = action === 'signalLeft' ? 'left' : 'right'
-    pending.signal = (pending.signal ?? state.signal) === request ? 'off' : request
+    live.pending.signal = (live.pending.signal ?? state.signal) === request ? 'off' : request
   } else if (gear) {
-    delete pending.manualGear
-    if ('gear' in state) pending.gear = { gear, brake: keys.has('brake') || padBrake || false }
+    delete live.pending.manualGear
+    if ('gear' in state) live.pending.gear = { gear, brake: keys.has('brake') || live.padBrake || false }
   } else if (comfort.latchPedals && (action === 'gas' || action === 'brake')) {
     // Latched pedals: a press switches the pedal on or off, and either pedal releases the other.
     const on = !keys.has(action)
@@ -1263,7 +1267,7 @@ document.addEventListener('visibilitychange', () => {
   else if (mode === 'replay') review.pause()
   else sound.stop()
 })
-new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canvas')!)
+new ResizeObserver(() => { live.dirty = true }).observe(document.querySelector('canvas')!)
 
 function cockpitLanguage() {
   if (archived) return archived.language
@@ -1328,8 +1332,8 @@ function practiceCue(s: PracticeState) {
 function drivingCue(s: Session) {
   if (s.world==='kallio') return kallioDrivingHint(s,cockpitLanguage())
   if (s.world==='kamppi') return stationHint(s,cockpitLanguage())
-  if (s.tick < rejectedGearUntil && s.world === 'course' && s.manual) return manualDrivingText[cockpitLanguage()].rejected
-  if (s.tick < rejectedGearUntil) return rejectedGearCue(cockpitLanguage())
+  if (s.tick < live.rejectedGearUntil && s.world === 'course' && s.manual) return manualDrivingText[cockpitLanguage()].rejected
+  if (s.tick < live.rejectedGearUntil) return rejectedGearCue(cockpitLanguage())
   if (s.world === 'night-road' && s.animal) {
     if (s.spottedTick === null) return nightControls(true)
     const wildlife = nightDrivingText[cockpitLanguage()]
@@ -1516,8 +1520,8 @@ function instruments(frame: Session) {
     ruralSkip.lang = cockpitLanguage()
   }
   const slip = mode === 'drive' || mode === 'replay' ? measureSlip(frame) : 0
-  gripHeld = slip > 0.25 ? frame.tick + HZ / 2 : mode === 'drive' || mode === 'replay' ? gripHeld : -1
-  el('grip-warning').hidden = frame.tick > gripHeld
+  live.gripHeld = slip > 0.25 ? frame.tick + HZ / 2 : mode === 'drive' || mode === 'replay' ? live.gripHeld : -1
+  el('grip-warning').hidden = frame.tick > live.gripHeld
   el('grip-warning').textContent = visibility.grip
   if (mode === 'drive' && slip > 0.15) rumble(slip)
   el('beam').hidden = frame.world !== 'night-road'
@@ -1551,7 +1555,7 @@ function instruments(frame: Session) {
     hazardSwitch.setAttribute('aria-label',labels.hazardLights)
   }
   hornSwitch.disabled = mode !== 'drive'
-  hornSwitch.setAttribute('aria-pressed', String(mode === 'drive' ? liveHorn : mode === 'replay' && !!frame.horn))
+  hornSwitch.setAttribute('aria-pressed', String(mode === 'drive' ? live.liveHorn : mode === 'replay' && !!frame.horn))
   parkingBrakeSwitch.disabled = mode !== 'drive'
   parkingBrakeSwitch.setAttribute('aria-pressed',String(parkingBrakeApplied(frame)))
   hazardSwitch.disabled = mode !== 'drive'
@@ -1643,25 +1647,25 @@ function pressMenuButton(press: 'primary' | 'leave') {
 function drawFrame(time: number) {
   const pad = pollGamepad(path.preferredLanguage())
   if (pad.connected && !drivingDeviceSeen) drivingDeviceFound()
-  padBrake = pad.brake
+  live.padBrake = pad.brake
   if (pad.disconnected && mode === 'drive') show('paused')
   else if (pad.actions.length && !document.hidden && !document.querySelector('dialog[open]')) {
     if (pad.actions.includes('pause') && (mode === 'drive' || mode === 'paused')) show(mode === 'drive' ? 'paused' : 'drive')
     else if (mode === 'drive') pad.actions.forEach(pressDriveAction)
   }
   if (pad.menu && mode !== 'drive' && !document.hidden && !document.querySelector('dialog[open]')) pressMenuButton(pad.menu)
-  const elapsed = last ? Math.min((time - last) / 1000, 0.15) : 0
+  const elapsed = live.last ? Math.min((time - live.last) / 1000, 0.15) : 0
   if (mode === 'drive') {
-    media.sample(last ? (time - last) / 1000 : 0)
+    media.sample(live.last ? (time - live.last) / 1000 : 0)
     // A slower game speed stretches real time only; the recorded ticks stay the same.
-    accumulator += elapsed * comfort.gameSpeed
-    if (skipTarget !== undefined) accumulator += elapsed * 7
+    live.accumulator += elapsed * comfort.gameSpeed
+    if (skipTarget !== undefined) live.accumulator += elapsed * 7
     const input: Input = {
       gas: keys.has('gas') || pad.gas || false, brake: keys.has('brake') || pad.brake || false,
       look: pad.look, check: pad.check,
     }
     const steerKey = (Number(keys.has('steerRight')) - Number(keys.has('steerLeft'))) as -1 | 0 | 1
-    const keyboardSteering = keys.has('steerRight') || keys.has('steerLeft') || keySteer !== 0
+    const keyboardSteering = keys.has('steerRight') || keys.has('steerLeft') || live.keySteer !== 0
     // The most recently pressed observation key wins while it is held.
     for (const key of keys) {
       if (isCheck(key) || key === 'lookLeft' || key === 'lookRight') {
@@ -1671,22 +1675,22 @@ function drawFrame(time: number) {
     }
     let sampledHorn: boolean | undefined
     const previousFrame = state
-    while (accumulator >= 1 / HZ && state.outcome === 'driving') {
-      const once = pending
-      pending = {}
+    while (live.accumulator >= 1 / HZ && state.outcome === 'driving') {
+      const once = live.pending
+      live.pending = {}
       let consumed = once.gear ? { ...input, selectGear: once.gear.gear, brake: once.gear.brake } : input
       if ('gear' in state) {
         // Keys and sticks steer less at road speed; a calibrated wheel maps one to one.
-        keySteer = keyboardSteering ? keyboardSteer(keySteer, steerKey, state.speed) : 0
-        consumed = { ...consumed, steer: keyboardSteering ? keySteer : pad.wheel ? pad.steer : stickSteer(pad.steer, state.speed) }
+        live.keySteer = keyboardSteering ? keyboardSteer(live.keySteer, steerKey, state.speed) : 0
+        consumed = { ...consumed, steer: keyboardSteering ? live.keySteer : pad.wheel ? pad.steer : stickSteer(pad.steer, state.speed) }
       }
       // A connected pad or wheel with no driving keys held drives the car directly, without keyboard smoothing.
       if (pad.connected && !keyboardSteering && !keys.has('gas') && !keys.has('brake')) consumed = { ...consumed, analog: true }
       // A calibrated clutch pedal drives the clutch directly unless a clutch key is in use.
       const pedalClutch = 'manual' in state && state.manual && !keys.has('clutchLift') ? pad.clutch : undefined
       // The lift key speeds up the longer it is held, so a careless launch can stall.
-      clutchHeld = keys.has('clutchLift') ? clutchHeld + 1 : 0
-      const liftedClutch = clutchHeld && 'manual' in state && state.manual ? keyboardClutch(state.manual.clutch, clutchHeld) : undefined
+      live.clutchHeld = keys.has('clutchLift') ? live.clutchHeld + 1 : 0
+      const liftedClutch = live.clutchHeld && 'manual' in state && state.manual ? keyboardClutch(state.manual.clutch, live.clutchHeld) : undefined
       const clutch = once.clutch ?? liftedClutch ?? pedalClutch
       if (clutch !== undefined) consumed = { ...consumed, clutch }
       const mouse = mouseLook.next()
@@ -1698,7 +1702,7 @@ function drawFrame(time: number) {
       if (cabin) consumed = { ...consumed, cabin }
       const { gear: _gear, clutch: _clutch, horn: pendingHorn, ...oneShot } = once
       consumed = { ...consumed, ...oneShot }
-      if (pendingHorn || keys.has('horn') || pad.horn || hornPointer !== undefined || hornButtonKeys.size) {
+      if (pendingHorn || keys.has('horn') || pad.horn || live.hornPointer !== undefined || hornButtonKeys.size) {
         consumed = { ...consumed, horn:true }
       }
       sampledHorn = !!consumed.horn || !!sampledHorn
@@ -1720,9 +1724,9 @@ function drawFrame(time: number) {
         break
       }
       if ('gear' in state && consumed.selectGear) {
-        rejectedGearUntil = (state.world === 'course' && state.manual?.shift) || state.gear === consumed.selectGear ? 0 : state.tick + HZ * 2
+        live.rejectedGearUntil = (state.world === 'course' && state.manual?.shift) || state.gear === consumed.selectGear ? 0 : state.tick + HZ * 2
       }
-      accumulator -= 1 / HZ
+      live.accumulator -= 1 / HZ
     }
     let drivingHint: string | undefined
     if (state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted' || !exam && (state.world !== 'street' || state.traffic.some(a => a.ambulance) || state.turner || state.tram || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) {
@@ -1730,7 +1734,7 @@ function drawFrame(time: number) {
       el('description').textContent = drivingHint
     }
     // Draw only when the simulation moved; on fast displays most frames have no new tick.
-    if (state.tick !== previousFrame.tick || state.outcome !== 'driving') dirty = true
+    if (state.tick !== previousFrame.tick || state.outcome !== 'driving') live.dirty = true
     // Include the final simulation step before the result screen stops the driving loops.
     if (state.tick !== previousFrame.tick) sound.events(previousFrame,state)
     if (state.outcome === 'driving') {
@@ -1739,8 +1743,8 @@ function drawFrame(time: number) {
       const remark: DrivingSpeech | undefined = instructor && {
         recording:`instructor/${instructor}`, text:el('instructor-remark').lastChild?.textContent ?? '',
       }
-      liveHorn = sampledHorn ?? liveHorn
-      sound.horn(liveHorn)
+      live.liveHorn = sampledHorn ?? live.liveHorn
+      sound.horn(live.liveHorn)
       const caption = sound.drive(state, navigationSpeech(state, language), remark, !exam || spokenExamDirections)
       roadCaptions.say(caption, state.tick, language, state.world === 'free-drive' && state.scenarioId === freeDriveId ? undefined : drivingHint)
     } else {
@@ -1774,8 +1778,8 @@ function drawFrame(time: number) {
   } else if (theory.active) theory.advance(elapsed)
   else if (clips.active) clips.advance(elapsed)
   else if (mode === 'replay') review.advance(elapsed)
-  last = time
-  if (dirty && render) {
+  live.last = time
+  if (live.dirty && render) {
     const playback = theory.active ? theory : clips
     if (playback.active) {
       if (playback.frame) {
@@ -1797,7 +1801,7 @@ function drawFrame(time: number) {
         false, recording.version, recording.inputs.at(-1)?.head, instrumentLanguage())
       developerView?.draw(state, recording)
     }
-    dirty = false
+    live.dirty = false
   }
 }
 // The landing screen and legacy archives can be used without the physics download.
