@@ -358,6 +358,25 @@ function drawRoad(world: T.Group, network: RoadGround, surface: BrakingSurface =
   for (const strip of network.surfaces) draw(strip, asphalt, -0.05, 0.1)
   for (const walk of network.pavements) draw(walk, snow ? 0xf1f3eb : 0xbeb9a6, 0.045, 0.13)
   if (!snow) for (const mark of network.markings) draw(mark, 0xeee9cd, 0.022, 0.018)
+  if (!snow) for (const strip of network.surfaces) carriagewayDetail(world, strip)
+}
+
+// Manhole covers in the lanes and gully gratings by the kerbs (B-95). Flat, shadowless and
+// batched with the road, so they cost two draw calls per world at most.
+const coverShape = new T.CylinderGeometry(0.32, 0.32, 1, 14)
+function carriagewayDetail(world: T.Group, strip: RoadStrip) {
+  if (strip.width < 5 || strip.length < 20) return
+  const c = Math.cos(strip.heading), s = Math.sin(strip.heading)
+  const at = (u: number, v: number) => [strip.x + u * c - v * s, strip.z + u * s + v * c]
+  for (let v = -strip.length / 2 + 6, i = 0; v < strip.length / 2 - 6; v += 19, i++) {
+    const side = i % 2 ? 1 : -1
+    const [gx, gz] = at(side * (strip.width / 2 - 0.3), v)
+    box(world, 0x262a2b, gx, 0.004, gz, 0.42, 0.012, 0.62).rotation.y = -strip.heading
+    if (i % 2 === 0) {
+      const [mx, mz] = at(side * strip.width * 0.18, v + 7)
+      part(world, coverShape, 0x2e3133, mx, 0.004, mz, 1, 0.012, 1)
+    }
+  }
 }
 
 function drawSeasonalPatch(world:T.Group, season:SeasonalSurface) {
@@ -1679,7 +1698,7 @@ function batchWorld(world: T.Group) {
   return scenery
 }
 
-export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolean) {
+export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolean, highQuality: () => boolean = () => false) {
   let headTurn: number | undefined, headTurnAt = 0
   // Multisampling is fixed when the context is created, so a low setting at start-up turns it off for the session.
   const renderer = new T.WebGLRenderer({ canvas, antialias: !lowQuality(), powerPreference: 'low-power' })
@@ -1879,9 +1898,17 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     camera.far = longSight ? 1200 : 350
     horizon(longSight && view === 'driver', state.x, state.z)
     lightStreet(time === 'slush' ? 'day' : time === 'leaves' ? 'dusk' : time,state,state.world === 'night-road' ? state.highBeam : undefined, longSight, view === 'driver')
-    const low = lowQuality()
-    const ratio = low ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.5)
+    const low = lowQuality(), high = !low && highQuality()
+    const ratio = low ? 0.75 : Math.min(window.devicePixelRatio || 1, high ? 2 : 1.5)
     renderer.shadowMap.enabled = !low
+    // "Tarkka" doubles the shadow resolution and softens edges less (B-96).
+    const shadowSize = high ? 4096 : 2048
+    if (sun.shadow.mapSize.x !== shadowSize) {
+      sun.shadow.mapSize.set(shadowSize, shadowSize)
+      sun.shadow.map?.dispose()
+      sun.shadow.map = null
+      sun.shadow.radius = high ? 4 : 3
+    }
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
     if (canvasSize.width !== width || canvasSize.height !== height) {
       width = canvasSize.width
