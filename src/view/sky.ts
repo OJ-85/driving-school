@@ -89,6 +89,11 @@ const domeShader = `
   }`
 
 const reflective = new Set<T.MeshStandardMaterial>()
+let reflection: T.Texture | null = null
+const watchers = new Set<() => void>()
+/** The current blurred sky for reflections (null on low graphics), and a hook for when it changes. */
+export function skyReflection() { return reflection }
+export function onSkyReflection(watch: () => void) { watchers.add(watch) }
 /** Marks a material that reflects the sky on standard graphics (B-85). */
 export function reflectSky<M extends T.MeshStandardMaterial>(material: M) {
   reflective.add(material)
@@ -160,10 +165,12 @@ export function createSky(scene: T.Scene) {
         // A small 64 px source is plenty for blurred reflections and keeps the prefilter quick.
         target = generator.fromScene(bakeScene, 0, 0.1, 10, {size: 64})
       }
+      reflection = target?.texture ?? null
       for (const material of reflective) {
-        material.envMap = target?.texture ?? null
+        material.envMap = reflection
         material.needsUpdate = true
       }
+      for (const watch of watchers) watch()
     },
   }
 }
