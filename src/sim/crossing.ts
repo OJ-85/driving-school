@@ -45,15 +45,31 @@ export function walkerOnFarPavement(frame: CrossingState) {
 
 // Project the sight line from the cockpit to the pedestrian's torso through the
 // parked van's cargo body. Both endpoints are at heights covered by that body.
-export function vanScreensWalker(frame: CrossingState) {
-  if (!crossings.scenarios[frame.crossing].stoppedVan) return false
+export function vanSightObstruction(frame: CrossingState) {
+  if (!crossings.scenarios[frame.crossing].stoppedVan) return
   const eye = driverEye(frame), cargo = van.cargo
   const front = cargo.z - cargo.length/2, rear = cargo.z + cargo.length/2
-  if (eye.z < front) return false
+  if (eye.z < front) return
   const slope = (eye.x - frame.walkerX) / (eye.z - crossingRoad.centerZ)
   const xAt = (z:number) => frame.walkerX + (z - crossingRoad.centerZ) * slope
   const a = xAt(front), b = xAt(Math.min(eye.z, rear))
-  return Math.min(a,b) <= cargo.x + cargo.width/2 && Math.max(a,b) >= cargo.x - cargo.width/2
+  const left=cargo.x-cargo.width/2, right=cargo.x+cargo.width/2
+  if (Math.min(a,b)>right || Math.max(a,b)<left) return
+  // The replay line ends where the driver's view first meets the rear or side of the van.
+  const x=Math.max(left,Math.min(right,b))
+  const z=x===b ? Math.min(eye.z,rear) : crossingRoad.centerZ+(x-frame.walkerX)/slope
+  return {x,z}
+}
+
+export function vanScreensWalker(frame: CrossingState) {
+  return vanSightObstruction(frame)!==undefined
+}
+
+export function crossingPosition(frame: CrossingState) {
+  const front=frame.z-halfLength
+  const road=crossings.scenarios[frame.crossing].stoppedVan ? crossingRoad.screened : crossingRoad.open
+  return {entered:front<crossingEdge,passed:front<vanFront,onRoad:frame.walkerX<=road.right,
+    cleared:frame.walkerX<frame.x-bodyClearance}
 }
 
 export function startCrossing(crossing: Crossing, seed: number, authored?: AuthoredCrossing): CrossingState {
