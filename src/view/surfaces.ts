@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { reflectSky } from './sky'
+import { onSkyReflection, skyReflection } from './sky'
 
 // Road and ground surface detail (backlog B-86, B-87). Textures are drawn once in code, so the
 // download does not grow, and are sampled in world space from above: merged and scaled boxes
@@ -16,7 +16,18 @@ const looks: Record<SurfaceKind, {tile: number, broad: number, strength: number,
 
 /** Shared by every surface: 0 dry … 1 soaked in rain. */
 const wetness = {value: 0}
-const tracked = new Set<T.MeshStandardMaterial>()
+// Asphalt only samples the sky while it is wet: a dry road would pay for reflections it barely shows.
+const asphalts = new Map<T.MeshStandardMaterial, boolean>()
+function reflectWhenWet() {
+  for (const [material, alwaysWet] of asphalts) {
+    const sky = alwaysWet || wetness.value > 0 ? skyReflection() : null
+    if (material.envMap !== sky) {
+      material.envMap = sky
+      material.needsUpdate = true
+    }
+  }
+}
+onSkyReflection(reflectWhenWet)
 
 function seeded(seed: number) {
   return () => {
@@ -93,7 +104,7 @@ function drawDetail(kind: SurfaceKind) {
   }
   const texture = new T.CanvasTexture(canvas)
   texture.wrapS = texture.wrapT = T.RepeatWrapping
-  texture.anisotropy = 4
+  texture.anisotropy = 1
   return texture
 }
 
@@ -109,12 +120,13 @@ export function surfaceDetail<M extends T.MeshStandardMaterial>(material: M, kin
   const look = looks[kind]
   material.roughness = look.roughness
   if (kind === 'asphalt') {
-    reflectSky(material)
-    material.envMapIntensity = alwaysWet ? 0.65 : 0
-    if (!alwaysWet) tracked.add(material)
+    material.envMapIntensity = 0.65
+    asphalts.set(material, alwaysWet)
+    reflectWhenWet()
   }
   material.onBeforeCompile = shader => {
     shader.uniforms.groundDetail = {value: textures.get(kind)}
+    shader.uniforms.groundLook = {value: new T.Vector3(look.tile, look.broad, look.strength)}
     shader.uniforms.groundWet = alwaysWet ? {value: 1} : kind === 'asphalt' ? wetness : {value: 0}
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGround;\nvarying float vGroundUp;')
@@ -125,16 +137,17 @@ export function surfaceDetail<M extends T.MeshStandardMaterial>(material: M, kin
       .replace('#include <common>', `#include <common>
         uniform sampler2D groundDetail;
         uniform float groundWet;
+        uniform vec3 groundLook;
         varying vec3 vGround;
         varying float vGroundUp;
         vec4 groundSample;
         float groundTop;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         groundTop = smoothstep(0.6, 0.9, vGroundUp);
-        groundSample = vec4(texture2D(groundDetail, vGround.xz / ${look.tile.toFixed(2)}).r,
-          texture2D(groundDetail, vGround.xz / ${look.broad.toFixed(2)} + 0.37).gb, 0.);
+        groundSample = vec4(texture2D(groundDetail, vGround.xz / groundLook.x).r,
+          texture2D(groundDetail, vGround.xz / groundLook.y + 0.37).gb, 0.);
         float groundShade = (0.72 + 0.56 * groundSample.r) * (0.86 + 0.28 * groundSample.g);
-        diffuseColor.rgb *= mix(1., groundShade, groundTop * ${look.strength.toFixed(2)});
+        diffuseColor.rgb *= mix(1., groundShade, groundTop * groundLook.z);
         // Water darkens the surface; puddles collect where the broad noise is low.
         float groundPuddle = groundWet * smoothstep(0.38, 0.3, groundSample.b) * groundTop;
         diffuseColor.rgb *= mix(1., 0.55, groundWet * groundTop) * mix(1., 0.75, groundPuddle);`)
@@ -143,7 +156,8 @@ export function surfaceDetail<M extends T.MeshStandardMaterial>(material: M, kin
         roughnessFactor = mix(roughnessFactor, 0.4, groundWet * groundTop);
         roughnessFactor = mix(roughnessFactor, 0.06, groundPuddle);`)
   }
-  material.customProgramCacheKey = () => 'ground-' + kind + (alwaysWet ? '-wet' : '')
+  // One program for every surface kind: the look differs only in uniforms.
+  material.customProgramCacheKey = () => 'ground'
   material.needsUpdate = true
   return material
 }
@@ -152,7 +166,7 @@ export function surfaceDetail<M extends T.MeshStandardMaterial>(material: M, kin
 export function setWetness(value: number) {
   if (wetness.value === value) return
   wetness.value = value
-  for (const material of tracked) material.envMapIntensity = value * 0.65
+  reflectWhenWet()
 }
 
 /** Which surface a plain ground colour stands for; undefined keeps it untextured. */
