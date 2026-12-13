@@ -69,7 +69,7 @@ let files = requested.length ? requested : smoke
 if (!requested.length && process.env.SMOKE_SHARD) {
   const [shard, count] = process.env.SMOKE_SHARD.split('/').map(Number)
   if (!/^\d+\/\d+$/.test(process.env.SMOKE_SHARD) || shard < 1 || shard > count || count > smoke.length) {
-    throw Error('Expected SMOKE_SHARD in the form 1/2 or 2/2')
+    throw Error('Expected SMOKE_SHARD in the form 1/3')
   }
   files = smoke.filter((_, i) => i % count === shard - 1)
   console.log(`Browser shard ${shard}/${count} · ${files.length} scripts`)

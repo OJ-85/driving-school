@@ -46,6 +46,16 @@ async root => {
     page.on('request',req=>{ if (/church-(approach|bay|stop)-.*\.mp3$/.test(req.url())) requests.push(req.url()) })
     page.setDefaultTimeout(20000)
     const ready=()=>page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
+    // CI has timed out on these reloads now and then. Report which one and what the page was doing.
+    const reload=async label=>{
+      const started=Date.now(), answer=(work,ms)=>Promise.race([work.catch(error=>'error '+error.message),new Promise(done=>setTimeout(()=>done('no answer in '+ms+' ms'),ms))])
+      const before=await answer(page.evaluate(()=>({mode:document.getElementById('drive-panel').dataset.mode,worker:navigator.serviceWorker.controller?.state??null})),5000)
+      try { await page.reload({waitUntil:'domcontentloaded'}) }
+      catch (error) {
+        const after=await answer(page.evaluate(()=>document.readyState+' '+location.href),5000)
+        throw Error(`Reload ${label} failed after ${Date.now()-started} ms (${String(error.message).split('\n')[0]}). Before: ${JSON.stringify(before)}. After: ${JSON.stringify(after)}`)
+      }
+    }
     const click=id=>page.locator('#'+id).evaluate(el=>el.click())
     const frames=n=>page.evaluate(n=>window.framesForDrive(n),n)
     const result=async title=>{
@@ -107,7 +117,7 @@ async root => {
     await click('jump')
     const tick=Number(await page.locator('#timeline').inputValue())
     if (!tick || tick!==Number(await page.locator('#timeline').getAttribute('max'))) throw Error('Wrong collision frame')
-    await page.reload({waitUntil:'domcontentloaded'})
+    await reload('after the kerb replay')
     await ready()
     await click('open-history')
     const savedContact=page.locator('#saved-events button').filter({hasText:'Kontakt med kantstenen'})
@@ -116,7 +126,7 @@ async root => {
     await page.waitForFunction(()=>document.getElementById('drive-panel').dataset.mode==='replay',null,{polling:25})
     if (Number(await page.locator('#timeline').inputValue())!==tick || !await page.locator('#kallio-drive-credit').isVisible()) throw Error('Archived Helsinki collision did not restore')
     if (!(await page.locator('#timestamp').innerText()).includes('Kontakt med kantstenen')) throw Error('Archived collision still gives an active driving instruction')
-    await page.reload({waitUntil:'domcontentloaded'})
+    await reload('after the archived replay')
     await ready()
     await click('open-settings')
     await page.locator('#sound-navigation').evaluate(el=>{if(!el.checked)el.click()})
@@ -148,7 +158,7 @@ async root => {
     await hold('ArrowUp',220)
     await frames(240)
     await result('Kollision med en fotgängare')
-    await page.reload({waitUntil:'domcontentloaded'})
+    await reload('after the pedestrian collision')
     await ready()
     await click('open-history')
     await page.locator('#saved-events button').filter({hasText:'Kollision med fotgängaren'}).first().evaluate(button=>button.click())
