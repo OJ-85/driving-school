@@ -24,6 +24,8 @@ Kun lähdeaineisto päivitetään uudempaan otteeseen, kirjaa otteen päivämä�
 | Kamppi–Mannerheimintie, kävelytiet, penkit ja katot | 13.12.2026 · `kamppi-details-v1.osm.json.gz` | `7e128bcb01917bbe7606c5216effeae2e49b03dac6b47f471e28a7507147c852` |
 | Länsisatama–Jätkäsaari, Ruoholahti ja Länsiväylä | 13.12.2026 · `lansisatama-v1.osm.json.gz` | `61246d91b15fce2f1c2986bbbb8dfa6636f087ac9ac69da0d485a6f00fd71668` |
 | Länsisatama, maisema ja meri | 13.12.2026 · `lansisatama-landscape-v1.osm.json.gz` | `c382335e3e10e72abe86412b8e592c53d755a2c985d7287556ae3fb557e09523` |
+| Kamppi–Mannerheimintie, rakennusosat | 13.12.2026 · `kamppi-parts-v1.osm.json.gz` | `5f2e65cdd2465dee4be76f065d7a9c9ab411ef40d97ef154deaaa0254ba7d79b` |
+| Länsisatama, rakennusosat | 13.12.2026 · `lansisatama-parts-v1.osm.json.gz` | `4c44f03dc19a442c3da2e4e70494b798e4c284e44f29e8fb3bee474d7b3703c7` |
 | Länsisatama, kävelytiet, penkit ja katot | 13.12.2026 · `lansisatama-details-v1.osm.json.gz` | `94f0b6b80e84a053ea66f84131467d5d9b485e00603a76c162d824d405968680` |
 
 Ensimmäinen ote kattaa noin 249 × 200 metriä. Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Kallion katukartta** näyttää kahdeksan kadun geometrian, yksisuuntaisten osuuksien suunnat ja rakennusten pohjat. Pohjoinen on ylhäällä. Katujen piirtoleveydet ovat kaavakuvan viivoja. Kartasta voi avata Itäisen Papinkadun ajoharjoituksen.
@@ -98,4 +100,12 @@ Otteessa on 641 tieosaa (niistä Länsiväylän moottoritie, rampit, Lauttasaare
 **Meri.** OSM ei merkitse merta alueena vaan rantaviivana (`natural=coastline`), jonka vasemmalla puolella on maa. Tuonti yhdistää rantaviivan tieosat ketjuiksi, rajaa ne otteen reunaan ja sulkee meren otteen reunaa pitkin myötäpäivään seuraavaan rantaviivan alkuun. Meri pilkotaan näkymän 250 metrin ruutuihin, jotta jokainen ruutu piirtää oman osansa. Rantaviivan sisään jäävät suljetut renkaat ovat saaria. Raportti luettelee rantaviivan otteen sisällä alkavat tai päättyvät kohdat. Laiturin 1,6 metrin graniittireuna 0,5 metrin korkeudella ja siltojen metrin kaiteet ovat mallinnusratkaisuja.
 
 **Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Länsisatama, Jätkäsaari ja Länsiväylä 3D** näyttää alueen kolmiulotteisena. Ajoharjoituksia alueella ei vielä ole.
+
+## Rakennusosat (Kamppi ja Länsisatama)
+
+Tornit, porrastetut korttelit, ylöspäin kapenevat kerrokset ja kellotornit on merkitty OSM:ään rakennusosina (`building:part`), joilla on oma korkeus, alaraja ja katto (backlog B-68). Ne tulevat kolmannesta erillisestä otteesta, joten tieverkon versiot eivät muutu. Kampin osat on haettu 13.12.2026 samalla rajauksella kuin tieverkko; [OSM API:n vastauksen](https://api.openstreetmap.org/api/0.6/map.json?bbox=24.9290,60.1660,24.9450,60.1725) SHA-256 oli `9e26b45af918d8c9890530f27f196c81aaff36cb28a55107948eb1bb502aa749`. Länsisataman osat tulevat samasta vastauksesta kuin sen muut otteet.
+
+Suorita `node scripts/import-helsinki.mjs --area kamppi --parts` tai `--area lansisatama --parts`. Pakattu lähde säilyttää osien ääriviivat, korkeuden (`height`, `building:levels`), alarajan (`min_height`, `building:min_level`), värin (`building:colour`) ja kattotiedot. Maan alla ja sisätiloissa olevat osat jätetään pois. Komento muodostaa tiedostot `<alue>-parts-v1.json` (osat metreinä tieverkon origossa) ja `<alue>-parts-v1-report.json`.
+
+Osa kuuluu sen tieverkon rakennukseen, jonka ääriviivan sisällä osan keskipiste on. Näkymä jättää rakennuksen pois vain, jos sen osat peittävät vähintään 90 prosenttia pohjasta (yhden metrin näytepisteet). Muuten osat nousevat rakennuksesta, kuten torni korttelin päältä. Kampin otteessa on 321 osaa (87 korotettua), joista 33 rakennusta korvautuu kokonaan ja 18 saa osia päälleen. Länsisatamassa on 185 osaa, 14 korvattua ja 40 osittain peitettyä rakennusta. Kerroskorkeus 3,2 metriä, maanpinnalta alkavan osan 1,2 metrin lisäkorkeus ja `building:colour`-värin pehmennys kiven harmaaseen ovat mallinnusratkaisuja.
 

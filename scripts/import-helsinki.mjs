@@ -866,6 +866,18 @@ const pathWidths = {footway:2,path:1.5,pedestrian:4,steps:2,cycleway:2.2}
 const compass = {N:0,NNE:22.5,NE:45,ENE:67.5,E:90,ESE:112.5,SE:135,SSE:157.5,S:180,SSW:202.5,SW:225,WSW:247.5,W:270,WNW:292.5,NW:315,NNW:337.5}
 const degrees = value => { const n = parseFloat(value); return Number.isFinite(n) ? n : compass[String(value ?? '').toUpperCase()] }
 
+const tagNumber = (t,key) => { const n = parseFloat(t[key]); return Number.isFinite(n) && n >= 0 ? n : undefined }
+/** The roof tags the view uses (src/view/city-roofs.ts RoofTags). */
+function roofOf(t) {
+  const shape = t['roof:shape'] ?? null
+  return {...(shape ? {shape} : {}),
+    ...(tagNumber(t,'roof:height') !== undefined ? {height:tagNumber(t,'roof:height')} : {}),
+    ...(tagNumber(t,'roof:levels') !== undefined ? {levels:tagNumber(t,'roof:levels')} : {}),
+    ...(t['roof:colour'] ? {colour:t['roof:colour']} : {}),
+    ...(t['roof:orientation'] === 'across' ? {across:true} : {}),
+    ...(degrees(t['roof:direction']) !== undefined ? {direction:degrees(t['roof:direction'])} : {})}
+}
+
 export function importDetails(source,version) {
   const {minlat,minlon,maxlat,maxlon} = source.bounds
   if (!(minlat < maxlat && minlon < maxlon)) throw Error('Invalid map bounds')
@@ -904,19 +916,116 @@ export function importDetails(source,version) {
   }
   report.benches = benches.length
   for (const e of source.elements.filter(e => e.roof)) {
-    const t = e.tags, shape = t['roof:shape'] ?? null
-    const number = key => { const n = parseFloat(t[key]); return Number.isFinite(n) && n >= 0 ? n : undefined }
-    const roof = {...(shape ? {shape} : {}),
-      ...(number('roof:height') !== undefined ? {height:number('roof:height')} : {}),
-      ...(number('roof:levels') !== undefined ? {levels:number('roof:levels')} : {}),
-      ...(t['roof:colour'] ? {colour:t['roof:colour']} : {}),
-      ...(t['roof:orientation'] === 'across' ? {across:true} : {}),
-      ...(degrees(t['roof:direction']) !== undefined ? {direction:degrees(t['roof:direction'])} : {})}
-    roofs[e.type[0]+e.id] = roof
+    const shape = e.tags['roof:shape'] ?? null
+    roofs[e.type[0]+e.id] = roofOf(e.tags)
     report.roofs[shape ?? 'untagged'] = (report.roofs[shape ?? 'untagged'] ?? 0)+1
   }
   const width = cm((maxlon-minlon)*metres*Math.cos(origin.lat*Math.PI/180)), height = cm((maxlat-minlat)*metres)
   return {map:{version,origin,width,height,paths,squares,benches,roofs},report}
+}
+
+// ---------------------------------------------------------------------------
+// Building parts (backlog B-68): `building:part` volumes with their own heights, raised bases
+// and roofs, such as towers, stepped blocks and spires. A separate extract on the network's
+// bounds, like the landscape, so the network version stays pinned. A network building that holds
+// parts is drawn through its parts only (OSM Simple 3D Buildings), so the importer lists those hosts.
+
+const isPart = e => e.tags?.['building:part'] && e.tags['building:part'] !== 'no' &&
+  !['underground','indoor'].includes(e.tags.location) && !(Number(e.tags['building:min_level']) < 0) && !(Number(e.tags.layer) < 0)
+const partTags = ['building:part','height','min_height','building:levels','building:min_level','building:colour','type',...roofKeys]
+
+export function extractPartsSource(raw,bounds=raw.bounds) {
+  const relations = raw.elements.filter(e => e.type === 'relation' && e.tags?.type === 'multipolygon' && isPart(e))
+  const members = new Set(relations.flatMap(r => r.members.filter(m => m.type === 'way').map(m => m.ref)))
+  const ways = raw.elements.filter(e => e.type === 'way' && (isPart(e) || members.has(e.id)))
+  const wayNodes = new Set(ways.flatMap(w => w.nodes))
+  const nodes = raw.elements.filter(e => e.type === 'node' && wayNodes.has(e.id))
+  const kept = tags => { const t = pick(tags,partTags); return Object.keys(t).length ? {tags:t} : {} }
+  return {bounds,elements:[
+    ...nodes.map(({id,version,lat,lon}) => ({type:'node',id,version,lat,lon})),
+    ...ways.map(({id,version,nodes,tags}) => ({type:'way',id,version,nodes,...kept(tags)})),
+    ...relations.map(({id,version,members,tags}) => ({type:'relation',id,version,
+      members:members.map(({type,ref,role}) => ({type,ref,role})),...kept(tags)})),
+  ]}
+}
+
+const storey = 3.2
+function insideRingPoint([x,z],ring) {
+  let inside = false
+  for (let i = 0, j = ring.length-1; i < ring.length; j = i++) {
+    const [xi,zi] = ring[i], [xj,zj] = ring[j]
+    if ((zi > z) !== (zj > z) && x < (xj-xi)*(z-zi)/(zj-zi)+xi) inside = !inside
+  }
+  return inside
+}
+
+/** Parts in metres on the network origin, and the ids of the network buildings that hold them. */
+export function importParts(source,version,network) {
+  const {minlat,minlon,maxlat,maxlon} = source.bounds
+  if (!(minlat < maxlat && minlon < maxlon)) throw Error('Invalid map bounds')
+  const origin = {lat:(minlat + maxlat)/2, lon:(minlon + maxlon)/2}
+  const nodes = new Map(source.elements.filter(e => e.type === 'node').map(n => [n.id,n]))
+  const ways = new Map(source.elements.filter(e => e.type === 'way').map(w => [w.id,w]))
+  const at = id => project(nodes.get(id),origin)
+  const report = {version,parts:0,raised:0,roofs:{},hosts:0,partial:0,outside:0,skipped:[]}
+  const parts = [], members = new Set()
+  const part = (id,t,outer,inner) => {
+    const height = tagNumber(t,'height'), levels = tagNumber(t,'building:levels')
+    const base = tagNumber(t,'min_height') ?? (tagNumber(t,'building:min_level') !== undefined ? tagNumber(t,'building:min_level')*storey : 0)
+    // Storeys count from the ground, so a part with levels and min_level reaches levels storeys up.
+    const top = height ?? (levels !== undefined ? levels*storey+(base ? 0 : 1.2) : undefined)
+    if (top !== undefined && top <= base) { report.skipped.push({id,reason:'top below base'}); return }
+    const roof = roofOf(t), shape = roof.shape ?? 'untagged'
+    report.roofs[shape] = (report.roofs[shape] ?? 0)+1
+    if (base > 0) report.raised++
+    parts.push({id,outer:outer.map(r => r.map(at)),inner:inner.map(r => r.map(at)),
+      ...(top !== undefined ? {height:cm(top)} : {}),...(base > 0 ? {base:cm(base)} : {}),
+      ...(Object.keys(roof).length ? {roof} : {}),...(t['building:colour'] ? {colour:t['building:colour']} : {})})
+  }
+  for (const r of source.elements.filter(e => e.type === 'relation')) {
+    const list = r.members.filter(m => m.type === 'way')
+    if (list.some(m => !ways.has(m.ref))) { report.skipped.push({id:'r'+r.id,reason:'members outside the extract'}); continue }
+    list.forEach(m => members.add(m.ref))
+    try {
+      const outer = joinRings(list.filter(m => (m.role || 'outer') === 'outer').map(m => ways.get(m.ref)))
+      const inner = joinRings(list.filter(m => m.role === 'inner').map(m => ways.get(m.ref)))
+      if (outer.length) part('pr'+r.id,r.tags,outer,inner)
+    } catch (error) { report.skipped.push({id:'r'+r.id,reason:error.message}) }
+  }
+  for (const w of ways.values()) {
+    if (members.has(w.id) || !isPart(w)) continue
+    if (w.nodes.some(id => !nodes.has(id))) throw Error('Incomplete OSM way '+w.id)
+    if (w.nodes[0] !== w.nodes.at(-1) || w.nodes.length < 4) { report.skipped.push({id:'w'+w.id,reason:'open outline'}); continue }
+    part('pw'+w.id,w.tags,[w.nodes],[])
+  }
+  parts.sort((a,b) => a.id < b.id ? -1 : 1)
+  // A host is a network building whose outline holds the middle of one of the parts' outlines. Only a
+  // host its parts cover (90 % of a 1 m sample grid) is left out of the view; otherwise the parts rise
+  // from the building, like a tower on a block.
+  const middle = ring => { const n = ring.length-1; return [ring.slice(0,n).reduce((s,p) => s+p[0],0)/n,ring.slice(0,n).reduce((s,p) => s+p[1],0)/n] }
+  const held = new Map()
+  for (const p of parts) {
+    const point = middle(p.outer[0])
+    const host = network.buildings.find(b => b.outer.some(ring => insideRingPoint(point,ring)) && !b.inner.some(ring => insideRingPoint(point,ring)))
+    if (host) { held.set(host,[...(held.get(host) ?? []),p]); p.host = host.id } else report.outside++
+  }
+  const hosts = []
+  for (const [building,list] of held) {
+    const ring = building.outer[0], xs = ring.map(p => p[0]), zs = ring.map(p => p[1])
+    let total = 0, covered = 0
+    for (let x = Math.floor(Math.min(...xs))+0.5; x < Math.max(...xs); x++)
+      for (let z = Math.floor(Math.min(...zs))+0.5; z < Math.max(...zs); z++) {
+        if (!insideRingPoint([x,z],ring)) continue
+        total++
+        if (list.some(p => p.outer.some(r => insideRingPoint([x,z],r)))) covered++
+      }
+    if (total && covered >= 0.9*total) hosts.push(building.id); else report.partial++
+  }
+  hosts.sort()
+  report.parts = parts.length
+  report.hosts = hosts.length
+  const width = cm((maxlon-minlon)*metres*Math.cos(origin.lat*Math.PI/180)), height = cm((maxlat-minlat)*metres)
+  return {map:{version,origin,width,height,parts,hosts},report}
 }
 
 export function readAreas() {
@@ -941,7 +1050,7 @@ export function stationCorridor(map) {
   return {nodes,points,controls,fork:roads[1].nodes[0],straight:street(27265277),postikatu:street(28684237),buildings,tram}
 }
 
-// A side extract of an area: `--area kamppi --landscape|--details [api-response]`.
+// A side extract of an area: `--area kamppi --landscape|--details|--parts [api-response]`.
 function runLandscape(area,input,layer='landscape') {
   const pinned = area[layer]
   if (!pinned?.version) throw Error('No '+layer+' extract for area '+area.id)
@@ -951,10 +1060,12 @@ function runLandscape(area,input,layer='landscape') {
     const bytes = readFileSync(input)
     if (createHash('sha256').update(bytes).digest('hex') !== pinned.responseSha256)
       throw Error('This API response differs from the pinned '+pinned.version+' extract. Use a new landscape version for updated data.')
-    source = (layer === 'details' ? extractDetailsSource : extractLandscapeSource)(JSON.parse(bytes),area.bounds)
+    source = {details:extractDetailsSource,parts:extractPartsSource,landscape:extractLandscapeSource}[layer](JSON.parse(bytes),area.bounds)
     writeFileSync(packed,gzipSync(JSON.stringify(source),{level:9}))
   } else source = JSON.parse(gunzipSync(readFileSync(packed)).toString())
-  const {map,report} = (layer === 'details' ? importDetails : importLandscape)(source,pinned.version)
+  const network = layer === 'parts' ? JSON.parse(readFileSync(new URL(area.version+'.json',directory),'utf8')) : null
+  const {map,report} = layer === 'parts' ? importParts(source,pinned.version,network) :
+    (layer === 'details' ? importDetails : importLandscape)(source,pinned.version)
   writeFileSync(new URL(pinned.version+'.json',directory),JSON.stringify(map)+'\n')
   writeFileSync(new URL(pinned.version+'-report.json',directory),JSON.stringify(report,null,1)+'\n')
 }
@@ -964,6 +1075,7 @@ function runArea(name,input) {
   if (!area?.version) throw Error('Unknown or unimported area '+name)
   if (process.argv.includes('--landscape')) return runLandscape(area,process.argv[process.argv.indexOf('--landscape')+1])
   if (process.argv.includes('--details')) return runLandscape(area,process.argv[process.argv.indexOf('--details')+1],'details')
+  if (process.argv.includes('--parts')) return runLandscape(area,process.argv[process.argv.indexOf('--parts')+1],'parts')
   const packed = new URL(area.version+'.osm.json.gz',directory)
   let source
   if (input) {

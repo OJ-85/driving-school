@@ -14,7 +14,9 @@ export interface DistrictMap {
   nodes: Record<string, number[]>
   roads: {id: number, nodes: number[], forward: Side, backward: Side, cars?: boolean, bridge?: boolean}[]
   tram: {id: number, nodes: number[]}[]
-  buildings: {id: string, outer: number[][][], inner: number[][][], height?: number, levels?: number, roof?: RoofTags}[]
+  /** `base` lifts a building:part off the ground (parts extract); `colour` is OSM building:colour. */
+  buildings: {id: string, outer: number[][][], inner: number[][][], height?: number, levels?: number, roof?: RoofTags,
+    base?: number, colour?: string, host?: string}[]
   stops?: {id: number, kind: string, point: number[]}[]
   /** Landscape extract (kamppi-landscape-v1.json): trees, green and water areas, shoreline. */
   trees?: {point: number[], needle?: boolean, height?: number}[]
@@ -43,6 +45,7 @@ const pathWidths: Record<string, number> = {footway: 2, path: 1.5, pedestrian: 4
 // Unknown roof colours: dark sheet metal on pitched roofs, as on most older inner-city houses.
 const pitchedColour = new T.Color(0x4a4f50)
 const quayColour = new T.Color(0x8a8780)
+const stoneGrey = new T.Color(0xa8a49c)
 function painted(geometry: T.BufferGeometry, colour: T.Color) {
   const count = geometry.getAttribute('position').count
   geometry.setAttribute('color', new T.Float32BufferAttribute(Array.from({length: count * 3}, (_, i) => [colour.r, colour.g, colour.b][i % 3]), 3))
@@ -282,14 +285,18 @@ function treeInstances(trees: NonNullable<DistrictMap['trees']>, trunk: T.Buffer
 function buildingGeometry(building: DistrictMap['buildings'][number]) {
   // A pitched roof sits on the walls: OSM height includes it, building:levels does not.
   const sloped = pitched(building.roof) && !building.inner.length ? pitchedRoof(building.outer[0], building.roof!) : undefined
-  const height = sloped && building.height && building.height > 0 ? Math.max(building.height - sloped.rise, 3) : buildingHeight(building)
-  const colour = facades[hash(building.id) % facades.length]
+  // A raised building part (a bridge storey, an upper setback) starts at its base.
+  const lift = building.base ?? 0
+  const height = Math.max(sloped && building.height && building.height > 0 ? Math.max(building.height - sloped.rise, 3) : buildingHeight(building), lift + 3)
+  // A tagged building:colour is softened toward stone grey, so black glass or red brick keeps its windows readable.
+  const colour = building.colour ? tagColour(building.colour, facades[hash(building.id) % facades.length]).clone().lerp(stoneGrey, 0.35)
+    : facades[hash(building.id) % facades.length]
   const ledge = colour.clone().multiplyScalar(0.78)
   const positions: number[] = [], uvs: number[] = [], colours: number[] = []
   const shop: number[] = [], shopUvs: number[] = []
   // Buildings of three storeys or more get a shop ground floor on the street side and a cornice.
-  const city = height >= 9
-  const base = city ? groundFloor : 0
+  const city = height - lift >= 9
+  const base = city && !lift ? groundFloor : lift
   const quad = (out: number[], uv: number[], a: number[], b: number[], y0: number, y1: number, u0: number, u1: number, v0: number, v1: number) => {
     out.push(a[0], y0, a[1], b[0], y0, b[1], b[0], y1, b[1], a[0], y0, a[1], b[0], y1, b[1], a[0], y1, a[1])
     uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1)
@@ -306,8 +313,8 @@ function buildingGeometry(building: DistrictMap['buildings'][number]) {
       const length = Math.hypot(b[0] - a[0], b[1] - a[1])
       const u0 = along / 3, u1 = (along + length) / 3
       // Courtyard walls keep plain windows down to the ground.
-      const shopFloor = city && outer
-      const bottom = shopFloor ? base : 0
+      const shopFloor = city && outer && !lift
+      const bottom = shopFloor ? base : lift
       quad(positions, uvs, a, b, bottom, height, u0, u1, 0, (height - bottom) / 3.2)
       paint(colour, 6)
       if (shopFloor) {
@@ -369,7 +376,19 @@ function buildingGeometry(building: DistrictMap['buildings'][number]) {
     front.setAttribute('uv', new T.Float32BufferAttribute(shopUvs, 2))
     front.computeVertexNormals()
   }
-  return {body: [walls.toNonIndexed(), roof.toNonIndexed()], front}
+  const body = [walls.toNonIndexed(), roof.toNonIndexed()]
+  if (lift) {
+    // The underside of a raised part, in the cornice colour.
+    const toVector = (ring: number[][]) => ring.map(([x, z]) => new T.Vector2(x, -z))
+    const shape = new T.Shape(toVector(building.outer[0]))
+    shape.holes = building.inner.map(ring => new T.Path(toVector(ring)))
+    const under = new T.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, lift, 0)
+    const n = under.getAttribute('position').count
+    under.setAttribute('color', new T.Float32BufferAttribute(Array.from({length: n * 3}, (_, i) => [ledge.r, ledge.g, ledge.b][i % 3]), 3))
+    under.setAttribute('uv', new T.Float32BufferAttribute(new Array(n * 2).fill(0.02), 2))
+    body.push(under.toNonIndexed())
+  }
+  return {body, front}
 }
 
 /**
@@ -382,7 +401,8 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
   const skipRoads = options.exclude?.roads, skipBuildings = options.exclude?.buildings
   const tiles = partitionDistrict({...map,
     roads: skipRoads ? map.roads.filter(r => !skipRoads.has(r.id)) : map.roads,
-    buildings: skipBuildings ? map.buildings.filter(b => !skipBuildings.has(b.id)) : map.buildings})
+    // A building part goes with the building that holds it.
+    buildings: skipBuildings ? map.buildings.filter(b => !skipBuildings.has(b.host ?? b.id)) : map.buildings})
   const group = new T.Group()
   const point = (id: number) => map.nodes[id]
   // Flat layers pull forward in depth so they never fight with the ground seen from far away.

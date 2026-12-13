@@ -197,3 +197,13 @@ export function withDetails<B extends {id: string}, D extends DistrictSource & {
   return {...map, paths: details.paths, squares: details.squares, benches: details.benches,
     buildings: map.buildings.map(b => details.roofs[b.id] ? {...b, roof: details.roofs[b.id]} : b)}
 }
+
+/**
+ * Adds the building parts extract (kamppi-parts-v1.json) to a district: each part is drawn as a
+ * building with its own base, height and roof, and the buildings the parts fully cover are left out.
+ */
+export function withParts<B extends {id: string}, D extends DistrictSource & {buildings: B[]}, P extends {id: string}>(map: D,
+  parts: {parts: P[], hosts: string[]}) {
+  const hosts = new Set(parts.hosts)
+  return {...map, buildings: [...map.buildings.filter(b => !hosts.has(b.id)), ...parts.parts as unknown as B[]]}
+}
