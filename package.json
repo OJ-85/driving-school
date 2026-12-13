@@ -10,7 +10,7 @@
     "dev": "vite",
     "sim": "node --import tsx scripts/simulate.mjs",
     "sync:server": "node --experimental-sqlite --import tsx scripts/lesson-sync.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.scripts.json",
     "lint": "eslint src",
     "pretest": "npm run test:sync",
     "test": "vitest run",
@@ -28,6 +28,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.8",
     "@types/three": "^0.183.0",
     "eslint": "^10.17.0",
     "playwright": "1.63.0",
