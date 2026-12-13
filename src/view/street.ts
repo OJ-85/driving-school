@@ -67,6 +67,7 @@ import { examCrosswalk, roadPose, route } from '../sim/exam-road'
 import { comfort, easeTurn } from '../controls/comfort'
 import { createHorizon } from './horizon'
 import { createGpuSweep } from './gpu-sweep'
+import { reflectSky } from './sky'
 
 type View = 'overview' | 'driver' | 'above'
 const paint = new Map<number, T.MeshStandardMaterial>()
@@ -97,14 +98,48 @@ function box(parent: T.Object3D, color: number, x: number, y: number, z: number,
 const carWheel = new T.CylinderGeometry(0.35, 0.35, 0.19, 10)
 const headLamp = new T.MeshStandardMaterial({ color: 0xffe6ae, emissive: 0xffe2a0, emissiveIntensity: 0.9, flatShading: true })
 const tailLamp = new T.MeshStandardMaterial({ color: 0xbc4538, emissive: 0xd8281c, emissiveIntensity: 0.6, flatShading: true })
+// Glossy paint and dark glass reflect the sky on standard graphics (B-85).
+const carGlass = reflectSky(new T.MeshStandardMaterial({ color: 0x2c3e48, roughness: 0.08, metalness: 0.1, flatShading: true }))
+const carPaints = new Map<number, T.MeshStandardMaterial>()
+function carPaint(color: number) {
+  if (!carPaints.has(color)) carPaints.set(color, reflectSky(new T.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.2, flatShading: true })))
+  return carPaints.get(color)!
+}
+/** A soft dark patch under cars and people grounds them where shadows are off or faint (B-88). */
+let contactShade: T.MeshBasicMaterial | undefined
+function contactShadeMaterial() {
+  if (contactShade) return contactShade
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 64
+  const ctx = canvas.getContext('2d')!
+  const fade = ctx.createRadialGradient(32, 32, 4, 32, 32, 32)
+  fade.addColorStop(0, 'rgba(0,0,0,0.62)')
+  fade.addColorStop(0.55, 'rgba(0,0,0,0.38)')
+  fade.addColorStop(1, 'rgba(0,0,0,0)')
+  ctx.fillStyle = fade
+  ctx.fillRect(0, 0, 64, 64)
+  contactShade = new T.MeshBasicMaterial({ map: new T.CanvasTexture(canvas), transparent: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+  return contactShade
+}
+const shadePlane = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
+function groundShade(parent: T.Object3D, width: number, length: number, y = 0.025) {
+  const shade = new T.Mesh(shadePlane, contactShadeMaterial())
+  shade.scale.set(width, 1, length)
+  shade.position.y = y
+  shade.renderOrder = 1
+  parent.add(shade)
+  return shade
+}
 function car(color: number) {
   const group = new T.Group()
+  groundShade(group, 2.5, 5.2)
   box(group, 0x253337, 0, 0.39, 0, 1.7, 0.18, 4.2)
-  box(group, color, 0, 0.68, 0, 1.8, 0.52, 4.4)
-  box(group, 0x456372, 0, 1.1, 0.18, 1.47, 0.64, 2.45)
-  box(group, color, 0, 1.44, 0.2, 1.5, 0.11, 2.35)
+  box(group, color, 0, 0.68, 0, 1.8, 0.52, 4.4).material = carPaint(color)
+  box(group, 0x456372, 0, 1.1, 0.18, 1.47, 0.64, 2.45).material = carGlass
+  box(group, color, 0, 1.44, 0.2, 1.5, 0.11, 2.35).material = carPaint(color)
   for (const side of [-1, 1]) {
-    box(group, color, side * 0.742, 1.08, 0.2, 0.04, 0.58, 0.12)
+    box(group, color, side * 0.742, 1.08, 0.2, 0.04, 0.58, 0.12).material = carPaint(color)
     box(group, 0xffe6ae, side * 0.62, 0.76, -2.21, 0.4, 0.17, 0.04).material = headLamp
     box(group, 0xbc4538, side * 0.65, 0.76, 2.21, 0.35, 0.16, 0.04).material = tailLamp
     for (const z of axlePositions) part(group, carWheel, 0x253037, side * halfWheelTrack, 0.35, z, 1, 1, 1).rotation.z = Math.PI / 2
@@ -1367,6 +1402,7 @@ function crossingFurniture(paint: typeof examCrosswalk, parkedVan?: typeof cross
 
 function pedestrian(coat = 0xab5a32, sleeve = 0xa45b38) {
   const person = new T.Group()
+  groundShade(person, 0.75, 0.6)
   box(person, coat, 0, 1.12, 0, 0.35, 0.57, 0.24)
   part(person, crown, 0xc49976, 0, 1.57, 0, 0.14, 0.18, 0.13)
   box(person, 0x42464a, 0, 1.7, 0, 0.26, 0.08, 0.24)
@@ -1668,6 +1704,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const lightStreet = createStreetLighting(scene,sun)
   const horizon = createHorizon(scene)
   const streetFog = scene.fog
+  const sunOffset = new T.Vector3(-35, 60, -26), sunDirection = new T.Vector3()
   sun.position.set(-35, 60, -26)
   sun.castShadow = true
   Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, far: 155 })
@@ -1676,6 +1713,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   sun.shadow.bias = -0.0004
   // Offsets along the surface normal remove acne on slanted roofs and window slabs (one shadow texel is about 5 cm).
   sun.shadow.normalBias = 0.04
+  // A few texels of filtering soften shadow edges like a real sun's penumbra (B-88).
+  sun.shadow.radius = 3
   const street = makeWorld(junctionNetwork)
   const turnMarkings = new Map<keyof typeof turnRoads,T.Group>()
   let rural: ReturnType<typeof ruralGround> | undefined
@@ -1883,8 +1922,10 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       const eye = driverEye(state)
       lowSun.positionAt(eye.x,eye.z)
     } else if (state.world === 'motorway' || state.world === 'exam-road' || state.world === 'rural-tour' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'kamppi' || state.world === 'kallio' || state.world === 'free-drive' || state.world === 'signposted') {
-      sun.target.position.set(state.x, 0, state.z)
-      sun.position.set(state.x - 35, 60, state.z - 26)
+      // In the driver's view the shadowed box reaches farther down the road than behind the car (B-88).
+      const ahead = view === 'driver' ? 18 : 0
+      sun.target.position.set(state.x + ahead * Math.sin(state.heading), 0, state.z - ahead * Math.cos(state.heading))
+      sun.position.copy(sun.target.position).add(sunOffset)
     } else {
       sun.target.position.set(0, 0, 0)
       sun.position.set(-35, 60, -26)
@@ -2471,6 +2512,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       camera.lookAt(centerX, 0.6, centerZ)
     }
     camera.updateProjectionMatrix()
+    lightStreet.sky.sun(sunDirection.subVectors(sun.position, sun.target.position), sun.color)
+    lightStreet.sky.update(renderer, low)
     renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
     // Main view cost, read by the browser perf gate (B-81) before the mirrors add theirs.
