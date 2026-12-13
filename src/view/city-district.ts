@@ -218,9 +218,17 @@ function buildingGeometry(building: DistrictMap['buildings'][number]) {
   return [walls.toNonIndexed(), roof.toNonIndexed()]
 }
 
-export function createCityDistrict(map: DistrictMap, options: {radius?: number, keep?: number} = {}) {
-  const radius = options.radius ?? 420, keep = options.keep ?? 12
-  const tiles = partitionDistrict(map)
+/**
+ * `exclude` leaves out roads and buildings that a drive already models in detail, and `streetY`
+ * lowers the district's streets beneath a drive's own carriageway and pavements.
+ */
+export function createCityDistrict(map: DistrictMap, options: {radius?: number, keep?: number,
+  exclude?: {roads?: ReadonlySet<number>, buildings?: ReadonlySet<string>}, streetY?: number} = {}) {
+  const radius = options.radius ?? 420, keep = options.keep ?? 12, streetY = options.streetY ?? 0.05
+  const skipRoads = options.exclude?.roads, skipBuildings = options.exclude?.buildings
+  const tiles = partitionDistrict({...map,
+    roads: skipRoads ? map.roads.filter(r => !skipRoads.has(r.id)) : map.roads,
+    buildings: skipBuildings ? map.buildings.filter(b => !skipBuildings.has(b.id)) : map.buildings})
   const group = new T.Group()
   const point = (id: number) => map.nodes[id]
   // Flat layers pull forward in depth so they never fight with the ground seen from far away.
@@ -261,7 +269,7 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
     if (tile.trees.length) mesh.add(...treeInstances(tile.trees, trunk, crown, cone, bark, leaves))
     const roads = tile.roads.map(road => {
       const lanes = (road.forward?.lanes ?? 0) + (road.backward?.lanes ?? 0)
-      return ribbon(road.nodes.map(point), Math.max(lanes, 1) * laneWidth + 1, 0.05)
+      return ribbon(road.nodes.map(point), Math.max(lanes, 1) * laneWidth + 1, streetY)
     })
     if (roads.length) mesh.add(new T.Mesh(mergeGeometries(roads), asphalt))
     // Helsinki trams run on metre gauge: two rails 1 m apart.
@@ -273,7 +281,7 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
           const length = Math.hypot(bx - ax, bz - az) || 1
           return [x - (bz - az) / length * offset, z + (bx - ax) / length * offset]
         })
-        return ribbon(shifted, 0.09, 0.08)
+        return ribbon(shifted, 0.09, streetY + 0.03)
       })
     })
     if (tracks.length) mesh.add(new T.Mesh(mergeGeometries(tracks), rails))
