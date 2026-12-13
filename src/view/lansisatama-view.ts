@@ -20,7 +20,7 @@ const copy = {
 
 type Network = {nodes: Record<string, number[]>, roads: {name: string | null, sv: string | null, nodes: number[]}[]}
 
-export function createLansisatamaView(language: () => LessonLanguage) {
+export function createLansisatamaView(language: () => LessonLanguage, lowQuality: () => boolean = () => false) {
   const dialog = document.querySelector<HTMLDialogElement>('#lansisatama-view')!
   const open = document.getElementById('open-lansisatama-view')!
   const select = dialog.querySelector<HTMLSelectElement>('#lansisatama-street')!
@@ -67,8 +67,11 @@ export function createLansisatamaView(language: () => LessonLanguage) {
       if (!dialog.open) return
       network = source.default as unknown as Network
       canvas.hidden = false
-      view = createKamppi3d(canvas, withDetails({...source.default, ...landscape.default} as unknown as Parameters<typeof createKamppi3d>[1],
-        details.default as unknown as Parameters<typeof withDetails>[1]),
+      const map = withDetails({...source.default, ...landscape.default} as unknown as Parameters<typeof createKamppi3d>[1],
+        details.default as unknown as Parameters<typeof withDetails>[1])
+      // Low graphics leaves the trees and benches out, as on the Kamppi drive.
+      if (lowQuality()) { map.trees = []; map.benches = [] }
+      view = createKamppi3d(canvas, map,
         // Open water leaves the far tiles mostly empty; a shorter radius keeps the dense blocks in budget.
         {radius: 360})
       render()

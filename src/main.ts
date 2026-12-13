@@ -287,7 +287,7 @@ const renderKamppiMap = createKamppiMap(path.preferredLanguage,()=>media.value.n
   path.openStandalone(id)
   el('title').focus()
 })
-const renderLansisatamaView = createLansisatamaView(path.preferredLanguage)
+const renderLansisatamaView = createLansisatamaView(path.preferredLanguage,()=>media.low)
 const setEditorLanguage=createScenarioEditor(draft=>{
   freeDriving = false
   planPractice = undefined
