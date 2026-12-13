@@ -87,7 +87,7 @@ export default async function junctionGuide(page,base) {
   assert.equal(await by('other-path').getAttribute('d'),'')
   assert.equal(await moment('passed').count(),0)
   await reload()
-  await drive('koivula-yield')
+  await drive('koivula-signals-red')
   await click('review')
   await draw()
   assert.ok(await by('junction-guide').isHidden())
