@@ -75,6 +75,8 @@ import { narrowRoad, signedRoadFor } from '../content/road-scenarios'
 import { narrowStreetText } from '../content/narrow-street-text'
 import { narrowStreet, type NarrowStreetState } from '../sim/narrow-street'
 import { drills, missingChecks } from '../sim/practice'
+import { handlingText, isHandlingPractice } from '../content/handling-text'
+import { handlingMoment, handlingReplay } from './handling-review'
 import { showStoppingComparison } from './stopping-comparison'
 import { driverAssistsSource, stoppingDistanceSource } from '../content/braking-surfaces'
 
@@ -564,12 +566,11 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       }
       return
     }
-    el('feedback-title').textContent = final.outcome === 'finished' ? 'Pysäköinti onnistui' : 'Harjoitus jäi kesken'
-    el('feedback-body').textContent = final.contact === 'cone' ? 'Auto osui kartioon.' :
-      final.contact === 'edge' ? 'Auto osui radan reunaan.' : final.outcome === 'finished'
-      ? drills[final.variant].summary
-      : 'Harjoituksen ajoaika päättyi.'
-    el('feedback-tip').textContent = final.contact ? 'Tarkista uusinnasta auton asento. Kokeile samaa kohtaa pienemmällä nopeudella.' : ''
+    const handling=handlingText[language]
+    el('feedback-title').textContent = final.outcome === 'finished' ? handling.parked : handling.incomplete
+    el('feedback-body').textContent = final.contact === 'cone' ? copy.cone :
+      final.contact === 'edge' ? copy.edge : final.outcome === 'finished' ? handling.combined : copy.timeout
+    el('feedback-tip').textContent = final.contact ? handling.contact : ''
     return
   }
   const completed = final.outcome === 'finished'
@@ -595,6 +596,7 @@ interface CaptionContext {
   entryChecks?: ReturnType<typeof ruralEntryReplay>
   peltotieChecks?: ReturnType<typeof peltotieReplay>
   parkingChecks?: ReturnType<typeof parkingReplay>
+  handlingChecks?: ReturnType<typeof handlingReplay>
 }
 type Caption<W extends World> = (frame: FrameOf<W>, context: CaptionContext) => (string | false | undefined | null)[]
 
@@ -603,9 +605,13 @@ type Caption<W extends World> = (frame: FrameOf<W>, context: CaptionContext) => 
  * only the time; a new world adds its replay captions here instead of in the update loop.
  */
 const replayCaptions: { [W in World]?: Caption<W> } = {
-  course: (frame, {language}) => {
+  course: (frame, {index, language, handlingChecks}) => {
     const ruts = frame.cornerRun?.ruts
-    return [ruts && riskCueText[language].ruts(ruts.onFloor), frame.assists && assistActivity(frame.assists)]
+    return [
+      ruts && riskCueText[language].ruts(ruts.onFloor),
+      frame.assists && assistActivity(frame.assists),
+      handlingChecks && handlingMoment(frame, language, handlingChecks.labels.get(index)),
+    ]
   },
   kamppi: (frame, {index, language, stationChecks, stationPasses}) => {
     const clearance = stationPasses.get(index)
@@ -709,6 +715,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   let entryChecks:ReturnType<typeof ruralEntryReplay>|undefined
   let peltotieChecks:ReturnType<typeof peltotieReplay>|undefined
   let parkingChecks:ReturnType<typeof parkingReplay>|undefined
+  let handlingChecks:ReturnType<typeof handlingReplay>|undefined
   const stationChecks=new Map<number,string>()
   const stationPasses=new Map<number,string>()
   let playing = false
@@ -720,7 +727,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     const frame = frameAt(index)
     horn(playing && (!!frame.horn || passedHorn))
     siren(playing ? frame : undefined)
-    const parts = captionFor(frame, {index, language: replayLanguage, stationChecks, stationPasses, kallioChecks, entryChecks, peltotieChecks, parkingChecks})
+    const parts = captionFor(frame, {index, language: replayLanguage, stationChecks, stationPasses, kallioChecks, entryChecks, peltotieChecks, parkingChecks, handlingChecks})
     el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(lastIndex(),replayLanguage) + parts.map(part => ' · ' + part).join('')
     const reviewCopy = assessmentText[replayLanguage]
     play.textContent = playing ? reviewCopy.pause : reviewCopy.play
@@ -1122,7 +1129,9 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       if (kallioChecks) observations.labels![0].textContent=copy.controls
       entryChecks=end.world==='rural-entry' ? ruralEntryReplay(frames,checks,language) : undefined
       if (entryChecks) observations.labels![0].textContent=ruralReview[language].entryChecks
-      const grouped=kallioChecks ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels
+      handlingChecks=end.world==='course' && isHandlingPractice(end.variant) ? handlingReplay(end,frames,record.inputs,checks,language) : undefined
+      if (handlingChecks) observations.labels![0].textContent=handlingChecks.heading
+      const grouped=kallioChecks ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
       const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
       observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
       for (const {tick,label} of options) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))

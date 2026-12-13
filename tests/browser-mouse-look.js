@@ -53,7 +53,7 @@ async root => {
     await button('Päätä tarkastus').click()
     await button('Katso uusinta').click()
     const seek = async () => {
-      const observations = page.getByLabel('Katsehavainnot')
+      const observations = page.getByLabel('Lähtötarkastuksen vaiheet')
       const left = observations.locator('option').filter({hasText:'Vasemmalle'}).first()
       await observations.selectOption(await left.getAttribute('value'))
       await gaze('Vasemmalle')

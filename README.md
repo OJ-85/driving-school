@@ -288,6 +288,8 @@ Ohjaamossa on kolme reaaliaikaista peiliä. Pidä painettuna näppäintä 1, 2 t
 
 Harjoitusvalinnan **Liikkeellelähtö ja peruutus** avaa suljetun radan. A ja D ohjaavat. Pidä pysähdyksissä jarrua painettuna ja käytä numeronäppäimiä 5 (P), 6 (R), 7 (N) tai 8 (D). Pysähdy ensin keltaiseen ruutuun, peruuta kokonaan siniseen ruutuun ja valitse P. Voit tarkistaa ajolinjasi ja peilihavainnot uusinnasta.
 
+Harjoitusradan uusinnassa voit siirtyä jarrutuksen alkuun, portin läpäisyyn, pysähdykseen tai peruutuksen alkuun. Lähtötarkastuksessa näet, mitkä peilit tarkistit viimeisen istuinsäädön jälkeen. Autosta poistumisen uusinnassa voit verrata oven avaamista siihen, milloin pyöräilijä ohitti oven. Voit avata saman tallenteen suomeksi, ruotsiksi tai englanniksi.
+
 **Liikkeellelähtö tien reunasta** alkaa Koivukadun pysäköintitaskusta. Tarkista peili ja vasen katve, näytä vasenta vilkkua Z-näppäimellä ja valitse sopiva väli takaa tulevaan autoon. Ohjaa A- ja D-näppäimillä. X näyttää oikeaa vilkkua. Saman vilkkunäppäimen uusi painallus sammuttaa vilkun. Lähdön palaute erittelee havainnoinnin, suuntamerkin ja liikenteen häiriöt. Uusinnassa voit valita tapahtuman kellonajan.
 
 Risteysharjoituksissa voit myös ylittää tyhjän tasa-arvoisen risteyksen, ylittää vilkkaan kadun kärkikolmion takaa tai lähestyä STOP-risteystä, jossa aita peittää näkyvyyden vasemmalle. STOP-tehtävässä ruudulla näkyy etäisyys auton keulasta pysäytysviivaan. Pysähtyminen ja risteävän liikenteen väistäminen arvioidaan erikseen.
@@ -386,7 +388,17 @@ npm ci
 npm run dev
 ```
 
-`npm test` ajaa simulaation Vitestillä ilman selainta. `npm run build` tarkistaa TypeScript-tyypit ja tuottaa staattisen sivuston hakemistoon `dist/`.
+Voit ajaa kaikki **Verify**-tarkistukset paikallisesti ilman GitHub Actionsia. Aja riippuvuuksien asennuksen jälkeen seuraavat komennot järjestyksessä.
+
+```sh
+npm run lint
+npm test
+npm run build
+npx playwright install chromium
+npm run test:smoke
+```
+
+`npm test` ajaa rajapintatestit ja simulaation ilman selainta. `npm run build` tarkistaa TypeScript-tyypit ja tuottaa staattisen sivuston hakemistoon `dist/`. Selaintestit käyttävät tätä käännöstä. Jos Chrome tai Edge on jo asennettu, voit ohittaa Chromiumin asennuksen ja asettaa ympäristömuuttujan `PLAYWRIGHT_CHROMIUM` arvoksi selaimen ohjelmatiedoston polun. Pelkät käsittelyharjoitusten kieli- ja uusintatestit voi ajaa komennolla `npm run test:smoke -- tests/browser-handling-languages.mjs`.
 
 Tuotantokäännöksen jälkeen `npm run test:browser -- chrome` avaa selaimen, ajaa suojatieharjoituksen ja tarkistaa palautteen sekä IndexedDB:stä avatun uusinnan. Valitse selaimeksi `chrome`, `edge`, `firefox` tai macOS:ssä `safari`. Salli Safarin automaatio kerran komennolla `safaridriver --enable`. Testi käynnistää ja sulkee paikallisen esikatselupalvelimen. Se ajaa lisäksi harjoitusradalla kartioon ja tarkistaa törmäyshetken uusinnasta. Tämä ajo käyttää WebAssembly-pohjaista törmäysmallia.
 

@@ -6,6 +6,7 @@ import { drawInspection } from './inspection-closeup'
 import type { Cabin } from '../sim/practice'
 import type { CabinAction } from '../sim/vehicle'
 import { cabinLabels } from '../content/cockpit-language'
+import { handlingText } from '../content/handling-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 
 import type { KeyLabel } from '../controls/bindings'
@@ -73,30 +74,37 @@ export function createCabinCheck(key: KeyLabel) {
     })
   }
   return {
-    renderExit(s:Session|undefined,readOnly:boolean) {
+    renderExit(s:Session|undefined,readOnly:boolean,language:LessonLanguage) {
       const current=s && exitFrame(s)
       exitPanel.hidden=!current
       if(!current || !s) return
       const {exit,z}=current
+      const copy=handlingText[language]
+      if (exitPanel.lang!==language) {
+        exitPanel.lang=language
+        exitPanel.querySelector('legend')!.textContent=copy.exitTitle
+        exitPanel.querySelector('[data-cabin="open-driver-door"]')!.textContent=copy.open
+        exitPanel.querySelector('[data-cabin="leave-vehicle"]')!.textContent=copy.leave
+      }
       exitPanel.disabled=readOnly
-      checks.textContent='Vasen sivupeili ('+key('mirror-left')+') ja vasen katve ('+key('shoulder-left')+').'
+      checks.textContent=copy.check(key('mirror-left',language),key('shoulder-left',language))
       for(const button of exitButtons){
         switch(button.dataset.cabin){
           case 'parking-brake':
             button.disabled=exit.parkingBrake
-            button.textContent=exit.parkingBrake?'Seisontajarru kytketty':'Kytke seisontajarru'
+            button.textContent=exit.parkingBrake?copy.secured:copy.brake
             break
           case 'stop-engine':
             button.disabled=exit.engineOff
-            button.textContent=exit.engineOff?'Moottori sammutettu':'Sammuta moottori'
+            button.textContent=exit.engineOff?copy.off:copy.engine
             break
           case 'open-driver-door': button.hidden=exit.openedAt!==null;break
           case 'leave-vehicle': button.hidden=exit.openedAt===null || exit.leftAt!==null;break
         }
       }
-      const message=exit.leftAt!==null?'Poistuit autosta ja suljit oven.':s.gaze==='mirror-left'?
-        (z>2?'Vasemmassa peilissä lähestyy pyöräilijä.':'Vasemmassa peilissä ei näy lähestyjää.'):
-        s.gaze==='shoulder-left'?(z<=3 && z>=exitConfig.cyclist.clearAt?'Pyöräilijä on oven vieressä.':'Oven vieressä ei näy liikkujaa.'):''
+      const message=exit.leftAt!==null ? copy.left : s.gaze==='mirror-left' ?
+        (z>2 ? copy.approaching : copy.clearMirror) :
+        s.gaze==='shoulder-left' ? (z<=3 && z>=exitConfig.cyclist.clearAt ? copy.alongside : copy.clearShoulder) : ''
       if(traffic.textContent!==message) traffic.textContent=message
     },
     next: () => queue.shift(),

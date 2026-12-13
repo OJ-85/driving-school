@@ -46,6 +46,7 @@ const smoke = [
   'tests/browser-demister.js',
   'tests/browser-rural-tour-languages.mjs',
   'tests/browser-parking-languages.mjs',
+  'tests/browser-handling-languages.mjs',
 ]
 // CI distributes the default suite across runners. Explicit file lists always run in full.
 const requested = process.argv.slice(2)

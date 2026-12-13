@@ -56,6 +56,7 @@ import { guidedTaskText } from './content/guided-task-translations'
 import { progressCopy } from './view/lesson-progress-copy'
 import { residentialCueText } from './content/residential-cue-text'
 import { handlingCue, rejectedGearCue } from './view/handling-cues'
+import { handlingText, isHandlingPractice } from './content/handling-text'
 import { course, type PracticeState } from './sim/practice'
 import { createDistractionPanel } from './view/distraction'
 import { peltotieText } from './content/peltotie-text'
@@ -390,7 +391,7 @@ updateMenuLanguage()
 el('lesson-language').addEventListener('change', () => {
   updateMenuLanguage()
   if (mode === 'ready' || mode === 'paused' || (editorPreview && mode==='result') || (exam && (mode === 'self-assessment' || mode === 'result')) ||
-    (mode === 'result' && (state.world === 'free-drive' || hasTranslatedStreetPractice(state.world) || state.world === 'night-road' || (state.world === 'course' && (state.cabin.technical || state.manual))))) show(mode)
+    (mode === 'result' && hasTranslatedPractice(state))) show(mode)
   else if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
   live.dirty = true
   showBasicControls(state)
@@ -591,7 +592,8 @@ function show(next: Mode, preloadPhysics = true) {
   const narrow = visible.world==='narrow-street' ? visible : undefined
   const kallio = visible.world==='kallio' ? visible : undefined
   const kamppi=visible.world==='kamppi' ? visible : undefined
-  const translatedSceneId = hasTranslatedStreetPractice(visible.world) || kallio || kamppi
+  const handling=visible.world==='course' && isHandlingPractice(visible.variant)
+  const translatedSceneId = hasTranslatedStreetPractice(visible.world) || kallio || kamppi || handling
     ? (next === 'replay' ? review.recording : recording).scenarioId : undefined
   const school = visible.world === 'school'
   const screened = visible.world === 'crossing' && visible.crossing === 'screened'
@@ -618,7 +620,7 @@ function show(next: Mode, preloadPhysics = true) {
     visible.world === 'crossing' ? crossingWeather[sceneLanguage][crossingEnvironment(visible)] :
     school || kallio || kamppi || visible.world === 'shared-street' || visible.world === 'signposted' || visible.world === 'rural-entry' || visible.world === 'overtaking' ? pickerText[sceneLanguage].summerDry :
     visible.world === 'motorway' ? (visible.scenarioId === winterMotorway.id ? pickerText[sceneLanguage].winterDry : pickerText[sceneLanguage].summerDry) :
-    visible.world === 'parking' ? pickerText[sceneLanguage].summerDry :
+    visible.world === 'parking' || handling ? pickerText[sceneLanguage].summerDry :
     visible.world === 'rural-tour' ? (visible.thaw ? ruralTourText[sceneLanguage].conditions : pickerText[sceneLanguage].summerDry) :
     visible.world === 'course' && visible.cornerRun?.ruts ? riskReview[cockpitLanguage()].rutConditions : brakingSurfaces[surface ?? 'dry'].conditions
   const manualLaunch = visible.world === 'course' && !!visible.manual
@@ -628,6 +630,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('shift-keys').hidden = visible.world !== 'course' || !visible.manual?.shift
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
+  if (visible.world==='course' && visible.exit) el('other-label').textContent=handlingText[sceneLanguage].cyclist
   if (visible.world==='rural-tour' && lesson.other) el('other-label').textContent=pickerText[sceneLanguage].oncoming
   if (visible.world==='motorway') el('other-label').textContent=pickerText[sceneLanguage].motorwayTraffic
   if (visible.world==='rural-entry') el('other-label').textContent=pickerText[sceneLanguage].mainRoadTraffic
@@ -759,6 +762,10 @@ function show(next: Mode, preloadPhysics = true) {
     el('description').textContent = next === 'result' ? examResultText[language].duration + ' · ' + duration + ' s' : assessmentText[language].replayHelp
   }
   if (practice && next === 'drive' && !path.taskId && language !== 'fi') {
+    if (handling) {
+      el('title').lang=language
+      el('title').textContent=lessonArea({area:course.street},language)
+    }
     el('stage').lang = primary.lang = language
     el('stage').textContent = planPractice ? progressCopy[language].lesson + ' ' + planPractice.lesson : issueReportText[language].drive
     primary.textContent = progressCopy[language].pause
@@ -1100,7 +1107,8 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
 
 function hasTranslatedPractice(frame:Session) {
   if (frame.world === 'kallio' || frame.world==='kamppi') return true
-  return frame.world === 'school' || frame.world === 'free-drive' || hasTranslatedStreetPractice(frame.world) || frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
+  return frame.world === 'school' || frame.world === 'free-drive' || hasTranslatedStreetPractice(frame.world)
+    || frame.world === 'course' && !!(isHandlingPractice(frame.variant) || frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
     || frame.world === 'night-road'
 }
 
@@ -1328,7 +1336,7 @@ function practiceCue(s: PracticeState) {
       : copy.braking(brake.afterBrake.toLocaleString(language, { maximumFractionDigits: 1 }))
     return copy.surfaces[brake.surface] + ' · ' + action
   }
-  if(s.exit) return drills.exit.brief
+  if(s.exit) return guidedTaskText(drills.exit,language).brief
   if (s.cabin.technical) return inspectionText[language].cue
   return handlingCue(s, language, controls.label)
 }
@@ -1498,7 +1506,7 @@ function instruments(frame: Session) {
   const showAttention = clips.active || theory.active || mode==='drive' || (mode==='replay' && review.camera==='driver')
   attentionPanel.render(showAttention && frame.world==='overtaking' ? frame.distraction : undefined,frame.tick,mode==='drive',language)
   const inspecting = frame.world === 'course' && frame.drill === 'inspection'
-  cabinCheck.renderExit(mode==='drive' || mode==='replay'?frame:undefined,mode!=='drive')
+  cabinCheck.renderExit(mode==='drive' || mode==='replay'?frame:undefined,mode!=='drive',language)
   cabinCheck.render(inspecting && (mode === 'drive' || mode === 'replay') ? frame.cabin : undefined, mode !== 'drive', language)
   const trip = el('trip')
   trip.hidden = el('trip-label').hidden = frame.world !== 'exam-road' && frame.world !== 'rural-tour'

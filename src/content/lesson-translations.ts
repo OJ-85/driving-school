@@ -5,6 +5,7 @@ type Overview = Pick<Lesson, 'title' | 'goal' | 'summary'>
 
 const areas: Record<string, {sv:string, en:string}> = {
   Harjoitusrata: { sv: 'Övningsbana', en: 'Practice course' },
+  'Suljettu harjoitusrata': { sv:'Avstängd övningsbana', en:'Closed practice course' },
   'Koulun ympäristö': { sv: 'Skolområde', en: 'School area' },
   Asuntoalue: { sv: 'Bostadsområde', en: 'Residential area' },
   Taajama: { sv: 'Tätort', en: 'Built-up area' },
