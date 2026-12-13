@@ -553,6 +553,105 @@ export function importArea(source,version,overrides) {
   return {map:{version,origin,width,height,nodes,roads,tram,controls,stops,turns,buildings},report}
 }
 
+// ---------------------------------------------------------------------------
+// Landscape (backlog B-68): trees, green areas, water and shoreline. A separate extract keeps
+// the area's network version unchanged, so replays and drives on it stay the same. It uses
+// the same bounds, so its coordinates share the network's origin.
+
+const landscapeTags = ['natural','leisure','landuse','water','leaf_type','height','denotation','name','type','location','layer']
+const greenKinds = {
+  leisure:{park:'park',garden:'garden',playground:'playground'},
+  landuse:{grass:'grass',flowerbed:'flowerbed',meadow:'grass',village_green:'grass',forest:'wood'},
+  natural:{scrub:'scrub',wood:'wood',grassland:'grass',heath:'scrub'},
+}
+// A grass roof or an underground pond is not seen from the street.
+const onGround = tags => !['roof','underground','indoor'].includes(tags?.location) && !(Number(tags?.layer) < 0 || Number(tags?.layer) > 0)
+export function landscapeKind(tags) {
+  if (!tags || !onGround(tags)) return null
+  if (tags.natural === 'water') return 'water'
+  // A park is drawn under the grass, flowerbeds and playgrounds inside it.
+  for (const key of ['landuse','natural','leisure']) if (greenKinds[key][tags[key]]) return greenKinds[key][tags[key]]
+  return null
+}
+const isTree = n => n.type === 'node' && n.tags?.natural === 'tree'
+const isLine = w => w.type === 'way' && ['coastline','tree_row'].includes(w.tags?.natural)
+
+export function extractLandscapeSource(raw,bounds=raw.bounds) {
+  const relations = raw.elements.filter(e => e.type === 'relation' && e.tags?.type === 'multipolygon' && landscapeKind(e.tags))
+  const members = new Set(relations.flatMap(r => r.members.filter(m => m.type === 'way').map(m => m.ref)))
+  const ways = raw.elements.filter(e => e.type === 'way' && (landscapeKind(e.tags) || isLine(e) || members.has(e.id)))
+  const wayNodes = new Set(ways.flatMap(w => w.nodes))
+  const nodes = raw.elements.filter(e => e.type === 'node' && (wayNodes.has(e.id) || (isTree(e) && inside(e,bounds))))
+  const kept = tags => { const t = pick(tags,landscapeTags); return Object.keys(t).length ? {tags:t} : {} }
+  return {bounds,elements:[
+    ...nodes.map(({id,version,lat,lon,tags}) => ({type:'node',id,version,lat,lon,...(isTree({type:'node',tags}) ? kept(tags) : {})})),
+    ...ways.map(({id,version,nodes,tags}) => ({type:'way',id,version,nodes,...kept(tags)})),
+    ...relations.map(({id,version,members,tags}) => ({type:'relation',id,version,
+      members:members.map(({type,ref,role}) => ({type,ref,role})),...kept(tags)})),
+  ]}
+}
+
+const treeSpacing = 8
+export function importLandscape(source,version) {
+  const {minlat,minlon,maxlat,maxlon} = source.bounds
+  if (!(minlat < maxlat && minlon < maxlon)) throw Error('Invalid map bounds')
+  const origin = {lat:(minlat + maxlat)/2, lon:(minlon + maxlon)/2}
+  const nodes = new Map(source.elements.filter(e => e.type === 'node').map(n => [n.id,n]))
+  const ways = new Map(source.elements.filter(e => e.type === 'way').map(w => [w.id,w]))
+  const at = id => project(nodes.get(id),origin)
+  const report = {version,trees:0,treeRows:0,green:{},water:0,coast:0,skipped:[]}
+  const tree = (point,tags) => {
+    const height = parseFloat(tags?.height)
+    return {point,...(tags?.leaf_type === 'needleleaved' ? {needle:true} : {}),...(height > 0 ? {height} : {})}
+  }
+  const trees = [...nodes.values()].filter(n => n.tags?.natural === 'tree').map(n => tree(project(n,origin),n.tags))
+  report.trees = trees.length
+  const areas = [], coast = [], members = new Set()
+  const area = (id,tags,outer,inner) => {
+    const kind = landscapeKind(tags), ring = ids => ids.map(at)
+    if (kind === 'water') report.water++
+    else report.green[kind] = (report.green[kind] ?? 0)+1
+    areas.push({id,kind,outer:outer.map(ring),inner:inner.map(ring),...(tags.name ? {name:tags.name} : {})})
+  }
+  for (const r of source.elements.filter(e => e.type === 'relation')) {
+    const parts = r.members.filter(m => m.type === 'way')
+    if (parts.some(m => !ways.has(m.ref))) { report.skipped.push({id:'r'+r.id,reason:'members outside the extract'}); continue }
+    parts.forEach(m => members.add(m.ref))
+    const rings = role => {
+      try { return joinRings(parts.filter(m => (m.role || 'outer') === role).map(m => ways.get(m.ref))) }
+      catch (error) { report.skipped.push({id:'r'+r.id,reason:error.message}); return null }
+    }
+    const outer = rings('outer'), inner = outer && rings('inner')
+    if (outer?.length && inner) area('r'+r.id,r.tags,outer,inner)
+  }
+  for (const w of ways.values()) {
+    if (w.nodes.some(id => !nodes.has(id))) throw Error('Incomplete OSM way '+w.id)
+    if (w.tags?.natural === 'coastline') { coast.push({id:w.id,points:w.nodes.map(at)}); continue }
+    if (w.tags?.natural === 'tree_row') {
+      // A row of street trees: one tree every 8 m along the mapped line.
+      const points = w.nodes.map(at)
+      let carried = 0
+      for (let i = 1; i < points.length; i++) {
+        const [ax,az] = points[i-1], [bx,bz] = points[i], length = Math.hypot(bx-ax,bz-az)
+        for (let s = (treeSpacing-carried) % treeSpacing; s <= length; s += treeSpacing)
+          trees.push(tree([cm(ax+(bx-ax)*s/length),cm(az+(bz-az)*s/length)],w.tags))
+        carried = (carried+length) % treeSpacing
+      }
+      report.treeRows++
+      continue
+    }
+    if (members.has(w.id) || !landscapeKind(w.tags)) continue
+    if (w.nodes[0] !== w.nodes.at(-1) || w.nodes.length < 4) { report.skipped.push({id:'w'+w.id,reason:'open outline'}); continue }
+    area('w'+w.id,w.tags,[w.nodes],[])
+  }
+  report.coast = coast.length
+  // Larger areas first, so a park lies under the lawns and playgrounds drawn inside it.
+  const size = a => { let s = 0; const r = a.outer[0]; for (let i = 1; i < r.length; i++) s += r[i-1][0]*r[i][1]-r[i][0]*r[i-1][1]; return Math.abs(s/2) }
+  areas.sort((a,b) => size(b)-size(a) || (a.id < b.id ? -1 : 1))
+  const width = cm((maxlon-minlon)*metres*Math.cos(origin.lat*Math.PI/180)), height = cm((maxlat-minlat)*metres)
+  return {map:{version,origin,width,height,trees,areas,coast},report}
+}
+
 export function readAreas() {
   return JSON.parse(readFileSync(new URL('areas.json',directory),'utf8')).areas
 }
@@ -575,9 +674,28 @@ export function stationCorridor(map) {
   return {nodes,points,controls,fork:roads[1].nodes[0],straight:street(27265277),postikatu:street(28684237),buildings,tram}
 }
 
+// The landscape extract of an area: `--area kamppi --landscape [api-response]`.
+function runLandscape(area,input) {
+  const pinned = area.landscape
+  if (!pinned?.version) throw Error('No landscape extract for area '+area.id)
+  const packed = new URL(pinned.version+'.osm.json.gz',directory)
+  let source
+  if (input) {
+    const bytes = readFileSync(input)
+    if (createHash('sha256').update(bytes).digest('hex') !== pinned.responseSha256)
+      throw Error('This API response differs from the pinned '+pinned.version+' extract. Use a new landscape version for updated data.')
+    source = extractLandscapeSource(JSON.parse(bytes),area.bounds)
+    writeFileSync(packed,gzipSync(JSON.stringify(source),{level:9}))
+  } else source = JSON.parse(gunzipSync(readFileSync(packed)).toString())
+  const {map,report} = importLandscape(source,pinned.version)
+  writeFileSync(new URL(pinned.version+'.json',directory),JSON.stringify(map)+'\n')
+  writeFileSync(new URL(pinned.version+'-report.json',directory),JSON.stringify(report,null,1)+'\n')
+}
+
 function runArea(name,input) {
   const area = readAreas().find(a => a.id === name)
   if (!area?.version) throw Error('Unknown or unimported area '+name)
+  if (process.argv.includes('--landscape')) return runLandscape(area,process.argv[process.argv.indexOf('--landscape')+1])
   const packed = new URL(area.version+'.osm.json.gz',directory)
   let source
   if (input) {

@@ -33,3 +33,12 @@ it('covers every Kamppi road segment and building in tiles of 250 m', () => {
   for (const road of kamppi.roads) for (let i = 1; i < road.nodes.length; i++)
     expect(segments.has(road.id + ':' + road.nodes[i - 1] + '>' + road.nodes[i])).toBe(true)
 })
+
+it('puts each Kamppi tree, green area and pool in exactly one tile', async () => {
+  const landscape = (await import('../data/osm/kamppi-landscape-v1.json')).default
+  const tiles = [...partitionDistrict({...kamppi, ...landscape}).values()]
+  expect(tiles.reduce((n, t) => n + t.trees.length, 0)).toBe(landscape.trees.length)
+  expect(tiles.reduce((n, t) => n + t.areas.length, 0)).toBe(landscape.areas.length)
+  for (const tile of tiles) for (const tree of tile.trees)
+    expect(tileOf(tree.point[0], tree.point[1])).toEqual([tile.col, tile.row])
+})

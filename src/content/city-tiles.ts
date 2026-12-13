@@ -11,6 +11,10 @@ export interface DistrictSource {
   tram: {id: number, nodes: number[]}[]
   buildings: {id: string, outer: number[][][]}[]
   stops?: {id: number, kind: string, point: number[]}[]
+  /** Landscape layer: trees, green and water areas, shoreline (points in metres, not node ids). */
+  trees?: {point: number[]}[]
+  areas?: {id: string, outer: number[][][]}[]
+  coast?: {id: number, points: number[][]}[]
 }
 
 export interface DistrictTile<D extends DistrictSource> {
@@ -21,6 +25,9 @@ export interface DistrictTile<D extends DistrictSource> {
   tram: D['tram'][number][]
   buildings: D['buildings'][number][]
   stops: NonNullable<D['stops']>[number][]
+  trees: NonNullable<D['trees']>[number][]
+  areas: NonNullable<D['areas']>[number][]
+  coast: NonNullable<D['coast']>[number][]
 }
 
 export const tileOf = (x: number, z: number, size = tileSize) => [Math.floor(x / size), Math.floor(z / size)] as const
@@ -48,7 +55,7 @@ export function partitionDistrict<D extends DistrictSource>(map: D, size = tileS
   const tile = (col: number, row: number) => {
     const key = keyOf(col, row)
     let found = tiles.get(key)
-    if (!found) tiles.set(key, found = {key, col, row, roads: [], tram: [], buildings: [], stops: []})
+    if (!found) tiles.set(key, found = {key, col, row, roads: [], tram: [], buildings: [], stops: [], trees: [], areas: [], coast: []})
     return found
   }
   const point = (id: number) => {
@@ -78,6 +85,19 @@ export function partitionDistrict<D extends DistrictSource>(map: D, size = tileS
   for (const stop of map.stops ?? []) {
     const [c, r] = tileOf(stop.point[0], stop.point[1], size)
     tile(c, r).stops.push(stop)
+  }
+  for (const tree of map.trees ?? []) {
+    const [c, r] = tileOf(tree.point[0], tree.point[1], size)
+    tile(c, r).trees.push(tree)
+  }
+  // Like buildings, an area and a shoreline belong to the tile of their first point.
+  for (const area of map.areas ?? []) {
+    const [c, r] = tileOf(area.outer[0][0][0], area.outer[0][0][1], size)
+    tile(c, r).areas.push(area)
+  }
+  for (const line of map.coast ?? []) {
+    const [c, r] = tileOf(line.points[0][0], line.points[0][1], size)
+    tile(c, r).coast.push(line)
   }
   return tiles
 }

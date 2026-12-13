@@ -13,12 +13,22 @@ export interface DistrictMap {
   tram: {id: number, nodes: number[]}[]
   buildings: {id: string, outer: number[][][], inner: number[][][], height?: number, levels?: number}[]
   stops?: {id: number, kind: string, point: number[]}[]
+  /** Landscape extract (kamppi-landscape-v1.json): trees, green and water areas, shoreline. */
+  trees?: {point: number[], needle?: boolean, height?: number}[]
+  areas?: {id: string, kind: string, outer: number[][][], inner: number[][][]}[]
+  coast?: {id: number, points: number[][]}[]
 }
 
 const laneWidth = 3.2
 // Plaster and stone colours typical of the inner city: ochre, pale yellow, grey, brick and pink.
 const facades = [0xd8c08f, 0xe3d6a8, 0xb9b4a9, 0xc98d6b, 0xd9b3a3, 0xc7c2b4, 0xa79a86, 0xe0cfb8].map(c => new T.Color(c))
 const roofColour = new T.Color(0x4d5354)
+// Ground cover by OSM kind; parks are a paler base under the lawns and beds inside them.
+const groundColours: Record<string, number> = {park: 0x93a873, garden: 0x86a062, grass: 0x7da35a, scrub: 0x6a8a4b,
+  wood: 0x587a42, flowerbed: 0x9b7b58, playground: 0xc8b48a}
+// Birches, lindens and maples in summer green, with a few darker spruces.
+const leafColours = [0x5f8a3e, 0x6b9445, 0x557f3a, 0x739a4c].map(c => new T.Color(c))
+const needleColour = new T.Color(0x34563a)
 
 function hash(text: string) {
   let h = 2166136261
@@ -122,6 +132,55 @@ function shelter(x: number, z: number, heading: number, tram: boolean) {
   })
 }
 
+/** A flat polygon with holes at height y, coloured per vertex. */
+function flatArea(area: {outer: number[][][], inner: number[][][]}, y: number, colour: T.Color) {
+  const toVector = (ring: number[][]) => ring.map(([x, z]) => new T.Vector2(x, -z))
+  return area.outer.map(ring => {
+    const shape = new T.Shape(toVector(ring))
+    shape.holes = area.inner.map(hole => new T.Path(toVector(hole)))
+    const geometry = new T.ShapeGeometry(shape)
+    geometry.rotateX(-Math.PI / 2)
+    geometry.translate(0, y, 0)
+    geometry.deleteAttribute('uv')
+    const count = geometry.getAttribute('position').count
+    geometry.setAttribute('color', new T.Float32BufferAttribute(Array.from({length: count * 3}, (_, i) => [colour.r, colour.g, colour.b][i % 3]), 3))
+    return geometry.toNonIndexed()
+  })
+}
+
+/** One instance per tree: trunks and crowns share a geometry across all tiles. */
+function treeInstances(trees: NonNullable<DistrictMap['trees']>, trunk: T.BufferGeometry, crown: T.BufferGeometry,
+  cone: T.BufferGeometry, bark: T.Material, leaves: T.Material) {
+  const trunks = new T.InstancedMesh(trunk, bark, trees.length)
+  const broad = trees.filter(t => !t.needle), needle = trees.filter(t => t.needle)
+  const crowns = new T.InstancedMesh(crown, leaves, Math.max(broad.length, 1))
+  const cones = new T.InstancedMesh(cone, leaves, Math.max(needle.length, 1))
+  crowns.count = broad.length; cones.count = needle.length
+  const matrix = new T.Matrix4(), rotation = new T.Quaternion(), position = new T.Vector3(), scale = new T.Vector3()
+  const counters = new Map([[crowns, 0], [cones, 0]])
+  trees.forEach((tree, i) => {
+    const [x, z] = tree.point
+    const seed = hash(x.toFixed(2) + ',' + z.toFixed(2))
+    // Untagged street trees are 7–12 m; the crown starts at about a third of the height.
+    const height = tree.height ?? 7 + (seed % 500) / 100
+    rotation.setFromAxisAngle(new T.Vector3(0, 1, 0), (seed % 628) / 100)
+    trunks.setMatrixAt(i, matrix.compose(position.set(x, 0, z), rotation, scale.set(1, height * 0.45, 1)))
+    const target = tree.needle ? cones : crowns, j = counters.get(target)!
+    counters.set(target, j + 1)
+    const width = tree.needle ? height * 0.28 : height * (0.3 + (seed >> 9) % 10 / 100)
+    target.setMatrixAt(j, matrix.compose(position.set(x, height * (tree.needle ? 0.2 : 0.62), z), rotation,
+      scale.set(width, tree.needle ? height * 0.85 : height * 0.42, width)))
+    target.setColorAt(j, tree.needle ? needleColour : leafColours[seed % leafColours.length])
+  })
+  const meshes = [trunks, crowns, cones].filter(m => m.count)
+  for (const mesh of meshes) {
+    mesh.castShadow = true
+    mesh.userData.shared = true
+    mesh.computeBoundingSphere()
+  }
+  return meshes
+}
+
 function buildingGeometry(building: DistrictMap['buildings'][number]) {
   const height = buildingHeight(building)
   const colour = facades[hash(building.id) % facades.length]
@@ -171,11 +230,35 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
   const metal = new T.MeshStandardMaterial({color: 0x59625f, metalness: 0.5, roughness: 0.6})
   const shelterGlass = new T.MeshStandardMaterial({color: 0x9fb8c0, transparent: true, opacity: 0.55, roughness: 0.2})
   const facade = new T.MeshStandardMaterial({vertexColors: true, map: windowTexture(), roughness: 0.9, side: T.DoubleSide, shadowSide: T.BackSide})
+  // Ground cover lies under the streets: a smaller depth pull than asphalt.
+  const turf = new T.MeshStandardMaterial({vertexColors: true, roughness: 1, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2})
+  const water = new T.MeshStandardMaterial({color: 0x4b7a8f, roughness: 0.15, metalness: 0.1, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2})
+  const quay = new T.MeshStandardMaterial({color: 0x8a8780, roughness: 0.85, side: T.DoubleSide})
+  const bark = new T.MeshStandardMaterial({color: 0x5a4a3a, roughness: 1})
+  const leaves = new T.MeshStandardMaterial({roughness: 0.9, flatShading: true})
+  // Unit shapes scaled per tree: a 1 m trunk, a round crown and a spruce cone.
+  const trunk = new T.CylinderGeometry(0.12, 0.18, 1, 6).translate(0, 0.5, 0)
+  const crown = new T.IcosahedronGeometry(1, 1)
+  const cone = new T.ConeGeometry(1, 1, 7).translate(0, 0.5, 0)
   const built = new Map<TileKey, {mesh: T.Group, used: number}>()
   let frame = 0
 
   function build(tile: DistrictTile<DistrictMap>) {
     const mesh = new T.Group()
+    // Ground cover from large to small, each a little higher, so a lawn shows over its park.
+    const ground = tile.areas.filter(a => a.kind !== 'water').flatMap((area, i) =>
+      flatArea(area, 0.01 + Math.min(i, 30) * 0.001, new T.Color(groundColours[area.kind] ?? groundColours.grass)))
+    if (ground.length) {
+      const lawns = new T.Mesh(mergeGeometries(ground), turf)
+      lawns.receiveShadow = true
+      mesh.add(lawns)
+    }
+    const pools = tile.areas.filter(a => a.kind === 'water').flatMap(area => flatArea(area, 0.045, new T.Color(0xffffff)))
+    if (pools.length) mesh.add(new T.Mesh(mergeGeometries(pools), water))
+    // A granite quay edge along the mapped shoreline (the land lies on its left).
+    const quays = tile.coast.map(line => ribbon(line.points, 2, 0.4))
+    if (quays.length) mesh.add(new T.Mesh(mergeGeometries(quays), quay))
+    if (tile.trees.length) mesh.add(...treeInstances(tile.trees, trunk, crown, cone, bark, leaves))
     const roads = tile.roads.map(road => {
       const lanes = (road.forward?.lanes ?? 0) + (road.backward?.lanes ?? 0)
       return ribbon(road.nodes.map(point), Math.max(lanes, 1) * laneWidth + 1, 0.05)
@@ -213,7 +296,10 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
   }
 
   function dispose(mesh: T.Group) {
-    mesh.traverse(child => { if (child instanceof T.Mesh) child.geometry.dispose() })
+    mesh.traverse(child => {
+      if (child instanceof T.InstancedMesh) child.dispose()
+      else if (child instanceof T.Mesh && !child.userData.shared) child.geometry.dispose()
+    })
     group.remove(mesh)
   }
 
@@ -248,7 +334,9 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
     dispose() {
       for (const {mesh} of built.values()) dispose(mesh)
       built.clear()
-      asphalt.dispose(); rails.dispose(); metal.dispose(); shelterGlass.dispose(); facade.map?.dispose(); facade.dispose()
+      asphalt.dispose(); rails.dispose(); turf.dispose(); water.dispose(); quay.dispose(); bark.dispose(); leaves.dispose()
+      trunk.dispose(); crown.dispose(); cone.dispose()
+       metal.dispose(); shelterGlass.dispose(); facade.map?.dispose(); facade.dispose()
     },
   }
 }
