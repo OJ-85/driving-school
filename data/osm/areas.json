@@ -22,7 +22,18 @@
       "details": {"version": "kamppi-details-v1", "extracted": "2026-12-13", "responseSha256": "6017277fb78fadd364053c0a45fdf4a45917def4b7eaad6d75ddfb8890247a12"},
       "parts": {"version": "kamppi-parts-v1", "extracted": "2026-12-13", "responseSha256": "9e26b45af918d8c9890530f27f196c81aaff36cb28a55107948eb1bb502aa749"}
     },
-    {"id": "kallio-hakaniemi", "name": "Kallio–Hakaniemi", "goals": ["one-way streets", "trams", "cyclists"], "status": "later"},
+    {
+      "id": "kallio-hakaniemi",
+      "name": "Kallio–Hakaniemi",
+      "goals": ["one-way streets", "trams", "cyclists"],
+      "bounds": {"minlat": 60.1765, "minlon": 24.94, "maxlat": 60.188, "maxlon": 24.964},
+      "version": "kallio-hakaniemi-v1",
+      "extracted": "2026-12-13",
+      "responseSha256": "a8da367c374626e1a1496638c9747790a2904a16bef4a7f7e432c3143e1837bf",
+      "landscape": {"version": "kallio-hakaniemi-landscape-v1", "extracted": "2026-12-13", "responseSha256": "a8da367c374626e1a1496638c9747790a2904a16bef4a7f7e432c3143e1837bf"},
+      "details": {"version": "kallio-hakaniemi-details-v1", "extracted": "2026-12-13", "responseSha256": "a8da367c374626e1a1496638c9747790a2904a16bef4a7f7e432c3143e1837bf"},
+      "parts": {"version": "kallio-hakaniemi-parts-v1", "extracted": "2026-12-13", "responseSha256": "a8da367c374626e1a1496638c9747790a2904a16bef4a7f7e432c3143e1837bf"}
+    },
     {
       "id": "lansisatama",
       "name": "Länsisatama–Jätkäsaari, Ruoholahti ja Länsiväylä",

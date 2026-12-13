@@ -31,7 +31,7 @@ import { editorWeather } from './content/scenario-editor-text'
 import { junctionLabels, junctionPractice } from './content/junction-practice-text'
 import { createKallioMap } from './view/kallio-map'
 import { createKamppiMap } from './view/kamppi-map'
-import { createLansisatamaView } from './view/lansisatama-view'
+import { createAreaView } from './view/area-view'
 import { stationFork, stationLesson, stationText } from './content/kamppi-station'
 import { stationHint } from './view/driving-speech'
 import { kallioBlock, kallioId, kallioLesson, kallioText } from './content/kallio-approach'
@@ -288,7 +288,8 @@ const renderKamppiMap = createKamppiMap(path.preferredLanguage,()=>media.value.n
   path.openStandalone(id)
   el('title').focus()
 })
-const renderLansisatamaView = createLansisatamaView(path.preferredLanguage,()=>media.low)
+const renderLansisatamaView = createAreaView('lansisatama',path.preferredLanguage,()=>media.low)
+const renderHakaniemiView = createAreaView('hakaniemi',path.preferredLanguage,()=>media.low)
 const setEditorLanguage=createScenarioEditor(draft=>{
   freeDriving = false
   planPractice = undefined
@@ -359,6 +360,7 @@ function updateMenuLanguage() {
   renderKallioMap()
   renderKamppiMap()
   renderLansisatamaView()
+  renderHakaniemiView()
   setEditorLanguage(language)
   renderDataControls()
   practiceStatistics?.render()
