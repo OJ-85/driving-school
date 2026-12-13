@@ -28,7 +28,7 @@ import type { AuthoredScenario } from './content/authored-scenario'
 import { createScenarioEditor } from './view/scenario-editor'
 import { createKallioMap } from './view/kallio-map'
 import { createKamppiMap } from './view/kamppi-map'
-import { stationFork, stationId, stationLesson, stationText } from './content/kamppi-station'
+import { stationFork, stationLesson, stationText } from './content/kamppi-station'
 import { stationHint } from './view/driving-speech'
 import { kallioBlock, kallioId, kallioLesson, kallioText } from './content/kallio-approach'
 import { kallioYieldId, kallioYieldLesson } from './content/kallio-crossings'
@@ -260,8 +260,8 @@ const renderKallioMap = createKallioMap(path.preferredLanguage,selection=>{
     path.openStandalone(kallioYieldId)
     el('title').focus()
   })
-const renderKamppiMap = createKamppiMap(path.preferredLanguage,()=>media.value.navigation ? media.value.volume/100 : 0,()=>{
-  path.openStandalone(stationId)
+const renderKamppiMap = createKamppiMap(path.preferredLanguage,()=>media.value.navigation ? media.value.volume/100 : 0,id=>{
+  path.openStandalone(id)
   el('title').focus()
 })
 const renderDataControls = setupDataControls(path.preferredLanguage, () => theory.exportExam(), attempt => theory.restoreExam(attempt))
@@ -571,7 +571,7 @@ function show(next: Mode, preloadPhysics = true) {
   const screened = visible.world === 'crossing' && visible.crossing === 'screened'
   const sceneLanguage = school || screened || visible.world === 'night-road' || translatedScene ? instrumentLanguage() : 'fi'
   const crossingPractice=visible.world==='free-drive' ? cyclePractice(visible.scenarioId) : undefined
-  const lesson = kamppi ? stationLesson(sceneLanguage) : kallio ? (kallio.route ? plannedLesson(sceneLanguage) : kallio.walker ? kallioYieldLesson(sceneLanguage) : kallioLesson(sceneLanguage)) : visible.world === 'free-drive' ? crossingPractice?.lesson ?? freeLesson : visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
+  const lesson = kamppi ? stationLesson(sceneLanguage,kamppi.scenarioId) : kallio ? (kallio.route ? plannedLesson(sceneLanguage) : kallio.walker ? kallioYieldLesson(sceneLanguage) : kallioLesson(sceneLanguage)) : visible.world === 'free-drive' ? crossingPractice?.lesson ?? freeLesson : visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
     : visible.world === 'course' ? practiceLesson(visible.variant) : visible.world === 'exam-road' ? examRoadLesson(visible.variant) : visible.world === 'school' ? schoolLesson(visible.variant) : steeredLessons.get(visible.scenarioId)!
   el('open-history').hidden = next !== 'ready' && next !== 'result'
   el('open-settings').hidden = next === 'replay'

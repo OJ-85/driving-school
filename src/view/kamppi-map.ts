@@ -43,7 +43,7 @@ export function streetSummary(map:KamppiMap,name:string,language:LessonLanguage)
   return facts.filter(Boolean)
 }
 
-export function createKamppiMap(language:() => LessonLanguage,volume:()=>number,drive:()=>void) {
+export function createKamppiMap(language:() => LessonLanguage,volume:()=>number,drive:(id:string)=>void) {
   const dialog = document.querySelector<HTMLDialogElement>('#kamppi-map')!
   const open = document.getElementById('open-kamppi-map')!
   const select = dialog.querySelector<HTMLSelectElement>('#kamppi-street')!
@@ -140,7 +140,7 @@ export function createKamppiMap(language:() => LessonLanguage,volume:()=>number,
     try {
       const [source,ui]=await Promise.all([import('../../data/osm/kamppi-v1.json'),import('./kamppi-planner')])
       const map=source.default as unknown as KamppiMap
-      planner ??= ui.createKamppiPlanner(map,language,volume,()=>{ if (dialog.open) draw(map) },()=>{dialog.close(); drive()})
+      planner ??= ui.createKamppiPlanner(map,language,volume,()=>{ if (dialog.open) draw(map) },id=>{dialog.close(); drive(id)})
       data=map
     }
     catch { failed = true }

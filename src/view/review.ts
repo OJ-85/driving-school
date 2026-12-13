@@ -39,7 +39,9 @@ import { kallioText } from '../content/kallio-approach'
 import { kallioYieldText } from '../content/kallio-crossings'
 import { plannedText, routeLabel } from '../content/kallio-route-drive'
 import { kallioDrivingHint, stationCrossing, stationHint } from './driving-speech'
-import { stationLesson } from '../content/kamppi-station'
+import { queueDistance, queueText, stationLesson } from '../content/kamppi-station'
+import { stationGap } from '../sim/kamppi'
+import { nearestAhead } from '../sim/kamppi-traffic'
 import { kallioReplayChecks } from './kallio-replay'
 import { freeCue } from '../sim/free-driving'
 import { overtaking } from '../sim/overtaking'
@@ -161,7 +163,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     list.hidden = false
   }
   if (final.world==='kamppi') {
-    const lesson=stationLesson(language)
+    const lesson=stationLesson(language,final.scenarioId)
     const event=report.events[0]
     el('feedback-title').textContent=stationHint(final,language)
     el('feedback-body').textContent=lesson.place+' · '+Math.round(Math.abs(final.speed)*3.6)+' km/h'
@@ -684,8 +686,11 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     siren(playing ? frame : undefined)
     const ruts = frame.world === 'course' && frame.cornerRun?.ruts
     el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(lastIndex(),replayLanguage) + (ruts ? ' · ' + riskCueText[replayLanguage].ruts(ruts.onFloor) : '')
-    if (frame.world==='kamppi') el('timestamp').textContent+=' · '+(frame.crossedLight===undefined ?
-      stationHint(frame,replayLanguage) : stationCrossing(frame.crossedLight,frame.tick,replayLanguage))
+    if (frame.world==='kamppi') {
+      const gap=frame.traffic && stationGap(frame,frame.traffic)
+      const cue=frame.crossedLight===undefined ? stationHint(frame,replayLanguage) : stationCrossing(frame.crossedLight,frame.tick,replayLanguage)
+      el('timestamp').textContent+=' · '+cue+(gap ? ' · '+queueDistance(gap,replayLanguage) : '')
+    }
     if (frame.world==='kallio') {
       const moment=kallioChecks?.get(index)
       const hint=kallioDrivingHint(frame,replayLanguage)
@@ -1138,6 +1143,16 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         for (const frame of frames) {
           if (frame.world==='kamppi' && frame.crossedLight!==undefined)
             checks.push({tick:frame.tick,label:stationCrossing(frame.crossedLight,frame.tick,language)})
+          if (frame.world!=='kamppi' || !frame.traffic || !frame.tick) continue
+          const before=frames[frame.tick-1]
+          const car=nearestAhead(frame.traffic,frame)
+          if (!car || car.at-frame.along>38 || before.world!=='kamppi') continue
+          const prev=before.traffic?.[frame.traffic.indexOf(car)]
+          if (!prev) continue
+          const t=queueText[language]
+          const label=car.speed===0 && prev.speed>0 ? t.waiting : car.speed>0 && prev.speed===0 ? t.moving :
+            car.braking && !prev.braking ? t.braking : undefined
+          if (label) checks.push({tick:frame.tick,label})
         }
         checks.sort((a,b)=>a.tick-b.tick)
       }

@@ -1,10 +1,10 @@
-import { stationFork, stationLane, stationLights, stationPoint } from '../src/content/kamppi-station'
+import { stationFork, stationLane, stationLights, stationPoint, stationQueueId } from '../src/content/kamppi-station'
 import { stickSteer } from '../src/controls/steering'
 import { startKamppi, stationFront, stationPhase, stepKamppi } from '../src/sim/kamppi'
 import { neutral, type Input } from '../src/sim/vehicle'
 
-export function stationDrive(options:{ignoreLights?:boolean,leftLane?:boolean,signal?:boolean,speed?:number}={}) {
-  let state=startKamppi()
+export function stationDrive(options:{ignoreLights?:boolean,leftLane?:boolean,signal?:boolean,speed?:number,queue?:boolean,ignoreQueue?:boolean}={}) {
+  let state=startKamppi(options.queue ? stationQueueId : undefined)
   const frames:Input[]=[],inputs:Input[]=[],waits=new Set<number>()
   let signalled=false
   while (state.outcome==='driving' && state.tick<7200) {
@@ -18,10 +18,13 @@ export function stationDrive(options:{ignoreLights?:boolean,leftLane?:boolean,si
     const stop=!options.ignoreLights && light && stationPhase(state.nextLight,state.tick)!=='green' &&
       !state.committed && remaining<state.speed**2/10+2
     if (stop && state.speed===0) waits.add(light.id)
-    const gas=!stop && state.speed<(options.speed ?? 5.3)
+    const tail=state.traffic?.at(-1)
+    const targetSpeed=tail && !options.ignoreQueue ? Math.max(0,(tail.at-state.along-7)/2.5) : Infinity
+    const brake=!!stop || state.speed>targetSpeed+0.25 || targetSpeed<0.85
+    const gas=!brake && state.speed<Math.min(options.speed ?? 5.3,targetSpeed)
     const signal=!signalled && options.signal!==false && state.along>stationFork-16
     if (signal) signalled=true
-    const input:Input={...neutral,gas,brake:!!stop,steer,analog:true,...(signal && {signal:'right'})}
+    const input:Input={...neutral,gas,brake,steer,analog:true,...(signal && {signal:'right'})}
     frames.push(input)
     for (let i=0;i<6 && state.outcome==='driving';i++) {
       const applied={...input,steer:stickSteer(steer,state.speed)}
