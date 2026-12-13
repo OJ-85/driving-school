@@ -122,6 +122,7 @@ const strengthGroup: Partial<Record<string,keyof typeof strengths.en>> = {
   'koivula-rural-tour':'tour', 'koivula-rural-tour-generated-v1':'tour',
   'koivula-rural-right':'entry', 'koivula-rural-left':'entry',
   'koivula-overtaking-meet':'meet', 'koivula-overtaking-pass':'pass',
+  'peltotie-sudden-stop':'suddenStop','peltotie-phone':'phone','peltotie-passenger':'passenger','peltotie-fatigue':'fatigue',
   'koivula-signposted-koskela':'signs', 'koivula-signposted-rantala':'signs', 'rantavayla-koivula':'motorway',
   'koivula-detour-koskela':'detour',
   'rantavayla-talvi':'winterMotorway', 'rantavayla-kesa-120':'summerMotorway',
@@ -138,6 +139,19 @@ const strengths = {
       'Muiden huomioiminen': 'Du blinkade och lämnade utrymme för landsvägstrafiken.',
       'Liikennetilanteiden ennakointi ja hallinta': 'Du såg åt båda hållen och anpassade farten till landsvägen.',
     },
+    suddenStop: {
+      'Ajoneuvon käsittely': 'Du höll dig i ditt körfält när farten ändrades.',
+      'Liikennetilanteiden ennakointi ja hallinta': 'Du anpassade farten när bilen framför bromsade och höll ett säkert avstånd.',
+    },
+    phone: {
+      'Oman toiminnan hallinta': 'Du lät telefonen ligga medan du körde.',
+      'Liikennetilanteiden ennakointi ja hallinta': 'Du höll ett säkert avstånd när bilen framför bromsade.',
+    },
+    passenger: {
+      'Oman toiminnan hallinta': 'Du väntade till pausen med att läsa inbjudan.',
+      'Liikennetilanteiden ennakointi ja hallinta': 'Du höll ett säkert avstånd när bilen framför bromsade.',
+    },
+    fatigue: {'Oman toiminnan hallinta':'Du kände igen tröttheten och parkerade på rastplatsen.'},
     meet: {
       'Ajoneuvon käsittely': 'Du höll din färdlinje och följde hastighetsbegränsningen.',
       'Muiden huomioiminen': 'Du lämnade det mötande körfältet fritt.',
@@ -183,6 +197,19 @@ const strengths = {
       'Muiden huomioiminen': 'You signalled and left room for main road traffic.',
       'Liikennetilanteiden ennakointi ja hallinta': 'You checked both ways and adjusted your speed to the main road.',
     },
+    suddenStop: {
+      'Ajoneuvon käsittely': 'You stayed in your lane as your speed changed.',
+      'Liikennetilanteiden ennakointi ja hallinta': 'You adjusted your speed when the car ahead braked and kept a safe distance.',
+    },
+    phone: {
+      'Oman toiminnan hallinta': 'You left your phone alone while driving.',
+      'Liikennetilanteiden ennakointi ja hallinta': 'You kept a safe distance when the car ahead braked.',
+    },
+    passenger: {
+      'Oman toiminnan hallinta': 'You saved the invitation for a break.',
+      'Liikennetilanteiden ennakointi ja hallinta': 'You kept a safe distance when the car ahead braked.',
+    },
+    fatigue: {'Oman toiminnan hallinta':'You recognised the signs of tiredness and parked in the rest area.'},
     meet: {
       'Ajoneuvon käsittely': 'You maintained your line and stayed within the speed limit.',
       'Muiden huomioiminen': 'You left oncoming traffic room in its own lane.',

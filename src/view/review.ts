@@ -1,4 +1,4 @@
-import { distractionCue } from '../sim/distraction'
+import { peltotieFeedback, peltotieReplay } from './peltotie-review'
 import { assistActivity } from '../sim/driver-assists'
 import { showAssistComparison } from './assist-comparison'
 import { viewObscured } from '../sim/condensation'
@@ -47,7 +47,6 @@ import { stationGap } from '../sim/kamppi'
 import { nearestAhead } from '../sim/kamppi-traffic'
 import { kallioReplayChecks, turnLabels } from './kallio-replay'
 import { freeCue } from '../sim/free-driving'
-import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
 import { motorwayLimit, motorwayLimitChanges, upcomingMotorwayLimit } from '../sim/motorway'
 import { thawRoad, thawWheelNames } from '../sim/gravel-thaw'
@@ -435,31 +434,11 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     return
   }
   if (final.world === 'overtaking') {
-    const clean = final.outcome==='finished' && !final.events.length
-    el('feedback-title').textContent = clean ? (final.solid ? rural.meetSuccess : rural.passSuccess) : rural.passHeading
-    el('feedback-body').textContent = clean ? (final.solid ? rural.meetClear : rural.passClear)
-      : !final.solid && !final.events.length && !final.passed ? rural.noPass
-      : final.outcome==='timeout' ? rural.timeout : rural.passReview
-    el('feedback-tip').textContent = ''
-    if (final.hardBrake) {
-      el('feedback-title').textContent = clean ? 'Turvaväli säilyi jarrutuksessa' : 'Äkkijarrutuksen palaute'
-      el('feedback-body').textContent = clean ? 'Sovitit nopeutesi edellä ajavan pysähtymiseen ja jatkoit turvallisella etäisyydellä.'
-        : final.outcome === 'collision' ? 'Ajoneuvot osuivat toisiinsa. Tarkista uusinnasta autojen väli ja ajonopeutesi ennen tapahtumaa.'
-        : 'Tarkastele ajolinjaa, nopeutta ja etäisyyttä edellä ajavaan uusinnasta.'
-      if (final.gapAtBrake !== undefined) el('feedback-tip').textContent = 'Puskurien väli edellä ajavan jarrutuksen alkaessa oli ' +
-        final.gapAtBrake.toLocaleString('fi-FI', {maximumFractionDigits:1}) + ' m.'
-    }
-    const d = final.distraction
-    if (d) {
-      const fatigue = d.kind==='fatigue'
-      el('feedback-title').textContent = clean ? (fatigue ? 'Pysähdyit lepäämään' : 'Huomio säilyi liikenteessä') : 'Ajovireen ja tarkkaavaisuuden palaute'
-      el('feedback-body').textContent = fatigue ? (final.outcome==='finished' ? 'Pysäköit auton pois ajoradalta levähdyspaikalle.' :
-        final.outcome==='danger' ? 'Ohitit levähdyspaikan, vaikka vireystilasi oli heikentynyt.' : 'Levähdyspaikalle pysäköinti jäi kesken.') :
-        d.engagedAt!==null ? 'Katse oli poissa tiestä '+seconds(d.awayTicks)+'. Auto kulki sillä aikaa '+d.awayMetres.toLocaleString('fi',{maximumFractionDigits:1})+' m.' :
-        final.tick<d.cueTick ? 'Ajo päättyi ennen häiriötilannetta.' : 'Jätit '+(d.kind==='phone'?'viestin':'kutsun')+' lukemisen myöhemmäksi.'
-      if (fatigue) el('feedback-tip').textContent = 'Keskeytä ajo, kun ajovireys ei enää riitä. Jatka vasta levänneenä.'
-      trafficActSource('Tieliikennelaki 729/2018, '+(fatigue ? '17 ja 48 §' : d.kind==='phone' ? '98 §' : '3 §'),language)
-    } else trafficActSource(overtaking.source,language)
+    const {title,body,tip,source}=peltotieFeedback(final,language)
+    el('feedback-title').textContent=title
+    el('feedback-body').textContent=body
+    el('feedback-tip').textContent=tip
+    trafficActSource(source,language)
     return
   }
   if (final.world === 'motorway') {
@@ -679,6 +658,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   let replayLanguage: LessonLanguage = 'fi'
   let kallioChecks:Map<number,string>|undefined
   let entryChecks:ReturnType<typeof ruralEntryReplay>|undefined
+  let peltotieChecks:ReturnType<typeof peltotieReplay>|undefined
   const stationChecks=new Map<number,string>()
   const stationPasses=new Map<number,string>()
   let playing = false
@@ -705,8 +685,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       const hint=kallioDrivingHint(frame,replayLanguage)
       el('timestamp').textContent += ' · '+hint+(moment && !hint.endsWith(moment) ? ' · '+moment : '')
     }
-    if (frame.world === 'rural-entry') {
-      const moment=entryChecks?.labels.get(index)
+    if (frame.world === 'rural-entry' || frame.world === 'overtaking') {
+      const moment=(entryChecks ?? peltotieChecks)?.labels.get(index)
       el('timestamp').textContent += ' · '+Math.round(frame.speed*3.6)+' km/h'+(moment ? ' · '+moment : '')
     }
     if (frame.world === 'motorway') {
@@ -994,28 +974,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         }
         checks.sort((a,b)=>a.tick-b.tick)
       }
-      if (end.world === 'overtaking' && end.hardBrake && end.tick >= end.hardBrake.startTick) {
-        observations.labels![0].textContent = 'Havainnot ja ajoneuvojen jarrutukset'
-        checks.push({tick:end.hardBrake.startTick,label:'Edellä ajavan jarruvalot syttyivät'})
-        let braking = false
-        for (const frame of frames) {
-          if (frame.world !== 'overtaking') continue
-          if (!braking && frame.brake > 0) checks.push({tick:frame.tick,label:'Oma jarrutus alkoi'})
-          braking = frame.brake > 0
-        }
-        checks.sort((a,b) => a.tick-b.tick)
-      }
-      if (end.world === 'overtaking' && end.distraction) {
-        const d = end.distraction
-        observations.labels![0].textContent = 'Havainnot ja tarkkaavaisuus'
-        if (end.tick>=d.cueTick) checks.push({tick:d.cueTick,label:distractionCue[d.kind]})
-        if (d.deferredAt!==null) checks.push({tick:d.deferredAt,label:'Lukeminen siirrettiin tauolle'})
-        if (d.engagedAt!==null) checks.push({tick:d.engagedAt,label:d.kind==='phone' ? 'Puhelin otettiin käteen' : 'Katse siirtyi kutsukorttiin'})
-        if (d.returnedAt!==null) checks.push({tick:d.returnedAt,label:'Lukeminen päättyi'})
-        if (d.enteredAt!==null) checks.push({tick:d.enteredAt,label:'Auto levähdyspaikalla'})
-        if (d.kind==='fatigue' && end.outcome==='finished') checks.push({tick:end.tick,label:'Pysäköity lepoa varten'})
-        checks.sort((a,b)=>a.tick-b.tick)
-      }
+      peltotieChecks=end.world==='overtaking' ? peltotieReplay(end,frames,checks,language) : undefined
+      if (peltotieChecks) observations.labels![0].textContent=peltotieChecks.heading
       if (end.world === 'lane-change' && end.rearAmbulance) {
         const lane = cityReview[language].lane
         observations.labels![0].textContent = lane.observations
@@ -1221,7 +1181,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       if (kallioChecks) observations.labels![0].textContent=copy.controls
       entryChecks=end.world==='rural-entry' ? ruralEntryReplay(frames,checks,language) : undefined
       if (entryChecks) observations.labels![0].textContent=ruralReview[language].entryChecks
-      const grouped=kallioChecks ?? entryChecks?.labels
+      const grouped=kallioChecks ?? entryChecks?.labels ?? peltotieChecks?.labels
       const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
       observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
       for (const {tick,label} of options) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))

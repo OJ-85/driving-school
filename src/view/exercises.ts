@@ -28,6 +28,7 @@ import { narrowStreetText } from '../content/narrow-street-text'
 import { curbDepartureText } from '../content/curb-departure-text'
 import { departureTrafficPosition, type DepartureState } from '../sim/departure'
 import { overtaking, overtakingSteering,type OvertakingState } from '../sim/overtaking'
+import { peltotieText } from '../content/peltotie-text'
 import { motorwaySteering, upcomingMotorwayLimit, type MotorwayState } from '../sim/motorway'
 import { motorway, winterMotorway } from '../content/motorway-road'
 import { ruralEntry, ruralEntrySteering, type RuralEntryState } from '../sim/rural-entry'
@@ -279,17 +280,16 @@ function ruralSteeringCue(steer: number, key: KeyLabel, language: LessonLanguage
 
 export function overtakingCue(s:OvertakingState, key:KeyLabel = defaultLabel, language:LessonLanguage = 'fi') {
   const copy = ruralCueText[language]
+  const road = peltotieText[language]
   const d = s.distraction
   if (d?.kind==='fatigue' && s.tick>=d.cueTick) {
-    if (s.x>overtaking.map.roadHalfWidth+1) return 'Pysäytä auto levähdyspaikalle ja valitse P ('+key('park')+').'
-    return 'Näytä oikeaa vilkkua ('+key('signalRight')+'), hidasta ja ohjaa oikealle P-merkin kohdalla.'
+    return s.x>overtaking.map.roadHalfWidth+1 ? road.park(key('park',language)) : road.pullOver(key('signalRight',language))
   }
-  if (d?.engagedAt != null && d.returnedAt===null) return 'Huomiosi on ohjaamossa. Voit palauttaa katseen tielle.'
+  if (d?.engagedAt != null && d.returnedAt===null) return road.distracted
   const hint = ruralSteeringCue(overtakingSteering(s), key, language) + ' '
   if (s.hardBrake) {
-    if (s.tick < s.hardBrake.startTick) return 'Seuraa edellä ajavaa autoa ja pidä riittävä turvaväli.'
-    if (s.tick < s.hardBrake.releaseTick) return 'Edellä ajavan jarruvalot palavat. Sovita nopeutesi ja jätä tilaa.'
-    return 'Edellä ajava jatkaa matkaa. Säilytä turvaväli omalla kaistallasi.'
+    if (s.tick < s.hardBrake.startTick) return road.follow
+    return s.tick < s.hardBrake.releaseTick ? road.braking : road.moving
   }
   if (s.solid) return hint + copy.meet
   if (s.passed) return hint + copy.passed
@@ -395,7 +395,7 @@ export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel, 
 export function hasTranslatedStreetPractice(world:string | undefined) {
   return isTurnWorld(world) || world==='roundabout' || world==='lane-change' || world==='bus-stop' || world==='departure' || world==='narrow-street'
     || world==='shared-street' || world==='crossing' || world==='street' || world==='roadworks' || world==='railway'
-    || world==='signposted' || world==='detour' || world==='motorway' || world==='rural-entry'
+    || world==='signposted' || world==='detour' || world==='motorway' || world==='rural-entry' || world==='overtaking'
 }
 
 export function narrowStreetCue(s:NarrowStreetState, key:KeyLabel=defaultLabel, language:LessonLanguage='fi') {

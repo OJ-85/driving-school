@@ -230,6 +230,8 @@ Kun harjoittelet itsenäisesti Koivukadun suojateillä, pihakadulla, kävelykadu
 
 Koivulan risteysharjoituksissa voit tarkastella myös esimerkkivirhettä ja oman ajosi tapahtumia suomeksi, ruotsiksi tai englanniksi. Valitse uusinnassa havaintovalikosta esimerkiksi hetki, jolloin raitiovaunun perä ohitti ajolinjasi tai vastaantulija aloitti käännöksen. Kielenvaihto säilyttää alkuperäiset arvosanat ja tapahtumahetket.
 
+Peltotien uusinnassa voit verrata oman jarrutuksesi alkua siihen, milloin edellä ajavan jarruvalot syttyivät. Jos luit viestiä tai matkustajan kutsukorttia, palaute kertoo, kuinka kauan katseesi oli poissa tiestä ja kuinka pitkän matkan auto kulki sinä aikana. Ohituksessa voit palata kaistanvaihtoihin ja väsymysharjoituksessa levähdyspaikalle ajoon sekä pysäköintiin. Voit tarkastella samaa ajoa suomeksi, ruotsiksi ja englanniksi.
+
 Kun käännyt Myllytieltä Harjuntielle, voit tarkistaa uusinnasta, millaisen välin valitsit. Valitse katsehavainto nähdäksesi tilanteen ohjaamosta. Valitse oman autosi liittymishetki tai toisen auton jarrutuksen alku nähdäksesi autojen sijainnit ylhäältä. Löydät samat hetket ajohistoriasta myös kielenvaihdon jälkeen.
 
 Rantaväylän talviajossa näet ensin vaihtuvassa merkissä lukeman 80 km/h, kun kohdallasi on vielä voimassa 100 km/h. Uusinnan valikosta voit siirtyä erikseen merkin vaihtumiseen, uuden rajoituksen alkamiseen ja Koivulan rampin 60 km/h rajoitukseen. Kaikkien kolmen moottoritieharjoituksen ohjeet, palaute ja tallennetut uusinnat ovat saatavilla suomeksi, ruotsiksi ja englanniksi.
