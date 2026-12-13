@@ -17,7 +17,8 @@
       "bounds": {"minlat": 60.166, "minlon": 24.929, "maxlat": 60.1725, "maxlon": 24.945},
       "version": "kamppi-v1",
       "extracted": "2026-12-12",
-      "responseSha256": "2d70f8e0c1f5f2668e8bb0fc821875c9a47f84c2c9ac6feaacb66a392a5fed74"
+      "responseSha256": "2d70f8e0c1f5f2668e8bb0fc821875c9a47f84c2c9ac6feaacb66a392a5fed74",
+      "landscape": {"version": "kamppi-landscape-v1", "extracted": "2026-12-13", "responseSha256": "c702ba80efc6bb2c517891e587aeba820738f764f301f45ad36aa46c9e2121f3"}
     },
     {"id": "kallio-hakaniemi", "name": "Kallio–Hakaniemi", "goals": ["one-way streets", "trams", "cyclists"], "status": "later"},
     {"id": "lansisatama", "name": "Länsisatama–Jätkäsaari", "goals": ["harbour traffic", "Länsiväylä start"], "status": "later"},

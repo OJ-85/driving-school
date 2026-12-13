@@ -1,0 +1,20 @@
+{
+ "version": "kamppi-landscape-v1",
+ "trees": 480,
+ "treeRows": 0,
+ "green": {
+  "grass": 68,
+  "scrub": 25,
+  "park": 10,
+  "playground": 4,
+  "flowerbed": 11
+ },
+ "water": 5,
+ "coast": 0,
+ "skipped": [
+  {
+   "id": "r20999637",
+   "reason": "members outside the extract"
+  }
+ ]
+}

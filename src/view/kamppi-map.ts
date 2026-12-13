@@ -7,20 +7,20 @@ const copy = {
   fi:{title:'Helsinki · Kampin ja Mannerheimintien katukartta',street:'Korosta katu',close:'Sulje',loading:'Ladataan karttaa…',
     error:'Kartta ei latautunut. Avaa kartta uudelleen.',lanes:'Kaistoja suuntaansa',turn:'Kaistaopasteet',bus:'Bussikaista',
     tram:'Raitiovaunu ajokaistalla',signals:'Liikennevaloja',noCars:'Vain joukkoliikenne',one:'Yksisuuntaisia osuuksia',
-    view3d:'Näytä 3D-näkymä',view2d:'Näytä kartta',scene:'Kampin kadut ja rakennukset kolmiulotteisena',
-    help3d:'Käännä näkymää vetämällä tai nuolinäppäimillä. Lähennä hiiren rullalla tai näppäimillä + ja −. Rakennusten korkeudet tulevat OSM:n kerros- ja korkeustiedoista, ja puuttuvat korkeudet ovat kuusi kerrosta.',
+    view3d:'Näytä 3D-näkymä',view2d:'Näytä kartta',scene:'Kampin kadut, rakennukset, puut ja puistot kolmiulotteisena',
+    help3d:'Käännä näkymää vetämällä tai nuolinäppäimillä. Lähennä hiiren rullalla tai näppäimillä + ja −. Rakennusten korkeudet tulevat OSM:n kerros- ja korkeustiedoista, ja puuttuvat korkeudet ovat kuusi kerrosta. Puut, nurmikot, puistot ja vesialtaat ovat OSM:n merkintöjen mukaisia, ja merkitsemättömien puiden korkeus on arvio.',
     legend:'Leveys kertoo kaistamäärän ja oranssi valitun kadun. Tumma katkoviiva on raitiotie, punainen piste liikennevalot, vihreä neliö raitiovaunupysäkki ja sininen ympyrä bussipysäkki. Pohjoinen on ylhäällä.'},
   sv:{title:'Helsingfors · Gatukarta över Kampen och Mannerheimvägen',street:'Markera en gata',close:'Stäng',loading:'Laddar kartan…',
     error:'Kartan kunde inte laddas. Öppna den igen.',lanes:'Körfält per riktning',turn:'Körfältsanvisningar',bus:'Bussfil',
     tram:'Spårvagn i körfältet',signals:'Trafikljus',noCars:'Endast kollektivtrafik',one:'Enkelriktade avsnitt',
-    view3d:'Visa 3D-vy',view2d:'Visa kartan',scene:'Gatorna och byggnaderna i Kampen i tre dimensioner',
-    help3d:'Vrid vyn genom att dra eller med piltangenterna. Zooma med mushjulet eller med + och −. Byggnadshöjderna kommer från OSM:s uppgifter om våningar och höjd, och saknade höjder är sex våningar.',
+    view3d:'Visa 3D-vy',view2d:'Visa kartan',scene:'Gatorna, byggnaderna, träden och parkerna i Kampen i tre dimensioner',
+    help3d:'Vrid vyn genom att dra eller med piltangenterna. Zooma med mushjulet eller med + och −. Byggnadshöjderna kommer från OSM:s uppgifter om våningar och höjd, och saknade höjder är sex våningar. Träd, gräsmattor, parker och vattenbassänger följer OSM:s uppgifter, och höjden på träd utan uppgift är uppskattad.',
     legend:'Bredden visar antalet körfält och orange den valda gatan. Mörk streckad linje är spårväg, röd punkt trafikljus, grön ruta spårvagnshållplats och blå cirkel busshållplats. Norr är uppåt.'},
   en:{title:'Helsinki · Kamppi and Mannerheimintie street map',street:'Highlight a street',close:'Close',loading:'Loading map…',
     error:'The map could not be loaded. Open it again to retry.',lanes:'Lanes per direction',turn:'Lane arrows',bus:'Bus lane',
     tram:'Tram in the traffic lane',signals:'Traffic lights',noCars:'Public transport only',one:'One-way sections',
-    view3d:'Show 3D view',view2d:'Show map',scene:'Streets and buildings of Kamppi in three dimensions',
-    help3d:'Drag or use the arrow keys to turn the view. Zoom with the mouse wheel or with + and −. Building heights come from OSM storeys and heights; missing heights are six storeys.',
+    view3d:'Show 3D view',view2d:'Show map',scene:'Streets, buildings, trees and parks of Kamppi in three dimensions',
+    help3d:'Drag or use the arrow keys to turn the view. Zoom with the mouse wheel or with + and −. Building heights come from OSM storeys and heights; missing heights are six storeys. Trees, lawns, parks and pools follow OSM; heights of untagged trees are estimates.',
     legend:'Width shows the number of lanes and orange the selected street. Dark dashes are tram tracks, red dots traffic lights, green squares tram stops and blue circles bus stops. North is up.'},
 }
 
@@ -152,8 +152,9 @@ export function createKamppiMap(language:() => LessonLanguage,volume:()=>number,
     if (showing3d) { show3d(false); return }
     show3d(true)
     if (!view3d) {
-      const {createKamppi3d} = await import('./kamppi-3d')
-      view3d = createKamppi3d(canvas,data)
+      // Trees, parks and water come from a separate landscape extract on the same origin.
+      const [{createKamppi3d},landscape] = await Promise.all([import('./kamppi-3d'),import('../../data/osm/kamppi-landscape-v1.json')])
+      view3d = createKamppi3d(canvas,{...data,...landscape.default} as Parameters<typeof createKamppi3d>[1])
     }
     focus3d(data)
     canvas.focus()
