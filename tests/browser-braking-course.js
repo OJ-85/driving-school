@@ -5,8 +5,8 @@ async root => {
     await context.addInitScript(() => {
       let time = 0, pending = []
       window.requestAnimationFrame = fn => pending.push(fn)
-      window.advanceFrame = () => {
-        time += 1000 / 60 + 0.000001
+      window.advanceFrame = (ticks=1) => {
+        time += ticks * 1000 / 60 + 0.000001
         const work = pending
         pending = []
         work.forEach(fn => fn(time))
@@ -41,7 +41,7 @@ async root => {
       await page.evaluate(() => {
         for (let i=0; i<18; i++) window.advanceFrame()
         window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowDown',bubbles:true}))
-        for (let i=0; i<700 && document.getElementById('review').hidden; i++) window.advanceFrame()
+        for (let i=0; i<700 && document.getElementById('review').hidden; i+=8) window.advanceFrame(8)
         window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowDown',bubbles:true}))
       })
       const report = await page.locator('#feedback-body').innerText()

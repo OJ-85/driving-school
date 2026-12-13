@@ -62,7 +62,7 @@ import { createDistractionPanel } from './view/distraction'
 import { peltotieText } from './content/peltotie-text'
 import { discClockTime } from './sim/parking'
 import { parkingText } from './content/parking-text'
-import { assistActivity } from './sim/driver-assists'
+import { assistActivity, isRiskCourse, riskCourseText } from './content/risk-course-text'
 import { assistLabels, brakeDistanceLabels, koivulaRampLabel, manualControlText, speedLimitLabel, visibilityText } from './content/cockpit-language'
 import { brakingSurfaces, entrySpeeds, isEntrySpeed } from './content/braking-surfaces'
 import { collisionsReady, prepareCollisions } from './sim/collisions'
@@ -593,7 +593,8 @@ function show(next: Mode, preloadPhysics = true) {
   const kallio = visible.world==='kallio' ? visible : undefined
   const kamppi=visible.world==='kamppi' ? visible : undefined
   const handling=visible.world==='course' && isHandlingPractice(visible.variant)
-  const translatedSceneId = hasTranslatedStreetPractice(visible.world) || kallio || kamppi || handling
+  const riskCourse=visible.world==='course' && isRiskCourse(visible.drill)
+  const translatedSceneId = hasTranslatedStreetPractice(visible.world) || kallio || kamppi || handling || riskCourse
     ? (next === 'replay' ? review.recording : recording).scenarioId : undefined
   const school = visible.world === 'school'
   const screened = visible.world === 'crossing' && visible.crossing === 'screened'
@@ -615,14 +616,15 @@ function show(next: Mode, preloadPhysics = true) {
     translatedSceneId && sceneLanguage!=='fi' ? exerciseTitle(translatedSceneId,sceneLanguage) : lesson.scene)
   el('environment').textContent = lessonArea(lesson,sceneLanguage)
   const surface = visible.world === 'course' ? visible.surface : visible.world === 'street' && junctionWinter(visible.junction) ? 'snow' : 'dry'
-  el('conditions').textContent = 'rain' in visible && visible.rain ? 'Kesä · vesisade · märkä tie' :
+  el('conditions').textContent = 'rain' in visible && visible.rain ? (sceneLanguage==='fi' ? 'Kesä · vesisade · märkä tie' : junctionLabels[sceneLanguage].rain) :
     visible.world === 'night-road' ? (visible.animal ? nightCopy.dusk : nightCopy.night) :
     visible.world === 'crossing' ? crossingWeather[sceneLanguage][crossingEnvironment(visible)] :
     school || kallio || kamppi || visible.world === 'shared-street' || visible.world === 'signposted' || visible.world === 'rural-entry' || visible.world === 'overtaking' ? pickerText[sceneLanguage].summerDry :
     visible.world === 'motorway' ? (visible.scenarioId === winterMotorway.id ? pickerText[sceneLanguage].winterDry : pickerText[sceneLanguage].summerDry) :
     visible.world === 'parking' || handling ? pickerText[sceneLanguage].summerDry :
     visible.world === 'rural-tour' ? (visible.thaw ? ruralTourText[sceneLanguage].conditions : pickerText[sceneLanguage].summerDry) :
-    visible.world === 'course' && visible.cornerRun?.ruts ? riskReview[cockpitLanguage()].rutConditions : brakingSurfaces[surface ?? 'dry'].conditions
+    visible.world === 'course' && visible.cornerRun?.ruts ? riskReview[sceneLanguage].rutConditions :
+    riskCourse && surface ? riskCourseText[sceneLanguage].conditions[surface] : brakingSurfaces[surface ?? 'dry'].conditions
   const manualLaunch = visible.world === 'course' && !!visible.manual
   el('steer-keys').hidden = !manualSteering
   el('gear-keys').hidden = !manualSteering || manualLaunch
@@ -762,7 +764,7 @@ function show(next: Mode, preloadPhysics = true) {
     el('description').textContent = next === 'result' ? examResultText[language].duration + ' · ' + duration + ' s' : assessmentText[language].replayHelp
   }
   if (practice && next === 'drive' && !path.taskId && language !== 'fi') {
-    if (handling) {
+    if (handling || riskCourse) {
       el('title').lang=language
       el('title').textContent=lessonArea({area:course.street},language)
     }
@@ -801,10 +803,19 @@ function show(next: Mode, preloadPhysics = true) {
   }
   picker.showNext(next === 'result' && !freeDriving && !editorPreview && !exam && !path.taskId && !daily, next === 'result' && passedDrive(state))
   el('traffic-options').hidden = !!editorPreview || !!exam || !!path.taskId || !hasAdjustableTraffic(exercise.value)
-  el('assist-options').hidden = next !== 'ready' || visible.world !== 'course' || !visible.assists
+  const assistOptions = el('assist-options')
+  assistOptions.hidden = next !== 'ready' || visible.world !== 'course' || !visible.assists
+  if (!assistOptions.hidden && assistOptions.lang !== language) {
+    const copy = riskCourseText[language]
+    assistOptions.lang = language
+    assistOptions.querySelector('legend')!.textContent = copy.settings
+    // Keep the original inputs, checked values and change listeners.
+    assistAbs.nextSibling!.textContent = ' '+copy.abs
+    assistEsc.nextSibling!.textContent = ' '+copy.esc
+  }
   el('braking-options').hidden = !!exam || !!path.taskId || visible.world !== 'course' || !visible.braking
   if (visible.world === 'course' && visible.braking && (next === 'replay' || !path.taskId && (next === 'ready' || report))) {
-    const speedLabel = progressCopy[practiceReady ? language : 'fi'].speed
+    const speedLabel = progressCopy[sceneLanguage].speed
     el('description').textContent = speedLabel + ' ' + visible.braking.entryKmh + ' km/h. ' + el('description').textContent
   }
   if (archived && archived.language !== 'fi') el('description').textContent = assessmentText[archived.language].replayHelp
@@ -1108,7 +1119,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
 function hasTranslatedPractice(frame:Session) {
   if (frame.world === 'kallio' || frame.world==='kamppi') return true
   return frame.world === 'school' || frame.world === 'free-drive' || hasTranslatedStreetPractice(frame.world)
-    || frame.world === 'course' && !!(isHandlingPractice(frame.variant) || frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
+    || frame.world === 'course' && !!(isHandlingPractice(frame.variant) || isRiskCourse(frame.drill) || frame.manual || frame.cabin.technical)
     || frame.world === 'night-road'
 }
 
@@ -1327,7 +1338,7 @@ function practiceCue(s: PracticeState) {
     const gate = course.avoidance.gates[s.gatesPassed]
     if (!gate) return copy.lastGate
     const action = s.gatesPassed === 0 ? copy.avoid : copy.returnLane
-    const indicator = s.assists ? assistActivity(s.assists) : ''
+    const indicator = s.assists ? assistActivity(s.assists,language) : ''
     return (indicator ? indicator+'. ' : '') + action + ' ' + copy.gate(Math.max(0, Math.round(s.z - gate.z)))
   }
   if (s.braking) {

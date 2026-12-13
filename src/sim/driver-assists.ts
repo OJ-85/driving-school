@@ -14,10 +14,6 @@ export function startAssists(settings: AssistSettings) {
 }
 export type AssistRun = ReturnType<typeof startAssists>
 
-export function assistActivity(run: AssistRun) {
-  return [run.absActive && 'ABS säätää jarrutusta',run.locked && 'Pyörät lukossa',run.escActive && 'Ajonvakautus korjaa luistoa'].filter(Boolean).join(' · ')
-}
-
 const limit = (value:number, bound:number) => Math.max(-bound,Math.min(bound,value))
 const angleDifference = (a:number,b:number) => Math.atan2(Math.sin(a-b),Math.cos(a-b))
 

@@ -1,5 +1,5 @@
 async root => {
-  const ctx=await root.context().browser().newContext()
+  const ctx=await root.context().browser().newContext({viewport:{width:800,height:620}})
   try {
     await ctx.addInitScript(()=>{
       let pending=[],time=0
@@ -39,7 +39,8 @@ async root => {
           if(t===brakeFrom || t===brakeUntil) key('ArrowDown',t===brakeFrom)
           if(t===leftFrom || t===leftUntil) key('KeyA',t===leftFrom)
           if(!clean && t===81) key('ArrowUp',true)
-          const ticks=t<=leftUntil+40 ? 1 : 5
+          const next=[6,8,12,18,25,36,rightUntil,leftFrom,leftUntil,81,275].filter(n=>n>t)
+          const ticks=Math.min(8,...next.map(n=>n-t))
           window.advance(ticks)
           if(t===8 || t===18 || t===36){
             cues+=document.getElementById('description').textContent

@@ -12,14 +12,14 @@ async root => {
       night:['see them (Y)', 'Pedestrian spotted'], van:['front of the van', 'Stop recorded'], snowbank:['blocks your view', 'see to the left past'],
       brake:['Press the brake fully', 'Braking distance'], high:'Main beam', low:'Dipped headlights', instructor:'Instructor · Lesson', speed:'Starting speed', completed:'completed'},
   }[locale]
-  const ctx = await root.context().browser().newContext()
+  const ctx = await root.context().browser().newContext({viewport:{width:800,height:620}})
   try {
     await ctx.addInitScript(locale => {
       if (locale !== 'fi') localStorage.setItem('ajovuoro.key-bindings', JSON.stringify({version:1, keys:{spotHazard:'KeyY'}}))
       let time = 0, pending = []
       window.requestAnimationFrame = fn => pending.push(fn)
-      window.advanceFrame = () => {
-        time += 1000/60 + 0.000001
+      window.advanceFrame = (ticks=1) => {
+        time += ticks*1000/60 + 0.000001
         const work = pending
         pending = []
         work.forEach(fn => fn(time))
@@ -57,20 +57,22 @@ async root => {
         get('primary').click()
         window.advanceFrame()
         if (!get('instructor-remark').textContent.includes(cues.instructor)) throw Error('Wrong opening caption for '+task)
-        for (let t=0; t<1800 && get('review').hidden; t++) {
+        // Render at each control change, including the single-tick headlight and observation keys.
+        const changes={snow:[15,260,286],corner:[326,630],night:[1,2,590,591,592,593],brake:[18]}
+        for (let t=0; t<1800 && get('review').hidden;) {
           const message = get('description').textContent
           if (get('description').lang !== locale) throw Error('Wrong cue language for '+task)
           for (const fragment of cues[task]) if (message.includes(fragment)) seen.add(fragment)
           if (task === 'night') beams.add(get('beam').textContent)
           switch (task) {
           case 'snow':
-            hold('KeyD',t<6)
-            hold('KeyA',t>=210 && t<224)
+            hold('KeyD',t<15)
+            hold('KeyA',t>=260 && t<286)
             break
           case 'corner':
             hold('ArrowDown',t<120)
             hold('ArrowUp',t>=120 && t%30<5)
-            hold('KeyD',t>=326 && t<630 && t%10<6)
+            hold('KeyD',t>=326 && t<630)
             break
           case 'dusk':
             hold('ArrowDown',t<450)
@@ -95,7 +97,10 @@ async root => {
             hold('ArrowDown',t>=18)
             break
           }
-          window.advanceFrame()
+          const next=changes[task]?.find(n=>n>t) ?? 1800
+          const ticks=Math.min(5-t%5,next-t)
+          window.advanceFrame(ticks)
+          t+=ticks
         }
         for (const code of keys) hold(code,false)
         if (!missPedestrian && seen.size !== cues[task].length) throw Error('Missing live cue for '+task+': '+cues[task].filter(text => !seen.has(text)))

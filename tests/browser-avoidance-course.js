@@ -1,12 +1,12 @@
 // Drive both gates on ice, then revisit the steering input and a separate collision.
 async root => {
-  const context = await root.context().browser().newContext()
+  const context = await root.context().browser().newContext({viewport:{width:800,height:620}})
   try {
     await context.addInitScript(() => {
       let time = 0, pending = []
       window.requestAnimationFrame = fn => pending.push(fn)
-      window.advanceFrame = () => {
-        time += 1000 / 60 + 0.000001
+      window.advanceFrame = (ticks=1) => {
+        time += ticks * 1000 / 60 + 0.000001
         const work = pending
         pending = []
         work.forEach(fn => fn(time))
@@ -22,12 +22,15 @@ async root => {
         const key = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup',{code,bubbles:true}))
         document.getElementById('primary').click()
         window.advanceFrame()
-        for (let tick = 0; tick < 720 && document.getElementById('review').hidden; tick++) {
+        // The steering keys ramp up to a speed-dependent limit. Render each input boundary.
+        for (let tick = 0; tick < 720 && document.getElementById('review').hidden;) {
           if (steer && tick === 0) key('KeyD',true)
-          if (steer && tick === 6) key('KeyD',false)
+          if (steer && tick === 17) key('KeyD',false)
           if (steer && tick === 260) key('KeyA',true)
-          if (steer && tick === 278) key('KeyA',false)
-          window.advanceFrame()
+          if (steer && tick === 298) key('KeyA',false)
+          const ticks = Math.min(8,[17,260,298,720].find(t=>t>tick)-tick)
+          window.advanceFrame(ticks)
+          tick+=ticks
         }
       },steer)
     }

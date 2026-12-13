@@ -132,17 +132,31 @@ export const riskReview = {
 
 export const riskCourseSummaries: Record<Exclude<LessonLanguage,'fi'>, Partial<Record<CourseVariant,string>>> = {
   sv: {
+    avoidanceDry: 'Du passerade konraden på torr asfalt och återvände genom den andra porten.',
     avoidanceSnow: 'Du passerade konraden och återvände till din körlinje utan att träffa konerna.',
+    avoidanceIce: 'Du passerade konraden på is och återvände genom den andra porten.',
+    assistComparison: 'Du väjde för konraden och återvände till din körlinje. Jämför samma körning med olika förarstöd.',
+    cornerDry: 'Du följde högerkurvan på torr asfalt och passerade mållinjen i ditt körfält.',
+    cornerSnow: 'Du följde den snötäckta högerkurvan och passerade mållinjen i ditt körfält.',
     cornerRuts:'Du följde kurvan med isiga hjulspår och passerade mållinjen i ditt körfält.',
     cornerIce: 'Du höll dig i körfältet genom högerkurvan och passerade mållinjen.',
     brakingDry: 'Du stannade bilen på torr asfalt.',
+    brakingWet: 'Du stannade bilen på våt asfalt.',
+    brakingSnow: 'Du stannade bilen på snö.',
     brakingIce: 'Du stannade bilen på is.',
   },
   en: {
+    avoidanceDry: 'You cleared the cones on dry asphalt and returned through the second gate.',
     avoidanceSnow: 'You cleared the row of cones and returned to your path without hitting a cone.',
+    avoidanceIce: 'You cleared the cones on ice and returned through the second gate.',
+    assistComparison: 'You cleared the cones and returned to your path. Compare the same drive with different assist settings.',
+    cornerDry: 'You followed the right-hand bend on dry asphalt and crossed the finish line in your lane.',
+    cornerSnow: 'You followed the snowy right-hand bend and crossed the finish line in your lane.',
     cornerRuts:'You followed the rutted bend and crossed the finish line in your lane.',
     cornerIce: 'You stayed in your lane through the right-hand bend and crossed the finish line.',
     brakingDry: 'You stopped the car on dry asphalt.',
+    brakingWet: 'You stopped the car on wet asphalt.',
+    brakingSnow: 'You stopped the car on snow.',
     brakingIce: 'You stopped the car on ice.',
   },
 }
