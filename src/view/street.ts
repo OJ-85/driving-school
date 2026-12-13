@@ -2473,6 +2473,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     camera.updateProjectionMatrix()
     renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
+    // Main view cost, read by the browser perf gate (B-81) before the mirrors add theirs.
+    canvas.dataset.calls = String(renderer.info.render.calls)
+    canvas.dataset.triangles = String(renderer.info.render.triangles)
     sweepGpu()
     if (lowSun?.sun.visible && view === 'driver' && crossingGround) lowSun.drawGlare(renderer,camera,crossingGround,person)
     if (shower) shower.glass.visible = false
