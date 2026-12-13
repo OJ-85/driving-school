@@ -408,6 +408,8 @@ npx playwright install chromium
 npm run test:smoke
 ```
 
+Komento `npm test -- tests/lane-change-rule-pairs.test.ts` vertaa puhdasta kaistanvaihtoa virheelliseen ajoon molempiin suuntiin sekä linja-autokaistan, vetoketjun ja takaa lähestyvän ambulanssin harjoituksissa. Testit tarkistavat tallenteesta havaintojen ja vilkun ajoituksen, palautehetket ja sivuutusvälit oikeaan ajoneuvoon.
+
 Komento `npm test -- tests/departure-rule-pairs.test.ts` vertaa puhdasta liikkeellelähtöä ajoihin, joissa yksi valmistelu jää tekemättä tai myöhästyy, vilkku sammuu kesken siirtymisen, lähtöväli on liian pieni tai auto poistuu ajolinjalta. Testi tarkistaa myös palautteen ja tapahtumahetken tallennetusta ajosta. Selaimessa saman harjoituksen voi tarkistaa koonnin jälkeen komennolla `npm run test:smoke -- tests/browser-departure-clearance.js`. Se avaa suomeksi ajetun suorituksen uudelleen ruotsiksi ja tarkistaa ohitushetken, etäisyyden ja molempien autojen nopeudet.
 
 Komento `npm test -- tests/roundabout-rule-pairs.test.ts` vertaa kiertoliittymien puhtaita ajoja yhden virheen ajoihin. Testi kattaa kaikki kolme poistumisreittiä ja kaksikaistaisen kiertoliittymän. Se tarkistaa myös, että tallennetun ajon arviointi ja uusinnan aikajana kohdistuvat samaan hetkeen.

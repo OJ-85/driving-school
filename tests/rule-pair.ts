@@ -7,7 +7,7 @@ type Drive<S>={record:Recording,state:S}
 type Rule={area:string,severity:string,section:string,title:string,tip:string}
 type Graded=Extract<Session,{events:readonly {rule:string,tick:number}[],eventTick:number|null}>
 
-function replay<S extends Graded>({record,state}:Drive<S>) {
+export function replayDrive<S extends Graded>({record,state}:Drive<S>) {
   const saved=packReplay(record)
   const frames=reconstruct(unpackReplay(saved)) as S[]
   expect(frames.at(-1)).toEqual(state)
@@ -23,7 +23,7 @@ export function checkRulePair<S extends Graded>(good:Drive<S>,bad:Drive<S>,key:s
   expect(bad.state.events.map(e=>e.rule)).toEqual([key])
   const [event]=bad.state.events
   expect(bad.state.eventTick).toBe(event.tick)
-  const cleanFrames=replay(good),faultFrames=replay(bad)
+  const cleanFrames=replayDrive(good),faultFrames=replayDrive(bad)
   expect(faultFrames[0]).toEqual(cleanFrames[0])
   expect(faultFrames[event.tick-1].events).toEqual([])
 
