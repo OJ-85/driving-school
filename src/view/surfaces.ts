@@ -104,7 +104,7 @@ function drawDetail(kind: SurfaceKind) {
   }
   const texture = new T.CanvasTexture(canvas)
   texture.wrapS = texture.wrapT = T.RepeatWrapping
-  texture.anisotropy = 1
+  texture.minFilter = T.LinearMipmapNearestFilter
   return texture
 }
 
@@ -144,8 +144,13 @@ export function surfaceDetail<M extends T.MeshStandardMaterial>(material: M, kin
         float groundTop;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         groundTop = smoothstep(0.6, 0.9, vGroundUp);
-        groundSample = vec4(texture2D(groundDetail, vGround.xz / groundLook.x).r,
-          texture2D(groundDetail, vGround.xz / groundLook.y + 0.37).gb, 0.);
+        // One texture read on dry ground (fine grain and mottling); the puddle mask, at a larger
+        // scale, is read only while wet. Software renderers pay for every read on every pixel.
+        groundSample = vec4(0.5, 0.5, 1., 0.);
+        if (groundTop > 0.) {
+          groundSample.rg = texture2D(groundDetail, vGround.xz / groundLook.x).rg;
+          if (groundWet > 0.) groundSample.b = texture2D(groundDetail, vGround.xz / groundLook.y + 0.37).b;
+        }
         float groundShade = (0.72 + 0.56 * groundSample.r) * (0.86 + 0.28 * groundSample.g);
         diffuseColor.rgb *= mix(1., groundShade, groundTop * groundLook.z);
         // Water darkens the surface; puddles collect where the broad noise is low.
