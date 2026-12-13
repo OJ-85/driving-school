@@ -26,6 +26,7 @@ export default async function changeDrive(page,base) {
   await page.reload({waitUntil:'domcontentloaded'})
   await ready()
   await click('open-history')
+  await page.locator('#history-replay').waitFor()
   await click('history-replay')
   await page.waitForFunction(()=>document.getElementById('drive-panel').dataset.mode==='replay',null,{polling:25})
   const jump=async label=>{
