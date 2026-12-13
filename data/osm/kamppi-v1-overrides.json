@@ -1,0 +1,4 @@
+{
+ "note": "Per-way tag fixes applied by scripts/import-helsinki.mjs before the network is built (backlog B-67). Each entry needs a reason and a source. A null value removes a tag. Empty until a fix has been checked against the street.",
+ "ways": {}
+}

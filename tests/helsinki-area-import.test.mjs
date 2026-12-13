@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { expect, it } from 'vitest'
-import { extractAreaSource, importArea, laneProfile, readAreas } from '../scripts/import-helsinki.mjs'
+import { applyOverrides, extractAreaSource, importArea, inheritLimits, laneProfile, readAreas } from '../scripts/import-helsinki.mjs'
 import { streetSummary } from '../src/view/kamppi-map'
 
 const dir = new URL('../data/osm/', import.meta.url)
@@ -20,7 +20,8 @@ it('lists Kamppi–Mannerheimintie as the pinned area next to Kallio',()=>{
 
 it('rebuilds the Kamppi network and validation report byte for byte without the OSM API',()=>{
   expect(createHash('sha256').update(packed).digest('hex')).toBe('4b3e3b8167fed2b93f4ac33590095b11a2308d3bb157fb6f7bae05da4a2ca0f4')
-  const {map,report} = importArea(source,'kamppi-v1')
+  const overrides = JSON.parse(read('kamppi-v1-overrides.json'))
+  const {map,report} = importArea(structuredClone(source),'kamppi-v1',overrides)
   expect(JSON.stringify(map)+'\n').toBe(read('kamppi-v1.json').toString())
   expect(JSON.stringify(report,null,1)+'\n').toBe(read('kamppi-v1-report.json').toString())
   expect(map.width).toBeCloseTo(885.01)
@@ -80,4 +81,17 @@ it('keeps only the tags and elements the network needs from an API response',()=
   expect(map.stops).toMatchObject([{id:3,kind:'bus',name:'Pysäkki'}])
   expect(map.turns).toEqual([{id:20,restriction:'no_u_turn',from:10,via:{node:2},to:10}])
   expect(report.missingLimit).toEqual([10])
+})
+
+it('applies checked tag overrides and fills a missing limit only from agreeing neighbours on the same street',()=>{
+  const ways = new Map([[1,{id:1,tags:{highway:'residential',lanes:'3',note:'x'}}]])
+  expect(applyOverrides(ways,{ways:{1:{tags:{'lanes:forward':'2',note:null},reason:'test'}}})).toEqual([1])
+  expect(ways.get(1).tags).toEqual({highway:'residential',lanes:'3','lanes:forward':'2'})
+  expect(()=>applyOverrides(ways,{ways:{9:{tags:{}}}})).toThrow('outside the extract')
+  const road = (id,nodes,name,limit) => ({id,nodes,name,limit})
+  const roads = [road(1,[1,2],'Katu','30'),road(2,[2,3],'Katu',null),road(3,[3,4],'Katu',null),
+    road(4,[5,6],'Tie','30'),road(5,[6,7],'Tie',null),road(6,[7,8],'Tie','40'),road(7,[2,9],null,null)]
+  expect(inheritLimits(roads)).toEqual([2,3])
+  expect(roads.map(r => r.limit)).toEqual(['30','30','30','30',null,'40',null])
+  expect(roads[1].limitInherited).toBe(true)
 })
