@@ -52,6 +52,17 @@
     <section class="viewport" id="viewport" tabindex="-1" aria-label="Harjoituksen 3D-näkymä">
       <div id="road-caption" aria-hidden="true" hidden><span class="speaker"></span><span class="caption-text"></span></div><p id="siren-direction" aria-live="polite" hidden></p>
       <canvas role="img" aria-label="Koivukadun ja Lehmustien risteys"></canvas>
+      <div id="junction-paths" hidden aria-hidden="true">
+        <svg width="100%" height="100%" focusable="false">
+          <g id="junction-routes" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path id="own-path" stroke="#ffcb61" stroke-dasharray="1.25 1"/>
+            <path id="own-arrow" stroke="#ffcb61"/>
+            <path id="other-path" stroke="#8ee8ff"/>
+            <path id="junction-gaze" stroke="#fff"/>
+          </g>
+        </svg>
+        <span id="junction-caption"></span>
+      </div>
       <div id="mirrors" role="group" aria-label="Ohjaamon peilit" hidden>
         <div class="mirror left" id="mirror-left"><span>Vasen sivupeili</span></div>
         <div class="mirror center" id="mirror-center"><span>Taustapeili</span></div>
@@ -305,6 +316,13 @@
           <button type="button" class="secondary" id="play">Toista</button>
           <button type="button" class="secondary" id="camera">Vaihda ohjaamoon</button>
         </div>
+        <section id="junction-guide" hidden aria-labelledby="junction-guide-title">
+          <h3 id="junction-guide-title"></h3>
+          <p id="junction-phase"></p>
+          <div id="junction-checks" role="group"></div>
+          <div id="junction-moments"></div>
+          <label><input id="show-paths" type="checkbox" checked> <span id="paths-label"></span></label>
+        </section>
         <button type="button" class="secondary" id="jump" hidden>Näytä virhehetki</button>
         <button type="button" class="secondary" id="rut-change" hidden>Näytä urakosketuksen muutos</button>
         <label for="observations">Katsehavainnot</label>

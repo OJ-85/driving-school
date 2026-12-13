@@ -2526,5 +2526,6 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (mistedWindows) mistedWindows.panes.visible = false
     if (view === 'driver') mirrors.draw(state, replay, headPose, grade, language, tableHeight)
     else mirrors.hide()
+    if (view === 'above') return camera
   }
 }

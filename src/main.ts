@@ -545,6 +545,7 @@ function show(next: Mode, preloadPhysics = true) {
   media.resetSample()
   if (next === 'drive' && media.value.volume && (media.value.driving || media.value.navigation || media.value.indicators || (!exam && media.value.instructor))) sound.activate()
   mode = next
+  if (next!=='replay') review.junctionGuide.hide()
   if (next !== 'paused') askingExaminer = false
   el('drive-panel').dataset.mode = next
   el('restart-drive').hidden = next !== 'paused' || !!exam
@@ -1821,9 +1822,11 @@ function drawFrame(time: number) {
       }
     } else if (mode === 'replay') {
       cockpit.hidden = instrument.hidden = review.camera !== 'driver'
-      instruments(review.state)
-      if (!developerView?.visible) render(review.state, review.camera, true, review.recording.version, review.head, instrumentLanguage())
-      developerView?.draw(review.state, review.recording, review.frameAt)
+      const current=review.state
+      instruments(current)
+      const above=developerView?.visible ? undefined : render(current, review.camera, true, review.recording.version, review.head, instrumentLanguage())
+      review.junctionGuide.project(current,above)
+      developerView?.draw(current, review.recording, review.frameAt)
     } else {
       instruments(state)
       if (!developerView?.visible) render(state, mode === 'ready' ? 'overview' : mode === 'result' || mode === 'self-assessment' ? 'above' : 'driver',
