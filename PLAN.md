@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Koivukadun vasemmat käännökset (7.7, 7.12 ja 8.6). Uusinnan yläkuva numeroi vastaantulijat ja näyttää kaikkien kolmen auton tallennetut ajolinjat. Ensimmäisen auton ohitettua risteyksen pelaaja näkee seuraavan auton etäisyyden ja nopeuden. Nuolivaloharjoituksen aikajana yhdistää valon vaiheet auton etukulman ylitykseen pysäytysviivalla. Automaattikokeet tarkistavat myös myöhäiset katseet, muokatut harjoitukset, vanhat tallenteet, läheltä sivuutukset ja kummankin auton osumat.
+
 Oikea käännös pyörätien jatkeen yli (7.7, 8.6 ja 9.4). Uusinnan yläkuvassa auton ja pyöräilijän tai sähköpotkulautailijan reitit perustuvat tallenteeseen. Aikajana erottaa ennen kääntymistä ja vasta käännöksen aikana tehdyt tarkistukset. Jatkeelle saapuminen ja sen ylitys huomioivat kulkijan pituuden. Kokeet kattavat myös tilanteet, joissa kulkija joutuu jarruttamaan, läheltä sivuutukset, törmäykset ja vanhan tallenteen toiston.
 
 Puistoympyrän kolme poistumisreittiä ja Asemanaukion kaksikaistainen kiertoliittymä (7.8, 8.6 ja 9.4). Uusinnan yläkuva piirtää molempien autojen tallennetut ajolinjat ja merkitsee tavoitellun poistumistien. Aikajana yhdistää havainnot, jarrutukset, vilkun käytön, kaistanvaihdot ja poistumisen arvioinnin tapahtumiin. Automaattikokeet kattavat myös lisäkierroksen, keskeytyneen kaistanvaihdon ja uuden yrityksen, samanaikaiset virheet sekä vanhan tallenteen toiston.

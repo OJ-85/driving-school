@@ -51,6 +51,11 @@ export function startLeftTurn(seed = leftTurn.seed, variant: FileVariant<typeof 
   }
 }
 
+// Measure from the leading corner, including when the driver steers before the line.
+export function leftTurnLineDistance(car:Pick<Vehicle,'heading'|'z'>) {
+  return car.z - (2.2 * Math.abs(Math.cos(car.heading)) + 0.9 * Math.abs(Math.sin(car.heading))) - junctionNetwork.lineZ
+}
+
 export function stepLeftTurn(prev: LeftTurnState, input: Input, version: Recording['version'] = 36): LeftTurnState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
@@ -81,10 +86,9 @@ export function stepLeftTurn(prev: LeftTurnState, input: Input, version: Recordi
   const prior = offset === undefined ? undefined : protectedTurnLights(prev.tick, offset)
   let amberCommitted = false
   if (phases && prior) {
-    const priorHalfZ = 2.2 * Math.abs(Math.cos(prev.heading)) + 0.9 * Math.abs(Math.sin(prev.heading))
-    const remaining = prev.z - priorHalfZ - junctionNetwork.lineZ
+    const remaining = leftTurnLineDistance(prev)
     amberCommitted = committedOnAmber(phases.player, prior.player, !!prev.amberCommitted, remaining, prev.speed) && car.speed > 0
-    if (remaining >= 0 && car.z - halfZ < junctionNetwork.lineZ) {
+    if (remaining >= 0 && leftTurnLineDistance(car) < 0) {
       if (phases.player === 'red' || phases.player === 'red-amber') record('redLight')
       if (phases.player === 'amber' && !amberCommitted) record('amberLight')
     }

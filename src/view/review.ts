@@ -23,6 +23,7 @@ import { clearanceReading, junctionFeedback } from '../content/junction-feedback
 import { junctionPractice } from '../content/junction-practice-text'
 import { residentialReview, residentialRule, residentialStrengths } from '../content/residential-feedback'
 import {cycleTurnReplayText} from '../content/cycle-turn-replay-text'
+import {leftTurnReplayText} from '../content/left-turn-replay-text'
 import { crossingPracticeText, demisterText, sharedStreetText } from '../content/urban-practice-text'
 import { translatedTask } from '../content/guided-task-translations'
 import { sectionLabel, trafficAct, trafficActEditions } from '../content/law-reviews'
@@ -975,8 +976,9 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         if (brake) checks.push({tick:brake.tick,label:text.brake})
         checks.sort((a,b) => a.tick-b.tick)
       }
-      if (end.world==='cycle-turn') {
-        observations.labels![0].textContent=cycleTurnReplayText[language].observations
+      if (end.world==='cycle-turn' || end.world==='left-turn') {
+        const turn=end.world==='cycle-turn' ? cycleTurnReplayText : leftTurnReplayText
+        observations.labels![0].textContent=turn[language].observations
         checks.push(...guideChecks)
         checks.sort((a,b)=>a.tick-b.tick)
       }
