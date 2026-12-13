@@ -318,6 +318,24 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 .stopping-bar span:last-child {background:#366c60}
 .replay-buttons button{flex:1}
 #jump{margin-top:.55rem;width:100%}
+#junction-paths{position:absolute;inset:0;pointer-events:none;container-type:inline-size}
+#junction-routes{stroke-width:.45;filter:drop-shadow(0 .08px .16px #132f34)}
+#junction-gaze{stroke-width:.37}
+#junction-caption{position:absolute;top:1.3rem;right:1.3rem;max-width:48%;background:#19332ef5;color:#fff;border-radius:.45rem;padding:.53rem .85rem;font-size:.9rem;font-weight:650;border-left:.3rem solid #ffcb61}
+@container (max-width:35rem){#junction-caption{top:4.2rem;left:1.3rem;right:auto;max-width:calc(100% - 2.6rem);font-size:.82rem}}
+#junction-guide{margin:.85rem 0 .4rem;padding:.9rem;background:#edf2eb;border:1px solid #c9d7ca;border-radius:.65rem}
+#junction-guide h3{margin:0;font-size:1rem;color:#173c31}
+#junction-phase{margin:.4rem 0 .65rem;font-size:.9rem;line-height:1.4}
+#junction-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+#junction-guide [data-moment]{display:flex;align-items:center;justify-content:space-between;gap:.45rem;font-size:.85rem;min-height:2.4rem;padding:.35rem .55rem;text-align:left;border:1px solid #9db5a8;background:#fff;color:#214c3f;font-weight:550;border-radius:.38rem}
+#junction-guide [data-moment] strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+#junction-checks [data-moment]{flex-direction:column;align-items:flex-start;gap:.1rem}
+#junction-checks span[data-moment]{background:transparent;color:#634d2d;border:1px dashed #95794f}
+#junction-moments{display:grid;gap:.35rem;margin-top:.5rem}
+#junction-guide button:hover{background:#d5e5db}
+#junction-guide [aria-current=time]{background:#214c3f;color:white;border-color:#214c3f;box-shadow:inset .22rem 0 #f6be57}
+#junction-guide label{display:flex;align-items:center;gap:.45rem;margin-top:.7rem;font-size:.875rem;cursor:pointer}
+#show-paths{margin:0;width:1.1rem;height:1.1rem;accent-color:#214c3f}
 .instrument{z-index:2;max-width:calc(100% - 2.5rem);box-sizing:border-box;flex-wrap:wrap;bottom:1.25rem;right:1.25rem;align-items:baseline;gap:.5rem;padding:.45rem .95rem;font-variant-numeric:tabular-nums}
 #hazard-switch{align-self:center;min-width:2.5rem;min-height:2.35rem;padding:0 .4rem;background:#253938;color:#ffb5a8;border:1px solid #c99388;border-radius:.3rem;font-size:1.55rem;line-height:1}
 #hazard-switch[aria-pressed="true"]{background:#9e342b;color:#fff4ec}

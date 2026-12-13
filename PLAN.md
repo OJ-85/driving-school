@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Koivukadun kahden tasa-arvoisen risteyksen uusinta (8.6). Yläkuva näyttää ajolinjat ja kuljettajan katseen sivukadulle. Suomen-, ruotsin- ja englanninkielinen selitys yhdistää ensimmäiset hyväksytyt katseet risteykseen ajoon, oikealta tulleen auton ohitukseen ja mahdollisiin vaaratilanteisiin. Ajankohdat lasketaan tallenteen omasta simulaatiosta myös esimerkkiajossa. Viiden pelaajan kokeessa arvioidaan erikseen, osaako pelaaja selittää väistämisvirheen.
+
 Harjoitusvalikon kielitarkistus (8.4 ja 16.9). Teknisen tarkastuksen, kolmen käsivaihteisen auton harjoituksen ja kahden pyörätieharjoituksen ympäristö, keli ja ajonäkymän saavutettava nimi seuraavat kielivalintaa. Selainkoe käy läpi 109 harjoituksen aloitusnäkymät kolmella kielellä sekä avaa englanniksi ajetun pyörätieharjoituksen ruotsiksi. Uusintatestit odottavat tallenteen valintaa ennen toiston avaamista.
 
 Harjoitusradan 12 keliharjoitusta (8.4, 13.1, 13.4, 13.5 ja 16.9). Neljän jarrutuksen, kolmen väistön, ajoavustinvertailun ja neljän kaarteen ohjeet, keli, palaute ja tallennetut uusinnat seuraavat kielivalintaa. Uusinta yhdistää kuljettajan syötteet portteihin, kaarteen alkuun, urakosketukseen ja avustimien toimintaan. Ajoavustinvertailu toistaa samat syötteet kaikilla neljällä asetusyhdistelmällä ja erottaa kesken jääneen vertailuajon loppuun ajetusta.

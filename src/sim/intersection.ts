@@ -31,6 +31,15 @@ const dt = 1 / HZ
 const halfConflict = halfLength + 0.9
 const dryTrafficDeceleration = 5
 
+// Replay uses the same front bumper and crossing-car footprint as the simulation.
+export function beforeJunction(z: number) {
+  return z - halfLength >= junctionNetwork.entryZ
+}
+
+export function passedPlayerLane(car: CrossCar, playerX:number) {
+  return (car.x - playerX) * car.direction > halfConflict
+}
+
 
 export interface State extends DriveFrame {
   world: 'street'
@@ -93,7 +102,7 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
   const frontZ = z - halfLength
   const gaze = gazeTarget(input)
   const definition = junctions[previous.junction]
-  const approaching = previous.z - halfLength >= junctionNetwork.entryZ
+  const approaching = beforeJunction(previous.z)
   const blocked = winter && leftViewBlocked(previous.x, z, winter)
   const canCheck = winter ? frontZ >= junctionNetwork.entryZ : approaching
   const sawLeft = previous.sawLeft || (canCheck && !blocked && gaze === 'left')

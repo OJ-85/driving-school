@@ -77,6 +77,7 @@ import { narrowStreet, type NarrowStreetState } from '../sim/narrow-street'
 import { drills, missingChecks } from '../sim/practice'
 import { handlingText, isHandlingPractice } from '../content/handling-text'
 import { handlingMoment, handlingReplay } from './handling-review'
+import { createJunctionGuide } from './junction-guide'
 import { showStoppingComparison } from './stopping-comparison'
 import { driverAssistsSource, stoppingDistanceSource } from '../content/braking-surfaces'
 
@@ -720,11 +721,17 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   const stationPasses=new Map<number,string>()
   let playing = false
   let driver = false
+  const junctionGuide=createJunctionGuide(tick=>{
+    position=tick
+    playing=false
+    update()
+  },redraw)
 
   function update(passedHorn = false) {
     const index = Math.floor(position)
     timeline.value = String(index)
     const frame = frameAt(index)
+    junctionGuide.update(frame)
     horn(playing && (!!frame.horn || passedHorn))
     siren(playing ? frame : undefined)
     const parts = captionFor(frame, {index, language: replayLanguage, stationChecks, stationPasses, kallioChecks, entryChecks, peltotieChecks, parkingChecks, handlingChecks})
@@ -772,11 +779,13 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     update()
   })
   return {
+    junctionGuide,
     open(record: Recording, atTick?: number, savedReport?: ReturnType<typeof assess>, retry?:RetryEvent, language: LessonLanguage = 'fi') {
       replayLanguage = language
       // Analyse every tick once, then keep only keyframes for playback.
       const frames = reconstruct(record)
       const end = frames[frames.length - 1]
+      junctionGuide.open(frames,language)
       recording = record
       assessment = savedReport ?? assess(end)
       const copy = assessmentText[language]
