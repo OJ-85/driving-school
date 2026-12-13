@@ -1,0 +1,26 @@
+{
+ "version": "kallio-hakaniemi-details-v1",
+ "paths": {
+  "steps": 434,
+  "cycleway": 171,
+  "footway": 1445,
+  "pedestrian": 35,
+  "path": 24
+ },
+ "squares": 44,
+ "benches": 139,
+ "roofs": {
+  "untagged": 83,
+  "gabled": 30,
+  "many": 3,
+  "gabled_height_moved": 4,
+  "flat": 35,
+  "skillion": 2,
+  "quadruple_saltbox": 1,
+  "hipped": 4,
+  "pitched": 2,
+  "9.0": 3,
+  "pyramidal": 1
+ },
+ "skipped": []
+}

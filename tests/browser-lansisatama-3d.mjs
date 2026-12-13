@@ -3,18 +3,18 @@ import { budget } from './browser-kamppi-perf.mjs'
 
 // Länsisatama–Jätkäsaari, Ruoholahti and Länsiväylä in 3D (backlog B-82): the sea built from the OSM
 // coastline, quays, bridges and the district tiles, within the Kamppi draw-call and triangle budget.
-async function measure(page,base,quality) {
+export async function measure(page,base,quality,id='lansisatama',title=/Jätkäsaari/) {
   await page.goto(base)
   await page.waitForFunction(()=>!document.documentElement.hasAttribute('data-startup'))
   await page.locator('#open-settings').evaluate(el=>el.click())
   await page.locator('#graphics-quality').selectOption(quality)
   await page.locator('#settings form[method=dialog] button').evaluate(el=>el.click())
   if (!await page.locator('#tools-menu').evaluate(el=>el.open)) await page.locator('#tools-summary').click()
-  const open=page.locator('#open-lansisatama-view')
-  assert.match(await open.textContent(),/Jätkäsaari/)
+  const open=page.locator('#open-'+id+'-view')
+  assert.match(await open.textContent(),title)
   await open.click()
-  const canvas=page.locator('#lansisatama-3d')
-  await page.waitForFunction(()=>document.activeElement?.id==='lansisatama-3d')
+  const canvas=page.locator('#'+id+'-3d')
+  await page.waitForFunction(canvas=>document.activeElement?.id===canvas,id+'-3d')
   // Tiles build a few per frame; take the cost once it has stopped growing.
   let last={tiles:0,calls:0,triangles:0}
   for (let i=0,same=0;i<80 && same<5;i++) {
@@ -25,7 +25,7 @@ async function measure(page,base,quality) {
   }
   return last
 }
-const drawn=canvas=>canvas.evaluate(el=>({tiles:Number(el.dataset.tiles),calls:Number(el.dataset.calls),triangles:Number(el.dataset.triangles)}))
+export const drawn=canvas=>canvas.evaluate(el=>({tiles:Number(el.dataset.tiles),calls:Number(el.dataset.calls),triangles:Number(el.dataset.triangles)}))
 
 export default async function lansisatama3d(page,base) {
   page.setDefaultTimeout(20000)

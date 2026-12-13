@@ -26,6 +26,10 @@ Kun lähdeaineisto päivitetään uudempaan otteeseen, kirjaa otteen päivämä�
 | Länsisatama, maisema ja meri | 13.12.2026 · `lansisatama-landscape-v1.osm.json.gz` | `c382335e3e10e72abe86412b8e592c53d755a2c985d7287556ae3fb557e09523` |
 | Kamppi–Mannerheimintie, rakennusosat | 13.12.2026 · `kamppi-parts-v1.osm.json.gz` | `5f2e65cdd2465dee4be76f065d7a9c9ab411ef40d97ef154deaaa0254ba7d79b` |
 | Länsisatama, rakennusosat | 13.12.2026 · `lansisatama-parts-v1.osm.json.gz` | `4c44f03dc19a442c3da2e4e70494b798e4c284e44f29e8fb3bee474d7b3703c7` |
+| Kallio–Hakaniemi | 13.12.2026 · `kallio-hakaniemi-v1.osm.json.gz` | `fd16f02eae24fbafa9bba16836ec99a8155bfea65ad406acf9a1f301ec2f9a8c` |
+| Kallio–Hakaniemi, maisema ja meri | 13.12.2026 · `kallio-hakaniemi-landscape-v1.osm.json.gz` | `0d3343e94516b74306de50800f99b51a42d1990214f349e51491d6a61a2b7952` |
+| Kallio–Hakaniemi, kävelytiet, penkit ja katot | 13.12.2026 · `kallio-hakaniemi-details-v1.osm.json.gz` | `98c614f45594f90a0e15d6c5493e3f3fe3134e9e9e567b2ccf078473622c3038` |
+| Kallio–Hakaniemi, rakennusosat | 13.12.2026 · `kallio-hakaniemi-parts-v1.osm.json.gz` | `19b2f5281d3500b92694b30dbdfe5053adc17593ebfc1a6c5a15a1cc8cf70acd` |
 | Länsisatama, kävelytiet, penkit ja katot | 13.12.2026 · `lansisatama-details-v1.osm.json.gz` | `94f0b6b80e84a053ea66f84131467d5d9b485e00603a76c162d824d405968680` |
 
 Ensimmäinen ote kattaa noin 249 × 200 metriä. Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Kallion katukartta** näyttää kahdeksan kadun geometrian, yksisuuntaisten osuuksien suunnat ja rakennusten pohjat. Pohjoinen on ylhäällä. Katujen piirtoleveydet ovat kaavakuvan viivoja. Kartasta voi avata Itäisen Papinkadun ajoharjoituksen.
@@ -50,7 +54,7 @@ Reittiajo varaa suojatielle seitsemän kertaa kolmen metrin alueen kävelysuunna
 
 ## Alueet ja Kampin ote
 
-`areas.json` luettelee tuotavat alueet (backlog B-82). Ensimmäisenä laajempana alueena on Kamppi–Mannerheimintie: raitiovaunut, liikennevalot, bussikaistat, yksisuuntaiset kadut ja kaistaopasteet. Länsisatama–Jätkäsaari on tuotu toisena (katso alla). Kallio–Hakaniemi ja Kehä I on merkitty myöhemmiksi.
+`areas.json` luettelee tuotavat alueet (backlog B-82). Ensimmäisenä laajempana alueena on Kamppi–Mannerheimintie: raitiovaunut, liikennevalot, bussikaistat, yksisuuntaiset kadut ja kaistaopasteet. Länsisatama–Jätkäsaari on tuotu toisena ja Kallio–Hakaniemi kolmantena (katso alla). Kehä I on merkitty myöhemmäksi.
 
 Kampin ote kattaa noin 885 × 723 metriä (rajaus 24.929–24.945 E, 60.1660–60.1725 N). [OSM API:n aluerajauksen](https://api.openstreetmap.org/api/0.6/map.json?bbox=24.9290,60.1660,24.9450,60.1725) vastauksen SHA-256 oli `2d70f8e0c1f5f2668e8bb0fc821875c9a47f84c2c9ac6feaacb66a392a5fed74`. Pakattu lähde `kamppi-v1.osm.json.gz` säilyttää ajettavat kadut, raitiotiet, rakennukset, kääntymisrajoitukset, liikennevalo-, suojatie- ja väistämissolmut sekä pysäkit. Muokkaajatiedot ja muut tagit jätetään pois.
 
@@ -112,4 +116,13 @@ Osa kuuluu sen tieverkon rakennukseen, jonka ääriviivan sisällä osan keskipi
 
 ## Offline-käyttö
 
-Offline-paketti sisältää Kampin tieverkon (`kamppi-v1`), koska katukartta ja ajot tarvitsevat sitä. Helsingin 3D-karttojen kerrokset (Kampin maisema, yksityiskohdat ja rakennusosat sekä kaikki Länsisataman otteet, noin 1,8 Mt) ovat valinnainen lisä (backlog B-83). Asetusten offline-kohta tarjoaa ne koon kanssa, kun peli on ladattu. Ilman niitä Kampin ajo toimii ilman ympäröivää kaupunkia, ja 3D-näkymä kertoo, mitä se tarvitsee.
+Offline-paketti sisältää Kampin tieverkon (`kamppi-v1`), koska katukartta ja ajot tarvitsevat sitä. Helsingin 3D-karttojen kerrokset (Kampin maisema, yksityiskohdat ja rakennusosat sekä kaikki Länsisataman ja Kallion–Hakaniemen otteet, noin 3,1 Mt) ovat valinnainen lisä (backlog B-83). Asetusten offline-kohta tarjoaa ne koon kanssa, kun peli on ladattu. Ilman niitä Kampin ajo toimii ilman ympäröivää kaupunkia, ja 3D-näkymä kertoo, mitä se tarvitsee.
+
+## Kallio–Hakaniemi
+
+Kolmas laajempi alue (backlog B-82) kattaa Kallion ja Hakaniemen Siltasaaren rannasta Sturenkadulle: noin 1 327 × 1 279 metriä (rajaus 24.940–24.964 E, 60.1765–60.1880 N). Alue on yksi [OSM API:n aluerajaus](https://api.openstreetmap.org/api/0.6/map.json?bbox=24.9400,60.1765,24.9640,60.1880) (34 270 solmua). Vastaus haettiin 13.12.2026, ja sen SHA-256 oli `a8da367c374626e1a1496638c9747790a2904a16bef4a7f7e432c3143e1837bf`. Tieverkko, maisema, yksityiskohdat ja rakennusosat ovat saman vastauksen neljä otetta. Kallion kirkon pieni ote (`kallio-v1`) ja sen ajot eivät muutu.
+
+Suorita `node scripts/import-helsinki.mjs --area kallio-hakaniemi` sekä samat valitsimet `--landscape`, `--details` ja `--parts`. Otteessa on 757 tieosaa, 123 raitiotieosaa, 56 liikennevaloa, 73 pysäkkiä, 24 kääntymisrajoitusta, 699 rakennusta ja 96 rakennusosaa sekä 1 317 puuta ja 2 109 polkua. Raportissa on 12 kaistaristiriitaa: Helsinginkadun, Viidennen linjan ja Hämeentien yksisuuntaisilla osilla `turn:lanes` luettelee kaksi tai kolme kaistaa, vaikka `lanes=1` tai kaistamäärä puuttuu. Niitä ei ole korjattu, koska oikeaa kaistamäärää ei ole tarkistettu kadulta. Täydennystiedosto antaa yhdelle nimettömälle pihakadulle 20 km/h:n rajoituksen tieliikennelain 43 §:n mukaan, joten jokaisella tieosalla on rajoitus.
+
+**Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Kallio ja Hakaniemi 3D** näyttää alueen kolmiulotteisena. Ajoharjoituksia alueella ei vielä ole.
+

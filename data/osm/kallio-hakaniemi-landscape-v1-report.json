@@ -1,0 +1,24 @@
+{
+ "version": "kallio-hakaniemi-landscape-v1",
+ "trees": 1059,
+ "treeRows": 12,
+ "green": {
+  "grass": 333,
+  "park": 34,
+  "flowerbed": 17,
+  "scrub": 121,
+  "playground": 23,
+  "wood": 5,
+  "garden": 8
+ },
+ "water": 2,
+ "coast": 3,
+ "skipped": [
+  {
+   "id": "r14653575",
+   "reason": "members outside the extract"
+  }
+ ],
+ "sea": 15,
+ "islands": 0
+}

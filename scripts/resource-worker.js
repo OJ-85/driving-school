@@ -18,9 +18,9 @@ const languagesKey = 'offline-languages.json'
 const releaseLanguagesKey = version => urlFor('offline-languages-' + encodeURIComponent(version) + '.json')
 const pictureLanguage = path => path.match(/-(sv|en)-[\w-]{8}\.webp$/)?.[1]
 // The Helsinki 3D map layers (trees, parks, footpaths and building parts of Kamppi, all of
-// Länsisatama) are an optional part, saved like a language under the name 'helsinki' (B-83).
+// Länsisatama and Kallio–Hakaniemi) are an optional part, saved like a language under the name 'helsinki' (B-83).
 // The Kamppi street network stays in the base package: its street map and drives need it.
-const helsinkiLayer = path => /^assets\/(?:kamppi-(?:landscape|details|parts)-v\d+|lansisatama-(?:[a-z]+-)?v\d+)-[\w-]{8}\.js$/.test(path)
+const helsinkiLayer = path => /^assets\/(?:kamppi-(?:landscape|details|parts)-v\d+|(?:lansisatama|kallio-hakaniemi)-(?:[a-z]+-)?v\d+)-[\w-]{8}\.js$/.test(path)
 const partOf = path => pictureLanguage(path) ?? (helsinkiLayer(path) ? 'helsinki' : undefined)
 const wantedPaths = languages => Object.keys(build.offline).filter(path => {
   const part = partOf(path)

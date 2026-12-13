@@ -1,0 +1,23 @@
+{
+ "version": "kallio-hakaniemi-parts-v1",
+ "parts": 96,
+ "raised": 36,
+ "roofs": {
+  "untagged": 72,
+  "flat": 10,
+  "hipped": 2,
+  "half-hipped": 2,
+  "gabled": 7,
+  "pyramidal": 2,
+  "dome": 1
+ },
+ "hosts": 22,
+ "partial": 22,
+ "outside": 3,
+ "skipped": [
+  {
+   "id": "pw206520338",
+   "reason": "top below base"
+  }
+ ]
+}
