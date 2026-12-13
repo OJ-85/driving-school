@@ -58,6 +58,13 @@ async function checkCompatibility() {
         return {box: [box.x, box.y, box.width, box.height].map(Math.round), viewport: [innerWidth, innerHeight],
           top: top && (top.id || top.tagName) + (top === target || target.contains(top) ? ' (target)' : '')}
       }, element)
+      // Safari 27 on Intel runners rejects some clicks on a visible, uncovered button with an empty
+      // WebDriverError. Click it from the page then, and let the following steps check the result.
+      if (cover.top === id + ' (target)' && error instanceof Error && error.name === 'WebDriverError' && !error.message) {
+        console.log('Native click on #' + id + ' failed without a message; clicking from the page')
+        await driver.executeScript(target => target.click(), element)
+        return
+      }
       throw new Error('Could not click #' + id + ': ' + JSON.stringify(cover) + ' · ' + (error instanceof Error ? error.name + ' ' + error.message : error))
     }
   }
