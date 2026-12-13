@@ -408,6 +408,8 @@ npx playwright install chromium
 npm run test:smoke
 ```
 
+Komento `npm test -- tests/curb-parking-rule-pairs.test.ts` vertaa kadunvarsipysäköinnin puhtaita ajoja yhden virheen ajoihin. Testit kattavat pysäyttämis- ja pysäköintikiellot, pysäköintikiekon, etäisyydet suojatiehen ja risteykseen sekä auton paikan ja suunnan.
+
 Komento `npm test -- tests/bus-stop-rule-pairs.test.ts` vertaa Torikadun puhtaita ajoja neljään virhetilanteeseen bussin saapuessa pysäkille ja lähtiessä sieltä. Testi tarkistaa myös, mihin kohtaan tallennettua ajoa palaute osuu ja miten kaksi peräkkäistä virhettä vaikuttavat arviointiin.
 
 Tunnin 11 bussipysäkit ja tunnin 10 kaistanvaihdot sisältyvät selaintesteihin kaikilla kolmella kielellä. Voit ajaa yhden kieliversion kerrallaan koonnin jälkeen. Bussiharjoituksissa testi avaa myös tallennetun ajon toisella kielellä ja tarkistaa, että palaute vie samaan kohtaan uusintaa.
