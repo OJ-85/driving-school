@@ -14,7 +14,8 @@ export default async function kamppi3d(page,base) {
   await canvas.waitFor()
   assert.equal(await page.locator('#kamppi-drawing').isVisible(),false)
   assert.equal(await toggle.textContent(),'Näytä kartta')
-  assert.equal(await page.evaluate(()=>document.activeElement?.id),'kamppi-3d')
+  // The canvas shows at once; focus moves to it after the 3D module and landscape have loaded.
+  await page.waitForFunction(()=>document.activeElement?.id==='kamppi-3d')
   const drawn=()=>canvas.evaluate(el=>({tiles:Number(el.dataset.tiles),calls:Number(el.dataset.calls)}))
   await page.waitForFunction(()=>Number(document.getElementById('kamppi-3d').dataset.calls)>0)
   const first=await drawn()

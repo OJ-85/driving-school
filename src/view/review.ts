@@ -583,6 +583,120 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   trafficActSource(yieldRight.source, language)
 }
 
+
+type World = Session['world']
+type FrameOf<W extends World> = Extract<Session, { world: W }>
+interface CaptionContext {
+  index: number
+  language: LessonLanguage
+  stationChecks: Map<number, string>
+  stationPasses: Map<number, string>
+  kallioChecks?: Map<number, string>
+  entryChecks?: ReturnType<typeof ruralEntryReplay>
+  peltotieChecks?: ReturnType<typeof peltotieReplay>
+  parkingChecks?: ReturnType<typeof parkingReplay>
+}
+type Caption<W extends World> = (frame: FrameOf<W>, context: CaptionContext) => (string | false | undefined | null)[]
+
+/**
+ * What the replay timestamp adds after the time, per world (B-54). Worlds without an entry show
+ * only the time; a new world adds its replay captions here instead of in the update loop.
+ */
+const replayCaptions: { [W in World]?: Caption<W> } = {
+  course: (frame, {language}) => {
+    const ruts = frame.cornerRun?.ruts
+    return [ruts && riskCueText[language].ruts(ruts.onFloor), frame.assists && assistActivity(frame.assists)]
+  },
+  kamppi: (frame, {index, language, stationChecks, stationPasses}) => {
+    const clearance = stationPasses.get(index)
+    const gap = !clearance && frame.traffic && stationGap(frame, frame.traffic)
+    const cue = frame.crossedLight === undefined ? stationHint(frame, language) : stationCrossing(frame.crossedLight, frame.tick, language, frame.pedestrians)
+    const moment = stationChecks.get(index)
+    return [cue, moment && !cue.includes(moment) && moment, clearance ? clearance : gap && queueDistance(gap, language)]
+  },
+  kallio: (frame, {index, language, kallioChecks}) => {
+    const moment = kallioChecks?.get(index)
+    const hint = kallioDrivingHint(frame, language)
+    return [hint, moment && !hint.endsWith(moment) && moment]
+  },
+  'rural-entry': (frame, context) => entryCaption(frame.speed, context),
+  overtaking: (frame, context) => entryCaption(frame.speed, context),
+  motorway: (frame, {language}) => {
+    const copy = ruralReview[language], upcoming = upcomingMotorwayLimit(frame)
+    return [copy.currentLimit(motorwayLimit(frame)), upcoming ? copy.limitAhead(upcoming) : undefined]
+  },
+  school: (frame, {language}) => {
+    const school = schoolZoneText[language]
+    return [schoolSpeed(frame.speed, language), school.sign + ' ' + postedLimit(frame.z) + ' km/h',
+      nearChildren(frame.z, frame.children) && school.target + ' ' + schoolZone.triggers.cautionSpeed + ' km/h']
+  },
+  'night-road': (frame, {language}) => [frame.highBeam ? riskCueText[language].high : riskCueText[language].low],
+  'rural-tour': (frame, {language}) => [ruralMoment(frame, language)],
+  crossing: (frame, {language}) => {
+    const parts: string[] = []
+    if (crossings.scenarios[frame.crossing].stoppedVan) {
+      const copy = screenedCrossingText[language]
+      parts.push(walkerOnFarPavement(frame) ? copy.pavement : vanScreensWalker(frame) ? copy.blocked : copy.visible)
+    }
+    if (frame.season) {
+      const wheels = 2 * axlesOnPatch(frame.season, frame.z)
+      const text = crossingPracticeText[language]
+      const surface = language === 'fi' ? text[frame.season] + ' ' + text.wheels + ': ' : text[frame.season] + ' · ' + text.wheels + ' '
+      parts.push(surface + wheels + '/4', kmh(frame.speed) + ' km/h')
+    }
+    return parts
+  },
+  roadworks: (frame, {language}) => {
+    const text = roadworksText[language]
+    return [frame.released ? text.permission : text.stop, workLimit(frame) + ' km/h']
+  },
+  railway: (frame, {language}) => [railwayText[language].phase[trainPhase(frame.train)]],
+  'narrow-street': (frame, {language}) => {
+    const sign = narrowRoad.meetings.get(frame.scenarioId)?.player.code
+    return [sign, narrowStreetText[language].traffic[narrowTraffic(frame)]]
+  },
+  departure: (frame, {language}) => {
+    const copy = curbDepartureText[language]
+    return [copy.position[departureTrafficPosition(frame)], frame.trafficBraking && copy.braking]
+  },
+  'bus-stop': (frame, {language}) => {
+    const bus = cityReview[language].bus
+    return [bus.phases[frame.phase], frame.waiting && bus.waiting]
+  },
+  'lane-change': (frame, {language}) => {
+    const lane = cityReview[language].lane, parts: string[] = []
+    const a = frame.rearAmbulance
+    if (a) parts.push(a.passedAt !== null ? lane.passed : a.braking ? lane.braking : lane.approaching)
+    if (frame.zipper) {
+      const firstAhead = frame.z > frame.trafficZ
+      const followerBehind = frame.z < frame.zipper.followerZ
+      parts.push('E30', firstAhead && followerBehind ? lane.between : firstAhead ? lane.behind : lane.ahead)
+    }
+    if (frame.busLane) {
+      const stage = busLaneStage(frame)
+      parts.push(stage === 'before' ? lane.beforeBus : stage === 'after' ? lane.afterBus : lane.activeBus)
+    }
+    return parts
+  },
+  parking: (frame, {language, parkingChecks}) => [parkingMoment(frame, language, parkingChecks?.arrival)],
+  street: (frame, {language}) => {
+    const lights = lightsAt(frame.junction, frame.tick)
+    const copy = cityCueText[language]
+    return lights ? [copy.signal, copy.lights[lights.player]] : []
+  },
+  'left-turn': (frame, {language}) => [frame.signalOffsetSeconds !== undefined && turnLightCaption(frame, language)],
+}
+
+function entryCaption(speed: number, {index, entryChecks, peltotieChecks}: CaptionContext) {
+  const moment = (entryChecks ?? peltotieChecks)?.labels.get(index)
+  return [Math.round(speed * 3.6) + ' km/h', moment]
+}
+
+function captionFor(frame: Session, context: CaptionContext): string[] {
+  const caption = replayCaptions[frame.world] as Caption<World> | undefined
+  return (caption?.(frame, context) ?? []).filter((part): part is string => !!part)
+}
+
 export function createReview(redraw: () => void, activateAudio: () => void, horn: (pressed: boolean) => void, siren: (state?: Session) => void) {
   let playback: ReplayFrames | undefined
   const frameAt = (index: number) => playback!.at(index)!
@@ -606,89 +720,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     const frame = frameAt(index)
     horn(playing && (!!frame.horn || passedHorn))
     siren(playing ? frame : undefined)
-    const ruts = frame.world === 'course' && frame.cornerRun?.ruts
-    el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(lastIndex(),replayLanguage) + (ruts ? ' · ' + riskCueText[replayLanguage].ruts(ruts.onFloor) : '')
-    if (frame.world==='kamppi') {
-      const clearance=stationPasses.get(index)
-      const gap=!clearance && frame.traffic && stationGap(frame,frame.traffic)
-      const cue=frame.crossedLight===undefined ? stationHint(frame,replayLanguage) : stationCrossing(frame.crossedLight,frame.tick,replayLanguage,frame.pedestrians)
-      const moment=stationChecks.get(index)
-      el('timestamp').textContent+=' · '+cue+(moment && !cue.includes(moment) ? ' · '+moment : '')+
-        (clearance ? ' · '+clearance : gap ? ' · '+queueDistance(gap,replayLanguage) : '')
-    }
-    if (frame.world==='kallio') {
-      const moment=kallioChecks?.get(index)
-      const hint=kallioDrivingHint(frame,replayLanguage)
-      el('timestamp').textContent += ' · '+hint+(moment && !hint.endsWith(moment) ? ' · '+moment : '')
-    }
-    if (frame.world === 'rural-entry' || frame.world === 'overtaking') {
-      const moment=(entryChecks ?? peltotieChecks)?.labels.get(index)
-      el('timestamp').textContent += ' · '+Math.round(frame.speed*3.6)+' km/h'+(moment ? ' · '+moment : '')
-    }
-    if (frame.world === 'motorway') {
-      const copy=ruralReview[replayLanguage], upcoming=upcomingMotorwayLimit(frame)
-      el('timestamp').textContent += ' · '+copy.currentLimit(motorwayLimit(frame))+(upcoming ? ' · '+copy.limitAhead(upcoming) : '')
-    }
-    if (frame.world === 'school') {
-      const school = schoolZoneText[replayLanguage]
-      el('timestamp').textContent += ' · ' + schoolSpeed(frame.speed, replayLanguage) + ' · ' + school.sign + ' ' + postedLimit(frame.z) + ' km/h'
-      if (nearChildren(frame.z, frame.children)) el('timestamp').textContent += ' · ' + school.target + ' ' + schoolZone.triggers.cautionSpeed + ' km/h'
-    }
-    if (frame.world === 'course' && frame.assists && assistActivity(frame.assists)) el('timestamp').textContent += ' · '+assistActivity(frame.assists)
-    if (frame.world === 'night-road') el('timestamp').textContent += ' · ' + (frame.highBeam ? riskCueText[replayLanguage].high : riskCueText[replayLanguage].low)
-    if (frame.world==='rural-tour') el('timestamp').textContent+=' · '+ruralMoment(frame,replayLanguage)
-    if (frame.world === 'crossing' && crossings.scenarios[frame.crossing].stoppedVan) {
-      const copy = screenedCrossingText[replayLanguage]
-      el('timestamp').textContent += ' · ' + (walkerOnFarPavement(frame) ? copy.pavement : vanScreensWalker(frame) ? copy.blocked : copy.visible)
-    }
-    if (frame.world === 'crossing' && frame.season) {
-      const wheels = 2 * axlesOnPatch(frame.season,frame.z)
-      const text=crossingPracticeText[replayLanguage]
-      const surface=replayLanguage==='fi' ? text[frame.season]+' '+text.wheels+': ' : text[frame.season]+' · '+text.wheels+' '
-      el('timestamp').textContent += ' · '+surface+wheels+'/4 · '+kmh(frame.speed)+' km/h'
-    }
-    if (frame.world === 'roadworks') {
-      const text=roadworksText[replayLanguage]
-      el('timestamp').textContent += ' · '+(frame.released ? text.permission : text.stop)+' · '+workLimit(frame)+' km/h'
-    }
-    if (frame.world === 'railway') {
-      el('timestamp').textContent += ' · '+railwayText[replayLanguage].phase[trainPhase(frame.train)]
-    }
-    if (frame.world==='narrow-street') {
-      const sign=narrowRoad.meetings.get(frame.scenarioId)?.player.code
-      el('timestamp').textContent+=' · '+(sign ? sign+' · ' : '')+narrowStreetText[replayLanguage].traffic[narrowTraffic(frame)]
-    }
-    if (frame.world==='departure') {
-      const copy=curbDepartureText[replayLanguage]
-      el('timestamp').textContent += ' · '+copy.position[departureTrafficPosition(frame)]+(frame.trafficBraking ? ' · '+copy.braking : '')
-    }
-    if (frame.world === 'bus-stop') {
-      const bus=cityReview[replayLanguage].bus
-      el('timestamp').textContent += ' · '+bus.phases[frame.phase]+(frame.waiting ? ' · '+bus.waiting : '')
-    }
-    if (frame.world === 'lane-change' && frame.rearAmbulance) {
-      const a = frame.rearAmbulance
-      const lane=cityReview[replayLanguage].lane
-      el('timestamp').textContent += ' · ' + (a.passedAt !== null ? lane.passed : a.braking ? lane.braking : lane.approaching)
-    }
-    if (frame.world === 'lane-change' && frame.zipper) {
-      const firstAhead = frame.z > frame.trafficZ
-      const followerBehind = frame.z < frame.zipper.followerZ
-      const lane=cityReview[replayLanguage].lane
-      el('timestamp').textContent += ' · E30 · ' + (firstAhead && followerBehind ? lane.between : firstAhead ? lane.behind : lane.ahead)
-    }
-    if (frame.world === 'lane-change' && frame.busLane) {
-      const stage = busLaneStage(frame)
-      const lane=cityReview[replayLanguage].lane
-      el('timestamp').textContent += ' · ' + (stage === 'before' ? lane.beforeBus : stage === 'after' ? lane.afterBus : lane.activeBus)
-    }
-    if (frame.world==='parking') el('timestamp').textContent+=' · '+parkingMoment(frame,replayLanguage,parkingChecks?.arrival)
-    const lights = frame.world === 'street' && lightsAt(frame.junction, frame.tick)
-    if (lights) {
-      const copy = cityCueText[replayLanguage]
-      el('timestamp').textContent += ' · ' + copy.signal + ' · ' + copy.lights[lights.player]
-    }
-    if (frame.world === 'left-turn' && frame.signalOffsetSeconds !== undefined) el('timestamp').textContent += ' · ' + turnLightCaption(frame,replayLanguage)
+    const parts = captionFor(frame, {index, language: replayLanguage, stationChecks, stationPasses, kallioChecks, entryChecks, peltotieChecks, parkingChecks})
+    el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(lastIndex(),replayLanguage) + parts.map(part => ' · ' + part).join('')
     const reviewCopy = assessmentText[replayLanguage]
     play.textContent = playing ? reviewCopy.pause : reviewCopy.play
     camera.textContent = driver ? reviewCopy.overhead : reviewCopy.cockpit
