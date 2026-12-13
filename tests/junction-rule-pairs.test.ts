@@ -1,9 +1,8 @@
 import {beforeAll,expect,it} from 'vitest'
-import {assess} from '../src/learning/assessment'
-import {packReplay,unpackReplay} from '../src/learning/history'
+import {checkRulePair} from './rule-pair'
 import {prepareCollisions} from '../src/sim/collisions'
 import {junctionRules,junctions,lineZ,neutral,type Input,type Junction,type State} from '../src/sim/intersection'
-import {advanceSession,newRecording,reconstruct,startRecording} from '../src/sim/replay'
+import {advanceSession,newRecording,startRecording} from '../src/sim/replay'
 import {scanned} from './scan'
 
 beforeAll(prepareCollisions)
@@ -81,37 +80,15 @@ function checkPair(key:Rule,{junction,seed,clean,fault,grade,side,impact}:Pair) 
   const rule=junctionRules[key]
   const good=drive(junction,clean,seed)
   const bad=drive(junction,fault,seed)
-  expect(good.state).toMatchObject({outcome:'finished',events:[],eventTick:null})
-  expect(assess(good.state)).toMatchObject({events:[],weakest:undefined})
   expect(bad.state.outcome).toBe(impact ? 'collision' : 'finished')
-  expect(bad.state.events.map(e=>e.rule)).toEqual([key])
-  const [event]=bad.state.events
-  expect(event.side).toBe(side)
-  expect(bad.state.eventTick).toBe(event.tick)
-
-  // Exercise the same run-length encoding as saved history and seek to the
-  // first frame with the finding. The preceding frame must still be clean.
-  function replay({record,state}:ReturnType<typeof drive>) {
-    const frames=reconstruct(unpackReplay(packReplay(record))) as State[]
-    expect(frames.at(-1)).toEqual(state)
-    return frames
-  }
-  const cleanFrames=replay(good),faultFrames=replay(bad)
-  expect(faultFrames[0]).toEqual(cleanFrames[0])
-  expect(faultFrames[event.tick-1].events).toEqual([])
-  expect(faultFrames[event.tick].events).toEqual([event])
-
-  const {events,weakest,scores}=assess(bad.state)
-  expect(weakest).toMatchObject({area:rule.area,grade})
-  expect(scores.filter(row=>row.worst)).toHaveLength(1)
-  expect(events).toHaveLength(1)
   const control=junctions[junction].control
   const section=key==='yield' && (control==='B5'||control==='B6') ? junctionRules.yield.sections[control] : rule.section
-  expect(events[0]).toMatchObject({tick:event.tick,area:rule.area,severity:rule.severity,section})
-  expect(events[0].title).toContain(rule.title)
-  expect(events[0].tip).toContain(rule.tip)
-  if(side) expect(events[0].title).toContain(side==='left' ? 'vasemmalta' : 'oikealta')
-  return {clean:good.state,fault:bad.state,cleanFrames,faultFrames,event,feedback:events[0]}
+  const result=checkRulePair(good,bad,key,{...rule,section},grade)
+  const [event]=bad.state.events
+  expect(event.side).toBe(side)
+  expect(result.faultFrames[event.tick].events).toEqual([event])
+  if(side) expect(result.feedback.title).toContain(side==='left' ? 'vasemmalta' : 'oikealta')
+  return {clean:good.state,fault:bad.state,event,...result}
 }
 
 for(const key of Object.keys(junctionRules) as Rule[]) {
