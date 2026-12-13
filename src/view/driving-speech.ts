@@ -11,7 +11,8 @@ import { ruralTour, ruralVoiceCue } from '../sim/rural-tour'
 import { HZ } from '../sim/vehicle'
 import { kallioNavigationPhase, plannedNavigation, type KallioState } from '../sim/kallio'
 import { stationFront, stationPhase, type KamppiState } from '../sim/kamppi'
-import { queueText, stationFinish, stationFork, stationLights, stationText, stationWalkText } from '../content/kamppi-station'
+import { queueText, stationChangeText, stationFinish, stationFork, stationLights, stationText, stationWalkText } from '../content/kamppi-station'
+import { changeReady } from '../sim/kamppi-lane-change'
 import { crossingPhase, walkingOnRoad, type StationPedestrian } from '../sim/kamppi-crossings'
 import { nearestAhead } from '../sim/kamppi-traffic'
 import { pedestrianRadius } from '../sim/collisions'
@@ -109,6 +110,22 @@ export function crossingMoment(actor:StationPedestrian,prev:StationPedestrian,ti
 export function activeCrossing(s:KamppiState) {
   return s.pedestrians?.find(p=>p.calledAt!==undefined && p.walker.x> -p.site.halfWidth-pedestrianRadius && p.site.at>=s.along-2.2)
 }
+export function passedOnRight(s:KamppiState) {
+  return !!s.traffic && s.traffic[0].at-s.along>=4.4
+}
+
+function changeCue(s:KamppiState,language:LessonLanguage) {
+  if (!s.change || s.change.phase==='settled') return
+  const copy=stationChangeText[language]
+  if (!passedOnRight(s)) return {recording:'instructor/lane-change-rear' as const,text:copy.wait}
+  if (s.change.phase==='changing') return {text:copy.changing}
+  const ready=changeReady(s.change,s.tick,s.signal,s.signalSince)
+  if (!ready.mirror) return {recording:'instructor/lane-change-mirror' as const,text:copy.check}
+  if (!ready.shoulder) return {recording:'instructor/lane-change-shoulder' as const,text:copy.check}
+  if (!ready.signal) return {recording:'instructor/lane-change-signal' as const,text:copy.check}
+  return {text:copy.move}
+}
+
 export function stationHint(s:KamppiState,language:LessonLanguage) {
   const t=stationText[language]
   const queue=queueText[language]
@@ -117,7 +134,7 @@ export function stationHint(s:KamppiState,language:LessonLanguage) {
   if (s.outcome!=='driving') return s.outcome==='finished' ? t.finish : s.outcome==='collision' ? t.kerb :
     s.events.some(e=>e.rule==='lane') ? t.lane : t.miss
   const light=stationLights[s.nextLight]
-  const cue=s.passedFork ? arrivalText[language].through : stationFork-s.along<=48 ? t.fork+' · '+t.station : t.follow
+  const cue=changeCue(s,language)?.text ?? (s.passedFork ? arrivalText[language].through : stationFork-s.along<=48 ? t.fork+' · '+t.station : t.follow)
   const distance=light ? light.at-stationFront(s) : stationFinish-s.along
   const actor=activeCrossing(s)
   if (actor) {
@@ -140,6 +157,8 @@ export function navigationSpeech(state: Session, language: LessonLanguage): Driv
     case 'kamppi': {
       if (state.outcome!=='driving') return
       const actor=activeCrossing(state)
+      const change=changeCue(state,language)
+      if (change) return change.recording && {recording:change.recording,text:change.text}
       if (actor) return {recording:'kallio/church-yield',text:kallioVoice[language]['church-yield'],approach:actor.site.light}
       return state.passedFork ? {recording:'kallio/through',text:arrivalText[language].through} :
         {recording:'kallio/follow',text:stationText[language].follow}

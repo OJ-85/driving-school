@@ -5,7 +5,7 @@ import { signName } from '../content/sign-name'
 import { kallioTurnSignal } from '../sim/kallio-turn-signal'
 import type { Recording, Session } from '../sim/replay'
 
-const turnLabels={
+export const turnLabels={
   fi:{
     signal:{left:'Vasen vilkku päälle',right:'Oikea vilkku päälle',off:'Vilkku pois'},
     left:'Käännös vasemmalle alkoi',right:'Käännös oikealle alkoi',exit:'Uudella kadulla',

@@ -2,12 +2,9 @@ import assert from 'node:assert/strict'
 import { tsImport } from 'tsx/esm/api'
 import { installKallioController } from './browser-kallio-planned.mjs'
 
-export default async function crosswalkDrive(page,base) {
-  const {crossingDrive}=await tsImport('./kamppi-controller.ts',import.meta.url)
-  const clean=process.env.CLEAN_CROSSINGS==='1'
-  const {state,frames}=await crossingDrive(!clean)
-  const input=frames.map(({steer,gas,brake,signal})=>({
-    axis:steer===0 ? 0 : Math.sign(steer)*0.12+steer*0.88,gas:Number(gas),brake:Number(brake),signal,
+export async function beginStationDrive(page,base,frames,{id,start,title,other}) {
+  const input=frames.map(({steer,gas,brake,signal,check})=>({
+    axis:steer===0 ? 0 : Math.sign(steer)*0.12+steer*0.88,gas:Number(gas),brake:Number(brake),signal,check,
   }))
   const click=id=>page.locator('#'+id).evaluate(el=>el.click())
   const ready=()=>page.waitForFunction(()=>!document.documentElement.hasAttribute('data-startup'),null,{polling:25})
@@ -22,13 +19,23 @@ export default async function crosswalkDrive(page,base) {
   await page.locator('#kamppi-planner summary').evaluate(el=>el.click())
   await page.waitForFunction(()=>!document.getElementById('kamppi-directions').hidden,null,{polling:25})
   await click('kamppi-station-route')
-  assert.equal(await page.locator('#drive-kamppi-walk').innerText(),'Practise pedestrian crossings')
-  await click('drive-kamppi-walk')
-  assert.equal(await page.locator('#title').innerText(),'Two crossings on the way to Asema-aukio')
-  assert.equal(await page.locator('#other-label').innerText(),'Two pedestrians')
+  assert.equal(await page.locator('#drive-kamppi-'+id).innerText(),start)
+  await click('drive-kamppi-'+id)
+  assert.equal(await page.locator('#title').innerText(),title)
+  assert.equal(await page.locator('#other-label').innerText(),other)
   await page.locator('#primary:not([disabled])').focus()
   await page.keyboard.press('Enter')
   await page.evaluate(()=>window.kallioFrame())
+  return {input,click,ready}
+}
+
+export default async function crosswalkDrive(page,base) {
+  const {crossingDrive}=await tsImport('./kamppi-controller.ts',import.meta.url)
+  const clean=process.env.CLEAN_CROSSINGS==='1'
+  const {state,frames}=await crossingDrive(!clean)
+  const {input,click,ready}=await beginStationDrive(page,base,frames,{
+    id:'walk',start:'Practise pedestrian crossings',title:'Two crossings on the way to Asema-aukio',other:'Two pedestrians',
+  })
   const cues=[]
   const stops=clean ? [200,260,286,375,430,480,input.length] : [200,260,286,input.length]
   let a=0

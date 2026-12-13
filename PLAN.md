@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Kaistanvaihto Kaivokadulla (4.8, 6.1, 7.5, 7.6, 7.10 ja 8.6). Versiossa 61 oppija lähtee vasemmalta kaistalta ja toinen auto lähestyy oikealta takaa. Harjoitus edellyttää oikean peilin ja katveen tarkistusta viiden sekunnin sisällä ennen sivuttaisliikkeen alkua sekä suuntamerkkiä vähintään puoli sekuntia ennen siirtymistä. Nämä ovat simulaation arviointirajoja. Arviointi erottaa toisen auton pakottamisen jarruttamaan, liian lyhyen välin, törmäyksen ja haarassa tarvittavan uuden suuntamerkin. Uusinnassa voi hypätä ohitukseen, katseisiin, suuntamerkkeihin ja kaistanvaihdon alkuun ja loppuun.
+
 Ajohallinta (16.9). Ajonäkymän näppäin-, hiiri- ja mittaristo-ohjeet seuraavat kielivalintaa suomeksi, ruotsiksi ja englanniksi. Näppäinten omat valinnat säilyvät kieltä vaihdettaessa. Kallion ja Kampin lähtönäkymät näyttävät myös keliolosuhteet valitulla kielellä.
 
 Kampin kaistaohjeet (4.1, 4.7, 4.8 ja 5.3). Kartan kaistanuolista ja risteyksen haaroista muodostuu 2 203 kaistanvalintaa 1 015 reitillä. Kuvio näyttää kaikki tulosuunnan nuolet ja korostaa reitille sopivat kaistat. Puhe ja teksti kertovat kaistojen numerot vasemmalta lukien. Kaivokadun loivassa haarassa Asema-aukion suunta erottuu vertaamalla sitä Kaivokadun jatkeeseen. Jos nuolitieto on puutteellinen tai bussikaistan sijainti ei ole tiedossa, harjoitus jättää kaistanumerot antamatta.
