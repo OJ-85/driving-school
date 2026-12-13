@@ -24,6 +24,8 @@ async root => {
       window.requestAnimationFrame=fn=>queue.push(fn)
       window.framesForDrive=count=>{
         // Simulate at 60 Hz with up to six physics steps per rendered frame.
+        const gl=document.querySelector('canvas').getContext('webgl2')
+        let rendered=0
         while (count>0) {
           const steps=Math.min(count,6)
           count-=steps
@@ -31,6 +33,11 @@ async root => {
           const current=queue
           queue=[]
           current.forEach(fn=>fn(time))
+          // Keep the accelerated clock from queuing a whole drive of GPU work before reload.
+          if (++rendered%25===0 || count===0) {
+            gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+            if (gl.isContextLost()) throw Error('WebGL context lost during the Kallio drive')
+          }
         }
       }
     })
