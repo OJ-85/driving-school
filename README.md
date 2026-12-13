@@ -408,6 +408,8 @@ npx playwright install chromium
 npm run test:smoke
 ```
 
+Komento `npm test -- tests/crossing-rule-pairs.test.ts` vertaa suojatieharjoitusten puhtaita ajoja yhden virheen ajoihin. Testi erottaa jalankulkijan kulun estämisen, osuman, läheltä sivuutuksen, pakettiauton ohittamisen pysähtymättä ja liikkeellelähdön huurtunein lasein.
+
 Komento `npm test -- tests/junction-rule-pairs.test.ts` tarkistaa risteysharjoitusten puhtaat ajot ja yksittäiset virheet. STOP-harjoituksessa testi erottaa pysähtymättä jättämisen tilanteesta, jossa kuljettaja pysähtyy mutta pakottaa toisen auton jarruttamaan.
 
 Komento `npm test -- tests/turn-rule-pairs.test.ts` vertaa Koivukadun käännösten puhtaita ajoja yhden virheen ajoihin. Testi kattaa tavallisen ja nuolivalolla ohjatun vasemman käännöksen sekä oikean käännöksen pyöräilijän ja sähköpotkulautailijan kanssa.

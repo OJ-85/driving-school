@@ -1,0 +1,39 @@
+import {expect} from 'vitest'
+import {assess} from '../src/learning/assessment'
+import {packReplay,unpackReplay} from '../src/learning/history'
+import {reconstruct,type Recording,type Session} from '../src/sim/replay'
+
+type Drive<S>={record:Recording,state:S}
+type Rule={area:string,severity:string,section:string,title:string,tip:string}
+type Graded=Extract<Session,{events:{rule:string,tick:number}[],eventTick:number|null}>
+
+function replay<S extends Graded>({record,state}:Drive<S>) {
+  const saved=packReplay(record)
+  const frames=reconstruct(unpackReplay(saved)) as S[]
+  expect(frames.at(-1)).toEqual(state)
+  return frames
+}
+
+// Change only the driver's inputs. A second fault could mask the grade or
+// advice being checked, so require exactly one finding and one affected area.
+export function checkRulePair<S extends Graded>(good:Drive<S>,bad:Drive<S>,key:string,rule:Rule,grade:number) {
+  expect(good.state).toMatchObject({outcome:'finished',events:[],eventTick:null})
+  expect(assess(good.state)).toMatchObject({events:[],weakest:undefined})
+  expect({...bad.record,inputs:[]}).toEqual({...good.record,inputs:[]})
+  expect(bad.state.events.map(e=>e.rule)).toEqual([key])
+  const [event]=bad.state.events
+  expect(bad.state.eventTick).toBe(event.tick)
+  const cleanFrames=replay(good),faultFrames=replay(bad)
+  expect(faultFrames[0]).toEqual(cleanFrames[0])
+  expect(faultFrames[event.tick-1].events).toEqual([])
+
+  const {events,weakest,scores}=assess(bad.state)
+  expect(weakest).toMatchObject({area:rule.area,grade})
+  expect(scores.filter(row=>row.worst)).toHaveLength(1)
+  expect(events).toHaveLength(1)
+  const [feedback]=events
+  expect(feedback).toMatchObject({tick:event.tick,area:rule.area,severity:rule.severity,section:rule.section})
+  expect(feedback.title).toContain(rule.title)
+  expect(feedback.tip).toContain(rule.tip)
+  return {cleanFrames,faultFrames,feedback}
+}
