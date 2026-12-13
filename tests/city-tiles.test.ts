@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import kamppi from '../data/osm/kamppi-v1.json'
-import { buildingHeight, partitionDistrict, tileOf, tilesAround } from '../src/content/city-tiles'
+import { buildingHeight, clearCorridor, partitionDistrict, tileOf, tilesAround } from '../src/content/city-tiles'
 
 it('splits roads per tile, keeps each building once and finds nearby tiles nearest first', () => {
   const map = {
@@ -41,4 +41,18 @@ it('puts each Kamppi tree, green area and pool in exactly one tile', async () =>
   expect(tiles.reduce((n, t) => n + t.areas.length, 0)).toBe(landscape.areas.length)
   for (const tile of tiles) for (const tree of tile.trees)
     expect(tileOf(tree.point[0], tree.point[1])).toEqual([tile.col, tile.row])
+})
+
+describe('clearCorridor', () => {
+  it('drops trees and areas on a modelled street and keeps the rest', () => {
+    const map = {nodes: {}, roads: [], tram: [], buildings: [],
+      trees: [{point: [0, 3]}, {point: [0, 30]}],
+      areas: [
+        {id: 'verge', outer: [[[-5, 4], [5, 4], [5, 8], [-5, 8]]]},
+        {id: 'square', outer: [[[-50, -50], [50, -50], [50, 50], [-50, 50]]]},
+        {id: 'park', outer: [[[-10, 40], [10, 40], [10, 60], [-10, 60]]]}]}
+    const cleared = clearCorridor(map, [[[-20, 0], [20, 0]]], 6)
+    expect(cleared.trees).toEqual([{point: [0, 30]}])
+    expect(cleared.areas?.map(a => a.id)).toEqual(['park'])
+  })
 })

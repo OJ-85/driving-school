@@ -120,3 +120,31 @@ export function buildingHeight(building: {height?: number, levels?: number}) {
   const levels = building.levels && building.levels > 0 ? building.levels : 6
   return levels * 3.2 + 1.2
 }
+
+function segmentDistance(x: number, z: number, a: number[], b: number[]) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], length = dx * dx + dz * dz
+  const t = length ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / length)) : 0
+  return Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz)
+}
+
+function insideRing(x: number, z: number, ring: number[][]) {
+  let inside = false
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, zi] = ring[i], [xj, zj] = ring[j]
+    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside
+  }
+  return inside
+}
+
+/**
+ * Drops the trees and ground areas that would stand on a drive's own modelled streets:
+ * trees within `margin` metres of a corridor line, and areas that reach that close or enclose it.
+ */
+export function clearCorridor<D extends DistrictSource>(map: D, corridor: number[][][], margin: number): D {
+  const near = (x: number, z: number) => corridor.some(line =>
+    line.some((p, i) => i > 0 && segmentDistance(x, z, line[i - 1], p) < margin))
+  const trees = map.trees?.filter(t => !near(t.point[0], t.point[1]))
+  const areas = map.areas?.filter(area => !area.outer.some(ring => ring.some(([x, z]) => near(x, z))) &&
+    !corridor.some(line => line.some(([x, z]) => area.outer.some(ring => insideRing(x, z, ring)))))
+  return {...map, trees, areas}
+}
