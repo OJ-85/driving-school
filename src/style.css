@@ -20,6 +20,10 @@ header{height:4.5rem;background:#172d29;color:#f7f7ed;display:flex;align-items:c
 #kallio-planner summary,#kamppi-planner summary{cursor:pointer;font-weight:650}
 #kamppi-planner button{margin-top:.65rem}
 #kamppi-street{max-width:100%}
+#kamppi-view{margin:.6rem 0}
+#kamppi-3d{display:block;width:100%;aspect-ratio:4/3;border-radius:.4rem;touch-action:none}
+#kamppi-3d[hidden]{display:none}
+#kamppi-3d:focus-visible{outline:3px solid #c8661a;outline-offset:2px}
 .kallio-endpoints{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.6rem;margin-top:.5rem}
 .kallio-endpoints select{width:100%;min-width:0}
 #kallio-directions,#kamppi-directions{padding-left:1.6rem}

@@ -1,0 +1,34 @@
+import { expect, it } from 'vitest'
+import kamppi from '../data/osm/kamppi-v1.json'
+import { buildingHeight, partitionDistrict, tileOf, tilesAround } from '../src/content/city-tiles'
+
+it('splits roads per tile, keeps each building once and finds nearby tiles nearest first', () => {
+  const map = {
+    nodes: {1: [10, 10], 2: [300, 10], 3: [310, 20], 4: [20, 20]},
+    roads: [{id: 7, nodes: [1, 4, 2, 3]}],
+    tram: [],
+    buildings: [{id: 'w1', outer: [[[260, 5], [270, 5], [270, 15], [260, 15], [260, 5]]]}],
+  }
+  const tiles = partitionDistrict(map)
+  expect([...tiles.keys()].sort()).toEqual(['0,0', '1,0'])
+  // The segment 4→2 crosses the tile edge, so both tiles hold it; 1→4 stays one polyline with it.
+  expect(tiles.get('0,0')!.roads.map(r => r.nodes)).toEqual([[1, 4, 2]])
+  expect(tiles.get('1,0')!.roads.map(r => r.nodes)).toEqual([[4, 2, 3]])
+  expect(tiles.get('1,0')!.buildings.map(b => b.id)).toEqual(['w1'])
+  expect(tileOf(-1, 249)).toEqual([-1, 0])
+  expect(tilesAround(10, 10, 100)).toEqual(['0,0', '-1,0', '0,-1', '-1,-1'])
+  expect(tilesAround(125, 125, 100)).toEqual(['0,0'])
+  expect(buildingHeight({height: 24})).toBe(24)
+  expect(buildingHeight({levels: 5})).toBeCloseTo(17.2)
+  expect(buildingHeight({})).toBeCloseTo(20.4)
+})
+
+it('covers every Kamppi road segment and building in tiles of 250 m', () => {
+  const tiles = [...partitionDistrict(kamppi).values()]
+  expect(tiles.length).toBeGreaterThan(6)
+  expect(tiles.length).toBeLessThan(30)
+  expect(tiles.reduce((n, t) => n + t.buildings.length, 0)).toBe(kamppi.buildings.length)
+  const segments = new Set(tiles.flatMap(t => t.roads.flatMap(r => r.nodes.slice(1).map((n, i) => r.id + ':' + r.nodes[i] + '>' + n))))
+  for (const road of kamppi.roads) for (let i = 1; i < road.nodes.length; i++)
+    expect(segments.has(road.id + ':' + road.nodes[i - 1] + '>' + road.nodes[i])).toBe(true)
+})
