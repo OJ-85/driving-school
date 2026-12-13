@@ -1,6 +1,7 @@
 import { preferenceKeys } from '../controls/storage-keys'
 import { lessonPath, lessons, passedDrive, resumeIndex, skipKey, taskKey, type Lesson } from '../learning/lessons'
-import { readProgress, savePassedTask } from '../learning/progress'
+import { readFinishedExercises, readProgress, savePassedTask } from '../learning/progress'
+import { cleanFinish, type DriveReport } from '../learning/history'
 import { createEasBriefing } from './eas-briefing'
 import { createLessonPicker } from './lesson-picker'
 import { lessonArea, lessonOverview } from '../content/lesson-translations'
@@ -32,6 +33,8 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
   const skip = el('skip-lesson') as HTMLButtonElement
   const exercises = new Map(choices.map(choice => [choice.id, choice]))
   const passed = new Set<string>()
+  /** Exercises with a saved clean finish, shown as done in a lesson's extra practice. */
+  const finishedExercises = new Set<string>()
   let lesson: Lesson | undefined
   let index = 0
   let storageError: 'readError' | 'skipError' | undefined
@@ -68,6 +71,10 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
   guided.setAttribute('aria-busy', 'true')
   const chosenMode = () => { try { return localStorage.getItem(preferenceKeys.learningMode) } catch { return 'unknown' } }
   const rememberMode = (value: 'solo' | 'guided') => { try { localStorage.setItem(preferenceKeys.learningMode, value) } catch { /* Session-only choice. */ } }
+  readFinishedExercises().then(ids => {
+    ids.forEach(id => finishedExercises.add(id))
+    if (lesson && mode === 'ready') renderProgress()
+  }).catch(() => { /* Extras then show without done marks. */ })
   readProgress().then(stored => {
     stored.forEach(key => passed.add(key))
     updateOptions()
@@ -211,7 +218,7 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
       const item = document.createElement('li'), start = document.createElement('button')
       start.type = 'button'
       start.className = 'secondary'
-      start.textContent = guidedTaskText(exercises.get(id)!, language).title
+      start.textContent = guidedTaskText(exercises.get(id)!, language).title + (finishedExercises.has(id) ? ' · ' + copy.doneItem : '')
       // Extra practice opens as a standalone drive; the guided tab returns to this lesson.
       start.addEventListener('click', () => openStandalone(id))
       item.append(start)
@@ -244,6 +251,10 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
 
   return {
     openStandalone,
+    /** Records a saved drive, so an extra practice finished cleanly shows as done. */
+    noteDrive(report: Pick<DriveReport, 'scenarioId' | 'outcome' | 'assessment'>) {
+      if (cleanFinish(report)) finishedExercises.add(report.scenarioId)
+    },
     acceptSyncedTasks(keys: readonly string[]) {
       keys.forEach(key => passed.add(key))
       updateOptions()
