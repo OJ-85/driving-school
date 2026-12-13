@@ -426,5 +426,5 @@ export function guidedTaskText(task: GuidedTask, language: LessonLanguage): Task
 }
 
 export function translatedTask(id: string, language: 'sv' | 'en') {
-  return translations[id]?.[language]
+  return translations[id==='koivula-rural-tour-generated-v1' ? 'koivula-rural-tour' : id]?.[language]
 }

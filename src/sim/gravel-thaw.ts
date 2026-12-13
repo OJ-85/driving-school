@@ -1,15 +1,17 @@
 import ruralTour from '../content/rural-tour.json'
+import type { LessonLanguage } from '../content/lesson-translations'
+import { ruralTourText } from '../content/rural-tour-text'
 import { axlePositions, bodyPoint, halfWheelTrack, type Pose } from './vehicle'
 
 export const thawRoad = ruralTour.scenarios.thaw.thaw
 type Patch = typeof thawRoad.patches[number]
 const wheels = axlePositions.flatMap((axle, row) => [-halfWheelTrack, halfWheelTrack].map((side, column) => ({
   axle, side, bit: 1 << (row * 2 + column),
-  name: [['vasen eturengas', 'oikea eturengas'], ['vasen takarengas', 'oikea takarengas']][row][column],
+  index:row*2+column,
 })))
 
-export function thawWheelNames(mask:number) {
-  return wheels.filter(wheel => mask & wheel.bit).map(wheel => wheel.name).join(', ')
+export function thawWheelNames(mask:number, language:LessonLanguage='fi') {
+  return wheels.filter(wheel => mask & wheel.bit).map(wheel => ruralTourText[language].wheels[wheel.index]).join(', ')
 }
 
 export interface ThawDrive {

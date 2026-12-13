@@ -395,7 +395,7 @@ export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel, 
 export function hasTranslatedStreetPractice(world:string | undefined) {
   return isTurnWorld(world) || world==='roundabout' || world==='lane-change' || world==='bus-stop' || world==='departure' || world==='narrow-street'
     || world==='shared-street' || world==='crossing' || world==='street' || world==='roadworks' || world==='railway'
-    || world==='signposted' || world==='detour' || world==='motorway' || world==='rural-entry' || world==='overtaking'
+    || world==='signposted' || world==='detour' || world==='motorway' || world==='rural-entry' || world==='overtaking' || world==='rural-tour'
 }
 
 export function narrowStreetCue(s:NarrowStreetState, key:KeyLabel=defaultLabel, language:LessonLanguage='fi') {

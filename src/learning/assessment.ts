@@ -16,6 +16,7 @@ import {examRoadText} from '../content/exam-road-text'
 import { inspectionPart, inspectionText } from '../content/inspection-language'
 import { inspectionReading } from '../sim/technical-inspection'
 import { ruralTour,ruralRoad } from '../sim/rural-tour'
+import { ruralTourText } from '../content/rural-tour-text'
 import { detour, signposted } from '../sim/signposted'
 import { cycleCrossingId, unsignedCycleId, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { kallioText } from '../content/kallio-approach'
@@ -328,7 +329,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     })
     case 'crossing': return s.events.map(e => rated(e.tick, reviewedCrossing(e.rule,e.closePass,language)))
     case 'rural-tour': return s.events.map(e => ({
-      ...rated(e.tick,ruralRule(s.world,e.rule,ruralTour.rules[e.rule],language),' · '+(e.patch===undefined ? ruralRoad(s).sections[e.section].name : ruralTour.scenarios.thaw.thaw.patches[e.patch].name)),
+      ...rated(e.tick,ruralRule(s.world,e.rule,ruralTour.rules[e.rule],language),' · '+(e.patch===undefined ? ruralRoad(s).sections[e.section].name : ruralTourText[language].patches[e.patch])),
       practicePack: e.rule === 'lane' || e.rule === 'edge' ? 'handling' : e.rule === 'limit' || e.rule === 'roughSpeed' ? 'speed' : 'rural',
     }))
     case 'signposted': return s.events.map(e => ({
