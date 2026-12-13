@@ -4,7 +4,7 @@ import { createCityDistrict, type DistrictMap } from './city-district'
 // A 3D look at the imported Kamppi district in the street map dialog (backlog B-68).
 // Drag to turn the view and use the wheel or pinch to zoom. The view centres on the selected street.
 
-export function createKamppi3d(canvas: HTMLCanvasElement, map: DistrictMap) {
+export function createKamppi3d(canvas: HTMLCanvasElement, map: DistrictMap, options: Parameters<typeof createCityDistrict>[1] = {}) {
   const renderer = new T.WebGLRenderer({canvas, antialias: true, powerPreference: 'low-power'})
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
   renderer.shadowMap.enabled = true
@@ -24,7 +24,7 @@ export function createKamppi3d(canvas: HTMLCanvasElement, map: DistrictMap) {
   ground.rotation.x = -Math.PI / 2
   ground.receiveShadow = true
   scene.add(ground)
-  const district = createCityDistrict(map)
+  const district = createCityDistrict(map, options)
   scene.add(district.group)
   const camera = new T.PerspectiveCamera(45, 1, 2, 2000)
   const target = new T.Vector3()
@@ -46,6 +46,7 @@ export function createKamppi3d(canvas: HTMLCanvasElement, map: DistrictMap) {
     // Tests read how much was drawn; a WebGL canvas cannot be read back after the frame.
     canvas.dataset.tiles = String(shown)
     canvas.dataset.calls = String(renderer.info.render.calls)
+    canvas.dataset.triangles = String(renderer.info.render.triangles)
   }
   const request = () => { if (!frame) frame = requestAnimationFrame(draw) }
 

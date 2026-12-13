@@ -14,6 +14,8 @@ const sharedPathsFile = new URL('kallio-shared-paths-v1.osm.json',directory)
 const busStopsFile = new URL('kallio-bus-stops-v1.osm.json',directory)
 const tramTracksFile = new URL('kallio-tram-tracks-v1.osm.json',directory)
 const roadClasses = new Set(['primary','secondary','tertiary','unclassified','residential','living_street'])
+// Area extracts also keep motorways, trunk roads and slip roads (Länsiväylä in Länsisatama).
+const areaRoadClasses = new Set([...roadClasses,'motorway','motorway_link','trunk','trunk_link','primary_link','secondary_link','tertiary_link'])
 
 // Keep geometry, object versions and the tags used by this street map.
 // The API also supplies editing-account metadata and unrelated amenities.
@@ -245,7 +247,8 @@ export function importMap(source) {
   const roads = []
   for (const {id,nodes,tags} of ways.values()) {
     if (!roadClasses.has(tags.highway)) continue
-    const one = tags.oneway ?? (tags.junction === 'roundabout' ? 'yes' : 'no')
+    // Roundabouts and motorways are one-way unless tagged otherwise.
+  const one = tags.oneway ?? (tags.junction === 'roundabout' || ['motorway','motorway_link'].includes(tags.highway) ? 'yes' : 'no')
     if (!['yes','true','1','-1','no','false','0'].includes(one)) throw Error('Unsupported oneway on ' + id)
     roads.push({id,nodes,name:tags.name ?? null,sv:tags['name:sv'] ?? null,
       direction:one === '-1' ? -1 : ['yes','true','1'].includes(one) ? 1 : 0,
@@ -348,7 +351,7 @@ const isStop = n => n.tags?.railway === 'tram_stop' || n.tags?.highway === 'bus_
 const inside = (n,b) => n.lat >= b.minlat && n.lat <= b.maxlat && n.lon >= b.minlon && n.lon <= b.maxlon
 
 export function extractAreaSource(raw,bounds=raw.bounds) {
-  const roads = raw.elements.filter(e => e.type === 'way' && roadClasses.has(e.tags?.highway))
+  const roads = raw.elements.filter(e => e.type === 'way' && areaRoadClasses.has(e.tags?.highway))
   const roadIds = new Set(roads.map(w => w.id))
   const relations = raw.elements.filter(e => e.type === 'relation' && isBuilding(e) && e.tags.type === 'multipolygon')
   const outlines = new Set(relations.flatMap(r => r.members.filter(m => m.type === 'way').map(m => m.ref)))
@@ -375,7 +378,8 @@ const split = value => value === undefined ? null : value.split('|')
 
 // Per-direction lanes. "forward" follows the OSM way's node order.
 export function laneProfile(tags) {
-  const one = tags.oneway ?? (tags.junction === 'roundabout' ? 'yes' : 'no')
+  // Roundabouts and motorways are one-way unless tagged otherwise.
+  const one = tags.oneway ?? (tags.junction === 'roundabout' || ['motorway','motorway_link'].includes(tags.highway) ? 'yes' : 'no')
   if (!['yes','true','1','-1','no','false','0','reversible'].includes(one)) throw Error('Unsupported oneway '+one)
   const direction = one === '-1' ? -1 : ['yes','true','1'].includes(one) ? 1 : one === 'reversible' ? null : 0
   const issues = []
@@ -474,7 +478,7 @@ export function importArea(source,version,overrides) {
 
   const roads = []
   for (const w of ways.values()) {
-    if (!roadClasses.has(w.tags.highway)) continue
+    if (!areaRoadClasses.has(w.tags.highway)) continue
     const t = w.tags, lanes = laneProfile(t)
     for (const issue of lanes.issues) report.laneIssues.push({way:w.id,issue})
     if (lanes.estimated) report.estimatedLanes.push(w.id)
@@ -591,6 +595,165 @@ export function extractLandscapeSource(raw,bounds=raw.bounds) {
   ]}
 }
 
+// Sea (backlog B-82): OSM maps the shore as natural=coastline lines with the land on their left,
+// not as water areas. The importer joins the lines, clips them to the extract box and closes the
+// sea along the box edge. The sea is cut into the 250 m view tiles of src/content/city-tiles.ts,
+// so each tile draws its own piece of it; the quay edge follows the clipped shoreline.
+export const seaTile = 250
+
+/** Joins coastline ways end to start into chains of node ids; closed chains are islands. */
+export function coastChains(ways) {
+  const byStart = new Map(ways.map(w => [w.nodes[0],w]))
+  const ends = new Set(ways.map(w => w.nodes.at(-1)))
+  const used = new Set(), chains = []
+  const follow = first => {
+    const nodes = [...first.nodes], ids = [first.id]
+    used.add(first.id)
+    for (let next = byStart.get(nodes.at(-1)); next && !used.has(next.id) && nodes[0] !== nodes.at(-1); next = byStart.get(nodes.at(-1))) {
+      used.add(next.id); ids.push(next.id); nodes.push(...next.nodes.slice(1))
+    }
+    chains.push({ids,nodes,closed:nodes[0] === nodes.at(-1)})
+  }
+  // Chains that begin outside the extract first, then the remaining rings.
+  for (const w of ways) if (!ends.has(w.nodes[0]) || w.nodes[0] === w.nodes.at(-1)) if (!used.has(w.id)) follow(w)
+  for (const w of ways) if (!used.has(w.id)) follow(w)
+  return chains
+}
+
+/** The parts of a polyline inside the box, each with the points where it crosses the edge. */
+export function clipLine(points,box) {
+  const runs = []
+  let run = null
+  for (let i = 1; i < points.length; i++) {
+    const [ax,az] = points[i-1], [bx,bz] = points[i], dx = bx-ax, dz = bz-az
+    let t0 = 0, t1 = 1, ok = true
+    for (const [p,q] of [[-dx,ax-box.minx],[dx,box.maxx-ax],[-dz,az-box.minz],[dz,box.maxz-az]]) {
+      if (p === 0) { if (q < 0) ok = false; continue }
+      const t = q/p
+      if (p < 0) t0 = Math.max(t0,t); else t1 = Math.min(t1,t)
+    }
+    if (!ok || t0 > t1) { run = null; continue }
+    const at = t => [cm(ax+dx*t),cm(az+dz*t)]
+    if (!run || t0 > 0) runs.push(run = [at(t0)])
+    run.push(at(t1))
+    if (t1 < 1) run = null
+  }
+  return runs.filter(r => r.length > 1)
+}
+
+// Position along the box edge, clockwise as seen on a map (north up): along the north edge to the
+// east, down the east edge, west along the south edge and up the west edge. Z grows to the south.
+function edgeParam([x,z],box) {
+  const w = box.maxx-box.minx, h = box.maxz-box.minz, e = 0.05
+  if (Math.abs(z-box.minz) < e) return x-box.minx
+  if (Math.abs(x-box.maxx) < e) return w+(z-box.minz)
+  if (Math.abs(z-box.maxz) < e) return w+h+(box.maxx-x)
+  return 2*w+h+(box.maxz-z)
+}
+// A run that ends inside the box (a gap in the data) is carried straight to the nearest edge.
+function toEdge([x,z],box) {
+  const d = [[x-box.minx,[box.minx,z]],[box.maxx-x,[box.maxx,z]],[z-box.minz,[x,box.minz]],[box.maxz-z,[x,box.maxz]]]
+  return d.sort((a,b) => a[0]-b[0])[0][1]
+}
+const onEdge = ([x,z],box) => [x-box.minx,box.maxx-x,z-box.minz,box.maxz-z].some(d => Math.abs(d) < 0.05)
+
+/**
+ * Sea rings from coastline runs: travel along each run (land on the left, sea on the right), then
+ * clockwise along the box edge to the next run that starts there, until back at the first run.
+ */
+export function seaRings(runs,box,report) {
+  const open = runs.map(r => {
+    const points = [...r]
+    if (!onEdge(points[0],box)) { report?.push('coast starts inside the box'); points.unshift(toEdge(points[0],box)) }
+    if (!onEdge(points.at(-1),box)) { report?.push('coast ends inside the box'); points.push(toEdge(points.at(-1),box)) }
+    return {points,start:edgeParam(points[0],box),end:edgeParam(points.at(-1),box)}
+  })
+  const w = box.maxx-box.minx, h = box.maxz-box.minz, perimeter = 2*(w+h)
+  const corners = [[w,[box.maxx,box.minz]],[w+h,[box.maxx,box.maxz]],[2*w+h,[box.minx,box.maxz]],[perimeter,[box.minx,box.minz]]]
+  const ahead = (from,to) => ((to-from) % perimeter + perimeter) % perimeter
+  const rings = [], used = new Set()
+  for (const first of open) {
+    if (used.has(first)) continue
+    const ring = []
+    for (let run = first; ;) {
+      used.add(run)
+      ring.push(...run.points)
+      const next = open.filter(r => r === first || !used.has(r))
+        .sort((a,b) => ahead(run.end,a.start)-ahead(run.end,b.start))[0]
+      const gap = ahead(run.end,next.start)
+      // The box corners passed on the way, in order.
+      ring.push(...corners.map(([at,c]) => [ahead(run.end,at % perimeter),c]).filter(([d]) => d > 0 && d < gap)
+        .sort((a,b) => a[0]-b[0]).map(([,c]) => c))
+      if (next === first) break
+      run = next
+    }
+    ring.push(ring[0])
+    rings.push(ring)
+  }
+  return rings
+}
+
+/** Sutherland–Hodgman clip of a closed ring to an axis-aligned cell. */
+function clipRing(ring,[minx,minz,maxx,maxz]) {
+  let out = ring.slice(0,-1)
+  for (const [inside,cross] of [
+    [p => p[0] >= minx, (a,b) => [minx,a[1]+(b[1]-a[1])*(minx-a[0])/(b[0]-a[0])]],
+    [p => p[0] <= maxx, (a,b) => [maxx,a[1]+(b[1]-a[1])*(maxx-a[0])/(b[0]-a[0])]],
+    [p => p[1] >= minz, (a,b) => [a[0]+(b[0]-a[0])*(minz-a[1])/(b[1]-a[1]),minz]],
+    [p => p[1] <= maxz, (a,b) => [a[0]+(b[0]-a[0])*(maxz-a[1])/(b[1]-a[1]),maxz]],
+  ]) {
+    const input = out
+    out = []
+    input.forEach((p,i) => {
+      const prev = input.at(i-1)
+      if (inside(p)) { if (!inside(prev)) out.push(cross(prev,p)); out.push(p) }
+      else if (inside(prev)) out.push(cross(prev,p))
+    })
+    if (!out.length) return null
+  }
+  const ring2 = out.map(([x,z]) => [cm(x),cm(z)])
+  return ring2.length > 2 ? [...ring2,ring2[0]] : null
+}
+function insideRing([x,z],ring) {
+  let inside = false
+  for (let i = 0, j = ring.length-1; i < ring.length; j = i++) {
+    const [xi,zi] = ring[i], [xj,zj] = ring[j]
+    if ((zi > z) !== (zj > z) && x < (xj-xi)*(z-zi)/(zj-zi)+xi) inside = !inside
+  }
+  return inside
+}
+const mid = (a,b) => [cm((a[0]+b[0])/2),cm((a[1]+b[1])/2)]
+const ringArea = ring => { let s = 0; for (let i = 1; i < ring.length; i++) s += ring[i-1][0]*ring[i][1]-ring[i][0]*ring[i-1][1]; return s/2 }
+
+/** Cuts sea rings (with island holes) into tile cells; each piece starts at a point of its own cell. */
+export function seaPieces(rings,islands,size = seaTile) {
+  const pieces = []
+  rings.forEach((ring,n) => {
+    const xs = ring.map(p => p[0]), zs = ring.map(p => p[1])
+    for (let c = Math.floor(Math.min(...xs)/size); c*size < Math.max(...xs); c++)
+      for (let r = Math.floor(Math.min(...zs)/size); r*size < Math.max(...zs); r++) {
+        const cell = [c*size,r*size,(c+1)*size,(r+1)*size]
+        const outer = clipRing(ring,cell)
+        if (!outer || Math.abs(ringArea(outer)) < 1) continue
+        // Start the ring at a point the view assigns to this cell: not on its east or south edge.
+        const body = outer.slice(0,-1)
+        const own = p => Math.floor(p[0]/size) === c && Math.floor(p[1]/size) === r
+        let k = body.findIndex(own)
+        if (k < 0) {
+          // Only edge points: start at the middle of a side that crosses the cell instead.
+          const i = body.findIndex((p,j) => own(mid(p,body[(j+1) % body.length])))
+          if (i < 0) continue
+          body.splice(i+1,0,mid(body[i],body[(i+1) % body.length]))
+          k = i+1
+        }
+        const start = [...body.slice(k),...body.slice(0,k)]
+        const inner = islands.filter(i => insideRing(i[0],ring)).map(i => clipRing(i,cell)).filter(i => i && Math.abs(ringArea(i)) >= 1)
+        pieces.push({id:'sea'+n+':'+c+','+r,kind:'water',outer:[[...start,start[0]]],inner})
+      }
+  })
+  return pieces
+}
+
 const treeSpacing = 8
 export function importLandscape(source,version) {
   const {minlat,minlon,maxlat,maxlon} = source.bounds
@@ -606,7 +769,7 @@ export function importLandscape(source,version) {
   }
   const trees = [...nodes.values()].filter(n => n.tags?.natural === 'tree').map(n => tree(project(n,origin),n.tags))
   report.trees = trees.length
-  const areas = [], coast = [], members = new Set()
+  const areas = [], coast = [], shore = [], members = new Set()
   const area = (id,tags,outer,inner) => {
     const kind = landscapeKind(tags), ring = ids => ids.map(at)
     if (kind === 'water') report.water++
@@ -626,7 +789,7 @@ export function importLandscape(source,version) {
   }
   for (const w of ways.values()) {
     if (w.nodes.some(id => !nodes.has(id))) throw Error('Incomplete OSM way '+w.id)
-    if (w.tags?.natural === 'coastline') { coast.push({id:w.id,points:w.nodes.map(at)}); continue }
+    if (w.tags?.natural === 'coastline') { shore.push(w); continue }
     if (w.tags?.natural === 'tree_row') {
       // A row of street trees: one tree every 8 m along the mapped line.
       const points = w.nodes.map(at)
@@ -644,11 +807,26 @@ export function importLandscape(source,version) {
     if (w.nodes[0] !== w.nodes.at(-1) || w.nodes.length < 4) { report.skipped.push({id:'w'+w.id,reason:'open outline'}); continue }
     area('w'+w.id,w.tags,[w.nodes],[])
   }
+  const width = cm((maxlon-minlon)*metres*Math.cos(origin.lat*Math.PI/180)), height = cm((maxlat-minlat)*metres)
+  if (shore.length) {
+    const box = {minx:-width/2,maxx:width/2,minz:-height/2,maxz:height/2}, issues = [], runs = [], islands = []
+    for (const chain of coastChains(shore)) {
+      const points = chain.nodes.map(at)
+      if (chain.closed && points.every(([x,z]) => x > box.minx && x < box.maxx && z > box.minz && z < box.maxz)) {
+        islands.push(points); coast.push({id:chain.ids[0],points}); continue
+      }
+      for (const run of clipLine(points,box)) { runs.push(run); coast.push({id:chain.ids[0],points:run}) }
+    }
+    const pieces = seaPieces(seaRings(runs,box,issues),islands)
+    areas.push(...pieces)
+    report.sea = pieces.length
+    report.islands = islands.length
+    if (issues.length) report.coastIssues = issues
+  }
   report.coast = coast.length
   // Larger areas first, so a park lies under the lawns and playgrounds drawn inside it.
   const size = a => { let s = 0; const r = a.outer[0]; for (let i = 1; i < r.length; i++) s += r[i-1][0]*r[i][1]-r[i][0]*r[i-1][1]; return Math.abs(s/2) }
   areas.sort((a,b) => size(b)-size(a) || (a.id < b.id ? -1 : 1))
-  const width = cm((maxlon-minlon)*metres*Math.cos(origin.lat*Math.PI/180)), height = cm((maxlat-minlat)*metres)
   return {map:{version,origin,width,height,trees,areas,coast},report}
 }
 
