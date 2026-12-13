@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Kaistanvaihdon sääntökohtaiset testiparit (7.6 ja 7.11). Asemakadun viidessä harjoituksessa 27 testiä kattaa kaikki 17 sääntöä. Peilin ja katveen viiden sekunnin aikaraja sekä vilkun puolen sekunnin ennakko testataan kumpaankin suuntaan yhden simulaatioaskeleen tarkkuudella. Vetoketjuharjoituksen jonon toisen auton liian pientä väliä ja läheltä sivuutusta varten testikuljettaja peruuttaa ennen uutta lähestymistä. Puhdas vertailuajo etenee normaalisti. Ambulanssin jarruttaminen ja ohituksen estyminen maalissa tarkistetaan erillisinä tapahtumina samassa tallenteessa.
+
 Liikkeellelähdön sääntökohtaiset testiparit (7.6 ja 7.11). Koivukadun 13 ajoparia kattavat kaikki seitsemän sääntöä sekä osuman reunakiveen ja ajautumisen vastaantulevien kaistalle. Testi vertaa viimeistä paikallaanolon hetkeä ensimmäiseen liikehetkeen peilin, katveen ja suuntamerkin osalta. Takaa tulevan jarrutus, liian pieni sivuutusväli ja osuma tarkistetaan eri ajoissa.
 
 Kiertoliittymien sääntökohtaiset testiparit (7.8 ja 7.11). Kaikki 12 sääntöä tarkistetaan 22 ajoparilla Puistoympyrän kolmella poistumisreitillä ja Asemanaukion kahdella kaistalla. Testit erottavat väistämättä jättämisen, osuman ja läheltä sivuutuksen sekä kaistanvaihdon ja poistumisen suuntamerkit. Peilin ja katveen tarkistukset testataan erikseen harjoituksen viiden sekunnin aikarajalla ja yhden simulaatioaskeleen sen jälkeen.
