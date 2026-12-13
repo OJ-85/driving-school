@@ -1684,6 +1684,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let freeGround:T.Group | undefined
   let kallioScene:T.Group | undefined
   let kamppi:ReturnType<typeof stationGround>|undefined
+  // The rest of the imported Kamppi district surrounds the station drive once it has loaded (B-68, B-83).
+  let kamppiDistrict:ReturnType<typeof import('./city-district').createCityDistrict>|undefined
+  let kamppiDistrictLoading=false
   let kallioTransit:T.Group | undefined
   let kallioRestrictions:T.Group | undefined
   let kallioRider:ReturnType<typeof bicycle>|undefined
@@ -2116,6 +2119,17 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     } else if (state.world==='kamppi') {
       if (!kamppi) { kamppi=stationGround(); scene.add(kamppi.group) }
       kamppi.update(state.tick,state.pedestrians)
+      if (!kamppiDistrictLoading) {
+        kamppiDistrictLoading=true
+        void Promise.all([import('../../data/osm/kamppi-v1.json'),import('./city-district')]).then(([data,{createCityDistrict}])=>{
+          // The drive models its own corridor streets and nearby buildings; the district adds the rest.
+          const roads=new Set([29690379,4247504,33971193,27265277,28684237])
+          const buildings=new Set(stationMap.buildings.map(b=>b.id))
+          kamppiDistrict=createCityDistrict(data.default as unknown as import('./city-district').DistrictMap,{radius:320,exclude:{roads,buildings},streetY:-0.07})
+          kamppi!.group.add(kamppiDistrict.group)
+        }).catch(()=>{ /* The drive works without the surrounding district. */ })
+      }
+      kamppiDistrict?.update(state.x,state.z)
       for (const {person} of stationWalkers) person.visible=false
       for (const [i,{site,walker}] of (state.pedestrians ?? []).entries()) {
         const p=stationWalkerPoint(site,walker.x)
