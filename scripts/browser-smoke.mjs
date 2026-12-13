@@ -62,6 +62,7 @@ const smoke = [
   'tests/browser-left-turn-guide.mjs',
   'tests/browser-offline-helsinki.js',
   'tests/browser-hakaniemi-3d.mjs',
+  'tests/browser-keha-3d.mjs',
 ]
 // CI distributes the default suite across runners. Explicit file lists always run in full.
 const requested = process.argv.slice(2)

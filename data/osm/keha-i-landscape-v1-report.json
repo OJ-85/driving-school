@@ -1,0 +1,29 @@
+{
+ "version": "keha-i-landscape-v1",
+ "trees": 1232,
+ "treeRows": 0,
+ "green": {
+  "grass": 571,
+  "wood": 292,
+  "playground": 47,
+  "park": 40,
+  "scrub": 278,
+  "flowerbed": 20
+ },
+ "water": 9,
+ "coast": 0,
+ "skipped": [
+  {
+   "id": "r12543400",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r14101133",
+   "reason": "members outside the extract"
+  },
+  {
+   "id": "r19469412",
+   "reason": "members outside the extract"
+  }
+ ]
+}

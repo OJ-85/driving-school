@@ -1,0 +1,27 @@
+{
+ "version": "keha-i-details-v1",
+ "paths": {
+  "cycleway": 633,
+  "footway": 1853,
+  "path": 468,
+  "steps": 111,
+  "pedestrian": 1
+ },
+ "squares": 11,
+ "benches": 119,
+ "roofs": {
+  "untagged": 409,
+  "flat": 218,
+  "gabled": 1231,
+  "mansard": 2,
+  "double_saltbox": 2,
+  "skillion": 66,
+  "hipped": 67,
+  "gambrel": 12,
+  "pyramidal": 5,
+  "saltbox": 3,
+  "half-hipped": 1,
+  "round_gabled": 1
+ },
+ "skipped": []
+}

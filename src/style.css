@@ -12,19 +12,19 @@ header{height:4.5rem;background:#172d29;color:#f7f7ed;display:flex;align-items:c
 #theory-loading,#settings,#history,#issue-dialog,#sign-library,#scenario-editor{width:min(52rem,94vw);max-height:88svh;padding:clamp(1rem,3vw,2.2rem);border:1px solid #9faea1;border-radius:.75rem;background:#f6f7f1;color:#172d29}
 #theory-loading::backdrop,#settings::backdrop,#history::backdrop,#issue-dialog::backdrop,#sign-library::backdrop,#scenario-editor::backdrop{background:#10241dcc}
 #theory-loading{width:min(28rem,94vw)}
-#kallio-map,#kamppi-map,#lansisatama-view,#hakaniemi-view{width:min(38rem,94vw);max-height:90svh;padding:1.4rem;border:1px solid #9faea1;border-radius:.75rem;color:#172d29;background:#f6f7f1}
-#kallio-map::backdrop,#kamppi-map::backdrop,#lansisatama-view::backdrop,#hakaniemi-view::backdrop{background:#10241dcc}
-#kallio-map h2,#kamppi-map h2,#lansisatama-view h2,#hakaniemi-view h2{margin-top:0}
-#kallio-map label,#kallio-map select,#kamppi-map label,#kamppi-map select,#lansisatama-view label,#lansisatama-view select,#hakaniemi-view label,#hakaniemi-view select{display:block}
+#kallio-map,#kamppi-map,#lansisatama-view,#hakaniemi-view,#keha-view{width:min(38rem,94vw);max-height:90svh;padding:1.4rem;border:1px solid #9faea1;border-radius:.75rem;color:#172d29;background:#f6f7f1}
+#kallio-map::backdrop,#kamppi-map::backdrop,#lansisatama-view::backdrop,#hakaniemi-view::backdrop,#keha-view::backdrop{background:#10241dcc}
+#kallio-map h2,#kamppi-map h2,#lansisatama-view h2,#hakaniemi-view h2,#keha-view h2{margin-top:0}
+#kallio-map label,#kallio-map select,#kamppi-map label,#kamppi-map select,#lansisatama-view label,#lansisatama-view select,#hakaniemi-view label,#hakaniemi-view select,#keha-view label,#keha-view select{display:block}
 #kallio-planner,#kamppi-planner{margin-bottom:.8rem}
 #kallio-planner summary,#kamppi-planner summary{cursor:pointer;font-weight:650}
 #kamppi-planner button{margin-top:.65rem}
 #kamppi-street{max-width:100%}
 #kamppi-view{margin:.6rem 0}
-#lansisatama-street,#hakaniemi-street{max-width:100%;margin-bottom:.6rem}
-#kamppi-3d,#lansisatama-3d,#hakaniemi-3d{display:block;width:100%;aspect-ratio:4/3;border-radius:.4rem;touch-action:none}
-#kamppi-3d[hidden],#lansisatama-3d[hidden],#hakaniemi-3d[hidden]{display:none}
-#kamppi-3d:focus-visible,#lansisatama-3d:focus-visible,#hakaniemi-3d:focus-visible{outline:3px solid #c8661a;outline-offset:2px}
+#lansisatama-street,#hakaniemi-street,#keha-street{max-width:100%;margin-bottom:.6rem}
+#kamppi-3d,#lansisatama-3d,#hakaniemi-3d,#keha-3d{display:block;width:100%;aspect-ratio:4/3;border-radius:.4rem;touch-action:none}
+#kamppi-3d[hidden],#lansisatama-3d[hidden],#hakaniemi-3d[hidden],#keha-3d[hidden]{display:none}
+#kamppi-3d:focus-visible,#lansisatama-3d:focus-visible,#hakaniemi-3d:focus-visible,#keha-3d:focus-visible{outline:3px solid #c8661a;outline-offset:2px}
 .kallio-endpoints{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.6rem;margin-top:.5rem}
 .kallio-endpoints select{width:100%;min-width:0}
 #kallio-directions,#kamppi-directions{padding-left:1.6rem}
@@ -37,7 +37,7 @@ header{height:4.5rem;background:#172d29;color:#f7f7ed;display:flex;align-items:c
 #kallio-drawing,#kamppi-drawing{display:block;width:100%;margin-top:.8rem;background:#e6ede1;border:1px solid #96a394}
 .map-credit{padding:.5rem 1.3rem;font-size:.8rem}
 #kallio-drive-credit{position:absolute;bottom:.3rem;left:.4rem;background:#fff;color:#24534a;padding:.15rem .4rem;font-size:.75rem;z-index:2}
-.map-credit a,#kallio-map a,#kamppi-map a,#lansisatama-view a,#hakaniemi-view a{color:#315d4a}
+.map-credit a,#kallio-map a,#kamppi-map a,#lansisatama-view a,#hakaniemi-view a,#keha-view a{color:#315d4a}
 #scenario-editor label{display:grid;gap:.25rem;margin:.75rem 0}
 #scenario-editor input,#scenario-editor textarea{width:100%;min-width:0;font:inherit;padding:.45rem}
 #scenario-editor textarea{resize:vertical}

@@ -1,4 +1,5 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { gunzipSync, gzipSync } from 'node:zlib'
@@ -462,7 +463,13 @@ export function inheritLimits(roads) {
   return inherited
 }
 
-export function importArea(source,version,overrides) {
+// Suburban areas are mostly sheds, garages and small houses; with `levelsByType` an untagged
+// building gets a storey count from its building type instead of the city-centre six storeys.
+export const levelsByType = {shed:1,garage:1,garages:1,carport:1,roof:1,canopy:1,hut:1,kiosk:1,toilets:1,
+  greenhouse:1,service:1,storage_tank:1,transformer_tower:1,shelter:1,bunker:1,
+  house:2,detached:2,semidetached_house:2,terrace:2,bungalow:1,cabin:1,farm_auxiliary:1,barn:1,kindergarten:2}
+
+export function importArea(source,version,overrides,options = {}) {
   const {minlat,minlon,maxlat,maxlon} = source.bounds
   if (!(minlat < maxlat && minlon < maxlon)) throw Error('Invalid map bounds')
   const origin = {lat:(minlat + maxlat)/2, lon:(minlon + maxlon)/2}
@@ -471,6 +478,7 @@ export function importArea(source,version,overrides) {
   const osmNodes = new Map(source.elements.filter(e => e.type === 'node').map(n => [n.id,n]))
   const ways = new Map(source.elements.filter(e => e.type === 'way').map(w => [w.id,w]))
   const report = {version,overridden:[],inheritedLimit:[],laneIssues:[],estimatedLanes:[],missingLimit:[],deadEnds:[],skippedBuildings:[],unsupportedTurns:[]}
+  if (options.levelsByType) report.levelsByType = 0
   report.overridden = applyOverrides(ways,overrides)
   const used = new Set()
   const point = id => { used.add(id); return project(osmNodes.get(id),origin) }
@@ -535,7 +543,12 @@ export function importArea(source,version,overrides) {
 
   const buildings = [], members = new Set()
   const footprint = (id,tags,outer,inner) => {
-    const levels = Number(tags['building:levels']), h = parseFloat(tags.height)
+    let levels = Number(tags['building:levels'])
+    const h = parseFloat(tags.height)
+    if (options.levelsByType && !Number.isFinite(levels) && !Number.isFinite(h) && levelsByType[tags.building]) {
+      levels = levelsByType[tags.building]
+      report.levelsByType++
+    }
     const ring = ids => ids.map(point)
     buildings.push({id,outer:outer.map(ring),inner:inner.map(ring),
       ...(Number.isFinite(h) ? {height:h} : {}),...(Number.isFinite(levels) ? {levels} : {})})
@@ -1050,6 +1063,31 @@ export function stationCorridor(map) {
   return {nodes,points,controls,fork:roads[1].nodes[0],straight:street(27265277),postikatu:street(28684237),buildings,tram}
 }
 
+// An area larger than one OSM API map call (50,000 nodes) is fetched as bbox tiles. Each tile's
+// response hash is pinned in order; the elements are merged by type and id. `input` is one response
+// file, or a directory whose *.json files (sorted by name) are the tile responses.
+export function mergeTiles(responses,bounds) {
+  const elements = new Map()
+  for (const raw of responses) for (const e of raw.elements) {
+    const key = e.type+e.id, seen = elements.get(key)
+    if (!seen || e.version > seen.version) elements.set(key,e)
+  }
+  const order = {node:0,way:1,relation:2}
+  return {bounds,elements:[...elements.values()].sort((a,b) => order[a.type]-order[b.type] || a.id-b.id)}
+}
+function readResponse(input,hashes,bounds,label) {
+  const files = statSync(input).isDirectory() ? readdirSync(input).filter(f => f.endsWith('.json')).sort().map(f => join(input,f)) : [input]
+  if (files.length !== hashes.length) throw Error('Expected '+hashes.length+' API responses for '+label+', got '+files.length)
+  const responses = files.map((file,i) => {
+    const bytes = readFileSync(file)
+    if (createHash('sha256').update(bytes).digest('hex') !== hashes[i])
+      throw Error('API response '+file+' differs from the pinned '+label+' extract. Use a new version for updated data.')
+    return JSON.parse(bytes)
+  })
+  return responses.length === 1 ? responses[0] : mergeTiles(responses,bounds)
+}
+const pinnedHashes = pinned => pinned.tiles ? pinned.tiles.map(t => t.responseSha256) : [pinned.responseSha256]
+
 // A side extract of an area: `--area kamppi --landscape|--details|--parts [api-response]`.
 function runLandscape(area,input,layer='landscape') {
   const pinned = area[layer]
@@ -1057,10 +1095,8 @@ function runLandscape(area,input,layer='landscape') {
   const packed = new URL(pinned.version+'.osm.json.gz',directory)
   let source
   if (input) {
-    const bytes = readFileSync(input)
-    if (createHash('sha256').update(bytes).digest('hex') !== pinned.responseSha256)
-      throw Error('This API response differs from the pinned '+pinned.version+' extract. Use a new landscape version for updated data.')
-    source = {details:extractDetailsSource,parts:extractPartsSource,landscape:extractLandscapeSource}[layer](JSON.parse(bytes),area.bounds)
+    const raw = readResponse(input,pinnedHashes(area.tiles ? area : pinned),area.bounds,pinned.version)
+    source = {details:extractDetailsSource,parts:extractPartsSource,landscape:extractLandscapeSource}[layer](raw,area.bounds)
     writeFileSync(packed,gzipSync(JSON.stringify(source),{level:9}))
   } else source = JSON.parse(gunzipSync(readFileSync(packed)).toString())
   const network = layer === 'parts' ? JSON.parse(readFileSync(new URL(area.version+'.json',directory),'utf8')) : null
@@ -1079,15 +1115,12 @@ function runArea(name,input) {
   const packed = new URL(area.version+'.osm.json.gz',directory)
   let source
   if (input) {
-    const bytes = readFileSync(input)
-    if (createHash('sha256').update(bytes).digest('hex') !== area.responseSha256)
-      throw Error('This API response differs from the pinned '+area.version+' extract. Use a new map version for updated data.')
-    source = extractAreaSource(JSON.parse(bytes),area.bounds)
+    source = extractAreaSource(readResponse(input,pinnedHashes(area),area.bounds,area.version),area.bounds)
     writeFileSync(packed,gzipSync(JSON.stringify(source),{level:9}))
   } else source = JSON.parse(gunzipSync(readFileSync(packed)).toString())
   const overrideFile = new URL(area.version+'-overrides.json',directory)
   const overrides = existsSync(overrideFile) ? JSON.parse(readFileSync(overrideFile,'utf8')) : undefined
-  const {map,report} = importArea(source,area.version,overrides)
+  const {map,report} = importArea(source,area.version,overrides,{levelsByType:area.levelsByType})
   if (area.version==='kamppi-v1')
     writeFileSync(new URL('kamppi-station-v1.json',directory),JSON.stringify(stationCorridor(map))+'\n')
   writeFileSync(new URL(area.version+'.json',directory),JSON.stringify(map)+'\n')
