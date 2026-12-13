@@ -17,7 +17,7 @@ beforeAll(prepareCollisions)
 it('keeps the original solo route and the two-car exercise distinct in archives',()=>{
   expect(scenarioIds()).toContain(stationQueueId)
   const solo=newRecording(85,stationId),queue=newRecording(85,stationQueueId)
-  expect(queue.version).toBe(59)
+  expect(queue.version).toBe(62)
   expect(startRecording(solo)).not.toHaveProperty('traffic')
   expect(startRecording(queue)).toEqual(startKamppi(stationQueueId))
   for (const change of [{version:58},{scenarioId:stationId},{scenarioId:'other'},{trafficDensity:'low'},{authored:{}}])

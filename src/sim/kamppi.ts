@@ -1,14 +1,16 @@
-import { stationChangeId, stationFinish, stationFork, stationId, stationQueueId, stationLane, stationLights, stationPoint, stationPosition, stationStart, stationWalkId } from '../content/kamppi-station'
+import { stationChangeId, stationFinish, stationFork, stationId, stationQueueId, stationLane, stationLights, stationPoint, stationPosition, stationStart, stationText, stationWalkId } from '../content/kamppi-station'
 import { advanceChange, type ChangeFault, type StationChange } from './kamppi-lane-change'
 import { advanceStationWalker, startStationWalkers, type StationPedestrian, type StationWalkEvent } from './kamppi-crossings'
 import { advanceQueue, nearestAhead, startPassingCar, startQueue, stationPhase, type QueueCar } from './kamppi-traffic'
-import { rapierContact } from './collisions'
+import { rapierContact, type ClosePass } from './collisions'
+import { trackClosePass } from './close-pass'
 import { gazeTarget } from './observation'
 import { committedOnAmber } from './traffic-lights'
 import { signalAtTurnStart, type SignalFault } from './turn-signal'
 import { bodyPoint, HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
 type StationEvent={tick:number,along:number} & (
+  {rule:'carNearMiss',carIndex:number,closePass:ClosePass} |
   StationWalkEvent | {rule:'change',fault:ChangeFault} | {rule:'redLight'|'amberLight',light:number} | {rule:'speed',speedKmh:number} |
   {rule:'gap',metres:number,seconds:number} | {rule:'signal',fault:SignalFault} | {rule:'kerb'|'miss'|'lane'|'contact'})
 
@@ -51,7 +53,7 @@ export function stationGap(car:Vehicle,cars:readonly QueueCar[],front=stationFro
   return {metres,seconds:car.speed>2 ? metres/car.speed : undefined}
 }
 
-export function stepKamppi(prev:KamppiState,input:Input):KamppiState {
+export function stepKamppi(prev:KamppiState,input:Input,measureClearance=true):KamppiState {
   if (prev.outcome!=='driving') return prev
   const car=moveVehicle(prev,input),tick=prev.tick+1
   let change=prev.change
@@ -146,6 +148,20 @@ export function stepKamppi(prev:KamppiState,input:Input):KamppiState {
     record({tick,along,rule:'miss'})
     outcome='off-route'
   } else if (outcome==='driving' && along>=stationFinish && Math.cos(car.heading-stationPoint(along).heading)>0.9) outcome='finished'
+  // Contact ends the encounter. Otherwise wait for separation before grading the closest frame.
+  if (measureClearance && traffic) {
+    const street=along<stationFork ? stationText.fi.street : stationText.fi.station
+    for (const [carIndex,other] of traffic.entries()) {
+      const pass=trackClosePass(prev.traffic?.[carIndex].pass,car,other,'car',street,tick,outcome!=='driving',other.speed)
+      if (pass.active) other.pass=pass.active
+      if (pass.completed) {
+        const {tick,position,closePass}=pass.completed
+        const event:StationEvent={tick,along:stationPosition(position).at,rule:'carNearMiss',carIndex,closePass}
+        events=[...events,event].sort((a,b)=>a.tick-b.tick)
+        eventTick=events[0].tick
+      }
+    }
+  }
   return {...prev,...car,...lamps,signalSince,tick,along,fastTicks,nextLight,crossedLight,committed,passedFork,events,
     ...(traffic && {traffic,followingTicks}),
     ...(change && {change}),

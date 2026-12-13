@@ -19,7 +19,7 @@ import { ruralTour,ruralRoad } from '../sim/rural-tour'
 import { detour, signposted } from '../sim/signposted'
 import { cycleCrossingId, unsignedCycleId, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { kallioText } from '../content/kallio-approach'
-import { queueDistance, queueText, stationChangeText, stationFork, stationText } from '../content/kamppi-station'
+import { queueDistance, queueText, stationCarLabels, stationChangeText, stationFork, stationText } from '../content/kamppi-station'
 import { kallioYieldText, signedCrossingText } from '../content/kallio-crossings'
 import { kallioTurnBans, lanePositionTip, lateTurnChecks, recordedKallioRoute, plannedText, speedReading, streetName, turnCheckTiming, turnPositionText, turnSignalTiming } from '../content/kallio-route-drive'
 import { turnBanRule, turnBanText } from '../content/kallio-turn-ban'
@@ -42,7 +42,7 @@ import { roundabout } from '../sim/roundabout-road'
 import { schoolText, schoolZone } from '../sim/school-zone'
 import { drills, missingChecks } from '../sim/practice'
 import { assessmentText, handlingStrengths } from '../content/assessment-translations'
-import { junctionFeedback } from '../content/junction-feedback'
+import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
 import { cityRule, cityStrengths, laneVariantStrengths } from '../content/city-feedback'
 import { ruralRule, ruralStrengths } from '../content/rural-feedback'
 import { nightRules, riskReview } from '../content/risk-feedback'
@@ -73,11 +73,7 @@ function rated(tick: number, rule: Rule, suffix = ''): RatedEvent {
 }
 
 function withClearance(rule: Rule, pass?: ClosePass, language: LessonLanguage = 'fi') {
-  if (!pass) return rule
-  const copy = junctionFeedback[language]
-  const gap = pass.gap < 0.01 ? copy.belowOne : String(Math.round(pass.gap * 100))
-  const other=pass.otherSpeedKmh===undefined ? '' : ' '+copy.otherSpeed(Math.round(pass.otherSpeedKmh))
-  return { ...rule, tip: copy.measurement(gap, Math.round(pass.speedKmh)) + other + ' ' + rule.tip }
+  return pass ? {...rule,tip:clearanceReading(pass,language)+' '+rule.tip} : rule
 }
 
 function reviewedJunction(key:keyof typeof junctionRules, control?:string, pass?:ClosePass, language:LessonLanguage = 'fi') {
@@ -138,6 +134,10 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'kamppi': return s.events.map(e=>{
       const t=stationText[language],suffix=' · '+(e.along>=stationFork ? t.station : t.street)
       const practiceId=s.scenarioId
+      if (e.rule==='carNearMiss') {
+        const rule={...junctionRules.nearMiss,...freeCarPassText[language],section:'Harjoituksen turvaväli toiseen autoon'}
+        return {...rated(e.tick,withClearance(rule,e.closePass,language),' · '+stationCarLabels[language][e.carIndex]+suffix),practiceId}
+      }
       if (e.rule==='change') return {...rated(e.tick,cityRule('lane-change',e.fault,laneChange.rules[e.fault],language),suffix),practiceId}
       if (e.rule==='contact' && s.change && s.change.phase!=='settled')
         return {...rated(e.tick,cityRule('lane-change','contact',laneChange.rules.contact,language),suffix),practiceId}

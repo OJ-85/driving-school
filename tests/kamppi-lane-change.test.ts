@@ -102,10 +102,10 @@ it('rejects a car straddling the lanes at the fork',()=>{
   expect(s.events).toMatchObject([{rule:'lane'}])
 })
 
-it('keeps earlier station drives isolated from version 61',()=>{
+it('keeps other station drives isolated from the lane change recording',()=>{
   expect(scenarioIds()).toContain(stationChangeId)
   const record=newRecording(85,stationChangeId)
-  expect(record.version).toBe(61)
+  expect(record.version).toBe(63)
   for (const [scenarioId,version] of stationVersions) {
     if (scenarioId===stationChangeId) continue
     expect(startRecording(newRecording(85,scenarioId))).not.toHaveProperty('change')
