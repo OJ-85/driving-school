@@ -68,10 +68,21 @@ const fragmentShader = `
     // The disc itself, dimmed by any cloud layer in front of it.
     float disc = smoothstep(0.99985, 0.99993, facing) * (1. - clouds);
     colour += sunColour * sunStrength * (disc * 6. + 0.5 * pow(facing, 400.));
+    gl_FragColor = vec4(colour, 1.);
+  }`
+
+// The dome itself only looks the sky up in a cube map baked from the shader above whenever
+// the look changes: the clouds' noise is too costly to evaluate for every pixel of every frame.
+const domeShader = `
+  varying vec3 direction;
+  uniform samplerCube skyCube;
+  void main() {
+    vec3 dir = normalize(direction);
+    vec3 colour = textureCube(skyCube, dir).rgb;
     // Near the horizon the sky is tone mapped like the fogged ground it meets; higher up it keeps
     // its full blue, which filmic tone mapping would otherwise wash out to grey.
     #ifdef TONE_MAPPING
-      colour = mix(toneMapping(colour), clamp(colour, 0., 1.), smoothstep(0.02, 0.35, up));
+      colour = mix(toneMapping(colour), clamp(colour, 0., 1.), smoothstep(0.02, 0.35, dir.y));
     #endif
     gl_FragColor = vec4(colour, 1.);
     #include <colorspace_fragment>
@@ -94,9 +105,10 @@ export function createSky(scene: T.Scene) {
     sunDirection: {value: new T.Vector3(0, 1, 0)}, sunColour: {value: new T.Color(0xfff1d6)},
     clouds: {value: 0}, sunStrength: {value: 1}, stars: {value: 0},
   }
-  const material = new T.ShaderMaterial({uniforms, vertexShader, fragmentShader, side: T.BackSide,
-    depthWrite: false, fog: false})
   const geometry = new T.SphereGeometry(1, 32, 16)
+  const cube = new T.WebGLCubeRenderTarget(256, {type: T.HalfFloatType})
+  const material = new T.ShaderMaterial({uniforms: {skyCube: {value: cube.texture}}, vertexShader, fragmentShader: domeShader,
+    side: T.BackSide, depthWrite: false, fog: false})
   const dome = new T.Mesh(geometry, material)
   dome.frustumCulled = false
   dome.renderOrder = -2
@@ -107,11 +119,12 @@ export function createSky(scene: T.Scene) {
   }
   scene.add(dome)
 
-  // Reflections come from a small blurred copy of the same sky, rebuilt only when the look changes.
-  const envScene = new T.Scene()
-  envScene.add(new T.Mesh(geometry, material))
+  const bakeScene = new T.Scene()
+  bakeScene.add(new T.Mesh(geometry, new T.ShaderMaterial({uniforms, vertexShader, fragmentShader, side: T.BackSide, depthWrite: false})))
+  const bakeCamera = new T.CubeCamera(0.1, 10, cube)
+  // Reflections come from a blurred copy of the same cube, also rebuilt only when the look changes.
   let generator: T.PMREMGenerator | undefined, target: T.WebGLRenderTarget | undefined
-  let envKey = ''
+  let bakedKey = '', envKey = ''
 
   return {
     dome,
@@ -127,20 +140,23 @@ export function createSky(scene: T.Scene) {
       uniforms.sunDirection.value.copy(direction).normalize()
       uniforms.sunColour.value.copy(colour)
     },
-    /** Rebuilds the reflection map when the look changed; on low graphics reflections are off. */
+    /** Rebakes the sky and the reflection map when the look changed; on low graphics reflections are off. */
     update(renderer: T.WebGLRenderer, low: boolean) {
-      const key = low ? 'low' : [uniforms.zenith.value.getHexString(), uniforms.horizon.value.getHexString(),
-        uniforms.clouds.value, uniforms.sunStrength.value, uniforms.sunDirection.value.toArray().map(v => v.toFixed(1))].join()
+      const look = [uniforms.zenith.value.getHexString(), uniforms.horizon.value.getHexString(), uniforms.clouds.value,
+        uniforms.sunStrength.value, uniforms.stars.value, uniforms.sunColour.value.getHexString(),
+        uniforms.sunDirection.value.toArray().map(v => v.toFixed(2))].join()
+      if (look !== bakedKey) {
+        bakedKey = look
+        bakeCamera.update(renderer, bakeScene)
+      }
+      const key = low ? 'low' : look
       if (key === envKey) return
       envKey = key
       target?.dispose()
       target = undefined
       if (!low) {
         generator ??= new T.PMREMGenerator(renderer)
-        const stars = uniforms.stars.value
-        uniforms.stars.value = 0
-        target = generator.fromScene(envScene, 0, 0.1, 10)
-        uniforms.stars.value = stars
+        target = generator.fromCubemap(cube.texture)
       }
       for (const material of reflective) {
         material.envMap = target?.texture ?? null
