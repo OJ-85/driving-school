@@ -111,7 +111,8 @@ export function createSky(scene: T.Scene) {
     side: T.BackSide, depthWrite: false, fog: false})
   const dome = new T.Mesh(geometry, material)
   dome.frustumCulled = false
-  dome.renderOrder = -2
+  // Drawn after the opaque scene at the far plane, so only pixels where the sky shows are shaded.
+  dome.renderOrder = 1000
   // Mirrors and the main view each draw the dome around their own camera.
   dome.onBeforeRender = (_renderer, _scene, camera) => {
     dome.position.setFromMatrixPosition(camera.matrixWorld)
