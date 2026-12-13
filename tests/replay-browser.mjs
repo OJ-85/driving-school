@@ -39,6 +39,8 @@ export async function replayBrowser(page) {
   async function savedReplay() {
     await reload()
     await click('open-history')
+    // History reads IndexedDB before it selects a drive. A DOM click skips visibility checks.
+    await by('history-replay').waitFor()
     await click('history-replay')
     await by('replay-tools').waitFor()
   }

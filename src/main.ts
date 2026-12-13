@@ -592,14 +592,14 @@ function show(next: Mode, preloadPhysics = true) {
   const narrow = visible.world==='narrow-street' ? visible : undefined
   const kallio = visible.world==='kallio' ? visible : undefined
   const kamppi=visible.world==='kamppi' ? visible : undefined
-  const handling=visible.world==='course' && isHandlingPractice(visible.variant)
+  const crossingPractice=visible.world==='free-drive' ? cyclePractice(visible.scenarioId) : undefined
+  const practiceCourse=visible.world==='course' && visible.variant!=='examInspection' && hasTranslatedPractice(visible)
   const riskCourse=visible.world==='course' && isRiskCourse(visible.drill)
-  const translatedSceneId = hasTranslatedStreetPractice(visible.world) || kallio || kamppi || handling || riskCourse
+  const translatedSceneId = hasTranslatedStreetPractice(visible.world) || kallio || kamppi || practiceCourse || crossingPractice
     ? (next === 'replay' ? review.recording : recording).scenarioId : undefined
   const school = visible.world === 'school'
   const screened = visible.world === 'crossing' && visible.crossing === 'screened'
   const sceneLanguage = editorPreview || school || visible.world === 'night-road' || translatedSceneId ? instrumentLanguage() : 'fi'
-  const crossingPractice=visible.world==='free-drive' ? cyclePractice(visible.scenarioId) : undefined
   const lesson = kamppi ? stationLesson(sceneLanguage,kamppi.scenarioId) : kallio ? (kallio.route ? plannedLesson(sceneLanguage) : kallio.walker ? kallioYieldLesson(sceneLanguage) : kallioLesson(sceneLanguage)) : visible.world === 'free-drive' ? crossingPractice?.lesson ?? freeLesson : visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
     : visible.world === 'course' ? practiceLesson(visible.variant) : visible.world === 'exam-road' ? examRoadLesson(visible.variant) : visible.world === 'school' ? schoolLesson(visible.variant) : steeredLessons.get(visible.scenarioId)!
   el('open-history').hidden = next !== 'ready' && next !== 'result'
@@ -621,7 +621,7 @@ function show(next: Mode, preloadPhysics = true) {
     visible.world === 'crossing' ? crossingWeather[sceneLanguage][crossingEnvironment(visible)] :
     school || kallio || kamppi || visible.world === 'shared-street' || visible.world === 'signposted' || visible.world === 'rural-entry' || visible.world === 'overtaking' ? pickerText[sceneLanguage].summerDry :
     visible.world === 'motorway' ? (visible.scenarioId === winterMotorway.id ? pickerText[sceneLanguage].winterDry : pickerText[sceneLanguage].summerDry) :
-    visible.world === 'parking' || handling ? pickerText[sceneLanguage].summerDry :
+    visible.world === 'parking' || crossingPractice || (practiceCourse && !riskCourse) ? pickerText[sceneLanguage].summerDry :
     visible.world === 'rural-tour' ? (visible.thaw ? ruralTourText[sceneLanguage].conditions : pickerText[sceneLanguage].summerDry) :
     visible.world === 'course' && visible.cornerRun?.ruts ? riskReview[sceneLanguage].rutConditions :
     riskCourse && surface ? riskCourseText[sceneLanguage].conditions[surface] : brakingSurfaces[surface ?? 'dry'].conditions
@@ -632,6 +632,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('shift-keys').hidden = visible.world !== 'course' || !visible.manual?.shift
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
+  if (crossingPractice) el('other-label').textContent=pickerText[sceneLanguage].cyclist
   if (visible.world==='course' && visible.exit) el('other-label').textContent=handlingText[sceneLanguage].cyclist
   if (visible.world==='rural-tour' && lesson.other) el('other-label').textContent=pickerText[sceneLanguage].oncoming
   if (visible.world==='motorway') el('other-label').textContent=pickerText[sceneLanguage].motorwayTraffic
@@ -756,15 +757,15 @@ function show(next: Mode, preloadPhysics = true) {
       }
     } else if (next === 'replay') primary.textContent = copy.toResults
   }
-  if (practice && (manualLaunch || visible.world === 'night-road' || school || translatedSceneId || crossingPractice) && !path.taskId && language !== 'fi' && (next === 'result' || next === 'replay')) {
+  if (practice && (visible.world === 'night-road' || school || translatedSceneId) && !path.taskId && language !== 'fi' && (next === 'result' || next === 'replay')) {
     el('stage').lang = el('title').lang = el('description').lang = language
     el('stage').textContent = issueReportText[language][next]
-    el('title').textContent = exerciseTitle(recording.scenarioId, language)
+    if (!technicalPractice || next==='replay') el('title').textContent = exerciseTitle(recording.scenarioId, language)
     const duration = (state.tick / HZ).toLocaleString(language, {maximumFractionDigits: 1})
     el('description').textContent = next === 'result' ? examResultText[language].duration + ' · ' + duration + ' s' : assessmentText[language].replayHelp
   }
   if (practice && next === 'drive' && !path.taskId && language !== 'fi') {
-    if (handling || riskCourse) {
+    if (practiceCourse) {
       el('title').lang=language
       el('title').textContent=lessonArea({area:course.street},language)
     }

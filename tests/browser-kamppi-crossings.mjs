@@ -56,6 +56,7 @@ export default async function crosswalkDrive(page,base) {
   await page.reload({waitUntil:'domcontentloaded'})
   await ready()
   await click('open-history')
+  await page.locator('#history-replay').waitFor()
   if (clean) await click('history-replay')
   else await page.locator('#saved-events button').filter({hasText:'Collision with the pedestrian'}).evaluate(el=>el.click())
   await page.waitForFunction(()=>document.getElementById('drive-panel').dataset.mode==='replay',null,{polling:25})
