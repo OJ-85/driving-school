@@ -64,6 +64,9 @@ const smoke = [
   'tests/browser-hakaniemi-3d.mjs',
   'tests/browser-keha-3d.mjs',
   'tests/browser-departure-clearance.js',
+  'tests/browser-lane-change.js',
+  'tests/browser-lane-change.js?cityLanguage=sv',
+  'tests/browser-lane-change.js?cityLanguage=en',
 ]
 // CI distributes the default suite across runners. Explicit file lists always run in full.
 const requested = process.argv.slice(2)
@@ -95,9 +98,11 @@ try {
     try {
       // Node fixtures own their origin and navigation. Browser-only scripts use the normal preview.
       const fixture = file.endsWith('.mjs')
-      if (!fixture) await page.goto(base)
+      // Browser-only scripts can select a locale through the preview URL.
+      const [path, query] = file.split('?', 2)
+      if (!fixture) await page.goto(query ? base + '?' + query : base)
       const run = fixture ? (await import(pathToFileURL(resolve(file)).href)).default
-        : new Function('return (' + (await readFile(file, 'utf8')).trim().replace(/;$/, '') + ')')()
+        : new Function('return (' + (await readFile(path, 'utf8')).trim().replace(/;$/, '') + ')')()
       /** @type {NodeJS.Timeout | undefined} */
       let timer
       const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timed out after 150 s')), 150_000) })
