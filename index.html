@@ -62,9 +62,9 @@
       <a id="kallio-drive-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" hidden>© OpenStreetMap contributors</a>
       <form id="disc-panel" hidden aria-label="Pysäköintikiekko">
         <p id="disc-arrival"></p>
-        <label>Kiekon aika <input id="disc-time" type="time" step="60"></label>
-        <button type="submit">Jätä auto</button>
-        <small>Tyhjä aika jättää auton ilman kiekkoa.</small>
+        <label><span id="disc-label">Kiekon aika</span> <input id="disc-time" type="time" step="60" aria-describedby="disc-hint"></label>
+        <button type="submit" id="disc-submit">Jätä auto</button>
+        <small id="disc-hint">Tyhjä aika jättää auton ilman kiekkoa.</small>
       </form>
       <section id="attention-panel" hidden aria-label="Tilanne ohjaamossa">
         <p id="attention-cue" role="status"></p>

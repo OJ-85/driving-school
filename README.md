@@ -78,6 +78,8 @@ Koivukadun harjoituksissa **Sohjoa ennen suojatietä** ja **Märät lehdet syysi
 
 Harjoituksessa **Pysäköinti kiekolla** ajat P-merkin ja sinisen 30 minuutin lisäkilven osoittamalle paikalle. Valitse jarru pohjassa P, tarkista saapumisaika ja aseta kiekko ennen kuin jätät auton. Palaute kertoo myös, milloin pysäköintiaika päättyy.
 
+Kaikissa kahdeksassa pysäköintiharjoituksessa voit tarkastella tallennettua ajoa suomeksi, ruotsiksi tai englanniksi. Valitse uusinnan **Havainnot ja pysäköinti** -valikosta esimerkiksi peruutuksen alku, auton pysähtyminen tai P-asennon valinta. Kiekkopaikalla voit verrata saapumisaikaa kiekkoon merkitsemääsi aikaan. Risteyksen tai suojatien lähellä näet vapaan välin auton lähimmästä kohdasta.
+
 Valitse **Kiertotietä Koskelaan**, kun haluat harjoitella tilapäistä viitoitusta. Seuraa keltaisia Koskela-opasteita suljetun sillan ohi takaisin Järvitielle. Uusinnan palautteessa voit siirtyä kunkin liittymän reittivalintaan.
 
 Kauppakadulla voit harjoitella samaa katuosuutta kahdella eri tehtävällä. Valitse **Matkustajan jättäminen merkkien mukaan** tai **Pysäköintipaikka kauppakäynnille**. Lue merkit, valitse reunapaikka ja vahvista tehtävän mukainen pysähdys P-asennolla. Uusinnan aikajana näyttää auton kohdalla vaikuttavan merkin.

@@ -32,6 +32,7 @@ import { peltotieText } from '../content/peltotie-text'
 import { motorwaySteering, upcomingMotorwayLimit, type MotorwayState } from '../sim/motorway'
 import { motorway, winterMotorway } from '../content/motorway-road'
 import { ruralEntry, ruralEntrySteering, type RuralEntryState } from '../sim/rural-entry'
+import { parkingText } from '../content/parking-text'
 import { parkingPosition, type ParkingState } from '../sim/parking'
 import { busLaneStage, zipperTaper, changeSteering, laneChangeFinish, type LaneChangeState } from '../sim/lane-change'
 
@@ -319,20 +320,15 @@ export function ruralEntryCue(s:RuralEntryState, key:KeyLabel = defaultLabel, la
 
 export function parkingCue(s:ParkingState, key:KeyLabel = defaultLabel, language:LessonLanguage = 'fi') {
   const copy = cityCueText[language]
-  if (s.disc?.arrival !== undefined) return 'Tarkista saapumisaika, aseta kiekko ja jätä auto kauppakäynnille.'
+  const curb=parkingText[language]
+  if (s.disc?.arrival !== undefined) return curb.setDisc
   const {target,reverseEntry,crosswalk,signedCurb,junction} = parkingRoads.get(s.scenarioId)!
-  if (junction) {
-    if (!s.beganTurn && s.signal !== 'right') return `Näytä oikeaa vilkkua (${key('signalRight')}) ennen siirtymistä reunaan.`
-    return `Katso vasemmalle aukeavaa sivukatua. Arvioi pysäköintipaikan etäisyys risteyksestä, pysähdy oikeaan reunaan ja valitse jarru pohjassa P (${key('park')}).`
-  }
-  if (signedCurb) {
-    if (!s.beganTurn && s.signal !== 'right') return `Näytä oikeaa vilkkua (${key('signalRight')}) ennen siirtymistä reunaan.`
-    const purpose = signedCurb.task === 'passenger' ? 'matkustajan jättämiseen' : 'kauppakäynnin ajaksi'
-    return `Valitse merkkien perusteella paikka ${purpose}. Pysähdy reunaan, pidä jarru pohjassa ja vahvista valinta P-asennolla (${key('park')}).`
-  }
-  if (crosswalk) {
-    if (!s.beganTurn && s.signal !== 'right') return `Näytä oikeaa vilkkua (${key('signalRight')}) ennen siirtymistä reunaan.`
-    return `Valitse paikka kaupan edustalta. Arvioi vapaa väli ensimmäiseen raitaan. Pysäytä, pidä jarru pohjassa ja valitse P (${key('park')}).`
+  if (junction || signedCurb || crosswalk) {
+    if (!s.beganTurn && s.signal !== 'right') return curb.signal(key('signalRight',language))
+    const park=key('park',language)
+    if (junction) return curb.junction(park)
+    if (signedCurb) return curb.signed(park,signedCurb.task==='passenger')
+    return curb.crossing(park)
   }
   const {inside,aligned} = parkingPosition(s)
   if (inside && aligned && (!reverseEntry || s.reversedIntoSpace)) return s.speed === 0
@@ -394,7 +390,7 @@ export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel, 
 
 export function hasTranslatedStreetPractice(world:string | undefined) {
   return isTurnWorld(world) || world==='roundabout' || world==='lane-change' || world==='bus-stop' || world==='departure' || world==='narrow-street'
-    || world==='shared-street' || world==='crossing' || world==='street' || world==='roadworks' || world==='railway'
+    || world==='shared-street' || world==='crossing' || world==='street' || world==='roadworks' || world==='railway' || world==='parking'
     || world==='signposted' || world==='detour' || world==='motorway' || world==='rural-entry' || world==='overtaking' || world==='rural-tour'
 }
 

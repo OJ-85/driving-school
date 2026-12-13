@@ -186,6 +186,53 @@ export const laneVariantStrengths: Record<'sv'|'en', Partial<Record<string,Parti
 }
 
 type CityWorld = 'street' | 'left-turn' | 'lane-change' | 'bus-stop' | 'parking' | 'roadworks' | 'railway'
+export const parkingVariantStrengths: Record<'sv'|'en',Record<string,Partial<Record<Area,string>>>> = {
+  sv:{
+    'koivula-parking-disc':{
+      'Ajoneuvon käsittely':'Du parkerade hela bilen inom den markerade platsen vid vägkanten.',
+      'Muiden huomioiminen':'Du angav starttiden enligt tilläggstavlan.',
+    },
+    'koivula-parking-junction':{
+      'Ajoneuvon käsittely':'Du parkerade parallellt med vägen intill höger kantsten.',
+      'Muiden huomioiminen':'Du lämnade korsningen och fem meter på båda sidor fria.',
+    },
+    'koivula-stop-passenger':{
+      'Ajoneuvon käsittely':'Du stannade parallellt med vägen vid kanten.',
+      'Muiden huomioiminen':'Du släppte av passageraren där ett kort stopp var tillåtet.',
+    },
+    'koivula-park-shopping':{
+      'Ajoneuvon käsittely':'Du parkerade hela bilen på parkeringsplatsen längs gatan.',
+      'Muiden huomioiminen':'Du följde förbuden mot att stanna och parkera.',
+    },
+    'koivula-parking-crosswalk':{
+      'Ajoneuvon käsittely':'Du parkerade parallellt med vägen intill höger kantsten vid butiken.',
+      'Muiden huomioiminen':'Du lämnade övergångsstället och de fem metrarna före det fria.',
+    },
+  },
+  en:{
+    'koivula-parking-disc':{
+      'Ajoneuvon käsittely':'You parked entirely within the marked roadside space.',
+      'Muiden huomioiminen':'You displayed the start time as required by the supplementary plate.',
+    },
+    'koivula-parking-junction':{
+      'Ajoneuvon käsittely':'You parked parallel to the road beside the right kerb.',
+      'Muiden huomioiminen':'You kept the junction and five metres on either side clear.',
+    },
+    'koivula-stop-passenger':{
+      'Ajoneuvon käsittely':'You stopped parallel to the kerb.',
+      'Muiden huomioiminen':'You dropped off your passenger where a brief stop was allowed.',
+    },
+    'koivula-park-shopping':{
+      'Ajoneuvon käsittely':'You parked the whole car within the roadside parking area.',
+      'Muiden huomioiminen':'You followed the stopping and parking restrictions.',
+    },
+    'koivula-parking-crosswalk':{
+      'Ajoneuvon käsittely':'You parked parallel to the right kerb by the shop.',
+      'Muiden huomioiminen':'You kept the crossing and the five metres before it clear.',
+    },
+  },
+}
+
 export const cityStrengths: Record<'sv' | 'en', Record<CityWorld, Partial<Record<Area,string>>>> = {
   sv: {
     'street': {
