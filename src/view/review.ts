@@ -38,7 +38,8 @@ import { freeSignalText, freeText } from '../content/free-driving'
 import { kallioText } from '../content/kallio-approach'
 import { kallioYieldText } from '../content/kallio-crossings'
 import { plannedText, routeLabel } from '../content/kallio-route-drive'
-import { kallioDrivingHint } from './driving-speech'
+import { kallioDrivingHint, stationCrossing, stationHint } from './driving-speech'
+import { stationLesson } from '../content/kamppi-station'
 import { kallioReplayChecks } from './kallio-replay'
 import { freeCue } from '../sim/free-driving'
 import { overtaking } from '../sim/overtaking'
@@ -158,6 +159,16 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     }
     list.append(item)
     list.hidden = false
+  }
+  if (final.world==='kamppi') {
+    const lesson=stationLesson(language)
+    const event=report.events[0]
+    el('feedback-title').textContent=stationHint(final,language)
+    el('feedback-body').textContent=lesson.place+' · '+Math.round(Math.abs(final.speed)*3.6)+' km/h'
+    el('feedback-tip').textContent=event?.tip ?? lesson.review
+    source.hidden=!event?.section.includes('§')
+    if (!source.hidden) trafficActSource('Tieliikennelaki 729/2018, '+event.section,language)
+    return
   }
   if (final.world === 'kallio') {
     const t = (final.route ? plannedText : kallioText)[language]
@@ -673,6 +684,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     siren(playing ? frame : undefined)
     const ruts = frame.world === 'course' && frame.cornerRun?.ruts
     el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(lastIndex(),replayLanguage) + (ruts ? ' · ' + riskCueText[replayLanguage].ruts(ruts.onFloor) : '')
+    if (frame.world==='kamppi') el('timestamp').textContent+=' · '+(frame.crossedLight===undefined ?
+      stationHint(frame,replayLanguage) : stationCrossing(frame.crossedLight,frame.tick,replayLanguage))
     if (frame.world==='kallio') {
       const moment=kallioChecks?.get(index)
       const hint=kallioDrivingHint(frame,replayLanguage)
@@ -1119,6 +1132,14 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
           }
         }
         checks.sort((a,b) => a.tick-b.tick)
+      }
+      if (end.world==='kamppi') {
+        observations.labels![0].textContent=copy.controls
+        for (const frame of frames) {
+          if (frame.world==='kamppi' && frame.crossedLight!==undefined)
+            checks.push({tick:frame.tick,label:stationCrossing(frame.crossedLight,frame.tick,language)})
+        }
+        checks.sort((a,b)=>a.tick-b.tick)
       }
       kallioChecks=end.world==='kallio' && end.turnSignals ? kallioReplayChecks(frames,record.inputs,checks,language) : undefined
       if (kallioChecks) observations.labels![0].textContent=copy.controls

@@ -27,6 +27,7 @@ import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } fr
 import { kallioSharedPaths, sharedPathWidth } from '../content/kallio-shared-paths'
 import { kallioBusStops, stopSidewalkWidth } from '../content/kallio-bus-stops'
 import { kallioRails } from '../content/kallio-tracks'
+import { stationFinish, stationLane, stationLights, stationMap, stationPoint, stationRoad } from '../content/kamppi-station'
 import { approachCrossingStripes, mappedCrossingStripes, kallioRoadsideSigns } from '../content/kallio-crossings'
 import { kallioTurnBans, networkSegments, plannedRoadWidth, recordedKallioRoute, routePoint } from '../content/kallio-route-drive'
 
@@ -78,6 +79,11 @@ export function debugNetwork(s: Session, version = 7) {
     else shape('mark',Array.from({length:10},(_,i)=>routePoint(route,route.bayStart+i,plannedRoadWidth/4)),plannedRoadWidth/2)
     if (s.enforceTurnBans) for (const {x,z,code} of kallioTurnBans)
       shapes.push({kind:'junction-sign',points:[point(x,z)],width:0,code})
+  } else if (s.world==='kamppi') {
+    for (const seg of stationRoad) road([seg,stationPoint(seg.at+seg.length)],3.5+2*stationLane(seg.at+seg.length/2))
+    for (const line of [stationMap.straight,stationMap.postikatu]) road(line.map(([x,z])=>point(x,z)),3.5)
+    for (const {at} of stationLights) rect('mark',0,0,3.5+2*stationLane(at),0.4,stationPoint(at))
+    rect('mark',0,0,3.5,0.2,stationPoint(stationFinish))
   } else if (s.world==='kallio') {
     for (const line of [...kallioBlock.streets,kallioBlock.centerline]) road(line.map(([x,z])=>point(x,z)),approachWidth)
     for (const strip of approachKerbs) rect('pavement',0,0,strip.width,strip.length,strip)

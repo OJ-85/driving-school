@@ -19,6 +19,7 @@ import { ruralTour,ruralRoad } from '../sim/rural-tour'
 import { detour, signposted } from '../sim/signposted'
 import { cycleCrossingId, unsignedCycleId, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { kallioText } from '../content/kallio-approach'
+import { stationFork, stationText } from '../content/kamppi-station'
 import { kallioYieldText, signedCrossingText } from '../content/kallio-crossings'
 import { kallioTurnBans, lanePositionTip, lateTurnChecks, recordedKallioRoute, plannedText, speedReading, streetName, turnCheckTiming, turnPositionText, turnSignalTiming } from '../content/kallio-route-drive'
 import { turnBanRule, turnBanText } from '../content/kallio-turn-ban'
@@ -134,6 +135,19 @@ function turnObservationEvent(tick:number,side:'left'|'right',missed:TurnCheck,s
 
 export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEvent[] {
   switch (s.world) {
+    case 'kamppi': return s.events.map(e=>{
+      const t=stationText[language],suffix=' · '+(e.along>=stationFork ? t.station : t.street)
+      const practiceId=s.scenarioId
+      if (e.rule==='redLight' || e.rule==='amberLight')
+        return {...rated(e.tick,cityRule('left-turn',e.rule,leftTurn.rules[e.rule],language),suffix),practiceId}
+      if (e.rule==='signal') return {...turnSignalEvent(e.tick,e.fault,' · '+t.station,language),practiceId}
+      if (e.rule==='speed') {
+        const rule=ruralRule('signposted','speed',signposted.rules.speed,language)
+        const tip=speedReading(e.speedKmh,30,language)+' '+rule.tip
+        return {...rated(e.tick,{...rule,tip,section:'8 § ja liite 3.3, C32 ja C34'},suffix),practiceId}
+      }
+      return {...courseEvent(e.tick,t[e.rule],e.rule==='lane' ? t.tip : t.review,handling,e.rule==='kerb' ? 'vakava virhe' : 'virhe'),practiceId}
+    })
     case 'kallio': {
       const t=(s.route ? plannedText : kallioText)[language]
       return s.events.map(e=>{
@@ -381,6 +395,7 @@ type Strengths = Partial<Record<Area, string>>
 // These goals also determine which exercises the learner can find for each area.
 export function skillGoals(s: Session): Strengths {
   switch (s.world) {
+    case 'kamppi': return {[handling]:stationText.fi.finish,[anticipation]:stationText.fi.lightStrength,[others]:freeSignalText.fi.strength}
     case 'kallio': return {[handling]:(s.route ? plannedText : kallioText).fi.finish,
       ...(s.route && s.turnSignals && recordedKallioRoute(s).hasTurns && {
         [others]:freeSignalText.fi.strength,...(s.turnObservation && {[anticipation]:freeTurnObservationText.fi.strength})}),
@@ -414,6 +429,9 @@ export function skillGoals(s: Session): Strengths {
 
 function completedSkills(s: Session, language: LessonLanguage): Strengths {
   if (s.outcome !== 'finished') return {}
+  if (s.world==='kamppi') return {[handling]:stationText[language].finish,
+    ...(!s.events.some(e=>e.rule==='redLight' || e.rule==='amberLight') && {[anticipation]:stationText[language].lightStrength}),
+    ...(!s.events.some(e=>e.rule==='signal') && {[others]:freeSignalText[language].strength})}
   if (s.world === 'kallio') {
     const strengths=[]
     if ((s.walker?.yielded || s.pedestrians?.some(p=>p.walker.yielded)) && !s.events.some(e=>e.rule==='yield' || e.rule==='nearMiss'))

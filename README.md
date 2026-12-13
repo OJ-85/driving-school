@@ -4,7 +4,9 @@ Valitse **Skenaariot → Teoria ja työkalut → Helsinki · Kampin ja Mannerhei
 
 Reittiohjeiden nuolet näyttävät tulosuunnan kaistat vasemmalta oikealle. Tummanvihreä tausta ja keltainen alaviiva osoittavat reitille sopivat kaistat. Esimerkiksi Mannerheimintiellä Postikadun kohdalla voit jatkaa suoraan kolmatta tai neljättä kaistaa. Kokeile sitten reittiä **Kaivokatu / Keskuskatu → Asema-aukio / Postikatu**. Oikea kaista vie Asema-aukiolle, vaikka haarat kulkevat aluksi lähes rinnakkain.
 
-Kampin kartalla voit tutkia reittiä ja kuunnella ohjeet, jos laitteessa on valitun kielen paikallinen puheääni ja puhutut reittiohjeet ovat käytössä. Ajoa voit harjoitella Kallion kartalla. Kartat on tarkoitettu harjoitteluun, eivät liikenteessä navigointiin.
+Valitse **Näytä Asema-aukion ajoharjoitus → Aja Asema-aukiolle** tai avaa **Kaivokadulta Asema-aukiolle** harjoitusvalikosta. Ajo alkaa ensimmäisen suojatien jälkeen. Seuraa kolmea liikennevaloa, pysy oikealla kaistalla ja näytä suuntaa oikealle ennen haarautumista. Jatka sinisten maalimerkkien väliin. Uusinnassa voit siirtyä kunkin pysäytysviivan ylityshetkeen ja tarkistaa valon värin.
+
+Muita Kampin reittejä voit tutkia kartalla ja kuunnella ohjeet, jos laitteessa on valitun kielen paikallinen puheääni ja puhutut reittiohjeet ovat käytössä. Kartat on tarkoitettu harjoitteluun. Valojen ajoitus on harjoitusta varten laadittu.
 
 Valitse **Skenaariot → Teoria ja työkalut → Helsinki · Kallion katukartta**, kun haluat tutustua kirkon ympäristön kahdeksaan katuun. Valitse katu nähdäksesi sen sijainnin, nopeusrajoituksen ja yksisuuntaisten osuuksien ajosuunnan. [Kartan lähde ja versio](data/osm/README.md)
 
