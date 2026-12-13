@@ -115,7 +115,7 @@ const textures = new Map<SurfaceKind, T.Texture>()
  * Asphalt also turns wet and reflective in rain, with puddles in the low spots.
  */
 export function surfaceDetail<M extends T.MeshStandardMaterial>(material: M, kind: SurfaceKind, alwaysWet = false): M {
-  if (typeof document === 'undefined' || material) return material
+  if (typeof document === 'undefined' || kind.length > 0) return material
   if (!textures.has(kind)) textures.set(kind, drawDetail(kind))
   const look = looks[kind]
   material.roughness = look.roughness
