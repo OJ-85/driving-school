@@ -185,11 +185,21 @@ export const laneVariantStrengths: Record<'sv'|'en', Partial<Record<string,Parti
   },
 }
 
-type CityWorld = 'street' | 'left-turn' | 'lane-change' | 'bus-stop' | 'parking'
+type CityWorld = 'street' | 'left-turn' | 'lane-change' | 'bus-stop' | 'parking' | 'roadworks' | 'railway'
 export const cityStrengths: Record<'sv' | 'en', Record<CityWorld, Partial<Record<Area,string>>>> = {
   sv: {
     'street': {
       'Liikennetilanteiden ennakointi ja hallinta': 'Du följde trafiksignalen för din färdriktning.',
+    },
+    roadworks: {
+      'Muiden huomioiminen':'Du följde trafikdirigerarens stopptecken och gav den mötande bilen plats.',
+      'Ajoneuvon käsittely':'Du passerade arbetsområdet i det öppna körfältet och återgick till höger.',
+      'Liikennetilanteiden ennakointi ja hallinta':'Du anpassade farten till den tillfälliga hastighetsbegränsningen.',
+    },
+    railway: {
+      'Muiden huomioiminen':'Du gav tåget fri passage.',
+      'Liikennetilanteiden ennakointi ja hallinta':'Du kontrollerade spåret åt båda hållen innan du körde över.',
+      'Ajoneuvon käsittely':'Du körde över det fria spåret utan att stanna på rälsen.',
     },
     'left-turn': {
       'Ajoneuvon käsittely': 'Du placerade bilen rätt före svängen och följde körfältet genom den.',
@@ -214,6 +224,16 @@ export const cityStrengths: Record<'sv' | 'en', Record<CityWorld, Partial<Record
     'street': {
       'Liikennetilanteiden ennakointi ja hallinta': 'You followed the traffic signal for your direction.',
     },
+    roadworks: {
+      'Muiden huomioiminen':'You obeyed the controller’s stop sign and gave the oncoming car room.',
+      'Ajoneuvon käsittely':'You passed the work zone in the open lane and returned to the right.',
+      'Liikennetilanteiden ennakointi ja hallinta':'You adjusted your speed to the temporary limit.',
+    },
+    railway: {
+      'Muiden huomioiminen':'You gave the train a clear path.',
+      'Liikennetilanteiden ennakointi ja hallinta':'You checked both ways along the track before crossing.',
+      'Ajoneuvon käsittely':'You crossed the clear track without stopping on the rails.',
+    },
     'left-turn': {
       'Ajoneuvon käsittely': 'You positioned the car correctly and followed the lane through the turn.',
       'Muiden huomioiminen': 'You signalled your turn and kept the path of oncoming traffic clear.',
@@ -235,7 +255,7 @@ export const cityStrengths: Record<'sv' | 'en', Record<CityWorld, Partial<Record
   },
 }
 
-type RuleFamily = Exclude<CityWorld, 'street'> | 'shared' | 'departure' | 'shared-street' | 'roadworks' | 'railway'
+type RuleFamily = Exclude<CityWorld, 'street'> | 'shared' | 'departure' | 'shared-street'
 type RuleText = {title:string, tip:string}
 const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleText>>>> = {
   sv: {

@@ -69,6 +69,8 @@ import { bodyPoint, indicatorBeat, type Gear } from './sim/vehicle'
 import { sharedStreetCue,sharedStreetLimit,sharedStreetZone } from './sim/shared-street'
 import { roadworks, roadworksCue, workLimit } from './sim/roadworks'
 import { railway, railwayCue } from './sim/railway'
+import { railwayText } from './content/railway-text'
+import { roadworksText } from './content/roadworks-text'
 
 import { hasTranslatedStreetPractice, schoolLesson, steeredLessons, exerciseChoices, motorwayCue, overtakingCue, ruralEntryCue, parkingCue, practiceLesson, junctionLesson, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback } from './view/review'
@@ -612,6 +614,11 @@ function show(next: Mode, preloadPhysics = true) {
   el('shift-keys').hidden = visible.world !== 'course' || !visible.manual?.shift
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
+  if (visible.world==='roadworks' || visible.world==='railway') {
+    el('conditions').textContent=pickerText[sceneLanguage].summerDry
+    el('other-label').textContent=visible.world==='roadworks' ? roadworksText[sceneLanguage].other :
+      visible.train ? railwayText[sceneLanguage].other : ''
+  }
   if (visible.world==='street' && sceneLanguage!=='fi') {
     const road=junctionLabels[sceneLanguage], copy=pickerText[sceneLanguage]
     el('conditions').textContent=visible.rain ? road.rain : junctionWinter(visible.junction) ? road.snow : copy.summerDry
@@ -1339,8 +1346,8 @@ function drivingCue(s: Session) {
   if (s.world === 'rural-entry') return ruralEntryCue(s, controls.label, cockpitLanguage())
   if (s.world === 'parking') return parkingCue(s, controls.label, cockpitLanguage())
   if (s.world === 'shared-street') return sharedStreetCue(s,cockpitLanguage())
-  if (s.world === 'roadworks') return roadworksCue(s)
-  if (s.world === 'railway') return railwayCue(s)
+  if (s.world === 'roadworks') return roadworksCue(s,cockpitLanguage())
+  if (s.world === 'railway') return railwayCue(s,cockpitLanguage())
   if (s.world === 'bus-stop') return cityCueText[cockpitLanguage()].bus[s.phase]
   if (s.world === 'lane-change') return laneChangeCue(s, controls.label, cockpitLanguage())
   if (s.world === 'crossing') return crossingCue(s, cockpitLanguage())

@@ -1,4 +1,6 @@
 import roadworks from '../content/roadworks.json'
+import { roadworksText } from '../content/roadworks-text'
+import type { LessonLanguage } from '../content/lesson-translations'
 import type { FileVariant } from '../content/scenario-file'
 import { pavementContact, rapierContact, roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
@@ -67,13 +69,11 @@ export function stepRoadworks(prev:RoadworksState,input:Input):RoadworksState {
   return {...prev,...car,...lights,tick,gaze:gazeTarget(input),oncomingZ,clearedTick,released,
     events,outcome,eventTick:events[0]?.tick ?? null}
 }
-export function roadworksCue(s:RoadworksState) {
-  if (!s.released) return s.z > map.controllerZ+27 ? 'Edessä tietyö ja 30 km/h:n rajoitus. Seuraa ohjaajan merkkiä.'
-    : 'Ohjaaja näyttää pysäytysmerkkiä. Odota oikealla ennen ohjaajaa.'
+export function roadworksCue(s:RoadworksState,language:LessonLanguage='fi') {
+  const text=roadworksText[language]
+  if (!s.released) return s.z > map.controllerZ+27 ? text.approach : text.wait
   const steer = workSteering(s)
-  const guide = steer < 0 ? 'Ohjaa vasemmalle.' : steer > 0 ? 'Ohjaa oikealle.' : 'Vapauta ohjaus.'
-  if (s.z >= map.farZ-4) return guide + (s.x > 0
-    ? ' Ajolupa. Tarkista liikenne ja näytä vasenta vilkkua ennen työalueen sivuuttamista.'
-    : ' Jatka avointa kaistaa työalueen ohi.')
-  return guide + (s.x < 0 ? ' Näytä oikeaa vilkkua ennen paluuta omalle kaistalle.' : ' Jatka omalla kaistalla.')
+  const guide = steer < 0 ? text.left : steer > 0 ? text.right : text.straight
+  if (s.z >= map.farZ-4) return guide+' '+(s.x > 0 ? text.proceed : text.pass)
+  return guide+' '+(s.x < 0 ? text.back : text.finish)
 }
