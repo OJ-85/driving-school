@@ -1,4 +1,6 @@
 import sharedStreet from '../content/shared-street.json'
+import { sharedStreetText } from '../content/urban-practice-text'
+import type { LessonLanguage } from '../content/lesson-translations'
 import type {FileVariant} from '../content/scenario-file'
 import {rapierContact} from './collisions'
 import {gazeTarget} from './observation'
@@ -43,14 +45,15 @@ export function sharedStreetZone(s:Pick<SharedStreetState,'x'|'z'|'heading'>) {
 export function sharedStreetLimit(s:SharedStreetState) {
   return sharedStreetZone(s)==='inside' && s.sign!=='E28' ? 20 : map.approachLimit
 }
-export function sharedStreetCue(s:SharedStreetState) {
-  if(sharedStreetZone(s)==='approach') return s.sign==='E28' ? 'Pyöräkatu alkaa. Sovita vauhti edellä ajavan pyöräilijän mukaan.' : 'Hidasta ennen merkkiä. Sovita nopeus jalankulun mukaiseksi.'
-  if(s.sign==='E26' && s.z+2.2<map.exitZ) return 'Olet portin sisäpuolella. Pysäytä auto pihaan.'
-  if(s.sign!=='E26' && sharedStreetZone(s)==='beyond') return 'Kadun erityissäännöt päättyivät. Jatka merkin jälkeistä katua.'
-  if(s.sign==='E28') return 'Seuraa pyöräilijän vauhtia. Jätä tilaa ennen pollareita ja niiden jälkeen.'
-  if(s.startedAt===null) return 'Jalankulkija kadun oikeassa reunassa. Varaudu antamaan tilaa ja sovita vauhti kävelyyn.'
-  if(s.actorX> -1 && s.z>s.actorZ-2.2) return 'Jalankulkija ylittää kadun. Hidasta kävelyvauhtiin ja anna hänelle esteetön kulku.'
-  return s.sign==='E26' ? 'Aja suoraan portista pihaan. Pysäytä auto kokonaan portin jälkeen.' : 'Jatka pihakadun päättymismerkin ohi.'
+export function sharedStreetCue(s:SharedStreetState,language:LessonLanguage='fi') {
+  const t=sharedStreetText[language]
+  if(sharedStreetZone(s)==='approach') return s.sign==='E28' ? t.cycleStart : t.slow
+  if(s.sign==='E26' && s.z+2.2<map.exitZ) return t.park
+  if(s.sign!=='E26' && sharedStreetZone(s)==='beyond') return t.beyond
+  if(s.sign==='E28') return t.cycle
+  if(s.startedAt===null) return t.approach
+  if(s.actorX> -1 && s.z>s.actorZ-2.2) return t.crossing
+  return s.sign==='E26' ? t.gate : t.continue
 }
 
 // The walking street turns west at the gate. Only the straight driveway leads to the property.

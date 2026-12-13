@@ -4,6 +4,7 @@ import { kallioYieldLesson } from '../content/kallio-crossings'
 import { plannedLesson } from '../content/kallio-route-drive'
 import { stationLesson, stationVersions } from '../content/kamppi-station'
 import { riskCueText } from '../content/risk-cue-text'
+import { crossingPracticeText } from '../content/urban-practice-text'
 import { residentialCueText } from '../content/residential-cue-text'
 import { ruralCueText } from '../content/rural-cue-text'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -249,8 +250,9 @@ export function crossingCue(s: CrossingState, language: LessonLanguage = 'fi') {
     ? 'Puhallus lämmittää laseja. Odota, kunnes näet ajoradan reunat.'
     : 'Lasit ovat huurussa. Kytke mittaristosta huurteenpoisto ja odota paikallasi.'
   if (s.runStartedAt !== undefined) {
-    if (s.runStartedAt === null) return 'Lapsi on oikealla jalkakäytävällä. Varaudu pysähtymään ennen suojatietä.'
-    return s.walkerX > crossingRoad.endX ? 'Lapsi juoksee suojatien yli. Anna hänelle tilaa.' : 'Lapsi on vastakkaisella jalkakäytävällä. Tarkista suojatie ennen kuin jatkat.'
+    const text=crossingPracticeText[language]
+    if (s.runStartedAt === null) return text.ready
+    return s.walkerX > crossingRoad.endX ? text.running : text.clear
   }
   const screened = crossings.scenarios[s.crossing].stoppedVan
   const distance = Math.ceil(s.z - 2.2 - (screened ? vanFront : crossingEdge))

@@ -7,6 +7,7 @@ const areas: Record<string, {sv:string, en:string}> = {
   Harjoitusrata: { sv: 'Övningsbana', en: 'Practice course' },
   'Koulun ympäristö': { sv: 'Skolområde', en: 'School area' },
   Asuntoalue: { sv: 'Bostadsområde', en: 'Residential area' },
+  Taajama: { sv: 'Tätort', en: 'Built-up area' },
   Keskusta: { sv: 'Centrum', en: 'City centre' },
   Maantie: { sv: 'Landsväg', en: 'Rural road' },
   Moottoritie: { sv: 'Motorväg', en: 'Motorway' },

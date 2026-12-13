@@ -12,6 +12,7 @@ const smoke = [
   'tests/browser-playtest.js',
   'tests/browser-kallio-map.js',
   'tests/browser-kamppi-map.mjs',
+  'tests/browser-editor-languages.mjs',
   'tests/browser-kamppi-drive.mjs',
   'tests/browser-kamppi-queue.mjs',
   'tests/browser-kamppi-crossings.mjs',

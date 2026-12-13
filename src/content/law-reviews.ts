@@ -71,6 +71,7 @@ const sections: Record<string, {sv:string, en:string}> = {
   '5 ja 27 §': {sv:'5 och 27 §', en:'sections 5 and 27'},
   '43 §': {sv:'43 §', en:'section 43'},
   '44 §': {sv:'44 §', en:'section 44'},
+  '45 §': {sv:'45 §', en:'section 45'},
   '20 ja 45 §': {sv:'20 och 45 §', en:'sections 20 and 45'},
   '41 §': {sv:'41 §', en:'section 41'},
   'Tieliikennelaki 41 §': {sv:'Vägtrafiklagen 41 §', en:'Road Traffic Act, section 41'},
