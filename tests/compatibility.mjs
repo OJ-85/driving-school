@@ -47,7 +47,20 @@ async function checkCompatibility() {
     await driver.wait(until.elementIsVisible(element), 45000)
     return element
   }
-  const click = async id => (await visible(By.id(id))).click()
+  const click = async id => {
+    const element = await visible(By.id(id))
+    try { await element.click() } catch (error) {
+      // Safari reports some failed clicks without a message: name what covers the target.
+      const cover = await driver.executeScript(target => {
+        target.scrollIntoView({block: 'center'})
+        const box = target.getBoundingClientRect()
+        const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+        return {box: [box.x, box.y, box.width, box.height].map(Math.round), viewport: [innerWidth, innerHeight],
+          top: top && (top.id || top.tagName) + (top === target || target.contains(top) ? ' (target)' : '')}
+      }, element)
+      throw new Error('Could not click #' + id + ': ' + JSON.stringify(cover) + ' · ' + (error instanceof Error ? error.name + ' ' + error.message : error))
+    }
+  }
   async function answerTheoryQuestion() {
     await click('open-theory-exam')
     await click('te-start')
