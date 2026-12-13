@@ -20,6 +20,7 @@ import { assess, translateSavedAssessment } from '../learning/assessment'
 import { showAssessment } from './assessment'
 import { assessmentText, handlingStrengths } from '../content/assessment-translations'
 import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
+import { junctionPractice } from '../content/junction-practice-text'
 import { residentialReview, residentialRule, residentialStrengths } from '../content/residential-feedback'
 import { crossingPracticeText, demisterText, sharedStreetText } from '../content/urban-practice-text'
 import { translatedTask } from '../content/guided-task-translations'
@@ -279,18 +280,19 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     el('feedback-title').textContent = clean ? junction.success : junction.heading
     el('feedback-body').textContent = clean ? (empty ? junction.empty : final.stoppedAtLine ? junction.stopped : junction.gap)
       : final.outcome === 'timeout' ? junction.timeout : junction.review
+    const text = junctionPractice[language]
     const emergency = final.traffic.some(a => a.ambulance)
     if (emergency) {
-      if (clean) el('feedback-body').textContent = 'Ylitit risteyksen häiritsemättä ambulanssin kulkua.'
-      el('feedback-tip').textContent = 'Anna hälytysääntä ja sinivaloja käyttävälle ajoneuvolle esteetön kulku myös sen lähestyessä vasemmalta.'
+      if (clean) el('feedback-body').textContent = text.ambulanceClear
+      el('feedback-tip').textContent = text.ambulanceTip
     }
     if (final.tram) {
-      if (clean) el('feedback-body').textContent = 'Ylitit kiskot turvallisesti. Raitiovaunu pääsi jatkamaan esteettä Lehmustien pysäkille.'
-      el('feedback-tip').textContent = 'Tässä valo-ohjaamattomassa risteyksessä myös vasemmalta tulevalle raitiovaunulle annetaan esteetön kulku.'
+      if (clean) el('feedback-body').textContent = text.tramClear
+      el('feedback-tip').textContent = text.tramTip
     }
     if (final.turner) {
-      if (clean) el('feedback-body').textContent = 'Ylitit risteyksen turvallisesti. Vastaantulija kääntyi Lehmustielle ilman vilkkua.'
-      el('feedback-tip').textContent = 'Vasemmalle kääntyvän kuljettajan tulee näyttää suuntamerkki ja väistää vastaantulevaa liikennettä. Seuraa silti auton ajolinjaa ja varaudu jarruttamaan.'
+      if (clean) el('feedback-body').textContent = text.turnClear
+      el('feedback-tip').textContent = text.turnTip
     }
     if (clean && junctions[final.junction].control === 'signals') {
       el('feedback-body').textContent = city.signalClear
@@ -299,8 +301,8 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       el('feedback-body').textContent = risk.winterClear
     }
     if (clean && junctions[final.junction].control === 'priority-road') {
-      el('feedback-title').textContent = 'Kaksi risteystä ylitetty turvallisesti'
-      el('feedback-body').textContent = 'Ajoit Lehmustien yli etuajo-oikeutettua tietä ja ylitit Pajukadun häiritsemättä oikealta tulevaa liikennettä.'
+      el('feedback-title').textContent = text.priorityTitle
+      el('feedback-body').textContent = text.priorityClear
     }
     if (!final.turner && !final.tram && !emergency) el('feedback-tip').textContent = ''
     trafficActSource(junctions[final.junction].source, language)
@@ -1011,9 +1013,10 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'street' && end.traffic.some(a => a.ambulance)) {
-        observations.labels![0].textContent = 'Havainnot ja ambulanssin kulku'
+        const text = junctionPractice[language]
+        observations.labels![0].textContent = text.ambulanceEvents
         const cleared = frames.find(frame => frame.world === 'street' && frame.traffic.some(a => a.ambulance && ambulanceCleared(a,frame.x)))
-        if (cleared) checks.push({tick:cleared.tick,label:'Ambulanssi ohitti ajolinjan'})
+        if (cleared) checks.push({tick:cleared.tick,label:text.ambulancePassed})
         checks.sort((a,b) => a.tick-b.tick)
       }
       if(end.world==='shared-street') {
@@ -1038,17 +1041,19 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'street' && end.tram) {
-        observations.labels![0].textContent = 'Havainnot ja raitiovaunun kulku'
+        const text = junctionPractice[language]
+        observations.labels![0].textContent = text.tramEvents
         const cleared = frames.find(frame => frame.world === 'street' && frame.tram && tramCleared(frame.tram,frame.x))
-        if (cleared) checks.push({tick:cleared.tick,label:'Raitiovaunun perä ohitti ajolinjan'})
-        if (end.tram.arrivedAt !== null) checks.push({tick:end.tram.arrivedAt,label:'Raitiovaunu pysähtyi pysäkille'})
+        if (cleared) checks.push({tick:cleared.tick,label:text.tramPassed})
+        if (end.tram.arrivedAt !== null) checks.push({tick:end.tram.arrivedAt,label:text.tramStopped})
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'street' && end.turner?.turnStartedAt != null) {
-        observations.labels![0].textContent = 'Havainnot ja vastaantulijan käännös'
-        checks.push({tick:end.turner.turnStartedAt,label:'Vastaantulija aloitti käännöksen'})
+        const text = junctionPractice[language]
+        observations.labels![0].textContent = text.turnEvents
+        checks.push({tick:end.turner.turnStartedAt,label:text.turnStarted})
         const brake = frames.find(frame => frame.world === 'street' && frame.brake > 0)
-        if (brake) checks.push({tick:brake.tick,label:'Ensimmäinen jarrutus'})
+        if (brake) checks.push({tick:brake.tick,label:text.brake})
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'crossing' && crossings.scenarios[end.crossing].stoppedVan) {

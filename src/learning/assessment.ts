@@ -510,10 +510,15 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
   }
   if (s.world === 'street' && language !== 'fi') {
     const copy = junctionFeedback[language]
-    if (skills[others] && (s.junction === 'right' || s.junction === 'yield' || s.junction === 'stop' || s.junction === 'winterYield')) skills[others] = copy.trafficStrength
+    if (skills[others]) {
+      skills[others] = s.junction === 'emergency' ? copy.ambulanceStrength : s.junction === 'tramCrossing' ? copy.tramStrength :
+        s.junction === 'priority' ? copy.priorityYield : copy.trafficStrength
+    }
     if (skills[anticipation] && s.junction === 'winterYield') skills[anticipation] = riskReview[language].bankStrength
-    if (skills[anticipation] && s.junction === 'empty') skills[anticipation] = copy.scanStrength
+    if (skills[anticipation] && (s.junction === 'empty' || s.junction === 'rainYield')) skills[anticipation] = copy.scanStrength
     if (skills[anticipation] && s.junction === 'stop') skills[anticipation] = copy.stopStrength
+    if (skills[anticipation] && s.junction === 'priority') skills[anticipation] = copy.priorityStrength
+    if (skills[anticipation] && s.junction === 'unsignaledTurn') skills[anticipation] = copy.turnStrength
   }
   if ((s.world === 'street' && junctions[s.junction].control === 'B6' && !s.stoppedAtLine) ||
       (s.world === 'crossing' && crossings.scenarios[s.crossing].stoppedVan && !s.stoppedBeside)) delete skills[anticipation]

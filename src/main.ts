@@ -26,7 +26,8 @@ import { hazardPlayerText } from './content/hazard-clip-text'
 import { createHazardClips } from './view/hazard-clips'
 import type { AuthoredScenario } from './content/authored-scenario'
 import { createScenarioEditor } from './view/scenario-editor'
-import { editorJunctionText, editorWeather } from './content/scenario-editor-text'
+import { editorWeather } from './content/scenario-editor-text'
+import { junctionLabels, junctionPractice } from './content/junction-practice-text'
 import { createKallioMap } from './view/kallio-map'
 import { createKamppiMap } from './view/kamppi-map'
 import { stationFork, stationLesson, stationText } from './content/kamppi-station'
@@ -418,7 +419,6 @@ function openSavedReplay(record:Recording, assessment:DriveReport['assessment'],
   const title = el('title'), stage = el('stage'), description = el('description')
   title.lang = stage.lang = primary.lang = language
   title.textContent = titleText
-  if (language !== 'fi') description.textContent = copy.replayHelp
   description.lang = language
   stage.textContent = copy.savedReplay
   primary.textContent = copy.toProgress
@@ -612,6 +612,12 @@ function show(next: Mode, preloadPhysics = true) {
   el('shift-keys').hidden = visible.world !== 'course' || !visible.manual?.shift
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
+  if (visible.world==='street' && sceneLanguage!=='fi') {
+    const road=junctionLabels[sceneLanguage], copy=pickerText[sceneLanguage]
+    el('conditions').textContent=visible.rain ? road.rain : junctionWinter(visible.junction) ? road.snow : copy.summerDry
+    el('other-label').textContent=!lesson.other ? '' : visible.tram ? road.tram : visible.turner ? copy.oncoming :
+      visible.junction==='emergency' ? road.ambulance : visible.junction==='right' && !visible.flow ? road.right : road.cross
+  }
   if (screened) el('other-label').textContent = screenedCrossingText[sceneLanguage].van
   if (turn) {
     const copy=pickerText[sceneLanguage]
@@ -641,6 +647,8 @@ function show(next: Mode, preloadPhysics = true) {
   el('review').hidden = next !== 'result'
   el('sample').hidden = !!editorPreview || next !== 'result' || state.world !== 'street' || state.junction !== 'right' ||
     !!rightJunctionIncident(state)
+  el('sample').lang = sceneLanguage
+  el('sample').textContent = junctionPractice[sceneLanguage].sample
   // While driving, Pause is a quiet secondary action; the 3D view holds focus so Space and Enter can't press it.
   primary.classList.toggle('secondary', next === 'result' || next === 'drive')
   if (next === 'result' && !exam) renderPracticeFeedback()
@@ -685,12 +693,6 @@ function show(next: Mode, preloadPhysics = true) {
       const progress=progressCopy[language]
       canvas.setAttribute('aria-label',editorPreview.title)
       if (editorPreview.kind==='crosswalk') el('conditions').textContent=editorWeather[language][editorPreview.conditions]
-      if (visible.world==='street') {
-        const road=editorJunctionText[language]
-        el('conditions').textContent=visible.rain ? road.rain : junctionWinter(visible.junction) ? road.snow : pickerText[language].summerDry
-        el('other-label').textContent=visible.tram ? road.tram : visible.turner ? pickerText[language].oncoming :
-          visible.junction==='emergency' ? road.ambulance : visible.junction==='right' && !visible.flow ? road.right : road.cross
-      }
       if (next==='result' || next==='replay') {
         el('title').textContent=editorPreview.title
         el('description').textContent=next==='replay' ? assessmentText[language].replayHelp :
@@ -734,7 +736,6 @@ function show(next: Mode, preloadPhysics = true) {
     el('stage').lang = primary.lang = language
     el('stage').textContent = planPractice ? progressCopy[language].lesson + ' ' + planPractice.lesson : issueReportText[language].drive
     primary.textContent = progressCopy[language].pause
-    if (visible.world === 'street') el('description').lang = language
   }
   if (practice && next === 'paused' && language !== 'fi') {
     for (const id of ['stage','title','description','primary']) el(id).lang = language
@@ -749,7 +750,7 @@ function show(next: Mode, preloadPhysics = true) {
     for (const id of ['stage','title','description','primary']) el(id).lang = language
     el('title').textContent = text.title
     // Say so up front when the drive itself will run in Finnish.
-    const finnishDrive = !translatedPractice && !planPractice && visible.world !== 'street'
+    const finnishDrive = !translatedPractice && !planPractice
     el('description').textContent = text.brief + (finnishDrive ? ' ' + pickerText[language].finnishOnly : '')
     el('stage').textContent = topicLabel(task.kind, language)
     primary.textContent = milestones.start
@@ -773,9 +774,10 @@ function show(next: Mode, preloadPhysics = true) {
     const speedLabel = progressCopy[practiceReady ? language : 'fi'].speed
     el('description').textContent = speedLabel + ' ' + visible.braking.entryKmh + ' km/h. ' + el('description').textContent
   }
+  if (archived && archived.language !== 'fi') el('description').textContent = assessmentText[archived.language].replayHelp
   if (report && visible.world === 'street' && visible.flow) {
-    el('description').textContent += editorPreview && language!=='fi'
-      ? ' · '+pickerText[language].density+' · '+pickerText[language].traffic[visible.flow.density]
+    el('description').textContent += sceneLanguage!=='fi'
+      ? ' · '+pickerText[sceneLanguage].density+' · '+pickerText[sceneLanguage].traffic[visible.flow.density]
       : ' Liikennetiheys: ' + densityNames[visible.flow.density].toLocaleLowerCase('fi') + '.'
   }
   el('exam-itinerary').hidden = !(exam && !archived && next === 'ready' && !exam.length)
@@ -1087,11 +1089,12 @@ function renderPracticeFeedback() {
 }
 
 function openReview(sample: boolean) {
-  review.open(sample ? exampleConflict() : recording,undefined,undefined,sample ? undefined : (at,title)=>retryPractice(recording,at,title), sample ? 'fi' : feedbackLanguage())
+  const language = feedbackLanguage()
+  review.open(sample ? exampleConflict() : recording,undefined,undefined,sample ? undefined : (at,title)=>retryPractice(recording,at,title), language)
   show('replay')
   if (sample) {
-    el('title').textContent = 'Esimerkkiajo'
-    el('description').textContent = 'Esimerkissä keltainen auto ajaa sinisen auton eteen. Tarkastele tilannetta molemmista kuvakulmista.'
+    el('title').textContent = junctionPractice[language].example
+    el('description').textContent = junctionPractice[language].exampleHelp
   }
   el('play').focus()
 }
@@ -1247,7 +1250,7 @@ new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canva
 function cockpitLanguage() {
   if (archived) return archived.language
   const frame = mode === 'replay' ? review.state : state
-  if (editorPreview || exam || frame.world === 'street' || hasTranslatedPractice(frame)) return path.preferredLanguage()
+  if (editorPreview || exam || hasTranslatedPractice(frame)) return path.preferredLanguage()
   if (theory.active || clips.active) return path.preferredLanguage()
   if (path.lessonNumber === undefined && !planPractice) return 'fi'
   const active = mode === 'replay' ? review.recording : recording
