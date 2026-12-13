@@ -60,6 +60,7 @@ import { course, type PracticeState } from './sim/practice'
 import { createDistractionPanel } from './view/distraction'
 import { peltotieText } from './content/peltotie-text'
 import { discClockTime } from './sim/parking'
+import { parkingText } from './content/parking-text'
 import { assistActivity } from './sim/driver-assists'
 import { assistLabels, brakeDistanceLabels, koivulaRampLabel, manualControlText, speedLimitLabel, visibilityText } from './content/cockpit-language'
 import { brakingSurfaces, entrySpeeds, isEntrySpeed } from './content/braking-surfaces'
@@ -613,6 +614,7 @@ function show(next: Mode, preloadPhysics = true) {
     visible.world === 'crossing' ? crossingWeather[sceneLanguage][crossingEnvironment(visible)] :
     school || kallio || kamppi || visible.world === 'shared-street' || visible.world === 'signposted' || visible.world === 'rural-entry' || visible.world === 'overtaking' ? pickerText[sceneLanguage].summerDry :
     visible.world === 'motorway' ? (visible.scenarioId === winterMotorway.id ? pickerText[sceneLanguage].winterDry : pickerText[sceneLanguage].summerDry) :
+    visible.world === 'parking' ? pickerText[sceneLanguage].summerDry :
     visible.world === 'rural-tour' ? (visible.thaw ? ruralTourText[sceneLanguage].conditions : pickerText[sceneLanguage].summerDry) :
     visible.world === 'course' && visible.cornerRun?.ruts ? riskReview[cockpitLanguage()].rutConditions : brakingSurfaces[surface ?? 'dry'].conditions
   const manualLaunch = visible.world === 'course' && !!visible.manual
@@ -625,6 +627,7 @@ function show(next: Mode, preloadPhysics = true) {
   if (visible.world==='rural-tour' && lesson.other) el('other-label').textContent=pickerText[sceneLanguage].oncoming
   if (visible.world==='motorway') el('other-label').textContent=pickerText[sceneLanguage].motorwayTraffic
   if (visible.world==='rural-entry') el('other-label').textContent=pickerText[sceneLanguage].mainRoadTraffic
+  if (visible.world==='parking' && lesson.other) el('other-label').textContent=parkingText[sceneLanguage].other
   if (visible.world==='overtaking') el('other-label').textContent=peltotieText[sceneLanguage].traffic
   if (visible.world==='roadworks' || visible.world==='railway') {
     el('conditions').textContent=pickerText[sceneLanguage].summerDry
@@ -1477,8 +1480,14 @@ function instruments(frame: Session) {
   const language = instrumentLanguage()
   const arrival = frame.world === 'parking' ? frame.disc?.arrival : undefined
   if (mode === 'drive' && arrival !== undefined) {
-    if (discPanel.hidden) {
-      el('disc-arrival').textContent = 'Saapumisaika '+discClockTime(arrival)+' · Pysäköinti 30 min'
+    if (discPanel.hidden || discPanel.lang!==language) {
+      const copy=parkingText[language]
+      discPanel.lang=language
+      discPanel.setAttribute('aria-label',copy.panel)
+      el('disc-arrival').textContent = copy.arrival+' '+discClockTime(arrival,language)+' · '+copy.duration
+      el('disc-label').textContent=copy.time
+      el('disc-submit').textContent=copy.leave
+      el('disc-hint').textContent=copy.hint
       discPanel.hidden = false
     }
   } else discPanel.hidden = true

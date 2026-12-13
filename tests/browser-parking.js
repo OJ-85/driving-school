@@ -5,14 +5,14 @@ async root => {
     sv:{bay:'den blå rutan',parallel:'Backa långsamt',centre:'till rutans mitt',park:'välj P (Y)',reverse:'välj R (6)'},
     en:{bay:'blue bay',parallel:'Reverse slowly',centre:'to the centre of the bay',park:'select P (Y)',reverse:'select R (6)'},
   }
-  const context = await root.context().browser().newContext()
+  const context = await root.context().browser().newContext({viewport:{width:800,height:620}})
   try {
     await context.addInitScript(language => {
       if (language !== 'fi') localStorage.setItem('ajovuoro.key-bindings', JSON.stringify({version:1,keys:{park:'KeyY'}}))
       let time = 0, pending = []
       window.requestAnimationFrame = fn => pending.push(fn)
-      window.advanceFrame = () => {
-        time += 1000/60 + 0.000001
+      window.advanceFrame = (ticks=1) => {
+        time += ticks*(1000/60 + 0.000001)
         const work = pending
         pending = []
         work.forEach(fn => fn(time))
@@ -21,7 +21,8 @@ async root => {
     const page = await context.newPage()
     const click = id => page.locator('#'+id).evaluate(node => node.click())
     const guided = async () => {
-      await page.waitForFunction(() => !document.getElementById('guided-mode').disabled,null,{polling:25})
+      await page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
+      await page.locator('#guided-mode:enabled:not([aria-busy="true"])').waitFor({state:'attached'})
       await click('guided-mode')
     }
     await page.goto(root.url())
@@ -46,26 +47,32 @@ async root => {
         const reverse = key==='parallel'
         const signed = signedStop !== undefined
         const curb = key === 'crosswalk' || signed
-        const [turn,straighten,stop] = signed ? [60,72,signedStop] :
-          {square:[200,392,414],angled:[201,302,442],parallel:[10,245,393],crosswalk:[60,72,unsafe ? 410 : 290]}[key]
+        const [turn,straighten,stop,counterEnd] = signed ? (signedStop===215 ? [60,76,215,96] :
+          signedStop<=305 ? [60,75,signedStop,100] : [60,72,signedStop,98]) :
+          {square:[179,381,393],angled:[185,291,430],parallel:[7,230,391],crosswalk:unsafe ? [60,72,410,96] : [60,76,290,99]}[key]
         get('primary').click()
         window.advanceFrame()
         let space = false, park = false, reverseGear = false
         if (guidedLesson && get('instructor-remark').lang !== locale) throw Error('Wrong opening language')
-        for (let t=0;t<stop+100 && get('review').hidden;t++) {
+        const codes=['KeyX','Digit2','ArrowDown','Digit6','ArrowUp','KeyD','KeyA',locale==='fi'?'Digit5':'KeyY']
+        function inputs(t) {
+          return [(curb || !unsafe) && t===0,!unsafe && t===2,t>=stop || reverse && t===3,reverse && t===3,
+            curb ? t>=8 && t<(signed ? 185 : 145) : t>=10 && t<stop && (t<75 || t%60<(reverse?23:12)),
+            t>=turn && t<straighten,
+            curb ? t>=92 && t<counterEnd : reverse && t>=straighten && t<stop,
+            t===stop+(signed ? 90 : 50)]
+        }
+        for (let t=0;t<stop+100 && get('review').hidden;) {
           const cue = get('description').textContent
           space ||= cue.includes(reverse ? copy.parallel : copy.bay) && cue.includes(copy.centre)
           park ||= cue.includes(copy.park)
           reverseGear ||= cue.includes(copy.reverse)
-          hold('KeyX',(curb || !unsafe) && t===0)
-          hold('Digit2',!unsafe && t===2)
-          hold('ArrowDown',t>=stop || (reverse && t===3))
-          hold('Digit6',reverse && t===3)
-          hold('ArrowUp',curb ? t>=8 && t<(signed ? 185 : 145) : t>=10 && t<stop && (t<75 || t%60<(reverse?23:12)))
-          hold('KeyD',t>=turn && t<straighten)
-          hold('KeyA',curb ? t>=92 && t<(signed && !(key==='junction' && stop===215) ? 98 : 96) : reverse && t>=straighten && t<stop)
-          hold(locale === 'fi' ? 'Digit5' : 'KeyY',t===stop+(signed ? 90 : 50))
-          window.advanceFrame()
+          const input=inputs(t)
+          codes.forEach((code,i)=>hold(code,input[i]))
+          let ticks=1
+          while (ticks<8 && inputs(t+ticks).every((v,i)=>v===input[i])) ticks++
+          window.advanceFrame(ticks)
+          t+=ticks
           if (discTime !== undefined && !get('disc-panel').hidden) break
         }
         for (const code of held) hold(code,false)
@@ -90,9 +97,11 @@ async root => {
     }
     await page.locator('#lesson-language').selectOption('fi')
     await page.locator('#lesson-progress').filter({hasText:'3/3 suoritettu'}).waitFor()
+    await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
     await page.reload()
     await guided()
-    if (!(await page.locator('#lesson option[value="12"]').textContent()).includes('Suoritettu')) throw Error('Missing saved parking lesson')
+    const saved=await page.locator('#lesson option[value="12"]').textContent()
+    if (!saved.includes('Suoritettu')) throw Error('Missing saved parking lesson: '+saved+' · '+await page.locator('#lesson-access').textContent())
     if (language !== 'fi') return {lesson:12,language,perpendicular:true,angled:true,parallel:true,saved:true}
     await click('solo-mode')
     await page.getByLabel('Valitse harjoitus').selectOption('koivula-parking-parallel')

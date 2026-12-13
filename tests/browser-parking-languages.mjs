@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict'
+import {replayBrowser} from './replay-browser.mjs'
+
+export default async function parkingLanguages(page,base) {
+  const {by,click,text,ready,language,seek,reload,savedReplay}=await replayBrowser(page)
+  await page.addInitScript(()=>localStorage.setItem('ajovuoro.key-bindings',JSON.stringify({version:1,keys:{park:'KeyY'}})))
+  async function drive(key) {
+    const id=key==='passenger'?'koivula-stop-passenger':key==='shopping'?'koivula-park-shopping':'koivula-parking-'+key
+    await by('exercise').selectOption(id)
+    await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+    const cues=await page.evaluate(key=>{
+      const get=id=>document.getElementById(id)
+      const gl=document.querySelector('canvas').getContext('webgl2')
+      const held=new Set(),seen=new Set()
+      function hold(code,on) {
+        if (held.has(code)===on) return
+        if (on) held.add(code)
+        else held.delete(code)
+        window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
+      }
+      const reverse=key==='parallel'
+      // Start steering early enough for the keyboard's gradual steering response.
+      const bay={square:[179,381,393],angled:[185,291,430],parallel:[7,230,391]}[key]
+      const signed=!bay && key!=='crosswalk'
+      const curb={disc:[60,72,420,98],crosswalk:[60,72,410,96],junction:[60,72,430,98],passenger:[60,75,305,100],shopping:[60,75,305,100]}
+      const [turn,straighten,stop,counterEnd]=bay ?? curb[key]
+      const keys=['KeyX','Digit2','ArrowDown','Digit6','ArrowUp','KeyD','KeyA','KeyY']
+      function inputs(t) {
+        return [t===0,t===2,t>=stop || reverse && t===3,reverse && t===3,
+          bay ? t>=10 && t<stop && (t<75 || t%60<(reverse?23:12)) : t>=8 && t<(signed?185:145),
+          t>=turn && t<straighten,bay ? reverse && t>=straighten && t<stop : t>=92 && t<counterEnd,
+          t===stop+(signed?90:50)]
+      }
+      get('primary').click()
+      window.advance()
+      for (let t=0;t<stop+100 && get('review').hidden && get('disc-panel').hidden;) {
+        const input=inputs(t)
+        keys.forEach((code,i)=>hold(code,input[i]))
+        let ticks=1
+        while (ticks<8 && inputs(t+ticks).every((v,i)=>v===input[i])) ticks++
+        window.advance(ticks)
+        t+=ticks
+        seen.add(get('description').textContent)
+      }
+      for (const code of held) hold(code,false)
+      gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+      return [...seen].join(' ')
+    },key)
+    const target=by(key==='disc'?'disc-panel':'review')
+    if (!await target.isVisible()) {
+      const state=await target.evaluate(node=>[node.hidden,node.getBoundingClientRect().toJSON(),document.getElementById('stage').textContent,document.hidden])
+      assert.fail(key+' '+JSON.stringify(state)+' '+cues.slice(-230))
+    }
+    return cues
+  }
+
+  await page.goto(base)
+  await ready()
+  await page.locator('#guided-mode:not([aria-busy="true"])').waitFor({state:'attached'})
+  await language('en')
+  assert.match(await drive('disc'),/park while you shop.*select P \(Y\)/)
+  assert.equal(await by('disc-panel').getAttribute('aria-label'),'Parking disc')
+  assert.match(await text('disc-arrival'),/Arrival time 10:17/)
+  await page.getByLabel('Time on disc').fill('10:30')
+  await page.getByRole('button',{name:'Leave the car',exact:true}).evaluate(button=>button.click())
+  await page.evaluate(()=>window.advance())
+  assert.equal(await text('feedback-title'),'Parking completed')
+  assert.match(await text('feedback-body'),/10:17.*10:30/)
+  assert.match(await text('feedback-tip'),/11:00/)
+  assert.match(await text('source'),/section 40 and Annex 3.8, H19/)
+  await click('review')
+  const arrived=await seek('Arrival 10:17',/Arrival 10:17$/)
+  const parked=await seek('P selected',/P · E2 Parking · Arrival 10:17$/)
+  const shown=await seek('Parking disc 10:30',/Parking disc 10:30/)
+  assert.ok(arrived<parked && parked<shown)
+  await click('primary')
+  await language('sv')
+  assert.match(await text('feedback-body'),/Du anlände kl. 10:17.*10:30/)
+  assert.equal(await by('source').getAttribute('hreflang'),'sv')
+  await savedReplay()
+  assert.equal(await seek('Ankomst 10:17',/Ankomst 10:17$/),arrived)
+  assert.equal(await seek('P valt',/P · E2 Parkeringsplats/),parked)
+  assert.equal(await seek('Parkeringsskiva 10:30',/Parkeringsskiva 10:30/),shown)
+
+  for (const key of ['passenger','shopping']) {
+    await reload()
+    assert.match(await drive(key),key==='passenger'?/släppa av passageraren/:/parkera medan du handlar/)
+    assert.equal(await text('feedback-title'),key==='passenger'?'Du släppte av passageraren tryggt':'Respons på parkeringen')
+    assert.match(await text('feedback-body'),/C38 · Parkeringsförbud/)
+    await click('review')
+    const first=await seek('C37 · Förbud mot att stanna',/C37 Förbud mot att stanna/)
+    assert.ok(await seek('C38 · Parkeringsförbud',/C38 Parkeringsförbud/)>first)
+  }
+  for (const key of ['crosswalk','junction']) {
+    await reload()
+    const crossing=key==='crosswalk'
+    assert.match(await drive(key),crossing?/första vita strecket/:/sidogatan till vänster/)
+    const caption=(await text('feedback-body')).match(/\d+,\d+ m (före övergångsstället|efter korsningen)/)?.[0]
+    assert.ok(caption,await text('feedback-body'))
+    await click('review')
+    const choice=await seek('P valt',new RegExp(caption))
+    await click('primary')
+    await language('en')
+    assert.match(await text('source'),/section 37, subsection 2/)
+    await savedReplay()
+    assert.equal(await seek('P selected',crossing?/before the crossing/:/past the junction/),choice)
+    await click('primary')
+    await language('sv')
+  }
+  for (const key of ['square','angled','parallel']) {
+    await reload()
+    const cues=await drive(key)
+    assert.equal(await text('other-label'),'Parkerade bilar')
+    assert.equal(await text('feedback-title'),'Parkeringen lyckades',key+' '+await text('rule-events')+' '+cues.slice(-210))
+    assert.match(cues,/välj P \(Y\)/)
+    await click('review')
+    if (key==='parallel') {
+      const reverse=await seek('Backningen började',/ · R/)
+      const entry=await seek('Bakaxeln passerade rutans kant',/ · R/)
+      assert.ok(reverse<entry && entry<await seek('P valt',/ · P/))
+    }
+  }
+}
