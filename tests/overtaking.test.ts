@@ -5,6 +5,8 @@ import {newRecording,reconstruct} from '../src/sim/replay'
 import {neutral,type Input} from '../src/sim/vehicle'
 import {assess} from '../src/learning/assessment'
 import {readOvertakingRoads} from '../src/content/overtaking-road'
+import {peltotieFeedback,peltotieReplay} from '../src/view/peltotie-review'
+import {overtakingCue} from '../src/view/exercises'
 
 beforeAll(prepareCollisions)
 function drive(key:'meet'|'pass',wait:number,abort=false,check=true) {
@@ -28,7 +30,15 @@ it('meets both oncoming cars behind the lead without crossing the solid lines',(
   const {s,recording}=drive('meet',Infinity)
   expect(s).toMatchObject({outcome:'finished',phase:'home',passed:false,events:[]})
   expect(s.z-s.lead.z).toBeGreaterThan(s.speed*overtaking.triggers.followingSeconds+4.4)
-  expect(reconstruct(recording).at(-1)).toEqual(s)
+  const frames=reconstruct(recording)
+  expect(frames.at(-1)).toEqual(s)
+  const {labels}=peltotieReplay(s,frames,[],'en')
+  const meetings=[...labels].filter(([,label])=>label==='Oncoming car alongside')
+  expect(meetings).toHaveLength(2)
+  for (const [tick] of meetings) {
+    const frame=frames[tick]
+    expect(frame.world==='overtaking' && frame.oncoming.some(a=>Math.abs(a.z-frame.z)<1)).toBe(true)
+  }
 })
 it('safely follows a sudden stop, holds position, and resumes after the brake lights go out', () => {
   const v=overtaking.scenarios.suddenStop
@@ -48,6 +58,19 @@ it('safely follows a sudden stop, holds position, and resumes after the brake li
   expect(s.gapAtBrake).toBeGreaterThan(50)
   expect(frames[releaseTick-1]).toMatchObject({lead:{braking:true,speed:0}})
   expect(frames[releaseTick]).toMatchObject({lead:{braking:false}})
+  for (const [language,lights,brake,travel] of [
+    ['fi','jarruvalot palavat','Oma jarrutus alkoi','jatkaa matkaa'],
+    ['sv','Bromsljusen','Du började bromsa','kör vidare'],
+    ['en','brake lights','You started braking','moving again'],
+  ] as const) {
+    const {labels}=peltotieReplay(s,frames,[],language)
+    expect(labels.has(startTick)).toBe(true)
+    expect(labels.get(startTick+11)).toBe(brake)
+    expect(labels.has(releaseTick)).toBe(true)
+    expect(overtakingCue({...s,tick:startTick},undefined,language)).toContain(lights)
+    expect(overtakingCue({...s,tick:releaseTick},undefined,language)).toContain(travel)
+    expect(peltotieFeedback(s,language).tip).toContain(s.gapAtBrake!.toLocaleString(language,{maximumFractionDigits:1})+' m')
+  }
   expect(frames.at(-1)).toEqual(s)
 })
 
@@ -68,6 +91,9 @@ it('passes after the oncoming car clears and returns ahead with a safe gap',()=>
   const frames=reconstruct(recording)
   expect(frames.at(-1)).toEqual(s)
   expect(frames.some(f=>f.world==='overtaking' && f.phase==='passing' && f.x<0)).toBe(true)
+  const {labels}=peltotieReplay(s,frames,[],'en')
+  expect(labels.get(frames.findIndex(f=>f.world==='overtaking' && f.phase==='passing'))).toContain('Car in the oncoming lane')
+  expect(labels.get(frames.findIndex(f=>f.world==='overtaking' && f.passed))).toContain('Overtake completed in your lane')
 })
 it('replays the unsafe decision, the oncoming driver braking, and actual contact at separate ticks',()=>{
   const {s,recording}=drive('pass',0)

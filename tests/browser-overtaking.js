@@ -5,13 +5,13 @@ async root => {
     sv:{left:'Styr åt vänster', right:'Styr åt höger', meet:'höger om spärrlinjen', assess:'Bedöm den mötande', pass:'omkörda bilen i spegeln', returned:'Fortsätt i ditt körfält'},
     en:{left:'Steer left', right:'Steer right', meet:'right of the solid line', assess:'Assess the oncoming', pass:'passed in your mirror', returned:'Continue in your lane'},
   }[language]
-  const context = await root.context().browser().newContext()
+  const context = await root.context().browser().newContext({viewport:{width:800,height:620}})
   try {
     await context.addInitScript(() => {
       let time = 0, pending = []
       window.requestAnimationFrame = fn => pending.push(fn)
-      window.advanceFrame = () => {
-        time += 1000/60 + 0.000001
+      window.advanceFrame = (ticks=1) => {
+        time += ticks*(1000/60 + 0.000001)
         const work = pending
         pending = []
         work.forEach(fn => fn(time))
@@ -19,8 +19,17 @@ async root => {
     })
     const page = await context.newPage()
     const click = id => page.locator('#'+id).evaluate(node => node.click())
+    const text = id => page.locator('#'+id).textContent()
+    const ready = () => page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
+    const saved = () => page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
+    async function setLanguage(locale) {
+      await click('open-settings')
+      await page.locator('#settings-language').selectOption(locale)
+      await page.locator('#settings form[method=dialog] button').evaluate(node=>node.click())
+    }
     const guided = async () => {
-      await page.waitForFunction(() => !document.getElementById('guided-mode').disabled,null,{polling:25})
+      await ready()
+      await page.locator('#guided-mode:enabled:not([aria-busy="true"])').waitFor({state:'attached'})
       await click('guided-mode')
     }
     await page.goto(root.url())
@@ -46,7 +55,9 @@ async root => {
         if (wait && get('instructor-remark').lang !== language) throw Error('Wrong instructor language')
         const required = stayBehind ? [cues.assess] : wait === 9999 ? [cues.meet] : [cues.assess,cues.pass,cues.returned]
         const seen = new Set()
-        for (let t=0;t<3400 && get('review').hidden;t++) {
+        const gl=document.querySelector('canvas').getContext('webgl2')
+        const actions=[wait+8,wait+20,wait+35,wait+1150,wait+1165]
+        for (let t=0,frame=0;t<3400 && get('review').hidden;frame++) {
           const cue=get('description').textContent, speed=Number(get('speed').textContent)
           for (const stage of required) if (cue.includes(stage)) seen.add(stage)
           hold('Digit1',t===wait+8)
@@ -57,9 +68,15 @@ async root => {
           hold('ArrowUp',speed<(t<wait?46:78))
           hold('KeyA',cue.startsWith(cues.left))
           hold('KeyD',cue.startsWith(cues.right))
-          window.advanceFrame()
+          // Sample every tick while steering back at road speed.
+          const next=[wait,...actions].find(at=>at>t)??Infinity
+          const ticks=actions.includes(t)||t>=wait+1150 ? 1 : Math.min(wait===0?6:8,next-t)
+          window.advanceFrame(ticks)
+          t+=ticks
+          if(frame%25===24) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
         }
         for(const code of held) hold(code,false)
+        if(gl.isContextLost()) throw Error('WebGL context lost on Peltotie')
         if(get('review').hidden || (wait && seen.size !== required.length)) throw Error('Incomplete overtaking guidance: '+[...seen].join(', '))
         return get('feedback-title').textContent
       },{wait,stayBehind,cues,language})
@@ -90,6 +107,7 @@ async root => {
     }
     await page.locator('#lesson-language').selectOption('fi')
     await page.locator('#lesson-progress').filter({hasText:'2/2 suoritettu'}).waitFor()
+    await saved()
     await page.reload()
     await guided()
     if(!(await page.locator('#lesson option[value="14"]').textContent()).includes('Suoritettu')) throw Error('Missing saved lesson')
@@ -106,7 +124,9 @@ async root => {
       eventTicks.push(tick)
     }
     await page.reload()
-    await page.getByLabel('Valitse harjoitus').selectOption('peltotie-sudden-stop')
+    await ready()
+    await setLanguage('en')
+    await page.locator('#exercise').selectOption('peltotie-sudden-stop')
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     const result = await page.evaluate(() => {
       const byId = id => document.getElementById(id)
@@ -119,17 +139,20 @@ async root => {
       }
       byId('primary').click()
       let sawLights = false
-      for (let t=0;t<3800 && byId('review').hidden;t++) {
-        const brake = byId('description').textContent.includes('jarruvalot palavat')
+      const gl=document.querySelector('canvas').getContext('webgl2')
+      for (let t=0;t<475 && byId('review').hidden;t++) {
+        const brake = byId('description').textContent.includes('brake lights ahead are on')
         if (brake) sawLights = true
         hold('ArrowDown',brake)
         hold('ArrowUp',!brake && Number(byId('speed').textContent)<(sawLights ? 35 : 49))
-        window.advanceFrame()
+        window.advanceFrame(8)
+        if(t%25===24) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
       }
       for(const code of held) hold(code,false)
       return [sawLights,byId('feedback-title').textContent,byId('feedback-tip').textContent]
     })
-    if (!result[0] || result[1]!=='Turvaväli säilyi jarrutuksessa' || !result[2].includes('Puskurien väli')) throw Error('Sudden stop: '+result)
+    if (!result[0] || result[1]!=='You kept a safe distance under braking' || !result[2].includes('gap between bumpers')) throw Error('Sudden stop: '+result)
+    if (await text('conditions')!=='Summer · dry road' || await text('other-label')!=='Traffic on Peltotie') throw Error('Wrong Peltotie labels')
     await click('review')
     const jump = async label => {
       const option = page.locator('#observations option').filter({hasText:label}).first()
@@ -138,9 +161,24 @@ async root => {
       if (await page.locator('#timeline').inputValue()!==tick) throw Error('Missed replay cue: '+label)
       return Number(tick)
     }
-    const leadBrakeTick = await jump('Edellä ajavan jarruvalot syttyivät')
-    const playerBrakeTick = await jump('Oma jarrutus alkoi')
+    const leadBrakeTick = await jump('Brake lights ahead came on')
+    const playerBrakeTick = await jump('You started braking')
     if (playerBrakeTick <= leadBrakeTick) throw Error('Wrong response order')
+    await click('primary')
+    await setLanguage('fi')
+    if(await text('feedback-title')!=='Turvaväli säilyi jarrutuksessa' || !(await text('feedback-tip')).includes('Puskurien väli')) throw Error('Finnish sudden stop feedback')
+    await click('review')
+    if(await jump('Edellä ajavan jarruvalot syttyivät')!==leadBrakeTick || await jump('Oma jarrutus alkoi')!==playerBrakeTick) throw Error('Brake times changed with language')
+    await click('primary')
+    await setLanguage('sv')
+    await saved()
+    await page.reload()
+    await ready()
+    await click('open-history')
+    await page.locator('#saved-grades').getByText('Du höll dig i ditt körfält när farten ändrades.').waitFor({state:'attached'})
+    await click('history-replay')
+    await page.locator('#replay-tools').waitFor()
+    if(await jump('Bromsljusen på bilen framför tändes')!==leadBrakeTick || await jump('Du började bromsa')!==playerBrakeTick) throw Error('Saved braking times changed')
     return {lesson:14,metOncoming:true,passed:true,saved:true,replayedChecks:true,eventTicks,leadBrakeTick,playerBrakeTick}
   } finally {await context.close()}
 }

@@ -1,15 +1,38 @@
 import {beforeAll,describe,expect,it} from 'vitest'
-import {assess} from '../src/learning/assessment'
-import {packReplay,unpackReplay} from '../src/learning/history'
+import {assess,translateSavedAssessment} from '../src/learning/assessment'
+import {driveReport,packReplay,unpackReplay} from '../src/learning/history'
+import {savedTranslatedTask} from '../src/view/saved-lesson'
+import {overtakingCue} from '../src/view/exercises'
+import {peltotieFeedback,peltotieReplay} from '../src/view/peltotie-review'
+import {sectionLabel} from '../src/content/law-reviews'
 import {advanceSession,newRecording,reconstruct,startRecording} from '../src/sim/replay'
 import {prepareCollisions} from '../src/sim/collisions'
 import {playRecording} from '../src/sim/headless'
 import {neutral,type Input} from '../src/sim/vehicle'
 import {readOvertakingRoads} from '../src/content/overtaking-road'
-import {overtaking,type OvertakingState} from '../src/sim/overtaking'
+import {overtaking,startOvertaking,type OvertakingState} from '../src/sim/overtaking'
 import {attentionPhase,type DistractionKind} from '../src/sim/distraction'
 
 beforeAll(prepareCollisions)
+it.each(Object.values(overtaking.scenarios))('keeps saved grades and translates strengths for $id',variant=>{
+  const s={...startOvertaking(85,variant),outcome:'finished' as const}
+  const report=driveReport(s,variant.id,variant.title)
+  expect(savedTranslatedTask(report)?.id).toBe(variant.id)
+  const original=report.assessment
+  expect(original.scores.filter(row=>row.strength)).toHaveLength(Object.keys(variant.goals).length)
+  for (const language of ['sv','en'] as const) {
+    const saved=translateSavedAssessment(original,s,language)
+    expect(saved).toEqual(assess(s,language))
+    for (const [i,row] of original.scores.entries()) {
+      expect(saved.scores[i].grade).toBe(row.grade)
+      if (row.strength) {
+        expect(saved.scores[i].strength).toBeTruthy()
+        expect(saved.scores[i].strength).not.toBe(row.strength)
+      }
+    }
+  }
+  expect(report.assessment).toEqual(assess(s))
+})
 function drive(kind:DistractionKind,controls:(s:OvertakingState)=>Partial<Input>,ticks=2200) {
   const record=newRecording(85,'peltotie-'+kind)
   let state=startRecording(record)
@@ -45,6 +68,23 @@ describe.each(['phone','passenger'] as const)('Peltotie %s',kind=>{
     expect(frames[240]).toMatchObject({gaze:kind==='phone'?'down':'right',lead:{braking:true}})
     expect(frames[259].gaze).toBe('forward')
     expect(d.awayMetres).toBeCloseTo(frames[158].z-frames[258].z,8)
+    const saved=assess(state)
+    for (const language of ['sv','en'] as const) {
+      const {labels}=peltotieReplay(state,frames,[{tick:159,label:'gaze'}],language)
+      expect(labels.get(159)).toMatch(/^gaze · /)
+      expect(labels.has(259)).toBe(true)
+      expect(labels.has(240)).toBe(true)
+      expect([...labels.keys()]).toEqual([...labels.keys()].sort((a,b)=>a-b))
+      const feedback=peltotieFeedback(state,language)
+      expect(feedback.body).toContain(language==='sv'?'1,7 s':'1.7 s')
+      expect(feedback.body).toContain(d.awayMetres.toLocaleString(language,{maximumFractionDigits:1})+' m')
+      expect(feedback.tip).toContain(state.gapAtBrake!.toLocaleString(language,{maximumFractionDigits:1})+' m')
+      const translated=translateSavedAssessment(saved,state,language)
+      expect(translated.events[0].tick).toBe(159)
+      expect(translated.events[0].title).not.toBe(saved.events[0].title)
+      expect(sectionLabel(translated.events[0].section,language)).not.toContain('harjoituksen')
+      expect(translated.scores.find(row=>row.area==='Oman toiminnan hallinta')?.strength).toBeUndefined()
+    }
     expect((await playRecording(packReplay(record))).state).toEqual(state)
   })
   it('ignores out-of-window choices, restores attention automatically and respects early return',()=>{
@@ -64,6 +104,12 @@ it('requires a stationary parked car fully off the road and records the actual r
   const {state,d,record}=drive('fatigue',park)
   expect(state).toMatchObject({outcome:'finished',speed:0,gear:'P',events:[]})
   expect(d.enteredAt).toBeGreaterThan(d.cueTick)
+  const key=(action:string)=>action==='park'?'P5':'R'
+  expect(overtakingCue({...state,x:2},key,'sv')).toContain('Blinka höger (R)')
+  expect(overtakingCue(state,key,'en')).toContain('select P (P5)')
+  const labels=peltotieReplay(state,reconstruct(record),[],'en').labels
+  expect(labels.get(d.enteredAt!)).toContain('Car in the rest area')
+  expect(labels.get(state.tick)).toContain('Parked to rest')
   expect(reconstruct(record).at(-1)).toEqual(state)
   const {state:unsignaled}=drive('fatigue',s=>({...park(s),signal:undefined}))
   expect(unsignaled.events.map(e=>e.rule)).toEqual(['restSignal'])

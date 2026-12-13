@@ -19,6 +19,8 @@ const smoke = [
   'tests/browser-signposted-languages.mjs',
   'tests/browser-motorway.js',
   'tests/browser-rural-entry.js',
+  'tests/browser-overtaking.js',
+  'tests/browser-distractions.js',
   'tests/browser-kamppi-drive.mjs',
   'tests/browser-kamppi-queue.mjs',
   'tests/browser-kamppi-crossings.mjs',
@@ -42,7 +44,17 @@ const smoke = [
   'tests/browser-crossings.js',
   'tests/browser-demister.js',
 ]
-const files = process.argv.slice(2).length ? process.argv.slice(2) : smoke
+// CI distributes the default suite across runners. Explicit file lists always run in full.
+const requested = process.argv.slice(2)
+let files = requested.length ? requested : smoke
+if (!requested.length && process.env.SMOKE_SHARD) {
+  const [shard, count] = process.env.SMOKE_SHARD.split('/').map(Number)
+  if (!/^\d+\/\d+$/.test(process.env.SMOKE_SHARD) || shard < 1 || shard > count || count > smoke.length) {
+    throw Error('Expected SMOKE_SHARD in the form 1/2 or 2/2')
+  }
+  files = smoke.filter((_, i) => i % count === shard - 1)
+  console.log(`Browser shard ${shard}/${count} · ${files.length} scripts`)
+}
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 const address = server.httpServer.address()
 const base = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : 4173}/`

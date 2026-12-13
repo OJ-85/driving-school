@@ -190,6 +190,7 @@ const sections: Record<string, {sv:string, en:string}> = {
   '24 §, 2 mom., 1 kohta': {sv:'24 § 2 mom. 1 punkten', en:'section 24, subsection 2, point 1'},
   '48 §': {sv:'48 §', en:'section 48'},
   '3 §': {sv:'3 §', en:'section 3'},
+  '3 § ja harjoituksen havainnointitavoite': {sv:'3 § och övningens observationsmål', en:'section 3 and the observation objective in this exercise'},
   '21 ja 22 §': {sv:'21 och 22 §', en:'sections 21 and 22'},
   '21, 22, 24 ja 48 § sekä merkinnät K3, L4 ja M1': {sv:'21, 22, 24 och 48 § samt vägmarkeringarna K3, L4 och M1', en:'sections 21, 22, 24 and 48 and road markings K3, L4 and M1'},
   '48 § sekä merkit B5 ja D2': {sv:'48 § samt märkena B5 och D2', en:'section 48 and signs B5 and D2'},

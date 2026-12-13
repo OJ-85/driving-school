@@ -57,6 +57,7 @@ import { residentialCueText } from './content/residential-cue-text'
 import { handlingCue, rejectedGearCue } from './view/handling-cues'
 import { course, type PracticeState } from './sim/practice'
 import { createDistractionPanel } from './view/distraction'
+import { peltotieText } from './content/peltotie-text'
 import { discClockTime } from './sim/parking'
 import { assistActivity } from './sim/driver-assists'
 import { assistLabels, brakeDistanceLabels, koivulaRampLabel, manualControlText, speedLimitLabel, visibilityText } from './content/cockpit-language'
@@ -603,7 +604,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('conditions').textContent = 'rain' in visible && visible.rain ? 'Kesä · vesisade · märkä tie' :
     visible.world === 'night-road' ? (visible.animal ? nightCopy.dusk : nightCopy.night) :
     visible.world === 'crossing' ? crossingWeather[sceneLanguage][crossingEnvironment(visible)] :
-    school || kallio || kamppi || visible.world === 'shared-street' || visible.world === 'signposted' || visible.world === 'rural-entry' ? pickerText[sceneLanguage].summerDry :
+    school || kallio || kamppi || visible.world === 'shared-street' || visible.world === 'signposted' || visible.world === 'rural-entry' || visible.world === 'overtaking' ? pickerText[sceneLanguage].summerDry :
     visible.world === 'motorway' ? (visible.scenarioId === winterMotorway.id ? pickerText[sceneLanguage].winterDry : pickerText[sceneLanguage].summerDry) :
     visible.world === 'rural-tour' && visible.thaw ? 'Kevät · soratie · kelirikko' :
     visible.world === 'course' && visible.cornerRun?.ruts ? riskReview[cockpitLanguage()].rutConditions : brakingSurfaces[surface ?? 'dry'].conditions
@@ -616,6 +617,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('other-label').textContent = lesson.other
   if (visible.world==='motorway') el('other-label').textContent=pickerText[sceneLanguage].motorwayTraffic
   if (visible.world==='rural-entry') el('other-label').textContent=pickerText[sceneLanguage].mainRoadTraffic
+  if (visible.world==='overtaking') el('other-label').textContent=peltotieText[sceneLanguage].traffic
   if (visible.world==='roadworks' || visible.world==='railway') {
     el('conditions').textContent=pickerText[sceneLanguage].summerDry
     el('other-label').textContent=visible.world==='roadworks' ? roadworksText[sceneLanguage].other :
