@@ -1,23 +1,6 @@
 import assert from 'node:assert/strict'
 import { tsImport } from 'tsx/esm/api'
-import { installKallioController } from './browser-kallio-planned.mjs'
-
-// The simulated clock can submit minutes of WebGL work in seconds. Wait for a rendered
-// pixel after each batch so that page.reload never has to drain the entire drive.
-export async function runStationFrames(page,inputs) {
-  const cues=[]
-  for (let i=0;i<inputs.length;i+=25) {
-    const lines=await page.evaluate(batch=>{
-      const result=batch.map(frame=>window.kallioFrame(frame))
-      const gl=document.querySelector('canvas').getContext('webgl2')
-      gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
-      if (gl.isContextLost()) throw Error('WebGL context lost during the Kaivokatu drive')
-      return result
-    },inputs.slice(i,i+25))
-    cues.push(...lines)
-  }
-  return cues
-}
+import { installKallioController, runControllerFrames } from './browser-kallio-planned.mjs'
 
 export default async function stationPractice(page,base) {
   const {stationDrive}=await tsImport('./kamppi-controller.ts',import.meta.url)
@@ -50,7 +33,7 @@ export default async function stationPractice(page,base) {
   assert.match(await page.locator('#control-note').innerText(),/Hold the brake/)
   const cues=[]
   for (const [a,b] of [[0,30],[30,160],[160,270],[270,batch.length]]) {
-    cues.push(...await runStationFrames(page,batch.slice(a,b)))
+    cues.push(...await runControllerFrames(page,batch.slice(a,b)))
     if (process.env.STATION_SCREENSHOTS) await page.screenshot({path:'output/station-'+a+'.png'})
   }
   assert.ok(cues.some(line=>line.includes('Red') && line.includes('Follow the right lane')))

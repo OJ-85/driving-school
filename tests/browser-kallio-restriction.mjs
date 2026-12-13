@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { controllerFrames, installKallioController } from './browser-kallio-planned.mjs'
+import { controllerFrames, installKallioController, runControllerFrames } from './browser-kallio-planned.mjs'
 
 export default async function prohibitedTurn(page,base) {
   const ends={from:'1525997444',to:'edge-139217744-2-1'}
@@ -30,7 +30,7 @@ export default async function prohibitedTurn(page,base) {
     await page.locator('#primary:not([disabled])').focus()
     await page.keyboard.press('Enter')
     await page.evaluate(()=>window.kallioFrame())
-    return page.evaluate(batch=>batch.map(frame=>window.kallioFrame(frame)),inputs)
+    return runControllerFrames(page,inputs)
   }
   await plan(ends.to)
   const cues=await drive(frames)
