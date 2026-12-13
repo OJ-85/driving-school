@@ -3,7 +3,7 @@ import {prepareCollisions} from '../src/sim/collisions'
 import {parking,parkingCrosswalkPosition,parkingJunctionPosition,parkingPosition,parkingSignAt,type ParkingState} from '../src/sim/parking'
 import {HZ,neutral,type Input} from '../src/sim/vehicle'
 import {parkingFeedback,parkingMoment,parkingReplay} from '../src/view/parking-review'
-import {driveParking,parkingPair,type ParkingDriver} from './parking-driver'
+import {driveParking,parkingPair,parkInStages,type ParkingDriver} from './parking-driver'
 
 beforeAll(prepareCollisions)
 
@@ -96,26 +96,12 @@ it('separates stopping on the crossing from parking beyond the requested frontag
 
 // The curb strip is too narrow for a car at a 12-degree angle. Turn
 // around at the junction and reverse along the curb to isolate direction.
-const facingBackwards:ParkingDriver=s=>{
-  const legs=[
-    {gas:230,steer:0,reverse:false},
-    {gas:138,steer:-1,reverse:false},
-    {gas:218,steer:1,reverse:true},
-    {gas:230,steer:0,reverse:true},
-  ] as const
-  let t=s.tick
-  for(const leg of legs) {
-    // Hold each steering angle at rest, accelerate, then brake to a stop.
-    if(t<leg.gas+90) {
-      const input:Input={...neutral,analog:true,gas:t>=20 && t<20+leg.gas,brake:t<20 || t>=20+leg.gas,steer:leg.steer}
-      if(leg.steer===-1 && t===0) input.signal='right'
-      if(leg.reverse && t===0) {input.check='mirror-center';input.selectGear='R'}
-      return input
-    }
-    t-=leg.gas+90
-  }
-  return {...neutral,brake:true,selectGear:'P'}
-}
+const facingBackwards=parkInStages([
+  {gas:230,steer:0},
+  {gas:138,steer:-1,signal:'right'},
+  {gas:218,steer:1,gear:'R',check:'mirror-center'},
+  {gas:230,steer:0,gear:'R',check:'mirror-center'},
+])
 
 it('grades a car facing the wrong way entirely inside the permitted curb strip',()=>{
   const {end}=parkingPair('junction','curbAlignment',pullOver(500),facingBackwards)
