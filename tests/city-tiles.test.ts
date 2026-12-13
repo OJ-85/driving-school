@@ -28,6 +28,7 @@ it('covers every Kamppi road segment and building in tiles of 250 m', () => {
   expect(tiles.length).toBeGreaterThan(6)
   expect(tiles.length).toBeLessThan(30)
   expect(tiles.reduce((n, t) => n + t.buildings.length, 0)).toBe(kamppi.buildings.length)
+  expect(tiles.reduce((n, t) => n + t.stops.length, 0)).toBe(kamppi.stops.length)
   const segments = new Set(tiles.flatMap(t => t.roads.flatMap(r => r.nodes.slice(1).map((n, i) => r.id + ':' + r.nodes[i] + '>' + n))))
   for (const road of kamppi.roads) for (let i = 1; i < road.nodes.length; i++)
     expect(segments.has(road.id + ':' + road.nodes[i - 1] + '>' + road.nodes[i])).toBe(true)

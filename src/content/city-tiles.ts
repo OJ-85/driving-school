@@ -10,6 +10,7 @@ export interface DistrictSource {
   roads: {id: number, nodes: number[]}[]
   tram: {id: number, nodes: number[]}[]
   buildings: {id: string, outer: number[][][]}[]
+  stops?: {id: number, kind: string, point: number[]}[]
 }
 
 export interface DistrictTile<D extends DistrictSource> {
@@ -19,6 +20,7 @@ export interface DistrictTile<D extends DistrictSource> {
   roads: D['roads'][number][]
   tram: D['tram'][number][]
   buildings: D['buildings'][number][]
+  stops: NonNullable<D['stops']>[number][]
 }
 
 export const tileOf = (x: number, z: number, size = tileSize) => [Math.floor(x / size), Math.floor(z / size)] as const
@@ -46,7 +48,7 @@ export function partitionDistrict<D extends DistrictSource>(map: D, size = tileS
   const tile = (col: number, row: number) => {
     const key = keyOf(col, row)
     let found = tiles.get(key)
-    if (!found) tiles.set(key, found = {key, col, row, roads: [], tram: [], buildings: []})
+    if (!found) tiles.set(key, found = {key, col, row, roads: [], tram: [], buildings: [], stops: []})
     return found
   }
   const point = (id: number) => {
@@ -72,6 +74,10 @@ export function partitionDistrict<D extends DistrictSource>(map: D, size = tileS
     const [x, z] = building.outer[0][0]
     const [c, r] = tileOf(x, z, size)
     tile(c, r).buildings.push(building)
+  }
+  for (const stop of map.stops ?? []) {
+    const [c, r] = tileOf(stop.point[0], stop.point[1], size)
+    tile(c, r).stops.push(stop)
   }
   return tiles
 }
