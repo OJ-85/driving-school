@@ -68,21 +68,28 @@ import { comfort, easeTurn } from '../controls/comfort'
 import { createHorizon } from './horizon'
 import { createGpuSweep } from './gpu-sweep'
 import { personModel } from './people'
+import { litWindows, setWind, swaying } from './night'
+import { reflectSky } from './sky'
 import { carModel, bodyTypes, lampAnchors, type BodyType } from './vehicles'
 import { setWetness, surfaceDetail, surfaceFor } from './surfaces'
 
 type View = 'overview' | 'driver' | 'above'
 const paint = new Map<number, T.MeshStandardMaterial>()
+const windowGlass = 0x54737a
+const crownColours = new Set([0x2f5340, 0x3a5f45, 0x426a4b, 0x4b7352, 0x527a57, 0x6f9450, 0x86a65d, 0x7a9c55, 0xb47c32, 0xce9742, 0xa8692a, 0x878668, 0xa3a384, 0x8f8f72])
 function material(color: number) {
   if (!paint.has(color)) {
     // Road greys, pavements, grass and snow get surface texture (B-86); wet asphalt also reflects (B-87).
     const plain = new T.MeshStandardMaterial({ color, flatShading: true }), kind = surfaceFor(color)
-    paint.set(color, kind ? surfaceDetail(plain, kind, color === brakingSurfaces.wet.color) : plain)
+    if (crownColours.has(color)) swaying(plain)
+    // Window glass reflects the sky by day and some windows light up after dark (B-91).
+    if (color === windowGlass) plain.roughness = 0.15
+    paint.set(color, kind ? surfaceDetail(plain, kind, color === brakingSurfaces.wet.color) :
+      color === windowGlass ? litWindows(reflectSky(plain), 'cell') : plain)
   }
   return paint.get(color)!
 }
 const cube = new T.BoxGeometry()
-const crown = new T.IcosahedronGeometry(1, 0)
 function part(parent: T.Object3D, geometry: T.BufferGeometry, color: number,
   x: number, y: number, z: number, width: number, height: number, depth: number) {
   const mesh = new T.Mesh(geometry, material(color))
@@ -315,17 +322,30 @@ function house(world: T.Group, x: number, z: number, color: number, angle: numbe
   box(home, 0x58685d, 0, 1.4, 5.04, 1.05, 2.2, 0.12)
 }
 
+// Finnish trees (B-93): birches with white trunks and a crown of several lobes, and spruces
+// with five tiers on a dark trunk. Shapes vary a little with the position; crowns sway.
+const trunkShape = new T.CylinderGeometry(0.11, 0.17, 1, 6)
+const lobe = new T.IcosahedronGeometry(1, 1)
+const tier = new T.ConeGeometry(1, 1, 8)
 function tree(world: T.Group, x: number, z: number, size: number, pine: boolean, season?: SeasonalSurface) {
-  box(world, pine ? 0x786952 : 0xe7dfc5, x, 1.9 * size, z, 0.38, 3.8 * size, 0.38)
+  const seed = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1
   if (pine) {
-    for (let i = 0; i < 3; i++) {
-      part(world, new T.ConeGeometry(1, 1, 7), [0x476c55, 0x597c57, 0x668b60][i],
-        x, (3.4 + i * 1.6) * size, z, (2.1 - i * 0.42) * size, 4 * size, (2.1 - i * 0.42) * size)
+    part(world, trunkShape, 0x5b4a3a, x, 1.6 * size, z, 1.2, 3.2 * size, 1.2)
+    for (let i = 0; i < 5; i++) {
+      const width = (1.95 - i * 0.36) * size * (0.92 + seed * 0.16)
+      part(world, tier, [0x2f5340, 0x3a5f45, 0x426a4b, 0x4b7352, 0x527a57][i],
+        x, (2.2 + i * 1.25) * size, z, width, 2.7 * size, width).rotation.y = seed * 6 + i
     }
-  } else {
-    part(world, crown, season === 'leaves' ? 0xb47c32 : season === 'slush' ? 0x878668 : 0x7d9d59, x, 4.65 * size, z, 2.45 * size, 3.1 * size, 2.35 * size)
-    part(world, crown, season === 'leaves' ? 0xce9742 : season === 'slush' ? 0xa3a384 : 0x96ad63, x + size, 5.3 * size, z + 0.3, 1.6 * size, 2.4 * size, 1.7 * size)
+    return
   }
+  part(world, trunkShape, 0xe7dfc5, x, 2.2 * size, z, 1, 4.4 * size, 1)
+  const greens = season === 'leaves' ? [0xb47c32, 0xce9742, 0xa8692a] : season === 'slush' ? [0x878668, 0xa3a384, 0x8f8f72] : [0x6f9450, 0x86a65d, 0x7a9c55]
+  const lobes = [[0, 4.6, 0, 1.75], [0.85, 5.3, 0.35, 1.25], [-0.75, 5.05, -0.4, 1.3], [0.15, 6.0, -0.2, 1.05]]
+  lobes.forEach(([dx, y, dz, r], i) => {
+    const turn = seed * Math.PI * 2
+    const ox = dx * Math.cos(turn) - dz * Math.sin(turn), oz = dx * Math.sin(turn) + dz * Math.cos(turn)
+    part(world, lobe, greens[i % greens.length], x + ox * size, y * size, z + oz * size, r * size, r * 1.15 * size, r * size)
+  })
 }
 
 type RoadGround = Pick<typeof junctionNetwork, 'surfaces' | 'pavements' | 'markings'>
@@ -2501,6 +2521,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     lightStreet.sky.sun(sunDirection.subVectors(sun.position, sun.target.position), sun.color)
     lightStreet.sky.update(renderer, low)
     setWetness(time === 'rain' ? 1 : 0)
+    setWind(state.tick / 60)
     renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
     // Main view cost, read by the browser perf gate (B-81) before the mirrors add theirs.

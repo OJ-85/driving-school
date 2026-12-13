@@ -2,6 +2,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { axlePositions, halfWheelTrack } from '../sim/vehicle'
 import { reflectSky } from './sky'
+import { glowPoints } from './night'
 
 // Shaped car models (backlog B-89): an extruded side profile with wheel arches and rounded
 // edges, a glass greenhouse, bumpers, mirrors, plates and wheels that roll and steer.
@@ -218,6 +219,12 @@ export function carModel(color: number, type: BodyType, headLamp: T.Material, ta
   mesh(shape.head, headLamp, false)
   mesh(shape.tail, tailLamp, false)
   mesh(shape.plates, plate(), false)
+  // Lamp glows after dark (B-91): dipped headlights in front, tail lights behind.
+  const {lift, body: outline} = profiles[type]
+  group.add(glowPoints([-1, 1].flatMap(side => [
+    {x: side * 0.64, y: 0.72 + lift, z: outline[1][0] - 0.02, color: 0xfff1d0},
+    {x: side * 0.64, y: 0.72 + lift, z: outline[outline.length - 2][0] + 0.06, color: 0x8a0c06},
+  ]), 0.8))
   const wheels = axlePositions.flatMap(z => [-1, 1].map(side => {
     const pivot = new T.Group()
     pivot.position.set(side * (halfWheelTrack + 0.02), wheelRadius + profiles[type].lift * 0.5, z)

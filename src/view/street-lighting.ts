@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { nightRoad } from '../sim/night-road'
 import { createSky } from './sky'
+import { glowPoints, setNightGlow } from './night'
 
 // The same coordinates place each light source and its housing along Koivukatu.
 export const streetLamps = [-1, 1].flatMap(side => Array.from({length:4}, (_, i) =>
@@ -38,6 +39,7 @@ export function createStreetLighting(scene: T.Scene, sun: T.DirectionalLight) {
       lamps.add(lamp)
     }
   }
+  lamps.add(glowPoints(streetLamps.map(({x,z}) => ({x, y:6.55, z, color:0xffd9a0})), 1.5))
   const beams: T.SpotLight[] = []
   for (const side of [-1,1]) {
     // A softer falloff than inverse-square spreads the beam down the road instead of
@@ -69,6 +71,7 @@ export function createStreetLighting(scene: T.Scene, sun: T.DirectionalLight) {
       sun.color.setHex(p.key)
       sun.intensity = p.strength
       headlights.visible = reducedVisibility || time === 'dusk' || time === 'night'
+      setNightGlow(time === 'night' ? 1 : time === 'dusk' ? 0.6 : reducedVisibility ? 0.3 : 0)
       current = time
     }
     lamps.visible = !reducedVisibility && headlights.visible && ruralBeam === undefined
