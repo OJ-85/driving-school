@@ -6,13 +6,13 @@ async root => {
     sv:{dip:'Halvljus', spot:'Du har sett den gående', marker:'Fotgängaren observerad', success:'Säkert möte i mörker', high:'Helljus', saved:'Sparad repris', glare:'bländade en mötande förare', missed:'Fotgängaren upptäcktes inte'},
     en:{dip:'Dipped headlights', spot:'Pedestrian spotted', marker:'Pedestrian spotted', success:'Oncoming traffic passed safely in the dark', high:'Main beam', saved:'Saved replay', glare:'dazzled an oncoming driver', missed:'Pedestrian not spotted'},
   }[language]
-  const context = await root.context().browser().newContext()
+  const context = await root.context().browser().newContext({viewport:{width:960,height:640}})
   try {
     await context.addInitScript(() => {
       let time = 0, pending = []
       window.requestAnimationFrame = fn => pending.push(fn)
-      window.advanceFrame = () => {
-        time += 1000/60 + 0.000001
+      window.advanceFrame = (ticks=1) => {
+        time += ticks*1000/60 + 0.000001
         const work = pending
         pending = []
         work.forEach(fn => fn(time))
@@ -24,7 +24,11 @@ async root => {
     await page.locator('#settings-language').evaluate((select, lang) => { select.value = lang; select.dispatchEvent(new Event('change', {bubbles:true})) }, language)
     await page.locator('#exercise').selectOption('metsatie-night-meeting')
     const click = id => page.locator('#'+id).evaluate(node => node.click())
-    await click('primary')
+    const start = async () => {
+      await page.waitForFunction(() => !document.getElementById('primary').disabled, null, {polling:25})
+      await click('primary')
+    }
+    await start()
     await page.keyboard.down('ArrowUp')
     const beams = await page.evaluate(dip => {
       const beam = document.getElementById('beam')
@@ -49,7 +53,12 @@ async root => {
       return { high,low:sample() }
     },copy.dip)
     if (beams.high <= beams.low*1.1) throw Error('High beams failed to illuminate the road: '+JSON.stringify(beams))
-    const advance = n => page.evaluate(n => { for (let i=0; i<n; i++) window.advanceFrame() },n)
+    // Keep beam samples and key presses exact. Let the browser present between batches.
+    const advance = async n => {
+      for (let i=0; i<n; i+=80) await page.evaluate(ticks => {
+        for (let j=0; j<ticks; j+=8) window.advanceFrame(Math.min(8,ticks-j))
+      }, Math.min(80,n-i))
+    }
     await advance(590)
     await page.keyboard.press('h')
     await advance(1)
@@ -59,6 +68,7 @@ async root => {
     await advance(460)
     await page.keyboard.up('ArrowUp')
     await page.getByRole('heading',{name:copy.success}).waitFor()
+    await page.locator('#history-save-status').waitFor({state:'hidden'})
     await click('review')
     const sighting = await page.locator('#observations option').filter({hasText:copy.marker}).getAttribute('value')
     async function seek() {
@@ -80,7 +90,7 @@ async root => {
     await page.reload()
     await page.waitForFunction(() => !document.documentElement.hasAttribute('data-startup'), null, {polling:25})
     await page.locator('#exercise').selectOption('metsatie-night-meeting')
-    await click('primary')
+    await start()
     await page.keyboard.down('ArrowUp')
     await advance(1050)
     await page.keyboard.up('ArrowUp')

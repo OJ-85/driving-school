@@ -26,7 +26,9 @@ async root => {
     const requested=await page.evaluate(()=>new URL(location.href).searchParams.get('checkLanguage'))
     const languages=requested?[requested]:['sv','en']
     await click('open-theory-exam')
+    await el('te-start').waitFor()
     await click('te-start')
+    await el('te-questions').waitFor()
     const template=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('ajovuoro.theory-exam.v1')))
     for(const language of languages){
       for(let offset=0;offset<cases.length;offset+=5){
@@ -42,6 +44,7 @@ async root => {
         await choose('settings-language',language)
         await page.locator('#settings form[method="dialog"] button').evaluate(button=>button.click())
         await click('open-theory-exam')
+        await el('te-questions').waitFor()
         const expected=[]
         for(const [i,[id,correct]] of group.entries()){
           await choose('te-jump',String(65+i))

@@ -27,7 +27,9 @@ async root => {
     await choose('settings-language',language)
     await page.locator('#settings form[method="dialog"] button').evaluate(b=>b.click())
     await click('open-theory-exam')
+    await el('te-start').waitFor()
     await click('te-start')
+    await el('te-questions').waitFor()
     await page.evaluate(cases=>{
       const key='ajovuoro.theory-exam.v1',attempt=JSON.parse(sessionStorage.getItem(key))
       for(const [i,[name]] of cases.entries()){
@@ -41,6 +43,7 @@ async root => {
     await page.reload()
     await ready()
     await click('open-theory-exam')
+    await el('te-questions').waitFor()
     const prompts=[]
     for(const [i,[name,correct]] of cases.entries()){
       await choose('te-jump',String(15+i))

@@ -31,7 +31,9 @@ async root => {
     await choose('settings-language',language)
     await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
     await click('open-theory-exam')
+    await el('te-start').waitFor()
     await click('te-start')
+    await el('te-questions').waitFor()
     await page.evaluate(cases=>{
       const key='ajovuoro.theory-exam.v1',attempt=JSON.parse(sessionStorage.getItem(key))
       for(const [i,[name]] of cases.entries()){
@@ -45,6 +47,7 @@ async root => {
     await page.reload()
     await ready()
     await click('open-theory-exam')
+    await el('te-questions').waitFor()
     const prompts=[]
     for(const [i,[name,correct,reference]] of cases.entries()){
       await choose('te-jump',String(15+i))
@@ -111,7 +114,9 @@ async root => {
       for(let t=0;t<950 && document.getElementById('review').hidden;t++){
         hold('ArrowDown',t<120)
         hold('ArrowUp',t>=120 && t%30<5)
-        hold('KeyD',t>=326 && t<630 && t%10<6)
+        // Keyboard steering builds gradually. Hold long enough to reach the pictured
+        // contact change at tick 494 and finish the bend without leaving the lane.
+        hold('KeyD',t>=314 && t<630 && t%30<22)
         window.advanceBend()
       }
       for(const key of keys) hold(key,false)
@@ -119,7 +124,8 @@ async root => {
     await click('review')
     assert(await el('rut-change').textContent()===({fi:'Näytä urakosketuksen muutos',sv:'Visa första ändringen i spårkontakten',en:'Show first change in rut contact'})[language],'Wrong replay language')
     await click('rut-change')
-    assert(await el('timeline').inputValue()==='494','Wrong replay event')
+    const tick=await el('timeline').inputValue()
+    assert(tick==='494','Expected first rut contact change at 494, got '+tick)
     assert((await el('timestamp').textContent()).includes('3/4'),'Wrong tyre count')
     return {language,pictures:12,comparisons:5,replayTick:494,tyresInRuts:3}
   }finally{await ctx.close()}
