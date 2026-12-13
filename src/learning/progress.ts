@@ -1,4 +1,4 @@
-import type { DriveReport, SavedReplay } from './history'
+import { cleanFinish, type DriveReport, type SavedReplay } from './history'
 import type { ExamAttempt, ExamReplayArchive, ExamReplaySummary } from './exam'
 import { withAllAreas } from './save-format'
 import { nextTheoryReview, theoryPassKey, type TheoryReview } from './theory-review'
@@ -312,6 +312,19 @@ export async function readDriveProgress() {
         reports: rows.result.map(report => ({ ...report, assessment: withAllAreas(report.assessment) })),
         passed: new Set(keys.result.filter((key): key is string => typeof key === 'string')),
       })
+      tx.onabort = () => reject(tx.error)
+    })
+  } finally { db.close() }
+}
+
+/** Exercises with at least one saved clean finish, for the done marks on extra practice. */
+export async function readFinishedExercises() {
+  const db = await openProgress()
+  try {
+    return await new Promise<Set<string>>((resolve, reject) => {
+      const tx = db.transaction(reports)
+      const rows: IDBRequest<DriveReport[]> = tx.objectStore(reports).getAll()
+      tx.oncomplete = () => resolve(new Set(rows.result.filter(cleanFinish).map(report => report.scenarioId)))
       tx.onabort = () => reject(tx.error)
     })
   } finally { db.close() }
