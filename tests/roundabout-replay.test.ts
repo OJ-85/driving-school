@@ -6,7 +6,8 @@ import {stepRoundabout,type RoundaboutState} from '../src/sim/roundabout'
 import {circulatingPose,roundabout,roundaboutSteering} from '../src/sim/roundabout-road'
 import {neutral,type Input} from '../src/sim/vehicle'
 import {roundaboutGuide} from '../src/view/roundabout-guide'
-import {recordedTrace,roundaboutReplay} from '../src/view/roundabout-replay'
+import {recordedTrace} from '../src/view/recorded-trace'
+import {roundaboutReplay} from '../src/view/roundabout-replay'
 import {aboveFocus} from '../src/view/world-views'
 
 beforeAll(prepareCollisions)
