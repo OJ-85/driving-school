@@ -2,7 +2,7 @@ import { findStreetRoute, type Leg } from '../content/kallio-routing'
 import { kamppiGraph, kamppiPlaces, kamppiSteps, type KamppiMap } from '../content/kamppi-routing'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { routeVoice, words } from './route-preview'
-import { queueText, stationFrom, stationId, stationQueueId, stationTo, stationWalkId, stationWalkText } from '../content/kamppi-station'
+import { queueText, stationChangeId, stationChangeText, stationFrom, stationId, stationQueueId, stationTo, stationWalkId, stationWalkText } from '../content/kamppi-station'
 
 const copy={
   fi:{swap:'Vaihda lähtö ja määränpää',unnamed:'nimetön tie',car:'Henkilöauto',legend:'Sininen viiva näyttää henkilöauton reitin pisteestä A pisteeseen B. Karttaharjoitus perustuu rajattuun karttaotteeseen.'},
@@ -95,6 +95,8 @@ export function createKamppiPlanner(map:KamppiMap,language:()=>LessonLanguage,vo
   })
   const queue=document.getElementById('drive-kamppi-queue')!
   const walk=document.getElementById('drive-kamppi-walk')!
+  const change=document.getElementById('drive-kamppi-change')!
+  change.addEventListener('click',()=>drive(stationChangeId))
   walk.addEventListener('click',()=>drive(stationWalkId))
   start.addEventListener('click',()=>drive(stationId))
   queue.addEventListener('click',()=>drive(stationQueueId))
@@ -120,6 +122,7 @@ export function createKamppiPlanner(map:KamppiMap,language:()=>LessonLanguage,vo
     start.textContent={fi:'Aja Asema-aukiolle',sv:'Kör till Stationsplatsen',en:'Drive to Asema-aukio'}[lang]
     queue.textContent=queueText[lang].start
     walk.textContent=stationWalkText[lang].start
+    change.textContent=stationChangeText[lang].start
     for (const [select,defaultId] of [[from,'Mannerheimintie · pohjoisreuna'],[to,'Annankatu / Eerikinkatu']] as const) {
       const selected=select.value || defaultId
       select.replaceChildren(...places.map(p=>new Option(p.label,p.id)))
@@ -131,7 +134,7 @@ export function createKamppiPlanner(map:KamppiMap,language:()=>LessonLanguage,vo
     silence()
     document.getElementById('kamppi-street-choice')!.hidden=panel.open
     station.hidden=from.value===stationFrom && to.value===stationTo
-    walk.hidden=queue.hidden=start.hidden=!station.hidden
+    change.hidden=walk.hidden=queue.hidden=start.hidden=!station.hidden
     list.replaceChildren()
     list.hidden=true
     updateVoice()

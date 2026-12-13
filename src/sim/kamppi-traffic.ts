@@ -45,8 +45,13 @@ export function startQueue():QueueCar[] {
   return [48,35].map((at,i)=>({...queuePose(at),at,speed:5-i,braking:false,signalling:false,committed:false,nextLight:0}))
 }
 
-// The two cars stay in order. A learner merging back in front becomes the nearer obstacle.
-export function advanceQueue(cars:readonly QueueCar[],player:Vehicle,tick:number) {
+export function startPassingCar():QueueCar[] {
+  const at=8
+  return [{...queuePose(at),at,speed:6.8,braking:false,signalling:false,committed:false,nextLight:0}]
+}
+
+// Cars stay in order. A learner merging back in front becomes the nearer obstacle.
+export function advanceQueue(cars:readonly QueueCar[],player:Vehicle,tick:number,onCutIn?:()=>void) {
   const p=stationPosition(player)
   const result:QueueCar[]=[]
   for (const car of cars) {
@@ -59,8 +64,9 @@ export function advanceQueue(cars:readonly QueueCar[],player:Vehicle,tick:number
     const cruising=at>stationFinish-6 ? 4 : at>stationFork-6 && at<191 ? 5 : 6.8
     let target=Math.min(cruising,speedAtSignal(7,room,2.8))
     const lead=result.at(-1)
-    const ahead=p.at>at && Math.abs(p.right-stationLane(p.at))<1.9 && (!lead || p.at<lead.at)
-      ? {at:p.at,speed:Math.max(0,player.speed)} : lead
+    const merging=p.at>at && Math.abs(p.right-stationLane(p.at))<1.9 && (!lead || p.at<lead.at)
+    const ahead=merging ? {at:p.at,speed:Math.max(0,player.speed)} : lead
+    const freeTarget=target
     if (ahead) {
       const gap=Math.max(0,ahead.at-at-4.4-2)
       room=Math.min(room,gap)
@@ -70,6 +76,7 @@ export function advanceQueue(cars:readonly QueueCar[],player:Vehicle,tick:number
     }
     if (room<0.05) target=0
     const speed=Math.min(room*HZ,Math.max(car.speed-4.5/HZ,Math.min(car.speed+1.9/HZ,target)))
+    if (merging && speed<car.speed && target<freeTarget && freeTarget>=car.speed) onCutIn?.()
     at+=speed/HZ
     if (light && at+2.2>=light.at) nextLight++
     result.push({...queuePose(at),at,speed,braking:speed<car.speed || speed===0,

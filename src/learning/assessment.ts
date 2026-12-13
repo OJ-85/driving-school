@@ -19,7 +19,7 @@ import { ruralTour,ruralRoad } from '../sim/rural-tour'
 import { detour, signposted } from '../sim/signposted'
 import { cycleCrossingId, unsignedCycleId, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { kallioText } from '../content/kallio-approach'
-import { queueDistance, queueText, stationFork, stationText } from '../content/kamppi-station'
+import { queueDistance, queueText, stationChangeText, stationFork, stationText } from '../content/kamppi-station'
 import { kallioYieldText, signedCrossingText } from '../content/kallio-crossings'
 import { kallioTurnBans, lanePositionTip, lateTurnChecks, recordedKallioRoute, plannedText, speedReading, streetName, turnCheckTiming, turnPositionText, turnSignalTiming } from '../content/kallio-route-drive'
 import { turnBanRule, turnBanText } from '../content/kallio-turn-ban'
@@ -138,6 +138,9 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'kamppi': return s.events.map(e=>{
       const t=stationText[language],suffix=' · '+(e.along>=stationFork ? t.station : t.street)
       const practiceId=s.scenarioId
+      if (e.rule==='change') return {...rated(e.tick,cityRule('lane-change',e.fault,laneChange.rules[e.fault],language),suffix),practiceId}
+      if (e.rule==='contact' && s.change && s.change.phase!=='settled')
+        return {...rated(e.tick,cityRule('lane-change','contact',laneChange.rules.contact,language),suffix),practiceId}
       if (e.rule==='blocked' || e.rule==='pedestrianContact' || e.rule==='nearMiss') {
         const key=e.rule==='blocked' ? 'yield' : e.rule==='pedestrianContact' ? 'contact' : 'nearMiss'
         return {...rated(e.tick,reviewedCrossing(key,e.closePass,language),suffix),practiceId}
@@ -443,8 +446,9 @@ export function skillGoals(s: Session): Strengths {
 function completedSkills(s: Session, language: LessonLanguage): Strengths {
   if (s.outcome !== 'finished') return {}
   if (s.world==='kamppi') return {[handling]:stationText[language].finish,
-    ...(!s.events.some(e=>e.rule==='redLight' || e.rule==='amberLight') && {[anticipation]:stationText[language].lightStrength}),
-    ...(!s.events.some(e=>e.rule==='signal' || e.rule==='blocked') && {[others]:s.pedestrians?.some(p=>p.walker.yielded)
+    ...(!s.events.some(e=>e.rule==='redLight' || e.rule==='amberLight') && {[anticipation]:s.change?.phase==='settled' &&
+      !s.events.some(e=>e.rule==='change' && (e.fault==='mirror' || e.fault==='shoulder')) ? stationChangeText[language].strength : stationText[language].lightStrength}),
+    ...(!s.events.some(e=>e.rule==='signal' || e.rule==='blocked' || (e.rule==='change' && e.fault==='signal')) && {[others]:s.pedestrians?.some(p=>p.walker.yielded)
       ? kallioYieldText[language].strength : freeSignalText[language].strength})}
   if (s.world === 'kallio') {
     const strengths=[]

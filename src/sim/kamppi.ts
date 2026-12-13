@@ -1,6 +1,7 @@
-import { stationFinish, stationFork, stationId, stationQueueId, stationLane, stationLights, stationPoint, stationPosition, stationStart, stationWalkId } from '../content/kamppi-station'
+import { stationChangeId, stationFinish, stationFork, stationId, stationQueueId, stationLane, stationLights, stationPoint, stationPosition, stationStart, stationWalkId } from '../content/kamppi-station'
+import { advanceChange, type ChangeFault, type StationChange } from './kamppi-lane-change'
 import { advanceStationWalker, startStationWalkers, type StationPedestrian, type StationWalkEvent } from './kamppi-crossings'
-import { advanceQueue, nearestAhead, startQueue, stationPhase, type QueueCar } from './kamppi-traffic'
+import { advanceQueue, nearestAhead, startPassingCar, startQueue, stationPhase, type QueueCar } from './kamppi-traffic'
 import { rapierContact } from './collisions'
 import { gazeTarget } from './observation'
 import { committedOnAmber } from './traffic-lights'
@@ -8,7 +9,7 @@ import { signalAtTurnStart, type SignalFault } from './turn-signal'
 import { bodyPoint, HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
 type StationEvent={tick:number,along:number} & (
-  StationWalkEvent | {rule:'redLight'|'amberLight',light:number} | {rule:'speed',speedKmh:number} |
+  StationWalkEvent | {rule:'change',fault:ChangeFault} | {rule:'redLight'|'amberLight',light:number} | {rule:'speed',speedKmh:number} |
   {rule:'gap',metres:number,seconds:number} | {rule:'signal',fault:SignalFault} | {rule:'kerb'|'miss'|'lane'|'contact'})
 
 export interface KamppiState extends DriveFrame, Vehicle, Indicators {
@@ -21,6 +22,7 @@ export interface KamppiState extends DriveFrame, Vehicle, Indicators {
   crossedLight?:number
   committed:boolean
   passedFork:boolean
+  change?:StationChange
   traffic?:readonly QueueCar[]
   pedestrians?:readonly StationPedestrian[]
   followingTicks?:number
@@ -29,7 +31,9 @@ export interface KamppiState extends DriveFrame, Vehicle, Indicators {
 
 export { stationPhase }
 export function startKamppi(scenarioId=stationId):KamppiState {
-  return {...stationPoint(stationStart,stationLane(stationStart)),world:'kamppi',scenarioId,along:stationStart,
+  const changing=scenarioId===stationChangeId
+  return {...stationPoint(stationStart,changing ? -1.75 : stationLane(stationStart)),world:'kamppi',scenarioId,along:stationStart,
+    ...(changing && {change:{phase:'approach' as const},traffic:startPassingCar(),followingTicks:0}),
     ...(scenarioId===stationQueueId && {traffic:startQueue(),followingTicks:0}),
     ...(scenarioId===stationWalkId && {pedestrians:startStationWalkers()}),
     tick:0,gear:'D',speed:0,steering:0,pedal:0,brake:0,gaze:'forward',signal:'off',cancellationArmed:false,
@@ -50,8 +54,10 @@ export function stationGap(car:Vehicle,cars:readonly QueueCar[],front=stationFro
 export function stepKamppi(prev:KamppiState,input:Input):KamppiState {
   if (prev.outcome!=='driving') return prev
   const car=moveVehicle(prev,input),tick=prev.tick+1
-  const lamps=indicators(prev,input.signal,car.steering)
-  const signalSince=prev.signal===lamps.signal ? prev.signalSince : tick
+  let change=prev.change
+  const lamps=indicators(prev,input.signal,car.steering,!change || change.phase==='settled')
+  let signalSince=prev.signal===lamps.signal ? prev.signalSince : tick
+  const gaze=gazeTarget(input)
   const {at:along,right}=stationPosition(car)
   const fastTicks=Math.abs(car.speed)*3.6>30 ? prev.fastTicks+1 : 0
   let {nextLight,committed,passedFork,events,eventTick}=prev
@@ -59,6 +65,19 @@ export function stepKamppi(prev:KamppiState,input:Input):KamppiState {
   function record(event:StationEvent) {
     events=[...events,event]
     eventTick??=tick
+  }
+  function changeFault(fault:ChangeFault) {
+    if (!events.some(e=>e.rule==='change' && e.fault===fault)) record({tick,along,rule:'change',fault})
+  }
+  const manoeuvring=change && change.phase!=='settled'
+  if (change && !passedFork) {
+    change=advanceChange(change,car,along,right,gaze,tick,lamps.signal,signalSince,changeFault)
+    // End the lane-change signal even after gentle steering. The fork is a separate manoeuvre.
+    if (manoeuvring && change.phase==='settled') {
+      lamps.signal='off'
+      lamps.cancellationArmed=false
+      signalSince=tick
+    }
   }
   if (fastTicks===HZ) record({tick,along,rule:'speed',speedKmh:Math.abs(car.speed)*3.6})
   const front=stationFront(car)
@@ -74,10 +93,11 @@ export function stepKamppi(prev:KamppiState,input:Input):KamppiState {
     }
     return step.actor
   })
-  const traffic=prev.traffic && advanceQueue(prev.traffic,prev,tick)
+  const traffic=prev.traffic && advanceQueue(prev.traffic,prev,tick,manoeuvring ? ()=>changeFault('rear') : undefined)
   let followingTicks=0
   if (traffic) {
     const gap=stationGap(car,traffic,front)
+    if (manoeuvring && gap?.seconds!==undefined && gap.seconds<0.8 && gap.metres>0) changeFault('front')
     // Ignore slow queue creep and brief changes in spacing. Two seconds is the training target.
     if (gap?.seconds!==undefined && gap.seconds<2) {
       followingTicks=(prev.followingTicks ?? 0)+1
@@ -107,7 +127,7 @@ export function stepKamppi(prev:KamppiState,input:Input):KamppiState {
   }
   if (outcome==='driving' && !passedFork && along>=stationFork) {
     passedFork=true
-    if (right<=0) {
+    if (right<=0 || (change && change.phase!=='settled')) {
       record({tick,along,rule:'lane'})
       outcome='off-route'
     } else {
@@ -128,6 +148,7 @@ export function stepKamppi(prev:KamppiState,input:Input):KamppiState {
   } else if (outcome==='driving' && along>=stationFinish && Math.cos(car.heading-stationPoint(along).heading)>0.9) outcome='finished'
   return {...prev,...car,...lamps,signalSince,tick,along,fastTicks,nextLight,crossedLight,committed,passedFork,events,
     ...(traffic && {traffic,followingTicks}),
+    ...(change && {change}),
     ...(pedestrians && {pedestrians}),
-    eventTick,outcome,gaze:gazeTarget(input)}
+    eventTick,outcome,gaze}
 }

@@ -4,7 +4,8 @@ import type { LessonLanguage } from './lesson-translations'
 export const stationId='helsinki-kamppi-v1-station'
 export const stationQueueId='helsinki-kamppi-v1-queue'
 export const stationWalkId='helsinki-kamppi-v1-crossings'
-export const stationVersions:ReadonlyMap<string,58|59|60>=new Map([[stationId,58],[stationQueueId,59],[stationWalkId,60]] as const)
+export const stationChangeId='helsinki-kamppi-v1-change'
+export const stationVersions:ReadonlyMap<string,58|59|60|61>=new Map([[stationId,58],[stationQueueId,59],[stationWalkId,60],[stationChangeId,61]] as const)
 export const stationFrom='Kaivokatu / Keskuskatu',stationTo='Asema-aukio / Postikatu'
 export const stationMap=map
 let distance=0
@@ -111,9 +112,33 @@ export const stationWalkText={
     review:'Check where the pedestrian was when your light turned green.',
   },
 }
+export const stationChangeText={
+  fi:{
+    title:'Kaistanvaihto Kaivokadulla',start:'Harjoittele kaistanvaihtoa',other:'Auto lähestyy oikealta takaa',
+    brief:'Lähde vasemmalta kaistalta. Anna oikealla ajavan auton ohittaa. Tarkista oikea peili ja katve, näytä suuntaa ja vaihda oikealle, kun tilaa on riittävästi. Vilkuta uudelleen ennen haaraa.',
+    wait:'Anna oikealla ajavan ohittaa',check:'Tarkista oikea peili ja katve, vilkuta oikealle',move:'Vaihda oikealle, kun tilaa on',changing:'Kaistanvaihto oikealle alkoi',
+    passed:'Toinen auto ohitti',settled:'Kaistanvaihto päättyi',strength:'Tarkistit oikean peilin ja katveen ennen kaistanvaihtoa.',
+    review:'Vertaa peili- ja katvetarkistuksia kaistanvaihdon alkuun ja tarkista väli toiseen autoon.',
+  },
+  sv:{
+    title:'Körfältsbyte på Brunnsgatan',start:'Öva körfältsbyte',other:'En bil närmar sig bakifrån till höger',
+    brief:'Starta i vänster körfält. Låt bilen till höger passera. Kontrollera höger spegel och döda vinkeln, blinka och byt till höger när det finns plats. Blinka igen före förgreningen.',
+    wait:'Låt bilen till höger passera',check:'Kontrollera höger spegel och döda vinkeln, blinka höger',move:'Byt till höger när det finns plats',changing:'Körfältsbytet åt höger började',
+    passed:'Den andra bilen passerade',settled:'Körfältsbytet avslutades',strength:'Du kontrollerade höger spegel och döda vinkeln före körfältsbytet.',
+    review:'Jämför blickarna i spegeln och över axeln med när du började byta körfält. Kontrollera avståndet till den andra bilen.',
+  },
+  en:{
+    title:'Changing lanes on Kaivokatu',start:'Practise changing lanes',other:'Car approaching from behind on the right',
+    brief:'Start in the left lane. Let the car on your right pass. Check the right mirror and blind spot, signal and move right when there is room. Signal again before the fork.',
+    wait:'Let the car on your right pass',check:'Check right mirror and blind spot, signal right',move:'Move right when there is room',changing:'Right lane change started',
+    passed:'Other car passed',settled:'Lane change complete',strength:'You checked the right mirror and blind spot before changing lanes.',
+    review:'Compare your mirror and blind spot checks with the start of the lane change. Check the gap to the other car.',
+  },
+}
 export function stationLesson(language:LessonLanguage='fi',id=stationId) {
   const t=stationText[language]
-  const variant=id===stationQueueId ? queueText[language] : id===stationWalkId ? stationWalkText[language] : undefined
+  const variant=id===stationQueueId ? queueText[language] : id===stationWalkId ? stationWalkText[language] :
+    id===stationChangeId ? stationChangeText[language] : undefined
   return {...t,...variant,id,kind:'Käsittelyharjoitus',area:language==='sv'?'Helsingfors':'Helsinki',place:t.street+' → '+t.station,
     scene:variant?.title ?? t.title,finished:t.finish,collision:t.kerb,other:variant?.other ?? ''}
 }
