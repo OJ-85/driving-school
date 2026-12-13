@@ -52,7 +52,7 @@ describe('practice assessment', () => {
         {tick:10,rule:'yield',side:junction==='right'?'right':'left'}, {tick:11,rule:'collision'}, {tick:12,rule:'scan'},
       ]})
       expect(yieldEvent).toMatchObject({section,lawCheckedOn:crossings.checked})
-      expect(collision).toMatchObject({section:'28 § 1 mom.',lawCheckedOn:crossings.checked})
+      expect(collision).toMatchObject({section:'24 § ja 28 § 1 mom.',lawCheckedOn:crossings.checked})
       expect(scan.lawCheckedOn).toBeUndefined()
     }
   })
