@@ -1040,7 +1040,9 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         }
         checks.sort((a,b) => a.tick-b.tick)
       }
-      if (end.frontFog !== undefined || end.rearFog !== undefined || end.hazardsSince !== undefined || end.horn !== undefined || end.parkingBrake !== undefined || parked?.exit) {
+      const hasControls = end.frontFog !== undefined || end.rearFog !== undefined || end.hazardsSince !== undefined ||
+        end.horn !== undefined || end.parkingBrake !== undefined
+      if (hasControls || parked?.exit) {
         if (!parked?.exit) observations.labels![0].textContent = copy.controls
         let front = false, rear = false, hazards = false, hornHeld = false
         let brakeApplied = false
@@ -1124,7 +1126,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       if (entryChecks) observations.labels![0].textContent=ruralReview[language].entryChecks
       handlingChecks=end.world==='course' && (isHandlingPractice(end.variant) || isRiskCourse(end.drill))
         ? handlingReplay(end,frames,record.inputs,checks,language) : undefined
-      if (handlingChecks) observations.labels![0].textContent=handlingChecks.heading
+      // When the drive includes dashboard controls, keep their broader accessible label.
+      if (handlingChecks && !hasControls) observations.labels![0].textContent=handlingChecks.heading
       const grouped=kallioChecks ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
       const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
       observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
