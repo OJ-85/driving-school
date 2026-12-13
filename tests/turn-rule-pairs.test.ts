@@ -1,9 +1,9 @@
 import {beforeAll,it,expect} from 'vitest'
-import {assess} from '../src/learning/assessment'
+import {checkRulePair} from './rule-pair'
 import {prepareCollisions} from '../src/sim/collisions'
 import {leftTurn} from '../src/sim/left-turn'
 import {cycleTurn} from '../src/sim/cycle-turn'
-import {advanceSession,newRecording,startRecording,reconstruct} from '../src/sim/replay'
+import {advanceSession,newRecording,startRecording} from '../src/sim/replay'
 import {neutral,type Input} from '../src/sim/vehicle'
 import {turnCue} from '../src/view/exercises'
 
@@ -94,22 +94,9 @@ for(const [world,rules,cases] of [['left-turn',leftTurn.rules,leftCases],['cycle
       const plan=plans[key]
       const good=drive(plan.scenario,clean[plan.scenario])
       const bad=drive(plan.scenario,plan)
-      expect(good.state).toMatchObject({world,outcome:'finished',events:[],eventTick:null})
-      expect(assess(good.state)).toMatchObject({events:[],weakest:undefined})
-      expect(bad.record.scenarioId).toBe(good.record.scenarioId)
+      expect(good.state.world).toBe(world)
       expect(bad.state).toMatchObject({world,outcome:plan.outcome ?? 'finished'})
-      expect(bad.state.events.map(e=>e.rule)).toEqual([key])
-      const [event]=bad.state.events
-      expect(bad.state.eventTick).toBe(event.tick)
-      // Both input recordings must produce identical results on playback.
-      for(const {record,state} of [good,bad]) expect(reconstruct(record).at(-1)).toEqual(state)
-      const {events:rated,weakest,scores}=assess(bad.state)
-      expect(weakest).toMatchObject({area:rule.area,grade:plan.grade})
-      expect(scores.filter(row=>row.worst)).toHaveLength(1)
-      expect(rated).toHaveLength(1)
-      expect(rated[0]).toMatchObject({tick:event.tick,area:rule.area,severity:rule.severity,section:rule.section})
-      expect(rated[0].title).toContain(rule.title)
-      expect(rated[0].tip).toContain(rule.tip)
+      checkRulePair(good,bad,key,rule,plan.grade)
     })
   }
 }

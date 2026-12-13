@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Suojateiden sääntökohtaiset testiparit (7.11). Kaikki 11 harjoitusta ja viisi sääntöä katetaan 22 ajoparilla. Eri keleillä vertaillaan puhdasta ylitystä osumaan ja läheltä sivuutukseen. Muokattujen harjoitusten hitaampi jalankulkija auttaa erottamaan kulun estämisen pysähtyneen pakettiauton ohittamisesta pysähtymättä. Jokainen pari tarkistaa myös arvioinnin, tallennuksen ja tapahtumahetken uusinnassa.
+
 Risteysten sääntökohtaiset testiparit (7.11). Kaikki 14 risteyssääntöä tarkistetaan puhtaalla ajolla ja saman harjoituksen yhden virheen ajolla. Lisäksi testataan kärkikolmion ja STOP-merkin vaikutus väistämispalautteeseen, läheltä sivuutus pysähdyksen jälkeen sekä törmäys sateella. Yhteensä 18 paria kattaa 12 harjoitusta. Tallennetusta uusinnasta tarkistetaan sekä virheen ajankohta että sitä edeltävä hetki.
 
 Koivukadun käännösten sääntökohtaiset testiparit (7.11). Vasemmalle ja pyörätien jatkeen yli oikealle kääntymisen 24 sääntöä tarkistetaan kukin kahdella saman harjoituksen ajolla. Puhdas ajo päättyy ilman virheitä, ja toisella ajolla syntyy vain tutkittava virhe. Testi tarkistaa ajon tuloksen, arvioinnin osa-alueen, arvosanan, palautteen sekä molempien tallenteiden toiston. Molempien simulaatioiden uudet säännöt vaativat oman testiparin.
