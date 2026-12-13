@@ -56,7 +56,7 @@ import { createLowSun, lowSunDirection } from './low-sun'
 import { createMistedWindows } from './condensation'
 import { createRain } from './rain'
 import { createStreetLighting, streetLamps } from './street-lighting'
-import { axlePositions, bodyPoint, driverEye, indicatorBeat, halfWheelTrack } from '../sim/vehicle'
+import { bodyPoint, driverEye, indicatorBeat, halfWheelTrack } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
 import { createMirrors } from './mirrors'
 import { roadLabel } from './road-label'
@@ -67,7 +67,8 @@ import { examCrosswalk, roadPose, route } from '../sim/exam-road'
 import { comfort, easeTurn } from '../controls/comfort'
 import { createHorizon } from './horizon'
 import { createGpuSweep } from './gpu-sweep'
-import { reflectSky } from './sky'
+import { personModel } from './people'
+import { carModel, bodyTypes, lampAnchors, type BodyType } from './vehicles'
 import { setWetness, surfaceDetail, surfaceFor } from './surfaces'
 
 type View = 'overview' | 'driver' | 'above'
@@ -103,13 +104,6 @@ function box(parent: T.Object3D, color: number, x: number, y: number, z: number,
 const carWheel = new T.CylinderGeometry(0.35, 0.35, 0.19, 10)
 const headLamp = new T.MeshStandardMaterial({ color: 0xffe6ae, emissive: 0xffe2a0, emissiveIntensity: 0.9, flatShading: true })
 const tailLamp = new T.MeshStandardMaterial({ color: 0xbc4538, emissive: 0xd8281c, emissiveIntensity: 0.6, flatShading: true })
-// Glossy paint and dark glass reflect the sky on standard graphics (B-85).
-const carGlass = reflectSky(new T.MeshStandardMaterial({ color: 0x2c3e48, roughness: 0.08, metalness: 0.1, flatShading: true }))
-const carPaints = new Map<number, T.MeshStandardMaterial>()
-function carPaint(color: number) {
-  if (!carPaints.has(color)) carPaints.set(color, reflectSky(new T.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.2, flatShading: true })))
-  return carPaints.get(color)!
-}
 /** A soft dark patch under cars and people grounds them where shadows are off or faint (B-88). */
 let contactShade: T.MeshBasicMaterial | undefined
 function contactShadeMaterial() {
@@ -136,19 +130,12 @@ function groundShade(parent: T.Object3D, width: number, length: number, y = 0.02
   parent.add(shade)
   return shade
 }
-function car(color: number) {
-  const group = new T.Group()
+// Traffic cycles through the body types so a street never shows one model over and over (B-89).
+let carsBuilt = 0
+function car(color: number, type: BodyType = bodyTypes[carsBuilt++ % bodyTypes.length]) {
+  const {group, anchors} = carModel(color, type, headLamp, tailLamp)
   groundShade(group, 2.5, 5.2)
-  box(group, 0x253337, 0, 0.39, 0, 1.7, 0.18, 4.2)
-  box(group, color, 0, 0.68, 0, 1.8, 0.52, 4.4).material = carPaint(color)
-  box(group, 0x456372, 0, 1.1, 0.18, 1.47, 0.64, 2.45).material = carGlass
-  box(group, color, 0, 1.44, 0.2, 1.5, 0.11, 2.35).material = carPaint(color)
-  for (const side of [-1, 1]) {
-    box(group, color, side * 0.742, 1.08, 0.2, 0.04, 0.58, 0.12).material = carPaint(color)
-    box(group, 0xffe6ae, side * 0.62, 0.76, -2.21, 0.4, 0.17, 0.04).material = headLamp
-    box(group, 0xbc4538, side * 0.65, 0.76, 2.21, 0.35, 0.16, 0.04).material = tailLamp
-    for (const z of axlePositions) part(group, carWheel, 0x253037, side * halfWheelTrack, 0.35, z, 1, 1, 1).rotation.z = Math.PI / 2
-  }
+  group.userData.anchors = anchors
   return group
 }
 
@@ -1405,24 +1392,11 @@ function crossingFurniture(paint: typeof examCrosswalk, parkedVan?: typeof cross
   return group
 }
 
-function pedestrian(coat = 0xab5a32, sleeve = 0xa45b38) {
-  const person = new T.Group()
-  groundShade(person, 0.75, 0.6)
-  box(person, coat, 0, 1.12, 0, 0.35, 0.57, 0.24)
-  part(person, crown, 0xc49976, 0, 1.57, 0, 0.14, 0.18, 0.13)
-  box(person, 0x42464a, 0, 1.7, 0, 0.26, 0.08, 0.24)
-  const limbs = [-1, 1].map(side => {
-    const hip = new T.Group(), shoulder = new T.Group()
-    hip.position.set(side * 0.096, 0.88, 0)
-    shoulder.position.set(side * 0.21, 1.35, 0)
-    box(hip, 0x354858, 0, -0.415, 0, 0.15, 0.83, 0.15)
-    box(hip, 0x272c31, 0, -0.81, -0.045, 0.16, 0.11, 0.23)
-    box(shoulder, sleeve, 0, -0.24, 0, 0.115, 0.5, 0.15)
-    person.add(hip, shoulder)
-    return { hip, shoulder, side }
-  })
-  person.rotation.y = Math.PI / 2
-  return { person, limbs }
+function pedestrian(coat?: number, sleeve?: number) {
+  const model = personModel(coat, sleeve)
+  groundShade(model.person, 0.75, 0.6)
+  model.person.rotation.y = Math.PI / 2
+  return model
 }
 
 function drawSpeedSigns(group: T.Group, signs: ReadonlyArray<{x:number,z:number,limit:number,yaw?:number}>) {
@@ -1816,7 +1790,13 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     lens.position.set(x, center ? 1.28 : 0.76, center ? 1.42 : 2.25)
     leadBrakeLights.add(lens)
   }
-  other.add(leadBrakeLights)
+  /** Brake lights moved onto one model's tail lamps and rear window (B-89). */
+  function fitBrakes(brakes:T.Group, model:T.Group) {
+    const {tailZ,tailY,highZ,highY}=model.userData.anchors as ReturnType<typeof lampAnchors>
+    brakes.children.forEach((lens,i)=>i===2 ? lens.position.set(0,highY,highZ) : lens.position.set(lens.position.x,tailY,tailZ+0.02))
+    return brakes
+  }
+  other.add(fitBrakes(leadBrakeLights,other))
   const districtModels=new Map<string,{model:T.Group,brakes:T.Group,indicator:T.Group}>()
   const queueModels:{model:T.Group,brakes:T.Group,indicator:T.Group}[]=[]
   const trafficModels = [other]
@@ -2150,7 +2130,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         let parts=districtModels.get(district)
         if (!parts) {
           const model=car(district==='market' ? 0xa95d4c : 0x698068)
-          const brakes=leadBrakeLights.clone(), indicator=neighbourIndicator.clone()
+          const brakes=fitBrakes(leadBrakeLights.clone(),model), indicator=neighbourIndicator.clone()
           model.add(brakes,indicator)
           freeGround.add(model)
           parts={model,brakes,indicator}
@@ -2193,7 +2173,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       state.traffic?.forEach((actor,i)=>{
         if (!queueModels[i]) {
           const model=car(i===0 ? 0x8e4940 : 0x397491)
-          const brakes=leadBrakeLights.clone(),indicator=lamps[1].clone()
+          const brakes=fitBrakes(leadBrakeLights.clone(),model),indicator=lamps[1].clone()
           model.add(brakes,indicator)
           kamppi!.group.add(model)
           queueModels.push({model,brakes,indicator})
