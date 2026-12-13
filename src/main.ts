@@ -603,7 +603,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('conditions').textContent = 'rain' in visible && visible.rain ? 'Kesä · vesisade · märkä tie' :
     visible.world === 'night-road' ? (visible.animal ? nightCopy.dusk : nightCopy.night) :
     visible.world === 'crossing' ? crossingWeather[sceneLanguage][crossingEnvironment(visible)] :
-    school || kallio || kamppi || visible.world === 'shared-street' ? pickerText[sceneLanguage].summerDry :
+    school || kallio || kamppi || visible.world === 'shared-street' || visible.world === 'signposted' ? pickerText[sceneLanguage].summerDry :
     visible.world === 'motorway' && visible.scenarioId === winterMotorway.id ? 'Talvi · aurattu kuiva tie' :
     visible.world === 'rural-tour' && visible.thaw ? 'Kevät · soratie · kelirikko' :
     visible.world === 'course' && visible.cornerRun?.ruts ? riskReview[cockpitLanguage()].rutConditions : brakingSurfaces[surface ?? 'dry'].conditions

@@ -16,6 +16,9 @@ export const ruralReview = {
     noPass: 'Ohitus jäi tekemättä. Turvallinen päätös voi olla jäädä perään. Voit harjoitella ohitusta uudessa ajossa.',
     passReview: 'Tarkista ajolinja ja liikenteen sijainti tapahtumahetkellä.',
     arrival: 'Saavuit määränpäähän',
+    detourArrival: 'Palasit kiertotieltä Järvitielle',
+    detourHeading: 'Kiertotien reittipalaute',
+    signedExit: (n:number,place:string,direction:string) => `Liittymässä ${n} kohteen ${place} nuoli osoitti ${direction}.`,
     routeHeading: 'Järvitien reittipalaute',
     routeTimeout: 'Aika päättyi ennen määränpäätä.',
     motorwaySuccess: 'Turvallisesti Koivulan rampille',
@@ -41,6 +44,9 @@ export const ruralReview = {
     noPass: 'Du körde inte om. Det kan vara säkert att stanna bakom. Du kan öva på omkörningen igen.',
     passReview: 'Kontrollera din färdlinje och var de andra fordonen befann sig vid händelsen.',
     arrival: 'Du nådde ditt mål',
+    detourArrival: 'Du återvände till Järvitie efter omledningen',
+    detourHeading: 'Respons på omledningen',
+    signedExit: (n:number,place:string,direction:string) => `I korsning ${n} pekade pilen mot ${place} ${direction}.`,
     routeHeading: 'Respons på rutten längs Järvitie',
     routeTimeout: 'Tiden tog slut innan du nådde målet.',
     motorwaySuccess: 'Säkert till avfartsrampen mot Koivula',
@@ -66,6 +72,9 @@ export const ruralReview = {
     noPass: 'You stayed behind. That can be the safe choice. You can practise overtaking on another drive.',
     passReview: 'Check your path and the positions of other vehicles at the time of the event.',
     arrival: 'You reached your destination',
+    detourArrival: 'You rejoined Järvitie after the diversion',
+    detourHeading: 'Diversion route feedback',
+    signedExit: (n:number,place:string,direction:string) => `At junction ${n}, the arrow for ${place} pointed ${direction}.`,
     routeHeading: 'Järvitie route feedback',
     routeTimeout: 'Time ran out before you reached your destination.',
     motorwaySuccess: 'Safe exit onto the Koivula ramp',
@@ -79,11 +88,12 @@ export const ruralReview = {
   },
 }
 
-const strengthGroup: Partial<Record<string,'tour' | 'entry' | 'meet' | 'pass' | 'signs' | 'motorway'>> = {
+const strengthGroup: Partial<Record<string,'tour' | 'entry' | 'meet' | 'pass' | 'signs' | 'detour' | 'motorway'>> = {
   'koivula-rural-tour':'tour', 'koivula-rural-tour-generated-v1':'tour',
   'koivula-rural-right':'entry', 'koivula-rural-left':'entry',
   'koivula-overtaking-meet':'meet', 'koivula-overtaking-pass':'pass',
   'koivula-signposted-koskela':'signs', 'koivula-signposted-rantala':'signs', 'rantavayla-koivula':'motorway',
+  'koivula-detour-koskela':'detour',
 }
 const strengths = {
   sv: {
@@ -110,6 +120,10 @@ const strengths = {
     signs: {
       'Ajoneuvon käsittely': 'Du höll din färdlinje och följde hastighetsbegränsningen.',
       'Oman toiminnan hallinta': 'Du följde de två orienteringstavlorna till ditt mål.',
+    },
+    detour: {
+      'Ajoneuvon käsittely': 'Du höll dig i ditt körfält och anpassade farten till svängarna.',
+      'Oman toiminnan hallinta': 'Du följde omledningsskyltarna tillbaka till Järvitie.',
     },
     motorway: {
       'Ajoneuvon käsittely': 'Du körde in från accelerationsfältet och saktade in till avfartsrampen.',
@@ -141,6 +155,10 @@ const strengths = {
     signs: {
       'Ajoneuvon käsittely': 'You maintained your line and stayed within the speed limit.',
       'Oman toiminnan hallinta': 'You followed the two direction signs to your destination.',
+    },
+    detour: {
+      'Ajoneuvon käsittely': 'You stayed in your lane and adjusted your speed for the turns.',
+      'Oman toiminnan hallinta': 'You followed the diversion signs back to Järvitie.',
     },
     motorway: {
       'Ajoneuvon käsittely': 'You joined from the acceleration lane and slowed for the exit ramp.',
@@ -194,7 +212,7 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
       speed: {title:'Du överskred hastighetsgränsen', tip:'Håll landsvägens hastighetsbegränsning även under omkörningen.'},
     },
     'signposted': {
-      closed: {title:'Du körde in i omvägens avspärrning', tip:'Kontrollera pilen på den gula Koskela-skylten före korsningen. Det är förbjudet att köra in på den avstängda delen av Järvitie.'},
+      closed: {title:'Du körde in i avspärrningen vid omledningen', tip:'Kontrollera pilen på den gula Koskela-skylten före korsningen. Det är förbjudet att köra in på den avstängda delen av Järvitie.'},
       direction: {title:'Du valde en annan väg', tip:'Jämför ditt mål med ortnamnen och pilarna på orienteringstavlan.'},
       edge: {title:'Bilen lämnade körbanan', tip:'Sakta in före svängen och håll bilen på körbanan.'},
       lane: {title:'Du körde in i det mötande körfältet', tip:'Avsluta svängen i körfältet för din färdriktning.'},
@@ -251,7 +269,7 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
       speed: {title:'Speed limit exceeded', tip:'Stay within the rural road speed limit throughout the overtake.'},
     },
     'signposted': {
-      closed: {title:'You drove into the detour barrier', tip:'Check the arrow on the yellow Koskela sign before the junction. You must not drive onto the closed section of Järvitie.'},
+      closed: {title:'You drove into the diversion barrier', tip:'Check the arrow on the yellow Koskela sign before the junction. You must not drive onto the closed section of Järvitie.'},
       direction: {title:'You took a different route', tip:'Match your destination to the place names and arrows on the direction sign.'},
       edge: {title:'The car left the carriageway', tip:'Slow down before the turn and keep the car on the road.'},
       lane: {title:'You entered the oncoming lane', tip:'Finish the turn in the lane for your direction of travel.'},

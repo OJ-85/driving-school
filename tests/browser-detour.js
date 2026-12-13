@@ -1,11 +1,11 @@
 async root => {
-  const context=await root.context().browser().newContext()
+  const context=await root.context().browser().newContext({viewport:{width:800,height:620}})
   try {
     await context.addInitScript(()=>{
       let time=0, pending=[]
       window.requestAnimationFrame=fn=>pending.push(fn)
-      window.advanceFrame=()=>{
-        time+=1000/60+0.000001
+      window.advanceFrame=(ticks=1)=>{
+        time+=ticks*(1000/60+0.000001)
         const work=pending
         pending=[]
         work.forEach(fn=>fn(time))
@@ -27,9 +27,10 @@ async root => {
         get('primary').click()
         window.advanceFrame()
         // The signed road turns right, left, left, right. Repeat the same pedal inputs on all runs.
-        const turns=mode==='closed'?[]:mode==='miss'?[737]:[737,1564,2613,3444]
-        for(let t=0;t<4050 && get('review').hidden;t++) {
-          const index=turns.findIndex(start=>t>=start && t<start+99)
+        const turns=mode==='closed'?[]:mode==='miss'?[720]:[720,1544,2590,3414]
+        const changes=[18,...turns.flatMap(start=>[start-28,start-27,start,start+105])]
+        for(let t=0;t<4050 && get('review').hidden;) {
+          const index=turns.findIndex(start=>t>=start && t<start+105)
           const signal=turns.findIndex(start=>t===start-28)
           hold('ArrowDown',t<18)
           hold('ArrowUp',t>=18 && t%52<9)
@@ -37,7 +38,10 @@ async root => {
           hold('KeyD',index===0 || index===3)
           hold('KeyZ',signal===1 || signal===2)
           hold('KeyX',signal===0 || signal===3)
-          window.advanceFrame()
+          const next=changes.find(tick=>tick>t)??Infinity
+          const ticks=Math.min(8,(t%52<9?9:52)-t%52,next-t)
+          window.advanceFrame(ticks)
+          t+=ticks
         }
         for(const code of held) hold(code,false)
         const title=get('feedback-title').textContent
