@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { pitched, pitchedRoof, type RoofTags } from './city-roofs'
+import { surfaceDetail } from './surfaces'
+import { litWindows, swaying } from './night'
 import { buildingHeight, partitionDistrict, tilesAround, type DistrictTile, type TileKey } from '../content/city-tiles'
 
 // Builds an imported OSM district (Kamppi) as 3D tiles around a point (backlog B-68, B-83).
@@ -336,22 +338,24 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
   const group = new T.Group()
   const point = (id: number) => map.nodes[id]
   // Flat layers pull forward in depth so they never fight with the ground seen from far away.
-  const asphalt = new T.MeshStandardMaterial({color: 0x3d4244, roughness: 0.95, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4})
+  const asphalt = surfaceDetail(new T.MeshStandardMaterial({color: 0x3d4244, roughness: 0.95, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4}), 'asphalt')
   const rails = new T.MeshStandardMaterial({color: 0x8e9696, metalness: 0.4, roughness: 0.5, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8})
   // OSM rings run either way round, so walls are two-sided; their shadows use the back faces to avoid acne.
   const metal = new T.MeshStandardMaterial({color: 0x59625f, metalness: 0.5, roughness: 0.6})
   const shelterGlass = new T.MeshStandardMaterial({color: 0x9fb8c0, transparent: true, opacity: 0.55, roughness: 0.2})
-  const facade = new T.MeshStandardMaterial({vertexColors: true, map: windowTexture(), roughness: 0.9, side: T.DoubleSide, shadowSide: T.BackSide})
+  const facade = litWindows(new T.MeshStandardMaterial({vertexColors: true, map: windowTexture(), roughness: 0.9, side: T.DoubleSide, shadowSide: T.BackSide}), 'texture')
   const shopfront = new T.MeshStandardMaterial({color: 0xcfc8ba, map: shopTexture(), roughness: 0.7, side: T.DoubleSide})
   // Ground cover lies under the streets: a smaller depth pull than asphalt.
   const turf = new T.MeshStandardMaterial({vertexColors: true, roughness: 1, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2})
   const water = new T.MeshStandardMaterial({color: 0x4b7a8f, roughness: 0.15, metalness: 0.1, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2})
   const quay = new T.MeshStandardMaterial({color: 0x8a8780, roughness: 0.85, side: T.DoubleSide})
   const bark = new T.MeshStandardMaterial({color: 0x5a4a3a, roughness: 1})
-  const leaves = new T.MeshStandardMaterial({roughness: 0.9, flatShading: true})
+  const leaves = swaying(new T.MeshStandardMaterial({roughness: 0.9, flatShading: true}))
   // Unit shapes scaled per tree: a 1 m trunk, a round crown and a spruce cone.
   const trunk = new T.CylinderGeometry(0.12, 0.18, 1, 6).translate(0, 0.5, 0)
-  const crown = new T.IcosahedronGeometry(1, 1)
+  // A crown of three lobes reads as a linden or maple rather than one ball (B-93).
+  const crown = mergeGeometries([[0, 0, 0, 1], [0.45, 0.3, 0.2, 0.7], [-0.4, 0.25, -0.25, 0.72]].map(([x, y, z, r]) =>
+    new T.IcosahedronGeometry(1, 1).scale(r, r, r).translate(x, y, z)))
   const cone = new T.ConeGeometry(1, 1, 7).translate(0, 0.5, 0)
   // A park bench 1.8 m long: seat, backrest and two leg frames, facing +Z.
   const wood = new T.MeshStandardMaterial({color: 0x6b4f36, roughness: 0.9})

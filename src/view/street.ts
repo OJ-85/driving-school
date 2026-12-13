@@ -56,7 +56,7 @@ import { createLowSun, lowSunDirection } from './low-sun'
 import { createMistedWindows } from './condensation'
 import { createRain } from './rain'
 import { createStreetLighting, streetLamps } from './street-lighting'
-import { axlePositions, bodyPoint, driverEye, indicatorBeat, halfWheelTrack } from '../sim/vehicle'
+import { bodyPoint, driverEye, indicatorBeat, halfWheelTrack } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
 import { createMirrors } from './mirrors'
 import { roadLabel } from './road-label'
@@ -67,16 +67,29 @@ import { examCrosswalk, roadPose, route } from '../sim/exam-road'
 import { comfort, easeTurn } from '../controls/comfort'
 import { createHorizon } from './horizon'
 import { createGpuSweep } from './gpu-sweep'
+import { personModel } from './people'
+import { litWindows, setWind, swaying } from './night'
 import { reflectSky } from './sky'
+import { cabinFrame, carModel, bodyTypes, lampAnchors, type BodyType } from './vehicles'
+import { setWetness, surfaceDetail, surfaceFor } from './surfaces'
 
 type View = 'overview' | 'driver' | 'above'
 const paint = new Map<number, T.MeshStandardMaterial>()
+const windowGlass = 0x54737a
+const crownColours = new Set([0x2f5340, 0x3a5f45, 0x426a4b, 0x4b7352, 0x527a57, 0x6f9450, 0x86a65d, 0x7a9c55, 0xb47c32, 0xce9742, 0xa8692a, 0x878668, 0xa3a384, 0x8f8f72])
 function material(color: number) {
-  if (!paint.has(color)) paint.set(color, new T.MeshStandardMaterial({ color, flatShading: true }))
+  if (!paint.has(color)) {
+    // Road greys, pavements, grass and snow get surface texture (B-86); wet asphalt also reflects (B-87).
+    const plain = new T.MeshStandardMaterial({ color, flatShading: true }), kind = surfaceFor(color)
+    if (crownColours.has(color)) swaying(plain)
+    // Window glass reflects the sky by day and some windows light up after dark (B-91).
+    if (color === windowGlass) plain.roughness = 0.15
+    paint.set(color, kind ? surfaceDetail(plain, kind, color === brakingSurfaces.wet.color) :
+      color === windowGlass ? litWindows(reflectSky(plain), 'cell') : plain)
+  }
   return paint.get(color)!
 }
 const cube = new T.BoxGeometry()
-const crown = new T.IcosahedronGeometry(1, 0)
 function part(parent: T.Object3D, geometry: T.BufferGeometry, color: number,
   x: number, y: number, z: number, width: number, height: number, depth: number) {
   const mesh = new T.Mesh(geometry, material(color))
@@ -98,13 +111,6 @@ function box(parent: T.Object3D, color: number, x: number, y: number, z: number,
 const carWheel = new T.CylinderGeometry(0.35, 0.35, 0.19, 10)
 const headLamp = new T.MeshStandardMaterial({ color: 0xffe6ae, emissive: 0xffe2a0, emissiveIntensity: 0.9, flatShading: true })
 const tailLamp = new T.MeshStandardMaterial({ color: 0xbc4538, emissive: 0xd8281c, emissiveIntensity: 0.6, flatShading: true })
-// Glossy paint and dark glass reflect the sky on standard graphics (B-85).
-const carGlass = reflectSky(new T.MeshStandardMaterial({ color: 0x2c3e48, roughness: 0.08, metalness: 0.1, flatShading: true }))
-const carPaints = new Map<number, T.MeshStandardMaterial>()
-function carPaint(color: number) {
-  if (!carPaints.has(color)) carPaints.set(color, reflectSky(new T.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.2, flatShading: true })))
-  return carPaints.get(color)!
-}
 /** A soft dark patch under cars and people grounds them where shadows are off or faint (B-88). */
 let contactShade: T.MeshBasicMaterial | undefined
 function contactShadeMaterial() {
@@ -131,19 +137,12 @@ function groundShade(parent: T.Object3D, width: number, length: number, y = 0.02
   parent.add(shade)
   return shade
 }
-function car(color: number) {
-  const group = new T.Group()
+// Traffic cycles through the body types so a street never shows one model over and over (B-89).
+let carsBuilt = 0
+function car(color: number, type: BodyType = bodyTypes[carsBuilt++ % bodyTypes.length]) {
+  const {group, anchors} = carModel(color, type, headLamp, tailLamp)
   groundShade(group, 2.5, 5.2)
-  box(group, 0x253337, 0, 0.39, 0, 1.7, 0.18, 4.2)
-  box(group, color, 0, 0.68, 0, 1.8, 0.52, 4.4).material = carPaint(color)
-  box(group, 0x456372, 0, 1.1, 0.18, 1.47, 0.64, 2.45).material = carGlass
-  box(group, color, 0, 1.44, 0.2, 1.5, 0.11, 2.35).material = carPaint(color)
-  for (const side of [-1, 1]) {
-    box(group, color, side * 0.742, 1.08, 0.2, 0.04, 0.58, 0.12).material = carPaint(color)
-    box(group, 0xffe6ae, side * 0.62, 0.76, -2.21, 0.4, 0.17, 0.04).material = headLamp
-    box(group, 0xbc4538, side * 0.65, 0.76, 2.21, 0.35, 0.16, 0.04).material = tailLamp
-    for (const z of axlePositions) part(group, carWheel, 0x253037, side * halfWheelTrack, 0.35, z, 1, 1, 1).rotation.z = Math.PI / 2
-  }
+  group.userData.anchors = anchors
   return group
 }
 
@@ -323,17 +322,30 @@ function house(world: T.Group, x: number, z: number, color: number, angle: numbe
   box(home, 0x58685d, 0, 1.4, 5.04, 1.05, 2.2, 0.12)
 }
 
+// Finnish trees (B-93): birches with white trunks and a crown of several lobes, and spruces
+// with five tiers on a dark trunk. Shapes vary a little with the position; crowns sway.
+const trunkShape = new T.CylinderGeometry(0.11, 0.17, 1, 6)
+const lobe = new T.IcosahedronGeometry(1, 1)
+const tier = new T.ConeGeometry(1, 1, 8)
 function tree(world: T.Group, x: number, z: number, size: number, pine: boolean, season?: SeasonalSurface) {
-  box(world, pine ? 0x786952 : 0xe7dfc5, x, 1.9 * size, z, 0.38, 3.8 * size, 0.38)
+  const seed = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1
   if (pine) {
-    for (let i = 0; i < 3; i++) {
-      part(world, new T.ConeGeometry(1, 1, 7), [0x476c55, 0x597c57, 0x668b60][i],
-        x, (3.4 + i * 1.6) * size, z, (2.1 - i * 0.42) * size, 4 * size, (2.1 - i * 0.42) * size)
+    part(world, trunkShape, 0x5b4a3a, x, 1.6 * size, z, 1.2, 3.2 * size, 1.2)
+    for (let i = 0; i < 5; i++) {
+      const width = (1.95 - i * 0.36) * size * (0.92 + seed * 0.16)
+      part(world, tier, [0x2f5340, 0x3a5f45, 0x426a4b, 0x4b7352, 0x527a57][i],
+        x, (2.2 + i * 1.25) * size, z, width, 2.7 * size, width).rotation.y = seed * 6 + i
     }
-  } else {
-    part(world, crown, season === 'leaves' ? 0xb47c32 : season === 'slush' ? 0x878668 : 0x7d9d59, x, 4.65 * size, z, 2.45 * size, 3.1 * size, 2.35 * size)
-    part(world, crown, season === 'leaves' ? 0xce9742 : season === 'slush' ? 0xa3a384 : 0x96ad63, x + size, 5.3 * size, z + 0.3, 1.6 * size, 2.4 * size, 1.7 * size)
+    return
   }
+  part(world, trunkShape, 0xe7dfc5, x, 2.2 * size, z, 1, 4.4 * size, 1)
+  const greens = season === 'leaves' ? [0xb47c32, 0xce9742, 0xa8692a] : season === 'slush' ? [0x878668, 0xa3a384, 0x8f8f72] : [0x6f9450, 0x86a65d, 0x7a9c55]
+  const lobes = [[0, 4.6, 0, 1.75], [0.85, 5.3, 0.35, 1.25], [-0.75, 5.05, -0.4, 1.3], [0.15, 6.0, -0.2, 1.05]]
+  lobes.forEach(([dx, y, dz, r], i) => {
+    const turn = seed * Math.PI * 2
+    const ox = dx * Math.cos(turn) - dz * Math.sin(turn), oz = dx * Math.sin(turn) + dz * Math.cos(turn)
+    part(world, lobe, greens[i % greens.length], x + ox * size, y * size, z + oz * size, r * size, r * 1.15 * size, r * size)
+  })
 }
 
 type RoadGround = Pick<typeof junctionNetwork, 'surfaces' | 'pavements' | 'markings'>
@@ -346,6 +358,25 @@ function drawRoad(world: T.Group, network: RoadGround, surface: BrakingSurface =
   for (const strip of network.surfaces) draw(strip, asphalt, -0.05, 0.1)
   for (const walk of network.pavements) draw(walk, snow ? 0xf1f3eb : 0xbeb9a6, 0.045, 0.13)
   if (!snow) for (const mark of network.markings) draw(mark, 0xeee9cd, 0.022, 0.018)
+  if (!snow) for (const strip of network.surfaces) carriagewayDetail(world, strip)
+}
+
+// Manhole covers in the lanes and gully gratings by the kerbs (B-95). Flat, shadowless and
+// batched with the road, so they cost two draw calls per world at most.
+const coverShape = new T.CylinderGeometry(0.32, 0.32, 1, 14)
+function carriagewayDetail(world: T.Group, strip: RoadStrip) {
+  if (strip.width < 5 || strip.length < 20) return
+  const c = Math.cos(strip.heading), s = Math.sin(strip.heading)
+  const at = (u: number, v: number) => [strip.x + u * c - v * s, strip.z + u * s + v * c]
+  for (let v = -strip.length / 2 + 6, i = 0; v < strip.length / 2 - 6; v += 19, i++) {
+    const side = i % 2 ? 1 : -1
+    const [gx, gz] = at(side * (strip.width / 2 - 0.3), v)
+    box(world, 0x262a2b, gx, 0.004, gz, 0.42, 0.012, 0.62).rotation.y = -strip.heading
+    if (i % 2 === 0) {
+      const [mx, mz] = at(side * strip.width * 0.18, v + 7)
+      part(world, coverShape, 0x2e3133, mx, 0.004, mz, 1, 0.012, 1)
+    }
+  }
 }
 
 function drawSeasonalPatch(world:T.Group, season:SeasonalSurface) {
@@ -1400,24 +1431,11 @@ function crossingFurniture(paint: typeof examCrosswalk, parkedVan?: typeof cross
   return group
 }
 
-function pedestrian(coat = 0xab5a32, sleeve = 0xa45b38) {
-  const person = new T.Group()
-  groundShade(person, 0.75, 0.6)
-  box(person, coat, 0, 1.12, 0, 0.35, 0.57, 0.24)
-  part(person, crown, 0xc49976, 0, 1.57, 0, 0.14, 0.18, 0.13)
-  box(person, 0x42464a, 0, 1.7, 0, 0.26, 0.08, 0.24)
-  const limbs = [-1, 1].map(side => {
-    const hip = new T.Group(), shoulder = new T.Group()
-    hip.position.set(side * 0.096, 0.88, 0)
-    shoulder.position.set(side * 0.21, 1.35, 0)
-    box(hip, 0x354858, 0, -0.415, 0, 0.15, 0.83, 0.15)
-    box(hip, 0x272c31, 0, -0.81, -0.045, 0.16, 0.11, 0.23)
-    box(shoulder, sleeve, 0, -0.24, 0, 0.115, 0.5, 0.15)
-    person.add(hip, shoulder)
-    return { hip, shoulder, side }
-  })
-  person.rotation.y = Math.PI / 2
-  return { person, limbs }
+function pedestrian(coat?: number, sleeve?: number) {
+  const model = personModel(coat, sleeve)
+  groundShade(model.person, 0.75, 0.6)
+  model.person.rotation.y = Math.PI / 2
+  return model
 }
 
 function drawSpeedSigns(group: T.Group, signs: ReadonlyArray<{x:number,z:number,limit:number,yaw?:number}>) {
@@ -1680,7 +1698,7 @@ function batchWorld(world: T.Group) {
   return scenery
 }
 
-export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolean) {
+export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolean, highQuality: () => boolean = () => false) {
   let headTurn: number | undefined, headTurnAt = 0
   // Multisampling is fixed when the context is created, so a low setting at start-up turns it off for the session.
   const renderer = new T.WebGLRenderer({ canvas, antialias: !lowQuality(), powerPreference: 'low-power' })
@@ -1788,6 +1806,11 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   scene.add(sun, sun.target, street)
   let exitModels:ReturnType<typeof parkedExitModels>|undefined
   const player = car(0xdf9a36)
+  const cabin = cabinFrame(0xdf9a36)
+  cabin.visible = false
+  scene.add(cabin)
+  // Body pitch from braking and accelerating, eased like a car's suspension (B-94).
+  let pitch = 0, lastSpeed = 0, lastTick = -1
   const amberLens = new T.MeshBasicMaterial({color:0xffae24})
   const indicatorLens = new T.BoxGeometry(0.18,0.15,0.23)
   const lamps = [-1, 1].map(side => {
@@ -1811,7 +1834,13 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     lens.position.set(x, center ? 1.28 : 0.76, center ? 1.42 : 2.25)
     leadBrakeLights.add(lens)
   }
-  other.add(leadBrakeLights)
+  /** Brake lights moved onto one model's tail lamps and rear window (B-89). */
+  function fitBrakes(brakes:T.Group, model:T.Group) {
+    const {tailZ,tailY,highZ,highY}=model.userData.anchors as ReturnType<typeof lampAnchors>
+    brakes.children.forEach((lens,i)=>i===2 ? lens.position.set(0,highY,highZ) : lens.position.set(lens.position.x,tailY,tailZ+0.02))
+    return brakes
+  }
+  other.add(fitBrakes(leadBrakeLights,other))
   const districtModels=new Map<string,{model:T.Group,brakes:T.Group,indicator:T.Group}>()
   const queueModels:{model:T.Group,brakes:T.Group,indicator:T.Group}[]=[]
   const trafficModels = [other]
@@ -1849,8 +1878,6 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     canvasSize.height = Math.max(Math.round(entry.contentRect.height), 1)
   }).observe(canvas)
   return (state: Session, view: View, replay = false, version = 7, headPose?: HeadPose, language: LessonLanguage = 'fi') => {
-    // In the overhead replay, camera altitude alone should not obscure the road layout.
-    scene.fog = view === 'above' ? null : streetFog
     if (!fogLights && (state.frontFog || state.rearFog)) fogLights = createFogLights(scene)
     fogLights?.(state, view !== 'driver')
     const glass = state.world === 'crossing' ? state.glass : undefined
@@ -1869,9 +1896,20 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     camera.far = longSight ? 1200 : 350
     horizon(longSight && view === 'driver', state.x, state.z)
     lightStreet(time === 'slush' ? 'day' : time === 'leaves' ? 'dusk' : time,state,state.world === 'night-road' ? state.highBeam : undefined, longSight, view === 'driver')
-    const low = lowQuality()
-    const ratio = low ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.5)
+    // In the overhead replay, camera altitude alone should not obscure the road layout. Zero density
+    // instead of removing the fog keeps every shader as it is: no recompiling when the view switches.
+    if (view === 'above' && streetFog instanceof T.FogExp2) streetFog.density = 0
+    const low = lowQuality(), high = !low && highQuality()
+    const ratio = low ? 0.75 : Math.min(window.devicePixelRatio || 1, high ? 2 : 1.5)
     renderer.shadowMap.enabled = !low
+    // "Tarkka" doubles the shadow resolution and softens edges less (B-96).
+    const shadowSize = high ? 4096 : 2048
+    if (sun.shadow.mapSize.x !== shadowSize) {
+      sun.shadow.mapSize.set(shadowSize, shadowSize)
+      sun.shadow.map?.dispose()
+      sun.shadow.map = null
+      sun.shadow.radius = high ? 4 : 3
+    }
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
     if (canvasSize.width !== width || canvasSize.height !== height) {
       width = canvasSize.width
@@ -2145,7 +2183,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         let parts=districtModels.get(district)
         if (!parts) {
           const model=car(district==='market' ? 0xa95d4c : 0x698068)
-          const brakes=leadBrakeLights.clone(), indicator=neighbourIndicator.clone()
+          const brakes=fitBrakes(leadBrakeLights.clone(),model), indicator=neighbourIndicator.clone()
           model.add(brakes,indicator)
           freeGround.add(model)
           parts={model,brakes,indicator}
@@ -2189,7 +2227,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       state.traffic?.forEach((actor,i)=>{
         if (!queueModels[i]) {
           const model=car(i===0 ? 0x8e4940 : 0x397491)
-          const brakes=leadBrakeLights.clone(),indicator=lamps[1].clone()
+          const brakes=fitBrakes(leadBrakeLights.clone(),model),indicator=lamps[1].clone()
           model.add(brakes,indicator)
           kamppi!.group.add(model)
           queueModels.push({model,brakes,indicator})
@@ -2489,8 +2527,20 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       headTurn = easeTurn(headTurn, turn, now - headTurnAt, !!headPose || comfort.reducedMotion)
       headTurnAt = now
       const yaw = state.heading + Math.PI * headTurn
-      const rise = headPose ? Math.tan(headPose.pitch * Math.PI / 180 - Math.atan(0.07)) : -0.07
+      if (state.tick !== lastTick) {
+        const seconds = (state.tick - lastTick) / 60
+        const accel = lastTick >= 0 && seconds > 0 && seconds < 0.5 ? (state.speed - lastSpeed) / seconds : 0
+        const target = comfort.reducedMotion ? 0 : T.MathUtils.clamp(accel * 0.0035, -0.03, 0.02)
+        pitch += (target - pitch) * Math.min(1, seconds * 6)
+        lastSpeed = state.speed
+        lastTick = state.tick
+      }
+      const rise = (headPose ? Math.tan(headPose.pitch * Math.PI / 180 - Math.atan(0.07)) : -0.07) + pitch
       camera.lookAt(camera.position.x + Math.sin(yaw), camera.position.y + rise + grade * Math.cos(yaw), camera.position.z - Math.cos(yaw))
+      // The car's own frame moves with the body, not with the driver's head.
+      cabin.visible = true
+      cabin.position.copy(camera.position)
+      cabin.rotation.set(Math.atan(grade) + pitch, -state.heading, 0, 'YXZ')
     } else if (view === 'above') {
       camera.fov = 51
       camera.up.set(0, 0, -1)
@@ -2515,6 +2565,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     camera.updateProjectionMatrix()
     lightStreet.sky.sun(sunDirection.subVectors(sun.position, sun.target.position), sun.color)
     lightStreet.sky.update(renderer, low)
+    setWetness(time === 'rain' ? 1 : 0)
+    setWind(state.tick / 60)
     renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
     // Main view cost, read by the browser perf gate (B-81) before the mirrors add theirs.
@@ -2524,6 +2576,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (lowSun?.sun.visible && view === 'driver' && crossingGround) lowSun.drawGlare(renderer,camera,crossingGround,person)
     if (shower) shower.glass.visible = false
     if (mistedWindows) mistedWindows.panes.visible = false
+    cabin.visible = false
     if (view === 'driver') mirrors.draw(state, replay, headPose, grade, language, tableHeight)
     else mirrors.hide()
   }
