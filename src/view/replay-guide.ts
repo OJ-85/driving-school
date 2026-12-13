@@ -4,19 +4,26 @@ import type {LessonLanguage} from '../content/lesson-translations'
 import {crossingEdge,type CrossingState} from '../sim/crossing'
 import type {State} from '../sim/intersection'
 import type {Session} from '../sim/replay'
+import type {RoundaboutState} from '../sim/roundabout'
 import {HZ} from '../sim/vehicle'
 import {crossingGuide,projectCrossing} from './crossing-guide'
 import {junctionGuide,projectJunction} from './junction-guide'
+import {roundaboutGuide} from './roundabout-guide'
 
 const el=(id:string)=>document.getElementById(id)!
 
 // The overhead camera points straight down with north up. Map SVG units to road metres
 // using the actual camera, so resizing the view does not move the paths off their lanes.
-function projectPaths(camera:PerspectiveCamera,state:State|CrossingState) {
+function projectPaths(camera:PerspectiveCamera,state:State|CrossingState|RoundaboutState) {
   const height=2*camera.position.y*Math.tan(camera.fov*Math.PI/360)
   const width=height*camera.aspect
   el('junction-paths').querySelector('svg')!.setAttribute('viewBox',
     [camera.position.x-width/2,camera.position.z-height/2,width,height].join(' '))
+  if(state.world==='roundabout') {
+    el('own-path').setAttribute('d','')
+    el('own-arrow').setAttribute('d','')
+    return
+  }
   const {x,z}=state
   const to=Math.min(z-8,state.world==='crossing' ? crossingEdge-9 : -10)
   el('own-path').setAttribute('d',`M${x} ${z-2.8} V${to}`)
@@ -29,12 +36,12 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
   const panel=el('junction-guide'), overlay=el('junction-paths')
   const toggle=el('show-paths') as HTMLInputElement
   const checks=el('junction-checks'), moments=el('junction-moments')
-  let guide:ReturnType<typeof junctionGuide|typeof crossingGuide>
+  let guide:ReturnType<typeof junctionGuide|typeof crossingGuide|typeof roundaboutGuide>
   const controls=new Map<HTMLButtonElement,number>()
   toggle.addEventListener('change',redraw)
 
   function open(frames:readonly Session[],language:LessonLanguage) {
-    guide=junctionGuide(frames,language) ?? crossingGuide(frames,language)
+    guide=junctionGuide(frames,language) ?? crossingGuide(frames,language) ?? roundaboutGuide(frames,language)
     overlay.hidden=true
     panel.hidden=!guide
     checks.replaceChildren()
@@ -44,8 +51,9 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
     panel.lang=overlay.lang=language
     el('junction-guide-title').textContent=guide.title
     el('paths-label').textContent=junctionReplayText[language].paths
-    el('street-routes').setAttribute('display',guide.world==='street' ? 'inline' : 'none')
-    el('crossing-routes').setAttribute('display',guide.world==='crossing' ? 'inline' : 'none')
+    for(const world of ['street','crossing','roundabout']) {
+      el(world+'-routes').setAttribute('display',guide.world===world ? 'inline' : 'none')
+    }
 
     function mark(parent:HTMLElement,{key,label,tick,missing}:Marker) {
       const row=document.createElement(tick===undefined ? 'span' : 'button')
@@ -66,12 +74,13 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
       for(const check of guide.checks) mark(checks,check)
     }
     for(const event of guide.timeline) mark(moments,event)
-    return guide.world==='crossing' ? guide.observations : []
+    return guide.world!=='street' ? guide.observations : []
   }
 
   function update(frame:Session) {
     const detail=guide?.world==='street' && frame.world==='street' ? guide.describe(frame) :
-      guide?.world==='crossing' && frame.world==='crossing' ? guide.describe(frame) : undefined
+      guide?.world==='crossing' && frame.world==='crossing' ? guide.describe(frame) :
+      guide?.world==='roundabout' && frame.world==='roundabout' ? guide.describe(frame) : undefined
     if(!detail) return
     const {message,label}=detail
     if(el('junction-phase').textContent!==message) el('junction-phase').textContent=message
@@ -93,6 +102,9 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
       } else if(guide?.world==='crossing' && frame.world==='crossing') {
         projectPaths(camera,frame)
         projectCrossing(frame)
+      } else if(guide?.world==='roundabout' && frame.world==='roundabout') {
+        projectPaths(camera,frame)
+        guide.project(frame)
       }
     },
     hide() { overlay.hidden=true },

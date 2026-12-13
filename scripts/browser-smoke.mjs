@@ -56,6 +56,7 @@ const smoke = [
   'tests/browser-junction-guide.mjs',
   // New scripts go last, so the shards keep the scripts they already ran.
   'tests/browser-lansisatama-3d.mjs',
+  'tests/browser-roundabout-guide.mjs',
 ]
 // CI distributes the default suite across runners. Explicit file lists always run in full.
 const requested = process.argv.slice(2)

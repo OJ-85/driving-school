@@ -18,5 +18,7 @@ export const aboveFocus: { [W in World]: AboveFocus } = {
   'lane-change': 'car', 'bus-stop': 'car', railway: 'car', 'shared-street': 'car', roadworks: 'car',
   motorway: 'car', 'exam-road': 'car', 'rural-entry': 'car', overtaking: 'car', 'free-drive': 'car', signposted: 'car', 'rural-tour': 'car',
   street: 'scene', course: 'scene', departure: 'scene', crossing: 'scene', 'cycle-turn': 'scene', 'left-turn': 'scene',
-  roundabout: 'scene', 'narrow-street': 'scene', school: 'scene',
+  // Follow the north exit beyond the ring so the car stays in shot on the longer two-lane route.
+  roundabout: state => ({x:0,z:Math.min(3,state.z+25)}),
+  'narrow-street': 'scene', school: 'scene',
 }
