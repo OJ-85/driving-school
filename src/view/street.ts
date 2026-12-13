@@ -2434,7 +2434,12 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       const centerZ = state.world === 'school' ? state.z - 7 : state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
       const focus = aboveFocus[state.world]
       const point = typeof focus === 'function' ? focus(state) : focus === 'car' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
-      camera.position.set(point.x, currentExit ? Math.max(14,17/camera.aspect) : state.world === 'parking' ? Math.max(23,28/camera.aspect) : Math.max(state.world === 'narrow-street' ? 80 : 70, 76 / camera.aspect), point.z)
+      // Keep both cars legible throughout a pass without a sudden zoom at minimum clearance.
+      const height=currentExit ? Math.max(14,17/camera.aspect) :
+        replay && state.world==='kamppi' && state.traffic ? Math.max(18,21/camera.aspect) :
+        state.world==='parking' ? Math.max(23,28/camera.aspect) :
+        Math.max(state.world==='narrow-street' ? 80 : 70,76/camera.aspect)
+      camera.position.set(point.x,height,point.z)
       camera.lookAt(point.x, 0, point.z)
     } else {
       camera.fov = 44

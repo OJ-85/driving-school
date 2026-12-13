@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { tsImport } from 'tsx/esm/api'
 import { beginStationDrive } from './browser-kamppi-crossings.mjs'
+import { runControllerFrames } from './browser-kallio-planned.mjs'
 
 export default async function changeDrive(page,base) {
   const {laneChangeDrive}=await tsImport('./kamppi-controller.ts',import.meta.url)
@@ -13,7 +14,7 @@ export default async function changeDrive(page,base) {
   const cues=[]
   let a=0
   for (const b of [3,20,60,172,184,220,250,input.length]) {
-    cues.push(...await page.evaluate(batch=>batch.map(frame=>window.kallioFrame(frame)),input.slice(a,b)))
+    cues.push(...await runControllerFrames(page,input.slice(a,b)))
     if (process.env.STATION_SCREENSHOTS) await page.screenshot({path:'output/change-'+b+'.png'})
     a=b
   }

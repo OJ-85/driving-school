@@ -41,7 +41,7 @@ import { startAuthoredNight, startNight, stepNight, nightRoad, type NightState }
 
 import { freeDestinations, freeDriveId, type FreeDestination } from '../content/free-driving'
 import { kallioId } from '../content/kallio-approach'
-import { stationVersions } from '../content/kamppi-station'
+import { stationRecordingIds, stationVersions } from '../content/kamppi-station'
 import { startKamppi, stepKamppi, type KamppiState } from './kamppi'
 import { kallioYieldId } from '../content/kallio-crossings'
 import { defaultKallioRoute, plannedKallioId, type KallioEndpoints } from '../content/kallio-route-drive'
@@ -138,7 +138,7 @@ type Stepper<W extends World> = (state: Extract<Session, { world: W }>, input: I
  */
 const steppers: { [W in World]: Stepper<W> } = {
   kallio:stepKallio,
-  kamppi:stepKamppi,
+  kamppi:(state,input,version)=>stepKamppi(state,input,version>=62),
   'free-drive': (state, input) => stepFreeDrive(state, input),
   'night-road': (state, input) => stepNight(state, input),
   'exam-road': (state, input, version) => stepRoad(state, input, version),
@@ -169,7 +169,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63
   freeDestination?: FreeDestination
   kallioRoute?: KallioEndpoints
   authored?: AuthoredScenario
@@ -257,15 +257,15 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 61
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && (value<=57 || stationRecordingIds.has(value))
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown, kallioRoute?:unknown}) {
   if (!supportedReplayVersion(record.version)) throw new Error('Tuntematon uusintaversio tai skenaario.')
   const version=record.version
-  const expected=stationVersions.get(record.scenarioId)
-  if (version===58 || version===59 || version===60 || version===61 || expected!==undefined) {
-    if (version!==expected || record.kallioRoute!==undefined || record.freeDestination!==undefined ||
+  const stationId=stationRecordingIds.get(version)
+  if (stationId || stationVersions.has(record.scenarioId)) {
+    if (record.scenarioId!==stationId || record.kallioRoute!==undefined || record.freeDestination!==undefined ||
       record.trafficDensity!==undefined || record.authored!==undefined || record.assists!==undefined || record.entryKmh!==undefined)
       throw Error('Virheellinen Kampin ajotallenne.')
     return startKamppi(record.scenarioId)

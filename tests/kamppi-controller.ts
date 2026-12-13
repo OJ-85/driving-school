@@ -15,13 +15,20 @@ export async function laneChangeDrive() {
   return stationDrive({change:true})
 }
 
-export function stationDrive(options:{ignoreLights?:boolean,leftLane?:boolean,signal?:boolean,speed?:number,queue?:boolean,ignoreQueue?:boolean,walk?:boolean,ignoreWalk?:boolean,change?:boolean}={}) {
+// Pass alongside the queue, then leave the road to end the recording after separation.
+export async function clearanceDrive(offset=-0.4,change=false) {
+  await prepareCollisions()
+  return stationDrive({queue:!change,change,ignoreLights:true,ignoreQueue:true,passOffset:offset,speed:5.4})
+}
+
+export function stationDrive(options:{ignoreLights?:boolean,leftLane?:boolean,signal?:boolean,speed?:number,queue?:boolean,ignoreQueue?:boolean,walk?:boolean,ignoreWalk?:boolean,change?:boolean,passOffset?:number}={}) {
   let state=startKamppi(options.change ? stationChangeId : options.walk ? stationWalkId : options.queue ? stationQueueId : undefined)
   const frames:Input[]=[],inputs:Input[]=[],waits=new Set<number>()
   let signalled=false
   while (state.outcome==='driving' && state.tick<7200) {
     const at=state.along+5
-    const right=options.change && at<99 ? -1.75+3.5*Math.max(0,(at-78)/21) :
+    const right=options.passOffset!==undefined ? (at<67 ? options.passOffset : -4) :
+      options.change && at<99 ? -1.75+3.5*Math.max(0,(at-78)/21) :
       options.leftLane && at>60 ? -1.75 : stationLane(at)
     const target=stationPoint(at,right)
     const dx=target.x-state.x,dz=target.z-state.z,turn=Math.atan2(dx,-dz)-state.heading

@@ -1,5 +1,6 @@
 import { stationFinish, stationFork, stationLane, stationLights, stationMap, stationPoint, stationPosition } from '../content/kamppi-station'
 import { committedOnAmber, junctionLights, speedAtSignal } from './traffic-lights'
+import type { PassSample } from './close-pass'
 import { HZ, type Pose, type Vehicle } from './vehicle'
 import { crossingPhase, type StationPedestrian } from './kamppi-crossings'
 
@@ -11,6 +12,7 @@ export function stationPhase(index:number,tick:number,pedestrians?:readonly Stat
 }
 
 export interface QueueCar extends Pose {
+  pass?:PassSample
   at:number
   speed:number
   braking:boolean

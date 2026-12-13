@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { tsImport } from 'tsx/esm/api'
-import { installKallioController } from './browser-kallio-planned.mjs'
+import { installKallioController, runControllerFrames } from './browser-kallio-planned.mjs'
 
 export default async function stationPractice(page,base) {
   const {stationDrive}=await tsImport('./kamppi-controller.ts',import.meta.url)
@@ -31,10 +31,9 @@ export default async function stationPractice(page,base) {
   assert.equal(await page.locator('#control-title').innerText(),'Driving controls')
   assert.equal(await page.locator('#steer-keys dt').innerText(),'Steer')
   assert.match(await page.locator('#control-note').innerText(),/Hold the brake/)
-  const run=inputs=>page.evaluate(data=>data.map(frame=>window.kallioFrame(frame)),inputs)
   const cues=[]
   for (const [a,b] of [[0,30],[30,160],[160,270],[270,batch.length]]) {
-    cues.push(...await run(batch.slice(a,b)))
+    cues.push(...await runControllerFrames(page,batch.slice(a,b)))
     if (process.env.STATION_SCREENSHOTS) await page.screenshot({path:'output/station-'+a+'.png'})
   }
   assert.ok(cues.some(line=>line.includes('Red') && line.includes('Follow the right lane')))

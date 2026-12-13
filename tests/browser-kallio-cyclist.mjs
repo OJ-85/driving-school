@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { controllerFrames, installKallioController } from './browser-kallio-planned.mjs'
+import { controllerFrames, installKallioController, runControllerFrames } from './browser-kallio-planned.mjs'
 import { tsImport } from 'tsx/esm/api'
 
 export default async function cyclistEncounter(page,base) {
@@ -24,7 +24,7 @@ export default async function cyclistEncounter(page,base) {
   await page.locator('#primary:not([disabled])').focus()
   await page.keyboard.press('Enter')
   await page.evaluate(()=>window.kallioFrame())
-  const cues=await page.evaluate(batch=>batch.map(frame=>window.kallioFrame(frame)),frames)
+  const cues=await runControllerFrames(page,frames)
   assert.ok(cues.some(line=>line.includes('cyclist approaching on the shared path')))
   assert.ok(cues.some(line=>line.includes('cyclist is crossing the road')))
   assert.equal(await page.locator('#feedback-title').innerText(),'Contact with a cyclist')

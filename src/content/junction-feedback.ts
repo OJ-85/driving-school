@@ -1,5 +1,14 @@
 import yieldRight from './yield-right.json'
 import rules from './junction-rules.json'
+import type { ClosePass } from '../sim/collisions'
+import type { LessonLanguage } from './lesson-translations'
+
+export function clearanceReading(pass:ClosePass,language:LessonLanguage) {
+  const copy=junctionFeedback[language]
+  const gap=pass.gap<0.01 ? copy.belowOne : String(Math.round(pass.gap*100))
+  const other=pass.otherSpeedKmh===undefined ? '' : ' '+copy.otherSpeed(Math.round(pass.otherSpeedKmh))
+  return copy.measurement(gap,Math.round(pass.speedKmh))+other
+}
 
 export const junctionFeedback = {
   fi: {

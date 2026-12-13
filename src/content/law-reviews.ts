@@ -258,6 +258,7 @@ const sections: Record<string, {sv:string, en:string}> = {
   'Harjoituksen turvaväli sähköpotkulautailijaan': {sv:'Övningens säkerhetsavstånd till elsparkcyklisten', en:'E-scooter clearance criterion for this exercise'},
   'Harjoituksen turvaväli pyöräilijään': {sv:'Övningens säkerhetsavstånd till cyklisten', en:'Cyclist clearance criterion for this exercise'},
   'Harjoituksen turvaväli risteyksessä': {sv:'Övningens säkerhetsavstånd i korsningen', en:'Junction clearance in this exercise'},
+  'Harjoituksen turvaväli toiseen autoon': {sv:'Övningens säkerhetsavstånd till en annan bil', en:'Practice clearance between cars'},
 }
 
 export function sectionLabel(section:string, language:LessonLanguage) {

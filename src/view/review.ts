@@ -19,7 +19,7 @@ import { junctionWinter } from '../content/winter-junction'
 import { assess, translateSavedAssessment } from '../learning/assessment'
 import { showAssessment } from './assessment'
 import { assessmentText, handlingStrengths } from '../content/assessment-translations'
-import { junctionFeedback } from '../content/junction-feedback'
+import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
 import { residentialReview, residentialRule } from '../content/residential-feedback'
 import { sectionLabel, trafficAct, trafficActEditions } from '../content/law-reviews'
 import { guidedTaskText } from '../content/guided-task-translations'
@@ -39,7 +39,7 @@ import { kallioText } from '../content/kallio-approach'
 import { kallioYieldText } from '../content/kallio-crossings'
 import { plannedText, routeLabel } from '../content/kallio-route-drive'
 import { crossingMoment, kallioDrivingHint, passedOnRight, stationCrossing, stationHint } from './driving-speech'
-import { queueDistance, queueText, stationChangeText, stationFork, stationLesson, stationText } from '../content/kamppi-station'
+import { queueDistance, queueText, stationCarLabels, stationChangeText, stationFork, stationLesson, stationText } from '../content/kamppi-station'
 import { stationGap } from '../sim/kamppi'
 import { nearestAhead } from '../sim/kamppi-traffic'
 import { kallioReplayChecks, turnLabels } from './kallio-replay'
@@ -676,6 +676,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   let replayLanguage: LessonLanguage = 'fi'
   let kallioChecks:Map<number,string>|undefined
   const stationChecks=new Map<number,string>()
+  const stationPasses=new Map<number,string>()
   let playing = false
   let driver = false
 
@@ -688,10 +689,12 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     const ruts = frame.world === 'course' && frame.cornerRun?.ruts
     el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(lastIndex(),replayLanguage) + (ruts ? ' · ' + riskCueText[replayLanguage].ruts(ruts.onFloor) : '')
     if (frame.world==='kamppi') {
-      const gap=frame.traffic && stationGap(frame,frame.traffic)
+      const clearance=stationPasses.get(index)
+      const gap=!clearance && frame.traffic && stationGap(frame,frame.traffic)
       const cue=frame.crossedLight===undefined ? stationHint(frame,replayLanguage) : stationCrossing(frame.crossedLight,frame.tick,replayLanguage,frame.pedestrians)
       const moment=stationChecks.get(index)
-      el('timestamp').textContent+=' · '+cue+(moment && !cue.includes(moment) ? ' · '+moment : '')+(gap ? ' · '+queueDistance(gap,replayLanguage) : '')
+      el('timestamp').textContent+=' · '+cue+(moment && !cue.includes(moment) ? ' · '+moment : '')+
+        (clearance ? ' · '+clearance : gap ? ' · '+queueDistance(gap,replayLanguage) : '')
     }
     if (frame.world==='kallio') {
       const moment=kallioChecks?.get(index)
@@ -808,7 +811,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     if (observations.value === '') return
     position = Number(observations.value)
     playing = false
-    driver = true
+    driver = !stationPasses.has(position)
     observations.selectedIndex = 0
     update()
   })
@@ -1141,8 +1144,16 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.sort((a,b) => a.tick-b.tick)
       }
       stationChecks.clear()
+      stationPasses.clear()
       if (end.world==='kamppi') {
         observations.labels![0].textContent=copy.controls
+        // The closest frame precedes confirmation of the pass, so use the completed drive.
+        for (const event of end.events) {
+          if (event.rule!=='carNearMiss') continue
+          const label=stationCarLabels[language][event.carIndex]+' · '+clearanceReading(event.closePass,language)
+          stationPasses.set(event.tick,label)
+          checks.push({tick:event.tick,label})
+        }
         for (const frame of frames) {
           if (frame.world==='kamppi' && frame.crossedLight!==undefined)
             checks.push({tick:frame.tick,label:stationCrossing(frame.crossedLight,frame.tick,language,frame.pedestrians)})
@@ -1203,6 +1214,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       feedback(end, tick => {
         position = tick
         playing = false
+        if (stationPasses.has(tick)) driver=false
         update()
       }, savedReport ? translateSavedAssessment(savedReport, end, language) : language === 'fi' ? assessment : undefined, record, retry, language)
       update()

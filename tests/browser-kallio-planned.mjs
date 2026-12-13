@@ -12,6 +12,23 @@ export async function controllerFrames(ends,options,expected='finished') {
     speedTick:state.events.find(e=>e.rule==='speed')?.tick}
 }
 
+// The simulated clock can submit minutes of WebGL work in seconds. Wait for a rendered
+// pixel after each batch so that page.reload never has to drain the entire drive.
+export async function runControllerFrames(page,inputs) {
+  const cues=[]
+  for (let i=0;i<inputs.length;i+=25) {
+    const lines=await page.evaluate(batch=>{
+      const result=batch.map(frame=>window.kallioFrame(frame))
+      const gl=document.querySelector('canvas').getContext('webgl2')
+      gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+      if (gl.isContextLost()) throw Error('WebGL context lost during the drive')
+      return result
+    },inputs.slice(i,i+25))
+    cues.push(...lines)
+  }
+  return cues
+}
+
 export async function installKallioController(page) {
   await page.addInitScript(()=>{
     const pad={index:0,id:'Kallio test controller',connected:true,mapping:'standard',axes:[0,0,0,0],
@@ -101,10 +118,7 @@ export default async function plannedDrive(page,base) {
   await page.keyboard.press('Enter')
   await page.evaluate(()=>window.kallioFrame())
   const seen=new Set()
-  for (let i=0;i<frames.length;i+=25) {
-    const lines=await page.evaluate(batch=>batch.map(frame=>window.kallioFrame(frame)),frames.slice(i,i+25))
-    for (const line of lines) seen.add(line.split(' · ').slice(0,2).join(' · '))
-  }
+  for (const line of await runControllerFrames(page,frames)) seen.add(line.split(' · ').slice(0,2).join(' · '))
   assert.ok([...seen].some(line=>line.includes('Turn right · Neljäs linja')))
   assert.ok([...seen].some(line=>line.includes('Give the pedestrian room to cross')))
   assert.equal(await page.locator('#feedback-title').innerText(),'You reached your destination')
@@ -155,7 +169,7 @@ export default async function plannedDrive(page,base) {
   await page.locator('#primary:not([disabled])').focus()
   await page.keyboard.press('Enter')
   await page.evaluate(()=>window.kallioFrame())
-  const passageCues=await page.evaluate(batch=>batch.map(frame=>window.kallioFrame(frame)),passage.frames)
+  const passageCues=await runControllerFrames(page,passage.frames)
   assert.ok(passageCues.some(line=>line.includes('Oncoming car. Keep right.')))
   const mix=await page.evaluate(()=>window.kallioAudio)
   assert.ok(mix.leftmost< -0.9)
@@ -195,7 +209,7 @@ export default async function plannedDrive(page,base) {
   await page.locator('#primary:not([disabled])').focus()
   await page.keyboard.press('Enter')
   await page.evaluate(()=>window.kallioFrame())
-  const signedCues=await page.evaluate(batch=>batch.map(frame=>window.kallioFrame(frame)),impact.frames)
+  const signedCues=await runControllerFrames(page,impact.frames)
   assert.ok(signedCues.some(line=>line.includes('Give the pedestrian room to cross')))
   assert.equal(await page.evaluate(()=>window.kallioAudio.impacts),0)
   assert.match(await page.locator('#rule-events').innerText(),/E1 sign/)
@@ -216,7 +230,7 @@ export default async function plannedDrive(page,base) {
   await page.locator('#primary:not([disabled])').focus()
   await page.keyboard.press('Enter')
   await page.evaluate(()=>window.kallioFrame())
-  const warnings=await page.evaluate(batch=>batch.map(frame=>window.kallioFrame(frame)),crash.frames)
+  const warnings=await runControllerFrames(page,crash.frames)
   assert.ok(warnings.some(line=>line.includes('The oncoming car is braking.')))
   assert.equal(await page.locator('#feedback-title').innerText(),'Collision with the oncoming car')
   assert.equal(await page.evaluate(()=>window.kallioAudio.impacts),1)

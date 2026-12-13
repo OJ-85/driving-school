@@ -5,7 +5,13 @@ export const stationId='helsinki-kamppi-v1-station'
 export const stationQueueId='helsinki-kamppi-v1-queue'
 export const stationWalkId='helsinki-kamppi-v1-crossings'
 export const stationChangeId='helsinki-kamppi-v1-change'
-export const stationVersions:ReadonlyMap<string,58|59|60|61>=new Map([[stationId,58],[stationQueueId,59],[stationWalkId,60],[stationChangeId,61]] as const)
+// Every historical version belongs to one exercise. Only the latest is used for new drives.
+const recordings=[
+  [58,stationId],[59,stationQueueId],[60,stationWalkId],[61,stationChangeId],
+  [62,stationQueueId],[63,stationChangeId],
+] as const
+export const stationRecordingIds:ReadonlyMap<number,string>=new Map(recordings)
+export const stationVersions:ReadonlyMap<string,typeof recordings[number][0]>=new Map(recordings.map(([version,id])=>[id,version]))
 export const stationFrom='Kaivokatu / Keskuskatu',stationTo='Asema-aukio / Postikatu'
 export const stationMap=map
 let distance=0
@@ -88,6 +94,11 @@ export const queueText={
     gap:'Leave more space',contact:'Collision with another car',tip:'Watch the brake lights and leave room to stop behind the car ahead.',
     review:'Compare your braking with the brake lights ahead. Check the signal before moving off.',
   },
+}
+export const stationCarLabels={
+  fi:['Punainen auto','Sininen auto'],
+  sv:['Röd bil','Blå bil'],
+  en:['Red car','Blue car'],
 }
 export const stationWalkText={
   fi:{
