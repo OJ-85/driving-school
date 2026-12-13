@@ -22,7 +22,17 @@
       "details": {"version": "kamppi-details-v1", "extracted": "2026-12-13", "responseSha256": "6017277fb78fadd364053c0a45fdf4a45917def4b7eaad6d75ddfb8890247a12"}
     },
     {"id": "kallio-hakaniemi", "name": "Kallio–Hakaniemi", "goals": ["one-way streets", "trams", "cyclists"], "status": "later"},
-    {"id": "lansisatama", "name": "Länsisatama–Jätkäsaari", "goals": ["harbour traffic", "Länsiväylä start"], "status": "later"},
+    {
+      "id": "lansisatama",
+      "name": "Länsisatama–Jätkäsaari, Ruoholahti ja Länsiväylä",
+      "goals": ["harbour traffic", "Länsiväylä start", "bridges", "shoreline"],
+      "bounds": {"minlat": 60.149, "minlon": 24.895, "maxlat": 60.1675, "maxlon": 24.929},
+      "version": "lansisatama-v1",
+      "extracted": "2026-12-13",
+      "responseSha256": "af9f7a1f8f7fcfc14553497a92c4016203e0145cdfbbf76eed9c67eb997b6e1e",
+      "landscape": {"version": "lansisatama-landscape-v1", "extracted": "2026-12-13", "responseSha256": "af9f7a1f8f7fcfc14553497a92c4016203e0145cdfbbf76eed9c67eb997b6e1e"},
+      "details": {"version": "lansisatama-details-v1", "extracted": "2026-12-13", "responseSha256": "af9f7a1f8f7fcfc14553497a92c4016203e0145cdfbbf76eed9c67eb997b6e1e"}
+    },
     {"id": "keha-i", "name": "Kehä I", "goals": ["signalised arterial", "interchanges", "weaving"], "status": "later"}
   ]
 }

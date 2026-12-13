@@ -16,6 +16,11 @@ export interface DriveReport {
   assessment: ReturnType<typeof assess>
 }
 
+/** A drive that reached its goal without a dangerous situation counts as done practice (B-30). */
+export function cleanFinish(report: Pick<DriveReport, 'outcome' | 'assessment'>) {
+  return report.outcome === 'finished' && !report.assessment.events.some(event => event.severity === 'vaaratilanne')
+}
+
 export function newReportId() {
   // getRandomValues is also available on local-network HTTP previews.
   return Array.from(crypto.getRandomValues(new Uint32Array(4)), word => word.toString(16).padStart(8, '0')).join('')

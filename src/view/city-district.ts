@@ -12,7 +12,7 @@ import { buildingHeight, partitionDistrict, tilesAround, type DistrictTile, type
 type Side = {lanes: number} | null
 export interface DistrictMap {
   nodes: Record<string, number[]>
-  roads: {id: number, nodes: number[], forward: Side, backward: Side, cars?: boolean}[]
+  roads: {id: number, nodes: number[], forward: Side, backward: Side, cars?: boolean, bridge?: boolean}[]
   tram: {id: number, nodes: number[]}[]
   buildings: {id: string, outer: number[][][], inner: number[][][], height?: number, levels?: number, roof?: RoofTags}[]
   stops?: {id: number, kind: string, point: number[]}[]
@@ -42,6 +42,12 @@ const pavingColours: Record<string, number> = {footway: 0xa9a59c, sidewalk: 0xb3
 const pathWidths: Record<string, number> = {footway: 2, path: 1.5, pedestrian: 4, steps: 2, cycleway: 2.2}
 // Unknown roof colours: dark sheet metal on pitched roofs, as on most older inner-city houses.
 const pitchedColour = new T.Color(0x4a4f50)
+const quayColour = new T.Color(0x8a8780)
+function painted(geometry: T.BufferGeometry, colour: T.Color) {
+  const count = geometry.getAttribute('position').count
+  geometry.setAttribute('color', new T.Float32BufferAttribute(Array.from({length: count * 3}, (_, i) => [colour.r, colour.g, colour.b][i % 3]), 3))
+  return geometry
+}
 function tagColour(value: string | undefined, fallback: T.Color) {
   if (!value) return fallback
   const colour = new T.Color()
@@ -117,6 +123,48 @@ function ribbon(points: number[][], width: number, y: number) {
   geometry.setIndex(index)
   geometry.computeVertexNormals()
   return geometry
+}
+
+/**
+ * A quay along a shoreline: a 1.6 m granite coping on the land side (left of travel) at 0.5 m,
+ * and a wall face down to the water on the sea side.
+ */
+function quayEdge(points: number[][], width = 1.6, top = 0.5) {
+  const land = points.map(([x, z], i) => {
+    const [ax, az] = points[Math.max(i - 1, 0)], [bx, bz] = points[Math.min(i + 1, points.length - 1)]
+    const length = Math.hypot(bx - ax, bz - az) || 1
+    return [x + (bz - az) / length * width / 2, z - (bx - ax) / length * width / 2]
+  })
+  const coping = ribbon(land, width, top)
+  const positions: number[] = [], index: number[] = []
+  points.forEach(([x, z], i) => {
+    positions.push(x, top, z, x, 0, z)
+    if (i) index.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i)
+  })
+  const wall = new T.BufferGeometry()
+  wall.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  wall.setIndex(index)
+  wall.computeVertexNormals()
+  return mergeGeometries([coping, wall])
+}
+
+/** Two thin walls along the edges of a bridge deck `width` metres wide, from below the water up to 1 m. */
+function parapets(points: number[][], width: number) {
+  return [-1, 1].map(side => {
+    const positions: number[] = [], index: number[] = []
+    points.forEach(([x, z], i) => {
+      const [ax, az] = points[Math.max(i - 1, 0)], [bx, bz] = points[Math.min(i + 1, points.length - 1)]
+      const length = Math.hypot(bx - ax, bz - az) || 1
+      const ex = x - (bz - az) / length * width / 2 * side, ez = z + (bx - ax) / length * width / 2 * side
+      positions.push(ex, 1, ez, ex, -0.3, ez)
+      if (i) index.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i)
+    })
+    const wall = new T.BufferGeometry()
+    wall.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+    wall.setIndex(index)
+    wall.computeVertexNormals()
+    return wall
+  })
 }
 
 /** Direction (radians, as for rotation.y) of the nearest polyline segment to a point. */
@@ -348,7 +396,6 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
   // Ground cover lies under the streets: a smaller depth pull than asphalt.
   const turf = new T.MeshStandardMaterial({vertexColors: true, roughness: 1, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2})
   const water = new T.MeshStandardMaterial({color: 0x4b7a8f, roughness: 0.15, metalness: 0.1, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2})
-  const quay = new T.MeshStandardMaterial({color: 0x8a8780, roughness: 0.85, side: T.DoubleSide})
   const bark = new T.MeshStandardMaterial({color: 0x5a4a3a, roughness: 1})
   const leaves = swaying(new T.MeshStandardMaterial({roughness: 0.9, flatShading: true}))
   // Unit shapes scaled per tree: a 1 m trunk, a round crown and a spruce cone.
@@ -382,6 +429,14 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
       strip.setAttribute('color', new T.Float32BufferAttribute(Array.from({length: count * 3}, (_, i) => [paving.r, paving.g, paving.b][i % 3]), 3))
       ground.push(strip)
     }
+    // A granite quay along the mapped shoreline (the land lies on its left), and a concrete deck edge
+    // with a 1 m parapet on both sides of each bridge: painted into the ground mesh, no extra draw call.
+    const stone = [...tile.coast.map(line => quayEdge(line.points))]
+    for (const road of tile.roads) if (road.bridge) {
+      const lanes = (road.forward?.lanes ?? 0) + (road.backward?.lanes ?? 0)
+      stone.push(...parapets(road.nodes.map(point), Math.max(lanes, 1) * laneWidth + 1))
+    }
+    ground.push(...stone.map(geometry => painted(geometry.index ? geometry.toNonIndexed() : geometry, quayColour)))
     if (ground.length) {
       const lawns = new T.Mesh(mergeGeometries(ground), turf)
       lawns.receiveShadow = true
@@ -389,9 +444,6 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
     }
     const pools = tile.areas.filter(a => a.kind === 'water').flatMap(area => flatArea(area, 0.045, new T.Color(0xffffff)))
     if (pools.length) mesh.add(new T.Mesh(mergeGeometries(pools), water))
-    // A granite quay edge along the mapped shoreline (the land lies on its left).
-    const quays = tile.coast.map(line => ribbon(line.points, 2, 0.4))
-    if (quays.length) mesh.add(new T.Mesh(mergeGeometries(quays), quay))
     if (tile.trees.length) mesh.add(...treeInstances(tile.trees, trunk, crown, cone, bark, leaves))
     if (tile.benches.length) {
       const streets = tile.paths.map(p => p.points)
@@ -491,7 +543,7 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
     dispose() {
       for (const {mesh} of built.values()) dispose(mesh)
       built.clear()
-      asphalt.dispose(); rails.dispose(); turf.dispose(); water.dispose(); quay.dispose(); bark.dispose(); leaves.dispose()
+      asphalt.dispose(); rails.dispose(); turf.dispose(); water.dispose(); bark.dispose(); leaves.dispose()
       trunk.dispose(); crown.dispose(); cone.dispose(); bench.dispose(); wood.dispose()
        metal.dispose(); shelterGlass.dispose(); facade.map?.dispose(); facade.dispose(); shopfront.map?.dispose(); shopfront.dispose()
     },

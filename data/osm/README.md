@@ -22,6 +22,9 @@ Kun lähdeaineisto päivitetään uudempaan otteeseen, kirjaa otteen päivämä�
 | Kamppi–Mannerheimintie, Helsinki | 12.12.2026 · `kamppi-v1.osm.json.gz` | `4b3e3b8167fed2b93f4ac33590095b11a2308d3bb157fb6f7bae05da4a2ca0f4` |
 | Kamppi–Mannerheimintie, maisema | 13.12.2026 · `kamppi-landscape-v1.osm.json.gz` | `8424215bb0efb67fd6710dbcd114d7873016f76370fe31eeee20364209278eb9` |
 | Kamppi–Mannerheimintie, kävelytiet, penkit ja katot | 13.12.2026 · `kamppi-details-v1.osm.json.gz` | `7e128bcb01917bbe7606c5216effeae2e49b03dac6b47f471e28a7507147c852` |
+| Länsisatama–Jätkäsaari, Ruoholahti ja Länsiväylä | 13.12.2026 · `lansisatama-v1.osm.json.gz` | `61246d91b15fce2f1c2986bbbb8dfa6636f087ac9ac69da0d485a6f00fd71668` |
+| Länsisatama, maisema ja meri | 13.12.2026 · `lansisatama-landscape-v1.osm.json.gz` | `c382335e3e10e72abe86412b8e592c53d755a2c985d7287556ae3fb557e09523` |
+| Länsisatama, kävelytiet, penkit ja katot | 13.12.2026 · `lansisatama-details-v1.osm.json.gz` | `94f0b6b80e84a053ea66f84131467d5d9b485e00603a76c162d824d405968680` |
 
 Ensimmäinen ote kattaa noin 249 × 200 metriä. Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Kallion katukartta** näyttää kahdeksan kadun geometrian, yksisuuntaisten osuuksien suunnat ja rakennusten pohjat. Pohjoinen on ylhäällä. Katujen piirtoleveydet ovat kaavakuvan viivoja. Kartasta voi avata Itäisen Papinkadun ajoharjoituksen.
 
@@ -45,7 +48,7 @@ Reittiajo varaa suojatielle seitsemän kertaa kolmen metrin alueen kävelysuunna
 
 ## Alueet ja Kampin ote
 
-`areas.json` luettelee tuotavat alueet (backlog B-82). Ensimmäisenä laajempana alueena on Kamppi–Mannerheimintie: raitiovaunut, liikennevalot, bussikaistat, yksisuuntaiset kadut ja kaistaopasteet. Kallio–Hakaniemi, Länsisatama–Jätkäsaari ja Kehä I on merkitty myöhemmiksi.
+`areas.json` luettelee tuotavat alueet (backlog B-82). Ensimmäisenä laajempana alueena on Kamppi–Mannerheimintie: raitiovaunut, liikennevalot, bussikaistat, yksisuuntaiset kadut ja kaistaopasteet. Länsisatama–Jätkäsaari on tuotu toisena (katso alla). Kallio–Hakaniemi ja Kehä I on merkitty myöhemmiksi.
 
 Kampin ote kattaa noin 885 × 723 metriä (rajaus 24.929–24.945 E, 60.1660–60.1725 N). [OSM API:n aluerajauksen](https://api.openstreetmap.org/api/0.6/map.json?bbox=24.9290,60.1660,24.9450,60.1725) vastauksen SHA-256 oli `2d70f8e0c1f5f2668e8bb0fc821875c9a47f84c2c9ac6feaacb66a392a5fed74`. Pakattu lähde `kamppi-v1.osm.json.gz` säilyttää ajettavat kadut, raitiotiet, rakennukset, kääntymisrajoitukset, liikennevalo-, suojatie- ja väistämissolmut sekä pysäkit. Muokkaajatiedot ja muut tagit jätetään pois.
 
@@ -83,4 +86,16 @@ Pakattu lähde `kamppi-details-v1.osm.json.gz` säilyttää tieosat `highway=foo
 Suorita `node scripts/import-helsinki.mjs --area kamppi --details`. Komento muodostaa tiedostot `kamppi-details-v1.json` (polut, aukiot, penkit metreinä ja katot rakennustunnuksittain) ja `kamppi-details-v1-report.json` (määrät lajeittain).
 
 Otteessa on 1 248 polkua, 53 kävelyaukiota, 66 penkkiä ja 86 rakennuksen kattotiedot, joista 25 on harja-, aumakatto-, pyramidi-, pulpetti- tai kupolikattoja. Rakennusosien (`building:part`) katot eivät ole mukana, koska tieverkon otteessa on vain rakennusten ääriviivat. Kattojen korkeus ilman `roof:height`- tai `roof:levels`-tietoa (noin 35 asteen harja), väri ilman `roof:colour`-tietoa, polkujen leveydet ja penkin malli ovat mallinnusratkaisuja.
+
+## Länsisatama–Jätkäsaari, Ruoholahti ja Länsiväylä
+
+Toinen laajempi alue (backlog B-82) kattaa Länsisataman, Jätkäsaaren, Ruoholahden ja Länsiväylän Lauttasaaren sillalle asti: noin 1 881 × 2 057 metriä (rajaus 24.895–24.929 E, 60.1490–60.1675 N). Alue on yksi [OSM API:n aluerajaus](https://api.openstreetmap.org/api/0.6/map.json?bbox=24.8950,60.1490,24.9290,60.1675), koska vastauksessa on alle 50 000 solmua (43 849). Vastaus haettiin 13.12.2026, ja sen SHA-256 oli `af9f7a1f8f7fcfc14553497a92c4016203e0145cdfbbf76eed9c67eb997b6e1e`. Tieverkko, maisema ja yksityiskohdat ovat saman vastauksen kolme erillistä otetta, joten niillä on sama origo.
+
+Suorita `node scripts/import-helsinki.mjs --area lansisatama`, `--area lansisatama --landscape` ja `--area lansisatama --details`. Aluetuonti säilyttää nyt myös moottoritiet, valtatiet ja rampit (`motorway`, `trunk` ja `*_link`). Moottoritie ja sen ramppi ovat yksisuuntaisia, ellei tagi muuta kerro. Kampin ote ei muutu, koska siinä ei ole näitä tieluokkia.
+
+Otteessa on 641 tieosaa (niistä Länsiväylän moottoritie, rampit, Lauttasaaren silta ja Crusellinsilta), 251 raitiotieosaa, 70 liikennevaloa, 60 pysäkkiä, 12 kääntymisrajoitusta ja 575 rakennusta, sekä 2 756 puuta ja 2 850 polkua. Raportin `lansisatama-v1-report.json` mukaan 202 tieosan kaistamäärä on arvioitu, ja 28 tieosalta puuttuu nopeusrajoitus (enimmäkseen nimettömiä satama- ja huoltoteitä). Täydennystiedosto `lansisatama-v1-overrides.json` antaa Lapinrinteen seitsemälle pihakatuosuudelle 20 km/h:n rajoituksen [tieliikennelain 43 §:n](https://www.finlex.fi/fi/lainsaadanto/2018/729) mukaan.
+
+**Meri.** OSM ei merkitse merta alueena vaan rantaviivana (`natural=coastline`), jonka vasemmalla puolella on maa. Tuonti yhdistää rantaviivan tieosat ketjuiksi, rajaa ne otteen reunaan ja sulkee meren otteen reunaa pitkin myötäpäivään seuraavaan rantaviivan alkuun. Meri pilkotaan näkymän 250 metrin ruutuihin, jotta jokainen ruutu piirtää oman osansa. Rantaviivan sisään jäävät suljetut renkaat ovat saaria. Raportti luettelee rantaviivan otteen sisällä alkavat tai päättyvät kohdat. Laiturin 1,6 metrin graniittireuna 0,5 metrin korkeudella ja siltojen metrin kaiteet ovat mallinnusratkaisuja.
+
+**Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Länsisatama, Jätkäsaari ja Länsiväylä 3D** näyttää alueen kolmiulotteisena. Ajoharjoituksia alueella ei vielä ole.
 
