@@ -2,7 +2,7 @@ import { localSettingsText } from '../content/local-settings-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import type { TheoryExam, theoryExamRecord } from '../learning/theory-exam'
 import { theoryExamKey } from '../learning/theory-exam-key'
-import { currentDataReset, dataResetKey, practiceStatisticsKey, preferenceKeys } from '../controls/storage-keys'
+import { currentDataReset, dataResetKey, examResumeKey, practiceStatisticsKey, preferenceKeys } from '../controls/storage-keys'
 import { exportVersion, migrateExport, NewerExportError } from '../learning/save-format'
 import { clearProgress, exportProgress, importProgress } from '../learning/progress'
 
@@ -167,7 +167,7 @@ export function setupDataControls(language: () => LessonLanguage, exportExam: ()
     }
     reloading = true
     let preferencesCleared = true
-    for (const key of [practiceStatisticsKey, ...Object.values(preferenceKeys)]) {
+    for (const key of [practiceStatisticsKey, examResumeKey, ...Object.values(preferenceKeys)]) {
       try { localStorage.removeItem(key) } catch { preferencesCleared = false }
     }
     let draftsCleared = clearExamDraft()

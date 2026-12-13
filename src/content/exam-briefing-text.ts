@@ -5,6 +5,7 @@ export const examBriefingText = {
     shortOverview:examRoute.overview,
     format:'Koeajon pituus',
     redraw:'Vaihda reittiä',
+    resume:(done:number)=>`Jatka keskeytynyttä koeajoa (${done} ${done===1?'osuus':'osuutta'} ajettu)`,
     intro:'Alkukeskustelu · Tutkinnon vastaanottaja',
     discussion:'Keskustelu vastaanottajan kanssa',
     welcome:'Aja itsenäisesti ja turvallisesti. Kirjaan havaintoja auton käsittelystä, muiden huomioimisesta, ennakoinnista ja oman toimintasi hallinnasta. Saat kysyä ohjeista myös kesken ajon.',
@@ -35,6 +36,7 @@ export const examBriefingText = {
   sv:{
     format:'Körprovets längd',
     redraw:'Byt rutt',
+    resume:(done:number)=>`Fortsätt det avbrutna körprovet (${done} ${done===1?'del körd':'delar körda'})`,
     intro:'Inledande samtal · Förarprövaren',
     discussion:'Samtal med förarprövaren',
     welcome:'Kör självständigt och säkert. Jag bedömer hur du hanterar bilen, tar hänsyn till andra, förutser trafiksituationer och styr ditt eget agerande. Du kan fråga om anvisningarna under körningen.',
@@ -66,6 +68,7 @@ export const examBriefingText = {
   en:{
     format:'Driving test length',
     redraw:'Change route',
+    resume:(done:number)=>`Continue the interrupted test (${done} ${done===1?'part':'parts'} driven)`,
     intro:'Opening discussion · Examiner',
     discussion:'Discussion with the examiner',
     welcome:'Drive independently and safely. I’ll assess how you handle the car, consider others, anticipate traffic situations and manage your own actions. You can ask about the directions during the drive.',
