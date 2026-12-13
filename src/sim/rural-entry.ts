@@ -5,6 +5,8 @@ import { gazeTarget } from './observation'
 import { HZ, bodyPoint, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
 export { ruralEntry }
+// The rear of a 4.4 m car has passed the edge of Myllytie at this distance from its centreline.
+export const ruralEntryClearanceX = ruralEntry.map.sideHalfWidth+2.2
 type Rule = keyof typeof ruralEntry.rules
 interface MainRoadCar {x:number,z:number,direction:number,speed:number,cruise:number,braking:boolean}
 export interface RuralEntryState extends DriveFrame, Vehicle, Indicators {
@@ -32,10 +34,10 @@ export function startRuralEntry(seed:number,variant:FileVariant<typeof ruralEntr
     entered:false,establishedTick:null,overLimitTicks:0,traffic,gaze:'forward',events:[],eventTick:null,outcome:'driving'}
 }
 
-export function ruralEntrySteering(s:RuralEntryState) {
+export function ruralEntrySteering(s:RuralEntryState, inputDelaySeconds=0) {
   const d = s.turn === 'right' ? 1 : -1
   const laneZ = (d === 1 ? ruralEntryRoad.east : ruralEntryRoad.west).start.z
-  const startZ = laneZ+4.65+0.22*Math.max(0,s.speed)
+  const startZ = laneZ+4.65+(0.22+inputDelaySeconds)*Math.max(0,s.speed)
   if (s.z > startZ && Math.abs(s.heading) < 0.05) return 0
   const correction = Math.abs(s.heading) > 1.15 ? Math.max(-0.2,Math.min(0.2,(laneZ-s.z)*0.17)) : 0
   const desired = d*(Math.PI/2+correction)
@@ -50,7 +52,7 @@ export function stepRuralEntry(prev:RuralEntryState,input:Input):RuralEntryState
   const d = prev.turn === 'right' ? 1 : -1
   const cos = Math.cos(car.heading), sin = Math.sin(car.heading)
   const halfX = 0.9*Math.abs(cos)+2.2*Math.abs(sin), halfZ = 2.2*Math.abs(cos)+0.9*Math.abs(sin)
-  const established = d*car.x > map.sideHalfWidth+2.2 && d*sin > 0.9
+  const established = d*car.x > ruralEntryClearanceX && d*sin > 0.9
   const establishedTick = prev.establishedTick ?? (established ? tick : null)
   const lights = indicators(prev,input.signal,car.steering,established)
   const leftTick = gaze === 'left' ? tick : prev.leftTick, rightTick = gaze === 'right' ? tick : prev.rightTick
@@ -85,7 +87,7 @@ export function stepRuralEntry(prev:RuralEntryState,input:Input):RuralEntryState
   const corners = [-0.9,0.9].flatMap(x=>[-2.2,2.2].map(z=>bodyPoint(car,x,z)))
   const offRoad = corners.some(p=> p.z < -map.mainHalfWidth || p.z > map.approachLength ||
     (p.z > map.mainHalfWidth && Math.abs(p.x) > map.sideHalfWidth))
-  const wrongLane = d*car.x < -map.sideHalfWidth-2.2 || (Math.abs(car.x)>map.sideHalfWidth+4 && d*car.z-halfZ < 0)
+  const wrongLane = d*car.x < -ruralEntryClearanceX || (Math.abs(car.x)>map.sideHalfWidth+4 && d*car.z-halfZ < 0)
   if (outcome === 'driving') {
     if (offRoad || wrongLane) {record('route'); outcome='off-route'}
     else if (d*car.x >= triggers.finishDistance && established) outcome='finished'

@@ -603,7 +603,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('conditions').textContent = 'rain' in visible && visible.rain ? 'Kesä · vesisade · märkä tie' :
     visible.world === 'night-road' ? (visible.animal ? nightCopy.dusk : nightCopy.night) :
     visible.world === 'crossing' ? crossingWeather[sceneLanguage][crossingEnvironment(visible)] :
-    school || kallio || kamppi || visible.world === 'shared-street' || visible.world === 'signposted' ? pickerText[sceneLanguage].summerDry :
+    school || kallio || kamppi || visible.world === 'shared-street' || visible.world === 'signposted' || visible.world === 'rural-entry' ? pickerText[sceneLanguage].summerDry :
     visible.world === 'motorway' ? (visible.scenarioId === winterMotorway.id ? pickerText[sceneLanguage].winterDry : pickerText[sceneLanguage].summerDry) :
     visible.world === 'rural-tour' && visible.thaw ? 'Kevät · soratie · kelirikko' :
     visible.world === 'course' && visible.cornerRun?.ruts ? riskReview[cockpitLanguage()].rutConditions : brakingSurfaces[surface ?? 'dry'].conditions
@@ -615,6 +615,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
   if (visible.world==='motorway') el('other-label').textContent=pickerText[sceneLanguage].motorwayTraffic
+  if (visible.world==='rural-entry') el('other-label').textContent=pickerText[sceneLanguage].mainRoadTraffic
   if (visible.world==='roadworks' || visible.world==='railway') {
     el('conditions').textContent=pickerText[sceneLanguage].summerDry
     el('other-label').textContent=visible.world==='roadworks' ? roadworksText[sceneLanguage].other :
@@ -1083,7 +1084,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
 function hasTranslatedPractice(frame:Session) {
   if (frame.world === 'kallio' || frame.world==='kamppi') return true
   return frame.world === 'school' || frame.world === 'free-drive' || hasTranslatedStreetPractice(frame.world) || frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
-    || frame.world === 'night-road' || frame.world === 'rural-entry'
+    || frame.world === 'night-road'
     || frame.world === 'rural-tour' && frame.scenarioId === ruralTour.scenarios.standard.id
 }
 
