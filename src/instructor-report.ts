@@ -97,6 +97,12 @@ async function render() {
     item.append(reportTitle(note, language), ' · ' + copy.frequency(note.count, windowSize) + ' (' + names[areas[note.area]] + ')')
     return item
   }))
+  // Older links carry neither, so the section only appears when the link has them.
+  el('report-path-section').hidden = !data.lessons && !data.exam
+  el('report-path-title').textContent = copy.path
+  el('report-lessons').hidden = !data.lessons
+  el('report-lessons').textContent = data.lessons ? copy.lessons(data.lessons.done, data.lessons.total) : ''
+  el('report-exam').textContent = data.exam ? copy.exam(data.exam.passed, data.exam.kind === 'full', date.format(data.exam.ended), data.exam.attempts) : copy.noExam
   const recent = data.recent ?? [], outcomes: Record<string, string> = driveHistoryText[language].outcomes
   el('report-recent-section').hidden = !recent.length
   el('report-recent').replaceChildren(...recent.map(drive => {

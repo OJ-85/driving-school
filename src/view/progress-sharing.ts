@@ -1,7 +1,8 @@
 import { sharingText } from '../content/shared-progress-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { snapshotFragment, type ReportTitles } from '../learning/instructor-snapshot'
-import { sharedObservations, summarizeProgress } from '../learning/share-progress'
+import { examSummary, lessonProgress, sharedObservations, summarizeProgress, type PathProgress } from '../learning/share-progress'
+import { readExamAttempts, readProgress } from '../learning/progress'
 import type { DriveReport } from '../learning/history'
 
 type TranslatedReports = Partial<Record<'sv' | 'en', DriveReport['assessment']>>
@@ -21,9 +22,13 @@ export function createProgressSharing(readTranslations: ReadTranslations) {
 
   create.addEventListener('click', async () => {
     const observations = sharedObservations(reports)
-    const snapshot = summarizeProgress(reports, Date.now(), observations)
-    if (!snapshot) return
     const request = ++revision, labels = sharingText[language]
+    const path: PathProgress = {}
+    try { path.lessons = lessonProgress(await readProgress()) } catch { /* Shared without the lesson count. */ }
+    try { path.exam = examSummary(await readExamAttempts()) } catch { /* Shared without the exam. */ }
+    if (request !== revision) return
+    const snapshot = summarizeProgress(reports, Date.now(), observations, path)
+    if (!snapshot) return
     const needed = () => request === revision && dialog.open
     create.disabled = true
     create.textContent = labels.preparing

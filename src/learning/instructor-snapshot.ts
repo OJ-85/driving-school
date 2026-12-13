@@ -11,7 +11,13 @@ export interface InstructorSnapshot {
   observations: { area: number, title: string, count: number, titles?: ReportTitles }[]
   /** Added later and optional, so older links stay readable. Newest first, at most five. */
   recent?: RecentDrive[]
+  /** Also optional: lessons finished on the learning path and the latest driving test. */
+  lessons?: LessonProgress
+  exam?: ExamSummary
 }
+
+export interface LessonProgress { done: number, total: number }
+export interface ExamSummary { ended: number, kind: 'short' | 'full', passed: boolean, attempts: number }
 
 export interface RecentDrive { title: string, titles?: ReportTitles, ended: number, outcome: string, faults: number, lesson?: number }
 
@@ -68,6 +74,9 @@ export function readSnapshot(fragment: string): InstructorSnapshot | undefined {
     if (row.recent !== undefined && (!Array.isArray(row.recent) || row.recent.length > 5 || !row.recent.every((drive: RecentDrive) =>
       validTitle(drive?.title) && validTranslations(drive.titles) && integer(drive.ended, 0, 8640000000000000) && typeof drive.outcome === 'string' &&
       /^[a-z-]{1,30}$/.test(drive.outcome) && integer(drive.faults, 0, 999) && (drive.lesson === undefined || integer(drive.lesson, 1, 99))))) return
+    if (row.lessons !== undefined && !(integer(row.lessons?.total, 1, 99) && integer(row.lessons.done, 0, row.lessons.total))) return
+    if (row.exam !== undefined && !(integer(row.exam?.ended, 0, 8640000000000000) && (row.exam.kind === 'short' || row.exam.kind === 'full') &&
+      typeof row.exam.passed === 'boolean' && integer(row.exam.attempts, 1, 9999))) return
     return row
   } catch { return }
 }
