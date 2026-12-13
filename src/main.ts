@@ -28,6 +28,8 @@ import type { AuthoredScenario } from './content/authored-scenario'
 import { createScenarioEditor } from './view/scenario-editor'
 import { createKallioMap } from './view/kallio-map'
 import { createKamppiMap } from './view/kamppi-map'
+import { stationFork, stationId, stationLesson, stationText } from './content/kamppi-station'
+import { stationHint } from './view/driving-speech'
 import { kallioBlock, kallioId, kallioLesson, kallioText } from './content/kallio-approach'
 import { kallioYieldId, kallioYieldLesson } from './content/kallio-crossings'
 import { arrivalDescription, defaultKallioRoute, plannedKallioId, plannedLesson, recordedKallioRoute, routeLabel, routePosition, streetName, turnObservationBrief } from './content/kallio-route-drive'
@@ -258,7 +260,10 @@ const renderKallioMap = createKallioMap(path.preferredLanguage,selection=>{
     path.openStandalone(kallioYieldId)
     el('title').focus()
   })
-const renderKamppiMap = createKamppiMap(path.preferredLanguage,()=>media.value.navigation ? media.value.volume/100 : 0)
+const renderKamppiMap = createKamppiMap(path.preferredLanguage,()=>media.value.navigation ? media.value.volume/100 : 0,()=>{
+  path.openStandalone(stationId)
+  el('title').focus()
+})
 const renderDataControls = setupDataControls(path.preferredLanguage, () => theory.exportExam(), attempt => theory.restoreExam(attempt))
 const practiceStatistics = import.meta.env.VITE_PRACTICE_STATS === '1' ? setupPracticeStatistics(path.preferredLanguage) : undefined
 const renderLessonSync = import.meta.env.VITE_LESSON_SYNC === '1' && window.isSecureContext
@@ -561,20 +566,21 @@ function show(next: Mode, preloadPhysics = true) {
   const departure = visible.world==='departure' ? visible : undefined
   const narrow = visible.world==='narrow-street' ? visible : undefined
   const kallio = visible.world==='kallio' ? visible : undefined
-  const translatedScene = turn ?? ring ?? laneChange ?? bus ?? departure ?? narrow ?? kallio
+  const kamppi=visible.world==='kamppi' ? visible : undefined
+  const translatedScene = turn ?? ring ?? laneChange ?? bus ?? departure ?? narrow ?? kallio ?? kamppi
   const school = visible.world === 'school'
   const screened = visible.world === 'crossing' && visible.crossing === 'screened'
   const sceneLanguage = school || screened || visible.world === 'night-road' || translatedScene ? instrumentLanguage() : 'fi'
   const crossingPractice=visible.world==='free-drive' ? cyclePractice(visible.scenarioId) : undefined
-  const lesson = kallio ? (kallio.route ? plannedLesson(sceneLanguage) : kallio.walker ? kallioYieldLesson(sceneLanguage) : kallioLesson(sceneLanguage)) : visible.world === 'free-drive' ? crossingPractice?.lesson ?? freeLesson : visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
+  const lesson = kamppi ? stationLesson(sceneLanguage) : kallio ? (kallio.route ? plannedLesson(sceneLanguage) : kallio.walker ? kallioYieldLesson(sceneLanguage) : kallioLesson(sceneLanguage)) : visible.world === 'free-drive' ? crossingPractice?.lesson ?? freeLesson : visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
     : visible.world === 'course' ? practiceLesson(visible.variant) : visible.world === 'exam-road' ? examRoadLesson(visible.variant) : visible.world === 'school' ? schoolLesson(visible.variant) : steeredLessons.get(visible.scenarioId)!
   el('open-history').hidden = next !== 'ready' && next !== 'result'
   el('open-settings').hidden = next === 'replay'
   const manualSteering = 'gear' in state
   el('leave').hidden = next !== 'paused'
   el('place').textContent = lesson.place
-  el('district-city').textContent = kallio ? (sceneLanguage==='sv' ? 'Helsingfors' : 'Helsinki') : 'Koivula'
-  el('kallio-drive-credit').hidden = !kallio
+  el('district-city').textContent = kallio || kamppi ? (sceneLanguage==='sv' ? 'Helsingfors' : 'Helsinki') : 'Koivula'
+  el('kallio-drive-credit').hidden = !kallio && !kamppi
   const canvas = document.querySelector('canvas')!
   const nightCopy = nightDrivingText[sceneLanguage]
   canvas.lang = el('environment').lang = el('conditions').lang = el('other-label').lang = sceneLanguage
@@ -652,6 +658,7 @@ function show(next: Mode, preloadPhysics = true) {
   }[next]
   for (const [i, id] of ['stage', 'title', 'description', 'primary'].entries()) el(id).textContent = content[i]
   if (kallio && next==='result') el('title').textContent=kallioDrivingHint(kallio,sceneLanguage)
+  if (kamppi && next==='result') el('title').textContent=stationHint(kamppi,sceneLanguage)
   path.render(next, state)
   const editing = !!editorPreview && (next === 'ready' || next === 'result' || next === 'paused')
   el('edit-preview').hidden = !editing
@@ -1038,7 +1045,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
 }
 
 function hasTranslatedPractice(frame:Session) {
-  if (frame.world === 'kallio') return true
+  if (frame.world === 'kallio' || frame.world==='kamppi') return true
   return frame.world === 'crossing' && frame.crossing === 'screened' || frame.world === 'school' || frame.world === 'free-drive' || hasTranslatedStreetPractice(frame.world) || frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
     || frame.world === 'night-road' || frame.world === 'rural-entry'
     || frame.world === 'rural-tour' && frame.scenarioId === ruralTour.scenarios.standard.id
@@ -1273,6 +1280,7 @@ function practiceCue(s: PracticeState) {
 }
 function drivingCue(s: Session) {
   if (s.world==='kallio') return kallioDrivingHint(s,cockpitLanguage())
+  if (s.world==='kamppi') return stationHint(s,cockpitLanguage())
   if (s.tick < rejectedGearUntil && s.world === 'course' && s.manual) return manualDrivingText[cockpitLanguage()].rejected
   if (s.tick < rejectedGearUntil) return rejectedGearCue(cockpitLanguage())
   if (s.world === 'night-road' && s.animal) {
@@ -1382,6 +1390,7 @@ function nightControls(animal = false) {
 }
 function streetAtCar(frame: Session, language: LessonLanguage) {
   switch (frame.world) {
+    case 'kamppi': return {name:stationText[language][frame.along<stationFork ? 'street' : 'station'],limit:30}
     case 'kallio': return {name:frame.route ? streetName(routePosition(recordedKallioRoute(frame),frame).segment.road,language) : kallioText[language].street,limit:frame.speedLimit ?? kallioBlock.limit}
     case 'roundabout': return roundaboutNetworkFor(frame.scenarioId).streetAt(bodyPoint(frame,0,-2.2))
     case 'narrow-street': return narrowRoad.lane.street

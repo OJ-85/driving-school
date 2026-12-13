@@ -10,6 +10,9 @@ import { roundaboutNavigation, type RoundaboutVoice } from '../sim/roundabout-na
 import { ruralTour, ruralVoiceCue } from '../sim/rural-tour'
 import { HZ } from '../sim/vehicle'
 import { kallioNavigationPhase, plannedNavigation, type KallioState } from '../sim/kallio'
+import { stationFront, stationPhase, type KamppiState } from '../sim/kamppi'
+import { stationFinish, stationFork, stationLights, stationText } from '../content/kamppi-station'
+import { cityCueText } from '../content/city-cue-text'
 import { arrivalText, kallioMeetingText, recordedKallioRoute, plannedText, speedCue, streetName, turnPositionText } from '../content/kallio-route-drive'
 import { residentialRule } from '../content/residential-feedback'
 import narrowStreet from '../content/narrow-street.json'
@@ -85,8 +88,27 @@ export function kallioDrivingHint(state:KallioState,language:LessonLanguage) {
   return kallioVoice[language][phase]+(remaining>0 ? ' · '+toBay+' '+remaining+' m' : '')
 }
 
+export function stationCrossing(index:number,tick:number,language:LessonLanguage) {
+  const label={fi:'Pysäytysviiva',sv:'Stopplinje',en:'Stop line'}[language]
+  return label+' '+(index+1)+' · '+cityCueText[language].lights[stationPhase(index,tick)]
+}
+export function stationHint(s:KamppiState,language:LessonLanguage) {
+  const t=stationText[language]
+  if (s.outcome!=='driving') return s.outcome==='finished' ? t.finish : s.outcome==='collision' ? t.kerb :
+    s.events.some(e=>e.rule==='lane') ? t.lane : t.miss
+  const light=stationLights[s.nextLight]
+  const cue=s.passedFork ? arrivalText[language].through : stationFork-s.along<=48 ? t.fork+' · '+t.station : t.follow
+  const distance=light ? light.at-stationFront(s) : stationFinish-s.along
+  const aspect=light ? cityCueText[language].lights[stationPhase(s.nextLight,s.tick)]+' · ' : ''
+  return aspect+Math.max(0,Math.ceil(distance))+' m · '+cue+(s.fastTicks>=60 ? ' · '+speedCue(30,language) : '')
+}
+
 export function navigationSpeech(state: Session, language: LessonLanguage): DrivingSpeech | undefined {
   switch (state.world) {
+    case 'kamppi':
+      if (state.outcome!=='driving') return
+      return state.passedFork ? {recording:'kallio/through',text:arrivalText[language].through} :
+        {recording:'kallio/follow',text:stationText[language].follow}
     case 'kallio': {
       if (state.route) return state.outcome==='driving' ? plannedInstruction(state,language) : undefined
       const phase = kallioNavigationPhase(state)
