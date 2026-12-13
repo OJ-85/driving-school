@@ -58,6 +58,8 @@ import { signNames } from '../content/traffic-signs'
 import { sharedStreet } from '../sim/shared-street'
 import { roadworks, workLimit } from '../sim/roadworks'
 import { railway, trainPhase } from '../sim/railway'
+import { railwayText } from '../content/railway-text'
+import { roadworksText } from '../content/roadworks-text'
 import { busStop } from '../sim/bus-stop'
 import { busLaneStage, laneChange } from '../sim/lane-change'
 import { axlesOnPatch } from '../content/seasonal-crossing'
@@ -528,22 +530,14 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     trafficActSource(sharedStreet.source+', '+({E24:'43',E26:'44',E28:'45'}[final.sign])+' §',language)
     return
   }
-  if (final.world === 'roadworks') {
+  if (final.world === 'roadworks' || final.world === 'railway') {
     const clean = final.outcome === 'finished' && !final.events.length
-    el('feedback-title').textContent = clean ? 'Työmaa ohitettu ajoluvalla' : 'Siltatien työmaan palaute'
-    el('feedback-body').textContent = clean ? 'Noudatit ohjaajan merkkiä ja ajoit tilapäistä reittiä nopeusrajoituksen mukaan.' : 'Tarkista uusinnasta oma nopeutesi, pysäytysmerkin suunta sekä auton paikka työalueen kohdalla.'
-    el('feedback-tip').textContent = 'Vastaantulijan poistuminen ei vielä ole ajolupa. Seuraa liikenteenohjaajan merkkiä.'
-    source.textContent = roadworks.source
-    source.href = roadworks.url
-    return
-  }
-  if (final.world === 'railway') {
-    const clean = final.outcome === 'finished' && !final.events.length
-    el('feedback-title').textContent = clean ? 'Turvallinen radan ylitys' : 'Tasoristeyksen palaute'
-    el('feedback-body').textContent = clean ? 'Tarkistit radan molempiin suuntiin ja ylitit vapaan radan.' : 'Vertaa uusinnassa havaintojasi ja junan sijaintia hetkeen, jolloin saavuit ylityskohtaan.'
-    el('feedback-tip').textContent = 'Sovita nopeus niin, että voit pysähtyä ennen rataa. Varmista myös, että radan takana on tilaa koko autolle.'
-    source.textContent = railway.source
-    source.href = railway.url
+    const text = final.world === 'roadworks' ? roadworksText[language] : railwayText[language]
+    el('feedback-title').textContent = clean ? text.success : text.heading
+    el('feedback-body').textContent = clean ? text.clean :
+      final.world === 'railway' && !final.train ? railwayText[language].reviewClear : text.review
+    el('feedback-tip').textContent = text.tip
+    trafficActSource(final.world === 'roadworks' ? roadworks.source : railway.source,language)
     return
   }
   if (final.world === 'bus-stop') {
@@ -728,11 +722,11 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       el('timestamp').textContent += ' · '+surface+wheels+'/4 · '+kmh(frame.speed)+' km/h'
     }
     if (frame.world === 'roadworks') {
-      el('timestamp').textContent += (frame.released ? ' · Ajolupa' : ' · Pysäytysmerkki') + ' · '+workLimit(frame)+' km/h'
+      const text=roadworksText[replayLanguage]
+      el('timestamp').textContent += ' · '+(frame.released ? text.permission : text.stop)+' · '+workLimit(frame)+' km/h'
     }
     if (frame.world === 'railway') {
-      const phase = trainPhase(frame.train)
-      el('timestamp').textContent += phase === 'on-road' ? ' · Juna tasoristeyksessä' : phase === 'approach' ? ' · Juna lähestyy' : ' · Rata vapaa'
+      el('timestamp').textContent += ' · '+railwayText[replayLanguage].phase[trainPhase(frame.train)]
     }
     if (frame.world==='narrow-street') {
       const sign=narrowRoad.meetings.get(frame.scenarioId)?.player.code
@@ -1026,18 +1020,20 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.sort((a,b)=>a.tick-b.tick)
       }
       if (end.world === 'roadworks') {
-        observations.labels![0].textContent = 'Havainnot ja työmaan liikenteenohjaus'
-        if (end.clearedTick !== null) checks.push({tick:end.clearedTick,label:'Vastaantulijan perä ohitti ohjaajan'})
+        const text=roadworksText[language]
+        observations.labels![0].textContent = text.events
+        if (end.clearedTick !== null) checks.push({tick:end.clearedTick,label:text.passed})
         const permission = frames.find(f => f.world === 'roadworks' && f.released)
-        if (permission) checks.push({tick:permission.tick,label:'Liikenteenohjaaja antoi ajoluvan'})
+        if (permission) checks.push({tick:permission.tick,label:text.released})
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'railway' && end.train) {
-        observations.labels![0].textContent = 'Havainnot ja junan kulku'
+        const text=railwayText[language]
+        observations.labels![0].textContent = text.events
         const entered = frames.find(f => f.world === 'railway' && trainPhase(f.train) === 'on-road')
         const cleared = frames.find(f => f.world === 'railway' && trainPhase(f.train) === 'clear')
-        if (entered) checks.push({tick:entered.tick,label:'Junan keula saapui tielle'})
-        if (cleared) checks.push({tick:cleared.tick,label:'Junan perä poistui tieltä'})
+        if (entered) checks.push({tick:entered.tick,label:text.entered})
+        if (cleared) checks.push({tick:cleared.tick,label:text.cleared})
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'street' && end.tram) {

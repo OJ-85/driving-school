@@ -497,9 +497,10 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
     const translations = residentialStrengths[language][id]
     if (translations) for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
   }
-  if (language !== 'fi' && (s.world === 'street' || s.world === 'left-turn' || s.world === 'lane-change' || s.world === 'bus-stop' || s.world === 'parking')) {
+  if (language !== 'fi' && (s.world === 'street' || s.world === 'left-turn' || s.world === 'lane-change' || s.world === 'bus-stop'
+    || s.world === 'parking' || s.world === 'roadworks' || s.world === 'railway')) {
     const id = s.world === 'street' ? junctions[s.junction].id : s.scenarioId
-    if (s.world==='lane-change' || cityTasks.has(id)) {
+    if (s.world==='lane-change' || s.world==='roadworks' || s.world==='railway' || cityTasks.has(id)) {
       const translations = (s.world==='lane-change' && laneVariantStrengths[language][id]) || cityStrengths[language][s.world]
       for (const area of areas) if (skills[area]) skills[area] = translations[area] ?? skills[area]
     }

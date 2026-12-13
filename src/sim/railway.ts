@@ -1,4 +1,6 @@
 import railway from '../content/railway.json'
+import { railwayText } from '../content/railway-text'
+import type { LessonLanguage } from '../content/lesson-translations'
 import type { FileVariant } from '../content/scenario-file'
 import { roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
@@ -63,8 +65,9 @@ export function stepRailway(prev:RailwayState,input:Input):RailwayState {
   return {...prev,...car,...indicators(prev,input.signal,car.steering),...(train && {train}),tick,gaze,leftTick,rightTick,events,eventTick:events[0]?.tick ?? null,outcome}
 }
 
-export function railwayCue(s:RailwayState) {
-  if (s.z > railway.triggers.observationDistance+2.2) return 'Edessä puomiton tasoristeys. Sovita lähestymisnopeus näkyvyyteen.'
-  if (s.z < -map.deckHalfWidth-2.2) return 'Koko auto on ylittänyt radan. Jatka Ratatietä maalille.'
-  return 'Katso radan suuntaan vasemmalle ja oikealle. Odota ennen rataa, jos juna lähestyy. Ylitä vapaa rata viivyttelemättä.'
+export function railwayCue(s:RailwayState,language:LessonLanguage='fi') {
+  const text=railwayText[language]
+  if (s.z > railway.triggers.observationDistance+2.2) return text.approach
+  if (s.z < -map.deckHalfWidth-2.2) return text.finish
+  return text.check
 }

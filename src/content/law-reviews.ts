@@ -16,6 +16,11 @@ export const vehicleActEditions = {
 }
 
 const sections: Record<string, {sv:string, en:string}> = {
+  '3, 8, 9, 30, 48 ja 65 § sekä liitteet 3.1 ja 3.3': {sv:'3, 8, 9, 30, 48 och 65 § samt bilagorna 3.1 och 3.3', en:'sections 3, 8, 9, 30, 48 and 65 and Annexes 3.1 and 3.3'},
+  '3 ja 8 §': {sv:'3 och 8 §', en:'sections 3 and 8'},
+  '3 ja 30 §': {sv:'3 och 30 §', en:'sections 3 and 30'},
+  '11 ja 19 § sekä liite 3.1': {sv:'11 och 19 § samt bilaga 3.1', en:'sections 11 and 19 and Annex 3.1'},
+  '11 § ja harjoituksen havainnointitavoite': {sv:'11 § och övningens observationsmål', en:'section 11 and the observation objective in this exercise'},
   '5 ja 29 § sekä liitteen 3.3 merkki C32': {sv:'5 och 29 § samt märke C32 i bilaga 3.3', en:'sections 5 and 29 and sign C32 in Annex 3.3'},
   'Liite 3.3, C32': {sv:'Bilaga 3.3, C32', en:'Annex 3.3, C32'},
   '5 ja 29 § sekä harjoituksen tilannenopeustavoite': {sv:'5 och 29 § samt övningens hastighetsmål', en:'sections 5 and 29 and the speed target for this exercise'},
