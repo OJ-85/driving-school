@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Tunnin 12 selaintestit (7.14, 9.5 ja 10.3). Kaikilla kolmella kielellä testi ajaa ruutu-, vino- ja taskupysäköinnin, tarkistaa suorituksen tallentumisen ja avaa taskupysäköinnin uusinnan toisella kielellä. Peruutuksen alun, taka-akselin ylityksen ja P-vaihteen valinnan on säilyttävä aikajanalla samoissa kohdissa. Toisessa ajossa tarkistetaan puuttuvan havainnon ja suuntamerkin palautepainikkeet. Suomenkielinen ajo kattaa myös kadunvarsipysäköinnin ja pysäköintikiekon.
+
 Merkityt pysäköintipaikat (7.11 ja 9.5). Suoran ruudun, vinoruudun ja taskupysäköinnin 17 testiä kattavat kahdeksan sääntöä. Testit erottavat auton sijainnin ja suunnan sekä osumat reunakiveen ja pysäköityyn autoon. Uusinnasta tarkistetaan, mihin suuntaan auto liikkui taka-akselin ylittäessä taskun rajan. Peilin ja kummankin katveen tarkistukset testataan viiden sekunnin aikarajalla ja yhden askeleen sen jälkeen.
 
 Kadunvarsipysäköinnin sääntökohtaiset testiparit (7.11 ja 9.5). Viiden harjoituksen 16 testiä kattavat kymmenen sääntöä. Testit vertaavat matkustajan jättämistä kauppakäyntiin, tarkistavat auton takakulman sijainnin kieltoalueiden rajalla ja mittaavat etäisyyden suojatiehen ja risteykseen. Pysäköintikiekon aika määräytyy pysähtymishetkestä myös minuutin vaihtuessa. Uusinnasta tarkistetaan, että alle viiden metrin väli näkyy oikein kaikilla kolmella kielellä.

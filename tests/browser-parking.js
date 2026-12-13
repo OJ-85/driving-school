@@ -5,7 +5,7 @@ async root => {
     sv:{bay:'den blå rutan',parallel:'Backa långsamt',centre:'till rutans mitt',park:'välj P (Y)',reverse:'välj R (6)'},
     en:{bay:'blue bay',parallel:'Reverse slowly',centre:'to the centre of the bay',park:'select P (Y)',reverse:'select R (6)'},
   }
-  const context = await root.context().browser().newContext({viewport:{width:800,height:620}})
+  const context = await root.context().browser().newContext({viewport:{width:800,height:620},deviceScaleFactor:0.5})
   try {
     await context.addInitScript(language => {
       if (language !== 'fi') localStorage.setItem('ajovuoro.key-bindings', JSON.stringify({version:1,keys:{park:'KeyY'}}))
@@ -25,7 +25,18 @@ async root => {
       await page.locator('#guided-mode:enabled:not([aria-busy="true"])').waitFor({state:'attached'})
       await click('guided-mode')
     }
+    const field=id=>page.locator('#'+id)
+    const ready=()=>field('startup').waitFor({state:'hidden'})
+    const savedDrive=()=>page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
+    async function settings(locale) {
+      await ready()
+      await click('open-settings')
+      await field('graphics-quality').selectOption('low')
+      await field('settings-language').selectOption(locale)
+      await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
+    }
     await page.goto(root.url())
+    await settings('fi')
     await guided()
     for (let n=1; n<=11; n++) {
       await page.locator('#lesson-skip summary').evaluate(node => node.click())
@@ -52,6 +63,8 @@ async root => {
           {square:[179,381,393],angled:[185,291,430],parallel:[7,230,391],crosswalk:unsafe ? [60,72,410,96] : [60,76,290,99]}[key]
         get('primary').click()
         window.advanceFrame()
+        const gl=document.querySelector('canvas').getContext('webgl2')
+        let frames=0
         let space = false, park = false, reverseGear = false
         if (guidedLesson && get('instructor-remark').lang !== locale) throw Error('Wrong opening language')
         const codes=['KeyX','Digit2','ArrowDown','Digit6','ArrowUp','KeyD','KeyA',locale==='fi'?'Digit5':'KeyY']
@@ -72,9 +85,11 @@ async root => {
           let ticks=1
           while (ticks<8 && inputs(t+ticks).every((v,i)=>v===input[i])) ticks++
           window.advanceFrame(ticks)
+          if(++frames%24===0) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
           t+=ticks
           if (discTime !== undefined && !get('disc-panel').hidden) break
         }
+        if(gl.isContextLost()) throw Error(key+' parking WebGL context lost')
         for (const code of held) hold(code,false)
         if (guidedLesson && !(space && park && (!reverse || reverseGear))) throw Error('Missing parking cues for '+key+' '+[space,park,reverseGear])
         if (discTime !== undefined && !get('disc-panel').hidden) return
@@ -88,27 +103,69 @@ async root => {
       await page.evaluate(() => window.advanceFrame())
       return page.locator('#feedback-title').innerText()
     }
+    const markers={
+      fi:['Peruutus alkoi','Taka-akseli ylitti paikan reunan','P valittu'],
+      sv:['Backningen började','Bakaxeln passerade rutans kant','P valt'],
+      en:['Reversing started','Rear axle crossed into the space','P selected'],
+    }
+    async function parallelReplay(locale) {
+      const ticks=[]
+      for(const [index,label] of markers[locale].entries()) {
+        const option=field('observations').locator('option').filter({hasText:label})
+        const tick=await option.getAttribute('value')
+        await field('observations').selectOption(tick)
+        const stamp=await field('timestamp').textContent()
+        if(await field('timeline').inputValue()!==tick || !stamp.includes(index===2?' · P':' · R'))
+          throw Error('Incorrect parking replay at '+label+' · '+stamp)
+        ticks.push(Number(tick))
+      }
+      if(ticks[0]!==17 || ticks[1]!==222 || ticks[2]!==442) throw Error('Incorrect parking markers '+ticks)
+      return ticks
+    }
+    let live
     for (const key of ['square','angled','parallel']) {
       const result = await drive(key,false,undefined,undefined,true)
       if (result !== {fi:'Pysäköinti onnistui',sv:'Parkeringen lyckades',en:'Parking completed'}[language]) throw Error(key+' '+result+' '+await page.locator('#feedback').textContent())
       await click('review')
+      if(key==='parallel') live=await parallelReplay(language)
       await click('primary')
       if (key !== 'parallel') await click('continue-lesson')
     }
-    await page.locator('#lesson-language').selectOption('fi')
-    await page.locator('#lesson-progress').filter({hasText:'3/3 suoritettu'}).waitFor()
-    await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
+    const done={fi:'suoritettu',sv:'genomförda',en:'completed'}[language]
+    await field('lesson-progress').filter({hasText:'3/3 '+done}).waitFor()
+    await savedDrive()
     await page.reload()
     await guided()
     const saved=await page.locator('#lesson option[value="12"]').textContent()
-    if (!saved.includes('Suoritettu')) throw Error('Missing saved parking lesson: '+saved+' · '+await page.locator('#lesson-access').textContent())
-    if (language !== 'fi') return {lesson:12,language,perpendicular:true,angled:true,parallel:true,saved:true}
+    if (!saved.includes({fi:'Suoritettu',sv:'Genomförd',en:'Completed'}[language]))
+      throw Error('Missing saved parking lesson '+saved+' · '+await field('lesson-access').textContent())
     await click('solo-mode')
-    await page.getByLabel('Valitse harjoitus').selectOption('koivula-parking-parallel')
+    const savedLanguage=language==='sv' ? 'en' : 'sv'
+    await settings(savedLanguage)
+    await click('open-history')
+    await field('history-replay').waitFor()
+    await click('history-replay')
+    await field('replay-tools').waitFor()
+    const replay=await parallelReplay(savedLanguage)
+    if(replay.some((tick,i)=>tick!==live[i])) throw Error('Saved markers changed '+live+' / '+replay)
+    const result={lesson:12,language,savedLanguage,perpendicular:true,angled:true,parallel:true,saved:true,replay}
+    await page.reload()
+    await settings(language)
+    await field('exercise').selectOption('koivula-parking-parallel')
     await drive('parallel',true)
     await click('review')
-    await page.getByRole('button',{name:/Tila takana jäi tarkistamatta/}).first().evaluate(node => node.click())
-    if (Number(await page.locator('#timeline').inputValue())<=0) throw Error('Missing observation event on replay')
+    const [rear,signal]={
+      fi:['Tila takana jäi tarkistamatta','Pysäköintiaie jäi näyttämättä'],
+      sv:['Utrymmet bakom bilen kontrollerades inte','Blinkers saknades före parkeringen'],
+      en:['Rear check missed','Parking signal missing'],
+    }[language]
+    for(const [name,expected] of [[rear,17],[signal,66]]) {
+      await field('rule-events').getByRole('button',{name:new RegExp(name)}).evaluate(node=>node.click())
+      const tick=Number(await field('timeline').inputValue())
+      if(tick!==expected) throw Error(name+' at '+tick+', expected '+expected)
+    }
+    await savedDrive()
+    if(language!=='fi') return {...result,replayedMissedCheck:true,replayedSignal:true}
     for (const unsafe of [false,true]) {
       await page.reload()
       await page.getByLabel('Valitse harjoitus').selectOption('koivula-parking-crosswalk')
@@ -163,6 +220,6 @@ async root => {
       const stamp = await page.locator('#timestamp').innerText()
       if (!stamp.includes(time ? 'Kiekko '+time.replace(':','.') : 'Ei kiekkoa')) throw Error(stamp)
     }
-    return {lesson:12,perpendicular:true,angled:true,parallel:true,saved:true,replayedMissedCheck:true,curbsideClearance:true,signedStops:true,junctionClearance:true,parkingDisc:true}
+    return {...result,replayedMissedCheck:true,replayedSignal:true,curbsideClearance:true,signedStops:true,junctionClearance:true,parkingDisc:true}
   } finally {await context.close()}
 }
