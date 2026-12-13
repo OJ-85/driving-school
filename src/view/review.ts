@@ -20,7 +20,9 @@ import { assess, translateSavedAssessment } from '../learning/assessment'
 import { showAssessment } from './assessment'
 import { assessmentText, handlingStrengths } from '../content/assessment-translations'
 import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
-import { residentialReview, residentialRule } from '../content/residential-feedback'
+import { residentialReview, residentialRule, residentialStrengths } from '../content/residential-feedback'
+import { crossingPracticeText, sharedStreetText } from '../content/urban-practice-text'
+import { translatedTask } from '../content/guided-task-translations'
 import { sectionLabel, trafficAct, trafficActEditions } from '../content/law-reviews'
 import { guidedTaskText } from '../content/guided-task-translations'
 import { lessonOverview, type LessonLanguage } from '../content/lesson-translations'
@@ -57,7 +59,7 @@ import { roadworks, workLimit } from '../sim/roadworks'
 import { railway, trainPhase } from '../sim/railway'
 import { busStop } from '../sim/bus-stop'
 import { busLaneStage, laneChange } from '../sim/lane-change'
-import { seasonalPatches, axlesOnPatch } from '../content/seasonal-crossing'
+import { axlesOnPatch } from '../content/seasonal-crossing'
 import { screenedCrossingText } from '../content/screened-crossing-text'
 import { crossings, vanFront, vanScreensWalker, walkerOnFarPavement } from '../sim/crossing'
 import { nightRoad } from '../sim/night-road'
@@ -363,9 +365,9 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     el('feedback-body').textContent = clean ? (final.stoppedBeside ? crossing.stopped : crossing.clear)
       : final.outcome === 'timeout' ? crossing.crossingTimeout : crossing.crossingReview
     el('feedback-tip').textContent = final.runStartedAt != null
-      ? 'Vertaa uusinnan havaintovalikosta lapsen juoksun alkua oman jarrutuksesi ajoitukseen.' : ''
+      ? crossingPracticeText[language].childReview : ''
     if (crossings.scenarios[final.crossing].stoppedVan) el('feedback-tip').textContent = screenedCrossingText[language].review
-    if (final.season) el('feedback-tip').textContent = 'Vertaa uusinnassa jarrutuksen alkua siihen, milloin renkaat saavuttivat liukkaan kohdan.'
+    if (final.season) el('feedback-tip').textContent = crossingPracticeText[language].surfaceReview
     trafficActSource(final.glass ? 'Tieliikennelaki 729/2018, 5 ja 27 §'
       : final.runStartedAt !== undefined ? 'Tieliikennelaki 729/2018, 27 ja 29 §' : crossings.source, language)
     return
@@ -516,11 +518,12 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   if(final.world==='shared-street') {
     const variant=Object.values(sharedStreet.scenarios).find(v=>v.id===final.scenarioId)!
     const clean=final.outcome==='finished' && !final.events.length
-    el('feedback-title').textContent=clean ? variant.name+' · turvallinen ajo' : variant.name+' · ajopalaute'
-    el('feedback-body').textContent=clean ? variant.goals['Muiden huomioiminen'] : 'Vertaa uusinnassa nopeuttasi, kadun merkkejä ja tilaa toisen liikkujan ympärillä.'
-    el('feedback-tip').textContent=variant.brief
-    source.href=sharedStreet.url
-    source.textContent=sharedStreet.source+', '+({E24:'43',E26:'44',E28:'45'}[final.sign])+' §'
+    const text=sharedStreetText[language]
+    const goals=language==='fi' ? variant.goals : residentialStrengths[language][final.scenarioId]
+    el('feedback-title').textContent=variant.name+' · '+(clean ? text.success : text.feedback)
+    el('feedback-body').textContent=clean ? goals?.['Muiden huomioiminen'] ?? text.success : text.review
+    el('feedback-tip').textContent=recording?.authored?.brief ?? (language==='fi' ? variant.brief : translatedTask(final.scenarioId,language)!.brief)
+    trafficActSource(sharedStreet.source+', '+({E24:'43',E26:'44',E28:'45'}[final.sign])+' §',language)
     return
   }
   if (final.world === 'roadworks') {
@@ -718,7 +721,9 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     }
     if (frame.world === 'crossing' && frame.season) {
       const wheels = 2 * axlesOnPatch(frame.season,frame.z)
-      el('timestamp').textContent += ' · ' + seasonalPatches[frame.season].label + ' renkaiden alla: ' + wheels + '/4 · ' + kmh(frame.speed) + ' km/h'
+      const text=crossingPracticeText[replayLanguage]
+      const surface=replayLanguage==='fi' ? text[frame.season]+' '+text.wheels+': ' : text[frame.season]+' · '+text.wheels+' '
+      el('timestamp').textContent += ' · '+surface+wheels+'/4 · '+kmh(frame.speed)+' km/h'
     }
     if (frame.world === 'roadworks') {
       el('timestamp').textContent += (frame.released ? ' · Ajolupa' : ' · Pysäytysmerkki') + ' · '+workLimit(frame)+' km/h'
@@ -1012,8 +1017,9 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.sort((a,b) => a.tick-b.tick)
       }
       if(end.world==='shared-street') {
-        if(end.enteredAt!==null) checks.push({tick:end.enteredAt,label:'Kadun aloitusmerkki'})
-        if(end.startedAt!==null) checks.push({tick:end.startedAt,label:end.sign==='E28'?'Pyöräilijä lähtee liikkeelle':'Jalankulkija lähtee ylittämään katua'})
+        const text=sharedStreetText[language]
+        if(end.enteredAt!==null) checks.push({tick:end.enteredAt,label:text.entry})
+        if(end.startedAt!==null) checks.push({tick:end.startedAt,label:end.sign==='E28'?text.rider:text.walker})
         checks.sort((a,b)=>a.tick-b.tick)
       }
       if (end.world === 'roadworks') {
@@ -1060,10 +1066,11 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'crossing' && end.runStartedAt != null) {
-        observations.labels![0].textContent = 'Havainnot ja suojatien tapahtumat'
-        checks.push({tick:end.runStartedAt,label:'Lapsi lähti juoksemaan'})
+        const text=crossingPracticeText[language]
+        observations.labels![0].textContent = text.events
+        checks.push({tick:end.runStartedAt,label:text.run})
         const brake = frames.find(frame => frame.world === 'crossing' && frame.brake > 0)
-        if (brake) checks.push({tick:brake.tick,label:'Ensimmäinen jarrutus'})
+        if (brake) checks.push({tick:brake.tick,label:text.brake})
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'night-road') {
@@ -1084,17 +1091,17 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'crossing' && end.season) {
-        observations.labels![0].textContent = 'Havainnot, jarrutus ja tienpinta'
-        const patch = seasonalPatches[end.season]
+        const text=crossingPracticeText[language]
+        observations.labels![0].textContent = text.surface
         const entry = frames.find(f => f.world === 'crossing' && f.season && axlesOnPatch(f.season,f.z) > 0)
         if (entry) {
-          checks.push({tick:entry.tick,label:patch.label + ' · ensimmäiset renkaat liukkaalla · ' + kmh(entry.speed) + ' km/h'})
+          checks.push({tick:entry.tick,label:text[end.season]+' · '+text.first+' · '+kmh(entry.speed)+' km/h'})
           const exit = frames.find(f => f.tick > entry.tick && f.world === 'crossing' && f.season && !axlesOnPatch(f.season,f.z))
-          if (exit) checks.push({tick:exit.tick,label:'Kaikki renkaat jälleen märällä asfaltilla'})
+          if (exit) checks.push({tick:exit.tick,label:text.exit})
         }
         if (end.runStartedAt == null) {
           const brake = frames.find(f => f.world === 'crossing' && f.brake > 0)
-          if (brake) checks.push({tick:brake.tick,label:'Ensimmäinen jarrutus'})
+          if (brake) checks.push({tick:brake.tick,label:text.brake})
         }
         checks.sort((a,b) => a.tick-b.tick)
       }

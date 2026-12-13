@@ -1,3 +1,5 @@
+import type { LessonLanguage } from './lesson-translations'
+import { editorFields, editorRange, editorText, type EditorField } from './scenario-editor-text'
 import { nightFieldLimits, type AuthoredNight } from './authored-night'
 import nightRoad from './night-road.json'
 import { streetUserLimits, type AuthoredSharedStreet } from './authored-shared-street'
@@ -76,23 +78,26 @@ export function adjustableJunction(template: JunctionTemplate) {
   return traffic.length > 0 && traffic.every(actor => actor.kind === 'car')
 }
 
-export function readAuthoredScenario(value: unknown): AuthoredScenario {
-  if (!value || typeof value !== 'object') throw Error('Valitse harjoituksen JSON-tiedosto.')
+export function readAuthoredScenario(value: unknown, language:LessonLanguage='fi'): AuthoredScenario {
+  const copy=editorText[language]
+  if (!value || typeof value !== 'object') throw Error(copy.file)
   const v = value as Record<string, unknown>
-  if (v.formatVersion !== 1) throw Error('Tämä skenaariotiedoston muoto ei ole tuettu.')
+  if (v.formatVersion !== 1) throw Error(copy.format)
   const { template, conditions } = v
   function label(key: string, limit: number) {
     const text = v[key]
-    if (typeof text !== 'string' || !text.trim() || text.length > limit) throw Error('Tarkista harjoituksen nimi ja ajo-ohje.')
+    if (typeof text !== 'string' || !text.trim() || text.length > limit) throw Error(copy.labels)
     return text.trim()
   }
-  function number(key: string, min: number, max: number, field: string) {
+  function number(key: EditorField, min: number, max: number, field: string) {
     const n = v[key]
-    if (typeof n !== 'number' || !Number.isFinite(n) || n < min || n > max) throw Error(field + ' on sallitun välin ulkopuolella.')
+    if (typeof n !== 'number' || !Number.isFinite(n) || n < min || n > max) {
+      throw Error(language==='fi' ? field+' on sallitun välin ulkopuolella.' : editorRange(language,editorFields[language][key],min,max))
+    }
     return n
   }
   if (v.kind === 'night-road') {
-    if (typeof template !== 'string' || !Object.hasOwn(nightRoad.scenarios,template)) throw Error('Tarkista Metsätien tilanne.')
+    if (typeof template !== 'string' || !Object.hasOwn(nightRoad.scenarios,template)) throw Error(copy.night)
     const common = {formatVersion:1,kind:'night-road',title:label('title',100),brief:label('brief',800),
       carKmh:number('carKmh',0,maxEntryKmh['night-road'],'Auton lähtönopeus')} as const
     function setting(key: keyof typeof nightFieldLimits, name: string) {
@@ -108,7 +113,7 @@ export function readAuthoredScenario(value: unknown): AuthoredScenario {
   }
   if (v.kind === 'shared-street') {
     if (typeof template !== 'string' || !Object.hasOwn(steeredFiles['shared-street'].scenarios, template))
-      throw Error('Tarkista katutyyppi.')
+      throw Error(copy.street)
     const key = template as AuthoredSharedStreet['template']
     const limits = streetUserLimits(key)
     return {formatVersion:1, kind:v.kind, template:key, title:label('title',100), brief:label('brief',800),
@@ -117,7 +122,7 @@ export function readAuthoredScenario(value: unknown): AuthoredScenario {
       distancePastSignM:number('distancePastSignM',0,limits.maxDistanceM,'Matka alkumerkistä')}
   }
   if (v.kind === 'cycle-turn' || v.kind === 'left-turn') {
-    if (typeof template !== 'string' || !Object.hasOwn(steeredFiles[v.kind].scenarios,template)) throw Error('Tarkista kääntymistilanne.')
+    if (typeof template !== 'string' || !Object.hasOwn(steeredFiles[v.kind].scenarios,template)) throw Error(copy.turn)
     const common = {formatVersion:1 as const, title:label('title',100), brief:label('brief',800),
       carKmh:number('carKmh',0,maxEntryKmh[v.kind],'Auton lähtönopeus')}
     if (v.kind === 'cycle-turn') return {...common,kind:v.kind,template:template as AuthoredCycleTurn['template'],
@@ -125,7 +130,7 @@ export function readAuthoredScenario(value: unknown): AuthoredScenario {
       riderDistanceM:number('riderDistanceM',0,turnLimits.riderDistance,'Matka pyörätien jatkeelle')}
     const arrow = v.initialArrow
     if (template === 'protected' ? typeof arrow !== 'string' || !Object.hasOwn(arrowStartSeconds,arrow) : arrow !== undefined)
-      throw Error('Tarkista nuolivalon alkutila.')
+      throw Error(copy.arrow)
     const firstDistanceM = number('firstDistanceM',turnLimits.nearestOncoming,turnLimits.oncomingDistance-turnCarLength-1,'Ensimmäisen auton etäisyys')
     return {...common,kind:v.kind,template:template as AuthoredLeftTurn['template'],firstDistanceM,
       firstKmh:number('firstKmh',1,turnLimits.oncomingKmh,'Ensimmäisen auton nopeus'),
@@ -134,25 +139,25 @@ export function readAuthoredScenario(value: unknown): AuthoredScenario {
       ...(template === 'protected' && {initialArrow:arrow as keyof typeof arrowStartSeconds})}
   }
   if (v.kind === 'roundabout') {
-    if (typeof template !== 'string' || !Object.hasOwn(roundabout.scenarios,template) || template==='twoLane') throw Error('Tarkista kiertoliittymän poistumissuunta.')
+    if (typeof template !== 'string' || !Object.hasOwn(roundabout.scenarios,template) || template==='twoLane') throw Error(copy.exit)
     return {formatVersion:1, kind:'roundabout', template:template as RoundaboutTemplate, title:label('title',100), brief:label('brief',800),
       carKmh:number('carKmh',0,maxEntryKmh.roundabout,'Auton lähtönopeus'),
       circulatingKmh:number('circulatingKmh',1,roundabout.map.limit,'Ympyrässä ajavan nopeus'),
       entryGapM:number('entryGapM',0,maxEntryGapM,'Matka Koivukadun haaralle')}
   }
   if (v.kind === 'junction') {
-    if (typeof template !== 'string' || !Object.hasOwn(junctions.scenarios, template)) throw Error('Tarkista risteystilanne.')
+    if (typeof template !== 'string' || !Object.hasOwn(junctions.scenarios, template)) throw Error(copy.junction)
     const key = template as JunctionTemplate
     const density = v.density
-    if (density !== 'scripted' && (!isTrafficDensity(density) || !adjustableJunction(key))) throw Error('Liikennetiheys ei sovi tähän risteykseen.')
+    if (density !== 'scripted' && (!isTrafficDensity(density) || !adjustableJunction(key))) throw Error(copy.density)
     const seed = number('seed',0,0xffffffff,'Liikenteen siemen')
-    if (!Number.isInteger(seed)) throw Error('Liikenteen siemenen tulee olla kokonaisluku.')
+    if (!Number.isInteger(seed)) throw Error(copy.seed)
     return { formatVersion:1, kind:'junction', template:key, title:label('title',100), brief:label('brief',800),
       carKmh:number('carKmh',0,maxEntryKmh.junction,'Auton lähtönopeus'), seed, density }
   }
-  if (v.kind !== 'crosswalk') throw Error('Tämä skenaariotiedoston muoto ei ole tuettu.')
+  if (v.kind !== 'crosswalk') throw Error(copy.format)
   if (typeof template !== 'string' || !Object.hasOwn(crossingTemplates, template) ||
-      typeof conditions !== 'string' || !Object.hasOwn(editorConditions, conditions)) throw Error('Tarkista suojatien tilanne ja keli.')
+      typeof conditions !== 'string' || !Object.hasOwn(editorConditions, conditions)) throw Error(copy.crossing)
   return { formatVersion:1, kind:'crosswalk', template:template as AuthoredCrossing['template'],
     conditions:conditions as AuthoredCrossing['conditions'], title:label('title',100), brief:label('brief',800),
     carKmh:number('carKmh',0,maxEntryKmh.crosswalk,'Auton lähtönopeus'), walkerSpeed:number('walkerSpeed',0.1,5,'Jalankulkijan nopeus'),

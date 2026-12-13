@@ -116,6 +116,10 @@ export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Pa
     'koivula-school-zone': {'Liikennetilanteiden ennakointi ja hallinta':'Du följde de växlande hastighetsgränserna.',
       'Muiden huomioiminen':'Du sänkte farten till övningens målhastighet vid barnen.'},
     'koivula-pedestrian': {'Muiden huomioiminen': crossingStrength.sv},
+    'koivula-running-child': {'Muiden huomioiminen':'Du gav barnet som sprang ut på övergångsstället plats.'},
+    'koivula-living-street': {'Muiden huomioiminen':'Du gav fotgängaren fri passage på gårdsgatan.'},
+    'koivula-pedestrian-street': {'Muiden huomioiminen':'Du gav fotgängaren plats och stannade inne på fastigheten.'},
+    'koivula-bicycle-street': {'Muiden huomioiminen':'Du anpassade farten till cyklisten och gav tillräckligt med utrymme.'},
     'koivula-pedestrian-dusk': {'Muiden huomioiminen': crossingStrength.sv},
     'koivula-stopped-at-crossing': {
       'Muiden huomioiminen': crossingStrength.sv,
@@ -149,6 +153,10 @@ export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Pa
     'koivula-school-zone': {'Liikennetilanteiden ennakointi ja hallinta':'You followed the changing speed limits.',
       'Muiden huomioiminen':'You slowed to the exercise target as you passed the children.'},
     'koivula-pedestrian': {'Muiden huomioiminen': crossingStrength.en},
+    'koivula-running-child': {'Muiden huomioiminen':'You gave the child room to run across the crossing.'},
+    'koivula-living-street': {'Muiden huomioiminen':'You left a clear path for the pedestrian on the residential shared street.'},
+    'koivula-pedestrian-street': {'Muiden huomioiminen':'You let the pedestrian pass and stopped inside the property.'},
+    'koivula-bicycle-street': {'Muiden huomioiminen':'You matched the cyclist’s pace and gave them room.'},
     'koivula-pedestrian-dusk': {'Muiden huomioiminen': crossingStrength.en},
     'koivula-stopped-at-crossing': {
       'Muiden huomioiminen': crossingStrength.en,

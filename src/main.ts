@@ -26,6 +26,7 @@ import { hazardPlayerText } from './content/hazard-clip-text'
 import { createHazardClips } from './view/hazard-clips'
 import type { AuthoredScenario } from './content/authored-scenario'
 import { createScenarioEditor } from './view/scenario-editor'
+import { editorJunctionText, editorWeather } from './content/scenario-editor-text'
 import { createKallioMap } from './view/kallio-map'
 import { createKamppiMap } from './view/kamppi-map'
 import { stationFork, stationLesson, stationText } from './content/kamppi-station'
@@ -264,6 +265,14 @@ const renderKamppiMap = createKamppiMap(path.preferredLanguage,()=>media.value.n
   path.openStandalone(id)
   el('title').focus()
 })
+const setEditorLanguage=createScenarioEditor(draft=>{
+  freeDriving = false
+  planPractice = undefined
+  editorPreview = draft
+  resetDrive()
+  show('ready')
+  el('title').focus()
+})
 const renderDataControls = setupDataControls(path.preferredLanguage, () => theory.exportExam(), attempt => theory.restoreExam(attempt))
 const practiceStatistics = import.meta.env.VITE_PRACTICE_STATS === '1' ? setupPracticeStatistics(path.preferredLanguage) : undefined
 const renderLessonSync = import.meta.env.VITE_LESSON_SYNC === '1' && window.isSecureContext
@@ -325,6 +334,7 @@ function updateMenuLanguage() {
   renderOfflineSettings()
   renderKallioMap()
   renderKamppiMap()
+  setEditorLanguage(language)
   renderDataControls()
   practiceStatistics?.render()
   renderLessonSync?.()
@@ -359,7 +369,7 @@ function updateMenuLanguage() {
 updateMenuLanguage()
 el('lesson-language').addEventListener('change', () => {
   updateMenuLanguage()
-  if (mode === 'ready' || mode === 'paused' || (exam && (mode === 'self-assessment' || mode === 'result')) ||
+  if (mode === 'ready' || mode === 'paused' || (editorPreview && mode==='result') || (exam && (mode === 'self-assessment' || mode === 'result')) ||
     (mode === 'result' && (state.world === 'free-drive' || hasTranslatedStreetPractice(state.world) || state.world === 'night-road' || (state.world === 'course' && (state.cabin.technical || state.manual))))) show(mode)
   else if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
   dirty = true
@@ -569,7 +579,7 @@ function show(next: Mode, preloadPhysics = true) {
   const translatedScene = turn ?? ring ?? laneChange ?? bus ?? departure ?? narrow ?? kallio ?? kamppi
   const school = visible.world === 'school'
   const screened = visible.world === 'crossing' && visible.crossing === 'screened'
-  const sceneLanguage = school || screened || visible.world === 'night-road' || translatedScene ? instrumentLanguage() : 'fi'
+  const sceneLanguage = editorPreview || school || screened || visible.world === 'night-road' || translatedScene ? instrumentLanguage() : 'fi'
   const crossingPractice=visible.world==='free-drive' ? cyclePractice(visible.scenarioId) : undefined
   const lesson = kamppi ? stationLesson(sceneLanguage,kamppi.scenarioId) : kallio ? (kallio.route ? plannedLesson(sceneLanguage) : kallio.walker ? kallioYieldLesson(sceneLanguage) : kallioLesson(sceneLanguage)) : visible.world === 'free-drive' ? crossingPractice?.lesson ?? freeLesson : visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
     : visible.world === 'course' ? practiceLesson(visible.variant) : visible.world === 'exam-road' ? examRoadLesson(visible.variant) : visible.world === 'school' ? schoolLesson(visible.variant) : steeredLessons.get(visible.scenarioId)!
@@ -658,20 +668,44 @@ function show(next: Mode, preloadPhysics = true) {
   if (kallio && next==='result') el('title').textContent=kallioDrivingHint(kallio,sceneLanguage)
   if (kamppi && next==='result') el('title').textContent=stationHint(kamppi,sceneLanguage)
   path.render(next, state)
+  const language = path.preferredLanguage(), milestones = milestoneText[language]
   const editing = !!editorPreview && (next === 'ready' || next === 'result' || next === 'paused')
   el('edit-preview').hidden = !editing
-  if (editorPreview && editing) {
+  if (editorPreview && !archived) {
     el('exercise-picker').hidden = true
-    el('leave').hidden = false
-    el('stage').textContent = 'Skenaarioeditori · Testiajo'
+    if (editing) el('leave').hidden = false
+    for (const id of ['stage','title','description','primary','review']) el(id).lang=language
+    el('stage').textContent = editing ? issueReportText[language].editor : issueReportText[language][next]
     if (next === 'ready') {
       el('title').textContent = editorPreview.title
       el('description').textContent = editorPreview.brief
     }
+    if (language!=='fi') {
+      const progress=progressCopy[language]
+      canvas.setAttribute('aria-label',editorPreview.title)
+      if (editorPreview.kind==='crosswalk') el('conditions').textContent=editorWeather[language][editorPreview.conditions]
+      if (visible.world==='shared-street') el('conditions').textContent=pickerText[language].summerDry
+      if (visible.world==='street') {
+        const road=editorJunctionText[language]
+        el('conditions').textContent=visible.rain ? road.rain : junctionWinter(visible.junction) ? road.snow : pickerText[language].summerDry
+        el('other-label').textContent=visible.tram ? road.tram : visible.turner ? pickerText[language].oncoming :
+          visible.junction==='emergency' ? road.ambulance : visible.junction==='right' && !visible.flow ? road.right : road.cross
+      }
+      if (next==='result' || next==='replay') {
+        el('title').textContent=editorPreview.title
+        el('description').textContent=next==='replay' ? assessmentText[language].replayHelp :
+          examResultText[language].duration+' · '+(state.tick/HZ).toLocaleString(language,{maximumFractionDigits:1})+' s'
+      } else if (next==='paused') {
+        el('title').textContent=issueReportText[language].paused
+        el('description').textContent=pickerText[language].resumeHelp
+      }
+      el('review').textContent=progress.review
+      primary.textContent=next==='drive' ? progress.pause : next==='paused' ? progress.resume :
+        next==='result' ? progress.retry : next==='replay' ? progress.toResults : milestones.start
+    }
   }
   const dailyBrief = !!daily && (next === 'ready' || next === 'result')
   el('daily-brief').hidden = !dailyBrief
-  const language = path.preferredLanguage(), milestones = milestoneText[language]
   const technicalPractice = !exam && !archived && recording.scenarioId === drills.technical.id
   const translatedPractice = !exam && !archived && hasTranslatedPractice(visible)
   const practice = !editorPreview && !exam && !archived
@@ -720,8 +754,8 @@ function show(next: Mode, preloadPhysics = true) {
     el('stage').textContent = topicLabel(task.kind, language)
     primary.textContent = milestones.start
   }
-  el('leave').lang = practice ? language : 'fi'
-  el('leave').textContent = practice ? milestones.back : milestoneText.fi.back
+  el('leave').lang = practice || editorPreview ? language : 'fi'
+  el('leave').textContent = practice || editorPreview ? milestones.back : milestoneText.fi.back
   if (dailyBrief) {
     el('daily-brief').lang = language
     el('daily-brief').querySelector('p')!.textContent = milestones.dailyGoal
@@ -740,7 +774,9 @@ function show(next: Mode, preloadPhysics = true) {
     el('description').textContent = speedLabel + ' ' + visible.braking.entryKmh + ' km/h. ' + el('description').textContent
   }
   if (report && visible.world === 'street' && visible.flow) {
-    el('description').textContent += ' Liikennetiheys: ' + densityNames[visible.flow.density].toLocaleLowerCase('fi') + '.'
+    el('description').textContent += editorPreview && language!=='fi'
+      ? ' · '+pickerText[language].density+' · '+pickerText[language].traffic[visible.flow.density]
+      : ' Liikennetiheys: ' + densityNames[visible.flow.density].toLocaleLowerCase('fi') + '.'
   }
   el('exam-itinerary').hidden = !(exam && !archived && next === 'ready' && !exam.length)
   el('exam-format-picker').hidden=el('exam-briefing').hidden=el('exam-itinerary').hidden
@@ -918,14 +954,6 @@ function openDaily(challenge: DailyChallenge) {
   el('title').focus()
 }
 el('open-daily').addEventListener('click', () => openDaily(dailyChallenge()))
-createScenarioEditor(draft => {
-  freeDriving = false
-  planPractice = undefined
-  editorPreview = draft
-  resetDrive()
-  show('ready')
-  el('title').focus()
-})
 examFormat.addEventListener('change',()=>{
   if(!exam || exam.length || mode!=='ready') return
   examSeed=undefined
@@ -1050,7 +1078,7 @@ function hasTranslatedPractice(frame:Session) {
 }
 
 function feedbackLanguage() {
-  if (hasTranslatedPractice(state)) return path.preferredLanguage()
+  if (editorPreview || hasTranslatedPractice(state)) return path.preferredLanguage()
   return hasTranslatedAssessment(path.lessonNumber ?? planPractice?.lesson) ? cockpitLanguage() : 'fi'
 }
 
@@ -1219,7 +1247,7 @@ new ResizeObserver(() => { dirty = true }).observe(document.querySelector('canva
 function cockpitLanguage() {
   if (archived) return archived.language
   const frame = mode === 'replay' ? review.state : state
-  if (exam || frame.world === 'street' || hasTranslatedPractice(frame)) return path.preferredLanguage()
+  if (editorPreview || exam || frame.world === 'street' || hasTranslatedPractice(frame)) return path.preferredLanguage()
   if (theory.active || clips.active) return path.preferredLanguage()
   if (path.lessonNumber === undefined && !planPractice) return 'fi'
   const active = mode === 'replay' ? review.recording : recording
@@ -1307,7 +1335,7 @@ function drivingCue(s: Session) {
   if (s.world === 'motorway') return motorwayCue(s, controls.label, cockpitLanguage())
   if (s.world === 'rural-entry') return ruralEntryCue(s, controls.label, cockpitLanguage())
   if (s.world === 'parking') return parkingCue(s, controls.label, cockpitLanguage())
-  if (s.world === 'shared-street') return sharedStreetCue(s)
+  if (s.world === 'shared-street') return sharedStreetCue(s,cockpitLanguage())
   if (s.world === 'roadworks') return roadworksCue(s)
   if (s.world === 'railway') return railwayCue(s)
   if (s.world === 'bus-stop') return cityCueText[cockpitLanguage()].bus[s.phase]
