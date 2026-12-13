@@ -29,7 +29,6 @@ const smoke = [
   'tests/browser-kamppi-clearance.mjs',
   'tests/browser-kamppi-3d.mjs',
   'tests/browser-kamppi-perf.mjs',
-  'tests/browser-lansisatama-3d.mjs',
   'tests/browser-kallio-drive.js',
   'tests/browser-kallio-planned.mjs',
   'tests/browser-kallio-restriction.mjs',
@@ -51,6 +50,8 @@ const smoke = [
   'tests/browser-risk-course-languages.mjs',
   'tests/browser-practice-scenes.mjs',
   'tests/browser-junction-guide.mjs',
+  // New scripts go last, so the shards keep the scripts they already ran.
+  'tests/browser-lansisatama-3d.mjs',
 ]
 // CI distributes the default suite across runners. Explicit file lists always run in full.
 const requested = process.argv.slice(2)
