@@ -785,7 +785,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       // Analyse every tick once, then keep only keyframes for playback.
       const frames = reconstruct(record)
       const end = frames[frames.length - 1]
-      const crossingChecks=replayGuide.open(frames,language)
+      const guideChecks=replayGuide.open(frames,language)
       recording = record
       assessment = savedReport ?? assess(end)
       const copy = assessmentText[language]
@@ -874,11 +874,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       if(end.world==='roundabout' && end.dual) {
         const ring = residentialReview[language]
         observations.labels![0].textContent=ring.laneObservations
-        for(const frame of frames) {
-          if(frame.world!=='roundabout' || !frame.dual) continue
-          if(frame.dual.changeAt===frame.tick) checks.push({tick:frame.tick,label:ring.changeStarted})
-          if(frame.dual.outerAt===frame.tick) checks.push({tick:frame.tick,label:ring.inOuterLane})
-        }
+        checks.push(...guideChecks)
         checks.sort((a,b)=>a.tick-b.tick)
       }
       parkingChecks=end.world==='parking' ? parkingReplay(frames,checks,language) : undefined
@@ -981,7 +977,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       if (end.world === 'crossing' && (crossings.scenarios[end.crossing].stoppedVan || end.runStartedAt!=null)) {
         observations.labels![0].textContent = end.runStartedAt!=null ?
           crossingPracticeText[language].events : screenedCrossingText[language].observations
-        checks.push(...crossingChecks)
+        checks.push(...guideChecks)
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'night-road') {

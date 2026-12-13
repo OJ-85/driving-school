@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict'
+import {replayBrowser} from './replay-browser.mjs'
+
+export default async function roundaboutGuide(page,base) {
+  const {by,text,ready,click,language,reload,savedReplay}=await replayBrowser(page)
+  const moment=key=>by('junction-guide').locator('[data-moment="'+key+'"]')
+  const path=id=>by(id).getAttribute('d')
+  const draw=()=>page.evaluate(()=>window.advance())
+  async function jump(key) {
+    assert.equal(await moment(key).count(),1,key+' in '+await text('junction-moments'))
+    await moment(key).evaluate(node=>{node.click();window.advance()})
+    assert.equal(await moment(key).getAttribute('aria-current'),'time')
+    return Number(await by('timeline').inputValue())
+  }
+  async function shot(key) {
+    if(!process.env.ROUNDABOUT_SCREENSHOTS) return
+    await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'end'}))
+    await page.screenshot({path:'output/ring-'+key+'.png'})
+  }
+  async function drive(dual,wait) {
+    await by('exercise').selectOption(dual ? 'asemanaukio-two-lane' : 'koivula-roundabout')
+    await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+    await click('primary')
+    await page.evaluate(({dual,wait})=>{
+      const el=id=>document.getElementById(id)
+      const held=new Set()
+      function key(code,on) {
+        if(held.has(code)===on) return
+        if(on) held.add(code)
+        else held.delete(code)
+        window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
+      }
+      window.advance()
+      const gl=document.querySelector('canvas').getContext('webgl2')
+      let signalled=false
+      for(let t=0;t<2000 && el('review').hidden;t+=8) {
+        const cue=el('description').textContent
+        const exit=!signalled && cue.includes(dual?'Puistotie is the next exit':'You have passed the first exit')
+        if(exit) signalled=true
+        key('ArrowLeft',!dual && t===0)
+        key('Digit3',dual && t===wait+8)
+        key('KeyE',dual && t===wait+16)
+        key('KeyX',exit || dual && t===wait+24)
+        const speed=Number(el('speed').textContent)
+        key('ArrowDown',!dual && t<wait)
+        key('ArrowUp',dual ? speed<15 : t>=wait && (wait===0 || speed<18))
+        key('KeyA',cue.startsWith('Steer left'))
+        key('KeyD',cue.startsWith('Steer right'))
+        window.advance(8)
+        if(t%200===192) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+      }
+      for(const code of held) key(code,false)
+      if(gl.isContextLost()) throw Error('Roundabout WebGL context lost')
+    },{dual,wait})
+    assert.ok(await by('review').isVisible(),await text('description'))
+    assert.ok(await by('junction-paths').isHidden())
+    await click('review')
+    await draw()
+    assert.equal(await by('roundabout-routes').getAttribute('display'),'inline')
+    assert.equal(await path('own-path'),'')
+    assert.ok(await by('junction-paths').isVisible())
+  }
+  await page.goto(base+'?seed=fixed')
+  await ready()
+  await language('en')
+  await drive(false,0)
+  const left=await jump('lookLeft')
+  const forced=await jump('yield')
+  assert.match(await text('junction-phase'),/circulating traffic/)
+  assert.ok(await path('ring-player-future'))
+  assert.ok(await path('ring-traffic-future'))
+  await page.setViewportSize({width:1320,height:840})
+  await jump('yield')
+  await shot('yield')
+  const entry=await jump('entry')
+  const contact=await jump('contact')
+  assert.ok(left<forced && forced<entry && entry<contact)
+  assert.equal(await path('ring-player-future'),'')
+  assert.ok(await path('ring-player-past'))
+  await click('camera')
+  assert.equal(await jump('yield'),forced)
+  assert.ok(await by('junction-paths').isHidden())
+  await click('primary')
+  await language('sv')
+  await savedReplay()
+  assert.match(await text('junction-guide-title'),/Väj/)
+  assert.equal(await jump('yield'),forced)
+  assert.equal(await jump('contact'),contact)
+
+  await reload()
+  await page.setViewportSize({width:740,height:580})
+  await language('en')
+  await drive(true,400)
+  const mirror=await jump('mirror')
+  const shoulder=await jump('shoulder')
+  const signal=await jump('laneSignal')
+  const change=await jump('change')
+  assert.ok(mirror<shoulder && shoulder<signal && signal<change)
+  assert.equal(await by('observations').locator('option').filter({hasText:'Lane change started'}).getAttribute('value'),String(change))
+  assert.ok((await path('ring-player-future')).split('L').length>5)
+  await page.setViewportSize({width:1320,height:840})
+  await jump('change')
+  await shot('change')
+  const outer=await jump('outer')
+  const indicate=await jump('indicate')
+  const leave=await jump('leave')
+  assert.ok(change<outer && outer<indicate && indicate<leave)
+  await click('show-paths')
+  await draw()
+  assert.ok(await by('junction-paths').isHidden())
+  await click('primary')
+  await language('fi')
+  await savedReplay()
+  await page.setViewportSize({width:390,height:844})
+  assert.equal(await jump('change'),change)
+  assert.equal(await jump('outer'),outer)
+  assert.match(await text('junction-phase'),/ulkokaistalle/)
+  assert.ok(await by('junction-guide').evaluate(node=>node.scrollWidth<=node.clientWidth))
+  await shot('mobile')
+  return {forced,entry,contact,mirror,shoulder,change,outer,leave}
+}
