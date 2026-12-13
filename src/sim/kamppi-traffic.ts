@@ -1,9 +1,12 @@
 import { stationFinish, stationFork, stationLane, stationLights, stationMap, stationPoint, stationPosition } from '../content/kamppi-station'
 import { committedOnAmber, junctionLights, speedAtSignal } from './traffic-lights'
 import { HZ, type Pose, type Vehicle } from './vehicle'
+import { crossingPhase, type StationPedestrian } from './kamppi-crossings'
 
 // Training offsets, not a live Helsinki signal plan.
-export function stationPhase(index:number,tick:number) {
+export function stationPhase(index:number,tick:number,pedestrians?:readonly StationPedestrian[]) {
+  const actor=pedestrians?.find(a=>a.site.light===index)
+  if (actor) return crossingPhase(actor,tick).vehicle
   return junctionLights(tick,[2,20,14][index]).player
 }
 

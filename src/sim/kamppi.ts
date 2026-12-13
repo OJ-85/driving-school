@@ -1,4 +1,5 @@
-import { stationFinish, stationFork, stationId, stationQueueId, stationLane, stationLights, stationPoint, stationPosition, stationStart } from '../content/kamppi-station'
+import { stationFinish, stationFork, stationId, stationQueueId, stationLane, stationLights, stationPoint, stationPosition, stationStart, stationWalkId } from '../content/kamppi-station'
+import { advanceStationWalker, startStationWalkers, type StationPedestrian, type StationWalkEvent } from './kamppi-crossings'
 import { advanceQueue, nearestAhead, startQueue, stationPhase, type QueueCar } from './kamppi-traffic'
 import { rapierContact } from './collisions'
 import { gazeTarget } from './observation'
@@ -7,7 +8,7 @@ import { signalAtTurnStart, type SignalFault } from './turn-signal'
 import { bodyPoint, HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Input, type Vehicle } from './vehicle'
 
 type StationEvent={tick:number,along:number} & (
-  {rule:'redLight'|'amberLight',light:number} | {rule:'speed',speedKmh:number} |
+  StationWalkEvent | {rule:'redLight'|'amberLight',light:number} | {rule:'speed',speedKmh:number} |
   {rule:'gap',metres:number,seconds:number} | {rule:'signal',fault:SignalFault} | {rule:'kerb'|'miss'|'lane'|'contact'})
 
 export interface KamppiState extends DriveFrame, Vehicle, Indicators {
@@ -21,6 +22,7 @@ export interface KamppiState extends DriveFrame, Vehicle, Indicators {
   committed:boolean
   passedFork:boolean
   traffic?:readonly QueueCar[]
+  pedestrians?:readonly StationPedestrian[]
   followingTicks?:number
   events:readonly StationEvent[]
 }
@@ -29,6 +31,7 @@ export { stationPhase }
 export function startKamppi(scenarioId=stationId):KamppiState {
   return {...stationPoint(stationStart,stationLane(stationStart)),world:'kamppi',scenarioId,along:stationStart,
     ...(scenarioId===stationQueueId && {traffic:startQueue(),followingTicks:0}),
+    ...(scenarioId===stationWalkId && {pedestrians:startStationWalkers()}),
     tick:0,gear:'D',speed:0,steering:0,pedal:0,brake:0,gaze:'forward',signal:'off',cancellationArmed:false,
     outcome:'driving',events:[],eventTick:null,fastTicks:0,signalSince:0,nextLight:0,committed:false,passedFork:false}
 }
@@ -59,6 +62,18 @@ export function stepKamppi(prev:KamppiState,input:Input):KamppiState {
   }
   if (fastTicks===HZ) record({tick,along,rule:'speed',speedKmh:Math.abs(car.speed)*3.6})
   const front=stationFront(car)
+  const pedestrians=prev.pedestrians?.map(actor=>{
+    const step=advanceStationWalker(actor,tick,front,prev,car)
+    const light=actor.site.light
+    const seen=(rule:StationWalkEvent['rule'])=>events.some(e=>e.rule===rule && e.light===light)
+    if (step.actor.walker.blocked && !seen('blocked')) record({tick,along,light,rule:'blocked'})
+    if (step.pass && !seen('nearMiss')) record({tick,along,light,rule:'nearMiss',closePass:step.pass})
+    if (step.contact) {
+      record({tick,along,light,rule:'pedestrianContact'})
+      outcome='collision'
+    }
+    return step.actor
+  })
   const traffic=prev.traffic && advanceQueue(prev.traffic,prev,tick)
   let followingTicks=0
   if (traffic) {
@@ -81,8 +96,8 @@ export function stepKamppi(prev:KamppiState,input:Input):KamppiState {
   }
   const light=stationLights[nextLight]
   if (light) {
-    const phase=stationPhase(nextLight,tick)
-    committed=committedOnAmber(phase,stationPhase(nextLight,prev.tick),committed,light.at-stationFront(prev),prev.speed) && car.speed>0
+    const phase=stationPhase(nextLight,tick,pedestrians)
+    committed=committedOnAmber(phase,stationPhase(nextLight,prev.tick,prev.pedestrians),committed,light.at-stationFront(prev),prev.speed) && car.speed>0
     if (front>=light.at) {
       if (phase==='red' || phase==='red-amber') record({tick,along,rule:'redLight',light:light.id})
       if (phase==='amber' && !committed) record({tick,along,rule:'amberLight',light:light.id})
@@ -113,5 +128,6 @@ export function stepKamppi(prev:KamppiState,input:Input):KamppiState {
   } else if (outcome==='driving' && along>=stationFinish && Math.cos(car.heading-stationPoint(along).heading)>0.9) outcome='finished'
   return {...prev,...car,...lamps,signalSince,tick,along,fastTicks,nextLight,crossedLight,committed,passedFork,events,
     ...(traffic && {traffic,followingTicks}),
+    ...(pedestrians && {pedestrians}),
     eventTick,outcome,gaze:gazeTarget(input)}
 }

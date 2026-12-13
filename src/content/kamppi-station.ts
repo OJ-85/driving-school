@@ -3,6 +3,8 @@ import type { LessonLanguage } from './lesson-translations'
 
 export const stationId='helsinki-kamppi-v1-station'
 export const stationQueueId='helsinki-kamppi-v1-queue'
+export const stationWalkId='helsinki-kamppi-v1-crossings'
+export const stationVersions:ReadonlyMap<string,58|59|60>=new Map([[stationId,58],[stationQueueId,59],[stationWalkId,60]] as const)
 export const stationFrom='Kaivokatu / Keskuskatu',stationTo='Asema-aukio / Postikatu'
 export const stationMap=map
 let distance=0
@@ -86,8 +88,32 @@ export const queueText={
     review:'Compare your braking with the brake lights ahead. Check the signal before moving off.',
   },
 }
+export const stationWalkText={
+  fi:{
+    title:'Kaksi suojatietä matkalla Asema-aukiolle',start:'Harjoittele suojateitä',other:'Kaksi jalankulkijaa',
+    brief:'Seuraa oikeaa kaistaa ja näytä suuntaa oikealle ennen haaraa. Tarkista suojatie myös valon vaihtuessa vihreäksi. Anna jalankulkijan ylittää tie esteettä.',
+    left:'Jalankulkija lähtee vasemmalta',right:'Jalankulkija lähtee oikealta',crossing:'Jalankulkija suojatiellä',green:'Vihreä valo, jalankulkija vielä suojatiellä',
+    clear:'Jalankulkija ylitti tien',blocked:'Jalankulkija joutui pysähtymään',walk:'Jalankulkijan vihreä valo',wait:'Jalankulkijan punainen valo',
+    review:'Tarkista, missä jalankulkija oli oman valosi vaihtuessa vihreäksi.',
+  },
+  sv:{
+    title:'Två övergångsställen på väg till Stationsplatsen',start:'Öva vid övergångsställen',other:'Två fotgängare',
+    brief:'Följ höger körfält och blinka höger före förgreningen. Kontrollera övergångsstället även när ljuset slår om till grönt. Ge fotgängaren fri passage.',
+    left:'Fotgängaren börjar gå från vänster',right:'Fotgängaren börjar gå från höger',crossing:'Fotgängare på övergångsstället',green:'Grönt ljus, fotgängaren är kvar på övergångsstället',
+    clear:'Fotgängaren har korsat gatan',blocked:'Fotgängaren måste stanna',walk:'Grönt för fotgängare',wait:'Rött för fotgängare',
+    review:'Kontrollera var fotgängaren var när du fick grönt ljus.',
+  },
+  en:{
+    title:'Two crossings on the way to Asema-aukio',start:'Practise pedestrian crossings',other:'Two pedestrians',
+    brief:'Follow the right lane and signal right before the fork. Check the crossing even when your light turns green. Give pedestrians room to finish crossing.',
+    left:'Pedestrian sets off from the left',right:'Pedestrian sets off from the right',crossing:'Pedestrian on the crossing',green:'Green light, pedestrian still crossing',
+    clear:'Pedestrian clear of the road',blocked:'Pedestrian forced to stop',walk:'Pedestrian signal green',wait:'Pedestrian signal red',
+    review:'Check where the pedestrian was when your light turned green.',
+  },
+}
 export function stationLesson(language:LessonLanguage='fi',id=stationId) {
-  const t=stationText[language],queue=id===stationQueueId ? queueText[language] : undefined
-  return {...t,...queue,id,kind:'Käsittelyharjoitus',area:language==='sv'?'Helsingfors':'Helsinki',place:t.street+' → '+t.station,
-    scene:queue?.title ?? t.title,finished:t.finish,collision:t.kerb,other:queue?.other ?? ''}
+  const t=stationText[language]
+  const variant=id===stationQueueId ? queueText[language] : id===stationWalkId ? stationWalkText[language] : undefined
+  return {...t,...variant,id,kind:'Käsittelyharjoitus',area:language==='sv'?'Helsingfors':'Helsinki',place:t.street+' → '+t.station,
+    scene:variant?.title ?? t.title,finished:t.finish,collision:t.kerb,other:variant?.other ?? ''}
 }

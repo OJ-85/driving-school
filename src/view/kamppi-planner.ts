@@ -2,7 +2,7 @@ import { findStreetRoute, type Leg } from '../content/kallio-routing'
 import { kamppiGraph, kamppiPlaces, kamppiSteps, type KamppiMap } from '../content/kamppi-routing'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { routeVoice, words } from './route-preview'
-import { queueText, stationFrom, stationId, stationQueueId, stationTo } from '../content/kamppi-station'
+import { queueText, stationFrom, stationId, stationQueueId, stationTo, stationWalkId, stationWalkText } from '../content/kamppi-station'
 
 const copy={
   fi:{swap:'Vaihda lähtö ja määränpää',unnamed:'nimetön tie',car:'Henkilöauto',legend:'Sininen viiva näyttää henkilöauton reitin pisteestä A pisteeseen B. Karttaharjoitus perustuu rajattuun karttaotteeseen.'},
@@ -94,6 +94,8 @@ export function createKamppiPlanner(map:KamppiMap,language:()=>LessonLanguage,vo
     start.focus()
   })
   const queue=document.getElementById('drive-kamppi-queue')!
+  const walk=document.getElementById('drive-kamppi-walk')!
+  walk.addEventListener('click',()=>drive(stationWalkId))
   start.addEventListener('click',()=>drive(stationId))
   queue.addEventListener('click',()=>drive(stationQueueId))
   const {silence,updateVoice}=routeVoice(panel,list,document.querySelector<HTMLButtonElement>('#kamppi-listen')!,language,volume)
@@ -117,6 +119,7 @@ export function createKamppiPlanner(map:KamppiMap,language:()=>LessonLanguage,vo
     station.textContent={fi:'Näytä Asema-aukion ajoharjoitus',sv:'Visa körövningen till Stationsplatsen',en:'Show the Asema-aukio driving exercise'}[lang]
     start.textContent={fi:'Aja Asema-aukiolle',sv:'Kör till Stationsplatsen',en:'Drive to Asema-aukio'}[lang]
     queue.textContent=queueText[lang].start
+    walk.textContent=stationWalkText[lang].start
     for (const [select,defaultId] of [[from,'Mannerheimintie · pohjoisreuna'],[to,'Annankatu / Eerikinkatu']] as const) {
       const selected=select.value || defaultId
       select.replaceChildren(...places.map(p=>new Option(p.label,p.id)))
@@ -128,7 +131,7 @@ export function createKamppiPlanner(map:KamppiMap,language:()=>LessonLanguage,vo
     silence()
     document.getElementById('kamppi-street-choice')!.hidden=panel.open
     station.hidden=from.value===stationFrom && to.value===stationTo
-    queue.hidden=start.hidden=!station.hidden
+    walk.hidden=queue.hidden=start.hidden=!station.hidden
     list.replaceChildren()
     list.hidden=true
     updateVoice()

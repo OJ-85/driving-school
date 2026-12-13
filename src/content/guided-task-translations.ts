@@ -2,7 +2,7 @@ import schoolZone from './school-zone.json'
 import { kallioId, kallioText } from './kallio-approach'
 import { kallioYieldId, kallioYieldText } from './kallio-crossings'
 import { plannedKallioId, plannedText } from './kallio-route-drive'
-import { queueText, stationId, stationQueueId, stationText } from './kamppi-station'
+import { queueText, stationId, stationQueueId, stationText, stationWalkId, stationWalkText } from './kamppi-station'
 import { cycleCrossingId, cycleCrossingText, unsignedCycleId, unsignedCycleText } from './cycle-crossing-practice'
 import type { LessonLanguage } from './lesson-translations'
 
@@ -15,6 +15,7 @@ const translations: Partial<Record<string, Record<'sv' | 'en', TaskText>>> = {
   [plannedKallioId]:plannedText,
   [stationId]:stationText,
   [stationQueueId]:queueText,
+  [stationWalkId]:stationWalkText,
   [cycleCrossingId]:cycleCrossingText,
   [unsignedCycleId]:unsignedCycleText,
   'koivula-school-zone': {
