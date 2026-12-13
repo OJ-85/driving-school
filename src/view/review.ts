@@ -54,6 +54,7 @@ import { thawRoad, thawWheelNames } from '../sim/gravel-thaw'
 import { ruralTour } from '../sim/rural-tour'
 import { examRoadText } from '../content/exam-road-text'
 import { ruralEntry } from '../sim/rural-entry'
+import { ruralEntryReplay } from './rural-entry-replay'
 import { discClockTime, roundedDiscMinute, parking, parkingCrosswalkPosition, parkingJunctionPosition, parkingSignAt } from '../sim/parking'
 import { signNames } from '../content/traffic-signs'
 import { sharedStreet } from '../sim/shared-street'
@@ -473,7 +474,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     const clean = final.outcome === 'finished' && !final.events.length
     el('feedback-title').textContent = clean ? rural.entrySuccess : rural.entryHeading
     el('feedback-body').textContent = clean ? rural.entryClear : final.outcome === 'timeout' ? rural.timeout : rural.entryReview
-    el('feedback-tip').textContent = ''
+    el('feedback-tip').textContent = final.events.some(e=>e.rule==='yield') ? rural.entryYield : ''
     trafficActSource(ruralEntry.source,language)
     return
   }
@@ -677,6 +678,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   let position = 0
   let replayLanguage: LessonLanguage = 'fi'
   let kallioChecks:Map<number,string>|undefined
+  let entryChecks:ReturnType<typeof ruralEntryReplay>|undefined
   const stationChecks=new Map<number,string>()
   const stationPasses=new Map<number,string>()
   let playing = false
@@ -702,6 +704,10 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       const moment=kallioChecks?.get(index)
       const hint=kallioDrivingHint(frame,replayLanguage)
       el('timestamp').textContent += ' · '+hint+(moment && !hint.endsWith(moment) ? ' · '+moment : '')
+    }
+    if (frame.world === 'rural-entry') {
+      const moment=entryChecks?.labels.get(index)
+      el('timestamp').textContent += ' · '+Math.round(frame.speed*3.6)+' km/h'+(moment ? ' · '+moment : '')
     }
     if (frame.world === 'motorway') {
       const copy=ruralReview[replayLanguage], upcoming=upcomingMotorwayLimit(frame)
@@ -819,7 +825,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     if (observations.value === '') return
     position = Number(observations.value)
     playing = false
-    driver = !stationPasses.has(position)
+    driver = !stationPasses.has(position) && !entryChecks?.overhead.has(position)
     observations.selectedIndex = 0
     update()
   })
@@ -1213,7 +1219,10 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       }
       kallioChecks=end.world==='kallio' && end.turnSignals ? kallioReplayChecks(frames,record.inputs,checks,language) : undefined
       if (kallioChecks) observations.labels![0].textContent=copy.controls
-      const options=kallioChecks ? Array.from(kallioChecks,([tick,label])=>({tick,label})) : checks
+      entryChecks=end.world==='rural-entry' ? ruralEntryReplay(frames,checks,language) : undefined
+      if (entryChecks) observations.labels![0].textContent=ruralReview[language].entryChecks
+      const grouped=kallioChecks ?? entryChecks?.labels
+      const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
       observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
       for (const {tick,label} of options) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))
       observations.disabled = !options.length
@@ -1233,7 +1242,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       feedback(end, tick => {
         position = tick
         playing = false
-        if (stationPasses.has(tick)) driver=false
+        if (stationPasses.has(tick) || entryChecks?.overhead.has(tick)) driver=false
         update()
       }, savedReport ? translateSavedAssessment(savedReport, end, language) : language === 'fi' ? assessment : undefined, record, retry, language)
       update()

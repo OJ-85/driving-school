@@ -36,6 +36,7 @@ import { busLaneStage, zipperTaper, changeSteering, laneChangeFinish, type LaneC
 
 import { schoolText, schoolZone, type SchoolVariant } from '../sim/school-zone'
 import { defaultLabel, type KeyLabel } from '../controls/bindings'
+import { keyboardSteeringDelay } from '../controls/steering'
 import { nightRoad, type NightVariant } from '../sim/night-road'
 import { nightDrivingText } from '../content/night-driving-text'
 
@@ -310,7 +311,7 @@ export function motorwayCue(s:MotorwayState, key:KeyLabel = defaultLabel, langua
 
 export function ruralEntryCue(s:RuralEntryState, key:KeyLabel = defaultLabel, language:LessonLanguage = 'fi') {
   const copy = ruralCueText[language]
-  const hint = ruralSteeringCue(ruralEntrySteering(s), key, language) + ' '
+  const hint = ruralSteeringCue(ruralEntrySteering(s,keyboardSteeringDelay(s.speed)), key, language) + ' '
   if (s.establishedTick !== null) return hint + copy.established(Math.max(0, Math.ceil(ruralEntry.triggers.finishDistance - Math.abs(s.x))))
   const side = s.turn === 'right' ? copy.directions.oikealle : copy.directions.vasemmalle
   return hint + (s.entered ? copy.turn(side) : copy.check(side))
@@ -394,7 +395,7 @@ export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel, 
 export function hasTranslatedStreetPractice(world:string | undefined) {
   return isTurnWorld(world) || world==='roundabout' || world==='lane-change' || world==='bus-stop' || world==='departure' || world==='narrow-street'
     || world==='shared-street' || world==='crossing' || world==='street' || world==='roadworks' || world==='railway'
-    || world==='signposted' || world==='detour' || world==='motorway'
+    || world==='signposted' || world==='detour' || world==='motorway' || world==='rural-entry'
 }
 
 export function narrowStreetCue(s:NarrowStreetState, key:KeyLabel=defaultLabel, language:LessonLanguage='fi') {

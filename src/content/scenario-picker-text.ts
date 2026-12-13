@@ -3,6 +3,7 @@ import type { LessonLanguage } from './lesson-translations'
 export const pickerText = {
   fi: {
     winterDry:'Talvi · aurattu kuiva tie',motorwayTraffic:'Moottoritien liikenne',
+    mainRoadTraffic:'Maantien liikenne',
     environment:'Ympäristö',conditions:'Olosuhteet',summerDry:'Kesä · kuiva tie',oncoming:'Vastaantuleva liikenne',cyclist:'Pyöräilijä',scooter:'Sähköpotkulautailija',
     pack: 'Harjoitusvalikoima', all: 'Kaikki harjoitukset', filters: 'Suodata harjoituksia',
     mode:'Harjoittelutapa', solo:'Skenaariot', guided:'Opetuspolku', tools:'Teoria ja työkalut', restart:'Aloita alusta',
@@ -17,6 +18,7 @@ export const pickerText = {
   },
   sv: {
     winterDry:'Vinter · plogad, torr väg',motorwayTraffic:'Motorvägstrafik',
+    mainRoadTraffic:'Trafik på landsvägen',
     environment:'Miljö',conditions:'Förhållanden',summerDry:'Sommar · torr väg',oncoming:'Mötande trafik',cyclist:'Cyklist',scooter:'Elsparkcyklist',
     pack: 'Övningspaket', all: 'Alla övningar', filters: 'Filtrera övningar',
     mode:'Övningsform', solo:'Scenarier', guided:'Lektionsplan', tools:'Teori och verktyg', restart:'Börja om',
@@ -31,6 +33,7 @@ export const pickerText = {
   },
   en: {
     winterDry:'Winter · ploughed, dry road',motorwayTraffic:'Motorway traffic',
+    mainRoadTraffic:'Main road traffic',
     environment:'Environment',conditions:'Conditions',summerDry:'Summer · dry road',oncoming:'Oncoming traffic',cyclist:'Cyclist',scooter:'E-scooter rider',
     pack: 'Exercise collection', all: 'All exercises', filters: 'Filter exercises',
     mode:'Practice mode', solo:'Scenarios', guided:'Learning path', tools:'Theory and tools', restart:'Start over',

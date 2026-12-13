@@ -6,6 +6,7 @@ const wheelbase = 2.65
 // Lateral acceleration a held key aims for. Real cars hold far more, but a key has no
 // feel, so the budget leaves room for a short tap without crossing the lane.
 const lateralBudget = 4.5
+const keyboardBuildRate = 3
 
 /** Largest steering input, as a fraction of full lock, that keeps a held key within the lateral budget. */
 export function steeringLimit(speed: number) {
@@ -14,13 +15,18 @@ export function steeringLimit(speed: number) {
   return Math.min(1, Math.atan(lateralBudget * wheelbase / (v * v)) / fullLock)
 }
 
+/** Equivalent delay of a linear ramp from centre to the current keyboard steering limit. */
+export function keyboardSteeringDelay(speed:number) {
+  return steeringLimit(speed) / (2 * keyboardBuildRate)
+}
+
 /**
  * Keyboard steering builds towards the speed-limited lock over about a third of a second
  * and returns to centre faster still, so a tap at road speed is a small correction.
  */
 export function keyboardSteer(previous: number, direction: -1 | 0 | 1, speed: number) {
   const limit = steeringLimit(speed)
-  const build = 3 / HZ, release = 8 / HZ
+  const build = keyboardBuildRate / HZ, release = 8 / HZ
   const magnitude = Math.abs(previous)
   // Releasing or reversing the key first returns towards centre at the faster rate.
   if (direction === 0 || Math.sign(previous) === -direction) return Math.sign(previous) * Math.max(0, magnitude - release)
