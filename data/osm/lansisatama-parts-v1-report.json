@@ -1,0 +1,14 @@
+{
+ "version": "lansisatama-parts-v1",
+ "parts": 185,
+ "raised": 37,
+ "roofs": {
+  "flat": 46,
+  "untagged": 137,
+  "skillion": 2
+ },
+ "hosts": 14,
+ "partial": 40,
+ "outside": 3,
+ "skipped": []
+}

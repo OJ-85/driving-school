@@ -61,14 +61,16 @@ export function createLansisatamaView(language: () => LessonLanguage, lowQuality
     if (view) return
     try {
       // Network, landscape (trees, parks, sea, shoreline) and details share the extract's origin.
-      const [source, landscape, details, {createKamppi3d}, {withDetails}] = await Promise.all([
+      const [source, landscape, details, parts, {createKamppi3d}, {withDetails, withParts}] = await Promise.all([
         import('../../data/osm/lansisatama-v1.json'), import('../../data/osm/lansisatama-landscape-v1.json'),
-        import('../../data/osm/lansisatama-details-v1.json'), import('./kamppi-3d'), import('../content/city-tiles')])
+        import('../../data/osm/lansisatama-details-v1.json'), import('../../data/osm/lansisatama-parts-v1.json'),
+        import('./kamppi-3d'), import('../content/city-tiles')])
       if (!dialog.open) return
       network = source.default as unknown as Network
       canvas.hidden = false
-      const map = withDetails({...source.default, ...landscape.default} as unknown as Parameters<typeof createKamppi3d>[1],
-        details.default as unknown as Parameters<typeof withDetails>[1])
+      // Building parts (towers, setbacks) replace the outlines they cover.
+      const map = withParts(withDetails({...source.default, ...landscape.default} as unknown as Parameters<typeof createKamppi3d>[1],
+        details.default as unknown as Parameters<typeof withDetails>[1]), parts.default)
       // Low graphics leaves the trees and benches out, as on the Kamppi drive.
       if (lowQuality()) { map.trees = []; map.benches = [] }
       view = createKamppi3d(canvas, map,

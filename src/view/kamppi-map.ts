@@ -154,9 +154,11 @@ export function createKamppiMap(language:() => LessonLanguage,volume:()=>number,
     if (!view3d) {
       // Trees, parks and water come from a separate landscape extract on the same origin, and
       // footpaths, benches and roof shapes from the details extract.
-      const [{createKamppi3d},landscape,details,{withDetails}] = await Promise.all([import('./kamppi-3d'),
-        import('../../data/osm/kamppi-landscape-v1.json'),import('../../data/osm/kamppi-details-v1.json'),import('../content/city-tiles')])
-      view3d = createKamppi3d(canvas,withDetails({...data,...landscape.default} as Parameters<typeof createKamppi3d>[1],details.default))
+      const [{createKamppi3d},landscape,details,parts,{withDetails,withParts}] = await Promise.all([import('./kamppi-3d'),
+        import('../../data/osm/kamppi-landscape-v1.json'),import('../../data/osm/kamppi-details-v1.json'),
+        import('../../data/osm/kamppi-parts-v1.json'),import('../content/city-tiles')])
+      // Building parts (towers, setbacks, the station clock tower) replace the outlines they cover.
+      view3d = createKamppi3d(canvas,withParts(withDetails({...data,...landscape.default} as Parameters<typeof createKamppi3d>[1],details.default),parts.default))
     }
     focus3d(data)
     canvas.focus()

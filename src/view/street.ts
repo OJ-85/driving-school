@@ -2200,8 +2200,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       kamppi.update(state.tick,state.pedestrians)
       if (!kamppiDistrictLoading) {
         kamppiDistrictLoading=true
-        void Promise.all([import('../../data/osm/kamppi-v1.json'),import('../../data/osm/kamppi-landscape-v1.json'),import('../../data/osm/kamppi-details-v1.json'),import('./city-district'),import('../content/city-tiles')])
-          .then(([data,landscape,details,{createCityDistrict},{clearCorridor,withDetails}])=>{
+        void Promise.all([import('../../data/osm/kamppi-v1.json'),import('../../data/osm/kamppi-landscape-v1.json'),import('../../data/osm/kamppi-details-v1.json'),import('../../data/osm/kamppi-parts-v1.json'),import('./city-district'),import('../content/city-tiles')])
+          .then(([data,landscape,details,parts,{createCityDistrict},{clearCorridor,withDetails,withParts}])=>{
           // The drive models its own corridor streets and nearby buildings; the district adds the rest.
           const roads=new Set([29690379,4247504,33971193,27265277,28684237])
           const buildings=new Set(stationMap.buildings.map(b=>b.id))
@@ -2209,7 +2209,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
           // Trees and lawns come from the landscape extract, footpaths, benches and roofs from the details
           // extract, all kept off the drive's own streets; low graphics leaves the trees and benches out.
           const corridor=map.roads.filter(r=>roads.has(r.id)).map(r=>r.nodes.map(id=>map.nodes[id]))
-          const detailed=withDetails({...map,...landscape.default as Partial<typeof map>},details.default)
+          // Building parts replace the outlines they cover; parts of the drive's own buildings stay out with them.
+          const detailed=withParts(withDetails({...map,...landscape.default as Partial<typeof map>},details.default),parts.default)
           const green=clearCorridor(detailed as typeof map,corridor,9)
           if (lowQuality()) { green.trees=[]; green.benches=[] }
           kamppiDistrict=createCityDistrict(green,{radius:320,exclude:{roads,buildings},streetY:-0.07})

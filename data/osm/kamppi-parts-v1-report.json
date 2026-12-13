@@ -1,0 +1,34 @@
+{
+ "version": "kamppi-parts-v1",
+ "parts": 321,
+ "raised": 87,
+ "roofs": {
+  "untagged": 187,
+  "flat": 55,
+  "gabled": 25,
+  "skillion": 35,
+  "round": 7,
+  "dome": 4,
+  "pyramidal": 3,
+  "hipped": 3,
+  "cone": 1,
+  "mansard": 1
+ },
+ "hosts": 33,
+ "partial": 18,
+ "outside": 6,
+ "skipped": [
+  {
+   "id": "pw90615218",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw440865132",
+   "reason": "top below base"
+  },
+  {
+   "id": "pw1338073036",
+   "reason": "top below base"
+  }
+ ]
+}
