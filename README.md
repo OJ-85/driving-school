@@ -408,6 +408,8 @@ npx playwright install chromium
 npm run test:smoke
 ```
 
+Komento `npm test -- tests/bus-stop-rule-pairs.test.ts` vertaa Torikadun puhtaita ajoja neljään virhetilanteeseen bussin saapuessa pysäkille ja lähtiessä sieltä. Testi tarkistaa myös, mihin kohtaan tallennettua ajoa palaute osuu ja miten kaksi peräkkäistä virhettä vaikuttavat arviointiin.
+
 Tunnin 10 kaistanvaihdot sisältyvät selaintesteihin kaikilla kolmella kielellä. Voit ajaa yhden kieliversion kerrallaan koonnin jälkeen.
 
 ```sh
