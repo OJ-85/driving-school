@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { pitched, pitchedRoof, type RoofTags } from './city-roofs'
+import { surfaceDetail } from './surfaces'
 import { buildingHeight, partitionDistrict, tilesAround, type DistrictTile, type TileKey } from '../content/city-tiles'
 
 // Builds an imported OSM district (Kamppi) as 3D tiles around a point (backlog B-68, B-83).
@@ -336,7 +337,7 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
   const group = new T.Group()
   const point = (id: number) => map.nodes[id]
   // Flat layers pull forward in depth so they never fight with the ground seen from far away.
-  const asphalt = new T.MeshStandardMaterial({color: 0x3d4244, roughness: 0.95, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4})
+  const asphalt = surfaceDetail(new T.MeshStandardMaterial({color: 0x3d4244, roughness: 0.95, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4}), 'asphalt')
   const rails = new T.MeshStandardMaterial({color: 0x8e9696, metalness: 0.4, roughness: 0.5, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8})
   // OSM rings run either way round, so walls are two-sided; their shadows use the back faces to avoid acne.
   const metal = new T.MeshStandardMaterial({color: 0x59625f, metalness: 0.5, roughness: 0.6})

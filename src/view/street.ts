@@ -68,11 +68,16 @@ import { comfort, easeTurn } from '../controls/comfort'
 import { createHorizon } from './horizon'
 import { createGpuSweep } from './gpu-sweep'
 import { reflectSky } from './sky'
+import { setWetness, surfaceDetail, surfaceFor } from './surfaces'
 
 type View = 'overview' | 'driver' | 'above'
 const paint = new Map<number, T.MeshStandardMaterial>()
 function material(color: number) {
-  if (!paint.has(color)) paint.set(color, new T.MeshStandardMaterial({ color, flatShading: true }))
+  if (!paint.has(color)) {
+    // Road greys, pavements, grass and snow get surface texture (B-86); wet asphalt also reflects (B-87).
+    const plain = new T.MeshStandardMaterial({ color, flatShading: true }), kind = surfaceFor(color)
+    paint.set(color, kind ? surfaceDetail(plain, kind, color === brakingSurfaces.wet.color) : plain)
+  }
   return paint.get(color)!
 }
 const cube = new T.BoxGeometry()
@@ -2515,6 +2520,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     camera.updateProjectionMatrix()
     lightStreet.sky.sun(sunDirection.subVectors(sun.position, sun.target.position), sun.color)
     lightStreet.sky.update(renderer, low)
+    setWetness(time === 'rain' ? 1 : 0)
     renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
     // Main view cost, read by the browser perf gate (B-81) before the mirrors add theirs.
