@@ -1878,8 +1878,6 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     canvasSize.height = Math.max(Math.round(entry.contentRect.height), 1)
   }).observe(canvas)
   return (state: Session, view: View, replay = false, version = 7, headPose?: HeadPose, language: LessonLanguage = 'fi') => {
-    // In the overhead replay, camera altitude alone should not obscure the road layout.
-    scene.fog = view === 'above' ? null : streetFog
     if (!fogLights && (state.frontFog || state.rearFog)) fogLights = createFogLights(scene)
     fogLights?.(state, view !== 'driver')
     const glass = state.world === 'crossing' ? state.glass : undefined
@@ -1898,6 +1896,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     camera.far = longSight ? 1200 : 350
     horizon(longSight && view === 'driver', state.x, state.z)
     lightStreet(time === 'slush' ? 'day' : time === 'leaves' ? 'dusk' : time,state,state.world === 'night-road' ? state.highBeam : undefined, longSight, view === 'driver')
+    // In the overhead replay, camera altitude alone should not obscure the road layout. Zero density
+    // instead of removing the fog keeps every shader as it is: no recompiling when the view switches.
+    if (view === 'above' && streetFog instanceof T.FogExp2) streetFog.density = 0
     const low = lowQuality(), high = !low && highQuality()
     const ratio = low ? 0.75 : Math.min(window.devicePixelRatio || 1, high ? 2 : 1.5)
     renderer.shadowMap.enabled = !low
