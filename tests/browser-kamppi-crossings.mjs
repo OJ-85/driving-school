@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { tsImport } from 'tsx/esm/api'
 import { installKallioController } from './browser-kallio-planned.mjs'
+import { runStationFrames } from './browser-kamppi-drive.mjs'
 
 export async function beginStationDrive(page,base,frames,{id,start,title,other}) {
   const input=frames.map(({steer,gas,brake,signal,check})=>({
@@ -40,7 +41,7 @@ export default async function crosswalkDrive(page,base) {
   const stops=clean ? [200,260,286,375,430,480,input.length] : [200,260,286,input.length]
   let a=0
   for (const b of stops) {
-    cues.push(...await page.evaluate(batch=>batch.map(frame=>window.kallioFrame(frame)),input.slice(a,b)))
+    cues.push(...await runStationFrames(page,input.slice(a,b)))
     if (process.env.STATION_SCREENSHOTS) await page.screenshot({path:'output/crossing-'+b+'.png'})
     a=b
   }

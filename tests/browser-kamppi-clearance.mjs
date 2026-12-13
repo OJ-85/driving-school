@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { tsImport } from 'tsx/esm/api'
 import { beginStationDrive } from './browser-kamppi-crossings.mjs'
+import { runStationFrames } from './browser-kamppi-drive.mjs'
 
 export default async function closePassDrive(page,base) {
   const {clearanceDrive}=await tsImport('./kamppi-controller.ts',import.meta.url)
@@ -10,7 +11,7 @@ export default async function closePassDrive(page,base) {
   const {input,click,ready}=await beginStationDrive(page,base,frames,{
     id:'queue',start:'Drive in traffic to Asema-aukio',title:'In traffic to Asema-aukio',other:'Two cars ahead',
   })
-  await page.evaluate(batch=>batch.forEach(frame=>window.kallioFrame(frame)),input)
+  await runStationFrames(page,input)
   await page.locator('#rule-events li').first().waitFor({state:'attached'})
   if (process.env.STATION_SCREENSHOTS) await page.screenshot({path:'output/clearance-result.png'})
   const events=page.locator('#rule-events li').filter({hasText:'Near miss with another car'})
