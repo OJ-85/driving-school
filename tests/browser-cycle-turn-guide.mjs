@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict'
+import {replayBrowser} from './replay-browser.mjs'
+
+export default async function cycleTurnGuide(page,base) {
+  const {by,text,ready,click,language,reload,savedReplay}=await replayBrowser(page)
+  const moment=key=>by('junction-guide').locator('[data-moment="'+key+'"]')
+  async function jump(key) {
+    assert.equal(await moment(key).count(),1,key+' in '+await text('junction-moments'))
+    await moment(key).evaluate(node=>{node.click();window.advance()})
+    assert.equal(await moment(key).getAttribute('aria-current'),'time')
+    return Number(await by('timeline').inputValue())
+  }
+  async function drive(scooter,wait) {
+    await by('exercise').selectOption(scooter ? 'koivula-scooter-turn' : 'koivula-cycle-turn')
+    await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+    await click('primary')
+    await page.evaluate(wait=>{
+      const el=id=>document.getElementById(id)
+      const held=new Set()
+      function key(code,on) {
+        if(held.has(code)===on) return
+        if(on) held.add(code)
+        else held.delete(code)
+        window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
+      }
+      window.advance()
+      for(let t=0;t<1300 && el('review').hidden;) {
+        const cue=el('description').textContent
+        key('Digit3',t===0)
+        key('KeyE',t===8)
+        key('KeyX',t===16)
+        key('ArrowDown',t<wait)
+        // A held steering key has less lock at speed. Slow down for the tight bend.
+        key('ArrowUp',t>=wait && Number(el('speed').textContent)<(wait ? 14 : 18))
+        key('KeyA',cue.startsWith('Steer left'))
+        key('KeyD',cue.startsWith('Steer right'))
+        const step=t<wait ? 8 : 2
+        window.advance(step)
+        t+=step
+      }
+      for(const code of held) key(code,false)
+    },wait)
+    assert.ok(await by('review').isVisible(),await text('description'))
+    await click('review')
+    await page.evaluate(()=>window.advance())
+    assert.equal(await by('cycle-turn-routes').getAttribute('display'),'inline')
+    assert.equal(await by('roundabout-routes').getAttribute('display'),'none')
+    assert.equal(await by('recorded-routes').getAttribute('display'),'inline')
+    assert.equal(await by('own-path').getAttribute('d'),'')
+  }
+  await page.goto(base+'?seed=fixed')
+  await ready()
+  await language('en')
+  await drive(true,0)
+  assert.match(await text('junction-guide-title'),/e-scooter rider/)
+  const mirror=await jump('mirrorCheck')
+  async function shot(key) {
+    if(!process.env.CYCLE_SCREENSHOTS) return
+    await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'end'}))
+    await page.screenshot({path:'output/cycle-'+key+'.png'})
+  }
+  const shoulder=await jump('shoulderCheck')
+  const turn=await jump('turn')
+  const contact=await jump('scooterContact')
+  assert.ok(mirror<shoulder && shoulder<turn && turn<=contact)
+  assert.equal(contact,238)
+  assert.equal(await by('trace-traffic-future').getAttribute('d'),'')
+  assert.match(await text('junction-phase'),/e-scooter/)
+  await shot('contact')
+  assert.ok(await by('trace-player-past').getAttribute('d'))
+  assert.ok(await by('trace-traffic-past').getAttribute('d'))
+  await click('camera')
+  assert.equal(await jump('turn'),turn)
+  assert.ok(await by('junction-paths').isHidden())
+  await click('primary')
+  await language('sv')
+  await savedReplay()
+  assert.match(await text('junction-guide-title'),/elsparkcyklisten/)
+  assert.equal(await jump('scooterContact'),contact)
+  assert.match(await text('junction-phase'),/elsparkcykl/)
+
+  await reload()
+  await language('en')
+  await drive(false,336)
+  assert.match(await text('junction-guide-title'),/cyclist/)
+  const entry=await jump('crossing')
+  await shot('entry')
+  const y=Number(await by('rider-position').getAttribute('cy'))
+  assert.ok(await by('trace-traffic-future').getAttribute('d'))
+  const clear=await jump('across')
+  assert.ok(Number(await by('rider-position').getAttribute('cy'))<y)
+  assert.ok(entry<clear && clear<await jump('turn'))
+  assert.deepEqual([entry,clear],[204,300])
+  await by('timeline').evaluate(node=>{
+    node.value=node.max
+    node.dispatchEvent(new Event('input',{bubbles:true}))
+    window.advance()
+  })
+  assert.match(await text('junction-phase'),/without obstructing the cyclist/)
+  assert.equal(await by('observations').locator('option').filter({hasText:'Turn started'}).count(),1)
+  await click('show-paths')
+  await page.evaluate(()=>window.advance())
+  assert.ok(await by('junction-paths').isHidden())
+  await click('primary')
+  await language('fi')
+  await savedReplay()
+  await page.setViewportSize({width:390,height:844})
+  assert.equal(await jump('crossing'),entry)
+  assert.equal(await jump('across'),clear)
+  assert.match(await text('junction-guide-title'),/pyöräilijää/)
+  assert.ok(await by('junction-guide').evaluate(node=>node.scrollWidth<=node.clientWidth))
+  await shot('mobile')
+  return {mirror,shoulder,turn,contact,entry,clear}
+}

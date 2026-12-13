@@ -22,6 +22,7 @@ import { assessmentText, handlingStrengths } from '../content/assessment-transla
 import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
 import { junctionPractice } from '../content/junction-practice-text'
 import { residentialReview, residentialRule, residentialStrengths } from '../content/residential-feedback'
+import {cycleTurnReplayText} from '../content/cycle-turn-replay-text'
 import { crossingPracticeText, demisterText, sharedStreetText } from '../content/urban-practice-text'
 import { translatedTask } from '../content/guided-task-translations'
 import { sectionLabel, trafficAct, trafficActEditions } from '../content/law-reviews'
@@ -973,6 +974,11 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         const brake = frames.find(frame => frame.world === 'street' && frame.brake > 0)
         if (brake) checks.push({tick:brake.tick,label:text.brake})
         checks.sort((a,b) => a.tick-b.tick)
+      }
+      if (end.world==='cycle-turn') {
+        observations.labels![0].textContent=cycleTurnReplayText[language].observations
+        checks.push(...guideChecks)
+        checks.sort((a,b)=>a.tick-b.tick)
       }
       if (end.world === 'crossing' && (crossings.scenarios[end.crossing].stoppedVan || end.runStartedAt!=null)) {
         observations.labels![0].textContent = end.runStartedAt!=null ?

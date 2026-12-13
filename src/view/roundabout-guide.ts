@@ -8,23 +8,10 @@ import type {Session} from '../sim/replay'
 import type {RoundaboutState} from '../sim/roundabout'
 import {roundaboutNavigation} from '../sim/roundabout-navigation'
 import {roundabout,roundaboutRoute} from '../sim/roundabout-road'
-import {recordedTrace,roundaboutReplay} from './roundabout-replay'
+import {drawTrace,recordedTrace} from './recorded-trace'
+import {roundaboutReplay} from './roundabout-replay'
 
 const el=(id:string)=>document.getElementById(id)!
-
-function drawTrace(id:string,{past,future}:ReturnType<typeof recordedTrace>) {
-  for(const [part,points] of [['past',past],['future',future]] as const) {
-    const line=points.length<2 ? '' : 'M'+points.map(p=>p.x.toFixed(2)+' '+p.z.toFixed(2)).join(' L')
-    el(id+'-'+part).setAttribute('d',line)
-  }
-  const last=future.at(-1), before=future.at(-2)
-  const arrow=el(id+'-arrow')
-  if(last && before && future.length>=4) {
-    const angle=Math.atan2(last.z-before.z,last.x-before.x)*180/Math.PI
-    arrow.setAttribute('transform',`translate(${last.x} ${last.z}) rotate(${angle})`)
-    arrow.setAttribute('d','M-1.25 -1 L0 0 L-1.25 1')
-  } else arrow.setAttribute('d','')
-}
 
 export function roundaboutGuide(frames:readonly Session[],language:LessonLanguage) {
   const end=frames.at(-1)
@@ -89,8 +76,8 @@ export function roundaboutGuide(frames:readonly Session[],language:LessonLanguag
   const goal=target.toWorld(-target.pathX-4.5,layout.flareStart)
   const bearing=Math.atan2(target.outgoing.dz,target.outgoing.dx)*180/Math.PI
   function project(frame:RoundaboutState) {
-    drawTrace('ring-player',recordedTrace(replay.own,frame.tick))
-    drawTrace('ring-traffic',recordedTrace(replay.traffic,frame.tick))
+    drawTrace('trace-player',recordedTrace(replay.own,frame.tick))
+    drawTrace('trace-traffic',recordedTrace(replay.traffic,frame.tick))
     el('ring-target').setAttribute('transform',`translate(${goal.x} ${goal.z}) rotate(${bearing})`)
   }
   return {world:'roundabout' as const,title,timeline,observations,describe,project}

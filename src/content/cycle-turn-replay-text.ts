@@ -1,0 +1,47 @@
+export const cycleTurnReplayText={
+  fi:{
+    observations:'Havainnot ja oikea käännös',
+    title:(scooter:boolean)=>scooter ? 'Kääntyessäsi väistät sähköpotkulautailijaa' : 'Kääntyessäsi väistät pyöräilijää',
+    rider:(scooter:boolean)=>scooter ? 'Sähköpotkulautailija' : 'Pyöräilijä',
+    labels:{
+      brake:'Jarrutus',indicate:'Oikea vilkku',turn:'Käännös alkoi',
+      crossing:'Pyörätien jatkeelle',across:'Jatkeen yli',
+      lateMirror:'Peili vasta käännöksen aikana',lateShoulder:'Katve vasta käännöksen aikana',
+    },
+    approach:'Tarkista oikea sivupeili ja katve ennen kuin käännät. Seuraa pyörätietä takaoikealta tulevaa liikennettä.',
+    mirror:'Seuraa pyörätietä oikeasta sivupeilistä. Tarkista myös katve oikean olan yli.',
+    shoulder:'Katso oikean olan yli. Vierellä kulkeva voi jäädä peilin näkökentän ulkopuolelle.',
+    late:'Käännös oli jo alkanut. Tarkista sekä oikea sivupeili että katve ennen kääntämistä.',
+    turn:'Ajolinjasi risteää pyörätien kanssa. Jätä suoraan jatkavalle tilaa kulkea jarruttamatta.',
+  },
+  sv:{
+    observations:'Observationer och högersväng',
+    title:(scooter:boolean)=>scooter ? 'När du svänger väjer du för elsparkcyklisten' : 'När du svänger väjer du för cyklisten',
+    rider:(scooter:boolean)=>scooter ? 'Elsparkcyklisten' : 'Cyklisten',
+    labels:{
+      brake:'Inbromsning',indicate:'Höger blinkers',turn:'Svängen började',
+      crossing:'In på cykelbanans fortsättning',across:'Över cykelbanans fortsättning',
+      lateMirror:'Spegeln kontrollerad först i svängen',lateShoulder:'Döda vinkeln kontrollerad först i svängen',
+    },
+    approach:'Kontrollera höger sidospegel och döda vinkeln innan du svänger. Följ trafiken som närmar sig bakifrån på cykelbanan till höger.',
+    mirror:'Följ cykelbanan i höger sidospegel. Kontrollera också döda vinkeln över höger axel.',
+    shoulder:'Titta över höger axel. Den som kör bredvid dig kan vara utanför spegelns synfält.',
+    late:'Svängen hade redan börjat. Kontrollera både höger sidospegel och döda vinkeln innan du svänger.',
+    turn:'Du korsar cykelbanan. Ge den som fortsätter rakt fram plats att passera utan att bromsa.',
+  },
+  en:{
+    observations:'Observations and right turn',
+    title:(scooter:boolean)=>scooter ? 'Give way to the e-scooter rider as you turn' : 'Give way to the cyclist as you turn',
+    rider:(scooter:boolean)=>scooter ? 'E-scooter rider' : 'Cyclist',
+    labels:{
+      brake:'Braking',indicate:'Right indicator',turn:'Turn started',
+      crossing:'Entered the cycle crossing',across:'Cleared the cycle crossing',
+      lateMirror:'First mirror check during the turn',lateShoulder:'First blind-spot check during the turn',
+    },
+    approach:'Check your right mirror and blind spot before turning. Watch for traffic approaching from behind on the cycle track to your right.',
+    mirror:'Follow the cycle track in your right mirror. Check your blind spot over your right shoulder too.',
+    shoulder:'Look over your right shoulder. A rider alongside you may be out of view in the mirror.',
+    late:'You had already started turning. Check both the right mirror and blind spot before you steer.',
+    turn:'Your path crosses the cycle track. Leave room for the rider to continue straight ahead without braking.',
+  },
+}
