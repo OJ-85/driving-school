@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Tunnin 11 selaintestit (7.11 ja 9.5). Suomen-, ruotsin- ja englanninkieliset ajot tarkistavat kahden tehtävän suoritusmerkinnän sivun uudelleenlatauksen jälkeen sekä väistämisvirheen, lyhyen turvavälin, osuman ja läheltä sivuutuksen palautepainikkeet. Testi avaa tallennetun ajon toisella kielellä ja tarkistaa bussin pysähtymishetken, virheiden ajankohdat, sivuutusvälin ja ajonopeuden.
+
 Torikadun pysäkkien sääntökohtaiset testiparit (7.11 ja 9.5). Yhdeksän testiä kattaa molemmat bussiharjoitukset ja kaikki neljä sääntöä. Väistämisessä erotetaan vilkun syttyessä jo bussin rinnalla oleva auto vasta sen jälkeen rinnalle tulevasta autosta. Uusinnasta tarkistetaan myös turvavälin alitus, kääntyvän bussin pienin sivuutusväli ja osuma sekä aiemman virheen säilyminen vakavamman tapahtuman jälkeen.
 
 Tunnin 10 selaintestit (7.11 ja 9.5). Oletusajo tarkistaa suomeksi, ruotsiksi ja englanniksi molemmat kaistanvaihdot, tunnin valmistumisen sivun uudelleenlatauksen jälkeen sekä linja-autokaistan, vetoketjun ja ambulanssin ohituksen. Ruotsin ja englannin ajoissa testi avaa tallennetun ohituksen toisella kielellä ja vertaa aikajanan hetkiä. Näppäinohjauksen sivuutusväli tarkistetaan erikseen suorasta ohjaussyötteestä.

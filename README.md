@@ -410,9 +410,13 @@ npm run test:smoke
 
 Komento `npm test -- tests/bus-stop-rule-pairs.test.ts` vertaa Torikadun puhtaita ajoja neljään virhetilanteeseen bussin saapuessa pysäkille ja lähtiessä sieltä. Testi tarkistaa myös, mihin kohtaan tallennettua ajoa palaute osuu ja miten kaksi peräkkäistä virhettä vaikuttavat arviointiin.
 
-Tunnin 10 kaistanvaihdot sisältyvät selaintesteihin kaikilla kolmella kielellä. Voit ajaa yhden kieliversion kerrallaan koonnin jälkeen.
+Tunnin 11 bussipysäkit ja tunnin 10 kaistanvaihdot sisältyvät selaintesteihin kaikilla kolmella kielellä. Voit ajaa yhden kieliversion kerrallaan koonnin jälkeen. Bussiharjoituksissa testi avaa myös tallennetun ajon toisella kielellä ja tarkistaa, että palaute vie samaan kohtaan uusintaa.
 
 ```sh
+npm run test:smoke -- tests/browser-bus-stop.js
+npm run test:smoke -- "tests/browser-bus-stop.js?cityLanguage=sv"
+npm run test:smoke -- "tests/browser-bus-stop.js?cityLanguage=en"
+
 npm run test:smoke -- tests/browser-lane-change.js
 npm run test:smoke -- "tests/browser-lane-change.js?cityLanguage=sv"
 npm run test:smoke -- "tests/browser-lane-change.js?cityLanguage=en"
