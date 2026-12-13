@@ -408,6 +408,8 @@ npx playwright install chromium
 npm run test:smoke
 ```
 
+Komento `npm test -- tests/junction-rule-pairs.test.ts` tarkistaa risteysharjoitusten puhtaat ajot ja yksittäiset virheet. STOP-harjoituksessa testi erottaa pysähtymättä jättämisen tilanteesta, jossa kuljettaja pysähtyy mutta pakottaa toisen auton jarruttamaan.
+
 Komento `npm test -- tests/turn-rule-pairs.test.ts` vertaa Koivukadun käännösten puhtaita ajoja yhden virheen ajoihin. Testi kattaa tavallisen ja nuolivalolla ohjatun vasemman käännöksen sekä oikean käännöksen pyöräilijän ja sähköpotkulautailijan kanssa.
 
 `npm test` ajaa rajapintatestit ja simulaation ilman selainta. `npm run build` tarkistaa TypeScript-tyypit ja tuottaa staattisen sivuston hakemistoon `dist/`. Selaintestit käyttävät tätä käännöstä. Jos Chrome tai Edge on jo asennettu, voit ohittaa Chromiumin asennuksen ja asettaa ympäristömuuttujan `PLAYWRIGHT_CHROMIUM` arvoksi selaimen ohjelmatiedoston polun. Pelkät käsittelyharjoitusten kieli- ja uusintatestit voi ajaa komennolla `npm run test:smoke -- tests/browser-handling-languages.mjs`.
