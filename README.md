@@ -408,6 +408,8 @@ npx playwright install chromium
 npm run test:smoke
 ```
 
+Komento `npm test -- tests/roundabout-rule-pairs.test.ts` vertaa kiertoliittymien puhtaita ajoja yhden virheen ajoihin. Testi kattaa kaikki kolme poistumisreittiä ja kaksikaistaisen kiertoliittymän. Se tarkistaa myös, että tallennetun ajon arviointi ja uusinnan aikajana kohdistuvat samaan hetkeen.
+
 Komento `npm test -- tests/crossing-rule-pairs.test.ts` vertaa suojatieharjoitusten puhtaita ajoja yhden virheen ajoihin. Testi erottaa jalankulkijan kulun estämisen, osuman, läheltä sivuutuksen, pakettiauton ohittamisen pysähtymättä ja liikkeellelähdön huurtunein lasein.
 
 Komento `npm test -- tests/junction-rule-pairs.test.ts` tarkistaa risteysharjoitusten puhtaat ajot ja yksittäiset virheet. STOP-harjoituksessa testi erottaa pysähtymättä jättämisen tilanteesta, jossa kuljettaja pysähtyy mutta pakottaa toisen auton jarruttamaan.
