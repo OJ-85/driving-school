@@ -31,6 +31,7 @@ import { editorWeather } from './content/scenario-editor-text'
 import { junctionLabels, junctionPractice } from './content/junction-practice-text'
 import { createKallioMap } from './view/kallio-map'
 import { createKamppiMap } from './view/kamppi-map'
+import { createLansisatamaView } from './view/lansisatama-view'
 import { stationFork, stationLesson, stationText } from './content/kamppi-station'
 import { stationHint } from './view/driving-speech'
 import { kallioBlock, kallioId, kallioLesson, kallioText } from './content/kallio-approach'
@@ -124,6 +125,7 @@ import { route, streetIndex } from './sim/exam-road'
 import { examRoadLesson } from './view/exercises'
 import type { PendingInput } from './controls/pending-input'
 import { keyboardClutch, keyboardSteer, stickSteer } from './controls/steering'
+import { clearExamProgress, examProgress, loadExamProgress, resumeExam, saveExamProgress } from './learning/exam-resume'
 import { examAttempt, examStagesFor, nextExamSeed, examRoute, finishExamStage, type ExamKind, examStageTitle, examVerdict, type ExamAttempt, type ExamStageResult } from './learning/exam'
 import { createSelfAssessment, displayExamStage, showExamReport } from './view/exam'
 
@@ -286,6 +288,7 @@ const renderKamppiMap = createKamppiMap(path.preferredLanguage,()=>media.value.n
   path.openStandalone(id)
   el('title').focus()
 })
+const renderLansisatamaView = createLansisatamaView(path.preferredLanguage,()=>media.low)
 const setEditorLanguage=createScenarioEditor(draft=>{
   freeDriving = false
   planPractice = undefined
@@ -355,6 +358,7 @@ function updateMenuLanguage() {
   renderOfflineSettings()
   renderKallioMap()
   renderKamppiMap()
+  renderLansisatamaView()
   setEditorLanguage(language)
   renderDataControls()
   practiceStatistics?.render()
@@ -830,6 +834,9 @@ function show(next: Mode, preloadPhysics = true) {
   el('exam-format-picker').hidden=el('exam-briefing').hidden=el('exam-itinerary').hidden
   el('ask-examiner').hidden=!(exam && !archived && next==='drive')
   el('change-exam-route').hidden=el('exam-itinerary').hidden || examKind!=='full'
+  const unfinished=el('exam-itinerary').hidden ? undefined : loadExamProgress()
+  el('resume-exam').hidden=!unfinished
+  if(unfinished) el('resume-exam').textContent=examBriefingText[language].resume(unfinished.stages.length)
   el('free-mode').setAttribute('aria-pressed',String(freeDriving))
   el('free-route').hidden = !freeDriving || next !== 'ready'
   el('free-finish').hidden = !freeDriving || next !== 'drive'
@@ -1012,6 +1019,18 @@ examFormat.addEventListener('change',()=>{
 el('change-exam-route').addEventListener('click',()=>{
   if(!exam || exam.length || mode!=='ready' || examKind!=='full') return
   chooseExamRoute();resetDrive();show('ready')
+})
+el('resume-exam').addEventListener('click',()=>{
+  const saved=loadExamProgress()
+  if(!saved || !exam || exam.length || mode!=='ready') return
+  let stages: typeof exam
+  try { stages=resumeExam(saved) } catch { clearExamProgress(); show('ready'); return }
+  examKind=saved.kind
+  examFormat.value=saved.kind
+  examSeed=saved.seed
+  exam=stages
+  resetDrive();show('ready')
+  primary.focus()
 })
 function beginExam() {
   examDirections.value='settings'
@@ -1781,12 +1800,14 @@ function drawFrame(time: number) {
       if (exam) {
         exam.push(finishExamStage(state, recording))
         if (examVerdict(exam,examKind,examSeed).complete) {
+          clearExamProgress()
           currentAttempt = examAttempt(exam,examKind,examSeed)
           examHistory.record(currentAttempt,exam)
           selfAssessment.reset()
           show('self-assessment')
           el('title').focus()
         } else {
+          saveExamProgress(examProgress(examKind,examSeed,exam.map(stage=>stage.record)))
           resetDrive()
           show('ready')
           primary.focus()
@@ -1799,6 +1820,7 @@ function drawFrame(time: number) {
         const report = driveReport(state, task.id, title, path.lessonNumber)
         if (daily) report.dailyDay = daily.day
         history.record(report, recording, path.finish(state, practiceCheckpoint >= 0))
+        if (practiceCheckpoint < 0) path.noteDrive(report)
         practiceStatistics?.record(report, practiceCheckpoint)
         if (daily) void updateDailyProgress()
         show('result')

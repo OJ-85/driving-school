@@ -2,7 +2,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import { preferenceKeys } from '../controls/storage-keys'
 import { inputSettingsText } from '../content/input-settings-text'
 import { drivingHelp, keyActions, keyMessages } from '../content/key-settings-text'
-import { actions, availableKeys, assignKey, defaultKeys, fallbackAction, keyName, loadLayoutNames, readBindings, type Action, type Bindings } from '../controls/bindings'
+import { actions, assignAlternate, availableKeys, assignKey, cleanAlternates, defaultAlternates, defaultKeys, fallbackAction, keyName, loadLayoutNames, readAlternates, readBindings, type Action, type Alternates, type Bindings } from '../controls/bindings'
 
 const storageKey = preferenceKeys.bindings
 export function createSettings(onOpen: () => void, onClose: () => void) {
@@ -10,12 +10,18 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
   const list = document.getElementById('key-list')!
   const status = document.getElementById('key-status')!
   let language: LessonLanguage = 'fi'
-  let notice: 'changed' | 'reset' | 'pending' | { action: Action, key: string } | undefined
+  let notice: 'changed' | 'reset' | 'pending' | 'taken' | { action: Action, key: string } | undefined
   let sessionOnly = false
   let bindings: Bindings
-  try { bindings = readBindings(localStorage.getItem(storageKey)) } catch { bindings = { ...defaultKeys } }
+  let alternates: Alternates
+  try {
+    const raw = localStorage.getItem(storageKey)
+    bindings = readBindings(raw)
+    alternates = readAlternates(raw, bindings)
+  } catch { bindings = { ...defaultKeys }; alternates = { ...defaultAlternates } }
   const lookup = new Map<string, Action>()
   const selectors = new Map<Action, HTMLSelectElement>()
+  const secondSelectors = new Map<Action, HTMLSelectElement>()
   const keycaps = Array.from(document.querySelectorAll<HTMLElement>('[data-control]'))
   function renderNotice() {
     const copy = keyMessages[language]
@@ -31,15 +37,19 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
     for (const action of actions) {
       lookup.set(bindings[action], action)
       selectors.get(action)!.value = bindings[action]
+      const second = alternates[action]
+      if (second) lookup.set(second, action)
+      secondSelectors.get(action)!.value = second ?? ''
     }
     for (const cap of keycaps) cap.textContent = keyName(bindings[cap.dataset.control as Action], language)
   }
-  function apply(next: Bindings, message: NonNullable<typeof notice>) {
+  function apply(next: Bindings, message: NonNullable<typeof notice>, nextAlternates = alternates) {
     notice = message
     sessionOnly = false
     bindings = next
+    alternates = cleanAlternates(bindings, nextAlternates)
     refresh()
-    try { localStorage.setItem(storageKey, JSON.stringify({ version: 1, keys: bindings })) }
+    try { localStorage.setItem(storageKey, JSON.stringify({ version: 1, keys: bindings, alternates })) }
     catch { sessionOnly = true }
     renderNotice()
   }
@@ -80,7 +90,25 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
       renderNotice()
     })
     select.addEventListener('blur', () => { if (pending) commit(); browsing = false })
-    row.append(label, select)
+    // The second key is a plain choice: a key that is another action's main key is refused, not swapped.
+    const second = document.createElement('select')
+    second.id = 'binding-' + action + '-2'
+    second.replaceChildren(new Option('—', ''), ...availableKeys.map(code => new Option(code, code)))
+    secondSelectors.set(action, second)
+    second.addEventListener('change', () => {
+      const next = assignAlternate(bindings, alternates, action, second.value)
+      if (next === alternates) {
+        notice = 'taken'
+        second.value = alternates[action] ?? ''
+        renderNotice()
+        return
+      }
+      apply(bindings, 'changed', next)
+    })
+    const keys = document.createElement('div')
+    keys.className = 'key-pair'
+    keys.append(select, second)
+    row.append(label, keys)
     list.append(row)
   }
   const copyElements = Array.from(dialog.querySelectorAll<HTMLElement>('[data-input-text]'))
@@ -97,6 +125,9 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
     for (const [action, select] of selectors) {
       select.labels![0].textContent = keyActions[language][action]
       for (const option of Array.from(select.options)) option.textContent = keyName(option.value, language)
+      const second = secondSelectors.get(action)!
+      second.setAttribute('aria-label', keyMessages[language].secondKey(keyActions[language][action]))
+      for (const option of Array.from(second.options)) option.textContent = option.value ? keyName(option.value, language) : keyMessages[language].none
     }
     for (const cap of keycaps) cap.lang = language
     refresh()
@@ -109,7 +140,7 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
     dialog.showModal()
   })
   document.getElementById('reset-keys')!.addEventListener('click', () => {
-    apply({ ...defaultKeys }, 'reset')
+    apply({ ...defaultKeys }, 'reset', defaultAlternates)
   })
   dialog.addEventListener('close', onClose)
   void loadLayoutNames().then(found => { if (found) setLanguage(language) })
