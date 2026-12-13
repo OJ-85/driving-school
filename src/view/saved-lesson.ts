@@ -1,9 +1,8 @@
 import { planLessons } from '../content/instructor-plans'
 import type { DriveReport } from '../learning/history'
-import { exerciseChoices, hasTranslatedStreetPractice } from './exercises'
+import { exerciseChoices, hasTranslatedStreetPractice, steeredLessons } from './exercises'
 import { drills } from '../content/course-scenarios'
 import { roadScenarios } from '../content/road-scenarios'
-import ruralTour from '../content/rural-tour.json'
 import { isTechnicalInspection } from '../content/technical-checks'
 import { cyclePractice } from '../content/cycle-crossing-practice'
 import { freeDriveId, freeLesson } from '../content/free-driving'
@@ -26,8 +25,8 @@ export function savedTranslatedTask(report: DriveReport, lessonNumber = report.l
   const world = roadScenarios.steeredById.get(report.scenarioId)?.world
   if (translatedCourse || roadScenarios.junctionById.has(report.scenarioId) || roadScenarios.crossingById.has(report.scenarioId)
     || hasTranslatedStreetPractice(world) || roadScenarios.schoolById.has(report.scenarioId) || roadScenarios.nightById.has(report.scenarioId)
-    || report.scenarioId === ruralTour.scenarios.standard.id || isTechnicalInspection(report.scenarioId)
+    || isTechnicalInspection(report.scenarioId)
     || lesson?.tasks.some(task => task.id === report.scenarioId)) {
-    return exerciseChoices.find(item => item.id === report.scenarioId)
+    return steeredLessons.get(report.scenarioId) ?? exerciseChoices.find(item => item.id === report.scenarioId)
   }
 }

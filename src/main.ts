@@ -7,6 +7,7 @@ import { motorwayLimit } from './sim/motorway'
 import { motorway, winterMotorway } from './content/motorway-road'
 import { roundaboutNetworkFor } from './sim/roundabout-road'
 import { ruralRoad, ruralTour, ruralTourCue } from './sim/rural-tour'
+import { ruralTourText } from './content/rural-tour-text'
 import { currentSignedStreet, signedDriveCue } from './sim/signposted'
 import { cyclePractice } from './content/cycle-crossing-practice'
 import { freeDestinations, freeDriveId, freeLanes, freeLesson, freeText } from './content/free-driving'
@@ -445,7 +446,7 @@ function exerciseTitle(id: string, language: LessonLanguage = 'fi') {
     if (id === drills.examInspection.id) return inspectionText[language].examTitle
     if (id === examRoute.id) return language === 'sv' ? 'Provkörningsrutten i Koivula' : 'Koivula driving test route'
   }
-  const task = exerciseChoices.find(item => item.id === id)
+  const task = steeredLessons.get(id) ?? exerciseChoices.find(item => item.id === id)
   return task ? guidedTaskText(task, language).title : examStageTitle(id) ?? id
 }
 function reportTitles(record: Recording, language: LessonLanguage, examStage = false) {
@@ -550,6 +551,12 @@ function show(next: Mode, preloadPhysics = true) {
     if (next === 'drive') el('viewport').focus({ preventScroll: true })
     else if (previous === 'drive' && (next === 'paused' || next === 'result' || next === 'self-assessment') && (document.activeElement === document.body || document.activeElement === el('viewport')))
       el('title').focus({ preventScroll: true })
+    // A result opens at its heading, above the pickers, with its actions held at the bottom of the panel.
+    if (next === 'result') {
+      const panel = el('drive-panel'), label = el('title').previousElementSibling ?? el('title')
+      if (getComputedStyle(panel).overflowY === 'auto') panel.scrollTop += label.getBoundingClientRect().top - panel.getBoundingClientRect().top - 16
+      else label.scrollIntoView({ block: 'start' })
+    }
   })
   renderInstructor(next === 'drive' && !exam && !freeDriving ? state : undefined, path.lessonNumber ?? planPractice?.lesson, cockpitLanguage())
   keys.clear()
@@ -606,7 +613,7 @@ function show(next: Mode, preloadPhysics = true) {
     visible.world === 'crossing' ? crossingWeather[sceneLanguage][crossingEnvironment(visible)] :
     school || kallio || kamppi || visible.world === 'shared-street' || visible.world === 'signposted' || visible.world === 'rural-entry' || visible.world === 'overtaking' ? pickerText[sceneLanguage].summerDry :
     visible.world === 'motorway' ? (visible.scenarioId === winterMotorway.id ? pickerText[sceneLanguage].winterDry : pickerText[sceneLanguage].summerDry) :
-    visible.world === 'rural-tour' && visible.thaw ? 'Kevät · soratie · kelirikko' :
+    visible.world === 'rural-tour' ? (visible.thaw ? ruralTourText[sceneLanguage].conditions : pickerText[sceneLanguage].summerDry) :
     visible.world === 'course' && visible.cornerRun?.ruts ? riskReview[cockpitLanguage()].rutConditions : brakingSurfaces[surface ?? 'dry'].conditions
   const manualLaunch = visible.world === 'course' && !!visible.manual
   el('steer-keys').hidden = !manualSteering
@@ -615,6 +622,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('shift-keys').hidden = visible.world !== 'course' || !visible.manual?.shift
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
+  if (visible.world==='rural-tour' && lesson.other) el('other-label').textContent=pickerText[sceneLanguage].oncoming
   if (visible.world==='motorway') el('other-label').textContent=pickerText[sceneLanguage].motorwayTraffic
   if (visible.world==='rural-entry') el('other-label').textContent=pickerText[sceneLanguage].mainRoadTraffic
   if (visible.world==='overtaking') el('other-label').textContent=peltotieText[sceneLanguage].traffic
@@ -1087,7 +1095,6 @@ function hasTranslatedPractice(frame:Session) {
   if (frame.world === 'kallio' || frame.world==='kamppi') return true
   return frame.world === 'school' || frame.world === 'free-drive' || hasTranslatedStreetPractice(frame.world) || frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
     || frame.world === 'night-road'
-    || frame.world === 'rural-tour' && frame.scenarioId === ruralTour.scenarios.standard.id
 }
 
 function feedbackLanguage() {
@@ -1482,7 +1489,7 @@ function instruments(frame: Session) {
   cabinCheck.render(inspecting && (mode === 'drive' || mode === 'replay') ? frame.cabin : undefined, mode !== 'drive', language)
   const trip = el('trip')
   trip.hidden = el('trip-label').hidden = frame.world !== 'exam-road' && frame.world !== 'rural-tour'
-  if (frame.world === 'exam-road' || frame.world==='rural-tour') trip.textContent = Math.round(frame.distance).toLocaleString('fi') + ' m'
+  if (frame.world === 'exam-road' || frame.world==='rural-tour') trip.textContent = Math.round(frame.distance).toLocaleString(language) + ' m'
   const visibility = visibilityText[language]
   const rain = 'rain' in frame ? frame.rain : undefined
   // Gear-less worlds steer themselves: say so, since the steering keys do nothing there.

@@ -202,6 +202,8 @@ const sections: Record<string, {sv:string, en:string}> = {
   'Harjoituksen sivuutusväli pysäkillä': {sv:'Övningens säkerhetsavstånd vid hållplatsen', en:'Bus-stop clearance criterion for this exercise'},
   'Harjoituksen sivuutusväli kaistanvaihdossa': {sv:'Övningens säkerhetsavstånd vid körfältsbyte', en:'Lane-change clearance criterion for this exercise'},
   'Harjoituksen reitti ja 35 §': {sv:'Övningens rutt och 35 §', en:'Route in this exercise and section 35'},
+  'Harjoituksen taloudellisen ajon tavoite': {sv:'Övningens mål för ekonomisk körning', en:'Economical driving target for this exercise'},
+  'Tieliikennelaki 5 § ja harjoituksen tilannenopeustavoite': {sv:'Vägtrafiklagen 5 § och övningens mål för situationsanpassad hastighet', en:'Road Traffic Act section 5 and the exercise target for speed in these conditions'},
   'Harjoituksen reitti': {sv:'Övningens rutt', en:'Route in this exercise'},
   '24 §, 1 mom.': {sv:'24 § 1 mom.', en:'section 24, subsection 1'},
   '24 ja 25 §': {sv:'24 och 25 §', en:'sections 24 and 25'},
