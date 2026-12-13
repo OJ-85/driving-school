@@ -50,7 +50,10 @@ async root => {
     for(const kind of ['phone','passenger']) for(const read of [false,true]) {
       const locale=read?(kind==='phone'?'en':'sv'):'fi'
       await start(kind,locale)
-      await run(155)
+      // The message arrives 2.6 s (tick 156) into the drive. Whether the start click's own frame has
+      // already run one tick varies, so step on a tick at a time until the choice shows.
+      await run(150)
+      for(let i=0;i<20 && !await page.locator('#attention-engage').isVisible();i++) await run(1)
       if(!await page.locator('#attention-engage').isVisible()) throw Error('Missing choice')
       if(await page.locator('#attention-panel').getAttribute('lang')!==locale) throw Error('Wrong prompt language')
       await click(read?'attention-engage':'attention-dismiss')
