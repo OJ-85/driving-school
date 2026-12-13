@@ -18,7 +18,8 @@
       "version": "kamppi-v1",
       "extracted": "2026-12-12",
       "responseSha256": "2d70f8e0c1f5f2668e8bb0fc821875c9a47f84c2c9ac6feaacb66a392a5fed74",
-      "landscape": {"version": "kamppi-landscape-v1", "extracted": "2026-12-13", "responseSha256": "c702ba80efc6bb2c517891e587aeba820738f764f301f45ad36aa46c9e2121f3"}
+      "landscape": {"version": "kamppi-landscape-v1", "extracted": "2026-12-13", "responseSha256": "c702ba80efc6bb2c517891e587aeba820738f764f301f45ad36aa46c9e2121f3"},
+      "details": {"version": "kamppi-details-v1", "extracted": "2026-12-13", "responseSha256": "6017277fb78fadd364053c0a45fdf4a45917def4b7eaad6d75ddfb8890247a12"}
     },
     {"id": "kallio-hakaniemi", "name": "Kallio–Hakaniemi", "goals": ["one-way streets", "trams", "cyclists"], "status": "later"},
     {"id": "lansisatama", "name": "Länsisatama–Jätkäsaari", "goals": ["harbour traffic", "Länsiväylä start"], "status": "later"},

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import kamppi from '../data/osm/kamppi-v1.json'
-import { buildingHeight, clearCorridor, partitionDistrict, tileOf, tilesAround } from '../src/content/city-tiles'
+import { buildingHeight, clearCorridor, partitionDistrict, tileOf, tilesAround, withDetails } from '../src/content/city-tiles'
 
 it('splits roads per tile, keeps each building once and finds nearby tiles nearest first', () => {
   const map = {
@@ -55,4 +55,26 @@ describe('clearCorridor', () => {
     expect(cleared.trees).toEqual([{point: [0, 30]}])
     expect(cleared.areas?.map(a => a.id)).toEqual(['park'])
   })
+
+  it('drops footpaths, squares and benches near the drive and keeps the rest', () => {
+    const map = {nodes: {}, roads: [], tram: [], buildings: [],
+      paths: [{id: 1, points: [[-30, 4], [30, 4]]}, {id: 2, points: [[-30, 40], [30, 40]]}],
+      squares: [{id: 'w1', outer: [[[-5, 2], [5, 2], [5, 6], [-5, 6]]]}],
+      benches: [{point: [0, 2]}, {point: [0, 42]}]}
+    const cleared = clearCorridor(map, [[[-20, 0], [20, 0]]], 6)
+    expect(cleared.paths?.map(p => p.id)).toEqual([2])
+    expect(cleared.squares).toEqual([])
+    expect(cleared.benches).toEqual([{point: [0, 42]}])
+  })
+})
+
+it('puts each Kamppi footpath, square and bench in one tile and gives buildings their roof tags', async () => {
+  const details = (await import('../data/osm/kamppi-details-v1.json')).default
+  const map = withDetails(kamppi, details)
+  const tiles = [...partitionDistrict(map).values()]
+  expect(tiles.reduce((n, t) => n + t.paths.length, 0)).toBe(details.paths.length)
+  expect(tiles.reduce((n, t) => n + t.squares.length, 0)).toBe(details.squares.length)
+  expect(tiles.reduce((n, t) => n + t.benches.length, 0)).toBe(details.benches.length)
+  const roofed = map.buildings.filter(b => 'roof' in b)
+  expect(roofed.length).toBe(Object.keys(details.roofs).length)
 })

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { pitched, pitchedRoof, type RoofTags } from './city-roofs'
 import { buildingHeight, partitionDistrict, tilesAround, type DistrictTile, type TileKey } from '../content/city-tiles'
 
 // Builds an imported OSM district (Kamppi) as 3D tiles around a point (backlog B-68, B-83).
@@ -11,12 +12,16 @@ export interface DistrictMap {
   nodes: Record<string, number[]>
   roads: {id: number, nodes: number[], forward: Side, backward: Side, cars?: boolean}[]
   tram: {id: number, nodes: number[]}[]
-  buildings: {id: string, outer: number[][][], inner: number[][][], height?: number, levels?: number}[]
+  buildings: {id: string, outer: number[][][], inner: number[][][], height?: number, levels?: number, roof?: RoofTags}[]
   stops?: {id: number, kind: string, point: number[]}[]
   /** Landscape extract (kamppi-landscape-v1.json): trees, green and water areas, shoreline. */
   trees?: {point: number[], needle?: boolean, height?: number}[]
   areas?: {id: string, kind: string, outer: number[][][], inner: number[][][]}[]
   coast?: {id: number, points: number[][]}[]
+  /** Details extract (kamppi-details-v1.json): footpaths, pedestrian squares and benches. */
+  paths?: {id: number, kind: string, points: number[][], sidewalk?: boolean, width?: number}[]
+  squares?: {id: string, outer: number[][][], inner: number[][][]}[]
+  benches?: {point: number[], heading?: number, backrest?: boolean}[]
 }
 
 const laneWidth = 3.2
@@ -29,6 +34,20 @@ const groundColours: Record<string, number> = {park: 0x93a873, garden: 0x86a062,
 // Birches, lindens and maples in summer green, with a few darker spruces.
 const leafColours = [0x5f8a3e, 0x6b9445, 0x557f3a, 0x739a4c].map(c => new T.Color(c))
 const needleColour = new T.Color(0x34563a)
+// Paving: granite-grey sidewalks and squares, darker asphalt cycle tracks, stone steps.
+const pavingColours: Record<string, number> = {footway: 0xa9a59c, sidewalk: 0xb3aea4, pedestrian: 0xb8ab97,
+  cycleway: 0x6e6a66, steps: 0x9a958c, path: 0xb09a7a}
+const pathWidths: Record<string, number> = {footway: 2, path: 1.5, pedestrian: 4, steps: 2, cycleway: 2.2}
+// Unknown roof colours: dark sheet metal on pitched roofs, as on most older inner-city houses.
+const pitchedColour = new T.Color(0x4a4f50)
+function tagColour(value: string | undefined, fallback: T.Color) {
+  if (!value) return fallback
+  const colour = new T.Color()
+  // OSM uses CSS colour names or #rrggbb; anything else keeps the default.
+  if (/^#[0-9a-f]{6}$/i.test(value)) return colour.set(value)
+  const name = value.toLowerCase().replace(/[\s_-]/g, '')
+  return name in T.Color.NAMES ? colour.set(name as keyof typeof T.Color.NAMES) : fallback
+}
 
 function hash(text: string) {
   let h = 2166136261
@@ -211,7 +230,9 @@ function treeInstances(trees: NonNullable<DistrictMap['trees']>, trunk: T.Buffer
 }
 
 function buildingGeometry(building: DistrictMap['buildings'][number]) {
-  const height = buildingHeight(building)
+  // A pitched roof sits on the walls: OSM height includes it, building:levels does not.
+  const sloped = pitched(building.roof) && !building.inner.length ? pitchedRoof(building.outer[0], building.roof!) : undefined
+  const height = sloped && building.height && building.height > 0 ? Math.max(building.height - sloped.rise, 3) : buildingHeight(building)
   const colour = facades[hash(building.id) % facades.length]
   const ledge = colour.clone().multiplyScalar(0.78)
   const positions: number[] = [], uvs: number[] = [], colours: number[] = []
@@ -258,20 +279,36 @@ function buildingGeometry(building: DistrictMap['buildings'][number]) {
       along += length
     }
   }
+  if (sloped) {
+    // Gable ends continue the wall up to the roof line, in plain plaster without windows.
+    for (let i = 0; i < sloped.gables.length; i += 3) {
+      positions.push(sloped.gables[i], sloped.gables[i + 1] + height, sloped.gables[i + 2])
+      uvs.push(0.02, 0.02)
+    }
+    paint(colour, sloped.gables.length / 3)
+  }
   const walls = new T.BufferGeometry()
   walls.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
   walls.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2))
   walls.setAttribute('color', new T.Float32BufferAttribute(colours, 3))
   walls.computeVertexNormals()
-  // Roof: the footprint with its courtyards cut out, at the top of the walls.
-  const toVector = (ring: number[][]) => ring.map(([x, z]) => new T.Vector2(x, -z))
-  const shape = new T.Shape(toVector(building.outer[0]))
-  shape.holes = building.inner.map(ring => new T.Path(toVector(ring)))
-  const roof = new T.ShapeGeometry(shape)
-  roof.rotateX(-Math.PI / 2)
-  roof.translate(0, height, 0)
+  const roofPaint = tagColour(building.roof?.colour, sloped ? pitchedColour : roofColour)
+  let roof: T.BufferGeometry
+  if (sloped) {
+    roof = new T.BufferGeometry()
+    roof.setAttribute('position', new T.Float32BufferAttribute(sloped.roofs, 3))
+    roof.translate(0, height, 0)
+  } else {
+    // Roof: the footprint with its courtyards cut out, at the top of the walls.
+    const toVector = (ring: number[][]) => ring.map(([x, z]) => new T.Vector2(x, -z))
+    const shape = new T.Shape(toVector(building.outer[0]))
+    shape.holes = building.inner.map(ring => new T.Path(toVector(ring)))
+    roof = new T.ShapeGeometry(shape)
+    roof.rotateX(-Math.PI / 2)
+    roof.translate(0, height, 0)
+  }
   const count = roof.getAttribute('position').count
-  roof.setAttribute('color', new T.Float32BufferAttribute(Array.from({length: count * 3}, (_, i) => [roofColour.r, roofColour.g, roofColour.b][i % 3]), 3))
+  roof.setAttribute('color', new T.Float32BufferAttribute(Array.from({length: count * 3}, (_, i) => [roofPaint.r, roofPaint.g, roofPaint.b][i % 3]), 3))
   roof.setAttribute('uv', new T.Float32BufferAttribute(new Array(count * 2).fill(0.02), 2))
   roof.deleteAttribute('normal')
   roof.computeVertexNormals()
@@ -316,6 +353,14 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
   const trunk = new T.CylinderGeometry(0.12, 0.18, 1, 6).translate(0, 0.5, 0)
   const crown = new T.IcosahedronGeometry(1, 1)
   const cone = new T.ConeGeometry(1, 1, 7).translate(0, 0.5, 0)
+  // A park bench 1.8 m long: seat, backrest and two leg frames, facing +Z.
+  const wood = new T.MeshStandardMaterial({color: 0x6b4f36, roughness: 0.9})
+  const bench = mergeGeometries([
+    new T.BoxGeometry(1.8, 0.06, 0.45).translate(0, 0.45, 0),
+    new T.BoxGeometry(1.8, 0.35, 0.05).translate(0, 0.72, -0.22),
+    new T.BoxGeometry(0.06, 0.45, 0.45).translate(-0.8, 0.22, 0),
+    new T.BoxGeometry(0.06, 0.45, 0.45).translate(0.8, 0.22, 0),
+  ])
   const built = new Map<TileKey, {mesh: T.Group, used: number}>()
   let frame = 0
 
@@ -324,6 +369,15 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
     // Ground cover from large to small, each a little higher, so a lawn shows over its park.
     const ground = tile.areas.filter(a => a.kind !== 'water').flatMap((area, i) =>
       flatArea(area, 0.01 + Math.min(i, 30) * 0.001, new T.Color(groundColours[area.kind] ?? groundColours.grass)))
+    // Squares and footpaths are paved over the lawns, in the same merged mesh (no extra draw call).
+    ground.push(...tile.squares.flatMap(square => flatArea(square, 0.042, new T.Color(pavingColours.pedestrian))))
+    for (const path of tile.paths) {
+      const paving = new T.Color(pavingColours[path.sidewalk ? 'sidewalk' : path.kind] ?? pavingColours.footway)
+      const strip = ribbon(path.points, path.width ?? pathWidths[path.kind] ?? 2, path.kind === 'cycleway' ? 0.046 : 0.044).toNonIndexed()
+      const count = strip.getAttribute('position').count
+      strip.setAttribute('color', new T.Float32BufferAttribute(Array.from({length: count * 3}, (_, i) => [paving.r, paving.g, paving.b][i % 3]), 3))
+      ground.push(strip)
+    }
     if (ground.length) {
       const lawns = new T.Mesh(mergeGeometries(ground), turf)
       lawns.receiveShadow = true
@@ -335,6 +389,19 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
     const quays = tile.coast.map(line => ribbon(line.points, 2, 0.4))
     if (quays.length) mesh.add(new T.Mesh(mergeGeometries(quays), quay))
     if (tile.trees.length) mesh.add(...treeInstances(tile.trees, trunk, crown, cone, bark, leaves))
+    if (tile.benches.length) {
+      const streets = tile.paths.map(p => p.points)
+      const benches = new T.InstancedMesh(bench, wood, tile.benches.length)
+      const matrix = new T.Matrix4()
+      tile.benches.forEach((b, i) => {
+        // Untagged benches face across the nearest footpath.
+        const heading = b.heading ?? nearestHeading(streets, b.point[0], b.point[1]) + Math.PI / 2
+        benches.setMatrixAt(i, matrix.makeRotationY(heading).setPosition(b.point[0], 0, b.point[1]))
+      })
+      benches.userData.shared = true
+      benches.computeBoundingSphere()
+      mesh.add(benches)
+    }
     const roads = tile.roads.map(road => {
       const lanes = (road.forward?.lanes ?? 0) + (road.backward?.lanes ?? 0)
       return ribbon(road.nodes.map(point), Math.max(lanes, 1) * laneWidth + 1, streetY)
@@ -421,7 +488,7 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
       for (const {mesh} of built.values()) dispose(mesh)
       built.clear()
       asphalt.dispose(); rails.dispose(); turf.dispose(); water.dispose(); quay.dispose(); bark.dispose(); leaves.dispose()
-      trunk.dispose(); crown.dispose(); cone.dispose()
+      trunk.dispose(); crown.dispose(); cone.dispose(); bench.dispose(); wood.dispose()
        metal.dispose(); shelterGlass.dispose(); facade.map?.dispose(); facade.dispose(); shopfront.map?.dispose(); shopfront.dispose()
     },
   }

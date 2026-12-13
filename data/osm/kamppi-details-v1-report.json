@@ -1,0 +1,25 @@
+{
+ "version": "kamppi-details-v1",
+ "paths": {
+  "pedestrian": 221,
+  "footway": 703,
+  "steps": 250,
+  "cycleway": 73,
+  "path": 1
+ },
+ "squares": 53,
+ "benches": 66,
+ "roofs": {
+  "many": 13,
+  "flat": 36,
+  "untagged": 12,
+  "pyramidal": 2,
+  "gabled": 11,
+  "gambrel": 4,
+  "side_hipped": 1,
+  "hipped": 1,
+  "skillion": 3,
+  "dome": 3
+ },
+ "skipped": []
+}
