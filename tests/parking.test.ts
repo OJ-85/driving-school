@@ -1,4 +1,5 @@
 import { beforeAll, expect, it } from 'vitest'
+import { bayDriver, driveParking } from './parking-driver'
 import { prepareCollisions } from '../src/sim/collisions'
 import { parking, parkingCrosswalkPosition, parkingJunctionPosition, parkingPosition, parkingSignAt, startParking, stepParking } from '../src/sim/parking'
 import { newRecording, reconstruct } from '../src/sim/replay'
@@ -237,32 +238,9 @@ it('measures the full angled body, distinguishes the far side and only judges a 
   expect(parkingCrosswalkPosition(after)).toMatchObject({side:'after',tooClose:false})
   expect(stepParking(after,park).events.map(e => e.rule)).toEqual(['curbPosition'])
 })
-const maneuvers = {
-  square:[200,392,414], angled:[201,302,442], parallel:[10,245,393],
-}
-function drive(key:keyof typeof maneuvers, prepare = true) {
-  const variant = parking.scenarios[key]
-  let s = startParking(variant)
-  const recording = newRecording(85,variant.id)
-  const [startTurn,straighten,stop] = maneuvers[key]
-  const reverse = variant.reverseEntry
-  while (s.outcome === 'driving') {
-    const t = s.tick
-    const input:Input = {...neutral,
-      gas:t>=10 && t<stop && (t<75 || t%60<(reverse?23:12)),
-      steer:t>=startTurn && t<straighten ? 1 : reverse && t>=straighten && t<stop ? -1 : 0,
-      brake:t>=stop || (reverse && t===3)}
-    if (t===0 && prepare) input.signal = 'right'
-    if (t===2 && prepare) input.check = 'mirror-center'
-    if (reverse && t===3) input.selectGear = 'R'
-    if (t>=stop && s.speed===0) input.selectGear = 'P'
-    recording.inputs.push(input)
-    s = stepParking(s,input)
-  }
-  return {s,recording}
-}
+
 it.each(['square','angled','parallel'] as const)('drives the %s maneuver, parks and reproduces the complete drive', key => {
-  const {s,recording} = drive(key)
+  const {state:s,record:recording} = driveParking(key,bayDriver(key))
   expect(s).toMatchObject({outcome:'finished',gear:'P',speed:0,events:[],reversedIntoSpace:key==='parallel'})
   expect(parkingPosition(s)).toEqual({inside:true,aligned:true})
   const frames=reconstruct(unpackReplay(packReplay(recording)))
@@ -280,7 +258,7 @@ it.each(['square','angled','parallel'] as const)('drives the %s maneuver, parks 
   } else expect([...labels.values()].join(' ')).not.toMatch(/Reversing|Rear axle/)
 })
 it('grades the missing signal and rear observation even when the final parallel position is correct', () => {
-  const {s,recording} = drive('parallel',false)
+  const {state:s,record:recording} = driveParking('parallel',bayDriver('parallel',{signal:false,check:false}))
   expect(s.events.map(e=>e.rule)).toEqual(['rear','signal'])
   expect(assess(s).suggestion).toBe(s.scenarioId)
   for (const event of s.events) expect(reconstruct(recording)[event.tick].eventTick).not.toBeNull()
