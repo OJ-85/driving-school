@@ -4,7 +4,7 @@ import { kallioYieldLesson } from '../content/kallio-crossings'
 import { plannedLesson } from '../content/kallio-route-drive'
 import { stationLesson, stationVersions } from '../content/kamppi-station'
 import { riskCueText } from '../content/risk-cue-text'
-import { crossingPracticeText } from '../content/urban-practice-text'
+import { crossingPracticeText, demisterText } from '../content/urban-practice-text'
 import { residentialCueText } from '../content/residential-cue-text'
 import { ruralCueText } from '../content/rural-cue-text'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -246,9 +246,7 @@ export const exerciseChoices = [...Array.from(roadScenarios.schoolById.values(),
   ...Array.from(roadScenarios.nightById.values(),key => nightLesson(key))]
 
 export function crossingCue(s: CrossingState, language: LessonLanguage = 'fi') {
-  if (s.glass && viewObscured(s.glass)) return s.glass.blower
-    ? 'Puhallus lämmittää laseja. Odota, kunnes näet ajoradan reunat.'
-    : 'Lasit ovat huurussa. Kytke mittaristosta huurteenpoisto ja odota paikallasi.'
+  if (s.glass && viewObscured(s.glass)) return s.glass.blower ? demisterText[language].wait : demisterText[language].start
   if (s.runStartedAt !== undefined) {
     const text=crossingPracticeText[language]
     if (s.runStartedAt === null) return text.ready
@@ -397,6 +395,7 @@ export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel, 
 
 export function hasTranslatedStreetPractice(world:string | undefined) {
   return isTurnWorld(world) || world==='roundabout' || world==='lane-change' || world==='bus-stop' || world==='departure' || world==='narrow-street'
+    || world==='shared-street' || world==='crossing'
 }
 
 export function narrowStreetCue(s:NarrowStreetState, key:KeyLabel=defaultLabel, language:LessonLanguage='fi') {

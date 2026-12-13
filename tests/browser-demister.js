@@ -22,6 +22,11 @@ async root => {
       en:['Demister','Windows misted','Road edges visible','Windows clear'],
     }[language]
     const button = page.getByRole('button',{name:labels[0],exact:true})
+    const replay = {
+      fi:['Havainnot ja huurteenpoisto','Huurteenpoisto päälle','Huurteenpoisto pois','Lasit huurtuivat','Vaihda ohjaamoon'],
+      sv:['Observationer och avimning','Avimning på','Avimning av','Rutorna immade igen','Visa från förarplatsen'],
+      en:['Observations and demisting','Demister on','Demister off','Windows misted up','Switch to driver view'],
+    }[language]
     const glass = page.locator('#glass-state')
     const sample = () => page.evaluate(() => {
       const timeline=document.getElementById('timeline')
@@ -85,10 +90,10 @@ async root => {
     await page.keyboard.up('ArrowUp')
     await click('review')
     const verify = async () => {
-      const log = page.getByLabel('Havainnot ja huurteenpoisto')
+      const log = page.getByLabel(replay[0])
       const at = label => log.locator('option').filter({hasText:label}).first().getAttribute('value')
-      const on = Number(await at('Huurteenpoisto päälle')), off = Number(await at('Huurteenpoisto pois'))
-      if (!on || off-on<360 || !await at('Lasit huurtuivat')) throw Error('Missing archived events')
+      const on = Number(await at(replay[1])), off = Number(await at(replay[2]))
+      if (!on || off-on<360 || !await at(replay[3])) throw Error('Missing archived events')
       const seek = async tick => {
         await page.locator('#timeline').evaluate((slider,i)=>{
           slider.value=String(i)
@@ -96,7 +101,7 @@ async root => {
         },tick)
         await frames(1)
       }
-      if (await page.locator('#camera').textContent()==='Vaihda ohjaamoon') await click('camera')
+      if (await page.locator('#camera').textContent()===replay[4]) await click('camera')
       await seek(off)
       if (!await button.isDisabled() || await button.getAttribute('aria-pressed')!=='false') throw Error('Wrong replay switch')
       if (await glass.textContent()!==atSwitchOff) throw Error('Replay changed the switch-off reading')

@@ -9,13 +9,14 @@ async root => {
   ]
   const results = []
   for (const copy of cases) {
-    const ctx = await root.context().browser().newContext()
+    const ctx = await root.context().browser().newContext({viewport:{width:900,height:640}})
     try {
       await ctx.addInitScript(() => {
         let clock=0, pending=[]
         window.requestAnimationFrame = fn => pending.push(fn)
         window.vanFrame = () => {
-          clock += 1000/60 + 0.000001
+          // Render at 30 Hz while the simulator still records every 60 Hz tick.
+          clock += 1000/30 + 0.000001
           const work=pending
           pending=[]
           work.forEach(fn=>fn(clock))
@@ -35,6 +36,8 @@ async root => {
       await click('primary')
       const heard = await page.evaluate(copy=>{
         const el=id=>document.getElementById(id)
+        const gl=document.querySelector('canvas').getContext('webgl2')
+        const pixel=new Uint8Array(4)
         const seen=new Set(), held=new Set()
         let braking=false, leaving=false
         const key=(code,down)=>{
@@ -51,6 +54,11 @@ async root => {
           key('ArrowDown',copy.stop && braking && !leaving)
           key('ArrowUp',!copy.stop || leaving)
           window.vanFrame()
+          // Keep the software renderer caught up before reloading the saved drive.
+          if (i%25===24 || !el('review').hidden) {
+            gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
+            if (gl.isContextLost()) throw Error('WebGL context lost during the crossing')
+          }
         }
         for (const code of held) key(code,false)
         return [...seen].join(' ')

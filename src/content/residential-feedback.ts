@@ -121,6 +121,16 @@ export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Pa
     'koivula-pedestrian-street': {'Muiden huomioiminen':'Du gav fotgängaren plats och stannade inne på fastigheten.'},
     'koivula-bicycle-street': {'Muiden huomioiminen':'Du anpassade farten till cyklisten och gav tillräckligt med utrymme.'},
     'koivula-pedestrian-dusk': {'Muiden huomioiminen': crossingStrength.sv},
+    'koivula-pedestrian-night': {'Muiden huomioiminen': crossingStrength.sv},
+    'koivula-pedestrian-low-sun': {'Muiden huomioiminen': crossingStrength.sv},
+    'koivula-pedestrian-fog': {'Muiden huomioiminen': crossingStrength.sv},
+    'koivula-pedestrian-snowfall': {'Muiden huomioiminen': crossingStrength.sv},
+    'koivula-pedestrian-slush': {'Muiden huomioiminen':'Du gav fotgängaren plats i vårslasket.'},
+    'koivula-pedestrian-leaves': {'Muiden huomioiminen':'Du lät fotgängaren gå över vägen efter sträckan med våta löv.'},
+    'koivula-pedestrian-cold-start': {
+      'Muiden huomioiminen': crossingStrength.sv,
+      'Liikennetilanteiden ennakointi ja hallinta':'Du såg till att ha god sikt före och under körningen.',
+    },
     'koivula-stopped-at-crossing': {
       'Muiden huomioiminen': crossingStrength.sv,
       'Liikennetilanteiden ennakointi ja hallinta': 'Du stannade bredvid bilen som skymde sikten.',
@@ -158,6 +168,16 @@ export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Pa
     'koivula-pedestrian-street': {'Muiden huomioiminen':'You let the pedestrian pass and stopped inside the property.'},
     'koivula-bicycle-street': {'Muiden huomioiminen':'You matched the cyclist’s pace and gave them room.'},
     'koivula-pedestrian-dusk': {'Muiden huomioiminen': crossingStrength.en},
+    'koivula-pedestrian-night': {'Muiden huomioiminen': crossingStrength.en},
+    'koivula-pedestrian-low-sun': {'Muiden huomioiminen': crossingStrength.en},
+    'koivula-pedestrian-fog': {'Muiden huomioiminen': crossingStrength.en},
+    'koivula-pedestrian-snowfall': {'Muiden huomioiminen': crossingStrength.en},
+    'koivula-pedestrian-slush': {'Muiden huomioiminen':'You gave the pedestrian room to cross in the spring slush.'},
+    'koivula-pedestrian-leaves': {'Muiden huomioiminen':'You let the pedestrian cross beyond the patch of wet leaves.'},
+    'koivula-pedestrian-cold-start': {
+      'Muiden huomioiminen': crossingStrength.en,
+      'Liikennetilanteiden ennakointi ja hallinta':'You kept a clear view before moving off and throughout the drive.',
+    },
     'koivula-stopped-at-crossing': {
       'Muiden huomioiminen': crossingStrength.en,
       'Liikennetilanteiden ennakointi ja hallinta': 'You stopped beside the vehicle blocking your view.',

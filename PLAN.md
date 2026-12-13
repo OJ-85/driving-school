@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Suojateiden ja erityiskatujen itsenäinen harjoittelu (16.9). Kaikki 11 suojatieharjoitusta sekä piha-, kävely- ja pyöräkatu käyttävät valittua kieltä myös ajon aikana, palautteessa ja tallennetussa uusinnassa. Testit kattavat kaikkien 14 harjoituksen vahvuudet ja arvosanat. Selainkoe vaihtaa palautteen kieltä ja tarkistaa ajohistoriasta, että huurteenpoiston ja pyöräilijän liikkeellelähdön ajankohdat säilyvät.
+
 Skenaarioeditorin kielivalinta (10.7 ja 16.9). Kaikki 29 pohjaa, kentät, valikot, tiedostotoiminnot ja virheilmoitukset toimivat suomeksi, ruotsiksi ja englanniksi. Kielen vaihtaminen säilyttää muokatut ja tiedostosta avatut tekstit. Testiajo ja uusinta käyttävät valittua kieltä. Selainkoe käy läpi pohjat, tallentaa englanniksi muokatun suojatien ja tarkistaa ruotsinkielisen testiajon ja uusinnan sekä paluun suomenkieliseen editoriin.
 
 Autojen läheltä piti -tilanteet Kaivokadulla (7.10, 7.11 ja 8.6). Jonoajossa (versio 62) ja kaistanvaihdossa (versio 63) simulaatio mittaa pienimmän etäisyyden autojen korien välillä. Harjoituksen vaaratilanneraja on enintään 50 cm, kun jommankumman auton nopeus on lähimmällä hetkellä vähintään 15 km/h. Tilanne vahvistuu autojen etääntyessä. Osumasta kirjataan vain törmäys. Uusinta näyttää auton värin, etäisyyden ja molemmat nopeudet lähimmällä hetkellä. Versioiden 59 ja 61 arviointi säilyy ennallaan.

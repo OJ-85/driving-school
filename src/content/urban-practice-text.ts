@@ -1,3 +1,24 @@
+export const demisterText = {
+  fi:{
+    start:'Lasit ovat huurussa. Kytke mittaristosta huurteenpoisto ja odota paikallasi.',
+    wait:'Puhallus lämmittää laseja. Odota, kunnes näet ajoradan reunat.',
+    events:'Havainnot ja huurteenpoisto',on:'Huurteenpoisto päälle',off:'Huurteenpoisto pois',
+    misted:'Lasit huurtuivat',visible:'Tien reunat näkyvät',
+  },
+  sv:{
+    start:'Rutorna är immiga. Slå på avimningen på instrumentpanelen och stå kvar.',
+    wait:'Varmluften värmer rutorna. Vänta tills du ser körbanans kanter.',
+    events:'Observationer och avimning',on:'Avimning på',off:'Avimning av',
+    misted:'Rutorna immade igen',visible:'Vägkanterna syns',
+  },
+  en:{
+    start:'The windows are misted up. Switch on the demister on the dashboard and stay stopped.',
+    wait:'Warm air is clearing the windows. Wait until you can see the edges of the road.',
+    events:'Observations and demisting',on:'Demister on',off:'Demister off',
+    misted:'Windows misted up',visible:'Road edges visible',
+  },
+}
+
 export const sharedStreetText={
   fi:{
     cycleStart:'Pyöräkatu alkaa. Sovita vauhti edellä ajavan pyöräilijän mukaan.',slow:'Hidasta ennen merkkiä. Sovita nopeus jalankulun mukaiseksi.',

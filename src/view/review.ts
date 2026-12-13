@@ -21,7 +21,7 @@ import { showAssessment } from './assessment'
 import { assessmentText, handlingStrengths } from '../content/assessment-translations'
 import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
 import { residentialReview, residentialRule, residentialStrengths } from '../content/residential-feedback'
-import { crossingPracticeText, sharedStreetText } from '../content/urban-practice-text'
+import { crossingPracticeText, demisterText, sharedStreetText } from '../content/urban-practice-text'
 import { translatedTask } from '../content/guided-task-translations'
 import { sectionLabel, trafficAct, trafficActEditions } from '../content/law-reviews'
 import { guidedTaskText } from '../content/guided-task-translations'
@@ -1106,17 +1106,18 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'crossing' && end.glass) {
-        observations.labels![0].textContent = 'Havainnot ja huurteenpoisto'
+        const text = demisterText[language]
+        observations.labels![0].textContent = text.events
         let blower = false, obscured = true
         for (const frame of frames) {
           if (frame.world !== 'crossing' || !frame.glass) continue
           if (frame.glass.blower !== blower) {
             blower = frame.glass.blower
-            checks.push({tick:frame.tick,label:blower ? 'Huurteenpoisto päälle' : 'Huurteenpoisto pois'})
+            checks.push({tick:frame.tick,label:blower ? text.on : text.off})
           }
           if (viewObscured(frame.glass) !== obscured) {
             obscured = !obscured
-            checks.push({tick:frame.tick,label:obscured ? 'Lasit huurtuivat' : 'Tien reunat näkyvät'})
+            checks.push({tick:frame.tick,label:obscured ? text.misted : text.visible})
           }
         }
         checks.sort((a,b) => a.tick-b.tick)
