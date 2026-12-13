@@ -34,7 +34,7 @@ import { stationHint } from './view/driving-speech'
 import { kallioBlock, kallioId, kallioLesson, kallioText } from './content/kallio-approach'
 import { kallioYieldId, kallioYieldLesson } from './content/kallio-crossings'
 import { arrivalDescription, defaultKallioRoute, plannedKallioId, plannedLesson, recordedKallioRoute, routeLabel, routePosition, streetName, turnObservationBrief } from './content/kallio-route-drive'
-import { seasonalPatches } from './content/seasonal-crossing'
+import { crossingWeather } from './content/crossing-weather'
 import { crossingEnvironment } from './sim/crossing'
 import { nightRoad } from './sim/night-road'
 import { nightDrivingText } from './content/night-driving-text'
@@ -576,10 +576,11 @@ function show(next: Mode, preloadPhysics = true) {
   const narrow = visible.world==='narrow-street' ? visible : undefined
   const kallio = visible.world==='kallio' ? visible : undefined
   const kamppi=visible.world==='kamppi' ? visible : undefined
-  const translatedScene = turn ?? ring ?? laneChange ?? bus ?? departure ?? narrow ?? kallio ?? kamppi
+  const translatedSceneId = hasTranslatedStreetPractice(visible.world) || kallio || kamppi
+    ? (next === 'replay' ? review.recording : recording).scenarioId : undefined
   const school = visible.world === 'school'
   const screened = visible.world === 'crossing' && visible.crossing === 'screened'
-  const sceneLanguage = editorPreview || school || screened || visible.world === 'night-road' || translatedScene ? instrumentLanguage() : 'fi'
+  const sceneLanguage = editorPreview || school || visible.world === 'night-road' || translatedSceneId ? instrumentLanguage() : 'fi'
   const crossingPractice=visible.world==='free-drive' ? cyclePractice(visible.scenarioId) : undefined
   const lesson = kamppi ? stationLesson(sceneLanguage,kamppi.scenarioId) : kallio ? (kallio.route ? plannedLesson(sceneLanguage) : kallio.walker ? kallioYieldLesson(sceneLanguage) : kallioLesson(sceneLanguage)) : visible.world === 'free-drive' ? crossingPractice?.lesson ?? freeLesson : visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
     : visible.world === 'course' ? practiceLesson(visible.variant) : visible.world === 'exam-road' ? examRoadLesson(visible.variant) : visible.world === 'school' ? schoolLesson(visible.variant) : steeredLessons.get(visible.scenarioId)!
@@ -593,16 +594,17 @@ function show(next: Mode, preloadPhysics = true) {
   const canvas = document.querySelector('canvas')!
   const nightCopy = nightDrivingText[sceneLanguage]
   canvas.lang = el('environment').lang = el('conditions').lang = el('other-label').lang = sceneLanguage
-  canvas.setAttribute('aria-label', translatedScene && sceneLanguage!=='fi' ? exerciseTitle(translatedScene.scenarioId,sceneLanguage) : screened ? screenedCrossingText[sceneLanguage].scene : school ? schoolZoneText[sceneLanguage].scene : lesson.scene)
+  canvas.setAttribute('aria-label', screened ? screenedCrossingText[sceneLanguage].scene : school ? schoolZoneText[sceneLanguage].scene :
+    translatedSceneId && sceneLanguage!=='fi' ? exerciseTitle(translatedSceneId,sceneLanguage) : lesson.scene)
   el('environment').textContent = lessonArea(lesson,sceneLanguage)
   const surface = visible.world === 'course' ? visible.surface : visible.world === 'street' && junctionWinter(visible.junction) ? 'snow' : 'dry'
-  const time = visible.world === 'night-road' ? (visible.animal ? 'dusk' : 'night') : visible.world === 'crossing' ? crossingEnvironment(visible) : 'day'
-  el('conditions').textContent = 'rain' in visible && visible.rain ? 'Kesä · vesisade · märkä tie' : time === 'night' ? nightCopy.night : time === 'dusk' ? nightCopy.dusk :
+  el('conditions').textContent = 'rain' in visible && visible.rain ? 'Kesä · vesisade · märkä tie' :
+    visible.world === 'night-road' ? (visible.animal ? nightCopy.dusk : nightCopy.night) :
+    visible.world === 'crossing' ? crossingWeather[sceneLanguage][crossingEnvironment(visible)] :
+    school || kallio || kamppi || visible.world === 'shared-street' ? pickerText[sceneLanguage].summerDry :
     visible.world === 'motorway' && visible.scenarioId === winterMotorway.id ? 'Talvi · aurattu kuiva tie' :
     visible.world === 'rural-tour' && visible.thaw ? 'Kevät · soratie · kelirikko' :
-    visible.world === 'crossing' && visible.season ? seasonalPatches[visible.season].conditions :
-    time === 'fog' ? 'Kesä · sumu · märkä tie' : time === 'snowfall' ? 'Talvi · lumisade · luminen tie' :
-    time === 'low-sun' ? 'Kesä · matala aurinko' : visible.world === 'course' && visible.cornerRun?.ruts ? riskReview[cockpitLanguage()].rutConditions : brakingSurfaces[surface ?? 'dry'].conditions
+    visible.world === 'course' && visible.cornerRun?.ruts ? riskReview[cockpitLanguage()].rutConditions : brakingSurfaces[surface ?? 'dry'].conditions
   const manualLaunch = visible.world === 'course' && !!visible.manual
   el('steer-keys').hidden = !manualSteering
   el('gear-keys').hidden = !manualSteering || manualLaunch
@@ -611,7 +613,6 @@ function show(next: Mode, preloadPhysics = true) {
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
   if (screened) el('other-label').textContent = screenedCrossingText[sceneLanguage].van
-  if (school || kallio || kamppi || screened && time === 'day') el('conditions').textContent = pickerText[sceneLanguage].summerDry
   if (turn) {
     const copy=pickerText[sceneLanguage]
     el('conditions').textContent=copy.summerDry
@@ -684,7 +685,6 @@ function show(next: Mode, preloadPhysics = true) {
       const progress=progressCopy[language]
       canvas.setAttribute('aria-label',editorPreview.title)
       if (editorPreview.kind==='crosswalk') el('conditions').textContent=editorWeather[language][editorPreview.conditions]
-      if (visible.world==='shared-street') el('conditions').textContent=pickerText[language].summerDry
       if (visible.world==='street') {
         const road=editorJunctionText[language]
         el('conditions').textContent=visible.rain ? road.rain : junctionWinter(visible.junction) ? road.snow : pickerText[language].summerDry
@@ -723,7 +723,7 @@ function show(next: Mode, preloadPhysics = true) {
       }
     } else if (next === 'replay') primary.textContent = copy.toResults
   }
-  if (practice && (manualLaunch || visible.world === 'night-road' || school || screened || translatedScene || crossingPractice) && !path.taskId && language !== 'fi' && (next === 'result' || next === 'replay')) {
+  if (practice && (manualLaunch || visible.world === 'night-road' || school || translatedSceneId || crossingPractice) && !path.taskId && language !== 'fi' && (next === 'result' || next === 'replay')) {
     el('stage').lang = el('title').lang = el('description').lang = language
     el('stage').textContent = issueReportText[language][next]
     el('title').textContent = exerciseTitle(recording.scenarioId, language)
@@ -1072,7 +1072,7 @@ function retryPractice(source:Recording, tick:number, title:string, language = f
 
 function hasTranslatedPractice(frame:Session) {
   if (frame.world === 'kallio' || frame.world==='kamppi') return true
-  return frame.world === 'crossing' && frame.crossing === 'screened' || frame.world === 'school' || frame.world === 'free-drive' || hasTranslatedStreetPractice(frame.world) || frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
+  return frame.world === 'school' || frame.world === 'free-drive' || hasTranslatedStreetPractice(frame.world) || frame.world === 'course' && !!(frame.manual || frame.braking || frame.cabin.technical || frame.cornerRun?.ruts)
     || frame.world === 'night-road' || frame.world === 'rural-entry'
     || frame.world === 'rural-tour' && frame.scenarioId === ruralTour.scenarios.standard.id
 }
