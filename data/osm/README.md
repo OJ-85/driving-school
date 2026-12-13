@@ -109,3 +109,7 @@ Suorita `node scripts/import-helsinki.mjs --area kamppi --parts` tai `--area lan
 
 Osa kuuluu sen tieverkon rakennukseen, jonka ääriviivan sisällä osan keskipiste on. Näkymä jättää rakennuksen pois vain, jos sen osat peittävät vähintään 90 prosenttia pohjasta (yhden metrin näytepisteet). Muuten osat nousevat rakennuksesta, kuten torni korttelin päältä. Kampin otteessa on 321 osaa (87 korotettua), joista 33 rakennusta korvautuu kokonaan ja 18 saa osia päälleen. Länsisatamassa on 185 osaa, 14 korvattua ja 40 osittain peitettyä rakennusta. Kerroskorkeus 3,2 metriä, maanpinnalta alkavan osan 1,2 metrin lisäkorkeus ja `building:colour`-värin pehmennys kiven harmaaseen ovat mallinnusratkaisuja.
 
+
+## Offline-käyttö
+
+Offline-paketti sisältää Kampin tieverkon (`kamppi-v1`), koska katukartta ja ajot tarvitsevat sitä. Helsingin 3D-karttojen kerrokset (Kampin maisema, yksityiskohdat ja rakennusosat sekä kaikki Länsisataman otteet, noin 1,8 Mt) ovat valinnainen lisä (backlog B-83). Asetusten offline-kohta tarjoaa ne koon kanssa, kun peli on ladattu. Ilman niitä Kampin ajo toimii ilman ympäröivää kaupunkia, ja 3D-näkymä kertoo, mitä se tarvitsee.

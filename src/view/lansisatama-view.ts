@@ -5,15 +5,15 @@ import type { LessonLanguage } from '../content/lesson-translations'
 
 const copy = {
   fi:{title:'Helsinki · Länsisatama, Jätkäsaari ja Länsiväylä 3D',street:'Keskitä katuun',close:'Sulje',loading:'Ladataan näkymää…',
-    error:'Näkymä ei latautunut. Avaa se uudelleen.',
+    error:'Näkymä ei latautunut. Avaa se uudelleen. Ilman verkkoa se tarvitsee Helsingin 3D-kartat, jotka voit ladata asetusten offline-kohdasta.',
     scene:'Länsisataman, Jätkäsaaren ja Ruoholahden kadut, rakennukset, rannat ja Länsiväylä Lauttasaaren sillalle kolmiulotteisena',
     help:'Käännä näkymää vetämällä tai nuolinäppäimillä. Lähennä hiiren rullalla tai näppäimillä + ja −. Meri ja laiturit tulevat OSM:n rantaviivasta, rakennusten korkeudet OSM:n kerros- ja korkeustiedoista, ja puuttuvat korkeudet ovat kuusi kerrosta. Laiturin reunan korkeus ja sillat ovat mallinnusratkaisuja.'},
   sv:{title:'Helsingfors · Västra hamnen, Busholmen och Västerleden 3D',street:'Centrera på en gata',close:'Stäng',loading:'Laddar vyn…',
-    error:'Vyn kunde inte laddas. Öppna den igen.',
+    error:'Vyn kunde inte laddas. Öppna den igen. Offline behöver den Helsingfors 3D-kartor, som du kan ladda ner under offline i inställningarna.',
     scene:'Gatorna, byggnaderna, stränderna i Västra hamnen, Busholmen och Gräsviken och Västerleden till Drumsö bro i tre dimensioner',
     help:'Vrid vyn genom att dra eller med piltangenterna. Zooma med mushjulet eller med + och −. Havet och kajerna kommer från OSM:s strandlinje, byggnadshöjderna från OSM:s uppgifter om våningar och höjd, och saknade höjder är sex våningar. Kajkantens höjd och broarna är modellval.'},
   en:{title:'Helsinki · Länsisatama, Jätkäsaari and Länsiväylä in 3D',street:'Centre on a street',close:'Close',loading:'Loading view…',
-    error:'The view could not be loaded. Open it again to retry.',
+    error:'The view could not be loaded. Open it again to retry. Offline it needs the Helsinki 3D maps, which you can download under offline play in the settings.',
     scene:'Streets, buildings and shores of Länsisatama, Jätkäsaari and Ruoholahti and Länsiväylä to the Lauttasaari bridge in three dimensions',
     help:'Drag or use the arrow keys to turn the view. Zoom with the mouse wheel or with + and −. The sea and quays come from the OSM coastline, building heights from OSM storeys and heights; missing heights are six storeys. Quay edge height and bridges are modelling choices.'},
 }
