@@ -1,5 +1,6 @@
 // Screenshots of the driver's view in a few worlds and weathers, for checking visual changes by eye
 // (visual realism backlog B-84…B-96). Usage: npm run build && node scripts/capture-look.mjs [outdir] [exercise ...]
+// Optional env: LOOK_QUALITY (low/standard/high), LOOK_DIST, LOOK_FRAMES, LOOK_KEY.
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
@@ -41,7 +42,10 @@ try {
     await page.locator('#exercise').selectOption(exercise)
     await page.waitForFunction(() => !document.getElementById('primary').disabled, null, { polling: 25 })
     await click('primary')
-    await page.evaluate(() => window.lookFrames(90))
+    // LOOK_KEY holds a key (such as ArrowUp) while LOOK_FRAMES frames run, to see the car moving.
+    if (process.env.LOOK_KEY) await page.keyboard.down(process.env.LOOK_KEY)
+    await page.evaluate(frames => window.lookFrames(frames), Number(process.env.LOOK_FRAMES || 90))
+    if (process.env.LOOK_KEY) await page.keyboard.up(process.env.LOOK_KEY)
     await page.locator('.viewport > canvas').first().screenshot({ path: `${out}/${exercise}-${quality}.png` })
     console.log('saved', exercise)
     await page.reload()
