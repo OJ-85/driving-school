@@ -408,6 +408,8 @@ npx playwright install chromium
 npm run test:smoke
 ```
 
+Komento `npm test -- tests/turn-rule-pairs.test.ts` vertaa Koivukadun käännösten puhtaita ajoja yhden virheen ajoihin. Testi kattaa tavallisen ja nuolivalolla ohjatun vasemman käännöksen sekä oikean käännöksen pyöräilijän ja sähköpotkulautailijan kanssa.
+
 `npm test` ajaa rajapintatestit ja simulaation ilman selainta. `npm run build` tarkistaa TypeScript-tyypit ja tuottaa staattisen sivuston hakemistoon `dist/`. Selaintestit käyttävät tätä käännöstä. Jos Chrome tai Edge on jo asennettu, voit ohittaa Chromiumin asennuksen ja asettaa ympäristömuuttujan `PLAYWRIGHT_CHROMIUM` arvoksi selaimen ohjelmatiedoston polun. Pelkät käsittelyharjoitusten kieli- ja uusintatestit voi ajaa komennolla `npm run test:smoke -- tests/browser-handling-languages.mjs`.
 
 Tuotantokäännöksen jälkeen `npm run test:browser -- chrome` avaa selaimen, ajaa suojatieharjoituksen ja tarkistaa palautteen sekä IndexedDB:stä avatun uusinnan. Valitse selaimeksi `chrome`, `edge`, `firefox` tai macOS:ssä `safari`. Salli Safarin automaatio kerran komennolla `safaridriver --enable`. Testi käynnistää ja sulkee paikallisen esikatselupalvelimen. Se ajaa lisäksi harjoitusradalla kartioon ja tarkistaa törmäyshetken uusinnasta. Tämä ajo käyttää WebAssembly-pohjaista törmäysmallia.
