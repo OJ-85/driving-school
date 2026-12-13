@@ -1,6 +1,7 @@
-import { cabinLabels } from '../content/cockpit-language'
+import { cabinLabels, visibilityText } from '../content/cockpit-language'
 import { examRoadText } from '../content/exam-road-text'
 import { handlingText } from '../content/handling-text'
+import { assistIndicators, isRiskCourse, riskCourseText } from '../content/risk-course-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import type { PracticeState } from '../sim/practice'
 import type { Session } from '../sim/replay'
@@ -9,6 +10,8 @@ import { exitConfig, exitCyclistZ } from '../sim/vehicle-exit'
 
 export function handlingReplay(end:PracticeState, frames:readonly Session[], inputs:readonly Input[], checks:{tick:number,label:string}[], language:LessonLanguage) {
   const copy=handlingText[language], cabin=cabinLabels[language]
+  const risk=riskCourseText[language]
+  const course=isRiskCourse(end.drill)
   const labels=new Map<number,string>()
   function add(tick:number,label:string) {
     const previous=labels.get(tick)
@@ -16,6 +19,11 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
   }
   // Existing observations include gaze, switches and door events. Keep one option per frame.
   for (const {tick,label} of checks) add(tick,label)
+  // Keep the first intervention selectable even if the assist cycles on and off.
+  if (end.assists) for (const key of assistIndicators) {
+    const first=frames.find(f=>f.world==='course' && f.assists?.[key])
+    if (first) add(first.tick,risk.activity[key])
+  }
   for (let i=1;i<frames.length;i++) {
     const before=frames[i-1],frame=frames[i]
     if (frame.world!=='course' || before.world!=='course') continue
@@ -41,6 +49,16 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
       // The simulated pedal decays gradually after release. Timestamp the recorded press.
       if (before.speed!==0 && inputs[i-1]?.brake && !inputs[i-2]?.brake) add(tick,copy.braking)
       if (frame.gatesPassed>before.gatesPassed) add(tick,copy.gate(frame.gatesPassed))
+      if (course) {
+        const corner=frame.cornerRun
+        if (frame.avoidanceStart?.tick===tick) add(tick,risk.steer)
+        if (corner?.entry?.tick===tick) add(tick,risk.entry)
+        if (corner?.ruts?.firstChange===tick) add(tick,risk.contact)
+        if (corner?.entry && before.x<0 && frame.x>=0) add(tick,risk.straight)
+        if (frame.speed===0 && before.speed!==0) add(tick,copy.stop)
+        if (corner && frame.outcome==='finished') add(tick,risk.finish)
+        continue
+      }
       if (!before.reverseEntry && frame.reverseEntry) add(tick,copy.blue)
       if (before.phase==='forward' && frame.phase==='reverse') add(tick,copy.yellow)
       else if (frame.speed===0 && before.speed!==0) {
@@ -48,12 +66,19 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
       }
     }
   }
-  const heading=end.exit ? examRoadText[language].exitChecks : end.drill==='inspection' ? copy.inspection : copy.controls
+  const heading=end.rain ? visibilityText[language].wiperLog : end.assists ? risk.interventions : course ? risk.moments :
+    end.exit ? examRoadText[language].exitChecks : end.drill==='inspection' ? copy.inspection : copy.controls
   return {heading,labels:new Map([...labels].sort(([a],[b])=>a-b))}
 }
 
 export function handlingMoment(frame:PracticeState,language:LessonLanguage,label?:string) {
   if (frame.exit || frame.drill==='inspection') return label ?? ''
   const speed=(Math.abs(frame.speed)*3.6).toLocaleString(language,{maximumFractionDigits:1})
-  return frame.gear+' · '+speed+' km/h'+(label ? ' · '+label : '')
+  const parts=[frame.gear,speed+' km/h']
+  if (label) parts.push(label)
+  if (frame.assists) for (const key of assistIndicators) {
+    const activity=riskCourseText[language].activity[key]
+    if (frame.assists[key] && !label?.includes(activity)) parts.push(activity)
+  }
+  return parts.join(' · ')
 }

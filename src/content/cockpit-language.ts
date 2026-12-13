@@ -3,6 +3,7 @@ import type { LessonLanguage } from './lesson-translations'
 
 export const visibilityText = {
   fi:{
+    wiperLog:'Katsehavainnot ja pyyhkimet', wipersStarted:'Pyyhkimet päälle',
     frontControl:'Etusumuvalot päälle / pois', rearControl:'Takasumuvalo päälle / pois',
     demisterControl:'Huurteenpoisto päälle / pois', demisterButton:'tai mittariston Huurteenpoisto-painike.',
     wiperControl:'Pyyhkimet päälle / pois', wipersOn:'Pyyhkimet päällä', wipersOff:'Pyyhkimet pois', grip:'Pito loppuu',
@@ -10,6 +11,7 @@ export const visibilityText = {
     fogHelp:(front:string,rear:string)=>`Etusumuvalot (${front}) valaisevat tien reunoja auton lähellä. Takasumuvalo (${rear}) näkyy taaksepäin.`,
   },
   sv:{
+    wiperLog:'Observationer och vindrutetorkare', wipersStarted:'Torkare på',
     frontControl:'Slå på eller av dimstrålkastarna', rearControl:'Slå på eller av dimbakljuset',
     demisterControl:'Slå på eller av avimningen', demisterButton:'eller knappen Avimning på instrumentpanelen.',
     wiperControl:'Slå på eller av vindrutetorkarna', wipersOn:'Torkare på', wipersOff:'Torkare av', grip:'Greppet släpper',
@@ -17,6 +19,7 @@ export const visibilityText = {
     fogHelp:(front:string,rear:string)=>`Dimstrålkastarna (${front}) lyser upp vägkanterna nära bilen. Dimbakljuset (${rear}) syns bakifrån.`,
   },
   en:{
+    wiperLog:'Observations and wipers', wipersStarted:'Wipers on',
     frontControl:'Switch front fog lights on or off', rearControl:'Switch the rear fog light on or off',
     demisterControl:'Switch the demister on or off', demisterButton:'or the Demister button on the dashboard.',
     wiperControl:'Switch windscreen wipers on or off', wipersOn:'Wipers on', wipersOff:'Wipers off', grip:'Losing grip',

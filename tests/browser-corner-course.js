@@ -1,12 +1,12 @@
 // Brake before the icy bend, then repeat the same course with a faster approach and compare replay events.
 async root => {
-  const context = await root.context().browser().newContext()
+  const context = await root.context().browser().newContext({viewport:{width:800,height:620}})
   try {
     await context.addInitScript(() => {
       let time = 0, pending = []
       window.requestAnimationFrame = fn => pending.push(fn)
-      window.advanceFrame = () => {
-        time += 1000 / 60 + 0.000001
+      window.advanceFrame = (ticks=1) => {
+        time += ticks * 1000 / 60 + 0.000001
         const work = pending
         pending = []
         work.forEach(fn => fn(time))
@@ -28,11 +28,14 @@ async root => {
         }
         document.getElementById('primary').click()
         window.advanceFrame()
-        for (let t = 0; t < 950 && document.getElementById('review').hidden; t++) {
+        const from=slow ? 326 : 238, until=slow ? 630 : 431
+        for (let t = 0; t < 950 && document.getElementById('review').hidden;) {
           hold('ArrowDown', slow && t < 120)
           hold('ArrowUp', (!slow || t >= 120) && t%30 < 5)
-          hold('KeyD', slow ? t >= 326 && t < 630 && t%10 < 6 : t >= 238 && t < 431 && t%10 < 3)
-          window.advanceFrame()
+          hold('KeyD', t >= from && t < until)
+          const ticks=Math.min(5-t%5,[from,until,950].find(n=>n>t)-t)
+          window.advanceFrame(ticks)
+          t+=ticks
         }
         for (const code of keys) hold(code,false)
       },slow)
@@ -49,7 +52,7 @@ async root => {
     await click('review')
     await page.getByRole('button',{name:/Kaarteen ulkoreuna ylittyi/}).evaluate(button => button.click())
     const errorTick = Number(await page.locator('#timeline').inputValue())
-    if (errorTick !== 296) throw Error('Wrong outside-edge frame: ' + errorTick)
+    if (errorTick !== 295) throw Error('Wrong outside-edge frame: ' + errorTick)
     await page.reload()
     await page.getByLabel('Valitse harjoitus').selectOption('course-corner-ruts')
     if (!(await page.locator('#conditions').innerText()).includes('polanneurat')) throw Error('Ruts missing from briefing')
@@ -58,11 +61,13 @@ async root => {
     await click('review')
     await click('rut-change')
     const rutTick = Number(await page.locator('#timeline').inputValue())
-    if (rutTick !== 494 || !(await page.locator('#timestamp').innerText()).includes('3/4')) throw Error('Wrong rut contact frame')
+    if (rutTick !== 451 || !(await page.locator('#timestamp').innerText()).includes('3/4')) throw Error('Wrong rut contact frame')
     await click('primary')
+    await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
     await click('open-history')
     await page.locator('#history-replay').waitFor()
     await page.reload()
+    await page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
     await click('open-history')
     await page.locator('#history-replay').waitFor()
     await click('history-replay')

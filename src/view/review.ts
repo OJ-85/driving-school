@@ -1,5 +1,5 @@
 import { peltotieFeedback, peltotieReplay } from './peltotie-review'
-import { assistActivity } from '../sim/driver-assists'
+import { isRiskCourse, riskCourseText } from '../content/risk-course-text'
 import { showAssistComparison } from './assist-comparison'
 import { viewObscured } from '../sim/condensation'
 import {exitConfig,parkingBrakeApplied} from '../sim/vehicle-exit'
@@ -32,7 +32,7 @@ import { ruleDetail } from './rule-detail'
 import { reconstruct, type Recording, type Session } from '../sim/replay'
 import { ReplayFrames } from '../sim/replay-frames'
 import { observationLog } from '../sim/observation'
-import { cockpitGaze } from '../content/cockpit-language'
+import { cockpitGaze, visibilityText } from '../content/cockpit-language'
 import { curbDepartureText } from '../content/curb-departure-text'
 import { departure, departureTrafficPosition } from '../sim/departure'
 import { detour, missedRouteSign, signposted } from '../sim/signposted'
@@ -130,7 +130,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   showAssessment(report, !!seek, language, recording?.scenarioId)
   const brakingSpeed = final.world === 'course' && final.outcome === 'finished' && final.braking ? final.braking.startSpeed * 3.6 : undefined
   showStoppingComparison(brakingSpeed,language,recording)
-  showAssistComparison(final.world === 'course' && final.assists ? recording : undefined)
+  showAssistComparison(final.world === 'course' && final.assists ? recording : undefined, language)
   for (const entry of report.events) {
     const { tick } = entry
     const item = document.createElement('li')
@@ -551,7 +551,8 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       }
       if (final.assists) {
         source.hidden = false
-        source.textContent = driverAssistsSource.title
+        source.textContent = riskCourseText[language].source
+        source.hreflang = 'en'
         source.href = driverAssistsSource.url
       }
       const run = final.braking
@@ -609,7 +610,6 @@ const replayCaptions: { [W in World]?: Caption<W> } = {
     const ruts = frame.cornerRun?.ruts
     return [
       ruts && riskCueText[language].ruts(ruts.onFloor),
-      frame.assists && assistActivity(frame.assists),
       handlingChecks && handlingMoment(frame, language, handlingChecks.labels.get(index)),
     ]
   },
@@ -876,21 +876,14 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       if (parkingChecks) observations.labels![0].textContent=parkingChecks.heading
       const tourChecks=end.world==='rural-tour' ? ruralTourReplay(end,frames,checks,language) : undefined
       if (tourChecks) observations.labels![0].textContent=tourChecks.heading
-      if (end.world === 'course' && end.assists) {
-        observations.labels![0].textContent = 'Havainnot ja ajoavustimet'
-        for (const [key,label] of [['absActive','ABS säätää jarrutusta'],['locked','Pyörät lukossa'],['escActive','Ajonvakautus korjaa luistoa']] as const) {
-          const first = frames.find(f => f.world === 'course' && f.assists?.[key])
-          if (first) checks.push({tick:first.tick,label})
-        }
-        checks.sort((a,b) => a.tick-b.tick)
-      }
       if ('rain' in end && end.rain) {
-        observations.labels![0].textContent = 'Katsehavainnot ja pyyhkimet'
+        const visibility=visibilityText[language]
+        observations.labels![0].textContent = visibility.wiperLog
         let active = false
         for (const frame of frames) {
           if ('rain' in frame && frame.rain && active !== frame.rain.wipers) {
             active = frame.rain.wipers
-            checks.push({tick:frame.tick,label:active ? 'Pyyhkimet päälle' : 'Pyyhkimet pois'})
+            checks.push({tick:frame.tick,label:active ? visibility.wipersStarted : visibility.wipersOff})
           }
         }
         checks.sort((a,b) => a.tick-b.tick)
@@ -1129,7 +1122,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       if (kallioChecks) observations.labels![0].textContent=copy.controls
       entryChecks=end.world==='rural-entry' ? ruralEntryReplay(frames,checks,language) : undefined
       if (entryChecks) observations.labels![0].textContent=ruralReview[language].entryChecks
-      handlingChecks=end.world==='course' && isHandlingPractice(end.variant) ? handlingReplay(end,frames,record.inputs,checks,language) : undefined
+      handlingChecks=end.world==='course' && (isHandlingPractice(end.variant) || isRiskCourse(end.drill))
+        ? handlingReplay(end,frames,record.inputs,checks,language) : undefined
       if (handlingChecks) observations.labels![0].textContent=handlingChecks.heading
       const grouped=kallioChecks ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
       const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
