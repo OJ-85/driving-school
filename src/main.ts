@@ -550,6 +550,12 @@ function show(next: Mode, preloadPhysics = true) {
     if (next === 'drive') el('viewport').focus({ preventScroll: true })
     else if (previous === 'drive' && (next === 'paused' || next === 'result' || next === 'self-assessment') && (document.activeElement === document.body || document.activeElement === el('viewport')))
       el('title').focus({ preventScroll: true })
+    // A result opens at its heading, above the pickers, with its actions held at the bottom of the panel.
+    if (next === 'result') {
+      const panel = el('drive-panel'), label = el('title').previousElementSibling ?? el('title')
+      if (getComputedStyle(panel).overflowY === 'auto') panel.scrollTop += label.getBoundingClientRect().top - panel.getBoundingClientRect().top - 16
+      else label.scrollIntoView({ block: 'start' })
+    }
   })
   renderInstructor(next === 'drive' && !exam && !freeDriving ? state : undefined, path.lessonNumber ?? planPractice?.lesson, cockpitLanguage())
   keys.clear()

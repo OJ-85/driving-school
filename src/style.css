@@ -352,10 +352,12 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 select{display:block;width:100%;margin-top:.28rem;border:1px solid #94a89c;border-radius:.35rem;background:#fff;color:#203e32;font:inherit;padding:.45rem}
 #replay-tools label[for="observations"]{display:block;margin-top:.85rem}
 @media(max-width:980px){.mirror.center{top:3.9rem}}
+/* Wide screens: the side panel scrolls on its own, so the header and the 3D view stay put (B-34). */
+@media(min-width:761px){body:not(.theory-text,.clips-open) main{height:calc(100svh - 4.5rem);min-height:0}body:not(.theory-text,.clips-open) aside{overflow-y:auto;overscroll-behavior:contain}}
 @media(max-width:760px){header{height:3.6rem}main{display:flex;flex-direction:column}.viewport{position:relative;height:48svh;min-height:16rem}aside{padding:1.5rem}h1{font-size:2.6rem}#controls{margin:1.2rem 0}.notice{margin-top:1rem}}
 #viewport:focus{outline:none}
 /* Before a drive the primary action stays in view at the bottom of the window. */
-#drive-panel[data-mode=ready] #actions{position:sticky;bottom:0;z-index:2;background:#f6f7f1;padding:.6rem 0;box-shadow:0 -.7rem .7rem -.7rem #172d2933}
+#drive-panel:is([data-mode=ready],[data-mode=result]) #actions{position:sticky;bottom:0;z-index:2;background:#f6f7f1;padding:.6rem 0;box-shadow:0 -.7rem .7rem -.7rem #172d2933}
 #touch-notice{margin:0 0 .8rem;padding:.75rem .9rem;background:#fcf4df;border-left:.22rem solid #b5781d;color:#392e1b}
 /* The default ring is below 3:1 on the dark header and instrument cluster. */
 header :focus-visible,.instrument :focus-visible,#mirrors :focus-visible{outline-color:#f5be5d}
