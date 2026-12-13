@@ -18,6 +18,7 @@ const smoke = [
   'tests/browser-kallio-restriction.mjs',
   'tests/browser-kallio-cyclist.mjs',
   'tests/browser-media-settings.js',
+  'tests/browser-driving-help.mjs',
   'tests/browser-assessment.js',
   'tests/browser-data-controls.js',
   'tests/browser-theory-loading.js',

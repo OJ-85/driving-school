@@ -200,6 +200,7 @@ h2{font-size:1rem;font-weight:700;margin:0 0 .6rem}
 .cabin-row button[aria-pressed=true],.cabin-row button[aria-pressed=true]:hover:enabled{background:#214c3f;color:white}
 #cabin-mirrors{font-size:.9rem}
 #controls{margin:1.8rem 0 1.2rem}
+#controls dl>div{flex-wrap:wrap;row-gap:.1rem;overflow-wrap:anywhere}
 dl{margin:0}dl>div{padding:.24rem 0}dt{font-size:.93rem}dd{margin:0}
 kbd{display:inline-grid;place-items:center;min-width:1.85rem;height:1.5rem;padding:0 .25rem;border:1px solid #aeb9af;border-bottom-width:2px;border-radius:.3rem;color:#364d41;background:#fdfef9;font:600 .85rem/1.2 system-ui}
 #controls p,.notice{font-size:.84rem;line-height:1.45;color:#526257}

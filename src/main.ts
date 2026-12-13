@@ -363,8 +363,7 @@ el('lesson-language').addEventListener('change', () => {
     (mode === 'result' && (state.world === 'free-drive' || hasTranslatedStreetPractice(state.world) || state.world === 'night-road' || (state.world === 'course' && (state.cabin.technical || state.manual))))) show(mode)
   else if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
   dirty = true
-  if (state.world === 'night-road') showNightControls(!!state.animal)
-  else if (path.lessonNumber !== undefined || state.world === 'crossing' || (state.world === 'course' && state.manual)) showBasicControls(state)
+  showBasicControls(state)
 })
 const gears: Partial<Record<Action, Gear>> = { park: 'P', reverse: 'R', neutral: 'N', drive: 'D' }
 const manualPanel = el('manual-controls') as HTMLFieldSetElement
@@ -602,7 +601,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
   if (screened) el('other-label').textContent = screenedCrossingText[sceneLanguage].van
-  if (school || screened && time === 'day') el('conditions').textContent = pickerText[sceneLanguage].summerDry
+  if (school || kallio || kamppi || screened && time === 'day') el('conditions').textContent = pickerText[sceneLanguage].summerDry
   if (turn) {
     const copy=pickerText[sceneLanguage]
     el('conditions').textContent=copy.summerDry
@@ -618,7 +617,6 @@ function show(next: Mode, preloadPhysics = true) {
     el('other-label').textContent=narrow ? pickerText[sceneLanguage].oncoming : departure ? curbDepartureText[sceneLanguage].other : bus ? cityReview[sceneLanguage].bus.line : cityCueText[sceneLanguage].adjacentCar
   }
   showBasicControls(visible)
-  if (visible.world === 'night-road') showNightControls(!!visible.animal)
   el('details').hidden = next !== 'ready'
   const report = next === 'result' || next === 'replay'
   labelIssueButton(path.preferredLanguage(), report)
@@ -1364,27 +1362,23 @@ function drivingCue(s: Session) {
 }
 function showBasicControls(frame: Session) {
   const note = el('control-note')
+  const language = path.preferredLanguage()
+  note.lang = language
+  if (frame.world === 'night-road') {
+    note.textContent = nightControls(!!frame.animal, language)
+    return
+  }
   if (frame.world === 'course' && frame.manual) {
-    const language = instrumentLanguage()
-    note.lang = language
     note.textContent = manualControlText[language].help
     return
   }
   const weather = frame.world === 'crossing' ? crossingEnvironment(frame) : undefined
   const fogLights = weather === 'fog' || weather === 'snowfall'
-  const language = fogLights ? path.preferredLanguage() : cockpitLanguage()
-  note.lang = language
   const copy = residentialCueText[language]
   note.textContent = 'gear' in frame ? copy.controls : copy.automaticLane
   if (fogLights) note.textContent += ' ' + visibilityText[language].fogHelp(controls.label('frontFog',language),controls.label('rearFog',language))
 }
-function showNightControls(animal: boolean) {
-  const note = el('control-note')
-  note.lang = cockpitLanguage()
-  note.textContent = nightControls(animal)
-}
-function nightControls(animal = false) {
-  const language = cockpitLanguage()
+function nightControls(animal = false, language = cockpitLanguage()) {
   const lights = controls.label('headlights', language), spot = controls.label('spotHazard', language)
   return animal ? nightDrivingText[language].watch(spot, lights) : riskCueText[language].beam(lights, spot)
 }

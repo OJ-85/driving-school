@@ -22,11 +22,15 @@ export default async function stationPractice(page,base) {
   assert.match(await page.locator('#kamppi-directions').innerText(),/Keep right onto Asema-aukio/)
   await click('drive-kamppi-station')
   assert.equal(await page.locator('#title').innerText(),'From Kaivokatu to Asema-aukio')
+  assert.equal(await page.locator('#conditions').innerText(),'Summer · dry road')
   assert.match(await page.locator('#description').innerText(),/signal right before the fork/)
   assert.equal(await page.locator('#kallio-drive-credit').isVisible(),true)
   await page.locator('#primary:not([disabled])').focus()
   await page.keyboard.press('Enter')
   await page.evaluate(()=>window.kallioFrame())
+  assert.equal(await page.locator('#control-title').innerText(),'Driving controls')
+  assert.equal(await page.locator('#steer-keys dt').innerText(),'Steer')
+  assert.match(await page.locator('#control-note').innerText(),/Hold the brake/)
   const run=inputs=>page.evaluate(data=>data.map(frame=>window.kallioFrame(frame)),inputs)
   const cues=[]
   for (const [a,b] of [[0,30],[30,160],[160,270],[270,batch.length]]) {

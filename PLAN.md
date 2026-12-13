@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Ajohallinta (16.9). Ajonäkymän näppäin-, hiiri- ja mittaristo-ohjeet seuraavat kielivalintaa suomeksi, ruotsiksi ja englanniksi. Näppäinten omat valinnat säilyvät kieltä vaihdettaessa. Kallion ja Kampin lähtönäkymät näyttävät myös keliolosuhteet valitulla kielellä.
+
 Kampin kaistaohjeet (4.1, 4.7, 4.8 ja 5.3). Kartan kaistanuolista ja risteyksen haaroista muodostuu 2 203 kaistanvalintaa 1 015 reitillä. Kuvio näyttää kaikki tulosuunnan nuolet ja korostaa reitille sopivat kaistat. Puhe ja teksti kertovat kaistojen numerot vasemmalta lukien. Kaivokadun loivassa haarassa Asema-aukion suunta erottuu vertaamalla sitä Kaivokadun jatkeeseen. Jos nuolitieto on puutteellinen tai bussikaistan sijainti ei ole tiedossa, harjoitus jättää kaistanumerot antamatta.
 
 Kampin reittisuunnittelu (4.1, 4.2, 4.7 ja 4.8). Kartan 100 liittymä- ja reunasolmua muodostavat 79 valintaa. Henkilöautolle löytyy karttaotteen sisällä 2 564 reittiä eri lähtö- ja määränpäävalintojen välillä. Haku ottaa huomioon yksisuuntaisuuden, bussikaistat, läpiajolle suljetut osuudet sekä pakolliset ja kielletyt kääntymissuunnat. Teksti- ja puheohjeissa kerrotaan liikenneympyrän poistumisliittymän numero.

@@ -1,7 +1,7 @@
 import type { LessonLanguage } from '../content/lesson-translations'
 import { preferenceKeys } from '../controls/storage-keys'
 import { inputSettingsText } from '../content/input-settings-text'
-import { keyActions, keyMessages } from '../content/key-settings-text'
+import { drivingHelp, keyActions, keyMessages } from '../content/key-settings-text'
 import { actions, availableKeys, assignKey, defaultKeys, fallbackAction, keyName, loadLayoutNames, readBindings, type Action, type Bindings } from '../controls/bindings'
 
 const storageKey = preferenceKeys.bindings
@@ -84,8 +84,13 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
     list.append(row)
   }
   const copyElements = Array.from(dialog.querySelectorAll<HTMLElement>('[data-input-text]'))
+  const controls = document.getElementById('controls')!
+  const helpElements = Array.from(controls.querySelectorAll<HTMLElement>('[data-driving-help]'))
   function setLanguage(next: LessonLanguage) {
     language = next
+    controls.lang = language
+    const help = { ...keyActions[language], ...drivingHelp[language] }
+    for (const item of helpElements) item.textContent = help[item.dataset.drivingHelp as keyof typeof help]
     const copy = inputSettingsText[language]
     for (const id of ['keyboard-panel', 'gamepad-panel', 'wheel-panel']) document.getElementById(id)!.lang = language
     for (const item of copyElements) item.textContent = copy[item.dataset.inputText as keyof typeof copy]
