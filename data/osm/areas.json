@@ -1,5 +1,5 @@
 {
-  "note": "Helsinki areas imported from OpenStreetMap (backlog B-82). Bounds are WGS84. An area with a version has a pinned extract in this directory; the others are planned.",
+  "note": "Helsinki areas imported from OpenStreetMap (backlog B-82). Bounds are WGS84. An area with a version has a pinned extract in this directory; the others are planned. An area larger than one OSM API call lists its bbox tiles with their response hashes; its side extracts use the same tiles.",
   "areas": [
     {
       "id": "kallio",
@@ -46,6 +46,23 @@
       "details": {"version": "lansisatama-details-v1", "extracted": "2026-12-13", "responseSha256": "af9f7a1f8f7fcfc14553497a92c4016203e0145cdfbbf76eed9c67eb997b6e1e"},
       "parts": {"version": "lansisatama-parts-v1", "extracted": "2026-12-13", "responseSha256": "af9f7a1f8f7fcfc14553497a92c4016203e0145cdfbbf76eed9c67eb997b6e1e"}
     },
-    {"id": "keha-i", "name": "Kehä I", "goals": ["signalised arterial", "interchanges", "weaving"], "status": "later"}
+    {
+      "id": "keha-i",
+      "name": "Kehä I, Tuusulanväylä–Lahdenväylä",
+      "goals": ["signalised arterial", "interchanges", "weaving"],
+      "bounds": {"minlat": 60.236, "minlon": 24.935, "maxlat": 60.249, "maxlon": 25.045},
+      "version": "keha-i-v1",
+      "levelsByType": true,
+      "extracted": "2026-12-13",
+      "tiles": [
+        {"bbox": "24.935,60.236,24.9625,60.249", "responseSha256": "514252d297e9b8d0e2562586e2f39098df3bdeb3021427ddf619d769279eb799"},
+        {"bbox": "24.9625,60.236,24.99,60.249", "responseSha256": "7b2b9b1d3471fbf5a914a036a534fd222e2444422d71abf73d3beadc08a29683"},
+        {"bbox": "24.99,60.236,25.0175,60.249", "responseSha256": "2b47ac19d01d4f460010e3ea34d2c5c88106f955d7279ad2a39d4c3bbdae81d6"},
+        {"bbox": "25.0175,60.236,25.045,60.249", "responseSha256": "48c3aa5001cadd188e9ea4196ed442d9907bbd046154566af81a50e28e229ab4"}
+      ],
+      "landscape": {"version": "keha-i-landscape-v1", "extracted": "2026-12-13"},
+      "details": {"version": "keha-i-details-v1", "extracted": "2026-12-13"},
+      "parts": {"version": "keha-i-parts-v1", "extracted": "2026-12-13"}
+    }
   ]
 }

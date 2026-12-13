@@ -218,6 +218,7 @@
           <button id="open-kamppi-map" type="button" class="secondary" aria-haspopup="dialog">Helsinki · Kampin ja Mannerheimintien katukartta</button>
           <button id="open-lansisatama-view" type="button" class="secondary" aria-haspopup="dialog">Helsinki · Länsisatama, Jätkäsaari ja Länsiväylä 3D</button>
           <button id="open-hakaniemi-view" type="button" class="secondary" aria-haspopup="dialog">Helsinki · Kallio ja Hakaniemi 3D</button>
+          <button id="open-keha-view" type="button" class="secondary" aria-haspopup="dialog">Helsinki · Kehä I Tuusulanväylältä Lahdenväylälle 3D</button>
           <button id="open-signs" type="button" class="secondary" aria-haspopup="dialog">Liikennemerkit</button>
           <button id="open-clips" type="button" class="secondary" aria-controls="clip-panel">Riskiklipit</button>
           <button id="open-theory-exam" type="button" class="secondary" aria-controls="theory-exam-panel">Teorian harjoituskoe</button>
@@ -615,6 +616,15 @@
     <p id="hakaniemi-info" role="status"></p>
     <canvas id="hakaniemi-3d" tabindex="0" role="img" aria-describedby="hakaniemi-help" hidden></canvas>
     <p id="hakaniemi-help"></p>
+    <p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://github.com/OJ-85/driving-school/tree/main/data/osm">ODbL 1.0</a></p>
+    <form method="dialog"><button class="secondary"></button></form>
+  </dialog>
+  <dialog id="keha-view" aria-labelledby="keha-title">
+    <h2 id="keha-title" tabindex="-1" autofocus></h2>
+    <div><label for="keha-street"></label><select id="keha-street" disabled></select></div>
+    <p id="keha-info" role="status"></p>
+    <canvas id="keha-3d" tabindex="0" role="img" aria-describedby="keha-help" hidden></canvas>
+    <p id="keha-help"></p>
     <p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://github.com/OJ-85/driving-school/tree/main/data/osm">ODbL 1.0</a></p>
     <form method="dialog"><button class="secondary"></button></form>
   </dialog>

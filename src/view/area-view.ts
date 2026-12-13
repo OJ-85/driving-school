@@ -1,7 +1,7 @@
 import type { LessonLanguage } from '../content/lesson-translations'
 
 // 3D looks at the imported Helsinki areas without a drive yet (backlog B-82): Länsisatama–Jätkäsaari
-// with Ruoholahti and Länsiväylä, and Kallio–Hakaniemi. Map data and look only.
+// with Ruoholahti and Länsiväylä, Kallio–Hakaniemi and Kehä I. Map data and look only.
 
 const lansisatama = {
   fi:{title:'Helsinki · Länsisatama, Jätkäsaari ja Länsiväylä 3D',street:'Keskitä katuun',close:'Sulje',loading:'Ladataan näkymää…',
@@ -33,6 +33,21 @@ const hakaniemi = {
     help:'Drag or use the arrow keys to turn the view. Zoom with the mouse wheel or with + and −. Building heights come from OSM storeys and heights; missing heights are six storeys. The sea and quays come from the OSM coastline.'},
 }
 
+const keha = {
+  fi:{title:'Helsinki · Kehä I Tuusulanväylältä Lahdenväylälle 3D',street:'Keskitä katuun',close:'Sulje',loading:'Ladataan näkymää…',
+    error:'Näkymä ei latautunut. Avaa se uudelleen. Ilman verkkoa se tarvitsee Helsingin 3D-kartat, jotka voit ladata asetusten offline-kohdasta.',
+    scene:'Kehä I liittymineen Tuusulanväylältä Lahdenväylälle sekä Maunulan, Pakilan, Malmin ja Pukinmäen kadut ja rakennukset kolmiulotteisena',
+    help:'Käännä näkymää vetämällä tai nuolinäppäimillä. Lähennä hiiren rullalla tai näppäimillä + ja −. Rakennusten korkeudet tulevat OSM:n kerros- ja korkeustiedoista, ja puuttuvat korkeudet arvioidaan rakennustyypistä: vajat ja autotallit yksi kerros, pientalot kaksi ja muut kuusi. Eritasoliittymien sillat näkyvät tasossa.'},
+  sv:{title:'Helsingfors · Ring I från Tusbyleden till Lahtisleden 3D',street:'Centrera på en gata',close:'Stäng',loading:'Laddar vyn…',
+    error:'Vyn kunde inte laddas. Öppna den igen. Offline behöver den Helsingfors 3D-kartor, som du kan ladda ner under offline i inställningarna.',
+    scene:'Ring I med anslutningar från Tusbyleden till Lahtisleden samt gatorna och byggnaderna i Månsas, Baggböle, Malm och Bocksbacka i tre dimensioner',
+    help:'Vrid vyn genom att dra eller med piltangenterna. Zooma med mushjulet eller med + och −. Byggnadshöjderna kommer från OSM:s uppgifter om våningar och höjd, och saknade höjder uppskattas utifrån byggnadstypen: förråd och garage en våning, småhus två och övriga sex. Broarna i planskilda korsningar visas i samma plan.'},
+  en:{title:'Helsinki · Kehä I from Tuusulanväylä to Lahdenväylä in 3D',street:'Centre on a street',close:'Close',loading:'Loading view…',
+    error:'The view could not be loaded. Open it again to retry. Offline it needs the Helsinki 3D maps, which you can download under offline play in the settings.',
+    scene:'Kehä I with its junctions from Tuusulanväylä to Lahdenväylä and the streets and buildings of Maunula, Pakila, Malmi and Pukinmäki in three dimensions',
+    help:'Drag or use the arrow keys to turn the view. Zoom with the mouse wheel or with + and −. Building heights come from OSM storeys and heights; missing heights are estimated from the building type: sheds and garages one storey, houses two, others six. Interchange bridges are shown flat.'},
+}
+
 type Network = {nodes: Record<string, number[]>, roads: {name: string | null, sv: string | null, nodes: number[]}[]}
 
 type Copy = typeof lansisatama
@@ -47,7 +62,7 @@ interface Area {
   radius: number
 }
 
-const areas: Record<'lansisatama' | 'hakaniemi', Area> = {
+const areas: Record<'lansisatama' | 'hakaniemi' | 'keha', Area> = {
   // Open water leaves the far tiles mostly empty; a shorter radius keeps the dense blocks in budget.
   lansisatama: {id: 'lansisatama', copy: lansisatama, street: 'Tyynenmerenkatu', radius: 360, load: () => Promise.all([
     import('../../data/osm/lansisatama-v1.json'), import('../../data/osm/lansisatama-landscape-v1.json'),
@@ -55,6 +70,9 @@ const areas: Record<'lansisatama' | 'hakaniemi', Area> = {
   hakaniemi: {id: 'hakaniemi', copy: hakaniemi, street: 'Hämeentie', radius: 360, load: () => Promise.all([
     import('../../data/osm/kallio-hakaniemi-v1.json'), import('../../data/osm/kallio-hakaniemi-landscape-v1.json'),
     import('../../data/osm/kallio-hakaniemi-details-v1.json'), import('../../data/osm/kallio-hakaniemi-parts-v1.json')])},
+  keha: {id: 'keha', copy: keha, street: 'Kehä I', radius: 360, load: () => Promise.all([
+    import('../../data/osm/keha-i-v1.json'), import('../../data/osm/keha-i-landscape-v1.json'),
+    import('../../data/osm/keha-i-details-v1.json'), import('../../data/osm/keha-i-parts-v1.json')])},
 }
 
 /** A 3D look at an imported Helsinki area in its own dialog from the tools menu. */

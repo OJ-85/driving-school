@@ -1,0 +1,15 @@
+{
+ "version": "keha-i-parts-v1",
+ "parts": 60,
+ "raised": 17,
+ "roofs": {
+  "gabled": 4,
+  "untagged": 46,
+  "skillion": 3,
+  "flat": 7
+ },
+ "hosts": 7,
+ "partial": 14,
+ "outside": 5,
+ "skipped": []
+}

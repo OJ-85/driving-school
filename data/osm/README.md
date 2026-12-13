@@ -31,6 +31,10 @@ Kun lähdeaineisto päivitetään uudempaan otteeseen, kirjaa otteen päivämä�
 | Kallio–Hakaniemi, kävelytiet, penkit ja katot | 13.12.2026 · `kallio-hakaniemi-details-v1.osm.json.gz` | `98c614f45594f90a0e15d6c5493e3f3fe3134e9e9e567b2ccf078473622c3038` |
 | Kallio–Hakaniemi, rakennusosat | 13.12.2026 · `kallio-hakaniemi-parts-v1.osm.json.gz` | `19b2f5281d3500b92694b30dbdfe5053adc17593ebfc1a6c5a15a1cc8cf70acd` |
 | Länsisatama, kävelytiet, penkit ja katot | 13.12.2026 · `lansisatama-details-v1.osm.json.gz` | `94f0b6b80e84a053ea66f84131467d5d9b485e00603a76c162d824d405968680` |
+| Kehä I, Tuusulanväylä–Lahdenväylä (4 aluetta yhdistettynä) | 13.12.2026 · `keha-i-v1.osm.json.gz` | `8ed110fab6832dcf61da0e7f23954114ec7f67e864807d27bae96dc0e16ef78e` |
+| Kehä I, maisema | 13.12.2026 · `keha-i-landscape-v1.osm.json.gz` | `0c0c6dbaf55bcdbb555fce1834d0fe84aca09b06aa527e66320ce70768b524b7` |
+| Kehä I, kävelytiet, penkit ja katot | 13.12.2026 · `keha-i-details-v1.osm.json.gz` | `83c463bfae6f5724cde816e89c530a57e52173dff691944cf9f2c659dea74c30` |
+| Kehä I, rakennusosat | 13.12.2026 · `keha-i-parts-v1.osm.json.gz` | `2a4eab7c8239f74d767fa11365b9a16ff5773004056e0fd1fe464d8efc2dc54c` |
 
 Ensimmäinen ote kattaa noin 249 × 200 metriä. Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Kallion katukartta** näyttää kahdeksan kadun geometrian, yksisuuntaisten osuuksien suunnat ja rakennusten pohjat. Pohjoinen on ylhäällä. Katujen piirtoleveydet ovat kaavakuvan viivoja. Kartasta voi avata Itäisen Papinkadun ajoharjoituksen.
 
@@ -126,3 +130,17 @@ Suorita `node scripts/import-helsinki.mjs --area kallio-hakaniemi` sekä samat v
 
 **Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Kallio ja Hakaniemi 3D** näyttää alueen kolmiulotteisena. Ajoharjoituksia alueella ei vielä ole.
 
+## Kehä I Tuusulanväylältä Lahdenväylälle
+
+Neljäs alue (backlog B-82) on Kehä I liittymineen Tuusulanväylältä Lahdenväylälle sekä Maunulan, Pakilan, Malmin ja Pukinmäen kadut: noin 6 071 × 1 446 metriä (rajaus 24.935–25.045 E, 60.236–60.249 N). Yksi API-kutsu ylittäisi 50 000 solmun rajan, joten alue haettiin 13.12.2026 neljänä vierekkäisenä kaistaleena. Kunkin vastauksen SHA-256 on `data/osm/areas.json`-tiedoston `tiles`-luettelossa samassa järjestyksessä:
+
+| Kaistale (bbox) | SHA-256 |
+| --- | --- |
+| 24.935,60.236,24.9625,60.249 | `514252d297e9b8d0e2562586e2f39098df3bdeb3021427ddf619d769279eb799` |
+| 24.9625,60.236,24.99,60.249 | `7b2b9b1d3471fbf5a914a036a534fd222e2444422d71abf73d3beadc08a29683` |
+| 24.99,60.236,25.0175,60.249 | `2b47ac19d01d4f460010e3ea34d2c5c88106f955d7279ad2a39d4c3bbdae81d6` |
+| 25.0175,60.236,25.045,60.249 | `48c3aa5001cadd188e9ea4196ed442d9907bbd046154566af81a50e28e229ab4` |
+
+Tuo alue antamalla vastaukset hakemistona: `node scripts/import-helsinki.mjs --area keha-i <hakemisto>`. Hakemiston `*.json`-tiedostot luetaan nimen mukaan järjestettyinä, kunkin tiiviste tarkistetaan, ja rajoilla toistuvat solmut ja tiet yhdistetään tunnisteen mukaan (uusin versio jää). Valitsimet `--landscape`, `--details` ja `--parts` käyttävät samoja kaistaleita.
+
+Otteessa on 895 tieosaa, 41 liikennevaloa, 99 pysäkkiä, 48 kääntymisrajoitusta, 3 801 rakennusta ja 60 rakennusosaa sekä 1 232 puuta. Kehä I on 73 tieosaa, kaikki 80 km/h ja 2–4 kaistaa ajosuuntaan. Kaistaristiriitoja ei ole. 23 tieosalta puuttuu nopeusrajoitus (enimmäkseen asuinkatuja, joilla taajaman yleisrajoitus pätee), ja ne on lueteltu raportissa. Täydennystiedosto antaa yhdelle pihakadulle 20 km/h:n rajoituksen. Esikaupungin rakennuksista monelta puuttuu korkeus, joten alueella on `levelsByType`: merkitsemätön vaja, autotalli tai katos saa yhden kerroksen ja pientalo kaksi (1 042 rakennusta). Muut alueet käyttävät yhä kuuden kerroksen oletusta. Eritasoliittymien sillat näkyvät 3D-näkymässä tasossa, kunnes B-78 tuo korkeustasot.
