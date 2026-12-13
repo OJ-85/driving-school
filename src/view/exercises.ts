@@ -28,8 +28,8 @@ import { narrowStreetText } from '../content/narrow-street-text'
 import { curbDepartureText } from '../content/curb-departure-text'
 import { departureTrafficPosition, type DepartureState } from '../sim/departure'
 import { overtaking, overtakingSteering,type OvertakingState } from '../sim/overtaking'
-import { motorwaySteering, type MotorwayState } from '../sim/motorway'
-import { motorway, motorwayBoardLimit, winterMotorway } from '../content/motorway-road'
+import { motorwaySteering, upcomingMotorwayLimit, type MotorwayState } from '../sim/motorway'
+import { motorway, winterMotorway } from '../content/motorway-road'
 import { ruralEntry, ruralEntrySteering, type RuralEntryState } from '../sim/rural-entry'
 import { parkingPosition, type ParkingState } from '../sim/parking'
 import { busLaneStage, zipperTaper, changeSteering, laneChangeFinish, type LaneChangeState } from '../sim/lane-change'
@@ -301,13 +301,11 @@ export function overtakingCue(s:OvertakingState, key:KeyLabel = defaultLabel, la
 export function motorwayCue(s:MotorwayState, key:KeyLabel = defaultLabel, language:LessonLanguage = 'fi') {
   const copy = ruralCueText[language]
   const hint = ruralSteeringCue(motorwaySteering(s), key, language) + ' '
-  if (s.phase === 'entry' || s.phase === 'merging') return hint + copy.merge
+  const upcoming = upcomingMotorwayLimit(s)
+  if (s.phase === 'entry' || s.phase === 'merging') return hint + copy.merge + (upcoming ? ' ' + copy.variableSign(upcoming) : '')
   if (s.phase === 'exit') return hint + copy.exit
   if (s.z <= motorway.map.exitBoardZ) return hint + copy.exitBoard
-  if (s.scenarioId === winterMotorway.id && s.z > winterMotorway.variableSign.z && motorwayBoardLimit(s) === winterMotorway.variableSign.limit) {
-    return hint + 'Vaihtuva merkki näyttää ' + winterMotorway.variableSign.limit + ' km/h. Sovita nopeus merkille mennessä.'
-  }
-  return hint + copy.motorway
+  return hint + (upcoming ? copy.variableSign(upcoming) : copy.motorway)
 }
 
 export function ruralEntryCue(s:RuralEntryState, key:KeyLabel = defaultLabel, language:LessonLanguage = 'fi') {
@@ -396,7 +394,7 @@ export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel, 
 export function hasTranslatedStreetPractice(world:string | undefined) {
   return isTurnWorld(world) || world==='roundabout' || world==='lane-change' || world==='bus-stop' || world==='departure' || world==='narrow-street'
     || world==='shared-street' || world==='crossing' || world==='street' || world==='roadworks' || world==='railway'
-    || world==='signposted' || world==='detour'
+    || world==='signposted' || world==='detour' || world==='motorway'
 }
 
 export function narrowStreetCue(s:NarrowStreetState, key:KeyLabel=defaultLabel, language:LessonLanguage='fi') {

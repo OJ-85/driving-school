@@ -1,4 +1,4 @@
-import { motorway, motorwayLaneX, onMotorway, rampShift, winterMotorway } from '../content/motorway-road'
+import { motorway, motorwayBoardLimit, motorwayLaneX, onMotorway, rampShift, winterMotorway } from '../content/motorway-road'
 import type { FileVariant } from '../content/scenario-file'
 import { roadUserContact } from './collisions'
 import { gazeTarget } from './observation'
@@ -37,6 +37,24 @@ export function motorwayLimit(s:Pick<MotorwayState,'z'|'x'|'mainLimit'|'scenario
   if (s.z <= map.rampSignZ && s.x > map.laneWidth) return map.rampLimit
   if (s.scenarioId === winterMotorway.id && s.z <= winterMotorway.variableSign.z) return winterMotorway.variableSign.limit
   return s.mainLimit
+}
+
+// The winter board changes before the car reaches the sign. Until then the old limit applies.
+export function upcomingMotorwayLimit(s:MotorwayState) {
+  const limit=motorwayBoardLimit(s)
+  return limit!==null && limit!==s.mainLimit && s.z>winterMotorway.variableSign.z ? limit : null
+}
+
+export function motorwayLimitChanges(frames:readonly MotorwayState[]) {
+  const changes:{tick:number,limit:number,ahead:boolean}[]=[]
+  for(let i=1;i<frames.length;i++) {
+    const frame=frames[i], previous=frames[i-1]
+    const upcoming=upcomingMotorwayLimit(frame)
+    if(upcoming!==null && upcoming!==upcomingMotorwayLimit(previous)) changes.push({tick:frame.tick,limit:upcoming,ahead:true})
+    const limit=motorwayLimit(frame)
+    if(limit!==motorwayLimit(previous)) changes.push({tick:frame.tick,limit,ahead:false})
+  }
+  return changes
 }
 
 export function motorwaySteering(s:MotorwayState) {

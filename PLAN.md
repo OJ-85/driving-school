@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Rantaväylän moottoritieharjoitukset (4.12, 8.4, 9.9 ja 16.9). Perusajo, kesän 120 km/h osuus ja talven vaihtuva rajoitus käyttävät valittua kieltä myös ajopalautteessa ja tallennetussa uusinnassa. Uusinta erottaa nopeusrajoitusmerkin vaihtumisen hetkestä, jolloin auto saavuttaa merkin. Selainkoe vertaa liittymisen, merkin vaihtumisen, rajoituksen alkamisen, hidastuskaistalle siirtymisen ja rampin rajoituksen ajankohtia englanniksi ja ruotsiksi.
+
 Koskelaan ja Rantalaan suunnistaminen sekä Koskelan kiertotie (5.6, 5.8, 8.4 ja 16.9). Ohjeet, palaute, vahvuudet ja tallennettu uusinta seuraavat kielivalintaa. Väärän reittivalinnan tai sulkuaitaan ajon jälkeen palaute kertoo, mihin suuntaan määränpään nuoli osoitti kyseisessä liittymässä. Selainkoe vertaa kiertotien neljän käännöksen ajanhetkiä ennen kielenvaihtoa ja tallenteen avaamisen jälkeen. Se tarkistaa myös, että Kumpulaan kääntynyt näkee sekä oman valintansa että opasteen suunnan Rantalaan.
 
 Siltatien työmaa ja Ratatien tasoristeys (5.8, 8.4 ja 16.9). Ajo-ohjeet, palaute, vahvuudet ja uusinnan tapahtumat seuraavat kielivalintaa kaikissa kolmessa harjoituksessa. Selainkoe tarkistaa, että vastaantulijan ohitus ja liikenteenohjaajan ajolupa pysyvät erillisinä tapahtumina ja että junan saapuminen ja poistuminen näkyvät samoilla ajanhetkillä myös kielenvaihdon ja tallenteen avaamisen jälkeen. Vapaalla radalla palaute käsittelee kuljettajan havaintoja.

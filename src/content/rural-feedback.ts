@@ -25,7 +25,9 @@ export const ruralReview = {
     motorwayIncomplete: 'Moottoritieajo jäi kesken',
     motorwayClear: 'Liityit muun liikenteen väliin ja hidastit poistumisrampille.',
     motorwayReview: 'Tarkastele liittymistä ja poistumista uusinnassa.',
-    checks: 'Havainnot ja kaistanvaihdot',
+    checks: 'Havainnot, kaistanvaihdot ja nopeusrajoitukset',
+    limitAhead: (limit:number) => 'Vaihtuva merkki näyttää ' + limit + ' km/h',
+    currentLimit: (limit:number) => 'Voimassa oleva rajoitus ' + limit + ' km/h',
     merged: 'Liittyminen päättyi',
     exitLane: 'Auto hidastuskaistalla',
     junction: (number:number) => number + '. liittymä',
@@ -53,7 +55,9 @@ export const ruralReview = {
     motorwayIncomplete: 'Motorvägskörningen blev ofullständig',
     motorwayClear: 'Du körde in i en lucka i trafiken och saktade in till avfartsrampen.',
     motorwayReview: 'Granska infarten och utfarten i reprisen.',
-    checks: 'Observationer och körfältsbyten',
+    checks: 'Observationer, körfältsbyten och hastighetsgränser',
+    limitAhead: (limit:number) => 'Det variabla märket visar ' + limit + ' km/h',
+    currentLimit: (limit:number) => 'Gällande hastighetsgräns ' + limit + ' km/h',
     merged: 'Infarten slutförd',
     exitLane: 'Bilen i retardationsfältet',
     junction: (number:number) => 'Korsning ' + number,
@@ -81,19 +85,22 @@ export const ruralReview = {
     motorwayIncomplete: 'Motorway drive incomplete',
     motorwayClear: 'You merged into a gap in traffic and slowed for the exit ramp.',
     motorwayReview: 'Review your merge and exit in the replay.',
-    checks: 'Observations and lane changes',
+    checks: 'Observations, lane changes and speed limits',
+    limitAhead: (limit:number) => 'Variable sign shows ' + limit + ' km/h',
+    currentLimit: (limit:number) => 'Current limit ' + limit + ' km/h',
     merged: 'Merge completed',
     exitLane: 'Car in the deceleration lane',
     junction: (number:number) => 'Junction ' + number,
   },
 }
 
-const strengthGroup: Partial<Record<string,'tour' | 'entry' | 'meet' | 'pass' | 'signs' | 'detour' | 'motorway'>> = {
+const strengthGroup: Partial<Record<string,keyof typeof strengths.en>> = {
   'koivula-rural-tour':'tour', 'koivula-rural-tour-generated-v1':'tour',
   'koivula-rural-right':'entry', 'koivula-rural-left':'entry',
   'koivula-overtaking-meet':'meet', 'koivula-overtaking-pass':'pass',
   'koivula-signposted-koskela':'signs', 'koivula-signposted-rantala':'signs', 'rantavayla-koivula':'motorway',
   'koivula-detour-koskela':'detour',
+  'rantavayla-talvi':'winterMotorway', 'rantavayla-kesa-120':'summerMotorway',
 }
 const strengths = {
   sv: {
@@ -124,6 +131,16 @@ const strengths = {
     detour: {
       'Ajoneuvon käsittely': 'Du höll dig i ditt körfält och anpassade farten till svängarna.',
       'Oman toiminnan hallinta': 'Du följde omledningsskyltarna tillbaka till Järvitie.',
+    },
+    winterMotorway: {
+      'Ajoneuvon käsittely': 'Du anpassade farten till vintergränsen, det variabla märket och avfartsrampen.',
+      'Muiden huomioiminen': 'Du valde en säker lucka när du körde in på vintermotorvägen.',
+      'Liikennetilanteiden ennakointi ja hallinta': 'Du uppmärksammade den ändrade hastighetsgränsen och avfartsskylten mot Koivula.',
+    },
+    summerMotorway: {
+      'Ajoneuvon käsittely': 'Du saktade in i retardationsfältet före den lägre hastighetsgränsen på rampen.',
+      'Muiden huomioiminen': 'Du valde en säker lucka i den snabbare trafiken.',
+      'Liikennetilanteiden ennakointi ja hallinta': 'Du kontrollerade körfältet bredvid dig före både påfarten och avfarten.',
     },
     motorway: {
       'Ajoneuvon käsittely': 'Du körde in från accelerationsfältet och saktade in till avfartsrampen.',
@@ -159,6 +176,16 @@ const strengths = {
     detour: {
       'Ajoneuvon käsittely': 'You stayed in your lane and adjusted your speed for the turns.',
       'Oman toiminnan hallinta': 'You followed the diversion signs back to Järvitie.',
+    },
+    winterMotorway: {
+      'Ajoneuvon käsittely': 'You adjusted your speed for the winter limit, the variable sign and the exit ramp.',
+      'Muiden huomioiminen': 'You chose a safe gap to join the motorway in winter.',
+      'Liikennetilanteiden ennakointi ja hallinta': 'You spotted the change in speed limit and the Koivula exit sign.',
+    },
+    summerMotorway: {
+      'Ajoneuvon käsittely': 'You slowed in the deceleration lane before the lower ramp limit took effect.',
+      'Muiden huomioiminen': 'You chose a safe gap in faster traffic.',
+      'Liikennetilanteiden ennakointi ja hallinta': 'You checked the adjacent lane before merging and before exiting.',
     },
     motorway: {
       'Ajoneuvon käsittely': 'You joined from the acceleration lane and slowed for the exit ramp.',

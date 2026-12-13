@@ -604,7 +604,7 @@ function show(next: Mode, preloadPhysics = true) {
     visible.world === 'night-road' ? (visible.animal ? nightCopy.dusk : nightCopy.night) :
     visible.world === 'crossing' ? crossingWeather[sceneLanguage][crossingEnvironment(visible)] :
     school || kallio || kamppi || visible.world === 'shared-street' || visible.world === 'signposted' ? pickerText[sceneLanguage].summerDry :
-    visible.world === 'motorway' && visible.scenarioId === winterMotorway.id ? 'Talvi · aurattu kuiva tie' :
+    visible.world === 'motorway' ? (visible.scenarioId === winterMotorway.id ? pickerText[sceneLanguage].winterDry : pickerText[sceneLanguage].summerDry) :
     visible.world === 'rural-tour' && visible.thaw ? 'Kevät · soratie · kelirikko' :
     visible.world === 'course' && visible.cornerRun?.ruts ? riskReview[cockpitLanguage()].rutConditions : brakingSurfaces[surface ?? 'dry'].conditions
   const manualLaunch = visible.world === 'course' && !!visible.manual
@@ -614,6 +614,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('shift-keys').hidden = visible.world !== 'course' || !visible.manual?.shift
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
+  if (visible.world==='motorway') el('other-label').textContent=pickerText[sceneLanguage].motorwayTraffic
   if (visible.world==='roadworks' || visible.world==='railway') {
     el('conditions').textContent=pickerText[sceneLanguage].summerDry
     el('other-label').textContent=visible.world==='roadworks' ? roadworksText[sceneLanguage].other :

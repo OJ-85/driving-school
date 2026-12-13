@@ -230,6 +230,8 @@ Kun harjoittelet itsenäisesti Koivukadun suojateillä, pihakadulla, kävelykadu
 
 Koivulan risteysharjoituksissa voit tarkastella myös esimerkkivirhettä ja oman ajosi tapahtumia suomeksi, ruotsiksi tai englanniksi. Valitse uusinnassa havaintovalikosta esimerkiksi hetki, jolloin raitiovaunun perä ohitti ajolinjasi tai vastaantulija aloitti käännöksen. Kielenvaihto säilyttää alkuperäiset arvosanat ja tapahtumahetket.
 
+Rantaväylän talviajossa näet ensin vaihtuvassa merkissä lukeman 80 km/h, kun kohdallasi on vielä voimassa 100 km/h. Uusinnan valikosta voit siirtyä erikseen merkin vaihtumiseen, uuden rajoituksen alkamiseen ja Koivulan rampin 60 km/h rajoitukseen. Kaikkien kolmen moottoritieharjoituksen ohjeet, palaute ja tallennetut uusinnat ovat saatavilla suomeksi, ruotsiksi ja englanniksi.
+
 Kun ajat opasteiden mukaan Koskelaan tai Rantalaan tai seuraat Koskelan kiertotietä, voit palata uusinnassa jokaiseen reittivalintaasi. Jos valitsit väärän tien tai törmäsit sulkuaitaan, palaute kertoo, mihin suuntaan määränpääsi nuoli osoitti. Voit tarkastella samaa ajoa suomeksi, ruotsiksi ja englanniksi.
 
 Siltatien työmaalla voit verrata uusinnassa kahta hetkeä. Milloin vastaantulija ohitti liikenteenohjaajan ja milloin sait ajoluvan? Ratatiellä voit siirtyä hetkeen, jolloin juna saapui tielle tai poistui siltä. Molempien reittien ohjeita ja palautetta voi lukea myös ruotsiksi ja englanniksi.
