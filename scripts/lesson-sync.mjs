@@ -193,6 +193,8 @@ export function createLessonSyncServer(filename, {practiceStats = false, limits:
         response.writeHead(201).end(JSON.stringify({code}))
       } else if (request.method === 'POST' && [prefix+'merge',prefix+'merge-theory'].includes(request.url)) {
         const withTheory = request.url === prefix+'merge-theory'
+        // Authenticate before reading up to 256 KB of body (B-65).
+        account(request)
         const input = await readJson(request,withTheory ? 256 * 1024 : undefined)
         if (!validMarks(input?.keys, lessonCompletionKeys, markPatterns.lesson) ||
             (input.clips !== undefined && !validMarks(input.clips, clipCompletionKeys, markPatterns.clip)) ||
@@ -220,8 +222,8 @@ export function createLessonSyncServer(filename, {practiceStats = false, limits:
         response.end(JSON.stringify(result))
       } else if (request.method === 'POST' && [prefix+'exam-history',prefix+'exam-history-evidence'].includes(request.url)) {
         const evidence = request.url === prefix+'exam-history-evidence'
-        const input = await readJson(request,256 * 1024)
         const id = account(request)
+        const input = await readJson(request,256 * 1024)
         if (!input || typeof input !== 'object') throw new RequestError(400)
         const withPractice = evidence && input.withPractice === true
         const withReplays = evidence && Object.hasOwn(input,'after') && input.withReplays === true
@@ -305,9 +307,9 @@ export function createLessonSyncServer(filename, {practiceStats = false, limits:
           response.end('{}')
         } else throw new RequestError(400)
       } else if (request.method === 'POST' && request.url === prefix+'instructor-link') {
+        const owner = account(request)
         const input = await readJson(request)
         if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length) throw new RequestError(400)
-        const owner = account(request)
         const code = instructors.create(owner,request.headers.authorization.slice(7))
         response.end(JSON.stringify({code}))
       } else if (request.method === 'DELETE' && request.url === prefix+'instructor-link') {

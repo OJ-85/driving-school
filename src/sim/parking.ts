@@ -1,4 +1,5 @@
 import parking from '../content/parking.json'
+import type { LessonLanguage } from '../content/lesson-translations'
 import { parkingExtents } from '../content/parking-road'
 import { parkingRoads, type FileVariant } from '../content/road-scenarios'
 import { pavementContact, roadUserContact } from './collisions'
@@ -25,9 +26,9 @@ export function startParking(variant:FileVariant<typeof parking>): ParkingState 
     ...('clockStartMinute' in variant && {disc:{clockStartMinute:variant.clockStartMinute,stoppedAtTick:0}})}
 }
 
-export function discClockTime(minute:number) {
+export function discClockTime(minute:number,language:LessonLanguage='fi') {
   const day = minute % 1440
-  return String(Math.floor(day/60)).padStart(2,'0')+'.'+String(day%60).padStart(2,'0')
+  return String(Math.floor(day/60)).padStart(2,'0')+(language==='fi'?'.':':')+String(day%60).padStart(2,'0')
 }
 
 export function roundedDiscMinute(arrival:number) { return Math.ceil(arrival/30)*30 % 1440 }
@@ -61,7 +62,7 @@ export function parkingJunctionPosition(state:ParkingState) {
   const afterGap = junction.z-junction.width/2-(state.z+along)
   const distance = Math.max(0,sideGap,beforeGap,afterGap)
   const side = distance === 0 ? 'in' : distance === sideGap ? 'side-street' : distance === beforeGap ? 'before' : 'after'
-  return {side,distance,tooClose:distance < junction.clearance-1e-9}
+  return {side,distance,tooClose:distance < junction.clearance-1e-9} as const
 }
 
 export function parkingSignAt(state:ParkingState) {

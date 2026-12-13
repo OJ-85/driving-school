@@ -1,3 +1,4 @@
+// @ts-check
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -9,6 +10,10 @@ npm run --silent sim -- run SKENAARIO [--seed N] [--density quiet|busy | --entry
 npm run --silent sim -- replay TIEDOSTO [--tick N]
 Ajon ja uusinnan tarkistus: --expect clean|driving|finished|collision|danger|off-route|timeout`
 
+/**
+ * @param {string | undefined} value
+ * @param {string} option
+ */
 function integer(value, option, signed = false) {
   if (value === undefined) return undefined
   if (!/^-?\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || (!signed && Number(value) < 0))
@@ -16,6 +21,7 @@ function integer(value, option, signed = false) {
   return Number(value)
 }
 
+/** @param {string[]} args */
 async function main(args) {
   if (args.length === 0 || (args.length === 1 && args[0] === '--help')) {
     console.log(help)
@@ -43,17 +49,18 @@ async function main(args) {
     const ticks = integer(values.ticks, 'ticks') ?? Infinity
     const control = values.control ?? 'coast'
     if (!['gas','brake','coast'].includes(control) || (values.agent !== undefined && values.control !== undefined)) throw new Error(help)
+    /** @type {(state: import('../src/sim/replay.ts').Session) => unknown} */
     let decide = () => ({ gas: control === 'gas', brake: control === 'brake' })
     if (values.agent !== undefined) {
       const agent = (await import(pathToFileURL(resolve(values.agent)).href)).default
       if (typeof agent !== 'function') throw new Error('Agenttimoduulin oletusviennin tulee olla funktio.')
-      decide = state => agent(structuredClone(state))
+      decide = (/** @type {import('../src/sim/replay.ts').Session} */ state) => agent(structuredClone(state))
     }
     const entryKmh = integer(values['entry-kmh'], 'entry-kmh')
     const hasAssists = values.abs !== undefined || values.esc !== undefined
     if ([values.abs,values.esc].some(value => value !== undefined && value !== 'on' && value !== 'off')) throw new Error(help)
     const assists = hasAssists ? {abs:values.abs !== 'off',esc:values.esc !== 'off'} : undefined
-    const result = await driveScenario(source, seed, ticks, decide, values.save !== undefined, values.density, entryKmh, assists)
+    const result = await driveScenario(source, seed, ticks, decide, values.save !== undefined, /** @type {import('../src/sim/replay.ts').Recording['trafficDensity']} */ (values.density), /** @type {import('../src/sim/replay.ts').Recording['entryKmh']} */ (entryKmh), assists)
     report = result.report
     if (values.save !== undefined) await writeFile(values.save, JSON.stringify(result.replay) + '\n')
   }

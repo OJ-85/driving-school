@@ -3,12 +3,60 @@ import { prepareCollisions } from '../src/sim/collisions'
 import { parking, parkingCrosswalkPosition, parkingJunctionPosition, parkingPosition, parkingSignAt, startParking, stepParking } from '../src/sim/parking'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { neutral, type Input } from '../src/sim/vehicle'
-import { assess } from '../src/learning/assessment'
+import { assess, translateSavedAssessment } from '../src/learning/assessment'
+import { sectionLabel } from '../src/content/law-reviews'
+import { signName } from '../src/content/sign-name'
+import { guidedTaskText } from '../src/content/guided-task-translations'
+import { parkingFeedback, parkingMoment, parkingReplay } from '../src/view/parking-review'
+import { parkingCue } from '../src/view/exercises'
+import { savedTranslatedTask } from '../src/view/saved-lesson'
 import { readParkingRoads } from '../src/content/parking-road'
-import { packReplay } from '../src/learning/history'
+import { driveReport, packReplay, unpackReplay } from '../src/learning/history'
 import { playRecording } from '../src/sim/headless'
 
 beforeAll(prepareCollisions)
+
+it.each(Object.values(parking.scenarios))('localizes saved strengths, instructions and grades for $id',variant=>{
+  const start=startParking(variant)
+  const end={...start,outcome:'finished' as const}
+  const report=driveReport(end,variant.id,variant.title)
+  const task=savedTranslatedTask(report)!
+  expect(task.id).toBe(variant.id)
+  const original=report.assessment
+  for (const language of ['sv','en'] as const) {
+    expect(guidedTaskText(task,language).title).not.toBe(task.title)
+    expect(parkingCue(start,undefined,language)).not.toBe(parkingCue(start))
+    const saved=translateSavedAssessment(original,end,language)
+    expect(saved).toEqual(assess(end,language))
+    expect(saved.scores.map(row=>row.grade)).toEqual(original.scores.map(row=>row.grade))
+    const strengths=saved.scores.filter(row=>row.strength).map(row=>row.strength)
+    expect(strengths).toHaveLength(2)
+    for (const text of strengths) expect(Object.values(variant.goals)).not.toContain(text)
+    if ('curbTask' in variant || 'junction' in variant || 'crosswalk' in variant) {
+      expect(strengths.join(' ')).not.toMatch(/marked bay|markerade rutan/)
+      expect(parkingCue({...start,signal:'right'},(_,lang)=>lang+'-Y',language)).toContain(language+'-Y')
+    }
+  }
+})
+
+it('preserves all saved parking events and translates their titles, tips and references',()=>{
+  const rules=Object.keys(parking.rules) as (keyof typeof parking.rules)[]
+  const end={...startParking(parking.scenarios.disc),tick:rules.length,outcome:'off-route' as const,
+    events:rules.map((rule,i)=>({rule,tick:i+1}))}
+  const original=assess(end)
+  for (const language of ['sv','en'] as const) {
+    const saved=translateSavedAssessment(original,end,language)
+    expect(saved.events).toHaveLength(rules.length)
+    expect(saved).toEqual(assess(end,language))
+    for (const [i,event] of saved.events.entries()) {
+      expect(event.tick).toBe(original.events[i].tick)
+      expect(event.title).not.toBe(original.events[i].title)
+      expect(event.tip).not.toBe(original.events[i].tip)
+      expect(sectionLabel(event.section,language)).not.toMatch(/harjoituksen|kohta| ja |Tieliikennelaki|liite/i)
+      expect(sectionLabel(event.section,'en')).not.toContain('§')
+    }
+  }
+})
 
 it.each([[617,undefined],[630,undefined],[600,'discTime'],[660,'discTime'],['none','discMissing']] as const)(
   'drives into the signed space, sets the disc to %s and replays the decision',async (shown,rule) => {
@@ -32,6 +80,17 @@ it.each([[617,undefined],[630,undefined],[600,'discTime'],[660,'discTime'],['non
     expect(frames.at(-1)).toEqual(state)
     expect(frames.at(-2)).toMatchObject({outcome:'driving',disc:{arrival:617}})
     expect(frames.at(-2)).not.toHaveProperty('disc.shown')
+    for (const language of ['sv','en'] as const) {
+      const {arrival,labels}=parkingReplay(frames,[],language)
+      expect(arrival).toEqual({tick:state.disc!.stoppedAtTick,minute:617})
+      expect(labels.get(arrival!.tick)).toContain('10:17')
+      expect(labels.get(state.tick-1)).toContain('P ')
+      expect(labels.get(state.tick)).toBe(language==='en' ? (shown==='none' ? 'No parking disc' :
+        'Parking disc '+String(Math.floor(shown/60))+':'+String(shown%60).padStart(2,'0')) : parkingMoment(state,language).split(' · ').at(-1))
+      const result=parkingFeedback(state,language)
+      expect(result.body).toContain('10:17')
+      expect(result.tip).toMatch(/10:30.*11:00/)
+    }
   })
 
 it('keeps the parking arrival time while waiting to select P or set the disc',() => {
@@ -64,6 +123,11 @@ it.each([
   }
   expect(state).toMatchObject({outcome:rule ? 'off-route' : 'finished',gear:'P'})
   expect(parkingJunctionPosition(state)).toMatchObject({side,tooClose:!!rule})
+  for (const language of ['fi','sv','en'] as const) {
+    const caption=parkingMoment(state,language).split(' · ').at(-1)!
+    if (side!=='in') expect(parkingFeedback(state,language).body).toContain(caption)
+    expect(parkingReplay(reconstruct(recording),[],language).labels.get(state.tick)).toContain(caption)
+  }
   expect(state.events.map(event => event.rule)).toEqual(rule ? [rule] : [])
   expect((await playRecording(packReplay(recording))).state).toEqual(state)
   expect(reconstruct(recording).at(-1)).toEqual(state)
@@ -104,6 +168,14 @@ it.each([
     state = stepParking(state,input)
   }
   expect(parkingSignAt(state)).toBe(sign)
+  const frames=reconstruct(unpackReplay(packReplay(recording)))
+  for (const language of ['fi','sv','en'] as const) {
+    const first=frames.findIndex(f=>f.world==='parking' && parkingSignAt(f)===sign)
+    const label=sign+' · '+signName(sign,language)
+    expect(parkingReplay(frames,[],language).labels.get(first)).toBe(label)
+    expect(parkingFeedback(state,language).body).toContain(label)
+    expect(parkingMoment(state,language)).toContain(signName(sign,language))
+  }
   expect(state).toMatchObject({outcome:rule ? 'off-route' : 'finished',gear:'P'})
   expect(state.events.map(event => event.rule)).toEqual(rule ? [rule] : [])
   expect((await playRecording(packReplay(recording))).state).toEqual(state)
@@ -153,6 +225,11 @@ it('measures the full angled body, distinguishes the far side and only judges a 
   expect(stepParking(atFive,park)).toMatchObject({outcome:'finished',events:[]})
   expect(stepParking({...atFive,heading:0.1},park).events.map(e => e.rule)).toContain('crosswalkGap')
   const tooNear = {...atFive,z:atFive.z-0.01}
+  const justShort=stepParking({...atFive,z:atFive.z-0.0001},park)
+  for (const [language,caption] of [['fi','4,99 m ennen suojatietä'],['sv','4,99 m före övergångsstället'],['en','4.99 m before the crossing']] as const) {
+    expect(parkingFeedback(justShort,language).body).toContain(caption)
+    expect(parkingMoment(justShort,language)).toContain(caption)
+  }
   expect(stepParking(tooNear,{...neutral,brake:true})).toMatchObject({outcome:'driving',events:[]})
   expect(stepParking(tooNear,park).events.map(e => e.rule)).toEqual(['crosswalkGap'])
   expect(stepParking({...start,z:near+1},park).events.map(e => e.rule)).toEqual(['onCrosswalk'])
@@ -188,7 +265,19 @@ it.each(['square','angled','parallel'] as const)('drives the %s maneuver, parks 
   const {s,recording} = drive(key)
   expect(s).toMatchObject({outcome:'finished',gear:'P',speed:0,events:[],reversedIntoSpace:key==='parallel'})
   expect(parkingPosition(s)).toEqual({inside:true,aligned:true})
-  expect(reconstruct(recording).at(-1)).toEqual(s)
+  const frames=reconstruct(unpackReplay(packReplay(recording)))
+  expect(frames.at(-1)).toEqual(s)
+  const {labels}=parkingReplay(frames,[{tick:1,label:'Mirror'}],'en')
+  expect(labels.get(1)).toBe('Mirror · Right indicator on')
+  expect(labels.get(s.tick)).toBe('P selected')
+  expect([...labels.keys()]).toEqual([...labels.keys()].sort((a,b)=>a-b))
+  const reverse=frames.findIndex(f=>f.speed<0)
+  const entry=frames.findIndex(f=>f.world==='parking' && f.reversedIntoSpace)
+  if (key==='parallel') {
+    expect(labels.get(reverse)).toContain('Reversing started')
+    expect(labels.get(entry)).toContain('Rear axle crossed into the space')
+    expect(entry).toBeGreaterThan(reverse)
+  } else expect([...labels.values()].join(' ')).not.toMatch(/Reversing|Rear axle/)
 })
 it('grades the missing signal and rear observation even when the final parallel position is correct', () => {
   const {s,recording} = drive('parallel',false)

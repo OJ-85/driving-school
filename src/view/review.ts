@@ -53,8 +53,7 @@ import { ruralMoment, ruralPracticeFeedback, ruralTourReplay } from './rural-tou
 import { examRoadText } from '../content/exam-road-text'
 import { ruralEntry } from '../sim/rural-entry'
 import { ruralEntryReplay } from './rural-entry-replay'
-import { discClockTime, roundedDiscMinute, parking, parkingCrosswalkPosition, parkingJunctionPosition, parkingSignAt } from '../sim/parking'
-import { signNames } from '../content/traffic-signs'
+import { parkingFeedback, parkingMoment, parkingReplay } from './parking-review'
 import { sharedStreet } from '../sim/shared-street'
 import { roadworks, workLimit } from '../sim/roadworks'
 import { railway, trainPhase } from '../sim/railway'
@@ -72,7 +71,7 @@ import { cycleTurn } from '../sim/cycle-turn'
 import { leftTurn } from '../sim/left-turn'
 import { turnLightCaption } from './exercises'
 import { roundabout, roundaboutRoute } from '../sim/roundabout-road'
-import { narrowRoad, parkingRoads, signedRoadFor } from '../content/road-scenarios'
+import { narrowRoad, signedRoadFor } from '../content/road-scenarios'
 import { narrowStreetText } from '../content/narrow-street-text'
 import { narrowStreet, type NarrowStreetState } from '../sim/narrow-street'
 import { drills, missingChecks } from '../sim/practice'
@@ -95,20 +94,6 @@ const seconds = (tick: number, language: LessonLanguage = 'fi') => (tick / HZ).t
 }) + ' s'
 
 type RetryEvent = (tick:number, title:string)=>void
-
-// Keep a sub-five-metre gap below five in the displayed measurement as well.
-const metres = (distance:number) => (Math.floor((distance+1e-9)*100)/100).toLocaleString('fi')
-
-function junctionCaption(position: NonNullable<ReturnType<typeof parkingJunctionPosition>>) {
-  if (position.side === 'in') return 'Auto risteysalueella'
-  const where = position.side === 'before' ? 'ennen risteystä' : position.side === 'after' ? 'risteyksen jälkeen' : 'sivukadulla risteyksestä'
-  return `${metres(position.distance)} m ${where}`
-}
-
-function crosswalkCaption(position: NonNullable<ReturnType<typeof parkingCrosswalkPosition>>) {
-  if (position.side === 'on') return 'Auto suojatiellä'
-  return `${metres(position.distance)} m ${position.side === 'before' ? 'ennen suojatietä' : 'suojatien jälkeen'}`
-}
 
 function schoolSpeed(metresPerSecond: number, language: LessonLanguage) {
   return schoolZoneText[language].speed + ' ' + (metresPerSecond * 3.6).toLocaleString(language,{maximumFractionDigits:1}) + ' km/h'
@@ -445,48 +430,11 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     return
   }
   if (final.world === 'parking') {
-    const clean = final.outcome === 'finished' && !final.events.length
-    el('feedback-title').textContent = clean ? city.parkSuccess : city.parkHeading
-    el('feedback-body').textContent = clean ? city.parkClear
-      : final.outcome === 'timeout' ? city.parkTimeout : city.parkReview
-    el('feedback-tip').textContent = ''
-    trafficActSource(parking.source,language)
-    const signed = parkingRoads.get(final.scenarioId)!.signedCurb
-    if (signed) {
-      const passenger = signed.task === 'passenger'
-      if (passenger) el('feedback-title').textContent = clean ? 'Matkustaja jätettiin turvallisesti' : 'Matkustajan jättämisen palaute'
-      if (final.gear === 'P') {
-        const sign = parkingSignAt(final)
-        el('feedback-body').textContent = sign ? `Valitun paikan kohdalla vaikutti ${sign} · ${signNames[sign]}.` : 'Valittu paikka jäi tehtävän merkityn katuosuuden ulkopuolelle.'
-      }
-      el('feedback-tip').textContent = passenger ? 'C37 kieltää tässä matkustajan jättämisen. C38:n kohdalla matkustaja saa poistua kyydistä lyhyen pysähdyksen aikana.'
-        : 'Kaupassa käynti on pysäköintiä. E2-merkillä osoitetun paikan alussa edeltävä pysäköintikielto päättyy.'
-      source.textContent = 'Tieliikennelaki 2 § ja liite 3.3, merkit C37 ja C38'
-    }
-    if (final.disc?.arrival !== undefined) {
-      const {arrival,shown} = final.disc
-      const display = typeof shown === 'number' ? 'Kiekossa oli '+discClockTime(shown)+'.' : 'Alkamisaikaa ei ilmoitettu.'
-      el('feedback-body').textContent = `Saavuit klo ${discClockTime(arrival)}. ${display}`
-      const rounded = roundedDiscMinute(arrival)
-      el('feedback-tip').textContent = `Voit merkitä saapumisajan tai seuraavan tasa- tai puolitunnin (${discClockTime(rounded)}). Kilven 30 minuuttia päättyvät tässä klo ${discClockTime(rounded+30)}.`
-      source.textContent = 'Tieliikennelaki 40 § ja liite 3.8, H19'
-    }
-    const crossing = parkingCrosswalkPosition(final)
-    const junction = parkingJunctionPosition(final)
-    if (junction) {
-      if (final.gear === 'P') el('feedback-body').textContent = junction.side === 'in' ? 'Auton kori ulottui risteysalueelle.' :
-        `Auton lähin kohta oli ${junctionCaption(junction)}.`
-      el('feedback-tip').textContent = 'Uusinnan keltaiset viivat jatkavat sivukadun ajoradan reunoja. Turkoosit katkoviivat ovat viiden metrin päässä. Jätä koko auto vähintään viiden metrin päähän risteyksestä kummallakin puolella.'
-      source.textContent = 'Tieliikennelaki 37 §, 2 momentin 2 kohta'
-    }
-    if (crossing) {
-      if (final.gear === 'P') {
-        el('feedback-body').textContent = crossing.side === 'on' ? 'Pysäköidyn auton kori ulottui suojatielle.' :
-          `Pysäköidyn auton lähin kohta oli ${crosswalkCaption(crossing)}.`
-      }
-      el('feedback-tip').textContent = 'Tässä tehtävässä paikka valitaan ennen suojatietä. Jätä auton lähimmästä kohdasta vähintään viisi metriä ensimmäisen raidan reunaan.'
-      source.textContent = 'Tieliikennelaki 37 §, 2 momentin 1 kohta'
-    }
+    const result=parkingFeedback(final,language)
+    el('feedback-title').textContent=result.title
+    el('feedback-body').textContent=result.body
+    el('feedback-tip').textContent=result.tip
+    trafficActSource(result.source,language)
     return
   }
   if(final.world==='shared-street') {
@@ -646,6 +594,7 @@ interface CaptionContext {
   kallioChecks?: Map<number, string>
   entryChecks?: ReturnType<typeof ruralEntryReplay>
   peltotieChecks?: ReturnType<typeof peltotieReplay>
+  parkingChecks?: ReturnType<typeof parkingReplay>
 }
 type Caption<W extends World> = (frame: FrameOf<W>, context: CaptionContext) => (string | false | undefined | null)[]
 
@@ -729,15 +678,7 @@ const replayCaptions: { [W in World]?: Caption<W> } = {
     }
     return parts
   },
-  parking: frame => {
-    const crossing = parkingCrosswalkPosition(frame)
-    const junction = parkingJunctionPosition(frame)
-    const sign = parkingSignAt(frame)
-    const disc = frame.disc
-    return [junction && junctionCaption(junction), crossing && crosswalkCaption(crossing), sign && sign + ' ' + signNames[sign],
-      disc?.arrival !== undefined && 'Saapuminen ' + discClockTime(disc.arrival),
-      disc?.arrival !== undefined && disc.shown !== undefined && (disc.shown === 'none' ? 'Ei kiekkoa' : 'Kiekko ' + discClockTime(disc.shown))]
-  },
+  parking: (frame, {language, parkingChecks}) => [parkingMoment(frame, language, parkingChecks?.arrival)],
   street: (frame, {language}) => {
     const lights = lightsAt(frame.junction, frame.tick)
     const copy = cityCueText[language]
@@ -767,6 +708,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   let kallioChecks:Map<number,string>|undefined
   let entryChecks:ReturnType<typeof ruralEntryReplay>|undefined
   let peltotieChecks:ReturnType<typeof peltotieReplay>|undefined
+  let parkingChecks:ReturnType<typeof parkingReplay>|undefined
   const stationChecks=new Map<number,string>()
   const stationPasses=new Map<number,string>()
   let playing = false
@@ -778,7 +720,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     const frame = frameAt(index)
     horn(playing && (!!frame.horn || passedHorn))
     siren(playing ? frame : undefined)
-    const parts = captionFor(frame, {index, language: replayLanguage, stationChecks, stationPasses, kallioChecks, entryChecks, peltotieChecks})
+    const parts = captionFor(frame, {index, language: replayLanguage, stationChecks, stationPasses, kallioChecks, entryChecks, peltotieChecks, parkingChecks})
     el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(lastIndex(),replayLanguage) + parts.map(part => ' · ' + part).join('')
     const reviewCopy = assessmentText[replayLanguage]
     play.textContent = playing ? reviewCopy.pause : reviewCopy.play
@@ -923,6 +865,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         }
         checks.sort((a,b)=>a.tick-b.tick)
       }
+      parkingChecks=end.world==='parking' ? parkingReplay(frames,checks,language) : undefined
+      if (parkingChecks) observations.labels![0].textContent=parkingChecks.heading
       const tourChecks=end.world==='rural-tour' ? ruralTourReplay(end,frames,checks,language) : undefined
       if (tourChecks) observations.labels![0].textContent=tourChecks.heading
       if (end.world === 'course' && end.assists) {
@@ -1178,7 +1122,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       if (kallioChecks) observations.labels![0].textContent=copy.controls
       entryChecks=end.world==='rural-entry' ? ruralEntryReplay(frames,checks,language) : undefined
       if (entryChecks) observations.labels![0].textContent=ruralReview[language].entryChecks
-      const grouped=kallioChecks ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels
+      const grouped=kallioChecks ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels
       const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
       observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
       for (const {tick,label} of options) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))

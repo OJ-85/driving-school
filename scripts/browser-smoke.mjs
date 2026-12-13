@@ -1,3 +1,4 @@
+// @ts-check
 // Runs a smoke subset of the tests/browser-*.js scripts against a production preview.
 // Usage: npm run test:smoke [-- tests/browser-flow.js ...]
 // Set PLAYWRIGHT_CHROMIUM to use a Chrome or Chromium binary other than Playwright's own.
@@ -44,6 +45,7 @@ const smoke = [
   'tests/browser-crossings.js',
   'tests/browser-demister.js',
   'tests/browser-rural-tour-languages.mjs',
+  'tests/browser-parking-languages.mjs',
 ]
 // CI distributes the default suite across runners. Explicit file lists always run in full.
 const requested = process.argv.slice(2)
@@ -68,6 +70,7 @@ try {
   for (const file of files) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
     const page = await context.newPage()
+    /** @type {string[]} */
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     const started = Date.now()
@@ -77,6 +80,7 @@ try {
       if (!fixture) await page.goto(base)
       const run = fixture ? (await import(pathToFileURL(resolve(file)).href)).default
         : new Function('return (' + (await readFile(file, 'utf8')).trim().replace(/;$/, '') + ')')()
+      /** @type {NodeJS.Timeout | undefined} */
       let timer
       const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timed out after 150 s')), 150_000) })
       const result = await Promise.race([run(page, base), limit]).finally(() => clearTimeout(timer))
@@ -84,7 +88,7 @@ try {
       console.log(`ok   ${file} (${((Date.now() - started) / 1000).toFixed(1)} s) ${JSON.stringify(result ?? null)}`)
     } catch (error) {
       failed++
-      console.log(`FAIL ${file} (${((Date.now() - started) / 1000).toFixed(1)} s)\n     ${String(error?.message ?? error).split('\n').slice(0, 4).join('\n     ')}`)
+      console.log(`FAIL ${file} (${((Date.now() - started) / 1000).toFixed(1)} s)\n     ${String(error instanceof Error ? error.message : error).split('\n').slice(0, 4).join('\n     ')}`)
     }
     await context.close()
   }
