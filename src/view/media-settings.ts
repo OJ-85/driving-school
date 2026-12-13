@@ -27,7 +27,7 @@ export function createMediaSettings(onChange: () => void) {
 
   function describeQuality() {
     const copy = mediaSettingsText[language]
-    status.textContent = quality.low ? copy.reduced : prefs.graphics === 'auto' ? copy.automatic : copy.normal
+    status.textContent = quality.low ? copy.reduced : quality.high ? copy.highQuality : prefs.graphics === 'auto' ? copy.automatic : copy.normal
   }
 
   function describeVolume() {
@@ -78,6 +78,7 @@ export function createMediaSettings(onChange: () => void) {
   return {
     get value() { return prefs },
     get low() { return quality.low },
+    get high() { return quality.high },
     setLanguage,
     resetSample: quality.resetSample,
     sample(seconds: number) {

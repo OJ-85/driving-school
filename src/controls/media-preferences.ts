@@ -1,5 +1,5 @@
 export interface MediaPreferences {
-  graphics: 'auto' | 'standard' | 'low'
+  graphics: 'auto' | 'high' | 'standard' | 'low'
   mirrors: 'standard' | 'low'
   volume: number
   navigation: boolean
@@ -14,7 +14,7 @@ export function readMedia(raw: string | null): MediaPreferences {
   try {
     const saved = JSON.parse(raw ?? 'null')
     if (saved?.version !== 1) return result
-    if (['auto','low','standard'].includes(saved.graphics)) result.graphics = saved.graphics
+    if (['auto','high','low','standard'].includes(saved.graphics)) result.graphics = saved.graphics
     if (saved.mirrors === 'low' || saved.mirrors === 'standard') result.mirrors = saved.mirrors
     if (Number.isInteger(saved.volume) && saved.volume >= 0 && saved.volume <= 100) result.volume = saved.volume
     if (typeof saved.navigation === 'boolean') result.navigation = saved.navigation
@@ -48,5 +48,7 @@ export function createGraphicsQuality() {
       frames = 0
     },
     get low() { return preference === 'low' || preference === 'auto' && reduced },
+    /** Opt-in only: "auto" never picks it (B-96). */
+    get high() { return preference === 'high' },
   }
 }

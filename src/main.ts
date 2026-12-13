@@ -481,7 +481,7 @@ const issueDialog = createIssueReporter(path.preferredLanguage, language => {
 })
 let render: ReturnType<typeof createStreet>
 try {
-  render = createStreet(document.querySelector('canvas')!, () => media.low)
+  render = createStreet(document.querySelector('canvas')!, () => media.low, () => media.high)
 } catch (error) {
   el('scene-error-detail').textContent = error instanceof Error ? error.message : String(error)
   el('scene-error').hidden = false

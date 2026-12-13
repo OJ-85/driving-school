@@ -2,7 +2,8 @@ import routeVoice from './route-voice.json'
 
 export const mediaSettingsText = {
   fi: {
-    graphics: 'Grafiikka', quality: 'Kuvanlaatu', auto: 'Automaattinen', standard: 'Tavallinen', low: 'Kevyt',
+    graphics: 'Grafiikka', quality: 'Kuvanlaatu', auto: 'Automaattinen', high: 'Tarkka', standard: 'Tavallinen', low: 'Kevyt',
+    highQuality: 'Tarkka kuvanlaatu käyttää terävämpiä varjoja ja suurempaa piirtoresoluutiota. Se vaatii tehokkaan näytönohjaimen.',
     mirrors: 'Peilien laatu', quickMirrors: 'Peilien tarkkuus ja päivitys', normalMirrors: 'Tavallinen · 20 Hz', lowMirrors: 'Kevyt · 10 Hz',
     reduced: 'Kevyt kuvanlaatu pienentää piirtoresoluutiota ja poistaa varjot.',
     automatic: 'Tavallinen kuvanlaatu käytössä. Peli keventää näkymää, jos kuvataajuus jää alle 30 kuvan sekunnissa.',
@@ -15,7 +16,8 @@ export const mediaSettingsText = {
     sessionMedia: 'Asetukset ovat käytössä tämän sivun sulkemiseen asti.', sessionInstructor: 'Valinta on käytössä tämän sivun sulkemiseen asti.',
   },
   sv: {
-    graphics: 'Grafik', quality: 'Bildkvalitet', auto: 'Automatisk', standard: 'Standard', low: 'Låg',
+    graphics: 'Grafik', quality: 'Bildkvalitet', auto: 'Automatisk', high: 'Hög', standard: 'Standard', low: 'Låg',
+    highQuality: 'Hög bildkvalitet ger skarpare skuggor och högre upplösning. Den kräver ett kraftfullt grafikkort.',
     mirrors: 'Spegelkvalitet', quickMirrors: 'Speglarnas upplösning och uppdateringsfrekvens', normalMirrors: 'Standard · 20 Hz', lowMirrors: 'Låg · 10 Hz',
     reduced: 'Låg bildkvalitet sänker upplösningen och stänger av skuggorna.',
     automatic: 'Standardkvalitet används. Spelet sänker kvaliteten om bildfrekvensen ligger under 30 bilder per sekund.',
@@ -28,7 +30,8 @@ export const mediaSettingsText = {
     sessionMedia: 'Inställningarna gäller tills du stänger sidan.', sessionInstructor: 'Ditt val gäller tills du stänger sidan.',
   },
   en: {
-    graphics: 'Graphics', quality: 'Graphics quality', auto: 'Automatic', standard: 'Standard', low: 'Low',
+    graphics: 'Graphics', quality: 'Graphics quality', auto: 'Automatic', high: 'High', standard: 'Standard', low: 'Low',
+    highQuality: 'High quality uses sharper shadows and a higher rendering resolution. It needs a powerful graphics card.',
     mirrors: 'Mirror quality', quickMirrors: 'Mirror resolution and refresh rate', normalMirrors: 'Standard · 20 Hz', lowMirrors: 'Low · 10 Hz',
     reduced: 'Low quality reduces the rendering resolution and turns off shadows.',
     automatic: 'Standard quality is active. The game lowers the quality if the frame rate stays below 30 frames per second.',
