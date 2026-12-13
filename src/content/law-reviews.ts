@@ -100,6 +100,8 @@ const sections: Record<string, {sv:string, en:string}> = {
   '5 §': {sv:'5 §', en:'section 5'},
   '5 ja 35 §': {sv:'5 och 35 §', en:'sections 5 and 35'},
   '24 §': {sv:'24 §', en:'section 24'},
+  '24 § ja liite 3.2, B1 ja B2': {sv:'24 § och bilaga 3.2, B1 och B2', en:'section 24 and Annex 3.2, B1 and B2'},
+  '24 § 1 mom. ja liite 3.2, B2': {sv:'24 § 1 mom. och bilaga 3.2, B2', en:'section 24, subsection 1 and Annex 3.2, B2'},
   '49 §': {sv:'49 §', en:'section 49'},
   '5 ja 49 §': {sv:'5 och 49 §', en:'sections 5 and 49'},
   'liite 3.2, B5': {sv:'bilaga 3.2, B5', en:'Annex 3.2, B5'},

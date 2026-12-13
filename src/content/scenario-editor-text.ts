@@ -5,10 +5,6 @@ export const editorWeather:Record<'sv'|'en',Record<AuthoredCrossing['conditions'
   sv:{day:'Dagsljus',dusk:'Skymning',night:'Mörker','low-sun':'Lågt stående sol',fog:'Dimma',snowfall:'Snöfall',slush:'Vårslask',leaves:'Höstkväll med våta löv'},
   en:{day:'Daylight',dusk:'Dusk',night:'Darkness','low-sun':'Low sun',fog:'Fog',snowfall:'Snowfall',slush:'Spring slush',leaves:'Autumn evening with wet leaves'},
 }
-export const editorJunctionText={
-  sv:{rain:'Sommar · regn och våt väg',snow:'Vinter · snötäckt väg',cross:'Korsande trafik',right:'Bil från höger',tram:'Spårvagn',ambulance:'Ambulans'},
-  en:{rain:'Summer · rain and wet road',snow:'Winter · snow-covered road',cross:'Cross traffic',right:'Car from the right',tram:'Tram',ambulance:'Ambulance'},
-}
 
 // Field keys match the JSON format and the form. The Finnish labels are in index.html.
 const englishFields={

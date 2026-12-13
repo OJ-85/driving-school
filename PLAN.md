@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Koivulan risteysten itsenäinen harjoittelu (8.4 ja 16.9). Kaikki 12 harjoitusta käyttävät valittua kieltä myös ajopalautteessa, vahvuuksissa ja ajohistoriasta avatussa uusinnassa. Selainkoe vaihtaa kieltä raitiovaunun ohituksen jälkeen ja tarkistaa samat tapahtumahetket tallenteesta. Koe kattaa myös esimerkkivirheen, liikennetiheyden, ambulanssin ohituksen ja ilman vilkkua kääntyvän auton.
+
 Suojateiden ja erityiskatujen itsenäinen harjoittelu (16.9). Kaikki 11 suojatieharjoitusta sekä piha-, kävely- ja pyöräkatu käyttävät valittua kieltä myös ajon aikana, palautteessa ja tallennetussa uusinnassa. Testit kattavat kaikkien 14 harjoituksen vahvuudet ja arvosanat. Selainkoe vaihtaa palautteen kieltä ja tarkistaa ajohistoriasta, että huurteenpoiston ja pyöräilijän liikkeellelähdön ajankohdat säilyvät.
 
 Skenaarioeditorin kielivalinta (10.7 ja 16.9). Kaikki 29 pohjaa, kentät, valikot, tiedostotoiminnot ja virheilmoitukset toimivat suomeksi, ruotsiksi ja englanniksi. Kielen vaihtaminen säilyttää muokatut ja tiedostosta avatut tekstit. Testiajo ja uusinta käyttävät valittua kieltä. Selainkoe käy läpi pohjat, tallentaa englanniksi muokatun suojatien ja tarkistaa ruotsinkielisen testiajon ja uusinnan sekä paluun suomenkieliseen editoriin.
