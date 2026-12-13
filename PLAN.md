@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Maantieajo, kevään kelirikko ja taloudellinen ajo (4.9, 7.18, 8.4, 12.9 ja 16.9). Ohjeet, palaute ja tallennetun ajon uusinta seuraavat kielivalintaa. Uusinta näyttää pitkän reitin tieosuudet, soratiellä renkaiden kosketukset ja kylään ajettaessa nopeuden rajoitusmerkillä. Vapaalla suoralla jarrutuksen ja kiihdytyksen voi tarkistaa erikseen, kun ne muodostavat arvioidun parin. Selainkoe vertaa samoja hetkiä kielenvaihdon ja tallenteen avaamisen jälkeen.
+
 Peltotien kuusi harjoitusta (7.13, 8.4, 9.6, 13.7 ja 16.9). Kohtaaminen, ohittaminen, äkkijarrutus, puhelin, matkustaja ja väsymys käyttävät valittua kieltä myös ajon aikana, palautteessa ja tallennetussa uusinnassa. Uusinta kokoaa saman hetken havainnot ja valinnat yhteen. Selainkokeet vertaavat jarrutusten ja kutsukortin lukemisen ajankohtia kielenvaihdon jälkeen sekä tarkistavat levähdyspaikalle pysäköinnin ja sen ohittamisen.
 
 Harjuntielle liittyminen (8.4, 9.6 ja 16.9). Molemmissa kääntymissuunnissa harjoituksen ohjeet, palaute ja tallennetun ajon uusinta seuraavat kielivalintaa. Uusinnassa voi verrata katsehavaintoja ja vilkun käyttöä siihen, milloin autot ohittivat liittymän, oma auto siirtyi maantielle ja käännös päättyi. Jos toinen kuljettaja joutui jarruttamaan, yläkuvasta näkee tilanteen jarrutuksen alkaessa. Näppäimistön kääntymisohje ottaa huomioon ohjauksen viiveen.

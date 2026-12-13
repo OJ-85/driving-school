@@ -49,8 +49,7 @@ import { kallioReplayChecks, turnLabels } from './kallio-replay'
 import { freeCue } from '../sim/free-driving'
 import { motorway } from '../content/motorway-road'
 import { motorwayLimit, motorwayLimitChanges, upcomingMotorwayLimit } from '../sim/motorway'
-import { thawRoad, thawWheelNames } from '../sim/gravel-thaw'
-import { ruralTour } from '../sim/rural-tour'
+import { ruralMoment, ruralPracticeFeedback, ruralTourReplay } from './rural-tour-review'
 import { examRoadText } from '../content/exam-road-text'
 import { ruralEntry } from '../sim/rural-entry'
 import { ruralEntryReplay } from './rural-entry-replay'
@@ -377,29 +376,17 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       : final.runStartedAt !== undefined ? 'Tieliikennelaki 729/2018, 27 ja 29 §' : crossings.source, language)
     return
   }
-  if (final.world === 'rural-tour' && final.thaw) {
-    el('feedback-title').textContent=final.outcome==='finished' ? 'Kelirikko-osuus ajettu' : 'Ajo Soratiellä keskeytyi'
-    el('feedback-body').textContent=thawRoad.patches.map((p,index)=>{
-      const entry=final.thaw!.entries.find(e=>e.index===index)
-      const result=entry ? kmh(entry.speed)+' km/h · '+thawWheelNames(entry.wheelMask) : final.distance>p.at+p.halfLength+2.2 ? 'ohitit kantavalta kohdalta' : 'kohta jäi ajamatta'
-      return p.name+' · '+result+'.'
-    }).join(' ')
-    el('feedback-tip').textContent='Harjoituksen tavoite pehmeällä kohdalla on enintään '+thawRoad.targetKmh+' km/h. Tarkista ajolinja ja nopeus uusinnasta.'
-    source.href=thawRoad.reading.url
-    source.textContent=thawRoad.reading.title
-    return
-  }
-  if (final.world === 'rural-tour' && final.economy) {
-    const {minSpeed,maxSpeed,cycles,limitEntry}=final.economy
-    el('feedback-title').textContent=final.outcome==='finished' ? 'Saavuit Kylätielle' : 'Ajo Kylätielle keskeytyi'
-    el('feedback-body').textContent='Nopeus vapaalla suoralla vaihteli välillä '+kmh(minSpeed)+'–'+kmh(maxSpeed)+' km/h. Jarrutuksia, joiden jälkeen kiihdytit takaisin aiempaan vauhtiin, oli '+cycles+'.'
-    el('feedback-tip').textContent=limitEntry ? 'Nopeus 40-merkin kohdalla oli '+kmh(limitEntry.speed)+' km/h. Voit tarkistaa hetken uusinnasta.' : 'Et vielä saavuttanut 40-merkkiä.'
-    const {reading}=ruralTour.scenarios.economy.economy
-    source.href=reading.url
-    source.textContent=reading.title
-    return
-  }
   if (final.world === 'rural-tour') {
+    const practice=ruralPracticeFeedback(final,language)
+    if (practice) {
+      el('feedback-title').textContent=practice.title
+      el('feedback-body').textContent=practice.body
+      el('feedback-tip').textContent=practice.tip
+      source.href=practice.url
+      source.textContent=practice.source
+      source.hreflang='fi'
+      return
+    }
     const copy=examRoadText[language]
     el('feedback-title').textContent=final.outcome==='finished' ? copy.ruralFinish : copy.ruralStop
     el('feedback-body').textContent=copy.ruralDriven+' '+(final.distance/1000).toLocaleString(language,{maximumFractionDigits:1})+' km.'
@@ -695,10 +682,7 @@ const replayCaptions: { [W in World]?: Caption<W> } = {
       nearChildren(frame.z, frame.children) && school.target + ' ' + schoolZone.triggers.cautionSpeed + ' km/h']
   },
   'night-road': (frame, {language}) => [frame.highBeam ? riskCueText[language].high : riskCueText[language].low],
-  'rural-tour': frame => {
-    const t = frame.thaw
-    return t ? [t.patch === null ? 'Kantava sora' : thawRoad.patches[t.patch].name, ...(t.patch === null ? [] : [thawWheelNames(t.wheelMask)]), kmh(frame.speed) + ' km/h'] : []
-  },
+  'rural-tour': (frame, {language}) => [ruralMoment(frame, language)],
   crossing: (frame, {language}) => {
     const parts: string[] = []
     if (crossings.scenarios[frame.crossing].stoppedVan) {
@@ -939,24 +923,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         }
         checks.sort((a,b)=>a.tick-b.tick)
       }
-      if(end.world==='rural-tour' && end.thaw) {
-        observations.labels![0].textContent='Havainnot ja kelirikkokohdat'
-        for(const [index,patch] of thawRoad.patches.entries()) {
-          const entry=end.thaw.entries.find(e=>e.index===index)
-          const clear=frames.find(f=>f.world==='rural-tour' && f.distance>patch.at+patch.halfLength+2.2)
-          if(entry) checks.push({tick:entry.tick,label:patch.name+' · ensikosketus'})
-          if(clear) checks.push({tick:clear.tick,label:patch.name+' · ohitettu'})
-        }
-        const brake=frames.find(f=>f.world==='rural-tour' && f.brake>0)
-        if(brake) checks.push({tick:brake.tick,label:'Ensimmäinen jarrutus'})
-        checks.sort((a,b)=>a.tick-b.tick)
-      }
-      if (end.world==='rural-tour' && end.economy?.limitEntry) {
-        const {tick,speed}=end.economy.limitEntry
-        observations.labels![0].textContent='Havainnot ja nopeusrajoitus'
-        checks.push({tick,label:'Nopeus 40-merkillä · '+kmh(speed)+' km/h'})
-        checks.sort((a,b)=>a.tick-b.tick)
-      }
+      const tourChecks=end.world==='rural-tour' ? ruralTourReplay(end,frames,checks,language) : undefined
+      if (tourChecks) observations.labels![0].textContent=tourChecks.heading
       if (end.world === 'course' && end.assists) {
         observations.labels![0].textContent = 'Havainnot ja ajoavustimet'
         for (const [key,label] of [['absActive','ABS säätää jarrutusta'],['locked','Pyörät lukossa'],['escActive','Ajonvakautus korjaa luistoa']] as const) {
@@ -1210,7 +1178,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       if (kallioChecks) observations.labels![0].textContent=copy.controls
       entryChecks=end.world==='rural-entry' ? ruralEntryReplay(frames,checks,language) : undefined
       if (entryChecks) observations.labels![0].textContent=ruralReview[language].entryChecks
-      const grouped=kallioChecks ?? entryChecks?.labels ?? peltotieChecks?.labels
+      const grouped=kallioChecks ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels
       const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
       observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
       for (const {tick,label} of options) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))
