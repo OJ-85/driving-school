@@ -1,7 +1,7 @@
 import { planLessons } from '../content/instructor-plans'
 import type { DriveReport } from '../learning/history'
 import { exerciseChoices, hasTranslatedStreetPractice, steeredLessons } from './exercises'
-import { drills } from '../content/course-scenarios'
+import { isHandlingPractice } from '../content/handling-text'
 import { roadScenarios } from '../content/road-scenarios'
 import { isTechnicalInspection } from '../content/technical-checks'
 import { cyclePractice } from '../content/cycle-crossing-practice'
@@ -20,8 +20,8 @@ export function savedTranslatedTask(report: DriveReport, lessonNumber = report.l
   const practice=cyclePractice(report.scenarioId)
   if (practice) return practice.lesson
   const lesson = planLessons.find(item => item.number === lessonNumber)
-  const course = Object.values(drills).find(drill => drill.id === report.scenarioId)
-  const translatedCourse = course && (course.task === 'braking' || course.task === 'manual' || course.task === 'shifting' || course.id === drills.cornerRuts.id)
+  const course = roadScenarios.courseById.get(report.scenarioId)
+  const translatedCourse = course && (isHandlingPractice(course.key) || course.task === 'braking' || course.task === 'manual' || course.task === 'shifting' || course.key === 'cornerRuts')
   const world = roadScenarios.steeredById.get(report.scenarioId)?.world
   if (translatedCourse || roadScenarios.junctionById.has(report.scenarioId) || roadScenarios.crossingById.has(report.scenarioId)
     || hasTranslatedStreetPractice(world) || roadScenarios.schoolById.has(report.scenarioId) || roadScenarios.nightById.has(report.scenarioId)

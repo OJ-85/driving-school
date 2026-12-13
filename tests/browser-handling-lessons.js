@@ -16,9 +16,9 @@ async page => {
       stop:/\b[01] m to the centre/, park:'blue bay and hold the brake'},
   }[language]
   const results = {
-    fi:{missing:'ovi, istuin, turvavyö, peilit',fault:'Lähtötarkastus jäi kesken',area:'Oman toiminnan hallinta',tip:'Tarkista ennen lähtöä vielä',practice:'Harjoittele · Ajoasento',retry:'Harjoittele ennen virhettä',success:'Tavoite saavutettu',strength:'Vahvuus'},
-    sv:{missing:'dörr, säte, bilbälte, speglar',fault:'Kontrollen före start blev ofullständig',area:'Kontroll över det egna agerandet',tip:'Kontrollera även följande före start',practice:'Öva · Körställning',retry:'Öva från tiden före felet',success:'Målet uppnått',strength:'Styrka'},
-    en:{missing:'door, seat, seat belt, mirrors',fault:'Pre-drive inspection incomplete',area:'Managing your own actions',tip:'Before moving off, check',practice:'Practise · Driving position',retry:'Practise from before the error',success:'Objective achieved',strength:'Strength'},
+    fi:{missing:'ovi, istuin, turvavyö, peilit',fault:'Lähtötarkastus jäi kesken',area:'Oman toiminnan hallinta',tip:'Tarkista ennen lähtöä vielä',retry:'Harjoittele ennen virhettä',success:'Tavoite saavutettu',strength:'Vahvuus'},
+    sv:{missing:'dörr, säte, bilbälte, speglar',fault:'Kontrollen före start blev ofullständig',area:'Kontroll över det egna agerandet',tip:'Kontrollera även följande före start',retry:'Öva från tiden före felet',success:'Målet uppnått',strength:'Styrka'},
+    en:{missing:'door, seat, seat belt, mirrors',fault:'Pre-drive inspection incomplete',area:'Managing your own actions',tip:'Before moving off, check',retry:'Practise from before the error',success:'Objective achieved',strength:'Strength'},
   }
   const context = await page.context().browser().newContext()
   const learner = await context.newPage()
@@ -63,7 +63,9 @@ async page => {
       await learner.locator('#area-grades dt').filter({hasText:copy.area}).filter({hasText:'3/5'}).waitFor()
       await learner.locator('#rule-events').filter({hasText:copy.fault}).waitFor()
       await learner.locator('#improvement').filter({hasText:copy.tip}).waitFor()
-      await learner.locator('#suggested-practice').filter({hasText:copy.practice}).waitFor()
+      // The retry action already covers the current exercise.
+      await learner.locator('#suggested-practice').waitFor({state:'hidden'})
+      await learner.locator('#rule-events button').filter({hasText:copy.retry}).waitFor()
     }
     await learner.locator('#review').click()
     await learner.locator('#rule-events button').filter({hasText:results[language].fault}).click()
@@ -71,19 +73,28 @@ async page => {
     await button(results[language].retry).click()
     await learner.locator('#description').filter({hasText:results[language].fault}).waitFor()
     await learner.locator('#primary').click()
-    await button(expected.door).click()
-    await learner.getByRole('button', {name:expected.closed, pressed:true}).waitFor()
-    await button(expected.high).click()
-    await button(expected.belt).click()
-    await learner.getByRole('button', {name:expected.fastened, pressed:true}).waitFor()
-    if (language !== 'fi') await learner.locator('#cabin-mirrors').filter({hasText:expected.space}).waitFor()
-    await look(language === 'fi' ? '1' : 'Space', expected.mirrors[0])
-    await look('2', expected.mirrors[1])
-    await look('3', expected.mirrors[2])
-    await learner.locator('#cabin-mirrors').filter({hasText:expected.complete}).waitFor()
-    await button(expected.finish).click()
+    const inspect = async () => {
+      await button(expected.door).click()
+      await learner.getByRole('button', {name:expected.closed, pressed:true}).waitFor()
+      await button(expected.high).click()
+      await button(expected.belt).click()
+      await learner.getByRole('button', {name:expected.fastened, pressed:true}).waitFor()
+      if (language !== 'fi') await learner.locator('#cabin-mirrors').filter({hasText:expected.space}).waitFor()
+      await look(language === 'fi' ? '1' : 'Space', expected.mirrors[0])
+      await look('2', expected.mirrors[1])
+      await look('3', expected.mirrors[2])
+      await learner.locator('#cabin-mirrors').filter({hasText:expected.complete}).waitFor()
+      await button(expected.finish).click()
+    }
+    // A checkpoint retry is practice only. Complete a fresh attempt for lesson credit.
+    await inspect()
+    await learner.locator('#feedback-title').filter({hasText:results[language].success}).waitFor()
+    if (await learner.locator('#continue-lesson').isVisible()) throw Error('A checkpoint retry advanced the lesson')
+    await start()
+    await inspect()
     await learner.locator('#review').click()
-    await learner.getByLabel('Katsehavainnot').selectOption({ index: 1 })
+    const observations=learner.locator('#observations')
+    await observations.selectOption(await observations.locator('option').filter({hasText:expected.complete}).getAttribute('value'))
     await learner.getByRole('button', { name: expected.high, pressed: true }).waitFor()
     await learner.locator('#primary').click()
     await next(2)
@@ -134,7 +145,9 @@ async page => {
     await keyboard.press('5')
     await keyboard.up('ArrowDown')
     await next(5)
+    await learner.waitForFunction(()=>document.getElementById('history-save-status').hidden)
     await learner.reload()
+    await learner.waitForFunction(()=>!document.documentElement.dataset.startup && !document.getElementById('guided-mode').hasAttribute('aria-busy'))
     await learner.locator('#guided-mode').click()
     if (await learner.locator('#lesson').inputValue() !== '5') throw new Error('Resume did not reach lesson 5')
     return { language, completed: [1, 2, 3, 4], resumedLesson: 5, inspectionReplay: true }
