@@ -1,0 +1,25 @@
+{
+ "version": "lansisatama-details-v1",
+ "paths": {
+  "cycleway": 306,
+  "footway": 2020,
+  "pedestrian": 89,
+  "steps": 289,
+  "path": 146
+ },
+ "squares": 71,
+ "benches": 184,
+ "roofs": {
+  "gabled": 10,
+  "flat": 98,
+  "untagged": 12,
+  "mansard": 1,
+  "hipped": 15,
+  "skillion": 2,
+  "many": 3,
+  "gambrel": 3,
+  "dome": 1,
+  "round": 4
+ },
+ "skipped": []
+}

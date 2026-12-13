@@ -97,14 +97,22 @@ export function partitionDistrict<D extends DistrictSource>(map: D, size = tileS
     const [c, r] = tileOf(tree.point[0], tree.point[1], size)
     tile(c, r).trees.push(tree)
   }
-  // Like buildings, an area and a shoreline belong to the tile of their first point.
+  // Like buildings, an area belongs to the tile of its first point. The importer cuts the sea into tiles.
   for (const area of map.areas ?? []) {
     const [c, r] = tileOf(area.outer[0][0][0], area.outer[0][0][1], size)
     tile(c, r).areas.push(area)
   }
+  // A shoreline runs for kilometres, so it is split per segment like a road: each tile draws its own quay.
   for (const line of map.coast ?? []) {
-    const [c, r] = tileOf(line.points[0][0], line.points[0][1], size)
-    tile(c, r).coast.push(line)
+    for (let i = 0; i < line.points.length - 1; i++) {
+      const points = [line.points[i], line.points[i + 1]]
+      for (const [c, r] of tilesOfPoints(points, size)) {
+        const list = tile(c, r).coast
+        const last = list.at(-1)
+        if (last && last.id === line.id && last.points.at(-1) === points[0]) last.points.push(points[1])
+        else list.push({...line, points})
+      }
+    }
   }
   for (const path of map.paths ?? []) {
     const [c, r] = tileOf(path.points[0][0], path.points[0][1], size)

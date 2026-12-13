@@ -1,0 +1,19 @@
+{
+ "version": "lansisatama-landscape-v1",
+ "trees": 2659,
+ "treeRows": 8,
+ "green": {
+  "wood": 6,
+  "park": 13,
+  "grass": 290,
+  "playground": 43,
+  "scrub": 199,
+  "garden": 9,
+  "flowerbed": 5
+ },
+ "water": 0,
+ "coast": 11,
+ "skipped": [],
+ "sea": 62,
+ "islands": 0
+}

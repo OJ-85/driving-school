@@ -60,7 +60,10 @@ it('keeps only landscape tags and elements, spaces tree rows and draws the shore
   expect(extract.elements.find(e => e.id === 5).tags).toEqual({natural:'tree',leaf_type:'needleleaved',height:'14'})
   expect(extract.elements.find(e => e.id === 20).tags).toEqual({leisure:'park',name:'Puisto'})
   const {map,report} = importLandscape(extract,'test')
-  expect(map.areas.map(a => [a.id,a.kind,a.outer[0].length])).toEqual([['w20','park',5]])
+  expect(map.areas.filter(a => !a.id.startsWith('sea')).map(a => [a.id,a.kind,a.outer[0].length])).toEqual([['w20','park',5]])
+  // The short shore ends inside the box, so it is carried to the edge and the sea closed behind it.
+  expect(map.areas.some(a => a.id.startsWith('sea') && a.kind === 'water')).toBe(true)
+  expect(report.coastIssues).toEqual(['coast starts inside the box','coast ends inside the box'])
   // A 16.6 m row gets trees at 0, 8 and 16 m.
   expect(map.trees.length).toBe(4)
   expect(map.trees[0]).toMatchObject({needle:true,height:14})
