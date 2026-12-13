@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Torikadun pysäkkien sääntökohtaiset testiparit (7.11 ja 9.5). Yhdeksän testiä kattaa molemmat bussiharjoitukset ja kaikki neljä sääntöä. Väistämisessä erotetaan vilkun syttyessä jo bussin rinnalla oleva auto vasta sen jälkeen rinnalle tulevasta autosta. Uusinnasta tarkistetaan myös turvavälin alitus, kääntyvän bussin pienin sivuutusväli ja osuma sekä aiemman virheen säilyminen vakavamman tapahtuman jälkeen.
+
 Tunnin 10 selaintestit (7.11 ja 9.5). Oletusajo tarkistaa suomeksi, ruotsiksi ja englanniksi molemmat kaistanvaihdot, tunnin valmistumisen sivun uudelleenlatauksen jälkeen sekä linja-autokaistan, vetoketjun ja ambulanssin ohituksen. Ruotsin ja englannin ajoissa testi avaa tallennetun ohituksen toisella kielellä ja vertaa aikajanan hetkiä. Näppäinohjauksen sivuutusväli tarkistetaan erikseen suorasta ohjaussyötteestä.
 
 Kaistanvaihdon sääntökohtaiset testiparit (7.6 ja 7.11). Asemakadun viidessä harjoituksessa 27 testiä kattaa kaikki 17 sääntöä. Peilin ja katveen viiden sekunnin aikaraja sekä vilkun puolen sekunnin ennakko testataan kumpaankin suuntaan yhden simulaatioaskeleen tarkkuudella. Vetoketjuharjoituksen jonon toisen auton liian pientä väliä ja läheltä sivuutusta varten testikuljettaja peruuttaa ennen uutta lähestymistä. Puhdas vertailuajo etenee normaalisti. Ambulanssin jarruttaminen ja ohituksen estyminen maalissa tarkistetaan erillisinä tapahtumina samassa tallenteessa.
