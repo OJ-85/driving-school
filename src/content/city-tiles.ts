@@ -15,6 +15,10 @@ export interface DistrictSource {
   trees?: {point: number[]}[]
   areas?: {id: string, outer: number[][][]}[]
   coast?: {id: number, points: number[][]}[]
+  /** Details layer: footpaths (points in metres), pedestrian squares and benches. */
+  paths?: {id: number, points: number[][]}[]
+  squares?: {id: string, outer: number[][][]}[]
+  benches?: {point: number[]}[]
 }
 
 export interface DistrictTile<D extends DistrictSource> {
@@ -28,6 +32,9 @@ export interface DistrictTile<D extends DistrictSource> {
   trees: NonNullable<D['trees']>[number][]
   areas: NonNullable<D['areas']>[number][]
   coast: NonNullable<D['coast']>[number][]
+  paths: NonNullable<D['paths']>[number][]
+  squares: NonNullable<D['squares']>[number][]
+  benches: NonNullable<D['benches']>[number][]
 }
 
 export const tileOf = (x: number, z: number, size = tileSize) => [Math.floor(x / size), Math.floor(z / size)] as const
@@ -55,7 +62,7 @@ export function partitionDistrict<D extends DistrictSource>(map: D, size = tileS
   const tile = (col: number, row: number) => {
     const key = keyOf(col, row)
     let found = tiles.get(key)
-    if (!found) tiles.set(key, found = {key, col, row, roads: [], tram: [], buildings: [], stops: [], trees: [], areas: [], coast: []})
+    if (!found) tiles.set(key, found = {key, col, row, roads: [], tram: [], buildings: [], stops: [], trees: [], areas: [], coast: [], paths: [], squares: [], benches: []})
     return found
   }
   const point = (id: number) => {
@@ -98,6 +105,18 @@ export function partitionDistrict<D extends DistrictSource>(map: D, size = tileS
   for (const line of map.coast ?? []) {
     const [c, r] = tileOf(line.points[0][0], line.points[0][1], size)
     tile(c, r).coast.push(line)
+  }
+  for (const path of map.paths ?? []) {
+    const [c, r] = tileOf(path.points[0][0], path.points[0][1], size)
+    tile(c, r).paths.push(path)
+  }
+  for (const square of map.squares ?? []) {
+    const [c, r] = tileOf(square.outer[0][0][0], square.outer[0][0][1], size)
+    tile(c, r).squares.push(square)
+  }
+  for (const bench of map.benches ?? []) {
+    const [c, r] = tileOf(bench.point[0], bench.point[1], size)
+    tile(c, r).benches.push(bench)
   }
   return tiles
 }
@@ -144,7 +163,29 @@ export function clearCorridor<D extends DistrictSource>(map: D, corridor: number
   const near = (x: number, z: number) => corridor.some(line =>
     line.some((p, i) => i > 0 && segmentDistance(x, z, line[i - 1], p) < margin))
   const trees = map.trees?.filter(t => !near(t.point[0], t.point[1]))
-  const areas = map.areas?.filter(area => !area.outer.some(ring => ring.some(([x, z]) => near(x, z))) &&
-    !corridor.some(line => line.some(([x, z]) => area.outer.some(ring => insideRing(x, z, ring)))))
-  return {...map, trees, areas}
+  const clear = (area: {outer: number[][][]}) => !area.outer.some(ring => ring.some(([x, z]) => near(x, z))) &&
+    !corridor.some(line => line.some(([x, z]) => area.outer.some(ring => insideRing(x, z, ring))))
+  const areas = map.areas?.filter(clear), squares = map.squares?.filter(clear)
+  // The drive draws its own pavements, so footpaths that come near its streets are left out.
+  // Long segments are sampled every 4 m, so a sidewalk running beside the street is caught too.
+  const paths = map.paths?.filter(path => !path.points.some(([x, z], i) => {
+    if (near(x, z)) return true
+    if (!i) return false
+    const [ax, az] = path.points[i - 1], steps = Math.floor(Math.hypot(x - ax, z - az) / 4)
+    for (let k = 1; k <= steps; k++) if (near(ax + (x - ax) * k / (steps + 1), az + (z - az) * k / (steps + 1))) return true
+    return false
+  }))
+  const benches = map.benches?.filter(b => !near(b.point[0], b.point[1]))
+  return {...map, trees, areas, paths, squares, benches}
+}
+
+/**
+ * Adds the details extract (kamppi-details-v1.json) to a district: footpaths, squares and benches,
+ * and each building's roof tags by its id.
+ */
+export function withDetails<B extends {id: string}, D extends DistrictSource & {buildings: B[]}, R>(map: D,
+  details: {paths: NonNullable<DistrictSource['paths']>, squares: NonNullable<DistrictSource['squares']>,
+    benches: NonNullable<DistrictSource['benches']>, roofs: Record<string, R>}) {
+  return {...map, paths: details.paths, squares: details.squares, benches: details.benches,
+    buildings: map.buildings.map(b => details.roofs[b.id] ? {...b, roof: details.roofs[b.id]} : b)}
 }

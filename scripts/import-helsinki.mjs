@@ -652,6 +652,95 @@ export function importLandscape(source,version) {
   return {map:{version,origin,width,height,trees,areas,coast},report}
 }
 
+// ---------------------------------------------------------------------------
+// Street details (backlog B-68): footpaths, pedestrian squares, benches and roof shapes.
+// A separate extract on the network's bounds, like the landscape, so kamppi-v1 stays pinned.
+// Roofs are keyed by the network's building ids ('w'/'r' + OSM id) and carry no geometry.
+
+const pathKinds = new Set(['footway','path','pedestrian','steps','cycleway'])
+const roofKeys = ['roof:shape','roof:height','roof:levels','roof:colour','roof:orientation','roof:direction']
+// Crossings are part of the road network. Tunnels, covered or indoor corridors, escalators and the
+// floors of the Kamppi centre and metro (any level other than the street's 0) are not seen from the street.
+const isPath = w => {
+  const t = w.tags
+  return w.type === 'way' && pathKinds.has(t?.highway) && t.footway !== 'crossing' && t.cycleway !== 'crossing' &&
+    !(t.tunnel && t.tunnel !== 'no') && !(t.indoor && t.indoor !== 'no') && !['underground','indoor'].includes(t.location) &&
+    t.covered !== 'yes' && !t.conveying && !(Number(t.layer) < 0) && (t.level === undefined || t.level === '0')
+}
+const isBench = e => e.tags?.amenity === 'bench' && ['node','way'].includes(e.type)
+const isRoofed = e => e.tags?.building && e.tags.building !== 'no' && roofKeys.some(k => e.tags[k] !== undefined)
+
+export function extractDetailsSource(raw,bounds=raw.bounds) {
+  const ways = raw.elements.filter(e => isPath(e) || (e.type === 'way' && isBench(e)))
+  const wayNodes = new Set(ways.flatMap(w => w.nodes))
+  const nodes = raw.elements.filter(e => e.type === 'node' && (wayNodes.has(e.id) || (isBench(e) && inside(e,bounds))))
+  const pathTags = ['highway','footway','area','surface','width','bridge','layer','name']
+  const benchTags = ['amenity','backrest','direction']
+  return {bounds,elements:[
+    ...nodes.map(({id,version,lat,lon,tags}) => ({type:'node',id,version,lat,lon,...(isBench({type:'node',tags}) ? {tags:pick(tags,benchTags)} : {})})),
+    ...ways.map(({id,version,nodes,tags}) => ({type:'way',id,version,nodes,tags:pick(tags,isBench({type:'way',tags}) ? benchTags : pathTags)})),
+    ...raw.elements.filter(e => e.type !== 'node' && isRoofed(e)).map(({type,id,version,tags}) => ({type,id,version,roof:true,tags:pick(tags,['building','height','building:levels',...roofKeys])})),
+  ]}
+}
+
+const pathWidths = {footway:2,path:1.5,pedestrian:4,steps:2,cycleway:2.2}
+// roof:direction is the compass direction the slope faces, in degrees or as a compass point.
+const compass = {N:0,NNE:22.5,NE:45,ENE:67.5,E:90,ESE:112.5,SE:135,SSE:157.5,S:180,SSW:202.5,SW:225,WSW:247.5,W:270,WNW:292.5,NW:315,NNW:337.5}
+const degrees = value => { const n = parseFloat(value); return Number.isFinite(n) ? n : compass[String(value ?? '').toUpperCase()] }
+
+export function importDetails(source,version) {
+  const {minlat,minlon,maxlat,maxlon} = source.bounds
+  if (!(minlat < maxlat && minlon < maxlon)) throw Error('Invalid map bounds')
+  const origin = {lat:(minlat + maxlat)/2, lon:(minlon + maxlon)/2}
+  const nodes = new Map(source.elements.filter(e => e.type === 'node').map(n => [n.id,n]))
+  const at = id => project(nodes.get(id),origin)
+  const report = {version,paths:{},squares:0,benches:0,roofs:{},skipped:[]}
+  const paths = [], squares = [], benches = [], roofs = {}
+  for (const w of source.elements.filter(e => e.type === 'way' && !e.roof)) {
+    if (w.nodes.some(id => !nodes.has(id))) throw Error('Incomplete OSM way '+w.id)
+    const points = w.nodes.map(at)
+    if (w.tags.amenity === 'bench') {
+      // A bench drawn as a line: its middle, facing across the line.
+      const [ax,az] = points[0], [bx,bz] = points.at(-1)
+      benches.push({point:[cm((ax+bx)/2),cm((az+bz)/2)],heading:Number((Math.atan2(bx-ax,bz-az)+Math.PI/2).toFixed(4))})
+      continue
+    }
+    const closed = w.nodes.length >= 4 && w.nodes[0] === w.nodes.at(-1)
+    if (w.tags.area === 'yes') {
+      if (!closed) { report.skipped.push({id:'w'+w.id,reason:'open area'}); continue }
+      squares.push({id:'w'+w.id,outer:[points],inner:[]})
+      report.squares++
+      continue
+    }
+    const kind = w.tags.highway, width = parseFloat(w.tags.width)
+    paths.push({id:w.id,kind,points,...(w.tags.footway === 'sidewalk' ? {sidewalk:true} : {}),
+      ...(width > 0 && width < 30 ? {width} : {})})
+    report.paths[kind] = (report.paths[kind] ?? 0)+1
+  }
+  for (const n of nodes.values()) {
+    if (n.tags?.amenity !== 'bench') continue
+    const facing = degrees(n.tags.direction)
+    // A tagged direction is where the sitter looks: compass degrees, X east and Z south.
+    benches.push({point:project(n,origin),...(facing !== undefined ? {heading:Number((Math.PI-facing*Math.PI/180).toFixed(4))} : {}),
+      ...(n.tags.backrest === 'no' ? {backrest:false} : {})})
+  }
+  report.benches = benches.length
+  for (const e of source.elements.filter(e => e.roof)) {
+    const t = e.tags, shape = t['roof:shape'] ?? null
+    const number = key => { const n = parseFloat(t[key]); return Number.isFinite(n) && n >= 0 ? n : undefined }
+    const roof = {...(shape ? {shape} : {}),
+      ...(number('roof:height') !== undefined ? {height:number('roof:height')} : {}),
+      ...(number('roof:levels') !== undefined ? {levels:number('roof:levels')} : {}),
+      ...(t['roof:colour'] ? {colour:t['roof:colour']} : {}),
+      ...(t['roof:orientation'] === 'across' ? {across:true} : {}),
+      ...(degrees(t['roof:direction']) !== undefined ? {direction:degrees(t['roof:direction'])} : {})}
+    roofs[e.type[0]+e.id] = roof
+    report.roofs[shape ?? 'untagged'] = (report.roofs[shape ?? 'untagged'] ?? 0)+1
+  }
+  const width = cm((maxlon-minlon)*metres*Math.cos(origin.lat*Math.PI/180)), height = cm((maxlat-minlat)*metres)
+  return {map:{version,origin,width,height,paths,squares,benches,roofs},report}
+}
+
 export function readAreas() {
   return JSON.parse(readFileSync(new URL('areas.json',directory),'utf8')).areas
 }
@@ -674,20 +763,20 @@ export function stationCorridor(map) {
   return {nodes,points,controls,fork:roads[1].nodes[0],straight:street(27265277),postikatu:street(28684237),buildings,tram}
 }
 
-// The landscape extract of an area: `--area kamppi --landscape [api-response]`.
-function runLandscape(area,input) {
-  const pinned = area.landscape
-  if (!pinned?.version) throw Error('No landscape extract for area '+area.id)
+// A side extract of an area: `--area kamppi --landscape|--details [api-response]`.
+function runLandscape(area,input,layer='landscape') {
+  const pinned = area[layer]
+  if (!pinned?.version) throw Error('No '+layer+' extract for area '+area.id)
   const packed = new URL(pinned.version+'.osm.json.gz',directory)
   let source
   if (input) {
     const bytes = readFileSync(input)
     if (createHash('sha256').update(bytes).digest('hex') !== pinned.responseSha256)
       throw Error('This API response differs from the pinned '+pinned.version+' extract. Use a new landscape version for updated data.')
-    source = extractLandscapeSource(JSON.parse(bytes),area.bounds)
+    source = (layer === 'details' ? extractDetailsSource : extractLandscapeSource)(JSON.parse(bytes),area.bounds)
     writeFileSync(packed,gzipSync(JSON.stringify(source),{level:9}))
   } else source = JSON.parse(gunzipSync(readFileSync(packed)).toString())
-  const {map,report} = importLandscape(source,pinned.version)
+  const {map,report} = (layer === 'details' ? importDetails : importLandscape)(source,pinned.version)
   writeFileSync(new URL(pinned.version+'.json',directory),JSON.stringify(map)+'\n')
   writeFileSync(new URL(pinned.version+'-report.json',directory),JSON.stringify(report,null,1)+'\n')
 }
@@ -696,6 +785,7 @@ function runArea(name,input) {
   const area = readAreas().find(a => a.id === name)
   if (!area?.version) throw Error('Unknown or unimported area '+name)
   if (process.argv.includes('--landscape')) return runLandscape(area,process.argv[process.argv.indexOf('--landscape')+1])
+  if (process.argv.includes('--details')) return runLandscape(area,process.argv[process.argv.indexOf('--details')+1],'details')
   const packed = new URL(area.version+'.osm.json.gz',directory)
   let source
   if (input) {

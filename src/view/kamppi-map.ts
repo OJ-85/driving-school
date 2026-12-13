@@ -152,9 +152,11 @@ export function createKamppiMap(language:() => LessonLanguage,volume:()=>number,
     if (showing3d) { show3d(false); return }
     show3d(true)
     if (!view3d) {
-      // Trees, parks and water come from a separate landscape extract on the same origin.
-      const [{createKamppi3d},landscape] = await Promise.all([import('./kamppi-3d'),import('../../data/osm/kamppi-landscape-v1.json')])
-      view3d = createKamppi3d(canvas,{...data,...landscape.default} as Parameters<typeof createKamppi3d>[1])
+      // Trees, parks and water come from a separate landscape extract on the same origin, and
+      // footpaths, benches and roof shapes from the details extract.
+      const [{createKamppi3d},landscape,details,{withDetails}] = await Promise.all([import('./kamppi-3d'),
+        import('../../data/osm/kamppi-landscape-v1.json'),import('../../data/osm/kamppi-details-v1.json'),import('../content/city-tiles')])
+      view3d = createKamppi3d(canvas,withDetails({...data,...landscape.default} as Parameters<typeof createKamppi3d>[1],details.default))
     }
     focus3d(data)
     canvas.focus()
