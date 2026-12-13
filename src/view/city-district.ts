@@ -12,6 +12,7 @@ export interface DistrictMap {
   roads: {id: number, nodes: number[], forward: Side, backward: Side, cars?: boolean}[]
   tram: {id: number, nodes: number[]}[]
   buildings: {id: string, outer: number[][][], inner: number[][][], height?: number, levels?: number}[]
+  stops?: {id: number, kind: string, point: number[]}[]
 }
 
 const laneWidth = 3.2
@@ -56,6 +57,69 @@ function ribbon(points: number[][], width: number, y: number) {
   geometry.setIndex(index)
   geometry.computeVertexNormals()
   return geometry
+}
+
+/** Direction (radians, as for rotation.y) of the nearest polyline segment to a point. */
+function nearestHeading(lines: number[][][], x: number, z: number) {
+  let best = Infinity, heading = 0
+  for (const points of lines) for (let i = 1; i < points.length; i++) {
+    const [ax, az] = points[i - 1], [bx, bz] = points[i]
+    const dx = bx - ax, dz = bz - az, length2 = dx * dx + dz * dz || 1
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / length2))
+    const d = Math.hypot(ax + dx * t - x, az + dz * t - z)
+    if (d < best) { best = d; heading = Math.atan2(dx, dz) }
+  }
+  return heading
+}
+
+/** Catenary poles on both sides of the track every 35 m, with the contact wire 5.8 m up. */
+function catenary(points: number[][]) {
+  const parts: T.BufferGeometry[] = []
+  let carried = 0
+  for (let i = 1; i < points.length; i++) {
+    const [ax, az] = points[i - 1], [bx, bz] = points[i]
+    const length = Math.hypot(bx - ax, bz - az)
+    if (!length) continue
+    const ux = (bx - ax) / length, uz = (bz - az) / length
+    for (let at = (35 - carried) % 35; at < length; at += 35) {
+      for (const side of [-1, 1]) {
+        const pole = new T.CylinderGeometry(0.09, 0.12, 6.4, 6)
+        pole.translate(ax + ux * at - uz * side * 3.4, 3.2, az + uz * at + ux * side * 3.4)
+        parts.push(pole)
+      }
+      // The span wire across the track between the two poles.
+      const span = new T.BoxGeometry(6.8, 0.04, 0.04)
+      span.rotateY(-Math.atan2(uz, ux) + Math.PI / 2)
+      span.translate(ax + ux * at, 6.2, az + uz * at)
+      parts.push(span)
+    }
+    carried = (carried + length) % 35
+    const wire = new T.BoxGeometry(0.03, 0.03, length)
+    wire.rotateY(Math.atan2(ux, uz))
+    wire.translate((ax + bx) / 2, 5.8, (az + bz) / 2)
+    parts.push(wire)
+  }
+  return parts.map(part => part.toNonIndexed())
+}
+
+/** A glass stop shelter with a roof, set back from the kerb along the street. */
+function shelter(x: number, z: number, heading: number, tram: boolean) {
+  const glass = new T.BoxGeometry(tram ? 6 : 4, 2.3, 0.06)
+  glass.translate(0, 1.15, 1.1)
+  const roof = new T.BoxGeometry(tram ? 6.4 : 4.4, 0.12, 1.6)
+  roof.translate(0, 2.4, 0.4)
+  const parts = [glass, roof]
+  if (tram) {
+    // A raised island platform beside the track.
+    const platform = new T.BoxGeometry(30, 0.25, 2.6)
+    platform.translate(0, 0.12, 0.3)
+    parts.push(platform)
+  }
+  return parts.map(part => {
+    part.rotateY(heading + Math.PI / 2)
+    part.translate(x, 0, z)
+    return part.toNonIndexed()
+  })
 }
 
 function buildingGeometry(building: DistrictMap['buildings'][number]) {
@@ -104,6 +168,8 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
   const asphalt = new T.MeshStandardMaterial({color: 0x3d4244, roughness: 0.95, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4})
   const rails = new T.MeshStandardMaterial({color: 0x8e9696, metalness: 0.4, roughness: 0.5, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8})
   // OSM rings run either way round, so walls are two-sided; their shadows use the back faces to avoid acne.
+  const metal = new T.MeshStandardMaterial({color: 0x59625f, metalness: 0.5, roughness: 0.6})
+  const shelterGlass = new T.MeshStandardMaterial({color: 0x9fb8c0, transparent: true, opacity: 0.55, roughness: 0.2})
   const facade = new T.MeshStandardMaterial({vertexColors: true, map: windowTexture(), roughness: 0.9, side: T.DoubleSide, shadowSide: T.BackSide})
   const built = new Map<TileKey, {mesh: T.Group, used: number}>()
   let frame = 0
@@ -128,6 +194,12 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
       })
     })
     if (tracks.length) mesh.add(new T.Mesh(mergeGeometries(tracks), rails))
+    const wires = tile.tram.flatMap(line => catenary(line.nodes.map(point)))
+    if (wires.length) mesh.add(new T.Mesh(mergeGeometries(wires.map(w => { w.deleteAttribute('uv'); return w })), metal))
+    const streets = [...tile.roads, ...tile.tram].map(way => way.nodes.map(point))
+    const shelters = tile.stops.flatMap(stop =>
+      shelter(stop.point[0], stop.point[1], nearestHeading(streets, stop.point[0], stop.point[1]), stop.kind === 'tram'))
+    if (shelters.length) mesh.add(new T.Mesh(mergeGeometries(shelters.map(w => { w.deleteAttribute('uv'); return w })), shelterGlass))
     const parts = tile.buildings.flatMap(b => {
       try { return buildingGeometry(b) } catch { return [] }
     })
@@ -176,7 +248,7 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
     dispose() {
       for (const {mesh} of built.values()) dispose(mesh)
       built.clear()
-      asphalt.dispose(); rails.dispose(); facade.map?.dispose(); facade.dispose()
+      asphalt.dispose(); rails.dispose(); metal.dispose(); shelterGlass.dispose(); facade.map?.dispose(); facade.dispose()
     },
   }
 }
