@@ -1729,6 +1729,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   }
   other.add(leadBrakeLights)
   const districtModels=new Map<string,{model:T.Group,brakes:T.Group,indicator:T.Group}>()
+  const queueModels:{model:T.Group,brakes:T.Group,indicator:T.Group}[]=[]
   const trafficModels = [other]
   function showCar(i: number, x: number, z: number, rotation: number) {
     while (trafficModels.length <= i) {
@@ -2073,6 +2074,22 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     } else if (state.world==='kamppi') {
       if (!kamppi) { kamppi=stationGround(); scene.add(kamppi.group) }
       kamppi.update(state.tick)
+      for (const {model} of queueModels) model.visible=false
+      state.traffic?.forEach((actor,i)=>{
+        if (!queueModels[i]) {
+          const model=car(i===0 ? 0x8e4940 : 0x397491)
+          const brakes=leadBrakeLights.clone(),indicator=lamps[1].clone()
+          model.add(brakes,indicator)
+          kamppi!.group.add(model)
+          queueModels.push({model,brakes,indicator})
+        }
+        const {model,brakes,indicator}=queueModels[i]
+        model.visible=true
+        model.position.set(actor.x,0,actor.z)
+        model.rotation.y=-actor.heading
+        brakes.visible=actor.braking
+        indicator.visible=actor.signalling && Math.floor(state.tick/20)%2===0
+      })
     } else if (state.world === 'kallio') {
       if (state.oncoming) showCar(0,state.oncoming.x,state.oncoming.z,-state.oncoming.heading)
       if (state.walker) {

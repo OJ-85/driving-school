@@ -2,6 +2,7 @@ import map from '../../data/osm/kamppi-station-v1.json'
 import type { LessonLanguage } from './lesson-translations'
 
 export const stationId='helsinki-kamppi-v1-station'
+export const stationQueueId='helsinki-kamppi-v1-queue'
 export const stationFrom='Kaivokatu / Keskuskatu',stationTo='Asema-aukio / Postikatu'
 export const stationMap=map
 let distance=0
@@ -57,8 +58,36 @@ export const stationText={
     miss:'Route incomplete',kerb:'The car left the carriageway',review:'Review the lights, stop lines and lane choice in the replay.',lane:'You missed the Asema-aukio branch',
     tip:'Choose the right lane before the fork.',lightStrength:'You followed the traffic lights.'},
 }
-export function stationLesson(language:LessonLanguage='fi') {
-  const t=stationText[language]
-  return {...t,id:stationId,kind:'Käsittelyharjoitus',area:language==='sv'?'Helsingfors':'Helsinki',place:t.street+' → '+t.station,
-    scene:t.title,finished:t.finish,collision:t.kerb,other:''}
+export function queueDistance(gap:{metres:number,seconds?:number},language:LessonLanguage) {
+  const label={fi:'Väli',sv:'Avstånd',en:'Gap'}[language]
+  const format=(n:number)=>n.toFixed(1).replace('.',language==='en' ? '.' : ',')
+  return label+' '+format(gap.metres)+' m'+(gap.seconds===undefined ? '' : ' ('+format(gap.seconds)+' s)')
+}
+export const queueText={
+  fi:{
+    title:'Jonossa Asema-aukiolle',other:'Kaksi autoa edellä',start:'Aja jonossa Asema-aukiolle',
+    brief:'Seuraa kahta autoa oikealla kaistalla. Tavoittele ajossa vähintään kahden sekunnin turvaväliä. Tarkista jokainen valo itse ja näytä suuntaa oikealle ennen haaraa.',
+    braking:'Edellä ajava jarruttaa',waiting:'Jono pysähtyi',moving:'Jono lähtee liikkeelle',
+    gap:'Kasvata turvaväliä',contact:'Törmäys toiseen autoon',tip:'Seuraa jarruvaloja ja jätä tilaa pysähtyä ennen edellä ajavaa.',
+    review:'Vertaa omaa jarrutustasi edellä ajavan jarruvaloihin ja tarkista valot ennen liikkeellelähtöä.',
+  },
+  sv:{
+    title:'I kö till Stationsplatsen',other:'Två bilar framför dig',start:'Kör i kö till Stationsplatsen',
+    brief:'Följ två bilar i höger körfält. Sikta på minst två sekunders avstånd under körningen. Kontrollera varje trafikljus själv och blinka höger före förgreningen.',
+    braking:'Bilen framför bromsar',waiting:'Kön har stannat',moving:'Kön börjar röra sig',
+    gap:'Öka avståndet',contact:'Kollision med en annan bil',tip:'Håll uppsikt över bromsljusen och lämna plats att stanna bakom bilen framför.',
+    review:'Jämför din inbromsning med bromsljusen framför dig och kontrollera trafikljuset innan du kör iväg.',
+  },
+  en:{
+    title:'In traffic to Asema-aukio',other:'Two cars ahead',start:'Drive in traffic to Asema-aukio',
+    brief:'Follow two cars in the right lane. Aim for at least a two-second gap while moving. Check each light yourself and signal right before the fork.',
+    braking:'Car ahead braking',waiting:'Queue stopped',moving:'Queue moving off',
+    gap:'Leave more space',contact:'Collision with another car',tip:'Watch the brake lights and leave room to stop behind the car ahead.',
+    review:'Compare your braking with the brake lights ahead. Check the signal before moving off.',
+  },
+}
+export function stationLesson(language:LessonLanguage='fi',id=stationId) {
+  const t=stationText[language],queue=id===stationQueueId ? queueText[language] : undefined
+  return {...t,...queue,id,kind:'Käsittelyharjoitus',area:language==='sv'?'Helsingfors':'Helsinki',place:t.street+' → '+t.station,
+    scene:queue?.title ?? t.title,finished:t.finish,collision:t.kerb,other:queue?.other ?? ''}
 }

@@ -19,7 +19,7 @@ import { ruralTour,ruralRoad } from '../sim/rural-tour'
 import { detour, signposted } from '../sim/signposted'
 import { cycleCrossingId, unsignedCycleId, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { kallioText } from '../content/kallio-approach'
-import { stationFork, stationText } from '../content/kamppi-station'
+import { queueDistance, queueText, stationFork, stationText } from '../content/kamppi-station'
 import { kallioYieldText, signedCrossingText } from '../content/kallio-crossings'
 import { kallioTurnBans, lanePositionTip, lateTurnChecks, recordedKallioRoute, plannedText, speedReading, streetName, turnCheckTiming, turnPositionText, turnSignalTiming } from '../content/kallio-route-drive'
 import { turnBanRule, turnBanText } from '../content/kallio-turn-ban'
@@ -138,6 +138,15 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'kamppi': return s.events.map(e=>{
       const t=stationText[language],suffix=' · '+(e.along>=stationFork ? t.station : t.street)
       const practiceId=s.scenarioId
+      if (e.rule==='gap') {
+        const rule=ruralRule('motorway','gap',motorway.rules.gap,language)
+        const tip=queueDistance(e,language)+'. '+rule.tip
+        return {...rated(e.tick,{...rule,tip},suffix),practiceId}
+      }
+      if (e.rule==='contact') {
+        const copy=queueText[language]
+        return {...courseEvent(e.tick,copy.contact+suffix,copy.tip,others,'vaaratilanne'),practiceId}
+      }
       if (e.rule==='redLight' || e.rule==='amberLight')
         return {...rated(e.tick,cityRule('left-turn',e.rule,leftTurn.rules[e.rule],language),suffix),practiceId}
       if (e.rule==='signal') return {...turnSignalEvent(e.tick,e.fault,' · '+t.station,language),practiceId}

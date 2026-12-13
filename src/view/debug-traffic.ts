@@ -2,6 +2,7 @@ import { freeCrossing, freeCycleCrossing } from '../content/free-driving'
 import { kallioWalker, kallioWalkerPoint } from '../content/kallio-crossings'
 import { cyclistPathEnd, cyclistStopAt, kallioRiderPose } from '../sim/kallio-cyclist'
 import { neighbourPoseAhead } from '../sim/free-traffic'
+import { queuePose } from '../sim/kamppi-traffic'
 import {exitFrame,exitConfig} from '../sim/vehicle-exit'
 import { ruralTraffic } from '../sim/rural-tour'
 import { overtaking } from '../sim/overtaking'
@@ -102,6 +103,13 @@ export function debugTraffic(s: Session) {
     }
     case 'left-turn':
       s.traffic.forEach((a,i) => car('Vastaantuleva ' + (i+1), leftTurn.map.laneX, a.z, 0, 1, a.speed, a.brakingForPlayer, a.brakingForLead))
+      break
+    case 'kamppi':
+      s.traffic?.forEach((actor,i)=>{
+        const action=actor.speed===0 ? 'Odottaa jonossa' : actor.braking ? 'Jarruttaa' :
+          actor.signalling ? 'Näyttää suuntaa oikealle' : 'Seuraa kaistaa'
+        add('Auto '+(i+1),action,actor,[queuePose(actor.at+actor.speed),queuePose(actor.at+2*actor.speed)],actor.braking)
+      })
       break
     case 'kallio':
       if (s.oncoming) {

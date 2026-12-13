@@ -11,7 +11,8 @@ import { ruralTour, ruralVoiceCue } from '../sim/rural-tour'
 import { HZ } from '../sim/vehicle'
 import { kallioNavigationPhase, plannedNavigation, type KallioState } from '../sim/kallio'
 import { stationFront, stationPhase, type KamppiState } from '../sim/kamppi'
-import { stationFinish, stationFork, stationLights, stationText } from '../content/kamppi-station'
+import { queueText, stationFinish, stationFork, stationLights, stationText } from '../content/kamppi-station'
+import { nearestAhead } from '../sim/kamppi-traffic'
 import { cityCueText } from '../content/city-cue-text'
 import { arrivalText, kallioMeetingText, recordedKallioRoute, plannedText, speedCue, streetName, turnPositionText } from '../content/kallio-route-drive'
 import { residentialRule } from '../content/residential-feedback'
@@ -94,13 +95,18 @@ export function stationCrossing(index:number,tick:number,language:LessonLanguage
 }
 export function stationHint(s:KamppiState,language:LessonLanguage) {
   const t=stationText[language]
+  const queue=queueText[language]
+  if (s.outcome==='collision' && s.events.some(e=>e.rule==='contact')) return queue.contact
   if (s.outcome!=='driving') return s.outcome==='finished' ? t.finish : s.outcome==='collision' ? t.kerb :
     s.events.some(e=>e.rule==='lane') ? t.lane : t.miss
   const light=stationLights[s.nextLight]
   const cue=s.passedFork ? arrivalText[language].through : stationFork-s.along<=48 ? t.fork+' · '+t.station : t.follow
   const distance=light ? light.at-stationFront(s) : stationFinish-s.along
   const aspect=light ? cityCueText[language].lights[stationPhase(s.nextLight,s.tick)]+' · ' : ''
-  return aspect+Math.max(0,Math.ceil(distance))+' m · '+cue+(s.fastTicks>=60 ? ' · '+speedCue(30,language) : '')
+  const ahead=s.traffic && nearestAhead(s.traffic,s)
+  const warning=s.followingTicks && s.followingTicks>=30 ? queue.gap :
+    ahead?.braking && ahead.at-s.along<38 ? (ahead.speed<0.1 ? queue.waiting : queue.braking) : ''
+  return aspect+Math.max(0,Math.ceil(distance))+' m · '+cue+(s.fastTicks>=60 ? ' · '+speedCue(30,language) : '')+(warning ? ' · '+warning : '')
 }
 
 export function navigationSpeech(state: Session, language: LessonLanguage): DrivingSpeech | undefined {
