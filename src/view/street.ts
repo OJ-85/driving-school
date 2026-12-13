@@ -55,6 +55,8 @@ import { createFogLights } from './fog-lights'
 import { createLowSun, lowSunDirection } from './low-sun'
 import { createMistedWindows } from './condensation'
 import { createRain } from './rain'
+import { createBloom, gradeFor } from './bloom'
+import { createSpray, createTyreTracks, type Mover } from './road-wake'
 import { createStreetLighting, streetLamps } from './street-lighting'
 import { bodyPoint, driverEye, indicatorBeat, halfWheelTrack } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
@@ -359,6 +361,21 @@ function drawRoad(world: T.Group, network: RoadGround, surface: BrakingSurface =
   for (const walk of network.pavements) draw(walk, snow ? 0xf1f3eb : 0xbeb9a6, 0.045, 0.13)
   if (!snow) for (const mark of network.markings) draw(mark, 0xeee9cd, 0.022, 0.018)
   if (!snow) for (const strip of network.surfaces) carriagewayDetail(world, strip)
+  else for (const strip of network.surfaces) wornTracks(world, strip)
+}
+
+// Earlier traffic has packed greyer wheel paths into a snowy road, two per lane (B-87).
+function wornTracks(world: T.Group, strip: Pick<RoadStrip, 'x' | 'z' | 'width' | 'length' | 'heading'>) {
+  const lanes = Math.max(1, Math.round(strip.width / 3.5))
+  const c = Math.cos(strip.heading), s = Math.sin(strip.heading)
+  for (let lane = 0; lane < lanes; lane++) {
+    const centre = (lane + 0.5) * strip.width / lanes - strip.width / 2
+    for (const wheel of [-0.82, 0.82]) {
+      const u = centre + wheel
+      box(world, 0xb1bec1, strip.x + u * c, 0.003, strip.z + u * s, 0.42, 0.004, strip.length).rotation.y = -strip.heading
+      box(world, 0xc1cccd, strip.x + u * c, 0.002, strip.z + u * s, 0.8, 0.003, strip.length).rotation.y = -strip.heading
+    }
+  }
 }
 
 // Manhole covers in the lanes and gully gratings by the kerbs (B-95). Flat, shadowless and
@@ -1650,6 +1667,7 @@ function practiceGround(layout: CourseLayout, track: ReturnType<typeof practiceT
   const asphalt = isBrakingSurface(layout) ? brakingSurfaces[layout].color : brakingSurfaces.dry.color
   box(world, winter ? 0xe4e9e9 : 0x92a775, 0, -0.33, 0, 360, 0.5, 360)
   box(world, asphalt, 0, -0.05, 0, course.width, 0.1, track.length)
+  if (layout === 'snow') wornTracks(world, { x: 0, z: 0, width: course.width, length: track.length, heading: 0 })
   world.add(courseMarkings(layout, track))
   for (const s of [-1, 1]) {
     box(world, 0xb9c4bb, s * (course.width / 2 + 0.1), 0.45, 0, 0.2, 0.7, track.length)
@@ -1719,6 +1737,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let mistedWindows: ReturnType<typeof createMistedWindows> | undefined
   let shower: ReturnType<typeof createRain> | undefined
   let wetStreet: T.Group | undefined
+  let tracks: ReturnType<typeof createTyreTracks> | undefined
+  let spray: ReturnType<typeof createSpray> | undefined
+  let bloom: ReturnType<typeof createBloom> | undefined
   const lightStreet = createStreetLighting(scene,sun)
   const horizon = createHorizon(scene)
   const streetFog = scene.fog
@@ -1853,8 +1874,16 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     const model = trafficModels[i]
     model.visible = true
     model.rotation.y = rotation
+    // Speed from the last tick's position, for the spray behind passing cars in rain (B-87).
+    const last = model.userData.at as { x: number, z: number, tick: number } | undefined
+    if (!last || frameTick !== last.tick) {
+      const ticks = last ? frameTick - last.tick : 0
+      model.userData.speed = ticks > 0 && ticks < 10 ? Math.hypot(x - last!.x, z - last!.z) * 60 / ticks : 0
+      model.userData.at = { x, z, tick: frameTick }
+    }
     model.position.set(x, 0, z)
   }
+  let frameTick = 0
   let ambulance: ReturnType<typeof ambulanceModel> | undefined
   function showAmbulance(x:number,z:number,rotation:number,tick:number) {
     if (!ambulance) { ambulance = ambulanceModel(); scene.add(ambulance.group) }
@@ -1878,6 +1907,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     canvasSize.height = Math.max(Math.round(entry.contentRect.height), 1)
   }).observe(canvas)
   return (state: Session, view: View, replay = false, version = 7, headPose?: HeadPose, language: LessonLanguage = 'fi') => {
+    frameTick = state.tick
     if (!fogLights && (state.frontFog || state.rearFog)) fogLights = createFogLights(scene)
     fogLights?.(state, view !== 'driver')
     const glass = state.world === 'crossing' ? state.glass : undefined
@@ -2529,9 +2559,13 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       const yaw = state.heading + Math.PI * headTurn
       if (state.tick !== lastTick) {
         const seconds = (state.tick - lastTick) / 60
-        const accel = lastTick >= 0 && seconds > 0 && seconds < 0.5 ? (state.speed - lastSpeed) / seconds : 0
-        const target = comfort.reducedMotion ? 0 : T.MathUtils.clamp(accel * 0.0035, -0.03, 0.02)
-        pitch += (target - pitch) * Math.min(1, seconds * 6)
+        // A seek or rewind is not motion: the body settles level, so a replay looks the same however it was reached.
+        if (lastTick < 0 || !(seconds > 0 && seconds < 0.5)) pitch = 0
+        else {
+          const accel = (state.speed - lastSpeed) / seconds
+          const target = comfort.reducedMotion ? 0 : T.MathUtils.clamp(accel * 0.0035, -0.03, 0.02)
+          pitch += (target - pitch) * Math.min(1, seconds * 6)
+        }
         lastSpeed = state.speed
         lastTick = state.tick
       }
@@ -2567,11 +2601,24 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     lightStreet.sky.update(renderer, low)
     setWetness(time === 'rain' ? 1 : 0)
     setWind(state.tick / 60)
+    // Darker tyre tracks in packed snow, and spray behind moving cars in rain on standard graphics (B-87).
+    const snowGround = layout === 'snow' && !rutted ? layoutKey : winter ? 'winter' : undefined
+    if (snowGround && !tracks) tracks = createTyreTracks(scene)
+    const movers: Mover[] = [{ x: state.x, z: state.z, heading: state.heading, speed: 'speed' in state ? state.speed : 0 }]
+    if (snowGround || rain) for (const model of trafficModels) if (model.visible)
+      movers.push({ x: model.position.x, z: model.position.z, heading: -model.rotation.y, speed: model.userData.speed ?? 0 })
+    tracks?.update(snowGround, movers, state.tick, -grade * state.z)
+    if (rain && !low && !spray) spray = createSpray(scene)
+    spray?.update(rain && !low ? movers : undefined, state.tick, canvasSize.height * ratio)
     renderer.shadowMap.needsUpdate = true
-    renderer.render(scene, camera)
+    // "Tarkka" adds bloom and a per-weather grade through an offscreen frame (B-92).
+    if (high && !bloom) bloom = createBloom(renderer)
+    if (high && bloom) bloom.scene(scene, camera)
+    else renderer.render(scene, camera)
     // Main view cost, read by the browser perf gate (B-81) before the mirrors add theirs.
     canvas.dataset.calls = String(renderer.info.render.calls)
     canvas.dataset.triangles = String(renderer.info.render.triangles)
+    if (high && bloom) bloom.finish(gradeFor(time))
     sweepGpu()
     if (lowSun?.sun.visible && view === 'driver' && crossingGround) lowSun.drawGlare(renderer,camera,crossingGround,person)
     if (shower) shower.glass.visible = false
