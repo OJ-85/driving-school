@@ -70,7 +70,7 @@ import { createGpuSweep } from './gpu-sweep'
 import { personModel } from './people'
 import { litWindows, setWind, swaying } from './night'
 import { reflectSky } from './sky'
-import { carModel, bodyTypes, lampAnchors, type BodyType } from './vehicles'
+import { cabinFrame, carModel, bodyTypes, lampAnchors, type BodyType } from './vehicles'
 import { setWetness, surfaceDetail, surfaceFor } from './surfaces'
 
 type View = 'overview' | 'driver' | 'above'
@@ -1787,6 +1787,11 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   scene.add(sun, sun.target, street)
   let exitModels:ReturnType<typeof parkedExitModels>|undefined
   const player = car(0xdf9a36)
+  const cabin = cabinFrame(0xdf9a36)
+  cabin.visible = false
+  scene.add(cabin)
+  // Body pitch from braking and accelerating, eased like a car's suspension (B-94).
+  let pitch = 0, lastSpeed = 0, lastTick = -1
   const amberLens = new T.MeshBasicMaterial({color:0xffae24})
   const indicatorLens = new T.BoxGeometry(0.18,0.15,0.23)
   const lamps = [-1, 1].map(side => {
@@ -2493,8 +2498,20 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       headTurn = easeTurn(headTurn, turn, now - headTurnAt, !!headPose || comfort.reducedMotion)
       headTurnAt = now
       const yaw = state.heading + Math.PI * headTurn
-      const rise = headPose ? Math.tan(headPose.pitch * Math.PI / 180 - Math.atan(0.07)) : -0.07
+      if (state.tick !== lastTick) {
+        const seconds = (state.tick - lastTick) / 60
+        const accel = lastTick >= 0 && seconds > 0 && seconds < 0.5 ? (state.speed - lastSpeed) / seconds : 0
+        const target = comfort.reducedMotion ? 0 : T.MathUtils.clamp(accel * 0.0035, -0.03, 0.02)
+        pitch += (target - pitch) * Math.min(1, seconds * 6)
+        lastSpeed = state.speed
+        lastTick = state.tick
+      }
+      const rise = (headPose ? Math.tan(headPose.pitch * Math.PI / 180 - Math.atan(0.07)) : -0.07) + pitch
       camera.lookAt(camera.position.x + Math.sin(yaw), camera.position.y + rise + grade * Math.cos(yaw), camera.position.z - Math.cos(yaw))
+      // The car's own frame moves with the body, not with the driver's head.
+      cabin.visible = true
+      cabin.position.copy(camera.position)
+      cabin.rotation.set(Math.atan(grade) + pitch, -state.heading, 0, 'YXZ')
     } else if (view === 'above') {
       camera.fov = 51
       camera.up.set(0, 0, -1)
@@ -2530,6 +2547,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (lowSun?.sun.visible && view === 'driver' && crossingGround) lowSun.drawGlare(renderer,camera,crossingGround,person)
     if (shower) shower.glass.visible = false
     if (mistedWindows) mistedWindows.panes.visible = false
+    cabin.visible = false
     if (view === 'driver') mirrors.draw(state, replay, headPose, grade, language, tableHeight)
     else mirrors.hide()
   }

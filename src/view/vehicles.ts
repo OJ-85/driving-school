@@ -259,3 +259,47 @@ export function carModel(color: number, type: BodyType, headLamp: T.Material, ta
   }
   return {group, anchors: lampAnchors(type)}
 }
+
+/**
+ * The driver's own car seen from the seat (B-94): bonnet, A-pillars, roof header and dashboard
+ * top, built around the driver's eye (origin, looking along −z) on the left of the car.
+ */
+export function cabinFrame(color: number) {
+  const frame = new T.Group()
+  const interior = new T.MeshStandardMaterial({color: 0x2a2e31, roughness: 0.8})
+  const dash = new T.MeshStandardMaterial({color: 0x1c1f21, roughness: 0.9})
+  const toCentre = 0.34
+  const base = {y: -0.5, z: -0.95}, top = {y: 0.24, z: -0.3}
+  const add = (geometry: T.BufferGeometry, material: T.Material) => {
+    const part = new T.Mesh(geometry, material)
+    frame.add(part)
+    return part
+  }
+  for (const side of [-1, 1]) {
+    const x = toCentre + side * 0.74
+    const length = Math.hypot(top.y - base.y, top.z - base.z)
+    const pillar = new T.BoxGeometry(0.07, 0.05, length)
+    pillar.rotateX(Math.atan2(top.y - base.y, -(top.z - base.z)))
+    pillar.translate(x, (base.y + top.y) / 2, (base.z + top.z) / 2)
+    add(pillar, interior)
+  }
+  const header = new T.BoxGeometry(1.6, 0.1, 0.5)
+  header.translate(toCentre, top.y + 0.04, top.z + 0.18)
+  add(header, interior)
+  const dashTop = new T.BoxGeometry(1.6, 0.05, 0.55)
+  dashTop.translate(toCentre, base.y - 0.04, base.z + 0.3)
+  add(dashTop, dash)
+  // The bonnet falls gently away from the windscreen; its edge shows the car's front corners.
+  const bonnet = new T.Shape()
+  bonnet.moveTo(-0.8, 0)
+  bonnet.lineTo(0.8, 0)
+  bonnet.lineTo(0.74, 0.92)
+  bonnet.quadraticCurveTo(0, 1.0, -0.74, 0.92)
+  bonnet.closePath()
+  const panel = new T.ShapeGeometry(bonnet, 6)
+  panel.rotateX(-Math.PI / 2 - 0.2)
+  panel.translate(toCentre, base.y - 0.03, base.z - 0.02)
+  add(panel, paintMaterial(color))
+  frame.traverse(part => { part.castShadow = false })
+  return frame
+}
