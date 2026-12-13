@@ -408,6 +408,8 @@ npx playwright install chromium
 npm run test:smoke
 ```
 
+Komento `npm test -- tests/departure-rule-pairs.test.ts` vertaa puhdasta liikkeellelähtöä ajoihin, joissa yksi valmistelu jää tekemättä tai myöhästyy, vilkku sammuu kesken siirtymisen, lähtöväli on liian pieni tai auto poistuu ajolinjalta. Testi tarkistaa myös palautteen ja tapahtumahetken tallennetusta ajosta. Selaimessa saman harjoituksen voi tarkistaa koonnin jälkeen komennolla `npm run test:smoke -- tests/browser-departure-clearance.js`. Se avaa suomeksi ajetun suorituksen uudelleen ruotsiksi ja tarkistaa ohitushetken, etäisyyden ja molempien autojen nopeudet.
+
 Komento `npm test -- tests/roundabout-rule-pairs.test.ts` vertaa kiertoliittymien puhtaita ajoja yhden virheen ajoihin. Testi kattaa kaikki kolme poistumisreittiä ja kaksikaistaisen kiertoliittymän. Se tarkistaa myös, että tallennetun ajon arviointi ja uusinnan aikajana kohdistuvat samaan hetkeen.
 
 Komento `npm test -- tests/crossing-rule-pairs.test.ts` vertaa suojatieharjoitusten puhtaita ajoja yhden virheen ajoihin. Testi erottaa jalankulkijan kulun estämisen, osuman, läheltä sivuutuksen, pakettiauton ohittamisen pysähtymättä ja liikkeellelähdön huurtunein lasein.
