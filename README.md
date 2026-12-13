@@ -8,6 +8,8 @@ Valitse **Näytä Asema-aukion ajoharjoitus → Aja Asema-aukiolle** tai avaa **
 
 Samalla reitillä voit valita **Aja jonossa Asema-aukiolle** tai avata harjoitusvalikosta **Jonossa Asema-aukiolle**. Kaksi autoa ajaa edelläsi. Tarkkaile jarruvaloja ja tarkista oma liikennevalosi ennen liikkeellelähtöä. Harjoituksen tavoitteena on vähintään kahden sekunnin väli ajossa. Uusinnassa voit siirtyä hetkeen, jolloin edellä ajava jarrutti, pysähtyi tai lähti liikkeelle. Aikajana näyttää välin metreinä ja yli 2 m/s nopeudessa myös sekunteina.
 
+Valitse **Harjoittele suojateitä** tai avaa harjoitusvalikosta **Kaksi suojatietä matkalla Asema-aukiolle**. Kaivokadulla jalankulkija lähtee vasemmalta ja Asema-aukiolla oikealta. Seuraa jalankulkijan etenemistä myös oman valosi vaihtuessa vihreäksi. Uusinnan havaintovalikossa voit verrata valon vaihtumishetkeä siihen, milloin jalankulkija pääsi tien yli.
+
 Muita Kampin reittejä voit tutkia kartalla ja kuunnella ohjeet, jos laitteessa on valitun kielen paikallinen puheääni ja puhutut reittiohjeet ovat käytössä. Kartat on tarkoitettu harjoitteluun. Valojen ajoitus on harjoitusta varten laadittu.
 
 Valitse **Skenaariot → Teoria ja työkalut → Helsinki · Kallion katukartta**, kun haluat tutustua kirkon ympäristön kahdeksaan katuun. Valitse katu nähdäksesi sen sijainnin, nopeusrajoituksen ja yksisuuntaisten osuuksien ajosuunnan. [Kartan lähde ja versio](data/osm/README.md)

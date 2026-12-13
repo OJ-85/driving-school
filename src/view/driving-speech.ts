@@ -11,8 +11,10 @@ import { ruralTour, ruralVoiceCue } from '../sim/rural-tour'
 import { HZ } from '../sim/vehicle'
 import { kallioNavigationPhase, plannedNavigation, type KallioState } from '../sim/kallio'
 import { stationFront, stationPhase, type KamppiState } from '../sim/kamppi'
-import { queueText, stationFinish, stationFork, stationLights, stationText } from '../content/kamppi-station'
+import { queueText, stationFinish, stationFork, stationLights, stationText, stationWalkText } from '../content/kamppi-station'
+import { crossingPhase, walkingOnRoad, type StationPedestrian } from '../sim/kamppi-crossings'
 import { nearestAhead } from '../sim/kamppi-traffic'
+import { pedestrianRadius } from '../sim/collisions'
 import { cityCueText } from '../content/city-cue-text'
 import { arrivalText, kallioMeetingText, recordedKallioRoute, plannedText, speedCue, streetName, turnPositionText } from '../content/kallio-route-drive'
 import { residentialRule } from '../content/residential-feedback'
@@ -89,20 +91,44 @@ export function kallioDrivingHint(state:KallioState,language:LessonLanguage) {
   return kallioVoice[language][phase]+(remaining>0 ? ' · '+toBay+' '+remaining+' m' : '')
 }
 
-export function stationCrossing(index:number,tick:number,language:LessonLanguage) {
+export function stationCrossing(index:number,tick:number,language:LessonLanguage,pedestrians?:KamppiState['pedestrians']) {
   const label={fi:'Pysäytysviiva',sv:'Stopplinje',en:'Stop line'}[language]
-  return label+' '+(index+1)+' · '+cityCueText[language].lights[stationPhase(index,tick)]
+  return label+' '+(index+1)+' · '+cityCueText[language].lights[stationPhase(index,tick,pedestrians)]
+}
+
+export function crossingMoment(actor:StationPedestrian,prev:StationPedestrian,tick:number,language:LessonLanguage) {
+  const t=stationWalkText[language]
+  if (actor.walker.started && !prev.walker.started) return actor.site.fromLeft ? t.left : t.right
+  if (actor.walker.blocked && !prev.walker.blocked) return t.blocked
+  if (walkingOnRoad(prev) && !walkingOnRoad(actor)) return t.clear
+  const phase=crossingPhase(actor,tick),before=crossingPhase(prev,tick-1)
+  if (phase.vehicle==='green' && before.vehicle!=='green' && walkingOnRoad(actor)) return t.green
+  if (phase.walk!==before.walk && actor.walker.x>0) return phase.walk ? t.walk : t.wait
+}
+
+export function activeCrossing(s:KamppiState) {
+  return s.pedestrians?.find(p=>p.calledAt!==undefined && p.walker.x> -p.site.halfWidth-pedestrianRadius && p.site.at>=s.along-2.2)
 }
 export function stationHint(s:KamppiState,language:LessonLanguage) {
   const t=stationText[language]
   const queue=queueText[language]
+  if (s.outcome==='collision' && s.events.some(e=>e.rule==='pedestrianContact')) return kallioYieldText[language].contact
   if (s.outcome==='collision' && s.events.some(e=>e.rule==='contact')) return queue.contact
   if (s.outcome!=='driving') return s.outcome==='finished' ? t.finish : s.outcome==='collision' ? t.kerb :
     s.events.some(e=>e.rule==='lane') ? t.lane : t.miss
   const light=stationLights[s.nextLight]
   const cue=s.passedFork ? arrivalText[language].through : stationFork-s.along<=48 ? t.fork+' · '+t.station : t.follow
   const distance=light ? light.at-stationFront(s) : stationFinish-s.along
-  const aspect=light ? cityCueText[language].lights[stationPhase(s.nextLight,s.tick)]+' · ' : ''
+  const actor=activeCrossing(s)
+  if (actor) {
+    const phase=crossingPhase(actor,s.tick),copy=stationWalkText[language]
+    if (actor.walker.blocked) return copy.blocked
+    if (phase.vehicle==='green' && walkingOnRoad(actor)) return copy.green
+    const label=walkingOnRoad(actor) ? copy.crossing : (phase.walk ? copy.walk : copy.wait)
+    if (actor.site.light<s.nextLight) return label
+    return cityCueText[language].lights[phase.vehicle]+' · '+Math.max(0,Math.ceil(distance))+' m · '+label
+  }
+  const aspect=light ? cityCueText[language].lights[stationPhase(s.nextLight,s.tick,s.pedestrians)]+' · ' : ''
   const ahead=s.traffic && nearestAhead(s.traffic,s)
   const warning=s.followingTicks && s.followingTicks>=30 ? queue.gap :
     ahead?.braking && ahead.at-s.along<38 ? (ahead.speed<0.1 ? queue.waiting : queue.braking) : ''
@@ -111,10 +137,13 @@ export function stationHint(s:KamppiState,language:LessonLanguage) {
 
 export function navigationSpeech(state: Session, language: LessonLanguage): DrivingSpeech | undefined {
   switch (state.world) {
-    case 'kamppi':
+    case 'kamppi': {
       if (state.outcome!=='driving') return
+      const actor=activeCrossing(state)
+      if (actor) return {recording:'kallio/church-yield',text:kallioVoice[language]['church-yield'],approach:actor.site.light}
       return state.passedFork ? {recording:'kallio/through',text:arrivalText[language].through} :
         {recording:'kallio/follow',text:stationText[language].follow}
+    }
     case 'kallio': {
       if (state.route) return state.outcome==='driving' ? plannedInstruction(state,language) : undefined
       const phase = kallioNavigationPhase(state)

@@ -138,6 +138,10 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'kamppi': return s.events.map(e=>{
       const t=stationText[language],suffix=' · '+(e.along>=stationFork ? t.station : t.street)
       const practiceId=s.scenarioId
+      if (e.rule==='blocked' || e.rule==='pedestrianContact' || e.rule==='nearMiss') {
+        const key=e.rule==='blocked' ? 'yield' : e.rule==='pedestrianContact' ? 'contact' : 'nearMiss'
+        return {...rated(e.tick,reviewedCrossing(key,e.closePass,language),suffix),practiceId}
+      }
       if (e.rule==='gap') {
         const rule=ruralRule('motorway','gap',motorway.rules.gap,language)
         const tip=queueDistance(e,language)+'. '+rule.tip
@@ -440,7 +444,8 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
   if (s.outcome !== 'finished') return {}
   if (s.world==='kamppi') return {[handling]:stationText[language].finish,
     ...(!s.events.some(e=>e.rule==='redLight' || e.rule==='amberLight') && {[anticipation]:stationText[language].lightStrength}),
-    ...(!s.events.some(e=>e.rule==='signal') && {[others]:freeSignalText[language].strength})}
+    ...(!s.events.some(e=>e.rule==='signal' || e.rule==='blocked') && {[others]:s.pedestrians?.some(p=>p.walker.yielded)
+      ? kallioYieldText[language].strength : freeSignalText[language].strength})}
   if (s.world === 'kallio') {
     const strengths=[]
     if ((s.walker?.yielded || s.pedestrians?.some(p=>p.walker.yielded)) && !s.events.some(e=>e.rule==='yield' || e.rule==='nearMiss'))

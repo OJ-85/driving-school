@@ -1,10 +1,17 @@
-import { stationFork, stationLane, stationLights, stationPoint, stationQueueId } from '../src/content/kamppi-station'
+import { stationFork, stationLane, stationLights, stationPoint, stationQueueId, stationWalkId } from '../src/content/kamppi-station'
+import { walkingOnRoad } from '../src/sim/kamppi-crossings'
 import { stickSteer } from '../src/controls/steering'
+import { prepareCollisions } from '../src/sim/collisions'
 import { startKamppi, stationFront, stationPhase, stepKamppi } from '../src/sim/kamppi'
 import { neutral, type Input } from '../src/sim/vehicle'
 
-export function stationDrive(options:{ignoreLights?:boolean,leftLane?:boolean,signal?:boolean,speed?:number,queue?:boolean,ignoreQueue?:boolean}={}) {
-  let state=startKamppi(options.queue ? stationQueueId : undefined)
+export async function crossingDrive(ignoreWalk:boolean) {
+  await prepareCollisions()
+  return stationDrive({walk:true,ignoreWalk})
+}
+
+export function stationDrive(options:{ignoreLights?:boolean,leftLane?:boolean,signal?:boolean,speed?:number,queue?:boolean,ignoreQueue?:boolean,walk?:boolean,ignoreWalk?:boolean}={}) {
+  let state=startKamppi(options.walk ? stationWalkId : options.queue ? stationQueueId : undefined)
   const frames:Input[]=[],inputs:Input[]=[],waits=new Set<number>()
   let signalled=false
   while (state.outcome==='driving' && state.tick<7200) {
@@ -15,7 +22,8 @@ export function stationDrive(options:{ignoreLights?:boolean,leftLane?:boolean,si
     const steer=Math.max(-1,Math.min(1,Math.atan2(5.3*Math.sin(turn),Math.hypot(dx,dz))/0.52))
     const light=stationLights[state.nextLight]
     const remaining=light && light.at-stationFront(state)
-    const stop=!options.ignoreLights && light && stationPhase(state.nextLight,state.tick)!=='green' &&
+    const crossing=!options.ignoreWalk && state.pedestrians?.some(p=>p.site.light===state.nextLight && walkingOnRoad(p))
+    const stop=!options.ignoreLights && light && (crossing || stationPhase(state.nextLight,state.tick,state.pedestrians)!=='green') &&
       !state.committed && remaining<state.speed**2/10+2
     if (stop && state.speed===0) waits.add(light.id)
     const tail=state.traffic?.at(-1)

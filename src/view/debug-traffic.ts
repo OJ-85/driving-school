@@ -3,6 +3,7 @@ import { kallioWalker, kallioWalkerPoint } from '../content/kallio-crossings'
 import { cyclistPathEnd, cyclistStopAt, kallioRiderPose } from '../sim/kallio-cyclist'
 import { neighbourPoseAhead } from '../sim/free-traffic'
 import { queuePose } from '../sim/kamppi-traffic'
+import { stationWalkerPoint } from '../sim/kamppi-crossings'
 import {exitFrame,exitConfig} from '../sim/vehicle-exit'
 import { ruralTraffic } from '../sim/rural-tour'
 import { overtaking } from '../sim/overtaking'
@@ -105,6 +106,7 @@ export function debugTraffic(s: Session) {
       s.traffic.forEach((a,i) => car('Vastaantuleva ' + (i+1), leftTurn.map.laneX, a.z, 0, 1, a.speed, a.brakingForPlayer, a.brakingForLead))
       break
     case 'kamppi':
+      s.pedestrians?.forEach(({site,walker:w},i)=>walker('Jalankulkija '+(i+1),x=>stationWalkerPoint(site,x),w.x,w.speed,w.blocked,w.started,site.endX))
       s.traffic?.forEach((actor,i)=>{
         const action=actor.speed===0 ? 'Odottaa jonossa' : actor.braking ? 'Jarruttaa' :
           actor.signalling ? 'Näyttää suuntaa oikealle' : 'Seuraa kaistaa'

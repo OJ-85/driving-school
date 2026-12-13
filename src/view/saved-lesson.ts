@@ -10,14 +10,14 @@ import { freeDriveId, freeLesson } from '../content/free-driving'
 import { kallioId, kallioLesson } from '../content/kallio-approach'
 import { kallioYieldId, kallioYieldLesson } from '../content/kallio-crossings'
 import { plannedKallioId, plannedLesson } from '../content/kallio-route-drive'
-import { stationId, stationLesson, stationQueueId } from '../content/kamppi-station'
+import { stationLesson, stationVersions } from '../content/kamppi-station'
 
 export function savedTranslatedTask(report: DriveReport, lessonNumber = report.lesson) {
   if (report.scenarioId === freeDriveId) return freeLesson
   if (report.scenarioId === kallioId) return kallioLesson()
   if (report.scenarioId === kallioYieldId) return kallioYieldLesson()
   if (report.scenarioId === plannedKallioId) return plannedLesson()
-  if (report.scenarioId === stationId || report.scenarioId === stationQueueId) return stationLesson('fi',report.scenarioId)
+  if (stationVersions.has(report.scenarioId)) return stationLesson('fi',report.scenarioId)
   const practice=cyclePractice(report.scenarioId)
   if (practice) return practice.lesson
   const lesson = planLessons.find(item => item.number === lessonNumber)

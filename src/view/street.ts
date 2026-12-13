@@ -6,6 +6,7 @@ import { kallioRails } from '../content/kallio-tracks'
 import { kallioRiderPose } from '../sim/kallio-cyclist'
 import { stationFinish, stationFork, stationLane, stationLights, stationMap, stationPoint, stationZebras } from '../content/kamppi-station'
 import { stationPhase } from '../sim/kamppi'
+import { crossingPhase, stationSites, stationWalkerPoint, type StationPedestrian } from '../sim/kamppi-crossings'
 import { approachCrossingStripes, mappedCrossingStripes, kallioRoadsideSigns, kallioWalker, kallioWalkerPoint, crossingHeading } from '../content/kallio-crossings'
 import { kallioTurnBans, networkBuildings, networkSegments, plannedJunctions, plannedJunctionRadius, plannedRoadWidth, recordedKallioRoute, routePoint, type PlannedRoute } from '../content/kallio-route-drive'
 import { postedSign, signFace, speedFace } from './traffic-sign'
@@ -944,6 +945,38 @@ function kallioRibbon(group:T.Group,points:number[][],width:number,color:number,
   }
 }
 
+function pedestrianHead(parent:T.Group,site:typeof stationSites[number],side:number) {
+  const pole=new T.Group(),p=stationPoint(site.at,side*(site.halfWidth+0.48))
+  pole.position.set(p.x+1.75*Math.sin(p.heading),0,p.z-1.75*Math.cos(p.heading))
+  pole.rotation.y=-p.heading-side*Math.PI/2
+  box(pole,0x687777,0,1.1,0,0.09,2.2,0.09)
+  box(pole,0x172b2c,0,2.16,0,0.39,0.79,0.23)
+  const icons=[false,true].map(walk=>{
+    const material=new T.MeshBasicMaterial({toneMapped:false})
+    const y=walk ? 1.98 : 2.34
+    const head=new T.Mesh(new T.CircleGeometry(0.037,10),material)
+    head.position.set(0,y+0.11,0.12)
+    pole.add(head)
+    function bar(x:number,dy:number,length:number,angle=0) {
+      const limb=new T.Mesh(new T.BoxGeometry(0.033,length,0.012),material)
+      limb.position.set(x,y+dy,0.122)
+      limb.rotation.z=angle
+      pole.add(limb)
+    }
+    bar(0,0.018,0.11)
+    for (const sign of [-1,1]) {
+      bar(sign*(walk ? 0.045 : 0.02),-0.09,0.125,walk ? sign*0.65 : 0)
+      bar(sign*0.054,0,0.105,sign*(walk ? 0.95 : 0.3))
+    }
+    return material
+  })
+  parent.add(pole)
+  return (walk:boolean)=>{
+    icons[0].color.setHex(walk ? 0x304044 : 0xff4435)
+    icons[1].color.setHex(walk ? 0x38f898 : 0x304044)
+  }
+}
+
 export function stationGround() {
   const scenery=new T.Group(),white=0xf6f3e5,asphalt=0x505555
   box(scenery,0xa7a698,216,-0.13,-141,650,0.1,540)
@@ -1056,9 +1089,17 @@ export function stationGround() {
     group.add(light)
     return {light,color}
   }))
-  return {group,update(tick:number) {
+  const walkSignals=new T.Group()
+  group.add(walkSignals)
+  const pairs=stationSites.map(site=>[-1,1].map(side=>pedestrianHead(walkSignals,site,side)))
+  return {group,update(tick:number,pedestrians?:readonly StationPedestrian[]) {
+    walkSignals.visible=!!pedestrians
+    pedestrians?.forEach((actor,i)=>{
+      const phase=crossingPhase(actor,tick)
+      for (const setWalk of pairs[i]) setWalk(phase.walk)
+    })
     lenses.forEach((head,index)=>{
-      const phase=stationPhase(index,tick)
+      const phase=stationPhase(index,tick,pedestrians)
       const lit=[phase==='red' || phase==='red-amber',phase==='amber' || phase==='red-amber',phase==='green']
       head.forEach(({light,color},i)=>light.material.color.setHex(lit[i] ? color : 0x283336))
     })
@@ -1674,6 +1715,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   const pupils: ReturnType<typeof pedestrian>[] = []
   const walkers: ReturnType<typeof pedestrian>[] = []
   const routeWalkers:ReturnType<typeof pedestrian>[]=[]
+  const stationWalkers:ReturnType<typeof pedestrian>[]=[]
   function placePedestrian(parent:T.Group,pool: typeof pupils, index: number, x: number, z: number, rotation: number, stride: number) {
     let model = pool[index]
     const child = pool === pupils
@@ -2073,7 +2115,13 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       }
     } else if (state.world==='kamppi') {
       if (!kamppi) { kamppi=stationGround(); scene.add(kamppi.group) }
-      kamppi.update(state.tick)
+      kamppi.update(state.tick,state.pedestrians)
+      for (const {person} of stationWalkers) person.visible=false
+      for (const [i,{site,walker}] of (state.pedestrians ?? []).entries()) {
+        const p=stationWalkerPoint(site,walker.x)
+        const stride=walker.blocked || walker.x===site.endX ? 0 : Math.sin((site.startX-walker.x)*5.8)
+        placePedestrian(kamppi.group,stationWalkers,i,p.x,p.z,(site.fromLeft ? -1 : 1)*Math.PI/2-p.heading,stride)
+      }
       for (const {model} of queueModels) model.visible=false
       state.traffic?.forEach((actor,i)=>{
         if (!queueModels[i]) {
