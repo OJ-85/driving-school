@@ -10,6 +10,7 @@ import { HZ, neutral, type Input } from '../src/sim/vehicle'
 import { protectedTurnLights } from '../src/sim/traffic-lights'
 import { junctionNetwork } from '../src/content/road-scenarios'
 import { turnCue } from '../src/view/exercises'
+import { leftTurnGuide } from '../src/view/left-turn-guide'
 
 beforeAll(prepareCollisions)
 
@@ -60,11 +61,15 @@ describe('left turn across oncoming traffic', () => {
       expect(row?.tip).toContain(cm+' cm')
       expect(row?.tip).toContain(Math.round(frame.speed*3.6)+' km/h')
       expect(row?.practiceId).toBe(record.scenarioId)
+      const guide=leftTurnGuide(reconstruct(record),language)!
+      expect(guide.timeline.find(m=>m.key==='nearMiss')).toMatchObject({tick,actor,label:row?.title})
+      expect(guide.describe(frame).message).toContain(cm+' cm')
     }
     expect((await playRecording(packed)).state).toEqual(s)
     const old = reconstruct({...record,version:edited ? 18 : 7}).at(-1) as LeftTurnState
     expect(old.events).toEqual(s.events.filter(event => !event.closePass))
     expect(old.traffic).toEqual(s.traffic)
+    expect(leftTurnGuide(reconstruct({...record,version:edited ? 18 : 7}),'fi')!.timeline.some(m=>m.key==='nearMiss')).toBe(false)
     expect(old.x).toBe(s.x)
   })
   it.each([[0,0],[240,1]])('records contact without a near miss after %i ticks', (delay,actor) => {
@@ -187,5 +192,81 @@ describe('left turn across oncoming traffic', () => {
     expect(hit.outcome).toBe('collision')
     expect(hit.events).toContainEqual({ rule: 'contact', actor: 0, tick: 1 })
     expect(stepLeftTurn(hit, neutral)).toBe(hit)
+  })
+})
+
+describe('left-turn replay guide',()=>{
+  function replay(record:Recording,language:'fi'|'sv'|'en'='en') {
+    const frames=reconstruct(record) as LeftTurnState[]
+    const guide=leftTurnGuide(frames,language)!
+    const tick=(key:string)=>guide.timeline.find(m=>m.key===key)!.tick
+    return {frames,guide,tick}
+  }
+  it('distinguishes the two cars and both accepted mirror choices',()=>{
+    const {record}=drive(620)
+    for(const mirror of ['mirror-center','mirror-left'] as const) {
+      record.inputs[5].check=mirror
+      const {frames,guide,tick}=replay(record)
+      expect(tick('mirrorCheck')).toBe(6)
+      expect(tick('shoulderCheck')).toBe(11)
+      expect(tick('indicate')).toBe(3)
+      expect(guide.describe(frames[6]).label).toMatch(mirror==='mirror-center' ? /Interior/ : /Left/)
+      expect(tick('cleared0')).toBeLessThan(tick('cleared1'))
+      expect(guide.describe(frames[tick('cleared0')]).message).toMatch(/second car is \d+ m away.*30 km\/h/)
+      expect(guide.describe(frames[tick('cleared1')-1]).message).toContain('already in the junction')
+      expect(guide.observations.map(m=>m.key)).toEqual(['cleared0','cleared1','turn','complete'])
+      expect(guide.timeline.some(m=>m.key.startsWith('arrow-') || m.key==='line')).toBe(false)
+    }
+  })
+  it('retains the first late glance and every finding at the start of the turn',()=>{
+    const {record}=drive(100,false)
+    const t=replay(record).tick('turn')
+    record.inputs[t-1].check='mirror-left'
+    record.inputs[t].check='shoulder-left'
+    const {frames,guide,tick}=replay(record)
+    expect(tick('lateMirror')).toBe(t)
+    expect(tick('lateShoulder')).toBe(t+1)
+    expect(guide.describe(frames[t+1]).message).toContain('already started')
+    const findings=eventsFor(frames.at(-1)!,'en').filter(e=>e.tick===t)
+    expect(findings).toHaveLength(3)
+    for(const event of findings) expect(guide.describe(frames[t]).message).toContain(event.tip)
+  })
+  it.each([[0,0,198],[240,1,560]])('locates contact after %i ticks with the correct car',(wait,actor,at)=>{
+    const {record}=drive(wait)
+    const {guide,tick}=replay(record)
+    expect(tick('contact')).toBe(at)
+    expect(guide.timeline.find(m=>m.key==='contact')?.actor).toBe(actor)
+    expect(guide.timeline.some(m=>m.key==='nearMiss')).toBe(false)
+    expect(guide.timeline.every(m=>m.tick<=at)).toBe(true)
+  })
+  it('shows the arrow at entry without treating the waiting car as a yield violation',()=>{
+    const {record}=drive(9*HZ,true,36,'protected')
+    const {guide,tick,frames}=replay(record)
+    expect(tick('arrow-red')).toBe(0)
+    expect(tick('arrow-red-amber')).toBe(480)
+    expect(tick('arrow-green')).toBe(540)
+    expect(tick('line')).toBeGreaterThan(tick('arrow-green'))
+    expect(guide.describe(frames[tick('line')]).label).toContain('Green')
+    expect(guide.timeline.some(m=>m.key==='yield' || m.key==='cleared1')).toBe(false)
+    expect(guide.describe(frames.at(-1)!).message).toContain('followed the left-turn arrow')
+  })
+  it('distinguishes the crossing from a red light fault and uses the edited starting phase',()=>{
+    const {record}=drive(0,true,36,'protected')
+    const {guide,tick,frames}=replay(record)
+    expect(tick('redLight')).toBe(tick('line'))
+    expect(guide.describe(frames[tick('line')]).label).toContain('Red')
+    const edited=authoredRecording({...leftTurnDraft('protected'),initialArrow:'green'})
+    const rerun=replay(drive(0,true,37,'protected',edited).record)
+    expect(rerun.tick('arrow-green')).toBe(0)
+    expect(rerun.guide.timeline.some(m=>m.key==='redLight')).toBe(false)
+  })
+  it('labels the same leading corner on amber even when braking was no longer possible',()=>{
+    const start=startLeftTurn(85,leftTurn.scenarios.protected)
+    const before={...start,z:junctionNetwork.lineZ+2.21,tick:17*HZ-1}
+    const after=stepLeftTurn(before,neutral)
+    expect(after.amberCommitted).toBe(true)
+    const events=leftTurnGuide([before,after],'en')!.timeline
+    expect(events.find(m=>m.key==='line')).toMatchObject({tick:after.tick,label:'Crossed the stop line · Amber'})
+    expect(events.some(m=>m.key==='amberLight')).toBe(false)
   })
 })

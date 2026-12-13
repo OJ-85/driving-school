@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict'
+import {replayBrowser} from './replay-browser.mjs'
+
+export default async function leftTurnGuide(page,base) {
+  const {by,text,ready,click,language,reload,savedReplay}=await replayBrowser(page)
+  const path=id=>by(id).getAttribute('d')
+  async function jump(key) {
+    const moment=by('junction-guide').locator('[data-moment="'+key+'"]')
+    assert.equal(await moment.count(),1,key+' in '+await text('junction-moments'))
+    await moment.evaluate(node=>{node.click();window.advance()})
+    assert.equal(await moment.getAttribute('aria-current'),'time')
+    return Number(await by('timeline').inputValue())
+  }
+  async function shot(key) {
+    if(!process.env.LEFT_SCREENSHOTS) return
+    await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'end'}))
+    await page.screenshot({path:'output/left-'+key+'.png'})
+  }
+  async function drive(arrow) {
+    await by('exercise').selectOption(arrow ? 'koivula-protected-left' : 'koivula-left-turn')
+    await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+    await click('primary')
+    await page.evaluate(wait=>{
+      const el=id=>document.getElementById(id)
+      const held=new Set()
+      function key(code,on) {
+        if(held.has(code)===on) return
+        if(on) held.add(code)
+        else held.delete(code)
+        window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
+      }
+      window.advance()
+      const gl=document.querySelector('canvas').getContext('webgl2')
+      for(let t=0,i=0;t<1500 && el('review').hidden;i++) {
+        const cue=el('description').textContent
+        key('Digit2',t===0)
+        key('KeyQ',t===8)
+        key('KeyZ',t===16)
+        key('ArrowDown',t<wait)
+        key('ArrowUp',t>=wait && Number(el('speed').textContent)<14)
+        key('KeyA',cue.startsWith('Steer left'))
+        key('KeyD',cue.startsWith('Steer right'))
+        const step=t<wait ? 8 : 6
+        window.advance(step)
+        t+=step
+        if(i%25===24) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+      }
+      for(const code of held) key(code,false)
+      if(gl.isContextLost()) throw Error('Left turn WebGL context lost')
+    },arrow ? 544 : 120)
+    assert.ok(await by('review').isVisible(),await text('description'))
+    if(arrow) assert.equal(await text('feedback-title'),'Safe left turn')
+    await click('review')
+    await page.evaluate(()=>window.advance())
+    assert.equal(await by('left-turn-routes').getAttribute('display'),'inline')
+    assert.equal(await by('roundabout-routes').getAttribute('display'),'none')
+    assert.equal(await by('cycle-turn-routes').getAttribute('display'),'none')
+    assert.equal(await path('own-path'),'')
+  }
+  await page.goto(base+'?seed=fixed')
+  await ready()
+  await language('en')
+  await drive(false)
+  const mirror=await jump('mirrorCheck')
+  const shoulder=await jump('shoulderCheck')
+  const first=await jump('cleared0')
+  assert.match(await text('junction-phase'),/second car is \d+ m away.*30 km\/h/)
+  assert.equal(await path('turn-stop-line'),'')
+  assert.ok(await path('trace-traffic-past'))
+  assert.ok(await path('trace-following-future'))
+  await shot('gap')
+  const brake=await jump('yield')
+  assert.equal(await text('junction-caption'),'Car 2')
+  assert.notEqual(await by('oncoming-0').getAttribute('stroke'),await by('oncoming-1').getAttribute('stroke'))
+  const contact=await jump('contact')
+  assert.equal(contact,554)
+  assert.ok(mirror<shoulder && shoulder<first && first<brake && brake<contact)
+  assert.ok(await path('trace-player-past'))
+  assert.equal(await path('trace-following-future'),'')
+  await shot('contact')
+  await click('camera')
+  assert.equal(await jump('yield'),brake)
+  assert.ok(await by('junction-paths').isHidden())
+  await click('primary')
+  await language('sv')
+  await savedReplay()
+  assert.match(await text('junction-guide-title'),/mötande trafik/)
+  assert.equal(await jump('contact'),contact)
+  assert.equal(await text('junction-caption'),'Bil 2')
+
+  await reload()
+  await language('en')
+  await drive(true)
+  assert.equal(await jump('arrow-red'),0)
+  assert.ok(await path('turn-stop-line'))
+  const red=await by('turn-stop-line').getAttribute('stroke')
+  const readyAt=await jump('arrow-red-amber')
+  const green=await jump('arrow-green')
+  assert.notEqual(await by('turn-stop-line').getAttribute('stroke'),red)
+  const line=await jump('line')
+  assert.match(await text('junction-caption'),/Green/)
+  await shot('green')
+  const turn=await jump('turn')
+  const complete=await jump('complete')
+  assert.deepEqual([readyAt,green],[480,540])
+  assert.ok(green<line && line<turn && turn<complete)
+  assert.equal(await by('observations').locator('option').filter({hasText:'Crossed the stop line'}).getAttribute('value'),String(line))
+  await click('show-paths')
+  await page.evaluate(()=>window.advance())
+  assert.ok(await by('junction-paths').isHidden())
+  await click('primary')
+  await language('fi')
+  await savedReplay()
+  await page.setViewportSize({width:390,height:844})
+  assert.equal(await jump('line'),line)
+  assert.match(await text('junction-caption'),/Vihreä/)
+  assert.equal(await jump('complete'),complete)
+  assert.ok(await by('junction-guide').evaluate(node=>node.scrollWidth<=node.clientWidth))
+  await shot('mobile')
+  return {first,brake,contact,green,line,turn,complete}
+}
