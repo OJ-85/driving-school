@@ -99,6 +99,7 @@ const seconds = (tick: number, language: LessonLanguage = 'fi') => (tick / HZ).t
 }) + ' s'
 
 type RetryEvent = (tick:number, title:string)=>void
+type World = Session['world']
 
 function schoolSpeed(metresPerSecond: number, language: LessonLanguage) {
   return schoolZoneText[language].speed + ' ' + (metresPerSecond * 3.6).toLocaleString(language,{maximumFractionDigits:1}) + ' km/h'
@@ -116,6 +117,113 @@ function trafficActSource(reference: string, language: LessonLanguage, ...additi
   const prefix = trafficAct.title + ', '
   const label = (ref:string) => ref.startsWith(prefix) ? act.title + ', ' + sectionLabel(ref.slice(prefix.length), language) : ref
   source.textContent = [reference,...additional].filter((s):s is string=>!!s).map(label).join(' · ')
+}
+
+// Practice worlds whose verdict is plain text: a title, a summary, a tip and the law it rests on.
+// Worlds with interactive summaries (signposted routes, the course, junctions) build their own panels in feedback().
+interface VerdictText { title: string, body: string, tip: string, source: string, more?: (string | undefined)[] }
+interface VerdictContext { report: ReturnType<typeof assess>, language: LessonLanguage, recording?: Recording }
+type Verdict<W extends World> = (final: Extract<Session, { world: W }>, context: VerdictContext) => VerdictText
+const finishedClean = (final: { outcome: Session['outcome'], events: readonly unknown[] }) => final.outcome === 'finished' && !final.events.length
+
+const worldVerdicts: { [W in World]?: Verdict<W> } = {
+  school: (final, {language}) => {
+    const clean = finishedClean(final), school = schoolZoneText[language]
+    return { title: clean ? school.safe : school.heading,
+      body: clean ? school.success : final.outcome === 'timeout' ? school.timeout : school.review, tip: '', source: schoolZone.source }
+  },
+  'narrow-street': (final, {language}) => {
+    const clean = finishedClean(final), copy = narrowStreetText[language]
+    const sign = narrowRoad.meetings.get(final.scenarioId)?.player.code
+    return { title: clean ? copy.success : copy.heading,
+      body: clean ? copy.clean[sign ?? 'unsigned'] : final.outcome === 'timeout' ? copy.timeout : copy.review, tip: '',
+      source: narrowStreet.source + (sign ? ' sekä merkit B3 ja B4' : '') }
+  },
+  roundabout: (final, {language}) => {
+    const clean = finishedClean(final), ring = residentialReview[language]
+    const {exitNumber, target} = roundaboutRoute(final.scenarioId)
+    const body = final.dual ? (clean ? ring.dualClear : ring.dualReview)
+      : clean ? ring.ringClear(exitNumber, target.outgoing.street.name) : final.outcome === 'timeout' ? ring.ringTimeout : ring.ringReview
+    return { title: clean ? ring.ringSuccess : ring.ringHeading, body, tip: '',
+      source: final.dual ? 'Tieliikennelaki 729/2018, 35 ja 48 §' : roundabout.source }
+  },
+  'left-turn': (final, {language}) => {
+    const clean = finishedClean(final), city = cityReview[language]
+    return { title: clean ? city.turnSuccess : city.turnHeading,
+      body: clean ? (final.signalOffsetSeconds === undefined ? city.turnGap : city.turnClear)
+        : final.outcome === 'timeout' ? city.turnTimeout : city.turnReview,
+      tip: '', source: leftTurn.source, more: [final.signalOffsetSeconds !== undefined ? leftTurn.signalSource : undefined] }
+  },
+  'cycle-turn': (final, {language}) => {
+    const clean = finishedClean(final), turn = residentialReview[language], scooter = final.riderKind === 'scooter'
+    return { title: clean ? turn.turnSuccess : turn.turnHeading,
+      body: clean ? turn.turnClear(scooter) : final.outcome === 'timeout' ? turn.turnTimeout : turn.turnReview(scooter), tip: '',
+      source: scooter ? 'Tieliikennelaki 729/2018, 24 ja 52 §' : cycleTurn.source }
+  },
+  crossing: (final, {language}) => {
+    const clean = finishedClean(final), crossing = residentialReview[language]
+    const tip = final.season ? crossingPracticeText[language].surfaceReview
+      : crossings.scenarios[final.crossing].stoppedVan ? screenedCrossingText[language].review
+      : final.runStartedAt != null ? crossingPracticeText[language].childReview : ''
+    return { title: clean ? crossing.crossingSuccess : crossing.crossingHeading,
+      body: clean ? (final.stoppedBeside ? crossing.stopped : crossing.clear)
+        : final.outcome === 'timeout' ? crossing.crossingTimeout : crossing.crossingReview,
+      tip, source: final.glass ? 'Tieliikennelaki 729/2018, 5 ja 27 §'
+        : final.runStartedAt !== undefined ? 'Tieliikennelaki 729/2018, 27 ja 29 §' : crossings.source }
+  },
+  overtaking: (final, {language}) => peltotieFeedback(final, language),
+  motorway: (final, {report, language}) => {
+    const first = report.events[0], rural = ruralReview[language]
+    return { title: first?.title ?? (final.outcome === 'finished' ? rural.motorwaySuccess : rural.motorwayIncomplete),
+      body: first?.tip ?? (final.outcome === 'finished' ? rural.motorwayClear : rural.motorwayReview), tip: '', source: motorway.source }
+  },
+  'rural-entry': (final, {language}) => {
+    const clean = finishedClean(final), rural = ruralReview[language]
+    return { title: clean ? rural.entrySuccess : rural.entryHeading,
+      body: clean ? rural.entryClear : final.outcome === 'timeout' ? rural.timeout : rural.entryReview,
+      tip: final.events.some(e => e.rule === 'yield') ? rural.entryYield : '', source: ruralEntry.source }
+  },
+  parking: (final, {language}) => parkingFeedback(final, language),
+  'shared-street': (final, {language, recording}) => {
+    const variant = Object.values(sharedStreet.scenarios).find(v => v.id === final.scenarioId)!
+    const clean = finishedClean(final), text = sharedStreetText[language]
+    const goals = language === 'fi' ? variant.goals : residentialStrengths[language][final.scenarioId]
+    return { title: variant.name + ' · ' + (clean ? text.success : text.feedback),
+      body: clean ? goals?.['Muiden huomioiminen'] ?? text.success : text.review,
+      tip: recording?.authored?.brief ?? (language === 'fi' ? variant.brief : translatedTask(final.scenarioId, language)!.brief),
+      source: sharedStreet.source + ', ' + ({E24: '43', E26: '44', E28: '45'}[final.sign]) + ' §' }
+  },
+  roadworks: (final, {language}) => {
+    const clean = finishedClean(final), text = roadworksText[language]
+    return { title: clean ? text.success : text.heading, body: clean ? text.clean : text.review, tip: text.tip, source: roadworks.source }
+  },
+  railway: (final, {language}) => {
+    const clean = finishedClean(final), text = railwayText[language]
+    return { title: clean ? text.success : text.heading, body: clean ? text.clean : !final.train ? text.reviewClear : text.review,
+      tip: text.tip, source: railway.source }
+  },
+  'bus-stop': (final, {language}) => {
+    const clean = finishedClean(final), city = cityReview[language]
+    return { title: clean ? city.busSuccess : city.busHeading, body: clean ? city.busClear : city.busReview, tip: '', source: busStop.source }
+  },
+  'lane-change': (final, {language}) => {
+    const clean = finishedClean(final), city = cityReview[language], lane = city.lane
+    const body = clean ? city.laneClear : city.laneReview
+    if (final.busLane) return { title: clean ? lane.busLaneClear : lane.busLaneHeading, body, tip: lane.busLaneTip,
+      source: 'Tieliikennelaki 729/2018, 20, 35 ja 48 § sekä liite 3.5, E9 ja E10' }
+    if (final.zipper) return { title: clean ? lane.zipperClear : lane.zipperHeading, body, tip: lane.zipperTip,
+      source: 'Tieliikennelaki 729/2018, 20, 35 ja 48 § sekä liite 3.5, E30' }
+    if (final.rearAmbulance) return { title: clean ? lane.ambulanceClear : lane.ambulanceHeading, body, tip: lane.ambulanceTip,
+      source: 'Tieliikennelaki 729/2018, 10, 35 ja 48 §' }
+    return { title: clean ? city.laneSuccess : city.laneHeading, body, tip: '', source: laneChange.source }
+  },
+  departure: (final, {language}) => {
+    const clean = finishedClean(final), copy = curbDepartureText[language]
+    return { title: clean ? copy.success : copy.heading,
+      body: clean ? copy.clear : final.exit === 'kerb' ? copy.kerb : final.exit === 'wrong-lane' ? copy.wrongLane
+        : final.outcome === 'timeout' ? copy.timeout : copy.review,
+      tip: final.exit ? copy.exitTip : '', source: departure.source }
+  },
 }
 
 export function feedback(final: Session, seek?: (tick: number) => void, savedReport?: ReturnType<typeof assess>, recording?:Recording, retry?:RetryEvent, language: LessonLanguage = 'fi') {
@@ -300,72 +408,6 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     trafficActSource(junctions[final.junction].source, language)
     return
   }
-  if (final.world === 'school') {
-    const clean = final.outcome === 'finished' && !final.events.length
-    const school = schoolZoneText[language]
-    el('feedback-title').textContent = clean ? school.safe : school.heading
-    el('feedback-body').textContent = clean ? school.success : final.outcome === 'timeout' ? school.timeout : school.review
-    el('feedback-tip').textContent = ''
-    trafficActSource(schoolZone.source, language)
-    return
-  }
-  if (final.world === 'narrow-street') {
-    const clean = final.outcome==='finished' && !final.events.length
-    const copy=narrowStreetText[language]
-    const sign=narrowRoad.meetings.get(final.scenarioId)?.player.code
-    el('feedback-title').textContent=clean ? copy.success : copy.heading
-    el('feedback-body').textContent=clean ? copy.clean[sign ?? 'unsigned'] : final.outcome==='timeout' ? copy.timeout : copy.review
-    el('feedback-tip').textContent=''
-    trafficActSource(narrowStreet.source+(sign ? ' sekä merkit B3 ja B4' : ''),language)
-    return
-  }
-  if (final.world === 'roundabout') {
-    const clean = final.outcome === 'finished' && !final.events.length
-    const {exitNumber,target} = roundaboutRoute(final.scenarioId)
-    const ring = residentialReview[language]
-    el('feedback-title').textContent = clean ? ring.ringSuccess : ring.ringHeading
-    el('feedback-body').textContent = clean ? ring.ringClear(exitNumber,target.outgoing.street.name)
-      : final.outcome === 'timeout' ? ring.ringTimeout : ring.ringReview
-    if(final.dual) {
-      el('feedback-body').textContent=clean ? ring.dualClear : ring.dualReview
-    }
-    el('feedback-tip').textContent = ''
-    trafficActSource(final.dual ? 'Tieliikennelaki 729/2018, 35 ja 48 §' : roundabout.source, language)
-    return
-  }
-  if (final.world === 'left-turn') {
-    const clean = final.outcome === 'finished' && !final.events.length
-    el('feedback-title').textContent = clean ? city.turnSuccess : city.turnHeading
-    el('feedback-body').textContent = clean ? (final.signalOffsetSeconds===undefined ? city.turnGap : city.turnClear)
-      : final.outcome === 'timeout' ? city.turnTimeout : city.turnReview
-    el('feedback-tip').textContent = ''
-    trafficActSource(leftTurn.source,language,final.signalOffsetSeconds !== undefined ? leftTurn.signalSource : undefined)
-    return
-  }
-  if (final.world === 'cycle-turn') {
-    const clean = final.outcome === 'finished' && !final.events.length
-    const turn = residentialReview[language]
-    const scooter = final.riderKind === 'scooter'
-    el('feedback-title').textContent = clean ? turn.turnSuccess : turn.turnHeading
-    el('feedback-body').textContent = clean ? turn.turnClear(scooter) : final.outcome === 'timeout' ? turn.turnTimeout : turn.turnReview(scooter)
-    el('feedback-tip').textContent = ''
-    trafficActSource(scooter ? 'Tieliikennelaki 729/2018, 24 ja 52 §' : cycleTurn.source, language)
-    return
-  }
-  if (final.world === 'crossing') {
-    const clean = final.outcome === 'finished' && !final.events.length
-    const crossing = residentialReview[language]
-    el('feedback-title').textContent = clean ? crossing.crossingSuccess : crossing.crossingHeading
-    el('feedback-body').textContent = clean ? (final.stoppedBeside ? crossing.stopped : crossing.clear)
-      : final.outcome === 'timeout' ? crossing.crossingTimeout : crossing.crossingReview
-    el('feedback-tip').textContent = final.runStartedAt != null
-      ? crossingPracticeText[language].childReview : ''
-    if (crossings.scenarios[final.crossing].stoppedVan) el('feedback-tip').textContent = screenedCrossingText[language].review
-    if (final.season) el('feedback-tip').textContent = crossingPracticeText[language].surfaceReview
-    trafficActSource(final.glass ? 'Tieliikennelaki 729/2018, 5 ja 27 §'
-      : final.runStartedAt !== undefined ? 'Tieliikennelaki 729/2018, 27 ja 29 §' : crossings.source, language)
-    return
-  }
   if (final.world === 'rural-tour') {
     const practice=ruralPracticeFeedback(final,language)
     if (practice) {
@@ -410,100 +452,13 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     trafficActSource(file.source,language)
     return
   }
-  if (final.world === 'overtaking') {
-    const {title,body,tip,source}=peltotieFeedback(final,language)
-    el('feedback-title').textContent=title
-    el('feedback-body').textContent=body
-    el('feedback-tip').textContent=tip
-    trafficActSource(source,language)
-    return
-  }
-  if (final.world === 'motorway') {
-    const first = report.events[0]
-    el('feedback-title').textContent = first?.title ?? (final.outcome==='finished' ? rural.motorwaySuccess : rural.motorwayIncomplete)
-    el('feedback-body').textContent = first?.tip ?? (final.outcome==='finished' ? rural.motorwayClear : rural.motorwayReview)
-    el('feedback-tip').textContent = ''
-    trafficActSource(motorway.source,language)
-    return
-  }
-  if (final.world === 'rural-entry') {
-    const clean = final.outcome === 'finished' && !final.events.length
-    el('feedback-title').textContent = clean ? rural.entrySuccess : rural.entryHeading
-    el('feedback-body').textContent = clean ? rural.entryClear : final.outcome === 'timeout' ? rural.timeout : rural.entryReview
-    el('feedback-tip').textContent = final.events.some(e=>e.rule==='yield') ? rural.entryYield : ''
-    trafficActSource(ruralEntry.source,language)
-    return
-  }
-  if (final.world === 'parking') {
-    const result=parkingFeedback(final,language)
-    el('feedback-title').textContent=result.title
-    el('feedback-body').textContent=result.body
-    el('feedback-tip').textContent=result.tip
-    trafficActSource(result.source,language)
-    return
-  }
-  if(final.world==='shared-street') {
-    const variant=Object.values(sharedStreet.scenarios).find(v=>v.id===final.scenarioId)!
-    const clean=final.outcome==='finished' && !final.events.length
-    const text=sharedStreetText[language]
-    const goals=language==='fi' ? variant.goals : residentialStrengths[language][final.scenarioId]
-    el('feedback-title').textContent=variant.name+' · '+(clean ? text.success : text.feedback)
-    el('feedback-body').textContent=clean ? goals?.['Muiden huomioiminen'] ?? text.success : text.review
-    el('feedback-tip').textContent=recording?.authored?.brief ?? (language==='fi' ? variant.brief : translatedTask(final.scenarioId,language)!.brief)
-    trafficActSource(sharedStreet.source+', '+({E24:'43',E26:'44',E28:'45'}[final.sign])+' §',language)
-    return
-  }
-  if (final.world === 'roadworks' || final.world === 'railway') {
-    const clean = final.outcome === 'finished' && !final.events.length
-    const text = final.world === 'roadworks' ? roadworksText[language] : railwayText[language]
-    el('feedback-title').textContent = clean ? text.success : text.heading
-    el('feedback-body').textContent = clean ? text.clean :
-      final.world === 'railway' && !final.train ? railwayText[language].reviewClear : text.review
+  const verdict = worldVerdicts[final.world] as Verdict<typeof final.world> | undefined
+  const text = verdict?.(final as never, { report, language, recording })
+  if (text) {
+    el('feedback-title').textContent = text.title
+    el('feedback-body').textContent = text.body
     el('feedback-tip').textContent = text.tip
-    trafficActSource(final.world === 'roadworks' ? roadworks.source : railway.source,language)
-    return
-  }
-  if (final.world === 'bus-stop') {
-    const clean = final.outcome === 'finished' && !final.events.length
-    el('feedback-title').textContent = clean ? city.busSuccess : city.busHeading
-    el('feedback-body').textContent = clean ? city.busClear
-      : city.busReview
-    el('feedback-tip').textContent = ''
-    trafficActSource(busStop.source,language)
-    return
-  }
-  if (final.world === 'lane-change') {
-    const clean = final.outcome === 'finished' && !final.events.length
-    el('feedback-title').textContent = clean ? city.laneSuccess : city.laneHeading
-    el('feedback-body').textContent = clean ? city.laneClear
-      : city.laneReview
-    el('feedback-tip').textContent = ''
-    trafficActSource(laneChange.source,language)
-    if (final.rearAmbulance) {
-      el('feedback-title').textContent = clean ? city.lane.ambulanceClear : city.lane.ambulanceHeading
-      el('feedback-tip').textContent = city.lane.ambulanceTip
-      trafficActSource('Tieliikennelaki 729/2018, 10, 35 ja 48 §',language)
-    }
-    if (final.zipper) {
-      el('feedback-title').textContent = clean ? city.lane.zipperClear : city.lane.zipperHeading
-      el('feedback-tip').textContent = city.lane.zipperTip
-      trafficActSource('Tieliikennelaki 729/2018, 20, 35 ja 48 § sekä liite 3.5, E30',language)
-    }
-    if (final.busLane) {
-      el('feedback-title').textContent = clean ? city.lane.busLaneClear : city.lane.busLaneHeading
-      el('feedback-tip').textContent = city.lane.busLaneTip
-      trafficActSource('Tieliikennelaki 729/2018, 20, 35 ja 48 § sekä liite 3.5, E9 ja E10',language)
-    }
-    return
-  }
-  if (final.world === 'departure') {
-    const clean = final.outcome === 'finished' && !final.events.length
-    const copy=curbDepartureText[language]
-    el('feedback-title').textContent = clean ? copy.success : copy.heading
-    el('feedback-body').textContent = clean ? copy.clear : final.exit === 'kerb' ? copy.kerb : final.exit === 'wrong-lane' ? copy.wrongLane
-      : final.outcome === 'timeout' ? copy.timeout : copy.review
-    el('feedback-tip').textContent = final.exit ? copy.exitTip : ''
-    trafficActSource(departure.source,language)
+    trafficActSource(text.source, language, ...(text.more ?? []))
     return
   }
   if (final.world === 'course') {
@@ -589,7 +544,6 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
 }
 
 
-type World = Session['world']
 type FrameOf<W extends World> = Extract<Session, { world: W }>
 interface CaptionContext {
   index: number
