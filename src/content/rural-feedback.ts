@@ -120,6 +120,7 @@ export const ruralReview = {
 
 const strengthGroup: Partial<Record<string,keyof typeof strengths.en>> = {
   'koivula-rural-tour':'tour', 'koivula-rural-tour-generated-v1':'tour',
+  'soratie-kelirikko':'thaw', 'harjuntie-ennakoiva':'economy',
   'koivula-rural-right':'entry', 'koivula-rural-left':'entry',
   'koivula-overtaking-meet':'meet', 'koivula-overtaking-pass':'pass',
   'peltotie-sudden-stop':'suddenStop','peltotie-phone':'phone','peltotie-passenger':'passenger','peltotie-fatigue':'fatigue',
@@ -129,6 +130,14 @@ const strengthGroup: Partial<Record<string,keyof typeof strengths.en>> = {
 }
 const strengths = {
   sv: {
+    thaw: {
+      'Ajoneuvon käsittely':'Du höll dig på din sida av grusvägen.',
+      'Liikennetilanteiden ennakointi ja hallinta':'Du valde fast underlag eller anpassade farten till skadan i vägen.',
+    },
+    economy: {
+      'Ajoneuvon käsittely':'Du undvek att bromsa och sedan öka till samma fart igen på den fria raksträckan.',
+      'Liikennetilanteiden ennakointi ja hallinta':'Du anpassade farten till den lägre hastighetsgränsen i byn.',
+    },
     tour: {
       'Ajoneuvon käsittely': 'Du höll din körlinje på den kurviga landsvägen.',
       'Muiden huomioiminen': 'Du stannade i ditt körfält vid möten.',
@@ -187,6 +196,14 @@ const strengths = {
     },
   },
   en: {
+    thaw: {
+      'Ajoneuvon käsittely':'You stayed on your side of the gravel road.',
+      'Liikennetilanteiden ennakointi ja hallinta':'You chose firm ground or adjusted your speed to cross the damaged section.',
+    },
+    economy: {
+      'Ajoneuvon käsittely':'You avoided braking and accelerating back to the same speed on the clear straight.',
+      'Liikennetilanteiden ennakointi ja hallinta':'You adjusted your speed to the lower limit in the village.',
+    },
     tour: {
       'Ajoneuvon käsittely': 'You held your line on the winding rural road.',
       'Muiden huomioiminen': 'You stayed in your lane when meeting oncoming traffic.',

@@ -1,5 +1,6 @@
 import ruralTour from '../content/rural-tour.json'
 import { examRoadText } from '../content/exam-road-text'
+import { ruralTourText } from '../content/rural-tour-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { generatedRoads,ruralRouteIndex } from '../content/generated-exam-roads'
 import { measureSteadyDriving, startEconomy, type EconomyDrive } from './economical-driving'
@@ -134,18 +135,20 @@ export function ruralVoiceCue(s:RuralTourState):keyof typeof ruralTour.voice | u
   if(i && section.limit<80 && sections[i-1].limit===80 && s.distance-section.at<100) return 'kyla'
 }
 export function ruralTourCue(s:RuralTourState, language:LessonLanguage = 'fi') {
+  const text=ruralTourText[language]
   if(s.thaw) {
-    if(s.thaw.patch!==null) return thawRoad.patches[s.thaw.patch].name+' renkaiden alla. Pidä vauhti hitaana ja ajolinja vakaana.'
-    const next=thawRoad.patches.find(p=>p.at+p.halfLength>s.distance-2.2)
-    if(!next) return 'Vauriot jäivät taakse. Jatka Soratien loppuun.'
+    if(s.thaw.patch!==null) return text.patches[s.thaw.patch]+' '+text.contact
+    const index=thawRoad.patches.findIndex(p=>p.at+p.halfLength>s.distance-2.2)
+    if(index<0) return text.clear
+    const next=thawRoad.patches[index]
     const metres=Math.max(0,Math.ceil(next.at-next.halfLength-s.distance-2.2))
-    return next.name+' · '+metres+' m. Valitse kantava kohta omalta puoleltasi tai hidasta ennen vauriota.'
+    return text.patches[index]+' · '+metres+' m. '+text.approach
   }
   if(s.economy) {
     const sign=villageRoad.sections[1]
-    if(s.distance+2.2<village.economy.steadyEnd) return 'Harjuntie on vapaa. Pidä vauhti tasaisena.'
-    if(!s.economy.limitEntry) return 'Kylätien '+sign.limit+' km/h -merkki on '+Math.max(0,Math.ceil(sign.at-s.distance-2.2))+' metrin päässä. Sovita vauhti ennen merkkiä.'
-    return 'Jatka Kylätietä. Maaliin on '+Math.max(0,Math.ceil(villageRoad.finishDistance-s.distance))+' m.'
+    if(s.distance+2.2<village.economy.steadyEnd) return text.straight
+    if(!s.economy.limitEntry) return text.sign(sign.limit,Math.max(0,Math.ceil(sign.at-s.distance-2.2)))
+    return text.finish(Math.max(0,Math.ceil(villageRoad.finishDistance-s.distance)))
   }
   const cue=ruralVoiceCue(s), copy=examRoadText[language]
   return (cue ? copy.rural[cue] : copy.continueRural)+' '+copy.remaining+' '+(Math.max(0,ruralRoad(s).finishDistance-s.distance)/1000).toLocaleString(language,{maximumFractionDigits:1})+' km.'
