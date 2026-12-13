@@ -4,6 +4,8 @@ import { kallioSharedPaths, sharedPathWidth } from '../content/kallio-shared-pat
 import { kallioBusStops, stopSidewalkWidth } from '../content/kallio-bus-stops'
 import { kallioRails } from '../content/kallio-tracks'
 import { kallioRiderPose } from '../sim/kallio-cyclist'
+import { stationFinish, stationFork, stationLane, stationLights, stationMap, stationPoint, stationZebras } from '../content/kamppi-station'
+import { stationPhase } from '../sim/kamppi'
 import { approachCrossingStripes, mappedCrossingStripes, kallioRoadsideSigns, kallioWalker, kallioWalkerPoint, crossingHeading } from '../content/kallio-crossings'
 import { kallioTurnBans, networkBuildings, networkSegments, plannedJunctions, plannedJunctionRadius, plannedRoadWidth, recordedKallioRoute, routePoint, type PlannedRoute } from '../content/kallio-route-drive'
 import { postedSign, signFace, speedFace } from './traffic-sign'
@@ -942,6 +944,127 @@ function kallioRibbon(group:T.Group,points:number[][],width:number,color:number,
   }
 }
 
+export function stationGround() {
+  const scenery=new T.Group(),white=0xf6f3e5,asphalt=0x505555
+  box(scenery,0xa7a698,216,-0.13,-141,650,0.1,540)
+  for (const line of [stationMap.straight,stationMap.postikatu]) kallioRibbon(scenery,line,3.5,asphalt,-0.025)
+  for (const line of stationMap.tram) {
+    kallioRibbon(scenery,line,3,0x787970,-0.055)
+    for (const side of [-1,1]) {
+      const rail=line.map(([x,z],i)=>{
+        const a=line[Math.max(0,i-1)],b=line[Math.min(i+1,line.length-1)]
+        const h=Math.atan2(b[0]-a[0],a[1]-b[1])
+        return [x+side*0.5*Math.cos(h),z+side*0.5*Math.sin(h)]
+      })
+      kallioRibbon(scenery,rail,0.08,0xb7bdbe,-0.03)
+    }
+  }
+  function mark(at:number,right:number,width:number,length:number,color=white) {
+    const p=stationPoint(at,right)
+    box(scenery,color,p.x,0.012,p.z,width,0.014,length).rotation.y=-p.heading
+  }
+  // Share the two edge vertices between adjoining strips, including the
+  // approach taper and the tight bend on Stationsplatsen.
+  const end=stationFinish+15
+  function edge(at:number,side:number,offset:number) {
+    const p=stationPoint(at),a=stationPoint(at-1.6),b=stationPoint(at+1.6)
+    const h=Math.atan2(b.x-a.x,a.z-b.z),r=side*(1.75+stationLane(at)+offset)
+    return new T.Vector2(p.x+r*Math.cos(h),-p.z-r*Math.sin(h))
+  }
+  function strip(from:number,to:number,left:number,right:number,margin:number,inset:number,color:number,y:number) {
+    const n=Math.ceil((to-from)*2)
+    const stations=Array.from({length:n+1},(_,i)=>from+(to-from)*i/n)
+    const border=[...stations.map(d=>edge(d,left,margin)),...stations.reverse().map(d=>edge(d,right,inset))]
+    const geo=new T.ShapeGeometry(new T.Shape(border)).rotateX(-Math.PI/2)
+    part(scenery,geo,color,0,y,0,1,1,1)
+  }
+  strip(0,end,-1,1,3,3,0x939698,-0.035)
+  strip(0,end,-1,1,0,0,asphalt,0)
+  for (const side of [-1,1]) {
+    const sections=side===1 ? [[0,end]] : [[0,stationFork-2],[stationFork+19,end]]
+    for (const [a,b] of sections) {
+      strip(a,b,side,side,-0.17,-0.07,0xdedbc8,0.01)
+      strip(a,b,side,side,0,0.22,0xc8c3b4,0.018)
+    }
+  }
+  // Illustrative pavement furniture. Leave each light and crossing unobstructed.
+  for (const at of [32,56,81,105,184,210]) {
+    const p=stationPoint(at,-(3+stationLane(at)))
+    box(scenery,0x526266,p.x,3.35,p.z,0.14,6.7,0.14)
+    const arm=stationPoint(at,-(1.7+stationLane(at)))
+    box(scenery,0x526266,arm.x,6.65,arm.z,2.7,0.16,0.16).rotation.y=-arm.heading
+    const lamp=stationPoint(at,-(0.6+stationLane(at)))
+    box(scenery,0x273c44,lamp.x,6.56,lamp.z,0.95,0.17,0.42).rotation.y=-arm.heading
+  }
+  for (const at of [34,48,78,94,115,142,192,209]) {
+    const p=stationPoint(at,5.6+stationLane(at))
+    box(scenery,0x717b66,p.x,0.12,p.z,2.4,0.28,2.4).rotation.y=-p.heading
+    tree(scenery,p.x,p.z,0.85,false)
+  }
+  for (let at=22;at<stationFork-2;at+=6) mark(at,0,0.12,2.4)
+  for (let at=28;at<stationFinish;at+=8) {
+    if ([86,109,...stationZebras,...stationLights.map(l=>l.at)].every(d=>Math.abs(at-d)>3))
+      mark(at,stationLane(at),0.17,1.2,0xa4dcc9)
+  }
+  for (const at of stationZebras) {
+    const count=at<stationFork ? 8 : 4
+    for (let i=0;i<count;i++) mark(at,(i-(count-1)/2)*0.84,0.42,3)
+  }
+  for (const at of [86,109]) for (const side of [-1,1]) {
+    const p=stationPoint(at,side*1.75)
+    const points=side<0 ? [[-0.1,2],[-0.1,-0.5],[-0.65,-0.5],[0,-2],[0.65,-0.5],[0.1,-0.5],[0.1,2]] :
+      [[-0.4,2],[-0.4,-1],[0.34,-1],[0.34,-1.62],[1.13,-0.9],[0.34,-0.18],[0.34,-0.8],[-0.18,-0.8],[-0.18,2]]
+    const outline=new T.Shape(points.map(([x,z])=>new T.Vector2(x,-z)))
+    const geo=new T.ShapeGeometry(outline).rotateX(-Math.PI/2)
+    part(scenery,geo,white,p.x,0.025,p.z,1,1,1).rotation.y=-p.heading
+  }
+  for (const side of [-1,1]) {
+    const p=stationPoint(stationFinish,side*1.75)
+    box(scenery,0x166bd2,p.x,0.7,p.z,0.18,1.4,0.18)
+    box(scenery,white,p.x,1.1,p.z,0.19,0.2,0.19)
+  }
+  const ring=(points:number[][])=>points.map(([x,z])=>new T.Vector2(x,-z))
+  for (const [i,b] of stationMap.buildings.entries()) for (const outer of b.outer) {
+    const shape=new T.Shape(ring(outer))
+    for (const inner of b.inner) shape.holes.push(new T.Path(ring(inner)))
+    const geometry=new T.ExtrudeGeometry(shape,{depth:b.height,bevelEnabled:false}).rotateX(-Math.PI/2)
+    part(scenery,geometry,[0xd2c7af,0xbdac97,0xb5b7ad,0xb48874][i%4],0,0,0,1,1,1)
+    for (let j=1;j<outer.length;j++) {
+      const [x,z]=outer[j-1],dx=outer[j][0]-x,dz=outer[j][1]-z
+      const count=Math.floor(Math.hypot(dx,dz)/3.6)
+      for (let k=0;k<count;k++) {
+        const f=(k+0.5)/count
+        if (Math.hypot(x+dx*f-220,z+dz*f+148)>135) continue
+        for (let y=2;y<b.height-1;y+=3.2)
+          box(scenery,y===2 ? 0x395059 : 0x637b80,x+dx*f,y,z+dz*f,y===2 ? 2.8 : 1.65,y===2 ? 2.7 : 1.7,0.14).rotation.y=-Math.atan2(dz,dx)
+      }
+    }
+  }
+  const heads=stationLights.map(({at})=>{
+    const half=1.75+stationLane(at)
+    mark(at,0,2*half-0.2,0.4)
+    const p=stationPoint(at+0.5,half+0.55)
+    box(scenery,0x6f8085,p.x,1.52,p.z,0.1,3.04,0.1)
+    box(scenery,0x142629,p.x,3.15,p.z,0.5,1.25,0.29).rotation.y=-p.heading
+    return p
+  })
+  const group=batchWorld(scenery)
+  const lenses=heads.map(p=>[0xff3529,0xffc526,0x24ee83].map((color,i)=>{
+    const light=new T.Mesh(new T.CircleGeometry(0.16,20),new T.MeshBasicMaterial({toneMapped:false}))
+    light.position.set(p.x-0.15*Math.sin(p.heading),3.15+(1-i)*0.37,p.z+0.15*Math.cos(p.heading))
+    light.rotation.y=-p.heading
+    group.add(light)
+    return {light,color}
+  }))
+  return {group,update(tick:number) {
+    lenses.forEach((head,index)=>{
+      const phase=stationPhase(index,tick)
+      const lit=[phase==='red' || phase==='red-amber',phase==='amber' || phase==='red-amber',phase==='green']
+      head.forEach(({light,color},i)=>light.material.color.setHex(lit[i] ? color : 0x283336))
+    })
+  }}
+}
+
 export function kallioGround(planned=false) {
   const group = new T.Group()
   for (const {x,z,yaw} of kallioRoadsideSigns(planned)) {
@@ -1519,6 +1642,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   let tourGround:ReturnType<typeof ruralTourGround> | undefined
   let freeGround:T.Group | undefined
   let kallioScene:T.Group | undefined
+  let kamppi:ReturnType<typeof stationGround>|undefined
   let kallioTransit:T.Group | undefined
   let kallioRestrictions:T.Group | undefined
   let kallioRider:ReturnType<typeof bicycle>|undefined
@@ -1712,7 +1836,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       sun.position.copy(sun.target.position).addScaledVector(lowSunDirection,80)
       const eye = driverEye(state)
       lowSun.positionAt(eye.x,eye.z)
-    } else if (state.world === 'motorway' || state.world === 'exam-road' || state.world === 'rural-tour' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'kallio' || state.world === 'free-drive' || state.world === 'signposted') {
+    } else if (state.world === 'motorway' || state.world === 'exam-road' || state.world === 'rural-tour' || state.world === 'rural-entry' || state.world === 'overtaking' || state.world === 'kamppi' || state.world === 'kallio' || state.world === 'free-drive' || state.world === 'signposted') {
       sun.target.position.set(state.x, 0, state.z)
       sun.position.set(state.x - 35, 60, state.z - 26)
     } else {
@@ -1946,6 +2070,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         parts.brakes.visible=actor.braking
         parts.indicator.visible=actor.signalling && Math.floor(state.tick/20)%2===0
       }
+    } else if (state.world==='kamppi') {
+      if (!kamppi) { kamppi=stationGround(); scene.add(kamppi.group) }
+      kamppi.update(state.tick)
     } else if (state.world === 'kallio') {
       if (state.oncoming) showCar(0,state.oncoming.x,state.oncoming.z,-state.oncoming.heading)
       if (state.walker) {
@@ -2192,6 +2319,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     for (const [id,ground] of overtakingScenes) ground.visible = state.world === 'overtaking' && state.scenarioId === id
     if(tourGround) tourGround.group.visible=state.world==='rural-tour'
     if (freeGround) freeGround.visible = state.world === 'free-drive'
+    if (kamppi) kamppi.group.visible=state.world==='kamppi'
     if (kallioScene) kallioScene.visible = state.world === 'kallio' && !state.route
     if (kallioNetwork) kallioNetwork.visible = state.world === 'kallio' && !!state.route
     for (const [road,ground] of signedGrounds) ground.visible=state.world==='signposted' && signedRoadFor(state)===road
@@ -2246,8 +2374,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     } else {
       camera.fov = 44
       const distance = Math.max(1, 1.45 / camera.aspect)
-      const centerZ = state.world === 'shared-street' || state.world === 'roadworks' || state.world === 'railway' || state.world === 'motorway' || state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'overtaking' || state.world === 'kallio' || state.world === 'free-drive' || state.world === 'signposted' || state.world === 'rural-tour' ? state.z-6 : state.world === 'night-road' ? state.z-20 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
-      const centerX = state.world === 'motorway' || state.world === 'kallio' || state.world === 'free-drive' || state.world === 'signposted' || state.world === 'rural-tour' ? state.x : cornering ? -5 : 6
+      const centerZ = state.world === 'shared-street' || state.world === 'roadworks' || state.world === 'railway' || state.world === 'motorway' || state.world === 'lane-change' || state.world === 'bus-stop' || state.world === 'overtaking' || state.world === 'kamppi' || state.world === 'kallio' || state.world === 'free-drive' || state.world === 'signposted' || state.world === 'rural-tour' ? state.z-6 : state.world === 'night-road' ? state.z-20 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 34 : 7
+      const centerX = state.world === 'motorway' || state.world === 'kamppi' || state.world === 'kallio' || state.world === 'free-drive' || state.world === 'signposted' || state.world === 'rural-tour' ? state.x : cornering ? -5 : 6
       camera.position.set(centerX + 30 * distance, 34 * distance, centerZ + 37 * distance)
       camera.lookAt(centerX, 0.6, centerZ)
     }

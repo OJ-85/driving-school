@@ -12,6 +12,7 @@ export type AboveFocus = 'car' | 'scene' | ((state: Session) => Point)
  */
 export const aboveFocus: { [W in World]: AboveFocus } = {
   kallio: 'car',
+  kamppi: 'car',
   parking: state => parkingRoads.get((state as Extract<Session, { world: 'parking' }>).scenarioId)!.target,
   'night-road': state => ({ x: state.x, z: state.z - 14 }),
   'lane-change': 'car', 'bus-stop': 'car', railway: 'car', 'shared-street': 'car', roadworks: 'car',

@@ -2,6 +2,7 @@ import { findStreetRoute, type Leg } from '../content/kallio-routing'
 import { kamppiGraph, kamppiPlaces, kamppiSteps, type KamppiMap } from '../content/kamppi-routing'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { routeVoice, words } from './route-preview'
+import { stationFrom, stationTo } from '../content/kamppi-station'
 
 const copy={
   fi:{swap:'Vaihda lähtö ja määränpää',unnamed:'nimetön tie',car:'Henkilöauto',legend:'Sininen viiva näyttää henkilöauton reitin pisteestä A pisteeseen B. Karttaharjoitus perustuu rajattuun karttaotteeseen.'},
@@ -79,12 +80,20 @@ function traceRoute(svg:SVGSVGElement,legs:Leg[],map:KamppiMap) {
   }
 }
 
-export function createKamppiPlanner(map:KamppiMap,language:()=>LessonLanguage,volume:()=>number,redraw:()=>void) {
+export function createKamppiPlanner(map:KamppiMap,language:()=>LessonLanguage,volume:()=>number,redraw:()=>void,drive:()=>void) {
   const graph=kamppiGraph(map)
   const panel=document.querySelector<HTMLDetailsElement>('#kamppi-planner')!
   const from=document.querySelector<HTMLSelectElement>('#kamppi-from')!,to=document.querySelector<HTMLSelectElement>('#kamppi-to')!
   const swap=document.getElementById('kamppi-swap')!,list=document.getElementById('kamppi-directions')!
   const info=document.getElementById('kamppi-info')!
+  const station=document.getElementById('kamppi-station-route')!,start=document.getElementById('drive-kamppi-station')!
+  station.addEventListener('click',()=>{
+    from.value=stationFrom
+    to.value=stationTo
+    redraw()
+    start.focus()
+  })
+  start.addEventListener('click',drive)
   const {silence,updateVoice}=routeVoice(panel,list,document.querySelector<HTMLButtonElement>('#kamppi-listen')!,language,volume)
   const nodes=new Map(kamppiPlaces(graph.places,'fi').map(p=>[p.id,p.nodes]))
   swap.addEventListener('click',()=>{
@@ -103,6 +112,8 @@ export function createKamppiPlanner(map:KamppiMap,language:()=>LessonLanguage,vo
     panel.querySelector('label[for=kamppi-from]')!.textContent=t.from
     panel.querySelector('label[for=kamppi-to]')!.textContent=t.to
     swap.textContent=copy[lang].swap
+    station.textContent={fi:'Näytä Asema-aukion ajoharjoitus',sv:'Visa körövningen till Stationsplatsen',en:'Show the Asema-aukio driving exercise'}[lang]
+    start.textContent={fi:'Aja Asema-aukiolle',sv:'Kör till Stationsplatsen',en:'Drive to Asema-aukio'}[lang]
     for (const [select,defaultId] of [[from,'Mannerheimintie · pohjoisreuna'],[to,'Annankatu / Eerikinkatu']] as const) {
       const selected=select.value || defaultId
       select.replaceChildren(...places.map(p=>new Option(p.label,p.id)))
@@ -113,6 +124,8 @@ export function createKamppiPlanner(map:KamppiMap,language:()=>LessonLanguage,vo
   function draw(svg:SVGSVGElement) {
     silence()
     document.getElementById('kamppi-street-choice')!.hidden=panel.open
+    station.hidden=from.value===stationFrom && to.value===stationTo
+    start.hidden=!station.hidden
     list.replaceChildren()
     list.hidden=true
     updateVoice()

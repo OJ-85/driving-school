@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { expect, it } from 'vitest'
-import { extractAreaSource, importArea, laneProfile, readAreas } from '../scripts/import-helsinki.mjs'
+import { extractAreaSource, importArea, laneProfile, readAreas, stationCorridor } from '../scripts/import-helsinki.mjs'
 import { streetSummary } from '../src/view/kamppi-map'
 
 const dir = new URL('../data/osm/', import.meta.url)
@@ -22,6 +22,7 @@ it('rebuilds the Kamppi network and validation report byte for byte without the 
   expect(createHash('sha256').update(packed).digest('hex')).toBe('4b3e3b8167fed2b93f4ac33590095b11a2308d3bb157fb6f7bae05da4a2ca0f4')
   const {map,report} = importArea(source,'kamppi-v1')
   expect(JSON.stringify(map)+'\n').toBe(read('kamppi-v1.json').toString())
+  expect(JSON.stringify(stationCorridor(map))+'\n').toBe(read('kamppi-station-v1.json').toString())
   expect(JSON.stringify(report,null,1)+'\n').toBe(read('kamppi-v1-report.json').toString())
   expect(map.width).toBeCloseTo(885.01)
   expect(map.height).toBeCloseTo(722.77)

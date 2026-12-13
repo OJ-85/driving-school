@@ -520,6 +520,24 @@ export function readAreas() {
   return JSON.parse(readFileSync(new URL('areas.json',directory),'utf8')).areas
 }
 
+// Keep the playable station corridor independent of the full lazy-loaded map.
+export function stationCorridor(map) {
+  const way=id=>map.roads.find(r=>r.id===id)
+  const roads=[29690379,4247504,33971193].map(way)
+  if (roads.some((r,i)=>r.direction!==1 || r.limit!=='30' || r.forward.lanes!==(i ? 1 : 2) ||
+      i && r.nodes[0]!==roads[i-1].nodes.at(-1)) || roads[0].forward.turn.join('|')!=='through|right')
+    throw Error('Review Kaivokatu lane layout')
+  const nodes=roads.flatMap((r,i)=>r.nodes.slice(i ? 1 : 0))
+  const points=nodes.map(id=>map.nodes[id])
+  const controls=map.controls.filter(c=>nodes.includes(c.id))
+  const near=([x,z])=>points.some(([a,b])=>Math.hypot(a-x,b-z)<65)
+  const buildings=map.buildings.filter(b=>b.outer.some(ring=>ring.some(near)))
+    .map(b=>({id:b.id,outer:b.outer,inner:b.inner,height:b.height ?? (b.levels || 5)*3.2}))
+  const tram=map.tram.map(w=>w.nodes.map(id=>map.nodes[id])).filter(line=>line.some(near))
+  const street=id=>way(id).nodes.map(n=>map.nodes[n])
+  return {nodes,points,controls,fork:roads[1].nodes[0],straight:street(27265277),postikatu:street(28684237),buildings,tram}
+}
+
 function runArea(name,input) {
   const area = readAreas().find(a => a.id === name)
   if (!area?.version) throw Error('Unknown or unimported area '+name)
@@ -533,6 +551,8 @@ function runArea(name,input) {
     writeFileSync(packed,gzipSync(JSON.stringify(source),{level:9}))
   } else source = JSON.parse(gunzipSync(readFileSync(packed)).toString())
   const {map,report} = importArea(source,area.version)
+  if (area.version==='kamppi-v1')
+    writeFileSync(new URL('kamppi-station-v1.json',directory),JSON.stringify(stationCorridor(map))+'\n')
   writeFileSync(new URL(area.version+'.json',directory),JSON.stringify(map)+'\n')
   writeFileSync(new URL(area.version+'-report.json',directory),JSON.stringify(report,null,1)+'\n')
 }
