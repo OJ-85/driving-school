@@ -252,6 +252,8 @@ try {
   server = await preview({ base: process.env.AJOVUORO_PREVIEW_BASE || '/', preview: { host: '127.0.0.1', port: 0, proxy: collector?.proxy }, logLevel: 'error' })
   await checkCompatibility()
 } catch (error) {
+  // macOS pipes stderr asynchronously: name the failure first, before the long page dump.
+  console.error('Compatibility check failed: ' + (error instanceof Error ? error.stack ?? error.message : String(error)))
   if (driver) {
     await mkdir('test-results', { recursive: true })
     await writeFile('test-results/' + browser + '.png', await driver.takeScreenshot(), 'base64')
