@@ -545,7 +545,7 @@ function show(next: Mode, preloadPhysics = true) {
   media.resetSample()
   if (next === 'drive' && media.value.volume && (media.value.driving || media.value.navigation || media.value.indicators || (!exam && media.value.instructor))) sound.activate()
   mode = next
-  if (next!=='replay') review.junctionGuide.hide()
+  if (next!=='replay') review.replayGuide.hide()
   if (next !== 'paused') askingExaminer = false
   el('drive-panel').dataset.mode = next
   el('restart-drive').hidden = next !== 'paused' || !!exam
@@ -1825,7 +1825,7 @@ function drawFrame(time: number) {
       const current=review.state
       instruments(current)
       const above=developerView?.visible ? undefined : render(current, review.camera, true, review.recording.version, review.head, instrumentLanguage())
-      review.junctionGuide.project(current,above)
+      review.replayGuide.project(current,above)
       developerView?.draw(current, review.recording, review.frameAt)
     } else {
       instruments(state)

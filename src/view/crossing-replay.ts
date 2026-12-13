@@ -1,0 +1,102 @@
+import {viewObscured} from '../sim/condensation'
+import {crossings, crossingPosition, vanScreensWalker, walkerOnFarPavement, type CrossingState} from '../sim/crossing'
+import type {Session} from '../sim/replay'
+
+type Incident=CrossingState['events'][number]['rule']
+type Observation='stopped'|'blocked'|'visible'|'passed'|'pavement'|'brake'|'run'
+export type CrossingMoment=Observation|Incident|'lookRight'|'kerb'|'entry'|'demisted'
+type Marker<K extends CrossingMoment=CrossingMoment>={key:K,tick:number}
+
+/** Use the reconstructed recording, including old event rules, for both replay controls. */
+export function crossingReplay(frames:readonly Session[]) {
+  const end=frames.at(-1)
+  if (end?.world!=='crossing') return
+  const van=crossings.scenarios[end.crossing].stoppedVan
+  const child=end.runStartedAt!==undefined
+  const observations:Marker<Observation>[]=[]
+  const timeline:Marker[]=[]
+  const pass=end.events.some(e=>e.rule==='pass')
+  let previous:CrossingState|undefined
+  let screened=false,looked=false,braked=false,clearedAtEntry=false
+  let prior:ReturnType<typeof crossingPosition>|undefined
+  for(const frame of frames) {
+    if(frame.world!=='crossing' || previous?.tick===frame.tick) continue
+    const tick=frame.tick
+    const here=crossingPosition(frame)
+    const mark=(key:CrossingMoment)=>timeline.push({key,tick})
+    const observe=(key:Observation)=>observations.push({key,tick})
+    if(!looked && !here.entered && frame.gaze==='right') {
+      looked=true
+      mark('lookRight')
+    }
+    if(!braked && frame.brake>0) {
+      braked=true
+      mark('brake')
+      if(child) observe('brake')
+    }
+    if(frame.runStartedAt===tick) {
+      mark('run')
+      observe('run')
+    }
+    if(!prior?.onRoad && here.onRoad) mark('kerb')
+    if(!prior?.entered && here.entered) {
+      clearedAtEntry=here.cleared
+      mark('entry')
+    }
+    if(previous && !walkerOnFarPavement(previous) && walkerOnFarPavement(frame)) {
+      mark('pavement')
+      if(van) observe('pavement')
+    }
+    if(previous?.glass && frame.glass && viewObscured(previous.glass) && !viewObscured(frame.glass)) mark('demisted')
+    if(van) {
+      const now=vanScreensWalker(frame)
+      if(now!==screened) {
+        const key=now ? 'blocked' : 'visible'
+        mark(key)
+        if(previous) observe(key)
+        screened=now
+      }
+      if(!previous?.stoppedBeside && frame.stoppedBeside) {
+        mark('stopped')
+        observe('stopped')
+      }
+      if(prior && !prior.passed && here.passed) {
+        observe('passed')
+        if(!pass) mark('passed')
+      }
+    }
+    previous=frame
+    prior=here
+  }
+  for(const event of end.events) timeline.push({key:event.rule,tick:event.tick})
+  timeline.sort((a,b)=>a.tick-b.tick)
+  return {timeline,observations,van,child,clearedAtEntry}
+}
+export type CrossingReplay=NonNullable<ReturnType<typeof crossingReplay>>
+
+export function crossingPhase(guide:CrossingReplay,frame:CrossingState) {
+  const {timeline,van,child}=guide
+  if(frame.outcome==='timeout') return 'timeout'
+  if(frame.outcome==='finished' && !frame.events.length) return 'clear'
+  let latest:Marker|undefined
+  for(const marker of timeline) {
+    if(marker.tick>frame.tick) break
+    latest=marker
+  }
+  const exact=latest?.tick===frame.tick ? latest.key : undefined
+  const incident=frame.events.at(-1)
+  if(incident && (incident.tick===frame.tick || frame.outcome==='finished')) return incident.rule
+  if(frame.glass && viewObscured(frame.glass)) return 'mist'
+  if(frame.waitingForCar) return 'yield'
+  if(latest?.key==='entry') return guide.clearedAtEntry ? 'entryClear' : 'entry'
+  if(exact==='lookRight' && vanScreensWalker(frame)) return 'blocked'
+  if(exact) return exact
+  if(walkerOnFarPavement(frame)) return 'pavement'
+  if(vanScreensWalker(frame)) return 'blocked'
+  if(van && frame.stoppedBeside && !crossingPosition(frame).passed) return 'stopped'
+  if(latest?.key==='visible' || latest?.key==='passed' || latest?.key==='run') return latest.key
+  if(incident && incident.rule!=='mist') return incident.rule
+  if(child && frame.runStartedAt===null) return 'child'
+  if(crossingPosition(frame).onRoad) return 'kerb'
+  return van ? 'van' : 'approach'
+}
