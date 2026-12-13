@@ -1,46 +1,84 @@
-import {beforeJunction, passedPlayerLane, type State} from '../sim/intersection'
+import {junctionWinter, leftViewBlocked} from '../content/winter-junction'
+import {beforeJunction, junctions, passedPlayerLane, type State} from '../sim/intersection'
 import type {Session} from '../sim/replay'
 
-export type JunctionMoment='left'|'right'|'entry'|'braking'|'collision'|'nearMiss'|'passed'
-export type JunctionMoments=Partial<Record<JunctionMoment,number>>
+type Side='left'|'right'
+type Incident={key:'braking'|'collision'|'nearMiss',tick:number,side?:Side}
+type Milestone='entry'|'passed'|'blocked'|'visible'|'stopped'|'missedStop'
+export type JunctionMoment=Side|Milestone|Incident['key']
+type JunctionMoments=Partial<Record<Side|Milestone,number>>
 
-/** Only the two straight, equal-priority lessons use this diagram. Other junctions have different rules. */
+/** Only straight crossings with a single conflict area use this diagram. */
 export function junctionReplay(frames:readonly Session[]) {
   const end=frames.at(-1)
-  if (end?.world!=='street' || (end.junction!=='right' && end.junction!=='empty')) return
+  if (end?.world!=='street') return
+  const control=junctions[end.junction].control
+  const signed=control==='B5' || control==='B6'
+  if (!signed && end.junction!=='right' && end.junction!=='empty') return
+  const winter=junctionWinter(end.junction)
   const moments:JunctionMoments={}
-  const withTraffic=end.junction==='right'
   for (const frame of frames) {
     if (frame.world!=='street') continue
     // Use the simulator's accepted checks. A late look, mirror or shoulder check is different.
     if (frame.sawLeft) moments.left ??= frame.tick
     if (frame.sawRight) moments.right ??= frame.tick
+    if (frame.stoppedAtLine) moments.stopped ??= frame.tick
     if (!beforeJunction(frame.z)) moments.entry ??= frame.tick
-    if (withTraffic && frame.traffic.some(car=>car.direction===-1 && passedPlayerLane(car,frame.x))) {
+    else if (winter) {
+      if (!leftViewBlocked(frame.x,frame.z,winter)) moments.visible ??= frame.tick
+      else if (frame.gaze==='left') moments.blocked ??= frame.tick
+    }
+    if (end.junction==='right' && frame.traffic.some(car=>car.direction===-1 && passedPlayerLane(car,frame.x))) {
       moments.passed ??= frame.tick
     }
   }
-  for(const event of end.events) {
-    if(event.rule==='yield') moments.braking ??= event.tick
-    if(event.rule==='collision' || event.rule==='nearMiss') moments[event.rule] ??= event.tick
+  // Keep the side for each incident. A later car can approach from the opposite direction.
+  const incidents:Incident[]=[]
+  for(const {rule,tick,side} of end.events) {
+    if(rule==='stop') moments.missedStop=tick
+    if(rule==='yield' || rule==='collision' || rule==='nearMiss') {
+      incidents.push({key:rule==='yield' ? 'braking' : rule,tick,side})
+    }
   }
-  return {moments,withTraffic,endTick:end.tick,finished:end.outcome==='finished'}
+  const milestones=(Object.keys(moments) as (keyof JunctionMoments)[])
+    .filter((key):key is Milestone=>key!=='left' && key!=='right')
+    .map(key=>({key,tick:moments[key]!}))
+  const timeline=[...milestones,...incidents].sort((a,b)=>a.tick-b.tick)
+  return {moments,timeline,incidents,signed,junction:end.junction,endTick:end.tick,finished:end.outcome==='finished'}
 }
 export type JunctionReplay=NonNullable<ReturnType<typeof junctionReplay>>
 
-export function junctionPhase(guide:JunctionReplay, tick:number) {
-  const {moments,finished,endTick}=guide
-  if (moments.collision!==undefined && tick>=moments.collision) return 'collision'
-  if (moments.nearMiss!==undefined && tick>=moments.nearMiss) return 'nearMiss'
-  if (moments.braking!==undefined && tick>=moments.braking) return 'braking'
-  if (tick===endTick && finished) return guide.withTraffic ? 'clear' : 'empty'
-  if (moments.entry!==undefined && tick>=moments.entry) return 'entry'
-  if (moments.passed!==undefined && tick>=moments.passed) return 'passed'
-  return 'approach'
+function latestAt<T extends {tick:number}>(events:readonly T[],tick:number) {
+  for(let i=events.length-1;i>=0;i--) if(events[i].tick<=tick) return events[i]
 }
 
-/** Follow the next vehicle from the right, including a second car in a busy stream. */
-export function approachingCar(state:State) {
-  return state.traffic.filter(car=>car.direction===-1 && !passedPlayerLane(car,state.x))
-    .sort((a,b)=>a.x-b.x)[0]
+export function junctionPhase(guide:JunctionReplay, tick:number) {
+  const {moments,finished,endTick,junction,signed}=guide
+  const incident=latestAt(guide.incidents,tick)
+  if (incident) {
+    if (signed && incident.key==='braking' && incident.side) return incident.side==='left' ? 'leftBraking' : 'rightBraking'
+    if (signed && incident.key==='collision') return 'signedCollision'
+    return incident.key
+  }
+  if (tick===endTick && finished) {
+    if (moments.missedStop!==undefined) return 'missedStop'
+    if (junction==='winterYield' && moments.left===undefined) return 'missedView'
+    if (signed) return 'signedClear'
+    return junction==='right' ? 'clear' : 'empty'
+  }
+  // Once the player has entered, a car clearing the lane is no longer an approach cue.
+  if(moments.entry!==undefined && tick>=moments.entry) return 'entry'
+  const latest=latestAt(guide.timeline,tick)
+  if (latest) return latest.key
+  if (junction==='empty') return 'emptyApproach'
+  if (junction==='stop') return 'stopApproach'
+  if (junction==='winterYield') return 'winterApproach'
+  return signed ? 'yieldApproach' : 'approach'
+}
+
+/** Follow the next vehicle in the requested lane, including a second car in a busy stream. */
+export function approachingCar(state:State,side:Side='right') {
+  const direction=side==='right' ? -1 : 1
+  return state.traffic.filter(car=>car.direction===direction && !passedPlayerLane(car,state.x))
+    .sort((a,b)=>direction*(b.x-a.x))[0]
 }

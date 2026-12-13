@@ -1,7 +1,8 @@
 import {beforeAll,expect,it} from 'vitest'
 import {packReplay,unpackReplay} from '../src/learning/history'
 import {prepareCollisions} from '../src/sim/collisions'
-import {neutral,type State} from '../src/sim/intersection'
+import {lineZ,neutral,step,start,type State} from '../src/sim/intersection'
+import {junctionWinter,leftSightLine} from '../src/content/winter-junction'
 import {exampleConflict,newRecording,reconstruct} from '../src/sim/replay'
 import {approachingCar,junctionPhase,junctionReplay} from '../src/view/junction-replay'
 
@@ -18,7 +19,8 @@ function drive(wait:number, id='koivula-right', density?:'busy') {
 it('locates both checks, entry, forced braking and contact in the example',()=>{
   const record=exampleConflict()
   const guide=junctionReplay(reconstruct(unpackReplay(packReplay(record))))!
-  expect(guide.moments).toEqual({left:1,right:31,entry:192,braking:217,collision:239})
+  expect(guide.moments).toEqual({left:1,right:31,entry:192})
+  expect(guide.incidents).toEqual([{key:'braking',tick:217,side:'right'},{key:'collision',tick:239,side:'right'}])
   expect([0,192,216,217,238,239].map(t=>junctionPhase(guide,t))).toEqual([
     'approach','entry','entry','braking','braking','collision',
   ])
@@ -32,7 +34,7 @@ it('compares the passing car with entry without inventing a yield error',()=>{
   expect(passed).toBeLessThan(entry!)
   expect(approachingCar(frames[passed!-1])).toBeDefined()
   expect(approachingCar(frames[passed!])).toBeUndefined()
-  expect(guide.moments.braking).toBeUndefined()
+  expect(guide.incidents).toEqual([])
   expect(junctionPhase(guide,passed!)).toBe('passed')
   expect(junctionPhase(guide,entry!)).toBe('entry')
   expect(junctionPhase(guide,guide.endTick)).toBe('clear')
@@ -40,8 +42,7 @@ it('compares the passing car with entry without inventing a yield error',()=>{
 
 it('keeps a recorded near miss distinct from contact and a clean crossing',()=>{
   const guide=junctionReplay(drive(21))!
-  expect(guide.moments.nearMiss).toBe(285)
-  expect(guide.moments.collision).toBeUndefined()
+  expect(guide.incidents).toEqual([{key:'nearMiss',tick:285,side:'right'}])
   expect(junctionPhase(guide,284)).toBe('entry')
   expect(junctionPhase(guide,285)).toBe('nearMiss')
   expect(junctionPhase(guide,guide.endTick)).toBe('nearMiss')
@@ -61,12 +62,102 @@ it('distinguishes a late look from a side check and leaves the empty crossing em
   const guide=junctionReplay(frames)!
   expect(frames[252].gaze).toBe('right')
   expect(guide.moments).toEqual({left:1,entry:192})
-  expect(guide.withTraffic).toBe(false)
+  expect(guide.junction).toBe('empty')
   expect(approachingCar(frames[192])).toBeUndefined()
   expect(junctionPhase(guide,guide.endTick)).toBe('empty')
 })
 
-it('does not apply the equal-priority explanation to a yield sign or an empty buffer',()=>{
-  expect(junctionReplay(drive(0,'koivula-yield'))).toBeUndefined()
+it('does not apply the guide to traffic lights or an empty buffer',()=>{
+  expect(junctionReplay(drive(0,'koivula-signals-red'))).toBeUndefined()
   expect(junctionReplay([])).toBeUndefined()
+})
+
+it.each([undefined,'busy'] as const)('shows both approaches and a right-side near miss under B5 (%s)',density=>{
+  const frames=drive(23,'koivula-yield',density)
+  const guide=junctionReplay(frames)!
+  expect(guide.signed).toBe(true)
+  expect(approachingCar(frames[0],'left')!.direction).toBe(1)
+  expect(approachingCar(frames[0],'right')!.direction).toBe(-1)
+  expect(guide.incidents).toEqual([{key:'nearMiss',tick:292,side:'right'}])
+  expect(junctionPhase(guide,0)).toBe('yieldApproach')
+  expect(junctionPhase(guide,292)).toBe('nearMiss')
+})
+
+it('follows the next left-hand car and distinguishes wet and dry traffic timings',()=>{
+  const frames=drive(150,'koivula-yield')
+  expect(approachingCar(frames[0],'left')!.x).toBeGreaterThan(-30)
+  expect(approachingCar(frames[240],'left')!.x).toBeLessThan(-30)
+  expect(junctionReplay(frames)!.incidents).toEqual([
+    {key:'braking',tick:460,side:'left'},{key:'collision',tick:468,side:'left'},
+  ])
+  expect(junctionReplay(drive(0,'koivula-rain-yield'))!.incidents).toEqual([
+    {key:'braking',tick:199,side:'left'},{key:'collision',tick:227,side:'left'},
+  ])
+  const safe=junctionReplay(drive(500,'koivula-yield'))!
+  expect(junctionPhase(safe,safe.endTick)).toBe('signedClear')
+})
+
+it('switches sides when a near miss on the left precedes a conflict on the right',()=>{
+  const guide=junctionReplay(drive(204,'koivula-yield'))!
+  expect(guide.incidents).toEqual([
+    {key:'nearMiss',tick:515,side:'left'},
+    {key:'braking',tick:534,side:'right'},
+    {key:'collision',tick:540,side:'right'},
+  ])
+  expect([515,533,534,540].map(t=>junctionPhase(guide,t))).toEqual([
+    'nearMiss','nearMiss','rightBraking','signedCollision',
+  ])
+})
+
+it('keeps an early stop distinct from a stop at the line, even with no traffic conflict',()=>{
+  const frames=drive(500,'koivula-stop')
+  expect(frames[300].speed).toBe(0)
+  const guide=junctionReplay(frames)!
+  expect(guide.moments.stopped).toBeUndefined()
+  expect(guide.moments.missedStop).toBe(794)
+  expect(junctionPhase(guide,793)).toBe('stopApproach')
+  expect(junctionPhase(guide,794)).toBe('missedStop')
+  expect(junctionPhase(guide,802)).toBe('entry')
+  expect(junctionPhase(guide,guide.endTick)).toBe('missedStop')
+})
+
+it('marks the first simulation tick at rest at the STOP line',()=>{
+  let state=start(85,'stop')
+  const record=newRecording(85,'koivula-stop')
+  while (state.outcome==='driving') {
+    const brake=state.stoppedAtLine ? state.tick<720 : state.z-2.2-lineZ<=1.4+state.speed**2/14.4
+    const input={...neutral,brake,gas:state.tick>=720,look:state.tick<20 ? -1 : 1} as const
+    record.inputs.push(input)
+    state=step(state,input)
+  }
+  const frames=reconstruct(unpackReplay(packReplay(record))) as State[]
+  const guide=junctionReplay(frames)!
+  const tick=guide.moments.stopped!
+  expect(frames[tick-1].speed).toBeGreaterThan(0)
+  expect(frames[tick].speed).toBe(0)
+  expect(junctionPhase(guide,tick)).toBe('stopped')
+  expect(guide.moments.missedStop).toBeUndefined()
+  expect(junctionPhase(guide,guide.endTick)).toBe('signedClear')
+})
+
+it.each([true,false])('clips the early sight line and records a clear second look only if made (%s)',again=>{
+  const record=newRecording(85,'koivula-snowbank-yield')
+  record.inputs=Array.from({length:1200},(_,i)=>({...neutral,
+    brake:i>=350 && i<840,gas:i>=840,look:i<20 || (again && i>=540 && i<560) ? -1 : i>=500 && i<520 ? 1 : 0,
+  }))
+  const frames=reconstruct(unpackReplay(packReplay(record))) as State[]
+  const guide=junctionReplay(frames)!
+  const winter=junctionWinter('winterYield')!
+  const {blocked,visible,left}=guide.moments
+  expect(blocked).toBe(1)
+  expect(visible).toBeLessThan(501)
+  expect(left).toBe(again ? 541 : undefined)
+  const sight=(i:number)=>leftSightLine(frames[i].x,frames[i].z,winter)
+  expect(sight(1).blocked).toBe(true)
+  expect(sight(1).z).toBeCloseTo(winter.bank.z+winter.bank.length/2)
+  expect(sight(visible!-1).blocked).toBe(true)
+  expect(sight(visible!).x).toBeCloseTo(winter.leftApproach.x)
+  expect(junctionPhase(guide,1)).toBe('blocked')
+  expect(junctionPhase(guide,visible!)).toBe('visible')
+  expect(junctionPhase(guide,guide.endTick)).toBe(again ? 'signedClear' : 'missedView')
 })
