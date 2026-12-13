@@ -53,6 +53,35 @@ function windowTexture() {
   return texture
 }
 
+/** A ground-floor shop bay: a sign band over a wide display window and a door. */
+function shopTexture() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 64
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, 64, 64)
+  ctx.fillStyle = '#3b3f3d'
+  ctx.fillRect(0, 4, 64, 9)
+  ctx.fillStyle = '#2f4650'
+  ctx.fillRect(5, 18, 38, 40)
+  ctx.fillStyle = '#4c5a5e'
+  ctx.fillRect(47, 22, 12, 42)
+  const texture = new T.CanvasTexture(canvas)
+  texture.wrapS = T.RepeatWrapping
+  texture.colorSpace = T.SRGBColorSpace
+  return texture
+}
+
+// Inner-city ground floors are a little taller than the storeys above and mostly shops.
+const groundFloor = 4.2
+
+/** Signed area of a ring in the X–Z plane; its sign tells which way the wall faces outward. */
+function ringArea(ring: number[][]) {
+  let area = 0
+  for (let i = 0; i < ring.length - 1; i++) area += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1]
+  return area / 2
+}
+
 function ribbon(points: number[][], width: number, y: number) {
   const positions: number[] = [], index: number[] = []
   points.forEach(([x, z], i) => {
@@ -184,17 +213,48 @@ function treeInstances(trees: NonNullable<DistrictMap['trees']>, trunk: T.Buffer
 function buildingGeometry(building: DistrictMap['buildings'][number]) {
   const height = buildingHeight(building)
   const colour = facades[hash(building.id) % facades.length]
+  const ledge = colour.clone().multiplyScalar(0.78)
   const positions: number[] = [], uvs: number[] = [], colours: number[] = []
+  const shop: number[] = [], shopUvs: number[] = []
+  // Buildings of three storeys or more get a shop ground floor on the street side and a cornice.
+  const city = height >= 9
+  const base = city ? groundFloor : 0
+  const quad = (out: number[], uv: number[], a: number[], b: number[], y0: number, y1: number, u0: number, u1: number, v0: number, v1: number) => {
+    out.push(a[0], y0, a[1], b[0], y0, b[1], b[0], y1, b[1], a[0], y0, a[1], b[0], y1, b[1], a[0], y1, a[1])
+    uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1)
+  }
+  const paint = (c: T.Color, n: number) => { for (let k = 0; k < n; k++) colours.push(c.r, c.g, c.b) }
   // Walls: u counts 3 m bays along the wall and v counts storeys, so windows line up.
-  for (const ring of [...building.outer, ...building.inner]) {
+  for (const [n, ring] of [...building.outer, ...building.inner].entries()) {
+    const outer = n < building.outer.length
+    // (-dz, dx) points into a ring with positive shoelace area in X–Z, so flip it there to face outward.
+    const side = ringArea(ring) > 0 ? -1 : 1
     let along = 0
     for (let i = 0; i < ring.length - 1; i++) {
-      const [ax, az] = ring[i], [bx, bz] = ring[i + 1]
-      const length = Math.hypot(bx - ax, bz - az)
-      const u0 = along / 3, u1 = (along + length) / 3, v = height / 3.2
-      positions.push(ax, 0, az, bx, 0, bz, bx, height, bz, ax, 0, az, bx, height, bz, ax, height, az)
-      uvs.push(u0, 0, u1, 0, u1, v, u0, 0, u1, v, u0, v)
-      for (let k = 0; k < 6; k++) colours.push(colour.r, colour.g, colour.b)
+      const a = ring[i], b = ring[i + 1]
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1])
+      const u0 = along / 3, u1 = (along + length) / 3
+      // Courtyard walls keep plain windows down to the ground.
+      const shopFloor = city && outer
+      const bottom = shopFloor ? base : 0
+      quad(positions, uvs, a, b, bottom, height, u0, u1, 0, (height - bottom) / 3.2)
+      paint(colour, 6)
+      if (shopFloor) {
+        const s0 = along / 5, s1 = (along + length) / 5
+        quad(shop, shopUvs, a, b, 0, base, s0, s1, 0, 1)
+      }
+      if (city && outer && length > 0.5) {
+        // A cornice: a 0.35 m ledge just under the roof edge.
+        const nx = -(b[1] - a[1]) / length * 0.35 * side, nz = (b[0] - a[0]) / length * 0.35 * side
+        const oa = [a[0] + nx, a[1] + nz], ob = [b[0] + nx, b[1] + nz]
+        quad(positions, uvs, oa, ob, height - 0.7, height - 0.2, 0.02, 0.02, 0.02, 0.02)
+        positions.push(a[0], height - 0.2, a[1], b[0], height - 0.2, b[1], ob[0], height - 0.2, ob[1],
+          a[0], height - 0.2, a[1], ob[0], height - 0.2, ob[1], oa[0], height - 0.2, oa[1])
+        positions.push(a[0], height - 0.7, a[1], ob[0], height - 0.7, ob[1], b[0], height - 0.7, b[1],
+          a[0], height - 0.7, a[1], oa[0], height - 0.7, oa[1], ob[0], height - 0.7, ob[1])
+        for (let k = 0; k < 12; k++) uvs.push(0.02, 0.02)
+        paint(ledge, 18)
+      }
       along += length
     }
   }
@@ -215,7 +275,14 @@ function buildingGeometry(building: DistrictMap['buildings'][number]) {
   roof.setAttribute('uv', new T.Float32BufferAttribute(new Array(count * 2).fill(0.02), 2))
   roof.deleteAttribute('normal')
   roof.computeVertexNormals()
-  return [walls.toNonIndexed(), roof.toNonIndexed()]
+  let front: T.BufferGeometry | undefined
+  if (shop.length) {
+    front = new T.BufferGeometry()
+    front.setAttribute('position', new T.Float32BufferAttribute(shop, 3))
+    front.setAttribute('uv', new T.Float32BufferAttribute(shopUvs, 2))
+    front.computeVertexNormals()
+  }
+  return {body: [walls.toNonIndexed(), roof.toNonIndexed()], front}
 }
 
 /**
@@ -238,6 +305,7 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
   const metal = new T.MeshStandardMaterial({color: 0x59625f, metalness: 0.5, roughness: 0.6})
   const shelterGlass = new T.MeshStandardMaterial({color: 0x9fb8c0, transparent: true, opacity: 0.55, roughness: 0.2})
   const facade = new T.MeshStandardMaterial({vertexColors: true, map: windowTexture(), roughness: 0.9, side: T.DoubleSide, shadowSide: T.BackSide})
+  const shopfront = new T.MeshStandardMaterial({color: 0xcfc8ba, map: shopTexture(), roughness: 0.7, side: T.DoubleSide})
   // Ground cover lies under the streets: a smaller depth pull than asphalt.
   const turf = new T.MeshStandardMaterial({vertexColors: true, roughness: 1, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2})
   const water = new T.MeshStandardMaterial({color: 0x4b7a8f, roughness: 0.15, metalness: 0.1, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2})
@@ -291,13 +359,23 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
     const shelters = tile.stops.flatMap(stop =>
       shelter(stop.point[0], stop.point[1], nearestHeading(streets, stop.point[0], stop.point[1]), stop.kind === 'tram'))
     if (shelters.length) mesh.add(new T.Mesh(mergeGeometries(shelters.map(w => { w.deleteAttribute('uv'); return w })), shelterGlass))
-    const parts = tile.buildings.flatMap(b => {
-      try { return buildingGeometry(b) } catch { return [] }
-    })
+    const parts: T.BufferGeometry[] = [], fronts: T.BufferGeometry[] = []
+    for (const b of tile.buildings) {
+      try {
+        const built = buildingGeometry(b)
+        parts.push(...built.body)
+        if (built.front) fronts.push(built.front)
+      } catch { /* A broken outline is skipped. */ }
+    }
     if (parts.length) {
       const buildings = new T.Mesh(mergeGeometries(parts), facade)
       buildings.castShadow = buildings.receiveShadow = true
       mesh.add(buildings)
+    }
+    if (fronts.length) {
+      const shops = new T.Mesh(mergeGeometries(fronts), shopfront)
+      shops.receiveShadow = true
+      mesh.add(shops)
     }
     mesh.name = 'tile ' + tile.key
     return mesh
@@ -344,7 +422,7 @@ export function createCityDistrict(map: DistrictMap, options: {radius?: number, 
       built.clear()
       asphalt.dispose(); rails.dispose(); turf.dispose(); water.dispose(); quay.dispose(); bark.dispose(); leaves.dispose()
       trunk.dispose(); crown.dispose(); cone.dispose()
-       metal.dispose(); shelterGlass.dispose(); facade.map?.dispose(); facade.dispose()
+       metal.dispose(); shelterGlass.dispose(); facade.map?.dispose(); facade.dispose(); shopfront.map?.dispose(); shopfront.dispose()
     },
   }
 }

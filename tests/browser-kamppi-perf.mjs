@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 
 // Helsinki quality gate (B-81): the imported Kamppi district must stay within the draw-call and
 // triangle budget on "low" graphics, measured on the main driving view of the station drive.
-// Measured 64 calls and 63k triangles in December 2026 (Koivula's first junction: 39 and 20k);
+// Measured 70 calls and 73k triangles in December 2026, with shopfronts and cornices (Koivula's first junction: 39 and 20k);
 // the budget leaves room for detail but catches a tile or layer that stops merging.
 export const budget = {calls: 90, triangles: 120000}
 
