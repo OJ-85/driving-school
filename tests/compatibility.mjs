@@ -47,7 +47,27 @@ async function checkCompatibility() {
     await driver.wait(until.elementIsVisible(element), 45000)
     return element
   }
-  const click = async id => (await visible(By.id(id))).click()
+  const click = async id => {
+    const element = await visible(By.id(id))
+    try { await element.click() } catch (error) {
+      // Safari reports some failed clicks without a message: name what covers the target.
+      const cover = await driver.executeScript(target => {
+        target.scrollIntoView({block: 'center'})
+        const box = target.getBoundingClientRect()
+        const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+        return {box: [box.x, box.y, box.width, box.height].map(Math.round), viewport: [innerWidth, innerHeight],
+          top: top && (top.id || top.tagName) + (top === target || target.contains(top) ? ' (target)' : '')}
+      }, element)
+      // Safari 27 on Intel runners rejects some clicks on a visible, uncovered button with an empty
+      // WebDriverError. Click it from the page then, and let the following steps check the result.
+      if (cover.top === id + ' (target)' && error instanceof Error && error.name === 'WebDriverError' && !error.message) {
+        console.log('Native click on #' + id + ' failed without a message; clicking from the page')
+        await driver.executeScript(target => target.click(), element)
+        return
+      }
+      throw new Error('Could not click #' + id + ': ' + JSON.stringify(cover) + ' · ' + (error instanceof Error ? error.name + ' ' + error.message : error))
+    }
+  }
   async function answerTheoryQuestion() {
     await click('open-theory-exam')
     await click('te-start')
@@ -239,6 +259,8 @@ try {
   server = await preview({ base: process.env.AJOVUORO_PREVIEW_BASE || '/', preview: { host: '127.0.0.1', port: 0, proxy: collector?.proxy }, logLevel: 'error' })
   await checkCompatibility()
 } catch (error) {
+  // macOS pipes stderr asynchronously: name the failure first, before the long page dump.
+  console.error('Compatibility check failed: ' + (error instanceof Error ? error.stack ?? error.message : String(error)))
   if (driver) {
     await mkdir('test-results', { recursive: true })
     await writeFile('test-results/' + browser + '.png', await driver.takeScreenshot(), 'base64')
