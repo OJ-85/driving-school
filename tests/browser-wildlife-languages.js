@@ -6,8 +6,9 @@ async root => {
       let time=0,pending=[]
       window.requestAnimationFrame=fn=>pending.push(fn)
       window.advanceClip=ticks=>{
-        for(let i=0;i<ticks;i++){
-          time+=1000/60+0.000001
+        // Render at most six 60 Hz ticks at once, ending exactly on the requested tick.
+        for(let i=0;i<ticks;i+=6){
+          time+=Math.min(6,ticks-i)*1000/60+0.000001
           const work=pending
           pending=[]
           work.forEach(fn=>fn(time))
@@ -66,7 +67,9 @@ async root => {
       await page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
     }
     await click('open-theory-exam')
+    await field('te-start').waitFor()
     await click('te-start')
+    await field('te-questions').waitFor()
     const pictureIds=['hirvi-piennar','hirvi-edessa','peura-vasen','peura-kaista','poro-tiella','poro-vastakaista']
     const riskIds=['riski-hirvi-pientareella','riski-peura-keskiviiva','riski-poro-kaistalla']
     await page.evaluate(({pictureIds,riskIds})=>{
