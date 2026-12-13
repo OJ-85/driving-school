@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { collisionEngine, prepareCollisions } from '../src/sim/collisions'
+import { keyboardSteer } from '../src/controls/steering'
 import { playRecording } from '../src/sim/headless'
 import { packReplay } from '../src/learning/history'
 import { busLaneSection, busLaneStage, changeSteering, laneChange, startLaneChange, stepLaneChange } from '../src/sim/lane-change'
@@ -26,14 +27,18 @@ function drive(side: 'left'|'right', wait: number, prepare: boolean, variant = l
 }
 describe('changing lanes on a one-way street', () => {
   it.each([
-    ['left',93,183,2],['right',44,128,4],['busLane',93,183,2],['rearAmbulance',160,601,5],
-  ] as const)('measures the closest frame with the correct vehicle in %s',async (variant,wait,tick,cm)=>{
+    ['left',93,183,2,'raw'],['right',44,128,4,'raw'],['busLane',93,183,2,'raw'],['rearAmbulance',160,601,5,'raw'],
+    ['left',93,184,8,'keyboard'],
+  ] as const)('measures the closest frame in %s after waiting %i ticks (frame %i)',async (variant,wait,tick,cm,controls)=>{
     const scenario=laneChange.scenarios[variant], record=newRecording(85,scenario.id)
     expect(record.version).toBe(40)
     let s=startLaneChange(85,scenario)
+    let wheel=0
     while(s.outcome==='driving'){
       const target=s.rearAmbulance && s.tick<650 ? 0.15 : s.trafficX
-      const input:Input={...neutral,gas:s.tick>=wait,steer:s.tick<wait ? 0 : steerToLane(s,target)}
+      const direction=s.tick<wait ? 0 : steerToLane(s,target)
+      wheel=controls==='keyboard' ? keyboardSteer(wheel,direction,s.speed) : direction
+      const input:Input={...neutral,gas:s.tick>=wait,steer:wheel}
       record.inputs.push(input)
       s=stepLaneChange(s,input,record.version)
     }
@@ -49,6 +54,7 @@ describe('changing lanes on a one-way street', () => {
     const gap=shapes.car.contactShape({x:frame.x,y:frame.z},frame.heading,shape,{x:actor.x,y:actor.z},0,1)!.distance
     expect(passes[0].closePass!.gap).toBeCloseTo(gap,5)
     expect(Math.round(gap*100)).toBe(cm)
+    if(controls==='keyboard') expect(Math.round(frame.speed*3.6)).toBe(29)
     expect(passes[0].closePass!.speedKmh).toBeCloseTo(frame.speed*3.6)
     for(const language of ['fi','en','sv'] as const){
       const row=eventsFor(s,language).find(e=>e.tick===tick && e.severity==='vaaratilanne')
