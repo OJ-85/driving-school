@@ -17,9 +17,14 @@ const downloadPorts = new Map()
 const languagesKey = 'offline-languages.json'
 const releaseLanguagesKey = version => urlFor('offline-languages-' + encodeURIComponent(version) + '.json')
 const pictureLanguage = path => path.match(/-(sv|en)-[\w-]{8}\.webp$/)?.[1]
+// The Helsinki 3D map layers (trees, parks, footpaths and building parts of Kamppi, all of
+// Länsisatama) are an optional part, saved like a language under the name 'helsinki' (B-83).
+// The Kamppi street network stays in the base package: its street map and drives need it.
+const helsinkiLayer = path => /^assets\/(?:kamppi-(?:landscape|details|parts)-v\d+|lansisatama-(?:[a-z]+-)?v\d+)-[\w-]{8}\.js$/.test(path)
+const partOf = path => pictureLanguage(path) ?? (helsinkiLayer(path) ? 'helsinki' : undefined)
 const wantedPaths = languages => Object.keys(build.offline).filter(path => {
-  const language = pictureLanguage(path)
-  return !language || languages.includes(language)
+  const part = partOf(path)
+  return !part || languages.includes(part)
 })
 const sizeOf = paths => paths.reduce((sum, path) => sum + (build.sizes?.[path] ?? 0), 0)
 
@@ -106,7 +111,7 @@ function saveLanguage(language) {
 
 self.addEventListener('message', event => {
   const [action, requested] = String(event.data).split(':')
-  const language = ['fi', 'sv', 'en'].includes(requested) ? requested : 'fi'
+  const language = ['fi', 'sv', 'en', 'helsinki'].includes(requested) ? requested : 'fi'
   const [port, progress] = event.ports
   if (!port || !event.source?.url?.startsWith(scope) || (action !== 'offline-status' && action !== 'offline-save')) return
   event.waitUntil((async () => {
