@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { pathToFileURL } from 'node:url'
 import { gunzipSync, gzipSync } from 'node:zlib'
@@ -423,7 +423,42 @@ function closedRings(ways,report,id) {
   catch (error) { report.skippedBuildings.push({id,reason:error.message}); return null }
 }
 
-export function importArea(source,version) {
+// Overrides fix OSM tags that are wrong or missing for the game, way by way, each with a reason.
+// A null value removes a tag. The report lists every way an override touched.
+export function applyOverrides(ways,overrides) {
+  const applied = []
+  for (const [id,{tags}] of Object.entries(overrides?.ways ?? {})) {
+    const way = ways.get(Number(id))
+    if (!way) throw Error('Override for a way outside the extract: '+id)
+    way.tags = Object.fromEntries(Object.entries({...way.tags,...tags}).filter(([,v]) => v !== null))
+    applied.push(Number(id))
+  }
+  return applied
+}
+
+// A street segment without maxspeed takes the limit of a connected segment of the same street,
+// when every such neighbour agrees. Unnamed roads and conflicting neighbours stay unknown.
+export function inheritLimits(roads) {
+  const inherited = []
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const road of roads) {
+      if (road.limit || !road.name) continue
+      const ends = new Set([road.nodes[0],road.nodes.at(-1)])
+      const limits = new Set(roads.filter(r => r !== road && r.name === road.name && r.limit &&
+        (ends.has(r.nodes[0]) || ends.has(r.nodes.at(-1)))).map(r => r.limit))
+      if (limits.size !== 1) continue
+      road.limit = [...limits][0]
+      road.limitInherited = true
+      inherited.push(road.id)
+      changed = true
+    }
+  }
+  return inherited
+}
+
+export function importArea(source,version,overrides) {
   const {minlat,minlon,maxlat,maxlon} = source.bounds
   if (!(minlat < maxlat && minlon < maxlon)) throw Error('Invalid map bounds')
   const origin = {lat:(minlat + maxlat)/2, lon:(minlon + maxlon)/2}
@@ -431,7 +466,8 @@ export function importArea(source,version) {
   const width = cm((maxlon-minlon)*longitudeScale), height = cm((maxlat-minlat)*metres)
   const osmNodes = new Map(source.elements.filter(e => e.type === 'node').map(n => [n.id,n]))
   const ways = new Map(source.elements.filter(e => e.type === 'way').map(w => [w.id,w]))
-  const report = {version,laneIssues:[],estimatedLanes:[],missingLimit:[],deadEnds:[],skippedBuildings:[],unsupportedTurns:[]}
+  const report = {version,overridden:[],inheritedLimit:[],laneIssues:[],estimatedLanes:[],missingLimit:[],deadEnds:[],skippedBuildings:[],unsupportedTurns:[]}
+  report.overridden = applyOverrides(ways,overrides)
   const used = new Set()
   const point = id => { used.add(id); return project(osmNodes.get(id),origin) }
   for (const w of ways.values()) if (w.nodes.some(id => !osmNodes.has(id))) throw Error('Incomplete OSM way '+w.id)
@@ -442,7 +478,6 @@ export function importArea(source,version) {
     const t = w.tags, lanes = laneProfile(t)
     for (const issue of lanes.issues) report.laneIssues.push({way:w.id,issue})
     if (lanes.estimated) report.estimatedLanes.push(w.id)
-    if (!t.maxspeed) report.missingLimit.push(w.id)
     w.nodes.forEach(point)
     const access = t.motor_vehicle ?? t.vehicle ?? t.access
     const noCars = ['no','private'].includes(access)
@@ -455,6 +490,8 @@ export function importArea(source,version) {
       ...(t.embedded_rails ? {rails:t.embedded_rails} : {}),
       ...(t.bridge && t.bridge !== 'no' ? {bridge:true} : {}), ...(t.layer ? {layer:Number(t.layer)} : {})})
   }
+  report.inheritedLimit = inheritLimits(roads)
+  report.missingLimit = roads.filter(r => !r.limit).map(r => r.id)
   const roadNodes = new Map()
   for (const r of roads) for (const id of r.nodes) roadNodes.set(id,(roadNodes.get(id) ?? 0)+1)
   // An end that no other road shares, well inside the extract, is a dead end or a gap in the data.
@@ -550,7 +587,9 @@ function runArea(name,input) {
     source = extractAreaSource(JSON.parse(bytes),area.bounds)
     writeFileSync(packed,gzipSync(JSON.stringify(source),{level:9}))
   } else source = JSON.parse(gunzipSync(readFileSync(packed)).toString())
-  const {map,report} = importArea(source,area.version)
+  const overrideFile = new URL(area.version+'-overrides.json',directory)
+  const overrides = existsSync(overrideFile) ? JSON.parse(readFileSync(overrideFile,'utf8')) : undefined
+  const {map,report} = importArea(source,area.version,overrides)
   if (area.version==='kamppi-v1')
     writeFileSync(new URL('kamppi-station-v1.json',directory),JSON.stringify(stationCorridor(map))+'\n')
   writeFileSync(new URL(area.version+'.json',directory),JSON.stringify(map)+'\n')
