@@ -157,7 +157,8 @@ export function createSky(scene: T.Scene) {
       target = undefined
       if (!low) {
         generator ??= new T.PMREMGenerator(renderer)
-        target = generator.fromCubemap(cube.texture)
+        // A small 64 px source is plenty for blurred reflections and keeps the prefilter quick.
+        target = generator.fromScene(bakeScene, 0, 0.1, 10, {size: 64})
       }
       for (const material of reflective) {
         material.envMap = target?.texture ?? null
