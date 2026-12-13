@@ -11,7 +11,7 @@ async root => {
     sv:['Kontrollera trafiken bakifrån','Se över vänster axel','Släck varningsblinkersen','Blinka vänster','Bedöm bilens hastighet','Vänta i fickan','Kontrollera en gång till'],
     en:['Check traffic behind you','Look over your left shoulder','Switch off the hazard lights','Signal left before moving off','Judge the approaching car','Wait in the bay','Check once more that there is room'],
   }
-  const context=await root.context().browser().newContext()
+  const context=await root.context().browser().newContext({viewport:{width:800,height:620},deviceScaleFactor:0.5})
   try {
     await context.addInitScript(()=>{
       let time=0, callbacks=[]
@@ -31,6 +31,7 @@ async root => {
       await field('startup').waitFor({state:'hidden'})
       await field('open-settings').click()
       await field('settings-language').selectOption(lang)
+      await field('graphics-quality').selectOption('low')
       await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
     }
     async function drive(wait,lang){
@@ -50,6 +51,7 @@ async root => {
           window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
         }
         window.advanceDeparture()
+        const gl=document.querySelector('canvas').getContext('webgl2')
         const seen=new Set()
         let depart=false
         for(let tick=0;tick<1500 && field('review').hidden;tick++){
@@ -64,7 +66,10 @@ async root => {
           key('KeyA',cue.startsWith(copy.left))
           key('KeyD',cue.startsWith(copy.right))
           window.advanceDeparture()
+          // Keep the software renderer from queuing an entire drive before reload.
+          if(tick%24===23) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
         }
+        if(gl.isContextLost()) throw Error('Curb departure WebGL context lost')
         for(const code of held) key(code,false)
         if(field('review').hidden) throw Error('Curb departure did not finish')
         if (wait==='safe' && seen.size!==prompts.length) throw Error('Missing preparation instruction: '+prompts.filter(p=>!seen.has(p)).join(', '))
@@ -93,6 +98,7 @@ async root => {
     const alongside=await jump(labels[language].alongside)
     const cleared=await jump(labels[language].ahead)
     if (moved!==145 || alongside!==158 || cleared!==253 || !(await field('timestamp').textContent()).includes(labels[language].ahead)) throw Error('Passing car position was incorrect')
+    await field('history-save-status').waitFor({state:'hidden'})
     await page.reload()
     const savedLanguage=language==='sv' ? 'en' : 'sv'
     await setLanguage(savedLanguage)

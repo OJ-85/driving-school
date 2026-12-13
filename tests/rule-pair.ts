@@ -5,7 +5,7 @@ import {reconstruct,type Recording,type Session} from '../src/sim/replay'
 
 type Drive<S>={record:Recording,state:S}
 type Rule={area:string,severity:string,section:string,title:string,tip:string}
-type Graded=Extract<Session,{events:{rule:string,tick:number}[],eventTick:number|null}>
+type Graded=Extract<Session,{events:readonly {rule:string,tick:number}[],eventTick:number|null}>
 
 function replay<S extends Graded>({record,state}:Drive<S>) {
   const saved=packReplay(record)

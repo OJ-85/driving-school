@@ -7,14 +7,10 @@ import { collisionEngine, prepareCollisions } from '../src/sim/collisions'
 import { departure, startDeparture, stepDeparture, type DepartureState } from '../src/sim/departure'
 import { newRecording, reconstruct, startRecording } from '../src/sim/replay'
 import { HZ, indicators, neutral, type Input } from '../src/sim/vehicle'
+import { mergeInput } from './departure-driver'
 
 beforeAll(prepareCollisions)
 
-function mergeInput(s: DepartureState): Input {
-  const desired = Math.max(-0.3, Math.min(0.3, (1.8 - s.x) * 0.24))
-  const delta = desired - s.heading
-  return { ...neutral, gas: true, steer: delta > 0.07 ? 1 : delta < -0.07 ? -1 : 0 }
-}
 function drive(prepare: Input[], cancelEarly = false) {
   const recording = newRecording(85, departure.scenarios.standard.id)
   let state = startDeparture()
