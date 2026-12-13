@@ -99,3 +99,41 @@ export function readBindings(raw: string | null): Bindings {
   } catch { /* Older or damaged settings fall back to a complete usable layout. */ }
   return { ...defaultKeys }
 }
+
+/** A second key per action, so W/S and ↑/↓ can both drive the pedals and a player can keep a familiar layout. */
+export type Alternates = Partial<Record<Action, string>>
+export const defaultAlternates: Alternates = { gas: 'KeyW', brake: 'KeyS' }
+
+/** Drops alternates that are unknown, repeated or already some action's main key. */
+export function cleanAlternates(bindings: Bindings, alternates: Alternates): Alternates {
+  const primary = new Set(actions.map(action => bindings[action]))
+  const used = new Set<string>()
+  const next: Alternates = {}
+  for (const action of actions) {
+    const code = alternates[action]
+    if (!code || !availableKeys.includes(code) || primary.has(code) || used.has(code)) continue
+    used.add(code)
+    next[action] = code
+  }
+  return next
+}
+
+/** Sets or clears ('') an action's second key. A key that is another action's main key is refused;
+ *  one that is another action's second key moves here. */
+export function assignAlternate(bindings: Bindings, alternates: Alternates, action: Action, code: string): Alternates {
+  if (!code) { const next = { ...alternates }; delete next[action]; return next }
+  if (!availableKeys.includes(code) || actions.some(other => bindings[other] === code)) return alternates
+  const next: Alternates = {}
+  for (const other of actions) if (alternates[other] && alternates[other] !== code) next[other] = alternates[other]
+  next[action] = code
+  return next
+}
+
+export function readAlternates(raw: string | null, bindings: Bindings): Alternates {
+  try {
+    const saved = JSON.parse(raw ?? 'null')
+    // Settings saved before second keys existed keep the W/S defaults.
+    const alternates = saved?.version === 1 && saved.alternates && typeof saved.alternates === 'object' ? saved.alternates : defaultAlternates
+    return cleanAlternates(bindings, alternates)
+  } catch { return cleanAlternates(bindings, defaultAlternates) }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { actions, assignKey, defaultKeys, defaultLabel, keyName, readBindings } from '../src/controls/bindings'
+import { actions, assignAlternate, assignKey, cleanAlternates, defaultAlternates, defaultKeys, defaultLabel, keyName, readAlternates, readBindings } from '../src/controls/bindings'
 
 describe('driving key bindings', () => {
   it('swaps an occupied key and preserves one reachable key for every action', () => {
@@ -31,3 +31,25 @@ describe('driving key bindings', () => {
     expect([defaultLabel('park'), keyName('Numpad5'), defaultLabel('gas'), keyName('Space')]).toEqual(['5','Num 5','↑','Välilyönti'])
   })
 })
+
+describe('second keys', () => {
+  it('starts with W and S on the pedals, also for settings saved before second keys', () => {
+    expect(readAlternates(null, defaultKeys)).toEqual(defaultAlternates)
+    expect(readAlternates(JSON.stringify({version:1, keys:{}}), defaultKeys)).toEqual({ gas:'KeyW', brake:'KeyS' })
+  })
+  it('drops a second key that became a main key', () => {
+    const bindings = assignKey(defaultKeys, 'horn', 'KeyW')
+    expect(cleanAlternates(bindings, defaultAlternates)).toEqual({ brake:'KeyS' })
+    expect(readAlternates(JSON.stringify({version:1, keys:{gas:'KeyW'}}), readBindings(JSON.stringify({version:1, keys:{gas:'KeyW'}})))).toEqual({ brake:'KeyS' })
+  })
+  it('sets, moves, clears and refuses second keys', () => {
+    const steer = assignAlternate(defaultKeys, defaultAlternates, 'steerLeft', 'Numpad4')
+    expect(steer).toEqual({ gas:'KeyW', brake:'KeyS', steerLeft:'Numpad4' })
+    expect(assignAlternate(defaultKeys, steer, 'steerRight', 'Numpad4')).toEqual({ gas:'KeyW', brake:'KeyS', steerRight:'Numpad4' })
+    expect(assignAlternate(defaultKeys, steer, 'gas', '')).toEqual({ brake:'KeyS', steerLeft:'Numpad4' })
+    expect(assignAlternate(defaultKeys, steer, 'horn', 'KeyA')).toBe(steer)
+    expect(assignAlternate(defaultKeys, steer, 'horn', 'Tab')).toBe(steer)
+    expect(readAlternates(JSON.stringify({version:1, keys:defaultKeys, alternates:{...steer, horn:'KeyS'}}), defaultKeys)).toEqual(steer)
+  })
+})
+
