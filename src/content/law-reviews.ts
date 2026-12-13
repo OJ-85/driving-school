@@ -124,6 +124,8 @@ const sections: Record<string, {sv:string, en:string}> = {
   '20 ja 30–33 §': {sv:'20 och 30–33 §', en:'sections 20 and 30–33'},
   'Harjoituksen ajoreitti': {sv:'Övningens körsträcka', en:'Driving route in this exercise'},
   'liite 3.6 (opastusmerkit)': {sv:'bilaga 3.6 (informationsmärken)', en:'Annex 3.6 (guide signs)'},
+  '8 ja 48 § sekä liite 3.6 (tilapäinen viitoitus)': {sv:'8 och 48 § samt bilaga 3.6 (tillfällig vägvisning)', en:'sections 8 and 48 and Annex 3.6 (temporary direction signs)'},
+  'Tieliikennelaki 3 ja 8 §': {sv:'Vägtrafiklagen 3 och 8 §', en:'Road Traffic Act, sections 3 and 8'},
   'Harjoituksen reittivalinta': {sv:'Övningens vägval', en:'Route choice in this exercise'},
   'Harjoituksen ajorata': {sv:'Övningens körbana', en:'Carriageway in this exercise'},
   'Tieliikennelaki 19 §': {sv:'Vägtrafiklagen 19 §', en:'Road Traffic Act, section 19'},

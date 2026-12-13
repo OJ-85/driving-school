@@ -29,6 +29,15 @@ export function currentSignedStreet(s:SignpostedState) {
   return last ? signpostedRoad.outgoing.get(signpostedRoad.boards[last.board].incoming.to.id)!.get(last.to)!.street :
     signpostedRoad.boards[0].incoming.street
 }
+export function missedRouteSign(s:SignpostedState) {
+  const error=s.events.find(e=>e.rule==='direction' || e.rule==='closed')
+  if (!error) return
+  // The barrier can stop the car before an exit has been recorded at this junction.
+  const index=s.decisions.find(d=>d.tick===error.tick)?.board ?? s.decisions.length
+  const board=signedRoadFor(s).boards[index]
+  const exit=board?.choices.find(c=>c.destinations.includes(s.destination))
+  if (exit) return {number:index+1,direction:exit.direction}
+}
 export function signedDriveCue(s:SignpostedState, language: LessonLanguage = 'fi') {
   const copy = ruralCueText[language]
   const board=signedRoadFor(s).boards[s.decisions.length]

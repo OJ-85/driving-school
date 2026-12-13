@@ -16,6 +16,7 @@ const smoke = [
   'tests/browser-urban-languages.mjs',
   'tests/browser-junction-languages.mjs',
   'tests/browser-railway-roadworks-languages.mjs',
+  'tests/browser-signposted-languages.mjs',
   'tests/browser-kamppi-drive.mjs',
   'tests/browser-kamppi-queue.mjs',
   'tests/browser-kamppi-crossings.mjs',

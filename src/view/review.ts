@@ -35,7 +35,7 @@ import { observationLog } from '../sim/observation'
 import { cockpitGaze } from '../content/cockpit-language'
 import { curbDepartureText } from '../content/curb-departure-text'
 import { departure, departureTrafficPosition } from '../sim/departure'
-import { detour, signposted } from '../sim/signposted'
+import { detour, missedRouteSign, signposted } from '../sim/signposted'
 import { cyclePractice, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { freeSignalText, freeText } from '../content/free-driving'
 import { kallioText } from '../content/kallio-approach'
@@ -409,8 +409,8 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
   if (final.world === 'signposted') {
     const road=signedRoadFor(final), file=final.detour ? detour : signposted
     el('feedback-title').textContent = final.outcome==='finished'
-      ? (final.detour ? 'Palasit kiertotieltä Järvitielle' : rural.arrival)
-      : (final.detour ? 'Kiertotien reittipalaute' : rural.routeHeading)
+      ? (final.detour ? rural.detourArrival : rural.arrival)
+      : (final.detour ? rural.detourHeading : rural.routeHeading)
     const body=el('feedback-body')
     const cues = ruralCueText[language]
     body.textContent = cues.destination(final.destination)
@@ -426,7 +426,9 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
         body.append(button)
       } else body.append(label+'.')
     }
-    el('feedback-tip').textContent = final.outcome==='timeout' ? rural.routeTimeout : ''
+    const missed=missedRouteSign(final)
+    el('feedback-tip').textContent = missed ? rural.signedExit(missed.number,final.destination,cues.directions[missed.direction])
+      : final.outcome==='timeout' ? rural.routeTimeout : ''
     trafficActSource(file.source,language)
     return
   }

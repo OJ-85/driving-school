@@ -5,13 +5,13 @@ async root => {
     sv:{board:'Orienteringstavla:', first:'Koskela och Rantala rakt fram · Kumpula till höger', second:'Niemelä rakt fram · Koskela till vänster · Rantala till höger', koskela:'Ditt mål är Koskela.', finish:'Fortsätt på den väg du har valt'},
     en:{board:'Direction sign:', first:'Koskela and Rantala straight ahead · Kumpula right', second:'Niemelä straight ahead · Koskela left · Rantala right', koskela:'Your destination is Koskela.', finish:'Continue on the road you have chosen'},
   }[language]
-  const context = await root.context().browser().newContext()
+  const context = await root.context().browser().newContext({viewport:{width:800,height:620}})
   try {
     await context.addInitScript(() => {
       let time = 0, pending = []
       window.requestAnimationFrame = fn => pending.push(fn)
-      window.advanceFrame = () => {
-        time += 1000/60 + 0.000001
+      window.advanceFrame = (ticks=1) => {
+        time += ticks*(1000/60 + 0.000001)
         const work = pending
         pending = []
         work.forEach(fn => fn(time))
@@ -20,7 +20,8 @@ async root => {
     const page = await context.newPage()
     const click = id => page.locator('#'+id).evaluate(node => node.click())
     const guided = async () => {
-      await page.waitForFunction(() => !document.getElementById('guided-mode').disabled,null,{polling:25})
+      await page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
+      await page.locator('#guided-mode:enabled:not([aria-busy="true"])').waitFor({state:'attached'})
       await click('guided-mode')
     }
     await page.goto(root.url())
@@ -46,25 +47,29 @@ async root => {
         window.advanceFrame()
         let start=Infinity, side=0, reachedVillage=false
         if (!wrong && get('instructor-remark').lang !== language) throw Error('Wrong instructor language')
-        for(let t=0;t<4000 && get('review').hidden;t++){
+        for(let t=0;t<4000 && get('review').hidden;){
           const caption=get('description').textContent
           reachedVillage ||= caption.includes(cues.finish)
           if(caption.includes(cues.board)) {
             signs.add(caption)
             if (caption.includes(cues.first)) {
-              if (wrong) {start=1201;side=1}
+              if (wrong) {start=1184;side=1}
             } else if(caption.includes(cues.second)) {
               side=caption.startsWith(cues.koskela)?-1:1
-              start=side<0?2978:2922
+              start=side<0?2960:2905
             } else throw Error('Wrong sign directions: '+caption)
           }
           hold('ArrowDown',t<41)
           hold('ArrowUp',t>=41 && t%52<9)
           hold('KeyZ',side<0 && t===start-28)
           hold('KeyX',side>0 && t===start-28)
-          hold('KeyA',side<0 && t>=start && t<start+94)
-          hold('KeyD',side>0 && t>=start && t<start+94)
-          window.advanceFrame()
+          hold('KeyA',side<0 && t>=start && t<start+107)
+          hold('KeyD',side>0 && t>=start && t<start+107)
+          // Stop at each change of pedal, indicator or steering input.
+          const next=[41,start-28,start-27,start,start+107].filter(tick=>tick>t)
+          const ticks=Math.min(8,(t%52<9?9:52)-t%52,...next.map(tick=>tick-t))
+          window.advanceFrame(ticks)
+          t+=ticks
         }
         for(const code of held) hold(code,false)
         if(get('review').hidden || (!wrong && !reachedVillage)) throw Error('Missing end of signed route')
@@ -86,9 +91,11 @@ async root => {
     }
     await page.locator('#lesson-language').selectOption('fi')
     await page.locator('#lesson-progress').filter({hasText:'2/2 suoritettu'}).waitFor()
+    await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
     await page.reload()
     await guided()
-    if(!(await page.locator('#lesson option[value="15"]').textContent()).includes('Suoritettu')) throw Error('Missing saved lesson')
+    const saved=await page.locator('#lesson option[value="15"]').textContent()
+    if(!saved.includes('Suoritettu')) throw Error('Missing saved lesson: '+saved+' · '+await page.locator('#lesson-access').textContent())
     if (language !== 'fi') return {lesson:15,language,destinations:['Koskela','Rantala'],saved:true}
     await click('solo-mode')
     await page.getByLabel('Valitse harjoitus').selectOption('koivula-signposted-rantala')
