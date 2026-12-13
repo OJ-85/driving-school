@@ -1,6 +1,7 @@
 import { areas } from './areas'
 import { newestFirst, progressByArea, type DriveReport } from './history'
-import type { InstructorSnapshot, ReportTitles } from './instructor-snapshot'
+import type { ExamSummary, InstructorSnapshot, LessonProgress, ReportTitles } from './instructor-snapshot'
+import { lessonPath, lessons } from './lessons'
 import { savedDriveTitle } from './saved-drive-title'
 import { recurringObservations } from './lesson-evidence'
 
@@ -8,11 +9,26 @@ export function sharedObservations(rows: readonly DriveReport[]) {
   return recurringObservations([...rows].sort(newestFirst).slice(0, 5)).slice(0, 5)
 }
 
-export function summarizeProgress(rows: readonly DriveReport[], created: number, recurring = sharedObservations(rows)): InstructorSnapshot | undefined {
+export interface PathProgress { lessons?: LessonProgress, exam?: ExamSummary }
+
+/** Lessons finished on the main learning path, from the passed-task keys. */
+export function lessonProgress(passed: ReadonlySet<string>): LessonProgress {
+  return { done: lessonPath(passed, lessons).filter(entry => entry.status === 'complete').length, total: lessons.length }
+}
+
+/** The latest driving test: passed when it ended without a failure reason. */
+export function examSummary(attempts: readonly { endedAt: number, kind?: 'short' | 'full', reason: string | null }[]): ExamSummary | undefined {
+  if (!attempts.length) return
+  const latest = attempts.reduce((a, b) => b.endedAt > a.endedAt ? b : a)
+  return { ended: latest.endedAt, kind: latest.kind ?? 'short', passed: latest.reason === null, attempts: attempts.length }
+}
+
+export function summarizeProgress(rows: readonly DriveReport[], created: number, recurring = sharedObservations(rows), path: PathProgress = {}): InstructorSnapshot | undefined {
   if (!rows.length) return
   const { trends } = progressByArea(rows)
   return {
     version: 1, created, drives: rows.length,
+    ...(path.lessons && { lessons: path.lessons }), ...(path.exam && { exam: path.exam }),
     grades: trends.map(trend => trend.samples.map(sample => sample.grade)),
     observations: recurring.map(({event,count}) => {
       const titles: ReportTitles = {}

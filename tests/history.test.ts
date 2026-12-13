@@ -5,7 +5,7 @@ import { assess, translateSavedAssessment } from '../src/learning/assessment'
 import { finlandIds, finlandPack, finlandProgress } from '../src/content/finland-pack'
 import { dailyChallenge, dailyProgress, dailyRecording } from '../src/learning/daily-challenge'
 import { lessons, taskKey } from '../src/learning/lessons'
-import { summarizeProgress } from '../src/learning/share-progress'
+import { examSummary, lessonProgress, summarizeProgress } from '../src/learning/share-progress'
 import { readSnapshot, snapshotFragment } from '../src/learning/instructor-snapshot'
 import { lessonEvidence } from '../src/learning/lesson-evidence'
 import { planLessons, teachingNotes } from '../src/content/instructor-plans'
@@ -215,6 +215,23 @@ describe('shared instructor progress', () => {
     // Links made before the latest drives were added stay readable.
     const { recent: _recent, ...older } = snapshot
     expect(readSnapshot(snapshotFragment(older))).toEqual(older)
+  })
+
+  it('shares finished lessons and the latest driving test when known', () => {
+    const first = lessons[0]
+    const passed = new Set(first.tasks.map((_, index) => taskKey(first, index)))
+    const path = { lessons: lessonProgress(passed), exam: examSummary([
+      { endedAt: 10, kind: 'full' as const, reason: 'Hylätty' }, { endedAt: 20, reason: null }]) }
+    expect(path.lessons).toEqual({ done: 1, total: lessons.length })
+    expect(path.exam).toEqual({ ended: 20, kind: 'short', passed: true, attempts: 2 })
+    expect(examSummary([])).toBeUndefined()
+    const snapshot = summarizeProgress([inspection(1,false)], 123, undefined, path)!
+    expect(snapshot).toMatchObject(path)
+    expect(readSnapshot(snapshotFragment(snapshot))).toEqual(snapshot)
+    for (const bad of [{ lessons: { done: 5, total: 2 } }, { exam: { ...path.exam, passed: 'yes' } }, { exam: { ...path.exam, kind: 'long' } }]) {
+      const bytes = new TextEncoder().encode(JSON.stringify({ ...snapshot, ...bad }))
+      expect(readSnapshot(btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/, ''))).toBeUndefined()
+    }
   })
 
   it('shares translated exercise titles and braking speeds while retaining unknown drive titles', () => {

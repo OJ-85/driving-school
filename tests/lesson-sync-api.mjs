@@ -165,21 +165,25 @@ test('two devices merge lesson progress, including concurrent and retried reques
   assert.equal((await drives(code,archive)).status,200)
   let firstSummary = readSnapshot((await (await read(reader)).json()).snapshot)
   assert.equal(firstSummary.drives,1)
-  assert.deepEqual(Object.keys(firstSummary).sort(),['created','drives','grades','observations','recent','version'])
+  assert.deepEqual(Object.keys(firstSummary).sort(),['created','drives','exam','grades','lessons','observations','recent','version'])
+  assert.equal(firstSummary.lessons.total,lessons.length)
+  assert.ok(firstSummary.exam.attempts > 1)
   assert.equal(firstSummary.recent.length,1)
   assert.equal(firstSummary.recent[0].titles.en,'Driving position and pre-drive checks')
   // An existing live reader must receive the new projection even without another upload.
   await stop()
   const legacyDb = new DatabaseSync(join(dir,'accounts.sqlite'))
   try {
-    const old = {...firstSummary, recent:firstSummary.recent.map(({titles, ...drive}) => drive)}
+    const {lessons: _lessons, exam: _exam, ...older} = firstSummary
+    const old = {...older, recent:firstSummary.recent.map(({titles, ...drive}) => drive)}
     legacyDb.prepare('UPDATE instructor_links SET snapshot=? WHERE snapshot IS NOT NULL AND snapshot != ?')
       .run(Buffer.from(JSON.stringify(old)).toString('base64url'),'')
-    legacyDb.exec('PRAGMA user_version=0')
+    legacyDb.exec('PRAGMA user_version=1')
   } finally { legacyDb.close() }
   await start()
   firstSummary = readSnapshot((await (await read(reader)).json()).snapshot)
   assert.equal(firstSummary.recent[0].titles.sv,'Körställning och kontroll före start')
+  assert.equal(firstSummary.lessons.total,lessons.length)
   assert.equal((await drives(code,{...archive,report:{...archive.report,title:'Retried upload'}})).status,200)
   const invalid = 'f'.repeat(32)
   for (const replay of [{...archive.replay,scenarioId:'other'}, {...archive.replay,version:99},
