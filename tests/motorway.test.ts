@@ -1,12 +1,14 @@
 import {beforeAll,expect,it} from 'vitest'
 import {motorway,motorwayBoardLimit,validateMotorway,winterMotorway} from '../src/content/motorway-road'
-import {motorwayLimit,motorwaySteering,startMotorway,stepMotorway} from '../src/sim/motorway'
+import {motorwayLimit,motorwayLimitChanges,motorwaySteering,startMotorway,stepMotorway} from '../src/sim/motorway'
 import {neutral,type Input} from '../src/sim/vehicle'
 import {newRecording,reconstruct} from '../src/sim/replay'
 import {prepareCollisions} from '../src/sim/collisions'
-import {packReplay,unpackReplay} from '../src/learning/history'
+import {driveReport,packReplay,unpackReplay} from '../src/learning/history'
 import {debugNetwork} from '../src/view/debug-network'
-import {assess} from '../src/learning/assessment'
+import {assess,translateSavedAssessment} from '../src/learning/assessment'
+import {motorwayCue} from '../src/view/exercises'
+import {savedTranslatedTask} from '../src/view/saved-lesson'
 
 beforeAll(prepareCollisions)
 const variant=motorway.scenarios.koivula
@@ -30,6 +32,27 @@ function drive(exit=true,checks=true,route=variant,cruise=23) {
   }
   return {s,recording}
 }
+it.each(Object.values(motorway.scenarios))('keeps the earned strengths and grades for $id in saved feedback',route=>{
+  const {s}=drive(true,true,route,route.limit===120?33:23)
+  expect(s).toMatchObject({outcome:'finished',events:[]})
+  const report=driveReport(s,route.id,route.title)
+  expect(savedTranslatedTask(report)?.id).toBe(route.id)
+  const original=report.assessment
+  expect(original.scores.filter(row=>row.strength)).toHaveLength(Object.keys(route.goals).length)
+  for(const language of ['sv','en'] as const) {
+    const saved=translateSavedAssessment(original,s,language)
+    expect(saved).toEqual(assess(s,language))
+    for(const [i,row] of original.scores.entries()){
+      const score=saved.scores[i]
+      expect(score.grade).toBe(row.grade)
+      if(row.strength) {
+        expect(score.strength).toBeTruthy()
+        expect(score.strength).not.toBe(row.strength)
+      } else expect(score.strength).toBeUndefined()
+    }
+  }
+  expect(report.assessment).toEqual(assess(s,'fi'))
+})
 it('joins a moving gap, takes the signed exit and reproduces the saved drive',()=>{
   const {s,recording}=drive()
   expect(s).toMatchObject({outcome:'finished',phase:'exit',events:[]})
@@ -49,6 +72,9 @@ it('drives the summer route at motorway speed and restores both posted limits in
   expect(peak).toBeLessThanOrEqual(120)
   const limits=frames.flatMap(f=>f.world==='motorway' ? [motorwayLimit(f)] : [])
   expect([...new Set(limits)]).toEqual([120,60])
+  expect(motorwayLimitChanges(frames.filter(f=>f.world==='motorway'))).toEqual([
+    {tick:frames.findIndex(f=>f.z<=motorway.map.rampSignZ),limit:60,ahead:false},
+  ])
   expect(frames.at(-1)).toEqual(s)
 })
 
@@ -72,6 +98,19 @@ it('changes the winter sign in advance and applies its limit at the post, includ
   expect([...new Set(frames.map(f=>motorwayBoardLimit(f)))]).toEqual([100,80])
   expect([...new Set(frames.map(f=>motorwayLimit(f)))]).toEqual([100,80,60])
   const {z,changesAtZ}=winterMotorway.variableSign
+  const changed=frames.findIndex(f=>f.z<=changesAtZ),passed=frames.findIndex(f=>f.z<=z)
+  expect(motorwayLimitChanges(frames)).toEqual([
+    {tick:changed,limit:80,ahead:true},
+    {tick:passed,limit:80,ahead:false},
+    {tick:frames.findIndex(f=>f.z<=motorway.map.rampSignZ),limit:60,ahead:false},
+  ])
+  for(const [language,cue] of [['fi','Vaihtuva merkki näyttää'],['sv','Det variabla märket visar'],['en','The variable sign shows']] as const) {
+    expect(motorwayCue(frames[changed-1],undefined,language)).not.toContain('80 km/h')
+    expect(motorwayCue(frames[changed],undefined,language)).toContain(cue+' 80 km/h')
+    expect(motorwayCue({...frames[changed],phase:'merging'},undefined,language)).toContain(cue+' 80 km/h')
+    expect(motorwayCue(frames[passed-1],undefined,language)).toContain(cue+' 80 km/h')
+    expect(motorwayCue(frames[passed],undefined,language)).not.toContain('80 km/h')
+  }
   expect(frames.some(f=>f.z<changesAtZ && f.z>z && motorwayBoardLimit(f)===80 && motorwayLimit(f)===100)).toBe(true)
   function boardOnMap(z:number) {
     return debugNetwork({...s,z}).find(shape=>shape.kind==='speed-limit' && shape.points[0].z===winterMotorway.variableSign.z)
@@ -92,7 +131,8 @@ it('changes the winter sign in advance and applies its limit at the post, includ
 
 it('grades each side independently and ends a missed exit on the through road',()=>{
   expect(drive(true,false).s.events.map(e=>e.rule)).toEqual(['mergeLook','exitLook'])
-  const {s}=drive(false)
+  const {s,recording}=drive(false)
+  expect(motorwayLimitChanges(reconstruct(recording).filter(f=>f.world==='motorway'))).toEqual([])
   expect(s.outcome).toBe('off-route')
   expect(s.events.map(e=>e.rule)).toEqual(['missedExit'])
   expect(assess(s).events[0].title).toBe(motorway.rules.missedExit.title)

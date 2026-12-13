@@ -49,6 +49,7 @@ import { kallioReplayChecks, turnLabels } from './kallio-replay'
 import { freeCue } from '../sim/free-driving'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
+import { motorwayLimit, motorwayLimitChanges, upcomingMotorwayLimit } from '../sim/motorway'
 import { thawRoad, thawWheelNames } from '../sim/gravel-thaw'
 import { ruralTour } from '../sim/rural-tour'
 import { examRoadText } from '../content/exam-road-text'
@@ -702,6 +703,10 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       const hint=kallioDrivingHint(frame,replayLanguage)
       el('timestamp').textContent += ' · '+hint+(moment && !hint.endsWith(moment) ? ' · '+moment : '')
     }
+    if (frame.world === 'motorway') {
+      const copy=ruralReview[replayLanguage], upcoming=upcomingMotorwayLimit(frame)
+      el('timestamp').textContent += ' · '+copy.currentLimit(motorwayLimit(frame))+(upcoming ? ' · '+copy.limitAhead(upcoming) : '')
+    }
     if (frame.world === 'school') {
       const school = schoolZoneText[replayLanguage]
       el('timestamp').textContent += ' · ' + schoolSpeed(frame.speed, replayLanguage) + ' · ' + school.sign + ' ' + postedLimit(frame.z) + ' km/h'
@@ -978,6 +983,9 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         observations.labels![0].textContent = motorwayCopy.checks
         if (end.mergedAt !== null) checks.push({tick:end.mergedAt,label:motorwayCopy.merged})
         if (end.exitAt !== null) checks.push({tick:end.exitAt,label:motorwayCopy.exitLane})
+        for (const {tick,limit,ahead} of motorwayLimitChanges(frames.filter(frame=>frame.world==='motorway'))) {
+          checks.push({tick,label:ahead ? motorwayCopy.limitAhead(limit) : motorwayCopy.currentLimit(limit)})
+        }
         checks.sort((a,b)=>a.tick-b.tick)
       }
       if (end.world === 'overtaking' && end.hardBrake && end.tick >= end.hardBrake.startTick) {
