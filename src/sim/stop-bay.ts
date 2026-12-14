@@ -1,6 +1,6 @@
 import {course} from '../content/course-scenarios'
 import {carHalfSize} from './collisions'
-import {HZ,moveVehicle,neutral,type Pose,type Vehicle} from './vehicle'
+import {bodyPoint,HZ,moveVehicle,neutral,type Pose,type Vehicle} from './vehicle'
 
 export const stopTargets={yellow:course.stopBay,blue:course.reverseBay}
 type Target=keyof typeof stopTargets
@@ -14,6 +14,19 @@ export function stopMargins(car:Pose,target:Target='yellow') {
   const far=bay.length/2-(-dz+carHalfSize.y*c+carHalfSize.x*s)
   const side=bay.width/2-(Math.abs(car.x-bay.x)+carHalfSize.x*c+carHalfSize.y*s)
   return {near,far,side,inside:Math.min(near,far,side)>=0}
+}
+
+// Project the nearest point of the rotated car onto a line of the blue bay.
+// For a parallel edge use its midpoint, so the line stays clear of the wheels.
+export function parkingClearance(car:Pose) {
+  const {near,far,side,inside}=stopMargins(car,'blue')
+  if(!inside) return
+  const gap=Math.min(near,far,side)
+  const dx=gap===side ? (car.x<stopTargets.blue.x?-1:1) : 0
+  const dz=dx ? 0 : gap===near ? -1 : 1
+  const c=Math.cos(car.heading),s=Math.sin(car.heading)
+  const from=bodyPoint(car,carHalfSize.x*Math.sign(dx*c+dz*s),carHalfSize.y*Math.sign(dz*c-dx*s))
+  return {gap,from,to:{x:from.x+gap*dx,z:from.z+gap*dz}}
 }
 
 // Guidance only. Simulate releasing the accelerator and holding the brake,

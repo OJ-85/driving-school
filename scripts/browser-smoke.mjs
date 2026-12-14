@@ -56,6 +56,7 @@ const smoke = [
   'tests/browser-steering-gates.mjs',
   'tests/browser-stopping-bay.mjs',
   'tests/browser-combined-practice.mjs',
+  'tests/browser-reverse-bay.mjs',
   'tests/browser-reverse-corner.mjs',
   'tests/browser-three-point.mjs',
   'tests/browser-inspection-mirrors.mjs',
