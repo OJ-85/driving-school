@@ -7,8 +7,9 @@ import {ruralReview} from '../content/rural-feedback'
 import {eventsFor} from '../learning/assessment'
 import {freshMotorwayCheck,motorwayHalfLength,motorwayLimit,motorwayLimitChanges,upcomingMotorwayLimit,type MotorwayState} from '../sim/motorway'
 import type {Session} from '../sim/replay'
-import {bodyPoint,driverEye} from '../sim/vehicle'
+import {bodyPoint,driverEye,type Input} from '../sim/vehicle'
 import {turnLabels} from './kallio-replay'
+import {brakeLine,startedBraking} from './replay-brake'
 import {drawTrace,recordedTrace,type Position} from './recorded-trace'
 
 const {map,triggers}=motorway
@@ -35,7 +36,7 @@ export function motorwayGap(frame:MotorwayState) {
   return {front,rear,beside,half}
 }
 
-export function motorwayGuide(frames:readonly Session[],language:LessonLanguage) {
+export function motorwayGuide(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[]) {
   const end=frames.at(-1)
   if(end?.world!=='motorway') return
   const text=motorwayGuideText[language],road=ruralReview[language],common=peltotieGuideText[language]
@@ -67,7 +68,7 @@ export function motorwayGuide(frames:readonly Session[],language:LessonLanguage)
     const prev=drive[tick-1]
     const add=(key:string,label:string)=>observations.push({key,tick,label})
     if(frame.signal!==prev.signal) add('signal-'+tick,signals[frame.signal])
-    if(frame.brake>0 && prev.brake===0) add('brake-'+tick,text.brake)
+    if(startedBraking(inputs,tick)) add('brake-'+tick,text.brake)
     if(z<=map.exitBoardZ && prev.z>map.exitBoardZ) add('board',text.board)
     if(phase!==prev.phase && (phase==='merging' || phase==='leaving')) {
       const side=phase==='merging' ? 'left' : 'right'
@@ -142,6 +143,7 @@ export function motorwayGuide(frames:readonly Session[],language:LessonLanguage)
       if(car.braking) brakes.push(`M${lane-1.1} ${car.z+2.3} h2.2`)
     }
     path('motorway-traffic',lines.join(' '))
+    path('motorway-pedal',brakeLine(frame,inputs))
     path('motorway-brakes',brakes.join(' '))
     function bracket(n:Neighbour|undefined,sign:number) {
       if(!n || frame.phase==='exit') return ''

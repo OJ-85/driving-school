@@ -205,6 +205,12 @@ async root => {
     const preview=await jump('ahead-80')
     if(!(await text('shared-reading')).includes('Current limit 100 km/h\nVariable sign shows 80 km/h') || !await path('motorway-sign')) throw Error('Missing winter sign')
     await shot('winter')
+    const brakes=page.locator('#junction-guide button[data-moment^="brake-"]')
+    if(await brakes.count()<2) throw Error('Expected winter and ramp braking')
+    for(const button of [brakes.first(),brakes.last()]) {
+      await button.evaluate(node=>{node.click();window.advanceFrame()})
+      if(!await path('motorway-pedal')) throw Error('Brake input missing at '+await button.textContent())
+    }
     const post=await jump('limit-80')
     if((await text('shared-reading')).includes('Variable sign shows') || !(await text('shared-reading')).includes('Current limit 80 km/h')) throw Error('Incorrect winter sign timing')
     const merge=await seek('Merge completed',100)

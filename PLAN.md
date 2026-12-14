@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Jarrutuksen ajoitus uusinnassa (8.4 ja 8.6). Peltotiellä, Rantaväylällä ja Koulukadulla aikajana näyttää jokaisen jarrupolkimen painalluksen alun. Jarrupolkimen painaminen erottuu yläkuvassa punaisena viivana auton takana. Peltotien äkkijarrutuksessa reaktioaika mitataan tallennetuista syötteistä myös silloin, kun kuljettaja vapautti jarrun juuri ennen edellä ajavan jarruvalojen syttymistä.
+
 Koulukadun uusinta ja sääntötestit (7.2, 7.11, 8.4 ja 8.6). Uusinnassa erotetaan liikennemerkkien nopeusrajoitukset ja lasten kohdalla käytettävä harjoituksen tavoitenopeus. Jarrutuksen alku saadaan suoraan tallennetuista syötteistä. Kolme ajoparia tarkistaa, miten yhden aika-askeleen ero hidastamisen aloituksessa vaikuttaa palautteeseen. Nopeudet verrataan metreinä sekunnissa, jotta täsmälleen rajoituksen mukainen nopeus hyväksytään.
 
 Rantaväylän selittävä uusinta (4.12, 7.17, 8.4 ja 8.6). Molempien kaistanvaihtojen ensimmäinen ja viimeinen hetki erottuvat aikajanalla. Uusinta näyttää peili- ja katvehavainnon ajoituksen, vilkut, jarrutuksen ja oikean ajokaistan välit. Talvella oppija voi verrata vaihtuvan merkin ennakkonäyttöä rajoituksen voimaantuloon. Tallenteen havaintovalikko ja selitteet toimivat kaikilla kolmella kielellä.

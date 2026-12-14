@@ -842,7 +842,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       }
       const motorwayChecks=end.world==='motorway' ? groupRoadMoments(guideChecks,checks) : undefined
       if(motorwayChecks) observations.labels![0].textContent=ruralReview[language].checks
-      peltotieChecks=end.world==='overtaking' ? peltotieReplay(end,frames,checks,language,guideChecks.length ? guideChecks : undefined) : undefined
+      peltotieChecks=end.world==='overtaking' ? peltotieReplay(end,guideChecks,checks,language) : undefined
       if (peltotieChecks) observations.labels![0].textContent=peltotieChecks.heading
       if (end.world === 'lane-change' && end.rearAmbulance) {
         const lane = cityReview[language].lane

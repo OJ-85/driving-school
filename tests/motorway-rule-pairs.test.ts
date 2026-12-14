@@ -31,13 +31,13 @@ function pair(rule:keyof typeof rules,grade:number,good:ReturnType<typeof drive>
   const {tick}=feedback
   expect(faultFrames[tick].events).toEqual(bad.state.events)
   for(const lang of ['fi','sv','en'] as const) {
-    const guide=motorwayGuide(faultFrames,lang)!
+    const guide=motorwayGuide(faultFrames,lang,bad.record.inputs)!
     const event=eventsFor(bad.state,lang)[0]
     expect(guide.timeline.find(m=>m.key===rule)).toMatchObject({tick,label:event.title})
     expect(guide.describe(faultFrames[tick]).message).toBe(event.tip)
     expect(guide.timeline.map(m=>m.tick)).toEqual(guide.timeline.map(m=>m.tick).sort((a,b)=>a-b))
   }
-  return {cleanFrames,faultFrames,at:faultFrames[tick],before:faultFrames[tick-1],end:bad.state}
+  return {cleanFrames,faultFrames,cleanInputs:good.record.inputs,faultInputs:bad.record.inputs,at:faultFrames[tick],before:faultFrames[tick-1],end:bad.state}
 }
 
 // Match the recorded steering exactly while varying a single observation or signal.
@@ -61,17 +61,17 @@ for(const [side,phase,finish,look,signal] of [
     }
     it('counts the oldest valid '+check+' but rejects one tick earlier',()=>{
       const oldest=first-triggers.checkSeconds*HZ
-      const {at,before,cleanFrames,faultFrames}=pair(look,3,observe(oldest),observe(oldest-1))
-      expect(motorwayGuide(cleanFrames,'fi')!.checks.find(c=>c.tick===oldest)?.status).toBe('valid')
-      expect(motorwayGuide(faultFrames,'sv')!.checks.find(c=>c.tick===oldest-1)?.status).toBe('expired')
+      const {at,before,cleanFrames,faultFrames,cleanInputs,faultInputs}=pair(look,3,observe(oldest),observe(oldest-1))
+      expect(motorwayGuide(cleanFrames,'fi',cleanInputs)!.checks.find(c=>c.tick===oldest)?.status).toBe('valid')
+      expect(motorwayGuide(faultFrames,'sv',faultInputs)!.checks.find(c=>c.tick===oldest-1)?.status).toBe('expired')
       const field=kind==='mirror' ? 'mirrorAt' : 'shoulderAt'
       expect(cleanFrames[first-1][field]).toBe(oldest)
       expect(before[field]).toBe(oldest-1)
       expect(at).toMatchObject({tick:first,phase})
     })
     it('requires '+check+' before the car starts crossing',()=>{
-      const {at,before,faultFrames}=pair(look,3,observe(first-1),observe(first))
-      expect(motorwayGuide(faultFrames,'en')!.checks.find(c=>c.tick===first)?.status).toBe('late')
+      const {at,before,faultFrames,faultInputs}=pair(look,3,observe(first-1),observe(first))
+      expect(motorwayGuide(faultFrames,'en',faultInputs)!.checks.find(c=>c.tick===first)?.status).toBe('late')
       expect(before[kind==='mirror' ? 'mirrorAt' : 'shoulderAt']).toBeNull()
       expect(at).toMatchObject({tick:first,phase,gaze:check})
     })
@@ -132,8 +132,8 @@ it('grades reversing on the first backwards movement after selecting R',()=>{
 
 it('records a forced slowdown even when the merging car accelerates clear',()=>{
   const accelerate:Change=(s,i)=>{if(s.phase!=='exit') i.gas=s.speed<23}
-  const {before,at,end,faultFrames}=pair('yield',2,drive(),drive(accelerate,'koivula',50))
-  const guide=motorwayGuide(faultFrames,'en')!
+  const {before,at,end,faultFrames,faultInputs}=pair('yield',2,drive(),drive(accelerate,'koivula',50))
+  const guide=motorwayGuide(faultFrames,'en',faultInputs)!
   expect(guide.describe(before).reading).not.toContain('Braking')
   expect(guide.describe(at).reading).toMatch(/Gap to car behind.*Braking/)
   const follower=at.traffic[1]
@@ -154,8 +154,8 @@ it('isolates side contact from forcing the approaching driver to brake',()=>{
 })
 
 it('distinguishes 29 and 30 ticks below the following-distance target after joining',()=>{
-  const {before,at,cleanFrames,end,faultFrames}=pair('gap',3,drive(undefined,'koivula',205),drive(undefined,'koivula',204))
-  const guide=motorwayGuide(faultFrames,'en')!
+  const {before,at,cleanFrames,end,faultFrames,faultInputs}=pair('gap',3,drive(undefined,'koivula',205),drive(undefined,'koivula',204))
+  const guide=motorwayGuide(faultFrames,'en',faultInputs)!
   expect(Math.max(...cleanFrames.map(s=>s.followingTicks))).toBe(HZ/2-1)
   expect(before.followingTicks).toBe(HZ/2-1)
   expect(at.followingTicks).toBe(HZ/2)

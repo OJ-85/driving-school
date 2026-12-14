@@ -4,6 +4,7 @@ import {driveReport,packReplay,unpackReplay} from '../src/learning/history'
 import {savedTranslatedTask} from '../src/view/saved-lesson'
 import {overtakingCue} from '../src/view/exercises'
 import {peltotieFeedback,peltotieReplay} from '../src/view/peltotie-review'
+import {peltotieGuide} from '../src/view/peltotie-guide'
 import {sectionLabel} from '../src/content/law-reviews'
 import {advanceSession,newRecording,reconstruct,startRecording} from '../src/sim/replay'
 import {prepareCollisions} from '../src/sim/collisions'
@@ -70,7 +71,7 @@ describe.each(['phone','passenger'] as const)('Peltotie %s',kind=>{
     expect(d.awayMetres).toBeCloseTo(frames[158].z-frames[258].z,8)
     const saved=assess(state)
     for (const language of ['sv','en'] as const) {
-      const {labels}=peltotieReplay(state,frames,[{tick:159,label:'gaze'}],language)
+      const {labels}=peltotieReplay(state,peltotieGuide(frames,language,record.inputs)!.observations,[{tick:159,label:'gaze'}],language)
       expect(labels.get(159)).toMatch(/^gaze · /)
       expect(labels.has(259)).toBe(true)
       expect(labels.has(240)).toBe(true)
@@ -107,7 +108,7 @@ it('requires a stationary parked car fully off the road and records the actual r
   const key=(action:string)=>action==='park'?'P5':'R'
   expect(overtakingCue({...state,x:2},key,'sv')).toContain('Blinka höger (R)')
   expect(overtakingCue(state,key,'en')).toContain('select P (P5)')
-  const labels=peltotieReplay(state,reconstruct(record),[],'en').labels
+  const labels=peltotieReplay(state,peltotieGuide(reconstruct(record),'en',record.inputs)!.observations,[],'en').labels
   expect(labels.get(d.enteredAt!)).toContain('Car in the rest area')
   expect(labels.get(state.tick)).toContain('Parked to rest')
   expect(reconstruct(record).at(-1)).toEqual(state)

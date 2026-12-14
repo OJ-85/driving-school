@@ -41,10 +41,10 @@ for(const seed of [85,12345,98765]) {
       expect(savedTranslatedTask(report)?.id).toBe(secondCarId)
       for(const lang of ['fi','sv','en'] as const) {
         const copy=secondCarText[lang],feedback=peltotieFeedback(state,lang)
-        const {labels}=peltotieReplay(state,frames,[],lang)
+        const guide=peltotieGuide(frames,lang,result.record.inputs)!
+        const {labels}=peltotieReplay(state,guide.observations,[],lang)
         const first=[...labels].find(([,label])=>label===copy.first)![0]
         const second=[...labels].find(([,label])=>label===copy.second)![0]
-        const guide=peltotieGuide(frames,lang)!
         expect(guide.timeline.filter(m=>m.key.startsWith('alongside-')).map(m=>m.tick)).toEqual([first,second])
         expect(guide.checks.map(c=>c.status)).toEqual(pass ? ['valid','valid','valid'] : [])
         expect(frames[first-1].oncoming[0].z).toBeLessThan(frames[first-1].z)
@@ -70,15 +70,16 @@ for(const seed of [85,12345,98765]) {
 }
 
 it('isolates forced braking by the second car after a safe start to the pass',()=>{
-  const {cleanFrames,faultFrames,feedback}=checkRulePair(drive(280,1230),drive(280,1320),'meeting',overtaking.rules.meeting,2)
+  const bad=drive(280,1320)
+  const {cleanFrames,faultFrames,feedback}=checkRulePair(drive(280,1230),bad,'meeting',overtaking.rules.meeting,2)
   const {tick}=feedback
   expect(faultFrames[tick-1].oncoming.at(-1)?.braking).toBe(false)
   expect(faultFrames[tick].oncoming).toMatchObject([{braking:true}])
   expect(cleanFrames[tick].oncoming.at(-1)?.braking).toBe(false)
   expect(faultFrames.at(-1)).toMatchObject({outcome:'finished',passed:true})
-  const {labels}=peltotieReplay(faultFrames.at(-1)!,faultFrames,[],'en')
+  const guide=peltotieGuide(faultFrames,'en',bad.record.inputs)!
+  const {labels}=peltotieReplay(faultFrames.at(-1)!,guide.observations,[],'en')
   expect(labels.get(tick)).toBe(secondCarText.en.braking)
-  const guide=peltotieGuide(faultFrames,'en')!
   expect(guide.timeline.find(m=>m.key==='second-brake')?.tick).toBe(tick)
   expect(guide.timeline.find(m=>m.key==='meeting')?.tick).toBe(tick)
   expect(guide.timeline.find(m=>m.key==='gap')).toBeUndefined()
@@ -88,7 +89,7 @@ it('does not ask for a second meeting if the drive ended at the first car',()=>{
   const result=drive(0,Infinity)
   const {state}=result
   expect(state.outcome).toBe('collision')
-  const {labels}=peltotieReplay(state,replayDrive(result),[],'en')
+  const {labels}=peltotieReplay(state,peltotieGuide(replayDrive(result),'en',result.record.inputs)!.observations,[],'en')
   expect([...labels.values()]).not.toContain(secondCarText.en.second)
   expect([...labels.values()]).not.toContain(secondCarText.en.braking)
   expect(peltotieFeedback(state,'en').tip).toBe(secondCarText.en.interrupted)
