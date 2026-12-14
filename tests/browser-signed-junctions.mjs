@@ -11,7 +11,7 @@ export default async function signedJunctions(page,base) {
     return Number(await by('timeline').inputValue())
   }
   async function screenshot(name) {
-    if(process.env.JUNCTION_SCREENSHOTS) {
+    if(process.env.JUNCTION_SCREENSHOTS || process.env.ROUTE_SCREENSHOTS) {
       await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'end'}))
       await page.screenshot({path:'output/signed-'+name+'.png'})
     }
@@ -53,6 +53,8 @@ export default async function signedJunctions(page,base) {
   assert.equal(await path('stop-line'),'')
   assert.match(await moment('collision').textContent(),/from the left/)
   await jump('entry')
+  assert.match(await text('shared-reading'),/Car from the left.*Gap/)
+  assert.match(await path('junction-gaps'),/^M.+ L/)
   await screenshot('yield')
   const impact=await jump('collision')
   assert.match(await text('junction-phase'),/which direction/)
@@ -71,7 +73,12 @@ export default async function signedJunctions(page,base) {
   await reload()
   await language('fi')
   await drive('koivula-stop',true)
+  const braking=await jump('own-brake')
+  assert.match(await path('junction-brake'),/^M.+ L/)
   const stopped=await jump('stopped')
+  assert.ok(braking<stopped)
+  assert.match(await text('shared-reading'),/Oma auto · 0 km\/h.*\sViivalle/)
+  assert.match(await path('junction-ruler'),/^M.+ V/)
   assert.ok(await path('stop-line'))
   assert.equal(await moment('missedStop').count(),0)
   assert.match(await text('junction-phase'),/pysähtyi kokonaan/)
@@ -83,6 +90,7 @@ export default async function signedJunctions(page,base) {
   await drive('koivula-stop')
   assert.equal(await moment('stopped').count(),0)
   const missed=await jump('missedStop')
+  assert.match(await text('shared-reading'),/Past stop line/)
   assert.match(await text('junction-phase'),/without stopping/)
   assert.ok(await by('junction-guide').evaluate(node=>node.scrollWidth<=node.clientWidth))
   assert.ok(missed<await jump('entry'))

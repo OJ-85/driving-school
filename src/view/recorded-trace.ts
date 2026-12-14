@@ -39,10 +39,10 @@ export function sampleTrace(at:(tick:number)=>Position,tick:number,lastTick:numb
 
 const el=(id:string)=>document.getElementById(id)!
 
-export function drawTrace(id:string,{past,future}:ReturnType<typeof recordedTrace>) {
+export function drawTrace(id:string,{past,future}:ReturnType<typeof recordedTrace>,futureId=id+'-future') {
   for(const [part,points] of [['past',past],['future',future]] as const) {
     const line=points.length<2 ? '' : 'M'+points.map(p=>p.x.toFixed(2)+' '+p.z.toFixed(2)).join(' L')
-    el(id+'-'+part).setAttribute('d',line)
+    el(part==='future'?futureId:id+'-past').setAttribute('d',line)
   }
   const last=future.at(-1), before=future.at(-2)
   const arrow=el(id+'-arrow')

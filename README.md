@@ -376,6 +376,8 @@ Uusinnassa voit palata peiliin, vasempaan katveeseen ja suuntamerkin alkuun kulj
 
 Risteysharjoituksissa voit myös ylittää tyhjän tasa-arvoisen risteyksen, ylittää vilkkaan kadun kärkikolmion takaa tai lähestyä STOP-risteystä, jossa aita peittää näkyvyyden vasemmalle. STOP-tehtävässä ruudulla näkyy etäisyys auton keulasta pysäytysviivaan. Pysähtyminen ja risteävän liikenteen väistäminen arvioidaan erikseen.
 
+Valitse risteyksen uusinnassa **Oma jarrutus**. Yhtenäinen viiva näyttää kuljetun reitin ja katkoviiva seuraavat tallennetut sekunnit. Vertaile omaa nopeuttasi ja risteävien autojen etäisyyksiä. STOP-harjoituksessa valkoinen jana näyttää etupuskurin etäisyyden pysäytysviivaan. Läheltä piti -tilanteessa **Pienin väli** vie mittaushetkeen.
+
 Koivukadun kahdessa suojatieharjoituksessa jalankulkija lähestyy oikealta. Toisessa näkymää peittää viereiselle kaistalle pysähtynyt pakettiauto. Uusinnassa voit tarkistaa erikseen, missä pysähdyit ja pääsikö jalankulkija jatkamaan.
 
 **Oikea käännös pyörätien jatkeen yli** alkaa Koivukadulta D-vaihteella. Tarkista oikea sivupeili (3) ja oikea katve (E), näytä oikeaa vilkkua (X) ja sovita vauhti takaoikealta lähestyvään pyöräilijään. Ohjaa itse D- ja A-näppäimillä Lehmustien oikealle kaistalle. Uusinnan yläkuvassa keltainen viiva näyttää autosi ajolinjan ja sininen pyöräilijän tai sähköpotkulautailijan reitin. Valitse aikajanalta peilin tai katveen tarkistus ja vertaa sitä käännöksen alkuun. Voit myös siirtyä hetkeen, jolloin kulkija saapui pyörätien jatkeelle tai pääsi sen yli.

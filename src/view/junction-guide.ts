@@ -6,17 +6,11 @@ import {junctionWinter, leftSightLine} from '../content/winter-junction'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {lineZ, type State} from '../sim/intersection'
 import type {Session} from '../sim/replay'
-import {approachingCar, junctionPhase, junctionReplay, type JunctionReplay} from './junction-replay'
+import type {Input} from '../sim/vehicle'
+import {junctionMeasurements} from './junction-measurements'
+import {junctionPhase, junctionReplay, type JunctionReplay} from './junction-replay'
 
 const el=(id:string)=>document.getElementById(id)!
-
-function trafficPath(state:State,side:'left'|'right') {
-  const car=approachingCar(state,side)
-  if(!car) return ''
-  // Leave the car and its brake lights visible.
-  const d=car.direction
-  return `M${car.x+d*2.8} ${car.z} H${state.x+d*10} m${-1.4*d} -1.1 l${1.4*d} 1.1 ${-1.4*d} 1.1`
-}
 
 function showSightLine(state:State) {
   const {x,z,gaze}=state
@@ -35,9 +29,7 @@ function showSightLine(state:State) {
     `M${x+side*1.6} ${z-0.8} l${side*7} -1.8 m${-side*1.6} -0.75 l${side*1.6} 0.75 ${-side*1.1} 1.5` : '')
 }
 
-export function projectJunction(state:State, guide:JunctionReplay) {
-  el('other-path').setAttribute('d',trafficPath(state,'right'))
-  el('left-path').setAttribute('d',guide.signed ? trafficPath(state,'left') : '')
+function projectJunction(state:State, guide:JunctionReplay) {
   const stop=el('stop-line')
   if (state.junction==='stop') {
     const {missedStop}=guide.moments
@@ -48,9 +40,10 @@ export function projectJunction(state:State, guide:JunctionReplay) {
   showSightLine(state)
 }
 
-export function junctionGuide(frames:readonly Session[],language:LessonLanguage) {
+export function junctionGuide(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[]) {
   const guide=junctionReplay(frames)
   if(!guide) return
+  const measurements=junctionMeasurements(frames,inputs,language)!
   const copy=junctionReplayText[language]
   const title=guide.junction==='stop' ? copy.stopTitle : guide.signed ? copy.yieldTitle :
     guide.junction==='right' ? junctionFeedback[language].rightTitle : copy.emptyTitle
@@ -58,16 +51,22 @@ export function junctionGuide(frames:readonly Session[],language:LessonLanguage)
     {key:'left',label:copy.left,tick:guide.moments.left,missing:guide.moments.blocked!==undefined ? copy.obscured : copy.missing},
     {key:'right',label:copy.right,tick:guide.moments.right,missing:copy.missing},
   ]
-  const timeline=guide.timeline.map(event=>{
+  const timeline=guide.timeline.map<{key:string,tick:number,label:string}>(event=>{
     const direction=guide.signed && 'side' in event && event.side ? ' · '+junctionFeedback[language][event.side] : ''
     return {key:event.key,label:copy.moments[event.key]+direction,tick:event.tick}
   })
-  return {world:'street' as const,title,timeline,checks,guide,
+  timeline.push(...measurements.moments)
+  timeline.sort((a,b)=>a.tick-b.tick)
+  return {world:'street' as const,title,timeline,checks,
+    project(frame:State) {
+      projectJunction(frame,guide)
+      measurements.project(frame)
+    },
     describe(frame:State) {
       const phase=junctionPhase(guide,frame.tick)
       const label=frame.gaze==='left' && phase==='blocked' ? copy.blockedCaption :
         frame.gaze==='left' || frame.gaze==='right' ? cockpitGaze[language][frame.gaze] : title
-      return {message:copy.phase[phase],label}
+      return {message:copy.phase[phase],label,reading:measurements.reading(frame)}
     },
   }
 }
