@@ -24,8 +24,8 @@ const translations: Partial<Record<string, Record<'sv' | 'en', TaskText>>> = {
     en:{title:'Passing the school', brief:`Drive along Koulukatu past the school gate. Watch the speed limit signs and the children on the pavement. The target in this exercise is no more than ${schoolZone.triggers.cautionSpeed} km/h alongside the children.`},
   },
   'koivula-practice': {
-    sv:{title:'Start och backning', brief:'Kör in i den gula rutan och stanna. Backa sedan in i den blå rutan och välj P.'},
-    en:{title:'Moving off and reversing', brief:'Drive into the yellow bay and stop. Then reverse into the blue bay and select P.'},
+    sv:{title:'Start och backning', brief:'Stanna i den gula rutan. Kontrollera spegeln och se över axeln. Backa sedan in i den blå rutan och välj P.'},
+    en:{title:'Moving off and reversing', brief:'Stop in the yellow bay. Check a mirror and look over your shoulder. Then reverse into the blue bay and select P.'},
   },
   'asemanaukio-two-lane': {
     sv:{title:'Från inre körfältet till Puistotie', brief:'Du börjar i det inre körfältet i cirkulationsplatsen på Asemanaukio. En bil närmar sig i det yttre körfältet till höger. Kontrollera spegeln och döda vinkeln till höger, välj en ledig lucka och blinka höger före körfältsbytet. Kör ut från det yttre körfältet till Puistotie. Kör ett varv till om du inte hinner köra ut säkert.'},

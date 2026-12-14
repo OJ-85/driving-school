@@ -115,7 +115,7 @@ export default async function handlingLanguages(page,base) {
       await look('Digit2')
       if (!skipShoulder) await look('KeyE')
     }
-    await page.evaluate(id=>{
+    await page.evaluate(({id,skipShoulder})=>{
       const get=id=>document.getElementById(id)
       const held=new Set()
       function key(code,on) {
@@ -151,6 +151,16 @@ export default async function handlingLanguages(page,base) {
         if (id!=='course-reverse') {
           pedal(true,284)
           pedal(false,86)
+          if(id==='koivula-practice') {
+            for(const [code,expected] of [['Digit2','mirror'],['KeyE','shoulder']]) {
+              const cue=get('description').textContent
+              if(!cue.includes(expected)) throw Error('Expected '+expected+' after the yellow stop, got '+cue)
+              if(skipShoulder && code==='KeyE') break
+              key(code,true)
+              window.advance()
+              key(code,false)
+            }
+          }
         }
         if (id!=='course-start-stop') {
           shift('Digit6')
@@ -161,7 +171,7 @@ export default async function handlingLanguages(page,base) {
       }
       for(const code of held) key(code,false)
       if (get('review').hidden) throw Error(id+' incomplete '+get('description').textContent)
-    },id)
+    },{id,skipShoulder})
     if (skipShoulder) assert.match(await text('rule-events'),/Shoulder check missed/)
     else assert.equal(await text('rule-events'),'')
   }
@@ -193,6 +203,18 @@ export default async function handlingLanguages(page,base) {
   await savedReplay()
   assert.equal(await seek('Stopp i den gula rutan',/D · 0 km\/h/),yellow)
   assert.equal(await seek('Hela bilen i den blå rutan',/R · /),blue)
+
+  await language('en')
+  await drive('koivula-practice',true)
+  assert.equal(await text('feedback-body'),'Shoulder check missed.')
+  assert.match(await text('feedback-tip'),/look over your shoulder/)
+  await click('review')
+  const unchecked=await seek('Reversing started',/Shoulder check missed/)
+  await click('primary')
+  await language('sv')
+  assert.equal(await text('feedback-body'),'Blick över axeln saknades.')
+  await savedReplay()
+  assert.equal(await seek('Backningen började',/Blick över axeln saknades/),unchecked)
 
   await language('en')
   await drive('course-reverse',true)

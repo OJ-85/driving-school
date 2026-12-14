@@ -120,7 +120,7 @@
     "combined": {
       "id": "koivula-practice",
       "title": "Liikkeellelähtö ja peruutus",
-      "brief": "Aja keltaiseen ruutuun ja pysähdy. Peruuta sitten siniseen ruutuun ja valitse P.",
+      "brief": "Pysähdy keltaiseen ruutuun. Tarkista peili ja katso olan yli. Peruuta sitten siniseen ruutuun ja valitse P.",
       "task": "combined",
       "startAt": "spawn",
       "traffic": [],

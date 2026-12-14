@@ -510,6 +510,9 @@ function completedSkills(s: Session, language: LessonLanguage): Strengths {
     }
   }
   const skills = skillGoals(s)
+  if (s.world === 'course' && s.drill === 'combined' && s.sawMirror && s.sawShoulder) {
+    skills[anticipation] = language === 'fi' ? drills.reverse.goals[anticipation] : handlingStrengths[language].reverse?.[anticipation]
+  }
   if (s.world === 'course' && language !== 'fi') {
     if (s.cabin.technical && skills[self]) skills[self] = inspectionText[language].strength
     const translations = handlingStrengths[language][s.variant]
@@ -573,6 +576,7 @@ function suggestedPractice(s: Session, area: Area, event: RatedEvent) {
     return drills.reverse.id
   }
   if (s.world === 'course' && s.cabin.technical) return drills.technical.id
+  if (s.world === 'course' && s.drill === 'combined' && area === anticipation && event.tick === s.uncheckedReverseTick) return drills.reverse.id
   if (s.world === 'course' && s.drill !== 'combined') return drills[s.variant].id
   if (s.world === 'crossing') return crossings.scenarios[s.crossing].id
   if (s.world === 'street' && s.junction !== 'right') return junctions[s.junction].id

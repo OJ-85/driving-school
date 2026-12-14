@@ -553,10 +553,12 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       return
     }
     const handling=handlingText[language]
-    el('feedback-title').textContent = final.outcome === 'finished' ? handling.parked : handling.incomplete
+    const missed = final.uncheckedReverseTick !== null
+    el('feedback-title').textContent = final.outcome !== 'finished' ? handling.incomplete : missed ? copy.again : handling.parked
     el('feedback-body').textContent = final.contact === 'cone' ? copy.cone :
-      final.contact === 'edge' ? copy.edge : final.outcome === 'finished' ? handling.combined : copy.timeout
-    el('feedback-tip').textContent = final.contact ? handling.contact : ''
+      final.contact === 'edge' ? copy.edge : final.outcome !== 'finished' ? copy.timeout :
+      missed ? reverseFinding(final,language)+'.' : handling.combined
+    el('feedback-tip').textContent = final.contact ? handling.contact : missed ? copy.reverseTip : ''
     return
   }
   const completed = final.outcome === 'finished'
