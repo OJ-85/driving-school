@@ -7,6 +7,7 @@ import type {Session} from '../sim/replay'
 import {bodyPoint,HZ,type Input} from '../sim/vehicle'
 import {cityMoments,type CityMoment} from './city-replay'
 import {kallioDrivingHint} from './driving-speech'
+import {kallioCrossingsGuide} from './kallio-crossing-guide'
 import {kallioReplay,turnLabels} from './kallio-replay'
 import {drawTrace,recordedTrace,type Position} from './recorded-trace'
 import {brakeLine} from './replay-brake'
@@ -36,6 +37,7 @@ export function kallioGuide(frames:readonly Session[],language:LessonLanguage,in
   if(end?.world!=='kallio' || !end.route || !end.turnSignals) return
   const text=captions[language],copy=turnLabels[language],gaze=cockpitGaze[language]
   const {labels,overhead,turns}=kallioReplay(frames,inputs,[],language)
+  const crossings=kallioCrossingsGuide(end,inputs,language)
   const own:Position[]=[],other:Position[]=[]
   const moments:CityMoment[]=[],checks:(CityMoment|{key:string,label:string,missing:string})[]=[]
   const readings=new Map<number,string>(),positions=new Set<number>()
@@ -44,6 +46,7 @@ export function kallioGuide(frames:readonly Session[],language:LessonLanguage,in
     if(frame.world!=='kallio') return
     const {tick,x,z,oncoming}=frame
     own[tick]={x,z}
+    crossings.capture(frame)
     if(oncoming) other[tick]={x:oncoming.x,z:oncoming.z}
     const label=labels.get(tick)
     if(label) moments.push({tick,key:'route-'+tick,label,view:overhead.has(tick)?'above':'driver'})
@@ -89,21 +92,25 @@ export function kallioGuide(frames:readonly Session[],language:LessonLanguage,in
         sample.right.toLocaleString(language,{maximumFractionDigits:1})))
     }
   }
+  moments.push(...crossings.moments)
   const {timeline,observations,advice}=cityMoments(end,language,moments)
   const speed=(v:number)=>Math.round(Math.abs(v)*3.6)+' km/h'
   function describe(frame:KallioState) {
     const {tick,oncoming}=frame
-    const label=labels.get(tick) ?? text.title
+    const crossing=crossings.describe(frame)
+    const label=[labels.get(tick),crossing.label].filter(Boolean).join(' · ') || text.title
     const lines=[text.own+' · '+speed(frame.speed)]
     if(oncoming && Math.abs(oncoming.at-frame.along)<45) lines.push(text.other+' · '+speed(oncoming.speed))
+    lines.push(...crossing.lines)
     const measurement=readings.get(tick)
     if(measurement && !advice(tick)?.includes(measurement)) lines.push(measurement)
     const turn=turns.find(t=>t.sample?.tick===tick || t.started===tick)
     const hint=turn?.sample?.tick===tick?turnPositionText[language][turn.side]:
       turn && frame.turnObservation?turnObservationBrief[language]:kallioDrivingHint(frame,language)
-    return {label,reading:lines.join('\n'),message:advice(tick) ?? hint}
+    return {label,reading:lines.join('\n'),message:advice(tick) ?? crossing.hint ?? hint}
   }
   function project(frame:KallioState) {
+    crossings.project(frame)
     drawTrace('trace-player',recordedTrace(own,frame.tick))
     drawTrace('trace-traffic',frame.oncoming?recordedTrace(other,frame.tick):{past:[],future:[]})
     const ruler=positions.has(frame.tick)?approachRuler(frame):undefined

@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Kallion suojateiden uusinta (7.4, 7.10–7.11, 8.4 ja 8.6). Reittiajon tallenteesta pääsee jalankulkijan ensimmäiseen askeleeseen, keskeytykseen ja tien ylitykseen, omaan jarrutukseen sekä pyöräilijän pysähdykseen ja liikkeellelähtöön. Yläkuva näyttää toteutuneet kulkulinjat ja etäisyyden auton pinnasta. Läheltä piti -tilanteessa pääsee mitattuun lähimpään hetkeen, vaikka jalankulkijan arvio vahvistuu vasta seuraavalla askeleella. Arviointia tai tallennemuotoa ei muutettu.
+
 Kallion käännösten uusinta (4.2, 7.5–7.7, 7.9, 7.11, 8.4 ja 8.6). Kallion reittiajossa jokainen toteutunut käännös yhdistää ryhmittymisen, peili- ja katvetarkistukset sekä suuntamerkin käännöksen alkuun ja seuraavalle kadulle saapumiseen. Keskilinjan etäisyys piirretään arviointihetkellä tulokadun suunnassa. Uusinta huomioi todellisen poistumiskadun, kesken jääneet yritykset ja vanhempien tallenteiden rajalliset tiedot.
 
 Kaivokadun ja Asema-aukion uusinta (4.2, 7.4–7.6, 7.10–7.13, 8.4 ja 8.6). Neljässä harjoituksessa uusinta seuraa pysäytysviivan ylittänyttä etukulmaa, liikennevaloja ja tallennettuja ajolinjoja. Jonoajossa näkyvät turvavälin alituksen alku ja kesto sekä läheltä piti -tilanteiden pienimmät välit. Kaistanvaihdon tarkistukset ja haaran vilkku voi katsoa ohjaamosta. Suojateillä voi verrata valon vaihtumista jalankulkijan etenemiseen. Arviointia tai tallennemuotoa ei muutettu.

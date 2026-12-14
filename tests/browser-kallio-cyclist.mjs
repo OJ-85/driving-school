@@ -40,5 +40,17 @@ export default async function cyclistEncounter(page,base) {
   await history.waitForFunction(()=>document.getElementById('drive-panel').dataset.mode==='replay')
   assert.equal(Number(await history.locator('#timeline').inputValue()),ticks)
   assert.match(await history.locator('#timestamp').innerText(),/Contact with a cyclist/)
+  assert.match(await history.locator('#shared-reading').textContent(),/Cyclist · Gap 0 cm/)
+  const seek=key=>history.locator('#junction-moments [data-moment="'+key+'"]').evaluate(button=>button.click())
+  await seek('cycle-wait')
+  const wait=Number(await history.locator('#timeline').inputValue())
+  await seek('cycle-go')
+  const go=Number(await history.locator('#timeline').inputValue())
+  assert.ok(wait>0 && go>wait && ticks>go)
+  await history.waitForFunction(()=>document.getElementById('kallio-rider-future').getAttribute('d')?.startsWith('M'))
+  assert.equal(await history.locator('#junction-paths').isVisible(),true)
+  assert.match(await history.locator('#junction-caption').textContent(),/Cyclist set off again/)
+  assert.match(await history.locator('#kallio-gaps').getAttribute('d'),/^M.+ L/)
+  if(process.env.ROUTE_SCREENSHOTS) await history.screenshot({path:'output/kallio-cycle.png'})
   return {impactTick:ticks}
 }
