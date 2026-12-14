@@ -37,8 +37,8 @@ export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene, lowGrap
   let lastLayout = ''
   let lastTick = -Infinity
   let lastQuality = ''
-  let warmedShadows:boolean|undefined
-  renderer.domElement.addEventListener('webglcontextrestored',()=>{ warmedShadows=undefined })
+  let prepared = new WeakMap<T.Group, boolean>()
+  renderer.domElement.addEventListener('webglcontextrestored', () => { prepared = new WeakMap() })
 
   function hide() {
     layer.hidden = gazeReadout.hidden = true
@@ -47,17 +47,16 @@ export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene, lowGrap
   }
   return {
     hide,
-    // The paint, plate and contact shadow need different programs on the
-    // offscreen target. Prepare a single representative car in the preview
-    // so the first passing car doesn't stall the drive in the side mirror.
-    prepareTraffic(car:T.Group) {
-      if (warmedShadows===renderer.shadowMap.enabled) return
-      const {target,camera}=mirrors[0]
-      const previous=renderer.getRenderTarget()
+    // Prepare the materials before they enter a mirror. All three mirrors
+    // share the offscreen programs, but enabling shadows changes them.
+    prepare(group: T.Group) {
+      if (prepared.get(group) === renderer.shadowMap.enabled) return
+      const { target, camera } = mirrors[0]
+      const previous = renderer.getRenderTarget()
       try {
         renderer.setRenderTarget(target)
-        renderer.compile(car,camera,scene)
-        warmedShadows=renderer.shadowMap.enabled
+        renderer.compile(group, camera, scene)
+        prepared.set(group, renderer.shadowMap.enabled)
       } finally {
         renderer.setRenderTarget(previous)
       }

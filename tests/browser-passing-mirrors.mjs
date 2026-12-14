@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import {replayBrowser} from './replay-browser.mjs'
 
-// A functional check for a late shader link, independent of the test GPU's
-// speed. The seeded oncoming car enters the side mirror near 70 metres.
+// Check late shader links independently of the test GPU's speed. Start
+// each road with a new WebGL context to avoid reusing the other's programs.
 export default async function passingMirrors(page,base) {
   const {by,click,ready}=await replayBrowser(page)
   await page.addInitScript(()=>{
@@ -23,21 +23,43 @@ export default async function passingMirrors(page,base) {
       return clear.call(this,mask)
     }
     gl.linkProgram=function(program) {
-      if(width===320 && (height===125 || height===89)) links.push(document.querySelector('#trip')?.textContent)
+      if(width===320 && (height===125 || height===89)) links.push(document.querySelector('#speed')?.textContent)
       return link.call(this,program)
     }
-    window.mirrorSample=()=>({links,updates,metres:parseInt(document.querySelector('#trip').textContent)})
+    window.mirrorSample=()=>({links,updates,metres:parseInt(document.querySelector('#trip').textContent),
+      limit:Number(document.querySelector('#speed-limit').textContent)})
   })
-  await page.goto(base+'?seed=fixed')
-  await ready()
   await page.setViewportSize({width:960,height:680})
-  await by('exercise').selectOption('koivula-rural-tour')
-  await click('open-settings')
-  await by('graphics-quality').selectOption('standard')
-  await by('settings-mirrors').selectOption('standard')
-  await page.locator('#settings form[method=dialog] button').evaluate(button=>button.click())
-  await page.evaluate(()=>window.advance())
-  await click('primary')
+  async function startDrive(exercise) {
+    await page.goto(base+'?seed=fixed')
+    await ready()
+    await by('exercise').selectOption(exercise)
+    await click('open-settings')
+    await by('graphics-quality').selectOption('standard')
+    await by('settings-mirrors').selectOption('standard')
+    await page.locator('#settings form[method=dialog] button').evaluate(button=>button.click())
+    await page.evaluate(()=>window.advance())
+    await click('primary')
+  }
+  async function check(start,end) {
+    for(const id of ['mirror-left','mirror-right','mirror-center']) assert.ok(await by(id).isVisible(),id)
+    const [sides,centre]=end.updates.map((count,i)=>count-start.updates[i])
+    assert.ok(centre>=40 && sides===2*centre,'Missing mirror renders '+JSON.stringify({sides,centre}))
+    const late=end.links.slice(start.links.length)
+    assert.deepEqual(late,[],'Unexpected mirror shader links at speeds '+late.join(', '))
+    return {centre,sides,lateLinks:late.length}
+  }
+  await startDrive('koivula-school-zone')
+  const approach=await page.evaluate(()=>{window.advance(6);return window.mirrorSample()})
+  const gate=await page.evaluate(()=>{
+    for(let i=0;i<60;i++) window.advance(6)
+    return window.mirrorSample()
+  })
+  assert.deepEqual([approach.limit,gate.limit],[40,30])
+  const school=await check(approach,gate)
+
+  // The seeded oncoming car enters the side mirror near 70 metres.
+  await startDrive('koivula-rural-tour')
   async function driveTo(goal) {
     return page.evaluate(goal=>{
       for(let i=0;i<100;i++) {
@@ -50,9 +72,5 @@ export default async function passingMirrors(page,base) {
   }
   const start=await driveTo(20)
   const end=await driveTo(100)
-  assert.ok(await by('mirror-left').isVisible() && await by('mirror-right').isVisible() && await by('mirror-center').isVisible())
-  const [sides,centre]=end.updates.map((count,i)=>count-start.updates[i])
-  assert.ok(centre>=40 && sides===2*centre,'Missing mirror renders '+JSON.stringify({sides,centre}))
-  assert.deepEqual(end.links.slice(start.links.length),[],'Unexpected shader links as traffic entered the mirrors')
-  return {metres:end.metres,centre,sides,lateLinks:end.links.length-start.links.length}
+  return {school,rural:await check(start,end),metres:end.metres}
 }
