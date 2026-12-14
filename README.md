@@ -314,6 +314,8 @@ Koivukadun kahdessa suojatieharjoituksessa jalankulkija lähestyy oikealta. Tois
 
 **Kohtaaminen kapealla kadulla** alkaa Pihlajakadulta. Pysäköity autorivi on omalla puolellasi. Anna vastaantulevalle tilaa. Tarkista peili ja katve ja näytä vilkkua sekä lähtiessäsi vasemmalle että palatessasi oikealle. Uusinnasta voit tarkistaa, minkä pysäköidyn auton kohdalla tila kävi vähiin.
 
+Pihlajakadun uusinnassa voit valita erikseen peili- ja katvehavainnot ennen sivuuttamista ja ennen paluuta. Puuttuva havainto näkyy ilman aikaleimaa. Yläkuvan keltainen viiva näyttää oman ajolinjasi ja sininen vastaantulijan reitin. Vertaa paluun aloitusta hetkeen, jolloin auton takaosa ohitti viimeisen pysäköidyn auton.
+
 **Koulun kohta** vie Koulukadulle. Rajoitus vaihtuu ennen koulua 40:stä 30 kilometriin tunnissa. Kaksi lasta lähestyy ajoradan reunaa jalkakäytävällä. Harjoittele hidastamista ennen merkkiä ja lasten ohittamista enintään 20 km/h:n harjoitusvauhdilla. Uusinnassa voit tarkistaa kummankin tilanteen erikseen.
 
 Risteysten **Liikennetiheys**-valikossa voit valita rauhallisen tai vilkkaan liikenteen. Sivukaduilta saapuu uusia autoja odottaessasi. Valinta on käytettävissä itsenäisissä harjoituksissa, joissa on risteävää autoliikennettä. Opetuspolku ja koeajo käyttävät tehtävien omia liikennetilanteita. Uusintaversio 6 tallentaa liikennetiheyden ja siemenen, joista samat autot saadaan takaisin ajohistoriaan ja virheraporttiin.

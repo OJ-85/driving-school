@@ -6,7 +6,9 @@ import type {LessonLanguage} from '../content/lesson-translations'
 import {crossingEdge,type CrossingState} from '../sim/crossing'
 import type {State} from '../sim/intersection'
 import type {LeftTurnState} from '../sim/left-turn'
+import type {NarrowStreetState} from '../sim/narrow-street'
 import type {Session} from '../sim/replay'
+import {narrowStreetGuide} from './narrow-street-guide'
 import type {RoundaboutState} from '../sim/roundabout'
 import {HZ} from '../sim/vehicle'
 import {crossingGuide,projectCrossing} from './crossing-guide'
@@ -18,7 +20,7 @@ const el=(id:string)=>document.getElementById(id)!
 
 // The overhead camera points straight down with north up. Map SVG units to road metres
 // using the actual camera, so resizing the view does not move the paths off their lanes.
-function projectPaths(camera:PerspectiveCamera,state:State|CrossingState|RoundaboutState|CycleTurnState|LeftTurnState) {
+function projectPaths(camera:PerspectiveCamera,state:State|CrossingState|RoundaboutState|CycleTurnState|LeftTurnState|NarrowStreetState) {
   const height=2*camera.position.y*Math.tan(camera.fov*Math.PI/360)
   const width=height*camera.aspect
   el('junction-paths').querySelector('svg')!.setAttribute('viewBox',
@@ -40,13 +42,14 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
   const panel=el('junction-guide'), overlay=el('junction-paths')
   const toggle=el('show-paths') as HTMLInputElement
   const checks=el('junction-checks'), moments=el('junction-moments')
-  let guide:ReturnType<typeof junctionGuide|typeof crossingGuide|typeof roundaboutGuide|typeof cycleTurnGuide|typeof leftTurnGuide>
+  let guide:ReturnType<typeof junctionGuide|typeof crossingGuide|typeof roundaboutGuide|typeof cycleTurnGuide|typeof leftTurnGuide|typeof narrowStreetGuide>
   const controls=new Map<HTMLButtonElement,number>()
   toggle.addEventListener('change',redraw)
 
   function open(frames:readonly Session[],language:LessonLanguage) {
     guide=junctionGuide(frames,language) ?? crossingGuide(frames,language) ??
-      roundaboutGuide(frames,language) ?? cycleTurnGuide(frames,language) ?? leftTurnGuide(frames,language)
+      roundaboutGuide(frames,language) ?? cycleTurnGuide(frames,language) ?? leftTurnGuide(frames,language) ??
+      narrowStreetGuide(frames,language)
     overlay.hidden=true
     panel.hidden=!guide
     checks.replaceChildren()
@@ -74,9 +77,9 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
       }
       parent.append(row)
     }
-    checks.hidden=guide.world!=='street'
-    if(guide.world==='street') {
-      checks.setAttribute('aria-label',junctionReplayText[language].checks)
+    checks.hidden=guide.world!=='street' && guide.world!=='narrow-street'
+    if(guide.world==='street' || guide.world==='narrow-street') {
+      checks.setAttribute('aria-label',guide.world==='street' ? junctionReplayText[language].checks : guide.title)
       for(const check of guide.checks) mark(checks,check)
     }
     for(const event of guide.timeline) mark(moments,event)
@@ -88,6 +91,7 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
       guide?.world==='crossing' && frame.world==='crossing' ? guide.describe(frame) :
       guide?.world==='cycle-turn' && frame.world==='cycle-turn' ? guide.describe(frame) :
       guide?.world==='left-turn' && frame.world==='left-turn' ? guide.describe(frame) :
+      guide?.world==='narrow-street' && frame.world==='narrow-street' ? guide.describe(frame) :
       guide?.world==='roundabout' && frame.world==='roundabout' ? guide.describe(frame) : undefined
     if(!detail) return
     const {message,label}=detail
@@ -114,6 +118,9 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
         projectPaths(camera,frame)
         guide.project(frame)
       } else if(guide?.world==='left-turn' && frame.world==='left-turn') {
+        projectPaths(camera,frame)
+        guide.project(frame)
+      } else if(guide?.world==='narrow-street' && frame.world==='narrow-street') {
         projectPaths(camera,frame)
         guide.project(frame)
       } else if(guide?.world==='roundabout' && frame.world==='roundabout') {

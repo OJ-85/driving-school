@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict'
+import {replayBrowser} from './replay-browser.mjs'
+
+export default async function narrowStreetGuide(page,base) {
+  const {by,text,ready,click,language,reload,savedReplay}=await replayBrowser(page)
+  const path=id=>by(id).getAttribute('d')
+  async function jump(key) {
+    const button=by('junction-guide').locator('button[data-moment="'+key+'"]')
+    assert.equal(await button.count(),1,key+' in '+await text('junction-guide'))
+    await button.evaluate(node=>{node.click();window.advance()})
+    assert.equal(await button.getAttribute('aria-current'),'time')
+    return Number(await by('timeline').inputValue())
+  }
+  async function shot(key) {
+    if(!process.env.NARROW_SCREENSHOTS) return
+    await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'end'}))
+    await page.screenshot({path:'output/narrow-'+key+'.png'})
+  }
+  async function drive(priority) {
+    await by('exercise').selectOption(priority ? 'koivula-narrow-priority' : 'koivula-narrow-yield')
+    await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
+    await click('primary')
+    await page.evaluate(priority=>{
+      const el=id=>document.getElementById(id)
+      const held=new Set()
+      function key(code,on) {
+        if(held.has(code)===on) return
+        if(on) held.add(code)
+        else held.delete(code)
+        window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
+      }
+      window.advance()
+      const gl=document.querySelector('canvas').getContext('webgl2')
+      let back=0,signalled=false
+      for(let t=0;t<650 && el('review').hidden;t+=4) {
+        const cue=el('description').textContent
+        key('ArrowUp',true)
+        if(priority) {
+          key('Digit1',t===0)
+          key('KeyQ',t===4)
+          key('KeyZ',t===8)
+          key('KeyA',cue.startsWith('Steer left'))
+          key('KeyD',cue.startsWith('Steer right'))
+          if(cue.includes('Check your right mirror')) back++
+          key('Digit3',back===1)
+          key('KeyE',back===2)
+          const right=!signalled && cue.includes('You have cleared')
+          key('KeyX',right)
+          signalled ||= right
+        }
+        window.advance(4)
+        if(t%96===92) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+      }
+      for(const code of held) key(code,false)
+      if(gl.isContextLost()) throw Error('Narrow street WebGL context lost')
+    },priority)
+    assert.ok(await by('review').isVisible(),await text('description'))
+    const feedback=await text('feedback-title')
+    await click('review')
+    await page.evaluate(()=>window.advance())
+    if(priority) assert.equal(feedback,'Safe meeting on the narrow street',await text('junction-moments'))
+    assert.equal(await by('recorded-routes').getAttribute('display'),'inline')
+    assert.equal(await by('left-turn-routes').getAttribute('display'),'none')
+    assert.equal(await path('own-path'),'')
+  }
+  await page.goto(base+'?seed=fixed')
+  await ready()
+  await language('en')
+  await drive(true)
+  assert.match(await text('junction-guide-title'),/B3/)
+  const mirror=await jump('outMirror'),shoulder=await jump('outShoulder')
+  const moved=await jump('moved')
+  assert.ok(mirror<shoulder && shoulder<moved)
+  assert.ok(await path('trace-player-future'))
+  assert.ok(await path('trace-traffic-future'))
+  const wait=await jump('waiting')
+  assert.match(await text('junction-caption'),/waiting at B4/)
+  const back=await jump('backMirror'),right=await jump('backShoulder')
+  const cleared=await jump('cleared'),returned=await jump('returned')
+  assert.ok(back<right && right<cleared && cleared<returned)
+  await shot('return')
+  await click('camera')
+  assert.equal(await jump('moved'),moved)
+  assert.ok(await by('junction-paths').isHidden())
+  await click('primary')
+  await language('sv')
+  await savedReplay()
+  assert.match(await text('junction-guide-title'),/Möte/)
+  assert.equal(await jump('backMirror'),back)
+  assert.equal(await jump('waiting'),wait)
+  assert.match(await text('junction-caption'),/väntar vid B4/)
+
+  await reload()
+  await language('en')
+  await drive(false)
+  const impact=await jump('parked0')
+  assert.equal(impact,177)
+  assert.equal(await path('trace-player-future'),'')
+  assert.equal(await by('junction-checks').locator('[data-moment]').count(),0)
+  await click('primary')
+  await language('fi')
+  await savedReplay()
+  await page.setViewportSize({width:390,height:844})
+  assert.equal(await jump('parked0'),impact)
+  assert.match(await text('junction-phase'),/takakulma/)
+  assert.ok(await by('junction-guide').evaluate(node=>node.scrollWidth<=node.clientWidth))
+  await shot('mobile')
+  return {mirror,shoulder,moved,wait,back,right,cleared,returned,impact}
+}
