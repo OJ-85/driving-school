@@ -1,0 +1,32 @@
+export const secondCarText={
+  fi:{
+    approach:'Säilytä turvaväli. Tarkkaile myös ensimmäisen vastaantulijan takana näkyvää tietä.',
+    decide:'Arvioi väli toiseen vastaantulijaan. Jos päätät ohittaa, tarkista peili ja katve ja näytä vasenta vilkkua.',
+    follow:'Jatka edellä ajavan takana ja säilytä turvaväli.',
+    success:'Pidit turvallisen välin edellä ajavaan',
+    stayed:'Jäit hitaamman auton taakse ja annoit molempien vastaantulijoiden ajaa esteettä.',
+    interrupted:'Katso uusinnasta, kuinka paljon vapaata tietä oli jäljellä ajon päättyessä.',
+    tip:'Vertaa uusinnassa ensimmäistä ja toista kohtaamista. Missä oma autosi oli kummallakin hetkellä?',
+    first:'Ensimmäinen vastaantulija kohdalla',second:'Toinen vastaantulija kohdalla',braking:'Toinen vastaantulija alkoi jarruttaa',
+  },
+  sv:{
+    approach:'Håll säkerhetsavstånd. Se också efter hur vägen ser ut bakom den första mötande bilen.',
+    decide:'Bedöm avståndet till den andra mötande bilen. Om du kör om, kontrollera spegeln och döda vinkeln och blinka vänster.',
+    follow:'Fortsätt bakom bilen framför dig och håll säkerhetsavstånd.',
+    success:'Du höll ett säkert avstånd till bilen framför',
+    stayed:'Du stannade bakom den långsammare bilen och lät båda mötande bilarna passera obehindrat.',
+    interrupted:'Kontrollera i reprisen hur mycket fri väg som återstod när körningen avbröts.',
+    tip:'Jämför det första och det andra mötet i reprisen. Var var din bil vid de två tillfällena?',
+    first:'Första mötande bilen jämsides',second:'Andra mötande bilen jämsides',braking:'Den andra mötande bilen började bromsa',
+  },
+  en:{
+    approach:'Keep a safe following distance. Look down the road behind the first oncoming car.',
+    decide:'Judge the gap to the second car. If you choose to pass, check your mirror and blind spot and signal left.',
+    follow:'Stay behind the car ahead and keep a safe following distance.',
+    success:'You kept a safe following distance',
+    stayed:'You stayed behind the slower car and left both oncoming cars room to pass.',
+    interrupted:'Check the replay to see how much clear road remained when the drive ended.',
+    tip:'Compare the two meetings in the replay. Where was your car each time?',
+    first:'First oncoming car alongside',second:'Second oncoming car alongside',braking:'Second oncoming car started braking',
+  },
+}

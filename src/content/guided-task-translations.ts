@@ -367,6 +367,10 @@ const translations: Partial<Record<string, Record<'sv' | 'en', TaskText>>> = {
     sv: { title: 'Möte på landsväg', brief: 'En långsammare bil kör framför dig. En spärrlinje skiljer körriktningarna åt. Anpassa farten till bilen framför, håll säkerhetsavståndet och stanna i ditt körfält när du möter trafik.' },
     en: { title: 'Meeting oncoming traffic on a rural road', brief: 'A slower car is ahead. A solid line separates the directions of travel. Match the speed of the car ahead, keep a safe gap and stay in your lane when meeting other traffic.' },
   },
+  'peltotie-second-car': {
+    sv: { title: 'Två mötande bilar på Peltotie', brief: 'Bilen framför dig kör långsammare. Bakom den första mötande bilen närmar sig en till. Bedöm om du hinner köra om och återvända till ditt körfält utan att störa någon. Du kan också stanna bakom och hålla säkerhetsavstånd.' },
+    en: { title: 'Two oncoming cars on Peltotie', brief: 'A slower car is ahead. A second car is approaching behind the first oncoming car. Decide whether you have time to overtake and return to your lane without affecting other drivers. You can also stay behind at a safe distance.' },
+  },
   'koivula-overtaking-pass': {
     sv: { title: 'Omkörning på landsväg', brief: 'En långsammare bil kör framför dig. Bedöm den mötande trafiken och den fria vägsträckan. Kör om till vänster när det finns en säker lucka och återvänd till ditt körfält med gott avstånd till bilen du körde om.' },
     en: { title: 'Overtaking on a rural road', brief: 'A slower car is ahead. Assess oncoming traffic and the clear stretch of road. Overtake on the left when a safe gap opens and leave enough space ahead of the other car before returning to your lane.' },

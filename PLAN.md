@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Kaksi vastaantulijaa Peltotiellä (7.13 ja 13.8). Vapaavalintaisessa harjoituksessa voi pitää turvavälin hitaampaan autoon tai ohittaa sen kahden kohtaamisen välissä. Uusinta näyttää kohtaamiset erikseen ja toisen vastaantulijan mahdollisen jarrutuksen. Liian aikaisen paluun ja vastaantulijan pakotetun jarrutuksen arviointi tarkistetaan eri ajoilla.
+
 Harjuntien liittymän uusinta (8.4, 8.6 ja 9.6). Oppija näkee molempien kaistojen liikenteen, ajolinjat, jarrutuksen ja katseiden ajoituksen. Liittymishetken katse erotetaan viimeisestä ennen liittymistä tehdystä havainnosta. Aikajana ja havaintovalikko käyttävät samoja tallenteen hetkiä suomeksi, ruotsiksi ja englanniksi.
 
 Harjuntien liittymän sääntötestit (4.9, 7.11 ja 9.6). Kaksikymmentä ajoparia kattaa kaikki kuusi sääntöä. Molemmissa kääntymissuunnissa testataan katseiden viiden sekunnin aikaraja, vilkun käyttö käännöksen alusta loppuun sekä ylinopeuden kesto. Erilliset ajot erottavat maantieliikenteen pakotetun jarrutuksen osumasta ja väärän poistumissuunnan väärästä kaistasta.
