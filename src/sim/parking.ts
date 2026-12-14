@@ -33,6 +33,14 @@ export function discClockTime(minute:number,language:LessonLanguage='fi') {
 
 export function roundedDiscMinute(arrival:number) { return Math.ceil(arrival/30)*30 % 1440 }
 
+// Some browsers expose a time input as plain text with no valueAsNumber.
+export function discInputMinute(value:string):Input['parkingDisc'] {
+  const time=value.trim()
+  if(!time) return 'none'
+  const parts=/^([01]?\d|2[0-3])[:.]([0-5]\d)(?::00(?:\.0+)?)?$/.exec(time)
+  if(parts) return Number(parts[1])*60+Number(parts[2])
+}
+
 export function rearCheckCurrent(last:number|null,tick:number) {
   return last!==null && tick-last<=5*HZ
 }

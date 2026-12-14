@@ -8,6 +8,7 @@ import {parking,parkingPosition,rearCheckCurrent,type ParkingState} from '../sim
 import type {Session} from '../sim/replay'
 import {cityMoments,type CityMoment} from './city-replay'
 import {parkingReplay} from './parking-review'
+import {curbGuide} from './curb-guide'
 import {drawTrace,recordedTrace,type Position} from './recorded-trace'
 
 const copy={
@@ -46,12 +47,12 @@ export function parkingGuide(frames:readonly Session[],language:LessonLanguage) 
   const end=frames.at(-1)
   if(end?.world!=='parking') return
   const road=parkingRoads.get(end.scenarioId)!
-  if(!road.parked.length) return
   const {target}=road,text=copy[language]
   const number=new Intl.NumberFormat(language,{maximumFractionDigits:2})
   const own:Position[]=[],moments:CityMoment[]=[]
   const checks:(CityMoment|{key:string,label:string,missing:string})[]=[]
-  const {labels,overhead}=parkingReplay(frames,[],language)
+  const {labels,overhead,arrival}=parkingReplay(frames,[],language)
+  const curb=road.parked.length ? undefined : curbGuide(end,language,arrival)
   let prior:ParkingState|undefined,signal:number|undefined
   let closest:{tick:number,gap:number}|undefined
   for(const frame of frames) {
@@ -75,7 +76,7 @@ export function parkingGuide(frames:readonly Session[],language:LessonLanguage) 
     }
     // Both checks apply to the frame immediately before the manoeuvre begins.
     if(frame.signal!==prior?.signal) signal=frame.signal==='right'?tick:undefined
-    const gap=nearest(frame)?.distance
+    const gap=curb ? undefined : nearest(frame)?.distance
     if(gap!==undefined && (!closest || gap<closest.gap)) closest={tick,gap}
     prior=frame
   }
@@ -84,6 +85,7 @@ export function parkingGuide(frames:readonly Session[],language:LessonLanguage) 
   }
   const {timeline,advice}=cityMoments(end,language,moments)
   function describe(frame:ParkingState) {
+    if(curb) return curb.describe(frame,advice(frame.tick))
     const {inside,aligned}=parkingPosition(frame)
     const {across,along}=parkingExtents(frame,target)
     const margin=Math.min(target.width/2-across,target.length/2-along)
@@ -100,6 +102,14 @@ export function parkingGuide(frames:readonly Session[],language:LessonLanguage) 
   function project(frame:ParkingState) {
     drawTrace('trace-player',recordedTrace(own,frame.tick))
     const bay=document.getElementById('parking-bay')!
+    bay.setAttribute('display',curb?'none':'inline')
+    const lines=curb?.lines(frame)
+    document.getElementById('parking-limit')!.setAttribute('d',lines?.limit ?? '')
+    document.getElementById('parking-zone')!.setAttribute('d',lines?.zone ?? '')
+    if(lines) {
+      document.getElementById('parking-gap')!.setAttribute('d',lines.gap)
+      return
+    }
     const {width,length,x,z,heading}=target
     bay.setAttribute('transform','translate('+x+' '+z+') rotate('+heading*180/Math.PI+')')
     for(const [key,value] of Object.entries({x:-width/2,y:-length/2,width,height:length})) bay.setAttribute(key,String(value))
@@ -109,5 +119,5 @@ export function parkingGuide(frames:readonly Session[],language:LessonLanguage) 
     const line=gap && gap.distance>0?'M'+gap.point1.x+' '+gap.point1.y+' L'+gap.point2.x+' '+gap.point2.y:''
     document.getElementById('parking-gap')!.setAttribute('d',line)
   }
-  return {world:'parking' as const,title:text.title,timeline,checks,observations:[],describe,project}
+  return {world:'parking' as const,title:curb?.title ?? text.title,timeline,checks,observations:[],describe,project}
 }
