@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Vapaan ajon nopeusrajat (7.2 ja 7.11). Nopeutta verrataan rajoitukseen metreinä sekunnissa, jotta yksikkömuunnos ei aiheuta virhettä tasan 30 km/h ajavalle. Neljä ajoparia tarkistaa sekunnin mittaisen ylityksen Keskuskadulla, Torikadulla ja kummassakin pyörätieharjoituksessa. Laskenta alkaa alusta auton keulan ohittaessa rajoitusta muuttavan merkin. Selainkoe tarkistaa myös tallennetun ajon virhehetken ja ylityksen suuruuden.
+
 Pyörätieharjoitusten uusinta (6.4, 8.4 ja 8.6). Yläkuva näyttää molempien kulkijoiden reitit, katseen vasemmalle ja auton jarrutuksen. Aikajanalta voi verrata liikkeellelähtöä pyöräilijän päätökseen ylittää katu. Uusinta käyttää samaa pysähtymisrajaa kuin pyöräilijä ja näyttää läheltä piti -palautteen pienimmän välin hetkellä. Selainkoe kattaa siirtymisen teoriasta ajoon ja tallennetun ajon tarkastelun eri kielillä.
 
 Keskuskadun pyöräilytilanteiden sääntötestit (6.4 ja 7.11). Yksitoista ajoparia erottaa pyöräilijän pakotetun jarrutuksen, liian läheltä sivuuttamisen ja osuman. B7-merkin kohdalla testataan kahta pyöräilijän nopeutta. Merkittömässä paikassa ajoitus ratkaisee, odottaako pyöräilijä vai lähteekö hän ylittämään katua. Erillinen vertailu tarkistaa viimeisen hetken, jolloin vasemmalle katsominen kirjautuu onnistuneeksi havainnoksi.

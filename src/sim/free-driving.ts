@@ -88,14 +88,15 @@ export function stepFreeDrive(prev:FreeDriveState,input:Input):FreeDriveState {
   const x = car.x-current.from.x, z = car.z-current.from.z
   const along = x*current.dx + z*current.dz
   const speedLimit = prev.speedLimit===undefined ? current.street.limit : freeLimitAt(lane,bodyPoint(car,0,-2.2))
-  const speedKmh = Math.abs(car.speed)*3.6
+  // Compare in m/s. Converting 30 / 3.6 back to km/h rounds above 30.
+  const speed = Math.abs(car.speed)
   const priorSpeeding = prev.speedLimit!==undefined && speedLimit!==prev.speedLimit ? 0 : prev.speeding
-  const speeding = speedKmh>speedLimit ? priorSpeeding+1 : 0
+  const speeding = speed>speedLimit/3.6 ? priorSpeeding+1 : 0
   const wrongLane = car.speed > 0.5 && along>7 && along<current.length-7 && z*current.dx-x*current.dz < -0.5 ? prev.wrongLane+1 : 0
   let events = prev.events
   function report(rule:Rule) { events=[...events,{tick,rule,street:current.street.name}] }
   if (speeding === HZ) events=[...events,{tick,rule:'speed',street:current.street.name,
-    ...(prev.speedLimit!==undefined && {limit:speedLimit,speedKmh})}]
+    ...(prev.speedLimit!==undefined && {limit:speedLimit,speedKmh:speed*3.6})}]
   if (wrongLane === HZ) report('lane')
   let outcome:FreeDriveState['outcome'] = input.cabin === 'finish' && prev.scenarioId===freeDriveId ? 'finished' : 'driving'
   if ([-0.9,0.9].some(x => [-2.2,2.2].some(z => !onRoad(bodyPoint(car,x,z))))) { report('edge'); outcome='off-route' }
