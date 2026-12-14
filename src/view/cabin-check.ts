@@ -3,7 +3,7 @@ import type {Session} from '../sim/replay'
 import { inspectionPart, inspectionText } from '../content/inspection-language'
 import {inspectionReading} from '../sim/technical-inspection'
 import { drawInspection } from './inspection-closeup'
-import type { Cabin } from '../sim/practice'
+import { uncheckedMirrors, type Cabin } from '../sim/practice'
 import type { CabinAction } from '../sim/vehicle'
 import { cabinLabels } from '../content/cockpit-language'
 import { handlingText } from '../content/handling-text'
@@ -133,8 +133,7 @@ export function createCabinCheck(key: KeyLabel) {
         if (action === 'door') button.textContent = checked ? copy.closed : copy.door
         if (action === 'belt') button.textContent = checked ? copy.fastened : copy.belt
       }
-      const pending = (['mirror-left','mirror-center','mirror-right'] as const)
-        .filter(id => !cabin.mirrors.includes(id)).map(id => copy[id] + ' (' + key(id, language) + ')')
+      const pending = uncheckedMirrors(cabin).map(id => copy[id] + ' (' + key(id, language) + ')')
       status.textContent = pending.length ? copy.pending + ' · ' + pending.join(', ') : copy.complete
     },
   }
