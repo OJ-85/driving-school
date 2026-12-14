@@ -7,6 +7,7 @@ import {overtaking,overtakingSteering,secondCarId,type OvertakingState} from '..
 import {advanceSession,newRecording,startRecording} from '../src/sim/replay'
 import {neutral,type Input} from '../src/sim/vehicle'
 import {overtakingCue} from '../src/view/exercises'
+import {peltotieGuide} from '../src/view/peltotie-guide'
 import {peltotieFeedback,peltotieReplay} from '../src/view/peltotie-review'
 import {savedTranslatedTask} from '../src/view/saved-lesson'
 import {checkRulePair,replayDrive} from './rule-pair'
@@ -43,6 +44,9 @@ for(const seed of [85,12345,98765]) {
         const {labels}=peltotieReplay(state,frames,[],lang)
         const first=[...labels].find(([,label])=>label===copy.first)![0]
         const second=[...labels].find(([,label])=>label===copy.second)![0]
+        const guide=peltotieGuide(frames,lang)!
+        expect(guide.timeline.filter(m=>m.key.startsWith('alongside-')).map(m=>m.tick)).toEqual([first,second])
+        expect(guide.checks.map(c=>c.status)).toEqual(pass ? ['valid','valid','valid'] : [])
         expect(frames[first-1].oncoming[0].z).toBeLessThan(frames[first-1].z)
         expect(frames[first].oncoming[0].z).toBeGreaterThanOrEqual(frames[first].z)
         expect(frames[second].oncoming).toHaveLength(1)
@@ -74,6 +78,10 @@ it('isolates forced braking by the second car after a safe start to the pass',()
   expect(faultFrames.at(-1)).toMatchObject({outcome:'finished',passed:true})
   const {labels}=peltotieReplay(faultFrames.at(-1)!,faultFrames,[],'en')
   expect(labels.get(tick)).toBe(secondCarText.en.braking)
+  const guide=peltotieGuide(faultFrames,'en')!
+  expect(guide.timeline.find(m=>m.key==='second-brake')?.tick).toBe(tick)
+  expect(guide.timeline.find(m=>m.key==='meeting')?.tick).toBe(tick)
+  expect(guide.timeline.find(m=>m.key==='gap')).toBeUndefined()
 })
 
 it('does not ask for a second meeting if the drive ended at the first car',()=>{

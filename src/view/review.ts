@@ -867,7 +867,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         }
         checks.sort((a,b)=>a.tick-b.tick)
       }
-      peltotieChecks=end.world==='overtaking' ? peltotieReplay(end,frames,checks,language) : undefined
+      peltotieChecks=end.world==='overtaking' ? peltotieReplay(end,frames,checks,language,guideChecks.length ? guideChecks : undefined) : undefined
       if (peltotieChecks) observations.labels![0].textContent=peltotieChecks.heading
       if (end.world === 'lane-change' && end.rearAmbulance) {
         const lane = cityReview[language].lane

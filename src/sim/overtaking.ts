@@ -53,6 +53,33 @@ export function overtakingSteering(s:OvertakingState) {
   return predicted > desired+0.018 ? -1 : predicted < desired-0.018 ? 1 : 0
 }
 
+export function recentPassCheck(tick:number,at:number|null) {
+  return at!==null && tick-at<=HZ*overtaking.triggers.checkSeconds
+}
+
+export function passBody(heading:number) {
+  const cos=Math.cos(heading),sin=Math.sin(heading)
+  return {cos,halfX:0.9*Math.abs(cos)+2.2*Math.abs(sin),halfZ:2.2*Math.abs(cos)+0.9*Math.abs(sin)}
+}
+
+// Distances along the road between the nearest ends of the vehicles.
+// At lane entry the simulation has advanced the player but not the other cars.
+export function passDistances(z:number,halfZ:number,leadZ:number) {
+  return {front: z-leadZ-halfZ-2.2, rear:leadZ-z-halfZ-2.2}
+}
+
+export function passWindow(z:number,halfZ:number,previous:OvertakingState) {
+  const {map,triggers}=overtaking
+  const maxSpeed=map.limit/3.6
+  const toGain=Math.max(0,z-previous.lead.z+halfZ+2.2+previous.lead.speed*triggers.returnSeconds)
+  const needed=toGain/Math.max(0.1,maxSpeed-previous.lead.speed)+1
+  let available=Infinity
+  for(const car of previous.oncoming) {
+    if(car.z<z) available=Math.min(available,(z-car.z-halfZ-2.2)/(maxSpeed+car.speed))
+  }
+  return {needed,available}
+}
+
 export function stepOvertaking(prev:OvertakingState,input:Input):OvertakingState {
   if (prev.outcome !== 'driving') return prev
   const {map,triggers} = overtaking, tick=prev.tick+1, laneX=overtaking.spawn.x
@@ -60,8 +87,7 @@ export function stepOvertaking(prev:OvertakingState,input:Input):OvertakingState
   let distraction = prev.distraction && advanceAttention(prev.distraction,tick,input.attention,Math.hypot(car.x-prev.x,car.z-prev.z))
   const gaze = attentionGaze(distraction,gazeTarget(input))
   const bay = distraction?.kind === 'fatigue' ? map.restArea : undefined
-  const cos=Math.cos(car.heading),sin=Math.sin(car.heading)
-  const halfX=0.9*Math.abs(cos)+2.2*Math.abs(sin),halfZ=2.2*Math.abs(cos)+0.9*Math.abs(sin)
+  const {cos,halfX,halfZ}=passBody(car.heading)
   const straight=Math.abs(car.heading)<0.06
   const leftLane=car.x+halfX<0 && straight, homeLane=car.x-halfX>0 && straight
   const lights=indicators(prev,input.signal,car.steering,(prev.phase==='outbound' && leftLane) || (prev.phase==='returning' && homeLane))
@@ -71,7 +97,7 @@ export function stepOvertaking(prev:OvertakingState,input:Input):OvertakingState
   }
   if (distraction && distraction.kind !== 'fatigue' && distraction.engagedAt !== null && distraction.returnedAt === null && Math.abs(car.speed)>0)
     record(distraction.kind)
-  const recent=(at:number|null)=>at!==null && tick-at <= HZ*triggers.checkSeconds
+  const recent=(at:number|null)=>recentPassCheck(tick,at)
   if (phase==='home' && (!bay || car.x<laneX) && (car.heading < -0.045 || (car.x < laneX-0.35 && car.x<prev.x))) {
     phase='outbound'
     if (!recent(leftMirror) || !recent(leftShoulder)) record('outCheck')
@@ -85,10 +111,8 @@ export function stepOvertaking(prev:OvertakingState,input:Input):OvertakingState
   if (inOpposing && !reachedLeft) {
     reachedLeft=true
     // Compare time to meet with the shortest pass at the posted limit, including room to return.
-    const maxSpeed=map.limit/3.6
-    const toGain=Math.max(0,car.z-prev.lead.z+halfZ+2.2+prev.lead.speed*triggers.returnSeconds)
-    const passTime=toGain/Math.max(0.1,maxSpeed-prev.lead.speed)+1
-    if (prev.oncoming.some(a=>a.z < car.z && (car.z-a.z-halfZ-2.2)/(maxSpeed+a.speed) < passTime)) record('gap')
+    const {needed,available}=passWindow(car.z,halfZ,prev)
+    if (available<needed) record('gap')
   }
   if (prev.solid && axlePositions.some(z=>bodyPoint(car,-halfWheelTrack,z).x <= 0.14)) record('solid')
   if (phase==='outbound' && leftLane) phase='passing'
@@ -108,7 +132,7 @@ export function stepOvertaking(prev:OvertakingState,input:Input):OvertakingState
     const speed=braking ? Math.max(0,actor.speed-deceleration/HZ) : Math.min(actor.cruise,actor.speed+1.6/HZ)
     return {...actor,z:actor.z+direction*speed/HZ,speed,braking}
   }
-  const speedAlong=car.speed*cos, aftGap=prev.lead.z-car.z-halfZ-2.2
+  const speedAlong=car.speed*cos, aftGap=passDistances(car.z,halfZ,prev.lead.z).rear
   const inLeadPath=Math.abs(car.x-laneX)<halfX+0.9
   const rearClosing=prev.lead.speed-speedAlong
   const leadBrakes=inLeadPath && aftGap>=0 && rearClosing>0 && aftGap<1+rearClosing*0.8+rearClosing**2/9.6
@@ -129,7 +153,7 @@ export function stepOvertaking(prev:OvertakingState,input:Input):OvertakingState
     if (braking) record('meeting')
     return nextActor(actor,braking,1)
   }).filter(a=>a.z < map.southZ-2.2)
-  const frontGap=car.z-lead.z-halfZ-2.2
+  const frontGap=passDistances(car.z,halfZ,lead.z).front
   const followingTicks=inLeadPath && frontGap>=0 && frontGap < Math.max(0,speedAlong)*triggers.followingSeconds ? prev.followingTicks+1 : 0
   if (followingTicks>=HZ/2) record('following')
   const overLimitTicks=car.speed*3.6>map.limit ? prev.overLimitTicks+1 : 0

@@ -100,7 +100,11 @@ async root => {
           sv:['Vänster sidospegel','Över vänster axel','Höger sidospegel'],
           en:['Left side mirror','Over the left shoulder','Right side mirror'],
         }
-        for(const label of checks[language]) if(!observations.includes(label)) throw Error('Replay lacks '+label)
+        for(const label of checks[language]) if(!observations.includes(label) || !(await text('junction-checks')).includes(label))
+          throw Error('Replay lacks '+label)
+      } else {
+        const meetings=page.locator('#junction-guide button[data-moment^="alongside-"]')
+        if(await meetings.count()!==2 || await page.locator('#junction-checks').isVisible()) throw Error('Wrong meeting guide')
       }
       await click('primary')
       if(wait===9999) await click('continue-lesson')
@@ -118,10 +122,18 @@ async root => {
     await click('review')
     const eventTicks=[]
     for (const title of ['Ohitusväli ei riittänyt','Vastaantuleva auto joutui jarruttamaan','Törmäys maantien liikenteeseen']) {
-      await page.getByRole('button',{name:new RegExp(title)}).first().evaluate(node=>node.click())
+      await page.locator('#rule-events').getByRole('button',{name:new RegExp(title)}).evaluate(node=>node.click())
       const tick=Number(await page.locator('#timeline').inputValue())
       if(tick <= (eventTicks.at(-1) ?? 0)) throw Error('Replay events out of order at '+title)
       eventTicks.push(tick)
+    }
+    for(const [index,key] of ['gap','meeting','contact'].entries()) {
+      const row=page.locator('#junction-guide button[data-moment="'+key+'"]')
+      await row.evaluate(node=>{node.click();window.advanceFrame()})
+      if(Number(await page.locator('#timeline').inputValue())!==eventTicks[index]) throw Error('Wrong guide event '+key)
+      if(key==='gap' && !(await text('shared-reading')).includes('Ohitukseen tarvittava aika')) throw Error('Missing gap estimate')
+      if(key==='meeting' && !await page.locator('#pass-brake').getAttribute('d')) throw Error('No oncoming brake marker')
+      if(key==='contact' && await page.locator('#trace-player-future').getAttribute('d')) throw Error('Path past impact')
     }
     await page.reload()
     await ready()

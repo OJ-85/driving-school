@@ -48,44 +48,55 @@ export function peltotieFeedback(s:OvertakingState,language:LessonLanguage) {
   }
 }
 
-export function peltotieReplay(end:OvertakingState,frames:readonly Session[],checks:readonly {tick:number,label:string}[],language:LessonLanguage) {
-  const copy=peltotieText[language], d=end.distraction
-  const choice=end.scenarioId===secondCarId ? secondCarText[language] : undefined
+type Observation={tick:number,label:string}
+
+export function peltotieReplay(end:OvertakingState,frames:readonly Session[],checks:readonly Observation[],language:LessonLanguage,
+  moments:readonly Observation[]=peltotieMoments(end,frames,language)) {
+  const copy=peltotieText[language]
   const labels=new Map<number,string>()
-  function add(tick:number|null,label:string) {
-    if (tick===null || tick>end.tick) return
+  // A glance and a traffic event can share a frame. Keep both captions.
+  for(const {tick,label} of [...checks,...moments]) {
     const existing=labels.get(tick)
     labels.set(tick,existing ? existing+' · '+label : label)
   }
-  // Looking at the phone or invitation also changes gaze in the same recorded frame.
-  for (const {tick,label} of checks) add(tick,label)
+  const heading=end.distraction ? copy.attentionChecks : end.hardBrake ? copy.brakeChecks : end.solid ? copy.meetingChecks : copy.checks
+  return {heading,labels:new Map([...labels].sort(([a],[b])=>a-b))}
+}
+
+export function peltotieMoments(end:OvertakingState,frames:readonly Session[],language:LessonLanguage) {
+  const copy=peltotieText[language], d=end.distraction
+  const choice=end.scenarioId===secondCarId ? secondCarText[language] : undefined
+  const moments:(Observation & {key:string})[]=[]
+  function add(tick:number|null,key:string,label:string) {
+    if(tick!==null && tick<=end.tick) moments.push({tick,key,label})
+  }
   if (d) {
-    add(d.cueTick,copy.cue[d.kind])
-    add(d.deferredAt,copy.deferred)
-    add(d.engagedAt,d.kind==='phone' ? copy.phone : copy.passenger)
-    add(d.returnedAt,copy.returned)
-    add(d.enteredAt,copy.restArea)
-    if (d.kind==='fatigue' && end.outcome==='finished') add(end.tick,copy.stopped)
+    add(d.cueTick,'cue',copy.cue[d.kind])
+    add(d.deferredAt,'deferred',copy.deferred)
+    add(d.engagedAt,'engaged',d.kind==='phone' ? copy.phone : copy.passenger)
+    add(d.returnedAt,'returned',copy.returned)
+    add(d.enteredAt,'rest-area',copy.restArea)
+    if (d.kind==='fatigue' && end.outcome==='finished') add(end.tick,'parked',copy.stopped)
   }
   if (end.hardBrake) {
-    add(end.hardBrake.startTick,copy.leadBrake)
-    add(end.hardBrake.releaseTick,copy.leadMoves)
+    add(end.hardBrake.startTick,'lead-brake',copy.leadBrake)
+    add(end.hardBrake.releaseTick,'lead-moves',copy.leadMoves)
   }
+  let meetings=0
   for (let i=1;i<frames.length;i++) {
     const before=frames[i-1],frame=frames[i]
-    if (before.world!=='overtaking' || frame.world!=='overtaking') continue
-    if (frame.signal!==before.signal) add(frame.tick,turnLabels[language].signal[frame.signal])
+    if (before.world!=='overtaking' || frame.world!=='overtaking' || frame.tick===before.tick) continue
+    if (frame.signal!==before.signal) add(frame.tick,'signal-'+frame.tick,turnLabels[language].signal[frame.signal])
     // Cars that leave the map behind the driver drop out of the traffic array.
     const ahead=frame.oncoming.filter(a=>a.z<frame.z).length
     if (ahead < before.oncoming.filter(a=>a.z<before.z).length) {
-      add(frame.tick,choice ? (ahead ? choice.first : choice.second) : copy.meeting)
+      add(frame.tick,'alongside-'+(++meetings),choice ? (ahead ? choice.first : choice.second) : copy.meeting)
     }
     if(choice && frame.oncoming.at(-1)?.braking && !before.oncoming.at(-1)?.braking)
-      add(frame.tick,choice.braking)
-    if (frame.brake>0 && before.brake===0) add(frame.tick,copy.ownBrake)
-    if (frame.phase!==before.phase && frame.phase!=='home') add(frame.tick,copy[frame.phase])
-    if (frame.passed && !before.passed) add(frame.tick,copy.passed)
+      add(frame.tick,'second-brake',choice.braking)
+    if (frame.brake>0 && before.brake===0) add(frame.tick,'brake-'+frame.tick,copy.ownBrake)
+    if (frame.phase!==before.phase && frame.phase!=='home') add(frame.tick,frame.phase,copy[frame.phase])
+    if (frame.passed && !before.passed) add(frame.tick,'passed',copy.passed)
   }
-  const heading=d ? copy.attentionChecks : end.hardBrake ? copy.brakeChecks : end.solid ? copy.meetingChecks : copy.checks
-  return {heading,labels:new Map([...labels].sort(([a],[b])=>a-b))}
+  return moments.sort((a,b)=>a.tick-b.tick)
 }
