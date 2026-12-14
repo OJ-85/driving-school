@@ -474,17 +474,23 @@ npm ci
 npm run dev
 ```
 
-Voit ajaa kaikki **Verify**-tarkistukset paikallisesti ilman GitHub Actionsia. Aja riippuvuuksien asennuksen jälkeen seuraavat komennot järjestyksessä.
+Voit ajaa tarkistukset ja rakentaa julkaisupaketin paikallisesti ilman GitHub Actionsia. Asenna riippuvuudet ensin komennolla `npm ci`. Windowsissa riittää asennettu Edge. Muissa järjestelmissä asenna testiselain kerran komennolla `npx playwright install chromium`.
 
 ```sh
-npm run lint
-npm test
-npm run build
-npx playwright install chromium
-npm run test:smoke
+npm run verify:local
+```
+
+Komento ajaa lint-tarkistuksen, rajapinta- ja yksikkötestit sekä tyyppitarkistuksen, rakentaa tuotantoversion ja tarkistaa ZIP-paketin offline-tilassa. Lopuksi se ajaa koko selaintestisarjan. Jos jokin vaihe epäonnistuu, komento pysähtyy siihen. Julkaisupaketti jää `output/`-hakemistoon. Komento ei julkaise sivustoa.
+
+Voit rajata viimeisen vaiheen tiettyihin selaintesteihin. Muut tarkistukset ajetaan aina kokonaan. Esimerkiksi molemmat kääntymisharjoitukset voi tarkistaa näin.
+
+```sh
+npm run verify:local -- tests/browser-three-point.mjs tests/browser-reverse-corner.mjs
 ```
 
 Selaintestit voi ajaa paikallisesti ilman GitHub Actionsia. Komento `npm run test:smoke -- tests/browser-school-replay.js tests/browser-school-zone.js` tarkistaa Koulukadun harjoituksen ja tallennetun uusinnan. Molemmat testit sisältyvät myös komentoon `npm run test:smoke`.
+
+Windowsissa selaintestit käyttävät ensin `PLAYWRIGHT_CHROMIUM`-muuttujalla valittua selainta, sitten Playwrightin Chromiumia ja sen puuttuessa Edgeä. ZIP-testi käyttää oletuksena Edgeä.
 
 Valitse selaimen moottori valitsimella `--browser`. Oletus on `chromium`. Voit verrata kulmaperuutusta ja sen tallennettua uusintaa kolmella moottorilla paikallisesti, kun olet tehnyt tuotantokäännöksen.
 
