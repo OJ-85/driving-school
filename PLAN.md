@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Koeajon poistumisvaihe (8.4, 8.6 ja 11.5). Kummankin kokeen varikko-osuudella peilin ja katveen tarkistukset näkyvät asuinkatureitin aikajanalla. Varikon oma aika muunnetaan reitin ajaksi. Pyöräilijän viiva alkaa vasta pysäköinnin jälkeen. Aiempiin ylityksiin palatessa yläkuva vaihtuu takaisin jalankulkijaan.
+
 Autosta poistumisen selittävä uusinta (8.4 ja 8.6). Yläkuva piirtää oven avautumisalueen ja pyöräilijän tallennetun ajolinjan. Oppija voi palata viimeiseen peili- ja olkatarkistukseen ennen oven avaamista. Liian varhainen katse erottuu puuttuvasta, eikä oven avaamisen jälkeinen katse korvaa aiempaa havaintoa. Sama tallenne toimii suomeksi, ruotsiksi ja englanniksi.
 
 Autosta poistumisen sääntötestit (7.11 ja 8.3). Kahdeksan ajoparia tarkistaa vasemman sivupeilin ja katveen havainnot erikseen, havaintojen vanhenemisen, seisontajarrun käytön, moottorin sammuttamisen ja pyöräilijän ohituksen. Jokainen pari vertaa tallenteista palautettuja ajotiloja ja varmistaa virheen ajankohdan, arvosanan, lähdeviitteen ja korjausohjeen.

@@ -76,6 +76,24 @@ it('keeps every street, crossing, stop and depot event on the original exam cloc
   expect(exitFrame(frames[bike])!.z).toBeLessThan(exitConfig.cyclist.clearAt)
   expect(tick('door')).toBeGreaterThan(bike)
   expect(tick('door')).toBe(arrival+state.parking!.exit!.openedAt!)
+  const check=(key:string)=>guide.timeline.find(m=>m.key===key)!.tick!
+  expect(check('mirror-left')).toBe(arrival+state.parking!.exit!.mirrorTick!)
+  expect(check('shoulder-left')).toBe(arrival+state.parking!.exit!.shoulderTick!)
+  expect(frames[check('mirror-left')].gaze).toBe('mirror-left')
+  expect(frames[check('shoulder-left')].gaze).toBe('shoulder-left')
+  expect(guide.describe(frames[parked]).reading).toContain('Cyclist approaching from behind')
+  expect(guide.describe(frames[bike-1]).reading).toContain('The cyclist is beside the door.')
+  expect(guide.describe(frames[bike]).reading).toContain('Cyclist passed the door')
   expect(tick('left')).toBe(state.tick)
   expect(guide.describe(state).message).toBe('You left the car')
+
+  // Follow the same route, but look over the shoulder only after opening.
+  const late=stepRoad(frames[check('mirror-left')],{...neutral,cabin:'open-driver-door'},record.version)
+  const after=stepRoad(late,{...neutral,check:'shoulder-left'},record.version)
+  const altered=residentialExamGuide([...frames.slice(0,late.tick),late,after],'en',record.inputs)!
+  const missing=altered.timeline.find(m=>m.key==='shoulder-left')
+  expect(missing).toMatchObject({missing:'No check'})
+  expect(missing).not.toHaveProperty('tick')
+  expect(altered.timeline.find(m=>m.key==='door')!.tick).toBe(late.tick)
+  expect(altered.describe(late).message).toContain('blind spot')
 },30000)

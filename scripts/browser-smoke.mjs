@@ -46,6 +46,7 @@ const smoke = [
   'tests/browser-teacher-path.mjs',
   'tests/browser-second-keys.mjs',
   'tests/browser-exam-resume.mjs',
+  'tests/browser-exam-exit.mjs',
   'tests/browser-crossings.js',
   'tests/browser-demister.js',
   'tests/browser-rural-tour-languages.mjs',

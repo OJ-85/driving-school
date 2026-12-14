@@ -5,7 +5,7 @@ import {junctionReplayText} from '../content/junction-replay-text'
 import type {LessonLanguage} from '../content/lesson-translations'
 import type {PracticeState} from '../sim/practice'
 import type {Session} from '../sim/replay'
-import {bodyPoint} from '../sim/vehicle'
+import {bodyPoint,type Pose} from '../sim/vehicle'
 import {cyclistAlongsideFrom,driverDoor,exitConfig,exitCyclistZ,freshExitCheck,type VehicleExit} from '../sim/vehicle-exit'
 import {drawTrace,sampleTrace} from './recorded-trace'
 
@@ -35,6 +35,27 @@ export function doorChecks(exit:VehicleExit,language:LessonLanguage,offset=0) {
   return [check('mirror-left',exit.mirrorTick),check('shoulder-left',exit.shoulderTick)]
 }
 
+export function cyclistStatus(z:number,language:LessonLanguage) {
+  const text=handlingText[language]
+  return z<exitConfig.cyclist.clearAt ? text.passed : z<=cyclistAlongsideFrom ? text.alongside : captions[language].behind
+}
+
+// The depot has its own clock. Restrict the trace to the part of the parked
+// exercise in which the cyclist exists, and use the car's pose on the map.
+export function projectExit(pose:Pose,car:PracticeState,last:number) {
+  const exit=car.exit!,start=exit.startTick
+  const rider=(elapsed:number)=>bodyPoint(pose,exitConfig.cyclist.lateral,exitCyclistZ(exit,start+elapsed))
+  const {x,z}=rider(car.tick-start)
+  document.getElementById('course-routes')!.setAttribute('display','inline')
+  document.getElementById('exit-rider')!.setAttribute('transform','translate('+x+' '+z+')')
+  drawTrace('trace-traffic',sampleTrace(rider,car.tick-start,last-start,1))
+  // Same hinge, length and rotation as the 3D door, in car coordinates.
+  const door=driverDoor,r=door.length
+  const swing=document.getElementById('exit-swing')!
+  swing.setAttribute('transform','translate('+pose.x+' '+pose.z+') rotate('+pose.heading*180/Math.PI+') translate('+door.x+' '+door.z+')')
+  swing.setAttribute('d','M0 0 V'+r+' A'+r+' '+r+' 0 0 1 '+(-r*Math.sin(door.angle))+' '+r*Math.cos(door.angle)+' Z')
+}
+
 export function exitGuide(frames:readonly Session[],language:LessonLanguage) {
   const end=frames.at(-1)
   if(end?.world!=='course' || !end.exit) return
@@ -55,7 +76,7 @@ export function exitGuide(frames:readonly Session[],language:LessonLanguage) {
 
   function describe(frame:PracticeState) {
     const exit=frame.exit!,z=exitCyclistZ(exit,frame.tick)
-    const label=z<bike.clearAt ? handling.passed : z<=cyclistAlongsideFrom ? handling.alongside : copy.behind
+    const label=cyclistStatus(z,language)
     const notes:string[]=[]
     if(exit.events.some(e=>e.rule==='traffic')) notes.push(road.exitRules.traffic.tip)
     if(exit.events.some(e=>e.rule==='look')) notes.push(road.exitRules.look.tip)
@@ -69,16 +90,8 @@ export function exitGuide(frames:readonly Session[],language:LessonLanguage) {
   }
 
   function project(frame:PracticeState) {
-    const rider=(tick:number)=>bodyPoint(frame,bike.lateral,exitCyclistZ(frame.exit!,tick))
-    const {x,z}=rider(frame.tick)
-    document.getElementById('exit-rider')!.setAttribute('transform','translate('+x+' '+z+')')
-    drawTrace('trace-traffic',sampleTrace(rider,frame.tick,last,1))
+    projectExit(frame,frame,last)
     drawTrace('trace-player',{past:[],future:[]})
-    // Same hinge, length and rotation as the 3D door, in car coordinates.
-    const door=driverDoor,r=door.length
-    const swing=document.getElementById('exit-swing')!
-    swing.setAttribute('transform','translate('+frame.x+' '+frame.z+') rotate('+frame.heading*180/Math.PI+') translate('+door.x+' '+door.z+')')
-    swing.setAttribute('d','M0 0 V'+r+' A'+r+' '+r+' 0 0 1 '+(-r*Math.sin(door.angle))+' '+r*Math.cos(door.angle)+' Z')
   }
   return {world:'course' as const,title:copy.title,checks,timeline,observations:[],describe,project}
 }

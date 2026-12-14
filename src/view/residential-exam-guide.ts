@@ -13,6 +13,7 @@ import {childrenAt,nearChildren} from '../sim/school-zone'
 import {bodyPoint,type Input} from '../sim/vehicle'
 import {exitConfig,exitFrame} from '../sim/vehicle-exit'
 import {brakeLine,startedBraking} from './replay-brake'
+import {cyclistStatus,doorChecks,projectExit} from './exit-guide'
 import {drawTrace,positionTrace,sampleTrace,type Position} from './recorded-trace'
 import {ruralSpeed} from './rural-tour-review'
 
@@ -35,7 +36,8 @@ export function residentialExamGuide(frames:readonly Session[],language:LessonLa
   const end=frames.at(-1)
   if(end?.world!=='exam-road') return
   const text=residentialExamText[language],copy=examRoadText[language],signs=schoolZoneText[language]
-  const observations:Marker[]=[],timeline:Marker[]=[]
+  const observations:Marker[]=[],timeline:(Marker|ReturnType<typeof doorChecks>[number])[]=[]
+  let doorTick=0
   const own=positionTrace(frames),last=end.tick
   // Store lateral coordinates only during the encounter. Include stationary
   // ticks when the pedestrian had to wait for the car.
@@ -83,7 +85,11 @@ export function residentialExamGuide(frames:readonly Session[],language:LessonLa
         const bike=exitFrame(frame),prior=exitFrame(previous)
         if(bike && prior && prior.z>=exitConfig.cyclist.clearAt && bike.z<exitConfig.cyclist.clearAt)
           mark('bike',text.bike)
-        if(parking.exit?.openedAt===parking.tick) mark('door',copy.openedDoor)
+        if(parking.exit?.openedAt===parking.tick) {
+          doorTick=tick
+          timeline.push(...doorChecks(parking.exit,language,tick-parking.tick))
+          mark('door',copy.openedDoor)
+        }
         if(parking.exit?.leftAt===parking.tick) mark('left',copy.exitMarker,false)
       }
     }
@@ -94,7 +100,8 @@ export function residentialExamGuide(frames:readonly Session[],language:LessonLa
     timeline.push({tick,key:(end.events[index]?.rule ?? 'depot')+'-'+tick,label:title})
     advice.set(tick,[...(advice.get(tick) ?? []),tip])
   })
-  timeline.sort((a,b)=>a.tick-b.tick)
+  // Missing checks belong next to the door decision but have no seek target.
+  timeline.sort((a,b)=>(a.tick ?? doorTick)-(b.tick ?? doorTick))
 
   const metres=(n:number)=>Math.max(0,n).toLocaleString(language,{maximumFractionDigits:2})+' m'
   function describe(frame:RouteState) {
@@ -107,7 +114,7 @@ export function residentialExamGuide(frames:readonly Session[],language:LessonLa
     if(parking) {
       message=parking.exit ? copy.exit : copy.voice.parking
       const bike=exitFrame(frame)
-      if(bike && bike.z<exitConfig.cyclist.clearAt) lines.push(text.bike)
+      if(bike) lines.push(cyclistStatus(bike.z,language))
       if(parking.exit?.leftAt!=null) message=copy.leftCar
     } else if(walker) {
       message=text.watch
@@ -140,12 +147,16 @@ export function residentialExamGuide(frames:readonly Session[],language:LessonLa
     path('exam-sign',route.streets.slice(1).filter(s=>Math.abs(s.at-distance)<100).map(s=>line(s.at)).join(' '))
     const i=frame.walkers.findIndex(w=>Math.abs(w.at-distance)<60)
     const walker=frame.walkers[i],walk=walks[i]
-    const bike=exitFrame(frame)
-    path('exam-person',walker ? ring(roadPose(walker.at,walker.x)) : bike ? ring(bodyPoint(frame,exitConfig.cyclist.lateral,bike.z)) : '')
-    drawTrace('trace-traffic',walker && walk.first>=0 ? sampleTrace(t=>{
-      const x=t<walk.first ? walk.startX : walk.x[Math.min(t-walk.first,walk.x.length-1)]
-      return roadPose(walker.at,x)
-    },tick,last,.8) : {past:[],future:[]})
+    path('exam-person',walker ? ring(roadPose(walker.at,walker.x)) : '')
+    if(frame.parking?.exit) {
+      projectExit(frame,frame.parking,frame.parking.tick+last-tick)
+    } else {
+      document.getElementById('course-routes')!.setAttribute('display','none')
+      drawTrace('trace-traffic',walker && walk.first>=0 ? sampleTrace(t=>{
+        const x=t<walk.first ? walk.startX : walk.x[Math.min(t-walk.first,walk.x.length-1)]
+        return roadPose(walker.at,x)
+      },tick,last,.8) : {past:[],future:[]})
+    }
     const gate=roadPose(route.schoolGate)
     path('exam-children',Math.abs(route.schoolGate-distance)<100 ?
       childrenAt(frame.schoolTicks,examVariants[frame.variant].traffic.children).map(c=>ring(bodyPoint(gate,c.x,c.z))).join(' ') : '')
