@@ -252,7 +252,7 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
   return {
     openStandalone,
     /** Records a saved drive, so an extra practice finished cleanly shows as done. */
-    noteDrive(report: Pick<DriveReport, 'scenarioId' | 'outcome' | 'assessment'>) {
+    noteDrive(report: DriveReport) {
       if (cleanFinish(report)) finishedExercises.add(report.scenarioId)
     },
     acceptSyncedTasks(keys: readonly string[]) {

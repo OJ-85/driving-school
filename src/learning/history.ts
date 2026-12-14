@@ -18,9 +18,10 @@ export interface DriveReport {
   assessment: ReturnType<typeof assess>
 }
 
-/** A drive that reached its goal without a dangerous situation counts as done practice (B-30). */
-export function cleanFinish(report: Pick<DriveReport, 'outcome' | 'assessment'>) {
-  return report.outcome === 'finished' && !report.assessment.events.some(event => event.severity === 'vaaratilanne')
+/** Event retries are practice only, even when the rewind reaches tick zero. */
+export function cleanFinish(report: Pick<DriveReport, 'outcome' | 'assessment' | 'retryFromTick'>) {
+  return report.retryFromTick === undefined && report.outcome === 'finished' &&
+    !report.assessment.events.some(event => event.severity === 'vaaratilanne')
 }
 
 export function newReportId() {

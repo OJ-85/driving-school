@@ -22,10 +22,18 @@ it('offers existing extra exercises outside each lesson core', () => {
   expect(new Set(used).size).toBe(used.length)
 })
 
+const assessment = (severity?: string) => ({events: severity ? [{severity}] : []}) as unknown as DriveReport['assessment']
+
 it('counts an extra practice as done only after a finish without a dangerous situation', () => {
-  const assessment = (severity?: string) => ({events: severity ? [{severity}] : []}) as unknown as DriveReport['assessment']
   expect(cleanFinish({outcome: 'finished', assessment: assessment()})).toBe(true)
   expect(cleanFinish({outcome: 'finished', assessment: assessment('virhe')})).toBe(true)
   expect(cleanFinish({outcome: 'finished', assessment: assessment('vaaratilanne')})).toBe(false)
   expect(cleanFinish({outcome: 'collision', assessment: assessment()})).toBe(false)
+})
+
+it('keeps event retries separate from completed extra practice, even at the start', () => {
+  const drive = {outcome: 'finished' as const, assessment: assessment()}
+  expect(cleanFinish({...drive, retryFromTick: 10})).toBe(false)
+  expect(cleanFinish({...drive, retryFromTick: 0})).toBe(false)
+  expect(cleanFinish(drive)).toBe(true)
 })
