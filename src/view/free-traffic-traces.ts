@@ -1,11 +1,24 @@
-import {freeCrossing,freeCycleCrossing} from '../content/free-driving'
+import {freeCrossing,freeCycleCrossing,freeLanes} from '../content/free-driving'
 import type {FreeDriveState} from '../sim/free-driving'
 import type {FreeCarPass} from '../sim/free-car-pass'
+import {priorityApproach} from '../sim/free-traffic'
 import type {Session} from '../sim/replay'
 import {sampleTrace,type Position} from './recorded-trace'
 
 type Actor=FreeCarPass['actor']|'walker'|'bike'
 type Track={first:number,xy:Float64Array}
+
+export function priorityTraffic(frame:FreeDriveState) {
+  if(!frame.neighbour) return
+  const lane=freeLanes[frame.lane],signed=!!frame.stop
+  let closest=priorityApproach(frame,lane,frame.neighbour,signed)
+  for(const car of frame.districtTraffic?.cars??[]) {
+    if(closest?.car.forced) break
+    const next=priorityApproach(frame,lane,car,signed)
+    if(next && (car.forced || !closest || next.distance<closest.distance)) closest=next
+  }
+  return closest
+}
 
 // The cyclist can set off while the car is still on the pedestrian crossing.
 // Follow the moving road user even if someone on the pavement is closer.
@@ -53,8 +66,12 @@ export function freeTrafficTraces(frames:readonly Session[]) {
     if(event.rule.startsWith('walker')) events.set(event.tick,'walker')
     if(event.rule.startsWith('cycle')) events.set(event.tick,'bike')
   }
-  return (frame:FreeDriveState,focus?:'walker'|'bike')=>{
+  return (frame:FreeDriveState,focus?:Actor)=>{
     let actor=events.get(frame.tick) ?? focus ?? activeCrossing(frame)
+    if(!actor) {
+      const priority=priorityTraffic(frame)
+      if(priority) actor=priority.car.district ?? 'torikatu'
+    }
     if(!actor) {
       let nearest=30
       for(const [id,{first,xy}] of tracks) {

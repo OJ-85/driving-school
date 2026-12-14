@@ -1,5 +1,6 @@
 import {cockpitGaze} from '../content/cockpit-language'
 import {freeGuideText} from '../content/free-guide-text'
+import {junctionFeedback} from '../content/junction-feedback'
 import {freeDriveId,freeLanes,freeStops,freeText} from '../content/free-driving'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {schoolZoneText} from '../content/school-zone-text'
@@ -12,7 +13,7 @@ import type {Session} from '../sim/replay'
 import {bodyPoint,type Input} from '../sim/vehicle'
 import {brakeLine,startedBraking} from './replay-brake'
 import {drawTrace,positionTrace} from './recorded-trace'
-import {activeCrossing,freeTrafficTraces} from './free-traffic-traces'
+import {activeCrossing,freeTrafficTraces,priorityTraffic} from './free-traffic-traces'
 
 type Moment={key:string,tick:number,label:string}
 const draw=(id:string,d:string)=>document.getElementById(id)!.setAttribute('d',d)
@@ -47,6 +48,7 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
       row.label=[...parts].join(' · ')
     }
   }
+  let encounter:string|undefined,braked=false
   for(let i=1;i<frames.length;i++) {
     const frame=frames[i],prev=frames[i-1]
     if(frame.world!=='free-drive' || prev.world!=='free-drive' || frame.tick===prev.tick) continue
@@ -58,6 +60,20 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
       mark(tick,'look',cockpitGaze[language][frame.gaze],false)
     if(signal!==prev.signal) mark(tick,'indicator',signal==='off' ? text.off : signal==='left' ? text.signalLeft : text.signalRight)
     if(startedBraking(inputs,tick)) mark(tick,'brake',text.brake)
+    const priority=priorityTraffic(frame)
+    const actor=priority && (priority.car.district ?? 'torikatu')
+    if(actor!==encounter) {
+      encounter=actor
+      braked=false
+      if(priority) mark(tick,'priority',text[priority.side]+' · '+priority.street)
+    }
+    // The traffic model may apply and release the brake several times during
+    // one approach. Show its first application separately from any fault.
+    if(priority?.car.braking && !braked) {
+      const before=actor==='torikatu' ? prev.neighbour : prev.districtTraffic?.cars.find(c=>c.district===actor)
+      if(before && !before.braking) mark(tick,'trafficBrake',text.trafficBrake)
+      braked=true
+    }
     if(frame.stop?.stopped && !prev.stop?.stopped) mark(tick,'halt',text.halt)
     const line=stopLine(prev)
     if(line) {
@@ -101,6 +117,11 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
     let message=frame.destination ? freeCue(frame,language) : copy.review
     if(frame.signal!=='off') message=text.signal
     if(frame.neighbour && Math.hypot(frame.x-lane.to.x,frame.z-lane.to.z)<18) message=text.approach
+    const priority=priorityTraffic(frame)
+    if(priority) {
+      lines.push(text[priority.side]+' · '+priority.street+' · '+Math.round(priority.car.speed*3.6)+' km/h')
+      message=line ? text.yield : junctionFeedback[language].yieldRight
+    }
     const crossing=crossings.get(tick) ?? activeCrossing(frame)
     if(crossing) message=crossing==='walker' ? text.crossing : crossing==='bike' ? text.cycle : text[crossing]
     if(line && line.gap<=30 && line.gap>=-13) {
@@ -110,7 +131,7 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
     }
     const report=turns.get(frame.turnObservation?.bend?.tick ?? tick)
     if(report) {lines.push(report);message=text.check}
-    if(frame.neighbour?.forced || frame.districtTraffic?.cars.some(car=>car.forced)) lines.push(text.other)
+    if(priority?.car.braking) lines.push(text.other)
     return {reading:lines.join('\n'),label:schoolZoneText[language].speed+' '+speed+' km/h · '+text.limit+' '+limit,
       message:advice.get(tick)?.join(' ') ?? message}
   }
