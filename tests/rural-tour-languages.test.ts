@@ -100,8 +100,10 @@ it('pairs only scored braking and acceleration, preserving simultaneous observat
 
 it.each([standard,generated])('locates the first limit change on $id using the selected road',({id})=>{
   const start=startRuralTour(85,id)
-  const {name,at,limit}=ruralRoad(start).sections[1]
-  const end={...start,distance:at-2,tick:2}
-  const {labels}=ruralTourReplay(end,[start,{...start,distance:at-3,tick:1},end],[],'en')
+  const {sections,pose}=ruralRoad(start)
+  const {name,at,limit}=sections[1]
+  const before={...start,...pose(at-3,2.05),distance:at-3,tick:1}
+  const end={...start,...pose(at-2,2.05),distance:at-2,tick:2}
+  const {labels}=ruralTourReplay(end,[start,before,end],[],'en')
   expect([...labels]).toEqual([[2,name+' · '+limit+' km/h']])
 })
