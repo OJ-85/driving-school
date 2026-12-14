@@ -22,8 +22,8 @@ export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene, lowGrap
   const screen = new T.OrthographicCamera(0, 1, 1, 0, 0.1, 10)
   screen.position.z = 1
   const mirrors = mounts.map(mount => {
-    // Matching the screen's colour space avoids recompiling every shader when the renderer
-    // switches between the mirrors and the main view.
+    // Store the view in sRGB for the dashboard overlay. Three still uses
+    // separate shader programs for an offscreen target and the main canvas.
     const target = new T.WebGLRenderTarget(1, 1, { colorSpace: T.SRGBColorSpace })
     target.texture.repeat.x = -1
     target.texture.offset.x = 1
@@ -37,6 +37,8 @@ export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene, lowGrap
   let lastLayout = ''
   let lastTick = -Infinity
   let lastQuality = ''
+  let warmedShadows:boolean|undefined
+  renderer.domElement.addEventListener('webglcontextrestored',()=>{ warmedShadows=undefined })
 
   function hide() {
     layer.hidden = gazeReadout.hidden = true
@@ -45,6 +47,21 @@ export function createMirrors(renderer: T.WebGLRenderer, scene: T.Scene, lowGrap
   }
   return {
     hide,
+    // The paint, plate and contact shadow need different programs on the
+    // offscreen target. Prepare a single representative car in the preview
+    // so the first passing car doesn't stall the drive in the side mirror.
+    prepareTraffic(car:T.Group) {
+      if (warmedShadows===renderer.shadowMap.enabled) return
+      const {target,camera}=mirrors[0]
+      const previous=renderer.getRenderTarget()
+      try {
+        renderer.setRenderTarget(target)
+        renderer.compile(car,camera,scene)
+        warmedShadows=renderer.shadowMap.enabled
+      } finally {
+        renderer.setRenderTarget(previous)
+      }
+    },
     draw(state: DriveFrame, exact: boolean, head?: HeadPose, grade = 0, language: LessonLanguage = 'fi', elevation = 0) {
       const labels = cockpitGaze[language]
       if (layer.lang !== language) {
