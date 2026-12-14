@@ -19,7 +19,7 @@ import { riskCueText } from '../content/risk-cue-text'
 import { ruralCueText } from '../content/rural-cue-text'
 import { HZ, junctions, lightsAt, rightJunctionIncident, yieldRight } from '../sim/intersection'
 import { junctionWinter } from '../content/winter-junction'
-import { assess, translateSavedAssessment } from '../learning/assessment'
+import { assess, missingInspectionItems, translateSavedAssessment } from '../learning/assessment'
 import { showAssessment } from './assessment'
 import { assessmentText, handlingStrengths } from '../content/assessment-translations'
 import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
@@ -85,7 +85,7 @@ import { narrowRoad, signedRoadFor } from '../content/road-scenarios'
 import { narrowStreetText } from '../content/narrow-street-text'
 import { narrowStreet } from '../sim/narrow-street'
 import { narrowTraffic } from './narrow-street-guide'
-import { drills, missingChecks } from '../sim/practice'
+import { drills } from '../sim/practice'
 import { handlingText, isHandlingPractice } from '../content/handling-text'
 import { handlingMoment, handlingReplay } from './handling-review'
 import { createReplayGuide } from './replay-guide'
@@ -483,7 +483,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       const summary = language === 'fi' ? task.summary : manualSummary ?? riskCourseSummaries[language][final.variant] ?? (lesson ? lessonOverview(lesson,language).summary : task.summary)
       body.textContent = success ? summary : final.outcome === 'timeout' ? copy.timeout :
         final.contact === 'cone' ? copy.cone : final.contact === 'edge' ? copy.edge :
-        final.drill === 'inspection' ? copy.missing + ' · ' + missingChecks(final.cabin).map(item => copy.checks[item]).join(', ') :
+        final.drill === 'inspection' ? copy.missing + ' · ' + missingInspectionItems(final.cabin,language) :
         final.manual?.shift ? manualCopy.shiftReport(final.manual.shift.engagedAt.length) :
         final.manual?.hill ? manualCopy.hillReport :
         final.manual ? manualCopy.launchReport(final.manual.stalls.length) :
@@ -500,8 +500,8 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
           const observed=inspectionReading(check,language)
           return part.name+' · '+observed+' '+(check.fault?part.remedy:labels.sound)
         })
-        const missing=missingChecks(final.cabin)
-        body.textContent=[...notes,...(missing.length?[labels.missing(missing.map(item=>copy.checks[item]).join(', '))]:[])].join(' ')
+        const missing=missingInspectionItems(final.cabin,language)
+        body.textContent=[...notes,...(missing?[labels.missing(missing)]:[])].join(' ')
         el('feedback-tip').textContent=''
         source.textContent=labels.source
         source.hreflang='fi'

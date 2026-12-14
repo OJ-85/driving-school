@@ -41,7 +41,8 @@ import { laneChange } from '../sim/lane-change'
 import { narrowStreet } from '../sim/narrow-street'
 import { roundabout } from '../sim/roundabout-road'
 import { schoolText, schoolZone } from '../sim/school-zone'
-import { drills, missingChecks } from '../sim/practice'
+import { drills, missingChecks, uncheckedMirrors, type Cabin } from '../sim/practice'
+import { cockpitGaze } from '../content/cockpit-language'
 import { assessmentText, handlingStrengths } from '../content/assessment-translations'
 import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
 import { cityRule, cityStrengths, laneVariantStrengths, parkingVariantStrengths } from '../content/city-feedback'
@@ -111,6 +112,14 @@ function sharedStreetEvent(s:SharedStreetState,event:SharedStreetState['events']
 
 function courseEvent(tick: number, title: string, tip: string, area: Area, severity: Severity): RatedEvent {
   return { tick, title, tip, area, severity, section: 'Harjoitusradan tavoite' }
+}
+
+export function missingInspectionItems(cabin: Cabin, language: LessonLanguage) {
+  const copy = assessmentText[language]
+  return missingChecks(cabin).map(item => {
+    if (item !== 'peilit' || !cabin.mirrors.length) return copy.checks[item]
+    return uncheckedMirrors(cabin).map(id => cockpitGaze[language][id].toLocaleLowerCase(language)).join(', ')
+  }).join(', ')
 }
 
 function schoolRule(key: keyof typeof schoolZone.rules, language: LessonLanguage, cautionSpeed = schoolZone.triggers.cautionSpeed) {
@@ -397,9 +406,9 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
           inspectionReading(check,language)+(check.fault?' '+part.remedy:''),self,check.fault?'vaaratilanne':'virhe'))
       }
       if (s.drill === 'inspection' && (s.outcome === 'finished' || s.outcome==='danger')) {
-        const missing = missingChecks(s.cabin)
-        if (missing.length) events.push({
-          ...courseEvent(s.tick, copy.inspectionRule, copy.inspectionTip(missing.map(item => copy.checks[item]).join(', ')), self, 'virhe'),
+        const missing = missingInspectionItems(s.cabin, language)
+        if (missing) events.push({
+          ...courseEvent(s.tick, copy.inspectionRule, copy.inspectionTip(missing), self, 'virhe'),
           practiceId:drills.inspection.id,
         })
       }
@@ -575,9 +584,14 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
   if (language === 'fi') return saved
   const original = eventsFor(end), localized = eventsFor(end, language)
   const originalSkills = completedSkills(end, 'fi'), localizedSkills = completedSkills(end, language)
+  // Older reports grouped even a single missing mirror under “peilit”.
+  const fi = assessmentText.fi
+  const oldTip = end.world === 'course' && end.drill === 'inspection'
+    ? fi.inspectionTip(missingChecks(end.cabin).map(item => fi.checks[item]).join(', ')) : undefined
   function translateEvent(event: RatedEvent) {
     const index = original.findIndex(row => row.tick === event.tick && row.area === event.area &&
-      row.section === event.section && row.severity === event.severity && row.title === event.title && row.tip === event.tip)
+      row.section === event.section && row.severity === event.severity && row.title === event.title &&
+      (row.tip === event.tip || (row.title === fi.inspectionRule && event.tip === oldTip)))
     const match = localized[index]
     return match ? { ...event, title: match.title, tip: match.tip } : event
   }

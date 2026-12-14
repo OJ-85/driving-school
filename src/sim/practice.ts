@@ -22,12 +22,15 @@ export interface Cabin {
   technical?: TechnicalCheck[]
   mirrors: string[]
 }
+export function uncheckedMirrors(cabin: Cabin) {
+  return mirrors.filter(id => !cabin.mirrors.includes(id))
+}
 export function missingChecks(cabin: Cabin) {
   const missing: ('ovi' | 'istuin' | 'turvavyö' | 'peilit')[] = []
   if (!cabin.door) missing.push('ovi')
   if (!cabin.seat) missing.push('istuin')
   if (!cabin.belt) missing.push('turvavyö')
-  if (cabin.mirrors.length < mirrors.length) missing.push('peilit')
+  if (uncheckedMirrors(cabin).length) missing.push('peilit')
   return missing
 }
 interface BrakingRun {
