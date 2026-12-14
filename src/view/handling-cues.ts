@@ -98,8 +98,8 @@ export function handlingCue(s: PracticeState, language: LessonLanguage, key: Key
     const goal = s.gatesPassed < course.steeringGates.length ? copy.gate(s.gatesPassed + 1, metres) : copy.straighten + ' ' + copy.centre(metres)
     return direction + ' ' + goal
   }
-  const combinedReverse=s.drill==='combined' && s.phase==='reverse'
-  if (combinedReverse) {
+  const straightReverse=s.variant==='reverse' || (s.drill==='combined' && s.phase==='reverse')
+  if (straightReverse) {
     const margins=stopMargins(s,'blue')
     const brake=key('brake',language)
     if((s.speed<0 && stopPrompt(s,'blue')) || (s.speed>0 && margins.near<0)) {
@@ -110,12 +110,12 @@ export function handlingCue(s: PracticeState, language: LessonLanguage, key: Key
     }
     if(s.speed<0 && margins.side<0) return copy.line
   }
-  if ((s.drill === 'reverse' || combinedReverse) && s.eventTick === null) {
+  const corner = s.variant === 'reverseCorner'
+  if ((straightReverse || corner) && s.eventTick === null) {
     if (!s.sawMirror) return copy.mirrors(key('mirror-left', language), key('mirror-center', language), key('mirror-right', language))
     if (!s.sawShoulder) return copy.shoulder(key('shoulder-left', language), key('shoulder-right', language))
   }
-  const corner = s.variant === 'reverseCorner'
-  if (s.phase === 'reverse' && s.reverseEntry && (!combinedReverse || !s.speed) && (!corner || alignedAfterCorner(s))) return copy.park(key('park', language))
+  if (s.phase === 'reverse' && s.reverseEntry && (!straightReverse || !s.speed) && (!corner || alignedAfterCorner(s))) return copy.park(key('park', language))
   if (s.phase === 'reverse' && s.gear !== 'R') return copy.gear(key('brake', language), 'R', key('reverse', language)) + ' ' + copy.rear
   if (corner) {
     const labels = reverseCornerText[language]

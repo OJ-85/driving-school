@@ -2,15 +2,22 @@ import assert from 'node:assert/strict'
 import {replayBrowser} from './replay-browser.mjs'
 
 export default async function combinedPractice(page,base) {
+  await exerciseBays(page,base,'koivula-practice')
+}
+
+export async function exerciseBays(page,base,id) {
+  const combined=id==='koivula-practice'
+  const last=combined?1:0
   const {by,text,click,language,ready,savedReplay}=await replayBrowser(page)
   await page.setViewportSize({width:1180,height:910})
   await page.goto(base)
   await ready()
   await language('en')
-  await by('exercise').selectOption('koivula-practice')
+  await by('exercise').selectOption(id)
   await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
   await click('primary')
   await page.evaluate(()=>{
+    window.advance()
     const get=id=>document.getElementById(id)
     const held=new Set()
     function key(code,on) {
@@ -31,10 +38,10 @@ export default async function combinedPractice(page,base) {
       if(action) key(action,false)
     }
     for(const code of held) key(code,false)
-    if(get('review').hidden) throw Error('Combined exercise unfinished. '+get('description').textContent)
+    if(get('review').hidden) throw Error('Parking exercise unfinished. '+get('description').textContent)
   })
   assert.equal(await text('rule-events'),'')
-  assert.match(await text('feedback-body'),/yellow bay.*blue bay/)
+  assert.match(await text('feedback-body'),combined?/yellow bay.*blue bay/:/reversed/i)
   await click('review')
   const markers=key=>by('junction-guide').locator('button[data-moment^="'+key+'-"]')
   async function jump(key,index=0) {
@@ -44,11 +51,18 @@ export default async function combinedPractice(page,base) {
     assert.equal(await button.getAttribute('aria-current'),'time')
     return Number(await by('timeline').inputValue())
   }
-  assert.equal(await markers('brake').count(),2)
-  const first=await jump('brake')
-  const yellow=await jump('stop')
-  assert.match(await text('shared-reading'),/Yellow bay · Whole car inside the bay\nSince braking began/)
-  assert.equal(await by('stop-bay').getAttribute('y'),'-15')
+  assert.equal(await markers('brake').count(),last+1)
+  let yellow=0
+  if(combined) {
+    const first=await jump('brake')
+    yellow=await jump('stop')
+    assert.ok(first<yellow)
+    assert.match(await text('shared-reading'),/Yellow bay · Whole car inside the bay\nSince braking began/)
+    assert.equal(await by('stop-bay').getAttribute('y'),'-15')
+  } else {
+    assert.doesNotMatch(await text('junction-moments'),/yellow/i)
+    assert.match(await text('shared-reading'),/Blue bay · Until the whole car fits/)
+  }
   const mirror=await jump('mirror-center')
   assert.match(await text('timestamp'),/Interior mirror/)
   assert.equal(await text('camera'),'Switch to overhead view')
@@ -59,19 +73,25 @@ export default async function combinedPractice(page,base) {
   assert.equal(await by('stop-origin').getAttribute('display'),'none')
   assert.equal(await by('stop-trace').getAttribute('d'),'')
   assert.equal(await by('stop-bay').getAttribute('y'),'1.5')
-  const second=await jump('brake',1)
-  const blue=await jump('stop',1)
+  const reverseBrake=await jump('brake',last)
+  const blue=await jump('stop',last)
   const parked=await jump('target')
-  assert.ok(first<yellow && yellow<mirror && mirror<shoulder && shoulder<shift && shift<second && second<blue && blue<parked)
-  assert.match(await text('shared-reading'),/Blue bay · Whole car inside the bay\nSince braking began · [\d.]+ m/)
+  assert.ok(yellow<mirror && mirror<shoulder && shoulder<shift && shift<reverseBrake && reverseBrake<blue && blue<parked)
+  assert.match(await text('shared-reading'),/Blue bay · Whole car inside the bay\nSince braking began · [\d.]+ m\nNearest line · [\d.]+ m/)
   assert.match(await by('stop-trace').getAttribute('d'),/^M.+ L/)
-  if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/combined-practice.png'})
+  assert.match(await by('parking-clearance').getAttribute('d'),/^M.+ L/)
+  if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:combined?'output/combined-practice.png':'output/reverse-bay.png'})
+  await jump('gear')
+  assert.equal(await by('parking-clearance').getAttribute('d'),'')
   await click('primary')
   await language('sv')
   await savedReplay()
-  assert.equal(await jump('stop',1),blue)
+  assert.equal(await jump('stop',last),blue)
   assert.match(await text('shared-reading'),/Blå ruta · Hela bilen i rutan\nSedan inbromsningen började/)
-  assert.equal(await jump('stop'),yellow)
-  assert.match(await text('shared-reading'),/Gul ruta · Hela bilen i rutan/)
-  assert.equal(await by('stop-bay').getAttribute('y'),'-15')
+  assert.match(await text('shared-reading'),/Avstånd till närmaste linje · \d,\d\d m/)
+  if(combined) {
+    assert.equal(await jump('stop'),yellow)
+    assert.match(await text('shared-reading'),/Gul ruta · Hela bilen i rutan/)
+    assert.equal(await by('stop-bay').getAttribute('y'),'-15')
+  }
 }

@@ -102,9 +102,9 @@ it('keeps the yellow braking line until the shift and measures the blue stop fro
   }
 })
 
-it.each([1,8,16,24])('follows the combined prompts with %s ticks between decisions',interval=>{
+for(const variant of ['combined','reverse'] as const) it.each([1,8,16,24])('follows the '+variant+' prompts with %s ticks between decisions',interval=>{
   for(const overshoot of [false,true]) {
-    let state=startPractice('combined')
+    let state=startPractice(variant)
     let action:Partial<Input>={},corrected=false
     for(let i=0;i<2400 && state.outcome==='driving';i++) {
       if(i%interval===0) {
