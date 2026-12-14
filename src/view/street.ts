@@ -2609,6 +2609,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         replay && state.world==='rural-tour' && state.thaw ? Math.max(27,22/camera.aspect) :
         currentExit ? Math.max(14,17/camera.aspect) :
         station ? station.height :
+        replay && state.world==='kallio' && state.turnSignals ? Math.max(32,32/camera.aspect) :
         reversingCorner ? Math.max(29,29/camera.aspect) :
         threePoint ? Math.max(28,16/camera.aspect) :
         state.world==='parking' ? Math.max(23,28/camera.aspect) :

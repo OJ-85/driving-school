@@ -60,7 +60,9 @@ export default async function plannedDrive(page,base) {
   await installKallioController(page)
   await page.addInitScript(()=>{
     // Observe real Web Audio calls without changing their timing or output.
-    const probe=window.kallioAudio={leftmost:0,impacts:0}
+    const probe=window.kallioAudio={available:typeof AudioContext!=='undefined',leftmost:0,impacts:0}
+    // Playwright's Windows WebKit can only exercise the silent fallback.
+    if(!probe.available) return
     const create=AudioContext.prototype.createStereoPanner
     AudioContext.prototype.createStereoPanner=function(){
       const node=create.call(this)
@@ -136,6 +138,15 @@ export default async function plannedDrive(page,base) {
   await page.waitForFunction(()=>document.getElementById('drive-panel').dataset.mode==='replay',null,{polling:25})
   assert.equal(Number(await page.locator('#timeline').getAttribute('max')),ticks)
   assert.equal(Number(await page.locator('#timeline').inputValue()),1378)
+  assert.equal(await page.locator('#junction-guide-title').textContent(),'Path and turns')
+  assert.match(await page.locator('#shared-reading').textContent(),/0.25 s after the turn began/)
+  assert.match(await page.locator('#junction-phase').textContent(),/The check came 0.25 s after/)
+  const shoulder=page.locator('#junction-checks [data-moment="shoulder-1378"]')
+  assert.match(await shoulder.innerText(),/Too late/)
+  await shoulder.evaluate(node=>node.click())
+  await page.evaluate(()=>window.kallioFrame())
+  assert.equal(await page.locator('#timeline').inputValue(),'1393')
+  assert.equal(await page.locator('#junction-paths').isVisible(),false)
   const observations=page.locator('#observations')
   assert.match(await page.locator('label[for=observations]').innerText(),/Observations and controls/)
   assert.equal(await observations.locator('option[value="1393"]').count(),1)
@@ -149,8 +160,15 @@ export default async function plannedDrive(page,base) {
   await page.locator('#rule-events button').filter({hasText:'Too far left before a right turn'}).evaluate(el=>el.click())
   assert.equal(Number(await page.locator('#timeline').inputValue()),1267)
   assert.match(await page.locator('#timestamp').innerText(),/Keep towards the right edge/)
+  await page.evaluate(()=>window.kallioFrame())
+  assert.equal(await page.locator('#junction-paths').isVisible(),true)
+  assert.match(await page.locator('#kallio-offset').getAttribute('d'),/^M.+ L/)
+  assert.match(await page.locator('#junction-phase').textContent(),/1.3 m to the right of the centreline/)
+  if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/kallio-position.png'})
   await page.locator('#rule-events button').filter({hasText:'Turn signal started too late · Neljäs linja'}).evaluate(el=>el.click())
   assert.equal(Number(await page.locator('#timeline').inputValue()),1467)
+  await page.evaluate(()=>window.kallioFrame())
+  assert.equal(await page.locator('#kallio-offset').getAttribute('d'),'')
   assert.ok(yieldTick>0)
   await page.locator('#timeline').evaluate((el,tick)=>{el.value=String(tick);el.dispatchEvent(new Event('input'))},yieldTick)
   assert.match(await page.locator('#timestamp').innerText(),/Give the pedestrian room to cross/)
@@ -172,7 +190,11 @@ export default async function plannedDrive(page,base) {
   const passageCues=await runControllerFrames(page,passage.frames)
   assert.ok(passageCues.some(line=>line.includes('Oncoming car. Keep right.')))
   const mix=await page.evaluate(()=>window.kallioAudio)
-  assert.ok(mix.leftmost< -0.9)
+  if(mix.available) assert.ok(mix.leftmost< -0.9,'Oncoming car should pass on the left')
+  else {
+    assert.equal(process.platform,'win32')
+    assert.equal(page.context().browser().browserType().name(),'webkit')
+  }
   assert.equal(mix.impacts,0)
   assert.ok(passageCues.some(line=>line.includes('Drive between the blue finish markers')))
   assert.ok(passageCues.some(line=>line.includes('Move back to the right when safe')))
@@ -193,6 +215,10 @@ export default async function plannedDrive(page,base) {
   await observations.selectOption(meeting)
   assert.ok(Number(meeting)<passage.laneTick)
   assert.match(await page.locator('#timestamp').innerText(),/Cars side by side/)
+  await page.evaluate(()=>window.kallioFrame())
+  assert.match(await page.locator('#shared-reading').textContent(),/Oncoming car · \d+ km\/h/)
+  assert.match(await page.locator('#trace-traffic-past').getAttribute('d'),/^M.+ L/)
+  if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/kallio-meeting.png'})
   await page.locator('#rule-events button').filter({hasText:'Speed limit exceeded · Kaarlenkatu'}).evaluate(button=>button.click())
   assert.equal(Number(await page.locator('#timeline').inputValue()),passage.speedTick)
   assert.match(await page.locator('#timestamp').innerText(),/Slow down · 30 km\/h/)
@@ -233,7 +259,7 @@ export default async function plannedDrive(page,base) {
   const warnings=await runControllerFrames(page,crash.frames)
   assert.ok(warnings.some(line=>line.includes('The oncoming car is braking.')))
   assert.equal(await page.locator('#feedback-title').innerText(),'Collision with the oncoming car')
-  assert.equal(await page.evaluate(()=>window.kallioAudio.impacts),1)
+  assert.equal(await page.evaluate(()=>window.kallioAudio.impacts),mix.available?1:0)
   assert.match(await page.locator('#feedback-tip').innerText(),/Stay on your side/)
   assert.match(await page.locator('#source').innerText(),/section 30/i)
   await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
@@ -244,5 +270,5 @@ export default async function plannedDrive(page,base) {
   assert.match(await page.locator('#timestamp').innerText(),/Collision with the oncoming car/)
   assert.equal(await page.evaluate(()=>window.kallioAudio.impacts),0)
   assert.equal(await observations.locator('option').filter({hasText:'The oncoming car is braking.'}).count(),1)
-  return {metres:132,turn:'right onto Neljäs linja',archivedTicks:ticks,throughTicks:passage.ticks,signedImpactTick:impact.ticks,oncomingImpactTick:crash.ticks}
+  return {metres:132,turn:'right onto Neljäs linja',archivedTicks:ticks,throughTicks:passage.ticks,signedImpactTick:impact.ticks,oncomingImpactTick:crash.ticks,webAudio:mix.available}
 }

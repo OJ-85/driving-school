@@ -51,7 +51,6 @@ import { plannedText, routeLabel } from '../content/kallio-route-drive'
 import { kallioDrivingHint, stationCrossing, stationHint } from './driving-speech'
 import { queueDistance, stationLesson } from '../content/kamppi-station'
 import { stationGap } from '../sim/kamppi'
-import { kallioReplayChecks } from './kallio-replay'
 import { freeCue } from '../sim/free-driving'
 import { motorway } from '../content/motorway-road'
 import { motorwayLimit, upcomingMotorwayLimit } from '../sim/motorway'
@@ -577,8 +576,7 @@ type FrameOf<W extends World> = Extract<Session, { world: W }>
 interface CaptionContext {
   index: number
   language: LessonLanguage
-  stationChecks?: Map<number, string>
-  kallioChecks?: Map<number, string>
+  cityChecks?: Map<number, string>
   entryChecks?: ReturnType<typeof groupRoadMoments>
   peltotieChecks?: ReturnType<typeof peltotieReplay>
   parkingChecks?: ReturnType<typeof parkingReplay>
@@ -598,15 +596,15 @@ const replayCaptions: { [W in World]?: Caption<W> } = {
       handlingChecks && handlingMoment(frame, language, handlingChecks.labels.get(index)),
     ]
   },
-  kamppi: (frame, {index, language, stationChecks}) => {
+  kamppi: (frame, {index, language, cityChecks}) => {
     const gap = frame.traffic && stationGap(frame, frame.traffic)
     const cue = frame.crossedLight === undefined ? stationHint(frame, language) : stationCrossing(frame.crossedLight, frame.tick, language, frame.pedestrians)
-    const moment = stationChecks?.get(index)
+    const moment = cityChecks?.get(index)
     const detail = moment?.includes(cue) ? [moment] : [cue, moment && !cue.includes(moment) && moment]
     return [...detail, gap && queueDistance(gap, language)]
   },
-  kallio: (frame, {index, language, kallioChecks}) => {
-    const moment = kallioChecks?.get(index)
+  kallio: (frame, {index, language, cityChecks}) => {
+    const moment = cityChecks?.get(index)
     const hint = kallioDrivingHint(frame, language)
     return [hint, moment && !hint.endsWith(moment) && moment]
   },
@@ -699,7 +697,6 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   let eventJump:number|null=null
   const retryStart = el('retry-start')
   let replayLanguage: LessonLanguage = 'fi'
-  let kallioChecks:Map<number,string>|undefined
   let entryChecks:ReturnType<typeof groupRoadMoments>|undefined
   let cityChecks:ReturnType<typeof groupRoadMoments>|undefined
   let peltotieChecks:ReturnType<typeof peltotieReplay>|undefined
@@ -721,7 +718,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     replayGuide.update(frame,driver,replayLanguage)
     horn(playing && (!!frame.horn || passedHorn))
     siren(playing ? frame : undefined)
-    const parts = captionFor(frame, {index, language: replayLanguage, stationChecks:cityChecks?.labels, kallioChecks, entryChecks, peltotieChecks, parkingChecks, handlingChecks})
+    const parts = captionFor(frame, {index, language: replayLanguage, cityChecks:cityChecks?.labels, entryChecks, peltotieChecks, parkingChecks, handlingChecks})
     el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(lastIndex(),replayLanguage) + parts.map(part => ' · ' + part).join('')
     const reviewCopy = assessmentText[replayLanguage]
     play.textContent = playing ? reviewCopy.pause : reviewCopy.play
@@ -811,7 +808,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.push(...guideChecks)
         checks.sort((a,b)=>a.tick-b.tick)
       }
-      cityChecks=end.world==='kamppi' || end.world==='departure' || end.world==='lane-change' || end.world==='bus-stop' ? groupRoadMoments(guideChecks,checks) : undefined
+      cityChecks=(end.world==='kallio' && end.turnSignals) || end.world==='kamppi' || end.world==='departure' || end.world==='lane-change' || end.world==='bus-stop' ? groupRoadMoments(guideChecks,checks) : undefined
       if(end.world==='departure') observations.labels![0].textContent=curbDepartureText[language].observations
       if(end.world==='lane-change') observations.labels![0].textContent=laneChangeHeading(end,language)
       if(end.world==='bus-stop') observations.labels![0].textContent=cityReview[language].bus.observations
@@ -975,16 +972,14 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         }
         checks.sort((a,b) => a.tick-b.tick)
       }
-      if(end.world==='kamppi') observations.labels![0].textContent=copy.controls
-      kallioChecks=end.world==='kallio' && end.turnSignals ? kallioReplayChecks(frames,record.inputs,checks,language) : undefined
-      if (kallioChecks) observations.labels![0].textContent=copy.controls
+      if(end.world==='kamppi' || (end.world==='kallio' && end.turnSignals)) observations.labels![0].textContent=copy.controls
       entryChecks=end.world==='rural-entry' ? groupRoadMoments(guideChecks,checks) : undefined
       if (entryChecks) observations.labels![0].textContent=ruralReview[language].entryChecks
       handlingChecks=end.world==='course' && (end.drill==='inspection' || isHandlingPractice(end.variant) || isRiskCourse(end.drill))
         ? handlingReplay(end,frames,record.inputs,checks,language) : undefined
       // When the drive includes dashboard controls, keep their broader accessible label.
       if (handlingChecks && !hasControls) observations.labels![0].textContent=handlingChecks.heading
-      const grouped=kallioChecks ?? cityChecks?.labels ?? freeChecks?.labels ?? examChecks?.labels ?? nightChecks?.labels ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
+      const grouped=cityChecks?.labels ?? freeChecks?.labels ?? examChecks?.labels ?? nightChecks?.labels ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
       const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
       observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
       for (const {tick,label} of options) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))
