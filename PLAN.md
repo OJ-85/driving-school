@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Liikkeellelähtö ja peruutus (7.6, 7.11, 8.3, 8.4 ja 9.3). Keltaisen ruudun pysähdyksen jälkeen peli ohjaa tarkistamaan peilin ja katsomaan olan yli. Ensimmäinen peruutus lukitsee havainnot. Puuttuva tarkistus näkyy palautteessa, uusinnassa ja harjoitussuosituksessa. Tallenneversio 65 koskee vain tätä harjoitusta. Versioiden 1 ja 2 ajot säilyttävät alkuperäisen arviointinsa.
+
 Pysähtymisen harjoittelu (2.1, 8.4, 9.2 ja 9.3). Tunnilla 2 jarrutuskehotus arvioi pysähtymiskohdan auton senhetkisen nopeuden ja poljinten asennon perusteella. Ohje ei ohjaa autoa eikä muuta hyväksymisehtoja. Uusinta näyttää kunkin liikkeen ensimmäisen jarrupainalluksen, siitä kuljetun matkan sekä koko auton sijainnin ruudun reunoihin nähden. Korjausliikkeellä on oma mittauksensa.
 
 Ohjausharjoituksen portit (7.11, 8.3, 8.4 ja 9.3). Palaute yksilöi ohitetun portin ja ajolinjan korjaussuunnan, väärän vaihteen tai osutun kartion. Uusinta näyttää toteutuneet läpäisyt, pienimmän kartioetäisyyden ja loppupysähdyksen tai virheen. Vertailuajot kattavat kummankin portin ohituksen, vapaa-asennossa rullaamisen, kartio-osumat sekä radan reunan.

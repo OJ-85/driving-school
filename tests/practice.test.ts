@@ -46,14 +46,16 @@ describe('suljettu harjoitusrata', () => {
       if (state.phase === 'forward') {
         input = state.gear === 'P' ? { ...neutral, brake: true, selectGear: 'D' }
           : { ...neutral, brake: state.z < -4, gas: state.z >= -4 }
-      } else if (state.gear === 'D') input = { ...neutral, brake: true, selectGear: 'R' }
+      } else if (!state.sawMirror) input = { ...neutral, brake: true, check: 'mirror-center' }
+      else if (!state.sawShoulder) input = { ...neutral, brake: true, check: 'shoulder-right' }
+      else if (state.gear === 'D') input = { ...neutral, brake: true, selectGear: 'R' }
       else if (state.reverseEntry && state.speed === 0) input = { ...neutral, brake: true, selectGear: 'P' }
       else input = { ...neutral, gas: state.z < 5, brake: state.z >= 5, check: 'mirror-center' }
       recording.inputs.push(input)
       state = stepPractice(state, input)
       frames.push(state)
     }
-    expect(state).toMatchObject({ outcome: 'finished', gear: 'P', reverseEntry: true, contact: null })
+    expect(state).toMatchObject({ outcome: 'finished', gear: 'P', reverseEntry: true, contact: null, uncheckedReverseTick: null })
     expect(reconstruct(JSON.parse(JSON.stringify(recording)))).toEqual(frames)
     expect(stepPractice(state, neutral)).toBe(state)
   })
@@ -86,7 +88,7 @@ describe('suljettu harjoitusrata', () => {
     for (const version of [1, 2] as const) {
       for (const drill of ['combined', 'steering'] as const) {
         const recording = newRecording(42, drill === 'combined' ? drills.combined.id : 'course-steering')
-        expect(recording.version).toBe(2)
+        expect(recording.version).toBe(drill === 'combined' ? 65 : 2)
         recording.version = version
         let live = startPractice(drill)
         while (live.outcome === 'driving') {

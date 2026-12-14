@@ -95,7 +95,7 @@ export function handlingCue(s: PracticeState, language: LessonLanguage, key: Key
     const goal = s.gatesPassed < course.steeringGates.length ? copy.gate(s.gatesPassed + 1, metres) : copy.straighten + ' ' + copy.centre(metres)
     return direction + ' ' + goal
   }
-  if (s.drill === 'reverse' && s.eventTick === null) {
+  if ((s.drill === 'reverse' || (s.drill === 'combined' && s.phase === 'reverse')) && s.eventTick === null) {
     if (!s.sawMirror) return copy.mirrors(key('mirror-left', language), key('mirror-center', language), key('mirror-right', language))
     if (!s.sawShoulder) return copy.shoulder(key('shoulder-left', language), key('shoulder-right', language))
   }
