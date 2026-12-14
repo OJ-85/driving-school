@@ -1,5 +1,6 @@
 export const parkingText = {
   fi:{
+    format:'Anna aika muodossa 09.15 tai 09:15.',
     other:'Pysäköidyt autot', signal:(key:string)=>'Näytä oikeaa vilkkua ('+key+') ennen siirtymistä reunaan.',
     junction:(key:string)=>'Katso vasemmalle aukeavaa sivukatua. Arvioi pysäköintipaikan etäisyys risteyksestä, pysähdy oikeaan reunaan ja valitse jarru pohjassa P ('+key+').',
     signed:(key:string,passenger:boolean)=>'Valitse merkkien perusteella paikka '+(passenger?'matkustajan jättämiseen':'kauppakäynnin ajaksi')+'. Pysähdy reunaan, pidä jarru pohjassa ja vahvista valinta P-asennolla ('+key+').',
@@ -24,6 +25,7 @@ export const parkingText = {
     stopped:'Auto pysähtyi', park:'P valittu', arrived:'Saapuminen', none:'Ei kiekkoa', disc:'Kiekko',
   },
   sv:{
+    format:'Ange tiden i formatet 09:15.',
     other:'Parkerade bilar', signal:(key:string)=>'Blinka höger ('+key+') innan du kör in till kanten.',
     junction:(key:string)=>'Se mot sidogatan till vänster. Bedöm avståndet till korsningen. Stanna vid höger kant, håll bromsen nere och välj P ('+key+').',
     signed:(key:string,passenger:boolean)=>'Läs märkena och välj en plats för att '+(passenger?'släppa av passageraren':'parkera medan du handlar')+'. Stanna vid kanten, håll bromsen nere och välj P ('+key+').',
@@ -48,6 +50,7 @@ export const parkingText = {
     stopped:'Bilen stannade', park:'P valt', arrived:'Ankomst', none:'Ingen parkeringsskiva', disc:'Parkeringsskiva',
   },
   en:{
+    format:'Enter a time in the format 09:15.',
     other:'Parked cars', signal:(key:string)=>'Signal right ('+key+') before pulling over.',
     junction:(key:string)=>'Look down the side street on the left. Judge the distance to the junction. Stop at the right kerb, hold the brake and select P ('+key+').',
     signed:(key:string,passenger:boolean)=>'Read the signs and choose a place to '+(passenger?'drop off your passenger':'park while you shop')+'. Stop at the kerb, hold the brake and select P ('+key+').',

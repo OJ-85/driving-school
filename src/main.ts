@@ -62,7 +62,7 @@ import { handlingText, isHandlingPractice } from './content/handling-text'
 import { course, type PracticeState } from './sim/practice'
 import { createDistractionPanel } from './view/distraction'
 import { peltotieText } from './content/peltotie-text'
-import { discClockTime } from './sim/parking'
+import { discClockTime, discInputMinute } from './sim/parking'
 import { parkingText } from './content/parking-text'
 import { assistActivity, isRiskCourse, riskCourseText } from './content/risk-course-text'
 import { assistLabels, brakeDistanceLabels, koivulaRampLabel, manualControlText, speedLimitLabel, visibilityText } from './content/cockpit-language'
@@ -208,8 +208,15 @@ const discTime = el('disc-time') as HTMLInputElement
 discPanel.addEventListener('submit', event => {
   event.preventDefault()
   if (mode !== 'drive' || state.world !== 'parking' || state.disc?.arrival === undefined) return
-  live.pending.parkingDisc = discTime.value ? discTime.valueAsNumber/60000 : 'none'
+  const minute=discInputMinute(discTime.value)
+  if(minute===undefined) {
+    discTime.setCustomValidity(parkingText[instrumentLanguage()].format)
+    discTime.reportValidity()
+    return
+  }
+  live.pending.parkingDisc = minute
 })
+discTime.addEventListener('input',()=>discTime.setCustomValidity(''))
 const cabinCheck = createCabinCheck(controls.label)
 const exercise = el('exercise') as HTMLSelectElement
 const entryPicker = el('entry-speed') as HTMLSelectElement
@@ -586,7 +593,10 @@ function show(next: Mode, preloadPhysics = true) {
   cabinCheck.clear()
   attentionPanel.clear()
   discPanel.hidden = true
-  if (next !== 'paused' && next !== 'drive') discTime.value = ''
+  if (next !== 'paused' && next !== 'drive') {
+    discTime.value = ''
+    discTime.setCustomValidity('')
+  }
   attentionPanel.render(undefined,0,false)
   live.rejectedGearUntil = 0
   live.accumulator = 0

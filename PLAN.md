@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Kadunvarsipysäköinnin uusinta (7.11, 7.14, 8.4 ja 8.6). Yläkamera pitää auton näkyvissä myös pitkällä lähestymisellä. Uusinta mittaa välin auton korista risteyksen tai suojatien reunaan ja näyttää voimassa olevan merkin alueen, vaikka auto olisi kahden merkin rajalla. Kiekon saapumisaika näkyy viimeisestä pysähtymisestä lähtien. Ajojen arviointi ja tallenteet säilyvät. Myös selaimen tekstikenttään syötetty aika tarkistetaan ennen tallennusta, jotta puuttuva kellonajan valitsin ei aiheuta virheellistä hylkäystä.
+
 Pysäköintiruudun uusinta (4.10, 7.5, 7.6, 7.10, 7.11, 8.4 ja 9.5). Tunnin 12 suora ruutu, vinoruutu ja tasku näyttävät kääntymistä edeltäneen vilkun ja jokaista peruutusta edeltäneen katseen. Uusinta erottaa liian vanhan havainnon puuttuvasta sekä mittaa suuntaeron, korin sijainnin ruudun reunoihin nähden ja lähimmän pysäköidyn auton etäisyyden. Arviointi ja tallennemuoto säilyvät.
 
 Bussipysäkin ajoitus ja etäisyys (7.10, 7.11, 8.4, 8.6 ja 9.5). Tunnilla 11 opettaja erottaa vasemman vilkun syttyessä bussin takana olevan auton sellaisesta, jonka keula on jo saavuttanut bussin perän. Uusinta näyttää bussin liikkeen, vilkut, odotuksen, kuljettajan jarrutuksen ja autojen nopeudet. Lyhin väli mitataan ajoneuvojen koreista myös bussin kääntyessä. Olemassa olevat arviointisäännöt ja tallenteet säilyvät.

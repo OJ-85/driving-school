@@ -15,7 +15,15 @@ export type AboveFocus = 'car' | 'scene' | ((state: Session) => Point)
 export const aboveFocus: { [W in World]: AboveFocus } = {
   kallio: 'car',
   kamppi: 'car',
-  parking: state => parkingRoads.get((state as Extract<Session, { world: 'parking' }>).scenarioId)!.target,
+  parking: state => {
+    if(state.world!=='parking') return state
+    const {target,crosswalk}=parkingRoads.get(state.scenarioId)!
+    // Keep the whole car in shot even on the long approach and in the side street.
+    const follow=(car:number,goal:number)=>car+Math.max(-6,Math.min(6,goal-car))
+    // Centre the gap so that the replay caption does not cover the first stripe.
+    const focusZ=crosswalk ? (state.z+crosswalk.nearZ)/2 : target.z
+    return {x:follow(state.x,target.x),z:follow(state.z,focusZ)}
+  },
   'night-road': state => ({ x: state.x, z: state.z - 14 }),
   // Keep the rails in frame from the first eligible check until the rear clears.
   railway: state => ({x:state.x,z:state.z-Math.min(14,Math.max(0,state.z/2))}),
