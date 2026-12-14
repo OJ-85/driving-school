@@ -51,7 +51,7 @@ export function driveReport(s: Session, scenarioId: string, title: string, lesso
 
 // Keep the full assessment for seeking, grades and translations. Repetition
 // counts use only evidence from the part driven during this attempt.
-export function attemptEvents(report: DriveReport) {
+export function attemptEvents(report: Pick<DriveReport,'retryFromTick'|'assessment'>) {
   const start = report.retryFromTick ?? 0
   return start > 0 ? report.assessment.events.filter(event => event.tick > start) : report.assessment.events
 }

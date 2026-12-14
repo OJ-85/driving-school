@@ -125,6 +125,15 @@ async root => {
     }
     if(new URL(root.url()).searchParams.has('retry')) {
       const original=await field('history-drive').inputValue()
+      async function verifyRetryStart() {
+        await field('timeline').waitFor()
+        if(await field('timeline').inputValue()!=='1058') throw Error('Replay opened on an inherited event')
+        if(!(await field('retry-start').innerText()).includes('17.6 s')) throw Error('Missing retry start time')
+        if(await field('jump').isVisible()) throw Error('Offered a jump to a new error on a clean retry')
+        if(await seek(shoulder)!==771) throw Error('Could not inspect a carried-over observation')
+        await click('retry-start')
+        if(await field('timeline').inputValue()!=='1058') throw Error('Wrong handover tick')
+      }
       await field('rule-events').locator('li').filter({hasText:stop}).locator('button[aria-describedby]').evaluate(node=>node.click())
       await field('description').filter({hasText:'paused at 17.6 s'}).waitFor()
       await click('primary')
@@ -137,6 +146,11 @@ async root => {
         window.advanceTurnFrame()
       })
       await field('feedback-title').filter({hasText:'Free driving feedback'}).waitFor()
+      await field('retry-summary').filter({hasText:'Retry · Resumed at 17.6 s · 0 new events'}).waitFor()
+      if(await field('rule-events').locator('li').filter({hasText:'From the previous drive'}).count()!==2)
+        throw Error('Incorrect inherited event labels in feedback')
+      await click('review')
+      await verifyRetryStart()
       await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
       await page.reload()
       await field('startup').waitFor({state:'hidden'})
@@ -158,6 +172,15 @@ async root => {
         await teacher.locator('#report-recent tr').first().filter({hasText:expected}).waitFor()
       }
       await teacher.close()
+      await click('history-replay')
+      await verifyRetryStart()
+      await click('primary')
+      await field('history').waitFor()
+      await saved.filter({hasText:shoulder}).evaluate(node=>node.click())
+      await field('timeline').waitFor()
+      if(await field('timeline').inputValue()!=='771') throw Error('Explicit event seek ignored')
+      await click('primary')
+      await field('history').waitFor()
       await field('history-drive').selectOption(original)
       await saved.filter({hasText:stop}).waitFor()
       if(await saved.count()!==5 || await saved.filter({hasText:'From the previous drive'}).count())
@@ -165,6 +188,8 @@ async root => {
       await click('history-replay')
       await field('timeline').waitFor()
       if(await seek(stop)!==stopTick) throw Error('Original STOP marker moved')
+      if(await field('retry-start').isVisible() || await field('retry-summary').isVisible())
+        throw Error('Original drive inherited retry controls')
       return {stopTick,retryStart:stopTick-240,originalEvents:5,inherited:2,newEvents:0}
     }
     for (const language of ['fi','sv']) {

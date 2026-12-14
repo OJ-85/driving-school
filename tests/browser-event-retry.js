@@ -77,6 +77,13 @@ async root => {
     await click('#review')
     const retriedTicks=Number(await page.locator('#timeline').getAttribute('max'))
     if(retriedTicks < originalTicks-240 || retriedTicks > originalTicks-230) throw Error('Resume did not start at the expected recording tick')
+    const tick=async()=>Number(await page.locator('#timeline').inputValue())
+    if(await tick()!==originalTicks-240) throw Error('Wrong initial replay frame')
+    await page.locator('#jump').filter({hasText:'Näytä ensimmäinen uusi tapahtuma'}).waitFor()
+    await click('#jump')
+    if(await tick()!==retriedTicks) throw Error('Wrong new event position')
+    await click('#retry-start')
+    if(await tick()!==originalTicks-240) throw Error('Wrong restart frame')
     return {originalTicks,retriedTicks,cleanPracticeOnly:true,restoredArchive:true}
   } finally {await context.close()}
 }

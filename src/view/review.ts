@@ -1,4 +1,6 @@
 import { peltotieFeedback, peltotieReplay } from './peltotie-review'
+import { attemptEvents } from '../learning/history'
+import { driveHistoryText } from '../content/drive-history-text'
 import { isRiskCourse, riskCourseText } from '../content/risk-course-text'
 import { showAssistComparison } from './assist-comparison'
 import { viewObscured } from '../sim/condensation'
@@ -107,7 +109,7 @@ const seconds = (tick: number, language: LessonLanguage = 'fi') => (tick / HZ).t
   minimumFractionDigits: 1, maximumFractionDigits: 1,
 }) + ' s'
 
-type RetryEvent = (tick:number, title:string)=>void
+export type RetryControls = {fromTick?:number,run:(tick:number,title:string)=>void}
 type World = Session['world']
 
 function trafficActSource(reference: string, language: LessonLanguage, ...additional:(string|undefined)[]) {
@@ -226,13 +228,20 @@ const worldVerdicts: { [W in World]?: Verdict<W> } = {
   },
 }
 
-export function feedback(final: Session, seek?: (tick: number) => void, savedReport?: ReturnType<typeof assess>, recording?:Recording, retry?:RetryEvent, language: LessonLanguage = 'fi') {
+export function feedback(final: Session, seek?: (tick: number) => void, savedReport?: ReturnType<typeof assess>, recording?:Recording, retry?:RetryControls, language: LessonLanguage = 'fi') {
   const report = savedReport ?? assess(final, language)
   const copy = assessmentText[language]
   const city = cityReview[language]
   const rural = ruralReview[language]
   const risk = riskReview[language]
   el('feedback').lang = language
+  const start = retry?.fromTick, history = driveHistoryText[language]
+  const summary = el('retry-summary')
+  summary.hidden = start === undefined
+  summary.textContent = start === undefined ? '' : [
+    history.retry, history.resumed((start/HZ).toLocaleString(language,{maximumFractionDigits:1})),
+    history.newEvents(attemptEvents({assessment:report,retryFromTick:start}).length),
+  ].join(' · ')
   const list = el('rule-events')
   list.replaceChildren()
   list.hidden = true
@@ -246,7 +255,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     const { tick } = entry
     const item = document.createElement('li')
     const title = document.createElement(seek ? 'button' : 'strong')
-    title.textContent = seconds(tick, language) + ' · ' + entry.title
+    title.textContent = (start && tick<=start ? history.inherited+' · ' : '') + seconds(tick, language) + ' · ' + entry.title
     if (seek) {
       title.className = 'secondary'
       title.addEventListener('click', () => seek(tick))
@@ -259,7 +268,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       button.textContent = copy.retry
       title.id = 'rule-event-' + list.childElementCount
       button.setAttribute('aria-describedby',title.id)
-      button.addEventListener('click', () => retry(tick,entry.title))
+      button.addEventListener('click', () => retry.run(tick,entry.title))
       item.append(button)
     }
     list.append(item)
@@ -669,6 +678,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   let recording: Recording
   let assessment: ReturnType<typeof assess>
   let position = 0
+  let eventJump:number|null=null
+  const retryStart = el('retry-start')
   let replayLanguage: LessonLanguage = 'fi'
   let kallioChecks:Map<number,string>|undefined
   let entryChecks:ReturnType<typeof groupRoadMoments>|undefined
@@ -716,7 +727,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   })
   jump.addEventListener('click', () => {
     const end = playback!.last
-    position = (end.world === 'course' ? end.cornerRun?.entry?.tick ?? end.avoidanceStart?.tick : null) ?? end.eventTick ?? (end.world === 'course' ? end.braking?.startTick : null) ?? 0
+    position = (end.world === 'course' ? end.cornerRun?.entry?.tick ?? end.avoidanceStart?.tick : null) ?? eventJump ?? (end.world === 'course' ? end.braking?.startTick : null) ?? 0
     playing = false
     update()
   })
@@ -738,7 +749,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   })
   return {
     replayGuide,
-    open(record: Recording, atTick?: number, savedReport?: ReturnType<typeof assess>, retry?:RetryEvent, language: LessonLanguage = 'fi') {
+    open(record: Recording, atTick?: number, savedReport?: ReturnType<typeof assess>, retry?:RetryControls, language: LessonLanguage = 'fi') {
       replayLanguage = language
       // Analyse every tick once, then keep only keyframes for playback.
       const frames = reconstruct(record)
@@ -1043,15 +1054,26 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       observations.disabled = !options.length
       timeline.max = String(frames.length - 1)
       playback = ReplayFrames.fromFrames(record, frames)
+      const start = retry?.fromTick, history = driveHistoryText[language]
+      retryStart.hidden = start === undefined
+      retryStart.textContent = start === undefined ? '' : history.seekRetry+' · '+seconds(start,language)
+      retryStart.onclick = start === undefined ? null : () => {
+        position = start
+        playing = false
+        update()
+      }
+      eventJump = start === undefined ? end.eventTick : attemptEvents({assessment,retryFromTick:start})
+        .reduce<number|null>((first,event)=>first===null || event.tick<first ? event.tick : first,null)
       const brakeJump = end.eventTick === null && end.world === 'course' && end.braking?.startTick != null
       const avoidanceJump = end.world === 'course' && !!end.avoidanceStart
       el('rut-change').hidden = !(end.world === 'course' && end.cornerRun?.ruts?.firstChange != null)
       const cornerJump = end.world === 'course' && !!end.cornerRun?.entry
       const risk = riskReview[language]
       el('rut-change').textContent = risk.rutChange
-      jump.textContent = cornerJump ? risk.jumpCorner : avoidanceJump ? risk.jumpAvoidance : brakeJump ? risk.jumpBrake : copy.seekError
-      jump.hidden = end.eventTick === null && !brakeJump && !avoidanceJump && !cornerJump
-      position = Math.max(0, Math.min(end.tick, atTick ?? (end.eventTick ?? 0) - 2 * HZ))
+      jump.textContent = cornerJump ? risk.jumpCorner : avoidanceJump ? risk.jumpAvoidance : brakeJump ? risk.jumpBrake :
+        start === undefined ? copy.seekError : history.seekNew
+      jump.hidden = eventJump === null && !brakeJump && !avoidanceJump && !cornerJump
+      position = Math.max(0, Math.min(end.tick, atTick ?? start ?? (end.eventTick ?? 0) - 2 * HZ))
       driver = false
       playing = false
       feedback(end, tick => {
