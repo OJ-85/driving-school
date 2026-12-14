@@ -1,5 +1,6 @@
 import {beforeAll,expect,it} from 'vitest'
-import {assess} from '../src/learning/assessment'
+import {ruralEntryGuide} from '../src/view/rural-entry-guide'
+import {assess,eventsFor} from '../src/learning/assessment'
 import {prepareCollisions,rapierContact} from '../src/sim/collisions'
 import {advanceSession,newRecording,startRecording} from '../src/sim/replay'
 import {ruralEntry,ruralEntryClearanceX,ruralEntrySteering,type RuralEntryState} from '../src/sim/rural-entry'
@@ -31,6 +32,13 @@ function pair(turn:Turn,rule:keyof typeof rules,grade:number,clean?:Driver,fault
   const {cleanFrames,faultFrames,feedback}=checkRulePair(good,bad,rule,rules[rule],grade)
   const {tick}=feedback
   expect(faultFrames[tick].events).toEqual(bad.state.events)
+  for(const lang of ['fi','sv','en'] as const) {
+    const guide=ruralEntryGuide(faultFrames,lang)!
+    const event=eventsFor(bad.state,lang)[0]
+    expect(guide.timeline.find(m=>m.key===rule)).toMatchObject({tick,label:event.title})
+    expect(guide.describe(faultFrames[tick]).message).toBe(event.tip)
+    expect(guide.timeline.map(m=>m.tick)).toEqual(guide.timeline.map(m=>m.tick).sort((a,b)=>a-b))
+  }
   expect(assess(bad.state).suggestion).toBe(bad.state.scenarioId)
   return {cleanFrames,faultFrames,at:faultFrames[tick],before:faultFrames[tick-1],end:bad.state}
 }
@@ -53,7 +61,10 @@ for(const [turn,entry,established,accelerate,open,brake,direction] of [
   const oldest=entry-HZ*triggers.observationSeconds
   for(const side of ['left','right'] as const) {
     it(turn+' turn accepts the last valid '+side+' glance and rejects it one tick earlier',()=>{
-      const {at,before,cleanFrames}=pair(turn,'look',3,glance(side,oldest),glance(side,oldest-1))
+      const {at,before,cleanFrames,faultFrames}=pair(turn,'look',3,glance(side,oldest),glance(side,oldest-1))
+      const check=(frames:RuralEntryState[])=>ruralEntryGuide(frames,'en')!.checks.find(c=>c.key==='check-'+side)
+      expect(check(cleanFrames)).toMatchObject({tick:oldest,status:'valid'})
+      expect(check(faultFrames)).toMatchObject({tick:oldest-1,status:'expired'})
       const key=side==='left' ? 'leftTick' : 'rightTick'
       expect(before.entered).toBe(false)
       expect(at).toMatchObject({tick:entry,entered:true})
@@ -62,7 +73,9 @@ for(const [turn,entry,established,accelerate,open,brake,direction] of [
     })
   }
   it(turn+' turn needs both looks before the front of the car enters the road',()=>{
-    const {at,before,cleanFrames}=pair(turn,'look',3,glance(other,entry-1),glance(other,entry))
+    const {at,before,cleanFrames,faultFrames}=pair(turn,'look',3,glance(other,entry-1),glance(other,entry))
+    const late=ruralEntryGuide(faultFrames,'sv')!.checks.find(c=>c.key==='check-'+other)
+    expect(late).toMatchObject({tick:entry,status:'late'})
     expect(cleanFrames[entry-1].gaze).toBe(other)
     expect(before[other==='left' ? 'leftTick' : 'rightTick']).toBeNull()
     expect(at).toMatchObject({tick:entry,entered:true,gaze:other})
@@ -81,7 +94,11 @@ for(const [turn,entry,established,accelerate,open,brake,direction] of [
     expect(end.establishedTick).toBe(established)
   })
   it(turn+' turn forces traffic to brake without a collision',()=>{
-    const {at,before,end,cleanFrames}=pair(turn,'yield',2,undefined,undefined,open,brake)
+    const {at,before,end,cleanFrames,faultFrames}=pair(turn,'yield',2,undefined,undefined,open,brake)
+    const guide=ruralEntryGuide(faultFrames,'en')!
+    expect(guide.observations.filter(m=>m.key.startsWith('braked'))).toMatchObject([
+      {tick:at.tick,key:'braked-'+(direction===1 ? 'left' : 'right'),above:true},
+    ])
     const car=(s:RuralEntryState)=>s.traffic.find(c=>c.direction===direction)!
     expect(cleanFrames.every(s=>s.traffic.every(c=>!c.braking))).toBe(true)
     expect(car(before).braking).toBe(false)
@@ -126,6 +143,14 @@ it('rejects a late right turn that ends up across the centre line',()=>{
   expect(at.x).toBeGreaterThan(map.sideHalfWidth+4)
   expect(at.z).toBeLessThan(0)
   expect(end.outcome).toBe('off-route')
+})
+
+it('distinguishes a missing glance from one made too late',()=>{
+  const {faultFrames}=pair('left','look',3,undefined,(_,i)=>{i.look=0})
+  const guide=ruralEntryGuide(faultFrames,'en')!
+  expect(guide.checks.map(c=>c.status)).toEqual(['missing','missing'])
+  expect(guide.checks.every(c=>c.tick===undefined)).toBe(true)
+  expect(ruralEntryGuide(faultFrames.slice(0,200),'fi')!.checks).toEqual([])
 })
 
 it('rejects driving straight across the far verge',()=>{

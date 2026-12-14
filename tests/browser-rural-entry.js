@@ -28,6 +28,21 @@ async root => {
       await page.locator('#settings-language').selectOption(locale)
       await page.locator('#settings form[method=dialog] button').evaluate(node=>node.click())
     }
+    const by=id=>page.locator('#'+id)
+    const errors=[]
+    page.on('pageerror',error=>errors.push(error.message))
+    async function jump(key) {
+      const row=by('junction-guide').locator('button[data-moment="'+key+'"]')
+      if(await row.count()!==1) throw Error(key+' in '+await text('junction-guide'))
+      await row.evaluate(node=>{node.click();window.advanceFrame()})
+      if(await row.getAttribute('aria-current')!=='time') throw Error('Wrong marker '+key)
+      return Number(await by('timeline').inputValue())
+    }
+    async function shot(key) {
+      if(typeof process==='undefined'||!process.env.ENTRY_SCREENSHOTS) return
+      await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'start'}))
+      await page.screenshot({path:'output/entry-'+key+'.png'})
+    }
     const guided = async () => {
       await ready()
       await page.locator('#guided-mode:enabled:not([aria-busy="true"])').waitFor({state:'attached'})
@@ -41,9 +56,9 @@ async root => {
       await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1),n,{polling:25})
     }
     await page.locator('#lesson-language').selectOption(language)
-    async function drive(side,wait,locale=language) {
+    async function drive(side,wait,locale,lesson=false) {
       await page.waitForFunction(() => !document.getElementById('primary').disabled,null,{polling:25})
-      return page.evaluate(({side,wait,locale,remapped,cues}) => {
+      return page.evaluate(({side,wait,locale,remapped,cues,lesson}) => {
         const get = id=>document.getElementById(id)
         const held = new Set()
         function hold(code,on) {
@@ -54,6 +69,12 @@ async root => {
         }
         get('primary').click()
         window.advanceFrame()
+        if(lesson) {
+          const remark=get('instructor-remark')
+          const heading={fi:'Opettaja · Tunti 13',sv:'Lärare · Lektion 13',en:'Instructor · Lesson 13'}[locale]
+          if(remark.lang!==locale || !remark.textContent.startsWith(heading) || !remark.lastChild?.textContent)
+            throw Error('Wrong opening for '+locale+' · '+remark.textContent)
+        }
         let peak = 0, turning = false, remaining = false
         if (!get('description').textContent.includes(cues.initial) || get('description').lang!==locale) throw Error('Wrong rural entry opening: '+get('description').textContent)
         const gl=document.querySelector('canvas').getContext('webgl2')
@@ -81,15 +102,21 @@ async root => {
         if(gl.isContextLost()) throw Error('WebGL context lost on Harjuntie')
         if (get('review').hidden || (wait && !(turning && remaining))) throw Error('Missing rural entry stages: '+side)
         return {result:get('feedback-title').textContent,peak}
-      },{side,wait,locale,remapped:language!=='fi',cues:guidance[locale]})
+      },{side,wait,locale,lesson,remapped:language!=='fi',cues:guidance[locale]})
     }
     const peaks = []
     for (const side of ['right','left']) {
-      const {result,peak} = await drive(side,510)
+      const {result,peak} = await drive(side,510,language,true)
       if (result!=={fi:'Turvallinen liittyminen maantielle',sv:'Säker infart på landsvägen',en:'Safe entry onto the main road'}[language] || peak<75) throw Error(side+' '+result+' '+peak+' '+await page.locator('#feedback').textContent())
       peaks.push(peak)
-      if(await page.locator('#instructor-remark').getAttribute('lang')!==language) throw Error('Wrong instructor language')
       await click('review')
+      if(await by('junction-guide').getAttribute('lang')!==language || !await by('junction-guide').isVisible())
+        throw Error('Missing guide for '+side)
+      const glances=[await jump('check-left'),await jump('check-right')]
+      if(!await by('entry-gaze').getAttribute('d') || Math.max(...glances)>=await jump('entry'))
+        throw Error('Invalid glance timing')
+      if(!await by('trace-player-future').getAttribute('d') || !await by('entry-edge').getAttribute('d'))
+        throw Error('Missing path at entry')
       await click('primary')
       if (side==='right') await click('continue-lesson')
     }
@@ -123,6 +150,16 @@ async root => {
     const entered=await seek('Entered Harjuntie',above)
     const turned=await seek('Turn completed',above)
     if(!(left<right && right<look && look<entered && entered<turned)) throw Error('Wrong gap in replay')
+    if(await jump('cleared-left')!==left || await jump('cleared-right')!==right ||
+      await jump('entry')!==entered || await jump('established')!==turned) throw Error('Timeline disagrees with menu')
+    if(!(await text('shared-reading')).includes('80 km/h'))throw Error('Missing main road limit')
+    await jump('cleared-left')
+    if(!await by('trace-traffic-future').getAttribute('d') || !await by('entry-right-future').getAttribute('d') ||
+      !(await text('shared-reading')).includes('From left · Past')) throw Error('Missing main road traffic')
+    await shot('passing')
+    if(await jump('check-right')!==look || !(await text('junction-checks')).includes('Counted') ||
+      !(await text('shared-reading')).includes('5 seconds')) throw Error('Missing observation window')
+    await shot('checks')
     await click('primary')
     await setLanguage('sv')
     if(await text('feedback-title')!=='Säker infart på landsvägen') throw Error('Missing Swedish result')
@@ -139,6 +176,12 @@ async root => {
       await seek('Åt höger','Visa ovanifrån')!==look ||
       await seek('Bilen körde ut på Harjuntie',overhead)!==entered ||
       await seek('Svängen avslutades',overhead)!==turned) throw Error('Saved entry events moved')
+    if(await jump('check-right')!==look || !(await text('junction-checks')).includes('Godkänd') ||
+      await text('junction-guide-title')!=='Infart på Harjuntie')throw Error('Incorrect saved checks')
+    await page.setViewportSize({width:390,height:844})
+    if(!await by('junction-guide').evaluate(node=>node.scrollWidth<=node.clientWidth)) throw Error('Mobile overflow')
+    await shot('mobile')
+    await page.setViewportSize({width:800,height:620})
     await page.reload()
     await ready()
     await page.locator('#exercise').selectOption('koivula-rural-right')
@@ -150,6 +193,11 @@ async root => {
     const entry=await seek('Auto siirtyi Harjuntielle','Vaihda ohjaamoon')
     const brake=await seek('Vasemmalta tullut auto alkoi jarruttaa','Vaihda ohjaamoon')
     if(!(entry<brake)) throw Error('Braking occurred before entry')
+    if(await jump('braked-left')!==brake || await jump('yield')!==brake || !await by('entry-left-brake').getAttribute('d') ||
+      await by('entry-right-brake').getAttribute('d')) throw Error('Wrong braking car')
+    await shot('brake')
+    if(await jump('entry')!==entry || await by('entry-left-brake').getAttribute('d')) throw Error('Stale brake marker')
+    if(errors.length) throw Error(errors.join(' | '))
     await seek('Käännös päättyi','Vaihda ohjaamoon')
     await page.getByRole('button',{name:/Maantiellä ajava joutui jarruttamaan/}).first().evaluate(node=>node.click())
     if (Number(await page.locator('#timeline').inputValue())!==brake) throw Error('Wrong yield event on replay')

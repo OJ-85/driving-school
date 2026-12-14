@@ -238,7 +238,7 @@ Peltotien uusinnassa voit verrata oman jarrutuksesi alkua siihen, milloin edell�
 
 Harjuntieltä Järvitielle ajetun matkan uusinnassa voit siirtyä suoraan uuden tieosuuden alkuun. Soratiellä näet, mikä rengas osui pehmeään ajouraan tai veden täyttämään painanteeseen ja millä nopeudella. Jos jarrutit Harjuntien vapaalla suoralla ja kiihdytit takaisin aiempaan vauhtiin, voit verrata näitä kahta hetkeä. Kylätien 40-merkin kohdalla näet nopeutesi juuri rajoituksen alkaessa. Myös tallennetun ajon voi avata suomeksi, ruotsiksi tai englanniksi.
 
-Kun käännyt Myllytieltä Harjuntielle, voit tarkistaa uusinnasta, millaisen välin valitsit. Valitse katsehavainto nähdäksesi tilanteen ohjaamosta. Valitse oman autosi liittymishetki tai toisen auton jarrutuksen alku nähdäksesi autojen sijainnit ylhäältä. Löydät samat hetket ajohistoriasta myös kielenvaihdon jälkeen.
+Kun käännyt Myllytieltä Harjuntielle, voit tarkistaa uusinnasta, millaisen välin valitsit. Näet kummastakin suunnasta lähestyvän auton nopeuden ja etäisyyden liittymään. Aikajana näyttää, mitkä katseet osuivat harjoituksen viiden sekunnin havaintoaikaan ennen liittymistä. Valitse katsehavainto havaintovalikosta nähdäksesi tilanteen ohjaamosta. Valitse oman autosi liittymishetki tai toisen auton jarrutuksen alku nähdäksesi autojen sijainnit ylhäältä. Löydät samat hetket ajohistoriasta myös kielenvaihdon jälkeen.
 
 Rantaväylän talviajossa näet ensin vaihtuvassa merkissä lukeman 80 km/h, kun kohdallasi on vielä voimassa 100 km/h. Uusinnan valikosta voit siirtyä erikseen merkin vaihtumiseen, uuden rajoituksen alkamiseen ja Koivulan rampin 60 km/h rajoitukseen. Kaikkien kolmen moottoritieharjoituksen ohjeet, palaute ja tallennetut uusinnat ovat saatavilla suomeksi, ruotsiksi ja englanniksi.
 

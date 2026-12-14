@@ -1057,7 +1057,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       }
       kallioChecks=end.world==='kallio' && end.turnSignals ? kallioReplayChecks(frames,record.inputs,checks,language) : undefined
       if (kallioChecks) observations.labels![0].textContent=copy.controls
-      entryChecks=end.world==='rural-entry' ? ruralEntryReplay(frames,checks,language) : undefined
+      entryChecks=end.world==='rural-entry' ? ruralEntryReplay(guideChecks,checks) : undefined
       if (entryChecks) observations.labels![0].textContent=ruralReview[language].entryChecks
       handlingChecks=end.world==='course' && (isHandlingPractice(end.variant) || isRiskCourse(end.drill))
         ? handlingReplay(end,frames,record.inputs,checks,language) : undefined
