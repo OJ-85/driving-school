@@ -34,6 +34,18 @@ describe('practice instructor', () => {
     expect(currentRemark(events, 10 + 6 * HZ, 'all')).toBe(minor)
     expect(currentRemark(events, 20 + 6 * HZ, 'all')).toBeUndefined()
   })
+  it('ignores inherited remarks through the takeover tick and keeps the configured severity level', () => {
+    const prior=remark(48,'vaaratilanne'),boundary=remark(132,'vakava virhe')
+    const fresh=remark(142,'virhe'),serious=remark(144,'vakava virhe')
+    const events=[prior,boundary,fresh,serious]
+    expect(currentRemark(events,132,'all',132)).toBeUndefined()
+    expect(currentRemark(events,142,'all',132)).toBe(fresh)
+    expect(currentRemark(events,142,'serious',132)).toBeUndefined()
+    expect(currentRemark(events,144,'serious',132)).toBe(serious)
+    expect(currentRemark(events,144,'off',132)).toBeUndefined()
+    expect(currentRemark(events,144,'all',0)).toBe(prior)
+    expect(currentRemark(events,144,'all')).toBe(prior)
+  })
   it('ships one local recording per caption and an opening for every guided lesson', () => {
     const files = Object.keys(import.meta.glob('/src/audio/fi/instructor/*.mp3', { query:'?url' })).sort()
     expect(files).toEqual(Object.keys(voice).map(cue => '/src/audio/fi/instructor/' + cue + '.mp3').sort())

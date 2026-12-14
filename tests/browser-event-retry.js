@@ -40,6 +40,7 @@ async root => {
     await click('#primary')
     await frames(2)
     if(await page.locator('[data-cabin="door"]').innerText()!=='Ovi suljettu') throw Error('Earlier cabin state lost')
+    if(await page.locator('#instructor-remark').textContent()) throw Error('Lesson introduction repeated on retry')
     for(const action of ['seat-high','belt']) {
       await click('[data-cabin="'+action+'"]')
       await frames(2)

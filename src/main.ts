@@ -575,7 +575,7 @@ function show(next: Mode, preloadPhysics = true) {
       else label.scrollIntoView({ block: 'start' })
     }
   })
-  renderInstructor(next === 'drive' && !exam && !freeDriving ? state : undefined, path.lessonNumber ?? planPractice?.lesson, cockpitLanguage())
+  renderInstructor(next === 'drive' && !exam && !freeDriving ? state : undefined, path.lessonNumber ?? planPractice?.lesson, cockpitLanguage(), practiceCheckpoint)
   keys.clear()
   live.pending = {}
   live.hornPointer = undefined
@@ -1806,7 +1806,7 @@ function drawFrame(time: number) {
     if (state.tick !== previousFrame.tick) sound.events(previousFrame,state)
     if (state.outcome === 'driving') {
       const language = cockpitLanguage()
-      const instructor = exam || freeDriving ? undefined : renderInstructor(state, path.lessonNumber ?? planPractice?.lesson, language)
+      const instructor = exam || freeDriving ? undefined : renderInstructor(state, path.lessonNumber ?? planPractice?.lesson, language, practiceCheckpoint)
       const remark: DrivingSpeech | undefined = instructor && {
         recording:`instructor/${instructor}`, text:el('instructor-remark').lastChild?.textContent ?? '',
       }
