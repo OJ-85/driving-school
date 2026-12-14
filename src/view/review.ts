@@ -72,6 +72,7 @@ import { railwayReplayText } from '../content/railway-replay-text'
 import { roadworksText } from '../content/roadworks-text'
 import { busStop } from '../sim/bus-stop'
 import { busLaneStage, laneChange } from '../sim/lane-change'
+import { laneChangeHeading } from './lane-change-guide'
 import { axlesOnPatch } from '../content/seasonal-crossing'
 import { screenedCrossingText } from '../content/screened-crossing-text'
 import { crossings, vanScreensWalker, walkerOnFarPavement } from '../sim/crossing'
@@ -702,7 +703,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   let replayLanguage: LessonLanguage = 'fi'
   let kallioChecks:Map<number,string>|undefined
   let entryChecks:ReturnType<typeof groupRoadMoments>|undefined
-  let departureChecks:ReturnType<typeof groupRoadMoments>|undefined
+  let cityChecks:ReturnType<typeof groupRoadMoments>|undefined
   let peltotieChecks:ReturnType<typeof peltotieReplay>|undefined
   let parkingChecks:ReturnType<typeof parkingReplay>|undefined
   let handlingChecks:ReturnType<typeof handlingReplay>|undefined
@@ -764,7 +765,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     if (observations.value === '') return
     position = Number(observations.value)
     playing = false
-    driver = !stationPasses.has(position) && !entryChecks?.overhead.has(position) && !departureChecks?.overhead.has(position) && !handlingChecks?.overhead.has(position)
+    driver = !stationPasses.has(position) && !entryChecks?.overhead.has(position) && !cityChecks?.overhead.has(position) && !handlingChecks?.overhead.has(position)
     observations.selectedIndex = 0
     update()
   })
@@ -814,8 +815,9 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.push(...guideChecks)
         checks.sort((a,b)=>a.tick-b.tick)
       }
-      departureChecks=end.world==='departure' ? groupRoadMoments(guideChecks,checks) : undefined
-      if(departureChecks) observations.labels![0].textContent=curbDepartureText[language].observations
+      cityChecks=end.world==='departure' || end.world==='lane-change' ? groupRoadMoments(guideChecks,checks) : undefined
+      if(end.world==='departure') observations.labels![0].textContent=curbDepartureText[language].observations
+      if(end.world==='lane-change') observations.labels![0].textContent=laneChangeHeading(end,language)
       if (end.world==='bus-stop') {
         const bus=cityReview[language].bus
         observations.labels![0].textContent=bus.observations
@@ -872,12 +874,6 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       if(motorwayChecks) observations.labels![0].textContent=ruralReview[language].checks
       peltotieChecks=end.world==='overtaking' ? peltotieReplay(end,guideChecks,checks,language) : undefined
       if (peltotieChecks) observations.labels![0].textContent=peltotieChecks.heading
-      if (end.world === 'lane-change' && end.rearAmbulance) {
-        const lane = cityReview[language].lane
-        observations.labels![0].textContent = lane.observations
-        if (end.rearAmbulance.passedAt !== null) checks.push({tick:end.rearAmbulance.passedAt,label:lane.rearPassed})
-        checks.sort((a,b) => a.tick-b.tick)
-      }
       if (end.world === 'street' && end.traffic.some(a => a.ambulance)) {
         const text = junctionPractice[language]
         observations.labels![0].textContent = text.ambulanceEvents
@@ -1051,7 +1047,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         ? handlingReplay(end,frames,record.inputs,checks,language) : undefined
       // When the drive includes dashboard controls, keep their broader accessible label.
       if (handlingChecks && !hasControls) observations.labels![0].textContent=handlingChecks.heading
-      const grouped=kallioChecks ?? departureChecks?.labels ?? freeChecks?.labels ?? examChecks?.labels ?? nightChecks?.labels ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
+      const grouped=kallioChecks ?? cityChecks?.labels ?? freeChecks?.labels ?? examChecks?.labels ?? nightChecks?.labels ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
       const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
       observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
       for (const {tick,label} of options) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))
@@ -1083,7 +1079,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       feedback(end, tick => {
         position = tick
         playing = false
-        if (end.world==='departure' || stationPasses.has(tick) || entryChecks?.overhead.has(tick) || handlingChecks?.overhead.has(tick)) driver=false
+        if (cityChecks || stationPasses.has(tick) || entryChecks?.overhead.has(tick) || handlingChecks?.overhead.has(tick)) driver=false
         update()
       }, savedReport ? translateSavedAssessment(savedReport, end, language) : language === 'fi' ? assessment : undefined, record, retry, language)
       update()

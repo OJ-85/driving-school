@@ -67,6 +67,16 @@ export function changeSteering(s: LaneChangeState) {
   return steerToLane(s,s.trafficX)
 }
 
+// Both the grade and the replay use the evidence at the start of each attempt.
+export function lanePreparation({tick,mirrorTick,shoulderTick,signalSince}:Pick<LaneChangeState,'tick'|'mirrorTick'|'shoulderTick'|'signalSince'>) {
+  const oldest=tick-HZ*laneChange.triggers.observationSeconds
+  return {
+    mirror:mirrorTick!==null && mirrorTick>=oldest,
+    shoulder:shoulderTick!==null && shoulderTick>=oldest,
+    signal:signalSince!==null && tick-signalSince>=HZ*laneChange.triggers.signalLeadSeconds,
+  }
+}
+
 export function stepLaneChange(prev: LaneChangeState, input: Input, version:Recording['version']=40): LaneChangeState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick+1, car = moveVehicle(prev,input), gaze = gazeTarget(input)
@@ -88,10 +98,10 @@ export function stepLaneChange(prev: LaneChangeState, input: Input, version:Reco
   }
   if (starting) {
     phase = 'changing'
-    const oldest = tick - HZ*laneChange.triggers.observationSeconds
-    if (mirrorTick === null || mirrorTick < oldest) record('mirror')
-    if (shoulderTick === null || shoulderTick < oldest) record('shoulder')
-    if (signalSince === null || tick-signalSince < HZ*laneChange.triggers.signalLeadSeconds) record('signal')
+    const ready=lanePreparation({tick,mirrorTick,shoulderTick,signalSince})
+    if (!ready.mirror) record('mirror')
+    if (!ready.shoulder) record('shoulder')
+    if (!ready.signal) record('signal')
   }
   if (phase === 'changing') {
     if (!inTarget && lights.signal !== prev.target) record('signal')
