@@ -2587,6 +2587,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       // Keep the framing stable when switching beams or scrubbing the replay.
       const nightReplay=replay && state.world==='night-road'
       const height=nightReplay ? Math.max((nightRoad.triggers.highSight+20)/(2*Math.tan(camera.fov*Math.PI/360)),30/camera.aspect) :
+        replay && state.world==='rural-tour' && state.thaw ? Math.max(27,22/camera.aspect) :
         currentExit ? Math.max(14,17/camera.aspect) :
         replay && state.world==='kamppi' && state.traffic ? Math.max(18,21/camera.aspect) :
         state.world==='parking' ? Math.max(23,28/camera.aspect) :

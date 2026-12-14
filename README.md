@@ -424,6 +424,8 @@ npm run test:smoke
 
 Selaintestit voi ajaa paikallisesti ilman GitHub Actionsia. Komento `npm run test:smoke -- tests/browser-school-replay.js tests/browser-school-zone.js` tarkistaa Koulukadun harjoituksen ja tallennetun uusinnan. Molemmat testit sisältyvät myös komentoon `npm run test:smoke`.
 
+Soratien uusinnassa oranssi viiva rajaa vauriot ja renkaan valkoinen piste muuttuu punaiseksi pehmeällä kohdalla. Harjuntiellä sininen viiva yhdistää arvioidun jarrutuksen ja kiihdytyksen. Keskimmäinen poikkiviiva näyttää hitaimman kohdan. Voit tarkistaa molemmat uusinnat tuotantokäännöksen jälkeen komennolla `npm run test:smoke -- tests/browser-rural-tour-languages.mjs`.
+
 Komento `npm test -- tests/rural-practice-rule-pairs.test.ts` tarkistaa Harjuntien ja Soratien sääntöjä. Testit vertaavat tallennettuja ajoja ja varmistavat, että 40 km/h:n rajoitus tarkistetaan heti kylämerkillä. Soratiellä ne erottavat 50 km/h:n nopeusrajoituksen ja vaurioiden kohdalla käytettävän 20 km/h:n harjoitustavoitteen.
 
 Metsätien uusinnan **Valot ja havainnot** näyttää, miksi havainto kirjattiin tai hylättiin. Keltainen katkoviiva rajaa tien ja pientareiden havaintoaluetta. Sininen rengas näyttää kohteen, josta voi ilmoittaa juuri nyt. Punainen viiva auton takana osoittaa jarrupolkimen painalluksen. Etäisyydet mitataan tien suunnassa oman auton keskeltä. Harjoituksen havaintorajat kuvaavat simulaatiota. Voit verrata valojen vaihtoa, havaintoa ja jarrutusta myös ohjaamosta havaintovalikon avulla.

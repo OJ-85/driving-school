@@ -5,13 +5,13 @@ import { axlePositions, bodyPoint, halfWheelTrack, type Pose } from './vehicle'
 
 export const thawRoad = ruralTour.scenarios.thaw.thaw
 type Patch = typeof thawRoad.patches[number]
-const wheels = axlePositions.flatMap((axle, row) => [-halfWheelTrack, halfWheelTrack].map((side, column) => ({
+export const thawWheels = axlePositions.flatMap((axle, row) => [-halfWheelTrack, halfWheelTrack].map((side, column) => ({
   axle, side, bit: 1 << (row * 2 + column),
   index:row*2+column,
 })))
 
 export function thawWheelNames(mask:number, language:LessonLanguage='fi') {
-  return wheels.filter(wheel => mask & wheel.bit).map(wheel => ruralTourText[language].wheels[wheel.index]).join(', ')
+  return thawWheels.filter(wheel => mask & wheel.bit).map(wheel => ruralTourText[language].wheels[wheel.index]).join(', ')
 }
 
 export interface ThawDrive {
@@ -33,7 +33,7 @@ export function thawContact(car:Pose) {
   for (const [index,p] of thawRoad.patches.entries()) {
     if (Math.abs(-car.z-p.at)>p.halfLength+2) continue
     let count = 0, wheelMask = 0
-    for (const {axle,side,bit} of wheels) {
+    for (const {axle,side,bit} of thawWheels) {
       const wheel = bodyPoint(car,side,axle)
       if (((wheel.x-p.side)/p.halfWidth)**2 + ((-wheel.z-p.at)/p.halfLength)**2 <= 1) {
         count++

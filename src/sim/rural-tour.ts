@@ -73,6 +73,11 @@ export function startRuralTour(seed:number,scenarioId=ruralTour.scenarios.standa
     trafficPhase:((Math.imul(seed,1664525)+1013904223)>>>0)/2**32*stream.spacingSeconds,tick:0,gaze:'forward',gear:'D',
     signal:'off',cancellationArmed:false,pedal:0,brake:0,steering:0,overLimitTicks:0,events:[],eventTick:null,outcome:'driving'}
 }
+// Converting 60 / 3.6 back to km/h rounds above 60. Compare the
+// unrounded simulation speed directly, including on the sign frame.
+export function exceedsRuralSpeed(speed:number,limit:number) {
+  return Math.abs(speed)>limit/3.6
+}
 export function stepRuralTour(s:RuralTourState,input:Input):RuralTourState {
   if(s.outcome!=='driving') return s
   const {pose:ruralPose,sectionAt:ruralSection,sections,finishDistance}=ruralRoad(s)
@@ -87,14 +92,14 @@ export function stepRuralTour(s:RuralTourState,input:Input):RuralTourState {
   const halfWidth=.9*Math.abs(Math.cos(angle))+2.2*Math.abs(Math.sin(angle))
   const front=distance+2.2*Math.cos(angle)
   const section=ruralSection(front)
-  const overLimitTicks=car.speed*3.6>sections[section].limit ? s.overLimitTicks+1 : 0
+  const overLimitTicks=exceedsRuralSpeed(car.speed,sections[section].limit) ? s.overLimitTicks+1 : 0
   let events=s.events, outcome:RuralTourState['outcome']='driving'
   function record(rule:Rule,patch?:number) {
     if(!events.some(e=>e.rule===rule && e.section===section && e.patch===patch))
       events=[...events,{rule,section,tick,...(patch!==undefined && {patch})}]
   }
   const thaw=s.thaw && trackThaw(s.thaw,car,tick)
-  if(thaw && thaw.patch!==null && Math.abs(car.speed)*3.6>thawRoad.targetKmh) record('roughSpeed',thaw.patch)
+  if(thaw && thaw.patch!==null && exceedsRuralSpeed(car.speed,thawRoad.targetKmh)) record('roughSpeed',thaw.patch)
   let economy=s.economy
   if(economy) {
     if(front<=village.economy.steadyEnd) {

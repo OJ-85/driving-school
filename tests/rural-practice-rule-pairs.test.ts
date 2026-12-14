@@ -3,7 +3,9 @@ import {thawContact,thawRoad} from '../src/sim/gravel-thaw'
 import {newRecording,startRecording} from '../src/sim/replay'
 import {ruralTour,stepRuralTour,type RuralTourState} from '../src/sim/rural-tour'
 import {bodyPoint,HZ,neutral,steerToLane,type Input} from '../src/sim/vehicle'
-import {checkRulePair} from './rule-pair'
+import {eventsFor} from '../src/learning/assessment'
+import {ruralPracticeGuide} from '../src/view/rural-practice-guide'
+import {checkRulePair as checkDrives} from './rule-pair'
 
 const {rules,scenarios}=ruralTour
 type Road='economy'|'thaw'
@@ -19,6 +21,21 @@ function drive(road:Road,controls:Controls) {
   }
   return {state,record}
 }
+function checkRulePair(...args:Parameters<typeof checkDrives<RuralTourState>>) {
+  const result=checkDrives(...args)
+  const [clean,bad,rule]=args
+  for(const language of ['fi','sv','en'] as const) {
+    const guide=ruralPracticeGuide(result.faultFrames,language,bad.record.inputs)!
+    const [{title,tick,tip}]=eventsFor(bad.state,language)
+    const key=rule+'-'+tick
+    expect(guide.timeline.find(m=>m.key===key)).toEqual({key,tick,label:title})
+    expect(guide.describe(result.faultFrames[tick]).message).toBe(tip)
+    const good=ruralPracticeGuide(result.cleanFrames,language,clean.record.inputs)!
+    expect(good.timeline).toEqual(good.observations)
+  }
+  return result
+}
+
 const pace=(s:RuralTourState,target:number)=>({gas:s.speed<target,brake:s.speed>target+.3})
 const cruise=(s:RuralTourState)=>({gas:s.speed<(s.distance<260 ? 14 : 10.6)})
 const cycle=(duration:number)=>drive('economy',s=>s.tick>=60 && s.tick<60+duration ? {brake:true} : cruise(s))
