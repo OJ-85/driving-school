@@ -773,6 +773,8 @@ playwright-cli close
 
 Aja liikkuvan auton suorituskykytesti (`browser-moving-performance.js`) tuotantoversion esikatselussa kohdelaitteella, yksi selain kerrallaan. Testi avaa Harjuntien ajon ja mittaa viisi sekuntia kummallakin peiliasetuksella. Tuloksissa näkyvät näytönohjain, todellinen piirtoresoluutio, ajomatka, hitain sekunti ja kunkin peilin päivitysmäärä. Mittauksen hyväksymiseen tarvitaan vähintään 30 ajonäkymän kuvaa jokaisessa mitatussa sekunnissa, 1280 × 720 pikselin piirtoalue ja kolme päivittyvää peiliä.
 
+Voit mitata saman ajon paikallisesti ilman GitHub Actionsia. Tee ensin `npm run release:local`. Sulje muut raskaat sovellukset ja aja `npm run test:gpu -- --browser=chrome` tai `npm run test:gpu -- --browser=edge` asennetulla selaimella. Lisävalinta `--headed` näyttää ikkunan. Pidä silloin peli etualalla. Komento tarkistaa paketin tiivisteen ja palvelee samaa käännöstä vain paikallisesti. Jokainen ajo kirjoittaa oman tiedoston `output/gpu-*.json`. Siinä näkyvät selainversio, näytönohjain, sekuntikohtaiset piirto- ja peilimäärät, vähintään 100 ms:n kuvavälit ja selaimen ilmoittamat pitkät tehtävät. Tarkistus epäonnistuu myös, jos integroitua näytönohjainta ei voi tunnistaa. Tavalliset selaintestit käyttävät Chromiumissa ohjelmistorenderöintiä.
+
 ## Harjoitusten lakiviitteet
 
 Lakiviitteen tarkistuspäivä näkyy 527 teoriakysymyksen palautteessa. Näihin kuuluvat kaikki 24 bussi-, raitiovaunu- ja tasoristeyskysymystä. Saman päivän näet harjoituskokeen virheistä. Päivä kertoo, milloin kysymystä verrattiin Finlexin tekstiin. Liikenneopettajan sisällöntarkistus on erillinen työvaihe.
