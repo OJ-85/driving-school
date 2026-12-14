@@ -67,12 +67,20 @@ export function motorwaySteering(s:MotorwayState) {
   return predicted > desired+0.012 ? -1 : predicted < desired-0.012 ? 1 : 0
 }
 
+export function freshMotorwayCheck(tick:number,at:number|null) {
+  return at!==null && tick-at<=triggers.checkSeconds*HZ
+}
+
+export function motorwayHalfLength(heading:number) {
+  return 2.2*Math.abs(Math.cos(heading))+0.9*Math.abs(Math.sin(heading))
+}
+
 export function stepMotorway(prev:MotorwayState,input:Input):MotorwayState {
   if(prev.outcome!=='driving') return prev
   const car=moveVehicle(prev,input,7.2,34,8), gaze=gazeTarget(input), tick=prev.tick+1
   const corners=[-0.9,0.9].flatMap(x=>[-2.2,2.2].map(z=>bodyPoint(car,x,z)))
   const minX=Math.min(...corners.map(p=>p.x)),maxX=Math.max(...corners.map(p=>p.x))
-  const halfZ=2.2*Math.abs(Math.cos(car.heading))+0.9*Math.abs(Math.sin(car.heading))
+  const halfZ=motorwayHalfLength(car.heading)
   const w=map.laneWidth
   let {phase,mergedAt,exitAt,mirrorAt,shoulderAt,events}=prev
   function record(rule:Rule) {
@@ -82,9 +90,8 @@ export function stepMotorway(prev:MotorwayState,input:Input):MotorwayState {
   const side=merging?'left':'right'
   const beginMerge=phase==='entry' && minX<w
   const beginExit=phase==='main' && maxX>w && car.z<map.exitStartZ
-  const fresh=(at:number|null)=>at!==null && tick-at<=triggers.checkSeconds*HZ
   if(beginMerge || beginExit) {
-    if(!fresh(mirrorAt) || !fresh(shoulderAt)) record(beginMerge?'mergeLook':'exitLook')
+    if(!freshMotorwayCheck(tick,mirrorAt) || !freshMotorwayCheck(tick,shoulderAt)) record(beginMerge?'mergeLook':'exitLook')
     if(prev.signal!==side) record(beginMerge?'mergeSignal':'exitSignal')
     phase=beginMerge?'merging':'leaving'
   }
