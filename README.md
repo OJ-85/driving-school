@@ -401,6 +401,18 @@ Lue yhteenveto palvelimella komennolla `npm run stats:report -- <SQLite-tiedosto
 
 [Viiden oppijan pelitesti](PELITESTI.md) sisältää risteysuusinnan tehtävän, opetuspolun havainnoinnin ja täytettävän tuloslomakkeen.
 
+### Julkaisupaketti omalla koneella
+
+Tarvitset Node.js 24:n. Aja projektihakemistossa ensimmäisellä kerralla `npm ci`. Luo sitten staattinen sivusto ilman GitHub Actionsia.
+
+```sh
+npm run release:local
+```
+
+Komento tarkistaa tyypit, rakentaa sivuston suhteellisilla osoitteilla ja vertaa tiedostoja offline-asennuksen SHA-256-tiivisteisiin. Lopuksi näet ZIP-tiedoston polun `output/`-hakemistossa ja koko paketin SHA-256-tiivisteen. Paketin luonti ei julkaise mitään verkkoon.
+
+Pura ZIP-tiedoston sisältö staattisen HTTPS-sivuston juureen tai alihakemistoon. Säilytä hakemistorakenne. Avaa pelin osoite selaimessa palvelimen kautta. Paikallista kokeilua varten `npx vite preview` käynnistää palvelimen samasta `dist/`-käännöksestä. Opettajan sivu löytyy saman osoitteen alta tiedostosta `opettaja.html`. Tilit ja laitteiden synkronointi tarvitsevat erillisen palvelimen. Testikomennot ovat kohdassa [Paikallinen kehitys](#paikallinen-kehitys).
+
 ### Staattinen julkaisu GitHub Pagesiin
 
 Valitse arkiston **Settings → Pages → Build and deployment → Source → GitHub Actions**. Käynnistä sitten **Actions → GitHub Pages release → Run workflow** päähaarasta tai julkaise GitHub Release halutusta versiosta. Sivuston osoite näkyy onnistuneen `deploy`-työn yhteenvedossa. Staattisessa julkaisussa toimivat paikallinen edistyminen, offline-peli ja päivätty opettajan lukulinkki. Laitteiden välistä synkronointia varten tarvitaan erillinen palvelin.
