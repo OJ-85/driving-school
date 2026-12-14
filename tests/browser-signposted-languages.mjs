@@ -61,6 +61,42 @@ export default async function signpostedLanguages(page,base) {
     assert.ok(await by('review').isVisible(),route+' did not finish')
     return cues
   }
+  const path=id=>by(id).getAttribute('d')
+  async function jump(key) {
+    const row=by('junction-guide').locator('button[data-moment="'+key+'"]')
+    await row.evaluate(node=>{node.click();window.advance()})
+    assert.equal(await row.getAttribute('aria-current'),'time')
+    return Number(await by('timeline').inputValue())
+  }
+  async function screenshot(key) {
+    if(!process.env.SIGNS_SCREENSHOTS) return
+    await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'start'}))
+    await page.screenshot({path:'output/signs-'+key+'.png'})
+  }
+  async function guide(ticks,language) {
+    const marks=[]
+    assert.equal(await text('junction-guide-title'),language==='en'?'Signs and route choices':'Vägvisning och vägval')
+    for(const [i,tick] of ticks.entries()) {
+      const sign=await jump('sign-'+i)
+      assert.ok(sign>(ticks[i-1]??0))
+      assert.ok(await path('signposted-symbol') && await path('signposted-closure'))
+      if(i===1 && language==='en') await screenshot('board')
+      const turn=await jump('turn-'+i)
+      assert.ok(turn>sign && turn<tick)
+      assert.match(await text('shared-reading'),language==='en'?/Indicator before turn/:/Blinkers före svängen/)
+      assert.ok(await by('junction-paths').isVisible() && await path('signposted-arrow') && await path('trace-player-past'))
+      if(i===2) await screenshot(language)
+      assert.equal(await jump('decision-'+i),tick)
+      marks.push(sign,turn,tick)
+    }
+    assert.ok(await jump('arrival')>ticks.at(-1))
+    await jump('brake-1')
+    assert.ok(await path('signposted-brake'))
+    for(const tick of marks) assert.equal(await by('observations').locator('option[value="'+tick+'"]').count(),1)
+    await by('observations').selectOption(String(marks[4]))
+    assert.equal(Number(await by('timeline').inputValue()),marks[4])
+    return marks
+  }
   async function choices(labels) {
     const buttons=by('feedback-body').locator('button'),ticks=[]
     assert.deepEqual(await buttons.allTextContents(),labels)
@@ -80,6 +116,7 @@ export default async function signpostedLanguages(page,base) {
   assert.equal(await text('feedback-title'),'You rejoined Järvitie after the diversion',await text('rule-events'))
   await click('review')
   const ticks=await choices(['right','left','left','right'].map((dir,i)=>'Junction '+(i+1)+': Koskela '+dir))
+  const marks=await guide(ticks,'en')
   await click('primary')
   await language('fi')
   assert.equal(await text('feedback-title'),'Palasit kiertotieltä Järvitielle')
@@ -94,12 +131,20 @@ export default async function signpostedLanguages(page,base) {
   await by('replay-tools').waitFor()
   assert.deepEqual(await choices(['höger','vänster','vänster','höger'].map((dir,i)=>'Korsning '+(i+1)+': Koskela till '+dir)),ticks)
 
+  assert.deepEqual(await guide(ticks,'sv'),marks)
+
   await page.reload()
   await ready()
   assert.match(await drive('signposted-rantala',[[1201,'R']]),/Koskela och Rantala rakt fram · Kumpula till höger/)
   assert.equal(await text('feedback-tip'),'I korsning 1 pekade pilen mot Rantala rakt fram.')
   await click('review')
   const [wrong]=await choices(['Korsning 1: Kumpula till höger'])
+  await page.setViewportSize({width:390,height:844})
+  assert.equal(await jump('direction'),wrong)
+  assert.equal(await path('signposted-closure'),'')
+  assert.match(await text('shared-reading'),/Rantala rakt fram\s+Ditt val · Kummuntie till höger/)
+  assert.ok(await by('junction-guide').evaluate(node=>node.scrollWidth<=node.clientWidth))
+  await screenshot('wrong')
   await by('rule-events').getByRole('button',{name:/Du valde en annan väg/}).evaluate(node=>node.click())
   assert.equal(Number(await by('timeline').inputValue()),wrong)
 }

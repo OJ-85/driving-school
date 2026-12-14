@@ -424,6 +424,8 @@ npm run test:smoke
 
 Selaintestit voi ajaa paikallisesti ilman GitHub Actionsia. Komento `npm run test:smoke -- tests/browser-school-replay.js tests/browser-school-zone.js` tarkistaa Koulukadun harjoituksen ja tallennetun uusinnan. Molemmat testit sisältyvät myös komentoon `npm run test:smoke`.
 
+Järvitien uusinnassa voit verrata opasteen suuntaa valitsemaasi tiehen. Valitse liittymän opaste, käännös tai oma valinta. Sininen nuoli näyttää suunnan kohti määränpäätä, keltainen viiva ajamasi reitin ja punainen katkoviiva kiertotien sulkuaidan. Valikosta pääset myös samaan hetkeen ohjaamossa. Tarkista uusinta komennolla `npm run test:smoke -- tests/browser-signposted-languages.mjs tests/browser-detour.js` tuotantokäännöksen jälkeen.
+
 Komento `npm test -- tests/signposted-rule-pairs.test.ts` tarkistaa Koskelan ja Rantalan opasteet sekä Järvitien kiertotien. Jokaisessa parissa kuljettaja lähtee samasta paikasta samaan määränpäähän. Testi vertaa puhdasta ajoa yhden virheen sisältävään ajoon ja tarkistaa tallenteet, virhehetken, arvosanan ja palautteen.
 
 Komento `npm test -- tests/motorway-rule-pairs.test.ts` tarkistaa Rantaväylän 11 sääntöä. Ajoparin liikenne ja lähtötilanne ovat samat. Vain kuljettajan syötteet muuttuvat. Tarkistukset kattavat virhehetken, arvosanan, palautteen ja tallennetun ajon toiston. Talvitiellä ja poistumisrampilla nopeusrajoituksen ylitysaika alkaa vasta merkin kohdalla.

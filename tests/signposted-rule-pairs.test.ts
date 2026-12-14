@@ -1,6 +1,7 @@
 import {beforeAll,expect,it} from 'vitest'
 import {detourRoad,signedRoadFor} from '../src/content/road-scenarios'
-import {assess} from '../src/learning/assessment'
+import {signpostedGuide} from '../src/view/signposted-guide'
+import {assess,eventsFor} from '../src/learning/assessment'
 import {pavementContact,prepareCollisions} from '../src/sim/collisions'
 import {currentSignedStreet,detour,missedRouteSign,signposted,type SignpostedState} from '../src/sim/signposted'
 import {bodyPoint,HZ} from '../src/sim/vehicle'
@@ -13,6 +14,12 @@ function pair(rule:keyof typeof signposted.rules|'closed',grade:number,good:Driv
   const spec=rule==='closed' ? detour.closedRule : signposted.rules[rule]
   const {cleanFrames,faultFrames,feedback}=checkRulePair(good,bad,rule,spec,grade)
   const {tick}=feedback
+  for(const language of ['fi','sv','en'] as const) {
+    const guide=signpostedGuide(faultFrames,language,bad.record.inputs)!
+    const [{title,tip}]=eventsFor(bad.state,language)
+    expect(guide.timeline.find(m=>m.key===rule)).toEqual({key:rule,tick,label:title})
+    expect(guide.describe(faultFrames[tick]).message).toBe(tip)
+  }
   expect(faultFrames[tick].events).toEqual(bad.state.events)
   expect(assess(bad.state).suggestion).toBe(bad.state.scenarioId)
   return {cleanFrames,faultFrames,before:faultFrames[tick-1],at:faultFrames[tick],end:bad.state}

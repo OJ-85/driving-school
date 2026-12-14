@@ -14,6 +14,7 @@ async root => {
     const page=await context.newPage()
     for(const mode of ['follow','miss','closed']) {
       await page.goto(root.url())
+      await page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
       await page.getByLabel('Valitse harjoitus').selectOption('koivula-detour-koskela')
       await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
       await page.evaluate(mode=>{
@@ -49,6 +50,7 @@ async root => {
           throw Error(mode+' '+title+' '+get('rule-events').textContent)
         get('review').click()
       },mode)
+      if(await page.locator('#junction-guide-title').textContent()!=='Opasteet ja reittivalinnat') throw Error('Missing Finnish guide')
       if(mode==='follow') {
         const choices=page.locator('#feedback-body button')
         if(await choices.count()!==4) throw Error('Missing detour decisions')
@@ -63,7 +65,18 @@ async root => {
       } else {
         const event=mode==='closed' ? /Ajoit kiertotien sulkuaitaan/ : /Valitsit toisen reitin/
         await page.locator('#rule-events').getByRole('button',{name:event}).evaluate(el=>el.click())
-        if(Number(await page.locator('#timeline').inputValue())<=0) throw Error('Missed event seek')
+        const tick=Number(await page.locator('#timeline').inputValue())
+        if(tick<=0) throw Error('Missed event seek')
+        const key=mode==='closed'?'closed':'direction'
+        await page.locator('#junction-guide button[data-moment="'+key+'"]').evaluate(el=>{el.click();window.advanceFrame()})
+        if(Number(await page.locator('#timeline').inputValue())!==tick) throw Error('Wrong guide event')
+        const reading=await page.locator('#shared-reading').textContent()
+        if(mode==='closed') {
+          if(!reading.includes('Tie suljettu · Järvitie') || !reading.includes('Koskela oikealle') ||
+            await page.locator('#feedback-body button').count() || !await page.locator('#signposted-closure').getAttribute('d'))
+            throw Error('Missing closed road or invented exit')
+        } else if(!reading.includes('Koskela vasemmalle') || !reading.includes('Oma valinta · Myllytie suoraan'))
+          throw Error('Missing exit comparison')
       }
     }
     return ['follow','miss','closed']

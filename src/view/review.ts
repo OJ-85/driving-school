@@ -87,6 +87,7 @@ import { showStoppingComparison } from './stopping-comparison'
 import { driverAssistsSource, stoppingDistanceSource } from '../content/braking-surfaces'
 
 import { schoolSpeed } from './school-guide'
+import { signGuideText } from '../content/sign-guide-text'
 import { schoolZoneText } from '../content/school-zone-text'
 import { nearChildren, postedLimit, schoolZone } from '../sim/school-zone'
 
@@ -765,6 +766,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         }
         checks.sort((a,b) => a.tick-b.tick)
       }
+      const signedChecks=end.world==='signposted' ? groupRoadMoments(guideChecks,checks) : undefined
+      if(signedChecks) observations.labels![0].textContent=signGuideText[language].title
       const schoolChecks=end.world==='school' ? groupRoadMoments(guideChecks,checks) : undefined
       if(schoolChecks) observations.labels![0].textContent=schoolZoneText[language].observations
       if (end.world==='narrow-street') {
@@ -1038,7 +1041,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         ? handlingReplay(end,frames,record.inputs,checks,language) : undefined
       // When the drive includes dashboard controls, keep their broader accessible label.
       if (handlingChecks && !hasControls) observations.labels![0].textContent=handlingChecks.heading
-      const grouped=kallioChecks ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
+      const grouped=kallioChecks ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
       const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
       observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
       for (const {tick,label} of options) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))
