@@ -424,6 +424,8 @@ npm run test:smoke
 
 Selaintestit voi ajaa paikallisesti ilman GitHub Actionsia. Komento `npm run test:smoke -- tests/browser-school-replay.js tests/browser-school-zone.js` tarkistaa Koulukadun harjoituksen ja tallennetun uusinnan. Molemmat testit sisältyvät myös komentoon `npm run test:smoke`.
 
+Komento `npm test -- tests/night-rule-pairs.test.ts` vertaa Metsätien puhtaita ajoja yhden virheen sisältäviin tallenteisiin. Testit erottavat valokeilan kantaman, katseen suunnan ja eläimen poistumisen näkökentästä. Osumatestissä kuljettaja ilmoittaa eläinhavainnon molemmilla ajoilla ja muuttaa vain jarrutuksen ajoitusta. Testien havaintoetäisyydet ja ajoitusrajat ovat simulaation arvoja. Tuotantokäännöksen jälkeen voit tarkistaa eläinajot ja riskiklipit komennolla `npm run test:smoke -- tests/browser-wildlife.js tests/browser-wildlife-languages.js`.
+
 Järvitien uusinnassa voit verrata opasteen suuntaa valitsemaasi tiehen. Valitse liittymän opaste, käännös tai oma valinta. Sininen nuoli näyttää suunnan kohti määränpäätä, keltainen viiva ajamasi reitin ja punainen katkoviiva kiertotien sulkuaidan. Valikosta pääset myös samaan hetkeen ohjaamossa. Tarkista uusinta komennolla `npm run test:smoke -- tests/browser-signposted-languages.mjs tests/browser-detour.js` tuotantokäännöksen jälkeen.
 
 Komento `npm test -- tests/signposted-rule-pairs.test.ts` tarkistaa Koskelan ja Rantalan opasteet sekä Järvitien kiertotien. Jokaisessa parissa kuljettaja lähtee samasta paikasta samaan määränpäähän. Testi vertaa puhdasta ajoa yhden virheen sisältävään ajoon ja tarkistaa tallenteet, virhehetken, arvosanan ja palautteen.
