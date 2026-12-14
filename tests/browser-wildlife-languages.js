@@ -47,11 +47,16 @@ async root => {
         await click('clip-start')
         await click('clip-pause')
         assert((await field('clip-pause').innerText())===(language==='sv'?'Fortsätt klippet':'Resume clip'),'Wrong pause state')
+        // Render while paused so the first frame after setup establishes the clock
+        // without consuming any of the response window.
+        await advance(1)
         await click('clip-pause')
         await advance(onset+3)
         await click('clip-react')
         await advance(650)
-        assert((await field('clip-result').innerText())===(language==='sv'?'Du upptäckte faran i tid':'You spotted the hazard in time'),'Wrong score for '+id)
+        const result=await field('clip-result').innerText()
+        assert(result===(language==='sv'?'Du upptäckte faran i tid':'You spotted the hazard in time'),
+          'Wrong score for '+id+' ('+language+') '+result+' · '+await field('clip-status').textContent())
         assert((await field('clip-explanation').innerText()).toLowerCase().includes(language==='sv'?sv:en),'Wrong feedback')
         assert((await field('clip-source').getAttribute('hreflang'))===(language==='sv'?'sv':'fi'),'Wrong legal source')
         await click('clip-cue')
@@ -59,7 +64,8 @@ async root => {
         const value=await field('clip-seek').getAttribute('aria-valuetext')
         assert(value.includes(language==='sv'?',':'.'),'Wrong timestamp format '+value)
         await click('clip-response')
-        assert(Number(await field('clip-seek').inputValue())>onset,'Response was not retained')
+        const response=Number(await field('clip-seek').inputValue())
+        assert(response===onset+3,'Wrong response frame for '+id+' · '+response)
       }
       assert((await field('clip-progress').innerText()).endsWith('3/50'),'Language duplicated progress')
       await click('clip-leave')

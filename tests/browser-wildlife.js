@@ -6,26 +6,27 @@ async root => {
     en:{names:['Moose','Deer','Reindeer'], dusk:'dusk', pause:'Pause', space:'Space', success:'Animal passed safely', collision:'Collision with the animal', spotted:' spotted', brake:'First braking input', moved:' started moving', cleared:' cleared the driving line'},
   }
   const copy = labels[language]
-  const ctx = await root.context().browser().newContext()
+  const ctx = await root.context().browser().newContext({viewport:{width:390,height:700}})
   try {
     await ctx.addInitScript(() => {
       let pending = [], time = 0
       window.requestAnimationFrame = fn => pending.push(fn)
-      window.advance = () => {
-        time += 5*1000/60 + 0.000001
+      window.advance = ticks => {
+        time += ticks*1000/60 + 0.000001
         const work = pending
         pending = []
         work.forEach(fn => fn(time))
       }
     })
     const page = await ctx.newPage(), results = []
+    await page.goto(root.url())
+    await page.waitForFunction(() => !document.documentElement.hasAttribute('data-startup'), null, {polling:25})
+    await page.locator('#settings-language').evaluate((select, lang) => { select.value = lang; select.dispatchEvent(new Event('change', {bubbles:true})) }, language)
+    await page.locator('#binding-spotHazard').evaluate(select => { select.value = 'Space'; select.dispatchEvent(new Event('change',{bubbles:true})) })
     for (const [index,species] of ['moose','deer','reindeer'].entries()) {
       const name = copy.names[index]
       for (const safe of [true,false]) {
-        await page.goto(root.url())
-        await page.waitForFunction(() => !document.documentElement.hasAttribute('data-startup'), null, {polling:25})
-        await page.locator('#settings-language').evaluate((select, lang) => { select.value = lang; select.dispatchEvent(new Event('change', {bubbles:true})) }, language)
-        await page.locator('#binding-spotHazard').evaluate(select => { select.value = 'Space'; select.dispatchEvent(new Event('change',{bubbles:true})) })
+        if (results.length) await page.locator('#primary').evaluate(el=>el.click())
         await page.locator('#exercise').selectOption('metsatie-'+species)
         await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
         if (!(await page.locator('#conditions').textContent()).includes(copy.dusk)) throw Error('Expected dusk')
@@ -35,17 +36,24 @@ async root => {
         const feedback = await page.evaluate(safe => {
           const key = (code,on) => window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
           const get = id => document.getElementById(id)
-          for (let t=0;t<2700 && get('review').hidden;t+=5) {
+          const gl=document.querySelector('canvas').getContext('webgl2')
+          // Keep the first render and each control change at the original 60 Hz tick.
+          for (let t=0,frame=0;t<2700 && get('review').hidden;frame++) {
             const wait = safe && t >= 150 && t < 900
             if (t===0 || t===150 || t===900) {
               key('ArrowDown', wait)
               key('ArrowUp', !wait)
             }
             if (t===145 || t===150) key('Space',t===145 && safe)
-            window.advance()
+            const next=[5,145,150,900,2700].find(time=>time>t)
+            const ticks=Math.min(8,next-t)
+            window.advance(ticks)
+            t+=ticks
+            if(frame%25===24) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
           }
           key('ArrowDown',false)
           key('ArrowUp',false)
+          if(gl.isContextLost()) throw Error('WebGL context lost in wildlife drive')
           if (get('review').hidden) throw Error('Drive failed to finish')
           const title = get('feedback-title').textContent
           get('review').click()
@@ -64,6 +72,7 @@ async root => {
           const timeline = page.locator('#timeline')
           if (await timeline.inputValue() !== await timeline.getAttribute('max')) throw Error('Collision frame')
         }
+        await page.locator('#history-save-status').waitFor({state:'hidden'})
         results.push([species,feedback])
       }
     }
