@@ -11,7 +11,7 @@ export default async function pedestrianGuide(page,base) {
     return Number(await by('timeline').inputValue())
   }
   async function shot(key) {
-    if(process.env.CROSSING_SCREENSHOTS) {
+    if(process.env.CROSSING_SCREENSHOTS || process.env.ROUTE_SCREENSHOTS) {
       await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'end'}))
       await page.screenshot({path:'output/crossing-'+key+'.png'})
     }
@@ -36,7 +36,7 @@ export default async function pedestrianGuide(page,base) {
     assert.ok(await by('junction-paths').isHidden())
     await click('review')
     await page.evaluate(()=>window.advance())
-    assert.ok(await by('junction-paths').isVisible())
+    assert.ok(await by('junction-paths').isVisible(),id+' · show paths '+await by('show-paths').isChecked())
     assert.equal(await by('street-routes').getAttribute('display'),'none')
     assert.ok(await by('junction-checks').isHidden())
   }
@@ -66,10 +66,14 @@ export default async function pedestrianGuide(page,base) {
   assert.ok(alignment<1,'Overhead diagram offset in pixels: '+alignment)
   await shot('blocked')
   const visible=await jump('visible')
+  assert.match(await text('shared-reading'),/View cleared · Braking .* s after/)
   assert.equal(await path('sight-end'),'')
   assert.ok(await path('pedestrian-sight'))
   assert.ok(Number(await by('pedestrian-position').getAttribute('cx'))<startX)
   const stopped=await jump('stopped')
+  assert.match(await text('shared-reading'),/To front of van/)
+  assert.match(await path('crossing-ruler'),/^M.+ V/)
+  assert.match(await path('own-past'),/^M.+ L/)
   await shot('stopped')
   assert.match(await text('junction-phase'),/stopped beside/)
   assert.equal(await moment('pass').count(),0)
@@ -81,6 +85,11 @@ export default async function pedestrianGuide(page,base) {
   await click('show-paths')
   await jump('entry')
   assert.ok(await by('junction-paths').isHidden())
+  // Firefox can preserve form values through a reload. Restore the overlay
+  // explicitly before testing another drive and check that it redraws.
+  await click('show-paths')
+  await page.evaluate(()=>window.advance())
+  assert.ok(await by('junction-paths').isVisible())
   await click('primary')
   await language('sv')
   await savedReplay()
@@ -101,7 +110,13 @@ export default async function pedestrianGuide(page,base) {
   await reload()
   await drive('koivula-running-child',0,65)
   const brake=await jump('brake')
+  assert.equal(await path('pedestrian-path'),'')
+  assert.match(await path('crossing-brake'),/^M.+ L/)
+  assert.match(await text('shared-reading'),/Lapsi · 0 km\/h/)
   const run=await jump('run')
+  assert.match(await path('pedestrian-path'),/^M.+ L/)
+  assert.match(await text('shared-reading'),/Jarrutus .* s ennen/)
+  await shot('run')
   assert.ok(brake<run && run<await jump('kerb'))
   assert.equal(await path('van-front'),'')
   assert.equal(await path('pedestrian-sight'),'')
@@ -109,6 +124,11 @@ export default async function pedestrianGuide(page,base) {
   await reload()
   await drive('koivula-pedestrian')
   const contact=await jump('contact')
+  assert.match(await text('shared-reading'),/Väli 0 cm/)
+  assert.equal(await path('pedestrian-path'),'')
+  assert.equal(await path('own-path'),'')
+  assert.equal(await path('crossing-gap'),'')
+  assert.match(await path('pedestrian-past'),/^M.+ L/)
   await click('jump')
   assert.equal(Number(await by('timeline').inputValue()),contact)
   return {blocked,visible,stopped,pass,brake,run,contact}

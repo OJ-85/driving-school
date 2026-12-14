@@ -10,18 +10,12 @@ import type {Input} from '../sim/vehicle'
 import {approachingCar} from './junction-replay'
 import {drawTrace,recordedTrace,type Position} from './recorded-trace'
 import {brakeLine,startedBraking} from './replay-brake'
+import {replayUnits} from './replay-units'
 
 const labels={
   fi:{brake:'Oma jarrutus',early:'Pysähdys ennen harjoituksen pysähtymisaluetta',line:'Viivalle',past:'Viivan yli',entry:'Risteykseen',car:'Auto'},
   sv:{brake:'Din inbromsning',early:'Stopp före övningens stoppområde',line:'Till linjen',past:'Förbi linjen',entry:'Till korsningen',car:'Bil'},
   en:{brake:'Your braking',early:'Stopped short of the practice zone',line:'To stop line',past:'Past stop line',entry:'To junction',car:'Car'},
-}
-
-export function replayUnits(language:LessonLanguage) {
-  const format=new Intl.NumberFormat(language,{maximumFractionDigits:1})
-  const distance=(m:number)=>m<=0?'0 cm':m<.01?'<1 cm':m<1?Math.round(m*100)+' cm':format.format(m)+' m'
-  const speed=(v:number)=>(v>0 && v*3.6<.1?'<'+format.format(.1):format.format(v*3.6))+' km/h'
-  return {distance,speed}
 }
 
 // In these straight junctions the vehicle footprints are perpendicular.
