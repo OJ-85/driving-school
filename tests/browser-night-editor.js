@@ -44,6 +44,11 @@ async root => {
       await button('Katso uusinta').click()
       const observations = page.locator('#observations')
       const tick = await observations.locator('option').filter({hasText:label}).getAttribute('value')
+      const marker=meeting ? 'spotted' : 'moved'
+      await page.locator('#junction-guide button[data-moment="'+marker+'"]').click()
+      if(await page.locator('#timeline').inputValue()!==tick) throw Error('Edited encounter guide lost the event')
+      const reading=await page.locator('#shared-reading').textContent()
+      if(!reading.includes(meeting?'Vastaantuleva auto':label.split(' ')[0])) throw Error('Wrong edited actor')
       await observations.selectOption(tick)
       if (Number(tick)<=0 || await page.locator('#timeline').inputValue()!==tick) throw Error('Replay lost the encounter')
       await button('Palaa palautteeseen').click()

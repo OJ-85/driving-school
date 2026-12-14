@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Metsätien selittävä uusinta (8.4, 8.6, 12.5, 13.2 ja 13.6). Uusinta käyttää samoja havaintoehtoja kuin ajon arviointi. Aikajana erottaa valojen vaihdot, vastaantulijan kohtaamisen, eläimen liikkeen, jarrutukset sekä onnistuneet ja hylätyt ilmoitukset. Yläkuvaan mahtuu koko harjoituksen havaintoalue. Myös editorissa valitut etäisyydet ja nopeudet toistuvat tallenteesta.
+
 Metsätien sääntötestit (7.11, 12.5, 13.2 ja 13.6). Yhdeksäntoista ajoparia kattaa kaikki neljä yöajon sääntöä. Testit tarkistavat valojen vaihdon molemmat ajoitusrajat, jalankulkijan ja eläinten havaintoikkunat sekä hirven, peuran ja poron kohdalla yhden aika-askeleen viiveen jarrutuksessa. Yksi pari toistaa editorissa muokatun kohtaamisen. Selaintestien oletusajo tarkistaa myös eläinkohtaamiset ja tallennetun osuman sekä kolmen eläinklipin reaktioajat ruotsiksi ja englanniksi.
 
 Opasteiden ja kiertotien uusinta (8.4, 8.6 ja 11.7). Aikajanalla voi siirtyä opasteen, vilkun, käännöksen, jarrutuksen ja reittivalinnan kohdalle. Yläkuvan sininen nuoli näyttää määränpään suunnan ja keltainen viiva oman ajolinjan. Uusinta kertoo vilkun tilan juuri ennen käännöstä. Sulkuaitaan törmääminen näkyy kyseisen liittymän kohdalla, vaikka auto ei ehtinyt uudelle tielle.
