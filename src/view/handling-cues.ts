@@ -9,6 +9,7 @@ import { stopMargins, stopPrompt } from '../sim/stop-bay'
 
 const cues = {
   fi: {
+    pullForward:'Aja hitaasti eteenpäin, kunnes auton keula ylittää sinisen ruudun reunan. Pysähdy ja peruuta uudelleen.',
     brakeNow:'Jarruta nyt',past:'Ylitit ruudun päätyrajan.',back:'Tarkista peilit ja katveet. Peruuta hitaasti kohti ruudun keskikohtaa.',
     line:'Ohjaa kohti ruudun keskiviivaa.',
     inspection: 'Säädä istuin ensin sopivalle korkeudelle. Tarkista peilit istuimen säädön jälkeen.',
@@ -23,6 +24,7 @@ const cues = {
     park: (p:string) => `Pysähdy siniseen ruutuun ja valitse jarru pohjassa P (${p}).`,
   },
   sv: {
+    pullForward:'Kör långsamt framåt tills bilens front passerar den blå rutans kant. Stanna och backa igen.',
     brakeNow:'Bromsa nu',past:'Du passerade rutans bortre kant.',back:'Kontrollera speglarna och de döda vinklarna. Backa långsamt mot rutans mitt.',
     line:'Styr mot rutans mittlinje.',
     inspection: 'Ställ först in sätet på en lämplig höjd. Kontrollera sedan speglarna.',
@@ -37,6 +39,7 @@ const cues = {
     park: (p:string) => `Stanna i den blå rutan och välj P (${p}) med bromsen nedtryckt.`,
   },
   en: {
+    pullForward:'Pull forward slowly until the front of the car crosses the edge of the blue bay. Stop and reverse again.',
     brakeNow:'Brake now',past:'You crossed the far edge of the bay.',back:'Check the mirrors and blind spots. Reverse slowly towards the centre of the bay.',
     line:'Steer towards the centre line of the bay.',
     inspection: 'Adjust the seat to a comfortable height first. Then check the mirrors.',
@@ -78,7 +81,7 @@ export function handlingCue(s: PracticeState, language: LessonLanguage, key: Key
     if (brake) return prefix+text.stop+' ('+key('brake',language)+').'
     return prefix+steeringCue(steer)+' '+(leg==='last'?text.target:text.slow)
   }
-  if (s.drill==='stop') {
+  if (s.drill==='stop' || (s.drill==='combined' && s.phase==='forward')) {
     const margins=stopMargins(s)
     const brake=key('brake',language)
     const distance=copy.centre(Math.round(Math.abs(s.z-course.stopBay.z)))
@@ -95,12 +98,24 @@ export function handlingCue(s: PracticeState, language: LessonLanguage, key: Key
     const goal = s.gatesPassed < course.steeringGates.length ? copy.gate(s.gatesPassed + 1, metres) : copy.straighten + ' ' + copy.centre(metres)
     return direction + ' ' + goal
   }
-  if ((s.drill === 'reverse' || (s.drill === 'combined' && s.phase === 'reverse')) && s.eventTick === null) {
+  const combinedReverse=s.drill==='combined' && s.phase==='reverse'
+  if (combinedReverse) {
+    const margins=stopMargins(s,'blue')
+    const brake=key('brake',language)
+    if((s.speed<0 && stopPrompt(s,'blue')) || (s.speed>0 && margins.near<0)) {
+      return copy.brakeNow+' ('+brake+'). '+(margins.far<0 ? copy.past : copy.centre(Math.round(Math.abs(s.z-course.reverseBay.z))))
+    }
+    if(!s.reverseEntry && (margins.far<0 || margins.inside)) {
+      return s.gear==='D' ? copy.pullForward : copy.gear(brake,'D',key('drive',language))+' '+copy.pullForward
+    }
+    if(s.speed<0 && margins.side<0) return copy.line
+  }
+  if ((s.drill === 'reverse' || combinedReverse) && s.eventTick === null) {
     if (!s.sawMirror) return copy.mirrors(key('mirror-left', language), key('mirror-center', language), key('mirror-right', language))
     if (!s.sawShoulder) return copy.shoulder(key('shoulder-left', language), key('shoulder-right', language))
   }
   const corner = s.variant === 'reverseCorner'
-  if (s.phase === 'reverse' && s.reverseEntry && (!corner || alignedAfterCorner(s))) return copy.park(key('park', language))
+  if (s.phase === 'reverse' && s.reverseEntry && (!combinedReverse || !s.speed) && (!corner || alignedAfterCorner(s))) return copy.park(key('park', language))
   if (s.phase === 'reverse' && s.gear !== 'R') return copy.gear(key('brake', language), 'R', key('reverse', language)) + ' ' + copy.rear
   if (corner) {
     const labels = reverseCornerText[language]
