@@ -5,11 +5,13 @@ async root => {
       let time=0, callbacks=[]
       window.requestAnimationFrame=fn=>callbacks.push(fn)
       window.advanceFrames=count=>{
-        for(let i=0;i<count;i++) {
+        for(let i=0;i<count;) {
+          const n=Math.min(8,count-i)
           const pending=callbacks
           callbacks=[]
-          time+=1000/60+0.000001
+          time+=n*1000/60+0.000001
           pending.forEach(fn=>fn(time))
+          i+=n
         }
       }
     })
@@ -25,7 +27,8 @@ async root => {
     await click('#guided-mode')
     await ready()
     await click('#primary')
-    await frames(3)
+    await frames(1)
+    await frames(2)
     await click('[data-cabin="door"]')
     await frames(365)
     await click('[data-cabin="finish"]')
@@ -49,7 +52,8 @@ async root => {
     }
     await click('[data-cabin="finish"]')
     await frames(2)
-    await title.filter({hasText:'Tunti 1 suoritettu'}).waitFor()
+    await page.locator('#description').filter({hasText:'Ajo jatkui palautuskohdasta'}).waitFor()
+    if(await page.locator('#continue-lesson').isVisible()) throw Error('A retry awarded lesson credit')
     if(await page.locator(retry).count()) throw Error('Clean retry still has the old fault')
     await click('#open-history')
     const picker=page.locator('#history-drive')
@@ -73,6 +77,6 @@ async root => {
     await click('#review')
     const retriedTicks=Number(await page.locator('#timeline').getAttribute('max'))
     if(retriedTicks < originalTicks-240 || retriedTicks > originalTicks-230) throw Error('Resume did not start at the expected recording tick')
-    return {originalTicks,retriedTicks,passedGuidedRetry:true,restoredArchive:true}
+    return {originalTicks,retriedTicks,cleanPracticeOnly:true,restoredArchive:true}
   } finally {await context.close()}
 }

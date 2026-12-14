@@ -112,7 +112,9 @@ async function render() {
     const name = row.insertCell()
     name.append(reportTitle(drive, language), drive.lesson ? ' · ' + copy.lesson(drive.lesson) : '')
     row.insertBefore(when, name)
-    row.insertCell().textContent = (outcomes[drive.outcome] ?? drive.outcome) + ' · ' + copy.faults(drive.faults)
+    const history=driveHistoryText[language]
+    const result=drive.retry ? history.retry+' · '+history.newEvents(drive.faults) : copy.faults(drive.faults)
+    row.insertCell().textContent = (outcomes[drive.outcome] ?? drive.outcome) + ' · ' + result
     return row
   }))
 }

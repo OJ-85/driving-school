@@ -78,7 +78,7 @@ async page => {
     await learner.reload()
     await button('Edistyminen').click()
     await count(2)
-    await learner.locator('#achievement-summary').filter({ hasText: '1/4' }).click()
+    await learner.locator('#achievement-summary').filter({ hasText: '1/7' }).click()
     const achievement = title => learner.locator('#achievement-list li').filter({ hasText: title })
     await achievement('Ensimmäinen puhdas harjoitus').filter({ hasText: 'Ansaittu · 1/1' }).waitFor()
     await achievement('Käsittelyradan perustaidot').filter({ hasText: '2/4' }).waitFor()
@@ -104,7 +104,7 @@ async page => {
     await learner.locator('#data-status').filter({ hasText: 'tiedot poistettiin' }).waitFor()
     await button('Sulje').click()
     await button('Edistyminen').click()
-    await learner.locator('#achievement-summary').filter({ hasText: '0/4' }).click()
+    await learner.locator('#achievement-summary').filter({ hasText: '0/7' }).click()
     await achievement('Käsittelyradan perustaidot').filter({ hasText: '0/4' }).waitFor()
     return { migrated: true, atomicRetry: true, attempts: 2, grades: [3, 5], archivedEvent: true, achievementsReset: true }
   } finally { await context.close() }

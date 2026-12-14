@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Uuden yrityksen ajohistoria (8.9, 15.1 ja 15.5). Tapahtumariviltä jatkettaessa ajohistoriaan tallentuu hetki, jolloin oppija otti auton hallintaansa. Aiemman ajo-osuuden tapahtumat säilyvät katsottavina, mutta niitä ei lasketa toistuviksi virheiksi tai sellaisenaan uusiksi arvosanoiksi. Opettajan yhteenvedossa näkyy uuden osuuden tapahtumamäärä.
+
 Paikallisen ZIP-paketin selaintesti (16.7 ja 16.14). Komento `npm run test:release` tarkistaa nykyisen käännöksen arkiston SHA-256-tiivisteen ja asentaa pelin arkistosta alihakemistoon. Kun paikallinen palvelin on suljettu, testi varmistaa opettajan sivun, auton liikkeen, palautteen ja uusinnan toiminnan ilman verkkoa. Tarkistus toimii ilman GitHub Actionsia.
 
 Vapaan ajon risteävä liikenne (7.3, 7.10, 7.11, 8.4 ja 8.6). Uusinta näyttää, mistä suunnasta etuajo-oikeutettu auto saapuu, mitä katua se ajaa ja millä nopeudella se lähestyy. Aikajana erottaa ensimmäisen jarrutuksen ja mahdollisen väistämisvirheen. Viisi ajoparia kattaa väistämisvirheen, läheltä piti -tilanteet ennen toista autoa ja sen jälkeen sekä törmäyksen.

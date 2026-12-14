@@ -27,6 +27,7 @@ function validEvent(row: RatedEvent, ticks: number) {
 function validReport(row: DriveReport) {
   if (!row || !validDriveId(row.id) || !integer(row.endedAt,0,8.64e15) ||
       !text(row.title) || !text(row.scenarioId) || !integer(row.ticks,0,3600*HZ) ||
+      (row.retryFromTick !== undefined && !integer(row.retryFromTick,0,row.ticks-1)) ||
       !['finished','danger','collision','off-route','timeout'].includes(row.outcome) ||
       (row.lesson !== undefined && !integer(row.lesson,1,1000)) ||
       (row.dailyDay !== undefined && !Number.isSafeInteger(row.dailyDay))) return false
