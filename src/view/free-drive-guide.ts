@@ -1,6 +1,6 @@
 import {cockpitGaze} from '../content/cockpit-language'
 import {freeGuideText} from '../content/free-guide-text'
-import {freeCrossing,freeCycleCrossing,freeDriveId,freeLanes,freeStops,freeText} from '../content/free-driving'
+import {freeDriveId,freeLanes,freeStops,freeText} from '../content/free-driving'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {schoolZoneText} from '../content/school-zone-text'
 import {eventsFor} from '../learning/assessment'
@@ -12,7 +12,7 @@ import type {Session} from '../sim/replay'
 import {bodyPoint,type Input} from '../sim/vehicle'
 import {brakeLine,startedBraking} from './replay-brake'
 import {drawTrace,positionTrace} from './recorded-trace'
-import {freeTrafficTraces} from './free-traffic-traces'
+import {activeCrossing,freeTrafficTraces} from './free-traffic-traces'
 
 type Moment={key:string,tick:number,label:string}
 const draw=(id:string,d:string)=>document.getElementById(id)!.setAttribute('d',d)
@@ -31,6 +31,9 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
   const moments=new Map<number,Moment>(),observations:Moment[]=[]
   const advice=new Map<number,string[]>(),turns=new Map<number,string>()
   const own=positionTrace(frames),traffic=freeTrafficTraces(frames)
+  const crossings=new Map<number,'walker'|'bike'|'walked'|'cycled'>()
+  const cleanWalk=!end.events.some(e=>e.rule.startsWith('walker'))
+  const cleanRide=!end.events.some(e=>e.rule.startsWith('cycle'))
   // Keep one button for simultaneous events. Preserve the separate observations
   // for the cockpit selector, which already groups actions with the gaze log.
   function mark(tick:number,key:string,label:string,observation=true) {
@@ -65,10 +68,12 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
         if(prev.speed===0 && frame.speed>0) mark(tick,'move',text.move)
       }
     }
-    if(frame.walker?.started && !prev.walker?.started) mark(tick,'walker',text.walker)
-    if(frame.cyclist?.started && !prev.cyclist?.started) mark(tick,'bike',text.bike)
-    if(frame.walker?.yielded && !prev.walker?.yielded) mark(tick,'walked',text.clear)
-    if(frame.cyclist?.yielded && !prev.cyclist?.yielded) mark(tick,'cycled',text.clear)
+    if(frame.walker?.started && !prev.walker?.started) crossings.set(tick,'walker')
+    if(frame.cyclist?.started && !prev.cyclist?.started) crossings.set(tick,'bike')
+    if(cleanWalk && frame.walker?.yielded && !prev.walker?.yielded) crossings.set(tick,'walked')
+    if(cleanRide && frame.cyclist?.yielded && !prev.cyclist?.yielded) crossings.set(tick,'cycled')
+    const crossing=crossings.get(tick)
+    if(crossing) mark(tick,crossing,text[crossing])
 
     // A bend can be a steering correction. Wait for the exit before describing the
     // earlier gaze checks, just as the simulator does when it grades a turn.
@@ -96,8 +101,8 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
     let message=frame.destination ? freeCue(frame,language) : copy.review
     if(frame.signal!=='off') message=text.signal
     if(frame.neighbour && Math.hypot(frame.x-lane.to.x,frame.z-lane.to.z)<18) message=text.approach
-    if(frame.walker && Math.abs(frame.x)<6 && Math.abs(frame.z-freeCrossing.z)<12) message=text.crossing
-    if(frame.cyclist && Math.abs(frame.x)<6 && Math.abs(frame.z-freeCycleCrossing.z)<12) message=text.cycle
+    const crossing=crossings.get(tick) ?? activeCrossing(frame)
+    if(crossing) message=crossing==='walker' ? text.crossing : crossing==='bike' ? text.cycle : text[crossing]
     if(line && line.gap<=30 && line.gap>=-13) {
       const distance=Math.abs(line.gap).toLocaleString(language,{maximumFractionDigits:2})
       lines.push((line.gap>=0 ? text.before : text.after)+' · '+distance+' m')
@@ -111,7 +116,8 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
   }
   function project(frame:FreeDriveState) {
     drawTrace('trace-player',own(frame.tick))
-    drawTrace('trace-traffic',traffic(frame))
+    const crossing=crossings.get(frame.tick)
+    drawTrace('trace-traffic',traffic(frame,crossing==='walked' ? 'walker' : crossing==='cycled' ? 'bike' : crossing))
     draw('free-stop-line',stopLine(frame)?.path ?? '')
     draw('free-brake',brakeLine(frame,inputs))
     const corner=(x:number,z:number)=>{const p=bodyPoint(frame,x,z);return p.x+' '+p.z}
