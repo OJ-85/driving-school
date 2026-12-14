@@ -482,6 +482,17 @@ npm run test:smoke
 
 Selaintestit voi ajaa paikallisesti ilman GitHub Actionsia. Komento `npm run test:smoke -- tests/browser-school-replay.js tests/browser-school-zone.js` tarkistaa Koulukadun harjoituksen ja tallennetun uusinnan. Molemmat testit sisältyvät myös komentoon `npm run test:smoke`.
 
+Valitse selaimen moottori valitsimella `--browser`. Oletus on `chromium`. Voit verrata kulmaperuutusta ja sen tallennettua uusintaa kolmella moottorilla paikallisesti, kun olet tehnyt tuotantokäännöksen.
+
+```sh
+npx playwright install chromium firefox webkit
+npm run test:smoke -- --browser=chromium tests/browser-reverse-corner.mjs
+npm run test:smoke -- --browser=firefox tests/browser-reverse-corner.mjs
+npm run test:smoke -- --browser=webkit tests/browser-reverse-corner.mjs
+```
+
+Tulosteessa näkyvät selainmoottori, sen versio ja tallenteen tapahtumahetket. `PLAYWRIGHT_CHROMIUM` vaikuttaa vain Chromium-ajoihin. Tarkista varsinainen Safari macOS:ssä komennolla `npm run test:browser -- safari`.
+
 Komento `npm test -- tests/rural-meeting-rule-pairs.test.ts` tarkistaa täyden kokeen maantieosuuden kohtaamiset. Testit vertaavat ajoneuvojen sijainteja ja törmäysmallin tulosta sekä varmistavat, että vastaantulijan ajolinjan tukkiminen ja osuma keskeyttävät kokeen eri syistä.
 
 Komento `npm test -- tests/vehicle-exit-rule-pairs.test.ts` vertaa turvallista autosta poistumista ajoihin, joissa yksi asia muuttuu. Esimerkiksi oven avaaminen yhtä aika-askelta aiemmin estää pyöräilijän ohituksen. Testit tarkistavat myös puuttuvan ja vanhentuneen havainnon sekä auton paikallaan pysymisen varmistamisen.

@@ -1,11 +1,11 @@
 // @ts-check
 // Runs a smoke subset of the tests/browser-*.js scripts against a production preview.
-// Usage: npm run test:smoke [-- tests/browser-flow.js ...]
+// Usage: npm run test:smoke [-- --browser=firefox tests/browser-flow.js ...]
 // Set PLAYWRIGHT_CHROMIUM to use a Chrome or Chromium binary other than Playwright's own.
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { chromium } from 'playwright'
+import { chromium, firefox, webkit } from 'playwright'
 import { preview } from 'vite'
 
 const smoke = [
@@ -101,7 +101,14 @@ const smoke = [
   'tests/browser-retry-extras.js',
 ]
 // CI distributes the default suite across runners. Explicit file lists always run in full.
-const requested = process.argv.slice(2)
+const args = process.argv.slice(2)
+const browserFlags = args.filter(arg => arg.startsWith('--browser='))
+const engine = browserFlags[0]?.slice('--browser='.length) ?? 'chromium'
+const requested = args.filter(arg => !arg.startsWith('--browser='))
+if (browserFlags.length > 1 || requested.some(arg => arg.startsWith('-')) ||
+  (engine !== 'chromium' && engine !== 'firefox' && engine !== 'webkit')) {
+  throw Error('Choose one of --browser=chromium, --browser=firefox or --browser=webkit')
+}
 let files = requested.length ? requested : smoke
 if (!requested.length && process.env.SMOKE_SHARD) {
   const [shard, count] = process.env.SMOKE_SHARD.split('/').map(Number)
@@ -114,10 +121,15 @@ if (!requested.length && process.env.SMOKE_SHARD) {
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 const address = server.httpServer.address()
 const base = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : 4173}/`
-const browser = await chromium.launch({
+const launch = engine === 'chromium' ? chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined,
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+}) : engine === 'firefox' ? firefox.launch() : webkit.launch()
+const browser = await launch.catch(error => {
+  server.httpServer.close()
+  throw error
 })
+console.log(`Testing ${browser.browserType().name()} ${browser.version()}`)
 let failed = 0
 try {
   for (const file of files) {
