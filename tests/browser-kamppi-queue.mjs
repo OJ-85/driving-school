@@ -54,5 +54,13 @@ export default async function queueDrive(page,base) {
   assert.equal(await page.locator('#timeline').inputValue(),braking)
   assert.match(await page.locator('#timestamp').innerText(),/Car ahead braking/)
   assert.match(await page.locator('#timestamp').innerText(),/Gap \d+\.\d m/)
+  await page.evaluate(()=>window.kallioFrame())
+  assert.match(await page.locator('#station-gap').getAttribute('d'),/^M.+ L/)
+  assert.ok(await page.locator('#station-gap').evaluate(node=>{
+    const gap=node.getBoundingClientRect(),view=node.ownerSVGElement.getBoundingClientRect()
+    return gap.left>view.left && gap.right<view.right && gap.top>view.top && gap.bottom<view.bottom
+  }),'Both ends of the queue gap must stay on screen')
+  assert.match(await page.locator('#shared-reading').innerText(),/Blue car · \d+ km\/h · Gap/)
+  if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/kamppi-queue.png'})
   return {impact,braking}
 }

@@ -70,7 +70,9 @@ export const stationText={
 export function queueDistance(gap:{metres:number,seconds?:number},language:LessonLanguage) {
   const label={fi:'Väli',sv:'Avstånd',en:'Gap'}[language]
   const format=(n:number)=>n.toFixed(1).replace('.',language==='en' ? '.' : ',')
-  return label+' '+format(gap.metres)+' m'+(gap.seconds===undefined ? '' : ' ('+format(gap.seconds)+' s)')
+  // Avoid rounding a short headway up to the two-second training target.
+  const seconds=gap.seconds===undefined ? '' : gap.seconds<2 && gap.seconds>=1.95 ? '< 2' : format(gap.seconds)
+  return label+' '+format(gap.metres)+' m'+(seconds ? ' ('+seconds+' s)' : '')
 }
 export const queueText={
   fi:{

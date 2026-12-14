@@ -12,6 +12,8 @@ Valitse **Harjoittele suojateitä** tai avaa harjoitusvalikosta **Kaksi suojatie
 
 Valitse **Harjoittele kaistanvaihtoa** tai avaa **Kaistanvaihto Kaivokadulla**. Lähdet vasemmalta kaistalta. Seuraa oikeasta peilistä takaa lähestyvää autoa ja anna sen ohittaa. Tarkista oikea peili ja katve juuri ennen kaistanvaihtoa. Näytä suuntaa ajoissa ja siirry oikealle, kun tilaa on. Vilkku sammuu kaistanvaihdon lopussa. Vilkuta uudelleen ennen Asema-aukion haaraa. Uusinnassa voit verrata katseita ja suuntamerkkejä kaistanvaihdon alkuun ja loppuun.
 
+Kaikissa neljässä Asema-aukion harjoituksessa voit valita uusinnasta pysäytysviivan ylityksen. Viiva näyttää valon värin samalla hetkellä, kun auton keula saavuttaa sen. Keltainen jälki näyttää oman ajolinjan. Valkoinen viiva mittaa jonoajossa välin kaistaa pitkin ja läheltä piti -hetkellä lyhimmän välin autojen korien välillä. Suojatiellä liikkuva jalankulkija on ympyröity. Voit tarkistaa peilin, katveen ja vilkun ajoituksen kuljettajan paikalta.
+
 Jono- ja kaistanvaihtoharjoituksissa saat palautetta myös läheltä piti -tilanteista. Valitse palautteesta tai uusinnan havaintovalikosta punainen tai sininen auto. Uusinta näyttää hetken, jolloin autot olivat lähimpänä toisiaan, niiden välin senttimetreinä ja kummankin nopeuden.
 
 Muita Kampin reittejä voit tutkia kartalla ja kuunnella ohjeet, jos laitteessa on valitun kielen paikallinen puheääni ja puhutut reittiohjeet ovat käytössä. Kartat on tarkoitettu harjoitteluun. Valojen ajoitus on harjoitusta varten laadittu.

@@ -5,6 +5,19 @@ import type { Session } from '../sim/replay'
 
 type World = Session['world']
 type Point = { x: number, z: number }
+
+// Keep both bumpers and some road beyond them visible, including in portrait.
+// Cap the span once traffic recedes so the learner's car stays legible.
+export function stationFraming(state:Extract<Session,{world:'kamppi'}>,aspect:number,fov:number) {
+  const cars=state.traffic
+  if(!cars?.length) return
+  const other=cars.reduce((a,b)=>Math.abs(a.at-state.along)<Math.abs(b.at-state.along)?a:b)
+  const dx=other.x-state.x,dz=other.z-state.z
+  const span=Math.min(1,38/Math.hypot(dx,dz))
+  const x=state.x+dx*span/2,z=state.z+dz*span/2
+  const extent=Math.max(18,Math.abs(dz)*span+11,(Math.abs(dx)*span+11)/aspect)
+  return {x,z,height:extent/(2*Math.tan(fov*Math.PI/360))}
+}
 /** 'car' follows the learner's car; 'scene' frames the exercise's fixed junction or course. */
 export type AboveFocus = 'car' | 'scene' | ((state: Session) => Point)
 
