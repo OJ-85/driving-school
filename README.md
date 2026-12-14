@@ -410,6 +410,8 @@ npx playwright install chromium
 npm run test:smoke
 ```
 
+Komento `npm test -- tests/shared-street-rule-pairs.test.ts` tarkistaa piha-, kävely- ja pyöräkadun ajot sekä tallennetut uusinnat. Testit vertaavat muun muassa pysähtymistä portin sisäpuolelle ja matkan jatkamista kävelykatua pitkin.
+
 Komento `npm test -- tests/narrow-street-rule-pairs.test.ts` vertaa kapean kadun puhtaita ajoja yhden virheen ajoihin. Testit tarkistavat muun muassa merkkien B3 ja B4 palautteet, havainnoinnin ja vilkun ajoituksen sekä pienimmän sivuvaran ja kohtaamisvälin tallennetusta uusinnasta.
 
 Komento `npm test -- tests/marked-parking-rule-pairs.test.ts` tarkistaa ruutu-, vino- ja taskupysäköinnin suoritukset ja tallennetut uusinnat. Taskupysäköinnissä testi vertaa peruuttamalla tehtyä pysäköintiä ajoon, jossa auto peruutetaan ensin paikan ohi ja ajetaan sitten etuperin taskuun.
