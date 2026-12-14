@@ -1,8 +1,8 @@
 import {createHash} from 'node:crypto'
-import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
+import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
-import {zipSync} from 'fflate'
+import {unzipSync,zipSync} from 'fflate'
 
 // Use the same file list and hashes as offline installation. A local dist
 // directory can also contain source maps or unrelated files from a prior build.
@@ -26,12 +26,23 @@ export function packageSite(directory:string) {
   // Fixed local DOS timestamp makes identical builds produce identical ZIP files.
   const zip=zipSync(files,{level:6,mtime:new Date(2000,0,1)})
   const checksum=createHash('sha256').update(zip).digest('hex')
-  return {zip,checksum,count:Object.keys(files).length}
+  return {zip,checksum,count:Object.keys(files).length,filename:'ajovuoro-'+checksum.slice(0,16)+'.zip'}
+}
+
+// The build checksum identifies the matching ZIP even with older copies present.
+// Check the full digest before opening the archive, and never extract it to disk.
+export function readLocalPackage(directory:string,output:string) {
+  const {filename,checksum}=packageSite(directory)
+  const path=join(output,filename)
+  if(!existsSync(path)) throw Error('Missing '+path+'. Run npm run release:local first.')
+  const bytes=readFileSync(path)
+  if(createHash('sha256').update(bytes).digest('hex')!==checksum) throw Error('ZIP checksum mismatch: '+path)
+  return {path,files:unzipSync(bytes),checksum}
 }
 
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
-  const {zip,checksum,count}=packageSite('dist')
-  const path='output/ajovuoro-'+checksum.slice(0,16)+'.zip'
+  const {zip,checksum,count,filename}=packageSite('dist')
+  const path='output/'+filename
   mkdirSync('output',{recursive:true})
   writeFileSync(path,zip)
   console.log(path+' · '+count+' files · '+zip.byteLength+' bytes')

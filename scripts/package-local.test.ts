@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {unzipSync} from 'fflate'
 import {afterEach,beforeEach,expect,it} from 'vitest'
-import {packageSite} from './package-local'
+import {packageSite,readLocalPackage} from './package-local'
 
 let dir:string
 beforeEach(()=>{
@@ -50,4 +50,18 @@ it('rejects a mixed build and a build that only works at the domain root',()=>{
   expect(()=>packageSite(dir)).toThrow('Build changed: assets/drive.js')
   site('/assets/drive.js')
   expect(()=>packageSite(dir)).toThrow('relative URLs')
+})
+
+it('checks the archive matching the current build, rejecting missing and damaged copies',()=>{
+  site()
+  const {filename,checksum,zip}=packageSite(dir)
+  const path=join(dir,filename)
+  writeFileSync(join(dir,'ajovuoro-0000000000000000.zip'),zip)
+  expect(()=>readLocalPackage(dir,dir)).toThrow('Missing')
+  writeFileSync(path,zip)
+  const release=readLocalPackage(dir,dir)
+  expect(release.checksum).toEqual(checksum)
+  expect(release.files).toEqual(unzipSync(zip))
+  writeFileSync(path,zip.subarray(0,zip.length-1))
+  expect(()=>readLocalPackage(dir,dir)).toThrow('ZIP checksum mismatch')
 })

@@ -18,6 +18,7 @@
     "stats:report": "node --experimental-sqlite --import tsx scripts/practice-statistics.mjs",
     "test:browser": "node --experimental-sqlite --import tsx tests/compatibility.mjs",
     "test:smoke": "node scripts/browser-smoke.mjs",
+    "test:release": "node --import tsx scripts/verify-local.ts",
     "golden:update": "node --import tsx scripts/update-golden-replays.mjs",
     "build": "npm run typecheck && vite build",
     "release:local": "npm run build -- --base=./ && node --import tsx scripts/package-local.ts"
