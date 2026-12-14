@@ -5,6 +5,7 @@ import {advanceSession,newRecording,reconstruct,startRecording} from '../src/sim
 import {HZ,neutral,type Input} from '../src/sim/vehicle'
 import {assess} from '../src/learning/assessment'
 import {packReplay,unpackReplay} from '../src/learning/history'
+import {departureGuide} from '../src/view/departure-guide'
 import {mergeInput} from './departure-driver'
 import {checkRulePair} from './rule-pair'
 
@@ -35,7 +36,10 @@ function pair(rule:DepartureRule,bad:ReturnType<typeof drive>,good=drive()) {
   expect(bad.state.exit).toBeNull()
   const {cleanFrames,faultFrames,feedback}=checkRulePair(good,bad,rule,departure.rules[rule],grades[rule])
   expect(departureTrafficPosition(cleanFrames[good.state.movingSince!])).toBe('ahead')
-  return {at:faultFrames[feedback.tick],before:faultFrames[feedback.tick-1],end:bad.state,feedback,cleanFrames}
+  const guide=departureGuide(faultFrames,'fi')!
+  expect(guide.describe(faultFrames[feedback.tick]).message).toContain(departure.rules[rule].tip)
+  expect(guide.timeline.some(m=>m.tick===feedback.tick && m.view==='above')).toBe(true)
+  return {at:faultFrames[feedback.tick],before:faultFrames[feedback.tick-1],end:bad.state,feedback,cleanFrames,guide}
 }
 
 it.each(['mirror','shoulder','signal'] as const)('requires the %s before the first movement',rule=>{
@@ -52,7 +56,13 @@ it.each(['mirror','shoulder','signal'] as const)('requires the %s before the fir
       }
     })
   }
-  const {at,before,cleanFrames}=pair(rule,prepare(moving),prepare(moving-1))
+  const {at,before,cleanFrames,guide}=pair(rule,prepare(moving),prepare(moving-1))
+  const clean=departureGuide(cleanFrames,'fi')!
+  expect(clean.checks.find(m=>m.key===rule)).toMatchObject({tick:moving-1,view:'driver'})
+  expect(guide.checks.find(m=>m.key==='missing-'+rule)).toEqual({
+    key:'missing-'+rule,label:expect.any(String),missing:'Puuttui lähtiessä',
+  })
+  expect(guide.timeline.find(m=>m.key==='moved')).toMatchObject({tick:moving,view:'above'})
   expect(before.movingSince).toBeNull()
   expect(at.tick).toBe(moving)
   expect(at.movingSince).toBe(moving)
@@ -66,12 +76,13 @@ it.each(['mirror','shoulder','signal'] as const)('requires the %s before the fir
 })
 
 it.each(['mirror','shoulder','signal'] as const)('rejects a right-side %s in isolation',rule=>{
-  const {at}=pair(rule,drive(5*HZ,(_,input)=>{
+  const {at,guide}=pair(rule,drive(5*HZ,(_,input)=>{
     if(rule==='signal' && input.signal) input.signal='right'
     if(rule==='mirror' && input.check==='mirror-left') input.check='mirror-right'
     if(rule==='shoulder' && input.check==='shoulder-left') input.check='shoulder-right'
   }))
   expect(at.movingSince).toBe(at.tick)
+  expect(guide.checks.some(m=>m.key==='missing-'+rule)).toBe(true)
 })
 
 it('does not count the left stalk as a signal while the hazards are on',()=>{
@@ -92,7 +103,8 @@ it('distinguishes manual cancellation during the merge from automatic cancellati
 })
 
 it('detects the approaching driver braking without a close pass or contact',()=>{
-  const {at,before}=pair('traffic',drive(35))
+  const {at,before,guide}=pair('traffic',drive(35))
+  expect(guide.timeline.find(m=>m.key.startsWith('braking-'))?.tick).toBe(at.tick)
   expect(departureTrafficPosition(at)).toBe('behind')
   expect(before.trafficBraking).toBe(false)
   expect(at.trafficBraking).toBe(true)
@@ -100,7 +112,10 @@ it('detects the approaching driver braking without a close pass or contact',()=>
 })
 
 it('marks minimum clearance before confirming a close pass',()=>{
-  const {at,end,feedback}=pair('nearMiss',drive(135))
+  const {at,end,feedback,guide,before}=pair('nearMiss',drive(135))
+  expect(guide.timeline.find(m=>m.key.startsWith('closest-'))?.tick).toBe(at.tick)
+  expect(guide.describe(at).reading).toContain(Math.round(end.events[0].closePass!.gap*100)+' cm')
+  expect(guide.describe(before).reading).not.toContain(' cm')
   const pass=end.events[0].closePass!
   expect(at.events).toEqual([])
   expect(at.pendingPass).toMatchObject({tick:at.tick,closePass:pass})
@@ -124,6 +139,9 @@ it.each([['kerb',0,'collision','Osuma reunakiveen'],['wrong-lane',-1,'off-route'
     expect(clean.state.outcome).toBe('finished')
     expect(assess(clean.state).events).toEqual([])
     const frames=reconstruct(unpackReplay(packReplay(record)))
+    const guide=departureGuide(frames,'fi')!
+    expect(guide.timeline.at(-1)).toMatchObject({tick:state.tick,view:'above'})
+    expect(guide.describe(state).message).toBe(assess(state).events[0].tip)
     expect(frames.at(-2)).toMatchObject({outcome:'driving',eventTick:null})
     expect(frames.at(-1)).toEqual(state)
     expect(state).toMatchObject({exit,outcome,eventTick:state.tick,events:[]})
@@ -132,3 +150,33 @@ it.each([['kerb',0,'collision','Osuma reunakiveen'],['wrong-lane',-1,'off-route'
     expect(events[0]).toMatchObject({title,tick:state.tick,section:'Harjoituksen ajolinja'})
     expect(weakest).toMatchObject({area:'Ajoneuvon käsittely',grade:2})
   })
+
+it('uses the last uninterrupted left signal and keeps all earlier switch movements available',()=>{
+  const {record,state}=drive(5*HZ,(s,input)=>{
+    if(s.tick===4) input.signal='off'
+    if(s.tick===19) input.signal='left'
+  })
+  expect(state.events).toEqual([])
+  const frames=reconstruct(unpackReplay(packReplay(record)))
+  for(const language of ['fi','sv','en'] as const) {
+    const guide=departureGuide(frames,language)!
+    expect(guide.checks.find(m=>m.key==='signal')).toMatchObject({tick:20,view:'driver'})
+    expect(guide.observations.filter(m=>m.key.startsWith('indicator-')).slice(0,3).map(m=>m.tick)).toEqual([3,5,20])
+    // At rest the two 4.4 m cars first overlap after (24 - 4.4) m and clear after (24 + 4.4) m.
+    const ticks=[24-4.4,24+4.4].map(distance=>Math.ceil(distance*HZ/state.trafficCruise))
+    expect(guide.timeline.filter(m=>/^(alongside|ahead)-/.test(m.key)).map(m=>m.tick)).toEqual(ticks)
+  }
+})
+
+it('keeps simultaneous faults at departure together and does not invent a check before movement',()=>{
+  const {record,state}=drive(5*HZ,(_,input)=>{delete input.check;delete input.signal})
+  const frames=reconstruct(record)
+  const guide=departureGuide(frames,'en')!
+  expect(guide.checks.map(m=>m.key)).toEqual(['missing-mirror','missing-shoulder','missing-signal'])
+  const tick=state.movingSince!
+  expect(guide.timeline.filter(m=>m.tick===tick)).toHaveLength(1)
+  expect(guide.describe(state).message).not.toContain('You checked')
+  const at=frames[tick] as DepartureState
+  for(const event of assess(state,'en').events) expect(guide.describe(at).message).toContain(event.tip)
+  expect(departureGuide(frames.slice(0,tick),'en')!.checks).toEqual([])
+})

@@ -27,6 +27,12 @@ async root => {
     await page.goto(root.url())
     const field=id=>page.locator('#'+id)
     const click=id=>field(id).evaluate(node=>node.click())
+    async function moment(key) {
+      const marker=field('junction-guide').locator('button[data-moment="'+key+'"]')
+      await marker.evaluate(node=>{node.click();window.advanceDeparture()})
+      if(await marker.getAttribute('aria-current')!=='time') throw Error('Wrong marker selected for '+key)
+      return Number(await field('timeline').inputValue())
+    }
     async function setLanguage(lang){
       await field('startup').waitFor({state:'hidden'})
       await field('open-settings').click()
@@ -59,7 +65,8 @@ async root => {
           for(const prompt of prompts) if(cue.includes(prompt)) seen.add(prompt)
           depart ||= wait==='safe' ? cue.includes(prompts[6]) : tick>=wait
           key('Digit1',tick===5)
-          key('KeyQ',tick===10)
+          // In the braking case, look left only after pulling out.
+          key('KeyQ',tick===(wait===46?70:10))
           key('KeyB',tick===14 || tick===19)
           key('KeyZ',tick===23)
           key('ArrowUp',depart)
@@ -88,12 +95,31 @@ async root => {
       return Number(tick)
     }
     async function seekPass(lang){
+      const mirror=await moment('mirror')
+      const shoulder=await moment('shoulder')
+      const signal=await moment('signal')
+      if(!(mirror<shoulder && shoulder<signal && signal<145)) throw Error('Incorrect preparation order')
+      if(!await field('junction-paths').isHidden()) throw Error('Checks must open in the cockpit')
+      if(await moment('closest-245')!==245) throw Error('Wrong closest approach time')
+      if(await field('junction-paths').isHidden()) throw Error('Closest approach needs an overhead view')
+      for(const path of ['trace-player-future','trace-traffic-past']) {
+        if(!/^M.+ L/.test(await field(path).getAttribute('d'))) throw Error('Missing departure path '+path)
+      }
+      const reading=await field('shared-reading').textContent()
+      if(!['32 cm','12 km/h','27 km/h'].every(value=>reading.includes(value))) throw Error('Wrong reading at closest pass '+reading)
+      if(await moment('moved')!==145 || (await field('shared-reading').textContent()).includes('32 cm')) throw Error('Stale close-pass reading')
       await field('rule-events').getByRole('button',{name:new RegExp(labels[lang].near)}).evaluate(node=>node.click())
       if(await field('timeline').inputValue()!=='245') throw Error('Wrong curb departure replay frame')
       const feedback=await field('rule-events').textContent()
       if(!['32 cm','12 km/h','27 km/h'].every(value=>feedback.includes(value))) throw Error('Missing clearance or vehicle speed')
     }
     await seekPass(language)
+    if(process.env.ROUTE_SCREENSHOTS) {
+      await page.setViewportSize({width:1280,height:1040})
+      await page.evaluate(()=>window.advanceDeparture())
+      await page.screenshot({path:'output/departure-guide.png',scale:'css'})
+      await page.setViewportSize({width:800,height:620})
+    }
     const moved=await jump(labels[language].moved)
     const alongside=await jump(labels[language].alongside)
     const cleared=await jump(labels[language].ahead)
@@ -111,7 +137,10 @@ async root => {
     await page.reload()
     await drive(46,savedLanguage)
     await click('review')
+    if(await field('junction-checks').locator('span[data-moment="missing-shoulder"]').count()!==1 ||
+      await field('junction-checks').locator('button[data-moment="shoulder"]').count()!==0) throw Error('Late shoulder check counted before moving')
     const brake=await jump(labels[savedLanguage].braking)
+    if(await moment('braking-'+brake)!==brake) throw Error('Traffic braking markers disagree')
     if (brake!==170 || !(await field('timestamp').textContent()).includes(labels[savedLanguage].braking)) throw Error('Missing approaching car braking')
     await page.reload()
     await setLanguage(language)

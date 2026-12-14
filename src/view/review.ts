@@ -702,6 +702,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   let replayLanguage: LessonLanguage = 'fi'
   let kallioChecks:Map<number,string>|undefined
   let entryChecks:ReturnType<typeof groupRoadMoments>|undefined
+  let departureChecks:ReturnType<typeof groupRoadMoments>|undefined
   let peltotieChecks:ReturnType<typeof peltotieReplay>|undefined
   let parkingChecks:ReturnType<typeof parkingReplay>|undefined
   let handlingChecks:ReturnType<typeof handlingReplay>|undefined
@@ -763,7 +764,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     if (observations.value === '') return
     position = Number(observations.value)
     playing = false
-    driver = !stationPasses.has(position) && !entryChecks?.overhead.has(position) && !handlingChecks?.overhead.has(position)
+    driver = !stationPasses.has(position) && !entryChecks?.overhead.has(position) && !departureChecks?.overhead.has(position) && !handlingChecks?.overhead.has(position)
     observations.selectedIndex = 0
     update()
   })
@@ -813,22 +814,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.push(...guideChecks)
         checks.sort((a,b)=>a.tick-b.tick)
       }
-      if (end.world==='departure') {
-        const copy=curbDepartureText[language]
-        observations.labels![0].textContent=copy.observations
-        if (end.movingSince!==null) checks.push({tick:end.movingSince,label:copy.moved})
-        let previousPosition:ReturnType<typeof departureTrafficPosition> | undefined
-        let braking=false
-        for (const frame of frames) {
-          if (frame.world!=='departure') continue
-          const position=departureTrafficPosition(frame)
-          if (previousPosition && previousPosition!==position) checks.push({tick:frame.tick,label:copy.position[position]})
-          if (frame.trafficBraking && !braking) checks.push({tick:frame.tick,label:copy.braking})
-          previousPosition=position
-          braking=frame.trafficBraking
-        }
-        checks.sort((a,b)=>a.tick-b.tick)
-      }
+      departureChecks=end.world==='departure' ? groupRoadMoments(guideChecks,checks) : undefined
+      if(departureChecks) observations.labels![0].textContent=curbDepartureText[language].observations
       if (end.world==='bus-stop') {
         const bus=cityReview[language].bus
         observations.labels![0].textContent=bus.observations
@@ -1064,7 +1051,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         ? handlingReplay(end,frames,record.inputs,checks,language) : undefined
       // When the drive includes dashboard controls, keep their broader accessible label.
       if (handlingChecks && !hasControls) observations.labels![0].textContent=handlingChecks.heading
-      const grouped=kallioChecks ?? freeChecks?.labels ?? examChecks?.labels ?? nightChecks?.labels ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
+      const grouped=kallioChecks ?? departureChecks?.labels ?? freeChecks?.labels ?? examChecks?.labels ?? nightChecks?.labels ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
       const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
       observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
       for (const {tick,label} of options) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))
@@ -1096,7 +1083,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       feedback(end, tick => {
         position = tick
         playing = false
-        if (stationPasses.has(tick) || entryChecks?.overhead.has(tick) || handlingChecks?.overhead.has(tick)) driver=false
+        if (end.world==='departure' || stationPasses.has(tick) || entryChecks?.overhead.has(tick) || handlingChecks?.overhead.has(tick)) driver=false
         update()
       }, savedReport ? translateSavedAssessment(savedReport, end, language) : language === 'fi' ? assessment : undefined, record, retry, language)
       update()
