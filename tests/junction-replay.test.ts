@@ -5,6 +5,9 @@ import {lineZ,neutral,step,start,type State} from '../src/sim/intersection'
 import {junctionWinter,leftSightLine} from '../src/content/winter-junction'
 import {exampleConflict,newRecording,reconstruct} from '../src/sim/replay'
 import {approachingCar,junctionPhase,junctionReplay} from '../src/view/junction-replay'
+import {junctionMeasurements} from '../src/view/junction-measurements'
+import {junctionGuide} from '../src/view/junction-guide'
+import {recordedTrace} from '../src/view/recorded-trace'
 
 beforeAll(prepareCollisions)
 
@@ -46,6 +49,41 @@ it('keeps a recorded near miss distinct from contact and a clean crossing',()=>{
   expect(junctionPhase(guide,284)).toBe('entry')
   expect(junctionPhase(guide,285)).toBe('nearMiss')
   expect(junctionPhase(guide,guide.endTick)).toBe('nearMiss')
+})
+
+it('shows the left car at minimum clearance even as it departs, then the right car at impact',()=>{
+  const frames=drive(204,'koivula-yield')
+  const data=junctionMeasurements(frames,[],'en')!
+  const pass=frames.at(-1)!.events.find(e=>e.rule==='nearMiss')!
+  expect(data.moments.find(m=>m.key.startsWith('closest-'))).toMatchObject({tick:514,label:expect.stringContaining('from the left')})
+  const crossing=data.traffic(frames[514],'left')!
+  expect(crossing.gap.distance).toBeCloseTo(pass.closePass!.gap,10)
+  expect(data.reading(frames[514])).toContain('Gap '+Math.round(crossing.gap.distance*100)+' cm')
+  expect(data.traffic(frames[540],'right')!.gap.distance).toBe(0)
+  expect(junctionMeasurements(frames.slice(0,515),[],'sv')!.moments).toEqual([])
+})
+
+it('limits the path to one car through busy-traffic replacement and a truncated replay',()=>{
+  const frames=drive(400,'koivula-right','busy')
+  const tick=junctionReplay(frames)!.moments.passed!
+  const data=junctionMeasurements(frames.slice(0,tick+1),[],'fi')!
+  const lead=data.traffic(frames[tick-1],'right')!
+  const next=data.traffic(frames[tick],'right')!
+  expect(lead.track).not.toBe(next.track)
+  expect(next.track.points.at(-1)!.x).toBe(next.car.x)
+  expect(recordedTrace(next.track.points,tick-next.track.start).future).toEqual([])
+})
+
+it('starts a new trace when another car takes a vacated render slot',()=>{
+  const record=newRecording(85,'koivula-right','busy')
+  record.inputs=Array(3800).fill({...neutral,brake:true})
+  const frames=reconstruct(record) as State[]
+  const stream=junctionMeasurements(frames,record.inputs,'fi')!
+  const replacement=frames.map(s=>stream.traffic(s,'right')).find(t=>t &&
+    frames[0].traffic.some(car=>car.slot===t.car.slot && car.id!==t.car.id))!
+  expect(replacement.track.start).toBeGreaterThan(0)
+  expect(replacement.track.start).toBe(frames.findIndex(f=>f.traffic.some(c=>c.id===replacement.car.id)))
+  expect(recordedTrace(replacement.track.points,0).past).toEqual([])
 })
 
 it('follows the next car after the lead car passes in busy traffic',()=>{
@@ -115,6 +153,12 @@ it('keeps an early stop distinct from a stop at the line, even with no traffic c
   const guide=junctionReplay(frames)!
   expect(guide.moments.stopped).toBeUndefined()
   expect(guide.moments.missedStop).toBe(794)
+  const replay=junctionGuide(frames,'en',[{...neutral,brake:true}])!
+  expect(replay.timeline.find(m=>m.key==='own-brake')?.tick).toBe(1)
+  const early=replay.timeline.find(m=>m.key.startsWith('short-'))!
+  expect(frames[early.tick].speed).toBe(0)
+  expect(replay.describe(frames[early.tick]).reading).toContain('To stop line')
+  expect(replay.describe(frames[794]).reading).toContain('Past stop line')
   expect(junctionPhase(guide,793)).toBe('stopApproach')
   expect(junctionPhase(guide,794)).toBe('missedStop')
   expect(junctionPhase(guide,802)).toBe('entry')
@@ -137,6 +181,10 @@ it('marks the first simulation tick at rest at the STOP line',()=>{
   expect(frames[tick].speed).toBe(0)
   expect(junctionPhase(guide,tick)).toBe('stopped')
   expect(guide.moments.missedStop).toBeUndefined()
+  const replay=junctionGuide(frames,'sv',record.inputs)!
+  expect(replay.timeline.find(m=>m.key==='own-brake')?.tick).toBe(record.inputs.findIndex(i=>i.brake)+1)
+  expect(replay.describe(frames[tick]).reading).toContain('Till linjen')
+  expect(replay.timeline.some(m=>m.key.startsWith('short-'))).toBe(false)
   expect(junctionPhase(guide,guide.endTick)).toBe('signedClear')
 })
 

@@ -26,6 +26,7 @@ export function lightsAt(junction: Junction, tick: number) {
   if ('signalOffsetSeconds' in definition) return junctionLights(tick, definition.signalOffsetSeconds)
 }
 export const lineZ = junctionNetwork.lineZ // Approach-side edge of the painted line, in world metres.
+export const stopTolerance = 2
 const halfLength = 2.2
 const dt = 1 / HZ
 const halfConflict = halfLength + 0.9
@@ -114,7 +115,7 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
   const amberCommitted = lights && priorLights && committedOnAmber(lights.player, priorLights.player,
     !!previous.amberCommitted, distanceToLine, previous.speed) && speed > 0
   // Two metres of position tolerance for the simulated front bumper. A complete stop has zero speed.
-  const stoppedAtLine = previous.stoppedAtLine || (control === 'B6' && speed === 0 && frontZ >= lineZ && frontZ <= lineZ + 2)
+  const stoppedAtLine = previous.stoppedAtLine || (control === 'B6' && speed === 0 && frontZ >= lineZ && frontZ <= lineZ + stopTolerance)
   let events = previous.events
   function record(rule: JunctionEvent['rule'], side?: JunctionEvent['side'], actor?: number, closePass?: ClosePass) {
     if (!events.some(event => event.rule === rule && event.actor === actor)) events = [...events, { tick, rule, side, actor, ...(closePass && {closePass}) }]

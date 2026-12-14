@@ -74,8 +74,17 @@
               <circle id="exit-rider" stroke="#8ee8ff" stroke-width=".17" r=".92"/>
             </g>
             <g id="street-routes">
-              <path id="other-path" stroke="#8ee8ff"/>
-              <path id="left-path" stroke="#8ee8ff"/>
+              <g stroke="#8ee8ff">
+                <path id="junction-right-past" opacity=".65"/>
+                <path id="other-path" stroke-dasharray="1 .8"/>
+                <path id="junction-right-arrow"/>
+                <path id="junction-left-past" opacity=".65"/>
+                <path id="left-path" stroke-dasharray="1 .8"/>
+                <path id="junction-left-arrow"/>
+              </g>
+              <path id="junction-brake" stroke="#ff694b" stroke-width=".58"/>
+              <path id="junction-gaps" stroke="#fff" stroke-width=".18"/>
+              <path id="junction-ruler" stroke="#fff" stroke-width=".22"/>
               <path id="stop-line" stroke="#fff"/>
               <path id="junction-gaze" stroke="#fff"/>
             </g>
