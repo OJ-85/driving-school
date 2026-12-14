@@ -4,8 +4,8 @@ async root => {
     await context.addInitScript(() => {
       let time=0, pending=[]
       window.requestAnimationFrame=fn=>pending.push(fn)
-      window.advanceFreeFrame=()=>{
-        time+=1000/60+0.000001
+      window.advanceFreeFrame=(ticks=1)=>{
+        time+=ticks*1000/60+0.000001
         const work=pending; pending=[]
         work.forEach(fn=>fn(time))
       }
@@ -26,18 +26,21 @@ async root => {
     await field('description').filter({hasText:'Park'}).waitFor()
     await page.evaluate(()=>{
       window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp',bubbles:true}))
-      for(let i=0;i<405;i++) window.advanceFreeFrame()
+      window.advanceFreeFrame()
+      for(let i=0;i<404;i+=8) window.advanceFreeFrame(Math.min(8,404-i))
       window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowUp',bubbles:true}))
       document.getElementById('free-finish').click()
       window.advanceFreeFrame()
     })
     await field('feedback-title').filter({hasText:'Free driving feedback'}).waitFor()
-    await field('rule-events').filter({hasText:'Keskuskatu'}).waitFor()
+    const speed='Speed limit exceeded · Keskuskatu · 30 km/h'
+    const evidence='The limit was 30 km/h. Your speed was 7.6 km/h over the limit.'
+    await field('rule-events').filter({hasText:evidence}).waitFor()
     await click('review')
-    const event=field('rule-events').locator('button').first()
+    const event=field('rule-events').getByRole('button',{name:speed})
     await event.evaluate(node=>node.click())
     const tick=await field('timeline').inputValue()
-    if(Number(tick)<60) throw Error('Replay lost the assessed event')
+    if(Number(tick)!==309) throw Error('Unexpected speeding event at '+tick)
     await page.reload()
     await field('startup').waitFor({state:'hidden'})
     await click('open-history')
@@ -45,6 +48,7 @@ async root => {
     await click('history-replay')
     await field('timeline').waitFor()
     await field('title').filter({hasText:'Free driving in Koivula'}).waitFor()
+    await field('rule-events').filter({hasText:evidence}).waitFor()
     await event.evaluate(node=>node.click())
     if(await field('timeline').inputValue()!==tick) throw Error('Saved free drive changed the event time')
     await click('primary')
