@@ -5,6 +5,7 @@ import {prepareCollisions,rapierContact} from '../src/sim/collisions'
 import {advanceSession,authoredRecording,newRecording,startRecording} from '../src/sim/replay'
 import {sharedStreet,sharedStreetLimit,sharedStreetZone,type SharedStreetState} from '../src/sim/shared-street'
 import {bodyPoint,HZ,neutral,steerToLane,type Input} from '../src/sim/vehicle'
+import {sharedStreetGuide} from '../src/view/shared-street-guide'
 import {checkRulePair,replayDrive} from './rule-pair'
 
 beforeAll(prepareCollisions)
@@ -96,7 +97,11 @@ for(const [street,sign,lastClean] of [['home','E24',113],['walk','E26',112]] as 
     expect(cleanFrames.some(s=>s.speed===0 && s.actorSpeed>0)).toBe(true)
     expect(before.actorSpeed).toBeGreaterThan(0)
     expect(at).toMatchObject({waiting:true,actorX:before.actorX,actorSpeed:0})
-    expect(faultFrames.slice(at.tick+1).some(s=>!s.waiting && s.actorX<at.actorX)).toBe(true)
+    const walking=faultFrames.slice(at.tick+1).find(s=>!s.waiting && s.actorX<at.actorX)!
+    expect(walking.tick).toBeGreaterThan(at.tick)
+    const guide=sharedStreetGuide(faultFrames,'sv')!
+    expect(guide.timeline.find(m=>m.key==='blocked')?.tick).toBe(at.tick)
+    expect(guide.observations.find(m=>m.key==='walking')?.tick).toBe(walking.tick)
     expect(end.outcome).toBe('finished')
   })
 
@@ -150,6 +155,11 @@ it('escalates from a short gap to a bicycle collision without overwriting the fi
   expect(frames[tick-1].events).toEqual([events[0]])
   expect(rapierContact(bad.state,bad.state.actorX,bad.state.actorZ,'bicycle')).toBe(true)
   expect(assess(bad.state).weakest).toMatchObject({grade:1,worst:{tick,title:rules.touch.title}})
+  const guide=sharedStreetGuide(frames,'fi')!
+  expect(guide.timeline.some(m=>m.key==='closest')).toBe(false)
+  expect(guide.timeline.find(m=>m.key==='touch')?.tick).toBe(tick)
+  expect(guide.describe(bad.state).message).toBe(rules.touch.tip)
+  expect(guide.describe(bad.state).reading).toContain('Väli 0 cm')
 })
 
 it.each(['home','walk','cycle'] as const)('ends the %s drive when the front corner leaves the road',street=>{

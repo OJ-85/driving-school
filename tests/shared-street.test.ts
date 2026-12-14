@@ -1,8 +1,9 @@
 import {beforeAll,expect,it} from 'vitest'
+import {sharedStreetGuide} from '../src/view/shared-street-guide'
 import {assess} from '../src/learning/assessment'
 import {prepareCollisions} from '../src/sim/collisions'
 import {newRecording,reconstruct} from '../src/sim/replay'
-import {sharedStreet,sharedStreetLimit,startSharedStreet,stepSharedStreet} from '../src/sim/shared-street'
+import {sharedStreet,sharedStreetLimit,startSharedStreet,stepSharedStreet,type SharedStreetState} from '../src/sim/shared-street'
 import {neutral} from '../src/sim/vehicle'
 
 beforeAll(prepareCollisions)
@@ -21,6 +22,34 @@ it.each(Object.values(scenarios))('replays a clean journey on $name including th
   expect(s).toMatchObject({outcome:'finished',events:[]})
   const frames=reconstruct(record)
   expect(frames.at(-1)).toEqual(s)
+  const guide=sharedStreetGuide(frames,'en')!
+  const tick=(key:string)=>guide.observations.find(event=>event.key===key)!.tick
+  expect(tick('entry')).toBe(s.enteredAt)
+  expect(tick('start')).toBe(s.startedAt)
+  expect(guide.observations.map(row=>row.tick)).toEqual(guide.observations.map(row=>row.tick).sort((a,b)=>a-b))
+  const closest=frames[tick('closest')] as SharedStreetState
+  // These drives go straight. Check the replay against independent distances
+  // to the front of the car or to the nearest point of its rectangular body.
+  const gap=(frame:SharedStreetState)=>frame.sign==='E28' ? frame.z-frame.actorZ-3.1 :
+    Math.hypot(Math.max(0,Math.abs(frame.actorX-frame.x)-.9),Math.max(0,Math.abs(frame.actorZ-frame.z)-2.2))-.25
+  const minimum=Math.min(...(frames as SharedStreetState[]).map(gap))
+  expect(gap(closest)).toBeCloseTo(minimum,4)
+  expect(guide.describe(closest).reading).toContain('Gap '+minimum.toLocaleString('en',{maximumFractionDigits:1})+' m')
+  if(s.sign==='E28') {
+    const at=(key:string)=>frames[tick(key)] as SharedStreetState
+    expect(tick('start')).toBeLessThan(tick('entry'))
+    expect(at('slow').actorSpeed).toBeLessThan((frames[tick('slow')-1] as SharedStreetState).actorSpeed)
+    expect(at('resume').actorSpeed).toBeGreaterThan((frames[tick('resume')-1] as SharedStreetState).actorSpeed)
+    expect(tick('resume')).toBeLessThan(tick('exit'))
+  } else {
+    expect((frames[tick('clear')-1] as SharedStreetState).actorX).toBeGreaterThan(-map.halfWidth)
+    expect((frames[tick('clear')] as SharedStreetState).actorX).toBeLessThanOrEqual(-map.halfWidth)
+    if(s.sign==='E26') {
+      expect(tick('gate')).toBeLessThan(tick('parked'))
+      expect(tick('parked')).toBe(s.tick)
+      expect(guide.timeline.some(m=>m.key==='exit')).toBe(false)
+    } else expect(tick('exit')).toBeGreaterThan(tick('clear'))
+  }
   expect(s.enteredAt).toBeGreaterThan(0)
   expect(s.startedAt).toBeGreaterThan(0)
   if(s.sign==='E26') expect(s.speed).toBe(0)

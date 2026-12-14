@@ -156,7 +156,7 @@ Avaa **Opetuspolku** ja valitse **Opetusjakso → Riskientunnistus**. Tunnilla 1
 
 Riskientunnistuksen voi aloittaa heti. Kummallakin opetusjaksolla on oma etenemisjärjestyksensä, ja selain muistaa viimeksi valitun jakson.
 
-**Erityiskatu**-harjoituksissa Pihlajapiha (E24) harjoittaa kävelyvauhtia ja esteettömän kulun antamista ilman suojatietä. Kauppakujalla (E26) ajat kiinteistölle sen ainoan ajokelpoisen yhteyden kautta ja pysähdyt portin sisäpuolelle. Pyöräkujalla (E28) seuraat pyöräilijän hidastumista pollarien luona. Uusinnassa voit palata kadun aloitusmerkkiin sekä jalankulkijan tai pyöräilijän liikkeellelähtöön.
+**Erityiskatu**-harjoituksissa Pihlajapiha (E24) harjoittaa kävelyvauhtia ja esteettömän kulun antamista ilman suojatietä. Kauppakujalla (E26) ajat kiinteistölle sen ainoan ajokelpoisen yhteyden kautta ja pysähdyt portin sisäpuolelle. Pyöräkujalla (E28) seuraat pyöräilijän hidastumista pollarien luona. Uusinnassa voit palata kadun aloitusmerkkiin, ensimmäiseen jarrutukseen ja hetkeen, jolloin väli jalankulkijaan tai pyöräilijään oli pienimmillään. Yläkuva näyttää molempien kulkureitit ja lyhyen välin pisteviivalla. Vertaa nopeuksia pyöräilijän hidastaessa ja tarkista Kauppakujalla, oliko myös auton takaosa portin sisäpuolella pysähtyessäsi.
 
 **Kaksikaistaisen ympyrän sisäkaistalta Puistotielle** alkaa Asemanaukion sisäkaistalta. Seuraa oikeaa peiliä ja katvetta, anna takaviistosta lähestyvälle autolle tilaa ja vaihda ulkokaistalle. Kaistanvaihtomerkin palauduttua näytä poistumismerkki ennen Puistotietä. Tarvittaessa voit kiertää uuden kierroksen. Uusinnassa voit palata kaistanvaihdon kohdalle.
 

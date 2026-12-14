@@ -57,6 +57,7 @@ import { ruralEntry } from '../sim/rural-entry'
 import { ruralEntryReplay } from './rural-entry-replay'
 import { parkingFeedback, parkingMoment, parkingReplay } from './parking-review'
 import { sharedStreet } from '../sim/shared-street'
+import {sharedStreetReplayText} from '../content/shared-street-replay-text'
 import { roadworks, workLimit } from '../sim/roadworks'
 import { railway, trainPhase } from '../sim/railway'
 import { railwayText } from '../content/railway-text'
@@ -881,9 +882,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.sort((a,b) => a.tick-b.tick)
       }
       if(end.world==='shared-street') {
-        const text=sharedStreetText[language]
-        if(end.enteredAt!==null) checks.push({tick:end.enteredAt,label:text.entry})
-        if(end.startedAt!==null) checks.push({tick:end.startedAt,label:end.sign==='E28'?text.rider:text.walker})
+        observations.labels![0].textContent=sharedStreetReplayText[language].observations
+        checks.push(...guideChecks)
         checks.sort((a,b)=>a.tick-b.tick)
       }
       if (end.world === 'roadworks') {

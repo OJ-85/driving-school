@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Erityiskatujen uusinnat (4.15, 8.4 ja 8.6). Pihlajapihan, Kauppakujan ja Pyöräkujan uusinta näyttää molempien kulkijoiden nopeudet, kulkureitit ja pienimmän välin. Väli mitataan auton ja toisen liikkujan ulkoreunoista. Oppija voi verrata ensimmäistä jarrutusta jalankulkijan liikkeellelähtöön tai pyöräilijän hidastumiseen. Kauppakujalla näkee erikseen portin ohituksen ja pysähtymisen. Ajohistoriasta avattu uusinta käyttää valittua kieltä.
+
 Piha-, kävely- ja pyöräkadun sääntötestit (4.15 ja 7.11). Kuusitoista ajoparia kattavat kahdeksan sääntöä. Testit erottavat kävelyvauhdin ylityksen merkin osoittamasta rajoituksesta sekä pyöräilijän liian nopean lähestymisen liian lyhyestä turvavälistä. Skenaarioeditorin avulla hidas jalankulkija sijoitetaan lähelle merkkiä. Näin voidaan erottaa jalankulkijan kulun estäminen ja osuma ilman ylinopeutta.
 
 Pihlajakadun uusinta (8.4 ja 8.6). Yläkuvassa näkyvät oman auton ja vastaantulijan tallennetut ajolinjat. Peili- ja katvehavainnot on eroteltu sivuuttamisen ja paluun mukaan. Aikajanalta voi tarkistaa, milloin vastaantulija pääsi ohi, milloin viimeinen pysäköity auto jäi taakse ja miten B4-merkillä odottaminen erosi pakotetusta jarrutuksesta. Selitykset toimivat myös ajohistoriasta avatuissa uusinnoissa kaikilla kolmella kielellä.
