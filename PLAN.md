@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Peruutus kulman ympäri (7.11, 8.4 ja 10.3). Tunnin 4 valinnainen lisäharjoitus käyttää oikealle kääntyvää kartiorataa. Molemmat portit ylitetään peruuttamalla, minkä jälkeen auto pysäköidään suorassa siniseen ruutuun. Uusinnassa voit katsoa portit ja käännöksen puolivälin ylhäältä sekä havainnot kuljettajan paikalta. Radan mitat ja pysäköinnin suuntausraja ovat pelin harjoitusarvoja ja odottavat liikenneopettajan arviota.
+
 Suoran peruutuksen havainnot (7.11, 8.3, 8.4 ja 10.3). Ajoparit erottavat puuttuvan peili- ja olkatarkistuksen toisistaan. Arviointi ja uusinta käyttävät ensimmäisen taaksepäin suuntautuvan liikkeen havaintoja. Myöhempi tarkistus ei muuta alkuperäistä palautetta eikä kellonaikaa.
 
 Teknisen tarkastuksen päätökset (7.11, 8.3, 8.4 ja 11.9). Uusinnassa voit valita erikseen kohteen havainnon ja päätöksen. Otsikko, kuva ja palaute pysyvät saman kohteen kohdalla seuraavaan havaintoon asti. Kunkin neljän kohteen ehjästä ja viallisesta versiosta on ajopari, joka varmistaa arvosanan, havaintoajan, päätösajan ja palautteen kolmella kielellä.

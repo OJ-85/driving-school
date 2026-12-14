@@ -4,7 +4,7 @@ import { approachMarkings } from '../content/road-network'
 import { tramRoad } from '../content/road-scenarios'
 import { priorityRoad } from '../content/priority-road'
 import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, unsignedPathEnds, freeCrossingPaint } from '../content/free-driving'
-import { practiceTrack } from '../content/course-scenarios'
+import { practiceTrack, reverseTrack } from '../content/course-scenarios'
 import { carriageway, motorwayEntrySign, motorwayRampSign, motorwayBoardLimit, winterMotorway, opposingRoad } from '../content/motorway-road'
 import { cornerPavement, cornerEdges, cornerFinish, cornerRuts } from '../content/corner-track'
 import { thawOutline, thawRoad } from '../sim/gravel-thaw'
@@ -93,6 +93,10 @@ export function debugNetwork(s: Session, version = 7) {
     shape('road', cornerPavement)
     if (s.cornerRun.ruts) for (const rut of cornerRuts) shape('mark', [...rut.innerFloor, ...[...rut.outerFloor].reverse()])
     for (const mark of [...cornerEdges, cornerFinish]) rect('mark', 0, 0, mark.width, mark.length, mark)
+  } else if (s.world === 'course' && s.variant === 'reverseCorner') {
+    rect('road', 0, 0, course.width, reverseTrack.length)
+    for (const mark of [...reverseTrack.marks, course.reverseCorner.bay]) rect('mark', mark.x, mark.z, mark.width, mark.length)
+    for (const [x,z] of reverseTrack.cones) rect('obstacle', x, z, 0.48, 0.48)
   } else if (s.world === 'course') {
     yard(s.drill === 'steering', origin, s.braking?.entryKmh, s.drill === 'avoidance', s.drill === 'shifting')
   } else if (s.world === 'night-road') {

@@ -44,6 +44,7 @@ import { schoolText, schoolZone } from '../sim/school-zone'
 import { drills, missingChecks, uncheckedMirrors, type Cabin } from '../sim/practice'
 import { cockpitGaze } from '../content/cockpit-language'
 import { assessmentText, handlingStrengths, reverseFinding } from '../content/assessment-translations'
+import { reverseCornerFailure } from '../content/handling-text'
 import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
 import { cityRule, cityStrengths, laneVariantStrengths, parkingVariantStrengths } from '../content/city-feedback'
 import { ruralRule, ruralStrengths } from '../content/rural-feedback'
@@ -398,7 +399,10 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         events.push(courseEvent(s.tick,risk.cornerEdge[s.cornerRun.edge],risk.cornerAdvice,handling,'virhe'))
       } else if (s.manual?.shift && s.outcome === 'off-route') events.push(courseEvent(s.tick, manualCopy.sequence,
         manualCopy.sequenceTip, handling, 'virhe'))
-      else if (s.outcome === 'off-route') events.push(courseEvent(s.tick, copy.gateRule, copy.gateTip, handling, 'virhe'))
+      else if (s.outcome === 'off-route' && s.variant === 'reverseCorner') {
+        const corner = reverseCornerFailure(s,language)
+        events.push(courseEvent(s.tick, corner.title, corner.tip, handling, 'virhe'))
+      } else if (s.outcome === 'off-route') events.push(courseEvent(s.tick, copy.gateRule, copy.gateTip, handling, 'virhe'))
       for(const check of s.cabin.technical ?? []) {
         if(!check.answer || check.answer.hold===check.fault) continue
         const part=inspectionPart(check.topic,language), labels=inspectionText[language]

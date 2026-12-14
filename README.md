@@ -336,6 +336,8 @@ Harjoitusvalinnan **Liikkeellelähtö ja peruutus** avaa suljetun radan. A ja D 
 
 Tunnin 4 harjoituksessa **Peruutus ruutuun** tarkista peili ja katso olan yli ennen kuin auto lähtee taaksepäin. Jos toinen tarkistus unohtuu, näet palautteessa, kumpi jäi tekemättä. Valitse uusinnassa peruutuksen alku, niin näet, mitä olit tarkistanut siihen mennessä.
 
+Valitse tunnin 4 lisäharjoituksista tai harjoitusvalikosta **Peruutus kulman ympäri**. Tarkista peili ja katve, valitse R ja peruuta hitaasti kartioiden välissä. Käännä oikealle ensimmäisen keltaisen viivan jälkeen. Voit pysähtyä tarkistamaan ympäristön. Oikaise ohjaus ennen toista viivaa ja pysäytä auto kokonaan siniseen ruutuun sen pitkien sivujen suuntaisesti. Valitse P jarru pohjassa. Uusinnassa näet kummankin portin ylityksen, käännöksen puolivälin ja ruutuun saapumisen yläkuvasta.
+
 Harjoitusradan uusinnassa voit siirtyä jarrutuksen alkuun, portin läpäisyyn, pysähdykseen tai peruutuksen alkuun. Lähtötarkastuksessa näet, mitkä peilit tarkistit viimeisen istuinsäädön jälkeen. Autosta poistumisen uusinnassa voit verrata oven avaamista siihen, milloin pyöräilijä ohitti oven. Voit avata saman tallenteen suomeksi, ruotsiksi tai englanniksi.
 
 Valitse **Katseet ennen oven avaamista** -kohdasta vasen sivupeili tai katse vasemman olan yli. **Liian aikaisin** vie viimeiseen tarkistukseen, joka oli jo vanhentunut oven avautuessa. **Ei katsetta** tarkoittaa, ettei kyseistä havaintoa tallentunut ennen avaamista. Yläkuvassa keltainen alue näyttää, mihin ovi avautuu. Sininen viiva seuraa pyöräilijän reittiä.

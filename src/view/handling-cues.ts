@@ -1,4 +1,6 @@
 import type { LessonLanguage } from '../content/lesson-translations'
+import { reverseCornerText } from '../content/handling-text'
+import { alignedAfterCorner, reverseCornerGuide } from '../sim/reverse-corner'
 import type { KeyLabel } from '../controls/bindings'
 import { course, steeringGuide, steeringTarget, type PracticeState } from '../sim/practice'
 
@@ -49,11 +51,13 @@ export function handlingCue(s: PracticeState, language: LessonLanguage, key: Key
   const copy = cues[language]
   if (s.drill === 'inspection') return copy.inspection
   if (s.phase === 'forward' && s.gear !== 'D') return copy.gear(key('brake', language), 'D', key('drive', language))
+  function steeringCue(steer:number) {
+    return steer < 0 ? copy.left + ' (' + key('steerLeft', language) + ').' : steer > 0 ? copy.right + ' (' + key('steerRight', language) + ').' : copy.release
+  }
   if (s.drill === 'steering') {
     const target = steeringTarget(s)
     const metres = Math.round(Math.hypot(s.x - target.x, s.z - target.z))
-    const steer = steeringGuide(s)
-    const direction = steer < 0 ? copy.left + ' (' + key('steerLeft', language) + ').' : steer > 0 ? copy.right + ' (' + key('steerRight', language) + ').' : copy.release
+    const direction = steeringCue(steeringGuide(s))
     const goal = s.gatesPassed < course.steeringGates.length ? copy.gate(s.gatesPassed + 1, metres) : copy.straighten + ' ' + copy.centre(metres)
     return direction + ' ' + goal
   }
@@ -61,8 +65,17 @@ export function handlingCue(s: PracticeState, language: LessonLanguage, key: Key
     if (!s.sawMirror) return copy.mirrors(key('mirror-left', language), key('mirror-center', language), key('mirror-right', language))
     if (!s.sawShoulder) return copy.shoulder(key('shoulder-left', language), key('shoulder-right', language))
   }
-  if (s.phase === 'reverse' && s.reverseEntry) return copy.park(key('park', language))
+  const corner = s.variant === 'reverseCorner'
+  if (s.phase === 'reverse' && s.reverseEntry && (!corner || alignedAfterCorner(s))) return copy.park(key('park', language))
   if (s.phase === 'reverse' && s.gear !== 'R') return copy.gear(key('brake', language), 'R', key('reverse', language)) + ' ' + copy.rear
+  if (corner) {
+    const labels = reverseCornerText[language]
+    const steer = reverseCornerGuide(s)
+    if (!steer && s.z < 0) return labels.approach(Math.ceil(-s.z))
+    const bay = course.reverseCorner.bay
+    const goal = s.gatesPassed < 2 ? labels.bend : copy.blue + ' ' + copy.centre(Math.round(Math.hypot(s.x-bay.x,s.z-bay.z)))
+    return steeringCue(steer) + ' ' + goal
+  }
   const forward = s.phase === 'forward'
   const target = forward ? course.stopBay : course.reverseBay
   return (forward ? copy.yellow : copy.blue) + ' ' + copy.centre(Math.round(Math.hypot(s.x - target.x, s.z - target.z)))

@@ -27,6 +27,28 @@ function distanceMarks(length: number) {
 }
 
 const shortTrack = { length: course.length, cones: course.cones, marks: distanceMarks(course.length) }
+
+// Two straight lanes joined by a quarter circle centred on the course origin.
+function cornerTrack(map: typeof course) {
+  const {radius, laneWidth, gateOffset, bay} = map.reverseCorner
+  const cones: number[][] = []
+  for (const side of [-1, 1]) {
+    const r = radius + side * laneWidth / 2
+    for (let d = 2; d <= bay.x + bay.width / 2; d += 2) cones.push([-r, -d], [d, r])
+    const count = Math.ceil(Math.PI * r / 4)
+    for (let i = 0; i <= count; i++) {
+      const angle = Math.PI / 2 * i / count
+      cones.push([-r * Math.cos(angle), r * Math.sin(angle)])
+    }
+  }
+  const marks = [
+    {x: -radius, z: -gateOffset, width: laneWidth, length: 0.16},
+    {x: gateOffset, z: radius, width: 0.16, length: laneWidth},
+  ]
+  return {length: map.length, cones, marks}
+}
+
+export const reverseTrack = cornerTrack(course)
 const fastTrack = course.fastBrakingTrack
 const longTrack = { length: fastTrack.length, cones: [...course.cones,
   ...fastTrack.coneRowsZ.flatMap(z => [-3.5, 3.5].map(x => [x, z]))], marks: distanceMarks(fastTrack.length) }
@@ -72,6 +94,13 @@ export function readCourseScenarios(file: typeof courseFile, ids: Set<string>) {
   const corner = map.corner
   requireField(Object.values(corner).every(n => Number.isFinite(n)) && corner.laneWidth > 2.2 &&
     corner.radius > corner.laneWidth && corner.approach > 5 && corner.finishX > 5, label + 'corner')
+  const turn = map.reverseCorner
+  const bay = turn.bay
+  requireField(Number.isFinite(turn.radius) && turn.radius >= 4.65 && turn.laneWidth >= 4 &&
+    turn.radius > turn.laneWidth / 2 && Number.isInteger(turn.gateOffset / 2) && turn.gateOffset > 0 &&
+    bay.z === turn.radius && bay.width >= 4.4 && bay.length >= 1.8 && bay.length < turn.laneWidth &&
+    bay.x - bay.width / 2 > turn.gateOffset && inside(bay.x, bay.z, bay.width / 2, turn.laneWidth / 2) &&
+    inside(-turn.radius, 0, turn.laneWidth / 2, bay.x + bay.width / 2), label + 'reverseCorner')
   const ruts = map.ruts
   requireField(Object.values(ruts).every(n => Number.isFinite(n) && n > 0) && ruts.depth < ruts.shoulderWidth &&
     ruts.floorWidth + 2 * ruts.shoulderWidth < ruts.spacing &&
@@ -100,7 +129,10 @@ export function readCourseScenarios(file: typeof courseFile, ids: Set<string>) {
       (task !== 'steering' || start.z > map.steeringGates[0].z), id + '.startAt')
     if (task === 'shifting') requireField(start.z > map.shiftBay.z + map.shiftBay.length, id + '.startAt')
     if (task === 'avoidance') requireField(start.z > avoidance.gates[0].z, id + '.startAt')
-    const cones = task === 'corner' ? [] : task === 'steering' ? gateCones : task === 'avoidance' ? avoidanceCones(map) :
+    if (key === 'reverseCorner') requireField(task === 'reverse' && start.x === -turn.radius &&
+      start.z + 2.2 < -turn.gateOffset && -start.z + 2.2 <= bay.x + bay.width / 2, id + '.startAt')
+    const cones = key === 'reverseCorner' ? cornerTrack(map).cones :
+      task === 'corner' ? [] : task === 'steering' ? gateCones : task === 'avoidance' ? avoidanceCones(map) :
       task === 'shifting' ? [...map.cones, ...fast.coneRowsZ.flatMap(z => [-3.5,3.5].map(x => [x,z]))] : map.cones
     requireField(cones.every(([x, z]) => Math.hypot(Math.max(0, Math.abs(x - start.x) - 0.9),
       Math.max(0, Math.abs(z - start.z) - 2.2)) > 0.24), id + '.startAt')

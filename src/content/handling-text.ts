@@ -1,8 +1,55 @@
 import type { CourseVariant } from './course-scenarios'
+import type { LessonLanguage } from './lesson-translations'
 import course from './practice-course.json'
 
 export function isHandlingPractice(variant:CourseVariant) {
-  return variant==='combined' || variant==='inspection' || variant==='exit' || variant==='stop' || variant==='steering' || variant==='reverse'
+  return variant==='combined' || variant==='inspection' || variant==='exit' || variant==='stop' || variant==='steering' || variant==='reverse' || variant==='reverseCorner'
+}
+
+export const reverseCornerText = {
+  fi: {
+    approach: (m:number) => `Peruuta hitaasti suoraan. Kulmaan ${m} m.`,
+    bend: 'Seuraa kartioita ja tarkkaile auton etukulmaa.',
+    halfway: 'Käännöksen puoliväli · 45°',
+    route: 'Peruutus kulman ympäri keskeytyi',
+    routeTip: 'Peruuta molempien keltaisten viivojen yli kartioiden välistä. Voit pysähtyä kesken käännöksen.',
+    bay: 'Peruutus ruutuun jäi kesken',
+    bayTip: 'Peruuta koko auto sinisen ruudun sisään ennen kuin valitset P.',
+    alignment: 'Auto ei ollut suorassa ruudussa',
+    alignmentTip: 'Oikaise ohjaus ennen toista keltaista viivaa ja peruuta ruudun pitkien sivujen suuntaisesti.',
+    summary: course.scenarios.reverseCorner.summary,
+  },
+  sv: {
+    approach: (m:number) => `Backa långsamt rakt bakåt. ${m} m till hörnet.`,
+    bend: 'Följ konerna och håll uppsikt över bilens främre hörn.',
+    halfway: 'Halvvägs i svängen · 45°',
+    route: 'Backningen runt hörnet avbröts',
+    routeTip: 'Backa över båda gula linjerna mellan konerna. Du kan stanna i svängen.',
+    bay: 'Backningen in i rutan blev inte klar',
+    bayTip: 'Backa in hela bilen i den blå rutan innan du väljer P.',
+    alignment: 'Bilen stod inte rakt i rutan',
+    alignmentTip: 'Räta upp hjulen före den andra gula linjen och backa parallellt med rutans långsidor.',
+    summary: 'Du kontrollerade utrymmet bakom bilen, backade åt höger runt hörnet och parkerade i den blå rutan.',
+  },
+  en: {
+    approach: (m:number) => `Reverse slowly in a straight line. ${m} m to the corner.`,
+    bend: 'Follow the cones and watch the front corner of the car.',
+    halfway: 'Halfway through the turn · 45°',
+    route: 'Reverse turn interrupted',
+    routeTip: 'Reverse across both yellow lines between the cones. You can stop during the turn.',
+    bay: 'Reverse parking incomplete',
+    bayTip: 'Reverse the whole car into the blue bay before selecting P.',
+    alignment: 'Car parked at an angle',
+    alignmentTip: 'Straighten the wheels before the second yellow line and reverse parallel to the long sides of the bay.',
+    summary: 'You checked behind you, reversed around the corner to the right and parked in the blue bay.',
+  },
+}
+
+export function reverseCornerFailure(state:{gatesPassed:number,reverseEntry:boolean}, language:LessonLanguage) {
+  const copy = reverseCornerText[language]
+  if (state.gatesPassed < 2) return {title:copy.route, tip:copy.routeTip}
+  if (!state.reverseEntry) return {title:copy.bay, tip:copy.bayTip}
+  return {title:copy.alignment, tip:copy.alignmentTip}
 }
 
 export const handlingText={
