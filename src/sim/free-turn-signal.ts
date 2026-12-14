@@ -1,4 +1,5 @@
 import { freeLanes } from '../content/free-driving'
+import type { Lane } from '../content/road-network'
 import { indicators, type Indicators, type Signal, type Vehicle } from './vehicle'
 import { signalAtTurnStart, signalDuringTurn, type SignalFault } from './turn-signal'
 
@@ -16,6 +17,12 @@ export interface TurnSignals {
 
 const startAngle = 0.12
 const alignedWithExit = Math.PI / 2 - 0.22
+
+// Only an exit onto a different street counts. Ignore swerves and missed navigation cues.
+export function confirmedTurn(approach:Lane,current:Lane,speed:number) {
+  const cross=approach.dx*current.dz-approach.dz*current.dx
+  if(current.from===approach.to && cross!==0 && speed>0) return cross<0 ? 'left' : 'right'
+}
 
 export function assessTurnSignal(previous:Indicators, tracker:TurnSignals, car:Vehicle, request:Signal | undefined,
   previousLane:number, currentLane:number, tick:number) {
@@ -45,10 +52,8 @@ export function assessTurnSignal(previous:Indicators, tracker:TurnSignals, car:V
   }
   let fault:SignalFault | undefined, demonstrated=tracker.demonstrated
   if (current!==approach && (aligned || !bending || !turn)) {
-    const cross=approach.dx*current.dz-approach.dz*current.dx
-    // Score only a confirmed exit onto a different street. A swerve or missed navigation cue is not a turn.
-    if (current.from===approach.to && cross!==0 && car.speed>0) {
-      const side=cross<0 ? 'left' : 'right'
+    const side=confirmedTurn(approach,current,car.speed)
+    if (side) {
       confirmed=side
       fault=turn?.side===side ? turn.fault : 'missing'
       if (!fault) demonstrated=true

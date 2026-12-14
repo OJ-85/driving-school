@@ -41,6 +41,7 @@ import { departure, departureTrafficPosition } from '../sim/departure'
 import { detour, missedRouteSign, signposted } from '../sim/signposted'
 import { cyclePractice, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { freeSignalText, freeText } from '../content/free-driving'
+import { freeGuideText } from '../content/free-guide-text'
 import { kallioText } from '../content/kallio-approach'
 import { kallioYieldText } from '../content/kallio-crossings'
 import { plannedText, routeLabel } from '../content/kallio-route-drive'
@@ -321,7 +322,8 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     el('feedback-title').textContent = final.outcome === 'collision' ? impact : final.outcome === 'off-route' ? practice?.offRoute ?? copy.edge :
       final.outcome==='timeout' && practice ? practice.timeout : practice?.finished ?? copy.ended
     el('feedback-body').textContent = copy.distance+' · '+Math.round(final.distance)+' m'
-    el('feedback-tip').textContent = final.cyclist?.entry ? unsignedCycleText[language].priority+' '+unsignedCycleText[language].tip : freeCue(final,language)
+    el('feedback-tip').textContent = final.cyclist?.entry ? unsignedCycleText[language].priority+' '+unsignedCycleText[language].tip :
+      practice ? freeCue(final,language) : report.weakest?.worst?.tip ?? (final.arrived ? copy.arrived+' · '+copy.places[final.destination] : copy.review)
     source.hidden = !practice
     if (exercise) trafficActSource('Tieliikennelaki 729/2018, '+exercise.section,language)
     return
@@ -832,9 +834,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       }
       const examChecks=end.world==='exam-road' ? groupRoadMoments(guideChecks,checks) : undefined
       if(examChecks) observations.labels![0].textContent=residentialExamText[language].title
-      const cycle=end.world==='free-drive' && cyclePractice(end.scenarioId)
-      const cycleChecks=cycle ? groupRoadMoments(guideChecks,checks) : undefined
-      if(cycle) observations.labels![0].textContent=cycle.text[language].title
+      const freeChecks=end.world==='free-drive' ? groupRoadMoments(guideChecks,checks) : undefined
+      if(end.world==='free-drive') observations.labels![0].textContent=cyclePractice(end.scenarioId)?.text[language].title ?? freeGuideText[language].title
       const parked=end.world==='course'?end:null
       if(parked?.exit){
         const copy = examRoadText[language]
@@ -1035,7 +1036,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         ? handlingReplay(end,frames,record.inputs,checks,language) : undefined
       // When the drive includes dashboard controls, keep their broader accessible label.
       if (handlingChecks && !hasControls) observations.labels![0].textContent=handlingChecks.heading
-      const grouped=kallioChecks ?? cycleChecks?.labels ?? examChecks?.labels ?? nightChecks?.labels ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
+      const grouped=kallioChecks ?? freeChecks?.labels ?? examChecks?.labels ?? nightChecks?.labels ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
       const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
       observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
       for (const {tick,label} of options) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))

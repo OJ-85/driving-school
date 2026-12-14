@@ -1,11 +1,11 @@
 async root => {
-  const ctx=await root.context().browser().newContext()
+  const ctx=await root.context().browser().newContext({viewport:{width:390,height:844},serviceWorkers:'block'})
   try {
     await ctx.addInitScript(()=>{
       let time=0, pending=[]
       window.requestAnimationFrame=fn=>pending.push(fn)
-      window.advanceTurnFrame=()=>{
-        time+=1000/60+0.000001
+      window.advanceTurnFrame=(ticks=1)=>{
+        time+=ticks*1000/60+0.000001
         const work=pending; pending=[]
         work.forEach(fn=>fn(time))
       }
@@ -25,13 +25,19 @@ async root => {
     const displayed=await page.evaluate(()=>{
       const limits=[]
       const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
-      for (let t=1;t<=1340;t++) {
+      window.advanceTurnFrame()
+      // Keyboard steering builds gradually. Hold the right key until the exit is aligned.
+      // Batch identical inputs without skipping any key transition or accelerator pulse.
+      const changes=[150,690,698,745,810,816,820,821,863,900,1110,1341]
+      for (let t=1;t<=1340;) {
         key('ArrowUp',t<150 || t%100<18 || t>=900 && t<1110)
-        key('KeyD',t>=776 && t<859)
+        key('KeyD',t>=745 && t<863)
         if (t===690 || t===698) key('Digit3',t===690)
         if (t===810 || t===816) key('KeyE',t===810)
         if (t===820 || t===821) key('KeyX',t===820)
-        window.advanceTurnFrame()
+        const n=Math.min(8,changes.find(tick=>tick>t)-t,t%100<18 ? 18-t%100 : 100-t%100)
+        window.advanceTurnFrame(n)
+        t+=n
         const limit=document.getElementById('speed-limit').textContent
         if (limits.at(-1)!==limit) limits.push(limit)
       }
@@ -54,22 +60,81 @@ async root => {
     const shoulder='Right blind spot check missed · Torikatu'
     const observationTick=await seek(shoulder)
     const missedMirror=await field('rule-events').getByRole('button',{name:/Right mirror check missed/}).count()
-    if (observationTick<=776 || observationTick>=810 || observationTick>=tick || missedMirror) throw Error('Turn observation mismatch '+JSON.stringify({observationTick,tick,missedMirror}))
+    if (observationTick<=745 || observationTick>=810 || observationTick>=tick || missedMirror) throw Error('Turn observation mismatch '+JSON.stringify({observationTick,tick,missedMirror}))
     const stop='Stop line crossed without stopping · Torikatu'
     const stopTick=await seek(stop)
     const speedTicks=[]
     for (const limit of [40,30]) speedTicks.push(await seek('Speed limit exceeded · Torikatu · '+limit+' km/h'))
     if (!(tick<speedTicks[0] && speedTicks[0]<stopTick && stopTick<speedTicks[1])) throw Error('Event order approaching STOP changed')
     if (tick<=820 || tick>=990) throw Error('Replay did not seek to the confirmed turn')
+    async function guide(language) {
+      const panel=field('junction-guide')
+      if(await panel.getAttribute('lang')!==language) throw Error('Wrong guide language')
+      async function jump(key,tick) {
+        const row=panel.locator('button[data-moment="'+key+'-'+tick+'"]')
+        await row.evaluate(node=>{node.click();window.advanceTurnFrame()})
+        if(await row.getAttribute('aria-current')!=='time' || Number(await field('timeline').inputValue())!==tick)
+          throw Error('Wrong guide time '+key)
+      }
+      const path=id=>field(id).getAttribute('d')
+      await jump('look',690)
+      await jump('turn',771)
+      if(await panel.locator('[aria-current=time]').count()!==1) throw Error('Duplicate turn target')
+      if((await field('feedback-tip').textContent()).includes('Turn left')) throw Error('Stale directions after finishing')
+      if(!await path('trace-player-past') || !await path('trace-player-future') || !await path('free-body'))
+        throw Error('Missing turn path')
+      if(await field('cycle-exercise').getAttribute('display')!=='none') throw Error('Unexpected cycle practice overlay')
+      const reading=await field('shared-reading').textContent()
+      if(language==='en' && (!reading.includes('Mirror · checked') || !reading.includes('Blind spot · missed')))
+        throw Error('Wrong confirmed observations '+reading)
+      if(process.env.ROUTE_SCREENSHOTS) {
+        await page.locator('canvas').first().scrollIntoViewIfNeeded()
+        await page.screenshot({path:'output/route-turn-'+language+'.png'})
+        await panel.evaluate(node=>node.scrollIntoView({block:'start'}))
+        await page.screenshot({path:'output/route-guide-'+language+'.png'})
+      }
+      await jump('look',810)
+      await jump('indicator',820)
+      await jump('exit',863)
+      await jump('limit',932)
+      if(!/40 km\/h/.test(await field('shared-reading').textContent())) throw Error('Higher speed limit missing')
+      await jump('limit',1260)
+      await jump('line',1298)
+      if(!await path('free-stop-line') || !/30 km\/h/.test(await field('shared-reading').textContent())) throw Error('Missing STOP approach')
+      if(process.env.ROUTE_SCREENSHOTS) {
+        await page.locator('canvas').first().scrollIntoViewIfNeeded()
+        await page.screenshot({path:'output/route-stop-'+language+'.png'})
+      }
+      await field('observations').selectOption('932')
+      if(await field('timeline').inputValue()!=='932') throw Error('Wrong speed sign in observations')
+      await click('camera')
+    }
+    if(observationTick!==771 || tick!==863 || stopTick!==1298 || speedTicks.join()!=='1141,1319') throw Error('Unexpected assessment ticks')
+    await guide('en')
+    await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
     await page.reload()
     await field('startup').waitFor({state:'hidden'})
     await click('open-history')
     await field('history-replay').waitFor()
     await click('history-replay')
+    await field('history').waitFor({state:'hidden'})
     await field('timeline').waitFor()
     if (await seek(label)!==tick || await seek(shoulder)!==observationTick || await seek(stop)!==stopTick) throw Error('Saved turn or STOP time changed')
     for (const [i,limit] of [40,30].entries()) {
       if (await seek('Speed limit exceeded · Torikatu · '+limit+' km/h')!==speedTicks[i]) throw Error('Saved speeding event changed')
+    }
+    for (const language of ['fi','sv']) {
+      await click('primary')
+      await page.locator('#history form[method="dialog"] button').first().evaluate(node=>node.click())
+      await click('open-settings')
+      await field('settings-language').selectOption(language)
+      await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
+      await click('open-history')
+      await field('history-replay').waitFor()
+      await click('history-replay')
+      await field('history').waitFor({state:'hidden'})
+      await field('timeline').waitFor()
+      await guide(language)
     }
     return {actualExit:'Torikatu',lateSignalTick:tick,observationTick,displayed,speedTicks,stopTick,restored:true}
   } finally { await ctx.close() }
