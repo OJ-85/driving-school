@@ -10,13 +10,13 @@ async root => {
   ]
   const results = []
   for (const copy of cases) {
-    const context = await root.context().browser().newContext()
+    const context = await root.context().browser().newContext({viewport:{width:860,height:680}})
     try {
       await context.addInitScript(() => {
         let clock = 0, pending = []
         window.requestAnimationFrame = fn => pending.push(fn)
-        window.schoolFrame = () => {
-          clock += 1000/60 + 0.000001
+        window.schoolFrame = (ticks=1) => {
+          clock += ticks*1000/60 + 0.000001
           const work = pending
           pending = []
           work.forEach(fn => fn(clock))
@@ -43,11 +43,16 @@ async root => {
           else held.delete(code)
           window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', {code, bubbles:true}))
         }
-        for (let i=0; i<1800 && node('review').hidden; i++) {
+        // Advance the fixed-step simulation in small batches. Keep the
+        // graphics queue bounded on software-rendered browsers.
+        const gl=document.querySelector('canvas').getContext('webgl2')
+        for (let i=0; i<1800 && node('review').hidden; i+=6) {
           const speed = Number(node('speed').textContent)
           key('ArrowDown', clean && speed > 18)
           key('ArrowUp', !clean || speed < 17)
-          window.schoolFrame()
+          window.schoolFrame(6)
+          if(i%150===0) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+          if(gl.isContextLost()) throw Error('Lost WebGL context at the school gate')
           cues.add(node('description').textContent)
         }
         for (const code of held) key(code,false)
@@ -56,6 +61,39 @@ async root => {
       assert(cues.includes(copy.approach) && cues.includes(copy.children) && cues.includes('20 km/h'), 'Missing coaching')
       assert(await by('feedback-title').innerText() === copy.result && (await by('area-grades').textContent()).includes(copy.evidence), 'Wrong assessment')
       assert((await by('source').innerText()).includes(copy.law) && await by('source').getAttribute('hreflang') === (copy.lang === 'en' ? 'fi' : 'sv'), 'Wrong legal reference')
+      async function guide(saved) {
+        const path=id=>by(id).getAttribute('d')
+        async function jump(key) {
+          const button=by('junction-guide').locator('button[data-moment="'+key+'"]')
+          await button.evaluate(node=>{node.click();window.schoolFrame()})
+          assert(await button.getAttribute('aria-current')==='time','Wrong marker '+key)
+          return Number(await by('timeline').inputValue())
+        }
+        const sign=await jump('sign-30')
+        assert(await by('junction-paths').isVisible() && await path('school-signs') && await path('school-range'),'Missing sign or target overlay')
+        assert((await by('shared-reading').innerText()).includes(copy.sign+' 30'),'Wrong limit on entry')
+        const start=await path('school-children')
+        const gate=await jump('gate')
+        const range=await by('shared-reading').innerText()
+        assert(start && start!==await path('school-children'),'The children should walk toward the kerb')
+        assert(range.includes(copy.target+' 20 km/h') && range.includes(copy.sign+' 30 km/h'),'Missing target or posted limit')
+        if(!saved && process.env.SCHOOL_SCREENSHOTS) {
+          await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'start'}))
+          await page.screenshot({path:'output/school-'+copy.lang+'.png'})
+        }
+        if(copy.lang==='sv') {
+          assert(await jump('children-1')===gate,'Missing school gate feedback')
+          const first=await jump('limit-0'),second=await jump('limit-1'),last=await jump('limit-2')
+          assert(first<second && second===sign && gate<last,'Repeated speeding events mixed up')
+        } else {
+          const braking=by('junction-guide').locator('button[data-moment^="brake-"]').first()
+          await braking.evaluate(node=>{node.click();window.schoolFrame()})
+          assert(await path('school-brake'),'Missing brake marker')
+        }
+        const clear=await jump('clear')
+        assert(!(await by('shared-reading').innerText()).includes(copy.target),'Target held after passing children')
+        return [sign,gate,clear,await jump('sign-40')]
+      }
       async function seekLandmarks() {
         const options = await by('observations').locator('option').evaluateAll(nodes => nodes.map(n => ({tick:Number(n.value), text:n.textContent})))
         const ticks = []
@@ -71,13 +109,16 @@ async root => {
         return ticks
       }
       await click('review')
+      const guideTicks=await guide(false)
       const ticks = await seekLandmarks()
+      assert(JSON.stringify(guideTicks)===JSON.stringify(ticks),'Replay guide and observation menu differ')
       await page.reload()
       await by('startup').waitFor({state:'hidden'})
       await click('open-history')
       await by('history-replay').waitFor()
       await click('history-replay')
       await by('replay-tools').waitFor()
+      assert(JSON.stringify(await guide(true))===JSON.stringify(ticks),'Saved guide changed')
       assert(JSON.stringify(await seekLandmarks()) === JSON.stringify(ticks), 'Saved replay changed landmark times')
       results.push({language:copy.lang, landmarks:ticks})
     } finally { await context.close() }

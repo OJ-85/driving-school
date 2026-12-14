@@ -22,6 +22,12 @@ export function schoolText(text: string, cautionSpeed = triggers.cautionSpeed) {
   return text.replaceAll('{cautionSpeed}', String(cautionSpeed))
 }
 
+// Compare in the simulator's units. Converting 30 / 3.6 back to km/h
+// produces 30.000000000000004, which would mark the limit itself as speeding.
+export function exceedsSchoolSpeed(speed:number,limit:number) {
+  return speed>limit/3.6
+}
+
 export function postedLimit(z: number) {
   return schoolRoad.lanes[schoolRoad.sectionAt(z - 2.2)].street.limit
 }
@@ -62,8 +68,8 @@ export function stepSchool(previous: SchoolState, input: Input): SchoolState {
       events = [...events, { tick, rule, segment, limit }]
     }
   }
-  if (motion.speed * 3.6 > limit) record('limit')
-  if (nearChildren(motion.z, previous.children) && motion.speed * 3.6 > triggers.cautionSpeed) record('children')
+  if (exceedsSchoolSpeed(motion.speed,limit)) record('limit')
+  if (nearChildren(motion.z, previous.children) && exceedsSchoolSpeed(motion.speed,triggers.cautionSpeed)) record('children')
   return {
     ...previous, ...motion, tick, events, eventTick: events[0]?.tick ?? null,
     walkingTicks: previous.walkingTicks + Number(segment > 0),
