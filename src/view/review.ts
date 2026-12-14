@@ -813,7 +813,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       }
       parkingChecks=end.world==='parking' ? parkingReplay(frames,checks,language) : undefined
       if (parkingChecks) observations.labels![0].textContent=parkingChecks.heading
-      const tourChecks=end.world==='rural-tour' ? ruralTourReplay(end,frames,checks,language) : undefined
+      const tourChecks=end.world==='rural-tour' ? ruralTourReplay(end,frames,checks,language,guideChecks) : undefined
       if (tourChecks) observations.labels![0].textContent=tourChecks.heading
       if ('rain' in end && end.rain) {
         const visibility=visibilityText[language]
