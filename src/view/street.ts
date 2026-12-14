@@ -33,7 +33,7 @@ import { thawOutline, thawRoad } from '../sim/gravel-thaw'
 import { ruralTour, ruralRoad, ruralTraffic } from '../sim/rural-tour'
 import { carriageway, motorway, motorwayEntrySign, motorwayRampSign, motorwayBoardLimit, winterMotorway, opposingRoad, rampShift } from '../content/motorway-road'
 import { destinationBoard } from './destination-board'
-import { aboveFocus, stationFraming } from './world-views'
+import { aboveFocus, kallioFraming, stationFraming } from './world-views'
 import { signedRoadFor, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, twoLaneRoundabout, turnRoads } from '../content/road-scenarios'
 import type { RoadStrip } from '../content/road-network'
 import { junctionSign } from './junction-sign'
@@ -2597,8 +2597,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       camera.up.set(0, 0, -1)
       const centerZ = state.world === 'school' ? state.z - 7 : state.world === 'narrow-street' ? 1 : state.world === 'crossing' ? 24 : state.world === 'departure' ? 30 : 4
       const focus = aboveFocus[state.world]
-      const station=replay && state.world==='kamppi' ? stationFraming(state,camera.aspect,camera.fov) : undefined
-      const point = station ?? (typeof focus === 'function' ? focus(state) : focus === 'car' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ })
+      const city=replay && state.world==='kamppi' ? stationFraming(state,camera.aspect,camera.fov) :
+        replay && state.world==='kallio' && state.turnSignals ? kallioFraming(state,camera.aspect,camera.fov) : undefined
+      const point = city ?? (typeof focus === 'function' ? focus(state) : focus === 'car' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ })
       // Keep both cars legible throughout a pass without a sudden zoom at minimum clearance.
       // Fit the full night sighting range with room behind the learner's car.
       // Keep the framing stable when switching beams or scrubbing the replay.
@@ -2608,8 +2609,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         cycleReplay ? Math.max(50,48/camera.aspect) :
         replay && state.world==='rural-tour' && state.thaw ? Math.max(27,22/camera.aspect) :
         currentExit ? Math.max(14,17/camera.aspect) :
-        station ? station.height :
-        replay && state.world==='kallio' && state.turnSignals ? Math.max(32,32/camera.aspect) :
+        city ? city.height :
         reversingCorner ? Math.max(29,29/camera.aspect) :
         threePoint ? Math.max(28,16/camera.aspect) :
         state.world==='parking' ? Math.max(23,28/camera.aspect) :

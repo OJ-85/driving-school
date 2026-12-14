@@ -40,6 +40,8 @@ Ryhmity Kallion kaksisuuntaisella kadulla hyvissä ajoin ennen käännöstä. Oi
 
 Kallion reittiajossa tarkista peili ja kääntymispuolen katve ennen käännöstä. Oikealle kääntyessä tarkista oikea sivupeili. Vasemmalle kääntyessä voit käyttää vasenta sivupeiliä tai taustapeiliä. Katveen voit tarkistaa olkatarkistuksella tai kääntämällä näkymää olan yli. Palautteesta näet puuttuneet tarkistukset ja käännöksen aikana tehdyn tarkistuksen ajankohdan. Valitse tapahtuma ajohistoriasta palataksesi käännöksen alkuun.
 
+Avaa Kallion reittiajon uusinnassa jalankulkijan tai pyöräilijän tapahtuma. Yhtenäinen viiva näyttää kuljetun matkan, katkoviiva seuraavat tallennetut sekunnit ja valkoinen jana välin autoon. E1 viittaa liikennemerkistä tunnistettavaan suojatiehen. Vertaa ensimmäistä jarrutusta jalankulkijan liikkeellelähtöön. Läheltä piti -tilanteessa **Pienin väli** vie mittaushetkeen.
+
 Valitse uusinnassa peili, katve tai vilkku nähdäksesi tilanteen kuljettajan paikalta. Jos ajoit useita käännöksiä, numerot erottavat ne toisistaan. Ajasta näet, teitkö tarkistuksen ennen ohjauksen alkua vai vasta kääntyessä. Valitse ryhmittyminen, niin yläkuvan turkoosi katkoviiva osoittaa kadun keskilinjan ja valkoinen viiva etäisyyden auton keskikohtaan. Vanhoissa tallenteissa näkyvät vain kyseisen version mittaamat tiedot.
 
 Näytä suuntamerkki hyvissä ajoin ennen risteyksessä kääntymistä ja pidä se päällä käännöksen ajan. Kallion reittiajo kertoo, mille kadulle käännyit ja milloin myöhäinen vilkku syttyi suhteessa käännöksen alkuun. Harjoituksen pisteytys käyttää puolen sekunnin vähimmäisennakkoa. Ajohistoriasta pääset hetkeen, jolloin poistumiskatu varmistui. [Tieliikennelain 48 §](https://www.finlex.fi/fi/lainsaadanto/2018/729)

@@ -6,9 +6,40 @@ import { kallioReplayChecks } from '../src/view/kallio-replay'
 import { approachRuler, kallioGuide } from '../src/view/kallio-guide'
 import type { KallioState } from '../src/sim/kallio'
 import { controllerDrive } from './kallio-controller'
+import { kallioFraming } from '../src/view/world-views'
+import { kallioWalkerPoint } from '../src/content/kallio-crossings'
 
 const left={from:'1525997449',to:'edge-38026874-1-1'}
 const twoRights={from:'edge-36732482-2-0',to:'edge-139217744-2-1'}
+
+it('shows the measured pedestrian gap one tick before confirmation and keeps the grade at confirmation',async()=>{
+  const {record,frames}=await recording({from:'1525997449',to:'1525997444'},{ignoreCrossings:[315726910],speed:4.75})
+  const guide=kallioGuide(frames,'en',record.inputs)!
+  expect(guide.timeline.find(m=>m.key.startsWith('closest-'))).toMatchObject({tick:481,label:expect.stringContaining('50 cm')})
+  expect(guide.describe(frames[481]).reading).toContain('Pedestrian · Gap 50 cm')
+  expect(guide.describe(frames[482]).message).toContain('50 cm')
+  expect(kallioGuide(frames.slice(0,482),'en',record.inputs)!.timeline.some(m=>m.key.startsWith('closest-'))).toBe(false)
+})
+
+it('frames an E1 crossing in both orientations, including the first step, without extending past impact',async()=>{
+  const {record,frames}=await recording({from:'1525997449',to:'edge-37933106-1-0'},{speed:7.8,ignoreCrossings:[316258302]})
+  const guide=kallioGuide(frames,'sv',record.inputs)!
+  const step=guide.timeline.find(m=>m.key==='walk-316258302')!
+  expect(step.label).toContain('Agricolagatan · E1')
+  const start=frames[step.tick]
+  expect(guide.describe(start).message).toContain('E1')
+  expect(guide.timeline.some(m=>m.key==='clear-316258302')).toBe(false)
+  expect(guide.describe(frames.at(-1)!).reading).toContain('Fotgängare · E1 · Avstånd 0 cm')
+  for(const aspect of [.52,1.7]) {
+    const {x,z,height}=kallioFraming(start,aspect,51)
+    const half=height*Math.tan(51*Math.PI/360)
+    const {site,walker}=start.pedestrians![0]
+    for(const point of [start,kallioWalkerPoint(walker.x,site)]) {
+      expect(Math.abs(point.x-x)+4).toBeLessThan(half*aspect)
+      expect(Math.abs(point.z-z)+4).toBeLessThan(half)
+    }
+  }
+})
 
 async function recording(ends:typeof left,options?:Parameters<typeof controllerDrive>[1]) {
   const {frames,state}=await controllerDrive(ends,options)
@@ -30,7 +61,7 @@ it('makes a clean turn reviewable in order, even when a check and signal share a
   expect(kallioReplayChecks(frames,record.inputs,[],'fi').get(1267)).toContain('1,7 m keskilinjan oikealla puolella')
   const guide=kallioGuide(frames,'en',record.inputs)!
   expect(guide.checks.map(m=>'tick' in m && m.tick)).toEqual([1087,1213,1213])
-  expect(guide.timeline.map(m=>m.tick)).toEqual([1267,1365,1512])
+  expect(guide.timeline.filter(m=>m.key.startsWith('route-')).map(m=>m.tick)).toEqual([1267,1365,1512])
   expect(guide.describe(frames[1267]).reading).toContain('1.7 m to the right of the centreline')
   expect(guide.describe(frames[1365]).reading).toContain('2.53 s before the turn')
   expect(approachRuler(frames[1266])).toBeUndefined()
@@ -59,7 +90,7 @@ it('offers only the measurements present in older drives',async()=>{
   const guide=kallioGuide(early,'sv',record.inputs)!
   expect(guide.checks).toHaveLength(1)
   expect(guide.checks[0].key).toContain('signal-')
-  expect(guide.timeline.map(m=>m.tick)).toEqual([1365,1512])
+  expect(guide.timeline.filter(m=>m.key.startsWith('route-')).map(m=>m.tick)).toEqual([1365,1512])
   expect(kallioGuide(reconstruct({...record,version:47}),'en',record.inputs)).toBeUndefined()
 })
 

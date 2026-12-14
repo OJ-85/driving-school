@@ -1,10 +1,31 @@
 import { parkingRoads } from '../content/road-scenarios'
+import { kallioWalkerPoint } from '../content/kallio-crossings'
+import { kallioRiderPose } from '../sim/kallio-cyclist'
 import { examFile } from '../content/exam-scenarios'
 import { roadPose, route } from '../sim/exam-road'
 import type { Session } from '../sim/replay'
 
 type World = Session['world']
 type Point = { x: number, z: number }
+
+// Keep the crossing in view on portrait screens too. Fade the influence of
+// distant actors so the camera never jumps when the nearest walker changes.
+export function kallioFraming(state:Extract<Session,{world:'kallio'}>,aspect:number,fov:number) {
+  let left=0,right=0,top=0,bottom=0
+  function include(point:Point) {
+    const dx=point.x-state.x,dz=point.z-state.z
+    const weight=Math.max(0,Math.min(1,(50-Math.hypot(dx,dz))/22))
+    left=Math.min(left,dx*weight)
+    right=Math.max(right,dx*weight)
+    top=Math.min(top,dz*weight)
+    bottom=Math.max(bottom,dz*weight)
+  }
+  for(const {walker,site} of state.pedestrians ?? []) include(kallioWalkerPoint(walker.x,site))
+  if(state.walker) include(kallioWalkerPoint(state.walker.x))
+  if(state.cyclist) include(kallioRiderPose(state.cyclist.at))
+  const span=Math.max(29,29/aspect,bottom-top+12,(right-left+12)/aspect)
+  return {x:state.x+(left+right)/2,z:state.z+(top+bottom)/2,height:span/(2*Math.tan(fov*Math.PI/360))}
+}
 
 // Keep both bumpers and some road beyond them visible, including in portrait.
 // Cap the span once traffic recedes so the learner's car stays legible.

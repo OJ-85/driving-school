@@ -10,6 +10,7 @@ import { packReplay } from '../src/learning/history'
 import { assess } from '../src/learning/assessment'
 import { debugTraffic } from '../src/view/debug-traffic'
 import { controllerDrive } from './kallio-controller'
+import { kallioGuide } from '../src/view/kallio-guide'
 
 beforeAll(prepareCollisions)
 const ends={from:'1525997464',to:'1525997444'}
@@ -29,6 +30,11 @@ it.each([false,true])('waits outside the carriageway and crosses after the pedes
   const {x,y}=riderFootprints.bicycle
   for (const w of [-x,x]) for (const l of [-y,y]) expect(onCarriageway(bodyPoint(kallioRiderPose(cyclistStopAt),w,l))).toBe(false)
   const entered=frames.find(s=>s.cyclist?.committed)!
+  const guide=kallioGuide(frames,'fi',record.inputs)!
+  expect(guide.timeline.find(m=>m.key==='cycle-wait')?.tick).toBe(waiting.tick)
+  expect(guide.timeline.find(m=>m.key==='cycle-go')?.tick).toBe(entered.tick)
+  expect(guide.describe(entered).reading).toContain('Pyöräilijä · Väli')
+  expect(kallioGuide(reconstruct({...record,version:49}),'fi',record.inputs)!.timeline.some(m=>m.key.startsWith('cycle-'))).toBe(false)
   const pedestrian=entered.pedestrians!.find(p=>p.site.id===1525997449)!
   expect(pedestrian.walker.x).toBe(-4.3)
   if (holds) expect(entered.cyclist!.stoppedCarTicks).toBeGreaterThanOrEqual(2*HZ)
@@ -64,7 +70,7 @@ it('holds the bicycle at the verge when the car reverses toward the crossing',()
 })
 
 it('records the closest bicycle pass with speed and clearance before the two road users separate',async()=>{
-  const {state,packed}=await drive(cyclistStopAt+0.1,6.5)
+  const {state,packed,record}=await drive(cyclistStopAt+0.1,6.5)
   expect(state.outcome).toBe('finished')
   expect(state.events).toHaveLength(1)
   const [event]=state.events
@@ -72,6 +78,9 @@ it('records the closest bicycle pass with speed and clearance before the two roa
   expect(event.closePass!.gap).toBeCloseTo(0.069,2)
   const closest=(await playRecording(packed,event.tick)).state as KallioState
   expect(closest.cyclist!.pass).toMatchObject({tick:event.tick,closePass:event.closePass})
+  const guide=kallioGuide(reconstruct(record),'en',record.inputs)!
+  expect(guide.timeline.find(m=>m.key.startsWith('closest-'))).toMatchObject({tick:1605,label:expect.stringContaining('7 cm')})
+  expect(guide.describe(closest).reading).toContain('Cyclist · Gap 7 cm')
   expect(closest.speed*3.6).toBeCloseTo(event.closePass!.speedKmh)
   expect(assess(state,'en').events[0].tip).toContain('7 cm')
 })
