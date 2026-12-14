@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Rantaväylän sääntötestit (4.12, 7.11 ja 7.17). Kaikille 11 moottoritiesäännölle on puhdas ja yhden virheen sisältävä tallenne. Yhteensä 22 ajoparia tarkistaa muun muassa peili- ja katvehavainnon ajoituksen, vilkut, takaa lähestyvän auton jarrutuksen, sivuosuman ja turvavälin. Nopeustestit erottavat 59 ja 60 peräkkäistä ylitysaskelta rajoituksilla 60, 80, 100 ja 120 km/h.
+
 Peltotien äkkijarrutus, häiriötekijät ja väsymys uusinnassa (8.4, 8.6 ja 13.7). Aikajana erottaa jarruvalojen syttymisen, oman jarrutuksen, pienimmän puskurivälin ja pysähtymisen. Katseen poissaolo näkyy ajolinjan vieressä sekä sekunteina ja metreinä. Levähdyspaikan rajat ja koko auton sijainti lasketaan samoista mitoista kuin suorituksen arvioinnissa.
 
 Peltotien kohtaamisen ja ohituksen uusinta (8.4, 8.6 ja 13.8). Ajolinjat, suuntamerkit sekä peili- ja katvehavainnot näkyvät samassa uusinnassa. Keskiviivan ylityshetkellä verrataan kohtaamiseen jäävää aikaa ohituksen ja paluun vaatimaan aikaan harjoituksen nopeusrajoituksella. Paluussa näkyvät puskuriväli ja tavoite metreinä. Kummankin vastaantulijan kohtaamisen voi avata erikseen myös ajohistoriasta.

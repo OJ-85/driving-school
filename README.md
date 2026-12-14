@@ -416,6 +416,8 @@ npx playwright install chromium
 npm run test:smoke
 ```
 
+Komento `npm test -- tests/motorway-rule-pairs.test.ts` tarkistaa Rantaväylän 11 sääntöä. Ajoparin liikenne ja lähtötilanne ovat samat. Vain kuljettajan syötteet muuttuvat. Tarkistukset kattavat virhehetken, arvosanan, palautteen ja tallennetun ajon toiston. Talvitiellä ja poistumisrampilla nopeusrajoituksen ylitysaika alkaa vasta merkin kohdalla.
+
 Komento `npm test -- tests/overtaking-rule-pairs.test.ts tests/second-oncoming.test.ts` tarkistaa Peltotien kaikki 15 sääntöä. Jokaisessa ajoparissa kokeillaan samoista lähtöasetuksista puhdasta ajoa ja yhtä virhettä. Esimerkiksi paluussa erotetaan peilin tarkistus, oikea vilkku, väli ohitettuun ja vastaantulijan jarrutus.
 
 Komento `npm test -- tests/rural-entry-rule-pairs.test.ts` vertaa Harjuntielle liittymistä vasemmalle ja oikealle. Jokainen virheellinen ajo tuottaa yhden havainnon, jonka ajankohta, palaute ja arviointi tarkistetaan. Vertailuajo käyttää samoja lähtöasetuksia ja liikennettä. Molemmat ajot toistetaan tallenteesta.

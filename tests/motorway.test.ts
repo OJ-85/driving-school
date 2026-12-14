@@ -1,7 +1,8 @@
 import {beforeAll,expect,it} from 'vitest'
 import {motorway,motorwayBoardLimit,validateMotorway,winterMotorway} from '../src/content/motorway-road'
-import {motorwayLimit,motorwayLimitChanges,motorwaySteering,startMotorway,stepMotorway} from '../src/sim/motorway'
-import {neutral,type Input} from '../src/sim/vehicle'
+import {motorwayLimit,motorwayLimitChanges,startMotorway,stepMotorway} from '../src/sim/motorway'
+import {neutral} from '../src/sim/vehicle'
+import {motorwayInput} from './motorway-driver'
 import {newRecording,reconstruct} from '../src/sim/replay'
 import {prepareCollisions} from '../src/sim/collisions'
 import {driveReport,packReplay,unpackReplay} from '../src/learning/history'
@@ -17,16 +18,9 @@ function drive(exit=true,checks=true,route=variant,cruise=23) {
   const recording=newRecording(85,route.id)
   let s=startMotorway(85,route)
   while(s.outcome==='driving') {
-    const ramp=s.phase==='exit'
-    const reduced = motorwayBoardLimit(s) === winterMotorway.variableSign.limit
-    const target = ramp ? 15.7 : reduced ? 21 : cruise
-    const input:Input={...neutral,gas:s.tick>300 && s.speed<target,brake:(ramp || reduced) && s.speed>target+0.3,steer:motorwaySteering(s)}
-    if(checks && s.tick===342) input.check='mirror-left'
-    if(checks && s.tick===365) input.check='shoulder-left'
-    if(s.tick===380) input.signal='left'
-    if(checks && s.z< -220 && s.z> -240) input.check='mirror-right'
-    if(checks && s.z<= -240 && s.z> -260) input.check='shoulder-right'
-    if(exit && s.z<= -260 && s.phase==='main' && s.signal!=='right') input.signal='right'
+    const input=motorwayInput(s,cruise)
+    if(!checks) input.check=undefined
+    if(!exit && input.signal==='right') input.signal=undefined
     recording.inputs.push(input)
     s=stepMotorway(s,input)
   }
