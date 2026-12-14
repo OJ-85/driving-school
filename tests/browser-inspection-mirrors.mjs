@@ -8,6 +8,12 @@ export default async function inspectionMirrors(page,base) {
     crypto.getRandomValues=a=>a instanceof Uint32Array && a.length===1 ? a.fill(4) : random(a)
   })
   const act=name=>page.locator('[data-cabin="'+name+'"]').evaluate(node=>{node.click();window.advance()})
+  const moment=key=>page.locator('#junction-guide [data-moment="'+key+'"]')
+  const jump=async key=>{
+    await moment(key).evaluate(node=>{node.click();window.advance()})
+    assert.equal(await moment(key).getAttribute('aria-current'),'time')
+    return Number(await by('timeline').inputValue())
+  }
   const look=async key=>{
     await page.keyboard.down(key)
     await page.evaluate(()=>window.advance())
@@ -32,10 +38,33 @@ export default async function inspectionMirrors(page,base) {
   const items='vasen sivupeili, oikea sivupeili'
   assert.equal(await text('feedback-body'),'Tarkastuksesta puuttui · '+items)
   assert.ok((await text('improvement')).includes(items))
+  await click('review')
+  const seat=await jump('seat')
+  assert.match(await text('junction-phase'),/Istuinkorkeus muuttui/)
+  assert.equal(await by('show-paths').isVisible(),false)
+  assert.equal(await by('junction-paths').isVisible(),false)
+  assert.equal(await text('camera'),'Vaihda yläkuvaan')
+  await click('camera')
+  assert.equal(await text('camera'),'Vaihda ohjaamoon')
+  await click('primary')
   await language('en')
   await savedReplay()
+  assert.equal(await text('camera'),'Switch to overhead view')
   assert.equal(await text('feedback-body'),'Checks missed · left side mirror, right side mirror')
   assert.match(await text('improvement'),/left side mirror, right side mirror/)
+  assert.match(await moment('mirror-left').textContent(),/Before seat adjustment/)
+  assert.equal(await jump('mirror-left'),seat-1)
+  assert.match(await text('shared-reading'),/1\/3/)
+  assert.equal(await jump('seat'),seat)
+  assert.match(await text('shared-reading'),/0\/3/)
+  assert.equal(await jump('mirror-center'),seat+1)
+  assert.equal(await moment('mirror-right').evaluate(node=>node.tagName),'SPAN')
+  assert.match(await moment('mirror-right').textContent(),/Missing/)
+  if(process.env.ROUTE_SCREENSHOTS){
+    await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'center'}))
+    await page.screenshot({path:'output/inspection-guide.png'})
+  }
+  assert.equal(await jump('finish'),Number(await by('timeline').getAttribute('max')))
   await open('course-technical-inspection')
   await look('3')
   for(let i=0;i<4;i++){
@@ -50,5 +79,8 @@ export default async function inspectionMirrors(page,base) {
   assert.match(await text('feedback-body'),/vänster sidospegel/)
   assert.match(await text('improvement'),/vänster sidospegel/)
   assert.doesNotMatch(await text('improvement'),/höger sidospegel/)
+  assert.equal(await jump('seat'),seat)
+  assert.match(await moment('mirror-left').textContent(),/Före sätesjusteringen/)
+  assert.match(await text('observations'),/Kontrollera speglarna igen/)
   return {afterSeatChange:2,technical:1}
 }

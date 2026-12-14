@@ -14,7 +14,7 @@ import { HZ, indicators, moveVehicle, type DriveFrame, type Indicators, type Veh
 
 export { course, drills, gateCones }
 export type { Drill, CourseVariant }
-const mirrors = ['mirror-left', 'mirror-center', 'mirror-right'] as const
+export const inspectionMirrors = ['mirror-left', 'mirror-center', 'mirror-right'] as const
 export interface Cabin {
   door: boolean
   belt: boolean
@@ -23,7 +23,7 @@ export interface Cabin {
   mirrors: string[]
 }
 export function uncheckedMirrors(cabin: Cabin) {
-  return mirrors.filter(id => !cabin.mirrors.includes(id))
+  return inspectionMirrors.filter(id => !cabin.mirrors.includes(id))
 }
 export function missingChecks(cabin: Cabin) {
   const missing: ('ovi' | 'istuin' | 'turvavyö' | 'peilit')[] = []
@@ -114,7 +114,7 @@ function inspect(previous: PracticeState, input: Input): PracticeState {
     if (action !== cabin.seat) cabin.mirrors = []
     cabin.seat = action
   }
-  if (cabin.seat && mirrors.some(mirror => mirror === gaze) && !cabin.mirrors.includes(gaze)) {
+  if (cabin.seat && inspectionMirrors.some(mirror => mirror === gaze) && !cabin.mirrors.includes(gaze)) {
     cabin.mirrors = [...cabin.mirrors, gaze]
   }
   if(cabin.technical) cabin.technical=inspectComponent(cabin.technical,action,tick)

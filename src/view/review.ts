@@ -1043,7 +1043,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       if (kallioChecks) observations.labels![0].textContent=copy.controls
       entryChecks=end.world==='rural-entry' ? groupRoadMoments(guideChecks,checks) : undefined
       if (entryChecks) observations.labels![0].textContent=ruralReview[language].entryChecks
-      handlingChecks=end.world==='course' && (isHandlingPractice(end.variant) || isRiskCourse(end.drill))
+      handlingChecks=end.world==='course' && (end.drill==='inspection' || isHandlingPractice(end.variant) || isRiskCourse(end.drill))
         ? handlingReplay(end,frames,record.inputs,checks,language) : undefined
       // When the drive includes dashboard controls, keep their broader accessible label.
       if (handlingChecks && !hasControls) observations.labels![0].textContent=handlingChecks.heading
@@ -1074,7 +1074,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         start === undefined ? copy.seekError : history.seekNew
       jump.hidden = eventJump === null && !brakeJump && !avoidanceJump && !cornerJump
       position = Math.max(0, Math.min(end.tick, atTick ?? start ?? (end.eventTick ?? 0) - 2 * HZ))
-      driver = false
+      driver = end.world==='course' && end.drill==='inspection'
       playing = false
       feedback(end, tick => {
         position = tick
