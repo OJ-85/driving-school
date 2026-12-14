@@ -39,6 +39,10 @@ Kun lähdeaineisto päivitetään uudempaan otteeseen, kirjaa otteen päivämä�
 | Keskusta, maisema ja meri | 14.12.2026 · `keskusta-landscape-v1.osm.json.gz` | `93733470c7d43836cff02c57da3aa1d471b450192d3d4a235480ddc7ae0cdff2` |
 | Keskusta, kävelytiet, penkit ja katot | 14.12.2026 · `keskusta-details-v1.osm.json.gz` | `6009029f4d74eca6c0bc0efb8e7b8bb1a2cdcd9e7bca3825530001c88f47ad1b` |
 | Keskusta, rakennusosat | 14.12.2026 · `keskusta-parts-v1.osm.json.gz` | `5363ef220565d3c5d24c32e6c73a7fb310d44e6672971ae3453e6e2132614517` |
+| Katajanokka ja Katajanokan terminaali | 14.12.2026 · `katajanokka-v1.osm.json.gz` | `21c66ce70abcba3f1b4847cd6a51cdbdbf6f06abdb6a66f005c05f79eaa50ff6` |
+| Katajanokka, maisema ja meri | 14.12.2026 · `katajanokka-landscape-v1.osm.json.gz` | `8329ab7453685a0b1aff71aa439fcef4dbc806a1df205bda48f78a87b27d22f6` |
+| Katajanokka, kävelytiet, penkit ja katot | 14.12.2026 · `katajanokka-details-v1.osm.json.gz` | `55b3b84ec044e5c94727d516e5052dc03c63c748d0bd4ec94409470cece253cf` |
+| Katajanokka, rakennusosat | 14.12.2026 · `katajanokka-parts-v1.osm.json.gz` | `8f5f09d1b3f38fd141bdd4d6f378a2bc26e97e5f1a8d82b9cc15578f7ea968d7` |
 
 Ensimmäinen ote kattaa noin 249 × 200 metriä. Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Kallion katukartta** näyttää kahdeksan kadun geometrian, yksisuuntaisten osuuksien suunnat ja rakennusten pohjat. Pohjoinen on ylhäällä. Katujen piirtoleveydet ovat kaavakuvan viivoja. Kartasta voi avata Itäisen Papinkadun ajoharjoituksen.
 
@@ -160,3 +164,13 @@ Otteessa on 799 tieosaa, 221 raitiotieosaa, 64 liikennevaloa ja 757 rakennusta s
 **Pienet rakennukset.** Kauppatorin kioskit, puistojen käymälät ja paviljongit, katokset ja Allas Poolin rakennukset ovat OSM:ssä usein ilman kerros- tai korkeustietoa, jolloin keskustan oletus (kuusi kerrosta) tekisi niistä torneja. Keskustalle on siksi valittu `levelsByType` (kuten Kehä I:llä: vajat, katokset, kioskit, käymälät ja kasvihuoneet yksi kerros) ja uusi `smallLevels: 60`: merkitsemätön rakennus, jonka pohja on alle 60 m², on yksikerroksinen. Raportin kohdat `levelsByType` (74) ja `smallLevels` (49) kertovat, kuinka moneen rakennukseen sääntöjä käytettiin. Raja on mallinnusratkaisu.
 
 **Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Keskusta, Kauppatori ja Eteläsatama 3D** näyttää alueen kolmiulotteisena. Ajoharjoituksia alueella ei vielä ole.
+
+## Katajanokka ja Katajanokan terminaali
+
+Kuudes alue (backlog B-98) jatkaa keskustaa itään: Katajanokan saari, Katajanokan terminaalin laiturit ja jonokaistat, Pohjoisranta, Kanavakatu ja sillat Kruununhakaan. Rajaus 24.958–24.982 E, 60.1620–60.1720 N (noin 1 330 × 1 110 metriä) alkaa keskustan itäreunasta. [OSM API:n aluerajaus](https://api.openstreetmap.org/api/0.6/map.json?bbox=24.9580,60.1620,24.9820,60.1720) palautti 13 784 solmua 14.12.2026. Vastauksen SHA-256 oli `042d4ce0bf16530f823c1277962f4260a00184e3191fa254c44211da099bcc09`. Neljä otetta tulevat samasta vastauksesta, ja alue käyttää keskustan tapaan sääntöjä `levelsByType` ja `smallLevels: 60`.
+
+Suorita `node scripts/import-helsinki.mjs --area katajanokka` sekä samat komennot valitsimilla `--landscape`, `--details` ja `--parts`.
+
+Otteessa on 277 tieosaa, 82 raitiotieosaa, 31 liikennevaloa ja 216 rakennusta sekä 357 puuta, 1 028 polkua, 81 penkkiä ja 72 rakennusosaa. Raportin mukaan 66 tieosan kaistamäärä on arvioitu ja 12 tieosalta puuttuu nopeusrajoitus (Mastokatu, Halkolaituri, Laivastokuja ja Linnankuja). Pihakatuja ilman rajoitusta ei ole. Maisemaraportti mainitsee rantaviivan, joka alkaa ja päättyy otteen sisällä; meri on silti piirtynyt oikein saaren ympärille.
+
+**Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Katajanokka ja sen satama 3D** näyttää alueen kolmiulotteisena. Ajoharjoituksia alueella ei vielä ole.

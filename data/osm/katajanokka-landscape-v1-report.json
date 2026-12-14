@@ -1,0 +1,22 @@
+{
+ "version": "katajanokka-landscape-v1",
+ "trees": 357,
+ "treeRows": 0,
+ "green": {
+  "park": 7,
+  "grass": 92,
+  "scrub": 41,
+  "playground": 2,
+  "wood": 3,
+  "flowerbed": 1
+ },
+ "water": 0,
+ "coast": 6,
+ "skipped": [],
+ "sea": 35,
+ "islands": 0,
+ "coastIssues": [
+  "coast starts inside the box",
+  "coast ends inside the box"
+ ]
+}
