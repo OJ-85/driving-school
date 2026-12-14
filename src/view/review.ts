@@ -704,7 +704,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   const stationPasses=new Map<number,string>()
   let playing = false
   let driver = false
-  const replayGuide=createReplayGuide(tick=>{
+  const replayGuide=createReplayGuide((tick,overhead)=>{
+    if(overhead) driver=false
     position=tick
     playing=false
     update()

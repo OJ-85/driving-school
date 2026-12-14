@@ -340,6 +340,8 @@ Valitse tunnin 4 lisäharjoituksista tai harjoitusvalikosta **Peruutus kulman ym
 
 Tunnin 4 toinen kääntymisharjoitus **Kääntyminen kolmella liikkeellä** löytyy myös harjoitusvalikosta. Tarkista vasen sivupeili ja vasen katve, näytä vasenta vilkkua ja aja hitaasti vasemmalle. Pysähdy ohjeen kohdalla. Tarkista oikea sivupeili ja oikea katve, valitse R ja peruuta oikealle. Pysähdy uudelleen, tarkista vasen sivupeili ja katve ja valitse D. Käännä vasemmalle, oikaise ohjaus ja pysäytä koko auto keltaiseen ruutuun vastakkaiseen ajosuuntaan. Uusinnassa voit verrata havaintoja liikkeellelähtöihin ja tarkistaa auton sijainnin kummallakin pysähdyksellä.
 
+Valitse kulmaperuutuksen tai kolmella liikkeellä kääntymisen uusinnassa **Pienin väli**. Näet ylhäältä, missä kohdassa auto kävi lähimpänä kartiota. Valkoinen rengas merkitsee lähimmän kartion. Keltainen viiva näyttää etupuskurin ja sininen katkoviiva takapuskurin keskikohdan kulkureitin. Siirrä aikajanaa ja seuraa, miten etäisyys muuttuu, kun käännät ohjausta.
+
 Harjoitusradan uusinnassa voit siirtyä jarrutuksen alkuun, portin läpäisyyn, pysähdykseen tai peruutuksen alkuun. Lähtötarkastuksessa näet, mitkä peilit tarkistit viimeisen istuinsäädön jälkeen. Autosta poistumisen uusinnassa voit verrata oven avaamista siihen, milloin pyöräilijä ohitti oven. Voit avata saman tallenteen suomeksi, ruotsiksi tai englanniksi.
 
 Valitse **Katseet ennen oven avaamista** -kohdasta vasen sivupeili tai katse vasemman olan yli. **Liian aikaisin** vie viimeiseen tarkistukseen, joka oli jo vanhentunut oven avautuessa. **Ei katsetta** tarkoittaa, ettei kyseistä havaintoa tallentunut ennen avaamista. Yläkuvassa keltainen alue näyttää, mihin ovi avautuu. Sininen viiva seuraa pyöräilijän reittiä.
