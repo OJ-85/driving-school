@@ -9,6 +9,7 @@ import { startFreeDrive, type FreeDriveState } from '../src/sim/free-driving'
 import { playRecording } from '../src/sim/headless'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { neutral, type Input } from '../src/sim/vehicle'
+import { cycleCrossingGuide } from '../src/view/cycle-crossing-guide'
 
 beforeAll(prepareCollisions)
 
@@ -49,10 +50,21 @@ it.each([[freeDriveId,30,2331],[cycleCrossingId,31,191],[unsignedCycleId,32,430]
     const packed=packReplay(record)
     expect((await playRecording(packed,tick)).state).toMatchObject({tick,cyclist:rider,x:car.x,z:car.z})
     expect((await playRecording(packed)).state).toEqual(end)
-    const legacy=reconstruct({...record,version:legacyVersion}).at(-1) as FreeDriveState
+    const oldFrames=reconstruct({...record,version:legacyVersion})
+    const legacy=oldFrames.at(-1) as FreeDriveState
     expect(legacy.events).toEqual(end.events.filter(e=>e.rule!=='cycleNearMiss'))
     expect(legacy.cyclist).toEqual(end.cyclist)
     expect(legacy).not.toHaveProperty('cyclePass')
+    const oldGuide=cycleCrossingGuide(oldFrames,'en',record.inputs)
+    const guide=cycleCrossingGuide(frames,'en',record.inputs)
+    if(id===freeDriveId) {
+      expect(oldGuide).toBeUndefined()
+      expect(guide).toBeUndefined()
+    } else {
+      expect(guide!.checks).toEqual([expect.objectContaining({key:'look',missing:'No check'})])
+      expect(oldGuide!.observations).toEqual(guide!.observations)
+      expect(oldGuide!.timeline).toEqual(guide!.timeline.filter(m=>m.key!=='cycleNearMiss-'+tick))
+    }
   })
 
 it('distinguishes low speed, contact, and ending while approaching or separating',()=>{

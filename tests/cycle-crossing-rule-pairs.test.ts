@@ -8,6 +8,7 @@ import {stepFreeDrive,type FreeDriveState} from '../src/sim/free-driving'
 import {junctionRules} from '../src/sim/intersection'
 import {newRecording,startRecording} from '../src/sim/replay'
 import {HZ,neutral,type Input} from '../src/sim/vehicle'
+import {cycleCrossingGuide} from '../src/view/cycle-crossing-guide'
 import {checkRulePair,replayDrive} from './rule-pair'
 
 beforeAll(prepareCollisions)
@@ -37,10 +38,16 @@ function pair(id:string,rule:Fault,safe:Control,unsafe:Control,seed=85) {
   for(const lang of ['fi','sv','en'] as const) {
     const [row]=eventsFor(bad.state,lang)
     expect(row).toMatchObject({practiceId:id,tick:result.feedback.tick,section:spec.section})
+    const guide=cycleCrossingGuide(result.faultFrames,lang,bad.record.inputs)!
+    expect(guide.timeline).toContainEqual({tick:row.tick,key:rule+'-'+row.tick,label:row.title})
+    expect(guide.describe(result.faultFrames[row.tick]).message).toBe(row.tip)
+    expect(guide.timeline.every(m=>m.tick<=bad.state.tick)).toBe(true)
+    const good=cycleCrossingGuide(result.cleanFrames,lang,clean.record.inputs)!
+    expect(good.timeline.some(m=>m.key.startsWith('cycle'))).toBe(false)
     const strength=id===signed ? freeCycleStrength[lang] : unsignedCycleText[lang].strength
     expect(assess(clean.state,lang).scores.map(s=>s.strength)).toContain(strength)
   }
-  return result
+  return {...result,cleanInputs:clean.record.inputs,badInputs:bad.record.inputs}
 }
 
 // The car approaches at 5 m/s. Only the release time changes between drives.
@@ -90,7 +97,7 @@ it('B7 · stops the bicycle without an impact or a close pass',()=>{
 })
 
 it('unsigned · distinguishes 59 stationary ticks from a full second before restarting',()=>{
-  const {cleanFrames,faultFrames}=pair(unsigned,'cycleContact',release(208),release(209))
+  const {cleanFrames,faultFrames,cleanInputs,badInputs}=pair(unsigned,'cycleContact',release(208),release(209))
   const stationary=(frames:FreeDriveState[])=>Math.max(...frames.map(f=>f.cyclist!.entry!.stationaryTicks))
   expect(stationary(cleanFrames)).toBe(HZ-1)
   expect(stationary(faultFrames)).toBe(HZ)
@@ -98,16 +105,43 @@ it('unsigned · distinguishes 59 stationary ticks from a full second before rest
   expect(first(cleanFrames).z).toBeLessThan(path.z-5)
   expect(first(faultFrames).z).toBeGreaterThanOrEqual(path.z+6)
   expect(first(faultFrames).cyclist!.entry!.stationaryTicks).toBe(HZ)
+  for(const [frames,inputs,t] of [[cleanFrames,cleanInputs,208],[faultFrames,badInputs,209]] as const) {
+    const guide=cycleCrossingGuide(frames,'en',inputs)!
+    const commit=guide.timeline.find(m=>m.key==='commit')!
+    const restart=guide.timeline.find(m=>m.key.startsWith('restart-'))!
+    expect(commit.tick).toBe(first(frames).tick)
+    expect(guide.describe(first(frames)).reading.includes('1 s')).toBe(t===209)
+    expect(restart.tick<commit.tick).toBe(t===208)
+    expect(frames[restart.tick-1].speed).toBeLessThan(.05)
+    expect(frames[restart.tick].speed).toBeGreaterThanOrEqual(.05)
+  }
 })
 
 it('unsigned · counts a look only before the front of the car reaches the path',()=>{
   for(const look of [224,225]) {
     const run=drive(unsigned,s=>({gas:s.speed<5,look:s.tick===look ? -1 : 0}))
-    const frame=replayDrive(run)[look+1]
+    const frames=replayDrive(run),frame=frames[look+1]
     expect(frame.gaze).toBe('left')
     expect(frame.z-path.z>2.2).toBe(look===224)
     expect(frame.cyclist!.entry!.observed).toBe(look===224)
+    const guide=cycleCrossingGuide(frames,'en',run.record.inputs)!
+    expect(guide.checks[0]).toMatchObject({tick:look+1,key:look===224?'look':'late'})
     expect(run.state.events).toEqual([])
     expect(assess(run.state).scores.some(s=>s.strength===unsignedCycleText.fi.strength)).toBe(look===224)
   }
+})
+
+it('unsigned · lets a waiting driver review when the bicycle cleared the car',()=>{
+  const run=drive(unsigned,release(500))
+  const frames=replayDrive(run)
+  expect(run.state.events).toEqual([])
+  const guide=cycleCrossingGuide(frames,'en',run.record.inputs)!
+  const moment=(key:string)=>guide.observations.find(m=>m.key.startsWith(key))!.tick
+  const clear=moment('clear')
+  const behind=(f:FreeDriveState)=>f.cyclist!.x-riderFootprints.bicycle.y<=f.x+.9
+  expect(behind(frames[clear-1])).toBe(true)
+  expect(behind(frames[clear])).toBe(false)
+  expect(moment('entry')).toBeLessThan(clear)
+  expect(moment('restart-')).toBeGreaterThan(clear)
+  expect(moment('pass')).toBeGreaterThan(moment('restart-'))
 })
