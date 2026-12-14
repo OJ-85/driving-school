@@ -50,7 +50,15 @@ export default async function stationPractice(page,base) {
   await page.waitForFunction(()=>document.getElementById('drive-panel').dataset.mode==='replay',null,{polling:25})
   assert.equal(Number(await page.locator('#timeline').inputValue()),state.events[2].tick)
   assert.match(await page.locator('#timestamp').innerText(),/Stop line 3 · Red/)
+  assert.match(await page.locator('#shared-reading').innerText(),/Stop line 3 · Red · Front crossed the line/)
+  assert.equal(await page.locator('#junction-moments [data-moment^="line-"]').count(),3)
   await page.locator('#observations').selectOption(String(state.events[0].tick))
+  await page.evaluate(()=>window.kallioFrame())
+  assert.equal(await page.locator('#kamppi-routes').getAttribute('display'),'inline')
+  assert.equal(await page.locator('#station-line').getAttribute('stroke'),'#ff604b')
+  assert.match(await page.locator('#station-line').getAttribute('d'),/^M.+ L/)
+  assert.equal(await page.locator('#recorded-traffic').getAttribute('display'),'none')
+  if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/kamppi-line.png'})
   assert.match(await page.locator('#timestamp').innerText(),/Stop line 1 · Red/)
   return {ticks:state.tick,crossings:state.events.map(e=>e.tick)}
 }

@@ -23,7 +23,7 @@ import { assess, missingInspectionItems, translateSavedAssessment } from '../lea
 import { showAssessment } from './assessment'
 import { assessmentText, handlingStrengths, reverseFinding } from '../content/assessment-translations'
 import { steeringFinding } from '../content/steering-feedback'
-import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
+import { junctionFeedback } from '../content/junction-feedback'
 import { junctionPractice } from '../content/junction-practice-text'
 import { residentialReview, residentialRule, residentialStrengths } from '../content/residential-feedback'
 import {cycleTurnReplayText} from '../content/cycle-turn-replay-text'
@@ -48,11 +48,10 @@ import { freeGuideText } from '../content/free-guide-text'
 import { kallioText } from '../content/kallio-approach'
 import { kallioYieldText } from '../content/kallio-crossings'
 import { plannedText, routeLabel } from '../content/kallio-route-drive'
-import { crossingMoment, kallioDrivingHint, passedOnRight, stationCrossing, stationHint } from './driving-speech'
-import { queueDistance, queueText, stationCarLabels, stationChangeText, stationFork, stationLesson, stationText } from '../content/kamppi-station'
+import { kallioDrivingHint, stationCrossing, stationHint } from './driving-speech'
+import { queueDistance, stationLesson } from '../content/kamppi-station'
 import { stationGap } from '../sim/kamppi'
-import { nearestAhead } from '../sim/kamppi-traffic'
-import { kallioReplayChecks, turnLabels } from './kallio-replay'
+import { kallioReplayChecks } from './kallio-replay'
 import { freeCue } from '../sim/free-driving'
 import { motorway } from '../content/motorway-road'
 import { motorwayLimit, upcomingMotorwayLimit } from '../sim/motorway'
@@ -578,8 +577,7 @@ type FrameOf<W extends World> = Extract<Session, { world: W }>
 interface CaptionContext {
   index: number
   language: LessonLanguage
-  stationChecks: Map<number, string>
-  stationPasses: Map<number, string>
+  stationChecks?: Map<number, string>
   kallioChecks?: Map<number, string>
   entryChecks?: ReturnType<typeof groupRoadMoments>
   peltotieChecks?: ReturnType<typeof peltotieReplay>
@@ -600,12 +598,12 @@ const replayCaptions: { [W in World]?: Caption<W> } = {
       handlingChecks && handlingMoment(frame, language, handlingChecks.labels.get(index)),
     ]
   },
-  kamppi: (frame, {index, language, stationChecks, stationPasses}) => {
-    const clearance = stationPasses.get(index)
-    const gap = !clearance && frame.traffic && stationGap(frame, frame.traffic)
+  kamppi: (frame, {index, language, stationChecks}) => {
+    const gap = frame.traffic && stationGap(frame, frame.traffic)
     const cue = frame.crossedLight === undefined ? stationHint(frame, language) : stationCrossing(frame.crossedLight, frame.tick, language, frame.pedestrians)
-    const moment = stationChecks.get(index)
-    return [cue, moment && !cue.includes(moment) && moment, clearance ? clearance : gap && queueDistance(gap, language)]
+    const moment = stationChecks?.get(index)
+    const detail = moment?.includes(cue) ? [moment] : [cue, moment && !cue.includes(moment) && moment]
+    return [...detail, gap && queueDistance(gap, language)]
   },
   kallio: (frame, {index, language, kallioChecks}) => {
     const moment = kallioChecks?.get(index)
@@ -707,8 +705,6 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   let peltotieChecks:ReturnType<typeof peltotieReplay>|undefined
   let parkingChecks:ReturnType<typeof parkingReplay>|undefined
   let handlingChecks:ReturnType<typeof handlingReplay>|undefined
-  const stationChecks=new Map<number,string>()
-  const stationPasses=new Map<number,string>()
   let playing = false
   let driver = false
   const replayGuide=createReplayGuide((tick,view)=>{
@@ -725,7 +721,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     replayGuide.update(frame,driver,replayLanguage)
     horn(playing && (!!frame.horn || passedHorn))
     siren(playing ? frame : undefined)
-    const parts = captionFor(frame, {index, language: replayLanguage, stationChecks, stationPasses, kallioChecks, entryChecks, peltotieChecks, parkingChecks, handlingChecks})
+    const parts = captionFor(frame, {index, language: replayLanguage, stationChecks:cityChecks?.labels, kallioChecks, entryChecks, peltotieChecks, parkingChecks, handlingChecks})
     el('timestamp').textContent = seconds(index,replayLanguage) + ' / ' + seconds(lastIndex(),replayLanguage) + parts.map(part => ' · ' + part).join('')
     const reviewCopy = assessmentText[replayLanguage]
     play.textContent = playing ? reviewCopy.pause : reviewCopy.play
@@ -765,7 +761,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     if (observations.value === '') return
     position = Number(observations.value)
     playing = false
-    driver = !parkingChecks?.overhead.has(position) && !stationPasses.has(position) && !entryChecks?.overhead.has(position) && !cityChecks?.overhead.has(position) && !handlingChecks?.overhead.has(position)
+    driver = !parkingChecks?.overhead.has(position) && !entryChecks?.overhead.has(position) && !cityChecks?.overhead.has(position) && !handlingChecks?.overhead.has(position)
     observations.selectedIndex = 0
     update()
   })
@@ -815,7 +811,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.push(...guideChecks)
         checks.sort((a,b)=>a.tick-b.tick)
       }
-      cityChecks=end.world==='departure' || end.world==='lane-change' || end.world==='bus-stop' ? groupRoadMoments(guideChecks,checks) : undefined
+      cityChecks=end.world==='kamppi' || end.world==='departure' || end.world==='lane-change' || end.world==='bus-stop' ? groupRoadMoments(guideChecks,checks) : undefined
       if(end.world==='departure') observations.labels![0].textContent=curbDepartureText[language].observations
       if(end.world==='lane-change') observations.labels![0].textContent=laneChangeHeading(end,language)
       if(end.world==='bus-stop') observations.labels![0].textContent=cityReview[language].bus.observations
@@ -979,55 +975,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         }
         checks.sort((a,b) => a.tick-b.tick)
       }
-      stationChecks.clear()
-      stationPasses.clear()
-      if (end.world==='kamppi') {
-        observations.labels![0].textContent=copy.controls
-        // The closest frame precedes confirmation of the pass, so use the completed drive.
-        for (const event of end.events) {
-          if (event.rule!=='carNearMiss') continue
-          const label=stationCarLabels[language][event.carIndex]+' · '+clearanceReading(event.closePass,language)
-          stationPasses.set(event.tick,label)
-          checks.push({tick:event.tick,label})
-        }
-        for (const frame of frames) {
-          if (frame.world==='kamppi' && frame.crossedLight!==undefined)
-            checks.push({tick:frame.tick,label:stationCrossing(frame.crossedLight,frame.tick,language,frame.pedestrians)})
-          if (frame.world!=='kamppi' || !frame.tick) continue
-          const before=frames[frame.tick-1]
-          if (before.world!=='kamppi') continue
-          if (frame.change) {
-            const copy=stationChangeText[language],phase=frame.change.phase
-            const label=[
-              passedOnRight(frame) && !passedOnRight(before) && copy.passed,
-              phase!==before.change?.phase && phase!=='approach' && copy[phase],
-              frame.signal!==before.signal && turnLabels[language].signal[frame.signal],
-            ].filter(Boolean).join(' · ')
-            if (label) {
-              stationChecks.set(frame.tick,label)
-              checks.push({tick:frame.tick,label})
-            }
-          }
-          frame.pedestrians?.forEach((actor,i)=>{
-            const prev=before.pedestrians?.[i]
-            const label=prev && crossingMoment(actor,prev,frame.tick,language)
-            if (label) {
-              stationChecks.set(frame.tick,label)
-              checks.push({tick:frame.tick,label:label+' · '+stationText[language][actor.site.at<stationFork ? 'street' : 'station']})
-            }
-          })
-          if (!frame.traffic) continue
-          const car=nearestAhead(frame.traffic,frame)
-          if (!car || car.at-frame.along>38) continue
-          const prev=before.traffic?.[frame.traffic.indexOf(car)]
-          if (!prev) continue
-          const t=queueText[language]
-          const label=car.speed===0 && prev.speed>0 ? t.waiting : car.speed>0 && prev.speed===0 ? t.moving :
-            car.braking && !prev.braking ? t.braking : undefined
-          if (label) checks.push({tick:frame.tick,label})
-        }
-        checks.sort((a,b)=>a.tick-b.tick)
-      }
+      if(end.world==='kamppi') observations.labels![0].textContent=copy.controls
       kallioChecks=end.world==='kallio' && end.turnSignals ? kallioReplayChecks(frames,record.inputs,checks,language) : undefined
       if (kallioChecks) observations.labels![0].textContent=copy.controls
       entryChecks=end.world==='rural-entry' ? groupRoadMoments(guideChecks,checks) : undefined
@@ -1068,7 +1016,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       feedback(end, tick => {
         position = tick
         playing = false
-        if (cityChecks || parkingChecks || stationPasses.has(tick) || entryChecks?.overhead.has(tick) || handlingChecks?.overhead.has(tick)) driver=false
+        if (cityChecks || parkingChecks || entryChecks?.overhead.has(tick) || handlingChecks?.overhead.has(tick)) driver=false
         update()
       }, savedReport ? translateSavedAssessment(savedReport, end, language) : language === 'fi' ? assessment : undefined, record, retry, language)
       update()

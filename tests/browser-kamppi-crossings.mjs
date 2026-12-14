@@ -69,6 +69,11 @@ export default async function crosswalkDrive(page,base) {
     return tick()
   }
   const green=await jump('Green light, pedestrian still crossing')
+  await page.evaluate(()=>window.kallioFrame())
+  assert.equal(await page.locator('#station-line').getAttribute('stroke'),'#56ffc5')
+  assert.match(await page.locator('#station-walker').getAttribute('d'),/^M/)
+  assert.match(await page.locator('#junction-phase').innerText(),/Green light, pedestrian still crossing/)
+  if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/kamppi-walk.png'})
   const start=await jump('Pedestrian sets off from the left')
   if (clean) {
     const clear=await jump('Pedestrian clear of the road')

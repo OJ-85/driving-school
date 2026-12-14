@@ -40,6 +40,8 @@ export default async function closePassDrive(page,base) {
     assert.equal(await page.locator('#timeline').inputValue(),String(tick))
     const timestamp=await page.locator('#timestamp').innerText()
     assert.ok(timestamp.includes(label),timestamp)
+    assert.ok((await page.locator('#shared-reading').innerText()).includes(label))
+    assert.match(await page.locator('#station-gap').getAttribute('d'),/^M.+ L/)
     assert.match(timestamp,/at 20 km\/h\. The other car was travelling at 0 km\/h\./)
     if (process.env.STATION_SCREENSHOTS) await page.screenshot({path:'output/clearance-'+carIndex+'.png'})
     ticks.push(tick)
