@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Suoran peruutuksen havainnot (7.11, 8.3, 8.4 ja 10.3). Ajoparit erottavat puuttuvan peili- ja olkatarkistuksen toisistaan. Arviointi ja uusinta käyttävät ensimmäisen taaksepäin suuntautuvan liikkeen havaintoja. Myöhempi tarkistus ei muuta alkuperäistä palautetta eikä kellonaikaa.
+
 Teknisen tarkastuksen päätökset (7.11, 8.3, 8.4 ja 11.9). Uusinnassa voit valita erikseen kohteen havainnon ja päätöksen. Otsikko, kuva ja palaute pysyvät saman kohteen kohdalla seuraavaan havaintoon asti. Kunkin neljän kohteen ehjästä ja viallisesta versiosta on ajopari, joka varmistaa arvosanan, havaintoajan, päätösajan ja palautteen kolmella kielellä.
 
 Lähtötarkastuksen uusinta (3.7, 8.4 ja 8.6). Uusinta aukeaa ohjaamoon, josta näkee tallennetun katseen. Valittavissa ovat oven sulkeminen, vyön kiinnitys, viimeinen istuinsäätö ja kunkin peilin tarkistus. Ennen säätöä tehty havainto säilyy katsottavana. Puuttuvaan havaintoon ei liitetä keksittyä kellonaikaa. Sama ohje toimii teknisessä tarkastuksessa ja koeajossa.

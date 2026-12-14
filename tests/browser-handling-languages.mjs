@@ -108,12 +108,12 @@ export default async function handlingLanguages(page,base) {
   assert.equal(await button('leave-vehicle').textContent(),'Get out and close the door')
   assert.equal(await button('leave-vehicle').isDisabled(),true,'Saved exit must be read-only')
 
-  async function drive(id) {
+  async function drive(id,skipShoulder=false) {
     await reload()
     await start(id)
     if (id==='course-reverse') {
       await look('Digit2')
-      await look('KeyE')
+      if (!skipShoulder) await look('KeyE')
     }
     await page.evaluate(id=>{
       const get=id=>document.getElementById(id)
@@ -162,7 +162,8 @@ export default async function handlingLanguages(page,base) {
       for(const code of held) key(code,false)
       if (get('review').hidden) throw Error(id+' incomplete '+get('description').textContent)
     },id)
-    assert.equal(await text('rule-events'),'')
+    if (skipShoulder) assert.match(await text('rule-events'),/Shoulder check missed/)
+    else assert.equal(await text('rule-events'),'')
   }
   await drive('course-start-stop')
   assert.match(await text('feedback-body'),/inside the target bay/)
@@ -188,4 +189,15 @@ export default async function handlingLanguages(page,base) {
   await savedReplay()
   assert.equal(await seek('Stopp i den gula rutan',/D · 0 km\/h/),yellow)
   assert.equal(await seek('Hela bilen i den blå rutan',/R · /),blue)
+
+  await language('en')
+  await drive('course-reverse',true)
+  assert.equal(await text('feedback-body'),'Shoulder check missed.')
+  await click('review')
+  const missed=await seek('Reversing started',/Shoulder check missed/)
+  await click('primary')
+  await language('sv')
+  assert.equal(await text('feedback-body'),'Blick över axeln saknades.')
+  await savedReplay()
+  assert.equal(await seek('Backningen började',/Blick över axeln saknades/),missed)
 }

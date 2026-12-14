@@ -21,7 +21,7 @@ import { HZ, junctions, lightsAt, rightJunctionIncident, yieldRight } from '../s
 import { junctionWinter } from '../content/winter-junction'
 import { assess, missingInspectionItems, translateSavedAssessment } from '../learning/assessment'
 import { showAssessment } from './assessment'
-import { assessmentText, handlingStrengths } from '../content/assessment-translations'
+import { assessmentText, handlingStrengths, reverseFinding } from '../content/assessment-translations'
 import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
 import { junctionPractice } from '../content/junction-practice-text'
 import { residentialReview, residentialRule, residentialStrengths } from '../content/residential-feedback'
@@ -488,6 +488,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
         final.manual?.hill ? manualCopy.hillReport :
         final.manual ? manualCopy.launchReport(final.manual.stalls.length) :
         final.cornerRun ? risk.cornerReview :
+        final.uncheckedReverseTick !== null && (final.sawMirror || final.sawShoulder) ? reverseFinding(final,language)+'.' :
         final.drill === 'steering' || final.drill === 'avoidance' ? copy.gates : copy.reverse
       el('feedback-tip').textContent = success ? '' : guidedTaskText(task, language).brief
       if (final.manual?.hill) el('feedback-tip').textContent = manualCopy.hillStats(

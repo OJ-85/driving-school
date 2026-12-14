@@ -186,7 +186,8 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
     if (!missedGate) gatesPassed++
   }
   const gaze = gazeTarget(input)
-  const beforeReverse = previous.drill === 'reverse' && previous.speed === 0
+  // Keep the evidence for the first backward movement, even after another stop.
+  const beforeReverse = previous.drill === 'reverse' && previous.speed === 0 && previous.uncheckedReverseTick === null
   const sawMirror = previous.sawMirror || (beforeReverse && gaze.startsWith('mirror-'))
   const sawShoulder = previous.sawShoulder || (beforeReverse && gaze.startsWith('shoulder-'))
   const uncheckedReverse = previous.drill === 'reverse' && speed < 0 && !(sawMirror && sawShoulder)
