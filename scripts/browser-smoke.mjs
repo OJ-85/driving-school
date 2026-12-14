@@ -53,6 +53,7 @@ const smoke = [
   'tests/browser-rural-tour-languages.mjs',
   'tests/browser-parking-languages.mjs',
   'tests/browser-handling-languages.mjs',
+  'tests/browser-steering-gates.mjs',
   'tests/browser-reverse-corner.mjs',
   'tests/browser-three-point.mjs',
   'tests/browser-inspection-mirrors.mjs',

@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Ohjausharjoituksen portit (7.11, 8.3, 8.4 ja 9.3). Palaute yksilöi ohitetun portin ja ajolinjan korjaussuunnan, väärän vaihteen tai osutun kartion. Uusinta näyttää toteutuneet läpäisyt, pienimmän kartioetäisyyden ja loppupysähdyksen tai virheen. Vertailuajot kattavat kummankin portin ohituksen, vapaa-asennossa rullaamisen, kartio-osumat sekä radan reunan.
+
 Varikon virheiden järjestys ja harjoitussuositus (7.11, 8.1, 8.3, 11.6 ja 11.8). Kun koeajon peruutuksessa ja oven avaamisessa jää kummassakin tarkistus tekemättä, raportti näyttää tapahtumat aikajärjestyksessä. Saman osa-alueen yhtä vakavista virheistä ensimmäinen ratkaisee harjoitussuosituksen. Vakavampi myöhempi virhe saa edelleen etusijan. Aiemmin tallennettujen arviointien järjestys ja arvosanat säilyvät.
 
 Koeajon peruutushavainnot (7.6, 7.11, 8.3, 8.4 ja 11.6). Lyhyen ja täyden koeajon uusinta näyttää, mihin peiliin ja kumman olan yli oppija katsoi ennen ensimmäistä peruutusliikettä. Puuttuvalle katseelle ei synny aikaleimaa. Myöhemmät tarkistukset ovea avattaessa säilyvät erillään. Aiemman raportin yleinen virheteksti voidaan kääntää tarkemmaksi alkuperäisen koeajon aikaleiman ja havaintojen perusteella muuttamatta arvosanaa.

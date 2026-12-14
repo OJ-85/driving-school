@@ -1,7 +1,9 @@
 import {reverseTrack,threePointTrack} from '../content/course-scenarios'
+import {handlingText} from '../content/handling-text'
+import {steeringFinding} from '../content/steering-feedback'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {carHalfSize} from '../sim/collisions'
-import {nearestCone} from '../sim/course-collisions'
+import {gateCones,nearestCone} from '../sim/course-collisions'
 import type {PracticeState} from '../sim/practice'
 import type {Session} from '../sim/replay'
 import {bodyPoint,type Pose} from '../sim/vehicle'
@@ -29,17 +31,24 @@ const point=({x,z}:{x:number,z:number})=>x.toFixed(3)+' '+z.toFixed(3)
 
 export function manoeuvreGuide(frames:readonly Session[],language:LessonLanguage) {
   const end=frames.at(-1)
-  if(end?.world!=='course' || (end.variant!=='threePoint' && end.variant!=='reverseCorner')) return
-  const {cones}=end.variant==='threePoint' ? threePointTrack : reverseTrack
+  if(end?.world!=='course' || (end.variant!=='threePoint' && end.variant!=='reverseCorner' && end.variant!=='steering')) return
+  const cones=end.variant==='steering' ? gateCones : end.variant==='threePoint' ? threePointTrack.cones : reverseTrack.cones
   const copy=captions[language]
+  const finding=steeringFinding(end,language)
+  const timeline:{key:string,tick:number,label:string,view:'above'}[]=[]
+  const handling=handlingText[language]
   const format=new Intl.NumberFormat(language,{minimumFractionDigits:2,maximumFractionDigits:2})
   const metres=(gap:number)=>gap>0 && gap<0.005 ? '< '+format.format(0.01)+' m' : format.format(gap)+' m'
   // Measure every tick, but keep only sparse bumper positions for drawing.
   const front:string[]=[],rear:string[]=[]
   const length=carHalfSize.y
-  let minimum=Infinity,tick=0
+  let minimum=Infinity,tick=0,passed=0
   for(const frame of frames) {
     if(frame.world!=='course') return
+    if(frame.drill==='steering' && frame.gatesPassed>passed) {
+      passed=frame.gatesPassed
+      timeline.push({key:'gate-'+passed,tick:frame.tick,label:handling.gate(passed),view:'above'})
+    }
     const near=nearestCone(frame,cones)
     if(!near) return
     if(frame.contact==='cone' || near.gap<minimum) {
@@ -51,10 +60,17 @@ export function manoeuvreGuide(frames:readonly Session[],language:LessonLanguage
       rear.push(point(bodyPoint(frame,0,length)))
     }
   }
-  const timeline=[{key:'closest',tick,label:copy.closest+' · '+metres(minimum),view:'above' as const}]
+  if(end.drill==='steering' && (finding || end.outcome==='finished'))
+    timeline.push({key:finding?'fault':'target',tick:end.tick,label:finding?.title ?? handling.target,view:'above'})
+  const closest=copy.closest+' · '+metres(minimum)
+  const shared=timeline.find(marker=>marker.tick===tick)
+  if(shared) shared.label+=' · '+closest
+  else timeline.push({key:'closest',tick,label:closest,view:'above'})
+  timeline.sort((a,b)=>a.tick-b.tick)
+  const last=end.tick
   function describe(frame:PracticeState) {
     const reading=frame.contact==='cone' ? copy.contact : copy.nearest+' · '+metres(nearestCone(frame,cones)!.gap)
-    return {message:copy.message,label:reading,reading}
+    return {message:frame.tick===last && finding ? finding.tip : copy.message,label:reading,reading}
   }
   function trace(points:string[],cursor:Pose & {tick:number},offset:number) {
     const past=points.slice(0,Math.ceil(cursor.tick/4))

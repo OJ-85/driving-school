@@ -2,6 +2,7 @@ import { reverseFinding } from '../content/assessment-translations'
 import { cabinLabels, visibilityText } from '../content/cockpit-language'
 import { examRoadText } from '../content/exam-road-text'
 import { handlingText, reverseCornerText } from '../content/handling-text'
+import { steeringFinding } from '../content/steering-feedback'
 import { threePointText } from '../content/three-point-text'
 import { turnLabels } from './kallio-replay'
 import { inspectionText } from '../content/inspection-language'
@@ -74,6 +75,11 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
         }
       }
       if (frame.gatesPassed>before.gatesPassed) add(tick,copy.gate(frame.gatesPassed))
+      if (frame.drill==='steering' && (frame.gatesPassed>before.gatesPassed || frame.outcome!=='driving')) {
+        overhead.add(tick)
+        const fault=steeringFinding(frame,language)
+        if(fault) add(tick,fault.title)
+      }
       if (frame.variant==='reverseCorner') {
         const halfway=frame.gatesPassed===1 && before.heading > -Math.PI/4 && frame.heading <= -Math.PI/4
         if (halfway) add(tick,reverseCornerText[language].halfway)
