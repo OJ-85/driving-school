@@ -565,6 +565,7 @@
           <button id="open-keha-view" type="button" class="secondary" aria-haspopup="dialog">Helsinki · Kehä I Tuusulanväylältä Lahdenväylälle 3D</button>
           <button id="open-keskusta-view" type="button" class="secondary" aria-haspopup="dialog">Helsinki · Keskusta, Kauppatori ja Eteläsatama 3D</button>
           <button id="open-katajanokka-view" type="button" class="secondary" aria-haspopup="dialog">Helsinki · Katajanokka ja sen satama 3D</button>
+          <button id="open-sornainen-view" type="button" class="secondary" aria-haspopup="dialog">Helsinki · Sörnäinen, Kalasatama ja Itäväylä 3D</button>
           <button id="open-signs" type="button" class="secondary" aria-haspopup="dialog">Liikennemerkit</button>
           <button id="open-clips" type="button" class="secondary" aria-controls="clip-panel">Riskiklipit</button>
           <button id="open-theory-exam" type="button" class="secondary" aria-controls="theory-exam-panel">Teorian harjoituskoe</button>
@@ -1143,6 +1144,15 @@
     <p id="katajanokka-info" role="status"></p>
     <canvas id="katajanokka-3d" tabindex="0" role="img" aria-describedby="katajanokka-help" hidden></canvas>
     <p id="katajanokka-help"></p>
+    <p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://github.com/OJ-85/driving-school/tree/main/data/osm">ODbL 1.0</a></p>
+    <form method="dialog"><button class="secondary"></button></form>
+  </dialog>
+  <dialog id="sornainen-view" aria-labelledby="sornainen-title">
+    <h2 id="sornainen-title" tabindex="-1" autofocus></h2>
+    <div><label for="sornainen-street"></label><select id="sornainen-street" disabled></select></div>
+    <p id="sornainen-info" role="status"></p>
+    <canvas id="sornainen-3d" tabindex="0" role="img" aria-describedby="sornainen-help" hidden></canvas>
+    <p id="sornainen-help"></p>
     <p><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://github.com/OJ-85/driving-school/tree/main/data/osm">ODbL 1.0</a></p>
     <form method="dialog"><button class="secondary"></button></form>
   </dialog>

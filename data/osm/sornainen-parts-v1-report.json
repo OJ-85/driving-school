@@ -1,0 +1,15 @@
+{
+ "version": "sornainen-parts-v1",
+ "parts": 168,
+ "raised": 57,
+ "roofs": {
+  "untagged": 148,
+  "gabled": 3,
+  "flat": 15,
+  "hipped": 2
+ },
+ "hosts": 26,
+ "partial": 24,
+ "outside": 7,
+ "skipped": []
+}

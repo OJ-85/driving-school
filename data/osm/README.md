@@ -43,6 +43,10 @@ Kun lähdeaineisto päivitetään uudempaan otteeseen, kirjaa otteen päivämä�
 | Katajanokka, maisema ja meri | 14.12.2026 · `katajanokka-landscape-v1.osm.json.gz` | `8329ab7453685a0b1aff71aa439fcef4dbc806a1df205bda48f78a87b27d22f6` |
 | Katajanokka, kävelytiet, penkit ja katot | 14.12.2026 · `katajanokka-details-v1.osm.json.gz` | `55b3b84ec044e5c94727d516e5052dc03c63c748d0bd4ec94409470cece253cf` |
 | Katajanokka, rakennusosat | 14.12.2026 · `katajanokka-parts-v1.osm.json.gz` | `8f5f09d1b3f38fd141bdd4d6f378a2bc26e97e5f1a8d82b9cc15578f7ea968d7` |
+| Sörnäinen–Kalasatama ja Itäväylän alku | 14.12.2026 · `sornainen-v1.osm.json.gz` | `2e290e5b20e8139efd767b5865840e31ac4329ebcf8be15197c30645e0734aae` |
+| Sörnäinen–Kalasatama, maisema ja meri | 14.12.2026 · `sornainen-landscape-v1.osm.json.gz` | `51cd6e9558caa434695c9d90c729fc03ece856e91eb8a7a682ed47cc3baa2fbf` |
+| Sörnäinen–Kalasatama, kävelytiet, penkit ja katot | 14.12.2026 · `sornainen-details-v1.osm.json.gz` | `0d9bca8b270836b11e05ffabc942c19a34ccfacb6993f4206a2d41214f8ffb10` |
+| Sörnäinen–Kalasatama, rakennusosat | 14.12.2026 · `sornainen-parts-v1.osm.json.gz` | `3218479902ff7a09e2fefe92ee0142dd539ea1dfe9995165b7dabd371d540293` |
 
 Ensimmäinen ote kattaa noin 249 × 200 metriä. Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Kallion katukartta** näyttää kahdeksan kadun geometrian, yksisuuntaisten osuuksien suunnat ja rakennusten pohjat. Pohjoinen on ylhäällä. Katujen piirtoleveydet ovat kaavakuvan viivoja. Kartasta voi avata Itäisen Papinkadun ajoharjoituksen.
 
@@ -174,3 +178,13 @@ Suorita `node scripts/import-helsinki.mjs --area katajanokka` sekä samat komenn
 Otteessa on 277 tieosaa, 82 raitiotieosaa, 31 liikennevaloa ja 216 rakennusta sekä 357 puuta, 1 028 polkua, 81 penkkiä ja 72 rakennusosaa. Raportin mukaan 66 tieosan kaistamäärä on arvioitu ja 12 tieosalta puuttuu nopeusrajoitus (Mastokatu, Halkolaituri, Laivastokuja ja Linnankuja). Pihakatuja ilman rajoitusta ei ole. Maisemaraportti mainitsee rantaviivan, joka alkaa ja päättyy otteen sisällä; meri on silti piirtynyt oikein saaren ympärille.
 
 **Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Katajanokka ja sen satama 3D** näyttää alueen kolmiulotteisena. Ajoharjoituksia alueella ei vielä ole.
+
+## Sörnäinen–Kalasatama ja Itäväylän alku
+
+Seitsemäs alue (backlog B-99) jatkaa Kallio–Hakaniemeä itään: Hämeentie, Sörnäisten rantatie, Hermannin rantatie, Kalasataman uusi katuverkko ja Itäväylä Kulosaaren sillalle. Se antaa Länsiväylän vastinparin: moottoritiemäinen väylä alkaa kaupungin kaduilta (50 km/h vaihtuu 70 km/h:iin). Rajaus 24.964–24.995 E, 60.1770–60.1920 N (noin 1 720 × 1 670 metriä) alkaa Kallio–Hakaniemen itäreunasta. [OSM API:n aluerajaus](https://api.openstreetmap.org/api/0.6/map.json?bbox=24.9640,60.1770,24.9950,60.1920) palautti 38 242 solmua 14.12.2026. Vastauksen SHA-256 oli `8bf455d28339e121f9eca5bf29b4fdff3684001132f7ad99b9d0b5d91c194382`. Neljä otetta tulevat samasta vastauksesta, ja alue käyttää sääntöjä `levelsByType` ja `smallLevels: 60`.
+
+Suorita `node scripts/import-helsinki.mjs --area sornainen` sekä samat komennot valitsimilla `--landscape`, `--details` ja `--parts`.
+
+Otteessa on 470 tieosaa, 58 raitiotieosaa, 42 liikennevaloa ja 464 rakennusta sekä 1 230 puuta, 1 727 polkua, 301 penkkiä ja 168 rakennusosaa. Raportin mukaan 114 tieosan kaistamäärä on arvioitu, 24 tieosalta puuttuu nopeusrajoitus (enimmäkseen Kalasataman uusia katuja, kuten Tihtaalinkatu, Nihdinranta ja Hanasaarenkatu), kahdella tieosalla on ristiriitainen kaistatagi ja yksi kääntymisrajoitus (relaatio 1019846) ei ole tuettua muotoa. Pihakatuja ilman rajoitusta ei ole. Maisemaraportti mainitsee kaksi rantaviivaa, jotka alkavat ja päättyvät otteen sisällä. Siltojen ja eritasoliittymien korkeuserot eivät näy (B-78).
+
+**Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Sörnäinen, Kalasatama ja Itäväylä 3D** näyttää alueen kolmiulotteisena. Ajoharjoituksia alueella ei vielä ole.
