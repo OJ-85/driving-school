@@ -1,0 +1,54 @@
+export interface DriveSample {
+  exercise:string
+  quality:'standard'|'low'
+  renderer:string
+  pixels:number[]
+  foreground:boolean
+  contextLost:boolean
+  metres:number
+  frames:number
+  milliseconds:number
+  seconds:number[]
+  fps:number
+  p95Milliseconds:number
+  visibleMirrors:number
+  mirrorUpdates:number[]
+  mirrorSeconds:number[][]
+}
+
+// Only claim the integrated target for identifiable integrated families.
+// Keep raw renderer names in the report for other, ambiguous adapters.
+export function adapterType(renderer:string) {
+  if(/swiftshader|llvmpipe|softpipe|software|basic render|warp\b|lavapipe/i.test(renderer)) return 'software'
+  if(/intel.*(?:\bU?HD Graphics|Iris(?!.*\bMAX\b)|integrated)|Apple M\d|Radeon (?:6[168]0M|7[468]0M|8[0489]0M)\b/i.test(renderer)) return 'integrated'
+  if(/nvidia|radeon|intel|apple|adreno|mali/i.test(renderer)) return 'other'
+  return 'unknown'
+}
+
+export function checkDrive(samples:DriveSample[],exercise:string) {
+  const issues:string[]=[]
+  for(const quality of ['standard','low'] as const) {
+    const matches=samples.filter(s=>s.quality===quality && s.exercise===exercise)
+    if(matches.length!==1) {
+      issues.push(quality+' requires one sample of '+exercise)
+      continue
+    }
+    const s=matches[0]
+    const problem=(message:string)=>issues.push(quality+' · '+message)
+    const type=adapterType(s.renderer)
+    if(type!=='integrated') problem('Integrated GPU unverified ('+type+')')
+    if(!s.foreground || s.contextLost) problem('Drive hidden or WebGL context lost')
+    if(s.pixels[0]!==1280 || s.pixels[1]!==720) problem('Expected a 1280 × 720 drawing buffer')
+    if(!Number.isFinite(s.metres) || s.metres<=0) problem('No recorded movement')
+    if(!(s.milliseconds>=5000) || !Number.isFinite(s.p95Milliseconds) || s.seconds.length!==5 ||
+       s.seconds.some(n=>!Number.isInteger(n) || n<30) || !Number.isInteger(s.frames) || !(s.frames*1000/s.milliseconds>=30) ||
+       s.seconds.reduce((a,b)=>a+b,0)>s.frames) problem('Below 30 fps or incomplete frame sample')
+    if(s.visibleMirrors!==3 || s.mirrorUpdates.length!==3 || s.mirrorSeconds.length!==3 ||
+       s.mirrorSeconds.some((bins,i)=>{
+         const count=bins.reduce((a,b)=>a+b,0)
+         return bins.length!==5 || bins.some(n=>!Number.isInteger(n) || n<1) || !Number.isInteger(s.mirrorUpdates[i]) ||
+           count<(quality==='standard'?50:25) || count>s.mirrorUpdates[i]
+       })) problem('Three updating mirrors required throughout the drive')
+  }
+  return issues
+}
