@@ -143,12 +143,18 @@ async root=>{
       }
       const tick=await seek()
       if(await guide('en')!==tick) throw Error('Timeline disagrees with feedback')
+      async function replaySavedDrive() {
+        await click('open-history')
+        await field('history-replay').waitFor()
+        await click('history-replay')
+        // The previous replay remains in the DOM while IndexedDB loads the drive.
+        await field('history').waitFor({state:'hidden'})
+        await field('timeline').waitFor()
+      }
       await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
       await page.reload()
       await field('startup').waitFor({state:'hidden'})
-      await click('open-history')
-      await field('history-replay').waitFor()
-      await click('history-replay')
+      await replaySavedDrive()
       if(await seek()!==tick) throw Error('Event time changed in history')
       await click('primary')
       await page.locator('#history form[method="dialog"] button').first().evaluate(node=>node.click())
@@ -156,9 +162,7 @@ async root=>{
       const language=exercise===unsigned?'fi':'sv'
       await field('settings-language').selectOption(language)
       await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
-      await click('open-history')
-      await field('history-replay').waitFor()
-      await click('history-replay')
+      await replaySavedDrive()
       if(await guide(language)!==tick) throw Error('Saved guide timing changed')
       return {scenario:exercise.id,tick,evidence,theoryPracticeAndHistory:true}
     } finally {await ctx.close()}
