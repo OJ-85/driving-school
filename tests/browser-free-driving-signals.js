@@ -123,6 +123,50 @@ async root => {
     for (const [i,limit] of [40,30].entries()) {
       if (await seek('Speed limit exceeded · Torikatu · '+limit+' km/h')!==speedTicks[i]) throw Error('Saved speeding event changed')
     }
+    if(new URL(root.url()).searchParams.has('retry')) {
+      const original=await field('history-drive').inputValue()
+      await field('rule-events').locator('li').filter({hasText:stop}).locator('button[aria-describedby]').evaluate(node=>node.click())
+      await field('description').filter({hasText:'paused at 17.6 s'}).waitFor()
+      await click('primary')
+      await page.evaluate(()=>{
+        window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowDown',bubbles:true}))
+        window.advanceTurnFrame()
+        for(let i=0;i<32;i++) window.advanceTurnFrame(8)
+        window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowDown',bubbles:true}))
+        document.getElementById('free-finish').click()
+        window.advanceTurnFrame()
+      })
+      await field('feedback-title').filter({hasText:'Free driving feedback'}).waitFor()
+      await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
+      await page.reload()
+      await field('startup').waitFor({state:'hidden'})
+      await click('open-history')
+      await field('history-outcome').filter({hasText:'Resumed at 17.6 s · 0 new events'}).waitFor()
+      const saved=field('saved-events').locator('button')
+      await saved.filter({hasText:shoulder}).waitFor()
+      if(await saved.count()!==2 || await saved.filter({hasText:'From the previous drive'}).count()!==2)
+        throw Error('Lost or misclassified turn mistakes')
+      await field('share-progress').locator('summary').evaluate(node=>node.click())
+      await click('create-share')
+      await field('share-url').waitFor()
+      const teacher=await ctx.newPage()
+      await teacher.goto(await field('share-url').inputValue())
+      await teacher.locator('#report-recent tr').first().filter({hasText:'Retry · 0 new events'}).waitFor()
+      if(await teacher.locator('#report-observations li').count()) throw Error('A replayed mistake was counted twice')
+      for(const [lang,expected] of [['fi','Uusi yritys · 0 uutta tapahtumaa'],['sv','Nytt försök · 0 nya händelser']]) {
+        await teacher.locator('#report-language').selectOption(lang)
+        await teacher.locator('#report-recent tr').first().filter({hasText:expected}).waitFor()
+      }
+      await teacher.close()
+      await field('history-drive').selectOption(original)
+      await saved.filter({hasText:stop}).waitFor()
+      if(await saved.count()!==5 || await saved.filter({hasText:'From the previous drive'}).count())
+        throw Error('The saved original was changed')
+      await click('history-replay')
+      await field('timeline').waitFor()
+      if(await seek(stop)!==stopTick) throw Error('Original STOP marker moved')
+      return {stopTick,retryStart:stopTick-240,originalEvents:5,inherited:2,newEvents:0}
+    }
     for (const language of ['fi','sv']) {
       await click('primary')
       await page.locator('#history form[method="dialog"] button').first().evaluate(node=>node.click())

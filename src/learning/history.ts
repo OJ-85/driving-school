@@ -12,6 +12,8 @@ export interface DriveReport {
   dailyDay?: number
   braking?: Pick<NonNullable<PracticeState['braking']>, 'entryKmh' | 'surface' | 'beforeBrake' | 'afterBrake'>
   ticks: number
+  /** Last tick restored from a recording before the learner took control. */
+  retryFromTick?: number
   outcome: Exclude<Session['outcome'], 'driving'>
   assessment: ReturnType<typeof assess>
 }
@@ -26,10 +28,11 @@ export function newReportId() {
   return Array.from(crypto.getRandomValues(new Uint32Array(4)), word => word.toString(16).padStart(8, '0')).join('')
 }
 
-export function driveReport(s: Session, scenarioId: string, title: string, lesson?: number): DriveReport {
+export function driveReport(s: Session, scenarioId: string, title: string, lesson?: number, retryFromTick = -1): DriveReport {
   if (s.outcome === 'driving') throw new Error('Ajoharjoitus on kesken.')
   const id = newReportId()
   const report: DriveReport = { id, endedAt: Date.now(), scenarioId, title, lesson, ticks: s.tick, outcome: s.outcome, assessment: assess(s) }
+  if (retryFromTick >= 0) report.retryFromTick = retryFromTick
   if (report.assessment.events.length) {
     for (const language of ['sv','en'] as const) {
       const translated = eventsFor(s,language)
@@ -44,6 +47,13 @@ export function driveReport(s: Session, scenarioId: string, title: string, lesso
     report.braking = { entryKmh, surface, beforeBrake, afterBrake }
   }
   return report
+}
+
+// Keep the full assessment for seeking, grades and translations. Repetition
+// counts use only evidence from the part driven during this attempt.
+export function attemptEvents(report: DriveReport) {
+  const start = report.retryFromTick ?? 0
+  return start > 0 ? report.assessment.events.filter(event => event.tick > start) : report.assessment.events
 }
 
 export interface SavedReplay extends Omit<Recording,'inputs'> {
@@ -80,7 +90,13 @@ export function progressByArea(reports: readonly DriveReport[]) {
     const samples: { report: DriveReport, grade: Grade, practiceId?: string }[] = []
     for (const report of ordered) {
       const row = report.assessment.scores.find(item => item.area === area)
-      if (row?.grade) samples.push({ report, grade: row.grade, practiceId: row.practiceId })
+      if (!row?.grade) continue
+      if (row.worst && report.retryFromTick && row.worst.tick <= report.retryFromTick) {
+        // A tie can still provide fresh evidence for the saved grade.
+        const repeated = attemptEvents(report).find(event => event.area === area && event.severity === row.worst!.severity)
+        if (!repeated) continue
+        samples.push({report, grade:row.grade, practiceId:repeated.practiceId ?? (repeated.title===row.worst.title ? row.practiceId : undefined)})
+      } else samples.push({ report, grade: row.grade, practiceId: row.practiceId })
       if (samples.length === 5) break
     }
     const average = samples.length ? samples.reduce((sum, item) => sum + item.grade, 0) / samples.length : null

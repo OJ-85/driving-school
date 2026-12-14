@@ -1,4 +1,4 @@
-import { newestFirst, type DriveReport } from './history'
+import { attemptEvents, newestFirst, type DriveReport } from './history'
 import type { Lesson } from './lessons'
 import type { RatedEvent } from './assessment'
 
@@ -14,7 +14,7 @@ export function recurringObservations(recent: readonly DriveReport[]) {
   const observations = new Map<string, { event: RatedEvent, reportId: string, count: number }>()
   for (const report of recent) {
     const seen = new Set<string>()
-    for (const event of report.assessment.events) {
+    for (const event of attemptEvents(report)) {
       const key = JSON.stringify([event.area, event.section, event.title])
       if (seen.has(key)) continue
       seen.add(key)

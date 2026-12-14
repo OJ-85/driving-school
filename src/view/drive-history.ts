@@ -11,7 +11,7 @@ import { milestoneText } from '../content/learner-milestones'
 import { guidedTaskText } from '../content/guided-task-translations'
 import { savedTranslatedTask } from './saved-lesson'
 import { savedDriveTitle } from '../learning/saved-drive-title'
-import { newestFirst, packReplay, progressByArea, unpackReplay, type DriveReport, type SavedReplay } from '../learning/history'
+import { attemptEvents, newestFirst, packReplay, progressByArea, unpackReplay, type DriveReport, type SavedReplay } from '../learning/history'
 import { readDriveProgress, readReplay, saveDrive } from '../learning/progress'
 import { advanceSession, startRecording, needsCollisionEngine, type Recording } from '../sim/replay'
 import { prepareCollisions } from '../sim/collisions'
@@ -122,8 +122,10 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     const language = lessonLanguage(), copy = driveHistoryText[language]
     const activity = report.scenarioId === freeDriveId ? freeText[language].mode : report.dailyDay !== undefined ? copy.daily + ' ' + reviewDateLabel(report.dailyDay, language)
       : report.lesson ? copy.lesson + ' ' + report.lesson : copy.scenario
+    const retry = report.retryFromTick === undefined ? [] :
+      [copy.resumed(decimal(report.retryFromTick / HZ, language)), copy.newEvents(attemptEvents(report).length)]
     el('history-outcome').textContent = [activity, copy.outcomes[report.outcome],
-      decimal(report.ticks / HZ, language) + ' s', copy.events(report.assessment.events.length)].join(' · ')
+      decimal(report.ticks / HZ, language) + ' s', copy.events(report.assessment.events.length), ...retry].join(' · ')
     const cached = translations.get(report)?.[language]
     if (cached || language === 'fi' || !savedTranslatedTask(report)) {
       renderEvidence(report, cached ?? report.assessment, language)
@@ -187,6 +189,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       const title = document.createElement('span')
       title.lang = event.title === original.title ? 'fi' : language
       title.textContent = event.title
+      if (report.retryFromTick && event.tick <= report.retryFromTick) jump.append(driveHistoryText[language].inherited + ' · ')
       jump.append(decimal(event.tick / HZ, language) + ' s · ', title)
       jump.addEventListener('click', () => void openReplay(event.tick))
       item.append(jump, ruleDetail(event, language, event.tip === original.tip ? 'fi' : language))
@@ -272,6 +275,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       button.onclick = () => { dialog.close(); practice(suggestion.id) }
     }
     picker.replaceChildren(...rows.map(row => new Option(date.format(row.endedAt) + ' · ' +
+      (row.retryFromTick === undefined ? '' : historyCopy.retry + ' · ') +
       (row.dailyDay === undefined ? '' : historyCopy.daily + ' · ') + savedDriveTitle(row, language), row.id)))
     select(selectedId && displayed.has(selectedId) ? selectedId : rows[0].id)
   }

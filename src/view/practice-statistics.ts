@@ -49,11 +49,11 @@ export function setupPracticeStatistics(language: () => LessonLanguage) {
   panel.hidden = false
   return {
     render,
-    record(report: DriveReport, afterTick: number) {
+    record(report: DriveReport) {
       if (!enabled()) return
       void fetch('/api/practice-statistics', {
         method:'POST', mode:'same-origin', credentials:'omit', referrerPolicy:'no-referrer', redirect:'error',
-        cache:'no-store', headers:{'Content-Type':'application/json'}, body:JSON.stringify(practiceStatistic(report, afterTick)),
+        cache:'no-store', headers:{'Content-Type':'application/json'}, body:JSON.stringify(practiceStatistic(report)),
       }).catch(() => {})
     },
   }

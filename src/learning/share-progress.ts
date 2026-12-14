@@ -1,5 +1,5 @@
 import { areas } from './areas'
-import { newestFirst, progressByArea, type DriveReport } from './history'
+import { attemptEvents, newestFirst, progressByArea, type DriveReport } from './history'
 import type { ExamSummary, InstructorSnapshot, LessonProgress, ReportTitles } from './instructor-snapshot'
 import { lessonPath, lessons } from './lessons'
 import { savedDriveTitle } from './saved-drive-title'
@@ -45,7 +45,8 @@ export function summarizeProgress(rows: readonly DriveReport[], created: number,
         const title = savedDriveTitle(row, language)
         if (title !== row.title) titles[language] = title.slice(0,200)
       }
-      return {title:row.title.slice(0,200), ended:row.endedAt, outcome:row.outcome, faults:row.assessment.events.length,
+      return {title:row.title.slice(0,200), ended:row.endedAt, outcome:row.outcome, faults:attemptEvents(row).length,
+        ...(row.retryFromTick !== undefined && {retry:true as const}),
         ...(row.lesson !== undefined && {lesson:row.lesson}), ...(Object.keys(titles).length && {titles})}
     }),
   }

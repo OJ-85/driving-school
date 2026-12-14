@@ -1830,11 +1830,11 @@ function drawFrame(time: number) {
       } else {
         const task = recording.scenarioId === freeDriveId ? freeLesson : exerciseChoices.find(item => item.id === recording.scenarioId)!
         const title = state.world === 'course' && state.braking ? `${task.title} · ${state.braking.entryKmh} km/h` : task.title
-        const report = driveReport(state, task.id, title, path.lessonNumber)
+        const report = driveReport(state, task.id, title, path.lessonNumber, practiceCheckpoint)
         if (daily) report.dailyDay = daily.day
         history.record(report, recording, path.finish(state, practiceCheckpoint >= 0))
         if (practiceCheckpoint < 0) path.noteDrive(report)
-        practiceStatistics?.record(report, practiceCheckpoint)
+        practiceStatistics?.record(report)
         if (daily) void updateDailyProgress()
         show('result')
         if (freeDriving) el('title').focus()
