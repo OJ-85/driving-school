@@ -1,6 +1,7 @@
 import { cabinLabels, visibilityText } from '../content/cockpit-language'
 import { examRoadText } from '../content/exam-road-text'
 import { handlingText } from '../content/handling-text'
+import { inspectionText } from '../content/inspection-language'
 import { assistIndicators, isRiskCourse, riskCourseText } from '../content/risk-course-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import type { PracticeState } from '../sim/practice'
@@ -37,7 +38,7 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
         if (prior.mirrors.length) add(tick,copy.reset)
       }
       if (current.mirrors.length===3 && prior.mirrors.length<3) add(tick,cabin.complete)
-      if (frame.outcome==='finished') add(tick,copy.finished)
+      if (frame.outcome==='finished' || frame.outcome==='danger') add(tick,copy.finished)
     } else if (exit && before.exit) {
       if (exit.engineOff && !before.exit.engineOff) add(tick,copy.off)
       const clear=exitConfig.cyclist.clearAt
@@ -67,7 +68,8 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
     }
   }
   const heading=end.rain ? visibilityText[language].wiperLog : end.assists ? risk.interventions : course ? risk.moments :
-    end.exit ? examRoadText[language].exitChecks : end.drill==='inspection' ? copy.inspection : copy.controls
+    end.exit ? examRoadText[language].exitChecks : end.cabin.technical ? inspectionText[language].observations :
+    end.drill==='inspection' ? copy.inspection : copy.controls
   return {heading,labels:new Map([...labels].sort(([a],[b])=>a-b))}
 }
 

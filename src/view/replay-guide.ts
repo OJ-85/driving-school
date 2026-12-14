@@ -10,6 +10,7 @@ import {ruralPracticeGuide} from './rural-practice-guide'
 import {ruralExamGuide} from './rural-exam-guide'
 import {residentialExamGuide} from './residential-exam-guide'
 import {exitGuide} from './exit-guide'
+import {inspectionGuide} from './inspection-guide'
 import {nightGuide} from './night-guide'
 import {signpostedGuide} from './signposted-guide'
 import {schoolGuide} from './school-guide'
@@ -48,28 +49,33 @@ function projectPaths(camera:PerspectiveCamera,state:Session) {
 
 type Marker={key:string,label:string,tick?:number,missing?:string}
 
+function guideFor(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[]) {
+  return junctionGuide(frames,language) ?? crossingGuide(frames,language) ??
+    roundaboutGuide(frames,language) ?? cycleTurnGuide(frames,language) ?? leftTurnGuide(frames,language) ??
+    narrowStreetGuide(frames,language) ?? sharedStreetGuide(frames,language) ?? railwayGuide(frames,language) ??
+    roadworksGuide(frames,language) ?? ruralEntryGuide(frames,language) ?? peltotieGuide(frames,language,inputs) ?? motorwayGuide(frames,language,inputs) ??
+    schoolGuide(frames,language,inputs) ?? signpostedGuide(frames,language,inputs) ?? nightGuide(frames,language,inputs) ??
+    ruralPracticeGuide(frames,language,inputs) ?? ruralExamGuide(frames,language,inputs) ?? residentialExamGuide(frames,language,inputs) ??
+    cycleCrossingGuide(frames,language,inputs) ?? freeDriveGuide(frames,language,inputs) ?? exitGuide(frames,language) ?? inspectionGuide(frames,language)
+}
+
 export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
   const panel=el('junction-guide'), overlay=el('junction-paths')
   const toggle=el('show-paths') as HTMLInputElement
   const checks=el('junction-checks'), moments=el('junction-moments')
-  let guide:ReturnType<typeof junctionGuide|typeof crossingGuide|typeof roundaboutGuide|typeof cycleTurnGuide|typeof cycleCrossingGuide|typeof freeDriveGuide|typeof leftTurnGuide|typeof narrowStreetGuide|typeof sharedStreetGuide|typeof railwayGuide|typeof roadworksGuide|typeof ruralEntryGuide|typeof peltotieGuide|typeof motorwayGuide|typeof schoolGuide|typeof signpostedGuide|typeof nightGuide|typeof ruralPracticeGuide|typeof ruralExamGuide|typeof residentialExamGuide|typeof exitGuide>
+  let guide:ReturnType<typeof guideFor>
   const controls=new Map<HTMLButtonElement,number>()
   toggle.addEventListener('change',redraw)
 
   function open(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[]) {
-    guide=junctionGuide(frames,language) ?? crossingGuide(frames,language) ??
-      roundaboutGuide(frames,language) ?? cycleTurnGuide(frames,language) ?? leftTurnGuide(frames,language) ??
-      narrowStreetGuide(frames,language) ?? sharedStreetGuide(frames,language) ?? railwayGuide(frames,language) ??
-      roadworksGuide(frames,language) ?? ruralEntryGuide(frames,language) ?? peltotieGuide(frames,language,inputs) ?? motorwayGuide(frames,language,inputs) ??
-      schoolGuide(frames,language,inputs) ?? signpostedGuide(frames,language,inputs) ?? nightGuide(frames,language,inputs) ??
-      ruralPracticeGuide(frames,language,inputs) ?? ruralExamGuide(frames,language,inputs) ?? residentialExamGuide(frames,language,inputs) ??
-      cycleCrossingGuide(frames,language,inputs) ?? freeDriveGuide(frames,language,inputs) ?? exitGuide(frames,language)
+    guide=guideFor(frames,language,inputs)
     overlay.hidden=true
     panel.hidden=!guide
     checks.replaceChildren()
     moments.replaceChildren()
     controls.clear()
     if(!guide) return []
+    toggle.parentElement!.hidden=guide.world==='course' && !guide.project
     panel.lang=overlay.lang=language
     el('junction-guide-title').textContent=guide.title
     el('paths-label').textContent=junctionReplayText[language].paths
@@ -142,7 +148,7 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
 
   return {open,update,
     project(frame:Session,camera?:PerspectiveCamera) {
-      const visible=!!camera && !!guide && toggle.checked
+      const visible=!!camera && !!guide && !toggle.parentElement!.hidden && toggle.checked
       if(overlay.hidden===visible) overlay.hidden=!visible
       if(!visible) return
       if(guide?.world==='street' && frame.world==='street') {
@@ -166,7 +172,7 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
       } else if(guide?.world==='shared-street' && frame.world==='shared-street') {
         projectPaths(camera,frame)
         guide.project(frame)
-      } else if(guide?.world==='course' && frame.world==='course') {
+      } else if(guide?.world==='course' && frame.world==='course' && guide.project) {
         projectPaths(camera,frame)
         guide.project(frame)
       } else if(guide?.world==='exam-road' && frame.world==='exam-road') {
