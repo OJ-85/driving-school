@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Vapaan ajon käännökset ja STOP-tilanteet (7.3, 7.5–7.7, 7.9–7.11). Kaksikymmentä ajoparia alkaa tavalliselta lähtöpaikalta. Molemmissa kääntymissuunnissa verrataan vilkun ajoitusta sekä peilin ja katveen tarkistuksia. Torikadun molemmissa päissä yhden simulaatioaskeleen ero jarrutuksessa ratkaisee, pysähtyykö auto viivan kohdalle. Liikkeellelähdön ajoitus erottaa väistämisvirheen ja läheltä piti -tilanteen. Ajolinjaa koskeva palaute sopii myös suoralle tieosuudelle.
+
 Paikallinen julkaisupaketti (16.7). Komento `npm run release:local` kokoaa pelin ja opettajan sivun ZIP-tiedostoon ilman GitHub Actionsia. Se tarkistaa offline-asennuksen tiedostotiivisteet ja käyttää suhteellisia osoitteita, jotta peli toimii myös alihakemistossa.
 
 Vapaan ajon nopeusrajat (7.2 ja 7.11). Nopeutta verrataan rajoitukseen metreinä sekunnissa, jotta yksikkömuunnos ei aiheuta virhettä tasan 30 km/h ajavalle. Neljä ajoparia tarkistaa sekunnin mittaisen ylityksen Keskuskadulla, Torikadulla ja kummassakin pyörätieharjoituksessa. Laskenta alkaa alusta auton keulan ohittaessa rajoitusta muuttavan merkin. Selainkoe tarkistaa myös tallennetun ajon virhehetken ja ylityksen suuruuden.
