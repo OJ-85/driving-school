@@ -410,6 +410,8 @@ npx playwright install chromium
 npm run test:smoke
 ```
 
+Komento `npm test -- tests/roadworks-rule-pairs.test.ts` tarkistaa Siltatien työmaan ajot ja uusinnat. Yhdessä ajoparissa auton keskikohta pysyy oikealla, mutta vinoon pysähtyneen auton etukulma osuu vastaantulevaan autoon.
+
 Komento `npm test -- tests/railway-rule-pairs.test.ts` vertaa Ratatien tasoristeyksen puhtaita ja virheellisiä ajoja. Uusinnasta tarkistetaan katseiden ajoitus, junan viimeisen vaunun sijainti, pysähtymispaikka ja ajolinja.
 
 Komento `npm test -- tests/shared-street-rule-pairs.test.ts` tarkistaa piha-, kävely- ja pyöräkadun ajot sekä tallennetut uusinnat. Testit vertaavat muun muassa pysähtymistä portin sisäpuolelle ja matkan jatkamista kävelykatua pitkin.
