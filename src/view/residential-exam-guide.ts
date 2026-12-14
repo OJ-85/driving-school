@@ -1,4 +1,6 @@
 import {examRoadText} from '../content/exam-road-text'
+import {cockpitGaze} from '../content/cockpit-language'
+import {junctionReplayText} from '../content/junction-replay-text'
 import {examFile,examVariants} from '../content/exam-scenarios'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {residentialExamText} from '../content/residential-exam-text'
@@ -24,7 +26,8 @@ const line=(at:number)=>'M'+point(roadPose(at))+' L'+point(roadPose(at,4.1))
 const ring=(p:Position)=>'M'+point(p)+' m-.65 0 a.65 .65 0 1 0 1.3 0 a.65 .65 0 1 0 -1.3 0'
 const clearX=spawn.x-.9-pedestrianRadius
 const school=(s:RouteState)=>nearChildren(route.schoolGate-s.distance,examVariants[s.variant].traffic.children,triggers)
-type Marker={key:string,tick:number,label:string}
+type Marker={key:string,tick:number,label:string,view?:'driver'|'above'}
+type TimelineEntry=Marker|{key:string,label:string,missing:string,tick?:undefined}
 
 export function examSpeed(frame:RouteState,language:LessonLanguage) {
   const threshold=frame.parking ? undefined : school(frame) ? triggers.cautionSpeed :
@@ -36,8 +39,9 @@ export function residentialExamGuide(frames:readonly Session[],language:LessonLa
   const end=frames.at(-1)
   if(end?.world!=='exam-road') return
   const text=residentialExamText[language],copy=examRoadText[language],signs=schoolZoneText[language]
-  const observations:Marker[]=[],timeline:(Marker|ReturnType<typeof doorChecks>[number])[]=[]
-  let doorTick=0
+  const observations:Marker[]=[],timeline:TimelineEntry[]=[]
+  const reverseChecks=new Map<string,{tick:number,label:string}>()
+  let doorTick=0,reverseTick=0
   const own=positionTrace(frames),last=end.tick
   // Store lateral coordinates only during the encounter. Include stationary
   // ticks when the pedestrian had to wait for the car.
@@ -46,8 +50,8 @@ export function residentialExamGuide(frames:readonly Session[],language:LessonLa
   for(const frame of frames) {
     if(frame.world!=='exam-road' || frame.tick===previous?.tick) continue
     const {tick,distance,parking}=frame
-    const mark=(key:string,label:string,show=true)=>{
-      const marker={key,label,tick}
+    const mark=(key:string,label:string,show=true,view?:Marker['view'])=>{
+      const marker={key,label,tick,view}
       observations.push(marker)
       if(show) timeline.push(marker)
     }
@@ -80,8 +84,26 @@ export function residentialExamGuide(frames:readonly Session[],language:LessonLa
       }
       if(parking) {
         if(!previous.parking) mark('arrival',copy.arrived)
+        // Use the two observations accepted by the parking task. A look on
+        // the approach or while leaving the car cannot repair a missed check.
+        if(!reverseTick && previous.parking) {
+          if(parking.sawMirror && !previous.parking.sawMirror)
+            reverseChecks.set('mirror',{tick,label:cockpitGaze[language][parking.gaze]})
+          if(parking.sawShoulder && !previous.parking.sawShoulder)
+            reverseChecks.set('shoulder',{tick,label:cockpitGaze[language][parking.gaze]})
+        }
+        if(!reverseTick && parking.speed<0) {
+          reverseTick=tick
+          for(const [kind,seen] of [['mirror','sawMirror'],['shoulder','sawShoulder']] as const) {
+            const key='before-reverse-'+kind
+            const checked=reverseChecks.get(kind)
+            const label=text.beforeReverse+' · '+(checked?.label ?? text[kind])
+            if(checked && parking[seen]) timeline.push({key,label,tick:checked.tick,view:'driver'})
+            else if(!parking[seen]) timeline.push({key,label,missing:junctionReplayText[language].missing})
+          }
+        }
         if(parking.speed<0 && previous.speed>=0) mark('reverse-'+tick,text.reverse,false)
-        if(parking.exit && !previous.parking?.exit) mark('parked',text.parked)
+        if(parking.exit && !previous.parking?.exit) mark('parked',text.parked,true,'above')
         const bike=exitFrame(frame),prior=exitFrame(previous)
         if(bike && prior && prior.z>=exitConfig.cyclist.clearAt && bike.z<exitConfig.cyclist.clearAt)
           mark('bike',text.bike)
@@ -96,12 +118,16 @@ export function residentialExamGuide(frames:readonly Session[],language:LessonLa
     previous=frame
   }
   const advice=new Map<number,string[]>()
+  const reversing=[text.reverse]
   eventsFor(end,language).forEach(({tick,title,tip},index)=>{
-    timeline.push({tick,key:(end.events[index]?.rule ?? 'depot')+'-'+tick,label:title})
+    if(reverseTick && tick===reverseTick) reversing.push(title)
+    else timeline.push({tick,key:(end.events[index]?.rule ?? 'depot')+'-'+tick,label:title})
     advice.set(tick,[...(advice.get(tick) ?? []),tip])
   })
-  // Missing checks belong next to the door decision but have no seek target.
-  timeline.sort((a,b)=>(a.tick ?? doorTick)-(b.tick ?? doorTick))
+  if(reverseTick) timeline.push({key:'reverse-'+reverseTick,tick:reverseTick,view:'above',label:reversing.join(' · ')})
+  // Keep each missing check beside its own decision without inventing a time.
+  const order=(m:TimelineEntry)=>m.tick ?? (m.key.startsWith('before-reverse-') ? reverseTick : doorTick)
+  timeline.sort((a,b)=>order(a)-order(b))
 
   const metres=(n:number)=>Math.max(0,n).toLocaleString(language,{maximumFractionDigits:2})+' m'
   function describe(frame:RouteState) {

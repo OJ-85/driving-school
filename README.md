@@ -304,6 +304,8 @@ Valmistele lähtötarkastuksessa ohjaamo ja tarkasta yksi arvottu tekninen kohde
 
 Avaa edistymisnäkymästä lyhyen tai täyden koeajon viimeinen osuus. Siirry varikolle valitsemalla **Auto pysäköity**. Vertaa pyöräilijän ohitusta, viimeisiä katseita ja oven avaamista. Näet myös, jos vasen sivupeili tai katve jäi tarkistamatta ennen avaamista.
 
+Koeajon viimeisellä osuudella **Ennen peruutusta** -riveiltä pääset ohjaamoon katsomaan peili- ja olkatarkistuksia. **Ei katsetta** tarkoittaa, että tarkistus puuttui auton lähtiessä taaksepäin. Valitse **Peruutus alkoi**, niin näet liikkeen ensimmäisen hetken ylhäältä. Vertaa havaintoja oven avaamista edeltäviin tarkistuksiin.
+
 Täydessä koeajossa liityt Harjuntielle ja ohjaat auton 36,2–36,65 km:n maantieosuuden läpi. Näet arvotut kadut koeajon osuuksista ja voit vaihtaa reittiä ennen lähtöä. Kylien ja avoimien osuuksien rajoitukset vaihtelevat välillä 50–80 km/h. Kohdattuasi vastaantulevaa liikennettä jatkat Järvitien suunnistustaulujen mukaan joko Koskelaan tai Rantalaan, pysäköit etuperin ja ajat asuinkatujen kautta varikolle peruutustehtävään. Turvallinen poikkeaminen viitoitetulta reitiltä tallentuu reittivalintana. Välitön vaaratilanne keskeyttää kokeen.
 
 Arvioi ennen tuloksen avaamista oma suoriutumisesi neljällä osa-alueella. Voit valita myös ”En osaa arvioida”. Loppupalautteessa voit verrata arvioita ja avata kunkin osuuden uusinnan. Koehistoria näyttää kokeen pituuden ja tuloksen sekä täyden kokeen arvotun maantiereitin.

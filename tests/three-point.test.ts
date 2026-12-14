@@ -73,7 +73,7 @@ it('finds the first closest frame in a saved turn and respects a shortened recor
   expect(index).toBeGreaterThan(0)
   expect(min).toBeGreaterThan(0)
   const guide=manoeuvreGuide(frames,'en')!
-  expect(guide.timeline).toEqual([{tick:index,key:'closest',label:'Smallest gap · '+min.toFixed(2)+' m'}])
+  expect(guide.timeline).toEqual([{tick:index,key:'closest',label:'Smallest gap · '+min.toFixed(2)+' m',view:'above'}])
   expect(guide.describe(frames[index]).reading).toBe('Nearest cone · '+min.toFixed(2)+' m')
   const truncated=manoeuvreGuide(frames.slice(0,index),'fi')!
   expect(truncated.timeline[0].tick).toBe(gaps.indexOf(Math.min(...gaps.slice(0,index))))

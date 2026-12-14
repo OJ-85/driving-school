@@ -51,7 +51,7 @@ export function manoeuvreGuide(frames:readonly Session[],language:LessonLanguage
       rear.push(point(bodyPoint(frame,0,length)))
     }
   }
-  const timeline=[{key:'closest',tick,label:copy.closest+' · '+metres(minimum)}]
+  const timeline=[{key:'closest',tick,label:copy.closest+' · '+metres(minimum),view:'above' as const}]
   function describe(frame:PracticeState) {
     const reading=frame.contact==='cone' ? copy.contact : copy.nearest+' · '+metres(nearestCone(frame,cones)!.gap)
     return {message:copy.message,label:reading,reading}
