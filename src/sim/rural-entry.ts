@@ -45,6 +45,11 @@ export function ruralEntrySteering(s:RuralEntryState, inputDelaySeconds=0) {
   return predicted > desired+0.025 ? -1 : predicted < desired-0.025 ? 1 : 0
 }
 
+// The glance on the entry tick itself is too late. Use the last completed frame.
+export function validEntryLook(entry:number,look:number|null) {
+  return look!==null && look<entry && entry-look<=HZ*ruralEntry.triggers.observationSeconds
+}
+
 export function stepRuralEntry(prev:RuralEntryState,input:Input):RuralEntryState {
   if (prev.outcome !== 'driving') return prev
   const {map,triggers} = ruralEntry, tick = prev.tick+1
@@ -62,8 +67,7 @@ export function stepRuralEntry(prev:RuralEntryState,input:Input):RuralEntryState
     if (!events.some(e=>e.rule===rule)) events = [...events,{tick,rule}]
   }
   if (entered && !prev.entered) {
-    const oldest = tick-HZ*triggers.observationSeconds
-    if (prev.leftTick === null || prev.rightTick === null || prev.leftTick < oldest || prev.rightTick < oldest) record('look')
+    if (!validEntryLook(tick,prev.leftTick) || !validEntryLook(tick,prev.rightTick)) record('look')
     if (prev.signal !== prev.turn || lights.signal !== prev.turn) record('signal')
   }
 
