@@ -10,20 +10,28 @@ export default async function examExit(page,base) {
   const by=id=>page.locator('#'+id)
   const marker=key=>page.locator('#junction-moments [data-moment="'+key+'"]')
   const ticks={}
-  for(const kind of ['short','full']){
+  for(const scenario of ['short','full','both']){
+    const kind=scenario==='full'?'full':'short'
+    const missMirror=scenario!=='short',missDoorCheck=scenario!=='full'
     const seed=61
     const drives=await referenceExam(kind,seed)
     {
-      // Remove a different check in each exam. The other decision must
-      // still show its own independent observations after reloading.
+      // Omit each check separately, then both in the same recorded drive.
       const {record,end}=drives.pop()
-      const tick=end.tick-end.parking.tick+(kind==='short'?end.parking.exit.shoulderTick:1)
-      assert.equal(record.inputs[tick-1].check,kind==='short'?'shoulder-left':'mirror-center')
-      delete record.inputs[tick-1].check
+      const start=end.tick-end.parking.tick
+      if(missMirror) {
+        assert.equal(record.inputs[start].check,'mirror-center')
+        delete record.inputs[start].check
+      }
+      if(missDoorCheck) {
+        const index=start+end.parking.exit.shoulderTick-1
+        assert.equal(record.inputs[index].check,'shoulder-left')
+        delete record.inputs[index].check
+      }
       const {playRecording}=await tsImport('../src/sim/headless.ts',import.meta.url)
       const replayed=await playRecording(record)
       drives.push(finishExamStage(replayed.state,record))
-      assert.equal(drives.at(-1).assessment.events.length,1)
+      assert.equal(drives.at(-1).assessment.events.length,scenario==='both'?2:1)
     }
     const attempt=examAttempt(drives,kind,seed)
     const stages=packExamStages(drives)
@@ -52,8 +60,22 @@ export default async function examExit(page,base) {
     await form.waitFor()
     for(const select of await form.locator('select').all()) await select.selectOption('5')
     await form.locator('button').click()
-    await by('saved-exam-run-'+(stages.length-1)).click()
+    const last='saved-exam-run-'+(stages.length-1)
+    await by(last).waitFor()
+    assert.match(await by('history-exam-next-practice').textContent(),missMirror?/Peruutus ruutuun/:/Turvallinen autosta poistuminen/)
+    if(missMirror) assert.match(await by('history-exam-evidence').textContent(),/Tarkista myös peili/)
+    if(scenario==='both'){
+      const first=by(last+'-event-0')
+      assert.match(await first.textContent(),/Peili jäi tarkistamatta/)
+      assert.match(await by(last+'-event-1').textContent(),/Ovi avattiin tarkistamatta liikennettä/)
+      if(process.env.ROUTE_SCREENSHOTS){
+        await first.evaluate(node=>node.scrollIntoView({block:'center'}))
+        await page.screenshot({path:'output/exam-depot-feedback.png'})
+      }
+      await first.click()
+    }else await by(last).click()
     await by('timeline').waitFor()
+    if(scenario==='both') assert.equal(Number(await by('timeline').inputValue()),offset+parking.uncheckedReverseTick)
     assert.equal(Number(await by('timeline').getAttribute('max')),end.tick)
     const seek=async(key,expected)=>{
       await marker(key).click()
@@ -62,7 +84,7 @@ export default async function examExit(page,base) {
     }
     const exit=parking.exit
     const mirror=marker('before-reverse-mirror')
-    if(kind==='short'){
+    if(!missMirror){
       await seek('before-reverse-mirror',1)
       assert.match(await mirror.textContent(),/Taustapeili/)
     }else{
@@ -78,14 +100,14 @@ export default async function examExit(page,base) {
     const start=Number(await by('timeline').inputValue())
     assert.ok(start>offset+2 && start<offset+exit.startTick)
     assert.equal(await by('camera').textContent(),'Vaihda ohjaamoon')
-    if(kind==='full'){
+    if(missMirror){
       assert.equal(start,offset+parking.uncheckedReverseTick)
       assert.match(await reverse.textContent(),/Peruutus alkoi · Peili jäi tarkistamatta/)
       assert.equal(await page.locator('#junction-moments [aria-current=time]').count(),1)
-      assert.match(await by('junction-phase').textContent(),/Tarkista peili/)
+      assert.match(await by('junction-phase').textContent(),/Tarkista myös peili/)
     }
-    if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/exam-reverse-'+kind+'.png'})
-    ticks[kind+'Reverse']=start
+    if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/exam-reverse-'+scenario+'.png'})
+    ticks[scenario+'Reverse']=start
     await seek('parked',exit.startTick)
     // A replay with a fault can already be displaying the cyclist when
     // opened. Wait for the first parked frame to replace that earlier view.
@@ -93,7 +115,7 @@ export default async function examExit(page,base) {
       document.getElementById('trace-traffic-past').getAttribute('d')==='')
     assert.ok(await by('trace-traffic-future').getAttribute('d'))
     await seek('mirror-left',exit.mirrorTick)
-    if(kind==='short'){
+    if(missDoorCheck){
       assert.equal(exit.shoulderTick,null)
       assert.match(await marker('shoulder-left').textContent(),/Ei katsetta/)
       assert.equal(await marker('shoulder-left').evaluate(node=>node.tagName),'SPAN')
@@ -101,12 +123,12 @@ export default async function examExit(page,base) {
     await seek('door',exit.openedAt)
     await page.waitForFunction(()=>document.getElementById('trace-traffic-past').getAttribute('d'))
     assert.match(await by('shared-reading').textContent(),/Pyöräilijä ohitti oven/)
-    if(kind==='short') assert.match(await by('junction-phase').textContent(),/vasen katve/)
-    if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/exit-'+kind+'.png'})
+    if(missDoorCheck) assert.match(await by('junction-phase').textContent(),/vasen katve/)
+    if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/exit-'+scenario+'.png'})
     await marker('walker-0').click()
     await page.waitForFunction(()=>document.getElementById('course-routes').getAttribute('display')==='none' &&
       document.getElementById('exam-person').getAttribute('d'))
-    ticks[kind]=offset+exit.openedAt
+    ticks[scenario]=offset+exit.openedAt
   }
   return ticks
 }

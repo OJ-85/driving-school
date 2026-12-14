@@ -3,6 +3,7 @@ import driver from '../scripts/exam-driver'
 import {examFile} from '../src/content/exam-scenarios'
 import {assessmentText} from '../src/content/assessment-translations'
 import {drills} from '../src/content/course-scenarios'
+import {examRoadText} from '../src/content/exam-road-text'
 import {junctionReplayText} from '../src/content/junction-replay-text'
 import {residentialExamText} from '../src/content/residential-exam-text'
 import {translateSavedAssessment} from '../src/learning/assessment'
@@ -140,12 +141,13 @@ it('preserves the first reverse decision across the depot clock, later looks and
     expect(saved.weakest?.grade).toBe(3)
     expect(saved.suggestion).toBe(drills.reverse.id)
     const archive=packExamStages([stage])[0].summary
-    const legacy={...saved,events:[{...saved.events[0],title:assessmentText.fi.reverseRule}]}
+    const legacy={...saved,events:[{...saved.events[0],title:assessmentText.fi.reverseRule,tip:assessmentText.fi.reverseTip}]}
     for(const language of ['fi','sv','en'] as const) {
       const guide=residentialExamGuide(frames,language,record.inputs)!
       const copy=assessmentText[language]
       const title=missed==='both'?copy.reverseRule:missed==='mirror'?copy.mirrorMissed:copy.shoulderMissed
-      const expected={title,tip:copy.reverseTip}
+      const tip=missed==='both'?copy.reverseTip:missed==='mirror'?examRoadText[language].reverseMirror:examRoadText[language].reverseShoulder
+      const expected={title,tip}
       expect(guide.describe(frames[tick]).message).toBe(expected.tip)
       expect(guide.timeline.filter(m=>m.tick===tick)).toEqual([
         {key:'reverse-'+tick,label:residentialExamText[language].reverse+' · '+title,tick,view:'above'},

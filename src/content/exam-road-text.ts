@@ -5,6 +5,8 @@ import course from './practice-course.json'
 
 export const examRoadText = {
   fi:{
+    reverseMirror:'Katsoit olan yli. Tarkista myös peili ennen kuin auto lähtee taaksepäin.',
+    reverseShoulder:'Tarkistit peilin. Katso myös olan yli ennen kuin auto lähtee taaksepäin.',
     arrived:'Saavuit varikolle', interrupted:'Koereitti keskeytyi', distance:'Ajomatka',
     closePass:'Jalankulkijan läheltä sivuuttaminen keskeytti koeajon.', stopInBay:'Pysäytä auto varikon keltaiseen ruutuun.',
     leftCar:'Poistuit autosta', blockedCyclist:'Ovi esti pyöräilijän kulun', incompleteExit:'Poistuminen jäi kesken',
@@ -18,6 +20,8 @@ export const examRoadText = {
     continueRural:'Jatka maantietä Järvitielle.', remaining:'Osuutta jäljellä',
   },
   sv:{
+    reverseMirror:'Du tittade över axeln. Kontrollera också spegeln innan bilen börjar backa.',
+    reverseShoulder:'Du kontrollerade spegeln. Titta också över axeln innan bilen börjar backa.',
     arrived:'Du kom fram till depån', interrupted:'Körningen på provrutten avbröts', distance:'Körsträcka',
     schoolRules:{
       limit:{title:'Hastighetsgränsen överskreds',tip:'Släpp gasen i god tid och bromsa vid behov. Den nya hastighetsgränsen gäller från vägmärket.'},
@@ -53,6 +57,8 @@ export const examRoadText = {
     continueRural:'Fortsätt på landsvägen till Järvitie.', remaining:'Återstående sträcka',
   },
   en:{
+    reverseMirror:'You looked over your shoulder. Check a mirror as well before the car moves backwards.',
+    reverseShoulder:'You checked a mirror. Look over your shoulder as well before the car moves backwards.',
     arrived:'You reached the depot', interrupted:'The test route ended early', distance:'Distance driven',
     schoolRules:{
       limit:{title:'Speed limit exceeded',tip:'Ease off the accelerator in good time and brake if needed. The new speed limit applies from the sign.'},

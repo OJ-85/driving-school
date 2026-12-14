@@ -306,6 +306,8 @@ Avaa edistymisnäkymästä lyhyen tai täyden koeajon viimeinen osuus. Siirry va
 
 Koeajon viimeisellä osuudella **Ennen peruutusta** -riveiltä pääset ohjaamoon katsomaan peili- ja olkatarkistuksia. **Ei katsetta** tarkoittaa, että tarkistus puuttui auton lähtiessä taaksepäin. Valitse **Peruutus alkoi**, niin näet liikkeen ensimmäisen hetken ylhäältä. Vertaa havaintoja oven avaamista edeltäviin tarkistuksiin.
 
+Jos peruutuksessa jäi tekemättä vain toinen tarkistus, koeraportti kertoo, kumman teit ja kumpi jäi väliin. Tapahtumariveiltä voit avata peruutuksen ja oven avaamisen erikseen. Jos virheet ovat samalla osa-alueella yhtä vakavia, peli ehdottaa harjoitusta ensimmäisen virheen perusteella.
+
 Täydessä koeajossa liityt Harjuntielle ja ohjaat auton 36,2–36,65 km:n maantieosuuden läpi. Näet arvotut kadut koeajon osuuksista ja voit vaihtaa reittiä ennen lähtöä. Kylien ja avoimien osuuksien rajoitukset vaihtelevat välillä 50–80 km/h. Kohdattuasi vastaantulevaa liikennettä jatkat Järvitien suunnistustaulujen mukaan joko Koskelaan tai Rantalaan, pysäköit etuperin ja ajat asuinkatujen kautta varikolle peruutustehtävään. Turvallinen poikkeaminen viitoitetulta reitiltä tallentuu reittivalintana. Välitön vaaratilanne keskeyttää kokeen.
 
 Arvioi ennen tuloksen avaamista oma suoriutumisesi neljällä osa-alueella. Voit valita myös ”En osaa arvioida”. Loppupalautteessa voit verrata arvioita ja avata kunkin osuuden uusinnan. Koehistoria näyttää kokeen pituuden ja tuloksen sekä täyden kokeen arvotun maantiereitin.
