@@ -35,6 +35,10 @@ Kun lähdeaineisto päivitetään uudempaan otteeseen, kirjaa otteen päivämä�
 | Kehä I, maisema | 13.12.2026 · `keha-i-landscape-v1.osm.json.gz` | `0c0c6dbaf55bcdbb555fce1834d0fe84aca09b06aa527e66320ce70768b524b7` |
 | Kehä I, kävelytiet, penkit ja katot | 13.12.2026 · `keha-i-details-v1.osm.json.gz` | `83c463bfae6f5724cde816e89c530a57e52173dff691944cf9f2c659dea74c30` |
 | Kehä I, rakennusosat | 13.12.2026 · `keha-i-parts-v1.osm.json.gz` | `2a4eab7c8239f74d767fa11365b9a16ff5773004056e0fd1fe464d8efc2dc54c` |
+| Keskusta, Kauppatori ja Eteläsatama | 14.12.2026 · `keskusta-v1.osm.json.gz` | `461feb1547a1b0abdba3668c53eeabb81ea53172dd18c237d59bd33a8bb289dd` |
+| Keskusta, maisema ja meri | 14.12.2026 · `keskusta-landscape-v1.osm.json.gz` | `93733470c7d43836cff02c57da3aa1d471b450192d3d4a235480ddc7ae0cdff2` |
+| Keskusta, kävelytiet, penkit ja katot | 14.12.2026 · `keskusta-details-v1.osm.json.gz` | `6009029f4d74eca6c0bc0efb8e7b8bb1a2cdcd9e7bca3825530001c88f47ad1b` |
+| Keskusta, rakennusosat | 14.12.2026 · `keskusta-parts-v1.osm.json.gz` | `5363ef220565d3c5d24c32e6c73a7fb310d44e6672971ae3453e6e2132614517` |
 
 Ensimmäinen ote kattaa noin 249 × 200 metriä. Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Kallion katukartta** näyttää kahdeksan kadun geometrian, yksisuuntaisten osuuksien suunnat ja rakennusten pohjat. Pohjoinen on ylhäällä. Katujen piirtoleveydet ovat kaavakuvan viivoja. Kartasta voi avata Itäisen Papinkadun ajoharjoituksen.
 
@@ -144,3 +148,15 @@ Neljäs alue (backlog B-82) on Kehä I liittymineen Tuusulanväylältä Lahdenv�
 Tuo alue antamalla vastaukset hakemistona: `node scripts/import-helsinki.mjs --area keha-i <hakemisto>`. Hakemiston `*.json`-tiedostot luetaan nimen mukaan järjestettyinä, kunkin tiiviste tarkistetaan, ja rajoilla toistuvat solmut ja tiet yhdistetään tunnisteen mukaan (uusin versio jää). Valitsimet `--landscape`, `--details` ja `--parts` käyttävät samoja kaistaleita.
 
 Otteessa on 895 tieosaa, 41 liikennevaloa, 99 pysäkkiä, 48 kääntymisrajoitusta, 3 801 rakennusta ja 60 rakennusosaa sekä 1 232 puuta. Kehä I on 73 tieosaa, kaikki 80 km/h ja 2–4 kaistaa ajosuuntaan. Kaistaristiriitoja ei ole. 23 tieosalta puuttuu nopeusrajoitus (enimmäkseen asuinkatuja, joilla taajaman yleisrajoitus pätee), ja ne on lueteltu raportissa. Täydennystiedosto antaa yhdelle pihakadulle 20 km/h:n rajoituksen. Esikaupungin rakennuksista monelta puuttuu korkeus, joten alueella on `levelsByType`: merkitsemätön vaja, autotalli tai katos saa yhden kerroksen ja pientalo kaksi (1 042 rakennusta). Muut alueet käyttävät yhä kuuden kerroksen oletusta. Eritasoliittymien sillat näkyvät 3D-näkymässä tasossa, kunnes B-78 tuo korkeustasot.
+
+## Keskusta: Kluuvi, Kaartinkaupunki, Kauppatori ja Eteläsatama
+
+Viides laajempi alue (backlog B-97) täyttää Kampin ja Hakaniemen välin: Rautatientori, Aleksanterinkatu, Esplanadin yksisuuntainen katupari, Erottaja, Kauppatori sekä Olympia- ja Makasiiniterminaalit. Rajaus 24.945–24.958 E, 60.1550–60.1765 N (noin 720 × 2 390 metriä) alkaa Kampin itäreunasta ja päättyy Kallio–Hakaniemen etelärajaan. Mannerheimintien lyhyt osuus Kiasman ja Töölönlahden kohdalla jää yhä alueiden ulkopuolelle. Alue on yksi [OSM API:n aluerajaus](https://api.openstreetmap.org/api/0.6/map.json?bbox=24.9450,60.1550,24.9580,60.1765) (41 885 solmua). Vastaus haettiin 14.12.2026, ja sen SHA-256 oli `04e6548995e68cd8eb37e63e7520ab4ed3b2335a1089cf3dfea4e8a116fb44ba`. Tieverkko, maisema, yksityiskohdat ja rakennusosat ovat saman vastauksen neljä otetta.
+
+Suorita `node scripts/import-helsinki.mjs --area keskusta` sekä samat komennot valitsimilla `--landscape`, `--details` ja `--parts`.
+
+Otteessa on 799 tieosaa, 221 raitiotieosaa, 64 liikennevaloa ja 757 rakennusta sekä 1 157 puuta, 2 571 polkua, 297 penkkiä ja 265 rakennusosaa. Raportin mukaan 284 tieosan kaistamäärä on arvioitu ja 16 tieosalta puuttuu nopeusrajoitus (muun muassa Fabianinkadun osuudet, Olympiaranta ja nimettömät satamatiet). Pihakatuja ilman rajoitusta ei ole, joten täydennystiedostoa ei tarvita. Kaksi rakennusrelaatiota ohitetaan, koska niiden jäseniä on otteen ulkopuolella.
+
+**Pienet rakennukset.** Kauppatorin kioskit, puistojen käymälät ja paviljongit, katokset ja Allas Poolin rakennukset ovat OSM:ssä usein ilman kerros- tai korkeustietoa, jolloin keskustan oletus (kuusi kerrosta) tekisi niistä torneja. Keskustalle on siksi valittu `levelsByType` (kuten Kehä I:llä: vajat, katokset, kioskit, käymälät ja kasvihuoneet yksi kerros) ja uusi `smallLevels: 60`: merkitsemätön rakennus, jonka pohja on alle 60 m², on yksikerroksinen. Raportin kohdat `levelsByType` (74) ja `smallLevels` (49) kertovat, kuinka moneen rakennukseen sääntöjä käytettiin. Raja on mallinnusratkaisu.
+
+**Näkymä.** Pelin **Skenaariot → Teoria ja työkalut → Helsinki · Keskusta, Kauppatori ja Eteläsatama 3D** näyttää alueen kolmiulotteisena. Ajoharjoituksia alueella ei vielä ole.
