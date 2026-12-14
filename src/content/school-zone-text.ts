@@ -1,5 +1,8 @@
 export const schoolZoneText = {
   fi: {
+    brake:'Oma jarrutus alkoi', toSign:'Matkaa merkille', toGate:'Matkaa lasten kohdalle', untilClear:'Matkaa alueen ohi',
+    observe:'Seuraa oikealla liikkuvia lapsia ja hidasta ennen kuin saavut heidän kohdalleen.',
+    compare:'Vertaa ajonopeuttasi rajoitukseen, kun etupuskuri saavuttaa merkin.',
     scene: 'Koulukatu ja koulun portti',
     approach: (limit:number) => `Edessä rajoitus ${limit} km/h. Sovita nopeus ennen merkkiä.`,
     children: (target:number) => `Lapsia portin kohdalla. Harjoituksen tavoite lasten lähellä on enintään ${target} km/h.`,
@@ -11,6 +14,9 @@ export const schoolZoneText = {
     approachingChildren: 'Lasten kohdalla', clear: 'Lapset ohitettu', speed: 'Oma nopeus', target: 'Harjoituksen tavoite enintään',
   },
   sv: {
+    brake:'Du började bromsa', toSign:'Avstånd till märket', toGate:'Avstånd till området vid barnen', untilClear:'Kvar tills bilen passerat området',
+    observe:'Håll uppsikt över barnen till höger och sakta in innan du når dem.',
+    compare:'Jämför farten med hastighetsgränsen när den främre stötfångaren når märket.',
     scene: 'Koulukatu och skolgrinden',
     approach: (limit:number) => `Hastighetsgränsen sänks till ${limit} km/h. Anpassa farten före märket.`,
     children: (target:number) => `Det finns barn vid skolgrinden. I den här övningen är målet högst ${target} km/h vid barnen.`,
@@ -22,6 +28,9 @@ export const schoolZoneText = {
     approachingChildren: 'I höjd med barnen', clear: 'Du har passerat barnen', speed: 'Din hastighet', target: 'Övningens mål är högst',
   },
   en: {
+    brake:'You started braking', toSign:'Distance to sign', toGate:'Distance to exercise zone', untilClear:'Distance until clear',
+    observe:'Watch the children on your right and slow down before you reach them.',
+    compare:'Compare your speed with the posted limit when your front bumper reaches the sign.',
     scene: 'Koulukatu and the school gate',
     approach: (limit:number) => `The speed limit ahead is ${limit} km/h. Adjust your speed before the sign.`,
     children: (target:number) => `Children are by the school gate. The target for this exercise is at most ${target} km/h as you pass them.`,

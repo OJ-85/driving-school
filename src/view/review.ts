@@ -86,6 +86,7 @@ import { createReplayGuide } from './replay-guide'
 import { showStoppingComparison } from './stopping-comparison'
 import { driverAssistsSource, stoppingDistanceSource } from '../content/braking-surfaces'
 
+import { schoolSpeed } from './school-guide'
 import { schoolZoneText } from '../content/school-zone-text'
 import { nearChildren, postedLimit, schoolZone } from '../sim/school-zone'
 
@@ -103,10 +104,6 @@ const seconds = (tick: number, language: LessonLanguage = 'fi') => (tick / HZ).t
 
 type RetryEvent = (tick:number, title:string)=>void
 type World = Session['world']
-
-function schoolSpeed(metresPerSecond: number, language: LessonLanguage) {
-  return schoolZoneText[language].speed + ' ' + (metresPerSecond * 3.6).toLocaleString(language,{maximumFractionDigits:1}) + ' km/h'
-}
 
 function trafficActSource(reference: string, language: LessonLanguage, ...additional:(string|undefined)[]) {
   const act = trafficActEditions[language]
@@ -739,7 +736,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       // Analyse every tick once, then keep only keyframes for playback.
       const frames = reconstruct(record)
       const end = frames[frames.length - 1]
-      const guideChecks=replayGuide.open(frames,language)
+      const guideChecks=replayGuide.open(frames,language,record.inputs)
       recording = record
       assessment = savedReport ?? assess(end)
       const copy = assessmentText[language]
@@ -768,22 +765,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         }
         checks.sort((a,b) => a.tick-b.tick)
       }
-      if (end.world === 'school') {
-        const school = schoolZoneText[language]
-        observations.labels![0].textContent = school.observations
-        for (let i=1; i<frames.length; i++) {
-          const previous = frames[i-1], frame = frames[i]
-          if (previous.world !== 'school' || frame.world !== 'school') continue
-          const limit = postedLimit(frame.z), near = nearChildren(frame.z, frame.children)
-          const speed = ' · ' + schoolSpeed(frame.speed, language)
-          if (postedLimit(previous.z) !== limit) checks.push({tick:frame.tick, label:school.sign + ' ' + limit + ' km/h' + speed})
-          if (near !== nearChildren(previous.z, previous.children)) {
-            const label = near ? school.approachingChildren + ' · ' + school.target + ' ' + schoolZone.triggers.cautionSpeed + ' km/h' : school.clear
-            checks.push({tick:frame.tick, label:label + speed})
-          }
-        }
-        checks.sort((a,b) => a.tick-b.tick)
-      }
+      const schoolChecks=end.world==='school' ? groupRoadMoments(guideChecks,checks) : undefined
+      if(schoolChecks) observations.labels![0].textContent=schoolZoneText[language].observations
       if (end.world==='narrow-street') {
         const copy=narrowStreetText[language]
         observations.labels![0].textContent=copy.observations
@@ -1055,7 +1038,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         ? handlingReplay(end,frames,record.inputs,checks,language) : undefined
       // When the drive includes dashboard controls, keep their broader accessible label.
       if (handlingChecks && !hasControls) observations.labels![0].textContent=handlingChecks.heading
-      const grouped=kallioChecks ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
+      const grouped=kallioChecks ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
       const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
       observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
       for (const {tick,label} of options) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))
