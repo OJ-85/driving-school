@@ -80,6 +80,20 @@ export function passWindow(z:number,halfZ:number,previous:OvertakingState) {
   return {needed,available}
 }
 
+export function overlapsLeadLane(x:number,halfX:number) {
+  return Math.abs(x-overtaking.spawn.x)<halfX+0.9
+}
+
+function besideRestArea(z:number,halfZ:number) {
+  const bay=overtaking.map.restArea
+  return z+halfZ<=bay.southZ && z-halfZ>=bay.northZ
+}
+
+export function inRestArea(car:Pick<Vehicle,'x'|'z'|'heading'>,body=passBody(car.heading)) {
+  const {roadHalfWidth,restArea}=overtaking.map
+  return besideRestArea(car.z,body.halfZ) && car.x-body.halfX>=roadHalfWidth && car.x+body.halfX<=roadHalfWidth+restArea.width
+}
+
 export function stepOvertaking(prev:OvertakingState,input:Input):OvertakingState {
   if (prev.outcome !== 'driving') return prev
   const {map,triggers} = overtaking, tick=prev.tick+1, laneX=overtaking.spawn.x
@@ -87,7 +101,8 @@ export function stepOvertaking(prev:OvertakingState,input:Input):OvertakingState
   let distraction = prev.distraction && advanceAttention(prev.distraction,tick,input.attention,Math.hypot(car.x-prev.x,car.z-prev.z))
   const gaze = attentionGaze(distraction,gazeTarget(input))
   const bay = distraction?.kind === 'fatigue' ? map.restArea : undefined
-  const {cos,halfX,halfZ}=passBody(car.heading)
+  const body=passBody(car.heading)
+  const {cos,halfX,halfZ}=body
   const straight=Math.abs(car.heading)<0.06
   const leftLane=car.x+halfX<0 && straight, homeLane=car.x-halfX>0 && straight
   const lights=indicators(prev,input.signal,car.steering,(prev.phase==='outbound' && leftLane) || (prev.phase==='returning' && homeLane))
@@ -133,7 +148,7 @@ export function stepOvertaking(prev:OvertakingState,input:Input):OvertakingState
     return {...actor,z:actor.z+direction*speed/HZ,speed,braking}
   }
   const speedAlong=car.speed*cos, aftGap=passDistances(car.z,halfZ,prev.lead.z).rear
-  const inLeadPath=Math.abs(car.x-laneX)<halfX+0.9
+  const inLeadPath=overlapsLeadLane(car.x,halfX)
   const rearClosing=prev.lead.speed-speedAlong
   const leadBrakes=inLeadPath && aftGap>=0 && rearClosing>0 && aftGap<1+rearClosing*0.8+rearClosing**2/9.6
   const stop=prev.hardBrake
@@ -158,8 +173,8 @@ export function stepOvertaking(prev:OvertakingState,input:Input):OvertakingState
   if (followingTicks>=HZ/2) record('following')
   const overLimitTicks=car.speed*3.6>map.limit ? prev.overLimitTicks+1 : 0
   if (overLimitTicks>=HZ) record('speed')
-  const besideBay = bay && car.z+halfZ <= bay.southZ && car.z-halfZ >= bay.northZ
-  const insideBay = besideBay && car.x-halfX >= map.roadHalfWidth && car.x+halfX <= map.roadHalfWidth+bay.width
+  const besideBay = bay && besideRestArea(car.z,halfZ)
+  const insideBay = bay && inRestArea(car,body)
   if (besideBay && prev.x <= map.roadHalfWidth && car.x > map.roadHalfWidth && prev.signal!=='right') record('restSignal')
   if (insideBay && distraction && distraction.enteredAt === null) distraction = {...distraction,enteredAt:tick}
   let outcome:OvertakingState['outcome']='driving'

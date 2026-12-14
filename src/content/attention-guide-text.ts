@@ -1,0 +1,32 @@
+export const attentionGuideText={
+  fi:{
+    title:'Jarrutus ja tarkkaavaisuus',rest:'Pysähtyminen lepäämään',closest:'Pienin väli jarrutuksessa',
+    lead:'Edellä ajava',reaction:'Jarruvaloista omaan jarrutukseen',already:'Jarrutit jo valojen syttyessä.',
+    noBrake:'Et jarruttanut edellä ajavan jarruvalojen palaessa.',away:'Katse poissa tiestä',overlap:'Jarruvalot syttyivät katseesi ollessa poissa tiestä.',
+    compare:'Vertaa jarruvalojen syttymistä omaan jarrutukseesi. Seuraa, miten puskuriväli muuttuu.',
+    ignore:'Jätä viesti tai kutsu odottamaan. Seuraa edellä ajavan liikettä.',
+    bay:'Koko auto levähdyspaikalla',outside:'Auto ei ole kokonaan levähdyspaikalla',
+    gear:'Vaihde',stop:'Auto pysähtyi',pullOver:'Näytä oikeaa vilkkua, hidasta ja siirry levähdyspaikalle.',
+    park:'Pysäytä auto kokonaan ajoradan ulkopuolelle ja valitse P.',
+  },
+  sv:{
+    title:'Inbromsning och uppmärksamhet',rest:'Stanna för att vila',closest:'Minsta avstånd vid inbromsning',
+    lead:'Bilen framför',reaction:'Från bromsljus till egen inbromsning',already:'Du bromsade redan när bromsljusen tändes.',
+    noBrake:'Du bromsade inte medan bromsljusen lyste.',away:'Blicken borta från vägen',overlap:'Bromsljusen tändes medan du tittade bort.',
+    compare:'Jämför när bromsljusen tändes med när du började bromsa. Följ hur avståndet mellan bilarna ändras.',
+    ignore:'Låt meddelandet eller inbjudan vänta. Följ bilen framför dig.',
+    bay:'Hela bilen på rastplatsen',outside:'Bilen är inte helt inne på rastplatsen',
+    gear:'Växel',stop:'Bilen stannade',pullOver:'Blinka höger, sakta in och kör in på rastplatsen.',
+    park:'Stanna helt utanför körbanan och välj P.',
+  },
+  en:{
+    title:'Braking and attention',rest:'Stopping to rest',closest:'Smallest gap under braking',
+    lead:'Car ahead',reaction:'Brake lights to your braking',already:'You were already braking when the lights came on.',
+    noBrake:'You did not brake while the brake lights were on.',away:'Eyes off the road',overlap:'The brake lights came on while you were looking away.',
+    compare:'Compare when the brake lights came on with when you braked. Watch how the gap between bumpers changes.',
+    ignore:'Let the message or invitation wait. Watch the car ahead.',
+    bay:'Whole car in the rest area',outside:'Car not fully in the rest area',
+    gear:'Gear',stop:'Car stopped',pullOver:'Signal right, slow down and pull into the rest area.',
+    park:'Stop completely off the road and select P.',
+  },
+}

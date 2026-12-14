@@ -3,7 +3,7 @@ import {peltotieGuide} from '../src/view/peltotie-guide'
 import {assess,eventsFor} from '../src/learning/assessment'
 import {prepareCollisions,rapierContact} from '../src/sim/collisions'
 import {overtaking,overtakingSteering,type OvertakingState} from '../src/sim/overtaking'
-import {advanceSession,newRecording,startRecording} from '../src/sim/replay'
+import {advanceSession,newRecording,reconstruct,startRecording} from '../src/sim/replay'
 import {axlePositions,bodyPoint,halfWheelTrack,HZ,neutral,type Input} from '../src/sim/vehicle'
 import {checkRulePair} from './rule-pair'
 
@@ -43,7 +43,7 @@ function pair(scenario:Scenario,rule:keyof typeof rules,grade:number,clean:Drive
   const {cleanFrames,faultFrames,feedback}=checkRulePair(good,bad,rule,rules[rule],grade)
   const {tick}=feedback
   expect(faultFrames[tick].events).toEqual(bad.state.events)
-  if(scenario==='meet' || scenario==='pass') for(const lang of ['fi','sv','en'] as const) {
+  for(const lang of ['fi','sv','en'] as const) {
     const guide=peltotieGuide(faultFrames,lang)!
     const event=eventsFor(bad.state,lang)[0]
     expect(guide.timeline.find(m=>m.key===rule)).toMatchObject({tick,label:event.title})
@@ -189,11 +189,30 @@ it('requires a full second over the posted limit even at the finish',()=>{
 
 it('separates sustained short following distance from rear-end impact',()=>{
   const {at,before,end,cleanFrames}=pair('suddenStop','following',3,stopAt(144),stopAt(145))
+  const guide=peltotieGuide(cleanFrames,'en')!
+  const {startTick,releaseTick}=at.hardBrake!
+  const braking=cleanFrames.slice(startTick,releaseTick)
+  const shortest=braking.reduce((a,b)=>a.z-a.lead.z<=b.z-b.lead.z ? a : b)
+  expect(guide.observations.find(m=>m.key==='closest')?.tick).toBe(shortest.tick)
+  expect(guide.describe(cleanFrames[startTick]).reading).not.toContain('Brake lights to')
+  expect(guide.describe(cleanFrames[startTick+145]).reading).toContain('Brake lights to your braking · 2.42\u00a0s')
   expect(Math.max(...cleanFrames.map(f=>f.followingTicks))).toBeLessThan(HZ/2)
   expect(before.followingTicks).toBe(HZ/2-1)
   expect(at.followingTicks).toBe(HZ/2)
   expect(at.lead.braking).toBe(true)
   expect(end.outcome).toBe('finished')
+})
+
+it('distinguishes existing braking, same-tick braking, and no response before impact',()=>{
+  for(const [delay,expected] of [[-2,'already braking'],[-1,'your braking · 0\u00a0s'],[600,'did not brake']] as const) {
+    const {record,state}=drive('suddenStop',stopAt(delay))
+    const frames=reconstruct(record) as OvertakingState[]
+    const guide=peltotieGuide(frames,'en')!
+    expect(guide.describe(state).reading).toContain(expected)
+    const early=peltotieGuide(frames.slice(0,200),'en')!
+    expect(early.observations.some(m=>m.key==='closest')).toBe(false)
+    expect(early.describe(frames[199]).reading).not.toContain('did not brake')
+  }
 })
 
 for(const [kind,grade] of [['phone',2],['passenger',3]] as const) {
@@ -206,6 +225,12 @@ for(const [kind,grade] of [['phone',2],['passenger',3]] as const) {
     expect(cleanFrames[at.tick].distraction?.deferredAt).toBe(at.tick)
     expect(at.gaze).toBe(kind==='phone' ? 'down' : 'right')
     expect(faultFrames[at.hardBrake!.startTick].lead.braking).toBe(true)
+    const guide=peltotieGuide(faultFrames,'en')!
+    expect(guide.describe(faultFrames[239]).message).not.toContain('while you were looking away')
+    expect(guide.describe(faultFrames[240]).message).toContain('while you were looking away')
+    expect(guide.describe(faultFrames[259]).reading).toContain('Eyes off the road · 1.67\u00a0s / '+
+      end.distraction!.awayMetres.toLocaleString('en',{maximumFractionDigits:2})+'\u00a0m')
+    expect(peltotieGuide(cleanFrames,'en')!.describe(cleanFrames[259]).reading).not.toContain('Eyes off the road')
     expect(end.distraction).toMatchObject({awayTicks:100,returnedAt:259})
     expect(end.outcome).toBe('finished')
   })
@@ -221,6 +246,13 @@ it('checks the rest-area indicator before crossing the road edge',()=>{
 it('distinguishes parking to rest from continuing past the whole bay',()=>{
   const {at,before,end,cleanFrames}=pair('fatigue','fatigue',1,park,()=>({}))
   expect(cleanFrames.at(-1)).toMatchObject({speed:0,gear:'P',outcome:'finished'})
+  const guide=peltotieGuide(cleanFrames,'en')!
+  const entry=guide.observations.find(m=>m.key==='rest-area')!.tick
+  expect(guide.describe(cleanFrames[entry-1]).reading).toContain('Car not fully')
+  expect(guide.describe(cleanFrames[entry]).reading).toContain('Whole car')
+  const stopped=guide.observations.find(m=>m.key.startsWith('stop-'))!.tick
+  expect(guide.describe(cleanFrames[stopped]).reading).toContain('Gear · D')
+  expect(guide.describe(cleanFrames.at(-1)!).reading).toContain('Gear · P')
   expect(before.z+2.2).toBeGreaterThanOrEqual(map.restArea.northZ)
   expect(at.z+2.2).toBeLessThan(map.restArea.northZ)
   expect(end).toMatchObject({outcome:'danger',tick:at.tick})

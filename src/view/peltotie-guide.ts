@@ -6,6 +6,7 @@ import {eventsFor} from '../learning/assessment'
 import {overtaking,passBody,passDistances,passWindow,recentPassCheck,type OvertakingState} from '../sim/overtaking'
 import type {Session} from '../sim/replay'
 import {bodyPoint,driverEye} from '../sim/vehicle'
+import {attentionGuide} from './attention-guide'
 import {peltotieMoments} from './peltotie-review'
 import {drawTrace,recordedTrace,type Position} from './recorded-trace'
 
@@ -15,9 +16,11 @@ type Check={key:string,label:string,status:'valid'|'expired'|'late'|'missing',ti
 
 export function peltotieGuide(frames:readonly Session[],language:LessonLanguage) {
   const end=frames.at(-1)
-  if(end?.world!=='overtaking' || end.hardBrake || end.distraction) return
+  if(end?.world!=='overtaking') return
   const text=peltotieGuideText[language],gazes=cockpitGaze[language]
   const observations=peltotieMoments(end,frames,language)
+  const attention=attentionGuide(end,frames,language)
+  if(attention) observations.push(...attention.moments)
   const own:Position[]=[],lead:Position[]=[],traffic:Position[][]=[]
   const checks:Check[]=[]
   const decisions=new Map<number,ReturnType<typeof passWindow>>()
@@ -99,6 +102,13 @@ export function peltotieGuide(frames:readonly Session[],language:LessonLanguage)
     const speed=front>=0 ? frame.speed*cos : lead.speed
     if((front>=0 || rear>=0) && speed>0)
       lines.push(text.target+' · '+seconds(target)+' / '+metres(target*speed))
+    const tips=advice.get(tick)
+    const label=Math.round(frame.speed*3.6)+'\u00a0km/h · '+gazes[frame.gaze]
+    if(attention) {
+      if(frame.distraction?.kind==='fatigue') lines.length=0
+      const message=attention.describe(frame,lines,seconds,metres)
+      return {message:tips?.join(' ') ?? message,label,reading:lines.join('\n')}
+    }
     lines.push(next ? text.oncoming+' · '+metres(Math.max(0,z-next.z-halfZ-2.2)) : text.clear)
     const decision=decisions.get(tick)
     if(decision && Number.isFinite(decision.available)) {
@@ -106,7 +116,6 @@ export function peltotieGuide(frames:readonly Session[],language:LessonLanguage)
     }
 
     const glance=checks.find(c=>c.tick===tick)
-    const tips=advice.get(tick)
     let message=text.check
     if(tips) message=tips.join(' ')
     else if(glance) message=glance.key.startsWith('back-') ? text.back(triggers.checkSeconds) : text.timing(triggers.checkSeconds)
@@ -115,7 +124,6 @@ export function peltotieGuide(frames:readonly Session[],language:LessonLanguage)
     else if(frame.passed) message=text.returned
     else if(phase==='passing' || phase==='returning') message=rear>=0 ? text.pass : text.besidePass
     else if(frame.outcome==='finished') message=text.follow
-    const label=Math.round(frame.speed*3.6)+'\u00a0km/h · '+gazes[frame.gaze]
     return {message,label,reading:lines.join('\n')}
   }
 
@@ -132,14 +140,17 @@ export function peltotieGuide(frames:readonly Session[],language:LessonLanguage)
     const sign=Math.sign(leadZ-z)
     const start=z+sign*half,finish=leadZ-sign*2.2
     const length=finish-start
-    el('pass-gap').setAttribute('d',length*sign>0 ?
+    el('pass-gap').setAttribute('d',frame.distraction?.kind!=='fatigue' && length*sign>0 ?
       `M4.2 ${start} h1.6 m-.8 0 V${finish} m-.8 0 h1.6` : '')
     const eye=driverEye(frame)
     const side=gaze==='mirror-left' || gaze==='shoulder-left' ? -1 : gaze==='mirror-right' ? 1 : 0
     const target=bodyPoint(frame,side*(gaze==='shoulder-left' ? 8 : 3.8),gaze==='shoulder-left' ? 3 : 14)
     el('pass-look').setAttribute('d',side || gaze==='mirror-center' ? `M${eye.x} ${eye.z} L${target.x} ${target.z}` : '')
+    el('pass-rest').setAttribute('d',attention?.restPath ?? '')
+    el('pass-away').setAttribute('d',attention?.awayPath(frame) ?? '')
+    el('pass-lead-brake').setAttribute('d',frame.lead.braking ? `M${spawn.x-1.1} ${frame.lead.z+2.3} h2.2` : '')
     const brake=frame.oncoming.find(car=>car.braking)
     el('pass-brake').setAttribute('d',brake ? `M${-spawn.x-1.1} ${brake.z-2.3} h2.2` : '')
   }
-  return {world:'overtaking' as const,title:end.solid ? text.meet : text.title,timeline,observations,checks,describe,project}
+  return {world:'overtaking' as const,title:attention?.title ?? (end.solid ? text.meet : text.title),timeline,observations,checks,describe,project}
 }
