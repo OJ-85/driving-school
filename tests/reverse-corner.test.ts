@@ -12,6 +12,7 @@ import {newRecording} from '../src/sim/replay'
 import {neutral,type Input} from '../src/sim/vehicle'
 import {debugNetwork} from '../src/view/debug-network'
 import {handlingReplay} from '../src/view/handling-review'
+import {manoeuvreGuide} from '../src/view/manoeuvre-guide'
 import {savedTranslatedTask} from '../src/view/saved-lesson'
 import {checkFinding,replayDrive} from './rule-pair'
 
@@ -80,6 +81,12 @@ it.each([
   expect(frames[0]).toEqual(replayDrive(good)[0])
   expect(frames.at(-2)?.eventTick).toBeNull()
   const collision=outcome==='collision'
+  if(collision) {
+    const guide=manoeuvreGuide(frames,'sv')!
+    expect(guide.timeline).toEqual([{key:'closest',tick:bad.state.tick,label:'Minsta avstånd · 0,00 m'}])
+    expect(guide.describe(bad.state).reading).toBe('Kontakt med en kon')
+    expect(guide.describe(frames.at(-2)!).reading).toMatch(/^Närmaste kon/)
+  }
   checkFinding(bad.state,bad.state.tick,{title,tip,area:'Ajoneuvon käsittely',section:'Harjoitusradan tavoite',
     severity:collision?'vakava virhe':'virhe'},collision?2:3)
   const saved=assess(bad.state)

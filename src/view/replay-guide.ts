@@ -11,6 +11,7 @@ import {ruralExamGuide} from './rural-exam-guide'
 import {residentialExamGuide} from './residential-exam-guide'
 import {exitGuide} from './exit-guide'
 import {inspectionGuide} from './inspection-guide'
+import {manoeuvreGuide} from './manoeuvre-guide'
 import {drawInspection} from './inspection-closeup'
 import type {TechnicalCheck} from '../sim/technical-inspection'
 import {nightGuide} from './night-guide'
@@ -58,10 +59,11 @@ function guideFor(frames:readonly Session[],language:LessonLanguage,inputs:reado
     roadworksGuide(frames,language) ?? ruralEntryGuide(frames,language) ?? peltotieGuide(frames,language,inputs) ?? motorwayGuide(frames,language,inputs) ??
     schoolGuide(frames,language,inputs) ?? signpostedGuide(frames,language,inputs) ?? nightGuide(frames,language,inputs) ??
     ruralPracticeGuide(frames,language,inputs) ?? ruralExamGuide(frames,language,inputs) ?? residentialExamGuide(frames,language,inputs) ??
-    cycleCrossingGuide(frames,language,inputs) ?? freeDriveGuide(frames,language,inputs) ?? exitGuide(frames,language) ?? inspectionGuide(frames,language)
+    cycleCrossingGuide(frames,language,inputs) ?? freeDriveGuide(frames,language,inputs) ?? exitGuide(frames,language) ??
+    inspectionGuide(frames,language) ?? manoeuvreGuide(frames,language)
 }
 
-export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
+export function createReplayGuide(seek:(tick:number,overhead:boolean)=>void,redraw:()=>void) {
   const panel=el('junction-guide'), overlay=el('junction-paths')
   const toggle=el('show-paths') as HTMLInputElement
   const checks=el('junction-checks'), moments=el('junction-moments')
@@ -91,8 +93,10 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
     toggle.parentElement!.hidden=guide.world==='course' && !guide.project
     panel.lang=overlay.lang=language
     el('junction-guide-title').textContent=guide.title
-    el('paths-label').textContent=junctionReplayText[language].paths
-    el('recorded-routes').setAttribute('display',guide.world!=='street' && guide.world!=='crossing' ? 'inline' : 'none')
+    const manoeuvre='manoeuvre' in guide ? guide : undefined
+    el('paths-label').textContent=manoeuvre?.paths ?? junctionReplayText[language].paths
+    el('manoeuvre-routes').setAttribute('display',manoeuvre ? 'inline' : 'none')
+    el('recorded-routes').setAttribute('display',!manoeuvre && guide.world!=='street' && guide.world!=='crossing' ? 'inline' : 'none')
     const exam=guide.world==='rural-tour' && 'exam' in guide
     el('rural-exam-routes').setAttribute('display',exam ? 'inline' : 'none')
     el('rural-practice-routes').setAttribute('display',exam ? 'none' : 'inline')
@@ -103,7 +107,7 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
     el('recorded-traffic').setAttribute('display',hideTraffic ? 'none' : 'inline')
     el('shared-reading').hidden=!['shared-street','railway','roadworks','rural-entry','overtaking','motorway','school','signposted','night-road','rural-tour','exam-road','course','free-drive'].includes(guide.world)
     for(const world of ['street','crossing','roundabout','cycle-turn','left-turn','shared-street','railway','roadworks','rural-entry','overtaking','motorway','school','signposted','night-road','rural-tour','exam-road','course','free-drive']) {
-      el(world+'-routes').setAttribute('display',guide.world===world ? 'inline' : 'none')
+      el(world+'-routes').setAttribute('display',!manoeuvre && guide.world===world ? 'inline' : 'none')
     }
 
     function mark(parent:HTMLElement,{key,label,tick,missing}:Marker) {
@@ -114,7 +118,7 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
       row.append(label+' ',time)
       if (row instanceof HTMLButtonElement && tick!==undefined) {
         row.type='button'
-        row.addEventListener('click',()=>seek(tick))
+        row.addEventListener('click',()=>seek(tick,!!manoeuvre))
         controls.set(row,tick)
       }
       parent.append(row)

@@ -4,13 +4,14 @@ import {lessonExtras} from '../src/content/lesson-extras'
 import {threePointText} from '../src/content/three-point-text'
 import {assess,translateSavedAssessment} from '../src/learning/assessment'
 import {driveReport} from '../src/learning/history'
-import {prepareCourseCollisions} from '../src/sim/course-collisions'
+import {nearestCone,prepareCourseCollisions} from '../src/sim/course-collisions'
 import {startPractice,stepPractice,type PracticeState} from '../src/sim/practice'
 import {newRecording} from '../src/sim/replay'
 import {threePointGuide,type TurnLeg} from '../src/sim/three-point'
 import {neutral,type Input} from '../src/sim/vehicle'
 import {debugNetwork} from '../src/view/debug-network'
 import {handlingReplay} from '../src/view/handling-review'
+import {manoeuvreGuide} from '../src/view/manoeuvre-guide'
 import {savedTranslatedTask} from '../src/view/saved-lesson'
 import {checkFinding,replayDrive} from './rule-pair'
 
@@ -49,6 +50,36 @@ function drive(change:Change=(_,input)=>input,interval=8,limit=2.2,analog=false)
   expect(state.outcome).not.toBe('driving')
   return {record,state}
 }
+
+it('measures from the rotated car body to the edge of the closest cone',()=>{
+  const pose={x:5,z:1,heading:Math.PI/2}
+  const side=nearestCone(pose,[[11,1],[6,3]])!
+  expect(side.gap).toBeCloseTo(0.86)
+  expect(side.body.x).toBeCloseTo(6)
+  expect(side.body.z).toBeCloseTo(1.9)
+  expect(side.edge.z).toBeCloseTo(2.76)
+  const corner=nearestCone(pose,[[7.5,2.3]])!
+  expect(corner.gap).toBeCloseTo(0.26)
+  expect(corner.body.x).toBeCloseTo(7.2)
+  expect(corner.body.z).toBeCloseTo(1.9)
+  expect(nearestCone(pose,[[5,2]])!.gap).toBe(0)
+  expect(nearestCone(pose,[])).toBeUndefined()
+})
+
+it('finds the first closest frame in a saved turn and respects a shortened recording',()=>{
+  const frames=replayDrive(drive())
+  const gaps=frames.map(frame=>nearestCone(frame,threePointTrack.cones)!.gap)
+  const min=Math.min(...gaps),index=gaps.indexOf(min)
+  expect(index).toBeGreaterThan(0)
+  expect(min).toBeGreaterThan(0)
+  const guide=manoeuvreGuide(frames,'en')!
+  expect(guide.timeline).toEqual([{tick:index,key:'closest',label:'Smallest gap · '+min.toFixed(2)+' m'}])
+  expect(guide.describe(frames[index]).reading).toBe('Nearest cone · '+min.toFixed(2)+' m')
+  const truncated=manoeuvreGuide(frames.slice(0,index),'fi')!
+  expect(truncated.timeline[0].tick).toBe(gaps.indexOf(Math.min(...gaps.slice(0,index))))
+  expect(truncated.describe(frames[0]).reading).toMatch(/^Lähin kartio · \d+,\d\d m$/)
+  expect(manoeuvreGuide([startPractice('reverse')],'en')).toBeUndefined()
+})
 
 it.each([[1,2.2,false],[8,2.2,false],[8,3,true],[16,1.4,true],[24,3,false]] as const)(
   'finishes a three-point turn with %i-tick prompts, %s m/s and analog=%s',(interval,limit,analog)=>{

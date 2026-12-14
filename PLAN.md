@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Kartioetäisyys käsittelyharjoitusten uusinnassa (7.5, 7.6, 8.4 ja 8.6). Kulmaperuutuksen ja kolmella liikkeellä kääntymisen uusinnat mittaavat jokaisella aika-askeleella lähimmän kartion etäisyyden auton kääntyvästä korista. Pienimmän välin painike avaa yläkuvan oikealla hetkellä. Puskurien reitit päättyvät valittuun hetkeen. Mittaus ei muuta arviointia.
+
 Kääntyminen kolmella liikkeellä (7.5, 7.6, 7.11, 8.4 ja 10.3). Tunnin 4 valinnaisessa harjoituksessa auto kääntyy kartioiden välissä vasemmalle, peruuttaa oikealle ja palaa vastakkaiseen suuntaan. Ajosuunta vaihtuu vasta pysähdyksen jälkeen. Arviointi tarkistaa sivupeilin ja katveen erikseen kunkin liikkeen alussa sekä ensimmäisen suuntamerkin. Uusinta näyttää pysähdykset, auton suunnan ja havainnot. Radan mitat ja sallitut kulmat ovat harjoitusarvoja ja odottavat liikenneopettajan arviota.
 
 Harjoitusten selaintestit paikallisesti (16.4). Samat testit voi ajaa Playwrightin Chromiumilla, Firefoxilla ja WebKitillä. Kulmaperuutuksen testissä kaikki kolme moottoria toistivat portit, käännöksen puolivälin ja ruutuun saapumisen aika-askelilla 244, 483, 708 ja 802. Safari tarkistetaan erikseen macOS:ssä.

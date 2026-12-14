@@ -63,6 +63,8 @@ export default async function reverseCorner(page,base) {
   const entry=await seek('Passed gate 1',/R · /)
   const turn=await seek('Halfway through the turn',/45°/)
   assert.equal(await text('camera'),'Switch to driver view')
+  assert.match(await text('shared-reading'),/^Nearest cone · /)
+  assert.equal(await by('manoeuvre-routes').getAttribute('display'),'inline')
   if (process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/reverse-corner.png'})
   const exit=await seek('Passed gate 2',/R · /)
   const parked=await seek('Whole car inside the blue bay',/R · /)
@@ -92,5 +94,13 @@ export default async function reverseCorner(page,base) {
   await drive(false)
   assert.match(await text('feedback-body'),/hit a cone/)
   assert.match(await text('rule-events'),/Cone contact/)
-  return {entry,turn,exit,parked,missedTurn:true}
+  await click('review')
+  const closest=by('junction-guide').locator('[data-moment=closest]')
+  await closest.evaluate(node=>node.click())
+  await page.evaluate(()=>window.advance())
+  assert.equal(await by('timeline').inputValue(),await by('timeline').getAttribute('max'))
+  assert.match(await closest.textContent(),/Smallest gap · 0\.00 m/)
+  assert.equal(await text('shared-reading'),'Cone contact')
+  assert.equal(await text('junction-caption'),'Cone contact')
+  return {entry,turn,exit,parked,missedTurn:true,contact:await by('timeline').inputValue()}
 }
