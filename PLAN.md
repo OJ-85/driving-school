@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Autosta poistumisen sääntötestit (7.11 ja 8.3). Kahdeksan ajoparia tarkistaa vasemman sivupeilin ja katveen havainnot erikseen, havaintojen vanhenemisen, seisontajarrun käytön, moottorin sammuttamisen ja pyöräilijän ohituksen. Jokainen pari vertaa tallenteista palautettuja ajotiloja ja varmistaa virheen ajankohdan, arvosanan, lähdeviitteen ja korjausohjeen.
+
 Lisäharjoituksen suoritusmerkintä (8.9, 9.1 ja 15.1). Tapahtumariviltä aloitettu yritys tallentuu ajohistoriaan harjoitteluna. Tuntinäkymä ja tallennettujen ajojen luku käyttävät samaa suoritusrajaa myös sivun latauksen jälkeen. Tavallinen alusta loppuun ajettu lisäharjoitus saa edelleen merkinnän, jos ajossa ei syntynyt vaaratilannetta.
 
 Uuden yrityksen ajo-opastus (8.5, 8.9 ja 9.2). Kun ajo jatkuu kesken harjoituksen, opettaja ei toista aloitusohjetta tai aiemman osuuden huomautuksia. Uusi huomautus säilyy tauon yli ja seuraa valittua kieltä. Alusta aloitettaessa opastus toimii kuten ennenkin.

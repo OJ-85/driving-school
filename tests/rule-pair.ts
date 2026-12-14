@@ -7,7 +7,7 @@ type Drive<S>={record:Recording,state:S}
 type Rule={area:string,severity:string,section:string,title:string,tip:string}
 type Graded=Extract<Session,{events:readonly {rule:string,tick:number}[],eventTick:number|null}>
 
-export function replayDrive<S extends Graded>({record,state}:Drive<S>) {
+export function replayDrive<S extends Session>({record,state}:Drive<S>) {
   const saved=packReplay(record)
   const frames=reconstruct(unpackReplay(saved)) as S[]
   expect(frames.at(-1)).toEqual(state)
@@ -30,13 +30,19 @@ export function checkRulePair<S extends Graded>(good:Drive<S>,bad:Drive<S>,key:s
   expect(warning).toBeLessThanOrEqual(event.tick)
   expect(faultFrames[warning-1].events).toEqual([])
 
-  const {events,weakest,scores}=assess(bad.state)
+  const feedback=checkFinding(bad.state,event.tick,rule,grade)
+  return {cleanFrames,faultFrames,feedback}
+}
+
+// Some drills store their raw findings in a subtask, such as the parked car.
+export function checkFinding(state:Session,tick:number,rule:Rule,grade:number) {
+  const {events,weakest,scores}=assess(state)
   expect(weakest).toMatchObject({area:rule.area,grade})
   expect(scores.filter(row=>row.worst)).toHaveLength(1)
   expect(events).toHaveLength(1)
   const [feedback]=events
-  expect(feedback).toMatchObject({tick:event.tick,area:rule.area,severity:rule.severity,section:rule.section})
+  expect(feedback).toMatchObject({tick,area:rule.area,severity:rule.severity,section:rule.section})
   expect(feedback.title).toContain(rule.title)
   expect(feedback.tip).toContain(rule.tip)
-  return {cleanFrames,faultFrames,feedback}
+  return feedback
 }

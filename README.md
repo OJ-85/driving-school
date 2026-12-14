@@ -470,6 +470,8 @@ Selaintestit voi ajaa paikallisesti ilman GitHub Actionsia. Komento `npm run tes
 
 Komento `npm test -- tests/rural-meeting-rule-pairs.test.ts` tarkistaa täyden kokeen maantieosuuden kohtaamiset. Testit vertaavat ajoneuvojen sijainteja ja törmäysmallin tulosta sekä varmistavat, että vastaantulijan ajolinjan tukkiminen ja osuma keskeyttävät kokeen eri syistä.
 
+Komento `npm test -- tests/vehicle-exit-rule-pairs.test.ts` vertaa turvallista autosta poistumista ajoihin, joissa yksi asia muuttuu. Esimerkiksi oven avaaminen yhtä aika-askelta aiemmin estää pyöräilijän ohituksen. Testit tarkistavat myös puuttuvan ja vanhentuneen havainnon sekä auton paikallaan pysymisen varmistamisen.
+
 Soratien uusinnassa oranssi viiva rajaa vauriot ja renkaan valkoinen piste muuttuu punaiseksi pehmeällä kohdalla. Harjuntiellä sininen viiva yhdistää arvioidun jarrutuksen ja kiihdytyksen. Keskimmäinen poikkiviiva näyttää hitaimman kohdan. Voit tarkistaa molemmat uusinnat tuotantokäännöksen jälkeen komennolla `npm run test:smoke -- tests/browser-rural-tour-languages.mjs`.
 
 Komento `npm test -- tests/rural-practice-rule-pairs.test.ts` tarkistaa Harjuntien ja Soratien sääntöjä. Testit vertaavat tallennettuja ajoja ja varmistavat, että 40 km/h:n rajoitus tarkistetaan heti kylämerkillä. Soratiellä ne erottavat 50 km/h:n nopeusrajoituksen ja vaurioiden kohdalla käytettävän 20 km/h:n harjoitustavoitteen.
