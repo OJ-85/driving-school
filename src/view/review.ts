@@ -75,7 +75,8 @@ import { turnLightCaption } from './exercises'
 import { roundabout, roundaboutRoute } from '../sim/roundabout-road'
 import { narrowRoad, signedRoadFor } from '../content/road-scenarios'
 import { narrowStreetText } from '../content/narrow-street-text'
-import { narrowStreet, type NarrowStreetState } from '../sim/narrow-street'
+import { narrowStreet } from '../sim/narrow-street'
+import { narrowTraffic } from './narrow-street-guide'
 import { drills, missingChecks } from '../sim/practice'
 import { handlingText, isHandlingPractice } from '../content/handling-text'
 import { handlingMoment, handlingReplay } from './handling-review'
@@ -103,11 +104,6 @@ type World = Session['world']
 
 function schoolSpeed(metresPerSecond: number, language: LessonLanguage) {
   return schoolZoneText[language].speed + ' ' + (metresPerSecond * 3.6).toLocaleString(language,{maximumFractionDigits:1}) + ' km/h'
-}
-
-function narrowTraffic(frame:NarrowStreetState) {
-  if (frame.yieldingAtSign) return frame.oncomingSpeed===0 ? 'waiting' : 'yielding'
-  return frame.braking ? 'braking' : 'moving'
 }
 
 function trafficActSource(reference: string, language: LessonLanguage, ...additional:(string|undefined)[]) {
@@ -789,14 +785,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       if (end.world==='narrow-street') {
         const copy=narrowStreetText[language]
         observations.labels![0].textContent=copy.observations
-        for (let i=1;i<frames.length;i++) {
-          const frame=frames[i], previous=frames[i-1]
-          if (frame.world!=='narrow-street' || previous.world!=='narrow-street') continue
-          if (frame.movedOut && !previous.movedOut) checks.push({tick:frame.tick,label:copy.moved})
-          if (frame.returning && !previous.returning) checks.push({tick:frame.tick,label:copy.returned})
-          const traffic=narrowTraffic(frame)
-          if (traffic!==narrowTraffic(previous)) checks.push({tick:frame.tick,label:copy.traffic[traffic]})
-        }
+        checks.push(...guideChecks)
         checks.sort((a,b)=>a.tick-b.tick)
       }
       if (end.world==='departure') {

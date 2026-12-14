@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Pihlajakadun uusinta (8.4 ja 8.6). Yläkuvassa näkyvät oman auton ja vastaantulijan tallennetut ajolinjat. Peili- ja katvehavainnot on eroteltu sivuuttamisen ja paluun mukaan. Aikajanalta voi tarkistaa, milloin vastaantulija pääsi ohi, milloin viimeinen pysäköity auto jäi taakse ja miten B4-merkillä odottaminen erosi pakotetusta jarrutuksesta. Selitykset toimivat myös ajohistoriasta avatuissa uusinnoissa kaikilla kolmella kielellä.
+
 Kohtaaminen kapealla kadulla (7.11). Pihlajakadun 18 testiparia kattavat kaikki 15 sääntöä. Testikuljettaja väistää takaisin omalle puolelleen niin, että vastaantulijan jarrutus voidaan arvioida erillään osumasta ja liian pienestä kohtaamisvälistä. Sama tilanne ajetaan ilman merkkejä sekä merkkien B3 ja B4 kohdalla. Sivuvarasta ja kohtaamisvälistä tarkistetaan sekä ensimmäinen varoitus että uusinnassa näkyvä pienin väli.
 
 Tunnin 12 selaintestit (7.14, 9.5 ja 10.3). Kaikilla kolmella kielellä testi ajaa ruutu-, vino- ja taskupysäköinnin, tarkistaa suorituksen tallentumisen ja avaa taskupysäköinnin uusinnan toisella kielellä. Peruutuksen alun, taka-akselin ylityksen ja P-vaihteen valinnan on säilyttävä aikajanalla samoissa kohdissa. Toisessa ajossa tarkistetaan puuttuvan havainnon ja suuntamerkin palautepainikkeet. Suomenkielinen ajo kattaa myös kadunvarsipysäköinnin ja pysäköintikiekon.

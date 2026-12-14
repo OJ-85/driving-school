@@ -59,8 +59,12 @@ function canYieldBeforeSign(s: NarrowStreetState, distance: number) {
   return distance >= -0.001 && s.oncomingSpeed**2/10 <= distance+0.05
 }
 
+export function oncomingHasPassed(s: NarrowStreetState) {
+  return s.oncomingZ - halfLength >= s.z + halfLength
+}
+
 export function shouldWaitForOncoming(s: NarrowStreetState) {
-  if (s.oncomingZ - halfLength >= s.z + halfLength) return false
+  if (oncomingHasPassed(s)) return false
   const signs = narrowRoad.meetings.get(s.scenarioId)
   if (signs?.player.code === 'B3' && canYieldBeforeSign(s,distanceToWait(s,signs.oncoming.z))) return false
   // Compare arrival at the far end of the row with time to clear it and move back to the right.

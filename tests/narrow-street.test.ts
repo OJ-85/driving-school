@@ -5,6 +5,7 @@ import { newRecording, reconstruct } from '../src/sim/replay'
 import { eventsFor } from '../src/learning/assessment'
 import { packReplay, unpackReplay } from '../src/learning/history'
 import { narrowRoad } from '../src/content/road-scenarios'
+import { narrowStreetGuide } from '../src/view/narrow-street-guide'
 import { debugNetwork } from '../src/view/debug-network'
 import { debugTraffic } from '../src/view/debug-traffic'
 import { neutral, type Input } from '../src/sim/vehicle'
@@ -111,11 +112,14 @@ describe('meeting on a narrow residential street', () => {
     const frames=reconstruct(unpackReplay(packReplay(record))) as NarrowStreetState[]
     expect(frames.at(-1)).toEqual(s)
     const old=reconstruct({...record,version:2}).at(-1) as NarrowStreetState
+    const guide=narrowStreetGuide(frames,'en')!
     const passes=s.events.filter(e=>e.closePass)
     expect(passes.map(e=>e.tick)).toEqual(ticks)
     const shape=collisionEngine().car
     passes.forEach((event,i)=>{
       const frame=frames[event.tick], parked=event.parkedIndex
+      expect(guide.timeline.find(m=>m.key===event.rule+(parked ?? ''))?.tick).toBe(event.tick)
+      expect(guide.describe(frame).message).toContain(cm[i]+' cm')
       const actor=parked===undefined ? {x:frame.oncomingX,z:frame.oncomingZ} : narrowRoad.parked[parked]
       const gap=shape.contactShape({x:frame.x,y:frame.z},frame.heading,shape,{x:actor.x,y:actor.z},0,1)!.distance
       expect(event.closePass!.gap).toBeCloseTo(gap,5)
@@ -180,6 +184,44 @@ describe('meeting on a narrow residential street', () => {
       expect(wrong.outcome).toBe('off-route')
       expect(wrong.events.map(e => e.rule)).toContain(rule)
     }
+  })
+})
+
+describe('narrow street replay guide',()=>{
+  it.each(['fi','sv','en'] as const)('shows missing checks and joins advice for the same tick in %s',language=>{
+    const {s,record}=drive(true,false,false,narrowStreet.scenarios.priority)
+    const frames=reconstruct(unpackReplay(packReplay(record))) as NarrowStreetState[]
+    const guide=narrowStreetGuide(frames,language)!
+    expect(guide.title).toContain('B3')
+    expect(guide.checks.map(c=>c.key)).toEqual(['missing-outMirror','missing-outShoulder','missing-backMirror','missing-backShoulder'])
+    expect(guide.checks.every(c=>c.tick===undefined && c.missing.length>0)).toBe(true)
+    for(const key of ['moved','returned']) {
+      const {tick}=guide.observations.find(m=>m.key===key)!
+      const faults=eventsFor(s,language).filter(e=>e.tick===tick)
+      expect(faults).toHaveLength(3)
+      expect(guide.describe(frames[tick]).message).toBe(faults.map(e=>e.tip).join(' '))
+    }
+    const waiting=guide.observations.find(m=>m.key==='waiting')!
+    expect(guide.describe(frames[waiting.tick]).label).toContain('B4')
+    expect(guide.observations.some(m=>m.key==='braking')).toBe(false)
+  })
+
+  it('marks the first safe passing moment and only credits checks within their windows',()=>{
+    const {record}=drive(true,true,true,narrowStreet.scenarios.yield)
+    record.inputs[8]={...record.inputs[8],check:'shoulder-right'}
+    const frames=reconstruct(record) as NarrowStreetState[]
+    const guide=narrowStreetGuide(frames,'en')!
+    const tick=(key:string)=>guide.observations.find(m=>m.key===key)!.tick
+    expect(guide.title).toContain('B4')
+    expect(guide.describe(frames[0]).message).toContain('B4')
+    expect(tick('passed')).toBeLessThan(tick('moved'))
+    expect(shouldWaitForOncoming(frames[tick('passed')-1])).toBe(true)
+    expect(shouldWaitForOncoming(frames[tick('passed')])).toBe(false)
+    expect(tick('cleared')).toBeLessThan(tick('returned'))
+    const shoulder=guide.checks.find(c=>c.key==='backShoulder')!
+    expect(shoulder.tick).toBeGreaterThan(tick('moved'))
+    expect(shoulder.tick).toBeLessThan(tick('returned'))
+    expect(frames[shoulder.tick!].gaze).toBe('shoulder-right')
   })
 })
 
