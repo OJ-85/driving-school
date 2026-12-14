@@ -17,7 +17,7 @@ import { ambulanceBody, emergencySignalPhase } from '../sim/emergency-vehicle'
 import { tramHalfLength, tramHalfWidth } from '../content/tram-road'
 import { tramRoad } from '../content/road-scenarios'
 import { priorityRoad } from '../content/priority-road'
-import { practiceTrack } from '../content/course-scenarios'
+import { practiceTrack, reverseTrack } from '../content/course-scenarios'
 import { cornerPavement, cornerInner, cornerOuter, cornerEdges, cornerFinish, cornerRuts, ruts } from '../content/corner-track'
 import { seasonalPatches, type SeasonalSurface } from '../content/seasonal-crossing'
 import { brakingSurfaces, isBrakingSurface, type BrakingSurface } from '../content/braking-surfaces'
@@ -1592,14 +1592,15 @@ function roundaboutGround(dual:boolean) {
   return ground
 }
 
-type CourseLayout = 'steering' | 'shifting' | 'bays' | BrakingSurface
+type CourseLayout = 'steering' | 'shifting' | 'bays' | 'reverseCorner' | BrakingSurface
 
 function courseMarkings(layout: CourseLayout, track = practiceTrack()) {
   const world = new T.Group()
   const zones: [typeof course.stopBay, number][] = layout === 'steering' ? [[course.steeringBay, 0xf3be46]] :
+    layout === 'reverseCorner' ? [[course.reverseCorner.bay, 0x71b9e8]] :
     layout === 'shifting' ? [[course.shiftBay, 0xf3be46]] : layout === 'bays' ? [[course.stopBay, 0xf3be46], [course.reverseBay, 0x71b9e8]] : []
-  if (isBrakingSurface(layout)) {
-    const markColor = layout === 'snow' || layout === 'ice' ? 0x3c5965 : 0xe7e6d5
+  if (isBrakingSurface(layout) || layout === 'reverseCorner') {
+    const markColor = layout === 'reverseCorner' ? 0xf3be46 : layout === 'snow' || layout === 'ice' ? 0x3c5965 : 0xe7e6d5
     for (const mark of track.marks) box(world, markColor, mark.x, 0.02, mark.z, mark.width, 0.03, mark.length)
   }
   for (const [zone, color] of zones) {
@@ -2499,9 +2500,10 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       other.visible = true
       other.position.set(state.trafficX, 0, state.trafficZ)
     }
-    const layout = state.world === 'course' ? state.surface ?? (state.drill === 'steering' || state.drill === 'shifting' ? state.drill : 'bays') : null
+    const reversingCorner = state.world === 'course' && state.variant === 'reverseCorner'
+    const layout = reversingCorner ? 'reverseCorner' : state.world === 'course' ? state.surface ?? (state.drill === 'steering' || state.drill === 'shifting' ? state.drill : 'bays') : null
     const avoidance = state.world === 'course' && state.drill === 'avoidance'
-    const track = practiceTrack(state.world === 'course' ? state.braking?.entryKmh : undefined, avoidance, layout === 'shifting')
+    const track = reversingCorner ? reverseTrack : practiceTrack(state.world === 'course' ? state.braking?.entryKmh : undefined, avoidance, layout === 'shifting')
     const cornering = state.world === 'course' && state.drill === 'corner'
     const rutted = state.world === 'course' && !!state.cornerRun?.ruts
     const grade = state.world === 'course' ? state.manual?.hill?.grade ?? 0 : 0
@@ -2593,10 +2595,11 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         replay && state.world==='rural-tour' && state.thaw ? Math.max(27,22/camera.aspect) :
         currentExit ? Math.max(14,17/camera.aspect) :
         replay && state.world==='kamppi' && state.traffic ? Math.max(18,21/camera.aspect) :
+        reversingCorner ? Math.max(29,29/camera.aspect) :
         state.world==='parking' ? Math.max(23,28/camera.aspect) :
         Math.max(state.world==='narrow-street' ? 80 : 70,76/camera.aspect)
-      const z=cycleReplay ? freeCycleCrossing.z+3 : nightReplay ? state.z-nightRoad.triggers.highSight/2+3 : point.z
-      const x=cycleReplay ? 1 : point.x
+      const z=reversingCorner ? -3 : cycleReplay ? freeCycleCrossing.z+3 : nightReplay ? state.z-nightRoad.triggers.highSight/2+3 : point.z
+      const x=reversingCorner ? 3 : cycleReplay ? 1 : point.x
       camera.position.set(x,height,z)
       camera.lookAt(x, 0, z)
     } else {

@@ -1,7 +1,7 @@
 import { reverseFinding } from '../content/assessment-translations'
 import { cabinLabels, visibilityText } from '../content/cockpit-language'
 import { examRoadText } from '../content/exam-road-text'
-import { handlingText } from '../content/handling-text'
+import { handlingText, reverseCornerText } from '../content/handling-text'
 import { inspectionText } from '../content/inspection-language'
 import { assistIndicators, isRiskCourse, riskCourseText } from '../content/risk-course-text'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -15,6 +15,7 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
   const risk=riskCourseText[language]
   const course=isRiskCourse(end.drill)
   const labels=new Map<number,string>()
+  const overhead=new Set<number>()
   function add(tick:number,label:string) {
     const previous=labels.get(tick)
     labels.set(tick,previous ? previous+' · '+label : label)
@@ -56,6 +57,12 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
       // The simulated pedal decays gradually after release. Timestamp the recorded press.
       if (before.speed!==0 && inputs[i-1]?.brake && !inputs[i-2]?.brake) add(tick,copy.braking)
       if (frame.gatesPassed>before.gatesPassed) add(tick,copy.gate(frame.gatesPassed))
+      if (frame.variant==='reverseCorner') {
+        const halfway=frame.gatesPassed===1 && before.heading > -Math.PI/4 && frame.heading <= -Math.PI/4
+        if (halfway) add(tick,reverseCornerText[language].halfway)
+        if (halfway || frame.gatesPassed>before.gatesPassed || (!before.reverseEntry && frame.reverseEntry) ||
+          frame.outcome!=='driving') overhead.add(tick)
+      }
       if (course) {
         const corner=frame.cornerRun
         if (frame.avoidanceStart?.tick===tick) add(tick,risk.steer)
@@ -76,7 +83,7 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
   const heading=end.rain ? visibilityText[language].wiperLog : end.assists ? risk.interventions : course ? risk.moments :
     end.exit ? examRoadText[language].exitChecks : end.cabin.technical ? inspectionText[language].observations :
     end.drill==='inspection' ? copy.inspection : copy.controls
-  return {heading,labels:new Map([...labels].sort(([a],[b])=>a-b))}
+  return {heading,overhead,labels:new Map([...labels].sort(([a],[b])=>a-b))}
 }
 
 export function handlingMoment(frame:PracticeState,language:LessonLanguage,label?:string) {

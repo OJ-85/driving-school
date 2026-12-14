@@ -1,4 +1,5 @@
-import { courseFile, course, drills, type CourseVariant, type Drill } from '../content/course-scenarios'
+import { courseFile, course, drills, practiceTrack, reverseTrack, type CourseVariant, type Drill } from '../content/course-scenarios'
+import { alignedAfterCorner, reverseGateProgress } from './reverse-corner'
 import { roadScenarios } from '../content/road-scenarios'
 import { advanceRain, startRain, type RainState } from './rain'
 import { brakingSurfaces, type BrakingSurface, type EntrySpeed } from '../content/braking-surfaces'
@@ -172,7 +173,10 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
   }
   const { gear, speed } = pose
   const steeringDrill = previous.drill === 'steering'
-  const hit = version === 1 && !avoidance && previous.drill !== 'shifting' ? legacyContact(pose, steeringDrill ? gateCones : course.cones) : courseContact(pose, steeringDrill, run?.entryKmh, avoidance, previous.drill === 'shifting')
+  const reverseCorner = previous.variant === 'reverseCorner'
+  const track = reverseCorner ? reverseTrack : practiceTrack(run?.entryKmh, avoidance, previous.drill === 'shifting')
+  const hit = version === 1 && !avoidance && previous.drill !== 'shifting' && !reverseCorner
+    ? legacyContact(pose, steeringDrill ? gateCones : course.cones) : courseContact(pose, steeringDrill, track)
   let gatesPassed = previous.gatesPassed
   const gates = avoidance ? course.avoidance.gates : course.steeringGates
   const gateWidth = avoidance ? course.avoidance.gateWidth : course.gateWidth
@@ -180,7 +184,11 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
     ? { tick, distance: previous.z - gates[0].z - 2.2, speedKmh: previous.speed * 3.6 } : null)
   const gate = gates[gatesPassed]
   let missedGate = false
-  if ((steeringDrill || avoidance) && gate && previous.z > gate.z && pose.z <= gate.z) {
+  if (reverseCorner) {
+    const progress = reverseGateProgress(gatesPassed, previous, pose)
+    missedGate = progress.missed
+    if (!hit && !missedGate) gatesPassed = progress.passed
+  } else if ((steeringDrill || avoidance) && gate && previous.z > gate.z && pose.z <= gate.z) {
     const halfBody = 0.9 * Math.abs(Math.cos(pose.heading)) + 2.2 * Math.abs(Math.sin(pose.heading))
     missedGate = gear !== 'D' || Math.abs(pose.x - gate.x) + halfBody > gateWidth / 2
     if (!missedGate) gatesPassed++
@@ -195,11 +203,13 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
   let phase = previous.phase
   const forwardStop = gear === 'D' && stopped && fits(pose, course.stopBay)
   if (previous.drill === 'combined' && phase === 'forward' && forwardStop) phase = 'reverse'
-  const inReverseBay = phase === 'reverse' && fits(pose, course.reverseBay)
-  const reverseEntry = inReverseBay && (previous.reverseEntry || (!fits(previous, course.reverseBay) && speed < 0 && gear === 'R'))
+  const bay = reverseCorner ? course.reverseCorner.bay : course.reverseBay
+  const inReverseBay = phase === 'reverse' && fits(pose, bay)
+  const reverseEntry = inReverseBay && (previous.reverseEntry || (!fits(previous, bay) && speed < 0 && gear === 'R'))
+  const parkedAfterTurn = reverseCorner && gear === 'P' && (gatesPassed === 2 || inReverseBay)
   let outcome: PracticeState['outcome'] = 'driving'
   if (hit) outcome = 'collision'
-  else if (missedGate) outcome = 'off-route'
+  else if (missedGate || (parkedAfterTurn && (!reverseEntry || gatesPassed !== 2 || !alignedAfterCorner(pose)))) outcome = 'off-route'
   else if (avoidance && gatesPassed === gates.length && pose.z + 2.2 * Math.abs(Math.cos(pose.heading)) +
     0.9 * Math.abs(Math.sin(pose.heading)) < gates[gates.length - 1].z) outcome = 'finished'
   else if (braking && braking.startTick !== null && stopped) outcome = 'finished'

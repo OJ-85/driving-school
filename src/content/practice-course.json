@@ -5,6 +5,10 @@
     "street": "Harjoitusrata",
     "width": 30,
     "length": 48,
+    "reverseCorner": {
+      "radius": 5, "laneWidth": 6, "gateOffset": 4,
+      "bay": { "x": 9.5, "z": 5, "width": 9, "length": 5 }
+    },
     "corner": { "radius": 17, "laneWidth": 5.5, "approach": 33, "finishX": 14 },
     "ruts": { "spacing": 1.72, "floorWidth": 0.38, "shoulderWidth": 0.12, "depth": 0.035 },
     "avoidance": {
@@ -365,6 +369,19 @@
       "traffic": [],
       "goals": { "Ajoneuvon käsittely": "Sovitit nopeuden ja ohjauksen uraisen kaarteen pitoon." },
       "summary": "Ajoit polanneurien kaarteen läpi ja ylitit maaliviivan omalla kaistalla."
+    },
+    "reverseCorner": {
+      "id": "course-reverse-corner",
+      "title": "Peruutus kulman ympäri",
+      "brief": "Tarkista peili ja katve. Peruuta hitaasti ensimmäisen keltaisen viivan yli. Ohjaa oikealle kartioiden välissä ja oikaise ennen toista viivaa. Pysäytä auto suorassa siniseen ruutuun ja valitse P.",
+      "task": "reverse",
+      "startAt": { "x": -5, "z": -10 },
+      "traffic": [],
+      "goals": {
+        "Ajoneuvon käsittely": "Peruutit kulman ympäri kartioiden välissä ja pysäköit suoraan ruutuun.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit tilan takana ennen peruutuksen alkua."
+      },
+      "summary": "Tarkistit tilan takana, peruutit oikealle kulman ympäri ja pysäköit siniseen ruutuun."
     },
     "reverse": {
       "id": "course-reverse",

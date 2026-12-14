@@ -267,6 +267,10 @@ const translations: Partial<Record<string, Record<'sv' | 'en', TaskText>>> = {
     sv: { title: 'Styrning och körlinje', brief: 'Kör genom den vänstra konporten och sedan den högra. Räta upp bilen i den gula rutan och stanna.' },
     en: { title: 'Steering and positioning', brief: 'Drive through the left cone gate and then the right one. Straighten the car in the yellow bay and stop.' },
   },
+  'course-reverse-corner': {
+    sv: { title: 'Backa runt ett hörn', brief: 'Kontrollera spegeln och döda vinkeln. Backa långsamt över den första gula linjen. Styr åt höger mellan konerna och räta upp bilen före den andra linjen. Stanna rakt i den blå rutan och välj P.' },
+    en: { title: 'Reversing around a corner', brief: 'Check a mirror and your blind spot. Reverse slowly past the first yellow line. Steer right between the cones and straighten up before the second line. Stop squarely in the blue bay and select P.' },
+  },
   'course-reverse': {
     sv: { title: 'Backa in i en ruta', brief: 'Kontrollera spegeln och se över axeln innan du backar. Välj R, backa helt in i den blå rutan, stanna och välj P.' },
     en: { title: 'Reversing into a bay', brief: 'Check your mirror and look over your shoulder before reversing. Select R, reverse fully into the blue bay, stop and select P.' },

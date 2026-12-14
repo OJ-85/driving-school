@@ -86,7 +86,7 @@ import { narrowStreetText } from '../content/narrow-street-text'
 import { narrowStreet } from '../sim/narrow-street'
 import { narrowTraffic } from './narrow-street-guide'
 import { drills } from '../sim/practice'
-import { handlingText, isHandlingPractice } from '../content/handling-text'
+import { handlingText, isHandlingPractice, reverseCornerFailure, reverseCornerText } from '../content/handling-text'
 import { handlingMoment, handlingReplay } from './handling-review'
 import { createReplayGuide } from './replay-guide'
 import { showStoppingComparison } from './stopping-comparison'
@@ -480,7 +480,9 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       const task = drills[final.variant]
       const lesson = language !== 'fi' && 'lesson' in task ? lessons.find(row => row.number === task.lesson.number) : undefined
       const manualSummary = final.manual && language !== 'fi' ? handlingStrengths[language][final.variant]?.['Ajoneuvon käsittely'] : undefined
-      const summary = language === 'fi' ? task.summary : manualSummary ?? riskCourseSummaries[language][final.variant] ?? (lesson ? lessonOverview(lesson,language).summary : task.summary)
+      const corner = final.variant === 'reverseCorner' ? reverseCornerText[language] : undefined
+      const missedTurn = corner && final.outcome === 'off-route' ? reverseCornerFailure(final,language) : undefined
+      const summary = corner ? corner.summary : language === 'fi' ? task.summary : manualSummary ?? riskCourseSummaries[language][final.variant] ?? (lesson ? lessonOverview(lesson,language).summary : task.summary)
       body.textContent = success ? summary : final.outcome === 'timeout' ? copy.timeout :
         final.contact === 'cone' ? copy.cone : final.contact === 'edge' ? copy.edge :
         final.drill === 'inspection' ? copy.missing + ' · ' + missingInspectionItems(final.cabin,language) :
@@ -488,9 +490,10 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
         final.manual?.hill ? manualCopy.hillReport :
         final.manual ? manualCopy.launchReport(final.manual.stalls.length) :
         final.cornerRun ? risk.cornerReview :
+        missedTurn ? missedTurn.title :
         final.uncheckedReverseTick !== null && (final.sawMirror || final.sawShoulder) ? reverseFinding(final,language)+'.' :
         final.drill === 'steering' || final.drill === 'avoidance' ? copy.gates : copy.reverse
-      el('feedback-tip').textContent = success ? '' : guidedTaskText(task, language).brief
+      el('feedback-tip').textContent = success ? '' : missedTurn?.tip ?? guidedTaskText(task, language).brief
       if (final.manual?.hill) el('feedback-tip').textContent = manualCopy.hillStats(
         final.manual.hill.maxRollback.toLocaleString(language, { maximumFractionDigits: 2 }), final.manual.stalls.length)
       if(final.cabin.technical) {
@@ -744,7 +747,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     if (observations.value === '') return
     position = Number(observations.value)
     playing = false
-    driver = !stationPasses.has(position) && !entryChecks?.overhead.has(position)
+    driver = !stationPasses.has(position) && !entryChecks?.overhead.has(position) && !handlingChecks?.overhead.has(position)
     observations.selectedIndex = 0
     update()
   })
@@ -1077,7 +1080,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       feedback(end, tick => {
         position = tick
         playing = false
-        if (stationPasses.has(tick) || entryChecks?.overhead.has(tick)) driver=false
+        if (stationPasses.has(tick) || entryChecks?.overhead.has(tick) || handlingChecks?.overhead.has(tick)) driver=false
         update()
       }, savedReport ? translateSavedAssessment(savedReport, end, language) : language === 'fi' ? assessment : undefined, record, retry, language)
       update()
