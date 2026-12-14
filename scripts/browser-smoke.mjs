@@ -86,6 +86,7 @@ const smoke = [
   'tests/browser-school-zone.js',
   'tests/browser-wildlife.js',
   'tests/browser-wildlife-languages.js',
+  'tests/browser-keskusta-3d.mjs',
 ]
 // CI distributes the default suite across runners. Explicit file lists always run in full.
 const requested = process.argv.slice(2)

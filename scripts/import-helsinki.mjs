@@ -479,6 +479,7 @@ export function importArea(source,version,overrides,options = {}) {
   const ways = new Map(source.elements.filter(e => e.type === 'way').map(w => [w.id,w]))
   const report = {version,overridden:[],inheritedLimit:[],laneIssues:[],estimatedLanes:[],missingLimit:[],deadEnds:[],skippedBuildings:[],unsupportedTurns:[]}
   if (options.levelsByType) report.levelsByType = 0
+  if (options.smallLevels) report.smallLevels = 0
   report.overridden = applyOverrides(ways,overrides)
   const used = new Set()
   const point = id => { used.add(id); return project(osmNodes.get(id),origin) }
@@ -550,6 +551,12 @@ export function importArea(source,version,overrides,options = {}) {
       report.levelsByType++
     }
     const ring = ids => ids.map(point)
+    // With `smallLevels` (m²), an untagged kiosk, toilet or pavilion below that footprint is one storey.
+    if (options.smallLevels && !Number.isFinite(levels) && !Number.isFinite(h) &&
+      outer.reduce((sum,ids) => sum + Math.abs(ringArea(ring(ids))),0) < options.smallLevels) {
+      levels = 1
+      report.smallLevels++
+    }
     buildings.push({id,outer:outer.map(ring),inner:inner.map(ring),
       ...(Number.isFinite(h) ? {height:h} : {}),...(Number.isFinite(levels) ? {levels} : {})})
   }
@@ -1120,7 +1127,7 @@ function runArea(name,input) {
   } else source = JSON.parse(gunzipSync(readFileSync(packed)).toString())
   const overrideFile = new URL(area.version+'-overrides.json',directory)
   const overrides = existsSync(overrideFile) ? JSON.parse(readFileSync(overrideFile,'utf8')) : undefined
-  const {map,report} = importArea(source,area.version,overrides,{levelsByType:area.levelsByType})
+  const {map,report} = importArea(source,area.version,overrides,{levelsByType:area.levelsByType,smallLevels:area.smallLevels})
   if (area.version==='kamppi-v1')
     writeFileSync(new URL('kamppi-station-v1.json',directory),JSON.stringify(stationCorridor(map))+'\n')
   writeFileSync(new URL(area.version+'.json',directory),JSON.stringify(map)+'\n')
