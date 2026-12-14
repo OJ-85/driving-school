@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Keskuskadun pyöräilytilanteiden sääntötestit (6.4 ja 7.11). Yksitoista ajoparia erottaa pyöräilijän pakotetun jarrutuksen, liian läheltä sivuuttamisen ja osuman. B7-merkin kohdalla testataan kahta pyöräilijän nopeutta. Merkittömässä paikassa ajoitus ratkaisee, odottaako pyöräilijä vai lähteekö hän ylittämään katua. Erillinen vertailu tarkistaa viimeisen hetken, jolloin vasemmalle katsominen kirjautuu onnistuneeksi havainnoksi.
+
 Koivulan koereitin uusinta (7.2, 8.4 ja 8.6). Aikajana yhdistää katuosuudet, suojatiet, STOP-viivat, koulun ja varikolla autosta poistumisen. Yläkuva seuraa suojatietä jo jalankulkijan lähtiessä liikkeelle. Uusinta käyttää tallenteen alkuperäistä kelloa myös pysäköintivaiheessa. Nopeudet verrataan simulaation yksiköissä, jotta täsmälleen 30 km/h ei aiheuta virhettä pyöristyksen vuoksi.
 
 Asuinalueen koeajon sääntötestit (7.11 ja 8.2). Seitsemäntoista ajoparia kattaa kaikki kuusi ajon aikana arvioitavaa sääntöä. Nopeus tarkistetaan kuudella katuosuudella, molemmilla laskevilla rajoituksilla ja lasten kohdalla. Testit erottavat pysähtymisen hitaasta ylityksestä kummallakin STOP-viivalla. Kolmen suojatien tilanteissa erotetaan jalankulkijan kulun estäminen, läheltä piti -tilanne ja osuma. Puhtaat vertailuajot päättyvät varikolla pysäköintiin ja autosta poistumiseen.
