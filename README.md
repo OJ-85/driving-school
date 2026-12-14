@@ -338,6 +338,8 @@ Ohjaamossa on kolme reaaliaikaista peiliä. Pidä painettuna näppäintä 1, 2 t
 
 Harjoitusvalinnan **Liikkeellelähtö ja peruutus** avaa suljetun radan. A ja D ohjaavat. Pidä pysähdyksissä jarrua painettuna ja käytä numeronäppäimiä 5 (P), 6 (R), 7 (N) tai 8 (D). Pysähdy ensin keltaiseen ruutuun, peruuta kokonaan siniseen ruutuun ja valitse P. Voit tarkistaa ajolinjasi ja peilihavainnot uusinnasta.
 
+Tunnin 3 harjoituksessa **Ohjaus ja ajolinja** aja ensin vasemmasta ja sitten oikeasta portista. Valitse uusinnassa läpäisty portti, niin näet auton asennon ja puskurien ajolinjat ylhäältä. **Pienin väli** näyttää, missä kohtaa auto kävi lähimpänä kartiota. Jos ohitit portin, palaute kertoo, mihin suuntaan ajolinjaa kannattaa siirtää.
+
 Tunnin 4 harjoituksessa **Peruutus ruutuun** tarkista peili ja katso olan yli ennen kuin auto lähtee taaksepäin. Jos toinen tarkistus unohtuu, näet palautteessa, kumpi jäi tekemättä. Valitse uusinnassa peruutuksen alku, niin näet, mitä olit tarkistanut siihen mennessä.
 
 Valitse tunnin 4 lisäharjoituksista tai harjoitusvalikosta **Peruutus kulman ympäri**. Tarkista peili ja katve, valitse R ja peruuta hitaasti kartioiden välissä. Käännä oikealle ensimmäisen keltaisen viivan jälkeen. Voit pysähtyä tarkistamaan ympäristön. Oikaise ohjaus ennen toista viivaa ja pysäytä auto kokonaan siniseen ruutuun sen pitkien sivujen suuntaisesti. Valitse P jarru pohjassa. Uusinnassa näet kummankin portin ylityksen, käännöksen puolivälin ja ruutuun saapumisen yläkuvasta.

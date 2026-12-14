@@ -28,7 +28,7 @@ async root => {
       await page.keyboard.up('ArrowUp')
       await page.locator('#rule-events').getByText(title, { exact: false }).first().waitFor()
       await button('Katso uusinta').click()
-      await page.getByRole('button', { name: new RegExp(title) }).click()
+      await page.locator('#rule-events').getByRole('button', { name: new RegExp(title) }).click()
       const tick = Number(await page.locator('#timeline').inputValue())
       if (!tick || tick !== Number(await page.locator('#timeline').getAttribute('max'))) throw new Error('Replay contact tick mismatch')
       await button('Palaa palautteeseen').click()

@@ -45,6 +45,7 @@ import { drills, missingChecks, uncheckedMirrors, type Cabin } from '../sim/prac
 import { cockpitGaze } from '../content/cockpit-language'
 import { assessmentText, handlingStrengths, reverseFinding } from '../content/assessment-translations'
 import { reverseCornerFailure } from '../content/handling-text'
+import { steeringFinding } from '../content/steering-feedback'
 import { turnFeedback } from '../content/three-point-text'
 import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
 import { cityRule, cityStrengths, laneVariantStrengths, parkingVariantStrengths } from '../content/city-feedback'
@@ -392,6 +393,10 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     }
     case 'course': {
       const copy = assessmentText[language]
+      if (s.drill==='steering') {
+        const fault=steeringFinding(s,language)
+        return fault ? [courseEvent(s.tick,fault.title,fault.tip,handling,s.contact?'vakava virhe':'virhe')] : []
+      }
       const events: RatedEvent[] = []
       const manualCopy = manualReview[language]
       if (s.manual?.hill?.rollbackTick != null) events.push(courseEvent(s.manual.hill.rollbackTick, manualCopy.rollback,
@@ -613,6 +618,10 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
   function translateEvent(event: RatedEvent) {
     const index = original.findIndex(row => {
       if (row.tick !== event.tick || row.area !== event.area || row.section !== event.section || row.severity !== event.severity) return false
+      if (end.world==='course' && end.drill==='steering' && row.tick===end.tick) {
+        if (end.contact==='cone' && event.title===fi.coneRule && event.tip===fi.contactTip) return true
+        if (end.outcome==='off-route' && event.title===fi.gateRule && event.tip===fi.gateTip) return true
+      }
       // Earlier reports used a generic tip, with either a generic or a specific title.
       if (reversing && row.tick === reverseTick && row.title === reverseFinding(reversing,'fi') &&
         (event.title === fi.reverseRule || event.title === row.title) && event.tip === fi.reverseTip) return true

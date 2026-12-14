@@ -22,6 +22,7 @@ import { junctionWinter } from '../content/winter-junction'
 import { assess, missingInspectionItems, translateSavedAssessment } from '../learning/assessment'
 import { showAssessment } from './assessment'
 import { assessmentText, handlingStrengths, reverseFinding } from '../content/assessment-translations'
+import { steeringFinding } from '../content/steering-feedback'
 import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
 import { junctionPractice } from '../content/junction-practice-text'
 import { residentialReview, residentialRule, residentialStrengths } from '../content/residential-feedback'
@@ -492,8 +493,10 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       const manualSummary = final.manual && language !== 'fi' ? handlingStrengths[language][final.variant]?.['Ajoneuvon käsittely'] : undefined
       const corner = final.variant === 'reverseCorner' ? reverseCornerText[language] : undefined
       const missedTurn = corner && final.outcome === 'off-route' ? reverseCornerFailure(final,language) : undefined
+      const steering = steeringFinding(final,language)
       const summary = corner ? corner.summary : language === 'fi' ? task.summary : manualSummary ?? riskCourseSummaries[language][final.variant] ?? (lesson ? lessonOverview(lesson,language).summary : task.summary)
       body.textContent = success ? summary : final.outcome === 'timeout' ? copy.timeout :
+        steering ? steering.title :
         final.contact === 'cone' ? copy.cone : final.contact === 'edge' ? copy.edge :
         final.drill === 'inspection' ? copy.missing + ' · ' + missingInspectionItems(final.cabin,language) :
         final.manual?.shift ? manualCopy.shiftReport(final.manual.shift.engagedAt.length) :
@@ -503,7 +506,7 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
         missedTurn ? missedTurn.title :
         final.uncheckedReverseTick !== null && (final.sawMirror || final.sawShoulder) ? reverseFinding(final,language)+'.' :
         final.drill === 'steering' || final.drill === 'avoidance' ? copy.gates : copy.reverse
-      el('feedback-tip').textContent = success ? '' : missedTurn?.tip ?? guidedTaskText(task, language).brief
+      el('feedback-tip').textContent = success ? '' : steering?.tip ?? missedTurn?.tip ?? guidedTaskText(task, language).brief
       if (final.manual?.hill) el('feedback-tip').textContent = manualCopy.hillStats(
         final.manual.hill.maxRollback.toLocaleString(language, { maximumFractionDigits: 2 }), final.manual.stalls.length)
       if(final.cabin.technical) {
