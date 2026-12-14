@@ -1,7 +1,7 @@
 import {cyclistAlongsideFrom,exitFrame,exitConfig} from '../sim/vehicle-exit'
 import type {Session} from '../sim/replay'
 import { inspectionPart, inspectionText } from '../content/inspection-language'
-import {inspectionReading} from '../sim/technical-inspection'
+import {inspectionReading,lastInspected} from '../sim/technical-inspection'
 import { drawInspection } from './inspection-closeup'
 import { uncheckedMirrors, type Cabin } from '../sim/practice'
 import type { CabinAction } from '../sim/vehicle'
@@ -34,17 +34,18 @@ export function createCabinCheck(key: KeyLabel) {
     closeup.hidden=true
     if(!checks) return
     const copy=inspectionText[language]
-    const check=checks[index], part=check && inspectionPart(check.topic,language)
+    const check=readOnly ? lastInspected(checks) ?? checks[index] : checks[index]
+    const part=check && inspectionPart(check.topic,language)
     decisions.querySelector('[data-cabin="approve-component"]')!.textContent=copy.approve
     decisions.querySelector('[data-cabin="hold-component"]')!.textContent=copy.hold
-    topic.textContent=part ? part.name+' · '+(index+1)+'/'+checks.length : copy.done
+    topic.textContent=part ? part.name+' · '+(checks.indexOf(check)+1)+'/'+checks.length : copy.done
     instruction.textContent=part?.instruction ?? ''
-    instruction.hidden=!part
+    instruction.hidden=!part || !!check.answer
     inspect.textContent=part?.inspect ?? ''
-    inspect.hidden=!check || check.observed
-    reading.textContent=check?.observed ? inspectionReading(check,language) : ''
+    inspect.hidden=readOnly || !check || check.observed
+    reading.textContent=check?.observed && !check.answer ? inspectionReading(check,language) : ''
     reading.hidden=!reading.textContent
-    decisions.hidden=!check?.observed
+    decisions.hidden=readOnly || !check?.observed
     const answered=checks.filter(c=>c.answer)
     log.hidden=!answered.length
     log.replaceChildren(...answered.map(c=>{
@@ -52,12 +53,10 @@ export function createCabinCheck(key: KeyLabel) {
       item.textContent=inspectionPart(c.topic,language).name+' · '+inspectionReading(c,language)+' '+(c.answer!.hold?copy.held:copy.approved)
       return item
     }))
-    // On a recorded decision frame the next component may already be pending.
-    const visible=check?.observed ? check : readOnly ? answered.at(-1) : undefined
-    if(visible) {
-      if(visible===check) reading.before(closeup)
-      else log.lastElementChild!.append(closeup)
-      drawInspection(closeup,visible,language)
+    if(check?.observed) {
+      if(check.answer) log.lastElementChild!.append(closeup)
+      else reading.before(closeup)
+      drawInspection(closeup,check,language)
       closeup.hidden=false
     }
   }

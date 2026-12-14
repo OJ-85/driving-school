@@ -30,3 +30,9 @@ export function inspectComponent(checks:TechnicalCheck[],action:CabinAction|unde
 export function inspectionReading(check:TechnicalCheck, language:LessonLanguage = 'fi') {
   return inspectionPart(check.topic,language).readings[check.fault ? 1 : 0]
 }
+
+/** A decision advances the live task. In replay its picture and heading
+ * stay together until the next component has actually been inspected. */
+export function lastInspected(checks:readonly TechnicalCheck[]) {
+  for(let i=checks.length-1;i>=0;i--) if(checks[i].observed) return checks[i]
+}

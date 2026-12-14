@@ -206,6 +206,10 @@ h2{font-size:1rem;font-weight:700;margin:0 0 .6rem}
 #technical-check{margin:.65rem 0;padding:.6rem;border:1px solid #aeb9af;min-width:0}
 #technical-check p,#technical-log{margin:.4rem 0}
 #inspection-closeup{width:min(100%,32rem);height:auto;margin:.5rem 0;border-radius:.4rem}
+#inspection-preview{margin:.5rem 0 .85rem;overflow:hidden;border-radius:.6rem;background:#19332e;color:white;pointer-events:none}
+#inspection-preview figcaption{padding:.5rem .85rem;font-size:.95rem;font-weight:650}
+#inspection-preview canvas{height:auto}
+.viewport #inspection-preview{position:absolute;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);width:min(86%,82svh,42rem);margin:0;box-shadow:0 .4rem 1.6rem #10201c66}
 #brake-distances{align-self:center;display:grid;gap:.12rem;font-size:.86rem;line-height:1.15}
 #technical-log{padding-left:1.15rem;font-size:.9rem}
 .cabin-row{display:flex;gap:.35rem}

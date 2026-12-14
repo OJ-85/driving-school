@@ -82,5 +82,31 @@ export default async function inspectionMirrors(page,base) {
   assert.equal(await jump('seat'),seat)
   assert.match(await moment('mirror-left').textContent(),/Före sätesjusteringen/)
   assert.match(await text('observations'),/Kontrollera speglarna igen/)
+  assert.equal(await by('inspection-preview').isVisible(),false)
+  const observed=await jump('reading-0')
+  assert.match(await text('technical-reading'),/bula/)
+  assert.equal(await jump('decision-0'),observed+1)
+  assert.match(await text('technical-topic'),/^Däck/)
+  assert.match(await text('junction-phase'),/Låt byta/)
+  assert.equal(await page.locator('#viewport #inspection-preview figcaption').textContent(),'Däck')
+  assert.equal(await by('inspection-preview').isVisible(),true)
+  if(process.env.ROUTE_SCREENSHOTS){
+    await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'start'}))
+    await page.screenshot({path:'output/technical-guide.png'})
+  }
+  await click('camera')
+  assert.equal(await by('inspection-preview').isVisible(),false)
+  await click('camera')
+  assert.equal(await by('inspection-preview').isVisible(),true)
+  await page.setViewportSize({width:390,height:844})
+  await page.locator('#junction-guide #inspection-preview').waitFor()
+  await jump('reading-2')
+  assert.equal(await page.locator('#inspection-preview figcaption').textContent(),'Kylvätska')
+  if(process.env.ROUTE_SCREENSHOTS){
+    await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'start'}))
+    await page.screenshot({path:'output/technical-compact.png'})
+  }
+  await jump('seat')
+  assert.equal(await by('inspection-preview').isVisible(),false)
   return {afterSeatChange:2,technical:1}
 }
