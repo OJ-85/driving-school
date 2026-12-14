@@ -9,13 +9,13 @@ async root=>{
   return results
 
   async function drive(exercise) {
-    const ctx=await root.context().browser().newContext()
+    const ctx=await root.context().browser().newContext({viewport:{width:390,height:844},serviceWorkers:'block'})
     try {
       await ctx.addInitScript(()=>{
         let time=0,pending=[]
         window.requestAnimationFrame=fn=>pending.push(fn)
-        window.advancePractice=()=>{
-          time+=1000/60+0.000001
+        window.advancePractice=(ticks=1)=>{
+          time+=ticks*1000/60+0.000001
           const work=pending
           pending=[]
           work.forEach(fn=>fn(time))
@@ -59,11 +59,20 @@ async root=>{
       await field('description').filter({hasText:exercise.goal}).waitFor()
       await page.evaluate(release=>{
         const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
-        for(let t=0;t<600;t++){
+        const gl=document.querySelector('canvas').getContext('webgl2')
+        // The first animation callback sets the clock without stepping the car.
+        window.advancePractice()
+        // Stop each batch exactly at the next control change.
+        const changes=[1,15,45,46,100,115,120,release,600].filter(Boolean).sort((a,b)=>a-b)
+        for(let t=0,frame=0;t<600 && document.getElementById('review').hidden;frame++){
           const brake=release && t>=120 && t<release
+          key('ArrowLeft',t===45)
           key('ArrowDown',brake)
           key('ArrowUp',!brake && (!release || t>=release || t%100<15))
-          window.advancePractice()
+          const n=Math.min(8,changes.find(at=>at>t)-t)
+          window.advancePractice(n)
+          t+=n
+          if(frame%24===23) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
         }
         key('ArrowUp',false)
         key('ArrowDown',false)
@@ -72,11 +81,56 @@ async root=>{
       if(exercise===unsigned) await field('feedback-tip').filter({hasText:'must give way to traffic on the road'}).waitFor()
       await click('review')
       let evidence
+      async function jump(key) {
+        const button=field('junction-guide').locator('button[data-moment^="'+key+'"]')
+        if(await button.count()!==1) throw Error(key+' missing in '+await field('junction-guide').textContent())
+        await button.evaluate(node=>{node.click();window.advancePractice()})
+        if(await button.getAttribute('aria-current')!=='time') throw Error('Wrong marker '+key)
+        return Number(await field('timeline').inputValue())
+      }
+      const path=id=>field(id).getAttribute('d')
+      const fault=exercise===signed?'cycleYield':exercise===unsigned?'cycleContact':'cycleNearMiss'
+      async function guide(language) {
+        if(await field('junction-guide').getAttribute('lang')!==language) throw Error('Wrong guide language')
+        const look=await jump('look')
+        if(look!==46) throw Error('Wrong look time '+look)
+        if(!await path('cycle-path-look') || !await path('cycle-path-car') || !await path('cycle-path-rider'))
+          throw Error('Missing look direction or road users')
+        if(exercise!==signed) {
+          const brake=await jump('brake-')
+          if(!await path('cycle-path-brake') || await path('cycle-path-look')) throw Error('Brake or gaze overlay')
+          const stopped=await jump('stopped-'),wait=await jump('wait'),commit=await jump('commit')
+          if(brake!==121 || wait!==191 || commit!==226) throw Error('Unexpected crossing times '+[brake,wait,commit])
+          if(!(look<brake && brake<stopped && stopped<wait && wait<commit)) throw Error('Wrong approach order')
+          if(!/1 s/.test(await field('shared-reading').textContent())) throw Error('Missing stationary duration')
+          const restart=await jump('restart-')
+          if(restart<=commit) throw Error('Wrong restart instant')
+        }
+        const entry=await jump('entry')
+        if(!await path('trace-traffic-past')) throw Error('Missing bicycle movement')
+        if(process.env.CYCLE_SCREENSHOTS) {
+          await page.locator('canvas').first().scrollIntoViewIfNeeded()
+          await page.screenshot({path:'output/cycle-road-'+fault+'-'+language+'.png'})
+          await field('junction-guide').evaluate(node=>node.scrollIntoView({block:'start'}))
+          await page.screenshot({path:'output/cycle-guide-'+fault+'-'+language+'.png'})
+        }
+        const tick=await jump(fault+'-')
+        if(tick!==(exercise===signed?154:exercise===unsigned?393:430)) throw Error('Unexpected event time '+tick)
+        if(tick<=entry) throw Error('Event before bicycle entered the road')
+        if(exercise===unsigned && (await path('trace-traffic-future') || await path('trace-player-future')))
+          throw Error('Paths continued beyond collision')
+        if(!await field('observations').locator('option[value="'+entry+'"]').count()) throw Error('Missing road entry in observations')
+        await field('observations').selectOption(String(entry))
+        if(Number(await field('timeline').inputValue())!==entry) throw Error('Observation disagrees with guide')
+        await click('camera')
+        await jump(fault+'-')
+        return tick
+      }
       async function seek(){
         const event=field('rule-events').getByRole('button',{name:exercise.event})
         if(exercise===closePass) {
           const description=await event.locator('..').locator('p').innerText()
-          if(!/Clearance was .* cm at .* km\/h/.test(description) || !description.includes('Cyclist clearance criterion for this exercise'))
+          if(!/Clearance was 17 cm at 18 km\/h/.test(description) || !description.includes('Cyclist clearance criterion for this exercise'))
             throw Error('Missing clearance feedback in English: '+description)
           if(evidence && description!==evidence) throw Error('Saved clearance feedback changed')
           evidence=description
@@ -88,12 +142,24 @@ async root=>{
         return tick
       }
       const tick=await seek()
+      if(await guide('en')!==tick) throw Error('Timeline disagrees with feedback')
+      await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
       await page.reload()
       await field('startup').waitFor({state:'hidden'})
       await click('open-history')
       await field('history-replay').waitFor()
       await click('history-replay')
       if(await seek()!==tick) throw Error('Event time changed in history')
+      await click('primary')
+      await page.locator('#history form[method="dialog"] button').first().evaluate(node=>node.click())
+      await click('open-settings')
+      const language=exercise===unsigned?'fi':'sv'
+      await field('settings-language').selectOption(language)
+      await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
+      await click('open-history')
+      await field('history-replay').waitFor()
+      await click('history-replay')
+      if(await guide(language)!==tick) throw Error('Saved guide timing changed')
       return {scenario:exercise.id,tick,evidence,theoryPracticeAndHistory:true}
     } finally {await ctx.close()}
   }

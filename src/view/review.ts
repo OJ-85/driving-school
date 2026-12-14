@@ -832,6 +832,9 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       }
       const examChecks=end.world==='exam-road' ? groupRoadMoments(guideChecks,checks) : undefined
       if(examChecks) observations.labels![0].textContent=residentialExamText[language].title
+      const cycle=end.world==='free-drive' && cyclePractice(end.scenarioId)
+      const cycleChecks=cycle ? groupRoadMoments(guideChecks,checks) : undefined
+      if(cycle) observations.labels![0].textContent=cycle.text[language].title
       const parked=end.world==='course'?end:null
       if(parked?.exit){
         const copy = examRoadText[language]
@@ -1032,7 +1035,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         ? handlingReplay(end,frames,record.inputs,checks,language) : undefined
       // When the drive includes dashboard controls, keep their broader accessible label.
       if (handlingChecks && !hasControls) observations.labels![0].textContent=handlingChecks.heading
-      const grouped=kallioChecks ?? examChecks?.labels ?? nightChecks?.labels ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
+      const grouped=kallioChecks ?? cycleChecks?.labels ?? examChecks?.labels ?? nightChecks?.labels ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
       const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
       observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
       for (const {tick,label} of options) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))

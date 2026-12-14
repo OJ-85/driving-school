@@ -25,11 +25,16 @@ function cycleContact(car:Vehicle,x:number) {
   return Math.abs(x-car.x)<3.5 && Math.abs(car.z-path.z)<3 && rapierContact(car,x,path.z,'bicycle',Math.PI/2)
 }
 
+// The cyclist disregards very small motion as the car's brakes release.
+export function stationaryForCyclist(speed:number) {
+  return Math.abs(speed)<0.05
+}
+
 // With no priority control the cyclist waits with the whole bicycle outside the carriageway.
 function advancePathEntry(prev:FreeCyclist,entry:NonNullable<FreeCyclist['entry']>,car:Vehicle,lookingLeft:boolean) {
   const offset=car.z-path.z
   const stopX=-path.halfRoad-riderFootprints.bicycle.y-0.3
-  const stationaryTicks=Math.abs(car.speed)<0.05 && offset>=6 ? entry.stationaryTicks+1 : 0
+  const stationaryTicks=stationaryForCyclist(car.speed) && offset>=6 ? entry.stationaryTicks+1 : 0
   const gapOpen=offset< -5 || stationaryTicks>=HZ
   const committed=entry.committed || gapOpen && prev.x>=stopX-0.5
   const target=committed || gapOpen ? path.endX : stopX
@@ -42,14 +47,18 @@ function advancePathEntry(prev:FreeCyclist,entry:NonNullable<FreeCyclist['entry'
   return {rider,contact:cycleContact(car,x)}
 }
 
+export function crossingExtents(heading:number) {
+  const sin=Math.abs(Math.sin(heading)),cos=Math.abs(Math.cos(heading))
+  return {halfX:0.9*cos+2.2*sin,halfZ:0.9*sin+2.2*cos}
+}
+
 export function advanceFreeCyclist(prev:FreeCyclist,car:Vehicle,lookingLeft=false) {
   if (prev.entry) return advancePathEntry(prev,prev.entry,car,lookingLeft)
   const offset=car.z-path.z, side=Math.sign(offset)
   const onStreet=Math.abs(car.x)<=path.halfRoad
   const forward=Math.cos(car.heading)*car.speed
   const started=prev.started || onStreet && Math.abs(offset)<=22 && side*forward>0
-  const sin=Math.abs(Math.sin(car.heading)), cos=Math.abs(Math.cos(car.heading))
-  const halfX=0.9*cos+2.2*sin, halfZ=0.9*sin+2.2*cos
+  const {halfX,halfZ}=crossingExtents(car.heading)
   const bike=riderFootprints.bicycle
   const occupiesPath=Math.abs(offset)<=halfZ+bike.x
   const gap=car.x-halfX-(prev.x+bike.y)

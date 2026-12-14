@@ -1,4 +1,5 @@
 import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, unsignedPathEnds, cycleTableHeight, freeCrossing, freeCrossingPaint } from '../content/free-driving'
+import { cyclePractice } from '../content/cycle-crossing-practice'
 import { approachKerbs, approachPoint, approachWidth, kallioBlock, stopZone } from '../content/kallio-approach'
 import { kallioSharedPaths, sharedPathWidth } from '../content/kallio-shared-paths'
 import { kallioBusStops, stopSidewalkWidth } from '../content/kallio-bus-stops'
@@ -2586,15 +2587,18 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       // Fit the full night sighting range with room behind the learner's car.
       // Keep the framing stable when switching beams or scrubbing the replay.
       const nightReplay=replay && state.world==='night-road'
+      const cycleReplay=replay && state.world==='free-drive' && cyclePractice(state.scenarioId)
       const height=nightReplay ? Math.max((nightRoad.triggers.highSight+20)/(2*Math.tan(camera.fov*Math.PI/360)),30/camera.aspect) :
+        cycleReplay ? Math.max(50,48/camera.aspect) :
         replay && state.world==='rural-tour' && state.thaw ? Math.max(27,22/camera.aspect) :
         currentExit ? Math.max(14,17/camera.aspect) :
         replay && state.world==='kamppi' && state.traffic ? Math.max(18,21/camera.aspect) :
         state.world==='parking' ? Math.max(23,28/camera.aspect) :
         Math.max(state.world==='narrow-street' ? 80 : 70,76/camera.aspect)
-      const z=nightReplay ? state.z-nightRoad.triggers.highSight/2+3 : point.z
-      camera.position.set(point.x,height,z)
-      camera.lookAt(point.x, 0, z)
+      const z=cycleReplay ? freeCycleCrossing.z+3 : nightReplay ? state.z-nightRoad.triggers.highSight/2+3 : point.z
+      const x=cycleReplay ? 1 : point.x
+      camera.position.set(x,height,z)
+      camera.lookAt(x, 0, z)
     } else {
       camera.fov = 44
       const distance = Math.max(1, 1.45 / camera.aspect)
