@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Koeajon peruutushavainnot (7.6, 7.11, 8.3, 8.4 ja 11.6). Lyhyen ja täyden koeajon uusinta näyttää, mihin peiliin ja kumman olan yli oppija katsoi ennen ensimmäistä peruutusliikettä. Puuttuvalle katseelle ei synny aikaleimaa. Myöhemmät tarkistukset ovea avattaessa säilyvät erillään. Aiemman raportin yleinen virheteksti voidaan kääntää tarkemmaksi alkuperäisen koeajon aikaleiman ja havaintojen perusteella muuttamatta arvosanaa.
+
 Paikallinen tarkistus yhdellä komennolla (16.4 ja 16.7). `npm run verify:local` tarkistaa lähdekoodin ja testit, tekee ZIP-paketin, kokeilee sitä ilman verkkoyhteyttä ja ajaa selaintestit. Viimeisen vaiheen voi rajata valittuihin harjoituksiin. GitHub Actionsia ei tarvita.
 
 Kartioetäisyys käsittelyharjoitusten uusinnassa (7.5, 7.6, 8.4 ja 8.6). Kulmaperuutuksen ja kolmella liikkeellä kääntymisen uusinnat mittaavat jokaisella aika-askeleella lähimmän kartion etäisyyden auton kääntyvästä korista. Pienimmän välin painike avaa yläkuvan oikealla hetkellä. Puskurien reitit päättyvät valittuun hetkeen. Mittaus ei muuta arviointia.

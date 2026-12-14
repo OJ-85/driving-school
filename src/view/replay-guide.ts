@@ -50,7 +50,7 @@ function projectPaths(camera:PerspectiveCamera,state:Session) {
   el('own-arrow').setAttribute('d',`M${x-1.1} ${to+1.4} l1.1 -1.4 1.1 1.4`)
 }
 
-type Marker={key:string,label:string,tick?:number,missing?:string}
+type Marker={key:string,label:string,tick?:number,missing?:string,view?:'driver'|'above'}
 
 function guideFor(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[]) {
   return junctionGuide(frames,language) ?? crossingGuide(frames,language) ??
@@ -63,7 +63,7 @@ function guideFor(frames:readonly Session[],language:LessonLanguage,inputs:reado
     inspectionGuide(frames,language) ?? manoeuvreGuide(frames,language)
 }
 
-export function createReplayGuide(seek:(tick:number,overhead:boolean)=>void,redraw:()=>void) {
+export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,redraw:()=>void) {
   const panel=el('junction-guide'), overlay=el('junction-paths')
   const toggle=el('show-paths') as HTMLInputElement
   const checks=el('junction-checks'), moments=el('junction-moments')
@@ -110,7 +110,7 @@ export function createReplayGuide(seek:(tick:number,overhead:boolean)=>void,redr
       el(world+'-routes').setAttribute('display',!manoeuvre && guide.world===world ? 'inline' : 'none')
     }
 
-    function mark(parent:HTMLElement,{key,label,tick,missing}:Marker) {
+    function mark(parent:HTMLElement,{key,label,tick,missing,view}:Marker) {
       const row=document.createElement(tick===undefined ? 'span' : 'button')
       row.dataset.moment=key
       const time=document.createElement('strong')
@@ -118,7 +118,7 @@ export function createReplayGuide(seek:(tick:number,overhead:boolean)=>void,redr
       row.append(label+' ',time)
       if (row instanceof HTMLButtonElement && tick!==undefined) {
         row.type='button'
-        row.addEventListener('click',()=>seek(tick,!!manoeuvre))
+        row.addEventListener('click',()=>seek(tick,view))
         controls.set(row,tick)
       }
       parent.append(row)

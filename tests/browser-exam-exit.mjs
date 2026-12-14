@@ -13,11 +13,12 @@ export default async function examExit(page,base) {
   for(const kind of ['short','full']){
     const seed=61
     const drives=await referenceExam(kind,seed)
-    if(kind==='short'){
-      // Remove only the final shoulder check, keeping the reverse checks intact.
+    {
+      // Remove a different check in each exam. The other decision must
+      // still show its own independent observations after reloading.
       const {record,end}=drives.pop()
-      const tick=end.tick-end.parking.tick+end.parking.exit.shoulderTick
-      assert.equal(record.inputs[tick-1].check,'shoulder-left')
+      const tick=end.tick-end.parking.tick+(kind==='short'?end.parking.exit.shoulderTick:1)
+      assert.equal(record.inputs[tick-1].check,kind==='short'?'shoulder-left':'mirror-center')
       delete record.inputs[tick-1].check
       const {playRecording}=await tsImport('../src/sim/headless.ts',import.meta.url)
       const replayed=await playRecording(record)
@@ -60,6 +61,31 @@ export default async function examExit(page,base) {
       assert.equal(Number(await by('timeline').inputValue()),offset+expected)
     }
     const exit=parking.exit
+    const mirror=marker('before-reverse-mirror')
+    if(kind==='short'){
+      await seek('before-reverse-mirror',1)
+      assert.match(await mirror.textContent(),/Taustapeili/)
+    }else{
+      assert.match(await mirror.textContent(),/Ei katsetta/)
+      assert.equal(await mirror.evaluate(node=>node.tagName),'SPAN')
+    }
+    await seek('before-reverse-shoulder',2)
+    assert.match(await marker('before-reverse-shoulder').textContent(),/Oikean olan yli/)
+    assert.equal(await by('camera').textContent(),'Vaihda yläkuvaan')
+    assert.equal(await by('junction-paths').isVisible(),false)
+    const reverse=page.locator('#junction-moments [data-moment^="reverse-"]')
+    await reverse.click()
+    const start=Number(await by('timeline').inputValue())
+    assert.ok(start>offset+2 && start<offset+exit.startTick)
+    assert.equal(await by('camera').textContent(),'Vaihda ohjaamoon')
+    if(kind==='full'){
+      assert.equal(start,offset+parking.uncheckedReverseTick)
+      assert.match(await reverse.textContent(),/Peruutus alkoi · Peili jäi tarkistamatta/)
+      assert.equal(await page.locator('#junction-moments [aria-current=time]').count(),1)
+      assert.match(await by('junction-phase').textContent(),/Tarkista peili/)
+    }
+    if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/exam-reverse-'+kind+'.png'})
+    ticks[kind+'Reverse']=start
     await seek('parked',exit.startTick)
     // A replay with a fault can already be displaying the cyclist when
     // opened. Wait for the first parked frame to replace that earlier view.

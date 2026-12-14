@@ -596,13 +596,16 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
   const originalSkills = completedSkills(end, 'fi'), localizedSkills = completedSkills(end, language)
   // Older reports grouped even a single missing mirror under “peilit”.
   const fi = assessmentText.fi
+  const reversing = end.world === 'exam-road' ? end.parking : end.world === 'course' ? end : null
+  const reverseTick = reversing?.uncheckedReverseTick == null ? null :
+    end.tick - reversing.tick + reversing.uncheckedReverseTick
   const oldTip = end.world === 'course' && end.drill === 'inspection'
     ? fi.inspectionTip(missingChecks(end.cabin).map(item => fi.checks[item]).join(', ')) : undefined
   function translateEvent(event: RatedEvent) {
     const index = original.findIndex(row => {
       if (row.tick !== event.tick || row.area !== event.area || row.section !== event.section || row.severity !== event.severity) return false
       // Earlier reversing reports used the same title for either missing check.
-      if (end.world === 'course' && row.tick === end.uncheckedReverseTick && row.tip === fi.reverseTip &&
+      if (row.tick === reverseTick && row.tip === fi.reverseTip &&
         event.title === fi.reverseRule && event.tip === fi.reverseTip) return true
       return row.title === event.title && (row.tip === event.tip || (row.title === fi.inspectionRule && event.tip === oldTip))
     })

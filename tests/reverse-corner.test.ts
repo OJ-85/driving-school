@@ -83,7 +83,7 @@ it.each([
   const collision=outcome==='collision'
   if(collision) {
     const guide=manoeuvreGuide(frames,'sv')!
-    expect(guide.timeline).toEqual([{key:'closest',tick:bad.state.tick,label:'Minsta avstånd · 0,00 m'}])
+    expect(guide.timeline).toEqual([{key:'closest',tick:bad.state.tick,label:'Minsta avstånd · 0,00 m',view:'above'}])
     expect(guide.describe(bad.state).reading).toBe('Kontakt med en kon')
     expect(guide.describe(frames.at(-2)!).reading).toMatch(/^Närmaste kon/)
   }
