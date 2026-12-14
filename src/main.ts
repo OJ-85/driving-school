@@ -79,7 +79,7 @@ import { railwayText } from './content/railway-text'
 import { roadworksText } from './content/roadworks-text'
 
 import { hasTranslatedStreetPractice, schoolLesson, steeredLessons, exerciseChoices, motorwayCue, overtakingCue, ruralEntryCue, parkingCue, practiceLesson, junctionLesson, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
-import { createReview, feedback } from './view/review'
+import { createReview, feedback, type RetryControls } from './view/review'
 import { assessmentText, hasTranslatedAssessment } from './content/assessment-translations'
 import { savedTranslatedTask } from './view/saved-lesson'
 import { savedDriveTitle } from './learning/saved-drive-title'
@@ -430,7 +430,7 @@ export async function enableDeveloperView() {
 const review = createReview(() => { live.dirty = true }, sound.activate, sound.horn, sound.siren)
 let archived: { previous:'ready' | 'result', language:LessonLanguage, returnToHistory:()=>void } | undefined
 function openSavedReplay(record:Recording, assessment:DriveReport['assessment'], language:LessonLanguage, titleText:string,
-  returnToHistory:()=>void, tick?:number, retry?:(tick:number,title:string)=>void) {
+  returnToHistory:()=>void, tick?:number, retry?:RetryControls) {
   if (mode !== 'ready' && mode !== 'result') return
   const copy = assessmentText[language]
   review.open(record,tick,assessment,retry,language)
@@ -448,7 +448,7 @@ const history = createDriveHistory((record, report, tick, lessonNumber = report.
   const translated = record.scenarioId === report.scenarioId && savedTranslatedTask(report, lessonNumber)
   const language = translated ? path.preferredLanguage() : 'fi'
   openSavedReplay(record,report.assessment,language,savedDriveTitle(report,language,record.entryKmh),
-    () => { void history.open(report.id) },tick,(at,title) => retryPractice(record,at,title,language))
+    () => { void history.open(report.id) },tick,retryControls(record,language,report.retryFromTick))
 }, (id, entryKmh, planLesson) => {
   if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
   path.openStandalone(id, planLesson)
@@ -1162,13 +1162,18 @@ function feedbackLanguage() {
   return hasTranslatedAssessment(path.lessonNumber ?? planPractice?.lesson) ? cockpitLanguage() : 'fi'
 }
 
+function retryControls(record:Recording,language:LessonLanguage,fromTick = -1):RetryControls {
+  return {fromTick:fromTick>=0 ? fromTick : undefined,run:(tick,title)=>retryPractice(record,tick,title,language)}
+}
+
 function renderPracticeFeedback() {
-  feedback(state, undefined, undefined, recording, (at,title) => retryPractice(recording,at,title), feedbackLanguage())
+  const language=feedbackLanguage()
+  feedback(state, undefined, undefined, recording, retryControls(recording,language,practiceCheckpoint), language)
 }
 
 function openReview(sample: boolean) {
   const language = feedbackLanguage()
-  review.open(sample ? exampleConflict() : recording,undefined,undefined,sample ? undefined : (at,title)=>retryPractice(recording,at,title), language)
+  review.open(sample ? exampleConflict() : recording,undefined,undefined,sample ? undefined : retryControls(recording,language,practiceCheckpoint), language)
   show('replay')
   if (sample) {
     el('title').textContent = junctionPractice[language].example

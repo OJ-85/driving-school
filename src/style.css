@@ -221,6 +221,8 @@ kbd{display:inline-grid;place-items:center;min-width:1.85rem;height:1.5rem;paddi
 aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #feedback,#replay-tools{border-top:1px solid #cdd5cd;margin-top:1.25rem;padding-top:1rem}
 #feedback p{font-size:.94rem;color:#374d42;margin:.5rem 0}
+#feedback #retry-summary{padding:.65rem .8rem;background:#e5ebe3;border-left:3px solid #245e49;line-height:1.45}
+#retry-start{width:100%;margin-top:.65rem;font-variant-numeric:tabular-nums}
 #assessment{margin:1rem 0;border-block:1px solid #cdd5cd;padding:.7rem 0}
 #assessment summary{cursor:pointer;font-weight:650}
 #self-assessment label,#history-reflection label{display:block;font-weight:600;margin-top:.85rem}

@@ -190,6 +190,8 @@ Ajopalautteen tai uusinnan tapahtumarivillä **Harjoittele ennen virhettä** pal
 
 Ajohistoriassa **Uusi yritys** kertoo, mistä ajankohdasta jatkoit ja montako uutta tapahtumaa ajoon tuli. **Aiemmasta ajosta** merkitsee tapahtumia, jotka näet edelleen uusinnassa. Opettajan yhteenvedossa ne eivät lisää tapahtumamäärää tai toistuvien virheiden määrää. Ennen tämän tiedon tallentamista tehdyt ajot näkyvät entiseen tapaan.
 
+Uuden yrityksen uusinta aukeaa siitä hetkestä, jolloin jatkoit ajoa. **Näytä uuden yrityksen alku** palauttaa aikajanan tähän kohtaan. Jos ajossa tuli uusia tapahtumia, **Näytä ensimmäinen uusi tapahtuma** vie niistä ensimmäiseen. Voit edelleen valita myös aiemman osuuden tapahtumia.
+
 Väärän teoriavastauksen palautteesta voit avata aiheeseen liittyvän ajoharjoituksen. Kun palaat harjoitusvalintaan, **Jatka teoriaharjoitusta** vie takaisin saman kysymyksen palautteeseen. Kierros säilyy ajoharjoituksen ajan samassa välilehdessä.
 
 **Ennakoiva ajo kylään** alkaa vapaalta maantiesuoralta. Palautteesta näet nopeusvaihtelun, jarrutusta seuranneet kiihdytykset ja vauhdin uuden 40 km/h -rajoituksen kohdalla. Uusinnasta pääset suoraan merkin ohitukseen.

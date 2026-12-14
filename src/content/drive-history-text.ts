@@ -2,6 +2,7 @@ export const driveHistoryText = {
   fi: {
     retry:'Uusi yritys', inherited:'Aiemmasta ajosta', resumed:(seconds:string)=>'Jatkoit kohdasta '+seconds+' s',
     newEvents:(n:number)=>n+(n===1?' uusi tapahtuma':' uutta tapahtumaa'),
+    seekRetry:'Näytä uuden yrityksen alku', seekNew:'Näytä ensimmäinen uusi tapahtuma',
     progress: 'Edistyminen', title: 'Oma edistyminen', close: 'Sulje', drives: 'Ajohistoria', choose: 'Valitse suoritus',
     replay: 'Katso tallennettu uusinta', loading: 'Luetaan ajohistoriaa…', count: 'Suorituksia tässä selaimessa',
     empty: 'Ajohistoria on tyhjä. Tee harjoitus, niin näet sen arvion täällä.',
@@ -17,6 +18,7 @@ export const driveHistoryText = {
   sv: {
     retry:'Nytt försök', inherited:'Från föregående körning', resumed:(seconds:string)=>'Du fortsatte vid '+seconds+' s',
     newEvents:(n:number)=>n+(n===1?' ny händelse':' nya händelser'),
+    seekRetry:'Visa början av det nya försöket', seekNew:'Visa den första nya händelsen',
     progress: 'Framsteg', title: 'Mina framsteg', close: 'Stäng', drives: 'Körhistorik', choose: 'Välj körning',
     replay: 'Visa den sparade reprisen', loading: 'Läser in körhistoriken…', count: 'Körningar i den här webbläsaren',
     empty: 'Körhistoriken är tom. Genomför en övning för att se bedömningen här.',
@@ -32,6 +34,7 @@ export const driveHistoryText = {
   en: {
     retry:'Retry', inherited:'From the previous drive', resumed:(seconds:string)=>'Resumed at '+seconds+' s',
     newEvents:(n:number)=>n+(n===1?' new event':' new events'),
+    seekRetry:'Go to the start of the retry', seekNew:'Show the first new event',
     progress: 'Progress', title: 'My progress', close: 'Close', drives: 'Drive history', choose: 'Choose a drive',
     replay: 'Watch saved replay', loading: 'Loading drive history…', count: 'Drives in this browser',
     empty: 'Your drive history is empty. Complete an exercise to see your assessment here.',
