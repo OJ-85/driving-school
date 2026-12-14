@@ -4,7 +4,7 @@ export const lessonExtras: Readonly<Record<number, readonly string[]>> = {
   1: ['course-technical-inspection', 'course-safe-exit'],
   2: ['koivula-practice', 'koivula-departure', 'course-manual-launch', 'course-manual-hill-start'],
   3: ['course-corner-dry', 'course-avoidance-dry', 'course-manual-gear-changes'],
-  4: ['course-reverse-corner', 'koivula-park-shopping'],
+  4: ['course-reverse-corner', 'course-three-point-turn', 'koivula-park-shopping'],
   5: ['koivula-left-turn', 'koivula-unsignaled-turn', 'koivula-school-zone', 'koivula-living-street'],
   6: ['koivula-running-child', 'koivula-scooter-turn', 'koivula-cycle-crossing', 'koivula-unsigned-cycle-path'],
   7: ['koivula-rain-yield', 'koivula-priority-road', 'koivula-narrow-priority', 'koivula-narrow-yield'],

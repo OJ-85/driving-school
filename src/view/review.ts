@@ -87,6 +87,7 @@ import { narrowStreet } from '../sim/narrow-street'
 import { narrowTraffic } from './narrow-street-guide'
 import { drills } from '../sim/practice'
 import { handlingText, isHandlingPractice, reverseCornerFailure, reverseCornerText } from '../content/handling-text'
+import { threePointText, turnFeedback } from '../content/three-point-text'
 import { handlingMoment, handlingReplay } from './handling-review'
 import { createReplayGuide } from './replay-guide'
 import { showStoppingComparison } from './stopping-comparison'
@@ -476,6 +477,15 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
       const success = final.outcome === 'finished' && final.eventTick === null
       el('feedback-title').textContent = success ? copy.success : copy.again
       const body = el('feedback-body')
+      if (final.turn) {
+        const event=final.outcome==='off-route'?final.turn.events.at(-1):final.turn.events[0]
+        const fault=event && turnFeedback(event,language)
+        body.textContent = final.contact==='cone' ? copy.cone : final.contact==='edge' ? copy.edge :
+          final.outcome==='timeout' ? copy.timeout : fault?.title ?? threePointText[language].summary
+        el('feedback-tip').textContent = final.contact ? copy.contactTip : final.outcome==='timeout' ?
+          guidedTaskText(drills.threePoint,language).brief : fault?.tip ?? ''
+        return
+      }
       const manualCopy = manualReview[language]
       const task = drills[final.variant]
       const lesson = language !== 'fi' && 'lesson' in task ? lessons.find(row => row.number === task.lesson.number) : undefined

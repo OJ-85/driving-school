@@ -17,7 +17,7 @@ import { ambulanceBody, emergencySignalPhase } from '../sim/emergency-vehicle'
 import { tramHalfLength, tramHalfWidth } from '../content/tram-road'
 import { tramRoad } from '../content/road-scenarios'
 import { priorityRoad } from '../content/priority-road'
-import { practiceTrack, reverseTrack } from '../content/course-scenarios'
+import { practiceTrack, reverseTrack, threePointTrack } from '../content/course-scenarios'
 import { cornerPavement, cornerInner, cornerOuter, cornerEdges, cornerFinish, cornerRuts, ruts } from '../content/corner-track'
 import { seasonalPatches, type SeasonalSurface } from '../content/seasonal-crossing'
 import { brakingSurfaces, isBrakingSurface, type BrakingSurface } from '../content/braking-surfaces'
@@ -1592,16 +1592,28 @@ function roundaboutGround(dual:boolean) {
   return ground
 }
 
-type CourseLayout = 'steering' | 'shifting' | 'bays' | 'reverseCorner' | BrakingSurface
+type CourseLayout = 'steering' | 'shifting' | 'bays' | 'reverseCorner' | 'threePoint' | BrakingSurface
 
 function courseMarkings(layout: CourseLayout, track = practiceTrack()) {
   const world = new T.Group()
   const zones: [typeof course.stopBay, number][] = layout === 'steering' ? [[course.steeringBay, 0xf3be46]] :
     layout === 'reverseCorner' ? [[course.reverseCorner.bay, 0x71b9e8]] :
+    layout === 'threePoint' ? [[course.threePoint.bay, 0xf3be46]] :
     layout === 'shifting' ? [[course.shiftBay, 0xf3be46]] : layout === 'bays' ? [[course.stopBay, 0xf3be46], [course.reverseBay, 0x71b9e8]] : []
-  if (isBrakingSurface(layout) || layout === 'reverseCorner') {
+  if (isBrakingSurface(layout) || layout === 'reverseCorner' || layout === 'threePoint') {
     const markColor = layout === 'reverseCorner' ? 0xf3be46 : layout === 'snow' || layout === 'ice' ? 0x3c5965 : 0xe7e6d5
     for (const mark of track.marks) box(world, markColor, mark.x, 0.02, mark.z, mark.width, 0.03, mark.length)
+  }
+  if (layout === 'threePoint') {
+    // The lane arrows face opposite ways, including in the mirrors.
+    for (const direction of [-1,1]) {
+      const x = -direction * course.threePoint.width / 4
+      const z = direction > 0 ? course.threePoint.bay.z - course.threePoint.bay.length / 2 - 1.8 : 10
+      box(world,0xe7e6d5,x,0.015,z,0.22,0.02,2.4)
+      for (const side of [-1,1]) {
+        box(world,0xe7e6d5,x+side*0.32,0.017,z+direction*0.82,0.22,0.02,1.15).rotation.y=-direction*side*0.65
+      }
+    }
   }
   for (const [zone, color] of zones) {
     for (const side of [-1, 1]) {
@@ -2501,9 +2513,10 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       other.position.set(state.trafficX, 0, state.trafficZ)
     }
     const reversingCorner = state.world === 'course' && state.variant === 'reverseCorner'
-    const layout = reversingCorner ? 'reverseCorner' : state.world === 'course' ? state.surface ?? (state.drill === 'steering' || state.drill === 'shifting' ? state.drill : 'bays') : null
+    const threePoint = state.world === 'course' && state.drill === 'threePoint'
+    const layout = threePoint ? 'threePoint' : reversingCorner ? 'reverseCorner' : state.world === 'course' ? state.surface ?? (state.drill === 'steering' || state.drill === 'shifting' ? state.drill : 'bays') : null
     const avoidance = state.world === 'course' && state.drill === 'avoidance'
-    const track = reversingCorner ? reverseTrack : practiceTrack(state.world === 'course' ? state.braking?.entryKmh : undefined, avoidance, layout === 'shifting')
+    const track = threePoint ? threePointTrack : reversingCorner ? reverseTrack : practiceTrack(state.world === 'course' ? state.braking?.entryKmh : undefined, avoidance, layout === 'shifting')
     const cornering = state.world === 'course' && state.drill === 'corner'
     const rutted = state.world === 'course' && !!state.cornerRun?.ruts
     const grade = state.world === 'course' ? state.manual?.hill?.grade ?? 0 : 0
@@ -2596,10 +2609,11 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         currentExit ? Math.max(14,17/camera.aspect) :
         replay && state.world==='kamppi' && state.traffic ? Math.max(18,21/camera.aspect) :
         reversingCorner ? Math.max(29,29/camera.aspect) :
+        threePoint ? Math.max(28,16/camera.aspect) :
         state.world==='parking' ? Math.max(23,28/camera.aspect) :
         Math.max(state.world==='narrow-street' ? 80 : 70,76/camera.aspect)
-      const z=reversingCorner ? -3 : cycleReplay ? freeCycleCrossing.z+3 : nightReplay ? state.z-nightRoad.triggers.highSight/2+3 : point.z
-      const x=reversingCorner ? 3 : cycleReplay ? 1 : point.x
+      const z=threePoint ? 5 : reversingCorner ? -3 : cycleReplay ? freeCycleCrossing.z+3 : nightReplay ? state.z-nightRoad.triggers.highSight/2+3 : point.z
+      const x=threePoint ? 0 : reversingCorner ? 3 : cycleReplay ? 1 : point.x
       camera.position.set(x,height,z)
       camera.lookAt(x, 0, z)
     } else {

@@ -709,7 +709,7 @@ function show(next: Mode, preloadPhysics = true) {
     drive: ['Harjoitus käynnissä', lesson.place, drivingCue(state), 'Pidä tauko'],
     paused: ['Harjoitus tauolla', 'Tauko', 'Jatka samasta kohdasta, kun olet valmis.', 'Jatka ajoa'],
     result: ['Ajopalaute', state.outcome === 'timeout' ? 'Aika päättyi'
-      : state.outcome === 'off-route' ? (state.world === 'course' ? (state.cornerRun ? 'Kaarreajo keskeytyi' : 'Portti jäi väliin') : state.world === 'roundabout' ? 'Reitti keskeytyi'
+      : state.outcome === 'off-route' ? (state.world === 'course' ? (state.turn ? 'Kääntyminen jäi kesken' : state.cornerRun ? 'Kaarreajo keskeytyi' : 'Portti jäi väliin') : state.world === 'roundabout' ? 'Reitti keskeytyi'
         : state.world === 'signposted' ? 'Reitti jäi kesken'
         : state.world === 'overtaking' ? 'Peltotien tehtävä jäi kesken'
         : state.world === 'motorway' ? 'Moottoritieosuus jäi kesken'
