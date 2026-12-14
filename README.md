@@ -412,6 +412,8 @@ npx playwright install chromium
 npm run test:smoke
 ```
 
+Komento `npm test -- tests/overtaking-rule-pairs.test.ts tests/second-oncoming.test.ts` tarkistaa Peltotien kaikki 15 sääntöä. Jokaisessa ajoparissa kokeillaan samoista lähtöasetuksista puhdasta ajoa ja yhtä virhettä. Esimerkiksi paluussa erotetaan peilin tarkistus, oikea vilkku, väli ohitettuun ja vastaantulijan jarrutus.
+
 Komento `npm test -- tests/rural-entry-rule-pairs.test.ts` vertaa Harjuntielle liittymistä vasemmalle ja oikealle. Jokainen virheellinen ajo tuottaa yhden havainnon, jonka ajankohta, palaute ja arviointi tarkistetaan. Vertailuajo käyttää samoja lähtöasetuksia ja liikennettä. Molemmat ajot toistetaan tallenteesta.
 
 Komento `npm test -- tests/roadworks-rule-pairs.test.ts` tarkistaa Siltatien työmaan ajot ja uusinnat. Yhdessä ajoparissa auton keskikohta pysyy oikealla, mutta vinoon pysähtyneen auton etukulma osuu vastaantulevaan autoon.
