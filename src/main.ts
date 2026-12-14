@@ -1838,7 +1838,7 @@ function drawFrame(time: number) {
         const report = driveReport(state, task.id, title, path.lessonNumber, practiceCheckpoint)
         if (daily) report.dailyDay = daily.day
         history.record(report, recording, path.finish(state, practiceCheckpoint >= 0))
-        if (practiceCheckpoint < 0) path.noteDrive(report)
+        path.noteDrive(report)
         practiceStatistics?.record(report)
         if (daily) void updateDailyProgress()
         show('result')

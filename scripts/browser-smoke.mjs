@@ -94,6 +94,7 @@ const smoke = [
   'tests/browser-free-driving-near-miss.js?bike=1',
   'tests/browser-free-driving-signals.js?retry=1',
   'tests/browser-retry-instructor.js',
+  'tests/browser-retry-extras.js',
 ]
 // CI distributes the default suite across runners. Explicit file lists always run in full.
 const requested = process.argv.slice(2)

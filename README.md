@@ -194,6 +194,8 @@ Uuden yrityksen uusinta aukeaa siitä hetkestä, jolloin jatkoit ajoa. **Näytä
 
 Kun jatkat ajoa kesken harjoituksen, opettaja reagoi vain jatkokohdan jälkeen syntyneisiin tapahtumiin. Tunnin aloitusohjeen kuulet, kun aloitat alusta.
 
+Saat lisäharjoitukseen merkinnän **Suoritettu**, kun aloitat harjoituksen tavalliseen tapaan ja ajat sen loppuun ilman vaaratilannetta. **Harjoittele ennen virhettä** tallentaa yrityksesi ajohistoriaan, mutta siitä ei saa suoritusmerkintää edes silloin, kun palaat aivan ajon alkuun.
+
 Väärän teoriavastauksen palautteesta voit avata aiheeseen liittyvän ajoharjoituksen. Kun palaat harjoitusvalintaan, **Jatka teoriaharjoitusta** vie takaisin saman kysymyksen palautteeseen. Kierros säilyy ajoharjoituksen ajan samassa välilehdessä.
 
 **Ennakoiva ajo kylään** alkaa vapaalta maantiesuoralta. Palautteesta näet nopeusvaihtelun, jarrutusta seuranneet kiihdytykset ja vauhdin uuden 40 km/h -rajoituksen kohdalla. Uusinnasta pääset suoraan merkin ohitukseen.
