@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Peltotien kohtaamisen ja ohituksen uusinta (8.4, 8.6 ja 13.8). Ajolinjat, suuntamerkit sekä peili- ja katvehavainnot näkyvät samassa uusinnassa. Keskiviivan ylityshetkellä verrataan kohtaamiseen jäävää aikaa ohituksen ja paluun vaatimaan aikaan harjoituksen nopeusrajoituksella. Paluussa näkyvät puskuriväli ja tavoite metreinä. Kummankin vastaantulijan kohtaamisen voi avata erikseen myös ajohistoriasta.
+
 Peltotien sääntötestit (7.11, 7.13, 13.7 ja 13.8). Tämän viipaleen 23 ajoparia ja kahden vastaantulijan harjoituksen kaksi ajoparia kattavat kaikki 15 sääntöä. Testit erottavat lähtöhetken ohitusvälin, vastaantulijan jarrutuksen, liian lyhyen paluuvälin ja osuman. Tarkistukset kattavat myös peilit, katveen, vilkut, sulkuviivan, tien reunan, nopeuden, turvavälin äkkijarrutuksessa, häiriötekijät ja levähdyspaikalle pysäköinnin.
 
 Kaksi vastaantulijaa Peltotiellä (7.13 ja 13.8). Vapaavalintaisessa harjoituksessa voi pitää turvavälin hitaampaan autoon tai ohittaa sen kahden kohtaamisen välissä. Uusinta näyttää kohtaamiset erikseen ja toisen vastaantulijan mahdollisen jarrutuksen. Liian aikaisen paluun ja vastaantulijan pakotetun jarrutuksen arviointi tarkistetaan eri ajoilla.

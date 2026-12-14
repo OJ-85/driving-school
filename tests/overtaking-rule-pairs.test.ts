@@ -1,5 +1,6 @@
 import {beforeAll,expect,it} from 'vitest'
-import {assess} from '../src/learning/assessment'
+import {peltotieGuide} from '../src/view/peltotie-guide'
+import {assess,eventsFor} from '../src/learning/assessment'
 import {prepareCollisions,rapierContact} from '../src/sim/collisions'
 import {overtaking,overtakingSteering,type OvertakingState} from '../src/sim/overtaking'
 import {advanceSession,newRecording,startRecording} from '../src/sim/replay'
@@ -42,6 +43,13 @@ function pair(scenario:Scenario,rule:keyof typeof rules,grade:number,clean:Drive
   const {cleanFrames,faultFrames,feedback}=checkRulePair(good,bad,rule,rules[rule],grade)
   const {tick}=feedback
   expect(faultFrames[tick].events).toEqual(bad.state.events)
+  if(scenario==='meet' || scenario==='pass') for(const lang of ['fi','sv','en'] as const) {
+    const guide=peltotieGuide(faultFrames,lang)!
+    const event=eventsFor(bad.state,lang)[0]
+    expect(guide.timeline.find(m=>m.key===rule)).toMatchObject({tick,label:event.title})
+    expect(guide.describe(faultFrames[tick]).message).toBe(event.tip)
+    expect(guide.timeline.map(m=>m.tick)).toEqual(guide.timeline.map(m=>m.tick).sort((a,b)=>a-b))
+  }
   expect(assess(bad.state).suggestion).toBe(bad.state.scenarioId)
   return {cleanFrames,faultFrames,at:faultFrames[tick],before:faultFrames[tick-1],end:bad.state}
 }
@@ -71,14 +79,17 @@ for(const [check,field,turn,rule] of [
 ] as const) {
   it('accepts '+check+' exactly five seconds before steering, then expires it',()=>{
     const oldest=turn-triggers.checkSeconds*HZ
-    const {at,before,cleanFrames}=pair('pass',rule,3,checkAt(check,oldest),checkAt(check,oldest-1))
+    const {at,before,cleanFrames,faultFrames}=pair('pass',rule,3,checkAt(check,oldest),checkAt(check,oldest-1))
+    expect(peltotieGuide(cleanFrames,'en')!.checks.find(c=>c.tick===oldest)?.status).toBe('valid')
+    expect(peltotieGuide(faultFrames,'en')!.checks.find(c=>c.tick===oldest-1)?.status).toBe('expired')
     expect(cleanFrames[turn-1][field]).toBe(oldest)
     expect(before[field]).toBe(oldest-1)
     expect(at.tick).toBe(turn)
     expect(at.phase).toBe(rule==='outCheck' ? 'outbound' : 'returning')
   })
   it('rejects '+check+' on the steering tick itself',()=>{
-    const {at,before,cleanFrames}=pair('pass',rule,3,checkAt(check,turn-1),checkAt(check,turn))
+    const {at,before,cleanFrames,faultFrames}=pair('pass',rule,3,checkAt(check,turn-1),checkAt(check,turn))
+    expect(peltotieGuide(faultFrames,'sv')!.checks.find(c=>c.tick===turn)?.status).toBe('late')
     expect(cleanFrames[turn-1][field]).toBe(turn-1)
     expect(before[field]).toBeNull()
     expect(at).toMatchObject({tick:turn,gaze:check})
@@ -111,6 +122,14 @@ for(const [signal,start,end] of [['left',324,441],['right',1455,1549]] as const)
   })
 }
 
+it('reports missing checks only for manoeuvres actually started',()=>{
+  const {faultFrames}=pair('pass','outCheck',3,pass(),pass(280,1430,(s,i)=>{if(s.phase==='home')i.check=undefined}))
+  const guide=peltotieGuide(faultFrames,'en')!
+  expect(guide.checks.map(c=>c.status)).toEqual(['missing','missing','valid'])
+  expect(guide.checks.slice(0,2).every(c=>c.tick===undefined)).toBe(true)
+  expect(peltotieGuide(faultFrames.slice(0,200),'fi')!.checks).toEqual([])
+})
+
 it('records entering the opposing lane too early without forcing any braking',()=>{
   const {at,before,end,faultFrames}=pair('pass','gap',2,pass(190,1340),pass(189,1339))
   expect(before.reachedLeft).toBe(false)
@@ -121,10 +140,13 @@ it('records entering the opposing lane too early without forcing any braking',()
 })
 
 it('tests the four-second return margin between the two bumpers',()=>{
-  const {at,before,end}=pair('pass','returnGap',2,pass(280,1316),pass(280,1315))
+  const {at,before,end,faultFrames}=pair('pass','returnGap',2,pass(280,1316),pass(280,1315))
   const rear=Math.max(bodyPoint(at,-.9,2.2).z,bodyPoint(at,.9,2.2).z)
   const gap=before.lead.z-2.2-rear
   expect(at.phase).toBe('returning')
+  const detail=peltotieGuide(faultFrames,'en')!.describe(at)
+  expect(detail.reading).toContain(gap.toLocaleString('en',{maximumFractionDigits:2})+'\u00a0m')
+  expect(detail.reading).toContain('4\u00a0s / 51.2\u00a0m')
   expect(gap).toBeGreaterThan(0)
   expect(gap).toBeLessThan(at.lead.speed*triggers.returnSeconds)
   expect(end).toMatchObject({passed:true,outcome:'finished'})
