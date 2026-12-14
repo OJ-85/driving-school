@@ -6,6 +6,7 @@ import { gazeTarget } from './observation'
 import { HZ, axlePositions,bodyPoint,halfWheelTrack,indicators,moveVehicle,type DriveFrame,type Vehicle,type Indicators,type Input } from './vehicle'
 
 export { overtaking }
+export const secondCarId=overtaking.scenarios.choice.id
 type Phase = 'home'|'outbound'|'passing'|'returning'
 type Rule = keyof typeof overtaking.rules
 interface Actor {z:number,speed:number,cruise:number,braking:boolean}
@@ -144,7 +145,10 @@ export function stepOvertaking(prev:OvertakingState,input:Input):OvertakingState
     record('edge'); outcome='off-route'
   } else if (insideBay && car.speed===0 && car.gear==='P') outcome='finished'
   else if (bay && car.z+halfZ<bay.northZ) { record('fatigue'); outcome='danger' }
-  else if (car.z<=(stop?.finishZ ?? triggers.finishZ)) outcome=homeLane && (prev.solid ? frontGap>=0 : passed) ? 'finished' : 'off-route'
+  else if (car.z<=(stop?.finishZ ?? triggers.finishZ)) {
+    const behind=frontGap>=0 && (prev.solid || prev.scenarioId===secondCarId)
+    outcome=homeLane && (behind || (!prev.solid && passed)) ? 'finished' : 'off-route'
+  }
   else if (tick>=HZ*triggers.timeLimitSeconds) outcome='timeout'
   return {...prev,...car,...lights,tick,gaze,phase,reachedLeft,passed,leftMirror,leftShoulder,backMirror,followingTicks,overLimitTicks,
     ...(tick===stop?.startTick && inLeadPath && frontGap>=0 && {gapAtBrake:frontGap}),

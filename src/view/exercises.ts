@@ -27,7 +27,8 @@ import { isTurnWorld } from '../content/turn-roads'
 import { narrowStreetText } from '../content/narrow-street-text'
 import { curbDepartureText } from '../content/curb-departure-text'
 import { departureTrafficPosition, type DepartureState } from '../sim/departure'
-import { overtaking, overtakingSteering,type OvertakingState } from '../sim/overtaking'
+import { secondCarText } from '../content/second-car-text'
+import { overtaking, secondCarId, overtakingSteering,type OvertakingState } from '../sim/overtaking'
 import { peltotieText } from '../content/peltotie-text'
 import { motorwaySteering, upcomingMotorwayLimit, type MotorwayState } from '../sim/motorway'
 import { motorway, winterMotorway } from '../content/motorway-road'
@@ -297,6 +298,11 @@ export function overtakingCue(s:OvertakingState, key:KeyLabel = defaultLabel, la
   if (s.phase==='returning') return hint + copy.returning
   if (s.phase==='passing') return hint + copy.passing
   if (s.phase==='outbound') return hint + copy.outbound
+  if(s.scenarioId===secondCarId) {
+    const ahead=s.oncoming.filter(car=>car.z<s.z).length
+    const choice=secondCarText[language]
+    return hint+(ahead===2 ? choice.approach : ahead===1 ? choice.decide : choice.follow)
+  }
   return hint + copy.assess
 }
 

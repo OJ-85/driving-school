@@ -94,6 +94,22 @@
       "traffic": [{ "kind": "lead", "z": -54, "speed": 14, "spread": 3 }, { "kind": "oncoming", "z": -180, "speed": 19, "spread": 6 }],
       "goals": { "Oman toiminnan hallinta": "Tunnistit väsymyksen ja pysäköit levähdyspaikalle." }
     },
+    "choice": {
+      "id": "peltotie-second-car",
+      "title": "Kaksi vastaantulijaa Peltotiellä",
+      "brief": "Edessä on hitaampi auto. Ensimmäisen vastaantulijan takana lähestyy toinen. Arvioi, ehditkö ohittaa ja palata omalle kaistalle muita häiritsemättä. Voit myös jäädä edellä ajavan taakse ja pitää turvavälin.",
+      "solid": false,
+      "traffic": [
+        { "kind": "lead", "z": -33, "speed": 11.6, "spread": 2 },
+        { "kind": "oncoming", "z": -85, "speed": 21.5, "spread": 8 },
+        { "kind": "oncoming", "z": -960, "speed": 21.5, "spread": 12 }
+      ],
+      "goals": {
+        "Ajoneuvon käsittely": "Säilytit ajolinjan ja noudatit nopeusrajoitusta.",
+        "Muiden huomioiminen": "Jätit tilaa kummallekin vastaantulijalle.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Sovitit ajosi käytettävissä olevaan tilaan."
+      }
+    },
     "pass": {
       "id": "koivula-overtaking-pass",
       "title": "Ohitus maantiellä",

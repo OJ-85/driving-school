@@ -122,7 +122,7 @@ const strengthGroup: Partial<Record<string,keyof typeof strengths.en>> = {
   'koivula-rural-tour':'tour', 'koivula-rural-tour-generated-v1':'tour',
   'soratie-kelirikko':'thaw', 'harjuntie-ennakoiva':'economy',
   'koivula-rural-right':'entry', 'koivula-rural-left':'entry',
-  'koivula-overtaking-meet':'meet', 'koivula-overtaking-pass':'pass',
+  'koivula-overtaking-meet':'meet', 'koivula-overtaking-pass':'pass', 'peltotie-second-car':'choice',
   'peltotie-sudden-stop':'suddenStop','peltotie-phone':'phone','peltotie-passenger':'passenger','peltotie-fatigue':'fatigue',
   'koivula-signposted-koskela':'signs', 'koivula-signposted-rantala':'signs', 'rantavayla-koivula':'motorway',
   'koivula-detour-koskela':'detour',
@@ -161,6 +161,11 @@ const strengths = {
       'Liikennetilanteiden ennakointi ja hallinta': 'Du höll ett säkert avstånd när bilen framför bromsade.',
     },
     fatigue: {'Oman toiminnan hallinta':'Du kände igen tröttheten och parkerade på rastplatsen.'},
+    choice: {
+      'Ajoneuvon käsittely':'Du höll din färdlinje och följde hastighetsbegränsningen.',
+      'Muiden huomioiminen':'Du gav båda mötande bilarna utrymme.',
+      'Liikennetilanteiden ennakointi ja hallinta':'Du anpassade körningen till det tillgängliga utrymmet.',
+    },
     meet: {
       'Ajoneuvon käsittely': 'Du höll din färdlinje och följde hastighetsbegränsningen.',
       'Muiden huomioiminen': 'Du lämnade det mötande körfältet fritt.',
@@ -227,6 +232,11 @@ const strengths = {
       'Liikennetilanteiden ennakointi ja hallinta': 'You kept a safe distance when the car ahead braked.',
     },
     fatigue: {'Oman toiminnan hallinta':'You recognised the signs of tiredness and parked in the rest area.'},
+    choice: {
+      'Ajoneuvon käsittely':'You maintained your line and stayed within the speed limit.',
+      'Muiden huomioiminen':'You left room for both oncoming cars.',
+      'Liikennetilanteiden ennakointi ja hallinta':'You adjusted your driving to the space available.',
+    },
     meet: {
       'Ajoneuvon käsittely': 'You maintained your line and stayed within the speed limit.',
       'Muiden huomioiminen': 'You left oncoming traffic room in its own lane.',
