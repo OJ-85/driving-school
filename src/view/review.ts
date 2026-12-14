@@ -890,9 +890,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       if (end.world === 'roadworks') {
         const text=roadworksText[language]
         observations.labels![0].textContent = text.events
-        if (end.clearedTick !== null) checks.push({tick:end.clearedTick,label:text.passed})
-        const permission = frames.find(f => f.world === 'roadworks' && f.released)
-        if (permission) checks.push({tick:permission.tick,label:text.released})
+        checks.push(...guideChecks)
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'railway') {

@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Siltatien työmaan uusinta (5.8, 8.4 ja 8.6). Oppija voi verrata vastaantulijan ohitusta ajolupaan sekä kummankin vilkun käyttöä keskiviivan ylitykseen. Yläkuvassa näkyvät ajolinjat, autojen ääriviivat, suljettu kaista ja ohjaajan merkki. Uusinta näyttää nopeuden ja voimassa olevan rajoituksen myös ajohistoriasta avatuissa tallenteissa.
+
 Siltatien työmaan sääntötestit (5.8 ja 7.11). Yksitoista ajoparia kattaa kaikki kahdeksan sääntöä. Vastaantulijan poistuminen ja ajolupa erotetaan kahdella eri liikenteen ajoituksella. Testit tarkistavat myös nopeuden kummankin merkin kohdalla, molempien suuntamerkkien ajoituksen, paluun omalle kaistalle ja auton kulmien osumat.
 
 Ratatien uusinta (4.14, 8.4 ja 8.6). Oppija näkee kummankin katsesuunnan viimeisen tarkistuksen ja sen, hyväksyttiinkö havainto ylityksen alkaessa. Uusinta erottaa liian kaukaa tehdyn, vanhentuneen, myöhäisen ja puuttuvan katseen. Yläkuva näyttää ajolinjan, katseen suunnan ja junan kulkusuunnan. Aikajanalta voi verrata junan viimeisen vaunun ohitusta auton keulan saapumiseen tasoristeykseen.

@@ -78,6 +78,7 @@ const smoke = [
   'tests/browser-shared-streets.js?street=walk',
   'tests/browser-shared-streets.js?street=cycle',
   'tests/browser-railway.js',
+  'tests/browser-roadworks.js',
 ]
 // CI distributes the default suite across runners. Explicit file lists always run in full.
 const requested = process.argv.slice(2)
