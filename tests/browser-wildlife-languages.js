@@ -1,17 +1,22 @@
 // Run against the production preview. Use the same 60 Hz clock as the recorded drives.
 async root => {
-  const ctx=await root.context().browser().newContext({viewport:{width:390,height:844},serviceWorkers:'block'})
+  const ctx=await root.context().browser().newContext({viewport:{width:390,height:844},deviceScaleFactor:0.5,serviceWorkers:'block'})
   try {
     await ctx.addInitScript(()=>{
       let time=0,pending=[]
       window.requestAnimationFrame=fn=>pending.push(fn)
       window.advanceClip=ticks=>{
-        // Render at most six 60 Hz ticks at once, ending exactly on the requested tick.
-        for(let i=0;i<ticks;i+=6){
-          time+=Math.min(6,ticks-i)*1000/60+0.000001
+        const gl=document.querySelector('canvas').getContext('webgl2')
+        const pixel=new Uint8Array(4)
+        // Stay below the simulator's 150 ms cap and end exactly on the requested tick.
+        const step=8
+        for(let i=0,frame=0;i<ticks;i+=step){
+          time+=Math.min(step,ticks-i)*1000/60+0.000001
           const work=pending
           pending=[]
           work.forEach(fn=>fn(time))
+          // Drain queued WebGL work during fast playback and before navigating away.
+          if(++frame%24===0 || i+step>=ticks) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
         }
       }
     })
