@@ -4,6 +4,7 @@ import {busLaneStage,changeSteering,laneChange,type LaneChangeState} from '../sr
 import {advanceSession,newRecording,startRecording} from '../src/sim/replay'
 import {HZ,neutral,steerToLane,type Input} from '../src/sim/vehicle'
 import {assess,severityGrades} from '../src/learning/assessment'
+import {laneChangeGuide} from '../src/view/lane-change-guide'
 import {checkRulePair,replayDrive} from './rule-pair'
 
 beforeAll(prepareCollisions)
@@ -47,7 +48,10 @@ function pair(route:Route,key:Rule,bad:ReturnType<typeof drive>,good=clean(route
   const {cleanFrames,faultFrames,feedback}=checkRulePair(good,bad,key,laneChange.rules[key],grades[key])
   const tick=feedback.tick
   if(!bad.state.events[0].closePass) expect(faultFrames[tick].events).toEqual([{tick,rule:key}])
-  return {at:faultFrames[tick],before:faultFrames[tick-1],end:bad.state,cleanFrames,feedback}
+  const guide=laneChangeGuide(faultFrames,'fi')!
+  expect(guide.timeline.some(m=>m.tick===tick && m.view==='above')).toBe(true)
+  expect(guide.describe(faultFrames[tick]).message).toContain(feedback.tip)
+  return {at:faultFrames[tick],before:faultFrames[tick-1],end:bad.state,cleanFrames,feedback,guide}
 }
 
 for(const side of ['left','right'] as const) {
@@ -58,7 +62,8 @@ for(const side of ['left','right'] as const) {
       if(key==='mirror' && input.check==='mirror-'+side) input.check=`mirror-${other}`
       if(key==='shoulder' && input.check==='shoulder-'+side) input.check=`shoulder-${other}`
     })
-    const {at,before}=pair(side,key,bad)
+    const {at,before,guide}=pair(side,key,bad)
+    expect(guide.checks.find(m=>m.key==='missing-'+key+'-1')).toMatchObject({missing:'Puuttui'})
     expect(before.phase).toBe('approach')
     expect(at.phase).toBe('changing')
     if(key==='signal') expect(at.signal).toBe(other)
@@ -80,7 +85,14 @@ for(const side of ['left','right'] as const) {
       })
     }
     const limit=key==='signal' ? HZ/2 : HZ*5
-    const {at,cleanFrames}=pair(side,key,timed(key==='signal' ? limit-1 : limit+1),timed(limit))
+    const {at,cleanFrames,guide}=pair(side,key,timed(key==='signal' ? limit-1 : limit+1),timed(limit))
+    const marker=key+'-1'
+    const clean=laneChangeGuide(cleanFrames,'fi')!
+    const check=clean.checks.find(m=>m.key===marker)!
+    expect(check).toMatchObject({tick:starts-limit,view:'driver'})
+    expect(check.label).not.toContain('Liian')
+    expect(guide.checks.find(m=>m.key===marker)?.label).toContain(key==='signal'?'Liian myöhään':'Liian aikaisin')
+    expect(guide.timeline.find(m=>m.key.startsWith('start-'))?.tick).toBe(starts)
     expect(at.tick).toBe(starts)
     expect(cleanFrames[starts-1].phase).toBe('approach')
     expect(cleanFrames[starts].phase).toBe('changing')
@@ -123,6 +135,43 @@ it('records the following driver braking even if the learner returns and retries
   expect(at.trafficBraking).toBe(true)
   expect(at.trafficSpeed).toBeLessThan(before.trafficSpeed)
   expect(end.phase).toBe('settled')
+})
+
+it('keeps the original and repeated checks separate after abandoning a change',()=>{
+  const run=drive('left',500,(s,input)=>{
+    if(s.tick===190) input.signal='left'
+    if(s.tick===210) input.check='mirror-left'
+    if(s.tick===220) input.check='shoulder-left'
+    if(s.tick>=240 && s.tick<500) input.steer=s.tick<254?-1:steerToLane(s,1.9)
+    if(s.tick===440) input.signal='off'
+  })
+  const frames=replayDrive(run)
+  const guide=laneChangeGuide(frames,'en')!
+  const starts=guide.timeline.filter(m=>m.key.startsWith('start-'))
+  expect(starts).toHaveLength(2)
+  const returned=guide.timeline.find(m=>m.key.startsWith('abort-'))!
+  expect(returned.tick).toBeGreaterThan(starts[0].tick)
+  expect(returned.tick).toBeLessThan(starts[1].tick)
+  expect(guide.checks.find(m=>m.key==='mirror-1')).toMatchObject({tick:211})
+  expect(guide.checks.find(m=>m.key==='mirror-2')).toMatchObject({tick:471})
+  expect(guide.checks.find(m=>m.key==='signal-2')).toMatchObject({tick:459})
+})
+
+it.each(['left','right','rearAmbulance','busLane','zipper'] as const)('shows the recorded %s manoeuvre and the correct traffic',route=>{
+  const frames=replayDrive(clean(route))
+  const settled=frames.find(f=>f.phase==='settled')!
+  for(const language of ['fi','en','sv'] as const) {
+    const guide=laneChangeGuide(frames,language)!
+    expect(guide.checks).toHaveLength(3)
+    expect(guide.timeline.find(m=>m.key.startsWith('settled-'))?.tick).toBe(settled.tick)
+    expect(guide.describe(settled).reading.split('\n')).toHaveLength(settled.zipper || settled.rearAmbulance?3:2)
+    if(route==='rearAmbulance') expect(guide.timeline.find(m=>m.key.startsWith('passed-'))?.tick).toBe(frames.at(-1)!.rearAmbulance!.passedAt)
+    if(route==='busLane') {
+      for(const stage of ['active','after']) expect(guide.timeline.find(m=>m.key.startsWith('bus-'+stage))?.tick)
+        .toBe(frames.find(f=>busLaneStage(f)===stage)!.tick)
+    }
+    if(route==='zipper') expect(guide.timeline.some(m=>m.label==='E30')).toBe(true)
+  }
 })
 
 const straight:Driver=(_,input)=>{input.gas=true;input.steer=0}

@@ -19,6 +19,13 @@ async root => {
     })
     const page = await context.newPage()
     const click = id => page.locator('#'+id).evaluate(node => node.click())
+    async function moment(key,driver=false) {
+      const marker=page.locator('#junction-guide button[data-moment^="'+key+'"]').first()
+      await marker.evaluate(node=>{node.click();window.advanceFrame()})
+      if(await marker.getAttribute('aria-current')!=='time') throw Error('Wrong lane-change marker '+key)
+      if(await page.locator('#junction-paths').isHidden()!==driver) throw Error('Wrong camera at '+key)
+      return Number(await page.locator('#timeline').inputValue())
+    }
     const guided = async () => {
       await page.locator('#guided-mode:not([aria-busy="true"]):enabled').waitFor()
       await click('guided-mode')
@@ -93,6 +100,21 @@ async root => {
         en: left ? ['Left side mirror','Over the left shoulder'] : ['Right side mirror','Over the right shoulder'],
       }[language]
       if (!expected.every(check => observations.includes(check))) throw Error('Missing side-specific replay checks')
+      const signal=await moment('signal-1',true)
+      const mirror=await moment('mirror-1',true)
+      const shoulder=await moment('shoulder-1',true)
+      const started=await moment('start-')
+      if(!(signal<mirror && mirror<shoulder && shoulder<started)) throw Error('Incorrect preparation timing')
+      if(!(await page.locator('#trace-player-future').getAttribute('d')) ||
+         !(await page.locator('#trace-traffic-past').getAttribute('d'))) throw Error('Missing lane-change traces')
+      if((await page.locator('#shared-reading').textContent()).split('\n').length!==2) throw Error('Unexpected adjacent traffic')
+      if(process.env.ROUTE_SCREENSHOTS && left) {
+        await page.setViewportSize({width:1280,height:1040})
+        await page.evaluate(()=>window.advanceFrame())
+        await page.screenshot({path:'output/lane-change.png',scale:'css'})
+        await page.setViewportSize({width:800,height:620})
+      }
+      if(await moment('settled-')<=started) throw Error('Lane change ended before starting')
       await click('primary')
       if (left) await click('continue-lesson')
     }
@@ -127,12 +149,16 @@ async root => {
       await click('review')
       await field('rule-events').getByRole('button',{name:new RegExp(copy.reserved)}).evaluate(node=>node.click())
       if(!(await field('timestamp').textContent()).includes(copy.sign)) throw Error('Missing bus-lane replay status')
+      if(await moment('bus-active-')>=await moment('bus-after-')) throw Error('Incorrect bus lane boundaries')
       await page.reload()
       await field('exercise').selectOption('koivula-zipper')
       if(await drive(true,true,false,true)!==copy.zipper) throw Error('Missing clean zipper result')
       await click('review')
       await field('timeline').evaluate(node=>{node.value=node.max;node.dispatchEvent(new Event('input'))})
       if(!(await field('timestamp').textContent()).includes(copy.between)) throw Error('Missing zipper replay position')
+      await moment('zipper-')
+      if(!(await field('trace-extra-future').getAttribute('d')) || (await field('shared-reading').textContent()).split('\n').length!==3)
+        throw Error('Missing second zipper car')
       await page.reload()
       await field('exercise').selectOption('koivula-emergency-behind')
       if(await drive(false,true,false,false,true)!==copy.ambulance) throw Error('Missing clean ambulance result')
@@ -151,6 +177,7 @@ async root => {
       const saved=await field('observations').locator('option').filter({hasText:marker}).getAttribute('value')
       await field('observations').selectOption(saved)
       if(saved!==at || await field('timeline').inputValue()!==at) throw Error('Archived ambulance pass time changed')
+      if(await moment('passed-')!==Number(saved) || !(await field('trace-extra-past').getAttribute('d'))) throw Error('Missing archived ambulance path')
       return {lesson:10,language,busLane:true,zipper:true,ambulancePassTick:at,savedPassTick:saved}
     }
     await click('solo-mode')
@@ -163,10 +190,12 @@ async root => {
     // Keyboard steering ramps up and limits lock at speed. Raw steering reaches 2 cm one tick earlier.
     const closest=await page.locator('#timeline').inputValue()
     if(closest!=='184' || !detail.includes('Väli oli 8 cm ja ajonopeus 29 km/h')) throw Error('Wrong adjacent-car frame or clearance at '+closest+' · '+detail)
+    if(await moment('closest-')!==184 || !(await page.locator('#junction-phase').textContent()).includes('8 cm')) throw Error('Incorrect clearance marker')
     await page.reload()
     await page.getByLabel('Valitse harjoitus').selectOption('koivula-lane-change-left')
     await drive(true,false)
     await click('review')
+    if(await page.locator('#junction-checks span[data-moment^="missing-"]').count()<2) throw Error('Missing observations received timestamps')
     await page.getByRole('button',{name:/Viereisen kaistan auto joutui jarruttamaan|Osuma viereisen kaistan autoon/}).first().evaluate(node => node.click())
     if (Number(await page.locator('#timeline').inputValue()) <= 0) throw Error('Missing conflict frame')
     for (const straight of [false,true]) {
