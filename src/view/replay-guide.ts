@@ -4,7 +4,6 @@ import {cycleCrossingGuide} from './cycle-crossing-guide'
 import {freeDriveGuide} from './free-drive-guide'
 import {junctionReplayText} from '../content/junction-replay-text'
 import type {LessonLanguage} from '../content/lesson-translations'
-import {crossingEdge} from '../sim/crossing'
 import type {Session} from '../sim/replay'
 import {ruralPracticeGuide} from './rural-practice-guide'
 import {ruralExamGuide} from './rural-exam-guide'
@@ -32,7 +31,7 @@ import {parkingGuide} from './parking-guide'
 import {kamppiGuide} from './kamppi-guide'
 import {kallioGuide} from './kallio-guide'
 import {HZ,type Input} from '../sim/vehicle'
-import {crossingGuide,projectCrossing} from './crossing-guide'
+import {crossingGuide} from './crossing-guide'
 import {junctionGuide} from './junction-guide'
 import {leftTurnGuide} from './left-turn-guide'
 import {roundaboutGuide} from './roundabout-guide'
@@ -49,18 +48,13 @@ function projectPaths(camera:PerspectiveCamera,state:Session) {
   if(state.world!=='crossing') {
     el('own-path').setAttribute('d','')
     el('own-arrow').setAttribute('d','')
-    return
   }
-  const {x,z}=state
-  const to=Math.min(z-8,crossingEdge-9)
-  el('own-path').setAttribute('d',`M${x} ${z-2.8} V${to}`)
-  el('own-arrow').setAttribute('d',`M${x-1.1} ${to+1.4} l1.1 -1.4 1.1 1.4`)
 }
 
 type Marker={key:string,label:string,tick?:number,missing?:string,view?:'driver'|'above'}
 
 function guideFor(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[]) {
-  return junctionGuide(frames,language,inputs) ?? crossingGuide(frames,language) ??
+  return junctionGuide(frames,language,inputs) ?? crossingGuide(frames,language,inputs) ??
     roundaboutGuide(frames,language) ?? cycleTurnGuide(frames,language) ?? leftTurnGuide(frames,language) ??
     departureGuide(frames,language) ?? laneChangeGuide(frames,language) ?? narrowStreetGuide(frames,language) ??
     busStopGuide(frames,language,inputs) ?? parkingGuide(frames,language) ?? kamppiGuide(frames,language,inputs) ??
@@ -116,7 +110,7 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
     el('cycle-exercise').setAttribute('display',free ? 'none' : 'inline')
     const hideTraffic=['street','kamppi','parking','motorway','school','signposted'].includes(guide.world) || (guide.world==='rural-tour' && !exam)
     el('recorded-traffic').setAttribute('display',hideTraffic ? 'none' : 'inline')
-    el('shared-reading').hidden=!['street','departure','lane-change','bus-stop','parking','kamppi','kallio','shared-street','railway','roadworks','rural-entry','overtaking','motorway','school','signposted','night-road','rural-tour','exam-road','course','free-drive'].includes(guide.world)
+    el('shared-reading').hidden=!['street','crossing','departure','lane-change','bus-stop','parking','kamppi','kallio','shared-street','railway','roadworks','rural-entry','overtaking','motorway','school','signposted','night-road','rural-tour','exam-road','course','free-drive'].includes(guide.world)
     for(const world of ['street','crossing','roundabout','cycle-turn','left-turn','lane-change','bus-stop','parking','kamppi','kallio','shared-street','railway','roadworks','rural-entry','overtaking','motorway','school','signposted','night-road','rural-tour','exam-road','course','free-drive']) {
       el(world+'-routes').setAttribute('display',!course && guide.world===world ? 'inline' : 'none')
     }
@@ -200,7 +194,7 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
         guide.project(frame)
       } else if(guide?.world==='crossing' && frame.world==='crossing') {
         projectPaths(camera,frame)
-        projectCrossing(frame)
+        guide.project(frame)
       } else if(guide?.world==='free-drive' && frame.world==='free-drive') {
         projectPaths(camera,frame)
         guide.project(frame)

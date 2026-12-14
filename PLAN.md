@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Suojatien etäisyydet ja jarrutuksen ajoitus (7.4, 7.10–7.11, 8.4, 8.6 ja 9.4). Koivukadun uusinta vertaa ensimmäistä jarrutusta jalankulkijan ajoradalle astumiseen, lapsen juoksun alkuun tai näkyvyyden palautumiseen pakettiauton takaa. Yläkuva seuraa autoa ja suojatietä sekä mittaa välin jalankulkijaan. Tallenteen loppu katkaisee kummankin kulkulinjan. Lähimmän ohituksen mittaus ja arvioinnin vahvistus pysyvät erillisinä.
+
 Risteysajon mitatut ajolinjat (7.3, 7.10–7.11, 8.4, 8.6 ja 9.4). Tasa-arvoisen risteyksen, kärkikolmion ja STOP-merkin uusinnassa oman ja risteävien autojen ajolinjat rajautuvat tallenteeseen. Ajoneuvon vaihtuminen liikennevirrassa katkaisee jäljen. Uusinta näyttää ensimmäisen jarrutuksen, liian aikaisen pysähdyksen, etupuskurin etäisyyden viivaan sekä pienimmän arvioidun välin mittaushetken. Arvioinnin ajankohta ja pysähtymistoleranssi säilyvät.
 
 Kallion pysähtymisen ja maalin uusinta (7.9, 7.11, 8.4 ja 8.6). Itäisen Papinkadun harjoituksissa ja karttareiteillä yläkuva näyttää auton ääriviivat sekä ruudun tai läpiajettavan maalin. Auton neljän kulman etäisyydet ja suunta perustuvat samaan laskentaan kuin arvioinnissa. Uusinta erottaa suojatien eteen pysähtymisen ruutuun saapumisesta ja säilyttää vanhan tallenteen alkuperäisen määränpään. Läpiajosta ei synny pysähdystä.

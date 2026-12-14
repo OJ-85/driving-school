@@ -6,6 +6,7 @@ import {crossings,vanSightObstruction,type CrossingState} from '../src/sim/cross
 import {newRecording,reconstruct} from '../src/sim/replay'
 import {neutral} from '../src/sim/vehicle'
 import {crossingGuide} from '../src/view/crossing-guide'
+import {crossingGap} from '../src/view/crossing-measurements'
 import {crossingPhase,crossingReplay,type CrossingMoment} from '../src/view/crossing-replay'
 
 beforeAll(prepareCollisions)
@@ -29,12 +30,23 @@ it('keeps contact, a close pass, and a clean crossing distinct in archived drive
   expect(hit.phase(210)).toBe('entry')
   expect(hit.tick('contact')).toBe(211)
   expect(hit.phase(211)).toBe('contact')
+  expect(crossingGap(hit.frames[211])).toEqual({gap:0,path:''})
   const close=drive('koivula-pedestrian',25)
   expect(close.tick('nearMiss')).toBe(295)
   expect(close.tick('contact')).toBeUndefined()
   expect(close.phase(295)).toBe('nearMiss')
+  const replay=crossingGuide(close.frames,'en',close.record.inputs)!
+  const closest=replay.timeline.find(m=>m.key==='closest')!
+  expect(closest.tick).toBe(294)
+  const {gap,path}=crossingGap(close.frames[294])
+  expect(gap).toBeCloseTo(close.frames[295].events[0].closePass!.gap,10)
+  expect(closest.label).toContain(Math.round(gap*100)+' cm')
+  const [a,b]=path.split(' L').map(s=>s.replace('M','').split(' ').map(Number))
+  expect(Math.hypot(a[0]-b[0],a[1]-b[1])).toBeCloseTo(gap,10)
+  expect(crossingGuide(close.frames.slice(0,295),'en')!.timeline.some(m=>m.key==='closest')).toBe(false)
   const old=crossingReplay(reconstruct({...close.record,version:3}))!
   expect(old.timeline.some(m=>m.key==='nearMiss')).toBe(false)
+  expect(crossingGuide(reconstruct({...close.record,version:3}),'fi')!.timeline.some(m=>m.key==='closest')).toBe(false)
   const clean=drive('koivula-pedestrian',120)
   expect(clean.phase(clean.tick('entry')!)).toBe('entryClear')
   expect(clean.phase(clean.tick('entry')!+10)).toBe('entryClear')
@@ -49,6 +61,10 @@ it('preserves both van observations and the separate look made while the view wa
   expect(phase(33)).toBe('blocked')
   expect(tick('visible')).toBe(190)
   expect(tick('stopped')).toBe(347)
+  const replay=crossingGuide(frames,'en')!
+  expect(replay.describe(frames[190]).reading).toContain('View cleared · Braking 2.18 s after')
+  expect(replay.describe(frames[321]).reading).toContain('View cleared · Braking 2.18 s after')
+  expect(replay.describe(frames[347]).reading).toContain('To front of van')
   expect(tick('pass')).toBeUndefined()
   expect(guide.observations.map(m=>m.key)).toEqual(['blocked','visible','stopped','passed','pavement'])
   expect(phase(1099)).toBe('clear')
@@ -77,11 +93,17 @@ it('records when a walker has to wait as a separate event',()=>{
   expect(tick('pass')).toBe(285)
   expect(tick('yield')).toBe(297)
   expect(frames[297].waitingForCar).toBe(true)
+  expect(crossingGuide(frames,'sv')!.describe(frames[297]).reading).toContain('Fotgängare · 0 km/h')
   expect(phase(297)).toBe('yield')
 })
 
 it('compares braking with the recorded child movement and keeps both controls in sync',()=>{
-  const {tick,guide,phase}=drive('koivula-running-child',520)
+  const {tick,guide,phase,frames}=drive('koivula-running-child',520)
+  const replay=crossingGuide(frames,'fi')!
+  expect(replay.describe(frames[1]).reading).toContain('Jarrutus 4,48 s ennen')
+  expect(replay.describe(frames[269]).reading).toContain('Lapsi · 0 km/h')
+  expect(replay.describe(frames[270]).reading).not.toContain('Lapsi · 0 km/h')
+  expect(crossingGuide(frames.slice(0,270),'fi')!.describe(frames[1]).reading).not.toContain('Jarrutus')
   expect(guide.observations).toEqual([{tick:1,key:'brake'},{tick:270,key:'run'}])
   expect(tick('kerb')).toBe(307)
   expect(phase(269)).toBe('child')
@@ -107,7 +129,7 @@ it.each(Object.values(crossings.scenarios).map(s=>s.id))('offers localized chron
   expect(ticks).toEqual([...ticks].sort((a,b)=>a-b))
   for(const lang of ['fi','sv','en'] as const) {
     const panel=crossingGuide(frames,lang)!
-    expect(panel.timeline.map(m=>m.tick)).toEqual(ticks)
+    expect(panel.timeline.filter(m=>m.key!=='closest').map(m=>m.tick)).toEqual(ticks)
     for(const marker of panel.timeline) {
       expect(marker.label.length).toBeGreaterThan(0)
       expect(panel.describe(frames[marker.tick]).message.length).toBeGreaterThan(0)
