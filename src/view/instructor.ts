@@ -52,8 +52,7 @@ export function createInstructor() {
     let opening: InstructorCue | undefined
     let next: RatedEvent | undefined
     if (practice && practice.outcome === 'driving' && level !== 'off') {
-      // Street exercises append rule events. The course records its live reverse check as a tick.
-      const current = practice.world === 'course' ? practice.uncheckedReverseTick : practice.events
+      const current = practice.world === 'course' ? practice.turn?.events ?? practice.uncheckedReverseTick : practice.events
       if (current !== source) {
         source = current
         events = eventsFor(practice)

@@ -1,4 +1,5 @@
-import { courseFile, course, drills, practiceTrack, reverseTrack, type CourseVariant, type Drill } from '../content/course-scenarios'
+import { courseFile, course, drills, practiceTrack, reverseTrack, threePointTrack, type CourseVariant, type Drill } from '../content/course-scenarios'
+import { advanceThreePoint, startThreePoint, type ThreePoint } from './three-point'
 import { alignedAfterCorner, reverseGateProgress } from './reverse-corner'
 import { roadScenarios } from '../content/road-scenarios'
 import { advanceRain, startRain, type RainState } from './rain'
@@ -43,6 +44,7 @@ interface BrakingRun {
   afterBrake: number
 }
 export interface PracticeState extends DriveFrame, Vehicle, Indicators {
+  turn?: ThreePoint
   manual?: ManualLaunch
   assists?: AssistRun
   rain?: RainState
@@ -69,6 +71,7 @@ export function startPractice(variant: CourseVariant = 'combined', entryKmh: Ent
   const rutStart = rutted ? {ruts: {...rutContact({...spawn,heading:0}), firstChange:null}} : {}
   const braking = drill === 'braking' && surface ? { surface, entryKmh, startTick: null, startSpeed: 0, beforeBrake: 0, afterBrake: 0 } : null
   return {
+    ...(drill === 'threePoint' && {turn:startThreePoint()}),
     ...(variant === 'assistComparison' && {assists:startAssists(standardAssists)}),
     ...(manual && { manual: startManual(grade, spawn.z, drill === 'shifting') }),
     ...(grade > 0 && {parkingBrake:true}),
@@ -157,6 +160,16 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
   const manualPose = previous.manual && moveManual(previous, previous.manual, input, tick)
   const pose = manualPose ?? (previous.assists && grip !== undefined ? moveWithAssists(previous,input,previous.assists,grip) : moveVehicle(previous, input, grip === undefined ? undefined : grip - 0.45,
     run ? Math.max(9, run.entryKmh / 3.6) : undefined, avoidance || previous.cornerRun ? grip : undefined))
+  if (previous.turn) {
+    const contact = courseContact(pose,false,threePointTrack)
+    const lights = indicators(previous,input.signal,pose.steering)
+    const gaze = gazeTarget(input)
+    const {turn,outcome} = contact ? {turn:previous.turn,outcome:'collision' as const}
+      : advanceThreePoint(previous.turn,pose,tick,gaze,previous.signal,fits(pose,course.threePoint.bay))
+    return {...previous,...pose,...lights,tick,gaze,turn,contact,
+      outcome:outcome==='driving' && tick>=HZ*courseFile.triggers.timeLimitSeconds ? 'timeout' : outcome,
+      eventTick:previous.eventTick ?? turn.events[0]?.tick ?? (contact ? tick : null)}
+  }
   if (previous.cornerRun) {
     const result = advanceCorner(previous.cornerRun, previous, pose, tick, courseFile.triggers.timeLimitSeconds)
     return { ...previous, ...pose, ...result, ...indicators(previous, input.signal, pose.steering),

@@ -1,5 +1,7 @@
 import type { LessonLanguage } from '../content/lesson-translations'
 import { reverseCornerText } from '../content/handling-text'
+import { threePointText } from '../content/three-point-text'
+import { threePointGuide } from '../sim/three-point'
 import { alignedAfterCorner, reverseCornerGuide } from '../sim/reverse-corner'
 import type { KeyLabel } from '../controls/bindings'
 import { course, steeringGuide, steeringTarget, type PracticeState } from '../sim/practice'
@@ -50,10 +52,26 @@ export function rejectedGearCue(language: LessonLanguage) {
 export function handlingCue(s: PracticeState, language: LessonLanguage, key: KeyLabel) {
   const copy = cues[language]
   if (s.drill === 'inspection') return copy.inspection
-  if (s.phase === 'forward' && s.gear !== 'D') return copy.gear(key('brake', language), 'D', key('drive', language))
   function steeringCue(steer:number) {
     return steer < 0 ? copy.left + ' (' + key('steerLeft', language) + ').' : steer > 0 ? copy.right + ' (' + key('steerRight', language) + ').' : copy.release
   }
+  if (s.turn) {
+    const text=threePointText[language]
+    const {leg,started,mirror,shoulder}=s.turn
+    const backing=leg==='back'
+    const prefix=text.legs[leg]+' · '
+    if (!started) {
+      if (!mirror) return prefix+(backing ? text.rightMirror : text.leftMirror)+' ('+key(backing?'mirror-right':'mirror-left',language)+').'
+      if (!shoulder) return prefix+(backing ? text.rightShoulder : text.leftShoulder)+' ('+key(backing?'shoulder-right':'shoulder-left',language)+').'
+      if (leg==='first' && s.signal!=='left') return prefix+text.signal+' ('+key('signalLeft',language)+').'
+    }
+    const gear=backing?'R':'D'
+    if (s.gear!==gear) return prefix+copy.gear(key('brake',language),gear,key(backing?'reverse':'drive',language))
+    const {steer,brake}=threePointGuide(s,leg)
+    if (brake) return prefix+text.stop+' ('+key('brake',language)+').'
+    return prefix+steeringCue(steer)+' '+(leg==='last'?text.target:text.slow)
+  }
+  if (s.phase === 'forward' && s.gear !== 'D') return copy.gear(key('brake', language), 'D', key('drive', language))
   if (s.drill === 'steering') {
     const target = steeringTarget(s)
     const metres = Math.round(Math.hypot(s.x - target.x, s.z - target.z))

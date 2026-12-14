@@ -2,6 +2,8 @@ import { reverseFinding } from '../content/assessment-translations'
 import { cabinLabels, visibilityText } from '../content/cockpit-language'
 import { examRoadText } from '../content/exam-road-text'
 import { handlingText, reverseCornerText } from '../content/handling-text'
+import { threePointText } from '../content/three-point-text'
+import { turnLabels } from './kallio-replay'
 import { inspectionText } from '../content/inspection-language'
 import { assistIndicators, isRiskCourse, riskCourseText } from '../content/risk-course-text'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -47,6 +49,23 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
       if (exitCyclistZ(before.exit,before.tick)>=clear && exitCyclistZ(exit,tick)<clear) add(tick,copy.passed)
     } else {
       if (before.gear!==frame.gear) add(tick,copy.gear(frame.gear))
+      // The simulated pedal decays gradually after release. Timestamp the recorded press.
+      if (before.speed!==0 && inputs[i-1]?.brake && !inputs[i-2]?.brake) add(tick,copy.braking)
+      if (frame.turn && before.turn) {
+        const labels=threePointText[language]
+        if (before.signal!==frame.signal) add(tick,turnLabels[language].signal[frame.signal])
+        if (!before.turn.started && frame.turn.started) add(tick,labels.legs[frame.turn.leg])
+        if (before.turn.leg!==frame.turn.leg) {
+          add(tick,frame.turn.leg==='back'?labels.firstStop:labels.backStop)
+          overhead.add(tick)
+        } else if (frame.speed===0 && before.speed!==0) add(tick,frame.outcome==='finished'?copy.target:copy.stop)
+        if (frame.turn.leg==='last' && before.heading > -Math.PI+0.20 && frame.heading <= -Math.PI+0.20) {
+          add(tick,labels.aligned)
+          overhead.add(tick)
+        }
+        if (frame.outcome!=='driving') overhead.add(tick)
+        continue
+      }
       if (before.speed===0 && frame.speed>0) add(tick,copy.forward)
       if (before.speed>=0 && frame.speed<0) {
         add(tick,copy.reverse)
@@ -54,8 +73,6 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
           add(tick,frame.sawMirror || frame.sawShoulder ? reverseFinding(frame,language) : copy.bothMissed)
         }
       }
-      // The simulated pedal decays gradually after release. Timestamp the recorded press.
-      if (before.speed!==0 && inputs[i-1]?.brake && !inputs[i-2]?.brake) add(tick,copy.braking)
       if (frame.gatesPassed>before.gatesPassed) add(tick,copy.gate(frame.gatesPassed))
       if (frame.variant==='reverseCorner') {
         const halfway=frame.gatesPassed===1 && before.heading > -Math.PI/4 && frame.heading <= -Math.PI/4

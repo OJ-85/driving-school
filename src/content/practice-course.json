@@ -5,6 +5,10 @@
     "street": "Harjoitusrata",
     "width": 30,
     "length": 48,
+    "threePoint": {
+      "width": 10.8,
+      "bay": { "x": -2.6, "z": 12, "width": 4.6, "length": 9 }
+    },
     "reverseCorner": {
       "radius": 5, "laneWidth": 6, "gateOffset": 4,
       "bay": { "x": 9.5, "z": 5, "width": 9, "length": 5 }
@@ -369,6 +373,20 @@
       "traffic": [],
       "goals": { "Ajoneuvon käsittely": "Sovitit nopeuden ja ohjauksen uraisen kaarteen pitoon." },
       "summary": "Ajoit polanneurien kaarteen läpi ja ylitit maaliviivan omalla kaistalla."
+    },
+    "threePoint": {
+      "id": "course-three-point-turn",
+      "title": "Kääntyminen kolmella liikkeellä",
+      "brief": "Tarkista peili ja katve ennen jokaista liikkeellelähtöä. Näytä vasenta vilkkua, aja vasemmalle ja pysähdy. Peruuta oikealle ja pysähdy uudelleen. Aja vasemmalle, oikaise ja pysähdy keltaiseen ruutuun vastakkaiseen ajosuuntaan.",
+      "task": "threePoint",
+      "startAt": { "x": 2.5, "z": 4 },
+      "traffic": [],
+      "goals": {
+        "Ajoneuvon käsittely": "Vaihdoit ajosuunnan kolmella liikkeellä ja pysähdyit suorassa ruutuun.",
+        "Muiden huomioiminen": "Näytit vasenta vilkkua ennen käännöstä.",
+        "Liikennetilanteiden ennakointi ja hallinta": "Tarkistit peilin ja katveen ennen jokaista liikkeellelähtöä."
+      },
+      "summary": "Tarkistit ympäristön, näytit suuntamerkin ja käänsit auton kolmella liikkeellä takaisin tulosuuntaan."
     },
     "reverseCorner": {
       "id": "course-reverse-corner",

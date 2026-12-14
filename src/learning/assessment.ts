@@ -45,6 +45,7 @@ import { drills, missingChecks, uncheckedMirrors, type Cabin } from '../sim/prac
 import { cockpitGaze } from '../content/cockpit-language'
 import { assessmentText, handlingStrengths, reverseFinding } from '../content/assessment-translations'
 import { reverseCornerFailure } from '../content/handling-text'
+import { turnFeedback } from '../content/three-point-text'
 import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
 import { cityRule, cityStrengths, laneVariantStrengths, parkingVariantStrengths } from '../content/city-feedback'
 import { ruralRule, ruralStrengths } from '../content/rural-feedback'
@@ -391,6 +392,11 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       for (const event of s.exit?.events ?? []) events.push({
         ...rated(event.tick,{...exitConfig.rules[event.rule], ...examRoadText[language].exitRules[event.rule]}), practiceId:drills.exit.id,
       })
+      for (const event of s.turn?.events ?? []) {
+        const {title,tip}=turnFeedback(event,language)
+        const area=event.rule==='mirror' || event.rule==='shoulder' ? anticipation : event.rule==='signal' ? others : handling
+        events.push(courseEvent(event.tick,title,tip,area,'virhe'))
+      }
       if (s.uncheckedReverseTick !== null) events.push(courseEvent(s.uncheckedReverseTick, reverseFinding(s,language), copy.reverseTip, anticipation, 'virhe'))
       if (s.contact) events.push(courseEvent(s.tick, s.contact === 'cone' ? copy.coneRule : copy.edgeRule,
         copy.contactTip, handling, 'vakava virhe'))
@@ -402,7 +408,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       else if (s.outcome === 'off-route' && s.variant === 'reverseCorner') {
         const corner = reverseCornerFailure(s,language)
         events.push(courseEvent(s.tick, corner.title, corner.tip, handling, 'virhe'))
-      } else if (s.outcome === 'off-route') events.push(courseEvent(s.tick, copy.gateRule, copy.gateTip, handling, 'virhe'))
+      } else if (s.outcome === 'off-route' && !s.turn) events.push(courseEvent(s.tick, copy.gateRule, copy.gateTip, handling, 'virhe'))
       for(const check of s.cabin.technical ?? []) {
         if(!check.answer || check.answer.hold===check.fault) continue
         const part=inspectionPart(check.topic,language), labels=inspectionText[language]

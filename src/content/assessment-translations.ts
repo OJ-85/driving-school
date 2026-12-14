@@ -216,6 +216,11 @@ export const handlingStrengths: Record<Exclude<LessonLanguage,'fi'>, Partial<Rec
     steering: {
       'Ajoneuvon käsittely': 'Du körde genom två konportar och rätade upp bilen i stopprutan.',
     },
+    threePoint: {
+      'Ajoneuvon käsittely':'Du vände i tre steg och stannade rakt i rutan.',
+      'Muiden huomioiminen':'Du blinkade vänster innan du började vända.',
+      'Liikennetilanteiden ennakointi ja hallinta':'Du kontrollerade spegeln och döda vinkeln före varje start.',
+    },
     reverseCorner: {
       'Ajoneuvon käsittely': 'Du backade runt hörnet mellan konerna och parkerade rakt i rutan.',
       'Liikennetilanteiden ennakointi ja hallinta': 'Du kontrollerade utrymmet bakom bilen innan du började backa.',
@@ -255,6 +260,11 @@ export const handlingStrengths: Record<Exclude<LessonLanguage,'fi'>, Partial<Rec
     },
     steering: {
       'Ajoneuvon käsittely': 'You steered through both cone gates and straightened the car in the stopping bay.',
+    },
+    threePoint: {
+      'Ajoneuvon käsittely':'You turned around in three moves and stopped squarely in the bay.',
+      'Muiden huomioiminen':'You signalled left before the turn.',
+      'Liikennetilanteiden ennakointi ja hallinta':'You checked the mirror and blind spot before each move.',
     },
     reverseCorner: {
       'Ajoneuvon käsittely': 'You reversed around the corner between the cones and parked squarely in the bay.',

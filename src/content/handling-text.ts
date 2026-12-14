@@ -3,7 +3,7 @@ import type { LessonLanguage } from './lesson-translations'
 import course from './practice-course.json'
 
 export function isHandlingPractice(variant:CourseVariant) {
-  return variant==='combined' || variant==='inspection' || variant==='exit' || variant==='stop' || variant==='steering' || variant==='reverse' || variant==='reverseCorner'
+  return variant==='combined' || variant==='inspection' || variant==='exit' || variant==='stop' || variant==='steering' || variant==='reverse' || variant==='reverseCorner' || variant==='threePoint'
 }
 
 export const reverseCornerText = {
