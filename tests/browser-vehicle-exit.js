@@ -51,6 +51,13 @@ async root=>{
       for(let i=0;i<19;i++) frame(8)
       act('open-driver-door')
       check(el('feedback-title').textContent==='Ovi esti pyöräilijän kulun','Unsafe door opening did not interrupt the drive')
+      click('review')
+      check(el('junction-checks').querySelectorAll('span[data-moment]').length===2,'Missing checks incorrectly marked as completed')
+      check(!el('junction-moments').querySelector('[data-moment="bike"]'),'Cyclist never cleared the door')
+      el('junction-moments').querySelector('[data-moment="blocked"]').click();frame()
+      check(el('timeline').value===el('timeline').max,'Wrong blocked frame')
+      check(el('junction-phase').textContent.includes('Pidä ovi kiinni'),'Missing door conflict advice')
+      check(!el('trace-traffic-future').getAttribute('d'),'Path continues after danger')
       return {clean:true,doorTick:Number(open.value),unsafe:true}
     })
     if(errors.length) throw Error(errors.join(', '))

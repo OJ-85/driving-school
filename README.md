@@ -328,6 +328,8 @@ Harjoitusvalinnan **Liikkeellelähtö ja peruutus** avaa suljetun radan. A ja D 
 
 Harjoitusradan uusinnassa voit siirtyä jarrutuksen alkuun, portin läpäisyyn, pysähdykseen tai peruutuksen alkuun. Lähtötarkastuksessa näet, mitkä peilit tarkistit viimeisen istuinsäädön jälkeen. Autosta poistumisen uusinnassa voit verrata oven avaamista siihen, milloin pyöräilijä ohitti oven. Voit avata saman tallenteen suomeksi, ruotsiksi tai englanniksi.
 
+Valitse **Katseet ennen oven avaamista** -kohdasta vasen sivupeili tai katse vasemman olan yli. **Liian aikaisin** vie viimeiseen tarkistukseen, joka oli jo vanhentunut oven avautuessa. **Ei katsetta** tarkoittaa, ettei kyseistä havaintoa tallentunut ennen avaamista. Yläkuvassa keltainen alue näyttää, mihin ovi avautuu. Sininen viiva seuraa pyöräilijän reittiä.
+
 **Liikkeellelähtö tien reunasta** alkaa Koivukadun pysäköintitaskusta. Tarkista peili ja vasen katve, näytä vasenta vilkkua Z-näppäimellä ja valitse sopiva väli takaa tulevaan autoon. Ohjaa A- ja D-näppäimillä. X näyttää oikeaa vilkkua. Saman vilkkunäppäimen uusi painallus sammuttaa vilkun. Lähdön palaute erittelee havainnoinnin, suuntamerkin ja liikenteen häiriöt. Uusinnassa voit valita tapahtuman kellonajan.
 
 Risteysharjoituksissa voit myös ylittää tyhjän tasa-arvoisen risteyksen, ylittää vilkkaan kadun kärkikolmion takaa tai lähestyä STOP-risteystä, jossa aita peittää näkyvyyden vasemmalle. STOP-tehtävässä ruudulla näkyy etäisyys auton keulasta pysäytysviivaan. Pysähtyminen ja risteävän liikenteen väistäminen arvioidaan erikseen.
