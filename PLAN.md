@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Tasoristeyksen sääntötestit (4.14 ja 7.11). Ratatien 13 ajoparia kattavat kuusi sääntöä. Kummastakin suunnasta tulevalla junalla tarkistetaan, milloin viimeinen vaunu ohittaa tien reunan ja milloin liian aikainen ylitys johtaa osumaan. Oikean ja vasemman katseen testit kattavat havaintoalueen molemmat rajat ja kuuden sekunnin aikarajan. Jarrutuksen aloitus yhden askeleen myöhemmin siirtää auton keulan tasoristeyksen puolelle.
+
 Erityiskatujen uusinnat (4.15, 8.4 ja 8.6). Pihlajapihan, Kauppakujan ja Pyöräkujan uusinta näyttää molempien kulkijoiden nopeudet, kulkureitit ja pienimmän välin. Väli mitataan auton ja toisen liikkujan ulkoreunoista. Oppija voi verrata ensimmäistä jarrutusta jalankulkijan liikkeellelähtöön tai pyöräilijän hidastumiseen. Kauppakujalla näkee erikseen portin ohituksen ja pysähtymisen. Ajohistoriasta avattu uusinta käyttää valittua kieltä.
 
 Piha-, kävely- ja pyöräkadun sääntötestit (4.15 ja 7.11). Kuusitoista ajoparia kattavat kahdeksan sääntöä. Testit erottavat kävelyvauhdin ylityksen merkin osoittamasta rajoituksesta sekä pyöräilijän liian nopean lähestymisen liian lyhyestä turvavälistä. Skenaarioeditorin avulla hidas jalankulkija sijoitetaan lähelle merkkiä. Näin voidaan erottaa jalankulkijan kulun estäminen ja osuma ilman ylinopeutta.
