@@ -777,7 +777,7 @@ Voit mitata saman ajon paikallisesti ilman GitHub Actionsia. Tee ensin `npm run 
 
 Oletuksena mittaus ajaa harjoitusradan liikkeellelähdön, Koulukadun ja Harjuntien kummallakin peiliasetuksella. Rajaa mittaus yhteen paikkaan valinnalla `--route=course`, `--route=school` tai `--route=rural`. Esimerkiksi `npm run test:gpu -- --browser=edge --route=school` tarkistaa koulun lähestymisen. Auton on liikuttava jokaisessa mitatussa kuvassa. Harjoitusradalla matka pysäytysruutuun lyhenee ja Harjuntiellä matkamittarin lukema kasvaa. Koulukadulla matkamittaria ei näy, joten raportin `schoolLimits` kertoo, vaihtuiko rajoitus 40:stä 30:een mittauksen aikana.
 
-Komento `npm run test:smoke -- tests/browser-passing-mirrors.mjs` tarkistaa tuotantokäännöksestä Harjuntien ensimmäisen vastaantulijan ohituksen. Kaikkien peilien pitää päivittyä, ja peilien tarvitsemien piirto-ohjelmien tulee olla valmiina ennen ohitusta. Testi toimii myös ohjelmistorenderöinnillä. Mittaa kuvataajuus erikseen komennolla `npm run test:gpu`.
+Komento `npm run test:smoke -- tests/browser-passing-mirrors.mjs` tarkistaa tuotantokäännöksestä Koulukadun nopeusrajoituksen vaihtumisen ja Harjuntien ensimmäisen vastaantulijan ohituksen. Kumpikin ajo alkaa omalla WebGL-kontekstilla. Kaikkien peilien pitää päivittyä ilman uusien piirto-ohjelmien linkitystä mitatulla osuudella. Testi toimii myös ohjelmistorenderöinnillä. Mittaa kuvataajuus erikseen komennolla `npm run test:gpu`.
 
 ## Harjoitusten lakiviitteet
 
