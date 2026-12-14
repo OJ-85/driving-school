@@ -120,6 +120,8 @@ Valitse **Sähköpotkulautailija pyörätien jatkeella**, kun haluat harjoitella
 
 Harjoituksessa **Vastaantulija kääntyy ilman vilkkua** ajat Koivukatua suoraan, kun vastaantulija kääntyy kaistasi yli Lehmustielle. Uusinnassa voit verrata auton suunnanmuutosta omaan jarrutukseesi. Riskiklipissä **Vastaantulijan ajolinja** merkitset hetken, jolloin havaitset käännöksen.
 
+Peltotien uusinnassa **Pienin väli jarrutuksessa** vie hetkeen, jolloin puskurit olivat lähimpänä toisiaan edellä ajavan jarruvalojen palaessa. Vertaa reaktioaikaa ja ajonopeuksia. Puhelin- ja matkustajaharjoituksissa keltainen viiva näyttää, kuinka pitkän matkan ajoit lukiessasi. Väsymysharjoituksessa tarkista, milloin koko auto oli levähdyspaikalla, milloin se pysähtyi ja milloin valitsit P-vaihteen.
+
 Valitse **Edellä ajava jarruttaa äkisti** harjoitellaksesi turvaväliä Peltotiellä. Palaute näyttää etäisyyden puskureiden välillä jarruvalojen syttyessä. Uusinnan havaintovalikosta voit verrata sitä hetkeä omaan jarrutukseesi. Riskiklipissä **Edellä ajavan jarruvalot** voit harjoitella jarrutuksen havaitsemista.
 
 Valitse **Lapsi juoksee suojatielle** harjoitellaksesi Koivukadun ylityspaikan lähestymistä. Uusinnan havaintovalikossa voit siirtyä ensimmäiseen jarrutukseesi ja siihen hetkeen, jolloin lapsi lähti liikkeelle. Riskiklipissä **Lapsi Koivukadun suojatien reunalla** voit harjoitella saman liikkeen havaitsemista kuljettajan paikalta.

@@ -39,6 +39,19 @@ async root => {
       await click('primary')
       await run(1)
     }
+    const path=id=>page.locator('#'+id).getAttribute('d')
+    async function jump(key) {
+      const row=page.locator('#junction-guide button[data-moment="'+key+'"]')
+      await row.evaluate(node=>{node.click();window.advance(1)})
+      if(!await page.locator('#junction-paths').isVisible() || await row.getAttribute('aria-current')!=='time')
+        throw Error('Missing guide marker '+key)
+      return Number(await page.locator('#timeline').inputValue())
+    }
+    async function shot(key) {
+      if(!process.env.ATTENTION_SCREENSHOTS) return
+      await page.locator('#junction-guide').evaluate(node=>node.scrollIntoView({block:'start'}))
+      await page.screenshot({path:'output/attention-'+key+'.png'})
+    }
     async function seek(label){
       const select=page.locator('#observations')
       const at=await select.locator('option').filter({hasText:label}).first().getAttribute('value')
@@ -50,7 +63,7 @@ async root => {
     for(const kind of ['phone','passenger']) for(const read of [false,true]) {
       const locale=read?(kind==='phone'?'en':'sv'):'fi'
       await start(kind,locale)
-      // The message arrives 2.6 s (tick 156) into the drive. Whether the start click's own frame has
+      // The message arrives 2.5 s (tick 150) into the drive. Whether the start click's own frame has
       // already run one tick varies, so step on a tick at a time until the choice shows.
       await run(150)
       for(let i=0;i<20 && !await page.locator('#attention-engage').isVisible();i++) await run(1)
@@ -80,6 +93,20 @@ async root => {
       if(title!=={fi:'Huomio säilyi liikenteessä',en:'Alertness and attention feedback',sv:'Respons på vakenhet och uppmärksamhet'}[locale]) throw Error(title)
       if(read && !(await text('feedback-body')).includes(locale==='en'?'1.5 s':'1,5 s')) throw Error(await text('feedback-body'))
       await click('review')
+      const lights=await jump('lead-brake')
+      if(lights!==240 || !await path('pass-lead-brake') || Boolean(await path('pass-away'))!==read || await path('pass-rest'))
+        throw Error('Wrong braking or attention overlay')
+      if(read) {
+        if(!(await text('junction-phase')).includes(locale==='en'?'looking away':'tittade bort')) throw Error('Missing distraction overlap')
+        await shot(kind)
+        await jump('returned')
+        if(!(await text('shared-reading')).includes(locale==='en'?'Eyes off the road · 1.5':'Blicken borta från vägen · 1,5')) throw Error(await text('shared-reading'))
+        await jump('cue')
+        if(await path('pass-away') || await path('pass-lead-brake')) throw Error('Replay reveals future actions')
+      } else {
+        await jump('deferred')
+        if(!(await text('shared-reading')).includes('myöhemmäksi')) throw Error('Deferred choice missing')
+      }
       const action=read?(kind==='phone'?'You picked up the phone':'Du tittade på inbjudningskortet'):'Lukeminen siirrettiin tauolle'
       const tick=await seek(action)
       if(read) {
@@ -100,6 +127,8 @@ async root => {
         await page.locator('#history-replay').waitFor()
         await click('history-replay')
         await page.locator('#replay-tools').waitFor()
+        if(await jump('lead-brake')!==lights || !await path('pass-away') || !(await text('junction-phase')).includes('looking away'))
+          throw Error('Wrong saved attention guide')
         if(await seek('You looked at the invitation')!==tick || !(await text('attention-cue')).includes('Summer party')) throw Error('Saved replay changed the decision frame')
       }
       results.push({kind,read,tick})
@@ -132,6 +161,14 @@ async root => {
       if(title!==(park?'You stopped to rest':'Ajovireen ja tarkkaavaisuuden palaute')) throw Error('Fatigue: '+title+' '+await text('rule-events'))
       if(!park && !(await page.locator('#rule-events').textContent()).includes('väsyneenä')) throw Error('Missing fatigue rating')
       await click('review')
+      await jump(park?'rest-area':'fatigue')
+      if(!await path('pass-rest') || await path('pass-gap') || await path('pass-away')) throw Error('Wrong rest area overlay')
+      if(park) {
+        if(!(await text('shared-reading')).includes('Whole car in the rest area')) throw Error('Missing entry')
+        await jump('parked')
+        if(!(await text('shared-reading')).includes('Gear · P')) throw Error('Missing P')
+        await shot('parked')
+      }
       results.push({kind:'fatigue',park,tick:await seek(park?'Parked to rest':'Silmäluomet painuvat')})
     }
     return results

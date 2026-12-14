@@ -173,8 +173,19 @@ async root => {
       if (await page.locator('#timeline').inputValue()!==tick) throw Error('Missed replay cue: '+label)
       return Number(tick)
     }
+    const marker=async key=>{
+      const row=page.locator('#junction-guide button[data-moment="'+key+'"]')
+      await row.evaluate(node=>{node.click();window.advanceFrame()})
+      return Number(await page.locator('#timeline').inputValue())
+    }
+    const leadTick=await marker('lead-brake')
+    if(!await page.locator('#pass-lead-brake').getAttribute('d') || !(await text('shared-reading')).includes('Car ahead')) throw Error('Missing brake lights')
+    const closest=await marker('closest')
+    if(closest<leadTick || !await page.locator('#pass-gap').getAttribute('d')) throw Error('Missing smallest gap')
     const leadBrakeTick = await jump('Brake lights ahead came on')
     const playerBrakeTick = await jump('You started braking')
+    if(await marker('brake-'+playerBrakeTick)!==playerBrakeTick || leadTick!==leadBrakeTick ||
+      !(await text('shared-reading')).includes(((playerBrakeTick-leadTick)/60).toFixed(2)+'\u00a0s')) throw Error('Wrong brake delay')
     if (playerBrakeTick <= leadBrakeTick) throw Error('Wrong response order')
     await click('primary')
     await setLanguage('fi')
@@ -190,6 +201,7 @@ async root => {
     await page.locator('#saved-grades').getByText('Du höll dig i ditt körfält när farten ändrades.').waitFor({state:'attached'})
     await click('history-replay')
     await page.locator('#replay-tools').waitFor()
+    if(await marker('closest')!==closest || !(await text('junction-guide')).includes('Minsta avstånd')) throw Error('Saved braking guide changed')
     if(await jump('Bromsljusen på bilen framför tändes')!==leadBrakeTick || await jump('Du började bromsa')!==playerBrakeTick) throw Error('Saved braking times changed')
     return {lesson:14,metOncoming:true,passed:true,saved:true,replayedChecks:true,eventTicks,leadBrakeTick,playerBrakeTick}
   } finally {await context.close()}
