@@ -54,6 +54,8 @@ import { motorway } from '../content/motorway-road'
 import { motorwayLimit, upcomingMotorwayLimit } from '../sim/motorway'
 import { ruralMoment, ruralPracticeFeedback, ruralTourReplay } from './rural-tour-review'
 import { examRoadText } from '../content/exam-road-text'
+import { residentialExamText } from '../content/residential-exam-text'
+import { examSpeed } from './residential-exam-guide'
 import { ruralEntry } from '../sim/rural-entry'
 import { groupRoadMoments } from './rural-entry-replay'
 import { parkingFeedback, parkingMoment, parkingReplay } from './parking-review'
@@ -592,6 +594,7 @@ const replayCaptions: { [W in World]?: Caption<W> } = {
   },
   'night-road': (frame, {language}) => [frame.highBeam ? riskCueText[language].high : riskCueText[language].low],
   'rural-tour': (frame, {language}) => [ruralMoment(frame, language)],
+  'exam-road': (frame, {language}) => [examSpeed(frame,language)],
   crossing: (frame, {language}) => {
     const parts: string[] = []
     if (crossings.scenarios[frame.crossing].stoppedVan) {
@@ -827,7 +830,9 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         }
         checks.sort((a,b) => a.tick-b.tick)
       }
-      const parked=end.world==='course'?end:end.world==='exam-road'?end.parking:null
+      const examChecks=end.world==='exam-road' ? groupRoadMoments(guideChecks,checks) : undefined
+      if(examChecks) observations.labels![0].textContent=residentialExamText[language].title
+      const parked=end.world==='course'?end:null
       if(parked?.exit){
         const copy = examRoadText[language]
         observations.labels![0].textContent=copy.exitChecks
@@ -1027,7 +1032,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         ? handlingReplay(end,frames,record.inputs,checks,language) : undefined
       // When the drive includes dashboard controls, keep their broader accessible label.
       if (handlingChecks && !hasControls) observations.labels![0].textContent=handlingChecks.heading
-      const grouped=kallioChecks ?? nightChecks?.labels ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
+      const grouped=kallioChecks ?? examChecks?.labels ?? nightChecks?.labels ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
       const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
       observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
       for (const {tick,label} of options) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))

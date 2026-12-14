@@ -2,6 +2,7 @@ import {beforeAll,expect,it} from 'vitest'
 import driver from '../scripts/exam-driver'
 import {assessmentText} from '../src/content/assessment-translations'
 import {examFile,examVariants} from '../src/content/exam-scenarios'
+import {eventsFor} from '../src/learning/assessment'
 import {examVerdict,finishExamStage} from '../src/learning/exam'
 import {prepareCollisions} from '../src/sim/collisions'
 import {crossings} from '../src/sim/crossing'
@@ -11,6 +12,7 @@ import {junctionRules} from '../src/sim/intersection'
 import {newRecording,startRecording} from '../src/sim/replay'
 import {nearChildren,schoolText,schoolZone} from '../src/sim/school-zone'
 import {neutral,type Input} from '../src/sim/vehicle'
+import {residentialExamGuide} from '../src/view/residential-exam-guide'
 import {checkRulePair} from './rule-pair'
 
 beforeAll(prepareCollisions)
@@ -54,6 +56,13 @@ function pair(rule:RouteRule,at:number,change:Change,safe:number,fault:number) {
     } else expect(verdict.complete).toBe(false)
   }
   const event=bad.state.events[0]
+  for(const language of ['fi','sv','en'] as const) {
+    const guide=residentialExamGuide(faultFrames,language,bad.record.inputs)!
+    const [rated]=eventsFor(bad.state,language)
+    expect(guide.timeline).toContainEqual({key:rule+'-'+event.tick,tick:event.tick,label:rated.title})
+    expect(guide.describe(faultFrames[event.tick]).message).toBe(rated.tip)
+    expect(guide.observations.every(m=>m.tick<=bad.state.tick)).toBe(true)
+  }
   expect(event.at).toBe(at)
   expect(feedback.title).toContain((at/1000).toLocaleString('fi')+' km')
   const cut=Math.min(safe,fault)
