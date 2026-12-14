@@ -45,7 +45,7 @@ import { protectedTurnLights } from '../sim/traffic-lights'
 import { schoolZone, childrenAt } from '../sim/school-zone'
 import { roundabout, circulatingPose } from '../sim/roundabout-road'
 import { roundaboutSigns } from './roundabout-signs'
-import {exitFrame,exitConfig} from '../sim/vehicle-exit'
+import {driverDoor,exitFrame,exitConfig} from '../sim/vehicle-exit'
 import { bicycle,createCycleway } from './cycleway'
 import { course, gateCones } from '../sim/practice'
 import { crossings, crossingEnvironment } from '../sim/crossing'
@@ -182,10 +182,10 @@ function ambulanceModel() {
 function parkedExitModels() {
   const group=new T.Group(), door=new T.Group(), {bike,legs}=bicycle()
   // Hinge at the front of the driver's door. Positive local z points behind the car.
-  door.position.set(-.91,0,-.8)
-  door.rotation.y=-1
-  box(door,0xdf9a36,0,.68,.57,.07,.48,1.14)
-  box(door,0x456372,0,1.08,.57,.045,.36,1.08)
+  door.position.set(driverDoor.x,0,driverDoor.z)
+  door.rotation.y=-driverDoor.angle
+  box(door,0xdf9a36,0,.68,driverDoor.length/2,.07,.48,driverDoor.length)
+  box(door,0x456372,0,1.08,driverDoor.length/2,.045,.36,1.08)
   const {person}=pedestrian()
   person.position.set(-1.65,0,-.4)
   group.add(bike,door,person)

@@ -9,6 +9,7 @@ import type {Session} from '../sim/replay'
 import {ruralPracticeGuide} from './rural-practice-guide'
 import {ruralExamGuide} from './rural-exam-guide'
 import {residentialExamGuide} from './residential-exam-guide'
+import {exitGuide} from './exit-guide'
 import {nightGuide} from './night-guide'
 import {signpostedGuide} from './signposted-guide'
 import {schoolGuide} from './school-guide'
@@ -51,7 +52,7 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
   const panel=el('junction-guide'), overlay=el('junction-paths')
   const toggle=el('show-paths') as HTMLInputElement
   const checks=el('junction-checks'), moments=el('junction-moments')
-  let guide:ReturnType<typeof junctionGuide|typeof crossingGuide|typeof roundaboutGuide|typeof cycleTurnGuide|typeof cycleCrossingGuide|typeof freeDriveGuide|typeof leftTurnGuide|typeof narrowStreetGuide|typeof sharedStreetGuide|typeof railwayGuide|typeof roadworksGuide|typeof ruralEntryGuide|typeof peltotieGuide|typeof motorwayGuide|typeof schoolGuide|typeof signpostedGuide|typeof nightGuide|typeof ruralPracticeGuide|typeof ruralExamGuide|typeof residentialExamGuide>
+  let guide:ReturnType<typeof junctionGuide|typeof crossingGuide|typeof roundaboutGuide|typeof cycleTurnGuide|typeof cycleCrossingGuide|typeof freeDriveGuide|typeof leftTurnGuide|typeof narrowStreetGuide|typeof sharedStreetGuide|typeof railwayGuide|typeof roadworksGuide|typeof ruralEntryGuide|typeof peltotieGuide|typeof motorwayGuide|typeof schoolGuide|typeof signpostedGuide|typeof nightGuide|typeof ruralPracticeGuide|typeof ruralExamGuide|typeof residentialExamGuide|typeof exitGuide>
   const controls=new Map<HTMLButtonElement,number>()
   toggle.addEventListener('change',redraw)
 
@@ -62,7 +63,7 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
       roadworksGuide(frames,language) ?? ruralEntryGuide(frames,language) ?? peltotieGuide(frames,language,inputs) ?? motorwayGuide(frames,language,inputs) ??
       schoolGuide(frames,language,inputs) ?? signpostedGuide(frames,language,inputs) ?? nightGuide(frames,language,inputs) ??
       ruralPracticeGuide(frames,language,inputs) ?? ruralExamGuide(frames,language,inputs) ?? residentialExamGuide(frames,language,inputs) ??
-      cycleCrossingGuide(frames,language,inputs) ?? freeDriveGuide(frames,language,inputs)
+      cycleCrossingGuide(frames,language,inputs) ?? freeDriveGuide(frames,language,inputs) ?? exitGuide(frames,language)
     overlay.hidden=true
     panel.hidden=!guide
     checks.replaceChildren()
@@ -81,8 +82,8 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
     el('cycle-exercise').setAttribute('display',free ? 'none' : 'inline')
     const hideTraffic=['motorway','school','signposted'].includes(guide.world) || (guide.world==='rural-tour' && !exam)
     el('recorded-traffic').setAttribute('display',hideTraffic ? 'none' : 'inline')
-    el('shared-reading').hidden=!['shared-street','railway','roadworks','rural-entry','overtaking','motorway','school','signposted','night-road','rural-tour','exam-road','free-drive'].includes(guide.world)
-    for(const world of ['street','crossing','roundabout','cycle-turn','left-turn','shared-street','railway','roadworks','rural-entry','overtaking','motorway','school','signposted','night-road','rural-tour','exam-road','free-drive']) {
+    el('shared-reading').hidden=!['shared-street','railway','roadworks','rural-entry','overtaking','motorway','school','signposted','night-road','rural-tour','exam-road','course','free-drive'].includes(guide.world)
+    for(const world of ['street','crossing','roundabout','cycle-turn','left-turn','shared-street','railway','roadworks','rural-entry','overtaking','motorway','school','signposted','night-road','rural-tour','exam-road','course','free-drive']) {
       el(world+'-routes').setAttribute('display',guide.world===world ? 'inline' : 'none')
     }
 
@@ -117,6 +118,7 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
       guide?.world==='narrow-street' && frame.world==='narrow-street' ? guide.describe(frame) :
       guide?.world==='shared-street' && frame.world==='shared-street' ? guide.describe(frame) :
       guide?.world==='exam-road' && frame.world==='exam-road' ? guide.describe(frame) :
+      guide?.world==='course' && frame.world==='course' ? guide.describe(frame) :
       guide?.world==='rural-tour' && frame.world==='rural-tour' ? guide.describe(frame) :
       guide?.world==='night-road' && frame.world==='night-road' ? guide.describe(frame) :
       guide?.world==='signposted' && frame.world==='signposted' ? guide.describe(frame) :
@@ -162,6 +164,9 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
         projectPaths(camera,frame)
         guide.project(frame)
       } else if(guide?.world==='shared-street' && frame.world==='shared-street') {
+        projectPaths(camera,frame)
+        guide.project(frame)
+      } else if(guide?.world==='course' && frame.world==='course') {
         projectPaths(camera,frame)
         guide.project(frame)
       } else if(guide?.world==='exam-road' && frame.world==='exam-road') {

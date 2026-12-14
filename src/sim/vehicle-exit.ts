@@ -4,6 +4,12 @@ import {gazeTarget} from './observation'
 import {HZ,type Input} from './vehicle'
 
 export {config as exitConfig}
+export const driverDoor={x:-.91,z:-.8,length:1.14,angle:1}
+export const cyclistAlongsideFrom=3
+
+export function freshExitCheck(check:number|null,tick:number) {
+  return check!==null && tick-check<=config.lookSeconds*HZ
+}
 type ExitRule=keyof typeof config.rules
 export interface VehicleExit {
   startTick:number
@@ -48,8 +54,7 @@ export function stepExit(previous:VehicleExit,input:Input,tick:number) {
   }
   if(action==='open-driver-door' && exit.openedAt===null) {
     exit.openedAt=tick
-    const fresh=(t:number|null)=>t!==null && tick-t<=config.lookSeconds*HZ
-    if(!fresh(exit.mirrorTick) || !fresh(exit.shoulderTick)) record('look')
+    if(!freshExitCheck(exit.mirrorTick,tick) || !freshExitCheck(exit.shoulderTick,tick)) record('look')
   }
   const z=exitCyclistZ(exit,tick), bike=config.cyclist
   const conflict=exit.openedAt!==null && z>=bike.clearAt && z<=bike.speed*bike.reactionSeconds
