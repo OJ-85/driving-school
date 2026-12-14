@@ -2658,6 +2658,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (shower) shower.glass.visible = false
     if (mistedWindows) mistedWindows.panes.visible = false
     cabin.visible = false
+    if (state.world==='rural-tour' && other.visible && view!=='above') mirrors.prepareTraffic(other)
     if (view === 'driver') mirrors.draw(state, replay, headPose, grade, language, tableHeight)
     else mirrors.hide()
     if (view === 'above') return camera
