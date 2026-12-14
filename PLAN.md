@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Uuden yrityksen ajo-opastus (8.5, 8.9 ja 9.2). Kun ajo jatkuu kesken harjoituksen, opettaja ei toista aloitusohjetta tai aiemman osuuden huomautuksia. Uusi huomautus säilyy tauon yli ja seuraa valittua kieltä. Alusta aloitettaessa opastus toimii kuten ennenkin.
+
 Uuden yrityksen uusinta (8.3, 8.4 ja 8.9). Uusinta käynnistyy kohdasta, jossa oppija jatkoi ajoa. Palautteesta erottaa vanhat tapahtumat ja uuden ajo-osuuden tapahtumamäärän. Aikajanalta voi palata uuden yrityksen alkuun tai siirtyä sen ensimmäiseen tapahtumaan. Tallennetun tapahtuman valinta avaa yhä valitun hetken.
 
 Uuden yrityksen ajohistoria (8.9, 15.1 ja 15.5). Tapahtumariviltä jatkettaessa ajohistoriaan tallentuu hetki, jolloin oppija otti auton hallintaansa. Aiemman ajo-osuuden tapahtumat säilyvät katsottavina, mutta niitä ei lasketa toistuviksi virheiksi tai sellaisenaan uusiksi arvosanoiksi. Opettajan yhteenvedossa näkyy uuden osuuden tapahtumamäärä.

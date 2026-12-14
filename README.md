@@ -192,6 +192,8 @@ Ajohistoriassa **Uusi yritys** kertoo, mistä ajankohdasta jatkoit ja montako uu
 
 Uuden yrityksen uusinta aukeaa siitä hetkestä, jolloin jatkoit ajoa. **Näytä uuden yrityksen alku** palauttaa aikajanan tähän kohtaan. Jos ajossa tuli uusia tapahtumia, **Näytä ensimmäinen uusi tapahtuma** vie niistä ensimmäiseen. Voit edelleen valita myös aiemman osuuden tapahtumia.
 
+Kun jatkat ajoa kesken harjoituksen, opettaja reagoi vain jatkokohdan jälkeen syntyneisiin tapahtumiin. Tunnin aloitusohjeen kuulet, kun aloitat alusta.
+
 Väärän teoriavastauksen palautteesta voit avata aiheeseen liittyvän ajoharjoituksen. Kun palaat harjoitusvalintaan, **Jatka teoriaharjoitusta** vie takaisin saman kysymyksen palautteeseen. Kierros säilyy ajoharjoituksen ajan samassa välilehdessä.
 
 **Ennakoiva ajo kylään** alkaa vapaalta maantiesuoralta. Palautteesta näet nopeusvaihtelun, jarrutusta seuranneet kiihdytykset ja vauhdin uuden 40 km/h -rajoituksen kohdalla. Uusinnasta pääset suoraan merkin ohitukseen.

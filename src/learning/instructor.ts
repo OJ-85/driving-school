@@ -26,10 +26,13 @@ export function readInstructorLevel(value: string | null): InstructorLevel {
   return value === 'serious' || value === 'off' ? value : 'all'
 }
 
-export function currentRemark(events: readonly RatedEvent[], tick: number, level: InstructorLevel) {
+export function currentRemark(events: readonly RatedEvent[], tick: number, level: InstructorLevel, retryFromTick = -1) {
   if (level === 'off') return
   let selected: RatedEvent | undefined
   for (const event of events) {
+    // Keep the original list intact so the selected event still maps to the
+    // same translated row. A restored warning cannot outrank a fresh one.
+    if (retryFromTick > 0 && event.tick <= retryFromTick) continue
     const age = tick - event.tick
     if (age < 0 || age >= 6 * HZ) continue
     const grade = severityGrades[event.severity]

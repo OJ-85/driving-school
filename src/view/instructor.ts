@@ -48,7 +48,7 @@ export function createInstructor() {
   let shownOpening: InstructorCue | undefined
   let cue: InstructorCue | undefined
   let shownLanguage: LessonLanguage = 'fi'
-  return function render(practice?: Session, lessonNumber?: number, language: LessonLanguage = 'fi') {
+  return function render(practice?: Session, lessonNumber?: number, language: LessonLanguage = 'fi', retryFromTick = -1) {
     let opening: InstructorCue | undefined
     let next: RatedEvent | undefined
     if (practice && practice.outcome === 'driving' && level !== 'off') {
@@ -58,8 +58,8 @@ export function createInstructor() {
         source = current
         events = eventsFor(practice)
       }
-      next = currentRemark(events, practice.tick, level)
-      if (!next && level === 'all' && practice.tick < 6 * HZ) opening = lessonOpening(lessonNumber)
+      next = currentRemark(events, practice.tick, level, retryFromTick)
+      if (!next && level === 'all' && retryFromTick <= 0 && practice.tick < 6 * HZ) opening = lessonOpening(lessonNumber)
     } else {
       source = undefined
       // The next practice frame rebuilds the events, including after a retry.
