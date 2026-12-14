@@ -1,0 +1,112 @@
+import {beforeAll,expect,it} from 'vitest'
+import {freeGuideText} from '../src/content/free-guide-text'
+import {freeCrossing,freeCycleCrossing,freeDriveId} from '../src/content/free-driving'
+import {neutral} from '../src/sim/vehicle'
+import {cycleCrossingId,unsignedCycleId} from '../src/content/cycle-crossing-practice'
+import {eventsFor} from '../src/learning/assessment'
+import {prepareCollisions} from '../src/sim/collisions'
+import {type FreeDriveState} from '../src/sim/free-driving'
+import {newRecording,reconstruct} from '../src/sim/replay'
+import {freeDriveGuide} from '../src/view/free-drive-guide'
+import {freeTrafficTraces} from '../src/view/free-traffic-traces'
+import {freeRoute,torikatu} from './free-route'
+import {replayDrive} from './rule-pair'
+
+beforeAll(prepareCollisions)
+
+for(const [side,onset,exit,brake] of [['right',792,861,1695],['left',843,964,1810]] as const) {
+  it(side+' · shows the confirmed exit and the stop, restart and crossing in order',()=>{
+    const drive=torikatu(side,brake),frames=replayDrive(drive)
+    for(const lang of ['fi','sv','en'] as const) {
+      const guide=freeDriveGuide(frames,lang,drive.record.inputs)!,text=freeGuideText[lang]
+      const at=(key:string)=>guide.timeline.find(m=>m.key.startsWith(key+'-'))!.tick
+      expect(at('turn')).toBe(onset)
+      expect(at('exit')).toBe(exit)
+      expect(guide.describe(frames[onset]).reading).toContain(text.shoulder+' · '+text.yes)
+      expect(at('brake')).toBe(brake)
+      expect(guide.describe(frames[brake]).message).toBe(text.stop)
+      expect(at('halt')).toBe(frames.find(f=>f.stop!.stopped)!.tick)
+      expect(at('halt')).toBeLessThan(at('move'))
+      expect(at('move')).toBeLessThan(at('line'))
+      expect(guide.describe(frames[at('halt')]).message).toBe(text.yield)
+      expect(guide.describe(frames[at('line')]).reading).toContain(text.after)
+      expect(guide.observations.filter(m=>m.key.startsWith('limit-')).map(m=>m.label)).toEqual([
+        text.limit+' · 40 km/h',text.limit+' · 30 km/h',
+      ])
+    }
+  })
+}
+
+it('keeps both missed checks at the same tick even when they are reported later',()=>{
+  const drive=freeRoute('right',1000,t=>({check:t===793?'mirror-right':undefined}))
+  const frames=replayDrive(drive),guide=freeDriveGuide(frames,'en',drive.record.inputs)!
+  expect(frames[792].events).toEqual([])
+  const buttons=guide.timeline.filter(m=>m.tick===792)
+  expect(buttons).toHaveLength(1)
+  expect(buttons[0].label).toContain('Right mirror check missed')
+  expect(buttons[0].label).toContain('Right blind spot check missed')
+  expect(buttons[0].label.match(/Torikatu/g)).toHaveLength(1)
+  const report=guide.describe(frames[793])
+  expect(report.reading).toContain('Mirror · missed')
+  expect(report.reading).toContain('Blind spot · missed')
+  expect(guide.describe(frames[792]).message).toBe(eventsFor(drive.state,'en').map(e=>e.tip).join(' '))
+})
+
+it.each([1684,1708])('locates the actual halt when braking at %i misses the window',brake=>{
+  const drive=torikatu('right',brake),frames=replayDrive(drive)
+  const guide=freeDriveGuide(frames,'en',drive.record.inputs)!
+  const halt=guide.timeline.find(m=>m.key.startsWith('outside-'))!
+  const line=guide.timeline.find(m=>m.key.startsWith('line-'))!
+  expect(frames[halt.tick].speed).toBe(0)
+  expect(halt.tick<line.tick).toBe(brake===1684)
+  expect(line.tick).toBe(drive.state.eventTick)
+  expect(line.label).toBe(eventsFor(drive.state,'en')[0].title)
+  expect(guide.describe(frames[halt.tick]).reading).toContain(brake===1684?'to STOP line':'past line')
+})
+
+it.each(['walker','bike'])('tracks the %s through contact in busy traffic without continuing past impact',actor=>{
+  const record=newRecording(85,freeDriveId,'busy')
+  const bike=actor==='bike'
+  for(let t=1;t<=2600;t++) {
+    const brake=bike && t>=1190 && t<=1810
+    record.inputs.push({...neutral,gas:!brake && t>240 && (t<445 || t%100<18 || t>1810 && t<1938),brake})
+  }
+  const frames=reconstruct(record) as FreeDriveState[],end=frames.at(-1)!
+  expect(end.outcome).toBe('collision')
+  const guide=freeDriveGuide(frames,'en',record.inputs)!
+  const start=guide.timeline.find(m=>m.key.startsWith(actor+'-'))!.tick
+  expect(start).toBe(frames.find(f=>bike ? f.cyclist!.started : f.walker!.started)!.tick)
+  const traffic=freeTrafficTraces(frames)(end)
+  expect(traffic.past.length).toBeGreaterThan(0)
+  expect(traffic.past.every(p=>p.z===(bike?freeCycleCrossing.z:freeCrossing.z))).toBe(true)
+  expect(traffic.future).toEqual([])
+  expect(guide.describe(end).message).toContain(eventsFor(end,'en').at(-1)!.tip)
+})
+
+it('follows the car at the closest recorded clearance, including the original event time',()=>{
+  const drive=torikatu('right',1695,4198,4423),frames=replayDrive(drive)
+  const guide=freeDriveGuide(frames,'en',drive.record.inputs)!
+  const tick=guide.timeline.find(m=>m.key.startsWith('carNearMiss-'))!.tick
+  expect(frames[tick].events).toEqual([])
+  expect(guide.describe(frames[tick]).message).toContain('49 cm')
+  const traffic=freeTrafficTraces(frames)
+  expect(traffic(frames[tick]).past[0]).toMatchObject({x:frames[tick-240].neighbour!.x,z:frames[tick-240].neighbour!.z})
+  expect(traffic(frames.at(-1)!).future).toEqual([])
+})
+
+it('omits unsupported observations, changing speed signs and STOP lines in older drives',()=>{
+  const {record}=torikatu('right',1708)
+  const frames=reconstruct({...record,version:21}) as FreeDriveState[]
+  const guide=freeDriveGuide(frames,'en',record.inputs)!
+  expect(guide.timeline.some(m=>/^(turn|exit|limit|halt|line)-/.test(m.key))).toBe(false)
+  expect(guide.describe(frames[1748]).reading).toBe('Torikatu · 30 km/h')
+  expect(freeTrafficTraces(frames)(frames[792])).toEqual({past:[],future:[]})
+})
+
+it('omits a steering correction and leaves the cycle path exercises to their own guide',()=>{
+  const drive=freeRoute(undefined,1000,t=>({steer:t>=720&&t<756 ? t<738 ? 1 : -1 : 0}))
+  const frames=replayDrive(drive)
+  expect(frames.some(f=>f.turnObservation?.bend)).toBe(true)
+  expect(freeDriveGuide(frames,'fi',drive.record.inputs)!.timeline.some(m=>m.key.startsWith('turn-'))).toBe(false)
+  for(const id of [cycleCrossingId,unsignedCycleId]) expect(freeDriveGuide(reconstruct(newRecording(85,id)),'fi',[])).toBeUndefined()
+})

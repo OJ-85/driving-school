@@ -7,7 +7,7 @@ export interface FreeStopState {
   demonstrated:boolean
 }
 
-function frontGap(pose:Pose,lane:Lane,setback:number) {
+export function frontGap(pose:Pose,lane:Lane,setback:number) {
   const front=bodyPoint(pose,0,-2.2)
   return (lane.to.x-front.x)*lane.dx+(lane.to.z-front.z)*lane.dz-setback
 }
