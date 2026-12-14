@@ -11,6 +11,8 @@ import {ruralExamGuide} from './rural-exam-guide'
 import {residentialExamGuide} from './residential-exam-guide'
 import {exitGuide} from './exit-guide'
 import {inspectionGuide} from './inspection-guide'
+import {drawInspection} from './inspection-closeup'
+import type {TechnicalCheck} from '../sim/technical-inspection'
 import {nightGuide} from './night-guide'
 import {signpostedGuide} from './signposted-guide'
 import {schoolGuide} from './school-guide'
@@ -63,6 +65,15 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
   const panel=el('junction-guide'), overlay=el('junction-paths')
   const toggle=el('show-paths') as HTMLInputElement
   const checks=el('junction-checks'), moments=el('junction-moments')
+  const preview=el('inspection-preview'),compact=matchMedia('(max-width:760px)')
+  let pictured:TechnicalCheck|undefined
+  function placePreview(){
+    // On small screens the viewport scrolls away from the controls.
+    if(compact.matches) el('shared-reading').after(preview)
+    else el('viewport').append(preview)
+  }
+  placePreview()
+  compact.addEventListener('change',placePreview)
   let guide:ReturnType<typeof guideFor>
   const controls=new Map<HTMLButtonElement,number>()
   toggle.addEventListener('change',redraw)
@@ -70,6 +81,8 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
   function open(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[]) {
     guide=guideFor(frames,language,inputs)
     overlay.hidden=true
+    preview.hidden=true
+    pictured=undefined
     panel.hidden=!guide
     checks.replaceChildren()
     moments.replaceChildren()
@@ -115,8 +128,8 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
     return guide.world!=='street' ? guide.observations : []
   }
 
-  function update(frame:Session) {
-    const detail:{message:string,label:string,reading?:string}|undefined=guide?.world==='street' && frame.world==='street' ? guide.describe(frame) :
+  function update(frame:Session,driver:boolean,language:LessonLanguage) {
+    const detail:{message:string,label:string,reading?:string,component?:TechnicalCheck}|undefined=guide?.world==='street' && frame.world==='street' ? guide.describe(frame) :
       guide?.world==='crossing' && frame.world==='crossing' ? guide.describe(frame) :
       guide?.world==='cycle-turn' && frame.world==='cycle-turn' ? guide.describe(frame) :
       guide?.world==='free-drive' && frame.world==='free-drive' ? guide.describe(frame) :
@@ -135,6 +148,16 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
       guide?.world==='roadworks' && frame.world==='roadworks' ? guide.describe(frame) :
       guide?.world==='railway' && frame.world==='railway' ? guide.describe(frame) :
       guide?.world==='roundabout' && frame.world==='roundabout' ? guide.describe(frame) : undefined
+    const component=driver ? detail?.component : undefined
+    if(component!==pictured){
+      pictured=component
+      preview.hidden=!component
+      if(component && detail){
+        preview.lang=language
+        preview.querySelector('figcaption')!.textContent=detail.label
+        drawInspection(preview.querySelector('canvas')!,component,language)
+      }
+    }
     if(!detail) return
     const {message,label}=detail
     if(detail.reading && el('shared-reading').textContent!==detail.reading) el('shared-reading').textContent=detail.reading
@@ -210,6 +233,6 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
         guide.project(frame)
       }
     },
-    hide() { overlay.hidden=true },
+    hide() { overlay.hidden=preview.hidden=true; pictured=undefined },
   }
 }

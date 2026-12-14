@@ -700,7 +700,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     const index = Math.floor(position)
     timeline.value = String(index)
     const frame = frameAt(index)
-    replayGuide.update(frame)
+    replayGuide.update(frame,driver,replayLanguage)
     horn(playing && (!!frame.horn || passedHorn))
     siren(playing ? frame : undefined)
     const parts = captionFor(frame, {index, language: replayLanguage, stationChecks, stationPasses, kallioChecks, entryChecks, peltotieChecks, parkingChecks, handlingChecks})
@@ -858,10 +858,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.sort((a,b)=>a.tick-b.tick)
       }
       if(end.world==='course' && end.cabin.technical){
-        for(const c of end.cabin.technical) if(c.answer) {
-          const labels=inspectionText[language]
-          checks.push({tick:c.answer.tick,label:inspectionPart(c.topic,language).name+' · '+(c.answer.hold?labels.heldLabel:labels.approvedLabel)})
-        }
+        checks.push(...guideChecks)
         checks.sort((a,b)=>a.tick-b.tick)
       }
       const motorwayChecks=end.world==='motorway' ? groupRoadMoments(guideChecks,checks) : undefined
