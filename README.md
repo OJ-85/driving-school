@@ -58,6 +58,8 @@ Torikadun kummassakin päässä on STOP-merkki. Pysäytä auto viivan kohdalle j
 
 Torikadulta pohjoiseen Keskuskadulla on suojatie. Jalankulkija lähtee ylittämään katua, kun lähestyt suojatietä jommastakummasta suunnasta. Anna hänen jatkaa esteettä. Palautteesta voit avata uusinnan, jos jalankulkija joutui pysähtymään, ajoit liian läheltä tai osuit häneen.
 
+Valitse läheltä piti -tapahtuma nähdäksesi hetken, jolloin auto oli lähimpänä jalankulkijaa. Näet myös mitatun välin ja auton nopeuden. Vanhoissa tallenteissa uusinta avautuu yhden simulaatioaskeleen myöhemmin.
+
 Suojatien jälkeen pohjoiseen ajettaessa Keskuskadulla on korotettu pyörätien jatke. Sininen B7-merkki näkyy kummastakin ajosuunnasta. Seuraa sivulta lähestyvää pyöräilijää ja anna hänen ylittää katu esteettä. Jos pyöräilijä joutuu jarruttamaan tai osut häneen, palautteesta pääsee kyseiseen ajohetkeen. [Tieliikennelaki, liite 3.2, B7](https://www.finlex.fi/fi/lainsaadanto/2018/729).
 
 Valitse **Pyörätien jatke Keskuskadulla**, jos haluat harjoitella juuri tätä ylitystä. Harjoitus alkaa auton lähestyessä jatketta ja päättyy, kun olet ajanut sen yli. Pääset samaan harjoitukseen myös B7-teoriakysymyksen väärästä vastauksesta ja vapaan ajon pyöräilijäpalautteesta.
