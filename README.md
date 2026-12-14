@@ -334,6 +334,8 @@ Ohjaamossa on kolme reaaliaikaista peiliä. Pidä painettuna näppäintä 1, 2 t
 
 Harjoitusvalinnan **Liikkeellelähtö ja peruutus** avaa suljetun radan. A ja D ohjaavat. Pidä pysähdyksissä jarrua painettuna ja käytä numeronäppäimiä 5 (P), 6 (R), 7 (N) tai 8 (D). Pysähdy ensin keltaiseen ruutuun, peruuta kokonaan siniseen ruutuun ja valitse P. Voit tarkistaa ajolinjasi ja peilihavainnot uusinnasta.
 
+Tunnin 4 harjoituksessa **Peruutus ruutuun** tarkista peili ja katso olan yli ennen kuin auto lähtee taaksepäin. Jos toinen tarkistus unohtuu, näet palautteessa, kumpi jäi tekemättä. Valitse uusinnassa peruutuksen alku, niin näet, mitä olit tarkistanut siihen mennessä.
+
 Harjoitusradan uusinnassa voit siirtyä jarrutuksen alkuun, portin läpäisyyn, pysähdykseen tai peruutuksen alkuun. Lähtötarkastuksessa näet, mitkä peilit tarkistit viimeisen istuinsäädön jälkeen. Autosta poistumisen uusinnassa voit verrata oven avaamista siihen, milloin pyöräilijä ohitti oven. Voit avata saman tallenteen suomeksi, ruotsiksi tai englanniksi.
 
 Valitse **Katseet ennen oven avaamista** -kohdasta vasen sivupeili tai katse vasemman olan yli. **Liian aikaisin** vie viimeiseen tarkistukseen, joka oli jo vanhentunut oven avautuessa. **Ei katsetta** tarkoittaa, ettei kyseistä havaintoa tallentunut ennen avaamista. Yläkuvassa keltainen alue näyttää, mihin ovi avautuu. Sininen viiva seuraa pyöräilijän reittiä.

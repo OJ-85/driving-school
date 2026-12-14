@@ -43,7 +43,7 @@ import { roundabout } from '../sim/roundabout-road'
 import { schoolText, schoolZone } from '../sim/school-zone'
 import { drills, missingChecks, uncheckedMirrors, type Cabin } from '../sim/practice'
 import { cockpitGaze } from '../content/cockpit-language'
-import { assessmentText, handlingStrengths } from '../content/assessment-translations'
+import { assessmentText, handlingStrengths, reverseFinding } from '../content/assessment-translations'
 import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
 import { cityRule, cityStrengths, laneVariantStrengths, parkingVariantStrengths } from '../content/city-feedback'
 import { ruralRule, ruralStrengths } from '../content/rural-feedback'
@@ -390,7 +390,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       for (const event of s.exit?.events ?? []) events.push({
         ...rated(event.tick,{...exitConfig.rules[event.rule], ...examRoadText[language].exitRules[event.rule]}), practiceId:drills.exit.id,
       })
-      if (s.uncheckedReverseTick !== null) events.push(courseEvent(s.uncheckedReverseTick, copy.reverseRule, copy.reverseTip, anticipation, 'virhe'))
+      if (s.uncheckedReverseTick !== null) events.push(courseEvent(s.uncheckedReverseTick, reverseFinding(s,language), copy.reverseTip, anticipation, 'virhe'))
       if (s.contact) events.push(courseEvent(s.tick, s.contact === 'cone' ? copy.coneRule : copy.edgeRule,
         copy.contactTip, handling, 'vakava virhe'))
       if (s.cornerRun?.edge) {
@@ -589,9 +589,13 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
   const oldTip = end.world === 'course' && end.drill === 'inspection'
     ? fi.inspectionTip(missingChecks(end.cabin).map(item => fi.checks[item]).join(', ')) : undefined
   function translateEvent(event: RatedEvent) {
-    const index = original.findIndex(row => row.tick === event.tick && row.area === event.area &&
-      row.section === event.section && row.severity === event.severity && row.title === event.title &&
-      (row.tip === event.tip || (row.title === fi.inspectionRule && event.tip === oldTip)))
+    const index = original.findIndex(row => {
+      if (row.tick !== event.tick || row.area !== event.area || row.section !== event.section || row.severity !== event.severity) return false
+      // Earlier reversing reports used the same title for either missing check.
+      if (end.world === 'course' && row.tick === end.uncheckedReverseTick && row.tip === fi.reverseTip &&
+        event.title === fi.reverseRule && event.tip === fi.reverseTip) return true
+      return row.title === event.title && (row.tip === event.tip || (row.title === fi.inspectionRule && event.tip === oldTip))
+    })
     const match = localized[index]
     return match ? { ...event, title: match.title, tip: match.tip } : event
   }

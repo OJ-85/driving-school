@@ -1,3 +1,4 @@
+import { reverseFinding } from '../content/assessment-translations'
 import { cabinLabels, visibilityText } from '../content/cockpit-language'
 import { examRoadText } from '../content/exam-road-text'
 import { handlingText } from '../content/handling-text'
@@ -46,7 +47,12 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
     } else {
       if (before.gear!==frame.gear) add(tick,copy.gear(frame.gear))
       if (before.speed===0 && frame.speed>0) add(tick,copy.forward)
-      if (before.speed>=0 && frame.speed<0) add(tick,copy.reverse)
+      if (before.speed>=0 && frame.speed<0) {
+        add(tick,copy.reverse)
+        if (tick===frame.uncheckedReverseTick) {
+          add(tick,frame.sawMirror || frame.sawShoulder ? reverseFinding(frame,language) : copy.bothMissed)
+        }
+      }
       // The simulated pedal decays gradually after release. Timestamp the recorded press.
       if (before.speed!==0 && inputs[i-1]?.brake && !inputs[i-2]?.brake) add(tick,copy.braking)
       if (frame.gatesPassed>before.gatesPassed) add(tick,copy.gate(frame.gatesPassed))

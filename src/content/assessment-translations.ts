@@ -43,6 +43,8 @@ export const assessmentText = {
     gateRule: 'Kartioportti jäi väliin',
     gateTip: 'Aja molempien porttien läpi järjestyksessä.',
     reverseRule: 'Peruutus alkoi ilman tarkistuksia',
+    mirrorMissed: 'Peili jäi tarkistamatta',
+    shoulderMissed: 'Olkatarkistus jäi tekemättä',
     reverseTip: 'Tarkista peili ja katso olan yli ennen kuin auto liikkuu taaksepäin.',
     inspectionRule: 'Lähtötarkastus jäi kesken',
     inspectionTip: (items:string) => `Tarkista ennen lähtöä vielä ${items}.`,
@@ -97,6 +99,8 @@ export const assessmentText = {
     gateRule: 'En konport missades',
     gateTip: 'Kör genom båda portarna i rätt ordning.',
     reverseRule: 'Backning utan kontroll',
+    mirrorMissed: 'Spegeln kontrollerades inte',
+    shoulderMissed: 'Blick över axeln saknades',
     reverseTip: 'Kontrollera spegeln och se över axeln innan bilen börjar backa.',
     inspectionRule: 'Kontrollen före start blev ofullständig',
     inspectionTip: (items:string) => `Kontrollera även följande före start: ${items}.`,
@@ -151,6 +155,8 @@ export const assessmentText = {
     gateRule: 'Cone gate missed',
     gateTip: 'Drive through both gates in order.',
     reverseRule: 'Reversing without checking',
+    mirrorMissed: 'Mirror check missed',
+    shoulderMissed: 'Shoulder check missed',
     reverseTip: 'Check a mirror and look over your shoulder before the car moves backwards.',
     inspectionRule: 'Pre-drive inspection incomplete',
     inspectionTip: (items:string) => `Before moving off, check the following: ${items}.`,
@@ -169,6 +175,13 @@ export const assessmentText = {
       'peilit': 'mirrors',
     },
   },
+}
+
+export function reverseFinding(state:{sawMirror:boolean,sawShoulder:boolean},language:LessonLanguage) {
+  const copy=assessmentText[language]
+  if (state.sawMirror) return copy.shoulderMissed
+  if (state.sawShoulder) return copy.mirrorMissed
+  return copy.reverseRule
 }
 
 export const handlingStrengths: Record<Exclude<LessonLanguage,'fi'>, Partial<Record<CourseVariant,Partial<Record<Area,string>>>>> = {
