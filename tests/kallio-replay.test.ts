@@ -91,7 +91,10 @@ it('offers only the measurements present in older drives',async()=>{
   expect(guide.checks).toHaveLength(1)
   expect(guide.checks[0].key).toContain('signal-')
   expect(guide.timeline.filter(m=>m.key.startsWith('route-')).map(m=>m.tick)).toEqual([1365,1512])
-  expect(kallioGuide(reconstruct({...record,version:47}),'en',record.inputs)).toBeUndefined()
+  const legacy=kallioGuide(reconstruct({...record,version:47}),'en',record.inputs)!
+  expect(legacy.checks).toEqual([])
+  expect(legacy.timeline.some(m=>m.key.startsWith('route-'))).toBe(false)
+  expect(legacy.timeline.some(m=>m.key.startsWith('walk-'))).toBe(true)
 })
 
 it('distinguishes an accepted centre mirror from a late blind spot and a missing signal',async()=>{

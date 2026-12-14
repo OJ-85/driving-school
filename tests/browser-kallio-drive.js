@@ -91,6 +91,18 @@ async root => {
     await result('Pysähdyit ruutuun')
     if (requests.length!==3) throw Error('Repeated or missing Kallio recording')
     await click('review')
+    const seek=async key=>{
+      await page.locator('#junction-moments [data-moment="'+key+'"]').evaluate(button=>button.click())
+      await frames(1)
+      return Number(await page.locator('#timeline').inputValue())
+    }
+    const brakeTick=await seek('bay-brake')
+    if (!brakeTick || !(await page.locator('#kallio-brake').getAttribute('d')).startsWith('M')) throw Error('Missing brake marker')
+    if (await seek('bay-stop')!==Number(await page.locator('#timeline').getAttribute('max'))) throw Error('Wrong bay stop frame')
+    if (!(await page.locator('#shared-reading').textContent()).includes('Takana') ||
+      !(await page.locator('#kallio-bay').getAttribute('d')).endsWith(' Z') ||
+      !(await page.locator('#kallio-body').getAttribute('d')).endsWith(' Z')) throw Error('Bay or whole-car measurement missing')
+    if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/kallio-stop.png'})
     for (const [tick,text] of [[580,cues[2]],[340,cues[1]],[10,cues[0]]]) {
       await page.locator('#timeline').evaluate((el,tick)=>{el.value=String(tick); el.dispatchEvent(new Event('input'))},tick)
       if (!(await page.locator('#timestamp').innerText()).includes(text)) throw Error('Replay did not restore the direction at tick '+tick)
@@ -166,6 +178,9 @@ async root => {
     const crossingTick=Number(await page.locator('#timeline').inputValue())
     if (crossingTick<=0 || crossingTick!==Number(await page.locator('#timeline').getAttribute('max')) ||
       !(await page.locator('#timestamp').innerText()).includes('Kollision med en fotgängare')) throw Error('Pedestrian impact replay did not restore')
+    if (await seek('walk-315726910')>=crossingTick || !(await page.locator('#shared-reading').textContent()).includes('Fotgängare · Avstånd'))
+      throw Error('Missing church crossing approach in Swedish')
+    if (await page.locator('#junction-moments [data-moment="bay-stop"]').count()) throw Error('Unexpected arrival after a collision')
     return {cleanStop:true,navigationClips:3,replayCues:3,archivedContactTick:tick,pedestrianYield:true,pedestrianImpactTick:crossingTick}
   } finally { await context.close() }
 }
