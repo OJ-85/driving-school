@@ -2,6 +2,7 @@
 // Runs a smoke subset of the tests/browser-*.js scripts against a production preview.
 // Usage: npm run test:smoke [-- --browser=firefox tests/browser-flow.js ...]
 // Set PLAYWRIGHT_CHROMIUM to use a Chrome or Chromium binary other than Playwright's own.
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -117,20 +118,24 @@ if (!requested.length && process.env.SMOKE_SHARD) {
     throw Error('Expected SMOKE_SHARD in the form 1/3')
   }
   files = smoke.filter((_, i) => i % count === shard - 1)
-  console.log(`Browser shard ${shard}/${count} · ${files.length} scripts`)
+  console.log(`Browser shard ${shard}/${count}`)
 }
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 const address = server.httpServer.address()
 const base = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : 4173}/`
+// A Windows checkout can run the complete local verification with the
+// installed Edge, even before downloading Playwright's Chromium.
+const executablePath = process.env.PLAYWRIGHT_CHROMIUM || undefined
+const useEdge = !executablePath && process.platform === 'win32' && !existsSync(chromium.executablePath())
 const launch = engine === 'chromium' ? chromium.launch({
-  executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined,
+  executablePath, channel: useEdge ? 'msedge' : undefined,
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 }) : engine === 'firefox' ? firefox.launch() : webkit.launch()
 const browser = await launch.catch(error => {
   server.httpServer.close()
   throw error
 })
-console.log(`Testing ${browser.browserType().name()} ${browser.version()}`)
+console.log(`Testing ${engine === 'chromium' && useEdge ? 'Edge' : browser.browserType().name()} ${browser.version()} · ${files.length} script${files.length === 1 ? '' : 's'}`)
 let failed = 0
 try {
   for (const file of files) {
