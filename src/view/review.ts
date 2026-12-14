@@ -815,21 +815,10 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.push(...guideChecks)
         checks.sort((a,b)=>a.tick-b.tick)
       }
-      cityChecks=end.world==='departure' || end.world==='lane-change' ? groupRoadMoments(guideChecks,checks) : undefined
+      cityChecks=end.world==='departure' || end.world==='lane-change' || end.world==='bus-stop' ? groupRoadMoments(guideChecks,checks) : undefined
       if(end.world==='departure') observations.labels![0].textContent=curbDepartureText[language].observations
       if(end.world==='lane-change') observations.labels![0].textContent=laneChangeHeading(end,language)
-      if (end.world==='bus-stop') {
-        const bus=cityReview[language].bus
-        observations.labels![0].textContent=bus.observations
-        let wasWaiting=false
-        for (const frame of frames) {
-          if (frame.world!=='bus-stop') continue
-          if (frame.tick===frame.phaseTick) checks.push({tick:frame.tick,label:bus.phases[frame.phase]})
-          if (frame.waiting && !wasWaiting) checks.push({tick:frame.tick,label:bus.waiting})
-          wasWaiting=frame.waiting
-        }
-        checks.sort((a,b)=>a.tick-b.tick)
-      }
+      if(end.world==='bus-stop') observations.labels![0].textContent=cityReview[language].bus.observations
       if(end.world==='roundabout' && end.dual) {
         const ring = residentialReview[language]
         observations.labels![0].textContent=ring.laneObservations

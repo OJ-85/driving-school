@@ -1,5 +1,7 @@
 import {beforeAll,expect,it} from 'vitest'
 import {assess} from '../src/learning/assessment'
+import {busStopCue,cityCueText} from '../src/content/city-cue-text'
+import {busStopGuide} from '../src/view/bus-stop-guide'
 import {busStop,type BusStopState} from '../src/sim/bus-stop'
 import {collisionEngine,prepareCollisions} from '../src/sim/collisions'
 import {advanceSession,newRecording,startRecording} from '../src/sim/replay'
@@ -49,16 +51,22 @@ function pair(route:Route,key:Rule,good:Driver,bad:Driver,seed=busStop.seed) {
   expect(fault.state.outcome).toBe(key==='contact' ? 'collision' : 'finished')
   expect(assess(fault.state).suggestion).toBe(busStop.scenarios[route].id)
   if(key!=='nearMiss') expect(faultFrames[tick].events).toEqual([{tick,rule:key}])
-  return {at:faultFrames[tick],before:faultFrames[tick-1],end:fault.state,cleanFrames,faultFrames,feedback}
+  const guide=busStopGuide(faultFrames,'fi',fault.record.inputs)!
+  expect(guide.describe(faultFrames[tick]).message).toContain(feedback.tip)
+  expect(guide.timeline.some(m=>m.tick===tick && m.view==='above')).toBe(true)
+  return {at:faultFrames[tick],before:faultFrames[tick-1],end:fault.state,cleanFrames,faultFrames,feedback,guide}
 }
 
 it.each([85,4242])('separates the signal, the wait and the failure to yield at seed %i',seed=>{
-  const {at,before,faultFrames,cleanFrames}=pair('departure','yield',waitForBus,accelerateAt(0),seed)
+  const {at,before,faultFrames,cleanFrames,guide}=pair('departure','yield',waitForBus,accelerateAt(0),seed)
   const signal=faultFrames.find(s=>s.phase==='indicating')!
   const waiting=faultFrames.find(s=>s.waiting)!
   expect(signal.tick).toBe(signal.dwellTicks)
   expect(waiting.tick).toBeGreaterThan(signal.tick)
   expect(waiting.tick).toBeLessThan(at.tick)
+  expect(guide.checks).toEqual([expect.objectContaining({key:'signal',tick:signal.tick,view:'driver'})])
+  expect(guide.timeline.find(m=>m.key.startsWith('waiting-'))?.tick).toBe(waiting.tick)
+  expect(guide.timeline.some(m=>m.key.startsWith('brake-'))).toBe(false)
   expect(at).toMatchObject({phase:'indicating',waiting:true,approachingAtSignal:true})
   expect(gap(before)).toBeGreaterThan(0)
   expect(gap(at)).toBeLessThanOrEqual(0)
@@ -77,6 +85,12 @@ it('allows a car already alongside when signalling starts, one tick before the l
   expect(alongside.approachingAtSignal).toBe(false)
   expect(gap(signal)).toBeGreaterThan(0)
   expect(signal.approachingAtSignal).toBe(true)
+  for(const language of ['fi','sv','en'] as const) {
+    expect(busStopCue(alongside,language)).toBe(cityCueText[language].pastRear)
+    expect(busStopCue(signal,language)).toBe(cityCueText[language].bus.indicating)
+    const guide=busStopGuide(cleanFrames,language,[])!
+    expect(guide.describe(alongside).message).toBe(cityCueText[language].pastRear)
+  }
   expect(at.tick).toBe(signal.tick+1)
   expect(at.waiting).toBe(true)
   expect(cleanFrames[at.tick].waiting).toBe(true)
@@ -92,7 +106,9 @@ it.each([[142,'leaving'],[159,'route']] as const)('marks the first short gap aft
 })
 
 it('isolates contact with the angled bus during its departure',()=>{
-  const {before,at,end}=pair('departure','contact',waitForBus,releaseAt(108))
+  const {before,at,end,guide}=pair('departure','contact',waitForBus,releaseAt(108))
+  expect(guide.describe(at).reading).toContain('Korien väli · 0 cm')
+  expect(guide.timeline.some(m=>m.key==='closest')).toBe(false)
   expect(at).toEqual(end)
   expect(at.phase).toBe('leaving')
   expect(at.busHeading).toBeLessThan(0)
@@ -102,8 +118,10 @@ it('isolates contact with the angled bus during its departure',()=>{
 })
 
 it('places the near miss on the closest approach to the turning bus, even before confirmation',()=>{
-  const {at,before,end,feedback,cleanFrames,faultFrames}=pair('arrival','nearMiss',accelerateAt(85),accelerateAt(84))
+  const {at,before,end,feedback,cleanFrames,faultFrames,guide}=pair('arrival','nearMiss',accelerateAt(85),accelerateAt(84))
   const minimum=clearance(at)
+  expect(guide.timeline.find(m=>m.key==='closest')?.tick).toBe(at.tick)
+  expect(guide.describe(at).reading).toContain(Math.round(minimum*100)+' cm')
   expect(at.phase).toBe('arriving')
   expect(at.busHeading).toBeGreaterThan(0)
   expect(at.events).toEqual([])
@@ -141,5 +159,32 @@ it.each([[37,'contact'],[38,'nearMiss']] as const)('keeps the first short-gap wa
     expect(state.outcome).toBe('finished')
     expect(second.closePass!.gap).toBeGreaterThan(0)
     expect(second.closePass!.gap).toBeLessThan(0.01)
+    expect(busStopGuide(frames,'en',run.record.inputs)!.describe(frames[second.tick]).reading).toContain('Body clearance · < 1 cm')
+  }
+})
+
+it('times pedal input against the left signal and hides the response when rewinding',()=>{
+  const run=drive('departure',waitForBus)
+  const frames=replayDrive(run)
+  const signal=frames.find(f=>f.phase==='indicating')!
+  const guide=busStopGuide(frames,'en',run.record.inputs)!
+  expect(guide.describe(signal).message).toContain('You were behind the bus')
+  expect(guide.describe(signal).reading).not.toContain('From signal to braking')
+  const brake=guide.timeline.find(m=>m.key.startsWith('brake-'))!
+  expect(brake.tick).toBe(signal.tick+1)
+  expect(guide.describe(frames[brake.tick]).reading).toContain('From signal to braking · 0.02 s')
+  expect(guide.timeline.find(m=>m.key.startsWith('stop-'))?.tick).toBe(frames.find(f=>!f.speed)!.tick)
+  expect(guide.describe(frames[0]).reading).not.toContain('From signal to braking')
+  expect(guide.timeline.some(m=>m.key.startsWith('waiting-'))).toBe(false)
+})
+
+it('distinguishes holding the brake from residual pressure after release',()=>{
+  for(const held of [true,false]) {
+    const run=drive('departure',s=>({...neutral,brake:s.tick<(held?s.dwellTicks:s.dwellTicks-1),gas:s.phase==='route'}))
+    const frames=replayDrive(run)
+    const signal=frames.find(f=>f.phase==='indicating')!
+    expect(signal.brake).toBeGreaterThan(0)
+    const guide=busStopGuide(frames,'en',run.record.inputs)!
+    expect(guide.describe(signal).reading.includes('Brake held')).toBe(held)
   }
 })
