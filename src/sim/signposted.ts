@@ -38,12 +38,28 @@ export function missedRouteSign(s:SignpostedState) {
   const exit=board?.choices.find(c=>c.destinations.includes(s.destination))
   if (exit) return {number:index+1,direction:exit.direction}
 }
+type Board=ReturnType<typeof signedRoadFor>['boards'][number]
+export function signDistance(car:Pick<Vehicle,'x'|'z'>,board:Board) {
+  return (board.x-car.x)*board.incoming.dx+(board.z-car.z)*board.incoming.dz
+}
+
+// The replay uses the same turn window and heading threshold as grading.
+export function signedTurn(car:Pick<Vehicle,'heading'|'x'|'z'>,board:Board|undefined) {
+  const sin=Math.sin(car.heading), cos=Math.cos(car.heading)
+  const turn=board ? -board.incoming.dz*sin-board.incoming.dx*cos : sin
+  const pastTurn=Math.abs(turn)>0.95
+  const approach=board ? (board.incoming.to.x-car.x)*board.incoming.dx+(board.incoming.to.z-car.z)*board.incoming.dz : Infinity
+  const signal=Math.abs(approach)<12 && Math.abs(turn)>0.18 && !pastTurn
+    ? turn<0 ? 'left' as const : 'right' as const
+    : undefined
+  return {sin,cos,pastTurn,approach,signal}
+}
 export function signedDriveCue(s:SignpostedState, language: LessonLanguage = 'fi') {
   const copy = ruralCueText[language]
   const board=signedRoadFor(s).boards[s.decisions.length]
   const target = copy.destination(s.destination) + ' '
   if (!board) return target + copy.continueRoad
-  const distance=(board.x-s.x)*board.incoming.dx+(board.z-s.z)*board.incoming.dz
+  const distance=signDistance(s,board)
   if (distance>50) return target + copy.followSigns
   if (s.detour) {
     const exit=board.choices.find(c=>c.destinations.includes(s.destination))!
@@ -58,10 +74,7 @@ export function stepSignposted(prev:SignpostedState,input:Input):SignpostedState
   const signpostedRoad=signedRoadFor(prev)
   const triggers=prev.detour ? detour.triggers : signposted.triggers
   const board=signpostedRoad.boards[prev.decisions.length]
-  const sin=Math.sin(car.heading), cos=Math.cos(car.heading)
-  const turn=board ? -board.incoming.dz*sin-board.incoming.dx*cos : sin
-  const pastTurn=Math.abs(turn)>0.95
-  const approach=board ? (board.incoming.to.x-car.x)*board.incoming.dx+(board.incoming.to.z-car.z)*board.incoming.dz : Infinity
+  const {sin,cos,pastTurn,approach,signal}=signedTurn(car,board)
   const betweenTurns=prev.detour && prev.decisions.length>0 && approach>12
   const lights=indicators(prev,input.signal,car.steering,pastTurn || betweenTurns)
   let {events,decisions}=prev
@@ -73,7 +86,7 @@ export function stepSignposted(prev:SignpostedState,input:Input):SignpostedState
     const node=board.incoming.to, dx=car.x-node.x, dz=car.z-node.z
     const lateral=dz*board.incoming.dx-dx*board.incoming.dz
     if (approach>12 && lateral<0 && board.incoming.dx*sin-board.incoming.dz*cos>0.7) record('lane')
-    if (Math.abs(approach)<12 && Math.abs(turn)>0.18 && !pastTurn && prev.signal!==(turn<0?'left':'right')) record('signal')
+    if (signal && prev.signal!==signal) record('signal')
     for (const choice of board.choices) {
       const {lane}=choice, distance=dx*lane.dx+dz*lane.dz, lateral=dz*lane.dx-dx*lane.dz
       if (distance<10 || Math.abs(lateral)>lane.street.width/2 || lane.dx*sin-lane.dz*cos<0.7) continue
