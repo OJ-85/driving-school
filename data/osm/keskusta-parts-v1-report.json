@@ -1,0 +1,21 @@
+{
+ "version": "keskusta-parts-v1",
+ "parts": 265,
+ "raised": 95,
+ "roofs": {
+  "untagged": 153,
+  "gabled": 27,
+  "hipped": 7,
+  "flat": 10,
+  "skillion": 22,
+  "pyramidal": 5,
+  "dome": 15,
+  "cone": 18,
+  "onion": 6,
+  "mansard": 2
+ },
+ "hosts": 26,
+ "partial": 31,
+ "outside": 8,
+ "skipped": []
+}

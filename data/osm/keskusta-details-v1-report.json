@@ -1,0 +1,26 @@
+{
+ "version": "keskusta-details-v1",
+ "paths": {
+  "pedestrian": 76,
+  "steps": 580,
+  "footway": 1598,
+  "cycleway": 64,
+  "path": 253
+ },
+ "squares": 46,
+ "benches": 297,
+ "roofs": {
+  "gabled": 31,
+  "quadruple_saltbox": 2,
+  "hipped": 16,
+  "flat": 6,
+  "many": 11,
+  "untagged": 34,
+  "gambrel": 4,
+  "skillion": 1,
+  "mansard": 2,
+  "saltbox": 1,
+  "round": 1
+ },
+ "skipped": []
+}
