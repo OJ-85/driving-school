@@ -419,6 +419,16 @@ npm run release:local
 
 Komento tarkistaa tyypit, rakentaa sivuston suhteellisilla osoitteilla ja vertaa tiedostoja offline-asennuksen SHA-256-tiivisteisiin. Lopuksi näet ZIP-tiedoston polun `output/`-hakemistossa ja koko paketin SHA-256-tiivisteen. Paketin luonti ei julkaise mitään verkkoon.
 
+Tarkista valmis ZIP-paketti samalla koneella.
+
+```sh
+npm run test:release
+```
+
+Komento valitsee nykyistä `dist/`-käännöstä vastaavan ZIP-tiedoston, tarkistaa sen tiivisteen ja palvelee sisältöä paikallisesti polussa `/driving-school/`. Kun selain on ladannut offline-paketin, testi sammuttaa palvelimen ja katkaisee testiselaimen verkkoyhteyden. Se avaa opettajan sivun, lähtee ajamaan, päättää ajon ja avaa palautteen ja uusinnan. Jos muutat käännöstä, aja ensin `npm run release:local` uudelleen.
+
+Windowsissa testi käyttää asennettua Edgeä. Muissa järjestelmissä asenna testiselain kerran komennolla `npx playwright install chromium`. Voit valita oman Chrome- tai Chromium-asennuksesi asettamalla ympäristömuuttujan `PLAYWRIGHT_CHROMIUM` arvoksi selaimen ohjelmatiedoston polun.
+
 Pura ZIP-tiedoston sisältö staattisen HTTPS-sivuston juureen tai alihakemistoon. Säilytä hakemistorakenne. Avaa pelin osoite selaimessa palvelimen kautta. Paikallista kokeilua varten `npx vite preview` käynnistää palvelimen samasta `dist/`-käännöksestä. Opettajan sivu löytyy saman osoitteen alta tiedostosta `opettaja.html`. Tilit ja laitteiden synkronointi tarvitsevat erillisen palvelimen. Testikomennot ovat kohdassa [Paikallinen kehitys](#paikallinen-kehitys).
 
 ### Staattinen julkaisu GitHub Pagesiin
