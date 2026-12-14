@@ -126,15 +126,15 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #settings details>label{display:block;margin:.75rem 0 .25rem}
 #settings details>button{margin-top:.65rem}
 #settings .range-row{display:flex;align-items:center;gap:.6rem}#settings .range-row input{flex:1}#settings .range-row output{min-width:3.5rem;font-variant-numeric:tabular-nums}
-#settings details p,#media-status{font-size:.875rem;color:#42594b}
+#settings details p,#wheel-live,#media-status{font-size:.875rem;color:#42594b}
 #media-status:empty{margin:0}
 .volume-row{display:flex;align-items:center;gap:1rem}
 .volume-row input{min-width:0;flex:1}
 .volume-row output{min-width:3rem;text-align:right;font-variant-numeric:tabular-nums}
-#key-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem 1rem}
-#key-list label{font-size:.875rem;font-weight:600}
-#key-list .key-pair{display:grid;grid-template-columns:1fr 1fr;gap:.35rem}
-#key-list .key-pair select{min-width:0}
+#key-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.65rem 1rem}
+#key-list label{font-size:.875rem;font-weight:600;overflow-wrap:anywhere}
+#key-list .key-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.25rem),1fr));gap:.35rem}
+#key-list .key-pair select{min-width:0;font-size:.875rem;padding-inline:.3rem}
 @media(max-width:30rem){header{padding:0 .65rem}.header-actions button{padding:.35rem .5rem}.brand{font-size:1.2rem;gap:.4rem}#settings h2{font-size:1.5rem}}
 .history-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem}
 .history-heading h2{font-size:clamp(1.7rem,4vw,2.5rem);letter-spacing:-.05em;margin:0}
