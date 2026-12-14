@@ -2,16 +2,19 @@ import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {preview} from 'vite'
 import {readLocalPackage} from './package-local.ts'
-import {checkDrive} from './gpu-budget.ts'
+import {checkDrive,drives} from './gpu-budget.ts'
 
 const args=process.argv.slice(2)
-if(args.some(arg=>!['--browser=chrome','--browser=edge','--headed'].includes(arg)) ||
-   args.filter(arg=>arg.startsWith('--browser=')).length>1)
-  throw Error('Usage: npm run test:gpu -- [--browser=chrome|edge] [--headed]')
+const routes=Object.keys(drives).map(key=>'--route='+key)
+if(args.some(arg=>!['--browser=chrome','--browser=edge','--headed',...routes].includes(arg)) ||
+   ['--browser=','--route='].some(prefix=>args.filter(arg=>arg.startsWith(prefix)).length>1))
+  throw Error('Usage: npm run test:gpu -- [--browser=chrome|edge] [--route=course|school|rural] [--headed]')
+const route=args.find(arg=>arg.startsWith('--route='))?.slice(8)
+const exercises=route?[drives[route]]:Object.values(drives)
 const name=args.find(arg=>arg.startsWith('--browser='))?.split('=')[1] ?? (process.platform==='win32'?'edge':'chrome')
 const headless=!args.includes('--headed')
 const {checksum}=readLocalPackage('dist','output')
-const report={started:new Date().toISOString(),checksum,browser:name,headless,samples:[],issues:[]}
+const report={started:new Date().toISOString(),checksum,browser:name,headless,exercises,samples:[],issues:[]}
 const path='output/gpu-'+name+'-'+checksum.slice(0,16)+'-'+report.started.replace(/[:.]/g,'-')+'.json'
 // Use the same self-contained function as the existing Playwright CLI fixture.
 const measure=new Function('return ('+readFileSync('tests/browser-moving-performance.js','utf8').trim()+')')()
@@ -22,17 +25,23 @@ try {
   browser=await chromium.launch({channel:name==='edge'?'msedge':'chrome',headless,args:['--enable-gpu']})
   report.version=browser.version()
   const base='http://127.0.0.1:'+port+'/'
-  await measure(browser,sample=>{
-    report.samples.push(sample)
-    console.log(JSON.stringify(sample))
-  },base)
+  for(const exercise of exercises) {
+    try {
+      await measure(browser,sample=>{
+        report.samples.push(sample)
+        console.log(JSON.stringify(sample))
+      },base,exercise)
+    } catch(error) {
+      report.issues.push(exercise+' · '+error.message)
+    }
+  }
 } catch(error) {
   report.issues.push(error.message)
 } finally {
   await browser?.close()
   await new Promise(resolve=>server.httpServer.close(resolve))
 }
-report.issues.push(...checkDrive(report.samples,'koivula-rural-tour'))
+for(const exercise of exercises) report.issues.push(...checkDrive(report.samples,exercise))
 report.passed=report.issues.length===0
 mkdirSync('output',{recursive:true})
 writeFileSync(path,JSON.stringify(report,null,2)+'\n')
