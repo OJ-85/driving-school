@@ -326,7 +326,7 @@ Opetuspolun **Tunti 9 · Liikennevalot ja ryhmittyminen** avautuu tunnin 8 jälk
 
 Harjoituksessa **Liikenteenohjaaja Siltatien työmaalla** odotat C1-pysäytysmerkin takana ja ajat ajoluvalla kaivannon ohi. Uusinnassa voit verrata vastaantulijan poistumista, ohjaajan antamaa lupaa ja omaa lähtöäsi.
 
-Ratatiellä voit harjoitella puomitonta tasoristeystä lähestyvän junan kanssa tai vapaalla radalla. Tarkista molemmat suunnat ennen kiskoja. Uusinnan havaintovalikosta näet, milloin junan keula saapui tielle ja milloin viimeinen vaunu ohitti sen.
+Ratatiellä voit harjoitella puomitonta tasoristeystä lähestyvän junan kanssa tai vapaalla radalla. Tarkista molemmat suunnat ennen kiskoja. Valitse uusinnasta vasen tai oikea katse ja vertaa sitä hetkeen, jolloin auton keula saapui tasoristeykseen. Harjoitus hyväksyy katseen enintään 35 metrin päässä radan keskilinjasta viimeisten kuuden sekunnin aikana ennen ylitystä. Yläkuvasta voit tarkistaa, milloin junan viimeinen vaunu ohitti tien.
 
 Harjoituksessa **Vetoketju Asemakadulla** kaksi kaistaa yhdistyy yhdeksi. Anna vasemman jonon ensimmäisen auton edetä ja liity sen taakse. Uusinta näyttää, missä järjestyksessä autot ajoivat. Asemakadun kaistanvaihtojen palautteesta näet myös läheltä sivuutetun ajoneuvon, pienimmän välin ja oman nopeutesi. Valitse tapahtuma nähdäksesi ajoneuvojen sijainnit juuri silloin. Voit ajaa tehtävät suomeksi, ruotsiksi tai englanniksi. Uusinta näyttää valitulla kielellä myös jonojärjestyksen, linja-autokaistan varauksen ja ambulanssin ohitushetken.
 

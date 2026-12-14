@@ -4,6 +4,7 @@ import {prepareCollisions,roadUserContact} from '../src/sim/collisions'
 import {railway,trainBody,trainPhase,type RailwayState} from '../src/sim/railway'
 import {advanceSession,newRecording,startRecording} from '../src/sim/replay'
 import {bodyPoint,HZ,neutral,steerToLane,type Input} from '../src/sim/vehicle'
+import {railwayGuide} from '../src/view/railway-guide'
 import {checkRulePair,replayDrive} from './rule-pair'
 
 beforeAll(prepareCollisions)
@@ -47,7 +48,7 @@ const contact=(s:RailwayState)=>roadUserContact(s,s.train!.x,0,'train',2,Math.PI
 
 for(const seed of [85,86]) {
   it('distinguishes entering just before and just after the train clears the whole road, seed '+seed,()=>{
-    const {at,before,end,cleanFrames}=pair('yield',1,brakeUntil(646),brakeUntil(645),true,seed)
+    const {at,before,end,cleanFrames,faultFrames}=pair('yield',1,brakeUntil(646),brakeUntil(645),true,seed)
     expect(at.train!.direction).toBe(seed===85 ? 1 : -1)
     expect(nose(before)).toBeGreaterThan(map.deckHalfWidth)
     expect(nose(at)).toBeLessThanOrEqual(map.deckHalfWidth)
@@ -57,6 +58,13 @@ for(const seed of [85,86]) {
     const clear=entry(cleanFrames)
     expect(tail(cleanFrames[clear.tick-1])).toBeLessThanOrEqual(map.halfWidth)
     expect(tail(clear)).toBeGreaterThan(map.halfWidth)
+    const good=railwayGuide(cleanFrames,'en')!,bad=railwayGuide(faultFrames,'en')!
+    expect(good.observations.find(m=>m.key==='cleared')?.tick).toBe(clear.tick)
+    expect(good.observations.find(m=>m.key==='entry')?.tick).toBe(clear.tick)
+    expect(bad.timeline.find(m=>m.key==='yield')?.tick).toBe(at.tick)
+    expect(bad.describe(at).label).toContain(seed===85 ? 'From the left' : 'From the right')
+    expect(bad.describe(at).message).toContain(assess(end,'en').events[0].tip)
+    expect(good.describe(clear).label).toBe('Track clear')
   })
 
   it('keeps the first failure to yield and the later train impact as separate events, seed '+seed,()=>{
@@ -75,6 +83,10 @@ for(const seed of [85,86]) {
     expect(frames[tick-1].events).toEqual([{tick:first,rule:'yield'}])
     expect(contact(frames[tick-1])).toBe(false)
     expect(contact(frames[tick])).toBe(true)
+    const guide=railwayGuide(frames,'fi')!
+    expect(guide.observations.some(m=>m.key==='cleared' || m.key==='exit')).toBe(false)
+    expect(guide.timeline.find(m=>m.key==='contact')?.tick).toBe(tick)
+    expect(guide.describe(bad.state).message).toBe(rules.contact.tip)
     const result=assess(bad.state)
     expect(result.weakest).toMatchObject({area:rules.contact.area,grade:1})
     expect(result.events).toMatchObject([
@@ -103,24 +115,44 @@ for(const [direction,side,field] of [['left',-1,'leftTick'],['right',1,'rightTic
     expect(faultFrames[507].gaze).toBe(direction)
     expect(at[field]).toBeNull()
     expect(cleanFrames[at.tick][field]).toBe(508)
+    const clean=railwayGuide(cleanFrames,'en')!,fault=railwayGuide(faultFrames,'en')!
+    expect(clean.observations.find(m=>m.key==='window')?.tick).toBe(508)
+    expect(clean.checks.find(c=>c.key==='check-'+direction)).toMatchObject({status:'valid',tick:508})
+    expect(fault.checks.find(c=>c.key==='check-'+direction)).toMatchObject({status:'early',tick:507})
   })
 
   it('requires the '+direction+' glance before entering the deck',()=>{
-    const {at,before,cleanFrames}=pair('look',3,glance(side,625),glance(side,626))
+    const {at,before,cleanFrames,faultFrames}=pair('look',3,glance(side,625),glance(side,626))
     expect(nose(before)).toBeGreaterThan(map.deckHalfWidth)
     expect(nose(at)).toBeLessThanOrEqual(map.deckHalfWidth)
     expect(at.gaze).toBe(direction)
     expect(at[field]).toBeNull()
     expect(cleanFrames[at.tick][field]).toBe(at.tick-1)
+    const guide=railwayGuide(faultFrames,'sv')!
+    expect(guide.checks.find(c=>c.key==='check-'+direction)).toMatchObject({status:'late',tick:626})
+    expect(guide.describe(at).reading).toContain('För sent')
   })
 
   it('accepts a '+direction+' glance exactly six seconds old and rejects one tick older after waiting',()=>{
-    const {at,cleanFrames}=pair('look',3,glance(side,699,true),glance(side,698,true),true)
+    const {at,cleanFrames,faultFrames}=pair('look',3,glance(side,699,true),glance(side,698,true),true)
     expect(trainPhase(at.train)).toBe('clear')
     expect(at.tick-at[field]!).toBe(triggers.observationSeconds*HZ+1)
     expect(at.tick-cleanFrames[at.tick][field]!).toBe(triggers.observationSeconds*HZ)
+    const good=railwayGuide(cleanFrames,'fi')!,bad=railwayGuide(faultFrames,'fi')!
+    expect(good.checks.every(c=>c.status==='valid')).toBe(true)
+    expect(bad.checks.find(c=>c.key==='check-'+direction)).toMatchObject({status:'expired',tick:698})
+    expect(bad.describe(faultFrames[698]).reading).toContain('Vanhentunut')
   })
 }
+
+it('keeps missing checks untimed and avoids invented train events on a clear track',()=>{
+  const frames=replayDrive(drive(85,false,(_,input)=>{input.look=0}))
+  const guide=railwayGuide(frames,'en')!
+  expect(guide.checks.map(c=>c.status)).toEqual(['missing','missing'])
+  expect(guide.checks.every(c=>c.tick===undefined)).toBe(true)
+  expect(guide.observations.map(m=>m.key)).toEqual(['window','entry','exit'])
+  expect(railwayGuide(frames.slice(0,600),'en')!.checks).toEqual([])
+})
 
 it('separates stopping before the track from stopping on it one brake tick later',()=>{
   const {at,before,end,cleanFrames,faultFrames}=pair('stopped',2,brakeUntil(800,24.9),brakeUntil(800,24.8))
