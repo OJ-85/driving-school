@@ -76,6 +76,41 @@ async root => {
     await timeline.waitFor()
     const impact = await timeline.getAttribute('max')
     if (await timeline.inputValue() !== impact || Number(impact) <= 0) throw Error('Wrong exam collision frame')
+    async function checkCrossing() {
+      const guide=page.locator('#junction-guide')
+      if(await guide.getAttribute('lang')!==language) throw Error('Wrong route guide language')
+      if(await page.locator('#other-label').textContent()!=={fi:'Muut tienkäyttäjät',sv:'Övriga trafikanter',en:'Other road users'}[language])
+        throw Error('Wrong road user legend')
+      const hit=guide.locator('[data-moment^="contact-"]')
+      if(!(await hit.textContent()).includes(copy.contact) || await hit.getAttribute('aria-current')!=='time')
+        throw Error('Missing collision marker')
+      const walker=guide.locator('[data-moment="walker-0"]')
+      const selected=await hit.evaluate(node=>getComputedStyle(node).backgroundColor)
+      await walker.click()
+      if(await walker.evaluate(node=>getComputedStyle(node).backgroundColor)!==selected) throw Error('Hover obscures current moment')
+      const first=await timeline.inputValue()
+      if(!(Number(first)>0 && Number(first)<Number(impact))) throw Error('Wrong pedestrian start time')
+      await page.waitForFunction(()=>document.querySelector('#exam-person').getAttribute('d') &&
+        document.querySelector('#trace-traffic-future').getAttribute('d'))
+      const framed=await page.evaluate(()=>{
+        const bounds=selector=>document.querySelector(selector).getBoundingClientRect()
+        const person=bounds('#exam-person'),road=bounds('canvas')
+        return person.top>bounds('#junction-caption').bottom && person.bottom<road.bottom &&
+          person.left>road.left && person.right<road.right
+      })
+      if(!framed) throw Error('Pedestrian obscured in the overhead view')
+      if(process.env.EXAM_SCREENSHOTS) {
+        await page.screenshot({path:'output/exam-crossing-'+language+'.png'})
+        await page.locator('canvas').first().scrollIntoViewIfNeeded()
+        await page.screenshot({path:'output/exam-crossing-road-'+language+'.png'})
+      }
+      await hit.click()
+      await page.waitForFunction(()=>document.querySelector('#trace-traffic-future').getAttribute('d')==='' &&
+        document.querySelector('#trace-player-future').getAttribute('d')==='')
+      if(await timeline.inputValue()!==impact) throw Error('Impact was not the final frame')
+      return first
+    }
+    const crossingStart=await checkCrossing()
     const camera = page.locator('#camera')
     if (await camera.textContent() !== {fi:'Vaihda ohjaamoon',sv:'Visa från förarplatsen',en:'Switch to driver view'}[language]) throw Error('Wrong camera or replay language')
     await camera.click()
@@ -171,6 +206,7 @@ async root => {
     await page.keyboard.press('Enter')
     await timeline.waitFor()
     if (await timeline.inputValue() !== impact || await timeline.getAttribute('max') !== impact) throw Error('Saved collision opened at a different tick')
+    if(await checkCrossing()!==crossingStart) throw Error('Saved pedestrian timing changed')
     await title(copy.groups.split(',')[1])
     await camera.click()
     if (await timeline.inputValue() !== impact) throw Error('Saved replay changed time on camera switch')

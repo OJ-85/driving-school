@@ -123,6 +123,7 @@ import { inspectionPart, inspectionText } from './content/inspection-language'
 import { eventsFor } from './learning/assessment'
 import { roadCue } from './sim/exam-route'
 import { route, streetIndex } from './sim/exam-road'
+import { residentialExamText } from './content/residential-exam-text'
 import { examRoadLesson } from './view/exercises'
 import type { PendingInput } from './controls/pending-input'
 import { keyboardClutch, keyboardSteer, stickSteer } from './controls/steering'
@@ -609,7 +610,7 @@ function show(next: Mode, preloadPhysics = true) {
     ? (next === 'replay' ? review.recording : recording).scenarioId : undefined
   const school = visible.world === 'school'
   const screened = visible.world === 'crossing' && visible.crossing === 'screened'
-  const sceneLanguage = editorPreview || school || visible.world === 'night-road' || translatedSceneId ? instrumentLanguage() : 'fi'
+  const sceneLanguage = editorPreview || school || visible.world === 'night-road' || visible.world==='exam-road' || translatedSceneId ? instrumentLanguage() : 'fi'
   const lesson = kamppi ? stationLesson(sceneLanguage,kamppi.scenarioId) : kallio ? (kallio.route ? plannedLesson(sceneLanguage) : kallio.walker ? kallioYieldLesson(sceneLanguage) : kallioLesson(sceneLanguage)) : visible.world === 'free-drive' ? crossingPractice?.lesson ?? freeLesson : visible.world === 'night-road' ? nightLesson(visible.variant,sceneLanguage) : visible.world === 'street' ? junctionLesson(visible) : visible.world === 'crossing' ? crossingLesson(visible.crossing)
     : visible.world === 'course' ? practiceLesson(visible.variant) : visible.world === 'exam-road' ? examRoadLesson(visible.variant) : visible.world === 'school' ? schoolLesson(visible.variant) : steeredLessons.get(visible.scenarioId)!
   el('open-history').hidden = next !== 'ready' && next !== 'result'
@@ -623,13 +624,14 @@ function show(next: Mode, preloadPhysics = true) {
   const nightCopy = nightDrivingText[sceneLanguage]
   canvas.lang = el('environment').lang = el('conditions').lang = el('other-label').lang = sceneLanguage
   canvas.setAttribute('aria-label', screened ? screenedCrossingText[sceneLanguage].scene : school ? schoolZoneText[sceneLanguage].scene :
+    visible.world==='exam-road' ? residentialExamText[sceneLanguage].title :
     translatedSceneId && sceneLanguage!=='fi' ? exerciseTitle(translatedSceneId,sceneLanguage) : lesson.scene)
   el('environment').textContent = lessonArea(lesson,sceneLanguage)
   const surface = visible.world === 'course' ? visible.surface : visible.world === 'street' && junctionWinter(visible.junction) ? 'snow' : 'dry'
   el('conditions').textContent = 'rain' in visible && visible.rain ? (sceneLanguage==='fi' ? 'Kesä · vesisade · märkä tie' : junctionLabels[sceneLanguage].rain) :
     visible.world === 'night-road' ? (visible.animal ? nightCopy.dusk : nightCopy.night) :
     visible.world === 'crossing' ? crossingWeather[sceneLanguage][crossingEnvironment(visible)] :
-    school || kallio || kamppi || visible.world === 'shared-street' || visible.world === 'signposted' || visible.world === 'rural-entry' || visible.world === 'overtaking' ? pickerText[sceneLanguage].summerDry :
+    school || kallio || kamppi || visible.world==='exam-road' || visible.world === 'shared-street' || visible.world === 'signposted' || visible.world === 'rural-entry' || visible.world === 'overtaking' ? pickerText[sceneLanguage].summerDry :
     visible.world === 'motorway' ? (visible.scenarioId === winterMotorway.id ? pickerText[sceneLanguage].winterDry : pickerText[sceneLanguage].summerDry) :
     visible.world === 'parking' || crossingPractice || (practiceCourse && !riskCourse) ? pickerText[sceneLanguage].summerDry :
     visible.world === 'rural-tour' ? (visible.thaw ? ruralTourText[sceneLanguage].conditions : pickerText[sceneLanguage].summerDry) :
@@ -642,6 +644,7 @@ function show(next: Mode, preloadPhysics = true) {
   el('shift-keys').hidden = visible.world !== 'course' || !visible.manual?.shift
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
+  if(visible.world==='exam-road') el('other-label').textContent=residentialExamText[sceneLanguage].others
   if (visible.world==='shared-street') {
     const users=sharedStreetReplayText[sceneLanguage]
     el('other-car').hidden=false

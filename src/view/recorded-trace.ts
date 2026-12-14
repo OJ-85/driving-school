@@ -2,6 +2,19 @@ import {HZ} from '../sim/vehicle'
 
 export type Position={x:number,z:number}
 
+// Long exam legs keep sparse replay keyframes. Copy only coordinates so
+// drawing the path does not retain the full simulation for every tick.
+export function positionTrace(frames:readonly (Position & {tick:number})[]) {
+  const last=frames.at(-1)!.tick
+  const positions=new Float64Array(2*(last+1))
+  for(const {tick,x,z} of frames) {
+    positions[2*tick]=x
+    positions[2*tick+1]=z
+  }
+  const position=(tick:number)=>({x:positions[2*tick],z:positions[2*tick+1]})
+  return (tick:number)=>sampleTrace(position,tick,last)
+}
+
 // Sample a short window on either side of the cursor. The line stops at the last
 // recorded point even on contact, a wrong exit or an incomplete lap.
 export function recordedTrace(points:readonly Position[],tick:number,clearance=2.7) {

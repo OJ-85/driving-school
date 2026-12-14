@@ -337,7 +337,7 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #junction-checks [data-moment^="back-"]:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;align-items:center}
 #junction-checks span[data-moment]{background:transparent;color:#634d2d;border:1px dashed #95794f}
 #junction-moments{display:grid;gap:.35rem;margin-top:.5rem}
-#junction-guide button:hover{background:#d5e5db}
+#junction-guide button:not([aria-current=time]):hover{background:#d5e5db}
 #junction-guide [aria-current=time]{background:#214c3f;color:white;border-color:#214c3f;box-shadow:inset .22rem 0 #f6be57}
 #junction-guide label{display:flex;align-items:center;gap:.45rem;margin-top:.7rem;font-size:.875rem;cursor:pointer}
 #show-paths{margin:0;width:1.1rem;height:1.1rem;accent-color:#214c3f}

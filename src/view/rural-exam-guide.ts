@@ -7,7 +7,7 @@ import { eventsFor } from '../learning/assessment'
 import type { Session } from '../sim/replay'
 import { ruralMeeting, ruralPosition, ruralRoad, ruralTour, ruralTraffic, type RuralTourState } from '../sim/rural-tour'
 import { bodyPoint, HZ, type Input, type Pose } from '../sim/vehicle'
-import { drawTrace, sampleTrace, type Position } from './recorded-trace'
+import { drawTrace, positionTrace, sampleTrace, type Position } from './recorded-trace'
 import { brakeLine, startedBraking } from './replay-brake'
 import { ruralSignMoments, ruralSpeed } from './rural-tour-review'
 
@@ -25,15 +25,12 @@ export function ruralExamGuide(frames:readonly Session[],language:LessonLanguage
   const last=end.tick
   // Keep only coordinates for the learner. Derive traffic on demand from
   // the same travel clock as the simulation, including across speed changes.
-  const positions=new Float64Array(2*(last+1))
-  const position=(tick:number)=>({x:positions[2*tick],z:positions[2*tick+1]})
+  const own=positionTrace(frames)
   let previous=-1,meeting=0,braked=false,shownSection=-1,previousTick=-1
   for(const frame of frames) {
     if(frame.world!=='rural-tour' || frame.tick===previousTick) continue
     const {tick,distance}=frame
     previousTick=tick
-    positions[2*tick]=frame.x
-    positions[2*tick+1]=frame.z
     // Each multiple of the traffic interval is one passing car. Mark the
     // first tick its centre is level with or behind the learner's centre.
     const index=Math.floor((road.travelTime(distance)-(frame.trafficPhase-tick/HZ))/spacing)
@@ -86,7 +83,7 @@ export function ruralExamGuide(frames:readonly Session[],language:LessonLanguage
 
   function project(frame:RuralTourState) {
     const {tick,distance}=frame
-    drawTrace('trace-player',sampleTrace(position,tick,last))
+    drawTrace('trace-player',own(tick))
     const [actor]=ruralTraffic(frame,65)
     drawTrace('trace-traffic',actor ? sampleTrace(i=>road.trafficAt(actor.time+(tick-i)/HZ),tick,last) : {past:[],future:[]})
     path('rural-brake',brakeLine(frame,inputs))

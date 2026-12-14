@@ -7,7 +7,7 @@ import { activeExam } from '../content/road-scenarios'
 import { crossingClosePass, crossingEncounter } from './crossing'
 import type { ClosePass } from './collisions'
 import { roadPose, route, streetIndex } from './exam-road'
-import { nearChildren } from './school-zone'
+import { exceedsSchoolSpeed, nearChildren } from './school-zone'
 import { gazeTarget } from './observation'
 import { HZ, followLane, type DriveFrame, type Gear, type Input } from './vehicle'
 import { course, startPractice, stepPractice, type PracticeState } from './practice'
@@ -96,9 +96,9 @@ export function stepRoad(s: RouteState, input: Input, version: Recording['versio
     if (!events.some(event => event.rule === rule && event.at === at))
       events = [...events, { tick, rule, at, ...(closePass && {closePass}) }]
   }
-  if (motion.speed * 3.6 > street.limit) record('limit', street.at)
+  if (exceedsSchoolSpeed(motion.speed,street.limit)) record('limit', street.at)
   const traffic = examVariants[s.variant].traffic
-  if (nearChildren(route.schoolGate - distance, traffic.children, triggers) && motion.speed * 3.6 > triggers.cautionSpeed) record('children', route.schoolGate)
+  if (nearChildren(route.schoolGate - distance, traffic.children, triggers) && exceedsSchoolSpeed(motion.speed,triggers.cautionSpeed)) record('children', route.schoolGate)
 
   let changedWalkers: typeof s.walkers[number][] | undefined
   let contact = false, nearMiss = false
