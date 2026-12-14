@@ -7,6 +7,18 @@ import {sampleTrace,type Position} from './recorded-trace'
 type Actor=FreeCarPass['actor']|'walker'|'bike'
 type Track={first:number,xy:Float64Array}
 
+// The cyclist can set off while the car is still on the pedestrian crossing.
+// Follow the moving road user even if someone on the pavement is closer.
+export function activeCrossing(frame:FreeDriveState) {
+  const {walker,cyclist,x,z}=frame
+  if(Math.abs(x)>freeCrossing.halfWidth) return
+  const walk=Math.abs(z-freeCrossing.z),ride=Math.abs(z-freeCycleCrossing.z)
+  const walking=walker?.started && !walker.yielded && walker.x>freeCrossing.endX && walk<=30
+  const riding=cyclist?.started && !cyclist.yielded && cyclist.x<freeCycleCrossing.endX && ride<=22
+  if(walking && (!riding || walk<ride)) return 'walker'
+  if(riding) return 'bike'
+}
+
 // Cars enter the busy district at different times. Keep separate coordinates
 // for each actor so a change of nearest neighbour never joins two paths.
 export function freeTrafficTraces(frames:readonly Session[]) {
@@ -41,8 +53,8 @@ export function freeTrafficTraces(frames:readonly Session[]) {
     if(event.rule.startsWith('walker')) events.set(event.tick,'walker')
     if(event.rule.startsWith('cycle')) events.set(event.tick,'bike')
   }
-  return (frame:FreeDriveState)=>{
-    let actor=events.get(frame.tick)
+  return (frame:FreeDriveState,focus?:'walker'|'bike')=>{
+    let actor=events.get(frame.tick) ?? focus ?? activeCrossing(frame)
     if(!actor) {
       let nearest=30
       for(const [id,{first,xy}] of tracks) {

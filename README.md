@@ -62,6 +62,8 @@ Valitse läheltä piti -tapahtuma nähdäksesi hetken, jolloin auto oli lähimp�
 
 Suojatien jälkeen pohjoiseen ajettaessa Keskuskadulla on korotettu pyörätien jatke. Sininen B7-merkki näkyy kummastakin ajosuunnasta. Seuraa sivulta lähestyvää pyöräilijää ja anna hänen ylittää katu esteettä. Jos pyöräilijä joutuu jarruttamaan tai osut häneen, palautteesta pääsee kyseiseen ajohetkeen. [Tieliikennelaki, liite 3.2, B7](https://www.finlex.fi/fi/lainsaadanto/2018/729).
 
+Valitse uusinnasta hetki, jolloin jalankulkija tai pyöräilijä lähti liikkeelle. Yläkuva näyttää hänen kulkureittinsä. Vaikka pyöräilijä lähtee liikkeelle jo auton ylittäessä suojatietä, näet kummankin ylityksen palautteen erikseen.
+
 Valitse **Pyörätien jatke Keskuskadulla**, jos haluat harjoitella juuri tätä ylitystä. Harjoitus alkaa auton lähestyessä jatketta ja päättyy, kun olet ajanut sen yli. Pääset samaan harjoitukseen myös B7-teoriakysymyksen väärästä vastauksesta ja vapaan ajon pyöräilijäpalautteesta.
 
 Harjoituksessa **Pyörätieltä ajoradalle** ajat samalla kadulla ilman väistämistä ohjaavaa merkkiä tai valoa. Vasemmalta lähestyvä pyöräilijä väistää ajoradan liikennettä. Seuraa, jääkö hän odottamaan vai lähteekö hän ylittämään katua, jos pysähdyt ennen pyörätietä. Myös tätä tilannetta koskevasta teoriakysymyksestä pääsee suoraan ajoon.
