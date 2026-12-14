@@ -5,12 +5,16 @@ export type Position={x:number,z:number}
 // Sample a short window on either side of the cursor. The line stops at the last
 // recorded point even on contact, a wrong exit or an incomplete lap.
 export function recordedTrace(points:readonly Position[],tick:number,clearance=2.7) {
+  return sampleTrace(i=>points[i],tick,points.length-1,clearance)
+}
+
+export function sampleTrace(at:(tick:number)=>Position,tick:number,lastTick:number,clearance=2.7) {
   function segment(direction:1|-1) {
-    const start=points[tick], result:Position[]=[]
-    const limit=Math.min(4*HZ,direction===1 ? points.length-1-tick : tick)
+    const start=at(tick), result:Position[]=[]
+    const limit=Math.min(4*HZ,direction===1 ? lastTick-tick : tick)
     for(let i=0;i<limit;) {
       i=Math.min(i+4,limit)
-      const point=points[tick+i*direction]
+      const point=at(tick+i*direction)
       if(Math.hypot(point.x-start.x,point.z-start.z)<clearance) continue
       const last=result.at(-1)
       if(!last || Math.hypot(point.x-last.x,point.z-last.z)>.05) result.push(point)

@@ -1,5 +1,10 @@
 export const ruralGuideText={
   fi:{
+    tour:'Kohtaamiset ja nopeusrajoitukset',meeting:'Kohtaaminen',next:'Seuraava merkki',
+    margin:'Väli keskiviivaan',across:'Keskiviivan yli',approaching:'Vastaantulija',beside:'Autot rinnakkain',
+    keep:'Katso kauas eteen ja seuraa oman kaistasi keskiosaa.',
+    pass:'Vertaa ajolinjoja ja tarkista, paljonko tilaa jätit keskiviivaan.',
+    slow:'Tarkista nopeutesi ja hidasta ennen uutta rajoitusta.',
     thaw:'Renkaat ja tien pinta',economy:'Nopeus ja jarrutus',approach:'Matkaa vaurioon',
     under:'Renkaat vaurion kohdalla',clear:'Renkaat pois vauriolta',
     before:'Ennen jarrutusta',low:'Hitaimmillaan jarrutuksessa',again:'Kiihdytyksen jälkeen',
@@ -7,6 +12,11 @@ export const ruralGuideText={
     entry:'Matkaa kylämerkille',steady:'Matkaa suoran loppuun',
   },
   sv:{
+    tour:'Möten och hastighetsgränser',meeting:'Möte',next:'Nästa skylt',
+    margin:'Avstånd till mittlinjen',across:'Över mittlinjen',approaching:'Mötande bil',beside:'Bilarna sida vid sida',
+    keep:'Se långt framåt och följ mitten av ditt körfält.',
+    pass:'Jämför körlinjerna och kontrollera hur stort avstånd du höll till mittlinjen.',
+    slow:'Kontrollera farten och sakta ner före den nya hastighetsgränsen.',
     thaw:'Däck och vägyta',economy:'Fart och inbromsning',approach:'Avstånd till skadan',
     under:'Däck på skadan',clear:'Däcken har lämnat skadan',
     before:'Före inbromsningen',low:'Lägsta fart under inbromsningen',again:'Efter accelerationen',
@@ -14,6 +24,11 @@ export const ruralGuideText={
     entry:'Avstånd till hastighetsskylten',steady:'Kvar av raksträckan',
   },
   en:{
+    tour:'Oncoming traffic and speed limits',meeting:'Meeting',next:'Next sign',
+    margin:'Gap to centre line',across:'Over centre line',approaching:'Oncoming car',beside:'Cars alongside',
+    keep:'Look well ahead and follow the centre of your lane.',
+    pass:'Compare the two paths and check how much space you left at the centre line.',
+    slow:'Check your speed and slow down before the new limit.',
     thaw:'Tyres and road surface',economy:'Speed and braking',approach:'Distance to damage',
     under:'Tyres on damaged ground',clear:'Tyres off damaged ground',
     before:'Before braking',low:'Lowest speed while braking',again:'After accelerating',

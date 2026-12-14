@@ -27,7 +27,14 @@ function compileRoad({sections,bends,finishDistance}:{sections:typeof map.sectio
     const i=sectionAt(at)
     return trafficTimes[i]+(at-sections[i].at)/speeds[i]
   }
-  return {pose,sectionAt,sections,trafficTimes,speeds,travelTime,finishDistance}
+  function trafficAt(time:number) {
+    let i=trafficTimes.length-1
+    while(i && time<trafficTimes[i]) i--
+    const at=sections[i].at+(time-trafficTimes[i])*speeds[i]
+    const car=pose(at,-map.width/4)
+    return {...car,heading:car.heading+Math.PI,at,speed:speeds[i],time}
+  }
+  return {pose,sectionAt,sections,trafficTimes,speeds,travelTime,trafficAt,finishDistance}
 }
 const original=compileRoad({...map,finishDistance:triggers.finishDistance})
 const village=ruralTour.scenarios.economy
@@ -42,16 +49,12 @@ export function ruralRoad(s:Pick<RuralTourState,'routeIndex'|'economy'|'thaw'>) 
 }
 export function ruralTraffic(s:Pick<RuralTourState,'distance'|'tick'|'trafficPhase'|'routeIndex'|'economy'|'thaw'>,range:number) {
   if (s.economy || s.thaw) return []
-  const {travelTime,trafficTimes,speeds,sections,pose:ruralPose}=ruralRoad(s)
+  const {travelTime,trafficAt}=ruralRoad(s)
   const earliest=travelTime(s.distance-range), latest=travelTime(s.distance+range)
   const base=s.trafficPhase-s.tick/HZ
   const cars=[]
   for(let time=base+Math.ceil((earliest-base)/stream.spacingSeconds)*stream.spacingSeconds;time<=latest;time+=stream.spacingSeconds) {
-    let i=trafficTimes.length-1
-    while(i && time<trafficTimes[i]) i--
-    const at=sections[i].at+(time-trafficTimes[i])*speeds[i]
-    const pose=ruralPose(at,-map.width/4)
-    cars.push({...pose,heading:pose.heading+Math.PI,at,speed:speeds[i]})
+    cars.push(trafficAt(time))
   }
   return cars
 }
@@ -78,6 +81,17 @@ export function startRuralTour(seed:number,scenarioId=ruralTour.scenarios.standa
 export function exceedsRuralSpeed(speed:number,limit:number) {
   return Math.abs(speed)>limit/3.6
 }
+export function ruralPosition(car:Pick<Vehicle,'heading'|'x'|'z'>,distance:number,road:ReturnType<typeof ruralPose>) {
+  const angle=car.heading-road.heading
+  const side=(car.x-road.x)*Math.cos(road.heading)+(car.z-road.z)*Math.sin(road.heading)
+  const halfWidth=.9*Math.abs(Math.cos(angle))+2.2*Math.abs(Math.sin(angle))
+  return {angle,side,halfWidth,front:distance+2.2*Math.cos(angle)}
+}
+export function ruralMeeting(distance:number,speed:number,angle:number,actor:{at:number,speed:number}) {
+  const clear=actor.at-distance-4.4
+  const closing=actor.speed+Math.max(0,speed*Math.cos(angle))
+  return {clear,closing,imminent:clear>=0 && clear<1.6*closing}
+}
 export function stepRuralTour(s:RuralTourState,input:Input):RuralTourState {
   if(s.outcome!=='driving') return s
   const {pose:ruralPose,sectionAt:ruralSection,sections,finishDistance}=ruralRoad(s)
@@ -87,10 +101,7 @@ export function stepRuralTour(s:RuralTourState,input:Input):RuralTourState {
   // Project the car onto the local road tangent to measure progress through bends.
   const prev=ruralPose(s.distance)
   const distance=s.distance+(car.x-prev.x)*Math.sin(prev.heading)-(car.z-prev.z)*Math.cos(prev.heading)
-  const road=ruralPose(distance), angle=car.heading-road.heading
-  const side=(car.x-road.x)*Math.cos(road.heading)+(car.z-road.z)*Math.sin(road.heading)
-  const halfWidth=.9*Math.abs(Math.cos(angle))+2.2*Math.abs(Math.sin(angle))
-  const front=distance+2.2*Math.cos(angle)
+  const {angle,side,halfWidth,front}=ruralPosition(car,distance,ruralPose(distance))
   const section=ruralSection(front)
   const overLimitTicks=exceedsRuralSpeed(car.speed,sections[section].limit) ? s.overLimitTicks+1 : 0
   let events=s.events, outcome:RuralTourState['outcome']='driving'
@@ -118,8 +129,7 @@ export function stepRuralTour(s:RuralTourState,input:Input):RuralTourState {
   if(s.thaw ? side-halfWidth<0 : side<0) record('lane')
   if(side-halfWidth<0) for(const actor of ruralTraffic({...s,distance,tick},65)) {
     if(roadUserContact(car,actor.x,actor.z,'car',2,actor.heading)) {record('contact');outcome='collision';break}
-    const clear=actor.at-distance-4.4
-    if(side-halfWidth < -map.width/4+.9 && clear>=0 && clear<1.6*(actor.speed+Math.max(0,car.speed*Math.cos(angle)))) {
+    if(side-halfWidth < -map.width/4+.9 && ruralMeeting(distance,car.speed,angle,actor).imminent) {
       record('conflict');outcome='danger';break
     }
   }

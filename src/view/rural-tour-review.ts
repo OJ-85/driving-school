@@ -2,7 +2,7 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import { ruralTourText } from '../content/rural-tour-text'
 import { thawRoad, thawWheelNames } from '../sim/gravel-thaw'
 import type { Session } from '../sim/replay'
-import { exceedsRuralSpeed, ruralRoad, ruralTour, type RuralTourState } from '../sim/rural-tour'
+import { exceedsRuralSpeed, ruralPosition, ruralRoad, ruralTour, type RuralTourState } from '../sim/rural-tour'
 
 const village=ruralTour.scenarios.economy.economy
 const limit=village.sections[1].limit
@@ -70,26 +70,32 @@ export function practiceMoments(end:RuralTourState,frames:readonly Session[],lan
   return moments
 }
 
+export function ruralSignMoments(end:RuralTourState,frames:readonly Session[]) {
+  const {sections,pose}=ruralRoad(end)
+  const signs:{tick:number,key:string,label:string}[]=[]
+  let next=1
+  for(const frame of frames) {
+    if(next===sections.length) break
+    // Only calculate the tangent when the front could have reached the sign.
+    if(frame.world!=='rural-tour' || frame.distance+2.2<sections[next].at) continue
+    if(ruralPosition(frame,frame.distance,pose(frame.distance)).front<sections[next].at) continue
+    const {name,limit}=sections[next]
+    signs.push({tick:frame.tick,key:'section-'+next,label:name+' · '+limit+' km/h'})
+    next++
+  }
+  return signs
+}
+
 export function ruralTourReplay(end:RuralTourState,frames:readonly Session[],checks:{tick:number,label:string}[],language:LessonLanguage,
-  practice?:readonly {tick:number,label:string}[]) {
+  observations?:readonly {tick:number,label:string}[]) {
   const copy=ruralTourText[language], labels=new Map<number,string>()
   function add(tick:number,label:string) {
     const previous=labels.get(tick)
     labels.set(tick,previous ? previous+' · '+label : label)
   }
   for (const {tick,label} of checks) add(tick,label)
-  if(end.thaw || end.economy) {
-    for(const {tick,label} of practice ?? practiceMoments(end,frames,language)) add(tick,label)
-  } else {
-    const {sections}=ruralRoad(end)
-    let next=1
-    for (const frame of frames) {
-      if (next===sections.length) break
-      if (frame.world!=='rural-tour' || frame.distance+2.2<sections[next].at) continue
-      const {name,limit}=sections[next++]
-      add(frame.tick,name+' · '+limit+' km/h')
-    }
-  }
+  const moments=observations ?? (end.thaw || end.economy ? practiceMoments(end,frames,language) : ruralSignMoments(end,frames))
+  for(const {tick,label} of moments) add(tick,label)
   const heading=end.thaw ? copy.thawChecks : end.economy ? copy.speedChecks : copy.sections
   return {heading,labels:new Map([...labels].sort(([a],[b])=>a-b))}
 }
