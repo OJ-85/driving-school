@@ -410,6 +410,8 @@ npx playwright install chromium
 npm run test:smoke
 ```
 
+Komento `npm test -- tests/rural-entry-rule-pairs.test.ts` vertaa Harjuntielle liittymistä vasemmalle ja oikealle. Jokainen virheellinen ajo tuottaa yhden havainnon, jonka ajankohta, palaute ja arviointi tarkistetaan. Vertailuajo käyttää samoja lähtöasetuksia ja liikennettä. Molemmat ajot toistetaan tallenteesta.
+
 Komento `npm test -- tests/roadworks-rule-pairs.test.ts` tarkistaa Siltatien työmaan ajot ja uusinnat. Yhdessä ajoparissa auton keskikohta pysyy oikealla, mutta vinoon pysähtyneen auton etukulma osuu vastaantulevaan autoon.
 
 Komento `npm test -- tests/railway-rule-pairs.test.ts` vertaa Ratatien tasoristeyksen puhtaita ja virheellisiä ajoja. Uusinnasta tarkistetaan katseiden ajoitus, junan viimeisen vaunun sijainti, pysähtymispaikka ja ajolinja.
