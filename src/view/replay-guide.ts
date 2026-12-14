@@ -9,6 +9,8 @@ import type {LeftTurnState} from '../sim/left-turn'
 import type {NarrowStreetState} from '../sim/narrow-street'
 import type {RailwayState} from '../sim/railway'
 import type {Session} from '../sim/replay'
+import type {RoadworksState} from '../sim/roadworks'
+import {roadworksGuide} from './roadworks-guide'
 import {railwayGuide} from './railway-guide'
 import type {SharedStreetState} from '../sim/shared-street'
 import {sharedStreetGuide} from './shared-street-guide'
@@ -24,7 +26,7 @@ const el=(id:string)=>document.getElementById(id)!
 
 // The overhead camera points straight down with north up. Map SVG units to road metres
 // using the actual camera, so resizing the view does not move the paths off their lanes.
-function projectPaths(camera:PerspectiveCamera,state:State|CrossingState|RoundaboutState|CycleTurnState|LeftTurnState|NarrowStreetState|SharedStreetState|RailwayState) {
+function projectPaths(camera:PerspectiveCamera,state:State|CrossingState|RoundaboutState|CycleTurnState|LeftTurnState|NarrowStreetState|SharedStreetState|RailwayState|RoadworksState) {
   const height=2*camera.position.y*Math.tan(camera.fov*Math.PI/360)
   const width=height*camera.aspect
   el('junction-paths').querySelector('svg')!.setAttribute('viewBox',
@@ -46,14 +48,14 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
   const panel=el('junction-guide'), overlay=el('junction-paths')
   const toggle=el('show-paths') as HTMLInputElement
   const checks=el('junction-checks'), moments=el('junction-moments')
-  let guide:ReturnType<typeof junctionGuide|typeof crossingGuide|typeof roundaboutGuide|typeof cycleTurnGuide|typeof leftTurnGuide|typeof narrowStreetGuide|typeof sharedStreetGuide|typeof railwayGuide>
+  let guide:ReturnType<typeof junctionGuide|typeof crossingGuide|typeof roundaboutGuide|typeof cycleTurnGuide|typeof leftTurnGuide|typeof narrowStreetGuide|typeof sharedStreetGuide|typeof railwayGuide|typeof roadworksGuide>
   const controls=new Map<HTMLButtonElement,number>()
   toggle.addEventListener('change',redraw)
 
   function open(frames:readonly Session[],language:LessonLanguage) {
     guide=junctionGuide(frames,language) ?? crossingGuide(frames,language) ??
       roundaboutGuide(frames,language) ?? cycleTurnGuide(frames,language) ?? leftTurnGuide(frames,language) ??
-      narrowStreetGuide(frames,language) ?? sharedStreetGuide(frames,language) ?? railwayGuide(frames,language)
+      narrowStreetGuide(frames,language) ?? sharedStreetGuide(frames,language) ?? railwayGuide(frames,language) ?? roadworksGuide(frames,language)
     overlay.hidden=true
     panel.hidden=!guide
     checks.replaceChildren()
@@ -64,8 +66,8 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
     el('junction-guide-title').textContent=guide.title
     el('paths-label').textContent=junctionReplayText[language].paths
     el('recorded-routes').setAttribute('display',guide.world!=='street' && guide.world!=='crossing' ? 'inline' : 'none')
-    el('shared-reading').hidden=guide.world!=='shared-street' && guide.world!=='railway'
-    for(const world of ['street','crossing','roundabout','cycle-turn','left-turn','shared-street','railway']) {
+    el('shared-reading').hidden=guide.world!=='shared-street' && guide.world!=='railway' && guide.world!=='roadworks'
+    for(const world of ['street','crossing','roundabout','cycle-turn','left-turn','shared-street','railway','roadworks']) {
       el(world+'-routes').setAttribute('display',guide.world===world ? 'inline' : 'none')
     }
 
@@ -98,6 +100,7 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
       guide?.world==='left-turn' && frame.world==='left-turn' ? guide.describe(frame) :
       guide?.world==='narrow-street' && frame.world==='narrow-street' ? guide.describe(frame) :
       guide?.world==='shared-street' && frame.world==='shared-street' ? guide.describe(frame) :
+      guide?.world==='roadworks' && frame.world==='roadworks' ? guide.describe(frame) :
       guide?.world==='railway' && frame.world==='railway' ? guide.describe(frame) :
       guide?.world==='roundabout' && frame.world==='roundabout' ? guide.describe(frame) : undefined
     if(!detail) return
@@ -132,6 +135,9 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
         projectPaths(camera,frame)
         guide.project(frame)
       } else if(guide?.world==='shared-street' && frame.world==='shared-street') {
+        projectPaths(camera,frame)
+        guide.project(frame)
+      } else if(guide?.world==='roadworks' && frame.world==='roadworks') {
         projectPaths(camera,frame)
         guide.project(frame)
       } else if(guide?.world==='railway' && frame.world==='railway') {

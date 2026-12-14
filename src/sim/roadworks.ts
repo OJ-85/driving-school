@@ -27,14 +27,15 @@ export function startRoadworks(seed:number,variant:FileVariant<typeof roadworks>
     signal:'off',cancellationArmed:false,gaze:'forward',tick:0,eventTick:null,events:[],outcome:'driving'}
 }
 
-function frontZ(car:Pick<Vehicle,'z'|'heading'>) {
-  return car.z-2.2*Math.abs(Math.cos(car.heading))-0.9*Math.abs(Math.sin(car.heading))
+export function workPosition(car:Pick<Vehicle,'z'|'heading'>) {
+  const c=Math.abs(Math.cos(car.heading)),s=Math.abs(Math.sin(car.heading))
+  return {frontZ:car.z-2.2*c-0.9*s,rearZ:car.z+2.2*c+0.9*s,halfX:0.9*c+2.2*s}
 }
 export function controllerX(released:boolean) {
   return map.halfWidth+(released ? 0.90 : -0.22)
 }
 export function workLimit(car:Pick<Vehicle,'z'|'heading'>) {
-  const z = frontZ(car)
+  const z = workPosition(car).frontZ
   return z <= map.limitZ && z > map.restoreZ ? map.workLimit : map.limit
 }
 export function workSteering(s:RoadworksState) {
@@ -51,9 +52,9 @@ export function stepRoadworks(prev:RoadworksState,input:Input):RoadworksState {
   function record(rule:keyof typeof roadworks.rules) {
     if (!events.some(e => e.rule === rule)) events = [...events,{tick,rule}]
   }
-  if (!released && frontZ(car) <= map.controllerZ) record('stop')
+  const {frontZ,halfX}=workPosition(car)
+  if (!released && frontZ <= map.controllerZ) record('stop')
   if (car.speed*3.6 > workLimit(car)) record('limit')
-  const halfX = 0.9*Math.abs(Math.cos(car.heading))+2.2*Math.abs(Math.sin(car.heading))
   const settled = prev.signal === 'left' ? car.x <= -halfX : car.x >= halfX
   const lights = indicators(prev,input.signal,car.steering,settled)
   if ((prev.x > 0 && car.x <= 0 && lights.signal !== 'left') ||
