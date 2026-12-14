@@ -134,5 +134,9 @@ export default async function railwayRoadworksLanguages(page,base) {
   await click('review')
   assert.match(await text('timestamp'),/Track clear/)
   assert.doesNotMatch(await text('observations'),/train/i)
+  assert.equal(await by('junction-checks').locator('span[data-moment]').count(),2)
+  assert.equal(await by('junction-checks').locator('button').count(),0)
+  assert.match(await text('junction-checks'),/Left No check.*Right No check/)
+  assert.match(await text('shared-reading'),/35 m.*6 s/)
   return {passed,released,entered,cleared}
 }

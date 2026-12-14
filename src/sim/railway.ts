@@ -37,24 +37,32 @@ function extents(heading:number) {
   const sin = Math.abs(Math.sin(heading)), cos = Math.abs(Math.cos(heading))
   return {halfX:0.9*cos+2.2*sin,halfZ:2.2*cos+0.9*sin}
 }
+export function railwayPosition(car:Pick<Vehicle,'heading'|'z'>) {
+  const {halfX,halfZ}=extents(car.heading)
+  const frontZ=car.z-halfZ,rearZ=car.z+halfZ
+  const before=frontZ>map.deckHalfWidth
+  return {halfX,frontZ,rearZ,before,onDeck:!before && rearZ>= -map.deckHalfWidth,
+    canCheck:before && frontZ<=triggers.observationDistance}
+}
+
+export function recentRailwayCheck(entry:number,check:number|null) {
+  return check!==null && entry-check<=triggers.observationSeconds*HZ
+}
+
 export function stepRailway(prev:RailwayState,input:Input):RailwayState {
   if (prev.outcome !== 'driving') return prev
   const car = moveVehicle(prev,input,7.2,map.limit/3.6), tick = prev.tick+1, gaze = gazeTarget(input)
-  const {halfX,halfZ} = extents(car.heading)
+  const {halfX,rearZ,onDeck,canCheck}=railwayPosition(car)
   const train = prev.train && {...prev.train,x:prev.train.x+prev.train.direction*prev.train.speed/HZ}
-  const frontZ = car.z-halfZ, rearZ = car.z+halfZ
-  const before = frontZ > map.deckHalfWidth
-  const onDeck = !before && rearZ >= -map.deckHalfWidth
-  const canCheck = before && frontZ <= triggers.observationDistance
   const leftTick = canCheck && gaze === 'left' ? tick : prev.leftTick
   const rightTick = canCheck && gaze === 'right' ? tick : prev.rightTick
   let events = prev.events, outcome:RailwayState['outcome'] = 'driving'
   function record(rule:keyof typeof railway.rules) {
     if (!events.some(e => e.rule === rule)) events = [...events,{tick,rule}]
   }
-  if (onDeck && prev.z-extents(prev.heading).halfZ > map.deckHalfWidth) {
+  if (onDeck && railwayPosition(prev).before) {
     if (trainPhase(train) !== 'clear') record('yield')
-    if (leftTick === null || rightTick === null || tick-Math.min(leftTick,rightTick) > triggers.observationSeconds*HZ) record('look')
+    if (!recentRailwayCheck(tick,leftTick) || !recentRailwayCheck(tick,rightTick)) record('look')
   }
   if (car.x < 0) record('lane')
   if (onDeck && car.speed === 0) record('stopped')

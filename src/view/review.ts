@@ -61,6 +61,7 @@ import {sharedStreetReplayText} from '../content/shared-street-replay-text'
 import { roadworks, workLimit } from '../sim/roadworks'
 import { railway, trainPhase } from '../sim/railway'
 import { railwayText } from '../content/railway-text'
+import { railwayReplayText } from '../content/railway-replay-text'
 import { roadworksText } from '../content/roadworks-text'
 import { busStop } from '../sim/bus-stop'
 import { busLaneStage, laneChange } from '../sim/lane-change'
@@ -894,13 +895,9 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         if (permission) checks.push({tick:permission.tick,label:text.released})
         checks.sort((a,b) => a.tick-b.tick)
       }
-      if (end.world === 'railway' && end.train) {
-        const text=railwayText[language]
-        observations.labels![0].textContent = text.events
-        const entered = frames.find(f => f.world === 'railway' && trainPhase(f.train) === 'on-road')
-        const cleared = frames.find(f => f.world === 'railway' && trainPhase(f.train) === 'clear')
-        if (entered) checks.push({tick:entered.tick,label:text.entered})
-        if (cleared) checks.push({tick:cleared.tick,label:text.cleared})
+      if (end.world === 'railway') {
+        observations.labels![0].textContent = end.train ? railwayText[language].events : railwayReplayText[language].events
+        checks.push(...guideChecks)
         checks.sort((a,b) => a.tick-b.tick)
       }
       if (end.world === 'street' && end.tram) {

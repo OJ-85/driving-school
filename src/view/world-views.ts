@@ -15,7 +15,9 @@ export const aboveFocus: { [W in World]: AboveFocus } = {
   kamppi: 'car',
   parking: state => parkingRoads.get((state as Extract<Session, { world: 'parking' }>).scenarioId)!.target,
   'night-road': state => ({ x: state.x, z: state.z - 14 }),
-  'lane-change': 'car', 'bus-stop': 'car', railway: 'car', 'shared-street': 'car', roadworks: 'car',
+  // Keep the rails in frame from the first eligible check until the rear clears.
+  railway: state => ({x:state.x,z:state.z-Math.min(14,Math.max(0,state.z/2))}),
+  'lane-change': 'car', 'bus-stop': 'car', 'shared-street': 'car', roadworks: 'car',
   motorway: 'car', 'exam-road': 'car', 'rural-entry': 'car', overtaking: 'car', 'free-drive': 'car', signposted: 'car', 'rural-tour': 'car',
   street: 'scene', course: 'scene', departure: 'scene', crossing: 'scene', 'cycle-turn': 'scene', 'left-turn': 'scene',
   // Follow the north exit beyond the ring so the car stays in shot on the longer two-lane route.

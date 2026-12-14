@@ -1,0 +1,32 @@
+export const railwayReplayText={
+  fi:{
+    title:'Katseet ennen radan ylitystä',events:'Havainnot ja radan ylitys',
+    fromLeft:'Vasemmalta',fromRight:'Oikealta',brake:'Ensimmäinen jarrutus',stopped:'Auto pysähtyi ennen rataa',
+    window:'Havaintoalue alkoi',entry:'Auton keula saapui tasoristeykseen',exit:'Auton takaosa ylitti radan',
+    valid:'Hyväksytty',expired:'Vanhentunut',early:'Liian kaukaa',late:'Liian myöhään',
+    timing:(metres:number,seconds:number)=>`Harjoitus hyväksyy katseen, kun auton keula on enintään ${metres} m radan keskilinjasta ja ylityksen alkuun on enintään ${seconds} s.`,
+    wait:'Odota ennen kiskoja, kunnes viimeinenkin vaunu on ohittanut tien. Tarkista sitten molemmat suunnat uudelleen.',
+    cross:'Katso radan molempiin suuntiin ja varmista, että auton takapäällekin on tilaa radan toisella puolella.',
+    crossing:'Jatka pysähtymättä, kunnes koko auto on radan toisella puolella.',
+  },
+  sv:{
+    title:'Blickar före plankorsningen',events:'Observationer och passage över spåret',
+    fromLeft:'Från vänster',fromRight:'Från höger',brake:'Första inbromsningen',stopped:'Bilen stannade före spåret',
+    window:'Observationsområdet börjar',entry:'Bilens front nådde plankorsningen',exit:'Bilens bakände passerade spåret',
+    valid:'Godkänd',expired:'För gammal',early:'För långt bort',late:'För sent',
+    timing:(metres:number,seconds:number)=>`I övningen räknas blicken när bilens front är högst ${metres} m från spårets mitt och det är högst ${seconds} s kvar till passagen.`,
+    wait:'Vänta före spåret tills även den sista vagnen har lämnat vägen. Kontrollera sedan båda riktningarna igen.',
+    cross:'Titta längs spåret åt båda hållen och se till att hela bilen får plats på andra sidan.',
+    crossing:'Fortsätt utan att stanna tills hela bilen är på andra sidan spåret.',
+  },
+  en:{
+    title:'Checks before crossing the track',events:'Observations and crossing the track',
+    fromLeft:'From the left',fromRight:'From the right',brake:'First braking',stopped:'Car stopped before the track',
+    window:'Observation zone reached',entry:'Front of the car entered the crossing',exit:'Rear of the car cleared the track',
+    valid:'Counted',expired:'Expired',early:'Too far away',late:'Too late',
+    timing:(metres:number,seconds:number)=>`This exercise counts looks within ${metres} m of the track centre in the last ${seconds} s before entering the crossing.`,
+    wait:'Wait before the rails until the last carriage has cleared the road. Then check both directions again.',
+    cross:'Look both ways along the track and check that the whole car will fit on the far side.',
+    crossing:'Keep moving until the whole car is on the other side of the track.',
+  },
+}
