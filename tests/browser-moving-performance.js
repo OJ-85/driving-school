@@ -1,5 +1,5 @@
 // Playwright CLI against a production preview, with the target browser in the foreground.
-async (root, onMeasurement, base) => {
+async (root, onMeasurement, base, exercise = 'koivula-rural-tour') => {
   const browser = base ? root : root.context().browser()
   const url = base ?? await root.evaluate(() => new URL('.', location.href).href)
   const results = []
@@ -12,15 +12,27 @@ async (root, onMeasurement, base) => {
       page.setDefaultTimeout(20000)
       await page.goto(url)
       await page.locator('#startup').waitFor({state:'hidden'})
-      await page.locator('#exercise').selectOption('koivula-rural-tour')
+      await page.locator('#exercise').selectOption(exercise)
       await page.locator('#open-settings').click()
       await page.locator('#graphics-quality').selectOption('standard')
       await page.locator('#settings-mirrors').selectOption(quality)
       await page.locator('#settings form[method="dialog"] button').click()
       await page.locator('#primary').click()
       await page.locator('#mirror-right').waitFor()
-      // The road starts straight with the car in motion. Let scenery and shaders warm up.
-      await page.waitForFunction(() => parseInt(document.querySelector('#trip').textContent) >= 20)
+      if (exercise === 'course-start-stop') {
+        await page.keyboard.down('ArrowDown')
+        await page.keyboard.press('Digit8')
+        await page.locator('#gear').filter({hasText:'D'}).waitFor()
+        await page.keyboard.up('ArrowDown')
+        await page.keyboard.down('ArrowUp')
+        await page.waitForFunction(() => Number(document.querySelector('#speed').textContent) >= 12)
+        await page.keyboard.up('ArrowUp')
+      } else if (exercise === 'koivula-school-zone') {
+        // Coast from the initial 40 zone through the school entrance.
+        await page.locator('#speed-limit').filter({hasText:'40'}).waitFor()
+      } else {
+        await page.waitForFunction(() => parseInt(document.querySelector('#trip').textContent) >= 20)
+      }
       const canvas = page.locator('.viewport > canvas')
       const size = await canvas.boundingBox()
       await page.setViewportSize({ width: 1760 + 1280 - Math.round(size.width), height: 792 + 720 - Math.round(size.height) })
@@ -36,7 +48,22 @@ async (root, onMeasurement, base) => {
         const renderer = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'unknown'
         const mirrorWidth = quality === 'standard' ? 320 : 160
         const mirrorHeights = [2.55, 3.6].map(aspect => Math.round(mirrorWidth / aspect))
-        const distance = () => parseInt(document.querySelector('#trip').textContent)
+        const exercise = document.querySelector('#exercise').value
+        const school = exercise === 'koivula-school-zone'
+        const speed = document.querySelector('#speed')
+        let minimumKmh = Number(speed.textContent)
+        // The stopping drill counts down to the bay. Koulukatu has no odometer,
+        // so verify progress by the change of speed limit at the school entrance.
+        const progress = () => {
+          if (school) return Number(document.querySelector('#speed-limit').textContent)
+          if (exercise === 'course-start-stop') {
+            const cue = document.querySelector('#description').textContent
+            const match = cue.match(/(\d+) m\./)
+            if (!match) throw Error('Missing distance to the stopping bay: '+cue)
+            return -Number(match[1])
+          }
+          return parseInt(document.querySelector('#trip').textContent)
+        }
         // Count colour passes issued for the driving view and each mirror. Idle animation
         // callbacks and shadow maps must not count towards the frame budget.
         const times = [], mirrors = new Map(), longTasks = []
@@ -68,17 +95,19 @@ async (root, onMeasurement, base) => {
         }
         gl.clear = function(mask) {
           if (mask & gl.COLOR_BUFFER_BIT) {
-            if (!target && width === 1280 && height === 720) times.push(performance.now())
-            else if (target && width === mirrorWidth && mirrorHeights.includes(height)) {
+            if (!target && width === 1280 && height === 720) {
+              times.push(performance.now())
+              minimumKmh = Math.min(minimumKmh,Number(speed.textContent))
+            } else if (target && width === mirrorWidth && mirrorHeights.includes(height)) {
               if (!mirrors.has(target)) mirrors.set(target, [])
               mirrors.get(target).push(performance.now())
             }
           }
           return clear.call(this, mask)
         }
-        const startMetres = distance(), start = performance.now()
-        observer?.observe({type:'longtask'})
         try {
+          const initial = progress(), start = performance.now()
+          observer?.observe({type:'longtask'})
           do {
             await new Promise(resolve => setTimeout(resolve, Math.ceil(5000 - (performance.now() - start))))
           } while (performance.now()-start < 5000)
@@ -94,8 +123,9 @@ async (root, onMeasurement, base) => {
           const seconds = perSecond(times)
           return {
             quality, renderer, pixels: [gl.drawingBufferWidth, gl.drawingBufferHeight], seconds,
-            exercise: document.querySelector('#exercise').value, foreground, contextLost: gl.isContextLost(),
-            metres: distance() - startMetres, frames: times.length, milliseconds: end - start,
+            exercise, foreground, contextLost: gl.isContextLost(), minimumKmh,
+            metres: school ? null : progress() - initial, schoolLimits: school ? [initial,progress()] : undefined,
+            frames: times.length, milliseconds: end - start,
             fps: times.length * 1000 / (end - start), slowestSecond: Math.min(...seconds),
             longestFrameMilliseconds: intervals.at(-1),
             pauses, longTasks: observer ? longTasks.map(t=>({atMilliseconds:t.startTime-start,duration:t.duration})) : null,
@@ -117,7 +147,9 @@ async (root, onMeasurement, base) => {
       if (typeof onMeasurement === 'function') onMeasurement(result)
     } finally { await context.close() }
   }
-  if (typeof onMeasurement !== 'function' && results.some(r => r.metres <= 0 || !r.foreground || r.contextLost ||
+  if (typeof onMeasurement !== 'function' && results.some(r => r.exercise !== exercise || !(r.minimumKmh > 0) ||
+      (exercise === 'koivula-school-zone' ? r.schoolLimits?.join() !== '40,30' : !(r.metres > 0)) ||
+      !r.foreground || r.contextLost ||
       r.visibleMirrors !== 3 || r.mirrorUpdates.length !== 3 ||
       r.mirrorUpdates.some(n => n < (r.quality === 'standard' ? 50 : 25)) ||
       r.slowestSecond < 30 || r.fps < 30 || r.pixels[0] !== 1280 || r.pixels[1] !== 720))

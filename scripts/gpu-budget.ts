@@ -1,3 +1,9 @@
+export const drives={
+  course:'course-start-stop',
+  school:'koivula-school-zone',
+  rural:'koivula-rural-tour',
+}
+
 export interface DriveSample {
   exercise:string
   quality:'standard'|'low'
@@ -5,7 +11,9 @@ export interface DriveSample {
   pixels:number[]
   foreground:boolean
   contextLost:boolean
-  metres:number
+  minimumKmh:number
+  metres:number|null
+  schoolLimits?:number[]
   frames:number
   milliseconds:number
   seconds:number[]
@@ -34,12 +42,15 @@ export function checkDrive(samples:DriveSample[],exercise:string) {
       continue
     }
     const s=matches[0]
-    const problem=(message:string)=>issues.push(quality+' · '+message)
+    const problem=(message:string)=>issues.push(exercise+' · '+quality+' · '+message)
     const type=adapterType(s.renderer)
     if(type!=='integrated') problem('Integrated GPU unverified ('+type+')')
     if(!s.foreground || s.contextLost) problem('Drive hidden or WebGL context lost')
     if(s.pixels[0]!==1280 || s.pixels[1]!==720) problem('Expected a 1280 × 720 drawing buffer')
-    if(!Number.isFinite(s.metres) || s.metres<=0) problem('No recorded movement')
+    if(!Number.isFinite(s.minimumKmh) || s.minimumKmh<=0) problem('Car stopped during measurement')
+    if(exercise===drives.school) {
+      if(s.schoolLimits?.[0]!==40 || s.schoolLimits[1]!==30) problem('School zone entry missing')
+    } else if(s.metres===null || !Number.isFinite(s.metres) || s.metres<=0) problem('No recorded movement')
     if(!(s.milliseconds>=5000) || !Number.isFinite(s.p95Milliseconds) || s.seconds.length!==5 ||
        s.seconds.some(n=>!Number.isInteger(n) || n<30) || !Number.isInteger(s.frames) || !(s.frames*1000/s.milliseconds>=30) ||
        s.seconds.reduce((a,b)=>a+b,0)>s.frames) problem('Below 30 fps or incomplete frame sample')
