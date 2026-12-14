@@ -414,9 +414,13 @@ Komento `npm test -- tests/curb-parking-rule-pairs.test.ts` vertaa kadunvarsipys
 
 Komento `npm test -- tests/bus-stop-rule-pairs.test.ts` vertaa Torikadun puhtaita ajoja neljään virhetilanteeseen bussin saapuessa pysäkille ja lähtiessä sieltä. Testi tarkistaa myös, mihin kohtaan tallennettua ajoa palaute osuu ja miten kaksi peräkkäistä virhettä vaikuttavat arviointiin.
 
-Tunnin 11 bussipysäkit ja tunnin 10 kaistanvaihdot sisältyvät selaintesteihin kaikilla kolmella kielellä. Voit ajaa yhden kieliversion kerrallaan koonnin jälkeen. Bussiharjoituksissa testi avaa myös tallennetun ajon toisella kielellä ja tarkistaa, että palaute vie samaan kohtaan uusintaa.
+Tuntien 10–12 kaistanvaihdot, bussipysäkit ja pysäköinti sisältyvät selaintesteihin kaikilla kolmella kielellä. Voit ajaa yhden kieliversion kerrallaan koonnin jälkeen. Testit avaavat tallennetut bussi- ja taskupysäköintiajot toisella kielellä ja tarkistavat uusinnan ajankohdat. Suomenkielinen pysäköintitesti tarkistaa myös kadunvarsipysäköinnin ja pysäköintikiekon.
 
 ```sh
+npm run test:smoke -- tests/browser-parking.js
+npm run test:smoke -- "tests/browser-parking.js?cityLanguage=sv"
+npm run test:smoke -- "tests/browser-parking.js?cityLanguage=en"
+
 npm run test:smoke -- tests/browser-bus-stop.js
 npm run test:smoke -- "tests/browser-bus-stop.js?cityLanguage=sv"
 npm run test:smoke -- "tests/browser-bus-stop.js?cityLanguage=en"
