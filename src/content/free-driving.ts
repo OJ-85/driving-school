@@ -84,6 +84,12 @@ export const freeCycleStrength={
   en:'You gave the cyclist room to cross Keskuskatu.',
 }
 
+export const freePositionTips = {
+  fi:{lane:'Pidä auto omalla kaistallasi tien keskikohdan oikealla puolella.',edge:'Seuraa tien reunaa ja jätä auton kyljen ja reunan väliin tilaa.'},
+  sv:{lane:'Håll bilen i det egna körfältet till höger om vägens mitt.',edge:'Följ vägkanten med blicken och lämna utrymme mellan bilen och kanten.'},
+  en:{lane:'Stay in your lane to the right of the centre of the road.',edge:'Watch the road edge and leave room between it and the side of your car.'},
+}
+
 export const freeTurnObservationText = {
   fi:{mirror:'Katso oikeaan sivupeiliin ennen oikealle kääntymistä.',shoulder:'Tarkista oikea katve katsomalla olan yli ennen käännöstä.',strength:'Tarkistit peilin ja kääntymissuunnan katveen ennen käännöstä.'},
   sv:{mirror:'Titta i höger sidospegel innan du svänger höger.',shoulder:'Kontrollera döda vinkeln över höger axel innan du svänger.',strength:'Du kontrollerade spegeln och döda vinkeln på den sida du svängde åt.'},

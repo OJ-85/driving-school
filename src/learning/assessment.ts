@@ -27,7 +27,7 @@ import { turnBanRule, turnBanText } from '../content/kallio-turn-ban'
 import type { TurnCheck } from '../sim/observation'
 import { HZ } from '../sim/vehicle'
 import type { SignalFault } from '../sim/turn-signal'
-import { freeCyclePassText, freeCycleStrength, freeTurnObservationText, freeCarPassText, freeSignalText, freeSpeedEvidence, freeText } from '../content/free-driving'
+import { freeCyclePassText, freeCycleStrength, freePositionTips, freeTurnObservationText, freeCarPassText, freeSignalText, freeSpeedEvidence, freeText } from '../content/free-driving'
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
 import { ruralEntry } from '../sim/rural-entry'
@@ -270,7 +270,8 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         const copy = freeText[language]
         return rated(e.tick,{...junctionRules.collision,title:copy.contact,tip:copy.contactTip,section:'4 §',lawCheckedOn:'2026-12-05'},suffix)
       }
-      return rated(e.tick,ruralRule('signposted',e.rule,signposted.rules[e.rule],language),suffix)
+      const rule=ruralRule('signposted',e.rule,signposted.rules[e.rule],language)
+      return rated(e.tick,e.rule==='speed' ? rule : {...rule,tip:freePositionTips[language][e.rule]},suffix)
     })
     case 'night-road': return s.events.map(e => {
       const rule = nightRoad.rules[e.rule]
