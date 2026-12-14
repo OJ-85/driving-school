@@ -16,7 +16,7 @@ export function replayDrive<S extends Graded>({record,state}:Drive<S>) {
 
 // Change only the driver's inputs. A second fault could mask the grade or
 // advice being checked, so require exactly one finding and one affected area.
-export function checkRulePair<S extends Graded>(good:Drive<S>,bad:Drive<S>,key:string,rule:Rule,grade:number) {
+export function checkRulePair<S extends Graded>(good:Drive<S>,bad:Drive<S>,key:string,rule:Rule,grade:number,firstWarning?:number) {
   expect(good.state).toMatchObject({outcome:'finished',events:[],eventTick:null})
   expect(assess(good.state)).toMatchObject({events:[],weakest:undefined})
   expect({...bad.record,inputs:[]}).toEqual({...good.record,inputs:[]})
@@ -25,7 +25,10 @@ export function checkRulePair<S extends Graded>(good:Drive<S>,bad:Drive<S>,key:s
   expect(bad.state.eventTick).toBe(event.tick)
   const cleanFrames=replayDrive(good),faultFrames=replayDrive(bad)
   expect(faultFrames[0]).toEqual(cleanFrames[0])
-  expect(faultFrames[event.tick-1].events).toEqual([])
+  // A close pass can be reported live before the final replay marks the minimum gap.
+  const warning=firstWarning ?? event.tick
+  expect(warning).toBeLessThanOrEqual(event.tick)
+  expect(faultFrames[warning-1].events).toEqual([])
 
   const {events,weakest,scores}=assess(bad.state)
   expect(weakest).toMatchObject({area:rule.area,grade})
