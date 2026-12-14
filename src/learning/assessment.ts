@@ -297,8 +297,17 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         return { ...rated(e.tick, rule, ' · ' + (e.at / 1000).toLocaleString(language) + ' km'), practicePack }
       })
       if (s.parking) {
-        const offset = s.tick - s.parking.tick
-        for (const event of eventsFor(s.parking, language)) events.push({ ...event, tick: offset + event.tick, practicePack: 'parking' })
+        const depot = s.parking, offset = s.tick - depot.tick, copy = examRoadText[language]
+        // The depot combines two tasks. Equal-severity findings are graded
+        // by first occurrence, even if the exit task reports its errors first.
+        for (const event of eventsFor(depot, language).sort((a,b) => a.tick - b.tick)) {
+          let tip = event.tip
+          if (event.tick === depot.uncheckedReverseTick && event.area === anticipation) {
+            if (depot.sawMirror) tip = copy.reverseShoulder
+            else if (depot.sawShoulder) tip = copy.reverseMirror
+          }
+          events.push({ ...event, tip, tick: offset + event.tick, practicePack: 'parking' })
+        }
       }
       if (s.outcome === 'off-route') events.push(courseEvent(s.tick, language === 'fi' ? 'Saapumisruutu ohitettiin' : examRoadText[language].missedBay,
         language === 'fi' ? 'Pysähdy varikon keltaiseen ruutuun.' : examRoadText[language].stopInBay, handling, 'virhe'))
@@ -604,9 +613,9 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
   function translateEvent(event: RatedEvent) {
     const index = original.findIndex(row => {
       if (row.tick !== event.tick || row.area !== event.area || row.section !== event.section || row.severity !== event.severity) return false
-      // Earlier reversing reports used the same title for either missing check.
-      if (row.tick === reverseTick && row.tip === fi.reverseTip &&
-        event.title === fi.reverseRule && event.tip === fi.reverseTip) return true
+      // Earlier reports used a generic tip, with either a generic or a specific title.
+      if (reversing && row.tick === reverseTick && row.title === reverseFinding(reversing,'fi') &&
+        (event.title === fi.reverseRule || event.title === row.title) && event.tip === fi.reverseTip) return true
       return row.title === event.title && (row.tip === event.tip || (row.title === fi.inspectionRule && event.tip === oldTip))
     })
     const match = localized[index]
