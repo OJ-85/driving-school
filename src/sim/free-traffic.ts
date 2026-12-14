@@ -81,6 +81,19 @@ function givesWay(lane:Lane,other:Lane,signed:boolean) {
   return yieldsTo(lane,other,signed && freeStops.has(lane) ? 'B6' : 'equal')
 }
 
+// Read the recorded car's actual circuit segment, including the approach to a
+// bend. The replay uses the same priority decision as the traffic simulation.
+export function priorityApproach(player:Pose,approach:Lane,other:NeighbourCar,signed:boolean) {
+  const gap=remaining(player,approach)
+  if(gap<0 || gap>30) return
+  const {section:{lane}}=circuitFor(other).routeAt(other.distance)
+  if(!givesWay(approach,lane,signed)) return
+  const distance=remaining(other,lane)
+  if(distance<=0 || distance>30) return
+  const side=approach.dx*lane.dz-approach.dz*lane.dx<0 ? 'fromRight' : 'fromLeft'
+  return {car:other,side,street:lane.street.name,distance} as const
+}
+
 export function advanceNeighbourCar(prev:NeighbourCar,player:Vehicle,approach:Lane,signed=false,traffic:readonly NeighbourCar[]=[]):NeighbourCar {
   const circuit=circuitFor(prev), {routeAt}=circuit
   const {section:{lane,turningLeft}}=routeAt(prev.distance)

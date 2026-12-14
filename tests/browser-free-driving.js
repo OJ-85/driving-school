@@ -41,6 +41,30 @@ async root => {
     await event.evaluate(node=>node.click())
     const tick=await field('timeline').inputValue()
     if(Number(tick)!==309) throw Error('Unexpected speeding event at '+tick)
+    async function checkPriority(){
+      const jump=key=>page.locator('#junction-guide button[data-moment="'+key+'"]').evaluate(node=>{
+        node.click()
+        window.advanceFreeFrame()
+      })
+      await jump('priority-374')
+      if(!(await field('junction-phase').textContent()).includes('Give way to traffic from the right.'))
+        throw Error('Missing priority advice')
+      if(!(await field('shared-reading').textContent()).includes('Car from the right · Torikatu · 27 km/h'))
+        throw Error('Missing crossing car speed')
+      if(!(await field('trace-traffic-future').getAttribute('d'))?.includes(' -2.50'))
+        throw Error('Missing Torikatu path')
+      await jump('trafficBrake-396')
+      if(!(await field('shared-reading').textContent()).includes('Other car braking'))
+        throw Error('Missing first brake')
+      await field('timeline').evaluate(node=>{
+        node.value='400'
+        node.dispatchEvent(new Event('input',{bubbles:true}))
+        window.advanceFreeFrame()
+      })
+      if((await field('shared-reading').textContent()).includes('Other car braking'))
+        throw Error('Stale brake indication')
+    }
+    await checkPriority()
     await page.reload()
     await field('startup').waitFor({state:'hidden'})
     await click('open-history')
@@ -51,6 +75,7 @@ async root => {
     await field('rule-events').filter({hasText:evidence}).waitFor()
     await event.evaluate(node=>node.click())
     if(await field('timeline').inputValue()!==tick) throw Error('Saved free drive changed the event time')
+    await checkPriority()
     await click('primary')
     await field('history').waitFor()
     await field('history').locator('form[method="dialog"] button').evaluate(node=>node.click())

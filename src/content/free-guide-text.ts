@@ -10,6 +10,7 @@ export const freeGuideText={
     walked:'Annoit jalankulkijalle esteettömän kulun.',cycled:'Annoit pyöräilijän ylittää kadun esteettä.',
     crossing:'Anna jalankulkijalle esteetön kulku suojatiellä.',cycle:'B7 · Anna pyöräilijän ylittää katu ensin.',
     approach:'Seuraa risteävää liikennettä ja tarkista erityisesti oikealta tulevat.',
+    fromRight:'Auto oikealta',fromLeft:'Auto vasemmalta',trafficBrake:'Toinen auto aloitti jarrutuksen',
     other:'Toinen auto jarruttaa',signal:'Vertaa vilkun ajoitusta käännöksen alkuun.',arrival:'Saapuminen',
   },
   sv:{
@@ -23,6 +24,7 @@ export const freeGuideText={
     walked:'Du gav fotgängaren fri passage.',cycled:'Du lät cyklisten korsa gatan utan hinder.',
     crossing:'Ge fotgängaren fri passage på övergångsstället.',cycle:'B7 · Låt cyklisten korsa gatan först.',
     approach:'Följ den korsande trafiken och kontrollera särskilt trafiken från höger.',
+    fromRight:'Bil från höger',fromLeft:'Bil från vänster',trafficBrake:'Den andra bilen började bromsa',
     other:'Den andra bilen bromsar',signal:'Jämför när du slog på blinkersen med när du började svänga.',arrival:'Framme',
   },
   en:{
@@ -36,6 +38,7 @@ export const freeGuideText={
     walked:'You gave the pedestrian room to cross.',cycled:'You gave the cyclist room to cross.',
     crossing:'Give the pedestrian a clear path across the crossing.',cycle:'B7 · Let the cyclist cross first.',
     approach:'Watch crossing traffic, especially traffic from the right.',
+    fromRight:'Car from the right',fromLeft:'Car from the left',trafficBrake:'Other car began braking',
     other:'Other car braking',signal:'Compare when you signalled with when you started to turn.',arrival:'Arrived',
   },
 }
