@@ -1,8 +1,10 @@
-import { busCues } from '../sim/bus-stop'
+import { busCues,type BusStopState } from '../sim/bus-stop'
+import type { LessonLanguage } from './lesson-translations'
 import { lightLabels } from '../sim/traffic-lights'
 
 export const cityCueText = {
   fi: {
+    pastRear:'Bussi näyttää vasenta vilkkua. Autosi keula oli jo bussin perän kohdalla tai sen ohi vilkun syttyessä.',
     adjacentCar:'Viereisen kaistan auto',
     ambulanceApproach:(key:string) => `Hälytysääni ja sinivalot takana. Katso taustapeiliin (${key}). Anna oikean kaistan auton edetä ja valitse väli sen takaa.`,
     zipperApproach:'E30: siirry vuorollasi. Pidä oikea kaista ja sovita nopeutesi vasemman jonon ensimmäisen auton mukaan. Seuraava auto jättää tilaa.',
@@ -36,6 +38,7 @@ export const cityCueText = {
     centre: (m:string) => `Ruudun keskelle ${m} m.`,
   },
   sv: {
+    pastRear:'Bussen blinkar vänster. Bilens front var redan i höjd med bussens bakände eller förbi den när blinkern tändes.',
     adjacentCar:'Bil i körfältet bredvid',
     ambulanceApproach:(key:string) => `Sirenen och blåljusen kommer bakifrån. Titta i backspegeln (${key}). Låt bilen i höger körfält passera och välj en lucka bakom den.`,
     zipperApproach:'Vid E30 går köerna ihop växelvis. Stanna i höger körfält och anpassa hastigheten till den första bilen i vänster kö. Nästa bil lämnar plats åt dig.',
@@ -75,6 +78,7 @@ export const cityCueText = {
     centre: (m:string) => `${m} m till rutans mitt.`,
   },
   en: {
+    pastRear:'The bus is signalling left. The front of your car had already reached or passed the rear of the bus when the signal came on.',
     adjacentCar:'Car in the adjacent lane',
     ambulanceApproach:(key:string) => `A siren and blue lights are approaching from behind. Check the rear-view mirror (${key}). Let the car in the right lane go ahead and choose a gap behind it.`,
     zipperApproach:'At E30 the queues merge in turn. Stay in the right lane and match your speed to the first car in the left lane. The next car leaves room for you.',
@@ -113,4 +117,9 @@ export const cityCueText = {
     bay: 'Steer into the blue bay and align the car with the white lines.',
     centre: (m:string) => `${m} m to the centre of the bay.`,
   },
+}
+
+export function busStopCue(s:BusStopState,language:LessonLanguage) {
+  const copy=cityCueText[language]
+  return s.phase==='indicating' && !s.approachingAtSignal ? copy.pastRear : copy.bus[s.phase]
 }

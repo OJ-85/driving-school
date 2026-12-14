@@ -95,10 +95,23 @@ async root => {
       if(tick!==expected) throw Error(label+' at '+tick+', expected '+expected)
       return {tick,details:await button.locator('..').textContent()}
     }
+    async function moment(key,driver=false) {
+      const marker=field('junction-guide').locator('button[data-moment^="'+key+'"]').first()
+      await marker.evaluate(node=>{node.click();window.advanceFrame()})
+      if(await marker.getAttribute('aria-current')!=='time') throw Error('Wrong marker at '+key)
+      if(await field('junction-paths').isHidden()!==driver) throw Error('Wrong bus camera at '+key)
+      return Number(await field('timeline').inputValue())
+    }
     async function checkPass(copy) {
       await eventAt(copy.distance,227)
       const {details}=await eventAt(copy.near,309)
       if(!details.includes('28 cm') || !details.includes('43 km/h')) throw Error('Incorrect pass details '+details)
+      if(await moment('closest')!==309) throw Error('Wrong turning bus clearance time')
+      const reading=await field('shared-reading').textContent()
+      if(!reading.includes('28 cm') || !reading.includes('43 km/h')) throw Error('Incorrect bus measurement '+reading)
+      for(const path of ['trace-player-past','trace-traffic-past','bus-gap']) {
+        if(!/^M.+ L/.test(await field(path).getAttribute('d'))) throw Error('Missing bus replay line '+path)
+      }
     }
     async function jump(label) {
       const option=field('observations').locator('option').filter({hasText:label})
@@ -115,6 +128,13 @@ async root => {
       if (result !== {fi:'Turvallisesti pysäkin ohi',sv:'Säker passage vid hållplatsen',en:'Bus stop passed safely'}[language] || !stages.every(stage => cues.includes(stage))) throw Error(result+' '+cues)
       await click('review')
       if (!arrival) {
+        const signal=await moment('signal',true)
+        const brake=await moment('brake-')
+        if(brake<=signal || !(await field('bus-brake').getAttribute('d'))) throw Error('Missing reaction to the left indicator')
+        const delay=((brake-signal)/60).toLocaleString(language,{maximumFractionDigits:2})+' s'
+        if(!(await field('shared-reading').textContent()).includes(delay)) throw Error('Wrong braking delay '+delay)
+        if(await moment('indicating-')!==signal || await field('bus-brake').getAttribute('d')) throw Error('Stale brake indication')
+        if(await moment('stop-')<=brake) throw Error('Stopped before braking')
         const [leaving,route]={fi:['Bussi siirtyy kaistalle','Bussi ajokaistalla'],sv:['Bussen kör ut i körfältet','Bussen är i körfältet'],en:['Bus pulling into the lane','Bus in the lane']}[language]
         if (Number(await jump(leaving))>=Number(await jump(route))) throw Error('Bus should finish merging after it starts pulling out')
       }
@@ -136,17 +156,28 @@ async root => {
     const {tick:yieldTick}=await eventAt(copy.yield,208)
     const signalTick=await jump(copy.signal), waitTick=await jump(copy.waiting)
     if (signalTick!=='94' || waitTick!=='95') throw Error('Wrong signal or wait time '+signalTick+' / '+waitTick)
+    if(await moment('waiting-')!==Number(waitTick) || await moment('signal',true)!==Number(signalTick)) throw Error('Bus waited before signalling')
+    if(await field('junction-moments').locator('[data-moment^="brake-"]').count()) throw Error('Braking without pedal input')
     await click('primary')
     await page.locator('#exercise').selectOption('koivula-bus-arrival')
     await drive(true,false)
     await click('review')
     await eventAt(copy.distance,168)
     const {tick:contactTick}=await eventAt(copy.contact,266)
+    await page.evaluate(()=>window.advanceFrame())
+    if(await field('bus-gap').getAttribute('d') || await field('junction-moments').locator('[data-moment="closest"]').count())
+      throw Error('Contact shown as a near miss')
     if(Number(await field('timeline').getAttribute('max'))!==contactTick) throw Error('Contact should end the drive')
     await click('primary')
     await drive(true,false,language,63)
     await click('review')
     await checkPass(copy)
+    if(process.env.ROUTE_SCREENSHOTS) {
+      await page.setViewportSize({width:1280,height:1040})
+      await page.evaluate(()=>window.advanceFrame())
+      await page.screenshot({path:'output/bus-stop.png',scale:'css'})
+      await page.setViewportSize({width:800,height:620})
+    }
     const closePassTick=Number(await field('timeline').inputValue())
     const boardingTick=await jump(copy.boarding)
     await reload()

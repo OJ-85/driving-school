@@ -16,7 +16,7 @@ import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad,
 import { HZ, junctions, lightsAt, lineZ, rightJunctionIncident, type Input } from './sim/intersection'
 import { curbDepartureText } from './content/curb-departure-text'
 import { cityReview } from './content/city-feedback'
-import { cityCueText } from './content/city-cue-text'
+import { busStopCue, cityCueText } from './content/city-cue-text'
 import { junctionWinter, leftViewBlocked } from './content/winter-junction'
 import { ambulanceCleared } from './sim/emergency-vehicle'
 import { tramCleared, tramEntering } from './sim/tram'
@@ -1424,7 +1424,7 @@ function drivingCue(s: Session) {
   if (s.world === 'shared-street') return sharedStreetCue(s,cockpitLanguage())
   if (s.world === 'roadworks') return roadworksCue(s,cockpitLanguage())
   if (s.world === 'railway') return railwayCue(s,cockpitLanguage())
-  if (s.world === 'bus-stop') return cityCueText[cockpitLanguage()].bus[s.phase]
+  if (s.world === 'bus-stop') return busStopCue(s,cockpitLanguage())
   if (s.world === 'lane-change') return laneChangeCue(s, controls.label, cockpitLanguage())
   if (s.world === 'crossing') return crossingCue(s, cockpitLanguage())
   const language = cockpitLanguage()
