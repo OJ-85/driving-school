@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Täyden kokeen kohtaamistestit (7.11 ja 11.5). Neljä ajoparia tarkistaa vaaratilanteen ja törmäyksen erikseen ensimmäisellä suoralla ja arvotun reitin kaarteessa. Yhden aika-askeleen ero ohjauksen alussa muuttaa keskeytyksen syytä. Puhdas vertailuajo kulkee koko maantieosuuden loppuun, ja kaikki ajot toistetaan tallenteista.
+
 Harjuntien ja Soratien selittävä uusinta (7.18, 8.4, 8.6 ja 12.9). Soratiellä yläkuva näyttää jokaisen renkaan kosketuksen ja erottaa harjoituksen tavoitenopeuden tiekohtaisesta rajoituksesta. Harjuntiellä voi verrata nopeuksia ennen jarrutusta, hitaimmalla hetkellä ja kiihdytyksen jälkeen. Kylätien merkillä näkyy etupään ylityshetken nopeus. Nopeudet verrataan metreinä sekunnissa, jotta täsmälleen 60 km/h hyväksytään.
 
 Harjuntien taloudellisen ajon ja Soratien kelirikon sääntötestit (7.11, 7.18 ja 12.9). Kolmetoista ajoparia tarkistaa nopeusrajoituksen, kylämerkin ohituksen, oman kaistan ja tien reunan. Suoralla verrataan jarrutuksen voimakkuutta ja uudelleenkiihdytyksen ajoitusta. Molemmilla tievaurioilla testataan erikseen myöhäistä hidastamista ja kiihdyttämistä renkaiden ollessa vaurion kohdalla.
