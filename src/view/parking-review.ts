@@ -75,16 +75,18 @@ export function parkingMoment(frame:ParkingState,language:LessonLanguage,arrival
 export function parkingReplay(frames:readonly Session[],checks:{tick:number,label:string}[],language:LessonLanguage) {
   const copy=parkingText[language], labels=new Map<number,string>()
   let arrival:{tick:number,minute:number}|undefined
-  function add(tick:number,label:string) {
+  const overhead=new Set<number>()
+  function add(tick:number,label:string,above=true) {
+    if(above) overhead.add(tick)
     const previous=labels.get(tick)
     labels.set(tick,previous ? previous+' · '+label : label)
   }
-  for (const {tick,label} of checks) add(tick,label)
+  for (const {tick,label} of checks) add(tick,label,false)
   for (let i=1;i<frames.length;i++) {
     const before=frames[i-1],frame=frames[i]
     if (before.world!=='parking' || frame.world!=='parking') continue
     const {tick,disc}=frame
-    if (frame.signal!==before.signal) add(tick,turnLabels[language].signal[frame.signal])
+    if (frame.signal!==before.signal) add(tick,turnLabels[language].signal[frame.signal],false)
     if (frame.beganTurn && !before.beganTurn) add(tick,copy.turn)
     if (frame.speed<0 && before.speed>=0) add(tick,copy.reverse)
     if (frame.reversedIntoSpace && !before.reversedIntoSpace) add(tick,copy.entered)
@@ -101,5 +103,5 @@ export function parkingReplay(frames:readonly Session[],checks:{tick:number,labe
     }
     if (disc?.shown!==undefined && before.disc?.shown===undefined) add(tick,discChoice(disc.shown,language))
   }
-  return {heading:copy.checks,labels:new Map([...labels].sort(([a],[b])=>a-b)),arrival}
+  return {heading:copy.checks,overhead,labels:new Map([...labels].sort(([a],[b])=>a-b)),arrival}
 }

@@ -3,6 +3,7 @@ import {prepareCollisions} from '../src/sim/collisions'
 import {parking,parkingPosition} from '../src/sim/parking'
 import {bodyPoint,HZ,neutral,type Input} from '../src/sim/vehicle'
 import {parkingReplay} from '../src/view/parking-review'
+import {parkingGuide} from '../src/view/parking-guide'
 import {parkingRoads} from '../src/content/road-scenarios'
 import {bayDriver,driveParking,parkingPair,parkInStages,type ParkingDriver} from './parking-driver'
 
@@ -28,7 +29,13 @@ for(const bay of bays) {
         return input
       }
     }
-    const {at,before,end,cleanFrames}=parkingPair(bay,'signal',signalAt(turn-1),signalAt(turn))
+    const {at,before,end,cleanFrames,faultFrames}=parkingPair(bay,'signal',signalAt(turn-1),signalAt(turn))
+    const guideClean=parkingGuide(cleanFrames,'en')!
+    expect(guideClean.checks).toContainEqual(expect.objectContaining({key:'signal',tick:turn-1,view:'driver'}))
+    expect(parkingGuide(faultFrames,'en')!.checks).toContainEqual(expect.objectContaining({key:'signal',missing:'Missing'}))
+    const closest=guideClean.timeline.find(m=>m.key==='closest')!
+    expect(closest.tick).toBeGreaterThan(0)
+    expect(guideClean.describe(cleanFrames[closest.tick]).reading).toContain(closest.label.split(' · ')[1])
     expect(before).toMatchObject({beganTurn:false,signal:'off'})
     expect(at).toMatchObject({beganTurn:true,signal:'right',tick:turn})
     expect(cleanFrames[turn-1].signal).toBe('right')
@@ -49,10 +56,11 @@ for(const bay of bays) {
     const intoCar=bay==='parallel' ? noseFirst(390) : bayDriver(bay,{startTurn:30})
     const intoKerb=bayDriver(bay,bay==='parallel' ? {straighten:250} : {stop:490})
     for(const [key,driver] of [['contact',intoCar],['kerb',intoKerb]] as const) {
-      const {at,before,end}=parkingPair(bay,key,bayDriver(bay),driver)
+      const {at,before,end,faultFrames}=parkingPair(bay,key,bayDriver(bay),driver)
       expect(before.outcome).toBe('driving')
       expect(at).toEqual(end)
       expect(at.outcome).toBe('collision')
+      expect(parkingGuide(faultFrames,'fi')!.timeline.some(m=>m.key==='closest')).toBe(false)
       const road=parkingRoads.get(at.scenarioId)!
       const rightmost=Math.max(bodyPoint(at,0.9,2.2).x,bodyPoint(at,0.9,-2.2).x)
       if(key==='kerb') expect(rightmost).toBeGreaterThanOrEqual(road.outerEdge)
@@ -63,7 +71,9 @@ for(const bay of bays) {
 
 it.each([['square',391],['angled',419],['parallel',376]] as const)(
   'checks the entire car when braking one tick early in the %s bay',(bay,stop)=>{
-    const {clean,at,before,end}=parkingPair(bay,'position',bayDriver(bay,{stop}),bayDriver(bay,{stop:stop-1}))
+    const {clean,at,before,end,cleanFrames,faultFrames}=parkingPair(bay,'position',bayDriver(bay,{stop}),bayDriver(bay,{stop:stop-1}))
+    expect(parkingGuide(cleanFrames,'en')!.describe(clean).reading).toContain('Margin to edge')
+    expect(parkingGuide(faultFrames,'en')!.describe(at).reading).toContain('Outside bay')
     expect(parkingPosition(clean).inside).toBe(true)
     expect(parkingPosition(at).inside).toBe(false)
     expect(Math.abs(before.speed)).toBe(0)
@@ -114,7 +124,11 @@ it.each(['mirror-center','shoulder-left','shoulder-right'] as const)(
         return input
       }
     }
-    const {at,before,end,cleanFrames}=parkingPair('parallel','rear',checked(delay),checked(delay+1))
+    const {at,before,end,cleanFrames,faultFrames}=parkingPair('parallel','rear',checked(delay),checked(delay+1))
+    const rear=parkingGuide(faultFrames,'en')!.checks.find(m=>m.key==='rear-'+moving)!
+    expect(rear).toMatchObject({view:'driver',tick:moving-delay-1})
+    expect(rear.label).toContain('Too early')
+    expect(parkingGuide(cleanFrames,'en')!.checks.find(m=>m.key===rear.key)!.label).not.toContain('Too early')
     expect(Math.abs(before.speed)).toBe(0)
     expect(at.speed).toBeLessThan(0)
     expect(at.tick).toBe(moving)
