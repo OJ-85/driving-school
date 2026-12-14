@@ -19,7 +19,7 @@ import { advanceFreeCyclist, startFreeCyclist, type FreeCyclist } from './free-c
 
 type Rule = 'edge' | 'lane' | 'yield' | 'contact' | 'stop' | 'stopYield' | 'cycleYield' | 'cycleContact'
 type FreeDriveEvent = {tick:number,street:string} & ({rule:Rule | 'walkerYield' | 'walkerContact'} |
-  {rule:'speed',limit?:number,speedKmh?:number} | {rule:'walkerNearMiss',closePass:ClosePass} | {rule:'signal',signalFault:SignalFault} | ({rule:'carNearMiss'} & FreeCarPass) | ({rule:'cycleNearMiss'} & PassSample) | TurnObservationFault)
+  {rule:'speed',limit?:number,speedKmh?:number} | {rule:'walkerNearMiss',closePass:ClosePass,position?:PassSample['position']} | {rule:'signal',signalFault:SignalFault} | ({rule:'carNearMiss'} & FreeCarPass) | ({rule:'cycleNearMiss'} & PassSample) | TurnObservationFault)
 export interface FreeDriveState extends Vehicle, DriveFrame, Indicators {
   world:'free-drive'
   scenarioId:string
@@ -29,6 +29,7 @@ export interface FreeDriveState extends Vehicle, DriveFrame, Indicators {
   cyclePass?:PassSample | null
   cyclist?:FreeCyclist
   walker?:FreeWalker
+  walkerPassAtMinimum?:true
   turnObservation?:TurnObservation
   turnSignals?:TurnSignals
   destination:number
@@ -41,7 +42,8 @@ export interface FreeDriveState extends Vehicle, DriveFrame, Indicators {
   wrongLane:number
   events:readonly FreeDriveEvent[]
 }
-export function startFreeDrive(destination:number,seed=85,version:21|22|23|24|25|26|27|28|29|30|33=33,density:TrafficDensity='quiet'):FreeDriveState {
+export const freeDriveVersion=64
+export function startFreeDrive(destination:number,seed=85,version:21|22|23|24|25|26|27|28|29|30|33|64=freeDriveVersion,density:TrafficDensity='quiet'):FreeDriveState {
   if (!Number.isInteger(destination) || destination < 0 || destination >= freeDestinations.length) throw Error('Unknown free driving destination')
   const lane = freeLanes.findIndex(lane => lane.from.id === 'south' && lane.to.id === 'square')
   return {world:'free-drive',scenarioId:freeDriveId,destination,lane,arrived:false,x:2.5,z:68,heading:0,gear:'D',
@@ -49,7 +51,7 @@ export function startFreeDrive(destination:number,seed=85,version:21|22|23|24|25
     speeding:0,wrongLane:0,tick:0,eventTick:null,outcome:'driving',...(version>=22 && {neighbour:startNeighbourCar(seed)}),
     ...(version>=23 && {turnSignals:{since:0,demonstrated:false}}),...(version>=24 && {walker:startFreeWalker(seed)}),
     ...(version>=30 && {cyclist:startFreeCyclist(seed)}),...(version>=33 && {cyclePass:null}),
-    ...(version>=29 && {turnObservation:{approach:lane,checks:[],demonstrated:false}}),
+    ...(version>=29 && {turnObservation:{approach:lane,checks:[],demonstrated:false}}),...(version>=64 && {walkerPassAtMinimum:true}),
     ...(version>=25 && {speedLimit:freeLanes[lane].street.limit}),...(version>=28 && {carPasses:[]}),...(version>=27 && density==='busy' && {districtTraffic:{seed,cars:[]}}),...(version>=26 && {stop:{stopped:false,demonstrated:false}})}
 }
 
@@ -139,7 +141,11 @@ export function stepFreeDrive(prev:FreeDriveState,input:Input):FreeDriveState {
       events=[...events,{...event,rule:'walkerContact'}]
       outcome='collision'
     } else if (crossing.pass && !events.some(e=>e.rule==='walkerNearMiss')) {
-      events=[...events,{...event,rule:'walkerNearMiss',closePass:crossing.pass}]
+      // Separation confirms the clearance sampled on the previous step. Older
+      // recordings used the confirmation time and must keep their saved markers.
+      const sample=prev.walkerPassAtMinimum
+        ? {tick:prev.tick,street:approach.street.name,position:{x:prev.x,z:prev.z}} : event
+      events=[...events,{...sample,rule:'walkerNearMiss' as const,closePass:crossing.pass}].sort((a,b)=>a.tick-b.tick)
     }
   }
   if (prev.scenarioId!==freeDriveId && outcome==='driving') {

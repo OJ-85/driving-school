@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Vapaan ajon suojatie (7.4, 7.10, 7.11 ja 8.4). Neljä ajoparia erottelee esteettömän ylityksen, jalankulkijan pysäyttämisen, läheltä piti -tilanteen ja törmäyksen. Tallenneversiosta 64 alkaen uusinta avautuu pienimmän mitatun välin kohdalle. Vanhat tallenteet säilyttävät alkuperäisen ajoituksen.
+
 Koivulan vapaan ajon uusinta (7.3, 7.5–7.7, 8.4 ja 8.6). Aikajana näyttää toteutuneen reitin, havainnot, vilkun, käännökset, jarrutukset, nopeusrajoitukset, STOP-viivat ja sääntötapahtumat. Käännöksen alussa näkyvät ennen kääntymistä kirjatut tarkistukset. Yläkuva näyttää oman ajolinjan ja läheisen tienkäyttäjän liikkeen. Tallenteen kieli voidaan vaihtaa suomeksi, ruotsiksi tai englanniksi.
 
 Vapaan ajon käännökset ja STOP-tilanteet (7.3, 7.5–7.7, 7.9–7.11). Kaksikymmentä ajoparia alkaa tavalliselta lähtöpaikalta. Molemmissa kääntymissuunnissa verrataan vilkun ajoitusta sekä peilin ja katveen tarkistuksia. Torikadun molemmissa päissä yhden simulaatioaskeleen ero jarrutuksessa ratkaisee, pysähtyykö auto viivan kohdalle. Liikkeellelähdön ajoitus erottaa väistämisvirheen ja läheltä piti -tilanteen. Ajolinjaa koskeva palaute sopii myös suoralle tieosuudelle.

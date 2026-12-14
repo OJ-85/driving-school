@@ -47,7 +47,7 @@ import { kallioYieldId } from '../content/kallio-crossings'
 import { defaultKallioRoute, plannedKallioId, type KallioEndpoints } from '../content/kallio-route-drive'
 import { startKallio, startKallioYield, stepKallio, type KallioState } from './kallio'
 import { cyclePractice } from '../content/cycle-crossing-practice'
-import { startCycleCrossingPractice, startFreeDrive, stepFreeDrive, type FreeDriveState } from './free-driving'
+import { freeDriveVersion, startCycleCrossingPractice, startFreeDrive, stepFreeDrive, type FreeDriveState } from './free-driving'
 
 export type Session = State | PracticeState | DepartureState | LaneChangeState | SharedStreetState | RoadworksState | RailwayState | BusStopState | ParkingState | MotorwayState | RuralEntryState | OvertakingState | SignpostedState | RuralTourState | CrossingState | CycleTurnState | LeftTurnState | RoundaboutState | NarrowStreetState | SchoolState | RouteState | NightState | FreeDriveState | KallioState | KamppiState
 function defaultSeed(id: string) {
@@ -169,7 +169,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64
   freeDestination?: FreeDestination
   kallioRoute?: KallioEndpoints
   authored?: AuthoredScenario
@@ -211,7 +211,7 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
   }
   if (scenarioId === freeDriveId) {
     if (density !== undefined && !isTrafficDensity(density)) throw Error('Virheellinen vapaan ajon liikennetiheys.')
-    return {version:33,scenarioId,seed:seed ?? defaultSeed(scenarioId),freeDestination:'library',...(density && {trafficDensity:density}),inputs:[]}
+    return {version:freeDriveVersion,scenarioId,seed:seed ?? defaultSeed(scenarioId),freeDestination:'library',...(density && {trafficDensity:density}),inputs:[]}
   }
   if (density !== undefined) {
     if (!isTrafficDensity(density) || !hasAdjustableTraffic(scenarioId)) throw new Error('Liikennetiheys ei sovi tähän harjoitukseen.')
@@ -257,7 +257,7 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && (value<=57 || stationRecordingIds.has(value))
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && (value<=57 || stationRecordingIds.has(value) || value===freeDriveVersion)
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown, kallioRoute?:unknown}) {
@@ -285,7 +285,7 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
       record.authored!==undefined || record.assists!==undefined || record.entryKmh!==undefined) throw Error('Virheellinen pyörätien jatkeen harjoitustallenne.')
     return startCycleCrossingPractice(record.seed,record.scenarioId,version===33 ? 33 : 30)
   }
-  const freeVersion=version===21 || version===22 || version===23 || version===24 || version===25 || version===26 || version===27 || version===28 || version===29 || version===30 || version===33
+  const freeVersion=version===21 || version===22 || version===23 || version===24 || version===25 || version===26 || version===27 || version===28 || version===29 || version===30 || version===33 || version===freeDriveVersion
   if (freeVersion || record.scenarioId === freeDriveId || record.freeDestination !== undefined) {
     const destination = freeDestinations.findIndex(place => place === record.freeDestination)
     const density=record.trafficDensity

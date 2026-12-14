@@ -56,7 +56,8 @@ it('records one obstruction, allows walking to resume, and distinguishes a measu
   let north=startFreeDrive(0)
   for(let t=0;t<1800 && north.z>-51;t++) north=stepFreeDrive(north,{...neutral,gas:t>240 && north.speed<6})
   expect(north.outcome).toBe('driving')
-  expect(north.events).toEqual([{tick:expect.any(Number),rule:'walkerNearMiss',street:'Keskuskatu',closePass:{gap:expect.any(Number),speedKmh:expect.any(Number)}}])
+  expect(north.events).toEqual([{tick:1445,rule:'walkerNearMiss',street:'Keskuskatu',
+    position:{x:2.5,z:expect.closeTo(-42.775,3)},closePass:{gap:expect.closeTo(.015325,6),speedKmh:expect.closeTo(21.6064,4)}}])
 })
 
 it('reconstructs the collision, event street and pedestrian position while older recordings keep their original road',async()=>{
