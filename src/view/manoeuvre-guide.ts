@@ -84,5 +84,5 @@ export function manoeuvreGuide(frames:readonly Session[],language:LessonLanguage
     el('nearest-cone').setAttribute('transform','translate('+x+' '+z+')')
     el('cone-gap').setAttribute('d','M'+point(body)+' L'+point(edge))
   }
-  return {world:'course' as const,manoeuvre:true,title:copy.title,paths:copy.paths,timeline,observations:[],describe,project}
+  return {world:'course' as const,courseOverlay:'manoeuvre' as const,title:copy.title,paths:copy.paths,timeline,observations:[],describe,project}
 }

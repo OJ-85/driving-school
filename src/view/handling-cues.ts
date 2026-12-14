@@ -5,9 +5,12 @@ import { threePointGuide } from '../sim/three-point'
 import { alignedAfterCorner, reverseCornerGuide } from '../sim/reverse-corner'
 import type { KeyLabel } from '../controls/bindings'
 import { course, steeringGuide, steeringTarget, type PracticeState } from '../sim/practice'
+import { stopMargins, stopPrompt } from '../sim/stop-bay'
 
 const cues = {
   fi: {
+    brakeNow:'Jarruta nyt',past:'Ylitit ruudun päätyrajan.',back:'Tarkista peilit ja katveet. Peruuta hitaasti kohti ruudun keskikohtaa.',
+    line:'Ohjaa kohti ruudun keskiviivaa.',
     inspection: 'Säädä istuin ensin sopivalle korkeudelle. Tarkista peilit istuimen säädön jälkeen.',
     rejected: 'Pysäytä auto kokonaan ja valitse vaihde uudelleen jarru pohjassa.',
     gear: (brake:string, gear:string, key:string) => `Pidä jarru pohjassa (${brake}) ja valitse ${gear} (${key}).`,
@@ -20,6 +23,8 @@ const cues = {
     park: (p:string) => `Pysähdy siniseen ruutuun ja valitse jarru pohjassa P (${p}).`,
   },
   sv: {
+    brakeNow:'Bromsa nu',past:'Du passerade rutans bortre kant.',back:'Kontrollera speglarna och de döda vinklarna. Backa långsamt mot rutans mitt.',
+    line:'Styr mot rutans mittlinje.',
     inspection: 'Ställ först in sätet på en lämplig höjd. Kontrollera sedan speglarna.',
     rejected: 'Stanna bilen helt och håll bromsen nedtryckt när du väljer växel igen.',
     gear: (brake:string, gear:string, key:string) => `Håll bromsen nedtryckt (${brake}) och välj ${gear} (${key}).`,
@@ -32,6 +37,8 @@ const cues = {
     park: (p:string) => `Stanna i den blå rutan och välj P (${p}) med bromsen nedtryckt.`,
   },
   en: {
+    brakeNow:'Brake now',past:'You crossed the far edge of the bay.',back:'Check the mirrors and blind spots. Reverse slowly towards the centre of the bay.',
+    line:'Steer towards the centre line of the bay.',
     inspection: 'Adjust the seat to a comfortable height first. Then check the mirrors.',
     rejected: 'Stop the car completely and hold the brake down before selecting the gear again.',
     gear: (brake:string, gear:string, key:string) => `Hold the brake down (${brake}) and select ${gear} (${key}).`,
@@ -70,6 +77,15 @@ export function handlingCue(s: PracticeState, language: LessonLanguage, key: Key
     const {steer,brake}=threePointGuide(s,leg)
     if (brake) return prefix+text.stop+' ('+key('brake',language)+').'
     return prefix+steeringCue(steer)+' '+(leg==='last'?text.target:text.slow)
+  }
+  if (s.drill==='stop') {
+    const margins=stopMargins(s)
+    const brake=key('brake',language)
+    const distance=copy.centre(Math.round(Math.abs(s.z-course.stopBay.z)))
+    if(stopPrompt(s)) return copy.brakeNow+' ('+brake+'). '+(margins.far<0 ? copy.past : distance)
+    if(margins.far<0) return copy.past+' '+(s.gear==='R' ? copy.back+' '+distance : copy.gear(brake,'R',key('reverse',language)))
+    if(s.gear==='R' && s.speed<0) return copy.brakeNow+' ('+brake+').'
+    if(s.gear==='D') return (margins.side<0 ? copy.line : copy.yellow)+' '+distance
   }
   if (s.phase === 'forward' && s.gear !== 'D') return copy.gear(key('brake', language), 'D', key('drive', language))
   if (s.drill === 'steering') {

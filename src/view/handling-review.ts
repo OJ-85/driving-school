@@ -3,6 +3,7 @@ import { cabinLabels, visibilityText } from '../content/cockpit-language'
 import { examRoadText } from '../content/exam-road-text'
 import { handlingText, reverseCornerText } from '../content/handling-text'
 import { steeringFinding } from '../content/steering-feedback'
+import { startedBraking } from './replay-brake'
 import { threePointText } from '../content/three-point-text'
 import { turnLabels } from './kallio-replay'
 import { inspectionText } from '../content/inspection-language'
@@ -51,7 +52,10 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
     } else {
       if (before.gear!==frame.gear) add(tick,copy.gear(frame.gear))
       // The simulated pedal decays gradually after release. Timestamp the recorded press.
-      if (before.speed!==0 && inputs[i-1]?.brake && !inputs[i-2]?.brake) add(tick,copy.braking)
+      const brake=before.speed!==0 && startedBraking(inputs,i)
+      if (brake) add(tick,copy.braking)
+      if (frame.drill==='stop' && (brake || frame.contact || frame.outcome==='finished' ||
+        (before.speed!==0 && frame.speed===0))) overhead.add(tick)
       if (frame.turn && before.turn) {
         const labels=threePointText[language]
         if (before.signal!==frame.signal) add(tick,turnLabels[language].signal[frame.signal])
@@ -97,6 +101,7 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
         continue
       }
       if (!before.reverseEntry && frame.reverseEntry) add(tick,copy.blue)
+      if (frame.drill==='stop' && before.speed===0 && frame.outcome==='finished') add(tick,copy.target)
       if (before.phase==='forward' && frame.phase==='reverse') add(tick,copy.yellow)
       else if (frame.speed===0 && before.speed!==0) {
         add(tick,frame.outcome==='finished' && frame.phase==='forward' ? copy.target : copy.stop)
