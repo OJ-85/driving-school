@@ -1,0 +1,32 @@
+export const motorwayGuideText={
+  fi:{
+    title:'Liittyminen ja poistuminen',merge:'Siirtyminen ajokaistalle alkoi',leave:'Siirtyminen hidastuskaistalle alkoi',
+    board:'Koivulan ennakko-opaste',brake:'Oma jarrutus alkoi',behind:'Väli takana ajavaan',lane:'Moottoritien oikea kaista',
+    join:'Anna moottoritiellä ajavien edetä. Tarkista vasen sivupeili ja katve ja sovita nopeutesi vapaaseen väliin.',
+    main:'Vertaa puskuriväliä matkaan, jonka ajat kahdessa sekunnissa. Seuraa Koivulan opasteita.',
+    winter:'Aloita hidastaminen. Alempi rajoitus tulee voimaan vasta merkin kohdalla.',
+    exit:'Tarkista oikea sivupeili ja katve. Näytä oikeaa vilkkua, kunnes auto on kokonaan hidastuskaistalla.',
+    ramp:'Vertaa nopeuttasi rampin rajoitukseen merkin kohdalla.',
+    approaching:'Takaa tuleva lähestyy',distance:'Matkaa merkille',braking:'Jarruttaa',
+  },
+  sv:{
+    title:'Infart och avfart',merge:'Förflyttning till körfältet började',leave:'Förflyttning till retardationsfältet började',
+    board:'Förhandsvägvisare till Koivula',brake:'Du började bromsa',behind:'Avstånd bakåt',lane:'Motorvägens högra körfält',
+    join:'Låt trafiken på motorvägen passera. Kontrollera vänster sidospegel och döda vinkeln och anpassa farten till luckan.',
+    main:'Jämför avståndet mellan bilarna med sträckan du kör på två sekunder. Följ skyltarna mot Koivula.',
+    winter:'Börja sakta in. Den lägre hastighetsgränsen gäller först vid märket.',
+    exit:'Kontrollera höger sidospegel och döda vinkeln. Blinka höger tills hela bilen är i retardationsfältet.',
+    ramp:'Jämför farten med hastighetsgränsen vid märket på avfartsrampen.',
+    approaching:'Bilen bakom närmar sig',distance:'Avstånd till märket',braking:'Bromsar',
+  },
+  en:{
+    title:'Joining and leaving the motorway',merge:'Started moving into the through lane',leave:'Started moving into the deceleration lane',
+    board:'Koivula advance sign',brake:'You started braking',behind:'Gap to car behind',lane:'Right through lane',
+    join:'Let motorway traffic pass. Check the left mirror and blind spot and adjust your speed to the gap.',
+    main:'Compare the bumper gap with the distance you travel in two seconds. Follow the signs to Koivula.',
+    winter:'Start slowing down. The lower limit takes effect when you reach the sign.',
+    exit:'Check the right mirror and blind spot. Keep signalling right until the whole car is in the deceleration lane.',
+    ramp:'Compare your speed with the ramp limit as you pass the sign.',
+    approaching:'The car behind is gaining on you',distance:'Distance to sign',braking:'Braking',
+  },
+}

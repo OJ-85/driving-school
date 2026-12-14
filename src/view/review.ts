@@ -50,11 +50,11 @@ import { nearestAhead } from '../sim/kamppi-traffic'
 import { kallioReplayChecks, turnLabels } from './kallio-replay'
 import { freeCue } from '../sim/free-driving'
 import { motorway } from '../content/motorway-road'
-import { motorwayLimit, motorwayLimitChanges, upcomingMotorwayLimit } from '../sim/motorway'
+import { motorwayLimit, upcomingMotorwayLimit } from '../sim/motorway'
 import { ruralMoment, ruralPracticeFeedback, ruralTourReplay } from './rural-tour-review'
 import { examRoadText } from '../content/exam-road-text'
 import { ruralEntry } from '../sim/rural-entry'
-import { ruralEntryReplay } from './rural-entry-replay'
+import { groupRoadMoments } from './rural-entry-replay'
 import { parkingFeedback, parkingMoment, parkingReplay } from './parking-review'
 import { sharedStreet } from '../sim/shared-street'
 import {sharedStreetReplayText} from '../content/shared-street-replay-text'
@@ -549,7 +549,7 @@ interface CaptionContext {
   stationChecks: Map<number, string>
   stationPasses: Map<number, string>
   kallioChecks?: Map<number, string>
-  entryChecks?: ReturnType<typeof ruralEntryReplay>
+  entryChecks?: ReturnType<typeof groupRoadMoments>
   peltotieChecks?: ReturnType<typeof peltotieReplay>
   parkingChecks?: ReturnType<typeof parkingReplay>
   handlingChecks?: ReturnType<typeof handlingReplay>
@@ -667,7 +667,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   let position = 0
   let replayLanguage: LessonLanguage = 'fi'
   let kallioChecks:Map<number,string>|undefined
-  let entryChecks:ReturnType<typeof ruralEntryReplay>|undefined
+  let entryChecks:ReturnType<typeof groupRoadMoments>|undefined
   let peltotieChecks:ReturnType<typeof peltotieReplay>|undefined
   let parkingChecks:ReturnType<typeof parkingReplay>|undefined
   let handlingChecks:ReturnType<typeof handlingReplay>|undefined
@@ -857,16 +857,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         }
         checks.sort((a,b)=>a.tick-b.tick)
       }
-      if (end.world === 'motorway') {
-        const motorwayCopy = ruralReview[language]
-        observations.labels![0].textContent = motorwayCopy.checks
-        if (end.mergedAt !== null) checks.push({tick:end.mergedAt,label:motorwayCopy.merged})
-        if (end.exitAt !== null) checks.push({tick:end.exitAt,label:motorwayCopy.exitLane})
-        for (const {tick,limit,ahead} of motorwayLimitChanges(frames.filter(frame=>frame.world==='motorway'))) {
-          checks.push({tick,label:ahead ? motorwayCopy.limitAhead(limit) : motorwayCopy.currentLimit(limit)})
-        }
-        checks.sort((a,b)=>a.tick-b.tick)
-      }
+      const motorwayChecks=end.world==='motorway' ? groupRoadMoments(guideChecks,checks) : undefined
+      if(motorwayChecks) observations.labels![0].textContent=ruralReview[language].checks
       peltotieChecks=end.world==='overtaking' ? peltotieReplay(end,frames,checks,language,guideChecks.length ? guideChecks : undefined) : undefined
       if (peltotieChecks) observations.labels![0].textContent=peltotieChecks.heading
       if (end.world === 'lane-change' && end.rearAmbulance) {
@@ -1057,13 +1049,13 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       }
       kallioChecks=end.world==='kallio' && end.turnSignals ? kallioReplayChecks(frames,record.inputs,checks,language) : undefined
       if (kallioChecks) observations.labels![0].textContent=copy.controls
-      entryChecks=end.world==='rural-entry' ? ruralEntryReplay(guideChecks,checks) : undefined
+      entryChecks=end.world==='rural-entry' ? groupRoadMoments(guideChecks,checks) : undefined
       if (entryChecks) observations.labels![0].textContent=ruralReview[language].entryChecks
       handlingChecks=end.world==='course' && (isHandlingPractice(end.variant) || isRiskCourse(end.drill))
         ? handlingReplay(end,frames,record.inputs,checks,language) : undefined
       // When the drive includes dashboard controls, keep their broader accessible label.
       if (handlingChecks && !hasControls) observations.labels![0].textContent=handlingChecks.heading
-      const grouped=kallioChecks ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
+      const grouped=kallioChecks ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
       const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
       observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
       for (const {tick,label} of options) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))

@@ -242,6 +242,8 @@ Harjuntieltä Järvitielle ajetun matkan uusinnassa voit siirtyä suoraan uuden 
 
 Kun käännyt Myllytieltä Harjuntielle, voit tarkistaa uusinnasta, millaisen välin valitsit. Näet kummastakin suunnasta lähestyvän auton nopeuden ja etäisyyden liittymään. Aikajana näyttää, mitkä katseet osuivat harjoituksen viiden sekunnin havaintoaikaan ennen liittymistä. Valitse katsehavainto havaintovalikosta nähdäksesi tilanteen ohjaamosta. Valitse oman autosi liittymishetki tai toisen auton jarrutuksen alku nähdäksesi autojen sijainnit ylhäältä. Löydät samat hetket ajohistoriasta myös kielenvaihdon jälkeen.
 
+Rantaväylän uusinnassa valitse **Siirtyminen ajokaistalle alkoi**. Vertaa oman autosi nopeutta edessä ja takana ajavien nopeuksiin. Valkoiset viivat näyttävät puskurivälit moottoritien oikealla kaistalla. Peili- ja katvepainikkeet vievät viimeiseen tarkistukseen ennen kaistanvaihtoa. Jos tarkistus puuttui, näet sen tilalla merkinnän tai myöhäisen havainnon ajan. Tarkista myös poistuminen kohdasta **Siirtyminen hidastuskaistalle alkoi**.
+
 Rantaväylän talviajossa näet ensin vaihtuvassa merkissä lukeman 80 km/h, kun kohdallasi on vielä voimassa 100 km/h. Uusinnan valikosta voit siirtyä erikseen merkin vaihtumiseen, uuden rajoituksen alkamiseen ja Koivulan rampin 60 km/h rajoitukseen. Kaikkien kolmen moottoritieharjoituksen ohjeet, palaute ja tallennetut uusinnat ovat saatavilla suomeksi, ruotsiksi ja englanniksi.
 
 Kun ajat opasteiden mukaan Koskelaan tai Rantalaan tai seuraat Koskelan kiertotietä, voit palata uusinnassa jokaiseen reittivalintaasi. Jos valitsit väärän tien tai törmäsit sulkuaitaan, palaute kertoo, mihin suuntaan määränpääsi nuoli osoitti. Voit tarkastella samaa ajoa suomeksi, ruotsiksi ja englanniksi.

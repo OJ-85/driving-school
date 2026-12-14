@@ -7,7 +7,7 @@ import { assess, translateSavedAssessment } from '../src/learning/assessment'
 import { driveReport, packReplay, unpackReplay } from '../src/learning/history'
 import { keyboardSteer } from '../src/controls/steering'
 import { ruralEntryCue } from '../src/view/exercises'
-import { ruralEntryMoments, ruralEntryReplay } from '../src/view/rural-entry-replay'
+import { ruralEntryMoments, groupRoadMoments } from '../src/view/rural-entry-replay'
 import { savedTranslatedTask } from '../src/view/saved-lesson'
 import { readRuralEntryRoad } from '../src/content/rural-entry-road'
 
@@ -37,7 +37,7 @@ it.each(['right','left'] as const)('joins the %s exit after the gap opens and ac
   const frames=reconstruct(unpackReplay(packReplay(recording)))
   expect(frames.at(-1)).toEqual(s)
   const entered=frames.findIndex(f=>f.world==='rural-entry' && f.entered)
-  const en=ruralEntryReplay(ruralEntryMoments(frames,'en'),[{tick:entered,label:'Looking left'}])
+  const en=groupRoadMoments(ruralEntryMoments(frames,'en'),[{tick:entered,label:'Looking left'}])
   expect(en.labels.get(entered)).toBe('Looking left · Entered Harjuntie')
   expect(en.labels.get(s.establishedTick!)).toContain('Turn completed')
   expect(entered).toBeLessThan(s.establishedTick!)
@@ -53,7 +53,7 @@ it.each(['right','left'] as const)('joins the %s exit after the gap opens and ac
   const report=driveReport(s,s.scenarioId,ruralEntry.scenarios[side].title)
   expect(savedTranslatedTask(report)?.id).toBe(s.scenarioId)
   for (const language of ['sv','en'] as const) {
-    const replay=ruralEntryReplay(ruralEntryMoments(frames,language),[])
+    const replay=groupRoadMoments(ruralEntryMoments(frames,language),[])
     expect([...replay.labels.keys()]).toEqual([...en.labels.keys()])
     const saved=translateSavedAssessment(report.assessment,s,language)
     expect(saved).toEqual(assess(s,language))
@@ -80,7 +80,7 @@ it('reacts to a driver who cuts in front of near-lane traffic and replays its br
   const event = s.events.find(e=>e.rule==='yield')!
   const frames=reconstruct(recording)
   expect(frames[event.tick]).toMatchObject({traffic:expect.arrayContaining([expect.objectContaining({direction:1,braking:true})])})
-  const {labels,overhead}=ruralEntryReplay(ruralEntryMoments(frames,'en'),[])
+  const {labels,overhead}=groupRoadMoments(ruralEntryMoments(frames,'en'),[])
   expect(labels.get(event.tick)).toContain('Car from the left started braking')
   expect(overhead.has(event.tick)).toBe(true)
   expect([...labels.values()].filter(label=>label.includes('braking'))).toHaveLength(1)
@@ -89,7 +89,7 @@ it('reacts to a driver who cuts in front of near-lane traffic and replays its br
 it('distinguishes a left turn across a clear near lane from a safe gap in the far lane', () => {
   const {s,braking,recording} = drive('left',90)
   expect([...braking]).toEqual([-1])
-  const replay=ruralEntryReplay(ruralEntryMoments(reconstruct(recording),'sv'),[])
+  const replay=groupRoadMoments(ruralEntryMoments(reconstruct(recording),'sv'),[])
   expect(replay.labels.get(s.events.find(e=>e.rule==='yield')!.tick)).toContain('Bilen från höger började bromsa')
   expect([...replay.labels.values()].join(' ')).not.toContain('Svängen avslutades')
   expect(s).toMatchObject({outcome:'collision',events:expect.arrayContaining([expect.objectContaining({rule:'contact'})])})

@@ -27,6 +27,19 @@ async root => {
       await page.locator('#settings-language').selectOption(locale)
       await page.locator('#settings form[method=dialog] button').evaluate(node=>node.click())
     }
+    const path=id=>page.locator('#'+id).getAttribute('d')
+    async function jump(key) {
+      const row=page.locator('#junction-guide button[data-moment^="'+key+'"]')
+      if(await row.count()!==1) throw Error('Expected one marker for '+key)
+      await row.evaluate(node=>{node.click();window.advanceFrame()})
+      if(await row.getAttribute('aria-current')!=='time') throw Error('Wrong marker '+key)
+      return Number(await page.locator('#timeline').inputValue())
+    }
+    async function shot(key) {
+      if(!process.env.MOTORWAY_SCREENSHOTS) return
+      await page.locator('#junction-guide').evaluate(node=>node.scrollIntoView({block:'start'}))
+      await page.screenshot({path:'output/motorway-'+key+'.png'})
+    }
     const guided = async () => {
       await ready()
       await page.locator('#guided-mode:enabled:not([aria-busy="true"])').waitFor({state:'attached'})
@@ -112,6 +125,7 @@ async root => {
       await entry.getByRole('button',{name:new RegExp(title)}).evaluate(node=>node.click())
       const tick = Number(await page.locator('#timeline').inputValue())
       if (!tick || (recordedTick !== undefined && tick !== recordedTick)) throw Error('Missed exit replay moved in '+locale)
+      if(await jump('missedExit')!==tick || await page.locator('#junction-guide [data-moment^="leaving-"]').count()) throw Error('False exit on missed ramp')
       recordedTick = tick
       await click('primary')
     }
@@ -128,6 +142,18 @@ async root => {
     for(const label of checks[language]) {
       if(!observations.includes(label)) throw Error('Missing replay observation '+label)
     }
+    const mirror=await jump('mirror-left-'),shoulder=await jump('shoulder-left-')
+    if(!await path('motorway-look') || !await page.locator('#junction-paths').isVisible()) throw Error('Missing glance')
+    const joining=await jump('merging-')
+    if(!await path('motorway-traffic') || !await path('motorway-gaps') || !await path('trace-player-future')) throw Error('Missing merge paths')
+    if(await path('motorway-look')) throw Error('Stale glance')
+    await shot('merge')
+    const joined=await jump('merged'),board=await jump('board')
+    const right=await jump('mirror-right-'),blind=await jump('shoulder-right-')
+    const leaving=await jump('leaving-'),exited=await jump('exit')
+    if(!(mirror<shoulder && shoulder<joining && joining<joined && joined<board && board<right && right<blind && blind<leaving && leaving<exited))
+      throw Error('Wrong motorway replay order')
+    if(await path('motorway-gaps') || !await path('motorway-sign')) throw Error('Wrong exit overlay')
     const rampName=await page.locator('#timeline').evaluate(node=>{
       node.value=node.max
       node.dispatchEvent(new Event('input',{bubbles:true}))
@@ -176,12 +202,18 @@ async root => {
     if(winter.title!=='Safe exit onto the Koivula ramp' || winter.limits.join()!=='100,80,60' || !winter.previewedReduction) throw Error(JSON.stringify(winter))
     await click('review')
     if(await limitAt(false)!=='100' || await limitAt(true)!=='60' || await text('conditions')!=='Winter · ploughed, dry road') throw Error('Wrong winter replay')
+    const preview=await jump('ahead-80')
+    if(!(await text('shared-reading')).includes('Current limit 100 km/h\nVariable sign shows 80 km/h') || !await path('motorway-sign')) throw Error('Missing winter sign')
+    await shot('winter')
+    const post=await jump('limit-80')
+    if((await text('shared-reading')).includes('Variable sign shows') || !(await text('shared-reading')).includes('Current limit 80 km/h')) throw Error('Incorrect winter sign timing')
     const merge=await seek('Merge completed',100)
     const changed=await seek('Variable sign shows 80 km/h',100)
     if(!(await text('timestamp')).includes('Current limit 100 km/h · Variable sign shows 80 km/h')) throw Error('Early winter limit')
     const active=await seek('Current limit 80 km/h',80)
     const exit=await seek('Car in the deceleration lane',80)
     const ramp=await seek('Current limit 60 km/h',60)
+    if(preview!==changed || post!==active || !await page.locator('#junction-paths').isHidden()) throw Error('Menu and guide disagree')
     if(!(merge<changed && changed<active && active<exit && exit<ramp)) throw Error('Wrong motorway event order')
     await click('primary')
     await setLanguage('fi')
@@ -194,6 +226,14 @@ async root => {
     await page.locator('#saved-grades').getByText('Du valde en säker lucka när du körde in på vintermotorvägen.').waitFor({state:'attached'})
     await click('history-replay')
     await page.locator('#replay-tools').waitFor()
+    if(await jump('ahead-80')!==changed || !(await text('shared-reading')).includes('Det variabla märket visar 80 km/h')) throw Error('Missing saved preview')
+    await jump('mirror-right-')
+    if(!await path('motorway-look') || !(await text('junction-checks')).includes('Godkänd')) throw Error('Missing saved right mirror')
+    await page.setViewportSize({width:390,height:844})
+    await page.evaluate(()=>window.advanceFrame())
+    if(!await page.locator('#junction-guide').evaluate(node=>node.scrollWidth<=node.clientWidth)) throw Error('Motorway guide overflow')
+    await shot('mobile')
+    await page.setViewportSize({width:800,height:620})
     if(await text('conditions')!=='Vinter · plogad, torr väg' ||
       await seek('Infarten slutförd',100)!==merge ||
       await seek('Det variabla märket visar 80 km/h',100)!==changed ||

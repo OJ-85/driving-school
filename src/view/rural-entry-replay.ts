@@ -6,7 +6,7 @@ import { turnLabels } from './kallio-replay'
 
 type Moment={tick:number,label:string,above?:boolean}
 
-export function ruralEntryReplay(moments:readonly Moment[],checks:readonly Moment[]) {
+export function groupRoadMoments(moments:readonly Moment[],checks:readonly Moment[]) {
   const labels=new Map<number,string>(), overhead=new Set<number>()
   function add(tick:number,label:string,above=false) {
     const previous=labels.get(tick)
