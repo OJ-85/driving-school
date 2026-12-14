@@ -10,6 +10,7 @@ import { cityCueText } from '../content/city-cue-text'
 import { cityReview } from '../content/city-feedback'
 import { ruralReview } from '../content/rural-feedback'
 import { nightRules, riskCourseSummaries, riskReview } from '../content/risk-feedback'
+import { nightGuideText } from '../content/night-guide-text'
 import { nightDrivingText } from '../content/night-driving-text'
 import { manualReview } from '../content/manual-driving-review'
 import { riskCueText } from '../content/risk-cue-text'
@@ -904,23 +905,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.push(...guideChecks)
         checks.sort((a,b) => a.tick-b.tick)
       }
-      if (end.world === 'night-road') {
-        const braking = end.animal && frames.find(f => f.world === 'night-road' && f.brake > 0)
-        const wildlife = nightDrivingText[language]
-        if (braking) checks.push({tick:braking.tick,label:wildlife.brake})
-        for (const [i,frame] of frames.entries()) {
-          const previous = frames[i-1]
-          if (frame.world !== 'night-road' || previous?.world !== 'night-road') continue
-          if (frame.highBeam !== previous.highBeam) checks.push({tick:i,label:frame.highBeam ? riskCueText[language].high : riskCueText[language].low})
-          if (frame.animal) {
-            const name = wildlife.names[frame.animal.species]
-            if (i === frame.spottedTick) checks.push({tick:i,label:wildlife.spotted(name)})
-            if (i === frame.animal.startedAt) checks.push({tick:i,label:wildlife.moved(name)})
-            if (i === frame.animal.clearedAt) checks.push({tick:i,label:wildlife.cleared(name)})
-          } else if (i === frame.spottedTick) checks.push({tick:i,label:riskReview[language].sightingMarker})
-        }
-        checks.sort((a,b) => a.tick-b.tick)
-      }
+      const nightChecks=end.world==='night-road' ? groupRoadMoments(guideChecks,checks) : undefined
+      if(nightChecks) observations.labels![0].textContent=nightGuideText[language].title
       if (end.world === 'crossing' && end.season) {
         const text=crossingPracticeText[language]
         observations.labels![0].textContent = text.surface
@@ -1041,7 +1027,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         ? handlingReplay(end,frames,record.inputs,checks,language) : undefined
       // When the drive includes dashboard controls, keep their broader accessible label.
       if (handlingChecks && !hasControls) observations.labels![0].textContent=handlingChecks.heading
-      const grouped=kallioChecks ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
+      const grouped=kallioChecks ?? nightChecks?.labels ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
       const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
       observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))
       for (const {tick,label} of options) observations.add(new Option(seconds(tick,language) + ' · ' + label,String(tick)))

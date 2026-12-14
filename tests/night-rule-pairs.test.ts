@@ -3,7 +3,9 @@ import {nightDraft} from '../src/content/authored-night'
 import {nightRoad,type NightState,type Species} from '../src/sim/night-road'
 import {advanceSession,authoredRecording,newRecording,startRecording,type Recording} from '../src/sim/replay'
 import {neutral,overlapsRoadUser,type Input} from '../src/sim/vehicle'
-import {checkRulePair} from './rule-pair'
+import {eventsFor} from '../src/learning/assessment'
+import {nightGuide} from '../src/view/night-guide'
+import {checkRulePair as checkDrives} from './rule-pair'
 
 const {rules,triggers}=nightRoad
 function drive(record:Recording,controls:(state:NightState)=>Partial<Input>) {
@@ -14,6 +16,25 @@ function drive(record:Recording,controls:(state:NightState)=>Partial<Input>) {
     state=advanceSession(state,input,record.version) as NightState
   }
   return {state,record}
+}
+
+function checkRulePair(...args:Parameters<typeof checkDrives<NightState>>) {
+  const result=checkDrives(...args)
+  const [clean,bad,rule]=args
+  for(const language of ['fi','sv','en'] as const) {
+    const guide=nightGuide(result.faultFrames,language,bad.record.inputs)!
+    const [{title,tick,tip}]=eventsFor(bad.state,language)
+    expect(guide.timeline.find(m=>m.key===rule)).toEqual({key:rule,tick,label:title})
+    expect(guide.describe(result.faultFrames[tick]).message).toBe(tip)
+    const good=nightGuide(result.cleanFrames,language,clean.record.inputs)!
+    expect(good.observations.find(m=>m.key==='spotted')?.tick).toBe(clean.state.spottedTick)
+    if(rule==='animalMissed' || rule==='missed') {
+      const report=bad.record.inputs.findIndex(i=>i.spotHazard)+1
+      expect(guide.observations.find(m=>m.key==='rejected-'+report)?.tick).toBe(report)
+      expect(guide.observations.some(m=>m.key==='spotted')).toBe(false)
+    }
+  }
+  return result
 }
 
 function wildlife(species:Species,brakeAt:number,reportAt:number,lookAway=false) {

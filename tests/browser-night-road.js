@@ -71,11 +71,33 @@ async root => {
     await page.locator('#history-save-status').waitFor({state:'hidden'})
     await click('review')
     const sighting = await page.locator('#observations option').filter({hasText:copy.marker}).getAttribute('value')
+    async function jump(key) {
+      const row=page.locator('#junction-guide button[data-moment="'+key+'"]')
+      await row.evaluate(node=>{node.click();window.advanceFrame()})
+      if(await row.getAttribute('aria-current')!=='time') throw Error('Wrong night marker '+key)
+      return Number(await page.locator('#timeline').inputValue())
+    }
+    const path=id=>page.locator('#'+id).getAttribute('d')
+    const reading=()=>page.locator('#shared-reading').innerText()
+    async function guide(saved) {
+      if(await page.locator('#junction-guide').getAttribute('lang')!==language) throw Error('Wrong night guide language')
+      const zone=await jump('glare-zone'),dipped=await path('night-beam')
+      if(!dipped || !await path('night-car') || !(await reading()).includes('3–32\u00a0m') || !await path('night-oncoming')) throw Error('Missing dipped beam')
+      const met=await jump('met'),seen=await jump('spotted')
+      if(!(zone<met && met<seen) || String(seen)!==sighting || dipped===await path('night-beam') ||
+        !(await reading()).includes('3–85\u00a0m') || !await path('trace-traffic-future')) throw Error('Lost sighting or beam range')
+      if(!saved && process.env.NIGHT_SCREENSHOTS) {
+        await page.locator('#junction-guide').evaluate(node=>node.scrollIntoView({block:'start'}))
+        await page.screenshot({path:'output/night-'+language+'.png'})
+      }
+      return [zone,met,seen].join(',')
+    }
     async function seek() {
       await page.locator('#observations').selectOption(sighting)
       if (await page.locator('#timeline').inputValue() !== sighting || !(await page.locator('#timestamp').textContent()).includes(copy.high))
         throw Error('Lost sighting or beam state')
     }
+    const marks=await guide(false)
     await seek()
     await click('primary')
     await click('open-history')
@@ -86,6 +108,7 @@ async root => {
     await page.locator('#history-replay').waitFor()
     await click('history-replay')
     await page.locator('#stage').filter({hasText:copy.saved}).waitFor()
+    if(await guide(true)!==marks) throw Error('Saved meeting times changed')
     await seek()
     await page.reload()
     await page.waitForFunction(() => !document.documentElement.hasAttribute('data-startup'), null, {polling:25})
@@ -101,6 +124,8 @@ async root => {
     await events.getByRole('button',{name:copy.missed}).evaluate(node => node.click())
     const missed = Number(await page.locator('#timeline').inputValue())
     if (!(missed > glare && glare > 0)) throw Error('Review did not seek to distinct events')
-    return {beams,sighting,glare,missed}
+    if(await jump('glare')!==glare || await page.locator('#night-oncoming').getAttribute('stroke')!=='#ff694b' ||
+      await jump('missed')!==missed) throw Error('Guide and feedback events differ')
+    return {beams,sighting,glare,missed,marks}
   } finally {await context.close()}
 }

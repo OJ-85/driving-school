@@ -60,17 +60,38 @@ async root => {
           return title
         },safe)
         if (feedback !== (safe ? copy.success : copy.collision)) throw Error(species+' '+feedback)
+        const jump=async key=>{
+          const button=page.locator('#junction-guide button[data-moment="'+key+'"]')
+          await button.evaluate(node=>{node.click();window.advance(1)})
+          if(await button.getAttribute('aria-current')!=='time') throw Error('Wrong marker '+key)
+          return page.locator('#timeline').inputValue()
+        }
+        const path=id=>page.locator('#'+id).getAttribute('d')
         if (safe) {
+          const seen=await jump('spotted')
+          const brake=await page.locator('#junction-guide button[data-moment^="brake-"]').first().getAttribute('data-moment')
+          const braking=await jump(brake)
+          if(!await path('night-brake') || await path('night-oncoming')) throw Error('Missing brake or unexpected traffic')
+          const moved=await jump('moved')
+          if(!await path('trace-traffic-future') || await path('night-brake')==='') throw Error('Missing animal movement or braking')
+          if(process.env.NIGHT_SCREENSHOTS && species==='moose') {
+            await page.locator('#junction-guide').evaluate(node=>node.scrollIntoView({block:'start'}))
+            await page.screenshot({path:'output/night-'+species+'.png'})
+          }
+          const cleared=await jump('cleared')
+          const ticks=[seen,braking,moved,cleared]
           const observations = page.locator('#observations')
           for (const label of [name+copy.spotted,copy.brake,name+copy.moved,name+copy.cleared]) {
             const tick = await observations.locator('option').filter({hasText:label}).getAttribute('value')
             await observations.selectOption(tick)
-            if (await page.locator('#timeline').inputValue() !== tick) throw Error(label)
+            if (await page.locator('#timeline').inputValue() !== tick || ticks.shift()!==tick) throw Error(label)
           }
         } else {
           await page.locator('#rule-events').getByRole('button',{name:copy.collision}).evaluate(el=>el.click())
           const timeline = page.locator('#timeline')
-          if (await timeline.inputValue() !== await timeline.getAttribute('max')) throw Error('Collision frame')
+          const end=await timeline.getAttribute('max')
+          if (await timeline.inputValue()!==end || await jump('animalContact')!==end || await jump('animalMissed')!==end ||
+            await path('trace-player-future') || await path('trace-traffic-future')) throw Error('Collision frame')
         }
         await page.locator('#history-save-status').waitFor({state:'hidden'})
         results.push([species,feedback])
@@ -87,6 +108,9 @@ async root => {
     await timeline.waitFor()
     if (await timeline.inputValue() !== await timeline.getAttribute('max')) throw Error('Saved collision frame')
     if (await page.locator('#feedback-title').textContent() !== labels[alternate].collision) throw Error('Saved collision language')
+    if(await page.locator('#junction-guide').getAttribute('lang')!==alternate ||
+      !(await page.locator('#junction-guide [data-moment="animalContact"]').innerText()).includes(labels[alternate].collision))
+      throw Error('Saved collision guide language')
     return results
   } finally { await ctx.close() }
 }

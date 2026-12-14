@@ -2583,12 +2583,17 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       const focus = aboveFocus[state.world]
       const point = typeof focus === 'function' ? focus(state) : focus === 'car' || onPriorityRoute || track.length > course.length ? state : { x: 3, z: centerZ }
       // Keep both cars legible throughout a pass without a sudden zoom at minimum clearance.
-      const height=currentExit ? Math.max(14,17/camera.aspect) :
+      // Fit the full night sighting range with room behind the learner's car.
+      // Keep the framing stable when switching beams or scrubbing the replay.
+      const nightReplay=replay && state.world==='night-road'
+      const height=nightReplay ? Math.max((nightRoad.triggers.highSight+20)/(2*Math.tan(camera.fov*Math.PI/360)),30/camera.aspect) :
+        currentExit ? Math.max(14,17/camera.aspect) :
         replay && state.world==='kamppi' && state.traffic ? Math.max(18,21/camera.aspect) :
         state.world==='parking' ? Math.max(23,28/camera.aspect) :
         Math.max(state.world==='narrow-street' ? 80 : 70,76/camera.aspect)
-      camera.position.set(point.x,height,point.z)
-      camera.lookAt(point.x, 0, point.z)
+      const z=nightReplay ? state.z-nightRoad.triggers.highSight/2+3 : point.z
+      camera.position.set(point.x,height,z)
+      camera.lookAt(point.x, 0, z)
     } else {
       camera.fov = 44
       const distance = Math.max(1, 1.45 / camera.aspect)

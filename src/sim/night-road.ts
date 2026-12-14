@@ -54,6 +54,27 @@ export function startAuthoredNight(draft: AuthoredNight, seed: number): NightSta
     authoredMotion:{speed:draft.animalSpeed,triggerDistance:draft.triggerDistanceM}}}
 }
 
+// Exercise distances in metres from the car centre. Only the animal can
+// move laterally outside the field of view in these lane-following drives.
+export const nightNear=3
+export const nightSlope=.65
+export function nightRange(highBeam:boolean) {
+  return highBeam ? triggers.highSight : triggers.dippedSight
+}
+
+export function nightSight(frame:Pick<NightState,'x'|'z'|'gaze'|'highBeam'>,targetZ:number,animalX?:number) {
+  const ahead=frame.z-targetZ
+  if(ahead<=0) return 'passed'
+  if(ahead<nightNear) return 'near'
+  if(ahead>nightRange(frame.highBeam)) return 'far'
+  if(animalX!==undefined && Math.abs(animalX-frame.x)>ahead*nightSlope) return 'outside'
+  return frame.gaze==='forward' ? 'visible' : 'away'
+}
+
+export function inGlareZone(gap:number) {
+  return gap>0 && gap<=triggers.glareDistance
+}
+
 function stepAnimal(animal: Wildlife, frame: NightState, input: Input): NightState {
   const {tick} = frame
   const path = nightRoad.scenarios[animal.species].animal
@@ -65,8 +86,7 @@ function stepAnimal(animal: Wildlife, frame: NightState, input: Input): NightSta
   const x = startedAt === null ? animal.x : path.x + direction*Math.min(Math.abs(path.endX-path.x), (tick-startedAt+1)*motion.speed/HZ)
   const clearedAt = animal.clearedAt ?? ((x-frame.x)*direction > path.halfLength+0.9 ? tick : null)
   const contact = overlapsRoadUser(frame,x,animal.z,path.halfLength,path.halfWidth)
-  const canSee = frame.gaze === 'forward' && ahead >= 3 && ahead <= (frame.highBeam ? triggers.highSight : triggers.dippedSight) &&
-    Math.abs(x-frame.x) <= ahead*0.65
+  const canSee = nightSight(frame,animal.z,x)==='visible'
   const spottedTick = frame.spottedTick ?? (input.spotHazard && canSee ? tick : null)
   let events = frame.events
   if (contact) events = [...events,{tick,rule:'animalContact'}]
@@ -87,15 +107,13 @@ export function stepNight(s: NightState, input: Input): NightState {
   const walkerZ = walker.z + tick*walker.speed/HZ
   const gap = motion.z - oncomingZ
   const ahead = motion.z - walkerZ
-  const range = highBeam ? triggers.highSight : triggers.dippedSight
-  // Only accept a sighting while the walker is ahead, in the beam and within the forward view.
-  const sighted = input.spotHazard && gaze === 'forward' && ahead >= 3 && ahead <= range
+  const sighted = input.spotHazard && nightSight({x:s.x,z:motion.z,gaze,highBeam},walkerZ)==='visible'
   const spottedTick = s.spottedTick ?? (sighted ? tick : null)
   let events = s.events
   function record(rule: keyof typeof nightRoad.rules) {
     if (!events.some(event => event.rule === rule)) events = [...events,{tick,rule}]
   }
-  if (highBeam && gap > 0 && gap <= triggers.glareDistance) record('glare')
+  if (highBeam && inGlareZone(gap)) record('glare')
   if (spottedTick === null && ahead <= 0) record('missed')
   return { ...s, ...motion, tick, gaze, highBeam, oncomingZ, walkerZ, spottedTick, events,
     eventTick:events[0]?.tick ?? null, outcome }
