@@ -53,32 +53,24 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
     catch { sessionOnly = true }
     renderNotice()
   }
-  for (const action of actions) {
-    const row = document.createElement('div')
-    const label = document.createElement('label')
-    const select = document.createElement('select')
-    select.id = 'binding-' + action
-    label.htmlFor = select.id
-    select.replaceChildren(...availableKeys.map(code => new Option(code, code)))
-    selectors.set(action, select)
-    // Arrow keys change a closed select one option at a time. Applying each step would swap
-    // keys away from other actions, so keyboard browsing waits for Enter or leaving the list.
+  // Browsing a closed select must neither swap primary keys nor reset a
+  // secondary choice each time the user passes an occupied key.
+  function bindChoice(select: HTMLSelectElement, saved: () => string, change: () => void) {
     let browsing = false, pending = false
     function commit() {
       browsing = pending = false
-      if (select.value === bindings[action]) return
-      const other = lookup.get(select.value)
-      const message = other && other !== action
-        ? { action: other, key: bindings[action] }
-        : 'changed'
-      apply(assignKey(bindings, action, select.value), message)
+      if (select.value !== saved()) change()
+      else if (notice === 'pending') {
+        notice = undefined
+        renderNotice()
+      }
     }
     select.addEventListener('keydown', event => {
       if (event.key === 'Enter') { event.preventDefault(); commit() }
       else if (event.key === 'Escape' && pending) {
         event.preventDefault()
         browsing = pending = false
-        select.value = bindings[action]
+        select.value = saved()
         notice = undefined
         renderNotice()
       } else if (!event.altKey && (event.key.startsWith('Arrow') || ['Home', 'End', 'PageUp', 'PageDown'].includes(event.key) || event.key.length === 1)) browsing = true
@@ -90,12 +82,27 @@ export function createSettings(onOpen: () => void, onClose: () => void) {
       renderNotice()
     })
     select.addEventListener('blur', () => { if (pending) commit(); browsing = false })
-    // The second key is a plain choice: a key that is another action's main key is refused, not swapped.
+  }
+  for (const action of actions) {
+    const row = document.createElement('div')
+    const label = document.createElement('label')
+    const select = document.createElement('select')
+    select.id = 'binding-' + action
+    label.htmlFor = select.id
+    select.replaceChildren(...availableKeys.map(code => new Option(code, code)))
+    selectors.set(action, select)
+    bindChoice(select, () => bindings[action], () => {
+      const other = lookup.get(select.value)
+      const message = other && other !== action
+        ? { action: other, key: bindings[action] }
+        : 'changed'
+      apply(assignKey(bindings, action, select.value), message)
+    })
     const second = document.createElement('select')
     second.id = 'binding-' + action + '-2'
     second.replaceChildren(new Option('—', ''), ...availableKeys.map(code => new Option(code, code)))
     secondSelectors.set(action, second)
-    second.addEventListener('change', () => {
+    bindChoice(second, () => alternates[action] ?? '', () => {
       const next = assignAlternate(bindings, alternates, action, second.value)
       if (next === alternates) {
         notice = 'taken'
