@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Kallion käännösten uusinta (4.2, 7.5–7.7, 7.9, 7.11, 8.4 ja 8.6). Kallion reittiajossa jokainen toteutunut käännös yhdistää ryhmittymisen, peili- ja katvetarkistukset sekä suuntamerkin käännöksen alkuun ja seuraavalle kadulle saapumiseen. Keskilinjan etäisyys piirretään arviointihetkellä tulokadun suunnassa. Uusinta huomioi todellisen poistumiskadun, kesken jääneet yritykset ja vanhempien tallenteiden rajalliset tiedot.
+
 Kaivokadun ja Asema-aukion uusinta (4.2, 7.4–7.6, 7.10–7.13, 8.4 ja 8.6). Neljässä harjoituksessa uusinta seuraa pysäytysviivan ylittänyttä etukulmaa, liikennevaloja ja tallennettuja ajolinjoja. Jonoajossa näkyvät turvavälin alituksen alku ja kesto sekä läheltä piti -tilanteiden pienimmät välit. Kaistanvaihdon tarkistukset ja haaran vilkku voi katsoa ohjaamosta. Suojateillä voi verrata valon vaihtumista jalankulkijan etenemiseen. Arviointia tai tallennemuotoa ei muutettu.
 
 Kadunvarsipysäköinnin uusinta (7.11, 7.14, 8.4 ja 8.6). Yläkamera pitää auton näkyvissä myös pitkällä lähestymisellä. Uusinta mittaa välin auton korista risteyksen tai suojatien reunaan ja näyttää voimassa olevan merkin alueen, vaikka auto olisi kahden merkin rajalla. Kiekon saapumisaika näkyy viimeisestä pysähtymisestä lähtien. Ajojen arviointi ja tallenteet säilyvät. Myös selaimen tekstikenttään syötetty aika tarkistetaan ennen tallennusta, jotta puuttuva kellonajan valitsin ei aiheuta virheellistä hylkäystä.

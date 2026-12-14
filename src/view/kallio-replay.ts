@@ -3,6 +3,8 @@ import { kallioMeetingText, recordedKallioRoute } from '../content/kallio-route-
 import { turnBanCueDistance } from '../content/kallio-turn-ban'
 import { signName } from '../content/sign-name'
 import { kallioTurnSignal } from '../sim/kallio-turn-signal'
+import type { KallioState } from '../sim/kallio'
+import type { Input } from '../sim/vehicle'
 import type { Recording, Session } from '../sim/replay'
 
 export const turnLabels={
@@ -23,14 +25,24 @@ export const turnLabels={
   },
 }
 
+type ConfirmedTurn=NonNullable<ReturnType<typeof kallioTurnSignal>['confirmed']>
+export type KallioTurn=ConfirmedTurn & {tick:number;sample?:NonNullable<KallioState['turnPosition']>['sample']}
+
 // Keep simultaneous checks and controls together so each option jumps to a unique frame.
 export function kallioReplayChecks(frames:readonly Session[],inputs:Recording['inputs'],
+  checks:readonly {tick:number;label:string}[],language:LessonLanguage) {
+  return kallioReplay(frames,inputs,checks,language).labels
+}
+
+export function kallioReplay(frames:readonly Session[],inputs:readonly Input[],
   checks:readonly {tick:number;label:string}[],language:LessonLanguage) {
   const copy=turnLabels[language]
   const start=frames[0]
   const restrictions=start?.world==='kallio' && start.enforceTurnBans ? recordedKallioRoute(start).turnBans : []
   const labels=new Map<number,string>()
-  function add(tick:number,label:string) {
+  const overhead=new Set<number>(),turns:KallioTurn[]=[]
+  function add(tick:number,label:string,above=false) {
+    if(above) overhead.add(tick)
     const previous=labels.get(tick)
     labels.set(tick,previous ? previous+' · '+label : label)
   }
@@ -44,8 +56,8 @@ export function kallioReplayChecks(frames:readonly Session[],inputs:Recording['i
         add(frame.tick,ban.code+' · '+signName(ban.code,language))
     }
     if (frame.oncoming && prior.oncoming) {
-      if (frame.oncoming.braking && !prior.oncoming.braking) add(frame.tick,kallioMeetingText[language].braking)
-      if (prior.oncoming.at>prior.along && frame.oncoming.at<=frame.along) add(frame.tick,kallioMeetingText[language].meeting)
+      if (frame.oncoming.braking && !prior.oncoming.braking) add(frame.tick,kallioMeetingText[language].braking,true)
+      if (prior.oncoming.at>prior.along && frame.oncoming.at<=frame.along) add(frame.tick,kallioMeetingText[language].meeting,true)
     }
     // Resolve only the frame where the approach ends. The same geometry as the
     // assessment distinguishes a completed turn from reversing or continuing straight.
@@ -53,13 +65,14 @@ export function kallioReplayChecks(frames:readonly Session[],inputs:Recording['i
     const {confirmed}=kallioTurnSignal(frame,prior,prior.turnSignals,inputs[i-1].signal,frame.tick)
     if (!confirmed) continue
     const street=(language==='sv' && confirmed.sv) || confirmed.street
-    const sample=prior.turnPosition?.sample
-    if (sample?.entry===confirmed.entry) {
+    const sample=prior.turnPosition?.sample?.entry===confirmed.entry ? prior.turnPosition.sample : undefined
+    turns.push({...confirmed,street,sample,tick:frame.tick})
+    if (sample) {
       const distance=sample.right.toLocaleString(language,{maximumFractionDigits:1})
-      add(sample.tick,copy.position(distance))
+      add(sample.tick,copy.position(distance),true)
     }
-    add(confirmed.started,copy[confirmed.side]+' · '+street)
-    add(frame.tick,copy.exit+' · '+street)
+    add(confirmed.started,copy[confirmed.side]+' · '+street,true)
+    add(frame.tick,copy.exit+' · '+street,true)
   }
-  return new Map([...labels].sort(([a],[b])=>a-b))
+  return {labels:new Map([...labels].sort(([a],[b])=>a-b)),overhead,turns}
 }

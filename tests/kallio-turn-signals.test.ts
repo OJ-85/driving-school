@@ -4,7 +4,8 @@ import { freeSignalText } from '../src/content/free-driving'
 import { assess } from '../src/learning/assessment'
 import { packReplay } from '../src/learning/history'
 import { playRecording } from '../src/sim/headless'
-import { newRecording } from '../src/sim/replay'
+import { newRecording, reconstruct } from '../src/sim/replay'
+import { kallioGuide } from '../src/view/kallio-guide'
 import type { Input, Signal } from '../src/sim/vehicle'
 import { controllerDrive } from './kallio-controller'
 
@@ -33,7 +34,15 @@ it.each([
     expect(report.events[0]).toMatchObject({title:freeSignalText[language][fault]+' · '+street,section:'Tieliikennelaki 48 §',practiceId:plannedKallioId})
     if (lead!==undefined) expect(report.events[0].tip).toContain((Math.abs(lead)/60).toLocaleString(language,{maximumFractionDigits:2})+' s')
   }
-  const saved=packReplay(recording(frames,state.tick))
+  const record=recording(frames,state.tick)
+  const guide=kallioGuide(reconstruct(record),'en',record.inputs)!
+  const signal=guide.checks.find(m=>m.key==='signal-'+event.started)!
+  if(fault==='missing') expect(signal).toMatchObject({missing:'Missing'})
+  else {
+    expect(signal).toMatchObject({view:'driver',tick:lead===undefined?fault==='wrong'?1375:1213:event.started-lead})
+    expect(signal.label).toContain({late:'Too late',wrong:'Wrong direction',cancelled:'Cancelled during turn'}[fault])
+  }
+  const saved=packReplay(record)
   expect((await playRecording(saved,event.tick-1)).state).toMatchObject({events:[]})
   expect((await playRecording(saved,event.tick)).state).toMatchObject({events:[event]})
   expect((await playRecording(saved)).state).toEqual(state)
