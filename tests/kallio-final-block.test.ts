@@ -9,6 +9,7 @@ import { playRecording } from '../src/sim/headless'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { kallioDrivingHint, navigationSpeech } from '../src/view/driving-speech'
 import { controllerDrive } from './kallio-controller'
+import { kallioGuide } from '../src/view/kallio-guide'
 
 const ends={from:'1525997444',to:'edge-38026874-1-1'}
 
@@ -47,6 +48,13 @@ it.each([56,57] as const)('restores the original arrival, speech and sign prompt
   const record={...newRecording(85,plannedKallioId),version,kallioRoute:ends,inputs}
   expect((await playRecording(packReplay(record))).state).toEqual(state)
   const replay=reconstruct(record)
+  const guide=kallioGuide(replay,'en',inputs)!
+  expect(guide.timeline.at(-1)).toMatchObject({tick:state.tick,key:version===56?'bay-stop':'gate-passed'})
+  if(version===57) {
+    expect(guide.timeline.some(m=>m.key.startsWith('bay-'))).toBe(false)
+    expect(guide.describe(state).message).toContain('Drive between the blue finish markers')
+    expect(guide.describe(state).reading).not.toContain('Inside the bay')
+  }
   const approach=replay.find(s=>s.world==='kallio' && kallioDrivingHint(s,'en').includes('C18'))
   if (version===56) {
     expect(approach).toBeUndefined()

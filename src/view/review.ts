@@ -808,7 +808,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.push(...guideChecks)
         checks.sort((a,b)=>a.tick-b.tick)
       }
-      cityChecks=(end.world==='kallio' && end.turnSignals) || end.world==='kamppi' || end.world==='departure' || end.world==='lane-change' || end.world==='bus-stop' ? groupRoadMoments(guideChecks,checks) : undefined
+      cityChecks=end.world==='kallio' || end.world==='kamppi' || end.world==='departure' || end.world==='lane-change' || end.world==='bus-stop' ? groupRoadMoments(guideChecks,checks) : undefined
       if(end.world==='departure') observations.labels![0].textContent=curbDepartureText[language].observations
       if(end.world==='lane-change') observations.labels![0].textContent=laneChangeHeading(end,language)
       if(end.world==='bus-stop') observations.labels![0].textContent=cityReview[language].bus.observations
@@ -972,7 +972,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         }
         checks.sort((a,b) => a.tick-b.tick)
       }
-      if(end.world==='kamppi' || (end.world==='kallio' && end.turnSignals)) observations.labels![0].textContent=copy.controls
+      if(end.world==='kamppi' || end.world==='kallio') observations.labels![0].textContent=copy.controls
       entryChecks=end.world==='rural-entry' ? groupRoadMoments(guideChecks,checks) : undefined
       if (entryChecks) observations.labels![0].textContent=ruralReview[language].entryChecks
       handlingChecks=end.world==='course' && (end.drill==='inspection' || isHandlingPractice(end.variant) || isRiskCourse(end.drill))

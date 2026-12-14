@@ -40,18 +40,31 @@ export interface KallioState extends DriveFrame, Vehicle, Indicators {
   events:readonly (KallioEvent & {closePass?:ClosePass,crossingId?:number})[]
 }
 const contact = pavementContact(approachKerbs)
-function fitsInBay(car:Vehicle,roadHeading:number) {
-  return Math.cos(car.heading-roadHeading)>0.9 && [-2.2,2.2].every(z=>[-0.9,0.9].every(x=>{
-    const p=streetPosition(bodyPoint(car,x,z))
-    return p.at>=stopZone.start && p.at<=stopZone.end && p.right>=0 && p.right<=approachWidth/2
-  }))
+// Signed margins of the whole body. Keep replay and assessment on the same
+// road projection, including the different heading thresholds at the gates.
+export function kallioPlacement(car:Vehicle,roadHeading:number,route?:PlannedRoute) {
+  const width=(route?plannedRoadWidth:approachWidth)/2
+  const start=route?.bayStart ?? stopZone.start,end=route?.bayEnd ?? stopZone.end
+  let back=Infinity,front=Infinity,left=Infinity,right=Infinity
+  for(const z of [-2.2,2.2]) for(const x of [-.9,.9]) {
+    const corner=bodyPoint(car,x,z)
+    const p=route?routePosition(route,corner):streetPosition(corner)
+    back=Math.min(back,p.at-start)
+    front=Math.min(front,end-p.at)
+    left=Math.min(left,p.right)
+    right=Math.min(right,width-p.right)
+  }
+  const alignment=Math.cos(car.heading-roadHeading)
+  const aligned=route && !route.through ? alignment>=.9 : alignment>.9
+  const inLane=left>=0 && right>=0
+  return {back,front,left,right,aligned,inLane,inside:aligned && inLane && back>=0 && front>=0}
 }
 
 export function kallioNavigationPhase(state:KallioState) {
   if (state.outcome!=='driving') return
   if (state.walker && state.walker.x>crossingLocal(state).x-1.6) return 'church-yield'
   if (stopZone.start-state.along>25) return 'church-approach'
-  if (state.along>=stopZone.start && fitsInBay(state,streetPosition(state).heading)) return 'church-stop'
+  if (state.along>=stopZone.start && kallioPlacement(state,streetPosition(state).heading).inside) return 'church-stop'
   return 'church-bay'
 }
 
@@ -96,11 +109,7 @@ function pedestrianEvents(previous:KallioState['events'],step:ReturnType<typeof 
 }
 
 function insideDestination(car:Vehicle,route:PlannedRoute,along:number) {
-  if (along<route.bayStart || Math.cos(car.heading-routePoint(route,along).heading)<0.9) return false
-  return [-2.2,2.2].every(z=>[-0.9,0.9].every(x=>{
-    const p=routePosition(route,bodyPoint(car,x,z))
-    return p.at>=route.bayStart && p.at<=route.bayEnd && p.right>=0 && p.right<=plannedRoadWidth/2
-  }))
+  return along>=route.bayStart && kallioPlacement(car,routePoint(route,along).heading,route).inside
 }
 
 export function plannedNavigation(state:KallioState) {
@@ -182,11 +191,10 @@ function stepPlanned(prev:KallioState,car:Vehicle,input:Input):KallioState {
   } else if ((pos.distance>plannedRoadWidth/2+1 && !inPlannedJunction(car)) || tick>=300*HZ || pos.at>=route.length) {
     outcome=tick>=300*HZ ? 'timeout' : 'off-route'; events=[...events,{tick,rule:'miss'}]
   } else if (route.through) {
-    if (prev.along<route.bayStart && pos.at>=route.bayStart && car.speed>0 && Math.cos(car.heading-pos.segment.heading)>0.9 &&
-      [-2.2,2.2].every(z=>[-0.9,0.9].every(x=>{
-        const {right}=routePosition(route,bodyPoint(car,x,z))
-        return right>=0 && right<=plannedRoadWidth/2
-      }))) outcome='finished'
+    if (prev.along<route.bayStart && pos.at>=route.bayStart && car.speed>0) {
+      const {inLane,aligned}=kallioPlacement(car,pos.segment.heading,route)
+      if(inLane && aligned) outcome='finished'
+    }
   } else if (car.speed===0 && insideDestination(car,route,pos.at)) outcome='finished'
   else if (!prev.legacyBay && pos.at>route.bayEnd+2.2) { outcome='off-route'; events=[...events,{tick,rule:'miss'}] }
   if (cyclist && site) {
@@ -229,7 +237,7 @@ export function stepKallio(prev:KallioState,input:Input):KallioState {
   else if (contact(car)) { outcome='collision'; events=[...events,{tick,rule:'kerb'}] }
   else if (pos.at>stopZone.end+2.2 || pos.at<=1 || tick>=120*HZ) {
     outcome=tick>=120*HZ ? 'timeout' : 'off-route'; events=[...events,{tick,rule:'miss'}]
-  } else if (car.speed===0 && fitsInBay(car,pos.heading)) outcome='finished'
+  } else if (car.speed===0 && kallioPlacement(car,pos.heading).inside) outcome='finished'
   return {...prev,...car,...indicators(prev,input.signal,car.steering),gaze:gazeTarget(input),along:pos.at,
     tick,fastTicks,events,outcome,eventTick:crossing?.contact ? tick : events[0]?.tick ?? null,...(crossing && {walker:crossing.walker})}
 }

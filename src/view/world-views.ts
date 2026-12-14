@@ -1,5 +1,7 @@
 import { parkingRoads } from '../content/road-scenarios'
 import { kallioWalkerPoint } from '../content/kallio-crossings'
+import { approachPoint, approachWidth, stopZone } from '../content/kallio-approach'
+import { plannedRoadWidth, recordedKallioRoute, routePoint } from '../content/kallio-route-drive'
 import { kallioRiderPose } from '../sim/kallio-cyclist'
 import { examFile } from '../content/exam-scenarios'
 import { roadPose, route } from '../sim/exam-road'
@@ -23,6 +25,11 @@ export function kallioFraming(state:Extract<Session,{world:'kallio'}>,aspect:num
   for(const {walker,site} of state.pedestrians ?? []) include(kallioWalkerPoint(walker.x,site))
   if(state.walker) include(kallioWalkerPoint(state.walker.x))
   if(state.cyclist) include(kallioRiderPose(state.cyclist.at))
+  const route=state.route && recordedKallioRoute(state)
+  const start=route?.bayStart ?? stopZone.start
+  for(const at of [start,route?.bayEnd ?? stopZone.end]) {
+    include(route?routePoint(route,at,plannedRoadWidth/4):approachPoint(at,approachWidth/4))
+  }
   const span=Math.max(29,29/aspect,bottom-top+12,(right-left+12)/aspect)
   return {x:state.x+(left+right)/2,z:state.z+(top+bottom)/2,height:span/(2*Math.tan(fov*Math.PI/360))}
 }
