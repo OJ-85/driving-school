@@ -33,6 +33,10 @@ export function discClockTime(minute:number,language:LessonLanguage='fi') {
 
 export function roundedDiscMinute(arrival:number) { return Math.ceil(arrival/30)*30 % 1440 }
 
+export function rearCheckCurrent(last:number|null,tick:number) {
+  return last!==null && tick-last<=5*HZ
+}
+
 export function parkingPosition(state:ParkingState) {
   const {target} = parkingRoads.get(state.scenarioId)!
   const {across,along} = parkingExtents(state,target)
@@ -97,7 +101,7 @@ export function stepParking(prev:ParkingState,input:Input): ParkingState {
     if (!state.events.some(e => e.rule === rule)) state.events = [...state.events,{tick,rule}]
   }
   if (gaze === 'mirror-center' || gaze === 'shoulder-left' || gaze === 'shoulder-right') state.rearCheckTick = tick
-  if (car.speed < 0 && prev.speed >= 0 && (prev.rearCheckTick === null || tick-prev.rearCheckTick > 5*HZ)) record('rear')
+  if (car.speed < 0 && prev.speed >= 0 && !rearCheckCurrent(prev.rearCheckTick,tick)) record('rear')
   if (!state.beganTurn && (Math.abs(car.heading) > 0.045 || car.x > parking.spawn.x+0.25)) {
     state.beganTurn = true
     if (prev.signal !== 'right') record('signal')

@@ -765,7 +765,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     if (observations.value === '') return
     position = Number(observations.value)
     playing = false
-    driver = !stationPasses.has(position) && !entryChecks?.overhead.has(position) && !cityChecks?.overhead.has(position) && !handlingChecks?.overhead.has(position)
+    driver = !parkingChecks?.overhead.has(position) && !stationPasses.has(position) && !entryChecks?.overhead.has(position) && !cityChecks?.overhead.has(position) && !handlingChecks?.overhead.has(position)
     observations.selectedIndex = 0
     update()
   })
@@ -1068,7 +1068,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       feedback(end, tick => {
         position = tick
         playing = false
-        if (cityChecks || stationPasses.has(tick) || entryChecks?.overhead.has(tick) || handlingChecks?.overhead.has(tick)) driver=false
+        if (cityChecks || parkingChecks || stationPasses.has(tick) || entryChecks?.overhead.has(tick) || handlingChecks?.overhead.has(tick)) driver=false
         update()
       }, savedReport ? translateSavedAssessment(savedReport, end, language) : language === 'fi' ? assessment : undefined, record, retry, language)
       update()
