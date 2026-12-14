@@ -2,37 +2,15 @@ import { beforeAll, expect, it } from 'vitest'
 import { detourRoad } from '../src/content/road-scenarios'
 import { readSignpostedRoad } from '../src/content/signposted-road'
 import { prepareCollisions } from '../src/sim/collisions'
-import { detour, missedRouteSign, signedDriveCue, stepSignposted } from '../src/sim/signposted'
-import { newRecording, reconstruct, startSession } from '../src/sim/replay'
+import { detour, missedRouteSign, signedDriveCue } from '../src/sim/signposted'
+import { reconstruct, startSession } from '../src/sim/replay'
 import { assess } from '../src/learning/assessment'
-import { neutral, type Input } from '../src/sim/vehicle'
+import { signedDrive } from './signposted-driver'
 
 beforeAll(prepareCollisions)
 const variant=detour.scenarios.koskela
-const wrapped=(angle:number)=>Math.atan2(Math.sin(angle),Math.cos(angle))
-
 function drive(wrongAt=-1, indicate=true) {
-  const record=newRecording(undefined,variant.id)
-  const initial=startSession(variant.id)
-  if (initial.world!=='signposted') throw Error('Expected signed route')
-  let s=initial
-  while (s.outcome==='driving') {
-    const index=s.decisions.length, board=detourRoad.boards[index]
-    const choice=board?.choices.find(c=>c.destinations.includes(variant.destination)===(index!==wrongAt))
-    const entry=board?.incoming
-    const toJunction=entry ? (entry.to.x-s.x)*entry.dx+(entry.to.z-s.z)*entry.dz : Infinity
-    const turning=!!choice && toJunction < choice.turn*entry!.width/2+4.65+0.22*s.speed
-    const lane=turning ? choice.lane : entry ?? detourRoad.boards.at(-1)!.choices[0].lane
-    const side=(s.z-lane.start.z)*lane.dx-(s.x-lane.start.x)*lane.dz
-    const heading=Math.atan2(lane.dx,-lane.dz)
-    const correction=Math.abs(wrapped(heading-s.heading))>0.25 ? 0 : Math.max(-0.2,Math.min(0.2,-side*0.2))
-    const predicted=s.heading+0.24*s.speed*Math.tan(s.steering)/2.65
-    const error=wrapped(heading+correction-predicted)
-    const input:Input={...neutral,gas:s.speed<5,brake:s.speed>5.3,steer:Math.abs(error)<0.02 ? 0 : Math.sign(error)}
-    if (indicate && choice?.turn && toJunction<14 && toJunction>10) input.signal=choice.turn<0?'left':'right'
-    record.inputs.push(input)
-    s=stepSignposted(s,input)
-  }
+  const {state:s,record}=signedDrive('detour',{wrongAt,indicate})
   return {s,record}
 }
 
