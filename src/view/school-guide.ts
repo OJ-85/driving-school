@@ -3,7 +3,7 @@ import {schoolZoneText} from '../content/school-zone-text'
 import {eventsFor} from '../learning/assessment'
 import type {Session} from '../sim/replay'
 import type {Input} from '../sim/vehicle'
-import {brakePressed,startedBraking} from './replay-brake'
+import {brakeLine,startedBraking} from './replay-brake'
 import {childrenAt,exceedsSchoolSpeed,nearChildren,postedLimit,schoolZone,type SchoolState} from '../sim/school-zone'
 import {drawTrace,recordedTrace,type Position} from './recorded-trace'
 
@@ -85,7 +85,7 @@ export function schoolGuide(frames:readonly Session[],language:LessonLanguage,in
     path('school-range',`M${w} ${start} h.9 m-.45 0 V${finish} m-.45 0 h.9`)
     const children=childrenAt(frame.walkingTicks,frame.children)
     path('school-children',children.map(({x,z})=>`M${x-.55} ${z} a.55 .55 0 1 0 1.1 0 a.55 .55 0 1 0 -1.1 0`).join(' '))
-    path('school-brake',brakePressed(inputs,frame.tick) ? `M${frame.x-1.1} ${frame.z+2.3} h2.2` : '')
+    path('school-brake',brakeLine(frame,inputs))
   }
   return {world:'school' as const,title:text.scene,timeline,observations,describe,project}
 }

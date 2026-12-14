@@ -4,7 +4,8 @@ import { ruralReview } from '../content/rural-feedback'
 import { secondCarText } from '../content/second-car-text'
 import { overtaking, secondCarId, type OvertakingState } from '../sim/overtaking'
 import type { Session } from '../sim/replay'
-import { HZ } from '../sim/vehicle'
+import { HZ, type Input } from '../sim/vehicle'
+import { startedBraking } from './replay-brake'
 import { turnLabels } from './kallio-replay'
 
 export function peltotieFeedback(s:OvertakingState,language:LessonLanguage) {
@@ -50,8 +51,7 @@ export function peltotieFeedback(s:OvertakingState,language:LessonLanguage) {
 
 type Observation={tick:number,label:string}
 
-export function peltotieReplay(end:OvertakingState,frames:readonly Session[],checks:readonly Observation[],language:LessonLanguage,
-  moments:readonly Observation[]=peltotieMoments(end,frames,language)) {
+export function peltotieReplay(end:OvertakingState,moments:readonly Observation[],checks:readonly Observation[],language:LessonLanguage) {
   const copy=peltotieText[language]
   const labels=new Map<number,string>()
   // A glance and a traffic event can share a frame. Keep both captions.
@@ -63,7 +63,7 @@ export function peltotieReplay(end:OvertakingState,frames:readonly Session[],che
   return {heading,labels:new Map([...labels].sort(([a],[b])=>a-b))}
 }
 
-export function peltotieMoments(end:OvertakingState,frames:readonly Session[],language:LessonLanguage) {
+export function peltotieMoments(end:OvertakingState,frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[]) {
   const copy=peltotieText[language], d=end.distraction
   const choice=end.scenarioId===secondCarId ? secondCarText[language] : undefined
   const moments:(Observation & {key:string})[]=[]
@@ -94,7 +94,7 @@ export function peltotieMoments(end:OvertakingState,frames:readonly Session[],la
     }
     if(choice && frame.oncoming.at(-1)?.braking && !before.oncoming.at(-1)?.braking)
       add(frame.tick,'second-brake',choice.braking)
-    if (frame.brake>0 && before.brake===0) add(frame.tick,'brake-'+frame.tick,copy.ownBrake)
+    if (startedBraking(inputs,frame.tick)) add(frame.tick,'brake-'+frame.tick,copy.ownBrake)
     if (frame.phase!==before.phase && frame.phase!=='home') add(frame.tick,frame.phase,copy[frame.phase])
     if (frame.passed && !before.passed) add(frame.tick,'passed',copy.passed)
   }

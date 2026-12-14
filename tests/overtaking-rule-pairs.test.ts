@@ -44,14 +44,14 @@ function pair(scenario:Scenario,rule:keyof typeof rules,grade:number,clean:Drive
   const {tick}=feedback
   expect(faultFrames[tick].events).toEqual(bad.state.events)
   for(const lang of ['fi','sv','en'] as const) {
-    const guide=peltotieGuide(faultFrames,lang)!
+    const guide=peltotieGuide(faultFrames,lang,bad.record.inputs)!
     const event=eventsFor(bad.state,lang)[0]
     expect(guide.timeline.find(m=>m.key===rule)).toMatchObject({tick,label:event.title})
     expect(guide.describe(faultFrames[tick]).message).toBe(event.tip)
     expect(guide.timeline.map(m=>m.tick)).toEqual(guide.timeline.map(m=>m.tick).sort((a,b)=>a-b))
   }
   expect(assess(bad.state).suggestion).toBe(bad.state.scenarioId)
-  return {cleanFrames,faultFrames,at:faultFrames[tick],before:faultFrames[tick-1],end:bad.state}
+  return {cleanFrames,faultFrames,cleanInputs:good.record.inputs,faultInputs:bad.record.inputs,at:faultFrames[tick],before:faultFrames[tick-1],end:bad.state}
 }
 
 const stopAt=(delay:number):Driver=>s=>{
@@ -79,17 +79,17 @@ for(const [check,field,turn,rule] of [
 ] as const) {
   it('accepts '+check+' exactly five seconds before steering, then expires it',()=>{
     const oldest=turn-triggers.checkSeconds*HZ
-    const {at,before,cleanFrames,faultFrames}=pair('pass',rule,3,checkAt(check,oldest),checkAt(check,oldest-1))
-    expect(peltotieGuide(cleanFrames,'en')!.checks.find(c=>c.tick===oldest)?.status).toBe('valid')
-    expect(peltotieGuide(faultFrames,'en')!.checks.find(c=>c.tick===oldest-1)?.status).toBe('expired')
+    const {at,before,cleanFrames,faultFrames,cleanInputs,faultInputs}=pair('pass',rule,3,checkAt(check,oldest),checkAt(check,oldest-1))
+    expect(peltotieGuide(cleanFrames,'en',cleanInputs)!.checks.find(c=>c.tick===oldest)?.status).toBe('valid')
+    expect(peltotieGuide(faultFrames,'en',faultInputs)!.checks.find(c=>c.tick===oldest-1)?.status).toBe('expired')
     expect(cleanFrames[turn-1][field]).toBe(oldest)
     expect(before[field]).toBe(oldest-1)
     expect(at.tick).toBe(turn)
     expect(at.phase).toBe(rule==='outCheck' ? 'outbound' : 'returning')
   })
   it('rejects '+check+' on the steering tick itself',()=>{
-    const {at,before,cleanFrames,faultFrames}=pair('pass',rule,3,checkAt(check,turn-1),checkAt(check,turn))
-    expect(peltotieGuide(faultFrames,'sv')!.checks.find(c=>c.tick===turn)?.status).toBe('late')
+    const {at,before,cleanFrames,faultFrames,faultInputs}=pair('pass',rule,3,checkAt(check,turn-1),checkAt(check,turn))
+    expect(peltotieGuide(faultFrames,'sv',faultInputs)!.checks.find(c=>c.tick===turn)?.status).toBe('late')
     expect(cleanFrames[turn-1][field]).toBe(turn-1)
     expect(before[field]).toBeNull()
     expect(at).toMatchObject({tick:turn,gaze:check})
@@ -123,11 +123,11 @@ for(const [signal,start,end] of [['left',324,441],['right',1455,1549]] as const)
 }
 
 it('reports missing checks only for manoeuvres actually started',()=>{
-  const {faultFrames}=pair('pass','outCheck',3,pass(),pass(280,1430,(s,i)=>{if(s.phase==='home')i.check=undefined}))
-  const guide=peltotieGuide(faultFrames,'en')!
+  const {faultFrames,faultInputs}=pair('pass','outCheck',3,pass(),pass(280,1430,(s,i)=>{if(s.phase==='home')i.check=undefined}))
+  const guide=peltotieGuide(faultFrames,'en',faultInputs)!
   expect(guide.checks.map(c=>c.status)).toEqual(['missing','missing','valid'])
   expect(guide.checks.slice(0,2).every(c=>c.tick===undefined)).toBe(true)
-  expect(peltotieGuide(faultFrames.slice(0,200),'fi')!.checks).toEqual([])
+  expect(peltotieGuide(faultFrames.slice(0,200),'fi',faultInputs)!.checks).toEqual([])
 })
 
 it('records entering the opposing lane too early without forcing any braking',()=>{
@@ -140,11 +140,11 @@ it('records entering the opposing lane too early without forcing any braking',()
 })
 
 it('tests the four-second return margin between the two bumpers',()=>{
-  const {at,before,end,faultFrames}=pair('pass','returnGap',2,pass(280,1316),pass(280,1315))
+  const {at,before,end,faultFrames,faultInputs}=pair('pass','returnGap',2,pass(280,1316),pass(280,1315))
   const rear=Math.max(bodyPoint(at,-.9,2.2).z,bodyPoint(at,.9,2.2).z)
   const gap=before.lead.z-2.2-rear
   expect(at.phase).toBe('returning')
-  const detail=peltotieGuide(faultFrames,'en')!.describe(at)
+  const detail=peltotieGuide(faultFrames,'en',faultInputs)!.describe(at)
   expect(detail.reading).toContain(gap.toLocaleString('en',{maximumFractionDigits:2})+'\u00a0m')
   expect(detail.reading).toContain('4\u00a0s / 51.2\u00a0m')
   expect(gap).toBeGreaterThan(0)
@@ -188,8 +188,8 @@ it('requires a full second over the posted limit even at the finish',()=>{
 })
 
 it('separates sustained short following distance from rear-end impact',()=>{
-  const {at,before,end,cleanFrames}=pair('suddenStop','following',3,stopAt(144),stopAt(145))
-  const guide=peltotieGuide(cleanFrames,'en')!
+  const {at,before,end,cleanFrames,cleanInputs}=pair('suddenStop','following',3,stopAt(144),stopAt(145))
+  const guide=peltotieGuide(cleanFrames,'en',cleanInputs)!
   const {startTick,releaseTick}=at.hardBrake!
   const braking=cleanFrames.slice(startTick,releaseTick)
   const shortest=braking.reduce((a,b)=>a.z-a.lead.z<=b.z-b.lead.z ? a : b)
@@ -207,9 +207,9 @@ it('distinguishes existing braking, same-tick braking, and no response before im
   for(const [delay,expected] of [[-2,'already braking'],[-1,'your braking · 0\u00a0s'],[600,'did not brake']] as const) {
     const {record,state}=drive('suddenStop',stopAt(delay))
     const frames=reconstruct(record) as OvertakingState[]
-    const guide=peltotieGuide(frames,'en')!
+    const guide=peltotieGuide(frames,'en',record.inputs)!
     expect(guide.describe(state).reading).toContain(expected)
-    const early=peltotieGuide(frames.slice(0,200),'en')!
+    const early=peltotieGuide(frames.slice(0,200),'en',record.inputs)!
     expect(early.observations.some(m=>m.key==='closest')).toBe(false)
     expect(early.describe(frames[199]).reading).not.toContain('did not brake')
   }
@@ -220,17 +220,17 @@ for(const [kind,grade] of [['phone',2],['passenger',3]] as const) {
     const react=stopAt(10)
     const respond=(action:'defer'|'engage'):Driver=>s=>({...react(s),
       attention:s.tick===158 ? action : s.tick===258 ? 'return' : undefined})
-    const {at,cleanFrames,faultFrames,end}=pair(kind,kind,grade,respond('defer'),respond('engage'))
+    const {at,cleanFrames,faultFrames,end,cleanInputs,faultInputs}=pair(kind,kind,grade,respond('defer'),respond('engage'))
     expect(at.tick).toBe(159)
     expect(cleanFrames[at.tick].distraction?.deferredAt).toBe(at.tick)
     expect(at.gaze).toBe(kind==='phone' ? 'down' : 'right')
     expect(faultFrames[at.hardBrake!.startTick].lead.braking).toBe(true)
-    const guide=peltotieGuide(faultFrames,'en')!
+    const guide=peltotieGuide(faultFrames,'en',faultInputs)!
     expect(guide.describe(faultFrames[239]).message).not.toContain('while you were looking away')
     expect(guide.describe(faultFrames[240]).message).toContain('while you were looking away')
     expect(guide.describe(faultFrames[259]).reading).toContain('Eyes off the road · 1.67\u00a0s / '+
       end.distraction!.awayMetres.toLocaleString('en',{maximumFractionDigits:2})+'\u00a0m')
-    expect(peltotieGuide(cleanFrames,'en')!.describe(cleanFrames[259]).reading).not.toContain('Eyes off the road')
+    expect(peltotieGuide(cleanFrames,'en',cleanInputs)!.describe(cleanFrames[259]).reading).not.toContain('Eyes off the road')
     expect(end.distraction).toMatchObject({awayTicks:100,returnedAt:259})
     expect(end.outcome).toBe('finished')
   })
@@ -244,9 +244,9 @@ it('checks the rest-area indicator before crossing the road edge',()=>{
 })
 
 it('distinguishes parking to rest from continuing past the whole bay',()=>{
-  const {at,before,end,cleanFrames}=pair('fatigue','fatigue',1,park,()=>({}))
+  const {at,before,end,cleanFrames,cleanInputs}=pair('fatigue','fatigue',1,park,()=>({}))
   expect(cleanFrames.at(-1)).toMatchObject({speed:0,gear:'P',outcome:'finished'})
-  const guide=peltotieGuide(cleanFrames,'en')!
+  const guide=peltotieGuide(cleanFrames,'en',cleanInputs)!
   const entry=guide.observations.find(m=>m.key==='rest-area')!.tick
   expect(guide.describe(cleanFrames[entry-1]).reading).toContain('Car not fully')
   expect(guide.describe(cleanFrames[entry]).reading).toContain('Whole car')

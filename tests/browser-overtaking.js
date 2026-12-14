@@ -155,8 +155,11 @@ async root => {
       for (let t=0;t<475 && byId('review').hidden;t++) {
         const brake = byId('description').textContent.includes('brake lights ahead are on')
         if (brake) sawLights = true
-        hold('ArrowDown',brake)
-        hold('ArrowUp',!brake && Number(byId('speed').textContent)<(sawLights ? 35 : 49))
+        // Tap and release before the lead car brakes. The second press
+        // is the response to the lights, even while pedal pressure decays.
+        const tap=t===22
+        hold('ArrowDown',brake || tap)
+        hold('ArrowUp',!brake && !tap && Number(byId('speed').textContent)<(sawLights ? 35 : 49))
         window.advanceFrame(8)
         if(t%25===24) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
       }
@@ -167,7 +170,7 @@ async root => {
     if (await text('conditions')!=='Summer · dry road' || await text('other-label')!=='Traffic on Peltotie') throw Error('Wrong Peltotie labels')
     await click('review')
     const jump = async label => {
-      const option = page.locator('#observations option').filter({hasText:label}).first()
+      const option = page.locator('#observations option').filter({hasText:label}).last()
       const tick = await option.getAttribute('value')
       await page.locator('#observations').selectOption(tick)
       if (await page.locator('#timeline').inputValue()!==tick) throw Error('Missed replay cue: '+label)
@@ -178,6 +181,18 @@ async root => {
       await row.evaluate(node=>{node.click();window.advanceFrame()})
       return Number(await page.locator('#timeline').inputValue())
     }
+    async function checkPresses() {
+      const keys=await page.locator('#junction-guide button[data-moment^="brake-"]').evaluateAll(rows=>rows.map(row=>row.dataset.moment))
+      if(keys.length!==2) throw Error('Expected two distinct brake presses, got '+keys)
+      const tap=await marker(keys[0])
+      if(!await page.locator('#pass-pedal').getAttribute('d')) throw Error('Missing first press')
+      const lead=await marker('lead-brake')
+      if(await page.locator('#pass-pedal').getAttribute('d') || (await text('shared-reading')).includes('already braking')) throw Error('Brake did not release')
+      const response=await marker(keys[1])
+      if(!await page.locator('#pass-pedal').getAttribute('d') || !(tap<lead && lead<response)) throw Error('Wrong second press')
+      return {tap,lead,response}
+    }
+    const presses=await checkPresses()
     const leadTick=await marker('lead-brake')
     if(!await page.locator('#pass-lead-brake').getAttribute('d') || !(await text('shared-reading')).includes('Car ahead')) throw Error('Missing brake lights')
     const closest=await marker('closest')
@@ -186,7 +201,7 @@ async root => {
     const playerBrakeTick = await jump('You started braking')
     if(await marker('brake-'+playerBrakeTick)!==playerBrakeTick || leadTick!==leadBrakeTick ||
       !(await text('shared-reading')).includes(((playerBrakeTick-leadTick)/60).toFixed(2)+'\u00a0s')) throw Error('Wrong brake delay')
-    if (playerBrakeTick <= leadBrakeTick) throw Error('Wrong response order')
+    if (playerBrakeTick!==presses.response || playerBrakeTick <= leadBrakeTick) throw Error('Wrong response order')
     await click('primary')
     await setLanguage('fi')
     if(await text('feedback-title')!=='Turvaväli säilyi jarrutuksessa' || !(await text('feedback-tip')).includes('Puskurien väli')) throw Error('Finnish sudden stop feedback')
@@ -201,8 +216,9 @@ async root => {
     await page.locator('#saved-grades').getByText('Du höll dig i ditt körfält när farten ändrades.').waitFor({state:'attached'})
     await click('history-replay')
     await page.locator('#replay-tools').waitFor()
+    if(JSON.stringify(await checkPresses())!==JSON.stringify(presses)) throw Error('Saved pedal inputs changed')
     if(await marker('closest')!==closest || !(await text('junction-guide')).includes('Minsta avstånd')) throw Error('Saved braking guide changed')
     if(await jump('Bromsljusen på bilen framför tändes')!==leadBrakeTick || await jump('Du började bromsa')!==playerBrakeTick) throw Error('Saved braking times changed')
-    return {lesson:14,metOncoming:true,passed:true,saved:true,replayedChecks:true,eventTicks,leadBrakeTick,playerBrakeTick}
+    return {lesson:14,metOncoming:true,passed:true,saved:true,replayedChecks:true,eventTicks,leadBrakeTick,playerBrakeTick,firstTap:presses.tap}
   } finally {await context.close()}
 }

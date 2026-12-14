@@ -5,21 +5,22 @@ import {ruralCueText} from '../content/rural-cue-text'
 import {eventsFor} from '../learning/assessment'
 import {overtaking,passBody,passDistances,passWindow,recentPassCheck,type OvertakingState} from '../sim/overtaking'
 import type {Session} from '../sim/replay'
-import {bodyPoint,driverEye} from '../sim/vehicle'
+import {bodyPoint,driverEye,type Input} from '../sim/vehicle'
 import {attentionGuide} from './attention-guide'
 import {peltotieMoments} from './peltotie-review'
+import {brakeLine} from './replay-brake'
 import {drawTrace,recordedTrace,type Position} from './recorded-trace'
 
 const {triggers,spawn}=overtaking
 const el=(id:string)=>document.getElementById(id)!
 type Check={key:string,label:string,status:'valid'|'expired'|'late'|'missing',tick?:number,missing?:string}
 
-export function peltotieGuide(frames:readonly Session[],language:LessonLanguage) {
+export function peltotieGuide(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[]) {
   const end=frames.at(-1)
   if(end?.world!=='overtaking') return
   const text=peltotieGuideText[language],gazes=cockpitGaze[language]
-  const observations=peltotieMoments(end,frames,language)
-  const attention=attentionGuide(end,frames,language)
+  const observations=peltotieMoments(end,frames,language,inputs)
+  const attention=attentionGuide(end,frames,language,inputs)
   if(attention) observations.push(...attention.moments)
   const own:Position[]=[],lead:Position[]=[],traffic:Position[][]=[]
   const checks:Check[]=[]
@@ -148,6 +149,7 @@ export function peltotieGuide(frames:readonly Session[],language:LessonLanguage)
     el('pass-look').setAttribute('d',side || gaze==='mirror-center' ? `M${eye.x} ${eye.z} L${target.x} ${target.z}` : '')
     el('pass-rest').setAttribute('d',attention?.restPath ?? '')
     el('pass-away').setAttribute('d',attention?.awayPath(frame) ?? '')
+    el('pass-pedal').setAttribute('d',brakeLine(frame,inputs))
     el('pass-lead-brake').setAttribute('d',frame.lead.braking ? `M${spawn.x-1.1} ${frame.lead.z+2.3} h2.2` : '')
     const brake=frame.oncoming.find(car=>car.braking)
     el('pass-brake').setAttribute('d',brake ? `M${-spawn.x-1.1} ${brake.z-2.3} h2.2` : '')

@@ -52,7 +52,7 @@ export function createReplayGuide(seek:(tick:number)=>void,redraw:()=>void) {
     guide=junctionGuide(frames,language) ?? crossingGuide(frames,language) ??
       roundaboutGuide(frames,language) ?? cycleTurnGuide(frames,language) ?? leftTurnGuide(frames,language) ??
       narrowStreetGuide(frames,language) ?? sharedStreetGuide(frames,language) ?? railwayGuide(frames,language) ??
-      roadworksGuide(frames,language) ?? ruralEntryGuide(frames,language) ?? peltotieGuide(frames,language) ?? motorwayGuide(frames,language) ??
+      roadworksGuide(frames,language) ?? ruralEntryGuide(frames,language) ?? peltotieGuide(frames,language,inputs) ?? motorwayGuide(frames,language,inputs) ??
       schoolGuide(frames,language,inputs)
     overlay.hidden=true
     panel.hidden=!guide

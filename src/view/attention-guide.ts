@@ -4,14 +4,15 @@ import {peltotieText} from '../content/peltotie-text'
 import {attentionPhase} from '../sim/distraction'
 import {inRestArea,overlapsLeadLane,overtaking,passBody,passDistances,type OvertakingState} from '../sim/overtaking'
 import type {Session} from '../sim/replay'
-import {HZ} from '../sim/vehicle'
+import {HZ,type Input} from '../sim/vehicle'
+import {brakePressed} from './replay-brake'
 
 const {map}=overtaking
 const {northZ,southZ,width}=map.restArea
 // Offset the amber stroke so the recorded centre trace stays visible.
 const point=(x:number,z:number)=>(x+1.35).toFixed(2)+' '+z.toFixed(2)
 
-export function attentionGuide(end:OvertakingState,frames:readonly Session[],language:LessonLanguage) {
+export function attentionGuide(end:OvertakingState,frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[]) {
   const {hardBrake:stop,distraction}=end
   if(!stop && !distraction) return
   const text=attentionGuideText[language],copy=peltotieText[language]
@@ -22,11 +23,11 @@ export function attentionGuide(end:OvertakingState,frames:readonly Session[],lan
   for(let i=0;i<frames.length;i++) {
     const frame=frames[i]
     if(frame.world!=='overtaking' || frame.tick!==i) continue
-    const {tick,lead,brake,distraction:d}=frame
+    const {tick,lead,distraction:d}=frame
     if(frame.speed===0 && tick>0 && frames[tick-1].speed!==0)
       moments.push({tick,key:'stop-'+tick,label:text.stop})
     if(stop && tick>=stop.startTick && tick<stop.releaseTick) {
-      if(response===undefined && brake>0) response=tick
+      if(response===undefined && brakePressed(inputs,tick)) response=tick
       const {halfX,halfZ}=passBody(frame.heading)
       const gap=passDistances(frame.z,halfZ,lead.z).front
       if(overlapsLeadLane(frame.x,halfX) && frame.z>=lead.z && gap<smallest) {
@@ -42,8 +43,7 @@ export function attentionGuide(end:OvertakingState,frames:readonly Session[],lan
     }
   }
   if(closest) moments.push({tick:closest,key:'closest',label:text.closest})
-  const before=stop && frames[stop.startTick-1]
-  const already=before?.world==='overtaking' && response===stop?.startTick && before.brake>0
+  const already=stop && response===stop.startTick && brakePressed(inputs,stop.startTick-1)
 
   function describe(frame:OvertakingState,lines:string[],seconds:(s:number)=>string,metres:(m:number)=>string) {
     const {tick,distraction:d}=frame

@@ -6,6 +6,7 @@ import {neutral,type Input} from '../src/sim/vehicle'
 import {assess} from '../src/learning/assessment'
 import {readOvertakingRoads} from '../src/content/overtaking-road'
 import {peltotieFeedback,peltotieReplay} from '../src/view/peltotie-review'
+import {peltotieGuide} from '../src/view/peltotie-guide'
 import {overtakingCue} from '../src/view/exercises'
 
 beforeAll(prepareCollisions)
@@ -32,7 +33,7 @@ it('meets both oncoming cars behind the lead without crossing the solid lines',(
   expect(s.z-s.lead.z).toBeGreaterThan(s.speed*overtaking.triggers.followingSeconds+4.4)
   const frames=reconstruct(recording)
   expect(frames.at(-1)).toEqual(s)
-  const {labels}=peltotieReplay(s,frames,[],'en')
+  const {labels}=peltotieReplay(s,peltotieGuide(frames,'en',recording.inputs)!.observations,[],'en')
   const meetings=[...labels].filter(([,label])=>label==='Oncoming car alongside')
   expect(meetings).toHaveLength(2)
   for (const [tick] of meetings) {
@@ -63,7 +64,7 @@ it('safely follows a sudden stop, holds position, and resumes after the brake li
     ['sv','Bromsljusen','Du började bromsa','kör vidare'],
     ['en','brake lights','You started braking','moving again'],
   ] as const) {
-    const {labels}=peltotieReplay(s,frames,[],language)
+    const {labels}=peltotieReplay(s,peltotieGuide(frames,language,recording.inputs)!.observations,[],language)
     expect(labels.has(startTick)).toBe(true)
     expect(labels.get(startTick+11)).toBe(brake)
     expect(labels.has(releaseTick)).toBe(true)
@@ -91,7 +92,7 @@ it('passes after the oncoming car clears and returns ahead with a safe gap',()=>
   const frames=reconstruct(recording)
   expect(frames.at(-1)).toEqual(s)
   expect(frames.some(f=>f.world==='overtaking' && f.phase==='passing' && f.x<0)).toBe(true)
-  const {labels}=peltotieReplay(s,frames,[],'en')
+  const {labels}=peltotieReplay(s,peltotieGuide(frames,'en',recording.inputs)!.observations,[],'en')
   expect(labels.get(frames.findIndex(f=>f.world==='overtaking' && f.phase==='passing'))).toContain('Car in the oncoming lane')
   expect(labels.get(frames.findIndex(f=>f.world==='overtaking' && f.passed))).toContain('Overtake completed in your lane')
 })
