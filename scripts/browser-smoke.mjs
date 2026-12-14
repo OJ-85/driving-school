@@ -74,6 +74,9 @@ const smoke = [
   'tests/browser-parking.js?cityLanguage=sv',
   'tests/browser-parking.js?cityLanguage=en',
   'tests/browser-narrow-street-guide.mjs',
+  'tests/browser-shared-streets.js?street=home',
+  'tests/browser-shared-streets.js?street=walk',
+  'tests/browser-shared-streets.js?street=cycle',
 ]
 // CI distributes the default suite across runners. Explicit file lists always run in full.
 const requested = process.argv.slice(2)

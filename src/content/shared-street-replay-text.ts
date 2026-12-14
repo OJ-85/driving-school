@@ -1,0 +1,32 @@
+export const sharedStreetReplayText={
+  fi:{
+    observations:'Havainnot ja kadun tapahtumat',walker:'Jalankulkija',rider:'Pyöräilijä',
+    slow:'Pyöräilijä hidasti',resume:'Pyöräilijä kiihdytti jälleen',clear:'Jalankulkija pääsi toiselle reunalle',
+    walking:'Jalankulkija jatkoi matkaa',brake:'Ensimmäinen jarrutus',closest:'Pienin väli',
+    exit:'Kadun päättymismerkki',gate:'Auton takaosa portin sisäpuolella',parked:'Auto pysähtyi pihaan',
+    own:'Oma auto',gap:'Väli',stop:'Pysähdyit kokonaan portin sisäpuolelle.',
+    approach:'Katso pyöräilijää jo ennen merkkiä. Vertaa omaa nopeuttasi pyöräilijän nopeuteen.',
+    look:'Katso oikealle kadun reunaan. Anna jalankulkijan ylittää katu esteettä.',
+    follow:'Seuraa pyöräilijää pollarien luona. Kevennä kaasua, kun pyöräilijä hidastaa.',
+  },
+  sv:{
+    observations:'Observationer och händelser på gatan',walker:'Fotgängare',rider:'Cyklist',
+    slow:'Cyklisten saktade in',resume:'Cyklisten ökade farten igen',clear:'Fotgängaren nådde andra sidan',
+    walking:'Fotgängaren fortsatte',brake:'Första inbromsningen',closest:'Minsta avstånd',
+    exit:'Slutmärket för gatan',gate:'Bilens bakände innanför grinden',parked:'Bilen stannade på gården',
+    own:'Din bil',gap:'Avstånd',stop:'Du stannade helt innanför grinden.',
+    approach:'Håll uppsikt över cyklisten redan före märket. Jämför din fart med cyklistens.',
+    look:'Titta mot gatans högra kant. Låt fotgängaren gå över gatan utan hinder.',
+    follow:'Håll uppsikt över cyklisten vid pollarna. Släpp på gasen när cyklisten saktar in.',
+  },
+  en:{
+    observations:'Observations and street events',walker:'Pedestrian',rider:'Cyclist',
+    slow:'Cyclist slowed down',resume:'Cyclist sped up again',clear:'Pedestrian reached the far side',
+    walking:'Pedestrian resumed walking',brake:'First braking',closest:'Smallest gap',
+    exit:'End of street sign',gate:'Rear of car through the gate',parked:'Car stopped in the yard',
+    own:'Your car',gap:'Gap',stop:'You stopped with the whole car inside the gate.',
+    approach:'Watch the cyclist ahead as you approach the sign. Compare your speed with the cyclist’s.',
+    look:'Look towards the right edge of the street. Let the pedestrian cross without having to stop.',
+    follow:'Watch the cyclist at the bollards. Ease off the accelerator when the cyclist slows down.',
+  },
+}

@@ -100,6 +100,10 @@
                 </g>
               </g>
             </g>
+            <g id="shared-street-routes" display="none">
+              <path id="shared-gap" stroke="#fff" stroke-dasharray=".22 .65" stroke-width=".28"/>
+              <circle id="shared-user" stroke="#8ee8ff" stroke-width=".25"/>
+            </g>
             <g id="cycle-turn-routes" display="none">
               <circle id="rider-position" stroke="#8ee8ff" stroke-width=".25" r="1.15"/>
             </g>
@@ -373,6 +377,7 @@
         <section id="junction-guide" hidden aria-labelledby="junction-guide-title">
           <h3 id="junction-guide-title"></h3>
           <p id="junction-phase"></p>
+          <p id="shared-reading" hidden></p>
           <div id="junction-checks" role="group"></div>
           <div id="junction-moments"></div>
           <label><input id="show-paths" type="checkbox" checked> <span id="paths-label"></span></label>

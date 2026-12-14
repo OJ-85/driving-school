@@ -52,6 +52,7 @@ import { riskCueText } from './content/risk-cue-text'
 import { manualDrivingText } from './content/manual-driving-text'
 import { milestoneText } from './content/learner-milestones'
 import { pickerText, topicLabel } from './content/scenario-picker-text'
+import {sharedStreetReplayText} from './content/shared-street-replay-text'
 import { driveHistoryText } from './content/drive-history-text'
 import { guidedTaskText } from './content/guided-task-translations'
 import { progressCopy } from './view/lesson-progress-copy'
@@ -641,6 +642,11 @@ function show(next: Mode, preloadPhysics = true) {
   el('shift-keys').hidden = visible.world !== 'course' || !visible.manual?.shift
   el('other-car').hidden = !lesson.other
   el('other-label').textContent = lesson.other
+  if (visible.world==='shared-street') {
+    const users=sharedStreetReplayText[sceneLanguage]
+    el('other-car').hidden=false
+    el('other-label').textContent=visible.sign==='E28' ? users.rider : users.walker
+  }
   if (crossingPractice) el('other-label').textContent=pickerText[sceneLanguage].cyclist
   if (visible.world==='course' && visible.exit) el('other-label').textContent=handlingText[sceneLanguage].cyclist
   if (visible.world==='rural-tour' && lesson.other) el('other-label').textContent=pickerText[sceneLanguage].oncoming
