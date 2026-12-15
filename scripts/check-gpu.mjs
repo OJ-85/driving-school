@@ -8,7 +8,7 @@ const args=process.argv.slice(2)
 const routes=Object.keys(drives).map(key=>'--route='+key)
 if(args.some(arg=>!['--browser=chrome','--browser=edge','--headed',...routes].includes(arg)) ||
    ['--browser=','--route='].some(prefix=>args.filter(arg=>arg.startsWith(prefix)).length>1))
-  throw Error('Usage: npm run test:gpu -- [--browser=chrome|edge] [--route=course|school|rural|exam] [--headed]')
+  throw Error(`Usage: npm run test:gpu -- [--browser=chrome|edge] [--route=${Object.keys(drives).join('|')}] [--headed]`)
 const route=args.find(arg=>arg.startsWith('--route='))?.slice(8)
 const exercises=route?[drives[route]]:Object.values(drives)
 const name=args.find(arg=>arg.startsWith('--browser='))?.split('=')[1] ?? (process.platform==='win32'?'edge':'chrome')

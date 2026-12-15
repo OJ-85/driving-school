@@ -11,6 +11,24 @@ function sample(quality:DriveSample['quality']):DriveSample {
 }
 const validate=(change:Partial<DriveSample>)=>checkDrive([{...sample('standard'),...change},sample('low')],exercise)
 
+function freeSample(quality:DriveSample['quality']) {
+  return {...sample(quality),exercise:drives.free,minimumKmh:20,metres:30,
+    free:{active:true,street:'Keskuskatu',traffic:'busy',from:59,to:29}}
+}
+
+it('requires busy free driving towards the first junction on both mirror settings',()=>{
+  const baseline=freeSample('standard')
+  const check=(patch:Partial<DriveSample>)=>checkDrive([{...baseline,...patch},freeSample('low')],drives.free)
+  expect(check({})).toEqual([])
+  expect(check({free:undefined})).not.toEqual([])
+  expect(check({metres:29})).not.toEqual([])
+  for(const change of [{active:false},{street:'Torikatu'},{traffic:'quiet'},
+    {from:70},{from:44},{to:0},{from:66,to:42},{to:41},{to:40},{from:59.5}]) {
+    const free={...baseline.free,...change}
+    expect(check({free,metres:free.from-free.to})).not.toEqual([])
+  }
+})
+
 function examSample(quality:DriveSample['quality']) {
   const hz=quality==='standard'?20:10
   return {...sample(quality),exercise:drives.exam,minimumKmh:15,metres:88,
@@ -52,6 +70,7 @@ it('requires both qualities on each selected road and progress through its own l
   const samples:DriveSample[]=Object.values(drives).flatMap(exercise=>
     [sample('standard'),sample('low')].map(s=>{
       if(exercise===drives.exam) return examSample(s.quality)
+      if(exercise===drives.free) return freeSample(s.quality)
       if(exercise===drives.school) return {...s,exercise,metres:null,schoolLimits:[40,30]}
       if(exercise===drives.course) return {...s,exercise,metres:13,minimumKmh:5}
       return {...s,exercise}
