@@ -18,6 +18,11 @@ export interface Lane extends RoadSegment {
   end: Point
 }
 export interface RoadStrip { x: number, z: number, heading: number, width: number, length: number }
+export interface RoadGround {
+  surfaces:readonly RoadStrip[]
+  pavements:readonly RoadStrip[]
+  markings:readonly RoadStrip[]
+}
 
 export function importRoadNetwork(file: NetworkFile) {
   const nodes = new Map<string, RoadNode>()
