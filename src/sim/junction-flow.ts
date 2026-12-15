@@ -2,9 +2,13 @@ import type { Lane } from '../content/road-network'
 import { HZ } from './vehicle'
 
 export type TrafficDensity = 'quiet' | 'busy'
+export type JunctionTraffic = TrafficDensity | 'scripted'
 export const densityNames = {quiet:'Rauhallinen',busy:'Vilkas'} as const
 export function isTrafficDensity(value: unknown): value is TrafficDensity {
   return value === 'quiet' || value === 'busy'
+}
+export function isJunctionTraffic(value: unknown): value is JunctionTraffic {
+  return value === 'scripted' || isTrafficDensity(value)
 }
 
 export interface CrossCar {

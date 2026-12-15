@@ -460,9 +460,10 @@ const history = createDriveHistory((record, report, tick, lessonNumber = report.
   const language = translated ? path.preferredLanguage() : 'fi'
   openSavedReplay(record,report.assessment,language,savedDriveTitle(report,language,record.entryKmh),
     () => { void history.open(report.id) },tick,retryControls(record,language,report.retryFromTick))
-}, (id, entryKmh, planLesson) => {
+}, (id, {entryKmh, lesson, traffic} = {}) => {
   if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
-  path.openStandalone(id, planLesson)
+  if (traffic !== undefined) densityPicker.value = traffic === 'scripted' ? '' : traffic
+  path.openStandalone(id, lesson)
 }, examHistory.open, id => {
   picker.openPack('finland', id)
   path.openStandalone(id)

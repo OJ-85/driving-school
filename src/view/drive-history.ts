@@ -7,13 +7,15 @@ import type { EntrySpeed } from '../content/braking-surfaces'
 import { examFailure, translateSavedAssessment } from '../learning/assessment'
 import { assessmentText } from '../content/assessment-translations'
 import { driveHistoryText } from '../content/drive-history-text'
+import { pickerText } from '../content/scenario-picker-text'
 import { milestoneText } from '../content/learner-milestones'
 import { guidedTaskText } from '../content/guided-task-translations'
 import { savedTranslatedTask } from './saved-lesson'
 import { savedDriveTitle } from '../learning/saved-drive-title'
 import { attemptEvents, newestFirst, packReplay, progressByArea, unpackReplay, type DriveReport, type SavedReplay } from '../learning/history'
 import { keptReplays, readDriveProgress, readReplay, saveDrive } from '../learning/progress'
-import { advanceSession, startRecording, needsCollisionEngine, type Recording } from '../sim/replay'
+import { advanceSession, hasAdjustableTraffic, startRecording, needsCollisionEngine, type Recording } from '../sim/replay'
+import { isJunctionTraffic, type JunctionTraffic } from '../sim/junction-flow'
 import { prepareCollisions } from '../sim/collisions'
 import { HZ } from '../sim/vehicle'
 import { exerciseChoices } from './exercises'
@@ -28,7 +30,20 @@ import { reviewDateLabel } from '../learning/theory-review'
 const el = (id: string) => document.getElementById(id)!
 const decimal = (n: number, language: LessonLanguage) => n.toLocaleString(language, { maximumFractionDigits: 1 })
 
-export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number, lessonNumber?: number) => void, practice: (id: string, entryKmh?: EntrySpeed, lesson?: number) => void, openExams: (selectedExam?:string,focusId?:string) => void, continueFinland: (id: string) => void, lessonLanguage: () => LessonLanguage) {
+type PracticeOptions = { entryKmh?: EntrySpeed, lesson?: number, traffic?: JunctionTraffic }
+
+function trafficLabel(traffic: JunctionTraffic, language: LessonLanguage) {
+  const copy = pickerText[language]
+  return copy.density + ' · ' + copy.traffic[traffic === 'scripted' ? '' : traffic]
+}
+
+function historyTitle(report: DriveReport, language: LessonLanguage) {
+  const title = savedDriveTitle(report, language)
+  return isJunctionTraffic(report.junctionTraffic) && hasAdjustableTraffic(report.scenarioId)
+    ? title + ' · ' + trafficLabel(report.junctionTraffic, language) : title
+}
+
+export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number, lessonNumber?: number) => void, practice: (id: string, options?: PracticeOptions) => void, openExams: (selectedExam?:string,focusId?:string) => void, continueFinland: (id: string) => void, lessonLanguage: () => LessonLanguage) {
   const dialog = el('history') as HTMLDialogElement
   const picker = el('history-drive') as HTMLSelectElement
   const status = el('history-status')
@@ -76,7 +91,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   const refreshSharing = createProgressSharing(readTranslations)
   const refreshPlans = createInstructorPlans((task, lesson) => {
     dialog.close()
-    practice(task.id, task.entryKmh, lesson)
+    practice(task.id, { entryKmh: task.entryKmh, lesson })
   }, (id, tick, lessonNumber) => {
     select(id)
     if (canReplay(id)) void openReplay(tick, lessonNumber)
@@ -97,8 +112,12 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     return item.writing
   }
 
+  async function savedRecording(id: string) {
+    return temporary?.id === id ? temporary.replay : pending.get(id)?.replay ?? readReplay(id)
+  }
+
   async function loadRecording(id: string) {
-    const saved = temporary?.id === id ? temporary.replay : pending.get(id)?.replay ?? await readReplay(id)
+    const saved = await savedRecording(id)
     if (!saved) throw new Error('Uusintaa ei löydy.')
     if (needsCollisionEngine(saved.version)) await prepareCollisions()
     return unpackReplay(saved)
@@ -151,6 +170,30 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     }
   }
 
+  function showJunctionPractice(report: DriveReport, language: LessonLanguage) {
+    const button = el('history-junction')
+    button.hidden = true
+    button.onclick = null
+    if (!hasAdjustableTraffic(report.scenarioId)) return
+    function offer(traffic: JunctionTraffic) {
+      button.textContent = driveHistoryText[language].repeatJunction + ' · ' + trafficLabel(traffic, language)
+      button.onclick = () => {
+        dialog.close()
+        practice(report.scenarioId, { traffic })
+      }
+      button.hidden = false
+    }
+    if (isJunctionTraffic(report.junctionTraffic)) return offer(report.junctionTraffic)
+    // Older reports can recover the setting from the selected recording only.
+    if (!canReplay(report.id)) return
+    const request = generation
+    void savedRecording(report.id).then(saved => {
+      if (!dialog.open || request !== generation || saved?.scenarioId !== report.scenarioId) return
+      const traffic = saved.trafficDensity ?? 'scripted'
+      if (isJunctionTraffic(traffic)) offer(traffic)
+    }).catch(() => { /* Keep the written feedback available. */ })
+  }
+
   function select(id: string) {
     generation++
     picker.value = id
@@ -161,6 +204,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     })
     const language = lessonLanguage(), copy = driveHistoryText[language]
     const available = canReplay(id)
+    showJunctionPractice(report, language)
     const fromBackup = temporary?.id === id
     el('history-replay').hidden = !available
     el('history-replay').textContent = fromBackup ? copy.playBackup : copy.replay
@@ -309,7 +353,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
         button.dataset.drive = report.id
         button.textContent = String(grade)
         button.style.setProperty('--fill', grade * 20 + '%')
-        button.title = savedDriveTitle(report, language) + ' · ' + date.format(report.endedAt)
+        button.title = historyTitle(report, language) + ' · ' + date.format(report.endedAt)
         button.setAttribute('aria-label', assessment.areas[trend.area] + ' ' + grade + '/5 · ' + button.title)
         button.addEventListener('click', () => { select(report.id); picker.focus() })
         samples.append(button)
@@ -329,7 +373,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     }
     picker.replaceChildren(...rows.map(row => new Option(date.format(row.endedAt) + ' · ' +
       (row.retryFromTick === undefined ? '' : historyCopy.retry + ' · ') +
-      (row.dailyDay === undefined ? '' : historyCopy.daily + ' · ') + savedDriveTitle(row, language), row.id)))
+      (row.dailyDay === undefined ? '' : historyCopy.daily + ' · ') + historyTitle(row, language), row.id)))
     select(selectedId && displayed.has(selectedId) ? selectedId : rows[0].id)
   }
 

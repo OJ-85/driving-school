@@ -1,9 +1,10 @@
 import type { DriveReport, SavedReplay } from './history'
+import { isJunctionTraffic } from '../sim/junction-flow'
 import type { RatedEvent } from './assessment'
 import { areas } from './areas'
 import { checkedInput, isPlainObject } from '../sim/drive-input'
 import { HZ } from '../sim/vehicle'
-import { startRecording } from '../sim/replay'
+import { hasAdjustableTraffic, startRecording } from '../sim/replay'
 import { isBrakingSurface, isEntrySpeed } from '../content/braking-surfaces'
 import { isFailurePack } from '../content/failure-packs'
 
@@ -51,7 +52,10 @@ export function validSavedAssessment(a: DriveReport['assessment'], ticks: number
 export function validSharedDrive(value: unknown): value is SharedDrive {
   if (!isPlainObject(value) || Object.keys(value).length !== 2) return false
   const report = value.report as DriveReport, replay = value.replay as SavedReplay
-  return validReport(report) && replay?.scenarioId === report.scenarioId && savedReplayTicks(replay) === report.ticks
+  return validReport(report) && replay?.scenarioId === report.scenarioId &&
+    (report.junctionTraffic === undefined || (hasAdjustableTraffic(report.scenarioId) &&
+      isJunctionTraffic(report.junctionTraffic) && report.junctionTraffic === (replay.trafficDensity ?? 'scripted'))) &&
+    savedReplayTicks(replay) === report.ticks
 }
 
 export function savedReplayTicks(replay: SavedReplay): number | undefined {
