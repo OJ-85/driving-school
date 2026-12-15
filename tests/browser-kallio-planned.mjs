@@ -90,8 +90,15 @@ export default async function plannedDrive(page,base) {
   }
   const toggleDrivingSound=async enabled=>{
     await click('open-settings')
-    await click('sound-driving')
-    assert.equal(await page.locator('#sound-driving').isChecked(),enabled)
+    const sound=page.locator('#sound-driving')
+    if(await page.evaluate(()=>window.kallioAudio.available)) {
+      assert.ok(await sound.isEnabled())
+      await click('sound-driving')
+      assert.equal(await sound.isChecked(),enabled)
+    } else {
+      assert.ok(await sound.isDisabled())
+      assert.ok(await sound.isChecked(),'Silent driving must preserve the saved setting')
+    }
     await page.locator('#settings form[method=dialog] button').evaluate(el=>el.click())
   }
   await page.setViewportSize({width:960,height:640})

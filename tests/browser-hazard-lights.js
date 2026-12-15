@@ -10,6 +10,7 @@ async root => {
         pending = []
         work.forEach(fn=>fn(time))
       }
+      if (typeof AudioContext !== 'function') return
       window.relay = []
       const original = AudioParam.prototype.setValueAtTime
       AudioParam.prototype.setValueAtTime = function(value,when) {
@@ -47,8 +48,12 @@ async root => {
     await frames(1)
     if (await hazard.getAttribute('aria-pressed') !== 'false' || await page.locator('#indicator').isVisible())
       throw Error('Switch-off left a directional signal running')
-    const relay = await page.evaluate(()=>window.relay)
-    if (relay.join() !== '1050,780,1050') throw Error('Relay clicks fell out of phase: '+relay)
+    const relay = await page.evaluate(()=>typeof AudioContext === 'function' ? window.relay : null)
+    if (relay===null) {
+      if (await page.locator('#audio-unavailable').evaluate(node=>node.hidden) ||
+        !await page.locator('#sound-indicators').isDisabled())
+        throw Error('Silent browser did not explain unavailable indicator sound')
+    } else if (relay.join() !== '1050,780,1050') throw Error('Relay clicks fell out of phase: '+relay)
     await page.getByRole('button',{name:'Päätä tarkastus'}).evaluate(b=>b.click())
     await frames(2)
     await click('review')
@@ -101,6 +106,6 @@ async root => {
     await page.locator('#stage').filter({hasText:'Tallennettu uusinta'}).waitFor()
     const archived = await verify()
     if (JSON.stringify(archived)!==JSON.stringify(original)) throw Error('Archived lamp phase changed')
-    return {...archived,relay,pauseAndArchive:true}
+    return {...archived,relay:relay ?? 'Web Audio unavailable',pauseAndArchive:true}
   } finally { await ctx.close() }
 }

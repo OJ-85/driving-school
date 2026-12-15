@@ -19,6 +19,13 @@ export function createMediaSettings(onChange: () => void) {
   const status = document.getElementById('graphics-status')!
   const notice = document.getElementById('media-status')!
   const soundLevel = document.getElementById('sound-level')!
+  // Keep the learner's saved choices. Map previews can still use the
+  // browser's speech synthesis independently of the driving audio engine.
+  if (typeof AudioContext !== 'function') {
+    document.getElementById('audio-unavailable')!.hidden = false
+    document.getElementById('sample-voice')!.dataset.mediaText = 'textPreview'
+    driving.disabled = indicators.disabled = instructor.disabled = true
+  }
   const labels = Array.from(document.querySelectorAll<HTMLElement>('[data-media-text]'))
   const sections = [graphics.closest('details')!, volume.closest('details')!,
     document.getElementById('instructor-level')!.closest('details')!, quickMirrors, quickMirrors.labels![0], notice]

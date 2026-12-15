@@ -13,6 +13,8 @@ export const mediaSettingsText = {
     sound: 'Ääni', volume: 'Äänenvoimakkuus', navigation: 'Puhutut reittiohjeet', instructorVoice: 'Opettajan puhe',
     indicators: 'Vilkun ääni', driving: 'Ajoäänet (moottori, renkaat, ympäristö ja äänimerkki)',
     preview: 'Kuuntele reittiohje', caption: routeVoice.start,
+    unavailable: 'Tämä selain ei tue pelin ajoääniä eikä puhetta. Voit lukea ohjeet tienäkymässä, kun tekstitys on käytössä.',
+    textPreview: 'Näytä esimerkkiohje',
     sessionMedia: 'Asetukset ovat käytössä tämän sivun sulkemiseen asti.', sessionInstructor: 'Valinta on käytössä tämän sivun sulkemiseen asti.',
   },
   sv: {
@@ -27,6 +29,8 @@ export const mediaSettingsText = {
     sound: 'Ljud', volume: 'Volym', navigation: 'Talade vägvisningar på finska', instructorVoice: 'Lärarens röst på finska',
     indicators: 'Blinkersljud', driving: 'Körljud (motor, däck, omgivning och signalhorn)',
     preview: 'Lyssna på en väganvisning på finska', caption: 'Kör längs Koivukatu och följ huvudvägen till depån.',
+    unavailable: 'Den här webbläsaren saknar stöd för körljud och tal i spelet. Slå på textning för att läsa anvisningarna i körvyn.',
+    textPreview: 'Visa en exempelanvisning',
     sessionMedia: 'Inställningarna gäller tills du stänger sidan.', sessionInstructor: 'Ditt val gäller tills du stänger sidan.',
   },
   en: {
@@ -41,6 +45,8 @@ export const mediaSettingsText = {
     sound: 'Audio', volume: 'Volume', navigation: 'Spoken directions in Finnish', instructorVoice: 'Instructor voice in Finnish',
     indicators: 'Indicator sound', driving: 'Driving sounds (engine, tyres, surroundings and horn)',
     preview: 'Play a route instruction in Finnish', caption: 'Drive along Koivukatu and follow the main road to the depot.',
+    unavailable: 'This browser cannot play driving sounds or speech in the game. Turn on captions to read instructions in the driving view.',
+    textPreview: 'Show a sample direction',
     sessionMedia: 'These settings apply until you close this page.', sessionInstructor: 'Your selection applies until you close this page.',
   },
 }
