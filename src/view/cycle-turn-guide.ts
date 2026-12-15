@@ -19,7 +19,7 @@ function onCrossing(z:number,length:number) {
 }
 
 export function riderGap(frame:CycleTurnState) {
-  return nearbyGap(frame,{x:road.trackX,z:frame.cyclistZ,heading:0},frame.riderKind)
+  return nearbyGap(frame,{x:road.trackX,z:frame.cyclistZ,heading:0},frame.riderKind,frame.outcome==='collision')
 }
 
 export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage) {

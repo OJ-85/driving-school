@@ -13,5 +13,5 @@ export function toYieldMarkings(frame:RoundaboutState) {
 }
 
 export function roundaboutGap(frame:RoundaboutState) {
-  return nearbyGap(frame,circulatingPose(frame.trafficDistance,frame.scenarioId),'car')
+  return nearbyGap(frame,circulatingPose(frame.trafficDistance,frame.scenarioId),'car',frame.outcome==='collision')
 }
