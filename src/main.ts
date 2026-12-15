@@ -191,7 +191,7 @@ function rumble(slip: number) {
     actuator?.playEffect?.('dual-rumble', { duration: 110, strongMagnitude: 0.35 * slip, weakMagnitude: 0.8 * slip })?.catch(() => undefined)
   }
 }
-const renderInstructor = createInstructor()
+const practiceInstructor = createInstructor()
 const controls = createSettings(() => { if (mode === 'drive') show('paused') }, () => {
   el('voice-sample-caption').hidden = true
   show(mode)
@@ -601,7 +601,7 @@ function show(next: Mode, preloadPhysics = true) {
       else label.scrollIntoView({ block: 'start' })
     }
   })
-  renderInstructor(next === 'drive' && !exam && !freeDriving ? state : undefined, path.lessonNumber ?? planPractice?.lesson, cockpitLanguage(), practiceCheckpoint)
+  practiceInstructor.render(next === 'drive' && !exam && !freeDriving ? state : undefined, path.lessonNumber ?? planPractice?.lesson, cockpitLanguage(), practiceCheckpoint)
   keys.clear()
   live.pending = {}
   live.hornPointer = undefined
@@ -1492,7 +1492,7 @@ function drivingCue(s: Session) {
   if (s.world === 'night-road') return s.spottedTick === null ? nightControls() : riskCueText[cockpitLanguage()].spotted
   if (s.world === 'free-drive') return freeCue(s,cockpitLanguage())
   if (s.world === 'exam-road') return roadCue(s,cockpitLanguage())
-  if (s.world === 'cycle-turn' || s.world === 'left-turn') return turnCue(s, controls.label, cockpitLanguage())
+  if (s.world === 'cycle-turn' || s.world === 'left-turn') return turnCue(s, controls.label, cockpitLanguage(), !exam && practiceInstructor.allRemarks)
   if (s.world === 'school') {
     const copy = schoolZoneText[cockpitLanguage()]
     if (s.z - 2.2 > schoolRoad.signs[1].z) return copy.approach(schoolRoad.signs[1].limit)
@@ -1898,7 +1898,7 @@ function drawFrame(time: number) {
     if (state.tick !== previousFrame.tick) sound.events(previousFrame,state)
     if (state.outcome === 'driving') {
       const language = cockpitLanguage()
-      const instructor = exam || freeDriving ? undefined : renderInstructor(state, path.lessonNumber ?? planPractice?.lesson, language, practiceCheckpoint)
+      const instructor = exam || freeDriving ? undefined : practiceInstructor.render(state, path.lessonNumber ?? planPractice?.lesson, language, practiceCheckpoint)
       const remark: DrivingSpeech | undefined = instructor && {
         recording:`instructor/${instructor}`, text:el('instructor-remark').lastChild?.textContent ?? '',
       }

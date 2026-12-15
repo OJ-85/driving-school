@@ -3,12 +3,15 @@ async (root, {returningLearner} = {}) => {
   const language = await root.evaluate(() => new URL(location.href).searchParams.get('residentialLanguage') || 'fi')
   const copy = {
     fi: {junction:'Tarkista sivukadut', pedestrian:'suojatiehen', van:'pakettiauton etureunaan', stopped:'Pysähdys kirjattu',
+      approaching:'Pyöräilijä lähestyy', crossing:'Pyöräilijä ylittää', across:'Pyöräilijä ylitti',
       turn:'Tarkista oikea peili', right:'Ohjaa oikealle', left:'Ohjaa vasemmalle', yield:'molemmista suunnista',
       stop:'Keulasta viivaan', roundabout:'toisesta liittymästä', signal:'Ensimmäinen liittymä ohitettu', exit:'Suorista auto oikealle kaistalle', instructor:'Opettaja · Tunti'},
     sv: {junction:'Kontrollera sidogatorna', pedestrian:'till övergångsstället', van:'skåpbilens framkant', stopped:'Stoppet registrerat',
+      approaching:'Cyklisten närmar sig', crossing:'Cyklisten korsar', across:'Cyklisten har korsat',
       turn:'Kontrollera höger spegel', right:'Styr åt höger', left:'Styr åt vänster', yield:'från båda hållen',
       stop:'till linjen', roundabout:'den andra avfarten', signal:'passerat den första avfarten', exit:'Räta upp bilen i höger körfält', instructor:'Lärare · Lektion'},
     en: {junction:'Check both side streets', pedestrian:'bumper to the crossing', van:'front of the van', stopped:'Stop recorded',
+      approaching:'The cyclist is approaching', crossing:'The cyclist is crossing', across:'The cyclist has crossed',
       turn:'Check your right mirror', right:'Steer right', left:'Steer left', yield:'from both directions',
       stop:'Your front bumper', roundabout:'the second exit', signal:'passed the first exit', exit:'Straighten up in the right lane', instructor:'Instructor · Lesson'},
   }[language]
@@ -108,7 +111,7 @@ async (root, {returningLearner} = {}) => {
         window.advanceFrame()
         if (!get('instructor-remark').textContent.includes(copy.instructor) || get('control-note').lang !== language) throw Error('Wrong cockpit language for '+task)
         const required = {empty:['junction'],right:['junction'],pedestrian:['pedestrian'],van:['van','stopped'],
-          turn:['turn','right'],yield:['yield'],stop:['stop','stopped'],roundabout:['roundabout','signal','exit']}[task]
+          turn:['turn','approaching','crossing','across','right'],yield:['yield'],stop:['stop','stopped'],roundabout:['roundabout','signal','exit']}[task]
         let stopped = false, signalled = false
         const tip = get('bend-speed')
         const bend = task === 'turn' || task === 'roundabout'
@@ -121,25 +124,29 @@ async (root, {returningLearner} = {}) => {
           for (const name of required) if (cue.includes(copy[name])) seen.add(name)
           if (task === 'turn' && cue.includes(copy.turn) && !cue.includes('('+indicator+')')) throw Error('Wrong turn signal')
           if (task === 'roundabout' && cue.includes(copy.signal) && !cue.includes('('+indicator+')')) throw Error('Wrong exit signal')
-          const waitTicks = {empty:0, right:450, pedestrian:450, van:550, turn:330, yield:750, stop:800, roundabout:230}[task]
+          const waiting = task === 'turn' ? !seen.has('across') :
+            tick < {empty:0, right:450, pedestrian:450, van:550, yield:750, stop:800, roundabout:230}[task]
           if (task === 'stop' && cue.includes(copy.stop) && /\b2 m\b/.test(cue)) stopped = true
           const brakeFrom = task === 'van' ? 150 : 0
-          hold('ArrowDown', tick >= brakeFrom && tick < waitTicks && (task !== 'stop' || stopped))
+          hold('ArrowDown', tick >= brakeFrom && waiting && (task !== 'stop' || stopped))
           // Read the same advice and speedometer as the learner.
           const target = tip.hidden ? Infinity : Number(tip.textContent.match(/(\d+) km\/h/)?.[1])
           if (!tip.hidden && !(target > 0)) throw Error('Missing speed in '+tip.textContent)
           if (bend && tip.hidden) cleared = true
-          hold('ArrowUp', tick >= waitTicks && Number(get('speed').textContent) < target || (task === 'van' && tick < brakeFrom))
-          hold('ArrowLeft', tick < 15)
-          hold('ArrowRight', tick >= 20 && tick < 40)
+          hold('ArrowUp', !waiting && Number(get('speed').textContent) < target || (task === 'van' && tick < brakeFrom))
+          hold('ArrowLeft', task !== 'turn' && tick < 15)
+          hold('ArrowRight', task !== 'turn' && tick >= 20 && tick < 40)
           if (task === 'turn' || task === 'roundabout') {
             hold('KeyD', cue.startsWith(copy.right))
             hold('KeyA', cue.startsWith(copy.left))
-            const signal = task === 'turn' ? tick === 2 : !signalled && cue.includes(copy.signal)
+            const mirror = task === 'turn' && cue.includes(copy.turn)
+            const shoulder = task === 'turn' && !mirror && cue.includes('(E)')
+            const signal = task === 'turn' ? !mirror && !shoulder && cue.includes('('+indicator+')') : !signalled && cue.includes(copy.signal)
+            if (signal && signalled) throw Error('Already signalled right')
             hold('Key'+indicator, signal)
             if (signal) signalled = true
-            hold('Digit3', task === 'turn' && tick >= 50 && tick < 55)
-            hold('KeyE', task === 'turn' && tick >= 60 && tick < 65)
+            hold('Digit3', mirror)
+            hold('KeyE', shoulder)
           }
           window.advanceFrame()
         }

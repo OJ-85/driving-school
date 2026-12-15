@@ -81,6 +81,15 @@ export default async function bendSpeed(page,base) {
     await start('koivula-scooter-turn')
     assert.equal(await tip.isVisible(),setting==='all')
     if(setting==='all') assert.match(await text('bend-speed'),/Slow to\s+about 14 km\/h/)
+    for (const key of ['3','e']) {
+      assert.doesNotMatch(await text('description'),/The e-scooter rider/)
+      await page.keyboard.down(key)
+      await page.evaluate(()=>window.advance(5))
+      await page.keyboard.up(key)
+    }
+    const cue=await text('description')
+    assert.match(cue,/Signal right/)
+    assert.equal(cue.includes('The e-scooter rider is approaching'),setting==='all',cue)
     await click('primary')
     await click('leave')
   }

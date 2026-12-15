@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Oikean käännöksen ohjeet pyörätien jatkeella (7.6, 7.7, 9.2 ja 9.4). Ohje näyttää vielä tarvittavat tarkistukset ja palauttaa vilkun muistutuksen, jos suuntamerkki vaihtuu tai sammuu. Peilin ja katveen tarkistamisen jälkeen opettaja seuraa pyöräilijän tai sähköpotkulautailijan etenemistä. Jatkeelle saapuminen ja sen ylitys näkyvät ajossa ja uusinnassa samalla simulaatioaskeleella. Polkutesti seuraa näitä ohjeita ilman ennalta määrättyä odotusaikaa.
+
 Kaarrevinkki ajo-opetuksessa (8.5, 9.2 ja 9.4). Mittaristo näyttää harjoittelua tukevan nopeuden pyörätien jatkeen yli käännyttäessä ja yksikaistaisessa kiertoliittymässä. Vauhdin kasvaessa opettaja kehottaa hidastamaan. Vinkki poistuu käännöksen tai ympyrästä poistumisen jälkeen. Pienessä ikkunassa mittaristo on omalla rivillään peilien ja tekstityksen alla. Polkutesti lukee harjoitusvauhdin mittaristosta.
 
 Opetuspolun jatkaminen (9.1, 9.7, 11.1 ja 15.1). Peli palaa kesken jääneeseen opetukseen myös selaimen sulkemisen jälkeen. Ohitetulle tunnille palannut oppija jatkaa ensimmäisestä puuttuvasta tehtävästä. Skenaariot-valinta säilyy. Paikallinen testi ajaa samassa selainprofiilissa tunnit 1–8, palaa tunnille 5 latauksen jälkeen ja avaa palautteesta lyhyen koeajon. Oppijoilla tehtävä pelitesti arvioi erikseen ohjeiden ymmärrettävyyttä.

@@ -57,6 +57,20 @@ it.each([false,true])('shows checks and crossing edges on a clean turn (scooter 
   expect(tick('crossing')).toBe(frames.findIndex(f=>f.cyclistZ-half<=southEdge))
   expect(tick('across')).toBe(frames.findIndex(f=>f.cyclistZ+half<northEdge))
   expect(tick('turn')).toBe(frames.findIndex(f=>f.turning))
+  const prompt=(i:number)=>turnCue(frames[i],undefined,'en')
+  const rider=scooter ? 'The e-scooter rider' : 'The cyclist'
+  expect(prompt(0)).toContain('Signal right')
+  expect(prompt(3)).not.toContain('Signal right')
+  expect(prompt(6)).not.toContain('right mirror')
+  expect(prompt(6)).toContain('right shoulder')
+  expect(prompt(6)).not.toContain(rider)
+  expect(prompt(11)).not.toContain('right shoulder')
+  expect(prompt(tick('crossing')-1)).toContain(rider+' is approaching')
+  expect(prompt(tick('crossing'))).toContain(rider+' is crossing')
+  expect(prompt(tick('across')-1)).toContain('Wait.')
+  expect(prompt(tick('across'))).toContain(rider+' has crossed')
+  expect(turnCue(frames[tick('crossing')],undefined,'en',false)).not.toContain(rider)
+  expect(prompt(tick('turn'))).not.toContain(rider)
   const reading=(i:number)=>guide.describe(frames[i]).reading
   expect(reading(tick('crossing')-1)).toMatch(/To cycle crossing .*cm/)
   expect(reading(tick('crossing'))).toContain('On cycle crossing')
@@ -65,6 +79,17 @@ it.each([false,true])('shows checks and crossing edges on a clean turn (scooter 
   expect(reading(end.tick)).not.toMatch(/Gap|Waiting|Braking/)
   expect(guide.describe(end).message).toContain(scooter ? 'e-scooter rider' : 'cyclist')
   expect(cycleTurnGuide(frames.slice(0,7),'fi')!.timeline.map(m=>m.key)).toEqual(['brake','indicate','mirrorCheck'])
+})
+
+it('restores a cancelled or incorrect indicator prompt and keeps the remaining check mapped',()=>{
+  const s=startCycleTurn()
+  const mapped=(action:string)=>'key-'+action
+  for(const signal of ['left','off'] as const) {
+    const cue=turnCue({...s,shoulderChecked:true,signal},mapped,'en')
+    expect(cue).toContain('(key-signalRight)')
+    expect(cue).toContain('(key-mirror-right)')
+    expect(cue).not.toContain('key-shoulder-right')
+  }
 })
 
 it.each([[false,330],[true,330],[true,0],[false,9]] as const)(
