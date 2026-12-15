@@ -43,8 +43,8 @@ export default async function cycleTurnGuide(page,base) {
       window.advance()
       for(let t=0;t<1300 && el('review').hidden;) {
         const cue=el('description').textContent
-        key('Digit3',t===0)
-        key('KeyE',t===8)
+        key('Digit3',t===0 || wait>0 && t>=wait+48 && t<wait+56)
+        key('KeyE',t===8 || wait>0 && t===wait+60)
         key('KeyX',t===16)
         key('ArrowDown',t<wait)
         // A held steering key has less lock at speed. Slow down for the tight bend.
@@ -71,6 +71,7 @@ export default async function cycleTurnGuide(page,base) {
   await drive(true,0)
   assert.match(await text('junction-guide-title'),/e-scooter rider/)
   const mirror=await jump('mirrorCheck')
+  assert.equal(await by('junction-guide').locator('[data-moment="lastMirror"]').count(),0)
   assert.ok(await by('shared-reading').isVisible())
   assert.match(await text('shared-reading'),/Your car .*Gap .*\nE-scooter rider .*To cycle crossing/)
   async function shot(key) {
@@ -125,7 +126,11 @@ export default async function cycleTurnGuide(page,base) {
   assert.doesNotMatch(await text('shared-reading'),/Gap|Braking|Waiting/)
   assert.equal(await by('rider-gap').getAttribute('d'),'')
   assert.ok(Number(await by('rider-position').getAttribute('cy'))<y)
-  assert.ok(entry<clear && clear<await jump('turn'))
+  assert.equal(await jump('lastMirror'),385)
+  assert.equal(await text('junction-caption'),'Right side mirror')
+  assert.equal(await jump('lastShoulder'),397)
+  assert.equal(await text('junction-caption'),'Over the right shoulder')
+  assert.ok(entry<clear && clear<385 && 397<await jump('turn'))
   assert.deepEqual([entry,clear],[204,300])
   await by('timeline').evaluate(node=>{
     node.value=node.max
@@ -142,6 +147,8 @@ export default async function cycleTurnGuide(page,base) {
   assert.equal(await page.locator('.side-replay-labels').count(),0)
   await language('fi')
   await savedReplay()
+  assert.equal(await jump('lastMirror'),385)
+  assert.match(await text('junction-moments'),/Viimeinen tarkistus · Oikea sivupeili .*ennen käännöstä/)
   assert.equal(await jump('crossing'),entry)
   await checkView(320,520,true)
   await shot('compact')

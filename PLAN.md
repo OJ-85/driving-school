@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Peilin ja katveen uusintatarkistukset (MVP-tilanteet 8 ja 9, 7.6, 8.4 ja 8.6). Käännöksen uusinnassa voit valita ensimmäisen ja viimeisen ennen käännöstä aloitetun peili- ja katvetarkistuksen. Aika mitataan katseen alusta käännöksen alkuun. Yhtäjaksoinen katse näkyy kerran. Testit kattavat pitkän odotuksen, pään kääntämisen, myöhäiset katseet ja aiempien versioiden tallenteet.
+
 Vasemman käännöksen yläkuva (MVP-tilanne 9, 8.4 ja 8.6). Kamera näyttää molemmat lähestyvät autot ja seuraa toista, kun ensimmäinen ohittaa risteyksen. Näkymä pysyy paikallaan, kun molemmat ovat ehtineet risteyksen lähelle. Numeroiden koko mukautuu näytölle ja merkit erottuvat myös tiiviissä jonossa. Testit kattavat viisi kuvakokoa, molemmat harjoitukset ja muokatun ajon lyhimmällä jonovälillä.
 
 Vasemman käännöksen vastaantulijat (MVP-tilanne 9, 7.7, 8.4 ja 8.6). Molemmat kamerat näyttävät ajonopeudet, kummankin auton matkan risteykseen ja lähietäisyydellä autojen välit. Uusinta erottaa kuljettajan takia jarruttamisen edellä ajavan tai liikennevalon vuoksi hidastamisesta. Nuolivaloharjoituksessa näet myös matkan pysäytysviivalle. Testit vertaavat kumpaakin väliä törmäysmoottoriin ja tarkistavat ruuhkan, valot, läheltä sivuutukset ja osumat.

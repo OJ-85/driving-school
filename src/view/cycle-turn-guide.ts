@@ -11,6 +11,7 @@ import type {Session} from '../sim/replay'
 import {drawTrace,recordedTrace,type Position} from './recorded-trace'
 import {nearbyGap} from './nearby-gap'
 import {replayUnits} from './replay-units'
+import {turnLooks} from './turn-looks'
 
 const road=turnRoads['cycle-turn']
 
@@ -28,12 +29,12 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
   const scooter=end.riderKind==='scooter', length=riderFootprints[end.riderKind].y
   const copy=cycleTurnReplayText[language],review=residentialReview[language]
   const rider=copy.rider(scooter), gaze=cockpitGaze[language]
-  const labels={...copy.labels,mirrorCheck:gaze['mirror-right'],shoulderCheck:gaze['shoulder-right'],
+  const labels={...copy.labels,
     crossing:rider+' · '+copy.labels.crossing,across:rider+' · '+copy.labels.across}
-  const timeline:{tick:number,key:string,label:string}[]=[]
+  const timeline=turnLooks(frames,language,copy.labels)
   const own:Position[]=[],traffic:Position[]=[]
   let previous:CycleTurnState|undefined
-  let braked=false,mirror=false,shoulder=false
+  let braked=false
   function mark(key:keyof typeof labels,tick:number) {
     timeline.push({tick,key,label:labels[key]})
   }
@@ -43,16 +44,6 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
     own[tick]={x,z}
     traffic[tick]={x:road.trackX,z:cyclistZ}
     if(previous) {
-      // A glance on the first steering tick may already be too late. Keep the
-      // simulator's decision and still let the learner jump to that glance.
-      if(!mirror && frame.gaze==='mirror-right') {
-        mark(frame.mirrorChecked ? 'mirrorCheck' : 'lateMirror',tick)
-        mirror=true
-      }
-      if(!shoulder && frame.gaze==='shoulder-right') {
-        mark(frame.shoulderChecked ? 'shoulderCheck' : 'lateShoulder',tick)
-        shoulder=true
-      }
       if(!braked && frame.brake>0) {
         mark('brake',tick)
         braked=true
