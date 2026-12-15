@@ -346,6 +346,8 @@ Kiertoliittymän uusinnassa keltainen viiva seuraa omaa autoa ja sininen toista 
 
 Selain säilyttää enintään 400 harjoitusajon uusintaa. Ajopalaute ja arvosanat säilyvät tallenteen poistuttuakin. Jos uusinta puuttuu, tapahtumat näkyvät tekstinä ja tuntisuunnitelman **Näytä ajopalaute** avaa kyseisen suorituksen.
 
+Avaa **Edistyminen → Ajohistoria** ja valitse ajo, jossa liikennetiheyttä voi säätää. **Harjoittele samaa risteystä uudelleen** avaa saman kelin ja liikennetiheyden itsenäiseen harjoitteluun. Autojen saapumisajat voivat vaihdella. Näet alkuperäisen tilanteen valitsemalla **Katso tallennettu uusinta**. Jos vanhasta ajosta puuttuvat sekä liikennetiheys että tallenne, harjoittelupainike ei näy.
+
 Jos vanha uusinta on omassa Ajovuoro-varmuuskopiossasi, valitse suoritus ja paina **Avaa uusinta varmuuskopiosta**. Valitse JSON-tiedosto ja paina **Katso uusinta varmuuskopiosta** tai valitse palautteesta tapahtuma. Uusinta pysyy käytössä, kunnes päivität sivun tai avaat toisen uusinnan tiedostosta. Muut tallenteet, arviot ja asetukset säilyvät ennallaan.
 
 **Opetuspolku** alkaa harjoitusradalta. Tunnilla 1 säädät istuimen, suljet oven, kiinnität vyön ja tarkistat kolme peiliä. Tunnilla 2 lähdet liikkeelle ja pysäytät auton ruutuun. Tunnilla 3 ohjaat kahden kartioportin läpi ja suoristat auton. Tunnilla 4 tarkistat tilan takana ja peruutat ruutuun. Tunnit 5–8 vievät asuntoalueen risteyksiin, suojateille ja kiertoliittymään.

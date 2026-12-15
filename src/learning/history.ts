@@ -1,5 +1,6 @@
 import { areas, assess, eventsFor, type Grade } from './assessment'
-import { supportedReplayVersion, type Recording, type Session } from '../sim/replay'
+import { hasAdjustableTraffic, supportedReplayVersion, type Recording, type Session } from '../sim/replay'
+import type { JunctionTraffic } from '../sim/junction-flow'
 import type { Input } from '../sim/vehicle'
 import type { PracticeState } from '../sim/practice'
 
@@ -10,6 +11,8 @@ export interface DriveReport {
   title: string
   lesson?: number
   dailyDay?: number
+  /** Older reports lack this field even when a density was selected. */
+  junctionTraffic?: JunctionTraffic
   braking?: Pick<NonNullable<PracticeState['braking']>, 'entryKmh' | 'surface' | 'beforeBrake' | 'afterBrake'>
   ticks: number
   /** Last tick restored from a recording before the learner took control. */
@@ -34,6 +37,7 @@ export function driveReport(s: Session, scenarioId: string, title: string, lesso
   const id = newReportId()
   const report: DriveReport = { id, endedAt: Date.now(), scenarioId, title, lesson, ticks: s.tick, outcome: s.outcome, assessment: assess(s) }
   if (retryFromTick >= 0) report.retryFromTick = retryFromTick
+  if (s.world === 'street' && hasAdjustableTraffic(scenarioId)) report.junctionTraffic = s.flow?.density ?? 'scripted'
   if (report.assessment.events.length) {
     for (const language of ['sv','en'] as const) {
       const translated = eventsFor(s,language)

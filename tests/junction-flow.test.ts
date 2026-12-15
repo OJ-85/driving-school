@@ -4,7 +4,9 @@ import { prepareCollisions } from '../src/sim/collisions'
 import { HZ, junctions, neutral, start, step, type State } from '../src/sim/intersection'
 import { authoredRecording, newRecording, reconstruct, startRecording } from '../src/sim/replay'
 import { junctionDraft, readAuthoredScenario, type JunctionTemplate } from '../src/content/authored-scenario'
-import { packReplay, unpackReplay } from '../src/learning/history'
+import { driveReport, packReplay, unpackReplay } from '../src/learning/history'
+import { validSharedDrive } from '../src/learning/drive-sync'
+import { readDriveBackup } from '../src/learning/drive-backup'
 import { eventsFor } from '../src/learning/assessment'
 import { playRecording } from '../src/sim/headless'
 import { debugTraffic } from '../src/view/debug-traffic'
@@ -12,6 +14,31 @@ import { debugTraffic } from '../src/view/debug-traffic'
 beforeAll(prepareCollisions)
 const wait = {...neutral,brake:true}
 const go = {...neutral,gas:true}
+
+it.each([undefined, 'quiet', 'busy'] as const)('checks the %s traffic setting in reports, sync and backups', density => {
+  const task = junctions.rainYield
+  const record = newRecording(85, task.id, density)
+  let state = startRecording(record) as State
+  while (state.outcome === 'driving') {
+    record.inputs.push(go)
+    state = step(state, go, true, true, true)
+  }
+  const report = driveReport(state, task.id, task.title)
+  expect(report.junctionTraffic).toBe(density ?? 'scripted')
+  const replay = packReplay(record)
+  const older = {...report, junctionTraffic:undefined}
+  const wrong = {...report, junctionTraffic:density === 'busy' ? 'quiet' as const : 'busy' as const}
+  expect(validSharedDrive({report, replay})).toBe(true)
+  expect(validSharedDrive({report:older, replay})).toBe(true)
+  expect(validSharedDrive({report:wrong, replay})).toBe(false)
+  expect(validSharedDrive({report:{...report, junctionTraffic:'unknown'}, replay})).toBe(false)
+  const file = {format:'ajovuoro', version:1, progress:{
+    'drive-reports':[{key:report.id, value:older}],
+    'drive-replays':[{key:report.id, value:replay}],
+  }}
+  expect(readDriveBackup(file, report)).toEqual(replay)
+  expect(readDriveBackup(file, wrong)).toBeUndefined()
+})
 
 it.each([
   ['yield', 1, 5],
