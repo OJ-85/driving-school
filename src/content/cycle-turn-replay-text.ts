@@ -1,6 +1,7 @@
 export const cycleTurnReplayText={
   fi:{
     observations:'Havainnot ja oikea käännös',
+    braking:'Jarruttaa',waiting:'Odottaa',toCrossing:'Jatkeelle',onCrossing:'Jatkeella',clear:'Jatkeen yli',
     title:(scooter:boolean)=>scooter ? 'Kääntyessäsi väistät sähköpotkulautailijaa' : 'Kääntyessäsi väistät pyöräilijää',
     rider:(scooter:boolean)=>scooter ? 'Sähköpotkulautailija' : 'Pyöräilijä',
     labels:{
@@ -16,6 +17,7 @@ export const cycleTurnReplayText={
   },
   sv:{
     observations:'Observationer och högersväng',
+    braking:'Bromsar',waiting:'Väntar',toCrossing:'Till cykelbanans fortsättning',onCrossing:'På cykelbanans fortsättning',clear:'Har passerat korsningen',
     title:(scooter:boolean)=>scooter ? 'När du svänger väjer du för elsparkcyklisten' : 'När du svänger väjer du för cyklisten',
     rider:(scooter:boolean)=>scooter ? 'Elsparkcyklisten' : 'Cyklisten',
     labels:{
@@ -31,6 +33,7 @@ export const cycleTurnReplayText={
   },
   en:{
     observations:'Observations and right turn',
+    braking:'Braking',waiting:'Waiting',toCrossing:'To cycle crossing',onCrossing:'On cycle crossing',clear:'Clear of cycle crossing',
     title:(scooter:boolean)=>scooter ? 'Give way to the e-scooter rider as you turn' : 'Give way to the cyclist as you turn',
     rider:(scooter:boolean)=>scooter ? 'E-scooter rider' : 'Cyclist',
     labels:{

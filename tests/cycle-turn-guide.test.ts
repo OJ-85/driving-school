@@ -1,11 +1,11 @@
 import {beforeAll,expect,it} from 'vitest'
 import {turnRoads} from '../src/content/road-scenarios'
 import {eventsFor} from '../src/learning/assessment'
-import {prepareCollisions,riderFootprints} from '../src/sim/collisions'
+import {collisionEngine,prepareCollisions,riderFootprints} from '../src/sim/collisions'
 import {cycleTurn,startCycleTurn,stepCycleTurn} from '../src/sim/cycle-turn'
 import {newRecording,reconstruct,type Recording} from '../src/sim/replay'
 import {neutral,type Input} from '../src/sim/vehicle'
-import {cycleTurnGuide} from '../src/view/cycle-turn-guide'
+import {cycleTurnGuide,riderGap} from '../src/view/cycle-turn-guide'
 import {turnCue} from '../src/view/exercises'
 
 beforeAll(prepareCollisions)
@@ -54,8 +54,46 @@ it.each([false,true])('shows checks and crossing edges on a clean turn (scooter 
   expect(tick('crossing')).toBe(frames.findIndex(f=>f.cyclistZ-half<=southEdge))
   expect(tick('across')).toBe(frames.findIndex(f=>f.cyclistZ+half<northEdge))
   expect(tick('turn')).toBe(frames.findIndex(f=>f.turning))
+  const reading=(i:number)=>guide.describe(frames[i]).reading
+  expect(reading(tick('crossing')-1)).toMatch(/To cycle crossing .*cm/)
+  expect(reading(tick('crossing'))).toContain('On cycle crossing')
+  expect(reading(tick('across')-1)).toContain('On cycle crossing')
+  expect(reading(tick('across'))).toContain('Clear of cycle crossing')
+  expect(reading(end.tick)).not.toMatch(/Gap|Waiting|Braking/)
   expect(guide.describe(end).message).toContain(scooter ? 'e-scooter rider' : 'cyclist')
   expect(cycleTurnGuide(frames.slice(0,7),'fi')!.timeline.map(m=>m.key)).toEqual(['brake','indicate','mirrorCheck'])
+})
+
+it.each([[false,26],[true,9],[false,9],[true,15],[true,0]] as const)(
+  'matches rider clearance against the physics engine (scooter %s, delay %i)',(scooter,wait)=>{
+    const frames=drive(scooter,wait),shapes=collisionEngine()
+    let maxError=0
+    for(const frame of frames) {
+      const gap=riderGap(frame)
+      const measured=shapes.car.contactShape({x:frame.x,y:frame.z},frame.heading,
+        shapes[frame.riderKind],{x:cycleTurn.map.trackX,y:frame.cyclistZ},0,10)
+      if(!measured) {
+        expect(gap?.distance ?? Infinity).toBeGreaterThan(9.9999)
+        continue
+      }
+      maxError=Math.max(maxError,Math.abs(gap!.distance-Math.max(0,measured.distance)))
+      if(gap!.distance>0) {
+        const [x,z,u,v]=gap!.path.slice(1).split(/ L| /).map(Number)
+        expect(Math.hypot(u-x,v-z)).toBeCloseTo(gap!.distance,7)
+      } else expect(gap!.path).toBe('')
+    }
+    expect(maxError).toBeLessThan(.005)
+  })
+
+it('distinguishes forced braking, waiting and moving again without changing the recorded event',()=>{
+  const frames=drive(true,0)
+  const guide=cycleTurnGuide(frames,'en')!
+  const first=frames.find(f=>f.yielding)!
+  expect(guide.describe(frames[first.tick-1]).reading).not.toContain('Braking')
+  expect(guide.describe(first).reading).toMatch(/E-scooter rider .*Braking/)
+  expect(guide.describe({...first,cyclistSpeed:0}).reading).toContain('0 km/h · Waiting')
+  const resumed=frames.find(f=>f.tick>first.tick && !f.yielding)!
+  expect(guide.describe(resumed).reading).not.toMatch(/Braking|Waiting/)
 })
 
 it('preserves simultaneous faults and distinguishes the first late glance',()=>{
@@ -83,6 +121,9 @@ it.each([
     const feedback=eventsFor(frames.at(-1)!,language).find(e=>e.tick===tick)!
     expect(detail.message).toContain(feedback.tip)
     expect(event.label).toBe(feedback.title)
+    if(key==='nearMiss') expect(detail.reading).toContain('41 cm')
+    if(key==='scooterNearMiss') expect(detail.reading).toContain('29 cm')
+    if(key==='contact' || key==='scooterContact') expect(detail.reading).toContain('0 cm')
     if(key==='nearMiss' || key==='scooterNearMiss') expect(guide.describe(frames[tick-1]).message).not.toEqual(detail.message)
   }
 })
