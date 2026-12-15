@@ -73,6 +73,10 @@ body.theory-text :is(#theory-panel,#theory-exam-panel){max-width:48rem;margin:au
 #te-review-choices li[data-answer=learner]{background:#fff0d6;border-left:.3rem solid #99580a}
 #te-review .sign-actions{margin:1rem 0 .65rem}
 #te-review-back{width:100%}
+#te-review-practice{margin-top:1rem;padding:1rem;border-radius:.5rem;background:#e6eee6}
+#te-review-drive-goal{margin:.65rem 0}
+#te-review-clip[hidden]+#te-review-drive-goal{margin-top:0}
+#te-review-practice button{width:100%;white-space:normal}
 #theory-submit{margin-top:.8rem}
 #theory-feedback h2{font-size:1.2rem;line-height:1.35}
 #theory-description summary{cursor:pointer}
