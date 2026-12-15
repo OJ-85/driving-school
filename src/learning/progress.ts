@@ -1,6 +1,6 @@
 import { cleanFinish, type DriveReport, type SavedReplay } from './history'
 import type { ExamAttempt, ExamReplayArchive, ExamReplaySummary } from './exam'
-import { withAllAreas } from './save-format'
+import { readBackupAnswers, withAllAreas } from './save-format'
 import { nextTheoryReview, theoryPassKey, type TheoryReview } from './theory-review'
 
 const store = 'passed-tasks'
@@ -82,7 +82,7 @@ export function importRows(progress: unknown) {
   return rows
 }
 
-/** Merges exported rows into this browser's progress; rows with the same key are replaced. */
+/** Restore matching rows without losing submitted ratings absent from an older export. */
 export async function importProgress(progress: unknown) {
   const rows = importRows(progress)
   const db = await openProgress()
@@ -98,11 +98,11 @@ export async function importProgress(progress: unknown) {
         for (const name of names) {
           const records = tx.objectStore(name)
           for (const { key, value } of rows[name]) {
-            // Self-assessment answers are a Map in IndexedDB and a plain object in the export.
-            const stored = name === exams && value && typeof value === 'object' && 'answers' in value && value.answers && typeof value.answers === 'object' && !(value.answers instanceof Map)
-              ? { ...value, answers: new Map(Object.entries(value.answers as Record<string, unknown>)) } : value
-            if (records.keyPath === null) records.put(stored, key)
-            else records.put(stored)
+            if (name === exams) {
+              const attempt = value as ExamAttempt
+              mergeExamRow(records,{...attempt,answers:readBackupAnswers(attempt.answers)})
+            } else if (records.keyPath === null) records.put(value, key)
+            else records.put(value)
             count++
           }
         }
@@ -307,22 +307,27 @@ export async function saveExamAttempt(attempt: ExamAttempt) {
   } finally { db.close() }
 }
 
+// Read and write in the caller's transaction so a concurrent submission
+// cannot slip between checking the previous attempt and restoring it.
+function mergeExamRow(store:IDBObjectStore,attempt:ExamAttempt) {
+  const prior = store.get(attempt.id)
+  prior.onsuccess = () => {
+    const answers = attempt.answers ?? prior.result?.answers
+    const evidence = attempt.evidence ?? prior.result?.evidence
+    const practiceId = attempt.practiceId ?? prior.result?.practiceId
+    try {
+      store.put({...attempt,...(answers && {answers}),...(evidence && {evidence}),...(practiceId && {practiceId})})
+    } catch { store.transaction.abort() }
+  }
+}
+
 // The server keeps the first submitted self-assessment for each attempt.
 export async function mergeExamHistory(attempts: ExamAttempt[]) {
   const db = await openProgress()
   try {
     await new Promise<void>((resolve,reject) => {
       const tx = db.transaction(exams,'readwrite'), store = tx.objectStore(exams)
-      for (const attempt of attempts) {
-        const prior = store.get(attempt.id)
-        prior.onsuccess = () => {
-          // A reflection submitted here while the download was in flight may still need uploading.
-          const answers = attempt.answers ?? prior.result?.answers
-          const evidence = attempt.evidence ?? prior.result?.evidence
-          const practiceId = attempt.practiceId ?? prior.result?.practiceId
-          store.put({...attempt,...(answers && {answers}),...(evidence && {evidence}),...(practiceId && {practiceId})})
-        }
-      }
+      for (const attempt of attempts) mergeExamRow(store,attempt)
       tx.oncomplete = () => resolve()
       tx.onabort = () => reject(tx.error)
     })
