@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Risteävän kadun nimikilvet Koivulassa (4.4, 4.6 ja 4.7). Kaikki 24 tulosuuntaa näyttävät kuljettajan oikealla puolella seuraavan risteävän kadun. Nimi luetaan samasta tieverkosta kuin navigaattorin kääntymisohje. Kuuden nimen yhteinen tekstuuri vähentää piirrettävien pintojen määrää. Näkyvyystesti tarkistaa molemmat reunat ja keskiosan kuljettajan paikalta 24 ja 32 metrin etäisyydeltä.
+
 Navigaattorin käyttö tauolla (4.7, 8.6 ja 16.9). Pelaaja voi vertailla reittejä ennen ajon jatkamista ja jatkaa seuraavaan kohteeseen myös saapumisen jälkeen. Uusinta näyttää vain voimaan tulleet valinnat ja erottaa määränpään vaihtamisen siitä, että pelaaja ajoi toista reittiä. Myös ajohistoriasta pääsee suoraan näihin hetkiin.
 
 Määränpään vaihto kesken vapaan ajon (4.7 ja 8.6). Uusintaversio 66 säilyttää alkuperäisen määränpään ja tallentaa uuden valinnan ajosyötteenä. Simulaatio voi jatkaa perille saapumisen jälkeen seuraavaan kohteeseen. Tallenteen lukija tarkistaa valinnat myös synkronoinnissa ja komentorivillä. Aiemmat tallenteet säilyttävät alkuperäiset reittinsä.

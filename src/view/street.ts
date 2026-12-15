@@ -63,6 +63,7 @@ import { bodyPoint, driverEye, indicatorBeat, halfWheelTrack } from '../sim/vehi
 import type { Session } from '../sim/replay'
 import { createMirrors } from './mirrors'
 import { roadLabel } from './road-label'
+import { freeStreetSigns } from './free-street-signs'
 import { examScenery } from './exam-road'
 import { examVariants } from '../content/exam-scenarios'
 import { visibleOncoming } from '../sim/exam-route'
@@ -1317,15 +1318,7 @@ function freeDrivingGround() {
     box(ground,0xbc6452,x,2.2,101,2.8,0.2,2)
   }
   roadLabel(ground,'TORI',90,1.6,98,3,0.75).rotation.y=Math.PI
-  for (const seg of freeRoad.segments) {
-    for (const side of [-1,1]) {
-      const node=side===1 ? seg.to : seg.from
-      const x=node.x+side*(seg.dz*6.3-seg.dx*9), z=node.z-side*(seg.dx*6.3+seg.dz*9)
-      box(ground,0x828579,x,1.15,z,0.08,2.3,0.08)
-      const plate=roadLabel(ground,seg.street.name,x,2.1,z,2.5,0.48)
-      plate.rotation.y=Math.atan2(-side*seg.dx,-side*seg.dz)
-    }
-  }
+  ground.add(freeStreetSigns())
   drawSpeedSigns(ground,freeRoad.signs)
   return batchWorld(ground)
 }
