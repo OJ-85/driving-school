@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Harjoitusajon uusinta varmuuskopiosta (8.3–8.4 ja 15.3). Jos tallenne puuttuu, suorituksen voi avata katseltavaksi omasta Ajovuoro-tiedostosta. Peli tarkistaa tunnisteet, ajoajan ja harjoituksen sekä toistaa syötteet lopputuloksen ja keston varmistamiseksi. Vain yksi tiedostosta avattu uusinta on kerrallaan muistissa. Tapahtumiin voi siirtyä alkuperäisestä palautteesta. Tiedostosta ei tallenneta mitään selaimen tietokantaan.
+
 Ajopalautteen lukeminen ilman uusintaa (8.3–8.4 ja 15.3). Edistyminen tarkistaa tallenteiden tunnisteet samalla lukukerralla kuin arviot. Jos uusintaa ei ole, tapahtuma-ajat ja palaute säilyvät luettavina. Tuntisuunnitelman havainto avaa silloin ajopalautteen. Myös kesken katselun poistuneesta tallenteesta ilmoitetaan suorituksen yhteydessä ajomäärää muuttamatta.
 
 Koeajon tallenteiden palautus tiedostosta (1.6, 8.4, 15.3 ja 16.9–16.10). Koehistoriasta voi palauttaa valitun kokeen puuttuvat tallenteet ilman tiliä. Peli tarkistaa varmuuskopiosta kokeen tunnisteen, ajankohdan, reitin, osuuksien järjestyksen, ajosyötteet ja kokonaiskeston. Tallennus lisää puuttuvat tiedot yhdessä tapahtumassa. Virhe peruu koko lisäyksen. Olemassa olevat tallenteet, arviot, muut kokeet ja asetukset säilyvät. Onnistuneen palautuksen jälkeen palautetun osuuden voi avata Enterillä.

@@ -109,6 +109,7 @@ const smoke = [
   'tests/browser-retry-instructor.js',
   'tests/browser-retry-extras.js',
   'tests/browser-exam-backup.mjs',
+  'tests/browser-drive-backup.mjs',
 ]
 // CI distributes the default suite across runners. Explicit file lists always run in full.
 const args = process.argv.slice(2)

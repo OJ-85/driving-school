@@ -37,8 +37,11 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   let displayed = new Map<string, DriveReport>()
   let generation = 0
   let replayIds = new Set<IDBValidKey>()
-  const canReplay = (id: string) => replayIds.has(id)
+  let temporary: { id: string, endedAt: number, replay: SavedReplay } | undefined
+  const canReplay = (id: string) => replayIds.has(id) || temporary?.id === id
   const replayStatus = el('history-replay-status')
+  const backup = el('history-backup') as HTMLButtonElement
+  const file = el('history-backup-file') as HTMLInputElement
   const translations = new WeakMap<DriveReport, Partial<Record<LessonLanguage, DriveReport['assessment']>>>()
 
   function updateSaveStatus() {
@@ -95,10 +98,37 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   }
 
   async function loadRecording(id: string) {
-    const saved = pending.get(id)?.replay ?? await readReplay(id)
+    const saved = temporary?.id === id ? temporary.replay : pending.get(id)?.replay ?? await readReplay(id)
     if (!saved) throw new Error('Uusintaa ei löydy.')
     if (needsCollisionEngine(saved.version)) await prepareCollisions()
     return unpackReplay(saved)
+  }
+
+  async function checkBackup(report: DriveReport, chosen: File) {
+    const request = ++generation
+    const current = () => dialog.open && request === generation && picker.value === report.id
+    const copy = driveHistoryText[lessonLanguage()]
+    backup.disabled = true
+    replayStatus.textContent = copy.reading
+    try {
+      const { readDriveBackup } = await import('../learning/drive-backup')
+      const data: unknown = JSON.parse(await chosen.text())
+      if (!current()) return
+      await prepareCollisions()
+      if (!current()) return
+      const replay = readDriveBackup(data, report)
+      if (!replay) throw new Error('No matching replay')
+      temporary = { id: report.id, endedAt: report.endedAt, replay }
+    } catch {
+      if (!current()) return
+      replayStatus.textContent = copy.invalid
+      backup.disabled = false
+      backup.focus()
+      return
+    }
+    select(report.id)
+    refreshPlans([...displayed.values()], lessonLanguage())
+    el('history-replay').focus()
   }
 
   async function openReplay(tick?: number, lessonNumber?: number) {
@@ -114,6 +144,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     } catch {
       if (!dialog.open || request !== generation) return
       replayIds.delete(report.id)
+      if (temporary?.id === report.id) temporary = undefined
       select(report.id)
       refreshPlans([...displayed.values()], lessonLanguage())
       replayStatus.focus()
@@ -130,8 +161,14 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     })
     const language = lessonLanguage(), copy = driveHistoryText[language]
     const available = canReplay(id)
+    const fromBackup = temporary?.id === id
     el('history-replay').hidden = !available
-    replayStatus.textContent = available ? '' : copy.unavailable(keptReplays)
+    el('history-replay').textContent = fromBackup ? copy.playBackup : copy.replay
+    replayStatus.classList.toggle('restored', fromBackup)
+    replayStatus.textContent = fromBackup ? copy.temporary : available ? '' : copy.unavailable(keptReplays)
+    backup.hidden = available
+    backup.disabled = false
+    backup.textContent = copy.backup
     const activity = report.scenarioId === freeDriveId ? freeText[language].mode : report.dailyDay !== undefined ? copy.daily + ' ' + reviewDateLabel(report.dailyDay, language)
       : report.lesson ? copy.lesson + ' ' + report.lesson : copy.scenario
     const retry = report.retryFromTick === undefined ? [] :
@@ -319,6 +356,8 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     const rows = [...availableReports(stored?.reports)].sort(newestFirst)
     replayIds = stored?.replayIds ?? new Set()
     for (const id of pending.keys()) replayIds.add(id)
+    if (temporary && (replayIds.has(temporary.id) ||
+        !rows.some(row => row.id === temporary?.id && row.endedAt === temporary.endedAt))) temporary = undefined
     status.textContent = readFailed || pending.size ? copy.partial : rows.length ? copy.count + ' · ' + rows.length : copy.empty
     const passed = stored?.passed ?? new Set<string>()
     for (const item of pending.values()) if (item.passKey) passed.add(item.passKey)
@@ -328,6 +367,17 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     el('instructor-plans').hidden = false
   }
 
+  backup.addEventListener('click', () => {
+    const report = displayed.get(picker.value)
+    if (!report || canReplay(report.id)) return
+    const request = generation
+    file.onchange = () => {
+      const chosen = file.files?.[0]
+      file.value = ''
+      if (chosen && dialog.open && request === generation) void checkBackup(report, chosen)
+    }
+    file.click()
+  })
   picker.addEventListener('change', () => select(picker.value))
   el('open-history').addEventListener('click', () => void open())
   el('history-replay').addEventListener('click', () => void openReplay())
