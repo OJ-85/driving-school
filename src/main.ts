@@ -1105,18 +1105,13 @@ function beginExam() {
   chooseExamRoute()
   resetDrive()
   show('ready')
-  // A soft hint for players who haven't done the basic lessons yet; the exam stays open to everyone.
-  const readiness = el('exam-readiness-hint'), language = path.preferredLanguage(), done = path.completedLessons()
-  readiness.hidden = done >= 8
-  readiness.lang = language
-  readiness.textContent = examReadinessText[language](done)
   el('title').focus()
 }
-const examReadinessText = {
-  fi: (done: number) => `Koeajo on tehty opetuspolun jälkeen ajettavaksi. Suosittelemme sitä, kun ajo-opetuksen tunnit 1–8 on suoritettu (nyt ${done}/8).`,
-  sv: (done: number) => `Körprovet är tänkt för när du har gått igenom lektionsplanen. Vi rekommenderar det efter lektion 1–8 i körundervisningen (nu ${done}/8).`,
-  en: (done: number) => `The driving test is meant for after the learning path. We recommend it once driving lessons 1–8 are done (now ${done}/8).`,
-}
+el('lesson-exam').addEventListener('click', () => {
+  path.openStandalone()
+  examKind = examFormat.value = 'short'
+  beginExam()
+})
 el('free-mode').addEventListener('click',() => {
   path.openStandalone(freeDriveId)
   freeDestination.focus()

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lessonPath, lessons, passedDrive, resumeIndex, skipKey, taskKey } from '../src/learning/lessons'
+import { examPreparation, lessonPath, lessons, passedDrive, resumeIndex, skipKey, taskKey } from '../src/learning/lessons'
 import { newRecording, startRecording, startSession } from '../src/sim/replay'
 import { riskLessons } from '../src/content/risk-lessons'
 import { exerciseChoices } from '../src/view/exercises'
@@ -7,6 +7,22 @@ import { guidedTaskText } from '../src/content/guided-task-translations'
 import { lessonArea, lessonOverview } from '../src/content/lesson-translations'
 
 describe('MVP teaching path', () => {
+  it('counts only completed lessons 1–8 and finds the first gap even after skips and later lessons', () => {
+    const passed = new Set<string>()
+    expect(examPreparation(passed)).toEqual({done: 0, next: lessons[0]})
+    for (const lesson of [...lessons, ...riskLessons]) {
+      lesson.tasks.forEach((_, i) => passed.add(taskKey(lesson, i)))
+    }
+    for (const lesson of [lessons[4], lessons[6]]) {
+      passed.add(skipKey(lesson))
+      passed.delete(taskKey(lesson, 1))
+    }
+    expect(examPreparation(passed)).toEqual({done: 6, next: lessons[4]})
+    passed.add(taskKey(lessons[4], 1))
+    expect(examPreparation(passed)).toEqual({done: 7, next: lessons[6]})
+    passed.add(taskKey(lessons[6], 1))
+    expect(examPreparation(passed)).toEqual({done: 8, next: undefined})
+  })
   it('provides instructions, task titles, areas and completion summaries in every guided language', () => {
     for (const lesson of [...lessons, ...riskLessons]) {
       const languages = ['fi','sv','en'] as const

@@ -1,5 +1,7 @@
 export const progressCopy = {
   fi: {
+    preparation: (done: number) => `Suosittelemme tunteja 1–8 ennen koeajoa. Olet suorittanut niistä ${done}/8. Voit myös aloittaa koeajon heti.`,
+    exam: 'Lyhyen koeajon ohjeet · 15 min',
     lesson: 'Tunti', task: 'Tehtävä', outline: 'Oppitunnin eteneminen', tasks: 'Tunnin tehtävät',
     extras: 'Lisäharjoitukset', extrasHelp: 'Vapaaehtoisia harjoituksia samasta aiheesta. Tunti suoritetaan ilman niitäkin.',
     done: 'suoritettu', countDone: 'suoritettu', doneItem: 'Suoritettu', practise: 'Harjoittele uudelleen',
@@ -15,6 +17,8 @@ export const progressCopy = {
     noted: 'Ajo päättyi, mutta siitä kirjattiin virhe tai huomio. Tehtävä hyväksytään, kun ajosta ei kirjata yhtään huomautusta. Palautteessa näet, mikä kirjattiin.',
   },
   sv: {
+    preparation: (done: number) => `Vi rekommenderar lektionerna 1–8 före körprovet. Du har klarat ${done}/8. Du kan också starta provet direkt.`,
+    exam: 'Anvisningar för det korta körprovet · 15 min',
     lesson: 'Lektion', task: 'Uppgift', outline: 'Lektionens framsteg', tasks: 'Lektionens uppgifter',
     extras: 'Extra övningar', extrasHelp: 'Frivilliga övningar i samma ämne. Lektionen blir klar även utan dem.',
     done: 'genomförd', countDone: 'genomförda', doneItem: 'Genomförd', practise: 'Öva igen',
@@ -30,6 +34,8 @@ export const progressCopy = {
     noted: 'Du körde hela vägen, men ett fel eller en anmärkning registrerades. Uppgiften godkänns när körningen inte har några anmärkningar. Återkopplingen visar vad som registrerades.',
   },
   en: {
+    preparation: (done: number) => `We recommend lessons 1–8 before the driving test. You’ve completed ${done}/8. You can also start the test now.`,
+    exam: 'Short driving test briefing · 15 min',
     lesson: 'Lesson', task: 'Task', outline: 'Lesson progress', tasks: 'Lesson tasks',
     extras: 'Extra practice', extrasHelp: 'Optional exercises on the same topic. The lesson is complete without them.',
     done: 'completed', countDone: 'completed', doneItem: 'Completed', practise: 'Practise again',
