@@ -56,6 +56,8 @@ Koivulassa sininen nimikilpi tien oikealla puolella kertoo seuraavan risteävän
 
 T-risteysten ja mutkien ulkoreunoilla jalkakäytävä jatkuu risteyksen poikki. Reunakivi näyttää, missä ajorata päättyy. Uusinnan yläkuvasta voit verrata auton ajolinjaa reunakiveen.
 
+Koivulan asuinkaduilla on yksi- ja kaksikerroksisia puutaloja, pensasaitoja ja postilaatikoita. Metsänreuna näkyy myös peileissä. Keskuskadulla suojatien ja pyörätien kohdalle on jätetty avoimet näkymät molemmista ajosuunnista.
+
 Kirjaston tunnistat punatiilisestä julkisivusta ja näyteikkunoiden kirjoista, puiston puisesta portista ja puukujasta. Torilla on raidalliset kojut ja kellolla varustettu kauppahalli. Kohteiden nimet näkyvät molemmilta tulokaduilta.
 
 Avaa **Reittikartta** ennen lähtöä tai tauolla. Sininen piste näyttää sijaintisi reitillä ja lippu määränpään. Luettelossa näet kunkin katuosuuden pituuden ja kääntymissuunnan. Jos ajat toista kautta, voit seuraavalla tauolla katsoa uuden reitin ja jäljellä olevan matkan.

@@ -1,6 +1,7 @@
 import {expect,it,vi} from 'vitest'
 import {Mesh,MeshBasicMaterial,Raycaster,Texture,TextureLoader,Vector3} from 'three'
-import {freeDestinations,freeLanes,freeText} from '../src/content/free-driving'
+import {freeCrossing,freeCycleCrossing,freeDestinations,freeLanes,freeText} from '../src/content/free-driving'
+import {freeNeighbourhood} from '../src/view/free-neighbourhood'
 import {driverEye} from '../src/sim/vehicle'
 import {freeDrivingGround} from '../src/view/street'
 
@@ -9,6 +10,34 @@ import {freeDrivingGround} from '../src/view/street'
 vi.mock('../src/view/surfaces',async importOriginal=>({
   ...await importOriginal<typeof import('../src/view/surfaces')>(),surfaceFor:()=>undefined,
 }))
+
+it('keeps the pedestrian and cycle approaches visible through the gardens in both directions',()=>{
+  const scenery=freeNeighbourhood()
+  scenery.updateMatrixWorld(true)
+  for(const {z,startX,endX} of [freeCrossing,freeCycleCrossing]) {
+    for(const direction of [-1,1]) {
+      for(const distance of [8,16,24]) {
+        const origin=new Vector3(direction*2.5,1.38,z+direction*distance)
+        for(const x of [startX,-5,0,5,endX]) {
+          const line=new Vector3(x,1.2,z).sub(origin)
+          const ray=new Raycaster(origin,line.clone().normalize(),0,line.length())
+          expect(ray.intersectObject(scenery).length,`x=${x} z=${z} from ${origin.z}`).toBe(0)
+        }
+      }
+    }
+  }
+})
+
+it('leaves the full street open to the driver and closes the horizon beyond it',()=>{
+  const scenery=freeNeighbourhood()
+  scenery.updateMatrixWorld(true)
+  for(const {start,dx,dz,length} of freeLanes) {
+    const ray=new Raycaster(new Vector3(start.x,1.38,start.z),new Vector3(dx,0,dz))
+    const first=ray.intersectObject(scenery)[0]
+    expect(first.distance).toBeGreaterThan(length+5)
+    expect(Math.max(Math.abs(first.point.x),Math.abs(first.point.z))).toBeLessThan(145)
+  }
+})
 
 it('keeps both approaches to every Koivula landmark open with its name facing the driver',()=>{
   const loader=vi.spyOn(TextureLoader.prototype,'load').mockReturnValue(new Texture())
