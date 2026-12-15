@@ -1,5 +1,5 @@
 import { preferenceKeys } from '../controls/storage-keys'
-import { lessonPath, lessons, passedDrive, resumeIndex, skipKey, taskKey, type Lesson } from '../learning/lessons'
+import { examPreparation, lessonPath, lessons, passedDrive, preparationLessons, resumeIndex, skipKey, taskKey, type Lesson } from '../learning/lessons'
 import { readFinishedExercises, readProgress, savePassedTask } from '../learning/progress'
 import { cleanFinish, type DriveReport } from '../learning/history'
 import { createEasBriefing } from './eas-briefing'
@@ -29,6 +29,8 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
   const guided = el('guided-mode') as HTMLButtonElement
   const solo = el('solo-mode')
   const advance = el('continue-lesson') as HTMLButtonElement
+  const examLesson = el('exam-lesson')
+  const lessonExam = el('lesson-exam')
   const skipPanel = el('lesson-skip') as HTMLDetailsElement
   const skip = el('skip-lesson') as HTMLButtonElement
   const exercises = new Map(choices.map(choice => [choice.id, choice]))
@@ -67,6 +69,7 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
   updateOptions()
   // The lesson tab stays usable while progress loads; a click then opens the lesson once it is known.
   let loading = true
+  let progressUnavailable = false
   let openWhenLoaded = false
   guided.setAttribute('aria-busy', 'true')
   const chosenMode = () => { try { return localStorage.getItem(preferenceKeys.learningMode) } catch { return 'unknown' } }
@@ -78,8 +81,12 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
   readProgress().then(stored => {
     stored.forEach(key => passed.add(key))
     updateOptions()
-  }).catch(() => { storageError = 'readError' }).finally(() => {
+  }).catch(() => {
+    progressUnavailable = true
+    storageError = 'readError'
+  }).finally(() => {
     loading = false
+    renderPreparation()
     guided.removeAttribute('aria-busy')
     // New players start in Lesson 1 instead of the full scenario list, until they pick a mode themselves.
     // Automated browsers keep the old landing page so the browser test scripts still find the exercise list.
@@ -102,10 +109,22 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
     rememberMode('solo')
     openWhenLoaded = false
   })
-  seriesPicker.addEventListener('change', () => {
+  function rememberSeries() {
     try { localStorage.setItem(preference, seriesPicker.value) } catch { /* Session-only selection. */ }
     updateOptions()
+  }
+  seriesPicker.addEventListener('change', () => {
+    rememberSeries()
     resumeSeries()
+  })
+  examLesson.addEventListener('click', () => {
+    const { next } = examPreparation(passed)
+    if (!next || loading || progressUnavailable) return
+    rememberMode('guided')
+    seriesPicker.value = 'basic'
+    rememberSeries()
+    openLesson(next)
+    el('title').focus()
   })
   function openStandalone(id?: string, planLesson?: number, inspectionSeed?: number) {
     lesson = undefined
@@ -149,7 +168,24 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
     el('primary').focus()
   })
 
+  function renderPreparation() {
+    const language = picker.language()
+    const copy = progressCopy[language]
+    const hint = el('exam-readiness-hint')
+    const { done, next } = examPreparation(passed)
+    hint.hidden = loading || !next
+    examLesson.hidden = hint.hidden || progressUnavailable
+    if (!hint.hidden && next) {
+      el('exam-preparation').textContent = progressUnavailable ? copy.readError : copy.preparation(done)
+      examLesson.textContent = copy.lesson + ' ' + next.number + ' · ' + lessonOverview(next, language).title
+    }
+    lessonExam.hidden = mode !== 'result' || !clean || !!next || !lesson || !preparationLessons.includes(lesson)
+    lessonExam.lang = language
+    lessonExam.textContent = copy.exam
+  }
+
   function renderProgress() {
+    renderPreparation()
     const picking = mode === 'ready' || mode === 'result'
     solo.setAttribute('aria-pressed', String(!lesson))
     guided.setAttribute('aria-pressed', String(!!lesson))
@@ -259,10 +295,9 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
       keys.forEach(key => passed.add(key))
       updateOptions()
       if (lesson) renderProgress()
+      else renderPreparation()
     },
     preferredLanguage: picker.language,
-    /** Completed lessons in the basic driving series, for the exam readiness hint. */
-    completedLessons() { return lessonPath(passed, lessons).filter(entry => entry.status === 'complete').length },
     get language() { return lesson ? picker.language() : 'fi' as const },
     get lessonNumber() { return lesson?.number },
     get taskId() { return lesson?.tasks[index].id },

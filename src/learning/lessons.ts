@@ -33,6 +33,14 @@ export function resumeIndex(lesson: Lesson, passed: ReadonlySet<string>) {
 
 export const skipKey = (lesson: Lesson) => 'ohitettu/' + lesson.number
 
+// The short exam covers the practice course and residential lessons. Skipping
+// unlocks a lesson but doesn't replace the missing drives in this recommendation.
+export const preparationLessons = lessons.filter(lesson => lesson.number <= 8)
+export function examPreparation(passed: ReadonlySet<string>) {
+  const missing = preparationLessons.filter(lesson => resumeIndex(lesson, passed) >= 0)
+  return { done: preparationLessons.length - missing.length, next: missing.at(0) }
+}
+
 export const lessonCompletionKeys = new Set(lessons.flatMap(lesson =>
   [skipKey(lesson), ...lesson.tasks.map((_, index) => taskKey(lesson, index))]))
 

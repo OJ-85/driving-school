@@ -449,6 +449,7 @@
       <div class="section-label"><b aria-hidden="true"></b><span id="stage">Risteysharjoitus</span></div>
       <h1 id="title" tabindex="-1">Tasa-arvoinen risteys</h1>
       <p class="lead" id="description">Aja Koivukatua suoraan risteyksen yli. Tarkkaile sivukatuja ja sovita nopeutesi tilanteeseen.</p>
+      <button id="lesson-exam" class="secondary" type="button" hidden>Lyhyen koeajon ohjeet · 15 min</button>
       <section id="daily-brief" aria-labelledby="daily-title" hidden>
         <h2 id="daily-title"></h2>
         <p>Aja harjoitus alusta loppuun ilman kirjattuja virheitä. Haaste vaihtuu keskiyöllä Suomen aikaa.</p>
@@ -471,7 +472,10 @@
         <ol id="exam-streets"></ol>
       </details>
       <section id="exam-briefing" aria-label="Keskustelu vastaanottajan kanssa" hidden>
-        <p id="exam-readiness-hint" hidden></p>
+        <div id="exam-readiness-hint" hidden>
+          <p id="exam-preparation"></p>
+          <button type="button" class="secondary" id="exam-lesson" hidden></button>
+        </div>
         <p id="exam-welcome">Aja itsenäisesti ja turvallisesti. Kirjaan havaintoja auton käsittelystä, muiden huomioimisesta, ennakoinnista ja oman toimintasi hallinnasta. Saat kysyä ohjeista myös kesken ajon.</p>
         <details>
           <summary id="exam-grading-question">Miten ajoani arvioidaan?</summary>
