@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Saman suojatien keli ja valaistus (10.1, 10.5 ja 16.9). Koivukadun lähestyvälle jalankulkijalle on kahdeksan vaihtoehtoa Olosuhteet-valikossa. Vaihto päivittää harjoituksen, ohjeen ja simulaation. Tallenne säilyttää valitun tilanteen. Harjoitusvalikoima ja suodattimet rajaavat myös olosuhteita. Juokseva lapsi, pakettiauton katve ja huurtuneet lasit ovat omia tehtäviään.
+
 Harjoitusajon uusinta varmuuskopiosta (8.3–8.4 ja 15.3). Jos tallenne puuttuu, suorituksen voi avata katseltavaksi omasta Ajovuoro-tiedostosta. Peli tarkistaa tunnisteet, ajoajan ja harjoituksen sekä toistaa syötteet lopputuloksen ja keston varmistamiseksi. Vain yksi tiedostosta avattu uusinta on kerrallaan muistissa. Tapahtumiin voi siirtyä alkuperäisestä palautteesta. Tiedostosta ei tallenneta mitään selaimen tietokantaan.
 
 Ajopalautteen lukeminen ilman uusintaa (8.3–8.4 ja 15.3). Edistyminen tarkistaa tallenteiden tunnisteet samalla lukukerralla kuin arviot. Jos uusintaa ei ole, tapahtuma-ajat ja palaute säilyvät luettavina. Tuntisuunnitelman havainto avaa silloin ajopalautteen. Myös kesken katselun poistuneesta tallenteesta ilmoitetaan suorituksen yhteydessä ajomäärää muuttamatta.

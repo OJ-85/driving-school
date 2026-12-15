@@ -8,6 +8,7 @@ import { guidedTaskText } from '../content/guided-task-translations'
 import { lessonArea, type LessonLanguage } from '../content/lesson-translations'
 import { trafficActEditions } from '../content/law-reviews'
 import { pickerText, topicLabel } from '../content/scenario-picker-text'
+import { scenarioConditions } from '../content/scenario-conditions'
 import { progressCopy } from './lesson-progress-copy'
 import { finlandSections, finlandPack } from '../content/finland-pack'
 import { failurePacks, isFailurePack, type FailurePackId } from '../content/failure-packs'
@@ -24,6 +25,8 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
   for (const [id, item] of Object.entries(failurePacks)) failureGroup.append(new Option(item.title, id))
   pack.append(failureGroup)
   const source = document.getElementById('pack-source') as HTMLAnchorElement
+  const conditionOptions = document.getElementById('condition-options')!
+  const condition = document.getElementById('exercise-condition') as HTMLSelectElement
   const topic = document.getElementById('exercise-topic') as HTMLSelectElement
   const area = document.getElementById('exercise-area') as HTMLSelectElement
   const clear = document.getElementById('clear-filters')!
@@ -45,7 +48,17 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
       next.textContent = pickerText[preferred].next + ' · ' + option.text
     }
   }
-  function showSource() {
+  function showSelection() {
+    // Keep the pack and its active filters authoritative for every shortcut.
+    const variants = scenarioConditions(exercise.value, preferred)
+    if (variants.length) {
+      const allowed = new Set(Array.from(exercise.options, option => option.value))
+      conditionOptions.lang = preferred
+      condition.labels![0].textContent = pickerText[preferred].conditions
+      condition.replaceChildren(...variants.filter(item => allowed.has(item.id)).map(item => new Option(item.label, item.id)))
+      condition.value = exercise.value
+    } else condition.replaceChildren()
+    conditionOptions.hidden = condition.length < 2
     const section = finlandSections.get(exercise.value)
     source.hidden = pack.value !== 'finland' || !section
     if (section) {
@@ -127,7 +140,7 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
       exercise.replaceChildren(...groups.values())
     }
     if (matches.some(item => item.id === preferredId)) exercise.value = preferredId
-    showSource()
+    showSelection()
     showNext(afterPractice)
     const filtered = !!(topic.value || area.value)
     clear.hidden = !filtered
@@ -151,11 +164,17 @@ export function createScenarioPicker(exercise: HTMLSelectElement, changeExercise
     applyFilters()
     topic.focus()
   })
-  exercise.addEventListener('change', () => { showSource(); changeExercise() })
+  exercise.addEventListener('change', () => { showSelection(); changeExercise() })
+  condition.addEventListener('change', () => {
+    if (conditionOptions.hidden || !condition.value || condition.value === exercise.value) return
+    exercise.value = condition.value
+    showSelection()
+    changeExercise()
+  })
   next.addEventListener('click', () => {
     if (next.hidden) return
     exercise.selectedIndex++
-    showSource()
+    showSelection()
     changeExercise()
     exercise.focus()
   })

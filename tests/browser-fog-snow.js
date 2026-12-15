@@ -1,5 +1,6 @@
 async root => {
-  const ctx = await root.context().browser().newContext({viewport:{width:1280,height:800},deviceScaleFactor:1})
+  // Isolate precipitation from real-time camera easing between simulated frames.
+  const ctx = await root.context().browser().newContext({viewport:{width:1280,height:800},deviceScaleFactor:1,reducedMotion:'reduce'})
   try {
     await ctx.addInitScript(() => {
       let pending = [], time = 0
@@ -21,7 +22,9 @@ async root => {
     await page.locator('#graphics-quality').selectOption('standard')
     await page.getByRole('button',{name:'Sulje',exact:true}).evaluate(b=>b.click())
     const start = async suffix => {
-      await page.getByLabel('Valitse harjoitus').selectOption('koivula-pedestrian'+suffix)
+      await page.getByLabel('Valitse harjoitus').selectOption('koivula-pedestrian')
+      if (suffix) await page.locator('#exercise-condition').selectOption('koivula-pedestrian'+suffix)
+      if (await page.locator('#exercise').inputValue() !== 'koivula-pedestrian'+suffix) throw Error('Condition did not select exercise')
       await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
       await click('primary')
       await page.evaluate(()=>window.advance())
@@ -40,9 +43,9 @@ async root => {
       for (let i=0; i<pixels.length; i+=4) levels.push(pixels[i+1])
       levels.sort((a,b)=>a-b)
       const contrast = levels[Math.floor(levels.length*.9)]-levels[Math.floor(levels.length*.1)]
-      // Sky and roofs above the pedestrian, outside the rear-view mirrors.
+      // Sample the sky below the rear-view mirror and above the moving treetops.
       let hash = 0
-      for (const byte of g.getImageData(49,18,85,24).data) hash = Math.imul(hash,31)+byte | 0
+      for (const byte of g.getImageData(49,12,85,20).data) hash = Math.imul(hash,31)+byte | 0
       return {contrast,hash}
     })
     await start('')
@@ -60,7 +63,7 @@ async root => {
       await page.keyboard.down('ArrowLeft')
       await page.evaluate(()=>window.advance())
       await page.keyboard.up('ArrowLeft')
-      // Head turns ease back to the front; let the view settle before comparing frames.
+      // Compare the same two simulation ticks in the live drive and both replays.
       await page.evaluate(()=>{for(let i=0;i<12;i++) window.advance(8)})
       const before = await sample()
       await page.evaluate(()=>window.advance(8))
