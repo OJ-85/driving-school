@@ -2,6 +2,7 @@ import {cockpitGaze} from '../content/cockpit-language'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {residentialReview} from '../content/residential-feedback'
 import {roundaboutReplayText} from '../content/roundabout-replay-text'
+import {sharedStreetReplayText} from '../content/shared-street-replay-text'
 import {twoLaneRoundabout} from '../content/road-scenarios'
 import {eventsFor} from '../learning/assessment'
 import type {Session} from '../sim/replay'
@@ -10,6 +11,8 @@ import {roundaboutNavigation} from '../sim/roundabout-navigation'
 import {roundabout,roundaboutRoute} from '../sim/roundabout-road'
 import {drawTrace,recordedTrace} from './recorded-trace'
 import {roundaboutReplay} from './roundabout-replay'
+import {roundaboutGap,toYieldMarkings} from './roundabout-measurements'
+import {replayUnits} from './replay-units'
 
 const el=(id:string)=>document.getElementById(id)!
 
@@ -32,8 +35,31 @@ export function roundaboutGuide(frames:readonly Session[],language:LessonLanguag
     const prior=tips.get(event.tick)
     tips.set(event.tick,prior ? prior+' '+event.tip : event.tip)
   }
+  // Keep the cause with the recorded finding until the next replay marker.
+  // Before the markings the car cannot yet occupy the circulating lane, so
+  // braking here means the simulation predicted a merge conflict.
+  for(const {rule,tick} of end.events) {
+    if(rule!=='yield' && rule!=='outerGap') continue
+    const frame=frames.find(f=>f.tick===tick)
+    if(frame?.world!=='roundabout' || !frame.braking || !tips.has(tick)) continue
+    if(rule==='outerGap') tips.set(tick,copy.closing+' '+tips.get(tick))
+    else if(toYieldMarkings(frame)!==undefined) tips.set(tick,copy.conflict+' '+tips.get(tick))
+  }
 
+  const {distance,speed}=replayUnits(language)
+  const text=sharedStreetReplayText[language]
   function describe(frame:RoundaboutState) {
+    const own=[text.own,speed(Math.abs(frame.speed))]
+    const remaining=toYieldMarkings(frame)
+    if(remaining!==undefined) own.push(copy.markings+' '+distance(remaining))
+    const other=[frame.dual ? copy.outerCar : copy.traffic,speed(frame.trafficSpeed)]
+    if(frame.braking) other.push(copy.braking)
+    const gap=roundaboutGap(frame)
+    if(gap) other.push(text.gap+' '+distance(gap.distance))
+    return {...adviceAt(frame),reading:own.join(' · ')+'\n'+other.join(' · ')}
+  }
+
+  function adviceAt(frame:RoundaboutState) {
     const {tick,dual,outcome}=frame
     let current:typeof timeline[number]|undefined
     for(const item of timeline) {
@@ -78,6 +104,7 @@ export function roundaboutGuide(frames:readonly Session[],language:LessonLanguag
   function project(frame:RoundaboutState) {
     drawTrace('trace-player',recordedTrace(replay.own,frame.tick))
     drawTrace('trace-traffic',recordedTrace(replay.traffic,frame.tick))
+    el('ring-gap').setAttribute('d',roundaboutGap(frame)?.path ?? '')
     el('ring-target').setAttribute('transform',`translate(${goal.x} ${goal.z}) rotate(${bearing})`)
   }
   return {world:'roundabout' as const,title,timeline,observations,describe,project}
