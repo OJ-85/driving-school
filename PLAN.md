@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Oman auton jarru- ja peruutusvalot uusinnassa (2.5 ja 8.4). Jarruvalot seuraavat jarrupolkimen asentoa ja peruutusvalot R-vaihdetta myös auton seistessä. Valot lasketaan suoraan valitun ruudun ajotilasta. Korimallien näkyvyystesti tarkistaa molemmat valoparit ylhäältä. Peruutusharjoituksen selaintesti vertaa paikallaan olevan auton valoja ennen jarrutusta, jarrun ollessa painettuna ja R-vaihteen valinnan jälkeen myös tallennetussa uusinnassa.
+
 Ajoneuvojen valojen näkyvyys (2.5, 6.1 ja 8.6). Etu- ja takavalot, suuntavalot ja jarruvalot seuraavat kunkin neljän korimallin ulkopintaa. Lisäjarruvalon kallistus määräytyy takalasin mukaan. Näkyvyystesti tarkistaa valot kuljettajan silmän korkeudelta sekä suoraan että viereisiltä kaistoilta. Kolme jarruvaloa piirretään yhdellä piirrokutsulla.
 
 Keskuskadun vapaan ajon suorituskykymittaus (4.4 ja 16.3). Paikallinen mittaus valitsee vilkkaan liikenteen ja opastuksen kirjastolle. Se seuraa auton etenemistä navigaattorin metrilukemasta ja mittaa 1280 × 720 kuvapisteen ajonäkymää sekä jokaista peiliä viisi sekuntia kummallakin peiliasetuksella. Mittaus hylätään, jos auto ei lähesty Torikatua, näkymä vaihtuu tai yksikin sekunti jää alle 30 kuvan.

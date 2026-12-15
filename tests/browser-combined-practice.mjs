@@ -5,6 +5,39 @@ export default async function combinedPractice(page,base) {
   await exerciseBays(page,base,'koivula-practice')
 }
 
+// In the reverse-only drill the car stays still during the checks and shift.
+// Compare the overhead view before braking, with the pedal held, and in R.
+async function rearLights(page,shift) {
+  const lights=await page.evaluate(shift=>{
+    const source=document.querySelector('.viewport > canvas')
+    const target=document.createElement('canvas')
+    target.width=source.width
+    target.height=source.height
+    const g=target.getContext('2d',{willReadFrequently:true})
+    const timeline=document.getElementById('timeline')
+    function snapshot(tick) {
+      timeline.value=String(tick)
+      timeline.dispatchEvent(new Event('input',{bubbles:true}))
+      window.advance()
+      g.drawImage(source,0,0)
+      return g.getImageData(0,0,target.width,target.height).data
+    }
+    const idle=snapshot(0),braking=snapshot(shift-1),reverse=snapshot(shift)
+    let red=0,white=0
+    for(let i=0;i<idle.length;i+=4) {
+      if(braking[i]-idle[i]>25 && braking[i]>braking[i+1]+40) red++
+      if(reverse[i+2]-braking[i+2]>25 && reverse[i+1]-braking[i+1]>25) white++
+    }
+    return {red,white,width:source.width,height:source.height,shift}
+  },shift)
+  if(process.env.ROUTE_SCREENSHOTS) {
+    console.log(lights)
+    await page.screenshot({path:'output/reverse-lamps-'+lights.width+'.png'})
+  }
+  assert.ok(lights.red>0 && lights.white>0,'Missing brake or reversing lights '+JSON.stringify(lights))
+  return lights
+}
+
 export async function exerciseBays(page,base,id) {
   const combined=id==='koivula-practice'
   const last=combined?1:0
@@ -73,6 +106,7 @@ export async function exerciseBays(page,base,id) {
   assert.equal(await by('stop-origin').getAttribute('display'),'none')
   assert.equal(await by('stop-trace').getAttribute('d'),'')
   assert.equal(await by('stop-bay').getAttribute('y'),'1.5')
+  if(!combined) await rearLights(page,shift)
   const reverseBrake=await jump('brake',last)
   const blue=await jump('stop',last)
   const parked=await jump('target')
@@ -93,5 +127,8 @@ export async function exerciseBays(page,base,id) {
     assert.equal(await jump('stop'),yellow)
     assert.match(await text('shared-reading'),/Gul ruta · Hela bilen i rutan/)
     assert.equal(await by('stop-bay').getAttribute('y'),'-15')
+  } else {
+    assert.equal(await jump('gear'),shift)
+    await rearLights(page,shift)
   }
 }

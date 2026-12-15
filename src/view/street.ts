@@ -59,7 +59,7 @@ import { createRain } from './rain'
 import { createBloom, gradeFor } from './bloom'
 import { createSpray, createTyreTracks, type Mover } from './road-wake'
 import { createStreetLighting, streetLamps } from './street-lighting'
-import { bodyPoint, driverEye, indicatorBeat, halfWheelTrack } from '../sim/vehicle'
+import { bodyPoint, driverEye, halfWheelTrack } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
 import { createMirrors } from './mirrors'
 import { roadLabel } from './road-label'
@@ -76,7 +76,7 @@ import { createGpuSweep } from './gpu-sweep'
 import { personModel } from './people'
 import { litWindows, setWind, swaying } from './night'
 import { reflectSky } from './sky'
-import { cabinFrame, carModel, bodyTypes, type BodyType } from './vehicles'
+import { cabinFrame, carModel, bodyTypes, updateLearnerLights, type BodyType } from './vehicles'
 import { setWetness, surfaceDetail, surfaceFor } from './surfaces'
 
 type View = 'overview' | 'driver' | 'above'
@@ -2498,9 +2498,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (railwayWorld) railwayWorld.ground.visible = state.world === 'railway'
     if (busStopWorld) busStopWorld.ground.visible = state.world === 'bus-stop'
     for (const [layout,ground] of stationStreets) ground.visible = state.world === 'lane-change' && stationLayout(state) === layout
-    const blink = indicatorBeat(state) % 2 === 0
-    player.left.visible = blink && (state.hazardsSince != null || state.signal === 'left')
-    player.right.visible = blink && (state.hazardsSince != null || state.signal === 'right')
+    updateLearnerLights(player,state)
     const currentExit=exitFrame(state)
     if(currentExit){
       if(!exitModels){exitModels=parkedExitModels();scene.add(exitModels.group)}
