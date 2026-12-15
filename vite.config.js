@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
-import wasm from 'vite-plugin-wasm'
 // Reject invalid bundled scenarios before starting the dev server or producing a release.
 import './src/content/road-scenarios.ts'
 
@@ -14,8 +14,13 @@ const browserRapier = !process.env.VITEST
 
 export default defineConfig({
   resolve: browserRapier ? {
-    alias: [{ find: /^@dimforge\/rapier2d-deterministic-compat$/, replacement: '@dimforge/rapier2d-deterministic' }],
+    alias: [
+      { find: /^@dimforge\/rapier2d-deterministic-compat$/, replacement: fileURLToPath(new URL('./scripts/rapier.js',import.meta.url)) },
+      // Route Rapier's raw.js to the same bindings as our explicit, retryable init().
+      { find: /^\.\/rapier_wasm2d$/, replacement: '@dimforge/rapier2d-deterministic/rapier_wasm2d_bg.js' },
+    ],
   } : undefined,
+  optimizeDeps: { exclude: ['@dimforge/rapier2d-deterministic'] },
   server: {
     proxy: process.env.AJOVUORO_SYNC_PROXY ? {
       '/api/lesson-sync/': process.env.AJOVUORO_SYNC_PROXY,
@@ -35,7 +40,7 @@ export default defineConfig({
       if (id) return /^(A9|A11|C1|A17|A26|A29\.1|B[1-6]|C32(?:_[2-9])?|D2|D5|E[1267]|E2[4-9]|E30|E(?:9|10|14)\.1|G19|H19\.2|H23\.[12])$/.test(id)
     },
   },
-  plugins: [...(browserRapier ? [wasm()] : []), {
+  plugins: [{
     name: 'game-resource-cache',
     apply: 'build',
     writeBundle({ dir }, bundle) {

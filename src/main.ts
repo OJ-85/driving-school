@@ -194,7 +194,8 @@ function rumble(slip: number) {
 const practiceInstructor = createInstructor()
 const controls = createSettings(() => { if (mode === 'drive') show('paused') }, () => {
   el('voice-sample-caption').hidden = true
-  show(mode)
+  // Closing settings must not start a new download or dismiss a failed one.
+  show(mode,false)
 })
 const audioPanel = el('audio-panel') as HTMLDetailsElement
 audioPanel.addEventListener('toggle', () => {
@@ -346,6 +347,9 @@ function updateMenuLanguage() {
   const copy = localSettingsText[language]
   el('drive-panel').setAttribute('aria-label',copy.drivePanel)
   el('instruction-notice').textContent = copy.instructionNotice
+  const retryPhysics = el('retry-physics')
+  retryPhysics.textContent = copy.physicsRetry
+  el('physics-loading').textContent = retryPhysics.hidden ? copy.physicsLoading : copy.physicsFailed
   const sceneError = el('scene-error')
   sceneError.lang = language
   sceneError.querySelector('p')!.textContent = copy.sceneError
@@ -427,7 +431,7 @@ updateMenuLanguage()
 el('lesson-language').addEventListener('change', () => {
   updateMenuLanguage()
   if (mode === 'ready' || mode === 'paused' || (editorPreview && mode==='result') || (exam && (mode === 'self-assessment' || mode === 'result')) ||
-    (mode === 'result' && hasTranslatedPractice(state))) show(mode)
+    (mode === 'result' && hasTranslatedPractice(state))) show(mode,false)
   else if (mode === 'result' && !exam && !externalReplay) renderPracticeFeedback()
   live.dirty = true
   showBasicControls(state)
@@ -561,7 +565,7 @@ async function preparePhysics() {
   retry.hidden = true
   if (!waiting) return true
   const requested = recording
-  notice.textContent = 'Ladataan törmäystunnistusta…'
+  notice.textContent = localSettingsText[path.preferredLanguage()].physicsLoading
   try {
     await prepareCollisions()
     if (mode !== 'ready' || recording !== requested) return false
@@ -570,13 +574,20 @@ async function preparePhysics() {
     return true
   } catch {
     if (mode === 'ready' && recording === requested) {
-      notice.textContent = 'Törmäystunnistuksen lataaminen epäonnistui.'
+      notice.textContent = localSettingsText[path.preferredLanguage()].physicsFailed
       retry.hidden = false
     }
     return false
   }
 }
-el('retry-physics').addEventListener('click', preparePhysics)
+el('retry-physics').addEventListener('click',async () => {
+  const ready = await preparePhysics()
+  // Hiding Retry releases keyboard focus. Respect any subsequent menu navigation.
+  if (mode === 'ready' && document.activeElement === document.body) {
+    if (ready) primary.focus()
+    else el('retry-physics').focus()
+  }
+})
 
 function show(next: Mode, preloadPhysics = true) {
   if(next!=='paused' && next!=='drive') freePreview=undefined
