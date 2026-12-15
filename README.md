@@ -434,6 +434,8 @@ Yläkuvassa pyörätien jatke korostuu sinisellä, kun pyörän tai sähköpotku
 
 Vasemman käännöksen uusinnassa voit verrata molempien vastaantulijoiden nopeuksia ja etäisyyksiä risteykseen myös ohjaamosta. Uusinta kertoo, jarruttaako auto sinun, edellä ajavan vai liikennevalon takia. Kun autojen väli on enintään kymmenen metriä, näet sen lukemana ja yläkuvassa valkoisena viivana. Nuolivaloharjoituksessa näet myös oman auton etäisyyden pysäytysviivalle.
 
+Yläkuvassa näet molemmat vastaantulijat jo ajon alussa. Valitse ensimmäisen auton poistuminen risteyksestä ja seuraa, miten toinen auto lähestyy risteystä. Kamera tarkentaa risteykseen sitä mukaa kuin autot lähestyvät.
+
 **Yksikaistainen kiertoliittymä** vie Puistoympyrän toisesta poistumisliittymästä Puistotielle. Säädä nopeutta nuolinäppäimillä ja ohjaa A- ja D-näppäimillä. Anna ympyrässä ajavan auton jatkaa häiriöttä. Ohita ensimmäinen liittymä ja näytä oikeaa vilkkua X-näppäimellä ennen poistumista. Läheltä sivuutettaessa palaute kertoo autojen pienimmän välin ja oman ajonopeutesi. Uusinta näyttää autot lähimmillään myös Asemanaukion kaksikaistaisessa kiertoliittymässä. Voit ajaa kaikki kolme poistumisreittiä ja Asemanaukion kaistanvaihdon suomeksi, ruotsiksi tai englanniksi. Myös ajohistoriasta avatun uusinnan palaute ja kaistanvaihdon aikamerkit seuraavat valittua kieltä.
 
 **Kohtaaminen kapealla kadulla** alkaa Pihlajakadulta. Pysäköity autorivi on omalla puolellasi. Anna vastaantulevalle tilaa. Tarkista peili ja katve ja näytä vilkkua sekä lähtiessäsi vasemmalle että palatessasi oikealle. Uusinnasta voit tarkistaa, minkä pysäköidyn auton kohdalla tila kävi vähiin.
