@@ -190,6 +190,8 @@ Voit katsella ohjaamosta hiirellä. Pidä vasenta painiketta pohjassa ajonäkym�
 
 Ajon aikana kuulet moottorin kierrosten muuttuvan, kun painat kaasua. Rengasääni voimistuu vauhdin kasvaessa ja vaihtuu tienpinnan mukaan. Muiden ajoneuvojen ääni kuuluu niiden tulosuunnasta. Voit mykistää ajoäänet kohdasta **Asetukset → Ääni → Ajoäänet (moottori, renkaat, ympäristö ja äänimerkki)** ja pitää opettajan puheen, reittiohjeet ja vilkun äänet käytössä.
 
+Jos selain ei tue Web Audio -rajapintaa, **Asetukset → Ääni** näyttää asiasta ilmoituksen. Voit lukea esimerkkiohjeen ja seurata reittiohjeita ajon aikana tekstityksen avulla. Ajoäänien, opettajan puheen ja vilkun äänen valinnat säilyvät, vaikka niitä ei voi tässä selaimessa muuttaa. Äänenvoimakkuus ja puhutut reittiohjeet vaikuttavat edelleen kartan reittiesikatseluun, jos laitteessa on valitun kielen puheääni.
+
 Ratin ja polkimet saat käyttöön kohdasta **Asetukset → Ratti ja polkimet**. Tallenna ensin keskiasento ja vapautetut polkimet. Vahvista sitten ratin vasen ja oikea ääriasento sekä kummankin polkimen täysi liike. Tarkista prosenttilukemat ennen käyttöönottoa. Voit käyttää myös erillistä USB-poljinlaitetta tai yhteisellä akselilla toimivia polkimia. Selain muistaa kalibroinnin seuraavalla ajokerralla.
 
 Voit ajaa vakiomallisella peliohjaimella. Kytke ohjain, paina sen painiketta ja avaa **Asetukset → Peliohjain** nähdäksesi tunnistetun laitteen ja painikeohjeen. Vasen sauva ohjaa ja liipaisimet säätävät kaasua ja jarrua portaattomasti. Voit käyttää näppäimistöä samalla. Ohjaimen irrottaminen ajossa avaa tauon.

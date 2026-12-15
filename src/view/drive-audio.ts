@@ -27,6 +27,7 @@ export function createDriveAudio(settings: () => MediaPreferences) {
     if (master && context) master.gain.setTargetAtTime(settings().volume / 100, context.currentTime, 0.015)
   }
   function activate() {
+    if (typeof AudioContext !== 'function') return
     try {
       if (!context) {
         context = new AudioContext()
