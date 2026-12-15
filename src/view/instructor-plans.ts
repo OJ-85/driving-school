@@ -10,6 +10,7 @@ import { exerciseChoices } from './exercises'
 const el = (id: string) => document.getElementById(id)!
 const labels = {
   fi: {
+    feedback: 'Näytä ajopalaute',
     title: 'Opetuslupaopettajan tuntisuunnitelmat', choose: 'Valitse tuntisuunnitelma',
     headings: ['Tunnin tavoite', 'Ennen harjoitusta', 'Seuraa tunnilla', 'Keskustelkaa lopuksi'],
     tasks: 'Simulaattoriharjoitukset', observations: 'Oppilaan toistuvat havainnot',
@@ -18,6 +19,7 @@ const labels = {
     frequency: (n:number,total:number) => `${n}/${total} ajossa`, replay: 'Katso viimeisin havainto uusinnasta',
   },
   sv: {
+    feedback: 'Visa återkoppling',
     title: 'Lektionsplaner för undervisning med undervisningstillstånd', choose: 'Välj lektionsplan',
     headings: ['Lektionens mål', 'Före övningen', 'Observera under körningen', 'Diskutera efteråt'],
     tasks: 'Simulatorövningar', observations: 'Återkommande observationer i elevens körningar',
@@ -26,6 +28,7 @@ const labels = {
     frequency: (n:number,total:number) => `i ${n} av ${total} körningar`, replay: 'Visa den senaste observationen i reprisen',
   },
   en: {
+    feedback: 'Show drive feedback',
     title: 'Lesson plans for teaching permit holders', choose: 'Choose a lesson plan',
     headings: ['Lesson objective', 'Before the exercise', 'What to watch during the drive', 'Discuss afterwards'],
     tasks: 'Simulator exercises', observations: 'Recurring observations in the learner’s drives',
@@ -47,7 +50,8 @@ function action(label: string, click: () => void) {
 type ReadAssessment = (report: DriveReport, language: LessonLanguage, needed: () => boolean) => Promise<DriveReport['assessment']>
 
 export function createInstructorPlans(practice: (task: Lesson['tasks'][number], lesson: number) => void,
-  replay: (id: string, tick: number, lesson: number) => void, readAssessment: ReadAssessment) {
+  replay: (id: string, tick: number, lesson: number) => void, readAssessment: ReadAssessment,
+  canReplay: (id: string) => boolean) {
   let reports: readonly DriveReport[] = []
   let language: LessonLanguage = 'fi'
   let revision = 0
@@ -79,7 +83,7 @@ export function createInstructorPlans(practice: (task: Lesson['tasks'][number], 
     el('plan-observations').replaceChildren(...recurring.map(({ event, reportId, count }) => {
       const item = document.createElement('li'), tip = document.createElement('p')
       const title = document.createElement('span'), replayTitle = document.createElement('span')
-      const jump = action(copy.replay + ' · ', () => replay(reportId, event.tick, lesson.number))
+      const jump = action((canReplay(reportId) ? copy.replay : copy.feedback) + ' · ', () => replay(reportId, event.tick, lesson.number))
       function show(text: typeof event) {
         title.textContent = replayTitle.textContent = text.title
         title.lang = replayTitle.lang = text.title === event.title ? 'fi' : language

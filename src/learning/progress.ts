@@ -338,11 +338,13 @@ export async function mergeExamHistory(attempts: ExamAttempt[]) {
 export async function readDriveProgress() {
   const db = await openProgress()
   try {
-    return await new Promise<{ reports: DriveReport[], passed: Set<string> }>((resolve, reject) => {
-      const tx = db.transaction([reports, store])
+    return await new Promise<{ reports: DriveReport[], passed: Set<string>, replayIds: Set<IDBValidKey> }>((resolve, reject) => {
+      const tx = db.transaction([reports, store, replays])
       const rows: IDBRequest<DriveReport[]> = tx.objectStore(reports).getAll()
       const keys = tx.objectStore(store).getAllKeys()
+      const recordings = tx.objectStore(replays).getAllKeys()
       tx.oncomplete = () => resolve({
+        replayIds: new Set(recordings.result),
         reports: rows.result.map(report => ({ ...report, assessment: withAllAreas(report.assessment) })),
         passed: new Set(keys.result.filter((key): key is string => typeof key === 'string')),
       })

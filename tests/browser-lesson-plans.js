@@ -92,10 +92,13 @@ async root => {
     await learner.reload()
     await openPlans()
     await issue.locator('span[lang="fi"]').filter({hasText:'Lähtötarkastus jäi kesken'}).first().waitFor()
-    await issue.getByRole('button').click()
-    await learner.locator('#history-status').filter({hasText:{fi:'ei voitu avata',sv:'kunde inte öppnas',en:'could not be opened'}[language]}).waitFor()
+    const feedback = {fi:'Näytä ajopalaute',sv:'Visa återkoppling',en:'Show drive feedback'}[language]
+    await issue.getByRole('button',{name:new RegExp(feedback)}).click()
+    await learner.locator('#history-replay-status:focus').filter({hasText:{fi:'ei voitu avata',sv:'kunde inte öppnas',en:'could not be opened'}[language]}).waitFor()
+    check(await learner.locator('#history-drive').inputValue() === reportId, 'Opened wrong report')
+    check(!await learner.locator('#history-replay').isVisible(), 'Missing replay still offered')
     await learner.locator('#history .history-heading button').click()
-    await button('Opetuspolku').click()
+    await button({fi:'Opetuspolku',sv:'Lektionsplan',en:'Learning path'}[language]).click()
     check(await learner.locator('#lesson').inputValue() === '1', 'Standalone practice advanced the guided path')
     return {language,lessons:20,recurringAcrossDrives:2,archivedReplay:true,entryKmh:50,reportOnly:true}
   } finally { await context.close() }
