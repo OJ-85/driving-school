@@ -1,4 +1,4 @@
-import { clipFrames, clipPassKey, clipResult, hazardClips } from '../learning/hazard-clips'
+import { clipFrames, clipPassKey, clipTiming, hazardClips } from '../learning/hazard-clips'
 import { hazardClipTranslations, hazardPlayerText } from '../content/hazard-clip-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { sectionLabel, trafficActEditions } from '../content/law-reviews'
@@ -12,7 +12,7 @@ const el = (id: string) => document.getElementById(id)!
 
 export function createHazardClips(redraw: () => void, restore: () => void, reactionKey: () => string, audio: SirenPlayback, language: () => LessonLanguage) {
   const copy = () => hazardPlayerText[language()]
-  const seconds = (frame:number) => (frame/HZ).toLocaleString(language(),{minimumFractionDigits:1,maximumFractionDigits:1}) + ' s'
+  const seconds = (frame:number) => (frame/HZ).toLocaleString(language(),{minimumFractionDigits:2,maximumFractionDigits:2}) + ' s'
   const translation = (id:string) => {
     const locale = language()
     return locale === 'fi' ? undefined : hazardClipTranslations[id]?.[locale]
@@ -122,7 +122,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     phase = 'result'
     audio.siren()
     move(frames.length-1)
-    const result = clipResult(selected,response)
+    const {onset,deadline,result,offset} = clipTiming(selected,response)
     el('clip-result').textContent = selected.cue && result === 'early' ? copy().earlyCue : copy()[result]
     const translated = translation(selected.id)
     el('clip-explanation').lang = translated ? language() : 'fi'
@@ -133,8 +133,19 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     source.hreflang = law.language
     source.href = law.url
     source.textContent = law.title + ', ' + sectionLabel(selected.section,language())
-    const onset = selected.onset-selected.start
-    status.textContent = (selected.cue ? copy().cue : copy().onset) + ' ' + seconds(onset) + (response === null ? '.' : ' · ' + copy().response + ' ' + seconds(response) + '.')
+    status.textContent = (selected.cue ? copy().cue : copy().onset) + ' ' + seconds(onset)
+    el('clip-window').textContent = copy().interval + ' · ' + seconds(onset) + ' – ' + seconds(deadline)
+    const percent = (frame:number) => 100*frame/(frames.length-1) + '%'
+    el('clip-interval').style.left = percent(onset)
+    el('clip-interval').style.width = percent(deadline-onset)
+    const marker = el('clip-marker'), detail = el('clip-offset')
+    marker.hidden = detail.hidden = response === null
+    if (response !== null && offset !== null) {
+      marker.style.left = percent(response)
+      detail.textContent = copy().response + ' · ' + seconds(response) + ' (' + seconds(offset) + ' ' + copy().offset[result] + ')'
+    }
+    el('clip-cue').onclick = () => move(onset)
+    el('clip-deadline').onclick = () => move(deadline)
     el('clip-response').hidden = response === null
     if (result === 'timely') {
       const key = clipPassKey(selected)
@@ -186,7 +197,6 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   window.addEventListener('blur',pausePlayback)
   document.addEventListener('visibilitychange',() => { if (document.hidden) pausePlayback() })
   seek.addEventListener('input',() => move(seek.valueAsNumber))
-  el('clip-cue').addEventListener('click',() => move(selected.onset-selected.start))
   el('clip-response').addEventListener('click',() => { if (response !== null) move(response) })
   function setLanguage() {
     const open = el('open-clips')
@@ -195,6 +205,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     select.labels![0].textContent = copy().select
     seek.labels![0].textContent = copy().seek
     el('clip-response').textContent = copy().showResponse
+    el('clip-deadline').textContent = copy().showDeadline
     el('clip-storage').textContent = copy().storage
     el('clip-leave').textContent = copy().leave
     progress()
