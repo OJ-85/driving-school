@@ -1,5 +1,5 @@
 import { cycleCrossingId, cyclePractice, unsignedCycleId } from '../content/cycle-crossing-practice'
-import { freeCycleCrossing, freeDestinations, freeDriveId, freeLanes, freeLimitAt, freeRoad, freeStops, freeText, freeTurn } from '../content/free-driving'
+import { freeCycleCrossing, freeDestinations, freeDriveId, freeLanes, freeLimitAt, freeNavigationVersion, freeRoad, freeStops, freeText, freeTurn, type FreeDestination } from '../content/free-driving'
 import type { TrafficDensity } from './junction-flow'
 import freeVoice from '../content/free-driving-voice.json'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -42,8 +42,8 @@ export interface FreeDriveState extends Vehicle, DriveFrame, Indicators {
   wrongLane:number
   events:readonly FreeDriveEvent[]
 }
-export const freeDriveVersion=64
-export function startFreeDrive(destination:number,seed=85,version:21|22|23|24|25|26|27|28|29|30|33|64=freeDriveVersion,density:TrafficDensity='quiet'):FreeDriveState {
+export const freeDriveVersion=freeNavigationVersion
+export function startFreeDrive(destination:number,seed=85,version:21|22|23|24|25|26|27|28|29|30|33|64|typeof freeDriveVersion=freeDriveVersion,density:TrafficDensity='quiet'):FreeDriveState {
   if (!Number.isInteger(destination) || destination < 0 || destination >= freeDestinations.length) throw Error('Unknown free driving destination')
   const lane = freeLanes.findIndex(lane => lane.from.id === 'south' && lane.to.id === 'square')
   return {world:'free-drive',scenarioId:freeDriveId,destination,lane,arrived:false,x:2.5,z:68,heading:0,gear:'D',
@@ -83,8 +83,21 @@ function onRoad(point:{x:number,z:number}) {
     return along>=0 && along<=seg.length && Math.abs(z*seg.dx-x*seg.dz)<=seg.street.width/2
   })
 }
+function atDestination(point:{x:number,z:number},destination:number) {
+  const node=freeRoad.nodes.get(freeDestinations[destination])
+  return !!node && Math.hypot(point.x-node.x,point.z-node.z)<9
+}
+
+export function changeFreeDestination(state:FreeDriveState,place:FreeDestination):FreeDriveState {
+  const destination=freeDestinations.indexOf(place)
+  if(destination<0 || state.scenarioId!==freeDriveId) throw Error('Virheellinen vapaan ajon määränpää.')
+  if(destination===state.destination) return state
+  return {...state,destination,arrived:atDestination(state,destination)}
+}
+
 export function stepFreeDrive(prev:FreeDriveState,input:Input):FreeDriveState {
   if (prev.outcome !== 'driving') return prev
+  if(input.navigate!==undefined) prev=changeFreeDestination(prev,input.navigate)
   const car = moveVehicle(prev,input,7.2,20,8), tick=prev.tick+1
   const lane = occupiedLane(car,prev.lane), current = freeLanes[lane]
   const x = car.x-current.from.x, z = car.z-current.from.z
@@ -165,9 +178,7 @@ export function stepFreeDrive(prev:FreeDriveState,input:Input):FreeDriveState {
   const observation=turn && prev.turnObservation && observeFreeTurn(prev.turnObservation,turn,car,gaze,lane,tick)
   if (observation?.faults.length) events=[...events,...observation.faults].sort((a,b)=>a.tick-b.tick)
   const lights = turn?.lights ?? indicators(prev,input.signal,car.steering)
-  const target = freeDestinations[prev.destination]
-  const node = target && freeRoad.nodes.get(target)
-  const arrived = prev.arrived || !!node && Math.hypot(car.x-node.x,car.z-node.z)<9
+  const arrived = prev.arrived || atDestination(car,prev.destination)
   return {...prev,...car,...lights,...(stop && {stop:stop.state}),...(prev.speedLimit!==undefined && {speedLimit}),...(turn && {turnSignals:turn.tracker}),...(observation && {turnObservation:observation.state}),...(crossing && {walker:crossing.walker}),...(cycle && {cyclist:cycle.rider}),...(cyclePass!==undefined && {cyclePass}),...(neighbour && {neighbour}),...(carPasses && {carPasses}),...(districtTraffic && {districtTraffic}),lane,arrived,tick,events,speeding,wrongLane,outcome,
     distance:prev.distance+Math.hypot(car.x-prev.x,car.z-prev.z),eventTick:events[0]?.tick??null,gaze}
 }

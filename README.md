@@ -665,6 +665,8 @@ npm run --silent sim -- run koivula-exam-route --agent scripts/exam-driver.ts --
 
 `run` ajaa skenaarion loppuun. Valinnalla `--ticks N` saat tilan enintään N askeleen jälkeen. Vakio-ohjaus `--control` hyväksyy arvot `coast` (oletus), `gas` ja `brake`. Oma agentti on paikallinen JavaScript- tai TypeScript-moduuli. Sen oletusvientinä oleva synkroninen funktio saa ennen jokaista askelta kopion nykyisestä tilasta (`Session`) ja palauttaa seuraavan askeleen ohjauksen (`Partial<Input>`). Pois jätetyt kaasu-, jarru- ja katsearvot palautuvat neutraaleiksi joka askeleella.
 
+Vapaan ajon skenaariossa `koivula-free-drive-v1` agentti voi asettaa määränpään yhdellä askeleella palauttamalla esimerkiksi `{navigate:'park'}`. Vaihtoehdot ovat `library`, `park`, `market` ja `none` (opastus pois). Valinta säilyy seuraavaan muutokseen asti. Tallenneversiosta 66 alkaen uusinta toistaa myös nämä vaihdot. Muissa skenaarioissa tätä syötettä ei käytetä.
+
 `--save` tallentaa syötteet selaimen tiiviissä uusintamuodossa. `replay` lukee myös selaimesta ladatun virheraportin ja askeleittain tallennetun uusinnan. Se käyttää tallenteen omaa versiota ja siementä. Voit tarkastaa virheraportin valitun tapahtuman syöttämällä sen `tick`-arvon valintaan `--tick`. Askel 0 on lähtötila.
 
 Komento tulostaa JSON-raportin, jossa ovat lopputila, simulaatioaskel, sääntötapahtumat ja osa-alueiden arvosanat. `--expect clean` edellyttää maaliin pääsyä ilman sääntötapahtumia. Voit myös odottaa tiettyä tilaa (`driving`, `finished`, `collision`, `off-route` tai `timeout`). Onnistuneen komennon poistumiskoodi on 0, odotuksesta poikkeavan tuloksen 1 ja virheellisen komennon, agenttisyötteen tai tiedoston 2.

@@ -67,7 +67,7 @@ export function savedReplayTicks(replay: SavedReplay): number | undefined {
     let ticks = 0
     for (const run of replay.runs) {
       if (!run || !integer(run.ticks,1,maxTicks-ticks)) return
-      checkedInput(run.input,'Uusinta',false)
+      checkedInput(run.input,'Uusinta',false,replay.version)
       ticks += run.ticks
     }
     return ticks

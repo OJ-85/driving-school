@@ -77,7 +77,8 @@ it('detects an obstructed crossing even when the car then backs away and lets th
 
 it('keeps the free driving timing version separate from cycle practice',()=>{
   const record=newRecording(85,freeDriveId)
-  expect(record.version).toBe(64)
+  expect(record.version).toBe(66)
+  expect(startRecording({...record,version:64})).toMatchObject({walkerPassAtMinimum:true})
   expect(newRecording(85,cycleCrossingId).version).toBe(33)
   expect(()=>startRecording({...newRecording(85,cycleCrossingId),version:record.version})).toThrow()
 })

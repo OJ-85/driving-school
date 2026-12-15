@@ -26,7 +26,7 @@ export async function driveScenario(id: string, seed: number | undefined, ticks:
   let state = startRecording(record)
   if (needsCollisionEngine(record.version)) await prepareCollisions()
   while (state.outcome === 'driving' && state.tick < ticks) {
-    const input = checkedInput(decide(state), 'Askel ' + (state.tick + 1), true)
+    const input = checkedInput(decide(state), 'Askel ' + (state.tick + 1), true,record.version)
     state = advanceSession(state, input, record.version)
     if (save) record.inputs.push(input)
   }
@@ -46,10 +46,10 @@ export async function playRecording(data: unknown, tick?: number) {
     runs = record.runs.map((run, i) => {
       if (!isPlainObject(run) || typeof run.ticks !== 'number' || !Number.isSafeInteger(run.ticks) || run.ticks < 1)
         throw new Error('Virheellinen toistomäärä jaksossa ' + (i+1))
-      return { input: checkedInput(run.input, 'Jakso ' + (i+1), false), ticks: run.ticks }
+      return { input: checkedInput(run.input, 'Jakso ' + (i+1), false,version), ticks: run.ticks }
     })
   } else if (Array.isArray(record.inputs)) {
-    runs = record.inputs.map((input, i) => ({ input: checkedInput(input, 'Askel ' + (i+1), false), ticks: 1 }))
+    runs = record.inputs.map((input, i) => ({ input: checkedInput(input, 'Askel ' + (i+1), false,version), ticks: 1 }))
   } else throw new Error('Uusinnan syötteet puuttuvat.')
   const length = runs.reduce((n, run) => n + run.ticks, 0)
   if (!Number.isSafeInteger(length) || (tick !== undefined && (!Number.isSafeInteger(tick) || tick < 0 || tick > length))) throw new Error('Askel on uusinnan ulkopuolella.')

@@ -1,4 +1,5 @@
 import type { Check, Gaze, HeadPose } from './observation'
+import type { FreeDestination } from '../content/free-driving'
 
 export const HZ = 60
 export const halfWheelTrack = 0.86
@@ -11,6 +12,7 @@ export interface FogLights {
   rearFog?: boolean
 }
 export interface Input extends FogLights {
+  navigate?: FreeDestination
   manualGear?: 2 | 3
   clutch?: number | 'lift'
   restart?: boolean
