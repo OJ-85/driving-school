@@ -1,5 +1,9 @@
 export const driveHistoryText = {
   fi: {
+    backup: 'Avaa uusinta varmuuskopiosta', reading: 'Tarkistetaan ajon tallennetta…',
+    invalid: 'Tiedostosta ei löytynyt tähän ajoon sopivaa tallennetta. Valitse toinen Ajovuoro-varmuuskopio.',
+    temporary: 'Uusinta on käytettävissä tämän sivun päivitykseen asti tai kunnes avaat toisen tiedoston. Ajohistoria ei muutu.',
+    playBackup: 'Katso uusinta varmuuskopiosta',
     retry:'Uusi yritys', inherited:'Aiemmasta ajosta', resumed:(seconds:string)=>'Jatkoit kohdasta '+seconds+' s',
     newEvents:(n:number)=>n+(n===1?' uusi tapahtuma':' uutta tapahtumaa'),
     seekRetry:'Näytä uuden yrityksen alku', seekNew:'Näytä ensimmäinen uusi tapahtuma',
@@ -16,6 +20,10 @@ export const driveHistoryText = {
     outcomes: { finished: 'Tehtävä päättyi', timeout: 'Aika päättyi', collision: 'Osuma', danger: 'Vaaratilanne', 'off-route': 'Reitti keskeytyi' },
   },
   sv: {
+    backup: 'Öppna repris från säkerhetskopia', reading: 'Kontrollerar inspelningen…',
+    invalid: 'Filen innehåller ingen användbar inspelning av den här körningen. Välj en annan säkerhetskopia från Ajovuoro.',
+    temporary: 'Reprisen är tillgänglig tills du laddar om sidan eller öppnar en annan fil. Körhistoriken ändras inte.',
+    playBackup: 'Visa reprisen från säkerhetskopian',
     retry:'Nytt försök', inherited:'Från föregående körning', resumed:(seconds:string)=>'Du fortsatte vid '+seconds+' s',
     newEvents:(n:number)=>n+(n===1?' ny händelse':' nya händelser'),
     seekRetry:'Visa början av det nya försöket', seekNew:'Visa den första nya händelsen',
@@ -32,6 +40,10 @@ export const driveHistoryText = {
     outcomes: { finished: 'Uppgiften avslutades', timeout: 'Tiden tog slut', collision: 'Kollision', danger: 'Farosituation', 'off-route': 'Rutten avbröts' },
   },
   en: {
+    backup: 'Open replay from backup', reading: 'Checking recording…',
+    invalid: 'No usable recording for this drive was found. Choose another Ajovuoro backup.',
+    temporary: 'You can watch this replay until you reload the page or open another file. Your drive history stays unchanged.',
+    playBackup: 'Watch replay from backup',
     retry:'Retry', inherited:'From the previous drive', resumed:(seconds:string)=>'Resumed at '+seconds+' s',
     newEvents:(n:number)=>n+(n===1?' new event':' new events'),
     seekRetry:'Go to the start of the retry', seekNew:'Show the first new event',
