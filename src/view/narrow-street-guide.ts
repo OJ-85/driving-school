@@ -3,6 +3,9 @@ import {junctionReplayText} from '../content/junction-replay-text'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {narrowStreetText} from '../content/narrow-street-text'
 import {narrowRoad} from '../content/road-scenarios'
+import {signName} from '../content/sign-name'
+import {carHalfSize} from '../sim/collisions'
+import {replayUnits} from './replay-units'
 import {eventsFor} from '../learning/assessment'
 import {approachingLastCar,behindParkedRow,oncomingHasPassed,shouldWaitForOncoming,type NarrowStreetState} from '../sim/narrow-street'
 import type {Session} from '../sim/replay'
@@ -11,6 +14,7 @@ import {drawTrace,recordedTrace,type Position} from './recorded-trace'
 const replayText={
   fi:{
     title:'Kohtaaminen kapealla kadulla',out:'Ennen sivuuttamista',back:'Ennen paluuta',
+    own:'Oma auto',other:'Vastaantuleva auto',toSign:'Merkille',
     mirror:'Peili',cleared:'Autorivi jäi taakse',passed:'Vastaantuleva ohitti sinut',
     before:'Tarkista vasen peili ja katve ennen kuin siirryt sivuuttamaan autoriviä.',
     after:'Tarkista oikea peili ja katve. Odota, että myös auton takaosa on ohittanut viimeisen auton.',
@@ -18,6 +22,7 @@ const replayText={
   },
   sv:{
     title:'Möte på en smal gata',out:'Före passagen',back:'Före återgången',
+    own:'Din bil',other:'Mötande bil',toSign:'Till märket',
     mirror:'Spegel',cleared:'Bilraden är bakom dig',passed:'Den mötande bilen passerade dig',
     before:'Kontrollera vänster spegel och döda vinkeln innan du styr ut förbi bilraden.',
     after:'Kontrollera höger spegel och döda vinkeln. Vänta tills också bakänden har passerat den sista bilen.',
@@ -25,6 +30,7 @@ const replayText={
   },
   en:{
     title:'Meeting on a narrow street',out:'Before moving out',back:'Before returning',
+    own:'Your car',other:'Oncoming car',toSign:'To sign',
     mirror:'Mirror',cleared:'Rear cleared the parked cars',passed:'Oncoming car passed you',
     before:'Check the left mirror and blind spot before moving out to pass the parked cars.',
     after:'Check the right mirror and blind spot. Wait for the rear of your car to clear the last parked car.',
@@ -40,7 +46,9 @@ export function narrowTraffic(frame:NarrowStreetState) {
 export function narrowStreetGuide(frames:readonly Session[],language:LessonLanguage) {
   const end=frames.at(-1)
   if(end?.world!=='narrow-street') return
-  const sign=narrowRoad.meetings.get(end.scenarioId)?.player.code
+  const meeting=narrowRoad.meetings.get(end.scenarioId)
+  const sign=meeting?.player.code
+  const {speed,distance}=replayUnits(language)
   const copy=narrowStreetText[language],text=replayText[language],gaze=cockpitGaze[language]
   const title=sign ? sign+' · '+text.title : text.title
   const own:Position[]=[],oncoming:Position[]=[]
@@ -87,7 +95,23 @@ export function narrowStreetGuide(frames:readonly Session[],language:LessonLangu
   })
   timeline.sort((a,b)=>a.tick-b.tick)
 
-  function describe(frame:NarrowStreetState) {
+  function reading(frame:NarrowStreetState) {
+    const own=[text.own,speed(frame.speed)],other=[text.other,speed(frame.oncomingSpeed)]
+    if(meeting) {
+      // Measure along the road from the foremost bumper corner to the sign's
+      // station, using the same vehicle envelope as the simulation.
+      const front=frame.z-carHalfSize.y*Math.abs(Math.cos(frame.heading))-carHalfSize.x*Math.abs(Math.sin(frame.heading))
+      const remaining=front-meeting.player.z
+      const opposing=meeting.oncoming.z-frame.oncomingZ-carHalfSize.y
+      if(remaining>=0) own.push(text.toSign+' '+distance(remaining))
+      if(opposing>=0) other.push(text.toSign+' '+distance(opposing))
+      own.push(meeting.player.code+' '+signName(meeting.player.code,language))
+      other.push(meeting.oncoming.code+' '+signName(meeting.oncoming.code,language))
+    }
+    return own.join(' · ')+'\n'+other.join(' · ')
+  }
+
+  function adviceAt(frame:NarrowStreetState) {
     const label=copy.traffic[narrowTraffic(frame)]
     const tips=advice.get(frame.tick)
     if(tips) return {label,message:tips.join(' ')}
@@ -105,5 +129,8 @@ export function narrowStreetGuide(frames:readonly Session[],language:LessonLangu
     drawTrace('trace-player',recordedTrace(own,tick))
     drawTrace('trace-traffic',recordedTrace(oncoming,tick))
   }
-  return {world:'narrow-street' as const,title,checks,observations,timeline,describe,project}
+  function describe(frame:NarrowStreetState) {
+    return {...adviceAt(frame),reading:reading(frame)}
+  }
+  return {world:'narrow-street' as const,title,checks,observations,timeline,describe,project,meeting}
 }

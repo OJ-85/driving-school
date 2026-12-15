@@ -215,6 +215,30 @@ describe('meeting on a narrow residential street', () => {
 })
 
 describe('narrow street replay guide',()=>{
+  it('shows speeds without sign details on an unsigned street',()=>{
+    const start=startNarrowStreet()
+    const guide=narrowStreetGuide([start],'en')!
+    expect(guide.meeting).toBeUndefined()
+    expect(guide.describe(start).reading).toBe('Your car · 16.2 km/h\nOncoming car · 22 km/h')
+  })
+
+  it('measures to the front corner and stops counting after each sign independently',()=>{
+    const start=startNarrowStreet(85,narrowStreet.scenarios.yield)
+    const guide=narrowStreetGuide([start],'en')!
+    const read=(z:number,heading:number,oncomingZ:number)=>
+      guide.describe({...start,z,heading,oncomingZ}).reading.split('\n')
+    const [own,opposing]=read(24,Math.PI/6,-33)
+    expect(own).toContain('To sign 64 cm · B4 Give way to oncoming traffic')
+    expect(opposing).toContain('To sign 80 cm · B3 Priority over oncoming traffic')
+    const passed=read(23,0,-33)
+    expect(passed[0]).not.toContain('To sign')
+    expect(passed[0]).toContain('B4 Give way')
+    expect(passed[1]).toBe(opposing)
+    const otherPassed=read(24,Math.PI/6,-32)
+    expect(otherPassed[0]).toBe(own)
+    expect(otherPassed[1]).not.toContain('To sign')
+  })
+
   it.each(['fi','sv','en'] as const)('shows missing checks and joins advice for the same tick in %s',language=>{
     const {s,record}=drive(true,false,false,narrowStreet.scenarios.priority)
     const frames=reconstruct(unpackReplay(packReplay(record))) as NarrowStreetState[]

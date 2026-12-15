@@ -14,22 +14,36 @@ export default async function narrowStreetGuide(page,base) {
   async function checkStreet(key,width,height) {
     await resizeOverhead(page,width,height)
     await by('viewport').evaluate(node=>node.scrollIntoView({block:'start'}))
+    await page.locator('#meeting-signs img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())))
     const limits=await page.evaluate(()=>{
       const svg=document.querySelector('#junction-paths svg')
       const box=svg.viewBox.baseVal,rect=svg.getBoundingClientRect()
       const location=document.querySelector('.location').getBoundingClientRect()
       const caption=document.querySelector('#junction-caption').getBoundingClientRect()
       const leftKerb=rect.left+(-4.2-box.x)*rect.width/box.width
+      const marker=(side,x,z)=>{
+        const node=document.getElementById('meeting-'+side)
+        const r=node.getBoundingClientRect()
+        const post=rect.left+(x-box.x)*rect.width/box.width
+        const level=rect.top+(z-box.y)*rect.height/box.height
+        return r.left>=rect.left && r.right<=rect.right && r.top>=rect.top && r.bottom<=rect.bottom &&
+          (r.left>=location.right || r.top>location.bottom) && (r.left>=caption.right || r.bottom<caption.top) &&
+          (x<0 ? r.right<post : r.left>post) && Math.abs(r.top+r.height/2-level)<1 &&
+          node.querySelector('img').getBoundingClientRect().width>=24
+      }
       return {north:box.y,south:box.y+box.height,span:box.height,
+        player:marker('player',3.65,21),oncoming:marker('oncoming',-3.65,-30),
         clear:leftKerb-Math.max(location.right,caption.right),gap:caption.top-location.bottom,
         bottom:rect.bottom-caption.bottom}
     })
     assert.ok(limits.north< -51 && limits.south>37 && limits.span<97,JSON.stringify(limits))
+    assert.ok(limits.player && limits.oncoming,JSON.stringify(limits))
     assert.ok(limits.clear>0 && limits.gap>0 && limits.bottom>0,JSON.stringify(limits))
     if(process.env.NARROW_SCREENSHOTS) await page.screenshot({path:'output/narrow-'+key+'.png'})
   }
-  async function drive(priority) {
-    await by('exercise').selectOption(priority ? 'koivula-narrow-priority' : 'koivula-narrow-yield')
+  async function drive(variant) {
+    const priority=variant==='priority'
+    await by('exercise').selectOption('koivula-narrow-'+variant)
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await click('primary')
     await page.evaluate(priority=>{
@@ -78,8 +92,12 @@ export default async function narrowStreetGuide(page,base) {
   await page.goto(base+'?seed=fixed')
   await ready()
   await language('en')
-  await drive(true)
+  await drive('priority')
+  assert.equal(await text('meeting-player'),'B3')
+  assert.equal(await text('meeting-oncoming'),'B4')
+  assert.match(await text('shared-reading'),/To sign 10\.8 m · B3 Priority over oncoming traffic/)
   await checkStreet('approach',320,520)
+  await checkStreet('landscape',568,320)
   await checkStreet('desktop',1180,910)
   assert.match(await text('junction-guide-title'),/B3/)
   const mirror=await jump('outMirror'),shoulder=await jump('outShoulder')
@@ -89,6 +107,11 @@ export default async function narrowStreetGuide(page,base) {
   assert.ok(await path('trace-traffic-future'))
   const wait=await jump('waiting')
   assert.match(await text('junction-caption'),/waiting at B4/)
+  assert.match(await text('shared-reading'),/Oncoming car · 0 km\/h · To sign 80 cm · B4/)
+  await click('show-paths')
+  await page.evaluate(()=>window.advance())
+  assert.ok(await by('meeting-signs').isHidden())
+  await click('show-paths')
   const back=await jump('backMirror'),right=await jump('backShoulder')
   const cleared=await jump('cleared'),returned=await jump('returned')
   assert.ok(back<right && right<cleared && cleared<returned)
@@ -96,6 +119,7 @@ export default async function narrowStreetGuide(page,base) {
   await click('camera')
   assert.equal(await jump('moved'),moved)
   assert.ok(await by('junction-paths').isHidden())
+  assert.ok(await by('meeting-signs').isHidden())
   assert.ok(await by('district-city').isVisible())
   await click('primary')
   await language('sv')
@@ -104,11 +128,16 @@ export default async function narrowStreetGuide(page,base) {
   assert.equal(await jump('backMirror'),back)
   assert.equal(await jump('waiting'),wait)
   assert.match(await text('junction-caption'),/väntar vid B4/)
+  assert.match(await text('shared-reading'),/Till märket 80 cm · B4 Väjningsplikt vid möte/)
   await checkStreet('waiting',360,780)
+  await by('shared-reading').evaluate(node=>node.scrollIntoView({block:'center'}))
+  assert.ok(await by('shared-reading').evaluate(node=>node.scrollWidth<=node.clientWidth &&
+    node.getBoundingClientRect().top>=document.getElementById('viewport').getBoundingClientRect().bottom))
+  if(process.env.NARROW_SCREENSHOTS) await page.screenshot({path:'output/narrow-readings.png'})
 
   await reload()
   await language('en')
-  await drive(false)
+  await drive('yield')
   const impact=await jump('parked0')
   assert.equal(impact,177)
   assert.equal(await path('trace-player-future'),'')
@@ -119,7 +148,15 @@ export default async function narrowStreetGuide(page,base) {
   await page.setViewportSize({width:390,height:844})
   assert.equal(await jump('parked0'),impact)
   assert.match(await text('junction-phase'),/takakulma/)
+  assert.equal(await text('meeting-player'),'B4')
+  assert.equal(await text('meeting-oncoming'),'B3')
+  assert.match(await text('shared-reading'),/B4 Väistämisvelvollisuus kohdattaessa/)
   assert.ok(await by('junction-guide').evaluate(node=>node.scrollWidth<=node.clientWidth))
   await checkStreet('mobile',390,844)
+  await click('primary')
+  await drive('street')
+  assert.ok(await by('meeting-signs').isHidden())
+  assert.doesNotMatch(await text('shared-reading'),/B3|B4|Merkille/)
+  assert.equal((await text('shared-reading')).match(/km\/h/g)?.length,2)
   return {mirror,shoulder,moved,wait,back,right,cleared,returned,impact}
 }

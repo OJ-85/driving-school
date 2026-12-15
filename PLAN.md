@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Pihlajakadun kohtaamismerkit ja nopeudet (MVP-tilanne 11, 8.4 ja 8.6). Yläkuva näyttää B3- ja B4-merkkien kuvat tolppien kohdalla. Molemmissa kuvakulmissa voi verrata ajoneuvojen nopeuksia ja etäisyyttä merkkiin ennen sen ohittamista. Testit kattavat kummankin ajosuunnan, kääntyneen auton etukulman, vastaantulijan odotuksen sekä siirtymisen merkittömään harjoitukseen.
+
 Risteyksen esimerkkiajo ennen ensimmäistä ajoa (8.4, 8.6, 16.1 ja 16.9). Kosketusnäytöllä voi avata esimerkin harjoitusvalinnasta myös tyhjällä ajohistorialla. Uusinta alkaa alusta, ja sen sulkeminen palauttaa valittuun harjoitukseen. Selaintesti käy läpi kolme kieltä, kameran vaihdon ja törmäyshetken, tarkistaa tyhjän ajohistorian sekä kokeilee keskeytyneen latauksen uusimista Chromiumissa.
 
 Uusinnan käyttö kosketusnäytöllä (8.4, 8.6 ja 16.10). Pystysuuntaisessa puhelimessa tie pysyy näkyvissä, kun pelaaja selaa tapahtumia sen alla. Matalassa vaakanäkymässä ohjaimet vierivät omassa palstassaan. Selaintesti avaa tallennetun risteysajon, käyttää aikajanaa, toistopainiketta, kameroita ja tapahtumia kosketuksella sekä tarkistaa näppäimistökohdistuksen viidessä näyttökoossa.
