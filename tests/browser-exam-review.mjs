@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {accessibilityChecks} from './accessibility.mjs'
+import {checkPlayback} from './playback-visibility.mjs'
 
 const cases = [
   ['fi','Tarkastele kysymystä','Palaa tulokseen','Ei vastausta.','Miksi kuljettaja jarruttaa','Junan keula'],
@@ -136,6 +137,8 @@ export default async function examReview(root,base) {
       assert.equal(await images.count(),0)
       await link(65).click()
       await field('theory-play').waitFor()
+      // The first recording opens looking left along the track.
+      await checkPlayback(page,{sideView:true})
       assert.ok((await field('te-title').innerText()).startsWith(firstTrain))
       assert.ok(await field('theory-clip').isHidden())
       await audit(language+' hazard correction')
@@ -154,6 +157,7 @@ export default async function examReview(root,base) {
       assert.ok(await link(65).evaluate(node=>node===document.activeElement))
       await link(69).click()
       await field('theory-play').waitFor()
+      await checkPlayback(page)
       assert.ok((await field('te-title').innerText()).startsWith(lastTrain))
       assert.notEqual(await field('theory-description').locator('p').textContent(),description)
       await click('te-review-clip')

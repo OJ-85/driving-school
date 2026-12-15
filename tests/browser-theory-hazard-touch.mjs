@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {checkPlayback} from './playback-visibility.mjs'
 import {openDue} from './browser-hazard-practice.mjs'
 
 export default async function theoryHazardTouch(root,base) {
@@ -69,6 +70,7 @@ export default async function theoryHazardTouch(root,base) {
       assert.equal(await field('clip-leave').innerText(),back)
       await field('clip-start').tap()
       await step(165)
+      await checkPlayback(page)
       await field('clip-react').tap()
       await step(200)
       assert.match(await field('clip-progress').innerText(),/1\/50/)
