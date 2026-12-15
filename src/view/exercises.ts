@@ -20,7 +20,7 @@ import type { RoundaboutState } from '../sim/roundabout'
 import type { LeftTurnState } from '../sim/left-turn'
 import { protectedTurnLights } from '../sim/traffic-lights'
 import { cityCueText } from '../content/city-cue-text'
-import type { CycleTurnState } from '../sim/cycle-turn'
+import { riderCrossing, type CycleTurnState } from '../sim/cycle-turn'
 import { screenedCrossingText } from '../content/screened-crossing-text'
 import { crossings, crossingEdge, vanFront, vanScreensWalker, walkerOnFarPavement, type Crossing, type CrossingState } from '../sim/crossing'
 import { isTurnWorld } from '../content/turn-roads'
@@ -353,13 +353,13 @@ export function turnLightCaption(s: LeftTurnState, language: LessonLanguage = 'f
   return copy.arrow + ' · ' + copy.lights[protectedTurnLights(s.tick, s.signalOffsetSeconds).player]
 }
 
-export function turnCue(s: CycleTurnState | LeftTurnState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi') {
-  const cue = turnSteeringCue(s, action => key(action, language), language)
+export function turnCue(s: CycleTurnState | LeftTurnState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi', coachRider = true) {
+  const cue = turnSteeringCue(s, action => key(action, language), language, coachRider)
   const caption = s.world === 'left-turn' && turnLightCaption(s, language)
   return caption ? cue + ' ' + caption + '.' : cue
 }
 
-function turnSteeringCue(s: CycleTurnState | LeftTurnState, key: KeyLabel, language: LessonLanguage) {
+function turnSteeringCue(s: CycleTurnState | LeftTurnState, key: KeyLabel, language: LessonLanguage, coachRider: boolean) {
   const copy = residentialCueText[language]
   const city = cityCueText[language]
   const right = s.world === 'cycle-turn'
@@ -368,12 +368,22 @@ function turnSteeringCue(s: CycleTurnState | LeftTurnState, key: KeyLabel, langu
   const laneZ = road.exit.start.z
   const turnStart = 4.65 + laneZ + 0.24 * Math.max(0, s.speed)
   if (s.z > turnStart && !s.turning) {
-    const prepare = right ? copy.prepareRight(key('mirror-right'), key('shoulder-right'), key('signalRight'))
-      : city.prepareLeft(key('mirror-left'), key('shoulder-left'), key('signalLeft'))
-    if (!right && s.signalOffsetSeconds !== undefined) {
+    const distance = copy.turnDistance(Math.ceil(s.z - turnStart))
+    if (right) {
+      const prompts = []
+      if (!s.mirrorChecked) prompts.push(copy.rightMirror(key('mirror-right')))
+      if (!s.shoulderChecked) prompts.push(copy.rightShoulder(key('shoulder-right')))
+      if (s.signal !== 'right') prompts.push(copy.signalRight + ' (' + key('signalRight') + ').')
+      if (coachRider && s.mirrorChecked && s.shoulderChecked) {
+        prompts.push(copy.rider(s.riderKind === 'scooter') + ' ' + copy[riderCrossing(s)])
+      }
+      return [...prompts, distance].join(' ')
+    }
+    const prepare = city.prepareLeft(key('mirror-left'), key('shoulder-left'), key('signalLeft'))
+    if (s.signalOffsetSeconds !== undefined) {
       return prepare + ' ' + city.line(Math.max(0, Math.ceil(s.z - 2.2 - junctionNetwork.lineZ)))
     }
-    return prepare + (right ? ' ' : ' ' + city.assessGap + ' ') + copy.turnDistance(Math.ceil(s.z - turnStart))
+    return prepare + ' ' + city.assessGap + ' ' + distance
   }
   const exiting = right ? s.x > turnRoads['cycle-turn'].trackX + 0.25 : s.x < road.center.x - road.entrySide + 1.6
   const laneCorrection = exiting ? Math.max(-0.25, Math.min(0.25, (laneZ - s.z) * 0.24)) : 0

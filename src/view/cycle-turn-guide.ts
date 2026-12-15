@@ -6,7 +6,7 @@ import {turnRoads} from '../content/road-scenarios'
 import {sharedStreetReplayText} from '../content/shared-street-replay-text'
 import {eventsFor} from '../learning/assessment'
 import {riderFootprints} from '../sim/collisions'
-import type {CycleTurnState} from '../sim/cycle-turn'
+import {riderCrossing,type CycleTurnState} from '../sim/cycle-turn'
 import type {Session} from '../sim/replay'
 import {drawTrace,recordedTrace,type Position} from './recorded-trace'
 import {nearbyGap} from './nearby-gap'
@@ -15,10 +15,6 @@ import {turnLooks} from './turn-looks'
 import {turnIndicators} from './turn-indicators'
 
 const road=turnRoads['cycle-turn']
-
-function onCrossing(z:number,length:number) {
-  return z-length<=road.southEdge && z+length>=road.northEdge
-}
 
 export function riderGap(frame:CycleTurnState) {
   return nearbyGap(frame,{x:road.trackX,z:frame.cyclistZ,heading:0},frame.riderKind,frame.outcome==='collision')
@@ -52,8 +48,8 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
       }
       indicators.observe(previous,frame)
       if(frame.turning && !previous.turning) mark('turn',tick)
-      if(previous.cyclistZ-length>road.southEdge && cyclistZ-length<=road.southEdge) mark('crossing',tick)
-      if(previous.cyclistZ+length>=road.northEdge && cyclistZ+length<road.northEdge) mark('across',tick)
+      const position=riderCrossing(frame)
+      if(position!=='approaching' && position!==riderCrossing(previous)) mark(position,tick)
     }
     previous=frame
   }
@@ -81,7 +77,7 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
     // Use the same leading and trailing edges as the two timeline markers.
     const remaining=frame.cyclistZ-length-road.southEdge
     other.push(remaining>0 ? copy.toCrossing+' '+distance(remaining) :
-      onCrossing(frame.cyclistZ,length) ? copy.onCrossing : copy.clear)
+      riderCrossing(frame)==='crossing' ? copy.onCrossing : copy.clear)
     return {...adviceAt(frame),reading:own.join(' · ')+'\n'+other.join(' · ')}
   }
 
@@ -103,7 +99,7 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
     drawTrace('trace-traffic',recordedTrace(traffic,frame.tick,1.4))
     document.getElementById('rider-gap')!.setAttribute('d',riderGap(frame)?.path ?? '')
     const crossing=document.getElementById('rider-crossing')!
-    crossing.setAttribute('display',onCrossing(frame.cyclistZ,length) ? 'inline' : 'none')
+    crossing.setAttribute('display',riderCrossing(frame)==='crossing' ? 'inline' : 'none')
     crossing.setAttribute('x',String(road.trackX-road.trackWidth/2))
     crossing.setAttribute('y',String(road.northEdge))
     crossing.setAttribute('width',String(road.trackWidth))

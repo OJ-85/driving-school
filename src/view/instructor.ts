@@ -63,7 +63,7 @@ export function createInstructor() {
   let shownOpening: InstructorCue | undefined
   let cue: InstructorCue | undefined
   let shownLanguage: LessonLanguage = 'fi'
-  return function render(practice?: Session, lessonNumber?: number, language: LessonLanguage = 'fi', retryFromTick = -1) {
+  function render(practice?: Session, lessonNumber?: number, language: LessonLanguage = 'fi', retryFromTick = -1) {
     const pace = bendSpeed(practice, level)
     if (pace && practice) {
       // Allow the small variation around the target as the accelerator releases.
@@ -125,4 +125,5 @@ export function createInstructor() {
     }
     return cue
   }
+  return { render, get allRemarks() { return level === 'all' } }
 }
