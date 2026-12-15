@@ -162,6 +162,8 @@ Peltotien uusinnassa **Pienin väli jarrutuksessa** vie hetkeen, jolloin puskuri
 
 Valitse **Edellä ajava jarruttaa äkisti** harjoitellaksesi turvaväliä Peltotiellä. Palaute näyttää etäisyyden puskureiden välillä jarruvalojen syttyessä. Uusinnan havaintovalikosta voit verrata sitä hetkeä omaan jarrutukseesi. Riskiklipissä **Edellä ajavan jarruvalot** voit harjoitella jarrutuksen havaitsemista.
 
+Edellä ajavan auton himmeät punaiset takavalot kirkastuvat jarrutuksessa. Samalla takalasissa syttyy lisäjarruvalo. Oranssi suuntavalo näkyy punaisen valon vieressä myös auton jarruttaessa.
+
 Valitse **Lapsi juoksee suojatielle** harjoitellaksesi Koivukadun ylityspaikan lähestymistä. Uusinnan havaintovalikossa voit siirtyä ensimmäiseen jarrutukseesi ja siihen hetkeen, jolloin lapsi lähti liikkeelle. Riskiklipissä **Lapsi Koivukadun suojatien reunalla** voit harjoitella saman liikkeen havaitsemista kuljettajan paikalta.
 
 Avaa verkkoyhteyden aikana **Asetukset → Käyttö ilman verkkoa → Lataa peli offline-käyttöön**. Pidä sivu auki ja seuraa latauksen edistymistä. Kun peli ilmoittaa olevansa valmis, voit sulkea sen ja avata uudelleen samalla laitteella ilman yhteyttä. Lataus sisältää ajoharjoitukset, teoriakuvat ja äänet. Voit asentaa Ajovuoron selaimen sovellusvalikosta tai lisätä sen aloitusnäytölle. Avaa sama asetus päivittääksesi aiemmin ladatun version. Offline-lataus toimii tuotantoversiossa HTTPS-yhteydellä tai paikallisessa esikatselussa.
