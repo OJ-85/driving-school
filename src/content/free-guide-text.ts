@@ -1,5 +1,6 @@
 export const freeGuideText={
   fi:{
+    rerouted:'Reitti muuttui',suggested:'Opastus',chosen:'Ajettu suunta',ahead:'Suoraan',
     outside:'Pysähdys viivan kohdan ulkopuolella',
     title:'Reitti ja havainnot',brake:'Jarrutus alkoi',halt:'Pysähdys STOP-viivalla',line:'STOP-viivan ylitys',
     before:'Keulasta STOP-viivaan',after:'Keula viivan yli',move:'Liikkeellelähtö',check:'Tarkista kääntymispuolen peili ja katve ennen käännöstä.',
@@ -14,6 +15,7 @@ export const freeGuideText={
     other:'Toinen auto jarruttaa',signal:'Vertaa vilkun ajoitusta käännöksen alkuun.',arrival:'Saapuminen',
   },
   sv:{
+    rerouted:'Rutten ändrades',suggested:'Vägvisning',chosen:'Körd riktning',ahead:'Rakt fram',
     outside:'Stopp utanför stoppområdet',
     title:'Rutt och observationer',brake:'Inbromsning började',halt:'Stopp vid stopplinjen',line:'Passerade stopplinjen',
     before:'Från bilens front till stopplinjen',after:'Fronten förbi stopplinjen',move:'Bilen körde vidare',check:'Kontrollera spegeln och döda vinkeln på den sida du ska svänga åt.',
@@ -28,6 +30,7 @@ export const freeGuideText={
     other:'Den andra bilen bromsar',signal:'Jämför när du slog på blinkersen med när du började svänga.',arrival:'Framme',
   },
   en:{
+    rerouted:'Route changed',suggested:'Suggested',chosen:'Your route',ahead:'Straight ahead',
     outside:'Stopped outside the STOP zone',
     title:'Route and observations',brake:'Braking began',halt:'Stopped at the STOP line',line:'Crossed the STOP line',
     before:'Front bumper to STOP line',after:'Front bumper past line',move:'Moved off',check:'Check the mirror and blind spot on the side you will turn towards.',

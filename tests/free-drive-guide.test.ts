@@ -14,6 +14,45 @@ import {replayDrive} from './rule-pair'
 
 beforeAll(prepareCollisions)
 
+it('explains an alternate exit without changing the assessed events or duplicating a turn button',()=>{
+  for(const side of ['right',undefined] as const) {
+    const {record,state}=freeRoute(side,1200)
+    record.freeDestination='library'
+    const frames=reconstruct(record) as FreeDriveState[]
+    const exit=frames.findIndex(f=>f.lane!==frames[0].lane)
+    expect(exit).toBeGreaterThan(0)
+    expect(frames.at(-1)!.events).toEqual(state.events)
+    for(const language of ['fi','sv','en'] as const) {
+      const guide=freeDriveGuide(frames,language,record.inputs)!,text=freeGuideText[language]
+      const changes=guide.observations.filter(m=>m.key.startsWith('reroute-'))
+      expect(changes.map(m=>m.tick)).toEqual([exit])
+      const buttons=guide.timeline.filter(m=>m.tick===exit)
+      expect(buttons).toHaveLength(1)
+      expect(buttons[0].label).toContain(text.rerouted)
+      // The navigator can switch lanes before the steering has straightened.
+      if(side) expect(guide.timeline.filter(m=>m.label.includes(text.exit)).map(m=>m.tick)).toEqual([861])
+      const {reading,message}=guide.describe(frames[exit])
+      expect(reading).toContain(text.suggested+' · '+text.left+' · Torikatu')
+      expect(reading).toContain(text.chosen+' · '+(side ? text.right+' · Torikatu' : text.ahead+' · Keskuskatu'))
+      expect(reading+message).toContain((side ? 'Puisto' : 'Kirjasto')+(language==='fi' ? 'kadulle' : 'katu'))
+      if(side) expect(message).toBe(text.check)
+      expect(guide.describe(frames[exit+179]).reading).toContain(text.suggested)
+      for(const tick of [exit-1,exit+180]) expect(guide.describe(frames[tick]).reading).not.toContain(text.suggested)
+    }
+  }
+})
+
+it('omits route changes with guidance off, on the planned exit and after arrival',()=>{
+  const {record}=freeRoute('right',1000)
+  for(const destination of ['none','park','library'] as const) {
+    record.freeDestination=destination
+    const frames=reconstruct(record) as FreeDriveState[]
+    if(destination==='library') for(const frame of frames) frame.arrived=true
+    const guide=freeDriveGuide(frames,'en',record.inputs)!
+    expect(guide.observations.some(m=>m.key.startsWith('reroute-'))).toBe(false)
+  }
+})
+
 for(const [side,onset,exit,brake] of [['right',792,861,1695],['left',843,964,1810]] as const) {
   it(side+' · shows the confirmed exit and the stop, restart and crossing in order',()=>{
     const drive=torikatu(side,brake),frames=replayDrive(drive)

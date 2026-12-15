@@ -54,6 +54,8 @@ Valitse **Vapaa ajo**, kun haluat tutustua Koivulan kuuteen asuinkatuun. Voit aj
 
 Avaa **Reittikartta** ennen lähtöä tai tauolla. Sininen piste näyttää sijaintisi reitillä ja lippu määränpään. Luettelossa näet kunkin katuosuuden pituuden ja kääntymissuunnan. Jos ajat toista kautta, voit seuraavalla tauolla katsoa uuden reitin ja jäljellä olevan matkan.
 
+Uusinnan **Reitti muuttui** vie hetkeen, jolloin navigaattori vaihtoi reittiä. Vertaa opastettua ja ajamaasi suuntaa. Ajolinjanäkymässä vaaleanvihreä katkoviiva näyttää alun perin ehdotetun suunnan kolmen sekunnin ajan. Toisen reitin valitseminen ei vaikuta arviointiin.
+
 Valitse ennen lähtöä **Rauhallinen** tai **Vilkas** liikenne. Rauhallisessa ajossa yksi auto kiertää Torikadun ja Eteläkadun kautta. Vilkkaassa ajossa Eteläkadulle ja Kirjastokadulle liittyy kummallekin yksi auto, kun saavut lähistölle ja tiellä on tilaa. Autot käyttävät vilkkua, pitävät välin edellä ajavaan ja väistävät risteyksissä. Jos ajat oikealta tulevan eteen ja pakotat sen jarruttamaan, saat palautteen väistämisestä. Törmäys päättää ajon. Uusinta näyttää autojen sijainnit tapahtumahetkellä.
 
 Uusinnassa voit valita hetken, jolloin risteävä auto lähestyy. Kulkusuunta, kadun nimi ja nopeus auttavat arvioimaan, milloin ehdit ylittää risteyksen. Toisen auton ensimmäinen jarrutus ja mahdollinen väistämisvirhe näkyvät aikajanalla. Jarrutusteksti näkyy vain jarrutuksen aikana.
