@@ -2,13 +2,9 @@ import {cockpitGaze} from '../content/cockpit-language'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {turnCheck,type Gaze,type TurnCheck} from '../sim/observation'
 import type {Session} from '../sim/replay'
-import {HZ} from '../sim/vehicle'
+import {turnTiming} from './turn-indicators'
 
-const captions={
-  fi:{last:'Viimeinen tarkistus',before:'s ennen käännöstä'},
-  sv:{last:'Sista kontrollen',before:'s före svängen'},
-  en:{last:'Last check',before:'s before turning'},
-}
+const lastLabel={fi:'Viimeinen tarkistus',sv:'Sista kontrollen',en:'Last check'}
 
 type Look={tick:number,gaze:Gaze,accepted:boolean}
 type LateLabels={lateMirror:string,lateShoulder:string}
@@ -38,8 +34,7 @@ export function turnLooks(frames:readonly Session[],language:LessonLanguage,labe
     previous=frame
   }
 
-  const text=captions[language],names=cockpitGaze[language]
-  const number=new Intl.NumberFormat(language,{maximumFractionDigits:2})
+  const timing=turnTiming(language),names=cockpitGaze[language]
   const markers:{key:string,tick:number,label:string}[]=[]
   for(const kind of ['mirror','shoulder'] as const) {
     const start=first[kind],recent=last[kind]
@@ -49,12 +44,11 @@ export function turnLooks(frames:readonly Session[],language:LessonLanguage,labe
       markers.push({key,tick:start.tick,label:labels[key]})
       continue
     }
-    const label=(look:Look)=>turn===undefined || look.tick>=turn ? names[look.gaze] :
-      names[look.gaze]+' · '+number.format((turn-look.tick)/HZ)+' '+text.before
+    const label=(look:Look)=>names[look.gaze]+timing(look.tick,turn)
     markers.push({key:kind+'Check',tick:start.tick,label:label(start)})
     if(recent && recent!==start) {
       const key=kind==='mirror' ? 'lastMirror' : 'lastShoulder'
-      markers.push({key,tick:recent.tick,label:text.last+' · '+label(recent)})
+      markers.push({key,tick:recent.tick,label:lastLabel[language]+' · '+label(recent)})
     }
   }
   return markers

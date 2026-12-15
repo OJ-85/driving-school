@@ -436,6 +436,8 @@ Vasemman käännöksen uusinnassa voit verrata molempien vastaantulijoiden nopeu
 
 Kun odotat kääntymistä ja tarkistat peilin tai katveen uudelleen, valitse uusinnan aikajanalta **Viimeinen tarkistus**. Näet, kuinka monta sekuntia ennen käännöstä aloitit tarkistuksen. Vertaa liikennetilannetta ensimmäisen ja viimeisen tarkistuksen aikana. Kaikki katseet löytyvät havaintovalikosta.
 
+Valitse käännöksen uusinnassa vilkun syttyminen tai sammuminen. Aikajana näyttää muutoksen ajan suhteessa käännöksen alkuun. Molemmissa kuvakulmissa voit seurata, kumpi vilkku oli käytössä. Jos vaihdoit vilkun suuntaa kesken ajon, voit palata myös korjauksen hetkeen.
+
 Yläkuvassa näet molemmat vastaantulijat jo ajon alussa. Valitse ensimmäisen auton poistuminen risteyksestä ja seuraa, miten toinen auto lähestyy risteystä. Kamera tarkentaa risteykseen sitä mukaa kuin autot lähestyvät.
 
 **Yksikaistainen kiertoliittymä** vie Puistoympyrän toisesta poistumisliittymästä Puistotielle. Säädä nopeutta nuolinäppäimillä ja ohjaa A- ja D-näppäimillä. Anna ympyrässä ajavan auton jatkaa häiriöttä. Ohita ensimmäinen liittymä ja näytä oikeaa vilkkua X-näppäimellä ennen poistumista. Läheltä sivuutettaessa palaute kertoo autojen pienimmän välin ja oman ajonopeutesi. Uusinta näyttää autot lähimmillään myös Asemanaukion kaksikaistaisessa kiertoliittymässä. Voit ajaa kaikki kolme poistumisreittiä ja Asemanaukion kaistanvaihdon suomeksi, ruotsiksi tai englanniksi. Myös ajohistoriasta avatun uusinnan palaute ja kaistanvaihdon aikamerkit seuraavat valittua kieltä.
