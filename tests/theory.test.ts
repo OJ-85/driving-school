@@ -80,8 +80,8 @@ describe('mixed theory practice',() => {
     for(const lang of ['fi','sv','en'] as const){
       const drive=recommendedTheoryDrive(localizedTheoryQuestion(original,lang).question,lang)
       expect(drive.id).toBe('course-technical-inspection')
-      expect(drive.inspectionSeed).toBeDefined()
-      expect(assignedChecks(drive.inspectionSeed!,false)[0]).toMatchObject({topic,fault})
+      expect(drive.seed).toBeDefined()
+      expect(assignedChecks(drive.seed!,false)[0]).toMatchObject({topic,fault})
     }
   })
   it.each([
@@ -187,8 +187,8 @@ describe('mixed theory practice',() => {
         if(question.kind!=='picture') throw Error(original.id)
         const drive=recommendedTheoryDrive(question,locale)
         expect(drive.id).toBe('course-technical-inspection')
-        expect(drive.inspectionSeed).toBeDefined()
-        const [first]=assignedChecks(drive.inspectionSeed!,true)
+        expect(drive.seed).toBeDefined()
+        const [first]=assignedChecks(drive.seed!,true)
         const topic=['tyres','lights','coolant','oil'][first.topic]
         expect(original.id).toBe('kuva-inspection-'+topic+'-'+(first.fault?'fault':'sound'))
         conditions.add(original.id)
@@ -420,7 +420,11 @@ describe('mixed theory practice',() => {
       expect(goal.length).toBeGreaterThan(10)
       if (question.kind === 'picture') expect(id).toBe(question.scene.scenarioId)
       if (question.kind === 'risk') {
-        expect(id).toBe(hazardClips.find(clip => clip.id === question.scene.clip)?.scenarioId)
+        const clip = hazardClips.find(clip => clip.id === question.scene.clip)!
+        for (const language of ['fi','sv','en'] as const) {
+          const localized = localizedTheoryQuestion(question,language).question
+          expect(recommendedTheoryDrive(localized,language)).toMatchObject({id:clip.scenarioId,seed:clip.seed})
+        }
       }
     }
   })

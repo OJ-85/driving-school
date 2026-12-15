@@ -14,7 +14,7 @@ import type { DriveFrame } from '../sim/vehicle'
 export type Mode = 'ready' | 'drive' | 'paused' | 'self-assessment' | 'result' | 'replay'
 const el = (id: string) => document.getElementById(id)!
 
-export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: string, planLesson?: number, inspectionSeed?: number) => void) {
+export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: string, planLesson?: number, practiceSeed?: number) => void) {
   const picker = createLessonPicker(() => {
     updateOptions()
     renderProgress()
@@ -138,11 +138,11 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
     openLesson(next)
     el('title').focus()
   })
-  function openStandalone(id?: string, planLesson?: number, inspectionSeed?: number) {
+  function openStandalone(id?: string, planLesson?: number, practiceSeed?: number) {
     startupChanged = true
     openWhenLoaded = false
     lesson = undefined
-    selectExercise(id, planLesson, inspectionSeed)
+    selectExercise(id, planLesson, practiceSeed)
     el('exercise').focus()
   }
   solo.addEventListener('click', () => {
