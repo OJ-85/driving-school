@@ -1,5 +1,18 @@
 import assert from 'node:assert/strict'
-import {replayBrowser} from './replay-browser.mjs'
+import {overheadMargins,replayBrowser} from './replay-browser.mjs'
+import parking from '../src/content/parking.json' with {type:'json'}
+
+async function checkSpaces(page,key) {
+  const {space,traffic}=parking.scenarios[key]
+  const angle=space.angle*Math.PI/180
+  const half=(space.width*Math.sin(angle)+space.length*Math.cos(angle))/2
+  for(const [width,height] of [[360,780],[800,620]]) {
+    const margins=await overheadMargins(page,width,height,traffic[0].z-half,traffic[1].z+half)
+    if(process.env.ROUTE_SCREENSHOTS)
+      await page.screenshot({path:'output/parking-'+key+'-'+width+'.png'})
+    assert.ok(margins.above>0 && margins.below>0,JSON.stringify({key,width,margins}))
+  }
+}
 
 export default async function parkingLanguages(page,base) {
   const {by,click,text,ready,language,seek,reload,savedReplay}=await replayBrowser(page)
@@ -151,6 +164,7 @@ export default async function parkingLanguages(page,base) {
     assert.equal(await by('parking-bay').getAttribute('stroke'),'#61ffb9')
     assert.ok(await by('parking-bay').evaluate(bay=>bay.getBBox().height>4.4 && bay.getBBox().width>1.8))
     if(key==='angled' && process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/marked-parking.png'})
+    await checkSpaces(page,key)
     if (key==='parallel') {
       await page.locator('#junction-checks [data-moment^="rear-"]').evaluate(node=>node.click())
       await page.evaluate(()=>window.advance())
