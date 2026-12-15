@@ -11,6 +11,32 @@ function sample(quality:DriveSample['quality']):DriveSample {
 }
 const validate=(change:Partial<DriveSample>)=>checkDrive([{...sample('standard'),...change},sample('low')],exercise)
 
+function examSample(quality:DriveSample['quality']) {
+  const hz=quality==='standard'?20:10
+  return {...sample(quality),exercise:drives.exam,minimumKmh:15,metres:88,
+    exam:{active:true,stage:'Lyhyt koeajo · Tehtävä 2/2',street:'Koivukatu',from:8,to:96},
+    frames:1200,milliseconds:20000,seconds:Array(20).fill(60),
+    mirrorUpdates:Array(3).fill(20*hz),mirrorSeconds:Array.from({length:3},()=>Array(20).fill(hz))}
+}
+
+it('requires a moving short exam through the first crossing and oncoming traffic for all 20 seconds',()=>{
+  const baseline=examSample('standard')
+  const check=(patch:Partial<DriveSample>)=>checkDrive([{...baseline,...patch},examSample('low')],drives.exam)
+  expect(check({})).toEqual([])
+  for(const change of [{active:false},{stage:'Tehtävä 1/2'},{stage:'Tehtävä 2/6'},
+    {street:'Koulukatu'},{from:35,to:123},{from:8,to:90}])
+    expect(check({exam:{...baseline.exam,...change}})).not.toEqual([])
+  expect(check({exam:{...baseline.exam,to:79},metres:71})).not.toEqual([])
+  expect(check({exam:undefined})).not.toEqual([])
+  expect(check({milliseconds:19999})).not.toEqual([])
+  expect(check({seconds:Array(5).fill(60)})).not.toEqual([])
+  expect(check({seconds:[...Array(19).fill(60),29]})).not.toEqual([])
+  const mirrors=examSample('standard').mirrorSeconds
+  mirrors[2][19]=0
+  expect(check({mirrorSeconds:mirrors})).not.toEqual([])
+  expect(check({mirrorSeconds:mirrors.map(()=>Array(20).fill(9))})).not.toEqual([])
+})
+
 it('requires a moving 720p sample at each mirror quality on the integrated adapter',()=>{
   expect(validate({})).toEqual([])
   expect(checkDrive([sample('standard')],exercise)).toHaveLength(1)
@@ -23,11 +49,13 @@ it('requires a moving 720p sample at each mirror quality on the integrated adapt
 })
 
 it('requires both qualities on each selected road and progress through its own landmarks',()=>{
-  const samples=Object.values(drives).flatMap(exercise=>
-    [sample('standard'),sample('low')].map(s=>({...s,exercise,...(
-      exercise===drives.school ? {metres:null,schoolLimits:[40,30]} :
-      exercise===drives.course ? {metres:13,minimumKmh:5} : {}
-    )})))
+  const samples:DriveSample[]=Object.values(drives).flatMap(exercise=>
+    [sample('standard'),sample('low')].map(s=>{
+      if(exercise===drives.exam) return examSample(s.quality)
+      if(exercise===drives.school) return {...s,exercise,metres:null,schoolLimits:[40,30]}
+      if(exercise===drives.course) return {...s,exercise,metres:13,minimumKmh:5}
+      return {...s,exercise}
+    }))
   const check=(samples:DriveSample[])=>Object.values(drives).flatMap(id=>checkDrive(samples,id))
   expect(check(samples)).toEqual([])
   for(const s of samples) {
