@@ -19,8 +19,7 @@ const footprints = {
 }
 async function initialize() {
   const R = await import('@dimforge/rapier2d-deterministic-compat')
-  // The compat build decodes its embedded WebAssembly here; the browser build is ready on import.
-  await (R as { init?: () => Promise<void> }).init?.()
+  await R.init()
   const box = ({ x, y }: typeof car) => new R.Cuboid(x, y)
   return { R, car: box(car), train:box(railway.trainBody), ambulance:box(ambulanceBody), tram:box(footprints.tram), bus: box(footprints.bus), bicycle: box(footprints.bicycle), scooter: box(footprints.scooter), pedestrian: new R.Ball(pedestrianRadius),
     meetingSpace: box(footprints.meetingSpace), parkedSpace: box(footprints.parkedSpace) }

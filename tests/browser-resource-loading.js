@@ -60,7 +60,7 @@ async root => {
       const key = (await caches.keys()).find(k => k.startsWith('ajovuoro-assets:' + new URL('.', location.href).href + ':'))
       return key ? (await (await caches.open(key)).keys()).map(r => new URL(r.url).pathname) : []
     })
-    if ((await cachedPaths()).some(p => /rapier-|\.mp3$/.test(p))) throw new Error('Unused exercise downloaded')
+    if ((await cachedPaths()).some(p => /rapier-|\.wasm$|\.mp3$/.test(p))) throw new Error('Unused exercise downloaded')
     await button('Aloita harjoitus').click()
     await button('Pidä tauko').click()
     await button('Asetukset').click()
@@ -73,7 +73,7 @@ async root => {
       return entries.flat().some(p => /\/start-[\w-]+\.mp3$/.test(p))
     })
     const paths = await cachedPaths()
-    for (const pattern of [/\/main-.*\.js$/, /\/main-.*\.css$/, /\/rapier-.*\.js$/, /\/start-.*\.mp3$/]) {
+    for (const pattern of [/\/main-.*\.js$/, /\/main-.*\.css$/, /\/rapier-.*\.js$/, /\/rapier_wasm2d_bg-.*\.wasm$/, /\/start-.*\.mp3$/]) {
       if (!paths.some(p => pattern.test(p))) throw new Error('Missing cached resource ' + pattern + ': ' + paths.join(', '))
     }
     if (paths.filter(p => p.endsWith('.mp3')).length !== 1) throw new Error('Unused voice files downloaded')

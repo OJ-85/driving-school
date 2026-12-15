@@ -2,6 +2,7 @@ export const localSettingsText = {
   fi: {
     settings: 'Asetukset', close: 'Sulje', language: 'Kieli',
     drivePanel:'Harjoituksen ohjeet',
+    physicsLoading:'Ladataan törmäystunnistusta…', physicsFailed:'Törmäystunnistuksen lataaminen epäonnistui.', physicsRetry:'Yritä latausta uudelleen',
     instructionNotice:'Peli ei korvaa ajo-opetusta. Pelitunnit eivät kerrytä lakisääteisiä ajotunteja.',
     sceneError: '3D-näkymän avaaminen epäonnistui. Tarkista selaimen WebGL 2 -tuki ja laitteistokiihdytys.', technicalDetails: 'Tekniset tiedot',
     data: 'Omat tiedot',
@@ -35,6 +36,7 @@ export const localSettingsText = {
   sv: {
     settings: 'Inställningar', close: 'Stäng', language: 'Språk',
     drivePanel:'Anvisningar för övningen',
+    physicsLoading:'Laddar kollisionsdetektering…', physicsFailed:'Det gick inte att ladda kollisionsdetekteringen.', physicsRetry:'Försök ladda igen',
     instructionNotice:'Spelet ersätter inte körundervisning. Tid i spelet räknas inte som lagstadgad körundervisning.',
     sceneError: '3D-vyn kunde inte öppnas. Kontrollera att webbläsaren stöder WebGL 2 och att maskinvaruacceleration är aktiverad.', technicalDetails: 'Teknisk information',
     data: 'Mina uppgifter',
@@ -68,6 +70,7 @@ export const localSettingsText = {
   en: {
     settings: 'Settings', close: 'Close', language: 'Language',
     drivePanel:'Exercise instructions',
+    physicsLoading:'Loading collision detection…', physicsFailed:'Could not load collision detection.', physicsRetry:'Retry download',
     instructionNotice:'This game does not replace driving instruction. Time spent playing does not count towards required driving lessons.',
     sceneError: 'The 3D view could not open. Check that the browser supports WebGL 2 and that hardware acceleration is enabled.', technicalDetails: 'Technical details',
     data: 'My data',
