@@ -41,6 +41,10 @@ export function startCycleTurn(seed = cycleTurn.seed, variant: FileVariant<typeo
 }
 
 
+export function alignedAfterCycleTurn(car: Pick<Vehicle,'x'|'heading'>) {
+  return car.x > cycleTurn.map.trackX && Math.abs(car.heading - Math.PI / 2) < 0.17
+}
+
 export function stepCycleTurn(prev: CycleTurnState, input: Input, version: Recording['version'] = 34): CycleTurnState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
@@ -49,7 +53,7 @@ export function stepCycleTurn(prev: CycleTurnState, input: Input, version: Recor
   const turning = prev.turning || car.heading > 0.12
   const mirrorChecked = prev.mirrorChecked || (!turning && gaze === 'mirror-right')
   const shoulderChecked = prev.shoulderChecked || (!turning && gaze === 'shoulder-right')
-  const aligned = car.x > cycleTurn.map.trackX && Math.abs(car.heading - Math.PI / 2) < 0.17
+  const aligned = alignedAfterCycleTurn(car)
   const lights = indicators(prev, input.signal, car.steering, aligned)
   let events = prev.events
   function record(rule: Rule) {

@@ -6,6 +6,20 @@ import { correctionCue, currentRemark, lessonOpening, readInstructorLevel, type 
 import voice from '../content/instructor-voice.json'
 import { HZ } from '../sim/vehicle'
 import type { Session } from '../sim/replay'
+import { alignedAfterCycleTurn } from '../sim/cycle-turn'
+
+// Practice paces for the steering model. Road signs and scoring are independent.
+const bendText = {
+  fi: { bend: 'Kaarrevinkki', slow: 'Hidasta', about: 'noin' },
+  sv: { bend: 'Kurvtips', slow: 'Sakta in till', about: 'cirka' },
+  en: { bend: 'Bend speed', slow: 'Slow to', about: 'about' },
+}
+
+export function bendSpeed(practice: Session | undefined, level: InstructorLevel) {
+  if (level !== 'all' || practice?.outcome !== 'driving') return
+  if (practice.world === 'cycle-turn' && !alignedAfterCycleTurn(practice)) return 14
+  if (practice.world === 'roundabout' && !practice.dual && practice.phase !== 'exit') return 18
+}
 
 const translatedOpenings: Partial<Record<InstructorCue, Record<'sv' | 'en', string>>> = {
   'lesson-9': { sv:'Följ signalen för din färdriktning och förbered vänstersvängen i god tid.', en:'Watch the signal for your direction and prepare for the left turn in good time.' },
@@ -28,6 +42,7 @@ const translatedOpenings: Partial<Record<InstructorCue, Record<'sv' | 'en', stri
 
 export function createInstructor() {
   const panel = document.getElementById('instructor-remark')!
+  const speedTip = document.getElementById('bend-speed')!
   const select = document.getElementById('instructor-level') as HTMLSelectElement
   const key = preferenceKeys.instructor
   let level: InstructorLevel = 'all'
@@ -49,6 +64,22 @@ export function createInstructor() {
   let cue: InstructorCue | undefined
   let shownLanguage: LessonLanguage = 'fi'
   return function render(practice?: Session, lessonNumber?: number, language: LessonLanguage = 'fi', retryFromTick = -1) {
+    const pace = bendSpeed(practice, level)
+    if (pace && practice) {
+      // Allow the small variation around the target as the accelerator releases.
+      const slow = Math.round(practice.speed * 3.6) > pace + 1
+      const copy = bendText[language]
+      const message = (slow ? copy.slow : copy.bend) + '\n' + copy.about + ' ' + pace + ' km/h'
+      if (speedTip.textContent !== message) {
+        speedTip.lang = language
+        speedTip.classList.toggle('slow', slow)
+        speedTip.textContent = message
+        speedTip.hidden = false
+      }
+    } else if (!speedTip.hidden) {
+      speedTip.hidden = true
+      speedTip.textContent = ''
+    }
     let opening: InstructorCue | undefined
     let next: RatedEvent | undefined
     if (practice && practice.outcome === 'driving' && level !== 'off') {
