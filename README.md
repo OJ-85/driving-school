@@ -340,6 +340,8 @@ Teknisen tarkastuksen uusinnassa valitse esimerkiksi **Renkaat · havainto** nä
 
 Ennen koeajoa näet, montako tuntia olet suorittanut tunneista 1–8. Valitse alkukeskustelussa tunnin nimi, jos haluat palata ensimmäiseen puuttuvaan tehtävään. Myös ohitetun tunnin voi suorittaa näin. Kun olet saanut kaikki kahdeksan tuntia valmiiksi, voit valita palautteesta **Lyhyen koeajon ohjeet · 15 min**. Ajo alkaa vasta, kun käynnistät sen itse.
 
+Kun palaat peliin samalla selainprofiililla, **Opetuspolku** avaa ensimmäisen keskeneräisen tehtävän. Jos avasit ohitetun tunnin uudelleen, voit jatkaa sitä seuraavalla käynnillä. Kesken jäänyt tehtävä alkaa alusta. Jos valitsit **Skenaariot**, peli avaa harjoitusvalikon.
+
 Valmistele lähtötarkastuksessa ohjaamo ja tarkasta yksi arvottu tekninen kohde. Jos tunnistat vian, jatkat toisella autolla. Viallisen kohteen hyväksyminen ajoon keskeyttää pelin koeajon. Lyhyessä kokeessa ajat kuuden asuinkadun kautta varikolle, pysähdyt keltaiseen ruutuun ja peruutat siniseen. Kiinteä asuinkatureitti on 7,68 km. Kadulla auto seuraa omaa kaistaansa. Varikolla käytät ohjausta ja vaihteita itse. Pysäköinnin jälkeen kytke seisontajarru, sammuta moottori ja tarkista vasen sivupeili sekä vasen katve. Avaa ovi, kun voit poistua häiritsemättä ohittavaa pyöräilijää. Voit harjoitella samaa tilannetta erikseen valinnalla **Turvallinen autosta poistuminen**.
 
 Avaa edistymisnäkymästä lyhyen tai täyden koeajon viimeinen osuus. Siirry varikolle valitsemalla **Auto pysäköity**. Vertaa pyöräilijän ohitusta, viimeisiä katseita ja oven avaamista. Näet myös, jos vasen sivupeili tai katve jäi tarkistamatta ennen avaamista.
@@ -595,6 +597,8 @@ npm run verify:local
 Komento ajaa lint-tarkistuksen, rajapinta- ja yksikkötestit sekä tyyppitarkistuksen, rakentaa tuotantoversion ja tarkistaa ZIP-paketin offline-tilassa. Lopuksi se ajaa koko selaintestisarjan. Jos jokin vaihe epäonnistuu, komento pysähtyy siihen. Julkaisupaketti jää `output/`-hakemistoon. Komento ei julkaise sivustoa.
 
 Voit tarkistaa koko lyhyen koeajon erikseen. Tee ensin `npm run release:local` ja aja `npm run test:exam`. Windowsissa oletusselain on Edge, muualla Playwrightin Chromium. Valinnalla `--browser=chrome` tai `--browser=edge` voit käyttää asennettua selainta, esimerkiksi `npm run test:exam -- --browser=chrome`.
+
+Tarkista koko opetuspolku komennolla `npm run test:path -- --browser=chrome` tai `npm run test:path -- --browser=edge` paketin rakentamisen jälkeen. Testi aloittaa uudessa selainprofiilissa, ajaa tunnit 1–4, lataa pelin uudelleen, ajaa tunnit 5–8 ja siirtyy palautteesta 15 minuutin koeajoon. Lopuksi se tarkistaa itsearvion, tuloksen ja uusinnan keston. Testi käyttää pelin ohjaimia ja nopeuttaa simulaation kelloa asuntoalueella ja kokeessa. Se ei mittaa, kuinka oppijat ymmärtävät ohjeet. Sitä varten on [viiden oppijan pelitesti](PELITESTI.md).
 
 Testi tarkistaa ensin unohtuneesta peilitarkistuksesta annetun harjoitussuosituksen tuloksesta ja koehistoriasta. Sitten se asentaa pelin uuteen testiprofiiliin, sulkee paikallisen palvelimen ja ajaa ilman verkkoa kolme hyväksyttyä koeajoa ja yhden keskeytyvän kokeen. Testi tarkistaa myös reittiohjeiden äänitiedostot, arvioinnin, uusinnan ja valmiusmittarin. Simuloitu kello nopeuttaa ajoa. Mittaa kuvataajuus erikseen komennolla `npm run test:gpu`.
 

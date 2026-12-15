@@ -18,5 +18,6 @@ export const preferenceKeys = {
   series: 'ajovuoro.lesson-series',
   briefingLanguage: 'ajovuoro.briefing-language',
   learningMode: 'ajovuoro.learning-mode',
+  revisitedLesson: 'ajovuoro.revisited-lesson',
   comfort: 'ajovuoro.comfort',
 } as const

@@ -13,9 +13,10 @@ const types:Record<string,string>={
 }
 const prefix='/driving-school/'
 const args=process.argv.slice(2)
-const exam=args[0]==='--exam'
+const guided=args[0]==='--path'
+const exam=args[0]==='--exam' || guided
 if(args.length && (!exam || args.length>2 || (args[1] && !['--browser=chrome','--browser=edge'].includes(args[1]))))
-  throw Error('Usage: npm run test:release or npm run test:exam -- [--browser=chrome|edge]')
+  throw Error('Usage: npm run test:release or npm run test:exam / test:path -- [--browser=chrome|edge]')
 if(!existsSync('dist/game-cache.js')) throw Error('Missing build. Run npm run release:local first.')
 const {path,files,checksum}=readLocalPackage('dist','output')
 console.log(path,'·',Object.keys(files).length,'files · SHA-256',checksum)
@@ -60,7 +61,8 @@ try {
   const address=server.address()
   assert(address && typeof address!=='string')
   const base='http://127.0.0.1:'+address.port+prefix
-  if(exam) await verifyExam(base)
+  if(guided) await verifyPath(base)
+  else if(exam) await verifyExam(base)
   else await verifyRelease(base)
   assert.deepEqual(errors,[])
   assert.deepEqual([...missing],[])
@@ -108,10 +110,33 @@ async function verifyRelease(base:string) {
   console.log('Passed offline instructor page, acceleration, feedback and replay in browser',browser.version())
 }
 
+function fixture(name:string) {
+  return new Function('return ('+readFileSync('tests/browser-'+name+'.js','utf8').trim()+')')()
+}
+
+async function verifyPath(base:string) {
+  const page=await browser.newPage()
+  await page.goto(base+'?seed=fixed')
+  console.log('Guided path in',channel ?? 'Chromium',browser.version())
+  // Use one fresh profile, with the same landing page as a first-time learner.
+  // The exam fixture owns that profile and installs its clock after lesson 4.
+  const result=await fixture('full-exam')(page,{
+    prepare:async(context:BrowserContext)=>{
+      context.on('page',learner=>learner.on('pageerror',error=>errors.push(error.message)))
+      await context.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{value:false}))
+      console.log('Practice course',await fixture('handling-lessons')(page,{profile:context}))
+    },
+    completeLessons:async(learner:Page)=>{
+      console.log('Residential lessons',await fixture('residential-lessons')(page,{returningLearner:learner}))
+    },
+  })
+  console.log('Short exam',result)
+}
+
 async function verifyExam(base:string) {
   // Keep the CLI fixture runnable on its own. Install the offline pack in
   // its isolated learner profile before the test takes over the frame clock.
-  const run=new Function('return ('+readFileSync('tests/browser-full-exam.js','utf8').trim()+')')()
+  const run=fixture('full-exam')
   const page=await browser.newPage()
   console.log('Short driving exam in',channel ?? 'Chromium',browser.version())
   for(const offline of [false,true]) {
