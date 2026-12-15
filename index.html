@@ -7,7 +7,7 @@
   <link rel="icon" href="/ajovuoro.svg" type="image/svg+xml">
   <link rel="manifest" href="%BASE_URL%manifest.webmanifest">
   <link rel="apple-touch-icon" href="%BASE_URL%ajovuoro-192.png">
-  <title>Ajovuoro · Ajoharjoitukset</title>
+  <title data-sv="Ajovuoro · Körövningar" data-en="Ajovuoro · Driving practice">Ajovuoro · Ajoharjoitukset</title>
   <style>
     #startup { display: none }
     html[data-startup] body { margin: 0; background: #f6f7f1 }
@@ -33,13 +33,29 @@
   <section id="startup" aria-label="Pelin lataus">
     <h1>Ajovuoro</h1>
     <div role="status">
-      <p class="startup-loading">Ladataan ajonäkymää…</p>
-      <p class="startup-error">Ajonäkymän lataaminen epäonnistui.</p>
+      <p class="startup-loading" id="startup-message" data-sv="Laddar körvyn…" data-en="Loading the driving view…">Ladataan ajonäkymää…</p>
+      <p class="startup-error" data-sv="Det gick inte att ladda körvyn." data-en="The driving view could not be loaded.">Ajonäkymän lataaminen epäonnistui.</p>
     </div>
-    <progress class="startup-loading" aria-label="Ladataan ajonäkymää"></progress>
-    <a class="startup-error" href="">Yritä uudelleen</a>
+    <progress class="startup-loading" aria-labelledby="startup-message"></progress>
+    <a class="startup-error" href="" data-sv="Försök igen" data-en="Try again">Yritä uudelleen</a>
     <noscript>Pelin käynnistäminen edellyttää JavaScriptiä.</noscript>
   </section>
+  <script>
+    // Keep recovery usable even when the entry module itself fails to download.
+    {
+      const title = document.querySelector('title')
+      title.dataset.fi = document.title
+      let language
+      try { language = localStorage.getItem('ajovuoro.briefing-language') } catch { /* Finnish by default */ }
+      if (language === 'sv' || language === 'en') {
+        document.documentElement.lang = language
+        document.title = title.dataset[language]
+        const startup = document.getElementById('startup')
+        startup.setAttribute('aria-label', language === 'sv' ? 'Laddar spelet' : 'Loading the game')
+        for (const node of startup.querySelectorAll('[data-sv]')) node.textContent = node.dataset[language]
+      }
+    }
+  </script>
   <header>
     <div class="brand"><i aria-hidden="true"></i>Ajovuoro</div>
     <div class="header-actions">
@@ -686,7 +702,7 @@
         <select id="mirror-quality"><option value="standard" data-media-text="normalMirrors">Tavallinen · 20 Hz</option><option value="low" data-media-text="lowMirrors">Kevyt · 10 Hz</option></select>
       </section>
       <button id="open-issue" class="secondary" type="button" aria-haspopup="dialog">Ilmoita virheestä</button>
-      <p class="notice">Peli täydentää ajo-opetusta. Pelitunnit eivät kerrytä lakisääteisiä ajotunteja.</p>
+      <p id="instruction-notice" class="notice">Peli ei korvaa ajo-opetusta. Pelitunnit eivät kerrytä lakisääteisiä ajotunteja.</p>
     </aside>
     <aside id="theory-panel" aria-label="Teoriaharjoitus" hidden>
       <p id="theory-counter"></p>
