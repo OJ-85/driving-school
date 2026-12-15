@@ -20,8 +20,10 @@ export function clipFrames(clip: HazardClip) {
   return frames.slice(clip.start)
 }
 
-export function clipResult(clip: HazardClip, frame: number | null) {
-  if (frame === null) return 'missed'
-  const tick = frame + clip.start
-  return tick < clip.onset ? 'early' : tick > clip.deadline ? 'late' : 'timely'
+export function clipTiming(clip: HazardClip, frame: number | null) {
+  const onset = clip.onset - clip.start, deadline = clip.deadline - clip.start
+  if (frame === null) return {onset,deadline,result:'missed' as const,offset:null}
+  if (frame < onset) return {onset,deadline,result:'early' as const,offset:onset-frame}
+  if (frame > deadline) return {onset,deadline,result:'late' as const,offset:frame-deadline}
+  return {onset,deadline,result:'timely' as const,offset:frame-onset}
 }

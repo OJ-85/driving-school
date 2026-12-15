@@ -248,6 +248,8 @@ Avaa **Liikennemerkit** ja hae tunnuksella tai nimellä suomeksi, ruotsiksi tai 
 
 Avaa harjoitusvalinnasta **Riskiklipit**. Katso liikennetilanne kuljettajan paikalta ja paina **Havaitsin vaaran** tai havaintonäppäintä (oletuksena F). Ensimmäinen painallus ratkaisee. Palautteessa voit verrata oman havaintosi ajankohtaa vaaran alkuun ja tutkia liikennetilannetta kuva kuvalta. Ajoissa havaitut tilanteet merkitään suoritetuiksi selaimeen.
 
+Palautteen aikajanalla palkki näyttää hyväksytyn havaintoajan ja vinoneliö ensimmäisen painalluksesi. Näet myös, kuinka paljon etuajassa tai myöhässä havaitsit vaaran. Ajoissa tehdyn havainnon kohdalla aikaero lasketaan hyväksytyn aikavälin alusta. Vertaa palautteen painikkeilla aikavälin ensimmäistä ja viimeistä ruutua omaan havaintoosi. Aikajanan nuolinäppäimillä voit siirtyä ruudun kerrallaan.
+
 Harjoituksessa **Kohtaaminen pimeällä maantiellä** vaihdat kauko- ja lähivaloja (H) ja ilmoitat pientareen jalankulkijasta (F). Molemmat näppäimet voi vaihtaa asetuksissa. Uusinnan havaintovalikko vie suoraan valojen vaihtoon tai jalankulkijan havaintohetkeen.
 
 Harjoituksessa **Huurtuneet lasit talviaamuna** auto on aluksi pysähdyksissä. Kytke puhallus laseille **U**-näppäimellä tai mittariston **Huurteenpoisto**-painikkeella. Odota, että näet ajoradan reunat. Jos katkaiset puhalluksen, kosteus kertyy takaisin. Uusinnan havaintovalikossa voit verrata näkyvyyttä liikkeellelähdön hetkeen.

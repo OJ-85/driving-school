@@ -2,6 +2,8 @@ import type { LessonLanguage } from './lesson-translations'
 
 export const hazardPlayerText = {
   fi:{
+    interval:'Hyväksytty havaintoaika', showDeadline:'Näytä viimeinen hyväksytty hetki',
+    offset:{early:'ennen aikavälin alkua',timely:'aikavälin alusta',late:'aikavälin päättymisen jälkeen'},
     title:'Riskiklipit', select:'Valitse liikennetilanne', seek:'Tarkastele klippiä', leave:'Palaa harjoitusvalintaan',
     instructions:'Katso tilannetta kuljettajan paikalta. Ilmoita, kun näet vaaran kehittyvän.', first:'Ensimmäinen painallus tallentuu.',
     complete:'Suoritettu', progress:'Ajoissa havaitut tilanteet', retry:'Harjoittele uudelleen', reload:'Yritä latausta uudelleen',
@@ -12,6 +14,8 @@ export const hazardPlayerText = {
     storage:'Edistymistä ei voitu tallentaa tai lukea selaimesta.', canvas:'Riskiklipin ohjaamonäkymä', theoryCanvas:'Teoriakysymyksen liikennetilanne',
   },
   sv:{
+    interval:'Godkänt tidsintervall', showDeadline:'Visa sista godkända ögonblicket',
+    offset:{early:'före intervallets början',timely:'från intervallets början',late:'efter intervallets slut'},
     title:'Riskklipp', select:'Välj trafiksituation', seek:'Granska klippet', leave:'Tillbaka till övningarna',
     instructions:'Följ situationen från förarplatsen. Markera när du ser en fara utvecklas.', first:'Den första markeringen sparas.',
     complete:'Genomfört', progress:'Situationer upptäckta i tid', retry:'Öva igen', reload:'Försök ladda igen',
@@ -22,6 +26,8 @@ export const hazardPlayerText = {
     storage:'Framstegen kunde inte sparas eller läsas i webbläsaren.', canvas:'Riskklipp från förarplatsen', theoryCanvas:'Teorifrågans trafiksituation',
   },
   en:{
+    interval:'Accepted response window', showDeadline:'Show last accepted moment',
+    offset:{early:'before the window opened',timely:'from the start of the window',late:'after the window closed'},
     title:'Hazard clips', select:'Choose a traffic situation', seek:'Review the clip', leave:'Back to exercises',
     instructions:'Watch from the driver’s seat. Mark the moment you see a hazard developing.', first:'Your first response is recorded.',
     complete:'Completed', progress:'Hazards spotted in time', retry:'Practise again', reload:'Retry loading',

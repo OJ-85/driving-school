@@ -774,13 +774,19 @@
       </div>
       <section id="clip-feedback" hidden aria-labelledby="clip-result">
         <h2 id="clip-result" tabindex="-1"></h2>
+        <div id="clip-timing">
+          <div id="clip-window"></div>
+          <div id="clip-offset"></div>
+        </div>
         <p id="clip-explanation"></p>
         <p><a id="clip-source"></a></p>
         <label for="clip-seek">Tarkastele klippiä</label>
-        <input id="clip-seek" type="range" min="0" step="1" value="0">
+        <div id="clip-track" aria-hidden="true"><span id="clip-interval"></span><span id="clip-marker"></span></div>
+        <input id="clip-seek" type="range" min="0" step="1" value="0" aria-describedby="clip-timing">
         <output for="clip-seek" id="clip-time"></output>
         <div class="clip-buttons">
           <button type="button" id="clip-cue" class="secondary">Näytä vaaran alku</button>
+          <button type="button" id="clip-deadline" class="secondary">Näytä viimeinen hyväksytty hetki</button>
           <button type="button" id="clip-response" class="secondary">Näytä oma havainto</button>
         </div>
       </section>

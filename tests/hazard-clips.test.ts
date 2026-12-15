@@ -1,5 +1,5 @@
 import { beforeAll,describe,expect,it } from 'vitest'
-import { clipFrames,clipResult,hazardClips } from '../src/learning/hazard-clips'
+import { clipFrames,clipTiming,hazardClips } from '../src/learning/hazard-clips'
 import { hazardClipTranslations } from '../src/content/hazard-clip-text'
 import { sectionLabel } from '../src/content/law-reviews'
 import { viewObscured } from '../src/sim/condensation'
@@ -529,7 +529,10 @@ describe('timed hazard recognition',() => {
   })
   it.each(hazardClips)('scores the first and last eligible frame of $title on its trimmed clock',clip => {
     const onset = clip.onset-clip.start, last = clip.deadline-clip.start
-    expect([onset-1,onset,last,last+1,null].map(tick => clipResult(clip,tick))).toEqual(['early','timely','timely','late','missed'])
+    const timings = [onset-1,onset,last,last+1,null].map(tick => clipTiming(clip,tick))
+    expect(timings.map(timing => timing.result)).toEqual(['early','timely','timely','late','missed'])
+    expect(timings.map(timing => timing.offset)).toEqual([1,0,last-onset,1,null])
+    for (const timing of timings) expect([timing.onset,timing.deadline]).toEqual([onset,last])
     const frames = clipFrames(clip)
     expect(frames[0].tick).toBe(clip.start)
     expect(frames[last+1].tick).toBe(clip.deadline+1)
