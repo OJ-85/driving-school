@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Koeajon tallenteiden palautus tiedostosta (1.6, 8.4, 15.3 ja 16.9–16.10). Koehistoriasta voi palauttaa valitun kokeen puuttuvat tallenteet ilman tiliä. Peli tarkistaa varmuuskopiosta kokeen tunnisteen, ajankohdan, reitin, osuuksien järjestyksen, ajosyötteet ja kokonaiskeston. Tallennus lisää puuttuvat tiedot yhdessä tapahtumassa. Virhe peruu koko lisäyksen. Olemassa olevat tallenteet, arviot, muut kokeet ja asetukset säilyvät. Onnistuneen palautuksen jälkeen palautetun osuuden voi avata Enterillä.
+
 Koeajon itsearvioinnin säilyminen varmuuskopiota tuotaessa (1.6, 8.4, 8.7, 11.8 ja 15.3). Jos varmuuskopio on tehty ennen itsearviointia, aiemmin annetut arviot säilyvät. Vain neljän osa-alueen vastaukset muodostavat valmiin itsearvioinnin. Valinta ”En osaa arvioida” on vastaus. Kahden selainprofiilin testi lataa tiedoston ennen arviointia ja sen jälkeen sekä tarkistaa arvosanat, valmiusmittarin ja törmäystapahtuman uusinnan.
 
 Koeajon tallenteen palautus koehistoriasta (8.4, 15.4 ja 16.9–16.10). Synkronointia tukevassa asennuksessa puuttuvan tallenteen ilmoituksesta pääsee suoraan tilikoodiin tai synkronointipainikkeeseen. Käyttäjä käynnistää siirron itse. Asetusten sulkeminen palauttaa valittuun kokeeseen. Kun tallenne palautuu, kohdistus siirtyy korjatun osuuden uusintaan. Myös kesken latauksen suljetut asetukset huomioidaan, jos käyttäjä katsoo yhä samaa koetta.

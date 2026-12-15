@@ -90,6 +90,92 @@ export default async function examBackup(root,base) {
     await restore(first,completed)
     await field(first,'saved-exam-run-1').waitFor()
     assert.deepEqual(await first.locator('#history-exam-grades tr td:first-of-type').allTextContents(),['5','En osaa arvioida','2','4'])
-    return {profiles:2,stages:stages.length,impact,restoredRatings:4}
+    const offline=browser.browserType().name()==='chromium'
+    if (offline) {
+      await close(second,'history')
+      await second.waitForFunction(()=>!!navigator.serviceWorker.controller)
+      await field(second,'open-settings').click()
+      await second.locator('#offline-panel summary').click()
+      await field(second,'offline-save').click()
+      await field(second,'offline-status').filter({hasText:'Peli on valmis'}).waitFor({timeout:90000})
+      await target.setOffline(true)
+      await second.reload()
+      await field(second,'open-history').click()
+      await field(second,'saved-exam-run-1').waitFor()
+    }
+
+    // Lose only the road inputs and try an unrelated file before restoring.
+    const restoreButton=field(second,'history-exam-restore')
+    const notice=field(second,'history-exam-replay-status')
+    const choose=async file=>{
+      const chooser=second.waitForEvent('filechooser')
+      await restoreButton.click()
+      await (await chooser).setFiles(file)
+    }
+    const remove=async keys=>{
+      await close(second,'history')
+      await second.evaluate(keys=>new Promise((resolve,reject)=>{
+        const request=indexedDB.open('ajovuoro')
+        request.onerror=()=>reject(request.error)
+        request.onsuccess=()=>{
+          const db=request.result
+          const tx=db.transaction('exam-replays','readwrite')
+          for (const key of keys) tx.objectStore('exam-replays').delete(key)
+          tx.oncomplete=()=>{db.close();resolve()}
+          tx.onabort=()=>{db.close();reject(tx.error)}
+        }
+      }),keys)
+      await field(second,'open-history').click()
+      await restoreButton.waitFor()
+    }
+    await remove([[attempt.key,1]])
+    await choose({...early,buffer:Buffer.from('{}')})
+    await notice.filter({hasText:'Kokeile toista varmuuskopiota'}).waitFor()
+    assert.equal(await field(second,'saved-exam-run-1').isVisible(),false)
+    await field(second,'saved-exam-run-0').waitFor()
+    const file=JSON.parse(early.buffer.toString())
+    file.progress['exam-replays'].find(row=>row.key===attempt.key).value[0].assessment.suggestion='Keep the local summary'
+    file.preferences['ajovuoro.briefing-language']='sv'
+    file.progress['exam-attempts'].push({key:'other',value:{...attempt.value,id:'other'}})
+    file.progress['passed-tasks'].push({key:'unrelated',value:true})
+    const selective={...early,buffer:Buffer.from(JSON.stringify(file))}
+    await choose(selective)
+    await notice.filter({hasText:'tallenteet ovat käytettävissä'}).waitFor()
+    await second.waitForFunction(()=>document.activeElement?.id==='saved-exam-run-1')
+    assert.equal(await restoreButton.isVisible(),false)
+    await checkReport()
+    await close(second,'history')
+    const after=JSON.parse((await download(second)).buffer.toString())
+    assert.deepEqual(after.progress,JSON.parse(completed.buffer.toString()).progress)
+    assert.notEqual(after.preferences['ajovuoro.briefing-language'],'sv')
+
+    // A missing archive needs its summary and both stages. A failed last
+    // insert must leave no partial recovery. Retry with the identical file.
+    await field(second,'open-history').click()
+    await field(second,'saved-exam-run-1').waitFor()
+    await remove([attempt.key,[attempt.key,0],[attempt.key,1]])
+    await second.evaluate(()=>{
+      const add=IDBObjectStore.prototype.add
+      IDBObjectStore.prototype.add=function(value,key){
+        if (this.name==='exam-replays' && Array.isArray(key) && key[1]===1) {
+          IDBObjectStore.prototype.add=add
+          this.transaction.abort()
+          return
+        }
+        return add.call(this,value,key)
+      }
+    })
+    await choose(early)
+    await notice.filter({hasText:'Tallennus epäonnistui'}).waitFor()
+    await close(second,'history')
+    assert.deepEqual(JSON.parse((await download(second)).buffer.toString()).progress['exam-replays'],[])
+    await field(second,'open-history').click()
+    await choose(early)
+    await notice.filter({hasText:'tallenteet ovat käytettävissä'}).waitFor()
+    await second.waitForFunction(()=>document.activeElement?.id==='saved-exam-run-0')
+    await second.reload()
+    await field(second,'open-history').click()
+    await checkReport()
+    return {profiles:2,stages:stages.length,impact,restoredRatings:4,selective:true,rollback:true,offline}
   } finally { await Promise.all([source.close(),target.close()]) }
 }

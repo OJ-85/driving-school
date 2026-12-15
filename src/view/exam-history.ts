@@ -17,6 +17,8 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
   const meter = el('exam-streak') as HTMLProgressElement
   const status = el('exam-history-status')
   const replayStatus = el('history-exam-replay-status')
+  const restore = el('history-exam-restore') as HTMLButtonElement
+  const file = el('history-exam-file') as HTMLInputElement
   const recovery = el('history-exam-recover')
   let recover: OpenSync | undefined
   const pending = new Map<string, ExamAttempt>()
@@ -53,10 +55,42 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
     record({ ...attempt, answers })
     void open(attempt.id)
   })
-  async function select(focusId?:string) {
+  async function restoreBackup(attempt:ExamAttempt,index:number,backup:File) {
+    const request = ++generation
+    const current = () => dialog.open && request === generation && picker.value === attempt.id
+    const copy = examResultText[preferredLanguage()]
+    restore.disabled = true
+    replayStatus.textContent = copy.backupReading
+    let writing = false
+    try {
+      const {readExamBackup,restoreExamRecordings} = await import('../learning/exam-backup')
+      const stages = readExamBackup(JSON.parse(await backup.text()),attempt)
+      if (!current()) return
+      if (!stages) {
+        replayStatus.textContent = copy.backupInvalid
+        return
+      }
+      writing = true
+      await restoreExamRecordings(attempt,stages)
+      if (current()) await select('saved-exam-run-'+index,true)
+    } catch {
+      if (current()) replayStatus.textContent = writing ? copy.backupFailed : copy.backupInvalid
+    } finally {
+      if (current()) {
+        restore.disabled = false
+        restore.focus()
+      }
+    }
+  }
+  async function select(focusId?:string,restored=false) {
     const request = ++generation
     const section = el('history-exam-stages'), list = el('history-exam-runs')
     replayStatus.textContent = ''
+    replayStatus.classList.remove('restored')
+    restore.hidden = true
+    restore.disabled = false
+    restore.onclick = null
+    file.onchange = null
     recovery.hidden = true
     recovery.onclick = null
     section.hidden = true
@@ -70,7 +104,15 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
     if (attempt?.answers) {
       const copy = examResultText[language]
       const missing = (message:string,index:number) => {
-        replayStatus.textContent = message
+        replayStatus.textContent = message+' '+copy.backupHelp
+        restore.hidden = false
+        restore.textContent = copy.restore
+        restore.onclick = () => file.click()
+        file.onchange = () => {
+          const chosen = file.files?.[0]
+          file.value = ''
+          if (chosen && dialog.open) void restoreBackup(attempt,index,chosen)
+        }
         if (!recover) return
         replayStatus.textContent += ' '+copy.recoverHelp
         recovery.textContent = copy.recover
@@ -102,6 +144,10 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
           return {scenarioId:summary.scenarioId,original,events,available:available?.has(index) ?? true}
         }),language,(index,origin,tick) => void openReplay(attempt.id,index,origin,stages[index],language,tick))
         section.hidden = false
+        if (restored && restore.hidden) {
+          replayStatus.classList.add('restored')
+          replayStatus.textContent = copy.backupRestored
+        }
         if (focusId) (document.getElementById(focusId) ?? replayStatus).focus()
       } catch {
         if (request === generation) replayStatus.textContent = examResultText[language].replayError
