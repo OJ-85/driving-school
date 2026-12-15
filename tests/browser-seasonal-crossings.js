@@ -55,17 +55,62 @@ async root => {
         const entry=Number(await find('ensimmäiset renkaat liukkaalla'))
         if (!entry || !brakeTick || (brakeTick>entry)!==late) throw Error('Wrong braking order on '+season)
         await choices.selectOption(String(entry))
+        await page.evaluate(()=>window.advanceDrive())
+        if (await page.locator('#junction-paths').isHidden()) throw Error('Expected the overhead surface view')
         if (await page.locator('#timeline').inputValue()!==String(entry) || !(await page.locator('#timestamp').textContent()).includes('2/4'))
           throw Error('Replay lost the first axle')
+        async function jump(key,tick,tyres) {
+          const button=page.locator('#junction-moments [data-moment="'+key+'"]')
+          await button.evaluate(node=>{node.click();window.advanceDrive()})
+          if (await page.locator('#timeline').inputValue()!==String(tick) || await button.getAttribute('aria-current')!=='time')
+            throw Error('Timeline and observation menu differ at '+key)
+          const shown=await page.locator('#crossing-tyres').getAttribute('d')
+          if ((shown.match(/M/g)??[]).length!==tyres || !(await page.locator('#timestamp').textContent()).includes(tyres+'/4'))
+            throw Error('Incorrect tyre count at '+key)
+        }
+        await jump('frontOn',entry,2)
+        if (!(await page.locator('#shared-reading').textContent()).includes(late?'s jälkeen':'s ennen'))
+          throw Error('Incorrect braking time at the slippery patch')
+        if (!(await page.locator('#crossing-patch').getAttribute('d'))) throw Error('Missing patch outline')
+        const full=Number(await find('Kaikki renkaat liukkaalla'))
+        await jump('allOn',full,4)
         if (!late) {
+          const rear=Number(await find('Vain takarenkaat liukkaalla'))
           const exit=await find('Kaikki renkaat jälleen märällä asfaltilla')
-          await choices.selectOption(exit)
-          if (!(await page.locator('#timestamp').textContent()).includes('0/4')) throw Error('Wet grip did not return')
+          if (!(entry<full && full<rear && rear<Number(exit))) throw Error('Unexpected axle order')
+          await jump('rearOn',rear,2)
+          await jump('allOff',exit,0)
+          await jump('frontOn',entry,2)
+          await page.screenshot({path:'test-results/seasonal-entry-'+season+'.png',clip:await page.locator('.viewport').boundingBox()})
         } else {
           await page.locator('#timeline').evaluate(node=>{node.value='65';node.dispatchEvent(new Event('input'));window.advanceDrive()})
           await page.screenshot({path:'test-results/seasonal-'+season+'.png',clip:await page.locator('.viewport').boundingBox()})
         }
         seen.push({season,late,brakeTick,entry})
+        if (season==='leaves' && late) {
+          const click=id=>page.locator('#'+id).evaluate(node=>node.click())
+          await click('primary')
+          await page.waitForFunction(()=>document.getElementById('history-save-status').hidden)
+          for(const [language,label,decimal] of [['en','first tyres on the slippery patch',/\d+\.\d km\/h/],
+            ['sv','första däcken på halt underlag',/\d+,\d km\/h/]]) {
+            await click('open-settings')
+            await page.locator('#settings-language').selectOption(language)
+            await page.locator('#settings form[method=dialog] button').evaluate(node=>node.click())
+            await page.reload()
+            await page.locator('#startup').waitFor({state:'hidden'})
+            await click('open-history')
+            await page.locator('#history-replay').waitFor()
+            await click('history-replay')
+            await page.locator('#replay-tools').waitFor()
+            const option=choices.locator('option').filter({hasText:label})
+            if (Number(await option.getAttribute('value'))!==entry || !decimal.test(await option.textContent()))
+              throw Error('Saved surface marker changed in '+language)
+            await jump('frontOn',entry,2)
+            if (!decimal.test(await page.locator('#timestamp').textContent())) throw Error('Wrong speed format in '+language)
+            await page.reload()
+            await page.locator('#startup').waitFor({state:'hidden'})
+          }
+        }
       }
     }
     return seen

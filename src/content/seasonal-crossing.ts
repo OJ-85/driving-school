@@ -9,9 +9,13 @@ export const seasonalPatches = {
 } as const
 export type SeasonalSurface = keyof typeof seasonalPatches
 
-export function axlesOnPatch(season:SeasonalSurface, z:number) {
+export function axleOnPatch(season:SeasonalSurface, axleZ:number) {
   const {startZ,endZ} = seasonalPatches[season]
-  return axlePositions.filter(offset => z + offset <= startZ && z + offset >= endZ).length
+  return axleZ <= startZ && axleZ >= endZ
+}
+
+export function axlesOnPatch(season:SeasonalSurface, z:number) {
+  return axlePositions.filter(offset => axleOnPatch(season,z + offset)).length
 }
 
 export function seasonalDeceleration(season:SeasonalSurface, z:number) {

@@ -72,6 +72,7 @@ import { busStop } from '../sim/bus-stop'
 import { busLaneStage, laneChange } from '../sim/lane-change'
 import { laneChangeHeading } from './lane-change-guide'
 import { axlesOnPatch } from '../content/seasonal-crossing'
+import { crossingSpeed } from './crossing-guide'
 import { screenedCrossingText } from '../content/screened-crossing-text'
 import { crossings, vanScreensWalker, walkerOnFarPavement } from '../sim/crossing'
 import { nightRoad } from '../sim/night-road'
@@ -98,7 +99,6 @@ import { signGuideText } from '../content/sign-guide-text'
 import { schoolZoneText } from '../content/school-zone-text'
 import { nearChildren, postedLimit, schoolZone } from '../sim/school-zone'
 
-const kmh = (speed:number) => (speed*3.6).toLocaleString('fi',{minimumFractionDigits:1,maximumFractionDigits:1})
 const el = (id: string) => document.getElementById(id)!
 const timeline = el('timeline') as HTMLInputElement
 const play = el('play')
@@ -632,7 +632,7 @@ const replayCaptions: { [W in World]?: Caption<W> } = {
       const wheels = 2 * axlesOnPatch(frame.season, frame.z)
       const text = crossingPracticeText[language]
       const surface = language === 'fi' ? text[frame.season] + ' ' + text.wheels + ': ' : text[frame.season] + ' · ' + text.wheels + ' '
-      parts.push(surface + wheels + '/4', kmh(frame.speed) + ' km/h')
+      parts.push(surface + wheels + '/4', crossingSpeed(frame.speed,language))
     }
     return parts
   },
@@ -901,29 +901,17 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         checks.push(...guideChecks)
         checks.sort((a,b)=>a.tick-b.tick)
       }
-      if (end.world === 'crossing' && (crossings.scenarios[end.crossing].stoppedVan || end.runStartedAt!=null)) {
-        observations.labels![0].textContent = end.runStartedAt!=null ?
-          crossingPracticeText[language].events : screenedCrossingText[language].observations
-        checks.push(...guideChecks)
-        checks.sort((a,b) => a.tick-b.tick)
+      if (end.world === 'crossing' && (end.season || crossings.scenarios[end.crossing].stoppedVan || end.runStartedAt!=null)) {
+        const text=crossingPracticeText[language]
+        observations.labels![0].textContent = end.season ? text.surface :
+          end.runStartedAt!=null ? text.events : screenedCrossingText[language].observations
+        if (!end.season) {
+          checks.push(...guideChecks)
+          checks.sort((a,b) => a.tick-b.tick)
+        }
       }
       const nightChecks=end.world==='night-road' ? groupRoadMoments(guideChecks,checks) : undefined
       if(nightChecks) observations.labels![0].textContent=nightGuideText[language].title
-      if (end.world === 'crossing' && end.season) {
-        const text=crossingPracticeText[language]
-        observations.labels![0].textContent = text.surface
-        const entry = frames.find(f => f.world === 'crossing' && f.season && axlesOnPatch(f.season,f.z) > 0)
-        if (entry) {
-          checks.push({tick:entry.tick,label:text[end.season]+' · '+text.first+' · '+kmh(entry.speed)+' km/h'})
-          const exit = frames.find(f => f.tick > entry.tick && f.world === 'crossing' && f.season && !axlesOnPatch(f.season,f.z))
-          if (exit) checks.push({tick:exit.tick,label:text.exit})
-        }
-        if (end.runStartedAt == null) {
-          const brake = frames.find(f => f.world === 'crossing' && f.brake > 0)
-          if (brake) checks.push({tick:brake.tick,label:text.brake})
-        }
-        checks.sort((a,b) => a.tick-b.tick)
-      }
       if (end.world === 'crossing' && end.glass) {
         const text = demisterText[language]
         observations.labels![0].textContent = text.events
@@ -979,6 +967,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         ? handlingReplay(end,frames,record.inputs,checks,language) : undefined
       // When the drive includes dashboard controls, keep their broader accessible label.
       if (handlingChecks && !hasControls) observations.labels![0].textContent=handlingChecks.heading
+      if(end.world==='crossing' && end.season) cityChecks=groupRoadMoments(guideChecks,checks)
       const grouped=cityChecks?.labels ?? freeChecks?.labels ?? examChecks?.labels ?? nightChecks?.labels ?? signedChecks?.labels ?? schoolChecks?.labels ?? motorwayChecks?.labels ?? entryChecks?.labels ?? peltotieChecks?.labels ?? tourChecks?.labels ?? parkingChecks?.labels ?? handlingChecks?.labels
       const options=grouped ? Array.from(grouped,([tick,label])=>({tick,label})) : checks
       observations.replaceChildren(new Option(options.length ? copy.seekCheck : copy.noChecks, ''))

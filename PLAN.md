@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Sohjon ja märkien lehtien uusinta (8.4, 8.6, 12.9 ja 16.9). Havaintovalikko ja aikajana käyttävät samoja tallenteesta laskettuja renkaiden siirtymiä kuin yläkuva. Jarrutuksen ajoitusta voi verrata eturenkaiden saapumiseen liukkaalle. Nopeus esitetään uusinnan kielen mukaan. Uusinta käyttää harjoituksen akselien sijainteja ja tienpinnan rajoja.
+
 Koko opetuspolun kielitesti (9.1, 11.1, 16.7 ja 16.9). Paikallisen ZIP-paketin polkutesti ajaa tunnit 1–8 ja lyhyen koeajon myös ruotsiksi tai englanniksi. Testi varmistaa kielen säilymisen sivun uudelleenlatauksen ja istunnon jatkamisen jälkeen sekä tarkistaa reittitiedot, itsearvioinnin, koetuloksen, edistymisnäkymän ja uusinnan valitulla kielellä.
 
 Kiertoliittymään saapuminen (7.8, 8.4, 9.2 ja 9.4). Yksikaistaisen kiertoliittymän kaikilla kolmella reitillä opettaja seuraa kiertävän auton etenemistä tulosuunnan kohdalla. Ohje ja uusinnan kaksi aikajanamerkkiä perustuvat auton koko koriin ja liittymän leveyteen. Tuntien 5–8 polkutesti ei enää käytä kiinteitä odotusaikoja liikenteen väistämiseen.

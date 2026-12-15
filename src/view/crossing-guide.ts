@@ -12,6 +12,10 @@ import {crossingMeasurements} from './crossing-measurements'
 
 const el=(id:string)=>document.getElementById(id)!
 
+export function crossingSpeed(speed:number,language:LessonLanguage) {
+  return (speed*3.6).toLocaleString(language,{minimumFractionDigits:1,maximumFractionDigits:1})+' km/h'
+}
+
 function projectCrossing(state:CrossingState) {
   const {centerZ:z,screened}=crossingRoad
   const x=state.walkerX
@@ -36,16 +40,23 @@ export function crossingGuide(frames:readonly Session[],language:LessonLanguage,
   const data=crossingMeasurements(frames,inputs,guide,language)
   const copy=crossingReplayText[language], practice=crossingPracticeText[language]
   const screened=screenedCrossingText[language], review=residentialReview[language]
-  const labels={...copy.labels,brake:practice.brake,run:practice.run,demisted:demisterText[language].visible}
+  const frontOn=guide.season && guide.patchSpeed!==undefined ?
+    practice[guide.season]+' · '+practice.first+' · '+crossingSpeed(guide.patchSpeed,language) : practice.first
+  const labels={...copy.labels,brake:practice.brake,run:practice.run,demisted:demisterText[language].visible,
+    frontOn,allOn:practice.allOn,rearOn:practice.rearOn,allOff:practice.exit}
   const title=guide.van ? copy.vanTitle : copy.title
-  const timeline=guide.timeline.map<{key:string,tick:number,label:string}>(({key,tick})=>({key,tick,label:labels[key]}))
+  const overhead=(key:string)=>!!guide.season && ['brake','frontOn','allOn','rearOn','allOff'].includes(key)
+  const timeline=guide.timeline.map<{key:string,tick:number,label:string,view?:'above'}>(({key,tick})=>({
+    key,tick,label:labels[key],view:overhead(key)?'above':undefined,
+  }))
   if(data.closest) {
     timeline.push(data.closest)
     timeline.sort((a,b)=>a.tick-b.tick)
   }
-  const observations=guide.observations.map(({key,tick})=>({tick,
-    label:key==='brake'|| key==='run' ? practice[key] : screened[key]}))
+  const observationLabels={...labels,...screened}
+  const observations=guide.observations.map(({key,tick})=>({tick,label:observationLabels[key],above:overhead(key)}))
   const phases={...copy.phase,child:practice.ready,run:practice.running,
+    frontOn:practice.frontAdvice,allOn:practice.allAdvice,rearOn:practice.rearAdvice,allOff:practice.exit,
     pavement:guide.child ? practice.clear : screened.clear,
     clear:guide.van ? review.stopped : review.clear,timeout:review.crossingTimeout}
   return {world:'crossing' as const,title,timeline,observations,
