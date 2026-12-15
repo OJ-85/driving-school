@@ -107,6 +107,7 @@ export function startSession(id: string, seed = defaultSeed(id)): Session {
   throw new Error('Tuntematon skenaario.')
 }
 export function advanceSession(state: Session, input: Input, version: Recording['version']): Session {
+  if(input.navigate!==undefined && (version!==freeDriveVersion || state.world!=='free-drive')) throw Error('Tämä tallenne ei tue määränpään vaihtoa.')
   if (state.outcome !== 'driving') return state
   if (!!state.horn !== !!input.horn) state = { ...state, horn: !!input.horn }
   if (input.parkingBrake !== undefined && input.parkingBrake !== state.parkingBrake) {
@@ -169,7 +170,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | typeof combinedVersion
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | typeof combinedVersion | typeof freeDriveVersion
   freeDestination?: FreeDestination
   kallioRoute?: KallioEndpoints
   authored?: AuthoredScenario
@@ -258,7 +259,7 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && (value<=57 || stationRecordingIds.has(value) || value===freeDriveVersion || value===combinedVersion)
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && (value<=57 || stationRecordingIds.has(value) || value===64 || value===freeDriveVersion || value===combinedVersion)
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown, kallioRoute?:unknown}) {
@@ -292,7 +293,7 @@ export function startRecording(record: {version:number, scenarioId:string, seed:
       record.authored!==undefined || record.assists!==undefined || record.entryKmh!==undefined) throw Error('Virheellinen pyörätien jatkeen harjoitustallenne.')
     return startCycleCrossingPractice(record.seed,record.scenarioId,version===33 ? 33 : 30)
   }
-  const freeVersion=version===21 || version===22 || version===23 || version===24 || version===25 || version===26 || version===27 || version===28 || version===29 || version===30 || version===33 || version===freeDriveVersion
+  const freeVersion=version===21 || version===22 || version===23 || version===24 || version===25 || version===26 || version===27 || version===28 || version===29 || version===30 || version===33 || version===64 || version===freeDriveVersion
   if (freeVersion || record.scenarioId === freeDriveId || record.freeDestination !== undefined) {
     const destination = freeDestinations.findIndex(place => place === record.freeDestination)
     const density=record.trafficDensity

@@ -1,4 +1,5 @@
 import { isCheck, validHeadPose } from './observation'
+import { freeDestinations, freeNavigationVersion } from '../content/free-driving'
 import { neutral, type Input } from './vehicle'
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -6,6 +7,7 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
 }
 
 const allowed: Record<Exclude<keyof Input, 'check' | 'head'>, readonly unknown[]> = {
+  navigate:freeDestinations,
   manualGear:[2,3], clutch:['lift'], restart:[true,false], parkingDisc:['none'],
   gas: [true, false], brake: [true, false], look: [-1,0,1], steer: [-1,0,1], analog: [true],
   selectGear: ['P','R','N','D'], signal: ['off','left','right'],
@@ -31,8 +33,9 @@ function validateInput(input: unknown, where: string): asserts input is Input {
   if (!('gas' in input && 'brake' in input && 'look' in input)) throw new Error(where + ' tarvitsee gas-, brake- ja look-arvot.')
 }
 
-export function checkedInput(value: unknown, where: string, partial: boolean) {
+export function checkedInput(value: unknown, where: string, partial: boolean, version?:number) {
   const input = partial && isPlainObject(value) ? { ...neutral, ...value } : value
   validateInput(input, where)
+  if(input.navigate!==undefined && version!==freeNavigationVersion) throw Error(where+' ei tue määränpään vaihtoa.')
   return input
 }

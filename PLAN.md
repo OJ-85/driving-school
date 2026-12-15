@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Määränpään vaihto kesken vapaan ajon (4.7 ja 8.6). Uusintaversio 66 säilyttää alkuperäisen määränpään ja tallentaa uuden valinnan ajosyötteenä. Simulaatio voi jatkaa perille saapumisen jälkeen seuraavaan kohteeseen. Tallenteen lukija tarkistaa valinnat myös synkronoinnissa ja komentorivillä. Aiemmat tallenteet säilyttävät alkuperäiset reittinsä.
+
 Reitin muutokset vapaan ajon uusinnassa (4.7, 8.6 ja 16.9). Kun auto siirtyy risteyksessä eri kadulle tai jatkaa suoraan opastetun käännöksen ohi, uusinta vertaa opastusta ajettuun suuntaan. Havaintovalikko ja aikajanan painike vievät reitin vaihtumiseen myös ajohistoriasta. Navigaattorin uusi ohje näkyy muun palautteen rinnalla eikä reittivalinnasta tule virhettä.
 
 Vapaan ajon reittikartta (4.7, 6.5 ja 16.9). Koivulan navigaattorista voi avata kartan ennen lähtöä ja tauolla. Kartta ja vaiheittaiset ohjeet seuraavat samoja katuvalintoja kuin puheopastus. Jäljellä oleva matka lasketaan nykyisestä sijainnista katujen keskilinjoja pitkin. Ajossa ja ilman määränpäätä kartta pysyy piilossa.
