@@ -1,4 +1,5 @@
 import { parkingRoads } from '../content/road-scenarios'
+import { course, courseFile } from '../content/course-scenarios'
 import { kallioWalkerPoint } from '../content/kallio-crossings'
 import { approachPoint, approachWidth, stopZone } from '../content/kallio-approach'
 import { plannedRoadWidth, recordedKallioRoute, routePoint } from '../content/kallio-route-drive'
@@ -9,6 +10,38 @@ import type { Session } from '../sim/replay'
 
 type World = Session['world']
 type Point = { x: number, z: number }
+type Bounds = {left:number,right:number,top:number,bottom:number}
+
+// Keep the full manoeuvre steady during a normal run. A deviation expands
+// only the affected edge. The 2.6 m envelope includes the mirrors and the
+// bumper corners at every heading, even when the learner stops diagonally.
+function fitManoeuvre(bounds:Bounds,car:Point,width:number,height:number,fov:number) {
+  const left=Math.min(bounds.left,car.x-2.6), right=Math.max(bounds.right,car.x+2.6)
+  const top=Math.min(bounds.top,car.z-2.6), bottom=Math.max(bounds.bottom,car.z+2.6)
+  // Match #junction-caption's two-line area. It moves below the location
+  // label at 35 rem. Reserve it even when the guide is toggled off.
+  const inset=Math.min(.58,(width<=560 ? 134 : 88)/height)
+  const span=Math.max((bottom-top+2)/(1-inset),(right-left+2)*height/width)
+  return {
+    x:(left+right)/2,z:(top+bottom-inset*span)/2,
+    // At roof height the entire footprint must still fit the viewport.
+    height:1.8+span/(2*Math.tan(fov*Math.PI/360)),
+  }
+}
+
+const bays=[course.stopBay,course.reverseBay]
+const courseBounds={
+  left:Math.min(...course.cones.map(([x])=>x),...bays.map(b=>b.x-b.width/2)),
+  right:Math.max(...course.cones.map(([x])=>x),...bays.map(b=>b.x+b.width/2)),
+  top:Math.min(...course.cones.map(([,z])=>z),...bays.map(b=>b.z-b.length/2)),
+  bottom:Math.max(...course.cones.map(([,z])=>z),...bays.map(b=>b.z+b.length/2)),
+}
+
+export function courseBayFraming(state:Extract<Session,{world:'course'}>,width:number,height:number,fov:number) {
+  if(state.variant==='reverse') return fitManoeuvre(courseBounds,state,width,height,fov)
+  if(state.drill!=='stop' && state.drill!=='combined') return
+  return fitManoeuvre({...courseBounds,bottom:Math.max(courseBounds.bottom,courseFile.spawn.z+2.6)},state,width,height,fov)
+}
 
 // Keep the crossing in view on portrait screens too. Fade the influence of
 // distant actors so the camera never jumps when the nearest walker changes.
