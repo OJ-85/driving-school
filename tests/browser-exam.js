@@ -231,6 +231,8 @@ async root => {
     await savedEvent.focus()
     await page.keyboard.press('Enter')
     await warning.filter({hasText:missing}).waitFor()
+    if (await page.locator('#lesson-sync').evaluate(el=>el.hidden) &&
+        await page.locator('#history-exam-recover').isVisible()) throw Error('Static build offered unavailable sync')
     if (!await warning.evaluate(el=>document.activeElement===el)) throw Error('Lost focus after the recording disappeared')
     const broken = page.locator('#history-exam-runs > li').nth(1)
     if (await broken.locator('button').count() || !(await broken.textContent()).includes(copy.contact) ||

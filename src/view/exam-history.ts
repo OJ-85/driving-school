@@ -9,6 +9,7 @@ import { createSelfAssessment, showExamSummary, showExamGrades, showExamPractice
 import type { FailurePackId } from '../content/failure-packs'
 
 const el = (id: string) => document.getElementById(id)!
+type OpenSync = (id:string,focusId:string)=>void
 export function createExamHistory(openPack: (id: FailurePackId) => void, preferredLanguage:()=>LessonLanguage, openExercise:(id:string)=>void,
   play:(id:string,origin:string,record:Recording,summary:ExamReplaySummary,language:LessonLanguage,tick?:number)=>void) {
   const dialog = el('history') as HTMLDialogElement
@@ -16,6 +17,8 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
   const meter = el('exam-streak') as HTMLProgressElement
   const status = el('exam-history-status')
   const replayStatus = el('history-exam-replay-status')
+  const recovery = el('history-exam-recover')
+  let recover: OpenSync | undefined
   const pending = new Map<string, ExamAttempt>()
   const recordings = new Map<string,{stages:ExamReplayArchive, writing?:Promise<void>}>()
   let displayed = new Map<string, ExamAttempt>()
@@ -54,6 +57,8 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
     const request = ++generation
     const section = el('history-exam-stages'), list = el('history-exam-runs')
     replayStatus.textContent = ''
+    recovery.hidden = true
+    recovery.onclick = null
     section.hidden = true
     list.replaceChildren()
     const attempt = displayed.get(picker.value)
@@ -63,6 +68,15 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
     reflection.reset()
     reflection.render(language)
     if (attempt?.answers) {
+      const copy = examResultText[language]
+      const missing = (message:string,index:number) => {
+        replayStatus.textContent = message
+        if (!recover) return
+        replayStatus.textContent += ' '+copy.recoverHelp
+        recovery.textContent = copy.recover
+        recovery.hidden = false
+        recovery.onclick = () => recover?.(attempt.id,'saved-exam-run-'+index)
+      }
       showExamSummary(el('history-exam-summary'),attempt,language)
       showExamGrades(el('history-exam-grades'), attempt,language,id => { dialog.close(); openExercise(id) })
       showExamPracticePacks('history-practice-packs', attempt, id => { dialog.close(); openPack(id) },language)
@@ -72,14 +86,15 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
           ? {summaries:pendingStages.map(stage => stage.summary),available:undefined}
           : await readExamReplayIndex(attempt.id)
         if (!dialog.open || request !== generation) return
-        const copy = examResultText[language]
         if (!stages?.length) {
-          replayStatus.textContent = copy.noRecording
+          missing(copy.noRecording,0)
           if (focusId) replayStatus.focus()
           return
         }
-        if (available && stages.some((_,index) => !available.has(index)))
-          replayStatus.textContent = available.size ? copy.partialRecording : copy.noRecording
+        if (available) {
+          const index = stages.findIndex((_,i) => !available.has(i))
+          if (index >= 0) missing(available.size ? copy.partialRecording : copy.noRecording,index)
+        }
         section.querySelector('h4')!.textContent = copy.tasks
         showExamStages(list,'saved-exam-run',stages.map((summary,index) => {
           const original = summary.assessment.events
@@ -156,5 +171,17 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
 
   picker.addEventListener('change', () => void select())
   dialog.addEventListener('close', () => { generation++ })
-  return { open, record }
+  return {
+    open, record,
+    enableRecovery(openSync:OpenSync) { recover = openSync },
+    refreshRecovery(id:string,focusId:string) {
+      // Settings may have closed before the repair finished. Respect any
+      // later selection or keyboard navigation while the sync was in flight.
+      if (!dialog.open || picker.value !== id || el('exam-history-content').hidden) return
+      const active = document.activeElement
+      const target = active === replayStatus || active === recovery ? focusId
+        : el('history-exam-runs').contains(active) ? active?.id : undefined
+      void select(target)
+    },
+  }
 }

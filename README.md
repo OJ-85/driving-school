@@ -448,6 +448,8 @@ Koeajojen aiemmat tulokset ja itsearvioinnit löytyvät synkronoinnin jälkeen E
 
 Jos koeajon tulos näkyy mutta jokin osuus puuttuu selaimesta, valitse **Synkronoi edistyminen** uudelleen. Kun palvelimella on koko uusinta, selain lataa sen ja tarkistaa kaikki osuudet ennen paikallisen tallenteen korvaamista. Keskeytynyt lataus jättää nykyiset osuudet ennalleen. Jos sama osuus puuttuu sekä laitteelta että palvelimelta, synkronoi ensin laite, jolla koko uusinta on tallella.
 
+Valitse puuttuvan tallenteen kohdalta **Avaa synkronointiasetukset**. Tarkista tilikoodi ja valitse **Synkronoi edistyminen**. Pelkkä asetusten avaaminen ei siirrä tietoja. Kun suljet asetukset, palaat valitsemaasi kokeeseen. Voit avata palautuneen osuuden uusinnan Enterillä. Painike on käytettävissä vain synkronointia tukevassa asennuksessa.
+
 **Palvelimen käyttöönotto.** Tavallinen julkaisu toimii staattisena ilman synkronointipalvelinta. Valinnainen palvelu käyttää Node.js:ää ja SQLite-tiedostoa. Voit kokeilla synkronointia ajamalla seuraavat komennot kahdessa PowerShell-päätteessä projektin juuresta.
 
 ```powershell

@@ -119,6 +119,22 @@ async root => {
     await field(second,'history-exam').selectOption('historical-41')
     if (!(await field(second,'history-exam').locator('option:checked').innerText()).includes('Short driving test')) throw Error('Legacy test format lost')
     if (await field(second,'history-exam-evidence').isVisible()) throw Error('Legacy exam acquired observations')
+    await second.setViewportSize({width:390,height:844})
+    for (const [language,action,help] of [
+      ['sv','Öppna synkroniseringsinställningarna','samma kontokod'],
+      ['fi','Avaa synkronointiasetukset','samalla tilikoodilla'],
+    ]) {
+      await field(second,'history-exam-recover').click()
+      await field(second,'settings-language').selectOption(language)
+      await close(second)
+      await has(second,'history-exam-replay-status',help)
+      await has(second,'history-exam-recover',action)
+      if (await field(second,'history-exam').inputValue() !== 'historical-41') throw Error('Recovery changed the selected exam')
+      if (await field(second,'history').evaluate(el=>el.scrollWidth>el.clientWidth+1)) throw Error('Recovery overflows the dialog')
+    }
+    await field(second,'history-exam').selectOption({index:0})
+    await field(second,'saved-exam-run-0').waitFor()
+    if (await field(second,'history-exam-recover').isVisible()) throw Error('Intact exam offers recovery')
     return {fullTest:true,eventTick,interruptedSyncRetried:true,reflectionTransferred:true,evidenceTransferred:true,ratings,persisted:true,archived:43}
   } finally { await Promise.all([a.close(),b.close()]) }
 }
