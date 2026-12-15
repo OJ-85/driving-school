@@ -1,6 +1,8 @@
 export const localSettingsText = {
   fi: {
     settings: 'Asetukset', close: 'Sulje', language: 'Kieli',
+    drivePanel:'Harjoituksen ohjeet',
+    instructionNotice:'Peli ei korvaa ajo-opetusta. Pelitunnit eivät kerrytä lakisääteisiä ajotunteja.',
     sceneError: '3D-näkymän avaaminen epäonnistui. Tarkista selaimen WebGL 2 -tuki ja laitteistokiihdytys.', technicalDetails: 'Tekniset tiedot',
     data: 'Omat tiedot',
     stored: 'Ajovuoro tallentaa tähän selaimeen oppituntien suoritukset ja ohitukset, ajopalautteet, uusinnat, koeajot, teoriakertaukset ja peliasetukset. Samalla selainprofiililla pelaavat näkevät yhteiset tulokset.',
@@ -32,6 +34,8 @@ export const localSettingsText = {
   },
   sv: {
     settings: 'Inställningar', close: 'Stäng', language: 'Språk',
+    drivePanel:'Anvisningar för övningen',
+    instructionNotice:'Spelet ersätter inte körundervisning. Tid i spelet räknas inte som lagstadgad körundervisning.',
     sceneError: '3D-vyn kunde inte öppnas. Kontrollera att webbläsaren stöder WebGL 2 och att maskinvaruacceleration är aktiverad.', technicalDetails: 'Teknisk information',
     data: 'Mina uppgifter',
     stored: 'Ajovuoro sparar genomförda och överhoppade lektioner, körrespons, repriser, körprov, teorirepetition och spelinställningar i den här webbläsaren. Alla som använder samma webbläsarprofil ser de gemensamma resultaten.',
@@ -63,6 +67,8 @@ export const localSettingsText = {
   },
   en: {
     settings: 'Settings', close: 'Close', language: 'Language',
+    drivePanel:'Exercise instructions',
+    instructionNotice:'This game does not replace driving instruction. Time spent playing does not count towards required driving lessons.',
     sceneError: 'The 3D view could not open. Check that the browser supports WebGL 2 and that hardware acceleration is enabled.', technicalDetails: 'Technical details',
     data: 'My data',
     stored: 'Ajovuoro saves completed and skipped lessons, driving feedback, replays, driving tests, theory reviews and game settings in this browser. Everyone who uses this browser profile can see the shared results.',

@@ -340,8 +340,12 @@ settingsLanguage.addEventListener('change', () => {
 })
 function updateMenuLanguage() {
   const language = path.preferredLanguage()
+  document.documentElement.lang = language
+  document.title = document.querySelector('title')!.dataset[language]!
   settingsLanguage.value = language
   const copy = localSettingsText[language]
+  el('drive-panel').setAttribute('aria-label',copy.drivePanel)
+  el('instruction-notice').textContent = copy.instructionNotice
   const sceneError = el('scene-error')
   sceneError.lang = language
   sceneError.querySelector('p')!.textContent = copy.sceneError
