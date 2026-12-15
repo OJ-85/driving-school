@@ -7,11 +7,11 @@ const radius=(size:Size)=>Math.hypot(size.x,size.y)
 // A nearest pair on two disjoint rectangles always includes a corner of one.
 // Project both sets of corners to the opposite body. This also works for old
 // recordings that play without loading the physics engine.
-export function nearbyGap(car:Pose & {outcome:string},other:Pose,kind:'car'|keyof typeof riderFootprints) {
+export function nearbyGap(car:Pose,other:Pose,kind:'car'|keyof typeof riderFootprints,contact:boolean) {
   const size=kind==='car' ? carHalfSize : riderFootprints[kind]
   const range=10
   if(Math.hypot(car.x-other.x,car.z-other.z)>range+radius(carHalfSize)+radius(size)) return
-  if(car.outcome==='collision' || roadUserContact(car,other.x,other.z,kind,1,other.heading))
+  if(contact || roadUserContact(car,other.x,other.z,kind,1,other.heading))
     return {distance:0,path:''}
 
   let distance=Infinity,path=''

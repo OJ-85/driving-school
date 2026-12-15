@@ -4,14 +4,19 @@ import {cockpitGaze} from '../content/cockpit-language'
 import {leftTurnReplayText} from '../content/left-turn-replay-text'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {junctionNetwork,turnRoads} from '../content/road-scenarios'
+import {sharedStreetReplayText} from '../content/shared-street-replay-text'
 import {eventsFor} from '../learning/assessment'
+import {carHalfSize} from '../sim/collisions'
 import {leftTurnLineDistance,type LeftTurnState} from '../sim/left-turn'
 import type {Session} from '../sim/replay'
 import {protectedTurnLights,type Light} from '../sim/traffic-lights'
 import {drawTrace,recordedTrace,type Position} from './recorded-trace'
+import {nearbyGap} from './nearby-gap'
+import {replayUnits} from './replay-units'
 
 const road=turnRoads['left-turn']
-const clearedZ=road.center.z+road.exitSide+2.2
+const clearedZ=road.center.z+road.exitSide+carHalfSize.y
+const toJunction=(z:number)=>road.center.z-road.exitSide-(z+carHalfSize.y)
 const el=(id:string)=>document.getElementById(id)!
 const colors:Record<Light,string>={green:'#65f4b1',amber:'#ffcb61',red:'#ff755a','red-amber':'#ff755a'}
 
@@ -20,13 +25,22 @@ function arrow(frame:LeftTurnState) {
     protectedTurnLights(frame.tick,frame.signalOffsetSeconds).player
 }
 
+export function oncomingGap(frame:LeftTurnState,index:number) {
+  const other={x:road.laneX,z:frame.traffic[index].z,heading:Math.PI}
+  const contact=frame.outcome==='collision' && frame.events.some(e=>
+    e.tick===frame.tick && e.rule==='contact' && e.actor===index)
+  return nearbyGap(frame,other,'car',contact)
+}
+
 export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage) {
   const end=frames.at(-1)
   if(end?.world!=='left-turn') return
   const copy=leftTurnReplayText[language],review=cityReview[language]
   const cues=cityCueText[language],gaze=cockpitGaze[language]
+  const units=replayUnits(language),text=sharedStreetReplayText[language]
   const title=end.signalOffsetSeconds===undefined ? copy.title : copy.protectedTitle
   const own:Position[]=[],traffic=end.traffic.map(():Position[]=>[])
+  const reasons=end.traffic.map(()=>new Map<number,string>())
   const timeline:{tick:number,key:string,label:string,actor?:number}[]=[]
   let previous:LeftTurnState|undefined
   let braked=false,mirror=false,shoulder=false,lineTick=Infinity
@@ -34,9 +48,20 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
   for(const frame of frames) {
     if(frame.world!=='left-turn' || previous?.tick===frame.tick) continue
     const {tick,x,z}=frame
+    const signal=frame.signalOffsetSeconds===undefined ? undefined :
+      protectedTurnLights(tick,frame.signalOffsetSeconds).oncoming
     own[tick]={x,z}
     for(const [actor,car] of frame.traffic.entries()) {
       traffic[actor][tick]={x:road.laneX,z:car.z}
+      // A red signal alone does not mean that a distant driver is braking.
+      // Use the recorded change in speed and distinguish a queue from the light.
+      const atLight=signal && signal!=='green' && !car.amberCommitted &&
+        car.z+carHalfSize.y<=-junctionNetwork.lineZ+1e-6
+      const slowing=previous && car.speed<previous.traffic[actor].speed
+      const reason=car.speed===0 ? (atLight && !car.brakingForLead ? copy.atLight : copy.stopped) :
+        car.brakingForPlayer ? copy.forYou : car.brakingForLead ? copy.forLead :
+        atLight && slowing ? copy.forLight : undefined
+      if(reason) reasons[actor].set(tick,reason)
       if(previous && previous.traffic[actor].z<=clearedZ && car.z>clearedZ) {
         timeline.push({tick,key:'cleared'+actor,actor,label:copy.car(actor+1)+' · '+copy.labels.cleared})
       }
@@ -87,6 +112,28 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
   const actorsAt=(tick:number)=>timeline.filter(m=>m.tick===tick && m.actor!==undefined).map(m=>m.actor!)
 
   function describe(frame:LeftTurnState) {
+    const own=[text.own,units.speed(Math.abs(frame.speed))]
+    const light=arrow(frame)
+    if(light) {
+      own.push(cues.arrow+' · '+cues.lights[light])
+      const remaining=leftTurnLineDistance(frame)
+      if(frame.tick<lineTick && remaining>=0) own.push(copy.toLine+' '+units.distance(remaining))
+    }
+    const cars=frame.traffic.map((car,index)=>{
+      const row=[copy.car(index+1),units.speed(car.speed)]
+      const remaining=toJunction(car.z)
+      row.push(remaining>0 ? copy.toJunction+' '+units.distance(remaining) :
+        car.z>clearedZ ? copy.labels.cleared : copy.inJunction)
+      const reason=reasons[index].get(frame.tick)
+      if(reason) row.push(reason)
+      const gap=oncomingGap(frame,index)
+      if(gap) row.push(text.gap+' '+units.distance(gap.distance))
+      return row.join(' · ')
+    })
+    return {...adviceAt(frame),reading:[own.join(' · '),...cars].join('\n')}
+  }
+
+  function adviceAt(frame:LeftTurnState) {
     const {tick,outcome,traffic,gaze:look}=frame
     const light=arrow(frame)
     const actors=actorsAt(tick)
@@ -108,8 +155,8 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
     if(frame.turnComplete) return {label,message:copy.exit}
     if(!light && traffic[0].z>clearedZ && traffic[1].z<=clearedZ) {
       // The following car may still be beyond the camera when the gap opens.
-      const distance=road.center.z-road.exitSide-(traffic[1].z+2.2)
-      const message=distance>0 ? copy.gap(Math.ceil(distance),Math.round(traffic[1].speed*3.6)) : copy.inside
+      const distance=toJunction(traffic[1].z)
+      const message=distance>0 ? copy.gap(units.distance(distance),units.speed(traffic[1].speed)) : copy.inside
       return {label,message}
     }
     return {label,message:frame.turning || light ? copy.turn : copy.approach}
@@ -120,6 +167,7 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
     drawTrace('trace-player',recordedTrace(own,tick))
     const actors=actorsAt(tick)
     for(const [index,car] of frame.traffic.entries()) {
+      el('oncoming-gap-'+index).setAttribute('d',oncomingGap(frame,index)?.path ?? '')
       const trace=recordedTrace(traffic[index],tick)
       // Split the shared lane between the cars so traces never cover the other car.
       const middle=(car.z+frame.traffic[1-index].z)/2

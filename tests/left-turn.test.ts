@@ -10,7 +10,7 @@ import { HZ, neutral, type Input } from '../src/sim/vehicle'
 import { protectedTurnLights } from '../src/sim/traffic-lights'
 import { junctionNetwork } from '../src/content/road-scenarios'
 import { turnCue } from '../src/view/exercises'
-import { leftTurnGuide } from '../src/view/left-turn-guide'
+import { leftTurnGuide, oncomingGap } from '../src/view/left-turn-guide'
 
 beforeAll(prepareCollisions)
 
@@ -64,6 +64,9 @@ describe('left turn across oncoming traffic', () => {
       const guide=leftTurnGuide(reconstruct(record),language)!
       expect(guide.timeline.find(m=>m.key==='nearMiss')).toMatchObject({tick,actor,label:row?.title})
       expect(guide.describe(frame).message).toContain(cm+' cm')
+      const rows=guide.describe(frame).reading.split('\n')
+      expect(rows[actor+1]).toContain(cm+' cm')
+      expect(rows[2-actor]).not.toContain(cm+' cm')
     }
     expect((await playRecording(packed)).state).toEqual(s)
     const old = reconstruct({...record,version:edited ? 18 : 7}).at(-1) as LeftTurnState
@@ -212,7 +215,9 @@ describe('left-turn replay guide',()=>{
       expect(tick('indicate')).toBe(3)
       expect(guide.describe(frames[6]).label).toMatch(mirror==='mirror-center' ? /Interior/ : /Left/)
       expect(tick('cleared0')).toBeLessThan(tick('cleared1'))
-      expect(guide.describe(frames[tick('cleared0')]).message).toMatch(/second car is \d+ m away.*30 km\/h/)
+      const cleared=guide.describe(frames[tick('cleared0')])
+      expect(cleared.message).toMatch(/second car is 36 m away.*29\.9 km\/h/)
+      expect(cleared.reading).toContain('Car 2 · 29.9 km/h · To junction 36 m')
       expect(guide.describe(frames[tick('cleared1')-1]).message).toContain('already in the junction')
       expect(guide.observations.map(m=>m.key)).toEqual(['cleared0','cleared1','turn','complete'])
       expect(guide.timeline.some(m=>m.key.startsWith('arrow-') || m.key==='line')).toBe(false)
@@ -231,10 +236,48 @@ describe('left-turn replay guide',()=>{
     expect(findings).toHaveLength(3)
     for(const event of findings) expect(guide.describe(frames[t]).message).toContain(event.tip)
   })
+  it.each([0,22,234,240,620])('matches both physical gaps through a turn after %i ticks',wait=>{
+    const {frames}=replay(drive(wait).record)
+    const {car}=collisionEngine()
+    let error=0
+    for(const frame of frames) for(const [index,other] of frame.traffic.entries()) {
+      const hit=car.contactShape({x:frame.x,y:frame.z},frame.heading,car,{x:leftTurn.map.laneX,y:other.z},Math.PI,10)
+      const gap=oncomingGap(frame,index)
+      if(!hit) {
+        expect(gap?.distance ?? Infinity).toBeGreaterThan(9.9999)
+        continue
+      }
+      error=Math.max(error,Math.abs(gap!.distance-Math.max(0,hit.distance)))
+      if(gap!.distance>0) {
+        const [x,z,u,v]=gap!.path.slice(1).split(/ L| /).map(Number)
+        expect(Math.hypot(u-x,v-z)).toBeCloseTo(gap!.distance,7)
+      } else expect(gap!.path).toBe('')
+    }
+    expect(error).toBeLessThan(.005)
+  })
+  it('distinguishes braking for the learner from braking behind the lead car',()=>{
+    const start=startLeftTurn(85)
+    let frame:LeftTurnState={...start,x:leftTurn.map.laneX,z:-1.85,heading:-Math.PI/2,gear:'P',speed:0}
+    const frames=[frame]
+    while(!frame.traffic[1].brakingForLead && frame.tick<1200) {
+      frame=stepLeftTurn(frame,neutral)
+      frames.push(frame)
+    }
+    const guide=leftTurnGuide(frames,'en')!
+    const forced=frames.find(f=>f.traffic[0].brakingForPlayer)!
+    expect(guide.describe(forced).reading).toMatch(/Car 1 .*Braking for you/)
+    expect(guide.describe(frame).reading).toMatch(/Car 2 .*Braking for the car ahead/)
+    expect(guide.describe(frame).reading).toMatch(/Car 1 .*Stopped/)
+    expect(guide.timeline.filter(m=>m.key==='yield').map(m=>m.actor)).toEqual([0])
+  })
   it.each([[0,0,198],[240,1,560]])('locates contact after %i ticks with the correct car',(wait,actor,at)=>{
     const {record}=drive(wait)
-    const {guide,tick}=replay(record)
+    const {guide,tick,frames}=replay(record)
     expect(tick('contact')).toBe(at)
+    const hit=frames[at]
+    expect(guide.describe(hit).reading.split('\n')[actor+1]).toContain('Gap 0 cm')
+    const traffic=hit.traffic.map((c,i)=>i===actor ? c : {...c,z:hit.traffic[actor].z-8})
+    expect(oncomingGap({...hit,traffic},1-actor)!.distance).toBeGreaterThan(0)
     expect(guide.timeline.find(m=>m.key==='contact')?.actor).toBe(actor)
     expect(guide.timeline.some(m=>m.key==='nearMiss')).toBe(false)
     expect(guide.timeline.every(m=>m.tick<=at)).toBe(true)
@@ -245,6 +288,13 @@ describe('left-turn replay guide',()=>{
     expect(tick('arrow-red')).toBe(0)
     expect(tick('arrow-red-amber')).toBe(480)
     expect(tick('arrow-green')).toBe(540)
+    const reading=(key:string)=>guide.describe(frames[tick(key)]).reading
+    expect(reading('arrow-red-amber')).toContain('Braking for the light')
+    expect(reading('arrow-green')).toContain('Waiting at the light')
+    expect(reading('arrow-green')).toContain('To stop line 12.7 m')
+    expect(reading('line')).not.toContain('To stop line')
+    expect(reading('turn')).toMatch(/Car 2 .*Waiting at the light .*Gap/)
+    expect(frames.some(f=>guide.describe(f).reading.includes('Braking for you'))).toBe(false)
     expect(tick('line')).toBeGreaterThan(tick('arrow-green'))
     expect(guide.describe(frames[tick('line')]).label).toContain('Green')
     expect(guide.timeline.some(m=>m.key==='yield' || m.key==='cleared1')).toBe(false)
