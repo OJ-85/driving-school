@@ -136,6 +136,8 @@ import { createSelfAssessment, displayExamStage, showExamReport } from './view/e
 
 const el = (id: string) => document.getElementById(id)!
 const primary = el('primary') as HTMLButtonElement
+const touchExample = el('touch-example') as HTMLButtonElement
+const exampleStatus = el('example-status')
 const speed = el('speed')
 const cockpit = el('cockpit')
 const steeringWheel = cockpit.querySelector<HTMLElement>('.wheel')!
@@ -411,6 +413,8 @@ function updateMenuLanguage() {
   el('tools-summary').textContent = catalogCopy.tools
   el('touch-notice').lang = language
   el('touch-notice').textContent = catalogCopy.touch
+  touchExample.lang = exampleStatus.lang = language
+  touchExample.textContent = junctionPractice[language].preview
   picker.setLanguage(language)
   el('open-daily').lang = language
   el('open-daily').textContent = driveHistoryText[language].daily
@@ -420,7 +424,7 @@ el('lesson-language').addEventListener('change', () => {
   updateMenuLanguage()
   if (mode === 'ready' || mode === 'paused' || (editorPreview && mode==='result') || (exam && (mode === 'self-assessment' || mode === 'result')) ||
     (mode === 'result' && hasTranslatedPractice(state))) show(mode)
-  else if (mode === 'result' && !exam && !archived) renderPracticeFeedback()
+  else if (mode === 'result' && !exam && !externalReplay) renderPracticeFeedback()
   live.dirty = true
   showBasicControls(state)
 })
@@ -446,13 +450,14 @@ export async function enableDeveloperView() {
   developerView = createDeveloperView(() => { live.dirty = true })
 }
 const review = createReview(() => { live.dirty = true }, sound.activate, sound.horn, sound.siren)
-let archived: { previous:'ready' | 'result', language:LessonLanguage, returnToHistory:()=>void } | undefined
+// The replay can belong to a different exercise than the underlying screen.
+let externalReplay: { source:'history' | 'example', previous:'ready' | 'result', language:LessonLanguage, onClose:()=>void } | undefined
 function openSavedReplay(record:Recording, assessment:DriveReport['assessment'], language:LessonLanguage, titleText:string,
-  returnToHistory:()=>void, tick?:number, retry?:RetryControls) {
+  onClose:()=>void, tick?:number, retry?:RetryControls) {
   if (mode !== 'ready' && mode !== 'result') return
   const copy = assessmentText[language]
   review.open(record,tick,assessment,retry,language)
-  archived = { previous:mode,language,returnToHistory }
+  externalReplay = { source:'history',previous:mode,language,onClose }
   show('replay')
   const title = el('title'), stage = el('stage'), description = el('description')
   title.lang = stage.lang = primary.lang = language
@@ -494,8 +499,9 @@ const issueDialog = createIssueReporter(path.preferredLanguage, language => {
   const copy = issueReportText[language]
   if (mode === 'replay') {
     const run = review.reportContext(language)
-    const view = archived ? assessmentText.fi.savedReplay : el('stage').textContent || issueReportText.fi.replay
-    const displayView = language === 'fi' ? view : archived ? assessmentText[language].savedReplay : copy.replay
+    const saved = externalReplay?.source === 'history'
+    const view = saved ? assessmentText.fi.savedReplay : el('stage').textContent || issueReportText.fi.replay
+    const displayView = language === 'fi' ? view : saved ? assessmentText[language].savedReplay : copy.replay
     return { view, displayView, runs: [{ ...run, ...reportTitles(run.record, language) }] }
   }
   if (exam && mode === 'result') {
@@ -714,6 +720,9 @@ function show(next: Mode, preloadPhysics = true) {
   el('self-assessment').hidden = !reflecting
   primary.hidden = reflecting || touchBlocked()
   el('touch-notice').hidden = !touchBlocked()
+  touchExample.hidden = next !== 'ready' || !render || !(touchOnly || navigator.maxTouchPoints > 0) ||
+    !!exam || !!editorPreview || !!daily || freeDriving
+  exampleStatus.hidden = true
   el('controls').hidden = report || reflecting
   el('feedback').hidden = !report
   el('replay-tools').hidden = next !== 'replay'
@@ -753,7 +762,7 @@ function show(next: Mode, preloadPhysics = true) {
   const language = path.preferredLanguage(), milestones = milestoneText[language]
   const editing = !!editorPreview && (next === 'ready' || next === 'result' || next === 'paused')
   el('edit-preview').hidden = !editing
-  if (editorPreview && !archived) {
+  if (editorPreview && !externalReplay) {
     el('exercise-picker').hidden = true
     if (editing) el('leave').hidden = false
     for (const id of ['stage','title','description','primary','review']) el(id).lang=language
@@ -781,11 +790,11 @@ function show(next: Mode, preloadPhysics = true) {
   }
   const dailyBrief = !!daily && (next === 'ready' || next === 'result')
   el('daily-brief').hidden = !dailyBrief
-  const technicalPractice = !exam && !archived && recording.scenarioId === drills.technical.id
-  const translatedPractice = !exam && !archived && hasTranslatedPractice(visible)
-  const practice = !editorPreview && !exam && !archived
+  const technicalPractice = !exam && !externalReplay && recording.scenarioId === drills.technical.id
+  const translatedPractice = !exam && !externalReplay && hasTranslatedPractice(visible)
+  const practice = !editorPreview && !exam && !externalReplay
   const practiceReady = practice && !freeDriving && !path.taskId && next === 'ready'
-  if ((planPractice || translatedPractice) && !archived && language !== 'fi') {
+  if ((planPractice || translatedPractice) && !externalReplay && language !== 'fi') {
     const copy = progressCopy[language]
     primary.lang = el('review').lang = language
     el('review').textContent = copy.review
@@ -860,15 +869,15 @@ function show(next: Mode, preloadPhysics = true) {
     const speedLabel = progressCopy[sceneLanguage].speed
     el('description').textContent = speedLabel + ' ' + visible.braking.entryKmh + ' km/h. ' + el('description').textContent
   }
-  if (archived && archived.language !== 'fi') el('description').textContent = assessmentText[archived.language].replayHelp
+  if (externalReplay && externalReplay.language !== 'fi') el('description').textContent = assessmentText[externalReplay.language].replayHelp
   if (report && visible.world === 'street' && visible.flow) {
     el('description').textContent += sceneLanguage!=='fi'
       ? ' · '+pickerText[sceneLanguage].density+' · '+pickerText[sceneLanguage].traffic[visible.flow.density]
       : ' Liikennetiheys: ' + densityNames[visible.flow.density].toLocaleLowerCase('fi') + '.'
   }
-  el('exam-itinerary').hidden = !(exam && !archived && next === 'ready' && !exam.length)
+  el('exam-itinerary').hidden = !(exam && !externalReplay && next === 'ready' && !exam.length)
   el('exam-format-picker').hidden=el('exam-briefing').hidden=el('exam-itinerary').hidden
-  el('ask-examiner').hidden=!(exam && !archived && next==='drive')
+  el('ask-examiner').hidden=!(exam && !externalReplay && next==='drive')
   el('change-exam-route').hidden=el('exam-itinerary').hidden || examKind!=='full'
   const unfinished=el('exam-itinerary').hidden ? undefined : loadExamProgress()
   el('resume-exam').hidden=!unfinished
@@ -877,13 +886,13 @@ function show(next: Mode, preloadPhysics = true) {
   el('free-route').hidden = !freeDriving || next !== 'ready'
   el('free-reroute').hidden = !freeDriving || next!=='paused' || recording.version!==freeDriveVersion
   if(!el('free-reroute').hidden && visible.world==='free-drive') freeNextDestination.selectedIndex=visible.destination
-  renderFreeItinerary(el('free-itinerary'),freeDriving && !archived && visible.world==='free-drive' &&
+  renderFreeItinerary(el('free-itinerary'),freeDriving && !externalReplay && visible.world==='free-drive' &&
     (next==='ready' || next==='paused') ? visible : undefined,language)
   el('free-finish').hidden = !freeDriving || next !== 'drive'
   if (freeDriving) {
     el('solo-mode').setAttribute('aria-pressed','false')
     for (const id of ['exercise-picker','traffic-options','details']) el(id).hidden = true
-    if (!archived && visible.world === 'free-drive') {
+    if (!externalReplay && visible.world === 'free-drive') {
       const copy = freeText[language]
       for (const id of ['title','stage','description','primary','review']) el(id).lang = language
       el('review').textContent = progressCopy[language].review
@@ -896,7 +905,7 @@ function show(next: Mode, preloadPhysics = true) {
   }
   el('exam-mode').setAttribute('aria-pressed', String(!!exam))
   el('exam-report').hidden = !exam || next !== 'result'
-  if (exam && !archived) renderExam(next, exam)
+  if (exam && !externalReplay) renderExam(next, exam)
   if (kallio?.route && next==='ready') {
     const route=recordedKallioRoute(kallio)
     const brief=[routeLabel(kallio.route,sceneLanguage),arrivalDescription(route,sceneLanguage)]
@@ -1147,11 +1156,11 @@ el('leave').addEventListener('click', () => {
   else exercise.focus()
 })
 primary.addEventListener('click', async () => {
-  if (mode === 'replay' && archived) {
-    const { previous, returnToHistory } = archived
-    archived = undefined
+  if (mode === 'replay' && externalReplay) {
+    const { previous, onClose } = externalReplay
+    externalReplay = undefined
     show(previous)
-    returnToHistory()
+    onClose()
   } else if (mode === 'replay') {
     show('result')
     if (exam && examReplayOrigin) el(examReplayOrigin).focus()
@@ -1174,9 +1183,9 @@ primary.addEventListener('click', async () => {
   }
 })
 function retryPractice(source:Recording, tick:number, title:string, language = feedbackLanguage()) {
-  if ((exam && !archived) || !render || (mode !== 'result' && mode !== 'replay')) return
-  if (archived || daily) {
-    archived = undefined
+  if ((exam && !externalReplay) || !render || (mode !== 'result' && mode !== 'replay')) return
+  if (externalReplay || daily) {
+    externalReplay = undefined
     if (source.entryKmh !== undefined) entryPicker.value = String(source.entryKmh)
     if (hasAdjustableTraffic(source.scenarioId)) densityPicker.value = source.trafficDensity ?? ''
     if (source.assists) {
@@ -1226,17 +1235,47 @@ function renderPracticeFeedback() {
 }
 
 function openReview(sample: boolean) {
-  const language = feedbackLanguage()
-  review.open(sample ? exampleConflict() : recording,undefined,undefined,sample ? undefined : retryControls(recording,language,practiceCheckpoint), language)
+  const preview = sample && mode==='ready'
+  const language = preview ? path.preferredLanguage() : feedbackLanguage()
+  const copy = junctionPractice[language]
+  if (sample) review.open(exampleConflict(),preview ? 0 : undefined,undefined,undefined,language,copy.exampleCar)
+  else review.open(recording,undefined,undefined,retryControls(recording,language,practiceCheckpoint),language)
+  if (preview) externalReplay={source:'example',previous:'ready',language,onClose:()=>touchExample.focus()}
   show('replay')
   if (sample) {
-    el('title').textContent = junctionPractice[language].example
-    el('description').textContent = junctionPractice[language].exampleHelp
+    el('title').textContent = copy.example
+    el('description').textContent = copy.exampleHelp
+  }
+  if (preview) {
+    for (const id of ['stage','title','description','primary']) el(id).lang=language
+    el('stage').textContent=issueReportText[language].replay
+    primary.textContent=copy.close
   }
   el('play').focus()
 }
 el('review').addEventListener('click', () => openReview(false))
 el('sample').addEventListener('click', () => openReview(true))
+touchExample.addEventListener('click',async () => {
+  if (mode!=='ready' || touchExample.hidden) return
+  const selected=recording
+  const language=path.preferredLanguage(),copy=junctionPractice[language]
+  // The landing screen and some scenarios do not preload the collision engine.
+  touchExample.disabled=true
+  exampleStatus.textContent=copy.loading
+  exampleStatus.hidden=false
+  try {
+    await prepareCollisions()
+  } catch {
+    exampleStatus.textContent=copy.failed
+    return
+  } finally {
+    touchExample.disabled=false
+  }
+  exampleStatus.hidden=true
+  if (mode!=='ready' || recording!==selected || touchExample.hidden || language!==path.preferredLanguage() ||
+    document.hidden || document.querySelector('dialog[open]') || el('drive-panel').hidden) return
+  openReview(true)
+})
 // A held Ctrl blocks driving keys (browser shortcuts) unless the player bound Ctrl to an action.
 function modifierBlocks(event: KeyboardEvent) {
   if (event.metaKey || event.altKey) return true
@@ -1385,7 +1424,7 @@ document.addEventListener('visibilitychange', () => {
 new ResizeObserver(() => { live.dirty = true }).observe(document.querySelector('canvas')!)
 
 function cockpitLanguage() {
-  if (archived) return archived.language
+  if (externalReplay) return externalReplay.language
   const frame = mode === 'replay' ? review.state : state
   if (editorPreview || exam || hasTranslatedPractice(frame)) return path.preferredLanguage()
   if (theory.active || clips.active) return path.preferredLanguage()
@@ -1589,7 +1628,7 @@ function streetAtCar(frame: Session, language: LessonLanguage) {
 }
 
 function instrumentLanguage() {
-  return archived?.language ?? path.preferredLanguage()
+  return externalReplay?.language ?? path.preferredLanguage()
 }
 
 function instruments(frame: Session) {

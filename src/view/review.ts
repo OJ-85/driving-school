@@ -764,12 +764,12 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   })
   return {
     replayGuide,
-    open(record: Recording, atTick?: number, savedReport?: ReturnType<typeof assess>, retry?:RetryControls, language: LessonLanguage = 'fi') {
+    open(record: Recording, atTick?: number, savedReport?: ReturnType<typeof assess>, retry?:RetryControls, language: LessonLanguage = 'fi', exampleCar?:string) {
       replayLanguage = language
       // Analyse every tick once, then keep only keyframes for playback.
       const frames = reconstruct(record)
       const end = frames[frames.length - 1]
-      const guideChecks=replayGuide.open(frames,language,record.inputs)
+      const guideChecks=replayGuide.open(frames,language,record.inputs,exampleCar)
       recording = record
       assessment = savedReport ?? assess(end)
       const copy = assessmentText[language]
@@ -777,7 +777,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       toolbar.lang = language
       toolbar.setAttribute('aria-label', copy.replayControls)
       timeline.labels![0].textContent = copy.timeline
-      el('own-car-label').textContent = copy.ownCar
+      el('own-car-label').textContent = exampleCar ?? copy.ownCar
       const checks = observationLog(frames).map(({tick,gaze}) => ({tick,label:cockpitGaze[language][gaze]}))
       observations.labels![0].textContent=end.world==='course' && end.cabin.technical ? inspectionText[language].observations : copy.gaze
       if (end.world === 'course' && end.manual) {
