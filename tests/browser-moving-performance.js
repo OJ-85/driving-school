@@ -4,6 +4,7 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
   const url = base ?? await root.evaluate(() => new URL('.', location.href).href)
   const results = []
   const exam = exercise === 'koivula-exam-route'
+  const free = exercise === 'koivula-free-drive-v1'
   for (const quality of ['standard', 'low']) {
     const context = await browser.newContext({ viewport: { width: 1760, height: 792 }, deviceScaleFactor: 1 })
     try {
@@ -21,6 +22,10 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
       if (exam) {
         await page.locator('#exam-mode').click()
         await page.locator('#exam-format').selectOption('short')
+      } else if (free) {
+        await page.locator('#free-mode').click()
+        await page.locator('#free-destination').selectOption('1')
+        await page.locator('#free-traffic-density').selectOption('busy')
       } else await page.locator('#exercise').selectOption(exercise)
       await page.locator('#open-settings').click()
       await page.locator('#graphics-quality').selectOption('standard')
@@ -33,17 +38,19 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
         await page.locator('[data-cabin="finish"]').click()
         await page.getByRole('heading',{name:'Koivulan koereitti',exact:true}).waitFor()
         await page.locator('#primary').click()
-        // Pulse the normal accelerator, staying slow enough for the first
-        // pedestrian to cross. Leave the simulation on its real-time clock.
-        await page.evaluate(() => {
+      }
+      if (exam || free) {
+        // Pulse the normal accelerator on the real-time clock. Stay on
+        // the first free-drive block, or let the exam pedestrian cross.
+        await page.evaluate(target => {
           let held = false
           setInterval(() => {
-            const down = Number(document.querySelector('#speed').textContent) < 16
+            const down = Number(document.querySelector('#speed').textContent) < target
             if (down === held) return
             held = down
             window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup',{code:'ArrowUp',bubbles:true}))
           },50)
-        })
+        },free ? 22 : 16)
       }
       await page.locator('#mirror-right').waitFor()
       if (exercise === 'course-start-stop') {
@@ -54,6 +61,8 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
         await page.keyboard.down('ArrowUp')
         await page.waitForFunction(() => Number(document.querySelector('#speed').textContent) >= 12)
         await page.keyboard.up('ArrowUp')
+      } else if (free) {
+        await page.waitForFunction(() => Number(document.querySelector('#speed').textContent) >= 20)
       } else if (exercise === 'koivula-school-zone') {
         // Coast from the initial 40 zone through the school entrance.
         await page.locator('#speed-limit').filter({hasText:'40'}).waitFor()
@@ -75,10 +84,10 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
         const renderer = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'unknown'
         const mirrorWidth = quality === 'standard' ? 320 : 160
         const mirrorHeights = [2.55, 3.6].map(aspect => Math.round(mirrorWidth / aspect))
-        // During an exam the hidden exercise picker still holds the previous
-        // solo choice. Identify the active stage from the actual driving HUD.
+        // In standalone modes the hidden picker still holds the previous solo choice.
         const exam = document.querySelector('#exam-mode').getAttribute('aria-pressed') === 'true'
-        const exercise = exam ? 'koivula-exam-route' : document.querySelector('#exercise').value
+        const free = document.querySelector('#free-mode').getAttribute('aria-pressed') === 'true'
+        const exercise = exam ? 'koivula-exam-route' : free ? 'koivula-free-drive-v1' : document.querySelector('#exercise').value
         const stage = document.querySelector('#stage').textContent
         const street = document.querySelector('#place').textContent
         let active = true
@@ -88,6 +97,12 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
         // The stopping drill counts down to the bay. Koulukatu has no odometer,
         // so verify progress by the change of speed limit at the school entrance.
         const progress = () => {
+          if (free) {
+            const cue = document.querySelector('#description').textContent
+            const match = cue.match(/ · (\d+) m · /)
+            if (!match) throw Error('Missing navigator distance: '+cue)
+            return -Number(match[1])
+          }
           if (school) return Number(document.querySelector('#speed-limit').textContent)
           if (exercise === 'course-start-stop') {
             const cue = document.querySelector('#description').textContent
@@ -111,6 +126,10 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
         const checkVisibility = () => {
           visibleMirrors = Math.min(visibleMirrors,visible())
           foreground &&= !document.hidden
+          if (free) active &&= document.querySelector('#drive-panel').dataset.mode === 'drive' &&
+            document.querySelector('#free-mode').getAttribute('aria-pressed') === 'true' &&
+            document.querySelector('#free-destination').value === '1' &&
+            document.querySelector('#place').textContent === street
           if (exam) active &&= document.querySelector('#drive-panel').dataset.mode === 'drive' &&
             document.querySelector('#exam-mode').getAttribute('aria-pressed') === 'true' &&
             document.querySelector('#exam-format').value === 'short' &&
@@ -165,6 +184,7 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5)
             quality, renderer, pixels: [gl.drawingBufferWidth, gl.drawingBufferHeight], seconds,
             exercise, foreground, contextLost: gl.isContextLost(), minimumKmh,
             exam: exam ? {active,stage,street,from:initial,to:progress()} : undefined,
+            free: free ? {active,street,traffic:document.querySelector('#free-traffic-density').value,from:-initial,to:-progress()} : undefined,
             metres: school ? null : progress() - initial, schoolLimits: school ? [initial,progress()] : undefined,
             frames: times.length, milliseconds: end - start,
             fps: times.length * 1000 / (end - start), slowestSecond: Math.min(...seconds),

@@ -1,6 +1,7 @@
 export const drives={
   course:'course-start-stop',
   school:'koivula-school-zone',
+  free:'koivula-free-drive-v1',
   rural:'koivula-rural-tour',
   exam:'koivula-exam-route',
 }
@@ -19,6 +20,7 @@ export interface DriveSample {
   minimumKmh:number
   metres:number|null
   schoolLimits?:number[]
+  free?:{active:boolean,street:string,traffic:string,from:number,to:number}
   exam?:{active:boolean,stage:string,street:string,from:number,to:number}
   frames:number
   milliseconds:number
@@ -59,6 +61,14 @@ export function checkDrive(samples:DriveSample[],exercise:string) {
       if(s.schoolLimits?.[0]!==40 || s.schoolLimits[1]!==30) problem('School zone entry missing')
     } else if(s.metres===null || !Number.isFinite(s.metres) || s.metres<=0) {
       problem('No recorded movement')
+    } else if(exercise===drives.free) {
+      const free=s.free
+      // The library navigator counts down from 68 m to the first junction.
+      if(!free?.active || free.street!=='Keskuskatu' || free.traffic!=='busy' ||
+        !Number.isInteger(free.from) || !Number.isInteger(free.to) ||
+        free.from>68 || free.from<45 || free.to<1 || free.to>40 ||
+        free.from-free.to!==s.metres || s.metres<20)
+        problem('Incomplete busy Keskuskatu approach to Torikatu')
     } else if(exercise===drives.exam) {
       const exam=s.exam
       if(!exam?.active || !exam.stage.endsWith('2/2') || exam.street!=='Koivukatu')
