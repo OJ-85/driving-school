@@ -14,6 +14,7 @@ import {drawTrace,recordedTrace,type Position} from './recorded-trace'
 import {nearbyGap} from './nearby-gap'
 import {oncomingBadges} from './oncoming-badges'
 import {replayUnits} from './replay-units'
+import {turnLooks} from './turn-looks'
 
 const road=turnRoads['left-turn']
 const clearedZ=road.center.z+road.exitSide+carHalfSize.y
@@ -42,9 +43,9 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
   const title=end.signalOffsetSeconds===undefined ? copy.title : copy.protectedTitle
   const own:Position[]=[],traffic=end.traffic.map(():Position[]=>[])
   const reasons=end.traffic.map(()=>new Map<number,string>())
-  const timeline:{tick:number,key:string,label:string,actor?:number}[]=[]
+  const timeline:{tick:number,key:string,label:string,actor?:number}[]=turnLooks(frames,language,copy.labels)
   let previous:LeftTurnState|undefined
-  let braked=false,mirror=false,shoulder=false,lineTick=Infinity
+  let braked=false,lineTick=Infinity
 
   for(const frame of frames) {
     if(frame.world!=='left-turn' || previous?.tick===frame.tick) continue
@@ -73,16 +74,6 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
     }
     if(previous) {
       const mark=(key:keyof typeof copy.labels)=>timeline.push({tick,key,label:copy.labels[key]})
-      if(!mirror && (frame.gaze==='mirror-left' || frame.gaze==='mirror-center')) {
-        if(frame.mirrorChecked) timeline.push({tick,key:'mirrorCheck',label:gaze[frame.gaze]})
-        else mark('lateMirror')
-        mirror=true
-      }
-      if(!shoulder && frame.gaze==='shoulder-left') {
-        if(frame.shoulderChecked) timeline.push({tick,key:'shoulderCheck',label:gaze[frame.gaze]})
-        else mark('lateShoulder')
-        shoulder=true
-      }
       if(!braked && frame.brake>0) {
         mark('brake')
         braked=true
