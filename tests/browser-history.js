@@ -93,6 +93,25 @@ async page => {
     await button('Palaa edistymiseen').click()
     await count(2)
     await learner.locator('#saved-events').filter({hasText: 'Lähtötarkastus jäi kesken'}).waitFor()
+    // Another tab can prune the selected recording after this dialog opens.
+    await learner.locator('#history-drive').evaluate(picker => new Promise((resolve,reject) => {
+      const request = indexedDB.open('ajovuoro')
+      request.onerror = () => reject(request.error)
+      request.onsuccess = () => {
+        const db = request.result, tx = db.transaction('drive-replays','readwrite')
+        tx.objectStore('drive-replays').delete(picker.value)
+        tx.oncomplete = () => { db.close(); resolve() }
+        tx.onabort = () => reject(tx.error)
+      }
+    }))
+    await learner.locator('#history-replay').click()
+    await learner.locator('#history-replay-status:focus').filter({hasText:'400'}).waitFor()
+    await count(2)
+    check(!await learner.locator('#history-replay').isVisible() && !await learner.locator('#saved-events button').count(), 'Broken replay actions remain')
+    await learner.locator('#saved-events').filter({hasText:'Lähtötarkastus jäi kesken'}).waitFor()
+    await own.locator('button').last().click()
+    await learner.locator('#history-replay').waitFor()
+    check(!await learner.locator('#history-replay-status').textContent(), 'Previous replay warning leaked')
     await learner.locator('#history-practice').click()
     check(await learner.getByLabel('Valitse harjoitus').inputValue() === 'course-inspection', 'Wrong recommended exercise')
     await button('Opetuspolku').click()

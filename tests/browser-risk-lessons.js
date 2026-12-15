@@ -15,6 +15,7 @@ async root => {
   const ctx = await root.context().browser().newContext({viewport:{width:800,height:620}})
   try {
     await ctx.addInitScript(locale => {
+      if (location.protocol === 'about:') return
       if (locale !== 'fi') localStorage.setItem('ajovuoro.key-bindings', JSON.stringify({version:1, keys:{spotHazard:'KeyY'}}))
       let time = 0, pending = []
       window.requestAnimationFrame = fn => pending.push(fn)
@@ -268,9 +269,10 @@ async root => {
     await openHistory()
     await page.locator('#history-content').waitFor()
     await page.locator('#history-drive').selectOption(missedDrive)
-    await page.locator('#saved-events button span[lang="fi"]').filter({hasText:'Jalankulkija jäi havaitsematta'}).waitFor()
-    await click('history-replay')
-    await page.locator('#history-status').filter({hasText:historyCopy[5]}).waitFor()
+    await page.locator('#saved-events span[lang="fi"]').filter({hasText:'Jalankulkija jäi havaitsematta'}).waitFor()
+    await page.locator('#history-replay-status').filter({hasText:historyCopy[5]}).waitFor()
+    await page.locator('#history-status').filter({hasText:'· 11'}).waitFor()
+    if (await page.locator('#history-replay').isVisible() || await page.locator('#saved-events button').count()) throw Error('Missing recording offered as playable')
     if ((await page.locator('#saved-grades dt').allTextContents()).join() !== originalGrades.join()) throw Error('Report-only grades changed')
     return {language:locale,lessons:[17,18,19,20], drives:11, distances, missedSighting:true, resume:true, independent:true, savedReports:true, reportOnly:true}
   } finally { await ctx.close() }

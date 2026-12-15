@@ -12,7 +12,7 @@ import { guidedTaskText } from '../content/guided-task-translations'
 import { savedTranslatedTask } from './saved-lesson'
 import { savedDriveTitle } from '../learning/saved-drive-title'
 import { attemptEvents, newestFirst, packReplay, progressByArea, unpackReplay, type DriveReport, type SavedReplay } from '../learning/history'
-import { readDriveProgress, readReplay, saveDrive } from '../learning/progress'
+import { keptReplays, readDriveProgress, readReplay, saveDrive } from '../learning/progress'
 import { advanceSession, startRecording, needsCollisionEngine, type Recording } from '../sim/replay'
 import { prepareCollisions } from '../sim/collisions'
 import { HZ } from '../sim/vehicle'
@@ -36,7 +36,9 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   const pending = new Map<string, { replay: SavedReplay, passKey?: string, writing?: Promise<void> }>()
   let displayed = new Map<string, DriveReport>()
   let generation = 0
-  let summary = ''
+  let replayIds = new Set<IDBValidKey>()
+  const canReplay = (id: string) => replayIds.has(id)
+  const replayStatus = el('history-replay-status')
   const translations = new WeakMap<DriveReport, Partial<Record<LessonLanguage, DriveReport['assessment']>>>()
 
   function updateSaveStatus() {
@@ -72,7 +74,11 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   const refreshPlans = createInstructorPlans((task, lesson) => {
     dialog.close()
     practice(task.id, task.entryKmh, lesson)
-  }, (id, tick, lessonNumber) => { select(id); void openReplay(tick, lessonNumber) }, translatedAssessment)
+  }, (id, tick, lessonNumber) => {
+    select(id)
+    if (canReplay(id)) void openReplay(tick, lessonNumber)
+    else replayStatus.focus()
+  }, translatedAssessment, canReplay)
 
   function persist(report: DriveReport) {
     const item = pending.get(report.id)
@@ -106,7 +112,11 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       dialog.close()
       el('play').focus()
     } catch {
-      if (request === generation) status.textContent = driveHistoryText[lessonLanguage()].unavailable
+      if (!dialog.open || request !== generation) return
+      replayIds.delete(report.id)
+      select(report.id)
+      refreshPlans([...displayed.values()], lessonLanguage())
+      replayStatus.focus()
     }
   }
 
@@ -118,8 +128,10 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     dialog.querySelectorAll<HTMLButtonElement>('.history-sample').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.drive === id))
     })
-    status.textContent = summary
     const language = lessonLanguage(), copy = driveHistoryText[language]
+    const available = canReplay(id)
+    el('history-replay').hidden = !available
+    replayStatus.textContent = available ? '' : copy.unavailable(keptReplays)
     const activity = report.scenarioId === freeDriveId ? freeText[language].mode : report.dailyDay !== undefined ? copy.daily + ' ' + reviewDateLabel(report.dailyDay, language)
       : report.lesson ? copy.lesson + ' ' + report.lesson : copy.scenario
     const retry = report.retryFromTick === undefined ? [] :
@@ -127,7 +139,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     el('history-outcome').textContent = [activity, copy.outcomes[report.outcome],
       decimal(report.ticks / HZ, language) + ' s', copy.events(report.assessment.events.length), ...retry].join(' · ')
     const cached = translations.get(report)?.[language]
-    if (cached || language === 'fi' || !savedTranslatedTask(report)) {
+    if (cached || !available || language === 'fi' || !savedTranslatedTask(report)) {
       renderEvidence(report, cached ?? report.assessment, language)
       return
     }
@@ -149,6 +161,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
   async function readTranslations(report: DriveReport, needed: () => boolean) {
     const cached = translations.get(report)
     if (cached) return cached
+    if (!canReplay(report.id)) return
     try {
       const record = await loadRecording(report.id)
       if (!needed() || record.scenarioId !== report.scenarioId || record.inputs.length !== report.ticks) return
@@ -182,16 +195,19 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     el('saved-criterion').hidden = !criterion
     el('saved-criterion').textContent = criterion
     el('saved-events').replaceChildren(...assessment.events.map((event, i) => {
-      const item = document.createElement('li'), jump = document.createElement('button')
-      jump.type = 'button'
-      jump.className = 'secondary'
+      const item = document.createElement('li')
+      const jump = document.createElement(canReplay(report.id) ? 'button' : 'span')
+      if (jump instanceof HTMLButtonElement) {
+        jump.type = 'button'
+        jump.className = 'secondary'
+        jump.addEventListener('click', () => void openReplay(event.tick))
+      }
       const original = report.assessment.events[i]
       const title = document.createElement('span')
       title.lang = event.title === original.title ? 'fi' : language
       title.textContent = event.title
       if (report.retryFromTick && event.tick <= report.retryFromTick) jump.append(driveHistoryText[language].inherited + ' · ')
       jump.append(decimal(event.tick / HZ, language) + ' s · ', title)
-      jump.addEventListener('click', () => void openReplay(event.tick))
       item.append(jump, ruleDetail(event, language, event.tip === original.tip ? 'fi' : language))
       return item
     }))
@@ -301,8 +317,9 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     const readFailed = !stored
     if (!dialog.open || request !== generation) return
     const rows = [...availableReports(stored?.reports)].sort(newestFirst)
-    summary = readFailed || pending.size ? copy.partial : rows.length ? copy.count + ' · ' + rows.length : copy.empty
-    status.textContent = summary
+    replayIds = stored?.replayIds ?? new Set()
+    for (const id of pending.keys()) replayIds.add(id)
+    status.textContent = readFailed || pending.size ? copy.partial : rows.length ? copy.count + ' · ' + rows.length : copy.empty
     const passed = stored?.passed ?? new Set<string>()
     for (const item of pending.values()) if (item.passKey) passed.add(item.passKey)
     showAchievements(rows, passed, readFailed, lessonLanguage())

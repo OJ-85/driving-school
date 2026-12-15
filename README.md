@@ -340,6 +340,8 @@ Kiertoliittymän uusinnassa keltainen viiva seuraa omaa autoa ja sininen toista 
 
 **Edistyminen** avaa tässä selaimessa tehdyt suoritukset. Kunkin osa-alueen rivillä näkyy enintään viisi viimeisintä arvosanaa ja niiden keskiarvo. Valitse arvosana tai suoritus ajohistoriasta nähdäksesi alkuperäisen palautteen. Tapahtuman painike avaa tallennetun uusinnan suoraan tapahtumahetkeen. Harjoitussuositus perustuu alimpaan osa-aluekeskiarvoon. Uusinnan katselu ja kesken jätetty ajo eivät lisää suoritusta historiaan.
 
+Selain säilyttää enintään 400 harjoitusajon uusintaa. Ajopalaute ja arvosanat säilyvät tallenteen poistuttuakin. Jos uusinta puuttuu, tapahtumat näkyvät tekstinä ja tuntisuunnitelman **Näytä ajopalaute** avaa kyseisen suorituksen.
+
 **Opetuspolku** alkaa harjoitusradalta. Tunnilla 1 säädät istuimen, suljet oven, kiinnität vyön ja tarkistat kolme peiliä. Tunnilla 2 lähdet liikkeelle ja pysäytät auton ruutuun. Tunnilla 3 ohjaat kahden kartioportin läpi ja suoristat auton. Tunnilla 4 tarkistat tilan takana ja peruutat ruutuun. Tunnit 5–8 vievät asuntoalueen risteyksiin, suojateille ja kiertoliittymään.
 
 Lue oppitunnin tavoite ja tee sen tehtävät järjestyksessä. Virheettömästi loppuun ajettu tehtävä avaa seuraavan tehtävän. Tunnin viimeinen suoritus avaa seuraavan tunnin. Virheen voi katsoa uusintana ja tehtävän tehdä uudelleen.

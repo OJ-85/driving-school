@@ -236,8 +236,8 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #exam-streak{accent-color:#29563f;width:min(16rem,100%)}
 #exam-history-picker{margin-top:.8rem}
 #exam-history-status,#history-exam-summary{color:#42594b;font-size:.92rem}
-#history-exam-replay-status:empty{margin:0}
-#history-exam-replay-status:not(:empty){padding:.7rem .85rem;border-left:4px solid #986019;background:#fff3dc;color:#5c3a09;line-height:1.45}
+:is(#history-replay-status,#history-exam-replay-status):empty{margin:0}
+:is(#history-replay-status,#history-exam-replay-status):not(:empty){padding:.7rem .85rem;border-left:4px solid #986019;background:#fff3dc;color:#5c3a09;line-height:1.45}
 #history-exam-runs strong{display:block;margin:.65rem 0 .3rem}
 #history-exam-replay-status.restored{border-color:#29563f;background:#e5f1e8;color:#214c3f}
 #history-exam-restore,#history-exam-recover{max-width:100%;overflow-wrap:anywhere;margin-bottom:.5rem}
