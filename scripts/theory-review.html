@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Teoriapankin tarkastus · Ajovuoro</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#172e37;background:#edf2f2;font:1rem/1.5 system-ui,sans-serif}
+header{background:#12333d;color:white;border-top:5px solid #65dfb9}
+.wrap{max-width:1600px;margin:auto;padding:1.2rem clamp(1rem,3vw,3rem)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem}
+.spread{justify-content:space-between}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(1.25rem,3vw,1.65rem);letter-spacing:-.03em}
+h2{font-size:1.15rem;overflow-wrap:anywhere}
+h3{font-size:1.06rem}
+.brand, .tag{font-weight:750;font-size:.81rem;letter-spacing:.08em;text-transform:uppercase}
+.brand{color:#8defce}
+.tag{color:#126657}
+label,.label{font-weight:650;font-size:.91rem;display:grid;gap:.3rem}
+button,select,input,textarea,.file{font:inherit;font-weight:450;background:white;color:#163941;border:1px solid #819699;border-radius:.42rem;padding:.55rem .8rem;min-height:44px;min-width:0;max-width:100%}
+button,.file{display:inline-block;font-weight:650;cursor:pointer}
+button:hover,.file:hover{background:#ddf6ee}
+button:disabled{opacity:.55;cursor:default}
+.primary{background:#08725f;color:white;border-color:#08725f}
+.primary:hover{background:#005748}
+:focus-visible,.file:focus-within{outline:3px solid #df7400;outline-offset:3px}
+.file input{position:absolute;clip-path:inset(50%);width:1px;height:1px;min-height:0;padding:0}
+#filters{align-items:flex-end}
+.grow{flex:1 1 17rem;min-width:0}
+nav,.panel{margin-top:1.15rem}
+.panel,article{background:white;border:1px solid #cddada;border-radius:.85rem;padding:1.15rem}
+.panel{display:grid;gap:.8rem}
+#languages{display:grid;gap:1rem;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:1rem}
+article{border-top:4px solid #15806d;overflow-wrap:anywhere}
+article>*+*,figure+figure{margin-top:1rem}
+figure{margin:0}
+img{width:100%;height:auto;display:block;margin:.5rem 0;border-radius:.4rem;cursor:zoom-in}
+figure button{display:block;width:100%;padding:0;border:0;background:transparent}
+ol{list-style-type:upper-alpha;padding:0 0 0 1.65rem}
+li{padding:.5rem;border-radius:.4rem}
+li::marker{font-weight:bold}
+.correct{background:#e2f6ec;color:#125542}
+.correct strong{display:block;font-size:.86rem}
+a{color:#075b86;text-underline-offset:.18em;display:block}
+small,figcaption,.muted{color:#445f66;font-size:.91rem}
+#message{font-size:.92rem;color:#c1f3ea}
+#message.error{color:#ffdc89}
+#empty{padding:2rem 0}
+dialog{max-width:95vw;border:0;border-radius:.75rem}
+dialog::backdrop{background:#061a21cf}
+dialog img{max-height:76vh;object-fit:contain;cursor:default}
+@media(max-width:950px){#languages{grid-template-columns:1fr}article img{max-width:800px}label{max-width:100%}}
+</style>
+</head>
+<body>
+<header><div class="wrap row spread">
+  <div><div class="brand">Ajovuoro · Opettaja</div><h1>Teoriapankin tarkastus</h1></div>
+  <div><div class="row"><button id="save">Vie merkinnät</button>
+    <label class="file">Tuo merkinnät<input type="file" id="load" accept=".json,application/json"></label></div>
+    <p id="message" role="status">Vie merkinnät tiedostoon ennen sulkemista.</p>
+  </div>
+</div></header>
+<main class="wrap">
+  <div class="row" id="filters">
+    <label class="grow">Hae kolmella kielellä<input id="search" type="search" placeholder="Tunnus, kysymys, vastaus tai lakiviite"></label>
+    <label>Tehtävätyyppi<select id="kind"><option value="">Kaikki</option></select></label>
+    <label>Näytä<select id="filter"><option value="">Kaikki tilat</option>
+      <option value="open">Avoimet</option><option value="fix">Korjattavat</option><option value="ok">Hyväksytyt</option>
+    </select></label>
+    <button id="clear">Tyhjennä haku</button>
+  </div>
+  <nav class="row spread" aria-label="Kysymysten selaus">
+    <div class="row"><button id="previous">← Edellinen</button><strong role="status" id="position"></strong>
+      <button id="next" class="primary">Seuraava →</button></div>
+    <div><div id="progress"></div><small id="version"></small></div>
+  </nav>
+  <p id="empty" hidden>Ei osumia. Kokeile toista hakua tai tyhjennä suodattimet.</p>
+  <section id="review" aria-labelledby="question">
+    <div class="panel">
+      <div><span class="tag" id="type"></span><h2 id="question"></h2><p class="muted" id="scenario"></p></div>
+      <div class="row">
+        <label>Tarkastuksen tila<select id="decision">
+          <option value="open">Avoin</option><option value="fix">Korjattava</option><option value="ok">Hyväksytty</option>
+        </select></label>
+        <label class="grow">Huomiot ja korjausehdotukset<textarea id="notes" rows="2" maxlength="4000" placeholder="Kirjaa myös kieli, jos huomio koskee käännöstä."></textarea></label>
+      </div>
+      <small>Tarkista kysymys, vastausvaihtoehdot, perustelu, lähde ja kieliversiot. Merkintä koskee kaikkia kolmea kieltä. Lähdelinkit avautuvat verkossa.</small>
+    </div>
+    <div id="languages"></div>
+  </section>
+</main>
+<dialog aria-label="Suurennettu kuva"><form method="dialog"><button>Sulje kuva</button></form><img alt=""></dialog>
+<!-- review -->
+</body>
+</html>

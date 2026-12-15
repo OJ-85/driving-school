@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Teoriapankin tarkastusaineisto (14.2–14.4, 14.6, 14.8 ja 16.9). Erillinen HTML-tiedosto näyttää 850 kysymyksen kolme kieliversiota, vastausavaimet, perustelut, lähteet ja kuvat. Riskikysymykset yhdistyvät pelin tallenteisiin nimellä ja tunnuksella. Merkinnät sidotaan kysymysten, kuvien ja riskitallenteiden SHA-256-tiivisteeseen. Työkalu tukee asiantuntijatarkastusta. Liikenneopettajan tarkastus ja hyväksyntä ovat edelleen kesken.
+
 Sohjon ja märkien lehtien uusinta (8.4, 8.6, 12.9 ja 16.9). Havaintovalikko ja aikajana käyttävät samoja tallenteesta laskettuja renkaiden siirtymiä kuin yläkuva. Jarrutuksen ajoitusta voi verrata eturenkaiden saapumiseen liukkaalle. Nopeus esitetään uusinnan kielen mukaan. Uusinta käyttää harjoituksen akselien sijainteja ja tienpinnan rajoja.
 
 Koko opetuspolun kielitesti (9.1, 11.1, 16.7 ja 16.9). Paikallisen ZIP-paketin polkutesti ajaa tunnit 1–8 ja lyhyen koeajon myös ruotsiksi tai englanniksi. Testi varmistaa kielen säilymisen sivun uudelleenlatauksen ja istunnon jatkamisen jälkeen sekä tarkistaa reittitiedot, itsearvioinnin, koetuloksen, edistymisnäkymän ja uusinnan valitulla kielellä.
