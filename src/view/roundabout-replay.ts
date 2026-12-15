@@ -1,10 +1,10 @@
 import type {Session} from '../sim/replay'
 import type {RoundaboutState} from '../sim/roundabout'
-import {circulatingPose} from '../sim/roundabout-road'
+import {circulatingAtEntry,circulatingPose} from '../sim/roundabout-road'
 import type {Position} from './recorded-trace'
 
 type Rule=RoundaboutState['events'][number]['rule']
-type Action='lookLeft'|'brake'|'entry'|'first'|'second'|'leave'|'indicate'|
+type Action='lookLeft'|'brake'|'passing'|'passed'|'entry'|'first'|'second'|'leave'|'indicate'|
   'mirror'|'shoulder'|'change'|'outer'|'returned'|'laneSignal'
 type Moment={key:Action|Rule,tick:number}
 
@@ -15,6 +15,7 @@ export function roundaboutReplay(frames:readonly Session[]) {
   // Store position samples only. Playback can release the full reconstructed states.
   const own:Position[]=[], traffic:Position[]=[]
   let previous:RoundaboutState|undefined
+  let priorCar:ReturnType<typeof circulatingAtEntry>|undefined
   let looked=false,braked=false
   function mark(key:Moment['key'],tick:number) {
     timeline.push({key,tick})
@@ -28,7 +29,13 @@ export function roundaboutReplay(frames:readonly Session[]) {
     if(frame.world!=='roundabout' || previous?.tick===frame.tick) continue
     const {tick,phase,dual,x,z}=frame
     own[tick]={x,z}
-    traffic[tick]=circulatingPose(frame.trafficDistance,frame.scenarioId)
+    const actor=circulatingPose(frame.trafficDistance,frame.scenarioId)
+    traffic[tick]=actor
+    if(!dual && phase==='approach') {
+      const car=circulatingAtEntry(actor)
+      if(priorCar && car!==priorCar && car!=='approaching') mark(car,tick)
+      priorCar=car
+    }
     if(previous) {
       if(!looked && phase==='approach' && frame.gaze==='left') {
         mark('lookLeft',tick)

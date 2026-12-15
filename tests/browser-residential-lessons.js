@@ -5,18 +5,21 @@ async (root, {returningLearner} = {}) => {
     fi: {junction:'Tarkista sivukadut', pedestrian:'suojatiehen', van:'pakettiauton etureunaan', stopped:'Pysähdys kirjattu',
       checked:'Molemmat suunnat tarkistettu', both:'vasemmalta ja oikealta', fromRight:'oikealta tulevaa autoa', last:'Viimeinen auto ohitti ajolinjasi',
       walking:'Jalankulkija lähestyy', onRoad:'Jalankulkija ylittää', pavement:'vastakkaisella jalkakäytävällä', passed:'Suojatie jäi taakse',
+      ringLook:'Katso vasemmalle (←)', ringPassing:'Auto ajaa liittymäsi ohi', ringPassed:'Auto ohitti liittymäsi',
       approaching:'Pyöräilijä lähestyy', crossing:'Pyöräilijä ylittää', across:'Pyöräilijä ylitti',
       turn:'Tarkista oikea peili', right:'Ohjaa oikealle', left:'Ohjaa vasemmalle', yield:'molemmista suunnista',
       stop:'Keulasta viivaan', roundabout:'toisesta liittymästä', signal:'Ensimmäinen liittymä ohitettu', exit:'Suorista auto oikealle kaistalle', instructor:'Opettaja · Tunti'},
     sv: {junction:'Kontrollera sidogatorna', pedestrian:'till övergångsstället', van:'skåpbilens framkant', stopped:'Stoppet registrerat',
       checked:'Båda hållen kontrollerade', both:'från vänster och höger', fromRight:'bilen från höger', last:'Den sista bilen har passerat ditt körfält',
       walking:'En gående närmar sig', onRoad:'En gående korsar', pavement:'på gångbanan på andra sidan', passed:'Övergångsstället är bakom dig',
+      ringLook:'Titta åt vänster (←)', ringPassing:'Bilen passerar din infart', ringPassed:'Bilen har passerat din infart',
       approaching:'Cyklisten närmar sig', crossing:'Cyklisten korsar', across:'Cyklisten har korsat',
       turn:'Kontrollera höger spegel', right:'Styr åt höger', left:'Styr åt vänster', yield:'från båda hållen',
       stop:'till linjen', roundabout:'den andra avfarten', signal:'passerat den första avfarten', exit:'Räta upp bilen i höger körfält', instructor:'Lärare · Lektion'},
     en: {junction:'Check both side streets', pedestrian:'bumper to the crossing', van:'front of the van', stopped:'Stop recorded',
       checked:'Both sides checked', both:'from the left and right', fromRight:'car from the right', last:'The last car has passed your lane',
       walking:'The pedestrian is approaching', onRoad:'The pedestrian is crossing', pavement:'on the far pavement', passed:'You have passed the crossing',
+      ringLook:'Look left (←)', ringPassing:'The car is passing your entrance', ringPassed:'The car has passed your entrance',
       approaching:'The cyclist is approaching', crossing:'The cyclist is crossing', across:'The cyclist has crossed',
       turn:'Check your right mirror', right:'Steer right', left:'Steer left', yield:'from both directions',
       stop:'Your front bumper', roundabout:'the second exit', signal:'passed the first exit', exit:'Straighten up in the right lane', instructor:'Instructor · Lesson'},
@@ -120,9 +123,9 @@ async (root, {returningLearner} = {}) => {
           pedestrian:['pedestrian','walking','onRoad','pavement','passed'],
           van:['van','stopped','onRoad','pavement','passed'],
           turn:['turn','approaching','crossing','across','right'],yield:['yield','junction','both','fromRight','last'],
-          stop:['stop','stopped','junction','last'],roundabout:['roundabout','signal','exit']}[task]
+          stop:['stop','stopped','junction','last'],roundabout:['roundabout','ringLook','ringPassing','ringPassed','signal','exit']}[task]
         const junction = required.includes('junction')
-        const resume = {empty:'checked',right:'last',yield:'last',stop:'last',pedestrian:'pavement',van:'pavement',turn:'across'}[task]
+        const resume = {empty:'checked',right:'last',yield:'last',stop:'last',pedestrian:'pavement',van:'pavement',turn:'across',roundabout:'ringPassed'}[task]
         let braking = false, signalled = false
         const tip = get('bend-speed')
         const bend = task === 'turn' || task === 'roundabout'
@@ -135,7 +138,7 @@ async (root, {returningLearner} = {}) => {
           for (const name of required) if (cue.includes(copy[name])) seen.add(name)
           if (task === 'turn' && cue.includes(copy.turn) && !cue.includes('('+indicator+')')) throw Error('Wrong turn signal')
           if (task === 'roundabout' && cue.includes(copy.signal) && !cue.includes('('+indicator+')')) throw Error('Wrong exit signal')
-          const waiting = task === 'roundabout' ? tick < 230 : !seen.has(resume)
+          const waiting = !seen.has(resume)
           if (task === 'stop' && cue.includes(copy.stop) && /\b2 m\b/.test(cue)) braking = true
           if (task === 'van' && cue.includes(copy.van) && /\b5 m\b/.test(cue)) braking = true
           hold('ArrowDown', waiting && (braking || (task !== 'stop' && task !== 'van')))
@@ -144,8 +147,9 @@ async (root, {returningLearner} = {}) => {
           if (!tip.hidden && !(target > 0)) throw Error('Missing speed in '+tip.textContent)
           if (bend && tip.hidden) cleared = true
           hold('ArrowUp', !waiting && Number(get('speed').textContent) < target)
-          hold('ArrowLeft', junction ? cue.includes('←') : task !== 'turn' && tick < 15)
-          hold('ArrowRight', junction ? !cue.includes('←') && cue.includes('→') : task !== 'turn' && tick >= 20 && tick < 40)
+          const pedestrian = task === 'pedestrian' || task === 'van'
+          hold('ArrowLeft', pedestrian ? tick < 15 : cue.includes('←'))
+          hold('ArrowRight', pedestrian ? tick >= 20 && tick < 40 : junction && !cue.includes('←') && cue.includes('→'))
           if (task === 'turn' || task === 'roundabout') {
             hold('KeyD', cue.startsWith(copy.right))
             hold('KeyA', cue.startsWith(copy.left))

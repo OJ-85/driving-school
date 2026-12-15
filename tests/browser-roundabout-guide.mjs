@@ -49,18 +49,19 @@ export default async function roundaboutGuide(page,base) {
       }
       window.advance()
       const gl=document.querySelector('canvas').getContext('webgl2')
-      let signalled=false
+      let signalled=false, passed=false
       for(let t=0;t<2000 && el('review').hidden;t+=8) {
         const cue=el('description').textContent
         const exit=!signalled && cue.includes(dual?'Puistotie is the next exit':'You have passed the first exit')
         if(exit) signalled=true
-        key('ArrowLeft',!dual && t===0)
+        if(cue.includes('The car has passed your entrance')) passed=true
+        key('ArrowLeft',!dual && (wait===0 ? t===0 : cue.includes('←')))
         key('Digit3',dual && t===wait+8)
         key('KeyE',dual && t===wait+16)
         key('KeyX',exit || dual && t===wait+24)
         const speed=Number(el('speed').textContent)
-        key('ArrowDown',!dual && t<wait)
-        key('ArrowUp',dual ? speed<15 : t>=wait && (wait===0 || speed<18))
+        key('ArrowDown',!dual && wait!==0 && !passed)
+        key('ArrowUp',dual ? speed<15 : wait===0 || passed && speed<18)
         key('KeyA',cue.startsWith('Steer left'))
         key('KeyD',cue.startsWith('Steer right'))
         window.advance(8)
@@ -121,7 +122,22 @@ export default async function roundaboutGuide(page,base) {
   await reload()
   await page.setViewportSize({width:740,height:580})
   await language('en')
+  await drive(false,'cue')
+  const passing=await jump('passing')
+  assert.match(await text('junction-phase'),/car is passing your entrance/)
+  const passed=await jump('passed')
+  assert.match(await text('junction-phase'),/Check for other traffic/)
+  assert.ok(passing<passed && passed<await jump('entry'))
+  await click('primary')
+  await language('fi')
+  await savedReplay()
+  assert.equal(await jump('passing'),passing)
+  assert.equal(await jump('passed'),passed)
+  assert.match(await text('junction-phase'),/Tarkista muu liikenne/)
+  await reload()
+  await language('en')
   await drive(true,400)
+  assert.equal(await moment('passed').count(),0)
   const mirror=await jump('mirror')
   const shoulder=await jump('shoulder')
   const signal=await jump('laneSignal')
@@ -167,5 +183,5 @@ export default async function roundaboutGuide(page,base) {
   assert.equal(await jump('leave'),leave)
   await checkExit(568,320,22)
   await checkExit(320,520,22)
-  return {forced,entry,contact,mirror,shoulder,change,outer,leave}
+  return {forced,entry,contact,passing,passed,mirror,shoulder,change,outer,leave}
 }

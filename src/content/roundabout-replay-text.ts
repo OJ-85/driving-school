@@ -7,6 +7,7 @@ export const roundaboutReplayText={
     target:(n:number,street:string)=>n+'. liittymä · '+street,outerTarget:'Ulkokaistalta Puistotielle',
     labels:{
       lookLeft:'Katse vasemmalle',brake:'Ensimmäinen jarrutus',entry:'Ajo kiertotilaan',
+      passing:'Auto liittymän kohdalla',passed:'Auto ohitti liittymäsi',
       first:'Ensimmäinen liittymä ohitettu',second:'Toinen liittymä ohitettu',leave:'Poistuminen alkoi',
       laneSignal:'Kaistanvaihdon vilkku',indicate:'Oikea vilkku syttyi',returned:'Paluu sisäkaistalle',
       nearMiss:'Läheltä piti',outerCheck:'Puutteellinen tarkistus',outerSignal:'Vilkku puuttui kaistanvaihdossa',
@@ -33,6 +34,7 @@ export const roundaboutReplayText={
     target:(n:number,street:string)=>'Avfart '+n+' · '+street,outerTarget:'Från yttre körfältet till Puistotie',
     labels:{
       lookLeft:'Blick åt vänster',brake:'Första inbromsningen',entry:'Infart i cirkulationsplatsen',
+      passing:'Bilen vid infarten',passed:'Bilen passerade din infart',
       first:'Första avfarten passerad',second:'Andra avfarten passerad',leave:'Utfarten började',
       laneSignal:'Blinkers för körfältsbyte',indicate:'Höger blinkers tändes',returned:'Tillbaka i inre körfältet',
       nearMiss:'Nära ögat',outerCheck:'Ofullständig kontroll',outerSignal:'Körfältsbyte utan blinkers',
@@ -59,6 +61,7 @@ export const roundaboutReplayText={
     target:(n:number,street:string)=>'Exit '+n+' · '+street,outerTarget:'Outer lane to Puistotie',
     labels:{
       lookLeft:'Looked left',brake:'First braking',entry:'Entered the roundabout',
+      passing:'Car at your entrance',passed:'Car passed your entrance',
       first:'Passed the first exit',second:'Passed the second exit',leave:'Started to exit',
       laneSignal:'Lane change indicator',indicate:'Right indicator on',returned:'Back in the inner lane',
       nearMiss:'Near miss',outerCheck:'Incomplete checks',outerSignal:'No lane change signal',

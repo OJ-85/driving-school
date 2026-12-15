@@ -82,6 +82,15 @@ export function circulatingPose(distance:number,scenarioId?:string) {
     : poseAt(trafficPath,distance)
 }
 
+// On the single-lane route the other car crosses the south entrance from left
+// to right. Project the rotated body onto the full width of the flared entry.
+export function circulatingAtEntry(car:Pose) {
+  const extent = 2.2 * Math.abs(Math.sin(car.heading)) + 0.9 * Math.abs(Math.cos(car.heading))
+  if (car.x + extent < 0) return 'approaching'
+  if (car.x - extent > approach.incoming.width + roundabout.map.extraWidth) return 'passed'
+  return 'passing'
+}
+
 function routeTarget(car:Vehicle,route:typeof dualExitGuide) {
   let nearest = route[0], best = Infinity
   for (const point of route) {

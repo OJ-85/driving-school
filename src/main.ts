@@ -1500,7 +1500,7 @@ function drivingCue(s: Session) {
     return copy.continueRoad
   }
   if (s.world === 'narrow-street') return narrowStreetCue(s, controls.label, cockpitLanguage())
-  if (s.world === 'roundabout') return roundaboutCue(s, controls.label, cockpitLanguage())
+  if (s.world === 'roundabout') return roundaboutCue(s, controls.label, cockpitLanguage(), !exam && !freeDriving && practiceInstructor.allRemarks)
   if (s.world === 'course') return practiceCue(s)
   if (s.world === 'departure') return departureCue(s, controls.label, cockpitLanguage())
   if (s.world === 'rural-tour') return ruralTourCue(s,cockpitLanguage())
