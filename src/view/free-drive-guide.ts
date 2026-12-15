@@ -1,21 +1,22 @@
 import {cockpitGaze} from '../content/cockpit-language'
 import {freeGuideText} from '../content/free-guide-text'
 import {junctionFeedback} from '../content/junction-feedback'
-import {freeDriveId,freeLanes,freeStops,freeText} from '../content/free-driving'
+import {freeDriveId,freeLanes,freeStops,freeText,freeTurn} from '../content/free-driving'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {schoolZoneText} from '../content/school-zone-text'
 import {eventsFor} from '../learning/assessment'
-import {freeCue,type FreeDriveState} from '../sim/free-driving'
+import {freeCue,freeDirection,type FreeDriveState} from '../sim/free-driving'
 import {frontGap} from '../sim/free-stop'
 import {confirmedTurn} from '../sim/free-turn-signal'
 import {isCheck,turnCheck} from '../sim/observation'
 import type {Session} from '../sim/replay'
-import {bodyPoint,type Input} from '../sim/vehicle'
+import {bodyPoint,HZ,type Input} from '../sim/vehicle'
 import {brakeLine,startedBraking} from './replay-brake'
 import {drawTrace,positionTrace} from './recorded-trace'
 import {activeCrossing,freeTrafficTraces,priorityTraffic} from './free-traffic-traces'
 
 type Moment={key:string,tick:number,label:string}
+type RouteChange={reading:string,path:string,until:number}
 const draw=(id:string,d:string)=>document.getElementById(id)!.setAttribute('d',d)
 function stopLine(f:FreeDriveState) {
   const lane=freeLanes[f.lane],sign=f.stop && freeStops.get(lane)
@@ -31,6 +32,8 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
   const text=freeGuideText[language],copy=freeText[language]
   const moments=new Map<number,Moment>(),observations:Moment[]=[]
   const advice=new Map<number,string[]>(),turns=new Map<number,string>()
+  const changes=new Map<number,RouteChange>()
+  let change:RouteChange|undefined
   const own=positionTrace(frames),traffic=freeTrafficTraces(frames)
   const crossings=new Map<number,'walker'|'bike'|'walked'|'cycled'>()
   const cleanWalk=!end.events.some(e=>e.rule.startsWith('walker'))
@@ -101,6 +104,23 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
       mark(bend.tick,'turn',text[bend.side]+' · '+street)
       mark(tick,'exit',text.exit+' · '+street)
     } else if(street!==freeLanes[prev.lane].street.name) mark(tick,'street',street)
+
+    // The car keeps its approach lane inside the junction. Compare only connected
+    // exits after it emerges, including driving straight past a suggested turn.
+    if(frame.lane!==prev.lane) {
+      change=undefined
+      const approach=freeLanes[prev.lane],suggested=freeTurn(prev.lane,frame.destination)
+      if(suggested && suggested!==lane && !frame.arrived && frame.speed>0 &&
+        lane.from===approach.to && lane.to!==approach.from) {
+        const describeExit=(exit:typeof lane)=>text[freeDirection(approach,exit)]+' · '+exit.street.name
+        const reading=text.suggested+' · '+describeExit(suggested)+'\n'+text.chosen+' · '+describeExit(lane)
+        const {start,dx,dz}=suggested
+        const path='M'+start.x+' '+start.z+'l'+dx*18+' '+dz*18
+        change={reading,path,until:tick+3*HZ}
+        mark(tick,'reroute',text.rerouted+' · '+copy.places[frame.destination])
+      }
+    }
+    if(change && tick<change.until && !frame.arrived) changes.set(tick,change)
   }
   eventsFor(end,language).forEach(({tick,title,tip},index)=>{
     const event=end.events[index]
@@ -114,7 +134,8 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
     const limit=frame.speedLimit ?? lane.street.limit
     const speed=(Math.abs(frame.speed)*3.6).toLocaleString(language,{maximumFractionDigits:1})
     const lines=[lane.street.name+' · '+limit+' km/h']
-    let message=frame.destination ? freeCue(frame,language) : copy.review
+    const navigation=frame.destination ? freeCue(frame,language) : copy.review
+    let message=navigation
     if(frame.signal!=='off') message=text.signal
     if(frame.neighbour && Math.hypot(frame.x-lane.to.x,frame.z-lane.to.z)<18) message=text.approach
     const priority=priorityTraffic(frame)
@@ -132,14 +153,21 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
     const report=turns.get(frame.turnObservation?.bend?.tick ?? tick)
     if(report) {lines.push(report);message=text.check}
     if(priority?.car.braking) lines.push(text.other)
+    message=advice.get(tick)?.join(' ') ?? message
+    const reroute=changes.get(tick)
+    if(reroute) {
+      lines.push(reroute.reading)
+      if(message!==navigation) lines.push(navigation)
+    }
     return {reading:lines.join('\n'),label:schoolZoneText[language].speed+' '+speed+' km/h · '+text.limit+' '+limit,
-      message:advice.get(tick)?.join(' ') ?? message}
+      message}
   }
   function project(frame:FreeDriveState) {
     drawTrace('trace-player',own(frame.tick))
     const crossing=crossings.get(frame.tick)
     drawTrace('trace-traffic',traffic(frame,crossing==='walked' ? 'walker' : crossing==='cycled' ? 'bike' : crossing))
     draw('free-stop-line',stopLine(frame)?.path ?? '')
+    draw('free-suggested-exit',changes.get(frame.tick)?.path ?? '')
     draw('free-brake',brakeLine(frame,inputs))
     const corner=(x:number,z:number)=>{const p=bodyPoint(frame,x,z);return p.x+' '+p.z}
     draw('free-body','M'+corner(-.9,-2.2)+' L'+corner(.9,-2.2)+' L'+corner(.9,2.2)+' L'+corner(-.9,2.2)+' Z')
