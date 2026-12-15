@@ -11,7 +11,8 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import { viewObscured } from '../sim/condensation'
 import { examNetwork, examVariants, type ExamVariant } from '../content/exam-scenarios'
 import { parkingRoads, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roundaboutNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
-import { junctions, scenario, type State } from '../sim/intersection'
+import { beforeJunction, junctions, lineZ, scenario, type State } from '../sim/intersection'
+import { approachingCar } from './junction-replay'
 import { course, drills, type CourseVariant } from '../sim/practice'
 import { narrowStreet, narrowStreetSteering, behindParkedRow, approachingLastCar, shouldWaitForOncoming, type NarrowStreetState } from '../sim/narrow-street'
 import { roundaboutNavigation } from '../sim/roundabout-navigation'
@@ -277,6 +278,37 @@ export function crossingCue(s: CrossingState, language: LessonLanguage = 'fi', c
 export function junctionLesson(state: State) {
   const lesson = state.junction === 'right' ? exercises.street : junctionLessons[state.junction]
   return state.flow ? {...lesson,other:'Risteävä liikenne',review:'Vertaa risteävien autojen sijaintia ja nopeutta omaan ylityshetkeesi.'} : lesson
+}
+
+export function junctionCue(s: State, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi', coach = true) {
+  const copy = residentialCueText[language]
+  const control = junctions[s.junction].control
+  const left = key('lookLeft', language), right = key('lookRight', language)
+  if (control === 'B6' && !s.stoppedAtLine) {
+    const metres = Math.ceil(s.z - 2.2 - lineZ)
+    if (metres > 0) return copy.stop(metres)
+    return copy.sideStreets(left, right)
+  }
+  // A quiet interval in generated traffic is not the end of a scripted exercise.
+  if (!coach || s.flow || !['empty','right','yield','stop'].includes(s.junction)) {
+    if (control === 'B6' && s.stoppedAtLine) return copy.stopped
+    if (control === 'B5') return copy.yield
+    return copy.sideStreets(left, right)
+  }
+  if (!beforeJunction(s.z)) return copy.straight
+  const sign = s.stoppedAtLine ? copy.stopConfirmed : control === 'B5' ? copy.yieldSign : ''
+  function prompt() {
+    if (!s.sawLeft && !s.sawRight) return copy.scan(left, right)
+    if (!s.sawLeft) return copy.scanLeft(left)
+    if (!s.sawRight) return copy.scanRight(right)
+    if (s.junction === 'empty') return copy.checked
+    const fromLeft = approachingCar(s, 'left'), fromRight = approachingCar(s, 'right')
+    if (fromLeft && fromRight) return copy.watchBoth
+    if (fromLeft) return copy.watchLeft
+    if (fromRight) return copy.watchRight
+    return copy.lanePassed
+  }
+  return sign ? sign + ' ' + prompt() : prompt()
 }
 
 function ruralSteeringCue(steer: number, key: KeyLabel, language: LessonLanguage) {

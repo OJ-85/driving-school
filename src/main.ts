@@ -81,7 +81,7 @@ import { railway, railwayCue } from './sim/railway'
 import { railwayText } from './content/railway-text'
 import { roadworksText } from './content/roadworks-text'
 
-import { hasTranslatedStreetPractice, schoolLesson, steeredLessons, exerciseChoices, motorwayCue, overtakingCue, ruralEntryCue, parkingCue, practiceLesson, junctionLesson, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
+import { hasTranslatedStreetPractice, schoolLesson, steeredLessons, exerciseChoices, motorwayCue, overtakingCue, ruralEntryCue, parkingCue, practiceLesson, junctionLesson, junctionCue, departureCue, laneChangeCue, crossingLesson, crossingCue, turnCue, roundaboutCue, narrowStreetCue } from './view/exercises'
 import { createReview, feedback, type RetryControls } from './view/review'
 import { assessmentText, hasTranslatedAssessment } from './content/assessment-translations'
 import { savedTranslatedTask } from './view/saved-lesson'
@@ -1554,13 +1554,7 @@ function drivingCue(s: Session) {
     if (front > second.signZ) return copy.priorityNext
     return copy.priorityEnd
   }
-  if (junctions[s.junction].control === 'B6') {
-    if (s.stoppedAtLine) return copy.stopped
-    const metres = Math.ceil(s.z - 2.2 - lineZ)
-    if (metres > 0) return copy.stop(metres)
-  }
-  if (junctions[s.junction].control === 'B5') return copy.yield
-  return copy.sideStreets(controls.label('lookLeft', language), controls.label('lookRight', language))
+  return junctionCue(s, controls.label, language, !exam && !freeDriving && practiceInstructor.allRemarks)
 }
 function showBasicControls(frame: Session) {
   const note = el('control-note')
@@ -1888,9 +1882,10 @@ function drawFrame(time: number) {
       live.accumulator -= 1 / HZ
     }
     let drivingHint: string | undefined
-    if (state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted' || !exam && (state.world !== 'street' || state.traffic.some(a => a.ambulance) || state.turner || state.tram || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) {
+    if (!exam || state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted') {
       drivingHint = drivingCue(freePreview ?? state)
-      el('description').textContent = drivingHint
+      const description = el('description')
+      if (description.textContent !== drivingHint) description.textContent = drivingHint
     }
     // Draw only when the simulation moved; on fast displays most frames have no new tick.
     if (state.tick !== previousFrame.tick || state.outcome !== 'driving') live.dirty = true
