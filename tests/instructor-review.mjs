@@ -4,12 +4,15 @@ import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
 import { theoryBank, localizedTheoryQuestion, theoryCitation } from '../src/content/theory.ts'
 import { theoryExamText } from '../src/content/theory-exam-text.ts'
+import { questionReviewDates } from '../src/content/law-reviews.ts'
+import register from '../src/content/finlex-reviews.json' with {type:'json'}
 
 const path = 'output/teoriatarkastus.html'
 const html = await readFile(path,'utf8')
 const data = JSON.parse(html.match(/<script id="bank" type="application\/json">([^<]+)<\/script>/)[1])
 assert.equal(data.questions.length,850)
 assert.deepEqual(data.questions.map(q=>q.id), theoryBank.map(q=>q.id))
+assert.deepEqual(Object.keys(data.references).sort(),[...questionReviewDates.keys()].sort())
 const files = new Set()
 for (const [i,q] of data.questions.entries()) {
   const base = theoryBank[i]
@@ -51,6 +54,25 @@ try {
   assert.equal(await page.locator('article li.correct').count(),3)
   assert.equal(await page.locator('article[lang=en] h3').innerText(),data.questions[0].versions[2].prompt)
   await page.screenshot({path:'output/teoriatarkastus.png',fullPage:true})
+  const source = field('source')
+  await source.selectOption('missing')
+  assert.equal(await text('position'),'1 / '+(theoryBank.length-questionReviewDates.size))
+  assert.match(await text('references'),/puuttuu/)
+  await source.selectOption('dated')
+  assert.equal(await text('position'),'1 / '+questionReviewDates.size)
+  for (const [act,law,key] of [[register,'Tieliikennelaki','5'],[register,'Tieliikennelaki','liite2-1'],
+                               [register.vehiclesAct,'Ajoneuvolaki','12']]) {
+    const ids = act.reviews.flatMap(row=>Object.entries(row.questions??{}).filter(([,refs])=>refs.includes(key)).map(([id])=>id))
+    const label = law+' · '+key+(/^\d+$/.test(key) ? ' §' : '')
+    await source.selectOption(label)
+    assert.equal(await text('position'),'1 / '+ids.length)
+    assert.ok((await text('references')).includes(label))
+    assert.deepEqual(data.questions.filter(q=>data.references[q.id]?.includes(label)).map(q=>q.id).sort(),ids.sort())
+  }
+  await field('search').fill('sumu')
+  assert.ok(await field('empty').isVisible())
+  await field('clear').click()
+  assert.equal(await source.inputValue(),'')
   for (const [kind,count] of [['text',300],['picture',500],['risk',50]]) {
     await field('kind').selectOption(kind)
     assert.equal(await text('position'),'1 / '+count)
