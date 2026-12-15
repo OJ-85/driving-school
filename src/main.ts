@@ -11,6 +11,7 @@ import { ruralTourText } from './content/rural-tour-text'
 import { currentSignedStreet, signedDriveCue } from './sim/signposted'
 import { cyclePractice } from './content/cycle-crossing-practice'
 import { freeDestinations, freeDriveId, freeLanes, freeLesson, freeText } from './content/free-driving'
+import { renderFreeItinerary } from './view/free-itinerary'
 import { freeCue } from './sim/free-driving'
 import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lightsAt, lineZ, rightJunctionIncident, type Input } from './sim/intersection'
@@ -867,6 +868,8 @@ function show(next: Mode, preloadPhysics = true) {
   if(unfinished) el('resume-exam').textContent=examBriefingText[language].resume(unfinished.stages.length)
   el('free-mode').setAttribute('aria-pressed',String(freeDriving))
   el('free-route').hidden = !freeDriving || next !== 'ready'
+  renderFreeItinerary(el('free-itinerary'),freeDriving && !archived && visible.world==='free-drive' &&
+    (next==='ready' || next==='paused') ? visible : undefined,language)
   el('free-finish').hidden = !freeDriving || next !== 'drive'
   if (freeDriving) {
     el('solo-mode').setAttribute('aria-pressed','false')
