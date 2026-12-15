@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import {once} from 'node:events'
-import {existsSync} from 'node:fs'
+import {existsSync,readFileSync} from 'node:fs'
 import {createServer} from 'node:http'
 import {extname} from 'node:path'
-import {chromium} from 'playwright'
+import {chromium,type BrowserContext,type Page} from 'playwright'
 import {readLocalPackage} from './package-local.ts'
 
 const types:Record<string,string>={
@@ -12,6 +12,10 @@ const types:Record<string,string>={
   '.json':'application/json','.mp3':'audio/mpeg','.webp':'image/webp',
 }
 const prefix='/driving-school/'
+const args=process.argv.slice(2)
+const exam=args[0]==='--exam'
+if(args.length && (!exam || args.length>2 || (args[1] && !['--browser=chrome','--browser=edge'].includes(args[1]))))
+  throw Error('Usage: npm run test:release or npm run test:exam -- [--browser=chrome|edge]')
 if(!existsSync('dist/game-cache.js')) throw Error('Missing build. Run npm run release:local first.')
 const {path,files,checksum}=readLocalPackage('dist','output')
 console.log(path,'·',Object.keys(files).length,'files · SHA-256',checksum)
@@ -42,34 +46,49 @@ async function stop() {
   await closed
 }
 
-const executablePath=process.env.PLAYWRIGHT_CHROMIUM
+const executablePath=args[1] ? undefined : process.env.PLAYWRIGHT_CHROMIUM
+const channel=args[1]==='--browser=chrome' ? 'chrome' : args[1]==='--browser=edge' ||
+  (!executablePath && process.platform==='win32') ? 'msedge' : undefined
 const browser=await chromium.launch({
-  executablePath,channel:!executablePath && process.platform==='win32' ? 'msedge' : undefined,
-  args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'],
+  executablePath,channel,
+  args:exam ? ['--enable-gpu'] : ['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'],
 })
+const errors:string[]=[]
 try {
   server.listen(0,'127.0.0.1')
   await once(server,'listening')
   const address=server.address()
   assert(address && typeof address!=='string')
   const base='http://127.0.0.1:'+address.port+prefix
-  const context=await browser.newContext()
-  const page=await context.newPage()
-  const errors:string[]=[]
-  page.on('pageerror',error=>errors.push(error.message))
+  if(exam) await verifyExam(base)
+  else await verifyRelease(base)
+  assert.deepEqual(errors,[])
+  assert.deepEqual([...missing],[])
+} finally {
+  await stop()
+  await browser.close()
+}
+
+async function install(page:Page,base:string,language:'fi'|'en') {
   await page.goto(base)
   await page.locator('#startup').waitFor({state:'hidden'})
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
   await page.locator('#open-settings').click()
-  await page.locator('#settings-language').selectOption('en')
+  await page.locator('#settings-language').selectOption(language)
   await page.locator('#offline-panel summary').click()
   await page.locator('#offline-save').click()
-  await page.locator('#offline-status').filter({hasText:'ready to play offline'}).waitFor({timeout:120_000})
+  const ready=language==='fi' ? 'Peli on valmis' : 'ready to play offline'
+  await page.locator('#offline-status').filter({hasText:ready}).waitFor({timeout:120_000})
   assert.deepEqual([...missing],[])
   await stop()
-  await context.setOffline(true)
+  await page.context().setOffline(true)
   console.log('Offline pack ready. Local server stopped.')
+}
 
+async function verifyRelease(base:string) {
+  const page=await browser.newPage()
+  page.on('pageerror',error=>errors.push(error.message))
+  await install(page,base,'en')
   await page.goto(base+'opettaja.html?lang=en')
   await page.locator('#report-help').waitFor()
   await page.goto(base+'?local-zip')
@@ -86,9 +105,26 @@ try {
   await page.locator('#review').click()
   await page.locator('#timeline').waitFor()
   assert(Number(await page.locator('#timeline').getAttribute('max'))>0)
-  assert.deepEqual(errors,[])
   console.log('Passed offline instructor page, acceleration, feedback and replay in browser',browser.version())
-} finally {
-  await stop()
-  await browser.close()
+}
+
+async function verifyExam(base:string) {
+  // Keep the CLI fixture runnable on its own. Install the offline pack in
+  // its isolated learner profile before the test takes over the frame clock.
+  const run=new Function('return ('+readFileSync('tests/browser-full-exam.js','utf8').trim()+')')()
+  const page=await browser.newPage()
+  console.log('Short driving exam in',channel ?? 'Chromium',browser.version())
+  for(const offline of [false,true]) {
+    await page.goto(base+(offline ? '?seed=fixed' : '?seed=fixed&recommendation'))
+    const result=await run(page,{prepare:async(context:BrowserContext)=>{
+      context.on('page',learner=>learner.on('pageerror',error=>errors.push(error.message)))
+      if(offline) {
+        const installer=await context.newPage()
+        await install(installer,base,'fi')
+        await installer.close()
+      }
+    }})
+    assert.equal(server.listening,!offline)
+    console.log(offline ? 'Offline exams' : 'Practice recommendation',JSON.stringify(result))
+  }
 }

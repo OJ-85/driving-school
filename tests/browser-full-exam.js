@@ -1,8 +1,9 @@
 // Playwright CLI. Advance only the animation clock; the normal UI, inputs,
 // simulation, renderer, assessment and replay all run in the production page.
-async page => {
+async (page, {prepare} = {}) => {
   const context = await page.context().browser().newContext({viewport:{width:1280,height:720}})
   try {
+    await prepare?.(context)
     await context.addInitScript(() => {
       const getRandomValues=crypto.getRandomValues.bind(crypto)
       crypto.getRandomValues=array=>array instanceof Uint32Array && array.length===1 ? array.fill(0) : getRandomValues(array)
@@ -139,28 +140,44 @@ async page => {
     for (let count = 1; count <= 3; count++) {
       await learner.locator('#startup').waitFor({ state: 'hidden' })
       run = await drive()
+      if (run.title !== 'Koeajo hyväksytty' ||
+          run.streets.join() !== 'Koivukatu,Lehmustie,Koulukatu,Puistotie,Rantatie,Varikkokatu' ||
+          !run.parkingFrames || run.grades.length !== 4 ||
+          run.grades.some(([own, game]) => own !== '1' || game !== '5')) throw Error(JSON.stringify(run))
       await clickButton('Edistyminen')
       await learner.locator('#exam-readiness').filter({ hasText: count + '/3' }).waitFor()
       if (await learner.locator('#history-exam option').count() !== count) throw new Error('Exam history count mismatch')
       await clickButton('Sulje')
       if (count < 3) await learner.reload()
     }
-    if (run.title !== 'Koeajo hyväksytty' || run.streets.length !== 6 || !run.parkingFrames ||
-      run.grades.length !== 4 || run.grades.some(([own, game]) => own !== '1' || game !== '5')) throw new Error(JSON.stringify(run))
-    await learner.evaluate(() => {
-      document.querySelector('#exam-runs > li:last-child > button').click()
-      const timeline = document.getElementById('timeline')
-      timeline.value = String(Number(timeline.max)-1)
-      timeline.dispatchEvent(new Event('input'))
-      window.examFrame()
-    })
-    const replay = await learner.locator('#timestamp').textContent()
+    async function replayEnd(button) {
+      await learner.locator(button).evaluate(el=>el.click())
+      await learner.locator('#timeline').waitFor()
+      return learner.evaluate(() => {
+        const timeline = document.getElementById('timeline')
+        const ticks = Number(timeline.max)
+        if (!(ticks >= 15*60*60)) throw Error('Expected at least 15 minutes of driving at 60 ticks/s')
+        timeline.value = timeline.max
+        timeline.dispatchEvent(new Event('input'))
+        window.examFrame()
+        const replay = document.getElementById('timestamp').textContent
+        const end = (ticks/60).toLocaleString('fi',{minimumFractionDigits:1,maximumFractionDigits:1})+' s'
+        if (timeline.value !== timeline.max || replay !== end+' / '+end+' · 0,0 km/h')
+          throw Error('Unexpected replay end at tick '+ticks+': '+replay)
+        return {ticks,replay}
+      })
+    }
+    const {ticks,replay} = await replayEnd('#exam-runs > li:last-child > button')
     const expected = ['start','lehmustie','koulukatu','puistotie','rantatie','varikkokatu','arrival','parking']
     if (clips.join() !== [...expected, ...expected, ...expected].join()) throw new Error('Route audio responses: ' + clips.join())
     await learner.reload()
     await learner.locator('#startup').waitFor({ state: 'hidden' })
     await clickButton('Edistyminen')
     await learner.locator('#exam-readiness').filter({ hasText: '3/3 · Tavoite saavutettu' }).waitFor()
+    const saved = await replayEnd('#saved-exam-run-1')
+    if (saved.ticks !== ticks || saved.replay !== replay) throw Error('Saved replay changed after reload')
+    await learner.locator('#primary').evaluate(el=>el.click())
+    await learner.locator('#exam-readiness').waitFor()
     await clickButton('Sulje')
     await learner.evaluate(async () => {
       const byId = id => document.getElementById(id)
@@ -176,9 +193,12 @@ async page => {
       for (const select of byId('self-assessment').querySelectorAll('select')) select.value = '5'
       byId('self-assessment').requestSubmit()
     })
+    if (await learner.locator('#title').textContent() !== 'Koeajo hylätty' ||
+        !(await learner.locator('#exam-runs').textContent()).includes('Osuma jalankulkijaan'))
+      throw Error('Expected interruption and failed exam after pedestrian collision')
     await clickButton('Edistyminen')
     await learner.locator('#exam-readiness').filter({ hasText: '0/3' }).waitFor()
     if (await learner.locator('#history-exam option').count() !== 4) throw new Error('Failed exam not recorded')
-    return { ...run, replay, persistedStreak: 3, afterInterruption: 0 }
+    return { ...run, replay, savedTicks:ticks, persistedStreak: 3, afterInterruption: 0 }
   } finally { await context.close() }
 }
