@@ -45,7 +45,38 @@ export default async function scenarioConditions(page, base) {
   assert.deepEqual(await options(), [pedestrian])
   await field('exercise-pack').selectOption('')
   assert.deepEqual(await options(), choices)
+  const surfaces = {
+    braking: ['dry', 'wet', 'snow', 'ice'],
+    avoidance: ['dry', 'snow', 'ice'],
+    corner: ['dry', 'snow', 'ice', 'ruts'],
+  }
+  for (const [task, names] of Object.entries(surfaces)) {
+    const ids = names.map(name => 'course-' + task + '-' + name)
+    await pick.selectOption(ids[0])
+    assert.deepEqual(await options(), ids)
+    assert.equal(new Set(await conditions.locator('option').allTextContents()).size, names.length)
+    if (task === 'braking') await field('entry-speed').selectOption('50')
+    for (const id of ids) {
+      await conditions.selectOption(id)
+      assert.equal(await pick.inputValue(), id)
+      assert.equal(await field('conditions').textContent(), await conditions.locator('option:checked').textContent())
+      assert.equal(await field('entry-speed').isVisible(), task === 'braking')
+      if (task === 'braking') {
+        assert.equal(await field('entry-speed').inputValue(), '50')
+        assert.match(await field('description').textContent(), /50 km\/h/)
+      }
+    }
+  }
+  await pick.selectOption('course-driver-assists')
+  assert.equal(await conditions.isVisible(), false)
+  assert.equal(await field('assist-options').isVisible(), true)
+  await pick.selectOption('course-braking-ice')
+  await field('exercise-pack').selectOption('finland')
+  assert.deepEqual(await options(), ['course-braking-ice'])
+  assert.equal(await conditions.isVisible(), false)
+  await field('exercise-pack').selectOption('')
+  assert.equal(await conditions.inputValue(), 'course-braking-ice')
   await field('guided-mode').click()
   assert.equal(await conditions.isVisible(), false)
-  return { crossingVariants: choices.length, languages: 3, packs: 2 }
+  return { crossingVariants: choices.length, courseVariants: Object.values(surfaces).flat().length, languages: 3, packs: 2 }
 }

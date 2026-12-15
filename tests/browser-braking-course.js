@@ -27,7 +27,11 @@ async root => {
         if (await page.locator('#exercise').inputValue() !== 'course-corner-ruts') throw Error('Filter escaped the pack')
         await page.locator('#clear-filters').evaluate(b => b.click())
       }
-      await page.getByLabel('Valitse harjoitus').selectOption('course-braking-' + surface)
+      // From the preceding report change just the road, keeping the same speed.
+      if (surface === 'wet' || surface === 'snow') {
+        await page.locator('#exercise-condition').selectOption('course-braking-' + surface)
+        if (await page.locator('#entry-speed').inputValue() !== String(entryKmh)) throw Error('Surface change lost speed')
+      } else await page.getByLabel('Valitse harjoitus').selectOption('course-braking-' + surface)
       if (surface === 'ice' && !((await page.locator('#pack-source').getAttribute('href')) ?? '').endsWith('#sec_5'))
         throw Error('Missing ice braking law reference')
       const entry = page.getByLabel('Lähtönopeus', {exact:true})

@@ -52,6 +52,7 @@ import { riskCueText } from './content/risk-cue-text'
 import { manualDrivingText } from './content/manual-driving-text'
 import { milestoneText } from './content/learner-milestones'
 import { pickerText, topicLabel } from './content/scenario-picker-text'
+import { rainyRoad } from './content/scenario-conditions'
 import {sharedStreetReplayText} from './content/shared-street-replay-text'
 import { driveHistoryText } from './content/drive-history-text'
 import { guidedTaskText } from './content/guided-task-translations'
@@ -641,7 +642,7 @@ function show(next: Mode, preloadPhysics = true) {
     translatedSceneId && sceneLanguage!=='fi' ? exerciseTitle(translatedSceneId,sceneLanguage) : lesson.scene)
   el('environment').textContent = lessonArea(lesson,sceneLanguage)
   const surface = visible.world === 'course' ? visible.surface : visible.world === 'street' && junctionWinter(visible.junction) ? 'snow' : 'dry'
-  el('conditions').textContent = 'rain' in visible && visible.rain ? (sceneLanguage==='fi' ? 'Kesä · vesisade · märkä tie' : junctionLabels[sceneLanguage].rain) :
+  el('conditions').textContent = 'rain' in visible && visible.rain ? rainyRoad(sceneLanguage) :
     visible.world === 'night-road' ? (visible.animal ? nightCopy.dusk : nightCopy.night) :
     visible.world === 'crossing' ? crossingWeather[sceneLanguage][crossingEnvironment(visible)] :
     school || kallio || kamppi || visible.world==='exam-road' || visible.world === 'shared-street' || visible.world === 'signposted' || visible.world === 'rural-entry' || visible.world === 'overtaking' ? pickerText[sceneLanguage].summerDry :
