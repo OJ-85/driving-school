@@ -245,10 +245,17 @@ export async function saveExamReplays(id:string, stages:ExamReplayArchive) {
   } finally { db.close() }
 }
 
-export async function savedExamReplayIds() {
-  // Strings index complete archives. Array keys belong to individual recordings and sort after strings.
-  const keys = await readHistory(examReplays, store => store.getAllKeys(IDBKeyRange.upperBound('\uffff')))
-  return new Set(keys.filter((id): id is string => typeof id === 'string'))
+export async function savedExamReplayStages() {
+  // Read only keys, even for long recordings. IndexedDB returns the summary
+  // strings before the [attempt ID, stage index] keys in this same snapshot.
+  const keys = await readHistory(examReplays, store => store.getAllKeys())
+  const stages = new Map<string,Set<number>>()
+  for (const key of keys) {
+    if (typeof key === 'string') stages.set(key,new Set())
+    else if (Array.isArray(key) && key.length === 2 && typeof key[0] === 'string' && typeof key[1] === 'number')
+      stages.get(key[0])?.add(key[1])
+  }
+  return stages
 }
 
 export function readExamReplaySummaries(id:string): Promise<ExamReplaySummary[] | undefined> {

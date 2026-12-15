@@ -35,27 +35,7 @@ async root => {
       await page.locator('#sync-merge').click()
       await page.locator('#sync-status').filter({hasText:text}).waitFor()
     }
-    await settings(first)
-    await first.locator('#sync-create').click()
-    await first.locator('#sync-status').filter({hasText:'Account created'}).waitFor()
-    const code = await first.locator('#sync-code').inputValue()
-    const endpoint = '**/api/lesson-sync/exam-replay'
-    const uploads = []
-    let interrupt = true
-    await first.route(endpoint,route => {
-      const {index} = route.request().postDataJSON()
-      uploads.push(index)
-      if (interrupt && index === 2) { interrupt = false; return route.abort() }
-      return route.continue()
-    })
-    await sync(first,failed)
-    await sync(first,done)
-    if (uploads.join() !== '0,1,2,2,3,4,5') throw Error('Unexpected upload order ' + uploads)
-    await settings(second)
-    await second.locator('#sync-code').fill(code)
-    await second.route(endpoint,route => route.request().postDataJSON().index === 3 ? route.abort() : route.continue())
-    await sync(second,failed)
-    const savedStages = () => second.evaluate(async id => {
+    const savedStages = (page=second) => page.evaluate(async id => {
       const db = await new Promise(ok => { const r = indexedDB.open('ajovuoro'); r.onsuccess = () => ok(r.result) })
       const store = db.transaction('exam-replays').objectStore('exam-replays')
       const read = key => new Promise(ok => { const r = store.get(key); r.onsuccess = () => ok(r.result) })
@@ -64,12 +44,62 @@ async root => {
       if (!summaries && replays.some(Boolean)) throw Error('Partial replay was committed')
       return summaries?.map((summary,i) => ({summary,replay:replays[i]}))
     },fixture.id)
+    const removeStage = (page,index) => page.evaluate(([id,index]) => new Promise((resolve,reject) => {
+      const request = indexedDB.open('ajovuoro')
+      request.onerror = () => reject(request.error)
+      request.onsuccess = () => {
+        const db = request.result
+        const tx = db.transaction('exam-replays','readwrite')
+        tx.objectStore('exam-replays').delete([id,index])
+        tx.oncomplete = () => { db.close(); resolve() }
+        tx.onabort = () => { db.close(); reject(tx.error) }
+      }
+    }),[fixture.id,index])
+    const expected = await first.evaluate(async () => (await (await fetch('output/playwright/full-exam-replays.json')).json()).stages)
+    await settings(first)
+    await first.locator('#sync-create').click()
+    await first.locator('#sync-status').filter({hasText:'Account created'}).waitFor()
+    const code = await first.locator('#sync-code').inputValue()
+    const endpoint = '**/api/lesson-sync/exam-replay'
+    const uploads = []
+    let interrupt = true
+    await first.route(endpoint,route => {
+      const {index,stage} = route.request().postDataJSON()
+      if (!stage) return route.continue()
+      uploads.push(index)
+      if (interrupt && index === 2) { interrupt = false; return route.abort() }
+      return route.continue()
+    })
+    await sync(first,failed)
+    await removeStage(first,0)
+    await sync(first,done)
+    if (JSON.stringify(await savedStages(first)) !== JSON.stringify(expected)) throw Error('Resumed upload did not restore the inspection')
+    if (uploads.join() !== '0,1,2,2,3,4,5') throw Error('Unexpected upload order ' + uploads)
+    await settings(second)
+    await second.locator('#sync-code').fill(code)
+    await second.route(endpoint,route => route.request().postDataJSON().index === 3 ? route.abort() : route.continue())
+    await sync(second,failed)
     if (await savedStages()) throw Error('Interrupted download exposed a partial exam')
     await second.unroute(endpoint)
     await sync(second,done)
-    await second.reload()
-    const expected = await first.evaluate(async () => (await (await fetch('output/playwright/full-exam-replays.json')).json()).stages)
     if (JSON.stringify(await savedStages()) !== JSON.stringify(expected)) throw Error('Stage summaries or control inputs changed')
+
+    // Keep the summary and lose just the parking inputs. A failed repair
+    // must leave all remaining stages usable until the next successful sync.
+    await removeStage(second,4)
+    const partial = await savedStages()
+    if (partial[4].replay || !partial[4].summary) throw Error('Expected only the parking recording to be missing')
+    await second.route(endpoint,route => route.request().postDataJSON().index === 4 ? route.abort() : route.continue())
+    await sync(second,failed)
+    if (JSON.stringify(await savedStages()) !== JSON.stringify(partial)) throw Error('Interrupted repair changed local recordings')
+    await second.unroute(endpoint)
+    await sync(second,done)
+    if (JSON.stringify(await savedStages()) !== JSON.stringify(expected)) throw Error('Missing parking stage was not restored')
+    const redundant = []
+    await second.route(endpoint,route => { redundant.push(route.request().postDataJSON().index); return route.abort() })
+    await sync(second,done)
+    if (redundant.length) throw Error('Repeated transfers for a complete replay')
+    await second.reload()
     await second.locator('#open-history').click()
     const form = second.locator('#history-reflection')
     for (const select of await form.locator('select').all()) await select.selectOption('5')
@@ -79,6 +109,6 @@ async root => {
     await second.locator('#timeline').waitFor()
     const ticks = expected[4].replay.runs.reduce((sum,run) => sum + run.ticks,0)
     if (Number(await second.locator('#timeline').getAttribute('max')) !== ticks) throw Error('Parking replay duration changed')
-    return {stages:6,totalTicks:fixture.ticks,parkingTicks:ticks,uploads,atomicDownload:true}
+    return {stages:6,totalTicks:fixture.ticks,parkingTicks:ticks,uploads,atomicDownload:true,repairedParking:true,repairedInspection:true}
   } finally { await Promise.all([origin.close(),destination.close()]) }
 }

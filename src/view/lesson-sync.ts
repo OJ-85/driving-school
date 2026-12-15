@@ -4,7 +4,7 @@ import { lessonCompletionKeys } from '../learning/lessons'
 import { clipCompletionKeys } from '../learning/hazard-catalog'
 import { applySyncedProgress, readSyncPayload } from '../learning/synced-progress'
 import { examPageSize, examUploads, unpackExam, validExamId, validSharedExam, type SharedExam } from '../learning/exam-sync'
-import { mergeExamHistory, readExamAttempts, savedExamReplayIds } from '../learning/progress'
+import { mergeExamHistory, readExamAttempts, savedExamReplayStages } from '../learning/progress'
 import type { ExamAttempt } from '../learning/exam'
 import { syncExamReplay } from './sync-exam-replays'
 import { syncDrives } from './sync-drives'
@@ -19,7 +19,7 @@ async function syncExams(send: (resource:string,body:unknown) => Promise<Respons
     return response.json()
   }
   const local = await readExamAttempts()
-  const replayIds = withReplays ? await savedExamReplayIds() : undefined
+  const replayStages = withReplays ? await savedExamReplayStages() : undefined
   let shared = 0, skipped = 0
   for (const attempts of examUploads(local,evidence,withPractice)) await request({attempts})
   let after: string | null = null, count = 0
@@ -37,11 +37,11 @@ async function syncExams(send: (resource:string,body:unknown) => Promise<Respons
     const history = attempts.map(unpackExam)
     await mergeExamHistory(history)
     accept(history)
-    if (replayIds) {
+    if (replayStages) {
       if (!page.replays || typeof page.replays !== 'object' || Array.isArray(page.replays)) throw Error('Missing replay list')
       for (const attempt of history) {
         const status = Object.hasOwn(page.replays,attempt.id) ? page.replays[attempt.id] : undefined
-        const result = await syncExamReplay(send,attempt,replayIds.has(attempt.id),status)
+        const result = await syncExamReplay(send,attempt,replayStages.get(attempt.id),status)
         if (result === 'shared') shared++
         if (result === 'skipped') skipped++
       }
