@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {checkPlayback} from './playback-visibility.mjs'
 import catalog from '../src/content/hazard-clips.json' with {type:'json'}
 
 export default async function timing(page,base) {
@@ -48,6 +49,7 @@ export default async function timing(page,base) {
     await advance(1)
     await click('pause')
     assert.ok(await field('timing').isHidden())
+    await checkPlayback(page)
     if (tick!==null) {
       await advance(tick)
       await click('react')

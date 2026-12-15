@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import {accessibilityChecks} from './accessibility.mjs'
+import {checkPlayback} from './playback-visibility.mjs'
 
-// Axe checks text, so measure the edges of controls separately against
-// the solid page background and any fill inside the control.
-async function checkBorder(locator) {
-  const ratios=await locator.evaluate(node=>{
+// Axe cannot always determine the background of text over a WebGL scene.
+// Check the opaque backdrop of each label and measure control edges separately.
+async function checkContrast(locator,text=false) {
+  const ratios=await locator.evaluate((node,text)=>{
     const style=getComputedStyle(node)
     const luminance=color=>{
       const channels=color.match(/[\d.]+/g).map(Number)
@@ -15,16 +16,24 @@ async function checkBorder(locator) {
       })
       return .2126*r+.7152*g+.0722*b
     }
-    const edge=luminance(style.borderTopColor)
-    const surfaces=[getComputedStyle(document.documentElement).backgroundColor]
-    if(style.backgroundColor!=='rgba(0, 0, 0, 0)') surfaces.push(style.backgroundColor)
-    if(!parseFloat(style.borderTopWidth)) return [0]
+    const edge=luminance(text?style.color:style.borderTopColor)
+    const surfaces=[]
+    const transparent='rgba(0, 0, 0, 0)'
+    if(text){
+      let background=node
+      while(getComputedStyle(background).backgroundColor===transparent) background=background.parentElement
+      surfaces.push(getComputedStyle(background).backgroundColor)
+    }else{
+      if(!parseFloat(style.borderTopWidth)) return [0]
+      surfaces.push(getComputedStyle(document.documentElement).backgroundColor)
+      if(style.backgroundColor!==transparent) surfaces.push(style.backgroundColor)
+    }
     return surfaces.map(color=>{
       const fill=luminance(color)
       return (Math.max(edge,fill)+.05)/(Math.min(edge,fill)+.05)
     })
-  })
-  assert.ok(ratios.every(value=>value>=3),locator+' border contrast '+ratios)
+  },text)
+  assert.ok(ratios.every(value=>value>=(text?4.5:3)),locator+' contrast '+ratios)
 }
 
 // A real first visit opens Lesson 1 and leaves the tools disclosure closed.
@@ -80,27 +89,40 @@ export default async function menuAccessibility(root,base) {
     await by('settings').waitFor({state:'hidden'})
     await focus('open-settings')
     await audit('lesson-picker')
-    await checkBorder(by('lesson'))
+    await checkContrast(by('lesson'))
     await activate('solo-mode')
     await by('exercise').waitFor()
     assert.equal(await by('tools-menu').evaluate(menu=>menu.open),false)
     await activate('tools-summary')
     await audit('open-theory')
-    await checkBorder(by('open-theory'))
+    await checkContrast(by('open-theory'))
     // Keep the question order reproducible across browser runs.
     await page.evaluate(()=>{Math.random=()=>.41})
     await activate('open-theory')
     await audit('theory-form')
-    // The icon-only hazard switch uses the translated control name. Its
-    // triangle is decorative and axe cannot compare it with visible text.
+    // In compact playback, only active indicators and gauges need space.
     const hazards={fi:'Hätävilkut',sv:'Varningsblinkers',en:'Hazard lights'}
     const horn={fi:'Torvi',sv:'Signalhorn',en:'Horn'}
     await by('theory-play').waitFor()
     assert.equal(await by('hazard-switch').getAttribute('aria-label'),hazards[language])
-    assert.equal(await by('hazard-switch span').getAttribute('aria-hidden'),'true')
-    assert.equal(await by('horn-switch').innerText(),horn[language])
-    assert.equal(await page.getByRole('button',{name:horn[language],exact:true}).count(),1)
-    await checkBorder(by('theory-answers label').first())
+    assert.equal(await by('hazard-switch svg').getAttribute('aria-hidden'),'true')
+    assert.equal(await by('horn-switch').textContent(),horn[language])
+    for(const [id,name] of [['hazard-switch',hazards[language]],['horn-switch',horn[language]]]){
+      assert.ok(await by(id).isDisabled())
+      assert.equal(await page.getByRole('button',{name,exact:true}).count(),width===1280?1:0)
+    }
+    await checkPlayback(page)
+    for(const label of await page.locator('.mirror span,#place,#speed,#auto-steer,#district-city:visible').all())
+      await checkContrast(label,true)
+    if(width===320){
+      await page.evaluate(()=>{document.documentElement.style.fontSize='130%'})
+      await checkPlayback(page)
+      await page.evaluate(()=>document.documentElement.style.removeProperty('font-size'))
+      await page.setViewportSize({width:640,height:440})
+      await checkPlayback(page)
+      await page.setViewportSize({width,height:680})
+    }
+    await checkContrast(by('theory-answers label').first())
     await focus('theory-question')
     await tabTo('#theory-answers input')
     await key('Space')
@@ -116,7 +138,7 @@ export default async function menuAccessibility(root,base) {
     await focus('te-title')
     await activate('te-start')
     await audit('te-questions')
-    await checkBorder(by('te-answers label').first())
+    await checkContrast(by('te-answers label').first())
     await focus('te-title')
     await tabTo('#te-answers input')
     await key('Space')
