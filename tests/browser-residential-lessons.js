@@ -1,5 +1,5 @@
 // Complete all eight guided residential drives using the cues visible to the learner.
-async root => {
+async (root, {returningLearner} = {}) => {
   const language = await root.evaluate(() => new URL(location.href).searchParams.get('residentialLanguage') || 'fi')
   const copy = {
     fi: {junction:'Tarkista sivukadut', pedestrian:'suojatiehen', van:'pakettiauton etureunaan', stopped:'Pysähdys kirjattu',
@@ -26,9 +26,10 @@ async root => {
       vanFault:'You passed the stopped vehicle without stopping',vanSection:'section 27, subsection 2',
       stopFault:'Stop line crossed without stopping',stopSection:'Annex 3.2, B6',edition:'fi'},
   }
-  const ctx = await root.context().browser().newContext()
+  const ctx = returningLearner?.context() ?? await root.context().browser().newContext()
   try {
-    await ctx.addInitScript(() => {
+    if (!returningLearner) await ctx.addInitScript(() => {
+      if (location.protocol === 'about:') return
       localStorage.setItem('ajovuoro.key-bindings', JSON.stringify({version:1, keys:{signalRight:'KeyY'}}))
       let time = 0, pending = []
       window.requestAnimationFrame = fn => pending.push(fn)
@@ -39,16 +40,23 @@ async root => {
         work.forEach(fn => fn(time))
       }
     })
-    const page = await ctx.newPage()
-    await page.goto(root.url())
+    const page = returningLearner ?? await ctx.newPage()
+    if (!returningLearner) await page.goto(root.url())
     const click = id => page.locator('#'+id).evaluate(node => node.click())
     const ready = id => page.waitForFunction(id => !document.getElementById(id).disabled, id, {polling:25})
-    await ready('guided-mode')
-    await click('guided-mode')
-    await page.locator('#lesson-language').selectOption(language)
-    for (let n = 1; n <= 4; n++) {
-      await click('skip-lesson')
-      await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1), n, {polling:25})
+    if (returningLearner) {
+      await page.locator('#lesson-picker').waitFor()
+      if (await page.locator('#lesson').inputValue() !== '5') throw Error('Lesson 5 was not resumed')
+      await page.evaluate(()=>{window.advanceFrame=()=>window.examFrame(1000/60+0.000001)})
+    } else {
+      await page.waitForFunction(()=>!document.documentElement.dataset.startup &&
+        !document.getElementById('guided-mode').hasAttribute('aria-busy'),null,{polling:25})
+      await click('guided-mode')
+      await page.locator('#lesson-language').selectOption(language)
+      for (let n = 1; n <= 4; n++) {
+        await click('skip-lesson')
+        await page.waitForFunction(n => document.getElementById('lesson').value === String(n+1), n, {polling:25})
+      }
     }
     async function checkMissedStop(task) {
       await page.evaluate(fault => {
@@ -87,7 +95,7 @@ async root => {
     for (const task of tasks) {
       await ready('primary')
       if (task === 'stop' || task === 'van') await checkMissedStop(task)
-      await page.evaluate(({task, copy, language}) => {
+      await page.evaluate(({task, copy, language, indicator}) => {
         const get = id => document.getElementById(id)
         const keys = new Set(), seen = new Set()
         const hold = (code, down) => {
@@ -106,20 +114,22 @@ async root => {
           const cue = get('description').textContent
           if (get('description').lang !== language) throw Error('Wrong live cue language for '+task)
           for (const name of required) if (cue.includes(copy[name])) seen.add(name)
-          if (task === 'turn' && cue.includes(copy.turn) && !cue.includes('(Y)')) throw Error('Lost remapped turn signal')
-          if (task === 'roundabout' && cue.includes(copy.signal) && !cue.includes('(Y)')) throw Error('Lost remapped exit signal')
+          if (task === 'turn' && cue.includes(copy.turn) && !cue.includes('('+indicator+')')) throw Error('Wrong turn signal')
+          if (task === 'roundabout' && cue.includes(copy.signal) && !cue.includes('('+indicator+')')) throw Error('Wrong exit signal')
           const waitTicks = {empty:0, right:450, pedestrian:450, van:550, turn:330, yield:750, stop:800, roundabout:230}[task]
           if (task === 'stop' && cue.includes(copy.stop) && /\b2 m\b/.test(cue)) stopped = true
           const brakeFrom = task === 'van' ? 150 : 0
           hold('ArrowDown', tick >= brakeFrom && tick < waitTicks && (task !== 'stop' || stopped))
-          hold('ArrowUp', tick >= waitTicks || (task === 'van' && tick < brakeFrom))
+          // Use the speedometer to keep enough steering lock through each bend.
+          const target = task === 'turn' ? 14 : task === 'roundabout' ? 18 : Infinity
+          hold('ArrowUp', tick >= waitTicks && Number(get('speed').textContent) < target || (task === 'van' && tick < brakeFrom))
           hold('ArrowLeft', tick < 15)
           hold('ArrowRight', tick >= 20 && tick < 40)
           if (task === 'turn' || task === 'roundabout') {
             hold('KeyD', cue.startsWith(copy.right))
             hold('KeyA', cue.startsWith(copy.left))
             const signal = task === 'turn' ? tick === 2 : !signalled && cue.includes(copy.signal)
-            hold('KeyY', signal)
+            hold('Key'+indicator, signal)
             if (signal) signalled = true
             hold('Digit3', task === 'turn' && tick >= 50 && tick < 55)
             hold('KeyE', task === 'turn' && tick >= 60 && tick < 65)
@@ -128,14 +138,21 @@ async root => {
         }
         for (const code of keys) hold(code,false)
         if (seen.size !== required.length || get('review').hidden || get('continue-lesson').hidden)
-          throw Error(task+' '+[...seen].join(',')+' '+get('title').textContent+' '+get('feedback-body').textContent)
-      }, {task,copy,language})
+          throw Error(task+' '+[...seen].join(',')+' '+get('title').textContent+' '+get('feedback-body').textContent+' '+get('rule-events').textContent)
+      }, {task,copy,language,indicator:returningLearner?'X':'Y'})
       const body = await page.locator('#feedback-body').textContent()
       if (!body.includes(feedback[language][task]) || await page.locator('#feedback').getAttribute('lang') !== language ||
           await page.locator('#source').getAttribute('hreflang') !== feedback[language].edition) throw Error('Wrong '+task+' feedback in '+language+' · '+body)
+      if (returningLearner && task === 'roundabout') {
+        if (!await page.locator('#lesson-exam').isVisible()) throw Error('Missing short exam after lesson 8')
+        await click('lesson-exam')
+        if (!await page.locator('#exam-briefing').isVisible() || await page.locator('#exam-format').inputValue() !== 'short' ||
+            await page.locator('#exam-readiness-hint').isVisible()) throw Error('Incorrect short exam briefing')
+        return {completed:tasks,briefing:'short'}
+      }
       await click('continue-lesson')
     }
     if (await page.locator('#lesson').inputValue() !== '9') throw Error('Residential lessons did not advance to lesson 9')
     return {language, completed:tasks, missedStopReplay:['van','stop']}
-  } finally { await ctx.close() }
+  } finally { if (!returningLearner) await ctx.close() }
 }

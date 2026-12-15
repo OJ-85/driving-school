@@ -1,6 +1,6 @@
 // Playwright CLI. Advance only the animation clock; the normal UI, inputs,
 // simulation, renderer, assessment and replay all run in the production page.
-async (page, {prepare} = {}) => {
+async (page, {prepare, completeLessons} = {}) => {
   const context = await page.context().browser().newContext({viewport:{width:1280,height:720}})
   try {
     await prepare?.(context)
@@ -21,8 +21,8 @@ async (page, {prepare} = {}) => {
           await new Promise(resolve => setTimeout(resolve, 10))
         }
       }
-      window.examFrame = () => {
-        time += 145
+      window.examFrame = (milliseconds = 145) => {
+        time += milliseconds
         const work = pending
         pending = []
         work.forEach(fn => fn(time))
@@ -35,6 +35,7 @@ async (page, {prepare} = {}) => {
       if (match && response.ok()) clips.push(match[1])
     })
     await learner.goto(page.url())
+    await completeLessons?.(learner)
     const drive = (omitMirror=false) => learner.evaluate(async omitMirror => {
       const byId = id => document.getElementById(id)
       const frame = () => window.examFrame()
@@ -42,7 +43,7 @@ async (page, {prepare} = {}) => {
       const tap = code => { key(code,true); frame(); key(code,false) }
       const click = id => { byId(id).click(); frame() }
       frame()
-      click('exam-mode')
+      if (byId('exam-briefing').hidden) click('exam-mode')
       const itinerary = byId('exam-itinerary')
       itinerary.querySelector('summary').click()
       const stops = [...itinerary.querySelectorAll('li')].map(row => row.textContent)
@@ -148,6 +149,10 @@ async (page, {prepare} = {}) => {
       await learner.locator('#exam-readiness').filter({ hasText: count + '/3' }).waitFor()
       if (await learner.locator('#history-exam option').count() !== count) throw new Error('Exam history count mismatch')
       await clickButton('Sulje')
+      if (completeLessons) {
+        const {ticks,replay} = await replayEnd('#exam-runs > li:last-child > button')
+        return {result:run.title,streets:run.streets,ticks,replay}
+      }
       if (count < 3) await learner.reload()
     }
     async function replayEnd(button) {

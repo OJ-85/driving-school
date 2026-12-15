@@ -57,6 +57,12 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
   function selectTask(item: Lesson, step: number) {
     lesson = item
     index = step
+    // A skipped lesson can be reopened from the exam briefing. Keep that
+    // choice until the learner moves on, without changing its completion.
+    try {
+      if (passed.has(skipKey(item))) localStorage.setItem(preferenceKeys.revisitedLesson, String(item.number))
+      else localStorage.removeItem(preferenceKeys.revisitedLesson)
+    } catch { /* Continue without a saved selection. */ }
     skipPanel.open = false
     selector.value = String(item.number)
     selectExercise()
@@ -88,16 +94,21 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
     loading = false
     renderPreparation()
     guided.removeAttribute('aria-busy')
-    // New players start in Lesson 1 instead of the full scenario list, until they pick a mode themselves.
-    // Automated browsers keep the old landing page so the browser test scripts still find the exercise list.
-    const firstRun = !navigator.webdriver && !storageError && passed.size === 0 && chosenMode() === null && mode === 'ready' && !lesson && solo.getAttribute('aria-pressed') === 'true'
+    // Only restore the path while the initial menu is still untouched.
+    const saved = chosenMode()
+    const guidedStart = saved === 'guided' || (saved === null && !navigator.webdriver)
     if (openWhenLoaded) resumeSeries()
-    else if (firstRun) resumeSeries(false)
+    else if (guidedStart && !storageError && !startupChanged && mode === 'ready' && !lesson && solo.getAttribute('aria-pressed') === 'true') resumeSeries(false)
   })
 
+  let startupChanged = false
+  el('exercise').addEventListener('change', () => { startupChanged = true })
   function resumeSeries(focus = true) {
     const path = lessonPath(passed, activeSeries())
-    openLesson((path.find(entry => entry.status === 'open') ?? path.find(entry => entry.status === 'skipped') ?? path[0]).lesson)
+    let revisited: string | null = null
+    try { revisited = localStorage.getItem(preferenceKeys.revisitedLesson) } catch { /* Use progress alone. */ }
+    const selected = path.find(entry => entry.status === 'skipped' && String(entry.lesson.number) === revisited)
+    openLesson((selected ?? path.find(entry => entry.status === 'open') ?? path.find(entry => entry.status === 'skipped') ?? path[0]).lesson)
     if (focus) selector.focus()
   }
   guided.addEventListener('click', () => {
@@ -107,6 +118,7 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
   })
   solo.addEventListener('click', () => {
     rememberMode('solo')
+    startupChanged = true
     openWhenLoaded = false
   })
   function rememberSeries() {
@@ -127,6 +139,8 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
     el('title').focus()
   })
   function openStandalone(id?: string, planLesson?: number, inspectionSeed?: number) {
+    startupChanged = true
+    openWhenLoaded = false
     lesson = undefined
     selectExercise(id, planLesson, inspectionSeed)
     el('exercise').focus()

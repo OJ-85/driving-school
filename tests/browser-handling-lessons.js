@@ -1,30 +1,31 @@
 // Follow the learner-visible cues and complete the closed-course lessons in order.
-async page => {
+async (page, {profile} = {}) => {
   const language = await page.evaluate(() => new URL(location.href).searchParams.get('handlingLanguage')) || 'fi'
   const expected = {
     fi: {door:'Sulje ovi', closed:'Ovi suljettu', belt:'Kiinnitä vyö', fastened:'Vyö kiinnitetty', high:'Korkea', finish:'Päätä tarkastus',
       mirrors:['Vasen sivupeili','Taustapeili','Oikea sivupeili'], complete:'Kaikki kolme peiliä tarkistettu.', shoulder:'Oikean olan yli',
       seatCue:'Tarkista peilit istuimen säädön jälkeen', opening:'Opettaja · Tunti 1', space:'Välilyönti',
-      stop:/keskelle [01] m/, park:'siniseen ruutuun ja valitse'},
+      stop:/keskelle [01] m/, brakeNow:'Jarruta nyt'},
     sv: {door:'Stäng dörren', closed:'Dörren stängd', belt:'Spänn fast bältet', fastened:'Bältet fastspänt', high:'Hög', finish:'Avsluta kontrollen',
       mirrors:['Vänster sidospegel','Innerbackspegel','Höger sidospegel'], complete:'Alla tre speglar kontrollerade.', shoulder:'Över höger axel',
       seatCue:'Kontrollera sedan speglarna', opening:'Lärare · Lektion 1', space:'Mellanslag',
-      stop:/\b[01] m till rutans mitt/, park:'blå rutan och välj P'},
+      stop:/\b[01] m till rutans mitt/, brakeNow:'Bromsa nu'},
     en: {door:'Close the door', closed:'Door closed', belt:'Fasten seat belt', fastened:'Seat belt fastened', high:'High', finish:'Finish inspection',
       mirrors:['Left side mirror','Interior mirror','Right side mirror'], complete:'All three mirrors checked.', shoulder:'Over the right shoulder',
       seatCue:'Then check the mirrors', opening:'Instructor · Lesson 1', space:'Space',
-      stop:/\b[01] m to the centre/, park:'blue bay and hold the brake'},
+      stop:/\b[01] m to the centre/, brakeNow:'Brake now'},
   }[language]
   const results = {
     fi:{missing:'ovi, istuin, turvavyö, peilit',fault:'Lähtötarkastus jäi kesken',area:'Oman toiminnan hallinta',tip:'Tarkista ennen lähtöä vielä',retry:'Harjoittele ennen virhettä',success:'Tavoite saavutettu',strength:'Vahvuus'},
     sv:{missing:'dörr, säte, bilbälte, speglar',fault:'Kontrollen före start blev ofullständig',area:'Kontroll över det egna agerandet',tip:'Kontrollera även följande före start',retry:'Öva från tiden före felet',success:'Målet uppnått',strength:'Styrka'},
     en:{missing:'door, seat, seat belt, mirrors',fault:'Pre-drive inspection incomplete',area:'Managing your own actions',tip:'Before moving off, check',retry:'Practise from before the error',success:'Objective achieved',strength:'Strength'},
   }
-  const context = await page.context().browser().newContext()
+  const context = profile ?? await page.context().browser().newContext()
   const learner = await context.newPage()
   learner.setDefaultTimeout(20000)
   try {
     if (language !== 'fi') await context.addInitScript(() => {
+      if (location.protocol === 'about:') return
       localStorage.setItem('ajovuoro.key-bindings', JSON.stringify({version:1, keys:{'mirror-left':'Space'}}))
     })
     await learner.goto(page.url())
@@ -50,7 +51,8 @@ async page => {
       await learner.locator('#gaze').filter({ hasText: label }).waitFor()
       await keyboard.up(key)
     }
-    await button('Opetuspolku').click()
+    if (profile) await button('Aloita tehtävä').waitFor()
+    else await button('Opetuspolku').click()
     await learner.locator('#lesson-language').selectOption(language)
     await start()
     await cue.filter({hasText:expected.seatCue}).waitFor()
@@ -137,7 +139,7 @@ async page => {
     await look('e', expected.shoulder)
     await selectGear('6', 'R')
     await keyboard.down('ArrowUp')
-    await cue.filter({ hasText: expected.park }).waitFor()
+    await cue.filter({ hasText: expected.brakeNow }).waitFor()
     await keyboard.up('ArrowUp')
     await keyboard.down('ArrowDown')
     await learner.waitForFunction(() => document.getElementById('speed').textContent === '0')
@@ -148,10 +150,10 @@ async page => {
     await learner.waitForFunction(()=>document.getElementById('history-save-status').hidden)
     await learner.reload()
     await learner.waitForFunction(()=>!document.documentElement.dataset.startup && !document.getElementById('guided-mode').hasAttribute('aria-busy'))
-    await learner.locator('#guided-mode').click()
+    if (!await learner.locator('#lesson-picker').isVisible()) throw Error('Lesson path did not reopen automatically')
     if (await learner.locator('#lesson').inputValue() !== '5') throw new Error('Resume did not reach lesson 5')
     return { language, completed: [1, 2, 3, 4], resumedLesson: 5, inspectionReplay: true }
   } catch (error) {
     throw new Error(String(error) + '\n' + await learner.locator('#drive-panel').innerText())
-  } finally { await context.close() }
+  } finally { if (profile) await learner.close(); else await context.close() }
 }
