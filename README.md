@@ -70,6 +70,8 @@ Valitse ennen lähtöä **Rauhallinen** tai **Vilkas** liikenne. Rauhallisessa a
 
 Uusinnassa voit valita hetken, jolloin risteävä auto lähestyy. Kulkusuunta, kadun nimi ja nopeus auttavat arvioimaan, milloin ehdit ylittää risteyksen. Toisen auton ensimmäinen jarrutus ja mahdollinen väistämisvirhe näkyvät aikajanalla. Jarrutusteksti näkyy vain jarrutuksen aikana.
 
+Puhelimessa voit selata uusinnan tapahtumia ja katsoa samalla tietä. Napauta aikajanaa tai tapahtumaa, niin näet valitsemasi hetken. Pystyasennossa ohjaimet ovat tienäkymän alla. Vaaka-asennossa ne ovat sen vieressä, jos näytön leveys riittää. Hyvin pienessä ikkunassa voit vierittää koko sivua.
+
 Vapaa ajo kirjaa läheltä piti -tilanteen, jos autojen korien väli jää enintään 50 senttimetriin ja ajat lähimmällä hetkellä vähintään 15 km/h. Nämä ovat harjoituksen arviointirajoja. Kun autot ovat erkaantuneet, palautteesta näet mitatun välin ja nopeuden. Tapahtuman valitseminen vie uusinnan lähimmän sivuutuksen kohdalle.
 
 Ennen käännöstä tarkista kääntymispuolen peili ja katve. Vasemmalle kääntyessä myös taustapeili kelpaa. Vapaa ajo tunnistaa havainnot risteystä edeltävillä 35 metrillä ennen käännöksen alkua. Voit tarkistaa katveen olkapainikkeella tai kääntämällä näkymää olan yli. Palautteesta näet erikseen puuttuneen peili- ja katvetarkistuksen. Tapahtuma avaa uusinnan käännöksen alusta.

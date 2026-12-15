@@ -68,6 +68,7 @@ const smoke = [
   'tests/browser-practice-scenes.mjs',
   'tests/browser-pedestrian-guide.mjs',
   'tests/browser-junction-guide.mjs',
+  'tests/browser-mobile-replay.mjs',
   // New scripts go last, so the shards keep the scripts they already ran.
   'tests/browser-lansisatama-3d.mjs',
   'tests/browser-roundabout-guide.mjs',
