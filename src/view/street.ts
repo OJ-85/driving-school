@@ -144,9 +144,12 @@ function groundShade(parent: T.Object3D, width: number, length: number, y = 0.02
   parent.add(shade)
   return shade
 }
-// Traffic cycles through the body types so a street never shows one model over and over (B-89).
-let carsBuilt = 0
-function car(color: number, type: BodyType = bodyTypes[carsBuilt++ % bodyTypes.length]) {
+// Choose bodies by role or position in the traffic queue. The same replay
+// must have the same sight lines regardless of which scenes loaded first.
+function trafficBody(index:number) {
+  return bodyTypes[(index+1)%bodyTypes.length]
+}
+function car(color: number, type: BodyType) {
   const group = carModel(color, type, headLamp, tailLamp)
   groundShade(group, 2.5, 5.2)
   return group
@@ -1427,7 +1430,7 @@ function crossingFurniture(paint: typeof examCrosswalk, parkedVan?: typeof cross
     group.add(sign)
   }
   if (parkedVan) {
-    const van = car(0x407b9c)
+    const van = car(0x407b9c,'estate')
     van.scale.set(parkedVan.width / 1.8, 1, parkedVan.length / 4.4)
     const cargo = parkedVan.cargo
     box(group, 0x407b9c, cargo.x, 1.45, cargo.z, cargo.width, 1.55, cargo.length)
@@ -1500,7 +1503,7 @@ function schoolGround() {
   return { scenery, children, childAt }
 }
 
-function narrowStreetGround() {
+export function narrowStreetGround() {
   const world = new T.Group()
   box(world, 0x92a775, 0, -0.34, 0, 360, 0.5, 360)
   drawRoad(world, narrowRoad)
@@ -1514,7 +1517,7 @@ function narrowStreetGround() {
     }
   }
   narrowRoad.parked.forEach(({x,z}, i) => {
-    const parked = car([0xa65e4e, 0xdcd2ba, 0x658071][i % 3])
+    const parked = car([0xa65e4e, 0xdcd2ba, 0x658071][i % 3],trafficBody(i+1))
     parked.position.set(x, 0, z)
     world.add(parked)
   })
@@ -1699,7 +1702,9 @@ function batchWorld(world: T.Group) {
   world.updateMatrixWorld(true)
   // Batches are split by material and by whether the parts cast shadows, so flat paint stays shadowless.
   const batches = new Map<T.Material, Map<boolean, T.BufferGeometry[]>>()
-  world.traverse(item => {
+  // Hidden parts such as inactive lights on parked cars would otherwise
+  // become permanently visible after merging their geometry.
+  world.traverseVisible(item => {
     if (!(item instanceof T.Mesh)) return
     const shape = item.geometry.index ? item.geometry.toNonIndexed() : item.geometry.clone()
     shape.applyMatrix4(item.matrixWorld)
@@ -1829,19 +1834,19 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   scene.add(person)
   scene.add(sun, sun.target, street)
   let exitModels:ReturnType<typeof parkedExitModels>|undefined
-  const player = car(0xdf9a36)
+  const player = car(0xdf9a36,'hatchback')
   const cabin = cabinFrame(0xdf9a36)
   cabin.visible = false
   scene.add(cabin)
   // Body pitch from braking and accelerating, eased like a car's suspension (B-94).
   let pitch = 0, lastSpeed = 0, lastTick = -1
-  const other = car(0x407b9c)
+  const other = car(0x407b9c,trafficBody(0))
   const districtModels=new Map<string,ReturnType<typeof car>>()
   const queueModels:ReturnType<typeof car>[]=[]
   const trafficModels = [other]
   function showCar(i: number, x: number, z: number, rotation: number) {
     while (trafficModels.length <= i) {
-      const model = car([0x407b9c, 0xa95d4c, 0x698068, 0xe9dbbc][trafficModels.length % 4])
+      const model = car([0x407b9c, 0xa95d4c, 0x698068, 0xe9dbbc][trafficModels.length % 4],trafficBody(trafficModels.length))
       trafficModels.push(model)
       scene.add(model)
     }
@@ -2186,7 +2191,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         const district=actor.district!
         let model=districtModels.get(district)
         if (!model) {
-          model=car(district==='market' ? 0xa95d4c : 0x698068)
+          model=district==='market' ? car(0xa95d4c,'estate') : car(0x698068,'suv')
           freeGround.add(model)
           districtModels.set(district,model)
         }
@@ -2228,7 +2233,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       for (const model of queueModels) model.visible=false
       state.traffic?.forEach((actor,i)=>{
         if (!queueModels[i]) {
-          const model=car(i===0 ? 0x8e4940 : 0x397491)
+          const model=car(i===0 ? 0x8e4940 : 0x397491,trafficBody(i+1))
           kamppi!.group.add(model)
           queueModels.push(model)
         }

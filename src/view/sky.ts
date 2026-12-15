@@ -96,6 +96,9 @@ export function skyReflection() { return reflection }
 export function onSkyReflection(watch: () => void) { watchers.add(watch) }
 /** Marks a material that reflects the sky on standard graphics (B-85). */
 export function reflectSky<M extends T.MeshStandardMaterial>(material: M) {
+  // Scenes can load after the current sky was baked. Its next update may
+  // reuse the same environment without visiting the newly added materials.
+  material.envMap = reflection
   reflective.add(material)
   return material
 }

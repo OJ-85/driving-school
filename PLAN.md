@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Pihlajakadun pysäköityjen autojen valot ja korimallit (4.6, 6.1 ja 8.4). Kiinteää maisemaa yhdistettäessä piilossa olevat lamput jäävät pois. Korimalli määräytyy auton tehtävän tai jonopaikan mukaan, ja myöhemmin ladattu maalipinta saa saman taivasheijastuksen kuin muut autot. Testit vertaavat pysäköityjen autojen sijaintia ja korkeutta kahdella latauskerralla ja tarkistavat valot sekä heijastukset.
+
 Kauppakadun pysäköintiruutujen yläkuva (4.10 ja 8.4). Kamera rajaa lähtöpaikan, tavoiteruudun ja molemmat viereiset ruudut niiden kulman mukaan. Ajolinjaa ja pienintä väliä voi verrata samassa mittakaavassa koko suorituksen ajan. Testit seuraavat jokaista ajon ruutua suorassa, vinossa ja kadunsuuntaisessa pysäköinnissä ja tarkistavat myös puhelimen selitteiden sijainnin.
 
 Harjoitusradan pysäytys- ja peruutusruutujen yläkuva (4.3 ja 8.4). Kamera rajaa molemmat ruudut, kartiot ja lähtöpaikan yhteen kuvaan ja jättää tilaa selitteille. Jos kuljettaja ajaa sivuun tai ruudun ohi, rajaus laajenee auton mukana. Testit tarkistavat myös vinottain pysähtyneen auton kulmat sekä tallennetun uusinnan kahdella puhelinkoolla ja tietokoneella.
