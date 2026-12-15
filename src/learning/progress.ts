@@ -262,6 +262,27 @@ export function readExamReplaySummaries(id:string): Promise<ExamReplaySummary[] 
   return readHistory(examReplays,store => store.get(id))
 }
 
+// Read the selected exam in one snapshot. Leave the (potentially large)
+// input recordings in IndexedDB until the learner actually starts a replay.
+export async function readExamReplayIndex(id:string) {
+  const db = await openProgress()
+  try {
+    return await new Promise<{summaries?:ExamReplaySummary[],available:Set<number>}>((resolve,reject) => {
+      const tx = db.transaction(examReplays)
+      const store = tx.objectStore(examReplays)
+      const summaries = store.get(id)
+      const keys = store.getAllKeys(IDBKeyRange.bound([id,0],[id,Infinity]))
+      tx.onabort = () => reject(tx.error)
+      tx.oncomplete = () => {
+        const available = new Set<number>()
+        for (const key of keys.result)
+          if (Array.isArray(key) && key.length === 2 && typeof key[1] === 'number') available.add(key[1])
+        resolve({summaries:summaries.result,available})
+      }
+    })
+  } finally { db.close() }
+}
+
 export function readExamReplay(id:string,index:number): Promise<SavedReplay | undefined> {
   return readHistory(examReplays,store => store.get([id,index]))
 }

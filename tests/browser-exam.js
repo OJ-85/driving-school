@@ -224,9 +224,30 @@ async root => {
       await new Promise(resolve => { tx.oncomplete = resolve })
       db.close()
     },savedId)
-    await savedEvent.click()
-    await page.waitForFunction(() => !document.querySelector('#exam-history-status').textContent.includes('·'))
-    if (!await page.locator('#history-exam-grades').isVisible()) throw Error('Missing recording hid the grades')
+    const historyCount = await page.locator('#exam-history-status').textContent()
+    const readiness = await page.locator('#exam-readiness').textContent()
+    const warning = page.locator('#history-exam-replay-status')
+    const missing = {fi:'Osa koeajon tallenteista',sv:'Vissa delar av körprovet',en:'Some stages have no recording'}[language]
+    await savedEvent.focus()
+    await page.keyboard.press('Enter')
+    await warning.filter({hasText:missing}).waitFor()
+    if (!await warning.evaluate(el=>document.activeElement===el)) throw Error('Lost focus after the recording disappeared')
+    const broken = page.locator('#history-exam-runs > li').nth(1)
+    if (await broken.locator('button').count() || !(await broken.textContent()).includes(copy.contact) ||
+        !await broken.locator('a[href*="finlex.fi"]').count()) throw Error('Missing stage lost feedback or still offers replay')
+    if (!await page.locator('#history-exam-grades').isVisible() ||
+        await page.locator('#exam-history-status').textContent() !== historyCount ||
+        await page.locator('#exam-readiness').textContent() !== readiness) throw Error('Missing recording changed the report')
+    await page.locator('#saved-exam-run-0').click()
+    await title(copy.groups.split(',')[0])
+    await page.locator('#primary').click()
+    await warning.filter({hasText:missing}).waitFor()
+    await page.locator('#history-exam').selectOption({index:0})
+    await savedEvent.waitFor()
+    if (await warning.textContent()) throw Error('Warning carried over to a complete exam')
+    await page.locator('#history-exam').selectOption(savedId)
+    await warning.filter({hasText:missing}).waitFor()
+    if (await page.locator('#history').evaluate(el=>el.scrollWidth>el.clientWidth+1)) throw Error('History overflows at 390px')
     return 'Exam reports, reflection recovery and localized stage and event replays after reload verified'
   } finally { await context.close() }
 }

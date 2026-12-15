@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Koeajon tallenteiden saatavuus (8.3–8.4 ja 16.9–16.10). Koehistoria tarkistaa valitun kokeen osuuksien avaimet lukematta pitkiä ajosyötteitä. Tallenteettoman osuuden tapahtumat ja sääntöviitteet voi lukea, ja muiden osuuksien uusinnat toimivat edelleen. Ilmoitus näkyy vasta itsearvioinnin jälkeen. Jos tallenne katoaa kesken käytön, kohdistus siirtyy ilmoitukseen. Koeajojen määrä, arvosanat ja valmiusmittari säilyvät näkyvissä.
+
 Koeajon puuttuvan osuuden palautus (8.4 ja 15.4). Synkronointi tarkistaa yhteenvedon lisäksi jokaisen koeosuuden tallenneavaimen. Kun palvelimella on koko koe, peli palauttaa puuttuvan tallenteen myös lähetyksen jatkaneelle laitteelle. Peli tarkistaa kaikkien osuuksien rakenteen ja kokeen kokonaiskeston ennen tallennusta. Kahden selainprofiilin testi kattaa kuuden osuuden kokeen, keskeytyneen lähetyksen, lähtötarkastuksen ja pysäköinnin palautuksen sekä katkenneen latauksen jälkeisen uuden yrityksen.
 
 Koko lyhyen koeajon paikallinen tarkistus (8.3–8.4, 11.1–11.3, 11.8 ja 16.14). Komento `npm run test:exam` tarkistaa julkaisupaketista harjoitussuosituksen ja ajaa verkkoyhteyden katkaisun jälkeen kolme koetta kuuden kadun kautta pysäköintiin saakka. Se tarkistaa jokaisen arvioinnin, tallennetun uusinnan viimeisen kuvan ja valmiusmittarin myös sivun uudelleenlatauksen jälkeen. Neljäs koe keskeytyy jalankulkijaosumaan ja nollaa hyväksyttyjen kokeiden sarjan.
