@@ -233,11 +233,11 @@ const assistEsc = el('assist-esc') as HTMLInputElement
 for (const toggle of [assistAbs,assistEsc]) toggle.addEventListener('change', () => { resetDrive(); show('ready') })
 const densityPicker = el('traffic-density') as HTMLSelectElement
 for (const [value,name] of Object.entries(densityNames)) densityPicker.add(new Option(name,value))
-densityPicker.addEventListener('change', () => { resetDrive(); show('ready') })
-let practiceInspectionSeed:number|undefined
+let theoryStart:{id:string,seed:number}|undefined
+densityPicker.addEventListener('change', () => { theoryStart = undefined; resetDrive(); show('ready') })
 let planPractice: { id: string, lesson: number } | undefined
 const picker = createScenarioPicker(exercise, () => {
-  practiceInspectionSeed = undefined
+  theoryStart = undefined
   planPractice = undefined
   resetDrive()
   show('ready')
@@ -277,8 +277,8 @@ const selfAssessment = createSelfAssessment('self-assessment', answers => {
   show('result')
   el('title').focus()
 })
-const path = createLessonPath(exerciseChoices, (id, planLesson, inspectionSeed) => {
-  practiceInspectionSeed = inspectionSeed
+const path = createLessonPath(exerciseChoices, (id, planLesson, practiceSeed) => {
+  theoryStart = id && practiceSeed !== undefined ? {id,seed:practiceSeed} : undefined
   planPractice = id && planLesson ? { id, lesson: planLesson } : undefined
   daily = undefined
   editorPreview = undefined
@@ -535,13 +535,15 @@ const clips = createHazardClips(() => { live.dirty = true },() => show(mode),() 
 lessonLanguage.addEventListener('change',clips.setLanguage)
 const theory = lazyTheoryPractice(path.preferredLanguage, async () => {
   const { createTheoryPractice } = await import('./view/theory-practice')
-  return createTheoryPractice(() => { live.dirty = true },() => show(mode),() => !!render,exerciseTitle,({id,assists,entryKmh,inspectionSeed}) => {
+  return createTheoryPractice(() => { live.dirty = true },() => show(mode),() => !!render,exerciseTitle,({id,assists,entryKmh,seed}) => {
     if (entryKmh !== undefined) entryPicker.value = String(entryKmh)
     if (assists) {
       assistAbs.checked = assists.abs
       assistEsc.checked = assists.esc
     }
-    path.openStandalone(id,undefined,inspectionSeed)
+    // Hazard clips use the scenario's own traffic, even after a custom junction exercise.
+    if (seed !== undefined && hasAdjustableTraffic(id)) densityPicker.value = ''
+    path.openStandalone(id,undefined,seed)
   },sound,path.preferredLanguage)
 })
 lessonLanguage.addEventListener('change',theory.setLanguage)
@@ -1025,8 +1027,8 @@ function selectedRecording() {
   const randomized = id===drills.technical.id || id===drills.exit.id || id===railway.scenarios.train.id
   let seed:number|undefined
   if (exam && seededExamStage) seed=examSeed
-  else if (id===drills.technical.id && practiceInspectionSeed!==undefined) seed=practiceInspectionSeed
-  // Every standalone, lesson and exam attempt gets new traffic timing so retries test observation, not memory.
+  else if (!exam && !path.taskId && theoryStart?.id === id) seed=theoryStart.seed
+  // Outside a linked question, vary traffic timing on each attempt.
   // The seed is recorded, so replays stay exact. ?seed=fixed and automated browsers keep the authored seeds.
   else if (randomized || !fixedSeeds) seed=crypto.getRandomValues(new Uint32Array(1))[0]
   const assists = id === drills.assistComparison.id ? {abs:assistAbs.checked,esc:assistEsc.checked} : undefined
@@ -1144,7 +1146,7 @@ el('suggested-practice').addEventListener('click', () => {
 })
 el('leave').addEventListener('click', () => {
   if (freeDriving || exam || daily || editorPreview) { path.openStandalone(); return }
-  practiceInspectionSeed = undefined
+  theoryStart = undefined
   resetDrive()
   show('ready')
   if (el('exercise-picker').hidden) el('lesson').focus()

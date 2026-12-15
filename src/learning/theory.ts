@@ -14,7 +14,7 @@ export interface TheoryDrive {
   goal:string
   assists?:AssistSettings
   entryKmh?:EntrySpeed
-  inspectionSeed?:number
+  seed?:number
 }
 
 const pictureDriveGoal = {
@@ -24,18 +24,18 @@ const pictureDriveGoal = {
 }
 
 export function recommendedTheoryDrive(q: TheoryQuestion, language:LessonLanguage = 'fi'):TheoryDrive {
-  if (q.kind === 'text') return {id:q.driveId,goal:q.driveGoal,inspectionSeed:q.inspectionSeed}
+  if (q.kind === 'text') return {id:q.driveId,goal:q.driveGoal,seed:q.inspectionSeed}
   if (q.kind === 'picture' && q.scene.inspectionSeed !== undefined) {
     const goal = {fi:'Tee kuvan kuntotarkastus ja päätä, vaatiiko havainto korjausta ennen ajoa.',
       sv:'Gör kontrollen på bilden och avgör om något måste åtgärdas före körning.',
       en:'Inspect the component shown and decide whether it needs attention before driving.'}
-    return {id:q.scene.scenarioId, inspectionSeed:q.scene.inspectionSeed, goal:goal[language]}
+    return {id:q.scene.scenarioId, seed:q.scene.inspectionSeed, goal:goal[language]}
   }
   if (q.kind === 'picture') return {id:q.scene.scenarioId,assists:q.scene.assists,entryKmh:q.scene.entryKmh,goal:pictureDriveGoal[language]}
   const clip = hazardClips.find(entry => entry.id === q.scene.clip)
   if (!clip) throw Error('Teoriakysymyksen ajo puuttuu: ' + q.id)
   const goal = {fi:'Aja sama liikennetilanne itse kuljettajan paikalta.',sv:'Kör själv trafiksituationen som visas i klippet.',en:'Drive through the situation shown in the clip.'}
-  return {id:clip.scenarioId,goal:goal[language]}
+  return {id:clip.scenarioId,seed:clip.seed,goal:goal[language]}
 }
 
 export interface TheoryItem {

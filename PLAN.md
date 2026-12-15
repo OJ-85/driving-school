@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Riskikysymyksestä samaan ajotilanteeseen (13.3, 14.4 ja 14.10). Kaikki 50 riskikysymystä välittävät tallenteen liikenteen satunnaissiemenen suositeltuun harjoitukseen. Näin samalla radalla kuvatut junan eri tulosuunnat ja bussin lähtöhetki säilyvät. Risteyksessä käytetään klipin alkuperäistä liikennettä. Paluu harjoitusvalintaan tai liikennetiheyden vaihtaminen vapauttaa valinnan. Kokeen ja ajotuntien liikenne pysyy erillisenä.
+
 Riskiklippien havaintoajan vertailu (13.3, 16.9 ja 16.10). Palaute näyttää hyväksytyn aikavälin, oman havaintohetken ja aikaeron sadasosasekunteina. Kuvan voi pysäyttää myös viimeiseen hyväksyttyyn ruutuun. Arviointi ja palaute käyttävät samoja alkuperäisestä ajosta leikattuja ruutuja kaikissa 50 klipissä. Puhelimen pystynäkymässä ohjaamo pysyy näkyvissä palautetta selattaessa.
 
 Lähteiden paikallinen tarkastusjono (14.8 ja 16.12). Opettajan aineiston voi rajata tarkistusrekisterin lain ja kohdan mukaan tai näyttää kysymykset, joilta puuttuu tarkistuspäivä. Tiedot tulevat samasta rekisteristä kuin pelin lähdepäiväykset. Rajaus ei muuta sisältöä, opettajan merkintöjä eikä niiden yhteensopivuutta. Ohje kuvaa Finlex-vertailun ja sen testit ilman GitHub Actionsia.
