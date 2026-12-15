@@ -12,6 +12,7 @@ import {drawTrace,recordedTrace,type Position} from './recorded-trace'
 import {nearbyGap} from './nearby-gap'
 import {replayUnits} from './replay-units'
 import {turnLooks} from './turn-looks'
+import {turnIndicators} from './turn-indicators'
 
 const road=turnRoads['cycle-turn']
 
@@ -32,6 +33,7 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
   const labels={...copy.labels,
     crossing:rider+' · '+copy.labels.crossing,across:rider+' · '+copy.labels.across}
   const timeline=turnLooks(frames,language,copy.labels)
+  const indicators=turnIndicators(end,language)
   const own:Position[]=[],traffic:Position[]=[]
   let previous:CycleTurnState|undefined
   let braked=false
@@ -48,19 +50,21 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
         mark('brake',tick)
         braked=true
       }
-      if(frame.signal==='right' && previous.signal!=='right') mark('indicate',tick)
+      indicators.observe(previous,frame)
       if(frame.turning && !previous.turning) mark('turn',tick)
       if(previous.cyclistZ-length>road.southEdge && cyclistZ-length<=road.southEdge) mark('crossing',tick)
       if(previous.cyclistZ+length>=road.northEdge && cyclistZ+length<road.northEdge) mark('across',tick)
     }
     previous=frame
   }
+  timeline.push(...indicators.markers())
   // Closest passes may be reported several frames after their recorded tick.
   const tips=new Map<number,string[]>()
   eventsFor(end,language).forEach(({tick,title,tip},index)=>{
-    timeline.push({tick,key:end.events[index].rule,label:title})
+    const key=end.events[index].rule
+    timeline.push({tick,key,label:title})
     const advice=tips.get(tick) ?? []
-    advice.push(tip)
+    advice.push(key==='signal' ? indicators.tip(tip) : tip)
     tips.set(tick,advice)
   })
   timeline.sort((a,b)=>a.tick-b.tick)
@@ -70,7 +74,7 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
   const text=sharedStreetReplayText[language]
   function describe(frame:CycleTurnState) {
     const gap=riderGap(frame)
-    const own=[text.own,speed(Math.abs(frame.speed))]
+    const own=[text.own,speed(Math.abs(frame.speed)),indicators.reading(frame.signal)]
     if(gap) own.push(text.gap+' '+distance(gap.distance))
     const other=[rider,speed(frame.cyclistSpeed)]
     if(frame.yielding) other.push(frame.cyclistSpeed>0 ? copy.braking : copy.waiting)

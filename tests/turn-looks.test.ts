@@ -22,6 +22,7 @@ function drive(left:boolean) {
     state=advanceSession(state,input,record.version)
   }
   expect(state.outcome).toBe('finished')
+  if(state.world!=='left-turn' && state.world!=='cycle-turn') throw Error('Expected completed turn')
   const turn=state.events.find(e=>e.rule==='mirror')!.tick
   function look(at:number,check:Input['check'],duration=1) {
     for(let i=at-1;i<at-1+duration;i++) record.inputs[i].check=check
@@ -83,4 +84,47 @@ it('counts a held mirror once and recognises a second head turn after returning 
   expect(timeline.filter(m=>m.key==='mirrorCheck').map(m=>m.tick)).toEqual([4])
   expect(timeline.some(m=>m.key==='lastMirror')).toBe(false)
   expect(timeline.find(m=>m.key==='lastShoulder')?.tick).toBe(turn-12)
+})
+
+it.each([true,false])('replays signal changes against the recorded turn start (left %s)',left=>{
+  const {record,look,turn,frames}=drive(left)
+  look(5,left?'mirror-left':'mirror-right')
+  look(10,left?'shoulder-left':'shoulder-right')
+  const side=left?'left':'right',opposite=left?'right':'left'
+  const good=frames()
+  expect(good.at(-1)).toMatchObject({events:[]})
+  const normal=guide(good)
+  expect(normal.timeline.find(m=>m.key==='indicate')?.label).toContain('s before turning')
+  expect(normal.timeline.find(m=>m.key==='indicatorOff')!.tick).toBeGreaterThan(turn)
+  expect(normal.timeline.some(m=>m.key==='signal')).toBe(false)
+
+  function fault(at:number,reason:string) {
+    const saved=frames(),panel=guide(saved)
+    expect(panel.timeline.find(m=>m.key==='signal')?.tick).toBe(at)
+    const frame=saved[at]
+    if(frame.world!=='left-turn' && frame.world!=='cycle-turn') throw Error('Expected turn')
+    const detail=frame.world==='left-turn' ? leftTurnGuide(saved,'en')!.describe(frame) :
+      cycleTurnGuide(saved,'en')!.describe(frame)
+    expect(detail.message).toContain(reason)
+    return panel.timeline
+  }
+  delete record.inputs[2].signal
+  fault(turn,'off when the turn began')
+  record.inputs[turn-1].signal=side
+  expect(fault(turn,'just as the turn began').find(m=>m.key==='indicate')!.label).toContain('At turn start')
+  delete record.inputs[turn-1].signal
+  record.inputs[2].signal=opposite
+  record.inputs[turn+29].signal=side
+  const wrong=fault(turn,'opposite direction')
+  expect(wrong.find(m=>m.key==='oppositeIndicator')?.tick).toBe(3)
+  expect(wrong.find(m=>m.key==='indicate')?.label).toContain('0.5 s after the turn began')
+  record.inputs[2].signal=side
+  record.inputs[turn-31].signal='off'
+  expect(fault(turn,'went off before the turn').find(m=>m.key==='indicatorOff')!.label).toContain('0.5 s before turning')
+  delete record.inputs[turn-31].signal
+  record.inputs[turn+11].signal='off'
+  const early=fault(turn+12,'went off during the turn')
+  expect(early.find(m=>m.key==='indicatorOff')!.label).toContain('0.2 s after the turn began')
+  expect(guide(frames(),'fi').timeline.find(m=>m.key==='indicatorOff')!.label).toContain('0,2 s käännöksen alusta')
+  expect(guide(frames(),'sv').timeline.find(m=>m.key==='indicatorOff')!.label).toContain('0,2 s från svängens början')
 })

@@ -15,6 +15,7 @@ import {nearbyGap} from './nearby-gap'
 import {oncomingBadges} from './oncoming-badges'
 import {replayUnits} from './replay-units'
 import {turnLooks} from './turn-looks'
+import {turnIndicators} from './turn-indicators'
 
 const road=turnRoads['left-turn']
 const clearedZ=road.center.z+road.exitSide+carHalfSize.y
@@ -44,6 +45,7 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
   const own:Position[]=[],traffic=end.traffic.map(():Position[]=>[])
   const reasons=end.traffic.map(()=>new Map<number,string>())
   const timeline:{tick:number,key:string,label:string,actor?:number}[]=turnLooks(frames,language,copy.labels)
+  const indicators=turnIndicators(end,language)
   let previous:LeftTurnState|undefined
   let braked=false,lineTick=Infinity
 
@@ -78,7 +80,7 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
         mark('brake')
         braked=true
       }
-      if(frame.signal==='left' && previous.signal!=='left') mark('indicate')
+      indicators.observe(previous,frame)
       if(light && lineTick===Infinity && leftTurnLineDistance(previous)>=0 && leftTurnLineDistance(frame)<0) {
         lineTick=tick
         timeline.push({tick,key:'line',label:copy.labels.line+' · '+cues.lights[light]})
@@ -89,6 +91,7 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
     previous=frame
   }
 
+  timeline.push(...indicators.markers())
   // Near misses are confirmed later. Only the recorded yield events indicate
   // braking for the learner, as opposed to a light or the lead vehicle.
   const tips=new Map<number,string[]>()
@@ -96,7 +99,7 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
     const {actor,rule}=end.events[index]
     timeline.push({tick,key:rule,label:title,actor})
     const advice=tips.get(tick) ?? []
-    advice.push(tip)
+    advice.push(rule==='signal' ? indicators.tip(tip) : tip)
     tips.set(tick,advice)
   })
   timeline.sort((a,b)=>a.tick-b.tick)
@@ -104,7 +107,7 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
   const actorsAt=(tick:number)=>timeline.filter(m=>m.tick===tick && m.actor!==undefined).map(m=>m.actor!)
 
   function describe(frame:LeftTurnState) {
-    const own=[text.own,units.speed(Math.abs(frame.speed))]
+    const own=[text.own,units.speed(Math.abs(frame.speed)),indicators.reading(frame.signal)]
     const light=arrow(frame)
     if(light) {
       own.push(cues.arrow+' · '+cues.lights[light])
