@@ -1,4 +1,4 @@
-import { importRoadNetwork } from './road-network'
+import { importRoadNetwork, type RoadStrip } from './road-network'
 import { crossingPaint } from './crossing-road'
 import { shortestPath } from './shortest-path'
 
@@ -30,15 +30,42 @@ const rows = [
 ]
 const horizontal = ['Kirjastokatu','Torikatu','Eteläkatu']
 const vertical = ['Koivukatu','Keskuskatu','Puistokatu']
-const street = (name:string,nodes:string[]) => ({name,nodes,width:10,limit:30})
+const width=10, pavementWidth=2.3
+const street = (name:string,nodes:string[]) => ({name,nodes,width,pavementWidth,limit:30})
 const streets = importRoadNetwork({
   nodes:rows.flatMap((row,z) => row.map((id,x) => ({id,x:(x-1)*90,z:(z-1)*90}))),
   streets:[...rows.map((row,i) => street(horizontal[i],row)),
     ...vertical.map((name,i) => street(name,rows.map(row => row[i])))],
 })
-// The road strips meet at node centres. Fill the entire crossing, including the outside of a corner.
-const crossings = [...streets.nodes.values()].map(({x,z}) => ({x,z,width:10,length:10,heading:0}))
-export const freeRoad = {...streets,crossings,surfaces:[...streets.surfaces,...crossings],signs:[{x:6.5,z:55,limit:30}]}
+// Each junction owns its square of asphalt and the four pavement corners.
+// Adjacent strips meet at the edges without drawing a second surface on top.
+const nodes=[...streets.nodes.values()]
+const crossings=nodes.map(({x,z})=>({x,z,width,length:width,heading:0}))
+const surfaces=streets.surfaces.map(strip=>({...strip,length:strip.length-width}))
+const pavements:RoadStrip[]=streets.pavements.map(strip=>({...strip,length:strip.length-2*pavementWidth}))
+const kerbWidth=.22
+const kerbs:RoadStrip[]=streets.pavements.map(({lane,x,z,heading,length})=>{
+  const offset=(pavementWidth-kerbWidth)/2
+  return {x:x+lane.dz*offset,z:z-lane.dx*offset,width:kerbWidth,length,heading}
+})
+for(const node of nodes) {
+  const offset=(width+pavementWidth)/2
+  for(const sx of [-1,1]) for(const sz of [-1,1]) {
+    pavements.push({x:node.x+sx*offset,z:node.z+sz*offset,width:pavementWidth,length:pavementWidth,heading:0})
+  }
+  // Continue the footway across every closed side of a T-junction or bend.
+  const exits=[...streets.outgoing.get(node.id)!.values()]
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+    if(exits.some(lane=>lane.dx===dx && lane.dz===dz)) continue
+    const edge=(size:number)=>({
+      x:node.x+dx*(width+size)/2,z:node.z+dz*(width+size)/2,
+      width:size,length:width,heading:dx===0 ? Math.PI/2 : 0,
+    })
+    pavements.push(edge(pavementWidth))
+    kerbs.push(edge(kerbWidth))
+  }
+}
+export const freeRoad = {...streets,crossings,surfaces:[...surfaces,...crossings],pavements,kerbs,signs:[{x:6.5,z:55,limit:30}]}
 export const freeLanes = [...freeRoad.outgoing.values()].flatMap(outgoing => [...outgoing.values()])
 export const freeStops = new Map(freeLanes.filter(lane=>lane.street.name==='Torikatu' && lane.to.id!=='square').map(lane=>[
   lane,{setback:8,signX:lane.street.width/2+0.65},

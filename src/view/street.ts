@@ -35,7 +35,7 @@ import { carriageway, motorway, motorwayEntrySign, motorwayRampSign, motorwayBoa
 import { destinationBoard } from './destination-board'
 import { aboveFocus, kallioFraming, stationFraming } from './world-views'
 import { signedRoadFor, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, twoLaneRoundabout, turnRoads } from '../content/road-scenarios'
-import type { RoadStrip } from '../content/road-network'
+import type { RoadGround, RoadStrip } from '../content/road-network'
 import { junctionSign } from './junction-sign'
 import { leftTurn } from '../sim/left-turn'
 import { overtaking } from '../sim/overtaking'
@@ -353,7 +353,6 @@ function tree(world: T.Group, x: number, z: number, size: number, pine: boolean,
   })
 }
 
-type RoadGround = Pick<typeof junctionNetwork, 'surfaces' | 'pavements' | 'markings'>
 function drawRoad(world: T.Group, network: RoadGround, surface: BrakingSurface = 'dry') {
   const snow = surface === 'snow'
   const asphalt = brakingSurfaces[surface].color
@@ -1303,6 +1302,10 @@ export function freeDrivingGround() {
   const ground = new T.Group()
   box(ground,0xa6af76,0,-0.27,0,290,0.36,290)
   drawRoad(ground,freeRoad)
+  for(const kerb of freeRoad.kerbs) {
+    // Cover the slab face by 3 mm to avoid coplanar flicker at road level.
+    box(ground,0x93958e,kerb.x,.05,kerb.z,kerb.width+.006,.13,kerb.length).rotation.y=-kerb.heading
+  }
   for (const x of [-45,45]) for (const z of [-45,45]) {
     house(ground,x-17,z-19,0xc3ac8e,0)
     house(ground,x+16,z+19,0xc18e76,Math.PI)

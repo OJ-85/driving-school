@@ -1,6 +1,6 @@
 import type { Session } from '../sim/replay'
 import { bodyPoint, type Pose } from '../sim/vehicle'
-import { approachMarkings } from '../content/road-network'
+import { approachMarkings, type RoadGround } from '../content/road-network'
 import { tramRoad } from '../content/road-scenarios'
 import { priorityRoad } from '../content/priority-road'
 import { freeRoad, freeStops, freeLimitSigns, freeCycleCrossing, unsignedPathEnds, freeCrossingPaint } from '../content/free-driving'
@@ -49,7 +49,7 @@ export function debugNetwork(s: Session, version = 7) {
   function rect(kind: MapGeometry['kind'], x: number, z: number, w: number, h: number, pose = origin) {
     shape(kind, [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j]) => bodyPoint(pose, x+i*w/2, z+j*h/2)))
   }
-  function street(ground: Pick<typeof junctionNetwork, 'surfaces'|'pavements'|'markings'>) {
+  function street(ground:RoadGround) {
     for (const strip of ground.surfaces) rect('road', 0, 0, strip.width, strip.length, strip)
     for (const strip of ground.pavements) rect('pavement', 0, 0, strip.width, strip.length, strip)
     for (const strip of ground.markings) rect('mark', 0, 0, strip.width, strip.length, strip)
