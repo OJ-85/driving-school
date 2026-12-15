@@ -1,10 +1,12 @@
 import {beforeAll,expect,it} from 'vitest'
 import {crossingRoad} from '../src/content/road-scenarios'
+import {seasonalPatches} from '../src/content/seasonal-crossing'
+import {crossingDraft} from '../src/content/authored-scenario'
 import {packReplay,unpackReplay} from '../src/learning/history'
 import {prepareCollisions} from '../src/sim/collisions'
 import {crossings,vanSightObstruction,type CrossingState} from '../src/sim/crossing'
-import {newRecording,reconstruct} from '../src/sim/replay'
-import {neutral} from '../src/sim/vehicle'
+import {authoredRecording,newRecording,reconstruct} from '../src/sim/replay'
+import {axlePositions,neutral} from '../src/sim/vehicle'
 import {crossingGuide} from '../src/view/crossing-guide'
 import {crossingCue} from '../src/view/exercises'
 import {crossingGap} from '../src/view/crossing-measurements'
@@ -145,6 +147,47 @@ it('separates moving with misted glass from waiting for the demister',()=>{
   expect(safe.tick('mist')).toBeUndefined()
   expect(safe.tick('demisted')).toBe(270)
   expect(safe.phase(270)).toBe('demisted')
+})
+
+it.each(['slush','leaves'] as const)('uses the recorded axles and braking time on %s',season=>{
+  const {startZ,endZ}=seasonalPatches[season]
+  const [front,rear]=axlePositions
+  for(const brakeAt of [0,190]) {
+    const {frames,tick,guide}=drive(crossings.scenarios[season].id,550,brakeAt)
+    const first=tick('frontOn')!
+    expect(first).toBe(frames.findIndex(f=>f.z+front<=startZ))
+    expect(tick('allOn')).toBe(frames.findIndex(f=>f.z+rear<=startZ))
+    expect(tick('rearOn')).toBe(frames.findIndex(f=>f.z+front<endZ))
+    expect(tick('allOff')).toBe(frames.findIndex(f=>f.z+rear<endZ))
+    expect(guide.observations.filter(m=>m.key!=='brake').map(m=>m.key)).toEqual(['frontOn','allOn','rearOn','allOff'])
+    expect(guide.observations.filter(m=>m.key==='brake')).toEqual([{tick:brakeAt+1,key:'brake'}])
+    const partial=crossingReplay(frames.slice(0,tick('rearOn')))!
+    expect(partial.observations.some(m=>m.key==='rearOn'||m.key==='allOff')).toBe(false)
+    const en=crossingGuide(frames,'en')!
+    for (const i of [first,brakeAt+1]) {
+      expect(en.describe(frames[i]).reading).toMatch(brakeAt?/Front tyres on patch · Braking [\d.]+ s after/:/Front tyres on patch · Braking [\d.]+ s before/)
+    }
+    expect(en.describe(frames[brakeAt+1]).reading).toContain('Step onto road')
+    expect(crossingGuide(frames.slice(0,first),'en')!.describe(frames[0]).reading).not.toContain('Front tyres on patch')
+    for (const language of ['fi','sv','en'] as const) {
+      const panel=crossingGuide(frames,language)!
+      const speed=(frames[first].speed*3.6).toLocaleString(language,{minimumFractionDigits:1,maximumFractionDigits:1})+' km/h'
+      expect(panel.timeline.find(m=>m.key==='frontOn')!.label).toContain(speed)
+      expect(panel.observations.find(m=>m.tick===first)!.label).toContain(speed)
+    }
+  }
+})
+
+it('keeps both sight line and surface comparisons in an edited van exercise',()=>{
+  const record=authoredRecording({...crossingDraft('screened'),conditions:'slush'})
+  record.inputs=Array.from({length:1100},(_,i)=>({...neutral,brake:i<600,gas:i>=600}))
+  const frames=reconstruct(unpackReplay(packReplay(record))) as CrossingState[]
+  const panel=crossingGuide(frames,'en')!
+  const reading=panel.describe(frames[1]).reading
+  expect(reading).toContain('View cleared · Braking')
+  expect(reading).toContain('Front tyres on patch · Braking')
+  expect(panel.observations.filter(m=>m.label==='First braking')).toHaveLength(1)
+  expect(panel.observations.find(m=>m.label.includes('first tyres'))?.above).toBe(true)
 })
 
 it.each(Object.values(crossings.scenarios).map(s=>s.id))('offers localized chronological controls for %s',id=>{

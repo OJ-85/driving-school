@@ -60,6 +60,10 @@ export const crossingPracticeText={
     surfaceReview:'Vertaa uusinnassa jarrutuksen alkua siihen, milloin renkaat saavuttivat liukkaan kohdan.',
     events:'Havainnot ja suojatien tapahtumat',run:'Lapsi lähti juoksemaan',brake:'Ensimmäinen jarrutus',surface:'Havainnot, jarrutus ja tienpinta',
     slush:'Sohjo',leaves:'Märät lehdet',wheels:'renkaiden alla',first:'ensimmäiset renkaat liukkaalla',exit:'Kaikki renkaat jälleen märällä asfaltilla',
+    allOn:'Kaikki renkaat liukkaalla',rearOn:'Vain takarenkaat liukkaalla',
+    frontAdvice:'Eturenkaat saavuttivat liukkaan kohdan. Vertaa tätä hetkeä jarrutuksen alkuun.',
+    allAdvice:'Kaikki neljä rengasta ovat liukkaalla. Seuraa nopeutta ja jäljellä olevaa matkaa suojatielle.',
+    rearAdvice:'Eturenkaat ovat jo märällä asfaltilla. Takarenkaat ovat vielä liukkaalla.',
   },
   sv:{
     ready:'Ett barn står på trottoaren till höger. Var beredd att stanna före övergångsstället.',
@@ -68,6 +72,10 @@ export const crossingPracticeText={
     surfaceReview:'Jämför när du började bromsa med när däcken nådde det hala vägavsnittet.',
     events:'Observationer och händelser vid övergångsstället',run:'Barnet började springa',brake:'Första inbromsningen',surface:'Observationer, inbromsning och väglag',
     slush:'Slask',leaves:'Våta löv',wheels:'antal däck på ytan',first:'första däcken på halt underlag',exit:'Alla däck på våt asfalt igen',
+    allOn:'Alla däck på halt underlag',rearOn:'Bara bakdäcken på halt underlag',
+    frontAdvice:'Framdäcken nådde det hala vägavsnittet. Jämför med när du började bromsa.',
+    allAdvice:'Alla fyra däck är på halt underlag. Följ hastigheten och avståndet till övergångsstället.',
+    rearAdvice:'Framdäcken är tillbaka på våt asfalt. Bakdäcken är fortfarande på halt underlag.',
   },
   en:{
     ready:'A child is on the pavement to your right. Be ready to stop before the crossing.',
@@ -76,5 +84,9 @@ export const crossingPracticeText={
     surfaceReview:'Compare when you started braking with when the tyres reached the slippery patch.',
     events:'Observations and crossing events',run:'Child started running',brake:'First braking',surface:'Observations, braking and road surface',
     slush:'Slush',leaves:'Wet leaves',wheels:'tyres on the patch',first:'first tyres on the slippery patch',exit:'All tyres back on wet asphalt',
+    allOn:'All tyres on the slippery patch',rearOn:'Only rear tyres on the slippery patch',
+    frontAdvice:'The front tyres reached the slippery patch. Compare this with when you started braking.',
+    allAdvice:'All four tyres are on the slippery patch. Watch the speed and distance to the crossing.',
+    rearAdvice:'The front tyres are back on wet asphalt. The rear tyres are still on the slippery patch.',
   },
 }

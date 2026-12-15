@@ -1,9 +1,10 @@
 import {viewObscured} from '../sim/condensation'
+import {axlesOnPatch} from '../content/seasonal-crossing'
 import {crossings, crossingPosition, vanScreensWalker, walkerOnFarPavement, type CrossingState} from '../sim/crossing'
 import type {Session} from '../sim/replay'
 
 type Incident=CrossingState['events'][number]['rule']
-type Observation='stopped'|'blocked'|'visible'|'passed'|'pavement'|'brake'|'run'
+type Observation='stopped'|'blocked'|'visible'|'passed'|'pavement'|'brake'|'run'|'frontOn'|'allOn'|'rearOn'|'allOff'
 export type CrossingMoment=Observation|Incident|'lookRight'|'kerb'|'entry'|'demisted'
 type Marker<K extends CrossingMoment=CrossingMoment>={key:K,tick:number}
 
@@ -13,6 +14,8 @@ export function crossingReplay(frames:readonly Session[]) {
   if (end?.world!=='crossing') return
   const van=crossings.scenarios[end.crossing].stoppedVan
   const child=end.runStartedAt!==undefined
+  const season=end.season
+  let priorAxles=0, patchSpeed:number|undefined
   const observations:Marker<Observation>[]=[]
   const timeline:Marker[]=[]
   const pass=end.events.some(e=>e.rule==='pass')
@@ -32,7 +35,19 @@ export function crossingReplay(frames:readonly Session[]) {
     if(!braked && frame.brake>0) {
       braked=true
       mark('brake')
-      if(child) observe('brake')
+      if(child || season) observe('brake')
+    }
+    if(season) {
+      const axles=axlesOnPatch(season,frame.z)
+      // These drives only travel forward. One axle means the front on
+      // arrival and the rear when the front has returned to wet asphalt.
+      if(axles!==priorAxles) {
+        const key=axles===0?'allOff':axles===2?'allOn':priorAxles===0?'frontOn':'rearOn'
+        if(key==='frontOn') patchSpeed=frame.speed
+        mark(key)
+        observe(key)
+        priorAxles=axles
+      }
     }
     if(frame.runStartedAt===tick) {
       mark('run')
@@ -70,7 +85,7 @@ export function crossingReplay(frames:readonly Session[]) {
   }
   for(const event of end.events) timeline.push({key:event.rule,tick:event.tick})
   timeline.sort((a,b)=>a.tick-b.tick)
-  return {timeline,observations,van,child,clearedAtEntry}
+  return {timeline,observations,van,child,season,patchSpeed,clearedAtEntry}
 }
 export type CrossingReplay=NonNullable<ReturnType<typeof crossingReplay>>
 
