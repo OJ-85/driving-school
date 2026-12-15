@@ -310,7 +310,7 @@ const setEditorLanguage=createScenarioEditor(draft=>{
 })
 const renderDataControls = setupDataControls(path.preferredLanguage, () => theory.exportExam(), attempt => theory.restoreExam(attempt))
 const practiceStatistics = import.meta.env.VITE_PRACTICE_STATS === '1' ? setupPracticeStatistics(path.preferredLanguage) : undefined
-const renderLessonSync = import.meta.env.VITE_LESSON_SYNC === '1' && window.isSecureContext
+const lessonSync = import.meta.env.VITE_LESSON_SYNC === '1' && window.isSecureContext
   ? setupLessonSync(path.preferredLanguage, (lessons, completedClips) => {
     path.acceptSyncedTasks(lessons)
     clips.acceptSyncedClips(completedClips)
@@ -322,6 +322,9 @@ const renderLessonSync = import.meta.env.VITE_LESSON_SYNC === '1' && window.isSe
       show('result')
     }
   },updateDailyProgress) : undefined
+if (lessonSync) examHistory.enableRecovery((id,focusId) =>
+  lessonSync.openRecovery(() => { void history.open(undefined,id,focusId) },
+    () => examHistory.refreshRecovery(id,focusId)))
 const settingsLanguage = el('settings-language') as HTMLSelectElement
 const lessonLanguage = el('lesson-language') as HTMLSelectElement
 settingsLanguage.addEventListener('change', () => {
@@ -375,7 +378,7 @@ function updateMenuLanguage() {
   setEditorLanguage(language)
   renderDataControls()
   practiceStatistics?.render()
-  renderLessonSync?.()
+  lessonSync?.render()
   const free = freeText[language]
   el('free-mode').textContent = free.mode
   el('free-route').lang = el('free-finish').lang = language

@@ -89,6 +89,28 @@ async root => {
     await removeStage(second,4)
     const partial = await savedStages()
     if (partial[4].replay || !partial[4].summary) throw Error('Expected only the parking recording to be missing')
+    await second.reload()
+    await second.locator('#open-history').click()
+    const form = second.locator('#history-reflection')
+    await form.waitFor()
+    const recover = second.locator('#history-exam-recover')
+    const warning = second.locator('#history-exam-replay-status')
+    if (await recover.isVisible()) throw Error('Recovery revealed before self-assessment')
+    for (const select of await form.locator('select').all()) await select.selectOption('5')
+    await form.locator('button').click()
+    await warning.filter({hasText:'same account code'}).waitFor()
+    const focused = id => second.waitForFunction(id => document.activeElement?.id === id,id)
+    const requests = []
+    second.on('request',req => { if (req.url().includes('/api/lesson-sync/')) requests.push(req.url()) })
+    await recover.focus()
+    await second.keyboard.press('Enter')
+    await focused('sync-code')
+    await second.locator('#sync-code').fill(code)
+    await second.keyboard.press('Escape')
+    await focused('history-exam-replay-status')
+    if (requests.length) throw Error('Opening recovery started a transfer')
+    await recover.click()
+    await focused('sync-merge')
     await second.route(endpoint,route => route.request().postDataJSON().index === 4 ? route.abort() : route.continue())
     await sync(second,failed)
     if (JSON.stringify(await savedStages()) !== JSON.stringify(partial)) throw Error('Interrupted repair changed local recordings')
@@ -99,16 +121,42 @@ async root => {
     await second.route(endpoint,route => { redundant.push(route.request().postDataJSON().index); return route.abort() })
     await sync(second,done)
     if (redundant.length) throw Error('Repeated transfers for a complete replay')
-    await second.reload()
-    await second.locator('#open-history').click()
-    const form = second.locator('#history-reflection')
-    for (const select of await form.locator('select').all()) await select.selectOption('5')
-    await form.locator('button').click()
+    await second.locator('#settings form[method="dialog"] button').click()
+    await focused('saved-exam-run-4')
+    if (await warning.textContent() || await recover.isVisible() ||
+        await second.locator('#history-exam').inputValue() !== fixture.id) throw Error('Lost selection or stale warning after repair')
     await second.locator('#saved-exam-run-5').waitFor()
-    await second.locator('#saved-exam-run-4').click()
+    await second.keyboard.press('Enter')
     await second.locator('#timeline').waitFor()
     const ticks = expected[4].replay.runs.reduce((sum,run) => sum + run.ticks,0)
     if (Number(await second.locator('#timeline').getAttribute('max')) !== ticks) throw Error('Parking replay duration changed')
-    return {stages:6,totalTicks:fixture.ticks,parkingTicks:ticks,uploads,atomicDownload:true,repairedParking:true,repairedInspection:true}
+    await second.reload()
+    await second.locator('#open-history').click()
+    await second.locator('#saved-exam-run-4').waitFor()
+    if (await warning.textContent()) throw Error('Repair did not survive reload')
+
+    // Close settings while the last stage is in flight. The history view
+    // must pick up the completed recording without a second manual sync.
+    await removeStage(second,5)
+    await second.locator('#saved-exam-run-5').click()
+    await recover.click()
+    await second.locator('#sync-code').fill(code)
+    await second.unroute(endpoint)
+    let resume
+    const hold = new Promise(resolve => { resume = resolve })
+    await second.route(endpoint,async route => {
+      if (route.request().postDataJSON().index === 5) await hold
+      await route.continue()
+    })
+    const last = second.waitForRequest(req => req.url().endsWith('/exam-replay') && req.postDataJSON().index === 5)
+    await second.locator('#sync-merge').click()
+    await last
+    try {
+      await second.keyboard.press('Escape')
+      await focused('history-exam-replay-status')
+    } finally { resume() }
+    await focused('saved-exam-run-5')
+    if (await warning.textContent() || await recover.isVisible()) throw Error('Stale warning after background repair')
+    return {stages:6,totalTicks:fixture.ticks,parkingTicks:ticks,uploads,atomicDownload:true,repairedParking:true,repairedInspection:true,backgroundRepair:true}
   } finally { await Promise.all([origin.close(),destination.close()]) }
 }

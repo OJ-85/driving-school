@@ -239,6 +239,7 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #history-exam-replay-status:empty{margin:0}
 #history-exam-replay-status:not(:empty){padding:.7rem .85rem;border-left:4px solid #986019;background:#fff3dc;color:#5c3a09;line-height:1.45}
 #history-exam-runs strong{display:block;margin:.65rem 0 .3rem}
+#history-exam-recover{max-width:100%;overflow-wrap:anywhere}
 .exam-comparison{width:100%;border-collapse:collapse;font-size:.92rem;margin:1.2rem 0}
 .exam-comparison caption{text-align:left;font-size:1rem;font-weight:700;margin-bottom:.5rem}
 .exam-comparison th,.exam-comparison td{padding:.45rem .3rem;text-align:left;border-bottom:1px solid #cdd5cd}

@@ -69,13 +69,14 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
   const preview = document.getElementById('sync-preview') as HTMLAnchorElement
   const manageLink = button('manage-instructor-link')
   manageLink.hidden = false
-  manageLink.addEventListener('click',() => {
+  function openFromHistory(target:HTMLButtonElement) {
     (document.getElementById('history') as HTMLDialogElement).close()
     button('open-settings').click()
     panel.open = true
-    if (code.value.trim()) share.focus()
-    else code.focus()
-  })
+    if (target.disabled) code.focus()
+    else target.focus()
+  }
+  manageLink.addEventListener('click',() => openFromHistory(share))
   let readerCode = ''
   let busy = false, lessonCount = 0, clipCount: number | undefined, notice: Notice | undefined
   let theoryCount: number | undefined, exams: Awaited<ReturnType<typeof syncExams>> | undefined
@@ -224,7 +225,19 @@ export function setupLessonSync(language: () => LessonLanguage, accept: (lessons
   share.addEventListener('click', () => void run('share'))
   revoke.addEventListener('click', () => void run('revoke'))
   create.addEventListener('click', () => void run('create'))
-  merge.addEventListener('click', () => void run('merge'))
+  let merging: Promise<void> | undefined
+  merge.addEventListener('click', () => {
+    merging = run('merge').finally(() => { merging = undefined })
+  })
   remove.addEventListener('click', () => void run('delete'))
-  return render
+  return {
+    render,
+    openRecovery(back:()=>void, refreshed:()=>void) {
+      document.getElementById('settings')!.addEventListener('close',() => {
+        back()
+        void merging?.then(refreshed)
+      },{once:true})
+      openFromHistory(merge)
+    },
+  }
 }
