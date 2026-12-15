@@ -54,6 +54,8 @@ Valitse **Vapaa ajo**, kun haluat tutustua Koivulan kuuteen asuinkatuun. Voit aj
 
 Koivulassa sininen nimikilpi tien oikealla puolella kertoo seuraavan risteävän kadun nimen. Voit verrata sitä navigaattorin kääntymisohjeeseen tai suunnistaa ilman opastusta.
 
+Kirjaston tunnistat punatiilisestä julkisivusta ja näyteikkunoiden kirjoista, puiston puisesta portista ja puukujasta. Torilla on raidalliset kojut ja kellolla varustettu kauppahalli. Kohteiden nimet näkyvät molemmilta tulokaduilta.
+
 Avaa **Reittikartta** ennen lähtöä tai tauolla. Sininen piste näyttää sijaintisi reitillä ja lippu määränpään. Luettelossa näet kunkin katuosuuden pituuden ja kääntymissuunnan. Jos ajat toista kautta, voit seuraavalla tauolla katsoa uuden reitin ja jäljellä olevan matkan.
 
 Valitse tauolla **Määränpää ajon jatkuessa**, jos haluat vaihtaa kohdetta, kytkeä opastuksen pois tai jatkaa periltä uuteen paikkaan. Voit vertailla reittejä kartalla. Vain viimeinen valinta ennen ajon jatkamista tallentuu. Uusinnan **Määränpää vaihtui** näyttää edellisen ja uuden valinnan. Vanhan tallenteen virhetilanteesta jatkettaessa käytössä on alkuperäinen määränpää.
