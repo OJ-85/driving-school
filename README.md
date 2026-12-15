@@ -398,6 +398,8 @@ Harjoitusradan uusinnassa voit siirtyä jarrutuksen alkuun, portin läpäisyyn, 
 
 Oman auton punaiset jarruvalot näkyvät uusinnan yläkuvassa, kun painat jarrupoljinta. Valkoiset peruutusvalot syttyvät, kun valitset R-vaihteen. Peruutusharjoituksessa voit siirtyä vaihteen valintaan ja tarkistaa, milloin vapautit jarrun ennen liikkeellelähtöä.
 
+Pysäytys- ja peruutusharjoitusten yläkuvassa näet molemmat ruudut ja kartiot yhtä aikaa. Kuva pysyy paikallaan, kun ajat ruutujen välillä. Jos ajat harjoitusalueen sivuun, kuva laajenee niin, että näet edelleen auton ja tavoiteruudun.
+
 Valitse **Katseet ennen oven avaamista** -kohdasta vasen sivupeili tai katse vasemman olan yli. **Liian aikaisin** vie viimeiseen tarkistukseen, joka oli jo vanhentunut oven avautuessa. **Ei katsetta** tarkoittaa, ettei kyseistä havaintoa tallentunut ennen avaamista. Yläkuvassa keltainen alue näyttää, mihin ovi avautuu. Sininen viiva seuraa pyöräilijän reittiä.
 
 **Liikkeellelähtö tien reunasta** alkaa Koivukadun pysäköintitaskusta. Tarkista peili ja vasen katve, näytä vasenta vilkkua Z-näppäimellä ja valitse sopiva väli takaa tulevaan autoon. Ohjaa A- ja D-näppäimillä. X näyttää oikeaa vilkkua. Saman vilkkunäppäimen uusi painallus sammuttaa vilkun. Lähdön palaute erittelee havainnoinnin, suuntamerkin ja liikenteen häiriöt. Uusinnassa voit valita tapahtuman kellonajan.
