@@ -64,6 +64,7 @@ import type { Session } from '../sim/replay'
 import { createMirrors } from './mirrors'
 import { roadLabel } from './road-label'
 import { freeStreetSigns } from './free-street-signs'
+import { freeLandmarks } from './free-landmarks'
 import { examScenery } from './exam-road'
 import { examVariants } from '../content/exam-scenarios'
 import { visibleOncoming } from '../sim/exam-route'
@@ -1298,7 +1299,7 @@ export function kallioGround(planned=false) {
   return batchWorld(group)
 }
 
-function freeDrivingGround() {
+export function freeDrivingGround() {
   const ground = new T.Group()
   box(ground,0xa6af76,0,-0.27,0,290,0.36,290)
   drawRoad(ground,freeRoad)
@@ -1308,16 +1309,7 @@ function freeDrivingGround() {
     tree(ground,x+19,z-20,1.3,false)
     tree(ground,x-14,z+17,1.1,true)
   }
-  // Each arrival has a landmark visible from the street.
-  house(ground,-91,-103,0xd3bd95,0)
-  roadLabel(ground,'KIRJASTO',-91,3.8,-97.8,5.2,0.9)
-  for (let i=0;i<5;i++) tree(ground,83+6*i,-101-(i%2)*5,1.2,i%2===0)
-  roadLabel(ground,'PUISTO',90,1.8,-98,3.2,0.7)
-  for (const x of [83,90,97]) {
-    box(ground,0x806848,x,0.55,101,2.4,1.1,1.4)
-    box(ground,0xbc6452,x,2.2,101,2.8,0.2,2)
-  }
-  roadLabel(ground,'TORI',90,1.6,98,3,0.75).rotation.y=Math.PI
+  ground.add(freeLandmarks(tree))
   ground.add(freeStreetSigns())
   drawSpeedSigns(ground,freeRoad.signs)
   return batchWorld(ground)
