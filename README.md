@@ -364,6 +364,8 @@ Kiertoliittymän uusinnassa keltainen viiva seuraa omaa autoa ja sininen toista 
 
 Kun autot ovat enintään kymmenen metrin päässä toisistaan, valkoinen viiva yhdistää korien lähimmät kohdat. Näet autojen välin ja nopeudet myös ohjaamonäkymässä. Puistoympyrässä näet lisäksi matkan väistämisviivalle. Valitse **Toinen auto jarrutti** ja vertaa autojen ajolinjoja jarrutuksen alkaessa.
 
+Yläkamera pitää kiertoliittymän ja valitun poistumistien näkyvissä myös ylimääräisen kierroksen ajan. Vihreä kaksoisnuoli osoittaa oikean poistumistien. Puhelimessa paikannimi näkyy vasemmalla ja reittiohje oikealla.
+
 **Osa-alueiden arviot** näyttävät, mitä harjoituksessa arvioitiin ja mikä havainto vaikutti tulokseen. Pelin harjoitusasteikossa puhtaasti osoitettu taito saa 5, huomio 4, virhe 3, vakava virhe 2 ja vaaratilanne 1. Kunkin osa-alueen arvosanan määrää sen vakavin tapahtuma. Arviointinäytön puuttuessa arvosanan kohdalla näkyy viiva. Kehityskohteen vierestä voi avata siihen liittyvän harjoituksen. Osa-alueet ja koeajon hylkäysperusteet pohjautuvat Traficomin ohjeeseen. Pelin tapahtumapainotusten kalibrointi liikenneopettajan kanssa on avoin. [Ajokoeohje 1.7.2026, luku 8](https://traficom.fi/files/media/file/Ajokoeohje_1.7.2026.pdf)
 
 **Edistyminen** avaa tässä selaimessa tehdyt suoritukset. Kunkin osa-alueen rivillä näkyy enintään viisi viimeisintä arvosanaa ja niiden keskiarvo. Valitse arvosana tai suoritus ajohistoriasta nähdäksesi alkuperäisen palautteen. Tapahtuman painike avaa tallennetun uusinnan suoraan tapahtumahetkeen. Harjoitussuositus perustuu alimpaan osa-aluekeskiarvoon. Uusinnan katselu ja kesken jätetty ajo eivät lisää suoritusta historiaan.
