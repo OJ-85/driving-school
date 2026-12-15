@@ -6,6 +6,7 @@ import { eventsFor } from '../src/learning/assessment'
 import { packReplay, unpackReplay } from '../src/learning/history'
 import { narrowRoad } from '../src/content/road-scenarios'
 import { narrowStreetGuide } from '../src/view/narrow-street-guide'
+import { narrowStreetFraming } from '../src/view/world-views'
 import { debugNetwork } from '../src/view/debug-network'
 import { debugTraffic } from '../src/view/debug-traffic'
 import { neutral, type Input } from '../src/sim/vehicle'
@@ -40,6 +41,32 @@ function drive(waitForOncoming: boolean, indicate: boolean, observe = true, vari
 }
 
 describe('meeting on a narrow residential street', () => {
+  it.each(Object.values(narrowStreet.scenarios))('frames the entire meeting on $id without chasing departing traffic',variant=>{
+    const {s,record}=drive(true,true,true,variant)
+    expect(s.outcome).toBe('finished')
+    const frames=reconstruct(record)
+    const first=startNarrowStreet(record.seed,variant)
+    for(const [width,height] of [[320,256],[390,405],[445,960],[800,720],[1280,480]]) {
+      const view=narrowStreetFraming(first,width,height,51)
+      const inside=(x:number,z:number,y:number)=>{
+        const scale=height/(2*(view.height-y)*Math.tan(51*Math.PI/360))
+        const px=width/2+(x-view.x)*scale
+        return px>Math.min(width/2,240) && px<width && Math.abs(z-view.z)*scale<height/2
+      }
+      const car=(x:number,z:number)=>[-2.6,2.6].every(dz=>[-1.2,1.2].every(dx=>inside(x+dx,z+dz,1.8)))
+      const signs=narrowRoad.meetings.get(variant.id)
+      if(signs) for(const sign of [signs.player,signs.oncoming]) expect(inside(sign.x,sign.z,3)).toBe(true)
+      for(const parked of narrowRoad.parked) expect(car(parked.x,parked.z)).toBe(true)
+      const missed=frames.find(frame=>{
+        if(frame.world!=='narrow-street') return true
+        const current=narrowStreetFraming(frame,width,height,51)
+        return current.height!==view.height || current.x!==view.x || current.z!==view.z ||
+          !car(frame.x,frame.z) || (frame.oncomingZ<=narrowStreet.spawn.z && !car(frame.oncomingX,frame.oncomingZ))
+      })
+      expect(missed?.tick).toBeUndefined()
+    }
+  })
+
   it('lets the oncoming car through, passes all parked cars and finishes wholly on the right', () => {
     const { s, record } = drive(true, true)
     expect(s, JSON.stringify(s)).toMatchObject({ outcome: 'finished', movedOut: true, returning: true, events: [] })

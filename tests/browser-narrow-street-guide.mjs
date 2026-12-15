@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {replayBrowser} from './replay-browser.mjs'
+import {resizeOverhead,replayBrowser} from './replay-browser.mjs'
 
 export default async function narrowStreetGuide(page,base) {
   const {by,text,ready,click,language,reload,savedReplay}=await replayBrowser(page)
@@ -11,10 +11,22 @@ export default async function narrowStreetGuide(page,base) {
     assert.equal(await button.getAttribute('aria-current'),'time')
     return Number(await by('timeline').inputValue())
   }
-  async function shot(key) {
-    if(!process.env.NARROW_SCREENSHOTS) return
-    await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'end'}))
-    await page.screenshot({path:'output/narrow-'+key+'.png'})
+  async function checkStreet(key,width,height) {
+    await resizeOverhead(page,width,height)
+    await by('viewport').evaluate(node=>node.scrollIntoView({block:'start'}))
+    const limits=await page.evaluate(()=>{
+      const svg=document.querySelector('#junction-paths svg')
+      const box=svg.viewBox.baseVal,rect=svg.getBoundingClientRect()
+      const location=document.querySelector('.location').getBoundingClientRect()
+      const caption=document.querySelector('#junction-caption').getBoundingClientRect()
+      const leftKerb=rect.left+(-4.2-box.x)*rect.width/box.width
+      return {north:box.y,south:box.y+box.height,span:box.height,
+        clear:leftKerb-Math.max(location.right,caption.right),gap:caption.top-location.bottom,
+        bottom:rect.bottom-caption.bottom}
+    })
+    assert.ok(limits.north< -51 && limits.south>37 && limits.span<97,JSON.stringify(limits))
+    assert.ok(limits.clear>0 && limits.gap>0 && limits.bottom>0,JSON.stringify(limits))
+    if(process.env.NARROW_SCREENSHOTS) await page.screenshot({path:'output/narrow-'+key+'.png'})
   }
   async function drive(priority) {
     await by('exercise').selectOption(priority ? 'koivula-narrow-priority' : 'koivula-narrow-yield')
@@ -67,6 +79,8 @@ export default async function narrowStreetGuide(page,base) {
   await ready()
   await language('en')
   await drive(true)
+  await checkStreet('approach',320,520)
+  await checkStreet('desktop',1180,910)
   assert.match(await text('junction-guide-title'),/B3/)
   const mirror=await jump('outMirror'),shoulder=await jump('outShoulder')
   const moved=await jump('moved')
@@ -78,10 +92,11 @@ export default async function narrowStreetGuide(page,base) {
   const back=await jump('backMirror'),right=await jump('backShoulder')
   const cleared=await jump('cleared'),returned=await jump('returned')
   assert.ok(back<right && right<cleared && cleared<returned)
-  await shot('return')
+  await checkStreet('return',800,620)
   await click('camera')
   assert.equal(await jump('moved'),moved)
   assert.ok(await by('junction-paths').isHidden())
+  assert.ok(await by('district-city').isVisible())
   await click('primary')
   await language('sv')
   await savedReplay()
@@ -89,6 +104,7 @@ export default async function narrowStreetGuide(page,base) {
   assert.equal(await jump('backMirror'),back)
   assert.equal(await jump('waiting'),wait)
   assert.match(await text('junction-caption'),/väntar vid B4/)
+  await checkStreet('waiting',360,780)
 
   await reload()
   await language('en')
@@ -104,6 +120,6 @@ export default async function narrowStreetGuide(page,base) {
   assert.equal(await jump('parked0'),impact)
   assert.match(await text('junction-phase'),/takakulma/)
   assert.ok(await by('junction-guide').evaluate(node=>node.scrollWidth<=node.clientWidth))
-  await shot('mobile')
+  await checkStreet('mobile',390,844)
   return {mirror,shoulder,moved,wait,back,right,cleared,returned,impact}
 }

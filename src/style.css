@@ -345,6 +345,10 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #junction-gaze{stroke-width:.37}
 #junction-caption{position:absolute;top:1.3rem;right:1.3rem;max-width:48%;background:#19332ef5;color:#fff;border-radius:.45rem;padding:.53rem .85rem;font-size:.9rem;font-weight:650;border-left:.3rem solid #ffcb61}
 @container (max-width:35rem){#junction-caption{top:4.2rem;left:1.3rem;right:auto;max-width:calc(100% - 2.6rem);font-size:.82rem}}
+.narrow-replay .location,.narrow-replay #junction-caption{left:.75rem;right:auto;max-width:calc(min(50%,240px) - .75rem);padding:.5rem .65rem;overflow-wrap:anywhere}
+.narrow-replay .location{top:.75rem}
+.narrow-replay :is(#district-city,.divider){display:none}
+.narrow-replay #junction-caption{top:3.75rem}
 #junction-guide{margin:.85rem 0 .4rem;padding:.9rem;background:#edf2eb;border:1px solid #c9d7ca;border-radius:.65rem}
 #junction-guide h3{margin:0;font-size:1rem;color:#173c31}
 #junction-phase{margin:.4rem 0 .65rem;font-size:.9rem;line-height:1.4}

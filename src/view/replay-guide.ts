@@ -186,6 +186,7 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
 
   return {open,update,
     project(frame:Session,camera?:PerspectiveCamera) {
+      el('viewport').classList.toggle('narrow-replay',!!camera && frame.world==='narrow-street')
       const visible=!!camera && !!guide && !toggle.parentElement!.hidden && toggle.checked
       if(overlay.hidden===visible) overlay.hidden=!visible
       if(!visible) return
@@ -266,6 +267,10 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
         guide.project(frame)
       }
     },
-    hide() { overlay.hidden=preview.hidden=true; pictured=undefined },
+    hide() {
+      el('viewport').classList.remove('narrow-replay')
+      overlay.hidden=preview.hidden=true
+      pictured=undefined
+    },
   }
 }
