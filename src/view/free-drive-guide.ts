@@ -58,7 +58,14 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
     const {tick,signal}=frame
     const lane=freeLanes[frame.lane],street=lane.street.name
     if(frame.speedLimit!==prev.speedLimit) mark(tick,'limit',text.limit+' · '+frame.speedLimit+' km/h')
-    if(frame.arrived && !prev.arrived) mark(tick,'arrival',text.arrival+' · '+copy.places[frame.destination])
+    const newDestination=frame.destination!==prev.destination
+    if(newDestination) {
+      const place=copy.places[frame.destination]
+      mark(tick,'destination',text.destinationChanged+' · '+place)
+      const reading=copy.destination+' · '+copy.places[prev.destination]+' → '+place
+      change={reading,path:'',until:tick+3*HZ}
+    }
+    if(frame.arrived && (!prev.arrived || newDestination)) mark(tick,'arrival',text.arrival+' · '+copy.places[frame.destination])
     if(frame.gaze!==prev.gaze && isCheck(frame.gaze))
       mark(tick,'look',cockpitGaze[language][frame.gaze],false)
     if(signal!==prev.signal) mark(tick,'indicator',signal==='off' ? text.off : signal==='left' ? text.signalLeft : text.signalRight)
@@ -107,7 +114,7 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
 
     // The car keeps its approach lane inside the junction. Compare only connected
     // exits after it emerges, including driving straight past a suggested turn.
-    if(frame.lane!==prev.lane) {
+    if(!newDestination && frame.lane!==prev.lane) {
       change=undefined
       const approach=freeLanes[prev.lane],suggested=freeTurn(prev.lane,frame.destination)
       if(suggested && suggested!==lane && !frame.arrived && frame.speed>0 &&
@@ -120,7 +127,7 @@ export function freeDriveGuide(frames:readonly Session[],language:LessonLanguage
         mark(tick,'reroute',text.rerouted+' · '+copy.places[frame.destination])
       }
     }
-    if(change && tick<change.until && !frame.arrived) changes.set(tick,change)
+    if(change && tick<change.until && (!frame.arrived || newDestination)) changes.set(tick,change)
   }
   eventsFor(end,language).forEach(({tick,title,tip},index)=>{
     const event=end.events[index]

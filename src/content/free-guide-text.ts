@@ -1,5 +1,6 @@
 export const freeGuideText={
   fi:{
+    resumeDestination:'Määränpää ajon jatkuessa',destinationChanged:'Määränpää vaihtui',
     rerouted:'Reitti muuttui',suggested:'Opastus',chosen:'Ajettu suunta',ahead:'Suoraan',
     outside:'Pysähdys viivan kohdan ulkopuolella',
     title:'Reitti ja havainnot',brake:'Jarrutus alkoi',halt:'Pysähdys STOP-viivalla',line:'STOP-viivan ylitys',
@@ -15,6 +16,7 @@ export const freeGuideText={
     other:'Toinen auto jarruttaa',signal:'Vertaa vilkun ajoitusta käännöksen alkuun.',arrival:'Saapuminen',
   },
   sv:{
+    resumeDestination:'Mål när körningen fortsätter',destinationChanged:'Nytt mål',
     rerouted:'Rutten ändrades',suggested:'Vägvisning',chosen:'Körd riktning',ahead:'Rakt fram',
     outside:'Stopp utanför stoppområdet',
     title:'Rutt och observationer',brake:'Inbromsning började',halt:'Stopp vid stopplinjen',line:'Passerade stopplinjen',
@@ -30,6 +32,7 @@ export const freeGuideText={
     other:'Den andra bilen bromsar',signal:'Jämför när du slog på blinkersen med när du började svänga.',arrival:'Framme',
   },
   en:{
+    resumeDestination:'Destination on resume',destinationChanged:'Destination changed',
     rerouted:'Route changed',suggested:'Suggested',chosen:'Your route',ahead:'Straight ahead',
     outside:'Stopped outside the STOP zone',
     title:'Route and observations',brake:'Braking began',halt:'Stopped at the STOP line',line:'Crossed the STOP line',

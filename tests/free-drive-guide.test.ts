@@ -14,6 +14,28 @@ import {replayDrive} from './rule-pair'
 
 beforeAll(prepareCollisions)
 
+it('distinguishes changing the destination from missing a turn, even on the exit tick',()=>{
+  const {record}=freeRoute(undefined,1050)
+  record.freeDestination='library'
+  const original=reconstruct(record) as FreeDriveState[]
+  const exit=original.findIndex(f=>f.lane!==original[0].lane)
+  expect(exit).toBeGreaterThan(0)
+  record.inputs[exit-1]={...record.inputs[exit-1],navigate:'park'}
+  record.inputs[exit]={...record.inputs[exit],navigate:'none'}
+  record.inputs[exit+1]={...record.inputs[exit+1],navigate:'none'}
+  const frames=reconstruct(record) as FreeDriveState[]
+  for(const language of ['fi','sv','en'] as const) {
+    const guide=freeDriveGuide(frames,language,record.inputs)!
+    const changes=guide.observations.filter(m=>m.label.includes(freeGuideText[language].destinationChanged))
+    expect(changes.map(m=>m.tick)).toEqual([exit,exit+1])
+    expect(guide.timeline.some(m=>m.label.includes(freeGuideText[language].rerouted))).toBe(false)
+  }
+  const guide=freeDriveGuide(frames,'en',record.inputs)!
+  expect(guide.describe(frames[exit]).reading).toContain('Library → Park')
+  expect(guide.describe(frames[exit+1]).reading).toContain('Park → No directions')
+  expect(guide.describe(frames[exit-1]).reading).not.toContain('→')
+})
+
 it('explains an alternate exit without changing the assessed events or duplicating a turn button',()=>{
   for(const side of ['right',undefined] as const) {
     const {record,state}=freeRoute(side,1200)
