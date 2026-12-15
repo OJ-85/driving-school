@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Koivulan asuinkorttelit ja metsänreuna (4.4, 4.6 ja 16.3). Katuverkon perusteella sijoitetut 28 puutaloa pihoineen ja ympäröivä metsä käyttävät maamerkkien kanssa yhteisiä piirtoeriä. Testit tarkistavat näkemät suojatielle ja pyörätielle sekä ajoratojen esteettömyyden. Selaintesti mittaa päänäkymän piirrokutsut ja kolmiot kahdella grafiikka-asetuksella kolmella peilillä. Kohdelaitteen kuvataajuus mitataan erikseen.
+
 Koivulan risteysten reunakivet ja jalkakäytävät (4.1, 4.4 ja 4.6). Tieverkosta muodostetaan yhtenäinen jalkakäytävä T-risteysten ja mutkien ulkoreunoille. Sekä ajonäkymä että tekninen kartta käyttävät samoja pintatietoja. Testi vertaa jokaisessa 24 tulosuunnassa auton etukulmien sijaintia näkyvään ajoradan rajaan.
 
 Koivulan määränpäät molemmista tulosuunnista (4.4, 4.6 ja 4.7). Kirjaston sisäänkäynti, puiston portti ja torin myyntikojut avautuvat kahden tulokadun väliin. Rakennukset ja puut sijoitetaan tieverkon solmujen mukaan. Näkyvyystesti seuraa kuljettajan katsetta kummaltakin kadulta 16, 24 ja 32 metrin etäisyydeltä ja tarkistaa, että ajokaistat pysyvät vapaina.

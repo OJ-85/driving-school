@@ -1,32 +1,10 @@
 import * as T from 'three'
 import {freeRoad,type FreeDestination} from '../content/free-driving'
 import {roadLabel} from './road-label'
+import {block} from './free-model'
 
 type Tree=(site:T.Group,x:number,z:number,size:number,pine:boolean)=>void
 const cream=0xffecc4, wood=0xb36a37, steel=0x354748, stone=0xafa692
-
-// Vertex colours let the street renderer merge the architecture into one
-// opaque batch. The three name boards retain independent textures.
-const paint=new T.MeshStandardMaterial({vertexColors:true,flatShading:true})
-const blocks=new Map<number,T.BoxGeometry>()
-function block(site:T.Group,color:number,x:number,y:number,z:number,w:number,h:number,d:number) {
-  let shape=blocks.get(color)
-  if(!shape) {
-    shape=new T.BoxGeometry()
-    const rgb=new T.Color(color)
-    const colors=new T.BufferAttribute(new Float32Array(shape.attributes.position.count*3),3)
-    for(let i=0;i<colors.count;i++) colors.setXYZ(i,rgb.r,rgb.g,rgb.b)
-    shape.setAttribute('color',colors)
-    blocks.set(color,shape)
-  }
-  const mesh=new T.Mesh(shape,paint)
-  mesh.scale.set(w,h,d)
-  mesh.position.set(x,y,z)
-  mesh.castShadow=y>0
-  mesh.receiveShadow=true
-  site.add(mesh)
-  return mesh
-}
 
 function bench(site:T.Group,x:number,z:number) {
   for(const side of [-1,1]) {

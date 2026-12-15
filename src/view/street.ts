@@ -65,6 +65,7 @@ import { createMirrors } from './mirrors'
 import { roadLabel } from './road-label'
 import { freeStreetSigns } from './free-street-signs'
 import { freeLandmarks } from './free-landmarks'
+import { freeNeighbourhood } from './free-neighbourhood'
 import { examScenery } from './exam-road'
 import { examVariants } from '../content/exam-scenarios'
 import { visibleOncoming } from '../sim/exam-route'
@@ -1312,7 +1313,7 @@ export function freeDrivingGround() {
     tree(ground,x+19,z-20,1.3,false)
     tree(ground,x-14,z+17,1.1,true)
   }
-  ground.add(freeLandmarks(tree))
+  ground.add(freeNeighbourhood(),freeLandmarks(tree))
   ground.add(freeStreetSigns())
   drawSpeedSigns(ground,freeRoad.signs)
   return batchWorld(ground)
