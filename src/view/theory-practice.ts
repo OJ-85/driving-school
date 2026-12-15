@@ -2,6 +2,8 @@ import { localizedTheoryQuestion, theoryBank, theoryCitation, type TheoryQuestio
 import { theoryPictureUrl } from '../content/theory-picture-assets'
 import { clipFrames, hazardClips, type HazardClip } from '../learning/hazard-clips'
 import { theoryPracticeText } from '../content/theory-practice-text'
+import { issueReportText } from '../content/issue-report-text'
+import type { QuestionIssue } from './issue-report'
 import { theoryExamText } from '../content/theory-exam-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { createTheoryExam, type ExamPractice } from './theory-exam'
@@ -34,7 +36,8 @@ function captionedPicture(image:HTMLImageElement, label:string) {
 
 export function createTheoryPractice(redraw: () => void, restore: () => void, canRender: () => boolean,
   driveTitle: (id:string, language?:LessonLanguage) => string, openDrive: (suggestion:TheoryDrive) => void,
-  audio: SirenPlayback, preferredLanguage: () => LessonLanguage, openClip: (clip:HazardClip,resume:()=>void) => void) {
+  audio: SirenPlayback, preferredLanguage: () => LessonLanguage, openClip: (clip:HazardClip,resume:()=>void) => void,
+  reportQuestion: (issue: QuestionIssue) => void) {
   const panel = el('theory-panel'), heading = el('theory-question'), feedback = el('theory-feedback')
   const description = el('theory-description') as HTMLDetailsElement
   const picture = el('theory-picture')
@@ -67,6 +70,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     timedClip.hidden = examClip.hidden = true
     timedClip.onclick = examClip.onclick = null
     button('theory-drive').onclick = button('te-review-drive').onclick = null
+    button('theory-issue').onclick = button('te-review-issue').onclick = null
     picture.hidden = description.hidden = play.hidden = mediaStatus.hidden = true
     document.body.classList.add('theory-text')
   }
@@ -247,6 +251,20 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
       openDrive(suggestion)
     }
   }
+  function offerReport(id:string, question:TheoryQuestion, contentLanguage:LessonLanguage) {
+    const report = button(id)
+    report.textContent = issueReportText[preferredLanguage()].question
+    report.onclick = () => {
+      pause()
+      reportQuestion({
+        id: question.id, kind: question.kind, contentLanguage, prompt: question.prompt,
+        expectedAnswer: choices(question)[question.correct], explanation: question.explanation,
+        citation: theoryCitation(question,contentLanguage),
+        clip: question.kind === 'risk' ? question.scene.clip : undefined,
+        comparison: question.kind === 'picture' ? question.comparison?.reference.id : undefined,
+      })
+    }
+  }
   function showFeedback(item:TheoryItem) {
     const {question,language} = localizedTheoryQuestion(item.question,preferredLanguage())
     const correct = item.answer === question.correct
@@ -263,6 +281,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     const citation = theoryCitation(question,language)
     law.href = citation.url
     law.textContent = citation.title
+    offerReport('theory-issue',question,language)
     const reading = el('theory-reading')
     reading.hidden = !question.reading
     if (question.reading) {
@@ -333,6 +352,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   document.addEventListener('visibilitychange',() => { if (document.hidden) pause() })
   const exam = createTheoryExam((question,contentLanguage = 'fi',practice) => {
     stopMedia()
+    if (question && practice) offerReport('te-review-issue',question,contentLanguage)
     const available = !!practice && canRender()
     el('te-review-practice').hidden = !available
     if (question && available) offerDrive(question,contentLanguage,practice)

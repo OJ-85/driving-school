@@ -503,7 +503,7 @@ function reportTitles(record: Recording, language: LessonLanguage, examStage = f
   const displayTitle = language === 'fi' ? title : record.authored?.title ?? exerciseTitle(id, language)
   return { title, displayTitle }
 }
-const issueDialog = createIssueReporter(path.preferredLanguage, language => {
+const {dialog: issueDialog, reportQuestion} = createIssueReporter(path.preferredLanguage, language => {
   const copy = issueReportText[language]
   if (mode === 'replay') {
     const run = review.reportContext(language)
@@ -552,7 +552,7 @@ const theory = lazyTheoryPractice(path.preferredLanguage, async () => {
     // Hazard clips use the scenario's own traffic, even after a custom junction exercise.
     if (seed !== undefined && hasAdjustableTraffic(id)) densityPicker.value = ''
     path.openStandalone(id,undefined,seed)
-  },sound,path.preferredLanguage,(clip,resume) => clips.open(clip,{from:'theory',resume}))
+  },sound,path.preferredLanguage,(clip,resume) => clips.open(clip,{from:'theory',resume}),reportQuestion)
 })
 lessonLanguage.addEventListener('change',theory.setLanguage)
 

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {accessibilityChecks} from './accessibility.mjs'
 import {checkPlayback} from './playback-visibility.mjs'
+import {questionReport} from './browser-theory-issue.mjs'
 
 const cases = [
   ['fi','Tarkastele kysymystä','Palaa tulokseen','Ei vastausta.','Miksi kuljettaja jarruttaa','Junan keula'],
@@ -41,6 +42,7 @@ export default async function examReview(root,base) {
       await page.locator('#settings form[method="dialog"] button').click()
       await click('open-theory-exam')
       await click('te-start')
+      assert.ok(await field('te-review-issue').isHidden())
       await page.evaluate(({key,expire})=>{
         const exam=JSON.parse(sessionStorage.getItem(key))
         for (const [index,id,answer] of [
@@ -82,7 +84,9 @@ export default async function examReview(root,base) {
         assert.ok(await field('theory-exam-panel').isHidden())
         assert.equal(await field('exercise').inputValue(),id)
         await click('primary')
-        await click('primary')
+        // The first click can still be waiting for the collision engine.
+        await page.locator('#drive-panel[data-mode=drive] #primary').click()
+        await page.locator('#drive-panel[data-mode=paused]').waitFor()
         await click('leave')
         await click('open-theory-exam')
         await field('te-review').waitFor()
@@ -100,6 +104,7 @@ export default async function examReview(root,base) {
       assert.deepEqual(await choices.evaluateAll(rows=>rows.map(row=>row.dataset.answer??'')),['learner','correct',''])
       assert.equal(await field('te-review').locator('input').count(),0)
       await audit(language+' text correction')
+      await questionReport(page,language,'turvavali',{exam:true})
       if(language==='fi') await tryDrive('course-braking-dry')
       await click('te-review-next')
       assert.match(await field('te-counter').innerText(),/3\/70/)
@@ -126,6 +131,7 @@ export default async function examReview(root,base) {
       assert.equal(await field('te-review-law').getAttribute('href'),await link(15).locator('..').locator('a').getAttribute('href'))
       assert.equal(await field('te-review-back').innerText(),back)
       await audit(language+' comparison correction')
+      await questionReport(page,language,'kuva-koivula-scooter-turn-186',{exam:true,comparison:'kuva-koivula-scooter-turn-140'})
       if(language==='fi') await page.screenshot({path:'output/exam-review.png',fullPage:true})
       await click('te-review-next')
       await images.first().waitFor()

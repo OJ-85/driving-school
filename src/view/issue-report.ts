@@ -6,6 +6,21 @@ import { assessmentText } from '../content/assessment-translations'
 import { issueReportText } from '../content/issue-report-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { pickerText } from '../content/scenario-picker-text'
+import type { TheoryKind } from '../content/theory'
+
+// Only public question content belongs in a report. Never pass a learner's
+// TheoryItem, attempt, answer order or progress to the issue composer.
+export interface QuestionIssue {
+  id: string
+  kind: TheoryKind
+  contentLanguage: LessonLanguage
+  prompt: string
+  expectedAnswer: string
+  explanation: string
+  citation: { title: string, url: string }
+  clip?: string
+  comparison?: string
+}
 
 export interface ReportRun {
   title: string
@@ -32,6 +47,7 @@ export function createIssueReporter(preferredLanguage: () => LessonLanguage,
   const description = el('issue-description') as HTMLTextAreaElement
   const build = new URL(import.meta.url).pathname.split('/').pop()!
   const targets: Target[] = []
+  let question: QuestionIssue | undefined
   let view = '', displayView = ''
   let language: LessonLanguage = 'fi'
   const seconds = (tick: number) => (tick / HZ).toLocaleString(language, { maximumFractionDigits: 2 }) + ' s'
@@ -51,27 +67,53 @@ export function createIssueReporter(preferredLanguage: () => LessonLanguage,
     return lines
   }
   const selected = () => targets[picker.selectedIndex]
-  const refresh = () => { el('issue-context').textContent = contextLines(selected()).join('\n') }
+  function draftLines() {
+    if (!question) return contextLines(selected())
+    const copy = issueReportText[language]
+    return [question.id + ' · ' + question.contentLanguage, question.prompt,
+      copy.reference + ': ' + question.citation.title, copy.build + ': ' + build]
+  }
+  const refresh = () => { el('issue-context').textContent = draftLines().join('\n') }
   picker.addEventListener('change', refresh)
   description.addEventListener('invalid', () => {
     if (!description.value.trim()) description.setCustomValidity(issueReportText[language].required)
   })
   description.addEventListener('input', () => description.setCustomValidity(''))
 
-  el('open-issue').addEventListener('click', () => {
+  function prepare(issue?: QuestionIssue) {
+    question = issue
     language = preferredLanguage()
     const copy = issueReportText[language]
     dialog.lang = language
+    const labels = issue ? {...copy, open:copy.question, details:copy.questionDetails, sharing:copy.questionSharing} : copy
     for (const item of Array.from(dialog.querySelectorAll<HTMLElement>('[data-issue-text]'))) {
-      item.textContent = copy[item.dataset.issueText as keyof typeof copy]
+      item.textContent = labels[item.dataset.issueText as keyof typeof labels]
     }
+    targets.length = 0
+    picker.replaceChildren()
+    picker.hidden = form.querySelector<HTMLLabelElement>('label[for="issue-target"]')!.hidden = !!issue
+    form.querySelector('details')!.open = !!issue
+    form.reset()
+    description.setCustomValidity('')
+  }
+
+  dialog.addEventListener('close', () => {
+    description.value = ''
+    for (const field of Array.from(form.querySelectorAll<HTMLInputElement>('input[type=hidden]'))) field.value = ''
+  })
+
+  function reportQuestion(issue: QuestionIssue) {
+    prepare(issue)
+    refresh()
+    dialog.showModal()
+    description.focus()
+  }
+
+  el('open-issue').addEventListener('click', () => {
+    prepare()
     const snapshot = capture(language)
     displayView = snapshot.displayView
     view = snapshot.view
-    targets.length = 0
-    picker.replaceChildren()
-    form.reset()
-    description.setCustomValidity('')
     let preferred = 0
     for (const run of snapshot.runs) {
       const group = document.createElement('optgroup')
@@ -101,17 +143,15 @@ export function createIssueReporter(preferredLanguage: () => LessonLanguage,
       description.reportValidity()
       return
     }
-    const target = selected()
-    const { run } = target
-    const lines = contextLines(target)
+    const lines = draftLines()
     if (event.submitter?.id === 'download-issue') {
       event.preventDefault()
-      const report = { version: 1, build, description: note, view, exercise: run.title, language, context: lines,
-        tick: target.event?.tick ?? run.tick, event: target.event, replay: packReplay(run.record) }
+      const base = { version: 1, build, description: note, language, context: lines }
+      const report = question ? { ...base, view: 'theory', question } : { ...base, ...driveDetails(selected()) }
       const url = URL.createObjectURL(new Blob([JSON.stringify(report)], { type: 'application/json' }))
       const link = document.createElement('a')
       link.href = url
-      link.download = 'ajovuoro-' + run.record.scenarioId + '-virheraportti.json'
+      link.download = 'ajovuoro-' + (question?.id ?? selected().run.record.scenarioId) + '-virheraportti.json'
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 30000)
       return
@@ -119,8 +159,12 @@ export function createIssueReporter(preferredLanguage: () => LessonLanguage,
     // Only the two named fields go to the project's issue composer on native form submission.
     const title = el('issue-subject') as HTMLInputElement
     const body = el('issue-body') as HTMLInputElement
-    title.value = run.displayTitle + ' · ' + (target.displayEvent?.title ?? issueReportText[language].subject)
+    title.value = question ? issueReportText[language].question + ' · ' + question.id
+      : selected().run.displayTitle + ' · ' + (selected().displayEvent?.title ?? issueReportText[language].subject)
     body.value = note + '\n\n' + lines.join('\n')
   })
-  return dialog
+  function driveDetails({run, event}: Target) {
+    return { view, exercise: run.title, tick: event?.tick ?? run.tick, event, replay: packReplay(run.record) }
+  }
+  return {dialog, reportQuestion}
 }

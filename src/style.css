@@ -83,6 +83,7 @@ body.theory-text :is(#theory-panel,#theory-exam-panel){max-width:48rem;margin:au
 #te-review-practice button{width:100%;white-space:normal}
 #theory-submit{margin-top:.8rem}
 #theory-feedback h2{font-size:1.2rem;line-height:1.35}
+#theory-issue,#te-review-issue{display:block;margin:.8rem 0;font-size:.95rem;white-space:normal}
 #theory-description summary{cursor:pointer}
 body.clips-open .header-actions,body.clips-open #developer-view{display:none}
 /* Keep the instrument row outside the recording. Mirror coordinates use the
@@ -178,6 +179,8 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #issue-form summary{cursor:pointer;font-weight:600}
 #issue-form button{margin:.25rem .25rem .25rem 0}
 #issue-context{white-space:pre-line;overflow-wrap:anywhere}
+#issue-dialog .history-heading{flex-wrap:wrap;overflow-wrap:anywhere}
+#issue-form button{max-width:100%;white-space:normal}
 #settings details{border-top:1px solid #c6d1c6;margin-top:.85rem;padding-top:.7rem}
 #settings summary{font-weight:650;cursor:pointer}
 #settings details>label{display:block;margin:.75rem 0 .25rem}
