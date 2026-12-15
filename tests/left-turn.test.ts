@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { leftTurnDraft } from '../src/content/authored-turns'
+import { leftTurnDraft,turnLimits,turnCarLength } from '../src/content/authored-turns'
 import { packReplay } from '../src/learning/history'
 import { playRecording } from '../src/sim/headless'
 import { assess, eventsFor } from '../src/learning/assessment'
@@ -11,6 +11,8 @@ import { protectedTurnLights } from '../src/sim/traffic-lights'
 import { junctionNetwork } from '../src/content/road-scenarios'
 import { turnCue } from '../src/view/exercises'
 import { leftTurnGuide, oncomingGap } from '../src/view/left-turn-guide'
+import { oncomingBadges } from '../src/view/oncoming-badges'
+import { leftTurnFraming } from '../src/view/world-views'
 
 beforeAll(prepareCollisions)
 
@@ -199,6 +201,43 @@ describe('left turn across oncoming traffic', () => {
 })
 
 describe('left-turn replay guide',()=>{
+  function checkFraming(frames:LeftTurnState[]) {
+    for(const [w,h] of [[320,256],[295,249],[390,405],[415,774],[910,768]]) {
+      let margin=Infinity,previousHeight=Infinity,zoom=0
+      for(const frame of frames) {
+        const view=leftTurnFraming(frame,w,h,51)
+        const span=2*view.height*Math.tan(51*Math.PI/360)
+        const unit=span/h
+        const badges=oncomingBadges(frame,unit)
+        const check=(x:number,z:number,r:number,y:number)=>{
+          const scale=(1-y/view.height)*unit
+          margin=Math.min(margin,(x-view.x-r)/scale+w/2-Math.min(w/2,240),
+            w/2-(x-view.x+r)/scale,h/2-(Math.abs(z-view.z)+r)/scale)
+        }
+        check(frame.x,frame.z,2.6,1.8)
+        for(const [index,b] of badges.entries()) {
+          if(b.z>leftTurn.spawn.z) continue
+          check(leftTurn.map.laneX,b.z,2.6,1.8)
+          check(b.x,b.z,b.radius,0)
+          margin=Math.min(margin,b.radius/unit-8.9,Math.hypot(b.x-frame.x,b.z-frame.z)-b.radius-2.6)
+          if(index) margin=Math.min(margin,Math.hypot(b.x-badges[0].x,b.z-badges[0].z)-2*b.radius)
+        }
+        if(previousHeight!==Infinity) zoom=Math.max(zoom,Math.abs(view.height-previousHeight))
+        previousHeight=view.height
+      }
+      expect(margin,w+'×'+h).toBeGreaterThan(0)
+      expect(zoom).toBeLessThan(.2)
+    }
+  }
+  it.each([['standard',0],['standard',234],['standard',620],['protected',540]] as const)(
+    'keeps the approach, number markers and turn in view for %s after %i ticks',(variant,delay)=>{
+      checkFraming(reconstruct(drive(delay,true,36,variant).record) as LeftTurnState[])
+    })
+  it('separates numbered markers for a tight queue at the farthest editable start',()=>{
+    const record=authoredRecording({...leftTurnDraft('standard'),oncomingGapM:1,
+      firstDistanceM:turnLimits.oncomingDistance-turnCarLength-1})
+    checkFraming([startRecording(record) as LeftTurnState])
+  })
   function replay(record:Recording,language:'fi'|'sv'|'en'='en') {
     const frames=reconstruct(record) as LeftTurnState[]
     const guide=leftTurnGuide(frames,language)!

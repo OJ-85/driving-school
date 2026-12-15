@@ -1,6 +1,8 @@
 import { parkingRoads, turnRoads, twoLaneRoundabout } from '../content/road-scenarios'
 import cycleTurn from '../content/cycle-turn.json'
+import leftTurn from '../content/left-turn.json'
 import { traceSeconds } from './recorded-trace'
+import { oncomingBadges } from './oncoming-badges'
 import { dualId, roundabout, roundaboutRoute } from '../sim/roundabout-road'
 import { course, courseFile } from '../content/course-scenarios'
 import parking from '../content/parking.json'
@@ -96,24 +98,49 @@ export function parkingBayFraming(state:Extract<Session,{world:'parking'}>,width
   if(bounds) return fitManoeuvre(bounds,state,width,height,fov)
 }
 
-// Reserve the left edge for the labels. Keep the junction, both road users
-// and the rider's entire preview visible until the rider clears the crossing.
-const cycleRoad=turnRoads['cycle-turn']
-const riderStart=Math.max(...Object.values(cycleTurn.scenarios).map(({traffic})=>traffic[0].z+traffic[0].spawnSpread))
-export function cycleTurnFraming(state:Extract<Session,{world:'cycle-turn'}>,width:number,height:number,fov:number) {
-  const {left,right,top,bottom}=withCar({
-    left:cycleRoad.center.x-cycleRoad.entrySide-1,
-    right:cycleTurn.triggers.finishX+4,
-    top:cycleRoad.northEdge-Math.max(12,traceSeconds*state.cruise)-3,
-    // A distant rider in a custom exercise should not shrink the entire junction.
-    bottom:Math.max(cycleTurn.spawn.z,riderStart,Math.min(state.cyclistZ,riderStart+15))+3,
-  },state)
+// The labels occupy the left edge. Keep even the outer edges of the
+// vehicles clear of them and only shift the junction over when necessary.
+function fitTurn({left,right,top,bottom}:Bounds,width:number,height:number,fov:number) {
   const labels=Math.min(width/2,240)
   const span=Math.max(bottom-top+2,(right-left+2)*height/(width-labels))
   const field=2*Math.tan(fov*Math.PI/360)
   const altitude=1.8+span/field
   const edge=left-1+(width/2-labels)*altitude*field/height
   return {x:Math.min((left+right)/2,edge),z:(top+bottom)/2,height:altitude}
+}
+
+// Keep the junction, both road users and the rider's entire preview visible
+// until the rider clears the crossing.
+const cycleRoad=turnRoads['cycle-turn']
+const riderStart=Math.max(...Object.values(cycleTurn.scenarios).map(({traffic})=>traffic[0].z+traffic[0].spawnSpread))
+export function cycleTurnFraming(state:Extract<Session,{world:'cycle-turn'}>,width:number,height:number,fov:number) {
+  const bounds=withCar({
+    left:cycleRoad.center.x-cycleRoad.entrySide-1,
+    right:cycleTurn.triggers.finishX+4,
+    top:cycleRoad.northEdge-Math.max(12,traceSeconds*state.cruise)-3,
+    // A distant rider in a custom exercise should not shrink the entire junction.
+    bottom:Math.max(cycleTurn.spawn.z,riderStart,Math.min(state.cyclistZ,riderStart+15))+3,
+  },state)
+  return fitTurn(bounds,width,height,fov)
+}
+
+// Follow the rear of the oncoming queue until both cars are near the
+// junction. Keep a steady view through the turn as they pass the learner.
+export function leftTurnFraming(state:Extract<Session,{world:'left-turn'}>,width:number,height:number,fov:number) {
+  const road=turnRoads['left-turn']
+  const bounds=withCar({
+    left:leftTurn.triggers.finishX-4,
+    right:road.center.x+road.entrySide+5,
+    top:Math.min(road.center.z-road.exitSide-13,state.traffic[1].z-7),
+    bottom:leftTurn.spawn.z+5,
+  },state)
+  // When distant cars queue tightly, the second number sits to the left
+  // of the first one. Reserve its footprint too, even on a short phone.
+  const view=fitTurn(bounds,width,height,fov)
+  const unit=view.height*2*Math.tan(fov*Math.PI/360)/height
+  const edge=Math.min(...oncomingBadges(state,unit).map(b=>b.x-b.radius))
+  if(edge>=bounds.left) return view
+  return fitTurn({...bounds,left:edge},width,height,fov)
 }
 
 // Hold the scale through the whole meeting, including the earliest possible

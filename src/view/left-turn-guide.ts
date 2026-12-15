@@ -12,6 +12,7 @@ import type {Session} from '../sim/replay'
 import {protectedTurnLights,type Light} from '../sim/traffic-lights'
 import {drawTrace,recordedTrace,type Position} from './recorded-trace'
 import {nearbyGap} from './nearby-gap'
+import {oncomingBadges} from './oncoming-badges'
 import {replayUnits} from './replay-units'
 
 const road=turnRoads['left-turn']
@@ -154,7 +155,6 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
     }
     if(frame.turnComplete) return {label,message:copy.exit}
     if(!light && traffic[0].z>clearedZ && traffic[1].z<=clearedZ) {
-      // The following car may still be beyond the camera when the gap opens.
       const distance=toJunction(traffic[1].z)
       const message=distance>0 ? copy.gap(units.distance(distance),units.speed(traffic[1].speed)) : copy.inside
       return {label,message}
@@ -162,10 +162,11 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
     return {label,message:frame.turning || light ? copy.turn : copy.approach}
   }
 
-  function project(frame:LeftTurnState) {
+  function project(frame:LeftTurnState,metresPerPixel:number) {
     const {tick}=frame
     drawTrace('trace-player',recordedTrace(own,tick))
     const actors=actorsAt(tick)
+    const badges=oncomingBadges(frame,metresPerPixel)
     for(const [index,car] of frame.traffic.entries()) {
       el('oncoming-gap-'+index).setAttribute('d',oncomingGap(frame,index)?.path ?? '')
       const trace=recordedTrace(traffic[index],tick)
@@ -175,7 +176,8 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
       else trace.future=trace.future.filter(p=>p.z<=middle)
       drawTrace(index===0 ? 'trace-traffic' : 'trace-following',trace)
       const badge=el('oncoming-'+index)
-      badge.setAttribute('transform','translate('+(road.laneX-3.1)+' '+car.z+')')
+      const {x,z,radius}=badges[index]
+      badge.setAttribute('transform','translate('+x+' '+z+') scale('+radius/1.55+')')
       badge.setAttribute('stroke',actors.includes(index) ? '#ffcb61' : '#8ee8ff')
     }
     const light=arrow(frame)

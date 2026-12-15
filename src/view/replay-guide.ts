@@ -195,7 +195,7 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
 
   return {open,update,
     project(frame:Session,camera?:PerspectiveCamera) {
-      el('viewport').classList.toggle('side-replay-labels',!!camera && (frame.world==='narrow-street' || frame.world==='cycle-turn'))
+      el('viewport').classList.toggle('side-replay-labels',!!camera && (frame.world==='narrow-street' || frame.world==='cycle-turn' || frame.world==='left-turn'))
       el('viewport').classList.toggle('roundabout-replay',!!camera && frame.world==='roundabout')
       const visible=!!camera && !!guide && !toggle.parentElement!.hidden && toggle.checked
       if(overlay.hidden===visible) overlay.hidden=!visible
@@ -213,8 +213,8 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
         projectPaths(camera,frame)
         guide.project(frame)
       } else if(guide?.world==='left-turn' && frame.world==='left-turn') {
-        projectPaths(camera,frame)
-        guide.project(frame)
+        const bounds=projectPaths(camera,frame)
+        guide.project(frame,bounds.height/Math.max(1,el('viewport').clientHeight))
       } else if(guide?.world==='kallio' && frame.world==='kallio') {
         projectPaths(camera,frame)
         guide.project(frame)
