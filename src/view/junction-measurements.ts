@@ -3,7 +3,7 @@ import type {LessonLanguage} from '../content/lesson-translations'
 import {junctionNetwork} from '../content/road-scenarios'
 import {sharedStreetReplayText} from '../content/shared-street-replay-text'
 import {carHalfSize} from '../sim/collisions'
-import {lineZ,stopTolerance,type State} from '../sim/intersection'
+import {junctions,lineZ,stopTolerance,type State} from '../sim/intersection'
 import type {CrossCar} from '../sim/junction-flow'
 import type {Session} from '../sim/replay'
 import type {Input} from '../sim/vehicle'
@@ -36,7 +36,8 @@ type Side='left'|'right'
 export function junctionMeasurements(frames:readonly Session[],inputs:readonly Input[],language:LessonLanguage,exampleCar?:string) {
   const end=frames.at(-1)
   if(end?.world!=='street') return
-  const stop=end.junction==='stop',edge=stop?lineZ:junctionNetwork.entryZ
+  const stop=end.junction==='stop',hasLine=stop || junctions[end.junction].control==='signals'
+  const edge=hasLine?lineZ:junctionNetwork.entryZ
   const copy=sharedStreetReplayText[language],text=labels[language],feedback=junctionFeedback[language]
   const {distance,speed}=replayUnits(language)
   const own:Position[]=[],tracks=new Map<number,{start:number,points:Position[]}>()
@@ -91,8 +92,8 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
   function reading(frame:State) {
     const remaining=frame.z-carHalfSize.y-edge
     const lines=[(exampleCar ?? copy.own)+' · '+speed(frame.speed)]
-    if(remaining>=0) lines.push((stop?text.line:text.entry)+' '+distance(remaining))
-    else if(stop && remaining>=-5) lines.push(text.past+' '+distance(-remaining))
+    if(remaining>=0) lines.push((hasLine?text.line:text.entry)+' '+distance(remaining))
+    else if(hasLine && remaining>=-5) lines.push(text.past+' '+distance(-remaining))
     for(const side of ['left','right'] as const) {
       const current=traffic(frame,side)
       if(!current || current.gap.distance>45) continue
@@ -113,7 +114,7 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
     const set=(name:string,d:string)=>document.getElementById('junction-'+name)!.setAttribute('d',d)
     set('gaps',gaps.join(' '))
     set('brake',brakeLine(frame,inputs))
-    set('ruler',stop && Math.abs(front-edge)<=12?'M'+frame.x+' '+front+' V'+edge:'')
+    set('ruler',hasLine && Math.abs(front-edge)<=12?'M'+frame.x+' '+front+' V'+edge:'')
   }
   return {reading,project,moments,traffic}
 }

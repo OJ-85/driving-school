@@ -30,10 +30,14 @@ export function speedAtSignal(speed: number, remaining: number, deceleration: nu
 }
 
 // Training model on dry pavement: one second to react, then 5 m/s² deceleration.
+export function signalStoppingDistance(speed:number) {
+  return speed + speed ** 2 / 10
+}
+
 // Decide at yellow onset so accelerating toward the line cannot create an exemption.
 export function committedOnAmber(light: Light, prior: Light, committed: boolean, distance: number, speed: number) {
   if (light !== 'amber' || speed <= 0 || distance < 0) return false
-  return prior === 'amber' ? committed : distance < speed + speed ** 2 / 10
+  return prior === 'amber' ? committed : distance < signalStoppingDistance(speed)
 }
 
 export const lightLabels: Record<Light, string> = {

@@ -1,0 +1,77 @@
+import {cityCueText} from '../content/city-cue-text'
+import type {LessonLanguage} from '../content/lesson-translations'
+import {lightsAt,stopLineGap,type State} from '../sim/intersection'
+import type {Session} from '../sim/replay'
+import {signalStoppingDistance,type Light} from '../sim/traffic-lights'
+import {replayUnits} from './replay-units'
+
+const text={
+  fi:{
+    title:'Liikennevalo ja pysäytysviiva',stop:'Auto pysähtyi',cross:'Etupuskuri ylitti viivan',
+    red:'Vertaa etupuskurin paikkaa pysäytysviivaan. Valo on vielä punainen.',
+    green:'Katso, onko risteävä liikenne ehtinyt pois ajolinjaltasi.',
+    onset:'Juuri ennen keltaista viivalle oli matkaa',estimate:'Pelin arvio pysähtymismatkasta',
+    short:'Tila ei riittänyt pysähtymiseen pelin mallissa.',enough:'Tilaa oli riittävästi pysähtymiseen pelin mallissa.',
+    fault:'Peli kirjasi ylityksen virheeksi.',accepted:'Peli hyväksyi ylityksen keltaisella.',
+  },
+  sv:{
+    title:'Trafiksignalen och stopplinjen',stop:'Bilen stannade',cross:'Främre stötfångaren passerade linjen',
+    red:'Jämför stötfångarens läge med stopplinjen. Signalen visar fortfarande rött.',
+    green:'Se om den korsande trafiken har hunnit undan.',
+    onset:'Avstånd till linjen precis före gult',estimate:'Beräknad stoppsträcka i spelet',
+    short:'Enligt spelets modell var sträckan för kort för att stanna.',enough:'Enligt spelets modell fanns det plats att stanna.',
+    fault:'Spelet registrerade passagen som ett fel.',accepted:'Spelet godkände passagen vid gult.',
+  },
+  en:{
+    title:'Traffic light and stop line',stop:'Car stopped',cross:'Front bumper crossed the line',
+    red:'Compare the front bumper with the stop line. The light is still red.',
+    green:'Check whether crossing traffic has cleared your path.',
+    onset:'Distance to the line just before amber',estimate:'Estimated stopping distance in the game',
+    short:'The game estimated too little room to stop.',enough:'The game estimated enough room to stop.',
+    fault:'The game marked this crossing as an error.',accepted:'The game accepted the crossing on amber.',
+  },
+}
+
+export function signalReplay(frames:readonly Session[],language:LessonLanguage) {
+  const end=frames.at(-1)
+  if(end?.world!=='street' || !lightsAt(end.junction,end.tick)) return
+  const copy=text[language],cue=cityCueText[language],{distance,speed}=replayUnits(language)
+  const timeline:{key:string,tick:number,label:string}[]=[]
+  const phases:{tick:number,message:string}[]=[]
+  let previous:State|undefined, priorLight:Light|undefined
+  for(const frame of frames) {
+    if(frame.world!=='street' || frame.tick===previous?.tick) continue
+    const {tick}=frame,light=lightsAt(frame.junction,tick)!.player
+    const gap=stopLineGap(frame.z)
+    if(light!==priorLight) {
+      let message=light==='green'?copy.green:copy.red
+      if(light==='amber' && previous) {
+        // The grader samples speed and bumper position before the first amber step.
+        const remaining=stopLineGap(previous.z),estimate=signalStoppingDistance(previous.speed)
+        message=[copy.onset+' '+distance(remaining)+' ('+speed(previous.speed)+')',copy.estimate+' '+distance(estimate),
+          remaining<estimate?copy.short:copy.enough].join(' · ')
+      }
+      phases.push({tick,message})
+      timeline.push({tick,key:'signal-'+light,label:cue.signal+' · '+cue.lights[light]})
+    }
+    if(gap<0) {
+      const label=copy.cross+' · '+cue.lights[light]
+      const fault=frame.events.some(e=>e.rule==='redLight' || e.rule==='amberLight')
+      const verdict=fault ? copy.fault : light==='amber' ? copy.accepted : ''
+      phases.push({tick,message:[label,verdict].filter(Boolean).join('. ')})
+      timeline.push({tick,key:'line-crossing',label})
+      // Later signal changes do not affect a crossing already made.
+      break
+    }
+    if(previous && previous.speed>0 && frame.speed===0)
+      timeline.push({tick,key:'signal-stop',label:copy.stop+' · '+distance(gap)})
+    previous=frame
+    priorLight=light
+  }
+  phases.reverse()
+  return {title:copy.title,timeline,checks:[],describe(frame:State) {
+    const light=lightsAt(frame.junction,frame.tick)!.player
+    const phase=phases.find(p=>p.tick<=frame.tick)!
+    return {label:cue.signal+' · '+cue.lights[light],message:phase.message}
+  }}
+}
