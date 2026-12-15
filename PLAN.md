@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Kärkikolmioristeyksen keli ja liikennetiheys (6.5, 10.5, 12.6 ja 16.9). Koivukadun ja Lehmustien risteyksessä voi vaihtaa kuivan tien, sateen ja lumivallin välillä liikennetiheyttä vaihtamatta. Alue- ja pakettisuodattimet rajaavat myös kelivalintaa. Testit kattavat yhdeksän yhdistelmää, myöhemmin saapuvien autojen nopeuden ja jarrutuksen sekä tallennetun ajon toiston.
+
 Harjoitusradan olosuhteiden vaihto (10.5, 12.2–12.3 ja 16.9). Samassa jarrutustehtävässä voi vaihtaa neljän tienpinnan välillä lähtönopeutta muuttamatta. Väistötehtävässä on kolme tienpintaa ja kaarteessa neljä, joista yhdessä on jäiset polanneurat. ABS- ja ESC-vertailu pysyy omana harjoituksenaan. Selaintestit tarkistavat valinnan, kelin, pysähtymismatkan ja uusinnan.
 
 Saman suojatien keli ja valaistus (10.1, 10.5 ja 16.9). Koivukadun lähestyvälle jalankulkijalle on kahdeksan vaihtoehtoa Olosuhteet-valikossa. Vaihto päivittää harjoituksen, ohjeen ja simulaation. Tallenne säilyttää valitun tilanteen. Harjoitusvalikoima ja suodattimet rajaavat myös olosuhteita. Juokseva lapsi, pakettiauton katve ja huurtuneet lasit ovat omia tehtäviään.

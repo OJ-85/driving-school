@@ -408,6 +408,8 @@ Koulukadun uusinnassa voit valita nopeusrajoitusmerkin, jarrutuksen alun tai koh
 
 Risteysten **Liikennetiheys**-valikossa voit valita rauhallisen tai vilkkaan liikenteen. Sivukaduilta saapuu uusia autoja odottaessasi. Valinta on käytettävissä itsenäisissä harjoituksissa, joissa on risteävää autoliikennettä. Opetuspolku ja koeajo käyttävät tehtävien omia liikennetilanteita. Uusintaversio 6 tallentaa liikennetiheyden ja siemenen, joista samat autot saadaan takaisin ajohistoriaan ja virheraporttiin.
 
+Valitse **Kärkikolmio vilkkaalla kadulla**. Voit vaihtaa **Olosuhteet**-valikosta sateeseen tai talveen, jolloin lumivalli peittää näkyvyyttä. **Liikennetiheys** pysyy valitsemassasi asetuksessa. Kokeile samaa keliä ensin rauhallisessa ja sitten vilkkaassa liikenteessä.
+
 Valitse **Liikennevaloharjoitus** ja aja Koivukadun risteykseen joko punaista tai vaihtuvaa vihreää valoa kohti. Oman suunnan valo näkyy myös tekstinä. Keltaisen alkaessa peli arvioi pysähtymismahdollisuuden senhetkisestä nopeudesta ja etäisyydestä pysäytysviivaan. Kuivan tien harjoitusarvot ovat sekunnin reaktioaika ja 5 m/s² hidastuvuus. Uusinnassa voit siirtyä viivan ylityshetkeen ja tarkistaa opastimen tilan. [Tieliikennelaki, 74 § ja liite 2](https://www.finlex.fi/fi/lainsaadanto/2018/729)
 
 Opetuspolun **Tunti 9 · Liikennevalot ja ryhmittyminen** avautuu tunnin 8 jälkeen. Kolmannessa tehtävässä käännyt itse vasemmalle Lehmustielle. Vastaantulijoilla ja sivukadulla on omat valovuoronsa. Tarkista peili ja katve, näytä vasenta vilkkua ja seuraa oman kääntymissuuntasi nuolivaloa. Voit ajaa tehtävän myös harjoitusvalikosta nimellä **Vasen käännös nuolivalolla**. [Tieliikennelaki, liite 2, kohta 4](https://www.finlex.fi/fi/lainsaadanto/2018/729)

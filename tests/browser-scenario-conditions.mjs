@@ -30,6 +30,35 @@ export default async function scenarioConditions(page, base) {
     assert.equal(await field('exercise-area').inputValue(), 'Muiden huomioiminen')
   }
   await field('clear-filters').click()
+  const junctions = ['koivula-yield', 'koivula-rain-yield', 'koivula-snowbank-yield']
+  await pick.selectOption(junctions[0])
+  assert.deepEqual(await options(), junctions)
+  const traffic = field('traffic-density')
+  for (const density of ['', 'quiet', 'busy']) {
+    await traffic.selectOption(density)
+    for (const id of junctions) {
+      await conditions.selectOption(id)
+      assert.equal(await pick.inputValue(), id)
+      assert.equal(await traffic.inputValue(), density)
+      assert.equal(await field('title').textContent(), await pick.locator('option:checked').textContent())
+      assert.ok((await conditions.locator('option:checked').textContent()).startsWith(await field('conditions').textContent()))
+    }
+  }
+  assert.match(await conditions.locator('option:checked').textContent(), /snowbank/)
+  await field('exercise-area').selectOption('Liikennetilanteiden ennakointi ja hallinta')
+  assert.deepEqual(await options(), junctions.slice(1))
+  await conditions.selectOption(junctions[1])
+  assert.equal(await traffic.inputValue(), 'busy')
+  await field('clear-filters').click()
+  assert.deepEqual(await options(), junctions)
+  await field('exercise-pack').selectOption('finland')
+  await pick.selectOption(junctions[2])
+  assert.deepEqual(await options(), [junctions[2]])
+  assert.equal(await conditions.isVisible(), false)
+  await field('exercise-pack').selectOption('')
+  await pick.selectOption('koivula-stop')
+  assert.equal(await conditions.isVisible(), false)
+  assert.equal(await traffic.inputValue(), 'busy')
   for (const id of ['koivula-running-child', 'koivula-stopped-at-crossing', pedestrian + '-cold-start']) {
     await pick.selectOption(id)
     assert.equal(await conditions.isVisible(), false)
@@ -78,5 +107,5 @@ export default async function scenarioConditions(page, base) {
   assert.equal(await conditions.inputValue(), 'course-braking-ice')
   await field('guided-mode').click()
   assert.equal(await conditions.isVisible(), false)
-  return { crossingVariants: choices.length, courseVariants: Object.values(surfaces).flat().length, languages: 3, packs: 2 }
+  return { crossingVariants: choices.length, courseVariants: Object.values(surfaces).flat().length, junctionCombinations: 9, languages: 3, packs: 2 }
 }
