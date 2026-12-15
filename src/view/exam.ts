@@ -161,9 +161,9 @@ export function showExamReport(stages: ReturnType<typeof finishExamStage>[], att
 }
 
 export function showExamStages(list: HTMLElement, prefix: string,
-  stages: {scenarioId:string, original:RatedEvent[], events:RatedEvent[]}[], language:LessonLanguage,
+  stages: {scenarioId:string, original:RatedEvent[], events:RatedEvent[], available?:boolean}[], language:LessonLanguage,
   openReplay:(index:number,origin:string,tick?:number)=>void) {
-  list.replaceChildren(...stages.map(({scenarioId,original,events},index) => {
+  list.replaceChildren(...stages.map(({scenarioId,original,events,available=true},index) => {
     const row = document.createElement('li')
     const stageId = prefix + '-' + index
     function replayButton(id: string, tick?: number) {
@@ -174,13 +174,14 @@ export function showExamStages(list: HTMLElement, prefix: string,
       button.onclick = () => openReplay(index,id,tick)
       return button
     }
-    const stage = replayButton(stageId)
-    stage.textContent = progressCopy[language].review+' · '+displayExamStage(scenarioId,language)
+    const stage = available ? replayButton(stageId) : document.createElement('strong')
+    const label = available ? progressCopy[language].review : examResultText[language].noReplay
+    stage.textContent = label+' · '+displayExamStage(scenarioId,language)
     row.append(stage)
     const eventList = document.createElement('ul')
     for (const [i,event] of events.entries()) {
       const item = document.createElement('li')
-      const button = replayButton(stageId + '-event-' + i,event.tick)
+      const button = available ? replayButton(stageId + '-event-' + i,event.tick) : document.createElement('span')
       const title = document.createElement('span')
       title.lang = event.title === original[i].title ? 'fi' : language
       title.textContent = event.title

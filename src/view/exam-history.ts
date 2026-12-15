@@ -1,11 +1,10 @@
 import { examReadiness, packExamStages, type ExamAttempt, type ExamReplayArchive, type ExamReplaySummary } from '../learning/exam'
-import { driveHistoryText } from '../content/drive-history-text'
 import { needsCollisionEngine, type Recording } from '../sim/replay'
 import { prepareCollisions } from '../sim/collisions'
 import { examResultText } from '../content/exam-result-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { newestFirst, unpackReplay } from '../learning/history'
-import { readExamAttempts, saveExamAttempt, readExamReplaySummaries, readExamReplay, saveExamReplays } from '../learning/progress'
+import { readExamAttempts, saveExamAttempt, readExamReplayIndex, readExamReplay, saveExamReplays } from '../learning/progress'
 import { createSelfAssessment, showExamSummary, showExamGrades, showExamPracticePacks, showExamStages } from './exam'
 import type { FailurePackId } from '../content/failure-packs'
 
@@ -16,6 +15,7 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
   const picker = el('history-exam') as HTMLSelectElement
   const meter = el('exam-streak') as HTMLProgressElement
   const status = el('exam-history-status')
+  const replayStatus = el('history-exam-replay-status')
   const pending = new Map<string, ExamAttempt>()
   const recordings = new Map<string,{stages:ExamReplayArchive, writing?:Promise<void>}>()
   let displayed = new Map<string, ExamAttempt>()
@@ -53,6 +53,7 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
   async function select(focusId?:string) {
     const request = ++generation
     const section = el('history-exam-stages'), list = el('history-exam-runs')
+    replayStatus.textContent = ''
     section.hidden = true
     list.replaceChildren()
     const attempt = displayed.get(picker.value)
@@ -66,18 +67,29 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
       showExamGrades(el('history-exam-grades'), attempt,language,id => { dialog.close(); openExercise(id) })
       showExamPracticePacks('history-practice-packs', attempt, id => { dialog.close(); openPack(id) },language)
       try {
-        const stages = recordings.get(attempt.id)?.stages.map(stage => stage.summary) ?? await readExamReplaySummaries(attempt.id)
-        if (!dialog.open || request !== generation || !stages?.length) return
-        section.querySelector('h4')!.textContent = examResultText[language].tasks
-        showExamStages(list,'saved-exam-run',stages.map(summary => {
+        const pendingStages = recordings.get(attempt.id)?.stages
+        const {summaries:stages,available} = pendingStages
+          ? {summaries:pendingStages.map(stage => stage.summary),available:undefined}
+          : await readExamReplayIndex(attempt.id)
+        if (!dialog.open || request !== generation) return
+        const copy = examResultText[language]
+        if (!stages?.length) {
+          replayStatus.textContent = copy.noRecording
+          if (focusId) replayStatus.focus()
+          return
+        }
+        if (available && stages.some((_,index) => !available.has(index)))
+          replayStatus.textContent = available.size ? copy.partialRecording : copy.noRecording
+        section.querySelector('h4')!.textContent = copy.tasks
+        showExamStages(list,'saved-exam-run',stages.map((summary,index) => {
           const original = summary.assessment.events
           const events = language === 'fi' ? original : original.map((event,i) => ({...event,...summary[language][i]}))
-          return {scenarioId:summary.scenarioId,original,events}
+          return {scenarioId:summary.scenarioId,original,events,available:available?.has(index) ?? true}
         }),language,(index,origin,tick) => void openReplay(attempt.id,index,origin,stages[index],language,tick))
         section.hidden = false
-        if (focusId) document.getElementById(focusId)?.focus()
+        if (focusId) (document.getElementById(focusId) ?? replayStatus).focus()
       } catch {
-        if (request === generation) status.textContent = driveHistoryText[language].unavailable
+        if (request === generation) replayStatus.textContent = examResultText[language].replayError
       }
     }
   }
@@ -86,14 +98,20 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
     const request = ++generation
     try {
       const saved = recordings.get(id)?.stages[index]?.replay ?? await readExamReplay(id,index)
-      if (!saved || saved.scenarioId !== summary.scenarioId) throw Error('Missing stage recording')
+      if (!dialog.open || request !== generation) return
+      // Another tab can remove a recording after the history list opened.
+      if (!saved) return select(replayStatus.id)
+      if (saved.scenarioId !== summary.scenarioId) throw Error('Unexpected stage recording')
       if (needsCollisionEngine(saved.version)) await prepareCollisions()
       if (!dialog.open || request !== generation) return
       play(id,origin,unpackReplay(saved),summary,language,tick)
       dialog.close()
       el('play').focus()
     } catch {
-      if (request === generation) status.textContent = driveHistoryText[language].unavailable
+      if (request === generation) {
+        replayStatus.textContent = examResultText[language].replayError
+        replayStatus.focus()
+      }
     }
   }
 
