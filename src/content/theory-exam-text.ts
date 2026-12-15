@@ -3,6 +3,7 @@ import { kindNames } from './theory'
 
 export const theoryExamText = {
   fi:{
+    nextOpen:'Seuraava avoin kysymys', openFirst:'Avaa kysymys', remaining:'Vastaamatta',
     reviewQuestion:'Tarkastele kysymystä', backToResult:'Palaa tulokseen', reviewFallback:'Katso tilanteen sanallinen kuvaus.',
     title:'B-luokan teorian harjoituskoe', open:theoryEntryText.fi.exam, resume:'Jatka teorian harjoituskoetta', result:'Teorian harjoituskokeen tulos',
     instructions:'Vastausaika on 30 minuuttia. Aikavaroituksen yhteydessä voit lisätä aikaa viisi minuuttia kerrallaan. Voit vaihtaa vastauksiasi palautukseen asti. Ajan päättyessä koe palautuu automaattisesti.',
@@ -18,6 +19,7 @@ export const theoryExamText = {
     fallback:'Voit vastata sanallisen kuvauksen avulla.', play:'Toista tilanne', replay:'Toista uudelleen', continueClip:'Jatka toistoa', pause:'Tauko',
   },
   sv:{
+    nextOpen:'Nästa obesvarade fråga', openFirst:'Öppna fråga', remaining:'Obesvarade',
     reviewQuestion:'Granska fråga', backToResult:'Tillbaka till resultatet', reviewFallback:'Läs beskrivningen av situationen.',
     title:'Övningsprov i teori för kategori B', open:theoryEntryText.sv.exam, resume:'Fortsätt övningsprovet i teori', result:'Resultat för övningsprovet i teori',
     instructions:'Du har 30 minuter på dig. När en tidsvarning visas kan du lägga till fem minuter åt gången. Du kan ändra dina svar tills du lämnar in provet. När tiden går ut lämnas provet in automatiskt.',
@@ -33,6 +35,7 @@ export const theoryExamText = {
     fallback:'Du kan svara med hjälp av beskrivningen.', play:'Spela upp situationen', replay:'Spela upp igen', continueClip:'Fortsätt uppspelningen', pause:'Pausa',
   },
   en:{
+    nextOpen:'Next unanswered question', openFirst:'Open question', remaining:'Unanswered',
     reviewQuestion:'Review question', backToResult:'Back to results', reviewFallback:'Read the description of the situation.',
     title:'Category B theory practice test', open:theoryEntryText.en.exam, resume:'Resume theory practice test', result:'Theory practice test result',
     instructions:'You have 30 minutes. When a time warning appears, you can add five minutes at a time. You can change your answers until you submit the test. The test is submitted automatically when time runs out.',

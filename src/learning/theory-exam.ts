@@ -23,6 +23,19 @@ export function newTheoryExam(now: number, random = Math.random): TheoryExam {
   })
   return {items,deadline:now + examMinutes*60000,index:0}
 }
+// Completion is independent of correctness. Keep the original question numbers.
+export function examProgress(items: TheoryItem[]) {
+  return theoryKinds.map(kind => {
+    const remaining = items.flatMap((item,i) => item.question.kind === kind && item.answer === undefined ? [i] : [])
+    return {kind, count:sections[kind].count, remaining}
+  })
+}
+export function nextUnanswered({items,index}: TheoryExam) {
+  for (let offset=1; offset<items.length; offset++) {
+    const next = (index+offset)%items.length
+    if (items[next].answer === undefined) return next
+  }
+}
 export function gradeTheoryExam(items: TheoryItem[]) {
   return theoryKinds.map(kind => {
     const correct = items.filter(item => item.question.kind === kind && item.answer === item.question.correct).length
