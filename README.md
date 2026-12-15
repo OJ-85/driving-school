@@ -520,6 +520,10 @@ npm run verify:local
 
 Komento ajaa lint-tarkistuksen, rajapinta- ja yksikkötestit sekä tyyppitarkistuksen, rakentaa tuotantoversion ja tarkistaa ZIP-paketin offline-tilassa. Lopuksi se ajaa koko selaintestisarjan. Jos jokin vaihe epäonnistuu, komento pysähtyy siihen. Julkaisupaketti jää `output/`-hakemistoon. Komento ei julkaise sivustoa.
 
+Voit tarkistaa koko lyhyen koeajon erikseen. Tee ensin `npm run release:local` ja aja `npm run test:exam`. Windowsissa oletusselain on Edge, muualla Playwrightin Chromium. Valinnalla `--browser=chrome` tai `--browser=edge` voit käyttää asennettua selainta, esimerkiksi `npm run test:exam -- --browser=chrome`.
+
+Testi tarkistaa ensin unohtuneesta peilitarkistuksesta annetun harjoitussuosituksen tuloksesta ja koehistoriasta. Sitten se asentaa pelin uuteen testiprofiiliin, sulkee paikallisen palvelimen ja ajaa ilman verkkoa kolme hyväksyttyä koeajoa ja yhden keskeytyvän kokeen. Testi tarkistaa myös reittiohjeiden äänitiedostot, arvioinnin, uusinnan ja valmiusmittarin. Simuloitu kello nopeuttaa ajoa. Mittaa kuvataajuus erikseen komennolla `npm run test:gpu`.
+
 Voit rajata viimeisen vaiheen tiettyihin selaintesteihin. Muut tarkistukset ajetaan aina kokonaan. Esimerkiksi molemmat kääntymisharjoitukset voi tarkistaa näin.
 
 ```sh
