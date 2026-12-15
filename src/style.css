@@ -308,7 +308,7 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #assist-comparison table{border-collapse:collapse;width:100%;font-size:.82rem;font-variant-numeric:tabular-nums}
 #assist-comparison :is(th,td){text-align:left;padding:.4rem .2rem;border-bottom:1px solid #d5ded2;overflow-wrap:anywhere}
 #assist-comparison tr[data-selected]{background:#e2edde}
-#traffic-options,#braking-options{margin-top:.65rem}
+#condition-options,#traffic-options,#braking-options{margin-top:.65rem}
 #exam-itinerary{margin:1rem 0}#exam-itinerary ol{padding-left:1.6rem;line-height:1.65}
 #exam-briefing{margin:1rem 0}
 #exam-briefing p{margin:.5rem 0 .85rem}

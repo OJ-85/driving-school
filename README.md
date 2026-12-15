@@ -94,6 +94,8 @@ Harjoituksessa **Kelirikko Soratiellä** näet pehmeän ajouran ja veden täytt�
 
 Koivukadun harjoituksissa **Sohjoa ennen suojatietä** ja **Märät lehdet syysillan suojatiellä** tien pito muuttuu kesken lähestymisen. Uusinnan havaintovalikosta löydät ensimmäisen jarrutuksen ja nopeuden liukkaan kohdan alussa. Molemmat kelit voi valita myös suojatien skenaarioeditorissa.
 
+Valitse **Skenaariot → Jalankulkija lähestyy suojatietä** ja vaihda **Olosuhteet**-valikosta esimerkiksi päivänvalo hämärään, sumuun tai lumisateeseen. Voit ajaa saman suojatien kahdeksassa eri tilanteessa. Valikko näkyy, kun valikoimaan ja suodattimiin sopii vähintään kaksi vaihtoehtoa.
+
 Harjoituksessa **Pysäköinti kiekolla** ajat P-merkin ja sinisen 30 minuutin lisäkilven osoittamalle paikalle. Valitse jarru pohjassa P, tarkista saapumisaika ja aseta kiekko ennen kuin jätät auton. Palaute kertoo myös, milloin pysäköintiaika päättyy. Jos selaimessa ei ole kellonajan valitsinta, kirjoita aika muodossa 09.15 tai 09:15. Virheellisen kellonajan voi korjata ennen vastauksen tallentamista.
 
 Kaikissa kahdeksassa pysäköintiharjoituksessa voit tarkastella tallennettua ajoa suomeksi, ruotsiksi tai englanniksi. Valitse uusinnan **Havainnot ja pysäköinti** -valikosta esimerkiksi peruutuksen alku, auton pysähtyminen tai P-asennon valinta. Kiekkopaikalla voit verrata saapumisaikaa kiekkoon merkitsemääsi aikaan. Risteyksen tai suojatien lähellä näet vapaan välin auton lähimmästä kohdasta.
