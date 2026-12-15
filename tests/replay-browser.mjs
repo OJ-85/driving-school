@@ -1,5 +1,23 @@
 import assert from 'node:assert/strict'
 
+export async function overheadMargins(page,width,height,north,south) {
+  await page.setViewportSize({width,height})
+  // Allow the canvas ResizeObserver to update the projection on our manual clock.
+  await page.waitForFunction(()=>{
+    window.advance()
+    const svg=document.querySelector('#junction-paths svg')
+    const box=svg.viewBox.baseVal
+    return svg.clientWidth>0 && Math.abs(box.width/box.height-svg.clientWidth/svg.clientHeight)<.005
+  },null,{polling:25})
+  return page.evaluate(([north,south])=>{
+    const svg=document.querySelector('#junction-paths svg')
+    const rect=svg.getBoundingClientRect(),box=svg.viewBox.baseVal
+    const project=z=>rect.top+(z-box.y)*rect.height/box.height
+    const caption=document.querySelector('#junction-caption').getBoundingClientRect()
+    return {above:project(north)-caption.bottom,below:rect.bottom-project(south),span:box.height}
+  },[north,south])
+}
+
 export async function replayBrowser(page) {
   await page.setViewportSize({width:800,height:620})
   await page.addInitScript(()=>{

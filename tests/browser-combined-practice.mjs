@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {replayBrowser} from './replay-browser.mjs'
+import {overheadMargins,replayBrowser} from './replay-browser.mjs'
 
 export default async function combinedPractice(page,base) {
   await exerciseBays(page,base,'koivula-practice')
@@ -7,23 +7,8 @@ export default async function combinedPractice(page,base) {
 
 async function checkBayView(page,combined) {
   for(const [width,height] of [[1180,910],[360,780],[320,520]]) {
-    await page.setViewportSize({width,height})
-    // Let the canvas ResizeObserver update the projection on our manual clock.
-    await page.waitForFunction(()=>{
-      window.advance()
-      const svg=document.querySelector('#junction-paths svg')
-      const box=svg.viewBox.baseVal
-      return svg.clientWidth>0 && Math.abs(box.width/box.height-svg.clientWidth/svg.clientHeight)<.005
-    },null,{polling:25})
-    const bounds=await page.evaluate(()=>{
-      const svg=document.querySelector('#junction-paths svg')
-      const rect=svg.getBoundingClientRect()
-      const view=svg.viewBox.baseVal
-      const caption=document.querySelector('#junction-caption').getBoundingClientRect()
-      const project=z=>rect.top+(z-view.y)*rect.height/view.height
-      return {margin:project(-15)-caption.bottom,below:rect.bottom-project(10.5),span:view.height}
-    })
-    assert.ok(bounds.margin>0 && bounds.below>0,JSON.stringify({width,bounds}))
+    const bounds=await overheadMargins(page,width,height,-15,10.5)
+    assert.ok(bounds.above>0 && bounds.below>0,JSON.stringify({width,bounds}))
     if(width===1180) assert.ok(bounds.span<(combined ? 45 : 35),JSON.stringify(bounds))
     if(process.env.ROUTE_SCREENSHOTS)
       await page.screenshot({path:'output/'+(combined?'combined':'reverse')+'-framing-'+width+'.png'})

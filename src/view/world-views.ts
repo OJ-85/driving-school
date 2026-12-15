@@ -1,5 +1,6 @@
 import { parkingRoads } from '../content/road-scenarios'
 import { course, courseFile } from '../content/course-scenarios'
+import parking from '../content/parking.json'
 import { kallioWalkerPoint } from '../content/kallio-crossings'
 import { approachPoint, approachWidth, stopZone } from '../content/kallio-approach'
 import { plannedRoadWidth, recordedKallioRoute, routePoint } from '../content/kallio-route-drive'
@@ -12,12 +13,18 @@ type World = Session['world']
 type Point = { x: number, z: number }
 type Bounds = {left:number,right:number,top:number,bottom:number}
 
+// The envelope includes mirrors and bumper corners at every heading.
+function withCar(bounds:Bounds,car:Point) {
+  return {
+    left:Math.min(bounds.left,car.x-2.6),right:Math.max(bounds.right,car.x+2.6),
+    top:Math.min(bounds.top,car.z-2.6),bottom:Math.max(bounds.bottom,car.z+2.6),
+  }
+}
+
 // Keep the full manoeuvre steady during a normal run. A deviation expands
-// only the affected edge. The 2.6 m envelope includes the mirrors and the
-// bumper corners at every heading, even when the learner stops diagonally.
+// only the affected edge.
 function fitManoeuvre(bounds:Bounds,car:Point,width:number,height:number,fov:number) {
-  const left=Math.min(bounds.left,car.x-2.6), right=Math.max(bounds.right,car.x+2.6)
-  const top=Math.min(bounds.top,car.z-2.6), bottom=Math.max(bounds.bottom,car.z+2.6)
+  const {left,right,top,bottom}=withCar(bounds,car)
   // Match #junction-caption's two-line area. It moves below the location
   // label at 35 rem. Reserve it even when the guide is toggled off.
   const inset=Math.min(.58,(width<=560 ? 134 : 88)/height)
@@ -36,11 +43,36 @@ const courseBounds={
   top:Math.min(...course.cones.map(([,z])=>z),...bays.map(b=>b.z-b.length/2)),
   bottom:Math.max(...course.cones.map(([,z])=>z),...bays.map(b=>b.z+b.length/2)),
 }
+const approachBounds=withCar(courseBounds,courseFile.spawn)
 
 export function courseBayFraming(state:Extract<Session,{world:'course'}>,width:number,height:number,fov:number) {
   if(state.variant==='reverse') return fitManoeuvre(courseBounds,state,width,height,fov)
   if(state.drill!=='stop' && state.drill!=='combined') return
-  return fitManoeuvre({...courseBounds,bottom:Math.max(courseBounds.bottom,courseFile.spawn.z+2.6)},state,width,height,fov)
+  return fitManoeuvre(approachBounds,state,width,height,fov)
+}
+
+// The painted outlines of all three spaces have the same size and rotation.
+// Include the approach so the closest gap can be compared before and after a turn.
+const markedSpaces=new Map<string,Bounds>()
+for(const variant of Object.values(parking.scenarios)) {
+  const {target,parked,outerEdge}=parkingRoads.get(variant.id)!
+  if(!parked.length) continue
+  const c=Math.abs(Math.cos(target.heading)),s=Math.abs(Math.sin(target.heading))
+  const dx=(target.width*c+target.length*s)/2
+  const dz=(target.length*c+target.width*s)/2
+  const spaces=[target,...parked]
+  const bounds={
+    left:Math.min(...spaces.map(p=>p.x))-dx,right:Math.max(...spaces.map(p=>p.x))+dx,
+    top:Math.min(...spaces.map(p=>p.z))-dz,bottom:Math.max(...spaces.map(p=>p.z))+dz,
+  }
+  // Keep the framing stable even if the driver finishes against the kerb.
+  const approach=withCar(bounds,{x:parking.spawn.x,z:variant.startZ})
+  markedSpaces.set(variant.id,withCar(approach,{x:outerEdge-0.9,z:target.z}))
+}
+
+export function parkingBayFraming(state:Extract<Session,{world:'parking'}>,width:number,height:number,fov:number) {
+  const bounds=markedSpaces.get(state.scenarioId)
+  if(bounds) return fitManoeuvre(bounds,state,width,height,fov)
 }
 
 // Keep the crossing in view on portrait screens too. Fade the influence of
