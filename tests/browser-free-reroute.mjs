@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 
-export default async function reroute(page,base) {
-  await page.setViewportSize({width:980,height:700})
+export async function installDriveClock(page) {
   await page.addInitScript(()=>{
     let time=0,pending=[]
     window.requestAnimationFrame=fn=>pending.push(fn)
@@ -16,6 +15,11 @@ export default async function reroute(page,base) {
       }
     }
   })
+}
+
+export default async function reroute(page,base) {
+  await page.setViewportSize({width:980,height:700})
+  await installDriveClock(page)
   const by=id=>page.locator('#'+id)
   const click=id=>by(id).evaluate(node=>node.click())
   const text=id=>by(id).textContent()

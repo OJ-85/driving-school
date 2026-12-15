@@ -12,7 +12,8 @@ import { currentSignedStreet, signedDriveCue } from './sim/signposted'
 import { cyclePractice } from './content/cycle-crossing-practice'
 import { freeDestinations, freeDriveId, freeLanes, freeLesson, freeText } from './content/free-driving'
 import { renderFreeItinerary } from './view/free-itinerary'
-import { freeCue } from './sim/free-driving'
+import { changeFreeDestination, freeCue, freeDriveVersion, type FreeDriveState } from './sim/free-driving'
+import { freeGuideText } from './content/free-guide-text'
 import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, schoolRoad, turnRoads } from './content/road-scenarios'
 import { HZ, junctions, lightsAt, lineZ, rightJunctionIncident, type Input } from './sim/intersection'
 import { curbDepartureText } from './content/curb-departure-text'
@@ -241,6 +242,8 @@ const picker = createScenarioPicker(exercise, () => {
 })
 const freeDensity = el('free-traffic-density') as HTMLSelectElement
 const freeDestination = el('free-destination') as HTMLSelectElement
+const freeNextDestination = el('free-next-destination') as HTMLSelectElement
+let freePreview:FreeDriveState|undefined
 let freeDriving = false
 let finishFreeDrive = false
 let daily: DailyChallenge | undefined
@@ -388,6 +391,9 @@ function updateMenuLanguage() {
   freeDensity.labels![0].textContent = pickerText[language].density
   for (const option of Array.from(freeDensity.options)) if (isTrafficDensity(option.value)) option.textContent = pickerText[language].traffic[option.value]
   Array.from(freeDestination.options).forEach((option,i) => { option.textContent = free.places[i] })
+  el('free-reroute').lang=language
+  freeNextDestination.labels![0].textContent=freeGuideText[language].resumeDestination
+  freeNextDestination.replaceChildren(...free.places.map((place,i)=>new Option(place,freeDestinations[i])))
   el('free-finish').textContent = free.finish
   el('exam-mode').lang = language
   el('exam-mode').textContent = issueReportText[language].exam
@@ -561,6 +567,7 @@ async function preparePhysics() {
 el('retry-physics').addEventListener('click', preparePhysics)
 
 function show(next: Mode, preloadPhysics = true) {
+  if(next!=='paused' && next!=='drive') freePreview=undefined
   if (next !== 'drive' && next !== 'paused') roadCaptions.reset()
   skipTarget = undefined
   const previous = mode
@@ -610,7 +617,7 @@ function show(next: Mode, preloadPhysics = true) {
   live.last = 0
   live.dirty = true
   const driving = next === 'drive' || next === 'paused'
-  const visible = next === 'replay' ? review.state : state
+  const visible = next === 'replay' ? review.state : freePreview ?? state
   const turn = visible.world==='left-turn' || visible.world==='cycle-turn' ? visible : undefined
   const ring = visible.world==='roundabout' ? visible : undefined
   const laneChange = visible.world==='lane-change' ? visible : undefined
@@ -868,6 +875,8 @@ function show(next: Mode, preloadPhysics = true) {
   if(unfinished) el('resume-exam').textContent=examBriefingText[language].resume(unfinished.stages.length)
   el('free-mode').setAttribute('aria-pressed',String(freeDriving))
   el('free-route').hidden = !freeDriving || next !== 'ready'
+  el('free-reroute').hidden = !freeDriving || next!=='paused' || recording.version!==freeDriveVersion
+  if(!el('free-reroute').hidden && visible.world==='free-drive') freeNextDestination.selectedIndex=visible.destination
   renderFreeItinerary(el('free-itinerary'),freeDriving && !archived && visible.world==='free-drive' &&
     (next==='ready' || next==='paused') ? visible : undefined,language)
   el('free-finish').hidden = !freeDriving || next !== 'drive'
@@ -1015,6 +1024,7 @@ function selectedRecording() {
   return newRecording(seed, id, density, entryKmh, assists)
 }
 function resetDrive() {
+  freePreview=undefined
   practiceCheckpoint = -1
   recording = selectedRecording()
   state = startRecording(recording)
@@ -1104,6 +1114,17 @@ el('free-mode').addEventListener('click',() => {
 })
 freeDensity.addEventListener('change',() => { resetDrive(); show('ready') })
 freeDestination.addEventListener('change',() => { resetDrive(); show('ready') })
+freeNextDestination.addEventListener('change',()=>{
+  if(mode!=='paused' || !freeDriving || state.world!=='free-drive' || recording.version!==freeDriveVersion) return
+  // Keep the original frame untouched while comparing routes. Only the final
+  // selection is recorded, on the first simulation step after resuming.
+  const preview=changeFreeDestination(state,freeDestinations[freeNextDestination.selectedIndex])
+  freePreview=preview===state ? undefined : preview
+  roadCaptions.reset()
+  const language=path.preferredLanguage()
+  renderFreeItinerary(el('free-itinerary'),preview,language)
+  el('description').textContent=freeCue(preview,language)
+})
 el('free-finish').addEventListener('click',() => { if (freeDriving && mode === 'drive') finishFreeDrive=true })
 el('exam-mode').addEventListener('click', () => {path.openStandalone();beginExam()})
 el('ask-examiner').addEventListener('click',()=>{
@@ -1814,6 +1835,10 @@ function drawFrame(time: number) {
           consumed = { ...manual, ...ruralAutopilot(state) }
         }
       }
+      if(freePreview) {
+        consumed={...consumed,navigate:freeDestinations[freePreview.destination]}
+        freePreview=undefined
+      }
       recordInput(recording.inputs, consumed)
       const wasManual = 'gear' in state
       state = advanceSession(state, consumed, recording.version)
@@ -1830,7 +1855,7 @@ function drawFrame(time: number) {
     }
     let drivingHint: string | undefined
     if (state.world === 'exam-road' || state.world==='rural-tour' || state.world==='signposted' || !exam && (state.world !== 'street' || state.traffic.some(a => a.ambulance) || state.turner || state.tram || junctionWinter(state.junction) || ['B6','priority-road','signals'].includes(junctions[state.junction].control))) {
-      drivingHint = drivingCue(state)
+      drivingHint = drivingCue(freePreview ?? state)
       el('description').textContent = drivingHint
     }
     // Draw only when the simulation moved; on fast displays most frames have no new tick.
@@ -1845,7 +1870,7 @@ function drawFrame(time: number) {
       }
       live.liveHorn = sampledHorn ?? live.liveHorn
       sound.horn(live.liveHorn)
-      const caption = sound.drive(state, navigationSpeech(state, language), remark, !exam || spokenExamDirections)
+      const caption = sound.drive(state, navigationSpeech(freePreview ?? state, language), remark, !exam || spokenExamDirections)
       roadCaptions.say(caption, state.tick, language, state.world === 'free-drive' && state.scenarioId === freeDriveId ? undefined : drivingHint)
     } else {
       if (exam) {
