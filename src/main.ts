@@ -479,7 +479,7 @@ const history = createDriveHistory((record, report, tick, lessonNumber = report.
 }, examHistory.open, id => {
   picker.openPack('finland', id)
   path.openStandalone(id)
-}, path.preferredLanguage, (clip,onReturn) => clips.open(clip,onReturn))
+}, path.preferredLanguage, (clip,resume) => clips.open(clip,{from:'progress',resume}))
 function exerciseTitle(id: string, language: LessonLanguage = 'fi') {
   if (id === freeDriveId) return freeText[language].title
   if (language !== 'fi') {
@@ -544,7 +544,7 @@ const theory = lazyTheoryPractice(path.preferredLanguage, async () => {
     // Hazard clips use the scenario's own traffic, even after a custom junction exercise.
     if (seed !== undefined && hasAdjustableTraffic(id)) densityPicker.value = ''
     path.openStandalone(id,undefined,seed)
-  },sound,path.preferredLanguage)
+  },sound,path.preferredLanguage,(clip,resume) => clips.open(clip,{from:'theory',resume}))
 })
 lessonLanguage.addEventListener('change',theory.setLanguage)
 

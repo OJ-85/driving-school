@@ -32,7 +32,8 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   let phase: 'loading'|'unavailable'|'ready'|'playing'|'paused'|'result' = 'ready'
   let position = 0, generation = 0
   let response: number | null = null
-  let returnToProgress: (()=>void) | undefined
+  let destination: {from:'progress'|'theory', resume:()=>void} | undefined
+  const leaveLabel = () => destination?.from === 'theory' ? copy().backToTheory : destination ? copy().back : copy().leave
 
   function showNext() {
     const clip = nextUnfinishedClip(passed,selected)
@@ -110,10 +111,10 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     void load()
     select.focus()
   })
-  function open(clip?:HazardClip, onReturn?:()=>void) {
+  function open(clip?:HazardClip, onReturn?:typeof destination) {
     if (clip) select.value = clip.id
-    returnToProgress = onReturn
-    el('clip-leave').textContent = onReturn ? copy().back : copy().leave
+    destination = onReturn
+    el('clip-leave').textContent = leaveLabel()
     panel.hidden = false
     el('drive-panel').hidden = true
     document.body.classList.add('clips-open')
@@ -130,10 +131,10 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     frames = []
     el('drive-panel').hidden = false
     document.body.classList.remove('clips-open','clip-loading')
-    restore()
-    const onReturn = returnToProgress
-    returnToProgress = undefined
-    if (onReturn) onReturn()
+    const onReturn = destination
+    destination = undefined
+    if (onReturn?.from !== 'theory') restore()
+    if (onReturn) onReturn.resume()
     else el('open-clips').focus()
   })
   function move(frame: number) {
@@ -232,7 +233,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     el('clip-response').textContent = copy().showResponse
     el('clip-deadline').textContent = copy().showDeadline
     el('clip-storage').textContent = copy().storage
-    el('clip-leave').textContent = returnToProgress ? copy().back : copy().leave
+    el('clip-leave').textContent = leaveLabel()
     progress()
   }
   setLanguage()

@@ -1,6 +1,6 @@
 import { localizedTheoryQuestion, theoryBank, theoryCitation, type TheoryQuestion } from '../content/theory'
 import { theoryPictureUrl } from '../content/theory-picture-assets'
-import { clipFrames, hazardClips } from '../learning/hazard-clips'
+import { clipFrames, hazardClips, type HazardClip } from '../learning/hazard-clips'
 import { theoryPracticeText } from '../content/theory-practice-text'
 import { theoryExamText } from '../content/theory-exam-text'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -33,7 +33,8 @@ function captionedPicture(image:HTMLImageElement, label:string) {
 }
 
 export function createTheoryPractice(redraw: () => void, restore: () => void, canRender: () => boolean,
-  driveTitle: (id:string, language?:LessonLanguage) => string, openDrive: (suggestion:TheoryDrive) => void, audio: SirenPlayback, preferredLanguage: () => LessonLanguage) {
+  driveTitle: (id:string, language?:LessonLanguage) => string, openDrive: (suggestion:TheoryDrive) => void,
+  audio: SirenPlayback, preferredLanguage: () => LessonLanguage, openClip: (clip:HazardClip,resume:()=>void) => void) {
   const panel = el('theory-panel'), heading = el('theory-question'), feedback = el('theory-feedback')
   const description = el('theory-description') as HTMLDetailsElement
   const picture = el('theory-picture')
@@ -43,7 +44,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   const mediaStatus = el('theory-media-status'), summary = el('theory-review-summary')
   let passed = new Set<string>(), reviews = new Map<string,TheoryReview>()
   let saved = Promise.resolve(), unsaved = false
-  const open = button('open-theory'), drive = button('theory-drive')
+  const open = button('open-theory'), drive = button('theory-drive'), timedClip = button('theory-clip')
   let round: TheoryItem[] = [], index = 0, generation = 0
   let frames: Session[] = [], position = 0, version = 1, playing = false
 
@@ -63,6 +64,8 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     position = 0
     description.open = false
     picture.replaceChildren()
+    timedClip.hidden = true
+    timedClip.onclick = null
     picture.hidden = description.hidden = play.hidden = mediaStatus.hidden = true
     document.body.classList.add('theory-text')
   }
@@ -107,6 +110,13 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
       mediaStatus.hidden = true
       play.hidden = false
       play.textContent = mediaCopy().play
+      if (!panel.hidden) {
+        timedClip.hidden = false
+        timedClip.onclick = () => {
+          hidePanel()
+          openClip(clip,openPractice)
+        }
+      }
       redraw()
     } catch {
       if (current !== generation) return
@@ -173,7 +183,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     el('drive-panel').hidden = true
     document.body.classList.add('clips-open','theory-text')
     if (round.length) {
-      // The learner is returning from a suggested drive. Keep the submitted answer and its feedback.
+      // Rebuild the submitted question after a drive or clip without grading it again.
       showQuestion()
       showFeedback(round[index])
       const schedule = el('theory-schedule')
@@ -340,6 +350,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     open.textContent = round.length ? copy().resume : copy().title
     options.querySelector('legend')!.textContent = shared().choose
     submit.textContent = copy().check
+    timedClip.textContent = copy().timedClip
     repeat.textContent = copy().retry
     again.textContent = copy().again
     el('theory-leave').textContent = shared().leave

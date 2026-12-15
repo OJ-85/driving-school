@@ -103,6 +103,7 @@ const smoke = [
   'tests/browser-wildlife-languages.js',
   'tests/browser-hazard-timing.mjs',
   'tests/browser-hazard-practice.mjs',
+  'tests/browser-theory-hazard-touch.mjs',
   'tests/browser-hazard-progress.mjs',
   'tests/browser-cycle-crossing-practice.js',
   'tests/browser-free-driving.js',
