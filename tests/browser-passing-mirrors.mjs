@@ -23,7 +23,10 @@ export default async function passingMirrors(page,base) {
       return clear.call(this,mask)
     }
     gl.linkProgram=function(program) {
-      if(width===320 && (height===125 || height===89)) links.push(document.querySelector('#speed')?.textContent)
+      if(width===320 && (height===125 || height===89)) {
+        const trip=document.querySelector('#trip')
+        links.push(trip.hidden ? document.querySelector('#speed').textContent+' km/h' : trip.textContent)
+      }
       return link.call(this,program)
     }
     window.mirrorSample=()=>({links,updates,metres:parseInt(document.querySelector('#trip').textContent),
@@ -33,12 +36,14 @@ export default async function passingMirrors(page,base) {
   async function startDrive(exercise) {
     await page.goto(base+'?seed=fixed')
     await ready()
-    await by('exercise').selectOption(exercise)
+    if(exercise==='koivula-exam-route') await click('exam-mode')
+    else await by('exercise').selectOption(exercise)
     await click('open-settings')
     await by('graphics-quality').selectOption('standard')
     await by('settings-mirrors').selectOption('standard')
     await page.locator('#settings form[method=dialog] button').evaluate(button=>button.click())
     await page.evaluate(()=>window.advance())
+    await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await click('primary')
   }
   async function check(start,end) {
@@ -46,7 +51,7 @@ export default async function passingMirrors(page,base) {
     const [sides,centre]=end.updates.map((count,i)=>count-start.updates[i])
     assert.ok(centre>=40 && sides===2*centre,'Missing mirror renders '+JSON.stringify({sides,centre}))
     const late=end.links.slice(start.links.length)
-    assert.deepEqual(late,[],'Unexpected mirror shader links at speeds '+late.join(', '))
+    assert.deepEqual(late,[],'Unexpected mirror shader links at '+late.join(', '))
     return {centre,sides,lateLinks:late.length}
   }
   await startDrive('koivula-school-zone')
@@ -72,5 +77,42 @@ export default async function passingMirrors(page,base) {
   }
   const start=await driveTo(20)
   const end=await driveTo(100)
-  return {school,rural:await check(start,end),metres:end.metres}
+  const rural=await check(start,end)
+
+  // Use the short exam's tyre inspection and its actual road stage. Advance
+  // at most eight ticks per render, keeping the pedestrian clear of the car.
+  await page.addInitScript(()=>{
+    const random=crypto.getRandomValues.bind(crypto)
+    crypto.getRandomValues=array=>array instanceof Uint32Array && array.length===1 ? array.fill(0) : random(array)
+  })
+  await startDrive('koivula-exam-route')
+  assert.equal(await by('exam-format').inputValue(),'short')
+  await page.evaluate(()=>{
+    window.advance()
+    for(const action of ['inspect-component','approve-component','finish']){
+      document.querySelector('[data-cabin="'+action+'"]').click()
+      window.advance()
+    }
+  })
+  assert.equal(await by('title').textContent(),'Koivulan koereitti')
+  await click('primary')
+  const [leaving,passed]=await page.evaluate(()=>{
+    const get=id=>document.getElementById(id)
+    let held=false,first
+    for(let i=0;i<220;i++){
+      const down=Number(get('speed').textContent)<16
+      if(down!==held){
+        window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code:'ArrowUp',bubbles:true}))
+        held=down
+      }
+      window.advance(8)
+      const frame=window.mirrorSample()
+      if(!first && frame.metres>=5) first=structuredClone(frame)
+      if(frame.metres>=95) return [first,frame]
+    }
+    throw Error('Exam did not reach 95 m: '+get('title').textContent)
+  })
+  assert.equal(await by('drive-panel').getAttribute('data-mode'),'drive')
+  assert.ok(leaving.metres<9)
+  return {school,rural,exam:await check(leaving,passed),metres:passed.metres}
 }

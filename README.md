@@ -783,7 +783,7 @@ Oletuksena mittaus ajaa harjoitusradan liikkeellelähdön, Koulukadun, Harjuntie
 
 Komento `npm run test:gpu -- --browser=chrome --route=exam` aloittaa 15 minuutin koeajon ja tekee lähtötarkastuksen. Mittaus kestää 20 sekuntia kummallakin peiliasetuksella. Auto ohittaa Koivukadun ensimmäisen suojatien ja kohtaa vastaantulevan auton. Raportin `exam`-kohdassa näkyvät koeajon vaihe, katu ja mittauksen alku- ja loppumatka metreinä. Tarkistus vaatii käynnissä olevan lyhyen kokeen toisen tehtävän, liikkeessä olevan auton ja kolme päivittyvää peiliä. Mittaus ei kata koko koereittiä.
 
-Komento `npm run test:smoke -- tests/browser-passing-mirrors.mjs` tarkistaa tuotantokäännöksestä Koulukadun nopeusrajoituksen vaihtumisen ja Harjuntien ensimmäisen vastaantulijan ohituksen. Kumpikin ajo alkaa omalla WebGL-kontekstilla. Kaikkien peilien pitää päivittyä ilman uusien piirto-ohjelmien linkitystä mitatulla osuudella. Testi toimii myös ohjelmistorenderöinnillä. Mittaa kuvataajuus erikseen komennolla `npm run test:gpu`.
+Komento `npm run test:smoke -- tests/browser-passing-mirrors.mjs` tarkistaa tuotantokäännöksestä Koulukadun nopeusrajoituksen vaihtumisen, Harjuntien ensimmäisen vastaantulijan ohituksen ja lyhyen koeajon Koivukadulla 5–95 metrin välillä. Jokainen ajo alkaa omalla WebGL-kontekstilla. Kaikkien peilien pitää päivittyä ilman uusien piirto-ohjelmien linkitystä mitatulla osuudella. Testi toimii myös ohjelmistorenderöinnillä. Mittaa kuvataajuus erikseen komennolla `npm run test:gpu`.
 
 ## Harjoitusten lakiviitteet
 
