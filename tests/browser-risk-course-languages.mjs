@@ -6,14 +6,15 @@ export default async function riskLanguages(page,base) {
   await page.goto(base)
   await ready()
   await language('en')
-  async function choose(id) {
-    await by('exercise').selectOption('course-'+id)
+  async function choose(id, viaConditions=false) {
+    await by(viaConditions ? 'exercise-condition' : 'exercise').selectOption('course-'+id)
+    assert.equal(await by('exercise').inputValue(), 'course-'+id)
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     assert.equal(await page.locator('canvas').first().getAttribute('aria-label'),await text('title'),id)
   }
   for(const kind of ['braking','avoidance','corner']) {
     for(const surface of ['dry','snow','ice']) {
-      await choose(kind+'-'+surface)
+      await choose(kind+'-'+surface, surface!=='dry')
       assert.match(await text('conditions'),{dry:/dry road/,snow:/snow-covered road/,ice:/icy road/}[surface])
       assert.equal(await text('environment'),'Closed practice course')
     }
@@ -50,6 +51,7 @@ export default async function riskLanguages(page,base) {
     },{changes,limit})
   }
   await choose('driver-assists')
+  assert.equal(await by('exercise-condition').isVisible(),false)
   assert.match(await text('assist-options'),/Anti-lock brakes/)
   await click('assist-abs')
   await language('sv')
@@ -77,7 +79,8 @@ export default async function riskLanguages(page,base) {
   assert.match(await text('assist-instruments'),/Wheels locked/)
 
   await reload()
-  await choose('avoidance-ice')
+  await choose('avoidance-dry')
+  await choose('avoidance-ice',true)
   const path=await drive({0:['KeyD'],17:[],260:['KeyA'],298:[]})
   assert.match(path,/right-hand gate/)
   assert.match(path,/original path/)
@@ -87,7 +90,8 @@ export default async function riskLanguages(page,base) {
   assert.ok(await seek('Passed gate 1',/Passed gate 1/)<await seek('Passed gate 2',/Passed gate 2/))
 
   await reload()
-  await choose('corner-ruts')
+  await choose('corner-snow')
+  await choose('corner-ruts',true)
   assert.match(await text('conditions'),/icy wheel ruts/)
   const changes={0:['ArrowDown']}
   for(let t=120;t<900;t++) {
@@ -112,9 +116,11 @@ export default async function riskLanguages(page,base) {
   assert.equal(Number(await by('timeline').inputValue()),entry)
 
   await reload()
-  await choose('braking-wet')
-  assert.match(await text('conditions'),/regn och våt väg/)
+  await choose('braking-dry')
   await by('entry-speed').selectOption('50')
+  await choose('braking-wet',true)
+  assert.equal(await by('entry-speed').inputValue(),'50')
+  assert.match(await text('conditions'),/regn och våt väg/)
   await drive({3:['KeyV'],4:[],18:['ArrowDown']})
   assert.match(await text('feedback-body'),/våt asfalt/)
   assert.match(await text('description'),/Starthastighet 50 km\/h/)
