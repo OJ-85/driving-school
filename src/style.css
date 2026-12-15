@@ -349,6 +349,14 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 .narrow-replay .location{top:.4rem;padding-block:.3rem}
 .narrow-replay :is(#district-city,.divider){display:none}
 .narrow-replay #junction-caption{top:auto;bottom:.75rem}
+.roundabout-replay{container-type:inline-size}
+.roundabout-replay .location,.roundabout-replay #junction-caption{top:.75rem;line-height:1.25}
+@container (max-width:35rem){
+  .roundabout-replay .location,.roundabout-replay #junction-caption{top:.5rem;padding:.38rem .5rem;font-size:.8125rem;overflow-wrap:anywhere}
+  .roundabout-replay .location{left:.5rem;max-width:calc(44% - .75rem);gap:.4rem}
+  .roundabout-replay :is(#district-city,.divider){display:none}
+  .roundabout-replay #junction-caption{left:auto;right:.5rem;max-width:calc(56% - .75rem)}
+}
 #meeting-signs span{position:absolute;display:flex;align-items:center;gap:.35rem;background:#19332ef5;color:white;border-radius:.4rem;padding:.25rem .4rem;font-size:.85rem;box-shadow:0 1px 4px #14271e55}
 #meeting-signs img{width:1.75rem;height:1.75rem}
 #meeting-player{transform:translate(.75rem,-50%)}
@@ -415,8 +423,8 @@ select{display:block;width:100%;margin-top:.28rem;border:1px solid var(--control
   #junction-guide button[data-moment]{min-height:2.75rem}
 }
 @media(max-width:760px) and (max-height:680px) {
-  .viewport:not(.narrow-replay) #junction-paths:not([hidden])~.location{top:.45rem;left:.6rem;padding:.3rem .6rem}
-  .viewport:not(.narrow-replay) #junction-caption{top:2.8rem;left:.6rem;right:auto;max-width:calc(100% - 1.2rem);padding:.3rem .6rem}
+  .viewport:not(.narrow-replay,.roundabout-replay) #junction-paths:not([hidden])~.location{top:.45rem;left:.6rem;padding:.3rem .6rem}
+  .viewport:not(.narrow-replay,.roundabout-replay) #junction-caption{top:2.8rem;left:.6rem;right:auto;max-width:calc(100% - 1.2rem);padding:.3rem .6rem}
 }
 @media(max-width:760px) and (min-height:480px) {
   html:has(#drive-panel[data-mode=replay]){scroll-padding-top:max(48svh,16rem)}

@@ -1,11 +1,28 @@
 import assert from 'node:assert/strict'
-import {replayBrowser} from './replay-browser.mjs'
+import {replayBrowser,resizeOverhead} from './replay-browser.mjs'
 
 export default async function roundaboutGuide(page,base) {
   const {by,text,ready,click,language,reload,savedReplay}=await replayBrowser(page)
   const moment=key=>by('junction-guide').locator('[data-moment="'+key+'"]')
   const path=id=>by(id).getAttribute('d')
   const draw=()=>page.evaluate(()=>window.advance())
+  async function checkExit(width,height,radius) {
+    await resizeOverhead(page,width,height)
+    const margins=await page.evaluate(radius=>{
+      const rect=selector=>document.querySelector(selector).getBoundingClientRect()
+      const road=rect('#junction-paths svg'),arrow=rect('#ring-target circle')
+      const caption=rect('#junction-caption'),place=rect('.location')
+      const box=document.querySelector('#junction-paths svg').viewBox.baseVal
+      const top=Math.max(caption.bottom,place.bottom)
+      const project=z=>road.top+(z-box.y)*road.height/box.height
+      return {
+        labelGap:caption.left-place.right,
+        marker:Math.min(arrow.top-top,arrow.left-road.left,road.right-arrow.right,road.bottom-arrow.bottom),
+        ring:Math.min(project(-radius)-top,road.bottom-project(radius)),
+      }
+    },radius)
+    for(const [key,value] of Object.entries(margins)) assert.ok(value>0,width+'×'+height+' '+key+' margin '+value)
+  }
   async function jump(key) {
     assert.equal(await moment(key).count(),1,key+' in '+await text('junction-moments'))
     await moment(key).evaluate(node=>{node.click();window.advance()})
@@ -76,7 +93,8 @@ export default async function roundaboutGuide(page,base) {
   assert.match(await path('ring-gap'),/^M.+ L/)
   assert.ok(await path('trace-player-future'))
   assert.ok(await path('trace-traffic-future'))
-  await page.setViewportSize({width:1320,height:840})
+  await checkExit(320,520,13.3)
+  await checkExit(1320,840,13.3)
   await jump('yield')
   await shot('yield')
   const entry=await jump('entry')
@@ -89,6 +107,7 @@ export default async function roundaboutGuide(page,base) {
   assert.ok(await path('trace-player-past'))
   await click('camera')
   assert.equal(await jump('yield'),forced)
+  assert.equal(await page.locator('.roundabout-replay').count(),0)
   assert.ok(await by('junction-paths').isHidden())
   assert.equal(await text('shared-reading'),atBrake)
   await click('primary')
@@ -112,25 +131,41 @@ export default async function roundaboutGuide(page,base) {
   assert.ok(mirror<shoulder && shoulder<signal && signal<change)
   assert.equal(await by('observations').locator('option').filter({hasText:'Lane change started'}).getAttribute('value'),String(change))
   assert.ok((await path('trace-player-future')).split('L').length>5)
-  await page.setViewportSize({width:1320,height:840})
+  await checkExit(568,320,22)
+  await checkExit(1320,840,22)
   await jump('change')
   await shot('change')
   const outer=await jump('outer')
   const indicate=await jump('indicate')
   const leave=await jump('leave')
+  await checkExit(1320,840,22)
   assert.ok(change<outer && outer<indicate && indicate<leave)
   await click('show-paths')
   await draw()
   assert.ok(await by('junction-paths').isHidden())
+  // Firefox can restore the unchecked control on reload. Turn the paths
+  // back on before measuring the overlay in the saved drive.
+  await click('show-paths')
+  await draw()
+  assert.ok(await by('junction-paths').isVisible())
   await click('primary')
+  assert.equal(await page.locator('.roundabout-replay').count(),0)
   await language('fi')
   await savedReplay()
-  await page.setViewportSize({width:390,height:844})
+  await checkExit(320,520,22)
+  await shot('compact')
+  await checkExit(390,844,22)
   assert.equal(await jump('change'),change)
   assert.equal(await jump('outer'),outer)
   assert.match(await text('shared-reading'),/Ulkokaistan auto/)
   assert.match(await text('junction-phase'),/ulkokaistalle/)
   assert.ok(await by('junction-guide').evaluate(node=>node.scrollWidth<=node.clientWidth))
   await shot('mobile')
+  await click('primary')
+  await language('sv')
+  await savedReplay()
+  assert.equal(await jump('leave'),leave)
+  await checkExit(568,320,22)
+  await checkExit(320,520,22)
   return {forced,entry,contact,mirror,shoulder,change,outer,leave}
 }

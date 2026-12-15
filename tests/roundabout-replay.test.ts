@@ -1,15 +1,16 @@
 import {beforeAll,expect,it} from 'vitest'
+import {PerspectiveCamera,Vector3} from 'three'
 import {packReplay,unpackReplay} from '../src/learning/history'
 import {collisionEngine,prepareCollisions} from '../src/sim/collisions'
 import {newRecording,reconstruct,startRecording} from '../src/sim/replay'
 import {stepRoundabout,type RoundaboutState} from '../src/sim/roundabout'
 import {circulatingPose,roundabout,roundaboutSteering} from '../src/sim/roundabout-road'
-import {neutral,type Input} from '../src/sim/vehicle'
+import {bodyPoint,neutral,type Input} from '../src/sim/vehicle'
 import {roundaboutGuide} from '../src/view/roundabout-guide'
 import {recordedTrace} from '../src/view/recorded-trace'
 import {roundaboutReplay} from '../src/view/roundabout-replay'
 import {roundaboutGap,toYieldMarkings} from '../src/view/roundabout-measurements'
-import {aboveFocus} from '../src/view/world-views'
+import {aboveFocus,roundaboutFraming} from '../src/view/world-views'
 
 beforeAll(prepareCollisions)
 
@@ -43,6 +44,35 @@ function drive(variant:keyof typeof roundabout.scenarios,delay:number,mode:'norm
   const tick=(key:typeof replay.timeline[number]['key'])=>replay.timeline.find(m=>m.key===key)?.tick
   return {record,frames,end:s,replay,tick}
 }
+
+it.each(['first','standard','third','twoLane'] as const)(
+  'holds the overhead view from the start to the %s exit, including extra laps',variant=>{
+    const {frames,end}=drive(variant,variant==='twoLane' ? 2300 : 230)
+    expect(end.outcome).toBe('finished')
+    for(const [width,height] of [[320,256],[295,249],[390,405],[415,774],[910,768]]) {
+      const {x,z,height:altitude}=roundaboutFraming(frames[0],width,height,51)
+      const camera=new PerspectiveCamera(51,width/height,.1,350)
+      camera.up.set(0,0,-1)
+      camera.position.set(x,altitude,z)
+      camera.lookAt(x,0,z)
+      camera.updateMatrixWorld()
+      let margin=Infinity,drift=0
+      const point=new Vector3()
+      for(const frame of frames) {
+        const view=roundaboutFraming(frame,width,height,51)
+        drift=Math.max(drift,Math.abs(view.x-x),Math.abs(view.z-z),Math.abs(view.height-altitude))
+        for(const lateral of [-1.08,1.08]) for(const along of [-2.32,2.32]) {
+          const corner=bodyPoint(frame,lateral,along)
+          for(const y of [0,1.8]) {
+            point.set(corner.x,y,corner.z).project(camera)
+            margin=Math.min(margin,(1-Math.abs(point.x))*width/2,(1+point.y)*height/2,(1-point.y)*height/2-70)
+          }
+        }
+      }
+      expect(drift).toBe(0)
+      expect(margin).toBeGreaterThan(0)
+    }
+  })
 
 it.each([['first',1,'Lehmustie'],['standard',2,'Puistotie'],['third',3,'Lehmustie']] as const)(
   'follows the recorded turn and signals for the %s exit', (variant,n,street)=>{

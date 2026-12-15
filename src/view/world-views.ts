@@ -1,4 +1,5 @@
-import { parkingRoads } from '../content/road-scenarios'
+import { parkingRoads, twoLaneRoundabout } from '../content/road-scenarios'
+import { dualId, roundabout, roundaboutRoute } from '../sim/roundabout-road'
 import { course, courseFile } from '../content/course-scenarios'
 import parking from '../content/parking.json'
 import narrow from '../content/narrow-street.json'
@@ -24,17 +25,34 @@ function withCar(bounds:Bounds,car:Point) {
 
 // Keep the full manoeuvre steady during a normal run. A deviation expands
 // only the affected edge.
-function fitManoeuvre(bounds:Bounds,car:Point,width:number,height:number,fov:number) {
+function fitManoeuvre(bounds:Bounds,car:Point,width:number,height:number,fov:number,labelHeight=width<=560 ? 134 : 88) {
   const {left,right,top,bottom}=withCar(bounds,car)
   // Match #junction-caption's two-line area. It moves below the location
   // label at 35 rem. Reserve it even when the guide is toggled off.
-  const inset=Math.min(.58,(width<=560 ? 134 : 88)/height)
+  const inset=Math.min(.58,labelHeight/height)
   const span=Math.max((bottom-top+2)/(1-inset),(right-left+2)*height/width)
   return {
     x:(left+right)/2,z:(top+bottom-inset*span)/2,
     // At roof height the entire footprint must still fit the viewport.
     height:1.8+span/(2*Math.tan(fov*Math.PI/360)),
   }
+}
+
+// Keep the scale fixed through extra laps and include the full outbound
+// stretch. The destination marker lies between the ring and the finish.
+const roundaboutBounds=new Map(Object.values(roundabout.scenarios).map(({id})=>{
+  const dual=id===dualId
+  const radius=(dual ? twoLaneRoundabout.map : roundabout.map).outerRadius+2
+  const ring={left:-radius,right:radius,top:-radius,bottom:radius}
+  const {target}=roundaboutRoute(id)
+  const finish=dual ? twoLaneRoundabout.map.finishDistance : roundabout.triggers.finishDistance
+  const exit=target.toWorld(-target.pathX,finish+1)
+  return [id,withCar(dual ? ring : withCar(ring,roundabout.spawn),exit)]
+}))
+
+export function roundaboutFraming(state:Extract<Session,{world:'roundabout'}>,width:number,height:number,fov:number) {
+  // The roundabout caption and the place name share a row even on phones.
+  return fitManoeuvre(roundaboutBounds.get(state.scenarioId)!,state,width,height,fov,70)
 }
 
 const bays=[course.stopBay,course.reverseBay]
