@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { axlePositions, halfWheelTrack } from '../sim/vehicle'
+import { axlePositions, halfWheelTrack, indicatorBeat, type DriveFrame, type Gear } from '../sim/vehicle'
 import { reflectSky } from './sky'
 import { glowPoints } from './night'
 
@@ -124,10 +124,15 @@ export function lampAnchors(type: BodyType) {
 
 function lampShapes(type: BodyType) {
   const {front,rear,y} = lampAnchors(type)
-  const {lift,cabin} = profiles[type]
+  const {lift,cabin,body} = profiles[type]
   const sides = [-1,1]
   const pair = (z:number, height:number, depth:number) => sides.map(side =>
     new T.BoxGeometry(0.36,height,depth).translate(side*lampX,y,z))
+  // Wrap the rear lenses onto the boot lip. A face pointing straight back
+  // can disappear between pixels when the replay camera is directly above.
+  const [lipZ,lipY] = body[body.length-3]
+  const caps = (x:number,w:number) => sides.map(side =>
+    new T.BoxGeometry(w,0.07,0.18).translate(side*x,lipY+lift+0.04,lipZ-0.045))
   const indicator = (side:number) => mergeGeometries([
     new T.BoxGeometry(0.16,0.15,0.25).translate(side*0.83,y,front+0.125),
     new T.BoxGeometry(0.16,0.15,0.25).translate(side*0.83,y,rear-0.125),
@@ -141,7 +146,9 @@ function lampShapes(type: BodyType) {
   return {
     head:mergeGeometries(pair(front+0.09,0.14,0.18)),
     tail:mergeGeometries(pair(rear-0.09,0.16,0.18)),
-    brakes:mergeGeometries([...pair(rear,0.16,0.024),high]),
+    brakes:mergeGeometries([...pair(rear,0.16,0.024),...caps(lampX,0.36),high]),
+    reverse:mergeGeometries([...caps(0.28,0.19),...sides.map(side =>
+      new T.BoxGeometry(0.19,0.14,0.14).translate(side*0.28,y+0.06,rear-0.06))]),
     left:indicator(-1),right:indicator(1),
   }
 }
@@ -216,6 +223,7 @@ export function paintMaterial(color: number) {
 
 const amberLens = new T.MeshBasicMaterial({color:0xffae24})
 const redLens = new T.MeshBasicMaterial({color:0xff3020})
+const whiteLens = new T.MeshBasicMaterial({color:0xfffdf4})
 
 export function carModel(color: number, type: BodyType, headLamp: T.Material, tailLamp: T.Material) {
   if (!shapes.has(type)) shapes.set(type, buildShapes(type))
@@ -235,8 +243,9 @@ export function carModel(color: number, type: BodyType, headLamp: T.Material, ta
   mesh(shape.head, headLamp, false)
   mesh(shape.tail, tailLamp, false)
   const brakes = mesh(shape.brakes, redLens, false)
+  const reverse = mesh(shape.reverse, whiteLens, false)
   const left = mesh(shape.left, amberLens, false), right = mesh(shape.right, amberLens, false)
-  brakes.visible = left.visible = right.visible = false
+  brakes.visible = reverse.visible = left.visible = right.visible = false
   mesh(shape.plates, plate(), false)
   // Lamp glows after dark (B-91): dipped headlights in front, tail lights behind.
   const {front,rear,y} = lampAnchors(type)
@@ -276,7 +285,20 @@ export function carModel(color: number, type: BodyType, headLamp: T.Material, ta
     lastYaw = yaw
     primed = true
   }
-  return Object.assign(group,{brakes,left,right})
+  return Object.assign(group,{brakes,reverse,left,right})
+}
+
+type LightFrame = Pick<DriveFrame,'tick'|'signal'|'hazardsSince'> & {brake:number,gear?:Gear}
+
+// Use only the requested frame. Seeking backwards and opening an older
+// recording must work without having rendered the preceding pedal inputs.
+export function updateLearnerLights(car:ReturnType<typeof carModel>, frame:LightFrame) {
+  const blink = indicatorBeat(frame) % 2 === 0
+  car.left.visible = blink && (frame.hazardsSince != null || frame.signal === 'left')
+  car.right.visible = blink && (frame.hazardsSince != null || frame.signal === 'right')
+  // Smoothed pedal pressure tails off toward zero after a release.
+  car.brakes.visible = frame.brake > 0.05
+  car.reverse.visible = frame.gear === 'R'
 }
 
 /**
