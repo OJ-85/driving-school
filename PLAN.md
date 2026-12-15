@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Kiertoliittymän jarrutus ja autojen väli (4.5, 4.11, 8.4 ja 8.6). Molemmat kamerat näyttävät ajonopeudet, toisen auton jarrutuksen ja lähietäisyydellä autojen korien välisen matkan. Puistoympyrän uusinta selittää, miksi toinen auto jarrutti jo ennen väistämisviivaa. Asemanaukiolla näet, milloin ulkokaistan auto joutui jarruttamaan kaistaa vaihtaessasi. Testit vertaavat mittauksia törmäysmoottoriin sekä tarkistavat tallennetut tapahtumat ja käännökset.
+
 Pihlajakadun kohtaamismerkit ja nopeudet (MVP-tilanne 11, 8.4 ja 8.6). Yläkuva näyttää B3- ja B4-merkkien kuvat tolppien kohdalla. Molemmissa kuvakulmissa voi verrata ajoneuvojen nopeuksia ja etäisyyttä merkkiin ennen sen ohittamista. Testit kattavat kummankin ajosuunnan, kääntyneen auton etukulman, vastaantulijan odotuksen sekä siirtymisen merkittömään harjoitukseen.
 
 Risteyksen esimerkkiajo ennen ensimmäistä ajoa (8.4, 8.6, 16.1 ja 16.9). Kosketusnäytöllä voi avata esimerkin harjoitusvalinnasta myös tyhjällä ajohistorialla. Uusinta alkaa alusta, ja sen sulkeminen palauttaa valittuun harjoitukseen. Selaintesti käy läpi kolme kieltä, kameran vaihdon ja törmäyshetken, tarkistaa tyhjän ajohistorian sekä kokeilee keskeytyneen latauksen uusimista Chromiumissa.

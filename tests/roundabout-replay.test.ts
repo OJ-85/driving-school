@@ -1,6 +1,6 @@
 import {beforeAll,expect,it} from 'vitest'
 import {packReplay,unpackReplay} from '../src/learning/history'
-import {prepareCollisions} from '../src/sim/collisions'
+import {collisionEngine,prepareCollisions} from '../src/sim/collisions'
 import {newRecording,reconstruct,startRecording} from '../src/sim/replay'
 import {stepRoundabout,type RoundaboutState} from '../src/sim/roundabout'
 import {circulatingPose,roundabout,roundaboutSteering} from '../src/sim/roundabout-road'
@@ -8,6 +8,7 @@ import {neutral,type Input} from '../src/sim/vehicle'
 import {roundaboutGuide} from '../src/view/roundabout-guide'
 import {recordedTrace} from '../src/view/recorded-trace'
 import {roundaboutReplay} from '../src/view/roundabout-replay'
+import {roundaboutGap,toYieldMarkings} from '../src/view/roundabout-measurements'
 import {aboveFocus} from '../src/view/world-views'
 
 beforeAll(prepareCollisions)
@@ -69,6 +70,32 @@ it.each([['first',1,'Lehmustie'],['standard',2,'Puistotie'],['third',3,'Lehmusti
     }
   })
 
+it.each([['standard',0],['standard',24],['third',230],['twoLane',0],['twoLane',400]] as const)(
+  'matches the physical body clearance on %s after %i ticks of delay', (variant,delay)=>{
+    const {frames}=drive(variant,delay)
+    const {car}=collisionEngine()
+    let measured=0
+    for(const frame of frames) {
+      const other=circulatingPose(frame.trafficDistance,frame.scenarioId)
+      const contact=car.contactShape({x:frame.x,y:frame.z},frame.heading,car,{x:other.x,y:other.z},other.heading,10)
+      const gap=roundaboutGap(frame)
+      if(!contact) {
+        expect(gap?.distance ?? Infinity).toBeGreaterThan(9.9999)
+        continue
+      }
+      measured++
+      // The replay displays centimetres. Rapier uses single precision and
+      // iterates to a contact tolerance on nearly parallel body edges.
+      expect(Math.abs(gap!.distance-Math.max(0,contact.distance))).toBeLessThan(.005)
+      if(gap!.distance>0) {
+        const [x,z,u,v]=gap!.path.slice(1).split(/ L| /).map(Number)
+        expect(Math.hypot(x-u,z-v)).toBeCloseTo(gap!.distance,7)
+      } else expect(gap!.path).toBe('')
+    }
+    if(variant==='third') expect(measured).toBe(0) // The learner waited for the other car to leave.
+    else expect(measured).toBeGreaterThan(0)
+  })
+
 it('keeps the forced brake before entry and stops both traces at contact',()=>{
   const {record,frames,replay,tick,end}=drive('standard',0)
   expect(tick('yield')).toBe(125)
@@ -76,7 +103,15 @@ it('keeps the forced brake before entry and stops both traces at contact',()=>{
   expect(tick('contact')).toBe(193)
   expect(recordedTrace(replay.traffic,end.tick).future).toEqual([])
   expect(recordedTrace(replay.own,end.tick).past.length).toBeGreaterThan(5)
-  expect(roundaboutGuide(frames,'en')!.describe(frames[125]).message).toContain('maintain its speed')
+  const {describe}=roundaboutGuide(frames,'en')!
+  expect(toYieldMarkings(frames[0])).toBeCloseTo(15.3)
+  expect(describe(frames[124]).reading).not.toContain('Braking')
+  expect(describe(frames[125]).reading).toContain('Circulating car · 21.4 km/h · Braking · Gap')
+  expect(describe(frames[125]).message).toContain('maintain its speed')
+  expect(describe(frames[126]).message).toContain('braked before your car reached the give-way line')
+  expect(describe(frames[168]).reading).not.toContain('give-way line')
+  expect(describe(end).reading).toContain('Gap 0 cm')
+  expect(roundaboutGap(end)?.path).toBe('')
   expect(roundaboutReplay(reconstruct({...record,version:2}))!.timeline).toEqual(replay.timeline)
 })
 
@@ -84,6 +119,7 @@ it('seeks to the closest approach before the simulation confirms the pass',()=>{
   const {record,frames,tick}=drive('standard',24)
   expect(tick('nearMiss')).toBe(309)
   expect(roundaboutGuide(frames,'en')!.describe(frames[309]).message).toContain('23 cm')
+  expect(roundaboutGuide(frames,'fi')!.describe(frames[309]).reading).toContain('Väli 23 cm')
   expect(roundaboutReplay(reconstruct({...record,version:2}))!.timeline.some(m=>m.key==='nearMiss')).toBe(false)
 })
 
@@ -142,7 +178,10 @@ it('keeps concurrent lane change faults at the same tick without inventing mirro
   expect(tick('shoulder')).toBeUndefined()
   expect(tick('outerGap')).toBe(tick('change'))
   expect(tick('outerCheck')).toBe(tick('change'))
-  const feedback=roundaboutGuide(frames,'en')!.describe(frames[tick('change')!]).message
+  const {message:feedback,reading}=roundaboutGuide(frames,'en')!.describe(frames[tick('change')!])
+  expect(feedback).toContain('closing from behind')
+  expect(reading).toMatch(/Outer-lane car .*Braking/)
+  expect(reading).not.toContain('give-way line')
   expect(feedback).toContain('blind spot')
   expect(feedback).toContain('Adjust your speed')
 })

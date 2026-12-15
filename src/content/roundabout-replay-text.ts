@@ -1,6 +1,9 @@
 export const roundaboutReplayText={
   fi:{
     title:'Väistä ympyrässä ajavaa',dualTitle:'Anna ulkokaistalla ajavalle tilaa',
+    markings:'Väistämisviivalle',traffic:'Ympyrässä ajava auto',outerCar:'Ulkokaistan auto',braking:'Jarruttaa',
+    conflict:'Ympyrässä ajava ennakoi ajolinjojen kohtaamisen ja jarrutti jo ennen kuin autosi ehti väistämisviivalle.',
+    closing:'Ulkokaistan auto lähestyi takaa, kun aloitit siirtymisen sen kaistalle.',
     target:(n:number,street:string)=>n+'. liittymä · '+street,outerTarget:'Ulkokaistalta Puistotielle',
     labels:{
       lookLeft:'Katse vasemmalle',brake:'Ensimmäinen jarrutus',entry:'Ajo kiertotilaan',
@@ -24,6 +27,9 @@ export const roundaboutReplayText={
   },
   sv:{
     title:'Väj för trafiken i cirkulationsplatsen',dualTitle:'Ge bilen i det yttre körfältet plats',
+    markings:'Till väjningslinjen',traffic:'Bil i cirkulationsplatsen',outerCar:'Bil i yttre körfältet',braking:'Bromsar',
+    conflict:'Föraren i cirkulationsplatsen förutsåg att era körlinjer skulle mötas och bromsade redan innan din bil nådde väjningslinjen.',
+    closing:'Bilen i det yttre körfältet närmade sig bakifrån när du började byta körfält.',
     target:(n:number,street:string)=>'Avfart '+n+' · '+street,outerTarget:'Från yttre körfältet till Puistotie',
     labels:{
       lookLeft:'Blick åt vänster',brake:'Första inbromsningen',entry:'Infart i cirkulationsplatsen',
@@ -47,6 +53,9 @@ export const roundaboutReplayText={
   },
   en:{
     title:'Give way to circulating traffic',dualTitle:'Give the car in the outer lane room',
+    markings:'To give-way line',traffic:'Circulating car',outerCar:'Outer-lane car',braking:'Braking',
+    conflict:'The circulating driver anticipated that your paths would cross and braked before your car reached the give-way line.',
+    closing:'The outer-lane car was closing from behind as you moved into its lane.',
     target:(n:number,street:string)=>'Exit '+n+' · '+street,outerTarget:'Outer lane to Puistotie',
     labels:{
       lookLeft:'Looked left',brake:'First braking',entry:'Entered the roundabout',
