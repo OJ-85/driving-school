@@ -13,6 +13,40 @@ beforeAll(prepareCollisions)
 const wait = {...neutral,brake:true}
 const go = {...neutral,gas:true}
 
+it.each([
+  ['yield', 1, 5],
+  ['rainYield', 0.85, 5 * 6 / 9],
+  ['winterYield', 0.75, 3],
+] as const)('keeps %s road grip and speeds on later arrivals and in replay', (key, factor, deceleration) => {
+  for (const density of [undefined, 'quiet', 'busy'] as const) {
+    const record = newRecording(85, junctions[key].id, density)
+    let frame = startRecording(record) as State
+    expect(frame.junction).toBe(key)
+    expect(frame.flow?.density).toBe(density)
+    const firstId = frame.flow?.nextId
+    const [left, right] = junctions[key].traffic
+    const targetSpeed = (direction: number) => (direction === 1 ? left : right).speed * factor
+    for (const car of frame.traffic) expect(car.cruiseSpeed).toBeCloseTo(targetSpeed(car.direction))
+    // Both streams have had time to spawn at least one new car even at light density.
+    while (frame.tick < 20 * HZ) {
+      record.inputs.push(wait)
+      frame = step(frame, wait, true, true, true)
+    }
+    if (firstId !== undefined) {
+      const arrivals = frame.traffic.filter(car => car.id! >= firstId)
+      expect(new Set(arrivals.map(car => car.direction))).toEqual(new Set([-1, 1]))
+      for (const car of arrivals) {
+        expect(car.cruiseSpeed).toBeCloseTo(targetSpeed(car.direction))
+        const conflict = {...frame, z:car.z, speed:0, traffic:[{...car, x:frame.x - car.direction * 5}]}
+        const [braking] = step(conflict, wait).traffic
+        expect(braking.yielding).toBe(true)
+        expect((car.speed - braking.speed) * HZ).toBeCloseTo(deceleration)
+      }
+    }
+    expect(reconstruct(unpackReplay(JSON.parse(JSON.stringify(packReplay(record))))).at(-1)).toEqual(frame)
+  }
+})
+
 it.each(Object.keys(junctions) as JunctionTemplate[])('opens the %s editor template with its original actors and rules', key => {
   const draft = junctionDraft(key)
   const frame = startRecording(authoredRecording(draft))

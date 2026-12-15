@@ -5,7 +5,8 @@ import { junctionLabels } from './junction-practice-text'
 import type { LessonLanguage } from './lesson-translations'
 import { riskCourseText } from './risk-course-text'
 import { riskReview } from './risk-feedback'
-import { roadScenarios } from './road-scenarios'
+import { junctionFile, roadScenarios } from './road-scenarios'
+import { pickerText } from './scenario-picker-text'
 
 export function rainyRoad(language: LessonLanguage) {
   return language === 'fi' ? 'Kesä · vesisade · märkä tie' : junctionLabels[language].rain
@@ -16,7 +17,17 @@ export function rainyRoad(language: LessonLanguage) {
 const walking = Object.values(crossings.scenarios).filter(variant =>
   !variant.stoppedVan && !('childRun' in variant) && !('coldCabin' in variant))
 
+const giveWay = ['yield', 'rainYield', 'winterYield'] as const
+const snowbank = { fi: 'lumivalli', sv: 'snövall', en: 'snowbank' }
+
 export function scenarioConditions(id: string, language: LessonLanguage) {
+  if (giveWay.some(key => junctionFile.scenarios[key].id === id)) {
+    return giveWay.map(key => ({
+      id: junctionFile.scenarios[key].id,
+      label: key === 'yield' ? pickerText[language].summerDry : key === 'rainYield' ? rainyRoad(language)
+        : riskCourseText[language].conditions.snow + ' · ' + snowbank[language],
+    }))
+  }
   if (walking.some(variant => variant.id === id)) {
     return walking.map(variant => ({
       id: variant.id,
