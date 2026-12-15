@@ -3,6 +3,7 @@ import { kindNames } from './theory'
 
 export const theoryExamText = {
   fi:{
+    reviewQuestion:'Tarkastele kysymystä', backToResult:'Palaa tulokseen', reviewFallback:'Katso tilanteen sanallinen kuvaus.',
     title:'B-luokan teorian harjoituskoe', open:theoryEntryText.fi.exam, resume:'Jatka teorian harjoituskoetta', result:'Teorian harjoituskokeen tulos',
     instructions:'Vastausaika on 30 minuuttia. Aikavaroituksen yhteydessä voit lisätä aikaa viisi minuuttia kerrallaan. Voit vaihtaa vastauksiasi palautukseen asti. Ajan päättyessä koe palautuu automaattisesti.',
     requirements:'Hyväksytty tulos edellyttää vähintään 11/15 monivalintavastausta, 43/50 kuvavastausta ja 4/5 riskivastausta oikein.',
@@ -17,6 +18,7 @@ export const theoryExamText = {
     fallback:'Voit vastata sanallisen kuvauksen avulla.', play:'Toista tilanne', replay:'Toista uudelleen', continueClip:'Jatka toistoa', pause:'Tauko',
   },
   sv:{
+    reviewQuestion:'Granska fråga', backToResult:'Tillbaka till resultatet', reviewFallback:'Läs beskrivningen av situationen.',
     title:'Övningsprov i teori för kategori B', open:theoryEntryText.sv.exam, resume:'Fortsätt övningsprovet i teori', result:'Resultat för övningsprovet i teori',
     instructions:'Du har 30 minuter på dig. När en tidsvarning visas kan du lägga till fem minuter åt gången. Du kan ändra dina svar tills du lämnar in provet. När tiden går ut lämnas provet in automatiskt.',
     requirements:'För godkänt krävs minst 11 av 15 rätt på flervalsfrågorna, 43 av 50 på bildfrågorna och 4 av 5 på riskfrågorna.',
@@ -31,6 +33,7 @@ export const theoryExamText = {
     fallback:'Du kan svara med hjälp av beskrivningen.', play:'Spela upp situationen', replay:'Spela upp igen', continueClip:'Fortsätt uppspelningen', pause:'Pausa',
   },
   en:{
+    reviewQuestion:'Review question', backToResult:'Back to results', reviewFallback:'Read the description of the situation.',
     title:'Category B theory practice test', open:theoryEntryText.en.exam, resume:'Resume theory practice test', result:'Theory practice test result',
     instructions:'You have 30 minutes. When a time warning appears, you can add five minutes at a time. You can change your answers until you submit the test. The test is submitted automatically when time runs out.',
     requirements:'To pass, you need at least 11 of 15 multiple-choice answers, 43 of 50 picture answers and 4 of 5 hazard answers correct.',

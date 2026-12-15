@@ -9,10 +9,13 @@ import { showTheoryAnswers } from './theory-answers'
 const el = (id: string) => document.getElementById(id)!
 const button = (id: string) => el(id) as HTMLButtonElement
 
-export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage?:LessonLanguage) => void, restore: () => void,
+export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage?:LessonLanguage, reviewing?:boolean) => void, restore: () => void,
   saveAnswers: (items: TheoryItem[], endedAt: number) => Promise<void>, language: () => LessonLanguage) {
   const panel = el('theory-exam-panel'), open = button('open-theory-exam'), heading = el('te-title')
   const questions = el('te-questions'), confirm = el('te-confirm'), result = el('te-result'), intro = el('te-intro')
+  const review = el('te-review'), previous = button('te-review-prev'), next = button('te-review-next')
+  const mistakes = el('te-mistakes') as HTMLDetailsElement
+  let missedIndices:number[] = [], reviewPosition = 0
   const options = el('te-answers') as HTMLFieldSetElement, jump = el('te-jump') as HTMLSelectElement
   const clock = el('te-clock'), counter = el('te-counter'), notice = el('te-storage')
   let exam: TheoryExam | undefined, timer: number | undefined
@@ -62,15 +65,68 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
       reportNotice('reviewStorage')
     })
   }
+  function resultTitle(attempt:TheoryExam) {
+    const grades = gradeTheoryExam(attempt.items)
+    heading.lang = language()
+    heading.textContent = grades.every(row=>row.passed) ? copy().passTitle : copy().failTitle
+    return grades
+  }
+  // Review uses the original item indices, without moving the saved exam cursor.
+  function showReview(position:number) {
+    if (!exam?.ended || panel.hidden) return
+    const index = missedIndices[position]
+    const item = exam.items[index]
+    if (!item || item.answer === item.question.correct) return
+    reviewPosition = position
+    result.hidden = true
+    review.hidden = counter.hidden = false
+    const {question,language:contentLanguage} = localizedTheoryQuestion(item.question,language())
+    counter.textContent = copy().kinds[question.kind] + ' · ' + (index+1) + '/' + exam.items.length
+    heading.lang = contentLanguage
+    heading.textContent = question.prompt
+    el('te-review-missing').hidden = item.answer !== undefined
+    const choices = answerLabels(question)
+    el('te-review-choices').replaceChildren(...item.order.map(i=>{
+      const row = document.createElement('li'), choice = document.createElement('span')
+      if (i === question.correct || i === item.answer) {
+        row.dataset.answer = i === question.correct ? 'correct' : 'learner'
+        const label = document.createElement('strong')
+        label.textContent = i === question.correct ? copy().correctAnswer : copy().yourAnswer
+        row.append(label)
+      }
+      choice.lang = answerLanguage(question,contentLanguage)
+      choice.textContent = choices[i]
+      row.append(choice)
+      return row
+    }))
+    const reason = el('te-review-reason'), law = el('te-review-law') as HTMLAnchorElement
+    reason.lang = law.lang = contentLanguage
+    reason.textContent = question.explanation
+    const source = theoryCitation(question,contentLanguage)
+    law.href = source.url
+    law.textContent = source.title
+    previous.disabled = position === 0
+    next.disabled = position === missedIndices.length-1
+    showMedia(question,contentLanguage,true)
+    heading.focus()
+  }
+  previous.onclick = () => showReview(reviewPosition-1)
+  next.onclick = () => showReview(reviewPosition+1)
+  button('te-review-back').onclick = () => {
+    if (!exam?.ended || review.hidden) return
+    showMedia()
+    review.hidden = counter.hidden = true
+    result.hidden = false
+    resultTitle(exam)
+    mistakes.querySelectorAll('button')[reviewPosition]?.focus()
+  }
   function showResult(attempt: TheoryExam) {
     const {items} = attempt
     showMedia()
     intro.hidden = true
     questions.hidden = confirm.hidden = clock.hidden = counter.hidden = true
     result.hidden = false
-    const grades = gradeTheoryExam(items)
-    heading.lang = language()
-    heading.textContent = grades.every(row=>row.passed) ? copy().passTitle : copy().failTitle
+    const grades = resultTitle(attempt)
     const missing = items.filter(item=>item.answer === undefined).length
     el('te-end-reason').textContent = (attempt.ended === 'expired' ? copy().expired : copy().submitted) + ' ' + copy().missing + ' ' + missing + '/' + items.length + '.'
     el('te-scores').replaceChildren(...grades.map(({kind,correct,count,minimum,passed})=>{
@@ -78,14 +134,15 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
       li.textContent = copy().kinds[kind] + ' · ' + correct + '/' + count + ' ' + copy().scored + ' · ' + copy().minimum + ' ' + minimum + ' · ' + (passed ? copy().passed : copy().failed)
       return li
     }))
-    const mistakes = el('te-mistakes') as HTMLDetailsElement
-    const missed = items.filter(item=>item.answer !== item.question.correct)
+    missedIndices = items.flatMap((item,index)=>item.answer !== item.question.correct ? [index] : [])
     mistakes.open = false
-    mistakes.hidden = !missed.length
-    mistakes.querySelector('ol')!.replaceChildren(...missed.map(item=>{
+    mistakes.hidden = !missedIndices.length
+    mistakes.querySelector('ol')!.replaceChildren(...missedIndices.map((index,position)=>{
+      const item = items[index]
       const {question,language:contentLanguage} = localizedTheoryQuestion(item.question,language())
       const {answer} = item
       const li = document.createElement('li'), title = document.createElement('strong')
+      li.value = index+1
       const learner = document.createElement('p'), correction = document.createElement('p'), reason = document.createElement('p')
       const law = document.createElement('a'), choices = answerLabels(question)
       title.lang = reason.lang = law.lang = contentLanguage
@@ -104,7 +161,13 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
       law.href = citation.url
       law.textContent = citation.title
       law.target = '_blank'; law.rel = 'noopener'
-      li.append(title,learner,correction,reason,law)
+      const link = document.createElement('button')
+      link.type = 'button'
+      link.className = 'secondary'
+      link.dataset.index = String(index)
+      link.textContent = copy().reviewQuestion + ' ' + (index+1)
+      link.onclick = () => showReview(position)
+      li.append(title,learner,correction,reason,law,link)
       return li
     }))
     heading.focus()
@@ -192,7 +255,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     el('te-media').append(el('theory-media'))
     showMedia()
     intro.hidden = !!exam
-    questions.hidden = confirm.hidden = result.hidden = counter.hidden = clock.hidden = true
+    questions.hidden = confirm.hidden = result.hidden = review.hidden = counter.hidden = clock.hidden = true
     heading.lang = language()
     heading.textContent = copy().title
     heading.focus()
@@ -231,6 +294,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
   button('te-submit').addEventListener('click',()=>{ if(checkTime()) finish(false) })
   button('te-leave').addEventListener('click',()=>{
     if (exam?.ended) { exam = undefined; persist(); updateOpen() }
+    review.hidden = true
     showMedia()
     el('theory-form').before(el('theory-media'))
     panel.hidden = true

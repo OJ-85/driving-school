@@ -1,0 +1,149 @@
+import assert from 'node:assert/strict'
+import {accessibilityChecks} from './accessibility.mjs'
+
+const cases = [
+  ['fi','Tarkastele kysymystä','Palaa tulokseen','Ei vastausta.','Miksi kuljettaja jarruttaa','Junan keula'],
+  ['sv','Granska fråga','Tillbaka till resultatet','Inget svar.','Varför bromsar föraren','Tågets front'],
+  ['en','Review question','Back to results','No answer.','Why does the driver brake','The front of the train'],
+]
+
+export default async function examReview(root,base) {
+  for (const [language,review,back,missing,firstTrain,lastTrain] of cases) {
+    const context=await root.context().browser().newContext({
+      viewport:{width:language==='fi'?1120:360,height:800},serviceWorkers:'block',
+    })
+    try {
+      const page=await context.newPage()
+      page.setDefaultTimeout(15000)
+      const errors=[]
+      page.on('pageerror',error=>errors.push(error.message))
+      const field=id=>page.locator('#'+id)
+      const click=id=>field(id).click()
+      const key='ajovuoro.theory-exam.v1'
+      const saved=()=>page.evaluate(key=>sessionStorage.getItem(key),key)
+      const reviewState=()=>page.evaluate(()=>new Promise((resolve,reject)=>{
+        const req=indexedDB.open('ajovuoro')
+        req.onerror=()=>reject(req.error)
+        req.onsuccess=()=>{
+          const db=req.result
+          const stores=['theory-reviews','theory-review-changes','passed-tasks']
+          const tx=db.transaction(stores)
+          const reads=stores.flatMap(name=>[tx.objectStore(name).getAllKeys(),tx.objectStore(name).getAll()])
+          tx.oncomplete=()=>{db.close();resolve(reads.map(read=>read.result))}
+          tx.onabort=()=>reject(tx.error)
+        }
+      }))
+      await page.goto(base)
+      await field('startup').waitFor({state:'hidden'})
+      await click('open-settings')
+      await field('settings-language').selectOption(language)
+      await page.locator('#settings form[method="dialog"] button').click()
+      await click('open-theory-exam')
+      await click('te-start')
+      await page.evaluate(({key,expire})=>{
+        const exam=JSON.parse(sessionStorage.getItem(key))
+        for (const [index,id,answer] of [
+          [0,'turvavali',2],[1,'sumu',1],[15,'kuva-koivula-scooter-turn-186',0],
+          [16,'kuva-koivula-priority-road-100'],[65,'riski-juna-oikealta',1],[69,'riski-junan-pera'],
+        ]) {
+          const previous=exam.items.findIndex(item=>item.id===id)
+          if (previous>=0) exam.items[previous]=exam.items[index]
+          exam.items[index]={id,answer,order:id.startsWith('kuva-')?[0,1]:[2,0,1]}
+        }
+        if (expire) exam.deadline=Date.now()-1
+        sessionStorage.setItem(key,JSON.stringify(exam))
+      },{key,expire:language==='sv'})
+      await page.reload()
+      await click('open-theory-exam')
+      if(language!=='sv') {
+        await click('te-finish')
+        await click('te-submit')
+      }
+      await field('te-result').waitFor()
+      const audit=await accessibilityChecks(page)
+      const attempt=await saved()
+      assert.equal(JSON.parse(attempt).ended,language==='sv'?'expired':'submitted')
+      const scores=await field('te-scores').innerText()
+      const mistakes=field('te-mistakes')
+      await mistakes.locator('summary').click()
+      const link=index=>mistakes.locator('button[data-index="'+index+'"]')
+      assert.equal(await mistakes.locator('button').count(),69)
+      assert.equal(await link(1).count(),0)
+      assert.equal(await link(2).locator('..').getAttribute('value'),'3')
+      assert.equal(await link(0).innerText(),review+' 1')
+      assert.equal(await field('theory-picture').locator('img').count(),0)
+      const state=await reviewState()
+      assert.ok(state[0].includes('riski-juna-oikealta'))
+      await link(0).focus()
+      await page.keyboard.press('Enter')
+      assert.ok(await field('te-review-prev').isDisabled())
+      assert.ok(await field('te-questions').isHidden())
+      assert.ok(await field('te-clock').isHidden())
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'te-title')
+      const choices=field('te-review-choices').locator('li')
+      assert.deepEqual(await choices.evaluateAll(rows=>rows.map(row=>row.dataset.answer??'')),['learner','correct',''])
+      assert.equal(await field('te-review').locator('input').count(),0)
+      await audit(language+' text correction')
+      await click('te-review-next')
+      assert.match(await field('te-counter').innerText(),/3\/70/)
+      assert.equal(await field('te-review-missing').innerText(),missing)
+      await click('te-review-back')
+      assert.ok(await link(2).evaluate(node=>node===document.activeElement))
+      assert.equal(await field('te-title').getAttribute('lang'),language)
+
+      if(language==='en') await page.route('**/kuva-koivula-scooter-turn-140-*.webp',route=>route.abort())
+      await link(15).click()
+      const images=field('theory-picture').locator('img')
+      if(language==='en') {
+        await field('theory-media-status').filter({hasText:'Read the description'}).waitFor()
+        assert.ok(await field('theory-description').locator('p').isVisible())
+        assert.equal(await images.count(),0)
+      } else {
+        await images.nth(1).waitFor()
+        assert.equal(await images.count(),2)
+        assert.equal(await field('theory-picture').locator('figcaption').count(),2)
+        assert.equal(await field('theory-picture').getAttribute('lang'),language)
+        if(language==='sv') assert.match(await images.nth(1).getAttribute('alt'),/^Vita streckade linjer/)
+      }
+      assert.equal(await field('te-review-reason').innerText(),await link(15).locator('..').locator('p').last().textContent())
+      assert.equal(await field('te-review-law').getAttribute('href'),await link(15).locator('..').locator('a').getAttribute('href'))
+      assert.equal(await field('te-review-back').innerText(),back)
+      await audit(language+' comparison correction')
+      if(language==='fi') await page.screenshot({path:'output/exam-review.png',fullPage:true})
+      await click('te-review-next')
+      await images.first().waitFor()
+      assert.equal(await images.count(),1)
+      assert.ok(await field('te-review-missing').isVisible())
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      await click('te-review-back')
+      assert.equal(await images.count(),0)
+      await link(65).click()
+      await field('theory-play').waitFor()
+      assert.ok((await field('te-title').innerText()).startsWith(firstTrain))
+      assert.ok(await field('theory-clip').isHidden())
+      await audit(language+' hazard correction')
+      const description=await field('theory-description').locator('p').textContent()
+      await click('theory-play')
+      await click('te-review-back')
+      assert.ok(await field('theory-play').isHidden())
+      assert.ok(await link(65).evaluate(node=>node===document.activeElement))
+      await link(69).click()
+      await field('theory-play').waitFor()
+      assert.ok((await field('te-title').innerText()).startsWith(lastTrain))
+      assert.notEqual(await field('theory-description').locator('p').textContent(),description)
+      assert.ok(await field('te-review-next').isDisabled())
+      await click('te-review-prev')
+      assert.match(await field('te-counter').innerText(),/69\/70/)
+      await click('te-review-back')
+      assert.equal(await field('te-scores').innerText(),scores)
+      assert.equal(await saved(),attempt)
+      assert.deepEqual(await reviewState(),state)
+      await click('te-again')
+      await field('te-questions').waitFor()
+      assert.ok(await field('te-review').isHidden())
+      assert.ok(await field('te-clock').isVisible())
+      assert.deepEqual(errors,[])
+    } finally {await context.close()}
+  }
+  return {languages:cases.length,submitted:true,expired:true,mediaFallback:true}
+}
