@@ -2,6 +2,7 @@ import type { LessonLanguage } from './lesson-translations'
 
 export const hazardPlayerText = {
   fi:{
+    backToTheory:'Palaa teoriakysymykseen',
     next:'Seuraava suorittamaton klippi', back:'Palaa edistymiseen', related:'Harjoittele heikointa osa-aluetta',
     allDone:'Havaitsit vaaran ajoissa kaikissa klipeissä.', practise:'Harjoittele riskien tunnistamista',
     interval:'Hyväksytty havaintoaika', showDeadline:'Näytä viimeinen hyväksytty hetki',
@@ -16,6 +17,7 @@ export const hazardPlayerText = {
     storage:'Edistymistä ei voitu tallentaa tai lukea selaimesta.', canvas:'Riskiklipin ohjaamonäkymä', theoryCanvas:'Teoriakysymyksen liikennetilanne',
   },
   sv:{
+    backToTheory:'Tillbaka till teorifrågan',
     next:'Nästa oavklarade klipp', back:'Tillbaka till framstegen', related:'Öva på ditt svagaste område',
     allDone:'Du upptäckte faran i tid i alla klipp.', practise:'Öva på att känna igen risker',
     interval:'Godkänt tidsintervall', showDeadline:'Visa sista godkända ögonblicket',
@@ -30,6 +32,7 @@ export const hazardPlayerText = {
     storage:'Framstegen kunde inte sparas eller läsas i webbläsaren.', canvas:'Riskklipp från förarplatsen', theoryCanvas:'Teorifrågans trafiksituation',
   },
   en:{
+    backToTheory:'Back to the theory question',
     next:'Next unfinished clip', back:'Back to progress', related:'Practise your weakest area',
     allDone:'You spotted the hazard in time in every clip.', practise:'Practise hazard recognition',
     interval:'Accepted response window', showDeadline:'Show last accepted moment',

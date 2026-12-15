@@ -1,6 +1,30 @@
 import assert from 'node:assert/strict'
 import catalog from '../src/content/hazard-clips.json' with {type:'json'}
 
+export async function openDue(page,question,prompt){
+  const field=id=>page.locator('#'+id)
+  const click=id=>field(id).evaluate(node=>node.click())
+  await page.evaluate(id=>new Promise((resolve,reject)=>{
+    const open=indexedDB.open('ajovuoro')
+    open.onerror=()=>reject(open.error)
+    open.onsuccess=()=>{
+      const db=open.result, tx=db.transaction('theory-reviews','readwrite')
+      tx.objectStore('theory-reviews').put({id,step:0,dueDay:0})
+      tx.oncomplete=()=>{db.close();resolve()}
+      tx.onabort=()=>reject(tx.error)
+    }
+  }),question)
+  await click('open-theory')
+  await field('theory-form').waitFor()
+  for(let i=0;i<3;i++){
+    if((await field('theory-question').innerText()).startsWith(prompt)) break
+    assert.ok(i<2,question+' missing from practice')
+    await field('theory-answers').locator('input').first().evaluate(node=>node.click())
+    await click('theory-submit')
+    await click('theory-next')
+  }
+}
+
 // Enter a recommended drive from each due question and inspect the local run details.
 export default async function practice(page,base) {
   const cases=[
@@ -33,28 +57,22 @@ export default async function practice(page,base) {
         node.dispatchEvent(new Event('change'))
       })
     }
-    await page.evaluate(id=>new Promise((resolve,reject)=>{
-      const open=indexedDB.open('ajovuoro')
-      open.onerror=()=>reject(open.error)
-      open.onsuccess=()=>{
-        const db=open.result, tx=db.transaction('theory-reviews','readwrite')
-        tx.objectStore('theory-reviews').put({id,step:0,dueDay:0})
-        tx.oncomplete=()=>{db.close();resolve()}
-        tx.onabort=()=>reject(tx.error)
-      }
-    }),question)
-    await click('open-theory')
-    await field('theory-form').waitFor()
-    for(let i=0;i<3;i++){
-      if((await field('theory-question').innerText()).startsWith(prompt)) break
-      assert.ok(i<2,question+' missing from practice')
-      await field('theory-answers').locator('input').first().evaluate(node=>node.click())
-      await click('theory-submit')
-      await click('theory-next')
-    }
+    await openDue(page,question,prompt)
+    assert.ok(await field('theory-clip').isHidden())
     await field('theory-answers').locator('input[value="1"]').evaluate(node=>node.click())
     await click('theory-submit')
     await field('theory-drive').waitFor()
+    await field('theory-clip').waitFor()
+    const feedback=await field('theory-feedback').innerText()
+    await click('theory-clip')
+    assert.equal(await field('clip-select').inputValue(),clipId)
+    assert.equal(await field('clip-leave').innerText(),'Palaa teoriakysymykseen')
+    await click('clip-leave')
+    await field('theory-clip').waitFor()
+    assert.equal(await field('theory-feedback').innerText(),feedback)
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'theory-verdict')
+    assert.ok(await field('theory-answers').locator('input[value="1"]').isChecked())
+    assert.ok(await field('theory-answers').locator('input').first().isDisabled())
     await click('theory-drive')
     assert.equal(await field('exercise').inputValue(),clip.scenarioId)
     if(clipId==='koivukatu-1') assert.equal(await field('traffic-density').inputValue(),'')
