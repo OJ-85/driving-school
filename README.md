@@ -342,6 +342,8 @@ Ennen koeajoa näet, montako tuntia olet suorittanut tunneista 1–8. Valitse al
 
 Kun palaat peliin samalla selainprofiililla, **Opetuspolku** avaa ensimmäisen keskeneräisen tehtävän. Jos avasit ohitetun tunnin uudelleen, voit jatkaa sitä seuraavalla käynnillä. Kesken jäänyt tehtävä alkaa alusta. Jos valitsit **Skenaariot**, peli avaa harjoitusvalikon.
 
+Kun valitset **Asetukset → Opettaja → Kaikki huomautukset**, näet nopeusmittarin vieressä kaarrevinkin. Pelissä voi harjoitella oikealle kääntymistä pyörätien jatkeen yli noin 14 km/h:n vauhdilla ja yksikaistaista kiertoliittymää noin 18 km/h:n vauhdilla. Jos vauhti kasvaa, mittaristoon ilmestyy **Hidasta**. Luvut ovat pelin ohjausmalliin sovitettuja esimerkkejä. Vinkki ei muuta nopeusrajoitusta eikä vaikuta arviointiin.
+
 Valmistele lähtötarkastuksessa ohjaamo ja tarkasta yksi arvottu tekninen kohde. Jos tunnistat vian, jatkat toisella autolla. Viallisen kohteen hyväksyminen ajoon keskeyttää pelin koeajon. Lyhyessä kokeessa ajat kuuden asuinkadun kautta varikolle, pysähdyt keltaiseen ruutuun ja peruutat siniseen. Kiinteä asuinkatureitti on 7,68 km. Kadulla auto seuraa omaa kaistaansa. Varikolla käytät ohjausta ja vaihteita itse. Pysäköinnin jälkeen kytke seisontajarru, sammuta moottori ja tarkista vasen sivupeili sekä vasen katve. Avaa ovi, kun voit poistua häiritsemättä ohittavaa pyöräilijää. Voit harjoitella samaa tilannetta erikseen valinnalla **Turvallinen autosta poistuminen**.
 
 Avaa edistymisnäkymästä lyhyen tai täyden koeajon viimeinen osuus. Siirry varikolle valitsemalla **Auto pysäköity**. Vertaa pyöräilijän ohitusta, viimeisiä katseita ja oven avaamista. Näet myös, jos vasen sivupeili tai katve jäi tarkistamatta ennen avaamista.

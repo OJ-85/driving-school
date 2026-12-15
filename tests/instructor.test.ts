@@ -1,17 +1,72 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { correctionCue, currentRemark, lessonOpening, readInstructorLevel } from '../src/learning/instructor'
 import voice from '../src/content/instructor-voice.json'
 import { lessons } from '../src/learning/lessons'
 import { riskLessons } from '../src/content/risk-lessons'
 import { eventsFor, type RatedEvent } from '../src/learning/assessment'
 import { startPractice } from '../src/sim/practice'
-import { HZ } from '../src/sim/vehicle'
+import { HZ, neutral, type Input } from '../src/sim/vehicle'
+import { cycleTurn, startCycleTurn, stepCycleTurn } from '../src/sim/cycle-turn'
+import { startRoundabout, stepRoundabout } from '../src/sim/roundabout'
+import { roundabout, roundaboutSteering } from '../src/sim/roundabout-road'
+import { prepareCollisions } from '../src/sim/collisions'
+import { keyboardSteer } from '../src/controls/steering'
+import { turnCue } from '../src/view/exercises'
+import { bendSpeed } from '../src/view/instructor'
 
 const remark = (tick: number, severity: RatedEvent['severity']): RatedEvent => ({
   tick, severity, area: 'Muiden huomioiminen', section: '27 §', title: 'Suojatie', tip: 'Seuraa jalankulkijaa.',
 })
 
 describe('practice instructor', () => {
+  beforeAll(prepareCollisions)
+  // Use the rounded dashboard reading, a held steering key and normal pedal
+  // inputs. A raw full-lock input would bypass the keyboard speed constraint.
+  it.each(['first','standard','third'] as const)('supports the %s exit at the suggested practice pace', route => {
+    let s = startRoundabout(85, roundabout.scenarios[route])
+    let steer = 0, signalled = false
+    const indicate = {first:'approach',standard:'past-first',third:'past-second'}[route]
+    while (s.outcome === 'driving') {
+      steer = keyboardSteer(steer, roundaboutSteering(s), s.speed)
+      const pace = bendSpeed(s, 'all') ?? Infinity
+      const input: Input = {...neutral, steer, look:s.tick < 12 ? -1 : 0, brake:s.tick < 230,
+        gas:s.tick >= 230 && Math.round(s.speed*3.6) < pace}
+      if (!signalled && s.phase === indicate) { input.signal = 'right'; signalled = true }
+      s = stepRoundabout(s, input)
+    }
+    expect(s).toMatchObject({outcome:'finished', events:[]})
+  })
+  it.each(['standard','scooter'] as const)('can turn after the %s rider at the suggested practice pace', variant => {
+    let s = startCycleTurn(85, cycleTurn.scenarios[variant])
+    let steer = 0
+    while (s.outcome === 'driving') {
+      const cue = turnCue(s)
+      steer = keyboardSteer(steer, cue.startsWith('Ohjaa oikealle') ? 1 : cue.startsWith('Ohjaa vasemmalle') ? -1 : 0, s.speed)
+      const pace = bendSpeed(s, 'all') ?? Infinity
+      const input: Input = {...neutral, steer, brake:s.tick < 330, gas:s.tick >= 330 && Math.round(s.speed*3.6) < pace}
+      if (s.tick === 2) input.signal = 'right'
+      if (s.tick === 50) input.check = 'mirror-right'
+      if (s.tick === 60) input.check = 'shoulder-right'
+      s = stepCycleTurn(s, input)
+    }
+    expect(s).toMatchObject({outcome:'finished', events:[]})
+  })
+  it('coaches the turn until aligned and the single-lane roundabout until the exit', () => {
+    const turn = startCycleTurn(), circle = startRoundabout()
+    expect(bendSpeed(turn, 'all')).toBe(14)
+    expect(bendSpeed({...turn, x: 8, heading: 1}, 'all')).toBe(14)
+    expect(bendSpeed({...turn, x: 10, heading: Math.PI / 2}, 'all')).toBeUndefined()
+    expect(bendSpeed(circle, 'all')).toBe(18)
+    expect(bendSpeed({...circle, phase: 'past-first'}, 'all')).toBe(18)
+    expect(bendSpeed({...circle, phase: 'exit'}, 'all')).toBeUndefined()
+    expect(bendSpeed(startRoundabout(85, roundabout.scenarios.twoLane), 'all')).toBeUndefined()
+    for (const drive of [circle,turn]) {
+      expect(bendSpeed(drive, 'off')).toBeUndefined()
+      expect(bendSpeed(drive, 'serious')).toBeUndefined()
+      expect(bendSpeed({...drive, outcome:'finished'}, 'all')).toBeUndefined()
+    }
+    expect(bendSpeed(undefined, 'all')).toBeUndefined()
+  })
   it('uses the practice default for absent or invalid preferences', () => {
     expect([null, 'unknown', 'all', 'off', 'serious'].map(readInstructorLevel)).toEqual(['all', 'all', 'all', 'off', 'serious'])
   })

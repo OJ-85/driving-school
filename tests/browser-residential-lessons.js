@@ -110,6 +110,11 @@ async (root, {returningLearner} = {}) => {
         const required = {empty:['junction'],right:['junction'],pedestrian:['pedestrian'],van:['van','stopped'],
           turn:['turn','right'],yield:['yield'],stop:['stop','stopped'],roundabout:['roundabout','signal','exit']}[task]
         let stopped = false, signalled = false
+        const tip = get('bend-speed')
+        const bend = task === 'turn' || task === 'roundabout'
+        if (bend !== !tip.hidden || (bend && (tip.lang !== language || !tip.offsetWidth)))
+          throw Error('Wrong initial practice speed display for '+task)
+        let cleared = false
         for (let tick = 0; tick < 2000 && get('review').hidden; tick++) {
           const cue = get('description').textContent
           if (get('description').lang !== language) throw Error('Wrong live cue language for '+task)
@@ -120,8 +125,10 @@ async (root, {returningLearner} = {}) => {
           if (task === 'stop' && cue.includes(copy.stop) && /\b2 m\b/.test(cue)) stopped = true
           const brakeFrom = task === 'van' ? 150 : 0
           hold('ArrowDown', tick >= brakeFrom && tick < waitTicks && (task !== 'stop' || stopped))
-          // Use the speedometer to keep enough steering lock through each bend.
-          const target = task === 'turn' ? 14 : task === 'roundabout' ? 18 : Infinity
+          // Read the same advice and speedometer as the learner.
+          const target = tip.hidden ? Infinity : Number(tip.textContent.match(/(\d+) km\/h/)?.[1])
+          if (!tip.hidden && !(target > 0)) throw Error('Missing speed in '+tip.textContent)
+          if (bend && tip.hidden) cleared = true
           hold('ArrowUp', tick >= waitTicks && Number(get('speed').textContent) < target || (task === 'van' && tick < brakeFrom))
           hold('ArrowLeft', tick < 15)
           hold('ArrowRight', tick >= 20 && tick < 40)
@@ -137,6 +144,7 @@ async (root, {returningLearner} = {}) => {
           window.advanceFrame()
         }
         for (const code of keys) hold(code,false)
+        if (!tip.hidden || bend && !cleared) throw Error('Practice speed did not clear on exit from '+task)
         if (seen.size !== required.length || get('review').hidden || get('continue-lesson').hidden)
           throw Error(task+' '+[...seen].join(',')+' '+get('title').textContent+' '+get('feedback-body').textContent+' '+get('rule-events').textContent)
       }, {task,copy,language,indicator:returningLearner?'X':'Y'})
