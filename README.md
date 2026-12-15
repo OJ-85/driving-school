@@ -528,6 +528,8 @@ npm run verify:local -- tests/browser-three-point.mjs tests/browser-reverse-corn
 
 Selaintestit voi ajaa paikallisesti ilman GitHub Actionsia. Komento `npm run test:smoke -- tests/browser-school-replay.js tests/browser-school-zone.js` tarkistaa Koulukadun harjoituksen ja tallennetun uusinnan. Molemmat testit sisältyvät myös komentoon `npm run test:smoke`.
 
+Valikkojen ja teorian saavutettavuustestit voi ajaa paikallisesti tuotantokäännöksen jälkeen komennolla `npm run test:smoke -- tests/browser-settings-accessibility.mjs tests/browser-second-keys.mjs tests/browser-menu-accessibility.mjs`. Näppäimistötesti avaa **Skenaariot → Teoria ja työkalut** ja käy läpi teoriaharjoituksen ja harjoituskokeen. Testit käyttävät axe-corea vain testaussivulla. Raportin `manualReview` luettelee tarkistukset, joiden kaikkia tapauksia työkalu ei pystynyt arvioimaan. Tarkista erikseen esimerkiksi kuvien päällä näkyvien tekstien kontrasti ja ruudunlukijan ilmoitukset.
+
 Windowsissa selaintestit käyttävät ensin `PLAYWRIGHT_CHROMIUM`-muuttujalla valittua selainta, sitten Playwrightin Chromiumia ja sen puuttuessa Edgeä. ZIP-testi käyttää oletuksena Edgeä.
 
 Valitse selaimen moottori valitsimella `--browser`. Oletus on `chromium`. Voit verrata kulmaperuutusta ja sen tallennettua uusintaa kolmella moottorilla paikallisesti, kun olet tehnyt tuotantokäännöksen.
