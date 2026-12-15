@@ -2659,7 +2659,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (mistedWindows) mistedWindows.panes.visible = false
     cabin.visible = false
     if (view !== 'above') {
-      if (state.world === 'rural-tour' && other.visible) mirrors.prepare(other)
+      if ((state.world === 'rural-tour' || state.world === 'exam-road') && other.visible) mirrors.prepare(other)
+      // The first street sign and crossing enter the mirrors before the oncoming car.
+      if (state.world === 'exam-road' && examRoad) mirrors.prepare(examRoad.group)
       if (state.world === 'school' && school) mirrors.prepare(school.scenery)
     }
     if (view === 'driver') mirrors.draw(state, replay, headPose, grade, language, tableHeight)
