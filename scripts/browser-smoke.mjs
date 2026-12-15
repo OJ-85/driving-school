@@ -41,6 +41,7 @@ const smoke = [
   'tests/browser-data-controls.js',
   'tests/browser-theory-loading.js',
   'tests/browser-exam-review.mjs',
+  'tests/browser-exam-unanswered.mjs',
   'tests/browser-startup.mjs',
   'tests/browser-offline-languages.js',
   'tests/browser-manual-launch.js',

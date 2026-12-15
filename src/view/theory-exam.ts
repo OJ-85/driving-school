@@ -1,6 +1,6 @@
 import { localizedTheoryQuestion, theoryCitation, type TheoryQuestion } from '../content/theory'
 import { answers, type TheoryItem } from '../learning/theory'
-import { gradeTheoryExam, newTheoryExam, packTheoryExam, readTheoryExam, theoryExamRecord, theoryExamKey, type TheoryExam } from '../learning/theory-exam'
+import { examProgress, gradeTheoryExam, newTheoryExam, nextUnanswered, packTheoryExam, readTheoryExam, theoryExamRecord, theoryExamKey, type TheoryExam } from '../learning/theory-exam'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { theoryExamText } from '../content/theory-exam-text'
 import { currentDataReset } from '../controls/storage-keys'
@@ -211,6 +211,17 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
   function optionLabel(item: TheoryItem,index: number) {
     return (index+1) + '. ' + copy().kinds[item.question.kind] + ' · ' + (item.answer === undefined ? copy().unanswered : copy().answered)
   }
+  const nextOpen = button('te-next-open')
+  function updateShortcut(attempt:TheoryExam) {
+    const target = nextUnanswered(attempt)
+    // The ordinary Next button already leads to an adjacent unanswered question.
+    nextOpen.hidden = target === undefined || target === attempt.index+1
+  }
+  nextOpen.onclick = () => {
+    if (!exam) return
+    const target = nextUnanswered(exam)
+    if (target !== undefined) move(target)
+  }
   function showQuestion() {
     if (!exam || !checkTime()) return
     const {items,index} = exam, item = items[index]
@@ -224,6 +235,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     jump.selectedIndex = index
     button('te-prev').disabled = index === 0
     button('te-next').hidden = index === items.length-1
+    updateShortcut(exam)
     showMedia(question,contentLanguage)
     heading.focus()
   }
@@ -305,8 +317,25 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     confirm.hidden = false
     heading.lang = language()
     heading.textContent = copy().confirm
-    const missing = exam.items.filter(item=>item.answer === undefined).length
+    const progress = examProgress(exam.items)
+    const missing = progress.reduce((total,row)=>total+row.remaining.length,0)
     el('te-count').textContent = copy().confirmCount(missing,exam.items.length)
+    el('te-sections').replaceChildren(...progress.map(({kind,count,remaining})=>{
+      const row = document.createElement('li'), summary = document.createElement('span')
+      const title = document.createElement('strong')
+      title.textContent = copy().kinds[kind]
+      summary.append(title,copy().remaining+' '+remaining.length+'/'+count)
+      row.append(summary)
+      if (remaining.length) {
+        const first = remaining[0], link = document.createElement('button')
+        link.type = 'button'
+        link.className = 'secondary'
+        link.textContent = copy().openFirst+' '+(first+1)
+        link.onclick = () => move(first)
+        row.append(link)
+      }
+      return row
+    }))
     heading.focus()
   })
   button('te-back').addEventListener('click',showQuestion)
