@@ -435,11 +435,12 @@ function turnSteeringCue(s: CycleTurnState | LeftTurnState, key: KeyLabel, langu
   return copy.releaseTurn(road.exit.street.name)
 }
 
-export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi') {
+export function roundaboutCue(s: RoundaboutState, key: KeyLabel = defaultLabel, language: LessonLanguage = 'fi', coach = true) {
   const copy = residentialCueText[language]
   const steer = roundaboutSteering(s)
   const guide = steer > 0 ? copy.steerRight(key('steerRight', language)) : steer < 0 ? copy.steerLeft(key('steerLeft', language)) : copy.release
-  return guide + ' ' + roundaboutNavigation(s, key('signalRight', language), language).instruction
+  const look = coach ? key('lookLeft', language) : undefined
+  return guide + ' ' + roundaboutNavigation(s, key('signalRight', language), language, look).instruction
 }
 
 export function hasTranslatedStreetPractice(world:string | undefined) {

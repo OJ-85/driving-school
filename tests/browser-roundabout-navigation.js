@@ -21,11 +21,11 @@ async root => {
     const runs = []
     const routes=[
       {route:'first',id:'koivula-roundabout-first',language:'sv',exit:'första avfarten',street:'Lehmustie',
-        left:'Styr åt vänster',right:'Styr åt höger',heading:'Säker körning i cirkulationsplatsen'},
+        left:'Styr åt vänster',right:'Styr åt höger',clear:'Bilen har passerat din infart',heading:'Säker körning i cirkulationsplatsen'},
       {route:'second',id:'koivula-roundabout',language:'fi',exit:'toisesta liittymästä',street:'Puistotie',
-        left:'Ohjaa vasemmalle',right:'Ohjaa oikealle',passed:'Ensimmäinen liittymä ohitettu',heading:'Turvallinen ajo kiertoliittymässä'},
+        left:'Ohjaa vasemmalle',right:'Ohjaa oikealle',clear:'Auto ohitti liittymäsi',passed:'Ensimmäinen liittymä ohitettu',heading:'Turvallinen ajo kiertoliittymässä'},
       {route:'third',id:'koivula-roundabout-third',language:'en',exit:'third exit',street:'Lehmustie',
-        left:'Steer left',right:'Steer right',passed:'You have passed the second exit',heading:'Roundabout passed safely'},
+        left:'Steer left',right:'Steer right',clear:'The car has passed your entrance',passed:'You have passed the second exit',heading:'Roundabout passed safely'},
     ]
     for (const directions of routes) {
       const {route,id,language,exit,street,heading}=directions
@@ -50,12 +50,17 @@ async root => {
       if (!await caption.isVisible() || await caption.getAttribute('lang') !== language || !(await caption.locator('.caption-text').innerText()).includes(exit)) throw Error('Missing localized road caption for '+route)
       if (!(await page.locator('#description').innerText()).includes(exit)) throw Error('Missing '+exit)
       // Yield to the browser at the exit instruction so its audio can finish loading.
-      const drive = async stage => page.evaluate(({route,stage,left,right,passed}) => {
+      const drive = async stage => page.evaluate(({route,stage,left,right,passed,clear}) => {
         const byId = id => document.getElementById(id)
         const key = (code,down) => window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
         if (!stage) {
           key('ArrowDown',true)
-          for (let i=0;i<230;i++) window.advanceFrame()
+          for (let i=0;i<1000 && !byId('description').textContent.includes(clear);i++) {
+            key('ArrowLeft',byId('description').textContent.includes('←'))
+            window.advanceFrame()
+          }
+          key('ArrowLeft',false)
+          if (!byId('description').textContent.includes(clear)) throw Error('Missing entrance cue for '+route)
           key('ArrowDown',false)
           key('ArrowUp',true)
         }

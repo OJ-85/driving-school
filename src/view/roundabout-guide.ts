@@ -1,6 +1,7 @@
 import {cockpitGaze} from '../content/cockpit-language'
 import type {LessonLanguage} from '../content/lesson-translations'
 import {residentialReview} from '../content/residential-feedback'
+import {residentialCueText} from '../content/residential-cue-text'
 import {roundaboutReplayText} from '../content/roundabout-replay-text'
 import {sharedStreetReplayText} from '../content/shared-street-replay-text'
 import {twoLaneRoundabout} from '../content/road-scenarios'
@@ -8,7 +9,7 @@ import {eventsFor} from '../learning/assessment'
 import type {Session} from '../sim/replay'
 import type {RoundaboutState} from '../sim/roundabout'
 import {roundaboutNavigation} from '../sim/roundabout-navigation'
-import {roundabout,roundaboutRoute} from '../sim/roundabout-road'
+import {circulatingAtEntry,circulatingPose,roundabout,roundaboutRoute} from '../sim/roundabout-road'
 import {drawTrace,recordedTrace} from './recorded-trace'
 import {roundaboutReplay} from './roundabout-replay'
 import {roundaboutGap,toYieldMarkings} from './roundabout-measurements'
@@ -79,7 +80,11 @@ export function roundaboutGuide(frames:readonly Session[],language:LessonLanguag
     if(advice) return {label,message:advice}
     const navigation=roundaboutNavigation(frame,undefined,language)
     let message=navigation.instruction
-    if(!dual && frame.phase==='approach') message=copy.approach
+    if(!dual && frame.phase==='approach') {
+      const car=circulatingAtEntry(circulatingPose(frame.trafficDistance))
+      const cue=residentialCueText[language]
+      message=car==='approaching' ? copy.approach : car==='passing' ? cue.ringPassing : cue.ringPassed
+    }
     if(current) {
       switch(current.key) {
         case 'brake': case 'entry': case 'returned': case 'mirror': case 'shoulder':

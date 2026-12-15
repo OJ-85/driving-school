@@ -7,6 +7,8 @@ import {stepRoundabout,type RoundaboutState} from '../src/sim/roundabout'
 import {circulatingPose,roundabout,roundaboutSteering} from '../src/sim/roundabout-road'
 import {bodyPoint,neutral,type Input} from '../src/sim/vehicle'
 import {roundaboutGuide} from '../src/view/roundabout-guide'
+import {roundaboutCue} from '../src/view/exercises'
+import {roundaboutNetwork} from '../src/content/road-scenarios'
 import {recordedTrace} from '../src/view/recorded-trace'
 import {roundaboutReplay} from '../src/view/roundabout-replay'
 import {roundaboutGap,toYieldMarkings} from '../src/view/roundabout-measurements'
@@ -73,6 +75,30 @@ it.each(['first','standard','third','twoLane'] as const)(
       expect(margin).toBeGreaterThan(0)
     }
   })
+
+it.each(['first','standard','third'] as const)('tracks the whole circulating car across the %s entrance',variant=>{
+  const {frames,tick}=drive(variant,300)
+  const passing=tick('passing')!,passed=tick('passed')!
+  const corners=frames.map(s=>{
+    const pose=circulatingPose(s.trafficDistance)
+    return [-2.2,2.2].flatMap(z=>[-0.9,0.9].map(x=>bodyPoint(pose,x,z).x))
+  })
+  expect(passing).toBe(corners.findIndex(xs=>Math.max(...xs)>=0))
+  const edge=roundaboutNetwork.approach.incoming.width+roundabout.map.extraWidth
+  expect(passed).toBe(corners.findIndex(xs=>Math.min(...xs)>edge))
+  expect(passed).toBeLessThan(tick('entry')!)
+  const prompt=(i:number,coach=true)=>roundaboutCue(frames[i],action=>action==='lookLeft'?'L':'X','en',coach)
+  expect(prompt(passing-1)).toContain('Look left (L)')
+  expect(prompt(passing)).toContain('is passing your entrance')
+  expect(prompt(passed-1)).toContain('Give it room')
+  expect(prompt(passed)).toContain('has passed your entrance. Check for other traffic')
+  expect(prompt(passed,false)).toContain('Give way to traffic already on the roundabout')
+  expect(prompt(passed,false)).not.toContain('has passed your entrance')
+  expect(prompt(tick('entry')!)).not.toContain('your entrance')
+  const guide=roundaboutGuide(frames,'en')!
+  for (const i of [passing,passed]) expect(prompt(i)).toContain(guide.describe(frames[i]).message)
+  expect(roundaboutReplay(frames.slice(0,passed))!.timeline.some(m=>m.key==='passed')).toBe(false)
+})
 
 it.each([['first',1,'Lehmustie'],['standard',2,'Puistotie'],['third',3,'Lehmustie']] as const)(
   'follows the recorded turn and signals for the %s exit', (variant,n,street)=>{

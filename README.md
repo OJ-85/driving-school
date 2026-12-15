@@ -350,6 +350,8 @@ Koivukadun suojatieharjoituksessa opettaja kertoo, milloin jalankulkija lähesty
 
 Tunneilla 5 ja 7 opettaja näyttää, kumpi sivukatu on vielä tarkistamatta. STOP-tehtävässä pysäytä ensin auto viivan kohdalle. Kun olet tarkistanut molemmat suunnat, seuraa myös perässä tulevia autoja. Viimeisen auton ohitettua ajolinjasi tarkista risteys uudelleen. Nämä vihjeet näkyvät, kun valitset kaikki huomautukset ja harjoituksen ennalta määritetyn liikenteen.
 
+Puistoympyrän yksikaistaisissa tehtävissä opettaja näyttää vasemmalle katsomisen näppäimen, kun kaikki huomautukset ovat käytössä. Seuraa, milloin ympyrässä ajava auto tulee liittymäsi kohdalle ja milloin se on ohittanut liittymäsi kokonaan. Tarkista muu liikenne ennen liittymistä. Löydät molemmat hetket myös uusinnan aikajanalta, jos olet vielä tulosuunnassa auton ohittaessa.
+
 Valmistele lähtötarkastuksessa ohjaamo ja tarkasta yksi arvottu tekninen kohde. Jos tunnistat vian, jatkat toisella autolla. Viallisen kohteen hyväksyminen ajoon keskeyttää pelin koeajon. Lyhyessä kokeessa ajat kuuden asuinkadun kautta varikolle, pysähdyt keltaiseen ruutuun ja peruutat siniseen. Kiinteä asuinkatureitti on 7,68 km. Kadulla auto seuraa omaa kaistaansa. Varikolla käytät ohjausta ja vaihteita itse. Pysäköinnin jälkeen kytke seisontajarru, sammuta moottori ja tarkista vasen sivupeili sekä vasen katve. Avaa ovi, kun voit poistua häiritsemättä ohittavaa pyöräilijää. Voit harjoitella samaa tilannetta erikseen valinnalla **Turvallinen autosta poistuminen**.
 
 Avaa edistymisnäkymästä lyhyen tai täyden koeajon viimeinen osuus. Siirry varikolle valitsemalla **Auto pysäköity**. Vertaa pyöräilijän ohitusta, viimeisiä katseita ja oven avaamista. Näet myös, jos vasen sivupeili tai katve jäi tarkistamatta ennen avaamista.

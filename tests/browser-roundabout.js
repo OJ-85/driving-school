@@ -11,14 +11,28 @@ async page => {
   async function drive(wait, signal) {
     if (wait) {
       await page.keyboard.down('ArrowDown')
-      await page.waitForTimeout(3800)
+      await page.keyboard.down('ArrowLeft')
+      await page.locator('#description').filter({hasText:'Auto ajaa liittymäsi ohi'}).waitFor()
+      await page.keyboard.up('ArrowLeft')
+      await page.locator('#description').filter({hasText:'Auto ohitti liittymäsi'}).waitFor()
       await page.keyboard.up('ArrowDown')
     }
     await page.keyboard.down('ArrowUp')
-    let steering, signalled = false
-    const deadline = Date.now() + 20000
+    let steering, signalled = false, accelerating = true
+    const deadline = Date.now() + 35000
     while (!(await review.isVisible()) && Date.now() < deadline) {
-      const cue = await page.locator('#description').innerText()
+      const {cue,speed,target} = await page.evaluate(()=>{
+        const el=id=>document.getElementById(id)
+        const tip=el('bend-speed')
+        return {cue:el('description').textContent,speed:Number(el('speed').textContent),
+          target:tip.hidden ? Infinity : Number(tip.textContent.match(/(\d+) km\/h/)?.[1])}
+      })
+      if (wait && !(target>0)) throw Error('Missing practice speed')
+      if (wait && accelerating !== (speed < target)) {
+        accelerating = speed < target
+        if (accelerating) await page.keyboard.down('ArrowUp')
+        else await page.keyboard.up('ArrowUp')
+      }
       if (signal && !signalled && cue.includes('Ensimmäinen liittymä ohitettu')) {
         await page.keyboard.press('x')
         signalled = true
@@ -36,7 +50,8 @@ async page => {
     await review.waitFor()
   }
   await drive(true,true)
-  await page.getByRole('heading', {name:'Turvallinen ajo kiertoliittymässä'}).waitFor()
+  if (!(await page.getByRole('heading', {name:'Turvallinen ajo kiertoliittymässä'}).isVisible()))
+    throw Error('Unexpected roundabout result: '+await page.locator('#feedback-body').innerText())
   await button('Yritä uudelleen').click()
   await drive(false,false)
   await review.click()
