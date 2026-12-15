@@ -9,6 +9,7 @@ const reports = 'drive-reports'
 const replays = 'drive-replays'
 const exams = 'exam-attempts'
 const examReplays = 'exam-replays'
+export { exams as examAttemptsStore, examReplays as examReplaysStore }
 export const theoryReviews = 'theory-reviews'
 export const theoryChanges = 'theory-review-changes'
 export function openProgress(): Promise<IDBDatabase> {

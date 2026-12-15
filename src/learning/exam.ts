@@ -90,6 +90,12 @@ export function packExamStages(stages: readonly ReturnType<typeof finishExamStag
 export type ExamReplayArchive = ReturnType<typeof packExamStages>
 export type ExamReplaySummary = ExamReplayArchive[number]['summary']
 
+export function matchesExamStage(record:Pick<Recording,'scenarioId'|'seed'>,id:string,seed?:number) {
+  return record.scenarioId === id &&
+    (seed === undefined || id !== drills.examInspection.id || record.seed === seed) &&
+    (id !== steeredFiles['rural-tour'].scenarios.generated.id || record.seed === seed)
+}
+
 export function examVerdict(stages: readonly ExamStageResult[],kind:ExamKind='short',seed?:number) {
   const scores = areas.map(area => {
     let grade: Grade | null = null
@@ -106,9 +112,7 @@ export function examVerdict(stages: readonly ExamStageResult[],kind:ExamKind='sh
     ?? (unfinished ? unfinishedReason : null)
   const interrupted = danger || unfinished
   const plan=examStagesFor(kind,seed)
-  const drovePlan=stages.length===plan.length && stages.every((stage,i)=>stage.record.scenarioId===plan[i].id &&
-    (seed===undefined || stage.record.scenarioId!==drills.examInspection.id || stage.record.seed===seed) &&
-    (stage.record.scenarioId!==steeredFiles['rural-tour'].scenarios.generated.id || stage.record.seed===seed))
+  const drovePlan=stages.length===plan.length && stages.every((stage,i)=>matchesExamStage(stage.record,plan[i].id,seed))
   return { scores, reason, complete: interrupted || drovePlan }
 }
 

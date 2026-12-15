@@ -228,9 +228,11 @@ async root => {
     const readiness = await page.locator('#exam-readiness').textContent()
     const warning = page.locator('#history-exam-replay-status')
     const missing = {fi:'Osa koeajon tallenteista',sv:'Vissa delar av körprovet',en:'Some stages have no recording'}[language]
+    const restore = page.locator('#history-exam-restore')
     await savedEvent.focus()
     await page.keyboard.press('Enter')
     await warning.filter({hasText:missing}).waitFor()
+    await restore.filter({hasText:{fi:'Palauta tallenne',sv:'Återställ inspelning',en:'Restore recording'}[language]}).waitFor()
     if (await page.locator('#lesson-sync').evaluate(el=>el.hidden) &&
         await page.locator('#history-exam-recover').isVisible()) throw Error('Static build offered unavailable sync')
     if (!await warning.evaluate(el=>document.activeElement===el)) throw Error('Lost focus after the recording disappeared')
@@ -246,7 +248,7 @@ async root => {
     await warning.filter({hasText:missing}).waitFor()
     await page.locator('#history-exam').selectOption({index:0})
     await savedEvent.waitFor()
-    if (await warning.textContent()) throw Error('Warning carried over to a complete exam')
+    if (await warning.textContent() || await restore.isVisible()) throw Error('Warning carried over to a complete exam')
     await page.locator('#history-exam').selectOption(savedId)
     await warning.filter({hasText:missing}).waitFor()
     if (await page.locator('#history').evaluate(el=>el.scrollWidth>el.clientWidth+1)) throw Error('History overflows at 390px')
