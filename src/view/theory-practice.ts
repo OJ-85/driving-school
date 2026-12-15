@@ -4,7 +4,7 @@ import { clipFrames, hazardClips, type HazardClip } from '../learning/hazard-cli
 import { theoryPracticeText } from '../content/theory-practice-text'
 import { theoryExamText } from '../content/theory-exam-text'
 import type { LessonLanguage } from '../content/lesson-translations'
-import { createTheoryExam } from './theory-exam'
+import { createTheoryExam, type ExamPractice } from './theory-exam'
 import { showTheoryAnswers } from './theory-answers'
 import { readTheoryProgress, saveTheoryAnswer, saveTheoryAnswers } from '../learning/progress'
 import { answers, recommendedTheoryDrive, submitTheory, theoryKinds, theoryRound, type TheoryDrive, type TheoryItem } from '../learning/theory'
@@ -44,7 +44,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   const mediaStatus = el('theory-media-status'), summary = el('theory-review-summary')
   let passed = new Set<string>(), reviews = new Map<string,TheoryReview>()
   let saved = Promise.resolve(), unsaved = false
-  const open = button('open-theory'), drive = button('theory-drive'), timedClip = button('theory-clip')
+  const open = button('open-theory'), timedClip = button('theory-clip'), examClip = button('te-review-clip')
   let round: TheoryItem[] = [], index = 0, generation = 0
   let frames: Session[] = [], position = 0, version = 1, playing = false
 
@@ -64,13 +64,14 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     position = 0
     description.open = false
     picture.replaceChildren()
-    timedClip.hidden = true
-    timedClip.onclick = null
+    timedClip.hidden = examClip.hidden = true
+    timedClip.onclick = examClip.onclick = null
+    button('theory-drive').onclick = button('te-review-drive').onclick = null
     picture.hidden = description.hidden = play.hidden = mediaStatus.hidden = true
     document.body.classList.add('theory-text')
   }
 
-  async function scene(question: Exclude<TheoryQuestion,{kind:'text'}>, contentLanguage:LessonLanguage, reviewing = false) {
+  async function scene(question: Exclude<TheoryQuestion,{kind:'text'}>, contentLanguage:LessonLanguage, practice?:ExamPractice) {
     mediaLanguage = preferredLanguage()
     el('theory-media').lang = mediaLanguage
     description.querySelector('summary')!.textContent = mediaCopy().description
@@ -110,18 +111,20 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
       mediaStatus.hidden = true
       play.hidden = false
       play.textContent = mediaCopy().play
-      if (!panel.hidden) {
-        timedClip.hidden = false
-        timedClip.onclick = () => {
-          hidePanel()
-          openClip(clip,openPractice)
+      if (practice || !panel.hidden) {
+        const target = practice ? examClip : timedClip
+        target.hidden = false
+        target.onclick = () => {
+          if (practice) practice.leave()
+          else hidePanel()
+          openClip(clip,practice?.resume ?? openPractice)
         }
       }
       redraw()
     } catch {
       if (current !== generation) return
       description.open = true
-      const fallback = reviewing ? mediaCopy().reviewFallback : mediaCopy().fallback
+      const fallback = practice ? mediaCopy().reviewFallback : mediaCopy().fallback
       mediaStatus.textContent = (question.kind === 'picture' ? mediaCopy().imageError : mediaCopy().clipError) + ' ' + fallback
     }
   }
@@ -225,6 +228,25 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     })
     showFeedback(item)
   })
+  function offerDrive(question:TheoryQuestion, language:LessonLanguage, practice?:ExamPractice) {
+    const prefix = practice ? 'te-review' : 'theory'
+    const goal = el(prefix+'-drive-goal'), drive = button(prefix+'-drive')
+    const suggestion = recommendedTheoryDrive(question,preferredLanguage())
+    goal.lang = question.kind === 'text' ? language : preferredLanguage()
+    goal.textContent = suggestion.goal
+    const title = document.createElement('span')
+    title.textContent = driveTitle(suggestion.id,preferredLanguage())
+    title.lang = title.textContent === driveTitle(suggestion.id) ? 'fi' : preferredLanguage()
+    drive.replaceChildren(copy().drive + ' · ',title)
+    drive.onclick = () => {
+      if (practice) practice.leave()
+      else {
+        hidePanel()
+        open.textContent = copy().resume
+      }
+      openDrive(suggestion)
+    }
+  }
   function showFeedback(item:TheoryItem) {
     const {question,language} = localizedTheoryQuestion(item.question,preferredLanguage())
     const correct = item.answer === question.correct
@@ -250,15 +272,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
       link.textContent = question.reading.title
     }
     el('theory-recommendation').hidden = correct
-    if (!correct) {
-      const suggestion = recommendedTheoryDrive(question,preferredLanguage())
-      el('theory-drive-goal').lang = question.kind === 'text' ? language : preferredLanguage()
-      el('theory-drive-goal').textContent = suggestion.goal
-      const title = document.createElement('span')
-      title.textContent = driveTitle(suggestion.id,preferredLanguage())
-      title.lang = title.textContent === driveTitle(suggestion.id) ? 'fi' : preferredLanguage()
-      drive.replaceChildren(copy().drive + ' · ',title)
-    }
+    if (!correct) offerDrive(question,language)
     next.textContent = index+1 === round.length ? copy().result : shared().next
     el('theory-verdict').focus()
   }
@@ -292,13 +306,6 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     document.body.classList.remove('clips-open','theory-text')
     el('drive-panel').hidden = false
   }
-  drive.addEventListener('click',() => {
-    const item = round[index]
-    if (!item || item.answer === undefined || item.answer === item.question.correct) return
-    hidePanel()
-    open.textContent = copy().resume
-    openDrive(recommendedTheoryDrive(item.question))
-  })
   el('theory-leave').addEventListener('click',() => {
     hidePanel()
     form.hidden = feedback.hidden = next.hidden = repeat.hidden = again.hidden = scores.hidden = summary.hidden = true
@@ -324,9 +331,12 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   })
   window.addEventListener('blur',pause)
   document.addEventListener('visibilitychange',() => { if (document.hidden) pause() })
-  const exam = createTheoryExam((question,contentLanguage = 'fi',reviewing) => {
+  const exam = createTheoryExam((question,contentLanguage = 'fi',practice) => {
     stopMedia()
-    if (question && question.kind !== 'text') void scene(question,contentLanguage,reviewing)
+    const available = !!practice && canRender()
+    el('te-review-practice').hidden = !available
+    if (question && available) offerDrive(question,contentLanguage,practice)
+    if (question && question.kind !== 'text') void scene(question,contentLanguage,practice)
   },restore,(items,endedAt) => {
     const day = reviewDay(new Date(endedAt))
     const entries = items.filter(item => item.answer !== undefined).map(({question,answer}) => ({
@@ -351,7 +361,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     open.textContent = round.length ? copy().resume : copy().title
     options.querySelector('legend')!.textContent = shared().choose
     submit.textContent = copy().check
-    timedClip.textContent = copy().timedClip
+    timedClip.textContent = examClip.textContent = copy().timedClip
     repeat.textContent = copy().retry
     again.textContent = copy().again
     el('theory-leave').textContent = shared().leave

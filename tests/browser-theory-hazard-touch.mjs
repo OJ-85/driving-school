@@ -47,6 +47,19 @@ export default async function theoryHazardTouch(root,base) {
       if(!back){
         assert.ok(await field('theory-clip').isHidden())
         assert.ok(await field('theory-description').isVisible())
+        await field('theory-leave').tap()
+        await field('open-theory-exam').evaluate(node=>node.click())
+        await field('te-start').tap()
+        await field('te-finish').tap()
+        await field('te-submit').tap()
+        await field('te-mistakes').locator('summary').tap()
+        await field('te-mistakes').locator('button[data-index="65"]').tap()
+        await field('theory-description').locator('p').waitFor()
+        assert.ok(await field('te-review-practice').isHidden())
+        assert.ok(await field('theory-play').isHidden())
+        assert.match(await field('theory-media-status').innerText(),/Read the description/)
+        await field('te-review-back').tap()
+        assert.ok(await field('te-scores').isVisible())
         continue
       }
       const schedule=await field('theory-schedule').innerText()

@@ -9,13 +9,19 @@ import { showTheoryAnswers } from './theory-answers'
 const el = (id: string) => document.getElementById(id)!
 const button = (id: string) => el(id) as HTMLButtonElement
 
-export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage?:LessonLanguage, reviewing?:boolean) => void, restore: () => void,
+export interface ExamPractice {
+  leave:()=>void
+  resume:()=>void
+}
+
+export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage?:LessonLanguage, practice?:ExamPractice) => void, restore: () => void,
   saveAnswers: (items: TheoryItem[], endedAt: number) => Promise<void>, language: () => LessonLanguage) {
   const panel = el('theory-exam-panel'), open = button('open-theory-exam'), heading = el('te-title')
   const questions = el('te-questions'), confirm = el('te-confirm'), result = el('te-result'), intro = el('te-intro')
   const review = el('te-review'), previous = button('te-review-prev'), next = button('te-review-next')
   const mistakes = el('te-mistakes') as HTMLDetailsElement
   let missedIndices:number[] = [], reviewPosition = 0
+  let resumePosition:number | undefined
   const options = el('te-answers') as HTMLFieldSetElement, jump = el('te-jump') as HTMLSelectElement
   const clock = el('te-clock'), counter = el('te-counter'), notice = el('te-storage')
   let exam: TheoryExam | undefined, timer: number | undefined
@@ -107,7 +113,13 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     law.textContent = source.title
     previous.disabled = position === 0
     next.disabled = position === missedIndices.length-1
-    showMedia(question,contentLanguage,true)
+    showMedia(question,contentLanguage,{
+      leave() {
+        resumePosition = position
+        hidePanel()
+      },
+      resume:openExam,
+    })
     heading.focus()
   }
   previous.onclick = () => showReview(reviewPosition-1)
@@ -259,7 +271,14 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     heading.lang = language()
     heading.textContent = copy().title
     heading.focus()
-    if (exam?.ended) showResult(exam)
+    if (exam?.ended) {
+      showResult(exam)
+      if (resumePosition !== undefined) {
+        mistakes.open = true
+        showReview(resumePosition)
+        resumePosition = undefined
+      }
+    }
     else if (exam) enterAttempt()
   }
   button('te-start').addEventListener('click',start)
@@ -292,8 +311,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
   })
   button('te-back').addEventListener('click',showQuestion)
   button('te-submit').addEventListener('click',()=>{ if(checkTime()) finish(false) })
-  button('te-leave').addEventListener('click',()=>{
-    if (exam?.ended) { exam = undefined; persist(); updateOpen() }
+  function hidePanel() {
     review.hidden = true
     showMedia()
     el('theory-form').before(el('theory-media'))
@@ -301,6 +319,10 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     setWarning(0)
     document.body.classList.remove('clips-open','theory-text')
     el('drive-panel').hidden = false
+  }
+  button('te-leave').addEventListener('click',()=>{
+    if (exam?.ended) { exam = undefined; persist(); updateOpen() }
+    hidePanel()
     restore()
     open.focus()
   })
@@ -314,6 +336,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
       if (reset === undefined || currentDataReset() !== reset) throw new Error('Teoriakokeen tallennustila ei ole käytettävissä.')
       sessionStorage.setItem(theoryExamKey,packTheoryExam(attempt,reset))
       exam = attempt
+      resumePosition = undefined
       stopTimer()
     },
     get active() { return !panel.hidden },
