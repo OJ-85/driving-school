@@ -14,6 +14,10 @@ import {replayUnits} from './replay-units'
 
 const road=turnRoads['cycle-turn']
 
+function onCrossing(z:number,length:number) {
+  return z-length<=road.southEdge && z+length>=road.northEdge
+}
+
 export function riderGap(frame:CycleTurnState) {
   return nearbyGap(frame,{x:road.trackX,z:frame.cyclistZ,heading:0},frame.riderKind)
 }
@@ -82,7 +86,7 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
     // Use the same leading and trailing edges as the two timeline markers.
     const remaining=frame.cyclistZ-length-road.southEdge
     other.push(remaining>0 ? copy.toCrossing+' '+distance(remaining) :
-      frame.cyclistZ+length<road.northEdge ? copy.clear : copy.onCrossing)
+      onCrossing(frame.cyclistZ,length) ? copy.onCrossing : copy.clear)
     return {...adviceAt(frame),reading:own.join(' · ')+'\n'+other.join(' · ')}
   }
 
@@ -103,6 +107,12 @@ export function cycleTurnGuide(frames:readonly Session[],language:LessonLanguage
     drawTrace('trace-player',recordedTrace(own,frame.tick))
     drawTrace('trace-traffic',recordedTrace(traffic,frame.tick,1.4))
     document.getElementById('rider-gap')!.setAttribute('d',riderGap(frame)?.path ?? '')
+    const crossing=document.getElementById('rider-crossing')!
+    crossing.setAttribute('display',onCrossing(frame.cyclistZ,length) ? 'inline' : 'none')
+    crossing.setAttribute('x',String(road.trackX-road.trackWidth/2))
+    crossing.setAttribute('y',String(road.northEdge))
+    crossing.setAttribute('width',String(road.trackWidth))
+    crossing.setAttribute('height',String(road.southEdge-road.northEdge))
     const marker=document.getElementById('rider-position')!
     marker.setAttribute('cx',String(road.trackX))
     marker.setAttribute('cy',String(frame.cyclistZ))

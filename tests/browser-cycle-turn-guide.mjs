@@ -1,9 +1,26 @@
 import assert from 'node:assert/strict'
-import {replayBrowser} from './replay-browser.mjs'
+import {replayBrowser,resizeOverhead} from './replay-browser.mjs'
 
 export default async function cycleTurnGuide(page,base) {
   const {by,text,ready,click,language,reload,savedReplay}=await replayBrowser(page)
   const moment=key=>by('junction-guide').locator('[data-moment="'+key+'"]')
+  async function checkView(width,height,occupied) {
+    await resizeOverhead(page,width,height)
+    const margins=await page.evaluate(()=>{
+      const rect=selector=>document.querySelector(selector).getBoundingClientRect()
+      const svg=rect('#junction-paths svg'),caption=rect('#junction-caption'),place=rect('.location')
+      const labels=Math.max(caption.right,place.right)
+      const clearance=selector=>{
+        const r=rect(selector)
+        return Math.min(r.width,r.height,r.left-labels,svg.right-r.right,r.top-svg.top,svg.bottom-r.bottom)
+      }
+      return {labels:caption.top-place.bottom,rider:clearance('#rider-position'),
+        arrow:clearance('#trace-traffic-arrow'),crossing:clearance('#rider-crossing')}
+    })
+    assert.equal(await by('rider-crossing').getAttribute('display'),occupied ? 'inline' : 'none')
+    if(!occupied) delete margins.crossing
+    for(const [key,value] of Object.entries(margins)) assert.ok(value>0,width+'×'+height+' '+key+' margin '+value)
+  }
   async function jump(key) {
     assert.equal(await moment(key).count(),1,key+' in '+await text('junction-moments'))
     await moment(key).evaluate(node=>{node.click();window.advance()})
@@ -58,15 +75,18 @@ export default async function cycleTurnGuide(page,base) {
   assert.match(await text('shared-reading'),/Your car .*Gap .*\nE-scooter rider .*To cycle crossing/)
   async function shot(key) {
     if(!process.env.CYCLE_SCREENSHOTS) return
-    await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'end'}))
+    if(key!=='mobile') await by('junction-guide').evaluate(node=>node.scrollIntoView({block:'end'}))
     await page.screenshot({path:'output/cycle-'+key+'.png'})
   }
   const shoulder=await jump('shoulderCheck')
+  await checkView(568,320,false)
+  await checkView(800,620,false)
   const turn=await jump('turn')
   const atTurn=await text('shared-reading')
   assert.match(await by('rider-gap').getAttribute('d'),/^M.+ L/)
   await shot('turn')
   const contact=await jump('scooterContact')
+  assert.equal(await by('rider-crossing').getAttribute('display'),'inline')
   assert.match(await text('shared-reading'),/Gap 0 cm/)
   assert.equal(await by('rider-gap').getAttribute('d'),'')
   assert.ok(mirror<shoulder && shoulder<turn && turn<=contact)
@@ -80,6 +100,7 @@ export default async function cycleTurnGuide(page,base) {
   assert.equal(await jump('turn'),turn)
   assert.ok(await by('junction-paths').isHidden())
   assert.equal(await text('shared-reading'),atTurn)
+  assert.equal(await page.locator('.side-replay-labels').count(),0)
   await click('primary')
   await language('sv')
   await savedReplay()
@@ -93,11 +114,13 @@ export default async function cycleTurnGuide(page,base) {
   await drive(false,336)
   assert.match(await text('junction-guide-title'),/cyclist/)
   const entry=await jump('crossing')
+  await checkView(1320,840,true)
   assert.match(await text('shared-reading'),/Cyclist .*On cycle crossing/)
   await shot('entry')
   const y=Number(await by('rider-position').getAttribute('cy'))
   assert.ok(await by('trace-traffic-future').getAttribute('d'))
   const clear=await jump('across')
+  await checkView(1320,840,false)
   assert.match(await text('shared-reading'),/Clear of cycle crossing/)
   assert.doesNotMatch(await text('shared-reading'),/Gap|Braking|Waiting/)
   assert.equal(await by('rider-gap').getAttribute('d'),'')
@@ -116,15 +139,25 @@ export default async function cycleTurnGuide(page,base) {
   assert.ok(await by('junction-paths').isHidden())
   await click('show-paths')
   await click('primary')
+  assert.equal(await page.locator('.side-replay-labels').count(),0)
   await language('fi')
   await savedReplay()
-  await page.setViewportSize({width:390,height:844})
   assert.equal(await jump('crossing'),entry)
+  await checkView(320,520,true)
+  await shot('compact')
   assert.match(await text('shared-reading'),/Pyöräilijä .*Jatkeella/)
   assert.equal(await jump('across'),clear)
+  await checkView(568,320,false)
+  await checkView(390,844,false)
   assert.match(await text('shared-reading'),/Jatkeen yli/)
   assert.match(await text('junction-guide-title'),/pyöräilijää/)
   assert.ok(await by('junction-guide').evaluate(node=>node.scrollWidth<=node.clientWidth))
+  await by('shared-reading').evaluate(node=>node.scrollIntoView({block:'start'}))
+  assert.ok(await by('shared-reading').evaluate(node=>{
+    const r=node.getBoundingClientRect()
+    return r.top>=document.getElementById('viewport').getBoundingClientRect().bottom-1 &&
+      r.bottom<=innerHeight && node.scrollWidth<=node.clientWidth
+  }))
   await shot('mobile')
   return {mirror,shoulder,turn,contact,entry,clear}
 }

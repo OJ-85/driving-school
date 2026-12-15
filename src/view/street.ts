@@ -33,7 +33,7 @@ import { thawOutline, thawRoad } from '../sim/gravel-thaw'
 import { ruralTour, ruralRoad, ruralTraffic } from '../sim/rural-tour'
 import { carriageway, motorway, motorwayEntrySign, motorwayRampSign, motorwayBoardLimit, winterMotorway, opposingRoad, rampShift } from '../content/motorway-road'
 import { destinationBoard } from './destination-board'
-import { aboveFocus, courseBayFraming, kallioFraming, narrowStreetFraming, parkingBayFraming, roundaboutFraming, stationFraming } from './world-views'
+import { aboveFocus, courseBayFraming, cycleTurnFraming, kallioFraming, narrowStreetFraming, parkingBayFraming, roundaboutFraming, stationFraming } from './world-views'
 import { signedRoadFor, overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, schoolRoad, narrowRoad, roundaboutNetwork, twoLaneRoundabout, turnRoads } from '../content/road-scenarios'
 import type { RoadGround, RoadStrip } from '../content/road-network'
 import { junctionSign } from './junction-sign'
@@ -2558,6 +2558,7 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       const framing=replay && state.world==='course' ? courseBayFraming(state,canvasSize.width,canvasSize.height,camera.fov) :
         replay && state.world==='parking' ? parkingBayFraming(state,canvasSize.width,canvasSize.height,camera.fov) :
         replay && state.world==='roundabout' ? roundaboutFraming(state,canvasSize.width,canvasSize.height,camera.fov) :
+        replay && state.world==='cycle-turn' ? cycleTurnFraming(state,canvasSize.width,canvasSize.height,camera.fov) :
         replay && state.world==='narrow-street' ? narrowStreetFraming(state,canvasSize.width,canvasSize.height,camera.fov) :
         replay && state.world==='kamppi' ? stationFraming(state,camera.aspect,camera.fov) :
         replay && state.world==='kallio' ? kallioFraming(state,camera.aspect,camera.fov) :
