@@ -52,6 +52,8 @@ Valitse uusinnassa **Jarrutus ruudun luona** tai **Koko auto ruudussa**. Vertaa 
 
 Valitse **Vapaa ajo**, kun haluat tutustua Koivulan kuuteen asuinkatuun. Voit ajaa omaa reittiä tai valita navigaattorista kirjaston, puiston tai torin. Navigaattori kertoo suomeksi seuraavan käännöksen ja kadun nimen sekä ilmoittaa saapumisesta. Jos valitset toisen kadun, kuulet päivitetyn ohjeen. Tekstiohjeet näkyvät valitsemallasi kielellä myös silloin, kun mykistät puhutut reittiohjeet ääniasetuksissa. Perillä voit jatkaa ajamista. Valitse **Päätä ajo** nähdäksesi ajomatkan ja tapahtumat. Ajohistoriasta voit palata tapahtuman ajohetkeen.
 
+Koivulassa sininen nimikilpi tien oikealla puolella kertoo seuraavan risteävän kadun nimen. Voit verrata sitä navigaattorin kääntymisohjeeseen tai suunnistaa ilman opastusta.
+
 Avaa **Reittikartta** ennen lähtöä tai tauolla. Sininen piste näyttää sijaintisi reitillä ja lippu määränpään. Luettelossa näet kunkin katuosuuden pituuden ja kääntymissuunnan. Jos ajat toista kautta, voit seuraavalla tauolla katsoa uuden reitin ja jäljellä olevan matkan.
 
 Valitse tauolla **Määränpää ajon jatkuessa**, jos haluat vaihtaa kohdetta, kytkeä opastuksen pois tai jatkaa periltä uuteen paikkaan. Voit vertailla reittejä kartalla. Vain viimeinen valinta ennen ajon jatkamista tallentuu. Uusinnan **Määränpää vaihtui** näyttää edellisen ja uuden valinnan. Vanhan tallenteen virhetilanteesta jatkettaessa käytössä on alkuperäinen määränpää.
