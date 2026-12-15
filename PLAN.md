@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Vapaan ajon reittikartta (4.7, 6.5 ja 16.9). Koivulan navigaattorista voi avata kartan ennen lähtöä ja tauolla. Kartta ja vaiheittaiset ohjeet seuraavat samoja katuvalintoja kuin puheopastus. Jäljellä oleva matka lasketaan nykyisestä sijainnista katujen keskilinjoja pitkin. Ajossa ja ilman määränpäätä kartta pysyy piilossa.
+
 Risteyksen harjoittelu uudelleen ajohistoriasta (6.5, 8.3–8.4, 10.5 ja 15.1). Ajohistoria ja arvosanapainikkeet erottavat harjoituksen oletusliikenteen, rauhallisen liikenteen ja vilkkaan liikenteen. Uuteen raporttiin tallentuva valinta säilyy uusinnan poistuttuakin. Vanhan raportin valinta luetaan tarvittaessa sen tallenteesta. Harjoittelupainike avaa saman risteyksen ja kelin itsenäiseen harjoitukseen. Synkronointi ja varmuuskopion lukija tarkistavat, että raportti ja tallenne vastaavat toisiaan.
 
 Kärkikolmioristeyksen keli ja liikennetiheys (6.5, 10.5, 12.6 ja 16.9). Koivukadun ja Lehmustien risteyksessä voi vaihtaa kuivan tien, sateen ja lumivallin välillä liikennetiheyttä vaihtamatta. Alue- ja pakettisuodattimet rajaavat myös kelivalintaa. Testit kattavat yhdeksän yhdistelmää, myöhemmin saapuvien autojen nopeuden ja jarrutuksen sekä tallennetun ajon toiston.

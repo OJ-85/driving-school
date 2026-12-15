@@ -4,6 +4,7 @@ import { freeDestinations, freeDriveId, freeLanes, freeTurn } from '../src/conte
 import { freeCue, freeNavigation, startFreeDrive, stepFreeDrive } from '../src/sim/free-driving'
 import freeVoice from '../src/content/free-driving-voice.json'
 import { navigationSpeech } from '../src/view/driving-speech'
+import { freeItinerary } from '../src/view/free-itinerary'
 import { newRecording, reconstruct, startRecording } from '../src/sim/replay'
 import { playRecording } from '../src/sim/headless'
 import { packReplay } from '../src/learning/history'
@@ -41,6 +42,25 @@ it('provides a matching Finnish recording and caption for every approach, destin
   expect([...spoken].sort()).toEqual(Object.keys(transcripts).sort())
   expect(Object.keys(import.meta.glob('/src/audio/fi/free-driving/*.mp3',{query:'?url'})).sort())
     .toEqual([...spoken].map(cue=>'/src/audio/fi/free-driving/'+cue+'.mp3').sort())
+})
+
+it('previews the navigator from the current position through to each destination',()=>{
+  expect(freeItinerary(startFreeDrive(0),'fi')).toBeUndefined()
+  expect(freeItinerary({...startFreeDrive(1),arrived:true},'sv')).toBeUndefined()
+  for(const [lane,road] of freeLanes.entries()) for(const destination of [1,2,3]) {
+    const state={...startFreeDrive(destination),lane,x:road.to.x-27*road.dx,z:road.to.z-27*road.dz}
+    const route=freeItinerary(state,'en')!
+    expect(route.start).toEqual({x:state.x,z:state.z})
+    expect(route.end.id).toBe(freeDestinations[destination])
+    expect(route.steps[0]).toBe('Current street · '+road.street.name+' · 27 m')
+    expect(route.points).toHaveLength(route.steps.length+1)
+    if(route.steps.length>1) {
+      const instruction=freeNavigation(state)!
+      const action={left:'Turn left',right:'Turn right',ahead:'Continue straight',arrived:''}
+      expect(route.steps[1]).toBe(action[instruction.action]+' · '+instruction.street+' · 90 m')
+      expect(route.points[2]).not.toBe(road.from)
+    }
+  }
 })
 
 it('routes from every legal approach to each destination and allows the driver to take a different turn',() => {
