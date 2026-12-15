@@ -1,6 +1,11 @@
 // Playwright CLI. Advance only the animation clock; the normal UI, inputs,
 // simulation, renderer, assessment and replay all run in the production page.
-async (page, {prepare, completeLessons} = {}) => {
+async (page, {prepare, completeLessons, language='fi'} = {}) => {
+  const copy = {
+    fi:{bay:'Varikon pysäytysruutu',reflect:'Arvioi oma ajosi',passed:'Koeajo hyväksytty',history:'Edistyminen',close:'Sulje'},
+    sv:{bay:'Stopprutan vid depån',reflect:'Bedöm din egen körning',passed:'Godkänt körprov',history:'Framsteg',close:'Stäng'},
+    en:{bay:'Depot stopping bay',reflect:'Assess your driving',passed:'Driving test passed',history:'Progress',close:'Close'},
+  }[language]
   const context = await page.context().browser().newContext({viewport:{width:1280,height:720}})
   try {
     await prepare?.(context)
@@ -36,7 +41,7 @@ async (page, {prepare, completeLessons} = {}) => {
     })
     await learner.goto(page.url())
     await completeLessons?.(learner)
-    const drive = (omitMirror=false) => learner.evaluate(async omitMirror => {
+    const drive = (omitMirror=false) => learner.evaluate(async ({omitMirror,language,copy}) => {
       const byId = id => document.getElementById(id)
       const frame = () => window.examFrame()
       const key = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true }))
@@ -47,8 +52,9 @@ async (page, {prepare, completeLessons} = {}) => {
       const itinerary = byId('exam-itinerary')
       itinerary.querySelector('summary').click()
       const stops = [...itinerary.querySelectorAll('li')].map(row => row.textContent)
-      if (!itinerary.open || itinerary.hidden || stops.join('|') !==
-        'Koivukatu · 0 km|Lehmustie · 1,31 km|Koulukatu · 2,74 km|Puistotie · 4,02 km|Rantatie · 5,32 km|Varikkokatu · 6,76 km|Varikon pysäytysruutu · 7,68 km')
+      const streetsOnRoute=['Koivukatu','Lehmustie','Koulukatu','Puistotie','Rantatie','Varikkokatu',copy.bay]
+      const route=[0,1.31,2.74,4.02,5.32,6.76,7.68].map((km,i)=>streetsOnRoute[i]+' · '+km.toLocaleString(language)+' km')
+      if (!itinerary.open || itinerary.hidden || itinerary.lang!==language || stops.join('|') !== route.join('|'))
         throw new Error('Exam itinerary: ' + stops.join(', '))
       click('primary')
       if (!itinerary.hidden) throw new Error('Route preview still visible during inspection')
@@ -110,14 +116,15 @@ async (page, {prepare, completeLessons} = {}) => {
         frame()
         if (i%80 === 0) await new Promise(resolve => setTimeout(resolve,0))
       }
-      if (byId('title').textContent !== 'Arvioi oma ajosi' || !byId('exam-report').hidden) throw new Error('Expected self-assessment before the clean exam result')
+      if (byId('title').textContent !== copy.reflect || !byId('exam-report').hidden)
+        throw new Error('Expected '+copy.reflect+' before the result, got '+byId('title').textContent)
       for (const select of byId('self-assessment').querySelectorAll('select')) select.value = '1'
       byId('self-assessment').requestSubmit()
       const grades = Array.from(byId('exam-grades').rows, row => [row.cells[1].textContent, row.cells[2].textContent])
       return { title: byId('title').textContent, duration: byId('description').textContent,
         grades, report: byId('exam-runs').textContent,
         streets: [...streets], parkingFrames, distance: byId('trip').textContent }
-    },omitMirror)
+    },{omitMirror,language,copy})
     const clickButton = name => learner.getByRole('button', { name, exact: true }).evaluate(button => button.click())
     if (await page.evaluate(() => new URL(location.href).searchParams.has('recommendation'))) {
       await learner.locator('#startup').waitFor({state:'hidden'})
@@ -141,14 +148,14 @@ async (page, {prepare, completeLessons} = {}) => {
     for (let count = 1; count <= 3; count++) {
       await learner.locator('#startup').waitFor({ state: 'hidden' })
       run = await drive()
-      if (run.title !== 'Koeajo hyväksytty' ||
+      if (run.title !== copy.passed ||
           run.streets.join() !== 'Koivukatu,Lehmustie,Koulukatu,Puistotie,Rantatie,Varikkokatu' ||
           !run.parkingFrames || run.grades.length !== 4 ||
           run.grades.some(([own, game]) => own !== '1' || game !== '5')) throw Error(JSON.stringify(run))
-      await clickButton('Edistyminen')
+      await clickButton(copy.history)
       await learner.locator('#exam-readiness').filter({ hasText: count + '/3' }).waitFor()
       if (await learner.locator('#history-exam option').count() !== count) throw new Error('Exam history count mismatch')
-      await clickButton('Sulje')
+      await clickButton(copy.close)
       if (completeLessons) {
         const {ticks,replay} = await replayEnd('#exam-runs > li:last-child > button')
         return {result:run.title,streets:run.streets,ticks,replay}
@@ -158,7 +165,7 @@ async (page, {prepare, completeLessons} = {}) => {
     async function replayEnd(button) {
       await learner.locator(button).evaluate(el=>el.click())
       await learner.locator('#timeline').waitFor()
-      return learner.evaluate(() => {
+      return learner.evaluate(language => {
         const timeline = document.getElementById('timeline')
         const ticks = Number(timeline.max)
         if (!(ticks >= 15*60*60)) throw Error('Expected at least 15 minutes of driving at 60 ticks/s')
@@ -166,11 +173,12 @@ async (page, {prepare, completeLessons} = {}) => {
         timeline.dispatchEvent(new Event('input'))
         window.examFrame()
         const replay = document.getElementById('timestamp').textContent
-        const end = (ticks/60).toLocaleString('fi',{minimumFractionDigits:1,maximumFractionDigits:1})+' s'
-        if (timeline.value !== timeline.max || replay !== end+' / '+end+' · 0,0 km/h')
+        const decimal = value => value.toLocaleString(language,{minimumFractionDigits:1,maximumFractionDigits:1})
+        const end = decimal(ticks/60)+' s'
+        if (timeline.value !== timeline.max || replay !== end+' / '+end+' · '+decimal(0)+' km/h')
           throw Error('Unexpected replay end at tick '+ticks+': '+replay)
         return {ticks,replay}
-      })
+      },language)
     }
     const {ticks,replay} = await replayEnd('#exam-runs > li:last-child > button')
     const expected = ['start','lehmustie','koulukatu','puistotie','rantatie','varikkokatu','arrival','parking']

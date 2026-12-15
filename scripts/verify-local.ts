@@ -12,11 +12,17 @@ const types:Record<string,string>={
   '.json':'application/json','.mp3':'audio/mpeg','.webp':'image/webp',
 }
 const prefix='/driving-school/'
-const args=process.argv.slice(2)
-const guided=args[0]==='--path'
-const exam=args[0]==='--exam' || guided
-if(args.length && (!exam || args.length>2 || (args[1] && !['--browser=chrome','--browser=edge'].includes(args[1]))))
-  throw Error('Usage: npm run test:release or npm run test:exam / test:path -- [--browser=chrome|edge]')
+const [mode,...options]=process.argv.slice(2)
+const guided=mode==='--path'
+const exam=mode==='--exam' || guided
+const browserOption=options.find(option=>option.startsWith('--browser='))
+const locale=options.find(option=>option.startsWith('--language='))
+const language=locale?.slice('--language='.length) ?? 'fi'
+if ((mode!==undefined && !exam) ||
+    (browserOption && !['--browser=chrome','--browser=edge'].includes(browserOption)) ||
+    (locale && (!guided || !['fi','sv','en'].includes(language))) ||
+    options.length!==Number(!!browserOption)+Number(!!locale))
+  throw Error('Usage: npm run test:release, test:exam -- [--browser=chrome|edge] or test:path -- [--browser=chrome|edge] [--language=fi|sv|en]')
 if(!existsSync('dist/game-cache.js')) throw Error('Missing build. Run npm run release:local first.')
 const {path,files,checksum}=readLocalPackage('dist','output')
 console.log(path,'·',Object.keys(files).length,'files · SHA-256',checksum)
@@ -47,8 +53,8 @@ async function stop() {
   await closed
 }
 
-const executablePath=args[1] ? undefined : process.env.PLAYWRIGHT_CHROMIUM
-const channel=args[1]==='--browser=chrome' ? 'chrome' : args[1]==='--browser=edge' ||
+const executablePath=browserOption ? undefined : process.env.PLAYWRIGHT_CHROMIUM
+const channel=browserOption==='--browser=chrome' ? 'chrome' : browserOption==='--browser=edge' ||
   (!executablePath && process.platform==='win32') ? 'msedge' : undefined
 const browser=await chromium.launch({
   executablePath,channel,
@@ -117,17 +123,18 @@ function fixture(name:string) {
 async function verifyPath(base:string) {
   const page=await browser.newPage()
   await page.goto(base+'?seed=fixed')
-  console.log('Guided path in',channel ?? 'Chromium',browser.version())
+  console.log('Guided path in',language,channel ?? 'Chromium',browser.version())
   // Use one fresh profile, with the same landing page as a first-time learner.
   // The exam fixture owns that profile and installs its clock after lesson 4.
   const result=await fixture('full-exam')(page,{
+    language,
     prepare:async(context:BrowserContext)=>{
       context.on('page',learner=>learner.on('pageerror',error=>errors.push(error.message)))
       await context.addInitScript(()=>Object.defineProperty(navigator,'webdriver',{value:false}))
-      console.log('Practice course',await fixture('handling-lessons')(page,{profile:context}))
+      console.log('Practice course',await fixture('handling-lessons')(page,{profile:context,language}))
     },
     completeLessons:async(learner:Page)=>{
-      console.log('Residential lessons',await fixture('residential-lessons')(page,{returningLearner:learner}))
+      console.log('Residential lessons',await fixture('residential-lessons')(page,{returningLearner:learner,language}))
     },
   })
   console.log('Short exam',result)

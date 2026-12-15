@@ -612,6 +612,8 @@ Komento `npm run test:exam` tarkistaa ensin unohtuneesta peilitarkistuksesta ann
 
 Tarkista koko opetuspolku komennolla `npm run test:path -- --browser=chrome` tai `npm run test:path -- --browser=edge` paketin rakentamisen jälkeen. Testi aloittaa uudessa selainprofiilissa, ajaa tunnit 1–4, lataa pelin uudelleen, ajaa tunnit 5–8 ja siirtyy palautteesta 15 minuutin koeajoon. Lopuksi se tarkistaa itsearvion, tuloksen ja uusinnan keston. Oikeassa käännöksessä testi seuraa peili-, katve- ja vilkkuohjeita ja odottaa, kunnes opettaja kertoo pyöräilijän ylittäneen tien. Testi käyttää pelin ohjaimia ja nopeuttaa simulaation kelloa asuntoalueella ja kokeessa. Se ei mittaa, kuinka oppijat ymmärtävät ohjeet. Sitä varten on [viiden oppijan pelitesti](PELITESTI.md).
 
+Polkutestin oletuskieli on suomi. Aja sama polku ruotsiksi komennolla `npm run test:path -- --browser=edge --language=sv` tai englanniksi komennolla `npm run test:path -- --browser=chrome --language=en`. Voit valita selaimen ja kielen toisistaan riippumatta. Testi valitsee kielen ensimmäisellä tunnilla ja tarkistaa, että valinta säilyy viidennelle tunnille palattaessa sekä koeajossa ja uusinnassa.
+
 Voit rajata viimeisen vaiheen tiettyihin selaintesteihin. Muut tarkistukset ajetaan aina kokonaan. Esimerkiksi molemmat kääntymisharjoitukset voi tarkistaa näin.
 
 ```sh
