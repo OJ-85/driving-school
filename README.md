@@ -72,6 +72,8 @@ Uusinnassa voit valita hetken, jolloin risteävä auto lähestyy. Kulkusuunta, k
 
 Puhelimessa voit selata uusinnan tapahtumia ja katsoa samalla tietä. Napauta aikajanaa tai tapahtumaa, niin näet valitsemasi hetken. Pystyasennossa ohjaimet ovat tienäkymän alla. Vaaka-asennossa ne ovat sen vieressä, jos näytön leveys riittää. Hyvin pienessä ikkunassa voit vierittää koko sivua.
 
+Voit tutustua uusintaan kosketusnäytöllä jo ennen ensimmäistä harjoitusajoa. Valitse **Katso esimerkkiajo risteyksessä** ja seuraa keltaista autoa. Voit vaihtaa kuvakulmaa ja hypätä törmäyshetkeen. **Sulje esimerkkiajo** palauttaa sinut aiemmin valitsemaasi harjoitukseen. Esimerkistä ei synny merkintää ajohistoriaan.
+
 Vapaa ajo kirjaa läheltä piti -tilanteen, jos autojen korien väli jää enintään 50 senttimetriin ja ajat lähimmällä hetkellä vähintään 15 km/h. Nämä ovat harjoituksen arviointirajoja. Kun autot ovat erkaantuneet, palautteesta näet mitatun välin ja nopeuden. Tapahtuman valitseminen vie uusinnan lähimmän sivuutuksen kohdalle.
 
 Ennen käännöstä tarkista kääntymispuolen peili ja katve. Vasemmalle kääntyessä myös taustapeili kelpaa. Vapaa ajo tunnistaa havainnot risteystä edeltävillä 35 metrillä ennen käännöksen alkua. Voit tarkistaa katveen olkapainikkeella tai kääntämällä näkymää olan yli. Palautteesta näet erikseen puuttuneen peili- ja katvetarkistuksen. Tapahtuma avaa uusinnan käännöksen alusta.

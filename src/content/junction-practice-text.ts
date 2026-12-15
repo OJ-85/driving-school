@@ -6,6 +6,8 @@ export const junctionLabels = {
 export const junctionPractice = {
   fi:{
     sample:'Katso esimerkkivirhe',example:'Esimerkkiajo',
+    preview:'Katso esimerkkiajo risteyksessä',close:'Sulje esimerkkiajo',exampleCar:'Keltainen auto',
+    loading:'Ladataan esimerkkiajoa…',failed:'Esimerkkiajoa ei voitu ladata. Yritä uudelleen.',
     exampleHelp:'Esimerkissä keltainen auto ajaa sinisen auton eteen. Tarkastele tilannetta molemmista kuvakulmista.',
     ambulanceClear:'Ylitit risteyksen häiritsemättä ambulanssin kulkua.',
     ambulanceTip:'Anna hälytysääntä ja sinivaloja käyttävälle ajoneuvolle esteetön kulku myös sen lähestyessä vasemmalta.',
@@ -21,6 +23,8 @@ export const junctionPractice = {
   },
   sv:{
     sample:'Visa ett exempel på ett misstag',example:'Exempelkörning',
+    preview:'Se ett exempel i en korsning',close:'Stäng exempelkörningen',exampleCar:'Den gula bilen',
+    loading:'Laddar exempelkörningen…',failed:'Det gick inte att ladda exempelkörningen. Försök igen.',
     exampleHelp:'Den gula bilen kör ut framför den blå bilen. Granska situationen ur båda kameravinklarna.',
     ambulanceClear:'Du körde genom korsningen utan att hindra ambulansen.',
     ambulanceTip:'Ge ett utryckningsfordon med siren och blåljus fri väg även när det närmar sig från vänster.',
@@ -36,6 +40,8 @@ export const junctionPractice = {
   },
   en:{
     sample:'Watch an example mistake',example:'Example drive',
+    preview:'Watch an example at a junction',close:'Close example drive',exampleCar:'Yellow car',
+    loading:'Loading example drive…',failed:'Could not load the example drive. Try again.',
     exampleHelp:'The yellow car pulls out in front of the blue car. Watch the incident from both camera angles.',
     ambulanceClear:'You crossed the junction without holding up the ambulance.',
     ambulanceTip:'Keep the way clear for an emergency vehicle using its siren and blue lights, even when it approaches from the left.',

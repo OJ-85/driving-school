@@ -40,10 +40,10 @@ function projectJunction(state:State, guide:JunctionReplay) {
   showSightLine(state)
 }
 
-export function junctionGuide(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[]) {
+export function junctionGuide(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[],exampleCar?:string) {
   const guide=junctionReplay(frames)
   if(!guide) return
-  const measurements=junctionMeasurements(frames,inputs,language)!
+  const measurements=junctionMeasurements(frames,inputs,language,exampleCar)!
   const copy=junctionReplayText[language]
   const title=guide.junction==='stop' ? copy.stopTitle : guide.signed ? copy.yieldTitle :
     guide.junction==='right' ? junctionFeedback[language].rightTitle : copy.emptyTitle

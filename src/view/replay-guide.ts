@@ -53,8 +53,8 @@ function projectPaths(camera:PerspectiveCamera,state:Session) {
 
 type Marker={key:string,label:string,tick?:number,missing?:string,view?:'driver'|'above'}
 
-function guideFor(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[]) {
-  return junctionGuide(frames,language,inputs) ?? crossingGuide(frames,language,inputs) ??
+function guideFor(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[],exampleCar?:string) {
+  return junctionGuide(frames,language,inputs,exampleCar) ?? crossingGuide(frames,language,inputs) ??
     roundaboutGuide(frames,language) ?? cycleTurnGuide(frames,language) ?? leftTurnGuide(frames,language) ??
     departureGuide(frames,language) ?? laneChangeGuide(frames,language) ?? narrowStreetGuide(frames,language) ??
     busStopGuide(frames,language,inputs) ?? parkingGuide(frames,language) ?? kamppiGuide(frames,language,inputs) ??
@@ -83,8 +83,8 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
   const controls=new Map<HTMLButtonElement,number>()
   toggle.addEventListener('change',redraw)
 
-  function open(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[]) {
-    guide=guideFor(frames,language,inputs)
+  function open(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[],exampleCar?:string) {
+    guide=guideFor(frames,language,inputs,exampleCar)
     overlay.hidden=true
     preview.hidden=true
     pictured=undefined

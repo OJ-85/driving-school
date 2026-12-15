@@ -33,7 +33,7 @@ export function junctionGap(frame:State,car:CrossCar) {
 }
 
 type Side='left'|'right'
-export function junctionMeasurements(frames:readonly Session[],inputs:readonly Input[],language:LessonLanguage) {
+export function junctionMeasurements(frames:readonly Session[],inputs:readonly Input[],language:LessonLanguage,exampleCar?:string) {
   const end=frames.at(-1)
   if(end?.world!=='street') return
   const stop=end.junction==='stop',edge=stop?lineZ:junctionNetwork.entryZ
@@ -90,7 +90,7 @@ export function junctionMeasurements(frames:readonly Session[],inputs:readonly I
 
   function reading(frame:State) {
     const remaining=frame.z-carHalfSize.y-edge
-    const lines=[copy.own+' · '+speed(frame.speed)]
+    const lines=[(exampleCar ?? copy.own)+' · '+speed(frame.speed)]
     if(remaining>=0) lines.push((stop?text.line:text.entry)+' '+distance(remaining))
     else if(stop && remaining>=-5) lines.push(text.past+' '+distance(-remaining))
     for(const side of ['left','right'] as const) {
