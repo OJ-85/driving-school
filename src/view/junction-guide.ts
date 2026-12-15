@@ -4,11 +4,12 @@ import {junctionReplayText} from '../content/junction-replay-text'
 import {junctionNetwork} from '../content/road-scenarios'
 import {junctionWinter, leftSightLine} from '../content/winter-junction'
 import type {LessonLanguage} from '../content/lesson-translations'
-import {lineZ, type State} from '../sim/intersection'
+import {junctions,lineZ, type State} from '../sim/intersection'
 import type {Session} from '../sim/replay'
 import type {Input} from '../sim/vehicle'
 import {junctionMeasurements} from './junction-measurements'
 import {junctionPhase, junctionReplay, type JunctionReplay} from './junction-replay'
+import {signalReplay} from './signal-replay'
 
 const el=(id:string)=>document.getElementById(id)!
 
@@ -29,21 +30,19 @@ function showSightLine(state:State) {
     `M${x+side*1.6} ${z-0.8} l${side*7} -1.8 m${-side*1.6} -0.75 l${side*1.6} 0.75 ${-side*1.1} 1.5` : '')
 }
 
-function projectJunction(state:State, guide:JunctionReplay) {
+function projectJunction(state:State, guide?:JunctionReplay) {
   const stop=el('stop-line')
-  if (state.junction==='stop') {
-    const {missedStop}=guide.moments
-    const missed=missedStop!==undefined && state.tick>=missedStop
+  if (state.junction==='stop' || junctions[state.junction].control==='signals') {
+    const missedStop=guide?.moments.missedStop
+    const missed=missedStop!==undefined && state.tick>=missedStop ||
+      state.events.some(event=>event.rule==='redLight' || event.rule==='amberLight')
     stop.setAttribute('stroke',missed ? '#ff755a' : state.stoppedAtLine ? '#65f4b1' : '#fff')
     stop.setAttribute('d',`M0 ${lineZ-.8} v.8 h${junctionNetwork.player.street.width/2} v-.8`)
   } else stop.setAttribute('d','')
   showSightLine(state)
 }
 
-export function junctionGuide(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[],exampleCar?:string) {
-  const guide=junctionReplay(frames)
-  if(!guide) return
-  const measurements=junctionMeasurements(frames,inputs,language,exampleCar)!
+function crossingDetails(guide:JunctionReplay,language:LessonLanguage) {
   const copy=junctionReplayText[language]
   const title=guide.junction==='stop' ? copy.stopTitle : guide.signed ? copy.yieldTitle :
     guide.junction==='right' ? junctionFeedback[language].rightTitle : copy.emptyTitle
@@ -55,18 +54,29 @@ export function junctionGuide(frames:readonly Session[],language:LessonLanguage,
     const direction=guide.signed && 'side' in event && event.side ? ' · '+junctionFeedback[language][event.side] : ''
     return {key:event.key,label:copy.moments[event.key]+direction,tick:event.tick}
   })
-  timeline.push(...measurements.moments)
-  timeline.sort((a,b)=>a.tick-b.tick)
-  return {world:'street' as const,title,timeline,checks,
+  return {title,timeline,checks,
+    describe(frame:State) {
+      const phase=junctionPhase(guide,frame.tick)
+      const label=frame.gaze==='left' && phase==='blocked' ? copy.blockedCaption :
+        frame.gaze==='left' || frame.gaze==='right' ? cockpitGaze[language][frame.gaze] : title
+      return {message:copy.phase[phase],label}
+    },
+  }
+}
+
+export function junctionGuide(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[],exampleCar?:string) {
+  const guide=junctionReplay(frames)
+  const details=guide ? crossingDetails(guide,language) : signalReplay(frames,language)
+  if(!details) return
+  const measurements=junctionMeasurements(frames,inputs,language,exampleCar)!
+  const timeline=[...details.timeline,...measurements.moments].sort((a,b)=>a.tick-b.tick)
+  return {world:'street' as const,title:details.title,timeline,checks:details.checks,
     project(frame:State) {
       projectJunction(frame,guide)
       measurements.project(frame)
     },
     describe(frame:State) {
-      const phase=junctionPhase(guide,frame.tick)
-      const label=frame.gaze==='left' && phase==='blocked' ? copy.blockedCaption :
-        frame.gaze==='left' || frame.gaze==='right' ? cockpitGaze[language][frame.gaze] : title
-      return {message:copy.phase[phase],label,reading:measurements.reading(frame)}
+      return {...details.describe(frame),reading:measurements.reading(frame)}
     },
   }
 }

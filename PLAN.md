@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Liikennevalon ja pysäytysviivan uusinta (7.12, 8.4, 8.6, 9.5 ja 16.9). Tunnin 9 suoraan ajettavissa valoristeyksissä aikajana näyttää oman opastimen vaiheet, pysähdyksen ja etupuskurin ylityshetken. Keltaisen syttyessä uusinta vertaa jäljellä ollutta matkaa pelin pysähtymismalliin samoilla lähtöarvoilla kuin arviointi. Myöhemmät valonvaihdot eivät muuta ylityshetken palautetta.
+
 Avoimet kysymykset harjoituskokeessa (14.5, 16.9 ja 16.10). Ennen palautusta oppija näkee vastaamatta jääneiden kysymysten määrän kussakin osiossa ja pääsee osion ensimmäiseen avoimeen tehtävään. Siirtyminen käyttää alkuperäistä kysymysjärjestystä ja säilyttää määräajan. Vastauksia ei arvioida ennen palautusta tai ajan päättymistä.
 
 Harjoitukseen koetuloksesta (13.3, 14.5, 14.10 ja 16.9). Virheen tai ohitetun tehtävän tarkastelusta voi siirtyä vastaavaan ajoon samoilla asetuksilla kuin teoriaharjoituksesta. Riskikysymykseen liittyvä havaintoharjoitus avaa täsmälleen saman tallenteen. Klipistä palataan suoraan kysymykseen ja ajosta tulospainikkeen kautta. Siirtyminen säilyttää päättyneen kokeen vastaukset, arvioinnin ja välikertauksen.

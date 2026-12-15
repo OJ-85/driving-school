@@ -4,6 +4,7 @@ import { HZ, junctions, lightsAt, lineZ, neutral, start, step, type State } from
 import { junctionLights } from '../src/sim/traffic-lights'
 import { newRecording, reconstruct } from '../src/sim/replay'
 import { eventsFor } from '../src/learning/assessment'
+import { junctionGuide } from '../src/view/junction-guide'
 
 beforeAll(prepareCollisions)
 const gas = {...neutral, gas:true}
@@ -43,6 +44,34 @@ describe('traffic-light junction', () => {
     const stopped = step({...base, tick:onset, speed:0, z:line+0.003, amberCommitted:true}, brake)
     expect(stopped.amberCommitted).toBe(false)
   })
+  it.each([0,9])('explains the amber decision from the pre-change frame, brake delay %i',delay=>{
+    const frames=[start(85,'signalsAmber')]
+    const inputs=[]
+    while(frames.at(-1)!.outcome==='driving') {
+      const state=frames.at(-1)!
+      const input=state.tick<delay ? brake : gas
+      inputs.push(input)
+      frames.push(step(state,input))
+    }
+    const guide=junctionGuide(frames,'en',inputs)!
+    const onset=guide.timeline.find(m=>m.key==='signal-amber')!.tick
+    const crossing=guide.timeline.find(m=>m.key==='line-crossing')!.tick
+    expect(onset).toBe(2*HZ)
+    const before=frames[onset-1],front=before.z-line
+    const estimate=before.speed+before.speed**2/10
+    expect(front<estimate).toBe(delay===0)
+    const decision=guide.describe(frames[onset])
+    expect(decision.message).toContain('just before amber')
+    expect(decision.message).toContain(front.toLocaleString('en',{maximumFractionDigits:1})+' m')
+    expect(decision.message).toContain(estimate.toLocaleString('en',{maximumFractionDigits:1})+' m')
+    expect(decision.message).toContain(delay ? 'enough room' : 'too little room')
+    expect(frames[crossing-1].z).toBeGreaterThanOrEqual(line)
+    expect(frames[crossing].z).toBeLessThan(line)
+    expect(guide.describe(frames[crossing]).message).toContain(delay ? 'error' : 'accepted')
+    expect(guide.describe(frames.at(-1)!).message).toBe(guide.describe(frames[crossing]).message)
+    expect(frames.at(-1)!.events.map(e=>e.tick)).toEqual(delay ? [crossing] : [])
+    expect(guide.timeline.some(m=>m.tick>crossing)).toBe(false)
+  })
   it.each(['signalsRed','signalsAmber'] as const)('waits for green, crosses cleanly and reproduces %s in replay', junction => {
     let state = start(85,junction)
     const recording = newRecording(85,junctions[junction].id)
@@ -55,6 +84,17 @@ describe('traffic-light junction', () => {
     }
     expect(state).toMatchObject({outcome:'finished',events:[]})
     expect(reconstruct(recording)).toEqual(frames)
+    const guide=junctionGuide(frames,'sv',recording.inputs)!
+    const stopped=guide.timeline.find(m=>m.key==='signal-stop')!.tick
+    const green=guide.timeline.filter(m=>m.key==='signal-green').at(-1)!.tick
+    const crossing=guide.timeline.find(m=>m.key==='line-crossing')!.tick
+    expect(frames[stopped].speed).toBe(0)
+    expect(frames[stopped-1].speed).toBeGreaterThan(0)
+    expect(guide.timeline.find(m=>m.key==='signal-red-amber')!.tick).toBe(green-HZ)
+    expect(green).toBe((junction==='signalsRed'?14:22)*HZ)
+    expect(crossing).toBeGreaterThan(green)
+    expect(guide.describe(frames[crossing]).message).toMatch(/linjen · Grönt$/)
+    expect(guide.timeline.some(m=>m.key.startsWith('short-'))).toBe(false)
   })
   it('stops crossing traffic at its own red line and releases it on green', () => {
     let state = start(85,'signalsRed','busy')

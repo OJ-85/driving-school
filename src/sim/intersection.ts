@@ -10,7 +10,7 @@ import rules from '../content/junction-rules.json'
 import { ambulanceBody } from './emergency-vehicle'
 import { advanceTram, startTram } from './tram'
 import { advanceTurningCar, startTurningCar } from './unsignaled-turn'
-import { roadUserContact, rapierContact, type ClosePass } from './collisions'
+import { carHalfSize, roadUserContact, rapierContact, type ClosePass } from './collisions'
 import { gazeTarget } from './observation'
 import { advanceFlow, startFlow, type CrossCar, type TrafficDensity } from './junction-flow'
 import { HZ, followLane, type DriveFrame, type Input } from './vehicle'
@@ -27,7 +27,8 @@ export function lightsAt(junction: Junction, tick: number) {
 }
 export const lineZ = junctionNetwork.lineZ // Approach-side edge of the painted line, in world metres.
 export const stopTolerance = 2
-const halfLength = 2.2
+const halfLength = carHalfSize.y
+export const stopLineGap = (z:number) => z - halfLength - lineZ
 const dt = 1 / HZ
 const halfConflict = halfLength + 0.9
 const dryTrafficDeceleration = 5
@@ -111,7 +112,7 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
   const control = definition.control
   const lights = lightsAt(previous.junction, tick)
   const priorLights = lights && lightsAt(previous.junction, previous.tick)
-  const distanceToLine = previous.z - halfLength - lineZ
+  const distanceToLine = stopLineGap(previous.z)
   const amberCommitted = lights && priorLights && committedOnAmber(lights.player, priorLights.player,
     !!previous.amberCommitted, distanceToLine, previous.speed) && speed > 0
   // Two metres of position tolerance for the simulated front bumper. A complete stop has zero speed.
