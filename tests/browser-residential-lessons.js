@@ -1,6 +1,6 @@
 // Complete all eight guided residential drives using the cues visible to the learner.
-async (root, {returningLearner} = {}) => {
-  const language = await root.evaluate(() => new URL(location.href).searchParams.get('residentialLanguage') || 'fi')
+async (root, {returningLearner,language:requested} = {}) => {
+  const language = requested ?? await root.evaluate(() => new URL(location.href).searchParams.get('residentialLanguage') || 'fi')
   const copy = {
     fi: {junction:'Tarkista sivukadut', pedestrian:'suojatiehen', van:'pakettiauton etureunaan', stopped:'Pysähdys kirjattu',
       checked:'Molemmat suunnat tarkistettu', both:'vasemmalta ja oikealta', fromRight:'oikealta tulevaa autoa', last:'Viimeinen auto ohitti ajolinjasi',
@@ -59,6 +59,7 @@ async (root, {returningLearner} = {}) => {
     if (returningLearner) {
       await page.locator('#lesson-picker').waitFor()
       if (await page.locator('#lesson').inputValue() !== '5') throw Error('Lesson 5 was not resumed')
+      if (await page.locator('#lesson-language').inputValue() !== language) throw Error('New page lost the lesson language')
       await page.evaluate(()=>{window.advanceFrame=()=>window.examFrame(1000/60+0.000001)})
     } else {
       await page.waitForFunction(()=>!document.documentElement.dataset.startup &&
@@ -177,7 +178,8 @@ async (root, {returningLearner} = {}) => {
         await click('lesson-exam')
         if (!await page.locator('#exam-briefing').isVisible() || await page.locator('#exam-format').inputValue() !== 'short' ||
             await page.locator('#exam-readiness-hint').isVisible()) throw Error('Incorrect short exam briefing')
-        return {completed:tasks,briefing:'short'}
+        if (await page.locator('#exam-briefing').getAttribute('lang') !== language) throw Error('Exam briefing language changed')
+        return {language,completed:tasks,briefing:'short'}
       }
       await click('continue-lesson')
     }

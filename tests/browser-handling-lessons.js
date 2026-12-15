@@ -1,6 +1,7 @@
 // Follow the learner-visible cues and complete the closed-course lessons in order.
-async (page, {profile} = {}) => {
-  const language = await page.evaluate(() => new URL(location.href).searchParams.get('handlingLanguage')) || 'fi'
+async (page, {profile,language:requested} = {}) => {
+  const language = requested ?? await page.evaluate(() => new URL(location.href).searchParams.get('handlingLanguage') || 'fi')
+  const remapMirror = !profile && language !== 'fi'
   const expected = {
     fi: {door:'Sulje ovi', closed:'Ovi suljettu', belt:'Kiinnitä vyö', fastened:'Vyö kiinnitetty', high:'Korkea', finish:'Päätä tarkastus',
       mirrors:['Vasen sivupeili','Taustapeili','Oikea sivupeili'], complete:'Kaikki kolme peiliä tarkistettu.', shoulder:'Oikean olan yli',
@@ -24,7 +25,7 @@ async (page, {profile} = {}) => {
   const learner = await context.newPage()
   learner.setDefaultTimeout(20000)
   try {
-    if (language !== 'fi') await context.addInitScript(() => {
+    if (remapMirror) await context.addInitScript(() => {
       if (location.protocol === 'about:') return
       localStorage.setItem('ajovuoro.key-bindings', JSON.stringify({version:1, keys:{'mirror-left':'Space'}}))
     })
@@ -81,8 +82,8 @@ async (page, {profile} = {}) => {
       await button(expected.high).click()
       await button(expected.belt).click()
       await learner.getByRole('button', {name:expected.fastened, pressed:true}).waitFor()
-      if (language !== 'fi') await learner.locator('#cabin-mirrors').filter({hasText:expected.space}).waitFor()
-      await look(language === 'fi' ? '1' : 'Space', expected.mirrors[0])
+      if (remapMirror) await learner.locator('#cabin-mirrors').filter({hasText:expected.space}).waitFor()
+      await look(remapMirror ? 'Space' : '1', expected.mirrors[0])
       await look('2', expected.mirrors[1])
       await look('3', expected.mirrors[2])
       await learner.locator('#cabin-mirrors').filter({hasText:expected.complete}).waitFor()
@@ -152,6 +153,7 @@ async (page, {profile} = {}) => {
     await learner.waitForFunction(()=>!document.documentElement.dataset.startup && !document.getElementById('guided-mode').hasAttribute('aria-busy'))
     if (!await learner.locator('#lesson-picker').isVisible()) throw Error('Lesson path did not reopen automatically')
     if (await learner.locator('#lesson').inputValue() !== '5') throw new Error('Resume did not reach lesson 5')
+    if (await learner.locator('#lesson-language').inputValue() !== language) throw Error('Lesson language changed on reload')
     return { language, completed: [1, 2, 3, 4], resumedLesson: 5, inspectionReplay: true }
   } catch (error) {
     throw new Error(String(error) + '\n' + await learner.locator('#drive-panel').innerText())
