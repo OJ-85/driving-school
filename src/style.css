@@ -65,6 +65,14 @@ body.theory-text :is(#theory-panel,#theory-exam-panel){max-width:48rem;margin:au
 #te-questions .sign-actions,#te-finish,#te-leave,#te-again{margin:.75rem 0}
 #te-go{margin-top:.5rem}
 #te-mistakes li{margin:.75rem 0}
+#te-mistakes li+li{border-top:1px solid #cdd5cd;padding-top:1rem}
+#te-mistakes button{display:block;margin-top:.7rem}
+#te-review-choices{padding-left:1.75rem;list-style-type:upper-alpha}
+#te-review-choices li{margin:.4rem 0;padding:.6rem .8rem;border-radius:.4rem;background:#edf0e9}
+#te-review-choices li[data-answer=correct]{background:#dcebdd;border-left:.3rem solid #315f48}
+#te-review-choices li[data-answer=learner]{background:#fff0d6;border-left:.3rem solid #99580a}
+#te-review .sign-actions{margin:1rem 0 .65rem}
+#te-review-back{width:100%}
 #theory-submit{margin-top:.8rem}
 #theory-feedback h2{font-size:1.2rem;line-height:1.35}
 #theory-description summary{cursor:pointer}
@@ -444,8 +452,8 @@ select{display:block;width:100%;margin-top:.28rem;border:1px solid var(--control
   .viewport:not(.side-replay-labels,.roundabout-replay) #junction-caption{top:2.8rem;left:.6rem;right:auto;max-width:calc(100% - 1.2rem);padding:.3rem .6rem}
 }
 @media(max-width:760px) and (min-height:480px) {
-  html:has(#clip-panel:not([hidden])){scroll-padding-top:min(75vw,45svh)}
-  body.clips-open:has(#clip-panel:not([hidden])) .viewport{position:sticky;z-index:2;max-height:45svh}
+  html:has(body.clips-open:not(.theory-text) :is(#clip-panel,#te-review):not([hidden])){scroll-padding-top:min(75vw,45svh)}
+  body.clips-open:has(:is(#clip-panel,#te-review):not([hidden])) .viewport{position:sticky;z-index:2;max-height:45svh}
   html:has(#drive-panel[data-mode=replay]){scroll-padding-top:max(48svh,16rem)}
   .viewport:has(+ #drive-panel[data-mode=replay]){position:sticky;z-index:2}
 }

@@ -70,7 +70,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     document.body.classList.add('theory-text')
   }
 
-  async function scene(question: Exclude<TheoryQuestion,{kind:'text'}>, contentLanguage:LessonLanguage) {
+  async function scene(question: Exclude<TheoryQuestion,{kind:'text'}>, contentLanguage:LessonLanguage, reviewing = false) {
     mediaLanguage = preferredLanguage()
     el('theory-media').lang = mediaLanguage
     description.querySelector('summary')!.textContent = mediaCopy().description
@@ -121,7 +121,8 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     } catch {
       if (current !== generation) return
       description.open = true
-      mediaStatus.textContent = (question.kind === 'picture' ? mediaCopy().imageError : mediaCopy().clipError) + ' ' + mediaCopy().fallback
+      const fallback = reviewing ? mediaCopy().reviewFallback : mediaCopy().fallback
+      mediaStatus.textContent = (question.kind === 'picture' ? mediaCopy().imageError : mediaCopy().clipError) + ' ' + fallback
     }
   }
 
@@ -323,9 +324,9 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
   })
   window.addEventListener('blur',pause)
   document.addEventListener('visibilitychange',() => { if (document.hidden) pause() })
-  const exam = createTheoryExam((question,contentLanguage = 'fi') => {
+  const exam = createTheoryExam((question,contentLanguage = 'fi',reviewing) => {
     stopMedia()
-    if (question && question.kind !== 'text') void scene(question,contentLanguage)
+    if (question && question.kind !== 'text') void scene(question,contentLanguage,reviewing)
   },restore,(items,endedAt) => {
     const day = reviewDay(new Date(endedAt))
     const entries = items.filter(item => item.answer !== undefined).map(({question,answer}) => ({

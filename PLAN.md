@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Harjoituskokeen kysymysten tarkastelu (14.3–14.6, 14.9, 16.9 ja 16.10). Palautetun tai ajan päättyessä sulkeutuneen kokeen virheluettelosta voi avata väärin vastatun tai ohitetun tehtävän alkuperäisine vastausvaihtoehtoineen. Näkymä lataa vain avatun tehtävän kuvat, kuvaparin tai riskitallenteen ja näyttää perustelun sekä lakiviitteen. Selaus ohittaa oikeat vastaukset. Paluu kohdistaa näppäimistön saman tehtävän painikkeeseen. Selaus ei muuta koetulosta eikä välikertausta.
+
 Riskikysymyksen havaintoharjoitus (13.3, 14.4, 14.9, 14.10 ja 16.9). Väärin vastatun riskikysymyksen palautteesta pääsee mittaamaan havaintohetkeä saman tallenteen avulla. Paluu säilyttää vastauksen ja välikertauksen ajankohdan. Klipin onnistuminen tallentuu riskiklippien edistymiseen erillään teoriakysymyksestä. Jos tallennetta ei voi toistaa, jäljelle jää sanallinen kuvaus.
 
 Riskiklippien jatkaminen edistymisnäkymästä (13.3, 15.1, 15.2, 15.4 ja 16.9). Näkymä laskee ajoissa havaitut tilanteet samoista suoritusmerkinnöistä kuin soitin. Jos heikoimman osa-alueen suositusajosta on suorittamaton klippi, oppija voi avata sen suoraan. Muulloin ehdotus on ensimmäinen suorittamaton klippi. Paluu säilyttää valitun ajon. Soittimessa seuraava klippi ohittaa jo suoritetut tilanteet ja jatkaa tarvittaessa luettelon alusta.
