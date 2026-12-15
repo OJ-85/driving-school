@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Lähteiden paikallinen tarkastusjono (14.8 ja 16.12). Opettajan aineiston voi rajata tarkistusrekisterin lain ja kohdan mukaan tai näyttää kysymykset, joilta puuttuu tarkistuspäivä. Tiedot tulevat samasta rekisteristä kuin pelin lähdepäiväykset. Rajaus ei muuta sisältöä, opettajan merkintöjä eikä niiden yhteensopivuutta. Ohje kuvaa Finlex-vertailun ja sen testit ilman GitHub Actionsia.
+
 Teoriapankin tarkastusaineisto (14.2–14.4, 14.6, 14.8 ja 16.9). Erillinen HTML-tiedosto näyttää 850 kysymyksen kolme kieliversiota, vastausavaimet, perustelut, lähteet ja kuvat. Riskikysymykset yhdistyvät pelin tallenteisiin nimellä ja tunnuksella. Merkinnät sidotaan kysymysten, kuvien ja riskitallenteiden SHA-256-tiivisteeseen. Työkalu tukee asiantuntijatarkastusta. Liikenneopettajan tarkastus ja hyväksyntä ovat edelleen kesken.
 
 Sohjon ja märkien lehtien uusinta (8.4, 8.6, 12.9 ja 16.9). Havaintovalikko ja aikajana käyttävät samoja tallenteesta laskettuja renkaiden siirtymiä kuin yläkuva. Jarrutuksen ajoitusta voi verrata eturenkaiden saapumiseen liukkaalle. Nopeus esitetään uusinnan kielen mukaan. Uusinta käyttää harjoituksen akselien sijainteja ja tienpinnan rajoja.

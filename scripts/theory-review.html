@@ -67,6 +67,11 @@ dialog img{max-height:76vh;object-fit:contain;cursor:default}
   <div class="row" id="filters">
     <label class="grow">Hae kolmella kielellä<input id="search" type="search" placeholder="Tunnus, kysymys, vastaus tai lakiviite"></label>
     <label>Tehtävätyyppi<select id="kind"><option value="">Kaikki</option></select></label>
+    <label>Finlex-seuranta<select id="source">
+      <option value="">Kaikki viitteet</option>
+      <option value="missing">Tarkistuspäivä puuttuu</option>
+      <option value="dated">Tarkistuspäivä kirjattu</option>
+    </select></label>
     <label>Näytä<select id="filter"><option value="">Kaikki tilat</option>
       <option value="open">Avoimet</option><option value="fix">Korjattavat</option><option value="ok">Hyväksytyt</option>
     </select></label>
@@ -81,6 +86,7 @@ dialog img{max-height:76vh;object-fit:contain;cursor:default}
   <section id="review" aria-labelledby="question">
     <div class="panel">
       <div><span class="tag" id="type"></span><h2 id="question"></h2><p class="muted" id="scenario"></p></div>
+      <p class="muted" id="references"></p>
       <div class="row">
         <label>Tarkastuksen tila<select id="decision">
           <option value="open">Avoin</option><option value="fix">Korjattava</option><option value="ok">Hyväksytty</option>

@@ -5,6 +5,8 @@ import { kindNames, localizedTheoryQuestion, theoryBank, theoryCitation } from '
 import { theoryExamText } from '../src/content/theory-exam-text'
 import { theoryPictureFile } from '../src/content/theory-picture-file'
 import { hazardClips } from '../src/learning/hazard-catalog'
+import register from '../src/content/finlex-reviews.json' with {type:'json'}
+import { questionReviewDates } from '../src/content/law-reviews'
 import type { LessonLanguage } from '../src/content/lesson-translations'
 
 const directory = 'src/art/theory/'
@@ -46,7 +48,19 @@ for (const name of pictures.keys()) {
 // Bind notes to all reviewed material, including the underlying risk replays.
 const content = {questions,kindNames,images:Object.fromEntries(pictures)}
 const version = createHash('sha256').update(JSON.stringify(content)).update(JSON.stringify(hazardClips)).digest('hex')
-const bank = {...content,version}
+// Navigation metadata stays separate from the material covered by a review.
+const references:Record<string,string[]> = {}
+for (const [act,source] of [['Tieliikennelaki',register],['Ajoneuvolaki',register.vehiclesAct]] as const) {
+  for (const review of source.reviews) {
+    for (const [id,keys] of Object.entries(review.questions ?? {})) {
+      if (references[id] || !keys.length || questionReviewDates.get(id) !== review.checked) {
+        throw Error('Inconsistent Finlex review for '+id)
+      }
+      references[id] = keys.map((key:string) => act+' · '+key+(/^\d+$/.test(key) ? ' §' : ''))
+    }
+  }
+}
+const bank = {...content,version,references}
 export type ReviewBank = typeof bank
 
 const script = 'scripts/theory-review-view.ts'

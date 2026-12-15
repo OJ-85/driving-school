@@ -3,10 +3,11 @@ import type { ReviewBank } from './theory-review'
 type Question = ReviewBank['questions'][number]
 type Note = {state:'open'|'ok'|'fix', text:string}
 const byId = <T extends HTMLElement = HTMLElement>(id:string) => document.getElementById(id) as T
-const {questions,images,version,kindNames} = JSON.parse(byId('bank').textContent!) as ReviewBank
+const {questions,images,version,kindNames,references} = JSON.parse(byId('bank').textContent!) as ReviewBank
 byId('bank').remove()
 const search = byId<HTMLInputElement>('search')
 const kind = byId<HTMLSelectElement>('kind')
+const source = byId<HTMLSelectElement>('source')
 const filter = byId<HTMLSelectElement>('filter')
 const decision = byId<HTMLSelectElement>('decision')
 const notes = byId<HTMLTextAreaElement>('notes')
@@ -96,11 +97,21 @@ function progress() {
   byId('progress').textContent = 'Avoimia '+(questions.length-ok-fix)+' · Korjattavia '+fix+' · Hyväksyttyjä '+ok
 }
 
+function sourceMatches(id:string) {
+  const keys = references[id]
+  switch (source.value) {
+    case '': return true
+    case 'dated': return !!keys
+    case 'missing': return !keys
+    default: return keys?.includes(source.value)
+  }
+}
+
 function matches() {
   const term = search.value.trim().toLowerCase()
   return questions.flatMap((q,i) =>
     (!kind.value || q.kind === kind.value) && (!filter.value || (entries.get(q.id)?.state ?? 'open') === filter.value)
-    && index[i].includes(term) ? [i] : [])
+    && sourceMatches(q.id) && index[i].includes(term) ? [i] : [])
 }
 
 function navigation(results:number[]) {
@@ -124,6 +135,9 @@ function show(direction = 0) {
   if (!q) return
   byId('type').textContent = kindNames[q.kind]
   byId('question').textContent = q.id
+  byId('references').textContent = references[q.id]
+    ? 'Seuratut viitteet · '+references[q.id].join(', ')
+    : 'Lakiviitteen tarkistuspäivä puuttuu rekisteristä.'
   byId('scenario').textContent = q.clip
     ? 'Katso pelin Riskiklipit-valikosta myös tallenne ”'+q.scenario+'” ('+q.clip+'). Tässä näkyy sanallinen kuvaus.'
     : 'Ajoharjoitus · '+q.scenario
@@ -192,15 +206,17 @@ async function importNotes() {
 }
 
 function clearFilters() {
-  search.value = kind.value = filter.value = ''
+  search.value = kind.value = source.value = filter.value = ''
   show()
 }
 for (const [type,label] of Object.entries(kindNames)) kind.add(new Option(label,type))
+const keys = [...new Set(Object.values(references).flat())]
+for (const key of keys.sort(new Intl.Collator('fi',{numeric:true}).compare)) source.add(new Option(key,key))
 byId('version').textContent = 'Aineisto '+version.slice(0,12)
 previous.onclick = () => show(-1)
 next.onclick = () => show(1)
 byId('clear').onclick = clearFilters
-for (const control of [search,kind,filter]) control.oninput = () => show()
+for (const control of [search,kind,source,filter]) control.oninput = () => show()
 decision.onchange = notes.oninput = edit
 byId('save').onclick = exportNotes
 upload.onchange = importNotes
