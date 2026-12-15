@@ -1,12 +1,15 @@
 import {beforeAll,expect,it} from 'vitest'
+import {PerspectiveCamera,Vector3} from 'three'
 import {turnRoads} from '../src/content/road-scenarios'
 import {eventsFor} from '../src/learning/assessment'
 import {collisionEngine,prepareCollisions,riderFootprints} from '../src/sim/collisions'
 import {cycleTurn,startCycleTurn,stepCycleTurn} from '../src/sim/cycle-turn'
 import {newRecording,reconstruct,type Recording} from '../src/sim/replay'
-import {neutral,type Input} from '../src/sim/vehicle'
+import {bodyPoint,neutral,type Input} from '../src/sim/vehicle'
 import {cycleTurnGuide,riderGap} from '../src/view/cycle-turn-guide'
 import {turnCue} from '../src/view/exercises'
+import {cycleTurnFraming} from '../src/view/world-views'
+import {recordedTrace} from '../src/view/recorded-trace'
 
 beforeAll(prepareCollisions)
 
@@ -63,6 +66,42 @@ it.each([false,true])('shows checks and crossing edges on a clean turn (scooter 
   expect(guide.describe(end).message).toContain(scooter ? 'e-scooter rider' : 'cyclist')
   expect(cycleTurnGuide(frames.slice(0,7),'fi')!.timeline.map(m=>m.key)).toEqual(['brake','indicate','mirrorCheck'])
 })
+
+it.each([[false,330],[true,330],[true,0],[false,9]] as const)(
+  'frames the turn and the rider preview without drifting (scooter %s, delay %i)',(scooter,wait)=>{
+    const frames=drive(scooter,wait)
+    const road=turnRoads['cycle-turn']
+    const rider=frames.map(f=>({x:road.trackX,z:f.cyclistZ}))
+    const clear=frames.find(f=>f.cyclistZ+riderFootprints[f.riderKind].y<road.northEdge)
+    for(const [w,h] of [[320,256],[295,249],[390,405],[415,774],[910,768]]) {
+      const {x,z,height}=cycleTurnFraming(frames[0],w,h,51)
+      const camera=new PerspectiveCamera(51,w/h,.1,350)
+      camera.up.set(0,0,-1)
+      camera.position.set(x,height,z)
+      camera.lookAt(x,0,z)
+      camera.updateMatrixWorld()
+      let margin=Infinity,drift=0
+      const p=new Vector3()
+      function include(x:number,y:number,z:number) {
+        p.set(x,y,z).project(camera)
+        margin=Math.min(margin,(p.x+1)*w/2-Math.min(w/2,240),(1-p.x)*w/2,(1-Math.abs(p.y))*h/2)
+      }
+      for(const frame of frames) {
+        const view=cycleTurnFraming(frame,w,h,51)
+        drift=Math.max(drift,Math.abs(view.x-x),Math.abs(view.z-z),Math.abs(view.height-height))
+        for(const lateral of [-1.08,1.08]) for(const along of [-2.32,2.32]) {
+          const point=bodyPoint(frame,lateral,along)
+          include(point.x,1.8,point.z)
+        }
+        if(clear && frame.tick>clear.tick) continue
+        include(road.trackX,1.8,frame.cyclistZ+1.15)
+        const tip=recordedTrace(rider,frame.tick,1.4).future.at(-1)
+        if(tip) include(tip.x,0,tip.z)
+      }
+      expect(margin).toBeGreaterThan(0)
+      expect(drift).toBe(0)
+    }
+  })
 
 it.each([[false,26],[true,9],[false,9],[true,15],[true,0]] as const)(
   'matches rider clearance against the physics engine (scooter %s, delay %i)',(scooter,wait)=>{

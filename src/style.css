@@ -345,10 +345,10 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #junction-gaze{stroke-width:.37}
 #junction-caption{position:absolute;top:1.3rem;right:1.3rem;max-width:48%;background:#19332ef5;color:#fff;border-radius:.45rem;padding:.53rem .85rem;font-size:.9rem;font-weight:650;border-left:.3rem solid #ffcb61}
 @container (max-width:35rem){#junction-caption{top:4.2rem;left:1.3rem;right:auto;max-width:calc(100% - 2.6rem);font-size:.82rem}}
-.narrow-replay .location,.narrow-replay #junction-caption{left:.75rem;right:auto;max-width:calc(min(50%,240px) - .75rem);padding:.5rem .65rem;overflow-wrap:anywhere}
-.narrow-replay .location{top:.4rem;padding-block:.3rem}
-.narrow-replay :is(#district-city,.divider){display:none}
-.narrow-replay #junction-caption{top:auto;bottom:.75rem}
+.side-replay-labels .location,.side-replay-labels #junction-caption{left:.75rem;right:auto;max-width:calc(min(50%,240px) - .75rem);padding:.5rem .65rem;overflow-wrap:anywhere}
+.side-replay-labels .location{top:.4rem;padding-block:.3rem}
+.side-replay-labels :is(#district-city,.divider){display:none}
+.side-replay-labels #junction-caption{top:auto;bottom:.75rem}
 .roundabout-replay{container-type:inline-size}
 .roundabout-replay .location,.roundabout-replay #junction-caption{top:.75rem;line-height:1.25}
 @container (max-width:35rem){
@@ -423,8 +423,8 @@ select{display:block;width:100%;margin-top:.28rem;border:1px solid var(--control
   #junction-guide button[data-moment]{min-height:2.75rem}
 }
 @media(max-width:760px) and (max-height:680px) {
-  .viewport:not(.narrow-replay,.roundabout-replay) #junction-paths:not([hidden])~.location{top:.45rem;left:.6rem;padding:.3rem .6rem}
-  .viewport:not(.narrow-replay,.roundabout-replay) #junction-caption{top:2.8rem;left:.6rem;right:auto;max-width:calc(100% - 1.2rem);padding:.3rem .6rem}
+  .viewport:not(.side-replay-labels,.roundabout-replay) #junction-paths:not([hidden])~.location{top:.45rem;left:.6rem;padding:.3rem .6rem}
+  .viewport:not(.side-replay-labels,.roundabout-replay) #junction-caption{top:2.8rem;left:.6rem;right:auto;max-width:calc(100% - 1.2rem);padding:.3rem .6rem}
 }
 @media(max-width:760px) and (min-height:480px) {
   html:has(#drive-panel[data-mode=replay]){scroll-padding-top:max(48svh,16rem)}

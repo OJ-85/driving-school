@@ -1,6 +1,7 @@
 import {HZ} from '../sim/vehicle'
 
 export type Position={x:number,z:number}
+export const traceSeconds=4
 
 // Long exam legs keep sparse replay keyframes. Copy only coordinates so
 // drawing the path does not retain the full simulation for every tick.
@@ -24,7 +25,7 @@ export function recordedTrace(points:readonly Position[],tick:number,clearance=2
 export function sampleTrace(at:(tick:number)=>Position,tick:number,lastTick:number,clearance=2.7) {
   function segment(direction:1|-1) {
     const start=at(tick), result:Position[]=[]
-    const limit=Math.min(4*HZ,direction===1 ? lastTick-tick : tick)
+    const limit=Math.min(traceSeconds*HZ,direction===1 ? lastTick-tick : tick)
     for(let i=0;i<limit;) {
       i=Math.min(i+4,limit)
       const point=at(tick+i*direction)

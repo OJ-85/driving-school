@@ -1,4 +1,6 @@
-import { parkingRoads, twoLaneRoundabout } from '../content/road-scenarios'
+import { parkingRoads, turnRoads, twoLaneRoundabout } from '../content/road-scenarios'
+import cycleTurn from '../content/cycle-turn.json'
+import { traceSeconds } from './recorded-trace'
 import { dualId, roundabout, roundaboutRoute } from '../sim/roundabout-road'
 import { course, courseFile } from '../content/course-scenarios'
 import parking from '../content/parking.json'
@@ -92,6 +94,26 @@ for(const variant of Object.values(parking.scenarios)) {
 export function parkingBayFraming(state:Extract<Session,{world:'parking'}>,width:number,height:number,fov:number) {
   const bounds=markedSpaces.get(state.scenarioId)
   if(bounds) return fitManoeuvre(bounds,state,width,height,fov)
+}
+
+// Reserve the left edge for the labels. Keep the junction, both road users
+// and the rider's entire preview visible until the rider clears the crossing.
+const cycleRoad=turnRoads['cycle-turn']
+const riderStart=Math.max(...Object.values(cycleTurn.scenarios).map(({traffic})=>traffic[0].z+traffic[0].spawnSpread))
+export function cycleTurnFraming(state:Extract<Session,{world:'cycle-turn'}>,width:number,height:number,fov:number) {
+  const {left,right,top,bottom}=withCar({
+    left:cycleRoad.center.x-cycleRoad.entrySide-1,
+    right:cycleTurn.triggers.finishX+4,
+    top:cycleRoad.northEdge-Math.max(12,traceSeconds*state.cruise)-3,
+    // A distant rider in a custom exercise should not shrink the entire junction.
+    bottom:Math.max(cycleTurn.spawn.z,riderStart,Math.min(state.cyclistZ,riderStart+15))+3,
+  },state)
+  const labels=Math.min(width/2,240)
+  const span=Math.max(bottom-top+2,(right-left+2)*height/(width-labels))
+  const field=2*Math.tan(fov*Math.PI/360)
+  const altitude=1.8+span/field
+  const edge=left-1+(width/2-labels)*altitude*field/height
+  return {x:Math.min((left+right)/2,edge),z:(top+bottom)/2,height:altitude}
 }
 
 // Hold the scale through the whole meeting, including the earliest possible

@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Pyörätien jatkeen ylitys yläkuvassa (MVP-tilanne 8, 8.4 ja 8.6). Uusinnan yläkamera jättää tilaa kulkijan neljän sekunnin reittinuolelle jatkeen ylitykseen asti. Sininen rajaus näkyy etureunan saapumisesta takareunan poistumiseen. Sijainti ja katseohje ovat tien vieressä. Testit tarkistavat ajolinjojen näkyvyyden, kuvakulman vakauden ja puhelimen lukemat.
+
 Oikean käännöksen nopeudet ja välimatka (MVP-tilanne 8, 6.4, 7.7 ja 8.6). Uusinnassa voit verrata auton ja pyöräilijän tai sähköpotkulautailijan nopeuksia sekä nähdä, joutuiko kulkija jarruttamaan tai pysähtymään. Mittaus käyttää kulkijan omia mittoja ja auton todellista kääntymiskulmaa. Testit vertaavat väliä törmäysmoottoriin ja varmistavat jatkeen ylityksen ajoituksen sekä tallennetun ajon lukemat kolmella kielellä.
 
 Kiertoliittymän uusinnan rajaus (4.11, 8.4 ja 8.6). Yläkamera näyttää koko kiertotilan ja valitun poistumistien maaliin asti. Paikannimi ja reittiohje jakavat ylärivin myös pienellä näytöllä. Kaikkien liittymien ajotestit tarkistavat auton näkyvyyden ja rajauksen vakauden. Selaintestit tarkistavat opasteen myös puhelimen pysty- ja vaakasuunnassa.
