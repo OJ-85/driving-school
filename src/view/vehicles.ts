@@ -114,15 +114,36 @@ function trimGeometry(type: BodyType) {
   return mergeGeometries(parts)
 }
 
-function lampGeometry(type: BodyType, front: boolean) {
+// Anchor each lit face just outside the 5 cm bevel of the body. The backs
+// extend into the housing so there is no gap when viewed from the side.
+const lampX = 0.57
+export function lampAnchors(type: BodyType) {
   const {lift, body} = profiles[type]
-  const parts: T.BufferGeometry[] = []
-  for (const side of [-1, 1]) {
-    const lamp = new T.BoxGeometry(front ? 0.42 : 0.36, front ? 0.13 : 0.16, 0.06)
-    lamp.translate(side * 0.64, 0.72 + lift, front ? body[1][0] + 0.06 : body[body.length - 2][0] - 0.01)
-    parts.push(lamp.toNonIndexed())
+  return {y:0.72 + lift, front:body[1][0] - 0.055, rear:body[body.length - 2][0] + 0.055}
+}
+
+function lampShapes(type: BodyType) {
+  const {front,rear,y} = lampAnchors(type)
+  const {lift,cabin} = profiles[type]
+  const sides = [-1,1]
+  const pair = (z:number, height:number, depth:number) => sides.map(side =>
+    new T.BoxGeometry(0.36,height,depth).translate(side*lampX,y,z))
+  const indicator = (side:number) => mergeGeometries([
+    new T.BoxGeometry(0.16,0.15,0.25).translate(side*0.83,y,front+0.125),
+    new T.BoxGeometry(0.16,0.15,0.25).translate(side*0.83,y,rear-0.125),
+  ])
+  // Follow the rear window slope, which differs most between the estate and sedan.
+  const [roofZ,roofY] = cabin[2], [baseZ,baseY] = cabin[3]
+  const tilt = Math.atan2(baseZ-roofZ,roofY-baseY)
+  const high = new T.BoxGeometry(0.55,0.09,0.035).rotateX(-tilt)
+  high.translate(0,baseY+lift+(roofY-baseY)*0.78+0.04*Math.sin(tilt),
+    baseZ+(roofZ-baseZ)*0.78+0.04*Math.cos(tilt))
+  return {
+    head:mergeGeometries(pair(front+0.09,0.14,0.18)),
+    tail:mergeGeometries(pair(rear-0.09,0.16,0.18)),
+    brakes:mergeGeometries([...pair(rear,0.16,0.024),high]),
+    left:indicator(-1),right:indicator(1),
   }
-  return mergeGeometries(parts)
 }
 
 function plateGeometry(type: BodyType) {
@@ -167,7 +188,7 @@ function plate() {
 const shapes = new Map<BodyType, ReturnType<typeof buildShapes>>()
 function buildShapes(type: BodyType) {
   return {body: bodyGeometry(type), roof: roofGeometry(type), glass: glassGeometry(type), trim: trimGeometry(type),
-    head: lampGeometry(type, true), tail: lampGeometry(type, false), plates: plateGeometry(type)}
+    ...lampShapes(type), plates: plateGeometry(type)}
 }
 
 // One tyre-and-rim shape with vertex colours, shared by every wheel of every car.
@@ -193,13 +214,8 @@ export function paintMaterial(color: number) {
   return paints.get(color)!
 }
 
-/** Where a model's lamps sit, for the brake and indicator lights added on top. */
-export function lampAnchors(type: BodyType) {
-  const {lift, body, cabin} = profiles[type]
-  const rear = cabin[cabin.length - 1], roofEnd = cabin[cabin.length - 2]
-  return {tailZ: body[body.length - 2][0] + 0.04, tailY: 0.72 + lift,
-    highZ: rear[0] + (roofEnd[0] - rear[0]) * 0.85 + 0.03, highY: rear[1] + (roofEnd[1] - rear[1]) * 0.85 + lift + 0.01}
-}
+const amberLens = new T.MeshBasicMaterial({color:0xffae24})
+const redLens = new T.MeshBasicMaterial({color:0xff3020})
 
 export function carModel(color: number, type: BodyType, headLamp: T.Material, tailLamp: T.Material) {
   if (!shapes.has(type)) shapes.set(type, buildShapes(type))
@@ -218,12 +234,15 @@ export function carModel(color: number, type: BodyType, headLamp: T.Material, ta
   mesh(shape.trim, trimMaterial)
   mesh(shape.head, headLamp, false)
   mesh(shape.tail, tailLamp, false)
+  const brakes = mesh(shape.brakes, redLens, false)
+  const left = mesh(shape.left, amberLens, false), right = mesh(shape.right, amberLens, false)
+  brakes.visible = left.visible = right.visible = false
   mesh(shape.plates, plate(), false)
   // Lamp glows after dark (B-91): dipped headlights in front, tail lights behind.
-  const {lift, body: outline} = profiles[type]
+  const {front,rear,y} = lampAnchors(type)
   group.add(glowPoints([-1, 1].flatMap(side => [
-    {x: side * 0.64, y: 0.72 + lift, z: outline[1][0] - 0.02, color: 0xfff1d0},
-    {x: side * 0.64, y: 0.72 + lift, z: outline[outline.length - 2][0] + 0.06, color: 0x8a0c06},
+    {x: side*lampX, y, z: front-0.02, color: 0xfff1d0},
+    {x: side*lampX, y, z: rear+0.02, color: 0x8a0c06},
   ]), 0.8))
   const wheels = axlePositions.flatMap(z => [-1, 1].map(side => {
     const pivot = new T.Group()
@@ -257,7 +276,7 @@ export function carModel(color: number, type: BodyType, headLamp: T.Material, ta
     lastYaw = yaw
     primed = true
   }
-  return {group, anchors: lampAnchors(type)}
+  return Object.assign(group,{brakes,left,right})
 }
 
 /**

@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Ajoneuvojen valojen näkyvyys (2.5, 6.1 ja 8.6). Etu- ja takavalot, suuntavalot ja jarruvalot seuraavat kunkin neljän korimallin ulkopintaa. Lisäjarruvalon kallistus määräytyy takalasin mukaan. Näkyvyystesti tarkistaa valot kuljettajan silmän korkeudelta sekä suoraan että viereisiltä kaistoilta. Kolme jarruvaloa piirretään yhdellä piirrokutsulla.
+
 Keskuskadun vapaan ajon suorituskykymittaus (4.4 ja 16.3). Paikallinen mittaus valitsee vilkkaan liikenteen ja opastuksen kirjastolle. Se seuraa auton etenemistä navigaattorin metrilukemasta ja mittaa 1280 × 720 kuvapisteen ajonäkymää sekä jokaista peiliä viisi sekuntia kummallakin peiliasetuksella. Mittaus hylätään, jos auto ei lähesty Torikatua, näkymä vaihtuu tai yksikin sekunti jää alle 30 kuvan.
 
 Koivulan asuinkorttelit ja metsänreuna (4.4, 4.6 ja 16.3). Katuverkon perusteella sijoitetut 28 puutaloa pihoineen ja ympäröivä metsä käyttävät maamerkkien kanssa yhteisiä piirtoeriä. Testit tarkistavat näkemät suojatielle ja pyörätielle sekä ajoratojen esteettömyyden. Selaintesti mittaa päänäkymän piirrokutsut ja kolmiot kahdella grafiikka-asetuksella kolmella peilillä. Kohdelaitteen kuvataajuus mitataan erikseen.

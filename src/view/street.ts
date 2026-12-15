@@ -76,7 +76,7 @@ import { createGpuSweep } from './gpu-sweep'
 import { personModel } from './people'
 import { litWindows, setWind, swaying } from './night'
 import { reflectSky } from './sky'
-import { cabinFrame, carModel, bodyTypes, lampAnchors, type BodyType } from './vehicles'
+import { cabinFrame, carModel, bodyTypes, type BodyType } from './vehicles'
 import { setWetness, surfaceDetail, surfaceFor } from './surfaces'
 
 type View = 'overview' | 'driver' | 'above'
@@ -116,7 +116,8 @@ function box(parent: T.Object3D, color: number, x: number, y: number, z: number,
 // headlights on whenever a car is driven, so lit lamps are right in all conditions.
 const carWheel = new T.CylinderGeometry(0.35, 0.35, 0.19, 10)
 const headLamp = new T.MeshStandardMaterial({ color: 0xffe6ae, emissive: 0xffe2a0, emissiveIntensity: 0.9, flatShading: true })
-const tailLamp = new T.MeshStandardMaterial({ color: 0xbc4538, emissive: 0xd8281c, emissiveIntensity: 0.6, flatShading: true })
+// Keep the running lights dimmer than the bright brake overlay in daylight.
+const tailLamp = new T.MeshStandardMaterial({ color: 0x8c2021, emissive: 0xa61612, emissiveIntensity: 0.4, flatShading: true })
 /** A soft dark patch under cars and people grounds them where shadows are off or faint (B-88). */
 let contactShade: T.MeshBasicMaterial | undefined
 function contactShadeMaterial() {
@@ -146,9 +147,8 @@ function groundShade(parent: T.Object3D, width: number, length: number, y = 0.02
 // Traffic cycles through the body types so a street never shows one model over and over (B-89).
 let carsBuilt = 0
 function car(color: number, type: BodyType = bodyTypes[carsBuilt++ % bodyTypes.length]) {
-  const {group, anchors} = carModel(color, type, headLamp, tailLamp)
+  const group = carModel(color, type, headLamp, tailLamp)
   groundShade(group, 2.5, 5.2)
-  group.userData.anchors = anchors
   return group
 }
 
@@ -1835,38 +1835,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
   scene.add(cabin)
   // Body pitch from braking and accelerating, eased like a car's suspension (B-94).
   let pitch = 0, lastSpeed = 0, lastTick = -1
-  const amberLens = new T.MeshBasicMaterial({color:0xffae24})
-  const indicatorLens = new T.BoxGeometry(0.18,0.15,0.23)
-  const lamps = [-1, 1].map(side => {
-    const pair = new T.Group()
-    for (const end of [-1,1]) {
-      const lamp = new T.Mesh(indicatorLens,amberLens)
-      lamp.position.set(side*0.84,0.78,end*2.15)
-      pair.add(lamp)
-    }
-    player.add(pair)
-    return pair
-  })
   const other = car(0x407b9c)
-  const neighbourIndicator = lamps[0].clone()
-  other.add(neighbourIndicator)
-  const leadBrakeLights = new T.Group()
-  const redLens = new T.MeshBasicMaterial({color:0xff3020})
-  for (const x of [-0.65, 0.65, 0]) {
-    const center = x === 0
-    const lens = new T.Mesh(new T.BoxGeometry(center ? 0.55 : 0.38, center ? 0.09 : 0.18, 0.035), redLens)
-    lens.position.set(x, center ? 1.28 : 0.76, center ? 1.42 : 2.25)
-    leadBrakeLights.add(lens)
-  }
-  /** Brake lights moved onto one model's tail lamps and rear window (B-89). */
-  function fitBrakes(brakes:T.Group, model:T.Group) {
-    const {tailZ,tailY,highZ,highY}=model.userData.anchors as ReturnType<typeof lampAnchors>
-    brakes.children.forEach((lens,i)=>i===2 ? lens.position.set(0,highY,highZ) : lens.position.set(lens.position.x,tailY,tailZ+0.02))
-    return brakes
-  }
-  other.add(fitBrakes(leadBrakeLights,other))
-  const districtModels=new Map<string,{model:T.Group,brakes:T.Group,indicator:T.Group}>()
-  const queueModels:{model:T.Group,brakes:T.Group,indicator:T.Group}[]=[]
+  const districtModels=new Map<string,ReturnType<typeof car>>()
+  const queueModels:ReturnType<typeof car>[]=[]
   const trafficModels = [other]
   function showCar(i: number, x: number, z: number, rotation: number) {
     while (trafficModels.length <= i) {
@@ -1922,9 +1893,9 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (rain && !shower) shower = createRain(scene)
     shower?.update(rain,state,state.tick,view === 'driver')
     const time = rain ? 'rain' : state.world === 'night-road' ? (state.animal ? 'dusk' : 'night') : state.world === 'crossing' ? crossingEnvironment(state) : 'day'
-    leadBrakeLights.visible = state.world === 'kallio' ? !!state.oncoming?.braking :
+    other.brakes.visible = state.world === 'kallio' ? !!state.oncoming?.braking :
       state.world === 'free-drive' ? !!state.neighbour?.braking : state.world === 'overtaking' && !!state.hardBrake && state.lead.braking
-    neighbourIndicator.visible = state.world === 'free-drive' && !!state.neighbour?.signalling && Math.floor(state.tick/20)%2===0
+    other.left.visible = state.world === 'free-drive' && !!state.neighbour?.signalling && Math.floor(state.tick/20)%2===0
     const longSight = state.world === 'railway' || state.world === 'motorway' || state.world === 'rural-tour' || state.world === 'overtaking' || state.world === 'signposted'
     camera.far = longSight ? 1200 : 350
     horizon(longSight && view === 'driver', state.x, state.z)
@@ -2210,23 +2181,20 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
       }
       if (freeStopSigns) freeStopSigns.visible=!!state.stop
       if (state.neighbour) showCar(0,state.neighbour.x,state.neighbour.z,-state.neighbour.heading)
-      for (const {model} of districtModels.values()) model.visible=false
+      for (const model of districtModels.values()) model.visible=false
       for (const actor of state.districtTraffic?.cars ?? []) {
         const district=actor.district!
-        let parts=districtModels.get(district)
-        if (!parts) {
-          const model=car(district==='market' ? 0xa95d4c : 0x698068)
-          const brakes=fitBrakes(leadBrakeLights.clone(),model), indicator=neighbourIndicator.clone()
-          model.add(brakes,indicator)
+        let model=districtModels.get(district)
+        if (!model) {
+          model=car(district==='market' ? 0xa95d4c : 0x698068)
           freeGround.add(model)
-          parts={model,brakes,indicator}
-          districtModels.set(district,parts)
+          districtModels.set(district,model)
         }
-        parts.model.visible=true
-        parts.model.position.set(actor.x,0,actor.z)
-        parts.model.rotation.y=-actor.heading
-        parts.brakes.visible=actor.braking
-        parts.indicator.visible=actor.signalling && Math.floor(state.tick/20)%2===0
+        model.visible=true
+        model.position.set(actor.x,0,actor.z)
+        model.rotation.y=-actor.heading
+        model.brakes.visible=actor.braking
+        model.left.visible=actor.signalling && Math.floor(state.tick/20)%2===0
       }
     } else if (state.world==='kamppi') {
       if (!kamppi) { kamppi=stationGround(); scene.add(kamppi.group) }
@@ -2257,21 +2225,19 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
         const stride=walker.blocked || walker.x===site.endX ? 0 : Math.sin((site.startX-walker.x)*5.8)
         placePedestrian(kamppi.group,stationWalkers,i,p.x,p.z,(site.fromLeft ? -1 : 1)*Math.PI/2-p.heading,stride)
       }
-      for (const {model} of queueModels) model.visible=false
+      for (const model of queueModels) model.visible=false
       state.traffic?.forEach((actor,i)=>{
         if (!queueModels[i]) {
           const model=car(i===0 ? 0x8e4940 : 0x397491)
-          const brakes=fitBrakes(leadBrakeLights.clone(),model),indicator=lamps[1].clone()
-          model.add(brakes,indicator)
           kamppi!.group.add(model)
-          queueModels.push({model,brakes,indicator})
+          queueModels.push(model)
         }
-        const {model,brakes,indicator}=queueModels[i]
+        const model=queueModels[i]
         model.visible=true
         model.position.set(actor.x,0,actor.z)
         model.rotation.y=-actor.heading
-        brakes.visible=actor.braking
-        indicator.visible=actor.signalling && Math.floor(state.tick/20)%2===0
+        model.brakes.visible=actor.braking
+        model.right.visible=actor.signalling && Math.floor(state.tick/20)%2===0
       })
     } else if (state.world === 'kallio') {
       if (state.oncoming) showCar(0,state.oncoming.x,state.oncoming.z,-state.oncoming.heading)
@@ -2533,8 +2499,8 @@ export function createStreet(canvas: HTMLCanvasElement, lowQuality: () => boolea
     if (busStopWorld) busStopWorld.ground.visible = state.world === 'bus-stop'
     for (const [layout,ground] of stationStreets) ground.visible = state.world === 'lane-change' && stationLayout(state) === layout
     const blink = indicatorBeat(state) % 2 === 0
-    lamps[0].visible = blink && (state.hazardsSince != null || state.signal === 'left')
-    lamps[1].visible = blink && (state.hazardsSince != null || state.signal === 'right')
+    player.left.visible = blink && (state.hazardsSince != null || state.signal === 'left')
+    player.right.visible = blink && (state.hazardsSince != null || state.signal === 'right')
     const currentExit=exitFrame(state)
     if(currentExit){
       if(!exitModels){exitModels=parkedExitModels();scene.add(exitModels.group)}
