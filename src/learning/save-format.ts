@@ -1,4 +1,5 @@
-import { areas } from './areas'
+import { areas, type Area } from './areas'
+import type { Grade } from './assessment'
 import type { DriveReport } from './history'
 
 /**
@@ -10,6 +11,19 @@ type ExportFile = { format: 'ajovuoro', version: number, [key: string]: unknown 
 const exportMigrations: Record<number, (file: ExportFile) => ExportFile> = {}
 
 export class NewerExportError extends Error {}
+
+// A blank or partial legacy object is still a pending reflection. Only an
+// explicit null means that the learner chose "unable to assess" for an area.
+export function readBackupAnswers(value: unknown) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return
+  const answers = new Map<Area,Grade | null>()
+  for (const area of areas) {
+    const grade: unknown = value instanceof Map ? value.get(area) : (value as Record<string,unknown>)[area]
+    if (grade !== null && grade !== 1 && grade !== 2 && grade !== 3 && grade !== 4 && grade !== 5) return
+    answers.set(area,grade)
+  }
+  return answers
+}
 
 export function migrateExport(value: unknown): ExportFile {
   const file = value as ExportFile
