@@ -6,6 +6,7 @@ import {crossings,vanSightObstruction,type CrossingState} from '../src/sim/cross
 import {newRecording,reconstruct} from '../src/sim/replay'
 import {neutral} from '../src/sim/vehicle'
 import {crossingGuide} from '../src/view/crossing-guide'
+import {crossingCue} from '../src/view/exercises'
 import {crossingGap} from '../src/view/crossing-measurements'
 import {crossingPhase,crossingReplay,type CrossingMoment} from '../src/view/crossing-replay'
 
@@ -52,6 +53,30 @@ it('keeps contact, a close pass, and a clean crossing distinct in archived drive
   expect(clean.phase(clean.tick('entry')!+10)).toBe('entryClear')
   expect(clean.phase(1099)).toBe('clear')
   expect(clean.tick('pass')).toBeUndefined()
+})
+
+it.each(['koivula-pedestrian','koivula-stopped-at-crossing'])('matches live instructions to the replay kerbs in %s',id=>{
+  const van=id==='koivula-stopped-at-crossing'
+  const {tick,frames}=drive(id,van?760:560,van?320:0)
+  const cue=(i:number,coach=true)=>crossingCue(frames[i],'en',coach)
+  const pavement=tick('pavement')!
+  if(van) {
+    expect(cue(tick('blocked')!)).toContain('Stop alongside the van')
+    expect(cue(tick('stopped')!-1)).not.toContain('The pedestrian is crossing')
+    expect(cue(tick('stopped')!)).toContain('Stop recorded. The pedestrian is crossing')
+    expect(cue(tick('stopped')!,false)).toBe('Stop recorded. Check the crossing before continuing.')
+  } else {
+    const kerb=tick('kerb')!
+    expect(cue(kerb-1)).toContain('is approaching')
+    expect(cue(kerb)).toContain('is crossing')
+    expect(cue(kerb)).toContain('m from your front bumper')
+    expect(cue(kerb,false)).not.toContain('is crossing')
+    expect(crossingCue({...frames[kerb],crossing:'fog'},'en')).toBe(cue(kerb,false))
+  }
+  expect(cue(pavement-1)).toContain('is crossing')
+  expect(cue(pavement)).toContain('on the far pavement. Check the crossing')
+  expect(cue(pavement,false)).not.toContain('far pavement')
+  expect(cue(frames.length-1)).toContain('You have passed the crossing')
 })
 
 it('preserves both van observations and the separate look made while the view was blocked',()=>{

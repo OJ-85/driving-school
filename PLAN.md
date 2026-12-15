@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Jalankulkijan seuraaminen suojatiellä (7.4, 8.5, 9.2 ja 9.4). Koivukadun perusharjoituksessa opettaja seuraa jalankulkijaa reunakiveltä toiselle. Pakettiauton rinnalla ohje ottaa huomioon kuljettajan näkölinjan. Molemmissa tehtävissä ajo ja uusinta käyttävät samoja suojatien reunoja. Polkutesti lukee etäisyyden pakettiautoon ja odottaa kummassakin tehtävässä jalankulkijan pääsyä vastakkaiselle jalkakäytävälle.
+
 Oikean käännöksen ohjeet pyörätien jatkeella (7.6, 7.7, 9.2 ja 9.4). Ohje näyttää vielä tarvittavat tarkistukset ja palauttaa vilkun muistutuksen, jos suuntamerkki vaihtuu tai sammuu. Peilin ja katveen tarkistamisen jälkeen opettaja seuraa pyöräilijän tai sähköpotkulautailijan etenemistä. Jatkeelle saapuminen ja sen ylitys näkyvät ajossa ja uusinnassa samalla simulaatioaskeleella. Polkutesti seuraa näitä ohjeita ilman ennalta määrättyä odotusaikaa.
 
 Kaarrevinkki ajo-opetuksessa (8.5, 9.2 ja 9.4). Mittaristo näyttää harjoittelua tukevan nopeuden pyörätien jatkeen yli käännyttäessä ja yksikaistaisessa kiertoliittymässä. Vauhdin kasvaessa opettaja kehottaa hidastamaan. Vinkki poistuu käännöksen tai ympyrästä poistumisen jälkeen. Pienessä ikkunassa mittaristo on omalla rivillään peilien ja tekstityksen alla. Polkutesti lukee harjoitusvauhdin mittaristosta.

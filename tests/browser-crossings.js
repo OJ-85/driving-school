@@ -42,7 +42,7 @@ async page => {
   await page.waitForFunction(() => document.getElementById('description').textContent.endsWith('etureunaan 5 m.'))
   await page.keyboard.down('ArrowDown')
   await page.locator('#description').filter({ hasText: 'Pysähdys kirjattu' }).waitFor()
-  await page.waitForTimeout(3000)
+  await page.locator('#description').filter({ hasText: 'vastakkaisella jalkakäytävällä' }).waitFor()
   await page.keyboard.up('ArrowDown')
   await finish()
   await page.getByRole('heading', { name: 'Turvallinen suojatien ohitus' }).waitFor()

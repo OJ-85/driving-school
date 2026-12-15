@@ -22,7 +22,7 @@ import { protectedTurnLights } from '../sim/traffic-lights'
 import { cityCueText } from '../content/city-cue-text'
 import { riderCrossing, type CycleTurnState } from '../sim/cycle-turn'
 import { screenedCrossingText } from '../content/screened-crossing-text'
-import { crossings, crossingEdge, vanFront, vanScreensWalker, walkerOnFarPavement, type Crossing, type CrossingState } from '../sim/crossing'
+import { crossings, crossingEdge, crossingPosition, vanFront, vanScreensWalker, walkerOnFarPavement, type Crossing, type CrossingState } from '../sim/crossing'
 import { isTurnWorld } from '../content/turn-roads'
 import { narrowStreetText } from '../content/narrow-street-text'
 import { curbDepartureText } from '../content/curb-departure-text'
@@ -249,7 +249,7 @@ export const exerciseChoices = [...Array.from(roadScenarios.schoolById.values(),
   ...Array.from(roadScenarios.courseById.values()).filter(({ key }) => key !== 'combined' && key!=='examInspection').map(({ key }) => practiceLesson(key)),
   ...Array.from(roadScenarios.nightById.values(),key => nightLesson(key))]
 
-export function crossingCue(s: CrossingState, language: LessonLanguage = 'fi') {
+export function crossingCue(s: CrossingState, language: LessonLanguage = 'fi', coachWalker = true) {
   if (s.glass && viewObscured(s.glass)) return s.glass.blower ? demisterText[language].wait : demisterText[language].start
   if (s.runStartedAt !== undefined) {
     const text=crossingPracticeText[language]
@@ -259,14 +259,20 @@ export function crossingCue(s: CrossingState, language: LessonLanguage = 'fi') {
   const screened = crossings.scenarios[s.crossing].stoppedVan
   const distance = Math.ceil(s.z - 2.2 - (screened ? vanFront : crossingEdge))
   const copy = riskCueText[language]
-  if (screened && s.z + 2.2 < crossingEdge - crossings.map.depth) return screenedCrossingText[language].behind
-  if (screened && s.stoppedBeside) {
-    const guidance = screenedCrossingText[language]
-    if (vanScreensWalker(s)) return guidance.obstructed
-    return walkerOnFarPavement(s) ? guidance.clear : guidance.waiting
+  const guidance = screenedCrossingText[language]
+  if (s.z + 2.2 < crossingEdge - crossings.map.depth) return guidance.behind
+  if (screened && !s.stoppedBeside) return distance > 0 ? copy.besideVan(distance) : copy.crossing
+  if (screened && (!coachWalker || s.authored)) return guidance.check
+  if (screened && vanScreensWalker(s)) return guidance.obstructed
+  // Don't give away the pedestrian's position in visibility challenges.
+  if (!screened && (!coachWalker || s.authored || s.crossing !== 'walking')) {
+    return distance > 0 ? copy.pedestrian(distance) : copy.crossing
   }
-  if (distance <= 0) return copy.crossing
-  return screened ? copy.besideVan(distance) : copy.pedestrian(distance)
+  if (s.waitingForCar) return copy.crossing
+  if (walkerOnFarPavement(s)) return screened ? guidance.stoppedCue(guidance.clear) : guidance.clear
+  const status = crossingPosition(s).onRoad ? guidance.crossing : guidance.approaching
+  if (screened) return guidance.stoppedCue(status)
+  return distance > 0 ? copy.pedestrian(distance, status) : status
 }
 export function junctionLesson(state: State) {
   const lesson = state.junction === 'right' ? exercises.street : junctionLessons[state.junction]
