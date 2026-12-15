@@ -32,7 +32,12 @@ async page => {
   await page.waitForFunction(() => document.getElementById('description').textContent.endsWith('viivaan 2 m.'))
   await page.keyboard.down('ArrowDown')
   await page.locator('#description').filter({ hasText: 'Pysähdys kirjattu' }).waitFor()
-  await page.waitForTimeout(6000)
+  for (const [key,label] of [['ArrowLeft','Vasemmalle'],['ArrowRight','Oikealle']]) {
+    await page.keyboard.down(key)
+    await page.locator('#gaze').filter({ hasText: label }).waitFor()
+    await page.keyboard.up(key)
+  }
+  await page.locator('#description').filter({ hasText: 'Viimeinen auto ohitti ajolinjasi' }).waitFor()
   await page.keyboard.up('ArrowDown')
   await finish()
   await page.locator('#feedback-body').filter({ hasText: 'Pysähdyit viivan kohdalle' }).waitFor()

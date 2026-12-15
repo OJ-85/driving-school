@@ -7,6 +7,7 @@ import {exampleConflict,newRecording,reconstruct} from '../src/sim/replay'
 import {approachingCar,junctionPhase,junctionReplay} from '../src/view/junction-replay'
 import {junctionMeasurements} from '../src/view/junction-measurements'
 import {junctionGuide} from '../src/view/junction-guide'
+import {junctionCue} from '../src/view/exercises'
 import {recordedTrace} from '../src/view/recorded-trace'
 
 beforeAll(prepareCollisions)
@@ -18,6 +19,42 @@ function drive(wait:number, id='koivula-right', density?:'busy') {
   }))
   return reconstruct(unpackReplay(packReplay(record))) as State[]
 }
+
+it('prompts only for unobserved side streets with the current bindings',()=>{
+  const initial=start(85,'empty')
+  const cue=(s:State)=>junctionCue(s,action=>action==='lookLeft'?'L':'R','en')
+  expect(cue(initial)).toContain('(L and R)')
+  const right=step(initial,{...neutral,look:1})
+  expect(cue(right)).toBe('Check the side street on your left (L).')
+  const left=step(initial,{...neutral,look:-1})
+  expect(cue(left)).toBe('Check the side street on your right (R).')
+  expect(cue(step(left,{...neutral,look:1}))).toContain('Both sides checked')
+})
+
+it('matches the right car passing in replay and ends prompts at entry',()=>{
+  const frames=drive(400)
+  const {passed,entry}=junctionReplay(frames)!.moments
+  const cue=(tick:number,coach=true)=>junctionCue({...frames[tick],sawLeft:true,sawRight:true},undefined,'en',coach)
+  expect(junctionCue(frames[passed!],undefined,'en')).toContain('side street on your right')
+  expect(cue(passed!-1)).toContain('car from the right')
+  expect(cue(passed!)).toContain('Check both ways again')
+  expect(cue(passed!,false)).not.toContain('last car')
+  expect(cue(entry!)).toBe('Continue straight along Koivukatu.')
+})
+
+it('keeps following traffic in view after the leading cars pass',()=>{
+  const frames=drive(700,'koivula-yield')
+  const cue=(s:State)=>junctionCue({...s,sawLeft:true,sawRight:true},undefined,'en')
+  const initial=frames[0]
+  const gap=frames.find(s=>approachingCar(s,'left')===s.traffic[2] && approachingCar(s,'right')===s.traffic[3])!
+  expect(cue(initial)).toContain('from the left and right')
+  expect(cue(gap)).toContain('from the left and right')
+  const last=frames.findIndex(s=>!approachingCar(s,'left')&&!approachingCar(s,'right'))
+  expect(cue(frames[last-1])).toContain('car from the right')
+  expect(cue(frames[last])).toContain('last car')
+  expect(cue({...initial,traffic:[initial.traffic[0]]})).toContain('car from the left')
+  expect(cue({...start(85,'yield','busy'),traffic:[]})).not.toContain('last car')
+})
 
 it('locates both checks, entry, forced braking and contact in the example',()=>{
   const record=exampleConflict()
@@ -152,6 +189,8 @@ it('keeps an early stop distinct from a stop at the line, even with no traffic c
   expect(frames[300].speed).toBe(0)
   const guide=junctionReplay(frames)!
   expect(guide.moments.stopped).toBeUndefined()
+  expect(junctionCue(frames[300],undefined,'en')).toContain('Stop at the line')
+  expect(junctionCue(frames[794],undefined,'en')).not.toContain('Stop recorded')
   expect(guide.moments.missedStop).toBe(794)
   const replay=junctionGuide(frames,'en',[{...neutral,brake:true}])!
   expect(replay.timeline.find(m=>m.key==='own-brake')?.tick).toBe(1)
@@ -180,6 +219,8 @@ it('marks the first simulation tick at rest at the STOP line',()=>{
   expect(frames[tick-1].speed).toBeGreaterThan(0)
   expect(frames[tick].speed).toBe(0)
   expect(junctionPhase(guide,tick)).toBe('stopped')
+  expect(junctionCue(frames[tick-1],undefined,'en')).toContain('Stop at the line')
+  expect(junctionCue(frames[tick],undefined,'en')).toContain('Stop recorded')
   expect(guide.moments.missedStop).toBeUndefined()
   const replay=junctionGuide(frames,'sv',record.inputs)!
   expect(replay.timeline.find(m=>m.key==='own-brake')?.tick).toBe(record.inputs.findIndex(i=>i.brake)+1)
