@@ -1,6 +1,7 @@
 import { parkingRoads } from '../content/road-scenarios'
 import { course, courseFile } from '../content/course-scenarios'
 import parking from '../content/parking.json'
+import narrow from '../content/narrow-street.json'
 import { kallioWalkerPoint } from '../content/kallio-crossings'
 import { approachPoint, approachWidth, stopZone } from '../content/kallio-approach'
 import { plannedRoadWidth, recordedKallioRoute, routePoint } from '../content/kallio-route-drive'
@@ -73,6 +74,26 @@ for(const variant of Object.values(parking.scenarios)) {
 export function parkingBayFraming(state:Extract<Session,{world:'parking'}>,width:number,height:number,fov:number) {
   const bounds=markedSpaces.get(state.scenarioId)
   if(bounds) return fitManoeuvre(bounds,state,width,height,fov)
+}
+
+// Hold the scale through the whole meeting, including the earliest possible
+// approach. Once traffic passes the start, don't follow it down the street.
+const approachZ=new Map<string,number>(Object.values(narrow.scenarios).map(({id,traffic})=>
+  [id,traffic[0].z-traffic[0].spawnSpread]))
+
+export function narrowStreetFraming(state:Extract<Session,{world:'narrow-street'}>,width:number,height:number,fov:number) {
+  // Allow the last simulation step to cross the finish without a camera nudge.
+  const top=Math.min(narrow.triggers.finishZ-1,approachZ.get(state.scenarioId) ?? state.oncomingZ,state.z)-4
+  const bottom=Math.max(narrow.spawn.z,state.z)+4
+  // The location and caption sit to the left of the road. Only move the
+  // centreline over when they would cover a car or a roadside sign.
+  const labels=Math.min(width/2,240)
+  const edge=narrow.map.roadHalfWidth+narrow.map.pavementWidth+1
+  const span=Math.max(bottom-top,2*edge*height/(width-labels))
+  const field=2*Math.tan(fov*Math.PI/360)
+  const altitude=3+span/field
+  const metresPerPixel=altitude*field/height
+  return {x:Math.min(0,(width/2-labels)*metresPerPixel-edge),z:(top+bottom)/2,height:altitude}
 }
 
 // Keep the crossing in view on portrait screens too. Fade the influence of

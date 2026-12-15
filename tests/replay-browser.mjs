@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-export async function overheadMargins(page,width,height,north,south) {
+export async function resizeOverhead(page,width,height) {
   await page.setViewportSize({width,height})
   // Allow the canvas ResizeObserver to update the projection on our manual clock.
   await page.waitForFunction(()=>{
@@ -9,6 +9,10 @@ export async function overheadMargins(page,width,height,north,south) {
     const box=svg.viewBox.baseVal
     return svg.clientWidth>0 && Math.abs(box.width/box.height-svg.clientWidth/svg.clientHeight)<.005
   },null,{polling:25})
+}
+
+export async function overheadMargins(page,width,height,north,south) {
+  await resizeOverhead(page,width,height)
   return page.evaluate(([north,south])=>{
     const svg=document.querySelector('#junction-paths svg')
     const rect=svg.getBoundingClientRect(),box=svg.viewBox.baseVal

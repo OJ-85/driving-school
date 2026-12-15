@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Kohtaamisen yläkuva Pihlajakadulla (MVP-tilanne 11 ja 8.4). Uusinta näyttää molemmat tulosuunnat ja koko pysäköidyn rivin. Mittakaava säilyy, kun vastaantulija poistuu kuvasta. Paikannimi ja tilannekuvaus jäävät kadun vasemmalle puolelle. Testit seuraavat kolmea harjoitusta alusta loppuun sekä tarkistavat selitteiden sijainnit viidessä selainkoossa.
+
 Ajaminen ilman Web Audio -tukea (16.2 ja 16.10). Ääniasetukset kertovat puuttuvasta tuesta suomeksi, ruotsiksi ja englanniksi. Pelaaja voi lukea esimerkkiohjeen ja ajon tekstityksen. Selaintestit tarkistavat valintojen säilymisen, reittiohjeen sekä hätävilkkujen neljä valoa uusinnassa ja tallenteessa. Ääntä tukevassa selaimessa testi tarkistaa lisäksi vilkkureleen tahdin.
 
 Pihlajakadun pysäköityjen autojen valot ja korimallit (4.6, 6.1 ja 8.4). Kiinteää maisemaa yhdistettäessä piilossa olevat lamput jäävät pois. Korimalli määräytyy auton tehtävän tai jonopaikan mukaan, ja myöhemmin ladattu maalipinta saa saman taivasheijastuksen kuin muut autot. Testit vertaavat pysäköityjen autojen sijaintia ja korkeutta kahdella latauskerralla ja tarkistavat valot sekä heijastukset.

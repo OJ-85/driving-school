@@ -426,6 +426,8 @@ Valitse Koivukadun suojatien uusinnassa jarrutuksen alku. Vertaa sitä hetkeen, 
 
 Pihlajakadun uusinnassa voit valita erikseen peili- ja katvehavainnot ennen sivuuttamista ja ennen paluuta. Puuttuva havainto näkyy ilman aikaleimaa. Yläkuvan keltainen viiva näyttää oman ajolinjasi ja sininen vastaantulijan reitin. Vertaa paluun aloitusta hetkeen, jolloin auton takaosa ohitti viimeisen pysäköidyn auton.
 
+Yläkuvassa näet molemmat tulosuunnat jo ajon alussa. Voit verrata autojen etäisyyksiä samalla mittakaavalla koko kohtaamisen ajan. Kadun nimi ja vastaantulijan tilanne näkyvät kadun vasemmalla puolella.
+
 Pihlajakadun pysäköidyissä autoissa jarruvalot, peruutusvalot ja vilkut pysyvät sammuksissa. Autojen korimallit säilyvät samoina myös silloin, kun avaat uusinnan muiden harjoitusten jälkeen.
 
 Koulukadun uusinnassa voit valita nopeusrajoitusmerkin, jarrutuksen alun tai kohdan **Lasten kohdalla**. Valkoiset katkoviivat näyttävät merkkien paikat ja keltainen viiva osuuden, jolla harjoituksen tavoite on enintään 20 km/h. Harjoitus seuraa nopeutta, kunnes auton takapuskuri on ohittanut osuuden. Voimassa oleva nopeusrajoitus näkyy erikseen.
