@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Teoriakysymyksen virheilmoitus (14.6, 16.6 ja 16.9). Oppija voi ilmoittaa kysymyksen, käännöksen tai perustelun virheestä teoriaharjoituksen palautteessa ja päättyneen harjoituskokeen kysymystä tarkastellessaan. Kysymyksen tunniste, kieli, lakiviite ja peliversio yksilöivät sisällön ilman oppijan vastausta tai koetulosta. Lomake näyttää luonnoksen tiedot ennen GitHubin avaamista. Raportin voi myös ladata paikallisesti.
+
 Riskiklipin näkyvyys puhelimella (14.4, 14.5, 16.9 ja 16.10). Teoriaharjoituksessa, harjoituskokeessa ja riskiklipin toistossa mittaristo on ajokuvan alla. Selainmittaukset tarkistavat, että kaikki kolme peiliä ja niiden tekstit mahtuvat ajokuvaan. Pystyasennossa kuva pysyy näkyvissä, kun pelaaja selaa vastausvaihtoehtoja.
 
 Törmäystunnistuksen latauksen jatkaminen (1.3, 1.4, 16.9 ja 16.10). Rapierin WebAssembly-tiedoston voi ladata uudelleen samalla sivulla, vaikka verkkoyhteys katkeaisi tai palvelin palauttaisi virheen. Valittu harjoitus säilyy ja ajon aloitus odottaa törmäystunnistuksen valmistumista. Kielen vaihtaminen päivittää myös latausviestin ja uuden yrityksen painikkeen.

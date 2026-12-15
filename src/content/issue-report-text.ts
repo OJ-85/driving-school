@@ -1,5 +1,7 @@
 export const issueReportText = {
   fi: {
+    question: 'Ilmoita kysymyksen virheestä', questionDetails: 'Luonnokseen tulevat kysymystiedot',
+    questionSharing: 'Luonnos avautuu GitHubissa uuteen välilehteen. Julkaistu ilmoitus on julkinen. Älä kirjoita henkilötietoja. Ladattavassa raportissa on lisäksi pelin oikea vastaus ja perustelu. Oma vastauksesi ja tuloksesi jäävät pois.',
     open: 'Ilmoita virheestä', feedback: 'Ilmoita palautteen virheestä', close: 'Sulje',
     target: 'Ajohetki tai arvioitava tapahtuma', description: 'Mitä tapahtui ja mitä odotit?', details: 'Ilmoituksen ajotiedot',
     sharing: 'GitHub avaa luonnoksen uuteen välilehteen. Julkaistu ilmoitus on julkinen. Voit liittää siihen ladattavan raportin, joka sisältää myös valitun ajon ohjaussyötteet.',
@@ -11,6 +13,8 @@ export const issueReportText = {
     exam: 'Koeajo', examResult: 'Koeajon palaute', editor: 'Skenaarioeditori · Testiajo',
   },
   sv: {
+    question: 'Rapportera ett fel i frågan', questionDetails: 'Frågeuppgifter i utkastet',
+    questionSharing: 'Utkastet öppnas i GitHub i en ny flik. En publicerad rapport är offentlig. Skriv inga personuppgifter. Den nedladdade rapporten innehåller också spelets rätta svar och motivering. Ditt svar och ditt resultat ingår inte.',
     open: 'Rapportera ett fel', feedback: 'Rapportera ett fel i responsen', close: 'Stäng',
     target: 'Tidpunkt eller händelse', description: 'Vad hände och vad förväntade du dig?', details: 'Köruppgifter i rapporten',
     sharing: 'GitHub öppnar ett utkast i en ny flik. Om du publicerar rapporten blir den offentlig. Du kan bifoga den nedladdade rapporten, som även innehåller dina styr- och pedalrörelser och övriga inmatningar under körningen.',
@@ -22,6 +26,8 @@ export const issueReportText = {
     exam: 'Körprov', examResult: 'Respons på körprovet', editor: 'Scenarioredigerare · Provkörning',
   },
   en: {
+    question: 'Report a question issue', questionDetails: 'Question details included in the draft',
+    questionSharing: 'GitHub opens a draft in a new tab. Published issues are public. Leave out personal details. The download also includes the game’s expected answer and explanation. Your answer and score are excluded.',
     open: 'Report an issue', feedback: 'Report a feedback issue', close: 'Close',
     target: 'Driving moment or assessed event', description: 'What happened and what did you expect?', details: 'Driving data in this report',
     sharing: 'GitHub opens a draft in a new tab. If you publish it, the issue becomes public. You can attach the downloaded report, which also includes your driving inputs for the selected drive.',
