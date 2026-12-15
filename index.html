@@ -791,6 +791,7 @@
         </div>
       </section>
       <p id="clip-progress"></p>
+      <button id="clip-next" type="button" class="secondary" hidden></button>
       <p id="clip-storage" role="status" hidden>Edistymistä ei voitu tallentaa tai lukea selaimesta.</p>
       <button id="clip-leave" type="button" class="secondary">Palaa harjoitusvalintaan</button>
     </aside>
@@ -1152,6 +1153,13 @@
       </div>
     </section>
     <p id="history-status" role="status"></p>
+    <section id="history-clips" hidden aria-labelledby="history-clips-title">
+      <h3 id="history-clips-title" tabindex="-1"></h3>
+      <p class="history-help" id="history-clips-count"></p>
+      <progress id="history-clips-bar" aria-labelledby="history-clips-count"></progress>
+      <p id="history-clips-goal"></p>
+      <button id="history-clip" type="button" class="secondary" aria-controls="clip-panel" aria-describedby="history-clips-goal"></button>
+    </section>
     <div id="history-content" hidden>
       <details id="share-progress">
         <summary>Jaa edistyminen opettajalle</summary>

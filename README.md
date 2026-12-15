@@ -252,6 +252,8 @@ Avaa harjoitusvalinnasta **Riskiklipit**. Katso liikennetilanne kuljettajan paik
 
 Palautteen aikajanalla palkki näyttää hyväksytyn havaintoajan ja vinoneliö ensimmäisen painalluksesi. Näet myös, kuinka paljon etuajassa tai myöhässä havaitsit vaaran. Ajoissa tehdyn havainnon kohdalla aikaero lasketaan hyväksytyn aikavälin alusta. Vertaa palautteen painikkeilla aikavälin ensimmäistä ja viimeistä ruutua omaan havaintoosi. Aikajanan nuolinäppäimillä voit siirtyä ruudun kerrallaan.
 
+Avaa **Edistyminen** nähdäksesi, monessako klipissä havaitsit vaaran ajoissa. Jos heikoimman osa-alueesi ajoharjoitukseen liittyy vielä suorittamaton klippi, saat ehdotuksen siitä. Muuten voit aloittaa ensimmäisestä suorittamattomasta klipistä. **Seuraava suorittamaton klippi** ohittaa suoritetut klipit ja jatkaa tarvittaessa luettelon alusta. **Palaa edistymiseen** vie takaisin valitsemaasi ajosuoritukseen. Kun kaikki 50 tilannetta on suoritettu, voit edelleen kerrata niitä harjoitusvalikosta.
+
 Harjoituksessa **Kohtaaminen pimeällä maantiellä** vaihdat kauko- ja lähivaloja (H) ja ilmoitat pientareen jalankulkijasta (F). Molemmat näppäimet voi vaihtaa asetuksissa. Uusinnan havaintovalikko vie suoraan valojen vaihtoon tai jalankulkijan havaintohetkeen.
 
 Harjoituksessa **Huurtuneet lasit talviaamuna** auto on aluksi pysähdyksissä. Kytke puhallus laseille **U**-näppäimellä tai mittariston **Huurteenpoisto**-painikkeella. Odota, että näet ajoradan reunat. Jos katkaiset puhalluksen, kosteus kertyy takaisin. Uusinnan havaintovalikossa voit verrata näkyvyyttä liikkeellelähdön hetkeen.

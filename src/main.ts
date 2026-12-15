@@ -479,7 +479,7 @@ const history = createDriveHistory((record, report, tick, lessonNumber = report.
 }, examHistory.open, id => {
   picker.openPack('finland', id)
   path.openStandalone(id)
-}, path.preferredLanguage)
+}, path.preferredLanguage, (clip,onReturn) => clips.open(clip,onReturn))
 function exerciseTitle(id: string, language: LessonLanguage = 'fi') {
   if (id === freeDriveId) return freeText[language].title
   if (language !== 'fi') {

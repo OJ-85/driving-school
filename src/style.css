@@ -88,6 +88,12 @@ body.clip-loading .viewport> :not(#scene-error){visibility:hidden}
 #clip-seek{width:100%;margin-inline:0;accent-color:#315f48}
 #clip-time{display:block;margin-bottom:.75rem;font-variant-numeric:tabular-nums}
 #clip-progress,#clip-storage{font-size:.9rem;color:#465a51}
+#clip-next{margin-bottom:.55rem}
+#history-clips{padding:1rem;margin-block:1rem;background:#e6eee6;border-radius:.65rem}
+#history #history-clips-title{margin:0}
+#history-clips p{margin:.4rem 0}
+#history-clips-bar{display:block;width:100%;height:.65rem;accent-color:#315f48}
+#history-clip{margin-top:.25rem;max-width:100%;white-space:normal}
 #sign-catalog label{display:block;font-weight:600;margin:1.2rem 0 .35rem}
 #sign-query{display:block;width:min(100%,28rem);min-height:2.5rem;padding:.4rem .6rem;font:inherit}
 #sign-start{margin-block:.5rem}

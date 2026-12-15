@@ -26,6 +26,8 @@ import type { LessonLanguage } from '../content/lesson-translations'
 import { finlandIds, finlandProgress } from '../content/finland-pack'
 import { dailyProgress } from '../learning/daily-challenge'
 import { reviewDateLabel } from '../learning/theory-review'
+import { hazardProgress, type HazardClip } from '../learning/hazard-catalog'
+import { hazardClipTranslations, hazardPlayerText } from '../content/hazard-clip-text'
 
 const el = (id: string) => document.getElementById(id)!
 const decimal = (n: number, language: LessonLanguage) => n.toLocaleString(language, { maximumFractionDigits: 1 })
@@ -43,7 +45,10 @@ function historyTitle(report: DriveReport, language: LessonLanguage) {
     ? title + ' · ' + trafficLabel(report.junctionTraffic, language) : title
 }
 
-export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number, lessonNumber?: number) => void, practice: (id: string, options?: PracticeOptions) => void, openExams: (selectedExam?:string,focusId?:string) => void, continueFinland: (id: string) => void, lessonLanguage: () => LessonLanguage) {
+export function createDriveHistory(play: (record: Recording, report: DriveReport, tick?: number, lessonNumber?: number) => void,
+  practice: (id: string, options?: PracticeOptions) => void, openExams: (selectedExam?:string,focusId?:string) => void,
+  continueFinland: (id: string) => void, lessonLanguage: () => LessonLanguage,
+  openClip: (clip:HazardClip,onReturn:()=>void) => void) {
   const dialog = el('history') as HTMLDialogElement
   const picker = el('history-drive') as HTMLSelectElement
   const status = el('history-status')
@@ -294,7 +299,35 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     }))
   }
 
-  function render(rows: DriveReport[], selectedId?: string) {
+  function showClips(passed:ReadonlySet<string>, weakest:ReturnType<typeof progressByArea>['weakest']) {
+    const language = lessonLanguage(), copy = hazardPlayerText[language]
+    const {completed,total,suggested,matchesPractice} = hazardProgress(passed,weakest?.practiceId)
+    const section = el('history-clips'), button = el('history-clip') as HTMLButtonElement
+    const bar = el('history-clips-bar') as HTMLProgressElement
+    section.lang = language
+    section.hidden = false
+    el('history-clips-title').textContent = copy.title
+    el('history-clips-count').textContent = copy.progress + ' · ' + completed + '/' + total
+    bar.max = total
+    bar.value = completed
+    el('history-clips-goal').textContent = !suggested ? copy.allDone : matchesPractice
+      ? copy.related + ' · ' + assessmentText[language].areas[weakest.area] : copy.practise
+    button.hidden = !suggested
+    button.disabled = (el('open-clips') as HTMLButtonElement).disabled
+    if (!suggested) { button.onclick = null; return }
+    const title = language === 'fi' ? suggested.title : hazardClipTranslations[suggested.id]?.[language].title
+    button.textContent = copy.next + ' · ' + (title ?? suggested.title)
+    button.onclick = () => {
+      const selectedId = picker.value
+      dialog.close()
+      openClip(suggested,async () => {
+        await open(selectedId)
+        if (dialog.open) el('history-clips-title').focus()
+      })
+    }
+  }
+
+  function render(rows: DriveReport[], passed:ReadonlySet<string> | undefined, selectedId?: string) {
     const {completed, next} = finlandProgress(rows)
     const language = lessonLanguage(), milestones = milestoneText[language]
     const pack = el('finland-progress')
@@ -312,6 +345,8 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     refreshSharing(rows, language)
     refreshPlans(rows, language)
     displayed = new Map(rows.map(row => [row.id, row]))
+    const { trends, weakest } = progressByArea(rows)
+    if (passed) showClips(passed,weakest)
     el('history-content').hidden = !rows.length
     if (!rows.length) return
     const stops = el('history-stops')
@@ -337,7 +372,6 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     stops.hidden = !measured.length
     const historyCopy = driveHistoryText[language], assessment = assessmentText[language]
     const date = new Intl.DateTimeFormat(language, { dateStyle: 'short', timeStyle: 'medium' })
-    const { trends, weakest } = progressByArea(rows)
     const body = el('history-trends').querySelector('tbody')!
     body.replaceChildren(...trends.map(trend => {
       const tr = document.createElement('tr'), name = document.createElement('th')
@@ -385,6 +419,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
 
   async function open(selectedId?: string,selectedExam?:string,examFocus?:string) {
     if (!dialog.open) dialog.showModal()
+    el('history-clips').hidden = true
     el('achievements').hidden = true
     el('finland-progress').hidden = true
     el('instructor-plans').hidden = true
@@ -407,7 +442,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     for (const item of pending.values()) if (item.passKey) passed.add(item.passKey)
     showAchievements(rows, passed, readFailed, lessonLanguage())
     el('achievements').hidden = false
-    render(rows, selectedId)
+    render(rows, stored?.passed, selectedId)
     el('instructor-plans').hidden = false
   }
 

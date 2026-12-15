@@ -1,4 +1,5 @@
 import { clipFrames, clipPassKey, clipTiming, hazardClips } from '../learning/hazard-clips'
+import { clipCompletionKeys, nextUnfinishedClip, type HazardClip } from '../learning/hazard-catalog'
 import { hazardClipTranslations, hazardPlayerText } from '../content/hazard-clip-text'
 import type { LessonLanguage } from '../content/lesson-translations'
 import { sectionLabel, trafficActEditions } from '../content/law-reviews'
@@ -21,6 +22,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   const select = el('clip-select') as HTMLSelectElement
   const seek = el('clip-seek') as HTMLInputElement
   const start = el('clip-start') as HTMLButtonElement
+  const next = el('clip-next') as HTMLButtonElement
   const react = el('clip-react') as HTMLButtonElement
   const pause = el('clip-pause'), status = el('clip-status')
   const instructions = el('clip-instructions')
@@ -30,6 +32,13 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
   let phase: 'loading'|'unavailable'|'ready'|'playing'|'paused'|'result' = 'ready'
   let position = 0, generation = 0
   let response: number | null = null
+  let returnToProgress: (()=>void) | undefined
+
+  function showNext() {
+    const clip = nextUnfinishedClip(passed,selected)
+    next.hidden = !clip || phase === 'playing' || phase === 'paused' || phase === 'loading'
+    if (clip) next.textContent = copy().next + ' · ' + (translation(clip.id)?.title ?? clip.title)
+  }
 
   function progress() {
     let count = 0
@@ -41,9 +50,10 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
       option.text = (text?.title ?? clip.title) + (completed ? ' · ' + (text ? copy() : hazardPlayerText.fi).complete : '')
     }
     el('clip-progress').textContent = copy().progress + ' · ' + count + '/' + hazardClips.length
+    showNext()
   }
   function acceptSyncedClips(keys: Iterable<string>) {
-    for (const key of keys) passed.add(key)
+    for (const key of keys) if (clipCompletionKeys.has(key)) passed.add(key)
     progress()
   }
   select.replaceChildren(...hazardClips.map(clip => new Option(clip.title,clip.id)))
@@ -59,6 +69,7 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     pause.textContent = phase === 'paused' ? copy().resume : copy().pause
     el('clip-feedback').hidden = phase !== 'result'
     el('clip-instructions').hidden = phase === 'result'
+    showNext()
   }
   async function load() {
     const request = ++generation
@@ -92,7 +103,17 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     buttons()
   }
   select.addEventListener('change',load)
-  el('open-clips').addEventListener('click',() => {
+  next.addEventListener('click',() => {
+    const clip = nextUnfinishedClip(passed,selected)
+    if (!clip || next.hidden) return
+    select.value = clip.id
+    void load()
+    select.focus()
+  })
+  function open(clip?:HazardClip, onReturn?:()=>void) {
+    if (clip) select.value = clip.id
+    returnToProgress = onReturn
+    el('clip-leave').textContent = onReturn ? copy().back : copy().leave
     panel.hidden = false
     el('drive-panel').hidden = true
     document.body.classList.add('clips-open')
@@ -100,7 +121,8 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     void readProgress().then(acceptSyncedClips).catch(() => { el('clip-storage').hidden = false })
     void load()
     select.focus()
-  })
+  }
+  el('open-clips').addEventListener('click',() => open())
   el('clip-leave').addEventListener('click',() => {
     generation++
     audio.siren()
@@ -109,7 +131,10 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     el('drive-panel').hidden = false
     document.body.classList.remove('clips-open','clip-loading')
     restore()
-    el('open-clips').focus()
+    const onReturn = returnToProgress
+    returnToProgress = undefined
+    if (onReturn) onReturn()
+    else el('open-clips').focus()
   })
   function move(frame: number) {
     position = frame
@@ -207,12 +232,12 @@ export function createHazardClips(redraw: () => void, restore: () => void, react
     el('clip-response').textContent = copy().showResponse
     el('clip-deadline').textContent = copy().showDeadline
     el('clip-storage').textContent = copy().storage
-    el('clip-leave').textContent = copy().leave
+    el('clip-leave').textContent = returnToProgress ? copy().back : copy().leave
     progress()
   }
   setLanguage()
   return {
-    setLanguage, acceptSyncedClips,
+    setLanguage, acceptSyncedClips, open,
     get active() { return !panel.hidden },
     get running() { return phase === 'playing' || phase === 'paused' },
     get frame() { return frames[Math.floor(position)] },

@@ -2,6 +2,8 @@ import type { LessonLanguage } from './lesson-translations'
 
 export const hazardPlayerText = {
   fi:{
+    next:'Seuraava suorittamaton klippi', back:'Palaa edistymiseen', related:'Harjoittele heikointa osa-aluetta',
+    allDone:'Havaitsit vaaran ajoissa kaikissa klipeissä.', practise:'Harjoittele riskien tunnistamista',
     interval:'Hyväksytty havaintoaika', showDeadline:'Näytä viimeinen hyväksytty hetki',
     offset:{early:'ennen aikavälin alkua',timely:'aikavälin alusta',late:'aikavälin päättymisen jälkeen'},
     title:'Riskiklipit', select:'Valitse liikennetilanne', seek:'Tarkastele klippiä', leave:'Palaa harjoitusvalintaan',
@@ -14,6 +16,8 @@ export const hazardPlayerText = {
     storage:'Edistymistä ei voitu tallentaa tai lukea selaimesta.', canvas:'Riskiklipin ohjaamonäkymä', theoryCanvas:'Teoriakysymyksen liikennetilanne',
   },
   sv:{
+    next:'Nästa oavklarade klipp', back:'Tillbaka till framstegen', related:'Öva på ditt svagaste område',
+    allDone:'Du upptäckte faran i tid i alla klipp.', practise:'Öva på att känna igen risker',
     interval:'Godkänt tidsintervall', showDeadline:'Visa sista godkända ögonblicket',
     offset:{early:'före intervallets början',timely:'från intervallets början',late:'efter intervallets slut'},
     title:'Riskklipp', select:'Välj trafiksituation', seek:'Granska klippet', leave:'Tillbaka till övningarna',
@@ -26,6 +30,8 @@ export const hazardPlayerText = {
     storage:'Framstegen kunde inte sparas eller läsas i webbläsaren.', canvas:'Riskklipp från förarplatsen', theoryCanvas:'Teorifrågans trafiksituation',
   },
   en:{
+    next:'Next unfinished clip', back:'Back to progress', related:'Practise your weakest area',
+    allDone:'You spotted the hazard in time in every clip.', practise:'Practise hazard recognition',
     interval:'Accepted response window', showDeadline:'Show last accepted moment',
     offset:{early:'before the window opened',timely:'from the start of the window',late:'after the window closed'},
     title:'Hazard clips', select:'Choose a traffic situation', seek:'Review the clip', leave:'Back to exercises',
