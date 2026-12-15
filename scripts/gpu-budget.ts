@@ -2,6 +2,11 @@ export const drives={
   course:'course-start-stop',
   school:'koivula-school-zone',
   rural:'koivula-rural-tour',
+  exam:'koivula-exam-route',
+}
+
+export function sampleSeconds(exercise:string) {
+  return exercise===drives.exam ? 20 : 5
 }
 
 export interface DriveSample {
@@ -14,6 +19,7 @@ export interface DriveSample {
   minimumKmh:number
   metres:number|null
   schoolLimits?:number[]
+  exam?:{active:boolean,stage:string,street:string,from:number,to:number}
   frames:number
   milliseconds:number
   seconds:number[]
@@ -35,6 +41,7 @@ export function adapterType(renderer:string) {
 
 export function checkDrive(samples:DriveSample[],exercise:string) {
   const issues:string[]=[]
+  const duration=sampleSeconds(exercise)
   for(const quality of ['standard','low'] as const) {
     const matches=samples.filter(s=>s.quality===quality && s.exercise===exercise)
     if(matches.length!==1) {
@@ -50,15 +57,24 @@ export function checkDrive(samples:DriveSample[],exercise:string) {
     if(!Number.isFinite(s.minimumKmh) || s.minimumKmh<=0) problem('Car stopped during measurement')
     if(exercise===drives.school) {
       if(s.schoolLimits?.[0]!==40 || s.schoolLimits[1]!==30) problem('School zone entry missing')
-    } else if(s.metres===null || !Number.isFinite(s.metres) || s.metres<=0) problem('No recorded movement')
-    if(!(s.milliseconds>=5000) || !Number.isFinite(s.p95Milliseconds) || s.seconds.length!==5 ||
+    } else if(s.metres===null || !Number.isFinite(s.metres) || s.metres<=0) {
+      problem('No recorded movement')
+    } else if(exercise===drives.exam) {
+      const exam=s.exam
+      if(!exam?.active || !exam.stage.endsWith('2/2') || exam.street!=='Koivukatu')
+        problem('Expected the active residential stage of the short exam')
+      if(!exam || !Number.isInteger(exam.from) || !Number.isInteger(exam.to) ||
+        exam.from<0 || exam.from>=35 || exam.to<80 || exam.to-exam.from!==s.metres)
+        problem('Incomplete Koivukatu approach and pass')
+    }
+    if(!(s.milliseconds>=duration*1000) || !Number.isFinite(s.p95Milliseconds) || s.seconds.length!==duration ||
        s.seconds.some(n=>!Number.isInteger(n) || n<30) || !Number.isInteger(s.frames) || !(s.frames*1000/s.milliseconds>=30) ||
        s.seconds.reduce((a,b)=>a+b,0)>s.frames) problem('Below 30 fps or incomplete frame sample')
     if(s.visibleMirrors!==3 || s.mirrorUpdates.length!==3 || s.mirrorSeconds.length!==3 ||
        s.mirrorSeconds.some((bins,i)=>{
          const count=bins.reduce((a,b)=>a+b,0)
-         return bins.length!==5 || bins.some(n=>!Number.isInteger(n) || n<1) || !Number.isInteger(s.mirrorUpdates[i]) ||
-           count<(quality==='standard'?50:25) || count>s.mirrorUpdates[i]
+         return bins.length!==duration || bins.some(n=>!Number.isInteger(n) || n<1) || !Number.isInteger(s.mirrorUpdates[i]) ||
+           count<duration*(quality==='standard'?10:5) || count>s.mirrorUpdates[i]
        })) problem('Three updating mirrors required throughout the drive')
   }
   return issues

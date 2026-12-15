@@ -2,13 +2,13 @@ import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {chromium} from 'playwright'
 import {preview} from 'vite'
 import {readLocalPackage} from './package-local.ts'
-import {checkDrive,drives} from './gpu-budget.ts'
+import {checkDrive,drives,sampleSeconds} from './gpu-budget.ts'
 
 const args=process.argv.slice(2)
 const routes=Object.keys(drives).map(key=>'--route='+key)
 if(args.some(arg=>!['--browser=chrome','--browser=edge','--headed',...routes].includes(arg)) ||
    ['--browser=','--route='].some(prefix=>args.filter(arg=>arg.startsWith(prefix)).length>1))
-  throw Error('Usage: npm run test:gpu -- [--browser=chrome|edge] [--route=course|school|rural] [--headed]')
+  throw Error('Usage: npm run test:gpu -- [--browser=chrome|edge] [--route=course|school|rural|exam] [--headed]')
 const route=args.find(arg=>arg.startsWith('--route='))?.slice(8)
 const exercises=route?[drives[route]]:Object.values(drives)
 const name=args.find(arg=>arg.startsWith('--browser='))?.split('=')[1] ?? (process.platform==='win32'?'edge':'chrome')
@@ -30,7 +30,7 @@ try {
       await measure(browser,sample=>{
         report.samples.push(sample)
         console.log(JSON.stringify(sample))
-      },base,exercise)
+      },base,exercise,sampleSeconds(exercise))
     } catch(error) {
       report.issues.push(exercise+' · '+error.message)
     }

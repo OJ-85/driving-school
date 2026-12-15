@@ -1,8 +1,9 @@
 // Playwright CLI against a production preview, with the target browser in the foreground.
-async (root, onMeasurement, base, exercise = 'koivula-rural-tour') => {
+async (root, onMeasurement, base, exercise = 'koivula-rural-tour', duration = 5) => {
   const browser = base ? root : root.context().browser()
   const url = base ?? await root.evaluate(() => new URL('.', location.href).href)
   const results = []
+  const exam = exercise === 'koivula-exam-route'
   for (const quality of ['standard', 'low']) {
     const context = await browser.newContext({ viewport: { width: 1760, height: 792 }, deviceScaleFactor: 1 })
     try {
@@ -10,14 +11,40 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour') => {
       const errors = []
       page.on('pageerror', error => errors.push(error.message))
       page.setDefaultTimeout(20000)
+      // Use the same tyre inspection as the short-exam browser fixture.
+      if (exam) await page.addInitScript(() => {
+        const random = crypto.getRandomValues.bind(crypto)
+        crypto.getRandomValues = array => array instanceof Uint32Array && array.length === 1 ? array.fill(0) : random(array)
+      })
       await page.goto(url)
       await page.locator('#startup').waitFor({state:'hidden'})
-      await page.locator('#exercise').selectOption(exercise)
+      if (exam) {
+        await page.locator('#exam-mode').click()
+        await page.locator('#exam-format').selectOption('short')
+      } else await page.locator('#exercise').selectOption(exercise)
       await page.locator('#open-settings').click()
       await page.locator('#graphics-quality').selectOption('standard')
       await page.locator('#settings-mirrors').selectOption(quality)
       await page.locator('#settings form[method="dialog"] button').click()
       await page.locator('#primary').click()
+      if (exam) {
+        await page.getByRole('button',{name:'Kierrä auto ja katso renkaat',exact:true}).click()
+        await page.locator('[data-cabin="approve-component"]').click()
+        await page.locator('[data-cabin="finish"]').click()
+        await page.getByRole('heading',{name:'Koivulan koereitti',exact:true}).waitFor()
+        await page.locator('#primary').click()
+        // Pulse the normal accelerator, staying slow enough for the first
+        // pedestrian to cross. Leave the simulation on its real-time clock.
+        await page.evaluate(() => {
+          let held = false
+          setInterval(() => {
+            const down = Number(document.querySelector('#speed').textContent) < 16
+            if (down === held) return
+            held = down
+            window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup',{code:'ArrowUp',bubbles:true}))
+          },50)
+        })
+      }
       await page.locator('#mirror-right').waitFor()
       if (exercise === 'course-start-stop') {
         await page.keyboard.down('ArrowDown')
@@ -31,7 +58,7 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour') => {
         // Coast from the initial 40 zone through the school entrance.
         await page.locator('#speed-limit').filter({hasText:'40'}).waitFor()
       } else {
-        await page.waitForFunction(() => parseInt(document.querySelector('#trip').textContent) >= 20)
+        await page.waitForFunction(m => parseInt(document.querySelector('#trip').textContent) >= m, exam ? 8 : 20)
       }
       const canvas = page.locator('.viewport > canvas')
       const size = await canvas.boundingBox()
@@ -41,14 +68,20 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour') => {
         return c.width === 1280 && c.height === 720
       })
       await page.bringToFront()
-      const result = await page.evaluate(async quality => {
+      const result = await page.evaluate(async ({quality,duration}) => {
         const canvas = document.querySelector('.viewport > canvas')
         const gl = canvas.getContext('webgl2')
         const info = gl.getExtension('WEBGL_debug_renderer_info')
         const renderer = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'unknown'
         const mirrorWidth = quality === 'standard' ? 320 : 160
         const mirrorHeights = [2.55, 3.6].map(aspect => Math.round(mirrorWidth / aspect))
-        const exercise = document.querySelector('#exercise').value
+        // During an exam the hidden exercise picker still holds the previous
+        // solo choice. Identify the active stage from the actual driving HUD.
+        const exam = document.querySelector('#exam-mode').getAttribute('aria-pressed') === 'true'
+        const exercise = exam ? 'koivula-exam-route' : document.querySelector('#exercise').value
+        const stage = document.querySelector('#stage').textContent
+        const street = document.querySelector('#place').textContent
+        let active = true
         const school = exercise === 'koivula-school-zone'
         const speed = document.querySelector('#speed')
         let minimumKmh = Number(speed.textContent)
@@ -78,7 +111,14 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour') => {
         const checkVisibility = () => {
           visibleMirrors = Math.min(visibleMirrors,visible())
           foreground &&= !document.hidden
+          if (exam) active &&= document.querySelector('#drive-panel').dataset.mode === 'drive' &&
+            document.querySelector('#exam-mode').getAttribute('aria-pressed') === 'true' &&
+            document.querySelector('#exam-format').value === 'short' &&
+            document.querySelector('#title').textContent === 'Koivulan koereitti' &&
+            document.querySelector('#stage').textContent === stage && document.querySelector('#place').textContent === street &&
+            !document.querySelector('#trip').hidden
         }
+        checkVisibility()
         document.addEventListener('visibilitychange',checkVisibility)
         const monitor = setInterval(checkVisibility,250)
         const clear = gl.clear, viewport = gl.viewport, bind = gl.bindFramebuffer
@@ -109,8 +149,8 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour') => {
           const initial = progress(), start = performance.now()
           observer?.observe({type:'longtask'})
           do {
-            await new Promise(resolve => setTimeout(resolve, Math.ceil(5000 - (performance.now() - start))))
-          } while (performance.now()-start < 5000)
+            await new Promise(resolve => setTimeout(resolve, Math.ceil(duration*1000 - (performance.now() - start))))
+          } while (performance.now()-start < duration*1000)
           const end = performance.now()
           const intervals = [...times,end].map((t, i) => t - (i ? times[i-1] : start))
           const pauses = intervals.flatMap((duration,i)=>duration>=100 ?
@@ -118,12 +158,13 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour') => {
           if (observer) longTasks.push(...observer.takeRecords())
           intervals.sort((a, b) => a - b)
           checkVisibility()
-          const perSecond = samples => Array.from({ length: 5 }, (_, i) =>
+          const perSecond = samples => Array.from({ length: duration }, (_, i) =>
             samples.filter(t => t >= start + i * 1000 && t < start + (i + 1) * 1000).length)
           const seconds = perSecond(times)
           return {
             quality, renderer, pixels: [gl.drawingBufferWidth, gl.drawingBufferHeight], seconds,
             exercise, foreground, contextLost: gl.isContextLost(), minimumKmh,
+            exam: exam ? {active,stage,street,from:initial,to:progress()} : undefined,
             metres: school ? null : progress() - initial, schoolLimits: school ? [initial,progress()] : undefined,
             frames: times.length, milliseconds: end - start,
             fps: times.length * 1000 / (end - start), slowestSecond: Math.min(...seconds),
@@ -141,7 +182,7 @@ async (root, onMeasurement, base, exercise = 'koivula-rural-tour') => {
           gl.viewport = viewport
           gl.bindFramebuffer = bind
         }
-      }, quality)
+      }, {quality,duration})
       if (errors.length) throw Error(errors.join(' | '))
       results.push(result)
       if (typeof onMeasurement === 'function') onMeasurement(result)
