@@ -23,7 +23,7 @@ async root => {
     const ready = () => page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
     const frames = n => page.evaluate(n=>{for(let i=0;i<n;i++) window.advance()},n)
     const click = id => page.locator('#'+id).evaluate(b=>b.click())
-    const button = page.getByRole('button',{name:'Äänimerkki',exact:true})
+    const button = page.getByRole('button',{name:'Torvi',exact:true})
     const verify = async (active,expected) => {
       const events = await page.evaluate(()=>window.hornEvents.join(','))
       if (await button.getAttribute('aria-pressed') !== String(active) || events !== expected)

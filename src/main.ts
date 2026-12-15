@@ -955,6 +955,21 @@ function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
   }
 }
 
+// Some browsers stop scrolling when only the top of a focused button
+// is visible. Reveal the whole control after the menu layout settles.
+for (const id of ['drive-panel', 'theory-panel', 'theory-exam-panel']) {
+  const panel = el(id)
+  panel.addEventListener('focusin', event => {
+    const target = event.target
+    if (!(target instanceof HTMLElement) || !target.matches('a,button,input,select,summary')) return
+    if (id === 'drive-panel' && panel.dataset.mode !== 'ready' && panel.dataset.mode !== 'result') return
+    requestAnimationFrame(() => {
+      if (target === document.activeElement && target.matches(':focus-visible'))
+        target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
+    })
+  })
+}
+
 // Automated browser scripts expect the tool buttons to be visible without opening the menu.
 if (navigator.webdriver) (el('tools-menu') as HTMLDetailsElement).open = true
 // The game can't be driven by touch. On a touch-only device the drive button gives way to a
@@ -1625,7 +1640,7 @@ function instruments(frame: Session) {
     const labels = keyActions[language]
     hornSwitch.lang = parkingBrakeSwitch.lang = hazardSwitch.lang = language
     hornSwitch.textContent = language === 'fi' ? 'Torvi' : labels.horn
-    hornSwitch.setAttribute('aria-label',labels.horn)
+    hornSwitch.title = labels.horn
     parkingBrakeSwitch.textContent = labels.parkingBrake
     parkingBrakeSwitch.setAttribute('aria-label',labels.parkingBrake)
     hazardSwitch.title = labels.hazardLights
