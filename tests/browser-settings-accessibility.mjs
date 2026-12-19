@@ -41,7 +41,7 @@ export default async function settingsAccessibility(page,base) {
       assert.equal(await by(id).evaluate(node=>node.open),true)
       await checkFocus(summary)
       assert.ok(await by('settings').evaluate(el=>el.scrollWidth<=el.clientWidth+1),language+' '+id+' overflows')
-      for(const rule of await check(language+' '+id,{recheckDialog:true})) review.add(rule)
+      for(const rule of await check(language+' '+id,{recheckContrast:true})) review.add(rule)
       if(id==='keyboard-panel') {
         const overflow=await by('key-list').evaluate(list=>[...list.children]
           .filter(row=>row.scrollWidth>row.clientWidth+1).map(row=>row.querySelector('label').textContent))

@@ -1005,8 +1005,12 @@ function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
 // is visible. Reveal the whole control after the menu layout settles.
 function revealKeyboardFocus(target:HTMLElement) {
   requestAnimationFrame(() => {
-    if (target === document.activeElement && target.matches(':focus-visible'))
-      target.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
+    // WebKit can move between radio buttons with arrow keys without
+    // matching :focus-visible. Reveal the entire answer in either case.
+    const answer = target.closest('#theory-answers label, #te-answers label')
+    if (target !== document.activeElement || (!answer && !target.matches(':focus-visible'))) return
+    const control = answer ?? target
+    control.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})
   })
 }
 for (const id of ['drive-panel', 'theory-panel', 'theory-exam-panel', 'settings']) {
@@ -1444,6 +1448,23 @@ document.addEventListener('visibilitychange', () => {
   else sound.stop()
 })
 new ResizeObserver(() => { live.dirty = true }).observe(document.querySelector('canvas')!)
+// Translated gauges can wrap to a second row after a clip starts. Reserve
+// the measured video and instrument height when scrolling to answers.
+new ResizeObserver(([entry]) => {
+  const root = document.documentElement
+  if (!document.body.matches('.clips-open:not(.theory-text)') || !entry.contentRect.height) {
+    root.style.removeProperty('--playback-height')
+    return
+  }
+  root.style.setProperty('--playback-height', Math.ceil(entry.contentRect.height) + 'px')
+  const active = document.activeElement
+  if (active?.matches('#theory-question, #te-title, #theory-verdict') &&
+      matchMedia('(max-width:760px) and (min-height:480px)').matches) {
+    const box = active.getBoundingClientRect()
+    if (box.bottom > 0 && box.top < entry.contentRect.height)
+      active.scrollIntoView({block:'start',behavior:'instant'})
+  }
+}).observe(el('viewport'))
 
 function cockpitLanguage() {
   if (externalReplay) return externalReplay.language

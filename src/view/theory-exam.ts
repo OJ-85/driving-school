@@ -238,6 +238,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     updateShortcut(exam)
     showMedia(question,contentLanguage)
     heading.focus()
+    heading.scrollIntoView({block:'nearest',behavior:'instant'})
   }
   function enterAttempt() {
     if (!exam) return

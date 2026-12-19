@@ -1,5 +1,16 @@
 import assert from 'node:assert/strict'
 
+// Hit-test both ends, since a sticky video may cover only the first line.
+export async function checkReadable(locator) {
+  const box=await locator.evaluate(async el=>{
+    await new Promise(requestAnimationFrame)
+    const rect=el.getBoundingClientRect()
+    const front=y=>el.contains(document.elementFromPoint(rect.left+rect.width/2,y))
+    return {top:rect.top,bottom:rect.bottom,visible:front(rect.top+2) && front(rect.bottom-2)}
+  })
+  assert.ok(box.visible,locator+' obscured at '+box.top+'–'+box.bottom)
+}
+
 // Mirrors are painted into the WebGL canvas using coordinates from the DOM.
 // Check the label boxes too, since translated text may wrap outside a mirror.
 export async function checkPlayback(page,{sideView=false}={}) {

@@ -96,7 +96,7 @@ body.clips-open:not(.theory-text) .viewport{
   > #mirrors{z-index:1}
   > .instrument{grid-area:2/1;position:static;max-width:none;justify-content:center;align-items:center;
     background:#19332e;border-radius:0;padding:.35rem .55rem;gap:.35rem .5rem}
-  .mirror span,.location{background:#19332e}
+  .mirror span{background:#19332e}
   .mirror.center{top:.5rem}
   .mirror.center span{left:50%;transform:translateX(-50%)}
 }
@@ -239,7 +239,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(20rem,31vw,30rem);mi
 .viewport{min-width:0;position:sticky;top:0;height:calc(100svh - 4.5rem);overflow:hidden;background:#bed4c4}
 canvas{display:block;width:100%;height:100%}
 .location,.instrument{position:absolute;background:#19332ef2;color:white;border:1px solid #ffffff35;box-shadow:0 2px 6px #14271e24;display:flex;align-items:center;border-radius:.45rem}
-.location{top:1.3rem;left:1.3rem;gap:.65rem;font-size:.875rem;padding:.53rem .85rem;font-weight:600}
+.location{top:1.3rem;left:1.3rem;gap:.65rem;font-size:.875rem;padding:.53rem .85rem;font-weight:600;background:#19332e}
 .pin{width:.68rem;height:.68rem;border:2px solid #f3c066;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
 .divider{color:#92aa9b}
 aside{display:flex;flex-direction:column;align-items:stretch;padding:clamp(1.5rem,3.3vw,3.6rem) clamp(1.4rem,2.4vw,2.8rem) 1.4rem;min-width:0}
@@ -260,8 +260,9 @@ button.secondary{color:#244b3e;background:transparent;border-color:var(--control
 button.secondary:hover:enabled{background:#e5ebe3}
 button:disabled{opacity:.55;cursor:default}
 button[aria-busy=true]{cursor:progress}
-:focus-visible{outline:3px solid #ac5a00;outline-offset:3px}
+:focus-visible,:is(#theory-answers,#te-answers) input:focus{outline:3px solid #ac5a00;outline-offset:3px}
 aside :focus-visible,#settings :focus-visible{scroll-margin-block:.5rem}
+:is(#theory-answers,#te-answers) label{scroll-margin-block:.5rem}
 h2{font-size:1rem;font-weight:700;margin:0 0 .6rem}
 #manual-controls,#vehicle-exit,#cabin-check{border:1px solid #aeb9af;border-radius:.5rem;margin:1.1rem 0 0;padding:.8rem;min-width:0}
 #cabin-check legend,#seat-label{font-size:.9rem;font-weight:650}
@@ -492,7 +493,7 @@ select{display:block;width:100%;margin-top:.28rem;border:1px solid var(--control
   .viewport:not(.side-replay-labels,.roundabout-replay) #junction-caption{top:2.8rem;left:.6rem;right:auto;max-width:calc(100% - 1.2rem);padding:.3rem .6rem}
 }
 @media(max-width:760px) and (min-height:480px) {
-  html:has(body.clips-open:not(.theory-text)){scroll-padding-top:min(calc(75vw + 4rem),50svh)}
+  html:has(body.clips-open:not(.theory-text)){scroll-padding-top:var(--playback-height,calc(37svh + 6rem))}
   body.clips-open:not(.theory-text) .viewport{position:sticky;z-index:2}
   body.clips-open:not(.theory-text) .viewport > canvas{max-height:37svh}
   html:has(#drive-panel[data-mode=replay]){scroll-padding-top:max(48svh,16rem)}

@@ -125,6 +125,11 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
         }
       }
       redraw()
+      // Loading a clip inserts the sticky road view above the question.
+      // Preserve the reader's place if they have already moved on.
+      const active = document.activeElement
+      if (active?.matches('#theory-question, #te-title'))
+        active.scrollIntoView({block:'nearest',behavior:'instant'})
     } catch {
       if (current !== generation) return
       description.open = true
@@ -148,6 +153,8 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     submit.disabled = true
     if (question.kind !== 'text') void scene(question,language)
     heading.focus()
+    // The loading title may already have focus, so focus() alone will not scroll.
+    heading.scrollIntoView({block:'nearest',behavior:'instant'})
   }
   function showSchedule() {
     const day = reviewDay()
@@ -293,7 +300,9 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     el('theory-recommendation').hidden = correct
     if (!correct) offerDrive(question,language)
     next.textContent = index+1 === round.length ? copy().result : shared().next
-    el('theory-verdict').focus()
+    const verdict = el('theory-verdict')
+    verdict.focus()
+    verdict.scrollIntoView({block:'nearest',behavior:'instant'})
   }
   next.addEventListener('click',() => {
     if (round[index]?.answer === undefined) return
