@@ -301,17 +301,17 @@ export const examPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
     explanation:'Ajoneuvon puolella olevaa ajosuuntia erottavaa sulkuviivaa ei saa ylittää tavallista ohitusta varten. Sovita nopeus edellä ajavan mukaan.', section:'8 § ja tiemerkintä K3',
   },
   {
-    id:'kuva-koivula-overtaking-pass-140', kind:'picture', scene:{scenarioId:'koivula-overtaking-pass',description:'Suoralla maantiellä keskiviiva on katkoviiva. Edellä kulkee auto.'},
+    id:'kuva-koivula-overtaking-pass-140', kind:'picture', scene:{scenarioId:'koivula-overtaking-pass',description:'Suoralla maantiellä on katkoviiva keskellä. Omalla kaistalla edessä on sininen auto. Punainen auto lähestyy vastakkaisella kaistalla.'},
     translations:{
       sv:{prompt:'Måste du också bedöma hur lång fri sträcka du behöver för omkörningen innan du korsar mittlinjen?',
-        description:'Mittlinjen på den raka landsvägen är streckad. En bil kör framför dig.',
-        explanation:'En streckad linje räcker inte för att en omkörning ska vara säker. Kontrollera sikten, den fria sträckan och att du kan återvända till din sida.'},
+        description:'En streckad mittlinje syns på den raka landsvägen. En blå bil är framför dig i ditt körfält. En röd bil närmar sig i det mötande körfältet.',
+        explanation:'Den röda bilen närmar sig i det mötande körfältet. Den streckade mittlinjen skiljer körriktningarna åt. Kontrollera före omkörningen att du ser tillräckligt långt, att körfältet är fritt hela sträckan och att du kan återvända säkert.'},
       en:{prompt:'Must you also judge how much clear road you need to overtake before crossing this centre line?',
-        description:'A broken centre line runs along the straight road. A car is travelling ahead of you.',
-        explanation:'A broken line alone does not make an overtake safe. Check your view, the clear distance ahead and whether you can return to your side safely.'},
+        description:'The straight road has a broken centre line. A blue car is ahead in your lane. A red car is approaching in the opposite lane.',
+        explanation:'A red car is approaching in the opposite lane. The broken centre line separates opposing traffic. Before overtaking, make sure you can see far enough, the lane is clear for the full distance and you can return safely.'},
     },
     prompt:'Onko sinun arvioitava myös ohitukseen tarvittava vapaa matka ennen kuvan keskiviivan ylittämistä?', correct:0,
-    explanation:'Katkoviiva ei yksin tee ohituksesta turvallista. Varmista näkyvyys, vapaa tila ja mahdollisuus palata omalle puolelle.', section:'32 §',
+    explanation:'Punainen auto lähestyy vastakkaisella kaistalla. Katkoviiva erottaa ajosuunnat. Varmista ennen ohitusta, että näet riittävän kauas, kaista on vapaa koko ohitusmatkalta ja voit palata turvallisesti.', section:'32 § 2 mom. 1–3 kohta ja liite 4.1, K1',
   },
   {
     id:'kuva-koivula-roundabout-first-82', kind:'picture', scene:{scenarioId:'koivula-roundabout-first',description:'Oikealla on kärkikolmio ja sen alla sininen merkki, jossa nuolet kiertävät kehää. Auto lähestyy vasemmalta kiertotilassa. Aiot poistua ensimmäisestä haarasta.'},
