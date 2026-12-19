@@ -9,7 +9,7 @@ import { turnLabels } from './kallio-replay'
 import { inspectionText } from '../content/inspection-language'
 import { assistIndicators, isRiskCourse, riskCourseText } from '../content/risk-course-text'
 import type { LessonLanguage } from '../content/lesson-translations'
-import type { PracticeState } from '../sim/practice'
+import { reverseChecksExpired, type PracticeState } from '../sim/practice'
 import type { Session } from '../sim/replay'
 import type { Input } from '../sim/vehicle'
 import { exitConfig, exitCyclistZ } from '../sim/vehicle-exit'
@@ -72,6 +72,7 @@ export function handlingReplay(end:PracticeState, frames:readonly Session[], inp
         continue
       }
       if (before.speed===0 && frame.speed>0) add(tick,copy.forward)
+      if (reverseChecksExpired(before,frame)) add(tick,copy.repeatChecks)
       if (before.speed>=0 && frame.speed<0) {
         add(tick,copy.reverse)
         if (tick===frame.uncheckedReverseTick) {

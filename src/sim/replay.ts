@@ -7,7 +7,7 @@ import { HZ, junctions, neutral, scenario, start, step, type Input, type State }
 import { courseFile, drills } from '../content/course-scenarios'
 import { standardAssists, startAssists, validAssists, type AssistSettings } from './driver-assists'
 import { isEntrySpeed, type EntrySpeed } from '../content/braking-surfaces'
-import { combinedVersion, startPractice, stepPractice, type PracticeState } from './practice'
+import { combinedVersion, reverseVersion, startPractice, stepPractice, type PracticeState } from './practice'
 import { startDeparture, stepDeparture, type DepartureState } from './departure'
 import { startRuralTour,stepRuralTour,type RuralTourState } from './rural-tour'
 import { startSignposted, stepSignposted, type SignpostedState } from './signposted'
@@ -161,7 +161,7 @@ const steppers: { [W in World]: Stepper<W> } = {
   railway: (state, input) => stepRailway(state, input),
   'bus-stop': (state, input, version) => stepBusStop(state, input, version),
   'lane-change': (state, input, version) => stepLaneChange(state, input, version),
-  course: (state, input, version) => stepPractice(state, input, version === combinedVersion || version === 1 ? version : 2),
+  course: (state, input, version) => stepPractice(state, input, version === combinedVersion || version === reverseVersion || version === 1 ? version : 2),
   street: (state, input, version) => step(state, input, version >= 3, version >= 10, version >= 44),
 }
 
@@ -170,7 +170,7 @@ function advanceWorld(state: Session, input: Input, version: Recording['version'
 }
 
 export interface Recording {
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | typeof combinedVersion | typeof freeDriveVersion
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | typeof combinedVersion | typeof freeDriveVersion | typeof reverseVersion
   freeDestination?: FreeDestination
   kallioRoute?: KallioEndpoints
   authored?: AuthoredScenario
@@ -196,6 +196,11 @@ const scanGradedVersion = 44
 
 const stockClearanceVersions = new Set(clearanceVersions.values())
 
+function reversingVersion(scenarioId:string) {
+  if (scenarioId===drills.combined.id) return combinedVersion
+  if (scenarioId===drills.reverse.id || scenarioId===drills.reverseCorner.id) return reverseVersion
+}
+
 export function newRecording(seed?: number, scenarioId = scenario.id, density?: TrafficDensity, entryKmh?: EntrySpeed, assists?: AssistSettings): Recording {
   if (roadScenarios.courseById.get(scenarioId)?.key === 'assistComparison') {
     const settings = assists ?? standardAssists
@@ -218,7 +223,8 @@ export function newRecording(seed?: number, scenarioId = scenario.id, density?: 
     if (!isTrafficDensity(density) || !hasAdjustableTraffic(scenarioId)) throw new Error('Liikennetiheys ei sovi tähän harjoitukseen.')
     return {version:scanGradedVersion,scenarioId,seed:seed ?? defaultSeed(scenarioId),trafficDensity:density,inputs:[]}
   }
-  if (scenarioId===drills.combined.id) return {version:combinedVersion,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
+  const reversing=reversingVersion(scenarioId)
+  if (reversing) return {version:reversing,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
   const practice=cyclePractice(scenarioId)
   const stationVersion=stationVersions.get(scenarioId)
   if (stationVersion) return {version:stationVersion,scenarioId,seed:seed ?? defaultSeed(scenarioId),inputs:[]}
@@ -259,17 +265,17 @@ export function authoredRecording(draft: AuthoredScenario): Recording {
 }
 
 export function supportedReplayVersion(value: unknown): value is Recording['version'] {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && (value<=57 || stationRecordingIds.has(value) || value===64 || value===freeDriveVersion || value===combinedVersion)
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && (value<=57 || stationRecordingIds.has(value) || value===64 || value===freeDriveVersion || value===combinedVersion || value===reverseVersion)
 }
 
 export function startRecording(record: {version:number, scenarioId:string, seed:number, trafficDensity?:unknown, entryKmh?:unknown, assists?:unknown, authored?:unknown, freeDestination?:unknown, kallioRoute?:unknown}) {
   if (!supportedReplayVersion(record.version)) throw new Error('Tuntematon uusintaversio tai skenaario.')
   const version=record.version
-  if (version===combinedVersion) {
-    if (record.scenarioId!==drills.combined.id || record.kallioRoute!==undefined || record.freeDestination!==undefined ||
+  if (version===combinedVersion || version===reverseVersion) {
+    if (reversingVersion(record.scenarioId)!==version || record.kallioRoute!==undefined || record.freeDestination!==undefined ||
       record.trafficDensity!==undefined || record.authored!==undefined || record.assists!==undefined || record.entryKmh!==undefined)
       throw Error('Virheellinen liikkeellelähdön ja peruutuksen ajotallenne.')
-    return startPractice('combined')
+    return startSession(record.scenarioId,record.seed)
   }
   const stationId=stationRecordingIds.get(version)
   if (stationId || stationVersions.has(record.scenarioId)) {

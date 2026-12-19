@@ -3,7 +3,7 @@ import {cockpitGaze} from '../content/cockpit-language'
 import {handlingText} from '../content/handling-text'
 import {stoppingContact} from '../content/stopping-feedback'
 import type {LessonLanguage} from '../content/lesson-translations'
-import type {PracticeState} from '../sim/practice'
+import {reverseChecksExpired,type PracticeState} from '../sim/practice'
 import type {Session} from '../sim/replay'
 import {parkingClearance,stopMargins,stopTargets} from '../sim/stop-bay'
 import type {Input} from '../sim/vehicle'
@@ -74,6 +74,10 @@ export function stoppingGuide(frames:readonly Session[],language:LessonLanguage,
       if(tick===shift) add(tick,'gear',handling.gear('R'))
       if(prior.speed===0 && speed!==0) {
         add(tick,'move',speed>0?handling.forward:handling.reverse)
+        if(reverseChecksExpired(prior,frame)) {
+          checks.length=0
+          add(tick,'reset',handling.repeatChecks)
+        }
         if(tick===frame.uncheckedReverseTick) add(tick,'fault',reverseFinding(frame,language))
       } else if(tick!==shift) origin[tick]=origin[tick-1]
       if(prior.speed!==0 && !origin[tick] && startedBraking(inputs,tick)) {

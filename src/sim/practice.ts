@@ -61,7 +61,7 @@ export interface PracticeState extends DriveFrame, Vehicle, Indicators {
   sawMirror: boolean
   sawShoulder: boolean
   uncheckedReverseTick: number | null
-  combinedReverseStarted?: true
+  reverseStarted?: true
   phase: 'forward' | 'reverse'
   reverseEntry: boolean
   contact: 'edge' | 'cone' | null
@@ -144,9 +144,16 @@ export function steeringGuide(s: PracticeState): -1 | 0 | 1 {
   return predicted < desired - 0.045 ? 1 : predicted > desired + 0.045 ? -1 : 0
 }
 
+export function reverseChecksExpired(before:PracticeState,after:PracticeState) {
+  return (before.sawMirror || before.sawShoulder) && !after.sawMirror && !after.sawShoulder
+}
+
 // Combined drives in recordings 1 and 2 only graded the two bay manoeuvres.
 export const combinedVersion = 65
-export function stepPractice(previous: PracticeState, input: Input, version: 1 | 2 | typeof combinedVersion = combinedVersion): PracticeState {
+// Earlier standalone reversing drills kept observations through forward movement.
+export const reverseVersion = 67
+export function stepPractice(previous: PracticeState, input: Input,
+  version: 1 | 2 | typeof combinedVersion | typeof reverseVersion = previous.drill==='reverse' ? reverseVersion : combinedVersion): PracticeState {
   if (previous.outcome !== 'driving') return previous
   if(previous.exit){
     const tick=previous.tick+1, exit=stepExit(previous.exit,input,tick)
@@ -212,9 +219,10 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
   const gaze = gazeTarget(input)
   // Keep the evidence for the first backward movement, even after another stop.
   const combined = previous.drill === 'combined' && previous.phase === 'reverse' && version === combinedVersion
-  const checkReverse = previous.drill === 'reverse' || (combined && !previous.combinedReverseStarted)
+  const checkReverse = (previous.drill === 'reverse' || combined) && !previous.reverseStarted
   const beforeReverse = checkReverse && previous.speed === 0 && previous.uncheckedReverseTick === null
-  const movedForward = combined && !previous.combinedReverseStarted && speed > 0
+  const freshChecks = checkReverse && (combined || version === reverseVersion)
+  const movedForward = freshChecks && speed > 0
   const sawMirror = !movedForward && (previous.sawMirror || (beforeReverse && gaze.startsWith('mirror-')))
   const sawShoulder = !movedForward && (previous.sawShoulder || (beforeReverse && gaze.startsWith('shoulder-')))
   const uncheckedReverse = checkReverse && speed < 0 && !(sawMirror && sawShoulder)
@@ -243,7 +251,7 @@ export function stepPractice(previous: PracticeState, input: Input, version: 1 |
   return {
     ...previous, ...pose, ...(previous.manual?.hill && {parkingBrake:input.parkingBrake}), ...indicators(previous, input.signal, pose.steering), tick, phase, reverseEntry, contact: hit,
     sawMirror, sawShoulder, gatesPassed, gaze, outcome, braking, avoidanceStart,
-    ...(combined && speed < 0 && {combinedReverseStarted:true as const}),
+    ...(freshChecks && speed < 0 && {reverseStarted:true as const}),
     ...(previous.rain && { rain: advanceRain(previous.rain, tick, input.wipers) }),
     uncheckedReverseTick: previous.uncheckedReverseTick ?? (uncheckedReverse ? tick : null),
     eventTick: previous.eventTick ?? manualPose?.manual.stalls[0] ?? manualPose?.manual.hill?.rollbackTick ?? (hit || outcome === 'off-route' || uncheckedReverse ? tick : null),
