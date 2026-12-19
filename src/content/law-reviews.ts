@@ -148,11 +148,12 @@ export function sectionLabel(section:string, language:LessonLanguage) {
   return label + (language === 'sv' ? 'bilaga ' : 'Annex ') + annex[1]
 }
 
-function reviewDates(kind:'rules'|'questions'|'signGroups') {
+function reviewDates(kind:'rules'|'questions'|'signGroups'|'clips') {
   return new Map<string,string>(reviews.flatMap(review =>
     Object.keys(review[kind] ?? {}).map(id=>[id,review.checked] as const)))
 }
 export const signGroupReviewDates = reviewDates('signGroups')
+export const clipReviewDates = reviewDates('clips')
 export const questionReviewDates = reviewDates('questions')
 for (const review of vehiclesAct.reviews) {
   for (const id of Object.keys(review.questions)) questionReviewDates.set(id,review.checked)

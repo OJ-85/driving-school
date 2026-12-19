@@ -1,5 +1,6 @@
 import { describe,expect,it } from 'vitest'
 import { localizedTheoryQuestion, theoryBank, theoryCitation } from '../src/content/theory'
+import { clipReviewDates, questionReviewDates } from '../src/content/law-reviews'
 import { signalQuestions } from '../src/content/theory-signals'
 import { roadworksQuestions } from '../src/content/theory-roadworks'
 import { publicTransportQuestions } from '../src/content/theory-public-transport'
@@ -34,6 +35,14 @@ import { answers, recommendedTheoryDrive, submitTheory, theoryKinds, theoryRound
 import { theoryPassKey } from '../src/learning/theory-review'
 import { exerciseChoices } from '../src/view/exercises'
 
+function citedKeys(section:string) {
+  const sections=section.match(/^([\d ,ja]+)§/)?.[1].match(/\d+/g) ?? []
+  const signals=section.match(/liite 2, koh(?:ta|dat) (\d+(?: ja \d+)*)/i)?.[1].match(/\d+/g) ?? []
+  const signs=section.match(/\b[A-Z]\d+(?:\.\d+)?\b/g) ?? []
+  const wholeAnnex=section.match(/liite (3\.\d+)$/i)?.[1]
+  return [...sections,...signals.map(n=>'liite2-'+n),...signs,...(wholeAnnex ? ['liite'+wholeAnnex] : [])]
+}
+
 describe('mixed theory practice',() => {
   it('offers at least fifty risk questions with distinct playable recordings',()=>{
     const clips=theoryBank.flatMap(q=>q.kind==='risk' ? [q.scene.clip] : [])
@@ -56,6 +65,16 @@ describe('mixed theory practice',() => {
       }
     }
   })
+  it('tracks hazard feedback separately from the question about the same recording',()=>{
+    const risks=theoryBank.filter(q=>q.kind==='risk')
+    for (const q of risks) expect(questionReviewDates.has(q.id),q.id).toBe(true)
+    const clips=reviewRegister.reviews.flatMap(review=>Object.keys(review.clips ?? {}))
+    expect(clips.sort()).toEqual(hazardClips.map(c=>c.id).sort())
+    expect(clipReviewDates.get('lehmustie-oikea-1')).toBe('2026-12-19')
+    expect(questionReviewDates.get('riski-pyoratien-jatke')).toBe('2026-12-15')
+    expect(citedKeys(hazardClips.find(c=>c.id==='peltotie-vireys')!.section)).toEqual(['17','48'])
+    expect(citedKeys(risks.find(q=>q.id==='riski-peltotie-vireys')!.section)).toEqual(['17'])
+  })
   it('dates reviewed citations and tracks every provision named on those questions',()=>{
     const seen=new Set<string>()
     for(const [act,register] of [['2018/729',reviewRegister],['2021/82',reviewRegister.vehiclesAct]] as const){
@@ -67,6 +86,15 @@ describe('mixed theory practice',() => {
         if ('rules' in review && review.rules) {
           for (const refs of Object.values(review.rules)) for (const key of refs) tracked.add(key)
         }
+        if ('clips' in review && review.clips) {
+          expect(act).toBe('2018/729')
+          for (const [id,refs] of Object.entries(review.clips)) {
+            const clip=hazardClips.find(c=>c.id===id)!
+            expect(clipReviewDates.get(id),id).toBe(review.checked)
+            expect(refs,id).toEqual(citedKeys(clip.section))
+            for (const key of refs) tracked.add(key)
+          }
+        }
         for (const [id,refs] of Object.entries(review.questions ?? {})) {
           expect(seen.has(id)).toBe(false)
           seen.add(id)
@@ -74,11 +102,7 @@ describe('mixed theory practice',() => {
           const citation=theoryCitation(q)
           expect(citation.url).toBe(`https://www.finlex.fi/fi/lainsaadanto/${act}`)
           expect(citation.title).toContain('Lakiviite tarkistettu')
-          const sections=q.section.match(/^([\d ,ja]+)§/)?.[1].match(/\d+/g) ?? []
-          const signals=q.section.match(/liite 2, koh(?:ta|dat) (\d+(?: ja \d+)*)/i)?.[1].match(/\d+/g) ?? []
-          const signs=q.section.match(/\b[A-Z]\d+(?:\.\d+)?\b/g) ?? []
-          const wholeAnnex=q.section.match(/liite (3\.\d+)$/i)?.[1]
-          expect(refs).toEqual([...sections,...signals.map(n=>'liite2-'+n),...signs,...(wholeAnnex ? ['liite'+wholeAnnex] : [])])
+          expect(refs,id).toEqual(citedKeys(q.section))
           for (const key of refs) tracked.add(key)
         }
       }

@@ -652,6 +652,8 @@ npm run verify:local -- tests/browser-three-point.mjs tests/browser-reverse-corn
 
 Selaintestit voi ajaa paikallisesti ilman GitHub Actionsia. Komento `npm run test:smoke -- tests/browser-school-replay.js tests/browser-school-zone.js` tarkistaa Koulukadun harjoituksen ja tallennetun uusinnan. Molemmat testit sisältyvät myös komentoon `npm run test:smoke`.
 
+Riskiklipit voi tarkistaa tuotantokäännöksen jälkeen kymmenen klipin erissä. Komento `node scripts/browser-smoke.mjs "tests/browser-hazard-catalog-languages.js?checkLanguage=fi&clipBatch=1"` toistaa ensimmäiset kymmenen klippiä ja tarkistaa palautteen, lakiviitteen ja tarkistuspäivän puhelimen levyisessä näkymässä. Erät 1–5 kattavat kaikki 50 klippiä. Kielivalinnat ovat `fi`, `sv` ja `en`.
+
 Valikkojen ja teorian saavutettavuustestit voi ajaa paikallisesti tuotantokäännöksen jälkeen komennolla `npm run test:smoke -- tests/browser-settings-accessibility.mjs tests/browser-second-keys.mjs tests/browser-menu-accessibility.mjs`. Näppäimistötesti avaa **Skenaariot → Teoria ja työkalut** ja käy läpi teoriaharjoituksen ja harjoituskokeen. Testit käyttävät axe-corea vain testaussivulla. Raportin `manualReview` luettelee tarkistukset, joiden kaikkia tapauksia työkalu ei pystynyt arvioimaan. Tarkista erikseen esimerkiksi kuvien päällä näkyvien tekstien kontrasti ja ruudunlukijan ilmoitukset.
 
 Windowsissa selaintestit käyttävät ensin `PLAYWRIGHT_CHROMIUM`-muuttujalla valittua selainta, sitten Playwrightin Chromiumia ja sen puuttuessa Edgeä. ZIP-testi käyttää oletuksena Edgeä.
@@ -917,7 +919,9 @@ Komento `npm run test:smoke -- tests/browser-passing-mirrors.mjs` tarkistaa tuot
 
 Teoriaharjoituksessa ja kokeen virheiden tarkastelussa lakiviitteet seuraavat kielivalintaasi kaikissa 850 kysymyksessä. Ruotsinkielinen viite avaa lain ruotsiksi. Englanninkielisen viitteen yhteydessä näkyy, että linkki avaa lain suomeksi. Pykälän, liitteen ja liikennemerkin tunnukset ovat samat kielestä riippumatta.
 
-Lakiviitteen tarkistuspäivä näkyy 655 teoriakysymyksen palautteessa. Näihin kuuluvat 24 busseja, raitiovaunuja ja tasoristeyksiä käsittelevää monivalintaa sekä 17 Koivukadun käännöksiä käsittelevää kuva- ja riskikysymystä. Saman päivän näet harjoituskokeen virheistä. Päivä kertoo, milloin kysymystä verrattiin Finlexin tekstiin. Liikenneopettajan sisällöntarkistus on erillinen työvaihe.
+Lakiviitteen tarkistuspäivä näkyy 680 teoriakysymyksen palautteessa. Näihin kuuluvat kaikki 50 riskikysymystä, 24 busseja, raitiovaunuja ja tasoristeyksiä käsittelevää monivalintaa sekä 17 Koivukadun käännöksiä käsittelevää kuva- ja riskikysymystä. Saman päivän näet harjoituskokeen virheistä. Päivä kertoo, milloin kysymystä verrattiin Finlexin tekstiin. Liikenneopettajan sisällöntarkistus on erillinen työvaihe.
+
+Myös jokaisen 50 riskiklipin palautteessa näkyy oma lakiviite ja sen tarkistuspäivä. Klippi ja siihen liittyvä kysymys voivat käsitellä eri asioita. Esimerkiksi Peltotien väsymyskysymys koskee ajokuntoa (17 §). Klipissä kuljettaja myös näyttää vilkkua ennen siirtymistä levähdysalueelle (48 §). Jos seurattu lainkohta muuttuu, paikallinen Finlex-vertailu luettelee myös siihen viittaavien klippien tunnisteet.
 
 Harjoitusradan 132 kuvakysymyksen palaute kertoo, miten vastaus liittyy harjoitusautoon tai rataan. Esimerkiksi märän ja kuivan asfaltin jarrutuslukemat ovat pelin mittaustuloksia. [Tieliikennelain 5 §](https://www.finlex.fi/fi/lainsaadanto/2018/729) käsittelee muun muassa nopeuden sovittamista olosuhteisiin. Näet saman selityksen harjoituksessa, kokeen virheissä ja opettajan tarkastusaineistossa.
 

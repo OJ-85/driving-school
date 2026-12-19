@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Riskikysymysten ja klippien lähteet (14.4, 14.6, 16.9 ja 16.12). Tarkistin 19.12.2026 viimeisten 25 riskikysymyksen ja kaikkien 50 riskiklipin viitteet [tieliikennelain](https://www.finlex.fi/fi/lainsaadanto/2018/729) versiosta 20261079. Klipin palautteelle ja teoriakysymykselle kirjataan omat lainkohdat ja päivät. Täsmensin muun muassa pysäkiltä lähtevän bussin väistämistä, kaistojen vuorottaista yhdistymistä ja hälytysajon tuntomerkkejä. Tarkistettavana on vielä 170 teoriakysymyksen viitettä sekä liikenneopettajan sisällönarvio.
+
 Harjoitusradan ja tilannenopeuden lakiviitteet (14.6, 14.8, 16.9 ja 16.12). Tarkistin 19.12.2026 [tieliikennelain](https://www.finlex.fi/fi/lainsaadanto/2018/729) version 20261079 pykälistä 3, 5, 34 ja 41 yhteensä 99 ratakysymyksen ja 12 muun kysymyksen viitteet. Aiemmin tarkistetut 33 jarrutuskysymystä säilyttivät päiväyksensä. Kolmikielinen palaute erottaa radan mittaustulokset, harjoitusauton hallintalaitteet ja tehtävän tavoitteet lain vaatimuksista. Viitteiden tarkistus on kesken 195 kysymyksessä. Liikenneopettajan arvio on vielä avoin.
 
 Teoriakysymysten lakiviitteet kolmella kielellä (14.6 ja 16.9). Ruotsin- ja englanninkieliset pykälä- ja liiteviitteet täydentyivät 71 kuvakysymyksessä. Tavalliset viitteet muodostetaan samoista numeroista ja merkkitunnuksista kaikilla kielillä. Koko pankin testi vertaa tunnuksia ja niiden järjestystä suomenkieliseen lähdeviitteeseen. Käännösmuutos säilyttää lähteiden tarkistuspäivät.
