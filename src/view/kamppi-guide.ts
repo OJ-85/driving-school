@@ -16,6 +16,7 @@ import {activeCrossing,crossingMoment,passedOnRight,stationCrossing,stationHint}
 import {turnLabels} from './kallio-replay'
 import {drawTrace,recordedTrace,type Position} from './recorded-trace'
 import {brakeLine,startedBraking} from './replay-brake'
+import {amberDecision,amberResult} from './signal-replay'
 
 const captions={
   fi:{own:'Oma auto',stop:'Pysähdyit',brake:'Jarrutus alkoi',fork:'Haarautuminen',missing:'Puuttui',
@@ -59,6 +60,7 @@ export function kamppiGuide(frames:readonly Session[],language:LessonLanguage,in
     passes.set(tick,{carIndex,label})
     moments.push({tick,label,key:'pass-'+carIndex+'-'+tick,view:'above'})
   }
+  const amber=new Map<number,string>()
   let prior:KamppiState|undefined
   for(const frame of frames) {
     if(frame.world!=='kamppi') return
@@ -70,10 +72,20 @@ export function kamppiGuide(frames:readonly Session[],language:LessonLanguage,in
     prior=frame
     if(!prev) continue
     const mark=(key:string,label:string,view:CityMoment['view']='above')=>moments.push({key:key+'-'+tick,tick,label,view})
-    if(crossedLight!==undefined) mark('line',stationCrossing(crossedLight,tick,language,pedestrians)+' · '+text.crossed)
-    else if(frame.nextLight===prev.nextLight && stationLights[frame.nextLight] &&
-      stationPhase(frame.nextLight,tick,pedestrians)!==stationPhase(frame.nextLight,prev.tick,prev.pedestrians))
-      mark('light',stationCrossing(frame.nextLight,tick,language,pedestrians))
+    // A crossing can coincide with amber onset. nextLight has already
+    // advanced and committed has been cleared on that frame.
+    const index=crossedLight ?? frame.nextLight
+    if(crossedLight!==undefined) mark('line',stationCrossing(index,tick,language,pedestrians)+' · '+text.crossed)
+    if(index===prev.nextLight && stationLights[index]) {
+      const phase=stationPhase(index,tick,pedestrians)
+      const changed=phase!==stationPhase(index,prev.tick,prev.pedestrians)
+      if(changed && crossedLight===undefined) mark('light',stationCrossing(index,tick,language,pedestrians))
+      if(phase==='amber') {
+        const decision=changed ? amberDecision(language,stationLights[index].at-stationFront(prev),prev.speed)
+          : prev.crossedLight===undefined ? amber.get(prev.tick) : undefined
+        if(decision) amber.set(tick,decision)
+      }
+    }
     if(startedBraking(inputs,tick) && prev.speed) mark('brake',text.brake)
     if(prev.speed && !frame.speed) mark('stop',text.stop)
     if(frame.signal!==prev.signal) mark('indicator',signal[frame.signal],'driver')
@@ -135,7 +147,16 @@ export function kamppiGuide(frames:readonly Session[],language:LessonLanguage,in
       if(frame.followingTicks) lines.push(text.short+' · '+number.format(frame.followingTicks/HZ)+' s')
     }
     if(actor && walkingOnRoad(actor)) lines.push(actor.walker.blocked?walk.blocked:walk.crossing)
-    const message=advice(tick) ?? (frame.committed?text.commit:frame.crossedLight!==undefined?label:stationHint(frame,language))
+    const explanation=amber.get(tick)
+    const result=line?.phase==='amber' && frame.crossedLight!==undefined
+      ? amberResult(language,frame.events.some(e=>e.tick===tick && e.rule==='amberLight')) : undefined
+    let tip=advice(tick)
+    if(!tip && !result) {
+      if(frame.crossedLight!==undefined) tip=label
+      else if(!frame.committed && (!explanation || actor || traffic)) tip=stationHint(frame,language)
+      else if(!explanation) tip=text.commit
+    }
+    const message=[explanation,result,tip].filter(Boolean).join(' ')
     return {label,reading:lines.join('\n'),message}
   }
   function project(frame:KamppiState) {
