@@ -281,7 +281,13 @@ async root => {
       sessionStorage.setItem(key,JSON.stringify(exam))
     },ids)
     await page.reload()
-    const locales = ['parking','junctions-and-lanes','lanes','roundabout'].includes(batch) ? ['fi','sv','en'] : ['sv','en']
+    const locales = ['parking','junctions-and-lanes','lanes','roundabout','overtaking'].includes(batch) ? ['fi','sv','en'] : ['sv','en']
+    const signs = {
+      'kuva-koivula-roundabout-first-82':[550,175,90,110],
+      'kuva-koivula-lane-change-left-70':[635,60,165,145],
+      'kuva-harjuntie-ennakoiva-1960':[515,195,60,55],
+      'kuva-koivula-overtaking-meet-32':[570,160,80,70],
+    }
     for (const locale of locales) {
       await language(locale)
       await field('open-theory-exam').click()
@@ -304,12 +310,27 @@ async root => {
           if (!name.startsWith(prefix) || (locale==='fi' && /^(sv|en)-/.test(name.slice(prefix.length))) ||
               frame.width !== 800 || frame.height !== 600) throw Error('Wrong cockpit frame: '+frameId)
           if (!frame.alt || !description.includes(frame.alt)) throw Error('Wrong description: '+frameId)
-          if (frameId === 'kuva-koivula-roundabout-first-82' || frameId === 'kuva-koivula-lane-change-left-70') {
+          if (frameId === 'kuva-koivula-overtaking-pass-1020') {
+            const mirror = {fi:'sivupeilissä',sv:'sidospegel',en:'right side mirror'}[locale]
+            const bluePixels = await images.nth(index).evaluate(img => {
+              const ctx=document.createElement('canvas').getContext('2d')
+              ctx.drawImage(img,-740,-450)
+              const pixels=ctx.getImageData(0,0,45,30).data
+              let blue=0
+              for (let i=0;i<pixels.length;i+=4) {
+                const r=pixels[i], g=pixels[i+1], b=pixels[i+2]
+                if (b>r+22 && b>g && b<150) blue++
+              }
+              return blue
+            })
+            if (!frame.alt.includes(mirror) || bluePixels<500) throw Error('Missing car in right mirror: '+locale)
+          }
+          if (signs[frameId]) {
             // A bare post or a clipped speed sign still produces a valid 800x600 image.
-            const visible = await images.nth(index).evaluate((img,roundabout) => {
+            const visible = await images.nth(index).evaluate((img,{roundabout,box}) => {
               const canvas=document.createElement('canvas')
               const ctx=canvas.getContext('2d')
-              const [x,y,w,h]=roundabout ? [550,175,90,110] : [635,60,165,145]
+              const [x,y,w,h]=box
               ctx.drawImage(img,-x,-y)
               const pixels=ctx.getImageData(0,0,w,h).data
               let red=0, blue=0, yellow=0, black=0
@@ -323,8 +344,10 @@ async root => {
                 if (r>195 && g>155 && b<100) yellow++
                 if (Math.max(r,g,b)<65) black++
               }
-              return roundabout ? red>130 && yellow>120 && blue>200 : red>1000 && yellow>1500 && black>300
-            },frameId.includes('roundabout'))
+              if (roundabout) return red>130 && yellow>120 && blue>200
+              if (w>100) return red>1000 && yellow>1500 && black>300
+              return red>w*h*.04 && yellow>w*h*.075 && black>w*h*.012
+            },{roundabout:frameId.includes('roundabout'),box:signs[frameId]})
             if (!visible) throw Error('Missing or clipped road sign: '+frameId+' '+locale)
           }
           if (frameId === 'kuva-koivula-stop-passenger-130' || frameId === 'kuva-koivula-park-shopping-260') {
@@ -392,6 +415,9 @@ async root => {
     await field('theory-answers').getByLabel('No',{exact:true}).check()
     await field('theory-submit').click()
     await field('theory-reason').filter({hasText:review.en}).waitFor()
+    if (batch === 'overtaking') {
+      await field('theory-law').filter({hasText:'sections 19 and 35 and Annex 4.1, K1 · Legal reference checked 19/12/2026'}).waitFor()
+    }
     if (batch === 'junctions-and-lanes' || batch === 'roundabout') {
       const source=batch==='roundabout' ? 'section 35' : 'Annex 3.5, E30'
       await field('theory-law').filter({hasText:source+' · Legal reference checked 19/12/2026'}).waitFor()
@@ -415,6 +441,9 @@ async root => {
     await language('sv')
     await field('open-theory').click()
     await field('theory-reason').filter({hasText:review.sv}).waitFor()
+    if (batch === 'overtaking') {
+      await field('theory-law').filter({hasText:'19 och 35 § samt bilaga 4.1, K1 · Laghänvisningen kontrollerad 19.12.2026'}).waitFor()
+    }
     if (batch === 'junctions-and-lanes' || batch === 'roundabout') {
       const source=batch==='roundabout' ? '35 §' : 'bilaga 3.5, E30'
       await field('theory-law').filter({hasText:source+' · Laghänvisningen kontrollerad 19.12.2026'}).waitFor()

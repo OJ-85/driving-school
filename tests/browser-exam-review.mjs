@@ -60,6 +60,9 @@ export default async function examReview(root,base) {
           [32,'kuva-asemanaukio-two-lane-25'],[33,'kuva-asemanaukio-two-lane-850'],
           [34,'kuva-asemanaukio-two-lane-1050'],[35,'kuva-asemanaukio-two-lane-1150'],
           [36,'kuva-koivula-roundabout-third-135'],
+          [37,'kuva-ohitus-ajolinja'],[38,'kuva-harjuntie-ennakoiva-1960'],
+          [39,'kuva-koivula-overtaking-pass-1020'],[40,'kuva-koivula-overtaking-meet-32'],
+          [41,'kuva-koivula-overtaking-pass-140'],
           [65,'riski-juna-oikealta',1],[69,'riski-junan-pera'],
         ]) {
           const previous=exam.items.findIndex(item=>item.id===id)
@@ -220,6 +223,10 @@ export default async function examReview(root,base) {
         [33,{fi:'48 § 1 mom. 4 kohta ja 2 mom.',sv:'48 § 1 mom. 4 punkten och 2 mom.',en:'section 48, subsection 1, point 4 and subsection 2'}[language]],
         [34,{fi:'24 § 2 mom. 4 kohta',sv:'24 § 2 mom. 4 punkten',en:'section 24, subsection 2, point 4'}[language]],
         [35,'4.1, K1'],[36,{fi:'B5 ja L2',sv:'B5 och L2',en:'B5 and L2'}[language]],
+        [37,{fi:'2 ja 3 kohta',sv:'2 och 3 punkten',en:'points 2 and 3'}[language]],
+        [38,'3.3, C32'],[39,{fi:'33 ja 35 §',sv:'33 och 35 §',en:'sections 33 and 35'}[language]],
+        [40,{fi:'C32 ja K3',sv:'C32 och K3',en:'C32 and K3'}[language]],
+        [41,{fi:'1–3 kohta ja liite 4.1, K1',sv:'1–3 punkten och bilaga 4.1, K1',en:'points 1–3 and Annex 4.1, K1'}[language]],
       ]) await checkNextReference(index,reference)
       await click('te-review-back')
       assert.equal(await images.count(),0)
