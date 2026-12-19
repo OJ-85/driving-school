@@ -69,7 +69,7 @@ async root => {
     }
     async function saveFrame(id,ticks,includeTick = examBatch !== null) {
       if (ticks !== 'stop' && await page.locator('#cockpit').evaluate(node => node.hidden || !document.getElementById('leave').hidden)) throw Error('Drive ended before capture: '+id)
-      await page.locator('.viewport').screenshot({path:'test-results/kuva-'+id+(includeTick ? '-'+ticks : '')+(language==='fi'?'':'-'+language)+'.png'})
+      await page.locator('.viewport').screenshot({timeout:90000,path:'test-results/kuva-'+id+(includeTick ? '-'+ticks : '')+(language==='fi'?'':'-'+language)+'.png'})
     }
 
     if(examBatch==='braking-speeds' || examBatch==='braking-delay'){
@@ -182,7 +182,13 @@ async root => {
         ['koivula-zipper',[34,210,387]],
       ],
     }
-    const routes = examBatch === 'weather' ? batches.gravel : batches[examBatch]
+    // Keep saved question IDs while capturing C37 and C38 before the rim leaves the frame.
+    const signTicks = {'koivula-stop-passenger-130':110,'koivula-park-shopping-260':246}
+    const routes = examBatch === 'weather' ? batches.gravel
+      : examBatch === 'parking-signs' ? batches.parking
+        .map(([id,ticks])=>[id,ticks.filter(tick=>signTicks[id+'-'+tick])])
+        .filter(([,ticks])=>ticks.length)
+      : batches[examBatch]
     if (routes) {
       for (const [id,shots,assists] of routes) {
         await startDrive(id,assists)
@@ -399,9 +405,13 @@ async root => {
           }
         },{id,fastRuts:examBatch==='rutted-bend-fast'})
         for(const tick of shots) {
-          await page.evaluate(tick=>window.driveToPicture(tick),tick)
+          const signTick = signTicks[id+'-'+tick]
+          await page.evaluate(tick=>window.driveToPicture(tick),signTick ?? tick)
+          // The driving exercise gives instructions unrelated to the exam.
+          const hideCoach = signTick && await page.addStyleTag({content:'#road-caption{display:none}'})
           const name=examBatch==='rutted-bend-fast' ? id+'-fast' : assists ? id+'-'+assists.suffix : id
           await saveFrame(name,tick)
+          if (hideCoach) await hideCoach.evaluate(node=>node.remove())
         }
       }
     }

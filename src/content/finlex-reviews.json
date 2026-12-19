@@ -130,6 +130,29 @@
       "checked": "2026-12-19",
       "version": "20261079",
       "questions": {
+        "kuva-koivula-stop-passenger-130": ["37", "C37", "C38"],
+        "kuva-koivula-stop-passenger-200": ["2", "37", "C38"],
+        "kuva-koivula-park-shopping-260": ["2", "C38", "E2"],
+        "kuva-koivula-park-shopping-396": ["38"],
+        "kuva-koivula-parking-disc-330": ["40", "H19"],
+        "kuva-koivula-parking-crosswalk-302": ["37"],
+        "kuva-koivula-parking-crosswalk-399": ["37"],
+        "kuva-koivula-parking-junction-225": ["37"],
+        "kuva-koivula-parking-junction-323": ["37"],
+        "kuva-koivula-parking-angled-175": ["35", "48"],
+        "kuva-koivula-parking-angled-306": ["38"],
+        "kuva-koivula-parking-angled-416": ["37", "38", "E2"],
+        "kuva-koivula-parking-parallel-5": ["34"],
+        "kuva-koivula-parking-parallel-246": ["34"],
+        "kuva-koivula-parking-parallel-404": ["34", "38"],
+        "kuva-koivula-parking-square-65": ["38"],
+        "kuva-koivula-parking-parallel-89": ["34"]
+      }
+    },
+    {
+      "checked": "2026-12-19",
+      "version": "20261079",
+      "questions": {
         "kuva-koivula-railway-clear-55": ["11", "A26"],
         "kuva-koivula-railway-clear-642": ["11", "A29.1"],
         "kuva-ratatie-vaunut": ["11"],

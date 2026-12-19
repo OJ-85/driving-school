@@ -281,7 +281,8 @@ async root => {
       sessionStorage.setItem(key,JSON.stringify(exam))
     },ids)
     await page.reload()
-    for (const locale of ['sv','en']) {
+    const locales = batch === 'parking' ? ['fi','sv','en'] : ['sv','en']
+    for (const locale of locales) {
       await language(locale)
       await field('open-theory-exam').click()
       for (const [i,id] of ids.entries()) {
@@ -298,25 +299,43 @@ async root => {
             return {url:img.currentSrc,alt:img.alt,width:img.naturalWidth,height:img.naturalHeight,
               caption:img.closest('figure')?.querySelector('figcaption')?.textContent}
           })
-          if (!frame.url.includes(frameId+'-'+locale+'-') || frame.width !== 800 || frame.height !== 600) throw Error('Wrong cockpit frame: '+frameId)
+          const prefix=frameId+(locale==='fi' ? '-' : '-'+locale+'-')
+          const name=frame.url.split('/').at(-1)
+          if (!name.startsWith(prefix) || (locale==='fi' && /^(sv|en)-/.test(name.slice(prefix.length))) ||
+              frame.width !== 800 || frame.height !== 600) throw Error('Wrong cockpit frame: '+frameId)
           if (!frame.alt || !description.includes(frame.alt)) throw Error('Wrong description: '+frameId)
-          if (frameId === 'kuva-koivula-stop-passenger-130') {
-            // A capture taken before sign textures load shows a bare post in this corner.
-            const visible = await images.nth(index).evaluate(img => {
+          if (frameId === 'kuva-koivula-stop-passenger-130' || frameId === 'kuva-koivula-park-shopping-260') {
+            // Locate the rim, then distinguish C37's cross from C38's single diagonal.
+            const sign = await images.nth(index).evaluate(img => {
               const canvas = document.createElement('canvas')
-              canvas.width = canvas.height = 32
+              canvas.width = 240
+              canvas.height = 160
               const context = canvas.getContext('2d')
-              context.drawImage(img,705,40,95,126,0,0,32,32)
-              const pixels = context.getImageData(0,0,32,32).data
-              let red = 0, blue = 0
-              for (let i=0; i<pixels.length; i+=4) {
-                const [r,g,b] = pixels.subarray(i,i+3)
-                if (r>180 && r>2*g && r>2*b) red++
-                if (b>90 && b>2*r && b>g) blue++
+              context.drawImage(img,-560,-60)
+              const pixels = context.getImageData(0,0,240,160).data
+              const color = (x,y) => {
+                const i=4*(y*240+x)
+                const r=pixels[i], g=pixels[i+1], b=pixels[i+2]
+                if (r>180 && r>2*g && r>2*b) return 'red'
+                if (b>90 && b>2*r && b>g) return 'blue'
               }
-              return red>100 && blue>100
+              let left=240, right=0, top=160, bottom=0
+              for (let y=0;y<160;y++) for (let x=0;x<240;x++) {
+                if (color(x,y)!=='red') continue
+                left=Math.min(left,x)
+                right=Math.max(right,x)
+                top=Math.min(top,y)
+                bottom=Math.max(bottom,y)
+              }
+              if (right>=235 || top<=5 || right-left<60 || bottom-top<60) return 'missing or clipped'
+              const x=Math.round((left+right)/2), y=Math.round((top+bottom)/2)
+              if (color(x-12,y-12)!=='red' || color(x+12,y+12)!=='red' || color(x,y-18)!=='blue') return 'missing stripe or background'
+              const other=color(x-12,y+12)
+              if (other!==color(x+12,y-12)) return 'partial stripe'
+              return other==='red' ? 'C37' : other==='blue' ? 'C38' : 'unknown'
             })
-            if (!visible) throw Error('Missing no-stopping sign: '+locale)
+            const expectedSign=frameId.endsWith('-130') ? 'C37' : 'C38'
+            if (sign!==expectedSign) throw Error(frameId+' '+locale+' expected '+expectedSign+', saw '+sign)
           }
           if (references[id] && (!frame.caption || !description.includes(frame.caption))) throw Error('Wrong caption: '+frameId)
           framesVerified++
@@ -350,6 +369,9 @@ async root => {
     await field('theory-answers').getByLabel('No',{exact:true}).check()
     await field('theory-submit').click()
     await field('theory-reason').filter({hasText:review.en}).waitFor()
+    if (batch === 'parking') {
+      await field('theory-law').filter({hasText:'sections 2 and 37 and Annex 3.3, C38 · Legal reference checked 19/12/2026'}).waitFor()
+    }
     if (batch === 'lanes') {
       await field('theory-law').filter({hasText:'sections 8 and 65 and Annex 3.3, C1 · Legal reference checked 19/12/2026'}).waitFor()
     }
@@ -366,6 +388,9 @@ async root => {
     await language('sv')
     await field('open-theory').click()
     await field('theory-reason').filter({hasText:review.sv}).waitFor()
+    if (batch === 'parking') {
+      await field('theory-law').filter({hasText:'2 och 37 § samt bilaga 3.3, C38 · Laghänvisningen kontrollerad 19.12.2026'}).waitFor()
+    }
     if (batch === 'lanes') {
       await field('theory-law').filter({hasText:'8 och 65 § samt bilaga 3.3, C1 · Laghänvisningen kontrollerad 19.12.2026'}).waitFor()
     }
@@ -374,6 +399,6 @@ async root => {
       await field('theory-law').filter({hasText:'5 § · Laghänvisningen kontrollerad'}).waitFor()
     }
     if (!await field('theory-answers').getByLabel('Nej',{exact:true}).isChecked()) throw Error('Lost answer on return')
-    return {pictures:ids.length,locales:['sv','en'],framesVerified,mobile:true,feedback:true,recommendedDrive:review.drive}
+    return {pictures:ids.length,locales,framesVerified,mobile:true,feedback:true,recommendedDrive:review.drive}
   } finally { await ctx.close() }
 }
