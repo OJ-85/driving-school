@@ -3,7 +3,8 @@ import { ruleDetail } from './rule-detail'
 import { showAchievements } from './achievements'
 import { createProgressSharing } from './progress-sharing'
 import { createInstructorPlans } from './instructor-plans'
-import type { EntrySpeed } from '../content/braking-surfaces'
+import { practiceSettings, type PracticeSettings } from '../learning/practice-settings'
+import { riskCourseText } from '../content/risk-course-text'
 import { examFailure, translateSavedAssessment } from '../learning/assessment'
 import { assessmentText } from '../content/assessment-translations'
 import { driveHistoryText } from '../content/drive-history-text'
@@ -32,11 +33,20 @@ import { hazardClipTranslations, hazardPlayerText } from '../content/hazard-clip
 const el = (id: string) => document.getElementById(id)!
 const decimal = (n: number, language: LessonLanguage) => n.toLocaleString(language, { maximumFractionDigits: 1 })
 
-type PracticeOptions = { entryKmh?: EntrySpeed, lesson?: number, traffic?: JunctionTraffic }
+type PracticeOptions = PracticeSettings & { lesson?: number }
 
 function trafficLabel(traffic: JunctionTraffic, language: LessonLanguage) {
   const copy = pickerText[language]
   return copy.density + ' · ' + copy.traffic[traffic === 'scripted' ? '' : traffic]
+}
+
+function practiceLabel(settings: PracticeSettings, language: LessonLanguage) {
+  if (settings.traffic) return trafficLabel(settings.traffic, language)
+  if (settings.entryKmh) return settings.entryKmh + ' km/h'
+  if (settings.assists) {
+    const copy = riskCourseText[language]
+    return 'ABS ' + (settings.assists.abs ? copy.on : copy.off) + ', ESC ' + (settings.assists.esc ? copy.on : copy.off)
+  }
 }
 
 function historyTitle(report: DriveReport, language: LessonLanguage) {
@@ -327,6 +337,32 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
     }
   }
 
+  async function showRecommendation(weakest: ReturnType<typeof progressByArea>['weakest'], language: LessonLanguage) {
+    const button = el('history-practice')
+    const label = el('history-weakest')
+    button.hidden = label.hidden = true
+    button.onclick = null
+    const suggestion = exerciseChoices.find(item => item.id === weakest?.practiceId)
+    if (!suggestion || !weakest?.practiceReport) return
+    const report = weakest.practiceReport
+    let settings = practiceSettings(suggestion.id, report)
+    if (!settings && canReplay(report.id)) {
+      // Selecting another row only changes the detail panel. Reopening
+      // Progress, however, replaces the whole set of recommendations.
+      const reports = displayed
+      const saved = await savedRecording(report.id).catch(() => undefined)
+      if (!dialog.open || reports !== displayed) return
+      settings = practiceSettings(suggestion.id, report, saved)
+    }
+    const options = settings ?? practiceSettings(suggestion.id)!
+    const copy = assessmentText[language]
+    label.textContent = driveHistoryText[language].lowest + ' · ' + copy.areas[weakest.area] + ' · ' + decimal(weakest.average!, language) + '/5'
+    button.textContent = [copy.practise, guidedTaskText(suggestion, language).title, practiceLabel(options,language)].filter(Boolean).join(' · ')
+    button.title = copy.areas[weakest.area]
+    button.onclick = () => { dialog.close(); practice(suggestion.id, options) }
+    button.hidden = label.hidden = false
+  }
+
   function render(rows: DriveReport[], passed:ReadonlySet<string> | undefined, selectedId?: string) {
     const {completed, next} = finlandProgress(rows)
     const language = lessonLanguage(), milestones = milestoneText[language]
@@ -395,16 +431,7 @@ export function createDriveHistory(play: (record: Recording, report: DriveReport
       tr.insertCell().textContent = trend.average === null ? '–' : decimal(trend.average, language)
       return tr
     }))
-    const button = el('history-practice')
-    const suggestion = exerciseChoices.find(item => item.id === weakest?.practiceId)
-    button.hidden = !suggestion
-    el('history-weakest').hidden = !suggestion
-    if (suggestion) {
-      el('history-weakest').textContent = historyCopy.lowest + ' · ' + assessment.areas[weakest.area] + ' · ' + decimal(weakest.average!, language) + '/5'
-      button.textContent = assessment.practise + ' · ' + guidedTaskText(suggestion, language).title
-      button.title = assessment.areas[weakest.area]
-      button.onclick = () => { dialog.close(); practice(suggestion.id) }
-    }
+    void showRecommendation(weakest, language)
     picker.replaceChildren(...rows.map(row => new Option(date.format(row.endedAt) + ' · ' +
       (row.retryFromTick === undefined ? '' : historyCopy.retry + ' · ') +
       (row.dailyDay === undefined ? '' : historyCopy.daily + ' · ') + historyTitle(row, language), row.id)))

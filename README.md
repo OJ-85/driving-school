@@ -422,6 +422,8 @@ Yläkamera pitää kiertoliittymän ja valitun poistumistien näkyvissä myös y
 
 **Edistyminen** avaa tässä selaimessa tehdyt suoritukset. Kunkin osa-alueen rivillä näkyy enintään viisi viimeisintä arvosanaa ja niiden keskiarvo. Valitse arvosana tai suoritus ajohistoriasta nähdäksesi alkuperäisen palautteen. Tapahtuman painike avaa tallennetun uusinnan suoraan tapahtumahetkeen. Harjoitussuositus perustuu alimpaan osa-aluekeskiarvoon. Uusinnan katselu ja kesken jätetty ajo eivät lisää suoritusta historiaan.
 
+Suosituspainike näyttää myös jarrutusharjoituksen lähtönopeuden, risteyksen liikennetiheyden tai vertailuradan ABS- ja ESC-asetukset. Kun ehdotus koskee samaa harjoitusta, saat sen ajon asetukset, johon ehdotus perustuu. Voit tarkastella muita suorituksia vaihtamatta suositusta. Jos vanhan ajon asetuksia ei löydy palautteesta eikä uusinnasta tai peli ehdottaa eri harjoitusta, saat ehdotetun harjoituksen oletusasetukset.
+
 Selain säilyttää enintään 400 harjoitusajon uusintaa. Ajopalaute ja arvosanat säilyvät tallenteen poistuttuakin. Jos uusinta puuttuu, tapahtumat näkyvät tekstinä ja tuntisuunnitelman **Näytä ajopalaute** avaa kyseisen suorituksen.
 
 Avaa **Edistyminen → Ajohistoria** ja valitse ajo, jossa liikennetiheyttä voi säätää. **Harjoittele samaa risteystä uudelleen** avaa saman kelin ja liikennetiheyden itsenäiseen harjoitteluun. Autojen saapumisajat voivat vaihdella. Näet alkuperäisen tilanteen valitsemalla **Katso tallennettu uusinta**. Jos vanhasta ajosta puuttuvat sekä liikennetiheys että tallenne, harjoittelupainike ei näy.
