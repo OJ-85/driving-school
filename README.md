@@ -633,6 +633,8 @@ Lue yhteenveto palvelimella komennolla `npm run stats:report -- <SQLite-tiedosto
 
 [Viiden oppijan pelitesti](PELITESTI.md) sisältää risteysuusinnan tehtävän, opetuspolun havainnoinnin ja täytettävän tuloslomakkeen.
 
+Luo paketti komennolla `npm run release:local` ja käynnistä testikierros komennolla `npm run playtest`. Komento tulostaa paikallisen HTML-lomakkeen osoitteen. Tulosta lomake ja avaa sen linkit samalla koneella. Kullakin oppijalla on oma linkki risteykseen ja toinen opetuspolulle. Pelin palvelin kuuntelee vain paikallisessa osoitteessa `127.0.0.1` ja tarjoaa tiedostot tarkistetusta ZIP-paketista. Vastaukset merkitään paperille. Yhteenvetosivun komennolla voit jatkaa myöhemmin samaa kierrosta.
+
 Voit harjoitella pelitestin kulun paikallisesti komennolla `npm run test:playtest`, kun olet ensin luonut paketin komennolla `npm run release:local`. Tarkistus käyttää samaa ZIP-tiedostoa koko ajan ja tulostaa sen tiivisteen. Se tarkistaa oman ja esimerkkiajon uusinnan, virhehetken selityksen ja ajohistorian neljässä risteystilanteessa. Sen jälkeen testi ajaa puhtaassa profiilissa oppitunnit 1–8 ja lyhyen koeajon suomeksi. Voit valita asennetun selaimen esimerkiksi komennolla `npm run test:playtest -- --browser=edge`. Viiden oppijan omat selitykset ja itsenäinen eteneminen arvioidaan erikseen.
 
 ### Julkaisupaketti omalla koneella
