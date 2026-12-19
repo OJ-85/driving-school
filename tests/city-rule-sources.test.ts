@@ -7,6 +7,7 @@ import {correctionCue} from '../src/learning/instructor'
 import {busStop,startBusStop} from '../src/sim/bus-stop'
 import {departure,startDeparture} from '../src/sim/departure'
 import {laneChange,startLaneChange} from '../src/sim/lane-change'
+import {parking,startParking} from '../src/sim/parking'
 
 function findings<T extends object>(rules:T) {
   return (Object.keys(rules) as (keyof T & string)[]).map((rule,i)=>({rule,tick:60+i}))
@@ -14,9 +15,11 @@ function findings<T extends object>(rules:T) {
 const bus={...startBusStop(85,busStop.scenarios.departure),events:findings(busStop.rules)}
 const lane={...startLaneChange(85,laneChange.scenarios.zipper),events:findings(laneChange.rules)}
 const curb={...startDeparture(),events:findings(departure.rules)}
-const exerciseOnly=new Set(['nearMiss','ambulanceNearMiss','followerNearMiss','kerb','missed'])
+const parked={...startParking(parking.scenarios.parallel),events:findings(parking.rules)}
+const exerciseOnly=new Set(['nearMiss','ambulanceNearMiss','followerNearMiss','kerb','missed',
+  'curbPosition','curbAlignment','alignment','reverse','route'])
 
-it.each([bus,lane,curb])('matches each $world reference to the dated law register and keeps instructor cues',end=>{
+it.each([bus,lane,curb,parked])('matches each $world reference to the dated law register and keeps instructor cues',end=>{
   const rows=reviews.flatMap(review=>Object.entries(review.rules??{})
     .filter(([id])=>id.startsWith(end.world+'.')).map(([id,refs])=>({id,refs,date:review.checked})))
   const expected=end.events.filter(e=>!exerciseOnly.has(e.rule)).map(e=>end.world+'.'+e.rule)
@@ -70,6 +73,9 @@ it('preserves earlier references, undated events and custom text across language
     [lane,'signal','48 §',laneChange.rules.signal.tip],
     [lane,'slot','20 ja 35 § sekä liite 3.5, E30',laneChange.rules.slot.tip],
     [curb,'mirror','35 §',departure.rules.mirror.tip],
+    [parked,'noParking','38 § ja liite 3.3, C38',parking.rules.noParking.tip],
+    [parked,'discTime','40 §',parking.rules.discTime.tip],
+    [parked,'position','38 § ja harjoituksen tavoiteruutu',parking.rules.position.tip],
   ] as const) {
     const saved=assess(end)
     const i=end.events.findIndex(e=>e.rule===rule)

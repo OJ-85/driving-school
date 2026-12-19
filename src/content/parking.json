@@ -21,32 +21,33 @@
   },
   "triggers": {
     "timeLimitSeconds": 120,
+    "rearCheckSeconds": 5,
     "maxAlignmentDegrees": 12
   },
   "scenarios": {
     "disc": {
       "id":"koivula-parking-disc","title":"Pysäköinti kiekolla",
       "brief":"Pysäköi kauppakäyntiä varten Kauppakadun merkitylle paikalle. Lue P-merkin lisäkilpi. Näytä oikeaa vilkkua, pysähdy reunaan ja valitse P. Merkitse pysäköinnin alkamisaika ennen kuin jätät auton.",
-      "startZ":21,"curbTask":"shopping","clockStartMinute":617,"traffic":[],"sourceChecked":"2026-12-04",
+      "startZ":21,"curbTask":"shopping","clockStartMinute":617,"traffic":[],"sourceChecked":"2026-12-19",
       "goals":{"Ajoneuvon käsittely":"Pysäköit kokonaan merkittyyn reunapaikkaan.","Muiden huomioiminen":"Ilmoitit pysäköinnin alkamisajan lisäkilven mukaisesti."}
     },
     "junction": {
       "id":"koivula-parking-junction","title":"Pysäköinti T-risteyksen lähellä",
       "brief":"Pajakatu liittyy Kauppakatuun vasemmalta. Valitse pysäköintipaikka Kauppakadun oikeasta reunasta kulmatalon läheltä, joko ennen sivukatua tai sen jälkeen. Arvioi sivukadun ajoradan reunojen ajatellut jatkot. Näytä vilkkua, pysähdy ja vahvista paikkasi P-asennolla.",
-      "startZ":25,"traffic":[],"sourceChecked":"2026-12-04",
+      "startZ":25,"traffic":[],"sourceChecked":"2026-12-19",
       "junction":{"street":"Pajakatu","z":0,"width":6,"length":64,"clearance":5,"curbWidth":2.4,"curbFromZ":20,"curbToZ":-21},
       "goals":{"Ajoneuvon käsittely":"Pysäköit tien suuntaisesti oikean reunakiven viereen.","Muiden huomioiminen":"Jätit risteyksen ja viiden metrin alueen sen kummallakin puolella vapaiksi."}
     },
     "passenger": {
       "id":"koivula-stop-passenger","title":"Matkustajan jättäminen merkkien mukaan",
       "brief":"Matkustaja jää kyydistä kaupan kohdalla ja jatkat heti matkaa. Lue oikean reunan merkit ja valitse paikka lyhyelle pysähdykselle. Näytä oikeaa vilkkua, pysähdy reunaan ja vahvista matkustajan jättö valitsemalla P.",
-      "startZ":21,"curbTask":"passenger","traffic":[],"sourceChecked":"2026-12-04",
+      "startZ":21,"curbTask":"passenger","traffic":[],"sourceChecked":"2026-12-19",
       "goals":{"Ajoneuvon käsittely":"Pysäytit auton tien suuntaisesti reunaan.","Muiden huomioiminen":"Jätit matkustajan kohdassa, jossa lyhyt pysäyttäminen oli sallittu."}
     },
     "shopping": {
       "id":"koivula-park-shopping","title":"Pysäköintipaikka kauppakäynnille",
       "brief":"Jätät auton kauppakäynnin ajaksi. Seuraa oikean reunan merkkejä ja valitse pysäköintiin sallittu paikka kaupan edustalta. Näytä oikeaa vilkkua, pysähdy reunaan ja vahvista paikkasi valitsemalla P.",
-      "startZ":21,"curbTask":"shopping","traffic":[],"sourceChecked":"2026-12-04",
+      "startZ":21,"curbTask":"shopping","traffic":[],"sourceChecked":"2026-12-19",
       "goals":{"Ajoneuvon käsittely":"Pysäköit koko auton kadun varren pysäköintipaikalle.","Muiden huomioiminen":"Noudatit pysäyttämis- ja pysäköintikieltoja."}
     },
     "crosswalk": {
@@ -55,7 +56,7 @@
       "brief": "Pysäköi kaupan kohdalle oikean reunakiven viereen ennen suojatietä. Näytä vilkkua, arvioi etäisyys auton etuosasta suojatien alkuun ja jätä vähintään viisi metriä vapaaksi. Vahvista pysäköinti valitsemalla P.",
       "startZ": 21,
       "crosswalk": {"z":-9,"depth":3,"clearance":5,"shopEndZ":12.5,"curbStripWidth":2.4},
-      "sourceChecked":"2026-12-04",
+      "sourceChecked":"2026-12-19",
       "traffic": [],
       "goals": {
         "Ajoneuvon käsittely": "Pysäköit kaupan kohdalle tien suuntaisesti oikean reunakiven viereen.",
@@ -162,17 +163,17 @@
       }
     }
   },
-  "source": "Tieliikennelaki 729/2018, 34, 36–38 ja 48 §",
+  "source": "Tieliikennelaki 729/2018, 3, 5, 34, 36–38 ja 48 §",
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
-  "sourceChecked": "2026-12-03",
+  "sourceChecked": "2026-12-19",
   "rules": {
     "discMissing": {
       "title":"Pysäköinnin alkamisaika jäi ilmoittamatta","tip":"Aseta alkamisaika näkyviin ennen kuin poistut H19-lisäkilvellä merkityltä paikalta.",
-      "area":"Muiden huomioiminen","severity":"virhe","section":"40 § ja liite 3.8, H19"
+      "area":"Muiden huomioiminen","severity":"virhe","section":"40 § 1 mom. ja liite 3.8, H19"
     },
     "discTime": {
       "title":"Kiekon aika ei vastannut saapumista","tip":"Merkitse todellinen saapumisaika tai sitä seuraava tasa- tai puolitunti sen mukaan, kumpi tulee ensin.",
-      "area":"Muiden huomioiminen","severity":"virhe","section":"40 §"
+      "area":"Muiden huomioiminen","severity":"virhe","section":"40 § 2 mom. ja liite 3.8, H19"
     },
     "junctionArea": {
       "title":"Auto ulottui risteykseen","tip":"Jatka sivukadun molempia ajoradan reunoja mielessäsi kadun yli. Niiden välinen osa kuuluu risteykseen myös yhtenäisen reunakiven puolella.",
@@ -184,11 +185,11 @@
     },
     "noStopping": {
       "title":"Pysähdyit pysäyttämiskiellon alueelle","tip":"Aja C37-merkin ohi pysähtymättä tässä esteettömässä tilanteessa. Myös lyhyt matkustajan jättö vaatii sallitun pysähtymispaikan.",
-      "area":"Muiden huomioiminen","severity":"virhe","section":"Tieliikennelaki, liite 3.3, C37"
+      "area":"Muiden huomioiminen","severity":"virhe","section":"8 § ja liite 3.3, C37"
     },
     "noParking": {
       "title":"Valitsit pysäköintikiellon alueen kauppakäynnille","tip":"C38 sallii lyhyen pysähdyksen matkustajan jättämiseksi. Jatka kauppakäyntiä varten E2-merkillä osoitetulle pysäköintipaikalle.",
-      "area":"Muiden huomioiminen","severity":"virhe","section":"38 § ja liite 3.3, C38"
+      "area":"Muiden huomioiminen","severity":"virhe","section":"2 ja 8 § sekä liitteet 3.3 ja 3.5, C38 ja E2"
     },
     "onCrosswalk": {
       "title":"Auto jäi suojatielle","tip":"Jätä koko suojatie vapaaksi. Valitse tässä tehtävässä paikka vähintään viisi metriä ennen suojatietä.",
@@ -199,7 +200,7 @@
       "area":"Muiden huomioiminen","severity":"vakava virhe","section":"37 § 2 mom. 1 kohta"
     },
     "curbPosition": {
-      "title":"Auto jäi tavoitellun reunapaikan ulkopuolelle","tip":"Valitse tehtävän mukainen paikka kaupan kohdalla oikean reunakiven vierestä.",
+      "title":"Auto jäi tavoitellun reunapaikan ulkopuolelle","tip":"Valitse tehtävässä osoitettu paikka oikean reunakiven vierestä.",
       "area":"Ajoneuvon käsittely","severity":"virhe","section":"Harjoituksen pysäköintipaikka"
     },
     "signal": {
@@ -221,7 +222,7 @@
       "tip": "Siirrä koko auto merkityn ruudun sisään ennen P-asentoa.",
       "area": "Ajoneuvon käsittely",
       "severity": "virhe",
-      "section": "38 § ja harjoituksen tavoiteruutu"
+      "section": "38 § 6 ja 7 kohta sekä harjoituksen tavoiteruutu"
     },
     "alignment": {
       "title": "Auto jäi väärään suuntaan",
@@ -231,7 +232,7 @@
       "section": "Harjoituksen suuntaustavoite"
     },
     "curbAlignment": {
-      "title":"Auto jäi vinoon kadun reunaan","tip":"Suorista auto tien suuntaisesti oikean reunakiven viereen.",
+      "title":"Auton suunta poikkesi tehtävän tavoitteesta","tip":"Suorista auto tien suuntaisesti oikean reunakiven viereen.",
       "area":"Ajoneuvon käsittely","severity":"virhe","section":"Harjoituksen suuntaustavoite"
     },
     "reverse": {
@@ -246,7 +247,7 @@
       "tip": "Pysähdy ennen viereistä autoa ja korjaa ajolinjaa.",
       "area": "Muiden huomioiminen",
       "severity": "vaaratilanne",
-      "section": "34 ja 36 §"
+      "section": "3 ja 5 §"
     },
     "kerb": {
       "title": "Osuma jalkakäytävän reunaan",

@@ -1,4 +1,5 @@
 import {parking,type ParkingState} from '../src/sim/parking'
+import {expect} from 'vitest'
 import {advanceSession,newRecording,startRecording} from '../src/sim/replay'
 import {neutral,type Input} from '../src/sim/vehicle'
 import {checkRulePair} from './rule-pair'
@@ -76,6 +77,8 @@ const grades:Record<ParkingRule,number>={
 export function parkingPair(task:Task,key:ParkingRule,good:ParkingDriver,bad:ParkingDriver) {
   const clean=driveParking(task,good),fault=driveParking(task,bad)
   const {cleanFrames,faultFrames,feedback}=checkRulePair(clean,fault,key,parking.rules[key],grades[key])
+  const practiceOnly=['curbPosition','curbAlignment','alignment','reverse','kerb','route'].includes(key)
+  expect(feedback.lawCheckedOn).toBe(practiceOnly ? undefined : '2026-12-19')
   const tick=feedback.tick
   return {clean:clean.state,end:fault.state,at:faultFrames[tick],before:faultFrames[tick-1],cleanFrames,faultFrames}
 }

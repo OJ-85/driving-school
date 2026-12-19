@@ -17,6 +17,30 @@ import { playRecording } from '../src/sim/headless'
 
 beforeAll(prepareCollisions)
 
+it('explains the configured parking targets and leaves alignment undated',()=>{
+  const {maxAlignmentDegrees,rearCheckSeconds}=parking.triggers
+  const end={...startParking(parking.scenarios.parallel),events:[
+    {tick:15,rule:'rear' as const},{tick:120,rule:'alignment' as const}]}
+  for(const lang of ['fi','sv','en'] as const) {
+    const [look,alignment]=assess(end,lang).events
+    expect(look.tip).toContain(rearCheckSeconds+' s')
+    expect(look.section).toContain('harjoituksen')
+    expect(alignment.tip).toContain(maxAlignmentDegrees+'°')
+    expect(alignment.lawCheckedOn).toBeUndefined()
+  }
+})
+
+it('translates the former kerb alignment finding only when its saved wording still matches',()=>{
+  const end={...startParking(parking.scenarios.junction),events:[{tick:120,rule:'curbAlignment' as const}]}
+  const saved=assess(end)
+  const row=saved.events[0]
+  row.title='Auto jäi vinoon kadun reunaan'
+  row.tip=parking.rules.curbAlignment.tip
+  expect(translateSavedAssessment(saved,end,'en').events).toEqual(assess(end,'en').events)
+  row.title='Oma arvio'
+  expect(translateSavedAssessment(saved,end,'en').events[0]).toEqual(row)
+})
+
 it.each(Object.values(parking.scenarios))('localizes saved strengths, instructions and grades for $id',variant=>{
   const start=startParking(variant)
   const end={...start,outcome:'finished' as const}
@@ -91,6 +115,13 @@ it.each([[617,undefined],[630,undefined],[600,'discTime'],[660,'discTime'],['non
       const result=parkingFeedback(state,language)
       expect(result.body).toContain('10:17')
       expect(result.tip).toMatch(/10:30.*11:00/)
+      if(rule) {
+        const [saved]=translateSavedAssessment(assess(state),state,language).events
+        expect(saved.tip).toContain(result.body)
+        expect(saved.tip).toContain(result.tip)
+        expect(saved.lawCheckedOn).toBe('2026-12-19')
+        expect(saved.section).toContain(rule==='discMissing'?'40 § 1 mom.':'40 § 2 mom.')
+      }
     }
   })
 
@@ -230,6 +261,9 @@ it('measures the full angled body, distinguishes the far side and only judges a 
   for (const [language,caption] of [['fi','4,99 m ennen suojatietä'],['sv','4,99 m före övergångsstället'],['en','4.99 m before the crossing']] as const) {
     expect(parkingFeedback(justShort,language).body).toContain(caption)
     expect(parkingMoment(justShort,language)).toContain(caption)
+    const [saved]=translateSavedAssessment(assess(justShort),justShort,language).events
+    expect(saved.tip).toContain(caption)
+    expect(saved.lawCheckedOn).toBe('2026-12-19')
   }
   expect(stepParking(tooNear,{...neutral,brake:true})).toMatchObject({outcome:'driving',events:[]})
   expect(stepParking(tooNear,park).events.map(e => e.rule)).toEqual(['crosswalkGap'])

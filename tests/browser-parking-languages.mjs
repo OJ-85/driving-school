@@ -46,7 +46,7 @@ export default async function parkingLanguages(page,base) {
       }
       get('primary').click()
       window.advance()
-      for (let t=0;t<stop+100 && get('review').hidden && get('disc-panel').hidden;) {
+      for (let t=0,frame=0;t<stop+100 && get('review').hidden && get('disc-panel').hidden;frame++) {
         const input=inputs(t)
         keys.forEach((code,i)=>hold(code,input[i]))
         let ticks=1
@@ -54,9 +54,11 @@ export default async function parkingLanguages(page,base) {
         window.advance(ticks)
         t+=ticks
         seen.add(get('description').textContent)
+        if(frame%24===23) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
       }
       for (const code of held) hold(code,false)
       gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+      if(gl.isContextLost()) throw Error(key+' parking WebGL context lost')
       return [...seen].join(' ')
     },key)
     const target=by(key==='disc'?'disc-panel':'review')
@@ -83,6 +85,10 @@ export default async function parkingLanguages(page,base) {
     assert.match(await field.evaluate(input=>input.validationMessage),/09:15/)
   }
   await field.fill('10:30')
+  // A queued dialog close can arrive after the exercise has already started.
+  await by('settings').dispatchEvent('close',{bubbles:false})
+  assert.ok(await by('disc-panel').isVisible())
+  assert.equal(await field.inputValue(),'10:30')
   await page.getByRole('button',{name:'Leave the car',exact:true}).evaluate(button=>button.click())
   await page.evaluate(()=>window.advance())
   assert.equal(await text('feedback-title'),'Parking completed',await text('feedback-body'))
@@ -115,6 +121,11 @@ export default async function parkingLanguages(page,base) {
     assert.match(await drive(key),key==='passenger'?/släppa av passageraren/:/parkera medan du handlar/)
     assert.equal(await text('feedback-title'),key==='passenger'?'Du släppte av passageraren tryggt':'Respons på parkeringen')
     assert.match(await text('feedback-body'),/C38 · Parkeringsförbud/)
+    if(key==='shopping') {
+      const link=by('rule-events').locator('a').filter({hasText:'2 och 8 § samt bilagorna 3.3 och 3.5, C38 och E2'})
+      assert.equal(await link.getAttribute('href'),'https://www.finlex.fi/sv/lagstiftning/2018/729')
+      assert.equal(await link.locator('..').locator('time').getAttribute('datetime'),'2026-12-19')
+    } else assert.equal(await by('rule-events').locator('li').count(),0)
     await click('review')
     const first=await seek('C37 · Förbud mot att stanna',/C37 Förbud mot att stanna/)
     const zone=await by('parking-zone').getAttribute('d')
@@ -128,6 +139,9 @@ export default async function parkingLanguages(page,base) {
     assert.match(await drive(key),crossing?/första vita strecket/:/sidogatan till vänster/)
     const caption=(await text('feedback-body')).match(/\d+,\d+ m (före övergångsstället|efter korsningen)/)?.[0]
     assert.ok(caption,await text('feedback-body'))
+    const point=crossing?1:2
+    const link=by('rule-events').locator('a').filter({hasText:'37 § 2 mom. '+point+' punkten'})
+    assert.ok((await link.locator('..').textContent()).includes(caption))
     await click('review')
     const choice=await seek('P valt',new RegExp(caption))
     assert.ok((await text('shared-reading')).includes(caption))
@@ -138,6 +152,9 @@ export default async function parkingLanguages(page,base) {
     await language('en')
     assert.match(await text('source'),/section 37, subsection 2/)
     await savedReplay()
+    const replay=by('rule-events').locator('a').filter({hasText:'section 37, subsection 2, point '+point})
+    assert.equal(await replay.locator('..').locator('time').getAttribute('datetime'),'2026-12-19')
+    assert.match(await replay.locator('..').textContent(),crossing?/m before the crossing/:/m past the junction/)
     assert.equal(await seek('P selected',crossing?/before the crossing/:/past the junction/),choice)
     assert.equal(await text('junction-guide-title'),'Position at the kerb')
     if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/parking-'+key+'.png'})

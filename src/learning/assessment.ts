@@ -31,7 +31,7 @@ import { freeCyclePassText, freeCycleStrength, freePositionTips, freeTurnObserva
 import { overtaking } from '../sim/overtaking'
 import { motorway } from '../content/motorway-road'
 import { ruralEntry } from '../sim/rural-entry'
-import { parking } from '../sim/parking'
+import { parkingRule, previousParkingFeedback } from './parking-feedback'
 import { sharedStreet, type SharedStreetState } from '../sim/shared-street'
 import { ruleReviewDates } from '../content/law-reviews'
 import { roadworks } from '../sim/roadworks'
@@ -368,7 +368,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'overtaking': return s.events.map(e => rated(e.tick,reviewedRuralRule(s.world,e.rule,overtaking.rules[e.rule],language)))
     case 'motorway': return s.events.map(e => rated(e.tick,reviewedRuralRule(s.world,e.rule,motorway.rules[e.rule],language)))
     case 'rural-entry': return s.events.map(e => rated(e.tick,reviewedRuralRule(s.world,e.rule,ruralEntry.rules[e.rule],language)))
-    case 'parking': return s.events.map(e => rated(e.tick,cityRule(s.world,e.rule,parking.rules[e.rule],language)))
+    case 'parking': return s.events.map(e => rated(e.tick,parkingRule(s,e.rule,language)))
     case 'shared-street': return s.events.map(e => sharedStreetEvent(s,e,language))
     case 'roadworks': return s.events.map(e => rated(e.tick,reviewedCityRule(s.world,e.rule,roadworks.rules[e.rule],language)))
     case 'railway': return s.events.map(e => rated(e.tick,reviewedCityRule(s.world,e.rule,railway.rules[e.rule],language)))
@@ -627,6 +627,10 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
   function translateEvent(event: RatedEvent) {
     const index = original.findIndex((row,i) => {
       if (row.tick !== event.tick || row.area !== event.area || row.severity !== event.severity) return false
+      if (end.world==='parking') {
+        const previous=previousParkingFeedback[end.events[i].rule]
+        if (previous && previous.title===event.title && previous.section===event.section && previous.tip===event.tip) return true
+      }
       if (row.title===event.title && (end.world==='rural-entry' || end.world==='overtaking' || end.world==='rural-tour' ||
         end.world==='motorway' || end.world==='signposted' || end.world==='railway' || end.world==='roadworks' ||
         end.world==='departure' || end.world==='bus-stop' || end.world==='lane-change' || end.world==='kamppi')) {
