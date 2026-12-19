@@ -29,6 +29,24 @@ it('requires busy free driving towards the first junction on both mirror setting
   }
 })
 
+function kamppiSample(quality:DriveSample['quality']) {
+  return {...sample(quality),exercise:drives.kamppi,minimumKmh:15,metres:22,
+    kamppi:{active:true,street:'Kaivokatu',minimumTiles:9,from:36,to:14}}
+}
+
+it('requires the loaded Kamppi district while approaching the first stop line',()=>{
+  const baseline=kamppiSample('standard')
+  const check=(patch:Partial<DriveSample>)=>checkDrive([{...baseline,...patch},kamppiSample('low')],drives.kamppi)
+  expect(check({})).toEqual([])
+  expect(check({kamppi:undefined})).not.toEqual([])
+  expect(check({metres:21})).not.toEqual([])
+  for(const change of [{active:false},{street:'Asema-aukio'},{minimumTiles:0},{minimumTiles:NaN},
+    {from:41},{from:29,to:10},{to:0},{to:19},{from:36.5}]) {
+    const kamppi={...baseline.kamppi,...change}
+    expect(check({kamppi,metres:kamppi.from-kamppi.to})).not.toEqual([])
+  }
+})
+
 function examSample(quality:DriveSample['quality']) {
   const hz=quality==='standard'?20:10
   return {...sample(quality),exercise:drives.exam,minimumKmh:15,metres:88,
@@ -71,6 +89,7 @@ it('requires both qualities on each selected road and progress through its own l
     [sample('standard'),sample('low')].map(s=>{
       if(exercise===drives.exam) return examSample(s.quality)
       if(exercise===drives.free) return freeSample(s.quality)
+      if(exercise===drives.kamppi) return kamppiSample(s.quality)
       if(exercise===drives.school) return {...s,exercise,metres:null,schoolLimits:[40,30]}
       if(exercise===drives.course) return {...s,exercise,metres:13,minimumKmh:5}
       return {...s,exercise}
