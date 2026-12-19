@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import {once} from 'node:events'
-import {existsSync,readFileSync} from 'node:fs'
+import {existsSync,readFileSync,writeFileSync} from 'node:fs'
 import {createServer} from 'node:http'
 import {extname} from 'node:path'
-import {chromium,type BrowserContext,type Page} from 'playwright'
+import {chromium,firefox,webkit,type BrowserContext,type Page} from 'playwright'
 import {readLocalPackage} from './package-local.ts'
+import {measureStartup} from '../tests/browser-startup.mjs'
 
 const types:Record<string,string>={
   '.webmanifest':'application/manifest+json','.js':'text/javascript','.css':'text/css',
@@ -13,16 +14,18 @@ const types:Record<string,string>={
 }
 const prefix='/driving-school/'
 const [mode,...options]=process.argv.slice(2)
+const startup=mode==='--startup'
 const guided=mode==='--path'
 const exam=mode==='--exam' || guided
 const browserOption=options.find(option=>option.startsWith('--browser='))
 const locale=options.find(option=>option.startsWith('--language='))
 const language=locale?.slice('--language='.length) ?? 'fi'
-if ((mode!==undefined && !exam) ||
-    (browserOption && !['--browser=chrome','--browser=edge'].includes(browserOption)) ||
+const browsers=startup ? ['--browser=chrome','--browser=edge','--browser=firefox','--browser=webkit'] : ['--browser=chrome','--browser=edge']
+if ((mode!==undefined && !exam && !startup) ||
+    (browserOption && !browsers.includes(browserOption)) ||
     (locale && (!guided || !['fi','sv','en'].includes(language))) ||
     options.length!==Number(!!browserOption)+Number(!!locale))
-  throw Error('Usage: npm run test:release, test:exam -- [--browser=chrome|edge] or test:path -- [--browser=chrome|edge] [--language=fi|sv|en]')
+  throw Error('Usage: npm run test:release, test:startup -- [--browser=chrome|edge|firefox|webkit], test:exam -- [--browser=chrome|edge] or test:path -- [--browser=chrome|edge] [--language=fi|sv|en]')
 if(!existsSync('dist/game-cache.js')) throw Error('Missing build. Run npm run release:local first.')
 const {path,files,checksum}=readLocalPackage('dist','output')
 console.log(path,'·',Object.keys(files).length,'files · SHA-256',checksum)
@@ -56,10 +59,11 @@ async function stop() {
 const executablePath=browserOption ? undefined : process.env.PLAYWRIGHT_CHROMIUM
 const channel=browserOption==='--browser=chrome' ? 'chrome' : browserOption==='--browser=edge' ||
   (!executablePath && process.platform==='win32') ? 'msedge' : undefined
-const browser=await chromium.launch({
+const browser=await (browserOption==='--browser=firefox' ? firefox.launch() :
+  browserOption==='--browser=webkit' ? webkit.launch() : chromium.launch({
   executablePath,channel,
   args:exam ? ['--enable-gpu'] : ['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'],
-})
+}))
 const errors:string[]=[]
 try {
   server.listen(0,'127.0.0.1')
@@ -67,7 +71,8 @@ try {
   const address=server.address()
   assert(address && typeof address!=='string')
   const base='http://127.0.0.1:'+address.port+prefix
-  if(guided) await verifyPath(base)
+  if(startup) await verifyStartup(base)
+  else if(guided) await verifyPath(base)
   else if(exam) await verifyExam(base)
   else await verifyRelease(base)
   assert.deepEqual(errors,[])
@@ -75,6 +80,23 @@ try {
 } finally {
   await stop()
   await browser.close()
+}
+
+async function verifyStartup(base:string) {
+  const name=browserOption?.slice('--browser='.length) ?? channel ?? 'chromium'
+  const started=new Date().toISOString()
+  const samples=[]
+  console.log('Cold start from ZIP',name,browser.version(),'20 Mbit/s, 40 ms per response')
+  for(const lang of ['fi','sv','en'] as const) {
+    const sample={language:lang,...await measureStartup(browser,base,lang)}
+    assert.deepEqual([...missing],[])
+    samples.push(sample)
+    console.log(JSON.stringify(sample))
+  }
+  const report={started,checksum,browser:name,version:browser.version(),prefix,samples}
+  const file='output/startup-'+name+'-'+checksum.slice(0,16)+'-'+started.replace(/[:.]/g,'-')+'.json'
+  writeFileSync(file,JSON.stringify(report,null,2)+'\n')
+  console.log(file)
 }
 
 async function install(page:Page,base:string,language:'fi'|'en') {
