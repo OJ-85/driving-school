@@ -66,6 +66,9 @@ export default async function examReview(root,base) {
           [42,'kuva-rantavayla-koivula-220'],[43,'kuva-rantavayla-koivula-395'],
           [44,'kuva-rantavayla-koivula-1350'],[45,'kuva-rantavayla-kesa-120-1450'],
           [46,'kuva-rantavayla-kesa-120-1790'],[47,'kuva-rantavayla-koivula-990'],
+          [48,'kuva-peltotie-puhelin-viesti'],[49,'kuva-peltotie-vireys-tauko'],
+          [50,'kuva-maantiekierros-right-bend'],[51,'kuva-maantiekierros-left-bend'],
+          [52,'kuva-koivula-rural-right-75'],[53,'kuva-koivula-rural-left-80'],
           [65,'riski-juna-oikealta',1],[69,'riski-junan-pera'],
         ]) {
           const previous=exam.items.findIndex(item=>item.id===id)
@@ -238,6 +241,13 @@ export default async function examReview(root,base) {
       ]) await checkNextReference(index,reference)
       const cancel={fi:'Sammuta vasen vilkku.',sv:'Stäng av vänster blinkers.',en:'Cancel the left indicator.'}
       assert.ok((await field('te-review-reason').innerText()).includes(cancel[language]))
+      for (const [index,reference] of [
+        [48,{fi:'98 § 2 mom.',sv:'98 § 2 mom.',en:'section 98, subsection 2'}[language]],
+        [49,{fi:'17 § 1 mom.',sv:'17 § 1 mom.',en:'section 17, subsection 1'}[language]],
+        [50,{fi:'18 ja 19 §',sv:'18 och 19 §',en:'sections 18 and 19'}[language]],
+        [51,{fi:'19 § 3 mom.',sv:'19 § 3 mom.',en:'section 19, subsection 3'}[language]],
+        [52,'4.2, L2'],[53,{fi:'B5 ja L2',sv:'B5 och L2',en:'B5 and L2'}[language]],
+      ]) await checkNextReference(index,reference)
       await click('te-review-back')
       assert.equal(await images.count(),0)
       await link(65).click()

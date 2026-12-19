@@ -23,6 +23,20 @@ async root => {
         review:{id:'kuva-harjuntie-pieni-vali',prompt:'Should the driver have let the reddish-brown car',
           en:'The reddish-brown car has to brake',sv:'Den rödbruna bilen måste bromsa',drive:'koivula-rural-left'},
       },
+      'rural-tour':{
+        ids:['curve-entry','meeting-ahead','meeting-close','meeting-past','right-bend','left-bend','village-ahead',
+          'village-sign','inside-village','village-50','after-50','village-exit','open-road'].map(view=>'kuva-maantiekierros-'+view),
+        references:{
+          'kuva-maantiekierros-meeting-close':'kuva-maantiekierros-meeting-ahead',
+          'kuva-maantiekierros-meeting-past':'kuva-maantiekierros-meeting-close',
+          'kuva-maantiekierros-village-sign':'kuva-maantiekierros-village-ahead',
+          'kuva-maantiekierros-inside-village':'kuva-maantiekierros-village-sign',
+          'kuva-maantiekierros-after-50':'kuva-maantiekierros-inside-village',
+          'kuva-maantiekierros-open-road':'kuva-maantiekierros-village-exit',
+        },
+        review:{id:'kuva-maantiekierros-village-sign',prompt:'Has the driver already slowed',
+          en:'The earlier speed was 77 km/h.',sv:'Tidigare var farten 77 km/h.',drive:'koivula-rural-tour'},
+      },
       'night-and-snow':{
         ids:[
           'kuva-piennar','kuva-koivula-pedestrian-snowfall-125',
@@ -281,7 +295,9 @@ async root => {
       sessionStorage.setItem(key,JSON.stringify(exam))
     },ids)
     await page.reload()
-    const locales = ['parking','junctions-and-lanes','lanes','roundabout','overtaking','motorway'].includes(batch) ? ['fi','sv','en'] : ['sv','en']
+    const allLanguages = ['parking','junctions-and-lanes','lanes','roundabout','overtaking','motorway',
+      'rural-junctions','rural-tour','attention','wildlife']
+    const locales = allLanguages.includes(batch) ? ['fi','sv','en'] : ['sv','en']
     const signs = {
       'kuva-koivula-roundabout-first-82':[550,175,90,110],
       'kuva-koivula-lane-change-left-70':[635,60,165,145],
@@ -289,6 +305,8 @@ async root => {
       'kuva-koivula-overtaking-meet-32':[570,160,80,70],
       'kuva-rantavayla-koivula-90':[635,135,100,85],
       'kuva-rantavayla-kesa-120-1790':[590,165,80,70],
+      'kuva-koivula-rural-right-75':[620,80,180,125],
+      'kuva-koivula-rural-left-80':[620,80,180,125],
     }
     for (const locale of locales) {
       await language(locale)
@@ -333,7 +351,7 @@ async root => {
           }
           if (signs[frameId]) {
             // A bare post or a clipped speed sign still produces a valid 800x600 image.
-            const visible = await images.nth(index).evaluate((img,{roundabout,box}) => {
+            const visible = await images.nth(index).evaluate((img,{roundabout,giveWay,box}) => {
               const canvas=document.createElement('canvas')
               const ctx=canvas.getContext('2d')
               const [x,y,w,h]=box
@@ -351,9 +369,10 @@ async root => {
                 if (Math.max(r,g,b)<65) black++
               }
               if (roundabout) return red>130 && yellow>120 && blue>200
+              if (giveWay) return red>2000 && yellow>1100
               if (w>100) return red>1000 && yellow>1500 && black>300
               return red>w*h*.04 && yellow>w*h*.075 && black>w*h*.012
-            },{roundabout:frameId.includes('roundabout'),box:signs[frameId]})
+            },{roundabout:frameId.includes('roundabout'),giveWay:frameId.includes('rural-'),box:signs[frameId]})
             if (!visible) throw Error('Missing or clipped road sign: '+frameId+' '+locale)
           }
           if (frameId === 'kuva-koivula-stop-passenger-130' || frameId === 'kuva-koivula-park-shopping-260') {
@@ -421,6 +440,10 @@ async root => {
     await field('theory-answers').getByLabel('No',{exact:true}).check()
     await field('theory-submit').click()
     await field('theory-reason').filter({hasText:review.en}).waitFor()
+    if (batch === 'rural-tour' || batch === 'attention') {
+      const source=batch==='rural-tour' ? 'Annex 3.3, C32' : 'sections 3, 5 and 20'
+      await field('theory-law').filter({hasText:source+' · Legal reference checked 19/12/2026'}).waitFor()
+    }
     if (batch === 'overtaking') {
       await field('theory-law').filter({hasText:'sections 19 and 35 and Annex 4.1, K1 · Legal reference checked 19/12/2026'}).waitFor()
     }
@@ -447,6 +470,10 @@ async root => {
     await language('sv')
     await field('open-theory').click()
     await field('theory-reason').filter({hasText:review.sv}).waitFor()
+    if (batch === 'rural-tour' || batch === 'attention') {
+      const source=batch==='rural-tour' ? 'bilaga 3.3, C32' : '3, 5 och 20 §'
+      await field('theory-law').filter({hasText:source+' · Laghänvisningen kontrollerad 19.12.2026'}).waitFor()
+    }
     if (batch === 'overtaking') {
       await field('theory-law').filter({hasText:'19 och 35 § samt bilaga 4.1, K1 · Laghänvisningen kontrollerad 19.12.2026'}).waitFor()
     }

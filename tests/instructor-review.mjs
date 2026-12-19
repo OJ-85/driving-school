@@ -56,10 +56,12 @@ try {
   await page.screenshot({path:'output/teoriatarkastus.png',fullPage:true})
   const source = field('source')
   await source.selectOption('missing')
-  assert.equal(await text('position'),'1 / '+(theoryBank.length-questionReviewDates.size))
-  assert.match(await text('references'),/puuttuu/)
+  assert.equal(await text('position'),'0 / 0')
+  assert.ok(await field('empty').isVisible())
+  assert.ok(await field('review').isHidden())
   await source.selectOption('dated')
-  assert.equal(await text('position'),'1 / '+questionReviewDates.size)
+  assert.equal(await text('position'),'1 / '+theoryBank.length)
+  assert.ok(await field('review').isVisible())
   assert.ok(data.references['tyomaa-tyontekija'].includes('Tieliikennelaki · 4 §'))
   assert.ok(data.references['kuva-koivula-detour-koskela-228'].includes('Tieliikennelaki · F2'))
   assert.ok(data.references['kuva-koivula-railway-clear-642'].includes('Tieliikennelaki · A29.1'))
@@ -73,6 +75,7 @@ try {
                                [register,'Tieliikennelaki','L2'],[register,'Tieliikennelaki','E30'],
                                [register,'Tieliikennelaki','K3'],[register,'Tieliikennelaki','32'],
                                [register,'Tieliikennelaki','59'],[register,'Tieliikennelaki','60'],
+                               [register,'Tieliikennelaki','18'],[register,'Tieliikennelaki','98'],
                                [register,'Tieliikennelaki','52'],[register,'Tieliikennelaki','M1'],
                                [register.vehiclesAct,'Ajoneuvolaki','12']]) {
     const ids = act.reviews.flatMap(row=>Object.entries(row.questions??{}).filter(([,refs])=>refs.includes(key)).map(([id])=>id))

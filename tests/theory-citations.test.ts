@@ -3,6 +3,11 @@ import {questionReviewDates, sectionLabel} from '../src/content/law-reviews'
 import {localizedTheoryQuestion, theoryBank, theoryCitation, theoryExplanation} from '../src/content/theory'
 
 describe('theory source labels', () => {
+  it('keeps a dated review for every question in the bank', () => {
+    expect([...questionReviewDates.keys()].sort()).toEqual(theoryBank.map(q=>q.id).sort())
+    for (const q of theoryBank) expect(questionReviewDates.get(q.id),q.id).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+
   it('dates the track and visibility references while preserving earlier braking checks', () => {
     const track = theoryBank.filter(q=>q.id.startsWith('kuva-course-'))
     expect(track).toHaveLength(132)

@@ -47,6 +47,7 @@
     "E10": "7ebe547dad1fce71ab12ca23e5cd60dc3641ed5cf63374b7651719b447947024",
     "E14": "fffc4ff333244dc049615a52dfb439ab2be14b9cab6f5f41fb09b761589e1b83",
     "17": "b4a4bcf67030b18b3667ea290e04f1e9b4a9f0f5e15d712bfa9755dba8b2e19f",
+    "18": "d629bc9d145f697c93ab5dc306dd28e992be1d7bfcf035482152fac050344dc3",
     "33": "1afc8b2f5fd58d9f689f2cb67b1894c123ac92e8e89a53add67dcf2713163403",
     "60": "fdf6f5b5ace7d9807867655afdf98dc55574461c21205827808fc42fead499e3",
     "61": "df7789ea4667c27cba36d7bcf794bfec151c1cd36540a5f5055e89487a5b3c6b",
@@ -129,6 +130,32 @@
     "E28": "9e38362c844ca4e44abcd87c9223dcd987231311211491dc0b69496ceb565b62"
   },
   "reviews": [
+    {
+      "checked": "2026-12-19",
+      "version": "20261079",
+      "questions": {
+        "kuva-peltotie-puhelin-viesti": ["98"],
+        "kuva-peltotie-puhelin-pysahdys": ["3", "98"],
+        "kuva-peltotie-kortti-tarjous": ["3", "5", "20"],
+        "kuva-peltotie-kortti-lukeminen": ["4", "20"],
+        "kuva-peltotie-vireys-oire": ["5", "17", "48"],
+        "kuva-peltotie-vireys-tauko": ["17"],
+        "kuva-metsatie-poro-vastakaista": ["5", "35"],
+        "kuva-maantiekierros-meeting-ahead": ["30", "K1"],
+        "kuva-maantiekierros-meeting-close": ["30"],
+        "kuva-maantiekierros-meeting-past": ["30"],
+        "kuva-maantiekierros-right-bend": ["18", "19"],
+        "kuva-maantiekierros-left-bend": ["19"],
+        "kuva-maantiekierros-village-sign": ["8", "C32"],
+        "kuva-maantiekierros-inside-village": ["8", "C32"],
+        "kuva-maantiekierros-village-50": ["30", "C32"],
+        "kuva-maantiekierros-after-50": ["8", "C32"],
+        "kuva-maantiekierros-village-exit": ["8", "C32"],
+        "kuva-maantiekierros-open-road": ["5", "C32"],
+        "kuva-koivula-rural-right-75": ["B5", "L2"],
+        "kuva-koivula-rural-left-80": ["25", "B5", "L2"]
+      }
+    },
     {
       "checked": "2026-12-19",
       "version": "20261079",
