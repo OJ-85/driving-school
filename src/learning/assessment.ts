@@ -48,6 +48,7 @@ import { cockpitGaze } from '../content/cockpit-language'
 import { assessmentText, handlingStrengths, reverseFinding } from '../content/assessment-translations'
 import { reverseCornerFailure } from '../content/handling-text'
 import { steeringFinding } from '../content/steering-feedback'
+import { stoppingContact } from '../content/stopping-feedback'
 import { turnFeedback } from '../content/three-point-text'
 import { clearanceReading, junctionFeedback } from '../content/junction-feedback'
 import { cityRule, cityStrengths, laneVariantStrengths, parkingVariantStrengths, previousCityFeedback, reviewedCityRule } from '../content/city-feedback'
@@ -442,7 +443,7 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       }
       if (s.uncheckedReverseTick !== null) events.push(courseEvent(s.uncheckedReverseTick, reverseFinding(s,language), copy.reverseTip, anticipation, 'virhe'))
       if (s.contact) events.push(courseEvent(s.tick, s.contact === 'cone' ? copy.coneRule : copy.edgeRule,
-        copy.contactTip, handling, 'vakava virhe'))
+        stoppingContact(s,language)?.tip ?? copy.contactTip, handling, 'vakava virhe'))
       if (s.cornerRun?.edge) {
         const risk = riskReview[language]
         events.push(courseEvent(s.tick,risk.cornerEdge[s.cornerRun.edge],risk.cornerAdvice,handling,'virhe'))
@@ -606,6 +607,8 @@ function suggestedPractice(s: Session, area: Area, event: RatedEvent) {
   }
   if (s.world === 'course' && s.cabin.technical) return drills.technical.id
   if (s.world === 'course' && s.drill === 'combined' && area === anticipation && event.tick === s.uncheckedReverseTick) return drills.reverse.id
+  if (s.world === 'course' && s.drill === 'combined' && area === handling && s.contact)
+    return s.speed<0 ? drills.reverse.id : drills.stop.id
   if (s.world === 'course' && s.drill !== 'combined') return drills[s.variant].id
   if (s.world === 'crossing') return crossings.scenarios[s.crossing].id
   if (s.world === 'street' && s.junction !== 'right') return junctions[s.junction].id
@@ -724,6 +727,11 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
         if (previous && previous.section===event.section && (previous.tip ?? row.tip)===event.tip) return true
       }
       if (row.section !== event.section) return false
+      if (end.world==='course' && end.contact && row.tick===end.tick && row.title===event.title &&
+          event.tip===fi.contactTip && stoppingContact(end,'fi')) {
+        archivedTip=assessmentText[language].contactTip
+        return true
+      }
       if (end.world==='course' && end.drill==='steering' && row.tick===end.tick) {
         if (end.contact==='cone' && event.title===fi.coneRule && event.tip===fi.contactTip) return true
         if (end.outcome==='off-route' && event.title===fi.gateRule && event.tip===fi.gateTip) return true

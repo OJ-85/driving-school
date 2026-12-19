@@ -1,6 +1,7 @@
 import {assessmentText,reverseFinding} from '../content/assessment-translations'
 import {cockpitGaze} from '../content/cockpit-language'
 import {handlingText} from '../content/handling-text'
+import {stoppingContact} from '../content/stopping-feedback'
 import type {LessonLanguage} from '../content/lesson-translations'
 import type {PracticeState} from '../sim/practice'
 import type {Session} from '../sim/replay'
@@ -40,6 +41,7 @@ export function stoppingGuide(frames:readonly Session[],language:LessonLanguage,
   const end=frames.at(-1)
   if(end?.world!=='course' || (end.drill!=='stop' && end.drill!=='combined' && end.variant!=='reverse')) return
   const parking=end.drill!=='stop'
+  const impact=stoppingContact(end,language)
   const reverseOnly=end.variant==='reverse'
   // Keep the yellow stop visible during checks. Once R is selected the blue
   // bay remains the target even if the driver pulls forward to try again.
@@ -91,6 +93,7 @@ export function stoppingGuide(frames:readonly Session[],language:LessonLanguage,
   }
 
   function describe(frame:PracticeState) {
+    if(impact && frame.contact) return {reading:impact.reading,label:frame.contact==='edge'?feedback.edgeRule:feedback.coneRule,message:impact.advice}
     const target=targetAt(frame.tick)
     const {near,far,side}=stopMargins(frame,target)
     const label=far<0 ? copy.past+' · '+metres(-far) : side<0 ? copy.side+' · '+metres(-side) :
@@ -105,6 +108,9 @@ export function stoppingGuide(frames:readonly Session[],language:LessonLanguage,
   }
   function project(frame:PracticeState) {
     const rect=el('stop-bay'),ring=el('stop-origin')
+    const marker=el('stop-contact')
+    marker.setAttribute('display',impact && frame.contact?'inline':'none')
+    if(impact && frame.contact) marker.setAttribute('transform','translate('+impact.point.x+' '+impact.point.z+')')
     const target=targetAt(frame.tick),bay=stopTargets[target]
     const colour=target==='blue'?'#65caff':'#ffcb61'
     rect.setAttribute('x',String(bay.x-bay.width/2))
