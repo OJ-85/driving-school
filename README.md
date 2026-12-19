@@ -532,6 +532,8 @@ Koulukadun uusinnassa voit valita nopeusrajoitusmerkin, jarrutuksen alun tai koh
 
 **Koulun kohta** vie Koulukadulle. Rajoitus vaihtuu ennen koulua 40:stä 30 kilometriin tunnissa. Kaksi lasta lähestyy ajoradan reunaa jalkakäytävällä. Harjoittele hidastamista ennen merkkiä ja lasten ohittamista enintään 20 km/h:n harjoitusvauhdilla. Uusinnassa voit tarkistaa kummankin tilanteen erikseen.
 
+Valitse Koulukadun uusinnassa **Nopeusrajoitus 30 km/h** tai **Lasten kohdalla**. Pyöreät merkit näyttävät rajoitukset ja keltainen laatikko harjoituksen tavoitteen. Lukemissa näet kummankin ylityksen erikseen. Esimerkiksi 27 km/h lasten kohdalla ylittää harjoituksen tavoitteen 7 km/h mutta alittaa nopeusrajoituksen. Punainen katkoviiva osoittaa auton keulan paikan, kun viimeksi painoit jarrua. Voit verrata tätä paikkaa rajoitusmerkkiin ja lasten lähellä alkavaan harjoitusalueeseen.
+
 Risteysten **Liikennetiheys**-valikossa voit valita rauhallisen tai vilkkaan liikenteen. Sivukaduilta saapuu uusia autoja odottaessasi. Valinta on käytettävissä itsenäisissä harjoituksissa, joissa on risteävää autoliikennettä. Opetuspolku ja koeajo käyttävät tehtävien omia liikennetilanteita. Uusintaversio 6 tallentaa liikennetiheyden ja siemenen, joista samat autot saadaan takaisin ajohistoriaan ja virheraporttiin.
 
 Valitse **Kärkikolmio vilkkaalla kadulla**. Voit vaihtaa **Olosuhteet**-valikosta sateeseen tai talveen, jolloin lumivalli peittää näkyvyyttä. **Liikennetiheys** pysyy valitsemassasi asetuksessa. Kokeile samaa keliä ensin rauhallisessa ja sitten vilkkaassa liikenteessä.
