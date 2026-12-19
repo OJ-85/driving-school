@@ -62,6 +62,11 @@ export function departureTrafficPosition(state:DepartureState) {
   return offset > extent ? 'behind' : offset < -extent ? 'ahead' : 'alongside'
 }
 
+export function departureCheck(gaze:DepartureState['gaze']) {
+  if(gaze==='mirror-left' || gaze==='mirror-center') return 'mirror'
+  if(gaze==='shoulder-left') return 'shoulder'
+}
+
 export function stepDeparture(prev: DepartureState, input: Input, version: Recording['version'] = 42): DepartureState {
   if (prev.outcome !== 'driving') return prev
   const tick = prev.tick + 1
@@ -78,8 +83,9 @@ export function stepDeparture(prev: DepartureState, input: Input, version: Recor
     if (!events.some(event => event.rule === rule)) events = [...events, { tick, rule }]
   }
   const movingSince = prev.movingSince ?? (Math.abs(car.speed) > 0.05 ? tick : null)
-  const mirrorChecked = prev.mirrorChecked || (movingSince === null && (gaze === 'mirror-left' || gaze === 'mirror-center'))
-  const shoulderChecked = prev.shoulderChecked || (movingSince === null && gaze === 'shoulder-left')
+  const check = departureCheck(gaze)
+  const mirrorChecked = prev.mirrorChecked || (movingSince === null && check === 'mirror')
+  const shoulderChecked = prev.shoulderChecked || (movingSince === null && check === 'shoulder')
   if (movingSince === tick) {
     if (!mirrorChecked) record('mirror')
     if (!shoulderChecked) record('shoulder')

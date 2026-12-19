@@ -97,6 +97,7 @@ import { junctionMistakeTick } from './junction-replay'
 import { cycleTurnConflictTick } from './cycle-turn-guide'
 import { leftTurnIncidentTick } from './left-turn-guide'
 import { narrowIncidentTick } from './narrow-street-guide'
+import { departureIncidentTick } from './departure-guide'
 import { showStoppingComparison } from './stopping-comparison'
 import { driverAssistsSource, stoppingDistanceSource } from '../content/braking-surfaces'
 
@@ -722,7 +723,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     const end = playback!.last
     const junctionIncident = end.world === 'street' && (end.junction==='empty' || end.junction==='stop' || junctions[end.junction].control==='B5' ||
       end.junction === 'right' && end.events.some(event => event.tick === position))
-    if (!junctionIncident && !['crossing','cycle-turn','left-turn','roundabout','narrow-street','school'].includes(end.world)) return
+    if (!junctionIncident && !['crossing','cycle-turn','left-turn','roundabout','departure','narrow-street','school'].includes(end.world)) return
     const panel = el('drive-panel'), guide = el('junction-guide')
     const phase = el('junction-phase')
     phase.focus({preventScroll:true})
@@ -764,6 +765,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   })
   jump.addEventListener('click', () => {
     const end = playback!.last
+    if(end.world==='departure') driver=false
     position = (end.world === 'course' ? end.cornerRun?.entry?.tick ?? end.avoidanceStart?.tick : null) ?? eventJump ?? (end.world === 'course' ? end.braking?.startTick : null) ?? 0
     playing = false
     update()
@@ -785,13 +787,13 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     observations.selectedIndex = 0
     update()
     const end=playback!.last
-    if (end.world==='school' || (end.world==='street' && end.junction==='empty')) explainReplayEvent()
+    if (end.world==='school' || end.world==='departure' || (end.world==='street' && end.junction==='empty')) explainReplayEvent()
   })
   return {
     replayGuide,
     focusSavedEvent() {
       const end=playback!.last
-      if (end.world==='street' && (end.junction==='empty' || junctions[end.junction].control==='B5')) explainReplayEvent()
+      if (end.world==='departure' || (end.world==='street' && (end.junction==='empty' || junctions[end.junction].control==='B5'))) explainReplayEvent()
       else play.focus()
     },
     open(record: Recording, atTick?: number, savedReport?: ReturnType<typeof assess>, retry?:RetryControls, language: LessonLanguage = 'fi', exampleCar?:string) {
@@ -1014,6 +1016,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         update()
       }
       const conflict = end.world === 'cycle-turn' ? cycleTurnConflictTick(end,start)
+        : end.world === 'departure' ? departureIncidentTick(end,start)
         : end.world === 'left-turn' ? leftTurnIncidentTick(end,start)
         : end.world === 'narrow-street' ? narrowIncidentTick(end,start) : undefined
       const mistake = end.world === 'street' ? junctionMistakeTick(end,start) : conflict ?? end.eventTick
