@@ -489,6 +489,7 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #junction-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
 #junction-guide [data-moment]{display:flex;align-items:center;justify-content:space-between;gap:.45rem;font-size:.85rem;min-height:2.4rem;padding:.35rem .55rem;text-align:left;border:1px solid #9db5a8;background:#fff;color:#214c3f;font-weight:550;border-radius:.38rem}
 #junction-guide [data-moment] strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+#junction-guide span[data-moment] strong{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 #junction-checks [data-moment]{flex-direction:column;align-items:flex-start;gap:.1rem}
 #junction-checks [data-moment^="back-"]:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;align-items:center}
 #junction-guide span[data-moment]{background:transparent;color:#634d2d;border:1px dashed #95794f}
@@ -585,10 +586,13 @@ header :focus-visible,.instrument :focus-visible,#mirrors :focus-visible{outline
 #grip-warning{color:#ffd27a;font-weight:700}
 #road-caption{position:absolute;left:50%;bottom:6.5rem;transform:translateX(-50%);max-width:min(40rem,86%);background:rgba(10,22,18,.86);color:#fff;padding:.45rem .8rem;border-radius:.4rem;font-size:1.05rem;line-height:1.35;z-index:4;pointer-events:none;text-align:center}
 #road-caption .speaker{display:block;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#ffd27a}
+/* Keep active switches visible in a replay, leaving room for the gauges. */
+.viewport:has(+ #drive-panel[data-mode=replay]) .instrument > button:disabled[aria-pressed=false]{display:none}
 /* In a compact cockpit the controls wrap. Give them space below the road
    and anchor the mirrors and captions to the same grid cell as the canvas. */
 @media(max-width:1100px),(max-height:680px){
-  .viewport:has(+ #drive-panel[data-mode=drive]){
+  .viewport:has(+ #drive-panel[data-mode=drive]),
+  .viewport:has(> .instrument:not([hidden])):has(+ #drive-panel[data-mode=replay]){
     display:grid;grid-template: minmax(0,1fr) auto / minmax(0,1fr);
     > :is(canvas,#mirrors,#gaze,#cockpit,#road-caption){grid-area:1/1/2/2}
     > #mirrors{z-index:1}

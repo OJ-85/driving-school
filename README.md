@@ -482,7 +482,9 @@ Valitse **Katseet ennen oven avaamista** -kohdasta vasen sivupeili tai katse vas
 
 **Liikkeellelähtö tien reunasta** alkaa Koivukadun pysäköintitaskusta. Tarkista peili ja vasen katve, näytä vasenta vilkkua Z-näppäimellä ja valitse sopiva väli takaa tulevaan autoon. Ohjaa A- ja D-näppäimillä. X näyttää oikeaa vilkkua. Saman vilkkunäppäimen uusi painallus sammuttaa vilkun. Lähdön palaute erittelee havainnoinnin, suuntamerkin ja liikenteen häiriöt. Uusinnassa voit valita tapahtuman kellonajan.
 
-Uusinnassa voit palata peiliin, vasempaan katveeseen ja suuntamerkin alkuun kuljettajan paikalta. Lähtiessä puuttunut tarkistus tai suuntamerkki näkyy ilman aikaleimaa. Vertaa yläkuvasta lähtöhetkeä siihen, milloin toinen auto oli rinnalla ja kokonaan edellä. Jos toinen auto joutui jarruttamaan tai väli jäi liian pieneksi, voit siirtyä suoraan tapahtumaan. Molempien autojen nopeudet näkyvät valitulta hetkeltä.
+Uusinnassa voit palata peiliin, vasempaan katveeseen ja suuntamerkin alkuun kuljettajan paikalta. Lähtiessä puuttunut tarkistus tai suuntamerkki näkyy ilman aikaleimaa. Jos teit jonkin näistä vasta auton liikkuessa, valitse **Myöhässä**. Näet, kuinka kauan lähdöstä oli kulunut.
+
+Vertaa yläkuvasta lähtöhetkeä siihen, milloin toinen auto oli rinnalla ja kokonaan edellä. Jos toinen auto joutui jarruttamaan tai väli jäi liian pieneksi, voit siirtyä suoraan tapahtumaan. Näet molempien autojen nopeudet ja enintään 30 metrin etäisyydellä myös autojen välin. Valkoinen viiva yhdistää korien lähimmät kohdat.
 
 Risteysharjoituksissa voit myös ylittää tyhjän tasa-arvoisen risteyksen, ylittää vilkkaan kadun kärkikolmion takaa tai lähestyä STOP-risteystä, jossa aita peittää näkyvyyden vasemmalle. STOP-tehtävässä ruudulla näkyy etäisyys auton keulasta pysäytysviivaan. Pysähtyminen ja risteävän liikenteen väistäminen arvioidaan erikseen.
 

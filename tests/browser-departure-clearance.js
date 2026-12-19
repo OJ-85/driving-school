@@ -27,6 +27,15 @@ async root => {
     await page.goto(root.url())
     const field=id=>page.locator('#'+id)
     const click=id=>field(id).evaluate(node=>node.click())
+    async function visibleExplanation(){
+      const visible=await field('junction-phase').evaluate(node=>{
+        const road=document.getElementById('viewport').getBoundingClientRect()
+        const rect=node.getBoundingClientRect(),x=(rect.left+rect.right)/2
+        return document.activeElement===node && road.top>=-1 && road.bottom<=innerHeight+1 &&
+          [rect.top+1,rect.bottom-1].every(y=>document.elementFromPoint(x,y)===node)
+      })
+      if(!visible) throw Error('The departure explanation must be focused and readable with the road visible')
+    }
     async function moment(key) {
       const marker=field('junction-guide').locator('button[data-moment="'+key+'"]')
       await marker.evaluate(node=>{node.click();window.advanceDeparture()})
@@ -107,9 +116,16 @@ async root => {
       }
       const reading=await field('shared-reading').textContent()
       if(!['32 cm','12 km/h','27 km/h'].every(value=>reading.includes(value))) throw Error('Wrong reading at closest pass '+reading)
+      const line=await field('departure-gap').getAttribute('d')
+      if(!line || !/^M.+ L/.test(line)) throw Error('Missing clearance line')
+      const [x,z,u,v]=line.slice(1).replace('L','').split(' ').map(Number)
+      if(Math.round(Math.hypot(u-x,v-z)*100)!==32) throw Error('Line and measurement disagree')
       if(await moment('moved')!==145 || (await field('shared-reading').textContent()).includes('32 cm')) throw Error('Stale close-pass reading')
+      if(!/ m$/.test(await field('shared-reading').textContent()) || await field('departure-gap').getAttribute('d')===line)
+        throw Error('Missing updated gap at movement')
       await field('rule-events').getByRole('button',{name:new RegExp(labels[lang].near)}).evaluate(node=>node.click())
       if(await field('timeline').inputValue()!=='245') throw Error('Wrong curb departure replay frame')
+      await visibleExplanation()
       const feedback=await field('rule-events').textContent()
       if(!['32 cm','12 km/h','27 km/h'].every(value=>feedback.includes(value))) throw Error('Missing clearance or vehicle speed')
     }
@@ -128,17 +144,44 @@ async root => {
     await page.reload()
     const savedLanguage=language==='sv' ? 'en' : 'sv'
     await setLanguage(savedLanguage)
+    await page.setViewportSize({width:320,height:520})
     await click('open-history')
-    await field('history-replay').waitFor()
-    await click('history-replay')
+    await field('saved-events').locator('button').first().press('Enter')
     await field('replay-tools').waitFor()
+    await page.evaluate(()=>window.advanceDeparture())
+    await visibleExplanation()
+    if(await field('timeline').inputValue()!=='245') throw Error('Saved close pass opened at the wrong tick')
     await seekPass(savedLanguage)
     if (await jump(labels[savedLanguage].moved)!==moved || await jump(labels[savedLanguage].ahead)!==cleared) throw Error('Saved departure markers changed')
+    await page.setViewportSize({width:1024,height:600})
     await page.reload()
     await drive(46,savedLanguage)
     await click('review')
     if(await field('junction-checks').locator('span[data-moment="missing-shoulder"]').count()!==1 ||
       await field('junction-checks').locator('button[data-moment="shoulder"]').count()!==0) throw Error('Late shoulder check counted before moving')
+    const late=await moment('late-shoulder')
+    const delay=savedLanguage==='sv' ? '0,25 s efter att bilen började rulla' : '0.25 s after you started moving'
+    if(late!==71 || !await field('junction-paths').isHidden() || !(await field('junction-phase').textContent()).includes(delay))
+      throw Error('Wrong late check at '+late+' '+await field('junction-phase').textContent())
+    await visibleExplanation()
+    for(const viewport of [{width:1024,height:600},{width:320,height:520}]) {
+      await page.setViewportSize(viewport)
+      await moment('late-shoulder')
+      await visibleExplanation()
+      const readable=await page.evaluate(()=>{
+        const missing=document.querySelector('[data-moment="missing-shoulder"]')
+        const gaze=document.getElementById('gaze')
+        const gauges=document.querySelector('.instrument')
+        return missing.scrollWidth<=missing.clientWidth && !gaze.hidden && !gauges.hidden &&
+          gaze.getBoundingClientRect().bottom<=gauges.getBoundingClientRect().top
+      })
+      if(!readable) throw Error('Missing preparation or gaze overlaps at '+viewport.width)
+    }
+    await page.setViewportSize({width:1024,height:600})
+    await field('jump').press('Enter')
+    await page.evaluate(()=>window.advanceDeparture())
+    if(await field('timeline').inputValue()!=='170' || await field('junction-paths').isHidden()) throw Error('Jump missed the traffic conflict')
+    await visibleExplanation()
     const brake=await jump(labels[savedLanguage].braking)
     if(await moment('braking-'+brake)!==brake) throw Error('Traffic braking markers disagree')
     if (brake!==170 || !(await field('timestamp').textContent()).includes(labels[savedLanguage].braking)) throw Error('Missing approaching car braking')

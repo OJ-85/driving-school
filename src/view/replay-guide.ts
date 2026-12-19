@@ -120,7 +120,7 @@ export function createReplayGuide(seek:(tick:number,view?:Marker['view'])=>void,
     const hideTraffic=['street','kamppi','parking','motorway','school','signposted'].includes(guide.world) || (guide.world==='rural-tour' && !exam)
     el('recorded-traffic').setAttribute('display',hideTraffic ? 'none' : 'inline')
     el('shared-reading').hidden=!['street','crossing','cycle-turn','left-turn','roundabout','departure','lane-change','bus-stop','parking','kamppi','kallio','shared-street','narrow-street','railway','roadworks','rural-entry','overtaking','motorway','school','signposted','night-road','rural-tour','exam-road','course','free-drive'].includes(guide.world)
-    for(const world of ['street','crossing','roundabout','cycle-turn','left-turn','narrow-street','lane-change','bus-stop','parking','kamppi','kallio','shared-street','railway','roadworks','rural-entry','overtaking','motorway','school','signposted','night-road','rural-tour','exam-road','course','free-drive']) {
+    for(const world of ['street','crossing','roundabout','cycle-turn','left-turn','departure','narrow-street','lane-change','bus-stop','parking','kamppi','kallio','shared-street','railway','roadworks','rural-entry','overtaking','motorway','school','signposted','night-road','rural-tour','exam-road','course','free-drive']) {
       el(world+'-routes').setAttribute('display',!course && guide.world===world ? 'inline' : 'none')
     }
 
