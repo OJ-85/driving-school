@@ -56,6 +56,10 @@ export default async function examReview(root,base) {
           [24,'kuva-koivula-stop-passenger-130'],[25,'kuva-koivula-park-shopping-260'],
           [26,'kuva-koivula-parking-crosswalk-399'],[27,'kuva-koivula-parking-junction-323'],
           [28,'kuva-koivula-parking-angled-306'],[29,'kuva-koivula-parking-disc-330'],
+          [30,'kuva-koivula-bus-lane-386'],[31,'kuva-koivula-zipper-387'],
+          [32,'kuva-asemanaukio-two-lane-25'],[33,'kuva-asemanaukio-two-lane-850'],
+          [34,'kuva-asemanaukio-two-lane-1050'],[35,'kuva-asemanaukio-two-lane-1150'],
+          [36,'kuva-koivula-roundabout-third-135'],
           [65,'riski-juna-oikealta',1],[69,'riski-junan-pera'],
         ]) {
           const previous=exam.items.findIndex(item=>item.id===id)
@@ -212,6 +216,10 @@ export default async function examReview(root,base) {
         [27,{fi:'37 § 2 mom. 2 kohta',sv:'37 § 2 mom. 2 punkten',en:'section 37, subsection 2, point 2'}[language]],
         [28,{fi:'38 § 4 ja 6 kohta',sv:'38 § 4 och 6 punkten',en:'section 38, points 4 and 6'}[language]],
         [29,'3.8, H19'],
+        [30,'3.5, E9'],[31,'3.5, E30'],[32,'4.1, K2'],
+        [33,{fi:'48 § 1 mom. 4 kohta ja 2 mom.',sv:'48 § 1 mom. 4 punkten och 2 mom.',en:'section 48, subsection 1, point 4 and subsection 2'}[language]],
+        [34,{fi:'24 § 2 mom. 4 kohta',sv:'24 § 2 mom. 4 punkten',en:'section 24, subsection 2, point 4'}[language]],
+        [35,'4.1, K1'],[36,{fi:'B5 ja L2',sv:'B5 och L2',en:'B5 and L2'}[language]],
       ]) await checkNextReference(index,reference)
       await click('te-review-back')
       assert.equal(await images.count(),0)

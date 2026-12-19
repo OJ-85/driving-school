@@ -9,14 +9,14 @@ async root => {
   ]
   const examShots = [
     ['koivula-signals-red',120], ['koivula-signals-amber',110], ['koivula-protected-left',110],
-    ['koivula-rain-yield',125], ['koivula-snowbank-yield',145], ['koivula-empty',120],
+    ['koivula-rain-yield',125], ['koivula-snowbank-yield',145], ['koivula-empty',120,91],
     ['koivula-stop',155], ['koivula-priority-road',100], ['koivula-pedestrian',150],
     ['koivula-pedestrian-fog',90], ['koivula-pedestrian-low-sun',120], ['koivula-pedestrian-snowfall',125],
     ['koivula-pedestrian-cold-start',6], ['koivula-stopped-at-crossing',130], ['koivula-pedestrian-night',150],
-    ['koivula-departure',50], ['koivula-lane-change-left',70], ['koivula-lane-change-right',110],
+    ['koivula-departure',50], ['koivula-lane-change-left',70,46], ['koivula-lane-change-right',110],
     ['koivula-bus-arrival',95], ['koivula-bus-departure',150], ['koivula-rural-right',75],
     ['koivula-rural-left',80], ['koivula-overtaking-meet',100], ['koivula-overtaking-pass',140],
-    ['koivula-roundabout-first',82], ['koivula-roundabout-third',135], ['koivula-cycle-turn',117],
+    ['koivula-roundabout-first',82,65], ['koivula-roundabout-third',135,99], ['koivula-cycle-turn',117],
     ['koivula-left-turn',96], ['koivula-parking-square',65], ['koivula-parking-parallel',89],
     // Brake before the pinch point so both arrows on B4 still fit in frame 100.
     ['koivula-narrow-priority',115], ['koivula-narrow-yield',100,68], ['koivula-school-zone',145],
@@ -626,7 +626,12 @@ async root => {
       ['kuva-asemakatu-ambulanssi-katve','asemakatu-ohittava-ambulanssi',165],
       ['kuva-asemakatu-ambulanssi-vaihdon-jalkeen','asemakatu-ohittava-ambulanssi',375],
     ] : clipShots.get(examBatch) ?? []
+    const approaches = {
+      'junction-approaches':['koivula-empty','koivula-lane-change-left'],
+      'roundabout-approaches':['koivula-roundabout-first','koivula-roundabout-third'],
+    }
     const selected = railwayBatch ? [['koivula-railway-clear',55],['koivula-railway-clear',642,524]]
+      : approaches[examBatch] ? examShots.filter(([id])=>approaches[examBatch].includes(id))
       : examBatch === 'narrow-yield' ? examShots.filter(([id]) => id === 'koivula-narrow-yield')
       : examBatch === 'rural-junctions' ? examShots.filter(([id]) => id === 'koivula-rural-right' || id === 'koivula-rural-left')
       : examBatch === 'roundabout' ? [...shots,...examShots].filter(([id]) => id.startsWith('koivula-roundabout'))
@@ -652,8 +657,9 @@ async root => {
     for (const shot of selected) {
       const [id,ticks,brakeFrom] = shot
       await startDrive(id)
-      // The spoken instruction gives away the answer in the earlier view of B4.
-      if (id === 'koivula-narrow-yield' && ticks === 100) {
+      // These exam views need the signs without prompts from the driving exercise.
+      const approach = examShots.includes(shot) && Object.values(approaches).some(ids=>ids.includes(id))
+      if (approach || id === 'koivula-narrow-yield' && ticks === 100) {
         await page.addStyleTag({content:'#road-caption{display:none}'})
       }
       await page.keyboard.down('ArrowUp')
@@ -664,7 +670,12 @@ async root => {
         await page.evaluate(ticks => window.advanceCapture(ticks),ticks-brakeFrom)
         await page.keyboard.up('ArrowDown')
       }
-      if (examBatch === 'rural-junctions' && await page.locator('#parking-brake-switch').getAttribute('lang') !== language) {
+      if (approach) {
+        const speed = Number(await page.locator('#speed').textContent())
+        const limit = Number(await page.locator('#speed-limit').textContent())
+        if (!(speed>0 && speed<=limit)) throw Error('Invalid approach speed: '+id+' '+speed+' / '+limit)
+      }
+      if ((approach || examBatch === 'rural-junctions') && await page.locator('#parking-brake-switch').getAttribute('lang') !== language) {
         throw Error('Wrong cockpit language: '+id)
       }
       if (id === 'koivula-school-zone' && ticks === 145) {
