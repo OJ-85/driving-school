@@ -372,7 +372,9 @@ Teknisen tarkastuksen uusinnassa valitse esimerkiksi **Renkaat · havainto** nä
 
 Ennen koeajoa näet, montako tuntia olet suorittanut tunneista 1–8. Valitse alkukeskustelussa tunnin nimi, jos haluat palata ensimmäiseen puuttuvaan tehtävään. Myös ohitetun tunnin voi suorittaa näin. Kun olet saanut kaikki kahdeksan tuntia valmiiksi, voit valita palautteesta **Lyhyen koeajon ohjeet · 15 min**. Ajo alkaa vasta, kun käynnistät sen itse.
 
-Kun palaat peliin samalla selainprofiililla, **Opetuspolku** avaa ensimmäisen keskeneräisen tehtävän. Jos avasit ohitetun tunnin uudelleen, voit jatkaa sitä seuraavalla käynnillä. Kesken jäänyt tehtävä alkaa alusta. Jos valitsit **Skenaariot**, peli avaa harjoitusvalikon.
+**Opetuspolulla** näet valitun tunnin, tehtävän tavoitteen ja ohjeet ennen aloituspainiketta. Painikkeen alapuolelta löydät tehtävälistan, suoritusmerkinnät sekä kielen ja opetusjakson valinnat. Kun siirryt palautteesta seuraavaan tehtävään, kohdistus siirtyy uuden tehtävän otsikkoon.
+
+Kun palaat peliin samalla selainprofiililla, **Opetuspolku** avaa ensimmäisen keskeneräisen tehtävän. Jos ohitat jakson viimeisen tunnin ja kaikki aiemmat tunnit on suoritettu tai ohitettu, palaat jakson ensimmäiselle ohitetulle tunnille. Jos avaat itse jonkin ohitetun tunnin uudelleen, voit jatkaa sitä seuraavalla käynnillä. Kesken jäänyt tehtävä alkaa alusta. Jos valitsit **Skenaariot**, peli avaa harjoitusvalikon.
 
 Kun valitset **Asetukset → Opettaja → Kaikki huomautukset**, näet nopeusmittarin vieressä kaarrevinkin. Pelissä voi harjoitella oikealle kääntymistä pyörätien jatkeen yli noin 14 km/h:n vauhdilla ja yksikaistaista kiertoliittymää noin 18 km/h:n vauhdilla. Jos vauhti kasvaa, mittaristoon ilmestyy **Hidasta**. Luvut ovat pelin ohjausmalliin sovitettuja esimerkkejä. Vinkki ei muuta nopeusrajoitusta eikä vaikuta arviointiin.
 

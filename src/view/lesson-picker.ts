@@ -26,7 +26,8 @@ const labels = {
 export function createLessonPicker(onLanguageChange: () => void) {
   const panel = document.getElementById('lesson-picker')!
   const selector = panel.querySelector<HTMLSelectElement>('#lesson')!
-  const languagePicker = panel.querySelector<HTMLSelectElement>('#lesson-language')!
+  const options = document.getElementById('lesson-options')!
+  const languagePicker = options.querySelector<HTMLSelectElement>('#lesson-language')!
   try {
     const saved = localStorage.getItem(preferenceKeys.briefingLanguage)
     if (saved === 'en' || saved === 'sv') languagePicker.value = saved
@@ -45,10 +46,10 @@ export function createLessonPicker(onLanguageChange: () => void) {
     const locale = language()
     const copy = labels[locale]
     panel.lang = locale
-    panel.querySelector('label[for="lesson-language"]')!.textContent = copy.language
-    panel.querySelector('label[for="lesson-series"]')!.textContent = copy.series
-    panel.querySelector('option[value="basic"]')!.textContent = copy.basic
-    panel.querySelector('option[value="risk"]')!.textContent = copy.risk
+    options.querySelector('label[for="lesson-language"]')!.textContent = copy.language
+    options.querySelector('label[for="lesson-series"]')!.textContent = copy.series
+    options.querySelector('option[value="basic"]')!.textContent = copy.basic
+    options.querySelector('option[value="risk"]')!.textContent = copy.risk
     panel.querySelector('label[for="lesson"]')!.textContent = copy.choose
     const path = lessonPath(passed, series)
     selector.replaceChildren(...path.map(({lesson, status}) => {

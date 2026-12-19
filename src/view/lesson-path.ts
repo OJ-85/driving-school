@@ -50,6 +50,7 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
   }
   function updateReading() {
     const language = picker.language()
+    goal.lang = language
     if (lesson) picker.updateSkip(lesson.number)
     if (lesson && !goal.hidden) goal.textContent = lessonOverview(lesson, language).goal
     showBriefing(!goal.hidden && index === 0 ? lesson?.number : undefined, language)
@@ -167,7 +168,10 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
     updateOptions()
     if (lesson === current && !el('lesson-outline').hidden) {
       const series = activeSeries()
-      openLesson(series[series.indexOf(current) + 1] ?? current)
+      const next = series[series.indexOf(current) + 1]
+      // Skipping the final lesson isn't a request to revisit it.
+      if (next) openLesson(next)
+      else resumeSeries(false)
       selector.focus()
     }
   })
@@ -179,7 +183,13 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
       const next = series[series.indexOf(lesson) + 1]
       if (next) openLesson(next)
     }
-    el('primary').focus()
+    el('title').focus({ preventScroll: true })
+    const panel = el('drive-panel')
+    const heading = el('lesson-picker')
+    if (getComputedStyle(panel).overflowY === 'auto') {
+      // Keep the task and briefing in view without scrolling the page header away.
+      panel.scrollTop += heading.getBoundingClientRect().top - panel.getBoundingClientRect().top - 12
+    } else heading.scrollIntoView({block:'start',behavior:'instant'})
   })
 
   function renderPreparation() {

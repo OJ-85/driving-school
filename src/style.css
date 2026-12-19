@@ -333,7 +333,7 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #learning-mode button{flex:1 1 4.8rem;background:transparent;color:#365c50;padding:.32rem .5rem;min-height:2.2rem}
 #learning-mode button[aria-pressed=true]{background:#214c3f;color:white}
 #learning-mode button:hover:enabled{box-shadow:inset 0 0 0 1px #82988a}
-#lesson-picker label,#exam-format-picker label,#free-route label,#free-reroute label{font-size:.875rem;font-weight:650}
+#lesson-picker label,#lesson-options label,#exam-format-picker label,#free-route label,#free-reroute label{font-size:.875rem;font-weight:650}
 #free-itinerary{margin:.65rem 0;font-size:.9rem}
 #free-itinerary summary{cursor:pointer;color:#245640;font-weight:650;padding:.45rem 0}
 #free-itinerary svg{display:block;width:9rem;max-width:100%;margin:.3rem auto .7rem;border-radius:.65rem;background:#d7e5d8}
@@ -355,7 +355,21 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #lesson-tasks li{padding:.2rem 0}
 #lesson-tasks [aria-current=step]{font-weight:650;color:#214c3f}
 #storage-notice{font-size:.84rem;color:#76501a}
-#lesson-picker,#exercise-picker,#exam-format-picker{margin-bottom:1.4rem}
+#exercise-picker,#exam-format-picker{margin-bottom:1.4rem}
+#lesson-picker{margin-bottom:1rem}
+#lesson-goal{margin:0 0 .45rem;font-weight:650;color:#214c3f}
+#drive-panel:has(#lesson-picker:not([hidden])) #learning-mode{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#drive-panel:has(#lesson-goal:not([hidden])) #title{font-size:clamp(1.7rem,2.4vw,2.15rem);line-height:1.08;letter-spacing:-.04em;margin:.55rem 0 .75rem}
+@media(min-width:761px) and (max-height:740px){
+  #drive-panel:has(#lesson-goal:not([hidden])){padding:1rem 1.25rem 0}
+  #drive-panel:has(#lesson-goal:not([hidden])) #learning-mode{margin-bottom:.65rem}
+}
+@media(min-width:761px) and (max-height:660px){
+  #drive-panel:has(#lesson-goal:not([hidden])){padding:.65rem 1rem 0}
+  #lesson-picker{margin-bottom:.6rem}
+  #drive-panel:has(#lesson-goal:not([hidden])) #title{margin:.35rem 0 .45rem;font-size:1.6rem}
+  #lesson-goal:not([hidden]),#lesson-goal:not([hidden]) + .lead{font-size:1rem;line-height:1.35}
+}
 #exercise-picker label{font-size:.875rem;font-weight:650}
 #exercise-filters{margin-bottom:.8rem}
 #tools-menu{margin-top:.6rem}

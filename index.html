@@ -410,18 +410,8 @@
         <ol></ol>
       </details>
       <div id="lesson-picker" hidden>
-        <label for="lesson-language">Tuntivalikon ja tietoiskujen kieli</label>
-        <select id="lesson-language" autocomplete="off">
-          <option value="fi" lang="fi">Suomi</option>
-          <option value="sv" lang="sv">Svenska</option>
-          <option value="en" lang="en">English</option>
-        </select>
-        <label for="lesson-series">Opetusjakso</label>
-        <select id="lesson-series" autocomplete="off"><option value="basic">Ajo-opetus</option><option value="risk">Riskientunnistus</option></select>
         <label for="lesson">Valitse oppitunti</label>
         <select id="lesson" autocomplete="off" aria-describedby="lesson-access"></select>
-        <p id="lesson-access"></p>
-        <p id="lesson-goal" hidden></p>
       </div>
       <div id="exercise-picker">
         <label for="exercise-pack">Harjoitusvalikoima</label>
@@ -476,6 +466,7 @@
       </div>
       <div class="section-label"><b aria-hidden="true"></b><span id="stage">Risteysharjoitus</span></div>
       <h1 id="title" tabindex="-1">Tasa-arvoinen risteys</h1>
+      <p id="lesson-goal" hidden></p>
       <p class="lead" id="description">Aja Koivukatua suoraan risteyksen yli. Tarkkaile sivukatuja ja sovita nopeutesi tilanteeseen.</p>
       <button id="lesson-exam" class="secondary" type="button" hidden>Lyhyen koeajon ohjeet · 15 min</button>
       <section id="daily-brief" aria-labelledby="daily-title" hidden>
@@ -667,6 +658,17 @@
       <section id="lesson-outline" aria-label="Oppitunnin eteneminen" hidden>
         <h2 id="lesson-progress"></h2>
         <ol id="lesson-tasks"></ol>
+        <p id="lesson-access"></p>
+        <div id="lesson-options">
+          <label for="lesson-language">Tuntivalikon ja tietoiskujen kieli</label>
+          <select id="lesson-language" autocomplete="off">
+            <option value="fi" lang="fi">Suomi</option>
+            <option value="sv" lang="sv">Svenska</option>
+            <option value="en" lang="en">English</option>
+          </select>
+          <label for="lesson-series">Opetusjakso</label>
+          <select id="lesson-series" autocomplete="off"><option value="basic">Ajo-opetus</option><option value="risk">Riskientunnistus</option></select>
+        </div>
         <details id="lesson-extras" hidden>
           <summary>Lisäharjoitukset</summary>
           <p></p>
