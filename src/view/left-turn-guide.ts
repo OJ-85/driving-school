@@ -44,7 +44,7 @@ export function leftTurnGuide(frames:readonly Session[],language:LessonLanguage)
   const title=end.signalOffsetSeconds===undefined ? copy.title : copy.protectedTitle
   const own:Position[]=[],traffic=end.traffic.map(():Position[]=>[])
   const reasons=end.traffic.map(()=>new Map<number,string>())
-  const timeline:{tick:number,key:string,label:string,actor?:number}[]=turnLooks(frames,language,copy.labels)
+  const timeline:{tick:number,key:string,label:string,actor?:number}[]=turnLooks(frames,language,copy.labels).markers
   const indicators=turnIndicators(end,language)
   let previous:LeftTurnState|undefined
   let braked=false,lineTick=Infinity

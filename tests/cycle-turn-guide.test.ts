@@ -6,7 +6,7 @@ import {collisionEngine,prepareCollisions,riderFootprints} from '../src/sim/coll
 import {cycleTurn,startCycleTurn,stepCycleTurn} from '../src/sim/cycle-turn'
 import {newRecording,reconstruct,type Recording} from '../src/sim/replay'
 import {bodyPoint,neutral,type Input} from '../src/sim/vehicle'
-import {cycleTurnGuide,riderGap} from '../src/view/cycle-turn-guide'
+import {cycleTurnConflictTick,cycleTurnGuide,riderGap} from '../src/view/cycle-turn-guide'
 import {turnCue} from '../src/view/exercises'
 import {cycleTurnFraming} from '../src/view/world-views'
 import {recordedTrace} from '../src/view/recorded-trace'
@@ -169,6 +169,24 @@ it('preserves simultaneous faults and distinguishes the first late glance',()=>{
   expect(guide.timeline).toContainEqual(expect.objectContaining({key:'lateShoulder',tick:turn+1}))
   expect(guide.describe(frames[turn+1]).message).toContain('already started')
   expect(guide.describe(frames[turn]).message).toMatch(/mirror.*shoulder.*signal/i)
+  expect(cycleTurnConflictTick(frames.at(-1)!)).toBeUndefined()
+  expect(guide.describe(frames[turn-1]).reading).not.toContain('Not checked')
+  expect(guide.describe(frames[turn]).reading).toContain('Right side mirror · Not checked yet\nOver the right shoulder · Not checked yet')
+  expect(guide.describe(frames[turn+1]).reading).toContain('Right side mirror · Not checked yet\nOver the right shoulder · 0.02 s after')
+})
+
+it.each([false,true])('finds the rider conflict after earlier checks and respects retry boundaries (scooter %s)',scooter=>{
+  const frames=drive(scooter,scooter ? 15 : 9,false)
+  const end=frames.at(-1)!
+  const collision=end.events.find(e=>e.rule===(scooter ? 'scooterContact' : 'contact'))!
+  expect(end.events[0].rule).toBe('mirror')
+  expect(end.eventTick).toBeLessThan(collision.tick)
+  // The cyclist has already been forced to brake before contact.
+  if(!scooter) expect(end.events).toContainEqual({tick:193,rule:'yield'})
+  expect(cycleTurnConflictTick(end)).toBe(scooter ? collision.tick : 193)
+  if(!scooter) expect(cycleTurnConflictTick(end,193)).toBe(collision.tick)
+  expect(cycleTurnConflictTick(end,collision.tick-1)).toBe(collision.tick)
+  expect(cycleTurnConflictTick(end,collision.tick)).toBeUndefined()
 })
 
 it.each([
@@ -183,6 +201,8 @@ it.each([
     expect(event.tick).toBe(tick)
     const detail=guide.describe(frames[tick])
     const feedback=eventsFor(frames.at(-1)!,language).find(e=>e.tick===tick)!
+    expect(detail.message).toContain(feedback.title)
+    expect(cycleTurnConflictTick(frames.at(-1)!,tick-1)).toBe(tick)
     expect(detail.message).toContain(feedback.tip)
     expect(event.label).toBe(feedback.title)
     if(key==='nearMiss') expect(detail.reading).toContain('41 cm')
@@ -194,6 +214,7 @@ it.each([
 
 it('does not add a modern close pass to a historical recording',()=>{
   const frames=drive(true,9,true,7)
+  expect(cycleTurnConflictTick(frames.at(-1)!)).not.toBe(222)
   expect(cycleTurnGuide(frames,'sv')!.timeline.some(m=>m.key==='scooterNearMiss')).toBe(false)
   expect(cycleTurnGuide([],'sv')).toBeUndefined()
 })

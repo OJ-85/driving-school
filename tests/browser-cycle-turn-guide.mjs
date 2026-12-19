@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {replayBrowser,resizeOverhead} from './replay-browser.mjs'
+import {visibleExplanation} from './browser-junction-guide.mjs'
 
 export default async function cycleTurnGuide(page,base) {
   const {by,text,ready,click,language,reload,savedReplay}=await replayBrowser(page)
@@ -27,11 +28,11 @@ export default async function cycleTurnGuide(page,base) {
     assert.equal(await moment(key).getAttribute('aria-current'),'time')
     return Number(await by('timeline').inputValue())
   }
-  async function drive(scooter,wait) {
+  async function drive(scooter,wait,late=false) {
     await by('exercise').selectOption(scooter ? 'koivula-scooter-turn' : 'koivula-cycle-turn')
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await click('primary')
-    await page.evaluate(wait=>{
+    await page.evaluate(({wait,late})=>{
       const el=id=>document.getElementById(id)
       const held=new Set()
       function key(code,on) {
@@ -43,8 +44,8 @@ export default async function cycleTurnGuide(page,base) {
       window.advance()
       for(let t=0;t<1300 && el('review').hidden;) {
         const cue=el('description').textContent
-        key('Digit3',t===0 || wait>0 && t>=wait+48 && t<wait+56)
-        key('KeyE',t===8 || wait>0 && t===wait+60)
+        key('Digit3',late ? t===204 : t===0 || wait>0 && t>=wait+48 && t<wait+56)
+        key('KeyE',late ? t===214 : t===8 || wait>0 && t===wait+60)
         key('KeyZ',wait===0 && t===16)
         key('KeyX',wait===0 ? t===208 : t===16)
         key('ArrowDown',t<wait)
@@ -57,7 +58,7 @@ export default async function cycleTurnGuide(page,base) {
         t+=step
       }
       for(const code of held) key(code,false)
-    },wait)
+    },{wait,late})
     assert.ok(await by('review').isVisible(),await text('description'))
     await click('review')
     await page.evaluate(()=>window.advance())
@@ -114,6 +115,11 @@ export default async function cycleTurnGuide(page,base) {
   await language('sv')
   await savedReplay()
   assert.match(await text('junction-guide-title'),/elsparkcyklisten/)
+  await by('jump').press('Enter')
+  assert.equal(await by('timeline').inputValue(),String(contact))
+  assert.match(await text('junction-phase'),/^Kollision med elsparkcyklisten/)
+  assert.match(await text('shared-reading'),/Höger sidospegel .*före svängen/)
+  await visibleExplanation(page)
   assert.equal(await jump('signal'),turn)
   assert.match(await text('junction-phase'),/motsatt håll/)
   assert.equal(await jump('scooterContact'),contact)
@@ -176,5 +182,30 @@ export default async function cycleTurnGuide(page,base) {
       r.bottom<=innerHeight && node.scrollWidth<=node.clientWidth
   }))
   await shot('mobile')
+  await jump('turn')
+  assert.match(await text('shared-reading'),/Oikea sivupeili .*ennen käännöstä/)
+  await visibleExplanation(page)
+  await reload()
+  await language('en')
+  await page.setViewportSize({width:1024,height:600})
+  await drive(true,0,true)
+  await by('jump').press('Enter')
+  assert.equal(await by('timeline').inputValue(),String(contact))
+  assert.match(await text('junction-phase'),/^Collision with the e-scooter rider/)
+  await visibleExplanation(page)
+  const timing=await text('shared-reading')
+  assert.match(timing,/Right side mirror · 0\.07 s after the turn began\nOver the right shoulder · 0\.23 s after/)
+  await page.setViewportSize({width:360,height:740})
+  await savedReplay()
+  await moment('turn').press('Enter')
+  await visibleExplanation(page)
+  assert.equal((await text('shared-reading')).match(/Not checked yet/g)?.length,2)
+  await moment('lateMirror').press('Enter')
+  await visibleExplanation(page)
+  assert.match(await text('shared-reading'),/Over the right shoulder · Not checked yet/)
+  await by('jump').press('Enter')
+  await visibleExplanation(page)
+  assert.equal(await text('shared-reading'),timing)
+  assert.ok(await by('shared-reading').evaluate(node=>node.getBoundingClientRect().bottom<=innerHeight))
   return {mirror,shoulder,turn,contact,entry,clear}
 }

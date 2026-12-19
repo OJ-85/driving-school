@@ -54,6 +54,12 @@ it.each([true,false])('keeps the first and final distinct checks before a delaye
     expect(checks.map(m=>m.tick)).toEqual([5,15,turn-90,turn-33])
     expect(checks[2].label).toContain(time)
     expect(checks[3].label).toContain(language==='en'?'0.55 s':'0,55 s')
+    const end=saved.at(-1)!
+    if(end.world==='cycle-turn') {
+      const {reading}=cycleTurnGuide(saved,language)!.describe(end)
+      expect(reading).toContain(time)
+      expect(reading).toContain(language==='en'?'0.55 s':'0,55 s')
+    }
     if(left && language==='en') {
       expect(checks[0].label).toContain('Interior mirror')
       expect(checks[2].label).toContain('Left side mirror')
@@ -73,6 +79,8 @@ it.each([true,false])('ignores wrong-side glances and keeps a first glance on th
   look(turn+4,left?'shoulder-left':'shoulder-right')
   const {timeline}=guide(frames())
   expect(timeline.filter(m=>m.key.startsWith('late')).map(m=>m.tick)).toEqual([turn,turn+4])
+  expect(timeline.find(m=>m.key==='lateMirror')!.label).toContain('At turn start')
+  expect(timeline.find(m=>m.key==='lateShoulder')!.label).toContain('0.07 s after')
   expect(timeline.some(m=>m.key.endsWith('Check') || m.key.startsWith('last'))).toBe(false)
 })
 
