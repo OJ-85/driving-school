@@ -62,9 +62,12 @@ try {
   assert.equal(await text('position'),'1 / '+questionReviewDates.size)
   assert.ok(data.references['tyomaa-tyontekija'].includes('Tieliikennelaki · 4 §'))
   assert.ok(data.references['kuva-koivula-detour-koskela-228'].includes('Tieliikennelaki · F2'))
+  assert.ok(data.references['kuva-koivula-railway-clear-642'].includes('Tieliikennelaki · A29.1'))
   for (const [act,law,key] of [[register,'Tieliikennelaki','5'],[register,'Tieliikennelaki','liite2-1'],
                                [register,'Tieliikennelaki','4'],[register,'Tieliikennelaki','F2'],
                                [register,'Tieliikennelaki','A11'],[register,'Tieliikennelaki','C1'],
+                               [register,'Tieliikennelaki','A26'],[register,'Tieliikennelaki','A29.1'],
+                               [register,'Tieliikennelaki','B1'],[register,'Tieliikennelaki','B4'],
                                [register,'Tieliikennelaki','52'],[register,'Tieliikennelaki','M1'],
                                [register.vehiclesAct,'Ajoneuvolaki','12']]) {
     const ids = act.reviews.flatMap(row=>Object.entries(row.questions??{}).filter(([,refs])=>refs.includes(key)).map(([id])=>id))

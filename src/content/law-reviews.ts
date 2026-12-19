@@ -18,6 +18,7 @@ export const vehicleActEditions = {
 const sections: Record<string, {sv:string, en:string}> = {
   '8 § sekä liitteet 3.2 ja 3.4, B5 ja D2': {sv:'8 § samt bilagorna 3.2 och 3.4, B5 och D2', en:'section 8 and Annexes 3.2 and 3.4, B5 and D2'},
   '8 § ja tiemerkintä K3': {sv:'8 § och vägmarkering K3', en:'section 8 and road marking K3'},
+  '3 ja 74 § sekä liite 2, kohta 2': {sv:'3 och 74 § samt bilaga 2, punkt 2', en:'sections 3 and 74 and Annex 2, point 2'},
   '5 ja 74 § sekä liite 2, kohta 2': {sv:'5 och 74 § samt bilaga 2, punkt 2', en:'sections 5 and 74 and Annex 2, point 2'},
   '3, 8, 9, 30, 48 ja 65 § sekä liitteet 3.1 ja 3.3': {sv:'3, 8, 9, 30, 48 och 65 § samt bilagorna 3.1 och 3.3', en:'sections 3, 8, 9, 30, 48 and 65 and Annexes 3.1 and 3.3'},
   '11 § ja harjoituksen havainnointitavoite': {sv:'11 § och övningens observationsmål', en:'section 11 and the observation objective in this exercise'},

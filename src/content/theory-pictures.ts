@@ -435,13 +435,13 @@ export const roadPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
     translations:{
       sv:{prompt:'Kan du kräva att den mötande föraren väntar med hänvisning till att märket med pilar ger dig företräde?',
         description:'En parkerad bil begränsar utrymmet till höger. På det runda gula märket pekar en röd pil uppåt och en svart pil nedåt.',
-        explanation:'Märke B4 innebär att du ska väja för mötande trafik i den smala passagen. Bedöm utrymmet innan du kör förbi de parkerade bilarna.'},
+        explanation:'Märke B4 innebär att du ska väja för mötande trafik i den smala passagen. Bedöm utrymmet innan du kör förbi den parkerade bilen.'},
       en:{prompt:'Can you insist that the oncoming driver waits on the grounds that this sign gives you priority?',
         description:'A parked car narrows the space on the right. The round yellow sign has a red upward arrow and a black downward arrow.',
-        explanation:'Sign B4 requires you to give way to oncoming traffic at the narrow section. Assess the space before passing the parked vehicles.'},
+        explanation:'Sign B4 requires you to give way to oncoming traffic at the narrow section. Assess the space before passing the parked car.'},
     },
     prompt:'Voitko vaatia vastaantulijaa odottamaan sillä perusteella, että kuvassa oleva nuolimerkki antaa sinulle etuajo-oikeuden?', correct:1,
-    explanation:'Kuvan B4 velvoittaa sinun suunnastasi tulevan väistämään vastaantulijaa kapeassa kohdassa. Arvioi tila ennen pysäköityjen autojen sivuuttamista.', section:'liite 3.2, B4',
+    explanation:'Kuvan B4 velvoittaa sinun suunnastasi tulevan väistämään vastaantulijaa kapeassa kohdassa. Arvioi tila ennen pysäköidyn auton sivuuttamista.', section:'liite 3.2, B4',
   },
   {
     id:'kuva-koivula-stopped-at-crossing', kind:'picture', scene:{scenarioId:'koivula-stopped-at-crossing',description:'Pakettiauto seisoo oikealla kaistalla aivan suojatien edessä. Sen keulan luona näkyy jalankulkija. Välissä ei ole koroketta eikä vapaata kaistaa.'},
@@ -454,7 +454,7 @@ export const roadPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
         explanation:'A pedestrian can emerge from beside the van at the last moment. You must stop before passing it here because there is no refuge island or clear lane between you.'},
     },
     prompt:'Onko sinun pysähdyttävä ennen kuvan pakettiauton ohittamista?', correct:0,
-    explanation:'Suojatien eteen pysähtyneen ajoneuvon rinnalta voi tulla jalankulkija näkyviin aivan viime hetkellä. Tässä ajoneuvojen välissä ei ole pysähtymisvelvollisuutta poistavaa kaistaa tai koroketta.', section:'27 §',
+    explanation:'Suojatien eteen pysähtyneen ajoneuvon rinnalta voi tulla jalankulkija näkyviin aivan viime hetkellä. Pysähdy ennen pakettiauton sivuuttamista, sillä välissänne ei ole vapaata ajokaistaa eikä suojakoroketta.', section:'27 §',
   },
   {
     id:'kuva-koivula-pedestrian-dusk', kind:'picture', scene:{scenarioId:'koivula-pedestrian-dusk',description:'Hämärässä valaistun suojatien oikealta puolelta kävelevä jalankulkija on jo valkoisten raitojen kohdalla.'},

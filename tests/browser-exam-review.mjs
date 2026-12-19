@@ -50,6 +50,9 @@ export default async function examReview(root,base) {
           [15,'kuva-koivula-scooter-turn-186',0],
           [16,'kuva-koivula-priority-road-100'],[17,'kuva-course-braking-wet-60'],
           [18,'kuva-koivula-detour-koskela-228'],
+          [19,'kuva-koivula-signals-red-120'],[20,'kuva-koivula-signals-amber-110'],
+          [21,'kuva-koivula-protected-left-110'],[22,'kuva-koivula-railway-clear-642'],
+          [23,'kuva-koivula-narrow-yield-100'],
           [65,'riski-juna-oikealta',1],[69,'riski-junan-pera'],
         ]) {
           const previous=exam.items.findIndex(item=>item.id===id)
@@ -163,6 +166,41 @@ export default async function examReview(root,base) {
       const detourLaw=await field('te-review-law').innerText()
       assert.ok(detourLaw.includes('3.6, F1–F3') && detourLaw.endsWith(sourceDate))
       assert.equal(detourLaw,await link(18).locator('..').locator('a').innerText())
+      // The amber-light scenario is still green in the frame used by the exam.
+      for (const [index,reference] of [
+        [19,{fi:'kohta 1',sv:'punkt 1',en:'point 1'}[language]],
+        [20,{fi:'kohta 2',sv:'punkt 2',en:'point 2'}[language]],
+        [21,{fi:'kohdat 1 ja 4',sv:'punkterna 1 och 4',en:'points 1 and 4'}[language]],
+        [22,'3.1, A29.1'],[23,'3.2, B4'],
+      ]) {
+        await click('te-review-next')
+        await images.first().waitFor()
+        const law=await field('te-review-law').innerText()
+        assert.ok(law.includes(reference) && law.endsWith(sourceDate),law)
+        assert.equal(law,await link(index).locator('..').locator('a').innerText())
+      }
+      const sign=images.first()
+      assert.ok((await sign.getAttribute('alt')).includes({fi:'punainen nuoli',sv:'röd pil',en:'red arrow'}[language]))
+      // Both arrows must be visible inside the red rim, clear of the right edge.
+      assert.ok(await sign.evaluate(async img=>{
+        await img.decode()
+        const canvas=document.createElement('canvas')
+        canvas.width=img.naturalWidth
+        canvas.height=img.naturalHeight
+        const context=canvas.getContext('2d')
+        context.drawImage(img,0,0)
+        const row=context.getImageData(620,125,180,1).data
+        const bands=[]
+        for(let i=0;i<row.length;i+=4) {
+          const [r,g,b]=row.subarray(i,i+3)
+          const color=r>180 && g<80 && b<80 ? 'red' : r>180 && g>150 && b<140 ? 'yellow'
+            : Math.max(r,g,b)<65 ? 'black' : null
+          if(color && color!==bands.at(-1)) bands.push(color)
+          if(color==='red' && i>=4*160) return false
+        }
+        // The red arrow and rim are separated by yellow.
+        return bands.join(',').includes('red,yellow,black,yellow,red,yellow,red')
+      }),'Clipped B4 sign in '+language)
       await click('te-review-back')
       assert.equal(await images.count(),0)
       await link(65).click()

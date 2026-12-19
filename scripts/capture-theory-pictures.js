@@ -18,7 +18,8 @@ async root => {
     ['koivula-rural-left',80], ['koivula-overtaking-meet',100], ['koivula-overtaking-pass',140],
     ['koivula-roundabout-first',82], ['koivula-roundabout-third',135], ['koivula-cycle-turn',117],
     ['koivula-left-turn',96], ['koivula-parking-square',65], ['koivula-parking-parallel',89],
-    ['koivula-narrow-priority',115], ['koivula-narrow-yield',100], ['koivula-school-zone',145],
+    // Brake before the pinch point so both arrows on B4 still fit in frame 100.
+    ['koivula-narrow-priority',115], ['koivula-narrow-yield',100,68], ['koivula-school-zone',145],
     ['koivula-pedestrian-dusk',92], ['koivula-right',90],
   ]
   const examBatch = await root.evaluate(() => new URL(location.href).searchParams.get('pictureBatch'))
@@ -616,6 +617,7 @@ async root => {
       ['kuva-asemakatu-ambulanssi-vaihdon-jalkeen','asemakatu-ohittava-ambulanssi',375],
     ] : clipShots.get(examBatch) ?? []
     const selected = railwayBatch ? [['koivula-railway-clear',55],['koivula-railway-clear',642,524]]
+      : examBatch === 'narrow-yield' ? examShots.filter(([id]) => id === 'koivula-narrow-yield')
       : examBatch === 'rural-junctions' ? examShots.filter(([id]) => id === 'koivula-rural-right' || id === 'koivula-rural-left')
       : examBatch === 'roundabout' ? [...shots,...examShots].filter(([id]) => id.startsWith('koivula-roundabout'))
       : examBatch === 'overtaking' ? examShots.filter(([id]) => id.startsWith('koivula-overtaking-'))
@@ -640,6 +642,10 @@ async root => {
     for (const shot of selected) {
       const [id,ticks,brakeFrom] = shot
       await startDrive(id)
+      // The spoken instruction gives away the answer in the earlier view of B4.
+      if (id === 'koivula-narrow-yield' && ticks === 100) {
+        await page.addStyleTag({content:'#road-caption{display:none}'})
+      }
       await page.keyboard.down('ArrowUp')
       await page.evaluate(ticks => window.advanceCapture(ticks),brakeFrom ?? ticks)
       await page.keyboard.up('ArrowUp')
