@@ -66,9 +66,14 @@ export function crossingGuide(frames:readonly Session[],language:LessonLanguage,
     },
     describe(frame:CrossingState) {
       const phase=crossingPhase(guide,frame)
-      const message=phase==='contact'||phase==='nearMiss'||phase==='pass'||phase==='yield'||phase==='mist'
-        ? residentialRule('crossing',phase,crossings.rules[phase],language).tip : phases[phase]
-      const label=vanScreensWalker(frame) ? screened.blocked :
+      const incident=phase==='contact'||phase==='nearMiss'||phase==='pass'||phase==='yield'||phase==='mist'
+      let message=incident
+        ? labels[phase]+'. '+residentialRule('crossing',phase,crossings.rules[phase],language).tip : phases[phase]
+      if(frame.tick===guide.clearLook && (phase==='visible'||phase==='lookRight')) message=phases.lookClear
+      if((incident || phase==='stopped') && guide.blockedLook!==undefined && frame.tick>=guide.blockedLook) {
+        message+=' '+(guide.clearLook!==undefined && frame.tick>=guide.clearLook ? copy.clearLook : copy.blockedLook)
+      }
+      const label=incident && phase!=='mist' ? labels[phase] : vanScreensWalker(frame) ? screened.blocked :
         frame.waitingForCar ? labels.yield : phase==='mist' ? demisterText[language].misted : title
       return {message,label,reading:data.reading(frame)}
     },

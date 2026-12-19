@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Koivukadun suojatien näkölinja (7.4, 8.4 ja 8.6). Uusinta yhdistää tallennetun katseen suunnan pakettiauton aiheuttamaan katveeseen. Aikajanalta voi verrata oikealle katsomista ennen näkyvyyden palautumista ja sen jälkeen. Pysähdyksen ja virheen selitys huomioi vain siihen mennessä kirjatut katseet. Pysähtymättä ohittaminen ja jalankulkijan odotus säilyvät erillisinä. Arviointi ja tallennusmuoto säilyvät ennallaan. Selaintesti tarkistaa tien ja selityksen näkyvyyden omassa ja tallennetussa ajossa kolmella kielellä.
+
 Tasa-arvoisen risteyksen virhehetki (vaihe 0, 7.3, 8.4 ja 8.6). Uusinta näyttää ensin tilanteen, jossa toinen kuljettaja joutui jarruttamaan, autot ohittivat toisensa läheltä tai ne törmäsivät. Aiempi puuttuva katse säilyy tapahtumissa ja arvioinnissa. Jos katse jäi ainoaksi virheeksi, painike vie risteykseen ajoon. Selitys näkyy tien kanssa samanaikaisesti myös puhelimessa. Selaintestit tarkistavat näppäimistön ja kosketusnäytön, oppijan oman ja tallennetun ajon sekä esimerkkiajon jarrutuksen ja törmäyksen kolmella kielellä.
 
 Esimerkkiajon latauksen voi käynnistää uudelleen samassa välilehdessä, vaikka selain muistaisi törmäystunnistuksen JavaScript-moduulin epäonnistuneen latauksen. Jos vain WebAssembly-tiedoston lataus keskeytyy, peli käyttää jo ladattua moduulia.

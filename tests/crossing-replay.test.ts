@@ -104,6 +104,48 @@ it('preserves both van observations and the separate look made while the view wa
   }
 })
 
+it('distinguishes a blocked rightward look from the first one after the sight line opens',()=>{
+  const {record,frames,guide}=drive('koivula-stopped-at-crossing',520,320)
+  expect(guide.blockedLook).toBe(33)
+  expect(guide.clearLook).toBeUndefined()
+  expect(crossingGuide(frames,'en')!.describe(frames[347]).message).toContain('van hid the pedestrian')
+  function replay(start:number,end:number) {
+    const inputs=record.inputs.map((input,i)=>i>=start && i<end ? {...input,look:1 as const} : input)
+    const drive=reconstruct(unpackReplay(packReplay({...record,inputs}))) as CrossingState[]
+    const panel=crossingGuide(drive,'en')!
+    return {guide:crossingReplay(drive)!,message:(i:number)=>panel.describe(drive[i]).message}
+  }
+  const again=replay(200,240)
+  expect(again.guide.timeline.filter(m=>m.key==='lookClear')).toEqual([{key:'lookClear',tick:201}])
+  expect(again.message(201)).toContain('view points right')
+  expect(again.message(347)).toContain('also looked right')
+  const held=replay(48,200)
+  expect(held.guide.clearLook).toBe(190)
+  expect(held.guide.timeline.filter(m=>m.tick===190)).toEqual([{key:'visible',tick:190}])
+  expect(held.message(190)).toContain('view points right')
+  expect(replay(48,189).guide.clearLook).toBeUndefined()
+  const late=replay(400,430)
+  expect(late.message(347)).toContain('van hid the pedestrian')
+  expect(late.message(401)).toContain('view points right')
+  const entry=guide.timeline.find(m=>m.key==='entry')!.tick
+  expect(replay(entry-1,entry+20).guide.clearLook).toBeUndefined()
+})
+
+it('keeps the first rightward view distinct from the van clearing on its own',()=>{
+  const {record}=drive('koivula-stopped-at-crossing',520,320)
+  for(const first of [undefined,190,201]) {
+    const inputs=record.inputs.map((input,i)=>({...input,look:i+1===first ? 1 as const : 0 as const}))
+    const frames=reconstruct({...record,inputs}) as CrossingState[]
+    const guide=crossingReplay(frames)!
+    expect(guide.blockedLook).toBeUndefined()
+    expect(guide.clearLook).toBe(first)
+    expect(guide.timeline.filter(m=>m.tick===190)).toEqual([{key:'visible',tick:190}])
+    expect(guide.timeline.some(m=>m.key==='lookRight')).toBe(first===201)
+    expect(guide.timeline.some(m=>m.key==='lookClear')).toBe(false)
+    expect(crossingGuide(frames,'en')!.describe(frames[347]).message).not.toContain('van hid the pedestrian')
+  }
+})
+
 it('shows a missed stop even if the pedestrian never waited, without duplicating the pass marker',()=>{
   const {tick,phase,guide}=drive('koivula-stopped-at-crossing')
   expect(tick('pass')).toBe(202)
@@ -122,6 +164,14 @@ it('records when a walker has to wait as a separate event',()=>{
   expect(frames[297].waitingForCar).toBe(true)
   expect(crossingGuide(frames,'sv')!.describe(frames[297]).reading).toContain('Fotgängare · 0 km/h')
   expect(phase(297)).toBe('yield')
+  for(const lang of ['fi','sv','en'] as const) {
+    const panel=crossingGuide(frames,lang)!
+    for(const i of [285,297]) {
+      const {label,message}=panel.describe(frames[i])
+      expect(label).toBe(panel.timeline.find(m=>m.tick===i)!.label)
+      expect(message.startsWith(label)).toBe(true)
+    }
+  }
 })
 
 it('compares braking with the recorded child movement and keeps both controls in sync',()=>{
