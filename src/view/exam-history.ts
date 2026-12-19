@@ -14,6 +14,8 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
   play:(id:string,origin:string,record:Recording,summary:ExamReplaySummary,language:LessonLanguage,tick?:number)=>void) {
   const dialog = el('history') as HTMLDialogElement
   const picker = el('history-exam') as HTMLSelectElement
+  const selection = el('history-exam-selection')
+  const resume = el('history-resume-reflection')
   const meter = el('exam-streak') as HTMLProgressElement
   const status = el('exam-history-status')
   const replayStatus = el('history-exam-replay-status')
@@ -24,6 +26,9 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
   const pending = new Map<string, ExamAttempt>()
   const recordings = new Map<string,{stages:ExamReplayArchive, writing?:Promise<void>}>()
   let displayed = new Map<string, ExamAttempt>()
+  let unfinished: ExamAttempt | undefined
+  // Partial ratings belong only to this dialog. Never save them as submitted answers.
+  const drafts = new Map<string, string[]>()
   let generation = 0
 
   function persistRecordings(id:string) {
@@ -52,9 +57,25 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
   const reflection = createSelfAssessment('history-reflection', answers => {
     const attempt = displayed.get(picker.value)
     if (!attempt || attempt.answers) return
+    drafts.delete(attempt.id)
     record({ ...attempt, answers })
-    void open(attempt.id)
+    void open(attempt.id,selection.id)
   })
+  el('history-reflection').addEventListener('change', () => {
+    drafts.set(picker.value, reflection.draft())
+  })
+  resume.addEventListener('click', () => {
+    if (!unfinished) return
+    picker.value = unfinished.id
+    void select()
+    reflection.focusNext()
+  })
+
+  function examLabel(attempt:ExamAttempt,language:LessonLanguage) {
+    const copy = examResultText[language]
+    return copy[attempt.kind ?? 'short'] + ' · ' + (!attempt.answers ? copy.pending : attempt.reason ? copy.failed : copy.passed)
+  }
+
   async function restoreBackup(attempt:ExamAttempt,index:number,backup:File) {
     const request = ++generation
     const current = () => dialog.open && request === generation && picker.value === attempt.id
@@ -99,7 +120,9 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
     el('history-reflection').hidden = !attempt || !!attempt.answers
     el('history-exam-detail').hidden = !attempt?.answers
     const language = preferredLanguage()
-    reflection.reset()
+    resume.hidden = !unfinished || unfinished.id === picker.value
+    selection.textContent = attempt ? examLabel(attempt,language) : ''
+    reflection.reset(attempt?.answers ? undefined : drafts.get(picker.value))
     reflection.render(language)
     if (attempt?.answers) {
       const copy = examResultText[language]
@@ -122,6 +145,11 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
       showExamSummary(el('history-exam-summary'),attempt,language)
       showExamGrades(el('history-exam-grades'), attempt,language,id => { dialog.close(); openExercise(id) })
       showExamPracticePacks('history-practice-packs', attempt, id => { dialog.close(); openPack(id) },language)
+      if (focusId === selection.id) {
+        selection.focus()
+        selection.scrollIntoView({block:'center'})
+        focusId = undefined
+      }
       try {
         const pendingStages = recordings.get(attempt.id)?.stages
         const {summaries:stages,available} = pendingStages
@@ -209,14 +237,15 @@ export function createExamHistory(openPack: (id: FailurePackId) => void, preferr
       : rows.length ? copy.count+' · '+rows.length : copy.empty
     el('exam-history-content').hidden = false
     el('exam-history-picker').hidden = !rows.length
-    picker.replaceChildren(...rows.map(attempt => new Option(date.format(attempt.endedAt) + ' · ' + copy[attempt.kind ?? 'short'] + ' · ' +
-      (!attempt.answers ? copy.pending : attempt.reason ? copy.failed : copy.passed), attempt.id)))
+    unfinished = rows.find(attempt => !attempt.answers)
+    if (unfinished) resume.textContent = [copy.resumeReflection,copy[unfinished.kind ?? 'short'],date.format(unfinished.endedAt)].join(' · ')
+    picker.replaceChildren(...rows.map(attempt => new Option(date.format(attempt.endedAt) + ' · ' + examLabel(attempt,language), attempt.id)))
     if (selectedId && displayed.has(selectedId)) picker.value = selectedId
     await select(focusId)
   }
 
   picker.addEventListener('change', () => void select())
-  dialog.addEventListener('close', () => { generation++ })
+  dialog.addEventListener('close', () => { generation++; drafts.clear() })
   return {
     open, record,
     enableRecovery(openSync:OpenSync) { recover = openSync },

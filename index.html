@@ -1167,8 +1167,10 @@
       <div id="exam-history-content" hidden>
         <p id="exam-readiness"></p>
         <progress id="exam-streak" max="3" value="0" aria-labelledby="exam-readiness"></progress>
+        <button id="history-resume-reflection" type="button" class="secondary" aria-controls="history-reflection" hidden></button>
         <div id="exam-history-picker" hidden>
           <label for="history-exam">Valitse koeajo</label><select id="history-exam"></select>
+          <h4 id="history-exam-selection" tabindex="-1"></h4>
           <form id="history-reflection" aria-label="Koeajon itsearviointi" hidden>
             <p>Arvioi jokainen osa-alue asteikolla 1–5 tai valitse ”En osaa arvioida”.</p>
             <div></div><button type="submit">Näytä koeajon tulos</button>

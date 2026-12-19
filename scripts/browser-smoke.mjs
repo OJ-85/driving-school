@@ -127,6 +127,7 @@ const smoke = [
   'tests/browser-retry-instructor.js',
   'tests/browser-retry-extras.js',
   'tests/browser-exam-backup.mjs',
+  'tests/browser-exam-reflection.mjs',
   'tests/browser-drive-backup.mjs',
   'tests/browser-scenario-conditions.mjs',
   'tests/browser-junction-practice.mjs',
