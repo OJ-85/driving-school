@@ -49,6 +49,7 @@ export function readParkingRoads(file:typeof parking) {
   const {map,spawn,triggers} = file
   const road = straightRoad(map,[],[map.limit],true), [lane] = road.lanes
   requireField(map.northZ < map.bayNearZ-3 && map.bayFarZ+3 < map.southZ && map.bayNearZ < map.bayFarZ &&
+    Number.isFinite(triggers.rearCheckSeconds) && triggers.rearCheckSeconds > 0 &&
     triggers.maxAlignmentDegrees > 0 && triggers.maxAlignmentDegrees < 45 && spawn.x === lane.start.x,map.id+'.map')
   return new Map(Object.values(file.scenarios).map((variant): [string,ParkingRoad] => {
     if ('junction' in variant) return [variant.id,junctionParkingRoad(map,variant)]

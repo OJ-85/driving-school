@@ -42,7 +42,7 @@ export function discInputMinute(value:string):Input['parkingDisc'] {
 }
 
 export function rearCheckCurrent(last:number|null,tick:number) {
-  return last!==null && tick-last<=5*HZ
+  return last!==null && tick-last<=parking.triggers.rearCheckSeconds*HZ
 }
 
 export function parkingPosition(state:ParkingState) {

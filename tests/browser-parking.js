@@ -26,6 +26,14 @@ async root => {
       await click('guided-mode')
     }
     const field=id=>page.locator('#'+id)
+    async function reference(section,list='rule-events') {
+      const link=field(list).locator('a').filter({hasText:section})
+      const act=language==='sv'?'sv/lagstiftning':'fi/lainsaadanto'
+      if(await link.getAttribute('href')!=='https://www.finlex.fi/'+act+'/2018/729' ||
+        await link.locator('..').locator('time[datetime="2026-12-19"]').count()!==1)
+        throw Error('Wrong parking reference for '+section)
+      return link.locator('..').textContent()
+    }
     const ready=()=>field('startup').waitFor({state:'hidden'})
     const savedDrive=()=>page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
     async function settings(locale) {
@@ -160,6 +168,9 @@ async root => {
       en:['Rear check missed','Parking signal missing'],
     }[language]
     for(const [name,expected] of [[rear,17],[signal,66]]) {
+      const section=name===rear ? 34 : 48
+      const detail=await reference(language==='en'?'section '+section:section+' §')
+      if(name===rear && !detail.includes('5 s')) throw Error('Missing rear observation window')
       await field('rule-events').getByRole('button',{name:new RegExp(name)}).evaluate(node=>node.click())
       const tick=Number(await field('timeline').inputValue())
       if(tick!==expected) throw Error(name+' at '+tick+', expected '+expected)
@@ -180,6 +191,7 @@ async root => {
         if (Number(await page.locator('#timeline').inputValue())<=0) throw Error('Missing clearance event in replay')
         const caption = (await page.locator('#timestamp').innerText()).split(' · ').at(-1)
         if (!caption.includes('m ennen suojatietä') || !body.includes(caption)) throw Error('Replay measurement differs from parking feedback')
+        if(!(await reference('37 § 2 mom. 1 kohta')).includes(caption)) throw Error('Missing crossing evidence')
       }
     }
     for (const [id,stop,sign,expected] of [
@@ -192,6 +204,10 @@ async root => {
       await page.getByLabel('Valitse harjoitus').selectOption(id)
       const title = await drive(id,false,stop)
       if (title !== expected || !(await page.locator('#feedback-body').innerText()).includes(sign)) throw Error(id+' '+title+' '+sign)
+      if(sign==='C37') await reference('8 § ja liite 3.3, C37')
+      if(sign==='C38' && id==='koivula-park-shopping') await reference('2 ja 8 § sekä liitteet 3.3 ja 3.5, C38 ja E2')
+      if(sign==='C38' && id==='koivula-stop-passenger' && await field('rule-events').locator('li').count())
+        throw Error('Passenger drop-off was treated as parking')
       await click('review')
       await page.locator('#timeline').evaluate(node => {node.value=node.max;node.dispatchEvent(new Event('input'))})
       if (!(await page.locator('#timestamp').innerText()).includes(sign)) throw Error('Replay lost the applicable sign')
@@ -207,6 +223,7 @@ async root => {
       else await page.locator('#timeline').evaluate(node => {node.value=node.max;node.dispatchEvent(new Event('input'))})
       const caption = (await page.locator('#timestamp').innerText()).split(' · ').at(-1)
       if (!caption.includes(side) || !body.includes(caption)) throw Error('Junction replay measurement differs from parking feedback')
+      if(stop===430 && !(await reference('37 § 2 mom. 2 kohta')).includes(caption)) throw Error('Missing junction evidence')
     }
     for (const [time,expected] of [['10:30','Pysäköinti onnistui'],['10:17','Pysäköinti onnistui'],['11:00','Pysäköinnin palaute'],['','Pysäköinnin palaute']]) {
       await page.reload()
@@ -214,12 +231,23 @@ async root => {
       if (await drive('disc',false,420,time) !== expected) throw Error('Incorrect parking-disc outcome at '+time)
       const body = await page.locator('#feedback-body').innerText()
       if (!body.includes('10.17') || !body.includes(time ? time.replace(':','.') : 'ei ilmoitettu')) throw Error(body)
+      if(time==='11:00' || !time) {
+        const detail=await reference('40 § '+(time?2:1)+' mom. ja liite 3.8, H19')
+        if(!detail.includes(body) || !detail.includes('10.30')) throw Error('Missing parking disc evidence')
+      }
       await click('review')
       if (time === '11:00') await page.getByRole('button',{name:/Kiekon aika ei vastannut/}).first().evaluate(node => node.click())
       else await page.locator('#timeline').evaluate(node => {node.value=node.max;node.dispatchEvent(new Event('input'))})
       const stamp = await page.locator('#timestamp').innerText()
       if (!stamp.includes(time ? 'Kiekko '+time.replace(':','.') : 'Ei kiekkoa')) throw Error(stamp)
     }
+    await savedDrive()
+    await page.reload()
+    await ready()
+    await click('open-history')
+    await field('history-replay').waitFor()
+    const discReport=await reference('40 § 1 mom. ja liite 3.8, H19','saved-events')
+    if(!discReport.includes('10.17') || !discReport.includes('10.30') || !discReport.includes('11.00')) throw Error('Missing archived disc times')
     return {...result,replayedMissedCheck:true,replayedSignal:true,curbsideClearance:true,signedStops:true,junctionClearance:true,parkingDisc:true}
   } finally {await context.close()}
 }

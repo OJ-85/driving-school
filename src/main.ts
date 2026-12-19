@@ -194,6 +194,9 @@ function rumble(slip: number) {
 const practiceInstructor = createInstructor()
 const controls = createSettings(() => { if (mode === 'drive') show('paused') }, () => {
   el('voice-sample-caption').hidden = true
+  // The dialog queues its close event. A drive started or resumed since then
+  // already has the new preferences. Re-entering it would clear inputs and the disc form.
+  if (mode === 'drive') return
   // Closing settings must not start a new download or dismiss a failed one.
   show(mode,false)
 })
