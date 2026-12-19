@@ -63,6 +63,9 @@ export default async function examReview(root,base) {
           [37,'kuva-ohitus-ajolinja'],[38,'kuva-harjuntie-ennakoiva-1960'],
           [39,'kuva-koivula-overtaking-pass-1020'],[40,'kuva-koivula-overtaking-meet-32'],
           [41,'kuva-koivula-overtaking-pass-140'],
+          [42,'kuva-rantavayla-koivula-220'],[43,'kuva-rantavayla-koivula-395'],
+          [44,'kuva-rantavayla-koivula-1350'],[45,'kuva-rantavayla-kesa-120-1450'],
+          [46,'kuva-rantavayla-kesa-120-1790'],[47,'kuva-rantavayla-koivula-990'],
           [65,'riski-juna-oikealta',1],[69,'riski-junan-pera'],
         ]) {
           const previous=exam.items.findIndex(item=>item.id===id)
@@ -227,7 +230,14 @@ export default async function examReview(root,base) {
         [38,'3.3, C32'],[39,{fi:'33 ja 35 §',sv:'33 och 35 §',en:'sections 33 and 35'}[language]],
         [40,{fi:'C32 ja K3',sv:'C32 och K3',en:'C32 and K3'}[language]],
         [41,{fi:'1–3 kohta ja liite 4.1, K1',sv:'1–3 punkten och bilaga 4.1, K1',en:'points 1–3 and Annex 4.1, K1'}[language]],
+        [42,{fi:'59 § 2 mom.',sv:'59 § 2 mom.',en:'section 59, subsection 2'}[language]],
+        [43,{fi:'3 kohta ja 2 mom.',sv:'3 punkten och 2 mom.',en:'point 3 and subsection 2'}[language]],
+        [44,{fi:'59 § 4 mom.',sv:'59 § 4 mom.',en:'section 59, subsection 4'}[language]],
+        [45,{fi:'12 kohta ja 3 mom.',sv:'12 punkten och 3 mom.',en:'point 12 and subsection 3'}[language]],
+        [46,'3.3, C32'],[47,{fi:'48 ja 59 §',sv:'48 och 59 §',en:'sections 48 and 59'}[language]],
       ]) await checkNextReference(index,reference)
+      const cancel={fi:'Sammuta vasen vilkku.',sv:'Stäng av vänster blinkers.',en:'Cancel the left indicator.'}
+      assert.ok((await field('te-review-reason').innerText()).includes(cancel[language]))
       await click('te-review-back')
       assert.equal(await images.count(),0)
       await link(65).click()

@@ -919,7 +919,7 @@ Komento `npm run test:smoke -- tests/browser-passing-mirrors.mjs` tarkistaa tuot
 
 Teoriaharjoituksessa ja kokeen virheiden tarkastelussa lakiviitteet seuraavat kielivalintaasi kaikissa 850 kysymyksessä. Ruotsinkielinen viite avaa lain ruotsiksi. Englanninkielisen viitteen yhteydessä näkyy, että linkki avaa lain suomeksi. Pykälän, liitteen ja liikennemerkin tunnukset ovat samat kielestä riippumatta.
 
-Lakiviitteen tarkistuspäivä näkyy 814 teoriakysymyksen palautteessa. Päivä on kirjattu kaikille 300 monivalinnalle ja 50 riskikysymykselle sekä 464 kuvakysymykselle. Saman päivän näet harjoituskokeen virheistä. Päivä kertoo, milloin kysymystä verrattiin Finlexin tekstiin. Liikenneopettajan sisällöntarkistus on erillinen työvaihe.
+Lakiviitteen tarkistuspäivä näkyy 830 teoriakysymyksen palautteessa. Päivä on kirjattu kaikille 300 monivalinnalle ja 50 riskikysymykselle sekä 480 kuvakysymykselle. Saman päivän näet harjoituskokeen virheistä. Päivä kertoo, milloin kysymystä verrattiin Finlexin tekstiin. Liikenneopettajan sisällöntarkistus on erillinen työvaihe.
 
 Tietyö- ja kiertotiekysymyksissä viite voi kattaa useita peräkkäisiä pykäliä tai liikennemerkkejä. Opettajan aineistossa voit hakea niitä yksitellen. Esimerkiksi 4 § löytää työntekijää koskevan kysymyksen (3–5 §) ja F2 Koskelan kiertotien opasteen (F1–F3).
 
