@@ -112,6 +112,7 @@ export function handlingCue(s: PracticeState, language: LessonLanguage, key: Key
   }
   const corner = s.variant === 'reverseCorner'
   if ((straightReverse || corner) && s.eventTick === null) {
+    if (s.speed>0 && !s.reverseStarted) return copy.brakeNow+' ('+key('brake',language)+')'
     if (!s.sawMirror) return copy.mirrors(key('mirror-left', language), key('mirror-center', language), key('mirror-right', language))
     if (!s.sawShoulder) return copy.shoulder(key('shoulder-left', language), key('shoulder-right', language))
   }

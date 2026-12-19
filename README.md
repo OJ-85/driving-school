@@ -432,6 +432,8 @@ Harjoitusvalinnan **Liikkeellelähtö ja peruutus** avaa suljetun radan. A ja D 
 
 Kun olet pysähtynyt keltaiseen ruutuun, tarkista peili ja katso olan yli auton ollessa paikallaan. Jos ajat vielä eteenpäin, tee tarkistukset uudelleen ennen peruutusta. Uusinta näyttää, mikä tarkistus puuttui peruutuksen alkaessa. Voit harjoitella sitä erikseen suorassa peruutuksessa.
 
+Sama sääntö koskee harjoituksia **Peruutus ruutuun** ja **Peruutus kulman ympäri**. Jos siirrät autoa eteenpäin ennen ensimmäistä peruutusta, etsi uusinnasta kohta **Tarkista peili ja katve uudelleen**. Pysähdy ja tee molemmat tarkistukset uudesta paikasta. Pelkkä vaihteen valinta paikallaan ei muuta tarkistuksia. Vanhojen ajojen arvosanat säilyvät.
+
 Jos osut kartioon tai radan reunaan, palaute kertoo auton osumakohdan, ajosuunnan ja nopeuden. Valitse osuma uusinnan aikajanalta. Yläkuvan keltainen rengas ja rasti näyttävät kohdan auton korissa. Yhdistelmäharjoituksen jälkeen saat ehdotuksen harjoitella pysähtymistä tai peruuttamista sen mukaan, kumpaan suuntaan ajoit osuessasi.
 
 Uusinnassa voit siirtyä kummankin ruudun jarrutuksen alkuun ja pysähdykseen. Valkoinen rengas näyttää jarrutuksen alkukohdan ja sininen viiva siitä ajetun matkan. R-vaihteen valinta vaihtaa kohteen siniseen ruutuun. Jos ajat sen yli, aja hitaasti eteenpäin, kunnes keula ylittää ruudun reunan. Pysähdy, tarkista tila takana ja peruuta uudelleen.
