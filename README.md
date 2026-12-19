@@ -617,6 +617,14 @@ Windowsissa testi käyttää asennettua Edgeä. Muissa järjestelmissä asenna t
 
 Pura ZIP-tiedoston sisältö staattisen HTTPS-sivuston juureen tai alihakemistoon. Säilytä hakemistorakenne. Avaa pelin osoite selaimessa palvelimen kautta. Paikallista kokeilua varten `npx vite preview` käynnistää palvelimen samasta `dist/`-käännöksestä. Opettajan sivu löytyy saman osoitteen alta tiedostosta `opettaja.html`. Tilit ja laitteiden synkronointi tarvitsevat erillisen palvelimen. Testikomennot ovat kohdassa [Paikallinen kehitys](#paikallinen-kehitys).
 
+### Ensimmäisen käynnistyksen mittaus
+
+Aja `npm run release:local` ja sen jälkeen `npm run test:startup`. Paikallinen palvelin tarjoaa tarkistetun ZIP-paketin tiedostot polussa `/driving-school/` ilman HTTP-pakkausta. Selain ja palvelutyöntekijä jakavat 20 Mbit/s yhteyden. Jokaiseen vastaukseen lisätään 40 ms viive.
+
+Testi avaa tyhjän selainprofiilin jokaista mittausta varten. Ruotsin ja englannin mittauksissa kielivalinta on tallennettu etukäteen. Ensimmäisellä oppitunnilla mittaus päättyy, kun ovi sulkeutuu. Risteysharjoituksessa se päättyy, kun nopeus nousee nollasta. Jokaisen kuuden käynnistyksen on kestettävä alle 15 sekuntia ja siirrettävä enintään 10 000 000 tavua. Onnistuneen ajon tulokset, selainversio ja paketin SHA-256-tiiviste tallentuvat tiedostoon `output/startup-*.json`.
+
+Windowsissa oletusselain on Edge, muualla Playwrightin Chromium. Voit valita selaimen esimerkiksi komennolla `npm run test:startup -- --browser=chrome`. Vaihtoehdot ovat `chrome`, `edge`, `firefox` ja `webkit`. Asenna kaksi viimeistä tarvittaessa komennolla `npx playwright install firefox webkit`. Varsinaisen Safarin yhteensopivuus tarkistetaan erikseen macOS:ssä.
+
 ### Staattinen julkaisu GitHub Pagesiin
 
 Valitse arkiston **Settings → Pages → Build and deployment → Source → GitHub Actions**. Käynnistä sitten **Actions → GitHub Pages release → Run workflow** päähaarasta tai julkaise GitHub Release halutusta versiosta. Sivuston osoite näkyy onnistuneen `deploy`-työn yhteenvedossa. Staattisessa julkaisussa toimivat paikallinen edistyminen, offline-peli ja päivätty opettajan lukulinkki. Laitteiden välistä synkronointia varten tarvitaan erillinen palvelin.
@@ -640,7 +648,7 @@ Voit ajaa tarkistukset ja rakentaa julkaisupaketin paikallisesti ilman GitHub Ac
 npm run verify:local
 ```
 
-Komento ajaa lint-tarkistuksen, rajapinta- ja yksikkötestit sekä tyyppitarkistuksen, rakentaa tuotantoversion ja tarkistaa ZIP-paketin offline-tilassa. Lopuksi se ajaa koko selaintestisarjan. Jos jokin vaihe epäonnistuu, komento pysähtyy siihen. Julkaisupaketti jää `output/`-hakemistoon. Komento ei julkaise sivustoa.
+Komento ajaa lint-tarkistuksen, rajapinta- ja yksikkötestit sekä tyyppitarkistuksen, rakentaa tuotantoversion sekä tarkistaa ZIP-paketin käynnistymisen ja offline-käytön. Lopuksi se ajaa koko selaintestisarjan. Jos jokin vaihe epäonnistuu, komento pysähtyy siihen. Julkaisupaketti jää `output/`-hakemistoon. Komento ei julkaise sivustoa.
 
 Voit tarkistaa koko lyhyen koeajon erikseen. Tee ensin `npm run release:local` ja aja `npm run test:exam`. Windowsissa oletusselain on Edge, muualla Playwrightin Chromium. Valinnalla `--browser=chrome` tai `--browser=edge` voit käyttää asennettua selainta, esimerkiksi `npm run test:exam -- --browser=chrome`.
 

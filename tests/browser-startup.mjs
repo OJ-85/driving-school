@@ -4,7 +4,7 @@ import { createServer, get } from 'node:http'
 import { setTimeout as delay } from 'node:timers/promises'
 
 // Give the page, the service worker and its cache fills one shared 20 Mbit/s link.
-// The upstream production preview negotiates compression with the browser as usual.
+// Count what the host actually sends, including headers and closed connections.
 async function meteredOrigin(upstream) {
   const sockets = new Set(), paths = new Set()
   let nextDelivery = 0
@@ -42,34 +42,56 @@ async function meteredOrigin(upstream) {
   }
 }
 
-export default async function checkStartup(root, base) {
+const actions = {
+  fi: ['Aloita tehtävä','Aloita harjoitus'],
+  sv: ['Starta uppgiften','Starta övningen'],
+  en: ['Start task','Start exercise'],
+}
+
+/** @param {import('playwright').Browser} browser
+ * @param {string} base
+ * @param {keyof typeof actions} language
+ */
+export async function measureStartup(browser, base, language) {
+  const {origin,pathname} = new URL(base)
   async function measure(lesson) {
-    const context = await root.context().browser().newContext()
-    const network = await meteredOrigin(new URL(base).origin)
+    const context = await browser.newContext()
+    const network = await meteredOrigin(origin)
+    const errors = []
     try {
       // New learners land on Lesson 1. Automated browsers normally land in the scenario list.
       if (lesson) await context.addInitScript(() => Object.defineProperty(navigator,'webdriver',{get:() => false}))
+      if (language !== 'fi') await context.addInitScript(lang => localStorage.setItem('ajovuoro.briefing-language',lang),language)
       const page = await context.newPage()
-      await page.goto(network.url, {waitUntil:'commit'})
+      page.on('pageerror',error => errors.push(error.message))
+      await page.goto(network.url + pathname, {waitUntil:'commit'})
+      await page.getByRole('button',{name:actions[language][lesson ? 0 : 1],exact:true}).click()
       if (lesson) {
-        await page.getByRole('button',{name:'Aloita tehtävä',exact:true}).click()
         await page.locator('[data-cabin="door"]').click()
         await page.locator('[data-cabin="door"][aria-pressed="true"]').waitFor()
       } else {
-        await page.getByRole('button',{name:'Aloita harjoitus',exact:true}).click()
         await page.keyboard.down('ArrowUp')
         await page.waitForFunction(() => Number(document.getElementById('speed').textContent) > 0)
         await page.keyboard.up('ArrowUp')
       }
-      const milliseconds = await page.evaluate(() => Math.round(performance.now()))
+      const milliseconds = await page.evaluate(() => performance.now())
       const bytes = network.bytes()
-      assert.ok(network.paths.has('/game-cache.js') && await page.evaluate(() => !!navigator.serviceWorker.controller),
-        'Expected this fresh visit to install and activate the service worker')
-      assert.ok([...network.paths].some(path => /^\/assets\/main-[\w-]+\.js$/.test(path)), 'Missing game bundle transfer')
-      assert.ok(![...network.paths].some(path => /^\/assets\/theory-(practice|exam)-/.test(path)), 'Driving downloaded theory')
-      assert.ok(milliseconds < 15000 && bytes <= 10000000, JSON.stringify({lesson,milliseconds,bytes}))
-      return {milliseconds, bytes}
+      assert.equal(await page.locator('html').getAttribute('lang'),language)
+      const worker = network.url + pathname + 'game-cache.js'
+      await page.waitForFunction(url => navigator.serviceWorker?.controller?.scriptURL === url,worker,{timeout:5000})
+      const paths = [...network.paths].filter(p => p.startsWith(pathname)).map(p => p.slice(pathname.length))
+      assert.ok(paths.includes('game-cache.js'), 'Missing service worker transfer')
+      assert.ok(paths.some(path => /^assets\/main-[\w-]+\.js$/.test(path)), 'Missing game bundle transfer')
+      assert.ok(!paths.some(path => /^assets\/theory-(practice|exam)-/.test(path)), 'Driving downloaded theory')
+      assert.deepEqual(errors,[])
+      assert.ok(milliseconds > 0 && milliseconds < 15000 && bytes > 0 && bytes <= 10000000,
+        JSON.stringify({language,lesson,milliseconds,bytes}))
+      return {milliseconds:Math.round(milliseconds), bytes}
     } finally { await context.close(); await network.close() }
   }
   return {firstLesson:await measure(true), firstDrive:await measure(false)}
+}
+
+export default async function checkStartup(root, base) {
+  return measureStartup(root.context().browser(),base,'fi')
 }
