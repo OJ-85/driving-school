@@ -2,6 +2,8 @@
 
 Ajovuoro ei korvaa ajo-opetusta. Pelitunnit eivät kerrytä lakisääteisiä ajotunteja. Valitse **Asetukset → Kieli** vaihtaaksesi suomen, ruotsin ja englannin välillä. Jos selain on tallentanut valintasi, myös latausnäkymä ja sen virheilmoitus käyttävät samaa kieltä seuraavalla käynnistyskerralla. Valitse **Yritä uudelleen**, jos peli ei lataudu.
 
+Voit valita harjoituksen nuolinäppäimillä ja napsauttaa sitten **Aloita harjoitus**. Painike pysyy paikallaan, kun vaihdat näppäimistöstä hiireen.
+
 Jos törmäystunnistuksen lataus keskeytyy, valitse **Yritä latausta uudelleen** yhteyden palauduttua. Harjoitusvalintasi säilyy. Kun lataus onnistuu, voit käynnistää ajon aloituspainikkeella.
 
 Valitse **Skenaariot → Teoria ja työkalut → Helsinki · Kampin ja Mannerheimintien katukartta → Suunnittele reitti**. Oletusreitti alkaa Mannerheimintien pohjoisreunalta ja kulkee Simonkatua Annankadulle. Kokeile vaihtaa lähtö ja määränpää keskenään. Yksisuuntaiset kadut, kääntymisrajoitukset ja kartan rajaus vaikuttavat siihen, löytyykö paluureittiä. Kun valitset lähtöpaikaksi **Albertinkatu · eteläreuna** ja määränpääksi **Annankatu / Eerikinkatu**, voit harjoitella kahden liikenneympyrän poistumisohjeita.

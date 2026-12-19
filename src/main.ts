@@ -1001,6 +1001,11 @@ function renderExam(next: Mode, stages: NonNullable<typeof exam>) {
   }
 }
 
+// The sticky actions can gain rows after an exercise or language change.
+new ResizeObserver(([entry]) => {
+  el('drive-panel').style.setProperty('--actions-height', Math.ceil(entry.target.getBoundingClientRect().height) + 'px')
+}).observe(el('actions'))
+
 // Some browsers stop scrolling when only the top of a focused button
 // is visible. Reveal the whole control after the menu layout settles.
 function revealKeyboardFocus(target:HTMLElement) {
