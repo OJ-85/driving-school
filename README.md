@@ -975,6 +975,18 @@ Komento `npm run test:gpu -- --browser=chrome --route=exam` aloittaa 15 minuutin
 
 Komento `npm run test:smoke -- tests/browser-passing-mirrors.mjs` tarkistaa tuotantokäännöksestä Koulukadun nopeusrajoituksen vaihtumisen, Harjuntien ensimmäisen vastaantulijan ohituksen ja lyhyen koeajon Koivukadulla 5–95 metrin välillä. Jokainen ajo alkaa omalla WebGL-kontekstilla. Kaikkien peilien pitää päivittyä ilman uusien piirto-ohjelmien linkitystä mitatulla osuudella. Testi toimii myös ohjelmistorenderöinnillä. Mittaa kuvataajuus erikseen komennolla `npm run test:gpu`.
 
+## Arviointimallin vertailu liikenneopettajalle
+
+Luo suomenkielinen aineisto komennolla `npm run review:assessment`. Avaa `output/arviointitarkastus.html` selaimessa. Tiedosto toimii ilman verkkoa ja sisältää tehtävät, uusinnat ja pelin arviot. Aineistossa ei ole oppijoiden tallenteita.
+
+1. Valitse ajo A01–A13. Vertaa esimerkiksi ajoja A10 ja A13. Niissä kuljettaja tarkistaa sivukadut ja odottaa yhtä kauan ennen lähtöä, mutta nopeus nousee eri tavalla. Ajoissa harjoitellaan tasa-arvoisen risteyksen ylittämistä, lähtöä pysäköintitaskusta ja lähtötarkastusta. **Toista** näyttää simulaation ylhäältä tai tarkastuksen vaiheet. Voit pysäyttää ajon, siirtää aikajanaa nuolinäppäimillä tai valita havaintohetken. Keltainen auto on oma auto. **Lähikuva** seuraa sitä.
+2. Arvioi neljä osa-aluetta itsenäisesti. Käytä arvosanoja 1–5 tai valitse **Ei näyttöä**, kun ajosta ei voi päätellä osaamista. Kirjaa epäselvät tilanteet ja perustelut ilman henkilötietoja.
+3. Valitse **Vertaa pelin arvioon**. Oma arvio lukittuu, ja peli näyttää arvosanat sekä niiden perusteet. Tapahtuman painike avaa kyseisen hetken. Risteyksessä pienin väli voidaan vahvistaa vasta etäisyyden kasvaessa. **Mitattu väli** näyttää silloin mittaushetken erikseen.
+4. Arvioi päätöstehtävät K01–K06. Ne kuvaavat kuvitteellisia koeajotuloksia, joilla tarkistetaan hylkäysperusteet. **Seuraava ero** vie seuraavaan tapaukseen, jossa päätös tai vähintään yksi arvosana poikkeaa omastasi. Perusteluja voi täydentää myös vertailun jälkeen.
+5. Valitse **Lataa arviot** ennen sulkemista. Säilytä JSON-tiedosto ja alkuperäinen HTML yhdessä. **Avaa arviot** palauttaa myös keskeneräiset vastaukset. Aineiston tiiviste yksilöi tallenteet, mittaukset ja pelin arviot. Tuonti tarkistaa version ja laskee erot uudelleen.
+
+Sovi mahdolliset muutokset liikenneopettajan kanssa ja tarkista niiden vaikutus uusilla ajoilla. Vertailujen määrä tai arvosanojen yhtäläisyys ei osoita opettajan hyväksyntää. Kysymyspankilla on oma tarkastusaineistonsa. Paikallinen komento `npm run test:assessment-review` tarkistaa aineiston luonnin ja arvioinnin selaimessa.
+
 ## Harjoitusten lakiviitteet
 
 Teoriaharjoituksessa ja kokeen virheiden tarkastelussa lakiviitteet seuraavat kielivalintaasi kaikissa 850 kysymyksessä. Ruotsinkielinen viite avaa lain ruotsiksi. Englanninkielisen viitteen yhteydessä näkyy, että linkki avaa lain suomeksi. Pykälän, liitteen ja liikennemerkin tunnukset ovat samat kielestä riippumatta.

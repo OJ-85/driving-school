@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Arviointimallin vertailu (8.1–8.4 ja 8.8). Komento `npm run review:assessment` luo liikenneopettajalle verkotta toimivan aineiston. Pelin oma simulaatio tuottaa 13 tallennetta, joiden arviot lasketaan tallenteiden toistosta. Ajoissa A10 ja A13 lähtötilanne ja sivukatujen tarkistukset ovat samat, mutta ajonopeudet eroavat. Kuusi erillistä päätöstehtävää kokeilee koeajon hylkäysperusteita. Opettaja arvioi tapauksen ennen vertailua ja voi viedä arviot, erot ja perustelut versioituun tiedostoon. Opettajan kanssa tehtävä kalibrointi ja hyväksyntä ovat avoimia.
+
 Ohjaajan paikallinen pelitesti (vaihe 0, 16.7 ja 16.8). Komento `npm run playtest` tarjoaa tarkistetun ZIP-paketin kymmenessä paikallisessa osoitteessa. Oppijoiden A–E risteysajot ja opetuspolut saavat erilliset selaintallennukset. Tulostettavaan lomakkeeseen tulee version tiiviste, jatkamiskomento, yhteenveto ja viisi havaintosivua. Automaattitesti tarkistaa linkkien erillisyyden ja ensimmäiseen tehtävään palaamisen. Ihmisiltä kerättävät vastaukset jäävät paperille.
 
 Pelitestin harjoittelu paikallisesta ZIP-paketista (vaihe 0, 8.4, 16.7 ja 16.8). Jos autot vain ohittavat toisensa läheltä, oppija voi nyt avata väistämisvirheen esimerkin. Komento `npm run test:playtest` tarkistaa virhehetken ja alkuperäisen palautteen säilymisen neljässä eri ajossa sekä opetuspolun ja lyhyen koeajon samasta paketista. Oppijoiden vastauksia ja avuntarvetta koskeva arviointi odottaa oikeaa pelitestiä.
