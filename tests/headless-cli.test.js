@@ -29,7 +29,7 @@ it('runs the reference agent end to end and independently reproduces its exact r
 it('distinguishes expectation failures from invalid commands and supports partial seeded runs', () => {
   const missedScan = cli('run', 'koivula-empty', '--control', 'gas', '--expect', 'clean')
   expect(missedScan.status).toBe(1)
-  expect(missedScan.report).toMatchObject({ outcome:'finished', state:{events:[{rule:'scan'}]} })
+  expect(missedScan.report).toMatchObject({ outcome:'finished', state:{events:[{rule:'speed',limit:30},{rule:'scan'}]} })
   const partial = cli('run', 'koivula-right', '--seed', '345', '--ticks', '10', '--expect', 'driving')
   expect(partial.status, partial.stderr).toBe(0)
   expect(partial.report).toMatchObject({ tick:10, seed:345 })

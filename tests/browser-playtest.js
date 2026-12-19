@@ -3,11 +3,12 @@ async (root,base=root.url(),otherActivities=[]) => {
   const url = new URL(base)
   url.searchParams.set('seed','fixed')
   const results = []
-  for (const [wait,check,expected,example] of [
+  for (const [wait,check,expected,example,fullThrottle=false] of [
     [0,false,'Väistä oikealta tulevaa',false],
     [21,true,'Risteävä auto sivuutettiin läheltä',true],
     [400,false,'Sivukatujen tarkistus jäi kesken',true],
     [400,true,'',true],
+    [400,true,'Nopeusrajoitus ylittyi',true,true],
   ]) {
     const context = await root.context().browser().newContext()
     try {
@@ -36,7 +37,7 @@ async (root,base=root.url(),otherActivities=[]) => {
       if (await density.inputValue()!=='' || await density.locator('option:checked').innerText()!=='Harjoituksen oletus')
         throw Error('Unexpected traffic setting at the start of the playtest')
       await button('Aloita harjoitus').click()
-      await page.evaluate(({wait,check})=>{
+      const warned=await page.evaluate(({wait,check,fullThrottle})=>{
         const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
         window.advance()
         key('ArrowDown',true)
@@ -50,10 +51,19 @@ async (root,base=root.url(),otherActivities=[]) => {
         }
         for(let i=check?12:0;i<wait;i+=8) window.advance(Math.min(8,wait-i))
         key('ArrowDown',false)
-        key('ArrowUp',true)
-        for(let i=0;i<150 && document.getElementById('review').hidden;i++) window.advance(8)
+        const speed=document.getElementById('speed')
+        const limit=Number(document.getElementById('speed-limit').textContent)
+        let warning=false,gas=false
+        for(let i=0;i<150 && document.getElementById('review').hidden;i++) {
+          const press=wait<400 || fullThrottle || Number(speed.textContent)<limit-3
+          if(press!==gas) key('ArrowUp',gas=press)
+          window.advance(8)
+          if(speed.classList.contains('over-limit')) warning=true
+        }
         key('ArrowUp',false)
-      },{wait,check})
+        return warning
+      },{wait,check,fullThrottle})
+      if(warned!==(wait<400 || fullThrottle)) throw Error('Wrong speed warning for '+wait)
       await button('Katso uusinta').waitFor()
       const ownEvents = page.locator('#rule-events')
       const original = await ownEvents.innerText()
@@ -61,7 +71,15 @@ async (root,base=root.url(),otherActivities=[]) => {
         throw Error('Unexpected learner events after '+wait+' ticks: '+original)
       const sample=button('Katso esimerkkivirhe')
       if (await sample.isVisible()!==example) throw Error('Wrong example availability for '+original)
-      if (wait===400) await page.getByRole('heading',{name:'Tilaa oikealta tulevalle'}).waitFor()
+      if (fullThrottle) {
+        if(await page.locator('#feedback-title').innerText()!==expected) throw Error('Missing speed feedback')
+        await button('Katso uusinta').click()
+        await button('Näytä virhehetki').click()
+        const position=await page.locator('#timeline').inputValue()
+        const reading=await page.locator('#junction-phase').innerText()
+        if(position!=='654' || !reading.includes('Rajoitus oli 30 km/h')) throw Error(position+' '+reading)
+        await button('Palaa palautteeseen').click()
+      } else if (wait===400) await page.getByRole('heading',{name:'Tilaa oikealta tulevalle'}).waitFor()
       await (example ? sample : button('Katso uusinta')).click()
       if (example) await page.getByRole('heading',{name:'Esimerkkiajo'}).waitFor()
       await button('Näytä virhehetki').click()

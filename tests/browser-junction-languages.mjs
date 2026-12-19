@@ -39,7 +39,7 @@ export default async function junctionLanguages(page,base) {
         key('ArrowLeft',i<3)
         key('ArrowRight',i>=3 && i<6)
         key('ArrowDown',i<wait)
-        key('ArrowUp',i>=wait)
+        key('ArrowUp',i>=wait && (!wait || Number(document.getElementById('speed').textContent)<27))
         window.advance()
         if (i%25===24) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
       }

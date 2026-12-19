@@ -43,12 +43,12 @@ it('distinguishes measured clearance, confirmation, contact and the kerb',()=>{
   const byId=(id:string)=>data.drives.find(d=>d.id===id)!
   for(const id of ['A01','A12']) {
     const drive=byId(id)
-    const event=drive.events[0]
+    const event=drive.events.find(e=>e.measured!==undefined) ?? drive.events[0]
     const end=reconstruct(unpackReplay(drive.replay)).at(-1)!
     if(end.world!=='street' && end.world!=='departure') throw Error('Wrong recording')
     const tick=event.measured ?? event.tick
     expect(tick).toBe(event.tick-(end.world==='street'?1:0))
-    expect(drive.frames[tick].gap!.distance).toBeCloseTo(end.events[0].closePass!.gap,5)
+    expect(drive.frames[tick].gap!.distance).toBeCloseTo(end.events.find(e=>e.closePass)!.closePass!.gap,5)
     expect(drive.observations.find(e=>e.label==='Pienin väli')?.tick).toBe(tick)
   }
   expect(byId('A06').frames[217].traffic?.braking).toBe(true)
@@ -65,6 +65,8 @@ it('holds the observation sequence and approach constant in the speed comparison
   expect(high.frames.slice(0,400)).toEqual(low.frames.slice(0,400))
   const peak=(drive:typeof high)=>Math.max(...drive.frames.map(f=>3.6*f.speed))
   expect(peak(high)).toBeCloseTo(43.2)
+  expect(high.events).toMatchObject([{tick:high.frames.findIndex(f=>f.speed>30/3.6),title:'Nopeusrajoitus ylittyi'}])
+  expect(high.scores[0].grade).toBe(3)
   expect(peak(low)).toBeLessThanOrEqual(30)
   expect(low.events).toEqual([])
 })

@@ -90,7 +90,7 @@ it('reproduces an edited STOP junction from a portable draft and a packed record
   expect(state).toEqual({...start(311,'stop','busy'),speed:10})
   while (state.outcome === 'driving') {
     record.inputs.push(go)
-    state = step(state,go)
+    state = step(state,go,true,true,true,true)
   }
   expect(state.events.some(event => event.rule === 'stop')).toBe(true)
   expect(reconstruct(record).at(-1)).toEqual(state)
@@ -159,7 +159,7 @@ it('seeks to a generated car after earlier cars have left, including packed hist
   while (s.outcome === 'driving') {
     const input = scanned(s.tick, s.tick < 1550 ? wait : go)
     record.inputs.push(input)
-    s = step(s,input,true,true,true)
+    s = step(s,input,true,true,true,true)
     frames.push(s)
   }
   const event = s.events.find(e => e.rule === 'yield')!
@@ -168,9 +168,9 @@ it('seeks to a generated car after earlier cars have left, including packed hist
   expect(at.traffic.find(c => c.id === event.actor)?.yielding).toBe(true)
   expect(at.traffic[event.actor!]).toBeUndefined()
   expect(debugTraffic(at).some(c => c.number === event.actor! + 1)).toBe(true)
-  expect(eventsFor(s)[0].title).toContain('auto ' + (event.actor!+1))
+  expect(eventsFor(s)[s.events.indexOf(event)].title).toContain('auto ' + (event.actor!+1))
   const packed = packReplay(record)
-  expect(packed).toMatchObject({version:44,trafficDensity:'busy'})
+  expect(packed).toMatchObject({version:70,trafficDensity:'busy'})
   expect(reconstruct(unpackReplay(JSON.parse(JSON.stringify(packed))))).toEqual(frames)
   expect((await playRecording({replay:packed},event.tick)).state).toEqual(at)
 })

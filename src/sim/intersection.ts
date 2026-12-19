@@ -21,7 +21,9 @@ export const scenario = junctions.right
 export { yieldRight, rules as junctionRules }
 export { HZ, neutral, type Input } from './vehicle'
 export type Junction = keyof typeof junctions
-export type JunctionEvent = { tick: number, rule: keyof typeof rules, side?: 'left' | 'right', actor?: number, closePass?: ClosePass }
+export type JunctionEvent = { tick: number, side?: 'left' | 'right', actor?: number, closePass?: ClosePass } & (
+  {rule: keyof typeof rules} | {rule:'speed', speedKmh:number, limit:number}
+)
 export function lightsAt(junction: Junction, tick: number) {
   const definition = junctions[junction]
   if ('signalOffsetSeconds' in definition) return junctionLights(tick, definition.signalOffsetSeconds)
@@ -29,6 +31,10 @@ export function lightsAt(junction: Junction, tick: number) {
 export const lineZ = junctionNetwork.lineZ // Approach-side edge of the painted line, in world metres.
 export const stopTolerance = 2
 const halfLength = carHalfSize.y
+export function junctionStreet(junction:Junction,z:number) {
+  if (junctions[junction].control === 'priority-road') return priorityRoad.approaches[0].player.street
+  return (z - halfLength > junctionNetwork.player.to.z ? junctionNetwork.player : junctionNetwork.through).street
+}
 export const stopLineGap = (z:number) => z - halfLength - lineZ
 const dt = 1 / HZ
 const halfConflict = halfLength + 0.9
@@ -96,7 +102,7 @@ function clearance(dx: number, dz: number, halfX: number, halfZ: number) {
 }
 
 // From replay version 44 every unsignalled junction grades the side-street scan, not only the ones marked in content.
-export function step(previous: State, input: Input, useRapier = true, detectClosePass = useRapier, scanEveryJunction = false): State {
+export function step(previous: State, input: Input, useRapier = true, detectClosePass = useRapier, scanEveryJunction = false, gradeSpeed = false): State {
   if (previous.outcome !== 'driving') return previous
   const tick = previous.tick + 1
   const winter = junctionWinter(previous.junction)
@@ -121,7 +127,7 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
   // Two metres of position tolerance for the simulated front bumper. A complete stop has zero speed.
   const stoppedAtLine = previous.stoppedAtLine || (control === 'B6' && speed === 0 && frontZ >= lineZ && frontZ <= lineZ + stopTolerance)
   let events = previous.events
-  function record(rule: JunctionEvent['rule'], side?: JunctionEvent['side'], actor?: number, closePass?: ClosePass) {
+  function record(rule: keyof typeof rules, side?: JunctionEvent['side'], actor?: number, closePass?: ClosePass) {
     if (!events.some(event => event.rule === rule && event.actor === actor)) events = [...events, { tick, rule, side, actor, ...(closePass && {closePass}) }]
   }
   if (distanceToLine >= 0 && frontZ < lineZ) {
@@ -214,6 +220,10 @@ export function step(previous: State, input: Input, useRapier = true, detectClos
   if (turner && roadUserContact({x:previous.x, z, heading:previous.heading}, turner.x, turner.z, 'car', useRapier ? 2 : 1, turner.heading)) {
     record('turnContact')
     collision = true
+  }
+  if (gradeSpeed && !events.some(event=>event.rule==='speed')) {
+    const {limit}=junctionStreet(previous.junction,z)
+    if (speed>limit/3.6) events=[...events,{tick,rule:'speed',speedKmh:speed*3.6,limit}]
   }
   let outcome: State['outcome'] = 'driving'
   if (collision) outcome = 'collision'

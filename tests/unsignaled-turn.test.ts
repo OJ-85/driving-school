@@ -28,7 +28,7 @@ it.each([0,85,29001])('replays a safe response and a collision for seed %i', see
     let state = start(seed, 'unsignaledTurn')
     while (state.outcome === 'driving') {
       const brake = wait && state.turner!.turnStartedAt !== null && state.turner!.x < state.x + 4
-      const input = scanned(state.tick, {...neutral,brake,gas:!brake && (state.tick < 80 || state.turner!.x >= state.x + 4 || !wait)})
+      const input = scanned(state.tick, {...neutral,brake,gas:!brake && state.speed*3.6<28 && (state.tick < 80 || state.turner!.x >= state.x + 4 || !wait)})
       record.inputs.push(input)
       state = step(state,input,true,true,true)
     }

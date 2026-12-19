@@ -17,7 +17,7 @@ it.each([false,true])('scores the second look only after the left approach is vi
   while (s.outcome === 'driving') {
     const t = s.tick
     const look = t < 20 ? -1 : t >= 500 && t < 520 ? 1 : again && t >= 540 && t < 560 ? -1 : 0
-    const input = {...neutral,brake:t >= 350 && t < 840,gas:t >= 840,look} as const
+    const input = {...neutral,brake:t >= 350 && t < 840,gas:t >= 840 && s.speed*3.6<28,look} as const
     record.inputs.push(input)
     s = step(s,input)
     if (s.tick === 20) expect(s.sawLeft).toBe(false)

@@ -492,7 +492,9 @@ Tyhjässä risteyksessä tarkista molemmat sivukadut ennen ylitystä. Uusinnan y
 
 STOP-harjoituksessa katso vasemmalle uudelleen viivalla, jos aita peitti näkymän lähestyessäsi. Uusinnan **Katse aidan kohdalla** näyttää, mihin näkölinja katkesi. Valitse **Näkymä vasemmalle avautui** ja vertaa sitä hyväksyttyyn vasempaan katseeseen, pysähdykseen ja risteykseen ajoon. Harjoitus tarkistaa näkyvyyden vasemmalta tulevien kaistalle 20 metrin päähän risteyksen keskipisteestä. Myös katseen pitäminen vasemmalla näkymän avautuessa riittää vasemman suunnan tarkistukseen. Muista tarkistaa oikea puoli.
 
-Näkyvyystarkistus koskee uusia STOP-ajoja sekä valmiissa harjoituksessa (uusintaversio 68) että editorissa (69). Aiemmat ajot toistuvat alkuperäisellä arvioinnilla.
+STOP-ajojen näkyvyystarkistus tuli käyttöön uusintaversioissa 68 ja 69. Risteysharjoitusten nopeusarviointi alkaa valmiiden harjoitusten versiosta 70 ja editorin versiosta 71. Aiemmat ajot toistuvat alkuperäisellä arvioinnilla.
+
+Seuraa nopeusrajoitusta mittarin vierestä. Risteysharjoituksessa nopeuslukema alleviivataan, kun nopeus ylittää rajoituksen. Merkintä **>30** tarkoittaa, että nopeus ylittää 30 km/h, vaikka pyöristetty lukema olisi 30. Palaute kertoo ensimmäisen ylityksen ajan ja nopeuden. Voit tarkistaa hetken risteyksen yläkuvasta valitsemalla **Nopeusrajoitus**. Väistämisvirhe ja törmäys näkyvät erillisinä tapahtumina.
 
 Valitse risteyksen uusinnassa **Oma jarrutus**. Yhtenäinen viiva näyttää kuljetun reitin ja katkoviiva seuraavat tallennetut sekunnit. Vertaile omaa nopeuttasi ja risteävien autojen etäisyyksiä. STOP-harjoituksessa valkoinen jana näyttää etupuskurin etäisyyden pysäytysviivaan. Läheltä piti -tilanteessa **Pienin väli** vie mittaushetkeen.
 
@@ -635,7 +637,7 @@ Lue yhteenveto palvelimella komennolla `npm run stats:report -- <SQLite-tiedosto
 
 Luo paketti komennolla `npm run release:local` ja käynnistä testikierros komennolla `npm run playtest`. Komento tulostaa paikallisen HTML-lomakkeen osoitteen. Tulosta lomake ja avaa sen linkit samalla koneella. Kullakin oppijalla on oma linkki risteykseen ja toinen opetuspolulle. Pelin palvelin kuuntelee vain paikallisessa osoitteessa `127.0.0.1` ja tarjoaa tiedostot tarkistetusta ZIP-paketista. Vastaukset merkitään paperille. Yhteenvetosivun komennolla voit jatkaa myöhemmin samaa kierrosta.
 
-Voit harjoitella pelitestin kulun paikallisesti komennolla `npm run test:playtest`, kun olet ensin luonut paketin komennolla `npm run release:local`. Tarkistus käyttää samaa ZIP-tiedostoa koko ajan ja tulostaa sen tiivisteen. Se tarkistaa oman ja esimerkkiajon uusinnan, virhehetken selityksen ja ajohistorian neljässä risteystilanteessa. Sen jälkeen testi ajaa puhtaassa profiilissa oppitunnit 1–8 ja lyhyen koeajon suomeksi. Voit valita asennetun selaimen esimerkiksi komennolla `npm run test:playtest -- --browser=edge`. Viiden oppijan omat selitykset ja itsenäinen eteneminen arvioidaan erikseen.
+Voit harjoitella pelitestin kulun paikallisesti komennolla `npm run test:playtest`, kun olet ensin luonut paketin komennolla `npm run release:local`. Tarkistus käyttää samaa ZIP-tiedostoa koko ajan ja tulostaa sen tiivisteen. Se tarkistaa oman ja esimerkkiajon uusinnan, virhehetken selityksen ja ajohistorian viidessä risteystilanteessa. Sen jälkeen testi ajaa puhtaassa profiilissa oppitunnit 1–8 ja lyhyen koeajon suomeksi. Voit valita asennetun selaimen esimerkiksi komennolla `npm run test:playtest -- --browser=edge`. Viiden oppijan omat selitykset ja itsenäinen eteneminen arvioidaan erikseen.
 
 ### Julkaisupaketti omalla koneella
 
