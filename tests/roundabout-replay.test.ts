@@ -107,6 +107,10 @@ it.each([['first',1,'Lehmustie'],['standard',2,'Puistotie'],['third',3,'Lehmusti
     expect(tick('lookLeft')).toBe(1)
     expect(tick('brake')).toBeLessThan(tick('entry')!)
     expect(tick('indicate')).toBeLessThan(tick('leave')!)
+    expect(replay.exitSignal).toBeUndefined()
+    if(tick('indicatorOff')!==undefined) expect(tick('indicatorOff')).toBeGreaterThan(tick('leave')!)
+    const reading=roundaboutGuide(frames,'en')!.describe(frames[tick('leave')!]).reading
+    expect(reading).toMatch(/Right indicator on · [\d.]+ s before exiting/)
     expect(tick('first')!==undefined).toBe(n>1)
     expect(tick('second')!==undefined).toBe(n>2)
     if(n>1) expect(tick('indicate')).toBeGreaterThan(tick(n===2 ? 'first':'second')!)
@@ -187,6 +191,57 @@ it('distinguishes a missing signal from one pointing to the wrong exit',()=>{
   expect(missing.tick('indicate')).toBeUndefined()
   expect(missing.tick('signal')).toBe(missing.tick('leave'))
   expect(roundaboutGuide(missing.frames,'en')!.describe(missing.end).message).toContain('Signal right')
+  expect(missing.replay.exitSignal).toBe('absent')
+  expect(roundaboutGuide(early.frames,'en')!.describe(early.end).message).toContain('passed the first exit')
+  const {record,tick}=drive('third',230,'skip')
+  record.inputs[tick('first')!].signal='right'
+  const frames=reconstruct(record) as RoundaboutState[]
+  const detail=roundaboutGuide(frames,'en')!.describe(frames[tick('second')!])
+  expect(detail.message).toContain('passed the second exit')
+  expect(detail.reading).toContain('Exit 3 · Lehmustie')
+})
+
+it.each([
+  ['wrong',-18,'left','oppositeIndicator','left indicator was on'],
+  ['late',0,'right','indicate','came on just as'],
+  ['before',-12,'off','indicatorOff','went off before'],
+  ['atExit',0,'off','indicatorOff','went off just as'],
+  ['during',6,'off','indicatorOff','went off while'],
+] as const)('explains the recorded exit signal (%s) at its own tick',(reason,offset,signal,key,phrase)=>{
+  const {record,tick}=drive('standard',230,signal==='off' ? 'normal' : 'skip')
+  const leave=tick('leave')!,change=leave+offset
+  record.inputs[change-1].signal=signal
+  const frames=reconstruct(unpackReplay(packReplay(record))) as RoundaboutState[]
+  const replay=roundaboutReplay(frames)!
+  expect(replay.exitSignal).toBe(reason)
+  expect(replay.timeline).toContainEqual({key,tick:change})
+  const fault=Math.max(change,leave)
+  expect(replay.timeline).toContainEqual({key:'signal',tick:fault})
+  const guide=roundaboutGuide(frames,'en')!
+  expect(guide.describe(frames[fault]).message).toContain(phrase)
+  expect(guide.describe(frames[fault-1]).message).not.toContain(phrase)
+  const label=guide.timeline.find(m=>m.tick===change && m.key===key)!.label
+  expect(label).toContain(offset===0?'At exit start':offset>0?'0.1 s after exit began':Math.abs(offset)/60+' s before exiting')
+  expect(guide.describe(frames[fault]).reading).toContain(label)
+  expect(guide.describe(frames[change-1]).reading).not.toContain(label)
+})
+
+it('keeps cancelled and corrected indications in order without inventing a fault or a future exit',()=>{
+  const {record,tick}=drive('standard',230)
+  const on=tick('indicate')!
+  record.inputs[on+9].signal='off'
+  record.inputs[on+29].signal='right'
+  const frames=reconstruct(record) as RoundaboutState[]
+  const replay=roundaboutReplay(frames)!
+  expect(replay.exitSignal).toBeUndefined()
+  expect(frames.at(-1)!.events).toEqual([])
+  expect(replay.timeline.filter(m=>m.key==='indicate').map(m=>m.tick)).toEqual([on,on+30])
+  const guide=roundaboutGuide(frames,'en')!
+  const indicated=guide.timeline.filter(m=>m.key==='indicate')
+  expect(guide.describe(frames[tick('leave')!]).reading).toContain(indicated[1].label)
+  const partial=roundaboutGuide(frames.slice(0,on+11),'en')!
+  expect(partial.timeline.find(m=>m.key==='indicatorOff')?.label).toBe('Indicator off')
+  expect(partial.timeline.some(m=>m.key==='signal')).toBe(false)
 })
 
 it.each([400,2300])('keeps the lane change separate from the exit after waiting %i ticks',delay=>{

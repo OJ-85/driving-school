@@ -10,6 +10,7 @@ import type {Session} from '../sim/replay'
 import type {RoundaboutState} from '../sim/roundabout'
 import {roundaboutNavigation} from '../sim/roundabout-navigation'
 import {circulatingAtEntry,circulatingPose,roundabout,roundaboutRoute} from '../sim/roundabout-road'
+import {HZ} from '../sim/vehicle'
 import {drawTrace,recordedTrace} from './recorded-trace'
 import {roundaboutReplay} from './roundabout-replay'
 import {roundaboutGap,toYieldMarkings} from './roundabout-measurements'
@@ -28,13 +29,31 @@ export function roundaboutGuide(frames:readonly Session[],language:LessonLanguag
     mirror:cockpitGaze[language]['mirror-right'],shoulder:cockpitGaze[language]['shoulder-right']}
   const title=end.dual ? copy.dualTitle : copy.title
   const destination=end.dual ? copy.outerTarget : copy.target(exitNumber,street)
-  const timeline=replay.timeline.map(({key,tick})=>({key,tick,label:labels[key]}))
+  const leave=end.dual ? undefined : replay.timeline.find(m=>m.key==='leave')?.tick
+  const number=new Intl.NumberFormat(language,{maximumFractionDigits:2})
+  function timing(tick:number) {
+    if(leave===undefined) return ''
+    if(tick===leave) return ' · '+copy.timing.at
+    const seconds=number.format(Math.abs(leave-tick)/HZ)
+    return ' · '+seconds+' '+(tick<leave ? copy.timing.before : copy.timing.after)
+  }
+  const isChange=(key:string)=>key==='indicate'||key==='indicatorOff'||key==='oppositeIndicator'
+  const timeline=replay.timeline.map(({key,tick})=>({key,tick,label:labels[key]+(isChange(key) ? timing(tick) : '')}))
+  const changes=timeline.filter(m=>isChange(m.key)).reverse()
   const observations=timeline.filter(m=>m.key==='change' || m.key==='outer')
   const tips=new Map<number,string>()
   // A single lane boundary can trigger several findings. Keep their advice together.
-  for(const event of eventsFor(end,language)) {
+  for(const [index,event] of eventsFor(end,language).entries()) {
     const prior=tips.get(event.tick)
-    tips.set(event.tick,prior ? prior+' '+event.tip : event.tip)
+    const {rule}=end.events[index]
+    let detail=''
+    if(rule==='signal' && replay.exitSignal) detail=copy.signalFault[replay.exitSignal]
+    if(rule==='early') {
+      const arm=timeline.find(m=>m.tick===event.tick && (m.key==='first'||m.key==='second'))
+      if(arm) detail=arm.key==='first' ? copy.earlyFirst : copy.earlySecond
+    }
+    if(rule==='contact' || rule==='nearMiss') detail=event.title+'.'
+    tips.set(event.tick,[prior,detail,event.tip].filter(Boolean).join(' '))
   }
   // Keep the cause with the recorded finding until the next replay marker.
   // Before the markings the car cannot yet occupy the circulating lane, so
@@ -51,13 +70,19 @@ export function roundaboutGuide(frames:readonly Session[],language:LessonLanguag
   const text=sharedStreetReplayText[language]
   function describe(frame:RoundaboutState) {
     const own=[text.own,speed(Math.abs(frame.speed))]
+    const last=frame.dual ? undefined : changes.find(m=>m.tick<=frame.tick)
+    const showChange=last && (frame.phase==='exit' || frame.tick===last.tick)
+    if(!frame.dual && !showChange) own.push(copy.state[frame.signal])
     const remaining=toYieldMarkings(frame)
     if(remaining!==undefined) own.push(copy.markings+' '+distance(remaining))
     const other=[frame.dual ? copy.outerCar : copy.traffic,speed(frame.trafficSpeed)]
     if(frame.braking) other.push(copy.braking)
     const gap=roundaboutGap(frame)
     if(gap) other.push(text.gap+' '+distance(gap.distance))
-    return {...adviceAt(frame),reading:own.join(' · ')+'\n'+other.join(' · ')}
+    const rows=[own.join(' · '),other.join(' · ')]
+    if(showChange) rows.push(copy.lastChange+' · '+last.label)
+    if(!frame.dual && tips.has(frame.tick)) rows.push(destination)
+    return {...adviceAt(frame),reading:rows.join('\n')}
   }
 
   function adviceAt(frame:RoundaboutState) {
