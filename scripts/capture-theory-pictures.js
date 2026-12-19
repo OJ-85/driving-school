@@ -629,11 +629,12 @@ async root => {
     const approaches = {
       'junction-approaches':['koivula-empty','koivula-lane-change-left'],
       'roundabout-approaches':['koivula-roundabout-first','koivula-roundabout-third'],
+      'rural-approaches':['koivula-rural-right','koivula-rural-left'],
     }
     const selected = railwayBatch ? [['koivula-railway-clear',55],['koivula-railway-clear',642,524]]
       : approaches[examBatch] ? examShots.filter(([id])=>approaches[examBatch].includes(id))
       : examBatch === 'narrow-yield' ? examShots.filter(([id]) => id === 'koivula-narrow-yield')
-      : examBatch === 'rural-junctions' ? examShots.filter(([id]) => id === 'koivula-rural-right' || id === 'koivula-rural-left')
+      : examBatch === 'rural-junctions' ? examShots.filter(([id]) => approaches['rural-approaches'].includes(id))
       : examBatch === 'roundabout' ? [...shots,...examShots].filter(([id]) => id.startsWith('koivula-roundabout'))
       : examBatch === 'overtaking' ? examShots.filter(([id]) => id.startsWith('koivula-overtaking-'))
       : examBatch === 'junctions-and-lanes' ? [...shots,...examShots].filter(([id]) => [
@@ -663,11 +664,13 @@ async root => {
         await page.addStyleTag({content:'#road-caption{display:none}'})
       }
       await page.keyboard.down('ArrowUp')
-      await page.evaluate(ticks => window.advanceCapture(ticks),brakeFrom ?? ticks)
+      // Keep the original question IDs but capture before B5 reaches the edge.
+      const captureTick = id === 'koivula-rural-right' ? 24 : id === 'koivula-rural-left' ? 48 : ticks
+      await page.evaluate(ticks => window.advanceCapture(ticks),brakeFrom ?? captureTick)
       await page.keyboard.up('ArrowUp')
       if (brakeFrom !== undefined) {
         await page.keyboard.down('ArrowDown')
-        await page.evaluate(ticks => window.advanceCapture(ticks),ticks-brakeFrom)
+        await page.evaluate(ticks => window.advanceCapture(ticks),captureTick-brakeFrom)
         await page.keyboard.up('ArrowDown')
       }
       if (approach) {
@@ -675,7 +678,7 @@ async root => {
         const limit = Number(await page.locator('#speed-limit').textContent())
         if (!(speed>0 && speed<=limit)) throw Error('Invalid approach speed: '+id+' '+speed+' / '+limit)
       }
-      if ((approach || examBatch === 'rural-junctions') && await page.locator('#parking-brake-switch').getAttribute('lang') !== language) {
+      if (approach && await page.locator('#parking-brake-switch').getAttribute('lang') !== language) {
         throw Error('Wrong cockpit language: '+id)
       }
       if (id === 'koivula-school-zone' && ticks === 145) {
