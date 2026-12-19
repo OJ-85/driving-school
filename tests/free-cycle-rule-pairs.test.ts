@@ -49,7 +49,7 @@ for(const [fault,release,resume] of [['cycleNearMiss',1927,2324],['cycleNearMiss
     const clean=crossing(safe,resume),bad=crossing(release,resume)
     const rule=fault==='cycleNearMiss'
       ? {...junctionRules.nearMiss,...freeCyclePassText.fi,section:'Harjoituksen turvaväli pyöräilijään'}
-      : {...cycleTurn.rules[fault==='cycleYield' ? 'yield' : 'contact'],section:'liite 3.2, B7'}
+      : {...cycleTurn.rules[fault==='cycleYield' ? 'yield' : 'contact'],section:'8 § ja liite 3.2, B7'}
     const {cleanFrames,faultFrames,feedback}=checkRulePair(clean,bad,fault,rule,fault==='cycleYield'?2:1)
     expect(cleanFrames[safe-1]).toEqual(faultFrames[safe-1])
     expect(clean.state.cyclist!.yielded).toBe(true)

@@ -136,6 +136,16 @@
       "checked": "2026-12-19",
       "version": "20261079",
       "rules": {
+        "free-drive.contact": ["4"],
+        "free-drive.cycleYield": ["8", "B7"],
+        "free-drive.cycleContact": ["8", "B7"],
+        "free-drive.unsignedCycleContact": ["4", "24"]
+      }
+    },
+    {
+      "checked": "2026-12-19",
+      "version": "20261079",
+      "rules": {
         "urban.speed": ["8", "C32", "C34"],
         "kallio.turnBan": ["8", "C18"],
         "kallio.cycleContact": ["4"],

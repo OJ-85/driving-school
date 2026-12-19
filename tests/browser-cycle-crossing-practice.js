@@ -126,7 +126,20 @@ async root=>{
         await jump(fault+'-')
         return tick
       }
+      async function checkSource(list) {
+        const row=field(list).locator('li').filter({hasText:exercise.event})
+        await row.waitFor({state:'attached'})
+        if(exercise===closePass) {
+          if(await row.locator('time, a').count()) throw Error('Exercise clearance presented as law')
+          return
+        }
+        const priority=exercise===signed?'Sign B7 requires you to give way':'the cyclist entering from the cycle path must give way'
+        const section=exercise===signed?'section 8 and Annex 3.2, B7':'section 4 and section 24, subsection 4'
+        if(!(await row.innerText()).includes(priority) || !(await row.locator('a').innerText()).includes(section) ||
+          await row.locator('time[datetime="2026-12-19"]').count()!==1) throw Error('Missing crossing priority or source in '+list)
+      }
       async function seek(){
+        await checkSource('rule-events')
         const event=field('rule-events').getByRole('button',{name:exercise.event})
         if(exercise===closePass) {
           const description=await event.locator('..').locator('p').innerText()
@@ -143,9 +156,10 @@ async root=>{
       }
       const tick=await seek()
       if(await guide('en')!==tick) throw Error('Timeline disagrees with feedback')
-      async function replaySavedDrive() {
+      async function replaySavedDrive(language='en') {
         await click('open-history')
         await field('history-replay').waitFor()
+        if(language==='en') await checkSource('saved-events')
         await click('history-replay')
         // The previous replay remains in the DOM while IndexedDB loads the drive.
         await field('history').waitFor({state:'hidden'})
@@ -162,7 +176,7 @@ async root=>{
       const language=exercise===unsigned?'fi':'sv'
       await field('settings-language').selectOption(language)
       await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
-      await replaySavedDrive()
+      await replaySavedDrive(language)
       if(await guide(language)!==tick) throw Error('Saved guide timing changed')
       return {scenario:exercise.id,tick,evidence,theoryPracticeAndHistory:true}
     } finally {await ctx.close()}

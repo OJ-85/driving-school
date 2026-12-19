@@ -1,5 +1,5 @@
 import {beforeAll,expect,it} from 'vitest'
-import {cycleCrossingId as signed,unsignedCycleId as unsigned,unsignedCycleText} from '../src/content/cycle-crossing-practice'
+import {cycleCrossingId as signed,cycleCrossingText,unsignedCycleId as unsigned,unsignedCycleText} from '../src/content/cycle-crossing-practice'
 import {freeCycleCrossing as path,freeCyclePassText,freeCycleStrength} from '../src/content/free-driving'
 import {assess,eventsFor} from '../src/learning/assessment'
 import {prepareCollisions,riderFootprints} from '../src/sim/collisions'
@@ -31,13 +31,18 @@ function pair(id:string,rule:Fault,safe:Control,unsafe:Control,seed=85) {
   const hit=rule==='cycleContact'
   const spec=rule==='cycleNearMiss' ?
     {...junctionRules.nearMiss,...freeCyclePassText.fi,section:'Harjoituksen turvaväli pyöräilijään'} :
-    {...(hit ? cycleTurn.rules.contact : cycleTurn.rules.yield),section:'liite 3.2, B7',
-      ...(id===unsigned && {section:'4 §',tip:unsignedCycleText.fi.tip})}
+    {...(hit ? cycleTurn.rules.contact : cycleTurn.rules.yield),section:'8 § ja liite 3.2, B7',
+      ...(id===unsigned && {section:'4 § ja 24 § 4 mom.',tip:unsignedCycleText.fi.tip})}
   const result=checkRulePair(clean,bad,rule,spec,rule==='cycleYield' ? 2 : 1)
   expect(bad.state.outcome).toBe(hit ? 'collision' : 'finished')
   for(const lang of ['fi','sv','en'] as const) {
     const [row]=eventsFor(bad.state,lang)
     expect(row).toMatchObject({practiceId:id,tick:result.feedback.tick,section:spec.section})
+    if(rule==='cycleNearMiss') expect(row.lawCheckedOn).toBeUndefined()
+    else {
+      expect(row.lawCheckedOn).toBe('2026-12-19')
+      expect(row.tip).toContain((id===signed ? cycleCrossingText : unsignedCycleText)[lang].priority)
+    }
     const guide=cycleCrossingGuide(result.faultFrames,lang,bad.record.inputs)!
     expect(guide.timeline).toContainEqual({tick:row.tick,key:rule+'-'+row.tick,label:row.title})
     expect(guide.describe(result.faultFrames[row.tick]).message).toBe(row.tip)

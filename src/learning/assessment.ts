@@ -19,7 +19,7 @@ import { inspectionReading } from '../sim/technical-inspection'
 import { ruralTour,ruralRoad } from '../sim/rural-tour'
 import { ruralTourText } from '../content/rural-tour-text'
 import { detour, signposted } from '../sim/signposted'
-import { cycleCrossingId, unsignedCycleId, unsignedCycleText } from '../content/cycle-crossing-practice'
+import { cycleCrossingId, cycleCrossingText, unsignedCycleId, unsignedCycleText } from '../content/cycle-crossing-practice'
 import { kallioText } from '../content/kallio-approach'
 import { queueDistance, queueText, stationCarLabels, stationChangeText, stationFork, stationSpeedLimit, stationText } from '../content/kamppi-station'
 import { kallioYieldText, signedCrossingText } from '../content/kallio-crossings'
@@ -267,11 +267,11 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
         return {...rated(e.tick,rule,suffix),practiceId:junctions.stop.id}
       }
       if (e.rule === 'speed' && e.limit!==undefined && e.speedKmh!==undefined) {
-        const rule=ruralRule('signposted','speed',signposted.rules.speed,language)
+        const rule=reviewedRuralRule('signposted','speed',signposted.rules.speed,language)
         const excess=e.speedKmh-e.limit
         const over=excess<1 ? '< 1' : excess.toLocaleString(language,{maximumFractionDigits:1})
         const tip=freeSpeedEvidence[language](e.limit,over)+' '+rule.tip
-        return {...rated(e.tick,{...rule,tip,section:'8 § ja liite 3.3, C32',lawCheckedOn:'2026-12-05'},suffix+' · '+e.limit+' km/h'),
+        return {...rated(e.tick,{...rule,tip},suffix+' · '+e.limit+' km/h'),
           practiceId:signposted.scenarios.koskela.id}
       }
       if (e.rule === 'turnObservation') {
@@ -287,8 +287,12 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       if (e.rule==='cycleYield' || e.rule==='cycleContact') {
         const key=e.rule==='cycleYield' ? 'yield' : 'contact'
         const rule=residentialRule('turn',key,cycleTurn.rules[key],language)
-        if (s.scenarioId===unsignedCycleId) return {...rated(e.tick,{...rule,tip:unsignedCycleText[language].tip,section:'4 §',lawCheckedOn:'2026-12-05'},suffix),practiceId:unsignedCycleId}
-        return {...rated(e.tick,{...rule,section:'liite 3.2, B7',lawCheckedOn:'2026-12-05'},suffix),practiceId:cycleCrossingId}
+        const unsigned=s.scenarioId===unsignedCycleId
+        const tip=unsigned ? unsignedCycleText[language].priority+' '+unsignedCycleText[language].tip :
+          cycleCrossingText[language].priority+' '+rule.tip
+        const section=unsigned ? '4 § ja 24 § 4 mom.' : '8 § ja liite 3.2, B7'
+        const lawCheckedOn=ruleReviewDates.get('free-drive.'+(unsigned ? 'unsignedCycleContact' : e.rule))
+        return {...rated(e.tick,{...rule,tip,section,lawCheckedOn},suffix),practiceId:unsigned ? unsignedCycleId : cycleCrossingId}
       }
       if (e.rule === 'walkerYield' || e.rule === 'walkerContact' || e.rule === 'walkerNearMiss') {
         const rule=e.rule === 'walkerYield' ? 'yield' : e.rule === 'walkerContact' ? 'contact' : 'nearMiss'
@@ -300,7 +304,13 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
       }
       if (e.rule === 'contact') {
         const copy = freeText[language]
-        return rated(e.tick,{...junctionRules.collision,title:copy.contact,tip:copy.contactTip,section:'4 §',lawCheckedOn:'2026-12-05'},suffix)
+        return rated(e.tick,{...junctionRules.collision,title:copy.contact,tip:copy.contactTip,section:'4 §',lawCheckedOn:ruleReviewDates.get('free-drive.contact')},suffix)
+      }
+      if (e.rule==='lane') {
+        const rule=reviewedRuralRule('signposted','lane',signposted.rules.lane,language)
+        const guidance=freePositionTips[language].lane
+        const tip=e.over===undefined ? guidance : lanePositionTip(e.over,language,guidance)
+        return rated(e.tick,{...rule,tip},suffix)
       }
       const rule=ruralRule('signposted',e.rule,signposted.rules[e.rule],language)
       return rated(e.tick,e.rule==='speed' ? {...rule,section:'Harjoituksen nopeusrajoitus'} : {...rule,tip:freePositionTips[language][e.rule]},suffix)
@@ -649,6 +659,22 @@ export function translateSavedAssessment(saved: ReturnType<typeof assess>, end: 
         return true
       }
       // Reconstructing an older replay can produce measurements absent from the saved report.
+      if (end.world==='free-drive' && row.title===event.title) {
+        const fault=end.events[i].rule
+        if (fault==='lane' && event.section===row.section && event.tip===freePositionTips.fi.lane) {
+          archivedTip=freePositionTips[language].lane
+          return true
+        }
+        if (fault==='cycleYield' || fault==='cycleContact') {
+          const key=fault==='cycleYield' ? 'yield' : 'contact'
+          const unsigned=end.scenarioId===unsignedCycleId
+          if (event.section===(unsigned ? '4 §' : 'liite 3.2, B7') &&
+            event.tip===(unsigned ? unsignedCycleText.fi.tip : cycleTurn.rules[key].tip)) {
+            archivedTip=unsigned ? unsignedCycleText[language].tip : residentialRule('turn',key,cycleTurn.rules[key],language).tip
+            return true
+          }
+        }
+      }
       if ((end.world==='school' || end.world==='exam-road') && row.title===event.title) {
         const key=end.events[i]?.rule
         if (key==='children' || key==='limit') {

@@ -28,7 +28,7 @@ it.each(['wait','maintain pace','accelerate'] as const)('records the B7 exercise
     expect(report.scores.some(s=>s.strength?.includes('room to cross Keskuskatu'))).toBe(true)
   } else {
     expect(car.events.some(e=>e.rule===(choice==='maintain pace' ? 'cycleContact' : 'cycleYield'))).toBe(true)
-    expect(report.events).toContainEqual(expect.objectContaining({section:'liite 3.2, B7',practiceId:cycleCrossingId}))
+    expect(report.events).toContainEqual(expect.objectContaining({section:'8 § ja liite 3.2, B7',practiceId:cycleCrossingId}))
   }
   expect((await playRecording(packReplay(record))).state).toEqual(car)
 })

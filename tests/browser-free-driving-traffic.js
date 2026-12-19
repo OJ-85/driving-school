@@ -64,6 +64,11 @@ async root => {
       const eventTick=async title=>{
         const event=field('rule-events').getByRole('button',{name:new RegExp(title)})
         if (await event.count()!==1) throw Error('Expected one '+title+' event')
+        if(!pedestrian && title===impact) {
+          const row=event.locator('..')
+          if(!(await row.locator('a').innerText()).endsWith('section 4') ||
+            await row.locator('time[datetime="2026-12-19"]').count()!==1) throw Error('Missing car impact reference')
+        }
         await event.evaluate(node=>node.click())
         await page.evaluate(()=>window.advanceTraffic())
         return Number(await field('timeline').inputValue())

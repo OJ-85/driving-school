@@ -17,9 +17,9 @@ import { trackClosePass, type PassSample } from './close-pass'
 
 import { advanceFreeCyclist, startFreeCyclist, type FreeCyclist } from './free-cyclist'
 
-type Rule = 'edge' | 'lane' | 'yield' | 'contact' | 'stop' | 'stopYield' | 'cycleYield' | 'cycleContact'
+type Rule = 'edge' | 'yield' | 'contact' | 'stop' | 'stopYield' | 'cycleYield' | 'cycleContact'
 type FreeDriveEvent = {tick:number,street:string} & ({rule:Rule | 'walkerYield' | 'walkerContact'} |
-  {rule:'speed',limit?:number,speedKmh?:number} | {rule:'walkerNearMiss',closePass:ClosePass,position?:PassSample['position']} | {rule:'signal',signalFault:SignalFault} | ({rule:'carNearMiss'} & FreeCarPass) | ({rule:'cycleNearMiss'} & PassSample) | TurnObservationFault)
+  {rule:'lane',over?:number} | {rule:'speed',limit?:number,speedKmh?:number} | {rule:'walkerNearMiss',closePass:ClosePass,position?:PassSample['position']} | {rule:'signal',signalFault:SignalFault} | ({rule:'carNearMiss'} & FreeCarPass) | ({rule:'cycleNearMiss'} & PassSample) | TurnObservationFault)
 export interface FreeDriveState extends Vehicle, DriveFrame, Indicators {
   world:'free-drive'
   scenarioId:string
@@ -107,12 +107,13 @@ export function stepFreeDrive(prev:FreeDriveState,input:Input):FreeDriveState {
   const speed = Math.abs(car.speed)
   const priorSpeeding = prev.speedLimit!==undefined && speedLimit!==prev.speedLimit ? 0 : prev.speeding
   const speeding = speed>speedLimit/3.6 ? priorSpeeding+1 : 0
-  const wrongLane = car.speed > 0.5 && along>7 && along<current.length-7 && z*current.dx-x*current.dz < -0.5 ? prev.wrongLane+1 : 0
+  const over = x*current.dz-z*current.dx
+  const wrongLane = car.speed > 0.5 && along>7 && along<current.length-7 && over > 0.5 ? prev.wrongLane+1 : 0
   let events = prev.events
   function report(rule:Rule) { events=[...events,{tick,rule,street:current.street.name}] }
   if (speeding === HZ) events=[...events,{tick,rule:'speed',street:current.street.name,
     ...(prev.speedLimit!==undefined && {limit:speedLimit,speedKmh:speed*3.6})}]
-  if (wrongLane === HZ) report('lane')
+  if (wrongLane === HZ) events=[...events,{tick,rule:'lane',street:current.street.name,over}]
   let outcome:FreeDriveState['outcome'] = input.cabin === 'finish' && prev.scenarioId===freeDriveId ? 'finished' : 'driving'
   if ([-0.9,0.9].some(x => [-2.2,2.2].some(z => !onRoad(bodyPoint(car,x,z))))) { report('edge'); outcome='off-route' }
   const approach=freeLanes[prev.lane]
