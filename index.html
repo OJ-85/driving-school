@@ -1220,10 +1220,13 @@
         </div>
       </details>
       <h3 id="history-trends-title">Osa-alueiden kehitys</h3>
-      <p id="history-trends-help" class="history-help">Viisi viimeistä arviota osa-alueittain, vanhin vasemmalla. Avaa suoritus valitsemalla arvosana.</p>
-      <table id="history-trends"><thead><tr><th>Osa-alue</th><th>Arvosanat</th><th>Keskiarvo</th></tr></thead><tbody></tbody></table>
       <p id="history-weakest" hidden></p>
-      <button id="history-practice" type="button" class="secondary" hidden></button>
+      <button id="history-practice" type="button" class="secondary" aria-describedby="history-weakest" hidden></button>
+      <p id="history-trends-help" class="history-help">Viisi viimeistä arviota osa-alueittain, vanhin vasemmalla. Avaa suoritus valitsemalla arvosana.</p>
+      <table id="history-trends" aria-labelledby="history-trends-title" aria-describedby="history-trends-help">
+        <thead><tr><th scope="col">Osa-alue</th><th scope="col">Arvosanat</th><th scope="col">Keskiarvo</th></tr></thead>
+        <tbody></tbody>
+      </table>
       <section id="history-stops" aria-labelledby="history-stops-title" hidden>
         <h3 id="history-stops-title">Tunti 20 · Omat pysähtymismatkat</h3>
         <p class="history-help">Viimeisin loppuun ajettu jarrutus kullakin lähtönopeudella ja tienpinnalla.</p>
@@ -1235,7 +1238,8 @@
       <section id="history-detail" aria-labelledby="history-drives">
         <h3 id="history-drives">Ajohistoria</h3>
         <label for="history-drive">Valitse suoritus</label>
-        <select id="history-drive"></select>
+        <select id="history-drive" aria-describedby="history-outcome"></select>
+        <h4 id="history-drive-title"></h4>
         <p id="history-outcome"></p>
         <dl id="saved-grades"></dl>
         <p id="saved-criterion" hidden></p>
