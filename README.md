@@ -246,6 +246,8 @@ Uuden yrityksen uusinta aukeaa siitä hetkestä, jolloin jatkoit ajoa. **Näytä
 
 Kun jatkat ajoa kesken harjoituksen, opettaja reagoi vain jatkokohdan jälkeen syntyneisiin tapahtumiin. Tunnin aloitusohjeen kuulet, kun aloitat alusta.
 
+Kun avaat tunnin **Lisäharjoitukset** ja valitset harjoituksen, voit palata samalle tunnille ja samaan tehtävään valitsemalla **Palaa tunnille** tai **Opetuspolku**. Paluupainike näkyy ennen ajoa ja palautteessa. Peliohjaimella voit painaa B. Kohdistus palaa valitsemaasi lisäharjoitukseen. Jos vaihdat harjoitusta tai lataat sivun uudelleen, opetuspolku jatkuu tallennetun edistymisen mukaan.
+
 Saat lisäharjoitukseen merkinnän **Suoritettu**, kun aloitat harjoituksen tavalliseen tapaan ja ajat sen loppuun ilman vaaratilannetta. **Harjoittele ennen virhettä** tallentaa yrityksesi ajohistoriaan, mutta siitä ei saa suoritusmerkintää edes silloin, kun palaat aivan ajon alkuun.
 
 Väärän teoriavastauksen palautteesta voit avata aiheeseen liittyvän ajoharjoituksen. Kun palaat harjoitusvalintaan, **Jatka teoriaharjoitusta** vie takaisin saman kysymyksen palautteeseen. Kierros säilyy ajoharjoituksen ajan samassa välilehdessä.

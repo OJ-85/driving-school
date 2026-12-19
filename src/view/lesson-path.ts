@@ -29,6 +29,7 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
   const guided = el('guided-mode') as HTMLButtonElement
   const solo = el('solo-mode')
   const advance = el('continue-lesson') as HTMLButtonElement
+  const back = el('return-lesson')
   const examLesson = el('exam-lesson')
   const lessonExam = el('lesson-exam')
   const skipPanel = el('lesson-skip') as HTMLDetailsElement
@@ -39,6 +40,9 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
   const finishedExercises = new Set<string>()
   let lesson: Lesson | undefined
   let index = 0
+  // Keep the return point separate from the active lesson so an optional
+  // drive can never pass the task the learner came from.
+  let extraOrigin: { lesson: Lesson, index: number, id: string } | undefined
   let storageError: 'readError' | 'skipError' | undefined
 
   let mode: Mode = 'ready'
@@ -56,6 +60,7 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
     showBriefing(!goal.hidden && index === 0 ? lesson?.number : undefined, language)
   }
   function selectTask(item: Lesson, step: number) {
+    extraOrigin = undefined
     lesson = item
     index = step
     // A skipped lesson can be reopened from the exam briefing. Keep that
@@ -112,7 +117,18 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
     openLesson((selected ?? path.find(entry => entry.status === 'open') ?? path.find(entry => entry.status === 'skipped') ?? path[0]).lesson)
     if (focus) selector.focus()
   }
+  function returnToLesson() {
+    if (!extraOrigin) return
+    const origin = extraOrigin
+    rememberMode('guided')
+    selectTask(origin.lesson, origin.index)
+    const extras = el('lesson-extras') as HTMLDetailsElement
+    extras.open = true
+    extras.querySelector<HTMLButtonElement>(`button[data-exercise="${origin.id}"]`)?.focus()
+  }
+  back.addEventListener('click', returnToLesson)
   guided.addEventListener('click', () => {
+    if (extraOrigin) return returnToLesson()
     rememberMode('guided')
     if (loading) openWhenLoaded = true
     else if (!lesson) resumeSeries()
@@ -140,6 +156,10 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
     el('title').focus()
   })
   function openStandalone(id?: string, planLesson?: number, practiceSeed?: number) {
+    extraOrigin = undefined
+    showStandalone(id, planLesson, practiceSeed)
+  }
+  function showStandalone(id?: string, planLesson?: number, practiceSeed?: number) {
     startupChanged = true
     openWhenLoaded = false
     lesson = undefined
@@ -222,6 +242,11 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
     updateReading()
     const language = picker.language()
     const copy = progressCopy[language]
+    back.hidden = !picking || !extraOrigin
+    if (extraOrigin) {
+      back.lang = language
+      back.textContent = copy.backToLesson + ' ' + extraOrigin.lesson.number
+    }
     const notice = el('storage-notice')
     notice.hidden = !lesson || !storageError
     if (storageError) {
@@ -279,8 +304,11 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
       start.type = 'button'
       start.className = 'secondary'
       start.textContent = guidedTaskText(exercises.get(id)!, language).title + (finishedExercises.has(id) ? ' · ' + copy.doneItem : '')
-      // Extra practice opens as a standalone drive; the guided tab returns to this lesson.
-      start.addEventListener('click', () => openStandalone(id))
+      start.dataset.exercise = id
+      start.addEventListener('click', () => {
+        extraOrigin = {lesson:current, index, id}
+        showStandalone(id)
+      })
       item.append(start)
       return item
     }))
@@ -335,7 +363,8 @@ export function createLessonPath(choices: GuidedTask[], selectExercise: (id?: st
       updateOptions()
       return key
     },
-    render(next: Mode, frame: DriveFrame) {
+    render(next: Mode, frame: DriveFrame, practiceId: string | undefined) {
+      if (extraOrigin && extraOrigin.id !== practiceId) extraOrigin = undefined
       mode = next
       if (next === 'drive' || next === 'ready') rewoundDrive = false
       clean = passedDrive(frame) && !rewoundDrive

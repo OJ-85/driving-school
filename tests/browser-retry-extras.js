@@ -40,6 +40,16 @@ async root=>{
       await act('leave-vehicle')
       await page.locator('#review').waitFor()
       if(await page.locator('#rule-events').textContent()) throw Error('Expected a clean exit')
+      if(count===3) {
+        await click('#review')
+        if(await page.locator('#return-lesson').isVisible()) throw Error('Unexpected return button during replay')
+        await click('#primary')
+        await page.locator('#return-lesson').waitFor()
+        await click('#return-lesson')
+        if(!await extra.evaluate(el=>el===document.activeElement && el.textContent.includes('Suoritettu')))
+          throw Error('Return did not focus the completed extra')
+        if(!(await page.locator('#lesson-progress').innerText()).includes('0/1')) throw Error('Optional drive passed the core task')
+      }
       await click('#open-history')
       await page.waitForFunction(n=>document.getElementById('history-drive').options.length===n,count,{polling:25})
       await page.reload()
