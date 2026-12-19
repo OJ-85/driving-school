@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Ajovuoro · Arvioinnin tarkastus</title>
+<style>
+*{box-sizing:border-box}
+:root{color:#193931;background:#f2f5ef;font:16px/1.48 system-ui,sans-serif;--line:#cbd7cd;--dark:#133b33;--muted:#456159;accent-color:#136556}
+body,h1,h2,p{margin:0}
+header{background:var(--dark);color:white;border-bottom:4px solid #f4b545}
+main,header>div{max-width:80rem;margin:auto;padding:1.2rem 2rem}
+header>div,.row,nav,.actions{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+header>div,.row,nav{justify-content:space-between}
+.brand{font-size:1.28rem;font-weight:850;font-style:italic;letter-spacing:-.03em}
+.brand b{color:#ffc562;margin-right:.55em}
+h1{font-size:clamp(1.6rem,3vw,2.1rem);letter-spacing:-.04em}
+h2{font-size:1.25rem;letter-spacing:-.02em}
+small,.meta{font-size:.875rem;color:var(--muted)}
+button,select,textarea{font:inherit;color:inherit;background:white;border:1px solid #829d91;border-radius:.5rem;padding:.52rem .76rem;max-width:100%}
+button{font-weight:650;cursor:pointer}
+header button{background:#234e44;color:white;border-color:#96aea4}
+button:hover:enabled{background:#dfebdf;color:var(--dark)}
+:focus-visible{outline:3px solid #d07704;outline-offset:3px}
+button:disabled{opacity:.52;cursor:default}
+.primary{color:white;background:#12604f;border-color:#12604f}
+#summary{font-variant-numeric:tabular-nums;font-weight:650}
+progress{width:100%;height:.65rem}
+nav{margin:1rem 0}
+#case{flex:auto;min-width:0;font-weight:650}
+#status:not(:empty){padding:.55rem .8rem;background:#fff2d6;color:#633f00;margin-top:.7rem;border-left:3px solid #d07704}
+.layout{display:grid;grid-template-columns:1.1fr 1fr;gap:1.2rem;align-items:start}
+article,aside{min-width:0;background:#fff;border:1px solid var(--line);border-radius:1rem;padding:1.3rem}
+#brief,#help{margin:.35rem 0 .9rem;color:var(--muted)}
+#visual{display:grid;grid-template-columns:3fr 2fr;background:var(--dark);border-radius:.7rem;overflow:hidden}
+svg{display:block;width:100%;height:100%;background:#c9dcc2;max-height:24rem}
+#cabin{grid-column:1/-1;color:white;padding:1.35rem;display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+#cabin span{border:1px solid #699183;border-radius:.4rem;padding:1rem}
+#instruments{align-self:center;color:#fff;padding:.85rem;font-size:.94rem;font-variant-numeric:tabular-nums}
+#instruments b{display:block;font-size:.82rem;color:#cfe4dc}
+#instruments div+div{margin-top:.64rem}
+#instruments div:first-child b{color:#ffd37a}
+#instruments div:nth-child(2) b{color:#9edbff}
+#slider{width:100%;margin:1rem 0 .42rem}
+#clock{font-variant-numeric:tabular-nums;font-size:.92rem}
+#moments{display:flex;gap:.38rem;flex-wrap:wrap;margin-top:.8rem}
+#moments button,#events button{font-size:.84rem;padding:.35rem .55rem;border-color:#abc0b3}
+button[data-tick][aria-current]{background:var(--dark);color:white}
+select:disabled{opacity:1;color:#193931;background:#edf2ed}
+.rating{display:grid;grid-template-columns:minmax(0,1fr) minmax(7.7rem,auto);align-items:center;gap:.5rem;border-top:1px solid var(--line);padding:.68rem 0}
+.rating select{width:100%}
+.rating strong{grid-column:1/-1;background:#edf5ee;padding:.45rem .65rem;border-radius:.5rem;font-size:.94rem}
+.rating strong.different{color:#643e00;background:#fff0ce}
+#comment{display:block;width:100%;margin:.3rem 0 .6rem;resize:vertical;min-height:4rem}
+#events section{margin-top:.75rem;padding-top:.7rem;border-top:1px solid var(--line)}
+#events p{margin:.25rem 0}
+#events p:first-of-type{font-weight:650}
+#compare{width:100%}
+footer{padding:1rem 0;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:900px){main,header>div{padding:1rem} .layout{grid-template-columns:1fr}#visual{grid-template-columns:1fr 1fr}#case{order:-1;flex-basis:100%}}
+@media(max-width:525px){
+ main,header>div,article,aside{padding:.8rem}
+ header button,nav button,nav select{font-size:.875rem;padding:.5rem}
+ #visual{display:block}svg{height:16rem}
+ #instruments,#cabin{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+ #cabin span{padding:.4rem}#instruments div+div{margin-top:0}
+ .rating{grid-template-columns:1fr}
+}
+</style>
+<header><div>
+  <div class="brand"><b>///</b>Ajovuoro</div>
+  <div class="actions">
+    <button id="load">Avaa arviot</button><input id="file" type="file" accept=".json" hidden>
+    <button id="save">Lataa arviot</button>
+  </div>
+</div></header>
+<main>
+  <div class="row"><h1>Arvioinnin tarkastus</h1><span id="summary"></span></div>
+  <progress id="progress" aria-label="Vertailtu"></progress>
+  <p class="meta">Tee oma arvio ennen vertailua. Lataa arviot tiedostona ennen sulkemista. Voit jatkaa avaamalla tiedoston tässä versiossa.</p>
+  <p id="status" role="status"></p>
+  <nav aria-label="Tapaukset">
+    <button id="prev">← Edellinen</button>
+    <select id="case" aria-label="Valitse tapaus"></select>
+    <button id="next">Seuraava →</button>
+    <button id="differences">Seuraava ero</button>
+  </nav>
+  <div class="layout">
+    <article>
+      <h2 id="title"></h2>
+      <p id="brief"></p>
+      <div id="drive">
+        <div id="visual">
+          <svg id="map" role="img" aria-label="Ajotilanne ylhäältä. Oma auto on keltainen ja toinen auto sininen.">
+            <defs>
+              <pattern id="grid" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M5 0H0V5" fill="none" stroke="#b6ceae" stroke-width=".08"/></pattern>
+              <g id="vehicle">
+                <rect x="-.9" y="-2.2" width="1.8" height="4.4" rx=".35" stroke="#152f2c" stroke-width=".12"/>
+                <path d="M-.72 -1.42 H.72 L.58 -.72 H-.58Z M-.65 1.4H.65L.58 .85H-.58Z" fill="#163e47"/>
+                <path d="M-.68 -1.98h.44 M.24 -1.98h.44" stroke="white" stroke-width=".18"/>
+              </g>
+            </defs>
+            <rect x="-100" y="-100" width="200" height="200" fill="url(#grid)"/>
+            <g id="roads" fill="#59645f"></g>
+            <g id="other"><use href="#vehicle" fill="#6ac4ff"/><path id="braking" d="M-.75 2h.5 M.25 2h.5" stroke="#ff422d" stroke-width=".26"/></g>
+            <g id="own"><use href="#vehicle" fill="#ffca4f"/><path id="indicator" d="M-.96 -1.85v.7 M-.96 1.15v.7" stroke="#ff9d00" stroke-width=".35"/></g>
+            <path id="gap" stroke="white" vector-effect="non-scaling-stroke" stroke-width="2"/>
+          </svg>
+          <div id="cabin" hidden></div>
+          <div id="instruments"></div>
+        </div>
+        <input id="slider" type="range" min="0" value="0" aria-label="Ajon hetki">
+        <div class="row"><div class="actions"><button id="play" class="primary">Toista</button><button id="zoom" aria-pressed="false">Lähikuva</button></div><span id="clock"></span></div>
+        <div id="moments" role="group" aria-label="Havainnot"></div>
+      </div>
+      <div id="exam"></div>
+    </article>
+    <aside>
+      <h2 id="heading" tabindex="-1">Oma arvio</h2>
+      <p id="help"></p>
+      <form id="form">
+        <div id="ratings"></div>
+        <label for="comment">Perustelut ja muutosehdotukset</label>
+        <textarea id="comment" rows="2" maxlength="1600" placeholder="Jätä henkilötiedot pois."></textarea>
+        <button id="compare" class="primary">Vertaa pelin arvioon</button>
+      </form>
+      <div id="events"></div>
+    </aside>
+  </div>
+  <footer class="meta">Harjoitusaineisto liikenneopettajalle. Vertailu ei tarkoita hyväksyntää. Aineistoversio <code id="version"></code></footer>
+</main>
+<!-- review -->
+</html>
