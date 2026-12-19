@@ -520,6 +520,8 @@ Puistoympyrän uusinnassa voit valita aikajanalta vilkun syttymisen, suunnan vai
 
 Pihlajakadun uusinnassa voit valita erikseen peili- ja katvehavainnot ennen sivuuttamista ja ennen paluuta. Puuttuva havainto näkyy ilman aikaleimaa. Yläkuvan keltainen viiva näyttää oman ajolinjasi ja sininen vastaantulijan reitin. Vertaa paluun aloitusta hetkeen, jolloin auton takaosa ohitti viimeisen pysäköidyn auton.
 
+Yläkuvassa keltainen kehys osoittaa lähimmän pysäköidyn auton. Numero vastaa palautteen numerointia ajosuunnassa. Valkoinen viiva mittaa välin pysäköityyn autoon ja vaaleansininen vastaantulijaan. Näet lukemat, kun väli on enintään kymmenen metriä. Lähellä rivin loppua näet erikseen, paljonko auton takaosalla on vielä matkaa rivin ohi tai kuinka pitkälle se on jo ehtinyt. **Näytä virhehetki** vie ensin vastaantulijan pakotettuun jarrutukseen tai törmäykseen. Jos kumpaakaan ei ollut, pääset suoraan ensimmäiseen liian pieneen väliin. Havainnointi- ja vilkkuvirheet säilyvät aikajanalla.
+
 Yläkuvassa näet molemmat tulosuunnat jo ajon alussa. Voit verrata autojen etäisyyksiä samalla mittakaavalla koko kohtaamisen ajan. Kadun nimi ja vastaantulijan tilanne näkyvät kadun vasemmalla puolella.
 
 Pihlajakadun yläkuvassa näet B3- ja B4-merkit ajolinjojen kanssa. Tapahtumien yhteydessä näet molempien autojen nopeudet, liikennemerkkien nimet ja jäljellä olevan matkan merkille. Peli mittaa etäisyyden kadun suunnassa auton etummaisesta kohdasta. Kun auton keula ohittaa merkin, matkalukema poistuu. Merkittömässä harjoituksessa näet molempien autojen nopeudet.

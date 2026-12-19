@@ -95,6 +95,7 @@ import { createReplayGuide } from './replay-guide'
 import { junctionMistakeTick } from './junction-replay'
 import { cycleTurnConflictTick } from './cycle-turn-guide'
 import { leftTurnIncidentTick } from './left-turn-guide'
+import { narrowIncidentTick } from './narrow-street-guide'
 import { showStoppingComparison } from './stopping-comparison'
 import { driverAssistsSource, stoppingDistanceSource } from '../content/braking-surfaces'
 
@@ -718,7 +719,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
   function explainReplayEvent() {
     const end = playback!.last
     const junctionIncident = end.world === 'street' && end.junction === 'right' && end.events.some(event => event.tick === position)
-    if (!junctionIncident && !['crossing','cycle-turn','left-turn','roundabout'].includes(end.world)) return
+    if (!junctionIncident && !['crossing','cycle-turn','left-turn','roundabout','narrow-street'].includes(end.world)) return
     const panel = el('drive-panel'), guide = el('junction-guide')
     const phase = el('junction-phase')
     phase.focus({preventScroll:true})
@@ -1003,7 +1004,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         update()
       }
       const conflict = end.world === 'cycle-turn' ? cycleTurnConflictTick(end,start)
-        : end.world === 'left-turn' ? leftTurnIncidentTick(end,start) : undefined
+        : end.world === 'left-turn' ? leftTurnIncidentTick(end,start)
+        : end.world === 'narrow-street' ? narrowIncidentTick(end,start) : undefined
       const mistake = end.world === 'street' ? junctionMistakeTick(end) : conflict ?? end.eventTick
       eventJump = start === undefined ? mistake : conflict ?? attemptEvents({assessment,retryFromTick:start})
         .reduce<number|null>((first,event)=>first===null || event.tick<first ? event.tick : first,null)

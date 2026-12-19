@@ -188,6 +188,20 @@
               <path id="trace-extra-future" stroke-dasharray=".6 .65"/>
               <path id="trace-extra-arrow"/>
             </g>
+            <g id="narrow-street-routes" display="none">
+              <path id="narrow-oncoming-gap" stroke="#8ee8ff" stroke-width="2" vector-effect="non-scaling-stroke"/>
+              <path id="narrow-parked-gap" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/>
+              <g id="narrow-parked" display="none">
+                <rect id="narrow-parked-body" stroke="#ffcb61" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+                <g id="narrow-parked-badge" font-size="13" text-anchor="middle" font-weight="700">
+                  <path d="M0 0 H13" stroke="#19332e" stroke-width="2"/>
+                  <rect x="12" y="-12" width="92" height="24" rx="6" fill="#19332e"/>
+                  <circle cx="25" r="9" fill="#ffcb61"/>
+                  <text id="narrow-parked-number" x="25" y="4.5" fill="#19332e"/>
+                  <text id="narrow-parked-distance" x="69" y="4.5" fill="#fff"/>
+                </g>
+              </g>
+            </g>
             <g id="left-turn-routes" display="none">
               <g stroke="#8ee8ff">
                 <path id="trace-following-past" opacity=".65"/>

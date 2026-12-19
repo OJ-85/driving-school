@@ -101,6 +101,7 @@ const smoke = [
   'tests/browser-parking.js?cityLanguage=sv',
   'tests/browser-parking.js?cityLanguage=en',
   'tests/browser-narrow-street-guide.mjs',
+  'tests/browser-narrow-clearance.js?seed=fixed',
   'tests/browser-shared-streets.js?street=home',
   'tests/browser-shared-streets.js?street=walk',
   'tests/browser-shared-streets.js?street=cycle',

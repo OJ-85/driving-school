@@ -45,24 +45,49 @@ async root=>{
       for (const code of held) key(code,false)
       if (document.getElementById('review').hidden) throw Error('Narrow-street drive did not finish')
     })
-    async function checkParkedCars(){
+    async function checkParkedCars(width,height){
+      await page.setViewportSize({width,height})
+      await page.waitForFunction(()=>{
+        window.advanceStreet()
+        const svg=document.querySelector('#junction-paths svg'),box=svg.viewBox.baseVal
+        return Math.abs(box.width/box.height-svg.clientWidth/svg.clientHeight)<.005
+      },null,{polling:25})
+      await field('jump').press('Enter')
+      if(await field('timeline').inputValue()!=='192') throw Error('Expected the first tight pass before reviewing the earlier checks')
       for (const [car,tick,cm] of [[1,192,7],[2,246,31],[3,291,55]]) {
         const row=field('rule-events').locator('li').filter({hasText:'Sivuvara jäi pieneksi'}).filter({hasText:car+'. pysäköity auto'})
         if (!(await row.textContent()).includes(cm+' cm')) throw Error('Incorrect gap to parked car '+car)
         if (await row.locator('a,time').count()) throw Error('Exercise clearance shown as a legal threshold')
-        await row.getByRole('button',{name:/Sivuvara jäi pieneksi/}).evaluate(node=>node.click())
+        await row.getByRole('button',{name:/Sivuvara jäi pieneksi/}).press('Enter')
+        await page.evaluate(()=>window.advanceStreet())
         if (Number(await field('timeline').inputValue())!==tick) throw Error('Incorrect closest frame for parked car '+car)
+        const shown=await field('shared-reading').textContent()
+        if(!shown.includes(car+'. pysäköity auto · Väli '+cm+' cm')) throw Error(shown)
+        const visible=await page.evaluate(({car,cm})=>{
+          const el=id=>document.getElementById(id)
+          const rect=id=>el(id).getBoundingClientRect()
+          const badge=rect('narrow-parked-badge'),body=rect('narrow-parked-body'),road=rect('viewport')
+          const phase=rect('junction-phase')
+          return el('narrow-parked-number').textContent===String(car) &&
+            el('narrow-parked-distance').textContent===cm+' cm' && el('narrow-parked-gap').getTotalLength()>0 &&
+            badge.right<=road.right && badge.bottom<rect('meeting-player').top &&
+            Math.abs(badge.top+badge.bottom-body.top-body.bottom)<1 &&
+            document.activeElement===el('junction-phase') &&
+            [phase.top+1,phase.bottom-1].every(y=>document.elementFromPoint(phase.left+1,y)===el('junction-phase'))
+        },{car,cm})
+        if(!visible) throw Error('Check the map label and explanation for parked car '+car+' at '+width+'×'+height)
       }
     }
     await click('review')
-    await checkParkedCars()
+    await checkParkedCars(1024,600)
     await page.reload()
     await field('startup').waitFor({state:'hidden'})
     await click('open-history')
     await field('history-replay').waitFor()
     await click('history-replay')
     await field('replay-tools').waitFor()
-    await checkParkedCars()
+    await checkParkedCars(360,740)
+    await checkParkedCars(320,520)
     return {parkedClearanceCm:[7,31,55],closestTicks:[192,246,291],savedReplay:true}
   } finally {await context.close()}
 }

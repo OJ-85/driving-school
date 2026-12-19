@@ -41,9 +41,14 @@ export function startNarrowStreet(seed = narrowStreet.seed, variant: FileVariant
   }
 }
 
-export function behindParkedRow(s: NarrowStreetState) {
+// Signed longitudinal distance from the back corner to the end of the row.
+export function parkedRowMargin(s: NarrowStreetState) {
   const rear = s.z + halfLength * Math.abs(Math.cos(s.heading)) + halfWidth * Math.abs(Math.sin(s.heading))
-  return rear < lastZ - halfLength
+  return lastZ - halfLength - rear
+}
+
+export function behindParkedRow(s: NarrowStreetState) {
+  return parkedRowMargin(s)>0
 }
 
 export function approachingLastCar(s: NarrowStreetState) {
