@@ -17,8 +17,10 @@ const footprints = {
   meetingSpace: { x: car.x + narrowStreet.map.meetingClearance, y: car.y },
   parkedSpace: { x: car.x + narrowStreet.map.clearanceTarget, y: car.y },
 }
+// A successful script stays usable even if the separate WASM request fails.
+let rapier: typeof import('@dimforge/rapier2d-deterministic-compat') | undefined
 async function initialize() {
-  const R = await import('@dimforge/rapier2d-deterministic-compat')
+  const R = rapier ??= await import('@dimforge/rapier2d-deterministic-compat')
   await R.init()
   const box = ({ x, y }: typeof car) => new R.Cuboid(x, y)
   return { R, car: box(car), train:box(railway.trainBody), ambulance:box(ambulanceBody), tram:box(footprints.tram), bus: box(footprints.bus), bicycle: box(footprints.bicycle), scooter: box(footprints.scooter), pedestrian: new R.Ball(pedestrianRadius),

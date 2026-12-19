@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { defineConfig } from 'vite'
+import { defineConfig, normalizePath } from 'vite'
 // Reject invalid bundled scenarios before starting the dev server or producing a release.
 import './src/content/road-scenarios.ts'
 
@@ -11,11 +11,12 @@ import './src/content/road-scenarios.ts'
 // keep the compat package, which runs without a wasm loader. Both builds share the same
 // deterministic Rust core, so collision results and replays are identical.
 const browserRapier = !process.env.VITEST
+const rapierModule = fileURLToPath(new URL('./scripts/rapier.js',import.meta.url))
 
 export default defineConfig({
   resolve: browserRapier ? {
     alias: [
-      { find: /^@dimforge\/rapier2d-deterministic-compat$/, replacement: fileURLToPath(new URL('./scripts/rapier.js',import.meta.url)) },
+      { find: /^@dimforge\/rapier2d-deterministic-compat$/, replacement: rapierModule },
       // Route Rapier's raw.js to the same bindings as our explicit, retryable init().
       { find: /^\.\/rapier_wasm2d$/, replacement: '@dimforge/rapier2d-deterministic/rapier_wasm2d_bg.js' },
     ],
@@ -41,6 +42,16 @@ export default defineConfig({
     },
   },
   plugins: [{
+    name: 'retry-rapier-import',
+    apply: 'build',
+    renderDynamicImport({ targetModuleId }) {
+      if (targetModuleId !== normalizePath(rapierModule)) return
+      // Browsers can remember a rejected import for the life of the tab.
+      // A fragment gives each import a fresh module identity while keeping
+      // the HTTP request and the installed offline pack's asset URL identical.
+      return { left: 'import(', right: ' + "#" + performance.now())' }
+    },
+  }, {
     name: 'game-resource-cache',
     apply: 'build',
     writeBundle({ dir }, bundle) {

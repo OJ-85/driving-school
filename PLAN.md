@@ -2,6 +2,10 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Tasa-arvoisen risteyksen virhehetki (vaihe 0, 7.3, 8.4 ja 8.6). Uusinta näyttää ensin tilanteen, jossa toinen kuljettaja joutui jarruttamaan, autot ohittivat toisensa läheltä tai ne törmäsivät. Aiempi puuttuva katse säilyy tapahtumissa ja arvioinnissa. Jos katse jäi ainoaksi virheeksi, painike vie risteykseen ajoon. Selitys näkyy tien kanssa samanaikaisesti myös puhelimessa. Selaintestit tarkistavat näppäimistön ja kosketusnäytön, oppijan oman ja tallennetun ajon sekä esimerkkiajon jarrutuksen ja törmäyksen kolmella kielellä.
+
+Esimerkkiajon latauksen voi käynnistää uudelleen samassa välilehdessä, vaikka selain muistaisi törmäystunnistuksen JavaScript-moduulin epäonnistuneen latauksen. Jos vain WebAssembly-tiedoston lataus keskeytyy, peli käyttää jo ladattua moduulia.
+
 Keskeneräisen itsearvioinnin jatkaminen (8.7, 11.8 ja 16.9–16.10). Jos toinen koeajo odottaa itsearviointia, koehistorian painike avaa uusimman keskeneräisen arvioinnin ja siirtää kohdistuksen ensimmäiseen puuttuvaan vastaukseen. Valinnat säilyvät koeajoittain edistymisikkunan sulkemiseen asti. Vasta lähettäminen tallentaa vastaukset ja paljastaa tuloksen. Selaintesti tarkistaa kahden keskeneräisen arvioinnin erottelun, valmiusmittarin, kohdistuksen sekä palautteen tallenteen kanssa ja ilman sitä. Kapealla näytöllä oma ja pelin arvio ovat vierekkäin osa-alueen nimen alla.
 
 Arvosanoista ajopalautteeseen (15.1, 15.2 ja 16.10). Harjoitussuosituksen voi avata näppäimistöllä ennen arvosanataulukkoa. Kapealla näytöllä osa-alueen viisi arvosanaa ja keskiarvo mahtuvat samalle riville. Tunnin 20 pysähtymismatkat näkyvät pinnan ja lähtönopeuden alla. Valitun ajon koko nimi näkyy palautteen yhteydessä. Selaintesti ajaa viisi harjoitusta, avaa vanhemman ajon arvosanasta ja tarkistaa kohdistuksen myös uusinnasta palatessa kaikilla kolmella kielellä.

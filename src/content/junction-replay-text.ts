@@ -1,5 +1,7 @@
 export const junctionReplayText = {
   fi:{
+    missedCheck:'Keltaisen auton keula ylitti risteyksen reunan ennen kuin kuljettaja tarkisti molemmat sivukadut. Katso vasemmalle ja oikealle jo lähestyessäsi.',
+    forcedBrake:'Keltainen auto ajoi oikealta tulevan sinisen auton eteen. Sinisen auton kuljettaja joutui jarruttamaan. Odota, että oikealta tuleva pääsee ensin.',
     paths:'Näytä ajolinjat ylhäältä', checks:'Katseet ennen risteystä',
     left:'Vasen',right:'Oikea',missing:'Ei katsetta',emptyTitle:'Tarkista molemmat sivukadut',
     yieldTitle:'Väistä molemmista suunnista tulevia',stopTitle:'STOP · Pysähdy ja väistä risteävää liikennettä',
@@ -25,7 +27,7 @@ export const junctionReplayText = {
       entry:'Keltaisen auton keula ylitti risteyksen reunan. Vertaa katseiden ajankohtia tähän hetkeen.',
       passed:'Oikealta tullut auto ohitti ajolinjan. Tarkista vielä, tuleeko sen takana muita.',
       braking:'Keltainen auto ajoi sinisen eteen. Sinisen auton kuljettaja joutui jarruttamaan.',
-      collision:'Autot törmäsivät. Palaa risteykseen ajoon ja katso, missä oikealta tullut auto oli.',
+      collision:'Autot törmäsivät. Keltaisen auton olisi pitänyt väistää oikealta tullutta autoa. Palaa risteykseen ajoon ja vertaa autojen sijainteja.',
       nearMiss:'Autot ohittivat toisensa läheltä. Vertaa ajolinjoja juuri ennen tätä hetkeä.',
       clear:'Oikealta tullut liikenne pääsi jatkamaan esteettä.',
       empty:'Risteys oli vapaa. Tarkista alta, mihin kuljettaja katsoi ennen ylitystä.',
@@ -33,6 +35,8 @@ export const junctionReplayText = {
     },
   },
   sv:{
+    missedCheck:'Den gula bilens front passerade korsningens kant innan föraren kontrollerat båda sidogatorna. Se åt vänster och höger redan på väg mot korsningen.',
+    forcedBrake:'Den gula bilen körde ut framför den blå bilen från höger. Föraren av den blå bilen var tvungen att bromsa. Låt bilen från höger köra först.',
     paths:'Visa körlinjer ovanifrån',checks:'Blickar före korsningen',
     left:'Vänster',right:'Höger',missing:'Ingen blick',emptyTitle:'Kontrollera båda sidogatorna',
     yieldTitle:'Väj för trafik från båda hållen',stopTitle:'STOP · Stanna och väj för trafik från båda hållen',
@@ -58,7 +62,7 @@ export const junctionReplayText = {
       entry:'Den gula bilens front passerade korsningens kant. Jämför tidpunkterna för blickarna med detta ögonblick.',
       passed:'Bilen från höger har passerat körlinjen. Kontrollera om fler bilar följer efter.',
       braking:'Den gula bilen körde ut framför den blå. Föraren av den blå bilen var tvungen att bromsa.',
-      collision:'Bilarna kolliderade. Gå tillbaka till infarten och se var bilen från höger befann sig.',
+      collision:'Bilarna kolliderade. Den gula bilen borde ha väjt för bilen från höger. Gå tillbaka till infarten och jämför bilarnas positioner.',
       nearMiss:'Bilarna passerade nära varandra. Jämför körlinjerna strax före detta ögonblick.',
       clear:'Trafiken från höger kunde fortsätta obehindrat.',
       empty:'Korsningen var fri. Se nedan åt vilka håll föraren tittade före korsningen.',
@@ -66,6 +70,8 @@ export const junctionReplayText = {
     },
   },
   en:{
+    missedCheck:'The yellow car entered the junction before the driver checked both side streets. Look left and right on the approach.',
+    forcedBrake:'The yellow car pulled out in front of the blue car from the right. The other driver had to brake. Let the car from the right go first.',
     paths:'Show paths in overhead view',checks:'Side checks before entry',
     left:'Left',right:'Right',missing:'No check',emptyTitle:'Check both side streets',
     yieldTitle:'Give way to traffic from both sides',stopTitle:'STOP · Stop and give way to both sides',
@@ -91,7 +97,7 @@ export const junctionReplayText = {
       entry:'The front of the yellow car entered the junction. Compare this moment with the side checks.',
       passed:'The car from the right has crossed your path. Check for another car behind it.',
       braking:'The yellow car pulled out in front of the blue car. The other driver had to brake.',
-      collision:'The cars collided. Go back to junction entry to see where the car from the right was.',
+      collision:'The cars collided. The yellow car should have given way to the car from the right. Go back to junction entry and compare their positions.',
       nearMiss:'The cars passed close together. Compare their paths just before this moment.',
       clear:'Traffic from the right continued unhindered.',
       empty:'The junction was clear. See which way the driver looked before crossing.',

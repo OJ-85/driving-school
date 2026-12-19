@@ -616,9 +616,11 @@
           <button type="button" class="secondary" id="camera">Vaihda ohjaamoon</button>
         </div>
         <button type="button" class="secondary" id="retry-start" hidden></button>
+        <button type="button" class="secondary" id="jump" hidden>Näytä virhehetki</button>
+        <button type="button" class="secondary" id="rut-change" hidden>Näytä urakosketuksen muutos</button>
         <section id="junction-guide" hidden aria-labelledby="junction-guide-title">
           <h3 id="junction-guide-title"></h3>
-          <p id="junction-phase"></p>
+          <p id="junction-phase" tabindex="-1"></p>
           <p id="shared-reading" hidden></p>
           <figure id="inspection-preview" aria-hidden="true" hidden>
             <figcaption></figcaption>
@@ -628,8 +630,6 @@
           <div id="junction-moments"></div>
           <label><input id="show-paths" type="checkbox" checked> <span id="paths-label"></span></label>
         </section>
-        <button type="button" class="secondary" id="jump" hidden>Näytä virhehetki</button>
-        <button type="button" class="secondary" id="rut-change" hidden>Näytä urakosketuksen muutos</button>
         <label for="observations">Katsehavainnot</label>
         <select id="observations"></select>
       </section>
