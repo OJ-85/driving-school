@@ -25,7 +25,7 @@ export const lanePictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
         explanation:'C32 sets the maximum speed from the sign onwards. Your speed of 28 km/h is within that limit. Conditions at the roadworks may call for a lower speed.'},
     },
     prompt:'Onko nopeutesi oltava 30-merkin kohdalla enintään 30 km/h?', correct:0,
-    explanation:'C32 osoittaa suurimman sallitun nopeuden merkin kohdalta alkaen. Kuvan 28 km/h on rajan sisällä. Työmaan olosuhteet voivat vaatia vielä hitaampaa ajoa.', section:'5 § ja liite 3.3, C32',
+    explanation:'C32 osoittaa suurimman sallitun nopeuden merkin kohdalta alkaen. Kuvan 28 km/h on rajan sisällä. Työmaan olosuhteet voivat vaatia vielä hitaampaa ajoa.', section:'5 ja 8 § sekä liite 3.3, C32',
   },
   {
     id:'kuva-koivula-roadworks-controller-630', kind:'picture', scene:{scenarioId:'koivula-roadworks-controller',description:'Mittari näyttää nollaa. Ohjaaja pitää punareunaista keltaista kiekkoa kohti kuljettajaa. Sininen auto lähestyy vasenta kaistaa.'},
@@ -38,7 +38,7 @@ export const lanePictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
         explanation:'The controller is using C1 to signal you to stop. Stay where you are and leave the adjacent lane clear for the oncoming car.'},
     },
     prompt:'Saatko lähteä vasemmalle sulkuaidan ohi, jos kytket vilkun nyt?', correct:1,
-    explanation:'Ohjaajan näyttämä C1 on pysäytysmerkki. Pysy pysähtyneenä ja jätä viereinen kaista vastaantulijalle.', section:'8 ja 65 §',
+    explanation:'Ohjaajan näyttämä C1 on pysäytysmerkki. Pysy pysähtyneenä ja jätä viereinen kaista vastaantulijalle.', section:'8 ja 65 § sekä liite 3.3, C1',
   },
   {
     id:'kuva-koivula-roadworks-controller-852', kind:'picture', scene:{scenarioId:'koivula-roadworks-controller',description:'Sininen auto näkyy jo vasemmassa sivupeilissä. Edessä ohjaaja pitää yhä kiekon keltaista etupuolta näkyvissä.'},
@@ -51,7 +51,7 @@ export const lanePictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
         explanation:'The controller is still signalling you to stop. Wait for permission to proceed even after the car has passed.'},
     },
     prompt:'Onko sinun edelleen odotettava, vaikka vastaantulija näkyy jo peilissä?', correct:0,
-    explanation:'Ohjaaja pitää pysäytysmerkin edelleen sinun suuntaasi. Odota hänen ajolupaansa myös auton sivuutettua sinut.', section:'8 ja 65 §',
+    explanation:'Ohjaaja pitää pysäytysmerkin edelleen sinun suuntaasi. Odota hänen ajolupaansa myös auton sivuutettua sinut.', section:'8 ja 65 § sekä liite 3.3, C1',
   },
   {
     id:'kuva-koivula-roadworks-controller-958', kind:'picture', scene:{scenarioId:'koivula-roadworks-controller',description:'Ohjaaja on siirtynyt sivuun ja kiekon harmaa tausta näkyy. Sulkuaita on edessä oikealla kaistalla. Mittaristossa lukee Vasen.'},
@@ -90,7 +90,7 @@ export const lanePictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
         explanation:'The 30 km/h limit continues after you pass the work area. The higher limit begins when you reach the 50 km/h sign ahead.'},
     },
     prompt:'Saatko nostaa nopeuden 45 kilometriin tunnissa jo kuvauspaikassa?', correct:1,
-    explanation:'Työmaan ohittaminen ei päätä 30 km/h:n rajoitusta. Suurempi rajoitus alkaa vasta edessä näkyvän 50-merkin kohdalta.', section:'9 § ja liite 3.3, C32',
+    explanation:'Työmaan ohittaminen ei päätä 30 km/h:n rajoitusta. Suurempi rajoitus alkaa vasta edessä näkyvän 50-merkin kohdalta.', section:'8 § ja liite 3.3, C32',
   },
   {
     id:'kuva-koivula-detour-koskela-228', kind:'picture', scene:{scenarioId:'koivula-detour-koskela',description:'Keltaisessa taulussa lukee mustalla KOSKELA ja nuoli osoittaa oikealle. Edessä näkyy sulkuaita.'},
@@ -103,7 +103,7 @@ export const lanePictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
         explanation:'The yellow background and black lettering indicate a temporary traffic arrangement. The arrow beside Koskela directs you to the right.'},
     },
     prompt:'Ohjaako kuvan opaste Koskelaan menevän kuljettajan tilapäiselle reitille oikealle?', correct:0,
-    explanation:'Keltainen pohja ja musta teksti osoittavat tilapäistä liikennejärjestelyä. Koskelan nimen vieressä oleva nuoli ohjaa oikealle.', section:'liite 3.6, F1–F3',
+    explanation:'Keltainen pohja ja musta teksti osoittavat tilapäistä liikennejärjestelyä. Koskelan nimen vieressä oleva nuoli ohjaa oikealle.', section:'81 § ja liite 3.6, F1–F3',
   },
   {
     id:'kuva-koivula-detour-koskela-625', kind:'picture', scene:{scenarioId:'koivula-detour-koskela',description:'Oikealle haarautuu avoin tie. Suoraan jatkuvan tien poikki kulkee punakeltainen aita, jonka vieressä on pyöreä punareunainen keltainen merkki.'},
@@ -129,7 +129,7 @@ export const lanePictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
         explanation:'The sign shows the route to take. When turning left, give way to oncoming traffic.'},
     },
     prompt:'Antaako keltainen suuntanuoli sinulle etuajo-oikeuden vastaan tulevaan autoon nähden?', correct:1,
-    explanation:'Opaste kertoo reitin suunnan. Vasemmalle kääntyessäsi väistät vastaantulevaa liikennettä.', section:'24 § ja liite 3.6',
+    explanation:'Opaste kertoo reitin suunnan. Vasemmalle kääntyessäsi väistät vastaantulevaa liikennettä.', section:'24 ja 81 § sekä liite 3.6',
   },
   {
     id:'kuva-koivula-bus-lane-258', kind:'picture', scene:{scenarioId:'koivula-bus-lane',description:'Oikean kaistan yläpuolella näkyy sininen bussimerkki. Sininen auto on viereisellä kaistalla vasemmalla edessä.'},

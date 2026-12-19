@@ -61,6 +61,27 @@ class FinlexSources(unittest.TestCase):
             self.assertNotEqual(baseline["A9"], new["A9"])
             self.assertEqual(baseline["5"], new["5"])
 
+    def test_direction_sign_range_tracks_middle_artwork_and_shared_rule(self):
+        signs = """<p>F1 First</p><block><img src="media/1.gif"/></block>
+        <p>F2 Second</p><block><img src="media/2.gif"/></block>
+        <p>F3 Third</p><block><img src="media/3.gif"/></block>
+        <p>Merkit F1–F3. Shared rule.</p><p>F4 Other</p>"""
+        xml = XML.replace("<p>A9 Epätasainen tie", signs + "<p>A9 Epätasainen tie")
+        keys = ["F1", "F2", "F3"]
+
+        def hashes(text, middle=b"second"):
+            archive = bundle(text, {"1.gif": b"first", "2.gif": middle, "3.gif": b"third"})
+            return source_hashes(keys, lambda url, accept: archive)[1]
+
+        baseline = hashes(xml)
+        register = {"provisions": baseline, "reviews": [{"questions": {"diversion": keys}}]}
+        for values, expected in [(hashes(xml, b"changed"), "F2"),
+                                 (hashes(xml.replace("Shared rule.", "Amended.")), "F3")]:
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(compare(register, values), [expected])
+            self.assertIn("diversion", out.getvalue())
+
     def test_section_hashes_are_bound_to_the_requested_act(self):
         def get(url, accept):
             self.assertEqual(url, API + VEHICLES_ACT + "latest")

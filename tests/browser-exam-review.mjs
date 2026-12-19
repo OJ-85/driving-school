@@ -46,8 +46,10 @@ export default async function examReview(root,base) {
       await page.evaluate(({key,expire})=>{
         const exam=JSON.parse(sessionStorage.getItem(key))
         for (const [index,id,answer] of [
-          [0,'turvavali',2],[1,'sumu',1],[15,'kuva-koivula-scooter-turn-186',0],
+          [0,'turvavali',2],[1,'sumu',1],[2,'tyomaa-tyontekija'],[3,'tyomaa-iltarajoitus'],
+          [15,'kuva-koivula-scooter-turn-186',0],
           [16,'kuva-koivula-priority-road-100'],[17,'kuva-course-braking-wet-60'],
+          [18,'kuva-koivula-detour-koskela-228'],
           [65,'riski-juna-oikealta',1],[69,'riski-junan-pera'],
         ]) {
           const previous=exam.items.findIndex(item=>item.id===id)
@@ -110,6 +112,11 @@ export default async function examReview(root,base) {
       await click('te-review-next')
       assert.match(await field('te-counter').innerText(),/3\/70/)
       assert.equal(await field('te-review-missing').innerText(),missing)
+      const sourceDate=language==='en'?'19/12/2026':'19.12.2026'
+      const workerLaw=await field('te-review-law').innerText()
+      assert.ok(workerLaw.includes(language==='en'?'sections 3–5':'3–5 §') && workerLaw.endsWith(sourceDate))
+      const limitLaw=await link(3).locator('..').locator('a').textContent()
+      assert.ok(limitLaw.includes('82') && limitLaw.includes('C32') && limitLaw.endsWith(sourceDate))
       await click('te-review-back')
       assert.ok(await link(2).evaluate(node=>node===document.activeElement))
       assert.equal(await field('te-title').getAttribute('lang'),language)
@@ -148,9 +155,14 @@ export default async function examReview(root,base) {
       const explanation=await field('te-review-reason').innerText()
       assert.ok(explanation.includes(simulation[language]))
       assert.equal(explanation,await link(17).locator('..').locator('p').last().textContent())
-      assert.ok((await field('te-review-law').innerText()).includes(language==='en'?'19/12/2026':'19.12.2026'))
+      assert.ok((await field('te-review-law').innerText()).endsWith(sourceDate))
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
       await questionReport(page,language,'kuva-course-braking-wet-60',{exam:true,comparison:'kuva-course-braking-dry-60'})
+      await click('te-review-next')
+      await images.first().waitFor()
+      const detourLaw=await field('te-review-law').innerText()
+      assert.ok(detourLaw.includes('3.6, F1–F3') && detourLaw.endsWith(sourceDate))
+      assert.equal(detourLaw,await link(18).locator('..').locator('a').innerText())
       await click('te-review-back')
       assert.equal(await images.count(),0)
       await link(65).click()
