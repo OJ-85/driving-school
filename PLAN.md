@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Teoriakysymysten lakiviitteet kolmella kielellä (14.6 ja 16.9). Ruotsin- ja englanninkieliset pykälä- ja liiteviitteet täydentyivät 71 kuvakysymyksessä. Tavalliset viitteet muodostetaan samoista numeroista ja merkkitunnuksista kaikilla kielillä. Koko pankin testi vertaa tunnuksia ja niiden järjestystä suomenkieliseen lähdeviitteeseen. Käännösmuutos säilyttää lähteiden tarkistuspäivät.
+
 Finlex-vertailu kahdella pyynnöllä (16.12). Paikallinen tarkistin lukee tieliikennelain ja liitekuvat samasta säädösversiosta. Se noudattaa palvelun odotusohjetta tilapäisen käyttörajoituksen aikana. Jos lataus jää kesken tai kuvasta on paketissa useita versioita, tarkistus ilmoittaa epäonnistumisesta. Vertailu kattaa myös ajoneuvolain omasta lähteestään.
 
 Koivukadun käännösten lähteet (7.7, 8.3, 14.6, 16.9 ja 16.12). Tarkistin 15.12.2026 vasemman ja oikean käännöksen 15 ajosäännön ja 17 teoriakysymyksen viitteet [tieliikennelain](https://www.finlex.fi/fi/lainsaadanto/2018/729) versiosta 20261079. Finlex-seuranta kattaa myös kevyen sähköajoneuvon säännöt ja ajokaistanuolen. Kääntymisopastimen punaisen ja keltaisen valon palaute käyttää samoja viitteitä ja aiempia tarkistuspäiviä kuin muut valoristeykset. Liikenneopettajan arvio on vielä avoin.

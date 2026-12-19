@@ -137,6 +137,9 @@ export default async function examReview(root,base) {
       await images.first().waitFor()
       assert.equal(await images.count(),1)
       assert.ok(await field('te-review-missing').isVisible())
+      const reference={fi:'8 ja 24 §',sv:'8 och 24 §',en:'sections 8 and 24'}
+      assert.ok((await field('te-review-law').innerText()).includes(reference[language]))
+      assert.equal(await field('te-review-law').innerText(),await link(16).locator('..').locator('a').innerText())
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
       if(language==='sv') await tryDrive('koivula-priority-road')
       await click('te-review-back')
