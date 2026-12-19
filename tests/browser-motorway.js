@@ -5,7 +5,7 @@ async root => {
     sv:{left:'Styr åt vänster', right:'Styr åt höger', merge:'Anpassa farten till luckan', main:'följ skyltarna mot Koivula', board:'Koivula till höger', ramp:'Sakta in på avfartsrampen'},
     en:{left:'Steer left', right:'Steer right', merge:'Adjust your speed to the gap', main:'follow the signs to Koivula', board:'Koivula to the right', ramp:'Slow down for the Koivula exit ramp'},
   }
-  const context = await root.context().browser().newContext({viewport:{width:800,height:620}})
+  const context = await root.context().browser().newContext({viewport:{width:800,height:620},deviceScaleFactor:0.5})
   try {
     await context.addInitScript(() => {
       let time = 0, pending = []
@@ -46,6 +46,10 @@ async root => {
       await click('guided-mode')
     }
     await page.goto(root.url())
+    await ready()
+    await click('open-settings')
+    await page.locator('#graphics-quality').selectOption('low')
+    await page.locator('#settings form[method=dialog] button').evaluate(node=>node.click())
     await guided()
     for (let n=1; n<=15; n++) {
       await page.locator('#lesson-skip summary').evaluate(node => node.click())
@@ -108,20 +112,31 @@ async root => {
       },{takeExit,cruiseKmh,cues:guidance[locale],language:locale})
     }
     const missedExit = {fi:'Koivulan liittymä jäi väliin',sv:'Du missade avfarten till Koivula',en:'You missed the Koivula exit'}
+    async function exitReference(list,locale) {
+      const section={fi:'59 ja 60 § sekä harjoituksen reitti',sv:'59 och 60 § samt övningens rutt',
+        en:'sections 59 and 60 and the route in this exercise'}[locale]
+      const caution={fi:'Älä peruuta.',sv:'Backa inte.',en:'Do not reverse.'}[locale]
+      const link=page.locator('#'+list+' a').filter({hasText:section})
+      const article=locale==='sv' ? 'sv/lagstiftning' : 'fi/lainsaadanto'
+      if(await link.getAttribute('href')!=='https://www.finlex.fi/'+article+'/2018/729' ||
+        !(await link.locator('..').textContent()).includes(caution) ||
+        await link.locator('..').locator('time[datetime="2026-12-19"]').count()!==1) throw Error('Wrong exit reference in '+locale)
+    }
     const missed = await drive(false)
     if (missed.title !== missedExit[language]) throw Error('Wrong missed exit result in '+language)
     let recordedTick, grades
     for (const locale of ['fi','sv','en']) {
       await page.locator('#lesson-language').selectOption(locale)
       const title = missedExit[locale]
-      const section = {fi:'59 ja 60 §',sv:'59 och 60 §',en:'sections 59 and 60'}[locale]
+      await exitReference('rule-events',locale)
       const entry = page.locator('#rule-events li').filter({hasText:title})
-      if (!(await entry.textContent()).includes(section) || await page.locator('#feedback-title').textContent() !== title ||
+      if (await page.locator('#feedback-title').textContent() !== title ||
           await page.locator('#source').getAttribute('hreflang') !== (locale === 'sv' ? 'sv' : 'fi')) throw Error('Wrong exit feedback in '+locale)
       const currentGrades = await page.locator('#area-grades strong').allTextContents()
       if (grades && grades.join() !== currentGrades.join()) throw Error('Grades changed with language')
       grades = currentGrades
       await click('review')
+      await exitReference('rule-events',locale)
       await entry.getByRole('button',{name:new RegExp(title)}).evaluate(node=>node.click())
       const tick = Number(await page.locator('#timeline').inputValue())
       if (!tick || (recordedTick !== undefined && tick !== recordedTick)) throw Error('Missed exit replay moved in '+locale)
@@ -257,6 +272,11 @@ async root => {
     await page.getByRole('button',{name:/You missed the Koivula exit/}).first().evaluate(node=>node.click())
     const tick=Number(await page.locator('#timeline').inputValue())
     if(tick<=0) throw Error('Missing exit marker')
+    await saved()
+    await page.reload()
+    await ready()
+    await click('open-history')
+    await exitReference('saved-events','en')
     return {lesson:16,saved:true,clean,summer,winter,missed,missedExitTick:tick}
   } finally {await context.close()}
 }

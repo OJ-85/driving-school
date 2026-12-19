@@ -1,5 +1,5 @@
 async root => {
-  const context=await root.context().browser().newContext({viewport:{width:800,height:620}})
+  const context=await root.context().browser().newContext({viewport:{width:800,height:620},deviceScaleFactor:0.5})
   try {
     await context.addInitScript(()=>{
       let time=0, pending=[]
@@ -13,12 +13,18 @@ async root => {
     })
     const page=await context.newPage()
     for(const mode of ['follow','miss','closed']) {
-      await page.goto(root.url())
+      await page.goto(root.url(),{waitUntil:'domcontentloaded'})
       await page.waitForFunction(()=>!document.documentElement.dataset.startup,null,{polling:25})
+      if(mode==='follow') {
+        await page.locator('#open-settings').evaluate(node=>node.click())
+        await page.locator('#graphics-quality').selectOption('low')
+        await page.locator('#settings form[method=dialog] button').evaluate(node=>node.click())
+      }
       await page.getByLabel('Valitse harjoitus').selectOption('koivula-detour-koskela')
       await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
       await page.evaluate(mode=>{
         const get=id=>document.getElementById(id), held=new Set()
+        const gl=document.querySelector('canvas').getContext('webgl2')
         function hold(code,on) {
           if (held.has(code)===on) return
           if(on) held.add(code)
@@ -30,7 +36,7 @@ async root => {
         // The signed road turns right, left, left, right. Repeat the same pedal inputs on all runs.
         const turns=mode==='closed'?[]:mode==='miss'?[720]:[720,1544,2590,3414]
         const changes=[18,...turns.flatMap(start=>[start-28,start-27,start,start+105])]
-        for(let t=0;t<4050 && get('review').hidden;) {
+        for(let t=0,frame=0;t<4050 && get('review').hidden;frame++) {
           const index=turns.findIndex(start=>t>=start && t<start+105)
           const signal=turns.findIndex(start=>t===start-28)
           hold('ArrowDown',t<18)
@@ -43,7 +49,10 @@ async root => {
           const ticks=Math.min(8,(t%52<9?9:52)-t%52,next-t)
           window.advanceFrame(ticks)
           t+=ticks
+          // Drain queued rendering work during accelerated playback, before the next navigation.
+          if(frame%25===24) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
         }
+        if(gl.isContextLost()) throw Error('WebGL context lost during '+mode)
         for(const code of held) hold(code,false)
         const title=get('feedback-title').textContent
         if(get('review').hidden || (mode==='follow')!==(title==='Palasit kiertotieltä Järvitielle'))
@@ -64,6 +73,11 @@ async root => {
         }
       } else {
         const event=mode==='closed' ? /Ajoit kiertotien sulkuaitaan/ : /Valitsit toisen reitin/
+        const row=page.locator('#rule-events li').filter({hasText:event})
+        if(mode==='closed') {
+          if(await row.locator('a').textContent()!=='Tieliikennelaki 729/2018, 3 ja 8 §' ||
+            await row.locator('time[datetime="2026-12-19"]').count()!==1) throw Error('Wrong closure reference')
+        } else if(await row.locator('time,a').count()) throw Error('Route choice was treated as a legal violation')
         await page.locator('#rule-events').getByRole('button',{name:event}).evaluate(el=>el.click())
         const tick=Number(await page.locator('#timeline').inputValue())
         if(tick<=0) throw Error('Missed event seek')

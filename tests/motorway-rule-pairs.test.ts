@@ -29,6 +29,7 @@ function drive(change?:Change,key:Scenario='koivula',merge=380) {
 function pair(rule:keyof typeof rules,grade:number,good:ReturnType<typeof drive>,bad:ReturnType<typeof drive>) {
   const {cleanFrames,faultFrames,feedback}=checkRulePair(good,bad,rule,rules[rule],grade)
   const {tick}=feedback
+  expect(feedback.lawCheckedOn).toBe(rule==='route' ? undefined : rule==='speed' ? '2026-12-04' : '2026-12-19')
   expect(faultFrames[tick].events).toEqual(bad.state.events)
   for(const lang of ['fi','sv','en'] as const) {
     const guide=motorwayGuide(faultFrames,lang,bad.record.inputs)!

@@ -1,5 +1,6 @@
 import type { LessonLanguage } from './lesson-translations'
 import type { Area } from '../learning/areas'
+import motorway from './motorway.json'
 import overtaking from './overtaking.json'
 import ruralTour from './rural-tour.json'
 import voice from './instructor-voice.json'
@@ -332,12 +333,12 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
       mergeLook: {title:'Du missade en kontroll vid påfarten', tip:'Kontrollera vänster sidospegel och döda vinkeln till vänster innan du kör in.'},
       exitLook: {title:'Du missade en kontroll före avfarten', tip:'Kontrollera höger sidospegel och döda vinkeln till höger innan du går in i retardationsfältet.'},
       mergeSignal: {title:'Vänster blinkers saknades vid påfarten', tip:'Blinka vänster innan du flyttar dig och håll blinkern på under körfältsbytet.'},
-      exitSignal: {title:'Höger blinkers saknades vid avfarten', tip:'Blinka höger i god tid innan du byter körfält.'},
+      exitSignal: {title:'Höger blinkers saknades vid avfarten', tip:'Blinka höger i god tid och håll blinkern på under hela körfältsbytet.'},
       yield: {title:'En förare på motorvägen måste bromsa', tip:'Låt bilen bredvid köra före och anpassa hastigheten till en fri lucka.'},
       gap: {title:'Avståndet till bilen framför blev för kort', tip:'Lämna tillräckligt utrymme om bilen framför måste bromsa.'},
       contact: {title:'Kollision på motorvägen', tip:'Följ trafiken i speglarna och kontrollera att luckan är fri innan du flyttar dig.'},
       route: {title:'Bilen lämnade rutten', tip:'Håll dig i körfältet och följ skyltarna mot Koivula.'},
-      missedExit: {title:'Du missade avfarten till Koivula', tip:'Fortsätt till nästa avfart om du missar din. Planera utfarten när du ser vägvisningen.'},
+      missedExit: {title:'Du missade avfarten till Koivula', tip:'Målet i övningen är Koivula. Kör in i retardationsfältet så tidigt som möjligt. Om du missar avfarten, fortsätt till nästa. Backa inte.'},
       speed: {title:'Du överskred hastighetsgränsen', tip:'Kontrollera hastighetsmärket vid vägen. Sakta in innan en lägre begränsning börjar, även på avfartsrampen.'},
       reverse: {title:'Du backade på motorvägen', tip:'Fortsätt i färdriktningen till nästa avfart.'},
     },
@@ -389,12 +390,12 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string,RuleTe
       mergeLook: {title:'Check missed before merging', tip:'Check your left mirror and blind spot before merging.'},
       exitLook: {title:'Check missed before exiting', tip:'Check your right mirror and blind spot before moving into the deceleration lane.'},
       mergeSignal: {title:'Left signal missing at the merge', tip:'Signal left before moving across and keep the indicator on during the lane change.'},
-      exitSignal: {title:'Right signal missing at the exit', tip:'Signal right in good time before moving across.'},
+      exitSignal: {title:'Right signal missing at the exit', tip:'Signal right in good time and keep signalling throughout the lane change.'},
       yield: {title:'A driver on the motorway had to brake', tip:'Let the vehicle alongside move ahead and adjust your speed to an available gap.'},
       gap: {title:'Following distance too short', tip:'Leave enough space for the vehicle ahead to brake.'},
       contact: {title:'Collision on the motorway', tip:'Watch traffic in your mirrors and check that the gap is clear before moving across.'},
       route: {title:'The car left the route', tip:'Stay in lane and follow the signs to Koivula.'},
-      missedExit: {title:'You missed the Koivula exit', tip:'If you miss your exit, continue to the next one. Plan your exit when you see the sign.'},
+      missedExit: {title:'You missed the Koivula exit', tip:'Koivula is the destination in this exercise. Move into the deceleration lane as early as possible. If you miss the exit, continue to the next one. Do not reverse.'},
       speed: {title:'Speed limit exceeded', tip:'Check the roadside speed sign. Slow down before a lower limit begins, including on the exit ramp.'},
       reverse: {title:'You reversed on the motorway', tip:'Continue in the direction of travel to the next exit.'},
     },
@@ -408,9 +409,11 @@ export function ruralRule<T extends RuleText>(family:RuleFamily, key:string, rul
 
 // These numbers are simulator scoring targets. Keep them out of the statute label.
 function exerciseTarget(id:string, language:LessonLanguage) {
-  const {followingSeconds,returnSeconds} = overtaking.triggers
+  const {returnSeconds} = overtaking.triggers
+  const followingSeconds = id==='motorway.gap' ? motorway.triggers.followingSeconds : overtaking.triggers.followingSeconds
   const speed = ruralTour.scenarios.thaw.thaw.targetKmh
   switch (id) {
+    case 'motorway.gap':
     case 'overtaking.following': return {
       fi:`Tässä harjoituksessa tavoite on vähintään ${followingSeconds} sekunnin turvaväli.`,
       sv:`I övningen är målet ett avstånd på minst ${followingSeconds} sekunder till bilen framför.`,
@@ -441,6 +444,12 @@ export function reviewedRuralRule<T extends RuleText>(family:RuleFamily, key:str
 // Reports from before the rural source review store Finnish text instead of a rule ID.
 // Match only known previous wording when translating them, without upgrading their citations.
 export const previousRuralFeedback: Record<string,{section:string,tip?:string}> = {
+  'motorway.mergeSignal':{section:'48 §'},
+  'motorway.exitSignal':{section:'48 §',tip:'Näytä oikeaa vilkkua hyvissä ajoin ennen siirtymistä.'},
+  'motorway.yield':{section:'59 §'},
+  'motorway.missedExit':{section:'59 ja 60 §',tip:'Jos ohitat liittymän, jatka seuraavaan liittymään. Suunnittele poistuminen opasteen kohdalla.'},
+  'motorway.gap':motorway.rules.gap,
+  'signposted.speed':{section:'Harjoituksen nopeusrajoitus'},
   'rural-entry.signal':{section:'48 §',tip:voice['rural-entry-signal']},
   'rural-entry.yield':{section:'B5',tip:voice['rural-entry-yield']},
   'rural-entry.contact':{section:'B5'},

@@ -134,6 +134,25 @@
       "checked": "2026-12-19",
       "version": "20261079",
       "rules": {
+        "motorway.mergeLook": ["35"],
+        "motorway.exitLook": ["35"],
+        "motorway.mergeSignal": ["48"],
+        "motorway.exitSignal": ["48"],
+        "motorway.yield": ["59"],
+        "motorway.gap": ["20"],
+        "motorway.contact": ["20", "35"],
+        "motorway.missedExit": ["59", "60"],
+        "motorway.reverse": ["60"],
+        "signposted.lane": ["19"],
+        "signposted.signal": ["48"],
+        "signposted.speed": ["8", "C32"],
+        "signposted.closed": ["3", "8"]
+      }
+    },
+    {
+      "checked": "2026-12-19",
+      "version": "20261079",
+      "rules": {
         "rural-entry.look": ["B5"],
         "rural-entry.signal": ["48"],
         "rural-entry.yield": ["25", "B5", "L2"],

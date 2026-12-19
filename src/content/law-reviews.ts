@@ -75,6 +75,12 @@ const sections: Record<string, {sv:string, en:string}> = {
   '33 § ja harjoituksen paluuvälitavoite': {sv:'33 § och övningens mål för avstånd efter omkörningen', en:'section 33 and the clearance objective when returning to the lane'},
   '20 ja 30–33 §': {sv:'20 och 30–33 §', en:'sections 20 and 30–33'},
   'Harjoituksen ajoreitti': {sv:'Övningens körsträcka', en:'Driving route in this exercise'},
+  '8, 19 ja 48 § sekä liitteet 3.3 (C32) ja 3.6 (opastusmerkit)': {
+    sv:'8, 19 och 48 § samt bilaga 3.3 (C32) och bilaga 3.6 (informationsmärken)',
+    en:'sections 8, 19 and 48 and Annexes 3.3 (C32) and 3.6 (guide signs)'},
+  '3, 8, 19 ja 48 § sekä liitteet 3.3 (C32) ja 3.6 (tilapäinen viitoitus)': {
+    sv:'3, 8, 19 och 48 § samt bilaga 3.3 (C32) och bilaga 3.6 (tillfällig vägvisning)',
+    en:'sections 3, 8, 19 and 48 and Annexes 3.3 (C32) and 3.6 (temporary direction signs)'},
   'liite 3.6 (opastusmerkit)': {sv:'bilaga 3.6 (informationsmärken)', en:'Annex 3.6 (guide signs)'},
   '8 ja 48 § sekä liite 3.6 (tilapäinen viitoitus)': {sv:'8 och 48 § samt bilaga 3.6 (tillfällig vägvisning)', en:'sections 8 and 48 and Annex 3.6 (temporary direction signs)'},
   'Tieliikennelaki 3 ja 8 §': {sv:'Vägtrafiklagen 3 och 8 §', en:'Road Traffic Act, sections 3 and 8'},
@@ -123,6 +129,7 @@ const sections: Record<string, {sv:string, en:string}> = {
   '37 § 2 mom. 12 kohta ja 3 mom.': {sv:'37 § 2 mom. 12 punkten och 3 mom.', en:'section 37, subsection 2, point 12 and subsection 3'},
   '48 § 1 mom. 2 kohta ja 2 mom.': {sv:'48 § 1 mom. 2 punkten och 2 mom.', en:'section 48, subsection 1, point 2 and subsection 2'},
   '48 § 1 mom. 3 kohta ja 2 mom.': {sv:'48 § 1 mom. 3 punkten och 2 mom.', en:'section 48, subsection 1, point 3 and subsection 2'},
+  '59 ja 60 § sekä harjoituksen reitti': {sv:'59 och 60 § samt övningens rutt', en:'sections 59 and 60 and the route in this exercise'},
   '59 § 2 mom.': {sv:'59 § 2 mom.', en:'section 59, subsection 2'},
   '59 § 4 mom.': {sv:'59 § 4 mom.', en:'section 59, subsection 4'},
   '48 § 1 mom. 4 kohta ja 2 mom.': {sv:'48 § 1 mom. 4 punkten och 2 mom.', en:'section 48, subsection 1, point 4 and subsection 2'},

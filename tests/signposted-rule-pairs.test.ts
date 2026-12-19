@@ -14,6 +14,7 @@ function pair(rule:keyof typeof signposted.rules|'closed',grade:number,good:Driv
   const spec=rule==='closed' ? detour.closedRule : signposted.rules[rule]
   const {cleanFrames,faultFrames,feedback}=checkRulePair(good,bad,rule,spec,grade)
   const {tick}=feedback
+  expect(feedback.lawCheckedOn).toBe(rule==='direction' || rule==='edge' ? undefined : '2026-12-19')
   for(const language of ['fi','sv','en'] as const) {
     const guide=signpostedGuide(faultFrames,language,bad.record.inputs)!
     const [{title,tip}]=eventsFor(bad.state,language)
