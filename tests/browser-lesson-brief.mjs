@@ -54,6 +54,23 @@ export default async function lessonBrief(root, base) {
     await page.reload()
     await check(2,'fi')
 
+    // Extra practice can start from an already completed lesson.
+    await by('lesson').selectOption('1')
+    await by('lesson-extras').locator('summary').click()
+    const extra = by('lesson-extras').locator('button').first()
+    await extra.click()
+    assert.equal(await by('exercise').inputValue(),'course-technical-inspection')
+    assert.equal(await by('return-lesson').innerText(),'Palaa tunnille 1')
+    await by('guided-mode').click()
+    assert.equal(await by('lesson').inputValue(),'1','Extra practice must return to the completed lesson')
+    assert.equal(await by('primary').innerText(),'Kertaa tehtävä')
+    assert.ok(await extra.evaluate(el=>document.activeElement===el))
+    await extra.click()
+    await by('exercise').selectOption('koivula-pedestrian')
+    assert.ok(await by('return-lesson').isHidden())
+    await by('guided-mode').click()
+    assert.equal(await by('lesson').inputValue(),'2','A different exercise must clear the temporary return point')
+
     // At the end of the series, resume the first skipped lesson. Only a
     // deliberate selection should make a later skipped lesson take priority.
     await by('lesson-series').selectOption('risk')

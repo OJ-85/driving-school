@@ -30,6 +30,17 @@ async root => {
       throw Error('Gamepad name overflows settings')
     await button(copy.close).click()
     await page.setViewportSize({width:1280,height:900})
+    // B returns from optional practice without advancing the core task.
+    await page.locator('#guided-mode').click()
+    await page.locator('#lesson-extras summary').click()
+    const extra = page.locator('#lesson-extras button').first()
+    await extra.click()
+    await page.locator('#return-lesson').waitFor()
+    await press(1, 1)
+    await page.locator('#lesson-picker').waitFor()
+    await press(1, 0)
+    if (!await extra.evaluate(el=>document.activeElement===el)) throw Error('Gamepad lost the extra practice selection')
+    await page.locator('#solo-mode').click()
     await page.locator('#exercise').selectOption('course-start-stop')
     // A starts the exercise from the drive panel.
     await button(copy.startDrive).waitFor()

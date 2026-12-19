@@ -778,7 +778,7 @@ function show(next: Mode, preloadPhysics = true) {
   for (const [i, id] of ['stage', 'title', 'description', 'primary'].entries()) el(id).textContent = content[i]
   if (kallio && next==='result') el('title').textContent=kallioDrivingHint(kallio,sceneLanguage)
   if (kamppi && next==='result') el('title').textContent=stationHint(kamppi,sceneLanguage)
-  path.render(next, state)
+  path.render(next, state, daily || editorPreview || exam ? undefined : recording.scenarioId)
   const language = path.preferredLanguage(), milestones = milestoneText[language]
   const editing = !!editorPreview && (next === 'ready' || next === 'result' || next === 'paused')
   el('edit-preview').hidden = !editing
@@ -1842,7 +1842,7 @@ const frameErrorText = {
 }
 /** Gamepad A takes the main step on the drive panel and B goes back, using whichever buttons are showing. */
 function pressMenuButton(press: 'primary' | 'leave') {
-  const order = press === 'primary' ? ['continue-lesson', 'primary'] : ['leave']
+  const order = press === 'primary' ? ['continue-lesson', 'primary'] : ['leave', 'return-lesson']
   const target = order.map(id => el(id) as HTMLButtonElement).find(button => !button.hidden && !button.disabled && button.offsetParent !== null)
   target?.click()
 }
