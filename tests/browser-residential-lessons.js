@@ -144,7 +144,8 @@ async (root, {returningLearner,language:requested} = {}) => {
           if (task === 'van' && cue.includes(copy.van) && /\b5 m\b/.test(cue)) braking = true
           hold('ArrowDown', waiting && (braking || (task !== 'stop' && task !== 'van')))
           // Read the same advice and speedometer as the learner.
-          const target = tip.hidden ? Infinity : Number(tip.textContent.match(/(\d+) km\/h/)?.[1])
+          const target = junction ? Number(get('speed-limit').textContent)-2 :
+            tip.hidden ? Infinity : Number(tip.textContent.match(/(\d+) km\/h/)?.[1])
           if (!tip.hidden && !(target > 0)) throw Error('Missing speed in '+tip.textContent)
           if (bend && tip.hidden) cleared = true
           hold('ArrowUp', !waiting && Number(get('speed').textContent) < target)

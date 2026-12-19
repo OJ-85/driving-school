@@ -77,7 +77,7 @@ describe('traffic-light junction', () => {
     const recording = newRecording(85,junctions[junction].id)
     const frames = [state]
     while (state.outcome === 'driving') {
-      const input = state.tick < (junction === 'signalsRed' ? 14 : 22) * HZ ? brake : gas
+      const input = state.tick < (junction === 'signalsRed' ? 14 : 22) * HZ ? brake : state.speed*3.6<28 ? gas : neutral
       recording.inputs.push(input)
       state = step(state, input)
       frames.push(state)

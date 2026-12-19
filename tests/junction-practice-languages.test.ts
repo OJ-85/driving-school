@@ -35,7 +35,8 @@ for (const key of Object.keys(junctions) as Junction[]) {
 }
 
 it('translates junction rule text without changing event times, grades or source references',()=>{
-  const events=(Object.keys(junctionRules) as JunctionEvent['rule'][]).map((rule,i)=>({rule,tick:30+i}))
+  const events:JunctionEvent[]=(Object.keys(junctionRules) as (keyof typeof junctionRules)[]).map((rule,i)=>({rule,tick:30+i}))
+  events.push({tick:100,rule:'speed',speedKmh:33,limit:30})
   const end={...start(85,'priority'),events,outcome:'finished' as const}
   const original=assess(end)
   expect(original.events).toHaveLength(events.length)

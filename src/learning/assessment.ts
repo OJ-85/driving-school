@@ -350,6 +350,11 @@ export function eventsFor(s: Session, language: LessonLanguage = 'fi'): RatedEve
     case 'street': {
       const copy = junctionFeedback[language]
       return s.events.map(e => {
+        if (e.rule==='speed') {
+          const rule=reviewedRuralRule('signposted','speed',signposted.rules.speed,language)
+          const tip=speedReading(e.speedKmh,e.limit,language)+' '+rule.tip
+          return {...rated(e.tick,{...rule,tip}),practiceId:junctions[s.junction].id}
+        }
         const rule=reviewedJunction(e.rule, junctions[s.junction].control, e.closePass, language)
         if (s.junction==='empty' && e.rule==='scan') rule.tip=emptyScanSummary(language,s)+' '+rule.tip
         if (s.fenceScan && e.rule==='scan' && !s.sawLeft) rule.tip=junctionReplayText[language].fence.missed

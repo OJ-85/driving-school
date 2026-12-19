@@ -17,7 +17,7 @@ function stoppedDrive(again:boolean) {
   let state=start(85,'stop')
   while(state.outcome==='driving') {
     const brake=state.stoppedAtLine ? state.tick<720 : state.z-2.2-lineZ<=1.4+state.speed**2/14.4
-    const input={...neutral,brake,gas:state.tick>=720,look:state.tick<20 || (again && state.tick===600) ? -1 : state.tick<40 ? 1 : 0} as const
+    const input={...neutral,brake,gas:state.tick>=720 && state.speed*3.6<28,look:state.tick<20 || (again && state.tick===600) ? -1 : state.tick<40 ? 1 : 0} as const
     record.inputs.push(input)
     state=step(state,input)
   }
@@ -78,11 +78,11 @@ it('accepts a held look as the view opens and rejects a first look on entry',()=
 
 it('preserves old STOP checks and rejects mismatched current recording headers',()=>{
   const {record}=stoppedDrive(false)
-  expect(record.version).toBe(68)
+  expect(record.version).toBe(70)
   const draft=authoredRecording(junctionDraft('stop'))
-  expect(draft.version).toBe(69)
+  expect(draft.version).toBe(71)
   const busy=newRecording(85,'koivula-stop','busy')
-  expect(busy.version).toBe(68)
+  expect(busy.version).toBe(70)
   for(const source of [record,busy,draft]) {
     const frames=reconstruct(unpackReplay(packReplay({...source,inputs:record.inputs}))) as State[]
     expect(frames[1].sawLeft).toBe(false)
@@ -92,8 +92,8 @@ it('preserves old STOP checks and rejects mismatched current recording headers',
     expect(junctionReplay(legacy)!.moments.blocked).toBeUndefined()
     expect(legacy.at(-1)!.events.some(e=>e.rule==='scan')).toBe(false)
   }
-  expect(()=>startRecording({...record,scenarioId:'koivula-yield'})).toThrow()
-  expect(()=>startRecording({...draft,authored:junctionDraft('right'),scenarioId:'koivula-right'})).toThrow()
+  expect(()=>startRecording({...record,version:68,scenarioId:'koivula-yield'})).toThrow()
+  expect(()=>startRecording({...draft,version:69,authored:junctionDraft('right'),scenarioId:'koivula-right'})).toThrow()
   expect(()=>startRecording({...draft,version:68})).toThrow()
   expect(()=>startRecording({...record,version:69})).toThrow()
 })

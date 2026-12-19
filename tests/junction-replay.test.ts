@@ -69,25 +69,28 @@ it('locates both checks, entry, forced braking and contact in the example',()=>{
 
 it('shows forced braking before impact even when a missed check was graded first',()=>{
   const end=drive(0).at(-1)!
-  expect(end.events.map(event=>event.rule)).toEqual(['scan','yield','collision'])
-  const [check,braking,impact]=end.events
-  expect(end.eventTick).toBe(check.tick)
+  expect(end.events.map(event=>event.rule)).toEqual(['speed','scan','yield','collision'])
+  const [speed,check,braking,impact]=end.events
+  expect(end.eventTick).toBe(speed.tick)
+  expect(speed.tick).toBeLessThan(check.tick)
   expect(check.tick).toBeLessThan(braking.tick)
   expect(braking.tick).toBeLessThan(impact.tick)
   expect(junctionMistakeTick(end)).toBe(braking.tick)
   expect(junctionMistakeTick({...end,events:[check,impact]})).toBe(impact.tick)
 })
 
-it('retains the first event for a missed check alone or a signed intersection',()=>{
+it('preserves checks and stop-line jumps alongside earlier speeding',()=>{
   const record=newRecording(85,'koivula-right')
   record.inputs=Array.from({length:960},(_,i)=>({...neutral,brake:i<400,gas:i>=400}))
   const scan=reconstruct(record).at(-1)! as State
-  expect(scan.events.map(event=>event.rule)).toEqual(['scan'])
-  expect(junctionMistakeTick(scan)).toBe(scan.eventTick)
-  expect(junctionMistakeTick(drive(400).at(-1)!)).toBeNull()
+  expect(scan.events.map(event=>event.rule)).toEqual(['speed','scan'])
+  expect(junctionMistakeTick(scan)).toBe(scan.events[1].tick)
+  const checked=drive(400).at(-1)!
+  expect(checked.events.map(e=>e.rule)).toEqual(['speed'])
+  expect(junctionMistakeTick(checked)).toBe(checked.eventTick)
   const stop=drive(0,'koivula-stop').at(-1)!
-  expect(stop.events[0].rule).toBe('stop')
-  expect(junctionMistakeTick(stop)).toBe(stop.eventTick)
+  expect(stop.events[1].rule).toBe('stop')
+  expect(junctionMistakeTick(stop)).toBe(stop.events[1].tick)
 })
 
 it('compares the passing car with entry without inventing a yield error',()=>{
@@ -185,9 +188,9 @@ it('honours the last accepted step and ignores repeat glances after a successful
   const guide=junctionGuide(frames,'en',record.inputs)!
   expect(guide.describe(frames[191]).message).toContain('Check the left')
   expect(guide.describe(frames[192]).reading).toContain('Left · at entry')
-  expect(guide.describe(frames.at(-1)!).message).toContain('checked both side streets')
+  expect(guide.describe(frames.at(-1)!).message).toContain('The limit was 30 km/h')
   expect(guide.timeline.some(t=>t.key.startsWith('late-'))).toBe(false)
-  expect(frames.at(-1)!.events).toEqual([])
+  expect(frames.at(-1)!.events.map(e=>e.rule)).toEqual(['speed'])
 })
 
 it('keeps mirror and shoulder views distinct from side street observations',()=>{
@@ -195,7 +198,7 @@ it('keeps mirror and shoulder views distinct from side street observations',()=>
   record.inputs=Array.from({length:960},(_,i)=>({...neutral,gas:true,check:i%2 ? 'mirror-left' : 'shoulder-right'}))
   const frames=reconstruct(record) as State[]
   const guide=junctionGuide(frames,'sv',record.inputs)!
-  expect(guide.timeline.map(t=>t.key)).toEqual(['entry'])
+  expect(guide.timeline.map(t=>t.key)).toEqual(['speed','entry'])
   expect(guide.describe(frames.at(-1)!).message).toContain('någondera sidogatan')
   expect(guide.describe(frames.at(-1)!).reading).toContain('Vänster · Ingen blick\nHöger · Ingen blick')
 })
@@ -253,12 +256,12 @@ function busyReplay(wait:number) {
 
 it('matches a generated car after earlier traffic has left and respects the retry boundary',()=>{
   const {frames,inputs,end}=busyReplay(1550)
-  expect(end.events.map(e=>[e.tick,e.rule])).toEqual([[1852,'scan'],[1880,'yield'],[1882,'collision']])
+  expect(end.events.map(e=>[e.tick,e.rule])).toEqual([[1804,'speed'],[1852,'scan'],[1880,'yield'],[1882,'collision']])
   expect(junctionMistakeTick(end)).toBe(1880)
   expect(junctionMistakeTick(end,1852)).toBe(1880)
   expect(junctionMistakeTick(end,1880)).toBe(1882)
   expect(junctionMistakeTick(end,1882)).toBeNull()
-  expect(end.eventTick).toBe(1852)
+  expect(end.eventTick).toBe(1804)
   for(const [language,label,vehicle] of [['fi','Auto 13 oikealta','auto 13'],['sv','Bil 13 från höger','bil 13'],['en','Car 13 from the right','car 13']] as const) {
     const guide=junctionGuide(frames,language,inputs)!
     const at=guide.describe(frames[1880])
@@ -307,7 +310,7 @@ it('keeps default B5 traffic unnumbered and preserves a missed snowbank check on
   expect(junctionMistakeTick(frames.at(-1)!)).toBe(199)
   const winter=drive(0,'koivula-snowbank-yield','busy')
   const entry=junctionMistakeTick(winter.at(-1)!)!
-  expect(winter[entry].events[0].rule).toBe('snowbank')
+  expect(winter[entry].events.at(-1)!.rule).toBe('snowbank')
   expect(junctionGuide(winter,'en',[])!.describe(winter[entry]).message).toContain('snowbank')
 })
 

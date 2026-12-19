@@ -11,15 +11,15 @@ beforeAll(prepareCollisions)
 
 it.each([
   {wait:600, boost:9999, outcome:'finished', rules:[]},
-  {wait:0, boost:9999, outcome:'finished', rules:['tramYield']},
-  {wait:0, boost:100, outcome:'collision', rules:['tramYield','tramContact']},
+  {wait:0, boost:9999, outcome:'finished', rules:['speed','tramYield']},
+  {wait:0, boost:100, outcome:'collision', rules:['speed','tramYield','tramContact']},
 ])('replays the tram crossing with wait=$wait and boost=$boost', ({wait,boost,outcome,rules}) => {
   let s = start(85, 'tramCrossing')
   const record = newRecording(85,junctions.tramCrossing.id)
   while (s.outcome === 'driving') {
-    const input = scanned(s.tick, {...neutral,brake:s.tick < wait,gas:s.tick >= wait && (s.tick < boost || s.tick > 280)})
+    const input = scanned(s.tick, {...neutral,brake:s.tick < wait,gas:s.tick >= wait && (!wait || s.speed*3.6<28) && (s.tick < boost || s.tick > 280)})
     record.inputs.push(input)
-    s = step(s,input,true,true,true)
+    s = step(s,input,true,true,true,true)
   }
   expect(s.outcome).toBe(outcome)
   expect(s.events.map(event => event.rule)).toEqual(rules)

@@ -16,7 +16,8 @@ function isConflict(rule:State['events'][number]['rule']) {
 // Missing a side check is recorded at entry, before the other driver reacts.
 // Show the first actual conflict without changing the grade or the event log.
 export function junctionMistakeTick(state:State,after=0) {
-  const first=after ? state.events.find(e=>e.tick>after)?.tick ?? null : state.eventTick
+  const first=state.events.find(e=>e.tick>after && e.rule!=='speed')?.tick ??
+    state.events.find(e=>e.tick>after)?.tick ?? null
   if(state.junction==='right' || junctions[state.junction].control==='B5') {
     return state.events.find(event=>event.tick>after && isConflict(event.rule))?.tick ?? first
   }

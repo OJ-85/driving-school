@@ -60,8 +60,9 @@ async page => {
     const end = learner.locator('#review')
     const finish = async () => {
       await learner.keyboard.down('ArrowUp')
-      await end.waitFor()
+      await learner.waitForFunction(()=>Number(document.getElementById('speed').textContent)>=25)
       await learner.keyboard.up('ArrowUp')
+      await end.waitFor()
     }
     async function checkSideStreets(left, right) {
       for (const [key, name] of [['ArrowLeft', left], ['ArrowRight', right]]) {

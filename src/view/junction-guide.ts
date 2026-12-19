@@ -1,4 +1,5 @@
-import {cockpitGaze} from '../content/cockpit-language'
+import {cockpitGaze,speedLimitLabel} from '../content/cockpit-language'
+import {speedReading} from '../content/kallio-route-drive'
 import {junctionFeedback} from '../content/junction-feedback'
 import {junctionReplayText} from '../content/junction-replay-text'
 import {junctionNetwork} from '../content/road-scenarios'
@@ -101,7 +102,11 @@ export function junctionGuide(frames:readonly Session[],language:LessonLanguage,
   if(!details) return
   const measurements=junctionMeasurements(frames,inputs,language,exampleCar)!
   const empty=guide?.junction==='empty' ? emptyJunctionGuide(frames,guide,language) : undefined
-  const timeline=[...details.timeline,...measurements.moments,...(empty?.timeline ?? [])].sort((a,b)=>a.tick-b.tick)
+  const end=frames.at(-1)
+  const speed=end?.world==='street' && end.events.find(event=>event.rule==='speed')
+  const timeline=[...details.timeline,...measurements.moments,...(empty?.timeline ?? [])]
+  if(speed) timeline.push({key:'speed',tick:speed.tick,label:speedLimitLabel[language]+' · '+speed.limit+' km/h'})
+  timeline.sort((a,b)=>a.tick-b.tick)
   return {world:'street' as const,title:details.title,timeline,checks:details.checks,
     project(frame:State,bounds:{left:number,width:number},metresPerPixel:number) {
       projectJunction(frame,guide)
@@ -110,7 +115,12 @@ export function junctionGuide(frames:readonly Session[],language:LessonLanguage,
     describe(frame:State) {
       const description=details.describe(frame)
       const reading=measurements.reading(frame)
-      return empty ? {...description,...empty.describe(frame,reading)} : {...description,reading}
+      const current=empty ? {...description,...empty.describe(frame,reading)} : {...description,reading}
+      if(speed && (frame.tick===speed.tick || frame.tick===end.tick && end.events.length===1 && end.outcome==='finished')) {
+        const evidence=speedReading(speed.speedKmh,speed.limit,language)
+        current.message=frame.events.some(e=>e.tick===speed.tick && e.rule!=='speed') ? current.message+' '+evidence : evidence
+      }
+      return current
     },
   }
 }

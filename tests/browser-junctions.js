@@ -7,10 +7,12 @@ async page => {
     await page.getByRole('button', { name: 'Aloita harjoitus' }).click()
   }
   const end = page.getByRole('button', { name: 'Katso uusinta' })
-  const finish = async () => {
+  const finish = async (coast=false) => {
     await page.keyboard.down('ArrowUp')
-    await end.waitFor()
+    if(coast) await page.waitForFunction(()=>Number(document.getElementById('speed').textContent)>=25)
+    else await end.waitFor()
     await page.keyboard.up('ArrowUp')
+    await end.waitFor()
   }
   await choose('Tasa-arvoinen risteys ilman liikennettä')
   await page.getByLabel('Nopeusrajoitus 30 km/h', {exact:true}).waitFor()
@@ -19,7 +21,7 @@ async page => {
     await page.locator('#gaze').filter({ hasText: name }).waitFor()
     await page.keyboard.up(key)
   }
-  await finish()
+  await finish(true)
   await page.getByRole('heading', { name: 'Risteyksen ylitys onnistui' }).waitFor()
   await choose('Kärkikolmio vilkkaalla kadulla')
   await finish()
@@ -39,7 +41,7 @@ async page => {
   }
   await page.locator('#description').filter({ hasText: 'Viimeinen auto ohitti ajolinjasi' }).waitFor()
   await page.keyboard.up('ArrowDown')
-  await finish()
+  await finish(true)
   await page.locator('#feedback-body').filter({ hasText: 'Pysähdyit viivan kohdalle' }).waitFor()
   await page.getByRole('button', { name: 'Yritä uudelleen' }).click()
   await finish()

@@ -2,7 +2,7 @@ import {beforeAll,expect,it} from 'vitest'
 import {checkRulePair} from './rule-pair'
 import {prepareCollisions} from '../src/sim/collisions'
 import {junctionRules,junctions,lineZ,neutral,type Input,type Junction,type State} from '../src/sim/intersection'
-import {advanceSession,newRecording,startRecording} from '../src/sim/replay'
+import {advanceSession,newRecording,startRecording,reconstruct} from '../src/sim/replay'
 import {scanned} from './scan'
 
 beforeAll(prepareCollisions)
@@ -12,12 +12,14 @@ const go={...neutral,gas:true}
 const brake={...neutral,brake:true}
 const wait=(ticks:number):Driver=>s=>s.tick<ticks ? brake : go
 
-function drive(junction:Junction,driver:Driver,seed=85) {
+function drive(junction:Junction,driver:Driver,seed=85,archive=false) {
   const record=newRecording(seed,junctions[junction].id)
+  if(archive) record.version=44
   let state=startRecording(record)
   if(state.world!=='street') throw Error('Expected junction')
   while(state.outcome==='driving') {
-    const input=driver(state)
+    const request=driver(state)
+    const input=!archive && junction!=='priority' && request.gas && state.speed*3.6>=28 ? {...request,gas:false} : request
     record.inputs.push(input)
     state=advanceSession(state,input,record.version) as State
   }
@@ -68,7 +70,7 @@ const pairs:Record<Rule,Pair>={
   snowbank:{junction:'winterYield',clean:winter(true),fault:winter(false),grade:3},
   yield:{junction:'right',seed:1900,clean:cross(30),fault:cross(0),grade:2,side:'right'},
   collision:{junction:'right',clean:cross(30),fault:cross(9),grade:1,side:'right',impact:true},
-  nearMiss:{junction:'yield',clean:cross(25),fault:cross(23),grade:1,side:'right'},
+  nearMiss:{junction:'yield',clean:cross(25),fault:cross(17),grade:1,side:'right'},
   priorityEnd:{junction:'priority',clean:priority(true),fault:priority(false),grade:2,side:'right'},
   redLight:{junction:'signalsRed',clean:cross(840),fault:cross(16),grade:2},
   amberLight:{junction:'signalsAmber',clean:cross(0),fault:cross(9),grade:3},
@@ -81,13 +83,22 @@ const pairs:Record<Rule,Pair>={
 
 function checkPair(key:Rule,{junction,seed,clean,fault,grade,side,impact}:Pair) {
   const rule=junctionRules[key]
-  const good=drive(junction,clean,seed)
-  const bad=drive(junction,fault,seed)
+  // These three original no-contact passes require speeding. Retain the single-fault
+  // archive check and verify both findings with the same controls under today's rules.
+  const archive=junction==='right' && key==='yield' || key==='emergencyYield' || key==='tramYield'
+  const good=drive(junction,clean,seed,archive)
+  const bad=drive(junction,fault,seed,archive)
   expect(bad.state.outcome).toBe(impact ? 'collision' : 'finished')
   const control=junctions[junction].control
   const section=key==='yield' && (control==='B5'||control==='B6') ? junctionRules.yield.sections[control] : rule.section
   const result=checkRulePair(good,bad,key,{...rule,section},grade)
   const [event]=bad.state.events
+  if(archive) {
+    const current=newRecording(bad.record.seed,bad.record.scenarioId)
+    const end=reconstruct({...current,inputs:bad.record.inputs}).at(-1)! as State
+    expect(end.events).toEqual([expect.objectContaining({rule:'speed',limit:30}),event])
+    expect(drive(junction,clean,seed).state).toMatchObject({outcome:'finished',events:[]})
+  }
   expect(event.side).toBe(side)
   expect(result.faultFrames[event.tick].events).toEqual([event])
   if(side) expect(result.feedback.title).toContain(side==='left' ? 'vasemmalta' : 'oikealta')
@@ -116,7 +127,7 @@ for(const key of Object.keys(junctionRules) as Rule[]) {
 }
 
 it('links a left-side conflict under the yield sign to B5',()=>{
-  const {feedback}=checkPair('yield',{junction:'yield',clean:cross(25),fault:cross(123),grade:2,side:'left'})
+  const {feedback}=checkPair('yield',{junction:'yield',clean:cross(25),fault:cross(101),grade:2,side:'left'})
   expect(feedback.section).toContain('B5')
   expect(feedback.tip).not.toContain('Väistä oikealta tulevaa')
 })

@@ -390,6 +390,14 @@ export function feedback(final: Session, seek?: (tick: number) => void, savedRep
     return
   }
   const rightIncident = final.world === 'street' && final.junction === 'right' ? rightJunctionIncident(final) : undefined
+  if (final.world==='street' && final.outcome==='finished' && final.events.length===1 && final.events[0].rule==='speed') {
+    const event=report.events[0]
+    el('feedback-title').textContent=event.title
+    el('feedback-body').textContent=event.tip
+    el('feedback-tip').textContent=''
+    trafficActSource('Tieliikennelaki 729/2018, '+event.section,language)
+    return
+  }
   if (final.world === 'street' && (final.junction !== 'right' || rightIncident?.rule === 'nearMiss')) {
     const clean = final.outcome === 'finished' && !final.events.length
     const empty = junctions[final.junction].checkBothSides && !final.traffic.length

@@ -302,7 +302,7 @@ describe('practice assessment', () => {
     const crash = events.find(e => e.severity === 'vaaratilanne')!
     expect(frames[crash.tick].outcome).toBe('collision')
     expect(weakest?.worst).toBe(crash)
-    expect(scores.map(row => row.grade)).toEqual([null, 1, null, null])
+    expect(scores.map(row => row.grade)).toEqual([3, 1, null, null])
     expect(exerciseChoices.some(item => item.id === suggestion)).toBe(true)
   })
   it('keeps observations, ordinary mistakes and serious mistakes distinct', () => {

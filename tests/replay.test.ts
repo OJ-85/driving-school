@@ -11,7 +11,7 @@ it('reconstructs every tick, including pedal changes and side views, from serial
   const original = [start(record.seed)]
   while (original[original.length - 1].outcome === 'driving') {
     const previous = original[original.length - 1]
-    const input: Input = { gas: previous.tick > HZ * 6, brake: previous.tick <= HZ * 6,
+    const input: Input = { gas: previous.tick > HZ * 6 && previous.speed*3.6<28, brake: previous.tick <= HZ * 6,
       look: previous.tick < HZ ? -1 : previous.tick < HZ * 3 ? 1 : 0 }
     record.inputs.push(input)
     original.push(step(previous, input))
@@ -24,7 +24,8 @@ it('locates the first conflict in the example and preserves it through the end',
   const frames = reconstruct(exampleConflict())
   const end = frames[frames.length - 1]
   expect(end).toMatchObject({world:'street', sawLeft:true, sawRight:true, events:[
-    {tick:end.eventTick, rule:'yield', side:'right'}, {tick:end.tick, rule:'collision', side:'right'},
+    {tick:end.eventTick,rule:'speed',limit:30},
+    {tick:217, rule:'yield', side:'right'}, {tick:end.tick, rule:'collision', side:'right'},
   ]})
   const event = end.eventTick!
   expect(frames[event - 1].eventTick).toBeNull()
@@ -56,7 +57,7 @@ it.each([
   [0, 199, 0, 'left'], [13, 256, 1, 'right'], [130, 473, 2, 'left'], [204, 540, 3, 'right'],
 ] as const)('replays the correct cross-traffic vehicle after %i braking ticks', (delay, tick, actor, side) => {
   const record = newRecording(85, 'koivula-yield')
-  expect(record.version).toBe(44)
+  expect(record.version).toBe(70)
   record.inputs = Array.from({ length: tick }, (_, i) => ({ ...neutral, gas: i >= delay, brake: i < delay }))
   for (const version of [1, 3] as const) {
     const frames = reconstruct({ ...record, version })

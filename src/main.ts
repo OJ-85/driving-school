@@ -15,7 +15,7 @@ import { renderFreeItinerary } from './view/free-itinerary'
 import { changeFreeDestination, freeCue, freeDriveVersion, type FreeDriveState } from './sim/free-driving'
 import { freeGuideText } from './content/free-guide-text'
 import { overtakingRoads, ruralEntryRoad, parkingRoads, busRoad, laneChangeRoad, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roadScenarios, schoolRoad, turnRoads } from './content/road-scenarios'
-import { HZ, junctions, lightsAt, lineZ, type Input } from './sim/intersection'
+import { HZ, junctions, junctionStreet, lightsAt, lineZ, type Input } from './sim/intersection'
 import { curbDepartureText } from './content/curb-departure-text'
 import { cityReview } from './content/city-feedback'
 import { busStopCue, cityCueText } from './content/city-cue-text'
@@ -1662,9 +1662,7 @@ function streetAtCar(frame: Session, language: LessonLanguage) {
     case 'night-road': return {name:nightRoad.map.street,limit:nightRoad.map.limit}
     case 'crossing': return crossingRoad.lane.street
     case 'exam-road': return route.streets[streetIndex(frame.distance + 2.2)]
-    case 'street':
-      if (junctions[frame.junction].control === 'priority-road') return priorityRoad.approaches[0].player.street
-      return (frame.z - 2.2 > junctionNetwork.player.to.z ? junctionNetwork.player : junctionNetwork.through).street
+    case 'street': return junctionStreet(frame.junction,frame.z)
     case 'cycle-turn':
     case 'left-turn': {
       const turn = turnRoads[frame.world]
@@ -1736,9 +1734,12 @@ function instruments(frame: Session) {
     el('beam').lang = language
     el('beam').textContent = frame.highBeam ? riskCueText[language].high : riskCueText[language].low
   }
-  speed.textContent = String(Math.round(Math.abs(frame.speed) * 3.6))
   const limit = el('speed-limit')
   const street = streetAtCar(frame,language)
+  const over = frame.world==='street' && street && frame.speed>street.limit/3.6
+  const rounded = Math.round(Math.abs(frame.speed)*3.6)
+  speed.textContent = over && rounded===street?.limit ? '>'+rounded : String(rounded)
+  speed.classList.toggle('over-limit',over)
   limit.hidden = !street
   if (street) {
     el('place').textContent = street.name
