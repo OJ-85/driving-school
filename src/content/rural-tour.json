@@ -242,7 +242,7 @@
     "roughSpeed": {
       "title":"Vauhti oli liian suuri vaurion kohdalla",
       "tip":"Tarkkaile tien pintaa ja hidasta ennen pehmeää kohtaa. Jätä kantavampaa ajolinjaa valitessasi tilaa myös tien keskelle ja reunaan.",
-      "area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe","section":"Tieliikennelaki 5 § ja harjoituksen tilannenopeustavoite"
+      "area":"Liikennetilanteiden ennakointi ja hallinta","severity":"virhe","section":"5 § ja harjoituksen tilannenopeustavoite"
     },
     "speedCycle": {
       "title":"Jarrutit ja kiihdytit takaisin aiempaan vauhtiin",
@@ -254,14 +254,14 @@
       "tip": "Tarkista uusi rajoitus hyvissä ajoin ja hidasta ennen merkkiä.",
       "area": "Liikennetilanteiden ennakointi ja hallinta",
       "severity": "virhe",
-      "section": "Osuuden nopeusrajoitus"
+      "section": "8 § ja liite 3.3, C32"
     },
     "lane": {
       "title": "Ajolinja siirtyi vastaantulevien kaistalle",
       "tip": "Seuraa kaarretta omalla kaistallasi.",
       "area": "Ajoneuvon käsittely",
       "severity": "vakava virhe",
-      "section": "Ajoneuvon paikka ajoradalla"
+      "section": "19 § 3 mom."
     },
     "edge": {
       "title": "Auto ajautui ulos tieltä",
@@ -275,14 +275,14 @@
       "tip": "Jätä vastaantulevalle vapaa kaista ennen kohtaamista.",
       "area": "Muiden huomioiminen",
       "severity": "vaaratilanne",
-      "section": "Kohtaaminen maantiellä"
+      "section": "19 ja 30 §"
     },
     "contact": {
       "title": "Törmäys vastaantulevaan autoon",
       "tip": "Pidä auto omalla kaistalla myös kaarteessa.",
       "area": "Muiden huomioiminen",
       "severity": "vaaratilanne",
-      "section": "Kohtaaminen maantiellä"
+      "section": "19 ja 30 §"
     }
   }
 }

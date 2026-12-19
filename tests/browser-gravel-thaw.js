@@ -1,11 +1,11 @@
 async root => {
-  const ctx=await root.context().browser().newContext({viewport:{width:1280,height:840},serviceWorkers:'block'})
+  const ctx=await root.context().browser().newContext({viewport:{width:800,height:620},serviceWorkers:'block'})
   try {
     await ctx.addInitScript(()=>{
       let time=0, callbacks=[]
       window.requestAnimationFrame=fn=>callbacks.push(fn)
-      window.advanceDrive=()=>{
-        time+=50.00001
+      window.advanceDrive=(ticks=3)=>{
+        time+=ticks*(1000/60+0.000001)
         const work=callbacks
         callbacks=[]
         work.forEach(fn=>fn(time))
@@ -14,6 +14,10 @@ async root => {
     const page=await ctx.newPage(), results=[]
     for(const late of [false,true]) {
       await page.goto(root.url())
+      await page.locator('#startup').waitFor({state:'hidden'})
+      await page.locator('#open-settings').evaluate(node=>node.click())
+      await page.locator('#graphics-quality').selectOption('low')
+      await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
       await page.getByLabel('Valitse harjoitus').selectOption('soratie-kelirikko')
       await page.locator('#conditions').filter({hasText:'Kevät · soratie · kelirikko'}).waitFor()
       await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
@@ -33,13 +37,17 @@ async root => {
           else held.delete(code)
           window.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true}))
         }
-        for(let i=0;i<2300 && el('review').hidden;i++) {
+        const gl=document.querySelector('canvas').getContext('webgl2')
+        for(let i=0;i<860 && el('review').hidden;i++) {
           const at=parseInt(el('trip').textContent), speed=parseInt(el('speed').textContent)
           const target=at>=(late?180:125) ? 17 : 35
           hold('ArrowUp',speed<target)
           hold('ArrowDown',speed>target+1 && at>=(late?180:125))
-          window.advanceDrive()
+          window.advanceDrive(8)
+          // Keep the manual clock from queuing an entire drive ahead of the renderer.
+          if(i%25===24) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
         }
+        if(gl.isContextLost()) throw Error('WebGL context lost on Soratie')
         for(const code of held) hold(code,false)
         if(el('review').hidden) throw Error('Soratie did not finish')
       },late)
@@ -47,6 +55,11 @@ async root => {
       if(title!=='Kelirikko-osuus ajettu') throw Error(title)
       const rules=await page.locator('#rule-events').textContent()
       if(rules.includes('Vauhti oli liian suuri')!==late) throw Error('Incorrect speed feedback '+rules)
+      const source=page.locator('#rule-events li').filter({hasText:'5 § ja harjoituksen tilannenopeustavoite'})
+      if(late) {
+        await source.filter({hasText:'Harjoituksen tavoite vaurion kohdalla on enintään 20 km/h.'})
+          .locator('time[datetime="2026-12-19"]').first().waitFor()
+      } else if(await source.count()) throw Error('Clean crossing reported a speeding event')
       const body=await page.locator('#feedback-body').innerText()
       if(!body.includes('oikea eturengas') || !body.includes('vasen eturengas')) throw Error(body)
       await page.locator('#review').evaluate(node=>node.click())

@@ -92,6 +92,11 @@ async root => {
       const title=await page.locator('#feedback-title').textContent()
       if(title!=={fi:'Huomio säilyi liikenteessä',en:'Alertness and attention feedback',sv:'Respons på vakenhet och uppmärksamhet'}[locale]) throw Error(title)
       if(read && !(await text('feedback-body')).includes(locale==='en'?'1.5 s':'1,5 s')) throw Error(await text('feedback-body'))
+      if(read) {
+        const label=kind==='phone'?'section 98, subsection 2':'3 § och övningens observationsmål'
+        const ref=page.locator('#rule-events a').filter({hasText:label})
+        await ref.locator('..').locator('time[datetime="2026-12-19"]').waitFor()
+      }
       await click('review')
       const lights=await jump('lead-brake')
       if(lights!==240 || !await path('pass-lead-brake') || Boolean(await path('pass-away'))!==read || await path('pass-rest'))
@@ -124,6 +129,8 @@ async root => {
         await page.reload()
         await ready()
         await click('open-history')
+        await page.locator('#saved-events a').filter({hasText:'section 3 and the observation objective in this exercise'})
+          .locator('..').locator('time[datetime="2026-12-19"]').waitFor()
         await page.locator('#history-replay').waitFor()
         await click('history-replay')
         await page.locator('#replay-tools').waitFor()
@@ -160,6 +167,8 @@ async root => {
       const title=await page.locator('#feedback-title').textContent()
       if(title!==(park?'You stopped to rest':'Ajovireen ja tarkkaavaisuuden palaute')) throw Error('Fatigue: '+title+' '+await text('rule-events'))
       if(!park && !(await page.locator('#rule-events').textContent()).includes('väsyneenä')) throw Error('Missing fatigue rating')
+      if(!park) await page.locator('#rule-events a').filter({hasText:'17 § 1 mom. ja harjoituksen taukopaikka'})
+        .locator('..').locator('time[datetime="2026-12-19"]').waitFor()
       await click('review')
       await jump(park?'rest-area':'fatigue')
       if(!await path('pass-rest') || await path('pass-gap') || await path('pass-away')) throw Error('Wrong rest area overlay')

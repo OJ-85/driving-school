@@ -133,6 +133,37 @@
     {
       "checked": "2026-12-19",
       "version": "20261079",
+      "rules": {
+        "rural-entry.look": ["B5"],
+        "rural-entry.signal": ["48"],
+        "rural-entry.yield": ["25", "B5", "L2"],
+        "rural-entry.contact": ["3", "B5"],
+        "rural-entry.route": ["19"],
+        "rural-entry.speed": ["8", "C32"],
+        "overtaking.phone": ["98"],
+        "overtaking.passenger": ["3"],
+        "overtaking.restSignal": ["48"],
+        "overtaking.fatigue": ["17"],
+        "overtaking.following": ["20"],
+        "overtaking.solid": ["8", "K3"],
+        "overtaking.outCheck": ["32"],
+        "overtaking.backCheck": ["33"],
+        "overtaking.signal": ["48"],
+        "overtaking.gap": ["32"],
+        "overtaking.meeting": ["30", "32"],
+        "overtaking.returnGap": ["33"],
+        "overtaking.contact": ["20", "30", "31", "32", "33"],
+        "overtaking.speed": ["8", "C32"],
+        "rural-tour.roughSpeed": ["5"],
+        "rural-tour.limit": ["8", "C32"],
+        "rural-tour.lane": ["19"],
+        "rural-tour.conflict": ["19", "30"],
+        "rural-tour.contact": ["19", "30"]
+      }
+    },
+    {
+      "checked": "2026-12-19",
+      "version": "20261079",
       "questions": {
         "kuva-peltotie-puhelin-viesti": ["98"],
         "kuva-peltotie-puhelin-pysahdys": ["3", "98"],

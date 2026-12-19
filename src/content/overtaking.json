@@ -138,12 +138,12 @@
   },
   "source": "Tieliikennelaki 729/2018, 20, 30–33 ja 48 § sekä merkintä K3",
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
-  "sourceChecked": "2026-12-03",
+  "sourceChecked": "2026-12-19",
   "rules": {
-    "phone": { "title": "Käytit puhelinta kädessä ajon aikana", "tip": "Jätä viesti odottamaan turvallista pysäköintipaikkaa.", "area": "Oman toiminnan hallinta", "severity": "vakava virhe", "section": "98 §" },
+    "phone": { "title": "Käytit puhelinta kädessä ajon aikana", "tip": "Jätä viesti odottamaan turvallista pysäköintipaikkaa.", "area": "Oman toiminnan hallinta", "severity": "vakava virhe", "section": "98 § 2 mom." },
     "passenger": { "title": "Luit matkustajan kutsua ajon aikana", "tip": "Pyydä matkustajaa näyttämään kutsu tauolla ja seuraa liikennettä.", "area": "Oman toiminnan hallinta", "severity": "virhe", "section": "3 § ja harjoituksen havainnointitavoite" },
     "restSignal": { "title": "Suuntamerkki puuttui levähdyspaikalle siirryttäessä", "tip": "Näytä oikeaa vilkkua ennen siirtymistä sivuun.", "area": "Muiden huomioiminen", "severity": "virhe", "section": "48 §" },
-    "fatigue": { "title": "Jatkoit ajoa väsyneenä levähdyspaikan ohi", "tip": "Tunnista toistuva haukottelu ja silmien painuminen. Pysäköi turvalliseen paikkaan lepäämään.", "area": "Oman toiminnan hallinta", "severity": "vaaratilanne", "section": "17 §" },
+    "fatigue": { "title": "Jatkoit ajoa väsyneenä levähdyspaikan ohi", "tip": "Tunnista toistuva haukottelu ja silmien painuminen. Pysäköi turvalliseen paikkaan lepäämään.", "area": "Oman toiminnan hallinta", "severity": "vaaratilanne", "section": "17 § 1 mom. ja harjoituksen taukopaikka" },
     "following": {
       "title": "Turvaväli edellä ajavaan jäi lyhyeksi",
       "tip": "Sovita nopeus edellä ajavaan ja jätä tilaa jarruttamiseen.",
@@ -153,10 +153,10 @@
     },
     "solid": {
       "title": "Ajo sulkuviivan yli",
-      "tip": "Pysy sulkuviivan oikealla puolella ja odota sopivaa ohituspaikkaa.",
+      "tip": "Pysy sulkuviivan oikealla puolella ja odota sopivaa ohituspaikkaa. Kaksoissulkuviivan päällä ajaminen ja sen ylittäminen ovat kiellettyjä.",
       "area": "Ajoneuvon käsittely",
       "severity": "vakava virhe",
-      "section": "K3"
+      "section": "8 § ja liite 4.1, K3"
     },
     "outCheck": {
       "title": "Ohitusta edeltävä havainto puuttui",
@@ -177,14 +177,14 @@
       "tip": "Näytä siirtymissuunnan vilkkua ennen kaistan vaihtamista ja siirtymisen ajan.",
       "area": "Muiden huomioiminen",
       "severity": "virhe",
-      "section": "48 §"
+      "section": "48 § 1 mom. 3 kohta ja 2 mom."
     },
     "gap": {
       "title": "Ohitusväli ei riittänyt",
       "tip": "Anna vastaantulevan auton ohittaa ja arvioi vapaa tieosuus uudelleen.",
       "area": "Liikennetilanteiden ennakointi ja hallinta",
       "severity": "vakava virhe",
-      "section": "32 §"
+      "section": "32 § 2 mom. 2 ja 3 kohta"
     },
     "meeting": {
       "title": "Vastaantuleva auto joutui jarruttamaan",
@@ -219,7 +219,7 @@
       "tip": "Pidä nopeus maantien rajoituksessa myös ohituksen aikana.",
       "area": "Ajoneuvon käsittely",
       "severity": "virhe",
-      "section": "Harjoituksen nopeusrajoitus"
+      "section": "8 § ja liite 3.3, C32"
     }
   }
 }

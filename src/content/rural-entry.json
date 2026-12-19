@@ -82,7 +82,7 @@
   },
   "source": "Tieliikennelaki 729/2018, 3, 5, 19 ja 48 § sekä merkki B5",
   "url": "https://www.finlex.fi/fi/lainsaadanto/2018/729",
-  "sourceChecked": "2026-12-03",
+  "sourceChecked": "2026-12-19",
   "rules": {
     "look": {
       "title": "Maantien molemmat suunnat jäivät varmistamatta",
@@ -93,24 +93,24 @@
     },
     "signal": {
       "title": "Kääntymismerkki jäi näyttämättä",
-      "tip": "Näytä kääntymissuunnan vilkkua jo ennen liittymää.",
+      "tip": "Näytä kääntymissuunnan vilkkua jo ennen liittymää. Pidä vilkku päällä koko käännöksen ajan.",
       "area": "Muiden huomioiminen",
       "severity": "virhe",
-      "section": "48 §"
+      "section": "48 § 1 mom. 2 kohta ja 2 mom."
     },
     "yield": {
       "title": "Maantiellä ajava joutui jarruttamaan",
-      "tip": "Odota väliä, jossa ehdit liittyä maantielle häiritsemättä muuta liikennettä.",
+      "tip": "Kärkikolmio velvoittaa väistämään. Osoita se hidastamalla tai pysähtymällä ajoissa. Odota väliä, jossa ehdit liittyä maantielle häiritsemättä muuta liikennettä.",
       "area": "Muiden huomioiminen",
       "severity": "vakava virhe",
-      "section": "B5"
+      "section": "25 § sekä liitteet 3.2 ja 4.2, B5 ja L2"
     },
     "contact": {
       "title": "Törmäys maantien liikenteeseen",
       "tip": "Arvioi lähestyvän auton nopeus ja anna sen tarvittaessa ohittaa liittymä.",
       "area": "Muiden huomioiminen",
       "severity": "vaaratilanne",
-      "section": "B5"
+      "section": "3 § ja liite 3.2, B5"
     },
     "route": {
       "title": "Liittyminen poistui ajoreitiltä",
@@ -124,7 +124,7 @@
       "tip": "Kevennä kaasua ja pidä nopeus voimassa olevan rajoituksen mukaisena.",
       "area": "Liikennetilanteiden ennakointi ja hallinta",
       "severity": "virhe",
-      "section": "Harjoituksen nopeusrajoitus"
+      "section": "8 § ja liite 3.3, C32"
     }
   }
 }
