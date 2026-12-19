@@ -22,7 +22,7 @@ interface RoadFrame extends DriveFrame {
   walkers: ReadonlyArray<{ at: number, startX: number, x: number, speed: number, waitingForCar: boolean }>
   schoolTicks: number
   stopsMade: readonly number[]
-  events: { tick: number, rule: RouteRule, at: number, closePass?: ClosePass }[]
+  events: { tick: number, rule: RouteRule, at: number, closePass?: ClosePass, speed?:number, limit?:number }[]
 }
 export type RouteState = RoadFrame & ({ parking: null } | { parking: PracticeState, gear: Gear })
 
@@ -93,8 +93,9 @@ export function stepRoad(s: RouteState, input: Input, version: Recording['versio
   const street = route.streets[streetIndex(front)]
   let events = s.events
   function record(rule: RouteRule, at: number, closePass?: ClosePass) {
-    if (!events.some(event => event.rule === rule && event.at === at))
-      events = [...events, { tick, rule, at, ...(closePass && {closePass}) }]
+    if (events.some(event => event.rule === rule && event.at === at)) return
+    const reading=rule==='limit' || rule==='children' ? {speed:motion.speed,limit:street.limit} : {}
+    events = [...events, { tick, rule, at, ...reading, ...(closePass && {closePass}) }]
   }
   if (exceedsSchoolSpeed(motion.speed,street.limit)) record('limit', street.at)
   const traffic = examVariants[s.variant].traffic

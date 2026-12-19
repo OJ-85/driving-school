@@ -20,8 +20,12 @@ describe('residential exam road', () => {
     expect(streetIndex(at-0.01)).toBe(1)
     expect(streetIndex(at)).toBe(2)
     const s = { ...startRoad(85), distance: at-2.25, speed: 10 }
-    const next = stepRoad(stepRoad(s, neutral), neutral)
-    expect(next.events).toEqual([{tick: 1, rule: 'limit', at}])
+    const first = stepRoad(s, neutral)
+    const next = stepRoad(first, neutral)
+    expect(next.events).toEqual([{tick: 1, rule: 'limit', at, speed:first.speed, limit:route.streets[2].limit}])
+    const [finding]=assess(next,'en').events
+    expect(finding.tip).toContain('Your speed 36 km/h · Speed limit 30 km/h.')
+    expect(finding).toMatchObject({practicePack:'speed',lawCheckedOn:'2026-12-19'})
   })
   it('accepts a full stop before each line and reports a rolling pass', () => {
     for (const at of route.stopLines) {
@@ -34,7 +38,12 @@ describe('residential exam road', () => {
   })
   it('records speed near the school independently of the posted limit', () => {
     const near = {...startRoad(85), distance:route.schoolGate, speed:7}
-    expect(stepRoad(near, neutral).events.map(event => event.rule)).toEqual(['children'])
+    const result=stepRoad(near, neutral)
+    expect(result.events.map(event => event.rule)).toEqual(['children'])
+    const [finding]=assess(result,'en').events
+    expect(finding.tip).toContain('Your speed 25.2 km/h · Speed limit 30 km/h.')
+    expect(finding.tip).toContain('at most 20 km/h')
+    expect(finding).toMatchObject({practicePack:'speed',lawCheckedOn:'2026-12-19'})
     expect(stepRoad({...near,speed:5}, neutral).events).toEqual([])
   })
   it('keeps the parking pose continuous and places its replay event on the full road timeline', () => {

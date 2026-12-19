@@ -15,7 +15,7 @@ export interface SchoolState extends DriveFrame {
   variant: SchoolVariant
   children: SchoolChild[]
   walkingTicks: number
-  events: { tick: number, rule: Rule, limit: number, segment: number }[]
+  events: { tick: number, rule: Rule, limit: number, segment: number, speed: number }[]
 }
 
 export function schoolText(text: string, cautionSpeed = triggers.cautionSpeed) {
@@ -65,7 +65,7 @@ export function stepSchool(previous: SchoolState, input: Input): SchoolState {
   let events = previous.events
   function record(rule: Rule) {
     if (!events.some(event => event.rule === rule && event.segment === segment)) {
-      events = [...events, { tick, rule, segment, limit }]
+      events = [...events, { tick, rule, segment, limit, speed:motion.speed }]
     }
   }
   if (exceedsSchoolSpeed(motion.speed,limit)) record('limit')

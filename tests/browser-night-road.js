@@ -2,9 +2,9 @@
 async root => {
   const language = await root.evaluate(() => new URL(location.href).searchParams.get('language') || 'fi')
   const copy = {
-    fi:{dip:'Lähivalot', spot:'Jalankulkija havaittu', marker:'Jalankulkija havaittu', success:'Turvallinen kohtaaminen pimeässä', high:'Kaukovalot', saved:'Tallennettu uusinta', glare:'häikäisivät vastaantulijaa', missed:'jäi havaitsematta'},
-    sv:{dip:'Halvljus', spot:'Du har sett den gående', marker:'Fotgängaren observerad', success:'Säkert möte i mörker', high:'Helljus', saved:'Sparad repris', glare:'bländade en mötande förare', missed:'Fotgängaren upptäcktes inte'},
-    en:{dip:'Dipped headlights', spot:'Pedestrian spotted', marker:'Pedestrian spotted', success:'Oncoming traffic passed safely in the dark', high:'Main beam', saved:'Saved replay', glare:'dazzled an oncoming driver', missed:'Pedestrian not spotted'},
+    fi:{dip:'Lähivalot', spot:'Jalankulkija havaittu', marker:'Jalankulkija havaittu', success:'Turvallinen kohtaaminen pimeässä', high:'Kaukovalot', saved:'Tallennettu uusinta', glare:'saattoivat häikäistä vastaantulijaa', missed:'jäi havaitsematta'},
+    sv:{dip:'Halvljus', spot:'Du har sett den gående', marker:'Fotgängaren observerad', success:'Säkert möte i mörker', high:'Helljus', saved:'Sparad repris', glare:'kunde blända en mötande förare', missed:'Fotgängaren upptäcktes inte'},
+    en:{dip:'Dipped headlights', spot:'Pedestrian spotted', marker:'Pedestrian spotted', success:'Oncoming traffic passed safely in the dark', high:'Main beam', saved:'Saved replay', glare:'could have dazzled an oncoming driver', missed:'Pedestrian not spotted'},
   }[language]
   const context = await root.context().browser().newContext({viewport:{width:960,height:640}})
   try {
@@ -119,6 +119,17 @@ async root => {
     await page.keyboard.up('ArrowUp')
     await click('review')
     const events = page.locator('#rule-events')
+    async function checkSources(list) {
+      const risk=list.locator('li').filter({hasText:copy.glare})
+      const link=risk.locator('a')
+      const provision={fi:'49 § 3 mom. 2 kohta',sv:'49 § 3 mom. 2 punkten',en:'section 49, subsection 3, point 2'}[language]
+      if(!(await link.innerText()).includes(provision) || await link.getAttribute('hreflang')!==(language==='sv'?'sv':'fi') ||
+        !(await risk.textContent()).includes('82') || await risk.locator('time[datetime="2026-12-19"]').count()!==1)
+        throw Error('Missing glare risk reference or exercise distance')
+      const missed=list.locator('li').filter({hasText:copy.missed})
+      if(await missed.count()!==1 || await missed.locator('a,time').count()) throw Error('Incorrect observation task reference')
+    }
+    await checkSources(events)
     await events.getByRole('button',{name:copy.glare}).evaluate(node => node.click())
     const glare = Number(await page.locator('#timeline').inputValue())
     await events.getByRole('button',{name:copy.missed}).evaluate(node => node.click())
@@ -126,6 +137,16 @@ async root => {
     if (!(missed > glare && glare > 0)) throw Error('Review did not seek to distinct events')
     if(await jump('glare')!==glare || await page.locator('#night-oncoming').getAttribute('stroke')!=='#ff694b' ||
       await jump('missed')!==missed) throw Error('Guide and feedback events differ')
+    await page.waitForFunction(()=>document.getElementById('history-save-status').hidden,null,{polling:25})
+    await page.reload()
+    await page.locator('#startup').waitFor({state:'hidden'})
+    await click('open-history')
+    await page.locator('#history-replay').waitFor()
+    await checkSources(page.locator('#saved-events'))
+    await click('history-replay')
+    await page.locator('#replay-tools').waitFor()
+    await checkSources(events)
+    if(await jump('glare')!==glare || await jump('missed')!==missed) throw Error('Saved night event times changed')
     return {beams,sighting,glare,missed,marks}
   } finally {await context.close()}
 }

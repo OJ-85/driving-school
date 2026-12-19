@@ -1,21 +1,17 @@
 import type {LessonLanguage} from '../content/lesson-translations'
-import {schoolZoneText} from '../content/school-zone-text'
+import {schoolSpeedLabel,schoolZoneText} from '../content/school-zone-text'
 import {eventsFor} from '../learning/assessment'
 import type {Session} from '../sim/replay'
 import type {Input} from '../sim/vehicle'
 import {brakeLine,startedBraking} from './replay-brake'
-import {childrenAt,exceedsSchoolSpeed,nearChildren,postedLimit,schoolZone,type SchoolState} from '../sim/school-zone'
+import {childrenAt,nearChildren,postedLimit,schoolZone,type SchoolState} from '../sim/school-zone'
 import {drawTrace,recordedTrace,type Position} from './recorded-trace'
 
 const {map,triggers}=schoolZone
 const path=(id:string,d:string)=>document.getElementById(id)!.setAttribute('d',d)
 
 export function schoolSpeed(metresPerSecond:number,language:LessonLanguage) {
-  const kmh=metresPerSecond*3.6
-  // A tiny overshoot can otherwise round back to the exact target in the
-  // caption, making a genuine speeding event look like a scoring error.
-  const above=[map.outerLimit,map.schoolLimit,triggers.cautionSpeed].some(n=>exceedsSchoolSpeed(metresPerSecond,n) && kmh<n+.05)
-  return schoolZoneText[language].speed+(above ? ' > ' : ' ')+kmh.toLocaleString(language,{maximumFractionDigits:1})+' km/h'
+  return schoolSpeedLabel(metresPerSecond,language,[map.outerLimit,map.schoolLimit,triggers.cautionSpeed])
 }
 
 export function schoolGuide(frames:readonly Session[],language:LessonLanguage,inputs:readonly Input[]) {
