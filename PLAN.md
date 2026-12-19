@@ -2,6 +2,8 @@
 
 Lähde on [Autokoulupeli – määrittely ja backlog](Autokoulupeli%20–%20määrittely%20ja%20backlog.md). Vaihe 0 tutkii, oppiiko pelaaja väistämissäännön palautteen avulla. Jokainen alla oleva viipale tehdään omassa haarassaan ja yhdistetään päähaaraan toimivana kokonaisuutena.
 
+Koivukadun käännösten lähteet (7.7, 8.3, 14.6, 16.9 ja 16.12). Tarkistin 15.12.2026 vasemman ja oikean käännöksen 15 ajosäännön ja 17 teoriakysymyksen viitteet [tieliikennelain](https://www.finlex.fi/fi/lainsaadanto/2018/729) versiosta 20261079. Finlex-seuranta kattaa myös kevyen sähköajoneuvon säännöt ja ajokaistanuolen. Kääntymisopastimen punaisen ja keltaisen valon palaute käyttää samoja viitteitä ja aiempia tarkistuspäiviä kuin muut valoristeykset. Liikenneopettajan arvio on vielä avoin.
+
 Teoriakysymyksen virheilmoitus (14.6, 16.6 ja 16.9). Oppija voi ilmoittaa kysymyksen, käännöksen tai perustelun virheestä teoriaharjoituksen palautteessa ja päättyneen harjoituskokeen kysymystä tarkastellessaan. Kysymyksen tunniste, kieli, lakiviite ja peliversio yksilöivät sisällön ilman oppijan vastausta tai koetulosta. Lomake näyttää luonnoksen tiedot ennen GitHubin avaamista. Raportin voi myös ladata paikallisesti.
 
 Riskiklipin näkyvyys puhelimella (14.4, 14.5, 16.9 ja 16.10). Teoriaharjoituksessa, harjoituskokeessa ja riskiklipin toistossa mittaristo on ajokuvan alla. Selainmittaukset tarkistavat, että kaikki kolme peiliä ja niiden tekstit mahtuvat ajokuvaan. Pystyasennossa kuva pysyy näkyvissä, kun pelaaja selaa vastausvaihtoehtoja.

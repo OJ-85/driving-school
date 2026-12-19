@@ -40,6 +40,22 @@ describe('mixed theory practice',() => {
     expect(new Set(clips).size).toBeGreaterThanOrEqual(50)
     for (const id of clips) expect(hazardClips.some(clip=>clip.id===id)).toBe(true)
   })
+  it('identifies the provisions, road markings and review dates in translated turn questions',()=>{
+    const turns=theoryBank.filter(q=>/^kuva-koivula-(scooter|cycle|left)-turn/.test(q.id) ||
+      q.id==='riski-pyoratien-jatke' || q.id==='riski-toinen-vastaantulija')
+    expect(turns).toHaveLength(17)
+    for(const q of turns) {
+      const english=theoryCitation(q,'en'), swedish=theoryCitation(q,'sv')
+      expect(english.title).toContain('Legal reference checked 15/12/2026')
+      expect(english.title).not.toContain('§')
+      expect(swedish.title).toContain('Laghänvisningen kontrollerad')
+      expect(swedish.url).toContain('/sv/lagstiftning/')
+      if(q.section.includes('M1')) {
+        expect(english.title).toContain('road marking M1')
+        expect(swedish.title).toContain('vägmarkering M1')
+      }
+    }
+  })
   it('dates reviewed citations and tracks every provision named on those questions',()=>{
     const seen=new Set<string>()
     for(const [act,register] of [['2018/729',reviewRegister],['2021/82',reviewRegister.vehiclesAct]] as const){
@@ -48,7 +64,9 @@ describe('mixed theory practice',() => {
         expect(new Date(review.checked).toISOString().slice(0,10)).toBe(review.checked)
         expect(review.version).toMatch(/^\d{8}$/)
         for (const refs of Object.values('signGroups' in review ? review.signGroups ?? {} : {})) refs.forEach(key=>tracked.add(key))
-        for (const refs of Object.values('rules' in review ? review.rules ?? {} : {})) refs.forEach(key=>tracked.add(key))
+        if ('rules' in review && review.rules) {
+          for (const refs of Object.values(review.rules)) for (const key of refs) tracked.add(key)
+        }
         for (const [id,refs] of Object.entries(review.questions ?? {})) {
           expect(seen.has(id)).toBe(false)
           seen.add(id)
