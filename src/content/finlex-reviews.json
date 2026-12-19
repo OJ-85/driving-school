@@ -31,6 +31,9 @@
     }]
   },
   "provisions": {
+    "A26": "6b2e54ab5a62af6c01c89f125350795badce3c8d8b873fb0e8e09bdedccbd5d8",
+    "A29.1": "fd496380b6c905ce07ce49c075982e88cab1e5c5b385b0d4c634c94ae7f30605",
+    "B1": "5b25113485f2516e07fea411c16122a847155794b542b82efc02f4d9c7647590",
     "82": "376e906af64c88456e9fd74f5b698faedf1fa95ecdda562c80eafce0e176324f",
     "A11": "3382ebdb0f6833010f1e0089122f74ac0016d9892881d29f060a0639f600a01a",
     "C1": "3acb645ed890d2d0cd9e3f0954da0f4baf286888c23310a41c3bc94560843bd0",
@@ -123,6 +126,46 @@
     "E28": "9e38362c844ca4e44abcd87c9223dcd987231311211491dc0b69496ceb565b62"
   },
   "reviews": [
+    {
+      "checked": "2026-12-19",
+      "version": "20261079",
+      "questions": {
+        "kuva-koivula-railway-clear-55": ["11", "A26"],
+        "kuva-koivula-railway-clear-642": ["11", "A29.1"],
+        "kuva-ratatie-vaunut": ["11"],
+        "kuva-koivula-stop": ["B6"],
+        "kuva-koivula-yield": ["25", "B5"],
+        "kuva-koivula-snowbank-yield": ["5", "B5"],
+        "kuva-koivula-narrow-priority": ["B3"],
+        "kuva-koivula-narrow-yield": ["B4"],
+        "kuva-koivula-stopped-at-crossing": ["27"],
+        "kuva-koivula-pedestrian-dusk": ["27"],
+        "kuva-koivula-pedestrian-night": ["27", "C32"],
+        "kuva-koivula-priority-road": ["B1"],
+        "kuva-koivula-signals-red-120": ["74", "liite2-1"],
+        "kuva-koivula-signals-amber-110": ["3", "74", "liite2-2"],
+        "kuva-koivula-protected-left-110": ["74", "liite2-1", "liite2-4"],
+        "kuva-koivula-rain-yield-125": ["5", "B5"],
+        "kuva-koivula-snowbank-yield-145": ["5", "25", "B5"],
+        "kuva-koivula-stop-155": ["B6"],
+        "kuva-koivula-priority-road-100": ["8", "24"],
+        "kuva-koivula-pedestrian-150": ["27"],
+        "kuva-koivula-pedestrian-low-sun-120": ["5", "27"],
+        "kuva-koivula-pedestrian-snowfall-125": ["2", "27", "E1"],
+        "kuva-koivula-pedestrian-cold-start-6": ["3", "5"],
+        "kuva-koivula-stopped-at-crossing-130": ["27"],
+        "kuva-koivula-pedestrian-night-150": ["27"],
+        "kuva-koivula-bus-arrival-95": ["20"],
+        "kuva-koivula-bus-departure-150": ["25", "26"],
+        "kuva-koivula-narrow-priority-115": ["3", "5"],
+        "kuva-koivula-narrow-yield-100": ["B4"],
+        "kuva-koivula-school-zone-145": ["5", "29", "C32"],
+        "kuva-koivula-pedestrian-dusk-92": ["27"],
+        "kuva-koulu": ["29"],
+        "kuva-risteys": ["24", "25"],
+        "kuva-piennar": ["5", "29"]
+      }
+    },
     {
       "checked": "2026-12-19",
       "version": "20261079",
