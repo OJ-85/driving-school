@@ -79,7 +79,7 @@ export function stepBusStop(prev:BusStopState,input:Input,version:Recording['ver
   const pose = busPose(busZ,phase)
   const sameLane = Math.abs(pose.busX-prev.x) < 2.15
   const clearance = car.z-2.2-(busZ+6)
-  if (sameLane && clearance > 0 && clearance < 0.8*car.speed && car.speed > busSpeed+0.5) record('distance')
+  if (sameLane && clearance > 0 && clearance < busStop.triggers.shortGapSeconds*car.speed && car.speed > busSpeed+0.5) record('distance')
   let outcome:BusStopState['outcome'] = 'driving'
   if (roadUserContact({...car,x:prev.x,heading:0},pose.busX,busZ,'bus',2,pose.busHeading)) {
     record('contact')

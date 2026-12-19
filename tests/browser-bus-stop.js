@@ -95,6 +95,14 @@ async root => {
       if(tick!==expected) throw Error(label+' at '+tick+', expected '+expected)
       return {tick,details:await button.locator('..').textContent()}
     }
+    async function reference(list,title,label,lang) {
+      const row=field(list).locator('li').filter({hasText:title})
+      const link=row.locator('a').filter({hasText:label})
+      const act=lang==='sv'?'sv/lagstiftning':'fi/lainsaadanto'
+      if(await link.getAttribute('href')!=='https://www.finlex.fi/'+act+'/2018/729' ||
+        await row.locator('time[datetime="2026-12-19"]').count()!==1) throw Error('Wrong bus reference for '+title)
+      return row.textContent()
+    }
     async function moment(key,driver=false) {
       const marker=field('junction-guide').locator('button[data-moment^="'+key+'"]').first()
       await marker.evaluate(node=>{node.click();window.advanceFrame()})
@@ -105,6 +113,8 @@ async root => {
     async function checkPass(copy) {
       await eventAt(copy.distance,227)
       const {details}=await eventAt(copy.near,309)
+      if(await field('rule-events').locator('li').filter({hasText:copy.near}).locator('a,time').count())
+        throw Error('A measured side clearance received a legal citation')
       if(!details.includes('28 cm') || !details.includes('43 km/h')) throw Error('Incorrect pass details '+details)
       if(await moment('closest')!==309) throw Error('Wrong turning bus clearance time')
       const reading=await field('shared-reading').textContent()
@@ -152,7 +162,11 @@ async root => {
     if (await field('other-label').textContent()!==copy.line) throw Error('Wrong bus label')
     const departure=await drive(false,false)
     if (!departure.cues.includes(labels[language].left)) throw Error('Missing departure signal cue')
+    const yieldSection={fi:'26 §, 1 mom.',sv:'26 § 1 mom.',en:'section 26, subsection 1'}[language]
+    const tip=await reference('rule-events',copy.yield,yieldSection,language)
+    if(!tip.includes('40 km/h') || !tip.includes('60 km/h')) throw Error('Missing speed context for the bus stop')
     await click('review')
+    await reference('rule-events',copy.yield,yieldSection,language)
     const {tick:yieldTick}=await eventAt(copy.yield,208)
     const signalTick=await jump(copy.signal), waitTick=await jump(copy.waiting)
     if (signalTick!=='94' || waitTick!=='95') throw Error('Wrong signal or wait time '+signalTick+' / '+waitTick)
@@ -185,6 +199,9 @@ async root => {
     await setLanguage(savedLanguage)
     await click('open-history')
     await field('history-replay').waitFor()
+    const distanceSection=savedLanguage==='sv'?'20 § och övningens mål':'section 20 and the following-distance'
+    const saved=await reference('saved-events',replayCopy[savedLanguage].distance,distanceSection,savedLanguage)
+    if(!saved.includes(savedLanguage==='sv'?'0,8 s':'0.8 s')) throw Error('Saved bus gap threshold missing')
     await click('history-replay')
     await field('replay-tools').waitFor()
     if (await jump(replayCopy[savedLanguage].boarding)!==boardingTick) throw Error('Saved bus arrival time changed')

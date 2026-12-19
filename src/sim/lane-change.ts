@@ -121,7 +121,7 @@ export function stepLaneChange(prev: LaneChangeState, input: Input, version:Reco
   const frontGap = car.z - trafficZ - halfZ - 2.2
   if (prev.phase !== 'settled' && adjacent) {
     if (trafficBraking) record('rear')
-    if (frontGap >= 0 && frontGap < car.speed*0.8) record('front')
+    if (frontGap >= 0 && frontGap < car.speed*laneChange.triggers.shortGapSeconds) record('front')
   }
   let zipper = prev.zipper
   if (zipper) {
@@ -134,8 +134,8 @@ export function stepLaneChange(prev: LaneChangeState, input: Input, version:Reco
     const followerSpeed = Math.min(zipper.followerSpeed+2/HZ,Math.max(zipper.followerSpeed-3/HZ,desiredSpeed))
     zipper = {...zipper,followerSpeed,followerZ:zipper.followerZ-followerSpeed/HZ}
     if (adjacent && car.z < trafficZ) record('order')
-    if (adjacent && prev.phase !== 'settled' && gap >= 0 && gap < 0.8*followerSpeed) record('slot')
-    if (adjacent && frontGap >= 0 && frontGap < car.speed*0.8) record('front')
+    if (adjacent && prev.phase !== 'settled' && gap >= 0 && gap < laneChange.triggers.shortGapSeconds*followerSpeed) record('slot')
+    if (adjacent && frontGap >= 0 && frontGap < car.speed*laneChange.triggers.shortGapSeconds) record('front')
   }
   const ambulance = prev.rearAmbulance && advanceRearAmbulance(prev.rearAmbulance,car,halfX,halfZ,tick)
   if (ambulance?.braking) record('ambulanceBraked')

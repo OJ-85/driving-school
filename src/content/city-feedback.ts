@@ -1,6 +1,8 @@
 import type { LessonLanguage } from './lesson-translations'
 import type { Area } from '../learning/areas'
 import { ruleReviewDates } from './law-reviews'
+import busStop from './bus-stop.json'
+import laneChange from './lane-change.json'
 import railway from './railway.json'
 import { railwayReplayText } from './railway-replay-text'
 
@@ -529,20 +531,71 @@ export function cityRule<T extends RuleText>(family:RuleFamily, key:string, rule
   return translation ? {...rule, ...translation} : rule
 }
 
+function cityRuleContext(id:string,language:LessonLanguage) {
+  const {observationSeconds,signalLeadSeconds}=laneChange.triggers
+  switch (id) {
+    case 'railway.look': return railwayReplayText[language].timing(railway.triggers.observationDistance,railway.triggers.observationSeconds)
+    case 'bus-stop.yield': {
+      const limit=busStop.map.limit
+      return {
+        fi:`Torikadun rajoitus on ${limit} km/h. Kun rajoitus on enintään 60 km/h, samalla tai viereisellä kaistalla pysäkkiä lähestyvän on väistettävä lähtöä vilkulla osoittavaa bussia.`,
+        sv:`På Torikatu gäller ${limit} km/h. Vid högst 60 km/h ska den som närmar sig hållplatsen i samma eller intilliggande körfält väja för en buss som blinkar för att köra ut.`,
+        en:`The limit on Torikatu is ${limit} km/h. Where the limit is 60 km/h or less, drivers approaching the stop in the same or adjacent lane must give way to a bus signalling to pull out.`,
+      }[language]
+    }
+    case 'lane-change.mirror':
+    case 'lane-change.shoulder': return {
+      fi:`Harjoitus hyväksyy tarkistuksen viimeisten ${observationSeconds} sekunnin aikana ennen sivusiirtymän alkua.`,
+      sv:`I övningen räknas kontrollen under de sista ${observationSeconds} sekunderna före sidoförflyttningen.`,
+      en:`This exercise counts checks made in the last ${observationSeconds} seconds before you start moving sideways.`,
+    }[language]
+    case 'lane-change.signal': {
+      const lead=signalLeadSeconds.toLocaleString(language)
+      return {
+        fi:`Aloita vilkutus hyvissä ajoin. Harjoituksessa vilkun on oltava päällä vähintään ${lead} s ennen sivusiirtymää.`,
+        sv:`Börja blinka i god tid. I övningen ska du blinka minst ${lead} s före sidoförflyttningen.`,
+        en:`Signal in good time. This exercise requires at least ${lead} s of signalling before you start moving sideways.`,
+      }[language]
+    }
+    case 'bus-stop.distance':
+    case 'lane-change.front':
+    case 'lane-change.slot': {
+      const seconds=(id==='bus-stop.distance' ? busStop : laneChange).triggers.shortGapSeconds.toLocaleString(language)
+      const rear=id==='lane-change.slot'
+      return {
+        fi:`Harjoitus havaitsi alle ${seconds} s välin ${rear?'takana ajavan nopeudella':'nopeudellasi'}. Jätä selvästi enemmän tilaa.`,
+        sv:`Övningen registrerade ett avstånd under ${seconds} s vid ${rear?'den bakomvarande bilens hastighet':'din hastighet'}. Lämna betydligt mer utrymme.`,
+        en:`The exercise recorded a gap under ${seconds} s at ${rear?'the following car’s speed':'your speed'}. Leave considerably more room.`,
+      }[language]
+    }
+  }
+}
+
 export function reviewedCityRule<T extends RuleText>(family:RuleFamily, key:string, rule:T, language:LessonLanguage) {
   const translated=cityRule(family,key,rule,language)
-  const lawCheckedOn=ruleReviewDates.get(family+'.'+key)
+  const id=family+'.'+key
+  const lawCheckedOn=ruleReviewDates.get(id)
   if (!lawCheckedOn) return translated
-  if (family==='railway' && key==='look') {
-    const {observationDistance,observationSeconds}=railway.triggers
-    const target=railwayReplayText[language].timing(observationDistance,observationSeconds)
-    return {...translated,tip:translated.tip+' '+target,lawCheckedOn}
-  }
-  return {...translated,lawCheckedOn}
+  const context=cityRuleContext(id,language)
+  return {...translated,tip:context ? translated.tip+' '+context : translated.tip,lawCheckedOn}
 }
 
 // Only match the exact pre-review wording when translating older Finnish reports.
 export const previousCityFeedback: Record<string,{section:string,tip?:string}> = {
+  'bus-stop.yield':{section:'26 §',tip:busStop.rules.yield.tip},
+  'bus-stop.distance':busStop.rules.distance,
+  'bus-stop.contact':{section:'20 §'},
+  'lane-change.ambulanceBraked':{section:'10 §'},
+  'lane-change.noPass':{section:'10 §'},
+  'lane-change.slot':{section:'20 ja 35 § sekä liite 3.5, E30',tip:laneChange.rules.slot.tip},
+  'lane-change.mirror':laneChange.rules.mirror,
+  'lane-change.shoulder':laneChange.rules.shoulder,
+  'lane-change.signal':{section:'48 §',tip:laneChange.rules.signal.tip},
+  'lane-change.front':laneChange.rules.front,
+  'departure.mirror':{section:'35 §'},
+  'departure.shoulder':{section:'35 §'},
+  'departure.signal':{section:'48 §'},
+  'departure.earlyCancel':{section:'48 §'},
   'roadworks.stop':{section:'8 ja 65 §'},
   'roadworks.limit':{section:'9 § ja liite 3.3, C32',tip:'Hidasta ennen 30 km/h:n merkkiä. Rajoitus vaihtuu takaisin vasta seuraavan nopeusrajoitusmerkin kohdalla.'},
   'roadworks.signal':{section:'48 §',tip:'Osoita vasemmalla vilkulla siirtyminen työalueen ohi ja oikealla paluu omalle kaistalle.'},

@@ -46,6 +46,7 @@ function pair(route:Route,key:Rule,bad:ReturnType<typeof drive>,good=clean(route
     ['missed','reserved'].includes(key) ? 'off-route' : 'finished'
   expect(bad.state.outcome).toBe(outcome)
   const {cleanFrames,faultFrames,feedback}=checkRulePair(good,bad,key,laneChange.rules[key],grades[key])
+  expect(feedback.lawCheckedOn).toBe(['nearMiss','followerNearMiss','ambulanceNearMiss','kerb','missed'].includes(key) ? undefined : '2026-12-19')
   const tick=feedback.tick
   if(!bad.state.events[0].closePass) expect(faultFrames[tick].events).toEqual([{tick,rule:key}])
   const guide=laneChangeGuide(faultFrames,'fi')!

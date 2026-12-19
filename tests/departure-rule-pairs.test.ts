@@ -35,6 +35,7 @@ function pair(rule:DepartureRule,bad:ReturnType<typeof drive>,good=drive()) {
   expect(bad.state.outcome).toBe(rule==='collision' ? 'collision' : 'finished')
   expect(bad.state.exit).toBeNull()
   const {cleanFrames,faultFrames,feedback}=checkRulePair(good,bad,rule,departure.rules[rule],grades[rule])
+  expect(feedback.lawCheckedOn).toBe(rule==='nearMiss' ? undefined : '2026-12-19')
   expect(departureTrafficPosition(cleanFrames[good.state.movingSince!])).toBe('ahead')
   const guide=departureGuide(faultFrames,'fi')!
   expect(guide.describe(faultFrames[feedback.tick]).message).toContain(departure.rules[rule].tip)
