@@ -72,6 +72,7 @@ try {
                                [register,'Tieliikennelaki','K1'],[register,'Tieliikennelaki','K2'],
                                [register,'Tieliikennelaki','L2'],[register,'Tieliikennelaki','E30'],
                                [register,'Tieliikennelaki','K3'],[register,'Tieliikennelaki','32'],
+                               [register,'Tieliikennelaki','59'],[register,'Tieliikennelaki','60'],
                                [register,'Tieliikennelaki','52'],[register,'Tieliikennelaki','M1'],
                                [register.vehiclesAct,'Ajoneuvolaki','12']]) {
     const ids = act.reviews.flatMap(row=>Object.entries(row.questions??{}).filter(([,refs])=>refs.includes(key)).map(([id])=>id))

@@ -133,6 +133,28 @@
       "checked": "2026-12-19",
       "version": "20261079",
       "questions": {
+        "kuva-rantavayla-koivula-90": ["5", "59", "C32"],
+        "kuva-rantavayla-koivula-220": ["59"],
+        "kuva-rantavayla-koivula-366": ["35", "59"],
+        "kuva-rantavayla-koivula-395": ["48"],
+        "kuva-rantavayla-koivula-560": ["48"],
+        "kuva-rantavayla-koivula-990": ["48", "59"],
+        "kuva-rantavayla-koivula-1201": ["35", "48"],
+        "kuva-rantavayla-koivula-1350": ["59"],
+        "kuva-rantavayla-koivula-1940": ["60"],
+        "kuva-rantavayla-koivula-2130": ["5", "C32"],
+        "kuva-rantavayla-kesa-120-343": ["35", "59"],
+        "kuva-rantavayla-kesa-120-700": ["48", "61"],
+        "kuva-rantavayla-kesa-120-1136": ["48"],
+        "kuva-rantavayla-kesa-120-1320": ["5", "59", "C32"],
+        "kuva-rantavayla-kesa-120-1450": ["37"],
+        "kuva-rantavayla-kesa-120-1790": ["8", "C32"]
+      }
+    },
+    {
+      "checked": "2026-12-19",
+      "version": "20261079",
+      "questions": {
         "kuva-ohitus-vastaantulija": ["32", "48"],
         "kuva-ohitus-ajolinja": ["32"],
         "kuva-ohitus-jonossa": ["20", "30", "K3"],

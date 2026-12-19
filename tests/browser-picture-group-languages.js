@@ -281,12 +281,14 @@ async root => {
       sessionStorage.setItem(key,JSON.stringify(exam))
     },ids)
     await page.reload()
-    const locales = ['parking','junctions-and-lanes','lanes','roundabout','overtaking'].includes(batch) ? ['fi','sv','en'] : ['sv','en']
+    const locales = ['parking','junctions-and-lanes','lanes','roundabout','overtaking','motorway'].includes(batch) ? ['fi','sv','en'] : ['sv','en']
     const signs = {
       'kuva-koivula-roundabout-first-82':[550,175,90,110],
       'kuva-koivula-lane-change-left-70':[635,60,165,145],
       'kuva-harjuntie-ennakoiva-1960':[515,195,60,55],
       'kuva-koivula-overtaking-meet-32':[570,160,80,70],
+      'kuva-rantavayla-koivula-90':[635,135,100,85],
+      'kuva-rantavayla-kesa-120-1790':[590,165,80,70],
     }
     for (const locale of locales) {
       await language(locale)
@@ -310,6 +312,10 @@ async root => {
           if (!name.startsWith(prefix) || (locale==='fi' && /^(sv|en)-/.test(name.slice(prefix.length))) ||
               frame.width !== 800 || frame.height !== 600) throw Error('Wrong cockpit frame: '+frameId)
           if (!frame.alt || !description.includes(frame.alt)) throw Error('Wrong description: '+frameId)
+          if (['kuva-rantavayla-koivula-990','kuva-rantavayla-koivula-1201','kuva-rantavayla-kesa-120-700'].includes(frameId)) {
+            const indicator={fi:'vasen',sv:'vänster blinkers',en:'left indicator'}[locale]
+            if (!frame.alt.toLowerCase().includes(indicator)) throw Error('Missing left indicator: '+frameId+' '+locale)
+          }
           if (frameId === 'kuva-koivula-overtaking-pass-1020') {
             const mirror = {fi:'sivupeilissä',sv:'sidospegel',en:'right side mirror'}[locale]
             const bluePixels = await images.nth(index).evaluate(img => {
