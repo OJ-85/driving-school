@@ -8,6 +8,17 @@ type Milestone='entry'|'passed'|'blocked'|'visible'|'stopped'|'missedStop'
 export type JunctionMoment=Side|Milestone|Incident['key']
 type JunctionMoments=Partial<Record<Side|Milestone,number>>
 
+function isConflict(rule:State['events'][number]['rule']) {
+  return rule==='yield' || rule==='collision' || rule==='nearMiss'
+}
+
+// Missing a side check is recorded at entry, before the other driver reacts.
+// Show the first actual conflict without changing the grade or the event log.
+export function junctionMistakeTick(state:State) {
+  if(state.junction==='right') return state.events.find(event=>isConflict(event.rule))?.tick ?? state.eventTick
+  return state.eventTick
+}
+
 /** Only straight crossings with a single conflict area use this diagram. */
 export function junctionReplay(frames:readonly Session[]) {
   const end=frames.at(-1)
@@ -36,7 +47,7 @@ export function junctionReplay(frames:readonly Session[]) {
   const incidents:Incident[]=[]
   for(const {rule,tick,side} of end.events) {
     if(rule==='stop') moments.missedStop=tick
-    if(rule==='yield' || rule==='collision' || rule==='nearMiss') {
+    if(isConflict(rule)) {
       incidents.push({key:rule==='yield' ? 'braking' : rule,tick,side})
     }
   }

@@ -59,7 +59,10 @@ function crossingDetails(guide:JunctionReplay,language:LessonLanguage) {
       const phase=junctionPhase(guide,frame.tick)
       const label=frame.gaze==='left' && phase==='blocked' ? copy.blockedCaption :
         frame.gaze==='left' || frame.gaze==='right' ? cockpitGaze[language][frame.gaze] : title
-      return {message:copy.phase[phase],label}
+      const missedCheck=phase==='entry' && frame.events.some(event=>event.rule==='scan')
+      const message=guide.junction==='right' && missedCheck ? copy.missedCheck :
+        guide.junction==='right' && phase==='braking' ? copy.forcedBrake : copy.phase[phase]
+      return {message,label}
     },
   }
 }

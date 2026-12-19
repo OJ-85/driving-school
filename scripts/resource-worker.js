@@ -162,35 +162,38 @@ self.addEventListener('fetch', event => {
   const request = event.request
   if (request.method !== 'GET' || request.headers.has('Range') || request.cache === 'no-store') return
   const url = new URL(request.url)
+  // Retried module imports can have distinct fragments but share one file.
+  // Keep the query intact when matching a resource against the build.
+  url.hash = ''
+  const asset = url.href
   // Report links carry their language in the query and the snapshot in the fragment.
   url.search = ''
-  url.hash = ''
   if (request.mode === 'navigate' && [scope, urlFor('index.html'), urlFor('opettaja.html')].includes(url.href)) {
     event.respondWith(networkOrSaved(request, url.href === scope ? urlFor('index.html') : url.href))
     return
   }
-  if (!resources.has(request.url)) {
+  if (!resources.has(asset)) {
     // Older saved pages may request assets from their original release.
-    if (request.url.startsWith(urlFor('assets/'))) {
-      event.respondWith(saved(request.url).then(hit => hit ?? fetch(request)))
-    } else if (packaged.has(request.url)) {
-      event.respondWith(networkOrSaved(request, request.url))
+    if (asset.startsWith(urlFor('assets/'))) {
+      event.respondWith(saved(asset).then(hit => hit ?? fetch(request)))
+    } else if (packaged.has(asset)) {
+      event.respondWith(networkOrSaved(request, asset))
     }
     return
   }
   event.respondWith((async () => {
     const cache = await caches.open(cacheName).catch(() => undefined)
     if (request.cache !== 'reload') {
-      const offlineHit = await saved(request.url)
+      const offlineHit = await saved(asset)
       if (offlineHit) return offlineHit
     }
     if (cache && request.cache !== 'reload') {
       // These manifest entries are static bytes identified by their content hashes.
-      const hit = await cache.match(request.url).catch(() => undefined)
+      const hit = await cache.match(asset).catch(() => undefined)
       if (hit) return hit
     }
-    const response = await networkOrSaved(request, request.url)
-    if (cache && usable(response, request.url)) event.waitUntil(cache.put(request.url, response.clone()).catch(() => {}))
+    const response = await networkOrSaved(request, asset)
+    if (cache && usable(response, asset)) event.waitUntil(cache.put(asset, response.clone()).catch(() => {}))
     return response
   })())
 })

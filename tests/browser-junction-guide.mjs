@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict'
 import {replayBrowser} from './replay-browser.mjs'
 
+export async function visibleExplanation(page) {
+  const visible=await page.evaluate(()=>{
+    const phase=document.getElementById('junction-phase')
+    const bounds=phase.getBoundingClientRect()
+    const road=document.getElementById('viewport').getBoundingClientRect()
+    // Both ends must be readable, including below the sticky mobile map.
+    const x=(bounds.left+bounds.right)/2
+    return document.activeElement===phase && road.top>=-1 && road.bottom<=innerHeight+1 &&
+      [bounds.top+1,bounds.bottom-1].every(y=>document.elementFromPoint(x,y)===phase)
+  })
+  assert.ok(visible,'The replay should show the road and focus the full explanation together')
+}
+
 export default async function junctionGuide(page,base) {
   const {by,text,ready,click,language,reload,savedReplay}=await replayBrowser(page)
   const draw=()=>page.evaluate(()=>window.advance())
@@ -41,6 +54,9 @@ export default async function junctionGuide(page,base) {
   assert.match(await text('junction-phase'),/another car/)
   const entry=await jump('entry')
   assert.ok(passed<entry)
+  await click('jump')
+  assert.equal(Number(await by('timeline').inputValue()),entry)
+  assert.match(await text('junction-phase'),/before the driver checked both side streets/)
   await click('primary')
   await click('sample')
   assert.equal(await jump('left'),1)
@@ -83,6 +99,23 @@ export default async function junctionGuide(page,base) {
   assert.equal(await jump('entry'),entry)
   assert.match(await text('junction-phase'),/gula bilens/)
   assert.equal(await moment('collision').count(),0)
+  await reload()
+  await page.setViewportSize({width:1024,height:600})
+  await drive('koivula-right')
+  await click('review')
+  const missed=await jump('entry')
+  await by('jump').press('Enter')
+  await draw()
+  const braking=Number(await by('timeline').inputValue())
+  assert.ok(braking>missed)
+  assert.equal(await moment('braking').getAttribute('aria-current'),'time')
+  assert.match(await text('junction-phase'),/bilen från höger.*bromsa/)
+  await visibleExplanation(page)
+  assert.ok(await jump('collision')>braking)
+  await visibleExplanation(page)
+  await savedReplay()
+  await click('jump')
+  assert.equal(Number(await by('timeline').inputValue()),braking)
   await reload()
   await language('fi')
   await drive('koivula-empty')

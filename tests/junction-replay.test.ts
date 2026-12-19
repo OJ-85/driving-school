@@ -4,7 +4,7 @@ import {prepareCollisions} from '../src/sim/collisions'
 import {lineZ,neutral,step,start,type State} from '../src/sim/intersection'
 import {junctionWinter,leftSightLine} from '../src/content/winter-junction'
 import {exampleConflict,newRecording,reconstruct} from '../src/sim/replay'
-import {approachingCar,junctionPhase,junctionReplay} from '../src/view/junction-replay'
+import {approachingCar,junctionMistakeTick,junctionPhase,junctionReplay} from '../src/view/junction-replay'
 import {junctionMeasurements} from '../src/view/junction-measurements'
 import {junctionGuide} from '../src/view/junction-guide'
 import {junctionCue} from '../src/view/exercises'
@@ -67,6 +67,29 @@ it('locates both checks, entry, forced braking and contact in the example',()=>{
   expect(junctionReplay(reconstruct({...record,version:3}))).toEqual(guide)
 })
 
+it('shows forced braking before impact even when a missed check was graded first',()=>{
+  const end=drive(0).at(-1)!
+  expect(end.events.map(event=>event.rule)).toEqual(['scan','yield','collision'])
+  const [check,braking,impact]=end.events
+  expect(end.eventTick).toBe(check.tick)
+  expect(check.tick).toBeLessThan(braking.tick)
+  expect(braking.tick).toBeLessThan(impact.tick)
+  expect(junctionMistakeTick(end)).toBe(braking.tick)
+  expect(junctionMistakeTick({...end,events:[check,impact]})).toBe(impact.tick)
+})
+
+it('retains the first event for a missed check alone or a signed intersection',()=>{
+  const record=newRecording(85,'koivula-right')
+  record.inputs=Array.from({length:960},(_,i)=>({...neutral,brake:i<400,gas:i>=400}))
+  const scan=reconstruct(record).at(-1)! as State
+  expect(scan.events.map(event=>event.rule)).toEqual(['scan'])
+  expect(junctionMistakeTick(scan)).toBe(scan.eventTick)
+  expect(junctionMistakeTick(drive(400).at(-1)!)).toBeNull()
+  const stop=drive(0,'koivula-stop').at(-1)!
+  expect(stop.events[0].rule).toBe('stop')
+  expect(junctionMistakeTick(stop)).toBe(stop.eventTick)
+})
+
 it('compares the passing car with entry without inventing a yield error',()=>{
   const frames=drive(400)
   const guide=junctionReplay(frames)!
@@ -81,7 +104,9 @@ it('compares the passing car with entry without inventing a yield error',()=>{
 })
 
 it('keeps a recorded near miss distinct from contact and a clean crossing',()=>{
-  const guide=junctionReplay(drive(21))!
+  const frames=drive(21)
+  const guide=junctionReplay(frames)!
+  expect(junctionMistakeTick(frames.at(-1)!)).toBe(285)
   expect(guide.incidents).toEqual([{key:'nearMiss',tick:285,side:'right'}])
   expect(junctionPhase(guide,284)).toBe('entry')
   expect(junctionPhase(guide,285)).toBe('nearMiss')

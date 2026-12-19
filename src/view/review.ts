@@ -92,6 +92,7 @@ import { handlingText, isHandlingPractice, reverseCornerFailure, reverseCornerTe
 import { threePointText, turnFeedback } from '../content/three-point-text'
 import { handlingMoment, handlingReplay } from './handling-review'
 import { createReplayGuide } from './replay-guide'
+import { junctionMistakeTick } from './junction-replay'
 import { showStoppingComparison } from './stopping-comparison'
 import { driverAssistsSource, stoppingDistanceSource } from '../content/braking-surfaces'
 
@@ -709,7 +710,21 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     position=tick
     playing=false
     update()
+    explainJunctionEvent()
   },redraw)
+
+  function explainJunctionEvent() {
+    const end = playback!.last
+    if (end.world !== 'street' || end.junction !== 'right' || !end.events.some(event => event.tick === position)) return
+    const panel = el('drive-panel'), guide = el('junction-guide')
+    const phase = el('junction-phase')
+    phase.focus({preventScroll:true})
+    // On desktop only the controls should scroll. On phones the sticky road
+    // view occupies the top of the document's scroll area.
+    if (getComputedStyle(panel).overflowY === 'auto') {
+      panel.scrollTop += guide.getBoundingClientRect().top - panel.getBoundingClientRect().top - 12
+    } else guide.scrollIntoView({block:'start'})
+  }
 
   function update(passedHorn = false) {
     const index = Math.floor(position)
@@ -745,6 +760,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
     position = (end.world === 'course' ? end.cornerRun?.entry?.tick ?? end.avoidanceStart?.tick : null) ?? eventJump ?? (end.world === 'course' ? end.braking?.startTick : null) ?? 0
     playing = false
     update()
+    explainJunctionEvent()
   })
   el('rut-change').addEventListener('click', () => {
     const end = playback!.last
@@ -983,7 +999,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         playing = false
         update()
       }
-      eventJump = start === undefined ? end.eventTick : attemptEvents({assessment,retryFromTick:start})
+      const mistake = end.world === 'street' ? junctionMistakeTick(end) : end.eventTick
+      eventJump = start === undefined ? mistake : attemptEvents({assessment,retryFromTick:start})
         .reduce<number|null>((first,event)=>first===null || event.tick<first ? event.tick : first,null)
       const brakeJump = end.eventTick === null && end.world === 'course' && end.braking?.startTick != null
       const avoidanceJump = end.world === 'course' && !!end.avoidanceStart
@@ -994,7 +1011,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
       jump.textContent = cornerJump ? risk.jumpCorner : avoidanceJump ? risk.jumpAvoidance : brakeJump ? risk.jumpBrake :
         start === undefined ? copy.seekError : history.seekNew
       jump.hidden = eventJump === null && !brakeJump && !avoidanceJump && !cornerJump
-      position = Math.max(0, Math.min(end.tick, atTick ?? start ?? (end.eventTick ?? 0) - 2 * HZ))
+      position = Math.max(0, Math.min(end.tick, atTick ?? start ?? (mistake ?? 0) - 2 * HZ))
       driver = end.world==='course' && end.drill==='inspection'
       playing = false
       feedback(end, tick => {
@@ -1002,6 +1019,7 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
         playing = false
         if (cityChecks || parkingChecks || entryChecks?.overhead.has(tick) || handlingChecks?.overhead.has(tick)) driver=false
         update()
+        explainJunctionEvent()
       }, savedReport ? translateSavedAssessment(savedReport, end, language) : language === 'fi' ? assessment : undefined, record, retry, language)
       update()
     },

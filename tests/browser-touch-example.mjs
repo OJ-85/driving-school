@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {visibleExplanation} from './browser-junction-guide.mjs'
 
 export default async function touchExample(root,base) {
   const browser=root.context().browser()
@@ -11,22 +12,19 @@ export default async function touchExample(root,base) {
     const tap=id=>by(id).tap({timeout:10000})
     const example=by('touch-example')
     let requests=0
-    const testRetry=browser.browserType().name()==='chromium'
     await context.route('**/assets/rapier-*.js',route=>{
       requests++
-      return testRetry && requests===1 ? route.abort('failed') : route.continue()
+      return requests===1 ? route.abort('failed') : route.continue()
     })
     await page.goto(base)
     await example.waitFor()
     if(process.env.ROUTE_SCREENSHOTS) await page.screenshot({path:'output/touch-start.png'})
     assert.equal(requests,0,'The example should not add to the first download')
     assert.ok(await by('primary').isHidden())
-    if(testRetry) {
-      await tap('touch-example')
-      await by('example-status').filter({hasText:'Yritä uudelleen'}).waitFor({timeout:10000})
-      assert.ok(await example.isEnabled())
-      assert.ok(await by('replay-tools').isHidden())
-    }
+    await tap('touch-example')
+    await by('example-status').filter({hasText:'Yritä uudelleen'}).waitFor({timeout:10000})
+    assert.ok(await example.isEnabled())
+    assert.ok(await by('replay-tools').isHidden())
     for(const [language,label,title,exit,car] of [
       ['fi','Katso esimerkkiajo risteyksessä','Esimerkkiajo','Sulje esimerkkiajo','Keltainen auto'],
       ['sv','Se ett exempel i en korsning','Exempelkörning','Stäng exempelkörningen','Den gula bilen'],
@@ -52,8 +50,14 @@ export default async function touchExample(root,base) {
       assert.ok(await by('retry-start').isHidden())
       assert.ok(await example.isHidden())
       if(process.env.ROUTE_SCREENSHOTS && language==='fi') await page.screenshot({path:'output/touch-preview.png'})
+      await tap('jump')
+      assert.equal(await by('timeline').inputValue(),'217')
+      await visibleExplanation(page)
+      const advice={fi:'oikealta tuleva pääsee ensin',sv:'bilen från höger köra först',en:'car from the right go first'}
+      assert.ok((await by('junction-phase').textContent()).includes(advice[language]))
       await page.locator('button[data-moment=collision]').tap()
       assert.equal(await by('timeline').inputValue(),'239')
+      await visibleExplanation(page)
       await tap('camera')
       await by('junction-paths').waitFor({state:'hidden'})
       await tap('primary')
@@ -67,6 +71,7 @@ export default async function touchExample(root,base) {
     await tap('open-history')
     await by('history-status').filter({hasText:'Your drive history is empty'}).waitFor()
     assert.deepEqual(errors,[])
-    return {languages:3,collision:239,testRetry,requests}
+    assert.equal(requests,2,'Retry the failed script once and reuse it across languages')
+    return {languages:3,collision:239,requests}
   } finally { await context.close() }
 }

@@ -6,6 +6,8 @@ Voit valita harjoituksen nuolinäppäimillä ja napsauttaa sitten **Aloita harjo
 
 Jos törmäystunnistuksen lataus keskeytyy, valitse **Yritä latausta uudelleen** yhteyden palauduttua. Harjoitusvalintasi säilyy. Kun lataus onnistuu, voit käynnistää ajon aloituspainikkeella.
 
+Jos risteyksen esimerkkiajon lataus keskeytyy kosketusnäytöllä, paina **Katso esimerkkiajo risteyksessä** uudelleen. Voit jatkaa samalla sivulla.
+
 Valitse **Skenaariot → Teoria ja työkalut → Helsinki · Kampin ja Mannerheimintien katukartta → Suunnittele reitti**. Oletusreitti alkaa Mannerheimintien pohjoisreunalta ja kulkee Simonkatua Annankadulle. Kokeile vaihtaa lähtö ja määränpää keskenään. Yksisuuntaiset kadut, kääntymisrajoitukset ja kartan rajaus vaikuttavat siihen, löytyykö paluureittiä. Kun valitset lähtöpaikaksi **Albertinkatu · eteläreuna** ja määränpääksi **Annankatu / Eerikinkatu**, voit harjoitella kahden liikenneympyrän poistumisohjeita.
 
 Reittiohjeiden nuolet näyttävät tulosuunnan kaistat vasemmalta oikealle. Tummanvihreä tausta ja keltainen alaviiva osoittavat reitille sopivat kaistat. Esimerkiksi Mannerheimintiellä Postikadun kohdalla voit jatkaa suoraan kolmatta tai neljättä kaistaa. Kokeile sitten reittiä **Kaivokatu / Keskuskatu → Asema-aukio / Postikatu**. Oikea kaista vie Asema-aukiolle, vaikka haarat kulkevat aluksi lähes rinnakkain.
@@ -327,6 +329,8 @@ Voit vaihtaa kielen asetuksista tai tuntivalikosta. Omien tietojen käsittely ja
 Kun harjoittelet itsenäisesti Koivukadun suojateillä, pihakadulla, kävelykadulla tai pyöräkadulla, myös ajo-ohjeet, olosuhteet ja palaute seuraavat kielivalintaasi. Voit vaihtaa kieltä ajon jälkeen ja avata tallennetun ajon uudelleen. Uusinnassa pääset esimerkiksi kohtaan, jossa kytkit huurteenpoiston tai pyöräilijä lähti liikkeelle.
 
 Koivulan risteysharjoituksissa voit tarkastella myös esimerkkivirhettä ja oman ajosi tapahtumia suomeksi, ruotsiksi tai englanniksi. Valitse uusinnassa havaintovalikosta esimerkiksi hetki, jolloin raitiovaunun perä ohitti ajolinjasi tai vastaantulija aloitti käännöksen. Kielenvaihto säilyttää alkuperäiset arvosanat ja tapahtumahetket.
+
+Harjoituksessa **Tasa-arvoinen risteys** valitse uusinnan kameravalinnan alta **Näytä virhehetki**. Jos oikealta tullut auto joutui jarruttamaan, näet missä autot olivat jarrutuksen alkaessa. Voit verrata tätä hetkeä risteykseen ajoon ja mahdolliseen törmäykseen. Jos ainoa virhe oli sivukadun tarkistamatta jääminen, painike vie risteykseen ajon hetkeen. Uusinta näyttää selityksen ja ajotilanteen yhdessä.
 
 Peltotien uusinnassa voit verrata oman jarrutuksesi alkua siihen, milloin edellä ajavan jarruvalot syttyivät. Jos luit viestiä tai matkustajan kutsukorttia, palaute kertoo, kuinka kauan katseesi oli poissa tiestä ja kuinka pitkän matkan auto kulki sinä aikana. Ohituksessa voit palata kaistanvaihtoihin ja väsymysharjoituksessa levähdyspaikalle ajoon sekä pysäköintiin. Voit tarkastella samaa ajoa suomeksi, ruotsiksi ja englanniksi.
 
