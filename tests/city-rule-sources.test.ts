@@ -8,6 +8,9 @@ import {busStop,startBusStop} from '../src/sim/bus-stop'
 import {departure,startDeparture} from '../src/sim/departure'
 import {laneChange,startLaneChange} from '../src/sim/lane-change'
 import {parking,startParking} from '../src/sim/parking'
+import {narrowStreet,startNarrowStreet} from '../src/sim/narrow-street'
+import {startRoundabout} from '../src/sim/roundabout'
+import {roundabout} from '../src/sim/roundabout-road'
 
 function findings<T extends object>(rules:T) {
   return (Object.keys(rules) as (keyof T & string)[]).map((rule,i)=>({rule,tick:60+i}))
@@ -16,10 +19,13 @@ const bus={...startBusStop(85,busStop.scenarios.departure),events:findings(busSt
 const lane={...startLaneChange(85,laneChange.scenarios.zipper),events:findings(laneChange.rules)}
 const curb={...startDeparture(),events:findings(departure.rules)}
 const parked={...startParking(parking.scenarios.parallel),events:findings(parking.rules)}
+const street={...startNarrowStreet(),events:findings(narrowStreet.rules)}
+const ring={...startRoundabout(),events:findings(roundabout.rules)}
 const exerciseOnly=new Set(['nearMiss','ambulanceNearMiss','followerNearMiss','kerb','missed',
-  'curbPosition','curbAlignment','alignment','reverse','route'])
+  'curbPosition','curbAlignment','alignment','reverse','route','exit','edge','clearance',
+  'outMirror','outShoulder','backMirror','backShoulder'])
 
-it.each([bus,lane,curb,parked])('matches each $world reference to the dated law register and keeps instructor cues',end=>{
+it.each([bus,lane,curb,parked,street,ring])('matches each $world reference to the dated law register and keeps instructor cues',end=>{
   const rows=reviews.flatMap(review=>Object.entries(review.rules??{})
     .filter(([id])=>id.startsWith(end.world+'.')).map(([id,refs])=>({id,refs,date:review.checked})))
   const expected=end.events.filter(e=>!exerciseOnly.has(e.rule)).map(e=>end.world+'.'+e.rule)
@@ -67,8 +73,27 @@ it.each(['fi','sv','en'] as const)('uses the actual observation, signal and gap 
   expect(eventsFor(curb,language).some(e=>e.tip.includes(signalLeadSeconds.toLocaleString(language)+' s'))).toBe(false)
 })
 
+it.each(['fi','sv','en'] as const)('separates measurements and route targets from legal duties in %s',language=>{
+  const closePass={gap:.13,speedKmh:16,otherSpeedKmh:12}
+  const [meeting,car]=eventsFor({...street,events:[
+    {tick:120,rule:'meetingSpace',closePass},{tick:180,rule:'clearance',parkedIndex:1,closePass:{gap:.25,speedKmh:18}},
+  ]},language)
+  expect(meeting.tip).toContain('13 cm')
+  expect(meeting.tip).toContain((.5).toLocaleString(language))
+  expect(meeting.lawCheckedOn).toBe('2026-12-19')
+  expect(car.tip).toContain('25 cm')
+  expect(car.tip).toContain((.8).toLocaleString(language))
+  expect(car.title).toContain('2')
+  expect(car.lawCheckedOn).toBeUndefined()
+  const third=startRoundabout(85,roundabout.scenarios.third)
+  const [early,exit]=eventsFor({...third,events:[{tick:60,rule:'early'},{tick:90,rule:'exit'}]},language)
+  expect(early.tip).toContain({fi:'toisen',sv:'andra',en:'second'}[language])
+  expect(early.lawCheckedOn).toBe('2026-12-19')
+  expect(exit.lawCheckedOn).toBeUndefined()
+})
+
 it('preserves earlier references, undated events and custom text across languages',()=>{
-  for(const [end,rule,section,tip] of [
+  for(const [end,rule,section,tip,title] of [
     [bus,'yield','26 §',busStop.rules.yield.tip],
     [lane,'signal','48 §',laneChange.rules.signal.tip],
     [lane,'slot','20 ja 35 § sekä liite 3.5, E30',laneChange.rules.slot.tip],
@@ -76,15 +101,21 @@ it('preserves earlier references, undated events and custom text across language
     [parked,'noParking','38 § ja liite 3.3, C38',parking.rules.noParking.tip],
     [parked,'discTime','40 §',parking.rules.discTime.tip],
     [parked,'position','38 § ja harjoituksen tavoiteruutu',parking.rules.position.tip],
+    [ring,'yield','Merkki B5','Valitse liittymiseen väli, jossa ympyrässä ajava voi jatkaa vauhtiaan.'],
+    [ring,'direction','Merkki D2',roundabout.rules.direction.tip],
+    [ring,'outerExit','Harjoituksen reitti ja 35 §','Siirry ensin turvallisesti ulkokaistalle. Jos tila ei riitä, jatka kierrosta.','Poistuit suoraan sisäkaistalta'],
+    [street,'signedYield','Liite 3.2, merkki B4',narrowStreet.rules.signedYield.tip],
   ] as const) {
     const saved=assess(end)
     const i=end.events.findIndex(e=>e.rule===rule)
     const row=saved.events[i]
     delete row.lawCheckedOn
     Object.assign(row,{section,tip})
+    if(title) row.title=title
     for(const lang of ['sv','en'] as const) {
       const translated=translateSavedAssessment(saved,end,lang).events[i]
       expect(translated.tip).toBe(eventsFor(end,lang)[i].tip)
+      expect(translated.title).toBe(eventsFor(end,lang)[i].title)
       expect(translated.section).toBe(section)
       expect(translated.lawCheckedOn).toBeUndefined()
     }

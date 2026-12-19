@@ -209,6 +209,14 @@ export const residentialStrengths: Record<'sv' | 'en', Partial<Record<string, Pa
 }
 
 type RuleText = {title:string, tip:string}
+export const previousResidentialFeedback:Record<string,{section:string} & Partial<RuleText>> = {
+  'roundabout.yield': {section:'Merkki B5',tip:'Valitse liittymiseen väli, jossa ympyrässä ajava voi jatkaa vauhtiaan.'},
+  'roundabout.direction': {section:'Merkki D2'},
+  'roundabout.outerExit': {section:'Harjoituksen reitti ja 35 §',title:'Poistuit suoraan sisäkaistalta',
+    tip:'Siirry ensin turvallisesti ulkokaistalle. Jos tila ei riitä, jatka kierrosta.'},
+  'narrow-street.signedYield': {section:'Liite 3.2, merkki B4'},
+}
+
 type RuleFamily = 'crossing' | 'turn' | 'ring' | 'narrow'
 const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string, RuleText>>>> = {
   sv: {
@@ -254,8 +262,8 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string, RuleT
       outerCheck:{title:'Observationen före bytet till yttre körfältet var otillräcklig',tip:'Kontrollera höger sidospegel och döda vinkeln innan du byter till det yttre körfältet.'},
       outerSignal:{title:'Blinkers saknades vid körfältsbytet',tip:'Blinka höger innan du börjar flytta dig i sidled.'},
       outerGap:{title:'Föraren i det yttre körfältet måste bromsa',tip:'Anpassa hastigheten och låt bilen bredvid eller snett bakom dig passera innan du byter körfält.'},
-      outerExit:{title:'Du körde ut direkt från det inre körfältet',tip:'Byt först till det yttre körfältet när det är säkert. Fortsätt ett varv till om det saknas utrymme.'},
-      yield: {title:'En bil i cirkulationsplatsen måste bromsa', tip:'Välj en lucka där trafiken i cirkulationsplatsen kan hålla sin hastighet.'},
+      outerExit:{title:'Du körde ut innan körfältsbytet var klart',tip:'I den här övningen kör du ut från det yttre körfältet. Byt till det på ett säkert sätt före avfarten. Fortsätt ett varv till om det saknas utrymme.'},
+      yield: {title:'En bil i cirkulationsplatsen måste bromsa', tip:'Väjningspliktsmärket (B5) innebär att du ska väja för trafiken i cirkulationsplatsen. Välj en lucka där trafiken i cirkulationsplatsen kan hålla sin hastighet.'},
       contact: {title:'Bilarna kolliderade', tip:'Kontrollera var den närmande bilen är och lämna utrymme mellan era färdlinjer.'},
       direction: {title:'Fel körriktning i cirkulationsplatsen', tip:'Kör motsols runt rondellen i pilarnas riktning på märke D2.'},
       route: {title:'Bilen lämnade körfältet', tip:'Håll bilen i körfältet mellan rondellen och cirkulationsplatsens ytterkant.'},
@@ -307,8 +315,8 @@ const rules: Record<'sv' | 'en', Record<RuleFamily, Partial<Record<string, RuleT
       outerCheck:{title:'Observations before moving into the outer lane were incomplete',tip:'Check your right mirror and blind spot before moving into the outer lane.'},
       outerSignal:{title:'Lane change signal missing',tip:'Signal right before you start moving across.'},
       outerGap:{title:'The driver in the outer lane had to brake',tip:'Adjust your speed and let the car alongside or just behind you pass before changing lanes.'},
-      outerExit:{title:'You exited directly from the inner lane',tip:'Move safely into the outer lane first. Continue around the roundabout if there is too little space.'},
-      yield: {title:'A driver on the roundabout had to brake', tip:'Choose a gap that lets circulating traffic maintain its speed.'},
+      outerExit:{title:'You exited before completing the lane change',tip:'In this exercise you exit from the outer lane. Move into it safely before the exit. Continue around the roundabout if there is too little space.'},
+      yield: {title:'A driver on the roundabout had to brake', tip:'The give-way sign (B5) requires you to yield to traffic in the roundabout. Choose a gap that lets circulating traffic maintain its speed.'},
       contact: {title:'The cars collided', tip:'Check the approaching car’s position and leave space between your paths.'},
       direction: {title:'Wrong direction on the roundabout', tip:'Drive anticlockwise around the central island, following the arrows on sign D2.'},
       route: {title:'The car left the lane', tip:'Stay in the lane between the central island and the outer edge of the roundabout.'},

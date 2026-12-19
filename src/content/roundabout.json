@@ -107,13 +107,13 @@
     "outerCheck":{"title":"Ulkokaistan havainnointi jäi puutteelliseksi","tip":"Tarkista oikea sivupeili ja oikea katve ennen siirtymistä ulkokaistalle.","severity":"virhe","area":"Liikennetilanteiden ennakointi ja hallinta","section":"35 § ja harjoituksen havainnointitavoite"},
     "outerSignal":{"title":"Kaistanvaihdon suuntamerkki puuttui","tip":"Näytä oikeaa vilkkua jo ennen sivusiirtymää.","severity":"virhe","area":"Muiden huomioiminen","section":"48 §"},
     "outerGap":{"title":"Ulkokaistalla ajava joutui jarruttamaan","tip":"Sovita vauhtisi ja anna rinnalla tai takaviistossa ajavan edetä ennen sivusiirtymää.","severity":"vakava virhe","area":"Muiden huomioiminen","section":"35 §"},
-    "outerExit":{"title":"Poistuit suoraan sisäkaistalta","tip":"Siirry ensin turvallisesti ulkokaistalle. Jos tila ei riitä, jatka kierrosta.","severity":"virhe","area":"Ajoneuvon käsittely","section":"Harjoituksen reitti ja 35 §"},
+    "outerExit":{"title":"Poistuit ennen kaistanvaihdon valmistumista","tip":"Tässä harjoituksessa poistutaan ulkokaistalta. Siirry sille turvallisesti ennen liittymää. Jos tila ei riitä, jatka kierrosta.","severity":"virhe","area":"Ajoneuvon käsittely","section":"35 § ja harjoituksen reitti"},
     "yield": {
       "title": "Ympyrässä ajava joutui jarruttamaan",
-      "tip": "Valitse liittymiseen väli, jossa ympyrässä ajava voi jatkaa vauhtiaan.",
+      "tip": "Kärkikolmio (B5) velvoittaa väistämään ympyrässä ajavia. Valitse liittymiseen väli, jossa ympyrässä ajava voi jatkaa vauhtiaan.",
       "severity": "vakava virhe",
       "area": "Muiden huomioiminen",
-      "section": "Merkki B5"
+      "section": "8 § sekä liite 3.2, B5"
     },
     "contact": {
       "title": "Autot osuivat toisiinsa",
@@ -127,7 +127,7 @@
       "tip": "Kierrä keskisaareke vastapäivään D2-merkin nuolten suuntaan.",
       "severity": "vakava virhe",
       "area": "Liikennetilanteiden ennakointi ja hallinta",
-      "section": "Merkki D2"
+      "section": "8 § sekä liite 3.4, D2"
     },
     "route": {
       "title": "Auto poistui ajokaistalta",

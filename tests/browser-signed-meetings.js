@@ -6,13 +6,21 @@ async root => {
     sv:{left:'Styr åt vänster',right:'Styr åt höger',wait:'B4: låt',unsigned:'Håll dig på din sida',mirror:'Kontrollera höger spegel',clear:'Du har passerat bilraden',success:'Säkert möte',violation:'Du väjde inte vid B4',held:'Den mötande bilen väntar vid B4',braking:'Den mötande bilen bromsar för att undvika dig'},
     en:{left:'Steer left',right:'Steer right',wait:'B4: let',unsigned:'Stay on your side',mirror:'Check your right mirror',clear:'You have cleared the parked cars',success:'Safe meeting on the narrow street',violation:'You did not give way at B4',held:'Oncoming car waiting at B4',braking:'Oncoming car braking to avoid you'},
   }
+  async function checkB4(page,lang) {
+    const row=page.locator('#rule-events li').filter({hasText:labels[lang].violation})
+    const link=row.locator('a').filter({hasText:'3.2, B4'})
+    const act=lang==='sv'?'sv/lagstiftning':'fi/lainsaadanto'
+    if(await link.getAttribute('href')!=='https://www.finlex.fi/'+act+'/2018/729' ||
+      await row.locator('time[datetime="2026-12-19"]').count()!==1) throw Error('Missing B4 source in '+lang)
+  }
   async function setLanguage(page,lang) {
     await page.locator('#startup').waitFor({state:'hidden'})
     await page.locator('#open-settings').click()
     await page.locator('#settings-language').selectOption(lang)
+    await page.locator('#graphics-quality').selectOption('low')
     await page.locator('#settings form[method="dialog"] button').evaluate(node=>node.click())
   }
-  const context = await root.context().browser().newContext({viewport:{width:1280,height:800}})
+  const context = await root.context().browser().newContext({viewport:{width:800,height:620},deviceScaleFactor:0.5})
   try {
     await context.addInitScript(() => {
       let time = 0, pending = []
@@ -43,6 +51,7 @@ async root => {
         const initial = el('description').textContent
         if (!initial.includes(scenario === 'street' ? copy.unsigned : scenario === 'priority' ? 'B3' : 'B4')) throw Error('Wrong approach cue: '+initial)
         const steering = []
+        const gl=document.querySelector('canvas').getContext('webgl2')
         let released = false, rightSignal = false, checkedReturn = false, held = false
         for (let i=0;i<1800 && el('review').hidden;i++) {
           const cue = el('description').textContent
@@ -58,8 +67,10 @@ async root => {
           if (cue.includes(copy.mirror)) checkedReturn=true
           if (!rightSignal && cue.includes(copy.clear)) {tap('KeyX'); rightSignal=true}
           frame()
+          if (i%24===23) gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
           held ||= el('developer-traffic').textContent.includes('Odottaa B4')
         }
+        if (gl.isContextLost()) throw Error('Meeting WebGL context lost')
         if (el('review').hidden) throw Error('Drive failed to finish')
         const feedback = el('feedback-body').textContent
         if (!rush && (scenario!=='street' && !feedback.includes(scenario === 'priority' ? 'B3' : 'B4') || el('feedback-title').textContent !== copy.success))
@@ -77,7 +88,8 @@ async root => {
       let tick
       if (rush) {
         await page.locator('#review').evaluate(b => b.click())
-        await page.getByRole('button',{name:new RegExp(labels[language].violation)}).evaluate(b => b.click())
+        await checkB4(page,language)
+        await page.locator('#rule-events').getByRole('button',{name:new RegExp(labels[language].violation)}).evaluate(b => b.click())
         tick = Number(await page.locator('#timeline').inputValue())
         const firstBrake=await page.locator('#observations option').filter({hasText:labels[language].braking}).first().getAttribute('value')
         const liveCaption=await page.locator('#timestamp').textContent()
@@ -89,6 +101,7 @@ async root => {
         await page.locator('#history-replay').waitFor()
         await page.locator('#history-replay').evaluate(b=>b.click())
         await page.locator('#replay-tools').waitFor()
+        await checkB4(page,savedLanguage)
         await page.locator('#rule-events').getByRole('button',{name:new RegExp(labels[savedLanguage].violation)}).evaluate(b=>b.click())
         const savedTick=Number(await page.locator('#timeline').inputValue()), caption=await page.locator('#timestamp').textContent()
         if (savedTick!==tick || !caption.includes(labels[savedLanguage].braking)) throw Error('Wrong saved B4 conflict at '+savedTick+' in '+savedLanguage+': '+caption)
