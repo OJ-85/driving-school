@@ -48,7 +48,19 @@ export function createSelfAssessment(id: string, submit: (answers: SelfAssessmen
     })
     submit(answers)
   })
-  return {render,reset:() => form.reset()}
+  return {
+    render,
+    draft: () => inputs.map(input => input.value),
+    reset(draft?: readonly string[]) {
+      form.reset()
+      if (draft) inputs.forEach((input,i) => { input.value = draft[i] })
+    },
+    focusNext() {
+      const field = inputs.find(input => !input.value) ?? form.querySelector('button')!
+      field.focus()
+      field.scrollIntoView({block:'center'})
+    },
+  }
 }
 
 export function displayExamStage(id:string, language:LessonLanguage) {

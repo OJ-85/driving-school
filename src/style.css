@@ -321,6 +321,9 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 #self-assessment button,#history-reflection button{width:100%;margin-top:1rem}
 #exam-readiness{margin-bottom:0;font-weight:650}
 #exam-streak{accent-color:#29563f;width:min(16rem,100%)}
+#history-resume-reflection{display:block;margin-top:.65rem}
+#history-exam-selection{margin:.85rem 0 .4rem}
+#history-exam-summary{margin-top:0}
 #exam-history-picker{margin-top:.8rem}
 #exam-history-status,#history-exam-summary{color:#42594b;font-size:.92rem}
 :is(#history-replay-status,#history-exam-replay-status):empty{margin:0}
@@ -334,6 +337,17 @@ aside:has(#details[hidden]) #actions{margin:1.3rem 0}
 .exam-comparison thead{font-size:.84rem;color:#465a51}
 .exam-comparison tbody th{width:54%;font-weight:550}
 .exam-comparison td{font-variant-numeric:tabular-nums}
+#exam-report,#history-exam-detail{container-type:inline-size}
+@container (max-width:26rem){
+  .exam-comparison,.exam-comparison :is(caption,thead,tbody){display:block}
+  .exam-comparison tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid #cdd5cd}
+  .exam-comparison :is(th,td){border:0;overflow-wrap:anywhere}
+  .exam-comparison thead th:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}
+  .exam-comparison tbody th{grid-column:1/-1;width:auto;padding-bottom:0;font-weight:650}
+  .exam-comparison td{padding-top:.2rem}
+  :is(#exam-runs,#history-exam-runs,#exam-evidence ul,#history-exam-evidence ul){padding-left:1.35rem}
+  :is(#exam-runs,#history-exam-runs) ul{padding-left:1rem}
+}
 #area-grades{margin:.5rem 0}
 #area-grades>div{display:block;border-bottom:1px solid #dfe4dc;padding:.45rem 0}
 #area-grades dt{display:flex;align-items:baseline;justify-content:space-between;gap:.55rem}
