@@ -45,6 +45,10 @@ async root=>{
     async function seek(){
       const event=field('rule-events').getByRole('button',{name:/Collision with the cyclist · Keskuskatu/})
       if (await event.count()!==1) throw Error('Expected one cyclist impact')
+      const row=event.locator('..')
+      if(!(await row.innerText()).includes('Sign B7 requires you to give way') ||
+        !(await row.locator('a').innerText()).includes('section 8 and Annex 3.2, B7') ||
+        await row.locator('time[datetime="2026-12-19"]').count()!==1) throw Error('Missing B7 explanation or review date')
       await event.evaluate(node=>node.click())
       await page.evaluate(()=>window.advanceCycle())
       const tick=Number(await field('timeline').inputValue())

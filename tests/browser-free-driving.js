@@ -35,7 +35,13 @@ async root => {
     await field('feedback-title').filter({hasText:'Free driving feedback'}).waitFor()
     const speed='Speed limit exceeded · Keskuskatu · 30 km/h'
     const evidence='The limit was 30 km/h. Your speed was 7.6 km/h over the limit.'
-    await field('rule-events').filter({hasText:evidence}).waitFor()
+    async function checkSpeed(list) {
+      const row=field(list).locator('li').filter({hasText:evidence})
+      await row.waitFor({state:'attached'})
+      if(!(await row.locator('a').innerText()).includes('section 8 and Annex 3.3, C32') ||
+        await row.locator('time[datetime="2026-12-19"]').count()!==1) throw Error('Missing posted speed source in '+list)
+    }
+    await checkSpeed('rule-events')
     await click('review')
     const event=field('rule-events').getByRole('button',{name:speed})
     await event.evaluate(node=>node.click())
@@ -69,10 +75,11 @@ async root => {
     await field('startup').waitFor({state:'hidden'})
     await click('open-history')
     await field('history-replay').waitFor()
+    await checkSpeed('saved-events')
     await click('history-replay')
     await field('timeline').waitFor()
     await field('title').filter({hasText:'Free driving in Koivula'}).waitFor()
-    await field('rule-events').filter({hasText:evidence}).waitFor()
+    await checkSpeed('rule-events')
     await event.evaluate(node=>node.click())
     if(await field('timeline').inputValue()!==tick) throw Error('Saved free drive changed the event time')
     await checkPriority()

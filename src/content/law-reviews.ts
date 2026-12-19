@@ -59,6 +59,7 @@ const sections: Record<string, {sv:string, en:string}> = {
   '24 § 2 mom. 1 kohta ja 52 §': {sv:'24 § 2 mom. 1 punkten och 52 §', en:'section 24, subsection 2, point 1 and section 52'},
   '8 ja 24 §, tiemerkintä M1': {sv:'8 och 24 §, vägmarkering M1', en:'sections 8 and 24, road marking M1'},
   '8, 24 ja 52 §, tiemerkintä M1': {sv:'8, 24 och 52 §, vägmarkering M1', en:'sections 8, 24 and 52, road marking M1'},
+  '4 § ja 24 § 4 mom.': {sv:'4 § och 24 § 4 mom.', en:'section 4 and section 24, subsection 4'},
   '24 §, 4 mom.': {sv:'24 § 4 mom.', en:'section 24, subsection 4'},
   '24 § ja liite 3.2, B1 ja B2': {sv:'24 § och bilaga 3.2, B1 och B2', en:'section 24 and Annex 3.2, B1 and B2'},
   '24 § 1 mom. ja liite 3.2, B2': {sv:'24 § 1 mom. och bilaga 3.2, B2', en:'section 24, subsection 1 and Annex 3.2, B2'},

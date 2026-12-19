@@ -106,8 +106,15 @@ for(const [key,direction,pulse] of [['lane',-1,46],['edge',1,32]] as const) {
     const {faultFrames,feedback}=checkRulePair(clean,bad,key,{...signposted.rules[key],tip:freePositionTips.fi[key]},2)
     if(key==='lane') {
       expect(faultFrames[feedback.tick-1].wrongLane).toBe(HZ-1)
-      expect(faultFrames[feedback.tick].wrongLane).toBe(HZ)
+      const frame=faultFrames[feedback.tick]
+      expect(frame.wrongLane).toBe(HZ)
+      expect(frame.events[0]).toMatchObject({over:-frame.x})
+      expect(feedback.tip).toContain((-frame.x).toLocaleString('fi',{maximumFractionDigits:1})+' m')
     } else expect(bad.state.outcome).toBe('off-route')
-    for(const lang of languages) expect(eventsFor(bad.state,lang)[0].tip).toBe(freePositionTips[lang][key])
+    for(const lang of languages) {
+      const event=eventsFor(bad.state,lang)[0]
+      expect(event.tip).toContain(freePositionTips[lang][key])
+      expect(event.lawCheckedOn).toBe(key==='lane' ? '2026-12-19' : undefined)
+    }
   })
 }

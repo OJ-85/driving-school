@@ -31,7 +31,7 @@ it.each(['pass','let cross','restart early'] as const)('drives the unsigned cycl
   expect(enteredBeforePass).toBe(decision!=='pass')
   for(const lang of ['fi','sv','en'] as const) {
     const report=assess(car,lang)
-    if (decision==='restart early') expect(report.events).toMatchObject([{section:'4 §',practiceId:unsignedCycleId,tip:unsignedCycleText[lang].tip}])
+    if (decision==='restart early') expect(report.events).toMatchObject([{section:'4 § ja 24 § 4 mom.',practiceId:unsignedCycleId,tip:unsignedCycleText[lang].priority+' '+unsignedCycleText[lang].tip}])
     else {
       expect(car.events).toEqual([])
       expect(report.scores.map(s=>s.strength)).toContain(unsignedCycleText[lang].strength)

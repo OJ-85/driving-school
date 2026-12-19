@@ -256,11 +256,14 @@ export function opposingLane(car:Pose) {
   const over=-right*Math.sign(alignment)
   if (over>0.5) return {street:segment.road.name,sv:segment.road.sv,over}
 }
-export function lanePositionTip(over:number,language:LessonLanguage) {
+export function lanePositionTip(over:number,language:LessonLanguage,tip?:string) {
   const metres=over.toLocaleString(language,{maximumFractionDigits:1})
-  return {fi:`Auton keskikohta oli ${metres} m tien keskilinjan vasemmalla puolella. Pidä auto kaksisuuntaisen kadun oikealla puolella.`,
-    sv:`Bilens mitt var ${metres} m till vänster om vägens mittlinje. Håll till höger på en dubbelriktad gata.`,
-    en:`The centre of your car was ${metres} m to the left of the centreline. Keep to the right on a two-way street.`}[language]
+  const evidence={fi:`Auton keskikohta oli ${metres} m tien keskilinjan vasemmalla puolella.`,
+    sv:`Bilens mitt var ${metres} m till vänster om vägens mittlinje.`,
+    en:`The centre of your car was ${metres} m to the left of the centreline.`}[language]
+  const guidance=tip ?? {fi:'Pidä auto kaksisuuntaisen kadun oikealla puolella.',
+    sv:'Håll till höger på en dubbelriktad gata.',en:'Keep to the right on a two-way street.'}[language]
+  return evidence+' '+guidance
 }
 export const plannedText = {
   fi:{title:'Aja suunniteltu reitti Kalliossa',brief:'Seuraa reittiohjeita kartassa merkittyyn päättymiskohtaan.',street:'Kallion reitti',finish:'Saavuit määränpäähän',kerb:'Auto poistui ajoradalta',miss:'Reitti jäi kesken',speed:'Nopeus ylitti 30 km/h',tip:'Seuraa seuraavaa katuohjetta ja pysy ajoradalla.',review:'Vertaa auton sijaintia annettuun reittiohjeeseen.',follow:'Seuraa katua',left:'Käänny vasemmalle',right:'Käänny oikealle',straight:'Jatka suoraan',bay:'Hidasta ja aja määränpään vihreään ruutuun.',stop:'Pysäytä auto tähän.'},
