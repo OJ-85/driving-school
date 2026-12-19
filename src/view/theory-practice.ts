@@ -1,4 +1,4 @@
-import { localizedTheoryQuestion, theoryBank, theoryCitation, type TheoryQuestion } from '../content/theory'
+import { localizedTheoryQuestion, theoryBank, theoryCitation, theoryExplanation, type TheoryQuestion } from '../content/theory'
 import { theoryPictureUrl } from '../content/theory-picture-assets'
 import { clipFrames, hazardClips, type HazardClip } from '../learning/hazard-clips'
 import { theoryPracticeText } from '../content/theory-practice-text'
@@ -258,7 +258,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
       pause()
       reportQuestion({
         id: question.id, kind: question.kind, contentLanguage, prompt: question.prompt,
-        expectedAnswer: choices(question)[question.correct], explanation: question.explanation,
+        expectedAnswer: choices(question)[question.correct], explanation: theoryExplanation(question,contentLanguage),
         citation: theoryCitation(question,contentLanguage),
         clip: question.kind === 'risk' ? question.scene.clip : undefined,
         comparison: question.kind === 'picture' ? question.comparison?.reference.id : undefined,
@@ -275,7 +275,7 @@ export function createTheoryPractice(redraw: () => void, restore: () => void, ca
     answer.textContent = choices(question)[question.correct]
     el('theory-verdict').replaceChildren(correct ? copy().correct : copy().correction,answer)
     el('theory-reason').lang = language
-    el('theory-reason').textContent = question.explanation
+    el('theory-reason').textContent = theoryExplanation(question,language)
     const law = el('theory-law') as HTMLAnchorElement
     law.lang = language
     const citation = theoryCitation(question,language)

@@ -47,7 +47,8 @@ export default async function examReview(root,base) {
         const exam=JSON.parse(sessionStorage.getItem(key))
         for (const [index,id,answer] of [
           [0,'turvavali',2],[1,'sumu',1],[15,'kuva-koivula-scooter-turn-186',0],
-          [16,'kuva-koivula-priority-road-100'],[65,'riski-juna-oikealta',1],[69,'riski-junan-pera'],
+          [16,'kuva-koivula-priority-road-100'],[17,'kuva-course-braking-wet-60'],
+          [65,'riski-juna-oikealta',1],[69,'riski-junan-pera'],
         ]) {
           const previous=exam.items.findIndex(item=>item.id===id)
           if (previous>=0) exam.items[previous]=exam.items[index]
@@ -142,6 +143,14 @@ export default async function examReview(root,base) {
       assert.equal(await field('te-review-law').innerText(),await link(16).locator('..').locator('a').innerText())
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
       if(language==='sv') await tryDrive('koivula-priority-road')
+      await click('te-review-next')
+      const simulation={fi:'tätä simulaatiota',sv:'den här simuleringen',en:'this simulation'}
+      const explanation=await field('te-review-reason').innerText()
+      assert.ok(explanation.includes(simulation[language]))
+      assert.equal(explanation,await link(17).locator('..').locator('p').last().textContent())
+      assert.ok((await field('te-review-law').innerText()).includes(language==='en'?'19/12/2026':'19.12.2026'))
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+      await questionReport(page,language,'kuva-course-braking-wet-60',{exam:true,comparison:'kuva-course-braking-dry-60'})
       await click('te-review-back')
       assert.equal(await images.count(),0)
       await link(65).click()

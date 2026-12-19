@@ -917,7 +917,9 @@ Komento `npm run test:smoke -- tests/browser-passing-mirrors.mjs` tarkistaa tuot
 
 Teoriaharjoituksessa ja kokeen virheiden tarkastelussa lakiviitteet seuraavat kielivalintaasi kaikissa 850 kysymyksessä. Ruotsinkielinen viite avaa lain ruotsiksi. Englanninkielisen viitteen yhteydessä näkyy, että linkki avaa lain suomeksi. Pykälän, liitteen ja liikennemerkin tunnukset ovat samat kielestä riippumatta.
 
-Lakiviitteen tarkistuspäivä näkyy 544 teoriakysymyksen palautteessa. Näihin kuuluvat kaikki 24 bussi-, raitiovaunu- ja tasoristeyskysymystä sekä 17 Koivukadun käännöksiä käsittelevää kuva- ja riskikysymystä. Saman päivän näet harjoituskokeen virheistä. Päivä kertoo, milloin kysymystä verrattiin Finlexin tekstiin. Liikenneopettajan sisällöntarkistus on erillinen työvaihe.
+Lakiviitteen tarkistuspäivä näkyy 655 teoriakysymyksen palautteessa. Näihin kuuluvat 24 busseja, raitiovaunuja ja tasoristeyksiä käsittelevää monivalintaa sekä 17 Koivukadun käännöksiä käsittelevää kuva- ja riskikysymystä. Saman päivän näet harjoituskokeen virheistä. Päivä kertoo, milloin kysymystä verrattiin Finlexin tekstiin. Liikenneopettajan sisällöntarkistus on erillinen työvaihe.
+
+Harjoitusradan 132 kuvakysymyksen palaute kertoo, miten vastaus liittyy harjoitusautoon tai rataan. Esimerkiksi märän ja kuivan asfaltin jarrutuslukemat ovat pelin mittaustuloksia. [Tieliikennelain 5 §](https://www.finlex.fi/fi/lainsaadanto/2018/729) käsittelee muun muassa nopeuden sovittamista olosuhteisiin. Näet saman selityksen harjoituksessa, kokeen virheissä ja opettajan tarkastusaineistossa.
 
 Ajopalautteessa moottoritien, risteysten, Koivukadun käännösten, suojatien sekä piha-, kävely- ja pyöräkatujen 39 lakiin perustuvaa sääntöä näyttävät säädösviitteen ja tarkistuspäivän. Nopeusvirheessä viite määräytyy tapahtumahetkellä voimassa olleen rajoituksen mukaan. Uusinta ja tallennettu raportti säilyttävät viitteen. Käännöksissä peili- ja katvetarkistukset sekä sivuutusvälin harjoitusrajat ovat pelin omia tavoitteita.
 
