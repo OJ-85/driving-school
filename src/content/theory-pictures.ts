@@ -6,13 +6,13 @@ export const roadPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
     translations:{
       sv:{prompt:'Visar det närmaste märket att fordon från de båda körfälten ska turas om att köra in i det fortsatta körfältet?',
         description:'Två blå märken står till höger. På det närmaste går två röda grenar ihop till en pil. En blå bil syns bredvid dig till vänster och en röd bil i spegeln.',
-        explanation:'Märke E30 visar att två körfält löper samman. Håll reda på ordningen i kön bredvid och anpassa farten för att komma in i en säker lucka.'},
+        explanation:'Märke E30 visar att två körfält löper samman. Fordonen från de båda köerna ska turas om att köra in i det fortsatta körfältet. Följ kön bredvid och anpassa farten till en säker lucka.'},
       en:{prompt:'Does the nearer sign mean that vehicles from the two lanes take turns entering the continuing lane?',
         description:'Two blue signs stand on the right. On the nearer one, two red branches join into one arrow. A blue car is alongside on the left and a red car is visible in the mirror.',
-        explanation:'Sign E30 marks the merging of two lanes. Watch the order of vehicles in the other queue and adjust your speed to enter a safe gap.'},
+        explanation:'Sign E30 marks the merging of two lanes. Vehicles from the two queues take turns entering the continuing lane. Watch the other queue and adjust your speed for a safe gap.'},
     },
     prompt:'Kertooko lähin merkki, että molemmilta kaistoilta siirrytään jatkuvalle kaistalle vuorotellen?',correct:0,
-    explanation:'E30 osoittaa kahden ajokaistan yhdistymisen. Seuraa viereisen jonon järjestystä ja sovita nopeutesi turvalliseen väliin.',section:'liite 3.5, E30',
+    explanation:'E30 osoittaa kahden ajokaistan yhdistymisen. Jonoista siirrytään jatkuvalle kaistalle vuorotellen. Seuraa viereistä jonoa ja sovita nopeutesi turvalliseen väliin.',section:'liite 3.5, E30',
   },
   {
     id:'kuva-asemakatu-taaempi',kind:'picture',scene:{scenarioId:'koivula-zipper',description:'Kuljettaja katsoo vasemman olan yli. Punaisen auton keula näkyy vasemmalla takaviistossa. Mittariston vasen vilkku on päällä.'},
@@ -58,13 +58,13 @@ export const roadPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
     translations:{
       sv:{prompt:'Är det säkert att köra över väjningslinjen nu och lägga sig direkt bredvid den blå bilen?',
         description:'Hastighetsmätaren visar noll. Din bil står bakom de vita väjningstrianglarna. Den blå bilens sida syns rakt framför dig i cirkulationsplatsen.',
-        explanation:'Bilen i cirkulationsplatsen är fortfarande framför infarten. Vänta tills hela bilen har kunnat passera obehindrat.'},
+        explanation:'De vita trianglarna bildar väjningslinjen. Den blå bilen passerar fortfarande infarten. Vänta bakom linjen tills hela bilen har passerat och du kan köra in säkert.'},
       en:{prompt:'Is it safe to cross the give-way line now and pull up alongside the blue car?',
         description:'The speedometer reads zero. Your car is stationary behind the white give-way triangles. The side of the blue car is directly ahead of you on the roundabout.',
-        explanation:'The circulating car is still passing the entry. Wait until the whole car has had room to pass.'},
+        explanation:'The white triangles form the give-way line. The blue car is still passing the entry. Wait behind the line until the whole car has passed and you can enter safely.'},
     },
     prompt:'Olisiko nyt turvallista lähteä väistämisviivan yli suoraan sinisen auton rinnalle?',correct:1,
-    explanation:'Ympyrässä ajava auto on edelleen tulokohdan edessä. Odota niin, että myös sen perä pääsee esteettä ohi.',section:'25 § ja liite 3.2, B5',
+    explanation:'Valkoiset kolmiot muodostavat väistämisviivan. Sininen auto on vielä tulokohdan edessä. Odota viivan takana, kunnes koko auto on päässyt ohi ja voit liittyä turvallisesti.',section:'25 § sekä liitteet 3.2 ja 4.2, B5 ja L2',
   },
   {
     id:'kuva-puistoympyra-tilaa',kind:'picture',scene:{scenarioId:'koivula-roundabout-third',description:'Sininen auto on jo edennyt oikealle ja sen perä näkyy ensimmäisen poistumishaaran luona. Väistämisviiva on vielä oman auton edessä. Nopeus on 3 km/h.'},
@@ -77,7 +77,7 @@ export const roadPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
         explanation:'One car has cleared the space in front of you. Before entering, check that there is a sufficient gap to the next circulating vehicle.'},
     },
     prompt:'Pitääkö myös vasemmalta lähestyvä liikenne tarkistaa, vaikka sinisen auton perä on jo sivuuttanut tulokohdan?',correct:0,
-    explanation:'Yksi auto on vapauttanut edessä olevan tilan. Ennen liittymistä on varmistettava, että myös seuraavaan kiertävään ajoneuvoon jää riittävä väli.',section:'4 ja 25 § sekä liite 3.2, B5',
+    explanation:'Yksi auto on vapauttanut edessä olevan tilan. Ennen liittymistä on varmistettava, että myös seuraavaan kiertävään ajoneuvoon jää riittävä väli.',section:'4 ja 25 § sekä liitteet 3.2 ja 4.2, B5 ja L2',
   },
   {
     id:'kuva-ohitus-vastaantulija',kind:'picture',scene:{scenarioId:'koivula-overtaking-pass',description:'Vasemman vilkun ilmaisin on päällä. Katkoviivan tuntumassa kauempana näkyy kaksi autoa, yksi kummallakin kaistalla. Oma nopeus on 50 km/h.'},
@@ -402,7 +402,7 @@ export const roadPictures: Extract<TheoryQuestion,{kind:'picture'}>[] = [
         explanation:'The give-way sign applies to your approach. If necessary, wait before the give-way line to let the circulating car pass.'},
     },
     prompt:'Pitääkö sinun antaa kuvassa ympyrässä ajavan auton jatkaa esteettä ennen liittymistäsi?', correct:0,
-    explanation:'Kärkikolmio on sinun tulosuunnassasi. Odota tarvittaessa ennen väistämisviivaa, jotta kiertotilassa ajava pääsee ohi.', section:'liite 3.2, B5',
+    explanation:'Kärkikolmio on sinun tulosuunnassasi. Odota tarvittaessa ennen väistämisviivaa, jotta kiertotilassa ajava pääsee ohi.', section:'liite 3.2, B5 ja liite 4.2, L2',
   },
   {
     id:'kuva-koivula-cycle-turn', kind:'picture', scene:{scenarioId:'koivula-cycle-turn',description:'Oikealla on punertava pyörätie. Oikeassa sivupeilissä näkyy pyöräilijä ja pyörätie jatkuu liittymän yli.'},

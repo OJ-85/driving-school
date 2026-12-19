@@ -31,6 +31,9 @@
     }]
   },
   "provisions": {
+    "K1": "0364ef930377d920422792a2e58425f0d5193f778a69b60b24c08fb0bc852572",
+    "K2": "3d4445b7b2917800edd33eac9da042320450624e30cd43ac086803f8c06c546b",
+    "L2": "644385f3f02074e6b66cffef828380f890d46050ff0bb4ab969b81c82d79d0d6",
     "A26": "6b2e54ab5a62af6c01c89f125350795badce3c8d8b873fb0e8e09bdedccbd5d8",
     "A29.1": "fd496380b6c905ce07ce49c075982e88cab1e5c5b385b0d4c634c94ae7f30605",
     "B1": "5b25113485f2516e07fea411c16122a847155794b542b82efc02f4d9c7647590",
@@ -126,6 +129,41 @@
     "E28": "9e38362c844ca4e44abcd87c9223dcd987231311211491dc0b69496ceb565b62"
   },
   "reviews": [
+    {
+      "checked": "2026-12-19",
+      "version": "20261079",
+      "questions": {
+        "kuva-asemakatu-yhdistyminen": ["E30"],
+        "kuva-asemakatu-taaempi": ["35", "48"],
+        "kuva-asemakatu-jonovali": ["20", "E30"],
+        "kuva-puistoympyra-tulo": ["8", "B5", "D2"],
+        "kuva-puistoympyra-rinnalla": ["25", "B5", "L2"],
+        "kuva-puistoympyra-tilaa": ["4", "25", "B5", "L2"],
+        "kuva-koivula-roundabout": ["B5", "L2"],
+        "kuva-koivula-bus-lane-258": ["35", "48", "E9"],
+        "kuva-koivula-bus-lane-386": ["19", "E9"],
+        "kuva-koivula-bus-lane-688": ["35", "48", "E10"],
+        "kuva-koivula-zipper-34": ["E30"],
+        "kuva-koivula-zipper-210": ["35", "E30"],
+        "kuva-koivula-zipper-387": ["20", "35", "48", "E30"],
+        "kuva-asemanaukio-two-lane-25": ["35", "48", "K2"],
+        "kuva-asemanaukio-two-lane-150": ["35"],
+        "kuva-asemanaukio-two-lane-360": ["35"],
+        "kuva-asemanaukio-two-lane-480": ["20", "35", "48"],
+        "kuva-asemanaukio-two-lane-600": ["C32"],
+        "kuva-asemanaukio-two-lane-850": ["48"],
+        "kuva-asemanaukio-two-lane-1050": ["24"],
+        "kuva-asemanaukio-two-lane-1150": ["19", "22", "K1"],
+        "kuva-asemanaukio-two-lane-1240": ["48"],
+        "kuva-koivula-empty-120": ["24"],
+        "kuva-koivula-departure-50": ["24", "35", "48"],
+        "kuva-koivula-lane-change-left-70": ["5", "35", "C32"],
+        "kuva-koivula-lane-change-right-110": ["35", "48", "K2"],
+        "kuva-koivula-roundabout-first-82": ["48"],
+        "kuva-koivula-roundabout-third-135": ["25", "B5", "L2"],
+        "kuva-koivula-right-90": ["24"]
+      }
+    },
     {
       "checked": "2026-12-19",
       "version": "20261079",

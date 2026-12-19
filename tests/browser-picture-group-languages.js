@@ -281,7 +281,7 @@ async root => {
       sessionStorage.setItem(key,JSON.stringify(exam))
     },ids)
     await page.reload()
-    const locales = batch === 'parking' ? ['fi','sv','en'] : ['sv','en']
+    const locales = ['parking','junctions-and-lanes','lanes','roundabout'].includes(batch) ? ['fi','sv','en'] : ['sv','en']
     for (const locale of locales) {
       await language(locale)
       await field('open-theory-exam').click()
@@ -304,6 +304,29 @@ async root => {
           if (!name.startsWith(prefix) || (locale==='fi' && /^(sv|en)-/.test(name.slice(prefix.length))) ||
               frame.width !== 800 || frame.height !== 600) throw Error('Wrong cockpit frame: '+frameId)
           if (!frame.alt || !description.includes(frame.alt)) throw Error('Wrong description: '+frameId)
+          if (frameId === 'kuva-koivula-roundabout-first-82' || frameId === 'kuva-koivula-lane-change-left-70') {
+            // A bare post or a clipped speed sign still produces a valid 800x600 image.
+            const visible = await images.nth(index).evaluate((img,roundabout) => {
+              const canvas=document.createElement('canvas')
+              const ctx=canvas.getContext('2d')
+              const [x,y,w,h]=roundabout ? [550,175,90,110] : [635,60,165,145]
+              ctx.drawImage(img,-x,-y)
+              const pixels=ctx.getImageData(0,0,w,h).data
+              let red=0, blue=0, yellow=0, black=0
+              for (let i=0;i<pixels.length;i+=4) {
+                const r=pixels[i], g=pixels[i+1], b=pixels[i+2]
+                if (r>180 && g<80 && b<80) {
+                  if (i/4%w>=w-10) return false
+                  red++
+                }
+                if (b>100 && b>2*r && b>g+40) blue++
+                if (r>195 && g>155 && b<100) yellow++
+                if (Math.max(r,g,b)<65) black++
+              }
+              return roundabout ? red>130 && yellow>120 && blue>200 : red>1000 && yellow>1500 && black>300
+            },frameId.includes('roundabout'))
+            if (!visible) throw Error('Missing or clipped road sign: '+frameId+' '+locale)
+          }
           if (frameId === 'kuva-koivula-stop-passenger-130' || frameId === 'kuva-koivula-park-shopping-260') {
             // Locate the rim, then distinguish C37's cross from C38's single diagonal.
             const sign = await images.nth(index).evaluate(img => {
@@ -369,6 +392,10 @@ async root => {
     await field('theory-answers').getByLabel('No',{exact:true}).check()
     await field('theory-submit').click()
     await field('theory-reason').filter({hasText:review.en}).waitFor()
+    if (batch === 'junctions-and-lanes' || batch === 'roundabout') {
+      const source=batch==='roundabout' ? 'section 35' : 'Annex 3.5, E30'
+      await field('theory-law').filter({hasText:source+' · Legal reference checked 19/12/2026'}).waitFor()
+    }
     if (batch === 'parking') {
       await field('theory-law').filter({hasText:'sections 2 and 37 and Annex 3.3, C38 · Legal reference checked 19/12/2026'}).waitFor()
     }
@@ -388,6 +415,10 @@ async root => {
     await language('sv')
     await field('open-theory').click()
     await field('theory-reason').filter({hasText:review.sv}).waitFor()
+    if (batch === 'junctions-and-lanes' || batch === 'roundabout') {
+      const source=batch==='roundabout' ? '35 §' : 'bilaga 3.5, E30'
+      await field('theory-law').filter({hasText:source+' · Laghänvisningen kontrollerad 19.12.2026'}).waitFor()
+    }
     if (batch === 'parking') {
       await field('theory-law').filter({hasText:'2 och 37 § samt bilaga 3.3, C38 · Laghänvisningen kontrollerad 19.12.2026'}).waitFor()
     }
