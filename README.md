@@ -514,6 +514,8 @@ Yläkuvassa näet molemmat vastaantulijat jo ajon alussa. Valitse ensimmäisen a
 
 **Yksikaistainen kiertoliittymä** vie Puistoympyrän toisesta poistumisliittymästä Puistotielle. Säädä nopeutta nuolinäppäimillä ja ohjaa A- ja D-näppäimillä. Anna ympyrässä ajavan auton jatkaa häiriöttä. Ohita ensimmäinen liittymä ja näytä oikeaa vilkkua X-näppäimellä ennen poistumista. Läheltä sivuutettaessa palaute kertoo autojen pienimmän välin ja oman ajonopeutesi. Uusinta näyttää autot lähimmillään myös Asemanaukion kaksikaistaisessa kiertoliittymässä. Voit ajaa kaikki kolme poistumisreittiä ja Asemanaukion kaistanvaihdon suomeksi, ruotsiksi tai englanniksi. Myös ajohistoriasta avatun uusinnan palaute ja kaistanvaihdon aikamerkit seuraavat valittua kieltä.
 
+Puistoympyrän uusinnassa voit valita aikajanalta vilkun syttymisen, suunnan vaihtumisen tai sammumisen. Vertaa muutoksia ohitettuihin liittymiin ja poistumisen alkuun. Jos vilkku esimerkiksi sammui ennen poistumista, **Näytä virhehetki** kertoo, kuinka paljon aiemmin se sammui. Jos ajo päättyi ennen poistumista, näet vain tallennetut tapahtuma-ajat.
+
 **Kohtaaminen kapealla kadulla** alkaa Pihlajakadulta. Pysäköity autorivi on omalla puolellasi. Anna vastaantulevalle tilaa. Tarkista peili ja katve ja näytä vilkkua sekä lähtiessäsi vasemmalle että palatessasi oikealle. Uusinnasta voit tarkistaa, minkä pysäköidyn auton kohdalla tila kävi vähiin.
 
 Pihlajakadun uusinnassa voit valita erikseen peili- ja katvehavainnot ennen sivuuttamista ja ennen paluuta. Puuttuva havainto näkyy ilman aikaleimaa. Yläkuvan keltainen viiva näyttää oman ajolinjasi ja sininen vastaantulijan reitin. Vertaa paluun aloitusta hetkeen, jolloin auton takaosa ohitti viimeisen pysäköidyn auton.

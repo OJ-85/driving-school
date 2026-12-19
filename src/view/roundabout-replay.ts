@@ -5,7 +5,7 @@ import type {Position} from './recorded-trace'
 
 type Rule=RoundaboutState['events'][number]['rule']
 type Action='lookLeft'|'brake'|'passing'|'passed'|'entry'|'first'|'second'|'leave'|'indicate'|
-  'mirror'|'shoulder'|'change'|'outer'|'returned'|'laneSignal'
+  'indicatorOff'|'oppositeIndicator'|'mirror'|'shoulder'|'change'|'outer'|'returned'|'laneSignal'
 type Moment={key:Action|Rule,tick:number}
 
 export function roundaboutReplay(frames:readonly Session[]) {
@@ -17,6 +17,9 @@ export function roundaboutReplay(frames:readonly Session[]) {
   let previous:RoundaboutState|undefined
   let priorCar:ReturnType<typeof circulatingAtEntry>|undefined
   let looked=false,braked=false
+  const fault=end.events.find(event=>event.rule==='signal')?.tick
+  let exitSignal:'absent'|'wrong'|'late'|'before'|'during'|'atExit'|undefined
+  let rightEnded:number|undefined
   function mark(key:Moment['key'],tick:number) {
     timeline.push({key,tick})
   }
@@ -54,6 +57,21 @@ export function roundaboutReplay(frames:readonly Session[]) {
       if(frame.signal==='right' && previous.signal!=='right') {
         mark(dual && dual.outerAt===null && !dual.exiting ? 'laneSignal' : 'indicate',tick)
       }
+      if(!dual) {
+        if(frame.signal!==previous.signal && frame.signal!=='right') {
+          mark(frame.signal==='off' ? 'indicatorOff' : 'oppositeIndicator',tick)
+          if(previous.signal==='right') rightEnded=tick
+        }
+        // Only explain a recorded fault. In particular, automatic cancellation
+        // after a completed exit is a normal change of state.
+        if(tick===fault) {
+          if(frame.signal==='left') exitSignal='wrong'
+          else if(frame.signal==='right') exitSignal='late'
+          else if(previous.phase==='exit') exitSignal='during'
+          else if(rightEnded===tick) exitSignal='atExit'
+          else exitSignal=rightEnded===undefined ? 'absent' : 'before'
+        }
+      }
       if(dual && previous.dual) {
         if(dual.changeAt===tick) {
           // The simulation evaluates the last two observations BEFORE the lane boundary.
@@ -72,5 +90,5 @@ export function roundaboutReplay(frames:readonly Session[]) {
   // A closest pass is confirmed later than its timestamp. Use the complete event log.
   for(const {rule,tick} of end.events) mark(rule,tick)
   timeline.sort((a,b)=>a.tick-b.tick)
-  return {timeline,own,traffic}
+  return {timeline,own,traffic,exitSignal}
 }
