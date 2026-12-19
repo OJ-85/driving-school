@@ -12,6 +12,7 @@ import { viewObscured } from '../sim/condensation'
 import { examNetwork, examVariants, type ExamVariant } from '../content/exam-scenarios'
 import { parkingRoads, crossingRoad, departureRoad, junctionNetwork, narrowRoad, roundaboutNetwork, roadScenarios, steeredFiles, turnRoads } from '../content/road-scenarios'
 import { beforeJunction, junctions, lineZ, scenario, type State } from '../sim/intersection'
+import { fenceSightLine } from '../content/junction-sight'
 import { approachingCar } from './junction-replay'
 import { course, drills, type CourseVariant } from '../sim/practice'
 import { narrowStreet, narrowStreetSteering, behindParkedRow, approachingLastCar, shouldWaitForOncoming, type NarrowStreetState } from '../sim/narrow-street'
@@ -286,7 +287,10 @@ export function junctionCue(s: State, key: KeyLabel = defaultLabel, language: Le
   const left = key('lookLeft', language), right = key('lookRight', language)
   if (control === 'B6' && !s.stoppedAtLine) {
     const metres = Math.ceil(s.z - 2.2 - lineZ)
-    if (metres > 0) return copy.stop(metres)
+    if (metres > 0) {
+      const blocked=coach && s.fenceScan && s.gaze==='left' && fenceSightLine(s.x,s.z).blocked
+      return blocked ? copy.stop(metres)+' '+copy.fence : copy.stop(metres)
+    }
     return copy.sideStreets(left, right)
   }
   // A quiet interval in generated traffic is not the end of a scripted exercise.

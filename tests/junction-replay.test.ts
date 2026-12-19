@@ -223,7 +223,7 @@ it('keeps an early stop distinct from a stop at the line, even with no traffic c
   expect(frames[early.tick].speed).toBe(0)
   expect(replay.describe(frames[early.tick]).reading).toContain('To stop line')
   expect(replay.describe(frames[794]).reading).toContain('Past stop line')
-  expect(junctionPhase(guide,793)).toBe('stopApproach')
+  expect(junctionPhase(guide,793)).toBe('visible')
   expect(junctionPhase(guide,794)).toBe('missedStop')
   expect(junctionPhase(guide,802)).toBe('entry')
   expect(junctionPhase(guide,guide.endTick)).toBe('missedStop')
@@ -234,7 +234,7 @@ it('marks the first simulation tick at rest at the STOP line',()=>{
   const record=newRecording(85,'koivula-stop')
   while (state.outcome==='driving') {
     const brake=state.stoppedAtLine ? state.tick<720 : state.z-2.2-lineZ<=1.4+state.speed**2/14.4
-    const input={...neutral,brake,gas:state.tick>=720,look:state.tick<20 ? -1 : 1} as const
+    const input={...neutral,brake,gas:state.tick>=720,look:state.tick<20 || state.stoppedAtLine ? -1 : 1} as const
     record.inputs.push(input)
     state=step(state,input)
   }

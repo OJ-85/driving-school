@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {replayBrowser} from './replay-browser.mjs'
+import {visibleExplanation} from './browser-junction-guide.mjs'
 
 export default async function signedJunctions(page,base) {
   const {by,text,ready,click,language,reload,savedReplay}=await replayBrowser(page)
@@ -16,11 +17,11 @@ export default async function signedJunctions(page,base) {
       await page.screenshot({path:'output/signed-'+name+'.png'})
     }
   }
-  async function drive(id,stop=false) {
+  async function drive(id,stop=false,again=false) {
     await by('exercise').selectOption(id)
     await page.waitForFunction(()=>!document.getElementById('primary').disabled,null,{polling:25})
     await click('primary')
-    await page.evaluate(stop=>{
+    await page.evaluate(({stop,again})=>{
       window.advance()
       const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}))
       key('ArrowLeft',true)
@@ -29,11 +30,13 @@ export default async function signedJunctions(page,base) {
         if(i===3) {key('ArrowLeft',false);key('ArrowRight',true)}
         if(i===6) key('ArrowRight',false)
         if(stop && i===45) key('ArrowDown',true)
+        if(again && i===75) key('ArrowLeft',true)
+        if(again && i===78) key('ArrowLeft',false)
         if(stop && i===90) {key('ArrowDown',false);key('ArrowUp',true)}
         window.advance(8)
       }
       key('ArrowUp',false)
-    },stop)
+    },{stop,again})
     assert.ok(await by('review').isVisible())
     await click('review')
     await page.evaluate(()=>window.advance())
@@ -73,20 +76,56 @@ export default async function signedJunctions(page,base) {
   await reload()
   await language('fi')
   await drive('koivula-stop',true)
+  const fence=await jump('blocked')
+  assert.match(await text('junction-caption'),/Aita/)
+  assert.match(await moment('left').textContent(),/Näköeste/)
+  assert.equal(await by('junction-gaze').getAttribute('stroke'),'#e75939')
+  const fenceRay=await path('junction-gaze')
+  const opens=await jump('visible')
+  assert.match(await text('junction-phase'),/aidan ohi/)
+  await visibleExplanation(page)
   const braking=await jump('own-brake')
   assert.match(await path('junction-brake'),/^M.+ L/)
   const stopped=await jump('stopped')
-  assert.ok(braking<stopped)
+  assert.ok(fence<opens && opens<braking && braking<stopped)
   assert.match(await text('shared-reading'),/Oma auto · 0 km\/h.*\sViivalle/)
   assert.match(await path('junction-ruler'),/^M.+ V/)
   assert.ok(await path('stop-line'))
   assert.equal(await moment('missedStop').count(),0)
   assert.match(await text('junction-phase'),/pysähtyi kokonaan/)
   await screenshot('stop')
-  assert.ok(stopped<await jump('entry'))
+  const entry=await jump('entry')
+  assert.ok(stopped<entry)
+  assert.match(await text('junction-phase'),/tarkistamatta aidan ohi/)
+  assert.match(await text('rule-events'),/tarkistamatta aidan ohi/)
+  await click('primary')
+  await language('sv')
+  await page.setViewportSize({width:320,height:520})
+  await savedReplay()
+  await moment('blocked').press('Enter')
+  await page.evaluate(()=>window.advance())
+  await visibleExplanation(page)
+  assert.equal(await path('junction-gaze'),fenceRay)
+  assert.match(await text('junction-phase'),/staketet/)
+  assert.equal(await jump('visible'),opens)
+  await click('jump')
+  await visibleExplanation(page)
+  assert.equal(Number(await by('timeline').inputValue()),entry)
+  assert.match(await text('junction-phase'),/fri sikt förbi staketet/)
   await reload()
   await language('en')
   await page.setViewportSize({width:390,height:844})
+  await drive('koivula-stop',true,true)
+  assert.equal(await jump('blocked'),fence)
+  assert.equal(await jump('visible'),opens)
+  const recheck=await jump('left')
+  assert.ok(stopped<recheck && recheck<entry)
+  assert.match(await text('junction-phase'),/view past the fence/)
+  assert.equal(await by('junction-gaze').getAttribute('stroke'),'#fff')
+  assert.notEqual(await path('junction-gaze'),fenceRay)
+  await visibleExplanation(page)
+  assert.ok(await by('jump').isHidden())
+  await reload()
   await drive('koivula-stop')
   assert.equal(await moment('stopped').count(),0)
   const missed=await jump('missedStop')
@@ -109,5 +148,5 @@ export default async function signedJunctions(page,base) {
   const visible=await jump('visible')
   assert.match(await text('junction-phase'),/see past/)
   assert.ok(blocked<visible && visible<await jump('entry'))
-  return {impact,brake,stopped,missed,blocked,visible}
+  return {impact,brake,fence,opens,stopped,recheck,missed,blocked,visible}
 }

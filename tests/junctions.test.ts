@@ -60,7 +60,7 @@ describe('MVP junctions', () => {
     expect(s.events).toEqual([expect.objectContaining({ rule: 'yield', side: 'right' })])
   })
   it('requires a full stop at the line even after stopping well before it', () => {
-    const { state } = drive('stop', s => s.tick < 12 * HZ ? brake : go)
+    const { state } = drive('stop', s => s.tick < 12 * HZ ? brake : {...go,look:-1})
     expect(state).toMatchObject({ outcome: 'finished', stoppedAtLine: false })
     expect(state.events.map(e => e.rule)).toEqual(['stop'])
   })
@@ -72,7 +72,7 @@ describe('MVP junctions', () => {
   })
   it('accepts a complete stop with no arbitrary dwell and reproduces all traffic from recorded inputs', () => {
     const { state, frames, recording } = drive('stop', s => {
-      if (s.stoppedAtLine) return s.tick < 12 * HZ ? brake : go
+      if (s.stoppedAtLine) return s.tick < 12 * HZ ? {...brake,look:-1} : go
       return s.z - 2.2 - lineZ <= 1.4 + s.speed ** 2 / 14.4 ? brake : neutral
     })
     expect(state).toMatchObject({ stoppedAtLine: true, outcome: 'finished', events: [] })
@@ -87,7 +87,7 @@ describe('side-street scan grading', () => {
   it('grades the scan in every unsignalled junction from replay version 44 and keeps older replays unchanged', () => {
     for (const key of ['right', 'yield', 'stop', 'priority'] as const) {
       const record = newRecording(85, junctions[key].id)
-      expect(record.version).toBe(44)
+      expect(record.version).toBe(key==='stop' ? 68 : 44)
       record.inputs = Array.from({ length: 200 }, () => ({ ...neutral, gas: true }))
       const graded = reconstruct(record).at(-1)!
       const legacy = reconstruct({ ...record, version: 10 }).at(-1)!

@@ -718,7 +718,8 @@ export function createReview(redraw: () => void, activateAudio: () => void, horn
 
   function explainReplayEvent() {
     const end = playback!.last
-    const junctionIncident = end.world === 'street' && end.junction === 'right' && end.events.some(event => event.tick === position)
+    const junctionIncident = end.world === 'street' && (end.junction==='stop' ||
+      end.junction === 'right' && end.events.some(event => event.tick === position))
     if (!junctionIncident && !['crossing','cycle-turn','left-turn','roundabout','narrow-street','school'].includes(end.world)) return
     const panel = el('drive-panel'), guide = el('junction-guide')
     const phase = el('junction-phase')

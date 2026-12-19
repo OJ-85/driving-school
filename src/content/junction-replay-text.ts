@@ -6,6 +6,13 @@ export const junctionReplayText = {
     left:'Vasen',right:'Oikea',missing:'Ei katsetta',emptyTitle:'Tarkista molemmat sivukadut',
     yieldTitle:'Väistä molemmista suunnista tulevia',stopTitle:'STOP · Pysähdy ja väistä risteävää liikennettä',
     obscured:'Näköeste',blockedCaption:'Lumivalli peitti näkymän',
+    fence:{
+      caption:'Aita peitti näkymän',look:'Katse aidan kohdalla',
+      blocked:'Katse suuntautui vasemmalle, mutta aita peitti osan sivukadusta. Tarkista suunta uudelleen viivalla.',
+      visible:'Tästä näet aidan ohi. Pysähdy viivalle ja tarkista molemmat suunnat.',
+      checked:'Kuljettaja tarkisti vasemman sivukadun kohdasta, josta näki aidan ohi.',
+      missed:'Vasen sivukatu jäi tarkistamatta aidan ohi. Pysähdy viivalle ja tarkista molemmat suunnat ennen ylitystä.',
+    },
     moments:{
       blocked:'Katse lumivallin taakse',visible:'Näkymä vasemmalle avautui',stopped:'Pysähdys viivalla',missedStop:'Viivan ylitys pysähtymättä',
       entry:'Risteykseen ajo',passed:'Auto ohitti ajolinjan',braking:'Toinen auto jarrutti',collision:'Törmäys',nearMiss:'Läheltä piti'
@@ -41,6 +48,13 @@ export const junctionReplayText = {
     left:'Vänster',right:'Höger',missing:'Ingen blick',emptyTitle:'Kontrollera båda sidogatorna',
     yieldTitle:'Väj för trafik från båda hållen',stopTitle:'STOP · Stanna och väj för trafik från båda hållen',
     obscured:'Skymd sikt',blockedCaption:'Snövallen skymde sikten',
+    fence:{
+      caption:'Staketet skymde sikten',look:'Blick vid staketet',
+      blocked:'Föraren såg åt vänster, men staketet skymde en del av sidogatan. Titta igen vid stopplinjen.',
+      visible:'Här ser du förbi staketet. Stanna vid linjen och kontrollera båda hållen.',
+      checked:'Föraren kontrollerade sidogatan till vänster från en plats med fri sikt förbi staketet.',
+      missed:'Sidogatan till vänster kontrollerades inte med fri sikt förbi staketet. Stanna vid linjen och kontrollera båda hållen.',
+    },
     moments:{
       blocked:'Blick mot snövallen',visible:'Fri sikt åt vänster',stopped:'Stopp vid linjen',missedStop:'Linjen passerades utan stopp',
       entry:'Infart i korsningen',passed:'Bilen passerade körlinjen',braking:'Den andra bilen bromsade',collision:'Kollision',nearMiss:'Nära ögat'
@@ -76,6 +90,13 @@ export const junctionReplayText = {
     left:'Left',right:'Right',missing:'No check',emptyTitle:'Check both side streets',
     yieldTitle:'Give way to traffic from both sides',stopTitle:'STOP · Stop and give way to both sides',
     obscured:'View blocked',blockedCaption:'Snowbank blocked the view',
+    fence:{
+      caption:'Fence blocked the view',look:'Look towards the fence',
+      blocked:'The driver looked left while the fence still hid part of the side street. Look again at the stop line.',
+      visible:'You can see past the fence here. Stop at the line and check both ways.',
+      checked:'The driver checked the left side street from a position with a view past the fence.',
+      missed:'The driver did not check left with a view past the fence. Stop at the line and check both ways before crossing.',
+    },
     moments:{
       blocked:'Look towards snowbank',visible:'Left view opened',stopped:'Stopped at the line',missedStop:'Crossed line without stopping',
       entry:'Junction entry',passed:'Car cleared the path',braking:'Other car braked',collision:'Collision',nearMiss:'Near miss'

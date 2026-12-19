@@ -486,6 +486,10 @@ Uusinnassa voit palata peiliin, vasempaan katveeseen ja suuntamerkin alkuun kulj
 
 Risteysharjoituksissa voit myös ylittää tyhjän tasa-arvoisen risteyksen, ylittää vilkkaan kadun kärkikolmion takaa tai lähestyä STOP-risteystä, jossa aita peittää näkyvyyden vasemmalle. STOP-tehtävässä ruudulla näkyy etäisyys auton keulasta pysäytysviivaan. Pysähtyminen ja risteävän liikenteen väistäminen arvioidaan erikseen.
 
+STOP-harjoituksessa katso vasemmalle uudelleen viivalla, jos aita peitti näkymän lähestyessäsi. Uusinnan **Katse aidan kohdalla** näyttää, mihin näkölinja katkesi. Valitse **Näkymä vasemmalle avautui** ja vertaa sitä hyväksyttyyn vasempaan katseeseen, pysähdykseen ja risteykseen ajoon. Harjoitus tarkistaa näkyvyyden vasemmalta tulevien kaistalle 20 metrin päähän risteyksen keskipisteestä. Myös katseen pitäminen vasemmalla näkymän avautuessa riittää vasemman suunnan tarkistukseen. Muista tarkistaa oikea puoli.
+
+Näkyvyystarkistus koskee uusia STOP-ajoja sekä valmiissa harjoituksessa (uusintaversio 68) että editorissa (69). Aiemmat ajot toistuvat alkuperäisellä arvioinnilla.
+
 Valitse risteyksen uusinnassa **Oma jarrutus**. Yhtenäinen viiva näyttää kuljetun reitin ja katkoviiva seuraavat tallennetut sekunnit. Vertaile omaa nopeuttasi ja risteävien autojen etäisyyksiä. STOP-harjoituksessa valkoinen jana näyttää etupuskurin etäisyyden pysäytysviivaan. Läheltä piti -tilanteessa **Pienin väli** vie mittaushetkeen.
 
 Koivukadun kahdessa suojatieharjoituksessa jalankulkija lähestyy oikealta. Toisessa näkymää peittää viereiselle kaistalle pysähtynyt pakettiauto. Uusinnassa voit tarkistaa erikseen, missä pysähdyit ja pääsikö jalankulkija jatkamaan.
