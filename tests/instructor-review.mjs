@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
-import { theoryBank, localizedTheoryQuestion, theoryCitation } from '../src/content/theory.ts'
+import { theoryBank, localizedTheoryQuestion, theoryCitation, theoryExplanation } from '../src/content/theory.ts'
 import { theoryExamText } from '../src/content/theory-exam-text.ts'
 import { questionReviewDates } from '../src/content/law-reviews.ts'
 import register from '../src/content/finlex-reviews.json' with {type:'json'}
@@ -22,7 +22,7 @@ for (const [i,q] of data.questions.entries()) {
     const {question,language} = localizedTheoryQuestion(base,v.language)
     assert.equal(language,v.language)
     assert.equal(v.prompt,question.prompt)
-    assert.equal(v.explanation,question.explanation)
+    assert.equal(v.explanation,theoryExplanation(question,language))
     assert.deepEqual(v.choices,q.kind === 'picture' ? theoryExamText[language].yesNo : question.choices)
     assert.deepEqual(v.source,theoryCitation(question,language))
     if (q.kind === 'risk') {

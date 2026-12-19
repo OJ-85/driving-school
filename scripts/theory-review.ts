@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { transformWithEsbuild } from 'vite'
-import { kindNames, localizedTheoryQuestion, theoryBank, theoryCitation } from '../src/content/theory'
+import { kindNames, localizedTheoryQuestion, theoryBank, theoryCitation, theoryExplanation } from '../src/content/theory'
 import { theoryExamText } from '../src/content/theory-exam-text'
 import { theoryPictureFile } from '../src/content/theory-picture-file'
 import { hazardClips } from '../src/learning/hazard-catalog'
@@ -34,7 +34,7 @@ const questions = theoryBank.map(base => {
       images.push(picture(reference.id,language,reference.description,referenceLabel))
     }
     const detail = q.kind === 'risk' ? q.scene.description : q.kind === 'text' ? q.driveGoal : ''
-    return {language,prompt:q.prompt,choices,detail,images,explanation:q.explanation,source:theoryCitation(q,language)}
+    return {language,prompt:q.prompt,choices,detail,images,explanation:theoryExplanation(q,language),source:theoryCitation(q,language)}
   })
   const scenario = base.kind === 'text' ? base.driveId : base.kind === 'picture' ? base.scene.scenarioId : clip && clip.title
   return {id:base.id,kind:base.kind,correct:base.correct,reading:base.reading,scenario,

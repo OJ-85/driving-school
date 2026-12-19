@@ -1,4 +1,4 @@
-import { localizedTheoryQuestion, theoryCitation, type TheoryQuestion } from '../content/theory'
+import { localizedTheoryQuestion, theoryCitation, theoryExplanation, type TheoryQuestion } from '../content/theory'
 import { answers, type TheoryItem } from '../learning/theory'
 import { examProgress, gradeTheoryExam, newTheoryExam, nextUnanswered, packTheoryExam, readTheoryExam, theoryExamRecord, theoryExamKey, type TheoryExam } from '../learning/theory-exam'
 import type { LessonLanguage } from '../content/lesson-translations'
@@ -107,7 +107,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
     }))
     const reason = el('te-review-reason'), law = el('te-review-law') as HTMLAnchorElement
     reason.lang = law.lang = contentLanguage
-    reason.textContent = question.explanation
+    reason.textContent = theoryExplanation(question,contentLanguage)
     const source = theoryCitation(question,contentLanguage)
     law.href = source.url
     law.textContent = source.title
@@ -168,7 +168,7 @@ export function createTheoryExam(showMedia: (q?: TheoryQuestion, contentLanguage
       if (answer === undefined) learner.textContent = copy().none
       else learner.append(copy().yourAnswer,choiceText(answer))
       correction.append(copy().correctAnswer,choiceText(question.correct))
-      reason.textContent = question.explanation
+      reason.textContent = theoryExplanation(question,contentLanguage)
       const citation = theoryCitation(question,contentLanguage)
       law.href = citation.url
       law.textContent = citation.title

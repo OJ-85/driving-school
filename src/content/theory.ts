@@ -104,6 +104,51 @@ export function localizedTheoryQuestion(question:TheoryQuestion, language:Lesson
   return {question,language:'fi'}
 }
 
+const trackNotes = {
+  braking: {
+    fi:'Radan mittaustulokset koskevat tätä simulaatiota. Tiellä sovita nopeus pitoon ja näkyvyyteen.',
+    sv:'Mätvärdena på banan gäller den här simuleringen. Anpassa farten på vägen efter väggreppet och sikten.',
+    en:'The track measurements are specific to this simulation. On the road, adapt your speed to grip and visibility.',
+  },
+  controls: {
+    fi:'Tämä ohje koskee harjoitusautoa. Tiellä sinun on hallittava ajamaasi autoa kaikissa liikennetilanteissa.',
+    sv:'Anvisningen gäller övningsbilen. På vägen måste du kunna behärska bilen i alla trafiksituationer.',
+    en:'These instructions apply to the training car. On the road, you must be able to control your car in all traffic situations.',
+  },
+  handling: {
+    fi:'Ajolinja ja merkit kuuluvat tähän harjoitukseen. Tiellä valitse nopeus, jolla pystyt hallitsemaan auton.',
+    sv:'Körlinjen och markeringarna hör till övningen. Välj en fart på vägen som gör att du kan behärska bilen.',
+    en:'The route and markings belong to this exercise. On the road, choose a speed that lets you stay in control.',
+  },
+  reversing: {
+    fi:'Ruutu on harjoituksen tavoite. Peruuta vain, jos se on turvallista eikä haittaa tarpeettomasti muuta liikennettä.',
+    sv:'Rutan är målet i övningen. Backa bara om det är säkert och inte i onödan stör den övriga trafiken.',
+    en:'The bay is the exercise target. Reverse only when safe and without unnecessarily obstructing other traffic.',
+  },
+  parking: {
+    fi:'Hallintalaitteet ovat harjoitusauton. Pysäytyksen jälkeen varmista aina, ettei auto pääse liikkeelle hallitsemattomasti.',
+    sv:'Reglagen hör till övningsbilen. När du har stannat ska du alltid se till att bilen inte kan komma i rörelse okontrollerat.',
+    en:'The controls shown are specific to the training car. Once stopped, always secure the car against uncontrolled movement.',
+  },
+  inspection: {
+    fi:'Peilien näkymät ovat harjoitusautosta. Tarkista omasta ajoasennostasi, mitä näet ja mitä jää katveeseen.',
+    sv:'Spegelbilderna gäller övningsbilen. Kontrollera från din egen körställning vad du ser och vad som hamnar i döda vinkeln.',
+    en:'The mirror views are from the training car. Check what you can see from your own driving position and where your blind spots are.',
+  },
+}
+
+export function theoryExplanation(question:TheoryQuestion, language:LessonLanguage) {
+  if (question.kind !== 'picture' || !question.id.startsWith('kuva-course-')) return question.explanation
+  const {scenarioId} = question.scene
+  const note = scenarioId === 'course-inspection' ? trackNotes.inspection
+    : question.section === '41 §' || question.section === '5 ja 41 §' ? trackNotes.parking
+    : scenarioId === 'course-reverse' ? trackNotes.reversing
+    : scenarioId.startsWith('course-braking-') ? trackNotes.braking
+    : scenarioId.startsWith('course-manual-') || scenarioId === 'course-driver-assists' ? trackNotes.controls
+    : trackNotes.handling
+  return question.explanation + ' ' + note[language]
+}
+
 export function theoryCitation(question: TheoryQuestion, language:LessonLanguage = 'fi'): TheorySource {
   const law = question.law?.url === vehicleActEditions.fi.url ? vehicleActEditions[language] : question.law ?? trafficActEditions[language]
   const checked = questionReviewDates.get(question.id)

@@ -1,8 +1,46 @@
 import {describe, expect, it} from 'vitest'
-import {sectionLabel} from '../src/content/law-reviews'
-import {theoryBank, theoryCitation} from '../src/content/theory'
+import {questionReviewDates, sectionLabel} from '../src/content/law-reviews'
+import {localizedTheoryQuestion, theoryBank, theoryCitation, theoryExplanation} from '../src/content/theory'
 
 describe('theory source labels', () => {
+  it('dates the track and visibility references while preserving earlier braking checks', () => {
+    const track = theoryBank.filter(q=>q.id.startsWith('kuva-course-'))
+    expect(track).toHaveLength(132)
+    expect(track.filter(q=>questionReviewDates.get(q.id)==='2026-12-05')).toHaveLength(33)
+    expect(track.filter(q=>questionReviewDates.get(q.id)==='2026-12-19')).toHaveLength(99)
+    for (const q of theoryBank.filter(q=>q.section==='5 §')) expect(questionReviewDates.has(q.id),q.id).toBe(true)
+  })
+
+  it.each(['fi','sv','en'] as const)('keeps the original answer and limits the track note to practice pictures in %s', language => {
+    for (const base of theoryBank) {
+      const {question:q} = localizedTheoryQuestion(base,language)
+      const explanation = theoryExplanation(q,language)
+      if (!base.id.startsWith('kuva-course-')) expect(explanation,q.id).toBe(q.explanation)
+      else {
+        expect(explanation.startsWith(q.explanation+' '),q.id).toBe(true)
+        const note = explanation.slice(q.explanation.length)
+        expect(note,q.id).toMatch({
+          fi:/simulaatiota|harjoitus|harjoituk/,
+          sv:/simuleringen|övning/,
+          en:/simulation|training car|exercise/,
+        }[language])
+      }
+    }
+  })
+
+  it.each([
+    ['kuva-course-reverse-572','Reverse only when safe'],
+    ['kuva-course-reverse-705','uncontrolled movement'],
+    ['kuva-course-manual-hill-start-630','uncontrolled movement'],
+    ['kuva-course-inspection-58','your blind spots'],
+    ['kuva-course-driver-assists-on-24','control your car'],
+    ['kuva-course-corner-ruts-7','route and markings'],
+    ['kuva-course-braking-wet-60','track measurements'],
+  ])('relates %s to the relevant driving duty', (id,detail) => {
+    const base=theoryBank.find(q=>q.id===id)!
+    expect(theoryExplanation(localizedTheoryQuestion(base,'en').question,'en')).toContain(detail)
+  })
+
   it.each(['sv','en'] as const)('keeps every section, annex, point and sign in order in %s', language => {
     const identifiers = /[A-Z]?\d+(?:\.\d+)?/g
     for (const q of theoryBank) {
